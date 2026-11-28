@@ -389,3 +389,48 @@ combo shows TRANSLATED row labels (never raw `crm.entities.customer_type.rows.*`
 keys); selecting one and reopening the DETAIL form shows the translated label in
 the prefilled combo — same for QUALIFICA. Non-key display values (company
 dimension names etc.) render verbatim.
+
+## TASK 1 — CLOSED GREEN (2026-11-28): dict-ref translation boundary
+
+### Evidence chain
+- **RED** (before implementation): 4 combo options rendered raw
+  `crm.entities.customer_type.rows.*` key text — exact contract point,
+  spec mechanics healthy.
+- **GREEN in-session**: `crm-ref-combo-translation.spec.ts` **1 passed
+  (14.7s)** — create: type+qualification combos translated, zero raw keys,
+  selection works; detail (record sheet): prefill translated.
+- **Prova del 9**: the spec IS the end-user evidence — real browser on the
+  detached dev stack, real `/list` HTTP, real DB row created+asserted+cleaned.
+- **Regression net**: `elt-combo-filter-badges` **4/4 passed** — the filter
+  surface shares the same composable; `svelte-check` 0/0; eslint 0.
+
+### Implementation (fe commit)
+- NEW `src/lib/i18n/translate-maybe-key.ts` — the ONE canonical boundary:
+  presence-check `Object.hasOwn(dict, value)`, verbatim passthrough otherwise
+  (never echo-equality — `t` echoes keys on miss, i18n/index.ts:87).
+- `use-entity-ref-options.svelte.ts` — raw labels in state; public
+  `state.options` derived through `translateMaybeKey` via `fromStore(dict)`
+  (the useCensusSubjectOptions reactivity pattern — language switches
+  re-translate loaded labels without refetch).
+
+### Architecture discovery recorded (affects crm-migration-completion)
+- **CRM customers have NO `kind:"detail"` route** — `derive-entity-nav.ts`
+  emits ONLY list+create routes; detail routes exist authored per-module
+  (job-handler, emailsender). The end-user customer detail surface is the
+  `entity.record` sheet via row double-click (EntityTablePage governed
+  fallback). The user's "DETAIL form" = the sheet — same EntityFormSurface,
+  same contract, verified there.
+
+### Known limitation registered (NOT this slice — candidate follow-up)
+- Server-side `/list` search matches the STORED `label_key` text, not the
+  translated label: typing "privat" in the combo won't match server-side
+  rows whose keys read `crm.entities...rows.private`. Rendering is fixed;
+  search-in-vocabulary semantics need a product decision (translated-label
+  search is a cross-language JOIN problem — no trivial answer).
+
+### Spec correction documented
+- The RED spec initially navigated to `/crm/customers/<uuid>` — 403 because
+  the route legitimately does NOT exist (access-guard denies unknown pages
+  and access-filtered pages indistinguishably — access-guard.ts:8-13).
+  Corrected to the truthful end-user surface (sheet via dblclick) — same
+  contract, no plan deviation.
