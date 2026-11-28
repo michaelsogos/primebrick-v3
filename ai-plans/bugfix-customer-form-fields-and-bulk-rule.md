@@ -660,3 +660,81 @@ direction of the union, impossible today.
 ### TASK 1 family fully closed
 1+1b+1c: dict-ref translation boundary, popover union search for ref
 combos, isLabelTranslated in-component enforcement, doc contract written.
+
+## TASK 2 — TIC doc receipts (2026-11-28, pre-implementation)
+
+### Doc receipts (doc:line — read BEFORE acting)
+- `fe-v3/docs/dev-guide/entity-metadata.mdx:237` — the format table row:
+  `| lang | Language picker. |` — the documented contract is ONE line under
+  "Control + validation enabled on FE". The implementation must deliver
+  exactly that, nothing invented.
+- `primebrick-v3-core/src/languages.ts:1-38` — `SUPPORTED_LANGUAGES` is THE
+  canonical platform vocabulary (7 BCP-47 full tags), docstring declares
+  the consumers: sdk/ui re-export, check-standards lint, DB CHECK
+  constraints. `isSupportedLanguage` guard included.
+- `primebrick-v3-core/src/field-validation.ts:365-367` — `LANG_RE`/`isLang`
+  BCP-47 grammar, registered in `FORMAT_CHECKS` (jsonSchemaCheck) AND
+  `case "lang"` in the `checkFieldValue` switch (~line 692) — **wire
+  validation ALREADY exists end-to-end; it only never fires because no
+  meta column declares the format**. Zero validation work needed.
+- `primebrick-v3-core/src/honest-format-hints.ts:17` — the lint already
+  expects locale-ish fields to carry `format:"lang"` — infra-level proof
+  the format was designed, never wired.
+- `primebrick-v3-core/src/payload-map.ts:248` —
+  `PAYLOAD_OPTIONS_VALUES_SOURCES = ["locales"]` — the closed registry.
+- `fe-v3/src/lib/entity-form/FormFieldDispatcher.svelte:~886` — the
+  `values_source:"locales"` resolution lives INLINE in the host
+  `optionsResolver`: `UI_LANGS.map` + `Intl.DisplayNames` autonym +
+  `flagCodeForBcp47`. THIS is the implementation to lift (user-ratified:
+  one vocabulary source, both contexts).
+- `primebrick-v3-ui combo-select.svelte:69,102` + extracted
+  components.json:4443 — `flagField` + `display:"detailed"` rendering
+  machinery ALREADY in the shared component.
+- `crm/src/events-declaration.ts:92` — the event payload schema ALREADY
+  declares `format:"lang"` for `preferred_locale` (paired with
+  `languageIso` targets) — the contract half-wired, form side missing.
+- `crm/src/modules/customers/list-config.ts:34` — the meta column today:
+  `type:"text"`, NO format — the dead end of the chain.
+- `crm/src/modules/customers/dto.ts:45-51` — DTO regex
+  `/^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})+$/` — close-but-different grammar
+  vs core `LANG_RE` (uppercase primary, mandatory subtag): drift to align
+  (one grammar — the core one).
+
+### Live data check (prova del 9 anticipata)
+`SELECT preferred_locale, count(*) FROM crm.customers GROUP BY 1` →
+**ALL NULL (309 rows)** — zero migration concern, no legacy values.
+
+### Implementation design (from the receipts, user-ratified direction)
+1. **ui** — new `src/lib/utils/language-options.ts`: `languageOptions()`
+   lifts the payload-map resolution verbatim — `SUPPORTED_LANGUAGES`
+   (core, THE canonical source) → `{value: tag, label: autonym via
+   Intl.DisplayNames([tag]), _flag: flagCodeForBcp47(tag)}`. Exported
+   through the ui index. SINGLE vocabulary source.
+2. **fe dispatcher** — `optionsResolver`'s `locales` branch delegates to
+   `languageOptions()` (payload-map keeps its mapping chrome, same
+   vocabulary); new `lang` control: FORM_CONTROLS registration +
+   `deriveControl` format branch + template branch (ComboSelect single,
+   flagField, display detailed — the same anatomy the payload-map chrome
+   renders). Filter surface: `lang` resolves to a multi-pick variant
+   (IN semantics — same vocabulary, badge_multi/iana_tz_multi pattern)
+   so the closed-set resolution never throws.
+3. **crm** — list-config `preferred_locale` gains `format:"lang"` (the
+   wire validation then fires automatically through `checkFieldValue`);
+   DTO regex aligned to core `LANG_RE` (one grammar, two surfaces).
+4. **Validation strictness** — grammar-level BCP-47 (the core contract);
+   the picker is closed-vocab by construction so UI writes can only ever
+   be supported tags. API writes of grammar-valid unsupported tags stay
+   honest data (a future language addition activates them) — flagged to
+   the user if a stricter closed-vocab rejection is wanted instead.
+
+### RED spec contract (end-user, never the mechanism)
+`crm-customer-lang-picker.spec.ts`:
+- create form: `entity-form-field-preferred_locale` renders a COMBOBOX,
+  never a text input;
+- opening it shows the 7 supported languages by autonym (Italiano,
+  English…) — with flag rendering; searching `ital` matches Italiano,
+  searching the raw tag `it-` matches too (union doctrine inherent —
+  value IS the tag);
+- selecting Italiano + submit → DB carries exactly `it-IT`;
+- the record sheet reopens with the picker prefilled (autonym visible,
+  never bare-tag-only text).
