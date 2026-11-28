@@ -480,3 +480,35 @@ Both language-independent by construction.
   subsets can only destroy translation matches. Large vocabularies keep
   server search (translation-blindness acceptable — they're not dict-keyed);
 - dispatcher wires `getSearchKeywords` reading `_keywords`.
+
+## TASK 1b — CLOSED GREEN (2026-11-28): popover search union semantics
+
+### Evidence chain
+- **RED**: typing `crm.entities` in the popover hid every option — the
+  key-text direction broken exactly as analyzed (spec stopped at first
+  failure; direction 2 covered by the same implementation).
+- **GREEN in-session**: `crm-ref-combo-translation` **1 passed (13.5s)** —
+  both directions: key text `crm.entities` keeps all type options;
+  translation-only text `pub` (Pubblica/Public — in NO key) keeps the PA
+  option; plus the whole task-1 contract still green.
+- **Regression net**: `elt-combo-filter-badges` **4/4 passed**;
+  svelte-check 0/0; eslint 0 on all touched files.
+
+### Implementation (fe commit)
+- `use-entity-ref-options`: derived translation layer attaches
+  `_keywords: [rawLabel]` when translation differs — client filter union
+  covers both what the user SEES and what the wire STORES;
+  `vocabularyComplete` tracking — when the unfiltered vocabulary is fully
+  client-side (always for dict entities), the translation-blind server
+  refetch is SKIPPED (it could only destroy exact matches); reset on entity
+  boot and scope-filter signature change.
+- `FormFieldDispatcher`: `getSearchKeywords` wired for `entity_ref` combos —
+  the first consumer of the canonical ComboSelect mechanism (designed in ui,
+  never wired before).
+
+### Design boundary recorded
+- Vocabularies LARGER than one page keep server search: translation-
+  blindness there is accepted (large vocabularies are operationally never
+  dict-keyed — dict rows are small by nature). A server-side translation-
+  aware search remains a theoretical cross-service concern, not needed by
+  any real entity today.
