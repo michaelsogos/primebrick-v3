@@ -556,3 +556,57 @@ everywhere by construction. entity_ref was the ONLY violator (fixed in 1b).**
 
 NO further systemic work needed on search semantics — the standard holds.
 Task 2 (format:"lang") proceeds as planned.
+
+## TIC-7 — making union-search WIRED AND STANDARD, not emergent (2026-11-28)
+
+User directive: the union search must be structural for ALL specialized
+combos — "se non mi fai capire questo non si va avanti". TIC phase.
+
+### Doc receipts
+
+| Receipt | Finding |
+|---|---|
+| `fe-v3/docs/dev-guide/ui-components.mdx:31-60` | `isLabelTranslated` documented as "treat labels as i18n keys" — **NOTHING about search semantics**: the union standard is written NOWHERE |
+| `ui-components.mdx` same table | `getSearchKeywords` — "extra search terms" — the only documented matching extension |
+| `ui/.../combo-select.svelte:610-616` | `optMatchesTerm` tests normalized label + value + keywords — the normalized label is ALREADY the translation; the raw key in `raw[labelField]` is NEVER tested |
+| `fe-v3/docs/ai/workflow.md` (re-read this turn) | enforcement-over-verification doctrine: behavior enforced at construction, never by discipline |
+
+### The structural problem — evidence
+
+The union holds today only by ACCIDENT OF CONSTRUCTION (the raw happens to
+be the option value in 5 of 6 cases). Nothing enforces it:
+
+1. `isLabelTranslated` consumers (roles): the raw KEY text is not matched —
+   typing `system.roles.*` finds nothing (idp_role IS matched, so the
+   user-visible impact is marginal — but strictly the standard is violated);
+2. upstream translators (census composables, badge dispatcher, entity_ref):
+   the component receives already-translated labels and CANNOT know the raw
+   — union depends entirely on consumer discipline (`_keywords`). The next
+   specialized combo can silently break it exactly like entity_ref did;
+3. the documentation never states the contract — a consumer reading the
+   docs learns nothing about the obligation.
+
+### THE FORK — user decision required
+
+**Option A — minimal wiring**: `optMatchesTerm` inside ComboSelect also tests
+the RAW `labelField` text when `isLabelTranslated` (one canonical point,
+automatic for every present and future isLabelTranslated consumer) +
+documented `_keywords` obligation for upstream translators + the union
+contract written into ui-components.mdx/entity-metadata.mdx.
+Cheap, small blast radius. Residual weakness: upstream translation remains
+discipline-based (entity_ref/census/badges already comply today).
+
+**Option B — total unification**: ALL translation moves INTO the component —
+composables/dispatcher stop translating upstream and pass raw texts + mode
+flags. The component becomes the ONLY translation point: it always knows
+both forms, union search becomes STRUCTURAL — impossible to violate by
+construction. Requires: bridge extension (presence-check maybeTranslate for
+the entity_ref maybe-key domain), a `sortByLabel` component capability
+(census composables sort by translated label today — use-census-subject-
+options:69), refactor of census composables + badge dispatcher + entity_ref
+composable + roles/i18n wiring semantics. Multi-file ui+fe change — but the
+standard becomes unenforcable-proof.
+
+Honest trade-off: A leaves two translation points (discipline gap for
+upstream); B is architecturally pure but touches every specialized combo
+and needs new component capabilities (presence-mode, sorting).
