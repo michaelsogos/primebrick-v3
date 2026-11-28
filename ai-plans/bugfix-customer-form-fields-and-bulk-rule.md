@@ -610,3 +610,23 @@ standard becomes unenforcable-proof.
 Honest trade-off: A leaves two translation points (discipline gap for
 upstream); B is architecturally pure but touches every specialized combo
 and needs new component capabilities (presence-mode, sorting).
+
+## TASK 1c — isLabelTranslated raw-key union inside ComboSelect (user-ratified option A, 2026-11-28)
+
+### Doc receipts
+
+| Receipt | Contract |
+|---|---|
+| `ui/.../combo-select.svelte:610-616` | `optMatchesTerm` — tests normalized label + value + keywords ONLY; the raw `labelField` text is never consulted |
+| `ui/.../combo-select.svelte:411-422` | `resolveLabel` — when `isLabelTranslated` the normalized label IS the translation; the raw key survives only in `raw[labelField]` |
+| `fe-v3/docs/dev-guide/ui-components.mdx:47` | `isLabelTranslated` — "treat labels as i18n keys" — search semantics undocumented (gap to close in the same commit) |
+| `workflow.md` re-read | enforcement over verification — the fix lands INSIDE the component: automatic for every consumer, zero discipline |
+
+### RED contract
+
+End-user surface: `/system/settings/users/create` roles picker (the canonical
+`isLabelTranslated` consumer — valueField=idp_role, labelField=label_key).
+Live DB evidence: `test-role` carries `label_key: system.roles.test_role` —
+zero textual overlap with the value `test-role`. Typing `system.roles` in
+the popover search must keep the test-role option visible — raw-key
+direction of the union, impossible today.
