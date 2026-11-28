@@ -875,3 +875,36 @@ in every module inherits it, zero authoring.
 
 OPEN follow-up (user decision deferred): the empty-pivot fail-closed
 semantics question documented above — gate behavior untouched by this task.
+
+### Task 3 follow-up — gate semantics RATIFIED (user, 2026-11-28)
+
+**A ratified**: fail-closed holds whenever the pivot row is unresolvable —
+empty pivot included. *"la B non è un'opzione e non è mai esistita"* — the
+code behavior is the intended contract; the doc phrasing ("row STILL
+LOADING") is the imprecise artifact. No code change. Doc precision text
+proposed to the user, pending approval (doctrine: no silent doc fixes).
+
+### Task 4 — doc receipts (2026-11-28)
+
+- `fe-v3/docs/dev-guide/entity-metadata.mdx:252` — `bulk_custom_actions` contract documented; the standard-op activation thresholds are documented NOWHERE — the `< 2` duplicate hardcode is a pure code artifact (the incoherence the user spotted).
+- `core/src/entity-meta.ts:106-108` — violet IS the clone semantic by contract.
+- `sdk/src/http/entity-router.ts:494-510` — `duplicate.bulk` auto-derived enabled whenever the route is registered (customers override `duplicate()`, route live).
+- `fe-v3/.../useBulkActions.svelte.ts:250-262` — `handleBulkDuplicate`: >50 cap guard + confirm dialog; POST `{uuids[]}` — array-native, a single uuid is a valid payload end-to-end (backend `duplicate(uuids)` iterates).
+- `fe-v3/.../BulkActionsToolbar.svelte` — the outlier hardcode `disabled={selectedKeys.length < 2}` on the duplicate CTA vs `< 1` siblings.
+- RATIFIED (plan line): all selection-driven bulk CTAs activate at 1+; semantic guards stay; no authored min_selection for now.
+
+### Task 4 — CLOSED 🟢 GREEN (2026-11-28)
+
+| Step | Evidence |
+|---|---|
+| RED | spec fails exactly at the contract: duplicate CTA visible but `disabled` with ONE row selected — the `< 2` hardcode in action; search/selection/toolbar mechanics all healthy |
+| GREEN | `bulk-duplicate-single` **1 passed (14.1s)** — one row → CTA enabled → confirm dialog → clone in DB (count 1→2) |
+| Prova del 9 | the spec IS the end-user chain — real browser, real toolbar, real dialog, DB-verified clone |
+| Regression | `bulk-editor` **3/3** (multi-select paths intact); eslint 0 |
+
+Implementation: the outlier hardcode `selectedKeys.length < 2` → `< 1` —
+duplicate joins the single activation rule of every selection-driven bulk
+CTA; semantic guards untouched (>50 cap, deleted-state, requires_selection).
+Added `entity-bulk-duplicate` testid — the only standard bulk CTA missing
+one (e2e testid convention). The backend needed nothing: `duplicate(uuids)`
+was array-native all along — the incoherence lived entirely in the chrome.
