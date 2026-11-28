@@ -738,3 +738,58 @@ combos, isLabelTranslated in-component enforcement, doc contract written.
 - selecting Italiano + submit → DB carries exactly `it-IT`;
 - the record sheet reopens with the picker prefilled (autonym visible,
   never bare-tag-only text).
+
+## TASK 2 — CLOSED GREEN (2026-11-28): format:"lang" end-to-end
+
+### Evidence chain
+- **RED**: `entity-form-field-preferred_locale` rendered with NO combobox —
+  a bare text input — the exact documented-contract violation
+  (entity-metadata.mdx:237 "lang | Language picker").
+- **GREEN in-session**: `crm-customer-lang-picker.spec.ts` **1 passed
+  (13.9s)** — create: combobox renders, the 7 canonical languages by
+  autonym with flag rendering, union search both directions (`ital` AND
+  `it-` match); submit stores exactly `it-IT` in the DB; the record
+  sheet prefills the autonym.
+- **Prova del 9**: the spec IS the end-user evidence — real browser
+  through the real BE proxy, DB asserted (`preferred_locale = 'it-IT'`),
+  row cleaned up.
+- **Regression net**: payload-map-widget 4/5 (closed path picker, kind
+  picked, template switch, compatibility partition — the languageIso
+  sibling-Dry contract), elt-combo-filter-badges 4/4,
+  crm-ref-combo-translation 1/1, crm vitest 24/24, svelte-check fe 0/0,
+  tsc crm 0, eslint 0.
+- **Spec correction during GREEN (noted honestly)**: the autonym of
+  `it-IT` is `italiano (Italia)` — lowercase per Italian orthography +
+  the regional qualifier `Intl.DisplayNames` emits for region-ful tags.
+  That IS the payload-map chrome the user ratified lifting; the spec's
+  initial capitalized-`Italiano` assert was over-specified and corrected
+  to the real contract. Flagged for the user: stripping the redundant
+  region qualifier (`(Italia)` for the default-region tags) would be a
+  product refinement — their call, not this task.
+
+### Implementation
+- **ui** — `src/lib/utils/language-options.ts`: the lifted canonical
+  vocabulary — core `SUPPORTED_LANGUAGES` → `{value: tag, label: autonym
+  via Intl.DisplayNames, _flag: flagCodeForBcp47}`. ONE source consumed
+  by both contexts (user-ratified DRY).
+- **fe** — FormFieldDispatcher: `lang` registered in FORM_CONTROLS +
+  deriveControl + template branch (ComboSelect single, flagField,
+  detailed — the payload-map anatomy); `lang_multi` filter variant
+  (IN semantics) so the closed-set resolution never throws; the
+  payload-map `locales` optionsResolver DELEGATES to `languageOptions()`
+  — byte-identical output, one implementation.
+- **crm** — list-config `preferred_locale` gains `format:"lang"` (the
+  wire validation `checkFieldValue` case `lang` — already in core —
+  now actually fires); DTO regex aligned to the core `LANG_RE`
+  (one grammar, two surfaces — the local regex diverged: uppercase
+  primary subtag + mandatory subtag).
+
+### ⚠ PRE-EXISTING failure discovered (NOT this task — user decision needed)
+`payload-map-widget.spec.ts:282` "template variables" FAILS at line 394 —
+after filling `100` into the amount map-row, `aria-invalid` does not
+clear. PROVEN pre-existing: stashing ALL task-2 dispatcher changes
+reproduces the identical failure. Suspected origin: the in-progress
+feature-branch work (ui `feature/ext-json-strict-codec` — numeric-input
+alignment / ext-json bigint coercion). Never investigated further —
+outside this plan's scope; the user decides whether it enters this plan
+or the ext-json branch owner's queue.
