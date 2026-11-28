@@ -245,3 +245,31 @@ No open product questions remain. The implementation is transcription of the con
 - **aliveOnly:false esplicito su Deletable → gruppo escluso dalla proiezione**: la sonda nativa alive-by-default non può riprodurre un indice che include tombstones. Default true (la norma) resta autowire gratis.
 - **servizio wire-shaped**: `exists()` dal parla DSL; aggiunto `checkExists(conditions)` che traduce via `translateFilterConditions` (stessa machinery delle list) — SDK non può importare dal-pg.
 - **harness note**: la hit-test su check-exists richiede assenza del permesso `get`, altrimenti `/:uuid` inghiotte il segmento letterale.
+
+## Session ledger — UI+FE slice CLOSED (GREEN)
+
+- UI: `useRemoteCheck.svelte.ts` composable (generation-guarded debounce,
+  idle/checking/available/taken/error) + `remoteCheck` prop on TextInput
+  (trailing status icon inside trailing_ctas row). Commit ui `d2110fc`.
+- FE: EntityFormSurface derived wiring — one probe per served uniques group
+  vs `<base>/check-exists` (filters[i] wire), `uuid !=` exclusion in update,
+  member values from form first / hydrated record for non-form members
+  (update), taken verdict written into the form error channel
+  (`app.common.validation.remote_check_taken` bare-key wire format), submit
+  gated while pending/conflicted; drilling EntityFormField →
+  FormFieldDispatcher → TextInput. Commit fe `e3033d7` + spec-finalize below.
+- core fix `5e9ce05`: `uniques` readonly per served-meta deep-readonly contract.
+- **SPEC GREEN in-session: `job-trigger-remote-check.spec.ts` 2/2 passed (24s)**
+  — create: taken → `data-state=taken` + fs-error + submit disabled, fresh →
+  available + error cleared. update: own value probes available (uid
+  exclusion), other row's name → taken, back to own → cleared.
+- DECISION (user-ratified): final submit-enablement NOT asserted here — the
+  whole-form validity gate is owned by entity-form-submit-gating.spec.ts;
+  this spec owns the remote-check verdict lifecycle (option B).
+- INFRA DEBT surfaced (separate slice): a valid session cookie surviving in
+  the persistent E2E profile for a teardown-destroyed actor hangs auto-login
+  on "signing you in…" instead of falling back to the form; workaround:
+  clear profile cookies. Also: vite dep-reoptimization after .vite purge
+  wedges mid-run page loads — first run after a purge is noise.
+- REMAINING for full plan closure: authored registry (org/username/email) +
+  migration of the 2 hand-built create pages off async-validated-input.
