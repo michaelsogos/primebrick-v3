@@ -368,3 +368,24 @@ Execution order (tasks 1-5 are the immediate slice; 6-7 are arch slices):
 4. bulk duplicate 1+
 5. (arch slice) `@IanaOf` + write-once — own sub-plan candidate
 6. (arch slice) DROP status_reason + register `@reason` plan
+
+## TOC-1 — doc receipts task 1: dict-ref translation boundary (2026-11-28)
+
+| Receipt | Contract |
+|---|---|
+| `crm/src/modules/customer_types/customer_type.meta.ts:6-8` | "**ref-combos resolve row labels through i18n: the cell value is the key, the renderer translates it** (the ref-option label resolution contract)" — THE authored contract the implementation violates |
+| `fe-v3/docs/dev-guide/entity-metadata.mdx:80` | `display_field` — "the primary display column key — sticky identity column, **combobox labels**" |
+| `fe-v3/docs/dev-guide/entity-metadata.mdx:242` | i18n_key anatomy: "List cells render the resolved-translation badge (icon + `$t`, raw-key tooltip)" — the translation boundary precedent for key-shaped cell values |
+| `fe-v3/src/lib/i18n/index.ts:80-91` | `t` implementation: `$dict[key] ?? key` — **a miss echoes the key verbatim**; therefore presence-check (`key in dict`) is the only truthful test, never echo-equality |
+| `fe-v3/src/lib/i18n/index.ts:57-72` | `dict` — merged flat store (static EN floor → fetched en-GB → current lang), reactive: translation derivations react to language switches |
+| `fe-v3/src/lib/components/entity-list-table/table/TableCell.svelte:109-110` | existing echo-check usage `translated !== lk` — works for fallback-or-not but is the fragile form the user banned; the canonical helper replaces it at the ONE boundary |
+
+**Verification: NO presence-check helper exists** (`hasKey`/`translationExists` — zero hits in `src/lib/i18n/`). TOC answer: create `translateMaybeKey(dict, value)` as the ONE canonical boundary — presence-check via `key in dict`, verbatim passthrough otherwise — consumed by the ref-options composable (the single point both form-combos AND filter-combos share), derived reactively so language switches re-translate loaded options.
+
+## TOC-1 — RED spec contract (before implementation)
+
+End-user result encoded: on the customer CREATE form, opening the "Tipi Cliente"
+combo shows TRANSLATED row labels (never raw `crm.entities.customer_type.rows.*`
+keys); selecting one and reopening the DETAIL form shows the translated label in
+the prefilled combo — same for QUALIFICA. Non-key display values (company
+dimension names etc.) render verbatim.
