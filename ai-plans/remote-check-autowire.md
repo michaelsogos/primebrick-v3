@@ -47,7 +47,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Write/adjust definitive RED specs first: DAL projection unit tests, BE/SDK route contract tests, FE/E2E end-user specs | ⏳ not done | — | no implementation before RED |
 | 2 | Core contract: extend `MetaColumn` with `uniques?: string[]` + `remote_check?: string`; document derived/authored semantics | ⏳ not done | — | additive, closed-schema change |
-| 3 | DAL derivation: project only unconditional, served-complete unique groups into `MetaColumn.uniques`; authored contradiction throws | ⏳ not done | — | solo `@Unique()` gets deterministic opaque group key |
+| 3 | DAL derivation: project served-complete unique groups whose predicate is mechanically reproducible (aliveOnly / equality-literal partitions) into `MetaColumn.uniques`; authored contradiction throws | ⏳ not done | — | solo `@Unique()` gets deterministic opaque group key |
 | 4 | Lint/standards warning: hidden unique member in a group warns that async validation cannot operate | ⏳ not done | — | warning, not hard error |
 | 5 | BE/SDK route derivation: derive literal `GET check-exists` before `:uuid`; validate filters exactly against a unique group plus optional uid exclusion; default handler `exists` | ⏳ not done | — | custom authored routes remain override doors |
 | 6 | UI mechanism: `useRemoteCheck` rune-backed composable + `remoteCheck` prop/status glyph on TextInput family | ⏳ not done | — | component dies, no dedicated wrapper |
@@ -77,9 +77,11 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ### 1. `uniques` served projection
 
-`withColumnConstraints` projects `uniques` only for groups that are safe to consume:
+`withColumnConstraints` projects `uniques` only for groups that are safe to consume. **AMENDED 2026-11-29 (user correction, verified)**: partial indexes are NOT excluded — `@UniqueIndex` is class-level and its predicate is part of the unique semantic. The rule is mechanical reproducibility:
 
-- unconditional unique constraints only; partial/conditional/expression indexes are excluded from autowire;
+- `aliveOnly` (DEFAULT TRUE on Deletable entities — most indexes carry it implicitly): fully autowirable. A row being created/updated is alive by definition, and `exists()` honors `deletedRecords` natively — the partition semantics is the DAL's own, zero translation.
+- `where` raw-SQL predicates constrained by the decorator contract (entity columns only, whitelisted SQL — `entity-decorators.ts:355`, `:674-692`): autowirable when the predicate is an equality-literal partition on resolvable columns (real case: `service_registry` `is_behind_scaler = true|false` — two complementary partitions, and the form owns the field). The predicate columns join the resolver exactly like composite members: the prospective row's values are included in the filter set, which makes the check self-correcting — a row outside the partition yields an unsatisfiable conjunction → no false conflict; a row inside matches within its partition. BE-side the authored `where` (trusted code, never user input) may be appended verbatim as the existence-side predicate.
+- complex predicates (ranges, functions, boolean combinations beyond flat equality AND): fail closed → authored `remote_check`. Not because partials are second-class, but because exact applicability evaluation of arbitrary SQL against prospective values is not mechanically safe.
 - every physical member of the group must be represented in served meta (not `hidden`);
 - solo bare `@Unique()` receives a deterministic opaque synthetic key (`solo:<column>` — implementation detail, opaque to consumers);
 - named composite groups use the declared unique-index name as opaque key;
@@ -211,7 +213,7 @@ On an edit surface for a unique group with an immutable/static sibling:
 
 - No async validation inside zod/sync `checkFieldValue`.
 - No invented `?field=value` query microformat.
-- No autowire for partial/conditional unique indexes.
+- No autowire for predicates outside the mechanically reproducible vocabulary (complex SQL → authored `remote_check`).
 - No use of hidden values in form logic.
 - No weakening of BE uniqueness enforcement; async UX is advisory pre-check only.
 
