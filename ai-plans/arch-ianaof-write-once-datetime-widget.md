@@ -116,3 +116,40 @@ Every turn, in this order, NO EXCEPTIONS:
   time writes both columns, list renders the toggle column autowired, the
   frozen state is honored. Prova del 9 = the spec + DB assertion on both
   columns.
+
+---
+
+## TOC CLOSED — user-ratified answers (2026-11-28)
+
+**1. Freeze granularity: TOGETHER — trivially.** The pair shares ONE widget
+in the form; it is impossible for them to travel separately. The freeze is
+atomic on the pair: once the instant is first written, BOTH columns freeze.
+
+**2. NO correction path — write-once means write-once.** Frozen forever,
+period. What was proposed as "admin override" is FIELD SECURITY — a
+permission-based edit right, a DIFFERENT concept that must never be
+conflated with lifecycle. Lifecycle = the value's own nature; security =
+who may act. Write-once is lifecycle: the answer is frozen, full stop.
+
+**3. THE USER SETS IT — onboarding is USER-SET, never "system-captured".**
+The TIC framing in the parent plan (system-captured/readonly) was WRONG and
+is superseded. THE USER JOURNEY, ratified:
+- the user opens the customer form and sees ONE onboarding widget;
+- picks date+time — the picker knows which zone that wall-clock time refers
+  to (defaults to the user's zone, changeable in the same widget);
+- the widget writes BOTH columns atomically: the UTC instant into
+  `onboarding_at`, the zone id into `onboarding_time_zone`;
+- from that write on, the pair is frozen forever (write-once);
+- the list column renders the instant with the browser/record-zone toggle.
+This is WHY the picker must be able to return the IANA of the picked time:
+without the zone, a wall-clock pick is meaningless on the wire.
+
+**4. A datetime without an IANA partner is simply UTC.** Not browser-zone —
+UTC. That is the whole contract.
+
+**5. (re-explained — was badly phrased)** The freeze is per-PAIR, never
+per-form: a row whose onboarding pair is set still edits every other field
+normally. Trivially confirmed — no question ever existed.
+
+### Task table update
+| 1 | TOC — open questions | ✅ done | user-ratified above |
