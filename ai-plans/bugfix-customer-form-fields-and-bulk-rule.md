@@ -288,3 +288,44 @@ User-ratified architecture:
 | 6 | `@IanaOf` class binding + meta autowire (widget iana-return capability, form single-widget, list toggle autowired, write-once lifecycle) — own slice, E2E | pending |
 | 7 | DROP `status_reason` column (+DDL patch); register `@reason` arch as separate plan | pending |
 | 8 | GREEN + prova del 9 + ledger + commits | pending |
+
+## TIC-4 — precision corrections on user evidence (2026-11-28)
+
+### The i18n_key widget EXISTS and is autowired — NO DRY violation (user screenshots)
+
+The screenshots show the `format:"i18n_key"` control: config-entry create
+("Traduzione nome/descrizione" key combos with resolved-translation rows) and
+the sequences sheet name field — a FIRST-CLASS autowired dispatcher control
+(languages CTA, suggestion, pending badge — FormFieldDispatcher i18n_key
+machinery). That work is real and untouched by this analysis.
+
+**The two formats are DIFFERENT domains — precision correction:**
+- `format:"i18n_key"` — the VALUE is a translation KEY (pointer into the
+  dictionaries, e.g. `system.settings.config.auth.x.description`). EXISTS,
+  autowired, first-class.
+- `format:"lang"` — the VALUE is a language TAG itself (`it-IT`, `en-US`) —
+  the customer's preferred locale is not a key pointing at a translation, it
+  IS a language tag as business data. THIS is the dead letter: no first-class
+  control, no validation; the only implementation lives inside the
+  payload-map editor (`values_source:"locales"` — flags + autonyms) consumed
+  authored-only. No overlap, no duplication: the fix LIFTS that locales
+  vocabulary into the first-class `format:"lang"` control — one vocabulary,
+  one control, DRY preserved.
+
+### DECISION — `@reason` in-form rendering: cascade-required inline, no dialog (user question 3)
+
+Two write contexts, one contract, two renderings:
+- **ACTION writes** (delete, bulk ops — no form context): the reason step is
+  embedded in the action's own confirm dialog (single dialog, ratified).
+- **FORM writes** (detail/edit): NO dialog at all — the reason field becomes
+  a CASCADE-REQUIRED form field inline: when the source field's value enters
+  a branch carrying sub-reasons, `{source}_reason` enables+requires itself
+  via the same depends_on machinery; validation blocks submit until filled.
+  The "question" copy is the field's label/hint — interpolated per branch.
+  Nothing to "attach" a dialog to: the form IS the interrogation surface.
+
+### Ratifications recorded
+
+- write-once: confirmed name + semantics
+- `@IanaOf`: confirmed design (single datetime widget returns the iana;
+  no iana combo in forms; list toggle autowired; iana col hidden-but-toggleable)
