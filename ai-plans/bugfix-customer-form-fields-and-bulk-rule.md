@@ -793,3 +793,33 @@ feature-branch work (ui `feature/ext-json-strict-codec` — numeric-input
 alignment / ext-json bigint coercion). Never investigated further —
 outside this plan's scope; the user decides whether it enters this plan
 or the ext-json branch owner's queue.
+
+## TASK 2b — language labels capitalized (user decision 2026-11-28)
+
+### Decision receipt (user, verbatim)
+"tutto corretto così com'è ma Capital letter — guarda Deu e Eng, gli altri
+sono lower case" — the autonym list renders mixed-case because German and
+English orthography capitalize while Italian/French/Spanish/Portuguese do
+not. The canonical picker labels capitalize the FIRST LETTER uniformly —
+the region qualifier `(Italia)` stays (ratified: "tutto corretto così
+com'è" except casing).
+
+### RED contract addition (spec-before-implementation)
+`crm-customer-lang-picker.spec.ts` gains the case-sensitive assertion:
+every popover option label starts with an uppercase Unicode letter —
+`Italiano (Italia)`, never `italiano (Italia)`.
+
+### TASK 2b — CLOSED GREEN (2026-11-28)
+- **RED**: `/Italiano/` case-sensitive matched ZERO options — every
+  non-German/English autonym rendered lowercase.
+- **Implementation**: `capitalizeAutonym` in ui `languageOptions()` —
+  first-letter uppercase Unicode-aware, no-op on uncased scripts.
+- **GREEN in-session**: spec **1 passed (16.0s)** — all 7 labels
+  uppercase-first, `Italiano (Italia)` capitalized with region qualifier
+  (ratified verbatim), full chain intact.
+- **Infra notes**: predev check-standards gate blocked the dev server on
+  a `JSON.stringify` inside the spec assertion message (ext-json lint —
+  enforcement working as designed; fixed with a plain join); one vite
+  cold re-optimization transient + one zombie-profile recurrence, both
+  documented workarounds. Spec bug fixed honestly mid-run (`toHaveCount`
+  on a JS array → `toHaveLength`).
