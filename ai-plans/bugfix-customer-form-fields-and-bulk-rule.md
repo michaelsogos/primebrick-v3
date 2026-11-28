@@ -213,3 +213,78 @@ for now — simplify.
 | 5 | Bulk duplicate rule → 1+ (+spec) | pending |
 | 6 | User decisions OPEN: (a) immutable-after-first-write lifecycle for onboarding pair; (b) status_reason enumerated-badge graph — build now vs defer | awaiting user |
 | 7 | GREEN + prova del 9 + ledger + commits | pending |
+
+## TIC-3 — translations-combo archaeology + arch decisions (2026-11-28)
+
+### The lang-combo mystery RESOLVED (user: "lo abbiamo fatto mille volte… qualcosa non torna")
+
+- `format: "lang"` EXISTS in the core MetaColumn format union
+  (`core/entity-meta.ts:285`) — but is a **DEAD LETTER**: zero implementation
+  hits in the FE dispatcher widget chain AND in validation. Declared, never built.
+- The locale combo the user remembers EXISTS but exactly where the authorship
+  is: inside the **payload-map editor's options resolver** —
+  `values_source:"locales"` (FormFieldDispatcher.svelte ~line 845-885):
+  UI_LANGS + autonym labels (`Intl.DisplayNames`) + flag icons. Consumed
+  authored-only for `languageIso` in JH payload-maps and config-entry flows.
+  NEVER lifted to a first-class column widget — hence every usage is authored.
+- THE ARCH FIX (user-ratified direction): implement `format:"lang"` end-to-end —
+  validation (BCP-47 shape + membership in the supported-languages vocabulary)
+  + first-class dispatcher control (the flag combo lifted out of the
+  payload-map resolver). `preferred_locale` meta then declares `format:"lang"`
+  and the autowire chain closes. NO `system.locales` options_source needed —
+  the format IS the binding, one vocab source of truth (UI_LANGS).
+
+### DECISION — onboarding pair: `@iana`-style class binding + write-once lifecycle
+
+User-ratified architecture:
+- NEW entity-class binding (decorator or equivalent) declaring the IANA column
+  a DEPENDENT of the instant column — e.g. `@IanaOf("onboarding_at")` on
+  `onboarding_time_zone`. Verify in TOC whether any similar pair-binding exists
+  (probably none — the list-cell `datetime_iana_toggle` is meta-AUTHORED today,
+  list-config.ts:29 — it must become autowired FROM the class binding).
+- META DERIVATION: the pair is coordinated by ONE widget — the datetime wheel
+  picker — which must be able to RETURN the IANA of the picked time (E2E
+  required for this capability). In forms there is NEVER a separate IANA combo.
+- LIST: at+iana renders as the special toggle column (today hardcoded-authored,
+  becomes autowired); the IANA column is by default NOT visible but toggleable.
+- LIFECYCLE: **write-once** — settable while empty, frozen once set (user asked
+  if the name fits: YES — crisp, industry-standard vocabulary, matches the
+  contract exactly). Verify in TOC how this composes with the existing
+  `immutable` lifecycle (immutable = create-only; write-once = until-set).
+
+### DECISION — status_reason: DROP COLUMN + the generalized `@reason` architecture
+
+- Evidence: zero logic consumes it → **DROP the column** (with its DDL patch).
+- The concept generalizes into ARCH (user-designed, ratified):
+  - `@reason`-style class binding attachable to ANY column — auto-derives a
+    `{source_field}_reason` TEXT column, badge-treated in meta, bound to a
+    2-level enumerator graph.
+  - Graph semantics: L1 = the source field's own value partition (e.g. for
+    `deleted_at`: NULL | DATE). A branch may have NO sub-reasons (then the
+    reason writes NULL / is not asked) or an L2 enumerator vocabulary answering
+    the branch question ("why are you deleting the customer?").
+  - REAL FIRST USE CASE — soft-delete reason on `deleted_at`: deleting a
+    customer must ask the reason. USER DESIGN QUESTION answered below.
+  - DIALOG MERGE — user asked: avoid two dialogs for predictable vertical
+    actions? **ANSWER: yes, merge** — any action whose write touches a
+    @reason-bound field embeds the reason step INSIDE its own confirm dialog:
+    one dialog, confirm copy + required reason combobox (L2 vocabulary of the
+    branch the action leads into). The delete confirm becomes
+    "sure? + why?" atomically. The dialog architecture already owns
+    confirm-with-input shapes (action-chrome plan family) — verify reuse in TOC.
+  - SCOPE NOTE: this is a multi-repo architecture feature of its own — it gets
+    its own plan file when started; here it is only REGISTERED as the reason
+    for dropping the column without losing the concept.
+
+### Updated task table (implementation order)
+
+| # | Task | Status |
+|---|---|---|
+| 1 | RED spec: dict-ref combo translated labels (create+detail) | next |
+| 2 | Fix `use-entity-ref-options` translation boundary | pending |
+| 3 | `format:"lang"` end-to-end (validation + first-class control lifted from payload-map resolver) + `preferred_locale` meta declares it — E2E | pending |
+| 4 | depends_on cascade hint (interpolated, all surfaces) | pending |
+| 5 | Bulk duplicate → 1+ (+spec) | pending |
+| 6 | `@IanaOf` class binding + meta autowire (widget iana-return capability, form single-widget, list toggle autowired, write-once lifecycle) — own slice, E2E | pending |
+| 7 | DROP `status_reason` column (+DDL patch); register `@reason` arch as separate plan | pending |
+| 8 | GREEN + prova del 9 + ledger + commits | pending |
