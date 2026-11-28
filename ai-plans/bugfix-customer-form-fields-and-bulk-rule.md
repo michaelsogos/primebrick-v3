@@ -630,3 +630,33 @@ Live DB evidence: `test-role` carries `label_key: system.roles.test_role` —
 zero textual overlap with the value `test-role`. Typing `system.roles` in
 the popover search must keep the test-role option visible — raw-key
 direction of the union, impossible today.
+
+## TASK 1c — CLOSED GREEN (2026-11-28): isLabelTranslated union enforcement
+
+### Evidence chain
+- **RED**: typing `system.roles` in the users/create roles popover — ZERO
+  options (the raw key text matched nothing; spec mechanics healthy).
+- **GREEN in-session**: `combo-union-search.spec.ts` **1 passed (11.0s)** —
+  raw-key direction keeps matching roles visible; translation-direction
+  control evidence green.
+- **Regression net**: `elt-combo-filter-badges` **4/4**, `crm-ref-combo-translation`
+  **1 passed** — the shared-component change breaks no consumer;
+  ui svelte-check 0/0 + build; fe eslint 0.
+- **Prova del 9**: real browser, real roles vocabulary from
+  `/system/roles/active`, live DB-backed label_keys.
+- Infra note: two zombie-profile recurrences handled with the documented
+  workaround (bugfix-e2e-profile-zombie-session-autologin.md) — the
+  deferred root-fix plan remains valid.
+
+### Implementation
+- **ui** — `resolveRawLabel` + `optMatchesTerm` union enforcement: when
+  `isLabelTranslated` displaces the raw key with the translation, the raw
+  text matches automatically — in-component, zero consumer wiring,
+  impossible to violate for every present and future consumer.
+- **fe** — `combo-union-search.spec.ts` (the contract spec) +
+  ui-components.mdx: the union contract is now WRITTEN — including the
+  `_keywords` obligation for upstream-translating composables.
+
+### TASK 1 family fully closed
+1+1b+1c: dict-ref translation boundary, popover union search for ref
+combos, isLabelTranslated in-component enforcement, doc contract written.
