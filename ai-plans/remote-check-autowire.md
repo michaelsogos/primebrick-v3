@@ -220,3 +220,28 @@ On an edit surface for a unique group with an immutable/static sibling:
 ## TIC conclusion
 
 No open product questions remain. The implementation is transcription of the contract above. Planning complete. Awaiting approval.
+
+---
+
+## TOC ledger — sessione 2 (in corso)
+
+### Doc receipts rispettati: spec RED prima dell'implementazione, GREEN in-session, commit per layer.
+
+| Task | Stato | Evidenza |
+|---|---|---|
+| RED spec 1 — DAL uniques projection | ✅ RED→GREEN | `primebrick-dal-v3/test/column-constraints-uniques.test.ts` — 11/11 (RED iniziale 8 fail, poi GREEN) |
+| RED spec 2 — SDK check-exists | ✅ RED→GREEN | `primebrick-v3-sdk/src/http/__tests__/entity-router-check-exists.test.ts` — 13/13; suite http completa 106/106 |
+| RED spec 3 — E2E job_trigger | ⏳ da scrivere | va scritta PRIMA di toccare ui/fe |
+| Core contract | ✅ commit | `MetaColumn.uniques` (derived) + `remote_check` (authored) — typecheck+build green |
+| DAL projection | ✅ commit | `projectUniqueGroups` in column-constraints: solo/composite/equality-literal partition, hidden→drop group+lint warn, complex SQL→drop, aliveOnly:false su Deletable→drop, remote_check×uniques mutual exclusion throw; `checkExists` su EntityService+DomainService |
+| SDK route | ✅ commit | `GET /check-exists` derivato (service.checkExists + meta uniques, perms list, prima di /:uuid); modulo `check-exists.ts` con deriveCheckExistsGroups+validateCheckExistsFilters |
+| BE counterpart | ⏳ non iniziato | stessa derivazione su primebrick-be-v3 makeEntityRouter |
+| UI useRemoteCheck + prop | ⏳ non iniziato | |
+| FE wiring + registry + migrazione 2 pagine | ⏳ non iniziato | |
+| Prova del 9 end-user | ⏳ | |
+
+### Decisioni emerse in TOC (trascrittive, coerenti col piano)
+- **bare+named sulla stessa colonna non esiste fisicamente**: `@Unique()` setta sempre `isUnique` ma il DDL skippa il solo-index se la colonna ha membership nominata. Il multi-key reale è multi-composite (es. service_registry code in due partizioni). Spec corretta di conseguenza.
+- **aliveOnly:false esplicito su Deletable → gruppo escluso dalla proiezione**: la sonda nativa alive-by-default non può riprodurre un indice che include tombstones. Default true (la norma) resta autowire gratis.
+- **servizio wire-shaped**: `exists()` dal parla DSL; aggiunto `checkExists(conditions)` che traduce via `translateFilterConditions` (stessa machinery delle list) — SDK non può importare dal-pg.
+- **harness note**: la hit-test su check-exists richiede assenza del permesso `get`, altrimenti `/:uuid` inghiotte il segmento letterale.
