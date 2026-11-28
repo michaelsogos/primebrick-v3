@@ -434,3 +434,49 @@ dimension names etc.) render verbatim.
   and access-filtered pages indistinguishably — access-guard.ts:8-13).
   Corrected to the truthful end-user surface (sheet via dblclick) — same
   contract, no plan deviation.
+
+## TASK 1b — popover search regression (user-ratified 2026-11-28: "non è un change, è una regressione")
+
+User verdict: popover search MUST match both the raw stored label AND the
+visible translation — it always worked (keys matched text directly when
+labels were raw) and task 1 broke the key-text direction.
+
+### Doc receipts
+
+| Receipt | Contract |
+|---|---|
+| `ui/src/lib/components/combo-select/combo-select.svelte:165-168` | `getSearchKeywords` — "extra search terms for an option, used both by ComboSelect's own filter and bits-ui keywords — lets users search by fields NOT present in value/label" — the canonical mechanism, already designed |
+| `combo-select.svelte:610-616` | `optMatchesTerm` — matches label + value + keywords, case-insensitive substring |
+| `combo-select.svelte:631-649` | the client filter is ALWAYS live over loaded options — the server fetch is additive precision, not the filtering itself |
+| `use-entity-ref-options.svelte.ts` docstring | server search refetches and REPLACES options — exact for stored text, blind to translations |
+
+### Regression mechanics (evidence-derived)
+
+- BEFORE task 1: label = raw key — typing key text matched, appeared to work.
+- AFTER task 1: label translated — typing key text: server returns rows but
+  client filter hides them (translation doesn't contain key text). BROKEN.
+- Typing translation-only text (it "Azienda" vs key `company`, zero overlap):
+  server finds nothing in keys → REPLACES options with empty — broken in
+  BOTH directions, before and after. Live DB evidence: types are
+  private/company/pa/charity; it-IT Privato/Azienda/Pubblica
+  Amministrazione/Ente benefico.
+
+### RED contract addition (spec extension, before implementation)
+
+In the create-form type combo popover search:
+1. typing `crm.entities` (raw key prefix, in NO translation of any language)
+   must keep ALL type options visible — key-text direction;
+2. typing `pub` (in both it/en PA translations — "Pubblica"/"Public" — and in
+   NO key) must keep the PA option visible — translation direction.
+Both language-independent by construction.
+
+### Implementation design (TOC'd)
+
+- the derived translation layer attaches `_keywords: [rawLabel]` when the
+  translation differs — client filter union covers key text;
+- when the FULL vocabulary is already client-side (unfiltered first fetch
+  covering total — always true for dict entities), the server refetch on
+  search is SKIPPED: replacing an exact complete set with key-matched
+  subsets can only destroy translation matches. Large vocabularies keep
+  server search (translation-blindness acceptable — they're not dict-keyed);
+- dispatcher wires `getSearchKeywords` reading `_keywords`.
