@@ -273,3 +273,12 @@ No open product questions remain. The implementation is transcription of the con
   wedges mid-run page loads — first run after a purge is noise.
 - REMAINING for full plan closure: authored registry (org/username/email) +
   migration of the 2 hand-built create pages off async-validated-input.
+
+## CLOSURE note (2026-11-28)
+
+- Authored registry + 2 hand-built page migration → MOVED to
+  `metadata-driven-page-system.md` inbox (user decision: deferred, belongs
+  to the meta-driven BE adaptation after US closure).
+- E2E zombie-session infra debt → separate plan
+  `bugfix-e2e-profile-zombie-session-autologin.md` (not urgent).
+- The derived autowire slice is otherwise CLOSED GREEN.
