@@ -153,3 +153,22 @@ normally. Trivially confirmed — no question ever existed.
 
 ### Task table update
 | 1 | TOC — open questions | ✅ done | user-ratified above |
+
+### Task 2 — RED CONFIRMED (2026-11-28)
+
+`crm-onboarding-ianaof.spec.ts` — the definitive end-user contract, written
+BEFORE any implementation per the wrapper:
+- **RED point exact**: `entity-form-field-onboarding_time_zone` renders as
+  its own form input (count 1, contract 0) — the scattered-pair violation.
+  Mechanics healthy: `entity-form-field-onboarding_at` exists today, form
+  renders, login+navi clean.
+- The spec encodes all four contract pillars: ONE widget + zone affordance,
+  atomic two-column write (DB truth: instant not-null + zone = the browser
+  zone of the picking user), write-once freeze with per-pair granularity,
+  submit-via-poll (mechanism-independent).
+- Interaction testids the implementation must provide: `datetime-iana-zone`,
+  `datetime-wheel-day`, `datetime-wheel-option-15` — the widget anatomy
+  contract; end-user assertions never change, anatomy may refine.
+
+### Task table update
+| 2 | RED spec: onboarding pair one-widget contract | ✅ done | RED at exact contract point |
