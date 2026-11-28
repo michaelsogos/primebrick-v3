@@ -512,3 +512,47 @@ Both language-independent by construction.
   dict-keyed — dict rows are small by nature). A server-side translation-
   aware search remains a theoretical cross-service concern, not needed by
   any real entity today.
+
+## TIC-6 — specialized-combobox census: the raw+translation union-search standard (2026-11-28)
+
+User question: specialized combos should ALWAYS search by both the raw value
+AND its translation — "doveva già essere così per tutti come standard, ti torna?"
+
+**Verdict: YES — the standard IS the de-facto architecture and holds almost
+everywhere by construction. entity_ref was the ONLY violator (fixed in 1b).**
+
+### The census
+
+| Combo | raw | display | union search | mechanism |
+|---|---|---|---|---|
+| `i18n_key` / `_filter` | the KEY itself (`valueField="key"`) | translation via `isLabelTranslated` | ✓ INHERENT | value=key, label=translation — `optMatchesTerm` tests both (dispatcher:1129-1137, ui combo-select:610-616) |
+| `census.emits`/`callables` | the subject (`events.crm.customer.>`) IS the value | translated `label_key` in composable | ✓ INHERENT | value=subject raw, label=translation (use-census-subject-options:75-88) |
+| `system.roles` | `idp_role` machine name IS the value | translation via `isLabelTranslated` on `label_key` | ✓ INHERENT | the meaningful raw IS idp_role; the label_key text itself is an implementation detail (dispatcher:1199-1202) |
+| badge enums (status) | the enum wire value (ACTIVE) IS the value | `$t(label_key)` in dispatcher | ✓ INHERENT | value=raw enum, label=translation (dispatcher:415-422) |
+| `locales` (payload-map) | the BCP-47 tag IS the value | autonym label | ✓ INHERENT | no translation layer — autonym IS canonical |
+| `iana.tzones` / `audit.actors` / sequences | untranslated vocabularies | — | n/a | no raw/translation pair exists |
+| **`entity_ref`** | uuid value — NOT meaningful text | translated `label_key` (maybe-key domain) | ✗ **WAS THE VIOLATOR** | fixed in 1b — `_keywords` carries raw label_key |
+
+### Architectural principles surfaced
+
+1. **Union-inherent construction**: when the meaningful raw IS the option
+   value, `optMatchesTerm` (label+value+keywords) satisfies the standard for
+   free. The violation was unique to entity_ref because its value is a uuid —
+   the meaningful raw lived in the LABEL, displaced by its translation.
+2. **Two translation points coexist, both correct in their domain**:
+   - `isLabelTranslated` component-internal (ui combo-select:411-422, host `t`
+     via bridges.js `getT`) — for ALWAYS-key labels (roles, i18n_key): miss
+     echoes the key, accepted dev-feedback degradation;
+   - `translateMaybeKey` presence-check — for MAYBE-key labels (entity_ref):
+     a non-key display value must NEVER be touched even when it collides
+     with an existing key.
+3. **DOCUMENTATION GAP** — the union-search standard is emergent, nowhere
+   written. Proposal (not written — doctrine): entity-metadata.mdx should
+   carry the contract — "specialized comboboxes search the union of the raw
+   stored value and its visible translation; when the raw is not the option
+   value it rides as `_keywords`".
+
+### Consequence for the plan
+
+NO further systemic work needed on search semantics — the standard holds.
+Task 2 (format:"lang") proceeds as planned.
