@@ -329,3 +329,42 @@ Two write contexts, one contract, two renderings:
 - write-once: confirmed name + semantics
 - `@IanaOf`: confirmed design (single datetime widget returns the iana;
   no iana combo in forms; list toggle autowired; iana col hidden-but-toggleable)
+
+## TIC-5 — final design ratifications (2026-11-28) — design phase CLOSED
+
+### DECISION — language picker: ONE canonical component, DRY across both contexts (user-ratified)
+
+The payload-map locales combo (screenshot evidence: job-trigger create,
+`languageIso` mapping — flags + autonym labels) becomes **the** canonical
+language-picker component:
+- LIFTED out of the payload-map editor resolver into a first-class control —
+  single implementation, single vocabulary source (UI_LANGS + Intl.DisplayNames
+  + flagCodeForBcp47).
+- Consumed by BOTH contexts: (a) the autowired `format:"lang"` form control
+  (MetaColumn format drives it — entity-metadata.mdx:237 contract), and
+  (b) the payload-map editor `values_source:"locales"` resolver — which keeps
+  its mapping chrome but renders options through the SAME component/vocabulary.
+- Never two implementations again — the payload-map inline option-building
+  code is replaced by consumption of the canonical control.
+
+### DECISION — `@reason` in-form rendering: cascade-required inline — RATIFIED
+
+### Design closure summary — all questions answered
+
+| Item | Decision |
+|---|---|
+| dict-ref translation boundary | presence-check in one canonical point (TIC-1) |
+| preferred_locale | `format:"lang"` end-to-end — canonical language picker, DRY both contexts |
+| onboarding pair | `@IanaOf` class binding, single datetime-widget returns iana, write-once lifecycle, list toggle autowired, iana col hidden-but-toggleable |
+| status_reason | DROP column; `@reason` architecture as separate plan (2-level graph, action-dialog merge, in-form cascade-required) |
+| depends_on hint | autowired+interpolated, arch awareness, mandatory |
+| bulk duplicate | min 1+ like all selection CTA |
+
+Execution order (tasks 1-5 are the immediate slice; 6-7 are arch slices):
+
+1. RED spec: dict-ref combo translated labels → fix translation boundary
+2. `format:"lang"` end-to-end + payload-map DRY lift + preferred_locale meta
+3. depends_on hint autowire
+4. bulk duplicate 1+
+5. (arch slice) `@IanaOf` + write-once — own sub-plan candidate
+6. (arch slice) DROP status_reason + register `@reason` plan
