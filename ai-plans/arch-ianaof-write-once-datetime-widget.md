@@ -31,12 +31,12 @@ Every turn, in this order, NO EXCEPTIONS:
 > ui (wheel-picker capability) → fe (form coordination + list autowiring)
 > → us-v3 crm (the pilot pair). Commit in dependency order.
 
-## Status: 🟠 WIP (TIC done, TOC open) — Plan date: 2026-11-28
+## Status: 🟠 WIP (TOC closed, RED confirmed — implementation next) — Plan date: 2026-11-28
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | TOC — resolve open questions below WITH THE USER | ⏳ not done | — | never guess |
-| 2 | RED spec: onboarding pair renders ONE coordinated widget in the customer form | ⏳ not done | — | end-user contract first |
+| 1 | TOC — resolve open questions below WITH THE USER | ✅ done | 2026-11-28 | user-ratified, see TOC CLOSED |
+| 2 | RED spec: onboarding pair renders ONE coordinated widget in the customer form | ✅ done | 2026-11-28 | RED at exact contract point — crm-onboarding-ianaof.spec.ts |
 | 3 | `@IanaOf` decorator + `withColumnConstraints` derivation (dal-pg) | ⏳ not done | — | SequenceField pipeline |
 | 4 | write-once lifecycle in core meta + enforcement | ⏳ not done | — | compose vs `immutable` |
 | 5 | wheel-picker IANA capability (ui) — the picker returns the zone of the picked instant | ⏳ not done | — | design ratified: "must be able to RETURN the IANA" |
