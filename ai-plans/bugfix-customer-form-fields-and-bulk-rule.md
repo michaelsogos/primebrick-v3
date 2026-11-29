@@ -1,6 +1,6 @@
 # Bugfix — customer form field semantics, dict-ref translations, bulk CTA rule
 
-## Status: 🟡 TIC COMPLETED — evidence assembled, awaiting user decisions + TOC
+## Status: 🟠 WIP — tasks 1-5 CLOSED GREEN+pushed; task 6 spun out (arch-ianaof-write-once-datetime-widget.md, RED confirmed); task 7 pending own plan. NOTE: tables at lines ~106/209 are point-in-time TIC artifacts — the table at the end of the design section + the CLOSED ledgers are the state of the world.
 ## Opened: 2026-11-28 — user-reported anomalies on the CRM customer surfaces + ELT bulk bar
 
 ## TIC evidence base (empirical, code-verified 2026-11-28)
@@ -280,12 +280,12 @@ User-ratified architecture:
 
 | # | Task | Status |
 |---|---|---|
-| 1 | RED spec: dict-ref combo translated labels (create+detail) | next |
-| 2 | Fix `use-entity-ref-options` translation boundary | pending |
-| 3 | `format:"lang"` end-to-end (validation + first-class control lifted from payload-map resolver) + `preferred_locale` meta declares it — E2E | pending |
-| 4 | depends_on cascade hint (interpolated, all surfaces) | pending |
-| 5 | Bulk duplicate → 1+ (+spec) | pending |
-| 6 | `@IanaOf` class binding + meta autowire (widget iana-return capability, form single-widget, list toggle autowired, write-once lifecycle) — own slice, E2E | pending |
+| 1 | RED spec: dict-ref combo translated labels (create+detail) | ✅ done — task 1/1b/1c ledgers |
+| 2 | Fix `use-entity-ref-options` translation boundary | ✅ done |
+| 3 | `format:"lang"` end-to-end (validation + first-class control lifted from payload-map resolver) + `preferred_locale` meta declares it — E2E | ✅ done — task 2/2b ledgers |
+| 4 | depends_on cascade hint (interpolated, all surfaces) | ✅ done — task 3 ledger |
+| 5 | Bulk duplicate → 1+ (+spec) | ✅ done — task 4 ledger |
+| 6 | `@IanaOf` class binding + meta autowire (widget iana-return capability, form single-widget, list toggle autowired, write-once lifecycle) — own slice, E2E | ⏳ spun out — arch-ianaof-write-once-datetime-widget.md (RED confirmed) |
 | 7 | DROP `status_reason` column (+DDL patch); register `@reason` arch as separate plan | pending |
 | 8 | GREEN + prova del 9 + ledger + commits | pending |
 
