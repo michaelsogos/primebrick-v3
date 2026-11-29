@@ -45,7 +45,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-11-29 | fe: svelte-check 0 err; DST conversion probe (winter 09:00Z/summer 08:00Z/UTC/NY correct) | ✅ compile GREEN — runtime proof is the pilot E2E | task 6 implementation: dispatcher pair mode (atomic dual-write effect, inline wheels), surface zone-skip + ride-along payload + write_once exclusion, EntityFormField freeze keyed on served_record; date-wire DST-correct conversion (offset at the PICKED instant, two-pass) — committed fe | task 7: crm pilot wiring |
 | 2026-11-29 | crm meta probe (bun direct): onboarding_at carries derived datetime_iana_toggle + write_once; zone carries write_once | ✅ GREEN — derivation correct end-to-end in the module | task 7 backend: entity decorated (@IanaOf+@WriteOnce pair), authored toggle REMOVED from list-config.ts (zero census), be openapi schema additive write_once — all uncommitted pending pilot GREEN | task 8: E2E run iterations |
-| 2026-11-29 | E2E run 1/2/3: run1 found ui kebab-case prop bug (ComboSelect declares "data-testid", picker passed dataTestId — never landed); run2 found spec pollution (wheel items share role=option); run3: zone+combos pass, GROUP testid datetime-wheel-day absent in DOM despite correct compile — ROOT CAUSE OPEN | 🟠 iterating | audit findings owned: dead getTimezoneOffset removed; TEMP-DIAG never committed; 6 sibling specs share the unscoped-option regression risk; write-once pair freeze implemented PER-COLUMN (no propagation) — semantic open point for user | task 8 continues: group testid root cause |
+| 2026-11-29 | E2E run 1/2/3: run1 found ui kebab-case prop bug (ComboSelect declares "data-testid", picker passed dataTestId — never landed); run2 found spec pollution (wheel items share role=option); run3: zone+combos pass, GROUP testid datetime-wheel-day absent in DOM despite correct compile — ROOT CAUSE OPEN | 🟠 iterating | audit findings owned: dead getTimezoneOffset removed; TEMP-DIAG never committed; 6 sibling specs share the unscoped-option regression risk; write-once pair freeze implemented PER-COLUMN (no propagation) — semantic open point for user | task 8 continues: group testid root cause |
+
 | 2026-11-29 | USER-RATIFIED REVERT: date-wheel-picker restored to pre-inline state (commit 9488b2f+61d89b8 reverted on the one file, dist rebuilt, pushed) — the user judged the inline wheel anatomy a destruction of a perfect component | — | OPEN PRODUCT QUESTION FOR THE USER: the pair widget anatomy is back to popover mode; the spec structural assertions (inline wheels, zone always visible) are RED again by decision. Diagnostic findings preserved: submit block was a SPEC authoring gap (status required never selected — fixed); post-pick page freeze root cause never isolated (vite staleness root-caused separately); sibling-spec regression wave documented | awaiting user direction on the widget anatomy |
 | 2026-11-29 | keybind leak: RED spec elt-overlay-keyboard-scope (user journey: sheet+pencil+picker) failed EXACTLY at the leak assertion — Enter confirmed the pick AND opened the row menu; root cause chain fully verified (svelte:window handler, no overlay guard); two spec-authoring gaps found+fixed en route (record sheet is readonly-by-default needing the pencil toggle; customers PK is uuid) — NO product bug in the picker, user manual repro confirmed healthy | ✅ RED then GREEN | guard implemented consumer-side in useKeyboardNavigation handleGlobalKeyDown with ownership refinement; spec GREEN 18.3s after the fix | z-index layering (Option A) implementation next |
 | 2026-11-29 | z-index layering Opzione A implemented+verified: overlay-layer.svelte.ts composable (owner provides host inside its stacking context); sheet z-100→130, dialog z-100→140; popover+fe-dropdown consume layer host, body fallback byte-identical outside owners; elt-overlay-keyboard-scope GREEN 14.6s BOTH directions (in-sheet popover visible above sheet AND keys never leak) — row menu can never outrank a sheet structurally | ✅ committed+push ui 5ce5719 fe 5a7e2fe | two implementation slips self-caught by the lint/boot gates (missing const declarations) — gates worked as designed | task 8 pilot E2E resume — the keyboard+zindex blocker chain is closed |
@@ -53,6 +54,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-29 | WRITE-BOUNDARY SLICE RATIFIED (user): task 9 reshaped — TWO autowired rules at the checkEntityFields/entityFieldValidator predicate layer in dal-pg, both derived from class facts never hand-authored: (1) ATOMICITY from @IanaOf — any write (create full or update partial) carrying only ONE column of the pair is REJECTED as a malformed write of ONE logical field; (2) FREEZE from @WriteOnce — update writing an already-set frozen column is rejected. Enforcement-over-verification: partial pairs become impossible BY CONSTRUCTION even via direct API. Drift surface identified: crm dto.ts hand-authors onboarding zod fields | ⏳ ratified, not started | needs own RED spec: direct API write with one field → 4xx; update on frozen pair → 4xx | after task 8 GREEN |
 | 2026-11-29 | SPEC GAP OWNED: crm-onboarding-ianaof spec header declares pillar 4 (ELT renders the zone-aware toggle column; zone column exists hidden-by-default) but the body asserts NOTHING on the list — pillars 1-3 only. Ordering ratified by user directive: run pillars 1-3 first, then extend the spec in-place with the ELT assertions (final-specs-only doctrine — refine incrementally, never a throwaway) | 🟠 open spec debt | the model verified: form = 1 widget/2 fields (zone NEVER renders — EntityFormSurface:801-833 derivation-enforced); ELT = 2 cells/2 fields (zone default_visible:false list-config.ts:33, instant carries the derived toggle) | task 8 run |
 | 2026-11-29 | PICKER SLICE CLOSED: user diagnosed the two open-commit gaps manually (popover born without confirmable value + focus born on Date tab CTA); RED spec date-wheel-open-commit written first, fix = onOpenAutoFocus override focusing first wheel at open — GREEN 11.0s; committed ui+fe. PILOT ROOT CAUSE FOUND via playwright trace: pageError effect_update_depth_exceeded ×2 — infinite reactive loop, create context only (edit sheet healthy — keyboard-scope GREEN); prime suspect = task-6 pair-mode write effect in fe dispatcher (reads+writes same record state); pilot spec stays RED on this REAL product bug — next governed slice: effect diagnosis + minimal fix | ✅ picker slice / 🟠 loop open | trace evidence: 2 pageErrors ~39s/~70s into the pilot run; loop explains every symptom (dead main thread, no screenshot, wall-clock death) | NEXT: loop slice — pilot spec is already the RED |
+| 2026-11-29 | LOOP SLICE CLOSED: cycle proven file:line by the trace's own dev "updated at" chains (no TEMP-DIAG needed) — `set record` EntityFormSurface←EntityFormField←pair effect: the UNGUARDED `record[zone]=tz` write compiles to a bindable binding write → `$form` store set → notify → the effect re-fires (it reads `record`/`value`) → writes again → ∞. Structural fix per the plan (writer never reads what it writes): reactive pair effect REMOVED — writes moved to event channels (pick setter commits both columns atomically; zone proxy re-commits same wall-clock on real zone change only); resync effect strictly one-directional form→display; script-time untracked init. Dead `inline` prop removed (pre-existing type-gate red, user-ratified ui revert). Spec authoring gap fixed in-place: pencil toggle before freeze assertions (sheet readonly-by-default contract). PIVOT: pilot GREEN 16.1s end-to-end; regressions keyboard-scope + open-commit GREEN 17.3s — both contexts | ✅ GREEN + committed | evidence: `npx playwright test crm-onboarding-ianaof` 1 passed 16.1s — popover closes, submit lands, DB truth both columns (instant + browser zone), freeze per-pair inside edit mode; `elt-overlay-keyboard-scope`+`date-wheel-open-commit` 2 passed 17.3s; svelte-check 0 err | task 9 write-boundary slice + ELT pillar-4 assertions (open debt) |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
@@ -71,7 +73,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 5 | wheel-picker IANA capability (ui) — the picker returns the zone of the picked instant | ✅ done | 2026-11-29 | zone always visible in includeTime (was time-tab-only), `inline` mode for the pair widget, wheel testids; svelte-check+tests 118/118+build green — runtime proof is the pilot |
 | 6 | form coordination: one widget writes BOTH columns; never a separate IANA combo (fe) | ✅ done | 2026-11-29 | implementation committed fe; pair mode + zone-skip + ride-along + freeze; runtime proof rides task 8 E2E |
 | 7 | list autowiring: the toggle column derives FROM the class binding; authored `datetime_iana_toggle` becomes compile error | ⏳ partial | 2026-11-29 | migration done (census zero, probe GREEN); commit pending pilot GREEN |
-| 8 | pilot: crm onboarding pair end-to-end + GREEN + prova del 9 | ⏳ not done | — | |
+| 8 | pilot: crm onboarding pair end-to-end + GREEN + prova del 9 | ✅ done | 2026-11-29 | pilot GREEN 16.1s — both columns in DB, freeze holds, other fields editable; regressions keyboard-scope+open-commit GREEN |
 | 9 | write-path enforcement: repository `update`/`updateMany` reject changes to frozen write-once columns (atomic, CTE-level) | ⏳ not done | — | hardening follow-up — UI freeze is task 6; direct-API bypass needs the write boundary; deferred because the update CTE machinery (optimistic lock + unique-conflict raise + zero-row disambiguation) deserves a focused slice |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
@@ -412,6 +414,103 @@ Plus the unchanged atomic-write + freeze contract.
 6. prova del 9 end-user: create form → pick → both columns in DB → reopen →
    frozen; regression: keyboard-scope + open-commit stay green
 7. ledger + commit + push
+
+### Loop-slice DOC RECEIPTS (2026-11-29, turn 2)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| fe-v3/docs/ai/workflow.md:9-15 | re-read obligation every turn, memory is not compliance | this turn opened on a fresh read |
+| fe-v3/docs/ai/workflow.md:100-103 | probes are written as the final spec from the start, never throwaway scripts | loop instrumentation is TEMP-DIAG in source (never committed, removed before commit) — the RED/GREEN proof stays the pilot spec, no throwaway spec |
+| fe-v3/docs/ai/workflow.md:163-183 | per-turn discipline: definitive tests, empirical-or-nothing, no workarounds, anomalies STOP | the diagnosis is empirical (counter probe), the fix structural, never a mask |
+| fe-v3/AGENTS.md:270-282 | composable state exposure: mutations only through mutators, never raw $state | constraint on the fix shape if composable state is touched |
+| fe-v3/docs/ai/e2e-browser-session.md:12-23 | every Playwright run headed, no exceptions | pilot + regression runs headed |
+| fe-v3/docs/ai/e2e-browser-session.md:60-72 | 5s expectation budget; >30s silence is already a signal | run observation windows |
+| ui date-wheel-picker.svelte:110-112 | picker effect writes `timezone = selectedTimezone` at mount+change (unguarded write-only) | feeds the dispatcher `timezone` — part of the read/write map |
+| fe FormFieldDispatcher.svelte:585-611 | pair effect READS `timezone`/`value`/`pairWallClock`/`record`; WRITES `value` (guarded) + `record[zone]` (UNGUARDED) + (init) `timezone`/`pairWallClock` | prime suspect — diagnosis target |
+| fe EntityFormSurface.svelte:873-874 | `bind:value={$form[placement.key]}` + `bind:record={$form}` — value and record are the SAME superforms store object | the write topology of every pair-mode mutation |
+| fe useFormGuard.svelte.ts (useForceFormValidation docstring) | `validateForm` internally calls `Form.set(result.data)` — zod-output write-back, debounced 250ms trailing | ASYNC path — cannot cause a synchronous depth-exceeded cascade; ruled out as the loop engine, relevant as noise |
+| fe build-entity-form-schema.ts:191-197 | optional fields zod-preprocess `''`/`null` → undefined | zod output differs from input — but async, same ruling |
+
+### Static read/write map (facts established 2026-11-29, turn 2)
+
+- **pair effect init branch never reads `pairWallClock`** — after run 1 it
+  is NOT a dep; it becomes tracked only when the write branch executes once
+  (fired incidentally by the picker's mount-time `timezone` write or any
+  `$form` store notify). Chicken-and-egg resolves differently per context —
+  in edit-without-fills the write branch may NEVER fire, so edit GREEN
+  proves nothing about the atomic-write path (plan failure-mode #5, live).
+- **`record[ianaZoneField] = tz` is an UNGUARDED write on every run** —
+  silent in-place mutation IF `$form` is a plain object (uom sibling writes
+  at dispatcher:510/533 prove the pattern is widespread without loops).
+- **`value` write converges** — `calendarDateToUtcIso` is deterministic
+  (date-wire.ts:105-123); `value !== iso` false on the second pass.
+- **`effect_update_depth_exceeded` is a SYNCHRONOUS cascade** — async
+  validation/debounce paths (forceValidate 250ms, draft 400ms) cannot
+  produce it; the cycle is inside one effect flush: pair effect ↔ picker
+  effects ↔ superforms store notify.
+- Static analysis cannot crown the cycle — the divergence is not visible
+  in reads/writes I control. PROBE NEXT: TEMP-DIAG run-counters in the
+  pair effect (run#, value, iso, tz, write-or-skip) — the oscillation
+  pattern in the last console entries before death names the cycle.
+
+### DIAGNOSIS CLOSED (2026-11-29, turn 2) — the cycle, file:line, proven by the trace
+
+The existing trace.zip console at 39.4s/70.6s carries the svelte dev
+"updated at" write chains — no TEMP-DIAG needed, the evidence was already
+complete:
+
+```
+at set record (EntityFormSurface.svelte:1088)   ← bind:record={$form} — the store set
+at set record (EntityFormField.svelte:591)      ← bind:record pass-through
+at $effect     (FormFieldDispatcher.svelte:621) ← the pair effect
+```
+
+**The cycle — reads and writes the same piece of state, exactly as the
+error says:**
+
+1. `record` is `$bindable` — in Svelte 5 a member mutation
+   `record[zone] = tz` compiles to a BINDING write, which propagates up
+   both levels and lands as `$form = record` in the surface — a superforms
+   store set. Store sets ALWAYS notify for objects (safe_not_equal).
+2. The pair effect reads `record` (line 609 `if (record)`) and `value`
+   (line 608 guard) — both `$form`-connected — so the notification
+   re-fires the effect in the same synchronous cascade.
+3. The zone write `record[ianaZoneField] = tz` (line 609) is UNGUARDED —
+   it fires on EVERY run, so the cascade never settles:
+   write → notify → re-run → write again → ∞ → depth-exceeded at ~1000.
+   The guarded `value` write converges; the unguarded zone write sustains
+   the loop alone.
+
+**Why the write branch fires in create** — the pilot fills 4 fields
+before picking: each fill is a store-notify that re-runs the effect once,
+establishing `pairWallClock` as a tracked dep; the pick then fires the
+atomic write. In contexts where nothing else writes `$form`, the write
+branch may never run (the chicken-and-egg tracked-dep fragility — init
+never reads `pairWallClock`) — latent incorrectness independent of the
+loop: the atomic write depends on incidental effect re-fires.
+
+**The structural fix (per the plan: the writer must not read what it
+writes / the write must not feed the reader):**
+
+Reactive effects in pair mode become strictly ONE-DIRECTIONAL
+(form → local display state). ALL form writes move to event channels:
+
+- `pairWallClock` stays the source of truth (zone re-interpretation
+  requires it — a pure wire derivation would shift the wall-clock on
+  zone change, violating the ratified semantics).
+- The pick setter writes `pairWallClock` AND commits both columns
+  atomically (`value` = UTC iso, `record[zone]` = zone id) — event
+  channel, runs once per user action, nothing re-writes reactively,
+  the cascade settles.
+- `bind:timezone` is intercepted with a getter/setter proxy: a zone
+  write re-commits the SAME wall-clock (never shifts the pick).
+- Init is script-time (untracked one-time read): persisted instant →
+  pairWallClock, persisted zone → `timezone` — must precede picker
+  instantiation because the picker snapshots `timezone` at mount and
+  never re-reads it.
+- A resync effect covers mid-session EXTERNAL writes (collab merges,
+  rebaseline, draft restore): reads the wire value, writes ONLY local
+  `pairWallClock` — never the form — no cycle by construction.
 
 ### Open debt register (unchanged, still owned)
 
