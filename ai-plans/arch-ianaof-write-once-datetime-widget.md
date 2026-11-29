@@ -38,6 +38,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-28 | TIC investigation | machinery mapped | receipts above + body below | TOC: resolve open questions, then task 1 RED |
 | 2026-11-29 | gitflow audit ×6 repos (branch -vv + ahead-count) + user decision | open branches ratified | dal `feature/sequence-revive-docs`+10, core `feature/elt-visibility-prefs-v3`+15, ui `feature/ext-json-strict-codec`+71, fe `feature/sequence-revive-docs`+64, us `feature/sequence-revive-docs`+18, workspace `docs/ext-json-wasm-bun-gate`+239 — user confirmed they are the correct branches | task 3: RED unit spec `@IanaOf` in dal-pg |
 | 2026-11-29 | DOC RECEIPTS refresh (dal/core/ui/fe docs + census `datetime_iana_toggle` in source) | receipts rewritten | only authored toggle in domain source: `us-v3/crm/src/modules/customers/list-config.ts:29` | task 3 RED |
+| 2026-11-29 | `npx vitest run test/column-constraints.test.ts -t "@IanaOf"` (dal) | RED confirmed | `TypeError: IanaOf is not a function` at class decoration — the decorator did not exist | implement decorator + derivation |
+| 2026-11-29 | `npx vitest run` full dal suite + `tsc --noEmit` + `check:standards` | ✅ GREEN — 926/926 tests, 46 files; tsc clean; standards clean | `@IanaOf` decorator + persistence-meta resolution post-pass + `withColumnConstraints` derivation/enforcement; 12 new contract tests in `column-constraints.test.ts` | task 4: write-once lifecycle in core |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
@@ -51,7 +53,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|------|--------|------|-------|
 | 1 | TOC — resolve open questions below WITH THE USER | ✅ done | 2026-11-28 | user-ratified, see TOC CLOSED |
 | 2 | RED spec: onboarding pair renders ONE coordinated widget in the customer form | ✅ done | 2026-11-28 | RED at exact contract point — crm-onboarding-ianaof.spec.ts |
-| 3 | `@IanaOf` decorator + `withColumnConstraints` derivation (dal-pg) | ⏳ not done | — | SequenceField pipeline |
+| 3 | `@IanaOf` decorator + `withColumnConstraints` derivation (dal-pg) | ✅ done | 2026-11-29 | 12 contract tests GREEN, full suite 926/926 |
 | 4 | write-once lifecycle in core meta + enforcement | ⏳ not done | — | compose vs `immutable` |
 | 5 | wheel-picker IANA capability (ui) — the picker returns the zone of the picked instant | ⏳ not done | — | design ratified: "must be able to RETURN the IANA" |
 | 6 | form coordination: one widget writes BOTH columns; never a separate IANA combo (fe) | ⏳ not done | — | |
