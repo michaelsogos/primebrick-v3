@@ -47,6 +47,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-29 | crm meta probe (bun direct): onboarding_at carries derived datetime_iana_toggle + write_once; zone carries write_once | ✅ GREEN — derivation correct end-to-end in the module | task 7 backend: entity decorated (@IanaOf+@WriteOnce pair), authored toggle REMOVED from list-config.ts (zero census), be openapi schema additive write_once — all uncommitted pending pilot GREEN | task 8: E2E run iterations |
 | 2026-11-29 | E2E run 1/2/3: run1 found ui kebab-case prop bug (ComboSelect declares "data-testid", picker passed dataTestId — never landed); run2 found spec pollution (wheel items share role=option); run3: zone+combos pass, GROUP testid datetime-wheel-day absent in DOM despite correct compile — ROOT CAUSE OPEN | 🟠 iterating | audit findings owned: dead getTimezoneOffset removed; TEMP-DIAG never committed; 6 sibling specs share the unscoped-option regression risk; write-once pair freeze implemented PER-COLUMN (no propagation) — semantic open point for user | task 8 continues: group testid root cause |
 | 2026-11-29 | USER-RATIFIED REVERT: date-wheel-picker restored to pre-inline state (commit 9488b2f+61d89b8 reverted on the one file, dist rebuilt, pushed) — the user judged the inline wheel anatomy a destruction of a perfect component | — | OPEN PRODUCT QUESTION FOR THE USER: the pair widget anatomy is back to popover mode; the spec structural assertions (inline wheels, zone always visible) are RED again by decision. Diagnostic findings preserved: submit block was a SPEC authoring gap (status required never selected — fixed); post-pick page freeze root cause never isolated (vite staleness root-caused separately); sibling-spec regression wave documented | awaiting user direction on the widget anatomy |
+| 2026-11-29 | keybind leak: RED spec elt-overlay-keyboard-scope (user journey: sheet+pencil+picker) failed EXACTLY at the leak assertion — Enter confirmed the pick AND opened the row menu; root cause chain fully verified (svelte:window handler, no overlay guard); two spec-authoring gaps found+fixed en route (record sheet is readonly-by-default needing the pencil toggle; customers PK is uuid) — NO product bug in the picker, user manual repro confirmed healthy | ✅ RED then GREEN | guard implemented consumer-side in useKeyboardNavigation handleGlobalKeyDown with ownership refinement; spec GREEN 18.3s after the fix | z-index layering (Option A) implementation next |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
@@ -196,3 +197,157 @@ BEFORE any implementation per the wrapper:
 
 ### Task table update
 | 2 | RED spec: onboarding pair one-widget contract | ✅ done | RED at exact contract point |
+
+
+---
+
+## Part E — TIC: keybind conflict wheel↔ELT + z-index finding (2026-11-29, user-reproduced)
+
+### User journey (ratified verbatim by the user)
+
+list `/crm/customers` → open an existing customer record in the right sheet
+→ open the wheel popover on the datetime field → arrows+enter WORK (the picker
+is healthy — no freeze anywhere) — BUT the same keys also move the row focus /
+open the row action menu in the list behind the sheet. Plus: the row menu,
+once open, renders ABOVE the sheet panel.
+
+### Root cause — verified, mechanism fully traced
+
+1. `EntityListTable.svelte:765` — `<svelte:window onkeydown={keyboardNav.handleGlobalKeyDown} />`:
+   a WINDOW-level listener fires for every keydown in the page regardless of focus.
+2. `useKeyboardNavigation.svelte.ts:30-43` — the only guards are INPUT/TEXTAREA/
+   contentEditable, `[role="menu"]`, and the row-dropdown-open flag. **No overlay
+   guard exists**: a key originating inside a popover/dialog/sheet is claimed by
+   the list exactly as if the list owned the keyboard.
+3. ArrowDown with focus in popover chrome → row focus moves. **Enter →
+   `openRowDropdown(row)` fires** — this is what spuriously opens the row action
+   menu over the sheet.
+4. The wheel itself is correct — `wheel-picker-group.svelte` onKeydown
+   stopPropagations arrows when the wheel owns them; Enter/Escape bubble BY DESIGN
+   ("not handled here — they bubble up to the host"). The missing scope ownership
+   is consumer-side, not component-side.
+
+### Z-index finding — analysis, NOT a token bug
+
+Tokens verified: sheet overlay+content `z-100` (ui sheet-content/sheet-overlay),
+popover content `z-120`, dropdown-menu content `z-120`.
+**z-120 > z-100 is REQUIRED for legitimate cases**: the picker popover and the
+combo dropdowns of form fields INSIDE a sheet must render above the sheet —
+lowering them would break every in-sheet overlay. The user's visible symptom
+(menu above sheet) is produced by the keyboard leak spuriously opening the menu;
+once the leak is fixed the menu never opens in that context. z-index is global
+and portaled menus cannot know their owner's layer — there is no correct token
+change here. OPEN FOR USER DECISION: accept "no z fix — the leak IS the bug",
+or demand a residual-cases design (e.g. close row dropdowns when a sheet opens).
+
+### The solution design (TOC — awaiting user ratification before any implementation)
+
+**Fix shape — consumer-side overlay keyboard-scope guard, ONE place, no component
+changes**: extend `handleGlobalKeyDown` guards — when the keydown target is inside
+any overlay surface, the list owns no keys:
+
+```
+target.closest('[role="dialog"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="command-dialog"]')
+```
+
+- sheets and dialogs are bits-ui Dialog primitives → `role="dialog"` covers both;
+  popovers/dropdowns/command palettes carry their data-slot. Verified anatomy:
+  popover-content.svelte:26, dropdown-menu-content.svelte:22, dialog-content.svelte:27.
+- WHY consumer-side and not overlay-side stopPropagation: overlay-side is
+  whack-a-mole — every current and future overlay must remember; the ELT window
+  listener is the one claiming keys it does not own, so the guard belongs there.
+  Enforcement-shaped: one fix protects against all present and future overlays.
+- Same latent bug exists for dialogs (Enter in a confirm dialog over a list would
+  open the row dropdown) — the guard fixes the class, not the instance.
+
+### RED spec contract (end-user result, never mechanism)
+
+NEW spec coverage (additive — does NOT replace crm-onboarding-ianaof):
+"with a record sheet open over the list and the date picker popover open,
+arrow keys and Enter do not move the list row focus and do not open the row
+action menu". End-user observable: the list behind stays exactly as it was.
+Plus the existing contract: the pick confirms and both columns write.
+
+### Open decisions for the user
+
+1. Ratify the guard shape (consumer-side, overlay-target union) — or prefer
+   presence-based suspension (while ANY modal overlay is open, list keys dead)?
+2. Z-index: accept the analysis (no token change) or want residual-case hardening?
+3. Scope check: other window handlers (CommandPalette Ctrl+K) intentionally NOT
+   touched — confirm.
+
+---
+
+## Part E2 — Option A detailed design: layer-relative overlay architecture (USER-RATIFIED direction 2026-11-29 — "proviamo con A")
+
+### DOC RECEIPTS for this slice
+| doc:line | what it says | how it applies |
+|---|---|---|
+| fe-v3/docs/ai/sheets.md:1-20 | SheetHost is the single global sheet host; panels via openSheet, modal default true | the sheet is the layer owner — the host lives in its root |
+| ui popover-content.svelte:10-19 | popover already has the portal escape hatch (portal/portalProps) | consumption is additive — no primitive destruction |
+| bits-ui portal/types.d.ts | `to?: Element | string` — portal target is controllable | the mechanism the design is built on — VERIFIED |
+| useKeyboardNavigation.svelte.ts:30-43 | existing guards: input/textarea/menu/dropdown-open | the overlay guard extends this exact block |
+
+### Z bands (root-level ordering of layer OWNERS only)
+| band | z | who |
+|---|---|---|
+| page content | 0 | — |
+| page-level floats (body-portaled popovers/menus of page chrome) | 120 | UNCHANGED — list header popovers, row menus |
+| sheet band | 130 | sheet overlay + content (raised from z-100) |
+| dialog band | 140 | dialogs open above sheets (confirm-from-sheet case) |
+
+Root-level z orders ONLY layer owners. Floats never compete at root anymore
+once they portal into their owner — page-owned floats stay at 120 and are
+therefore categorically below any sheet, which is the user's requirement:
+**row menus can never render above a sheet, whatever happens**.
+
+### The layer host + context mechanism
+1. ui gains an overlay-layer context module: the layer owner (sheet host root,
+   dialog content) renders a plain zero-size non-scrolling host div INSIDE its
+   own subtree (NOT inside the scrollable content region — clipping) and sets
+   the context for its component-tree descendants.
+2. popover-content consumes the context: no explicit consumer portal config +
+   a layer host exists → portal `to` the host instead of body. DEFAULT
+   UNCHANGED outside any layer owner (portals to body exactly as today) —
+   the change is additive, no primitive anatomy is altered.
+3. dropdown-menu content (the fe copy) consumes the same context.
+4. combo-select is popover-based (verified) — it inherits the fix for free.
+5. Nesting composes: a dialog opened from a sheet portals to body at z-140
+   (its own root layer); floats inside the dialog portal into the dialog host.
+
+### Known technical risks — declared upfront, verification-ordered
+- **transform-ancestor trap**: sheet content runs slide-in animations; a
+  persistent transform makes fixed-positioned descendants relative to the
+  sheet instead of the viewport — broken positioning. Mitigation order:
+  (1) verify the animation resolves to no transform post-entry (tailwind
+  animate-in does), (2) else the host moves outside the animated element
+  but inside the sheet's stacking context, (3) else floating-ui strategy
+  review. THE RED SPEC catches this: popover must be visible AND positioned
+  at its trigger.
+- dialogs raise to z-140 — float-of-dialog without consumption would sink
+  below its own dialog: consumption must land in the SAME slice as the band
+  raise, never separately.
+
+### Keyboard-scope guard (user-ratified per-target, WITH ownership refinement)
+`handleGlobalKeyDown` gains: resolve the keydown target's nearest overlay
+(`[role="dialog"], [data-slot="popover-content"], [data-slot="dropdown-menu-content"], [data-slot="command-dialog"]`);
+if found AND the overlay does NOT contain the list's own table root → the
+list owns no keys, return. Ownership refinement protects hypothetical future
+lists embedded inside overlays. Residual declared edge: focus on bare body
+with a non-modal overlay open — not covered, documented.
+
+### RED spec (end-user result — written BEFORE implementation)
+Extend crm-onboarding-ianaof or a sibling spec with the user journey:
+list → open record sheet → open the picker popover →
+1. the popover IS visible and positioned at its trigger (in-sheet overlay
+   regression direction — the z-band raise alone would hide it)
+2. arrows/Enter do NOT move the list row focus and NO row action menu appears
+3. Enter confirms the pick — the popover closes, the value commits
+Plus the unchanged atomic-write + freeze contract.
+
+### Implementation order (each step verified before the next)
+1. RED spec run — must fail at the leak assertion today
+2. keyboard guard (fe) — spec assertions 2-3 flip GREEN independently
+3. z bands + layer host/context in ui + popover/dropdown consumption
+4. spec fully GREEN + prova del 9 with the user on the real stack
+
