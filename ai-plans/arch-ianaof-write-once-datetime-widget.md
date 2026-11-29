@@ -41,6 +41,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-29 | `npx vitest run test/column-constraints.test.ts -t "@IanaOf"` (dal) | RED confirmed | `TypeError: IanaOf is not a function` at class decoration — the decorator did not exist | implement decorator + derivation |
 | 2026-11-29 | `npx vitest run` full dal suite + `tsc --noEmit` + `check:standards` | ✅ GREEN — 926/926 tests, 46 files; tsc clean; standards clean | `@IanaOf` decorator + persistence-meta resolution post-pass + `withColumnConstraints` derivation/enforcement; 12 new contract tests in `column-constraints.test.ts` | task 4: write-once lifecycle in core |
 | 2026-11-29 | core: `pnpm test` (256/256) + build; dal: `npx vitest run` (932/932) + tsc | ✅ GREEN | `write_once` core contract + ownership matrix docs; `@WriteOnce` decorator + derivation + composition enforcement (authored write_once rejected; immutable+write_once contradictory rejected); committed core then dal | task 5: wheel-picker IANA capability (ui) |
+| 2026-11-29 | ui: svelte-check 0 err + vitest 118/118 + svelte-package build | ✅ GREEN | DateWheelPicker: zone combo always visible in includeTime with testid `datetime-iana-zone` (was inside time tab only as `date-wheel-picker-timezone` — zero consumers); `inline` prop renders the wheel surface without popover (inert+aria-disabled freeze); day wheel group `datetime-wheel-day`, day items `datetime-wheel-option-<n>`; WheelPickerGroup/Item dataTestId pass-through | task 6: fe form coordination |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
@@ -56,7 +57,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | RED spec: onboarding pair renders ONE coordinated widget in the customer form | ✅ done | 2026-11-28 | RED at exact contract point — crm-onboarding-ianaof.spec.ts |
 | 3 | `@IanaOf` decorator + `withColumnConstraints` derivation (dal-pg) | ✅ done | 2026-11-29 | 12 contract tests GREEN, full suite 926/926 |
 | 4 | write-once lifecycle in core meta + enforcement | ✅ done | 2026-11-29 | core contract + `@WriteOnce` dal derivation; compose rules enforced; 6 contract tests GREEN, suite 932/932 |
-| 5 | wheel-picker IANA capability (ui) — the picker returns the zone of the picked instant | ⏳ not done | — | design ratified: "must be able to RETURN the IANA" |
+| 5 | wheel-picker IANA capability (ui) — the picker returns the zone of the picked instant | ✅ done | 2026-11-29 | zone always visible in includeTime (was time-tab-only), `inline` mode for the pair widget, wheel testids; svelte-check+tests 118/118+build green — runtime proof is the pilot |
 | 6 | form coordination: one widget writes BOTH columns; never a separate IANA combo (fe) | ⏳ not done | — | |
 | 7 | list autowiring: the toggle column derives FROM the class binding; authored `datetime_iana_toggle` becomes compile error | ⏳ not done | — | migration of list-config.ts:29 |
 | 8 | pilot: crm onboarding pair end-to-end + GREEN + prova del 9 | ⏳ not done | — | |
