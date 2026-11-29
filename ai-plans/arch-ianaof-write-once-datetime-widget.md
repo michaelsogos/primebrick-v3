@@ -356,3 +356,71 @@ Plus the unchanged atomic-write + freeze contract.
 3. z bands + layer host/context in ui + popover/dropdown consumption
 4. spec fully GREEN + prova del 9 with the user on the real stack
 
+---
+
+## Part F — the reactive-loop slice (NEXT governed task, user-directed 2026-11-29)
+
+### Evidence base (facts, not theories)
+
+- Playwright trace of the pilot run: TWO pageError events
+  `effect_update_depth_exceeded` (~39s and ~70s into the run) — an infinite
+  reactive loop killing the page main thread. Explains every symptom ever
+  observed in create: Enter never processed, popover never closes, expect
+  never resolves, no screenshot capturable, wall-clock death.
+- Context-split is proven: SAME field/picker/interaction is GREEN in the
+  edit sheet (elt-overlay-keyboard-scope) and RED in the create page
+  (crm-onboarding-ianaof). The loop is create-context-specific.
+- The picker component itself is HEALTHY — open-commit GREEN 11.0s after
+  the focus fix; user manual repro confirms. DO NOT TOUCH the component.
+- Prime suspect (NOT diagnosed yet): the task-6 pair-mode atomic dual-write
+  effect in FormFieldDispatcher.svelte (~lines 580-630) — in create the
+  record is a fresh draft, in edit it arrives via served_record; the
+  different reactivity plausibly closes a read-write cycle.
+- The RED spec already exists: crm-onboarding-ianaof IS the RED — it fails
+  exactly on the loop. Do not write another spec for the loop itself.
+
+### What NOT to do — the failure modes of the last slice, written down
+
+1. NEVER fix the effect blind. First diagnose file:line WHICH effect loops
+   and WHAT state it reads+writes (the pair effect is a suspect, not a
+   verdict — the trace proves a loop exists, not which one). Read the
+   dispatcher effects, map the dependency cycle, THEN touch.
+2. NEVER mask a reactivity loop — no shotgun untrack(), no debounce, no
+   setTimeout, no equality-guard bandaids. Those hide the cycle instead of
+   restructuring the data flow. The fix is structural: the writer must not
+   read what it writes, or the write must not feed the reader.
+3. NEVER rationalize a wall-clock death as "slow test" or "cold compile".
+   Missing screenshot + never-resolving expect = hung main thread = go
+   STRAIGHT for the trace/pageErrors. Two full sessions were lost to
+   interaction-mechanics theories while the trace evidence sat available.
+4. NEVER classify spec-authoring vs product-bug without a discriminating
+   probe. One hypothesis → one probe → evidence. Not five theories in a row.
+5. NEVER treat green-in-one-context as proof — edit-sheet GREEN did not
+   prove create healthy. Prova del 9 covers BOTH contexts, always.
+6. NEVER touch the ui component for a fe wiring bug. The component is
+   user-certified healthy; the loop is in the consumer wiring.
+
+### Slice steps (wrapper order)
+
+1. doc receipts: re-read workflow + the fe composable-state-exposure pattern
+   section of AGENTS.md before touching the dispatcher
+2. RED = crm-onboarding-ianaof as-is (already red on the loop)
+3. diagnose file:line: map every $effect in FormFieldDispatcher pair mode —
+   what each reads, what each writes; find the cycle; record it here
+4. minimal structural fix in fe only
+5. GREEN in this session — pilot passes end-to-end
+6. prova del 9 end-user: create form → pick → both columns in DB → reopen →
+   frozen; regression: keyboard-scope + open-commit stay green
+7. ledger + commit + push
+
+### Open debt register (unchanged, still owned)
+
+- write-boundary slice ratified (atomicity @IanaOf + freeze @WriteOnce at
+  the checkEntityFields layer) — AFTER the pilot closes
+- ELT pillar-4 assertions missing from the pilot spec body (zone column
+  hidden-by-default + toggle rendering) — extend in-place, final-specs-only
+- 3 pre-existing uncommitted fe files (bulk-duplicate-single,
+  crm-depends-on-hint, en-GB-fallback.json) — not mine this session;
+  user to decide
+- dead inline prop in FormFieldDispatcher; dead kebab testid in popover
+  timezone combo; missing i18n key app.entity_form.depends_on_hint
