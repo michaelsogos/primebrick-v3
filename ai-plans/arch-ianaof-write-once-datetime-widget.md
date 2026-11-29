@@ -15,15 +15,29 @@ Every turn, in this order, NO EXCEPTIONS:
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| fe-v3/docs/dev-guide/entity-metadata.mdx:209-213 | `datetime_iana_toggle` is TODAY a meta-authored type payload `{record_iana_field}` — the contract the class binding must REPLACE with autowiring | the migration target: authored → derived |
+| fe-v3/docs/dev-guide/entity-metadata.mdx:214-222 | `datetime_iana_toggle` is TODAY a meta-authored type payload `{record_iana_field}` consumed by the datetime list renderer | the migration target: authored → derived |
+| fe-v3/docs/dev-guide/entity-metadata.mdx:224-244 | `format:"datetime"` uses temporal pickers and honors `datetime_iana_toggle` | the form coordination must reuse the governed picker surface, not invent a parallel widget |
+| dal-v3/docs/ai/entity-type-contract.md:42-63 | one runtime-visible entity declaration feeds schema patches, served meta, query rendering, hydration and pg params | `@IanaOf` must live in the entity/persistence-meta cascade, not as FE-only wiring |
+| dal-v3/docs/ai/dal-testing.md:5-11 | DAL tests use Vitest against a real PostgreSQL database, no mocks | task 3 RED/GREEN lands as persistent Vitest coverage in the canonical test suite |
+| dal-v3/docs/ai/dal-testing.md:75-82 | tests cover positive and negative paths with expected error types/codes | task 3 pins both derivation and construction-error branches |
 | dal-v3/src/meta/column-constraints.ts:584-605 | `@SequenceField` precedent: the class owns the binding; hand-authoring the derived fact in meta is a compile error | `@IanaOf` follows exactly this pipeline: decorator → constraint derivation → served meta |
-| core/src/entity-meta.ts:583-592 | `immutable` lifecycle exists: editable on create, frozen on update | write-once is a DIFFERENT lifecycle (settable while empty, frozen once set) — must compose, not collide |
-| crm customer_entity.ts:80-90 | `onboarding_at` (instant) + `onboarding_time_zone` already documented as a pair in class comments — the first consumer | binding target for the pilot implementation |
+| core/docs/dev-guide/entity-meta.mdx:131-153 | ownership axis separates `managed`, `system_generated`, `immutable`, `audited`; `immutable` means editable on create, frozen after | write-once is a DIFFERENT lifecycle (settable while empty, frozen once set) — must compose, not collide |
+| core/src/entity-meta.ts:891-895 | `datetime_iana_toggle` currently exists as a `type:"datetime"` payload naming `record_iana_field` | the served shape already exists; task 3 derives it from the class binding instead of hand-authoring |
+| ui-v3/docs/ai/pre-implementation-anatomy.md:14-31 | UI work must declare a reference consumer, produce an anatomy inventory, and read consumed component contracts | task 5 cannot be implemented from memory; DateWheelPicker anatomy is the reference lock |
+| ui-v3/docs/ai/pre-implementation-anatomy.md:43-61 | tests assert consumer-facing contract behavior and rendered anatomy is verified where a consumer exists | the picker capability closes only through contract-level tests plus the CRM end-user proof |
+| fe-v3/docs/ai/e2e-browser-session.md:12-23 | every Playwright E2E run is headed, no exceptions | final GREEN/prova del 9 uses the visible real-browser session |
+| fe-v3/docs/ai/e2e-browser-session.md:78-95 | waits use 5s evidence slots; FE is probed on localhost/::1, never 127.0.0.1 | governs how the final spec is run and observed |
+| fe-v3/docs/ai/dev-server.md:18-30 | BE/FE/job-handler/CRM must stay running across turns via detached `dev-stack.ps1`; no duplicate servers | the end-user proof runs against the persistent real stack |
+| crm customer_entity.ts:83-92 | `onboarding_at` (instant) + `onboarding_time_zone` already documented as a pair in class comments — the first consumer | binding target for the pilot implementation |
+| crm customers/list-config.ts:29 | the pilot currently hand-authors `datetime_iana_toggle:{record_iana_field:"onboarding_time_zone"}` | the only domain authored toggle found in source; removed when autowiring lands |
+| dal-v3/docs/gitflow.md:33-48 + 76-80 | unexpected open work branches are STOP and need user decision | user ratified the currently open branches as the correct ones on 2026-11-29 before any code edit |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-11-28 | TIC investigation | machinery mapped | receipts above + body below | TOC: resolve open questions, then task 1 RED |
+| 2026-11-29 | gitflow audit ×6 repos (branch -vv + ahead-count) + user decision | open branches ratified | dal `feature/sequence-revive-docs`+10, core `feature/elt-visibility-prefs-v3`+15, ui `feature/ext-json-strict-codec`+71, fe `feature/sequence-revive-docs`+64, us `feature/sequence-revive-docs`+18, workspace `docs/ext-json-wasm-bun-gate`+239 — user confirmed they are the correct branches | task 3: RED unit spec `@IanaOf` in dal-pg |
+| 2026-11-29 | DOC RECEIPTS refresh (dal/core/ui/fe docs + census `datetime_iana_toggle` in source) | receipts rewritten | only authored toggle in domain source: `us-v3/crm/src/modules/customers/list-config.ts:29` | task 3 RED |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
