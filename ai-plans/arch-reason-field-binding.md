@@ -994,3 +994,56 @@ correct, and here is WHY plus the two real costs, stated not hidden:**
 - unmatched-condition semantics: no row matches the new value — silence
   (null path) or configuration error? (micro-question from TIC-12, still
   open)
+
+### TIC-17 — L2 deletion protection: virtual referential integrity (user direction 2026-11-30, verbatim)
+
+**User verbatim:**
+> "se è stato configurato dall'utente un L1 che punta a L2 tramite grafo,
+> allora un utente non può cancellare L2, perché L2 è in uso !!!! non
+> possiamo accettare orfani, altrimenti si rompono i processi aziendali
+> silentemente e invece vanno virtualmente protetti. quindi le delete api
+> devono essere intercettate per effettuare una logica check di controllo
+> real-time server side (be/us) che verifica in quale dict l1 key/condition
+> è associato il record della dict L2, e nel caso restituiamo un error http
+> code (codificato se possibile) che tramite RFC ERROR emette un errore che
+> il FE non solo mostra come toast (già arch non devi fare niente), ma
+> informa l'utente, nella dialog confirm DELETE, che il record non può
+> essere cancellato perché in uso. tutto questo basato sui facade che
+> creano e gestiscono le entità dict e per il quale, intercettando
+> @reasonof producono a loro volta gli stessi endpoint e meta e nav e tutto
+> come le dict con il plus che ho appena descritto che nelle dict route
+> standard non ci sarebbe. **io sto parlando di una route extra non di una
+> logica override!**"
+
+**⚠️ THE COMPOSITION MECHANISM ALREADY EXISTS — receipt
+`sdk/src/http/entity-router.ts:172-190`:** `EntityCustomOp.crud_action`
+"merges the route INTO the matching standard action entry (endpoint +
+chrome) instead of appending a custom op" — an RPC route can REPLACE any
+standard op (`delete`, `restore`, …) while the meta/actions surface
+stays perfectly standard. The user described exactly the architecture that
+exists: the derived reasons entity wires reference-checking delete
+handlers INTO the standard `delete.single`/`delete.bulk` slots — same
+endpoint shape, same chrome, same FE contract — and the shared dict
+delete logic is NEVER touched. Composition at route-registration level,
+zero branching inside shared code.
+
+**Design requirements ratified in this direction:**
+1. Referential protection is REAL-TIME SERVER-SIDE (us service) — never
+   FE-only; the check scans L1 graph rows for jsonb value references to
+   the L2 row(s) being deleted (intra-dict refs — trivially scoped since
+   FULL-AUTOWIRE made all references intra-binding)
+2. Both `delete.single` and `delete.bulk` intercepted (bulk atomic per
+   system doctrine — any in-use row rejects the batch)
+3. Rejection = coded HTTP error → RFC7807 problem detail → FE toast comes
+   FREE from existing arch + the delete confirm dialog itself surfaces
+   "in uso" information (design detail for the dialog error-display:
+   verify whether the dialog stays open on op failure today)
+4. Orphans are forbidden because broken references silently break
+   business processes — protection is virtual integrity, not convenience
+
+**Open design details registered for the design phase:**
+- do SOFT-DELETED L1 rows still protect? (a deleted rule should not block
+  — the scan filters active rows only, presumably — verify in design)
+- error payload shape: which/how many referencing L1 rows to disclose for
+  actionable copy ("in uso nel percorso X")
+- restore needs NO interception (restoring cannot orphan)
