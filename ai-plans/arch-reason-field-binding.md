@@ -34,8 +34,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC — map the `@IanaOf` machinery end-to-end as the closest precedent | ⏳ partial | 2026-11-30 | entity+dal layers mapped + binding shape ANSWERED (explicit authored column, subclass-wins merge) — user corrections registered |
-| 2 | TIC — the soft-delete flow TODAY: delete CTA → confirm dialog → write path that sets deleted_at; census every surface (list row action, sheet action, bulk) | ⏳ partial | 2026-11-30 | mixin+markers+fe entry points mapped; confirm dialog anatomy pending |
-| 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes owned by the action-chrome family — verify reuse for the DIALOG MERGE | ⏳ not done | — | ratified design constraint |
+| 2 | TIC — the soft-delete flow TODAY: delete CTA → confirm dialog → write path that sets deleted_at; census every surface | ✅ done | 2026-11-30 | runEntityOp central gate, meta-driven confirm_key, single host; ALL surfaces ride it — merge point surgical |
+| 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes owned by the action-chrome family — verify reuse for the DIALOG MERGE | ⏳ partial | 2026-11-30 | 4 standard dialogs + invoker mapped; EntityOpConfirmHost internals + input-shape reuse verification pending |
 | 4 | TIC — enumerator vocabulary machinery: how 2-level enumerators + badge-treated columns work today; how a branch-scoped L2 vocabulary binds | ⏳ not done | — | the L1/L2 graph needs it |
 | 5 | TOC — open questions presented to user, ratified answers recorded | ⏳ not done | — | user decides, never guess |
 | 6 | design final: `@reason` class binding shape, meta derivation contract, write-path enforcement, dialog merge anatomy | ⏳ not done | — | |
@@ -84,7 +84,7 @@ Every turn, in this order, NO EXCEPTIONS:
 - **⚠️ STRUCTURAL INVERSION for @reason**: the reason column is AUTO-DERIVED
   (ratified design) — it never exists at author time, so it CANNOT carry the
   decorator. The @reason binding MUST live on the SOURCE field
-  (`@Reason(...)` decorating `deleted_at`) — inverse direction vs IanaOf.
+  (`@ReasonOf(...)` decorating `deleted_at`) — inverse direction vs IanaOf.
   This is the first design fact, derived not guessed.
 - **dal meta derivation** (`dal-v3/src/meta/column-constraints.ts:124-127,
   183-187`): class bindings → instant→zone map → the served
@@ -105,10 +105,10 @@ Every turn, in this order, NO EXCEPTIONS:
   `@DeletableField(DeletableFieldType.DELETED_AT/_BY)` — a SEMANTIC MARKER
   system already exists (`entity-decorators.ts:39` enum, :779 decorator).
 - **⚠️ SECOND STRUCTURAL FACT**: `deleted_at` is mixin-inherited — it does
-  NOT appear in the customer entity source, so a property-level `@Reason`
+  NOT appear in the customer entity source, so a property-level `@ReasonOf`
   cannot decorate it there. Options for the first use case: (a) the binding
   lives INSIDE the Deletable mixin itself (universal soft-delete reason —
-  opt-in per entity?), (b) a CLASS-level `@Reason` decorator on the entity
+  opt-in per entity?), (b) a CLASS-level `@ReasonOf` decorator on the entity
   referencing the field by name or by semantic marker (DELETED_AT), (c)
   property-level @Reason for entity-authored fields + class-level for
   mixin-inherited ones. TOC question — user decides.
@@ -123,7 +123,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 1. **Binding shape for mixin-inherited fields** (the deleted_at case — THE
    first use case): (a) inside the Deletable mixin itself, (b) class-level
-   `@Reason` on the entity referencing the semantic marker/name, (c) both —
+   `@ReasonOf` on the entity referencing the semantic marker/name, (c) both —
    property-level for authored fields + class-level for inherited ones.
 2. Does the reason column follow the source field's write-once semantics
    (frozen once the branch is entered) or stay editable (correction of a
@@ -151,7 +151,7 @@ Every turn, in this order, NO EXCEPTIONS:
    possiamo gestirla in modo più esplicito come ianaof" — the inversion worry
    existed ONLY because the auxiliary column was auto-generated in the first
    sketch. REVISION: the reason column is EXPLICITLY AUTHORED by the dev and
-   carries the binding, EXACTLY like ianaof — `@Reason("deleted_at")` on the
+   carries the binding, EXACTLY like ianaof — `@ReasonOf("deleted_at")` on the
    authored `deleted_at_reason` column mirrors `@IanaOf("onboarding_at")` on
    `onboarding_time_zone`. The "auto-derives" clause of the original design
    now means: meta auto-derives the TREATMENT (badge, pairing, hiding, write
@@ -168,15 +168,68 @@ Every turn, in this order, NO EXCEPTIONS:
   class — TypeScript allows it — attaching the additional binding decorator;
   the subclass registration wins for that key. The mixin is USED, never
   touched. The authored redeclaration for the delete case looks like:
-  `@Reason(...) @DeletableField(DELETED_AT) @Column(...) deleted_at?: Date`
+  `@ReasonOf(...) @DeletableField(DELETED_AT) @Column(...) deleted_at?: Date`
   in the consumer entity — hmm, restating the full column config is required
   because the subclass registration REPLACES the inherited one wholesale
   (verify in design phase whether finer-grain merge is worth it — the
   restate-tax is real but explicit, and explicitness is the user's chosen
   direction anyway).
 - For ENTITY-AUTHORED source fields the path is trivially the same minus the
-  mixin dimension: authored reason column + `@Reason("source")` binding.
+  mixin dimension: authored reason column + `@ReasonOf("source")` binding.
 
 **TOC question 1 is ANSWERED IN TIC** — no user decision needed on binding
-shape anymore: explicit authored column + property-level `@Reason` binding,
+shape anymore: explicit authored column + property-level `@ReasonOf` binding,
 redeclared-in-consumer for mixin fields. Questions 2-6 remain open for TOC.
+
+### 2026-11-30 — RATIFIED DOCTRINE (user, verbatim sense): declarative enrichment, NEVER auto-generated columns
+
+**User-ratified doctrine — to be inserted in the relevant docs EVERYWHERE:**
+entity enrichment happens through decorators (`@IanaOf`, `@ReasonOf`,
+`@Ref`, …) — but columns are NEVER auto-generated. Columns MUST ALWAYS be
+DECLARED — either by a base class (mixin) or in the entity class itself.
+Rationale verbatim: "awareness over hidden behaviour — behaviours are
+declarative, not convention or configuration. solo costruzione." Scope of the
+ban: ONLY auto-generation of never-declared columns — meta-level derivation
+of TREATMENT (pairing, badge, hiding, write semantics, enforcement) stays
+the decorators' job.
+
+**Naming ratified: `@ReasonOf`** — coherent with `@IanaOf` (NOT @Reason —
+corrected twice by the user, this spelling is final).
+
+**Design consequence locked**: the reason column is ALWAYS authored — for
+entity-owned fields directly in the entity; for mixin-inherited fields via
+subclass redeclaration (subclass-wins merge, entity-decorators.ts:402-460);
+the `@ReasonOf("source_field")` property decorator rides the authored reason
+column exactly like `@IanaOf("onboarding_at")` rides the authored zone
+column.
+
+### TIC-4 — the delete confirm architecture is CENTRALIZED and META-DRIVEN — the merge point is surgical (2026-11-30)
+
+**Receipts (doc:line read before acting):**
+- `fe-v3/docs/ai/entity-confirm-dialogs.md` + `dev-guide/components/entity-confirm-dialogs.mdx` (full) — 4 standard dialogs (Delete/BulkDelete/Restore/BulkRestore) in `src/lib/components/entity-list-table/dialogs/`; copy NEVER caller-passed — convention-derived from translation-key families (`system.entities.{entity}.singular/plural` + `app.common.{action}` templates).
+- `fe-v3/src/lib/entity-list/use-entity-op.svelte.ts:8-16` — `runEntityOp` owns the mandatory confirm gate: any op whose `meta.actions[op].confirm_key` is set CANNOT run unconfirmed; the channel is module-level state rendered by ONE `<EntityOpConfirmHost>` in `(app)/+layout.svelte`. The invoker also owns endpoint resolution, MFA step-up, optimistic-concurrency version, RFC7807 surfacing.
+- `EntityDictPage.svelte:1021-1096` — pages only DECLARE intent (`runEntityOp({op:'delete.single'|'delete.bulk', …, onDone: refresh})`) — zero confirm wiring per page. Bulk partitions pendings (local drop) vs saved rows (governed path).
+
+**⚠️ DESIGN CRYSTALLIZATION — the merge is NOT a new dialog architecture:**
+the confirm gate is already central, meta-driven, single-host. The @ReasonOf
+merge becomes: meta derivation exposes the reason binding on the entity op →
+`runEntityOp`'s confirm request carries the binding → the standard
+Delete/BulkDelete dialog renders ONE additional required combobox (L2
+vocabulary of the branch) before the confirm CTA enables. One change site in
+the invoker + one anatomy extension in the dialog family — every surface
+inherits it (list row action, sheet action, bulk) because they ALL ride the
+invoker already.
+
+### TIC-5 — vocabularies ARE dict entities (2026-11-30)
+
+- The L2 reason vocabulary does not need a new persistence concept: CRM dict
+  modules (`customer_types`, `company_dimensions`, `legal_forms`, …) ARE
+  the enumerator vocabularies — rows of a dict entity. A reason vocabulary
+  for the delete branch = a dict entity (authored explicitly, per the
+  ratified doctrine) whose rows are the reasons.
+- Badge treatment: meta closed-vocabulary enforcement exists
+  (`column-constraints.ts:526-529` — presentation "link"|"badge" closed
+  vocabulary; :698 badge in the authored-override whitelist).
+- NEXT TIC slice: dict entity meta shape detail (how a dict binds as a
+  field's vocabulary today — options_source machinery) + EntityOpConfirmHost
+  internals for the exact combobox injection point.
