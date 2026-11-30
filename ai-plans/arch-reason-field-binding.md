@@ -37,7 +37,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | TIC — the soft-delete flow TODAY: delete CTA → confirm dialog → write path that sets deleted_at; census every surface | ✅ done | 2026-11-30 | runEntityOp central gate, meta-driven confirm_key, single host; ALL surfaces ride it — merge point surgical |
 | 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes — verify reuse for the DIALOG MERGE | ✅ done | 2026-11-30 | host fully read; req IS the extension channel; merge = req.reason + anatomy combobox |
 | 4 | TIC — enumerator vocabulary machinery: 2-level enumerators + badge-treated columns | ✅ done | 2026-11-30 | two shapes mapped: @Ref open dict refs + options_source closed governed; composition over invention |
-| 5 | TOC — open questions presented to user, ratified answers recorded | ⏳ not done | — | user decides, never guess |
+| 5 | TOC — open questions presented to user, ratified answers recorded | ✅ done | 2026-11-30 | all questions answered across TIC-12..TIC-20: write-once+no-form-widget, one-reason-bulk, hidden-badge col, dict-shaped L2, conditions endgame, full autowire L1+L2, orphaning protection, default case, no-backward-recovery |
 | 6 | design final: `@reason` class binding shape, meta derivation contract, write-path enforcement, dialog merge anatomy | ⏳ not done | — | |
 | 7 | RED spec — end-user contract: deleting a customer asks WHY inside the same confirm dialog; the reason lands on the row | ⏳ not done | — | final-specs-only doctrine |
 | 8 | implementation + GREEN + prova del 9 + ledger + commits | ⏳ not done | — | |
@@ -1129,3 +1129,55 @@ silent null-path... which means a misconfigured graph silently skips
 protection. Genuine product tension — USER DECISION still open (options:
 silent null-path always; null-path but configuration-completeness surfacing
 in the graph dict UX; requiredness as part of the binding declaration).
+
+### TIC-20 — DEFAULT CASE + no-backward-recovery doctrine: the open questions CLOSE (user direction 2026-11-30, verbatim)
+
+**User verbatim:**
+> "il path soft cancellato indica che una condizione non è più valida e
+> verrà sostituita da un'altra o non è più utile semplicemente, questo
+> ovviamente fa sì che uno o più reasons non verranno mai più censite anche
+> se attive perché manca il path per raggiungerle, tutto ok fin qui. nel
+> momento in cui creo o modifico una reasonof parent field e come sai si
+> scatena tutto l'engine, essendo il path soft cancellato non verrà
+> valutato ma verranno valutati gli altri fino al DEFAULT CASE, come negli
+> switch a cui ci ispiriamo, e il default case potrebbe essere null o
+> altro, ma un default case CI DEVE ESSERE, e quindi da lì in poi i record
+> otterranno le reasons del default case. anche fosse null, una volta che
+> si dovesse decidere di ripristinare il path soft cancellato, non cambia
+> niente, i dati precedenti avranno un drift che è pura responsabilità
+> dell'utente sanare e bonificare, potranno nascere nuove bulk action per
+> questo, ma non è scope non pensiamoci, ora ci diciamo che l'utente deve
+> sapere quello che fa. quindi niente recupero backward, troppo pericoloso
+> e non è nemmeno detto che sia voluto."
+
+**DECISIONS RATIFIED — the remaining open questions close:**
+1. **Soft-deleted path semantics**: the condition is dead — replaced by
+   another or simply no longer useful. Reasons reachable ONLY through it
+   are never censused again even while active — accepted, correct.
+2. **THE DEFAULT CASE — the unmatched question DISSOLVES**: evaluation
+   walks active rows in sort order and ALWAYS terminates at a default
+   case, exactly like the switch semantics inspiring the model. The
+   default may be null or something else — "ma un default case CI DEVE
+   ESSERE". Evaluation never hangs undefined: records always land in a
+   defined terminal. Design shape: an explicit catch-all row (no/always
+   condition, last in sort) is the USER-CONFIGURABLE default; absent it,
+   the implicit terminal default is null-path. Both satisfy the axiom —
+   a fresh empty graph evaluates straight to the null default, so a new
+   deployment never breaks the guarded operation.
+3. **NO BACKWARD RECOVERY doctrine**: restoring a soft-deleted path
+   changes nothing retroactively — data written while the path was dead
+   (having fallen to the default case) carries a drift that is PURELY the
+   user's responsibility to sanitize; future bulk actions may serve that
+   but are OUT OF SCOPE. "l'utente deve sapere quello che fa" — no
+   retroactive application, too dangerous and not even necessarily wanted.
+4. **The L1-restore validation question is answered by the same doctrine**:
+   restore is unguarded — no mirror check. Registered consequence for
+   design: a restored path CAN revive with dead references (its reasons
+   deleted while inactive) — engine behavior for a matched path whose
+   effective active set is empty must still be defined in design (the
+   state is unreachable through validated operations but reachable through
+   restore; candidates: treat as null-path, or surface configuration error
+   in the graph UX — no silent breakage of the guarded operation itself).
+
+**TOC PHASE COMPLETE — all architectural questions ratified.** Remaining
+work is design-level encoding, not user decisions.
