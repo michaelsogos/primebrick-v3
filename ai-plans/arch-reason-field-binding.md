@@ -724,3 +724,79 @@ questions for the user):**
 - Q-L2-identity: when the user "fa la dict delle reasons, una o più" —
   are L2 vocabularies separate declared dict entities (customer_types
   style), or named GROUPS of rows inside ONE shared reasons dict?
+
+### TIC-13 — Q-L2 DECIDED + Q-Scope comparative analysis (user direction 2026-11-30, verbatim)
+
+**Q-L2-ID — DECIDED, verbatim:** "si sono come le customer type, niente di
+eccezionale, puro riuso di dict enum secondo me, non serve altro, non è una
+cosa di sistema — l'L2 è totalmente lato utente e quindi confinarla ad
+un'unica entità per tutti in questo caso non mi sembra corretto, è anti
+arch e anti quello che ho detto io: l'utente può organizzarsi come vuole".
+L2 vocabularies = module dict entities (customer_types style), user-owned,
+unbounded in number and organization. CLOSED.
+
+**Q-Scope — user direction verbatim:** "nella mia testa ogni dict entity
+creata appositamente per configurare la @reasonof di una entity e di un
+specifico campo, quindi verticale e mappata 1:1 — ma anche l'idea di fare
+un'unica entità di mapping per tutte le entity+field non mi dispiace, anzi
+potrebbe semplificare — dobbiamo capire le implicazioni, vantaggi,
+svantaggi, sia di A che di B, sono entrambe soluzioni valide. tutto dipende
+da come le presentiamo in UX e UI allo user!"
+(A = single mapping entity for all bindings, discriminator rows;
+B = per-binding vertical dict 1:1 — the user's native model)
+
+**THE COMPARATIVE ANALYSIS (evidence-grounded, UX-lens as ordered):**
+
+*Dimension 1 — service locality & the double-enforcer (the hardest technical
+fact).* us-v3 is multi-service (crm, emailsender, job-handler, boilerplate,
+ai — verified census), each owning its entities and schema. The zod
+double-enforcer must evaluate the graph INSIDE the service owning the
+watched entity, at write-validation time. A truly system-wide single graph
+table forces cross-service reads (or replication) at every validated write
+— architectural friction against the service-ownership boundary. Option A
+can exist at most PER-SERVICE. B is naturally service-local: the graph
+lives in the same module/DB as its entity — validation is a local read.
+
+*Dimension 2 — ordering semantics.* `sort` in DictEntityBase is
+whole-table; the reorder machinery (EntityDictPage order_field convention)
+assumes it. In A, rows of DIFFERENT bindings share one table — precedence
+must be per-binding-partition, so reorder becomes partition-aware: real
+complication in machinery that today is simple. In B the table IS the
+graph — sort semantics exactly as designed, zero adaptation.
+
+*Dimension 3 — UX chrome cost (the user's decisive lens).* B: each graph
+is a plain dict page in module nav — zero new page machinery, and the
+condition composer SIMPLIFIES because the field is fixed per page: the row
+editor needs only operator+value+value-ref, no entity/field picker at all.
+A: the unified console matches the user's original condition-builder sketch
+(pick entity+field filtered by @ReasonOf, then its rows) — but the plain
+dict page can't serve it as-is (the archetype fixes the entity by route):
+A needs NEW chrome — the binding picker — either a custom page or a dict
+archetype variant. Honest cost inversion: B is heavier in declarations
+(one entity per binding), A is heavier in UI machinery (the picker-first
+console).
+
+*Dimension 4 — proliferation vs centralization.* B proliferates small
+tables/nav entries per watched field; A centralizes and gives a
+cross-cutting governance view of every reason config in one list.
+Symmetric truth, no winner — depends on how many bindings a deployment
+will realistically carry (today: exactly one).
+
+*Dimension 5 — the symmetry with the user's OWN L2 decision.* The user
+rejected system-wide confinement for L2 because vocabulary is user-owned
+data — "anti arch". L1 graph rows are ALSO user-authored configuration —
+but with one honest asymmetry: the binding itself is code-declared (the
+decorator lives in the entity class), so graph config is inherently
+closer to the deployment than pure vocabulary. The L2 verdict does not
+mechanically transfer — but the spirit (user data stays module-side,
+user-organized) is a point for B.
+
+**⚠️ THE CONVERGENCE CRYSTALLIZATION:** once service-locality is enforced,
+A-per-service and B differ ONLY in table granularity — one generic-shaped
+table per service with discriminators vs one table per binding. Both use
+the SAME row shape (condition + polymorphic value + ordering). Which means:
+the shape design is shared either way; the decision is purely (a) table
+granularity, (b) the UX presentation — exactly as the user framed it. And
+a hybrid exists naturally: the generic shape as a shared base class,
+instantiated per-binding (B) — if a deployment ever needs the console
+view, a cross-entity read can aggregate without schema migration.
