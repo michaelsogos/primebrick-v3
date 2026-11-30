@@ -1,21 +1,20 @@
 # arch-reason — the `@reason` field-binding architecture (reasons attached to ANY field, first use case: soft-delete reason on deleted_at)
 
+
+### Receipts — 8b derivation slice (2026-11-30 turn)
+- dal-v3/src/meta/column-constraints.ts:132 — injectDerived per-column derivation point (phys-driven injection)
+- dal-v3/src/meta/column-constraints.ts:186-191 — iana/writeOnce injection template (derived, never authored)
+- dal-v3/src/meta/column-constraints.ts:643-650 — authored write_once ALREADY universally rejected (drift check free)
+- dal-v3/src/meta/column-constraints.ts:690-700 — system-column type-must-equal-derived pattern (mirror for badge)
+- core/src/entity-meta.ts:238 — type union includes "badge"
+- core/src/entity-meta.ts:512 — default_visible?: boolean (hidden-by-default but toggleable contract)
+- fe-v3/src/lib/entity-form/build-entity-form-schema.ts:218-232 — synthesizeFormDecl exclusion partition: hidden/audited/kind/managed/uid/version never reach a form → managed:true derivation gives form exclusion with ZERO fe changes
+
 ## ▶ RESUME STATE (updated 2026-11-30 end of session)
 
-**Done**: task 7 RED spec (4 tests, exact-point RED confirmed) · 8a core engine
-(reason-graph.ts: evaluateCondition/matchReasonGraphRow/resolveReasonVerdict +
-IS NULL/IS NOT NULL in FilterOperator — 17/17, pushed) · 8b-part-1 dal-pg
-@ReasonOf decorator + boot validation (8/8, pushed — mirrors @IanaOf at
-entity-decorators.ts; resolution block right after the ianaOf one).
+**Done**: task 7 RED spec · 8a core engine · 8b-part-1 @ReasonOf decorator+boot validation · 8b-part-2 served-meta derivation (badge/write_once/managed/default_visible:false in injectDerived — 158/158, pushed).
 
-**Next exact steps (8b remainder)**: (1) meta derivation in withColumnConstraints
-(column-constraints.ts — injectDerived pattern): reason column serves write_once,
-type badge, hidden-by-default+toggleable, form exclusion; parent serves binding
-info for the FE trigger surface; (2) auto-derived companion entity factory —
-scan registry for reasonOf bindings, synthesize L1 graph entity (DictEntityBase
-+ condition jsonb nullable + value jsonb) and L2 vocabulary entity (DictEntityBase
-+ label_key) classes programmatically, append to registry; (3) DDL/patches for
-derived tables; (4) IS NULL/IS NOT NULL SQL translation in dal filter compilation
+**Next exact steps (8b remainder)**: (1) auto-derived companion entity factory — scan registry for reasonOf bindings, synthesize L1 graph entity (DictEntityBase + condition jsonb nullable + value jsonb) and L2 vocabulary entity (DictEntityBase + label_key) classes programmatically, append to registry; (2) DDL/patches for derived tables; (3) IS NULL/IS NOT NULL SQL translation in dal filter compilation
 (ELT filters gain null tests — the operators are already in the core vocabulary).
 Then 8c crm binding+seeds (vocabulary: no_longer_needed, duplicate,
 created_by_error, merged, gdpr_request, other — 7 languages; graph: 1 path
@@ -45,6 +44,7 @@ Every turn, in this order, NO EXCEPTIONS:
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-11-30 | dal-pg: vitest column-constraints + tsc | GREEN | 158/158 (6 new derivation tests); derivation: type badge + write_once + managed + default_visible:false in injectDerived; authored type mismatch = construction error; pushed | 8b next: auto-derived entity factory |
 | 2026-11-30 | dal-pg: vitest ReasonOf + tsc | GREEN | 8/8 binding validation tests pass; 163/163 constraints suite; @ReasonOf decorator+resolution committed+pushed (dal) | 8b cont: meta derivation + factory |
 | 2026-11-30 | core: vitest reason-graph + tsc + pnpm test | GREEN | 17/17 engine tests pass; full suite 281 passed 1 skipped; tsc clean; IS NULL/IS NOT NULL in FilterOperator vocabulary; committed+push ed (core) | task 8b dal-pg @ReasonOf |
 | 2026-11-30 | npx playwright test crm-delete-reason -g "merged delete dialog" | RED exact-point confirmed | dialog renders today; getByTestId("op-confirm-reason") not found inside it — the contract point where implementation lands; row/actions/dialog all functional pre-contract | task 8a core engine |
