@@ -942,3 +942,9 @@ API writes cannot malform the pair. RED spec EXISTS and is committed:
 4. GREEN in session: the new test 8.5-8.9s; FULL FILE regression 4 passed 40.3s serial (create/freeze + tooltip + pillar-4 + tasks 12+13) — the wheel-picking flow survives the anatomy change.
 5. Prova del 9: the assertions ARE the end-user surface — rendered trigger innerText carries the short month and NOT the long one; the zone id is a visible badge inside the CLOSED trigger (no popover opened) in the real browser on the real stack.
 6. svelte-check 0 errors both repos (ui + fe). Commits in dependency order: ui first, then fe, then this ledger.
+
+### 2026-11-30 — kebab testid debt ✅ CLOSED — the revert had rolled back the fix
+
+**Root cause, archaeologically complete:** the fix EXISTED as `0488b2f` ("pass data-testid kebab-case to ComboSelect") but the user-ratified revert `b5ec7fb` restored the pre-inline file state — silently undoing it. ComboSelect declares the prop kebab-case (`combo-select.svelte:343` — `"data-testid": dataTestId` in the $props destructuring, rendered at :787); the picker passed camelCase `dataTestId`, which lands in restProps and never renders.
+
+**Wrapper evidence:** (2) RED — in-place assertion in the pilot's first test (click Time tab, the combo's testid must be visible) failed exact-point: element not found even with the tab active; (3) fix: one line — `data-testid="date-wheel-picker-timezone"` kebab; (4) GREEN in-session 17.7s — full create/freeze flow intact; (5) the GREEN run IS the browser truth — the attribute lands in the real DOM; (6) ledger + commits. Cosmetic debt register: only `depends_on_hint` remains (owned by parent-plan task 4).
