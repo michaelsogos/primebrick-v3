@@ -539,3 +539,78 @@ Reactive effects in pair mode become strictly ONE-DIRECTIONAL
   "carrying only ONE column of the pair is REJECTED"); crm customers
   dto.ts hand-authored onboarding zod fields = drift to align with the
   permissive predicate-single-source pattern inside task 9
+
+---
+
+## NEXT-SESSION HANDOFF — task 9 write boundary (read this FIRST, you know nothing)
+
+### Where you are
+Task 8 (pilot UI) is CLOSED: create-mode atomic write proven end-to-end with DB truth,
+freeze in edit mode, regressions green. Committed+pushed everywhere. Task 9 = the write
+boundary: enforcement of pair atomicity + write-once freeze at the API layer, so direct
+API writes cannot malform the pair. RED spec EXISTS and is committed:
+`primebrick-fe-v3/src/e2e/crm-onboarding-write-boundary.spec.ts` — do NOT write another.
+
+### Why (the ratified contract — never re-ask the user)
+- The pair (onboarding_at + onboarding_time_zone) is ONE logical field: any write
+  (create/update) carrying only ONE column is malformed → 4xx. Presence-based, stateless.
+- `@WriteOnce` freeze is ABSOLUTE (no correction path): once set, ANY write touching a
+  frozen column is rejected — same-value rewrite AND clear included.
+- Rules must be DERIVED from class facts (`@IanaOf`/`@WriteOnce` meta) — never hand-authored.
+- Pre-onboarding state null/null is legitimate: pairless create must keep passing (positive control).
+
+### Current state of the world (probed 2026-11-29 — trust this, it is evidence)
+- ATOMICITY ALREADY EXISTS as hand-authored zod `superRefine` drift in
+  `primebrick-us-v3/crm/src/modules/customers/dto.ts` — create schema (~lines 70-89),
+  update schema (~lines 94-127, semantics `hasAt !== hasTz` → error). It works but is
+  entity-local hand-authored duplication. TASK: DELETE it, REPLACE with the derived rule.
+  The RED spec is your refactor guard: it stays green only if the derived rule covers
+  the deletion. Delete-before-derive = red.
+- FREEZE DOES NOT EXIST anywhere: same-value rewrite of the frozen pair returns 200
+  (the proven core RED). This is the genuinely missing enforcement.
+- Nobody outside the entity write path writes onboarding_at — no automation conflicts.
+- crm dto.ts ALSO hand-authors field-level zod for the pair (lines ~33-46, preprocess/
+  coerce) — drift vs the permissive predicate-single-source pattern (see the `code` field
+  comment in the same file). Align inside task 9.
+
+### Where things live (the implementation terrain)
+- Core predicate: `primebrick-v3-core/src/field-validation.ts:762` `checkEntityFields`
+  (meta, entity, {partial}) — stateless. ATOMICITY goes here: read pairing from
+  `col.datetime_iana_toggle?.record_iana_field` in meta columns; if exactly one of the
+  pair keys is present in the payload → issue on the missing partner.
+- Freeze needs the EXISTING ROW (write_once = writable until first set — immutable is NOT
+  the same). Merged-record precedent: `jobTriggerShapeIssues` (same file) documents
+  "on partial, fields not present are treated from the merged record the caller passes".
+  Follow that pattern: extend the predicate layer so the write caller passes the merged
+  (or existing) record; freeze issue when a write_once column is already non-null in the
+  existing row and the write touches it (any value, same-value included).
+- Write path callers that run the predicate: `primebrick-be-v3/src/http/entity-write.ts:97`
+  and the US routers (crm service) — MAP the exact us wiring before editing (grep
+  checkEntityFields in primebrick-us-v3). Enforcement must live where the row is fetched
+  for the optimistic lock — that is where the existing record exists.
+- Decorated entity (source of the class facts): `primebrick-us-v3/crm/src/domain/entities/customer_entity.ts:89-97`.
+- Meta derivation already serves the facts: onboarding_at carries `datetime_iana_toggle`
+  + `write_once`; zone carries `write_once` (dal-pg withColumnConstraints, tasks 3-4 done).
+- bulk-update uses the same updateBody schema/predicate — it inherits enforcement for
+  atomicity automatically; VERIFY the freeze also covers bulk paths or record the gap.
+
+### The wrapper for the implementation turn (mandatory)
+1. Receipts FIRST: re-read workflow.md + this plan + write doc:line receipts in the ledger.
+2. RED already exists — re-run it to confirm still red on freeze:
+   `cd primebrick-fe-v3 && npx playwright test crm-onboarding-write-boundary` (dev stack must be up).
+3. Implement: core predicate rules (+ tests in core suite) → us wiring + DELETE the dto.ts
+   superRefine + align field-level zod drift → be if the merged record must flow through it.
+4. GREEN in-session: same command, 1 passed. Positive controls must stay green
+   (pairless create, both create, untouched-pair update).
+5. Prova del 9: HTTP-level — the spec IS the HTTP truth; confirm DB pair never moved.
+6. Ledger + commit dependency order (core → us → be → fe if touched) with model trailer,
+   push each. Update the task-table row 9 + ledger, close the open-debt entries you fixed.
+
+### Pitfalls (failure modes already paid for — do not re-pay)
+- Do NOT break the hand-authored refinement before the derived rule is wired — order matters.
+- zod `z.coerce.date()` in dto produces Date objects; the predicate receives wire values —
+  match the type each layer actually sees before writing comparisons.
+- `version` travels in the update body (`?version=N` was WRONG — it is `entity.version` —
+  verify in entity-write.ts before trusting either).
+- The freeze comparison is on the EXISTING row state, not the payload: writing null to an
+  unset column is a no-op, writing anything (even same value) to a set column is rejected.
