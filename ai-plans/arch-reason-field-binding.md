@@ -569,3 +569,108 @@ runtime data (user-authored) → both sides load the same rows.
    if sensible)
 3. The null-test operator addition to the shared vocabulary — naming and
    wire shape (affects ELT filters too — they gain null filtering for free)
+
+### TIC-11 — the pure-dict DRY elevation: honest pro/con analysis (user direction 2026-11-30, verbatim)
+
+**User direction verbatim:**
+> "ReasonEntityBase è una PURA DICT ENTITY, dove VALUE è il riferimento a
+> un'altra ENTITY, anch'essa DICT ENTITY, che contiene solo i valori
+> possibili per quella condizione X, ma tutta lazy — è l'utente che deve
+> montarla in più parti: deve fare la dict delle reasons, una o più in base
+> ai path che deve mappare, e poi deve andare a creare la [L1] specificando
+> la condizione (extra? standard per le dict?) e il DICT nel suo value.
+> Questo è sicuramente più macchinoso per l'utente [ma:] nessuna nuova
+> entity reale — niente nuovi facade o meta o nav, tutto come ora; a
+> livello FE per recuperare la lista delle domande basta la GET della dict
+> entity che l'engine dirà di richiamare; il grafo è dato dalla somma degli
+> extra della dict entity L1, costruibile con una get all (magari una
+> proiezione jsonb, da verificare — ma anche se lo monta il FE al volo va
+> bene uguale); l'utente è obbligato a organizzare il pensiero prima di
+> partire in quarta con condizioni assurde e non perseguibili. E per
+> renderlo perfetto il VALUE della dict L1 può essere NULL (la condizione
+> porta NULL su L2, niente dialog), oppure un preciso elemento singolo di
+> una selezionata dict L2 (imposta L2 secco e niente dialog), oppure un
+> subset della dict L2 — l'utente si organizza come desidera: diverse dict
+> L2 per path (lineare), oppure un'unica dict L2 e subset per path. […]
+> valutiamo bene pro e contro di fare o non fare ReasonEntityBase, forse
+> non serve e abbiamo di più, no? — non assecondarmi o essere pigro!"
+
+**VERIFIED FACTS first (receipts):**
+- **DictEntityBase extensibility is PROVEN in production, not theory**:
+  10 CRM entities extend it today (customer_type, legal_form, account_kind,
+  company_dimension, consent_type, contact_type, customer_link_type,
+  local_address_type + 2 more) — several with substantial extras
+  (legal_forms: country/elf_code/name_local/abbreviation/status). The
+  user's requirement "dobbiamo comprovare la sua estendibilità" is already
+  satisfied by the census — the coercion plan for ConfigEntity is the
+  pending consumer, not the proof.
+- **⚠️ NO pure operator evaluator exists anywhere**: the ELT FilterOperators
+  are SQL-translated server-side; RuleFilter's matchFilter evaluates the
+  RuleOp vocabulary over JSON payloads, not FilterOperator over typed
+  entity-field values. The evaluation engine is NEW CODE in EVERY option —
+  small pure function in core, but honest to count it.
+
+**THE HONEST ANALYSIS (non-piggy, as ordered):**
+
+**Where the user is RIGHT — and it's the load-bearing part:**
+1. ReasonEntityBase as BEHAVIORAL architecture is unnecessary. Everything
+   expensive is already free: CRUD facades, meta serving, dict pages, nav,
+   translations runtime-editable, soft-delete+audit on graph rows,
+   capability gates. Building bespoke machinery would be waste.
+2. **A pro the user did NOT list: `sort` IS the precedence**. The
+   short-circuit order of the graph is the dict's own ordering column —
+   reorder CTAs in the dict page become graph-precedence editing for free.
+   This is the single most elegant fit in the whole design.
+3. The forced-thought property is real product value: assembling L2-first
+   then L1 prevents write-only conditions.
+4. The NULL/single/subset polymorphism of VALUE covers the full semantics
+   with zero dialog-engine special cases — including the subtle one:
+   single-fixed AUTO-WRITES the reason with no dialog (semantically sound:
+   the graph is the user's law — if they configure fixed, they mean it).
+
+**Where the claim needs HONEST refinement:**
+1. "Nessuna nuova entity reale" is overstated in the letter, true in the
+   spirit. Entity DECLARATIONS still exist: the L1 graph dict is a declared
+   class with extra columns (condition jsonb + the polymorphic value) —
+   there is no shapeless pure-dict, because DictEntityBase carries only
+   uuid/code/sort and the condition must live in a TYPED column to be
+   zod-validated at write time. What is truly avoided is BEHAVIORAL
+   novelty: zero new facades/meta-derivation/page-archetypes/nav — the
+   declarations are flat data shapes, cheap and boring. Whether a thin
+   shared base collects those extras is a COMPOSITION choice (reuse across
+   bindings), not an architecture choice.
+2. **The polymorphic VALUE encoding is THE hard design problem**, and it
+   is hard in both options: NULL | single-row | row-subset | whole-dict in
+   ONE column demands jsonb — and jsonb references carry NO database
+   referential integrity. Soft-deleting an L2 row leaves dangling refs the
+   engine must tolerate (define semantics: row vanishes from the offered
+   set — graceful — but a FIXED single-ref vanishing means the auto-write
+   silently stops). Alternative honest simplification: v1 encodes only
+   NULL | whole-dict | single-fixed; subsets are achieved by multiple L2
+   dicts (the user's own "linear" organization). The subset-in-one-dict
+   organization then becomes a later additive encoding. USER DECIDES —
+   the capability loss is real but the encoding is dramatically simpler.
+3. **Condition type-coherence validation is real work in BOTH options**:
+   a condition row declaring `>` on a text field or an enum value outside
+   the vocabulary must be rejected at write time — the service knows the
+   parent field's meta, so enforcement is possible, but it is new zod
+   machinery (structural validity comes free with the jsonb schema;
+   SEMANTIC validity vs the target field type does not).
+4. The binding→graph link needs a declared home: either the decorator
+   carries the graph-dict identity (`@ReasonOf("deleted_at", …)`) or the
+   L1 rows carry the entity+field discriminator themselves (ONE system
+   graph dict for all bindings — maximal runtime-ness, the dict page then
+   needs per-binding filtering for sane UX). Both coherent; the
+   discriminator shape matches the user's own condition-builder UX sketch
+   ("utente seleziona il campo filtrato per quelli con @reasonof").
+
+**VERDICT — my actual opinion, asked for explicitly:** the user's instinct
+is correct, and I say it because the evidence forces it, not to please:
+NOT building ReasonEntityBase-as-machinery gives strictly more for
+strictly less. The build surface shrinks to: (a) one or few flat dict
+entity declarations with typed extras; (b) the pure evaluation engine in
+core — new but small; (c) condition semantic validation at write time;
+(d) the dialog merge + payload enrichment + zod pair-enforcement — which
+every option needed anyway. The genuine design decisions left are the
+VALUE encoding (subset now vs later) and the binding-link shape — both
+user decisions, both recorded above.
