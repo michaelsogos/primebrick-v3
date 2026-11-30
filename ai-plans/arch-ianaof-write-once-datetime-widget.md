@@ -60,6 +60,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-11-30 | TASK 9 CLOSED — write boundary enforced end-to-end, derived never hand-authored. Implementation in dependency order: (1) CORE f5b1354 — `checkEntityFields` atomicity scan (pairing fact on the instant column `datetime_iana_toggle.record_iana_field`; exactly-one-key-present → `incomplete_pair` on the missing partner, presence-based stateless, create+update identical) + freeze (`opts.existing` merged-record input; write_once column touched with any value incl. null AND existing non-null → `write_once`); 264+1skip core tests green. (2) DAL 97410a1 — freeze enforced in `repo.update` where row state exists; row load UNCONDITIONAL when write_once columns touched (never piggybacking the audit-conditional fetch); 8 contract tests vs real PostgreSQL, suite 940/940. (3) SDK d2b5d9c — explicit-schema-wins bypass KILLED: derived rules compose on the raw wire entity even when a hand zod schema wins shape/coercion; bulk `set` atomicity (the uniform changeset is one logical write); 4 composition/bulk tests, suite 685/685. (4) CRM 7dfb299 — dto.ts superRefines + field-level preprocess/coerce DELETED (the drift), pair fields now permissive predicate-single-source like `code`. ANOMALY of row 57 CLOSED by discrimination: the refactor-guard held — spec green AFTER the drift deletion proves rejections now carry the derived vocabulary, not the hand zod. TRANSLATIONS: BE c0ceb2a patch 20270101200000 (write_once+incomplete_pair × 7 languages, applied 1/0-failed, signed dev-micha-2) + FE en-GB fallback 426e333. GREEN evidence: `npx playwright test crm-onboarding-write-boundary` 1 passed 9.6s — one-column writes 4xx, frozen writes 4xx (same-value incl.), honest writes 2xx, DB pair truth | ✅ GREEN + pushed | evidence: spec 1 passed 9.6s end-to-end AFTER drift deletion; suites core 264+1skip / dal 940 / sdk 685; commits f5b1354 97410a1 d2b5d9c 7dfb299 c0ceb2a 426e333 | BULK FREEZE GAP RECORDED (open debt): updateMany temp-table strategy never loads row state — frozen rows rewritable via bulk today; design fork (reject-batch vs skip-frozen) needs user decision |
 
+| 2026-11-30 | BULK FREEZE GAP CLOSED — reject-batch all-or-nothing ratified by user verbatim ("l'utente sappia che la sua intenzione non può essere soddisfatta, e non soddisfatta silenziosamente creando drift tra righe"). Implementation: ERR12 in dal error vocabulary + `bulkWriteOnceDiagnoseSql` — the fourth per-row invariant enforced in the bulk write path, same in-transaction pg_raise guard shape as version/ambiguity/race, slot-holds-value parity `NULLIF(col::text,'')` with the single-row TS check, zero-cost when no write-once column rides the set; sdk mapper ERR12 → HTTP 400 with `extra.issues` = offending rows (the FE dialog surface). RED proven first: mixed batch returned 200, frozen slot overwritten live. GREEN + prova del 9: spec assertions TIGHTENED to exactly 400 (a 5xx would satisfy >=400 — false-green trap) + error body carries ERR12/frozen vocabulary — `npx playwright test crm-onboarding-write-boundary` 2 passed 11.9s. DB truth all-or-nothing: rejected batch leaves the empty row null/null and the frozen slot unmoved; bulk first write on empty slots lands on every row (until-set, not never-write) | ✅ GREEN + pushed | evidence: 2 passed 11.9s exact-status; suites dal 944/sdk 685; commits RED spec 3c9c2fe, dal b7f31ef, sdk 1ee9145, spec GREEN f1d5d0f | the write-once contract is now absolute on EVERY governed write lane — single-row AND bulk; no open debt on the freeze |
+
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
 > Multi-repo: dal-pg (decorator+derivation) → core (meta contract) →
@@ -520,14 +522,10 @@ Reactive effects in pair mode become strictly ONE-DIRECTIONAL
 
 - ~~write-boundary slice ratified (atomicity @IanaOf + freeze @WriteOnce at
   the checkEntityFields layer)~~ — CLOSED 2026-11-30 (ledger, task 9 ✅)
-- BULK FREEZE GAP (recorded per handoff sanction, 2026-11-30): the uniform
-  bulk `set` carries atomicity enforcement at the boundary (sdk d2b5d9c),
-  but dal-pg `updateMany` writes via a temp-table UPDATE-FROM strategy that
-  never loads pre-write row state — a write_once column already set on a
-  row CAN be rewritten through bulk-update today. Closing it needs a
-  semantic decision (USER): reject the whole batch when ANY target row is
-  frozen vs skip frozen rows silently (BulkResult.affected tells the truth)
-  — single-row `repo.update` freeze is unaffected and absolute
+- ~~BULK FREEZE GAP~~ — CLOSED 2026-11-30 (ledger): user ratified
+  reject-batch all-or-nothing; ERR12 diagnose guard in updateMany +
+  sdk mapper; spec GREEN exact-status 400, DB truth zero-leak (commits
+  b7f31ef / 1ee9145 / 3c9c2fe / f1d5d0f)
 - ELT pillar-4 assertions missing from the pilot spec body (zone column
   hidden-by-default + toggle rendering) — extend in-place, final-specs-only
 - 3 pre-existing uncommitted fe files (bulk-duplicate-single,
@@ -573,6 +571,49 @@ Reactive effects in pair mode become strictly ONE-DIRECTIONAL
 | dal-v3 repository.ts:3148-3158 | oldRecord fetch exists but is CONDITIONAL on auditable+audit+actor; the optimistic lock itself is a WHERE clause, not a fetch | freeze enforcement cannot piggyback a conditional fetch — the row load must be guaranteed when write_once columns are touched |
 | crm customer.meta.ts:24-44 | customerMeta = withColumnConstraints(authored, CustomerEntity) — served meta ALREADY carries write_once + datetime_iana_toggle derivations | the boundary predicate input is already correct — zero meta work needed |
 | user direction 2026-11-30 (chat) | bulk edit = sheet with ONE uniform `set` of changes for all selected rows — atomicity on the pair is trivially checkable on the `set` itself; UUID-free filter mode "certified case by case" | bulk atomicity enforced on the `set` payload at the boundary; freeze-per-row verification scoped per handoff |
+
+## Bulk-freeze turn — DOC RECEIPTS (2026-11-30, filled before any action)
+
+Task: close the BULK FREEZE GAP recorded in the debt register — reject-batch semantics
+RATIFIED BY USER 2026-11-30 (verbatim): "se l'utente ha specificatamente deciso di
+cambiare quei valori nella bulk update […] un reject batch deve per forza esserci,
+perchè l'utente sappia che la sua intenzione non può essere soddisfatta, e non
+soddisfatta silenziosamente creando drift tra righe — all-or-nothing".
+
+|| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| fe-v3/docs/ai/workflow.md:163-183 | per-turn discipline: empirical-or-nothing, anomalies STOP, gitflow gate | branches re-verified before edits: dal feature/sequence-revive-docs, fe feature/sequence-revive-docs |
+| fe-v3/docs/ai/e2e-browser-session.md:12-23 | headed runs, final-specs-only — extend in place, never a throwaway | the bulk assertions EXTEND crm-onboarding-write-boundary.spec.ts in place — same write boundary, same spec |
+| dal-v3 repository.ts:2765-2838 (`bulkStaleDiagnoseSql`) | the bulk write path enforces per-row invariants via in-transaction pg_raise diagnose guards: LEFT JOIN tmp↔target, aggregate violations, `public.pg_raise(code, msg, detail-jsonb)` when count>0 — whole tx rolls back BEFORE any write | the freeze guard is the same shape: `bulkWriteOnceDiagnoseSql` — rows where a touched write-once column is already non-null/non-empty → pg_raise ERR12 |
+| dal-v3 repository.ts:5146-5168 | updateMany ordering: ambiguity guard → version pre-check → UPDATE FROM → rowCount race guard (OptimisticLockError, rollback) — atomic all-or-nothing for every per-row invariant | the freeze diagnose slots BEFORE the UPDATE next to the version pre-check; the residual diagnose→update race is covered by the existing version race guard |
+| dal-v3 errors/error-codes.ts:5-95 | stable ERR vocabulary, PG SQLSTATE = TS code, consumers branch on literals; ERR11 is the highest; each entry documents its HTTP status | ERR12 = write-once freeze violation in bulk, PG-originated via pg_raise, HTTP 400 (same validation semantics as the single-row freeze) |
+| sdk errors/dal-error-mapper.ts:53-58,249 | `bulkExtra` shapes {countKey, rows[≤10]} into `extra.issues` — the FE RfcErrorDialog renders them; unmapped validation errors fall back to 400 | ERR12 mapper entry reuses bulkExtra with `frozen` count key — the end user sees WHICH rows block their intent, never a silent partial |
+| dal-v3 repository.ts:4990-5000 | updateKeys derive from the first row's keys minus identity/version; unknown columns fail closed | the freeze scan is zero-cost when no write-once column rides the set; columns derived from persistence meta `writeOnce`, never hand-authored |
+| user ratification 2026-11-30 (chat) | reject-batch all-or-nothing; skip semantics = silent drift, rejected as a concept; the write must fail LOUDLY with the reason | implementation + spec assert: batch with even ONE already-set slot → 4xx, and DB truth proves NOTHING moved on any row |
+| spec crm-onboarding-write-boundary.spec.ts (current, committed) | single-row boundary assertions + DB truth finale; helpers: loginAsTestAdmin, getPool, CRM=/svc/crm/api/v1/entities/customer | bulk extension reuses the same helpers; endpoint POST {base}/bulk-update `{items:[{uuid,version}], set}` |
+
+### Bulk-freeze design mapping (TOC = transcription)
+
+1. `bulkWriteOnceDiagnoseSql` in repository.ts — mirror of the stale guard:
+   INNER/LEFT JOIN tmp with target on match cols, violation = any touched
+   write-once column `IS NOT NULL` on the target row (`NULLIF(col::text,'')`
+   for empty-string parity with the single-row TS check). Detail rows carry
+   row_ix, match identity, and the offending columns — cap 10 like the stale
+   guard. Raises only when count > 0.
+2. Call site in updateMany — after the ambiguity guard / version pre-check,
+   before the UPDATE, ONLY when updateKeys intersect the meta-derived
+   write-once column set.
+3. ERR12 in error-codes.ts + mapper entry in dal-error-mapper.ts → HTTP 400,
+   `extra.issues` = offending rows (the FE dialog surface already renders it).
+4. dal tests in write-once-freeze.test.ts: batch with one already-set slot →
+   rejected AND nothing written anywhere (all-or-nothing DB truth); batch on
+   empty slots → first write lands on every row; batch not touching write-once
+   columns → unaffected; same-value rewrite via bulk → rejected.
+5. RED spec extension (write-boundary spec): bulk set touching frozen slot on
+   even one row → 4xx + DB truth zero movement; positive controls bulk first
+   write + bulk untouched-pair.
+
+---
 
 ### Task-9 implementation turn — design mapping (TIC-complete, TOC = transcription)
 
