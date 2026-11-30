@@ -38,7 +38,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes — verify reuse for the DIALOG MERGE | ✅ done | 2026-11-30 | host fully read; req IS the extension channel; merge = req.reason + anatomy combobox |
 | 4 | TIC — enumerator vocabulary machinery: 2-level enumerators + badge-treated columns | ✅ done | 2026-11-30 | two shapes mapped: @Ref open dict refs + options_source closed governed; composition over invention |
 | 5 | TOC — open questions presented to user, ratified answers recorded | ✅ done | 2026-11-30 | all questions answered across TIC-12..TIC-20: write-once+no-form-widget, one-reason-bulk, hidden-badge col, dict-shaped L2, conditions endgame, full autowire L1+L2, orphaning protection, default case, no-backward-recovery |
-| 6 | design final: `@reason` class binding shape, meta derivation contract, write-path enforcement, dialog merge anatomy | ⏳ not done | — | |
+| 6 | design final: `@reason` class binding shape, meta derivation contract, write-path enforcement, dialog merge anatomy | ✅ done | 2026-11-30 | Part D — full contract written; 3 micro-decisions open for user |
 | 7 | RED spec — end-user contract: deleting a customer asks WHY inside the same confirm dialog; the reason lands on the row | ⏳ not done | — | final-specs-only doctrine |
 | 8 | implementation + GREEN + prova del 9 + ledger + commits | ⏳ not done | — | |
 
@@ -1181,3 +1181,110 @@ in the graph dict UX; requiredness as part of the binding declaration).
 
 **TOC PHASE COMPLETE — all architectural questions ratified.** Remaining
 work is design-level encoding, not user decisions.
+
+---
+
+## Part D — THE FINAL DESIGN (task 6, 2026-11-30 — built on receipts: IanaOf template entity-decorators.ts:925-959, derivation column-constraints.ts:124-190, dict machinery, crud_action composition entity-router.ts:172-190)
+
+### D1 — the decorator contract (mirrors @IanaOf exactly)
+
+```ts
+// customer_entity.ts — the authored reason column (doctrine: columns are
+// ALWAYS authored, never generated):
+@Column({ length: 200, nullable: true })
+@ReasonOf("deleted_at")
+deleted_at_reason?: string;
+```
+`@ReasonOf(sourceField)` — property decorator in dal entity-decorators,
+mirrors IanaOf shape (:925-937): `touchColumn(ctor, propertyKey).reasonOf
+= sourceField`, same boot errors (non-empty string, never self-binding).
+The binding implies the FULL contract — declarative construction, the dev
+knows what the decorator carries because it is documented in the contract:
+write-once semantics + badge rendering + no-form-widget + hidden-by-default
++ the auto-derived companion entities + the delete-time interception.
+
+### D2 — the reason column contract
+
+- authored TEXT column, nullable (NULL legitimate per graph branches)
+- served meta derivations (never hand-authored — boot enforcement mirrors
+  column-constraints.ts:625-640): `write_once: true` implied by the
+  binding; `type: "badge"`; hidden-by-default + toggleable in lists;
+  EXCLUDED from form fields (no widget — capture happens only in merged
+  action dialogs); the SOURCE column serves the reverse facet naming its
+  reason column (mirrors `datetime_iana_toggle` on the instant)
+- **the stored value is the reason row's `label_key` VERBATIM** — history
+  is self-contained: the badge translates through i18n, the record never
+  depends on the vocabulary row's later lifecycle (coherent with
+  write-once + no-backward-recovery: the reason is a historical fact)
+
+### D3 — auto-derived L2 entity `{entity}_{field}_reasons`
+
+Shape: DictEntityBase (uuid/code/sort + auditable + soft-delete) +
+`label_key` — the exact customer_types shape. Registration synthesized at
+service load by the registry-scanning factory; DDL/meta/routes/nav/dict-page
+all derive unchanged. Delete interception: `crud_action`-composed handlers
+replace `delete.single`/`delete.bulk` slots with the orphaning-check
+variants (TIC-18 refined semantics — residual-active-set computation;
+RFC7807 coded error; standard dict logic never touched).
+
+### D4 — auto-derived L1 entity `{entity}_{field}_reason_graph`
+
+Shape: DictEntityBase + two typed extras:
+- `condition` jsonb NULLABLE — `{ field: string, op: FilterOperator|nulltest, value?: unknown }`; field = ANY field of the watched entity (reading-2); NULL condition = the catch-all (the user-configurable DEFAULT CASE — at most one per graph, write-validated). Operators derive per field type via core getOperatorsForColumn + the NEW null-test addition (IS NULL / IS NOT NULL — additive vocabulary extension)
+- `value` jsonb — `{ kind: "none" } | { kind: "fixed", reason: uuid } | { kind: "subset", reasons: uuid[] }` — all refs intra-binding L2 rows; write-validation: refs exist AND are active; non-none kinds never empty (pillar 2)
+- `sort` = evaluation precedence (free from DictEntityBase); soft-delete = dead path (never evaluated, never protects)
+
+### D5 — the evaluation engine (core, pure, shared FE/BE)
+
+`evaluateReasonGraph(rows, ctx) → { kind:"none" } | { kind:"fixed", reason } | { kind:"ask", options: uuid[] }`
+- walks ACTIVE rows in sort order; first row whose condition matches the
+  record context (old/new) wins (short-circuit); no match → the terminal
+  DEFAULT: catch-all row if present, else implicit null-path
+- NEW code honestly counted: per-type operator evaluation over typed
+  values + null-tests (the ELT operators today live SQL-translated only)
+
+### D6 — the write-path (the capture flow)
+
+- **actions are the trigger surface of the first use case**: delete sets
+  deleted_at non-null, restore nulls it — the watched-field transition
+  rides the action, not form editing (deleted_at is never form-edited)
+- FE: `runEntityOp` — the meta-driven binding tells the invoker the op
+  touches a @ReasonOf field; it GETs the graph rows (dict-sized, cacheable),
+  evaluates against the destination state; `ask` → the merged confirm
+  dialog gains the REQUIRED combobox, L2 options lazy-loaded only now;
+  `fixed` → silent enrichment; `none`/default-null → clean write.
+  The reason travels in the op payload.
+- BE/US: the watched entity's `delete.single`/`delete.bulk` (and any op
+  touching the field) are `crud_action`-composed into reason-aware
+  variants accepting the reason payload — the SAME evaluation validates:
+  mandated reason missing/foreign → coded validation error. Double
+  enforcer by construction, impossible-from-FE but verified anyway.
+
+### D7 — protection + lifecycle (ratified semantics recap)
+
+orphaning-prevention on L2 deletes (last-active-member rule); write-time
+wiring validation (pillar 2); soft-deleted paths inert; restore unguarded,
+drift is user responsibility, NO backward recovery; engine behavior for a
+restored-path-with-dead-refs: DEFINE in implementation (candidate:
+treated as null-path + configuration surfacing in the graph UX)
+
+### D8 — naming, nav, translations of the derived entities
+
+the derived entities carry conventional names/keys; nav labels SHOULD
+compose from the parent entity+field translated labels rather than seeding
+parallel translation families — VERIFY feasibility in implementation;
+first use case seeds: delete-reasons rows (7 languages, custom.* or
+module keys per ownership rules) + initial graph rows.
+
+### OPEN MICRO-DECISIONS for the user (small but real — never guess):
+1. **the "all reasons" case**: value kinds are NULL/single/subset — there
+   is NO whole-vocabulary kind. Offering ALL current reasons means a full
+   explicit subset — and rows ADDED LATER do not auto-join existing
+   subsets (the user must revisit the path — "l'utente deve sapere quello
+   che fa"?) — acceptable, or should subset support an inclusion-exclusion
+   encoding? my recommendation: accept explicit-full-subset for v1 —
+   coherent with everything ratified, additive evolution possible
+2. first use case graph seed: delete branch only, or also the restore
+   branch (asking why on restore)? — product call
+3. the exact reason-vocabulary seed rows for customer delete (the starter
+   set "alla mercé dell'utente")
