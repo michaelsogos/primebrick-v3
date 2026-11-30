@@ -33,8 +33,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC — map the `@IanaOf` machinery end-to-end as the closest precedent (core decorator → dal meta derivation → form widget → write-path enforcement → list rendering) | ⏳ not done | — | the architectural template this feature mirrors |
-| 2 | TIC — the soft-delete flow TODAY: delete CTA → confirm dialog → write path that sets deleted_at; census every surface (list row action, sheet action, bulk) | ⏳ not done | — | first use case rides this flow |
+| 1 | TIC — map the `@IanaOf` machinery end-to-end as the closest precedent (core decorator → dal meta derivation → form widget → write-path enforcement → list rendering) | ⏳ partial | 2026-11-30 | entity+dal layers mapped; fe widget layer pending (but its shape is session-fresh knowledge) |
+| 2 | TIC — the soft-delete flow TODAY: delete CTA → confirm dialog → write path that sets deleted_at; census every surface (list row action, sheet action, bulk) | ⏳ partial | 2026-11-30 | mixin+markers+fe entry points mapped; confirm dialog anatomy pending |
 | 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes owned by the action-chrome family — verify reuse for the DIALOG MERGE | ⏳ not done | — | ratified design constraint |
 | 4 | TIC — enumerator vocabulary machinery: how 2-level enumerators + badge-treated columns work today; how a branch-scoped L2 vocabulary binds | ⏳ not done | — | the L1/L2 graph needs it |
 | 5 | TOC — open questions presented to user, ratified answers recorded | ⏳ not done | — | user decides, never guess |
@@ -71,23 +71,71 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ## Part B — TIC findings (fill as the mapping proceeds)
 
-<empty — TIC not started>
+### TIC-1 — the @IanaOf template, layer by layer (2026-11-30)
+
+- **Decorators live in `@primebrick/dal-pg`**, NOT core — entity imports
+  (`us-v3/crm/src/domain/entities/customer_entity.ts:17-29`): Column, Entity,
+  Key, Unique, SequenceField, IanaOf, WriteOnce, AuditTrail, EntityBase,
+  Auditable, Clonable, **Deletable** — the delete capability is itself a class
+  binding already.
+- **@IanaOf direction**: the AUXILIARY column carries the binding naming its
+  principal — `@IanaOf("onboarding_at")` on `onboarding_time_zone`
+  (customer_entity.ts:91-94). Both columns are hand-authored.
+- **⚠️ STRUCTURAL INVERSION for @reason**: the reason column is AUTO-DERIVED
+  (ratified design) — it never exists at author time, so it CANNOT carry the
+  decorator. The @reason binding MUST live on the SOURCE field
+  (`@Reason(...)` decorating `deleted_at`) — inverse direction vs IanaOf.
+  This is the first design fact, derived not guessed.
+- **dal meta derivation** (`dal-v3/src/meta/column-constraints.ts:124-127,
+  183-187`): class bindings → instant→zone map → the served
+  `datetime_iana_toggle` derives on the principal column. Enforcement
+  :625-640 — hand-authoring the derived key THROWS at meta composition
+  (boot-time fail-closed, precedent @SequenceField). @reason needs the same
+  shape: derived `{source}_reason` column in meta + throw on hand-authored.
+- **Freeze enforcement** lives in dal write path (write-once session:
+  single-row repo.update + bulk pg_raise in-transaction) — @reason write
+  semantics hook into the same layer.
+
+### TIC-2 — soft-delete flow today (2026-11-30)
+
+- **`Deletable` is a MIXIN, not a property decorator** —
+  `customer_entity.ts:39`: `extends Clonable(Deletable(Auditable(EntityBase)))`.
+  `dal-v3/src/entities/entity-base.ts:66-76`: the mixin contributes
+  `deleted_at?: Date` + `deleted_by?` — both marked with
+  `@DeletableField(DeletableFieldType.DELETED_AT/_BY)` — a SEMANTIC MARKER
+  system already exists (`entity-decorators.ts:39` enum, :779 decorator).
+- **⚠️ SECOND STRUCTURAL FACT**: `deleted_at` is mixin-inherited — it does
+  NOT appear in the customer entity source, so a property-level `@Reason`
+  cannot decorate it there. Options for the first use case: (a) the binding
+  lives INSIDE the Deletable mixin itself (universal soft-delete reason —
+  opt-in per entity?), (b) a CLASS-level `@Reason` decorator on the entity
+  referencing the field by name or by semantic marker (DELETED_AT), (c)
+  property-level @Reason for entity-authored fields + class-level for
+  mixin-inherited ones. TOC question — user decides.
+- **fe delete flow entry points** — `EntityDictPage.svelte:205,207`
+  (canDelete/canBulkDelete capability gates), :1027 `delete.single`,
+  :1078 `delete.bulk` — "governed delete.bulk path (confirm + soft-delete)".
+  The confirm dialog anatomy itself: NEXT TIC slice (the merge target).
+- Enumerator vocabulary machinery: NOT yet mapped (task 4).
+
 
 ## Part C — OPEN QUESTIONS for TOC (user decides, never guess)
 
-<fill during TIC — candidate questions already visible:
-
-1. Does the reason column follow the source field's write-once semantics
+1. **Binding shape for mixin-inherited fields** (the deleted_at case — THE
+   first use case): (a) inside the Deletable mixin itself, (b) class-level
+   `@Reason` on the entity referencing the semantic marker/name, (c) both —
+   property-level for authored fields + class-level for inherited ones.
+2. Does the reason column follow the source field's write-once semantics
    (frozen once the branch is entered) or stay editable (correction of a
    misattributed reason)?
-2. Bulk delete: the merge dialog asks ONE reason for the whole batch or is
+3. Bulk delete: ONE reason for the whole batch in the merged dialog, or is
    bulk excluded from @reason enforcement?
-3. L1 partition is meta-derived from the source field type (nullable instant
-   → NULL | DATE) or explicitly authored per binding?
-4. Where does the reason render in the list/sheet: own hidden-by-default
-   column (write-once badge-treated) or nested under the source field?
-
->
+4. L1 partition meta-derived from the source field type (nullable instant →
+   NULL | DATE) or explicitly authored per binding?
+5. Where the reason renders in list/sheet: own hidden-by-default column or
+   nested under the source field?
+6. Universal vs opt-in: does EVERY deletable entity ask the delete reason
+   once the mixin carries it, or per-entity opt-in?
 
 ---
 
