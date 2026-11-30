@@ -18,11 +18,44 @@
 - decorators are plain functions — Entity(table)(Class), Column(opts)(proto, prop) applicable programmatically to synthesized classes
 - naming ratified: {entityTable}_{parentSqlName}_reasons (L2) + {entityTable}_{parentSqlName}_reason_graph (L1)
 
+
+### Receipts — CRM wiring slice (turno corrente)
+- us-v3/crm/src/domain/entities/customer_entity.ts:35-40 — @Entity("customers") + Deletable(Auditable(EntityBase)) chain
+- dal-v3/src/entities/entity-base.ts:65-75 — Deletable mixin: deleted_at via @DeletableField — parent presente in colMap via chain, facet restrictions valgono solo per la reason column
+- us-v3/crm/package.json:35 — dal-pg workspace:* — rebuild core+dal eseguito prima del wiring
+- dottrina mai-auto-generate: la colonna deleted_at_reason È declared nella entity class, il factory deriva solo le companion
+
+
+
+## ✅ ANOMALIA RISOLTA — gap PRECISO factory vs schema pipeline (2026-11-30, analisi completata)
+
+**Controllo eseguito**: pre-wiring il compare PASSA ("no drift — no patch written") — il fallimento è causato specificamente dalle classi sintetiche. Wiring applicato non committato, in attesa.
+
+**Meccanica verificata**:
+- entity-annotation-extract.ts — TS compiler API sui sorgenti, mappa per NOME classe, chain extends risolta via type checker (funziona oggi per le dict reali: CustomerTypeEntity risolve code via chain a DictEntityBase, il cui sorgente È raggiungibile)
+- build-entity-snapshot.ts:103 — lookup per entityClassName (=ctor.name) + propertyKey
+- entity-ts-to-pg.ts resolvePgTypeForSchema: explicitPgType → semanticPin → jsTypePin → annotation → THROW
+
+**Analisi colonna per colonna sulle sintetiche**:
+- uuid (pgType uuid esplicito) ✓ · sort (pgType int4 esplicito) ✓ · condition/value (jsonb esplicito) ✓
+- code @Column length 50 SENZA pgType — richiede annotation ✗ IL PUNTO DI FALLIMENTO
+- label_key (dichiarata sulla sintetica) length 100 — stesso problema ✗
+
+**IL GAP — due buchi distinti**:
+1. chain anchor mancante: il nome della classe sintetica non è nella mappa (nessun file sorgente) — il lookup non può nemmeno INIZIARE la chain walk. A runtime la chain esiste (prototype chain) ma il lookup è statico per nome
+2. annotazioni own-column impossibili: colonne dichiarate SULLA sintetica (label_key) non hanno annotazione in nessun sorgente — devono portare pgType esplicito
+
+**Opzioni costate onestamente**:
+- (b1) evoluzione pipeline in 2 parti: pgType esplicito su TUTTE le colonne sintetiche (factory, banale) + fallback runtime-ancestry nel lookup: se la classe manca dalla mappa, ri-ancora al primo antenato presente nella mappa (DictEntityBase — presente). Niente design:type — ri-ancora STATICA su antenato staticamente noto, deterministico, stessa semantica del decorator merge. Costo piccolo, autowire preservato al 100%, zero file generati
+- (a) codegen file reali committati — zero modifiche pipeline ma step di codegen + file generati nel repo
+- (c) companion authored a mano — rinnega autowire, scartata
+
+**DECISIONE RATIFICATA (utente, 2026-11-30)**: (b2) — la factory marca le classi sintetiche con reflection metadata (`reasonCompanion` class-level, sopravvive transpilato); la schema pipeline riconosce il marchio e risolve le colonne via runtime cascade (esatta per la shape fissa factory-controllata: tutti pgType espliciti o pin deterministici — probe-verified: code=varchar(50), sort=int4, uuid=uuid, condition/value=jsonb, label_key=varchar(100)). Niente codegen. Le companion restano nello snapshot come tabelle normali → drift detection gratis. Precedente verificato: emit-sql-patch.ts:186 — audit tables sono fixed-shape template, mai classi scopribili.
+Receipts chiave: build-entity-snapshot.ts:103/129-141 (strict vs fallback `c.pgType ?? c.inferredPgType`), entity-annotation-extract.ts (flattening ereditato via checker su classi reali — probe: DictEntityBase assente ma props appiattite sulle concrete), entity-ts-to-pg.ts semanticPin (no length pin — ma runtime cascade text+length→varchar deterministico).
+
 ## ▶ RESUME STATE (updated 2026-11-30 end of session)
 
-**Done**: task 7 RED spec · 8a core engine · 8b-part-1 @ReasonOf decorator+boot validation · 8b-part-2 served-meta derivation (158/158, pushed) · 8b-part-3 companion factory deriveReasonCompanionEntities+withReasonCompanions (7/7, pushed — synthesizes L1/L2 dict entities programmatically, deterministic table names).
-
-**Next exact steps (8b remainder)**: (1) CRM registry wiring: ENTITY_REGISTRY = withReasonCompanions([...]) in us-v3/crm + customer binding @ReasonOf on deleted_at_reason column + DDL patches for the two derived tables + seeds (vocabulary rows + 1 graph path IS NOT NULL→all + translations 7 langs) — this is effectively task 8c merged; (2) IS NULL/IS NOT NULL SQL translation in dal filter compilation; (3) service-side zod double-enforcer via crud_action composition into delete.single/delete.bulk slots + reference-protection delete interception on the vocabulary/graph entities in dal filter compilation
+**Done**: task 7 RED spec · 8a core engine · 8b COMPLETO (decorator+validazione, derivazione meta, factory, reflection-marker pipeline b2) · 8c-part-1 CRM wiring + DDL patch firmata+applicata — DB reale verificato (2 tabelle companion+audit, colonna customer). Anomalia pipeline risolta con decisione utente (b2 runtime-cascade, niente codegen).
 (ELT filters gain null tests — the operators are already in the core vocabulary).
 Then 8c crm binding+seeds (vocabulary: no_longer_needed, duplicate,
 created_by_error, merged, gdpr_request, other — 7 languages; graph: 1 path
@@ -52,6 +85,7 @@ Every turn, in this order, NO EXCEPTIONS:
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-11-30 | crm compare+sign+migrate+DB verify | GREEN end-to-end | compare emette patch esatta; firmata dev-micha-3; applicata (1 applied 0 failed); DB reale: 2 tabelle companion + audit partizionati + customers.deleted_at_reason varchar null; snapshot tests 167/167 | seeds + null-test SQL + enforcer |
 | 2026-11-30 | dal-pg: vitest reason-companions + constraints suites + tsc | GREEN | 7/7 factory tests; 165/165 combined; deriveReasonCompanionEntities + withReasonCompanions pushed; synthesized classes carry dict facet + exact shapes | 8b next: DDL/patches + null-test SQL translation |
 | 2026-11-30 | dal-pg: vitest column-constraints + tsc | GREEN | 158/158 (6 new derivation tests); derivation: type badge + write_once + managed + default_visible:false in injectDerived; authored type mismatch = construction error; pushed | 8b next: auto-derived entity factory |
 | 2026-11-30 | dal-pg: vitest ReasonOf + tsc | GREEN | 8/8 binding validation tests pass; 163/163 constraints suite; @ReasonOf decorator+resolution committed+pushed (dal) | 8b cont: meta derivation + factory |
