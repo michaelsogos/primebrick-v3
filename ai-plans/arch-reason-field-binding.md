@@ -800,3 +800,36 @@ granularity, (b) the UX presentation — exactly as the user framed it. And
 a hybrid exists naturally: the generic shape as a shared base class,
 instantiated per-binding (B) — if a deployment ever needs the console
 view, a cross-entity read can aggregate without schema migration.
+
+### TIC-14 — Q-Scope DECIDED: option B + the UX unlock point (user 2026-11-30, verbatim)
+
+**Q-Scope — DECIDED: option B** — per-binding vertical L1 dict, 1:1 with
+the (entity, field) binding. User direction on the UX unlock, verbatim:
+> "Ok per B, a livello UX però se un utente non crea nuove DICT ENTITY, ne
+> gestisce il contenuto, e allo stesso modo oggi la dict entity non ha una
+> page con il quale chiedere ENTITY e FIELD da applicare, non so se mi
+> spiego, questo è il punto da sbloccare, qui possiamo essere creativi ma
+> nel limite di quello che la ARCH supporta, se vogliamo fare nuove
+> feature aggiuntive a supporto va bene ma quelle vanno prima discusse."
+
+**Constraints ratified in this message:**
+- runtime users manage CONTENT of dict entities, never create entity types
+- the UX design space must stay within what the arch supports today
+- new supporting features are allowed but MUST be discussed before building
+
+**THE UNLOCK POINT — readings being verified with the user (never guess):**
+- (reading 1) the binding wiring is code-declared and implicit in B — the
+  dict page has no surface showing WHICH entity+field the graph serves;
+  the unlock = how the binding is surfaced/presented in UX (meta-derived
+  read-only chrome is the arch-native candidate — same derivation channel
+  as datetime_iana_toggle)
+- (reading 2) the condition operands: in B the watched field is fixed —
+  but can a condition reference OTHER fields of the record ("when status
+  changes, IF customer is a company THEN reasons X")? That would need
+  entity+field selection inside each condition row — a much richer model
+  than the switch-on-watched-value. If this is the intent, the condition
+  composer needs the field picker after all, and B's simplification
+  partially evaporates.
+- (reading 3) the future condition-builder console has no home in today's
+  dict page archetype — where does it live.
+CLARIFICATION PENDING — the user was asked which reading matches.
