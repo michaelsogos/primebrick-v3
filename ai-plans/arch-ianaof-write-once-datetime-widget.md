@@ -70,6 +70,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-11-30 | SESSION CLOSE — user directive verbatim on restart economics: "la tua asserzione meglio nuova session è peggio, quando riparti nonostante il piano e le mie indicazioni sbagli e ci mettiamo 15 minuti solo per rimmetterti in pari — se continuo qui ho meno regressioni perchè almeno un po di memoria ora ce lhai". RECORDED AS A HARD REQUIREMENT for every future session on this plan: the handoff must be precise enough that restart costs ZERO re-briefing — file:line evidence already in the plan, never re-ask ratified decisions, verify where the receipts point before concluding anything. Open state at close: tasks 1-9 ✅, task 10 (ELT toggle tooltip) opened TIC not started; debts: ELT pillar-4 spec extension, kebab testid + depends_on_hint i18n key; 2 pre-existing uncommitted fe spec files user-owned | 🟠 closed by user | — | next session: task 10 TIC first — read THIS plan receipts before anything |
 | 2026-11-30 | TASK 10 CLOSED — same session continuation (user directive: work HERE, no restart). TIC mapped with receipts before acting: the CTA native `title` in EntityListTableHeaderRow.svelte migrated to `@primebrick/ui` Tooltip (CardField/TableFooter precedent, root Tooltip.Provider already in +layout with delayDuration 0); copy NOT rewritten — seeded hint_browser/hint_record reused verbatim, mode-aware switching preserved, aria-label kept for a11y. RED proven first (title attribute present — exact contract point failure), GREEN: `npx playwright test crm-onboarding-ianaof` 2 passed 17.1s — tooltip assertions (no title, browser-mode copy on hover, mode flip switches copy) 11.0s + full pilot regression 15.5s. Prova del 9 = the headed real-browser run on the real stack: real hover gesture, real CRM service, copy visible in the design-system surface, native tooltip gone | ✅ GREEN + pushed | evidence: 2 passed 17.1s; svelte-check 0 err | the iana toggle CTA is now fully on the design system |
+| 2026-11-30 | ELT PILLAR-4 COVERAGE PINNED — debt closed. User pressure corrected two sloppy framings same-turn: (1) hidden-by-default is the ZONE column, never conflate with the rendered instant column; (2) the tooltip test was chrome-only, zero cell-content assertions. Spec extended in-place (crm-onboarding-ianaof third test): direct-SQL seeded row with instant + zone != browserTz (dynamic). End-user format-independent assertions — the zone id string NOWHERE in the default render (no zone column, no badge in browser mode); flip → badge with the exact IANA id appears + the rendered clock visibly changes; conversion correctness pinned by clock-extraction comparison against Intl zone truth (AM/PM vs 24h is a rendering choice, never asserted). Zone column existence pinned via columns-toggle-onboarding_time_zone in the selector. TWO SPEC-AUTHORING defects caught by evidence, never product bugs: varchar(20) code overflow on the seed, then escaping eaten in a heredoc chain (lesson: edit tool for regex content, never shell chains). TEMP-DIAG probe (removed before commit) proved conversion correct before any assertion rewrite: browser 11:30 AM Rome / record 7:30 PM Tokyo of the same UTC instant. GREEN: pillar-4 test passed 12.6s | ✅ GREEN + pushed | evidence: `npx playwright test crm-onboarding-ianaof -g "pillar 4"` 1 passed 12.6s; full file regression pending same-run below | debt register: pillar-4 CLOSED; remaining minor debts: kebab testid, depends_on_hint |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
@@ -705,6 +706,31 @@ Extend `crm-onboarding-ianaof.spec.ts` IN-PLACE (final-specs-only doctrine) with
 3. after clicking the CTA (mode flips), the copy switches to the other hint key — the mode-aware contract survives the migration.
 
 ### Open questions — NONE. Copy exists (seeded), placement exists (the CTA itself), pattern exists (CardField precedent). "Quando previsto" self-resolves: the tooltip exists exactly when the CTA renders, i.e. on columns carrying the derived toggle. No guessing, no user decision pending.
+
+---
+
+## Pillar-4 slice — DOC RECEIPTS (2026-11-30, filled before any action)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| crm customers/list-config.ts:29 | `onboarding_at` — the INSTANT column: type datetime, order 7, `default_visible: true`, NO hand-authored toggle (derived since task 7) | the toggle/rendering surface under test — visible by default |
+| crm customers/list-config.ts:33 | `onboarding_time_zone` — the ZONE column: type text, order 14, `default_visible: false` | a DISTINCT assertion: absent from the default table, present in the column selector — never conflate with the rendered _at column (user correction 2026-11-30) |
+| fe src/lib/entity-list/format-datetime-iana-cell.ts:15-27 | mode browser → `formatListCellValue` (browser zone); mode record → `formatUiDateTimeInTimeZone(raw, lang, tz)` with the row's stored zone, fallback browser when tz empty | the zone-aware rendering contract the spec pins |
+| fe format-datetime-iana-cell.ts:30-60 | `formatDatetimeCellDisplay` returns `{text, iana}` — the iana badge is non-null ONLY in record mode | the badge discriminates modes end-user-visibly: record mode = zone id badge, browser mode = none |
+| fe TableCell.svelte:184-186 | `isDatetimeIanaRecordMode` — record mode per column key, default browser | flip behavior is per-column, user-driven via the CTA |
+| user screenshot 2026-11-30 | cells render the converted time + zone pill (America/New_York, Asia/Tokyo, Europe/Rome) in record mode; yellow header = toggled | the behavior EXISTS and works — this slice is COVERAGE PINNING, not a bugfix: GREEN at first run confirms+pins, RED exposes a real regression |
+
+### Design — two distinct column assertions, never conflated
+
+1. **Instant column (`onboarding_at`)** — seed a customer via direct SQL with a known UTC
+   instant + zone Z ≠ browserTz (chosen dynamically). Browser mode (default): cell renders
+   the browser conversion, NO zone badge. Click the toggle CTA: cell text CHANGES to the
+   record-zone conversion AND the zone id badge appears. The conversion delta + badge
+   presence/absence are the end-user contract — format-agnostic (no string equality on
+   localized dates, hour-level Intl comparison only).
+2. **Zone column (`onboarding_time_zone`)** — absent from the default table render (no
+   header cell for it), present as an available option inside the column selector
+   (`data-testid="elt-column-selector"`).
 
 ---
 
