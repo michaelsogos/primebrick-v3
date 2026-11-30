@@ -10,11 +10,19 @@
 - core/src/entity-meta.ts:512 — default_visible?: boolean (hidden-by-default but toggleable contract)
 - fe-v3/src/lib/entity-form/build-entity-form-schema.ts:218-232 — synthesizeFormDecl exclusion partition: hidden/audited/kind/managed/uid/version never reach a form → managed:true derivation gives form exclusion with ZERO fe changes
 
+
+### Receipts — 8b factory slice (2026-11-30 turn)
+- dal-v3/src/entities/dict-entity-base.ts:44-60 — DictEntityBase: uuid PK + code unique + sort, @Dict facet via chain, label_key deliberately NOT on base
+- us-v3/crm/src/domain/entities/customer_type_entity.ts — L2 shape mirror: extends DictEntityBase + @Column length 100 nullable false label_key
+- us-v3/crm/src/domain/entities/registry.ts:27-46 — ENTITY_REGISTRY explicit array; factory hook appends synthesized classes
+- decorators are plain functions — Entity(table)(Class), Column(opts)(proto, prop) applicable programmatically to synthesized classes
+- naming ratified: {entityTable}_{parentSqlName}_reasons (L2) + {entityTable}_{parentSqlName}_reason_graph (L1)
+
 ## ▶ RESUME STATE (updated 2026-11-30 end of session)
 
-**Done**: task 7 RED spec · 8a core engine · 8b-part-1 @ReasonOf decorator+boot validation · 8b-part-2 served-meta derivation (badge/write_once/managed/default_visible:false in injectDerived — 158/158, pushed).
+**Done**: task 7 RED spec · 8a core engine · 8b-part-1 @ReasonOf decorator+boot validation · 8b-part-2 served-meta derivation (158/158, pushed) · 8b-part-3 companion factory deriveReasonCompanionEntities+withReasonCompanions (7/7, pushed — synthesizes L1/L2 dict entities programmatically, deterministic table names).
 
-**Next exact steps (8b remainder)**: (1) auto-derived companion entity factory — scan registry for reasonOf bindings, synthesize L1 graph entity (DictEntityBase + condition jsonb nullable + value jsonb) and L2 vocabulary entity (DictEntityBase + label_key) classes programmatically, append to registry; (2) DDL/patches for derived tables; (3) IS NULL/IS NOT NULL SQL translation in dal filter compilation
+**Next exact steps (8b remainder)**: (1) CRM registry wiring: ENTITY_REGISTRY = withReasonCompanions([...]) in us-v3/crm + customer binding @ReasonOf on deleted_at_reason column + DDL patches for the two derived tables + seeds (vocabulary rows + 1 graph path IS NOT NULL→all + translations 7 langs) — this is effectively task 8c merged; (2) IS NULL/IS NOT NULL SQL translation in dal filter compilation; (3) service-side zod double-enforcer via crud_action composition into delete.single/delete.bulk slots + reference-protection delete interception on the vocabulary/graph entities in dal filter compilation
 (ELT filters gain null tests — the operators are already in the core vocabulary).
 Then 8c crm binding+seeds (vocabulary: no_longer_needed, duplicate,
 created_by_error, merged, gdpr_request, other — 7 languages; graph: 1 path
@@ -44,6 +52,7 @@ Every turn, in this order, NO EXCEPTIONS:
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-11-30 | dal-pg: vitest reason-companions + constraints suites + tsc | GREEN | 7/7 factory tests; 165/165 combined; deriveReasonCompanionEntities + withReasonCompanions pushed; synthesized classes carry dict facet + exact shapes | 8b next: DDL/patches + null-test SQL translation |
 | 2026-11-30 | dal-pg: vitest column-constraints + tsc | GREEN | 158/158 (6 new derivation tests); derivation: type badge + write_once + managed + default_visible:false in injectDerived; authored type mismatch = construction error; pushed | 8b next: auto-derived entity factory |
 | 2026-11-30 | dal-pg: vitest ReasonOf + tsc | GREEN | 8/8 binding validation tests pass; 163/163 constraints suite; @ReasonOf decorator+resolution committed+pushed (dal) | 8b cont: meta derivation + factory |
 | 2026-11-30 | core: vitest reason-graph + tsc + pnpm test | GREEN | 17/17 engine tests pass; full suite 281 passed 1 skipped; tsc clean; IS NULL/IS NOT NULL in FilterOperator vocabulary; committed+push ed (core) | task 8b dal-pg @ReasonOf |
