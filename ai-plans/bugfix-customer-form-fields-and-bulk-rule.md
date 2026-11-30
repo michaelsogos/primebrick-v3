@@ -908,3 +908,26 @@ CTA; semantic guards untouched (>50 cap, deleted-state, requires_selection).
 Added `entity-bulk-duplicate` testid — the only standard bulk CTA missing
 one (e2e testid convention). The backend needed nothing: `duplicate(uuids)`
 was array-native all along — the incoherence lived entirely in the chrome.
+
+### 2026-11-30 — task-4 residual debt: the depends_on_hint TRANSLATION was never seeded — the mechanism rendered the raw key
+
+**Receipts (doc:line read before acting):**
+- `primebrick-fe-v3/src/lib/entity-form/FormFieldDispatcher.svelte:1521-1529` — the hint mechanism: `{#if depOff && depPivotLabel}` renders `<p data-testid="dep-hint">` with `$t('app.entity_form.depends_on_hint', { field: depPivotLabel })` — user-ratified chrome: inline text under the control, never hover-gated.
+- `primebrick-fe-v3/docs/ai/i18n-translation-sources.md` — ALL translations BE-owned; module `app` → schema `public`; `app.*` keys ALSO require the en-GB fallback copy (rules 2+4); fallback is English-only (rule 3).
+- `primebrick-be-v3/db-meta/patches/20270101200000_i18n_write_once_pair_keys.sql` — the exact precedent: one dated patch inserting all 7 languages (en-GB, en-US, it-IT, fr-FR, es-ES, de-DE, pt-PT) into `public.translations`; applied via `pnpm db:migrate`, MANIFEST re-signed.
+- Copy direction ratified in this plan (point 6): interpolated "Depends on the value selected in {parent field}" — never second-guessed.
+- Absence proven: zero matches for depends_on_hint in be-v3 src+db, us-v3, fe fallback.
+
+**RED proven on the real stack (crm-depends-on-hint.spec.ts — the pre-existing seed, end-user contract exact):** the hint renders the RAW KEY `app.entity_form.depends_on_hint` instead of the translation — "expected to contain: Customer type". The mechanism is alive but mute — and the translation is ESSENTIAL product copy, not an optional accessory (user-ratified correction 2026-11-30).
+
+### 2026-11-30 — depends_on_hint translation ✅ CLOSED — task 4 finally complete
+
+**Wrapper evidence:**
+1. Receipts in the entry above (written before acting): dispatcher :1521-1529, i18n-translation-sources doc rules 2+4, the write_once patch precedent, ratified copy direction.
+2. RED — the pre-existing seed `crm-depends-on-hint.spec.ts` ran as-is and failed exact-contract: the hint rendered the RAW KEY `app.entity_form.depends_on_hint` where the user should read the explanation — expected to contain "Customer type".
+3. Implementation — the canonical path, zero workarounds: (a) new dated patch `20270101210000_i18n_depends_on_hint_key.sql` — 7 languages in `public.translations`, copy per the ratified direction "Depends on the value selected in {field}", copy-tone compliant; (b) MANIFEST re-signed with `dev-micha-3` via `primebrick-db sign` (never hand-edited); (c) applied — 1 applied, 0 failed; (d) fe fallback en-GB entry (mandatory for `app.*` keys).
+4. GREEN in-session: 1 passed 11.3s at first try — the full contract: hint interpolates the pivot's TRANSLATED label when cascade-disabled, vanishes when the gate opens, never leaks raw keys or uninterpolated placeholders.
+5. Prova del 9 — three truths: DB (patch applied, 7 rows in public.translations), HTTP (the running BE serves the key — the spec passes against the live stack), browser (the rendered hint text IS the assertion surface).
+6. Ledger + commits in dependency order: be (patch+MANIFEST) → fe (fallback+final spec) → workspace.
+
+The seed spec is now committed as the final spec — its RED was proven before any implementation edit. Task 4 of this plan is COMPLETE in substance: mechanism + translation.
