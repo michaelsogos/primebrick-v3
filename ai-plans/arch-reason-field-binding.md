@@ -27,6 +27,14 @@
 
 
 
+
+### Receipts — seeds slice (turno corrente)
+- crm/db-meta/patches/0002_seed_config.sql:40-44,3699-3703 — dict row seed + audit INSERT SELECT WHERE NOT EXISTS pattern; nota: nuove audit tables uuid-PK SENZA entity_id (verified DB: uuid,entity_uuid,action,changed_at,changed_by,version,delta)
+- crm/db-meta/patches/0003_crm_translations.sql — translations rows: (id serial omissible, uuid, key, language, value); crm.translations NO audit twin (verified DB) → no audit rows needed
+- core/src/languages.ts:18-24 — canonical 7: en-GB en-US it-IT fr-FR es-ES de-DE pt-PT
+- label_key self-consistency: la chiave memorizzata nella riga È la chiave in translations — convention shape crm.entities.{entity}.rows.{code}; uso table-verbatim customers_deleted_at_reasons
+- engine enforcement: seed di tabelle audited DEVONO portare audit rows (migrations.mdx) — incluse
+
 ## ✅ ANOMALIA RISOLTA — gap PRECISO factory vs schema pipeline (2026-11-30, analisi completata)
 
 **Controllo eseguito**: pre-wiring il compare PASSA ("no drift — no patch written") — il fallimento è causato specificamente dalle classi sintetiche. Wiring applicato non committato, in attesa.
@@ -52,6 +60,14 @@
 
 **DECISIONE RATIFICATA (utente, 2026-11-30)**: (b2) — la factory marca le classi sintetiche con reflection metadata (`reasonCompanion` class-level, sopravvive transpilato); la schema pipeline riconosce il marchio e risolve le colonne via runtime cascade (esatta per la shape fissa factory-controllata: tutti pgType espliciti o pin deterministici — probe-verified: code=varchar(50), sort=int4, uuid=uuid, condition/value=jsonb, label_key=varchar(100)). Niente codegen. Le companion restano nello snapshot come tabelle normali → drift detection gratis. Precedente verificato: emit-sql-patch.ts:186 — audit tables sono fixed-shape template, mai classi scopribili.
 Receipts chiave: build-entity-snapshot.ts:103/129-141 (strict vs fallback `c.pgType ?? c.inferredPgType`), entity-annotation-extract.ts (flattening ereditato via checker su classi reali — probe: DictEntityBase assente ma props appiattite sulle concrete), entity-ts-to-pg.ts semanticPin (no length pin — ma runtime cascade text+length→varchar deterministico).
+
+
+### Ledger — seeds slice ✅ (turno completato)
+- Seed patch 20261201090000 applicata+verificata DB: 6 vocab rows, 1 graph row (condition {field:deleted_at,op:IS NOT NULL}, value {kind:all}), audit rows 6+1, translations 49 (42 vocab + 7 field label), ledger crm.primebrick_database_patches status=applied atomic attempts=5
+- INCIDENT risolto in-turno: translations_id_seq lag (5803 vs max 7006 — seed storici con id espliciti senza setval) → setval preventivo dentro la patch; pre-existing schema hygiene gap, fix contained
+- Meccanismo apply: dev-watch restart del servizio applica le patch al boot; il run manuale successivo trova skipped — ledger è la fonte di verità (status/attempts/error)
+- label_key pattern scelto: crm.entities.customers_deleted_at_reason.rows.{code} — self-consistent by construction (stored key = translation key); singularization convention seguita best-effort
+- NEXT: null-test SQL translation nel filter compilation layer → zod double-enforcer (delete.single/delete.bulk) + anti-orphan → FE merged-dialog combobox op-confirm-reason (dove la spec E2E va green)
 
 ## ▶ RESUME STATE (updated 2026-11-30 end of session)
 
