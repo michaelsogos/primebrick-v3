@@ -1047,3 +1047,43 @@ zero branching inside shared code.
 - error payload shape: which/how many referencing L1 rows to disclose for
   actionable copy ("in uso nel percorso X")
 - restore needs NO interception (restoring cannot orphan)
+
+### TIC-18 — REFINED protection semantics: orphaning, not referencing (user direction 2026-11-30, verbatim)
+
+**User verbatim:**
+> "un reason soft deleted è un problema se è l'unica ad essere associata a
+> dict l1, se invece appartiene a un subset allora è un problema se anche
+> tutte le altre sono soft deleted e non ne rimane nessuna attiva. perché?
+> perché in entrambi i casi non sappiamo quale reason applicare al campo
+> @reasonof perché fortunatamente le GET sono by default excluded deleted
+> e così deve essere, capito il problema?"
+
+**THE REFINEMENT — protection is ORPHANING-prevention, not
+reference-existence:** a soft-deleted reason is a problem ONLY when its
+deletion leaves an ACTIVE L1 path with zero active reasons:
+- single-fixed: deleting the fixed reason orphans the path ALWAYS → block
+- subset: deleting a member orphans the path ONLY when it is the LAST
+  active one (all others already soft-deleted) → block; otherwise the
+  deletion is LEGITIMATE — the path keeps working with the remaining
+  active rows
+The mechanism of the breakage: GET lists exclude soft-deleted rows BY
+DEFAULT "e così deve essere" — the engine/dialog can only ever offer or
+apply ACTIVE rows; a path whose active set is empty cannot answer "which
+reason applies to the @reasonof field" — the business process breaks at
+runtime.
+
+**CONSEQUENCES for the delete-interception design (supersedes the naive
+in-use check of TIC-17):**
+- the server-side check is not "is this row referenced?" but "would this
+  deletion leave any active L1 path with zero active reasons?" — compute
+  the residual active set per referencing path; empty → reject
+- legitimate deletions pass through: subset members with surviving active
+  siblings delete fine — user organization freedom preserved
+- the error copy is sharper: not generic "in uso" but "è l'ultima reason
+  attiva del percorso — il percorso resterebbe senza risposta applicabile"
+- the same rule clarifies the soft-deleted-L1-row question symmetrically
+  (a soft-deleted L1 path is inactive — inactive paths neither protect nor
+  orphan: only ACTIVE paths count) — CONFIRMATION PENDING with user
+- note: this refinement governs the deletion TRANSITION; paths can still
+  be BORN empty (vocabulary never populated) — the empty-vocabulary
+  runtime edge stays registered for design (TIC-16)
