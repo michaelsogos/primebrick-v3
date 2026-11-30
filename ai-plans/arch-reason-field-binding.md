@@ -674,3 +674,53 @@ core — new but small; (c) condition semantic validation at write time;
 every option needed anyway. The genuine design decisions left are the
 VALUE encoding (subset now vs later) and the binding-link shape — both
 user decisions, both recorded above.
+
+### TIC-12 — D1 DECIDED + D2 CORRECTED (user 2026-11-30, verbatim)
+
+**D1 — subset NOW, not later:** "ora, altrimenti creiamo nuovo debito ne
+sono sicuro! che poi cerchi di difendere per mesi!" — the polymorphic VALUE
+encoding ships complete from v1: NULL | single-fixed | subset | whole-dict.
+The jsonb-reference integrity question must be answered in design, not
+deferred.
+
+**D2 — MY QUESTION WAS WRONG, user correction verbatim:**
+> "no, allora non ci siamo capiti, il grafo è derivato dagli extra del
+> dict !!!! non serve più costruire l'intero grafo, basta solo valutare gli
+> extra di L1, perchè L2 è sempre in lazy loading, forse ti manca un pezzo
+> importante di tutto quello che ho detto."
+
+**The correction, internalized — what I got wrong:** I framed a
+binding→graph LINKING problem (where does the graph live, how is it
+built). There IS no graph object and no construction step. The rows of the
+L1 dict ARE the graph; evaluation iterates their extras directly in sort
+order; L2 is NEVER touched unless a row matches — and even then only the
+VALUE shape decides: NULL/single-fixed need no fetch at all, subset/whole
+lazy-load the L2 rows at that moment. "Una get all" of L1 + direct
+evaluation is the whole engine input phase.
+
+**REPLAY of the end-to-end model as now understood (validation pending —
+the user suspects a piece is still missing):**
+1. `@ReasonOf("deleted_at")` on the authored reason column marks the
+   binding — the parent field becomes watched.
+2. A write transitions the watched field to new value X.
+3. The engine fetches the L1 rows serving (entity, field) — dict-sized,
+   "una get all" — and evaluates their extras in `sort` order:
+   condition match on X? → short-circuit first match.
+4. First-match row's VALUE decides: NULL → no dialog, reason NULL;
+   single-fixed → no dialog, reason auto-written; subset/whole-dict →
+   LAZY L2 fetch NOW, dialog offers exactly those rows, user picks,
+   payload enriched.
+5. No match → no dialog (the null path — verify: is unmatched an error
+   or silence? OPEN micro-question).
+6. BE/US validates with the same evaluation before writing — double
+   enforcer by construction.
+
+**Points where my understanding is still unverified (NOT guesses — the
+questions for the user):**
+- Q-Scope: how are L1 rows scoped to (entity, field)? (a) discriminator
+  extras on each row — ONE system-wide L1 dict; (b) one L1 dict per
+  binding. The "utente seleziona il campo filtrato per @reasonof" sketch
+  suggests (a), but unverified.
+- Q-L2-identity: when the user "fa la dict delle reasons, una o più" —
+  are L2 vocabularies separate declared dict entities (customer_types
+  style), or named GROUPS of rows inside ONE shared reasons dict?
