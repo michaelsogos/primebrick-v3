@@ -69,6 +69,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-30 | TASK 10 OPENED (user request): tooltip on the IANA-toggle CTA in the ELT column when the toggle is present — TIC phase assigned, full wrapper required. Same session: user demanded correct plan bookkeeping after the task-7 false-negative lesson — debt register sharpened on ELT pillar-4 with the exact debt semantics (header declares, body does not assert; list-side unproven) | 🟠 opened, not started | — | next session (fresh context): TIC mapping of the toggle-cell rendering + tooltip surface, then RED-first |
 
 | 2026-11-30 | SESSION CLOSE — user directive verbatim on restart economics: "la tua asserzione meglio nuova session è peggio, quando riparti nonostante il piano e le mie indicazioni sbagli e ci mettiamo 15 minuti solo per rimmetterti in pari — se continuo qui ho meno regressioni perchè almeno un po di memoria ora ce lhai". RECORDED AS A HARD REQUIREMENT for every future session on this plan: the handoff must be precise enough that restart costs ZERO re-briefing — file:line evidence already in the plan, never re-ask ratified decisions, verify where the receipts point before concluding anything. Open state at close: tasks 1-9 ✅, task 10 (ELT toggle tooltip) opened TIC not started; debts: ELT pillar-4 spec extension, kebab testid + depends_on_hint i18n key; 2 pre-existing uncommitted fe spec files user-owned | 🟠 closed by user | — | next session: task 10 TIC first — read THIS plan receipts before anything |
+| 2026-11-30 | TASK 10 CLOSED — same session continuation (user directive: work HERE, no restart). TIC mapped with receipts before acting: the CTA native `title` in EntityListTableHeaderRow.svelte migrated to `@primebrick/ui` Tooltip (CardField/TableFooter precedent, root Tooltip.Provider already in +layout with delayDuration 0); copy NOT rewritten — seeded hint_browser/hint_record reused verbatim, mode-aware switching preserved, aria-label kept for a11y. RED proven first (title attribute present — exact contract point failure), GREEN: `npx playwright test crm-onboarding-ianaof` 2 passed 17.1s — tooltip assertions (no title, browser-mode copy on hover, mode flip switches copy) 11.0s + full pilot regression 15.5s. Prova del 9 = the headed real-browser run on the real stack: real hover gesture, real CRM service, copy visible in the design-system surface, native tooltip gone | ✅ GREEN + pushed | evidence: 2 passed 17.1s; svelte-check 0 err | the iana toggle CTA is now fully on the design system |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
@@ -90,7 +91,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 8 | pilot: crm onboarding pair end-to-end + GREEN + prova del 9 | ✅ done | 2026-11-29 | pilot GREEN 16.1s — both columns in DB, freeze holds, other fields editable; regressions keyboard-scope+open-commit GREEN |
 | 9 | write-path enforcement at the core predicate layer (`checkEntityFields`, core/field-validation.ts — NOT dal-pg as first mis-stated): ATOMICITY from `@IanaOf` — payload carrying only ONE pair column rejected (create+update, presence-based, stateless); FREEZE from `@WriteOnce` — write on an already-set frozen column rejected (needs row state: merged-record pattern, jobTrigger precedent). Freeze is ABSOLUTE per the ratified no-correction-path contract: same-value rewrite = rejected, clear = rejected | ✅ done | 2026-11-30 | spec GREEN 1 passed 9.6s after dto drift deletion; core f5b1354 + dal 97410a1 + sdk d2b5d9c + crm 7dfb299 + i18n c0ceb2a/426e333; suites 264+1skip/940/685; bulk freeze gap recorded in debt register |
 
-| 10 | tooltip on the IANA-toggle CTA in the ELT column when the toggle is present (user request 2026-11-30) — TIC phase: map what the toggle cell renders today, what tooltip surface exists, when it is "previsto" | ⏳ not done | — | opened 2026-11-30 — full wrapper applies: receipts before acting, RED spec end-user first, no guessing on the tooltip copy/placement |
+| 10 | tooltip on the IANA-toggle CTA in the ELT column when the toggle is present (user request 2026-11-30) | ✅ done | 2026-11-30 | native `title` surface replaced with `@primebrick/ui` Tooltip in EntityListTableHeaderRow — copy unchanged (seeded hint_browser/hint_record, mode-aware), aria-label kept; spec GREEN 2 passed 17.1s (tooltip 11.0s + pilot regression 15.5s) |
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
 ---
@@ -668,6 +669,42 @@ soddisfatta silenziosamente creando drift tra righe — all-or-nothing".
 **Error vocabulary:** new translation keys seeded following the
 `20261114130500_validation_immutable.sql` precedent (BE patch + en-GB fallback),
 copy per copy-tone-of-voice rules.
+
+---
+
+## Task-10 TIC — tooltip on the IANA-toggle CTA (2026-11-30, filled before any action)
+
+### DOC RECEIPTS (doc:line — verified this turn, never memory)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| fe-v3/docs/dev-guide/entity-metadata.mdx:221 | `datetime_iana_toggle` = `{record_iana_field}` — browser-local vs record-timezone header toggle, IANA id comes from the row | the CTA exists exactly on columns carrying the derived toggle — that is "quando previsto", self-resolving, no user question |
+| core/docs/dev-guide/entity-meta.mdx:52-53 | `datetime_iana_toggle` binds a datetime column to a per-row IANA timezone field | same contract, core side |
+| fe EntityListTableHeaderRow.svelte:126-160 | the CTA renders inside `{#if col.datetime_iana_toggle}` — today carries a NATIVE `title` attribute with `$t(hint_browser)`/`$t(hint_record)` switching on `datetimeIanaModeByKey[col.key]`, Globe/MapPin icons, `data-pb-datetime-iana-toggle` | the migration target: native `title` surface → `@primebrick/ui` Tooltip surface |
+| be db-meta seed_translations_en_gb.sql:1267-1268 | hint_browser = "Shown in your browser time zone. Click to use the stored IANA from the row." / hint_record = "Shown in the stored IANA time zone. Click to use your browser time zone." | COPY ALREADY EXISTS, seeded, in production use on this exact CTA — the task is SURFACE migration, never copy rewriting |
+| fe CardField.svelte:61-76 + TableFooter.svelte:3 | `@primebrick/ui` Tooltip anatomy: `Tooltip.Root` > `Tooltip.Trigger` with child snippet spreading props onto the interactive element + `Tooltip.Content` carrying the copy | the canonical consumption pattern — the CTA adopts exactly this |
+| ui src/lib/components/tooltip/tooltip-content.svelte | Content renders via TooltipPortal with design-system styling (bg-foreground/text-background, animations), bits-ui floating positioning | the end-user visible surface: styled floating tooltip, never the browser-native popup |
+| ui src/lib/components/tooltip/index.ts | exports Root/Trigger/Content/PriorityContent/Provider as namespaced `Tooltip.*` and flat aliases | import shape for the implementation |
+| fe copy-tone-of-voice rule | user-facing copy follows copy-tone rules | no NEW copy written — existing seeded keys reused verbatim; mode-aware switching preserved |
+
+### TIC findings — machinery as it exists TODAY
+
+1. **The CTA is a plain button inside the column header** — native `title` tooltip today: slow, unstyled, browser-chrome inconsistent. `aria-label` carries the same copy (accessibility — STAYS, it is not the tooltip surface).
+2. **Mode-aware copy already correct**: `hint_browser` when in browser mode, `hint_record` when in record mode. The switching logic `(datetimeIanaModeByKey[col.key] ?? 'browser')` moves unchanged into the Tooltip content.
+3. **Yellow header highlight = toggled (record mode) — by design, user-confirmed.** Not touched by this task.
+4. **The zone column visible in screenshots is NOT a contradiction** — `default_visible:false` means hidden by default, never forbidden; the column control toggles it. User-confirmed.
+5. **"Nostro tooltip" = `@primebrick/ui` Tooltip** — already consumed in the list surface (CardField clear CTA, TableFooter). No invention.
+6. **Scope discipline**: other native `title`s in the header row (columns control :191) are OUT of scope — task 10 is the iana-toggle CTA only.
+7. **RED assertion shape (end-user, never mechanism)**: hovering the iana-toggle CTA shows the hint copy in the design-system tooltip surface, and the trigger carries NO `title` attribute. Mode switch flips the copy.
+
+### RED spec contract (to write BEFORE implementation)
+
+Extend `crm-onboarding-ianaof.spec.ts` IN-PLACE (final-specs-only doctrine) with tooltip assertions:
+1. hover the iana-toggle CTA → the seeded hint copy for the current mode appears in the rendered tooltip surface;
+2. the CTA button carries NO `title` attribute (the native surface is gone);
+3. after clicking the CTA (mode flips), the copy switches to the other hint key — the mode-aware contract survives the migration.
+
+### Open questions — NONE. Copy exists (seeded), placement exists (the CTA itself), pattern exists (CardField precedent). "Quando previsto" self-resolves: the tooltip exists exactly when the CTA renders, i.e. on columns carrying the derived toggle. No guessing, no user decision pending.
 
 ---
 
