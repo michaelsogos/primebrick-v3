@@ -411,3 +411,59 @@ What the reasons need BEYOND the plain dict (the actual new surface): the
 graph branch→vocabulary binding config, what the reason column STORES
 (uuid ref vs label_key verbatim — affects rendering of rows whose dict row
 is later deleted), and the capture path (merged dialog, never the form).
+
+### TIC-9 — the per-type L1 switch model (user direction 2026-11-30, verbatim)
+
+> "il principio di base della dict è perfetto per le reason ma dobbiamo
+> capire come gestire i 2 livelli del grafo che dipendono dai valori di
+> parent field. la complessità deriva dal fatto che a TIPO CAMPO corrisponde
+> un modello grafo diverso a 2 livelli, dove quello che sta al primo livello
+> deve essere condizionale sul valore, come se facessimo uno switch TS/JS"
+
+**L1 is a SWITCH on the field's (destination) value; the switch SHAPE is a
+function of the field TYPE.** The system type vocabulary
+(`core/entity-meta.ts:236-249`): text, badge, boolean, color, date,
+datetime, number, sparkline, ref, ref_count, avatar — plus the semantic
+format layer. The honest per-type matrix:
+
+| field shape | L1 switch arms | arm enumeration | example |
+|---|---|---|---|
+| nullable scalar (datetime/date/number/text) | `null` | `non-null` | FIXED, type-derived — 2 arms always | deleted_at: NULL↔DATE transitions (delete/restore!) |
+| boolean | `true` | `false` (+ `null` if nullable) | FIXED, type-derived | "why is this flag being cleared?" |
+| badge w/ closed governed vocab (`options_source`) | one arm PER VOCAB MEMBER | finite, known at declaration | status: active|suspended|closed — each its own L2 |
+| ref/badge w/ DICT vocabulary | one arm PER DICT ROW — **DYNAMIC, user-manageable** | NOT enumerable at declaration time! | the hard case — see open point below |
+| unbounded non-nullable scalar (name, quantity) | no value-partition exists — arms can't enumerate a continuous domain | the only honest arm is "any change" (and possibly "initial set") | "why are you changing the name?" |
+
+**The genuinely hard cell: dict-backed fields.** The vocabulary rows are
+user-manageable runtime data — the dev CANNOT author per-value L2 config at
+declaration time because the values don't exist yet (and users add more).
+Two honest model candidates:
+- **(a) config-in-the-dict-row**: the reason binding lives ON the dict rows
+  themselves — each row carries its own L2 shape (vocabulary ref / freeform /
+  null). Recursive but uniform: dict rows are entities, entities carry
+  columns, the config IS data. User-manageable like the rows themselves.
+  The graph becomes data-driven end to end.
+- **(b) declaration-time pattern + default arm**: the binding declares a
+  DEFAULT L2 for all arms + optional per-code overrides for the rows known
+  at declaration; user-added rows fall to the default arm. Simpler, but
+  per-row nuance requires redeploy.
+
+**Second insight surfaced by the matrix: arms are TRANSITIONS, not states.**
+`deleted_at` NULL→DATE (delete) and DATE→NULL (restore) are BOTH transitions
+that can ask a reason — "why are you deleting?" AND "why are you restoring?"
+The switch is on the DESTINATION value: entering `non-null` = the delete
+branch, entering `null` = the restore branch. Create-time initial set is a
+transition from nothing — decide whether it asks (probably branch-config).
+
+**What is FIXED and needs no decision**: for nullable scalars, booleans,
+closed-vocab badges the arm STRUCTURE is fully type-derived — no hidden
+convention, it is the type contract itself, as mechanical as the TS switch
+the user cited. What needs authoring/deciding is only the L2 shape per arm.
+
+**OPEN for user ratification:**
+1. dict-backed fields: config-in-the-dict-row (a) vs declaration+default (b)?
+   — the answer shapes where the graph config LIVES (data vs declaration)
+2. do BOTH directions of a transition ask (delete AND restore), or is the
+   graph free to configure each arm independently? (presumably: per-arm
+   config, since arms already carry their own L2 shape — the question is
+   whether the FIRST use case wants the restore reason too)
