@@ -909,3 +909,26 @@ API writes cannot malform the pair. RED spec EXISTS and is committed:
   verify in entity-write.ts before trusting either).
 - The freeze comparison is on the EXISTING row state, not the payload: writing null to an
   unset column is a no-op, writing anything (even same value) to a set column is rejected.
+
+### 2026-11-30 — tasks 12+13 TIC COMPLETE — direction CORRECTED by user: SHORT everywhere, input currently long (the bug), short makes room for the IANA badge
+
+**USER CORRECTION (verbatim sense, 2026-11-30): "io voglio short ovunque — così si crea spazio per la badge".** My initial parse of task 12 was INVERTED: the user was REPORTING the current state (input uses LONG HUMAN — "16 maggio 2026 alle ore ..."), not prescribing it. Desired: SHORT ("16 mag 2026, ...") — which is exactly the shared-helper vocabulary — so the trigger has room for the IANA badge (task 13). All TIC evidence is consistent with this reading: every input path already renders long, and that IS the bug.
+
+**Doc/code receipts (read before acting):**
+- `primebrick-v3-ui/docs/dev-guide/components/date-wheel-picker.mdx` (full) — props contract, popover anatomy.
+- `date-wheel-picker.svelte:31-32` — INLINE `new DateFormatter(uiLang(), { dateStyle:"long", timeStyle:"medium" })` for the trigger (:312) + `monthFormatter { month:"short" }` for wheel items (wheel items stay as-is — not in scope).
+- `primebrick-v3-ui/src/lib/utils/format-date.ts:44-58` — `formatUiDate` (day 2-digit, month SHORT, year numeric); `:61-77` — `formatUiDateTime` (+ hour numeric, minute/second 2-digit, locale default hour cycle, NO hour12 override); `:80-118` — `formatUiDateTimeInTimeZone` same vocabulary in a given zone. THESE ARE THE CANONICAL SHORT HELPERS the user cited ("vedi table cell datetime formatter") — same package as the picker, direct import, no new abstraction.
+- `formatUiDateTime` empirical: it-IT → "16 mag 2026, 16:30:00" — EXACTLY the user's desired shape.
+- `FilterBar.svelte:50-51` — SECOND inline dateStyle:"long" duplicate — same violation; "short ovunque" means migrate it too.
+- `combo-select.svelte:26,189,196-204,324-349` — NEW/created-value precedent: `Badge` from `../badge/badge.svelte` + `badgeClassesFromToken/colorCssFromToken` from `../../colors/badge.js`; created-value anatomy in the trigger's selected surface (:349 area) — the exact precedent for an inline badge next to trigger text.
+- `FormFieldDispatcher.svelte:1383-1392` — picker mounted with `bind:timezone={pairTimezone.value}` — the trigger HAS the selected zone available as the `timezone` bindable prop already; the badge reads it, zero new wiring.
+- ui docs inventory: no dedicated truncation doc in primebrick-v3-ui/docs/dev-guide (only numeric-input/sequence/state-hero/etc.); truncation vocabulary = tailwind `truncate`/`min-w-0` as already used in the trigger Button (`w-full justify-between` — the text span must truncate, badge never shrinks).
+- Empirical Intl proof: it-IT long produces "16 maggio 2026 alle ore 16:30:00" = current (bug); short helper produces "16 mag 2026, 16:30:00" = desired.
+
+**Design (derived, zero open questions):**
+1. Trigger text: replace inline df with `formatUiDateTime`/`formatUiDate` (timeOnly: out of helper scope — time-only has no date format issue; keep existing inline time-only formatter).
+2. IANA badge: when `includeTime` and a `timezone` is selected, render the zone id as a small badge on the right side of the trigger text (before the Calendar icon) — the user sees the zone WITHOUT opening the popover (today invisible — "non si vede ora altrimenti").
+3. Truncation: text span truncates with ellipsis when too long; badge + icon never compress (flex-shrink-0); no CSS hacks — standard tailwind vocabulary.
+4. FilterBar inline long formatter migrates to the shared helper in the same wave ("short ovunque").
+
+**Next wrapper steps:** RED spec extension in-place in `crm-onboarding-ianaof.spec.ts` (trigger text is short-format end-user assertion + IANA badge visible in trigger) → implement → GREEN → prova del 9 → ledger+commit.
