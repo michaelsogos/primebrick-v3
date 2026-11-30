@@ -927,3 +927,70 @@ USER DECISION — both recorded.
   the composer needs the field picker within the entity after all; the
   engine signature generalizes to record context (old/new). Cross-ENTITY
   conditions — a further leap, discuss-first per user constraint.
+
+### TIC-16 — FULL AUTOWIRE ratified: both L1 AND L2 auto-derived (user direction 2026-11-30, verbatim)
+
+**User verbatim:**
+> "se il dev è già responsabile di dover dichiarare @reasonof vuol dire che
+> sta utilizzando la feature per motivi di business, non tanto per giocare.
+> questo implica che se il dev deve anche decidere la struttura, non il
+> contenuto, del dict L2 allora viene meno la capacità dell'utente di
+> organizzarsi come vuole, perché purtroppo l'ha già deciso a monte il dev,
+> è inevitabile mi pare. allora se la entity L1 viene auto creata come le
+> audit, che valore ha chiedere al dev di darmi la dict L2, creiamo per
+> costruzione anche quella, no? {entity}_{field}_reasons ad esempio. a
+> questo punto l'utente deve solo creare reasons e path e il value può
+> essere NULL, SINGLE VALUE, o SUBSET, ma non può più specificare una DICT
+> ENTITY, non ha più senso, e questo tiene chiuso l'assioma che le entity
+> sono sempre declared e non create a runtime. ti torna? credo anche che
+> semplifichi e rafforzi l'autowire, che dici?"
+
+**DECIDED — the model converges:**
+- BOTH companion entities auto-derived per binding:
+  `{entity}_{field}_reason_graph` (L1) + `{entity}_{field}_reasons` (L2)
+- The user creates CONTENT only: reasons (L2 rows) and paths (L1 rows)
+- VALUE polymorphism loses the entity dimension entirely: **NULL |
+  SINGLE-row-ref | SUBSET-of-rows** — all references intra-dict, the
+  whole-dict/entity-reference shape is dead ("non ha più senso")
+- The axiom closes tight: entities always declared/derived by construction,
+  never runtime-created — uniform across the whole system
+
+**MY HONEST ASSESSMENT (asked explicitly: "che dici?") — the logic is
+correct, and here is WHY plus the two real costs, stated not hidden:**
+
+*Why it is correct:*
+1. The dev-freedom contradiction is real: a dev-declared L2 means the
+   structural organization was already decided upstream — the user's
+   "organizzarsi come vuole" would be reduced to content inside
+   dev-chosen containers. Auto-L2 removes the structural decision
+   entirely: structure uniform by construction, organization purely in
+   content.
+2. The encoding simplification is dramatic: with L2 fixed 1:1, the value
+   drops the entity dimension — NULL | single uuid | uuid array.
+   Write-time validation becomes intra-table and trivial; the evaluation
+   engine and the value-editor chrome both simplify (no entity picker).
+3. The user's earlier organization examples survive: "un'unica dict L2
+   con subset ad ogni path" IS the surviving model — and since subsets
+   ship in v1 (D1), zero expressiveness is lost within a binding.
+
+*The two honest costs (acceptable, both recoverable additively later):*
+1. **Cross-binding vocabulary sharing dies**: two bindings needing the
+   same reasons (e.g. delete-reasons on customers AND on orders)
+   duplicate the vocabulary per binding. Counter: duplication is cheap,
+   divergence is often desired, and sharing can be reintroduced
+   additively if ever needed.
+2. **Per-vocabulary shape customization dies**: every L2 has the same
+   uniform columns — no binding-specific extras on reasons (e.g. a
+   requires_comment flag per reason row). Counter: uniform shape makes
+   reasons comparable across bindings and reporting uniform — arguably a
+   feature, and extras can be added to the SHARED shape later if a real
+   need emerges.
+
+**Edge cases registered for design phase (not decided here):**
+- empty-vocabulary deadlock: a condition matching with subset/value refs
+  but an EMPTY L2 dict would present a dialog with no choices — the user
+  would be stuck mid-action. Design must define behavior (treat as
+  null-path? block with guidance? seeded defaults?)
+- unmatched-condition semantics: no row matches the new value — silence
+  (null path) or configuration error? (micro-question from TIC-12, still
+  open)
