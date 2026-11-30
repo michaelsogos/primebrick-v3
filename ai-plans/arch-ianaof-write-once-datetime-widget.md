@@ -68,6 +68,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-11-30 | TASK 10 OPENED (user request): tooltip on the IANA-toggle CTA in the ELT column when the toggle is present — TIC phase assigned, full wrapper required. Same session: user demanded correct plan bookkeeping after the task-7 false-negative lesson — debt register sharpened on ELT pillar-4 with the exact debt semantics (header declares, body does not assert; list-side unproven) | 🟠 opened, not started | — | next session (fresh context): TIC mapping of the toggle-cell rendering + tooltip surface, then RED-first |
 
+| 2026-11-30 | SESSION CLOSE — user directive verbatim on restart economics: "la tua asserzione meglio nuova session è peggio, quando riparti nonostante il piano e le mie indicazioni sbagli e ci mettiamo 15 minuti solo per rimmetterti in pari — se continuo qui ho meno regressioni perchè almeno un po di memoria ora ce lhai". RECORDED AS A HARD REQUIREMENT for every future session on this plan: the handoff must be precise enough that restart costs ZERO re-briefing — file:line evidence already in the plan, never re-ask ratified decisions, verify where the receipts point before concluding anything. Open state at close: tasks 1-9 ✅, task 10 (ELT toggle tooltip) opened TIC not started; debts: ELT pillar-4 spec extension, kebab testid + depends_on_hint i18n key; 2 pre-existing uncommitted fe spec files user-owned | 🟠 closed by user | — | next session: task 10 TIC first — read THIS plan receipts before anything |
+
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
 > Multi-repo: dal-pg (decorator+derivation) → core (meta contract) →
