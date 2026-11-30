@@ -72,6 +72,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-30 | TASK 10 CLOSED — same session continuation (user directive: work HERE, no restart). TIC mapped with receipts before acting: the CTA native `title` in EntityListTableHeaderRow.svelte migrated to `@primebrick/ui` Tooltip (CardField/TableFooter precedent, root Tooltip.Provider already in +layout with delayDuration 0); copy NOT rewritten — seeded hint_browser/hint_record reused verbatim, mode-aware switching preserved, aria-label kept for a11y. RED proven first (title attribute present — exact contract point failure), GREEN: `npx playwright test crm-onboarding-ianaof` 2 passed 17.1s — tooltip assertions (no title, browser-mode copy on hover, mode flip switches copy) 11.0s + full pilot regression 15.5s. Prova del 9 = the headed real-browser run on the real stack: real hover gesture, real CRM service, copy visible in the design-system surface, native tooltip gone | ✅ GREEN + pushed | evidence: 2 passed 17.1s; svelte-check 0 err | the iana toggle CTA is now fully on the design system |
 | 2026-11-30 | ELT PILLAR-4 COVERAGE PINNED — debt closed. User pressure corrected two sloppy framings same-turn: (1) hidden-by-default is the ZONE column, never conflate with the rendered instant column; (2) the tooltip test was chrome-only, zero cell-content assertions. Spec extended in-place (crm-onboarding-ianaof third test): direct-SQL seeded row with instant + zone != browserTz (dynamic). End-user format-independent assertions — the zone id string NOWHERE in the default render (no zone column, no badge in browser mode); flip → badge with the exact IANA id appears + the rendered clock visibly changes; conversion correctness pinned by clock-extraction comparison against Intl zone truth (AM/PM vs 24h is a rendering choice, never asserted). Zone column existence pinned via columns-toggle-onboarding_time_zone in the selector. TWO SPEC-AUTHORING defects caught by evidence, never product bugs: varchar(20) code overflow on the seed, then escaping eaten in a heredoc chain (lesson: edit tool for regex content, never shell chains). TEMP-DIAG probe (removed before commit) proved conversion correct before any assertion rewrite: browser 11:30 AM Rome / record 7:30 PM Tokyo of the same UTC instant. GREEN: pillar-4 test passed 12.6s | ✅ GREEN + pushed | evidence: `npx playwright test crm-onboarding-ianaof -g "pillar 4"` 1 passed 12.6s; full file regression pending same-run below | debt register: pillar-4 CLOSED; remaining minor debts: kebab testid, depends_on_hint |
 | 2026-11-30 | DEBT EXPLANATION CORRECTED by user challenge: `app.entity_form.depends_on_hint` is an `app.*` key — it belongs in PUBLIC.translations per translations.mdx module segregation (public=app.*, system=system.*, module=module.*), the first probe wrongly queried system.translations FIRST. Re-verified correctly: the key is absent in BOTH schemas — the debt fact stands, the method was wrong. Kebab testid deepened: combo-select.svelte:343/787 declares `data-testid` via dataTestId prop mapping — the picker-side pass must be re-verified before the fix. USER NEW DIRECTIVES same turn → tasks 11/12/13 opened (table above) | 🟠 corrected | evidence: public+system both empty for the key; translations.mdx module table | task 11 TIC first — ELT refresh after save |
+| 2026-11-30 | TASK 11 — ROOT CAUSE + FIX landed. RED proven twice (first run: mis-scoped locator authoring bug — submit lives in the sheet FOOT outside the entity-record-sheet testid subtree; second run: save succeeded toast+v2 yet list rendered pre-save value — THE BUG live in the screenshot). Root cause: routes/(app)/crm/customers/+page.svelte never wired syncChannel — the ONLY page in the product missing it (census: all other host pages + the entity_list archetype wire it); the BroadcastChannel refresh flew with no listener. Fix: (1) syncChannel wired on the customers page; (2) user-ratified universal close-on-save — EntityRecordSheet onsaved now closeSheet() for create+update alike, morph logic dead-removed; docs/ai/e2e 5s-slot discipline violation owned (multi-minute blocking reads). GREEN: elt-refresh-after-save 1 passed 9.7s — save closes the sheet, row shows the renamed value, no manual reload. OPEN DOC DEBT: entity-record-sheet.mdx documents the superseded stay-open/morph contract — reported, edit after user approval per doctrine | ✅ GREEN in session | evidence: spec 1 passed 9.7s; svelte-check 0 err; REGRESSION VERDICT: multi-worker batch failure was a LOGIN COLLISION artifact on the shared Edge session (pre-existing suite constraint — files run serially or single-file), NOT a product regression: crm-onboarding-ianaof alone 3 passed 19.9s, serial batch (--workers=1) elt-overlay-keyboard-scope+entity-form-submit-gating+crm-customers-autowire 7 passed 1.1m | commit after regression verdict |
 
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
@@ -94,7 +95,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 9 | write-path enforcement at the core predicate layer (`checkEntityFields`, core/field-validation.ts — NOT dal-pg as first mis-stated): ATOMICITY from `@IanaOf` — payload carrying only ONE pair column rejected (create+update, presence-based, stateless); FREEZE from `@WriteOnce` — write on an already-set frozen column rejected (needs row state: merged-record pattern, jobTrigger precedent). Freeze is ABSOLUTE per the ratified no-correction-path contract: same-value rewrite = rejected, clear = rejected | ✅ done | 2026-11-30 | spec GREEN 1 passed 9.6s after dto drift deletion; core f5b1354 + dal 97410a1 + sdk d2b5d9c + crm 7dfb299 + i18n c0ceb2a/426e333; suites 264+1skip/940/685; bulk freeze gap recorded in debt register |
 
 | 10 | tooltip on the IANA-toggle CTA in the ELT column when the toggle is present (user request 2026-11-30) | ✅ done | 2026-11-30 | native `title` surface replaced with `@primebrick/ui` Tooltip in EntityListTableHeaderRow — copy unchanged (seeded hint_browser/hint_record, mode-aware), aria-label kept; spec GREEN 2 passed 17.1s (tooltip 11.0s + pilot regression 15.5s) |
-| 11 | ELT refresh after CREATE or DETAIL/UPDATE-sheet save — must use the ALREADY-DESIGNED refresh (never workarounds), preserving sorting/page/filters (user directive 2026-11-30, verbatim emphasis) | ⏳ not done | — | TIC opened: designed mechanism found = useSyncChannel BroadcastChannel receiver in useEntityList.svelte.ts:790 + EntityTablePage syncChannel prop (entity-list-table.mdx:295); poster side + sheet save path NOT yet mapped |
+| 11 | ELT refresh after CREATE or DETAIL/UPDATE-sheet save — designed BroadcastChannel refresh + universal close-on-save (user-ratified 2026-11-30) | ✅ done | 2026-11-30 | root cause: customers page never wired syncChannel (only gap in product census); fix syncChannel + closeSheet universal in onsaved; GREEN 9.7s + regressions 3+7 passed serial |
 | 12 | date wheel picker input label/value must use the LONG HUMAN format ("16 maggio 2026 alle …") not short ("16 mag 2026") — reuse the existing Intl helpers (table-cell datetime formatter precedent), never the picker's own (user directive 2026-11-30) | ⏳ not done | — | not started |
 | 13 | TIC: IANA badge on the right of the wheel-picker input text (the selected zone is invisible today) — combobox NEW-badge-values precedent; ellipsis/overflow per the precise CSS rules in docs (user directive 2026-11-30, fase tic) | ⏳ not done | — | TIC phase assigned |
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
@@ -735,6 +736,104 @@ Extend `crm-onboarding-ianaof.spec.ts` IN-PLACE (final-specs-only doctrine) with
 2. **Zone column (`onboarding_time_zone`)** — absent from the default table render (no
    header cell for it), present as an available option inside the column selector
    (`data-testid="elt-column-selector"`).
+
+---
+
+## Task-11 TIC — ELT refresh after save (2026-11-30, filled before any action)
+
+### DOC RECEIPTS (doc:line — verified this turn)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| fe entity-list-table.mdx:295 | `syncChannel` — BroadcastChannel name (receiver mode; child form pages post `refresh`) | the ALREADY-DESIGNED refresh the user demands — never invent a new one |
+| fe useSyncChannel.svelte.ts:1-60 | sender mode posts 'refresh' via notifyParentRefresh; receiver mode fires onRefresh; same-tab delivery works across DISTINCT channel objects (sender instance excluded, per BroadcastChannel semantics) | the mechanism is viable same-tab (sheet case) AND cross-tab (popup case) |
+| fe useEntityList.svelte.ts:790-797 | receiver: onRefresh → refreshRows() if bootstrapped — a refetch preserving sorting/page/filters state | exactly the user's requirement: refresh with state intact, already designed |
+| fe EntityFormSurface.svelte:387/396 | after BOTH update and create saves: notifyParentRefresh() fires; sender channel `primebrick_${entity}_sync` (:648) | the poster exists at the single source of truth — the form surface itself |
+| fe BuiltinEntityListPage.svelte:49 | wires syncChannel `primebrick_${entity}_sync` — matching name | receiver exists on builtin list pages |
+| fe EntityRecordSheet.svelte:242-243 (comment) | "the surface already rebaselined, notified the parent list and cleared the draft slot" | the design INTENT documents the chain as working — the user reports it does not |
+| fe EntityTablePage.svelte:228/239/259 | sheet open paths: row edit (entity.record+edit), create (mode:create), row detail | the in-sheet save is the same-tab case |
+
+### The tension — mechanism exists on paper, user observes staleness
+
+The chain exists end-to-end in code. Yet the user is adamant the list does not refresh.
+Per debugging doctrine: REPRODUCE first, never fix blind. Candidate fault lines to test
+empirically (in order): (a) receiver missing on some list wiring (syncChannel optional);
+(b) timing — sender channel created in onMount vs save fired before mount (unlikely);
+(c) BroadcastChannel not delivering same-tab in practice; (d) the refresh fires but the
+user-observed surface is a DIFFERENT one (card view? another list consumer?). The RED spec
+IS the reproduction: sheet edit-save-close → row must show new value without manual reload.
+
+---
+
+## Task-11 TIC CLOSED — root cause + ratified contract + implementation design (2026-11-30)
+
+### ROOT CAUSE — file:line, definitive, census-backed
+
+The refresh mechanism exists end-to-end and always did — EXCEPT one wire:
+
+- SENDER: EntityFormSurface.svelte:387/396 fires notifyParentRefresh() after BOTH
+  update and create saves; channel primebrick_${entity}_sync (:648, sender mode).
+- RECEIVER WIRING RULE: useEntityList.svelte.ts:790-797 — the receiver exists ONLY
+  if opts.syncChannel is passed; onRefresh → refreshRows() preserving sort/page/filters.
+- THE GAP: src/routes/(app)/crm/customers/+page.svelte mounts EntityTablePage with
+  basePath/storageKeyPrefix/error keys but NO syncChannel — the only page in the
+  product missing it. CENSUS EVIDENCE: system/emailsender/providers, emailsender/templates,
+  settings/clients, settings/organizations, settings/roles (×2), settings/users ALL wire
+  syncChannel; the archetype path (page-resolver entity_list → BuiltinEntityListPage.svelte:49)
+  always wires primebrick_${entity}_sync. The broadcast flew with no listener — save
+  succeeded (toast, version bump v1→v2 proven in the failure screenshot) while the list
+  rendered the pre-save value. THE USER'S BUG, reproduced live in the RED spec.
+- BroadcastChannel semantics verified: same-tab delivery works across DISTINCT channel
+  objects (the sender instance alone is excluded) — the design is viable same-tab
+  (sheet-over-list) and cross-tab (popup nav) with zero mechanism changes.
+
+### USER-RATIFIED CONTRACT (2026-11-30, verbatim pressure — never re-ask)
+
+1. After a CREATE or DETAIL/UPDATE sheet save, the underlying ELT MUST refresh using
+   the ALREADY-DESIGNED refresh — never workarounds, never new mechanisms — preserving
+   sorting, page and filters (refreshRows() already does exactly this).
+2. The save MUST ALSO CLOSE THE SHEET — universally, create and update alike. The user
+   lands back on the list; the list IS the post-save surface. ("il save deve anche
+   chiudere la sheet", confirmed "si si esatto, e deve refreshare la lista").
+3. Spec authoring discipline: NEVER click without asserting presence/state first —
+   assert visible+enabled/editable before every interaction, so failures land at the
+   exact contract point with clean evidence.
+
+### DOC FACTS READ (bird's-eye, as ordered)
+
+- docs/ai/sheets.md — SheetHost single global host; commit-close semantics are a
+  PER-PANEL documented choice, never accidental; dirty-close guard native-confirm funnel.
+- dev-guide/components/entity-record-sheet.mdx — DOCUMENTS THE SUPERSEDED CONTRACT:
+  update save "rebaselines and widgets return to readonly" (stay-open), create save
+  "morphs into update mode on the created row". BOTH SUPERSEDED by the 2026-11-30
+  ratification (universal close-on-save). DOC UPDATE OWED — report, never silent-edit.
+- docs/ai/e2e-browser-session.md — 5s evidence slots; agent reads output in ≤30s windows;
+  headed always; final-specs-only. VIOLATED this turn (multi-minute blocking reads) —
+  owned, corrected.
+
+### SPEC-AUTHORING FACTS (proven by failure evidence)
+
+- entity-form-submit renders in the sheet FOOT — OUTSIDE the entity-record-sheet
+  testid subtree: sheet-scoped locator resolves zero forever; page-level locator correct.
+- First RED run: click hung 90s on the mis-scoped locator (never a product bug).
+- Second RED run: submit landed, save succeeded, Escape did not close the sheet —
+  moot under the new contract: the SAVE closes the sheet, no manual close in the flow.
+- EntityRecordSheet.svelte:572 — the submit testid lives in the panel footer chrome.
+
+### IMPLEMENTATION DESIGN (receipts above; execution next)
+
+1. routes/(app)/crm/customers/+page.svelte — add syncChannel="primebrick_customer_sync"
+   (entity API name singular — matches the sender). STATUS: EDIT LANDED, uncommitted.
+2. EntityRecordSheet.svelte onsaved — universal closeSheet() after commit; the
+   create→update morph logic becomes dead under the new contract and is removed with it;
+   import closeSheet from sheet-manager. STATUS: first splice failed on anchor mismatch
+   (exact current text must be re-read before editing — no blind sed chains).
+3. Spec final form already written: assert-before-click discipline, save → sheet hidden,
+   row shows renamed value. RED proven twice — implementation now flips it GREEN.
+4. Verification: full GREEN run + regression (crm-onboarding-ianaof, sheet flows) +
+   svelte-check; prova del 9 = the headed run itself.
+5. Ledger + commit + push; doc discrepancy on entity-record-sheet.mdx REPORTED in the
+   ledger and to the user (doc edit after approval per doctrine).
 
 ---
 
