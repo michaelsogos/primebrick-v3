@@ -15,12 +15,15 @@ Every turn, in this order, NO EXCEPTIONS:
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| <fill in> | | |
+| fe-v3/docs/dev-guide/components/entity-confirm-dialogs.mdx:1-60 | the 4 standard dialogs derive copy by convention; runEntityOp is the governed invoker; host is single in layout | the RED spec asserts the reason combobox INSIDE the one merged dialog — never a second dialog |
+| entity-op-confirm-gate.spec.ts:100-145 | e2e conventions for the confirm gate: dialog by role, cancel/confirm by button role+name, request counting | the spec follows the same interaction contract on the customers ELT surface |
+| dal entity-decorators.ts:925-959 | @IanaOf/@WriteOnce decorator registration shape | mirrored by the @ReasonOf contract the spec encodes |
+| CardActions.svelte:97-200 | ELT row actions: ghost trigger (aria-label row_actions) → dropdown items by label | the spec drives delete through that contract |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-30 | npx playwright test crm-delete-reason -g "merged delete dialog" | RED exact-point confirmed | dialog renders today; getByTestId("op-confirm-reason") not found inside it — the contract point where implementation lands; row/actions/dialog all functional pre-contract | task 8a core engine |
 
 > Continuation of `bugfix-customer-form-fields-and-bulk-rule.md` — the `@reason`
 > concept was REGISTERED there (its :255-277, verbatim below) when
@@ -39,7 +42,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | TIC — enumerator vocabulary machinery: 2-level enumerators + badge-treated columns | ✅ done | 2026-11-30 | two shapes mapped: @Ref open dict refs + options_source closed governed; composition over invention |
 | 5 | TOC — open questions presented to user, ratified answers recorded | ✅ done | 2026-11-30 | all questions answered across TIC-12..TIC-20: write-once+no-form-widget, one-reason-bulk, hidden-badge col, dict-shaped L2, conditions endgame, full autowire L1+L2, orphaning protection, default case, no-backward-recovery |
 | 6 | design final: `@reason` class binding shape, meta derivation contract, write-path enforcement, dialog merge anatomy | ✅ done | 2026-11-30 | Part D — full contract written; 3 micro-decisions open for user |
-| 7 | RED spec — end-user contract: deleting a customer asks WHY inside the same confirm dialog; the reason lands on the row | ⏳ not done | — | final-specs-only doctrine |
+| 7 | RED spec — end-user contract: deleting a customer asks WHY inside the same confirm dialog; the reason lands on the row | ✅ done | 2026-11-30 | 4 tests authored; RED exact-point confirmed on the live stack — combobox absent in the merged dialog |
 | 8 | implementation + GREEN + prova del 9 + ledger + commits | ⏳ not done | — | |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
@@ -1318,3 +1321,36 @@ module keys per ownership rules) + initial graph rows.
   adds a branch.
 Part D encoding updated accordingly (this note is the delta; the Part D
 text remains the base contract).
+
+### TASK 7 — RED spec authored (2026-11-30)
+
+`fe-v3/src/e2e/crm-delete-reason.spec.ts` — 4 tests, serial, the ratified
+end-user contract:
+1. the merged dialog asks WHY: combobox `op-confirm-reason` inside the ONE
+   confirm dialog; confirm disabled until selection; options translated,
+   never raw keys; the reason lands in DB as verbatim label_key
+   (`.duplicate`); the column is hidden-by-default BUT present in the
+   selector; the deleted row renders the translated badge
+2. form exclusion: never in create form, never editable in record sheet
+3. API double-enforcer: reasonless delete → 4xx; foreign reason → 4xx;
+   nothing writes
+4. orphaning protection: bulk-deleting the whole active vocabulary → coded
+   RFC error, atomic zero-write (matches the kind:"all" residual-set rule:
+   deleting SOME rows is legitimate, emptying is not)
+seed ratified by user: no_longer_needed, duplicate, created_by_error,
+merged, gdpr_request, other — 7 languages.
+
+### TASK 8 — implementation decomposition (the governed build order)
+
+8a. core: null-test operators (IS NULL/IS NOT NULL additive) + the pure
+    evaluation engine + unit tests
+8b. dal: @ReasonOf decorator + column registration + boot validation +
+    meta derivation (write_once/badge/hidden/form-exclusion facets) +
+    the registry-scanning factory synthesizing companion entities + tests
+8c. us-crm: customer binding (authored column + decorator) + registry
+    hookup + DDL patch + seed patch (vocabulary 7-lang + graph rows:
+    delete-branch all + implicit null default) + reason-aware delete
+    enforcement + orphaning protection handlers (crud_action composition)
+8d. fe: runEntityOp graph evaluation + merged dialog combobox anatomy +
+    lazy L2 loading + badge rendering + form exclusion consumption
+8e. GREEN full spec + prova del 9 + regression sweep + docs + commits
