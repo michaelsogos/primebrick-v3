@@ -23,6 +23,7 @@ Every turn, in this order, NO EXCEPTIONS:
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-11-30 | core: vitest reason-graph + tsc + pnpm test | GREEN | 17/17 engine tests pass; full suite 281 passed 1 skipped; tsc clean; IS NULL/IS NOT NULL in FilterOperator vocabulary; committed+push ed (core) | task 8b dal-pg @ReasonOf |
 | 2026-11-30 | npx playwright test crm-delete-reason -g "merged delete dialog" | RED exact-point confirmed | dialog renders today; getByTestId("op-confirm-reason") not found inside it — the contract point where implementation lands; row/actions/dialog all functional pre-contract | task 8a core engine |
 
 > Continuation of `bugfix-customer-form-fields-and-bulk-rule.md` — the `@reason`
