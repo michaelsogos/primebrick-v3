@@ -1231,7 +1231,7 @@ RFC7807 coded error; standard dict logic never touched).
 
 Shape: DictEntityBase + two typed extras:
 - `condition` jsonb NULLABLE — `{ field: string, op: FilterOperator|nulltest, value?: unknown }`; field = ANY field of the watched entity (reading-2); NULL condition = the catch-all (the user-configurable DEFAULT CASE — at most one per graph, write-validated). Operators derive per field type via core getOperatorsForColumn + the NEW null-test addition (IS NULL / IS NOT NULL — additive vocabulary extension)
-- `value` jsonb — `{ kind: "none" } | { kind: "fixed", reason: uuid } | { kind: "subset", reasons: uuid[] }` — all refs intra-binding L2 rows; write-validation: refs exist AND are active; non-none kinds never empty (pillar 2)
+- `value` jsonb — `{ kind: "none" } | { kind: "fixed", reason: uuid } | { kind: "subset", reasons: uuid[] } | { kind: "all" }` — refs intra-binding L2 rows; `all` added per TIC-21: dynamic whole-vocabulary, never materialized; write-validation: refs exist AND are active; non-none kinds never empty (pillar 2)
 - `sort` = evaluation precedence (free from DictEntityBase); soft-delete = dead path (never evaluated, never protects)
 
 ### D5 — the evaluation engine (core, pure, shared FE/BE)
@@ -1288,3 +1288,33 @@ module keys per ownership rules) + initial graph rows.
    branch (asking why on restore)? — product call
 3. the exact reason-vocabulary seed rows for customer delete (the starter
    set "alla mercé dell'utente")
+
+### TIC-21 — micro-decision 1 ANSWERED: the "all" kind is a cardinality selector, dynamic (user 2026-11-30, verbatim)
+
+**User verbatim:**
+> "no il path potrebbe essere 1 + default e quindi è probabile che si
+> intenda path 1 = tutte le reasons possibili, default path = null. che
+> tra l'altro è il nostro caso per il deleted at. quindi se facciamo
+> select all, e a posteriori entra un nuovo reason sarebbe bello che
+> fosse automaticamente aggiunto, ma non facendo update dell'array uuid,
+> ma specificando che deve fare la get all senza filtri subset, non so se
+> mi spiego"
+
+**DECIDED — the value encoding gains the fourth kind `all`:**
+`{ kind: "none" } | { kind: "fixed", reason } | { kind: "subset", reasons: uuid[] } | { kind: "all" }`
+- `all` = the whole vocabulary evaluated DYNAMICALLY at read time — a
+  GET of all active rows with no subset filter; rows added later
+  auto-join, rows soft-deleted auto-leave (GET excludes deleted — "e
+  così deve essere"). Never a materialized array, never array updates.
+- NO contradiction with the dead entity-reference shape: `all` does not
+  reference a dict entity — the vocabulary is implicit (fixed 1:1 per
+  binding); it is a cardinality selector WITHIN it.
+- the canonical graph shape the user describes: **1 path + default** —
+  path 1 (the guarded branch) = all possible reasons; default = null.
+  And this IS the customer deleted_at seed: delete branch (destination
+  IS NOT NULL) → `{ kind: "all" }`; everything else (restore included)
+  falls to the null default — **which also answers micro-decision 2**:
+  the seed covers delete only; restore is unasked unless the user later
+  adds a branch.
+Part D encoding updated accordingly (this note is the delta; the Part D
+text remains the base contract).
