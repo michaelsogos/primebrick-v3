@@ -301,3 +301,113 @@ merge trigger. Exactly the @IanaOf division of labour.
 **Nothing needs inventing in persistence, dialogs architecture, or
 vocabulary plumbing — the build surface is the binding + the graph semantics
 + the merge wiring.**
+
+## Part C — TOC answers (user-ratified 2026-11-30, verbatim) + change-mind verification
+
+**Q2 write semantics — WRITE-ONCE, exactly like ianaof, BUT:** "con la
+differenza che serve una domanda e una UX end-user complessa e non la
+semplicazione single widget di ianaof. come per ianaof la colonna è visibile
+ma non di default, è di tipo badge sempre, e le values sono tradotte (con una
+dict enum page forse è la base ma non sufficiente? verificare come fornire le
+anagrafiche reasons), e come per ianaof il campo stesso in form non ha widget
+solo table cell". ⚠️ user flags: "potrebbe esserci un change-mind piccolo
+rispetto al piano originale, verifica!"
+
+**Q3 bulk — ONE reason for the whole batch** ("una reason per tutte!").
+
+**Q4 L1 — USER DID NOT UNDERSTAND THE QUESTION** — verbatim: "non ho capito,
+se parliamo di partizione non dovremmo parlare di index e del filter
+sull'index? non sono correlate, analisi pigra e spiegata male". My framing
+conflated DB-partition vocabulary with the graph's semantic branches —
+re-framed below (TIC-7). DECISION STILL OPEN.
+
+**Q5 rendering — own column, hidden-by-default + toggleable**; "possiamo fare
+un seed di partenza ma è alla mercé dell'utente come 'tipi clienti'" — the
+reasons anagrafica is USER-MANAGEABLE dict data like customer_types.
+
+**Q6 opt-in — question was stupid, user answer is the law:** "la decl di una
+entity è una e una solamente — come può essere dichiarato reasonof ma talvolta
+non setto il campo, sulla base di che? la reason può essere NULL solo se il
+suo percorso (dependant root/parent value) prevede null nel grafo a 2 livelli
+che abbiamo teorizzato". Nullability is GRAPH-DRIVEN, never per-call optional.
+
+### CHANGE-MIND VERIFICATION — original ratified design (Part A) vs TOC answers
+
+| original design element | status after TOC | verdict |
+|---|---|---|
+| `@reason` CLASS binding | already superseded mid-TIC: `@ReasonOf` property decorator on the AUTHORED reason column (doctrine: never auto-generated columns) | change ratified BEFORE these answers |
+| auto-derives `{source_field}_reason` column | DEAD — column is explicitly authored; DDL derives from authored columns as usual | change ratified before |
+| badge-treated in meta | CONFIRMED — "è di tipo badge sempre" | aligned |
+| DIALOG MERGE capture in confirm dialog | CONFIRMED and STRENGTHENED — with NO form widget, the merged action dialog is the ONLY capture path | aligned, sharper |
+| — (nothing said about form editing) | **THE CHANGE-MIND, VERIFIED**: the original sketch never said "no form widget"; the answer now forbids it — the reason is NEVER form-editable, capture happens exactly once at the branch transition inside the action dialog. Write-once becomes structural, not just enforced | ⚠️ small change-mind confirmed, coherent with write-once |
+| L2 enumerator vocabulary | REFINED — values are TRANSLATED; dict enum page is maybe the base but NOT sufficient (verification task below) | open verification |
+| 2-level graph, NULL-legitimacy per branch | CONFIRMED + sharpened: NULL only where the graph allows (Q6) | aligned |
+
+### Open verification spawned by Q2/Q5 — the reasons anagrafica
+Is the dict machinery (EntityDictPage + translated rows) sufficient for the
+reasons vocabulary, or what is missing? Investigate: how dict row labels are
+translated TODAY (label_key convention), who can add rows, how user-added
+rows get translations, seed machinery. → TIC-8 below.
+
+### TIC-7 — Q4 RE-FRAMED honestly (the question I asked badly)
+
+My original framing conflated DB-partition vocabulary with the graph's
+semantic structure — the user rightly rejected it. What L1 actually is:
+
+The theorized 2-level graph: **L1 = the branches of the source field's
+STATE DOMAIN** — for `deleted_at`: state ABSENT (NULL, row alive) vs state
+PRESENT (DATE, row deleted). The reason question attaches to the TRANSITION
+into a state: "why did this field enter this state?". L2 = the per-branch
+answer shape: closed vocabulary (dict ref), freeform text, or NULL/not-asked.
+
+The REAL open decision: does the dev DECLARE the branch structure explicitly
+in the binding — e.g. `@ReasonOf("deleted_at", { branches: { present: {
+vocabulary: "delete_reasons", required: true }, absent: { reason: null } } })`
+— or does the framework DERIVE the trivial null/non-null partition from the
+column type automatically, with only L2 authored? Evidence pushing explicit:
+(1) the ratified doctrine — declarative construction over hidden convention;
+(2) the user's own Q6 answer: NULL-legitimacy "nel grafo a 2 livelli che
+abbiamo teorizzato" — the graph is the law, so the graph must EXIST as a
+declaration; (3) non-nullable source fields (status enums!) have NO trivial
+partition — derivation only covers the nullable case anyway, a half-mechanism.
+DECISION STILL OPEN — user decides.
+
+### TIC-8 — VERIFICATION ANSWER: is the dict machinery sufficient for the reasons anagrafica? YES — and the user's doubt is answered with evidence
+
+The full machinery map (all receipts verified 2026-11-30):
+
+1. **`DictEntityBase`** (`dal-v3/src/entities/dict-entity-base.ts:1-74`) —
+   the dict pattern IS already a governed base class: uuid PK + `code`
+   (stable business key, unique, varchar 50) + `sort` (ordering) +
+   Deletable/Auditable. `@Dict()` class marker → meta `dict` facet →
+   `kind:"dict` page archetype — ONE declaration point. `label_key`
+   deliberately NOT on the base: declared per-entity when rows are i18n-keyed
+   (legal_forms uses `name_local` instead — two label strategies coexist).
+2. **Runtime management EXISTS** — `EntityDictPage.svelte:3-4`: "a compact
+   inline-editable list for dictionary/enum entities (rows add/edit in
+   place)" — create/edit/delete/restore/reorder, capability-gated per op
+   (:201-205). Immutable columns create-set then frozen (:156-159).
+3. **⚠️ RUNTIME TRANSLATION EXISTS — the decisive receipt** —
+   `EntityDictPage.svelte:176-180`: "`label_key` is rendered by the
+   dedicated **TranslationKeyCell** (key pick/create over
+   `*.entities.<tk>.rows.*`, `custom.*`-only create) and its languages CTA
+   **queues translations into the standard pending-translations store,
+   flushed on save**". A user adding a row at runtime creates a `custom.*`
+   key AND authors its translations in every language — the deployment-time
+   translation gap I hypothesized DOES NOT EXIST.
+4. **Seeds via patches** — `0002_seed_config.sql:40-43`: rows with
+   code+label_key+sort; translations in `0003_crm_translations.sql` per
+   language. Exactly the "seed di partenza alla mercé dell'utente" of Q5.
+5. **FE resolution contract** — `use-entity-ref-options.svelte.ts:97-110`:
+   `translateMaybeKey` presence-checked; non-key values render VERBATIM
+   (graceful for any legacy/freeform text); language switch re-translates
+   without refetch.
+
+**VERDICT: the dict enum page is not "the base but not sufficient" — it is
+the COMPLETE machinery.** A `delete_reasons` dict = a new DictEntityBase
+entity + module + translations seed: user-manageable, runtime-translated,
+sortable, soft-deletable. NOTHING new to build for the vocabulary itself.
+What the reasons need BEYOND the plain dict (the actual new surface): the
+graph branch→vocabulary binding config, what the reason column STORES
+(uuid ref vs label_key verbatim — affects rendering of rows whose dict row
+is later deleted), and the capture path (merged dialog, never the form).
