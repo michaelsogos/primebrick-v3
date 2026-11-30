@@ -96,8 +96,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 10 | tooltip on the IANA-toggle CTA in the ELT column when the toggle is present (user request 2026-11-30) | ✅ done | 2026-11-30 | native `title` surface replaced with `@primebrick/ui` Tooltip in EntityListTableHeaderRow — copy unchanged (seeded hint_browser/hint_record, mode-aware), aria-label kept; spec GREEN 2 passed 17.1s (tooltip 11.0s + pilot regression 15.5s) |
 | 11 | ELT refresh after CREATE or DETAIL/UPDATE-sheet save — designed BroadcastChannel refresh + universal close-on-save (user-ratified 2026-11-30) | ✅ done | 2026-11-30 | root cause: customers page never wired syncChannel (only gap in product census); fix syncChannel + closeSheet universal in onsaved; GREEN 9.7s + regressions 3+7 passed serial |
-| 12 | date wheel picker input label/value must use the LONG HUMAN format ("16 maggio 2026 alle …") not short ("16 mag 2026") — reuse the existing Intl helpers (table-cell datetime formatter precedent), never the picker's own (user directive 2026-11-30) | ⏳ not done | — | not started |
-| 13 | TIC: IANA badge on the right of the wheel-picker input text (the selected zone is invisible today) — combobox NEW-badge-values precedent; ellipsis/overflow per the precise CSS rules in docs (user directive 2026-11-30, fase tic) | ⏳ not done | — | TIC phase assigned |
+| 12 | wheel picker input: SHORT shared-helper format everywhere (user-ratified inversion — "short ovunque") | ✅ done | 2026-11-30 | inline long DateFormatter killed in picker + FilterBar; formatUiDate/formatUiDateTime shared helpers; GREEN in-file |
+| 13 | IANA badge inside the closed picker trigger — zone visible without opening the popover | ✅ done | 2026-11-30 | Badge outline shrink-0, text truncate min-w-0; combobox created-value precedent; GREEN in-file |
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
 ---
@@ -932,3 +932,13 @@ API writes cannot malform the pair. RED spec EXISTS and is committed:
 4. FilterBar inline long formatter migrates to the shared helper in the same wave ("short ovunque").
 
 **Next wrapper steps:** RED spec extension in-place in `crm-onboarding-ianaof.spec.ts` (trigger text is short-format end-user assertion + IANA badge visible in trigger) → implement → GREEN → prova del 9 → ledger+commit.
+
+### 2026-11-30 — tasks 12+13 ✅ CLOSED — short shared-helper format + IANA badge in trigger
+
+**Wrapper evidence:**
+1. Receipts + design in the TIC entry above (written before acting).
+2. RED proven on the real stack: new in-place test in `crm-onboarding-ianaof.spec.ts` failed exactly on the long month in the trigger ("the trigger must NOT render the long month" — Received: true). March seed (discriminative short-vs-long prefix in every shell locale); month names computed live in-page, never hardcoded.
+3. Implementation — no workarounds: (a) `date-wheel-picker.svelte` — inline long `DateFormatter` DELETED, trigger + min-validation consume `formatUiDate`/`formatUiDateTime` shared helpers (timeOnly keeps a plain time formatter — no calendar involved); badge = design-system `Badge variant="outline"` with `data-testid="date-wheel-picker-iana-badge"`, rendered when `includeTime && timezone`; truncation anatomy: text span `min-w-0 flex-1 truncate`, badge+icon `shrink-0` — standard tailwind flex vocabulary, zero CSS hacks; (b) `FilterBar.svelte` applied-filter chips migrated to the same helpers ("short ovunque").
+4. GREEN in session: the new test 8.5-8.9s; FULL FILE regression 4 passed 40.3s serial (create/freeze + tooltip + pillar-4 + tasks 12+13) — the wheel-picking flow survives the anatomy change.
+5. Prova del 9: the assertions ARE the end-user surface — rendered trigger innerText carries the short month and NOT the long one; the zone id is a visible badge inside the CLOSED trigger (no popover opened) in the real browser on the real stack.
+6. svelte-check 0 errors both repos (ui + fe). Commits in dependency order: ui first, then fe, then this ledger.
