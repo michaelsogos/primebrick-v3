@@ -286,7 +286,7 @@ User-ratified architecture:
 | 4 | depends_on cascade hint (interpolated, all surfaces) | ✅ done — task 3 ledger |
 | 5 | Bulk duplicate → 1+ (+spec) | ✅ done — task 4 ledger |
 | 6 | `@IanaOf` class binding + meta autowire (widget iana-return capability, form single-widget, list toggle autowired, write-once lifecycle) — own slice, E2E | ⏳ spun out — arch-ianaof-write-once-datetime-widget.md (RED confirmed) |
-| 7 | DROP `status_reason` column (+DDL patch); register `@reason` arch as separate plan | pending |
+| 7 | DROP `status_reason` column (+DDL patch); register `@reason` arch as separate plan | ✅ done | 2026-11-30 | drop complete; @reason arch stays REGISTERED here — own plan file when started |
 | 8 | GREEN + prova del 9 + ledger + commits | pending |
 
 ## TIC-4 — precision corrections on user evidence (2026-11-28)
@@ -931,3 +931,26 @@ was array-native all along — the incoherence lived entirely in the chrome.
 6. Ledger + commits in dependency order: be (patch+MANIFEST) → fe (fallback+final spec) → workspace.
 
 The seed spec is now committed as the final spec — its RED was proven before any implementation edit. Task 4 of this plan is COMPLETE in substance: mechanism + translation.
+
+### 2026-11-30 — task 7 TIC: DROP status_reason — census complete, zero-data-loss confirmed
+
+**Receipts (doc:line read before acting):**
+- `primebrick-be-v3/docs/ai/db-patches.md` (full) — NEVER edit shipped patches; entity drift → `pnpm db:meta:compare` → sign → commit; hard-delete never soft-delete in patches (rule 6); `primebrick-db sign --db-meta db-meta --key @<keyfile> --key-id <id>` — dev-micha-3 trusted, key in workspace temp.
+- `us-v3/crm/src/domain/entities/customer_entity.ts:83,85` — TS type + zod optional; `src/modules/customers/dto.ts:34` — zod write schema; `list-config.ts:32` — list column (default_visible:false, sortable:false); `events-declaration.ts:85` — events payload zod. No form-config reference — form fields auto-derive from entity meta: dropping the column removes the control everywhere by construction.
+- `us-v3/crm/db-meta/patches/0001_crm_schema.sql:62` — the DDL birth (shipped — untouched); `0003_crm_translations.sql` — `crm.entities.customer.fields.status_reason` seeded ×7 langs in `crm.translations` — LIVE keys, die with the column (hard DELETE in the new patch).
+- `be-v3/db-meta/patches/00000000000001:1138,1175` — legacy `system.entities.customer.*status_reason*` keys are ALREADY tombstoned in seeds (deleted_at set by the ownership migration) — no cleanup needed.
+- DB truth (node pg): column `status_reason` text EXISTS in `crm.customers`; **count(rows with value) = 0** — the drop is data-loss-free.
+- Sole spec consumer: `crm-onboarding-write-boundary.spec.ts:241` uses status_reason as throwaway bulk probe — re-pointed to another writable field as part of this task.
+- Ratified context (this plan :255-277): zero logic consumes the column → DROP; the @reason concept lives on as its own future architecture — nothing is lost.
+
+### 2026-11-30 — task 7 ✅ DROP status_reason — zero-residue removal, data-loss-free
+
+**Wrapper evidence:**
+1. Receipts in the TIC entry above (written before acting) — db-patches.md rules, the 5 edit points, tombstoned legacy keys, zero-valued rows.
+2. RED — new final spec `crm-status-reason-drop.spec.ts` failed exact-point: the create form rendered the dead column.
+3. Implementation — all 5 references removed (entity decorator+property, dto zod, events payload, list-config); the compare tool confirmed removals are never auto-generated (deliberate human decision) — hand-written patch `20270101190000_drop_customers_status_reason.sql`: ALTER TABLE DROP COLUMN + hard DELETE of the dead translation keys (rule 6 — tombstones are the user's recycle bin); signed dev-micha-3, applied 1/0-failed. Write-boundary probe re-pointed status_reason → display_name.
+4. GREEN in-session: drop spec 1 passed 13.8s at first try — create form, record sheet, column selector all clean; regression write-boundary 2 passed.
+5. Prova del 9 — DB truth: column count 0, translation keys 0, `db:meta:compare` genuine no-drift; browser truth: the spec IS the rendered surface on the real stack (services hot-reloaded the entity change).
+6. Ledger + commits in dependency order: us-v3/crm → fe → workspace.
+
+The @reason generalized architecture (:255-277) stays REGISTERED here — its own plan file when started, per the ratified scope note.
