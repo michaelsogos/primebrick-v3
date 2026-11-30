@@ -33,7 +33,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC — map the `@IanaOf` machinery end-to-end as the closest precedent (core decorator → dal meta derivation → form widget → write-path enforcement → list rendering) | ⏳ partial | 2026-11-30 | entity+dal layers mapped; fe widget layer pending (but its shape is session-fresh knowledge) |
+| 1 | TIC — map the `@IanaOf` machinery end-to-end as the closest precedent | ⏳ partial | 2026-11-30 | entity+dal layers mapped + binding shape ANSWERED (explicit authored column, subclass-wins merge) — user corrections registered |
 | 2 | TIC — the soft-delete flow TODAY: delete CTA → confirm dialog → write path that sets deleted_at; census every surface (list row action, sheet action, bulk) | ⏳ partial | 2026-11-30 | mixin+markers+fe entry points mapped; confirm dialog anatomy pending |
 | 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes owned by the action-chrome family — verify reuse for the DIALOG MERGE | ⏳ not done | — | ratified design constraint |
 | 4 | TIC — enumerator vocabulary machinery: how 2-level enumerators + badge-treated columns work today; how a branch-scoped L2 vocabulary binds | ⏳ not done | — | the L1/L2 graph needs it |
@@ -143,3 +143,40 @@ Every turn, in this order, NO EXCEPTIONS:
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### TIC-3 — USER DESIGN CORRECTIONS (2026-11-30, verbatim) + the mixin-constraint ANSWER
+
+**User corrections to my TIC-in-progress — the architect revises the design:**
+1. "questo solo perchè il campo ausiliario viene automaticamente generato, ma
+   possiamo gestirla in modo più esplicito come ianaof" — the inversion worry
+   existed ONLY because the auxiliary column was auto-generated in the first
+   sketch. REVISION: the reason column is EXPLICITLY AUTHORED by the dev and
+   carries the binding, EXACTLY like ianaof — `@Reason("deleted_at")` on the
+   authored `deleted_at_reason` column mirrors `@IanaOf("onboarding_at")` on
+   `onboarding_time_zone`. The "auto-derives" clause of the original design
+   now means: meta auto-derives the TREATMENT (badge, pairing, hiding, write
+   semantics) — never the column's existence.
+2. "non puoi toccare il mixin, il dev non può farlo, può usarlo, capiamo come"
+   — the Deletable mixin is LIBRARY code: the consumer dev never modifies it.
+   The open question was HOW to bind @reason to the inherited `deleted_at`.
+
+**THE ANSWER — the machinery already exists (entity-decorators.ts:402-460):**
+- `collectMetaChain` walks the prototype chain parent-first and
+  `collectEntityColumnRegistrations` merges column registrations —
+  **"parent-first, subclass last → wins on conflicts"** (docstring verbatim).
+- So the consumer dev REDECLARES the inherited field in their own entity
+  class — TypeScript allows it — attaching the additional binding decorator;
+  the subclass registration wins for that key. The mixin is USED, never
+  touched. The authored redeclaration for the delete case looks like:
+  `@Reason(...) @DeletableField(DELETED_AT) @Column(...) deleted_at?: Date`
+  in the consumer entity — hmm, restating the full column config is required
+  because the subclass registration REPLACES the inherited one wholesale
+  (verify in design phase whether finer-grain merge is worth it — the
+  restate-tax is real but explicit, and explicitness is the user's chosen
+  direction anyway).
+- For ENTITY-AUTHORED source fields the path is trivially the same minus the
+  mixin dimension: authored reason column + `@Reason("source")` binding.
+
+**TOC question 1 is ANSWERED IN TIC** — no user decision needed on binding
+shape anymore: explicit authored column + property-level `@Reason` binding,
+redeclared-in-consumer for mixin fields. Questions 2-6 remain open for TOC.
