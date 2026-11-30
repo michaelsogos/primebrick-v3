@@ -66,6 +66,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-11-30 | TASK 7 CLOSED — user challenge corrected the wrong probe: the compile-error enforcement EXISTS and is committed, exactly where the plan receipts (line 23) always said — dal-v3/src/meta/column-constraints.ts:626-639, @SequenceField precedent: authoring datetime_iana_toggle throws at meta composition BOTH on a @IanaOf-bound column and unbound. Test-pinned: column-constraints.test.ts:1396 (authors datetime_iana_toggle throw) inside the 944-passing suite. Derivation consumer in EntityListTable, CRM served meta carries the derived toggle (verified in task 9 work), census zero. Agent error owned: the first probe grepped fe/core/us but NOT dal — the repo the receipts pointed at — and concluded false-negative without reading the plan first (doc-is-the-contract violated in a verification turn). Task 7 = ✅ done — derivation + enforcement + migration all committed | ✅ closed after user challenge | evidence: column-constraints.ts:626-639 + test:1396 in green suite 944 | process lesson recorded: verify where the plan says BEFORE concluding absent |
 
+| 2026-11-30 | TASK 10 OPENED (user request): tooltip on the IANA-toggle CTA in the ELT column when the toggle is present — TIC phase assigned, full wrapper required. Same session: user demanded correct plan bookkeeping after the task-7 false-negative lesson — debt register sharpened on ELT pillar-4 with the exact debt semantics (header declares, body does not assert; list-side unproven) | 🟠 opened, not started | — | next session (fresh context): TIC mapping of the toggle-cell rendering + tooltip surface, then RED-first |
+
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
 > Multi-repo: dal-pg (decorator+derivation) → core (meta contract) →
@@ -86,6 +88,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 8 | pilot: crm onboarding pair end-to-end + GREEN + prova del 9 | ✅ done | 2026-11-29 | pilot GREEN 16.1s — both columns in DB, freeze holds, other fields editable; regressions keyboard-scope+open-commit GREEN |
 | 9 | write-path enforcement at the core predicate layer (`checkEntityFields`, core/field-validation.ts — NOT dal-pg as first mis-stated): ATOMICITY from `@IanaOf` — payload carrying only ONE pair column rejected (create+update, presence-based, stateless); FREEZE from `@WriteOnce` — write on an already-set frozen column rejected (needs row state: merged-record pattern, jobTrigger precedent). Freeze is ABSOLUTE per the ratified no-correction-path contract: same-value rewrite = rejected, clear = rejected | ✅ done | 2026-11-30 | spec GREEN 1 passed 9.6s after dto drift deletion; core f5b1354 + dal 97410a1 + sdk d2b5d9c + crm 7dfb299 + i18n c0ceb2a/426e333; suites 264+1skip/940/685; bulk freeze gap recorded in debt register |
 
+| 10 | tooltip on the IANA-toggle CTA in the ELT column when the toggle is present (user request 2026-11-30) — TIC phase: map what the toggle cell renders today, what tooltip surface exists, when it is "previsto" | ⏳ not done | — | opened 2026-11-30 — full wrapper applies: receipts before acting, RED spec end-user first, no guessing on the tooltip copy/placement |
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
 ---
@@ -530,8 +533,14 @@ Reactive effects in pair mode become strictly ONE-DIRECTIONAL
   reject-batch all-or-nothing; ERR12 diagnose guard in updateMany +
   sdk mapper; spec GREEN exact-status 400, DB truth zero-leak (commits
   b7f31ef / 1ee9145 / 3c9c2fe / f1d5d0f)
-- ELT pillar-4 assertions missing from the pilot spec body (zone column
-  hidden-by-default + toggle rendering) — extend in-place, final-specs-only
+- ELT pillar-4 assertions missing from the pilot spec body — the spec
+  HEADER declares the fourth pillar (the customer LIST renders the
+  zone-aware toggle on the instant column; the zone column exists but is
+  hidden-by-default, list-config.ts:33) but the BODY asserts only pillars
+  1-3 (the form side). The pilot is green on the form; nothing proves the
+  list side renders the zone-correct value. Closure = extend
+  crm-onboarding-ianaof.spec.ts IN PLACE with the list assertions
+  (final-specs-only doctrine) — never a new throwaway spec
 - 3 pre-existing uncommitted fe files (bulk-duplicate-single,
   crm-depends-on-hint, en-GB-fallback.json) — not mine this session;
   user to decide
