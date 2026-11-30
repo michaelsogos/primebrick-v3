@@ -58,6 +58,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-29 | ANOMALY PROBED + RESOLVED (probe spec, deleted after): one-column creates 4xx because ATOMICITY ALREADY EXISTS — hand-authored zod `superRefine` in crm customers/dto.ts on BOTH create and update schemas ("onboarding_time_zone is required when onboarding_at is set", code custom). Not a 5xx false-green — genuine validation, but HAND-AUTHORED DRIFT: not derived from @IanaOf, entity-local, duplicative. TASK 9 RESHAPED BY EVIDENCE: (a) atomicity = REPLACE drift with derived autowired predicate rule — the RED spec becomes a REFACTOR GUARD: stays green only if deletion of the hand-authored refinement is covered by the derived rule (delete-before-derive = red); (b) freeze = the genuinely missing enforcement (rewrite 200 proven) — merged-record at write layer | 🟠 design reshaped | probe evidence: instant-only/zone-only create bodies carry RFC7807 VALIDATION_ERROR with per-field issues; both-create 201 with full row | implementation turn: derive atomicity in core predicate, merged-record freeze, DELETE the dto.ts superRefine drift |
 | 2026-11-29 | LOOP SLICE CLOSED: cycle proven file:line by the trace's own dev "updated at" chains (no TEMP-DIAG needed) — `set record` EntityFormSurface←EntityFormField←pair effect: the UNGUARDED `record[zone]=tz` write compiles to a bindable binding write → `$form` store set → notify → the effect re-fires (it reads `record`/`value`) → writes again → ∞. Structural fix per the plan (writer never reads what it writes): reactive pair effect REMOVED — writes moved to event channels (pick setter commits both columns atomically; zone proxy re-commits same wall-clock on real zone change only); resync effect strictly one-directional form→display; script-time untracked init. Dead `inline` prop removed (pre-existing type-gate red, user-ratified ui revert). Spec authoring gap fixed in-place: pencil toggle before freeze assertions (sheet readonly-by-default contract). PIVOT: pilot GREEN 16.1s end-to-end; regressions keyboard-scope + open-commit GREEN 17.3s — both contexts | ✅ GREEN + committed | evidence: `npx playwright test crm-onboarding-ianaof` 1 passed 16.1s — popover closes, submit lands, DB truth both columns (instant + browser zone), freeze per-pair inside edit mode; `elt-overlay-keyboard-scope`+`date-wheel-open-commit` 2 passed 17.3s; svelte-check 0 err | task 9 write-boundary slice + ELT pillar-4 assertions (open debt) |
 
+| 2026-11-30 | TASK 9 CLOSED — write boundary enforced end-to-end, derived never hand-authored. Implementation in dependency order: (1) CORE f5b1354 — `checkEntityFields` atomicity scan (pairing fact on the instant column `datetime_iana_toggle.record_iana_field`; exactly-one-key-present → `incomplete_pair` on the missing partner, presence-based stateless, create+update identical) + freeze (`opts.existing` merged-record input; write_once column touched with any value incl. null AND existing non-null → `write_once`); 264+1skip core tests green. (2) DAL 97410a1 — freeze enforced in `repo.update` where row state exists; row load UNCONDITIONAL when write_once columns touched (never piggybacking the audit-conditional fetch); 8 contract tests vs real PostgreSQL, suite 940/940. (3) SDK d2b5d9c — explicit-schema-wins bypass KILLED: derived rules compose on the raw wire entity even when a hand zod schema wins shape/coercion; bulk `set` atomicity (the uniform changeset is one logical write); 4 composition/bulk tests, suite 685/685. (4) CRM 7dfb299 — dto.ts superRefines + field-level preprocess/coerce DELETED (the drift), pair fields now permissive predicate-single-source like `code`. ANOMALY of row 57 CLOSED by discrimination: the refactor-guard held — spec green AFTER the drift deletion proves rejections now carry the derived vocabulary, not the hand zod. TRANSLATIONS: BE c0ceb2a patch 20270101200000 (write_once+incomplete_pair × 7 languages, applied 1/0-failed, signed dev-micha-2) + FE en-GB fallback 426e333. GREEN evidence: `npx playwright test crm-onboarding-write-boundary` 1 passed 9.6s — one-column writes 4xx, frozen writes 4xx (same-value incl.), honest writes 2xx, DB pair truth | ✅ GREEN + pushed | evidence: spec 1 passed 9.6s end-to-end AFTER drift deletion; suites core 264+1skip / dal 940 / sdk 685; commits f5b1354 97410a1 d2b5d9c 7dfb299 c0ceb2a 426e333 | BULK FREEZE GAP RECORDED (open debt): updateMany temp-table strategy never loads row state — frozen rows rewritable via bulk today; design fork (reject-batch vs skip-frozen) needs user decision |
+
 > Spawned from `bugfix-customer-form-fields-and-bulk-rule.md` task 5 — the
 > ratified design lives there (lines 237-253); this plan owns execution.
 > Multi-repo: dal-pg (decorator+derivation) → core (meta contract) →
@@ -76,7 +78,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | form coordination: one widget writes BOTH columns; never a separate IANA combo (fe) | ✅ done | 2026-11-29 | implementation committed fe; pair mode + zone-skip + ride-along + freeze; runtime proof rides task 8 E2E |
 | 7 | list autowiring: the toggle column derives FROM the class binding; authored `datetime_iana_toggle` becomes compile error | ⏳ partial | 2026-11-29 | migration done (census zero, probe GREEN); commit pending pilot GREEN |
 | 8 | pilot: crm onboarding pair end-to-end + GREEN + prova del 9 | ✅ done | 2026-11-29 | pilot GREEN 16.1s — both columns in DB, freeze holds, other fields editable; regressions keyboard-scope+open-commit GREEN |
-| 9 | write-path enforcement at the core predicate layer (`checkEntityFields`, core/field-validation.ts — NOT dal-pg as first mis-stated): ATOMICITY from `@IanaOf` — payload carrying only ONE pair column rejected (create+update, presence-based, stateless); FREEZE from `@WriteOnce` — write on an already-set frozen column rejected (needs row state: merged-record pattern, jobTrigger precedent). Freeze is ABSOLUTE per the ratified no-correction-path contract: same-value rewrite = rejected, clear = rejected | ⏳ not done | — | reshaped+ratified 2026-11-29 (ledger); RED spec: direct-API write with one column → 4xx; write on frozen pair → 4xx; positive controls: both-columns create 2xx, pairless create 2xx, untouched-pair update 2xx |
+| 9 | write-path enforcement at the core predicate layer (`checkEntityFields`, core/field-validation.ts — NOT dal-pg as first mis-stated): ATOMICITY from `@IanaOf` — payload carrying only ONE pair column rejected (create+update, presence-based, stateless); FREEZE from `@WriteOnce` — write on an already-set frozen column rejected (needs row state: merged-record pattern, jobTrigger precedent). Freeze is ABSOLUTE per the ratified no-correction-path contract: same-value rewrite = rejected, clear = rejected | ✅ done | 2026-11-30 | spec GREEN 1 passed 9.6s after dto drift deletion; core f5b1354 + dal 97410a1 + sdk d2b5d9c + crm 7dfb299 + i18n c0ceb2a/426e333; suites 264+1skip/940/685; bulk freeze gap recorded in debt register |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
@@ -516,8 +518,16 @@ Reactive effects in pair mode become strictly ONE-DIRECTIONAL
 
 ### Open debt register (unchanged, still owned)
 
-- write-boundary slice ratified (atomicity @IanaOf + freeze @WriteOnce at
-  the checkEntityFields layer) — AFTER the pilot closes
+- ~~write-boundary slice ratified (atomicity @IanaOf + freeze @WriteOnce at
+  the checkEntityFields layer)~~ — CLOSED 2026-11-30 (ledger, task 9 ✅)
+- BULK FREEZE GAP (recorded per handoff sanction, 2026-11-30): the uniform
+  bulk `set` carries atomicity enforcement at the boundary (sdk d2b5d9c),
+  but dal-pg `updateMany` writes via a temp-table UPDATE-FROM strategy that
+  never loads pre-write row state — a write_once column already set on a
+  row CAN be rewritten through bulk-update today. Closing it needs a
+  semantic decision (USER): reject the whole batch when ANY target row is
+  frozen vs skip frozen rows silently (BulkResult.affected tells the truth)
+  — single-row `repo.update` freeze is unaffected and absolute
 - ELT pillar-4 assertions missing from the pilot spec body (zone column
   hidden-by-default + toggle rendering) — extend in-place, final-specs-only
 - 3 pre-existing uncommitted fe files (bulk-duplicate-single,
@@ -539,6 +549,69 @@ Reactive effects in pair mode become strictly ONE-DIRECTIONAL
   "carrying only ONE column of the pair is REJECTED"); crm customers
   dto.ts hand-authored onboarding zod fields = drift to align with the
   permissive predicate-single-source pattern inside task 9
+
+---
+
+## Task-9 implementation turn — DOC RECEIPTS (2026-11-30, filled before any action)
+
+|| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| fe-v3/docs/ai/workflow.md:9-13 | re-read obligation every turn — memory is not compliance | this turn opened on a fresh read of workflow.md |
+| fe-v3/docs/ai/workflow.md:100-116 | probes are final specs from the first write; E2E doc pre-read mandatory before writing/running specs | RED spec already exists as final spec — re-read e2e-browser-session.md before re-running |
+| fe-v3/docs/ai/workflow.md:163-183 | per-turn discipline: empirical-or-nothing, no workarounds, anomalies STOP, gitflow gate | gitflow audit run on all 5 repos before any edit — branches match the ratified set (core feature/elt-visibility-prefs-v3, dal/fe/us/be feature/sequence-revive-docs, workspace docs/ext-json-wasm-bun-gate) |
+| fe-v3/docs/ai/workflow.md:186-200 | gitflow gate: audit before touching a repo; every commit pushed immediately | commits this turn are per-repo, dependency order, pushed each |
+| fe-v3/docs/ai/e2e-browser-session.md:12-23 | every Playwright run headed, no exceptions; final-specs-only | the write-boundary spec re-runs headed against the persistent stack |
+| fe-v3/docs/ai/e2e-browser-session.md:60-72 | 5s expectation budget; probe localhost/::1 never 127.0.0.1 | run observation windows |
+| fe-v3/docs/ai/dev-server.md (workflow.md:136-144) | BE/FE/job-handler/CRM stay up across turns via detached dev-stack.ps1 | probed 2026-11-30: FE 5173 → 200, BE 3001/health → 200, CRM 3007 → 401 (auth wall = up) |
+| THIS PLAN ledger rows 54-58 | contract ratified: atomicity presence-based stateless, freeze absolute, merged-record precedent, dto.ts = drift to delete | the implementation obeys the ratified text verbatim — no re-asking |
+| THIS PLAN handoff (below) | core predicate at field-validation.ts:762; freeze where the row exists; pitfalls (delete-before-derive, Date vs wire, version in body) | implementation order core → write path → dto deletion |
+| core/src/field-validation.ts:44-60 | FieldIssue.code is a closed union; message is a translation key `app.common.validation.*` | new rules extend the union additively + need translation rows (precedent be-v3 patch 20261114130500_validation_immutable.sql) |
+| us-v3 job-handler jobs.service.ts:79-94 | merged-record precedent CONCRETE: `assertTriggerShape` loads existing, validates `{...existing, ...body}` — predicate stays stateless, caller supplies row state | the freeze wiring follows exactly this shape inside the governed write chain |
+| sdk entity-router.ts:722,851 + entity-field-validator.ts:32-65 | explicit hand schema WINS over entityFieldValidator (`??`) — checkEntityFields never runs for CRM today | wiring must make the derived rules universal-by-construction, not opt-in |
+| sdk entity-router.ts:417-440 | parseBulkUpdate validates shape+allowlist ONLY — no entity schema/predicate; allowlist excludes audited/managed/immutable, NOT write_once | bulk atomicity = presence check on the uniform `set` (user direction 2026-11-30); freeze-per-row = verify or record gap per handoff |
+| dal-pg package.json deps + src/index.ts:381 | dal-pg DEPENDS on @primebrick/core (workspace) and re-exports it — the core predicate is consumable inside the write chain, single source | freeze enforcement in dal write path can call core predicates — no rule duplication (NOTE: dal AGENTS.md "leaf, no core dep" line is STALE — doc gap recorded, not fixed silently) |
+| dal-v3 repository.ts:3148-3158 | oldRecord fetch exists but is CONDITIONAL on auditable+audit+actor; the optimistic lock itself is a WHERE clause, not a fetch | freeze enforcement cannot piggyback a conditional fetch — the row load must be guaranteed when write_once columns are touched |
+| crm customer.meta.ts:24-44 | customerMeta = withColumnConstraints(authored, CustomerEntity) — served meta ALREADY carries write_once + datetime_iana_toggle derivations | the boundary predicate input is already correct — zero meta work needed |
+| user direction 2026-11-30 (chat) | bulk edit = sheet with ONE uniform `set` of changes for all selected rows — atomicity on the pair is trivially checkable on the `set` itself; UUID-free filter mode "certified case by case" | bulk atomicity enforced on the `set` payload at the boundary; freeze-per-row verification scoped per handoff |
+
+### Task-9 implementation turn — design mapping (TIC-complete, TOC = transcription)
+
+**Core predicate (core/src/field-validation.ts):**
+1. ATOMICITY — inside `checkEntityFields`: scan `meta.columns` for
+   `datetime_iana_toggle` (the pairing fact lives on the INSTANT column:
+   `col.key` = instant, `col.datetime_iana_toggle.record_iana_field` = zone).
+   Exactly one of the two keys present in the payload → issue on the MISSING
+   partner. Presence = key in entity. Stateless, create+update identical.
+   New issue code (additive union member) + `app.common.validation.*` key.
+2. FREEZE — `CheckEntityFieldsOptions` gains `existing?: Record<string, unknown>`.
+   When provided (update path): column `write_once === true` AND key present in
+   payload (any value, null included — a touch is a write) AND existing row value
+   non-null/non-empty → issue. Create never passes existing → vacuous, correct.
+   New issue code + translation key.
+3. Core unit tests in field-validation.test.ts — both rules, both positive and
+   negative branches (dal-testing.md:75-82 pattern applies in spirit).
+
+**Write-path wiring (universal, derived — never per-service opt-in):**
+4. ATOMICITY at the boundary — sdk entity-router create/update body validation:
+   when `config.meta` exists, `checkEntityFields` runs ALWAYS (composed with the
+   explicit schema when present — schema = shape/coercion, predicate = derived
+   semantics). The explicit-schema bypass of derived rules dies here.
+5. FREEZE where the row exists — dal-pg write path: the existing-row load is
+   GUARANTEED when the payload touches write_once columns (not piggybacked on
+   the audit-conditional fetch), and the freeze predicate runs pre-write with
+   the loaded row. Error must surface as 4xx on the wire — the ValidationError
+   mapping chain is verified empirically before choosing the exact insertion
+   point (svc.update vs repo.update).
+6. CRM drift deletion — dto.ts: both superRefines deleted, pair field-level zod
+   aligned to the permissive predicate-single-source pattern (the `code` field
+   comment is the in-file precedent). The RED spec is the refactor guard.
+7. BULK — atomicity on the uniform `set` at the boundary (parseBulkUpdate gains
+   meta-derived pair awareness). Freeze-per-row in updateMany: VERIFY coverage
+   or record the gap (handoff-sanctioned).
+
+**Error vocabulary:** new translation keys seeded following the
+`20261114130500_validation_immutable.sql` precedent (BE patch + en-GB fallback),
+copy per copy-tone-of-voice rules.
 
 ---
 
