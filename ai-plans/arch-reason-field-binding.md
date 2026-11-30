@@ -33,10 +33,10 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC — map the `@IanaOf` machinery end-to-end as the closest precedent | ⏳ partial | 2026-11-30 | entity+dal layers mapped + binding shape ANSWERED (explicit authored column, subclass-wins merge) — user corrections registered |
+| 1 | TIC — map the `@IanaOf` machinery end-to-end as the closest precedent | ✅ done | 2026-11-30 | full map in TIC-1/3/6 — division of labour mirrored for @ReasonOf |
 | 2 | TIC — the soft-delete flow TODAY: delete CTA → confirm dialog → write path that sets deleted_at; census every surface | ✅ done | 2026-11-30 | runEntityOp central gate, meta-driven confirm_key, single host; ALL surfaces ride it — merge point surgical |
-| 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes owned by the action-chrome family — verify reuse for the DIALOG MERGE | ⏳ partial | 2026-11-30 | 4 standard dialogs + invoker mapped; EntityOpConfirmHost internals + input-shape reuse verification pending |
-| 4 | TIC — enumerator vocabulary machinery: how 2-level enumerators + badge-treated columns work today; how a branch-scoped L2 vocabulary binds | ⏳ not done | — | the L1/L2 graph needs it |
+| 3 | TIC — the dialog/confirm architecture: confirm-with-input shapes — verify reuse for the DIALOG MERGE | ✅ done | 2026-11-30 | host fully read; req IS the extension channel; merge = req.reason + anatomy combobox |
+| 4 | TIC — enumerator vocabulary machinery: 2-level enumerators + badge-treated columns | ✅ done | 2026-11-30 | two shapes mapped: @Ref open dict refs + options_source closed governed; composition over invention |
 | 5 | TOC — open questions presented to user, ratified answers recorded | ⏳ not done | — | user decides, never guess |
 | 6 | design final: `@reason` class binding shape, meta derivation contract, write-path enforcement, dialog merge anatomy | ⏳ not done | — | |
 | 7 | RED spec — end-user contract: deleting a customer asks WHY inside the same confirm dialog; the reason lands on the row | ⏳ not done | — | final-specs-only doctrine |
@@ -233,3 +233,71 @@ invoker already.
 - NEXT TIC slice: dict entity meta shape detail (how a dict binds as a
   field's vocabulary today — options_source machinery) + EntityOpConfirmHost
   internals for the exact combobox injection point.
+
+### TIC-6 — vocabulary machinery + EntityOpConfirmHost injection point (2026-11-30) — TIC COMPLETE
+
+**Vocabulary mechanisms — TWO coexisting shapes (receipts before conclusions):**
+- `@Ref(entity)` — `entity-decorators.ts:825-830`: a trivial property
+  decorator setting `refEntity` on the column registration. The vocabulary
+  of a ref field IS the referenced entity's rows — OPEN, data-driven,
+  authored per deployment. Dict entities (customer_types, legal_forms…) are
+  consumed this way.
+- `options_source` — CLOSED governed vocabulary (`column-constraints.ts:63`:
+  `census.emits`, `census.callables`, `audit.actors`, `system.roles`,
+  `iana.tzones`) — boot-validated (:227-229: undeclared source = throw).
+  System-level universals, not business data.
+
+**⚠️ DESIGN CRYSTALLIZATION — composition over invention:** the reason column
+needs no new vocabulary mechanism: it is an authored TEXT/REF column whose L2
+vocabulary binds through the EXISTING shapes — a `@Ref("delete_reasons")`-style
+dict ref when the reasons are business-data rows, or plain text when the branch
+is freeform. `@ReasonOf` adds ONLY what nothing else owns: the PAIRING to the
+source field, the L1/L2 graph semantics, the write-path enforcement, the dialog
+merge trigger. Exactly the @IanaOf division of labour.
+
+**EntityOpConfirmHost — the exact injection point (`fe-v3/src/lib/entity-list/EntityOpConfirmHost.svelte`, full read):**
+- Pure family×scope dispatcher: delete/restore × single/bulk + generic
+  confirm_key ops reusing the delete anatomy. Props flow through `req`
+  (the confirm request object) — entity, entities_ns, recordName, chrome,
+  count, scopeChoice. **`req` IS the extension channel**: a
+  `req.reason = { binding, vocabulary, required }` slot carries the merge
+  without touching any page.
+- `DeleteDialog` comes from `@primebrick/ui`; the bulk/restore twins live
+  in fe `$lib/components/entity-list-table/dialogs` — asymmetry noted: the
+  anatomy extension must land in BOTH homes or the single-dialog graduates
+  first and the twins follow (verify in design phase).
+- Busy state rides `entityOpState.busy`; mid-request dismiss refused —
+  the reason combobox must respect the same busy contract.
+
+### TIC SYNTHESIS — the how-to map for TOC and implementation
+
+**What EXISTS and gets REUSED unchanged:**
+1. Decorator machinery with prototype-chain merge (subclass-wins) —
+   `entity-decorators.ts:402-460` — the mixin constraint is already solved.
+2. Meta derivation + boot-time enforcement against hand-authored derived
+   keys — `column-constraints.ts:584-640` (@IanaOf/@SequenceField precedent).
+3. Write-path freeze machinery — single-row repo.update guards + bulk
+   pg_raise in-transaction (write-once session work) — the reason write
+   enforcement hooks the same layer.
+4. `runEntityOp` central confirm gate + single host + meta-driven
+   confirm_key — the dialog merge rides ONE channel.
+5. `@Ref` vocabulary binding + dict entities — the L2 vocabulary.
+6. ComboSelect with its full anatomy — the reason picker widget.
+
+**What is NEW (the actual build surface):**
+1. `@ReasonOf(sourceField)` decorator in dal entity-decorators — mirrors
+   @IanaOf shape; carries the graph config (branch vocabularies).
+2. dal meta derivation for the pair + boot enforcement (mirror :625-640).
+3. The L1/L2 graph semantics — the genuinely novel concept: L1 = source
+   field value partition; per-branch optional L2 vocabulary or freeform/null.
+4. Write-path enforcement: when the write enters a branch whose reason is
+   required, the reason must ride the same write (atomicity — same lesson
+   as the ianaof pair).
+5. fe: `req.reason` extension + dialog anatomy combobox in the Delete/
+   BulkDelete family + disable-until-reason gating on the confirm CTA.
+6. Meta-driven visibility: the reason column hidden-by-default in lists,
+   write-once or editable per TOC answer.
+
+**Nothing needs inventing in persistence, dialogs architecture, or
+vocabulary plumbing — the build surface is the binding + the graph semantics
++ the merge wiring.**
