@@ -1087,3 +1087,45 @@ in-use check of TIC-17):**
 - note: this refinement governs the deletion TRANSITION; paths can still
   be BORN empty (vocabulary never populated) — the empty-vocabulary
   runtime edge stays registered for design (TIC-16)
+
+### TIC-19 — empty-vocabulary is IMPOSSIBLE — verified, with the two-pillar proof and one residual hole (user direction 2026-11-30, verbatim)
+
+**User verbatim:** "in realtà non è possibile empty-vocabulary a runtime,
+come potrebbe accadere se impediamo che possano esserci path orfani?"
+
+**VERDICT: the user is RIGHT — the edge case evaporates, but the closure
+rests on TWO pillars, not one:**
+- Pillar 1 (the user's): deletion orphaning protection — a delete that
+  would leave an active path with zero active reasons is rejected. This
+  closes every TRANSITION path to starvation, sequences included (each
+  deletion is checked against the live state: subset {A,B,C} — delete A
+  fine, delete B fine, delete C blocked).
+- Pillar 2 (the necessary complement, made explicit): WRITE-TIME
+  validation at path creation/edit — an active path's wiring must
+  reference ≥1 existing ACTIVE reason row: empty subsets rejected,
+  single-fixed must point at an active row. This closes the BIRTH path —
+  and forces the natural ordering the user already ratified as a feature:
+  reasons first, paths after ("l'utente è obbligato a organizzare il
+  pensiero prima"). With both pillars, an active path can NEVER have zero
+  active reasons — the empty-vocabulary deadlock is impossible BY
+  CONSTRUCTION, not by luck.
+
+**⚠️ THE ONE RESIDUAL HOLE — registered honestly for design:** L1 path
+RESTORE. A soft-deleted path does not protect its references (inactive —
+TIC-18 semantics); those reasons can then be legitimately deleted. If the
+path is later RESTORED, it revives pointing at dead references — orphaned
+at runtime despite both pillars. The restore operation needs the mirror
+check: restoring a path whose effective active reference set is empty
+must be rejected (or forced through re-wiring). Note the asymmetry:
+restoring L2 REASONS is always safe (more active rows = more
+availability); restoring L1 PATHS is the dangerous direction.
+DESIGN-PHASE DECISION.
+
+**Side effect — the unmatched-condition question sharpens:** a fresh
+auto-derived graph starts EMPTY — zero rows, every transition unmatched.
+If unmatched meant error, a fresh @ReasonOf deployment would break the
+guarded operation until configured — unacceptable. So unmatched must be
+silent null-path... which means a misconfigured graph silently skips
+protection. Genuine product tension — USER DECISION still open (options:
+silent null-path always; null-path but configuration-completeness surfacing
+in the graph dict UX; requiredness as part of the binding declaration).
