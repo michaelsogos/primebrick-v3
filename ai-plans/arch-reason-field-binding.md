@@ -833,3 +833,97 @@ the (entity, field) binding. User direction on the UX unlock, verbatim:
 - (reading 3) the future condition-builder console has no home in today's
   dict page archetype — where does it live.
 CLARIFICATION PENDING — the user was asked which reading matches.
+
+### TIC-15 — the master question answered: autowired vs user responsibility (user direction 2026-11-30, verbatim)
+
+**User verbatim (the master question):**
+> "tutte, il punto è: come fa l'utente a creare delle dict entity L1, visto
+> che normalmente le entity sono solo dichiarative? questo implica che per
+> ogni @reasonof field debba esistere in automatico una entity dict
+> dedicata under the hood, come le audit tables? perché altrimenti
+> all'utente servirebbe creare una dict page, che però contraddice il fatto
+> che le entity sono dichiarate a code time e non a runtime. il tutto si
+> semplifica con la domanda: come fa un utente a creare o gestire una dict
+> entity L1 e il relativo grafo, ed è l'utente responsabile di sapere per
+> quale entity + field? e ancora se è l'utente a fare questo, dove e come
+> lo fa? Cosa è autowired e under the hood (convention by design per
+> costruzione) e dove inizia la responsabilità dell'utente e cosa dell'FE
+> riusiamo e cosa dobbiamo aggiungere?"
+All three readings confirmed as part of the point ("tutte") — including
+conditions referencing fields beyond the watched one.
+
+**FEASIBILITY RECEIPTS (verified 2026-11-30):**
+1. **Nav derivation is TOTAL** — `us-v3/crm/src/nav-declaration.ts:28-36`:
+   `deriveEntityNav` reads the SAME entity declarations serving the routes
+   and emits leaves for every standard entity, **dict leaves under
+   settings automatically**; authored entries are cosmetic-only overrides
+   (icon/order). A declared graph dict gets its settings nav leaf with
+   ZERO additional wiring.
+2. **The audit precedent shape** — `dal-v3/src/audit/audit-log-entity.ts`:
+   audit uses ONE generic entity class + `tableName` override — proof
+   that per-entity companion tables are a ratified arch pattern. The
+   graph dict needs FULL serving though (meta/routes/pages) — the audit
+   port shape is insufficient; the derivation must produce real entity
+   registrations instead.
+3. **The registry is an explicit class array** —
+   `us-v3/crm/src/domain/entities/registry.ts:27-46`: everything
+   downstream (DDL compare, meta serving, routes, nav) reads the SAME
+   registry. The auto-derivation hook is exact: a factory scans the
+   registry for `@ReasonOf` bindings, synthesizes companion graph entity
+   classes (programmatic decorator application — decorators are plain
+   functions), appends them to the registry. The whole serving chain
+   lights up unchanged.
+4. **Doctrine check PASSED**: the ratified doctrine forbids auto-generated
+   COLUMNS in the entity model — never declared ones. Companion
+   infrastructure ENTITIES are outside its scope by the user's own words
+   ("mi riferisco solo ed esclusivamente a logiche di auto generazione di
+   colonne"), and the user cites audit tables as the model themselves.
+
+**THE PROPOSAL — autowired vs responsibility split:**
+
+*Autowired under the hood (convention by design — the ONLY manual act is
+the decorator):*
+- dev declares `@ReasonOf("deleted_at")` on the authored reason column
+- service load: registry-scanning factory synthesizes
+  `{entity}_{field}_reason_graph` — concrete class over a shared abstract
+  shape (DictEntityBase + condition jsonb + polymorphic value jsonb)
+- DDL compare derives the table (standard patch flow); meta serving,
+  entity CRUD routes, dict facet — all derived; nav settings leaf —
+  automatic per total derivation; dict page renders it
+- page chrome surfaces the binding read-only (meta-derived — same channel
+  as datetime_iana_toggle); FE dialog interception meta-driven; BE zod
+  pair-enforcement meta-derived
+
+*User responsibility (runtime, never entity creation):*
+- manage ROWS of the graph: conditions, value wiring, ordering (sort =
+  precedence); never picks entity+field — fixed per graph, surfaced
+  read-only
+- manage ROWS + translations of L2 vocabularies
+
+**⚠️ THE L2 CREATION TENSION — the same master question one level down,
+surfaced honestly:** if users never create entity types, how do NEW L2
+vocabularies come to exist? Two honest shapes:
+- (α) dev declares vocabulary dicts per need (customer_types style) —
+  dev-gated, fully consistent with every existing dict; "organizzarsi
+  come vuole" then lives in row/subset organization within declared dicts
+- (β) ONE generic reasons-vocabulary dict shape PER MODULE (NOT
+  system-wide — the user's anti-arch rejection targeted system-wide
+  confinement), users create vocabulary rows carrying a group/vocabulary
+  key — runtime-free organization, but subset/group semantics move into
+  row data
+USER DECISION — both recorded.
+
+**FE reuse vs add (within-arch, per user constraint):**
+- REUSE wholesale: dict page archetype, nav derivation, reorder-as-
+  precedence, runtime translations, capability gates, soft-delete/audit
+  on graph rows, the merged confirm dialog channel
+- ADD (new machinery, no new architecture): (1) condition composer row
+  chrome — anatomy mirrors RuleFilterEditor/ELT advanced, operator
+  derivation from core + null-test addition; (2) polymorphic value-ref
+  editor chrome; (3) binding surfacing chrome; (4) dialog merge
+  interception + lazy L2 resolution; (5) the evaluation engine in core;
+  (6) the registry-scanning factory in dal
+- READING-2 consequence (conditions referencing any field of the record):
+  the composer needs the field picker within the entity after all; the
+  engine signature generalizes to record context (old/new). Cross-ENTITY
+  conditions — a further leap, discuss-first per user constraint.
