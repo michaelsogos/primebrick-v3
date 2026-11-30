@@ -467,3 +467,105 @@ the user cited. What needs authoring/deciding is only the L2 shape per arm.
    graph free to configure each arm independently? (presumably: per-arm
    config, since arms already carry their own L2 shape — the question is
    whether the FIRST use case wants the restore reason too)
+
+### TIC-10 — the conditions-engine endgame (user direction 2026-11-30, verbatim) + alignment analysis
+
+**User direction verbatim:**
+> "iniziamo così in modo semplice, direi (a), ma sappi che mentre sono
+> d'accordo sul fatto che il grafo non sia binded ma determinato dall'utente,
+> e che partiamo facili, ricordati che poi dopo dobbiamo consentire l'utente
+> di creare le CONDITIONS a suo piacimento. Per farlo useremo una tecnica
+> molto simile al widget per creare i filtri di un trigger: utente seleziona
+> il campo (forse anche la entity se non è in qualche modo predefinita) per
+> il quale fare L1+L2 (filtrato per quelli che hanno @reasonof) e in questo
+> modo sappiamo il TIPO campo, poi operatore di condizione valido per il
+> tipo campo (abbiamo già tutte queste logiche anche nei filtri standard e
+> avanzati di elt, niente da inventare e copia e incollare, tutto DRY), e
+> valore o set di valori accettati, il true di questa condizione deve poter
+> specificare quali reasons sono selezionabili dall'utente, fintanto che
+> anche NIENTE è un percorso valido. all'interno di questo deve essere
+> esprimibile la semplicità della tua matrice."
+> "ridotto ai minimi termini è sempre: SE IL CAMPO ROOT/PARENT CAMBIA ALLORA
+> FAI LA DOMANDA DELLA REASON AMMESO CHE LA REASON NON DEBBA ESSERE NULL
+> COME PREVISTO DAL GRAFO — l'unico braccio onesto è 'ogni modifica'.
+> intercettare una change su un campo sotto osservazione, decidere se far
+> apparire la dialog o meno sulla base del suo grafo, e arricchire il
+> payload da mandare alle API (e lato BE/US lo zod deve verificare come per
+> ianaof che arrivino entrambi insieme se previsto dal grafo altrimenti
+> validation error — impossibile già da FE ma doppio enforcer FE+BE per
+> costruzione). l'analisi del grafo è quella cosa simil-like-switch dinamica
+> che funge da motore di valutazione che risponde alla domanda 'quali sono
+> i reasons per il valore X di parent field valutando una a una le
+> condizioni espresse nel grafo?' (short-circuit al primo match)"
+> "sui bool true e false e null sono 3 percorsi diversi o possono essere
+> false e null lo stesso path" — and: "Niente ci impedisce di creare una
+> CLASS BASE DEDICATA per questo caso a supporto di reasonof che deriva da
+> DictEntity, così come ConfigEntry deriva da DictEntity […] magari una
+> page kind dedicata? anche se preferirei spremere la dict page se
+> riusciamo e ha senso."
+
+**ALIGNMENT ANSWER (user asked: does this match what I had in mind?) —
+YES, and it is STRICTLY BETTER than the transition-arm model I had.** I was
+still thinking arms-declared-on-the-binding; the user's reduction replaces
+the whole arm machinery with ONE uniform rule: the trigger is ALWAYS the
+change interception; the graph is an ordered condition list evaluated
+against the destination value, short-circuit first match; the match yields
+the selectable reason set — empty set = no dialog, write proceeds clean.
+The matrix is not contradicted — it becomes the DEFAULT GRAPH per type,
+expressible as factory conditions inside the same engine:
+
+| matrix row | equivalent default graph (conditions) |
+|---|---|
+| nullable scalar | `IS NULL → (restore vocab or nothing)` ; catch-all `non-null → delete vocab` |
+| boolean — 3 arms | `= true → X` ; `= false → Y` ; `IS NULL → nothing` |
+| boolean — collapsed (the user's observation) | `!= true → …` collapses false+null in ONE arm — THE CONDITIONS SYSTEM MAKES THE 2-vs-3 ARMS QUESTION A USER CHOICE, not a type-system dictate. That is exactly what the user meant |
+| closed-vocab badge | one `= member` condition per member |
+| unbounded scalar | zero conditions = the catch-all — "ogni modifica" IS the degenerate graph with no conditions |
+
+**RECEIPTS — the DRY machinery census (verified 2026-11-30):**
+1. **`RuleFilterEditor.svelte` EXISTS** (fe-v3 entity-form) — the trigger
+   filter composer the user remembered: field+operator+value → committed
+   badges, X-removes, schema-driven per-leaf operator derivation
+   (`opsForLeaf`). BUT: it resolves against JSON payload_schemas with its
+   OWN operator vocabulary (`eq/neq/exists/contains/gt/lt`) — a second
+   operator system alongside ELT's.
+2. **ELT operator machinery** (`core/columns.ts:269-306`):
+   `getOperatorsForColumnType` per-type sets +
+   `getOperatorsForColumn` column-aware refinement (options_source/ref →
+   equality-only). This is the right semantic source for the reason engine
+   — conditions evaluate ENTITY FIELD values (MetaColumn-typed), not JSON
+   payloads. The composer ANATOMY can mirror RuleFilterEditor/ELT advanced
+   filters; the operator derivation must ride the MetaColumn one.
+3. **⚠️ THE NULL-TEST GAP**: `FilterOperator` (`core/list.ts:30-39`) is
+   `= != > < >= <= contains startsWith endsWith BETWEEN` — NO null-test
+   operator exists. The FIRST use case (deleted_at: null vs non-null) IS a
+   null-test. The vocabulary must grow additively (`IS NULL`/`IS NOT NULL`
+   — or `exists`-style) — additive literals are the sanctioned non-breaking
+   evolution path. This is the one genuine invention point in an otherwise
+   fully-DRY picture.
+4. **ConfigEntityBase does NOT derive from DictEntityBase** — verified
+   `config-entity-base.ts:39-40`: both independently extend
+   `Deletable(Auditable(EntityBase))` (the dict docstring itself flags the
+   re-basing as a future migration decision). The user's recollection was
+   slightly off — reported per honesty doctrine; the DIRECTION (a dedicated
+   base class for reasons) remains fully valid.
+
+**The evaluation engine shape that falls out**: ONE pure function shared
+FE/BE (core or dal — the DRY double-enforcer): `(graph, oldValue, newValue)
+→ { ask: reasonSet } | { skip: true }`. FE uses it to decide the dialog +
+payload enrichment; BE/US zod uses the SAME function to validate the pair
+— validation error when the graph demands a reason the payload lacks or
+when the payload carries a reason outside the matched set. The graph is
+runtime data (user-authored) → both sides load the same rows.
+
+**OPEN design questions now crystallized for TOC-2:**
+1. Data shape of the simple start: reasons as pure dict rows + the branch
+   binding WHERE? (a-minimal: a branch designator column on the reason row;
+   a-conditions: even the simple start modeled as seed condition rows —
+   more uniform with the endgame, slightly more machinery day one)
+2. Dedicated `ReasonEntityBase` extends DictEntityBase (label_key + the
+   graph-binding columns) vs plain per-entity authoring — and dict-page
+   squeeze vs dedicated page kind (user prefers squeezing the dict page
+   if sensible)
+3. The null-test operator addition to the shared vocabulary — naming and
+   wire shape (affects ELT filters too — they gain null filtering for free)
