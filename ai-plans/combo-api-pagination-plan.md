@@ -212,7 +212,9 @@ Censimento empirico grep su us-v3/src + be-v3/src (esclusi test/dist). Ogni occo
 
 **VIOLAZIONI: NESSUNA TROVATA.** Nessun percorso serve business data unbounded su HTTP a end user — /list entity-router e' paginato governato ovunque.
 
-**GAP DI ENFORCEMENT (proposta, utente decide):** findAll resta una primitiva dal usabile liberamente — la prossima violazione e' un copia-incolla distante. Per enforcement-over-verification: lint rule in check:standards che vieta repo.findAll/dal.findAll fuori dalla whitelist dei pattern legittimi censiti qui. Costo piccolo, chiude la porta per costruzione.
+**ENFORCEMENT IMPLEMENTATO (2026-12-01, ratifica utente con precisione architetturale):** il punto non e' la primitiva findAll (esiste per un motivo — boot config, cascade interne, NATS closed-circuit) ma l'ESPOSIZIONE: route → service → dal.findAll su HTTP e' il data-breach legalizzato, RBAC non basta. Export resta l'unico canale bulk governato. Verifica preliminare su richiesta utente: nessuna catena CRUD/RPC esposta oggi — /list e' paginato per costruzione, conversations bounded limit+actor-scoped. Regola lint findall-exposure in sdk tools/check-standards.ts (gated, attivata in be-v3 + 6 servizi us-v3): whitelist per-file come atti deliberati reviewabili in PR. Vocabolari infrastruttura whitelisted con classe annotata: config_entries, translations, service-registry. Il lint ha SUBITO trovato usages legittimi che il grep del censimento aveva troncato (translations.service, system.service, telemetry, aggregated-router) — la whitelist e' ora il censimento vero, verificato a lint green su tutti i repo. RED proof: violazione piantata in crm controllers/http flagged exact-point, rimossa, clean. crm+be+ai verificati clean.
+
+**GAP originale (superato):** findAll resta una primitiva dal usabile liberamente — la prossima violazione e' un copia-incolla distante. Per enforcement-over-verification: lint rule in check:standards che vieta repo.findAll/dal.findAll fuori dalla whitelist dei pattern legittimi censiti qui. Costo piccolo, chiude la porta per costruzione.
 
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
