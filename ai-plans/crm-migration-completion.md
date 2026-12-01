@@ -27,6 +27,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-27 | inventory FE surfaces | ONE hardcoded leftover | `primebrick-fe-v3/src/routes/(app)/crm/customers/+page.svelte` is the ONLY hardcoded crm page (find verified); remote bundle `primebrick-us-v3/crm/fe/src/` carries CustomerCreatePage.svelte + PipelinePage.svelte | task 1 |
 | 2026-11-27 | check BE residue | none | `primebrick-be-v3/src/modules/crm` does not exist (ls verified) — monolith crm module fully gone | — |
 
+
+### Debt registrato (2026-12-01, da arch-reason-field-binding turno null-test)
+**D2 — validation.ts scaffolding duplicato per-servizio**: `ListFilterConditionSchema` (e tutto
+`modules/shared/validation.ts`) esiste verbatim in crm E ai — il fix null-test di ieri ha dovuto
+essere applicato due volte a mano. NON è debito abbandonato: è il wiring progressivo in corso
+(JH ✅ → crm ✅ → ai prossimo). Quando ai migra: consolidare lo schema condiviso una volta sola
+(candidato sdk) invece di copiarlo una terza volta. Segnalato da utente come da tracciare QUI.
+
 ## Status: 🟠 WIP — Plan date: 2026-11-27 / TOC session 8
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
