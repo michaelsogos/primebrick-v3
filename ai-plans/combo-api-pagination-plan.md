@@ -194,6 +194,26 @@ svelte-check ui+fe 0 errori.
 - Redesign scritto: mai piu' first-N visibility — (1) identita' del nodo combobox prima/dopo il landing del census (anti-detach meccanico: se ricapita, fallisce exact-point invece del click timeout criptico); (2) search-to-find con fragment di label reale + search= sul wire; (3) scroll-to-find con wheel reale verso item oltre la finestra iniziale; (4) contratto uuid su TUTTE le righe renderizzate, silent-skip vietato: census senza persone risolte = FAIL dichiarato.
 - Il vecchio test mentiva due volte: slice(0,5) provava solo la prima pagina; la guardia if(resolved) saltava il contratto uuid in silenzio.
 
+### Task 7 — censimento findAll: REPORT (2026-12-01)
+
+Censimento empirico grep su us-v3/src + be-v3/src (esclusi test/dist). Ogni occorrenza reverse-pathata al consumatore. Classificazione:
+
+**LEGITTIMI — boot-config / config API governata:**
+- config-repository-adapter.ts (ai, crm, emailsender, webhook, job-handler, boilerplate): full-read di config_entries al boot — la tabella config e' piccola, bounded, per costruzione letta intera
+- be-v3 config-entries.service.ts findAll + findAllWithCache: la config API HTTP governata (config table standard, cache Redis + ETag) — superficie RBAC-governed, non business data
+
+**LEGITTIMI — macchinario interno piattaforma:**
+- service-registry findAll: lifecycle-subscriber, stale-detection-job, module-discovery, access-inventory, internal-request-routes (NATS) — registry e' metadata di sistema bounded, mai business data
+- proxy-service findAllByCode: routing interno filtrato per code
+- ai/docs-kb.service + docs-search-store: indexing/search interno su chunk documentazione — contenuto docs, non user data
+
+**LEGITTIMI — integrita' referenziale interna:**
+- ai/conversations.service.ts deleteConversation: findAll filtrato per conversation_uuid, proiezione solo uuid+version, dentro transazione di cascade-delete — non espone nulla, E' la referential integrity
+
+**VIOLAZIONI: NESSUNA TROVATA.** Nessun percorso serve business data unbounded su HTTP a end user — /list entity-router e' paginato governato ovunque.
+
+**GAP DI ENFORCEMENT (proposta, utente decide):** findAll resta una primitiva dal usabile liberamente — la prossima violazione e' un copia-incolla distante. Per enforcement-over-verification: lint rule in check:standards che vieta repo.findAll/dal.findAll fuori dalla whitelist dei pattern legittimi censiti qui. Costo piccolo, chiude la porta per costruzione.
+
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
@@ -204,7 +224,7 @@ svelte-check ui+fe 0 errori.
 | 4 | **Footer sticky nel popover** — copy in tutte le 7 lingue | ✅ done | 2026-12-01 | patch 20270101220000 firmata+applicata: showing_x_of_y + actors x7 lingue; spec combo-footer-i18n 7/7 |
 | 5 | **Scroll-flick fix** — l'append non deve resettare la posizione | ✅ done | 2026-12-01 | radice REALE: bits-ui selectFirstItem su append — fix veto+anchor in combo-select (vedi Part D RISOLUZIONE); spec arrow/wheel 4/4 |
 | 6 | **Scrollbar verticale sottile sempre visibile** nei popover combo | ✅ done | 2026-12-01 | scrollbar-thin canonica del design system applicata in command-list shared (era no-scrollbar) |
-| 7 | **Censimento findAll()** — quante volte i servizi chiamano findAll, reverse-path alle rotte che la espongono, chi consuma; classificato (legittimi boot-config vs violazioni) — GET ALL è data-breach legalizzato, vietato per costruzione tranne export system RBAC | ⏳ not done | — | audit di governance, output: report nel piano |
+| 7 | **Censimento findAll()** — quante volte i servizi chiamano findAll, reverse-path alle rotte che la espongono, chi consuma; classificato (legittimi boot-config vs violazioni) — GET ALL è data-breach legalizzato, vietato per costruzione tranne export system RBAC | ✅ done | 2026-12-01 | report nel piano: zero violazioni; proposta lint whitelist findAll per enforcement |
 | 8 | **Test redesign** — elt-filters-parity:195 riscritto: scroll N pagine → item appare; poi la via utente vera: search nella popover → trova; mai più first-N visibility | ✅ done | 2026-12-01 | redesign: node-identity anti-detach + search-to-find + scroll-to-find wheel reale + uuid contract senza silent-skip; 3/3 run isolate + suite 13/13 |
 | 9 | **display_name snapshot nelle righe audit** — copia frozen at write-time; profilo cancellabile integralmente, attribuzione operativa sopravvive privacy-compliant | ⏳ not done | — | design ratificato; open question utente: qui o nel futuro sistema JOB GDPR? |
 | 10 | **Doc DEV audit trail** — perché audit funziona così, cosa salva, giustificazione difensiva GDPR + frase canonica art. 30 | ⏳ not done | — | taglio dev |
