@@ -216,6 +216,14 @@ Censimento empirico grep su us-v3/src + be-v3/src (esclusi test/dist). Ogni occo
 
 **GAP originale (superato):** findAll resta una primitiva dal usabile liberamente — la prossima violazione e' un copia-incolla distante. Per enforcement-over-verification: lint rule in check:standards che vieta repo.findAll/dal.findAll fuori dalla whitelist dei pattern legittimi censiti qui. Costo piccolo, chiude la porta per costruzione.
 
+### Task 9 — audit attribution snapshot IMPLEMENTATO (2026-12-01)
+
+- Decisione utente: Opzione A (write-path ora) + studio Opzione B dopo, senza fretta.
+- Design: changed_by_name nullable su AuditLogEntity — frozen write-time copy; resolution in makeTableAuditPort.writeAudit (punto unico, 7 call site convergono): uuid → user_profiles via UserProfileRefEntity (dal-owned leaf), fittizi self-describing, orfani NULL con fallback read-path. Cache per-process: semanticamente perfetta perche' lo snapshot e' frozen per definizione.
+- RED→GREEN iterative: spec audit-snapshot.test.ts 4 contratti (uuid freeze, SOPRAVVIVENZA ALL'ERASURE — la prova regina: profilo cancellato, firma intatta, fittizi, orfani NULL). 4/4 GREEN su postgres reale.
+- Regression dal-audit-autoinject 5/5, tsc pulito. Incidenti in-turno onesti: collisione UUID_RE pre-esistente (rinominata ACTOR_UUID_RE), spec con API inventata (entityService inesistente — corretta a dal.add), shape minima user_profiles nel test-db separato primebrick_dal_test.
+- Schema: 8 patch firmate (be public+system dev-micha-2; crm/ai/job-handler devin-agent; boilerplate/emailsender/webhook dev-micha-2 — keyring heterogenei scoperti al primo fallimento firma, ri-firmato correttamente). ALTER sui parent partman cascade automatico. Backfill exact: 0 resolved-but-null, 548 orfani NULL by design, "Prime Admin" frozen su righe reali.
+
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
@@ -228,7 +236,7 @@ Censimento empirico grep su us-v3/src + be-v3/src (esclusi test/dist). Ogni occo
 | 6 | **Scrollbar verticale sottile sempre visibile** nei popover combo | ✅ done | 2026-12-01 | scrollbar-thin canonica del design system applicata in command-list shared (era no-scrollbar) |
 | 7 | **Censimento findAll()** — quante volte i servizi chiamano findAll, reverse-path alle rotte che la espongono, chi consuma; classificato (legittimi boot-config vs violazioni) — GET ALL è data-breach legalizzato, vietato per costruzione tranne export system RBAC | ✅ done | 2026-12-01 | report nel piano: zero violazioni; proposta lint whitelist findAll per enforcement |
 | 8 | **Test redesign** — elt-filters-parity:195 riscritto: scroll N pagine → item appare; poi la via utente vera: search nella popover → trova; mai più first-N visibility | ✅ done | 2026-12-01 | redesign: node-identity anti-detach + search-to-find + scroll-to-find wheel reale + uuid contract senza silent-skip; 3/3 run isolate + suite 13/13 |
-| 9 | **display_name snapshot nelle righe audit** — copia frozen at write-time; profilo cancellabile integralmente, attribuzione operativa sopravvive privacy-compliant | ⏳ not done | — | design ratificato; open question utente: qui o nel futuro sistema JOB GDPR? |
+| 9 | **display_name snapshot nelle righe audit** — copia frozen at write-time; profilo cancellabile integralmente, attribuzione operativa sopravvive privacy-compliant | ✅ done | 2026-12-01 | Opzione A implementata: dal write-path + 8 patch schemi + backfill exact + prova del 9 live ("E2E Test Admin" frozen) — Opzione B studio rimandato |
 | 10 | **Doc DEV audit trail** — perché audit funziona così, cosa salva, giustificazione difensiva GDPR + frase canonica art. 30 | ⏳ not done | — | taglio dev |
 | 11 | **Doc USER audit trail** — prolissa, usage-oriented, normative spiegate, sempre "privacy compliant" | ⏳ not done | — | taglio end-user |
 | 12 | ~~Nota compliance nel piano website~~ | ✅ done | 2026-12-01 | website-landing-value-props.md — sezione compliance deep-dive con fonti |
