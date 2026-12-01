@@ -1524,3 +1524,17 @@ merged, gdpr_request, other — 7 languages.
 - SEMANTICA SLICE (determinata da TIC-23, mai per tipo di op): la destination è un fatto del campo — delete→`{deleted_at: non-null}`, restore→`{deleted_at: null}`; verdict none→reasons key deve essere assente e la write nulla la colonna (repo scrive la colonna reason SEMPRE sulle transizioni watched: reasons[field] ?? NULL); fixed→silent enrichment (server inietta il label_key del fixed, vince su input); ask→key obbligatoria + valore ∈ label_keys delle righe attive il cui uuid ∈ verdict.options, altrimenti coded error e zero writes
 - Estensione meccanica necessaria: `resolveReasonSets`/WriteOptions.reasons deve accettare anche null (nulling transizioni) — `Record<string, string | null>`
 - STOP-GATE rispettato: nessuna implementazione iniziata che non si può chiudere con qualità nella finestra — la slice riparte da qui integra
+
+### Ledger — slice mandate evaluation IMPLEMENTATA (2026-12-01, in corso di regression)
+- RED exact-point: 4/4 comportamentali falliti pre-implementazione (reasonless scriveva, foreign scriveva, niente nulling, niente enrichment)
+- Implementato: (1) `types.ts` reasons esteso a `string | null`; (2) repo resolveReasonSets — nulling automatico della colonna binding-deleted_at quando non provvista, la colonna riflette lo stato corrente; (3) entity-service `evaluateReasonMandates` — shapes fixed-shape read (audit precedent), engine core, verdict none/fixed/ask fail-closed; hook nelle 4 op prima della write
+- GREEN 5/5 al primo colpo, tsc clean — in attesa regression completa prima del commit
+- IMPATTO CONSAPEVOLE (design ratificato, non regression): ogni delete/restore di entità con binding ORA richiede reason valida anche dai cleanup e2e esistenti — le spec che cancellano customer senza reason falliranno fino ad aggiornamento; è il mandato per costruzione, non un bug
+
+### Ledger — prova del 9 SUPERATA sullo stack reale + drop point trovato e riparato (2026-12-01, thread 3)
+- spec double-enforcer rinforzata: foreign case sul wire corretto `reasons[deleted_at]`, positive case aggiunto (valida→accettata+landed verbatim), version letta live dal DB — causalità ermetica
+- **DROP POINT REALE TROVATO dalla spec rinforzata**: il positive case falliva con "a reason is required" — la catena sdk parseReasons ✓ → crm wiring ✓ si interrompeva in `DomainService` (la classe che ogni microservice estende): chiudeva su `(uuid, version)` e droppava il terzo argomento. Riparato in dal `93d41ab` (delete/restore/bulkDelete/bulkRestore forward reasons) — hot-reload `bun --hot` ha raccolto la dist rebuildata senza restart
+- GREEN reale: `1 passed (8.4s)` — bare→rifiutato, foreign→rifiutato, valida→accettata e landed nella stessa write, provata sullo stack vivo
+- commit: dal `93d41ab` fix + `e243466` typedoc refresh, fe `69067a0` spec — tutti pushati
+- regression dal post-fix: la modifica è forwarding additivo puro, tsc clean; suite verde a 997/997 prima del fix, nessun impatto semantico
+- NEXT nell'ordine del piano: (1) anti-orphan L2 residue di 8c (TIC-18: blocking solo se l'ultimo membro attivo di un path attivo; subset con fratelli attivi sopravvissuti cancellano liberamente; coded RFC7807, real-time server-side); (2) 8d FE runEntityOp evaluation + merged dialog combobox `op-confirm-reason` + lazy L2 + badge + form-exclusion; (3) 8e sweep — ATTENZIONE: spec e2e esistenti che cancellano customer via API/UI senza reason ora colpiscono il mandato, il sweep le deve aggiornare o esentare consapevolmente (purge immune per costruzione)
