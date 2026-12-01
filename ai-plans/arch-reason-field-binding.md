@@ -151,6 +151,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | 7 | RED spec — end-user contract: deleting a customer asks WHY inside the same confirm dialog; the reason lands on the row | ✅ done | 2026-11-30 | 4 tests authored; RED exact-point confirmed on the live stack — combobox absent in the merged dialog |
 | 8 | implementation + GREEN + prova del 9 + ledger + commits | ⏳ not done | — | |
 
+### Receipts — task 8 TOC turn (2026-12-01 sera)
+- workflow.md re-read — TOC execution only, no invention; drift/anomaly/workaround/initiative/confusion = STOP and ask (user directive verbatim this turn)
+- plan Part D (line 1296-1462) — the final ratified contract: D1 decorator, D2 column contract (verbatim label_key stored), D3/D4 companions, D5 engine, D6 write-path (runEntityOp evaluates graph; crud_action-composed reason-aware delete), D7 lifecycle, D8 naming
+- plan TIC-17 (line 1120-1158) — crud_action composition EXISTS sdk entity-router.ts:172-190: RPC route replaces standard op slot, meta/actions surface stays standard, shared dict logic never touched; real-time server-side protection, RFC7807 coded error
+- plan TIC-18 (line 1160-1200) — REFINED semantics: orphaning-prevention not reference-existence; residual-active-set per referencing path; only ACTIVE paths protect; legitimate subset deletions pass
+- plan TIC-19 (line 1207+) — two-pillar proof: deletion protection + write-time wiring validation; residual hole: L1 path RESTORE mirror-check
+- plan TASK 8 decomposition (line 1454-1462) — build order 8a core / 8b dal / 8c us-crm / 8d fe / 8e green sweep; 8a+8b done, 8c seeds+DDL done, REMAINING: zod double-enforcer + anti-orphan (8c), fe (8d), sweep (8e)
+
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
 
@@ -1460,3 +1468,30 @@ merged, gdpr_request, other — 7 languages.
 8d. fe: runEntityOp graph evaluation + merged dialog combobox anatomy +
     lazy L2 loading + badge rendering + form exclusion consumption
 8e. GREEN full spec + prova del 9 + regression sweep + docs + commits
+
+### TIC-22 — FIRST-CLASS ARCHITECTURAL REASONS: the write-path design FINAL (user direction 2026-12-01, verbatim ratified "first-class ovvio!")
+
+**Supersedes the D6 crud_action composition for standard ops.** The design hole surfaced in TOC: the plan ratified the REQUIREMENT ("the reason must ride the same write", :411) but not the MECHANISM — verified empirically: dal `repo.delete`/`deleteMany` build `setClauses` internally from deletable/auditable decorators with NO caller channel (repository.ts:3482-3507, :4569-4588); `EntityServiceLike.delete(uuid, version)` has no channel either.
+
+**Precedents census (user trick question, answered empirically):**
+1. `{entity, translations}` write envelope — sdk entity-router.ts:31-35: piggyback translation writes ride the entity write envelope; US strips translations but the ENVELOPE SHAPE stays as the extension point
+2. `runEntityWrite` — be entity-write.ts:167-185: multi-part atomic writes are transaction-scoped in the BE — but for OTHER tables' rows; same-row extra columns have no multi-write precedent (and would double the audit rows)
+3. export query (file_type/locale/timezone), duplicate body (uuids only), bulk delete per-row versions — op payloads are OPERATION ENVELOPES, never bare entities
+
+**RATIFIED DESIGN — reasons are first-class architectural write-envelope citizens end-to-end:**
+1. Wire: op envelope carries `reasons` keyed by SOURCE FIELD propertyKey — `{ deleted_at: "<label_key verbatim>" }` — the caller speaks domain terms, never the derived column name. Any op, any number of @ReasonOf fields.
+2. DAL: `reasons?: Record<string, string>` optional param on the write methods (never finders); the write path resolves field→`{field}_reason` column via decorator meta and adds it to the SAME UPDATE setClauses — one statement, one audit row, RETURNING captures it in the delta for free.
+3. Structural validation fail-closed at the dal boundary: a `reasons` key without a @ReasonOf binding on that entity = construction error, never a silent no-op.
+4. Bulk: one-reason-per-batch (Q3) = SCALAR in the SET clause — verified: deleteMany temp table carries KEYS ONLY (row_ix+identity+expected_version), so the temp table is UNTOUCHED; per-row reasons through temp table columns are a future additive evolution (updateMany territory).
+5. Mandate validation (missing/foreign reason → coded error) lives in the ENTITY-SERVICE write path — the dal owns @ReasonOf/companions/write-once/audit already; enforcement at construction, unbypassable even by internal callers. NOT in crud_action-composed per-entity variants — the composition need evaporates for standard ops.
+6. Wire-mechanics refinement: the delete query param becomes bracket notation `reasons[deleted_at]` (parseBracketQuery exists) — the task-7 spec's singular `reason` param in test 3 is updated accordingly; end-user behavior contract unchanged.
+
+**Ledger 2026-12-01**: decision ratified in TOC per protocol — analysis hole STOPPED execution, user consulted, direction ratified before any implementation line.
+
+### Ledger — slice dal repo-wiring ✅ (2026-12-01, TOC task 8c-resumed)
+- RED exact-point: `expected null to be 'test.reasons.duplicate'` — reasons silently dropped pre-implementation
+- Implementato: `WriteOptions.reasons?: Record<string,string>` (types.ts) + `resolveReasonSets` fail-closed + wiring delete/restore/deleteMany — una sola statement, temp table bulk intatta
+- GREEN: reason-write-wiring 4/4; regression 992/992; tsc clean — dal `be3b3bd` pushed
+- Nota semantica: wiring presente anche in restore (transizione watched a NULL) — stessa costruzione, corretto per costruzione
+- NEXT: sdk router parse+forward (`reasons[field]` bracket) → EntityServiceLike signatures → dal entity-service passthrough → mandate evaluation (graph) → anti-orphan → FE merged dialog
+- DEBITO noto: verificare che il delta audit bulk catturi la reason (commento "old→null semantics" in deleteMany — possibile delta sintetico da controllare)
