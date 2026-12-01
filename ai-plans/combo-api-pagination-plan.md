@@ -31,6 +31,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-01 | vitest audit-actors-census pre-fix | RED exact 5/5 failed — ordering/pagination/search assenti | run output | implementazione 3 layer |
 | 2026-12-01 | vitest audit-actors-census post-fix + regression | GREEN 5/5 + regression dal 976/976 (1 oracolo stale aggiornato al nuovo contratto) + tsc dal/sdk puliti | run output | prova del 9 |
 | 2026-12-01 | playwright audit-actors-census.spec.ts (fe) | PROVA DEL 9 verde 3/3 in 10.2s — envelope paginato + ordering groups + search server-side attraverso il gateway reale con sessione utente | run output | ledger+commit |
+| 2026-12-01 | vitest audit-actors-census (ERR13 red→green) + regression + tsc | PAGE_SIZE_MAX turn: RED exact-point poi GREEN 7/7 + regression dal 978/978 + tsc dal/sdk puliti. `PAGE_SIZE_MAX=250` esportato da @primebrick/core (wire contract unico); dal `coercePageSize` fail-closed shared list+census; `PageSizeExceededError extends ValidationError` (ERR13) — oracolo list pre-esistente passa invariato, prova che la gerarchia è il design corretto | run output | prova del 9 wire |
+| 2026-12-01 | playwright audit-actors-census.spec.ts 4/4 | PROVA DEL 9 verde — page_size=251 → **422 ERR13** sul wire reale, page_size=250 → 200, mai clamp silenzioso | run output | ledger+commit |
+| 2026-12-01 | grep mapper per ERR11 | **GAP SCOPERTO**: ERR11 (reversed-pair circular reference) è pg_raise di produzione in repository.ts:2534 ma NON ha caso in mapDalError → cade in default/500 invece di 409. Censito come known gap in error-mapping.mdx — fix rinviato a turno dedicato (decisione utente) | codice verificato | decisione utente su ERR11 |
+| 2026-12-01 | docs | **Error census doc scritta** (user-ordered SUBITO): sdk dev-guide error-mapping.mdx — tabella completa ERR01-ERR13+legacy, classi origine PG/TS, verdetto 422 motivato (413/416/449 scartati), regola PAGE_SIZE_MAX=250 documentata anche in entity-router.mdx | file committati | commit dependency order |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
