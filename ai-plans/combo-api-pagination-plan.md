@@ -170,6 +170,14 @@ svelte-check ui+fe 0 errori.
 - Entity-ref: _icon risolta per entita' via NUOVO helper condiviso src/lib/shell/entity-icon.ts (resolveEntityIcon/resolveEntityPluralKey) — EntityRecordSheet refactored per adottarlo (niente duplicazione); footer totalCount + noun plurale derivato dal census moduli (ns = translations_module ?? id, fallback system per BE-owned — dottrina namespace-segregation). Icona assente se l'entita' non ne dichiara (absent data, never invented).
 - GREEN: combo-server-paging 5/5 + elt-filters-parity 13/13; svelte-check pulito.
 
+### Esito TOC group projection + icone differenziate (2026-12-01)
+
+- RED: wire spec (group assente) + browser spec icone — fallivano exact-point.
+- dal repository: il CASE gruppo proiettato come "group" (nome completo, mai abbreviazioni — ratifica utente) negli items; tipi allineati entity-service + sdk entity-router; doc api-reference aggiornata.
+- composable: actorChrome(group) — 1 user/sky-500, 2 bot/amber-500, 3 ghost/zinc-400 — glyph+colore dicono "non e' un utente vero" prima di leggere la label.
+- INCIDENTE in-turno: edit script aveva rotto l'export del composable (helper inserito tra export e function) — pagina 500; rilevato via fe.log, riparato, documentato qui per onesta'.
+- GREEN: combo-server-paging 6/6, audit-actors-census wire 5/5, regression elt-filters-parity 13/13, dal census 7/7.
+
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
