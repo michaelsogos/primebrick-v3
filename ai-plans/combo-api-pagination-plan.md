@@ -187,6 +187,13 @@ svelte-check ui+fe 0 errori.
 - INCIDENTE in-turno: edit script aveva rotto l'export del composable (helper inserito tra export e function) — pagina 500; rilevato via fe.log, riparato, documentato qui per onesta'.
 - GREEN: combo-server-paging 6/6, audit-actors-census wire 5/5, regression elt-filters-parity 13/13, dal census 7/7.
 
+### TIC+TOC task 8 — test redesign (2026-12-01)
+
+- TIC evidence: il test originale PASSAVA in suite (13/13 x3) ma falliva isolato al click — elemento "not stable" poi DETACHED, mai arrivato alle assertion. Finestra di morte breve: beccarla e' fortuna, la suite verde era timing fortunato.
+- Ipotesi meccanica documentata: il detach e' coerente con HMR vite durante editing parallelo (i run verdi erano in periodi quieti) — non provata perche' non riproducibile a sistema quieto.
+- Redesign scritto: mai piu' first-N visibility — (1) identita' del nodo combobox prima/dopo il landing del census (anti-detach meccanico: se ricapita, fallisce exact-point invece del click timeout criptico); (2) search-to-find con fragment di label reale + search= sul wire; (3) scroll-to-find con wheel reale verso item oltre la finestra iniziale; (4) contratto uuid su TUTTE le righe renderizzate, silent-skip vietato: census senza persone risolte = FAIL dichiarato.
+- Il vecchio test mentiva due volte: slice(0,5) provava solo la prima pagina; la guardia if(resolved) saltava il contratto uuid in silenzio.
+
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
@@ -198,7 +205,7 @@ svelte-check ui+fe 0 errori.
 | 5 | **Scroll-flick fix** — l'append non deve resettare la posizione | ✅ done | 2026-12-01 | radice REALE: bits-ui selectFirstItem su append — fix veto+anchor in combo-select (vedi Part D RISOLUZIONE); spec arrow/wheel 4/4 |
 | 6 | **Scrollbar verticale sottile sempre visibile** nei popover combo | ✅ done | 2026-12-01 | scrollbar-thin canonica del design system applicata in command-list shared (era no-scrollbar) |
 | 7 | **Censimento findAll()** — quante volte i servizi chiamano findAll, reverse-path alle rotte che la espongono, chi consuma; classificato (legittimi boot-config vs violazioni) — GET ALL è data-breach legalizzato, vietato per costruzione tranne export system RBAC | ⏳ not done | — | audit di governance, output: report nel piano |
-| 8 | **Test redesign** — elt-filters-parity:195 riscritto: scroll N pagine → item appare; poi la via utente vera: search nella popover → trova; mai più first-N visibility | ⏳ not done | — | il test attuale fallisce deterministico per census inquinato |
+| 8 | **Test redesign** — elt-filters-parity:195 riscritto: scroll N pagine → item appare; poi la via utente vera: search nella popover → trova; mai più first-N visibility | ✅ done | 2026-12-01 | redesign: node-identity anti-detach + search-to-find + scroll-to-find wheel reale + uuid contract senza silent-skip; 3/3 run isolate + suite 13/13 |
 | 9 | **display_name snapshot nelle righe audit** — copia frozen at write-time; profilo cancellabile integralmente, attribuzione operativa sopravvive privacy-compliant | ⏳ not done | — | design ratificato; open question utente: qui o nel futuro sistema JOB GDPR? |
 | 10 | **Doc DEV audit trail** — perché audit funziona così, cosa salva, giustificazione difensiva GDPR + frase canonica art. 30 | ⏳ not done | — | taglio dev |
 | 11 | **Doc USER audit trail** — prolissa, usage-oriented, normative spiegate, sempre "privacy compliant" | ⏳ not done | — | taglio end-user |
