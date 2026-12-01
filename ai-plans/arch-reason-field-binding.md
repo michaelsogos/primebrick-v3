@@ -1503,3 +1503,16 @@ merged, gdpr_request, other — 7 languages.
 - ANOMALIA MINORE registrata: sdk repo era su branch `feature/nav-derive-entity` (non sequence-revive-docs come gli altri) — stato preesistente dal lavoro nav-derivation; il commit è finito lì. Da riallineare a valle
 - EDGE SEMANTICO APERTO (da decidere utente, non bloccante v1): restore di riga con reason già scritta + re-delete successivo — write-once vs nuova reason; e se restore debba annullare la reason colonna. Ledgerato, nessuna decisione presa
 - NEXT: entity-service MANDATE evaluation (graph rows + engine core + reject missing/foreign coded) → anti-orphan L2 → FE merged dialog → spec GREEN
+
+### TIC-23 — CORREZIONE DELL'ERRORE DI ANALISI su restore (user direction 2026-12-01, verbatim — SUPERA il "edge semantico aperto" ledgerato prima)
+
+**User verbatim:** "il restore non è un campo è sempre deleted_at, E DEVE SEGUIRE IL SUO FOTTUTO L1-L2 PATH — nel caso del restore se il valore di NULL L1 non ha elementi in L2 o addirittura è impostato a NULL (default) allora va bene quello che dici, ma perché è l'engine L1->L2 che lo ha valutato, e non hardcoded. E infatti se invece L1 NULL ha elementi in L2 allora come sempre DIALOG -> REASON NEL PAYLOAD -> RESTORE ROUTE > DAL RESTORE WIRE REASONOF come update e delete."
+
+**LA VERITÀ ARCHITETTURALE — restore non è speciale, MAI:**
+1. Delete e restore sono entrambe transizioni dello STESSO campo watchato `deleted_at` — destinazione NOT NULL vs NULL. L'engine L1→L2 valuta la destinazione in modo uniforme: quale riga del grafo matcha lo stato post-transizione, quel verdict governa
+2. Seed attuale: la destinazione NULL cade nel default implicito null → verdict none → restore pulito senza dialog. NON perché restore è hardcoded-clean, ma perché il grafo così configurato valuta
+3. Se l'utente configura un path L1 per la destinazione NULL con elementi L2 → il restore chiede il perché in dialog esattamente come il delete: DIALOG → reason nel payload → restore route → dal wire reasons — la stessa identica macchina, zero branching
+4. La mia proposta "restore annulla la colonna automaticamente" era HARDcodare semantica di prodotto nel meccanismo — errore di analisi grave, ritirata e sostituita da questa
+5. Anche la branch sdk `feature/nav-derive-entity` NON è un'anomalia (user: "lascia così") — rimosso dal registro debiti
+
+**CONSEGUENZA per la mandate evaluation slice:** l'hook entity-service valuta la transizione per la destinazione reale su ENTRAMBI gli op (delete/restore e bulk) — mai per tipo di op. La destinazione è un fatto del campo, non della route.
