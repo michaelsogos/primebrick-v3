@@ -46,15 +46,87 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-01 | analisi flick empirica | il flick NON si riproduce con append server-side: la causa era la SOSTITUZIONE integrale delle options del vecchio composable (full refetch → re-window collapse), non cmdk — la difesa scroll-position esistente funziona correttamente | spec verde assert scrollTop>0 | task 5 risolto per costruzione |
 | 2026-12-01 | grep command-list/app.css | scoperta: utility canonica  (5px) ESISTEVA nel design system per queste superfici — command-list usava no-scrollbar. Fix: default shared → scrollbar-thin (intento documentato app.css:313-318), niente CSS custom | app.css @utility verificato | commit ui |
 
+## Part D — TIC flick residuo (2026-12-01, user report: scroll oltre pagina 1 impossibile)
+
+### Il report utente, tradotto in meccanica
+
+Footer e ordinamento corretti, MA: arrivati al punto di pre-fetch lo scroll
+salta a top — impossibile andare oltre i primi 100 record. Avviene con
+QUALSIASI modalità di scroll (rotella, drag scrollbar, frecce). La mia spec
+(scrollTop>0 dopo append programmatico) passava — quindi il flick è
+specifico dello scroll REALE dell'utente, non dello scrollTo istantaneo:
+la spec misurava il momento sbagliato con lo stimolo sbagliato. Questo è
+l'insegnamento onesto: il test non riproduceva l'input dell'utente.
+
+### Evidenze empiriche negli internals (receipts, file:line)
+
+| sospetto | verdetto | evidenza |
+|---|---|---|
+| array replacement del composable | CONCORRENTE ma NON la radice — anche push granulare monterebbe nuovi Command.Item | — |
+| bits-ui `#sort()` → `#selectFirstItem()` → `setValue` → `#scrollSelectedIntoView()` | **CONFERMATO per il caso frecce/highlight spostato**: ogni registrazione item risorteggia; senza search attiva riseleziona il primo item; se il valore cambia → scrollIntoView → top | node_modules/bits-ui/dist/bits/command/command.svelte.js:128-135, 214-231, 353-385, 557 |
+| `setValue("")` → `this.key++` in afterTick | **SOSPETTO PRIMARIO per il caso mouse**: se key wrappa la lista in un {#key} block, la lista viene DISTRUTTA e ricreata → scrollTop azzerato fisicamente, nessuna difesa possibile | **CONFERMATO**: command-item.svelte:39 `{#key itemState.root.key}` su OGNI item + command-list.svelte:30 `{#key search===""}` sulla lista — key++ DISTRUGGE fisicamente il DOM |
+| guard del composable `page===1` in onSearchInput | concorrente: se l'effetto ri-fuia dopo lo scroll (page>1) la guardia fallisce → fetchPage(1) REPLACE — reset totale | use-audit-actor-options.svelte.ts — la guardia è fragile per costruzione |
+| `renderLimit` reset effect | scagionato: traccia solo search/open/badges, statici durante scroll | combo-select.svelte:697-706 |
+
+### Piano proposto (TOC dopo PROCEED)
+
+1. **RED aggiornato**: la spec deve scrollare COME L'UTENTE — wheel events
+   reali + arrow keys, misurando scrollTop DOPO il settling dell'append,
+   non durante. Se il flick è il {#key} rebuild, la spec deve cogliere
+   scrollTop===0 o la perdita di posizione. Spec dishonest-corrected.
+2. Verifica empirica `this.key` in bits-ui: se wrappa il viewport in un
+   key-block → quella è la radice mouse-case (distruzione DOM fisica).
+3. Fix candidati in ordine di preferenza architetturale:
+   a. **disarmare la selezione cmdk**: la combo gestisce la selezione da sé
+      (data-combo-selected) — il value interno cmdk serve solo per
+      keyboard-nav. Se si può impedire la riselezione/lo scroll di bits-ui
+      (es. disableInitialScroll + controllo del value), la lista smette
+      di saltare per costruzione.
+   b. composable: push granulare invece di replacement — riduce il costo
+      di riconciliazione MA non risolve la radice se è il key-rebuild.
+   c. guardia composable rafforzata: onSearchInput no-op se q identico al
+      committed corrente indipendentemente da page.
+4. GREEN + prova del 9 con scroll REALE (wheel/drag/frecce) — mai più
+   scrollTo programmatico come proxy dell'utente.
+
+### RISOLUZIONE (2026-12-01, secondo giro — fix semplice, nessuna patch)
+
+Meccanismo radice confermato negli internals: bits-ui NON sincronizza il
+value in entrata (root constructor legge opts.value.current una sola volta),
+MA l'highlight visivo (command.svelte.js:1141 isSelected) e l'ancora della
+keyboard-nav (#getSelectedItem via querySelector [data-selected]) leggono il
+BINDING. Quindi con bind:value fully-controlled il consumer possiede tutto.
+Fix consumer-side in combo-select.svelte, tre pezzi piccoli:
+1. bind:value={cmdkValue} su Command.Root — ownership documentata bits-ui.
+2. Veto effect: il reset spurio (salto al primo item da posizione profonda,
+   search invariata) viene reimposto al valore utente nello stesso flush —
+   invisibile perché i microtask completano prima del paint. I reset legittimi
+   (search cambiata, navigazione stepwise verso il primo item) passano.
+3. Scroll anchor: lastScrollTop catturato in handleListScroll; quando
+   options.length CRESCE (append server) la posizione viene ripristinata
+   dopo il settling — il salto interno di cmdk non raggiunge mai il paint.
+   I replace (search nuova) restringono il count e scrollano a top
+   correttamente — non entrano mai in questo branch.
+4. Guard bug nel composable: dedupe solo sul committed, MAI su page===1 —
+   dopo lo scroll (page>1) un input ripetuto stessa query non rifetcha più
+   page 1 in replace (era il reset totale concorrente).
+NESSUNA patch a bits-ui (vietata dall'utente), nessuna riscrittura.
+PROVA: combo-server-paging.spec.ts 4/4 — arrow keys: scrollTop monotono
+0→455→1127→1799→2471→3143→3781 con highlight che avanza senza mai
+resettarsi (prima: 1127→152). wheel: 150 rendered, scrollTop 3104 stabile.
+Regression elt-filters-parity 13/13 (--workers=4: con 12 workers il login
+va in contesa — flakiness infrastrutturale preesistente, non regression).
+svelte-check ui+fe 0 errori.
+
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | **Sorting 3-group nel census audit-actors** | ✅ done | 2026-12-01 | CASE WHEN grp + ORDER BY grp,label — repository.ts; provato dal-spec 5/5 + wire 3/3 |
 | 2 | **Contratto paginazione+search server-side su audit-actors** | ✅ done | 2026-12-01 | envelope {items,page,page_size,total} dal→service→router; search ILIKE su label+value; api-reference.mdx aggiornato |
-| 3 | **Combo-select: wiring server-paged reale** — consumer compone onLoadMore; pre-buffer quando l'ultima pagina caricata diventa visibile (raffinamento del -20: la latenza non deve mai far toccare il fondo); append senza flick | ✅ done | 2026-12-01 | useAuditActorOptions riscritto mirror di useEntityRefOptions (PAGE_SIZE 100); wiring actor_multi in FormFieldDispatcher; ensureSelectedLabels via census search su raw value |
+| 3 | **Combo-select: wiring server-paged reale** — consumer compone onLoadMore; pre-buffer quando l'ultima pagina caricata diventa visibile (raffinamento del -20: la latenza non deve mai far toccare il fondo); append senza flick | ⏳ partial | 2026-12-01 | useAuditActorOptions riscritto mirror di useEntityRefOptions (PAGE_SIZE 100); wiring actor_multi in FormFieldDispatcher; ensureSelectedLabels via census search su raw value |
 | 4 | **Footer sticky nel popover** — "Stai visualizzando x di y {plural entity}" — copy in tutte le 7 lingue | ✅ done | 2026-12-01 | totalCount+paginationNoun props in combo-select; footer sticky fuori dallo scroll; i18n fallback en-GB — PATCH BE 7 lingue ancora da fare |
-| 5 | **Scroll-flick fix** — l'append non deve resettare la posizione; verificare il meccanismo empiricamente (sospetto re-filtering cmdk su options identity) | ✅ done | 2026-12-01 | causa radice: sostituzione integrale options (non cmdk) — risolto per costruzione col server-append, spec assert scrollTop>0 |
+| 5 | **Scroll-flick fix** — l'append non deve resettare la posizione | ✅ done | 2026-12-01 | radice REALE: bits-ui selectFirstItem su append — fix veto+anchor in combo-select (vedi Part D RISOLUZIONE); spec arrow/wheel 4/4 |
 | 6 | **Scrollbar verticale sottile sempre visibile** nei popover combo | ✅ done | 2026-12-01 | scrollbar-thin canonica del design system applicata in command-list shared (era no-scrollbar) |
 | 7 | **Censimento findAll()** — quante volte i servizi chiamano findAll, reverse-path alle rotte che la espongono, chi consuma; classificato (legittimi boot-config vs violazioni) — GET ALL è data-breach legalizzato, vietato per costruzione tranne export system RBAC | ⏳ not done | — | audit di governance, output: report nel piano |
 | 8 | **Test redesign** — elt-filters-parity:195 riscritto: scroll N pagine → item appare; poi la via utente vera: search nella popover → trova; mai più first-N visibility | ⏳ not done | — | il test attuale fallisce deterministico per census inquinato |
