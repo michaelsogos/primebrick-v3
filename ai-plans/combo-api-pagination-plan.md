@@ -118,6 +118,52 @@ Regression elt-filters-parity 13/13 (--workers=4: con 12 workers il login
 va in contesa — flakiness infrastrutturale preesistente, non regression).
 svelte-check ui+fe 0 errori.
 
+## Part E — TIC debiti traduzioni footer + entity-ref wiring (2026-12-01)
+
+### Doc receipts (letti prima di agire)
+
+| doc | cosa governa |
+|---|---|
+| be-v3 docs/dev-guide/translations.mdx | workflow end-to-end: patch SQL in db-meta/patches + firma MANIFEST + migrate; "Never a phase 2 — complete at birth or they are bugs": ogni chiave nasce seeded per TUTTE le 7 lingue (de-DE, en-GB, en-US, es-ES, fr-FR, it-IT, pt-PT) — il debito footer e' una VIOLAZIONE dottrinale introdotta col turno UI |
+| be-v3 docs/ai/i18n-namespace-segregation.md | chiavi app.* vivono in public.translations, owner platform BE — la combo footer e' vocabolario condiviso, namespace corretto |
+| us-v3 docs/ai/db-patches.md | never edit shipped patch; firma con primebrick-db sign --key @<keyfile>; dev key in workspace temp/ (devin-agent-ed25519.key presente) |
+| patch precedente 20270101180000_i18n_combo_loading.sql | formato canonico: INSERT in public.translations, uuidv7(), una riga per lingua, created_by migration-<slug> |
+
+### Mappatura empirica
+
+- Chiavi mancanti nel BE (solo in FE en-GB fallback, righe 308-309):
+  app.common.showing_x_of_y = "Showing {loaded} of {total} {noun}"
+  app.common.actors = "actors"
+- Footer rendering: combo-select.svelte:1359 interpola loaded/total/noun —
+  il noun arriva GIA' tradotto dal consumer (isLabelTranslated=false path).
+- Entity-ref wiring: FormFieldDispatcher.svelte:1459-1478 — il blocco
+  entity_ref ha gia' onSearchInput/onLoadMore/loadingMore; mancano solo
+  totalCount={entityRef.state.total} + paginationNoun. Il composable
+  espone gia' state.total (use-entity-ref-options.svelte.ts:188).
+  Noun per entity-ref: plurale dell'entita' referenziata — design point
+  TOC (la meta del campo porta il target; verificare la chiave disponibile).
+- Cache: i patch girano a boot prima del traffico — nessuna invalidazione
+  Redis manuale (stesso precedente dei patch combo esistenti).
+
+### TOC proposto
+
+1. RED spec: wire-level GET /api/v1/system/translations/public/it-IT (e una
+   seconda lingua non-en) contiene entrambe le chiavi con valore non-inglese;
+   browser-level: combo created_by in UI italiana mostra footer tradotto.
+2. Patch be-v3 db-meta: le 2 chiavi x 7 lingue = 14 righe, costruzioni
+   gender-neutral per lingua (il noun e' interpolato — niente participi
+   concordati), firma MANIFEST, migrate sullo stack.
+3. Entity-ref wiring: 2 props nel blocco entity_ref.
+4. GREEN + prova del 9 browser in italiano + regression parity.
+
+### Esito TOC traduzioni (2026-12-01)
+
+- RED exact-point: combo-footer-i18n.spec.ts 7/7 fallivano — chiavi assenti nel dict pubblico.
+- Patch 20270101220000_i18n_combo_footer.sql: 2 chiavi x 7 lingue, costruzioni gender-neutral; firmata dev-micha-2, applicata (1 applied); Redis translations:i18n:public:* invalidata (7 chiavi) per dottrina cache-invalidation.
+- GREEN 7/7 (--workers=2; contesa login a parallelismo alto, flakiness infra nota).
+- APERTO — entity-ref wiring: il noun del footer entity-ref richiede il plurale dell'entita' referenziata la cui chiave namespace (system vs modulo) non e' derivabile senza decisione — domanda all'utente.
+- APERTO — TIC icona user per actor combo + candidatura wrapped-comboselect: raccolta evidenze, presentata all'utente.
+
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
@@ -125,7 +171,7 @@ svelte-check ui+fe 0 errori.
 | 1 | **Sorting 3-group nel census audit-actors** | ✅ done | 2026-12-01 | CASE WHEN grp + ORDER BY grp,label — repository.ts; provato dal-spec 5/5 + wire 3/3 |
 | 2 | **Contratto paginazione+search server-side su audit-actors** | ✅ done | 2026-12-01 | envelope {items,page,page_size,total} dal→service→router; search ILIKE su label+value; api-reference.mdx aggiornato |
 | 3 | **Combo-select: wiring server-paged reale** — consumer compone onLoadMore; pre-buffer quando l'ultima pagina caricata diventa visibile (raffinamento del -20: la latenza non deve mai far toccare il fondo); append senza flick | ⏳ partial | 2026-12-01 | useAuditActorOptions riscritto mirror di useEntityRefOptions (PAGE_SIZE 100); wiring actor_multi in FormFieldDispatcher; ensureSelectedLabels via census search su raw value |
-| 4 | **Footer sticky nel popover** — "Stai visualizzando x di y {plural entity}" — copy in tutte le 7 lingue | ✅ done | 2026-12-01 | totalCount+paginationNoun props in combo-select; footer sticky fuori dallo scroll; i18n fallback en-GB — PATCH BE 7 lingue ancora da fare |
+| 4 | **Footer sticky nel popover** — copy in tutte le 7 lingue | ✅ done | 2026-12-01 | patch 20270101220000 firmata+applicata: showing_x_of_y + actors x7 lingue; spec combo-footer-i18n 7/7 |
 | 5 | **Scroll-flick fix** — l'append non deve resettare la posizione | ✅ done | 2026-12-01 | radice REALE: bits-ui selectFirstItem su append — fix veto+anchor in combo-select (vedi Part D RISOLUZIONE); spec arrow/wheel 4/4 |
 | 6 | **Scrollbar verticale sottile sempre visibile** nei popover combo | ✅ done | 2026-12-01 | scrollbar-thin canonica del design system applicata in command-list shared (era no-scrollbar) |
 | 7 | **Censimento findAll()** — quante volte i servizi chiamano findAll, reverse-path alle rotte che la espongono, chi consuma; classificato (legittimi boot-config vs violazioni) — GET ALL è data-breach legalizzato, vietato per costruzione tranne export system RBAC | ⏳ not done | — | audit di governance, output: report nel piano |
