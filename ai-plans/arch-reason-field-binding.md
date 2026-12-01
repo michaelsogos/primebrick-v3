@@ -1516,3 +1516,11 @@ merged, gdpr_request, other — 7 languages.
 5. Anche la branch sdk `feature/nav-derive-entity` NON è un'anomalia (user: "lascia così") — rimosso dal registro debiti
 
 **CONSEGUENZA per la mandate evaluation slice:** l'hook entity-service valuta la transizione per la destinazione reale su ENTRAMBI gli op (delete/restore e bulk) — mai per tipo di op. La destinazione è un fatto del campo, non della route.
+
+### Ledger — read-path interno RISOLTO per precedente esatto (2026-12-01, zero decisioni inventate)
+- Il read delle companion dentro entity-service NON è una scelta aperta: reason-companions.ts:7-8 dichiara le companion "exactly the audit-table precedent" e il precedente è verificato in entity-service.ts:409-440 — `makeTableAuditPort` accede tabelle fixed-shape via entity classe fixed-shape condivisa + `tableName` override su repo.add/findAll
+- Quindi: DUE accessor class interne fixed-shape (vocabolario: uuid+label_key+deleted_at+sort; grafo: condition+value+sort+deleted_at) + `repo.findAll(ShapeClass, { tableName: reasonVocabularyTableName(table,field)/reasonGraphTableName(table,field), filters deleted_at IS NULL })` — i nomi tabella derivano dalle funzioni esportate da reason-companions.ts:38-40
+- ValidationError coperta dal wire come 4xx via sdk (errors.ts:59-67, code "VALIDATION" — la spec richiede solo 4xx)
+- SEMANTICA SLICE (determinata da TIC-23, mai per tipo di op): la destination è un fatto del campo — delete→`{deleted_at: non-null}`, restore→`{deleted_at: null}`; verdict none→reasons key deve essere assente e la write nulla la colonna (repo scrive la colonna reason SEMPRE sulle transizioni watched: reasons[field] ?? NULL); fixed→silent enrichment (server inietta il label_key del fixed, vince su input); ask→key obbligatoria + valore ∈ label_keys delle righe attive il cui uuid ∈ verdict.options, altrimenti coded error e zero writes
+- Estensione meccanica necessaria: `resolveReasonSets`/WriteOptions.reasons deve accettare anche null (nulling transizioni) — `Record<string, string | null>`
+- STOP-GATE rispettato: nessuna implementazione iniziata che non si può chiudere con qualità nella finestra — la slice riparte da qui integra
