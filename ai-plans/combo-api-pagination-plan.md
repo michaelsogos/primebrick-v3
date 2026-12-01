@@ -170,6 +170,13 @@ svelte-check ui+fe 0 errori.
 - Entity-ref: _icon risolta per entita' via NUOVO helper condiviso src/lib/shell/entity-icon.ts (resolveEntityIcon/resolveEntityPluralKey) — EntityRecordSheet refactored per adottarlo (niente duplicazione); footer totalCount + noun plurale derivato dal census moduli (ns = translations_module ?? id, fallback system per BE-owned — dottrina namespace-segregation). Icona assente se l'entita' non ne dichiara (absent data, never invented).
 - GREEN: combo-server-paging 5/5 + elt-filters-parity 13/13; svelte-check pulito.
 
+### Spin-off: curation plural job_schedule it-IT (2026-12-01) — ✅ done
+
+- Ratifica utente: footer usa il plural entity (corretto che nav diverga); MA il valore it-IT di job.entities.job_schedule.plural curato a "Pianificazioni" (da "Pianificazioni Job"). Solo it-IT — le altre 6 lingue mantengono la forma disambiguata fino a curation esplicita.
+- Receipts: translations.mdx "the fix is one UPDATE away"; seed provenance job-handler/db-meta/patches/0003 (mai editare patch shippate → nuova patch UPDATE); cache key pattern translations:i18n:<ns>:<lang>.
+- RED exact-point: translations-curation.spec.ts falliva ("Pianificazioni Job"); patch 20270101230000_job_schedule_plural_it.sql firmata devin-agent, applicata, cache translations:i18n:job:it-IT invalidata.
+- GREEN: 1 passed in 8.9s. Spec file e' il cumulo persistente per future curation regression.
+
 ### Esito TOC group projection + icone differenziate (2026-12-01)
 
 - RED: wire spec (group assente) + browser spec icone — fallivano exact-point.
