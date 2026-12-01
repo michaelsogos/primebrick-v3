@@ -164,6 +164,12 @@ svelte-check ui+fe 0 errori.
 - APERTO — entity-ref wiring: il noun del footer entity-ref richiede il plurale dell'entita' referenziata la cui chiave namespace (system vs modulo) non e' derivabile senza decisione — domanda all'utente.
 - APERTO — TIC icona user per actor combo + candidatura wrapped-comboselect: raccolta evidenze, presentata all'utente.
 
+### Esito TOC icone + entity-ref wiring (2026-12-01)
+
+- RED: spec actor user-icon falliva exact-point; implementata in use-audit-actor-options (_icon user, _icon_color sky-500 come send) + iconField nel UNICO blocco dispatcher — ogni superficie eredita, zero copia-incolla (verificato: nessun debt, la coppia composable+dispatcher e' il meccanismo di uniformita').
+- Entity-ref: _icon risolta per entita' via NUOVO helper condiviso src/lib/shell/entity-icon.ts (resolveEntityIcon/resolveEntityPluralKey) — EntityRecordSheet refactored per adottarlo (niente duplicazione); footer totalCount + noun plurale derivato dal census moduli (ns = translations_module ?? id, fallback system per BE-owned — dottrina namespace-segregation). Icona assente se l'entita' non ne dichiara (absent data, never invented).
+- GREEN: combo-server-paging 5/5 + elt-filters-parity 13/13; svelte-check pulito.
+
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
