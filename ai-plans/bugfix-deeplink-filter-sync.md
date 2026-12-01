@@ -75,7 +75,13 @@ toccano né l'endpoint né il render del combo — verificato: attivazione solo
 con hasUrlFilters=true, il test naviga plain). Debito candidato: la pulizia
 degli attori effimeri dovrebbe coprire le righe audit che li referenziano,
 oppure il census dovrebbe escludere attori non risolvibili a profili vivi.
-DECISIONE UTENTE richiesta — non fixato in questo turno.
+DECISIONE UTENTE (2026-12-01): **NON è un'anomalia — è comportamento ATTESO e corretto**.
+Gli uuid morti sono traccia storica legittima di attori cancellati (in produzione:
+turnover + cancellazione post-disabilitazione, non solo test). Il problema vero è
+la UX della combo (paginazione, search, ordinamento) — programma spostato in
+`combo-api-pagination-plan.md` che include anche il census findAll e lo snapshot
+display_name privacy-compliant. Test elt-filters-parity:195 da riscrivere (scroll+
+search, mai first-N) — registrato come task 8 del nuovo piano. CHIUSA qui.
 
 ## Part B — design della soluzione (da contratto documentato, non inventato)
 
