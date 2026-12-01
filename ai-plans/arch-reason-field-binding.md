@@ -1495,3 +1495,11 @@ merged, gdpr_request, other — 7 languages.
 - Nota semantica: wiring presente anche in restore (transizione watched a NULL) — stessa costruzione, corretto per costruzione
 - NEXT: sdk router parse+forward (`reasons[field]` bracket) → EntityServiceLike signatures → dal entity-service passthrough → mandate evaluation (graph) → anti-orphan → FE merged dialog
 - DEBITO noto: verificare che il delta audit bulk catturi la reason (commento "old→null semantics" in deleteMany — possibile delta sintetico da controllare)
+
+### Ledger — slice plumbing completa ✅ (2026-12-01)
+- sdk: parseReasons bracket `reasons[field]=label_key` fail-closed su delete/restore/bulk-delete/bulk-restore + EntityServiceLike signatures — sdk `c680918` pushed
+- dal: EntityService internal contract + passthrough nelle 4 op + restoreMany wiring simmetrico — dal `fba24ac` pushed; tsc clean entrambi, wiring test 4/4
+- Catena completa end-to-end: wire bracket param → sdk parse → service → repo → SET clause nella stessa UPDATE
+- ANOMALIA MINORE registrata: sdk repo era su branch `feature/nav-derive-entity` (non sequence-revive-docs come gli altri) — stato preesistente dal lavoro nav-derivation; il commit è finito lì. Da riallineare a valle
+- EDGE SEMANTICO APERTO (da decidere utente, non bloccante v1): restore di riga con reason già scritta + re-delete successivo — write-once vs nuova reason; e se restore debba annullare la reason colonna. Ledgerato, nessuna decisione presa
+- NEXT: entity-service MANDATE evaluation (graph rows + engine core + reject missing/foreign coded) → anti-orphan L2 → FE merged dialog → spec GREEN
