@@ -177,6 +177,8 @@ svelte-check ui+fe 0 errori.
 - RED exact-point: translations-curation.spec.ts falliva ("Pianificazioni Job"); patch 20270101230000_job_schedule_plural_it.sql firmata devin-agent, applicata, cache translations:i18n:job:it-IT invalidata.
 - GREEN: 1 passed in 8.9s. Spec file e' il cumulo persistente per future curation regression.
 
+- Estensione x6 lingue (stesso turno, ratifica utente "devi curare tutti"): il principio editoriale bare-noun applicato per lingua — Schedules, Zeitpläne, Programaciones, Planifications, Agendamentos. Nav keys NON toccate: chrome che puo' divergere per design. RED exact-point 6/7 fallivano; patch 20270102000000_job_schedule_plural_bare_x6.sql firmata devin-agent, applicata, 6 chiavi cache invalidate. Singular/title NON curati — fuori scope, segnalato all'utente.
+
 ### Esito TOC group projection + icone differenziate (2026-12-01)
 
 - RED: wire spec (group assente) + browser spec icone — fallivano exact-point.
