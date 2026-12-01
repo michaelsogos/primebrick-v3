@@ -69,6 +69,29 @@ Receipts chiave: build-entity-snapshot.ts:103/129-141 (strict vs fallback `c.pgT
 - label_key pattern scelto: crm.entities.customers_deleted_at_reason.rows.{code} — self-consistent by construction (stored key = translation key); singularization convention seguita best-effort
 - NEXT: null-test SQL translation nel filter compilation layer → zod double-enforcer (delete.single/delete.bulk) + anti-orphan → FE merged-dialog combobox op-confirm-reason (dove la spec E2E va green)
 
+
+### Receipts — null-test SQL translation slice (turno corrente)
+- dal-pg docs/dev-guide/query-dsl.mdx:120-131 — SqlOperator table: IS/IS NOT per NULL/TRUE/FALSE già vocabolario documentato
+- dal-pg src/query/query-builder.ts:244-248 — downstream SQL compilation: IS+null → "left IS NULL" ESATTO; machinery già esistente, zero modifiche necessarie
+- dal-pg src/query/list-filters.ts:108-123 DEFAULT_VALID_OPS (SQL-ish vocab), :68 VALUE_UNCHECKED_OPS, :145-182 translation loop — il compilation layer canonico wire→FilterExpr
+- core src/list-filter-params.ts:82-131 — serializer UI-vocab→wire: contains/startsWith/endsWith→ILIKE patterns; :83-89 skip silenzioso valueless filters (GAP-1: null-test sparisce)
+- core src/columns.ts:269-305 — getOperatorsForColumnType/Column: null tests MAI offerti (GAP-2); entity-meta.ts:561 MetaColumn.nullable derivato esiste per l'offerta column-aware
+- fe FiltersPanel.svelte:367-374 addDisabled, :259-272 addAdvancedFilter value rejection, :546-575 value input template — valueless operators non gestiti (GAP-3)
+- fe use-url-filters-sync.svelte.ts:113-124 — parse direction: ops ignoti cadono in advancedFilters correttamente (null-test roundtrip URL già ok)
+- PROBE empirico (sessione): translateFilterConditions con op "contains"/"IS NULL"/"IS NOT NULL" → ValidationError; op "IS"+value null → FilterExpr corretto — verità acquisita senza teoria
+
+
+### Ledger — null-test SQL translation slice ✅ (turno completato)
+- Vertical end-to-end VERIFICATO sullo stack reale: IS NULL → total 135 esatto, IS NOT NULL → 8 righe esatte nel browser, wire verbatim op senza value param
+- TRE layer nel vertical (non due come stimato): (1) serializer core list-filter-params (skip valueless + no null-test emission) (2) dal translateFilterConditions (valid ops + normalizzazione IS/IS NOT+null — downstream query-builder già esatto) (3) **zod ListFilterConditionSchema service-side — scoperto SOLO dalla prova del 9** (400 filters.0.value) — value optional + superRefine fail-closed (value required unless null-test)
+- core: 41/41 columns+params tests, suite 289 passed; dal: 12/12 list-filters, regression 971/971; svelte-check 0/0
+- FE FiltersPanel: null-test → no value input, addEnabled su solo campo, summaryValue vuoto, committed row rendering pulito
+- DEBITO SCOPERTO (preesistente, non del turno): doppia navigazione deep-link consecutiva in-app → use-url-filters-sync riparse con id url-filter-N che ripartono da zero → each_key_duplicate crash in FilterBar — qualsiasi coppia di deep-link lo innesca, non specifico dei null-test. DA PIANIFICARE
+- DEBITO SCOPERTO: ListFilterConditionSchema duplicato verbatim in crm E ai (vendored scaffolding) — fix applicato a entrambe, ma la duplicazione è drift-invitante — candidato consolidamento sdk
+- INCIDENT in-turno risolto: check-standards violazioni nei miei spec (ext-json wire reads + wait budget) bloccavano il BOOT del dev server FE (predev gate — enforcement funzionante); fixati + lint EntityRecordSheet op unused; gate verde
+- NOTE: docs/dev-guide/_extracted in core dirty preesistente non committato (non mio, lasciato); ui non toccato in questo turno
+- NEXT: zod double-enforcer delete (reason obbligatoria service-side) + anti-orphan → FE merged-dialog combobox op-confirm-reason (dove la spec E2E va green)
+
 ## ▶ RESUME STATE (updated 2026-11-30 end of session)
 
 **Done**: task 7 RED spec · 8a core engine · 8b COMPLETO (decorator+validazione, derivazione meta, factory, reflection-marker pipeline b2) · 8c-part-1 CRM wiring + DDL patch firmata+applicata — DB reale verificato (2 tabelle companion+audit, colonna customer). Anomalia pipeline risolta con decisione utente (b2 runtime-cascade, niente codegen).
