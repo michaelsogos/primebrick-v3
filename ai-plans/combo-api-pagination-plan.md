@@ -19,19 +19,25 @@ Every turn, in this order, NO EXCEPTIONS:
 | sdk src/http/entity-router.ts:808-822 | audit-actors route: `handler: async () => ({ items: await service.auditActors() })` — zero query params | pagination/search contract must be added HERE |
 | ui src/lib/components/combo-select/combo-select.svelte:679-703 | render window machinery exists: INITIAL_RENDER_LIMIT 50, RENDER_CHUNK 50, client infinite scroll, `onLoadMore` hook documented for server-paged consumers; re-window NEVER on options identity (scroll-position defense) | the building blocks exist — the vertical wires them to real server paging; the flick means the defense leaks somewhere (verify mechanism, cmdk re-filtering suspect) |
 | CGUE C-484/24 (18.6.2026) + art. 4 co. 2 St. Lav. + art. 2220 c.c. + art. 17(3)(b)(e) GDPR | audit authorship retention is lawful: work-tool byproduct, not surveillance; erasure yields to legal obligation/legal claims; 10y business records canonical | legal basis for the display_name snapshot design and the two compliance docs — full analysis in website-landing-value-props.md |
+| dal-v3 docs/ai/dal-testing.md (Test-DB convention MANDATORY) | Vitest + REAL PostgreSQL no mocks; test tables lifecycle-owned — dropped by the same suite's teardown, never left on shared dev DB; TRUNCATE RESTART IDENTITY CASCADE between tests | the RED spec owns its fixture table lifecycle |
+| dal-v3 docs/dev-guide/api-reference.mdx:945 | distinctAuditActors documented contract: entity → Promise<{value,label}[]> — no paging/search | docs are the contract: extending the signature REQUIRES updating this mdx in-turn |
+| dal-v3 src/entity/entity-service.ts:109-125 | ListQuery contract: search/page/page_size in — {items,page,page_size,total:bigint} out | the census wire envelope mirrors the list contract for uniformity |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-01 | sed repository.ts:1851-1915 | census reads MAIN table not audit partitions — scalability concern revised: bounded by entity rows, not history | union query verbatim in receipts | paging/search/ordering contract design |
-| 2026-12-01 | error-context yaml elt-filters-parity:195 | popover renders raw uuids `01a1cc13...` — dead e2e actors sort first (digit-prefixed, ASCII before letters) | snapshot in test-results | ordering groups task |
+| 2026-12-01 | error-context yaml elt-filters-parity:195 | popover renders raw uuids — dead e2e actors sort first (digit-prefixed, ASCII before letters) | snapshot in test-results | ordering groups task |
+| 2026-12-01 | vitest audit-actors-census pre-fix | RED exact 5/5 failed — ordering/pagination/search assenti | run output | implementazione 3 layer |
+| 2026-12-01 | vitest audit-actors-census post-fix + regression | GREEN 5/5 + regression dal 976/976 (1 oracolo stale aggiornato al nuovo contratto) + tsc dal/sdk puliti | run output | prova del 9 |
+| 2026-12-01 | playwright audit-actors-census.spec.ts (fe) | PROVA DEL 9 verde 3/3 in 10.2s — envelope paginato + ordering groups + search server-side attraverso il gateway reale con sessione utente | run output | ledger+commit |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-01 / multi-turn
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | **Sorting 3-group nel census audit-actors** — CASE WHEN computed group (1=resolved display_name, 2=unresolved non-uuid fictitious writers, 3=unresolved uuid) + `ORDER BY gruppo ASC, label ASC` — soluzione utente ratificata, funziona identica con search (WHERE prima di ORDER BY) | ⏳ not done | — | requisito utente, non negoziabile |
-| 2 | **Contratto paginazione+search server-side su audit-actors** — page/page_size/total + search term; verificare prima cosa già esiste nei list endpoint standard per uniformità | ⏳ not done | — | debito mio: endpoint senza paging né search |
+| 1 | **Sorting 3-group nel census audit-actors** | ✅ done | 2026-12-01 | CASE WHEN grp + ORDER BY grp,label — repository.ts; provato dal-spec 5/5 + wire 3/3 |
+| 2 | **Contratto paginazione+search server-side su audit-actors** | ✅ done | 2026-12-01 | envelope {items,page,page_size,total} dal→service→router; search ILIKE su label+value; api-reference.mdx aggiornato |
 | 3 | **Combo-select: wiring server-paged reale** — consumer compone onLoadMore; pre-buffer quando l'ultima pagina caricata diventa visibile (raffinamento del -20: la latenza non deve mai far toccare il fondo); append senza flick | ⏳ not done | — | machinery render-window già esiste |
 | 4 | **Footer sticky nel popover** — "Stai visualizzando x di y {plural entity}" — copy in tutte le 7 lingue | ⏳ not done | — | requisito utente |
 | 5 | **Scroll-flick fix** — l'append non deve resettare la posizione; verificare il meccanismo empiricamente (sospetto re-filtering cmdk su options identity) | ⏳ not done | — | bug osservato da utente |
