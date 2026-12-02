@@ -1859,3 +1859,38 @@ parametro authoring sul decorator — mixing FE-facing/data model, corretta
 dopo due round di TIC leggendo translation-key-convention.md che avevo saltato;
 (2) restart be falliti silenziosamente due volte (path dev-stack sbagliato:
 vive in scripts/) — verificato empiricamente prima di incolpare la migration.
+
+## TIC-28 — task 8e sweep census (2026-12-02, sessione corrente)
+
+Task 8e ratificato dall'utente come prossimo task. Censimento empirico pre-sweep:
+
+- `grep entities/customer + DELETE` su tutte le spec: SOLO crm-delete-reason.spec.ts:17 — già allineata (passa reasons)
+- UI delete flows su pagina customers: crm-delete-reason (allineata) + sequences.spec.ts — ma sequences colpisce l'entity `sequence` (bulk-delete /entities/sequence/bulk-delete:1154), NON customer — falso positivo
+- **entity-crud-lifecycle.spec.ts:8-12,46** — "customer: full lifecycle" — crea, legge, aggiorna, **soft-delete, restore, soft-delete di nuovo** un customer. Candidato primario alla collisione mandate: il soft-delete senza reasons ora è un coded error
+- delete-undo-warning 3/3 GREEN spiegato: i test 1-2 aprono il dialog customer ma non confermano mai la delete (asseriscono copy e basta); test 3 purge role_mapping — purge immune per costruzione
+- candidati deletion-filter: deletion-filter-persist + job-triggers-deletion-filter — esercitano il filtro deleted/non-deleted su customer, plausibile che cancellino righe
+
+### Procedura sweep ratificata
+RED = esecuzione del set candidato sullo stack reale: i fallimenti causati dal mandate sono l'evidenza. Fix conscio per-spec: passare un reason dove la delete è parte del flusso asserito; la scelta purge-vs-reason è per-spec documentata nel ledger. Docs: entity-confirm-dialogs.mdx stale su tre conti (tail undo-warning rimossa, anatomia capture PrimeField, identità record display_name) — correzione nella stessa slice.
+
+## TIC-29 — 8e sweep: confound risolto, decomposizione a turni (2026-12-02, sessione corrente)
+
+Workflow riletto (docs/ai/workflow.md — re-read obligation per-turn). Utente ratifica: procedere **a turni**, non tutto insieme.
+
+### Verità empirica verificata — esperimento a 3 braccia controllato
+| Braccio | Esito | Prova |
+|---|---|---|
+| deletion-filter-persist isolata (vite freddo) | 6/6 FAIL login input | riproducibile |
+| delete-undo-warning controllo stesso momento | 3/3 PASS | login funziona — diagnosi "session-boot bug" **SBAGLIATA** |
+| deletion-filter-persist a vite caldo | **5/6 PASS** | i fallimenti erano artefatto vite cold-compile: gli edit FE invalidano il grafo, il primo hit paga 5-20s transform, login input timeouta a 5s. NESSUN bug prodotto |
+
+**Confessione metodo**: la diagnosi "session-boot bug" era una catena causale inventata da correlazione (console rumorosa utente + spec fallite). Proposto persino un pivot su un bug inesistente. Regola appresa: sweep mai a vite fredda dopo edit FE; controllo sempre prima di attribuire cause.
+
+### L'unico fallimento reale residuo
+`deletion-filter-persist › page size survive reload` — atteso "50" ricevuto "25", dropdown ancora aperto. NON collegato al mandate. Candidati: flake timing nel test, cluster preesistente ledger :1646, regression vera. **Attribuzione = turno 1.**
+
+### Decomposizione 8e a turni (ratificata implicitamente dall'utente — "procedi a turni")
+- **Turno 1**: attribuzione page-size failure (pre-esistente? flake? regression?) — verifica empirica, poi decisione utente se piano separato
+- **Turno 2**: sweep mandate a vite caldo — entity-crud-lifecycle è il candidato primario (soft-delete customer ×2 senza reason); RED pulito, poi fix conscio per-spec (reason nel flusso vs esenzione documentata)
+- **Turno 3**: docs — entity-confirm-dialogs.mdx stale su tre conti (undo-warning tail rimossa, anatomia capture PrimeField+label, identità record display_name template). Punti già mappati: :27 tabella DeleteDialog, :97-99 esempio renderizzato, :105 derivazione recordName, :151 "keep it alive"
+- **Turno 4**: ledger finale + commit + push + chiusura task 8
