@@ -1612,3 +1612,55 @@ merged, gdpr_request, other — 7 languages.
 3. Boot crm: degraded auto-remediato osservato prima del fix pin — dopo il fix boot pulito ma la registration failure (anomalia 1) tiene il servizio stale sul gateway.
 
 **Prossimo passo**: decisione utente su (a)/(b) naming graph → poi GREEN spec + prova del 9.
+
+### TIC-26 — VERTICAL ROUTE SLUGS per entità derivate (user direction 2026-12-02)
+
+**Census pattern route attuali (empirico — sdk nav-declaration.ts + derive-entity-nav.ts):**
+- root list: `/{module}/{table}` — `/crm/customers` (kind:"list")
+- settings dict: `/{module}/settings/{table}` — `/crm/settings/customer_types` (kind:"dict")
+- create/detail: `/crm/customers/create` | `/crm/customers/[uuid]`
+- sequences: `/crm/settings/sequences` — flat, plurale semplice, RESTA COSÌ (system entity senza owner — non ha binding da cui derivare verticalità)
+- audit: NESSUNA pagina standalone — la superficie audit è il detail-sheet accordion + subroute API `/customer/:uuid/audit` — non toccata da questo design
+- namespaces multi-segmento esistono già: `/system/job/job-schedules` — la verticalità è un precedente piattaforma, non una novità
+- enforcement R1 (sdk `nav-declaration.ts:237`): dict/list route leaf DEVE essere plurale (`pluralize.isPlural`) — registration rifiuta altrimenti
+
+**Entità derivate by-construction censite**: audit tables (no page), sequences (flat, senza owner), reason companions (il problema). config_entries = dev-defined per ereditarietà, NON derivate — fuori scope.
+
+**RATIFICATO (a)**: tabella graph plurale `customers_deleted_at_reason_graphs` (dottrina tables=plural — indipendente dalle route). entityName API resta singolare.
+
+**PROPOSTA route verticale (da ratificare)**: `/crm/settings/{ownerTable}/{field}/{companionKind}` —
+es. `/crm/settings/customers/deleted_at/reasons` + `/crm/settings/customers/deleted_at/reason_graphs`.
+- ordine owner→field→kind è l'UNICO che passa R1 as-is (leaf plurale); l'ordine alternativo (kind→field) finirebbe in `deleted_at` singolare → rifiutato
+- il path racconta la semantica per segmenti invece di condensarla in uno slug mostro
+- scala a N binding @ReasonOf per entità, zero collisioni cross-entity (primo segmento = owner)
+- meccanica: DomainService espone reasonCompanionFacet (owner table/field/kind — markReasonCompanion già marca), deriveEntityNav deriva il path verticale BY CONSTRUCTION per entità marcate — enforcement: flat slug impossibile per companion, verticale impossibile per non-companion
+- la route entry `{route, kind:"dict", entity}` è già shape-free — nessuna modifica FE routing, solo la derivazione nav
+- CONSEGUENZA spec: il test naviga `/crm/settings/customers/deleted_at/reasons` (aggiornare)
+
+### TASK SEPARATO — regression harness: contaminazione schema-domain cross-file (2026-12-02)
+
+**Il sintomo**: `npx bun test` nel dal fallisce con 143 fail / 841 test — errori `entity targets schema "crm"|"job" which is outside the declared domain [public]` in file come column-constraints/type-matrix. Ogni file passa ISOLATO (158/158), la suite intera fallisce.
+
+**La causa meccanica (ipotesi da verificare in TIC)**: `configureSchemaDomain` è STATO GLOBALE del processo. Qualche file di test configura il dominio `["public"]` (o lo resetta) e un ALTRO file — caricato dopo nello stesso processo bun — risolve entità pinnate `crm`/`job` contro quel dominio. L'isolamento del dominio tra file non esiste per costruzione: il primo file che chiama configureSchemaDomain avvelena il pozzo per tutti gli altri. Il bootstrap corretto è per-file (setup.ts riconfigura il dominio atteso prima di ogni file) oppure il dominio di test deve essere un superset che include tutti gli schema usati nei test.
+
+**Fatto chiave di causalità**: identico fail count con il diff companion stashed → preesistente al lavoro reasons. Il sospetto utente: potrebbe auto-risolversi se la contaminazione era innescata dalle entità companion sintetiche pinnate "public" (il bug del pin già fixato in b68e916) — DA VERIFICARE empiricamente: se la suite torna verde dopo b68e916 il task si chiude senza lavoro; altrimenti TIC dedicata.
+
+**Anomalia collaterale ledgerata**: le partizioni audit del grafo mantengono il nome pre-rename (`customers_deleted_at_reason_graph_audit_p*`) — RENAME TABLE non rinomina le partizioni figlie; il partition-maintenance potrebbe derivare nomi attesi dal nuovo parent. Funzionalmente inerte (le write passano dal parent), drift cosmetic da valutare.
+
+### TIC-26 CHIUSA — slice surfacing GREEN end-to-end (2026-12-02)
+
+**Esito prova del 9 (spec su stack reale, Chromium vero)**:
+- test 3 `the API double-enforces the pair` — PASS: mandate enforcement sopravvive al rename plurale
+- test 4 `the reason companions are canonical dict entities` — PASS: meta+list su entrambe le companion, pagina dict renderizza le righe seed al path verticale `/crm/settings/customers/deleted_at/reasons`
+- test 5 `orphan-protected` — PASS: bulk-delete dell'intero vocabolario attivo → 400 con `internal_code === "ERR14"`, zero righe perse
+
+**Gap chiusi in questa slice**:
+1. ERR14 `ReasonOrphaningError` — il throw anti-orphan era plain ValidationError (gap contro il proprio docblock "coded and atomic"): ora coded stable, wire `urn:primebrick:err14` HTTP 400, mapper sdk dedicato. Precedente: PageSizeExceededError/ERR13.
+2. Schema-pin fix: companions NON devono pinnare tableSchema — eager resolution a class-load precede configureSchemaDomain e cuoce "public" (era la causa del boot-degraded); fix in b68e916.
+3. R1 plural-leaf: tabella grafo plurale `customers_deleted_at_reason_graphs` + path verticale — registration crm accettata (verificato in be.log 11:38).
+4. i18n seeds: nav leaves + column labels delle companion non esistevano (chiavi grezze in sidebar/header) — patch `20261202123000_seed_reason_companion_translations.sql` 54 righe × 6 lingue, copy da precedente dict (account_kind/customer). COPY DA RATIFICARE dall'utente: nav "Deletion reasons" / "Deletion reason rules" (e traduzioni).
+5. Spec fix (errori miei): locator righe = `dict-row-drag` testid (le dict row sono grid div, non `tr`); asserzione codedness su `internal_code` (il canale machine-readable vero — `type` è URL categoriale generico).
+
+**Regression harness NON auto-risolto**: 143 fail identici anche dopo rename+pin-fix — la contaminazione cross-file è indipendente dal lavoro reasons, confermato empiricamente. Resta il task separato sopra.
+
+**Commits**: dal f287fe8, sdk 1a64e2c, us-v3 45aa729 (+seed patch pending), fe e2597d1. Cleanup: rimossa directory spazzatura `...sql b` (vuota, artifact accidentale, mai in manifest).
