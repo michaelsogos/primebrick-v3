@@ -1719,3 +1719,143 @@ E. spec GREEN full file (5/5) + prova del 9 browser + ledger/commit/push
 **Fix meccanico spec** (non contrattuale): il test RED cercava la riga cancellata senza attivare `entity-deletion-filter-deleted` — impossibile per costruzione dato che lo stesso test asserisce la riga assente dalla live list. Aggiunto lo switch di vista + reset filtro.
 
 **Debito saldato**: probe temporanea rimossa (temp-files rule).
+
+
+---
+
+## TASK 8f — reason capture as a LABELED PrimeField (TIC 2026-12-02, awaiting ratification)
+
+**User direction (verbatim)**: "quando c'è una reason da mostrare questa sia
+dentro al nostro wrapper PrimeField, lo scopo è di dargli una LABEL come nei
+form […] nelle dialog border che la montano. […] dobbiamo definire il nostro
+standard uguale per tutti sempre valido 'Seleziona un motivo per questa
+operazione', che tramite authoring (immagino sui meta) il dev può cambiare con
+una sua label_key, ma altrimenti il nostro default!"
+
+**Requirement recovered (the user asked)**: LA DOMANDA TRADOTTA — plan :175
+"an L2 enumerator vocabulary answering the branch question ('why are you
+deleting the customer?')" + :183 "the delete confirm becomes 'sure? + why?'
+atomically". The question was always contractual — today it renders ONLY as
+the combobox placeholder, never as a label.
+
+### Receipts (doc:line verified this turn)
+- ui src/lib/components/forms/prime-field.svelte:1-25 — PrimeField: standalone
+  field-row wrapper for controls NOT inside superforms FormField; anatomy
+  stacked/inline, label + required * + help tooltip; control snippet receives
+  `id` and MUST apply it (label-for wiring)
+- ui combo-select.svelte:88/841-843 — ComboSelect accepts `id?: string` and
+  applies it on the combobox trigger div (role=combobox) — PrimeField-compatible
+- fe src/lib/entity-list/EntityOpConfirmHost.svelte:55-71 — today: bare
+  ComboSelect + placeholder only, NO label
+- dal entity-decorators.ts:226-230 — `@ReasonOf("fieldProp")` takes ONLY the
+  field name today; no authoring channel for capture copy
+- dal column-constraints.ts:197-202 — reverse facet derives
+  `reason_capture: { record_reason_field }` on the parent column — the served
+  channel where an authored label_key would ride (additive)
+- core entity-meta.ts:920-922 — `reason_capture` facet shape: record_reason_field
+  only — extension point documented "class-fact derived, never authored by hand"
+- DB probe: `app.common.op_confirm_reason_placeholder` seeded in
+  public.translations 7 languages ("Select the reason…" / "Seleziona il motivo…")
+- fe docs/dev-guide/components/entity-confirm-dialogs.mdx — STALE: documents
+  the unconditional undo-warning tail removed by bugfix-delete-undo-warning;
+  correction owed regardless of this task
+
+### TIC CORRETTA (user correction 2026-12-02 — "analisi pigra e sbagliata nella parte che conta")
+
+**User correction verbatim**: "no mischi fe facing con data model — serve meta,
+ma hai mai visto label_key hardcoded nel codice?" + "(a) LA DOTTRINA — non si
+lascia indietro nessuno, locales sono parte del prodotto!" + "(b) lascialo il
+placeholder".
+
+**Errore confessato**: avevo proposto un parametro authoring
+`@ReasonOf(field, { capture_label_key })` — hardcoding di una chiave i18n nel
+data model, contro ogni convenzione della piattaforma. Mai esistito un
+label_key hardcoded: le chiavi sono SEMPRE composte per convenzione
+dall'identita dell'entita, la copy e sempre dato seedato.
+
+**Receipts dottrinali (doc:line — la risposta era gia scritta)**:
+- fe docs/ai/translation-key-convention.md — sez.3: le chiavi si COSTRUISCONO
+  da translationKey, mai hardcoded; sez."Never a phase 2": TUTTE E 7 le lingue
+  nella stessa patch, sempre — "an imperfect human-grade translation beats a
+  raw key, the fix is one UPDATE away" (la copy la scrivo io completa, non si
+  ratifica lingua per lingua); enforcement: snake_case singular ovunque
+- fe src/lib/i18n/index.ts:76-86 — layered dict: static app.* EN floor ->
+  fetched en-GB -> current lang; `$t(key)` rende la raw key quando manca
+  ovunque -> il sentinel per il fallback e il compare con la chiave stessa
+- fe VersionHistoryPanel.svelte:332 — precedente composizione FE:
+  `${entities_ns}.entities.${i18nEntity}.fields.${field}` con fallback
+- sdk derive-entity-nav (ledger 8d) — precedente composizione SERVER-side:
+  la nav key `{module}.{table}.nav` composta per convenzione e servita;
+  il dev customizza seedando translations per la chiave convenzionale
+- core entity-meta.ts:69-99 — gli unici label_key authored esistenti
+  (actions chrome) sono comunque chiavi convenzionali nel namespace del
+  modulo, mai stringhe arbitrarie
+
+### Design FINALE proposto (post-correzione)
+1. **Default platform**: chiave `app.common.op_confirm_reason_label` — patch
+   public.translations TUTTE E 7 le lingue + en-GB fallback statico FE (come
+   il placeholder). Copy it-IT verbatim utente: "Seleziona un motivo per
+   questa operazione" — le altre 6 le scrivo io seguendo il tono delle
+   translation esistenti (dottrina: complete at birth, fix one UPDATE away)
+2. **Override del dev — zero authoring, pura convenzione**: il dal compone
+   nella derivazione la chiave per-binding
+   `{ns}.entities.{translation_key}.fields.{parent_field}.reason_label`
+   e la serve nel facet `reason_capture.capture_label_key` (mirroring del
+   precedente nav-key composta server-side). Il dev customizza SEEDANDO le
+   translations per quella chiave nel suo modulo — la chiave e "la sua"
+   perche vive nel suo namespace, non perche la inventa
+3. **Fallback FE**: l'host traduce la chiave servita; se risolve raw key
+   (non seedata) cade sul default platform. Compare-sentinel, precedente
+   documentato in i18n/index.ts
+4. **Anatomia**: PrimeField stacked — label sopra tradotta + required * +
+   ComboSelect control con id wiring; placeholder invariato; banner
+   irreversibilita resta ultimo nel body
+5. Doc `entity-confirm-dialogs.mdx` corretta nella stessa slice (tail
+   undo-warning stale + anatomia capture)
+
+### RATIFICA UTENTE (2026-12-02, verbatim) — shape finale
+
+```ts
+// customer.meta.ts — meta authoring (mai data model)
+reason_questions: {
+  deleted_at: "crm.customer.delete_reason_capture_label"
+}
+```
+
+Valore stringa diretto, niente oggetto nested — "semplifica!!!!!". Il dev autora
+nel .meta.ts (FE-facing layer), la chiave e sua nel suo namespace, translations
+seeded da lui. Il facet served reason_capture.capture_label_key la trasporta;
+assente -> FE cade sul default platform app.common.op_confirm_reason_label.
+Customer non autora override: usa il default — il canale override e coperto
+dalla derivazione (dal unit test), il default path e coperto e2e.
+
+### TASK 8f CHIUSURA (2026-12-02) — LA DOMANDA TRADOTTA GREEN 5/5
+
+**Spec**: crm-delete-reason.spec.ts estesa nel test 1 (mai nuovo file) — label
+visibile con copy ratificato (6 lingue regex), mai raw dotted key, required *,
+wiring label-for/id. RED confermato al punto esatto (combobox presente, label
+assente) PRIMA di qualsiasi implementazione. GREEN: test 1 in 19.3s, full spec
+**5/5 in 50.1s** sulla stack reale.
+
+**Implementazione**:
+- core entity-meta.ts — facet reason_capture.capture_label_key + authored
+  meta reason_questions?: Record<string,string> (additivi, documentati)
+- dal column-constraints.ts — derivazione porta la chiave authored nel facet
+  verbatim quando presente; customer non autora: default platform
+- fe use-entity-op — il capture trasporta capture_label_key dalla facet
+- fe EntityOpConfirmHost — PrimeField wrap: label risolta (override se servita
+  E tradotta, altrimenti default; sentinel compare documentato i18n/index.ts),
+  required, control snippet con id wiring; placeholder invariato
+- be patch 20270102120000 — app.common.op_confirm_reason_label 7 lingue una
+  patch + fallback statico en-GB FE; migration applicata verificata nel log
+
+**Copy (mia, dottrina complete-at-birth)**: en "Select a reason for this
+operation" / it "Seleziona un motivo per questa operazione" (verbatim utente)
+/ fr "Selectionnez un motif pour cette operation" / es / de / pt — fix one
+UPDATE away se qualcuna non piace.
+
+**Errori di metodo confessati questa sessione**: (1) proposta iniziale con
+parametro authoring sul decorator — mixing FE-facing/data model, corretta
+dopo due round di TIC leggendo translation-key-convention.md che avevo saltato;
+(2) restart be falliti silenziosamente due volte (path dev-stack sbagliato:
+vive in scripts/) — verificato empiricamente prima di incolpare la migration.
