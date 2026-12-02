@@ -1894,3 +1894,27 @@ Workflow riletto (docs/ai/workflow.md — re-read obligation per-turn). Utente r
 - **Turno 2**: sweep mandate a vite caldo — entity-crud-lifecycle è il candidato primario (soft-delete customer ×2 senza reason); RED pulito, poi fix conscio per-spec (reason nel flusso vs esenzione documentata)
 - **Turno 3**: docs — entity-confirm-dialogs.mdx stale su tre conti (undo-warning tail rimossa, anatomia capture PrimeField+label, identità record display_name template). Punti già mappati: :27 tabella DeleteDialog, :97-99 esempio renderizzato, :105 derivazione recordName, :151 "keep it alive"
 - **Turno 4**: ledger finale + commit + push + chiusura task 8
+
+## TURNO 1 — attribuzione page-size failure COMPLETATA (2026-12-02)
+
+Verifica empirica eseguita, verdetto: **REGRESSIONE VERA** — decisione utente richiesta.
+
+| Ipotesi | Esito | Evidenza |
+|---|---|---|
+| flake timing | ESCLUSA | 3/3 fallimenti deterministici con --repeat-each=3 |
+| regression da display-name threading (oggi) | ESCLUSA | diff committato puramente additivo (23 insertions), path pagination mai toccato |
+| preesistente-mai-funzionato | ESCLUSA | la spec è nata col fix stesso (`0438cd1 fix(list): page, page size, connector + search survive reload`) — la disciplina repo esige GREEN prima del commit; ultima modifica solo timeout-sweep 2026-11-22 (`f723f26`) |
+| **REGRESSIONE** | **CONFERMATA** | il test passava alla nascita, ora fallisce deterministico |
+
+### Sintomo preciso
+Dopo reload: la PAGINA persiste (assertion status passa) ma la SIZE torna 25 — meccanismi shared in useEntityList: write-effect corretto (`void _state.pageSize` presente :413), restore corretto (:363-370), gating meta-default corretto (`!pageSizeRestored` :485). Ispezione non basta — serve bisect.
+
+### Prime suspect (git log useEntityList)
+- `e12088b` — deep-link filter sync replace semantics + client-side re-parse (il ledger :89 documenta già debito scoperto in quest'area: doppia navigazione deep-link → each_key_duplicate crash)
+- `0491b7d` — widget parity + visibility prefs v3
+
+### Dettaglio anomalo non spiegato
+Error-context mostra dropdown size `data-state="open"` DOPO il reload — impossibile in DOM fresco; suggerisce che lo stato open del dropdown sia esso stesso persistito/ripristinato, o che il reload sia avvenuto mentre il menu era aperto e il ripristino riapre qualcosa. Da investigare nel bugfix.
+
+### Decisione richiesta all'utente
+La regressione NON riguarda reasons/mandate — perimetro separato. Opzioni: (a) nuovo piano bugfix-list-persistence-regression dedicato (consigliato — bisect + fix + la spec ESISTE GIÀ come RED: è il test che fallisce), (b) piegare dentro 8e come turno extra. Il turno 2 di 8e (sweep mandate a vite caldo) resta in coda indipendente.
