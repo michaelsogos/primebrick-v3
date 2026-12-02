@@ -1702,3 +1702,20 @@ B. dal: derivazione reverse-facet in column-constraints.ts (map inversion mirror
 C. fe: runEntityOp — detect binding → lazy GET graph+vocab → evaluate (core engine) → merged dialog combobox required (`op-confirm-reason`) → payload `reasons` → refresh; test 2 verifica form exclusion empirica prima di scrivere codice
 D. badge: verifica che il type badge risolva label_key via i18n — se no, gap piccolo da chiudere
 E. spec GREEN full file (5/5) + prova del 9 browser + ledger/commit/push
+
+### SESSIONE 2026-12-02 (sera) — TASK 8d COMPLETATO — SPEC 5/5 GREEN sullo stack reale
+
+**Esito**: `crm-delete-reason.spec.ts` **5/5 PASSED (49.6s)** — l'intero contratto @ReasonOf delete-reason è provato end-to-end: (1) merged dialog chiede il PERCHÉ — combobox required, opzioni tradotte, confirm gated finché non scegli, motivo che atterra sulla riga come label_key verbatim + badge tradotto; (2) colonna mai nei form; (3) double-enforcement API; (4) companion dict canoniche al path verticale; (5) orphan-protection ERR14.
+
+**Catena implementativa chiusa**:
+- core `MetaColumn.reason_capture?: { record_reason_field }` (mirror `datetime_iana_toggle`)
+- dal derivazione reverse-facet in column-constraints.ts — test unit 159/159 nella suite mirata
+- fe `runEntityOp`: detect binding dalla meta → lazy GET graph+vocab via convenzione `{entity}_{field}_reasons|_reason_graph` → core engine (`matchReasonGraphRow`+`resolveReasonVerdict`) sullo stato destinazione → verdict none/fixed/ask (fixed silent, ask → combobox required nel merged dialog; bulk = intersezione constraint per-row, vuota → none mai deadlock) → payload `reasons[deleted_at]=<label_key>` bracket-notation su default delete/restore/bulk
+- dialogs (ui DeleteDialog + fe Restore/BulkDelete/BulkRestore): estensione generica confirm-with-input — `children?: Snippet` + `confirmDisabled?: boolean`
+- `EntityOpConfirmHost`: snippet shared `reasonInput` wired nei 6 branch — ComboSelect valueField/labelField `label_key` con `isLabelTranslated` (display tradotto, submit raw key) + placeholder i18n `app.common.op_confirm_reason_placeholder`
+- be patch `20270102100000_i18n_op_confirm_reason.sql` — 7 lingue nella stessa patch (dottrina never-phase-2) + fallback en-GB fe
+
+**ROOT CAUSE finale del RED persistente** (debug empirico con probe network-instrumented): la valutazione non partiva perché `useRowActions`/`useBulkActions` ricostruiscono una meta MINIMALE per l'invoker (`{actions, entities_ns, uid}`) scartando `columns` — anche se il wiring ELT passava già il getter `columns` ai composable. Fix di una riga in ciascun composable: inoltrare `columns` nella meta ricostruita. Causa strutturale, non un bug di logica della feature.
+**Fix meccanico spec** (non contrattuale): il test RED cercava la riga cancellata senza attivare `entity-deletion-filter-deleted` — impossibile per costruzione dato che lo stesso test asserisce la riga assente dalla live list. Aggiunto lo switch di vista + reset filtro.
+
+**Debito saldato**: probe temporanea rimossa (temp-files rule).
