@@ -1580,3 +1580,35 @@ merged, gdpr_request, other — 7 languages.
 2. spec RED→GREEN: test 4 crm-delete-reason.spec.ts già RED esatto — non serve riscrivere; purga non bloccata (righe inattive) già coperta dal-level
 3. prova del 9: test 4 GREEN sullo stack + list vocabulary servita
 4. ATTENZIONE anti-orphan già nel write path: delete vocabulary via route → evaluateReasonAntiOrphan scatta per costruzione
+
+#### Receipts companion-surfacing (doc:line — TIC completata 2026-12-02)
+
+- `primebrick-v3-sdk/docs/dev-guide/api-reference.mdx:1622-1656` — `EntityRouteDecl` contract: `entityName`/`service`/`permissions` (presence registers the route)/`meta`/`schemas` validators/`nav:false` opt-out/`spec`. The factory emits exactly this shape (structural — dal cannot import the SDK type).
+- `primebrick-v3-sdk/docs/dev-guide/api-reference.mdx:1259-1261` — `dict` facet is RUNTIME-INJECTED on served meta when the entity class carries `@Dict` → drives `kind:"dict"` page archetype + settings nav leaf. Synthesized companions extend `DictEntityBase` (carries `@Dict()`) → facet+nav derivano per costruzione, ZERO nav contribution needed.
+- `primebrick-v3-sdk/docs/dev-guide/entity-router.mdx:16-38` — 12 actions declared by permissions; `meta.actions` derived from registered ops.
+- `primebrick-dal-v3/docs/dev-guide/entities.mdx:15-24` — doctrine: decorators derive at meta/enforcement layer, never columns — companion derivazione è la stessa macchina dell'audit-table precedent.
+- `primebrick-dal-v3/docs/dev-guide/sequences.mdx:8` — `sequence` is a builtin entity served on the module schema — il mount channel ratificato (Q4-a).
+- `primebrick-dal-v3/src/builtin/builtin-register.ts` — Symbol.for seam, register-by-id (hot-reload replace); factories invoked by `makeServiceRoutes` with `{actor, schemas}`.
+- `primebrick-v3-sdk/src/http/service-routes.ts:144-158` — `makeServiceRoutes` merges `builtinEntityDecls(input.schemas)` — mount by construction.
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:110-132` — dict leaf auto under `${primary}/settings/${table}`, label `${module}.${table}.nav`, route `{route, kind:"dict", entity}`.
+- `primebrick-dal-v3/src/entity/domain-service.ts:102-116` — `dictFacet`/`tableName` getters on DomainService — nav derivation reads them from `decl.service`.
+- `primebrick-be-v3/AGENTS.md:363-400` — RBAC closed grammar `{scope}.{action}.{qualifier}`; scope multi-segment legit; reads `read.single|all|audit`, writes per-verb; service-action `{scope}.{verb}` for non-reserved verbs (→ `reasons.write` valid).
+- crm precedent: `customer_type` decl (`crm/src/controllers/http/entities-route.ts:228-251`) — full op set, `meta`+`list`+`get`+`create`+`update`+`delete`+`restore`+`bulkDelete`+`bulkRestore`+`bulkUpdate`+`audit`; write DTO: `code` required-on-create immutable-on-update, `sort` int default 0, `label_key` optional ≤100 (vocab: required — è la label), version on update.
+- `resolveEntitySchema` (dal `schema-domain.ts:108`): `tableSchema` pin ?? domain primary — companions ereditano l'owner `tableSchema` quando pinned, altrimenti domain primary (= "crm").
+
+**End-user spec contract (RED — extends `crm-delete-reason.spec.ts`)**: meta+list served on both `customer_deleted_at_reasons` + `customer_deleted_at_reason_graph`; dict meta carries the facet + actions; the settings dict page renders rows; orphan block already specced (test 4).
+
+#### Ledger turno 2026-12-02 (companion surfacing — implementazione + anomalie aperte)
+
+**✅ FATTO e pushato:**
+- dal `b68e916` — builtin/reason-companions-decl.ts factory + binding registry in reason-companions.ts + registrazione seam. Route companion montate: `/api/v1/entities/customer_deleted_at_reasons|graph/*` rispondono (401 auth gate = route esiste, era 404).
+- dal fix nello stesso commit: NO schema pin sulle companion — `getEntityPersistenceMeta` risolve eager e il class-load precede configureSchemaDomain → il fallback "public" si cuoceva nel pin → SchemaDomainViolationError al boot. Verificato empiricamente: companions ora risolvono "crm", boot pulito (0 violazioni).
+- fe `5d304ca` — spec RED "canonical dict entities" (meta/list/facet/actions + dict page settings) + fix lint preesistente audit-trail-snapshot.
+- Spec eseguita: RED confermato prima dell'implementazione; dopo implementazione il mount HTTP esiste ma la spec non è ancora GREEN — bloccata dall'anomalia naming sotto.
+
+**⛔ ANOMALIE APERTE (riportate, NON decise):**
+1. **NAMING GRAPH — STOP in attesa utente**: il BE rifiuta service.register di crm — `dict route '/crm/settings/customers_deleted_at_reason_graph' must end in a plural segment`. La tabella `_reason_graph` singolare viola la dottrina plural-tables (dal AGENTS) + route-plural (BE registration enforcement). Proposta (a): tabella plurale `customers_deleted_at_reason_graphs`, entityName API resta singolare `customer_deleted_at_reason_graph` (come customer_type/customer_types) — spec E2E invariata. Decisione utente pendente.
+2. **REGRESSION dal rossa PREESISTENTE**: 143 fail/841 test a HEAD — IDENTICA col diff stashed → contaminazione schema-domain cross-file nel test harness (`entity targets schema "crm"|"job" outside declared domain [public]` in column-constraints/type-matrix). NON causata dal mio diff — investigazione separata necessaria. I test delle feature reasons passano 12/12 in isolamento.
+3. Boot crm: degraded auto-remediato osservato prima del fix pin — dopo il fix boot pulito ma la registration failure (anomalia 1) tiene il servizio stale sul gateway.
+
+**Prossimo passo**: decisione utente su (a)/(b) naming graph → poi GREEN spec + prova del 9.
