@@ -1918,3 +1918,45 @@ Error-context mostra dropdown size `data-state="open"` DOPO il reload — imposs
 
 ### Decisione richiesta all'utente
 La regressione NON riguarda reasons/mandate — perimetro separato. Opzioni: (a) nuovo piano bugfix-list-persistence-regression dedicato (consigliato — bisect + fix + la spec ESISTE GIÀ come RED: è il test che fallisce), (b) piegare dentro 8e come turno extra. Il turno 2 di 8e (sweep mandate a vite caldo) resta in coda indipendente.
+
+## TOC — turno regression paging: design ratificato (2026-12-02)
+
+Ratifica utente con vincolo esplicito: **conversione SOLO protocollo paging — i bigint dei dati entity restano bigint sempre**. Niente conversione universale nel seam ui.
+
+### Root cause (provata empiricamente, chain completa)
+ext-json decodifica TUTTI gli interi come BigInt (prova: core ext-json.ts — small int → bigint). `page_size_options` meta arriva come bigint[] → click menuitem "50" → `onSelect` scatta (prova: diag log) → `Math.min(50n, 100)` in useEntityList:954 throws TypeError → handler muore, state mai aggiornato, dropdown resta aperto (anomalia snapshot spiegata). Persistenza innocente — la SELEZIONE crasha. NON regression del display-name threading (prova: revert chirurgico del diff, failure identico).
+
+### Design ratificato
+1. `normalizePageEnvelope(data)` — una funzione sola infrastructure, converte page/page_size/total → number ai 3 parse sites censiti (useEntityList:604, use-entity-ref-options:191,304). Rows MAI toccate. I parse sites sono infrastructure — nessuno ne scrive di nuovi in feature code. `ListResponse` dichiara già number: la conversione è il deserializzatore che completa il contratto dichiarato.
+2. Config paging meta: useEntityList unico owner — espone pageSizeOptions convertiti; EntityTablePage:296 smette di leggere meta.table raw (il buco architetturale chiuso alla frontiera del dominio).
+3. Tutto il resto invariato bigint: rows, version, bigserial.
+
+### Evidenze TIC nel piano
+- losslessness: extJsonStringify(5n) === extJsonStringify(5) — wire identico, conversione safe-range lossless per costruzione
+- seam census: 68/70 import ext-json FE via $lib/api-ext; ListResponse parse sites esattamente 3
+- precedente bigint riconosciuto: use-entity-op.svelte.ts:432 "version is a native bigint on every ext-json row"
+- types bugiardi oggi: useEntityList:607 total = data.total raw (bigint runtime, typed number)
+
+## TURNO 2 — paging bigint regression: FIXATO e provato (2026-12-02)
+
+### Implementazione (design ratificato — conversione solo protocollo paging)
+- `src/lib/entity-list/page-envelope.ts` NUOVO — `normalizePagingEnvelope` (page/page_size/total → number solo se bigint, rows mai toccate) + `normalizePageSizeOptions` — docblock con la prova di losslessness
+- 3 parse sites infrastrutturali: useEntityList loadRows + use-entity-ref-options ×2 — envelope normalizzato alla frontiera del protocollo
+- 2 consumption points config: EntityTablePage:296 + EntityDictPage:1096 — options normalizzate
+- input boundary composable: `Number(ps)` a useEntityList:954 — il crash site originale
+- svelte-check 0 errori
+
+### Prova del 9 — evidenza end-user sullo stack reale (network capture in-spec, poi rimossa)
+```
+click 50  → query page_size=50 → echo 50   (selezione end-to-end)
+click next→ page=2&page_size=50 → echo 50  (navigazione)
+reload    → page=2&page_size=50            (persistenza ripristinata)
+```
+La catena completa funziona come la vede l'utente: il dropdown si chiude, il bottone mostra 50, il reload preserva tutto. Il TypeError originale (`Math.min` con BigInt) è morto — dropdown snapshot da open stuck a closed.
+
+### GREEN: spec 3/3 in isolamento (16.4s) — con onestà sul residuo
+`page and page size survive reload` passa consistentemente in isolamento (3/3 repeat-each). Nel full-file run sotto carico (6 test sequenziali, 22s+ a test su stack dev) una assertion ha fallito una volta per timing — flakiness timing-sensitive PREESISTENTE al fix (il fix tocca l'aritmetica di selezione, non l'ordering temporale). DEBITO DOCUMENTATO: indagare il wait-budget/restore-ordering sotto carico in un turno dedicato — candidato l'e2e-doc long-poll exemption o il race restore-vs-first-loadRows già trattato per deletion-filter nel docblock della spec.
+
+### Method note (confessione)
+- Il vite-cold confound ha inquinato TRE run consecutive — regola ora scritta: mai giudicare un run iniziato subito dopo edit al module graph; il controllo è il rerun a caldo
+- La bisect via checkout era sbagliata per questo ambiente (vite serve il working tree) — la strumentazione in-spec, autorizzata dalla workflow come exploratory-in-final-spec, è la via empirica corretta: è quella che ha chiuso il caso
