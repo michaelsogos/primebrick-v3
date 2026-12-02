@@ -1668,3 +1668,37 @@ es. `/crm/settings/customers/deleted_at/reasons` + `/crm/settings/customers/dele
 ### CORREZIONE — la "regression harness" NON ESISTE: artefatto del runner sbagliato (2026-12-02)
 
 `pnpm test` nel dal = `vitest run` (package.json, vitest.config.ts: `isolate` default true — ogni file ha module registry fresco; `fileParallelism:false` per determinismo). I 143 fail erano prodotti da `npx bun test` — NON il runner del progetto: bun test condivide il module registry tra file nello stesso processo, quindi il singleton `configureSchemaDomain` si contamina cross-file. Verifica empirica: `npx vitest run` → **1004/1004 PASS, 55/55 file**. Il task separato è CHIUSO come non-cosa: nessuna contaminazione nel codice, nessun debito. Lezione ledgerata: il runner canonico si legge in package.json/AGENTS.md — mai inventare invocazioni.
+
+---
+
+## TIC-27 — task 8d FE write-path: receipts + slice plan (2026-12-02)
+
+### DOC RECEIPTS (doc:line — filled before acting, per workflow gate)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| fe-v3/docs/dev-guide/components/entity-confirm-dialogs.mdx:40-76 | runEntityOp (`src/lib/entity-list/use-entity-op.svelte.ts`) is the GOVERNED invoker: owns the mandatory confirm gate via ONE `<EntityOpConfirmHost>` in `(app)/+layout.svelte`, endpoint resolution, MFA step-up, version, RFC7807 surfacing | the reason capture merges HERE — never a second dialog, never a parallel channel |
+| plan Part D6 (:1355-1370) | runEntityOp: the meta-driven binding tells the invoker the op touches a @ReasonOf field; GETs graph rows (dict-sized, cacheable), evaluates the destination state; `ask` → merged dialog gains the REQUIRED combobox, L2 options lazy-loaded only then; `fixed` → silent enrichment; reason travels in the op payload | the exact algorithm to implement — no invention surface |
+| plan Part D2 (:1318-1332) | served meta: the reason column is badge+write_once+managed+hidden-default (IMPLEMENTED in 8b); **the SOURCE column serves the reverse facet naming its reason column — mirrors `datetime_iana_toggle`** | the reverse facet is ratified design, NOT yet implemented — 8b completion gap, in scope |
+| core entity-meta.ts:905-912 | `datetime_iana_toggle?: { record_iana_field }` — the exact shape to mirror | the facet contract precedent |
+| dal column-constraints.ts:186-187 | the iana reverse-facet derivation: `ianaZoneByInstant` map → instant column carries the toggle | the derivation precedent — same map-inversion pattern for reasons |
+| core reason-graph.ts:1-15,135-160 | the evaluation engine EXISTS, pure, env-neutral, shared FE/BE: rows in sort order, first-match short-circuit, `resolveReasonVerdict(matched, activeUuids)` → none/fixed/ask | FE imports it — zero new evaluation code |
+| dal entity-decorators.ts:1447-1450 | "@ReasonOf derives write-once + badge + no-form-widget on the served meta" — managed=true already excludes forms | test 2 (form exclusion) may already pass — verify empirically before writing any exclusion code |
+| entity-confirm-dialogs.mdx translation contract | dialog copy by key convention, never caller-passed | the combobox label/copy follows the same i18n doctrine |
+
+### FACTS VERIFIED IN TIC (no open user decisions — everything ratified)
+
+1. **Gap dal (8b completion)**: la reverse facet sul campo sorgente NON esiste — `deleted_at` non dichiara il binding; implementarla è esecuzione di D2 ratificato, non una scelta. Shape: `reason_capture?: { record_reason_field }` su MetaColumn (mirror iana).
+2. **Motore**: esiste in core, niente da scrivere — solo import FE.
+3. **Companions discovery**: per convenzione `{entity}_{field}_reasons` / `_reason_graph` — i wire entityName ratificati; zero facet extra necessaria (convention by design, coerente con tutto il resto).
+4. **Op semantics**: delete → deleted_at non-null, restore → null — piattaforma, ratificato D6 ("the watched-field transition rides the action"). Il ctx di valutazione = record con lo stato destinazione applicato.
+5. **Scope boundary v1**: ops coperte = delete/restore di piattaforma su deleted_at; il mapping generale op→field per custom actions è fuori scope (futuro).
+6. Server-side completo: `delete(uuid, version, reasons)` accetta già il payload reasons (plumbing slice pushed) — la FE deve solo popolarlo.
+
+### SLICE PLAN 8d (build order)
+
+A. core: `MetaColumn.reason_capture?: { record_reason_field: string }` — additive optional, contract-first versioning OK
+B. dal: derivazione reverse-facet in column-constraints.ts (map inversion mirroring iana :186-187) + test unit
+C. fe: runEntityOp — detect binding → lazy GET graph+vocab → evaluate (core engine) → merged dialog combobox required (`op-confirm-reason`) → payload `reasons` → refresh; test 2 verifica form exclusion empirica prima di scrivere codice
+D. badge: verifica che il type badge risolva label_key via i18n — se no, gap piccolo da chiudere
+E. spec GREEN full file (5/5) + prova del 9 browser + ledger/commit/push
