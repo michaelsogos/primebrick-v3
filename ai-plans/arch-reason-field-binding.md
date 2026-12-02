@@ -1664,3 +1664,7 @@ es. `/crm/settings/customers/deleted_at/reasons` + `/crm/settings/customers/dele
 **Regression harness NON auto-risolto**: 143 fail identici anche dopo rename+pin-fix — la contaminazione cross-file è indipendente dal lavoro reasons, confermato empiricamente. Resta il task separato sopra.
 
 **Commits**: dal f287fe8, sdk 1a64e2c, us-v3 45aa729 (+seed patch pending), fe e2597d1. Cleanup: rimossa directory spazzatura `...sql b` (vuota, artifact accidentale, mai in manifest).
+
+### CORREZIONE — la "regression harness" NON ESISTE: artefatto del runner sbagliato (2026-12-02)
+
+`pnpm test` nel dal = `vitest run` (package.json, vitest.config.ts: `isolate` default true — ogni file ha module registry fresco; `fileParallelism:false` per determinismo). I 143 fail erano prodotti da `npx bun test` — NON il runner del progetto: bun test condivide il module registry tra file nello stesso processo, quindi il singleton `configureSchemaDomain` si contamina cross-file. Verifica empirica: `npx vitest run` → **1004/1004 PASS, 55/55 file**. Il task separato è CHIUSO come non-cosa: nessuna contaminazione nel codice, nessun debito. Lezione ledgerata: il runner canonico si legge in package.json/AGENTS.md — mai inventare invocazioni.
