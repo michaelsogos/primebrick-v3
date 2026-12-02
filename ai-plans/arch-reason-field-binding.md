@@ -1564,3 +1564,19 @@ merged, gdpr_request, other — 7 languages.
 - spec dal RED exact-point (4 blocchi "resolved instead of rejecting") → GREEN 7/7, regression **1004/1004**, tsc clean — dal `111e5b1` pushed
 - meccanica: `markReasonVocabulary` (binding facts ownerTable+parentField, proiettati in meta a entity-decorators.ts:2200) + `evaluateReasonAntiOrphan` in entity-service wired in delete/purge/bulkDelete/bulkPurge; residual = activeBefore − batch, il caso purge-inactive cade fuori per costruzione
 - **PROVA DEL 9 BLOCCATA — buco di analisi surfacing**: il test E2E test 4 fallisce alla prima assertion — la route HTTP del vocabolario NON ESISTE. Verificato: le route del servizio nascono solo da `crmEntityDecls` esplicite (entities-route.ts), `makeServiceRoutes` non auto-deriva nulla; il registry con companions serve solo al DDL patch tooling. Il docblock della factory ("routes light up unchanged") è aspirazione mai meccanizzata. STOP per decisione utente: come le companion (vocabulary + graph) si espongono in HTTP — problema sul critical path anche di 8d (il FE deve leggere vocabolario+grafo per la merged dialog)
+
+### TIC-25 — COMPANION SURFACING: mount channel + RBAC ratificati (user direction 2026-12-02)
+
+**Contesto**: il test E2E orphan-protection falliva — le companion L1/L2 non avevano route HTTP. Doppio errore mio corretto in TIC: (1) cercavo un buco dove il design era già ratificato ("intercettando @reasonof producono a loro volta gli stessi endpoint e meta e nav e tutto come le dict" — user verbatim plan :1129); (2) il precedente corretto NON è sequence (non è una dict) ma il **canale builtin**: `makeServiceRoutes` fonde `builtinEntityDecls` dal provider dal via Symbol.for seam — mount by construction, mai dichiarati (service-routes.ts:144-158).
+
+**RATIFICHE UTENTE:**
+- **Q1 entityName**: `{parentEntityName}_{field}_reasons` e `_reason_graph` — es. `customer_deleted_at_reasons`. Derivabile dall'owner.
+- **Q2 RBAC modello audit**: per ENTITÀ, non per companion — tutte le L1/L2 di un'entità condividono UN read + UN write. Proposta conforme alla grammatica chiusa (be AGENTS :363-374, rbac-convention.test.ts): `crm.customer.reasons.read.all` (ogni read op su entrambe le companion) + `crm.customer.reasons.write` (ogni write op). Scope multi-segment legittimo (precedente `modules.config`); `write` non è un entity-op riservato.
+- **Q3 surface**: op complete + pagine dict canoniche sotto settings, leaf derivate totali come ogni dict (derive-entity-nav.ts:110-132 — `kind:"dict"`, `${primary}/settings/${table}`, label `${module}.${table}.nav`) — nessuna invenzione, tutto già supportato.
+- **Q4 mount channel**: builtin factory nel dal — il seam sequence, zero sdk. `withReasonCompanions` registra i fatti di binding (owner class/table/entityName/parentField/classi sintetiche) dove la factory li legge, filtrati per owned schema via ctx.schemas.
+
+**SKETCH TOC (determinato, nessuna scelta residua):**
+1. dal: `withReasonCompanions` registra binding facts nel registry builtin seam; nuovo provider `builtin/reason-companions-decl.ts` — per binding: due EntityRouteDecl (DomainService sulle classi sintetiche, meta derivata dict-shaped, permessi `P(op)` convention `{ns}.{parentEntity}.reasons.*`, validatori dict generici + graph value/condition shape + pillar-2 TIC-19 write-time: path attivo deve referenziare ≥1 reason attiva)
+2. spec RED→GREEN: test 4 crm-delete-reason.spec.ts già RED esatto — non serve riscrivere; purga non bloccata (righe inattive) già coperta dal-level
+3. prova del 9: test 4 GREEN sullo stack + list vocabulary servita
+4. ATTENZIONE anti-orphan già nel write path: delete vocabulary via route → evaluateReasonAntiOrphan scatta per costruzione
