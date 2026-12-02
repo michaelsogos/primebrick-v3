@@ -1538,3 +1538,29 @@ merged, gdpr_request, other — 7 languages.
 - commit: dal `93d41ab` fix + `e243466` typedoc refresh, fe `69067a0` spec — tutti pushati
 - regression dal post-fix: la modifica è forwarding additivo puro, tsc clean; suite verde a 997/997 prima del fix, nessun impatto semantico
 - NEXT nell'ordine del piano: (1) anti-orphan L2 residue di 8c (TIC-18: blocking solo se l'ultimo membro attivo di un path attivo; subset con fratelli attivi sopravvissuti cancellano liberamente; coded RFC7807, real-time server-side); (2) 8d FE runEntityOp evaluation + merged dialog combobox `op-confirm-reason` + lazy L2 + badge + form-exclusion; (3) 8e sweep — ATTENZIONE: spec e2e esistenti che cancellano customer via API/UI senza reason ora colpiscono il mandato, il sweep le deve aggiornare o esentare consapevolmente (purge immune per costruzione)
+
+### TIC-24 — ANTI-ORPHAN FIRST-CLASS NEL DAL (user direction 2026-12-02, verbatim "a, b è da dove veniamo, non una opzione !!!!")
+
+**Ratiscede il placement dell'orphaning-prevention TIC-18: first-class nell'entity-service write path del dal — SUPERA D3 crud_action composition (fossile pre-TIC-22).** Il fork presentato all'utente con evidenza: (a) enforcement nella piattaforma, non bypassabile, zero boilerplate per-servizio, ogni binding presente e futuro coperto per costruzione; (b) crud_action composition per-entità nei servizi — bypassabile per dimenticanza, boilerplate ripetuto. Utente: crud_action è il passato, non un'opzione.
+
+**Receipts meccanici verificati (doc:line / file:line):**
+- `reason-companions.ts:48-55` — `markReasonCompanion(cls)` marca ENTRAMBE le companion (vocabulary + graph) alla sintesi: la meta distingue companion da entità normali, non il ruolo
+- `entity-decorators.ts:951-953` — il marker scrive `ensureMeta(ctor).reasonCompanion = true`
+- `entity-service.ts:423-453` — read shapes fixed-shape + `tableName` override (audit-table precedent) già in produzione per la mandate evaluation: stessa porta di lettura per l'anti-orphan
+- `query-builder.ts:294-301` — auto-esclusione righe soft-deleted driven da `hasDeletedAtColumn` (colonna `deleted_at` presente): le read shapes la portano → le letture companion sono ACTIVE-only per costruzione (TIC-18 "GET exclude deleted by default")
+- `core/src/reason-graph.ts:38-40` — value jsonb shape: `{kind:'fixed', reason:uuid}` / `{kind:'subset', reasons:uuid[]}` / `{kind:'all'}` / none
+- naming deterministico: `reasonVocabularyTableName`/`reasonGraphTableName` (reason-companions.ts:36-40) — vocabulary `{owner}_{field}_reasons`, graph `{owner}_{field}_reason_graph`
+
+**Semantica di esecuzione (TIC-18 + TIC-23 applicati, nessuna invenzione):**
+- il check corre SOLO sulla delete di righe di companion VOCABULARY (mai graph — cancellare un path rimuove un consumatore, non un provider; mai restore — più righe attive = più disponibilità, D7 unguarded)
+- per ogni path L1 ATTIVO: residual-active-set = membri referenziati attivi DOPO la delete; il blocco scatta SOLO se la delete causa la transizione non-vuoto→vuoto (path già morti per drift non congelano il vocabolario — D7 user responsibility)
+- fixed: cancellare THE reason referenziata → orphan sempre; subset: solo se ultima attiva; all: cancellare TUTTE le righe attive → orphan
+- uniforme per TIC-23 (fatti, non tipi di op): il purge di righe ATTIVE cambia l'active-set esattamente come la delete → stessa macchina; purge di righe inattive mai bloccato (l'active-set non cambia)
+- value kind non riconosciuti = drift di configurazione, non proteggono (none-like) — ledgerato, visibile all'utente
+- errore coded ValidationError → RFC7807, zero writes (hook pre-write, stessa porta della mandate evaluation)
+
+### Ledger — slice anti-orphan IMPLEMENTATA ✅ + BUCO surfacing companion (2026-12-02)
+- TIC-24 ratificato: placement first-class nel dal — crud_action è il passato, non un'opzione (user verbatim)
+- spec dal RED exact-point (4 blocchi "resolved instead of rejecting") → GREEN 7/7, regression **1004/1004**, tsc clean — dal `111e5b1` pushed
+- meccanica: `markReasonVocabulary` (binding facts ownerTable+parentField, proiettati in meta a entity-decorators.ts:2200) + `evaluateReasonAntiOrphan` in entity-service wired in delete/purge/bulkDelete/bulkPurge; residual = activeBefore − batch, il caso purge-inactive cade fuori per costruzione
+- **PROVA DEL 9 BLOCCATA — buco di analisi surfacing**: il test E2E test 4 fallisce alla prima assertion — la route HTTP del vocabolario NON ESISTE. Verificato: le route del servizio nascono solo da `crmEntityDecls` esplicite (entities-route.ts), `makeServiceRoutes` non auto-deriva nulla; il registry con companions serve solo al DDL patch tooling. Il docblock della factory ("routes light up unchanged") è aspirazione mai meccanizzata. STOP per decisione utente: come le companion (vocabulary + graph) si espongono in HTTP — problema sul critical path anche di 8d (il FE deve leggere vocabolario+grafo per la merged dialog)
