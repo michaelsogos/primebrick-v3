@@ -149,7 +149,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 5 | TOC — open questions presented to user, ratified answers recorded | ✅ done | 2026-11-30 | all questions answered across TIC-12..TIC-20: write-once+no-form-widget, one-reason-bulk, hidden-badge col, dict-shaped L2, conditions endgame, full autowire L1+L2, orphaning protection, default case, no-backward-recovery |
 | 6 | design final: `@reason` class binding shape, meta derivation contract, write-path enforcement, dialog merge anatomy | ✅ done | 2026-11-30 | Part D — full contract written; 3 micro-decisions open for user |
 | 7 | RED spec — end-user contract: deleting a customer asks WHY inside the same confirm dialog; the reason lands on the row | ✅ done | 2026-11-30 | 4 tests authored; RED exact-point confirmed on the live stack — combobox absent in the merged dialog |
-| 8 | implementation + GREEN + prova del 9 + ledger + commits | ⏳ not done | — | |
+| 8 | implementation + GREEN + prova del 9 + ledger + commits | 🔄 in progress | 2026-12-02 | 8a-8d done — full spec 5/5 GREEN on the real stack; REMAINING 8e: regression sweep (specs deleting customers without reasons now hit the mandate) + docs update |
 
 ### Receipts — task 8 TOC turn (2026-12-01 sera)
 - workflow.md re-read — TOC execution only, no invention; drift/anomaly/workaround/initiative/confusion = STOP and ask (user directive verbatim this turn)
