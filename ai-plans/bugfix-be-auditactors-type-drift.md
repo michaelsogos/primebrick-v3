@@ -1,0 +1,21 @@
+# Bugfix: be auditActors type drift — la chain si sblocca
+
+## Receipts
+- `primebrick-dal-v3/src/entity/entity-service.ts:350-358` — firma canonica auditActors: `(q?: {page,page_size,search}) => Promise<{items,page,page_size,total: bigint}>`
+- `primebrick-dal-v3/src/entity/domain-service.ts:1453-1458` — impl paginata bigint
+- `primebrick-be-v3/src/http/entity-service.ts:127` — wrapper rotto: non forwarda `q`, fallback `?? []` mal-shapato
+- be `package.json` prebuild: `pnpm check` — il gate che ha catturato il drift (enforcement esistente, funzionante)
+- `check-standards.yml` — CI develop: solo standards, NO tsc → buco server-side confermato
+
+## Root cause
+Drift da dipendenze: la migrazione ext-json/bigint ha cambiato la firma dal; il wrapper be — fermo — non compila più. Invisibile perché dev=tsx non typechecka e CI non typechecka. Catturato dalla chain al primo build reale.
+
+## Tasks
+| # | task | status | evidence |
+|---|---|---|---|
+| 1 | RED formale | ✅ | 2026-12-03 | 1 errore tsc catturato pre-fix |
+| 2 | fix wrapper | ✅ | 2026-12-03 | forward q + empty-page shapato correttamente |
+| 3 | GREEN | ✅ | 2026-12-03 | 0 errori tsc in sessione |
+| 4 | prova del 9 | ⏳ in corso | 2026-12-03 | pnpm build be exit 0 — chain be+fe lanciata |
+| 5 | buco CI/dev typecheck: proposta enforcement (decisione utente) | ⏳ | — |
+| 6 | restart dev-stack post-chain (dev-server.md:5) | ⏳ | — |
