@@ -46,6 +46,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-03 13:55 | probing ruleset rule-types su core | EVIDENZA | *_pattern family (tag_name_pattern, commit_message_pattern) 422 sempre — Enterprise-gated; update/deletion/creation/non_fast_forward CREATED | design corretto sul confine vero |
 | 2026-12-03 14:05 | vitest github-rulesets | GREEN 4/4 | definitions corrette: immutability totale, no bypass, no flow-breakers | applicazione pilota |
 | 2026-12-03 14:10 | live-fire su core pilota | PROVA DEL 9 | deletion tag rifiutata dal server: GH013 Repository rule violations — con --no-verify, cioè esattamente lo scenario che il layer copre. Cleanup debris verificato, 2 rulesets attivi | verifica utente UI → mass application |
+| 2026-12-03 15:10 | mass application rulesets | ROOT-CAUSE + DONE | 404 iniziali NON erano scope né privacy: i nomi GitHub differiscono dalle dir locali (dal=primebrick-v3-dal, us=v3-microservices, be=v3-backend, fe=v3-frontend). Corretto, censimento finale 7/7 repo x 2/2 rulesets attive | slice 9 CHIUSA |
 | 2026-12-03 13:20 | wiring workflows 7 repo | DONE | libs: step dentro ci.yml pre-build; us: sdk-checkout+step in build-docker; be/fe: release-invariant.yml standalone — feature/release-automation pushati ovunque. NOTA: us commit include regen-docs (legittimi pezzo-4 ma payload misto) | rulesets tool |
 
 ## Status: 🟠 WIP — Plan date: 2026-06-22 / design ratified in conversation, TIC complete
@@ -60,7 +61,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | spec: scratch-repo harness testing enforcement behaviors | ✅ done | 2026-12-03 | 9 tests, RED captured pre-impl, GREEN post-impl |
 | 7 | prova del 9: chain self-hosting release (sdk content ships through the tool) | ⏳ not done | — | the tool's first real run IS the verification |
 | 8 | docs alignment: gitflow.md release-flow section | ⏳ not done | — | after implementation, ratified text |
-| 9 | GitHub server-side rulesets (user-ratified scope) | ⏳ partial | 2026-12-03 | tool+spec GREEN, PILOT core applicato e live-fire provato — resta: verifica utente UI + mass application 6 repo |
+| 9 | GitHub server-side rulesets | ✅ DONE | 2026-12-03 | 7/7 x 2/2 attive, live-fire provato, nome-repo mapping codificato in spec | — |
 
 ## DESIGN (ratified in conversation 2026-06-22, user corrections integrated)
 
