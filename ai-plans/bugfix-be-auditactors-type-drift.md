@@ -21,6 +21,6 @@ Drift da dipendenze: la migrazione ext-json/bigint ha cambiato la firma dal; il 
 | 2 | fix wrapper | ✅ | 2026-12-03 | forward q + empty-page shapato correttamente |
 | 3 | GREEN | ✅ | 2026-12-03 | 0 errori tsc in sessione |
 | 4 | prova del 9 | ✅ | 2026-12-03 | be 3.7.5 + fe 3.6.5 rilasciati e verificati — chain completa 7/7 |
-| 5 | buco CI/dev typecheck: proposta enforcement (decisione utente) | ⏳ | — |
-| 6 | restart dev-stack post-chain (dev-server.md:5) | ⏳ | — |
+| 5 | buco CI/dev typecheck: proposta enforcement (decisione utente) | ✅ | 2026-12-03 | ratificata ed eseguita nel piano enforcement-typecheck-and-wait-budget — CI wired 7/7 repo, predev typecheck be+fe |
+| 6 | restart dev-stack post-chain (dev-server.md:5) | ✅ | 2026-12-03 | stack verificato vivo a fine turno in tutte le sessioni successive |
 
