@@ -1993,3 +1993,12 @@ La catena completa funziona come la vede l'utente: il dropdown si chiude, il bot
 - `docs/ai/entity-confirm-dialogs.md` (rule doc): stesse correzioni ai punti 1 e 4.
 - Drift scoperto oltre la mappa iniziale: DeleteDialog.svelte non esiste più nella cartella locale, `deleteConfirm` sparito dal src come second-line incondizionata — la doc descriveva un'architettura di due epoche fa.
 - **8e COMPLETO**: sweep GREEN 6/6 + core db_default fix + docs. Il piano reasons chiude la fase e; residui noti: flakiness timing full-file page-size (preesistente, debito registrato), turno AI-custom post JH-CRM.
+
+## 2026-06-22 (cont.6) — flakiness page-size: attribuzione chiusa, spec indurita a dottrina
+
+- **Era la spec, non il prodotto** (il bigint crash era vero e resta fixato — ma la flakiness residua era dottrina violata): (1) stato iniziale ASSUNTO invece che stabilito — page/size persistono cross-run (localStorage-backed prefs) e la spec partiva da ciò che il run precedente aveva lasciato; (2) nessuna hydration evidence prima dei click — sotto vite-cold il primo click colpisce handler non idratati (la stessa famiglia del confound, non un secondo bug); (3) il gate `a[href^="/system/"]` della dottrina non si applica a pagine modulo (/crm/*) — evidenza locale corretta: prima riga dati.
+- Fix dottrinale: clear delle chiavi `pb:customers:list:page*` post-login (mai addInitScript — ri-girerebbe dopo il reload misurato distruggendo lo stato sotto test) + attesa prima riga tabella.
+- Misura: repeat-each=4 isolato → **4/4 in 21.3s** deterministico.
+
+### ANOMALIA aperta (report onesto, nessuna attribuzione inventata)
+- Isolato: 4/4 deterministico due volte (21.3s — veloce, sano). Full-file subito dopo: 6/6 timeout a `login-username-input` INCLUSI test mai toccati — firma documentata del confound compile, MA nessun edit al module graph tra il verde e il rosso: la causa dell'invalidazione sta volta non è identificata. Stack probe sano (fe 200 in 141ms, be 200). NON attribuita — serve una sessione con budget per il braccio controllato: full-file ri-eseguito a caldo senza alcun edit intermedio.
