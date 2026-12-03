@@ -39,3 +39,14 @@
 | 6 | GREEN: subset massivo (es. 30 test) verde contro preview + confronto timing vs HMR | pending |
 | 7 | prova del 9 end-user: stack completo vivo, nessun orfano dopo stop | pending |
 | 8 | ledger + commit + push | pending |
+
+## CHIUSURA (2025-12-03) — VERIFICATO IN SESSIONE
+- PoC premessa PROVATA prima dell'investimento (user requirement): coesistenza dev+preview (200/200),
+  proxy API preview funzionante, parallel-4 batch 18/18 green in 1.2min vs 10-11 fallimenti in dev-HMR
+- test-stack.mjs: start governed (state file, pid tree-kill verificato, no orfani — status DOWN dopo stop),
+  --build per rebuild, mai duplicati. GREEN: batch 18/18 contro preview TRACKED
+- vite.config: apiProxy condiviso server+preview
+- prebuild allineato: check:types + lint nella chain (user-ratified)
+- dottrina canonica: fe docs/ai/e2e-environments.md + indice README
+- residui noti NON-bloccanti: dict-lifecycle extras flake (race troppo-veloce in preview, spec artifact),
+  callable census emailsender.send (env data) — entrambi ortogonali all'infrastruttura
