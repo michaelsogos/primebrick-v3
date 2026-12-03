@@ -63,12 +63,24 @@ if (evt.tool_name === "edit" || evt.tool_name === "write" || evt.tool_name === "
 }
 
 if (evt.tool_name === "exec") {
+  // Evidence-based classification — command text is UNTRUSTED noise: heredoc
+  // payloads, spec sources and plan texts mention "git commit"/"playwright test"
+  // without executing anything (measured in the session ledger: 57%+ false
+  // entries, gate obligations discharged spuriously — fail-open by
+  // construction). The proof of execution lives in tool_response.output
+  // signatures, which text-writes never produce. Command mention stays only
+  // as a cheap prefilter against output-shaped coincidences.
   const cmd = evt.tool_input?.command ?? "";
+  const out = evt.tool_response?.output ?? "";
   const ok = evt.tool_response?.success !== false;
-  if (/playwright\s+test|vitest(\s+run)?/.test(cmd)) {
+  const mentionsTest = /playwright\s+test|vitest(\s+run)?/.test(cmd);
+  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b/.test(out);
+  if (mentionsTest && testEvidence) {
     ledger.test_runs.push({ command: cmd.slice(0, 200), success: ok, ts });
   }
-  if (/git\s+(-C\s+\S+\s+)?commit\b/.test(cmd) && ok) {
+  const mentionsCommit = /git\s+(-C\s+\S+\s+)?commit\b/.test(cmd);
+  const commitEvidence = /\[[\w\/.-]+\s+[0-9a-f]{7,}\]|\d+ files? changed/.test(out);
+  if (mentionsCommit && commitEvidence && ok) {
     ledger.commits.push({ command: cmd.slice(0, 120), ts });
   }
 }

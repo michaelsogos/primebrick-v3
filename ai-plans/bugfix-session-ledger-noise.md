@@ -65,5 +65,23 @@ per gli ordinamenti ma cresce; eventuale rotation per data è igiene, non bug.
 | # | task | status | evidence |
 |---|---|---|---|
 | 1 | TIC: root cause + censimento + danno | ✅ | questo documento, campioni reali citati |
-| 2 | decisione utente opzione | ⏳ | |
-| 3 | TOC: probe payload output + implementazione + RED/GREEN harness | ⏳ | |
+| 2 | decisione utente opzione | ✅ | evidence-based pura, niente legacy defense — direttiva utente |
+| 3 | TOC: probe payload output + implementazione + RED/GREEN harness | ✅ | probe empirica: output presente non troncato, firme reali confermate, trappola heredoc-nei-commit-veri scoperta (il rigetto-per-heredoc avrebbe ucciso i commit legittimi — conferma che la prova deve essere output, non forma comando). Implementazione riscritta. Harness 8/8 PASS |
+
+## Harness GREEN — casi decisivi (2026-12-03)
+| caso | esito |
+|---|---|
+| commit reale (mention + firma output) | registrato ✓ |
+| noise heredoc piano menziona git commit | NON registrato ✓ |
+| vitest reale | registrato ✓ |
+| scrittura spec citante vitest | NON registrata ✓ |
+| playwright reale piped a grep (pattern d'uso reale) | registrato ✓ |
+| commit fallito (success false) | NON registrato ✓ |
+| playwright --list (collection, non esecuzione) | NON registrato ✓ |
+
+## Edge residuo DICHIARATO (non fixato — valutato trascurabile)
+grep/tail con il nome-literal del runner nel pattern E firme di risultato in output
+può registrare un falso run (es. grep -E "playwright test" results.log). Non è il
+pattern d'uso osservato (si greppa "passed|failed", non il nome del runner) —
+documentato, non eliminato. Direzione fail-open residua MA molto più stretta:
+richiede coincidenza mention+firma, non basta più il testo.
