@@ -2005,3 +2005,10 @@ La catena completa funziona come la vede l'utente: il dropdown si chiude, il bot
 
 ### ANOMALIA CHIUSA — braccio controllato eseguito
 - Full-file identico, zero edit intermedi: **6/6 PASSED in 25.6s** con 6 workers paralleli. Il rosso precedente era contesa parallel-cold: 6 browser simultanei a primo-hit su vite non ancora caldo, ognuno oltre il budget 5s del login input — la firma documentata. Il controllo caldo è verde per costruzione della dottrina: mai giudicare un run freddo. La spec indurita resta il fix vero (stato iniziale stabilito + hydration evidence); il bigint fix resta il fix di prodotto. Nessun debito residuo su questo fronte.
+
+### Ledger — 8e sweep IN CORSO (2026-12-03)
+- censimento statico completo: binding UNICO customer.deleted_at in tutta la piattaforma (verificato grep us+be); zero delete API non-purge senza reason su customer; zero spec UI-delete su customer (tutte su entità non-binded: customer_link_type, customer_type, job_trigger); cleanup canonici usano /purge (immune per costruzione)
+- entity-crud-lifecycle.spec.ts trovata GIÀ mandate-aware (legge label_key dal DB e passa reasons[deleted_at])
+- PROVA EMPIRICA 1: lifecycle+delete-reason 11/11 GREEN sullo stack vivo (1.0m) — mandate surface completamente verde
+- ANOMALIA INFRA indipendente scoperta: login parallelo — 10 fallimenti DETERMINISTICI (stessi test, 3 run) solo in batch parallelo, 8/8+3/3 verdi solo. Screenshot: pagina IDRATATA stuck in auto-logging. Escluso: migrazione (stesso valore 5s), refresh-lento (10ms anche sotto raffica), cold-vite (run3 caldo stesso esito), boot preesistente (commit rbac vecchio). In diagnosi: contesa vite dev proxy vs carico — test workers=2 in corso
+- docs: sezione @ReasonOf aggiunta a dal entities.mdx (dal feature/reason-of-docs merged) — gap service-author chiuso
