@@ -10,6 +10,10 @@
 ## Root cause
 Drift da dipendenze: la migrazione ext-json/bigint ha cambiato la firma dal; il wrapper be — fermo — non compila più. Invisibile perché dev=tsx non typechecka e CI non typechecka. Catturato dalla chain al primo build reale.
 
+## Note aggiuntive (2026-12-03)
+- be 3.7.5 RILASCIATO e verificato — chain provata end-to-end su 6/7
+- fe: 2 violation beccate in sequenza dal gate — wait-padding e2e (fix: costante canonica WAIT_BUDGET_MS per user-directive) poi PARSE_ERROR worker: vite:worker pipeline senza svelte-plugin, workers importavano toDisplayString dalla root ui trascinando tutti i .svelte — fix narrow import /utils
+
 ## Tasks
 | # | task | status | evidence |
 |---|---|---|---|
@@ -19,3 +23,4 @@ Drift da dipendenze: la migrazione ext-json/bigint ha cambiato la firma dal; il 
 | 4 | prova del 9 | ⏳ in corso | 2026-12-03 | pnpm build be exit 0 — chain be+fe lanciata |
 | 5 | buco CI/dev typecheck: proposta enforcement (decisione utente) | ⏳ | — |
 | 6 | restart dev-stack post-chain (dev-server.md:5) | ⏳ | — |
+
