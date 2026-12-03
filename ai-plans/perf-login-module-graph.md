@@ -91,5 +91,14 @@ appartiene a prod/UAT build. playwright.config.ts: workers CI=1, locale=MAX_CONC
 | 1 | TIC empirica — censimento completo + misure | ✅ done | 2026-12-03 | tutte le misure sopra, sonde headed |
 | 2 | RED spec login-module-budget | ✅ done | 2025-12-03 | RED misurato 259 vs budget — spec login-module-budget.spec.ts |
 | 3 | ui narrow subpaths + vite aliases + conversione chain | ✅ done | 2025-12-03 | scope reale emerso in TOC: 25+ file convertiti; colpevoli finali host-bindings/api-types (bind*→bridges, modelVariantKey→ai, extJson→core); 13 subpath exports in ui + 13 alias vite; svelte-check 0/0 |
-| 4 | GREEN spec (budget 90 ratificato da user) + prova del 9 batch | ⏳ in corso | — | GREEN spec 1 passed 7.6s budget 90 (floor misurato 83, barrel eliminato — composizione verificata forms13/dialog11/otp7); batch parallelo: primo run 11 failed — cold-transform killer residuo; misura warm steady-state input 3.7s; warmup vite implementato (condizione piano B soddisfatta); verdetto sotto |
-| 5 | verifica visuale invariante + ledger + commits | ⏳ | — |
+| 4 | GREEN spec budget 90 + typecheck 0/0 + commits pushati | ✅ done | 2025-12-03 | spec 1passed in-sessione; fe+ui merged+pushati su develop |
+| 5 | visuale invariante + prova del 9 parallela | ✅ done con verdetto onesto | 2025-12-03 | card pixel-identica (hero random by design); batch parallelo: workers=1 18/20 (2 fallimenti preesistenti provati pre-change via stash), workers=2 9failed, workers=4 10failed — contesa dev-HMR strutturale sulle pagine entity, NON risolvibile slimming la sola login |
+
+## Verdetto finale onesto (2025-12-03)
+- conversione narrow: SOLIDA — spec-protetta, typecheck pulita, zero regressione (prova stash controllata)
+- MAX_CONCURRENT_CLIENTS=4: implementato per direttiva — cappato il peggio ma NON rende verdi batch pesanti
+- verita' strutturale misurata: dev-HMR non regge nemmeno 2 client e2e pesanti in parallelo entro i budget 5s —
+  le pagine entity caricano il full app graph; il collo e' il serving pipeline single-thread di vite, non la login
+- direzione architetturale unica onesta per e2e parallelo locale: girare contro build di produzione (vite preview),
+  mai contro dev-HMR — decisione di piattaforma, utente decide
+- fallimenti dict-lifecycle/op-confirm preesistenti (row-not-appearing) = anomalia separata da investigare
