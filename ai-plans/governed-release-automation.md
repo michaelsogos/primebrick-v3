@@ -50,7 +50,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-03 15:10 | mass application rulesets | ROOT-CAUSE + DONE | 404 iniziali NON erano scope né privacy: i nomi GitHub differiscono dalle dir locali (dal=primebrick-v3-dal, us=v3-microservices, be=v3-backend, fe=v3-frontend). Corretto, censimento finale 7/7 repo x 2/2 rulesets attive | slice 9 CHIUSA |
 | 2026-12-03 13:20 | wiring workflows 7 repo | DONE | libs: step dentro ci.yml pre-build; us: sdk-checkout+step in build-docker; be/fe: release-invariant.yml standalone — feature/release-automation pushati ovunque. NOTA: us commit include regen-docs (legittimi pezzo-4 ma payload misto) | rulesets tool |
 
-## Status: 🟠 WIP — Plan date: 2026-06-22 / design ratified in conversation, TIC complete
+## Status: 🟢 CHIUSO (2026-12-03) — tutti i task completati; la chain ha già rilasciato in produzione
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -60,8 +60,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | githooks/pre-push: tag↔package.json invariant physical enforcement | ✅ done | 2026-12-03 | spec: 5/5 — drift/v-prefix/sentinel/monorepo/no-false-positive |
 | 5 | tools/release-chain.ts orchestrator | ✅ done | 2026-12-03 | spec 5/5 — us monorepo service-discovery incluso nel design |
 | 6 | spec: scratch-repo harness testing enforcement behaviors | ✅ done | 2026-12-03 | 9 tests, RED captured pre-impl, GREEN post-impl |
-| 7 | prova del 9: chain self-hosting release (sdk content ships through the tool) | ⏳ not done | — | the tool's first real run IS the verification |
-| 8 | docs alignment: gitflow.md release-flow section | ⏳ not done | — | after implementation, ratified text |
+| 7 | prova del 9: chain self-hosting release (sdk content ships through the tool) | ✅ done | 2026-12-03 | sdk auto-rilasciato 2 volte dalla chain stessa (3.5.6, 3.5.7) — ledger chain-hardening |
+| 8 | docs alignment: gitflow.md release-flow section | ✅ done | 2026-12-03 | enforcement section in 7/7 copie gitflow.md — ledger slice 8 |
 | 9 | GitHub server-side rulesets | ✅ DONE | 2026-12-03 | 7/7 x 2/2 attive, live-fire provato, nome-repo mapping codificato in spec | — |
 
 ## DESIGN (ratified in conversation 2026-06-22, user corrections integrated)
