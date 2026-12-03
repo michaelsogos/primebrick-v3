@@ -1960,3 +1960,29 @@ La catena completa funziona come la vede l'utente: il dropdown si chiude, il bot
 ### Method note (confessione)
 - Il vite-cold confound ha inquinato TRE run consecutive — regola ora scritta: mai giudicare un run iniziato subito dopo edit al module graph; il controllo è il rerun a caldo
 - La bisect via checkout era sbagliata per questo ambiente (vite serve il working tree) — la strumentazione in-spec, autorizzata dalla workflow come exploratory-in-final-spec, è la via empirica corretta: è quella che ha chiuso il caso
+
+## 2026-06-22 (cont.2) — TURNO 2 TIC: sweep mandate, superficie censita
+
+- **Census chiuso**: la superficie mandate è UNA sola spec — `entity-crud-lifecycle.spec.ts`, unico file che cancella customer davvero. 5+ siti delete senza reasons: hygiene loop `:58-62`, clone cleanup `:128`, noVer `:131`, stale `:137`, delete reale `:141`, final `:155`.
+- Wire contract provato da crm-delete-reason test 4: `reasons[deleted_at]=<label_key>` in query params; foreign reason ≥400, valida accettata, zero scritture (verifica DB). Mandate corre PRIMA del write in delete/restore (`entity-service.ts:457`).
+- Docs ratificata e scritta: `e2e-browser-session.md` — sezione "Environment confounds" (vite-cold, no-checkout-bisect, firma del sintomo). Nel path obbligato del workflow pre-read.
+
+## 2026-06-22 (cont.3) — TIC ai_model contract drift: root cause in core, non in AI
+
+**Census a strati — 4 layer dicono "omissione sicura", 1 dissentiente (il più nuovo)**:
+
+1. DB: colonne `nullable:false` CON `defaultSql` (`power_level int NOT NULL DEFAULT 3` ecc. — `ai_model_entity.ts:77,87,96,100`); l'insert dal **omette le chiavi assenti** (`repository.ts:4160-4191` — keys = chiavi presenti) → il default PG scatta per costruzione
+2. zod service schema: `.default()` deliberato su tutti i 10 campi (`dto.ts:31-50`) — contratto del servizio: l'omissione è input valido. **Oggi irraggiungibile**: la validazione raw rifiuta prima che il parse giri — i default zod sono dead code sul create path
+3. meta contract: `withColumnConstraints` deriva `MetaColumn.default` da `defaultSql` costante (`column-constraints.ts:66-87`) come prefill create-surface — la form prefilla, il submit include il valore: end-user UI mai rotta
+4. hook beforeCreate: deriva power_level da working_set_mb
+
+**Il dissentiente**: `checkEntityFields` (core `field-validation.ts:789-792`) — requiredness = `nullable:false && !managed`, dove `managed` ignora sia `defaultSql` sia il served `default`. E il router sdk (`entity-router.ts:773-778`) quando esistono sia schema zod sia meta valida il **RAW** entity con `assertDerivedEntityFields` — i default zod non contano mai per costruzione dell'ordering.
+
+**Verdetto TIC**: drift, non intent — la strictness è il layer più recente e contraddice tre layer più deliberati. Il fix candidato primario: `checkEntityFields` tratta `col.default !== undefined` come completion-capable → non-required-on-create. Allinea tutti i layer in UN punto; il FE twin eredita la stessa verità gratis (stesse predicates core). End-user impact reale: nessuno (prefill), la superficie rotta è API-client che omettono — la spec era esattamente questo.
+
+## 2026-06-22 (cont.4) — TURNO 2 CHIUSO: sweep GREEN 6/6 + fix core db_default
+
+- **Mandate alignment GREEN**: entity-crud-lifecycle 6/6 (43.1s). Reason valida seedata ai siti delete; restore corretta SENZA reason (verdict none — il graph matcha solo la transizione delete; reason passata rifiutata per simmetria). Ordering empirico: VERSION_REQUIRED spara prima del mandate.
+- **ai_model drift FIXED in core** (non debito AI — trasversale): nuovo `MetaColumn.db_default` derivato da `withColumnConstraints` quando `@Column({defaultSql})` fisico esiste (DEFAULT NULL escluso); `checkEntityFields` lo tratta come completion-capable → non-required-on-create. Allinea i 4 layer: insert-omission DB, zod defaults (non più dead code), prefill form, validazione.
+- Verifiche: core unit 68/68 (nuova coverage db_default inclusa); spec RED→GREEN eseguita in sessione; full-file 6/6.
+- Docs: `e2e-browser-session.md` — Environment confounds (vite-cold, no-checkout-bisect, firma sintomo).
