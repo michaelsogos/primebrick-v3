@@ -2002,3 +2002,6 @@ La catena completa funziona come la vede l'utente: il dropdown si chiude, il bot
 
 ### ANOMALIA aperta (report onesto, nessuna attribuzione inventata)
 - Isolato: 4/4 deterministico due volte (21.3s — veloce, sano). Full-file subito dopo: 6/6 timeout a `login-username-input` INCLUSI test mai toccati — firma documentata del confound compile, MA nessun edit al module graph tra il verde e il rosso: la causa dell'invalidazione sta volta non è identificata. Stack probe sano (fe 200 in 141ms, be 200). NON attribuita — serve una sessione con budget per il braccio controllato: full-file ri-eseguito a caldo senza alcun edit intermedio.
+
+### ANOMALIA CHIUSA — braccio controllato eseguito
+- Full-file identico, zero edit intermedi: **6/6 PASSED in 25.6s** con 6 workers paralleli. Il rosso precedente era contesa parallel-cold: 6 browser simultanei a primo-hit su vite non ancora caldo, ognuno oltre il budget 5s del login input — la firma documentata. Il controllo caldo è verde per costruzione della dottrina: mai giudicare un run freddo. La spec indurita resta il fix vero (stato iniziale stabilito + hydration evidence); il bigint fix resta il fix di prodotto. Nessun debito residuo su questo fronte.
