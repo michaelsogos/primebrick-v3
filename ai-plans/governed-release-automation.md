@@ -24,6 +24,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | dal/be/fe/us package.json | @primebrick/* deps are `workspace:*` — no downstream version pinning | chain needs NO dependency-bump step |
 | gitflow.ts:177-181 | finish: merge main → tag → push → checkout develop → back-merge → push → delete | the sequence is non-atomic, dies mid-way unrecoverable — idempotency redesign |
 | census 2026-06-22 | hooksPath wired in ALL 7 repos; only pre-commit exists | pre-push is the missing physical layer, same wiring channel |
+| github REST /repos/rules doc | ruleset rule types: creation/update/deletion, non_fast_forward, required_status_checks, commit_message_pattern, tag_name_pattern, workflows | what can be enforced server-side per repo |
+| github about-rulesets doc | push rulesets = private repos only, file-path/size based — no content inspection exists anywhere server-side | the tag-version invariant CANNOT be ruleset-enforced — honest boundary |
+| github available-rules doc:125-146 | required_status_checks gate MERGING — checks attach to commit sha; a fresh local merge commit has no checks at push time | chicken-egg: INCOMPATIBLE with the governed local-merge direct-push flow — excluded |
+| github available-rules doc:147-155 | non_fast_forward blocks force pushes, deletion rule blocks ref deletion — pure hygiene wins with zero flow impact | include in branch ruleset |
+| census API 2026-12-03 | 7/7 repos: rulesets=0, branch-protection=0 — completely open surface | baseline of the slice |
+| core/.github/workflows/ci.yml:1-10 | publish workflow triggers on TAG push [0-9]+.[0-9]+.[0-9]+ — reads committed package.json, publishes to NPM via OIDC | the server-side content-enforcement point: a verify step in tag-CI makes drifted tags un-publishable |
+| github rulesets + free/public repos | rulesets available on public repos; org-level needs Team/Enterprise — repos are under user account | per-repo rulesets, 7x, applied via API tooling |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -34,6 +41,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-03 12:03 | vitest release-chain (pre-impl) | RED corretto | 5/5 failed — tool assente | implementare release-chain.ts |
 | 2026-12-03 12:15 | vitest release-chain (post-impl) | GREEN | 5/5 passed — skip-clean, docs fresche dalla build del branch, dead-stop, feature-aperto stop, rerun idempotente | regression completa |
 | 2026-12-03 12:18 | vitest run (full sdk) | GREEN | 700/700, 59/59 files | ledger+commit |
+| 2026-12-03 13:05 | vitest release-invariant (pre-impl) | RED corretto | 4 failed per script assente | implementare script |
+| 2026-12-03 13:12 | vitest release-invariant (post-impl) | GREEN | 6/6 — aligned pass, drift fail-loud, monorepo sentinel discovery, v-prefix/missing-context fail-closed | wiring 7 repo |
+| 2026-12-03 13:20 | wiring workflows 7 repo | DONE | libs: step dentro ci.yml pre-build; us: sdk-checkout+step in build-docker; be/fe: release-invariant.yml standalone — feature/release-automation pushati ovunque. NOTA: us commit include regen-docs (legittimi pezzo-4 ma payload misto) | rulesets tool |
 
 ## Status: 🟠 WIP — Plan date: 2026-06-22 / design ratified in conversation, TIC complete
 
