@@ -46,6 +46,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-03 13:55 | probing ruleset rule-types su core | EVIDENZA | *_pattern family (tag_name_pattern, commit_message_pattern) 422 sempre — Enterprise-gated; update/deletion/creation/non_fast_forward CREATED | design corretto sul confine vero |
 | 2026-12-03 14:05 | vitest github-rulesets | GREEN 4/4 | definitions corrette: immutability totale, no bypass, no flow-breakers | applicazione pilota |
 | 2026-12-03 14:10 | live-fire su core pilota | PROVA DEL 9 | deletion tag rifiutata dal server: GH013 Repository rule violations — con --no-verify, cioè esattamente lo scenario che il layer copre. Cleanup debris verificato, 2 rulesets attivi | verifica utente UI → mass application |
+| 2026-12-03 15:40 | slice 8 docs + finish 7 feature branch | DONE | enforcement section in 7/7 copie gitflow.md; finish governed sdk-first, script verificato su origin/develop | chain reale lanciata |
 | 2026-12-03 15:10 | mass application rulesets | ROOT-CAUSE + DONE | 404 iniziali NON erano scope né privacy: i nomi GitHub differiscono dalle dir locali (dal=primebrick-v3-dal, us=v3-microservices, be=v3-backend, fe=v3-frontend). Corretto, censimento finale 7/7 repo x 2/2 rulesets attive | slice 9 CHIUSA |
 | 2026-12-03 13:20 | wiring workflows 7 repo | DONE | libs: step dentro ci.yml pre-build; us: sdk-checkout+step in build-docker; be/fe: release-invariant.yml standalone — feature/release-automation pushati ovunque. NOTA: us commit include regen-docs (legittimi pezzo-4 ma payload misto) | rulesets tool |
 
