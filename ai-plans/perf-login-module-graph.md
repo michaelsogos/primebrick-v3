@@ -168,3 +168,14 @@ per burst, non per file). Per edit ui frequenti il loop resta ~8s per il primo c
 - bug trovati e fixati durante la calibrazione: __dirname inesistente in ESM, regex cross-statement
   (side-effect import catturava from altrui), EISDIR su directory, fs.statSync non importato
 - fe pushed: feature/static-barrel-enforcement -> develop
+
+### Coda — stato finale (2025-12-03, sessione 2 chiusura)
+- collection blockers FIXATI e pushati: suite completa non partiva mai su develop (2 spec violavano
+  destructuring playwright) — ora --list enumera 500 test/104 file [fix/playwright-collection-blockers]
+- entity-dict-page-lifecycle: ORA PASSA a workers=1 — era timing, curato dal prebundling (prova indiretta)
+- entity-op-confirm-gate: root cause TROVATA via screenshot — lista pagina 25/pagina, righe temp sort=990
+  finiscono in pagina 2 mai renderizzate; fix parziale pushato (search filter in gotoDict): bulk-delete
+  ORA PASSA; residuo: row-delete flake su prima visibility — prossima sessione: timing applicazione
+  filtro search nel primo test (il wait copre righe non filtrate). NOTA: righe residue e2e_gate_% si
+  accumulano nel DB ad ogni run fallito (cleanup mai raggiunto) — valutare pulizia
+- suite completa workers=1 (500 test) mai eseguita end-to-end: ore in dev-HMR, lanciabile quando si vuole
