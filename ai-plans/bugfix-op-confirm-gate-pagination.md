@@ -31,3 +31,11 @@ Root causes trovate TUTTE via evidenza screenshot, nessuna teoria:
 VERDETTO FINALE: 8/8 green. NOTA per piattaforma: la combinazione search-attiva+switch-vista
 potrebbe celare un bug prodotto minore (stato search visivamente presente ma non applicato
 alla prima query della nuova vista) — da verificare con utente se rilevante per UX reale.
+
+## Postilla finale (2025-12-03)
+- ipotesi bug prodotto search×deletion-filter: FALSIFICATA dalla prova utente su lista clienti
+  (sara→6, deleted→3, all→9 perfetto) — era artefatto di ordering del test. Nessun bug prodotto.
+- nota dominio: TRIGGER vista SENT — "No results found" e' comportamento NORMALE, non anomalia
+- cleanup DB eseguito con verifica: 80 righe e2e_gate_% (prefisso esclusivo tmpCode spec) eliminate,
+  25 righe legittime rimangono — la paginazione torna a una pagina
+- VOCE CHIUSA DEFINITIVAMENTE
