@@ -85,3 +85,17 @@ può registrare un falso run (es. grep -E "playwright test" results.log). Non è
 pattern d'uso osservato (si greppa "passed|failed", non il nome del runner) —
 documentato, non eliminato. Direzione fail-open residua MA molto più stretta:
 richiede coincidenza mention+firma, non basta più il testo.
+
+## PROVA DEL 9 LIVE — CHIUSO (2026-12-03)
+Sul ledger reale della sessione corrente, dopo l'attivazione del fix:
+- commit entries: ESATTAMENTE 1 — il commit reale del fix stesso (chain mista
+  heredoc+commit, firma [branch hash]+files-changed in output) ✓
+- test_run entries: 0 — nessun test eseguito, nessuno registrato ✓
+- noise ADVERSARIAL appositamente costruito (file di testo contenente firme false:
+  "Test Files 3 passed", "[develop a1b2c3d4]", "5 files changed" nel testo):
+  ZERO entries — la classification legge l'output dell'esecuzione, mai il
+  contenuto scritto. Immune anche a testo avversario ✓
+Nota metodologica: la prima verifica automatica della prova ha dato falso negativo
+per un bug della VERIFICA stessa (grep sul comando troncato a 120 chars) —
+rianalisi corretta ha confermato la classification giusta. Empirical honesty:
+anche le probe vanno verificate.
