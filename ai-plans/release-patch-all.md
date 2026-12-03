@@ -59,3 +59,12 @@ us root package.json senza version (monorepo — versioni nei service package.js
 ### Proposte pendenti ratifica utente (in chat)
 - Automazione release governed end-to-end (direttiva 3)
 - Root-cause analysis dottrina gitflow (direttiva 4)
+
+## 2026-12-03 — patch release wave (dialog-grid-blowout content)
+
+core 3.4.11, dal 3.6.7, sdk 3.5.8, ui 3.5.4 (dialog grid fix), us 3.6.6, be 3.7.6, fe 3.6.6 (strip spec).
+Eventi: preflight stop su us (snapshot-check DRIFT — artifacts db-meta committati mai rigenerati dopo il rename
+plural; DB live già conforme, compare no-drift). Fix: artifacts rigenerati, release/3.6.6 completata manualmente
+con la sequenza documentata (merge main --no-ff → tag → push → back-merge develop → cleanup). Rerun: skip-clean
+corretto sui 5 repo già rilasciati, chain completata be+fe. Enforcement preflight/dead-stop/skip-clean tutti
+verificati in produzione in questa wave.
