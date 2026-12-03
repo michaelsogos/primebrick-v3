@@ -20,7 +20,7 @@ Drift da dipendenze: la migrazione ext-json/bigint ha cambiato la firma dal; il 
 | 1 | RED formale | ✅ | 2026-12-03 | 1 errore tsc catturato pre-fix |
 | 2 | fix wrapper | ✅ | 2026-12-03 | forward q + empty-page shapato correttamente |
 | 3 | GREEN | ✅ | 2026-12-03 | 0 errori tsc in sessione |
-| 4 | prova del 9 | ⏳ in corso | 2026-12-03 | pnpm build be exit 0 — chain be+fe lanciata |
+| 4 | prova del 9 | ✅ | 2026-12-03 | be 3.7.5 + fe 3.6.5 rilasciati e verificati — chain completa 7/7 |
 | 5 | buco CI/dev typecheck: proposta enforcement (decisione utente) | ⏳ | — |
 | 6 | restart dev-stack post-chain (dev-server.md:5) | ⏳ | — |
 

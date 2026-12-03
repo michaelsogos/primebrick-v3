@@ -89,3 +89,5 @@ Chain algorithm per repo (fixed order core→dal→sdk→ui→us→be→fe):
 5. gitflow.ts finish (version-enforced, idempotent) → verify: tag on origin AND
    main-version == tag AND develop contains main — any failure: dead stop, loud report
 6. next repo only after verification passes
+
+| 2026-12-03 late | chain hardening da produzione reale | DONE | 3 fix spec-coperti: artifact-tolerant preflight (trim bug incluso), error-capture onesto, maxBuffer 64MB — il killer nascosto di fe era output overflow, non content. sdk auto-rilasciato 2 volte portando i propri fix (3.5.6, 3.5.7) |
