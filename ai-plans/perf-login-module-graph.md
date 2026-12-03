@@ -159,3 +159,12 @@ spostato a static-analysis (lint chain import o check-standards rule): vietare i
 **Nota architetturale dev-flow:** vite restart NON re-ottimizza da solo (hash invariato) — il plugin
 wipa node_modules/.vite/deps prima del restart. Costo: ~30-40s re-prebundle per edit lib (one-shot
 per burst, non per file). Per edit ui frequenti il loop resta ~8s per il primo chunk servito.
+
+### Debito spec vacua — CHIUSO (2025-12-03, sessione 2 fine)
+- spec login-module-budget riscritta: enforcement statico del grafo import chain login
+  (parser statement-anchored, type-only esclusi, side-effect seguiti, coverage-sanity anti-walker-rotto)
+- provata RED (barrel reintrodotto in +page.svelte -> fail) e GREEN (revert -> pass 2.5s) in sessione
+- gira standalone `npx playwright test login-module-budget` in ~2.5s, niente browser, zero flake
+- bug trovati e fixati durante la calibrazione: __dirname inesistente in ESM, regex cross-statement
+  (side-effect import catturava from altrui), EISDIR su directory, fs.statSync non importato
+- fe pushed: feature/static-barrel-enforcement -> develop
