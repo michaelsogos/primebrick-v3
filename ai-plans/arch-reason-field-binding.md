@@ -1986,3 +1986,10 @@ La catena completa funziona come la vede l'utente: il dropdown si chiude, il bot
 - **ai_model drift FIXED in core** (non debito AI — trasversale): nuovo `MetaColumn.db_default` derivato da `withColumnConstraints` quando `@Column({defaultSql})` fisico esiste (DEFAULT NULL escluso); `checkEntityFields` lo tratta come completion-capable → non-required-on-create. Allinea i 4 layer: insert-omission DB, zod defaults (non più dead code), prefill form, validazione.
 - Verifiche: core unit 68/68 (nuova coverage db_default inclusa); spec RED→GREEN eseguita in sessione; full-file 6/6.
 - Docs: `e2e-browser-session.md` — Environment confounds (vite-cold, no-checkout-bisect, firma sintomo).
+
+## 2026-06-22 (cont.5) — TURNO 3+4 CHIUSI: docs allineate, 8e completo
+
+- `entity-confirm-dialogs.mdx` corretto: DeleteDialog ora da `@primebrick/ui`; recordName = served `display_name` template via interpolateTemplate (mai lista hardcoded — fallback display_field→uid); undo-warning SOLO per purge (`irreversible: /^purge./` — soft delete reversibile, copy falsa lì); nuova sezione @ReasonOf merged capture (combobox op-confirm-reason nella ONE dialog, CTA gated, reasons[deleted_at] wire, restore speculare senza capture); props table +entities_ns/chrome/irreversible/confirmDisabled.
+- `docs/ai/entity-confirm-dialogs.md` (rule doc): stesse correzioni ai punti 1 e 4.
+- Drift scoperto oltre la mappa iniziale: DeleteDialog.svelte non esiste più nella cartella locale, `deleteConfirm` sparito dal src come second-line incondizionata — la doc descriveva un'architettura di due epoche fa.
+- **8e COMPLETO**: sweep GREEN 6/6 + core db_default fix + docs. Il piano reasons chiude la fase e; residui noti: flakiness timing full-file page-size (preesistente, debito registrato), turno AI-custom post JH-CRM.
