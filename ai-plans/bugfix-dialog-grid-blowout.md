@@ -49,3 +49,4 @@ the box itself is fine — exactly matching user observation.
   real browser — strip edges inside dialog box, long key now wraps instead of
   blowing the grid. Declared residual: ui `pnpm check` not run (class-only
   change, no type surface touched).
+- prova del 9 END-USER confermata dall'utente sulla dialog congelata live: strip allineata, fix funziona (freeze patch revertita, spec pulita).
