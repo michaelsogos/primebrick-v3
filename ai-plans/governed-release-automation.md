@@ -31,6 +31,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-03 11:42 | vitest run release-enforcement (pre-impl) | RED corretto | 7 failed per assenza enforcement; 2 control happy-path verdi | implementare slices 1-4 |
 | 2026-12-03 11:47 | vitest run release-enforcement (post-impl) | GREEN | 9/9 passed — drifted/v-prefix/sentinel rejection, finish version-gate, idempotent resume, version-sync | regression completa |
 | 2026-12-03 11:48 | pnpm test (full sdk) | GREEN | 695/695 passed, 58/58 files — check-standards clean — nessuna regression sui tool esistenti | ledger+commit |
+| 2026-12-03 12:03 | vitest release-chain (pre-impl) | RED corretto | 5/5 failed — tool assente | implementare release-chain.ts |
+| 2026-12-03 12:15 | vitest release-chain (post-impl) | GREEN | 5/5 passed — skip-clean, docs fresche dalla build del branch, dead-stop, feature-aperto stop, rerun idempotente | regression completa |
+| 2026-12-03 12:18 | vitest run (full sdk) | GREEN | 700/700, 59/59 files | ledger+commit |
 
 ## Status: 🟠 WIP — Plan date: 2026-06-22 / design ratified in conversation, TIC complete
 
@@ -40,7 +43,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | gitflow.ts finish: version==branch hard-fail before merge | ✅ done | 2026-12-03 | spec: mismatch refused before any checkout |
 | 3 | gitflow.ts finish: idempotent/resumable sequence | ✅ done | 2026-12-03 | spec: died-after-tagging resume completes correctly |
 | 4 | githooks/pre-push: tag↔package.json invariant physical enforcement | ✅ done | 2026-12-03 | spec: 5/5 — drift/v-prefix/sentinel/monorepo/no-false-positive |
-| 5 | tools/release-chain.ts orchestrator | ⏳ not done | — | audit → version table → single confirm → per-repo cycle → verify |
+| 5 | tools/release-chain.ts orchestrator | ✅ done | 2026-12-03 | spec 5/5 — us monorepo service-discovery incluso nel design |
 | 6 | spec: scratch-repo harness testing enforcement behaviors | ✅ done | 2026-12-03 | 9 tests, RED captured pre-impl, GREEN post-impl |
 | 7 | prova del 9: chain self-hosting release (sdk content ships through the tool) | ⏳ not done | — | the tool's first real run IS the verification |
 | 8 | docs alignment: gitflow.md release-flow section | ⏳ not done | — | after implementation, ratified text |
