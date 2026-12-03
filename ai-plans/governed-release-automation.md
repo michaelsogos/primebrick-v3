@@ -43,6 +43,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-03 12:18 | vitest run (full sdk) | GREEN | 700/700, 59/59 files | ledger+commit |
 | 2026-12-03 13:05 | vitest release-invariant (pre-impl) | RED corretto | 4 failed per script assente | implementare script |
 | 2026-12-03 13:12 | vitest release-invariant (post-impl) | GREEN | 6/6 — aligned pass, drift fail-loud, monorepo sentinel discovery, v-prefix/missing-context fail-closed | wiring 7 repo |
+| 2026-12-03 13:55 | probing ruleset rule-types su core | EVIDENZA | *_pattern family (tag_name_pattern, commit_message_pattern) 422 sempre — Enterprise-gated; update/deletion/creation/non_fast_forward CREATED | design corretto sul confine vero |
+| 2026-12-03 14:05 | vitest github-rulesets | GREEN 4/4 | definitions corrette: immutability totale, no bypass, no flow-breakers | applicazione pilota |
+| 2026-12-03 14:10 | live-fire su core pilota | PROVA DEL 9 | deletion tag rifiutata dal server: GH013 Repository rule violations — con --no-verify, cioè esattamente lo scenario che il layer copre. Cleanup debris verificato, 2 rulesets attivi | verifica utente UI → mass application |
 | 2026-12-03 13:20 | wiring workflows 7 repo | DONE | libs: step dentro ci.yml pre-build; us: sdk-checkout+step in build-docker; be/fe: release-invariant.yml standalone — feature/release-automation pushati ovunque. NOTA: us commit include regen-docs (legittimi pezzo-4 ma payload misto) | rulesets tool |
 
 ## Status: 🟠 WIP — Plan date: 2026-06-22 / design ratified in conversation, TIC complete
@@ -57,7 +60,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | spec: scratch-repo harness testing enforcement behaviors | ✅ done | 2026-12-03 | 9 tests, RED captured pre-impl, GREEN post-impl |
 | 7 | prova del 9: chain self-hosting release (sdk content ships through the tool) | ⏳ not done | — | the tool's first real run IS the verification |
 | 8 | docs alignment: gitflow.md release-flow section | ⏳ not done | — | after implementation, ratified text |
-| 9 | GitHub server-side rulesets (user-ratified scope) | ⏳ not done | — | design: what is enforceable server-side vs detective-only — honest analysis first |
+| 9 | GitHub server-side rulesets (user-ratified scope) | ⏳ partial | 2026-12-03 | tool+spec GREEN, PILOT core applicato e live-fire provato — resta: verifica utente UI + mass application 6 repo |
 
 ## DESIGN (ratified in conversation 2026-06-22, user corrections integrated)
 
