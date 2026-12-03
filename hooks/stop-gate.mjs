@@ -22,7 +22,25 @@ const fwd = (p) => p.split(BACKSLASH).join("/");
 const root = fwd(process.env.DEVIN_PROJECT_DIR ?? "D:/git/primebrick");
 
 function readStdin() {
-  try { return JSON.parse(readFileSync(0, "utf8")); } catch { return null; }
+  // Async with a hard cap — NEVER sync-read fd 0: on Windows it blocks until
+  // EOF, and a harness that writes the payload but keeps the pipe open hangs
+  // the hook to the 15s kill (measured: exit exactly at manual stdin close).
+  // The gate evaluating nothing = enforcement silently absent.
+  return new Promise((resolve) => {
+    let data = "", done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      try { process.stdin.destroy(); } catch {}
+      try { resolve(JSON.parse(data)); } catch { resolve(null); }
+    };
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (c) => (data += c));
+    process.stdin.on("end", finish);
+    const timer = setTimeout(finish, 2000);
+    timer.unref(); // never penalize the normal EOF path with the cap wait
+    process.stdin.resume();
+  });
 }
 function pass() { process.exit(0); }
 function block(reason) {
@@ -30,7 +48,7 @@ function block(reason) {
   process.exit(0);
 }
 
-const evt = readStdin();
+const evt = await readStdin();
 if (!evt?.session_id) pass();
 if (evt.stop_hook_active) pass();
 

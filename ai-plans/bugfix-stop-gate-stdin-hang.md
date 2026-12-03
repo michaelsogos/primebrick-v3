@@ -23,10 +23,18 @@ Se l'harness Devin non chiude stdin prontamente, il hook pende fino al kill a
 | # | task | status | evidence |
 |---|---|---|---|
 | 1 | root cause empirica | ✅ | pipe-open repro: exit a 8024ms solo alla chiusura manuale |
-| 2 | fix async-stdin cap 2s in stop-gate + session-ledger + protocol-inject | 🔄 | stesso pattern verificato in tutti e 3 (grep readFileSync(0) x3) |
-| 3 | GREEN repro + controllo path normale | ⏳ | |
-| 4 | ledger + commit + push | ⏳ | |
+| 2 | fix async-stdin cap 2s in stop-gate + session-ledger + protocol-inject | ✅ | patch applicata ai 3 hook (crlf preservato), syntax check 3/3 |
+| 3 | GREEN repro + controllo path normale | ✅ | OPEN-PIPE (RED era: hang oltre 8s): stop-gate exit 0 @2150ms, session-ledger @2083ms, protocol-inject @2074ms con output injection corretto. CLOSED-STDIN (normal path, no regressione): tutti ~65ms, output corretti. stop-gate su file sessione reale: pass coerente |
+| 4 | ledger + commit + push | ✅ | questo commit |
 
 ## Nota collaterale (decisione utente richiesta, NON in scope)
 session-ledger sovra-conta: 213 commits / 405 test_runs in una sessione con ~10
 commit reali — classifier rumoroso, il gate valuta su dati degradati.
+
+## VERDETTO — CHIUSO (2026-12-03)
+Fix verificato con la stessa harness che aveva provato il RED: pipe stdin mai chiusa
+→ exit pulita entro ~2.1s invece di hang infinito; path normale invariato a ~65ms.
+Comportamento end-user intatto: protocol-inject emette l'iniezione corretta in
+entrambi i path. Nota onesta: il cap a 2s copre il caso harness-che-tiene-aperto;
+se l'harness non scrivesse MAI il payload il hook passa comunque (parse null → pass)
+— stesso comportamento fail-open di prima, mai fail-closed per errore.

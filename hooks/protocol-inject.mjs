@@ -8,7 +8,25 @@
 import { readFileSync } from "node:fs";
 
 function readStdin() {
-  try { return JSON.parse(readFileSync(0, "utf8")); } catch { return null; }
+  // Async with a hard cap — NEVER sync-read fd 0: on Windows it blocks until
+  // EOF, and a harness that writes the payload but keeps the pipe open hangs
+  // the hook to the 15s kill (measured: exit exactly at manual stdin close).
+  // The gate evaluating nothing = enforcement silently absent.
+  return new Promise((resolve) => {
+    let data = "", done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      try { process.stdin.destroy(); } catch {}
+      try { resolve(JSON.parse(data)); } catch { resolve(null); }
+    };
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (c) => (data += c));
+    process.stdin.on("end", finish);
+    const timer = setTimeout(finish, 2000);
+    timer.unref(); // never penalize the normal EOF path with the cap wait
+    process.stdin.resume();
+  });
 }
 
 const PROTOCOLLO = `PROTOCOLLO OPERATIVO — ogni task governed segue il wrapper, niente eccezioni:
@@ -23,7 +41,7 @@ Lo stop-gate verifica 2/4/6 meccanicamente: edit implementativi senza spec,
 spec non eseguite, commit mancanti, piano non aggiornato BLOCCANO la chiusura
 del turno. Domande aperte → l'utente decide, mai indovinare. Anomalia → STOP → report.`;
 
-const evt = readStdin();
+const evt = await readStdin();
 if (!evt) process.exit(0);
 
 const name = evt.hook_event_name;
