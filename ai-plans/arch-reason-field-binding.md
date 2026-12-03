@@ -2012,3 +2012,13 @@ La catena completa funziona come la vede l'utente: il dropdown si chiude, il bot
 - PROVA EMPIRICA 1: lifecycle+delete-reason 11/11 GREEN sullo stack vivo (1.0m) — mandate surface completamente verde
 - ANOMALIA INFRA indipendente scoperta: login parallelo — 10 fallimenti DETERMINISTICI (stessi test, 3 run) solo in batch parallelo, 8/8+3/3 verdi solo. Screenshot: pagina IDRATATA stuck in auto-logging. Escluso: migrazione (stesso valore 5s), refresh-lento (10ms anche sotto raffica), cold-vite (run3 caldo stesso esito), boot preesistente (commit rbac vecchio). In diagnosi: contesa vite dev proxy vs carico — test workers=2 in corso
 - docs: sezione @ReasonOf aggiunta a dal entities.mdx (dal feature/reason-of-docs merged) — gap service-author chiuso
+- ANOMALIA LOGIN-PARALLELO **CHIUSA** (2026-12-03, verifica contro preview): la diagnosi era rimasta aperta
+  su dev-HMR. Verifica contro vite preview (test-stack, 4173) con le stesse spec dello sweep in parallel-4,
+  due batch identici: run1 7/8 (flake singolo non-deterministico sul dblclick-sheet), rerun stesso batch
+  11/11 verdi, solo-run del caso flakato verde. In NESSUNA run preview la firma anomalia (pagina idratata
+  stuck in auto-logging) si è mai presentata: tutti i login passano in parallelo. Verdetto: la contesa
+  login-parallelo è intrinseca del dev-HMR (waterfall moduli unbundled sotto carico multi-browser) —
+  ambiente che la dottrina e2e-environments dichiara fuori scope per validazione massiva. Zero debito.
+- residuo dichiarato: flake singolo non-deterministico (dblclick row → entity-record-sheet) apparso una
+  volta in parallel-4, mai riprodotto in 2 run successive — candidato interferenza dati temp cross-test;
+  non sistematico, da osservare nella futura validazione massiva
