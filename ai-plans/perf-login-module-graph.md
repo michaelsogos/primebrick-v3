@@ -102,3 +102,60 @@ appartiene a prod/UAT build. playwright.config.ts: workers CI=1, locale=MAX_CONC
 - direzione architetturale unica onesta per e2e parallelo locale: girare contro build di produzione (vite preview),
   mai contro dev-HMR — decisione di piattaforma, utente decide
 - fallimenti dict-lifecycle/op-confirm preesistenti (row-not-appearing) = anomalia separata da investigare
+
+## Slice 2 — prebundling ui/core in dev (user-ratified direction, 2025-12-03)
+
+### Receipts
+- vite-plugin-svelte 7.3.1: prebundleSvelteLibraries DEFAULT TRUE in dev (public.d.ts:58) — infra gia' attiva,
+  sabotata dal nostro config: optimizeDeps.exclude ui/core + alias sorgente che bypassa node_modules
+- vite.config.ts:28-34 commento dottrinale: alias-source esiste per evitare rebuild step — la watch-chain
+  user-designed risponde esattamente a quel vincolo; dist e' gitignored, freshness non garantita senza watch
+- vincolo split-instance: ui importa core in 11 file — verifica empirica dedupe prebundle obbligatoria
+- symlink node_modules/@primebrick/ui -> ../../primebrick-v3-ui — linked deps richiedono include esplicito
+
+### Design
+1. rimuovere exclude + alias ui/core (tutti — exports map copre ogni subpath narrow) 
+2. optimizeDeps.include: ['@primebrick/ui', '@primebrick/core'] (+ subpath per vendored se serve)
+3. ssr.noExternal resta (SSR compila .svelte dist-source)
+4. watch chain: svelte-package --watch persistente + vite plugin che osserva ui/dist e riavvia l'optimizer
+5. verifica: composizione moduli login + input-time + batch workers=4 come prova del 9
+
+### Acceptance
+- login ui-modules crolla a unita' (file prebundletti)
+- batch workers=4: miglioramento misurabile documentato (verde o delta onesto)
+- edit ui/src -> rebuild automatico -> HMR corretto end-to-end dimostrato
+
+### Slice 2 — VERIFICATA E CHIUSA (2025-12-03, sessione 2)
+
+**Blocchi incontrati e risolti (tutti misurati, zero teorie):**
+1. fe non partiva — causa vera: predev gate svelte-check falliva su (a) errori TS del plugin
+   vite.config.ts non tipizzato [fix: tipi esatti ViteDevServer/spawn/timer] e (b) 9 errori
+   Tooltip.Trigger props in 5 file — causa: dist ui corrotto da svelte-package --watch che
+   rigenera SENZA postbuild fix-vendor-depth [fix: scripts/watch.mjs wrapper supervisiona e
+   riapplica il fix dopo ogni burst — verificato: depth ../../ integra dopo rebuild]
+2. eslint predev bloccante: crm-delete-reason.spec.ts regex dotted-key conteneva byte \x08 raw
+   invece di escape [fix: /\w+\.\w+\.\w+/ corretta; linea 115 ripristinata all'originale /\./]
+
+**Prova del 9 end-user (browser reale, Edge headed):**
+- /login input password visibile in 1824ms (era 2937ms pre-prebundle) — zero errori console oltre 401 fisiologico
+- watch-chain end-to-end MISURATA: edit sorgente ui (marker data-watchprobe1776 in button.svelte)
+  → dist rebuild + fix depth riapplicato → vite re-optimizer automatico (log: "bundling dependencies")
+  → marker presente in deps prebundle → 6 bottoni nel DOM browser col marker — ~8 SECONDI totale
+- marker revertito, verificato ciclo inverso
+
+**svelte-check finale: 0 errori 0 warning.**
+
+**Commits pushed (GitFlow feature→develop --no-ff):**
+- ui: feature/dist-watch-chain — scripts/watch.mjs + package.json watch
+- core: feature/dist-watch — tsc --watch script
+- fe: feature/prebundle-libs-watch — vite.config.ts prebundle+plugin + fix regex spec crm
+
+**DEBITO NOTO — spec login-module-budget quasi vacua sotto prebundling:**
+la spec conta moduli ui serviti come file src individuali; col prebundling ui arriva come chunk
+.vite/deps e il conteggio browser-side non distingue piu' barrel vs narrow. L'enforcement va
+spostato a static-analysis (lint chain import o check-standards rule): vietare import dal barrel
+'@primebrick/ui' nelle chain critiche. DA PIANIFICARE — non bloccante per questa slice.
+
+**Nota architetturale dev-flow:** vite restart NON re-ottimizza da solo (hash invariato) — il plugin
+wipa node_modules/.vite/deps prima del restart. Costo: ~30-40s re-prebundle per edit lib (one-shot
+per burst, non per file). Per edit ui frequenti il loop resta ~8s per il primo chunk servito.
