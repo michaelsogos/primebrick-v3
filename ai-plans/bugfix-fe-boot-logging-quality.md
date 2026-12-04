@@ -33,6 +33,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2025-12-14 turn-2 | playwright no-console-usage.spec.ts | SPEC GREEN 1 passed (11.4s) | census zero proven through canonical checker execSync; transport wiring verified live in Node teardown output (`2026-12-04T21:53:53Z info [globalTeardown]`) | typecheck triage |
 | 2025-12-14 turn-2 | svelte-check post-migration | RED — 55 errors / 15 files | first wave 144 (non-variadic signature) fixed structurally via variadic rest→meta normalization; residue unclassified | triage → zero → activate rule → prova del 9 |
 | 2025-12-14 turn-3 | user decisions recorded | — | (1) nav-virtual-groups-cascade.spec.ts STAYS committed in FE feature/no-console-standard — no history rewrite, annotated in feature-nav-virtual-groups-redesign.md; (2) ledger detail update ordered; (3) gitflow audit: 3 open FE work branches — known debt from revert/dialog slices, closure decision deferred to user | continue typecheck triage |
+| 2025-12-14 turn-3 | typecheck triage | root causes found+fixed | (a) codemod `<script[^>]*>` regex broke on `>` inside generics attr — EntityListTable repaired from develop original; (b) variadic body never actually applied — real meta normalization implemented (lone object→meta, else extra tuple); verified only 1 generics file existed | typecheck rerun |
+| 2025-12-14 turn-3 | svelte-check 8732 files | GREEN — 0 errors 0 warnings | machine output COMPLETED line | lint + activation |
+| 2025-12-14 turn-3 | eslint --max-warnings=0 | GREEN clean | exit 0 no output | — |
+| 2025-12-14 turn-3 | no-console activated in .devin/check-standards.json | enforcement LIVE | `check-standards: clean [profile=fe]` with rule active — census zero precondition honored, no baseline minting | prova del 9 |
+| 2025-12-14 turn-3 | prova del 9 — dev-stack restart fe, probe / + /login | END-USER VERIFIED | both http=200; canonical log shows `2026-12-04T22:09:38.365Z error [api] No local session…` — ISO timestamp + level + scope vs bare `[api]` before; boot log clean, vendor-ensure build 15.28s, vite ready 2361ms | spec rerun |
+| 2025-12-14 turn-3 | playwright no-console-usage.spec.ts | GREEN re-verified 1 passed (11.0s) | post-fix run in this session | commit+push done (fe + workspace) |
 
 ## Status: 🟠 WIP — Plan date: 2025-12-14
 
