@@ -1,0 +1,80 @@
+# FE boot logging quality — no-console enforcement, session-logging root fixes
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-core/src/logger.ts:8 | every library MUST route diagnostics through core `logger`, never raw console | migration target foundation |
+| primebrick-v3-core/src/logger.ts:1-30 | env-neutral logger, transport hook, buffer-and-replay, default console floor | FE adoption is behavior-preserving even before transport wiring |
+| primebrick-v3-sdk/tools/check-standards.ts:151 | `--write-baseline` REMOVED — debt can never be minted | no-console rule activates only when census is zero or user-approved declared debt |
+| primebrick-v3-sdk/tools/check-standards.ts:334 | config-gated rules: absent from repo config = rule off | `no-console` lands as GATED rule, activated per-repo |
+| primebrick-fe-v3/docs/ai/workflow.md | TIC empirical, census in plan, enforcement over verification | census runs in TOC turn 1 as checker output |
+| ai-plans/observability-fe-logs-rum-apm.md | FE createLogger(scope) design + BE ingest — "FE: NO logger standard (raw console.*)" | console migration target = FE observability logger built on core floor |
+| primebrick-fe-v3/docs/ai/e2e-browser-session.md | lanes, workers=1, 5s budget | spec shape for B1 verification |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2025-12-14 | check-standards src --profile=fe | census done | 150 no-console violations / 60 files — full list in primebrick-workspace/temp/no-console-census-2025-12-14.txt | user reviews exception analysis, then burn-down |
+| 2025-12-14 | SDK commit 5842abc | pushed | feature/no-console-standard — rule implemented, regex unit-verified (7 cases) | FE migration |
+
+## Status: 🟠 WIP — Plan date: 2025-12-14
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | A1 — `no-console` gated rule in check-standards.ts (SDK branch) | ✅ done | 2025-12-14 | commit 5842abc pushed; CRLF escaping pitfall hit+fixed |
+| 2 | A2 — activate rule in FE `.devin/check-standards.json` | ⏳ not done | — | SEQUENCING DECISION: activation is the FINAL burn-down step — activating now makes predev red and dev server unbootable during migration, blocking verification of the fixes themselves |
+| 3 | A3 — census | ✅ done | 2025-12-14 | 150 violations / 60 files: 31 in e2e (25 in global.setup+teardown), ~119 app code; 84 error / 34 log / 20 warn / 10 debug / 2 info |
+| 4 | B1 — token-refresh classification: REFRESH_TOKEN_MISSING = silent expected anonymous; single log point; real failures stay error | ⏳ not done | — | session-check.ts dedup :426/:441 |
+| 5 | A4 — migrate console.* → logger per observability plan (scope TBD after census) | ⏳ not done | — | FE createLogger minimal slice first |
+| 6 | C — optimizeDeps.include empirical census (TIC avanzata, separate decision) | ⏳ not done | — | after A census |
+| 7 | SSR session-machinery browser-only fix (probeHealth + apiFetch 401 branch) | ⏳ not done | — | approved direction A |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped -->
+
+---
+
+## Context — verified census evidence (TIC, 2025-12-14)
+
+console.* file counts per repo (rg empirical):
+- FE: **51 files** — the outlier
+- BE: 1, US: 0, SDK: 3, core: 2, UI: 2 — convention-clean; their few sites are sanctioned floors (logger defaultWrite)
+
+Root causes established in TIC (user-approved):
+- **A**: session machinery (`apiFetch` 401 branch, probeHealth) runs during SSR where sessionStorage cannot exist — noise by construction; FE never adopted any logger; no console rule exists anywhere (checker nor eslint)
+- **B**: one refresh failure logged twice in two formats (session-check.ts:426 payload + :441 Error); REFRESH_TOKEN_MISSING is an expected anonymous state misclassified as error
+- **C**: vite lazy dep discovery → mid-session reload; fix = explicit optimizeDeps.include derived empirically from vite's own discovery output
+
+## Decision log (user, 2025-12-14)
+- A: proceed TOC — check FIRST, then census, then fix per observability plan; minimize exceptions, surface any to user
+- B: B1 approved — internal_code classification
+- C: census first, then decide (TIC avanzata)
+
+## Open question resolved during TIC
+Baseline minting is gone — therefore activation order matters: rule implemented and census produced FIRST; FE gate activation happens in the same branch and stays red only until burn-down completes inside the same branch. No baseline growth without explicit user approval.
+
+---
+
+## Census analysis for user review (2025-12-14)
+
+Full verbatim list: `primebrick-workspace/temp/no-console-census-2025-12-14.txt`.
+
+Top offenders: use-ai-assistant (9), useRowActions (6), useExport (6), users/create (5), use-ai-chat (5) — long tail of 3-4 per file across routes/(app)/system/settings and lib/entity-list composables.
+
+Exception candidates surfaced for user decision (none approved yet):
+1. **e2e/global.setup.ts + global.teardown.ts (25 sites)** — Playwright global infra runs in NODE, nobody wires a logger transport there; core logger pre-wire emissions are BUFFERED-NEVER-SURFACED by contract in unwired environments → operator-facing test diagnostics would vanish. Options: (a) wire a console passthrough transport explicitly at setup start (correct usage, not exception), (b) declared allowPaths. Recommendation: (a) — zero exceptions.
+2. **scripts/dev/prod node files outside src** — not scanned, non-issue.
+3. Everything else migrates mechanically: console.X → logger.X once the FE logger exists.
+
+Sequencing consequence: the FE logger (minimal slice of observability plan — createLogger(scope) on core floor) must exist BEFORE mass migration. Proposed next turn: implement minimal src/lib/observability/logger.ts per observability plan Part 1 (console formatting only, no OTel/ingest yet), then migrate, then activate rule at zero.
