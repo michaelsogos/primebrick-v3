@@ -1,4 +1,6 @@
-# Feature — nav virtual groups, enum cascade and strict root ownership
+# Parent feature — nav virtual groups, enum cascade and strict root ownership
+
+> **PARENT PLAN — canonical semantic authority.** Execution is split into child plans. Children must point back here and must not re-decide architecture. This parent remains the single source of truth for semantics, contract design, RED expectations, acceptance criteria, and cross-wave reconciliation.
 
 # ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
 
@@ -65,23 +67,20 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 09:44 UTC | doc/probe — DAL dependency boundary | ✅ verified | `primebrick-v3-core/AGENTS.md:39-47` shows DAL/SDK as sibling branches; `primebrick-v3-sdk/docs/dev-guide/cache-layer.mdx:343-346` states SDK has zero DAL dependency; `primebrick-dal-v3/src/builtin/builtin-register.ts:5-14` documents the intentional globalThis seam because neither side may import the other | touching DAL migrates an existing emitted contribution shape; it does not add a dependency or break the libs tree |
 | 2026-12-04 09:44 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | clean — develop + main (+ at most one open work branch) | final diff check, commit + push |
 | 2026-12-04 10:11 UTC | architecture evaluation — sequence model vs nav seam contract | ✅ encoded | moving the full persisted `SequenceEntity` model into core is rejected: core already owns wire/algebra (`SequenceDecl`, directives, predicates), while DAL owns persistence schema/decorators/DomainService. The adopted micro-correction is narrower: core owns the serializable relative `ModuleNavContribution` shape consumed by both sides of the existing seam | prevents duplicate contribution-type drift without adding DAL↔SDK coupling or persistence leakage into core |
+| 2026-12-04 10:47 UTC | parent/child split | ✅ encoded | parent remains the only semantic authority; four execution children own RED specs, contract wave, BE/US wave, FE/GREEN/docs. Children cite parent sections rather than duplicating decisions | commit split and stop for user review |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 10:11 UTC / 11:11 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC doc deep-dive, live registry/nav census, reference census | ✅ done | 2026-12-03 | evidence in ledger |
 | 2 | Encode corrected architecture and RED end-user specs in this plan | ✅ done | 2026-12-04 | user corrections encoded; awaiting approval/PROCEED |
-| 3 | TOC prerequisite: re-read workflow + touched-repo docs, run gitflow audit in every repo before edits | ⏳ not done | — | mandatory fresh gate |
-| 4 | Write/update RED validator/unit/E2E specs first, in canonical locations | ⏳ not done | — | specs in Part C must fail for right reason |
-| 5 | Core contract: introduce hrefless virtual nav groups, remove the sibling wire shape, add entity navigation placement metadata, and reserve System/global-settings structural vocabulary | ⏳ not done | — | `primebrick-v3-core` |
-| 6 | SDK enforcement/derivation: closed root grammar, recursive tree merge, settings/enumerators construction | ⏳ not done | — | `primebrick-v3-sdk` |
-| 7 | DAL builtin contribution seam: replace the existing `sibling_id:"settings"` emission with recursive `group_path` placement while preserving sequences-last semantics — no new DAL↔SDK dependency | ⏳ not done | — | `primebrick-dal-v3`; verified gap at `src/builtin/sequence-decl.ts:744-761`; uses existing globalThis builtin registry seam |
-| 8 | BE discovery/access/translations: emit hierarchical owner module trees plus recursive hidden forests, stop user-facing settings pseudo-modules, seed shared structural labels x7 | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
-| 9 | US authoring: CRM semantic groups, dict placement, CRM x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
-| 10 | FE launcher projection/cascade, full-path favorites, recursive clickable breadcrumb, root ordering, current-location marker, and sidebar L1/L2 + terminal-leaf/sub-nav adaptation | ⏳ not done | — | `primebrick-fe-v3`; Preferiti first, System last, CircleDot/info “you are here” |
-| 11 | GREEN execution: unit + typecheck + E2E in-session, then live browser/HTTP/DB prova del 9 | ⏳ not done | — | no claim without real stack evidence |
-| 12 | Docs/dev-guide re-documentation, plan ledger reconciliation, commit+push per repo | ⏳ not done | — | rewrite part_of/virtual folders, breadcrumb, sidebar links, full-path favorites semantics |
+| 3 | Split the oversized execution plan into child plans while preserving this parent as canonical semantic authority | ✅ done | 2026-12-04 | children: `01-red-specs`, `02-contract-wave`, `03-be-us-wave`, `04-fe-green-docs` |
+| 4 | Execute child 01 — definitive RED specs only | ⏳ not done | — | governing file: `feature-nav-virtual-groups-01-red-specs.md` |
+| 5 | Execute child 02 — core/sdk/dal contract wave | ⏳ not done | — | starts only after child 01 RED evidence |
+| 6 | Execute child 03 — BE + US discovery/authoring wave | ⏳ not done | — | starts only after child 02 GREEN |
+| 7 | Execute child 04 — FE implementation, end-user GREEN, docs | ⏳ not done | — | starts only after child 03 GREEN |
+| 8 | Final parent reconciliation: verify every child ledger, close drift, archive only when fully done | ⏳ not done | — | parent cannot close while any child is open |
 
 ---
 
