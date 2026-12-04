@@ -45,8 +45,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 08:44 UTC | architecture probe — platform settings label | ✅ verified | `primebrick-be-v3/src/modules/module-nav-meta.ts:45-60` proves `settings` is BE-owned/reserved; live registry row has mutable `label_key='system.settings.title'`; therefore the launcher group label must be a structural constant, not that mutable module label | encode `Impostazioni Globali` by construction |
 | 2026-12-04 08:44 UTC | architecture probe — root ordering | ✅ verified | `primebrick-fe-v3/src/lib/shell/modules-shell.svelte.ts:160-172` currently sorts `system` FIRST; `SidebarAppLauncher.svelte:76-102` prepends favorites but appends hidden roots after navigable roots | centralize ordering as favorites first, business roots alphabetical, system last even in reveal mode |
 | 2026-12-04 08:47 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean branch shape | clean — develop + main (+ at most one open work branch); uncommitted plan edit is the expected payload of this turn | commit + push plan refinement |
+| 2026-12-04 08:53 UTC | current-location marker census | ✅ verified | `SidebarAppLauncher.svelte:636-637,750-751,818-819,867-868` — four renderings of the same “you are here” dot (`size-1.5 rounded-full bg-primary`) across root/module/favorite/page rows | replace the shared marker semantics everywhere it appears in the launcher |
+| 2026-12-04 08:53 UTC | icon/color verification | ✅ verified | Lucide official page confirms `circle-dot`; `@primebrick/ui` re-exports `@lucide/svelte` via `src/lib/vendor/lucide.ts:5`; local package file `node_modules/@lucide/svelte/dist/icons/circle-dot.svelte` exists; `app.css:59` defines `--color-info` | use `CircleDot` + `text-info` |
+| 2026-12-04 08:54 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean branch shape | clean — develop + main (+ at most one open work branch); uncommitted plan edit is the expected payload of this turn | commit + push marker refinement |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 08:47 UTC / 09:47 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 08:54 UTC / 09:54 local
 
 | # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -58,7 +61,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | SDK enforcement/derivation: closed root grammar, recursive tree merge, settings/enumerators construction | ⏳ not done | — | `primebrick-v3-sdk` |
 | 7 | BE discovery/access/translations: emit hierarchical owner module trees, stop user-facing settings pseudo-modules, seed shared structural labels x7 | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
 | 8 | US authoring: CRM semantic groups, dict placement, CRM x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
-| 9 | FE launcher projection/cascade, root ordering, and shell compatibility; sidebar user-visible behavior unchanged | ⏳ not done | — | `primebrick-fe-v3`; Preferiti first, System last |
+| 9 | FE launcher projection/cascade, root ordering, current-location marker, and shell compatibility; sidebar user-visible behavior unchanged | ⏳ not done | — | `primebrick-fe-v3`; Preferiti first, System last, CircleDot/info “you are here” |
 | 10 | GREEN execution: unit + typecheck + E2E in-session, then live browser/HTTP/DB prova del 9 | ⏳ not done | — | no claim without real stack evidence |
 | 11 | Docs/dev-guide re-documentation, plan ledger reconciliation, commit+push per repo | ⏳ not done | — | semantics of part_of/virtual folders must be rewritten in docs |
 
@@ -205,6 +208,16 @@ The launcher root column is ordered by construction:
 
 `Preferiti` remains a pseudo-root and never navigates as an app. `System` is not a business app: even though it is a shared platform root, it is always demoted after business applications. This ordering applies to the final rendered root list, including roots revealed by the “show inaccessible modules” switch — hidden business roots must not be appended after System.
 
+### A11. Current-location marker
+
+The small primary dot that means “you are here” is one launcher-wide affordance, not four independent decorations. It currently appears on the current root row, current module row, current favorite row, and current page row. Every occurrence is replaced by the Lucide `CircleDot` icon rendered in the design-system info color:
+
+```svelte
+<CircleDot class="size-3.5 shrink-0 text-info" aria-hidden="true" />
+```
+
+`size-3.5` keeps the marker subordinate to row content while making the ring+dot anatomy readable; `text-info` is the existing semantic token, not a hardcoded blue. The marker remains visual-only (`aria-hidden`) because this change does not alter row selection/navigation semantics.
+
 ---
 
 ## Part B — Contract and implementation design
@@ -332,7 +345,8 @@ Then render that tree as a recursive cascade:
 - leaves navigate;
 - preview path shows the real node path (`System › Gestione Processi › Impostazioni › Sequenze`);
 - keyboard/hover/favorites/search/reveal semantics are updated to walk this tree;
-- hidden/access filtering applies to leaves, groups survive only with visible descendants.
+- hidden/access filtering applies to leaves, groups survive only with visible descendants;
+- every current-location marker (`root`, owner/group path, favorite, leaf) uses the shared `CircleDot`/`text-info` affordance; no `rounded-full bg-primary` “you are here” dot remains in the launcher.
 
 Sidebar remains user-visible unchanged. Internally the shell may need to derive flat scopes from the hierarchical tree:
 
@@ -364,7 +378,8 @@ No service route/prefix/part_of migration is in scope.
    - opening the launcher from `/crm/customers` never shows `CRM › CRM`;
    - `Gestione Clienti` exposes `Nuovo Cliente` immediately before `Lista Clienti`;
    - `Gestione Contatti` and `Gestione Indirizzi` expose their respective create/list leaves;
-   - the preview path never duplicates the module name.
+   - the preview path never duplicates the module name;
+   - the current root/module/page “you are here” affordance is rendered as a `circle-dot` SVG in the `info` color, and no primary filled dot remains in launcher rows.
 2. **same spec — enum cascade**
    - CRM `Impostazioni` appears exactly once;
    - opening it shows `Enumeratori` and `Sequenze`;
@@ -406,6 +421,7 @@ GREEN only when, on the real running stack:
 - browser evidence shows CRM grouped exactly as specified, without `CRM › CRM`;
 - browser evidence shows `System → Gestione Processi → Impostazioni → Sequenze` and exactly one root-level platform `Impostazioni Globali`;
 - browser evidence shows first-level ordering `Preferiti → <business apps> → System`, including when reveal mode is enabled;
+- browser evidence shows the “you are here” affordance as a `circle-dot` icon in info color wherever the launcher marks the current location;
 - browser evidence shows `CRM → Impostazioni → Enumeratori → Tipi cliente`, with the popover keeping the rightmost column visible inside the max-3 viewport;
 - clicking `Tipi cliente` still opens `/crm/settings/customer_types`;
 - Italian UI shows `Enumeratori` and `Impostazioni Globali`, and DB/HTTP evidence proves x7 translation rows exist for every new structural key;
