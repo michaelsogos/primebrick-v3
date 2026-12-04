@@ -1,6 +1,6 @@
 # process-dev-server-log-observability — startup errors must be impossible to miss
 
-**Status**: 🔴 IN PROGRESS
+**Status**: 🟠 BLOCKED — doctrine/tooling complete; dialog verification blocked by pre-existing svelte-check errors
 **Created**: 2026-12-04
 
 # ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
@@ -89,3 +89,5 @@ It must initially fail because the current implementation lacks:
 - 2026-12-04 GREEN: `node --test scripts/dev-stack-observability.test.mjs` 7/7, including syntax check, pre-spawn/fresh-boot scan, log rotation.
 - 2026-12-04 real-stack proof: `node scripts/dev-stack.mjs start fe` returned `FAILED — fatal startup output in canonical log` with the actual `svelte-check found 9 errors` + `ELIFECYCLE` excerpt. No bypass. The underlying 9 implicit-any errors remain unresolved and still block dialog verification.
 - 2026-12-04 implementation iteration evidence: initial offset scanning was insufficient because `tee.exe` truncates logs; fixed by rotating current log to `<service>.prev.log` and scanning fresh boot from byte zero.
+
+- 2026-12-04 doctrine commits pushed: fe `3f9e282d` on `feature/dialog-grid-geometry-verification`; ui `802b604` on `feature/dialog-grid-geometry-verification`; be `73e4403`, us `d7e1643`, sdk `702c280`, dal `10c44f2`, core `0b7c600` on `feature/dev-server-log-observability`. Workspace tooling commit `d23b87c`.
