@@ -38,3 +38,7 @@ test('startup rotates prior log and scans fresh boot from zero', () => {
   assert.ok(src.includes('renameSync(log, previousLog)'), 'missing prior-log rotation');
   assert.ok(src.includes('const bootLogOffset = 0;'), 'fresh boot must scan from zero');
 });
+
+test('asset filenames are not warnings', () => {
+  assert.ok(src.includes('const WARNING_LOG_PATTERN = /(^|' + String.fromCharCode(92) + 's)'), 'warning matcher must require severity-shaped boundaries');
+});

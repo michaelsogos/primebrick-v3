@@ -138,7 +138,7 @@ const FATAL_LOG_PATTERNS = [
   /Unhandled(?: Promise)? Rejection/i,
   /Fatal error/i,
 ];
-const WARNING_LOG_PATTERN = /\b(?:warn|warning|deprecated|experimental)\b/i;
+const WARNING_LOG_PATTERN = /(^|\s)(?:warn|warning|deprecated|experimental)(?::|\s|$)/i;
 
 function scanLogFindings(text) {
   const lines = stripAnsi(text).split(/\r?\n/);
