@@ -28,6 +28,11 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2025-12-14 | check-standards src --profile=fe | census done | 150 no-console violations / 60 files — full list in primebrick-workspace/temp/no-console-census-2025-12-14.txt | user reviews exception analysis, then burn-down |
 | 2025-12-14 | SDK commit 5842abc | pushed | feature/no-console-standard — rule implemented, regex unit-verified (7 cases) | FE migration |
+| 2025-12-14 turn-2 | core wireCoreConsoleTransport | typecheck+build green, pushed | core feature/no-console-standard — console floor owned by core, zero FE exceptions | FE logger wiring |
+| 2025-12-14 turn-2 | codemod 60/60 files | census no-console ZERO (from 150) | full-file migration console.X→logger.X, scope from basename, $lib or depth-relative imports; fixes during verification: console.log→.info mapping (method absent), __dirname→import.meta.url in ESM spec | spec run |
+| 2025-12-14 turn-2 | playwright no-console-usage.spec.ts | SPEC GREEN 1 passed (11.4s) | census zero proven through canonical checker execSync; transport wiring verified live in Node teardown output (`2026-12-04T21:53:53Z info [globalTeardown]`) | typecheck triage |
+| 2025-12-14 turn-2 | svelte-check post-migration | RED — 55 errors / 15 files | first wave 144 (non-variadic signature) fixed structurally via variadic rest→meta normalization; residue unclassified | triage → zero → activate rule → prova del 9 |
+| 2025-12-14 turn-3 | user decisions recorded | — | (1) nav-virtual-groups-cascade.spec.ts STAYS committed in FE feature/no-console-standard — no history rewrite, annotated in feature-nav-virtual-groups-redesign.md; (2) ledger detail update ordered; (3) gitflow audit: 3 open FE work branches — known debt from revert/dialog slices, closure decision deferred to user | continue typecheck triage |
 
 ## Status: 🟠 WIP — Plan date: 2025-12-14
 
