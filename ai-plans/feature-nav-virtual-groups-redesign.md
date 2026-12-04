@@ -599,3 +599,7 @@ GREEN only when, on the real running stack:
 ## Part E — Environmental note
 
 At 23:17 on 2026-12-03 the user pasted Vite SSR `transport was disconnected` / runner-closed logs around a dev-server restart. No implementation file was edited in TIC, so it is not evidence caused by this redesign. Before TOC verification, verify/restart the governed detached dev stack and treat recurrence as an anomaly.
+
+## ⚠️ Orphan spec note (2025-12-14)
+
+`primebrick-fe-v3/src/e2e/nav-virtual-groups-cascade.spec.ts` — untracked spec belonging to THIS plan's scope — was accidentally swept into the `feature/no-console-standard` FE commit (logging burn-down `git add src/`) and pushed there. User decision 2025-12-14: LEAVE it — harmless spec, no history rewrite. When the nav cascade work resumes, pick up from that committed file as the starting state; its canonical home/ownership remains this plan.
