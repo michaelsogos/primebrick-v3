@@ -36,13 +36,17 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 12:31 UTC | branch content audit — FE test/dialog-strip-geometry | ✅ still valuable, not obsolete | unique spec reproduces dialog severity-strip overhang using long unbreakable customer-type key; matching UI fix is absent from develop. Spec quality needs review before blind merge, but regression coverage is worth preserving | migrate/salvage together with UI fix under canonical feature branches |
 | 2026-12-04 12:31 UTC | branch content audit — UI fix/dialog-grid-blowout | ✅ still valid, not superseded | current develop lacks both `grid-cols-[minmax(0,1fr)]` and `[overflow-wrap:anywhere]`; the branch fix is minimal and directly targets the proven geometry bug | preserve and validate with FE geometry spec before merge |
 | 2026-12-04 12:31 UTC | branch content audit — workspace docs/ext-json-wasm-bun-gate | ✅ essential active ledger/tooling branch | 382 commits ahead, develop is ancestor; dominant content is ai-plans plus hooks/scripts/test-stack governance. Not disposable; merge conflict risk structurally low because develop has no divergent commits | user decision: rename as canonical feature or deliberately close into develop before enforcement |
+| 2026-12-04 12:52 UTC | user remediation decision | ✅ approved explicitly | user chose preserve+merge+close for all three legacy branches; verification is deferred into the first enforcement slice rather than blocking consolidation | execute controlled closes |
+| 2026-12-04 12:52 UTC | UI legacy branch close | ✅ merged+pushed+deleted | `fix/dialog-grid-blowout` merged into develop as `fef4f8e`, pushed, deleted local+remote | verify dialog geometry in first slice |
+| 2026-12-04 12:52 UTC | FE legacy branch close | ✅ merged+pushed+deleted | `test/dialog-strip-geometry` merged into develop as `fedaadb2`, pushed, deleted local+remote. Uncommitted nav cascade spec was preserved as untracked working-tree file and not included | verify geometry spec after UI package propagation |
+| 2026-12-04 12:52 UTC | workspace legacy branch close | ⏳ executing | user approved preserve-all into develop; this ledger commit is the final commit on the legacy branch before governed-equivalent close | merge --no-ff, push develop, delete local+remote |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-04 12:05 UTC / 13:05 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Fresh TIC census of docs, hooks, tooling, rulesets, real branches | ✅ done | 2026-12-04 | evidence encoded in receipts/ledger |
-| 2 | Obtain user decision on remediation of existing illegal branches | ⏳ partial | 2026-12-04 | content audit complete; recommendations encoded, awaiting user decision |
+| 2 | Obtain user decision on remediation of existing illegal branches | ✅ done | 2026-12-04 | user approved preserve+merge+close for all three branches |
 | 3 | Write RED regression specs proving illegal prefixes are currently invisible/allowed | ⏳ not done | — | temp-git-repo tests only; no production implementation before RED |
 | 4 | Implement local physical enforcement in `gitflow.ts`, pre-commit, pre-push | ⏳ not done | — | standard prefixes only: feature/release/hotfix |
 | 5 | Implement server-side GitHub ruleset defense using creation rule + include/exclude refs | ⏳ not done | — | pilot first, then rollout if API accepts it |
