@@ -33,13 +33,16 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 11:58 UTC | inspect `tools/gitflow.ts` + hooks + rulesets | ✅ root cause identified | audit only matches `feature|release|hotfix|arch`; other prefixes are ignored instead of rejected; hooks do not validate branch prefix | write RED tests for audit/commit/push enforcement |
 | 2026-12-04 11:58 UTC | inspect nonstandard branch divergence | ✅ evidence collected | FE test branch: develop+3 / branch+1; UI fix branch: develop+3 / branch+1; workspace docs branch: develop+0 / branch+381 | remediation must preserve content; no deletion without user decision |
 | 2026-12-04 11:58 UTC | GitHub ruleset capability check | ✅ constraint identified | `branch_name_pattern` is enterprise-gated, but `creation` rules with include/exclude ref conditions can target all refs except canonical prefixes | encode server-side ruleset using creation+excludes, pilot before rollout |
+| 2026-12-04 12:31 UTC | branch content audit — FE test/dialog-strip-geometry | ✅ still valuable, not obsolete | unique spec reproduces dialog severity-strip overhang using long unbreakable customer-type key; matching UI fix is absent from develop. Spec quality needs review before blind merge, but regression coverage is worth preserving | migrate/salvage together with UI fix under canonical feature branches |
+| 2026-12-04 12:31 UTC | branch content audit — UI fix/dialog-grid-blowout | ✅ still valid, not superseded | current develop lacks both `grid-cols-[minmax(0,1fr)]` and `[overflow-wrap:anywhere]`; the branch fix is minimal and directly targets the proven geometry bug | preserve and validate with FE geometry spec before merge |
+| 2026-12-04 12:31 UTC | branch content audit — workspace docs/ext-json-wasm-bun-gate | ✅ essential active ledger/tooling branch | 382 commits ahead, develop is ancestor; dominant content is ai-plans plus hooks/scripts/test-stack governance. Not disposable; merge conflict risk structurally low because develop has no divergent commits | user decision: rename as canonical feature or deliberately close into develop before enforcement |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-04 12:05 UTC / 13:05 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Fresh TIC census of docs, hooks, tooling, rulesets, real branches | ✅ done | 2026-12-04 | evidence encoded in receipts/ledger |
-| 2 | Obtain user decision on remediation of existing illegal branches | ⏳ not done | — | destructive/irreversible enough that it must not be guessed |
+| 2 | Obtain user decision on remediation of existing illegal branches | ⏳ partial | 2026-12-04 | content audit complete; recommendations encoded, awaiting user decision |
 | 3 | Write RED regression specs proving illegal prefixes are currently invisible/allowed | ⏳ not done | — | temp-git-repo tests only; no production implementation before RED |
 | 4 | Implement local physical enforcement in `gitflow.ts`, pre-commit, pre-push | ⏳ not done | — | standard prefixes only: feature/release/hotfix |
 | 5 | Implement server-side GitHub ruleset defense using creation rule + include/exclude refs | ⏳ not done | — | pilot first, then rollout if API accepts it |
