@@ -22,13 +22,14 @@
  *   node dev-stack.mjs stop [name...]    tree-kill tracked services
  *   node dev-stack.mjs restart [name...] stop + start
  *   node dev-stack.mjs status            table of tracked/untracked/ports
+ *   node dev-stack.mjs logs <name> [--follow]  tail the canonical service log
  *   node dev-stack.mjs reap [--dry]      kill untracked primebrick dev procs
  *
  * Contract: docs/ai/dev-server.md — never duplicate, never kill
  * user-started processes, stack must survive the agent shell (detached).
  */
 import { spawn, execFileSync, execSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, openSync, closeSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdirSync, openSync, closeSync, statSync, renameSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import net from 'node:net';
@@ -102,6 +103,69 @@ function pidAlive(pid, procs) {
   return procs ? procs.some((p) => p.pid === pid) : processTable().some((p) => p.pid === pid);
 }
 
+function stripAnsi(text) {
+  return text.replace(/\u001b\[[0-9;]*m/g, '');
+}
+
+function logSize(log) {
+  try { return statSync(log).size; } catch { return 0; }
+}
+
+function readLogChunk(log, offset = 0) {
+  try {
+    if (!existsSync(log)) return '';
+    const buf = readFileSync(log);
+    if (buf.length < offset) offset = 0; // tee truncates the log on each boot
+    if (buf.length <= offset) return '';
+    return stripAnsi(buf.subarray(offset).toString('utf8'));
+  } catch { return ''; }
+}
+
+function tailText(text, lines = 80) {
+  const rows = stripAnsi(text).split(/\r?\n/).filter((line, i, arr) => line.length || i < arr.length - 1);
+  return rows.slice(-lines).join('\n').trimEnd();
+}
+
+function tailLog(log, lines = 80) {
+  try { return existsSync(log) ? tailText(readFileSync(log, 'utf8'), lines) : ''; } catch { return ''; }
+}
+
+const FATAL_LOG_PATTERNS = [
+  /ELIFECYCLE/i,
+  /Command failed with exit code/i,
+  /svelte-check found [1-9]\d* errors/i,
+  /EADDRINUSE/i,
+  /Unhandled(?: Promise)? Rejection/i,
+  /Fatal error/i,
+];
+const WARNING_LOG_PATTERN = /\b(?:warn|warning|deprecated|experimental)\b/i;
+
+function scanLogFindings(text) {
+  const lines = stripAnsi(text).split(/\r?\n/);
+  const fatalIndex = lines.findIndex((line) => FATAL_LOG_PATTERNS.some((re) => re.test(line)));
+  const warnings = lines.filter((line) => WARNING_LOG_PATTERN.test(line)).slice(-6);
+  if (fatalIndex < 0) return { fatal: null, warnings };
+  const start = Math.max(0, fatalIndex - 5);
+  const end = Math.min(lines.length, fatalIndex + 8);
+  return {
+    fatal: {
+      line: lines[fatalIndex],
+      excerpt: lines.slice(start, end).join('\n').trim(),
+    },
+    warnings,
+  };
+}
+
+function fatalLogFinding(log, offset) {
+  const findings = scanLogFindings(readLogChunk(log, offset));
+  return findings.fatal ? { ...findings.fatal, warnings: findings.warnings } : null;
+}
+
+function formatStartupWarnings(warnings) {
+  if (!warnings.length) return '';
+  return '\nWARNINGS in startup output — inspect before proceeding:\n' + warnings.join('\n');
+}
+
 /** Kill a whole process tree rooted at pid. */
 function killTree(pid) {
   try {
@@ -150,6 +214,9 @@ async function startOne(svc, procs) {
 
   mkdirSync(LOG_DIR, { recursive: true });
   const log = resolve(LOG_DIR, `${svc.name}.log`);
+  const previousLog = resolve(LOG_DIR, `${svc.name}.prev.log`);
+  try { if (existsSync(log)) renameSync(log, previousLog); } catch {}
+  const bootLogOffset = 0;
   // windowsVerbatimArguments + no inner quotes: Node's own escaping of
   // embedded quotes makes `cmd /c` exit instantly and silently (verified
   // empirically). Stack paths contain no spaces — fail loudly if that
@@ -209,18 +276,33 @@ async function startOne(svc, procs) {
     cmd: 'pnpm run dev', started_at: new Date().toISOString(), log,
   });
 
-  // Wait for the port (up to 30s) — report honest boot state.
+  // Wait for the port (up to 30s), but never treat the port as the primary
+  // evidence. The canonical log is scanned continuously; fatal predev/boot
+  // output is a hard failure even while the headed wrapper remains alive on
+  // Read-Host. Only bytes appended after this start are classified, so stale
+  // failures from a previous boot do not poison the new one.
   for (let i = 0; i < 60; i++) {
+    const fatal = fatalLogFinding(log, bootLogOffset);
+    if (fatal) {
+      return pad(svc.name, 12) + ' FAILED — fatal startup output in canonical log ' + log + ':\n' + fatal.excerpt;
+    }
     if (await portOpen(svc.port)) {
-      return `${pad(svc.name, 12)} started pid ${child.pid} — :${svc.port} UP  (log: ${log})`;
+      const bootFindings = scanLogFindings(readLogChunk(log, bootLogOffset));
+      return pad(svc.name, 12) + ' started pid ' + child.pid + ' — :' + svc.port + ' UP  (log: ' + log + ')' + formatStartupWarnings(bootFindings.warnings);
     }
     if (!pidAlive(child.pid)) {
       clearState(svc.name);
-      return `${pad(svc.name, 12)} FAILED — spawned pid ${child.pid} exited early (see ${log})`;
+      const excerpt = tailLog(log, 60);
+      return pad(svc.name, 12) + ' FAILED — spawned pid ' + child.pid + ' exited early (canonical log ' + log + ')' + (excerpt ? '\n' + excerpt : '');
     }
     await sleep(500);
   }
-  return `${pad(svc.name, 12)} started pid ${child.pid} — :${svc.port} not listening yet after 30s (booting? see ${log})`;
+  const fatal = fatalLogFinding(log, bootLogOffset);
+  const excerpt = tailLog(log, 60);
+  if (fatal) {
+    return pad(svc.name, 12) + ' FAILED — fatal startup output in canonical log ' + log + ':\n' + fatal.excerpt;
+  }
+  return pad(svc.name, 12) + ' started pid ' + child.pid + ' — :' + svc.port + ' not listening yet after 30s — NO silent boot assumption; inspect canonical log ' + log + (excerpt ? '\n--- last log lines ---\n' + excerpt : '\n(log file missing or empty)');
 }
 
 async function stopOne(svc) {
@@ -231,6 +313,36 @@ async function stopOne(svc) {
   clearState(svc.name);
   for (let i = 0; i < 20 && await portOpen(svc.port); i++) await sleep(300);
   return `${pad(svc.name, 12)} stopped (tree pid ${st.pid} killed)`;
+}
+
+async function cmdLogs(services, follow) {
+  const offsets = new Map();
+  for (const svc of services) {
+    const st = readState(svc.name);
+    const log = st?.log || resolve(LOG_DIR, `${svc.name}.log`);
+    console.log(`--- ${svc.name} canonical log: ${log} ---`);
+    if (!existsSync(log)) {
+      console.log('(missing)');
+      offsets.set(svc.name, { log, offset: 0 });
+      continue;
+    }
+    const text = tailLog(log, 80);
+    console.log(text || '(empty)');
+    offsets.set(svc.name, { log, offset: logSize(log) });
+  }
+  if (!follow) return;
+  for (;;) {
+    for (const svc of services) {
+      const cur = offsets.get(svc.name);
+      const chunk = readLogChunk(cur.log, cur.offset);
+      if (chunk) {
+        const nl = String.fromCharCode(10);
+        process.stdout.write(chunk.endsWith(nl) ? chunk : chunk + nl);
+        cur.offset = logSize(cur.log);
+      }
+    }
+    await sleep(1000);
+  }
 }
 
 async function cmdStatus() {
@@ -351,6 +463,7 @@ if (args.length && names.length !== args.length) {
 }
 
 if (cmd === 'status') { await cmdStatus(); process.exit(0); }
+if (cmd === 'logs') { await cmdLogs(names, flags.has('--follow')); process.exit(0); }
 if (cmd === 'reap') { await cmdReap(flags.has('--dry')); process.exit(0); }
 if (cmd === 'stop' || cmd === 'start' || cmd === 'restart') {
   if (cmd !== 'stop') ensureTee();
@@ -361,5 +474,5 @@ if (cmd === 'stop' || cmd === 'start' || cmd === 'restart') {
   });
   process.exit(0);
 }
-console.error(`unknown command '${cmd}' — start|stop|restart|status|reap`);
+console.error(`unknown command '${cmd}' — start|stop|restart|status|logs|reap`);
 process.exit(1);
