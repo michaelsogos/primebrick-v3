@@ -15,90 +15,175 @@ Every turn, in this order, NO EXCEPTIONS:
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| `primebrick-fe-v3/docs/ai/workflow.md:17` | documentation deep-dive is a mandatory gate before TIC/TOC | canonical docs were read before this plan |
-| `primebrick-fe-v3/docs/ai/workflow.md:48` | doubt protocol: docs → user, never guess | unclear ownership/routing semantics were put to the user before writing this plan |
-| `primebrick-fe-v3/docs/ai/workflow.md:84` | TIC is empirical; censuses and gaps belong in the plan | live DB census + reference counts are recorded below |
-| `primebrick-fe-v3/docs/ai/workflow.md:109` | tests are deliverables, final specs from first write | RED specs are defined here before implementation |
-| `primebrick-fe-v3/docs/ai/workflow.md:185` | gitflow audit before touching a repo; every commit pushed | workspace audit ran clean before creating this file |
-| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:37` | `part_of` + code derive the module namespace | root migration and prefix validation are contract-level work |
-| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:48` | validator enforces primary prefix and containment | enforcement must happen in `validateNavDeclaration`, not only tests |
-| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:77` | extra root memberships `/{other-root}/{code}` are currently allowed | this is the exact breaking seam the user forbids |
-| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:122` | `/api/v1/modules` is the single discovery document | launcher/sidebar must consume the redesigned tree from this payload |
-| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:165` | nav link with surviving children stays as group header | hierarchical filtering already exists conceptually and must become hrefless virtual groups |
-| `primebrick-fe-v3/docs/ai/i18n-translation-sources.md:89` | every translation key is seeded in all seven languages at birth | `Enumeratori` and fallback group keys require x7 seeds in the same patch |
-| `primebrick-fe-v3/docs/ai/enforcement-over-verification.md:7` | illegal shapes must be unrepresentable or rejected at mandatory checkpoints | hrefless groups + foreign roots are type/validator/boot enforced |
-| `primebrick-fe-v3/docs/ai/commit-verification.md:18` | typecheck alone is never verified | every TOC commit requires runtime/browser evidence |
-| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:25` | final persistent specs only, never throwaway probes | RED specs will be written directly in canonical `src/e2e` files during TOC |
-| `primebrick-fe-v3/docs/ai/e2e-testid-convention.md:23` | testids are semantic and brittle on purpose | launcher column/row contract changes require deliberate testid updates |
+| `primebrick-fe-v3/docs/ai/workflow.md:9` | workflow must be re-read every turn, not once per session | re-read before this correction turn |
+| `primebrick-fe-v3/docs/ai/workflow.md:17` | documentation deep-dive is mandatory before TIC/TOC | canonical nav/i18n/E2E/enforcement docs already drive this plan |
+| `primebrick-fe-v3/docs/ai/workflow.md:48` | doubt protocol: docs → user, never guess | user corrected the ownership semantics; this revision encodes those corrections exactly |
+| `primebrick-fe-v3/docs/ai/workflow.md:84` | TIC is empirical; censuses and gaps belong in the plan | live DB census and code evidence are recorded below |
+| `primebrick-fe-v3/docs/ai/workflow.md:97` | pseudo-code belongs to TIC so TOC is transcription | tree type, derivation precedence and launcher projection are specified below |
+| `primebrick-fe-v3/docs/ai/workflow.md:185` | gitflow audit before touching a repo; every commit pushed | workspace audit ran clean before editing this plan |
+| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:37` | `part_of` + module code derive the module namespace | corrected semantics keep `system` as shared root and self-root collapse |
+| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:48` | validator enforces primary prefix and containment | foreign projection and settings-namespace injection must be validator-enforced |
+| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:77` | extra root memberships are currently allowed | this is the breaking seam being removed |
+| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:122` | `/api/v1/modules` is the single discovery document | launcher composition consumes module trees from this payload |
+| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:165` | nav link with surviving children stays as group header | access filtering semantics already anticipate groups; groups become hrefless virtual nodes |
+| `primebrick-fe-v3/docs/ai/i18n-translation-sources.md:89` | every key is seeded in all seven languages at birth | `Enumeratori`, fallback group and authored CRM groups require x7 seeds |
+| `primebrick-fe-v3/docs/ai/enforcement-over-verification.md:7` | illegal shapes must be unrepresentable or rejected at mandatory checkpoints | root grammar, virtual groups and settings confinement are type/validator/boot enforced |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:25` | final persistent specs only | RED specs will be written in canonical `src/e2e` before implementation |
+| `primebrick-fe-v3/docs/ai/commit-verification.md:18` | typecheck alone is never verified | GREEN requires browser/HTTP/DB evidence on the real stack |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| 2026-12-03 23:01 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in `primebrick-workspace` | ✅ clean | output: clean — develop + main (+ at most one open work branch) | none |
-| 2026-12-03 22:4x UTC | PostgreSQL live census `public.service_registry` | ✅ observed | live rows: `crm/crm`, `ai/system`, `job/system`, `emailsender/system`, reserved `settings/system`; ai/crm/emailsender/job each currently have one settings sibling | migration census below |
-| 2026-12-03 22:4x UTC | PostgreSQL nav-id census | ✅ observed | CRM root leaves `customers, local_addresses, customer_accounts, customer_contacts, customer_consents` + creates; CRM settings sibling carries 12 dict leaves + `sequences`; job/ai/emailsender settings siblings carry `sequences` | redesign placement |
-| 2026-12-03 22:5x UTC | PostgreSQL role grant census | ✅ observed | `administrators` has `access.system.*`, `access.crm.*`; `e2e_user` has `access.system.job.*` | access migration must preserve effective grants |
-| 2026-12-03 23:0x UTC | reference census | ✅ counted | `/system/job`: 205 FE matches, 31 US matches; `access.system.job`: 16 FE, 24 BE, 12 US; `/system/ai`+`/system/emailsender`: 77 US | migration is broad, not cosmetic |
-| 2026-12-03 23:17 UTC | user-provided Vite SSR transport errors | ⚠️ environmental anomaly noted | errors occurred while Vite restarted; no implementation edit exists in this TIC turn | do not treat as product evidence; re-check stack before TOC |
-| 2026-12-03 23:11 UTC | create `ai-plans/feature-nav-virtual-groups-redesign.md` | ✅ done | file written with doc receipts, live census, architecture and RED spec definitions | commit + push workspace plan |
+| 2026-12-03 23:01 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | clean — develop + main (+ at most one open work branch) | none |
+| 2026-12-03 22:4x UTC | PostgreSQL live `service_registry` census | ✅ observed | `crm/crm`; `ai`, `job`, `emailsender` under `system`; reserved `settings/system`; ai/crm/job/emailsender currently emit settings siblings | current duplication confirmed |
+| 2026-12-03 22:4x UTC | PostgreSQL nav-id census | ✅ observed | CRM operational leaves + creates at root; 12 CRM dict leaves + sequences under settings sibling; job/ai/emailsender settings siblings carry sequences | settings must fold into owner tree |
+| 2026-12-03 23:0x UTC | code evidence `derive-entity-nav.ts` | ✅ verified | `primebrick-v3-sdk/src/http/derive-entity-nav.ts:24` says derivation is total; `:159-185` merge creates only cosmetic overrides; `:112-146` puts dicts in a settings sibling | user point 8: today authored placement override does **not** hold; this plan introduces it deliberately |
+| 2026-12-03 23:0x UTC | code evidence `builtin-entities.ts` | ✅ verified | `primebrick-v3-sdk/src/http/builtin-entities.ts:96-145` merges builtins into `siblings`; collision with module-authored builtin is boot error | builtin sequences must merge into the virtual settings group instead |
+| 2026-12-03 23:0x UTC | code evidence access grammar | ✅ verified | `primebrick-v3-sdk/src/service/nav-declaration.ts:175-182` derives `access.{partOf}.{code}` collapsing when `partOf===code` | user point 9 confirmed: keep `{module}|{"system"}` grammar; no access migration |
+| 2026-12-04 08:31 UTC | user correction pass | ✅ encoded | System remains shared root; no `/system/job → /job`; viewport max 3 with horizontal depth scroll; sidebar user-visible behavior untouched | update plan + commit + push |
+| 2026-12-04 08:31 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | clean — develop + main (+ at most one open work branch) | commit this corrected plan |
 
-## Status: 🟠 WIP — Plan date: 2026-12-03 23:01 UTC / 00:01 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 08:31 UTC / 09:31 local
 
-| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+| # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC doc deep-dive, live registry/nav/grant census, reference census | ✅ done | 2026-12-03 | evidence in ledger; no source implementation edited |
-| 2 | Encode architecture and RED end-user specs in this plan | ✅ done | 2026-12-03 | awaiting user approval/PROCEED |
+| 1 | TIC doc deep-dive, live registry/nav census, reference census | ✅ done | 2026-12-03 | evidence in ledger |
+| 2 | Encode corrected architecture and RED end-user specs in this plan | ✅ done | 2026-12-04 | user corrections encoded; awaiting approval/PROCEED |
 | 3 | TOC prerequisite: re-read workflow + touched-repo docs, run gitflow audit in every repo before edits | ⏳ not done | — | mandatory fresh gate |
-| 4 | Write/update RED validator/unit/E2E specs first, in canonical locations | ⏳ not done | — | specs listed in Part C; they must fail for the right reason before implementation |
+| 4 | Write/update RED validator/unit/E2E specs first, in canonical locations | ⏳ not done | — | specs in Part C must fail for right reason |
 | 5 | Core contract: introduce hrefless virtual nav groups and entity navigation placement metadata | ⏳ not done | — | `primebrick-v3-core` |
-| 6 | SDK enforcement/derivation: strict single root ownership, recursive tree merge, settings/enumerators construction | ⏳ not done | — | `primebrick-v3-sdk` |
-| 7 | BE discovery/access/translations: emit hierarchical module trees, stop user-facing settings pseudo-modules, migrate grants | ⏳ not done | — | `primebrick-be-v3` + DB patch |
-| 8 | US migration: self-root service modules, authored CRM groups, enum placement and x7 translations | ⏳ not done | — | `primebrick-us-v3` |
-| 9 | FE launcher/sidebar/breadcrumb: recursive cascade, virtual groups, flat sidebar preservation, testid updates | ⏳ not done | — | `primebrick-fe-v3` |
-| 10 | GREEN execution: unit + typecheck + E2E specs in-session, then live browser/HTTP/DB prova del 9 | ⏳ not done | — | no claim without real stack evidence |
-| 11 | Docs/dev-guide updates, plan ledger reconciliation, commit+push per repo | ⏳ not done | — | docs are contract; commit cadence per repo |
+| 6 | SDK enforcement/derivation: closed root grammar, recursive tree merge, settings/enumerators construction | ⏳ not done | — | `primebrick-v3-sdk` |
+| 7 | BE discovery/access/translations: emit hierarchical owner module trees, stop user-facing settings pseudo-modules | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
+| 8 | US authoring: CRM semantic groups, dict placement, x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
+| 9 | FE launcher projection/cascade and shell compatibility; sidebar user-visible behavior unchanged | ⏳ not done | — | `primebrick-fe-v3` |
+| 10 | GREEN execution: unit + typecheck + E2E in-session, then live browser/HTTP/DB prova del 9 | ⏳ not done | — | no claim without real stack evidence |
+| 11 | Docs/dev-guide re-documentation, plan ledger reconciliation, commit+push per repo | ⏳ not done | — | semantics of part_of/virtual folders must be rewritten in docs |
 
 ---
 
-## Part A — End-user goal and encoded interpretation
+## Part A — Corrected semantic model (user-ratified in this thread)
 
-The launcher becomes a recursive cascade of **virtual organizational nodes ending in navigable leaves**.
+### A1. `part_of` stays; it does **not** mean self-root for every service
 
-Target CRM anatomy (labels illustrative; final labels come from authored translations):
+The legal ownership grammar is:
 
 ```text
-CRM                         ← level 1: virtual app root fused with the CRM module
-├─ Gestione Clienti          ← level 2: virtual group, no href
-│  ├─ Nuovo Cliente          ← level 3: navigable leaf
-│  └─ Lista Clienti          ← level 3: navigable leaf
+part_of === code      → self-rooted module/app
+part_of === "system" → participation in the shared System virtual root
+```
+
+No other foreign `part_of` is legal for a service nav declaration. `system` is the only shared root because it is the virtual module/root of BE and core US services.
+
+Therefore:
+
+- `job` remains `part_of:"system"` → `/system/job/**`, access `access.system.job.*`;
+- `ai` remains `/system/ai/**`, access `access.system.ai.*`;
+- `emailsender` remains `/system/emailsender/**`, access `access.system.emailsender.*`;
+- `crm` remains self-rooted → `/crm/**`, access `access.crm.*`;
+- **there is no route migration and no role-permission migration**.
+
+The breaking change is narrower and precise: a module can no longer project extra route prefixes into another root, and can never write leaves/settings into the reserved `/system/settings` namespace owned by the BE settings module.
+
+### A2. Level 1 is the module/root fusion, but System is a shared virtual root
+
+For a self-rooted module, level 1 already is the module. CRM must therefore not repeat itself:
+
+```text
+CRM
+├─ Gestione Clienti
+│  ├─ Nuovo Cliente
+│  └─ Lista Clienti
 ├─ Gestione Contatti
 │  ├─ Nuovo Contatto
 │  └─ Lista Contatti
 ├─ Gestione Indirizzi
 │  ├─ Nuovo Indirizzo
 │  └─ Lista Indirizzi
-└─ Impostazioni              ← always-present virtual branch
-   ├─ Enumeratori            ← virtual nested group, translated x7
-   │  ├─ Tipi cliente         ← level 4: actual dict page leaf
+└─ Impostazioni
+   ├─ Enumeratori
+   │  ├─ Tipi cliente
    │  └─ …
-   └─ Sequenze               ← stays directly under settings, last by design
+   └─ Sequenze
 ```
 
-Encoded decisions from the user's requirement and answers:
+For the shared System root, every participating service contributes a **virtual owner folder** at level 2. By default that folder uses the module display label (`label_key` resolution, never raw `code` when a label exists). Example:
 
-1. **Strict root ownership (breaking).** A service module may expose nav only in the root it owns. The current multi-root escape (`/<other-root>/<code>`) becomes invalid. To make “the module becomes the first level” deterministic, service modules migrate to self-roots: `job`, `ai`, `emailsender`, `webhook` use `partOf === code`; `system` remains reserved for BE/platform-owned surface (`settings`, headless/platform internals as applicable). This implies route migration such as `/system/job/...` → `/job/...` and access migration `access.system.job.*` → `access.job.*`.
-2. **No foreign-root projection.** `route_prefixes` must contain exactly the derived primary prefix; extra root memberships are rejected at enrollment. Sibling/branch content must nest under that same prefix.
-3. **Groups are virtual.** A group has `id`, `label_key`, optional `icon`/`order`, and `children`; it has **no href**, no `default`, no independent access key. Access filtering keeps a group only while at least one descendant leaf survives.
-4. **Fallback group.** Unassigned standard leaves go into one deterministic fallback group, default id `general`, label key `app.nav.groups.general`, translated x7 as “General/Generale/…”. Authored module groups replace or refine it. This is the always-valid construction chosen in TIC; it avoids inventing semantic names from table names.
-5. **Enum/dict construction.** Dict leaves remain at their existing routes (`/crm/settings/customer_types` etc. — no URL migration for dicts) but are placed by construction under `settings → enumerators`. Sequences remain directly under `settings` and last. Placement can be overridden by authored nav/meta; route, kind, access namespace and autowire cannot be falsified.
-6. **Four columns are not currently a generic UX capability.** The current launcher is hardcoded around root/module/leaf columns (`data-launcher-col` 0/1/2). TOC must implement a recursive cascade, not a one-off fourth column.
-7. **Sidebar remains flat.** The prior user-ratified sidebar contract is not revoked: the sidebar never becomes a multilevel tree. Organizational groups are launcher/cascade structure; the sidebar derives the correct flat leaf scope (outside settings for operational pages, inside settings for settings pages).
+```text
+System
+├─ Gestione Processi          ← virtual owner folder contributed by job-handler
+│  ├─ Triggers/Schedules/Runs ← operational leaves or authored subgroups
+│  └─ Impostazioni            ← job settings, confined inside job
+│     └─ Sequenze
+├─ Gestione Assistenti AI     ← virtual owner folder contributed by ai
+│  └─ Impostazioni
+├─ Gestione Comunicazioni     ← virtual owner folder contributed by emailsender
+│  └─ Impostazioni
+└─ Impostazioni               ← exactly one BE/platform settings branch
+   ├─ Profilo/Utenti/Ruoli/…
+```
+
+These second-level rows are not “module rows” in the old sense. They are virtual organizational folders. The fact that their default label often equals the module display name is an automatic presentation rule, not a return to the old module-column semantics.
+
+### A3. Marketplace/self-rooted modules and System
+
+CRM is the POC of a separable marketplace brick and remains self-rooted. If a marketplace module ever participates in System, it can only contribute its own virtual owner folder at level 2. Its settings remain confined under its own module settings branch (`/<root>/<code>/settings` or `/crm/settings` for self-rooted CRM). It can never contribute leaves to `System → Impostazioni` (`/system/settings`) — that namespace is reserved to the BE settings module.
+
+### A4. Operational grouping vs settings
+
+Settings is necessary but is not the application. The application level is the operational organization of the module:
+
+- self-rooted modules: unassigned operational leaves fall into a deterministic generic group (`general`, label `app.nav.groups.general`, “Generale/General/…” x7) unless the module authors semantic groups;
+- shared-system modules: the owner virtual folder already is the mandatory organizational level, so unassigned operational leaves may be direct children of that owner folder; authored subgroups are still allowed and create deeper cascade levels;
+- CRM authors semantic groups: `customer_management`, `contact_management`, `address_management` → “Gestione Clienti/Contatti/Indirizzi”.
+
+### A5. Settings/enumerators construction
+
+Every module settings branch is confined inside that module's own tree:
+
+```text
+<module scope>
+└─ Impostazioni
+   ├─ Enumeratori
+   │  └─ <dict pages>
+   └─ Sequenze
+```
+
+- Dict/enum routes do **not** move: `/crm/settings/customer_types` stays exactly there.
+- `Enumeratori` is a virtual group, not a route.
+- `Enumeratori` is translated in all seven supported languages at birth.
+- Sequences stay directly under settings and remain last by design.
+- In CRM this produces the requested four-level path `CRM → Impostazioni → Enumeratori → Tipi cliente`.
+- Inside shared System modules the path can be deeper because the owner folder is itself a level (`System → Gestione Processi → Impostazioni → …`). The cascade must be recursive, not hardcoded to four.
+
+### A6. Authored override — verified state and target semantics
+
+Current truth: authored nav leaves are cosmetic-only. `derive-entity-nav.ts` explicitly says authored leaves never suppress or change structure, and the create merge copies only label/icon/order/default. Therefore the user's requested “override authored dal facade alla meta” is **not supported today** and is a real contract evolution.
+
+Target precedence:
+
+1. explicit authored placement of the same leaf `href` anywhere in the nav tree wins;
+2. otherwise entity metadata `navigation.group_path` supplies default placement;
+3. otherwise structural derivation applies:
+   - dict → `settings/enumerators`;
+   - builtin sequences → `settings`;
+   - standard entities → authored/fallback operational placement.
+4. overrides can move/organize leaves, but can never rewrite route, route kind, access namespace, entity autowire, or create-leaf `sidebar:false` semantics.
+
+### A7. Popover viewport
+
+The popover viewport remains visually constrained to about three columns. The redesign is not “show four fixed columns”. It must support arbitrary depth with horizontal scrolling, always keeping the active/latest column visible while navigating right. What is missing today is the recursive data/interaction model: the current implementation hardcodes the semantic columns root/module/page.
+
+### A8. Sidebar
+
+The sidebar is **not redesigned**. User-visible sidebar behavior stays what it is today: flat, single-level, no create leaves, no accordion multilevel. Internal machinery may adapt only to preserve that exact behavior after settings pseudo-modules are folded into owner trees.
+
+---
 
 ## Part B — Contract and implementation design
 
-### B1. Core contract (`primebrick-v3-core`)
+### B1. Core nav contract (`primebrick-v3-core`)
 
-Add a closed node vocabulary in `src/page-route.ts` (names indicative, exact TypeScript refined in TOC):
+Introduce a closed virtual node vocabulary:
 
 ```ts
 export type ModuleNavGroup = {
@@ -113,131 +198,173 @@ export type ModuleNavGroup = {
 export type ModuleNavNode = ModuleNavLink | ModuleNavGroup;
 ```
 
-`ModuleNavDeclaration.nav` becomes `ModuleNavNode[]`. `ModuleNavLink` remains the navigable leaf shape (`href` required). Leaf `children` are removed/retired: only `kind:"group"` can nest, making hrefless virtual grouping explicit and enforceable.
+Rules:
 
-`EntityMeta` gains additive optional placement metadata:
+- `ModuleNavLink` remains the navigable leaf shape: `href` required.
+- Groups never carry `href`, `default`, `sidebar`, or access.
+- Leaf nesting through `children` is retired: only groups nest.
+- `ModuleNavDeclaration.nav` becomes `ModuleNavNode[]`.
+- `EntityMeta` gains additive optional placement metadata:
 
 ```ts
 navigation?: {
-  /** snake_case group ids, rooted at the module nav tree. */
+  /** snake_case group ids, relative to the module's own nav tree. */
   group_path?: string[];
 };
 ```
 
-Reserved structural ids: `settings`, `enumerators`, `general`. `settings/enumerators` are reserved for their platform semantics; misuse is a boot/validation error.
+Reserved structural ids: `settings`, `enumerators`, `general`.
 
-### B2. SDK validator and derivation (`primebrick-v3-sdk`)
+### B2. Validator/enforcement (`primebrick-v3-sdk`)
 
-`validateNavDeclaration` changes:
+`validateNavDeclaration` must enforce:
 
-- primary prefix remains `/{part_of}/{code}`, collapsing to `/{code}` when equal;
-- `route_prefixes` must be exactly `[primary]` — any extra prefix is rejected;
-- recursive nav validation accepts `kind:"group"` without `href` and rejects `href` on groups;
-- leaf hrefs still must live strictly under the primary prefix and resolve to census routes;
-- exactly one leaf in the recursive tree may carry `default:true`;
-- unknown keys remain rejected; access stays derived, never declarable.
+1. `part_of` grammar: `partOf === code || partOf === "system"` for service declarations;
+2. primary prefix still derived as today: `/{part_of}/{code}`, collapsing to `/{code}` on self-root;
+3. `route_prefixes` exactly `[primary]` — extra root memberships rejected;
+4. no nav href/route may enter the reserved platform settings namespace `/system/settings` unless the declaring module is the BE-owned reserved `settings` module (services cannot satisfy this through their primary prefix anyway, but the invariant is documented and tested);
+5. groups are hrefless; leaves require href; only groups nest;
+6. every leaf route lives strictly under the module primary prefix;
+7. exactly one leaf in the recursive tree can be `default:true`;
+8. access remains derived, never item-authored.
 
-`deriveEntityNav` becomes a recursive tree merge:
+### B3. Derivation and builtin merge (`primebrick-v3-sdk`)
 
-1. explicit authored leaf placement by matching `href` anywhere in the tree wins;
-2. otherwise entity meta `navigation.group_path` supplies default placement;
-3. otherwise structural defaults apply:
-   - standard entity → `["general"]`;
-   - dict entity → `["settings", "enumerators"]`;
-   - builtin sequence surface → `["settings"]`.
-4. missing groups are materialized virtually. Label keys:
-   - `settings` → existing `<module>.settings.nav.label`;
-   - `enumerators` → shared `app.nav.enumerators`;
-   - `general` → shared `app.nav.groups.general`;
-   - authored group id `<id>` → conventional `<module>.nav.groups.<id>` unless explicitly authored otherwise.
-5. merge remains total: authored placement/cosmetics never suppress autowire, never rewrite route/kind/access.
+`deriveEntityNav` and `mergeBuiltinNav` stop constructing `siblings` and construct virtual groups instead:
 
-### B3. BE discovery and access migration (`primebrick-be-v3`)
+```text
+settings
+├─ enumerators
+│  └─ dict leaves
+└─ sequences
+```
 
-- `ModuleDiscoveryService` stops emitting settings siblings as user-facing `<code>-settings` modules. It emits one hierarchical owner module tree instead.
-- Settings becomes a virtual branch of the owner module. Sidebar flat scopes are derived in FE; route ownership stays longest-prefix through the owner's census.
-- `<code>-settings` translation special-casing becomes unnecessary for new payloads because the owner module owns the keys (`crm.settings.*` already lives in `crm.translations`).
-- DB migration must preserve effective access while namespaces move:
-  - `access.system.job…` → `access.job…`
-  - `access.system.ai…` → `access.ai…`
-  - `access.system.emailsender…` → `access.emailsender…`
-  - roles carrying legacy `access.system.*` must retain `access.system.*` for platform surface and additionally receive explicit `access.job.*`, `access.ai.*`, `access.emailsender.*` so current effective visibility is preserved.
-- `service_registry.part_of`/nav payload is refreshed by service re-registration, but the migration patch must not rely on services being online.
+Recursive merge requirements:
 
-### B4. US service migration (`primebrick-us-v3`)
+- find authored leaves by `href` anywhere in the tree;
+- preserve their authored placement;
+- merge only cosmetics onto them;
+- never duplicate a derived leaf because an authored override exists;
+- materialize missing virtual groups deterministically;
+- labels:
+  - settings → `<module>.settings.nav.label`;
+  - enumerators → shared `app.nav.enumerators`;
+  - fallback general → shared `app.nav.groups.general`;
+  - authored custom group `<id>` → `<module>.nav.groups.<id>` by convention unless explicitly provided.
 
-- `job-handler`: `partOf:"job"`, prefixes `/job`, access `access.job`.
-- `ai`: `partOf:"ai"`, prefixes `/ai`, access `access.ai`.
-- `emailsender`: `partOf:"emailsender"`, prefixes `/emailsender`, access `access.emailsender`.
-- `webhook`: align identity even if headless/no nav.
-- CRM authors the semantic groups requested by the user, indicatively:
-  - `customer_management` → `crm.nav.groups.customer_management` = “Gestione Clienti”;
-  - `contact_management` → “Gestione Contatti”;
-  - `address_management` → “Gestione Indirizzi”.
-- Group assignment lives in entity meta (`navigation.group_path`) and/or explicit authored tree placement. Explicit tree placement wins.
-- x7 translation seeds are mandatory for every new group/shared enum key: de-DE, en-GB, en-US, es-ES, fr-FR, it-IT, pt-PT.
+### B4. BE discovery (`primebrick-be-v3`)
 
-### B5. FE cascade and shell (`primebrick-fe-v3`)
+- Stop emitting `<code>-settings` as user-facing modules.
+- Emit one hierarchical owner module tree in `/api/v1/modules`.
+- Access filtering recursively removes denied leaves and keeps groups only while at least one descendant survives.
+- `<code>-settings` translation special-casing becomes unnecessary because the owner module tree carries settings keys in the owner schema (`crm.settings.*` already lives in `crm.translations`).
+- No DB access migration: access grammar and routes do not change.
+- Re-registration refreshes `endpoints.nav`; no reliance on hand-editing registry rows.
 
-- Replace the hardcoded 3-column launcher model with a recursive cascading renderer over `ModuleNavNode[]`.
-- Level 1 remains the app root. Since service modules self-root, the root is fused with its primary module; the former synthetic duplicate module row disappears.
-- Hidden/reveal semantics still apply only to leaves; virtual groups appear when at least one descendant is visible under the current reveal/access state.
-- Preview chain, keyboard navigation, favorites and search are updated to carry node paths (`root › group › … › leaf`) rather than assuming module rows.
-- Sidebar stays flat:
-  - operational route → flatten non-settings leaf scope;
-  - settings route → flatten settings descendants, including dict leaves nested under Enumeratori;
-  - create leaves remain `sidebar:false` and never render.
-- Update testids deliberately. Existing `data-launcher-col` may remain as a depth index but must no longer encode root/module/leaf semantics; specs must use purpose testids/rows, never visible text where avoidable.
+### B5. FE root projection and cascade (`primebrick-fe-v3`)
+
+The launcher composes the virtual root tree from `/api/v1/modules`:
+
+```text
+for each root:
+  if module.part_of === module.id:
+    fuse module into root — its nav tree starts at level 2
+  else if root === "system":
+    wrap module nav in a virtual owner folder whose label is resolveModuleLabel(module)
+  special case:
+    reserved system settings module projects as the single root-level Impostazioni folder
+```
+
+Then render that tree as a recursive cascade:
+
+- viewport max ≈3 columns;
+- horizontal scroll keeps the active/rightmost column visible;
+- groups open the next column;
+- leaves navigate;
+- preview path shows the real node path (`System › Gestione Processi › Impostazioni › Sequenze`);
+- keyboard/hover/favorites/search/reveal semantics are updated to walk this tree;
+- hidden/access filtering applies to leaves, groups survive only with visible descendants.
+
+Sidebar remains user-visible unchanged. Internally the shell may need to derive flat scopes from the hierarchical tree:
+
+- operational routes → flat operational leaves outside `settings`;
+- settings routes → flat settings descendants;
+- create leaves remain `sidebar:false`.
+
+This is compatibility machinery only; it must not alter the sidebar UX.
+
+### B6. US authoring (`primebrick-us-v3`)
+
+CRM authors semantic groups:
+
+| group id | label key | Italian target |
+|---|---|---|
+| `customer_management` | `crm.nav.groups.customer_management` | Gestione Clienti |
+| `contact_management` | `crm.nav.groups.contact_management` | Gestione Contatti |
+| `address_management` | `crm.nav.groups.address_management` | Gestione Indirizzi |
+
+Assignment is declared in entity meta (`navigation.group_path`) and/or explicit tree placement. Explicit tree placement wins.
+
+Required x7 seeds include at least:
+
+- `app.nav.enumerators`;
+- `app.nav.groups.general`;
+- CRM group keys above.
+
+No service route/prefix/part_of migration is in scope.
 
 ## Part C — RED definitive specs to write first in TOC
 
-These are the end-user contracts. They must be written/updated before implementation and initially fail for the right reason.
-
-1. **`src/e2e/nav-virtual-groups-cascade.spec.ts` (new, FE)**
-   - logged-in user opens launcher from `/crm/customers`;
-   - CRM root no longer produces a `CRM › CRM` path;
-   - hovering/selecting `Gestione Clienti` exposes `Nuovo Cliente` before `Lista Clienti`;
+1. **`src/e2e/nav-virtual-groups-cascade.spec.ts` (new FE spec) — CRM anatomy**
+   - opening the launcher from `/crm/customers` never shows `CRM › CRM`;
+   - `Gestione Clienti` exposes `Nuovo Cliente` immediately before `Lista Clienti`;
    - `Gestione Contatti` and `Gestione Indirizzi` expose their respective create/list leaves;
-   - the path/preview breadcrumbs never duplicate the module name.
+   - the preview path never duplicates the module name.
 2. **same spec — enum cascade**
-   - CRM settings branch is visible exactly once inside CRM;
-   - opening `Impostazioni` shows `Enumeratori` and `Sequenze`;
-   - opening `Enumeratori` shows the actual dict leaves in the next cascade column, including `Tipi cliente`;
-   - clicking `Tipi cliente` navigates to `/crm/settings/customer_types` and renders the dict rows;
-   - `Sequenze` remains visible directly under settings and is last.
-3. **same spec — System deduplication**
-   - System root never shows repeated indistinguishable `Impostazioni` module rows;
-   - job/ai/emailsender no longer appear as System-owned modules after self-root migration; their own roots expose their own settings branch exactly once.
+   - CRM `Impostazioni` appears exactly once;
+   - opening it shows `Enumeratori` and `Sequenze`;
+   - opening `Enumeratori` shows dict leaves in the next cascade column, including `Tipi cliente`;
+   - clicking `Tipi cliente` navigates to unchanged `/crm/settings/customer_types` and renders the dict rows;
+   - `Sequenze` remains direct under settings and last.
+3. **same spec — System composition/deduplication**
+   - `System` shows exactly one root-level `Impostazioni` folder for platform settings;
+   - `Gestione Processi` exists as a virtual owner folder and contains job's own `Impostazioni → Sequenze` inside it;
+   - no repeated indistinguishable `Impostazioni` rows exist at System level 2;
+   - job/ai/emailsender routes remain `/system/job`, `/system/ai`, `/system/emailsender`.
 4. **updated `nav-popover-creates.spec.ts`**
-   - create leaves are still popover-only and immediately precede their list counterpart **within their assigned group**;
-   - sidebar still has zero create links and zero multilevel expansion.
+   - creates remain popover-only and immediately precede list leaves inside their assigned group;
+   - sidebar still has zero create links and no multilevel expansion.
 5. **updated `nav-leaf-ordering.spec.ts`**
-   - ordering is pinned+alphabetical inside every group;
-   - sequences remains last in the settings scope;
+   - pinned+alphabetical ordering holds inside every group;
+   - sequences stays last in settings;
    - launcher and sidebar ordering remain coherent.
 6. **validator/unit specs (SDK/BE/US)**
-   - extra prefix `/system/crm` or any foreign root is rejected;
-   - group without href is valid, group with href invalid, leaf without href invalid;
-   - access keys derive under self-root namespaces;
+   - `part_of` outside `{code,"system"}` rejected for service nav;
+   - any extra root prefix rejected;
+   - service attempts to declare `/system/settings/...` rejected;
+   - group without href valid; group with href invalid; leaf without href invalid;
+   - recursive default leaf uniqueness enforced;
    - CRM derived tree places dicts under `settings/enumerators` and standard entities in authored/fallback groups.
-7. **access migration regression (BE unit + DB evidence)**
-   - a role with legacy `access.system.job.*` effectively receives `access.job.*` after migration;
-   - a role with legacy `access.system.*` keeps platform access and receives explicit self-root module wildcards;
-   - non-granted users still do not see the modules (deny-first non-disclosure).
+7. **access regression specs**
+   - `/system/job/settings/sequences` derives keys under `access.system.job…`, never `access.system.settings…` unless that is genuinely the BE settings module;
+   - a user with only `access.system.settings.*` does not see job settings;
+   - a user with `access.system.job.*` sees the job owner folder and its nested settings;
+   - CRM access remains under `access.crm.*`.
 
 ## Part D — Acceptance criteria / prova del 9
 
-The feature is GREEN only when, on the real running stack:
+GREEN only when, on the real running stack:
 
-- browser screenshot/DOM evidence shows the CRM cascade exactly as grouped above, with no `CRM › CRM` duplication;
-- browser evidence shows Enumeratori in Italian after pinning `pb.lang=it-IT`, and HTTP translation evidence proves all seven language rows exist;
-- browser evidence shows no repeated Settings rows under System;
-- HTTP evidence from `/api/v1/modules` shows hrefless virtual groups in owner module trees and no user-facing `<code>-settings` pseudo-modules;
-- HTTP/DB evidence shows migrated roots/prefixes and preserved access grants;
-- old foreign-root injection is rejected by `validateNavDeclaration` and at service enrollment;
-- canonical E2E specs above pass headed against the real stack in the same session;
-- every touched repo passes its relevant typecheck/test gate and is committed+pushed with this plan ledger updated before each commit.
+- browser evidence shows CRM grouped exactly as specified, without `CRM › CRM`;
+- browser evidence shows `System → Gestione Processi → Impostazioni → Sequenze` and exactly one root-level platform `Impostazioni`;
+- browser evidence shows `CRM → Impostazioni → Enumeratori → Tipi cliente`, with the popover keeping the rightmost column visible inside the max-3 viewport;
+- clicking `Tipi cliente` still opens `/crm/settings/customer_types`;
+- Italian UI shows `Enumeratori`, and DB/HTTP evidence proves x7 translation rows exist;
+- `/api/v1/modules` exposes hierarchical owner trees and no user-facing `<code>-settings` pseudo-modules;
+- foreign-root and system-settings injection declarations are rejected by the validator/enrollment;
+- canonical E2E specs pass headed in-session;
+- every touched repo passes relevant checks and is committed+pushed with ledger updated before each commit.
 
-## Part E — Known environmental note
+## Part E — Environmental note
 
-At 23:17 the user pasted Vite SSR `transport was disconnected` / runner-closed logs around a dev-server restart. No implementation file has been edited in this TIC turn, so this is not product evidence caused by the redesign. Before TOC verification, restart/verify the dev stack with the governed detached script and treat any repeat as an anomaly to report, never as noise to hide.
+At 23:17 on 2026-12-03 the user pasted Vite SSR `transport was disconnected` / runner-closed logs around a dev-server restart. No implementation file was edited in TIC, so it is not evidence caused by this redesign. Before TOC verification, verify/restart the governed detached dev stack and treat recurrence as an anomaly.
