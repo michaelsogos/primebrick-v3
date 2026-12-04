@@ -23,6 +23,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | ai-plans/observability-fe-logs-rum-apm.md | FE createLogger(scope) design + BE ingest — "FE: NO logger standard (raw console.*)" | console migration target = FE observability logger built on core floor |
 | primebrick-fe-v3/docs/ai/e2e-browser-session.md | lanes, workers=1, 5s budget | spec shape for B1 verification |
 | primebrick-v3-sdk/src/lifecycle/logger.ts:166-200 | canonical colored format: blue ts, level colors (debug gray/info cyan/warn yellow/error red), [service#version] magenta fixed-width, NO_COLOR/FORCE_COLOR honored, ESC via fromCharCode | core floor upgrade must conform — same visual language |
+| primebrick-fe-v3/docs/ai/auth-session.md:13-15 | HttpOnly refresh cookie invisible to JS — boot MUST probe `POST /auth/refresh` to detect a cross-tab session | B1: probe stays mandatory; only the failure CLASSIFICATION changes |
+| primebrick-fe-v3/docs/ai/auth-session.md:45-46 | fresh tab = empty sessionStorage but possibly valid cookie; refresh throw → clear + `bootState='form'` | caller contract is uniform catch — classification is logging-only, throw semantics unchanged |
+| primebrick-fe-v3/src/lib/auth/session-check.ts:75-104 | pre-fix state: `logger.error` at the failure point AND again in the catch-all — one failure, two renderings; RFC7807 `internal_code` discarded | B1 single classified log point; `REFRESH_TOKEN_MISSING` = expected anonymous state = silent |
 | primebrick-fe-v3/src/routes/(app)/+layout.svelte:31-35 | census gate: loadShellNav kicked in component init (NOT onMount) BY DESIGN to hold first render — fires in SSR where no session can exist | fix = browser-only kick preserving client semantics |
 | primebrick-fe-v3/src/routes/(app)/[...path]/+page.ts:1-10 | ssr=false + documented deadlock: load() awaiting an enqueued 401 never settles — blank page | load() is NOT the answer here; client-only kick is |
 | primebrick-fe-v3/src/lib/backend-availability.svelte.ts:200 | flushHealthChip() module-level is state-only, no fetch — NOT the eager-fetch source | eliminated suspect — evidence over assumption |
@@ -98,3 +101,10 @@ Exception candidates surfaced for user decision (none approved yet):
 3. Everything else migrates mechanically: console.X → logger.X once the FE logger exists.
 
 Sequencing consequence: the FE logger (minimal slice of observability plan — createLogger(scope) on core floor) must exist BEFORE mass migration. Proposed next turn: implement minimal src/lib/observability/logger.ts per observability plan Part 1 (console formatting only, no OTel/ingest yet), then migrate, then activate rule at zero.
+
+### turn-5 ledger — B1 token-refresh classification (2026-12-04 late)
+- RED: boot-log-quality.spec.ts extended with real-browser test — anonymous chromium visits /login, waits login-username-input (bootState=form evidence), asserts zero noise signatures in canonical log delta. FAILED pre-fix exactly on the double [Token Refresh] lines (1 failed/1 passed).
+- Implementation session-check.ts: (1) failure point carries RFC7807 internal_code on the thrown Error (custom-prop idiom — same one SDK logger safeSerialize honors); (2) single classified log point in the catch — REFRESH_TOKEN_MISSING silent (expected anonymous state per auth-session.md:13-15 probe mandate), everything else one error line with detail+code; (3) dedup: the double rendering collapsed — pre-fix log even showed the Error-object rendering EMPTY (core floor drops non-enumerables) proving the second line carried zero information.
+- Gate self-correction: check:stringify caught String(error) at session-check.ts:110 — canonical catch-var form per docs/ai/display-coercion.md applied (instanceof Error guard + toDisplayString fallback, import verified at ui/utils/format-date.ts:121).
+- GREEN: boot-log-quality 2 passed (browser test exercises the real anonymous boot); dialog-strip-geometry 1 passed (real login/session regression unharmed).
+- Prova del 9 in the canonical log itself: pre-fix lines at 22:45/22:54 show the double error; after HMR 23:55 reloads of session-check.ts, the spec-driven browser boot produced ZERO Token Refresh lines.
