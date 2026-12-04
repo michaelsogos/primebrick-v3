@@ -108,3 +108,39 @@ Sequencing consequence: the FE logger (minimal slice of observability plan — c
 - Gate self-correction: check:stringify caught String(error) at session-check.ts:110 — canonical catch-var form per docs/ai/display-coercion.md applied (instanceof Error guard + toDisplayString fallback, import verified at ui/utils/format-date.ts:121).
 - GREEN: boot-log-quality 2 passed (browser test exercises the real anonymous boot); dialog-strip-geometry 1 passed (real login/session regression unharmed).
 - Prova del 9 in the canonical log itself: pre-fix lines at 22:45/22:54 show the double error; after HMR 23:55 reloads of session-check.ts, the spec-driven browser boot produced ZERO Token Refresh lines.
+
+### turn-6 TIC — issue C optimizer census (2026-12-05)
+Receipts:
+- vite.dev/guide/dep-pre-bundling: "After the server has already started, if a new dependency import is encountered that isn't already in the cache, Vite will re-run the dep bundling process and reload the page if needed" — the reload mechanism is BY DESIGN, not a glitch.
+- same doc: "If the dependency is large (many internal modules) or CommonJS, then you should include it" — optimizeDeps.include is the canonical fix surface.
+- same doc: cache invalidated by lockfile/config/NODE_ENV — adding include entries costs ONE re-bundle, then stable.
+- vite.config.ts current state: include=['html2pdf.js'] only; 61 deps in node_modules/.vite/deps/_metadata.json optimized set (empirical current truth).
+
+### C census — cold-boot empirical harvest (2026-12-05)
+Method: dev-stack stop fe → rm node_modules/.vite (96M cache, regenerable) → cold start → real-browser crawl of 9 representative areas via temp probe spec (deleted after measurement).
+
+**Lazy discovery happens in TWO batches — the first AT STARTUP itself:**
+
+Batch 1 — 00:28:52, triggered by the very first page load (health probe/warmup), 26 deps:
+`@codemirror/lang-json, @codemirror/language, @codemirror/lint, @internationalized/date, @lezer/highlight, @lucide/svelte, @zxcvbn-ts/core, @zxcvbn-ts/language-common, @zxcvbn-ts/language-en, bits-ui, codemirror, croner, cronstrue/dist/cronstrue-i18n.js, dompurify, esm-env, formsnap, json-bigint, runed, shiki, svelte-sonner, svelte-toolbelt, tailwind-merge, tailwind-variants, tailwindcss/colors, vscode-json-languageservice, vscode-languageserver-textdocument`
+
+Batch 2 — 00:29:57, deep-navigation discovery during crawl, 9 deps:
+`@eslint-community/regexpp, @microsoft/fetch-event-source, countries-list, countries-list/currencies, libphonenumber-js, marked, mermaid, paneforge, svelte-motion`
+
+Cross-validation: (a) union converges with the user's original session paste (22 deps — partial snapshot of same set); (b) final metadata count 61 == pre-census warm-state count — crawl coverage matches real usage; (c) mechanism confirmed: vite's initial scan statically MISSES these because they sit behind lazy boundaries (dynamic imports, lazy routes) — reloading is by-design per vite docs receipt.
+
+Cost inversion insight: cold start currently pays scan-bundle + 2 serial re-bundles + 2 page reloads. With include-list it pays ONE bundling pass, zero reloads. Net win even at startup, not just mid-session.
+
+Decision: user chose coverage (a) — full 9-area crawl in the invariant spec.
+Spec design (two layers, RED-capable honestly):
+- Layer 1 static: vite.config optimizeDeps.include must cover the census-35 + html2pdf.js — deterministic, RED right now (include has only html2pdf.js).
+- Layer 2 runtime end-user: real-browser crawl → zero `dependencies optimized:`/`reloading` lines in log delta. Trivially green on warm cache, critically red on future cold-cache regressions (new lazy dep without include entry → discovery lines name it).
+RED constraint acknowledged: warm cache masks runtime discovery — layer 2's decisive proof is the cold-boot prova del 9 in step 5.
+
+### turn-6 closure — C optimizer pinned (2026-12-05)
+- RED: layer-1 static oracle failed pre-fix naming 35 missing deps; in serial mode crawl correctly skipped.
+- First implementation WRONG for 4 deps — caught by prova del 9, not by the spec: cold restart still rebundled at 00:41:58 naming croner/cronstrue/dist/cronstrue-i18n.js/dompurify/esm-env. Root cause empirically isolated: those 4 exist ONLY in primebrick-v3-ui/node_modules (ui-only — verified physical layout for all census deps; fe-local ones bundled fine). Plain include entries resolve from FE root where the packages don't exist → silently skipped → lazy discovery anyway. THE LESSON: census harvesting gives dep NAMES; the include FORM depends on resolution context — plain for fe-resolvable, nested '@primebrick/ui > X' for ui-only (vite-canonical syntax for deps of linked packages).
+- Spec self-own fixed: oracle extraction poisoned by apostrophe in comment prose ("vite's") pair-quoting across the array — comments stripped before extraction.
+- GREEN: 4 passed (39.2s) — SSR noise, anonymous boot, static oracle, runtime crawl all green.
+- Prova del 9 cold boot: restart with invalidated cache → zero `dependencies optimized:` lines, zero `reloading` across entire startup+crawl; metadata shows the 4 nested entries scan-time bundled; vite ready 3614ms single pass.
+- Residual friction NOTED (not fixed, separate scope): globalSetup reachability probe times out in the cold-transform window right after restart — first e2e run post-restart flakes, retry passes. Candidate hardening: retry budget in globalSetup assertReachable.
