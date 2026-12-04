@@ -42,8 +42,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-03 23:0x UTC | code evidence access grammar | ✅ verified | `primebrick-v3-sdk/src/service/nav-declaration.ts:175-182` derives `access.{partOf}.{code}` collapsing when `partOf===code` | user point 9 confirmed: keep `{module}|{"system"}` grammar; no access migration |
 | 2026-12-04 08:31 UTC | user correction pass | ✅ encoded | System remains shared root; no `/system/job → /job`; viewport max 3 with horizontal depth scroll; sidebar user-visible behavior untouched | update plan + commit + push |
 | 2026-12-04 08:31 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | clean — develop + main (+ at most one open work branch) | commit this corrected plan |
+| 2026-12-04 08:44 UTC | architecture probe — platform settings label | ✅ verified | `primebrick-be-v3/src/modules/module-nav-meta.ts:45-60` proves `settings` is BE-owned/reserved; live registry row has mutable `label_key='system.settings.title'`; therefore the launcher group label must be a structural constant, not that mutable module label | encode `Impostazioni Globali` by construction |
+| 2026-12-04 08:44 UTC | architecture probe — root ordering | ✅ verified | `primebrick-fe-v3/src/lib/shell/modules-shell.svelte.ts:160-172` currently sorts `system` FIRST; `SidebarAppLauncher.svelte:76-102` prepends favorites but appends hidden roots after navigable roots | centralize ordering as favorites first, business roots alphabetical, system last even in reveal mode |
+| 2026-12-04 08:47 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean branch shape | clean — develop + main (+ at most one open work branch); uncommitted plan edit is the expected payload of this turn | commit + push plan refinement |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 08:31 UTC / 09:31 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 08:47 UTC / 09:47 local
 
 | # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -51,11 +54,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Encode corrected architecture and RED end-user specs in this plan | ✅ done | 2026-12-04 | user corrections encoded; awaiting approval/PROCEED |
 | 3 | TOC prerequisite: re-read workflow + touched-repo docs, run gitflow audit in every repo before edits | ⏳ not done | — | mandatory fresh gate |
 | 4 | Write/update RED validator/unit/E2E specs first, in canonical locations | ⏳ not done | — | specs in Part C must fail for right reason |
-| 5 | Core contract: introduce hrefless virtual nav groups and entity navigation placement metadata | ⏳ not done | — | `primebrick-v3-core` |
+| 5 | Core contract: introduce hrefless virtual nav groups, entity navigation placement metadata, and reserved System/global-settings structural vocabulary | ⏳ not done | — | `primebrick-v3-core` |
 | 6 | SDK enforcement/derivation: closed root grammar, recursive tree merge, settings/enumerators construction | ⏳ not done | — | `primebrick-v3-sdk` |
-| 7 | BE discovery/access/translations: emit hierarchical owner module trees, stop user-facing settings pseudo-modules | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
-| 8 | US authoring: CRM semantic groups, dict placement, x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
-| 9 | FE launcher projection/cascade and shell compatibility; sidebar user-visible behavior unchanged | ⏳ not done | — | `primebrick-fe-v3` |
+| 7 | BE discovery/access/translations: emit hierarchical owner module trees, stop user-facing settings pseudo-modules, seed shared structural labels x7 | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
+| 8 | US authoring: CRM semantic groups, dict placement, CRM x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
+| 9 | FE launcher projection/cascade, root ordering, and shell compatibility; sidebar user-visible behavior unchanged | ⏳ not done | — | `primebrick-fe-v3`; Preferiti first, System last |
 | 10 | GREEN execution: unit + typecheck + E2E in-session, then live browser/HTTP/DB prova del 9 | ⏳ not done | — | no claim without real stack evidence |
 | 11 | Docs/dev-guide re-documentation, plan ledger reconciliation, commit+push per repo | ⏳ not done | — | semantics of part_of/virtual folders must be rewritten in docs |
 
@@ -118,7 +121,7 @@ System
 │  └─ Impostazioni
 ├─ Gestione Comunicazioni     ← virtual owner folder contributed by emailsender
 │  └─ Impostazioni
-└─ Impostazioni               ← exactly one BE/platform settings branch
+└─ Impostazioni Globali       ← exactly one BE/platform settings branch
    ├─ Profilo/Utenti/Ruoli/…
 ```
 
@@ -126,7 +129,7 @@ These second-level rows are not “module rows” in the old sense. They are vir
 
 ### A3. Marketplace/self-rooted modules and System
 
-CRM is the POC of a separable marketplace brick and remains self-rooted. If a marketplace module ever participates in System, it can only contribute its own virtual owner folder at level 2. Its settings remain confined under its own module settings branch (`/<root>/<code>/settings` or `/crm/settings` for self-rooted CRM). It can never contribute leaves to `System → Impostazioni` (`/system/settings`) — that namespace is reserved to the BE settings module.
+CRM is the POC of a separable marketplace brick and remains self-rooted. If a marketplace module ever participates in System, it can only contribute its own virtual owner folder at level 2. Its settings remain confined under its own module settings branch (`/<root>/<code>/settings` or `/crm/settings` for self-rooted CRM). It can never contribute leaves to `System → Impostazioni Globali` (`/system/settings`) — that namespace is reserved to the BE settings module.
 
 ### A4. Operational grouping vs settings
 
@@ -177,6 +180,31 @@ The popover viewport remains visually constrained to about three columns. The re
 
 The sidebar is **not redesigned**. User-visible sidebar behavior stays what it is today: flat, single-level, no create leaves, no accordion multilevel. Internal machinery may adapt only to preserve that exact behavior after settings pseudo-modules are folded into owner trees.
 
+### A9. Platform settings label — `Impostazioni Globali` by construction
+
+The root-level platform settings folder under System is not a service-authored group and is not the mutable display name of the `settings` registry row. It is a structural projection of the BE-owned reserved settings surface.
+
+Therefore the plan does **not** “fix” this by editing only the translation value of `system.settings.title`: that key is the settings module/page label and is registry/data driven. The launcher projection instead uses a reserved structural vocabulary entry:
+
+```ts
+SYSTEM_SETTINGS_GROUP_ID = "global_settings";
+SYSTEM_SETTINGS_GROUP_LABEL_KEY = "app.nav.global_settings";
+```
+
+The key is translated in all seven languages; Italian is `Impostazioni Globali`. No service can author, override, or inject this group. Its children are exactly the access-filtered nav tree of the BE-owned reserved `settings` module. This is architectural, not a FE special-case string: the reserved-group vocabulary belongs to the shared nav contract, while the FE only renders that contract.
+
+### A10. Root ordering — business first, System last
+
+The launcher root column is ordered by construction:
+
+```text
+1. Preferiti
+2. business application roots, alphabetically by root id (existing deterministic ordering)
+3. System — always last
+```
+
+`Preferiti` remains a pseudo-root and never navigates as an app. `System` is not a business app: even though it is a shared platform root, it is always demoted after business applications. This ordering applies to the final rendered root list, including roots revealed by the “show inaccessible modules” switch — hidden business roots must not be appended after System.
+
 ---
 
 ## Part B — Contract and implementation design
@@ -213,7 +241,15 @@ navigation?: {
 };
 ```
 
-Reserved structural ids: `settings`, `enumerators`, `general`.
+Reserved structural ids: `settings`, `enumerators`, `general`. The shared contract also owns the platform-root vocabulary:
+
+```ts
+export const SYSTEM_ROOT = "system";
+export const SYSTEM_SETTINGS_GROUP_ID = "global_settings";
+export const SYSTEM_SETTINGS_GROUP_LABEL_KEY = "app.nav.global_settings";
+```
+
+`global_settings` is not a service-module group id and may not appear inside service declarations; it exists only in the root projection of the BE-owned reserved settings module.
 
 ### B2. Validator/enforcement (`primebrick-v3-sdk`)
 
@@ -260,6 +296,7 @@ Recursive merge requirements:
 - `<code>-settings` translation special-casing becomes unnecessary because the owner module tree carries settings keys in the owner schema (`crm.settings.*` already lives in `crm.translations`).
 - No DB access migration: access grammar and routes do not change.
 - Re-registration refreshes `endpoints.nav`; no reliance on hand-editing registry rows.
+- Shared launcher structural labels (`app.nav.enumerators`, `app.nav.groups.general`, `app.nav.global_settings`) are BE/platform translation keys in `public.translations` and are seeded x7 by a BE DB patch; they are not US-owned module labels.
 
 ### B5. FE root projection and cascade (`primebrick-fe-v3`)
 
@@ -272,8 +309,20 @@ for each root:
   else if root === "system":
     wrap module nav in a virtual owner folder whose label is resolveModuleLabel(module)
   special case:
-    reserved system settings module projects as the single root-level Impostazioni folder
+    reserved system settings module projects as the single root-level
+    global_settings folder, labeled through SYSTEM_SETTINGS_GROUP_LABEL_KEY
+    (Italian: Impostazioni Globali)
 ```
+
+Root ordering is centralized in the shell contract, not sprinkled into components:
+
+```ts
+favorites pseudo-root first;
+business roots alphabetically;
+SYSTEM_ROOT last;
+```
+
+The comparator is applied to the final rendered list after hidden/reveal roots are merged, so reveal mode cannot reintroduce System before a hidden business root.
 
 Then render that tree as a recursive cascade:
 
@@ -305,11 +354,7 @@ CRM authors semantic groups:
 
 Assignment is declared in entity meta (`navigation.group_path`) and/or explicit tree placement. Explicit tree placement wins.
 
-Required x7 seeds include at least:
-
-- `app.nav.enumerators`;
-- `app.nav.groups.general`;
-- CRM group keys above.
+CRM-owned x7 seeds include the three CRM group keys above in `crm.translations`. The shared structural keys `app.nav.enumerators`, `app.nav.groups.general`, and `app.nav.global_settings` are seeded x7 by the BE/platform patch described in B4; `app.nav.global_settings` is `Impostazioni Globali` in `it-IT` and the equivalent “Global Settings” wording in the other six languages.
 
 No service route/prefix/part_of migration is in scope.
 
@@ -327,10 +372,12 @@ No service route/prefix/part_of migration is in scope.
    - clicking `Tipi cliente` navigates to unchanged `/crm/settings/customer_types` and renders the dict rows;
    - `Sequenze` remains direct under settings and last.
 3. **same spec — System composition/deduplication**
-   - `System` shows exactly one root-level `Impostazioni` folder for platform settings;
+   - `System` shows exactly one root-level `Impostazioni Globali` folder for platform settings;
+   - the folder label comes from the structural `app.nav.global_settings` key, not from the mutable `settings` registry display label;
    - `Gestione Processi` exists as a virtual owner folder and contains job's own `Impostazioni → Sequenze` inside it;
    - no repeated indistinguishable `Impostazioni` rows exist at System level 2;
    - job/ai/emailsender routes remain `/system/job`, `/system/ai`, `/system/emailsender`.
+   - root column order is exactly `Preferiti`, then business roots alphabetically, then `System` last; the same order holds with the reveal-inaccessible-modules switch on.
 4. **updated `nav-popover-creates.spec.ts`**
    - creates remain popover-only and immediately precede list leaves inside their assigned group;
    - sidebar still has zero create links and no multilevel expansion.
@@ -342,6 +389,7 @@ No service route/prefix/part_of migration is in scope.
    - `part_of` outside `{code,"system"}` rejected for service nav;
    - any extra root prefix rejected;
    - service attempts to declare `/system/settings/...` rejected;
+   - service attempts to author the reserved structural group `global_settings` rejected;
    - group without href valid; group with href invalid; leaf without href invalid;
    - recursive default leaf uniqueness enforced;
    - CRM derived tree places dicts under `settings/enumerators` and standard entities in authored/fallback groups.
@@ -356,10 +404,11 @@ No service route/prefix/part_of migration is in scope.
 GREEN only when, on the real running stack:
 
 - browser evidence shows CRM grouped exactly as specified, without `CRM › CRM`;
-- browser evidence shows `System → Gestione Processi → Impostazioni → Sequenze` and exactly one root-level platform `Impostazioni`;
+- browser evidence shows `System → Gestione Processi → Impostazioni → Sequenze` and exactly one root-level platform `Impostazioni Globali`;
+- browser evidence shows first-level ordering `Preferiti → <business apps> → System`, including when reveal mode is enabled;
 - browser evidence shows `CRM → Impostazioni → Enumeratori → Tipi cliente`, with the popover keeping the rightmost column visible inside the max-3 viewport;
 - clicking `Tipi cliente` still opens `/crm/settings/customer_types`;
-- Italian UI shows `Enumeratori`, and DB/HTTP evidence proves x7 translation rows exist;
+- Italian UI shows `Enumeratori` and `Impostazioni Globali`, and DB/HTTP evidence proves x7 translation rows exist for every new structural key;
 - `/api/v1/modules` exposes hierarchical owner trees and no user-facing `<code>-settings` pseudo-modules;
 - foreign-root and system-settings injection declarations are rejected by the validator/enrollment;
 - canonical E2E specs pass headed in-session;
