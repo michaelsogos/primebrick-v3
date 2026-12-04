@@ -64,8 +64,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 09:44 UTC | user correction — CRM unassigned operational leaves | ✅ encoded, supersedes the 09:06 fallback reading | `Gestione Clienti` is the renamed successor of the old CRM operational bucket; `customer_accounts`, `customer_consents`, and future unassigned standard entities remain there. `Area operativa` is only the generic fallback when a module does not author its default operational container | added explicit `default_operational_group` contract; CRM sets it to `customer_management` — no guessing/manual redistribution |
 | 2026-12-04 09:44 UTC | doc/probe — DAL dependency boundary | ✅ verified | `primebrick-v3-core/AGENTS.md:39-47` shows DAL/SDK as sibling branches; `primebrick-v3-sdk/docs/dev-guide/cache-layer.mdx:343-346` states SDK has zero DAL dependency; `primebrick-dal-v3/src/builtin/builtin-register.ts:5-14` documents the intentional globalThis seam because neither side may import the other | touching DAL migrates an existing emitted contribution shape; it does not add a dependency or break the libs tree |
 | 2026-12-04 09:44 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | clean — develop + main (+ at most one open work branch) | final diff check, commit + push |
+| 2026-12-04 10:11 UTC | architecture evaluation — sequence model vs nav seam contract | ✅ encoded | moving the full persisted `SequenceEntity` model into core is rejected: core already owns wire/algebra (`SequenceDecl`, directives, predicates), while DAL owns persistence schema/decorators/DomainService. The adopted micro-correction is narrower: core owns the serializable relative `ModuleNavContribution` shape consumed by both sides of the existing seam | prevents duplicate contribution-type drift without adding DAL↔SDK coupling or persistence leakage into core |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 09:44 UTC / 10:44 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 10:11 UTC / 11:11 local
 
 | # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -271,6 +272,7 @@ Rules:
 - `ModuleNavDeclaration.nav` becomes `ModuleNavNode[]`.
 - `ModuleNavDeclaration` gains additive optional `default_operational_group?: string`: the id of the authored root-level operational group that receives unassigned standard operational leaves. CRM sets it to `customer_management`; when absent, self-rooted modules materialize the reserved `operational_area` group. Shared-system modules normally omit it because their owner folder is already the default operational container.
 - `ModuleNavSibling` and `ModuleNavDeclaration.siblings` are removed from the shared contract rather than kept as a deprecated parallel shape; the recursive owner tree is the only representation.
+- Core also owns the serializable relative `ModuleNavContribution` shape used by builtin providers (see the DAL boundary subsection below); this shares the nav seam contract without sharing persistence entities.
 - `EntityMeta` gains additive optional placement metadata:
 
 ```ts
@@ -330,6 +332,24 @@ Recursive merge requirements:
   - authored custom group `<id>` → `<module>.nav.groups.<id>` by convention unless explicitly provided.
 
 #### DAL boundary — no dependency-tree break
+
+Architectural evaluation of the “sequence model in core” proposal (user question in this thread): moving the **entire persisted `SequenceEntity` row model** into core as a class/abstract base is rejected. Core is the env-neutral wire/contract layer, not the persistence-schema owner; a full row model would duplicate persistence concerns (`binding_key`, revive machine state, audit/delete mixins) into every consumer and still would not remove the DAL factory, because only DAL can construct the real `DomainService`. Re-declaring every property in DAL just to attach decorators would also preserve the duplication it claims to solve. Core already correctly owns the wire/algebra surface (`SequenceDecl`, `SequenceDirective`, parsing/revive predicates).
+
+The useful micro-architecture correction is narrower and is adopted here: **the relative builtin nav contribution contract belongs in core beside the nav types**, because both sides of the existing zero-dependency seam already depend on core and today duplicate the same structural interface. Core must not know about the globalThis registry or services; it only owns the serializable contribution shape, approximately:
+
+```ts
+export interface ModuleNavContribution {
+  group_path: readonly string[];   // relative inside the owner module tree
+  leaf_id: string;
+  label_key: string;
+  icon?: string;
+  entity: string;
+  kind: "list" | "dict";
+  order?: number;
+}
+```
+
+DAL emits that core-owned shape; SDK consumes the same type and resolves the final prefix/href during recursive merge. This removes the real drift vector without moving persistence schema into core and without adding any DAL↔SDK import.
 
 `primebrick-dal-v3` is in scope only because the **sequence builtin declaration physically lives there today** (`src/builtin/sequence-decl.ts`). This is not a new dependency and not a libs-tree inversion:
 
@@ -550,7 +570,7 @@ No service route/prefix/part_of migration is in scope.
    - recursive default leaf uniqueness enforced;
    - CRM derived tree places dicts under `settings/enumerators`, explicitly assigned entities in their authored groups, and unassigned standard entities in `customer_management` through `default_operational_group`;
    - `default_operational_group` pointing at `settings`/`enumerators`/`global_settings`/a missing group is rejected;
-   - DAL builtin sequences no longer emit `sibling_id:"settings"` and still clamp last inside the recursive settings group.
+   - DAL builtin sequences emit the core-owned relative `ModuleNavContribution` shape (`group_path`, never `sibling_id`) and still clamp last inside the recursive settings group.
 9. **access regression specs**
    - `/system/job/settings/sequences` derives keys under `access.system.job…`, never `access.system.settings…` unless that is genuinely the BE settings module;
    - a user with only `access.system.settings.*` does not see job settings;
