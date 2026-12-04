@@ -5,22 +5,22 @@
 > The input-family migration joins the SAME documented method — nothing here
 > invents a new convention.
 
-## Status: 🟠 WIP — Plan date: 2026-10-24 — Decisions resolved by user (see §Decisions) — Awaiting approval
+## Status: 🟠 WIP — Plan date: 2026-10-24 — Decisions resolved by user (see §Decisions) — Verified against repos 2026-11-28
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | Migrate input closure into `@primebrick/ui` following the per-component loop: `input/`, `copy-button/`, `label/`, `prime-field`, `use-clipboard`, `types/validation` | ⏳ not done | — | zero new deps required — verified |
-| 2 | Migrate `Form.*` set (formsnap wrappers) into `components/forms/` + add `formsnap@2.0.1`/`sveltekit-superforms@2.30.2` pinned deps | ⏳ not done | — | user-approved dep addition |
-| 3 | Move component-chrome CSS into `@primebrick/ui/styles.css` (gradient utility family + `@theme` token layer); FE `app.css` imports it | ⏳ not done | — | decision B — dependency-closure rule |
-| 4 | Rewire FE call sites → `@primebrick/ui`; empty migrated dirs; delete FE-side copies of moved utilities | ⏳ not done | — | 26 TextInput + form set + label consumers |
-| 5 | Docs move WITH the component: FE dev-guide pages → ui `docs/dev-guide/components/` + `_order.json`; zudoku redirects for old `/frontend/dev/components/*` URLs | ⏳ not done | — | established convention (W12 precedent) |
-| 6 | Extend shared `check-standards.ts`: `.svelte` scanning + `raw-input-element` (+ `form-label-sibling`) — mechanizes existing `ui-input-components.md` rule | ⏳ not done | — | canonical copy in sdk/tools |
-| 7 | Wire `check:standards`: FE `src` + services `fe/src` (`appliesTo` + script); sweep/migrate existing violations | ⏳ not done | — | FE unwired today; services scan `src` only — `fe/` uncovered |
-| 8 | Migrate remote raw `<input>` (RuleFormPage + grep sweep) → `TextInput`/`PrimeField` after vendor rebuild | ⏳ not done | — | possible only post-task 1+4 |
-| 9 | Scaffold `playground/` in `primebrick-v3-docs` (vite MPA, iframe per example, `bindI18n` EN — mirrors `host-bindings.ts`) | ⏳ not done | — | ui via vite alias to staged clone — decision |
-| 10 | Extend `sync-repo-docs.mjs` → copy `docs/dev-guide/_playground/**` → `playground/.vendor/examples/<slug>/` | ⏳ not done | — | new copy branch (non-md files) |
-| 11 | `<ComponentDemo>` React box + `zudoku.config.tsx` registration + `build:full` wiring + `.gitignore` | ⏳ not done | — | zudoku `Tabs`/`SyntaxHighlight`/`ClientOnly` |
-| 12 | Author `components/input.mdx` + `_playground/input/*` in `primebrick-v3-ui` | ⏳ not done | — | pure examples, `@primebrick/ui` imports only |
+| 1 | Migrate input closure into `@primebrick/ui` following the per-component loop: `input/`, `copy-button/`, `label/`, `prime-field`, `use-clipboard`, `types/validation` | ⏳ partial | verified 2026-11-28 | MOVED: `input.svelte`, `text-input.svelte`, `copy-button/`, `label/`, `useClipboard.svelte.ts`, `prime-field.svelte`, `resolve-field-help.ts`. NOT moved: `async-validated-input.svelte` + `types/validation.ts` (still FE-local; FE `input/index.ts` now exports only AsyncValidatedInput; validation.ts also used by ConfigList/config-validation/routes). Deviation: ui `input/` has no `index.ts` barrel — direct-path exports in index.ts |
+| 2 | Migrate `Form.*` set (formsnap wrappers) into `components/forms/` + add `formsnap@2.0.1`/`sveltekit-superforms@2.30.2` pinned deps | ✅ done | verified 2026-11-28 | `components/forms/` complete (12 files + index + resolve-field-help.ts); deps pinned in ui package.json; all exports wired incl. `PrimeFieldHelp`/`MetaTooltipHelp`/`resolveFieldHelp` types |
+| 3 | Move component-chrome CSS into `@primebrick/ui/styles.css` (gradient utility family + `@theme` token layer); FE `app.css` imports it | ⏳ not done | verified 2026-11-28 | ui still ships ZERO css (no `.css` in src, no styles export); FE `app.css` still owns all ~30 gradient `@utility` + `@theme` tokens |
+| 4 | Rewire FE call sites → `@primebrick/ui`; empty migrated dirs; delete FE-side copies of moved utilities | ✅ done (moved pieces) | verified 2026-11-28 | `form/`+`copy-button/`+`label/` dirs DELETED (convention evolved: delete, not empty); consumers import `@primebrick/ui` (LoginForm, clients pages, MfaChallenge, settings); `hooks/use-clipboard` gone. Remaining FE-local: `ui/input/async-validated-input.svelte` + `types/validation.ts` |
+| 5 | Docs move WITH the component: FE dev-guide pages → ui `docs/dev-guide/components/` + `_order.json`; zudoku redirects for old `/frontend/dev/components/*` URLs | ⏳ not done | verified 2026-11-28 | FE still has ALL pages (input.mdx, prime-field.mdx, form.mdx, form-label-with-priority-help.mdx, tooltip.mdx…). Convention deviation: ui dev-guide uses FLAT pages at root (`numeric-input.mdx`, `sequence-input.mdx`), NOT `components/` subdir — plan must adopt flat convention |
+| 6 | Extend shared `check-standards.ts`: `.svelte` scanning + `raw-input-element` (+ `form-label-sibling`) — mechanizes existing `ui-input-components.md` rule | ⏳ partial | verified 2026-11-28 | DONE & beyond: `.svelte` scanning, `--profile=consumer\|lib\|fe`, auto-scan of `fe/src` (presence-triggered), panel-rule family + `panel-raw-input`. GAP: `panel-raw-input` pattern is `<Input` (component) — native `<input` element has NO rule; `form-label-sibling` only exists as panel-scoped `panel-raw-label` |
+| 7 | Wire `check:standards`: FE `src` + services `fe/src` (`appliesTo` + script); sweep/migrate existing violations | ⏳ partial | verified 2026-11-28 | FE wired: `check:standards` = `bun … --profile=fe` in predev/prebuild/test + `.devin/check-standards.json`. Services unchanged (`src` arg) but auto-scan covers `fe/src` mechanically. GAP = rule coverage (task 6), not wiring |
+| 8 | Migrate remote raw `<input>` (RuleFormPage + grep sweep) → `TextInput`/`PrimeField` after vendor rebuild | ⏳ not done | verified 2026-11-28 | `job-handler/fe` restructured — `RuleFormPage.svelte` GONE (only `RunDetailSheet.svelte` remains). `emailsender/fe` still raw: ProviderFormPage 6× `<input`, TemplateFormPage 3× `<input` — unflagged by lint |
+| 9 | Scaffold `playground/` in `primebrick-v3-docs` (vite MPA, iframe per example, `bindI18n` EN — mirrors `host-bindings.ts`) | ⏳ not done | verified 2026-11-28 | no `playground/` dir exists |
+| 10 | Extend `sync-repo-docs.mjs` → copy `docs/dev-guide/_playground/**` → `playground/.vendor/examples/<slug>/` | ⏳ not done | verified 2026-11-28 | no `_playground` handling in sync script |
+| 11 | `<ComponentDemo>` React box + `zudoku.config.tsx` registration + `build:full` wiring + `.gitignore` | ⏳ not done | verified 2026-11-28 | no ComponentDemo anywhere in docs repo |
+| 12 | Author `components/input.mdx` + `_playground/input/*` in `primebrick-v3-ui` | ⏳ not done | verified 2026-11-28 | no `input.mdx`/`_playground/` in ui dev-guide (real convention: flat `input.mdx` at dev-guide root, like numeric-input.mdx) |
 | 13 | Verify per migration loop: live contexts, zero drift; docs build green | ⏳ not done | — | |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
@@ -116,6 +116,164 @@ are allowed for value inputs — the component set is closed"; native
 `<input>`/`<select>` explicitly forbidden. The linter mechanizes this
 existing rule — no new policy invented.
 
+## Task 1 deep-dive — `async-validated-input` (FASE TIC, verified 2026-11-28)
+
+### Census — where it renders, what it validates
+
+Exactly **2 consumers**, both hand-built superforms pages (NOT
+EntityFormSurface), both "availability/uniqueness via BE GET":
+
+| Page | Field | Endpoint (verified) | Scope params | Error surface today |
+|------|-------|--------------------|--------------|--------------------|
+| `system/settings/organizations/create/+page.svelte` | `idp_name` | `GET /api/v1/entities/organization/check-availability?idp_owner=…&idp_name=…` (line 166-168) | composite: `idp_owner`+`idp_name` → idp_code | `hasAsyncError` derived from status + bespoke `<div class="text-destructive">` (lines 186-194) |
+| `system/settings/users/create/+page.svelte` | `idp_username` | `GET /api/v1/auth/users/check-username?username=…&idp_org=…` (line 268) | sibling field `idp_org` (org scope) | bespoke: manual `aria-invalid`/`data-fs-error` merge + extra error div + `externalInvalid` fold-in (lines 505-525) |
+
+Also: org page dispatches a **synthetic `input` event** to trigger the
+check after slug auto-derive (line 130-137) — integration hack the
+feature must replace with a programmatic `check(value)` trigger.
+
+### The component (FE-local remnant)
+
+`async-validated-input.svelte` (198 lines): `TextInput` + trailing
+status glyph; `DEBOUNCE_DELAY=300`, `MIN_CHARS=3` (lines 69-70);
+states `idle|loading|valid|not-valid|api-error`; `externalInvalid`
+prop override (line 72); comment at line 123-128: *"Only the ASYNC
+check is gated by MIN_CHARS — the zod error is owned by superforms"* —
+the current design already admits async does NOT belong in the zod
+chain. `types/validation.ts` (7 lines) = `ValidationResult` enum +
+`ValidationStatus` — only these 2 pages consume it.
+
+### Why it becomes a FEATURE, verified against existing architecture
+
+The codebase already has every precedent the feature needs:
+
+| Layer | Existing precedent (doc receipt) | What the feature reuses |
+|-------|----------------------------------|------------------------|
+| Sync validation | `core/src/field-validation.ts` `checkFieldValue` — ONE predicate on every surface (`docs/ai/entity-meta-schema.md:123`) | async stays OUT of the sync predicate — separate declared channel |
+| Meta declaration | `entity-meta.ts:1090-1099` `meta.form.validators?: string[]` — closed vocab, host-implemented, unknown keys throw | `MetaColumn.remote_check` — same closed-vocab discipline (user is already extending MetaColumn: `system_generated`) |
+| Host-injected env | `build-entity-form-schema.ts:65-71` `EntityFormEnv` (`resolveCallable`/`resolveEmit`) — static schema + live data seam | check fn built via `getServiceApi` bridge — env seam for the remote call |
+| BE contract | `entity-router.ts:30` "standard-path extras (check-availability)" + `auth-check.router.ts:67` `check-username`/`check-email` — `{available:boolean}` shape | the check endpoint family already exists as an entity-route convention |
+| Remote feature on a control | `combo-select.svelte:206-219` `onSearchInput`+`loading`/`loadingMore` — remote fetch IS a prop feature, not a component | `remoteCheck` prop + status-glyph in the standardized trailing chrome |
+| Async-capable engine | `EntityFormSurface.svelte:251-259` superForm SPA + `:455` `validateForm` (async) | submit-time re-check can fold into chain later if wanted |
+| Sibling-scope params | dispatcher `depends_on`/pivot mechanics (FormFieldDispatcher:616+) | `idp_org`-style scope params bind to form data |
+
+### Proposed shape (3 layers — mechanism / declaration / wiring)
+
+1. **ui mechanism**: `useRemoteCheck` composable (state machine,
+   debounce, minChars, cancellation, reset-on-clear, imperative
+   `check()`) + `remoteCheck`/`onStatusChange` props on the input
+   family — status glyph in the standardized trailing chrome.
+   `AsyncValidatedInput` dies — no dedicated component.
+2. **core declaration**: `MetaColumn.remote_check` (closed vocab —
+   `"availability"` or `{kind,params}`) — the entity's
+   `check-availability` extraRoute is the BE twin (one rule, two
+   surfaces).
+3. **FE wiring**: dispatcher reads `column.remote_check` → builds
+   check fn through service-api + binds scope params from form data →
+   maps status into the STANDARD `$errors`/`TranslatedFormFieldErrors`
+   surface (kills the bespoke `hasAsyncError` div).
+
+### SUPER TIC — entity pipeline verified end-to-end (2026-11-28)
+
+**The user's model is confirmed empirically.** The chain exists:
+
+- `@Unique()` col / `@UniqueIndex({name})` class → `uniques[]` memberships
+  on physical columns (`dal/meta/entity-decorators.ts:159-163`, `:466-467`,
+  `:707-714`) → DDL patch.
+- `withColumnConstraints` projects physical facts → served `MetaColumn`
+  (`managed`, `system_generated` derive here, authored override THROWS —
+  `column-constraints.ts:226-234`). **`uniques` is DROPPED today** — never
+  reaches `MetaColumn` (verified: no `unique` field in
+  `core/src/entity-meta.ts`).
+- `EntityService.exists(options)` → `repo.exists(entity, filters)` is a
+  **public DAL surface already** (`dal/entity/entity-service.ts:986-987`).
+- `makeEntityRouter` derives capability routes from the ENTITY CLASS —
+  `/duplicate` exists iff `Clonable` mixin (`entity-router.ts:169-174`:
+  "a class fact, never authored"). `extraRoutes` register between literal
+  and `:uuid` (`:379`); `deriveEntityActions` already recognizes
+  `check-availability` as a "non-standard collection action"
+  (`entity-actions.ts:91`) and serves it into `meta.actions`.
+- FE already serializes `filters[i][field]/[op]/[value]` on
+  `/api/v1/entities/<e>` (`useEntityList.svelte.ts:519-528`,
+  `entity-links.ts:92-103`) — strategy-1 reusable verbatim today.
+
+**What the 2 check routes actually validate (user question answered):**
+
+| Route | Validates | DB-unique? | Source | Autowire verdict |
+|-------|-----------|-----------|--------|------------------|
+| `entities/organization/check-availability` | `idp_code` = `idp_owner+"/"+idp_name` — the org slug | **YES** — `idp_code` is `@Unique()` (`organization_entity.ts:44`) | pure DB (`getByIdpCode` findOne, `organizations.service.ts:95-105`) | **YES** — modulo parts→`idp_code` join (form-level derivation, already computed client-side at page line 145-149) |
+| `auth/users/check-username` | `(idp_username, idp_org)` pair | `idp_username` is **NOT** `@Unique` — the physical unique is `idp_code` (`user_profile_entity.ts:53`, = `org/username` same semantic) | DB + **Casdoor** (`exists_in_casdoor`, `user.service.ts:1156-1164`) | **PARTIAL** — DB half autowires; external probe needs override |
+| `auth/users/check-email` (defined, FE unused) | `email` not taken | **NO** — `email` is plain `@Column` | DB `getByEmail` | **NO** — business non-repeat → authored declaration |
+
+### The unified model (minimal — no overengineering)
+
+Same discipline as `managed`/`system_generated` — derived fact +
+closed-vocab authored override:
+
+1. **DAL→core**: `withColumnConstraints` projects `uniques[]` → served
+   `MetaColumn.unique` (solo) / `unique_group` (composite membership).
+   Derived, never authored (authored = throw, same as `managed`).
+2. **BE autowire**: `makeEntityRouter` derives a `check-exists` literal
+   route when meta has unique columns — the `/duplicate`-by-class-fact
+   precedent. Default handler `repo.exists(entity, {filters})` — ROUTE →
+   DAL.Exists, no service. Verb: **GET** (existing `check-*` convention;
+   HEAD can't carry `{available, existing_uuid}`). Override doors =
+   `handlers`/`extraRoutes` per entity or module-level route (Casdoor case).
+3. **meta declaration**: `remote_check` closed-vocab key (same registry
+   discipline as `form.validators`) — `unique` AUTOWIRES the implicit
+   `"exists"` key; authored `remote_check:"check-username"` wins for the
+   custom source. One contract: route resolves predictably by key.
+4. **ui feature**: `useRemoteCheck` composable + `remoteCheck` prop on
+   TextInput family — trailing status glyph in standard chrome. Component
+   dies.
+5. **FE wiring**: dispatcher binds `column.unique`→predictable check call;
+   hand pages use prop-level `remoteCheck` (both consumers are hand pages).
+
+### ❓ Open questions — user decides (refined)
+
+- **Q-1 RESOLVED SHAPE — still needs user pick**: what `withColumnConstraints`
+  serves on `MetaColumn` for uniqueness:
+  - (a) `unique?: true` — minimal; covers ONLY "this form field edits a
+    solo-unique column" (the `Exists` params = just this field's value).
+    Cannot express composite groups NOR derived-column checks.
+  - (b) `uniques?: string[]` (group names per member column) — mirrors the
+    decorator model verbatim (`entity-decorators.ts:163`: a solo-unique is
+    a group of one). Dispatcher resolves group members by collecting all
+    `meta.columns` sharing the group name → the full param set. Handles
+    solo+composite with ONE mechanism; a member not present in the form
+    (server-scoped) → check unfulfillable → honest fail-closed.
+  - Reality check (org): the unique is on `idp_code` which is NOT a form
+    input — the form edits `idp_owner`+`idp_name` and joins them. Autowire
+    does NOT cover that: it needs an authored `remote_check` param mapping
+    (parts→value join is registry code), not a served `unique` flag.
+- **Q-2 RESOLVED by user**: derived `check-exists` route → `repo.exists()`.
+  Verified `repository.ts:676-681`: `SELECT EXISTS(SELECT 1 …)` —
+  short-circuits at first match, strictly cheaper than COUNT or row fetch;
+  honors `FindOptions.filters` verbatim. User-confirmed semantic.
+- **Q-3 — endpoint contract, three sub-decisions**:
+  - **Name**: `check-exists` (semantically exact predicate) vs reuse
+    `check-availability` (already a recognized non-standard collection
+    action in `entity-actions.ts:91`; response convention `{available}`).
+  - **Params**: `?field=value` micro-format (one param per member) vs
+    `filters[i][field]/[op]/[value]` serialization already standardized on
+    the list endpoint — Exists accepts `FindOptions.filters` verbatim →
+    ZERO new contract, composite for free. Or keep `?col=v` per member.
+  - **Response**: `{available:boolean, existing_uuid?}` — today's shape
+    (existing_uuid enables "taken by this row" hints). Keep.
+  - Verb: GET (HEAD can't carry the body; OPTIONS is CORS semantics).
+- **Q-4 — `remote_check` vocab (registry mirroring CROSS_FIELD_VALIDATORS)**:
+  - `"exists"` = implicit key AUTOWIRED by `uniques` — resolves to the
+    derived entity check route; params = group members' current form values.
+  - Authored keys (`"check-username"`, `"check-email"`,
+    `"check-availability"`) resolve through a host-side registry:
+    key → route + param binding (field value + sibling scopes like
+    `idp_org`, or parts→value joins like owner/name→idp_code). Same split
+    as validators: vocab closed in the contract, impl host-injected —
+    remote services resolve via the service-api bridge.
+  - Sub-question: key lives on `MetaColumn.remote_check` (field-level) —
+    do params reference siblings via `depends_on`-style refs or does the
+    registry own the param shape per key?
+
 ## Part B — Migration epic (per the traced loop)
 
 Each row = Move → Rewire → Build(ui+vendor) → Verify live on listed
@@ -137,21 +295,26 @@ After I4: `pnpm vendor:build` → remote plane carries `TextInput`/
 
 ## Part C — Linter (mechanizes `ui-input-components.md`)
 
-- Extend `primebrick-v3-sdk/tools/check-standards.ts`: `walk()` yields
-  `.svelte`; gated rules:
-  - `raw-input-element` — `<input` outside `allowPaths` (primitive files
-    only: `components/input/**` + password/phone/otp/numeric primitives).
-  - `form-label-sibling` — `<label`/`Label` in routes/pages/panels
-    outside field wrappers (PrimeField/Form.\*/SwitchField own labels).
+- `primebrick-v3-sdk/tools/check-standards.ts` already scans `.svelte`
+  and has `--profile=consumer|lib|fe` + auto `fe/src` scan — DONE beyond
+  the plan's sketch. Remaining gap (verified 2026-11-28):
+  - `raw-input-element` — native `<input` element outside `allowPaths`
+    (primitive files only: `components/input/**` + password/phone/otp/
+    numeric primitives). `panel-raw-input` exists but matches `<Input`
+    (component, panel-scoped) — native inputs in `emailsender/fe` are
+    unflagged today.
+  - `form-label-sibling` — page-level `<label`/`Label` outside field
+    wrappers (`panel-raw-label` is panel-scoped only).
 - `standards-exempt:` + mandatory reason covers sanctioned cases.
-- Wiring: FE `check:standards` script (new) + services gain
-  `fe/src` coverage (script arg or `.devin/check-standards.json`
-  `appliesTo`).
+- Wiring DONE: FE `check:standards` (`--profile=fe`, `.devin/
+  check-standards.json`); services auto-scan `fe/src` by presence.
 
 ## Part D — Docs + playground
 
-- **Authoring**: `primebrick-v3-ui/docs/dev-guide/components/input.mdx`
-  → site `/ui/dev/components/input`; examples in
+- **Authoring**: `primebrick-v3-ui/docs/dev-guide/input.mdx`
+  → site `/ui/dev/input` — real convention is FLAT per-component pages
+  at dev-guide root (verified: `numeric-input.mdx`,
+  `sequence-input.mdx`, `state-hero.mdx`); examples in
   `docs/dev-guide/_playground/input/*.svelte` + `demo.json`; sync
   extension copies `_playground/**` → `playground/.vendor/examples/ui/`.
 - **Examples pure**: `import { TextInput, PrimeField } from

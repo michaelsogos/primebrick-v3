@@ -10,7 +10,7 @@
 > FormLabelWithPriorityHelp + TranslatedFormFieldErrors + reactive
 > convention placeholders + debounced key-exists probe).
 
-## Status: ⚪ TODO — Plan date: 2026-11-22 (TIC complete — awaiting TOC approval)
+## Status: 🔵 TOC IN PROGRESS — tasks 15–17 ✅ shipped; Phase A (1–3) TIC evidence recorded below with user-locked decisions — awaiting PROCEED on tasks 1–3 + 18
 
 ---
 
@@ -158,9 +158,12 @@ NEW disabled iff a composer is open — confirmed pendings do NOT block
 8. **label_key empty-commit**: config-create contract — empty label_key
    at confirm/save commits the reactive `suggestedKey` convention
    (tooltip promises "suggested automatically").
-9. **Required extras**: composer renders ALL `editableColumns` (not just
-   code+value) — L1 fix; `sort` stays auto-seeded +10, hidden
-   (server-owned ordering seed).
+9. ~~**Required extras**: composer renders ALL `editableColumns`~~ —
+   **SUPERSEDED by task-8 resolution (2026-11-22)**: composer stays
+   code+label_key per `entity-identity-column-standard`; required extras
+   complete on the PENDING row via `entity.dictExtras` (task 4b/8) —
+   `canSave` gates on full `missingRequired`, the extras CTA is the
+   remediation. `sort` stays auto-seeded +10, hidden.
 10. **DELETE ⇒ confirm by construction** (user, 2026-11-22 — mandatory
     after the incident; deepened 2026-11-23): a single governed invoker
     (`runEntityOp`-class in `lib/entity-list/` — same module as
@@ -200,26 +203,90 @@ NEW disabled iff a composer is open — confirmed pendings do NOT block
 
 ## TODO list (TOC candidates — one row per task)
 
+## Phase A TIC — empirical evidence + locked decisions (this session)
+
+Read-verified: `EntityDictPage.svelte`, `DictDraftRow.svelte`,
+`DictRow.svelte`, `TranslationKeyCell.svelte`, `SelectableRow.svelte`
+(ui), `pending-translations.svelte.ts`, `RuleFilterEditor.svelte`,
+`entity-metadata.mdx`, `column-constraints.ts`, `customer_type` /
+`customer_link_type` meta+list-config+dto, `customer_links/dto.ts`.
+
+**Supported by construction** (no workaround needed):
+- `pending[]` = second client array `{__draft, values}` beside `drafts`;
+  confirm = array move; `saveAll` POST loop repoints at pendings.
+- `✓` gated CTA = `rule-filter-add` precedent (ghost icon-sm, `text-info`,
+  `disabled`+`title`/`aria-label` — RuleFilterEditor:307).
+- Pending row identity: synthesize `row[uid] = d.__draft` (`"d1"` never
+  collides with real uuids); `taintedUids`/`values`/`originals` iterate
+  `list.rows` only — pendings stay on `d.values` (task-4b contract).
+- No audit line falls out of the synthesized row (no `version`/
+  `updated_at` → L3 renders nothing).
+- `dict-toolbar-add` disabled + `title` — Button already supports both.
+- `dropPendingTranslation(owner, key)` exists per-key
+  (pending-translations:55) — the discard/drop handler must drop queued
+  translations for every `*_key` value the row carried (orphan-write gap
+  G3 — same hole exists on today's draft discard since the composer can
+  queue translations via the languages CTA).
+
+**Locked by user (Phase A TIC):**
+
+- **D1 — composer-confirm gate**: `✓` enabled iff the COMPOSER-scoped
+  fields are filled (`code` + `label_key` non-empty). `missingRequired`
+  over ALL required columns stays the SAVE gate on pendings — required
+  extras complete via task-8 sheet CTA. Wiring `✓` to today's full
+  `draftValid` would deadlock `customer_link_type` (`inverse_label_key`
+  required, invisible to the composer).
+- **D2 — pending position**: appended AFTER the saved stream in
+  insertion order (todo-list semantics), reorderable so the rendered
+  order equals post-save order ("almost no visible difference
+  saved/not-saved"). Composer stays the top row while open. The reorder
+  chain must span the saved+pending boundary (sort swap across
+  `values[uid]` ↔ `d.values`).
+- **D3 — pending checkbox**: joins the shared `useSelection`. Bulk
+  delete partitions the selection: pendings → local drop (in-memory
+  "morte definitiva" — never persisted, no confirm needed beyond the
+  dialog copy); saved rows → governed `delete.bulk` path unchanged.
+  Select-all should include pendings for parity.
+- **D4 — INFO accent**: extend canonical `SelectableRow` with an `info`
+  tone prop (priority over `selected`, semantic `--info` token — the
+  same mechanism `warning` uses today). Plan line ~140 already prescribes
+  "SelectableRow prop"; the prop simply does not exist yet — it is an
+  extension to the canonical component, not a workaround.
+- **D5 — immutable TIC finding (new task 18)**: `code` immutability was
+  already locked 2026-11-22 (open-Q3) but is honored ONLY by FE anatomy
+  (DictRow badge). Empirically: no `immutable` flag on any dict
+  list-config; `customer_type`/`customer_link_type` update schemas are
+  `zPartialNoDefaults(BaseSchema)` → PUT **accepts `code`** today.
+  Canonical precedent for server enforcement: `CustomerLinkUpdateBodySchema`
+  (strict, narrowed to mutable fields only, comment cites meta
+  `immutable:true`). `withColumnConstraints` forbids authoring
+  `immutable` on `@Relation` ends only — authoring it on `code` is
+  legal. `label_key` stays mutable (locked open-Q4: value cell
+  UNCHANGED). Marking `code` `immutable:true` also prevents it leaking
+  into `entity.dictExtras` (task 4b binds `updateEditableColumns`).
+
 | # | Task | Status | Evidence/where |
 |---|------|--------|----------------|
-| 1 | Composer CTAs — `✓` confirm (`Check` primary, gated on composer validity — `rule-filter-add` precedent) + `✕` discard (`dict-draft-discard`); ✓ → `pending[]` push, ✕ → composer dies | ⏳ | `DictDraftRow` right 2/12 + `EntityDictPage` `handleConfirmDraft`/`handleDiscardDraft` |
-| 2 | Single-composer gate — `dict-toolbar-add` disabled iff composer open (pendings do NOT block) + tooltip reason | ⏳ | `EntityDictPage.svelte:663` |
-| 3 | `DictRow` `pending` variant — renders a confirmed pending like every row: INFO-tone row accent = "da salvare" marking (no in-row chips — badges stay footer-left), live checkbox, undo-drop item CTA (`dict-pending-undo`, zero server), no audit line | ⏳ | `DictRow` prop variant + `EntityDictPage` row render |
-| 4 | `DictFieldCell` labeled wrapper — label + priority-help tooltip + error line for the composer's inputs (code, label_key, required extras on the composer? NO — composer stays code+label_key per convention; the cell serves composer inputs + any inline row inputs) | ⏳ | new cell component in `entity-dict-page/`; consumes meta `label_key`/`tooltip`/`tooltip_title`/`tooltip_priority` + `dict.directional` |
-| 4b | **`entity.dictExtras` sheet** — new registry panel: `SheetPanelLayout` + `EntityFormField` per `updateEditableColumns` bound to the row values-map (saved `values[uid]` / pending `d.values`) → taint → bulk-save; extras CTA `dict-row-extras` on saved+pending rows; label-family extras → `TranslationKeyCell`; required-missing extras gate `canSave` with the extras CTA as remediation | ⏳ | `sheet-manager` registry + new panel in `entity-dict-page/`; reuses `EntityFormField`/'update' mode |
-| 5 | Meta-derived client validation — required + max_length/length + pattern; `code` → snake_key charset; errors inline; composer-confirm AND `canSave` gate on aggregate | ⏳ | extends `missingRequired` in `EntityDictPage` |
-| 6 | `code` uniqueness probe — debounced `filters:`-scoped `/list` fetch, inline exists-error + confirm/save gate | ⏳ | `EntityDictPage` + composer code cell; config-create `handleKeyInput` precedent |
-| 7 | `label_key` empty→commit `suggestedKey` + tooltip copy "suggested automatically" + optional chip — config-create parity | ⏳ | `TranslationKeyCell` + `EntityDictPage.saveAll` pending loop |
-| 8 | Composer stays code+label_key (create-draft convention); **pending rows get the extras CTA too** → `entity.dictExtras` bound to `d.values` → required extras completable pre-save → L1 resolved WITHOUT breaking the convention (`sort` hidden+seeded) — **unblocks the 8-entity migration** | ⏳ | `DictDraftRow`→pending flow + task 4b |
-| 9 | Anatomy restyle — composer row on canonical field anatomy (label-over-input), accent strip aligned to draft-state semantics not decoration | ⏳ | `DictDraftRow` grid/chrome |
-| 10 | i18n keys ×7 for new copy (draft chip, discard, confirm, code help, exists error, snake_key error, add-disabled reason) — BE-owned patches | ⏳ | `be` i18n patch + us `crm` seeds where module-scoped |
-| 11 | **E2E (headed, mandatory)** — `entity-dict-draft-lifecycle.spec.ts`: ✕ kills composer; NEW disabled while composer open; ✓ gated until valid; confirm→pending renders in stream w/ info accent; pending checkbox+undo-drop works; validation errors visible; dup `code` blocked; empty label_key commits suggestion; **extras sheet opens from row CTA, `inverse_label_key` editable on `customer_link_types`, edits feed bulk-save**; save persists pendings+extras | ⏳ | new spec + `entity-dict-page.spec.ts` deltas |
+| 1 | Composer CTAs — `✓` confirm (`Check` primary, gated on composer-scoped validity D1 — `rule-filter-add` precedent) + `✕` discard (`dict-draft-discard`); ✓ → `pending[]` push, ✕ → composer dies. Both drops must `dropPendingTranslation` the row's `*_key` values (G3) | ✅ DONE fe `8eba518` | `DictDraftRow` CTAs + `handleConfirmDraft`/`handleDiscardDraft` (+`dropQueuedTranslations` G3); `composerValid` scoped to composer fields (D1). E2E: discard kills composer, confirm→pending, zero POSTs |
+| 2 | Single-composer gate — `dict-toolbar-add` disabled iff composer open (pendings do NOT block) + tooltip reason | ✅ DONE fe `8eba518` + be `8e8ac16` | `dict-toolbar-add` disabled iff `drafts.length>0` + `system.entities.dict.composer_open` reason (patch `20261224120000`, ×7, signed+migrated). E2E: disabled while open, re-arms on confirm AND discard |
+| 3 | `DictRow` `pending` variant — renders confirmed pendings APPENDED after the saved stream in insertion order, reorderable (D2): INFO-tone accent via extended `SelectableRow` (D4), shared-selection checkbox w/ bulk-delete partition (D3), undo-drop item CTA (`dict-pending-undo`, zero server + G3 translation drop), no audit line | ✅ DONE fe `8eba518` + ui `1ab1b95` | `SelectableRow` gained `info` prop → `border-l-info` (priority info>selected); pendings render via `DictRow` synthetic rows (`selectable-row-d1…`, `__draft` id under uid — no audit fields → L3 absent by construction); `renderChain` = saved ids + pending ids (D2 append order); `move()`/`selectableUids`/`bulkDelete` span the boundary (D3 partition: pending-only drops silently, mixed rides `delete.bulk` then local drop). E2E: `border-l-info`, undo CTA, checkbox select, pending-only bulk drop — **zero POSTs asserted** |
+| 4 | `DictFieldCell` labeled wrapper — label + priority-help tooltip + error line for the composer's inputs (code, label_key, required extras on the composer? NO — composer stays code+label_key per convention; the cell serves composer inputs + any inline row inputs) | ✅ DONE fe `fabad79` | `DictFieldCell.svelte` — PrimeField anatomy: plain `<label for>` + `$props.id()` + `FormLabelWithPriorityHelp` via `resolveFieldHelp('form')` + `control({id})` snippet + error line (`dict-cell-error`). **Fix**: `FormLabel` primitive needs `Field.Root` ctx → runtime crash `labelId on undefined` found via pageerror; plain label per PrimeField. `controlProps{ id, aria-invalid, aria-describedby }` into `FormFieldDispatcher`; `id` prop into `TranslationKeyCell`→`ComboSelect` |
+| 4b | **`entity.dictExtras` sheet** — new registry panel: `SheetPanelLayout` + `EntityFormField` per `updateEditableColumns` bound to the row values-map (saved `values[uid]` / pending `d.values`) → taint → bulk-save; extras CTA `dict-row-extras` on saved+pending rows; label-family extras → `TranslationKeyCell`; required-missing extras gate `canSave` with the extras CTA as remediation | ✅ DONE fe `9fa4a4d` + be `b10ed15` + us `c39825c` | `DictExtrasPanel` registered in `SHEET_PANEL_IDS`/props-map/`SheetHost` registry; `values`/`errors` as LIVE getters (page replaces the row map per commit — snapshot would go stale); `onchange` = the row's own channel (cellChange→taint→PUT saved / `d.values`→POST pending); `*_key` extras → `TranslationKeyCell`, others → `EntityFormField` 'update'; extras-set = updateEditable minus value-col minus `order_field`; extras-carrying-error → destructive CTA icon. i18n `system.entities.dict.extras` ×7 (patch `20261225130000`, dev-micha-2 signature — dev-micha-3 key unavailable, both trust:dev). **Found**: `CustomerLinkTypeCreateBodySchema` lacked `inverse_label_key` → server dropped it (NULL on save) → fixed `.nullish()` on base schema (create+update) |
+| 5 | Meta-derived client validation — required + max_length/length + pattern; `code` → snake_key charset; errors inline; composer-confirm AND `canSave` gate on aggregate | ✅ DONE fe `fabad79` | `columnErrors` — `nullable===false` + `max_length`/`min_length` + authored `pattern` + `isSnakeKey` on `code` (`@primebrick/ui`→core re-export). `suggestion_eligible` set exempts `label_key`/display_field from the required gate on CREATE only; `composerErrors` scoped to `composerKeys` (code+label_key+displayField); confirm gates on `composerValid` |
+| 6 | `code` uniqueness probe — debounced `filters:`-scoped `/list` fetch, inline exists-error + confirm/save gate | ✅ DONE fe `fabad79` + be `0e5281d` | `$effect` on `composerCode` — 500ms debounce, `filters[0][field=code,op==,value]` + `page_size=1` on `/list` (extJsonParse); `exists`→`code_exists` inline err + `checking`/`exists` gate confirm; stale-probe guard; failure never blocks (server 409 backstop). i18n `system.entities.dict.code_exists` ×7 (patch `20261225120000`, signed+migrated, DB-verified) |
+| 7 | `label_key` empty→commit `suggestedKey` + tooltip copy "suggested automatically" + optional chip — config-create parity | ✅ DONE fe `fabad79` | `dict-suggestion.ts` — shared `slugifyKey`/`suggestedKeyFor`; `TranslationKeyCell` placeholder + `saveAll` pending loop commit (`d.values[displayField]`) consume the same helper; `suggestion_optional` variant on `DictFieldCell` → optional chip + `optional_tooltip_*` help. E2E: DB-asserted `label_key = custom.entities.customer_type.rows.<code>` |
+| 8 | Composer stays code+label_key (create-draft convention); **pending rows get the extras CTA too** → `entity.dictExtras` bound to `d.values` → required extras completable pre-save → L1 resolved WITHOUT breaking the convention (`sort` hidden+seeded) — **unblocks the 8-entity migration** | ✅ DONE fe `9fa4a4d` | `pendingProps` carries the same `extras_columns`/`onchange` (writes `d.values` — the pending POST body); pending `pendingValid` already gates `canSave` on full `editableColumns` (required extras gate save by construction, CTA is remediation). E2E link_types: pending extras → POST `inverse_label_key` persisted; saved extras edit → taint → PUT persisted; customer_types → zero extras CTAs |
+| 9 | Anatomy restyle — composer row on canonical field anatomy (label-over-input), accent strip aligned to draft-state semantics not decoration | ✅ fe `5c5bbc0` | `DictDraftRow` grid/chrome |
+| 10 | i18n keys ×7 for new copy (draft chip, discard, confirm, code help, exists error, snake_key error, add-disabled reason) — BE-owned patches | ✅ be `11cd51d` + us `aba3c2f` | `be` i18n patch + us `crm` seeds where module-scoped |
+| 11 | **E2E (headed, mandatory)** — `entity-dict-draft-lifecycle.spec.ts`: ✕ kills composer; NEW disabled while composer open; ✓ gated until valid; confirm→pending renders in stream w/ info accent; pending checkbox+undo-drop works; validation errors visible; dup `code` blocked; empty label_key commits suggestion; **extras sheet opens from row CTA, `inverse_label_key` editable on `customer_link_types`, edits feed bulk-save**; save persists pendings+extras | ✅ fe `5c5bbc0` | new spec + `entity-dict-page.spec.ts` deltas |
 | 12 | **`no-native-dialog` lint rule** — check-standards `NO_EXEMPT`: pattern bans `confirm(`/`alert(`/`prompt(` expression calls + `window./globalThis.` prefixed; FE_RULES + LIB_RULES (fe/src scan inherits); census 6 violations recorded BEFORE fix | ✅ DONE `8be36e0` | `primebrick-v3-sdk/tools/check-standards.ts` on `feature/no-native-dialog` — 8 new E2E tests, 45/45 green; real fe run = **exactly 6 violations** (predicted set, zero FP), ui + 4 remote fe/src = clean |
 | 13 | **`runEntityOp` governed invoker** — `lib/entity-list/use-entity-op.svelte.ts` + `EntityOpConfirmHost.svelte` mounted ONCE in `(app)/+layout.svelte`: resolves endpoint from `meta.actions`; `ep.method==='DELETE'` OR `confirm_key` set ⇒ confirm mandatory (module-level state + ONE host — channel exists by construction); always `stepUp.executeWithToken`; severity = `chrome?.color ?? 'destructive'` (restore=`warning`, generic confirm_key-ops=`warning`); `Promise<boolean>` (true iff dispatched AND ok); host decision (b) AppShell-global per user; MFA action binding preserves `delete`/`bulk_delete`/`restore`/`bulk_restore`/`purge` + custom=`action_name` | ✅ DONE `144edba` | fe `feature/delete-confirm-gate`; svelte-check clean (only 2 pre-existing `dompurify` errors on develop); `generic` family renders chrome-driven DeleteDialog/BulkDeleteDialog anatomy (label_key→title, confirm_key→question, color→accent) |
 | 14 | **Dict × gate** — `deleteRow` + `bulkDelete` + `restoreRow`/`restoreSelected` reroute through invoker; `dict-pending-undo` exempt | ✅ DONE `144edba` | `EntityDictPage` — all 4 paths via `runEntityOp`; local stepUp + `MfaStepUpDialog` removed (host owns it). **Fix found via E2E**: ext-json `version` arrives as string → `versionQs` accepts number\|bigint\|numeric-string (was 400 VERSION_REQUIRED); bulk body via `extJsonStringify` (bigint-safe). Wire-level verified: `DELETE ?version=1 → 200`, `POST /bulk-delete → 200`, `POST /{uuid}/restore?version=2 → 200` |
-| 15 | **ELT converge × gate** — row/bulk delete + restore through invoker (gains step-up); custom ops `confirm_key` → anatomy dialog (kills native confirm at :405 AND the row-side confirm_key hole) | ⏳ | `useRowActions`/`useBulkActions`/`runEndpointAction` — next slice |
-| 16 | **Peripheral surfaces** — roles/[uuid] purge + translations row delete → invoker/`DeleteDialog`; `EntityTablePage` alert ×2 → `pushNotification` + i18n keys; `useUnsavedChangesGuard` ×2 → anatomy dialog for in-app nav (beforeunload edge decided separately — see open-Q5) | ⏳ | 4 files, real fixes not exemptions |
-| 17 | **E2E confirm coverage** — dialog-before-request on all 6 delete paths + dict restore; cancel → zero request; custom op with `confirm_key` shows anatomy dialog | 🔶 partial `144edba` | `entity-op-confirm-gate.spec.ts` — **4/4 headed green** on dict surfaces (row/bulk delete + row/bulk restore): dialog before request, cancel → 0 requests, confirm → exactly 1 real request (200). ELT paths + custom-op `confirm_key` still pending w/ task 15 |
+| 15 | **ELT converge × gate** — row/bulk delete + restore through invoker (gains step-up); custom ops `confirm_key` → anatomy dialog (kills native confirm at :405 AND the row-side confirm_key hole) | ✅ DONE `e3b51b7` | `useRowActions`/`useBulkActions` — every op via `runEntityOp`; dead `confirmDeleteRowImpl`/`confirmBulkDeleteImpl` + `EntityListTableDialogs` mounts removed; `EntityOpConfirmHost` gained bulk-scope plumbing (totalCount + scope choicebox); custom `confirm_key` → anatomy dialog at BOTH scopes; svelte-check 0/0 |
+| 16 | **Peripheral surfaces** — roles/[uuid] purge + translations row delete → invoker/`DeleteDialog`; `EntityTablePage` alert ×2 → `pushNotification` + i18n keys; `useUnsavedChangesGuard` ×2 → anatomy dialog for in-app nav (beforeunload edge decided separately — see open-Q5) | ✅ DONE `e3b51b7` + be `0dfea8c` | **Empirical finding**: roles/[uuid] DeleteDialog was DEAD (deleteOpen never set, no CTA — purge unreachable) → dead dialog + handleDelete + `useRoleMappings.remove` removed; role deletion governed via ELT list. translations remove() → `runEntityOp` (custom executor carries `?module=`). EntityTablePage alert×2 → `pushNotification` (`app.common.popup_blocked`). useUnsavedChangesGuard ×2 → governed module-channel dialog (`UnsavedChangesGuardHost` in app layout); `beforeunload` keeps native contract (async dialog cannot block unload — decision recorded). i18n: be patch `20261223100000_i18n_confirm_gate_keys` (6 keys ×7, signed) + FE fallback app.* keys. Standards: **0 no-native-dialog violations** |
+| 17 | **E2E confirm coverage** — dialog-before-request on all 6 delete paths + dict restore; cancel → zero request; custom op with `confirm_key` shows anatomy dialog | ✅ DONE `b90ffbf` + be `9770466` | `entity-op-confirm-gate.spec.ts` — **8/8 headed green**: 4 dict + 3 ELT (row delete on `email_template`; bulk delete + row restore on `job_trigger` — only entity exposing the full op set) + 1 custom-op `confirm_key` (`user_profile` suspend/reactivate round-trip on the ephemeral actor — gated via new `actions_overrides` chrome + `20261223110000` i18n patch). Every test: dialog before request, cancel→0, confirm→1×200 |
+| 18 | **`code` immutable contract (server+meta)** — mark `code` `immutable: true` in dict list-configs; narrow each dict `*UpdateBodySchema` to drop `code` (+`.strict()` per `customer_links` precedent); bake the convention into every future migrated dict (account_kinds, company_dimensions, consent_types, contact_types, legal_forms, local_address_types, marketing_qualifications, qualifications) | ✅ DONE us `f0a890c` + fe `8eba518` | All 10 dict modules: `code` carries `immutable:true` (list-config) + `*UpdateBodySchema` = `Base.omit({code}).extend({version}).strict()` inside `zPartialNoDefaults`. **Empirical**: `safeParse({code})` → false, `safeParse({label_key})` → true. FE half: PUT bodies built from `updateEditableColumns` only + taint tracking scoped to it — `code` can no longer leave the client either |
+| 19 | **Dict chrome parity — strip tones** — locked contract (user, this session): **every toolbar strip + pagination = `bg-muted/30` ALWAYS, dict must not diverge**; **the super footer (save/action bar) = `bg-muted/50` — the FormPageLayout standard, identical on forms and dicts**. Dict L1 → canonical `Toolbar card={false}` + drop the vestigial `bg-background/90 backdrop-blur` wrapper; dict save-footer `bg-muted` (100%) → `bg-muted/50` (FormPageLayout:55). Then document the anatomy in `docs/ai/patterns.md` "Toolbars" — user: "questa anatomia va tutta documentata" | ✅ DONE fe `8eba518` + fe patterns.md | Dict L1 hand-rolled div → `Toolbar card={false}` (ELT-identical composition: SearchBar left / groups / refresh / primary); `bg-background/90 backdrop-blur` vestige removed (no `sticky` ever existed). Footer `bg-muted`→`bg-muted/50`. Contract documented: `patterns.md` Toolbars rule 9 |
 
 ## Open questions for the user
 

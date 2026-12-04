@@ -52,6 +52,78 @@ not aspirational:
 | Per-record timezone-aware datetimes (IANA field on the row) | `datetime_iana_toggle.record_iana_field`, DateWheelPicker | global teams, correct times per record |
 | Readonly record sheets on shared form widgets (pencil-toggle ready) | EntityRecordSheet / EntityFormField | inspect any record without mutating it |
 | 6-language UI/DB translations managed in-product | system.translations | real i18n, not a plugin |
+| MCP OAuth clients self-register via RFC 7591 Dynamic Client Registration | `mcp_oauth_clients` + oauth-dcr.router | "AI tools onboard themselves — no admin-provisioned credentials" |
+
+
+## Compliance deep-dive — privacy-compliant audit trail (2026-12-01, user-ratified for landing)
+
+> Long-form tracking note — the landing copy must be distilled FROM this.
+> Sources verified this session: GDPR text (art. 5(1)(e), 6, 17, 88),
+> CGUE C-484/24 (18 giugno 2026), Garante provv. Piaggio 476/2026 +
+> Mail Store 17.7.2024 + call-center 8163433, art. 4 Statuto dei Lavoratori
+> (post Jobs Act), art. 2220 c.c., ICO employment-records guidance.
+
+### The legal frame — what is CERTAIN (black-letter, not interpretation)
+
+1. **Employee names in business records ARE personal data** — GDPR applies
+   fully to work-context records; no "business activity exemption" exists.
+   The correct frame is not exemption but LAWFULNESS: the processing is
+   justified, proportionate and documented.
+2. **Art. 4, comma 2, Statuto dei Lavoratori** (D.Lgs 151/2015): the
+   remote-control regime does NOT apply to "strumenti utilizzati dal
+   lavoratore per rendere la prestazione lavorativa e agli strumenti di
+   registrazione degli accessi e delle presenze". A CRM/ERP is exactly such
+   an instrument — the authorship trail of business operations is an
+   inherent byproduct of the work tool, not a surveillance apparatus.
+   The Garante's sanctioning cases (Piaggio, Mail Store) all concern
+   systematic surveillance-capable recording (email CONTENT, access/
+   navigation metadata) — never the operational authorship of business
+   records.
+3. **CGUE C-484/24**: art. 17(3)(e) — NO obligation to erase employee data
+   post-termination where processing is necessary for the establishment,
+   exercise or defence of legal claims. Directly on point.
+4. **Art. 2220 c.c.**: business records retention is 10 YEARS mandatory —
+   and the Garante's own art. 30 register guidance cites exactly this as
+   the canonical legitimate retention example. The erasure right does not
+   apply against legal-obligation retention (art. 17(3)(b)) nor legal-claims
+   defence (art. 17(3)(e)) — ICO guidance confirms with employment examples.
+5. **Red line that MUST NOT be crossed**: the audit system serves business
+   record accountability — if USED for systematic reconstruction of worker
+   activity it becomes remote control (Garante call-center case). The
+   platform design (per-record authorship, not activity timelines) is on
+   the correct side of this line BY CONSTRUCTION.
+
+### The design consequence — display_name snapshot in audit rows
+
+Audit rows carry a COPY of the actor's display name frozen at write time.
+This is privacy-positive engineering, not just UX:
+- the user profile can be fully erased after the employment lifecycle
+  (data minimization — nothing superfluous survives)
+- operational attribution (first+last name attached to the business
+  operation) persists in the only form compliance actually needs
+- dead profiles never degrade the audit readability — no raw-uuid noise
+- retention schedule documented in the art. 30 register with the canonical
+  phrasing: "l'attribuzione operativa (nome, cognome) delle operazioni di
+  business è conservata per [T] per accountability e difesa in giudizio"
+
+### Landing angle (candidate prop — strongest compliance differentiator)
+
+**"Audit trail that is GDPR-correct by construction, not by configuration"** —
+every record carries immutable version history with operative attribution;
+employee lifecycle and erasure rights are honored by design (snapshot
+attribution + erasable profiles); retention follows legal obligation
+timeframes documented in the platform's own register. Competitors bolt on
+audit as a surveillance feature; Primebrick's is a compliance artifact.
+Supports the existing candidate row "Built-in version history & audit
+actors" — this note is its evidentiary backbone.
+
+### What is NOT deterministic (honest boundary — never claim otherwise on the landing)
+
+- exact retention durations per record category (10y canonical for fiscal/
+  contractual; other categories need the documented schedule)
+- member-state variations outside Italy (art. 88 GDPR opens national rules)
+- the final retention schedule is a DPO/counsel decision — the platform
+  SUPPORTS it deterministically but does not decide it
 
 ## Constraints
 

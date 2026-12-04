@@ -1295,3 +1295,41 @@ us 14d285a). All three now resolved:
   `audit-actors` gates on `hasAuditTrail`; `duplicate.bulk` serves the
   violet/Copy chrome. No authored capability survives anywhere — be and
   us routers now derive identically.
+
+## INBOX — remote-check authored registry + hand-built availability pages (moved from `remote-check-autowire.md`, 2026-11-28)
+
+**Context:** the derived remote-check autowire is GREEN and shipped (core `uniques`
+contract, DAL projection + `checkExists`, SDK/BE derived `GET check-exists` route,
+UI `UseRemoteCheck` + TextInput `remoteCheck` prop, FE form wiring — E2E
+`job-trigger-remote-check.spec.ts` 2/2 GREEN). What remains is the AUTHORED tier:
+the cases that can never be derived from unique constraints.
+
+**Scope of this inbox item:**
+1. **Authored registry mechanism** — `MetaColumn.remote_check` is already in the
+   core contract (closed-vocab key, mutually exclusive with derived `uniques`,
+   enforced at projection time in dal `column-constraints.ts`). Missing: the
+   host-injected registry itself (owner of route + param shape), the FE
+   resolution path in EntityFormSurface (key → probe instead of derived
+   group filters), unknown key must throw fail-closed.
+2. **Migration of the 2 hand-built create pages** off `async-validated-input.svelte`
+   (fe `src/lib/components/ui/input/`) — belongs to task 18's hand-rolled-pages
+   elimination:
+   - `routes/(app)/system/settings/organizations/create/+page.svelte` —
+     semantic: unique is on `idp_code` but the form edits `idp_name`/owner;
+     `idp_code = owner + "/" + name` is a business transformation, NEVER
+     derivable from constraints → authored key needed (e.g. `organization.availability`).
+     BE route exists today: `organization/check-availability` (custom).
+   - `routes/(app)/system/settings/users/create/+page.svelte` — username check
+     is `idp_code` unique + Casdoor probe (partially authored); email check has
+     NO DB unique at all — pure authored business rule. BE routes exist:
+     `auth/users/check-username`, `auth/users/check-email`.
+3. **Deletion** of `async-validated-input.svelte` once both consumers migrate.
+
+**Why deferred (user decision 2026-11-28):** both pages work today; the derived
+tier delivers the new capability. This is migration/debt, not a feature gap.
+
+**Continuation breadcrumbs:** registry keys closed vocab design + tier model
+(A auto solo / B auto composite / C authored) in `remote-check-autowire.md`;
+reference impl to absorb: `async-validated-input.svelte` (states idle/loading/
+valid/not-valid/api-error, debounce 300ms, MIN_CHARS 3 — evaluate whether
+MIN_CHARS belongs in the registry probe or stays a page concern).
