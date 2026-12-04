@@ -22,6 +22,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-fe-v3/docs/ai/workflow.md | TIC empirical, census in plan, enforcement over verification | census runs in TOC turn 1 as checker output |
 | ai-plans/observability-fe-logs-rum-apm.md | FE createLogger(scope) design + BE ingest — "FE: NO logger standard (raw console.*)" | console migration target = FE observability logger built on core floor |
 | primebrick-fe-v3/docs/ai/e2e-browser-session.md | lanes, workers=1, 5s budget | spec shape for B1 verification |
+| primebrick-v3-sdk/src/lifecycle/logger.ts:166-200 | canonical colored format: blue ts, level colors (debug gray/info cyan/warn yellow/error red), [service#version] magenta fixed-width, NO_COLOR/FORCE_COLOR honored, ESC via fromCharCode | core floor upgrade must conform — same visual language |
+| primebrick-fe-v3/src/routes/(app)/+layout.svelte:31-35 | census gate: loadShellNav kicked in component init (NOT onMount) BY DESIGN to hold first render — fires in SSR where no session can exist | fix = browser-only kick preserving client semantics |
+| primebrick-fe-v3/src/routes/(app)/[...path]/+page.ts:1-10 | ssr=false + documented deadlock: load() awaiting an enqueued 401 never settles — blank page | load() is NOT the answer here; client-only kick is |
+| primebrick-fe-v3/src/lib/backend-availability.svelte.ts:200 | flushHealthChip() module-level is state-only, no fetch — NOT the eager-fetch source | eliminated suspect — evidence over assumption |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -39,6 +43,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2025-12-14 turn-3 | no-console activated in .devin/check-standards.json | enforcement LIVE | `check-standards: clean [profile=fe]` with rule active — census zero precondition honored, no baseline minting | prova del 9 |
 | 2025-12-14 turn-3 | prova del 9 — dev-stack restart fe, probe / + /login | END-USER VERIFIED | both http=200; canonical log shows `2026-12-04T22:09:38.365Z error [api] No local session…` — ISO timestamp + level + scope vs bare `[api]` before; boot log clean, vendor-ensure build 15.28s, vite ready 2361ms | spec rerun |
 | 2025-12-14 turn-3 | playwright no-console-usage.spec.ts | GREEN re-verified 1 passed (11.0s) | post-fix run in this session | commit+push done (fe + workspace) |
+| 2025-12-14 turn-4 | user complaint: raw SSR warning line + no colors | TIC root causes | (a) `void shellNav.loadShellNav()` in (app)/+layout component init fires in SSR — no session server-side → deterministic 401 noise; design comment documents deliberate non-onMount kick for gate; deadlock doc in [...path]/+page.ts excludes load() as answer; (b) core defaultWrite plain — never conformed to SDK colored format | spec RED first |
+| 2025-12-14 turn-4 | spec boot-log-quality RED then GREEN | RED confirmed on live noise → GREEN 1 passed (2.1s) | zero-noise contract after / + /login probes, tee pipe quiescence evidence, WAIT_BUDGET_MS — the wait-budget gate caught MY OWN 30s literal during predev: enforcement working on the author | prova del 9 |
+| 2025-12-14 turn-4 | implementation | done | layout census kick browser-gated (client gate semantics unchanged); api.ts 401 session machinery browser-only (SSR plain failure, noiseless); colored core floor (FORCE_COLOR already set by dev-stack:251 in every window); identity wiring in host-bindings because package.json is a vite capability — logger.ts env-neutral invariant preserved (playwright regression caught+fixed same turn) | verify |
+| 2025-12-14 turn-4 | prova del 9 + regression | END-USER VERIFIED | probes 200 with log ending clean at vite-ready — zero noise lines; ANSI proof cat -v: `^[[94m` blue ts, level colors, `^[[95m[fe^[[35m#3.6.6` magenta tag col-26; dialog-strip-geometry GREEN 1 passed (12.6s) — real session flow unbroken | commit+push done (core, fe) |
+| 2025-12-14 turn-4 | gates | all green | svelte-check 0 err 8733 files, lint clean, check-standards clean [profile=fe] | — |
 
 ## Status: 🟠 WIP — Plan date: 2025-12-14
 
