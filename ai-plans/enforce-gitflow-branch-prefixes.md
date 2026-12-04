@@ -41,7 +41,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 12:52 UTC | FE legacy branch close | ✅ merged+pushed+deleted | `test/dialog-strip-geometry` merged into develop as `fedaadb2`, pushed, deleted local+remote. Uncommitted nav cascade spec was preserved as untracked working-tree file and not included | verify geometry spec after UI package propagation |
 | 2026-12-04 12:52 UTC | workspace legacy branch close | ⏳ executing | user approved preserve-all into develop; this ledger commit is the final commit on the legacy branch before governed-equivalent close | merge --no-ff, push develop, delete local+remote |
 
-## Status: ⚪ TODO — Plan date: 2026-12-04 12:05 UTC / 13:05 CET
+| 2026-12-04 13:36 UTC | first enforcement slice — SDK local gates | ✅ GREEN | canonical branches created first; RED confirmed 4/4 failures, implementation committed as `bc47276`; regression suite 13/13 GREEN and tsc clean. Gates: audit flags illegal branches, pre-commit blocks them, pre-push blocks create/update while permitting deletion remediation | sync docs, pilot GitHub ruleset |
+| 2026-12-04 13:58 UTC | docs sync | ✅ complete after correction | initial sync mistakenly left legacy `arch/*` text; corrected immediately. Final verification: `arch/*` absent from all 7 product repo GitFlow docs | apply server rulesets |
+| 2026-12-04 14:03 UTC | GitHub ruleset pilot + rollout | ✅ server-verified on 7 product repos | pilot on core rejected `test/ruleset-probe` with GH013 creation restricted and accepted `feature/ruleset-probe`; rollout applied to all 7 product repos. User corrected that workspace has no GitFlow, so `primebrick-v3` remains excluded | close governed feature branches |
+| 2026-12-04 14:20 UTC | governed branch cleanup + audit fix | ✅ complete on 7 product repos | all enforcement branches finished into develop and deleted local+remote. Finish exposed audit false positive for the `origin` HEAD symref; fixed in SDK `68f782a`, regression suite 13/13 GREEN, final SDK audit clean | preserve workspace ledger in develop and continue verification slices |
+
+## Status: 🟠 WIP — Plan date: 2026-12-04 12:05 UTC / 13:05 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -51,8 +56,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | Implement local physical enforcement in `gitflow.ts`, pre-commit, pre-push | ✅ done | 2026-12-04 | SDK commit `bc47276`; tests 13/13 GREEN |
 | 5 | Implement server-side GitHub ruleset defense using creation rule + include/exclude refs | ✅ done | 2026-12-04 | pilot verified GH013 illegal rejection + legal feature acceptance; rollout applied to 7 product repos |
 | 6 | Sync GitFlow docs across governed repos: remove `arch/*`, close the vocabulary, document impossibility of blocking raw local branch creation | ✅ done | 2026-12-04 | all 7 repo docs updated; arch paragraph removed |
-| 7 | Remediate existing illegal branches only after user chooses preserve/migrate/close per branch | ⏳ not done | — | includes the 381-commit workspace branch |
-| 8 | Run GREEN tests + real command proof of 9; update ledger; commit/push each governed repo wave | ⏳ not done | — | no silent closure |
+| 7 | Remediate existing illegal branches only after user chooses preserve/migrate/close per branch | ✅ done | 2026-12-04 | legacy branches preserved in develop and deleted; workspace handled outside product GitFlow per user correction |
+| 8 | Run GREEN tests + real command proof of 9; update ledger; commit/push each governed repo wave | ✅ done | 2026-12-04 | 13/13 SDK tests GREEN; GH013 server proof; branches closed and audits clean |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
