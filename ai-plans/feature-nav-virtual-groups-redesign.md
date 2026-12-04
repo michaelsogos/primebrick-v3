@@ -31,6 +31,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-fe-v3/docs/ai/e2e-browser-session.md:25` | final persistent specs only | RED specs will be written in canonical `src/e2e` before implementation |
 | `primebrick-fe-v3/docs/ai/commit-verification.md:18` | typecheck alone is never verified | GREEN requires browser/HTTP/DB evidence on the real stack |
 | `primebrick-fe-v3/docs/dev-guide/app-shell.mdx:151-159` | current shell docs describe module labels and a `{app} / {module} / {page}` breadcrumb | user has now ratified recursive virtual-group breadcrumbs/favorites/sidebar context; this doc is a required rewrite target in TOC, not a contract to preserve |
+| `primebrick-v3-core/AGENTS.md:39-47` | core is the root; dal-pg/sdk/ui are sibling branches of the shared library tree | touching DAL does not create a dependency edge or invert the tree |
+| `primebrick-v3-sdk/docs/dev-guide/cache-layer.mdx:343-346` | SDK has zero dependency on the DAL — no import, no package dependency | the nav redesign must preserve the zero-dependency boundary |
+| `primebrick-dal-v3/src/builtin/builtin-register.ts:5-14` | neither SDK nor DAL may import the other; the intentional seam is the `Symbol.for` globalThis registry | the sequence nav contribution can be migrated in shape without adding coupling |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -58,8 +61,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 09:24 UTC | live translation probe — System owner folder labels | ✅ observed | `job.module.name` x7 includes `it-IT='Gestione Processi'`; `ai.module.name` x7 includes `it-IT='Gestione Assistenti AI'`; `emailsender.module.name` x7 includes `it-IT='Gestione Comunicazioni'` | the automatic owner-folder label can use the module `label_key` display name; no separate owner-label override is needed now |
 | 2026-12-04 09:27 UTC | refinement closure — sibling removal, invariants, go-to semantics | ✅ encoded | legacy `siblings` rejected rather than normalized; projected tree requires every leaf to have an L2 organizational/owner group; owner folders alpha with settings/global settings clamped last; group go-to/breadcrumb selection resolves default visible descendant without giving groups hrefs | final diff check, commit + push |
 | 2026-12-04 09:28 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace + `git diff --check` | ✅ clean branch shape | clean — develop + main (+ at most one open work branch); uncommitted plan edit is the expected payload of this turn; diff whitespace check passes | commit + push this refinement |
+| 2026-12-04 09:44 UTC | user correction — CRM unassigned operational leaves | ✅ encoded, supersedes the 09:06 fallback reading | `Gestione Clienti` is the renamed successor of the old CRM operational bucket; `customer_accounts`, `customer_consents`, and future unassigned standard entities remain there. `Area operativa` is only the generic fallback when a module does not author its default operational container | added explicit `default_operational_group` contract; CRM sets it to `customer_management` — no guessing/manual redistribution |
+| 2026-12-04 09:44 UTC | doc/probe — DAL dependency boundary | ✅ verified | `primebrick-v3-core/AGENTS.md:39-47` shows DAL/SDK as sibling branches; `primebrick-v3-sdk/docs/dev-guide/cache-layer.mdx:343-346` states SDK has zero DAL dependency; `primebrick-dal-v3/src/builtin/builtin-register.ts:5-14` documents the intentional globalThis seam because neither side may import the other | touching DAL migrates an existing emitted contribution shape; it does not add a dependency or break the libs tree |
+| 2026-12-04 09:44 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | clean — develop + main (+ at most one open work branch) | final diff check, commit + push |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 09:28 UTC / 10:28 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 09:44 UTC / 10:44 local
 
 | # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -69,7 +75,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | Write/update RED validator/unit/E2E specs first, in canonical locations | ⏳ not done | — | specs in Part C must fail for right reason |
 | 5 | Core contract: introduce hrefless virtual nav groups, remove the sibling wire shape, add entity navigation placement metadata, and reserve System/global-settings structural vocabulary | ⏳ not done | — | `primebrick-v3-core` |
 | 6 | SDK enforcement/derivation: closed root grammar, recursive tree merge, settings/enumerators construction | ⏳ not done | — | `primebrick-v3-sdk` |
-| 7 | DAL builtin contribution: replace `sibling_id:"settings"` sequence projection with the recursive settings group contract while preserving sequences-last semantics | ⏳ not done | — | `primebrick-dal-v3`; verified gap at `src/builtin/sequence-decl.ts:744-761` |
+| 7 | DAL builtin contribution seam: replace the existing `sibling_id:"settings"` emission with recursive `group_path` placement while preserving sequences-last semantics — no new DAL↔SDK dependency | ⏳ not done | — | `primebrick-dal-v3`; verified gap at `src/builtin/sequence-decl.ts:744-761`; uses existing globalThis builtin registry seam |
 | 8 | BE discovery/access/translations: emit hierarchical owner module trees plus recursive hidden forests, stop user-facing settings pseudo-modules, seed shared structural labels x7 | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
 | 9 | US authoring: CRM semantic groups, dict placement, CRM x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
 | 10 | FE launcher projection/cascade, full-path favorites, recursive clickable breadcrumb, root ordering, current-location marker, and sidebar L1/L2 + terminal-leaf/sub-nav adaptation | ⏳ not done | — | `primebrick-fe-v3`; Preferiti first, System last, CircleDot/info “you are here” |
@@ -116,8 +122,6 @@ CRM
 ├─ Gestione Indirizzi
 │  ├─ Nuovo Indirizzo
 │  └─ Lista Indirizzi
-├─ Area operativa
-│  └─ leaf operative non assegnate
 └─ Impostazioni
    ├─ Enumeratori
    │  ├─ Tipi cliente
@@ -151,11 +155,11 @@ CRM is the POC of a separable marketplace brick and remains self-rooted. If a ma
 
 Settings is necessary but is not the application. The application level is the operational organization of the module:
 
-- self-rooted modules: unassigned operational leaves stay in the deterministic automatic operational grouping; the user-ratified Italian label is **`Area operativa`** (`app.nav.groups.operational_area`, translated x7). This is not a manual redistribution rule: if the user does not assign a leaf semantically, it remains in that automatic operational area;
+- self-rooted modules need a deterministic default operational container. Its generic fallback label is **`Area operativa`** (`app.nav.groups.operational_area`, translated x7), but a module may author/rename that default container. This is not manual per-entity redistribution: an unassigned leaf always remains in the module's default operational container;
 - shared-system modules: the owner virtual folder already is the mandatory organizational level, so unassigned operational leaves may be direct children of that owner folder; authored subgroups are still allowed and create deeper cascade levels;
-- CRM authors semantic groups: `customer_management`, `contact_management`, `address_management` → “Gestione Clienti/Contatti/Indirizzi”. Entities not explicitly assigned by that authoring (currently `customer_accounts`, `customer_consents`, and future unassigned standard entities) remain under the automatic `Area operativa` group rather than being guessed into a semantic folder.
+- CRM authors semantic groups: `customer_management`, `contact_management`, `address_management` → “Gestione Clienti/Contatti/Indirizzi”. Crucially, **`Gestione Clienti` is the renamed successor of the old CRM operational module bucket**, not a folder containing only the `customers` entity. Therefore entities not explicitly moved elsewhere — currently `customer_accounts`, `customer_consents`, and future unassigned standard entities — remain under `Gestione Clienti`. `Area operativa` does **not** appear in CRM unless CRM one day stops authoring its default operational container.
 
-Ordering follows the existing nav contract rather than inventing a second one: pinned positions win, unpinned nodes sort alphabetically by translated label. CRM's three authored operational groups are pinned in the user's stated order; the automatic `operational_area` group is unpinned and therefore follows them. The settings group is structurally clamped last inside its owner scope, preserving the existing settings-last shell convention (`modules-shell.svelte.ts:76-93`); inside settings, sequences remain last.
+Ordering follows the existing nav contract rather than inventing a second one: pinned positions win, unpinned nodes sort alphabetically by translated label. CRM's three authored operational groups are pinned in the user's stated order. The settings group is structurally clamped last inside its owner scope, preserving the existing settings-last shell convention (`modules-shell.svelte.ts:76-93`); inside settings, sequences remain last.
 
 ### A5. Settings/enumerators construction
 
@@ -187,7 +191,7 @@ Target precedence:
 3. otherwise structural derivation applies:
    - dict → `settings/enumerators`;
    - builtin sequences → `settings`;
-   - standard entities → authored/fallback operational placement.
+   - standard entities → the module's `default_operational_group` when declared, otherwise the automatic `operational_area` group for self-rooted modules or the owner folder for shared-system modules.
 4. overrides can move/organize leaves, but can never rewrite route, route kind, access namespace, entity autowire, or create-leaf `sidebar:false` semantics.
 
 ### A7. Popover viewport
@@ -265,6 +269,7 @@ Rules:
 - Groups never carry `href`, `default`, `sidebar`, or access.
 - Leaf nesting through `children` is retired: only groups nest.
 - `ModuleNavDeclaration.nav` becomes `ModuleNavNode[]`.
+- `ModuleNavDeclaration` gains additive optional `default_operational_group?: string`: the id of the authored root-level operational group that receives unassigned standard operational leaves. CRM sets it to `customer_management`; when absent, self-rooted modules materialize the reserved `operational_area` group. Shared-system modules normally omit it because their owner folder is already the default operational container.
 - `ModuleNavSibling` and `ModuleNavDeclaration.siblings` are removed from the shared contract rather than kept as a deprecated parallel shape; the recursive owner tree is the only representation.
 - `EntityMeta` gains additive optional placement metadata:
 
@@ -297,7 +302,8 @@ export const SYSTEM_SETTINGS_GROUP_LABEL_KEY = "app.nav.global_settings";
 6. every leaf route lives strictly under the module primary prefix;
 7. exactly one leaf in the recursive tree can be `default:true`;
 8. access remains derived, never item-authored;
-9. `siblings` is removed from the nav wire contract. Its presence in a new declaration is rejected as a legacy shape; first-party services are coordinated in the same wave, so there is no parallel compatibility normalizer.
+9. `default_operational_group`, when present, must reference an authored root-level operational group in the same module tree — never `settings`, `enumerators`, `global_settings`, or a missing/foreign group;
+10. `siblings` is removed from the nav wire contract. Its presence in a new declaration is rejected as a legacy shape; first-party services are coordinated in the same wave, so there is no parallel compatibility normalizer.
 
 ### B3. Derivation and builtin merge (`primebrick-v3-sdk`)
 
@@ -322,6 +328,17 @@ Recursive merge requirements:
   - enumerators → shared `app.nav.enumerators`;
   - fallback operational area → shared `app.nav.groups.operational_area` (Italian `Area operativa`);
   - authored custom group `<id>` → `<module>.nav.groups.<id>` by convention unless explicitly provided.
+
+#### DAL boundary — no dependency-tree break
+
+`primebrick-dal-v3` is in scope only because the **sequence builtin declaration physically lives there today** (`src/builtin/sequence-decl.ts`). This is not a new dependency and not a libs-tree inversion:
+
+- `@primebrick/dal-pg` remains a leaf/sibling library; it does **not** import `@primebrick/sdk`;
+- `@primebrick/sdk` remains dal-free; it does **not** import `@primebrick/dal-pg`;
+- the existing intentional seam stays the `Symbol.for("primebrick.builtin-entity-decl-factories")` `globalThis` registry, documented in `dal/src/builtin/builtin-register.ts` and `sdk/src/http/builtin-entities.ts`;
+- what crosses that seam is only a structural contribution value. Today that value still says `sibling_id:"settings"`; after the contract change it must instead say where the leaf belongs in the recursive tree, e.g. `group_path:["settings"]`, while preserving the existing label/icon/entity/order metadata.
+
+So the DAL edit is a coordinated contract migration of an already-existing ownership seam. The alternative — changing only the SDK — would leave the DAL factory emitting the old sibling shape and create runtime drift. The forbidden outcome would be adding a package import between DAL and SDK; that is explicitly out of scope.
 
 ### B4. BE discovery (`primebrick-be-v3`)
 
@@ -469,11 +486,15 @@ Assignment is declared in entity meta (`navigation.group_path`) and/or explicit 
 | entity family | target group |
 |---|---|
 | `customers` | `customer_management` |
+| `customer_accounts` | `customer_management` — unchanged/default operational bucket |
+| `customer_consents` | `customer_management` — unchanged/default operational bucket |
+| future unassigned standard entities | `customer_management` — unchanged/default operational bucket |
 | `customer_contacts` | `contact_management` |
 | `local_addresses` | `address_management` |
-| `customer_accounts`, `customer_consents`, future unassigned standard entities | automatic `operational_area` — the user explicitly rejected guessing/manual redistribution |
 
-CRM-owned x7 seeds include the three CRM group keys above in `crm.translations`. The shared structural keys `app.nav.enumerators`, `app.nav.groups.operational_area`, and `app.nav.global_settings` are seeded x7 by the BE/platform patch described in B4; `app.nav.groups.operational_area` is `Area operativa` in `it-IT`, and `app.nav.global_settings` is `Impostazioni Globali` in `it-IT` plus the equivalent wording in the other six languages.
+CRM declares `default_operational_group: "customer_management"`: this is the contract mechanism that makes `Gestione Clienti` the renamed successor of the old CRM operational module bucket. It is not a per-entity manual assignment for accounts/consents.
+
+CRM-owned x7 seeds include the three CRM group keys above in `crm.translations`. The shared structural keys `app.nav.enumerators`, `app.nav.groups.operational_area`, and `app.nav.global_settings` are seeded x7 by the BE/platform patch described in B4; `app.nav.groups.operational_area` is `Area operativa` in `it-IT` for modules that do not author their default operational container, and `app.nav.global_settings` is `Impostazioni Globali` in `it-IT` plus the equivalent wording in the other six languages.
 
 No service route/prefix/part_of migration is in scope.
 
@@ -483,7 +504,7 @@ No service route/prefix/part_of migration is in scope.
    - opening the launcher from `/crm/customers` never shows `CRM › CRM`;
    - `Gestione Clienti` exposes `Nuovo Cliente` immediately before `Lista Clienti`;
    - `Gestione Contatti` and `Gestione Indirizzi` expose their respective create/list leaves;
-   - unassigned operational leaves such as accounts/consents remain under `Area operativa`, never guessed into semantic folders;
+   - unassigned operational leaves such as accounts/consents remain under `Gestione Clienti`, because that group is the renamed successor of the old CRM operational bucket;
    - the preview path never duplicates the module name;
    - the current root/group/page “you are here” affordance is rendered as a `circle-dot` SVG in the `info` color, and no primary filled dot remains in launcher rows.
 2. **same spec — enum cascade**
@@ -516,7 +537,7 @@ No service route/prefix/part_of migration is in scope.
    - sidebar still has zero create links, even when recursive sub-nav exists for deeper terminal leaves.
 7. **updated `nav-leaf-ordering.spec.ts`**
    - pinned+alphabetical ordering holds inside every group;
-   - CRM group order is `Gestione Clienti`, `Gestione Contatti`, `Gestione Indirizzi`, then unassigned operational content under `Area operativa`, with `Impostazioni` last;
+   - CRM group order is `Gestione Clienti`, `Gestione Contatti`, `Gestione Indirizzi`, with `Impostazioni` last; `Area operativa` does not appear in CRM while `customer_management` is its declared default operational group;
    - sequences stays last in settings;
    - launcher, breadcrumb sibling menus, and sidebar ordering remain coherent.
 8. **validator/unit specs (SDK/DAL/BE/US)**
@@ -527,7 +548,8 @@ No service route/prefix/part_of migration is in scope.
    - legacy `siblings` declarations are rejected rather than normalized through a compatibility side channel;
    - group without href valid; group with href invalid; leaf without href invalid;
    - recursive default leaf uniqueness enforced;
-   - CRM derived tree places dicts under `settings/enumerators` and standard entities in authored groups or the automatic `operational_area` group;
+   - CRM derived tree places dicts under `settings/enumerators`, explicitly assigned entities in their authored groups, and unassigned standard entities in `customer_management` through `default_operational_group`;
+   - `default_operational_group` pointing at `settings`/`enumerators`/`global_settings`/a missing group is rejected;
    - DAL builtin sequences no longer emit `sibling_id:"settings"` and still clamp last inside the recursive settings group.
 9. **access regression specs**
    - `/system/job/settings/sequences` derives keys under `access.system.job…`, never `access.system.settings…` unless that is genuinely the BE settings module;
@@ -548,7 +570,7 @@ GREEN only when, on the real running stack:
 - browser evidence shows the same full path reproduced under `Preferiti` when that dict leaf is favorited;
 - browser evidence shows breadcrumb combo-selects for every virtual folder level and the sidebar anatomy `CRM / Impostazioni` + terminal-leaf links/sub-nav;
 - clicking `Tipi cliente` still opens `/crm/settings/customer_types`;
-- Italian UI shows `Enumeratori`, `Area operativa`, and `Impostazioni Globali`, and DB/HTTP evidence proves x7 translation rows exist for every new structural key;
+- Italian UI shows `Enumeratori` and `Impostazioni Globali`; `Area operativa` appears only where a module uses the generic fallback rather than CRM's authored default operational container, and DB/HTTP evidence proves x7 translation rows exist for every new structural key;
 - `/api/v1/modules` exposes hierarchical owner trees and no user-facing `<code>-settings` pseudo-modules;
 - foreign-root and system-settings injection declarations are rejected by the validator/enrollment;
 - canonical E2E specs pass headed in-session;
