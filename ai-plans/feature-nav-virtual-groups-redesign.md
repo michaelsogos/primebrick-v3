@@ -30,6 +30,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-fe-v3/docs/ai/enforcement-over-verification.md:7` | illegal shapes must be unrepresentable or rejected at mandatory checkpoints | root grammar, virtual groups and settings confinement are type/validator/boot enforced |
 | `primebrick-fe-v3/docs/ai/e2e-browser-session.md:25` | final persistent specs only | RED specs will be written in canonical `src/e2e` before implementation |
 | `primebrick-fe-v3/docs/ai/commit-verification.md:18` | typecheck alone is never verified | GREEN requires browser/HTTP/DB evidence on the real stack |
+| `primebrick-fe-v3/docs/dev-guide/app-shell.mdx:151-159` | current shell docs describe module labels and a `{app} / {module} / {page}` breadcrumb | user has now ratified recursive virtual-group breadcrumbs/favorites/sidebar context; this doc is a required rewrite target in TOC, not a contract to preserve |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -48,8 +49,17 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 08:53 UTC | current-location marker census | ✅ verified | `SidebarAppLauncher.svelte:636-637,750-751,818-819,867-868` — four renderings of the same “you are here” dot (`size-1.5 rounded-full bg-primary`) across root/module/favorite/page rows | replace the shared marker semantics everywhere it appears in the launcher |
 | 2026-12-04 08:53 UTC | icon/color verification | ✅ verified | Lucide official page confirms `circle-dot`; `@primebrick/ui` re-exports `@lucide/svelte` via `src/lib/vendor/lucide.ts:5`; local package file `node_modules/@lucide/svelte/dist/icons/circle-dot.svelte` exists; `app.css:59` defines `--color-info` | use `CircleDot` + `text-info` |
 | 2026-12-04 08:54 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean branch shape | clean — develop + main (+ at most one open work branch); uncommitted plan edit is the expected payload of this turn | commit + push marker refinement |
+| 2026-12-04 09:05 UTC | architecture probe — breadcrumb/sidebar current anatomy | ✅ verified | `AppPageBreadcrumb.svelte:24-48` auto-prepends a clickable root menu; `module-breadcrumb.ts:1-98` builds clickable module/page menu segments; `SidebarAppLauncher.svelte:517-524` makes the sidebar application trigger `{root} / {module}`; `AppSidebar.svelte:164-222` already has one collapsible child level but terminal leaves are the navigable rows | user clarification requires recursive clickable group breadcrumbs, `{L1}/{L2}` sidebar context, and sub-nav only where depth requires it |
+| 2026-12-04 09:06 UTC | user decision pass — fallback/favorites/breadcrumb/sidebar | ✅ encoded | unassigned operational leaves stay in the deterministic automatic operational grouping; fallback label is `Area operativa`; favorites reproduce the full source navigation path; breadcrumb group segments remain clickable combo-selects; sidebar links render terminal leaves with sub-nav where depth requires it | rewrite A4/A8/B3/B5/B6/C/D before any implementation |
+| 2026-12-04 09:07 UTC | architecture probe — DAL builtin sequence seam | ✅ verified | `primebrick-dal-v3/src/builtin/sequence-decl.ts:744-761` still returns `sibling_id:"settings"` and `order:1_000_000` | add a dedicated `primebrick-dal-v3` task; SDK-only changes are insufficient |
+| 2026-12-04 09:08 UTC | architecture probe — core type locations | ✅ verified | `primebrick-v3-core/src/page-route.ts:217-320` owns `ModuleNavLink`, `ModuleNavSibling`, `ModuleNavDeclaration`; `primebrick-v3-core/src/entity-meta.ts:1121-1165` confirms `EntityMeta` is the closed schema to extend | contract edits land in core, not SDK-local types |
+| 2026-12-04 09:12 UTC | architecture probe — settings ordering precedent | ✅ verified | `primebrick-fe-v3/src/lib/shell/modules-shell.svelte.ts:76-93` already enforces settings-family rows last across launcher/breadcrumb seams | preserve settings-last as a structural invariant inside owner trees; CRM operational groups use the existing pinned-order semantics |
+| 2026-12-04 09:24 UTC | consumer census — recursive nav shape | ✅ verified | SDK sibling/legacy seams concentrated in 4 files (`docs-gen/collect.ts`, `http/builtin-entities.ts`, `http/derive-entity-nav.ts`, `service/nav-declaration.ts`); BE nav/link consumers in 6 files (`module-nav-meta.ts`, `module-nav-types.ts`, `module-discovery.service.ts`, `access-inventory.ts`, `translations.service.ts`, discovery tests); FE nav consumers in 13 files including launcher/sidebar/shell/access-guard/nav-ordering/PageHeader/api-types; US has exactly 4 `ModuleNavDeclaration` files (`ai`, `crm`, `emailsender`, `job-handler`) | compatibility traversal is explicit scope, not TOC discovery |
+| 2026-12-04 09:24 UTC | live translation probe — System owner folder labels | ✅ observed | `job.module.name` x7 includes `it-IT='Gestione Processi'`; `ai.module.name` x7 includes `it-IT='Gestione Assistenti AI'`; `emailsender.module.name` x7 includes `it-IT='Gestione Comunicazioni'` | the automatic owner-folder label can use the module `label_key` display name; no separate owner-label override is needed now |
+| 2026-12-04 09:27 UTC | refinement closure — sibling removal, invariants, go-to semantics | ✅ encoded | legacy `siblings` rejected rather than normalized; projected tree requires every leaf to have an L2 organizational/owner group; owner folders alpha with settings/global settings clamped last; group go-to/breadcrumb selection resolves default visible descendant without giving groups hrefs | final diff check, commit + push |
+| 2026-12-04 09:28 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace + `git diff --check` | ✅ clean branch shape | clean — develop + main (+ at most one open work branch); uncommitted plan edit is the expected payload of this turn; diff whitespace check passes | commit + push this refinement |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 08:54 UTC / 09:54 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 09:28 UTC / 10:28 local
 
 | # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -57,13 +67,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Encode corrected architecture and RED end-user specs in this plan | ✅ done | 2026-12-04 | user corrections encoded; awaiting approval/PROCEED |
 | 3 | TOC prerequisite: re-read workflow + touched-repo docs, run gitflow audit in every repo before edits | ⏳ not done | — | mandatory fresh gate |
 | 4 | Write/update RED validator/unit/E2E specs first, in canonical locations | ⏳ not done | — | specs in Part C must fail for right reason |
-| 5 | Core contract: introduce hrefless virtual nav groups, entity navigation placement metadata, and reserved System/global-settings structural vocabulary | ⏳ not done | — | `primebrick-v3-core` |
+| 5 | Core contract: introduce hrefless virtual nav groups, remove the sibling wire shape, add entity navigation placement metadata, and reserve System/global-settings structural vocabulary | ⏳ not done | — | `primebrick-v3-core` |
 | 6 | SDK enforcement/derivation: closed root grammar, recursive tree merge, settings/enumerators construction | ⏳ not done | — | `primebrick-v3-sdk` |
-| 7 | BE discovery/access/translations: emit hierarchical owner module trees, stop user-facing settings pseudo-modules, seed shared structural labels x7 | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
-| 8 | US authoring: CRM semantic groups, dict placement, CRM x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
-| 9 | FE launcher projection/cascade, root ordering, current-location marker, and shell compatibility; sidebar user-visible behavior unchanged | ⏳ not done | — | `primebrick-fe-v3`; Preferiti first, System last, CircleDot/info “you are here” |
-| 10 | GREEN execution: unit + typecheck + E2E in-session, then live browser/HTTP/DB prova del 9 | ⏳ not done | — | no claim without real stack evidence |
-| 11 | Docs/dev-guide re-documentation, plan ledger reconciliation, commit+push per repo | ⏳ not done | — | semantics of part_of/virtual folders must be rewritten in docs |
+| 7 | DAL builtin contribution: replace `sibling_id:"settings"` sequence projection with the recursive settings group contract while preserving sequences-last semantics | ⏳ not done | — | `primebrick-dal-v3`; verified gap at `src/builtin/sequence-decl.ts:744-761` |
+| 8 | BE discovery/access/translations: emit hierarchical owner module trees plus recursive hidden forests, stop user-facing settings pseudo-modules, seed shared structural labels x7 | ⏳ not done | — | `primebrick-be-v3`; no role-grant migration needed |
+| 9 | US authoring: CRM semantic groups, dict placement, CRM x7 translations; keep existing routes/part_of values | ⏳ not done | — | `primebrick-us-v3` |
+| 10 | FE launcher projection/cascade, full-path favorites, recursive clickable breadcrumb, root ordering, current-location marker, and sidebar L1/L2 + terminal-leaf/sub-nav adaptation | ⏳ not done | — | `primebrick-fe-v3`; Preferiti first, System last, CircleDot/info “you are here” |
+| 11 | GREEN execution: unit + typecheck + E2E in-session, then live browser/HTTP/DB prova del 9 | ⏳ not done | — | no claim without real stack evidence |
+| 12 | Docs/dev-guide re-documentation, plan ledger reconciliation, commit+push per repo | ⏳ not done | — | rewrite part_of/virtual folders, breadcrumb, sidebar links, full-path favorites semantics |
 
 ---
 
@@ -105,6 +116,8 @@ CRM
 ├─ Gestione Indirizzi
 │  ├─ Nuovo Indirizzo
 │  └─ Lista Indirizzi
+├─ Area operativa
+│  └─ leaf operative non assegnate
 └─ Impostazioni
    ├─ Enumeratori
    │  ├─ Tipi cliente
@@ -116,14 +129,14 @@ For the shared System root, every participating service contributes a **virtual 
 
 ```text
 System
-├─ Gestione Processi          ← virtual owner folder contributed by job-handler
-│  ├─ Triggers/Schedules/Runs ← operational leaves or authored subgroups
-│  └─ Impostazioni            ← job settings, confined inside job
-│     └─ Sequenze
 ├─ Gestione Assistenti AI     ← virtual owner folder contributed by ai
 │  └─ Impostazioni
 ├─ Gestione Comunicazioni     ← virtual owner folder contributed by emailsender
 │  └─ Impostazioni
+├─ Gestione Processi          ← virtual owner folder contributed by job-handler
+│  ├─ Triggers/Schedules/Runs ← operational leaves or authored subgroups
+│  └─ Impostazioni            ← job settings, confined inside job
+│     └─ Sequenze
 └─ Impostazioni Globali       ← exactly one BE/platform settings branch
    ├─ Profilo/Utenti/Ruoli/…
 ```
@@ -138,9 +151,11 @@ CRM is the POC of a separable marketplace brick and remains self-rooted. If a ma
 
 Settings is necessary but is not the application. The application level is the operational organization of the module:
 
-- self-rooted modules: unassigned operational leaves fall into a deterministic generic group (`general`, label `app.nav.groups.general`, “Generale/General/…” x7) unless the module authors semantic groups;
+- self-rooted modules: unassigned operational leaves stay in the deterministic automatic operational grouping; the user-ratified Italian label is **`Area operativa`** (`app.nav.groups.operational_area`, translated x7). This is not a manual redistribution rule: if the user does not assign a leaf semantically, it remains in that automatic operational area;
 - shared-system modules: the owner virtual folder already is the mandatory organizational level, so unassigned operational leaves may be direct children of that owner folder; authored subgroups are still allowed and create deeper cascade levels;
-- CRM authors semantic groups: `customer_management`, `contact_management`, `address_management` → “Gestione Clienti/Contatti/Indirizzi”.
+- CRM authors semantic groups: `customer_management`, `contact_management`, `address_management` → “Gestione Clienti/Contatti/Indirizzi”. Entities not explicitly assigned by that authoring (currently `customer_accounts`, `customer_consents`, and future unassigned standard entities) remain under the automatic `Area operativa` group rather than being guessed into a semantic folder.
+
+Ordering follows the existing nav contract rather than inventing a second one: pinned positions win, unpinned nodes sort alphabetically by translated label. CRM's three authored operational groups are pinned in the user's stated order; the automatic `operational_area` group is unpinned and therefore follows them. The settings group is structurally clamped last inside its owner scope, preserving the existing settings-last shell convention (`modules-shell.svelte.ts:76-93`); inside settings, sequences remain last.
 
 ### A5. Settings/enumerators construction
 
@@ -179,9 +194,14 @@ Target precedence:
 
 The popover viewport remains visually constrained to about three columns. The redesign is not “show four fixed columns”. It must support arbitrary depth with horizontal scrolling, always keeping the active/latest column visible while navigating right. What is missing today is the recursive data/interaction model: the current implementation hardcodes the semantic columns root/module/page.
 
-### A8. Sidebar
+### A8. Sidebar and breadcrumb — clarified user contract
 
-The sidebar is **not redesigned**. User-visible sidebar behavior stays what it is today: flat, single-level, no create leaves, no accordion multilevel. Internal machinery may adapt only to preserve that exact behavior after settings pseudo-modules are folded into owner trees.
+The sidebar is not being turned into a second full cascade, but it must not lose the hierarchy either. The user clarified the exact anatomy:
+
+- the sidebar **Applicazione** control remains a two-level context label: `{L1} / {L2}` — for example `CRM / Gestione Clienti` or `System / Gestione Processi`. It does not become a deep breadcrumb;
+- the **Collegamenti** section always navigates to terminal leaves. Create leaves remain `sidebar:false` and never appear;
+- when the active `{L1}/{L2}` subtree contains a deeper virtual group — for example `Impostazioni → Enumeratori → Tipi cliente` — the sidebar introduces the minimum collapsible sub-nav needed to reach terminal leaves. This is a structural necessity, not a redesign into an arbitrary accordion tree;
+- breadcrumb segments absolutely include virtual groups. Every folder level remains clickable in the existing combo-select style: the segment opens a sibling switcher, it does not become a dead text fragment. Because groups are hrefless, choosing a group in a combo navigates to that group's default visible descendant leaf; choosing a leaf navigates directly to the leaf.
 
 ### A9. Platform settings label — `Impostazioni Globali` by construction
 
@@ -245,6 +265,7 @@ Rules:
 - Groups never carry `href`, `default`, `sidebar`, or access.
 - Leaf nesting through `children` is retired: only groups nest.
 - `ModuleNavDeclaration.nav` becomes `ModuleNavNode[]`.
+- `ModuleNavSibling` and `ModuleNavDeclaration.siblings` are removed from the shared contract rather than kept as a deprecated parallel shape; the recursive owner tree is the only representation.
 - `EntityMeta` gains additive optional placement metadata:
 
 ```ts
@@ -254,7 +275,7 @@ navigation?: {
 };
 ```
 
-Reserved structural ids: `settings`, `enumerators`, `general`. The shared contract also owns the platform-root vocabulary:
+Reserved structural ids: `settings`, `enumerators`, `operational_area`. The shared contract also owns the platform-root vocabulary:
 
 ```ts
 export const SYSTEM_ROOT = "system";
@@ -275,7 +296,8 @@ export const SYSTEM_SETTINGS_GROUP_LABEL_KEY = "app.nav.global_settings";
 5. groups are hrefless; leaves require href; only groups nest;
 6. every leaf route lives strictly under the module primary prefix;
 7. exactly one leaf in the recursive tree can be `default:true`;
-8. access remains derived, never item-authored.
+8. access remains derived, never item-authored;
+9. `siblings` is removed from the nav wire contract. Its presence in a new declaration is rejected as a legacy shape; first-party services are coordinated in the same wave, so there is no parallel compatibility normalizer.
 
 ### B3. Derivation and builtin merge (`primebrick-v3-sdk`)
 
@@ -298,20 +320,22 @@ Recursive merge requirements:
 - labels:
   - settings → `<module>.settings.nav.label`;
   - enumerators → shared `app.nav.enumerators`;
-  - fallback general → shared `app.nav.groups.general`;
+  - fallback operational area → shared `app.nav.groups.operational_area` (Italian `Area operativa`);
   - authored custom group `<id>` → `<module>.nav.groups.<id>` by convention unless explicitly provided.
 
 ### B4. BE discovery (`primebrick-be-v3`)
 
 - Stop emitting `<code>-settings` as user-facing modules.
 - Emit one hierarchical owner module tree in `/api/v1/modules`.
-- Access filtering recursively removes denied leaves and keeps groups only while at least one descendant survives.
+- Access filtering recursively removes denied leaves from `nav` and keeps groups only while at least one visible descendant survives.
+- `nav_hidden` can no longer be a flat append-only list. It becomes a **parallel recursive forest**: each denied leaf is represented with the minimum ancestor group shells needed to reconstruct its real path. Hidden group shells carry no href and are only structural; the FE merges the visible and hidden forests only when reveal mode is on. Hidden leaves remain disabled/non-navigable. This preserves the existing reveal feature without flattening away hierarchy.
 - `<code>-settings` translation special-casing becomes unnecessary because the owner module tree carries settings keys in the owner schema (`crm.settings.*` already lives in `crm.translations`).
+- Access inventory, icon materialization, and route-census traversal become leaf-only recursive walkers over the node union: groups contribute structure, never hrefs/access keys.
 - No DB access migration: access grammar and routes do not change.
 - Re-registration refreshes `endpoints.nav`; no reliance on hand-editing registry rows.
-- Shared launcher structural labels (`app.nav.enumerators`, `app.nav.groups.general`, `app.nav.global_settings`) are BE/platform translation keys in `public.translations` and are seeded x7 by a BE DB patch; they are not US-owned module labels.
+- Shared launcher structural labels (`app.nav.enumerators`, `app.nav.groups.operational_area`, `app.nav.global_settings`) are BE/platform translation keys in `public.translations` and are seeded x7 by a BE DB patch; they are not US-owned module labels.
 
-### B5. FE root projection and cascade (`primebrick-fe-v3`)
+### B5. FE root projection, cascade, favorites, breadcrumb, sidebar (`primebrick-fe-v3`)
 
 The launcher composes the virtual root tree from `/api/v1/modules`:
 
@@ -337,38 +361,119 @@ SYSTEM_ROOT last;
 
 The comparator is applied to the final rendered list after hidden/reveal roots are merged, so reveal mode cannot reintroduce System before a hidden business root.
 
-Then render that tree as a recursive cascade:
+Projection invariants:
+
+- no user-facing leaf is a direct child of a root: every leaf has at least `{root} / {organizational-or-owner-group} / …`; this is what makes the sidebar `{L1}/{L2}` context total rather than a best-effort label;
+- inside System, owner folders follow the normal pinned/translated-alpha ordering semantics, while the structural `Impostazioni Globali` folder is clamped last inside the root;
+- inside each owner/module scope, the settings group is likewise clamped last after operational groups.
+
+#### Recursive launcher cascade
+
+Render that tree as a recursive cascade:
 
 - viewport max ≈3 columns;
 - horizontal scroll keeps the active/rightmost column visible;
-- groups open the next column;
+- groups open the next column and never navigate by themselves;
+- a group row's explicit trailing go-to CTA resolves the group's default visible descendant leaf (module default when inside the group, otherwise first visible leaf after ordering) — the group remains hrefless, but the existing go-to affordance is not lost;
 - leaves navigate;
 - preview path shows the real node path (`System › Gestione Processi › Impostazioni › Sequenze`);
-- keyboard/hover/favorites/search/reveal semantics are updated to walk this tree;
-- hidden/access filtering applies to leaves, groups survive only with visible descendants;
+- keyboard/hover/reveal semantics walk the same recursive tree;
+- hidden leaf positions are reconstructed by merging the recursive `nav_hidden` forest in place when reveal mode is on; hidden leaves stay disabled/non-navigable;
 - every current-location marker (`root`, owner/group path, favorite, leaf) uses the shared `CircleDot`/`text-info` affordance; no `rounded-full bg-primary` “you are here” dot remains in the launcher.
 
-Sidebar remains user-visible unchanged. Internally the shell may need to derive flat scopes from the hierarchical tree:
+#### Favorites reproduce the full source path
 
-- operational routes → flat operational leaves outside `settings`;
-- settings routes → flat settings descendants;
-- create leaves remain `sidebar:false`.
+`Preferiti` is still first, but it is no longer a flat “module → favorite pages” surface. User-ratified semantics: a favorite recreates the identical navigation path from which it derives.
 
-This is compatibility machinery only; it must not alter the sidebar UX.
+Implementation contract:
+
+- user preferences continue to store only route hrefs — no duplication of labels or tree snapshots in preferences;
+- the FE resolves each favorite href against the current access-filtered projected tree;
+- it synthesizes the source ancestor chain, including the source root;
+- favorites sharing ancestors merge into one tree;
+- an orphan favorite (route absent from the current tree) remains stored but hidden, exactly as today;
+- the remove-favorite affordance exists on terminal favorite leaves, not on structural group rows.
+
+Example for a favorite dict page:
+
+```text
+Preferiti
+└─ CRM
+   └─ Impostazioni
+      └─ Enumeratori
+         └─ Tipi cliente
+```
+
+Because `Preferiti` itself is already the first launcher column, the cascade can legitimately need horizontal scrolling to reach the leaf. That is intended and is exactly why the cascade must be recursive rather than fixed at three semantic columns.
+
+#### Breadcrumb keeps clickable folder combo-selects
+
+The breadcrumb must not lose the existing feature described in `app-shell.mdx` and implemented by `AppPageBreadcrumb`/`moduleBreadcrumbSegments`: every folder level is a clickable combo-select of its siblings.
+
+Target semantics:
+
+- first segment remains the root switcher;
+- intermediate virtual groups become menu segments in order;
+- the terminal nav leaf/page segment remains a menu segment as today, with detail segments still appended by detail pages where applicable;
+- each menu lists siblings at the same tree level;
+- selecting a leaf item navigates to that leaf;
+- selecting a group item navigates to the group's default visible descendant leaf (module default when inside the group, otherwise first visible leaf after ordering), because groups are hrefless by contract;
+- access-denied siblings are not present unless the existing reveal semantics explicitly apply to that surface — no permission escalation through breadcrumbs.
+
+Examples:
+
+```text
+System / Gestione Processi / Impostazioni / Sequenze /
+CRM / Impostazioni / Enumeratori / Tipi cliente /
+```
+
+This requires rewriting `moduleBreadcrumbSegments` from the hardcoded `{root}/{module}/{page}` model to a path-resolution model over the projected recursive tree.
+
+#### Sidebar context and links
+
+The sidebar keeps its existing role and visual compactness, but adapts to hierarchy without dropping information:
+
+- the Applicazione launcher trigger remains a two-level context label `{L1} / {L2}` — for example `CRM / Gestione Clienti` or `System / Gestione Processi`;
+- `L2` is the current route's first virtual organizational/owner folder, not the old module row;
+- the Collegamenti section renders terminal leaves belonging to the active `{L1}/{L2}` subtree;
+- direct leaves render as direct links;
+- deeper virtual groups render the minimum collapsible sub-nav needed to reach their terminal leaves;
+- create leaves remain `sidebar:false` and never render in the sidebar;
+- ordering stays coherent with the launcher: pinned order wins, unpinned labels sort alphabetically after translation.
+
+Thus `CRM / Gestione Clienti` can show `Lista Clienti` directly, while `CRM / Impostazioni` can contain a collapsible `Enumeratori` sub-nav whose terminal rows are the dict pages.
+
+#### Compatibility consumers inside the FE
+
+The recursive node union is not launcher-local. Every existing nav consumer is updated in the same FE wave:
+
+- `flattenNavLeaves` becomes a leaf-only recursive traversal over `ModuleNavNode[]` — groups never leak into route/access logic;
+- `sortNavLeaves` becomes node-aware while preserving the pinned/translated-alpha contract and recursive ordering;
+- `access-guard`, `PageHeader`, `entity-icon`, module ownership helpers/specs, and `api-types` stop assuming that every nav node is a href-bearing link;
+- the command/search surfaces that flatten nav leaves continue to receive terminal leaves only; they do not gain virtual-group pseudo-pages.
+
+This is compatibility machinery required to preserve existing behavior outside the launcher while the underlying tree becomes recursive.
 
 ### B6. US authoring (`primebrick-us-v3`)
 
 CRM authors semantic groups:
 
-| group id | label key | Italian target |
-|---|---|---|
-| `customer_management` | `crm.nav.groups.customer_management` | Gestione Clienti |
-| `contact_management` | `crm.nav.groups.contact_management` | Gestione Contatti |
-| `address_management` | `crm.nav.groups.address_management` | Gestione Indirizzi |
+| group id | label key | Italian target | pin |
+|---|---|---|---|
+| `customer_management` | `crm.nav.groups.customer_management` | Gestione Clienti | 1 |
+| `contact_management` | `crm.nav.groups.contact_management` | Gestione Contatti | 2 |
+| `address_management` | `crm.nav.groups.address_management` | Gestione Indirizzi | 3 |
 
-Assignment is declared in entity meta (`navigation.group_path`) and/or explicit tree placement. Explicit tree placement wins.
+Assignment is declared in entity meta (`navigation.group_path`) and/or explicit tree placement. Explicit tree placement wins. Current target assignment is deliberately conservative:
 
-CRM-owned x7 seeds include the three CRM group keys above in `crm.translations`. The shared structural keys `app.nav.enumerators`, `app.nav.groups.general`, and `app.nav.global_settings` are seeded x7 by the BE/platform patch described in B4; `app.nav.global_settings` is `Impostazioni Globali` in `it-IT` and the equivalent “Global Settings” wording in the other six languages.
+| entity family | target group |
+|---|---|
+| `customers` | `customer_management` |
+| `customer_contacts` | `contact_management` |
+| `local_addresses` | `address_management` |
+| `customer_accounts`, `customer_consents`, future unassigned standard entities | automatic `operational_area` — the user explicitly rejected guessing/manual redistribution |
+
+CRM-owned x7 seeds include the three CRM group keys above in `crm.translations`. The shared structural keys `app.nav.enumerators`, `app.nav.groups.operational_area`, and `app.nav.global_settings` are seeded x7 by the BE/platform patch described in B4; `app.nav.groups.operational_area` is `Area operativa` in `it-IT`, and `app.nav.global_settings` is `Impostazioni Globali` in `it-IT` plus the equivalent wording in the other six languages.
 
 No service route/prefix/part_of migration is in scope.
 
@@ -378,8 +483,9 @@ No service route/prefix/part_of migration is in scope.
    - opening the launcher from `/crm/customers` never shows `CRM › CRM`;
    - `Gestione Clienti` exposes `Nuovo Cliente` immediately before `Lista Clienti`;
    - `Gestione Contatti` and `Gestione Indirizzi` expose their respective create/list leaves;
+   - unassigned operational leaves such as accounts/consents remain under `Area operativa`, never guessed into semantic folders;
    - the preview path never duplicates the module name;
-   - the current root/module/page “you are here” affordance is rendered as a `circle-dot` SVG in the `info` color, and no primary filled dot remains in launcher rows.
+   - the current root/group/page “you are here” affordance is rendered as a `circle-dot` SVG in the `info` color, and no primary filled dot remains in launcher rows.
 2. **same spec — enum cascade**
    - CRM `Impostazioni` appears exactly once;
    - opening it shows `Enumeratori` and `Sequenze`;
@@ -393,26 +499,42 @@ No service route/prefix/part_of migration is in scope.
    - no repeated indistinguishable `Impostazioni` rows exist at System level 2;
    - job/ai/emailsender routes remain `/system/job`, `/system/ai`, `/system/emailsender`.
    - root column order is exactly `Preferiti`, then business roots alphabetically, then `System` last; the same order holds with the reveal-inaccessible-modules switch on.
-4. **updated `nav-popover-creates.spec.ts`**
+4. **same spec — favorites reproduce full source paths**
+   - seed/favorite a dict leaf such as `Tipi cliente` and a normal operational leaf;
+   - the `Preferiti` surface renders the full source tree (`Preferiti → CRM → Impostazioni → Enumeratori → Tipi cliente`), merging shared ancestors across favorites;
+   - selecting the terminal favorite leaf navigates to the same route as the source leaf;
+   - the remove affordance is present only on terminal favorite leaves;
+   - an orphan favorite stays hidden while remaining stored.
+5. **same spec — recursive breadcrumb and sidebar anatomy**
+   - on `/crm/settings/customer_types`, breadcrumb exposes clickable combo-select segments for `CRM`, `Impostazioni`, `Enumeratori`, `Tipi cliente`;
+   - group combo items resolve to their default visible descendant leaf without making the group itself a href;
+   - the sidebar Applicazione trigger shows exactly `CRM / Impostazioni` on that route;
+   - Collegamenti contains terminal leaves only; `Enumeratori` appears only as the minimum sub-nav needed to reach dict leaves;
+   - no create leaf appears in the sidebar.
+6. **updated `nav-popover-creates.spec.ts`**
    - creates remain popover-only and immediately precede list leaves inside their assigned group;
-   - sidebar still has zero create links and no multilevel expansion.
-5. **updated `nav-leaf-ordering.spec.ts`**
+   - sidebar still has zero create links, even when recursive sub-nav exists for deeper terminal leaves.
+7. **updated `nav-leaf-ordering.spec.ts`**
    - pinned+alphabetical ordering holds inside every group;
+   - CRM group order is `Gestione Clienti`, `Gestione Contatti`, `Gestione Indirizzi`, then unassigned operational content under `Area operativa`, with `Impostazioni` last;
    - sequences stays last in settings;
-   - launcher and sidebar ordering remain coherent.
-6. **validator/unit specs (SDK/BE/US)**
+   - launcher, breadcrumb sibling menus, and sidebar ordering remain coherent.
+8. **validator/unit specs (SDK/DAL/BE/US)**
    - `part_of` outside `{code,"system"}` rejected for service nav;
    - any extra root prefix rejected;
    - service attempts to declare `/system/settings/...` rejected;
    - service attempts to author the reserved structural group `global_settings` rejected;
+   - legacy `siblings` declarations are rejected rather than normalized through a compatibility side channel;
    - group without href valid; group with href invalid; leaf without href invalid;
    - recursive default leaf uniqueness enforced;
-   - CRM derived tree places dicts under `settings/enumerators` and standard entities in authored/fallback groups.
-7. **access regression specs**
+   - CRM derived tree places dicts under `settings/enumerators` and standard entities in authored groups or the automatic `operational_area` group;
+   - DAL builtin sequences no longer emit `sibling_id:"settings"` and still clamp last inside the recursive settings group.
+9. **access regression specs**
    - `/system/job/settings/sequences` derives keys under `access.system.job…`, never `access.system.settings…` unless that is genuinely the BE settings module;
    - a user with only `access.system.settings.*` does not see job settings;
    - a user with `access.system.job.*` sees the job owner folder and its nested settings;
-   - CRM access remains under `access.crm.*`.
+   - CRM access remains under `access.crm.*`;
+   - `nav_hidden` is a recursive parallel forest, so reveal mode restores denied leaves in their real group position instead of appending them flat.
 
 ## Part D — Acceptance criteria / prova del 9
 
@@ -423,8 +545,10 @@ GREEN only when, on the real running stack:
 - browser evidence shows first-level ordering `Preferiti → <business apps> → System`, including when reveal mode is enabled;
 - browser evidence shows the “you are here” affordance as a `circle-dot` icon in info color wherever the launcher marks the current location;
 - browser evidence shows `CRM → Impostazioni → Enumeratori → Tipi cliente`, with the popover keeping the rightmost column visible inside the max-3 viewport;
+- browser evidence shows the same full path reproduced under `Preferiti` when that dict leaf is favorited;
+- browser evidence shows breadcrumb combo-selects for every virtual folder level and the sidebar anatomy `CRM / Impostazioni` + terminal-leaf links/sub-nav;
 - clicking `Tipi cliente` still opens `/crm/settings/customer_types`;
-- Italian UI shows `Enumeratori` and `Impostazioni Globali`, and DB/HTTP evidence proves x7 translation rows exist for every new structural key;
+- Italian UI shows `Enumeratori`, `Area operativa`, and `Impostazioni Globali`, and DB/HTTP evidence proves x7 translation rows exist for every new structural key;
 - `/api/v1/modules` exposes hierarchical owner trees and no user-facing `<code>-settings` pseudo-modules;
 - foreign-root and system-settings injection declarations are rejected by the validator/enrollment;
 - canonical E2E specs pass headed in-session;
