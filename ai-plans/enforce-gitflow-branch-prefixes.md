@@ -49,8 +49,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Obtain user decision on remediation of existing illegal branches | ✅ done | 2026-12-04 | user approved preserve+merge+close for all three branches |
 | 3 | Write RED regression specs proving illegal prefixes are currently invisible/allowed | ✅ done | 2026-12-04 | RED confirmed: audit exit 0, commit/push allowed, ruleset missing |
 | 4 | Implement local physical enforcement in `gitflow.ts`, pre-commit, pre-push | ✅ done | 2026-12-04 | SDK commit `bc47276`; tests 13/13 GREEN |
-| 5 | Implement server-side GitHub ruleset defense using creation rule + include/exclude refs | ⏳ not done | — | pilot first, then rollout if API accepts it |
-| 6 | Sync GitFlow docs across governed repos: remove `arch/*`, close the vocabulary, document impossibility of blocking raw local branch creation | ⏳ not done | — | docs must not claim impossible enforcement |
+| 5 | Implement server-side GitHub ruleset defense using creation rule + include/exclude refs | 🔴 blocked | 2026-12-04 | definition implemented/tested; live rollout blocked by missing GitHub administration credential |
+| 6 | Sync GitFlow docs across governed repos: remove `arch/*`, close the vocabulary, document impossibility of blocking raw local branch creation | ✅ done | 2026-12-04 | all 7 repo docs updated; arch paragraph removed |
 | 7 | Remediate existing illegal branches only after user chooses preserve/migrate/close per branch | ⏳ not done | — | includes the 381-commit workspace branch |
 | 8 | Run GREEN tests + real command proof of 9; update ledger; commit/push each governed repo wave | ⏳ not done | — | no silent closure |
 
