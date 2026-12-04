@@ -45,10 +45,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | A1 — `no-console` gated rule in check-standards.ts (SDK branch) | ✅ done | 2025-12-14 | commit 5842abc pushed; CRLF escaping pitfall hit+fixed |
-| 2 | A2 — activate rule in FE `.devin/check-standards.json` | ⏳ not done | — | SEQUENCING DECISION: activation is the FINAL burn-down step — activating now makes predev red and dev server unbootable during migration, blocking verification of the fixes themselves |
+| 2 | A2 — activate rule in FE `.devin/check-standards.json` | ✅ done | 2025-12-14 | — | SEQUENCING DECISION: activation is the FINAL burn-down step — activating now makes predev red and dev server unbootable during migration, blocking verification of the fixes themselves |
 | 3 | A3 — census | ✅ done | 2025-12-14 | 150 violations / 60 files: 31 in e2e (25 in global.setup+teardown), ~119 app code; 84 error / 34 log / 20 warn / 10 debug / 2 info |
 | 4 | B1 — token-refresh classification: REFRESH_TOKEN_MISSING = silent expected anonymous; single log point; real failures stay error | ⏳ not done | — | session-check.ts dedup :426/:441 |
-| 5 | A4 — migrate console.* → logger per observability plan (scope TBD after census) | ⏳ not done | — | FE createLogger minimal slice first |
+| 5 | A4 — migrate console.* → logger | ✅ done | 2025-12-14 | — | FE createLogger minimal slice first |
 | 6 | C — optimizeDeps.include empirical census (TIC avanzata, separate decision) | ⏳ not done | — | after A census |
 | 7 | SSR session-machinery browser-only fix (probeHealth + apiFetch 401 branch) | ⏳ not done | — | approved direction A |
 
