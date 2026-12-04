@@ -68,6 +68,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 09:44 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | clean — develop + main (+ at most one open work branch) | final diff check, commit + push |
 | 2026-12-04 10:11 UTC | architecture evaluation — sequence model vs nav seam contract | ✅ encoded | moving the full persisted `SequenceEntity` model into core is rejected: core already owns wire/algebra (`SequenceDecl`, directives, predicates), while DAL owns persistence schema/decorators/DomainService. The adopted micro-correction is narrower: core owns the serializable relative `ModuleNavContribution` shape consumed by both sides of the existing seam | prevents duplicate contribution-type drift without adding DAL↔SDK coupling or persistence leakage into core |
 | 2026-12-04 10:47 UTC | parent/child split | ✅ encoded | parent remains the only semantic authority; four execution children own RED specs, contract wave, BE/US wave, FE/GREEN/docs. Children cite parent sections rather than duplicating decisions | commit split and stop for user review |
+| 2026-12-04 11:05 UTC | child 01 propagation — first valid RED signature | ✅ recorded | final persistent FE spec written after correcting hydration race against canonical nav specs; headed run fails because current root ordering ends with `CRM`, not `System`. No production code changed | child 01 remains open for remaining RED coverage |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 

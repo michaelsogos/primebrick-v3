@@ -21,15 +21,16 @@ Every turn, in this order, NO EXCEPTIONS:
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-04 10:47 UTC | plan split | ✅ encoded | parent plan is canonical; this child owns RED specs only | write no implementation here |
+| 2026-12-04 11:05 UTC | fresh TOC gate + first RED execution | ✅ valid RED evidence | docs re-read; canonical nav specs compared; hydration race fixed inside the final spec. Headed run fails at `nav-virtual-groups-cascade.spec.ts:48` because current root ordering ends with `CRM`, not `System` — a true target-behavior failure. Tests 2–3 did not run after the first serial failure | commit RED spec; remaining spec coverage stays open |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. The parent is the sole semantic authority. Do not re-decide architecture here.
 
-## Status: ⚪ TODO — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
-| 1 | Fresh TOC gate: re-read workflow, E2E/auth/testid docs, parent plan sections A+B+C, and audit every touched repo | ⏳ not done | — | first executable action after PROCEED |
-| 2 | Write final persistent FE E2E `src/e2e/nav-virtual-groups-cascade.spec.ts` encoding parent Part C rows 1–5 | ⏳ not done | — | must fail for missing virtual-group behavior |
+| 1 | Fresh TOC gate: re-read workflow, E2E/auth/testid docs, parent plan sections A+B+C, and audit every touched repo | ✅ done | 2026-12-04 | docs re-read; FE audit clean with existing open branch |
+| 2 | Write final persistent FE E2E `src/e2e/nav-virtual-groups-cascade.spec.ts` encoding parent Part C rows 1–5 | ⏳ partial | 2026-12-04 | initial CRM/enum/System cascade coverage written; first valid RED signature captured; favorites/breadcrumb/sidebar coverage still missing |
 | 3 | Update final persistent `nav-popover-creates.spec.ts` and `nav-leaf-ordering.spec.ts` expectations per parent Part C rows 6–7 | ⏳ not done | — | no temporary probes |
 | 4 | Write/update SDK/DAL/BE/US validator and derivation specs per parent Part C rows 8–9 | ⏳ not done | — | contract-level RED |
 | 5 | Run focused RED specs and record exact failure signatures in this ledger | ⏳ not done | — | failure must be for the right reason |
