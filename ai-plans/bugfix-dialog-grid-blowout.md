@@ -50,3 +50,5 @@ the box itself is fine — exactly matching user observation.
   blowing the grid. Declared residual: ui `pnpm check` not run (class-only
   change, no type surface touched).
 - prova del 9 END-USER confermata dall'utente sulla dialog congelata live: strip allineata, fix funziona (freeze patch revertita, spec pulita).
+
+- 2026-12-04 re-verifica post-merge: branches canonicali `feature/dialog-grid-geometry-verification` create prima di ogni azione in FE+UI. Spec non eseguibile perché `pnpm run dev` si ferma al predev hard gate: `svelte-check` riporta 9 errori implicit-any su snippet `child({ props })` in 5 file. Per `docs/ai/e2e-environments.md` e `dev-server.md` non è consentito bypassare né dev né preview/build. STOP anomalia: nessun componente modificato.
