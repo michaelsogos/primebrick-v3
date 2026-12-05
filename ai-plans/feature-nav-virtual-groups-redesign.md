@@ -69,6 +69,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 10:11 UTC | architecture evaluation — sequence model vs nav seam contract | ✅ encoded | moving the full persisted `SequenceEntity` model into core is rejected: core already owns wire/algebra (`SequenceDecl`, directives, predicates), while DAL owns persistence schema/decorators/DomainService. The adopted micro-correction is narrower: core owns the serializable relative `ModuleNavContribution` shape consumed by both sides of the existing seam | prevents duplicate contribution-type drift without adding DAL↔SDK coupling or persistence leakage into core |
 | 2026-12-04 10:47 UTC | parent/child split | ✅ encoded | parent remains the only semantic authority; four execution children own RED specs, contract wave, BE/US wave, FE/GREEN/docs. Children cite parent sections rather than duplicating decisions | commit split and stop for user review |
 | 2026-12-04 11:05 UTC | child 01 propagation — first valid RED signature | ✅ recorded | final persistent FE spec written after correcting hydration race against canonical nav specs; headed run fails because current root ordering ends with `CRM`, not `System`. No production code changed | child 01 remains open for remaining RED coverage |
+| 2026-12-05 contract RED propagation | child 01 rows 1–9 complete | ✅ recorded | browser RED rows 1–7 and contract/access RED rows 8–9 are written, executed focused, ledgered, committed, and pushed. Contract commits: SDK `a1ab53f`, DAL `0426a49`, BE `e327f42`, US `9482344`; no production implementation file touched | child 02 contract wave may start only as a separate governed execution scope |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
@@ -77,7 +78,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 1 | TIC doc deep-dive, live registry/nav census, reference census | ✅ done | 2026-12-03 | evidence in ledger |
 | 2 | Encode corrected architecture and RED end-user specs in this plan | ✅ done | 2026-12-04 | user corrections encoded; awaiting approval/PROCEED |
 | 3 | Split the oversized execution plan into child plans while preserving this parent as canonical semantic authority | ✅ done | 2026-12-04 | children: `01-red-specs`, `02-contract-wave`, `03-be-us-wave`, `04-fe-green-docs` |
-| 4 | Execute child 01 — definitive RED specs only | ⏳ not done | — | governing file: `feature-nav-virtual-groups-01-red-specs.md` |
+| 4 | Execute child 01 — definitive RED specs only | ✅ done | 2026-12-05 | governing file: `feature-nav-virtual-groups-01-red-specs.md`; rows 1–9 RED evidence complete; no production implementation touched |
 | 5 | Execute child 02 — core/sdk/dal contract wave | ⏳ not done | — | starts only after child 01 RED evidence |
 | 6 | Execute child 03 — BE + US discovery/authoring wave | ⏳ not done | — | starts only after child 02 GREEN |
 | 7 | Execute child 04 — FE implementation, end-user GREEN, docs | ⏳ not done | — | starts only after child 03 GREEN |

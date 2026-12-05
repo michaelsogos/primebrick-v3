@@ -28,8 +28,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-fe-v3/docs/ai/workflow.md:181-184` | a surfaced doc-vs-code divergence/doc gap is evaluated in the same turn, never carried silently | the UI generated-docs drift surfaced by the T4 type gate is repaired before nav resumes |
 | `primebrick-v3-ui/docs/ai/dev-server.md:67-78` | UI `dist/` is a full-build artifact; rebuild it explicitly when the type surface must observe changes | canonical type-gate repair path, no watch-mode/workaround |
 | `primebrick-v3-ui/docs/ai/docs-pipeline.md:21-24` | build-regenerated `_extracted` artifacts are part of the diff | `components.json` must be committed in the repair branch, never restored silently |
-| `feature-nav-virtual-groups-redesign.md:555-562` | parent Part C rows 6-7 exact expectations | popover-create and recursive ordering specs encode those expectations verbatim |
-| `feature-nav-virtual-groups-01-red-specs.md:135-140` | dossier exact next actions are ordered and bounded | rows 4-7 are complete; resume continues at parent rows 8-9 contract-level specs |
+| `primebrick-v3-sdk/docs/ai/workflow.md:9-15` | workflow re-read every turn | contract-level spec work re-reads the governed workflow before coding |
+| `primebrick-dal-v3/docs/ai/dal-testing.md:5-15` | DAL tests use Vitest; DB behavior uses real PostgreSQL, never mocks | the builtin-sequence contribution spec is a pure shape contract and introduces no DB fixture |
+| `primebrick-be-v3/docs/ai/commit-verification.md:12-33` | typecheck plus runtime verification before commit; plan updated first | focused Vitest RED runs are the runtime evidence; tsc/standards gates precede commit |
+| `feature-nav-virtual-groups-redesign.md:563-579` | parent Part C rows 8-9 exact contract/access expectations | SDK/DAL/US/BE specs encode validator, derivation, sequence-shape, and access-regression semantics verbatim |
+| `feature-nav-virtual-groups-01-red-specs.md:135-140` | dossier exact next actions are ordered and bounded | rows 4-7 are complete; this turn executes rows 8-9 contract-level specs |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -49,19 +52,25 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-05 UI repair close | UI commit `e127dc2`; `gitflow finish ui-docs-pipeline-sync` | ✅ done+closed | governed merge `1d99991` pushed to develop; branch deleted local+remote; final audit clean; dev stack re-verified with FE 200 and BE 200 | resume row-5 nav coverage |
 | 2026-12-05 T5 RED | `npx playwright test src/e2e/nav-virtual-groups-cascade.spec.ts -g "breadcrumb and sidebar follow" --reporter=line`; `pnpm exec eslint src/e2e/nav-virtual-groups-cascade.spec.ts --max-warnings=0`; `pnpm check:types` | ✅ valid RED signature + gates | user ratified dict copy: the leaf/page title is the entity display name (`Tipi cliente`), never legacy ELT list copy (`Lista Tipi cliente`); headed run fails at `nav-virtual-groups-cascade.spec.ts:215` because the breadcrumb exposes 3 clickable combo-select segments instead of the target 4 — the recursive `Enumeratori` segment is absent in the current `{root}/{module}/{page}` model; eslint clean; typecheck 0 errors/0 warnings | commit T5 spec, then update rows 6-7 specs |
 | 2026-12-05 rows 6-7 RED | focused `-g` headed runs of `nav-popover-creates.spec.ts` + `nav-leaf-ordering.spec.ts` | ✅ valid RED signatures | popover create coverage fails because col 1 has zero `Gestione Clienti` rows (expected 1/received 0); recursive sidebar coverage fails because no `Enumeratori` collapsible button exists; settings ordering receives the flat dict list (`Lista Dimensioni aziendali` … `Regole dei motivi di eliminazione`, `Sequenze`) instead of exactly [`Enumeratori`,`Sequenze`]; CRM ordering receives [`CRM`,`Impostazioni`] instead of pinned [`Gestione Clienti`,`Gestione Contatti`,`Gestione Indirizzi`]; launcher/sidebar coherence fails because the recursive `Enumeratori` launcher group is absent (expected 1/received 0); eslint clean on both specs; typecheck 0 errors/0 warnings | commit rows 6-7 specs, then write contract-level RED specs |
+| 2026-12-05 contract gate | SDK/DAL/BE/US CRM focused typecheck + standards | ✅ gates passed | SDK `tsc --noEmit` + `check:standards` clean; DAL `tsc --noEmit` + `check:standards` clean; BE `check:types` + `check:standards` clean; US CRM `check:types` + `check:standards` clean | capture focused contract RED signatures before commit |
+| 2026-12-05 SDK row-8 RED | `pnpm exec vitest run src/service/__tests__/nav-declaration.test.ts -t "nav virtual groups" --reporter=dot` | ✅ 10/10 valid RED signatures | current validator still derives the invalid `part_of='crm'` prefix instead of rejecting the root grammar; extra roots `/ops/job` currently pass (`null`); `/system/settings` is rejected only by the old second-segment-prefix rule; reserved `global_settings` fails first because groups must carry href; legacy `siblings` currently pass (`null`); hrefless recursive group fails with `href must be an absolute FE path`; href-bearing recursive group passes (`null`); terminal-leaf href/default-uniqueness assertions are blocked by that same group-href error; `default_operational_group` is unknown and passes (`null`); recursive defaults across groups fail first on group-href validation | commit SDK spec |
+| 2026-12-05 DAL row-8 RED | `pnpm exec vitest run test/builtin-sequence-nav.test.ts --reporter=dot` | ✅ valid RED signature | `builtinSequenceNav` still emits legacy `sibling_id:'settings'` — expected undefined/received `'settings'` — and therefore cannot yet expose the core-owned relative `group_path:['settings']` contribution shape | commit DAL spec |
+| 2026-12-05 US CRM row-8 RED | `pnpm exec vitest run src/__tests__/nav-declaration.test.ts -t "CRM derived recursive virtual groups" --reporter=dot` from `crm/` | ✅ 5/5 valid RED signatures | `CRM_NAV.default_operational_group` is undefined instead of `customer_management`; derived root ids are flat operational/create leaves (`customers`, `customers-create`, …) instead of [`customer_management`,`contact_management`,`address_management`,`settings`]; authored operational groups are absent; dict/settings tree is absent (`settings.children` undefined instead of [`enumerators`,`sequences`]) | commit US spec |
+| 2026-12-05 BE row-9 RED | `pnpm exec vitest run src/modules/system/__tests__/module-discovery.service.test.ts -t "recursive virtual-group access regression" --reporter=dot` | ✅ 4/4 valid RED signatures | target recursive job declaration is rejected by the legacy enrollment shape before projection, so `nav` is undefined: `access.system.job.*` cannot expose nested settings; exact `access.system.job.settings.sequences` cannot expose only that branch; `access.system.settings.*` no-leak assertion sees `accessible` undefined instead of `false`; recursive `nav_hidden` parallel forest is absent (`undefined` instead of a `settings` group containing `sequences`) | commit BE spec |
+| 2026-12-05 contract commits | explicit-file commits + pushes in SDK/DAL/BE/US | ✅ committed and pushed | SDK `a1ab53f`; DAL `0426a49`; BE `e327f42`; US `9482344`; post-commit status clean and aligned on `feature/nav-virtual-groups-red-specs` in all four repos; no production implementation file touched | propagate completion to parent and close this child RED-only plan |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. The parent is the sole semantic authority. Do not re-decide architecture here.
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: ✅ DONE — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
 | 1 | Fresh TOC gate: re-read workflow, E2E/auth/testid docs, parent plan sections A+B+C, and audit every touched repo | ✅ done | 2026-12-04 | docs re-read; FE audit clean with existing open branch |
 | 2 | Write final persistent FE E2E `src/e2e/nav-virtual-groups-cascade.spec.ts` encoding parent Part C rows 1–5 | ✅ done | 2026-12-05 | rows 1–5 written; row-5 also encodes the user-ratified dict display-name copy (`Tipi cliente`, never legacy list copy) |
 | 3 | Update final persistent `nav-popover-creates.spec.ts` and `nav-leaf-ordering.spec.ts` expectations per parent Part C rows 6–7 | ✅ done | 2026-12-05 | rows 6–7 written into the persistent specs; valid RED signatures captured |
-| 4 | Write/update SDK/DAL/BE/US validator and derivation specs per parent Part C rows 8–9 | ⏳ not done | — | contract-level RED |
-| 5 | Run focused RED specs and record exact failure signatures in this ledger | ⏳ partial | 2026-12-05 | T1–T5 plus row 6–7 browser signatures captured; contract-level signatures still missing |
-| 6 | Update parent ledger/task propagation, commit + push | ⏳ not done | — | turn ends stopped for user review |
+| 4 | Write/update SDK/DAL/BE/US validator and derivation specs per parent Part C rows 8–9 | ✅ done | 2026-12-05 | contract-level RED written in SDK, DAL, US CRM, and BE; no production implementation touched |
+| 5 | Run focused RED specs and record exact failure signatures in this ledger | ✅ done | 2026-12-05 | browser rows 1–7 plus contract rows 8–9 all executed focused; exact RED signatures captured above |
+| 6 | Update parent ledger/task propagation, commit + push | ✅ done | 2026-12-05 | contract specs committed/pushed; parent propagation and workspace ledger commit close the RED-only child |
 | 7 | Repair user-directed UI generated-docs drift and interlink UI `dev-server.md`/`docs-pipeline.md` before nav resumes | ✅ done | 2026-12-05 | UI commit `e127dc2`; governed finish merge `1d99991`; branch deleted local+remote; audits clean; FE/BE verified 200 |
 
 ## Scope boundary
@@ -134,10 +143,7 @@ Required parent reading before work:
 
 ## 4. EXACT NEXT ACTIONS — ordered, bounded
 
-1. **read parent Part C rows 8-9** (lines 563-576) + this dossier — nothing else
-2. **task 4**: contract-level RED specs — locations: sdk validators, dal-pg builtin sequences shape, be module-discovery — cover rows 8-9 verbatim before any implementation
-3. **run the contract-level specs focused → capture exact RED signatures in this ledger** (record WHAT is absent precisely)
-4. ledger + commit each increment — never batch past step 6 of the protocol
+**None in this child.** Rows 1–9 are encoded as final persistent RED specs, executed focused, ledgered, committed, and pushed. Production implementation is still outside this child and belongs to the parent's contract/BE/US/FE waves.
 
 ## 5. KNOWN TRAPS (discovered across sessions — do not rediscover)
 
