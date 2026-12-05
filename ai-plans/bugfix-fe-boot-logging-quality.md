@@ -144,3 +144,20 @@ RED constraint acknowledged: warm cache masks runtime discovery — layer 2's de
 - GREEN: 4 passed (39.2s) — SSR noise, anonymous boot, static oracle, runtime crawl all green.
 - Prova del 9 cold boot: restart with invalidated cache → zero `dependencies optimized:` lines, zero `reloading` across entire startup+crawl; metadata shows the 4 nested entries scan-time bundled; vite ready 3614ms single pass.
 - Residual friction NOTED (not fixed, separate scope): globalSetup reachability probe times out in the cold-transform window right after restart — first e2e run post-restart flakes, retry passes. Candidate hardening: retry budget in globalSetup assertReachable.
+
+### turn-7 — bigint class bug (surfaced by C crawl, user-mandated close)
+Receipts:
+- primebrick-v3-core/src/ext-json.ts:14-18 — "ALL integer-valued numbers become native bigint… No number|bigint ambiguity for consumers" — codec contract DELIBERATE, not negotiable.
+- primebrick-fe-v3/src/lib/entity-form/wire-version.ts:5-12 — "version on the wire is bigint BY CONSTRUCTION… a number version is never wire-legitimate" — codebase already internalized the contract for version; api-types.ts number declarations are the residual lie.
+- primebrick-fe-v3/src/lib/api-types.ts:359 — `duration_ms: number | null` type lie; runtime delivers bigint.
+- vite unhandled-error passthrough: `[vite] (client) [Unhandled error]` is the end-user visible crash signature in canonical log.
+- The error message itself prescribes the fix pattern: "Cannot mix BigInt and other types, USE EXPLICIT CONVERSIONS" — honest bigint types + explicit Number() at known-small arithmetic boundaries is the language-canonical, contract-conformant fix.
+
+### turn-7 closure — bigint class bug closed (2026-12-05)
+- RED: crawl spec extended with zero-`[Unhandled error]` invariant — failed live capturing exactly 5 fmtDuration crash lines from /system/settings/migrations.
+- Class census CONCLUSION: fmtDuration was the ONLY live arithmetic-on-wire-bigint site. vram_elapsed_ms (use-ai-assistant) is a client-side Date.now() timer; memory_fast_mb (BrowserClientInfo) is browser-measured caps — both false positives, no wire involvement.
+- Doctrine resolution: nav-ordering.ts ord() is the user-ratified (2026-11-27) canonical pattern — small-domain wire integers coerce with explicit Number() AT THE CONSUMER BOUNDARY; types stay domain-typed. Not whack-a-mole: the crawl invariant is the enforcement net for recurrence.
+- Fix: fmtDuration applies the doctrine verbatim (Number(ms) once, arithmetic on the coerced value).
+- GREEN: 4 passed (37.7s) — zero unhandled errors in full crawl.
+- Prova del 9: /system/settings/migrations renders real durations (52 ms, 6 ms, 0 ms) — the previously crashing page now serves its table.
+- typecheck: 0 errors/0 warnings; check-stringify clean.
