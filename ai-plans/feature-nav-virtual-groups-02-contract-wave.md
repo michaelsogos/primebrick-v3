@@ -7,19 +7,34 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| `primebrick-fe-v3/docs/ai/workflow.md:17-46` | docs before code in every touched repo | mandatory fresh TOC gate |
-| `primebrick-v3-core/AGENTS.md:39-47` | core is env-neutral root; dal/sdk are sibling branches | prevents dependency-tree violations |
+| `primebrick-v3-core/docs/ai/workflow.md:9-15` | workflow re-read every turn, mechanically | fresh read executed at turn start before any action |
+| `primebrick-v3-core/docs/ai/workflow.md:35-64` | docs before code in every touched repo; doubt protocol docs→user, never guess | core AGENTS/gitflow/testing docs read before spec writing |
+| `primebrick-v3-core/docs/ai/workflow.md:127-141` | tests are deliverables — final specs from the first write, in canonical location | core RED spec written directly as `src/nav-contract.test.ts`, no probes |
+| `primebrick-v3-core/docs/gitflow.md:33-54` | one open work branch per repo; audit before work | core audit clean on develop; `feature/nav-virtual-groups-red-specs` created because absent (user decision 1) |
+| `primebrick-v3-core/docs/gitflow.md:88-90` | no permission needed to commit on existing feature branch | spec commits land directly on the governed branch |
+| `primebrick-v3-core/AGENTS.md:55-67` | core is env-neutral root: two runtime deps max, no I/O, types+pure functions | nav contract spec is type-level + pure constants; zero runtime deps added |
+| `primebrick-v3-core/AGENTS.md:79-84` | contract-first versioning: additive changes preferred; breaking requires consumer coordination | siblings removal is breaking but coordinated across the same wave (parent B1) |
+| `primebrick-v3-core/docs/ai/commit-verification.md:8-27` | plan updated before commit; typecheck plus runtime execution | spec RED run + tsc gate precede every commit; ledger first |
 | `primebrick-v3-sdk/docs/dev-guide/cache-layer.mdx:343-346` | SDK has zero DAL dependency | seam must stay zero-dependency |
 | `primebrick-dal-v3/src/builtin/builtin-register.ts:5-14` | SDK/DAL cross only through documented globalThis seam | sequence contribution migration boundary |
+| `feature-nav-virtual-groups-redesign.md:251-294` | parent B1 — exact core contract vocabulary | spec encodes group/leaf discrimination, reserved ids, constants, contribution shape verbatim |
+| user decisions 2026-12-05 | branches stay open across waves; core spec complete not banal; legacy specs migrate in-wave; bug vs missing-part distinction | governs this turn's scope: core RED spec only |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-04 10:47 UTC | plan split | ✅ encoded | child owns core/sdk/dal implementation after child 01 RED specs | wait for child 01 completion |
+| 2026-12-05 turn 1 | user decisions ratified | ✅ scope | branches stay open across waves; core spec complete/non-banal/repeatable; prova del 9 = runtime evidence + console/stderr regression check; bug vs missing-part distinction mandatory; legacy specs migrate in-wave — debt never deferred | write core RED spec |
+| 2026-12-05 turn 1 | core RED spec `src/nav-contract.test.ts` — vitest + typecheck probe | ✅ valid RED | 22 tests encoding parent B1 verbatim: structural constants, group/leaf discrimination, no-siblings key, ModuleNavContribution shape, EntityMeta.navigation. Runtime RED: 4 constant tests fail (exports absent). Typecheck RED: 18 errors, all in nav-contract. Full suite: 308 passed / only the 4 RED fail — zero regressions | implement core B1 next turn |
+| 2026-12-05 turn 1 | TIC anomaly — tests excluded from core typecheck | ✅ infrastructure wired | `tsconfig.json` excludes `src/**/*.test.ts` — compile-probes had no gate. Added `tsconfig.test.json` (includes tests, node types) wired into `pnpm test` before vitest | — |
+| 2026-12-05 turn 1 | latent debt surfaced by the gate — user decision: cover everything | ✅ repaired | `ext-json.test.ts:174` unknown→generic cast; `process` types via test config (lib stays env-neutral); badge `color` required-vs-optional semantic anomaly — user ratified A: optional, default zinc-300 documented in the type contract | — |
+| 2026-12-05 turn 1 | zinc-300 explicit-use census + normalization | ✅ 7 uses normalized | `legal_forms` 1, `ai-models` 3, `ai-cerebellum` 1, `customers` 1, `contact_types` 1 — all deliberate inactive/neutral semantics now free via the constructive default; zero visual change. FE hits are chrome (color-picker/sidebar), out of scope; no uses in e2e/tests/SQL patches | — |
+| 2026-12-05 turn 1 | prova del 9 — visual sameness | ✅ identical render | `badgeClassesFromToken("zinc-300")` ≡ `badgeClassesFromToken(null)` — byte-identical output `{bgColor:"oklch(87.1% 0.006 286.286)",textColor:"#18181b",…}` on the real UI lib | — |
+| 2026-12-05 turn 1 | convergence anomaly — ai local duplicated MetaColumn/EntityMeta | ✅ converged | `ai/src/modules/shared/entity-meta-types.ts` was a hand-mirrored subset copy of the shared contract (stale: no label_text, color required) — the real reason ai never saw core updates. Deleted; 4 files now import from `@primebrick/sdk` (core canonical superset). ai+crm typecheck pass; ai+crm standards clean. NOTE: ai metas declare `title_key` which core docs reserve for custom pages — pre-existing semantic deviation, flagged for a future pass, not this scope | commit core + us + workspace |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: ⚪ TODO — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
