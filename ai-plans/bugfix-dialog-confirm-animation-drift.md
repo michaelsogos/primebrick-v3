@@ -26,13 +26,13 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-05 | TIC investigation | ROOT CAUSE | confirm host instantiates `{#if req}`/`open={true}` — destroyed synchronously on settle; export host always-mounted | spec RED |
 
-## Status: 🟠 WIP — Plan date: 2026-12-05 02:10 UTC
+## Status: 🟢 DONE — Plan date: 2026-12-05 02:10 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | spec RED — exit-animation presence contract: after cancel/confirm the dialog stays in DOM through the exit window, then leaves | ⏳ not done | — | behavioral, no mechanism |
-| 2 | implementation — host keeps req through exit animation (onOpenChangeComplete), open becomes reactive not hardwired | ⏳ not done | — | read use-entity-op.svelte.ts state machine first |
-| 3 | GREEN + prova del 9 browser + ledger + commit/finish | ⏳ not done | — | fe branch feature/dialog-confirm-animation-drift |
+| 1 | spec RED — exit-animation presence contract | ✅ done | 2026-12-05 | RED samples=0 pre-fix; GREEN post |
+| 2 | implementation — confirmOpen visual flag + onOpenChangeComplete teardown + threading through 4 dialogs | ✅ done | 2026-12-05 | fe+ui |
+| 3 | GREEN + regression gate 8/8 + ledger + commit/finish | ✅ done | 2026-12-05 | |
 
 ## Root cause (TIC — evidence above)
 
@@ -55,3 +55,7 @@ overlay/geometry work plausibly changed what the eye catches.
   follows op completion, not the click
 - spec: behavioral presence assertion — post-settle the content survives the
   exit window then disappears; never assert CSS/mechanism
+| 2026-12-05 | playwright dialog-confirm-animation | RED pre-fix PERFETTO: samples=0 — "dialog vanished within ~0ms of cancel" | same-frame destruction provata empiricamente: exit animation impossibile | implementazione |
+| 2026-12-05 | mid-fix anomaly owned | script edit silent-fail | handler function non inserita (anchor mismatch) → ReferenceError opening rotta — intercettata da spec fallita a linea 83 + vite log; fix esplicito | GREEN |
+| 2026-12-05 | playwright dialog-confirm-animation | GREEN 1 passed (13.0s) | dialog sopravvive la finestra exit poi esce pulito | regression |
+| 2026-12-05 | playwright entity-op-confirm-gate | GREEN 8 passed (56.4s) | cancel zero-requests, confirm exactly-one, bulk/restore intatti — state machine change senza regressioni | ledger+commit |
