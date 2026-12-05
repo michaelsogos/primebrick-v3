@@ -154,3 +154,17 @@ No changes to core/sdk/dal/be/us contracts here unless an anomaly is first stopp
 - the create-before-list pairing inside groups is already what `sortNavNodes` produces — do not re-implement pairing locally
 - `defaultNavLeaf` picks `default:true` leaf first — the CRM authors defaults server-side; if no default marked, first visible leaf
 - hidden reveal nodes must NEVER become navigable even transiently during keyboard walk — filter them out of the goto path, not just the render
+
+### w4c launcher structural skeleton (grep-extracted 2026-12-05 — line refs pre-rewrite)
+
+**State/script (`<script>` lines 1-534):**
+- `previewApp/previewModuleId/previewLeaf` semantic chain :60-64 → REPLACE with recursive selPath
+- `displayRoots` :87 (w4b-final, keep) · `favoriteItems` :118 · `favoriteGroups` :151 · `displayModules` :177 (modules-bucket — dies) · `previewPages` :208 (degenerate flat — dies)
+- `onRouteChain` :236 · `selModuleId` :240 · `selLeafId` :244 · `previewModule` :251 — rewire to projection ancestors
+- paths: `modulePathInApp` :258 · `selLeaf` :268 · `pathLabel` :274 · `previewHref` :294 · `hoverPath` :306 + `moduleHoverPath` :308/`leafHoverPath` :316 · `shownPath` :326 · `targetRows` :333
+- actions: `firstSegment` :348 · `ensureModuleData` :356 · `selectApp` :362 · `selectModulePreview` :373 (dies — group selection replaces) · `moduleHomeInApp` :383 · `activatePage` :409 · `activateFavorite` :415 · `removeFavorite` :420
+- focus/keyboard — ALREADY col-indexed, generalizes cleanly: `colFocusIdx` :431 **fixed [number,number,number] tuple → must become dynamic array** · `rowsOf` :433 · `focusRow` :442 · `activateAt` :448 · `handleRowKeydown` :472 · `trackFocus` :492 · `handleOpenChange` :501
+- trigger labels :518-525 · style consts :527-533
+**Render:** starts ~:536, col-0 root rows at :596 (`data-launcher-col="0"`), cols 1/2 hardcoded after — the recursive `{#each columns}` rewrite target; 4 `bg-primary` dot sites → CircleDot/text-info.
+
+**Rewrite architecture note:** focus/keyboard machinery is already index-driven — the rewrite is concentrated in (a) state model (selPath replaces preview chain), (b) column derivation (projection children per depth), (c) the three hardcoded render blocks → one recursive each. Keep: popover shell, trigger, reveal switch, favorites data plumbing, keyboard handlers, hover path helpers (generalize leafHoverPath→nodeHoverPath).
