@@ -25,8 +25,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-fe-v3/docs/dev-guide/app-shell.mdx:147-159` | current shell/breadcrumb anatomy is `{app}/{module}/{page}` | row 5 encodes the user-ratified recursive successor, so current anatomy is valid RED |
 | `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:122-136` | `/api/v1/modules` is the single discovery document | spec assertions remain end-user anatomy over that real payload |
 | `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:165` | nav link with surviving children stays a group header | recursive group rows must never become href-bearing leaves |
+| `primebrick-fe-v3/docs/ai/workflow.md:181-184` | a surfaced doc-vs-code divergence/doc gap is evaluated in the same turn, never carried silently | the UI generated-docs drift surfaced by the T4 type gate is repaired before nav resumes |
+| `primebrick-v3-ui/docs/ai/dev-server.md:67-78` | UI `dist/` is a full-build artifact; rebuild it explicitly when the type surface must observe changes | canonical type-gate repair path, no watch-mode/workaround |
+| `primebrick-v3-ui/docs/ai/docs-pipeline.md:21-24` | build-regenerated `_extracted` artifacts are part of the diff | `components.json` must be committed in the repair branch, never restored silently |
 | `feature-nav-virtual-groups-redesign.md:543-554` | parent Part C rows 4-5 exact expectations | T4/T5 encode favorites path reproduction and breadcrumb/sidebar anatomy verbatim |
-| `feature-nav-virtual-groups-01-red-specs.md:124-132` | dossier exact next actions are ordered and bounded | resume begins at row 4, then row 5, then ledger/commit |
+| `feature-nav-virtual-groups-01-red-specs.md:131-139` | dossier exact next actions are ordered and bounded | resume begins at row 4, then row 5, then ledger/commit |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -39,6 +42,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-05 resume | DOC RECEIPTS refresh | ✅ gate satisfied | workflow/e2e/test-user/gitflow/app-shell/module-navigation/parent rows 4-5 re-read and cited above | write row-4 favorites coverage |
 | 2026-12-05 branch repair | user-approved `gitflow finish workflow-resume-vocabulary` in 7 repos; reopen FE nav branch | ✅ branch topology reconciled | all 7 docs branches merged into develop, pushed, deleted local+remote; all audits clean; FE `feature/nav-virtual-groups-red-specs` recreated from develop and pushed; workspace nav branch unchanged; dev stack verified running | reconcile receipt citations, then write row-4 favorites coverage |
 | 2026-12-05 receipt repair | DOC RECEIPTS line-citation reconciliation | ✅ gate refreshed | line citations corrected after the approved workflow-vocabulary insertion moved workflow sections; no semantic change to the governing docs or plan scope | write row-4 favorites coverage |
+| 2026-12-05 T4 RED | `npx playwright test src/e2e/nav-virtual-groups-cascade.spec.ts -g "Preferiti merge shared ancestors" --reporter=line` | ✅ valid RED signature | headed run fails at `nav-virtual-groups-cascade.spec.ts:152`: expected exactly one source-root branch under `Preferiti`, received 2 — the current surface buckets the operational favorite under module `CRM` and the dict favorite under module `Impostazioni` instead of synthesizing/merging their shared source path; recursive groups are never reached | commit T4 spec, then write row-5 coverage |
+| 2026-12-05 type gate | FE `pnpm check:types` after canonical UI `pnpm build` | ✅ gate passed | first type run exposed stale ignored `@primebrick/ui/dist` (`onOpenChangeComplete` present in source, absent in generated types); canonical UI rebuild regenerated dist with zero tracked UI changes retained. FE typecheck then passed 0 errors/0 warnings. The build also proved the tracked extracted-components artifact is stale on develop; that pre-existing docs drift is outside this child scope and was not silently shipped | commit T4 increment |
+| 2026-12-05 user decision | repair UI generated-docs drift before nav resumes | ✅ scope ratified | user directive: “sistema il casino e poi procedi co nav, non si lascia indietro NIENTE” plus improve the dev docs so `dev-server.md` and `docs-pipeline.md` interlink | open governed UI repair branch; then complete T4 ledger and row-5 nav coverage |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. The parent is the sole semantic authority. Do not re-decide architecture here.
 
@@ -52,6 +58,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | Write/update SDK/DAL/BE/US validator and derivation specs per parent Part C rows 8–9 | ⏳ not done | — | contract-level RED |
 | 5 | Run focused RED specs and record exact failure signatures in this ledger | ⏳ not done | — | failure must be for the right reason |
 | 6 | Update parent ledger/task propagation, commit + push | ⏳ not done | — | turn ends stopped for user review |
+| 7 | Repair user-directed UI generated-docs drift and interlink UI `dev-server.md`/`docs-pipeline.md` before nav resumes | ⏳ in progress | 2026-12-05 | surfaced by the T4 type gate; includes generated artifact sync, minimal doc cross-links, checks, and governed branch finish |
 
 ## Scope boundary
 
