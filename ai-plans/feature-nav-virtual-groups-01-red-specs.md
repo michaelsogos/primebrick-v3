@@ -45,3 +45,5 @@ Required parent reading before work:
 - Part B §§B1–B6 (contract/design);
 - Part C rows 1–9 (exact RED expectations);
 - Part D (end-user acceptance).
+| 2026-12-05 02:45 UTC | fresh RED baseline on current develop — full spec run + per-test signature capture | ✅ 3/3 valid RED signatures | T1 line 48: root ordering — last root is "CRM" not "System" (true target-behavior failure, same signature as 12-04 = stable). T2 line 76: element not found — recursive Enumeratori cascade structure absent today. T3 line 89: click timeout — System owner-folder composition absent today. All three fail for the RIGHT reason on current develop | extend coverage rows 4-5 (favorites, breadcrumb/sidebar), then tasks 3-4 |
+| note | serial-mode friction documented | — | full-file run executes T1 only (serial: T2/T3 skip after first failure) — signatures captured via per-test -g runs; consider independent parallelism when coverage extends | — |
