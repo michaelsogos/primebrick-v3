@@ -37,6 +37,123 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 2026-12-05 turn 3 | sdk validator migration to parent B2 — vitest | ✅ GREEN | nav-declaration spec 38/38: the 10 child-01 RED tests flip (part_of grammar, exactly-one-prefix, /system/settings reserved, global_settings reserved, siblings legacy rejection, hrefless groups accepted, group-with-href rejected, hrefless leaf rejected, default_operational_group validation, recursive default uniqueness); 3 legacy fixtures migrated to hrefless groups with identical assertions (in-wave migration, decision 5). Full suite 736/736 green, standards clean. FLAKE CANDIDATE: one unnamed test failed once in the first full run, never reproduced in the second — flagged, not investigated within this turn | prova del 9 |
 | 2026-12-05 turn 3 | prova del 9 — validator behavior consumer-observable | ✅ verified | the validator IS the enrollment-time behavior: 38 spec executions exercise real wire shapes through the production code path; nav-declaration.ts typechecks clean against the new core types (0 errors in file). sdk dist NOT rebuilt this turn: the 14 residual typecheck errors are ALL in derive-entity-nav/builtin-entities/docs-gen = the B3 derivation surface of the NEXT turn — running services keep the stale dist validator until wave 3 completes, which is the ratified intermediate state, not a bug | ledger + commit |
 
+## TURN 4+ RESUME BRIEF — B3 derivation/merge (read FIRST when resuming)
+
+Context-session boundary 2026-12-05: turn 3 closed green, this brief carries
+the full technical know-how so the next session resumes without drift.
+
+### Exact state (verified)
+
+- core `a15cac7` pushed: B1 vocabulary DONE — `ModuleNavGroup/Node` recursive
+  union, `siblings` REMOVED from wire contract, `default_operational_group`,
+  frozen structural constants, core-owned `ModuleNavContribution` (group_path
+  readonly, kind closed list|dict, entity OPTIONAL — parent example showed it
+  required but the parent text says "approximately": deviation already
+  considered, do not re-litigate unless user objects)
+- sdk turn-3 commit pushed: validator B2 DONE — 10 rules enforced, spec 38/38,
+  full suite 736/736, standards clean
+- workspace ledger current through turn 3
+- sdk typecheck: 14 residual errors ALL in `src/http/derive-entity-nav.ts`,
+  `src/http/builtin-entities.ts`, `src/docs-gen/collect.ts` — THE B3 SURFACE
+  itself. sdk dist NOT rebuilt (build would fail); running services keep the
+  stale-dist validator — ratified intermediate state, NOT a bug
+
+### Files to migrate (the B3 surface, with roles)
+
+1. `primebrick-v3-sdk/src/http/derive-entity-nav.ts` (212 lines) — deriveEntityNav:
+   currently builds FLAT root leaves + a flat `settings` SIBLING. Must emit the
+   recursive tree instead.
+2. `primebrick-v3-sdk/src/http/builtin-entities.ts` (146 lines) — local
+   `BuiltinNavContribution` interface carries `sibling_id/sibling_label_key/sibling_icon`;
+   `mergeBuiltinNav` (line 110) composes them into siblings. Must consume the
+   CORE-OWNED `ModuleNavContribution` (group_path) — delete the local shape,
+   convergence not patching. Note dal emits the shape — DAL migration is task 4
+   (separate turn, coordinated seam).
+3. `primebrick-v3-sdk/src/microservice/create-microservice.ts` line ~662 —
+   call site `mergeBuiltinNav(nav, schemas)`.
+4. `primebrick-v3-sdk/src/docs-gen/collect.ts` line ~80 — walks `nav.siblings`
+   for census; becomes a recursive leaf-only walker.
+5. Legacy spec surface: `src/http/__tests__/service-routes.test.ts` references
+   derivation output — migrate in-wave (user decision 5).
+
+### Acceptance contract — the CRM RED spec (child 01)
+
+`primebrick-us-v3/crm/src/__tests__/nav-declaration.test.ts` lines 82-116+:
+- `default_operational_group === "customer_management"` on CRM declaration
+- root tree ids exactly `["customer_management","contact_management","address_management","settings"]` (line 91-99)
+- customers + unassigned standard entities land INSIDE customer_management
+- `settings.children` ids exactly `["enumerators","sequences"]` — enumerators GROUP first, sequences LEAF direct under settings
+- enumerators contains dict leaves incl. `/crm/settings/customer_types`
+- sequences leaf href `/crm/settings/sequences`
+- NOTE: lines 19-77 are the OLD flat-shape assertions — they are the legacy
+  spec body that wave 3/US MIGRATES (not this sdk turn; the sdk turn flips
+  the derivation, US side adoption follows). Verify exact current failures
+  before touching: child-01 RED signatures recorded in child-01 ledger.
+- CAREFUL: US specs access `.href` on nav nodes without narrowing — the
+  compile errors this causes are classified wave-3 spec-migration missing-part.
+
+### Semantics to PRESERVE from the old derivation (user-ratified, do not regress)
+
+- recognition structural via service getters: `relationFacet` → never a leaf;
+  `dictFacet` → dict leaf under settings/enumerators; else standard list leaf
+- `nav:false` on decl = the ONLY opt-out
+- derivation TOTAL: authored leaves are cosmetic-override carriers only —
+  icon/label_key/order/default merge onto derived leaf BY HREF; they never
+  suppress autowire, never change routes/kinds, never rewrite placement
+- dict leaf dedupe by href; label_key ALWAYS `<module>.<table>.nav` (entity-owned,
+  never placement-owned); create leaf label `<module>.<table>.nav.create`
+- reasonCompanionFacet VERTICAL paths: `<prefix>/settings/<ownerTable>/<parentField>/reasons|reason_graphs` (TIC-26)
+- creates are popover-only: `sidebar:false`, derived id `<table>-create`
+- createFormFields exclusion: audited/managed/kind/hidden/uid/version never client-supplied
+- entity routes appended to rootRoutes when missing (list + create with page_props.form)
+
+### Target transformation (parent B3 verbatim shape)
+
+```
+settings
+├─ enumerators
+│  └─ dict leaves
+└─ sequences
+```
+
+- standard operational leaves: into `default_operational_group` group when
+  declared (authored root-level group, already validator-enforced), else
+  materialize reserved `operational_area` group — self-rooted modules only;
+  shared-system modules omit (owner folder is the container)
+- EntityMeta.navigation.group_path (core, additive) overrides placement when present
+- recursive merge: find authored leaves by href ANYWHERE in tree; preserve
+  authored placement; merge only cosmetics; never duplicate derived leaf when
+  authored override exists; materialize missing virtual groups deterministically
+- labels: settings → `<module>.settings.nav.label`; enumerators → shared
+  `app.nav.enumerators`; operational_area fallback → shared `app.nav.groups.operational_area`;
+  authored custom group `<id>` → `<module>.nav.groups.<id>` by convention unless authored
+- groups in emitted tree are HREFLESS with `children`; kind discrimination is
+  STRUCTURAL at runtime (children presence = group — the validator contract)
+
+### Operational gotchas learned THIS session (do not rediscover)
+
+- sdk test files are CRLF: node literal multi-line replaces fail SILENTLY —
+  use regex with `?
+` or the edit tool, and VERIFY the replace count
+- sdk `pnpm test` = check:standards + vitest run — NO typecheck gate;
+  `pnpm build` = tsc. Full vitest suite ~85s (http-server tests dominate) —
+  prefer targeted file runs while iterating, full suite before commit
+- FLAKE CANDIDATE: one unnamed test failed once in a full run turn 3, never
+  reproduced — re-run once before assuming a new failure is yours
+- consumers read dist NOT src: after sdk compiles clean, `pnpm build` in sdk
+  is mandatory before downstream typechecks mean anything
+- extJsonStringify MUST come from `@primebrick/sdk` in US services (no direct
+  @primebrick/core dependency there)
+- the badge/zinc debt and ai-type convergence are DONE — do not re-litigate
+
+### Sequence of remaining turns after B3-sdk
+
+1. B3 sdk derivation/merge (this brief) → sdk build green
+2. task 4 DAL contribution shape (`sibling_id` → `group_path:["settings"]` in
+   dal/src/builtin/sequence-decl.ts) — zero new deps, seam stays globalThis;
+   the DAL RED spec test/builtin-sequence-nav.test.ts flips
+3. then child 02 closes → BE/US wave 03 (child plan)
+
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
 ## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
