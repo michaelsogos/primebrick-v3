@@ -13,10 +13,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
 | `primebrick-fe-v3/docs/ai/workflow.md:9-15` | workflow re-read every turn | mandatory gate |
-| `primebrick-fe-v3/docs/ai/workflow.md:84-107` | TIC empirical; final persistent specs only | this child writes only final RED specs |
+| `primebrick-fe-v3/docs/ai/workflow.md:102-149` | TIC empirical; final persistent specs only | this child writes only final RED specs |
 | `primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-38` | headed browser, final specs only | governs the E2E spec |
 | `primebrick-fe-v3/docs/ai/e2e-testid-convention.md:23-58` | semantic testids, no text/CSS locators | governs locators |
-| `primebrick-fe-v3/docs/ai/workflow.md:109-123` | E2E docs pre-read mandatory; 5s budget non-negotiable | rows 4-5 extend the persistent cascade spec, no probes |
+| `primebrick-fe-v3/docs/ai/workflow.md:134-149` | E2E docs pre-read mandatory; 5s budget non-negotiable | rows 4-5 extend the persistent cascade spec, no probes |
 | `primebrick-fe-v3/docs/ai/e2e-browser-session.md:78-99` | evidence over sleeps; hydration gate before interaction | reuse `waitHydrated` and bounded waits exactly |
 | `primebrick-fe-v3/docs/ai/e2e-test-users.md:24-42` | tests authenticate only as ephemeral E2E actors | favorites seeding stays inside the per-run actor |
 | `primebrick-fe-v3/docs/gitflow.md:34-70` | audit clean; one local work branch; bases merge-only | FE/workspace audits clean, then `feature/nav-virtual-groups-red-specs` opened in both |
@@ -26,7 +26,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:122-136` | `/api/v1/modules` is the single discovery document | spec assertions remain end-user anatomy over that real payload |
 | `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:165` | nav link with surviving children stays a group header | recursive group rows must never become href-bearing leaves |
 | `feature-nav-virtual-groups-redesign.md:543-554` | parent Part C rows 4-5 exact expectations | T4/T5 encode favorites path reproduction and breadcrumb/sidebar anatomy verbatim |
-| `feature-nav-virtual-groups-01-red-specs.md:109-117` | dossier exact next actions are ordered and bounded | resume begins at row 4, then row 5, then ledger/commit |
+| `feature-nav-virtual-groups-01-red-specs.md:124-132` | dossier exact next actions are ordered and bounded | resume begins at row 4, then row 5, then ledger/commit |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -37,6 +37,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | note | serial-mode friction documented | — | full-file run executes T1 only (serial: T2/T3 skip after first failure) — signatures captured via per-test -g runs; consider independent parallelism when coverage extends | — |
 | 2026-12-05 resume | `gitflow audit` FE + workspace; open `feature/nav-virtual-groups-red-specs` in both | ✅ clean branches | both audits clean on develop before branch creation; both working trees clean; no orphan/unexpected work branch | fill receipts, then extend T4/T5 only |
 | 2026-12-05 resume | DOC RECEIPTS refresh | ✅ gate satisfied | workflow/e2e/test-user/gitflow/app-shell/module-navigation/parent rows 4-5 re-read and cited above | write row-4 favorites coverage |
+| 2026-12-05 branch repair | user-approved `gitflow finish workflow-resume-vocabulary` in 7 repos; reopen FE nav branch | ✅ branch topology reconciled | all 7 docs branches merged into develop, pushed, deleted local+remote; all audits clean; FE `feature/nav-virtual-groups-red-specs` recreated from develop and pushed; workspace nav branch unchanged; dev stack verified running | reconcile receipt citations, then write row-4 favorites coverage |
+| 2026-12-05 receipt repair | DOC RECEIPTS line-citation reconciliation | ✅ gate refreshed | line citations corrected after the approved workflow-vocabulary insertion moved workflow sections; no semantic change to the governing docs or plan scope | write row-4 favorites coverage |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. The parent is the sole semantic authority. Do not re-decide architecture here.
 
