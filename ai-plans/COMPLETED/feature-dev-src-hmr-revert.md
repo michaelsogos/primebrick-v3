@@ -50,3 +50,6 @@ revert to src-alias, delete the whole chain.
 - 2026-12-04 prova del 9 part 1: fresh FE boot — first probe `/` → **http=200** (21.5s cold transform, the accepted old-world cost), ZERO SSR errors, no depth failures, no optimizer restart. 5 zombie watchers from pre-revert boots found and killed (agent-owned orphans). Static spec GREEN 1.1s.
 - 2026-12-04 warning triage: `fetch eagerly during SSR` + `session-expired dialog` messages are PRE-EXISTING (identical in 19:06-19:11 pre-revert logs), unauthenticated-probe behavior, non-fatal — separate-plan candidate, not this slice.
 - 2026-12-04 prova del 9 part 2: dialog-strip-geometry spec GREEN in the reverted world — first run measured cold-transform compilation (doctrine-predicted, no SSR errors in log), warm rerun **1 passed (15.4s)**. End-user evidence: full login → dict page → row creation → delete dialog → strip geometry inside box, all through src-aliased libs with native HMR.
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: empirical in-tree evidence 2026-12-05: vite.config src aliases present (26 alias refs), ui watch.mjs absent, develop carries the merged work — task 6 outcome proven even though the ledger ceremony was never closed. ARCHIVED.

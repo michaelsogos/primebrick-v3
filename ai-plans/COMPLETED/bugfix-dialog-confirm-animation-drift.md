@@ -26,7 +26,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-05 | TIC investigation | ROOT CAUSE | confirm host instantiates `{#if req}`/`open={true}` — destroyed synchronously on settle; export host always-mounted | spec RED |
 
-## Status: 🟢 DONE — Plan date: 2026-12-05 02:10 UTC
+## Status: 🟢 DONE (reconciled 2026-12-05)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -59,3 +59,6 @@ overlay/geometry work plausibly changed what the eye catches.
 | 2026-12-05 | mid-fix anomaly owned | script edit silent-fail | handler function non inserita (anchor mismatch) → ReferenceError opening rotta — intercettata da spec fallita a linea 83 + vite log; fix esplicito | GREEN |
 | 2026-12-05 | playwright dialog-confirm-animation | GREEN 1 passed (13.0s) | dialog sopravvive la finestra exit poi esce pulito | regression |
 | 2026-12-05 | playwright entity-op-confirm-gate | GREEN 8 passed (56.4s) | cancel zero-requests, confirm exactly-one, bulk/restore intatti — state machine change senza regressioni | ledger+commit |
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: closed+finished 2026-12-05: confirmOpen separation + onOpenChangeComplete teardown; spec RED samples=0 pre-fix, GREEN post; regression gate 8/8. ARCHIVED.

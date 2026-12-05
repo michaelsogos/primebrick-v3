@@ -52,7 +52,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2025-12-14 turn-4 | prova del 9 + regression | END-USER VERIFIED | probes 200 with log ending clean at vite-ready — zero noise lines; ANSI proof cat -v: `^[[94m` blue ts, level colors, `^[[95m[fe^[[35m#3.6.6` magenta tag col-26; dialog-strip-geometry GREEN 1 passed (12.6s) — real session flow unbroken | commit+push done (core, fe) |
 | 2025-12-14 turn-4 | gates | all green | svelte-check 0 err 8733 files, lint clean, check-standards clean [profile=fe] | — |
 
-## Status: 🟠 WIP — Plan date: 2025-12-14
+## Status: 🟢 DONE (reconciled 2026-12-05)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -161,3 +161,6 @@ Receipts:
 - GREEN: 4 passed (37.7s) — zero unhandled errors in full crawl.
 - Prova del 9: /system/settings/migrations renders real durations (52 ms, 6 ms, 0 ms) — the previously crashing page now serves its table.
 - typecheck: 0 errors/0 warnings; check-stringify clean.
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: all slices verified in-session 2026-12-05: A (SSR noise), B1 (token-refresh classification), C (optimizeDeps census+pinning incl. nested-form correction), bigint consumer-boundary fix — spec boot-log-quality 4/4 green repeatedly, prova del 9 on canonical log. Status was stale WIP. ARCHIVED.

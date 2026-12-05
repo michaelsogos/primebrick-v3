@@ -52,3 +52,6 @@ the box itself is fine — exactly matching user observation.
 - prova del 9 END-USER confermata dall'utente sulla dialog congelata live: strip allineata, fix funziona (freeze patch revertita, spec pulita).
 
 - 2026-12-04 re-verifica post-merge: branches canonicali `feature/dialog-grid-geometry-verification` create prima di ogni azione in FE+UI. Spec non eseguibile perché `pnpm run dev` si ferma al predev hard gate: `svelte-check` riporta 9 errori implicit-any su snippet `child({ props })` in 5 file. Per `docs/ai/e2e-environments.md` e `dev-server.md` non è consentito bypassare né dev né preview/build. STOP anomalia: nessun componente modificato.
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: empirical in-tree evidence 2026-12-05: ui develop carries the grid-track constraint + zero-gap commits (merged via orphan branch closure today), fe spec dialog-strip-geometry.spec.ts present. Work landed though ledger rows were never flipped. ARCHIVED.

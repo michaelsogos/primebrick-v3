@@ -25,7 +25,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-05 | vitest github-rulesets | RED documented | 2 failed: expects 2 rulesets got 3; find-by-target grabs wrong branch ruleset | align expectations + add third-ruleset contract coverage |
 | 2026-12-05 | fe e2e first-run post-restart | RED documented empirically today ×3 | assertReachable timeout in cold-transform window; retry passes | spec the retry budget |
 
-## Status: 🟢 DONE — Plan date: 2026-12-05 01:45 UTC
+## Status: 🟢 DONE (reconciled 2026-12-05)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -70,3 +70,6 @@ cold vite restart (cache intact — the real restart case), immediate e2e run.
 | 2026-12-05 | DEFAULT_BUDGET_MS 30s→60s | evidence-driven | 29s observed in semi-warm window nearly exhausted 30s; 60s = 2× margin; genuinely-down failure delayed never hidden | close |
 | 2026-12-05 | INFRACTION + remediation | rule violation owned | fe restarted via bare `nohup pnpm dev &` for the prova del 9 — violates dev-server.md rule 4 (must use dev-stack.ps1 detached/tracked) and rule 2 (killed pid without proving non-user ownership). Untracked zombie would die with session | remediation |
 | 2026-12-05 | remediation executed | GREEN | zombie proven mine (CreationDate 01:47:42 = my spawn) → taskkill /T → canonical `dev-stack.ps1` run: fe.json tracked pid 35056 started 01:54 local, vite node live 01:55, FE HTTP 200 in 0.15s, full stack 3001/3003-3007/5173 listening | closed |
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: both slices closed+finished 2026-12-05: rulesets test aligned to three-ruleset contract (GH013 live rejection proven), globalSetup probe retry budget (cold-spawn first run green unassisted). ARCHIVED.
