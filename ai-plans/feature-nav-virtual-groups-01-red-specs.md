@@ -47,3 +47,78 @@ Required parent reading before work:
 - Part D (end-user acceptance).
 | 2026-12-05 02:45 UTC | fresh RED baseline on current develop — full spec run + per-test signature capture | ✅ 3/3 valid RED signatures | T1 line 48: root ordering — last root is "CRM" not "System" (true target-behavior failure, same signature as 12-04 = stable). T2 line 76: element not found — recursive Enumeratori cascade structure absent today. T3 line 89: click timeout — System owner-folder composition absent today. All three fail for the RIGHT reason on current develop | extend coverage rows 4-5 (favorites, breadcrumb/sidebar), then tasks 3-4 |
 | note | serial-mode friction documented | — | full-file run executes T1 only (serial: T2/T3 skip after first failure) — signatures captured via per-test -g runs; consider independent parallelism when coverage extends | — |
+
+---
+
+# 📦 RESUMPTION DOSSIER (2026-12-05) — read this FIRST, it exists to make restart cheap
+
+> Written after the user ratified: "ogni nuova sessione è debito certo". This
+> dossier is the anti-debt artifact: decisions never re-asked, technical facts
+> never re-derived, recipes never re-discovered. If you are a fresh session,
+> you start executing within minutes — no re-investigation of what is written here.
+
+## 1. DECISION REGISTER — ratified, NEVER re-open
+
+| # | decision | source |
+|---|---|---|
+| D1 | `part_of` stays but does NOT mean self-root-per-service; strict root ownership; semantics in parent Part A — read parent §A1+ before any contract work | parent plan, user-ratified in original thread |
+| D2 | RED-first absolute: child 01 completes ALL spec coverage BEFORE any implementation anywhere. Waves strictly sequential 01→02→03→04, no parallelism | parent plan structure |
+| D3 | `nav-virtual-groups-cascade.spec.ts` STAYS committed on develop (swept into no-console-standard merge, user ruled no history rewrite) — resume by EDITING it in place | parent §Orphan-spec-note, 2025-12-14 |
+| D4 | specs in this child encode end-user anatomy only — no implementation hints in assertions; failure must be for target-behavior absence | task 5 ledger |
+| D5 | launcher interaction model: `.click()` on root rows, `.hover()` on group rows to open next cascade column (NOT click) — the committed spec's working mechanics | cascade spec lines 50/73 |
+| D6 | test lang is Italian: `sessionStorage pb.lang=it-IT` in init script — labels asserted in Italian (`Gestione Clienti`, `Enumeratori`, `Impostazioni Globali`) | cascade spec beforeEach |
+| D7 | RED signatures are captured per-test with `-g` runs — serial mode skips T2/T3 after T1 fails; never treat "did not run" as evidence | 2026-12-05 ledger |
+
+## 2. TECHNICAL MAP — verified facts with locations
+
+### Launcher spec machinery (all in the committed cascade spec — reuse, don't reinvent)
+- `launcherRows(page, col)` — rows of cascade column `col` inside `[data-testid="app-launcher-panel"]` via `[data-launcher-col] [data-launcher-row]`
+- `openLauncher(page)` — clicks `app-launcher-trigger`, waits panel visible
+- `waitHydrated(page, href)` — hydration gate: sidebar `a[href]` visible before interacting (the 12-04 race fix — MANDATORY pattern)
+- `loginAsTestAdmin` from `./helpers/admin-login`; `WAIT_BUDGET_MS` from `./helpers/wait-budget`
+
+### Existing spec inventory (fe/src/e2e)
+| file | covers today | row-4/5 relevance |
+|---|---|---|
+| nav-virtual-groups-cascade.spec.ts | T1 CRM anatomy (line 38), T2 enum cascade (69), T3 System composition (85) — serial mode | EXTEND HERE for rows 4-5 |
+| nav-popover-creates.spec.ts | create leaves popover-only + sidebar exclusion, ordering vs list leaves | task 3 updates expectations per row 6 |
+| nav-leaf-ordering.spec.ts | pinned+alphabetical in sibling menus + launcher coherence (3 tests) | task 3 updates per row 7 |
+| host-chrome-favorites.spec.ts | star roundtrip: PUT fires, persists across reload, LISTS IN LAUNCHER (line 90) | **the favorites seeding machinery for row 4 ALREADY EXISTS — read this spec's star flow before writing row-4 coverage** |
+
+### Backend/contract landscape (for task 4 + wave 02-03 orientation)
+- `/api/v1/modules` — the single discovery document the launcher consumes (module-navigation.mdx:122)
+- `primebrick-be-v3/src/modules/system/module-discovery.service.ts` — discovery composition point (+ tests in `__tests__/`) — validator enforcement lands in wave 02/03, contract RED specs belong to task 4
+- canonical doc: `primebrick-be-v3/docs/dev-guide/module-navigation.mdx` — lines 37/48/77/122 cited in parent receipts
+
+### Current develop behavior (the RED reality, fresh 2026-12-05)
+- root ordering: `CRM` is LAST root today; target: `System` last (T1 line 48 fails)
+- recursive `Enumeratori` cascade: ABSENT (T2 line 76 element not found)
+- System owner-folder composition (`Gestione Processi`, single `Impostazioni Globali`): ABSENT (T3 line 89 click timeout)
+
+## 3. OPERATIONAL RECIPES — the expensive lessons, prepaid
+
+1. **dev-server lifecycle**: NEVER bare `nohup`/`pnpm dev &` — canonical:
+   `powershell -ExecutionPolicy Bypass -File primebrick-workspace/scripts/dev-stack.ps1`
+   (idempotent, tracked in `temp/dev/*.json`; violations recorded in test-infra-hardening plan)
+2. **playwright run anatomy**: every invocation pays globalSetup+teardown (~15s: actors minted/destroyed, fake Brevo) — batch assertions into fewer runs
+3. **probe resilience**: globalSetup reachability now has 60s retry budget (post-restart cold windows absorbed) — if a first run still fails on reachability beyond that, the stack is genuinely down: check `dev-stack.ps1` status, don't retry blindly
+4. **capturing RED signatures**: `npx playwright test <file> -g "<test-name-fragment>" --reporter=line` per test — serial-mode skip makes full-file runs useless beyond the first failure
+5. **commits**: explicit file lists, NEVER `git add src/` sweeps — that's how this spec ended up in an unrelated branch (D3 origin story)
+6. **gitflow**: one work branch per repo locally — physical pre-commit enforcement now live; finish via `bun ../primebrick-v3-sdk/tools/gitflow.ts finish <name>`; plan files commit in workspace on THEIR OWN branch
+
+## 4. EXACT NEXT ACTIONS — ordered, bounded
+
+1. **read parent Part C rows 4-5** (lines 543-554) + this dossier — nothing else
+2. **row 4 favorites coverage**: read `host-chrome-favorites.spec.ts:90` star roundtrip for the seeding mechanics; write cascade T4: favorite `Tipi cliente` + one operational leaf → assert `Preferiti` reproduces full source path with merged ancestors; terminal-leaf navigation; remove-affordance only on terminal leaves; orphan hidden
+3. **row 5 breadcrumb/sidebar coverage**: write cascade T5 on `/crm/settings/customer_types`: combo-select segments `CRM/Impostazioni/Enumeratori/Tipi cliente`, group items resolve to default visible descendant (no href on group), sidebar trigger exactly `CRM / Impostazioni`, Collegamenti terminal-only, zero create leaves
+4. **run T4/T5 with `-g` → capture exact RED signatures in this ledger** (they will fail — target anatomy absent — record WHAT is absent precisely)
+5. **task 3**: update nav-popover-creates + nav-leaf-ordering expectations per rows 6-7 (CRM group order `Gestione Clienti/Contatti/Indirizzi` + Impostazioni last; `Area operativa` absent in CRM; sequences last)
+6. **task 4**: contract-level RED specs — locations: sdk validators, dal-pg builtin sequences shape, be module-discovery — read parent rows 563-573 verbatim first
+7. ledger + commit each increment — never batch past step 6 of the protocol
+
+## 5. KNOWN TRAPS (discovered across sessions — do not rediscover)
+
+- wire integers arrive as **bigint** at runtime (ext-json codec by design) — arithmetic on wire values throws; coerce `Number()` at consumer boundary (nav-ordering.ts doctrine, user-ratified 2026-11-27)
+- confirm dialogs: never instantiate `{#if req}`-style born-open — use always-mounted reactive open (dialog-confirm-animation-drift, archived plan has full anatomy)
+- HMR cold windows: after restart vite may take 30-70s to first-200 — not a crash, don't kill anything
+- vite optimizeDeps: ui-only deps need nested form `'@primebrick/ui > dep'` in include lists
