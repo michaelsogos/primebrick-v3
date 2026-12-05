@@ -11,25 +11,82 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | `primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-38` | headed final specs only | GREEN E2E/prova del 9 |
 | `primebrick-fe-v3/docs/ai/commit-verification.md:18` | typecheck alone is never verified | browser/HTTP/DB proof required |
 | `primebrick-fe-v3/docs/dev-guide/app-shell.mdx:151-159` | old shell anatomy doc | required rewrite target after behavior lands |
+| `primebrick-fe-v3/docs/ai/workflow.md:84-100` (TIC turn) | TIC is empirical — censuses file:line belong in the plan, TOC is transcription | wave-4 TIC census verified live below, zero discovery deferred |
+| `feature-nav-virtual-groups-redesign.md:513-520` (parent B5 no-copy) | duplication becomes illegal — types imported from core, local algorithms DELETED, lint rule same wave | wave-4 enforcement scope is parent-ratified, including the sdk check-standards tool addition |
+| `feature-nav-virtual-groups-03-be-us-wave.md:32` (w3-close brief) | crash `rootOfPath` is the entry point; scope B5; lint enforcement ratified; RED browser-first | verified empirically this turn — census below |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-04 10:47 UTC | plan split | ✅ encoded | child owns FE implementation, end-user GREEN and docs reconciliation | wait for child 03 |
+| 2026-12-05 turn w4-TIC | empirical resume — git/stack/crash-chain/consumer census, zero implementation | ✅ TIC complete — state verified, no assumptions | full evidence in the census section below: all 7 repos clean on `feature/nav-virtual-groups-red-specs` pushed; dev stack live (BE 3001, US 3003–3007, FE 5173 — `/api/v1/modules` 401 unauth as designed, FE 200); crash chain verified verbatim `modules-shell.svelte.ts:124-126` rootOfPath → `:133-141` flattenNavLeaves pushes groups as pseudo-leaves → `:162-170` listRoots / `:148-155` defaultLeafHref crash on `undefined.split`; core algebra verified `primebrick-v3-core/src/nav-tree.ts` exports isNavGroup/isNavLeaf/flattenNavLeaves/findNavLeafByHref/mapNavTree/filterNavTree/sortNavNodes/upsertNavLeaf/defaultNavLeaf; FE `@primebrick/core` workspace dep present (`package.json:47`); lint machinery `primebrick-v3-sdk/tools/check-standards.ts` config-gated rules via `.devin/check-standards.json`; RED specs all present in `src/e2e/` (cascade rows 1–5, popover-creates/leaf-ordering rows 6–7) | user reviews TIC + turn decomposition → PROCEED w4a |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: ⚪ TODO — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — TIC complete 2026-12-05, awaiting PROCEED on w4a — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
-| 1 | Entry gate: child 03 BE/US wave GREEN and committed/pushed | ⏳ not done | — | do not start otherwise |
-| 2 | Implement FE root projection/cascade/favorites/breadcrumb/sidebar/current-location marker exactly per parent B5 and A7–A11 | ⏳ not done | — | `primebrick-fe-v3` |
-| 3 | Update compatibility consumers listed in parent B5 “Compatibility consumers” | ⏳ not done | — | leaf-only recursive traversal everywhere |
+| 1 | Entry gate: child 03 BE/US wave GREEN and committed/pushed | ✅ done | 2026-12-05 | verified empirically in w4-TIC: BE `2b15ef8`/`0335329`, US `5c272b7`/`6c11cc1`, all repos clean+pushed; child-03 ledger w3-close |
+| 2 | Implement FE root projection/cascade/favorites/breadcrumb/sidebar/current-location marker exactly per parent B5 and A7–A11 | ⏳ not done | — | `primebrick-fe-v3`; turn decomposition below |
+| 3 | Update compatibility consumers listed in parent B5 “Compatibility consumers” | ⏳ not done | — | leaf-only recursive traversal everywhere; census verified below |
 | 4 | Run child 01 FE E2E specs GREEN headed on the real stack | ⏳ not done | — | no headless carve-out |
 | 5 | Execute parent Part D prova del 9: browser + HTTP + DB evidence | ⏳ not done | — | end-user result, not mechanism |
 | 6 | Rewrite affected dev-guide docs and reconcile parent/child ledgers; commit + push | ⏳ not done | — | only then parent can approach completion |
 
+## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
+
+### Live crash chain (the end-user RED, user-confirmed 2026-12-05 20:20/20:48)
+
+- `primebrick-fe-v3/src/lib/shell/modules-shell.svelte.ts:124-126` — `rootOfPath(href)` does `href.split('/')` with no guard;
+- `:133-141` — `flattenNavLeaves` pushes **every node** into the leaf array (groups included, hrefless by contract) then recurses `children` — the exact crash origin: groups enter route logic as pseudo-leaves with `href === undefined`;
+- `:162-170` `listRoots` and `:148-155` `defaultLeafHref` call `rootOfPath(l.href)` on those pseudo-leaves → `TypeError: undefined.split` — the FE shell crashes on **every page**, because wave-3 BE now serves the recursive tree (the crash itself is empirical proof the recursive payload reaches the FE);
+- dead sibling-era logic also present: `isSettingsModule`/`settingsLast` (`:76-93`) match `*-settings` module ids the BE no longer emits — deletion in-wave, the settings-last semantics migrate into core `sortNavNodes` composition.
+
+### Consumer census — every nav consumer, verified
+
+| file:line | consumes | wave-4 fate |
+|---|---|---|
+| `src/lib/api-types.ts:112` | `nav_hidden?: ModuleNavLink[]` typed FLAT | recursive forest type from core — BE already emits parallel forest |
+| `src/lib/api-types.ts:115-137` | local `ModuleNavLink` redeclaration incl. retired leaf `children` | DELETED — import from `@primebrick/core` (dep present `package.json:47`) |
+| `src/lib/shell/nav-ordering.ts:18-88` | `sortNavLeaves` + `pairCreatesBeforeLists` local reimplementations | DELETED — call sites compose core `sortNavNodes` (pinned/alpha/bigint-coercion/settings-clamp/create-pairing already in), label resolution injected at call site |
+| `src/lib/shell/modules-shell.svelte.ts` | `flattenNavLeaves`/`defaultLeafHref`/`listRoots`/`rootForRoute`/`modulesForRoot` flat walkers | rewritten composing core primitives; root projection construction lands here or in a dedicated projection module |
+| `src/lib/components/sidebar/SidebarAppLauncher.svelte` (902 lines) | `:10-11` imports all four flat walkers; `:124` flatten+module-tag; `:217-224` sort+children+pair; `:384` defaultLeafHref; `:70/:517` root/trigger crash path; `:637,:751,:819,:868` four `size-1.5 rounded-full bg-primary` marker dots | the recursive cascade rewrite — biggest single surface; markers → `CircleDot`/`text-info` per parent A11 |
+| `src/lib/breadcrumb/module-breadcrumb.ts:2,69` + `src/lib/components/AppPageBreadcrumb.svelte:11,44` | hardcoded `{root}/{module}/{page}` segments | path-resolution model over the projected tree per parent B5 — group combo items resolve default visible descendant |
+| `src/lib/components/AppSidebar.svelte:6,44` | `sortNavLeaves` | core composition; `{L1}/{L2}` context + minimum collapsible sub-nav per parent A8 |
+| `src/lib/components/page-header/PageHeader.svelte:27,70` | `flattenNavLeaves` for leaf lookup | core `findNavLeafByHref`/leaf-only flatten |
+| `src/lib/navigation/access-guard.ts:3-4,39,66` | `flattenNavLeaves`+`defaultLeafHref` | core composition — leaf-only, groups never reach access logic |
+| `src/lib/navigation/page-resolver.ts:85` | `defaultLeafHref` | core `defaultNavLeaf` composition |
+| `src/lib/__tests__/nav-ordering.test.ts` | unit spec of the DELETED local sort | migrates in-wave onto the core-composed call-site seam or retires (core algebra already spec'd 34/34 in core) — decision encoded: migrate assertions onto the FE composition seam, never re-test core internals |
+
+### Legacy persistent specs — in-wave migration inventory
+
+- `src/e2e/nav-derive-crm.spec.ts` — encodes the sibling-era anatomy verbatim ("@Dict vocabularies → leaf under the settings sibling"); asserts flat sidebar leaf presence;
+- `src/e2e/job-nav-standard.spec.ts` — pins canonical entityPaths leaves; fetches `/api/v1/modules` shape directly;
+- both are currently un-runnable end-user evidence like every browser spec (the shell crashes before any assertion); they migrate in-wave AFTER the new anatomy lands, never deleted silently — same doctrine as wave-3 fixture migrations.
+
+### RED target already final (child-01, never rewrite — only GREEN)
+
+`src/e2e/nav-virtual-groups-cascade.spec.ts` encodes: `data-launcher-col`/`data-launcher-row` recursive column anatomy (depth 0–4 in favorites), `app-launcher-path` preview (`Preferiti › CRM › Impostazioni › Enumeratori › Tipi cliente`), `launcher-favorite-remove` only on terminal favorite leaves, orphan favorites hidden-but-stored, root order `Preferiti` first / `System` last, CRM groups `Gestione Clienti/Contatti/Indirizzi` + `Impostazioni` last + no `Area operativa` in CRM, create-before-list pairing inside groups, exactly-one `Impostazioni Globali`, 4-segment clickable breadcrumb combo-selects with group→default-descendant resolution, sidebar trigger exactly `CRM / Impostazioni`, `Enumeratori` as minimum collapsible sub-nav never a href, zero create links in sidebar.
+
+### Lint enforcement machinery (parent-ratified same-wave scope)
+
+`primebrick-v3-sdk/tools/check-standards.ts` — config-gated rules activate via `.devin/check-standards.json` in the consuming repo (`allowPaths`/`appliesTo`/`standards-exempt` machinery exists). The new rule bans: local redeclaration of `ModuleNavLink`/`ModuleNavGroup`/`ModuleNavNode`/`ModuleNavContribution` and local reimplementation of the core primitive names. Tool addition in sdk is **tooling, not a contract change** — parent B5 no-copy section ratifies it explicitly; activation in FE config only after migration complete (a rule firing on un-migrated code is a self-inflicted red).
+
+## Wave-4 turn decomposition (proposed — user ratifies at PROCEED)
+
+| turn | scope | exit evidence |
+|---|---|---|
+| **w4a** — types convergence + crash fix | api-types imports core nav types (flat `nav_hidden` type → recursive forest); delete `flattenNavLeaves`/`sortNavLeaves`/`pairCreatesBeforeLists` local implementations and sibling-era `settingsLast`; every consumer call site composes core primitives (leaf-only — groups never enter route/access logic → crash impossible by construction); FE renders a degenerate-but-working FLAT anatomy | FE shell loads live without crash (browser proof); typecheck+lint+unit green; launcher renders flat leaf lists |
+| **w4b** — root projection construction | virtual root tree composer per parent B5: self-root fusion, System owner-folder wrapping (`resolveModuleLabel`), `global_settings` projection labeled via `SYSTEM_SETTINGS_GROUP_LABEL_KEY`, centralized root ordering (favorites first / business alpha / System last incl. reveal mode), projection invariants (no leaf direct child of root; owner/settings clamps) | unit/component-level proof of the projection shape; browser: root column order correct, no `CRM › CRM` |
+| **w4c** — launcher recursive cascade | popover rewrite: recursive columns, max-3 viewport + horizontal scroll keeping rightmost visible, groups hrefless with go-to CTA resolving default visible descendant, hover/keyboard walk the recursive tree, hidden-forest in-place merge in reveal mode, preview path, `CircleDot`/`text-info` markers ×4 | cascade spec tests 1–3 GREEN headed |
+| **w4d** — breadcrumb path resolution | `moduleBreadcrumbSegments` rewrite: recursive path segments, clickable combo-selects of siblings, group selection → default visible descendant, no permission escalation | cascade spec test 5 breadcrumb assertions GREEN |
+| **w4e** — sidebar context + sub-nav | `{L1}/{L2}` trigger, Collegamenti terminal leaves only, minimum collapsible sub-nav, zero create links, ordering coherent | cascade spec test 5 sidebar assertions + rows 6–7 specs progress |
+| **w4f** — favorites full source path | href-only storage preserved; resolve against projected tree; synthesize ancestor chain incl. source root; merge shared ancestors; orphan hidden; remove affordance terminal-only | cascade spec test 4 GREEN |
+| **w4g** — enforcement + legacy migration + docs + prova del 9 | lint rule authored in sdk tool + activated in FE config; `nav-derive-crm`/`job-nav-standard` in-wave migration; `nav-popover-creates`/`nav-leaf-ordering` full GREEN; `app-shell.mdx` rewrite; parent Part D browser+HTTP+DB evidence; ledger reconciliation | full GREEN suite headed; parent Part D checklist complete |
+
+Sequencing rationale: w4a restores a shippable flat FE in one turn (no big-bang crash-window); the projection (w4b) is the foundation every surface consumes; surfaces then land independently; enforcement activates only on migrated code. Turns are budget-honest — each closes ledger+commit+push.
+
 ## Scope boundary
 
-No changes to core/sdk/dal/be/us contracts here unless an anomaly is first stopped, explained, and the parent plan is updated with user approval.
+No changes to core/sdk/dal/be/us contracts here unless an anomaly is first stopped, explained, and the parent plan is updated with user approval. The single parent-ratified exception: the check-standards lint RULE addition in the sdk tooling (parent B5 no-copy section) — tooling, not a wire/contract change.

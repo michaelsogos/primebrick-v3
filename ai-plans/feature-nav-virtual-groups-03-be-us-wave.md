@@ -33,16 +33,16 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: ⚪ TODO — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: ✅ DONE — wave-3 closed per ledger row w3-close; table reconciled 2026-12-05 w4-TIC (propagation debt from the budget-cut session closure) — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
 | 1 | Entry gate: child 02 contract wave GREEN and committed/pushed | ✅ done | 2026-12-05 | contract wave pushed incl. turn 5d fixes |
-| 2 | Implement BE discovery/access filtering/recursive hidden forests/translation seeding exactly per parent B4 | ⏳ not done | — | `primebrick-be-v3` |
-| 3 | Implement US CRM semantic groups/entity placement/default operational group/x7 labels exactly per parent B6 | ⏳ not done | — | `primebrick-us-v3`; no route or permission migration |
-| 4 | Verify `/api/v1/modules` HTTP shape and DB translation rows empirically | ⏳ not done | — | real stack evidence, not assumptions |
-| 5 | Run child 01 BE/US/access specs GREEN plus repo checks | ⏳ not done | — | record exact evidence |
-| 6 | Update parent ledger/tasks, commit + push each touched repo | ⏳ not done | — | stop for user review |
+| 2 | Implement BE discovery/access filtering/recursive hidden forests/translation seeding exactly per parent B4 | ✅ done | 2026-12-05 | `primebrick-be-v3` — ledger w3a–w3d: discovery recursive 444/444 `0335329`, validator kind-strict + platform_owner capability `8c13311`+sdk `934b0d6`, x7 structural translations live-seeded `2b15ef8` |
+| 3 | Implement US CRM semantic groups/entity placement/default operational group/x7 labels exactly per parent B6 | ✅ done | 2026-12-05 | absorbed into child-02 coordinated turn 5b (user-ratified option A — one sdk+dal+us seam migration): CRM_NAV recursive + `default_operational_group` + group_path meta GREEN `5c272b7`, live registry proof 2026-12-05T16:23:50Z; JH spec migration `6c11cc1` |
+| 4 | Verify `/api/v1/modules` HTTP shape and DB translation rows empirically | ✅ done | 2026-12-05 | DB rows verified in w3d prova del 9 (3 keys × 7 languages); HTTP recursive shape proven end-user by the live FE crash 20:20/20:48 — `undefined.split` inside the FE walkers is downstream of a successfully fetched recursive payload |
+| 5 | Run child 01 BE/US/access specs GREEN plus repo checks | ✅ done | 2026-12-05 | recursive access regression block 4/4 flips GREEN (w3a); full BE suite 444/444 (w3c); US CRM spec 14/14 (child-02 turn 5b); typechecks clean both repos |
+| 6 | Update parent ledger/tasks, commit + push each touched repo | ✅ done | 2026-12-05 | all repos clean+pushed on `feature/nav-virtual-groups-red-specs`; parent/child table propagation completed in w4-TIC (this reconciliation) |
 
 ## Scope boundary
 
