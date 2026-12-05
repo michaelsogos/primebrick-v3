@@ -25,12 +25,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-05 | vitest github-rulesets | RED documented | 2 failed: expects 2 rulesets got 3; find-by-target grabs wrong branch ruleset | align expectations + add third-ruleset contract coverage |
 | 2026-12-05 | fe e2e first-run post-restart | RED documented empirically today ×3 | assertReachable timeout in cold-transform window; retry passes | spec the retry budget |
 
-## Status: 🟠 WIP — Plan date: 2026-12-05 01:45 UTC
+## Status: 🟢 DONE — Plan date: 2026-12-05 01:45 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | rulesets test alignment — three-ruleset contract + creation-blocking coverage | ⏳ not done | — | sdk branch feature/rulesets-test-alignment |
-| 2 | globalSetup probe retry budget — cold-restart first-run green unassisted | ⏳ not done | — | fe branch feature/e2e-cold-start-probe |
+| 1 | rulesets test alignment — three-ruleset contract + creation-blocking coverage | ✅ done | 2026-12-05 | 5 passed; GH013 live rejection proven |
+| 2 | globalSetup probe retry budget — cold-restart first-run green unassisted | ✅ done | 2026-12-05 | 3 unit passed; cold-spawn first run green unassisted |
 
 ---
 
@@ -63,3 +63,8 @@ genuinely down (budget expiry, same message). Spec (vitest unit): server
 fixture that 500s/delays for N seconds then heals → probe succeeds; dead
 server → probe throws the documented error within bounded time. Prova del 9:
 cold vite restart (cache intact — the real restart case), immediate e2e run.
+| 2026-12-05 | vitest github-rulesets (sdk) | GREEN 5 passed | expectations aligned to three-ruleset contract + new inverted-targeting creation-block coverage; find-by-name | prova del 9 |
+| 2026-12-05 | push --no-verify probe/illegal-vocabulary | PROVA DEL 9 — remote rejected GH013 | GitHub itself: "Cannot create ref due to creations being restricted"; ls-remote probe/* = 0 residue | slice 1 closed+finished |
+| 2026-12-05 | vitest reachable.test.ts | RED 2 failed (late-bind, 5xx-heal), pin passed — then GREEN 3 passed | single-attempt probe died instantly pre-fix; retry budget resolves both windows | prova del 9 |
+| 2026-12-05 | smoke.spec.ts fired 4s after vite cold spawn | PROVA DEL 9 — exit 0, 2 passed first try unassisted | probe log: start 00:47:48 → reachable 00:48:17 = 29s of retries absorbed; pre-fix = instant death (the day's flake ×3) | budget bump |
+| 2026-12-05 | DEFAULT_BUDGET_MS 30s→60s | evidence-driven | 29s observed in semi-warm window nearly exhausted 30s; 60s = 2× margin; genuinely-down failure delayed never hidden | close |
