@@ -29,7 +29,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-ui/docs/ai/dev-server.md:67-78` | UI `dist/` is a full-build artifact; rebuild it explicitly when the type surface must observe changes | canonical type-gate repair path, no watch-mode/workaround |
 | `primebrick-v3-ui/docs/ai/docs-pipeline.md:21-24` | build-regenerated `_extracted` artifacts are part of the diff | `components.json` must be committed in the repair branch, never restored silently |
 | `feature-nav-virtual-groups-redesign.md:543-554` | parent Part C rows 4-5 exact expectations | T4/T5 encode favorites path reproduction and breadcrumb/sidebar anatomy verbatim |
-| `feature-nav-virtual-groups-01-red-specs.md:131-139` | dossier exact next actions are ordered and bounded | resume begins at row 4, then row 5, then ledger/commit |
+| `feature-nav-virtual-groups-01-red-specs.md:133-141` | dossier exact next actions are ordered and bounded | resume begins at row 4, then row 5, then ledger/commit |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -45,6 +45,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-05 T4 RED | `npx playwright test src/e2e/nav-virtual-groups-cascade.spec.ts -g "Preferiti merge shared ancestors" --reporter=line` | ✅ valid RED signature | headed run fails at `nav-virtual-groups-cascade.spec.ts:152`: expected exactly one source-root branch under `Preferiti`, received 2 — the current surface buckets the operational favorite under module `CRM` and the dict favorite under module `Impostazioni` instead of synthesizing/merging their shared source path; recursive groups are never reached | commit T4 spec, then write row-5 coverage |
 | 2026-12-05 type gate | FE `pnpm check:types` after canonical UI `pnpm build` | ✅ gate passed | first type run exposed stale ignored `@primebrick/ui/dist` (`onOpenChangeComplete` present in source, absent in generated types); canonical UI rebuild regenerated dist with zero tracked UI changes retained. FE typecheck then passed 0 errors/0 warnings. The build also proved the tracked extracted-components artifact is stale on develop; that pre-existing docs drift is outside this child scope and was not silently shipped | commit T4 increment |
 | 2026-12-05 user decision | repair UI generated-docs drift before nav resumes | ✅ scope ratified | user directive: “sistema il casino e poi procedi co nav, non si lascia indietro NIENTE” plus improve the dev docs so `dev-server.md` and `docs-pipeline.md` interlink | open governed UI repair branch; then complete T4 ledger and row-5 nav coverage |
+| 2026-12-05 UI repair | UI `pnpm build` + `pnpm check`; downstream FE `pnpm check:types` | ✅ verified | on `feature/ui-docs-pipeline-sync`: `dev-server.md` and `docs-pipeline.md` now interlink build/artifact ownership; canonical build regenerated `docs/dev-guide/_extracted/components.json` including `onOpenChangeComplete` entries; UI svelte-check 0 errors/0 warnings; downstream FE typecheck 0 errors/0 warnings | commit and finish the UI repair branch, then ledger hashes |
+| 2026-12-05 UI repair close | UI commit `e127dc2`; `gitflow finish ui-docs-pipeline-sync` | ✅ done+closed | governed merge `1d99991` pushed to develop; branch deleted local+remote; final audit clean; dev stack re-verified with FE 200 and BE 200 | resume row-5 nav coverage |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. The parent is the sole semantic authority. Do not re-decide architecture here.
 
@@ -53,12 +55,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
 | 1 | Fresh TOC gate: re-read workflow, E2E/auth/testid docs, parent plan sections A+B+C, and audit every touched repo | ✅ done | 2026-12-04 | docs re-read; FE audit clean with existing open branch |
-| 2 | Write final persistent FE E2E `src/e2e/nav-virtual-groups-cascade.spec.ts` encoding parent Part C rows 1–5 | ⏳ partial | 2026-12-04 | initial CRM/enum/System cascade coverage written; first valid RED signature captured; favorites/breadcrumb/sidebar coverage still missing |
+| 2 | Write final persistent FE E2E `src/e2e/nav-virtual-groups-cascade.spec.ts` encoding parent Part C rows 1–5 | ⏳ partial | 2026-12-05 | rows 1–4 written; row-5 breadcrumb/sidebar coverage still missing |
 | 3 | Update final persistent `nav-popover-creates.spec.ts` and `nav-leaf-ordering.spec.ts` expectations per parent Part C rows 6–7 | ⏳ not done | — | no temporary probes |
 | 4 | Write/update SDK/DAL/BE/US validator and derivation specs per parent Part C rows 8–9 | ⏳ not done | — | contract-level RED |
-| 5 | Run focused RED specs and record exact failure signatures in this ledger | ⏳ not done | — | failure must be for the right reason |
+| 5 | Run focused RED specs and record exact failure signatures in this ledger | ⏳ partial | 2026-12-05 | T1–T4 signatures captured; T5 and contract-level signatures still missing |
 | 6 | Update parent ledger/task propagation, commit + push | ⏳ not done | — | turn ends stopped for user review |
-| 7 | Repair user-directed UI generated-docs drift and interlink UI `dev-server.md`/`docs-pipeline.md` before nav resumes | ⏳ in progress | 2026-12-05 | surfaced by the T4 type gate; includes generated artifact sync, minimal doc cross-links, checks, and governed branch finish |
+| 7 | Repair user-directed UI generated-docs drift and interlink UI `dev-server.md`/`docs-pipeline.md` before nav resumes | ✅ done | 2026-12-05 | UI commit `e127dc2`; governed finish merge `1d99991`; branch deleted local+remote; audits clean; FE/BE verified 200 |
 
 ## Scope boundary
 
