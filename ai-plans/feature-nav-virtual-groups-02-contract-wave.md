@@ -38,6 +38,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | `primebrick-us-v3/docs/gitflow.md:33-54` | one open work branch; audit before work; anomalies STOP | us audit clean on `feature/nav-virtual-groups-red-specs` before running the CRM RED |
 | `primebrick-dal-v3/docs/ai/dal-testing.md:5-10` | DAL tests use Vitest against real PostgreSQL, no mocks | task 4 DAL verification will follow the real-DB contract; not needed for the SDK-only RED |
 | `primebrick-v3-sdk/docs/ai/workflow.md:102-125` | TIC is empirical; no discovery deferred to TOC | the exact RED failures are captured in the ledger before implementation begins |
+| `feature-nav-virtual-groups-redesign.md:1-606` | full parent re-read — end-user surface is the launcher popover cascade (A7/B5), sidebar stays compact (A8); waves 3-4 consumers enumerated | corrects the wrong sidebar framing; the census-driven ownership refinement is grounded in this re-read |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -57,6 +58,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 2026-12-05 turn 3 | prova del 9 — validator behavior consumer-observable | ✅ verified | the validator IS the enrollment-time behavior: 38 spec executions exercise real wire shapes through the production code path; nav-declaration.ts typechecks clean against the new core types (0 errors in file). sdk dist NOT rebuilt this turn: the 14 residual typecheck errors are ALL in derive-entity-nav/builtin-entities/docs-gen = the B3 derivation surface of the NEXT turn — running services keep the stale dist validator until wave 3 completes, which is the ratified intermediate state, not a bug | ledger + commit |
 | 2026-12-05 turn 4a | B3 doc receipts + pre-RED surface verification | 🛑 STOP — plan drift surfaced | docs re-read and receipts filled; sdk gitflow audit clean; empirical grep shows `src/http/__tests__/service-routes.test.ts` has ZERO references to `deriveEntityNav`/derivation output and there is no dedicated sdk derivation spec — contradicting resume-brief item 5 (`service-routes` as the legacy derivation spec surface). Per protocol no guessing: user must decide whether the definitive RED belongs in a new dedicated `src/http/__tests__/derive-entity-nav.test.ts` (recommended) or inside an existing spec file | user decision, then write RED only |
 | 2026-12-05 turn 4b | user correction + definitive RED execution — `cd primebrick-us-v3/crm && pnpm exec vitest run src/__tests__/nav-declaration.test.ts` | ✅ valid RED | user rejected the spec-location question: the plan already names the child-01 CRM spec as the end-user acceptance contract, so no new sdk spec file is required. Targeted run: 14 tests, 8 passed / 6 failed — validator rejects legacy `siblings`; `default_operational_group` absent; root ids are the flat `[customers,customers-create,local_addresses,local_addresses-create,customer_accounts,customer_accounts-create,customer_contacts,customer_contacts-create,customer_consents]` instead of `[customer_management,contact_management,address_management,settings]`; recursive groups and `settings.children` are absent. Exact B3 missing-part RED, not a regression | STOP after RED; implementation waits for the next explicit user turn |
+| 2026-12-05 turn 5 | TIC re-planning — tree-algebra ownership, cross-repo empirical census | ✅ re-planned | user corrections encoded: (a) end-user surface is the launcher POPOVER cascade, not the sidebar — sidebar stays compact per parent A8; (b) tree logic lands on 3 systems → core ownership is mandatory, sdk keeps only entity/facade/metadata construction. Census evidence (file:line in parent amendment): BE 4 recursive walkers, FE flattenNavLeaves in 5 seams + nav-ordering.ts pair/sort, FE api-types.ts:115-137 local ModuleNavLink duplication = live drift vector. Parent B3 amended with the ownership split; this child re-sequenced — turn 5a core nav-tree algebra (RED first) precedes turn 5b sdk derivation. Stale brief line fixed: kind discrimination is the `kind` FIELD, not children presence. No implementation file touched | user verifies re-planning, then PROCEED turn 5a core algebra |
 
 ## TURN 4+ RESUME BRIEF — B3 derivation/merge (read FIRST when resuming)
 
@@ -150,8 +152,9 @@ settings
 - labels: settings → `<module>.settings.nav.label`; enumerators → shared
   `app.nav.enumerators`; operational_area fallback → shared `app.nav.groups.operational_area`;
   authored custom group `<id>` → `<module>.nav.groups.<id>` by convention unless authored
-- groups in emitted tree are HREFLESS with `children`; kind discrimination is
-  STRUCTURAL at runtime (children presence = group — the validator contract)
+- groups in emitted tree are HREFLESS with `children`; discrimination is the
+  `kind` FIELD — `"group"` required on groups, absent/`"leaf"` on leaves
+  (core contract page-route.ts:286) — never children-presence sniffing
 
 ### Operational gotchas learned THIS session (do not rediscover)
 
@@ -169,13 +172,36 @@ settings
   @primebrick/core dependency there)
 - the badge/zinc debt and ai-type convergence are DONE — do not re-litigate
 
-### Sequence of remaining turns after B3-sdk
+### Corrected turn sequence (user-ratified re-planning 2026-12-05 turn 5)
 
-1. B3 sdk derivation/merge (this brief) → sdk build green
-2. task 4 DAL contribution shape (`sibling_id` → `group_path:["settings"]` in
-   dal/src/builtin/sequence-decl.ts) — zero new deps, seam stays globalThis;
-   the DAL RED spec test/builtin-sequence-nav.test.ts flips
-3. then child 02 closes → BE/US wave 03 (child plan)
+0. **turn 5a — core nav-tree algebra FIRST** (`primebrick-v3-core`, new
+   `src/nav-tree.ts` + RED spec `src/nav-tree.test.ts` written first):
+   pure env-neutral primitives over `ModuleNavNode[]` —
+   isNavGroup/isNavLeaf guards; flattenNavLeaves (leaf-only recursive);
+   findNavLeafByHref returning leaf + ancestor path; mapNavTree
+   structure-preserving; filterNavTree producing {visible, hidden} parallel
+   forests with surviving-descendant group survival; sortNavNodes
+   pinned/alpha recursive with structural settings-last clamp and
+   create-before-list pairing (folds FE nav-ordering.ts:18-88 semantics);
+   deterministic group materialization/insertion (ensureNavGroupPath);
+   defaultVisibleNavLeaf resolution. All needs empirically proven by the
+   census — implemented ONCE here, never re-invented in waves 3-4.
+   Then core `pnpm build` — downstream typechecks are meaningless before it.
+1. **turn 5b — sdk derivation/merge** (this brief's surface) COMPOSING the
+   core algebra: sdk keeps only construction semantics — facet recognition,
+   placement policy, href/prefix composition, label-key conventions,
+   cosmetic-merge field policy, create popover-only, builtin collision
+   boot-error. CRM RED spec flips GREEN; sdk `pnpm build`.
+2. **turn 5c — prova del 9**: the recursive nav document served by the REAL
+   running CRM service — HTTP/DB evidence read as the BE discovery consumer
+   reads it, never code introspection.
+3. task 4 DAL contribution shape (`sibling_id` → `group_path:["settings"]` in
+   dal/src/builtin/sequence-decl.ts:744-761) — zero new deps, seam stays
+   globalThis; the DAL RED spec test/builtin-sequence-nav.test.ts flips
+4. then child 02 closes → BE/US wave 03 (child plan) — wave 3 BE DELETES its
+   4 local recursive walkers in favor of core algebra; wave 4 FE deletes
+   flattenNavLeaves/sortNavLeaves/pairCreatesBeforeLists local copies and
+   converges api-types.ts nav types on core
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
@@ -185,7 +211,8 @@ settings
 |---|---|--------|------|-------|
 | 1 | Entry gate: child 01 RED specs exist, fail for right reasons, and parent ledger is propagated | ✅ done | 2026-12-05 | child 01 closed and propagated turn 1 |
 | 2 | Implement core contract exactly per parent B1: recursive nav nodes/groups, remove sibling wire shape, placement metadata, structural constants, core-owned `ModuleNavContribution` | ✅ done | 2026-12-05 turn 2 | GREEN 312/312; dist built; propagation census zero-bug |
-| 3 | Implement SDK validation/derivation/merge exactly per parent B2–B3 | 🟠 WIP | 2026-12-05 turn 4b | validator (B2, 10 rules) done + GREEN; end-user CRM RED verified (6 expected failures); derivation/merge implementation waits for explicit next turn |
+| 3a | Implement core nav-tree algebra primitives per parent B3 ownership amendment — RED spec first in `core/src/nav-tree.test.ts` | ⏳ not done | — | user-ratified re-planning turn 5; precedes row 3 derivation |
+| 3 | Implement SDK validation/derivation/merge exactly per parent B2–B3 | 🟠 WIP | 2026-12-05 turn 5 | validator (B2, 10 rules) done + GREEN; end-user CRM RED verified (6 expected failures); derivation/merge re-sequenced AFTER row 3a core algebra — sdk composes core primitives, never re-implements them |
 | 4 | Implement DAL sequence builtin contribution exactly per parent B3 “DAL boundary” | ⏳ not done | — | `primebrick-dal-v3`; no DAL↔SDK dependency |
 | 5 | Run focused contract/unit specs + typecheck/build per repo | ⏳ not done | — | GREEN only against child 01 specs |
 | 6 | Update parent ledger/tasks, commit + push each touched repo | ⏳ not done | — | stop for user review |

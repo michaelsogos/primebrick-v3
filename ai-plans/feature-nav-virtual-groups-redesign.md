@@ -70,6 +70,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 10:47 UTC | parent/child split | ✅ encoded | parent remains the only semantic authority; four execution children own RED specs, contract wave, BE/US wave, FE/GREEN/docs. Children cite parent sections rather than duplicating decisions | commit split and stop for user review |
 | 2026-12-04 11:05 UTC | child 01 propagation — first valid RED signature | ✅ recorded | final persistent FE spec written after correcting hydration race against canonical nav specs; headed run fails because current root ordering ends with `CRM`, not `System`. No production code changed | child 01 remains open for remaining RED coverage |
 | 2026-12-05 contract RED propagation | child 01 rows 1–9 complete | ✅ recorded | browser RED rows 1–7 and contract/access RED rows 8–9 are written, executed focused, ledgered, committed, and pushed. Contract commits: SDK `a1ab53f`, DAL `0426a49`, BE `e327f42`, US `9482344`; no production implementation file touched | child 02 contract wave may start only as a separate governed execution scope |
+| 2026-12-05 tree-algebra ownership refinement | user correction + cross-repo empirical census | ✅ encoded | user directive: logic landing on multiple systems belongs in core; sdk keeps only entity/facade/metadata construction. Census evidence: BE 4 separate recursive walkers (module-discovery.service.ts:118-144,196-207,173-186; access-inventory.ts:22-26), FE flattenNavLeaves consumed in 5 seams + sortNavLeaves/pairCreatesBeforeLists/settingsLast (nav-ordering.ts:18-88), FE api-types.ts:115-137 re-declares ModuleNavLink locally despite core dependency — live drift vector. Core owns the tree algebra once; BE wave-3 and FE wave-4 delete local reimplementations. B3 amended with the ownership split; child 02 re-sequenced: core algebra turn precedes sdk derivation turn | child 02 executes turn 5a core algebra first |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
@@ -331,6 +332,23 @@ Recursive merge requirements:
   - enumerators → shared `app.nav.enumerators`;
   - fallback operational area → shared `app.nav.groups.operational_area` (Italian `Area operativa`);
   - authored custom group `<id>` → `<module>.nav.groups.<id>` by convention unless explicitly provided.
+
+#### Tree algebra ownership — core primitives, sdk composition (user-ratified refinement 2026-12-05)
+
+Empirical census across the four consumers (2026-12-05, child-02 re-planning) proved the recursive tree operations are needed by THREE independent systems — sdk construction, BE access filtering/census, FE rendering — and that each today re-implements its own flat-model variant:
+
+- BE: `module-discovery.service.ts:118-144` filterNavLinks (recursive access filter), `:196-207` collectLabelKeys, `:173-186` materializeNavIcons, `access-inventory.ts:22-26` collectHrefs — four separate recursive walkers;
+- FE: `modules-shell.svelte.ts:133-140` flattenNavLeaves (consumed in 5 seams: access-guard.ts:39, PageHeader.svelte:70, SidebarAppLauncher.svelte:124, listRoots, defaultLeafHref), `nav-ordering.ts:18-88` sortNavLeaves + pairCreatesBeforeLists, `modules-shell.svelte.ts:88-95` settingsLast clamp;
+- sdk: flat scans in derive-entity-nav.ts/builtin-entities.ts that must become recursive;
+- drift evidence: the FE re-declares `ModuleNavLink` locally in `api-types.ts:115-137` (still carrying the retired leaf `children`) instead of importing core, despite `@primebrick/core` being a dependency — while the BE correctly imports through the sdk re-export chain.
+
+Therefore the wave-2 contract work is split by ownership:
+
+- **`primebrick-v3-core` owns the generic tree algebra** over `ModuleNavNode[]` as pure env-neutral functions (same doctrine as `isEntityOpEnabled`/`validateActionChrome` — core already hosts pure helpers): type guards, leaf-only flattening, recursive find-by-href with ancestor path, structure-preserving map, access filter with surviving-descendant survival producing the parallel hidden forest, pinned/alpha recursive ordering with the structural settings-last clamp and create-before-list pairing, deterministic group materialization/insertion, default-visible-descendant resolution. All needs are empirically proven today — the algorithms already exist in flat form — so the algebra is specified and implemented ONCE in wave 2, not rediscovered per wave.
+- **`primebrick-v3-sdk` owns only the construction semantics** — what derives from entities/facades/metadata: facet recognition (relation/dict/reason-companion), placement policy, href/prefix composition, label-key conventions, cosmetic-merge field policy, create popover-only semantics, builtin collision enforcement — composing the core algebra for every tree manipulation, never re-implementing it.
+- BE (wave 3) and FE (wave 4) DELETE their local re-implementations and consume the core primitives; the FE `api-types.ts` nav type duplication converges on the core contract in wave 4.
+
+The recursive merge requirements above are unchanged — this refinement decides WHERE the algorithms live, not WHAT they do.
 
 #### DAL boundary — no dependency-tree break
 
