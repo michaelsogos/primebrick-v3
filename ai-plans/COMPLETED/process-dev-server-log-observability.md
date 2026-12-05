@@ -91,3 +91,6 @@ It must initially fail because the current implementation lacks:
 - 2026-12-04 implementation iteration evidence: initial offset scanning was insufficient because `tee.exe` truncates logs; fixed by rotating current log to `<service>.prev.log` and scanning fresh boot from byte zero.
 
 - 2026-12-04 doctrine commits pushed: fe `3f9e282d` on `feature/dialog-grid-geometry-verification`; ui `802b604` on `feature/dialog-grid-geometry-verification`; be `73e4403`, us `d7e1643`, sdk `702c280`, dal `10c44f2`, core `0b7c600` on `feature/dev-server-log-observability`. Workspace tooling commit `d23b87c`.
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: empirical in-tree evidence 2026-12-05: dev-stack.mjs logs/observability commands present and used all session; doctrine applied today (canonical restart). Task 6 outcome merged. ARCHIVED.

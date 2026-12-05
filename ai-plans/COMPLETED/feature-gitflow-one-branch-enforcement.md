@@ -49,3 +49,6 @@ legitimate and never a violation. The audit's remote-branch check must align.
 | 2026-12-05 | docs/gitflow.md aligned | 7/7 repos, byte-identical passages verified pre-edit | local-hygiene semantic + physical enforcement description replaces stale origin rule | finish sweep |
 | 2026-12-05 | finish sweep | 7/7 repos closed canonical | sdk (hook+spec+tool+docs), fe/be/core/ui/us/dal (docs) — all merged --no-ff, pushed, deleted local+remote | final verification |
 | note | pre-existing anomaly NOT in scope | reported | github-rulesets.test.ts 2 failures pre-exist on pristine tree (third ruleset governed-work-branch-names live on GitHub, test expects two) — needs separate triage | user decision |
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: closed+finished 2026-12-05: pre-commit physical enforcement live, audit aligned to local-only semantic, docs aligned 7/7 repos. ARCHIVED.

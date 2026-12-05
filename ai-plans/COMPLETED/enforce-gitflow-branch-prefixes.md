@@ -46,7 +46,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-04 14:03 UTC | GitHub ruleset pilot + rollout | ✅ server-verified on 7 product repos | pilot on core rejected `test/ruleset-probe` with GH013 creation restricted and accepted `feature/ruleset-probe`; rollout applied to all 7 product repos. User corrected that workspace has no GitFlow, so `primebrick-v3` remains excluded | close governed feature branches |
 | 2026-12-04 14:20 UTC | governed branch cleanup + audit fix | ✅ complete on 7 product repos | all enforcement branches finished into develop and deleted local+remote. Finish exposed audit false positive for the `origin` HEAD symref; fixed in SDK `68f782a`, regression suite 13/13 GREEN, final SDK audit clean | preserve workspace ledger in develop and continue verification slices |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 12:05 UTC / 13:05 CET
+## Status: 🟢 DONE (reconciled 2026-12-05)
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -283,3 +283,6 @@ This is developer/operator tooling, not browser UI. The end-user proof is the ac
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+
+> **Reconciliation 2026-12-05 (empirical, plan-hygiene sweep)**: empirical live evidence 2026-12-05: push probe of probe/illegal-vocabulary rejected client-side (hook) AND server-side (GH013 creations-restricted) — both enforcement layers live; the three legacy branches were remediated in the 2026-12-05 cleanup (all repos develop+main only). ARCHIVED.
