@@ -510,6 +510,15 @@ The recursive node union is not launcher-local. Every existing nav consumer is u
 
 This is compatibility machinery required to preserve existing behavior outside the launcher while the underlying tree becomes recursive.
 
+#### No-copy enforcement (user-ratified 2026-12-05) — duplication becomes illegal, never a convention
+
+The FE today re-declares `ModuleNavLink` locally in `api-types.ts:115-137` and re-implements the tree algorithms in `modules-shell.svelte.ts`/`nav-ordering.ts` — the exact copy-paste drift vector the core algebra exists to eliminate. In wave 4 the convergence is enforced, not just performed:
+
+- the FE nav contract types are imported from `@primebrick/core` (directly or through the governed ui/sdk re-export chain) — `api-types.ts` stops declaring them;
+- `flattenNavLeaves`, `sortNavLeaves`, `pairCreatesBeforeLists` and every other tree algorithm are DELETED, not wrapped — call sites compose the core primitives (with label resolution injected at the call site, the only vertical part);
+- a lint/check-standards rule banning local re-declaration of core nav contract types (`ModuleNavLink`, `ModuleNavGroup`, `ModuleNavNode`, `ModuleNavContribution`) and local re-implementation of the core primitive names lands in the FE IN THE SAME wave — enforcement level 3 per `enforcement-over-verification.md`, so the duplication cannot regress after the migration;
+- the same rule shape applies to BE/US waves where a standards checker exists: what is vertical to a system (access predicates, label resolution, icon materialization policy) stays local; what is generic tree algebra comes from core, always.
+
 ### B6. US authoring (`primebrick-us-v3`)
 
 CRM authors semantic groups:
