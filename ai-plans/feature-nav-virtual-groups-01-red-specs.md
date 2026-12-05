@@ -28,8 +28,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-fe-v3/docs/ai/workflow.md:181-184` | a surfaced doc-vs-code divergence/doc gap is evaluated in the same turn, never carried silently | the UI generated-docs drift surfaced by the T4 type gate is repaired before nav resumes |
 | `primebrick-v3-ui/docs/ai/dev-server.md:67-78` | UI `dist/` is a full-build artifact; rebuild it explicitly when the type surface must observe changes | canonical type-gate repair path, no watch-mode/workaround |
 | `primebrick-v3-ui/docs/ai/docs-pipeline.md:21-24` | build-regenerated `_extracted` artifacts are part of the diff | `components.json` must be committed in the repair branch, never restored silently |
-| `feature-nav-virtual-groups-redesign.md:543-554` | parent Part C rows 4-5 exact expectations | T4/T5 encode favorites path reproduction and breadcrumb/sidebar anatomy verbatim |
-| `feature-nav-virtual-groups-01-red-specs.md:134-141` | dossier exact next actions are ordered and bounded | rows 4-5 are complete; resume continues at parent rows 6-7, then contract-level specs |
+| `feature-nav-virtual-groups-redesign.md:555-562` | parent Part C rows 6-7 exact expectations | popover-create and recursive ordering specs encode those expectations verbatim |
+| `feature-nav-virtual-groups-01-red-specs.md:135-140` | dossier exact next actions are ordered and bounded | rows 4-7 are complete; resume continues at parent rows 8-9 contract-level specs |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -48,6 +48,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-05 UI repair | UI `pnpm build` + `pnpm check`; downstream FE `pnpm check:types` | ✅ verified | on `feature/ui-docs-pipeline-sync`: `dev-server.md` and `docs-pipeline.md` now interlink build/artifact ownership; canonical build regenerated `docs/dev-guide/_extracted/components.json` including `onOpenChangeComplete` entries; UI svelte-check 0 errors/0 warnings; downstream FE typecheck 0 errors/0 warnings | commit and finish the UI repair branch, then ledger hashes |
 | 2026-12-05 UI repair close | UI commit `e127dc2`; `gitflow finish ui-docs-pipeline-sync` | ✅ done+closed | governed merge `1d99991` pushed to develop; branch deleted local+remote; final audit clean; dev stack re-verified with FE 200 and BE 200 | resume row-5 nav coverage |
 | 2026-12-05 T5 RED | `npx playwright test src/e2e/nav-virtual-groups-cascade.spec.ts -g "breadcrumb and sidebar follow" --reporter=line`; `pnpm exec eslint src/e2e/nav-virtual-groups-cascade.spec.ts --max-warnings=0`; `pnpm check:types` | ✅ valid RED signature + gates | user ratified dict copy: the leaf/page title is the entity display name (`Tipi cliente`), never legacy ELT list copy (`Lista Tipi cliente`); headed run fails at `nav-virtual-groups-cascade.spec.ts:215` because the breadcrumb exposes 3 clickable combo-select segments instead of the target 4 — the recursive `Enumeratori` segment is absent in the current `{root}/{module}/{page}` model; eslint clean; typecheck 0 errors/0 warnings | commit T5 spec, then update rows 6-7 specs |
+| 2026-12-05 rows 6-7 RED | focused `-g` headed runs of `nav-popover-creates.spec.ts` + `nav-leaf-ordering.spec.ts` | ✅ valid RED signatures | popover create coverage fails because col 1 has zero `Gestione Clienti` rows (expected 1/received 0); recursive sidebar coverage fails because no `Enumeratori` collapsible button exists; settings ordering receives the flat dict list (`Lista Dimensioni aziendali` … `Regole dei motivi di eliminazione`, `Sequenze`) instead of exactly [`Enumeratori`,`Sequenze`]; CRM ordering receives [`CRM`,`Impostazioni`] instead of pinned [`Gestione Clienti`,`Gestione Contatti`,`Gestione Indirizzi`]; launcher/sidebar coherence fails because the recursive `Enumeratori` launcher group is absent (expected 1/received 0); eslint clean on both specs; typecheck 0 errors/0 warnings | commit rows 6-7 specs, then write contract-level RED specs |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. The parent is the sole semantic authority. Do not re-decide architecture here.
 
@@ -57,9 +58,9 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|--------|------|-------|
 | 1 | Fresh TOC gate: re-read workflow, E2E/auth/testid docs, parent plan sections A+B+C, and audit every touched repo | ✅ done | 2026-12-04 | docs re-read; FE audit clean with existing open branch |
 | 2 | Write final persistent FE E2E `src/e2e/nav-virtual-groups-cascade.spec.ts` encoding parent Part C rows 1–5 | ✅ done | 2026-12-05 | rows 1–5 written; row-5 also encodes the user-ratified dict display-name copy (`Tipi cliente`, never legacy list copy) |
-| 3 | Update final persistent `nav-popover-creates.spec.ts` and `nav-leaf-ordering.spec.ts` expectations per parent Part C rows 6–7 | ⏳ not done | — | no temporary probes |
+| 3 | Update final persistent `nav-popover-creates.spec.ts` and `nav-leaf-ordering.spec.ts` expectations per parent Part C rows 6–7 | ✅ done | 2026-12-05 | rows 6–7 written into the persistent specs; valid RED signatures captured |
 | 4 | Write/update SDK/DAL/BE/US validator and derivation specs per parent Part C rows 8–9 | ⏳ not done | — | contract-level RED |
-| 5 | Run focused RED specs and record exact failure signatures in this ledger | ⏳ partial | 2026-12-05 | T1–T5 signatures captured; contract-level signatures still missing |
+| 5 | Run focused RED specs and record exact failure signatures in this ledger | ⏳ partial | 2026-12-05 | T1–T5 plus row 6–7 browser signatures captured; contract-level signatures still missing |
 | 6 | Update parent ledger/task propagation, commit + push | ⏳ not done | — | turn ends stopped for user review |
 | 7 | Repair user-directed UI generated-docs drift and interlink UI `dev-server.md`/`docs-pipeline.md` before nav resumes | ✅ done | 2026-12-05 | UI commit `e127dc2`; governed finish merge `1d99991`; branch deleted local+remote; audits clean; FE/BE verified 200 |
 
@@ -133,12 +134,10 @@ Required parent reading before work:
 
 ## 4. EXACT NEXT ACTIONS — ordered, bounded
 
-1. **read parent Part C rows 6-7** (lines 555-562) + this dossier — nothing else
-2. **task 3**: update `nav-popover-creates.spec.ts` expectations — creates remain popover-only, immediately precede list leaves inside their assigned group, and sidebar create links stay zero even with recursive sub-nav
-3. **task 3**: update `nav-leaf-ordering.spec.ts` expectations — pinned+alphabetical ordering inside every group; CRM group order `Gestione Clienti/Gestione Contatti/Gestione Indirizzi` with `Impostazioni` last; no `Area operativa` in CRM; sequences last; launcher/breadcrumb/sidebar coherent
-4. **run the updated row 6-7 specs with `-g` → capture exact RED signatures in this ledger** (record WHAT is absent precisely)
-5. **task 4**: contract-level RED specs — locations: sdk validators, dal-pg builtin sequences shape, be module-discovery — read parent rows 563-573 verbatim first
-6. ledger + commit each increment — never batch past step 6 of the protocol
+1. **read parent Part C rows 8-9** (lines 563-576) + this dossier — nothing else
+2. **task 4**: contract-level RED specs — locations: sdk validators, dal-pg builtin sequences shape, be module-discovery — cover rows 8-9 verbatim before any implementation
+3. **run the contract-level specs focused → capture exact RED signatures in this ledger** (record WHAT is absent precisely)
+4. ledger + commit each increment — never batch past step 6 of the protocol
 
 ## 5. KNOWN TRAPS (discovered across sessions — do not rediscover)
 
