@@ -32,6 +32,12 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | `primebrick-v3-sdk/docs/ai/commit-verification.md:8-27` | plan updated before commit; typecheck plus runtime verification required | plan ledger is updated before every B3 commit; typecheck alone is never enough |
 | `feature-nav-virtual-groups-redesign.md:311-333` | parent B3 — recursive derivation/builtin merge contract and labels | the RED spec encodes this end-user-visible tree verbatim |
 | `feature-nav-virtual-groups-02-contract-wave.md:61-157` | resume brief — exact B3 files, preserved semantics, acceptance contract, operational gotchas | bounds this turn to the sdk derivation/merge surface and prevents rediscovery drift |
+| `primebrick-us-v3/docs/ai/dev-server.md:9-39` | agent owns dev-server lifecycle; stack must survive the turn; never duplicate user-started processes | later CRM prova del 9 uses the governed detached stack, never an ephemeral duplicate |
+| `primebrick-us-v3/docs/ai/dev-server.md:59-73` | CRM dev uses bun development conditions: service src hot-reloads and external library src is watched/respawned | runtime verification can exercise sdk source through the real service while typecheck consumers still need sdk dist build |
+| `primebrick-us-v3/docs/gitflow.md:5-10` | commit implies push immediately | every us/workspace modification turn closes aligned on origin |
+| `primebrick-us-v3/docs/gitflow.md:33-54` | one open work branch; audit before work; anomalies STOP | us audit clean on `feature/nav-virtual-groups-red-specs` before running the CRM RED |
+| `primebrick-dal-v3/docs/ai/dal-testing.md:5-10` | DAL tests use Vitest against real PostgreSQL, no mocks | task 4 DAL verification will follow the real-DB contract; not needed for the SDK-only RED |
+| `primebrick-v3-sdk/docs/ai/workflow.md:102-125` | TIC is empirical; no discovery deferred to TOC | the exact RED failures are captured in the ledger before implementation begins |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -50,6 +56,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 2026-12-05 turn 3 | sdk validator migration to parent B2 — vitest | ✅ GREEN | nav-declaration spec 38/38: the 10 child-01 RED tests flip (part_of grammar, exactly-one-prefix, /system/settings reserved, global_settings reserved, siblings legacy rejection, hrefless groups accepted, group-with-href rejected, hrefless leaf rejected, default_operational_group validation, recursive default uniqueness); 3 legacy fixtures migrated to hrefless groups with identical assertions (in-wave migration, decision 5). Full suite 736/736 green, standards clean. FLAKE CANDIDATE: one unnamed test failed once in the first full run, never reproduced in the second — flagged, not investigated within this turn | prova del 9 |
 | 2026-12-05 turn 3 | prova del 9 — validator behavior consumer-observable | ✅ verified | the validator IS the enrollment-time behavior: 38 spec executions exercise real wire shapes through the production code path; nav-declaration.ts typechecks clean against the new core types (0 errors in file). sdk dist NOT rebuilt this turn: the 14 residual typecheck errors are ALL in derive-entity-nav/builtin-entities/docs-gen = the B3 derivation surface of the NEXT turn — running services keep the stale dist validator until wave 3 completes, which is the ratified intermediate state, not a bug | ledger + commit |
 | 2026-12-05 turn 4a | B3 doc receipts + pre-RED surface verification | 🛑 STOP — plan drift surfaced | docs re-read and receipts filled; sdk gitflow audit clean; empirical grep shows `src/http/__tests__/service-routes.test.ts` has ZERO references to `deriveEntityNav`/derivation output and there is no dedicated sdk derivation spec — contradicting resume-brief item 5 (`service-routes` as the legacy derivation spec surface). Per protocol no guessing: user must decide whether the definitive RED belongs in a new dedicated `src/http/__tests__/derive-entity-nav.test.ts` (recommended) or inside an existing spec file | user decision, then write RED only |
+| 2026-12-05 turn 4b | user correction + definitive RED execution — `cd primebrick-us-v3/crm && pnpm exec vitest run src/__tests__/nav-declaration.test.ts` | ✅ valid RED | user rejected the spec-location question: the plan already names the child-01 CRM spec as the end-user acceptance contract, so no new sdk spec file is required. Targeted run: 14 tests, 8 passed / 6 failed — validator rejects legacy `siblings`; `default_operational_group` absent; root ids are the flat `[customers,customers-create,local_addresses,local_addresses-create,customer_accounts,customer_accounts-create,customer_contacts,customer_contacts-create,customer_consents]` instead of `[customer_management,contact_management,address_management,settings]`; recursive groups and `settings.children` are absent. Exact B3 missing-part RED, not a regression | STOP after RED; implementation waits for the next explicit user turn |
 
 ## TURN 4+ RESUME BRIEF — B3 derivation/merge (read FIRST when resuming)
 
@@ -87,8 +94,10 @@ the full technical know-how so the next session resumes without drift.
    call site `mergeBuiltinNav(nav, schemas)`.
 4. `primebrick-v3-sdk/src/docs-gen/collect.ts` line ~80 — walks `nav.siblings`
    for census; becomes a recursive leaf-only walker.
-5. Legacy spec surface: `src/http/__tests__/service-routes.test.ts` references
-   derivation output — migrate in-wave (user decision 5).
+5. Legacy spec surface correction (user-ratified turn 4b): no sdk derivation
+   spec exists today and `src/http/__tests__/service-routes.test.ts` does NOT
+   reference derivation output. The definitive end-user RED is the child-01 CRM
+   spec below; no new sdk spec file is required before implementation.
 
 ### Acceptance contract — the CRM RED spec (child 01)
 
@@ -176,7 +185,7 @@ settings
 |---|---|--------|------|-------|
 | 1 | Entry gate: child 01 RED specs exist, fail for right reasons, and parent ledger is propagated | ✅ done | 2026-12-05 | child 01 closed and propagated turn 1 |
 | 2 | Implement core contract exactly per parent B1: recursive nav nodes/groups, remove sibling wire shape, placement metadata, structural constants, core-owned `ModuleNavContribution` | ✅ done | 2026-12-05 turn 2 | GREEN 312/312; dist built; propagation census zero-bug |
-| 3 | Implement SDK validation/derivation/merge exactly per parent B2–B3 | 🟠 WIP | 2026-12-05 turn 3 | validator (B2, 10 rules) done + GREEN; derivation/merge (B3) next turn |
+| 3 | Implement SDK validation/derivation/merge exactly per parent B2–B3 | 🟠 WIP | 2026-12-05 turn 4b | validator (B2, 10 rules) done + GREEN; end-user CRM RED verified (6 expected failures); derivation/merge implementation waits for explicit next turn |
 | 4 | Implement DAL sequence builtin contribution exactly per parent B3 “DAL boundary” | ⏳ not done | — | `primebrick-dal-v3`; no DAL↔SDK dependency |
 | 5 | Run focused contract/unit specs + typecheck/build per repo | ⏳ not done | — | GREEN only against child 01 specs |
 | 6 | Update parent ledger/tasks, commit + push each touched repo | ⏳ not done | — | stop for user review |
