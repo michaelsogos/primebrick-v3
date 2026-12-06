@@ -64,6 +64,11 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | `primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-38,78-99` (ResizeObserver turn) | headed final specs only; evidence not sleeps; hydration gate | the RED spec must reproduce the user-visible unhandled error on the real stack |
 | `primebrick-fe-v3/docs/ai/e2e-environments.md:7-27` (ResizeObserver turn) | lane-1 dev-HMR narrow loop, `--workers=1` | RED→GREEN runs are single-spec/narrow only |
 | `primebrick-fe-v3/docs/ai/commit-verification.md:8-30` (ResizeObserver turn) | commit every modification turn after typecheck + runtime proof; plan before commit | closure requires GREEN spec, real visual/browser evidence, ledger, commit+push |
+| `primebrick-fe-v3/docs/ai/workflow.md:181-201` (trigger-context-priority turn) | persistent specs only, empirical or nothing, anomalies stop | governs the sidebar trigger ellipsis-left correction |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-38,78-99` (trigger-context-priority turn) | headed final specs only; evidence not sleeps | the RED/GREEN proof must inspect the real trigger in the running shell |
+| `primebrick-fe-v3/docs/ai/e2e-testid-convention.md:23-58` (trigger-context-priority turn) | testids use component-scope/element-purpose and `getByTestId` is primary | root/context spans are semantic trigger parts; no CSS/text locator drift |
+| `primebrick-fe-v3/docs/ai/e2e-environments.md:7-27` (trigger-context-priority turn) | lane-1 dev-HMR narrow loop, max 10 tests, `--workers=1` | target and regression batches stayed within the governed dev lane |
+| `primebrick-fe-v3/docs/ai/commit-verification.md:8-32` (trigger-context-priority turn) | every modification turn commits after typecheck plus runtime verification; plan before commit | closure uses real browser evidence, gates, ledger, commit+push |
 | 2026-12-04 10:47 UTC | plan split | ✅ encoded | child owns FE implementation, end-user GREEN and docs reconciliation | wait for child 03 |
 | 2026-12-05 turn w4-TIC | empirical resume — git/stack/crash-chain/consumer census, zero implementation | ✅ TIC complete — state verified, no assumptions | full evidence in the census section below: all 7 repos clean on `feature/nav-virtual-groups-red-specs` pushed; dev stack live (BE 3001, US 3003–3007, FE 5173 — `/api/v1/modules` 401 unauth as designed, FE 200); crash chain verified verbatim `modules-shell.svelte.ts:124-126` rootOfPath → `:133-141` flattenNavLeaves pushes groups as pseudo-leaves → `:162-170` listRoots / `:148-155` defaultLeafHref crash on `undefined.split`; core algebra verified `primebrick-v3-core/src/nav-tree.ts` exports isNavGroup/isNavLeaf/flattenNavLeaves/findNavLeafByHref/mapNavTree/filterNavTree/sortNavNodes/upsertNavLeaf/defaultNavLeaf; FE `@primebrick/core` workspace dep present (`package.json:47`); lint machinery `primebrick-v3-sdk/tools/check-standards.ts` config-gated rules via `.devin/check-standards.json`; RED specs all present in `src/e2e/` (cascade rows 1–5, popover-creates/leaf-ordering rows 6–7) | user reviews TIC + turn decomposition → PROCEED w4a |
 | 2026-12-05 turn w4a-open | definitive RED written first + executed headed — `npx playwright test src/e2e/nav-shell-boot.spec.ts` | ✅ valid RED signature | new final persistent era-invariant boot spec fails at `:44` — sidebar renders zero terminal leaf links. End-user crash evidence captured verbatim in the error context: **"Errore non gestito — Cannot read properties of undefined (reading 'split')"** in `sidebar-group-content.svelte ← AppSidebar.svelte ← AppShell.svelte`; sidebar Collegamenti dead-empty, launcher trigger degraded to fallback "Sistema / Modulo". The spec encodes only what no anatomy evolution may break (boot, terminal leaf links, launcher opens, leaf navigation, zero pageerrors) | implement w4a types convergence + crash fix |
@@ -100,6 +105,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 15 | shared recursive nav path seam (`nav-paths`) | ✅ done | 2026-12-06 | RED import failure → implementation → unit GREEN 6/6; static gates clean; seam is now consumed by breadcrumb, root-default resolution, trigger context, and sidebar |
 | 16 | w4g legacy specs/docs reconciliation, including `nav-derive-crm` flat-sidebar assumptions and `app-shell.mdx` | ⏳ not done | — | deliberately not absorbed into w4d/e to avoid scope drift |
 | 17 | enum navigation must not surface unhandled `ResizeObserver loop completed with undelivered notifications` | 🟥 blocked — RED not reproduced | 2026-12-06 | user screenshot proves launcher open on `/crm/settings/sequences`; persistent diagnostic spec covers sidebar and popover enum interaction at 1024×550 but remains GREEN, so implementation is forbidden until the exact timing/trigger is user-clarified |
+| 18 | sidebar application trigger must preserve the `{group}` context and ellipsize the root/module side first | ✅ closed end-user — FE `f3835912` | 2026-12-06 | RED `app-launcher-trigger-context` absent; implementation splits root/separator/group so the group is independently measurable and non-shrinking, while the root yields first with left ellipsis; GREEN target spec 1/1, cascade 7/7, adjacent regressions 8/8, gates clean; visual proof shows `…a / Gestione Processi` with the group complete |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -1004,3 +1010,16 @@ No assertion in the w4d/w4e RED spec was weakened. The only cascade-spec diff ad
 - Covered end-user interactions: enum navigation through sidebar, launcher cascade interaction from `/crm/settings/sequences`, viewport 1024×550 matching the user screenshot.
 - Both executions remained GREEN with `pageErrors=[]` and no `vite-error-overlay`; therefore the user-reported failure is real but not yet deterministically reproduced in the governed browser lane.
 - No implementation was attempted. Awaiting exact timing in the interaction sequence before any fix.
+
+---
+
+## Sidebar trigger context priority — closure evidence (2026-12-06)
+
+- RED exact before implementation: `app-launcher-trigger-context` not found on `/system/job/job_schedules`; the trigger was one indivisible right-truncated label.
+- Implementation boundary: FE-only `SidebarAppLauncher.svelte`; no route/nav projection/favorites/permission changes.
+- End-user GREEN this session: `nav-sidebar-trigger-context.spec.ts` 1/1 after every implementation refinement, including final separator whitespace correction.
+- Regression evidence this session: cascade canon 7/7 with `--grep-invert "Preferiti merge"`; adjacent specs `nav-leaf-ordering`, `nav-popover-creates`, `nav-shell-boot`, `nav-resize-observer` 8/8.
+- Static gates final: `svelte-check` 0/0, `check:standards` clean, eslint clean.
+- Prova del 9 visual: persistent attachment `sidebar-trigger-context-priority-visual-evidence`, final artifact hash `f282d4640264e442af761b7b08a96924bcbf7314.png`, physically inspected: `…a / Gestione Processi`; the group is complete, the root is left-ellipsed, separator spacing is visually correct.
+- Protocol anomaly honestly retained: first RED execution happened before receipts because a workspace-plan update command ran in the FE cwd; corrected before implementation.
+- FE commit: `f3835912`.
