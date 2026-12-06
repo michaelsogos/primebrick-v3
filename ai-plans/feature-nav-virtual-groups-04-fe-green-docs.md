@@ -507,3 +507,7 @@ Census outcome — the exact-match rule proves itself: **system.migrations.nav**
 ### w4c2b enforcement step-1 (2027-01-02): runtime detection of illegal redundant seeds
 
 Composition pass ora computa il default SEMPRE e rileva seed==composed → errore strutturato nel log BE ("ILLEGAL redundant seed — delete the seed"). Typecheck pulito. ONESTÀ: questo è detection/verification, NON enforcement costruttivo puro — il gate duro (bloccante a seed-time/test-time) resta design aperto dell'utente: service-test vs lint vs boot-validation. Margini sessione esauriti davvero ora.
+
+### w4c2b census illegals (2027-01-02): ZERO semi illegali — sistema pulito
+
+Scan exact-match cross-schema (crm/system/job/ai/emailsender): unico hit `job.jobs.nav|it-IT|"Pianificazioni"` = FALSO POSITIVO per costruzione — matcha il plurale di `job_schedule` (entità DIVERSA), la propria chiave `job.entities.job.plural` non esiste neppure, e jobs è list entity (default sarebbe prefix+plural, quindi bare-plural è drift authored valido). VERDETTO: zero seed illegali ovunque — le cleanup migration hanno già bonificato tutto. DESIGN INPUT per il gate duro: il match DEVE essere entity-exact (plural della PROPRIA entità via route census entity+kind), mai any-plural — e serve la mappa kind per distinguere bare(ddict)=illegale vs bare(list)=drift valido. Gate duro: implementazione rinviata a sessione fresca per budget — il census pulito significa che andrà verde subito, ma va costruito governed.
