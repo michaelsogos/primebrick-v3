@@ -85,7 +85,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 4 | Run child 01 FE E2E specs GREEN headed on the real stack | ⏳ not done | — | no headless carve-out |
 | 5 | Execute parent Part D prova del 9: browser + HTTP + DB evidence | ⏳ not done | — | end-user result, not mechanism |
 | 6 | Rewrite affected dev-guide docs and reconcile parent/child ledgers; commit + push | ⏳ not done | — | only then parent can approach completion |
-| 7 | w4c2c hard gate: enforce that authored `.nav` seeds can never duplicate the composed entity/kind default | ⏳ partial | 2026-12-06 | TIC opened; entity-exact/kind-aware inputs ratified by w4c2b census; enrollment-only design ratified in plan; RED spec pending |
+| 7 | w4c2c hard gate: enforce that authored `.nav` seeds can never duplicate the composed entity/kind default | ✅ closed end-user | 2026-12-06 | RED persistent spec failed exactly because illegal list/dict seeds registered (`registered=true`); implementation rejects before persistence at `service.register`; GREEN 4/4 plus targeted regression 58/58; SDK application-ack regression RED then GREEN, full SDK 741/741; real-stack proof with temporary illegal `ai.ai_models.nav` showed exact `REDUNDANT_NAV_SEED` reason and no registry persistence, positive control registered after cleanup |
 | 8 | w4c2d launcher header anti-flick regression: popover header must always occupy two lines, including empty href state | ✅ done | 2026-12-06 | RED proved 49→33px collapse; fixed NBSP occupancy + restored code invariant comment; GREEN 49→49px, mono row 17px; typecheck clean |
 | 9 | w4c2e list-prefix copy: Italian composed list labels must read `Elenco …` instead of `Lista …` | ✅ done | 2026-12-06 | RED `Lista Clienti` → GREEN `Elenco Clienti`; new signed BE patch applied; DB/Redis/browser proof ledgered |
 
@@ -620,6 +620,37 @@ Empirical findings:
 - **Runtime composition detection** stays as a second net but must not remain the primary mechanism.
 
 **Spec-first acceptance contract (end-user result):** a poisonous redundant seed introduced by a migration/manual SQL cannot pass service registration and become part of the registered system; legitimate authored drift such as `job.jobs.nav = "Pianificazioni"` remains visible and legal. Editor/API writes are outside w4c2c scope. The persistent spec must fail RED before implementation because the enrollment checkpoint is currently absent.
+
+### w4c2c implementation-time TIC addendum — NATS ack collision and performance budget (2026-12-06)
+
+| doc/plan receipt | normative fact | consequence |
+|---|---|---|
+| `primebrick-workspace/ai-plans/COMPLETED/ai-ownership-migration-and-nats-transport.md:49` | B22 ratified a clean application ack `{registered:false,error}` for rejected `service.register` payloads | the SDK must deliver that payload to the registrar as an application result, not reclassify it as transport failure |
+| `primebrick-workspace/ai-plans/COMPLETED/ai-ownership-migration-and-nats-transport.md:39` | expected denials use discriminated application results, “no error envelope for expected denials” | application-level negative outcomes and infrastructure error envelopes are separate contracts |
+| `primebrick-v3-sdk/docs/dev-guide/service-registration.mdx:41-44` | registrar retries until the BE acks `{registered:true}`; missing/negative ack means no heartbeats | the negative ack must remain visible enough to diagnose why heartbeats never start |
+| `primebrick-v3-sdk/src/nats/nats-routes.ts:205-207` | current `isReplyError` treats any object with an `error` property as infrastructure failure | empirical bug: `{registered:false,error:string}` becomes `undefined: undefined` in the service log |
+| `primebrick-v3-sdk/src/service/__tests__/service-registrar.test.ts:98-108` | existing test already feeds a negative application ack but only asserts retry count | the test was insufficiently strict; the SDK needs a persistent RED assertion on exact application-error visibility |
+
+Empirical implementation findings:
+
+1. First real-stack attempt used full i18n dict reads per scope/language. The targeted DB read itself was correct, but the full-dict fanout could not fit the 3s `service.register` correlation budget. The design is therefore narrowed mechanically: one targeted row query per translation scope, projecting only candidate keys/languages.
+2. The retry after optimization was immediate (~30ms), not a timeout. This proved the remaining problem was response classification, not gate latency.
+3. `TranslationsService.getI18nDict` cannot serve first enrollment because registered-service entities are discovered through `service_registry`, which does not yet contain the service. The enrollment read must synthesize the module translations entity inside the translations domain owner without registry discovery.
+4. The SDK collision is therefore gate-adjacent blocking debt, not a redesign: without it, the operator cannot see the ratified structured rejection reason on the real stack.
+
+**Decision ratified by user direction “sistemiamo tutto”:** fix the SDK envelope discriminator as part of the closure evidence chain, with its own RED spec first; no architecture deviation: transport errors remain `{error:{code,message}}`, application results remain application payloads.
+
+### w4c2c closure evidence (2026-12-06)
+
+- RED BE: `service-register-nav-seed-gate.test.ts` initially failed exactly 2/4 — duplicate list/dict seeds returned `registered=true`; editorial divergent override and absent translation inputs already passed.
+- Implementation BE: `service.register` derives list/dict candidates from the declared route census and rejects exact per-language composed duplicates before registry persistence. `TranslationsService` owns the enrollment-specific targeted read; it does not depend on pre-existing `service_registry` entity discovery.
+- GREEN BE: persistent gate spec **4/4 passed**; targeted regression set including lifecycle/entities/module-discovery **58/58 passed**; `pnpm check:types` clean; `pnpm check:standards` clean.
+- RED SDK: the strengthened registrar spec failed because the negative application ack was logged as `undefined: undefined` instead of the exact BE rejection reason.
+- Implementation SDK: `isReplyError` is now shape-aware and recognizes only transport envelopes `{error:{code:string,message:string}}`; application payloads containing `error:string` remain application results.
+- GREEN SDK: registrar + NATS targeted suite **25/25 passed**; full SDK suite **741/741 passed**; `pnpm build` clean, including standards and generated docs extraction. The generated `api.json` diff is only line-reference drift caused by the source fix.
+- Real-stack negative proof: temporary controlled row `ai.ai_models.nav` / `it-IT` / `Elenco Modelli AI` was inserted; real `ai` service logged exact operator-visible rejection `service.register rejected by BE — REDUNDANT_NAV_SEED: 'ai.ai_models.nav' (it-IT) duplicates the composed list label for entity 'ai_model' — delete the .nav seed; construction owns the default` on repeated attempts. During those attempts `service_registry.ai` remained `offline` with old `updated_at=2026-12-06T12:25:35.763Z`, proving no registry persistence.
+- Cleanup/positive control: the temporary row was deleted (`deleted=1`); real `ai` registered successfully after 1 attempt and sent first heartbeat. Because the externally terminated proof process could not emit graceful `service.unregister`, the row was then restored truthfully to `status='offline'`; no endpoint/entity registry data was deleted.
+- Gate-adjacent debt closed: `module-discovery` no longer fetches `app.nav.list_prefix` unless at least one entity list composition needs it — the pre-existing test failure was a real over-fetch regression, not stale assertion debt. AI's pre-recursive nav declaration test now uses canonical `flattenNavLeaves`, fixing the `ai` predev typecheck blocker without changing service behavior.
 
 
 ---
