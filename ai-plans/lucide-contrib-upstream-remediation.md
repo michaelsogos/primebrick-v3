@@ -48,6 +48,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-06 14:49 UTC | user geometry decisions | ✅ explicit approval | table-dictionary base = T11 x11; list rows base = L1; sequence base = S-opt optimized-only; plural must be redrawn on corrected T11 proportions | derive plural x14 |
 | 2026-12-06 14:55 UTC | plural T11-proportion derivation | ⚠️ superseded by stricter user requirement | T11 is 8/10 across 18u; ideal scaled split across 15u is x≈13.667. x14 was only nearest integer, but the user clarified that proportional identity is mandatory, not approximation | use exact x13.667 |
 | 2026-12-06 15:08 UTC | user final plural geometry constraint | ✅ binding | tables-dictionary must appear proportionally identical to singular T11. x14/x11 are rejected; correct scaled divider is x13.667. This is intrinsically off-grid on a 15u front table; treat as conscious proportional correction and evaluate upstream risk explicitly | implement exact proportional geometry, no more divider variants |
+| 2026-12-06 15:25 UTC | UI remediation implementation | ✅ committed `fca90d2` | table T11 x11, plural exact x13.667 + files-style rear, list L1, sequence S-opt implemented in `primebrick-v3-ui`; specs 12/12 green; svelte-check 0 errors/warnings; docs updated | upstream payload/metadata remediation and PRs still pending |
 
 > This is a **super-TIC forensic/remediation plan**. No upstream resubmission,
 > no geometry rewrite, and no PR reopening/pushing before the empirical matrix
