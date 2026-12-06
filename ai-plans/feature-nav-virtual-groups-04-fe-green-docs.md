@@ -29,6 +29,15 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | `primebrick-fe-v3/docs/ai/dev-server.md:7-38,200-207` (w4c implementation turn) | stack must stay alive; Playwright connects to an already-running stack | verified FE/BE/US ports before execution; no duplicate servers |
 | `primebrick-fe-v3/docs/gitflow.md:6-11,34-70,155-166,182-188` (w4c implementation turn) | audit gate; commit ⇒ push immediately; model trailer mandatory | audit ran clean on the FE branch; final turn closes with commit+push and trailer |
 | `primebrick-fe-v3/docs/ai/commit-verification.md:8-30` (w4c implementation turn) | every modification turn commits after typecheck plus runtime/E2E proof; plan before commit | svelte-check alone is insufficient; GREEN spec + browser proof precede commit |
+| `primebrick-be-v3/docs/ai/i18n-namespace-segregation.md:30-41,65-75,101-112` (w4c unblock turn) | namespace ownership is enforced by registration and static gates; no line exemption for foreign namespaces | BE fixture correction must not weaken `check-standards` or add exemptions |
+| `primebrick-us-v3/docs/ai/i18n-namespace-segregation.md:49-55,81-83` (w4c unblock turn) | module-owned keys are seed patches in the service schema, all seven languages at birth | CRM group labels land in `crm.translations` x7, never in FE/public/system |
+| `primebrick-us-v3/docs/ai/db-patches.md:28-48,59-71` (w4c unblock turn) | never edit shipped patches; new patch + signed manifest + keys are committed together; never hand-edit provenance | translation correction is a new signed CRM db patch applied through the governed migration path |
+| `primebrick-be-v3/docs/ai/dev-server.md:18-30,98-119` and `primebrick-us-v3/docs/ai/dev-server.md:18-39,107-128` (w4c unblock turn) | restart detached through dev-stack; startup logs are primary evidence; fatal output is a STOP | BE/CRM restarts are operational recovery only after their blocking gates are fixed, with canonical log inspection |
+| `primebrick-fe-v3/docs/ai/i18n.md:61-95,158-160` (w4c unblock turn) | module namespaces map to their own schema; raw keys signal fetch failure or missing namespace; translations are complete at birth | the CRM raw-key T1 failure is evidence of missing rows, not a launcher fallback opportunity |
+| `feature-nav-virtual-groups-redesign.md:201-203,431-432` (w4c UX refinement turn) | viewport is about three columns with horizontal depth scroll keeping the active/rightmost column visible | user screenshot feedback becomes a spec-first refinement: preselected current path, minimum three populated columns, deepest visible on open |
+| `feature-nav-virtual-groups-redesign.md:617-618` (w4c UX refinement turn) | final browser evidence must show the cascade keeping the rightmost column visible in the max-3 viewport | implementation must make the current page path scroll into view, not merely exist in DOM |
+| `primebrick-fe-v3/docs/ai/pre-implementation-anatomy.md:33-34` and `feature-nav-virtual-groups-redesign.md:49,55` (w4c UX refinement turn) | icons are empirically verified before use and flow through the governed lucide surface | `box` and `users-round` were verified in the installed lucide icon package before use |
+| `primebrick-v3-core/src/page-route.ts:260-286` (w4c UX refinement turn) | `ModuleNavGroup.icon` is part of the recursive structural contract | `customer_management` carries the ratified `users-round` cosmetic icon; unadorned depth-0 structural groups get the `box` convention materialized at `/modules` emission, never as a FE render fallback |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -39,11 +48,12 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 2026-12-05 turn w4b | root projection construction — parent B5/A11 | ✅ implemented, gates green | RED baseline: T1 fails `:80` "System is always the last root" — last root was "CRM" (legacy system-first inversion in `listRoots`). IMPLEMENTED: new `src/lib/shell/nav-projection.ts` — `projectRootForests` (self-root fusion, System owner-folder wrapping with `owner_folders` module resolution, reserved settings → exactly-one `global_settings` folder, hidden parallel forest, `sortNavNodes` composition with injected labelOf) + `compareNavRootEntries` (business alpha by resolved label, System last, root-id tiebreak). Launcher `displayRoots` rewired: merge hidden/reveal FIRST, then centralized comparator on `$t` resolved labels, favorites pseudo-root positional first. `listRoots` legacy inversion removed (plain alpha membership list, display ordering centralized). SPEC ARTIFACT FIX: cascade `:80` asserted English "System" while the pinned locale is Italian (every other assertion is Italian — `:79` "Preferiti" passes) — corrected to "Sistema", semantic contract unchanged. UNIT: nav-projection.test.ts 10/10 GREEN. GREEN EVIDENCE: T1 signature shift — `:78-80` root assertions PASS (CRM once, Preferiti first, Sistema last — verified headed lane-1 `--workers=1`), failure moved to `:87` "no CRM › CRM duplication" = launcher anatomy, correct w4c scope boundary. Gates: svelte-check 0/0, unit 24/24 (nav-projection 10/10 + modules-shell 14/14 — legacy "system first" test migrated in-wave to the alpha-membership contract), check-standards PASS after fixture-namespace fix, eslint 0, boot-spec regression 1 passed (14.1s). Forest projection is unit-proved foundation — browser consumption lands in w4c (recursive cascade) per decomposition | w4c — recursive launcher cascade consuming the projection: cascade spec tests 1–3 GREEN target |
 | 2026-12-05 turn w4c-open | TIC re-read surfacing contract corrections + implementation blueprint | ✅ refinements landed, blueprint in plan | RE-READ CORRECTIONS (parent is semantic authority): (1) A10 root ordering is alphabetically **by root id** — "existing deterministic ordering", translation-independent; w4b implemented by-resolved-label, over-engineered vs contract — comparator simplified, launcher composition no longer resolves labels for ordering, unit tests migrated (11/11). (2) refinement ledger line 64: owner folders alpha with global settings clamped LAST inside System — clamp added to projection + unit proof. No spec conflict: cascade spec is silent on multi-business ordering, so A10 governs unopposed. BLUEPRINT: full w4c recursive-cascade implementation blueprint appended to this plan (data model consumption, cascade state replacing preview chain, interaction contract from spec assertions — hover opens next column, ordering of implementation steps, pitfalls) — post-compaction implementation is pure transcription. GATES: unit 11/11, typecheck+standards+boot regression verified below | w4c implementation: read launcher fresh, transcribe blueprint, flip cascade T1-T3 GREEN |
 | 2026-12-05 turn w4c-impl-checkpoint | recursive launcher cascade transcription + lane verification | 🟠 checkpoint — typecheck+boot green, T1 blocked by upstream data gap | SPEC-FIRST VERIFY: the final end-user spec already existed before implementation in `src/e2e/nav-virtual-groups-cascade.spec.ts` T1-T3 and its definitive RED was executed before edits (failure at `:87` launcher anatomy); no implementation preceded a missing spec. IMPLEMENTATION: `SidebarAppLauncher.svelte` rewritten to recursive selPath/columns consumption of `projectRootForests`, in-place hidden merge, hrefless group rows with default-descendant CTA, dynamic keyboard columns, CircleDot markers, max-3 horizontal-scroll viewport; favorites remain legacy module buckets pending w4f. GATES: svelte-check 0/0; boot regression `nav-shell-boot.spec.ts` GREEN 1 passed (11.0s, headed lane-1 `--workers=1`). T1 advanced beyond the structural boundary but remains RED because CRM group rows render raw keys `crm.nav.groups.*`; DB proof `crm.translations where key like 'crm.nav.groups.%'` returns 0 rows while leaf labels are translated. ANOMALY STOP: missing x7 CRM authored-group translations are a US/CRM data gap outside FE scope — corrective patch requires user decision. SPEC ARTIFACT visible ahead: T3 `:121` locates English `System` while the pinned locale/root assertions use Italian `Sistema`. Checkpoint commit mandated by the stop-gate even though T1 is not GREEN | user decision needed: authorize US/CRM translation patch; authorize or reject the T3 locator artifact correction |
+| 2026-12-06 turn w4c-ux-tic | user-screenshot fix analysis — no source edits, empirical probe executed | ✅ TIC complete | Root causes verified file:line and recorded in the w4c UX refinement section: focus-induced `selectApp` reset wipes the initially correct current path; scroll target is hardcoded to col-1; widths are fixed legacy `w-48/w-52/max-w-[39rem]`; CRM `customer_management` lacks authored `users-round`; BE emission does not materialize the depth-0 structural-group `box` convention. Probe demanded by stop-gate and useful as control evidence: existing T2 `CRM settings expose...` headed lane-1 `--workers=1` GREEN 1 passed (11.3s) — manual hover/click recursion works, so the regression is specifically initial path/scroll/sizing/icon materialization. `Accounts` artifact remains user-deferred | await PROCEED: write the persistent UX assertions RED first, then implement FE/BE/US transcription and verify end-user |
 | 2026-12-05 turn w4a | types convergence + crash fix implemented — compiler-driven migration | ✅ implemented, gates green | DELETED `nav-ordering.ts` + its unit spec (sortNavNodes semantics spec'd 34/34 in core — no FE seam remains) and the local `flattenNavLeaves`; api-types `nav`/`nav_hidden` → core `ModuleNavNode[]` (recursive forest), local `ModuleNavLink` redeclaration deleted; consumers compose core primitives: modules-shell (listRoots/defaultLeafHref), access-guard, PageHeader (`findNavLeafByHref`), module-breadcrumb, AppSidebar (leaf-only flat render, dead leaf-children collapsible removed), SidebarAppLauncher (previewPages leaf-only + one `sortNavNodes` composition incl. pairing/clamp, hidden forest flattened degenerate), `routesCensusFromModules` (behavioral fix: nested leaves enter the census — groups never leak), entity-icon. Sibling-era `*-settings` ordering branch retired. modules-shell unit spec migrated in-wave (exactly-one-prefix fixtures, recursive group fixture proves leaf-only census) 14/14. GATES: svelte-check 0/0, eslint 0, check-standards clean — after fixing 2 PRE-EXISTING ext-json violations in the child-01 cascade spec (harness-only edit: extJsonStringify/extJsonParse at the test-realm boundary, assertions untouched). Unit suite 757/759 — the 2 `resumable-fetch` failures PROVEN pre-existing (stash-probe: identical 2/7 failures on the pre-change tree, zero shared code) — flagged for user decision, out of wave scope. PROCESS VIOLATIONS self-reported (user catch): ran without reading `e2e-environments.md` lane doctrine, missing `--workers=1`; invented ungoverned browser_preview as proof instrument (Gate 5 visual evidence is the Playwright screenshot/headed window, never a random browser); git stash push/pop under the live dev server (recompile-storm confound the doc forbids) | boot spec GREEN re-run in canonical lane form (headed, `--workers=1`), then ledger+commit+push |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: 🟠 WIP — w4c recursive-launcher checkpoint implemented; T1 blocked on missing CRM group translations pending user decision — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — w4c recursive-launcher checkpoint implemented; CRM translation unblock applied but uncommitted; UX refinement TIC complete, awaiting PROCEED — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
@@ -175,3 +185,111 @@ No changes to core/sdk/dal/be/us contracts here unless an anomaly is first stopp
 **Render:** starts ~:536, col-0 root rows at :596 (`data-launcher-col="0"`), cols 1/2 hardcoded after — the recursive `{#each columns}` rewrite target; 4 `bg-primary` dot sites → CircleDot/text-info.
 
 **Rewrite architecture note:** focus/keyboard machinery is already index-driven — the rewrite is concentrated in (a) state model (selPath replaces preview chain), (b) column derivation (projection children per depth), (c) the three hardcoded render blocks → one recursive each. Keep: popover shell, trigger, reveal switch, favorites data plumbing, keyboard handlers, hover path helpers (generalize leafHoverPath→nodeHoverPath).
+
+## w4c UX refinement — TIC fix analysis (2026-12-06, user screenshots + feedback)
+
+> Analysis only. No implementation edit has been made in this TIC. The previous
+> unblock work remains uncommitted in BE/US as ledgered below; this refinement
+> must not silently absorb it.
+
+### Verified state of the world
+
+- FE `572043f0` is clean and pushed: recursive launcher checkpoint exists.
+- BE working tree: only `src/modules/system/__tests__/module-discovery.service.test.ts` modified — fixture namespace repair, verified `check:standards` clean + module-discovery 34/34, not committed yet.
+- US working tree: new signed CRM patch `crm/db-meta/patches/20270102100000_i18n_nav_semantic_groups_x7.sql` + re-signed `crm/db-meta/MANIFEST.json`; migration applied `1 applied, 54 skipped, 0 failed`; DB verified 3 keys × 7 languages; Redis key `translations:i18n:crm:it-IT` invalidated; CRM restarted clean.
+- Workspace plan has uncommitted receipt/ledger updates.
+- T1 executed twice after the translation patch: stable RED only at `:98` because it expects English `Accounts` under pinned `it-IT`; user deferred this point ("vediamo dopo"), so this refinement does not decide it.
+
+### Empirical root causes census
+
+| user-visible gap | empirical evidence | root cause | governed correction |
+|---|---|---|---|
+| only two columns on open; current page path not pre-expanded | `SidebarAppLauncher.svelte:491-503` sets `selPathIds = pathIdsForHref(...)` correctly, but then `:500-502` focuses the current root; root `onfocus` at `:599-602` calls `selectApp(root)`, and `selectApp` at `:295-300` resets `selPathIds = []` | implementation bug: initial path is correct for one tick, then focus machinery wipes it | selection reset must resolve to the current path for the current root, or the default-leaf path for another root — never an empty chain |
+| popover is not pre-scrolled to deepest current column | `selectApp` hardcodes `scrollColumnIntoView(1)` at `:300`; `handleOpenChange` never scrolls the deepest column after open | scroll target is semantic/legacy, not derived from actual columns | derive deepest rendered column and scroll it into view after open/selection |
+| columns too narrow / labels truncated | viewport hardcoded `max-w-[39rem]` at `:569`; root column hardcoded `w-48` at `:577`; node/favorite columns hardcoded `w-52` at `:644/:712`; rows are `w-full` at `:516-517` and labels `truncate` at `:684` | fixed-width legacy three-column anatomy, no content adaptation | content-first sizing: rows max-content but capped, columns `w-max` with min widths and `max-w-[25vw]`; horizontal viewport `max-w-[75vw]` |
+| `Gestione Clienti` lacks the customers glyph | live registry payload verified: `customer_management` has no `icon`; authored customers leaf has `users-round`; declaration at `crm/src/nav-declaration.ts:47-62` mirrors that | missing authored cosmetic group icon | add `icon: "users-round"` to the `customer_management` group in CRM nav declaration |
+| unadorned second-level groups lack the default box glyph | BE emission `module-discovery.service.ts:170-179` currently preserves group icons verbatim; icon doctrine requires emission materialization, not render fallback; `box` verified present in installed lucide package | group default convention not materialized at `/modules` emission | BE materializes `box` on depth-0 hrefless groups with no authored icon; authored icons always win; deeper groups unchanged unless explicitly authored |
+
+### User-ratified refinement contract
+
+1. Opening the launcher on a page must already show the recursive path of that page. For `/crm/customers`: minimum columns 0/1/2 populated, with `Lista Clienti` in col-2 before any hover. For `/crm/settings/customer_types`: columns through col-3 populated, with `Tipi cliente` visible.
+2. Selecting another root must not collapse to a bare two-column surface: it preselects that root's default visible descendant chain. Groups remain hrefless; this is selection/preview, never navigation.
+3. The horizontal viewport is content-first: column width adapts to the largest row content, bounded at approximately `25vw` per column; the columns viewport is bounded at approximately `75vw`; horizontal scroll keeps the deepest column visible.
+4. `customer_management` uses `users-round` (same glyph as `Lista Clienti`). Unadorned root-level structural groups default to `box` at emission. This is not a FE render fallback.
+5. The `Accounts`/`Lista Account cliente` T1 artifact is explicitly deferred by the user and remains an open ledger item.
+
+### Spec-first plan — final persistent assertions before implementation
+
+Add a dedicated test in `src/e2e/nav-virtual-groups-cascade.spec.ts` (same final spec, no throwaway probe), tentatively named `launcher opens on the current recursive path inside an adaptive three-column viewport`, asserting:
+
+- on `/crm/customers`, immediately after `openLauncher`: col-0, col-1 and col-2 exist; col-2 contains `Lista Clienti` before hover/click;
+- col-1 rows `Gestione Clienti/Contatti/Indirizzi` are not visually truncated (`scrollWidth <= clientWidth + 1` on the label span);
+- each column width is `<= 25vw + 1` and the horizontal columns viewport is `<= 75vw + 1`;
+- `Gestione Clienti` renders `svg.lucide-users-round`; `Gestione Contatti` and `Gestione Indirizzi` render `svg.lucide-box` (DynamicIcon/lucide class evidence, existing spec pattern);
+- on `/crm/settings/customer_types`, immediately after open: col-3 contains `Tipi cliente`; col-3's bounding box is inside the horizontal viewport and the viewport is scrolled right (`scrollLeft > 0` when depth requires it).
+
+Expected RED before implementation: first assertion fails because `selectApp` wipes `selPathIds` through the focus path; width/truncation/icon assertions fail on current hardcoded/empty-icon anatomy.
+
+### TOC implementation sketch (after PROCEED only)
+
+- FE `SidebarAppLauncher.svelte`:
+  - add `defaultPathIdsForRoot(root)` composing existing `defaultChain(cascadeTreeForRoot(...))` and mapping chain nodes to ids;
+  - `selectApp(root)` sets `selPathIds` to current-route ids when `root === currentRoot` and a current leaf exists, otherwise default-path ids; never `[]` for a navigable non-favorites root;
+  - replace hardcoded scroll target with `scrollDeepestColumnIntoView()` after `tick`; invoke on open and after root/group selection;
+  - row/column classes: rows `w-max min-w-full max-w-full`; columns `w-max min-w-48/52 max-w-[25vw]`; viewport `max-w-[75vw]`; preserve vertical overflow and row height machinery;
+  - no FE icon fallback.
+- BE `module-discovery.service.ts`:
+  - extend `materializeNavIcons` with depth and materialize `box` only on depth-0 groups whose `icon` is absent; authored icons win; recurse with depth+1;
+  - update module-discovery unit expectations accordingly (the existing assertion that a root group icon is undefined is contract-stale after the user decision).
+- US CRM `nav-declaration.ts`: add `icon: "users-round"` to `customer_management` only; contact/address remain unauthored and prove the default.
+- Restarts: BE + CRM detached via dev-stack, inspect canonical logs. Verify `/api/v1/modules` payload empirically for the group icons before browser proof.
+
+### Verification sequence (after PROCEED)
+
+1. run the new/changed cascade test focused, headed lane-1 `--workers=1` → capture valid RED;
+2. implement BE/US/FE transcription above;
+3. gates: BE standards + targeted unit; US CRM standards + nav declaration unit; FE svelte-check/eslint;
+4. restart BE/CRM detached, inspect logs, verify emitted icons in `/api/v1/modules` or direct service payload;
+5. run the new UX test to GREEN; run T2/T3 focused; run boot regression;
+6. prova del 9 in the real browser at `/crm/settings/customer_types`: three columns visible, deepest current leaf in view, labels untruncated within the max bounds, correct icons;
+7. ledger + commit + push all touched repos. T1 `Accounts` remains separately deferred by user decision, not silently closed.
+
+## w4c UX correction — click cascade + translation data TIC (2026-12-06, user screenshots)
+
+### Doc receipts before action
+
+- `primebrick-fe-v3/docs/ai/workflow.md:120-148` — final persistent spec first; e2e docs pre-read mandatory.
+- `primebrick-fe-v3/docs/ai/workflow.md:186-189` — E2E uses the real dev stack; `e2e-browser-session.md` governs browser execution.
+- `primebrick-fe-v3/docs/ai/workflow.md:211-221` — every commit pushed; ledger marks commit hashes.
+- `primebrick-fe-v3/docs/ai/commit-verification.md:12-26` — typecheck plus runtime verification; plan updated before commit.
+- `primebrick-fe-v3/docs/ai/dev-server.md:202-205` — lane-1 dev-HMR loop for Playwright against the running stack.
+- `primebrick-fe-v3/docs/gitflow.md:8-10` and `:184-188` — commit means push; no per-commit permission needed on the existing feature branch.
+- `primebrick-be-v3/docs/ai/db-patches.md:28-31` — never edit a shipped patch; corrections ship as a new patch.
+- `primebrick-be-v3/docs/ai/db-patches.md:39-51` — sign `MANIFEST.json` and commit signed provenance together.
+- `primebrick-be-v3/docs/ai/translation-key-convention.md:64-77` — translations complete at birth; missing rows surface as raw keys and are bugs.
+- `primebrick-be-v3/docs/ai/translations-cache-invalidation.md:11-27` — out-of-band translation writes require Redis invalidation.
+
+### User-ratified defects and decisions
+
+1. Mouse cascade expansion is **click-based**, never hover-based. Hover may still power non-mutating preview chrome, but it must not alter the selected recursive path or open columns.
+2. `app.nav.global_settings` Italian copy is corrected to exactly `Impostazioni Globali` (capital G), matching the parent contract.
+3. The raw `emailsender.*.nav*` labels in the System cascade are end-user-visible translation/registry corruption and must be eliminated. Empirical DB evidence showed the live registry row still contained stale legacy nav entries (`emailsender.email_templates.nav*`) even though the current `emailsender/src/nav-declaration.ts` authors the corrected keys/routes; restart/re-registration is therefore part of the runtime proof.
+
+### Spec-first plan before implementation
+
+Update `primebrick-fe-v3/src/e2e/nav-virtual-groups-cascade.spec.ts` before implementation:
+
+- convert cascade expansion steps from `.hover()` to `.click()`;
+- add an explicit regression that hovering a sibling group does not select it or replace the current child column, while clicking does;
+- assert the known stale `emailsender.*.nav*` raw keys never appear inside the System cascade;
+- keep the existing T3 `Impostazioni Globali` assertion as the RED translation contract.
+
+Expected RED before implementation: the no-hover regression fails because `onmouseenter` currently calls `selectNodeAt`; T3 fails on lowercase `globali` until the new BE translation patch is applied; raw-key assertions fail while the registry is stale.
+
+### w4c UX correction — execution evidence (2026-12-06)
+
+- RED executed before implementation: adaptive spec failed exactly at `hover alone never selects a sibling group`; T3 failed exactly at `Impostazioni Globali` because live DB copy was `Impostazioni globali`.
+- Implementation landed: launcher cascade expansion is click-based (hover no longer mutates recursive selection); BE icon materialization and CRM authored icon remain in scope; new BE patch `20270102140000_i18n_global_settings_it_copy.sql` corrects the Italian structural label; emailsender opts both custom-authored entity surfaces out of auto nav derivation so stale table-key leaves are never emitted.
+- Gates: FE `svelte-check` 0/0; BE unit 34/34 + standards/typecheck clean; CRM nav unit 14/14 + standards clean; emailsender nav unit 6/6 + standards/typecheck clean.
+- Live runtime proof: BE patch applied `1 applied, 105 skipped, 0 failed`; Redis public Italian translation cache invalidated; DB reads `Impostazioni Globali`; emailsender registry no longer contains `emailsender.email_templates.nav*` or `emailsender.providers.nav.create`.
+- Browser proof on real stack lane-1 `--workers=1`: cascade tests 1–4 GREEN — CRM groups, adaptive/current-path/click contract, recursive settings cascade, System owner folders + exactly one `Impostazioni Globali`; `nav-shell-boot.spec.ts` GREEN. The full cascade file still contains the pre-existing future favorites/breadcrumb wave-4f assertions; those are outside w4c scope and were not absorbed.
