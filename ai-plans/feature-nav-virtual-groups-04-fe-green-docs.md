@@ -93,6 +93,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 12 | w4d breadcrumb recursive path resolution | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | RED existing spec exact: 3 combo segments instead of 4 on `/crm/settings/customer_types`; implementation design below rewires breadcrumb to the same projected recursive forest, no parallel module/page anatomy |
 | 13 | w4e sidebar `{L1}/{L2}` context + minimum recursive sub-nav | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | live DOM evidence: trigger `CRM / CRM`, Collegamenti flat across every CRM leaf; design below scopes links to the active first virtual group and uses existing `MenuSub*` primitives |
 | 14 | w4f favorites full source path synthesis | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | RED existing spec exact: `Gestione Clienti` expected 1/received 0 under favorites; design below replaces module buckets with a synthesized sparse favorite forest consumed by the same recursive cascade |
+| 15 | shared recursive nav path seam (`nav-paths`) | ✅ done | 2026-12-06 | RED import failure → implementation → unit GREEN 6/6; static gates clean; no UI consumer wired yet — w4d/e/f implementation remains ahead |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -910,3 +911,14 @@ The synthesis algorithm should live in a pure FE helper (tentatively `src/lib/sh
 - No hidden/reveal semantics added to breadcrumb/sidebar/favorites unless separately ratified.
 - No rewrite of existing RED specs to fit implementation.
 - `docs/dev-guide/app-shell.mdx` is now known stale because it still describes module/page breadcrumb composition; final doc reconciliation remains in the later docs wave, not silently mixed into this implementation.
+
+---
+
+## Shared nav-paths seam closure evidence (2026-12-06)
+
+- Scope: first implementation-support turn of w4d/e/f only; no breadcrumb/sidebar/favorites consumer was changed, so no end-user behavior is claimed.
+- RED before implementation: persistent unit spec failed at import resolution because $lib/shell/nav-paths did not exist.
+- Implementation: src/lib/shell/nav-paths.ts now centralizes shell label resolution for projections, exact/longest-prefix route path resolution, default visible-descendant path resolution, and root-scoped projected-path resolution. It composes projectRootForests plus core findNavLeafByHref/flattenNavLeaves/defaultNavLeaf; it does not reimplement recursive tree algebra.
+- GREEN in this session: nav-paths unit spec 6/6 passed.
+- Gates: svelte-check/tsc 0 errors/0 warnings; check:standards clean after correcting the test label namespace to app.nav.test.*; eslint clean.
+- Boundary: E2E end-user RED specs remain unchanged and still govern w4d/e/f; they will be run after actual UI rewiring in the next turns.
