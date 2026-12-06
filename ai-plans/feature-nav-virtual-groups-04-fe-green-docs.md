@@ -396,3 +396,22 @@ Current unauthorized working-tree edits are frozen evidence only, not approved i
 **Spec status:** the probe instrumentation lives in the persistent spec (spec-first, uncommitted working tree). TOC will decide what stays as permanent regression assertion (the trailing-window edge invariant yes; the download-timing capture was diagnostic TIC evidence and should be removed or converted to a non-asserted attachment).
 
 **Ledger correction:** the 8097ab1 claim that unauthorized implementation edits were "frozen in the working tree" is stale — the user ordered an immediate revert and it was executed (SidebarAppLauncher, cascade spec, AI MANIFEST restored; unauthorized AI patch deleted). The only working-tree delta now is the spec-first probe described above. No implementation exists anywhere.
+
+### w4c2a TIC addendum — font-gate strategy ratified by user (2026-12-06)
+
+**User-ratified strategy (verbatim intent):** never start rendering the app until Inter is loaded and available. The visible swap is unacceptable at product level — "tutto deve partire quando inter c'è". `system-ui` stays in the chain as fallback for degenerate cases. This eliminates the launcher geometry race at the root, and the spec must NOT be a frame-timing hack — it becomes deterministic because the first rendered frame is already final.
+
+**Technical facts verified for the design:**
+
+- `(app)/[...path]/+page.ts:11` — `ssr = false` on the app catch-all: the shell is pure CSR, nothing paints before JS anyway. `login`/`welcome`/`mcp` carry no ssr override (default SSR) — a JS-only gate in the root layout would NOT cover their SSR first paint. The gate must therefore live in `app.html` inline, framework-independent, covering SSR+CSR uniformly.
+- Browsers load fonts lazily — a `@font-face` fetch starts only when a glyph is actually painted. If rendering is gated, the fetch would never start by itself: the gate must explicitly force it via the Font Loading API (`document.fonts.load('16px "Inter Variable"')`). This API call IS the preload — no `<link rel="preload">` needed (and a preload of a Vite-hashed asset is not statically authorable anyway).
+- Font payload actually fetched for an Italian UI: one file, `inter-latin-wght-normal.woff2` = **48KB** (unicode-range covering U+0000-00FF incl. Italian accents; latin-ext/cyrillic/greek never download). It is same-origin, hash-immutable, HTTP-cached after first visit, and races against a multi-MB JS bundle — in practice it is ready long before the app could paint anything, so the gate costs ~0ms in every real scenario.
+- `font-display: swap` is hardcoded in fontsource CSS — irrelevant once the gate exists: text is simply never painted before the face is available.
+
+**Design (for PROCEED):**
+
+1. `src/app.html` — inline script in `<head>` (same pattern as the existing theme script): add `pb-fonts-pending` class on `<html>` + inline `<style>` `html.pb-fonts-pending body { visibility: hidden }`; force `document.fonts.load('16px "Inter Variable"')` and remove the class when it settles; defensive bounded timeout (proposed 3s — pure paranoia for a corrupt-deploy edge: on any network where the multi-MB bundle loads, 48KB same-origin loads first) after which the class is removed anyway and the session renders consistently in system-ui; browsers without Font Loading API resolve immediately (behavior no worse than today).
+2. `SidebarAppLauncher.svelte` — geometry rewrite as previously designed: one atomic measure+cap+scroll pass anchored on the trailing-three window (`scrollLeft` = first trailing column offsetLeft), `ResizeObserver` re-anchor for residual width changes (translation revalidation, locale switch). No font waiting needed inside the launcher — fonts are guaranteed before ANY render.
+3. **Spec rewrite — deterministic, no timing hacks**: strip the rAF frame sampler and the download-timing capture (TIC diagnostics, already ledgered — their job is done). The final assertions are: (a) boot invariant — when app content is rendered, `document.fonts.check('16px "Inter Variable"')` is true (standard Font Loading API, cross-browser/OS deterministic, exact encoding of the user contract); (b) geometry invariant — on deep open, trailing-3 columns fully inside viewport, single-shot measurement, pure containment arithmetic independent of pixel widths/fonts/OS.
+
+**Open detail for user:** the 3s defensive timeout value (only fires in a corrupt-deploy/broken-font edge — font is 48KB same-origin racing a multi-MB bundle).
