@@ -75,7 +75,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: 🟠 WIP — w4c2a font gate + geometry CLOSED green; click semantics + AI restoration remain deferred w4c2 scope; w4d/w4e/w4f ahead — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — w4c2a font gate + geometry CLOSED green; click semantics + AI restoration remain deferred w4c2 scope; w4d/w4e/w4f TIC complete awaiting PROCEED — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
@@ -90,6 +90,9 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 9 | w4c2e list-prefix copy: Italian composed list labels must read `Elenco …` instead of `Lista …` | ✅ done | 2026-12-06 | RED `Lista Clienti` → GREEN `Elenco Clienti`; new signed BE patch applied; DB/Redis/browser proof ledgered |
 | 10 | w4c2f launcher post-open interference: mouse/branch navigation must never reapply the actual page path after popover open | ✅ closed end-user | 2026-12-06 | RED proved root click left 2 rows in col-2; implementation makes focus passive and post-open root selection children-only; GREEN plus recursive-path/settings regression 3/3; static gates clean. User later proved the children-only reading dropped the already-ratified default descendant chain — corrected in row 11 |
 | 11 | w4c2g launcher always-three-columns/default-path correction: root selection must preselect the default visible descendant chain while every explicitly clicked column stays fully visible | ✅ closed end-user | 2026-12-06 | RED exact on user case: `Sistema` click had no `Gestione Modelli AI` in col-2; implementation restores default visible descendant chain without reapplying current href; GREEN persistent spec plus cascade regression 5/5; visual proof shows three complete System/CRM columns; static gates clean |
+| 12 | w4d breadcrumb recursive path resolution | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | RED existing spec exact: 3 combo segments instead of 4 on `/crm/settings/customer_types`; implementation design below rewires breadcrumb to the same projected recursive forest, no parallel module/page anatomy |
+| 13 | w4e sidebar `{L1}/{L2}` context + minimum recursive sub-nav | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | live DOM evidence: trigger `CRM / CRM`, Collegamenti flat across every CRM leaf; design below scopes links to the active first virtual group and uses existing `MenuSub*` primitives |
+| 14 | w4f favorites full source path synthesis | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | RED existing spec exact: `Gestione Clienti` expected 1/received 0 under favorites; design below replaces module buckets with a synthesized sparse favorite forest consumed by the same recursive cascade |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -767,3 +770,143 @@ Empirical implementation findings:
 - Prova del 9 visual attachments inspected after the run: `playwright-report/data/960eaf57f09dd3963eeb96d354463553f47b6c87.png` shows `Sistema` with three complete columns and `Gestione Modelli AI` selected in col-2; `playwright-report/data/5b7b5146c3ce9053328e13348fec7f11e55997b3.png` shows `CRM` with `Gestione Clienti` and `Elenco Clienti` selected in three complete columns.
 - Geometry evidence is inside the persistent spec: the first three columns after root click have both edges inside the horizontal viewport; the explicitly clicked `Impostazioni`/`Enumeratori` columns also remain fully inside the viewport.
 - Gates on final file state: `pnpm check:types` 0 errors/0 warnings; `pnpm check:standards` clean (31 pre-existing baseline suppressions); `pnpm lint` clean.
+
+---
+
+## w4d/w4e/w4f — unified TIC and wired design (2026-12-06)
+
+> Scope discipline: this TIC covers ONLY breadcrumb recursive path (`w4d`), sidebar context/sub-nav (`w4e`), and favorites full source paths (`w4f`). No implementation was written in this turn. The child wave remains FE-only; no BE/core/sdk/DAL/US contract change is proposed or needed.
+
+### Documentation and plan receipts
+
+| receipt | normative fact | consequence for design |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:10-16,74-95` | re-read workflow; persistent spec-first; no workaround implementation | implementation must start from the already-existing persistent RED specs, not scratch probes |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:13-40,79-100` | real browser, deterministic 5s evidence, final specs only | acceptance evidence is headed lane-1 Playwright on real FE/BE/Postgres |
+| `primebrick-fe-v3/docs/dev-guide/app-shell.mdx` | `PageHeader` is rendered once by `AppShell`; pages never own breadcrumb/header chrome | `w4d` belongs in `AppPageBreadcrumb`/`moduleBreadcrumbSegments`; no route-page wiring |
+| `primebrick-workspace/ai-plans/feature-nav-virtual-groups-redesign.md` A7/A8/B5 | groups are hrefless structure; ordering must be coherent across launcher, breadcrumb, sidebar, favorites; no leaf is a direct child of root | all three surfaces must consume the same recursive projected tree, never flat per-module reconstructions |
+| `primebrick-workspace/ai-plans/feature-nav-virtual-groups-redesign.md` wave-4 decomposition | group menu selection navigates to default visible descendant; leaves direct; no permission escalation; favorites remain href-only and merge shared ancestors | exact semantics already exist; implementation is transcription, not UX invention |
+| `primebrick-workspace/ai-plans/COMPLETED/bugfix-module-label-timing.md` | census `labels` are merged into the same `$t` dictionary store; no parallel labels source | breadcrumb/sidebar/favorites must resolve labels through `$t`/owner-label seam already used by projection, never invent local label maps |
+| `primebrick-fe-v3/src/lib/shell/nav-projection.ts:1-25` | `projectRootForests` is the B5 composition seam for per-root recursive forests | this is the canonical FE tree source for all three surfaces |
+| `primebrick-v3-core/src/nav-tree.ts:43-78` | `findNavLeafByHref` returns leaf + ancestor chain and is explicitly intended for breadcrumb/favorites | use the core algebra for path resolution; no recursive walkers copied into components |
+| `primebrick-v3-core/src/nav-tree.ts:327-335` | `defaultNavLeaf` applies to caller-ordered/access-filtered trees | group combo-selection and root defaults must resolve through this helper |
+
+### Empirical implementation census
+
+**Projection already works and is already proven.** The launcher uses `projectRootForests(shellNav.modules, navLabelOf)` at `SidebarAppLauncher.svelte:99`, resolves selection paths through `findNavLeafByHref` at lines 228-235, and renders recursive `nodes` columns generically at lines 237-250. The cascade specs for recursive launcher behavior were previously GREEN 5/5 on the real stack. Therefore the tree data and projection algebra are not the missing piece.
+
+**Breadcrumb is still the degenerate flat restoration.** `moduleBreadcrumbSegments` says this explicitly in its own comment at lines 44-47. It flattens the selected module nav at lines 48-54 and emits only two mechanical segments: module sibling switcher + current page sibling switcher at lines 80-99. It never sees virtual groups. On `/crm/settings/customer_types` it therefore renders only three combo triggers total including the auto-prepended root, instead of four recursive segments.
+
+**Sidebar is still the degenerate flat restoration.** `AppSidebar.svelte` says this explicitly at lines 29-35. It flattens the selected module nav, filters only root + `sidebar !== false`, alphabetically sorts all terminal leaves, and renders a flat list at lines 37-50 and 132-135. The live failure snapshot proves the end-user result: application trigger is `CRM / CRM`; `Collegamenti` contains operational and settings leaves mixed together (`Elenco Clienti`, dict leaves, `Sequenze`, …) with no `Enumeratori` virtual group. This violates both `{L1}/{L2}` context and the minimum recursive sub-nav contract.
+
+**Favorites are explicitly still legacy module buckets.** `SidebarAppLauncher.svelte` itself states this at lines 45-46. The implementation keeps `favorite-groups`/`favorite-items` column kinds at lines 69-73, groups favorites by `module` at lines 196-201, forces a separate two-column favorites surface at lines 239-243, and composes only `Preferiti › module` in the path at lines 418-424. It cannot represent source root/group ancestors and therefore cannot satisfy the ratified full-source-path UX.
+
+**Existing UI primitives are sufficient.** `Sidebar.MenuSub`, `MenuSubItem`, and `MenuSubButton` already exist and are exported. No new sidebar component package or dependency is needed. A collapsible group can be composed locally in `AppSidebar` from these primitives with `aria-expanded`, deterministic testids, and existing styling. This is composition of existing anatomy, not a redesign into an arbitrary accordion tree.
+
+### Empirical RED evidence executed in this TIC
+
+Both final persistent specs already exist in `primebrick-fe-v3/src/e2e/nav-virtual-groups-cascade.spec.ts` and were executed without editing them.
+
+1. `w4f` RED — `Preferiti merge shared ancestors and navigate terminal favorite leaves` failed at spec line 387:
+
+   ```text
+   operational favorite keeps its source group
+   Expected: 1
+   Received: 0
+   ```
+
+   Meaning: after opening `Preferiti`, the surface cannot show `Gestione Clienti` because favorites are still grouped only by module. This is exact proof that the source-group ancestor chain is absent.
+
+2. `w4d/w4e` RED — `breadcrumb and sidebar follow the recursive virtual-group path` failed at spec line 440:
+
+   ```text
+   every recursive path segment remains a clickable combo-select
+   Expected: 4
+   Received: 3
+   ```
+
+   Meaning: on `/crm/settings/customer_types`, the breadcrumb misses one recursive level (`Enumeratori`). The sidebar assertions were not reached because the first breadcrumb assertion failed; the live page snapshot independently shows the flat-sidebar violation (`CRM / CRM` and all leaves mixed flat).
+
+The persistent specs are therefore valid RED specifications already. They must not be rewritten to fit implementation. Only implementation may change.
+
+### Wired architecture decision — no workaround, no drift
+
+The correct architecture is to make breadcrumb, sidebar, and favorites consumers of the **same projected recursive forest** already used by the launcher. The wave must not create three separate tree algorithms.
+
+#### Shared FE shell path seam
+
+Create one FE-local pure shell helper module, tentatively `src/lib/shell/nav-paths.ts`, with unit tests. It is not a new source of truth; it composes existing canonical primitives:
+
+- `projectRootForests(modules, labelOf)` from `nav-projection.ts`;
+- `findNavLeafByHref`, `flattenNavLeaves`, `defaultNavLeaf` from `@primebrick/core`;
+- `resolveModuleLabel` only where an owner folder label needs the registry fallback seam already ratified.
+
+Required helper semantics:
+
+1. `projectShellNav(modules, t)` — centralize the exact label resolver currently embedded in the launcher, so launcher/breadcrumb/sidebar cannot drift on owner-folder labels.
+2. `findNavPathForRoute(tree, pathname)` — exact href first; otherwise longest declared nav-leaf prefix wins. This preserves existing detail/create behavior (`/crm/customers/123` resolves the `/crm/customers` source leaf) without putting routing policy into core.
+3. `defaultNavPath(tree)` — resolve `defaultNavLeaf` then reconstruct its ancestor chain; used by root/group GOTO and favorites initial expansion.
+4. `resolveProjectedPath(projections, root, pathname)` — select the root projection and return `{chain, leaf}` or `undefined` when absent.
+
+No access logic is added: projections are already access-filtered server-side. Hidden/reveal trees remain launcher-only unless existing reveal semantics explicitly apply.
+
+#### w4d — recursive breadcrumb
+
+Rewrite `moduleBreadcrumbSegments` around the projected recursive path:
+
+1. Determine the route root with the existing `shellNav.rootForRoute`.
+2. Resolve the current leaf path in the projected visible tree through the shared seam.
+3. Emit one combo-select segment for every node in `ancestors + leaf` after the auto-prepended root segment. On `/crm/settings/customer_types` the end-user chain is exactly `CRM / Impostazioni / Enumeratori / Tipi cliente`.
+4. Every segment menu lists the siblings in the same parent scope. Sibling groups and leaves both appear. A leaf item uses its own href; a group item uses `defaultNavLeaf(group.children).href` at construction time.
+5. `current` is the sibling whose id matches the current chain node at that level.
+6. Update the root-level menu in `AppPageBreadcrumb` to resolve each root through the projected tree's default leaf rather than the legacy per-module `defaultLeafHref` shortcut.
+
+No permission escalation is possible because sibling menus are built only from the visible projected tree. Create/detail pages still resolve through longest-prefix source leaf semantics. The existing component anatomy (`DropdownMenu` segments) remains unchanged; only segment computation changes.
+
+#### w4e — sidebar context and minimum sub-nav
+
+1. Launcher trigger: replace module attribution (`CRM / CRM`) with the first virtual organizational/owner ancestor of the current path. On `/crm/settings/customer_types`, `{L1}/{L2}` is `CRM / Impostazioni`; on System service pages it is `Sistema / <owner folder>`; operational CRM pages are `CRM / Gestione Clienti`. Fallback to the existing module label only when the route is genuinely outside the nav tree.
+2. `AppSidebar` links: select the same first virtual ancestor group and render only its subtree inside `Collegamenti`. Operational and settings subtrees therefore cannot mix.
+3. Terminal leaves render as links; `sidebar:false` leaves never render. Groups render as buttons with `aria-expanded`, never anchors. Use existing `Sidebar.MenuSub*` primitives.
+4. The minimum collapsible sub-nav is recursive but narrow: only groups inside the active `{L1}/{L2}` subtree are rendered. The ancestor chain of the active leaf starts expanded so the current terminal leaf is visible; user toggles collapse/expand locally without persisting a parallel preference.
+5. Ordering is inherited from `projectRootForests`/`sortNavNodes`; the sidebar must not re-sort a second time. This keeps launcher, breadcrumb, sidebar, and favorites coherent.
+
+This is not a full arbitrary accordion-tree redesign: the trigger remains exactly two levels and the visible link scope remains the active organizational/owner subtree.
+
+#### w4f — favorites full source paths
+
+Replace the legacy module-bucket surface with a sparse synthesized favorite forest consumed by the same recursive cascade as normal roots.
+
+1. Favorites remain href-only in `favorite_pages`; no storage migration.
+2. For each stored href, determine its source root, resolve the source leaf through longest-prefix matching in the projected visible tree, and take its real ancestor chain.
+3. Insert only that chain into a sparse favorites forest. Prepend a synthetic source-root group (`CRM`, `Sistema`, …) as the first level under the `Preferiti` pseudo-root.
+4. Merge nodes by recursive path identity (`kind + id`) so shared ancestors across favorites collapse into one branch. Duplicate favorite hrefs collapse naturally.
+5. Clone the terminal leaf with the concrete stored favorite href, preserving detail-page favorites (`/crm/customers/<uuid>`) while inheriting the source leaf's label/icon/path.
+6. Orphan favorites stay stored but are omitted when no source leaf/chain resolves.
+7. Non-favorited siblings are never cloned.
+8. Remove affordance exists only on terminal favorite leaves, never root/group shells.
+9. Delete the `favorite-groups`/`favorite-items` column kinds and their bespoke rendering. `cascadeTree` for `FAVORITES_ROOT` becomes the synthesized forest; columns, keyboard navigation, path preview, geometry, and group/leaf activation reuse the existing recursive cascade.
+10. Root selection of `Preferiti` uses the same default-chain expansion rule as other roots, preserving the always-three-columns contract.
+
+The synthesis algorithm should live in a pure FE helper (tentatively `src/lib/shell/favorite-nav.ts`) with focused unit tests. It consumes projections; it does not query storage or translate labels itself.
+
+### Execution sequence after explicit PROCEED
+
+1. **Shared seam + unit tests**: implement `nav-paths.ts` and `favorite-nav.ts` pure helpers with focused vitest coverage. This is implementation support only; the end-user RED specs already exist and stay unchanged.
+2. **w4d + w4e together**: rewire breadcrumb, root default resolution, launcher trigger context, and sidebar subtree rendering. Run `breadcrumb and sidebar follow the recursive virtual-group path` headed lane-1 until GREEN. This pairing is deliberate because the persistent spec covers both surfaces together.
+3. **w4f**: replace favorites module buckets with the synthesized sparse forest inside the recursive cascade. Run `Preferiti merge shared ancestors and navigate terminal favorite leaves` headed lane-1 until GREEN.
+4. **Regression proof**: run the full canonical cascade spec `--workers=1`, then `nav-leaf-ordering`, `nav-popover-creates`, and `nav-shell-boot` as launcher/sidebar adjacencies. Run `pnpm check:types`, `pnpm check:standards`, and `pnpm lint` before commit.
+5. **Prova del 9 evidence**: persistent screenshots must show:
+   - breadcrumb `CRM / Impostazioni / Enumeratori / Tipi cliente` with combo menus;
+   - trigger `CRM / Impostazioni` and sidebar with direct `Sequenze` plus collapsible `Enumeratori`;
+   - favorites sparse recursive path `Preferiti › CRM › Impostazioni › Enumeratori › Tipi cliente` with terminal-only remove affordance.
+
+### Explicit non-goals / boundaries
+
+- No BE/core/sdk/DAL/US changes.
+- No storage migration for favorites.
+- No new labels source; all labels resolve through the census-fed `$t` path and the existing owner-label fallback seam.
+- No arbitrary sidebar accordion tree outside the active `{L1}/{L2}` subtree.
+- No hidden/reveal semantics added to breadcrumb/sidebar/favorites unless separately ratified.
+- No rewrite of existing RED specs to fit implementation.
+- `docs/dev-guide/app-shell.mdx` is now known stale because it still describes module/page breadcrumb composition; final doc reconciliation remains in the later docs wave, not silently mixed into this implementation.
