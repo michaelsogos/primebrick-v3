@@ -433,3 +433,20 @@ Current unauthorized working-tree edits are frozen evidence only, not approved i
 - `nav-shell-boot.spec.ts` 2/2 — including the causal font-gate proof: shell DOM fully builds underneath the clamp while every woff2 is network-held invisible; content appears only when the font is released;
 - `nav-virtual-groups-cascade.spec.ts` 4/4 — CRM groups, adaptive deep-open geometry, recursive settings cascade, System owner folders;
 - prova del 9 visual: deep-open panel screenshot evidence attached in-spec — three complete columns, first-column icons fully visible, current leaf `Lista Tipi cliente` flush-right selected, path `CRM › Impostazioni › Enumeratori › Lista Tipi cliente`.
+
+---
+
+## w4c2b — TIC: dict pages ENUM default icon + display name (2027-01-02, evaluation only)
+
+**User directive (msg 224)**: (1) at L3 the default icon for enums must be the newborn `tables-dictionary` (PLURAL); (2) dict pages' default display name is the bare plural entity name — the `Lista ` prefix pattern applies ONLY to ELT pages.
+
+### TIC evidence
+
+1. **Icon mechanism**: `DEFAULT_ROUTE_ICONS.dict = "table-dictionary"` (singular) in `primebrick-v3-core/src/page-route.ts:31`. BE `materializeRouteIcons` fills unset icons from kind; nav leaves inherit the pointed route's icon. `tables-dictionary` (plural) already exists — `primebrick-v3-ui/src/lib/icons/custom-icons.ts:63-104` (both registered). One-line core change propagates to all dict leaves on re-registration. Test refs to update: BE `module-discovery.service.test.ts` (4), FE `nav-derive-crm.spec.ts` (3); `dynamic-icon-custom.test.ts` keeps testing the singular glyph itself (icon stays registered).
+2. **Label mechanism**: NO runtime `{list_key} {plural}` composition exists — the prefix lives INSIDE the x7 seed values (`crm.customer_types.nav` = "Lista Tipi cliente"). The `.nav` key drives BOTH the launcher leaf label AND the host page-header title (route `label_key` = same key) — one fix covers both surfaces.
+3. **Zero-duplication fork discovered**: `<ns>.entities.<entity>.plural` keys already exist x7 with EXACTLY the desired values (`crm.entities.customer_type.plural` = "Tipi cliente", 17 crm keys). For dict entities, desired nav label == plural noun exactly → keeping `.nav` seeds duplicates data forever. Fork: (a) data-only reseed of dict `.nav` values, or (b) derivation retarget — dict leaf `label_key` points at the plural key (kills duplication, one source of truth; ELT keeps `.nav` = "Lista X" untouched).
+4. **Precedent already correct**: reason-companion dicts seeded WITHOUT prefix (`crm.customers_deleted_at_reasons.nav` = "Motivi di eliminazione") — the user's rule is already half-applied, inconsistently.
+5. **ELT untouched**: `crm.customers.nav` = "Lista Clienti" etc. stay. `ai.ai_models.nav` = "Lista Modelli AI" — standard entity, NOT dict, untouched.
+6. Census note: `.nav` keys use TABLE names (plural snake), `.plural` keys use ENTITY names (singular) — retarget mapping is non-trivial in SQL but trivial in the SDK derivation (entity name is in hand at derivation time).
+
+Status: TIC complete — awaiting user decision on fork (a)/(b) before any TOC.
