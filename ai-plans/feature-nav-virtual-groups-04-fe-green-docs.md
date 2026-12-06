@@ -75,7 +75,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: 🟠 WIP — w4c2a font gate + geometry CLOSED green; click semantics + AI restoration remain deferred w4c2 scope; w4d/w4e/w4f TIC complete awaiting PROCEED — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — shared nav-paths seam + w4d/w4e recursive breadcrumb/sidebar CLOSED green; w4f favorites is next awaiting PROCEED — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
@@ -90,10 +90,11 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 9 | w4c2e list-prefix copy: Italian composed list labels must read `Elenco …` instead of `Lista …` | ✅ done | 2026-12-06 | RED `Lista Clienti` → GREEN `Elenco Clienti`; new signed BE patch applied; DB/Redis/browser proof ledgered |
 | 10 | w4c2f launcher post-open interference: mouse/branch navigation must never reapply the actual page path after popover open | ✅ closed end-user | 2026-12-06 | RED proved root click left 2 rows in col-2; implementation makes focus passive and post-open root selection children-only; GREEN plus recursive-path/settings regression 3/3; static gates clean. User later proved the children-only reading dropped the already-ratified default descendant chain — corrected in row 11 |
 | 11 | w4c2g launcher always-three-columns/default-path correction: root selection must preselect the default visible descendant chain while every explicitly clicked column stays fully visible | ✅ closed end-user | 2026-12-06 | RED exact on user case: `Sistema` click had no `Gestione Modelli AI` in col-2; implementation restores default visible descendant chain without reapplying current href; GREEN persistent spec plus cascade regression 5/5; visual proof shows three complete System/CRM columns; static gates clean |
-| 12 | w4d breadcrumb recursive path resolution | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | RED existing spec exact: 3 combo segments instead of 4 on `/crm/settings/customer_types`; implementation design below rewires breadcrumb to the same projected recursive forest, no parallel module/page anatomy |
-| 13 | w4e sidebar `{L1}/{L2}` context + minimum recursive sub-nav | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | live DOM evidence: trigger `CRM / CRM`, Collegamenti flat across every CRM leaf; design below scopes links to the active first virtual group and uses existing `MenuSub*` primitives |
+| 12 | w4d breadcrumb recursive path resolution | ✅ done | 2026-12-06 | persistent end-user spec GREEN on the real stack; recursive sibling combo-selects now consume the projected forest; no parallel module/page anatomy remains in the breadcrumb resolver |
+| 13 | w4e sidebar `{L1}/{L2}` context + minimum recursive sub-nav | ✅ done | 2026-12-06 | trigger exact `CRM / Impostazioni`; sidebar renders only the active settings subtree with `Enumeratori` as expandable sub-nav and terminal leaves as links; prova-del-9 screenshots attached in the persistent spec |
 | 14 | w4f favorites full source path synthesis | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | RED existing spec exact: `Gestione Clienti` expected 1/received 0 under favorites; design below replaces module buckets with a synthesized sparse favorite forest consumed by the same recursive cascade |
-| 15 | shared recursive nav path seam (`nav-paths`) | ✅ done | 2026-12-06 | RED import failure → implementation → unit GREEN 6/6; static gates clean; no UI consumer wired yet — w4d/e/f implementation remains ahead |
+| 15 | shared recursive nav path seam (`nav-paths`) | ✅ done | 2026-12-06 | RED import failure → implementation → unit GREEN 6/6; static gates clean; seam is now consumed by breadcrumb, root-default resolution, trigger context, and sidebar |
+| 16 | w4g legacy specs/docs reconciliation, including `nav-derive-crm` flat-sidebar assumptions and `app-shell.mdx` | ⏳ not done | — | deliberately not absorbed into w4d/e to avoid scope drift |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -922,3 +923,70 @@ The synthesis algorithm should live in a pure FE helper (tentatively `src/lib/sh
 - GREEN in this session: nav-paths unit spec 6/6 passed.
 - Gates: svelte-check/tsc 0 errors/0 warnings; check:standards clean after correcting the test label namespace to app.nav.test.*; eslint clean.
 - Boundary: E2E end-user RED specs remain unchanged and still govern w4d/e/f; they will be run after actual UI rewiring in the next turns.
+
+---
+
+## w4d/w4e closure evidence — recursive breadcrumb + sidebar context (2026-12-06)
+
+### Scope actually executed
+
+- Rewired `moduleBreadcrumbSegments` to the projected recursive forest through the shared `nav-paths` seam. Every ancestor and terminal leaf emits a sibling combo-select; group sibling targets resolve to the default descendant inside the already visible projection.
+- Rewired the root-level breadcrumb menu away from the legacy per-module `defaultLeafHref` shortcut; root targets now resolve through the projected tree default path.
+- Rewired the launcher trigger context from module attribution to the first virtual organizational/owner ancestor: on `/crm/settings/customer_types` the exact end-user text is `CRM / Impostazioni`; operational CRM pages use `CRM / Gestione Clienti`.
+- Rewrote `AppSidebar` links as the active `{L1}/{L2}` subtree only. Groups render as buttons with `aria-expanded`; terminal leaves render as links; the active ancestor chain starts open; no second local sort is applied.
+- No BE/core/sdk/DAL/US change; no hidden/reveal semantic added; no arbitrary accordion tree outside the active subtree.
+
+### RED → GREEN evidence
+
+The persistent spec `breadcrumb and sidebar follow the recursive virtual-group path` was already RED before implementation:
+
+```text
+every recursive path segment remains a clickable combo-select
+Expected: 4
+Received: 3
+```
+
+During implementation the spec exposed two exact text regressions caused by structural whitespace in new markup (`" CRM / Impostazioni "` and `" Tipi cliente"`). The spec was not weakened; markup was corrected until exact end-user text matched.
+
+Final GREEN in this session, real FE/BE/Postgres stack, lane-1 `--workers=1`:
+
+```text
+1 passed — breadcrumb and sidebar follow the recursive virtual-group path
+```
+
+The persistent spec itself now attaches prova-del-9 evidence:
+
+- `recursive-breadcrumb-end-user-visual-evidence` — `playwright-report/data/1f2e1d3c9ff14518df5d60706deff9f4a2b7817e.png` shows breadcrumb `CRM / Impostazioni / Enumeratori / Tipi cliente` and title `Tipi cliente`.
+- `recursive-sidebar-end-user-visual-evidence` — `playwright-report/data/da6e658da33d5d1b6e62b63f6b7a46ab4371e83c.png` shows trigger `CRM / Impostazioni`, `Enumeratori` as expanded sub-nav, and `Tipi cliente` active as terminal leaf.
+
+### Regression proof in this session
+
+- Canonical cascade excluding only the still-unimplemented future favorites contract: `7 passed / 7` via `--grep-invert "Preferiti merge"`. The favorites spec remains untouched and contract-binding for w4f.
+- `nav-leaf-ordering.spec.ts`: 3/3 passed after reconciling stale hover interactions to the already user-ratified click-selection launcher semantics.
+- `nav-popover-creates.spec.ts`: 2/2 passed after reconciling stale expectations against verified domain/icon contracts.
+- `nav-shell-boot.spec.ts`: 2/2 passed.
+- `nav-paths` unit spec: 6/6 passed.
+
+### Regression-spec reconciliation — explicit, not silent fitting
+
+The first adjacency run failed before later tests could execute. Investigation showed the failures were stale regression expectations, not implementation regressions:
+
+1. `nav-leaf-ordering` and `nav-popover-creates` still used `.hover()` to expand launcher groups, while the user-ratified launcher contract is click-selection; hover must not mutate recursive selection. These interactions were updated to `.click()` only.
+2. `nav-popover-creates` expected at least three create leaves, but US proof `crm/src/__tests__/nav-declaration.test.ts:85-88` establishes `customer_consent` is read/audit-only and has no create route. The exact visible create count is therefore two.
+3. The same spec expected every create row to use `file-plus`, but CRM git history shows `customers-create icon: "user-round"` is an explicit user-ratified authored cosmetic. The spec now asserts the stronger exact end-user contract: customer create keeps `user-round`; unoverridden customer-account create keeps the wired `file-plus` default.
+
+No assertion in the w4d/w4e RED spec was weakened. The only cascade-spec diff adds screenshot attachments after the existing assertions.
+
+### Implementation commit
+
+- FE implementation/regression reconciliation commit: `8a5fc864 feat(nav): wire recursive breadcrumb and sidebar context`.
+
+### Gates
+
+- `pnpm check:types` — svelte-check/tsc 0 errors, 0 warnings.
+- `pnpm check:standards` — clean; 31 baseline suppressions unchanged.
+- `pnpm lint` — clean with `--max-warnings=0`.
+
+### Explicit deferral / non-drift note
+
+`nav-derive-crm.spec.ts` still contains old flat-sidebar assumptions (for example, expecting contact/address leaves while the active context is `CRM / Gestione Clienti`). That contradiction is a direct consequence of the ratified w4e active-subtree contract, but updating legacy derive specs belongs to w4g legacy-spec reconciliation. It was intentionally not absorbed into this turn to avoid scope drift and is tracked in task row 16.
