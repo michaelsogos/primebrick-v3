@@ -88,7 +88,8 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 7 | w4c2c hard gate: enforce that authored `.nav` seeds can never duplicate the composed entity/kind default | ✅ closed end-user | 2026-12-06 | RED persistent spec failed exactly because illegal list/dict seeds registered (`registered=true`); implementation rejects before persistence at `service.register`; GREEN 4/4 plus targeted regression 58/58; SDK application-ack regression RED then GREEN, full SDK 741/741; real-stack proof with temporary illegal `ai.ai_models.nav` showed exact `REDUNDANT_NAV_SEED` reason and no registry persistence, positive control registered after cleanup |
 | 8 | w4c2d launcher header anti-flick regression: popover header must always occupy two lines, including empty href state | ✅ done | 2026-12-06 | RED proved 49→33px collapse; fixed NBSP occupancy + restored code invariant comment; GREEN 49→49px, mono row 17px; typecheck clean |
 | 9 | w4c2e list-prefix copy: Italian composed list labels must read `Elenco …` instead of `Lista …` | ✅ done | 2026-12-06 | RED `Lista Clienti` → GREEN `Elenco Clienti`; new signed BE patch applied; DB/Redis/browser proof ledgered |
-| 10 | w4c2f launcher post-open interference: mouse/branch navigation must never reapply the actual page path after popover open | ✅ closed end-user | 2026-12-06 | RED proved root click left 2 rows in col-2; implementation makes focus passive and post-open root selection children-only; GREEN plus recursive-path/settings regression 3/3; static gates clean |
+| 10 | w4c2f launcher post-open interference: mouse/branch navigation must never reapply the actual page path after popover open | ✅ closed end-user | 2026-12-06 | RED proved root click left 2 rows in col-2; implementation makes focus passive and post-open root selection children-only; GREEN plus recursive-path/settings regression 3/3; static gates clean. User later proved the children-only reading dropped the already-ratified default descendant chain — corrected in row 11 |
+| 11 | w4c2g launcher always-three-columns/default-path correction: root selection must preselect the default visible descendant chain while every explicitly clicked column stays fully visible | ✅ closed end-user | 2026-12-06 | RED exact on user case: `Sistema` click had no `Gestione Modelli AI` in col-2; implementation restores default visible descendant chain without reapplying current href; GREEN persistent spec plus cascade regression 5/5; visual proof shows three complete System/CRM columns; static gates clean |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -729,3 +730,40 @@ Empirical implementation findings:
 - GREEN exact: the new persistent spec passed headed lane-1; regression trio `launcher opens on the current recursive path`, `CRM settings expose the recursive Enumeratori cascade`, and `post-open branch navigation never reapplies` passed **3/3** on FE/BE/Postgres real stack.
 - Prova del 9: the persistent spec attaches `post-open-root-click-collapsed-visual-evidence`, showing the popover after root click with only CRM child columns and no auto-reexpanded current deep branch.
 - Gates on final file state: `pnpm check:types` 0 errors/0 warnings; `pnpm check:standards` clean; `pnpm lint` clean.
+
+---
+
+## w4c2g — always-three-columns/default-path correction TIC (2026-12-06)
+
+| doc/plan receipt | normative fact | consequence |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:10-16` | workflow re-read is mandatory every analyze/plan/code turn | this correction restarts the governed wrapper rather than patching on memory |
+| `primebrick-fe-v3/docs/ai/workflow.md:74-95` | behavioral verification lands directly as the final persistent spec | the regression belongs in `nav-virtual-groups-cascade.spec.ts`, not a disposable probe |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:13-40,79-100` | headed final specs only, deterministic 5s evidence budget | RED/GREEN run lane-1 headed on the real stack |
+| `feature-nav-virtual-groups-04-fe-green-docs.md:243-247` | opening on a page must show populated recursive columns; selecting another root **must not collapse to a bare two-column surface** and preselects that root's default visible descendant chain | the w4c2f `selPathIds=[]` implementation is contract-incomplete, not a valid interpretation |
+| `feature-nav-virtual-groups-04-fe-green-docs.md:262-265` | implementation sketch explicitly required `defaultPathIdsForRoot(root)` and said post-open selection must never be `[]` for a navigable non-favorites root | restoring default-path selection is transcription of ratified design, not new UX invention |
+| `feature-nav-virtual-groups-04-fe-green-docs.md:342-350` | root/branch click must not reapply the actual current path or navigate | default path selection is legal precisely because it is **not** the current href path |
+| `feature-nav-virtual-groups-04-fe-green-docs.md:361-378` | deep-open invariant requires three complete columns, fully readable, measured geometrically | the clicked-column visibility assertion must measure bounding boxes, not trust DOM existence |
+
+**User correction verbatim:** the launcher must respect “SEMPRE 3 COLONNE”; if the question is what to display when L1 changes, the answer is the default path, and the column the user clicked must remain visible without requiring scroll.
+
+**Empirical TIC of the regression:** the w4c2f implementation changed `selectApp(root)` to `selPathIds=[]` (`SidebarAppLauncher.svelte`) so a root click renders only col-0 roots + col-1 root children. That satisfies “do not reapply current path” only by deleting the independent default chain. It violates the older ratified UX contract above and produces exactly the user screenshot: two columns after clicking `Sistema`.
+
+**Corrected acceptance contract:**
+
+1. Initial popover open still preselects the current recursive path once.
+2. A post-open root click selects that root's **default visible descendant chain** — for CRM the user sees `Gestione Clienti` selected in col-1 and `Elenco Clienti` in col-2 — and never selects the current `/crm/settings/customer_types` chain.
+3. A branch click still shows that branch's children and does not auto-expand the next branch; GOTO remains terminal leaf click or explicit `Vai a` CTA.
+4. The viewport presents three complete columns whenever three columns exist. Every explicitly clicked column must remain fully inside the horizontal viewport; geometry is measured by bounding boxes, never inferred.
+5. The prior persistent w4c2f assertion `root click ⇒ col-2 count 0` is contract-stale and must be rewritten in the same persistent spec before implementation.
+
+### w4c2g closure evidence (2026-12-06)
+
+- RED exact, executed before implementation on the persistent spec: clicking root `Sistema` after opening on `/crm/settings/customer_types` rendered owner folders in col-1 but **no `Gestione Modelli AI` row in col-2** (`element(s) not found`, 5s evidence budget). This is exactly the user screenshot's bare two-column surface.
+- The final persistent spec also covers CRM: post-open `CRM` root click must select `Gestione Clienti`/`Elenco Clienti` by the root default chain while remaining on `/crm/settings/customer_types`, and must not select the current deep `Tipi cliente` path.
+- Implementation correction: `selectApp(root)` now selects `defaultPathIdsForRoot(root)` for navigable roots. It no longer uses `[]` (bare two columns) and no longer recomputes `pathIdsForHref(currentRoot, page.url.pathname)` after open. Branch clicks still truncate to the explicitly selected branch; leaf click/CTA remain the only GOTO actions.
+- GREEN exact: `post-open root selection uses the default path inside three fully visible columns` passed headed lane-1 `--workers=1` on FE/BE/Postgres real stack.
+- Regression exact in the same run: **5/5 passed** — CRM virtual groups, adaptive current-path viewport, recursive settings cascade, post-open default path, System owner folders.
+- Prova del 9 visual attachments inspected after the run: `playwright-report/data/960eaf57f09dd3963eeb96d354463553f47b6c87.png` shows `Sistema` with three complete columns and `Gestione Modelli AI` selected in col-2; `playwright-report/data/5b7b5146c3ce9053328e13348fec7f11e55997b3.png` shows `CRM` with `Gestione Clienti` and `Elenco Clienti` selected in three complete columns.
+- Geometry evidence is inside the persistent spec: the first three columns after root click have both edges inside the horizontal viewport; the explicitly clicked `Impostazioni`/`Enumeratori` columns also remain fully inside the viewport.
+- Gates on final file state: `pnpm check:types` 0 errors/0 warnings; `pnpm check:standards` clean (31 pre-existing baseline suppressions); `pnpm lint` clean.
