@@ -88,6 +88,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 7 | w4c2c hard gate: enforce that authored `.nav` seeds can never duplicate the composed entity/kind default | ✅ closed end-user | 2026-12-06 | RED persistent spec failed exactly because illegal list/dict seeds registered (`registered=true`); implementation rejects before persistence at `service.register`; GREEN 4/4 plus targeted regression 58/58; SDK application-ack regression RED then GREEN, full SDK 741/741; real-stack proof with temporary illegal `ai.ai_models.nav` showed exact `REDUNDANT_NAV_SEED` reason and no registry persistence, positive control registered after cleanup |
 | 8 | w4c2d launcher header anti-flick regression: popover header must always occupy two lines, including empty href state | ✅ done | 2026-12-06 | RED proved 49→33px collapse; fixed NBSP occupancy + restored code invariant comment; GREEN 49→49px, mono row 17px; typecheck clean |
 | 9 | w4c2e list-prefix copy: Italian composed list labels must read `Elenco …` instead of `Lista …` | ✅ done | 2026-12-06 | RED `Lista Clienti` → GREEN `Elenco Clienti`; new signed BE patch applied; DB/Redis/browser proof ledgered |
+| 10 | w4c2f launcher post-open interference: mouse/branch navigation must never reapply the actual page path after popover open | ✅ closed end-user | 2026-12-06 | RED proved root click left 2 rows in col-2; implementation makes focus passive and post-open root selection children-only; GREEN plus recursive-path/settings regression 3/3; static gates clean |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -703,3 +704,28 @@ Empirical implementation findings:
 - Cache proof: Redis `translations:i18n:public:it-IT` existed before invalidation and was deleted (`EXISTS 1→0`).
 - Browser proof: the persistent spec GREEN attaches the launcher screenshot where the user sees `Elenco Clienti` in the column and in the header path.
 - Boundary: the already-broken legacy specs/favorites migration debt remain separate wave work; this task does not claim them green.
+
+---
+
+## w4c2f — post-open current-path interference TIC (2026-12-06)
+
+| doc/plan receipt | normative fact | consequence |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:10-16` | workflow re-read is mandatory every analyze/plan/code turn | this bugfix restarts the governed wrapper |
+| `primebrick-fe-v3/docs/ai/workflow.md:74-95` | behavioral verification lands directly as the final persistent spec | the regression assertion belongs in `nav-virtual-groups-cascade.spec.ts` |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:13-40,79-100` | headed final specs only, deterministic 5s evidence budget | RED/GREEN run lane-1 headed, never probe-only |
+| `feature-nav-virtual-groups-04-fe-green-docs.md:342` | branch/root click only shows children and scrolls; initial current-path expansion is valid only when the popover opens | after open, mouse/focus selection must not reapply `/current/page` |
+| `feature-nav-virtual-groups-04-fe-green-docs.md:565` | deferred click semantics explicitly say preselection current path only at popover open | this is already-ratified scope, not a new UX invention |
+
+**TIC empirical root cause:** `handleOpenChange` correctly seeds `selPathIds` from the current href only on open. However every subsequent root click/focus calls `selectApp(root)`, and `selectApp` calls `selectionPathIdsForRoot(root)`; when `root === currentRoot`, that helper re-computes `pathIdsForHref(root, page.url.pathname)`. Therefore the actual page path is reapplied after open, collapsing manual branch exploration back toward the current leaf. Node clicks/focus use `selectNodeAt` and are not the root cause; the root-selection path is.
+
+**Spec-first acceptance contract:** opening on `/crm/settings/customer_types` still preselects the current path. After clicking root `CRM`, only CRM children remain expanded: no deeper current-path column may survive. After clicking `Impostazioni`, its children appear but `Enumeratori` children must not appear until `Enumeratori` itself is clicked. No group/root click navigates. The persistent spec must fail RED before implementation.
+
+### w4c2f closure evidence (2026-12-06)
+
+- RED exact: opening on `/crm/settings/customer_types` preselected the current path, but clicking root `CRM` left 2 rows in col-2 — proof that post-open root selection reapplied the actual page path.
+- First implementation attempt failed the same spec honestly: passive focus could erase the initial open preselection before the guard ran. The final architecture removes selection mutation from passive focus entirely rather than adding event-order flags.
+- Implementation: post-open root selection always shows that root's children only; keyboard Enter on a root is selection, not navigation; GOTO remains terminal leaf click or explicit `Vai a` CTA. The initial current-path expansion remains seeded only in `handleOpenChange`.
+- GREEN exact: the new persistent spec passed headed lane-1; regression trio `launcher opens on the current recursive path`, `CRM settings expose the recursive Enumeratori cascade`, and `post-open branch navigation never reapplies` passed **3/3** on FE/BE/Postgres real stack.
+- Prova del 9: the persistent spec attaches `post-open-root-click-collapsed-visual-evidence`, showing the popover after root click with only CRM child columns and no auto-reexpanded current deep branch.
+- Gates on final file state: `pnpm check:types` 0 errors/0 warnings; `pnpm check:standards` clean; `pnpm lint` clean.
