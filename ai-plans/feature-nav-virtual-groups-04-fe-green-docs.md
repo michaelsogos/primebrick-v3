@@ -511,3 +511,41 @@ Composition pass ora computa il default SEMPRE e rileva seed==composed → error
 ### w4c2b census illegals (2027-01-02): ZERO semi illegali — sistema pulito
 
 Scan exact-match cross-schema (crm/system/job/ai/emailsender): unico hit `job.jobs.nav|it-IT|"Pianificazioni"` = FALSO POSITIVO per costruzione — matcha il plurale di `job_schedule` (entità DIVERSA), la propria chiave `job.entities.job.plural` non esiste neppure, e jobs è list entity (default sarebbe prefix+plural, quindi bare-plural è drift authored valido). VERDETTO: zero seed illegali ovunque — le cleanup migration hanno già bonificato tutto. DESIGN INPUT per il gate duro: il match DEVE essere entity-exact (plural della PROPRIA entità via route census entity+kind), mai any-plural — e serve la mappa kind per distinguere bare(ddict)=illegale vs bare(list)=drift valido. Gate duro: implementazione rinviata a sessione fresca per budget — il census pulito significa che andrà verde subito, ma va costruito governed.
+
+---
+
+# SESSION RESUMPTION BRIEF (2027-01-02) — leggi questo per primo
+
+## PROVA DEL 9: CONFERMATA DALL'UTENTE — w4c2b CHIUSO end-user
+
+L'utente ha verificato di persona: "confermo di vedere quello che mi aspettavo. ottimo!" — labels dict bare plural, ELT prefissate, icone Enumeratori/foglie corrette. w4c2b è COMPLETO lato utente.
+
+## Lettura obbligatoria prima di riprendere (in quest'ordine)
+
+1. `primebrick-fe-v3/docs/ai/workflow.md` — il workflow TIC/TOC governed (ogni task: doc receipts → spec RED → implementazione → GREEN in-sessione → prova del 9 → ledger/commit/push; RIPRENDERE non autorizza mai esecuzione senza PROCEED)
+2. `primebrick-be-v3/docs/ai/translations-cache-invalidation.md` — REGNA CRITICA imparata a spese di un turno: ogni scrittura out-of-band su *.translations (migrazioni incluse) DEVE chiudere con `redis-cli DEL "translations:i18n:{schema}:{lang}"` (container: `docker exec primebrick-redis`), altrimenti dict stale fino a 6h
+3. `primebrick-be-v3/docs/ai/db-patches.md` — firma patch: keyring PER-SERVIZIO DIVERSI (BE accetta `devin-bulk-editor`, CRM/AI richiedono `dev-micha-3`); chiavi in `primebrick-workspace/temp/*.key`; comando `npx primebrick-db sign --db-meta db-meta --key @<keyfile> --key-id <id>`; apply manuale `pnpm db:migrate` (BE) / `bun scripts/database-patch-apply.ts` (us-v3)
+4. `primebrick-be-v3/docs/ai/enforcement-over-verification.md` — dottrina del gate duro (prossimo task)
+5. `primebrick-us-v3/docs/ai/dev-server.md` + `primebrick-be-v3/docs/ai/dev-server.md` — restart servizi per re-registration nav dopo modifiche SDK
+6. `primebrick-workspace/ai-plans/bugfix-module-label-timing.md` — piano correlato aperto nell'IDE dell'utente, verificare overlap prima di nuovo lavoro nav
+
+## Stato corrente (tutto pushato, branch feature/nav-virtual-groups-red-specs)
+
+CONSEGNATO E VERIFICATO: font gate app.html+layout (niente paint prima di Inter); launcher geometry atomica animation-independent (offsetWidth, cap trailing-3, ResizeObserver); composizione display-name per costruzione nel BE census (module-discovery.service.ts — dict=bare plural, list=prefix+plural, seed .nav=override slot); enumerators group icon=tables-dictionary plulare, foglie=table-dictionary singolare; cleanup seeds meccanici crm+ai; detection runtime seed illegali nel BE; spec nav-derive-crm 4/4 GREEN; census illegals=ZERO violazioni live.
+
+## PROSSIMI TASK IN ORDINE
+
+1. **GATE DURO enforcement seed authored==default** (user-ratified "gate duro"). Design inputs dal census: match entity-exact via route census (entity+kind), kind-awareness (bare-plural illegale SOLO per dict; prefix+plural illegale SOLO per list), mai any-plural (falso positivo job.jobs/"Pianificazioni" documentato). Implementazione candidata: vitest cross-schema nel BE o per-servizio che fallisce CI. NOTA: sistema già pulito → nasce verde, resta a presidio. La detection runtime attuale usa console.error — valutare upgrade a logger nel refactor.
+2. **Docs update user-ratified** del nuovo comportamento display-name composition (dev-guide translations/i18n + user-guide dove pertinente) — MAI iniziata.
+3. **Click semantics launcher** (bug noto deferito): click root/branch → solo figli+scroll, MAI auto-expansion verso leaf; GOTO solo via leaf click o CTA "Vai a"; preselezione path corrente solo all'apertura popover. Spec-first.
+4. **AI L2/L3 restoration**: registry ai ripulita da siblings legacy (restart fatto), patch x7 ai entity nav CANCELLATA nel revert — verificare se le foglie ai_models ora compaiono corrette via composizione o serve reseeding valutando il caso authored.
+5. **w4d breadcrumb** (scope originale del piano padre).
+6. emailsender nav preservation (nav:false da rivalutare/revertire — sopprimeva superfici invece di riparare dati).
+
+## Trappole note (non ricascarci)
+
+- Sessione test E2E renderizza in INGLESE (en) — mai hardcodare attese italiane nelle spec
+- sed con \s non funziona in BRE — usare node per edit regex-sensibili
+- file BE/core CRLF — script di edit devono normalizzare i line ending
+- getBoundingClientRect è transform-aware — mai misurare geometria durante animazioni popover (zoom-in-95), usare offsetWidth
+- mai lanciare due run Playwright in parallelo (interferiscono), sempre --workers=1 headed
