@@ -50,6 +50,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-06 15:08 UTC | user final plural geometry constraint | ✅ binding | tables-dictionary must appear proportionally identical to singular T11. x14/x11 are rejected; correct scaled divider is x13.667. This is intrinsically off-grid on a 15u front table; treat as conscious proportional correction and evaluate upstream risk explicitly | implement exact proportional geometry, no more divider variants |
 | 2026-12-06 15:25 UTC | UI remediation implementation | ✅ committed `fca90d2` | table T11 x11, plural exact x13.667 + files-style rear, list L1, sequence S-opt implemented in `primebrick-v3-ui`; specs 12/12 green; svelte-check 0 errors/warnings; docs updated | upstream payload/metadata remediation and PRs still pending |
 
+| 2026-12-06 16:10 UTC | upstream payload validation | ✅ all GREEN | 5 payloads (table x11, tables x13.667, list L1, sequence S-opt, trash) written in scratch: eslint SVG 0 errors, eslint JSON 0 errors, checkIcons clean, prettier conformant | fork branches |
+| 2026-12-06 16:35 UTC | upstream submissions | ✅ 3 PRs created + #5215 updated | PR #5390 table-dictionary (T11 x11), #5391 tables-dictionary (x13.667 proportional), #5392 sequence-numeric-right (S-opt) created with current template; #5215 trash-arrow-up branch rebased+metadata fix pushed and body rewritten with current template. list resubmission held for name decision | user decides list name |
+
 > This is a **super-TIC forensic/remediation plan**. No upstream resubmission,
 > no geometry rewrite, and no PR reopening/pushing before the empirical matrix
 > is complete and the user approves each visible glyph change.
