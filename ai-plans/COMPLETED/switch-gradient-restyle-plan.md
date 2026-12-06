@@ -1,9 +1,9 @@
 # Plan: Switch Component Gradient Restyle
 
-**Status:** DRAFT — awaiting approval (revised)
-**Date:** 2026-08-28
-**Scope:** `primebrick-fe-v3` only
-**Mode:** PLAN (no code changes until "PROCEED")
+**Status:** COMPLETED — implemented in `@primebrick/ui`
+**Date:** 2026-08-28 (plan) / 2026-12-06 (completed)
+**Scope:** `primebrick-v3-ui` (migrated from `primebrick-fe-v3`)
+**Mode:** DONE
 
 ## 1. Objective
 
@@ -287,3 +287,41 @@ No other call site needs changes (the 5 plain usages inherit the new look).
 4. Visually confirm light + dark mode.
 5. Pass the final `switch.svelte` through the `svelte-autofixer` MCP tool (per
    `AGENTS.md` Svelte 5 rule) before considering the change complete.
+
+---
+
+## Ledger — completion record (2026-12-06)
+
+### Implementation location
+
+**File:** `primebrick-v3-ui/src/lib/components/switch/switch.svelte`
+The component migrated from `primebrick-fe-v3` to the shared `@primebrick/ui`
+package. All consumers import via `import { Switch } from '@primebrick/ui'`.
+
+### What was implemented (vs plan)
+
+| Plan section | Implemented | Notes |
+|--------------|-------------|-------|
+| §3.1 Pill unchecked — gradient border | ✅ | `border-primary-gradient dark:border-primary-gradient` |
+| §3.1 Hover unchecked | ✅ | `hover:border-primary-gradient-soft` |
+| §3.2 Pill checked — full gradient fill | ✅ | `data-[state=checked]:bg-linear-to-br from-sky-400 to-indigo-400` |
+| §3.3 Thumb unchecked — primary gradient | ✅ | `bg-linear-to-br from-sky-400 to-indigo-400 text-white` |
+| §3.4 Thumb checked — white | ✅ (kept as-is) | Uses `data-[state=checked]:border-primary-gradient` — white thumb with gradient border. This is the final design, confirmed perfect by user. No change needed. |
+| §3.5 Disabled state | ✅ | `disabled:border-disabled` (canonical disabled utility, not `border-readonly-gradient`) |
+
+### Open decisions — all resolved
+
+| Decision | Resolution |
+|----------|------------|
+| §5.1 Dark mode unchecked pill | Resolved — `dark:border-primary-gradient` utility exists |
+| §5.2 Disabled unchecked pill | Resolved — `border-disabled` (not `border-readonly-gradient`) |
+| §5.3 FiltersPanel thumbIcons colored dot | Obsolete — no call-site uses `thumbIcons` anymore; the FiltersPanel dot was removed in a later refactor |
+| §5.4 Hover affordance | Resolved — `hover:border-primary-gradient-soft` |
+
+### Call-site inventory (current)
+
+11 files import Switch from `@primebrick/ui`. The original 7 call-sites from
+the plan have changed — some removed, some added. All inherit the new look
+automatically from the single component definition.
+
+### Status: COMPLETED

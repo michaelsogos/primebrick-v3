@@ -450,3 +450,44 @@ Current unauthorized working-tree edits are frozen evidence only, not approved i
 6. Census note: `.nav` keys use TABLE names (plural snake), `.plural` keys use ENTITY names (singular) — retarget mapping is non-trivial in SQL but trivial in the SDK derivation (entity name is in hand at derivation time).
 
 Status: TIC complete — awaiting user decision on fork (a)/(b) before any TOC.
+
+---
+
+## w4c2b — TOC DESIGN (user-ratified 2027-01-02, msgs 225-227): dict/ELT icons + display-name construction
+
+### User-ratified contract (verbatim decisions)
+
+1. **Icons**: `tables-dictionary` (PLURAL) = the **Enumeratori GROUP at L3** (the collection of dictionary tables). `table-dictionary` (SINGULAR) = the **individual enum LEAVES at L4** (each leaf IS one dictionary table — already the kind-default, NO change at leaf level).
+2. **Dict display name**: default = bare entity plural, NO `Lista` — user chose fork (b) spirit: by construction, zero duplication.
+3. **ELT display name**: default = `{list_key} {entity_plural}` **composed BY CONSTRUCTION** — not seeded. Authoring always possible. **ILLEGAL if authored value == composed default**: non-drifting seeds MUST be returned to default (deleted); seeds that ALREADY drift are valid authored and stay.
+4. Docs must be updated for the new behavior.
+
+### Design (TIC evidence-backed)
+
+**Resolution anatomy** (doc receipts):
+- BE `module-discovery.service.ts:327` — census labels map resolved per language: `resolveLabels(labelKeys, lang)`; BE holds routes census WITH `entity`+`kind` per route.
+- FE `SidebarAppLauncher.svelte:409,847,864` — leaf labels render via `$t(node.label_key)`; census labels merged into dicts pre-render.
+- SDK `derive-entity-nav.ts` — leaf/route `label_key` = `<module>.<table>.nav` uniform override slot; `derivedNavGroupFactory` gives `enumerators` NO icon today.
+- `<ns>.entities.<entity>.plural` keys exist x7 with exactly the desired values (17 crm keys; e.g. `crm.entities.customer_type.plural` = "Tipi cliente").
+
+**Mechanism — composition injected server-side into the census labels map**:
+- For every nav leaf/route pointing at a census route with `entity`+`kind`:
+  - if `<module>.<table>.nav` resolves in the translations table → AUTHORED override wins (unchanged);
+  - if unresolved → BE composes the default under that same key in the `labels` map:
+    - `kind=dict` → `t(<ns>.entities.<entity>.plural)` bare;
+    - `kind=list` → `t(app shared list-prefix key) + ' ' + t(plural)` per language.
+- One construction point, zero FE changes (launcher/header/breadcrumb all resolve the same key), override slot intact for BOTH kinds (a pure retarget of dict label_key AT the plural key would have DESTROYED the override slot — overriding would rewrite every plural consumer).
+- New shared platform key needed x7: the list prefix (e.g. `app.nav.list_prefix` = Lista/List/Liste/Lista/Lista/Lista/Списък… — exact key name + values TOC).
+- Group icon: `derivedNavGroupFactory` — `enumerators` gets `icon: "tables-dictionary"` (SDK one-liner).
+
+**Migration rule (interpretation of user's drift rule — the ONLY self-consistent reading)**:
+- Seeds matching the OLD mechanical pattern (`"Lista " + plural`) were never intentional authoring — they are artifacts of the old default → DELETED (default machinery takes over; ELT visible value unchanged, dict visible value loses the prefix as ratified).
+- Seeds genuinely deviating from the pattern (e.g. `crm.customers_deleted_at_reasons.nav` = "Motivi di eliminazione" — no `Lista` prefix, custom phrasing) = valid authored → STAY.
+- Enforcement forward: test/lint failing when a `.nav` seed equals the composed default (enforcement-over-verification doctrine).
+
+### TOC steps
+1. RED spec: end-user visible — launcher leaf labels (dict bare plural, ELT prefixed), enumerators group icon plural, leaf icons singular, authored override wins, header title coherent.
+2. Census x7 all services: classify every `.nav` seed (mechanical vs drift) → cleanup patches per service.
+3. Implement: SDK group icon + BE composition + shared prefix key + cleanup patches.
+4. GREEN lane-1 + prova del 9 browser/DB.
+5. Docs update (user-ratified requirement) + ledger/commit/push per repo.
