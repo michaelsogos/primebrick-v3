@@ -329,3 +329,24 @@ Write/extend the persistent cascade spec before implementation:
 - emailsender preserved surfaces do not expose raw `emailsender.*.nav*` keys.
 
 Implementation direction after RED: fix branch-click state semantics in the launcher; repair AI translations x7; cleanly restart/re-register AI after resolving the port/hot-reload conflict; revert/replace the emailsender `nav:false` suppression with preservation + translation seeds. No route migration, no feature removal.
+
+### TIC addendum — initial deep-open viewport clipping (2026-12-06, user screenshots 11-12)
+
+**User-ratified invariant:** when the popover opens on a deep current path, the viewport must show **three complete columns**. A partially clipped leading column is not acceptable: icons and labels in every visible column must be fully readable. The manually navigated state already demonstrates the intended visual result; the defect is specific to initial deep-open geometry/scroll.
+
+**Code-level hypothesis to verify in RED:** current geometry uses two independent approximations that can diverge while labels/fonts/remote translations settle:
+
+- `columnViewportWidth` is measured once from rendered column widths after `tick()` and applied as `max-width` (`SidebarAppLauncher.svelte:269-290`);
+- scrolling uses `scrollIntoView({ inline: 'end' })` on only the deepest column (`SidebarAppLauncher.svelte:318-325`, initial call at `:547-550`).
+
+Aligning the deepest column's right edge does not by itself guarantee that the first of the trailing three columns is fully inside the viewport, especially after asynchronous width changes. The spec therefore must measure geometry, not just visibility: the first trailing column's `left` edge and the deepest column's `right` edge must both be inside the viewport on initial deep-open, with no icon/label clipping.
+
+**Spec-first addition required before implementation:** extend the persistent adaptive-viewport spec so initial `/crm/settings/customer_types` open proves:
+
+- exactly the trailing three rendered columns form the visible window;
+- the left edge of the first trailing column is `>= viewport.left - 1`;
+- the right edge of the deepest trailing column is `<= viewport.right + 1`;
+- each of those columns is fully wide enough for its rows/icons (no clipped first-column glyph);
+- the invariant remains true after module translations settle, not merely in the first layout frame.
+
+Implementation direction after RED: replace the brittle measure-then-scroll pair with one governed geometry pass anchored on the trailing-three window (measure after layout/translation stabilization, size the viewport to those columns, then scroll to the first trailing column rather than only the deepest edge). Do not introduce fixed-width columns; content-first width and the 25vw/75vw protection remain unchanged.
