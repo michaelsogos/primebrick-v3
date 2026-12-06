@@ -53,6 +53,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-06 16:10 UTC | upstream payload validation | ✅ all GREEN | 5 payloads (table x11, tables x13.667, list L1, sequence S-opt, trash) written in scratch: eslint SVG 0 errors, eslint JSON 0 errors, checkIcons clean, prettier conformant | fork branches |
 | 2026-12-06 16:35 UTC | upstream submissions | ✅ 3 PRs created + #5215 updated | PR #5390 table-dictionary (T11 x11), #5391 tables-dictionary (x13.667 proportional), #5392 sequence-numeric-right (S-opt) created with current template; #5215 trash-arrow-up branch rebased+metadata fix pushed and body rewritten with current template. list resubmission held for name decision | user decides list name |
 
+| 2026-12-06 16:55 UTC | list resubmission | ✅ PR #5393 | user approved name `list-key-value`; PR created with L1 payload + current template. ALL 5 remediation submissions now complete: #5215 updated, #5390/5391/5392/5393 created | await maintainer review; trash design question still open (user decision) |
+
 > This is a **super-TIC forensic/remediation plan**. No upstream resubmission,
 > no geometry rewrite, and no PR reopening/pushing before the empirical matrix
 > is complete and the user approves each visible glyph change.
