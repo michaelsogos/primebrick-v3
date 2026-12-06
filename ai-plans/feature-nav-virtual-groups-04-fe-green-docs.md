@@ -350,3 +350,13 @@ Aligning the deepest column's right edge does not by itself guarantee that the f
 - the invariant remains true after module translations settle, not merely in the first layout frame.
 
 Implementation direction after RED: replace the brittle measure-then-scroll pair with one governed geometry pass anchored on the trailing-three window (measure after layout/translation stabilization, size the viewport to those columns, then scroll to the first trailing column rather than only the deepest edge). Do not introduce fixed-width columns; content-first width and the 25vw/75vw protection remain unchanged.
+
+### TIC rescope — one defect at a time (2026-12-06, user correction)
+
+User directive: focus first ONLY on the initial launcher column geometry/scroll defect. AI restoration, click semantics rollout, emailsender preservation and all other w4c2 items are explicitly deferred until this defect is analyzed and closed.
+
+Immediate governed task row: **w4c2a — initial deep-open trailing-three-column geometry**.
+
+End-user invariant: on initial open of a deep route such as `/crm/settings/customer_types`, the launcher must show three complete columns. The first visible trailing column must not be clipped; icons and labels must be fully visible. Content-first widths remain, with max 25vw per column and max about 75vw for the popover.
+
+Current unauthorized working-tree edits are frozen evidence only, not approved implementation. TIC must complete the geometry analysis and spec-first plan before any decision about keeping, reverting, or transcribing those edits. No AI implementation work belongs to this row.
