@@ -503,3 +503,7 @@ La doc `docs/ai/translations-cache-invalidation.md` (letta su richiesta utente) 
 ### w4c2b followup-1 DONE (2027-01-02): cleanup system/job/ai census+execution
 
 Census outcome — the exact-match rule proves itself: **system.migrations.nav** ("DB Migrations & Patches") e **job.jobs.nav** ("Job Schedules"/"Pianificazioni") NON matchano il pattern meccanico → authored validi, restano (decisione per costruzione, zero judgment calls). Solo **ai.ai_models.nav** era meccanico puro x7 → patch applicata, seed cancellati, Redis `translations:i18n:ai:*` invalidato subito dopo (doc receipt translations-cache-invalidation.md). OPEN: enforcement test authored==default (task 2 user) — budget sessione esaurito, da aprire il prossimo turno con design: dove vive il gate (service-test vs lint vs boot-validation).
+
+### w4c2b enforcement step-1 (2027-01-02): runtime detection of illegal redundant seeds
+
+Composition pass ora computa il default SEMPRE e rileva seed==composed → errore strutturato nel log BE ("ILLEGAL redundant seed — delete the seed"). Typecheck pulito. ONESTÀ: questo è detection/verification, NON enforcement costruttivo puro — il gate duro (bloccante a seed-time/test-time) resta design aperto dell'utente: service-test vs lint vs boot-validation. Margini sessione esauriti davvero ora.
