@@ -293,3 +293,39 @@ Expected RED before implementation: the no-hover regression fails because `onmou
 - Gates: FE `svelte-check` 0/0; BE unit 34/34 + standards/typecheck clean; CRM nav unit 14/14 + standards clean; emailsender nav unit 6/6 + standards/typecheck clean.
 - Live runtime proof: BE patch applied `1 applied, 105 skipped, 0 failed`; Redis public Italian translation cache invalidated; DB reads `Impostazioni Globali`; emailsender registry no longer contains `emailsender.email_templates.nav*` or `emailsender.providers.nav.create`.
 - Browser proof on real stack lane-1 `--workers=1`: cascade tests 1–4 GREEN — CRM groups, adaptive/current-path/click contract, recursive settings cascade, System owner folders + exactly one `Impostazioni Globali`; `nav-shell-boot.spec.ts` GREEN. The full cascade file still contains the pre-existing future favorites/breadcrumb wave-4f assertions; those are outside w4c scope and were not absorbed.
+
+## w4c2 hotfix TIC — AI visibility + branch-click semantics (2026-12-06, user correction)
+
+### Receipts re-read for this analysis
+
+- `feature-nav-virtual-groups-redesign.md:136-151` — System owner-folder target: `Gestione Assistenti AI` is a required virtual owner folder; settings stays inside the owner tree.
+- `feature-nav-virtual-groups-redesign.md:186-200` — derivation is total; authored leaves are cosmetic/placement overrides and must not suppress autowire or remove user-facing surfaces.
+- `feature-nav-virtual-groups-redesign.md:315-329` — recursive merge must preserve authored placement by href and never duplicate a derived leaf when the same-href authored override exists.
+- `feature-nav-virtual-groups-redesign.md:548` — no service route/prefix migration is in scope.
+- `feature-nav-virtual-groups-redesign.md:578-586` — breadcrumb/sidebar/favorites persistent end-user assertions already belong to later wave-4 turns.
+- `feature-nav-virtual-groups-02-contract-wave.md:143-148` — `nav:false` is the only opt-out; derivation semantics must be preserved, never used as a lazy feature-removal shortcut.
+- `primebrick-be-v3/src/modules/module-nav-meta.ts:137-154` — BE discovery rejects the whole service nav declaration when validation fails.
+- `primebrick-v3-sdk/src/service/nav-declaration.ts` + live validation probe — a registry payload containing legacy `siblings` fails with `endpoints.nav.siblings: 'siblings' is a legacy shape removed from the nav contract`.
+
+### Empirical root causes verified
+
+1. **Why AI disappears**: the live `service_registry.endpoints.nav` row for `ai` still contains a legacy `siblings` block. The current validator therefore rejects the entire payload, `navFromEndpoints` returns `null`, and the FE projection never receives the AI module tree. This is why `System → Gestione Assistenti AI → …` is absent even though the service is online/enabled and access wildcard coverage exists.
+2. **Why the row is stale**: the AI dev process is operationally unhealthy. Canonical log evidence shows repeated fatal `EADDRINUSE` on `:3004` during hot restarts; the old process keeps the port, so a clean post-migration re-registration never happened. Wave-3 assumed re-registration would refresh registry rows but did not enforce a service-by-service restart/re-registry acceptance gate.
+3. **Second AI data gap**: `ai.ai_models.nav` and `ai.ai_models.nav.create` have zero rows in `ai.translations`. Once the registry refreshes, those user-facing leaves would return as raw keys unless an x7 translation patch lands. `ai.settings.nav.label` and `ai.settings.nav.sequences` already exist x7.
+4. **Planning drift — honest classification**: the plan anticipated the *class* of stale `siblings` registry data in prose, but did not operationalize a per-service live registry inventory/restart checklist. It also censused code consumers, not the live user-facing auto-derived feature inventory. That is why AI's pre-existing derived leaves and emailsender's derived create surfaces were not carried as explicit preservation acceptance criteria. This was a planning failure, not user ambiguity.
+5. **Implementation drift owned**: proposing `nav:false` for `ai_model` was wrong. Worse, the emailsender `nav:false` change already landed in the previous turn and must be re-evaluated/reverted in the hotfix scope: it suppressed derived user-facing surfaces instead of fixing translations/registry health. The correct direction is preservation + data/re-registration repair, never feature removal.
+6. **Branch-click semantics ratified verbatim by the user**: clicking a navigation branch/root only shows that branch's children and scrolls them into view. It must not auto-expand or auto-navigate to a leaf. The only real GOTO actions are clicking a terminal leaf or the explicit `Vai a` CTA. The initial current-path expansion is valid only when the popover opens, not as a side effect of subsequent branch clicks.
+
+### Spec-first hotfix plan — no implementation yet
+
+Write/extend the persistent cascade spec before implementation:
+
+- opening on `/crm/settings/customer_types` still preselects the current recursive path;
+- clicking root `CRM` afterwards shows only CRM children, collapses deeper auto-expansion, scrolls appropriately, and does not navigate;
+- clicking `Impostazioni` shows only its children; clicking `Enumeratori` then shows its children;
+- clicking terminal `Tipi cliente` navigates to `/crm/settings/customer_types`;
+- group/root CTA remains the only branch-level GOTO;
+- System includes `Gestione Assistenti AI`, whose children include the preserved AI surfaces and no raw `ai.ai_models.nav*` keys;
+- emailsender preserved surfaces do not expose raw `emailsender.*.nav*` keys.
+
+Implementation direction after RED: fix branch-click state semantics in the launcher; repair AI translations x7; cleanly restart/re-register AI after resolving the port/hot-reload conflict; revert/replace the emailsender `nav:false` suppression with preservation + translation seeds. No route migration, no feature removal.
