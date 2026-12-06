@@ -111,7 +111,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 16 | w4g legacy specs/docs reconciliation, including `nav-derive-crm` flat-sidebar assumptions and `app-shell.mdx` | ⏳ not done | — | deliberately not absorbed into w4d/e to avoid scope drift |
 | 17 | enum navigation must not surface unhandled `ResizeObserver loop completed with undelivered notifications` | 🟥 blocked — RED not reproduced | 2026-12-06 | user screenshot proves launcher open on `/crm/settings/sequences`; persistent diagnostic spec covers sidebar and popover enum interaction at 1024×550 but remains GREEN, so implementation is forbidden until the exact timing/trigger is user-clarified |
 | 18 | sidebar application trigger must preserve the `{group}` context and ellipsize the root/module side first | ✅ closed end-user — FE `f3835912` | 2026-12-06 | RED `app-launcher-trigger-context` absent; implementation splits root/separator/group so the group is independently measurable and non-shrinking, while the root yields first with left ellipsis; GREEN target spec 1/1, cascade 7/7, adjacent regressions 8/8, gates clean; visual proof shows `…a / Gestione Processi` with the group complete |
-| 19 | sidebar application trigger text must stop before the double chevrons with a visible clearance, never overlap them | ✅ closed end-user — FE  | 2026-12-07 | RED exact: label boundary crossed chevron reserve by ~1.6px on `/system/ai/console`; after user correction the implementation was simplified to one RTL left-ellipsized label, eliminating the over-composed flex-shrink drift; GREEN target 2/2, cascade 7/7, gates clean |
+| 19 | sidebar application trigger text must stop before the double chevrons with a visible clearance, never overlap them | ✅ closed end-user — FE `2a72ff46` | 2026-12-07 | RED exact: label boundary crossed chevron reserve by ~1.6px on `/system/ai/console`; after user correction the implementation was simplified to one RTL left-ellipsized label, eliminating the over-composed flex-shrink drift; GREEN target 2/2, cascade 7/7, gates clean |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -1041,4 +1041,5 @@ No assertion in the w4d/w4e RED spec was weakened. The only cascade-spec diff ad
 - Static gates: eslint clean, svelte-check 0/0, standards clean.
 - Prova del 9 visual: job artifact `90b59c4247275a0d293564864f1d77b4cb961af9.png` shows `…a / Gestione Processi` with the group complete; AI artifact `cba3e6ee5b1d218bf2afe80f8afc6233397cf618.png` shows the long label left-ellipsed inside the chevron boundary.
 
-- FE commit: .
+
+- FE commit: `2a72ff46`.
