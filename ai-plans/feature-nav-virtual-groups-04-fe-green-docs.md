@@ -491,3 +491,7 @@ Status: TIC complete — awaiting user decision on fork (a)/(b) before any TOC.
 3. Implement: SDK group icon + BE composition + shared prefix key + cleanup patches.
 4. GREEN lane-1 + prova del 9 browser/DB.
 5. Docs update (user-ratified requirement) + ledger/commit/push per repo.
+
+### w4c2b TOC execution log (2027-01-02) — OPEN ANOMALY, turn checkpointed
+
+DONE+pushED: spec RED valida (firma esatta: leaf renderizza "List Customer Types" col prefisso meccanico — NOTA: sessione test in EN, valori attesi corretti in spec a en ma sed regex non applicato, da verificare); BE composition implementata in module-discovery.service.ts (composizione per kind, override slot intatto); patch prefisso x7 applicata; SDK enumerators icon→tables-dictionary (registry live lo conferma per crm); migrazione CRM applicata — seed meccanici cancellati (131→24 righe, companion/pipeline/drift sopravvissuti per design). Chiavi firma: BE=devin-bulk-editor, CRM=dev-micha-3 (keyring per-servizio diversi!). ANOMALIA APERTA: dopo migrazione la UI renderizza ANCORA "List Customer Types" invece del bare "Customer Types" — ipotesi in ordine: (1) cache Redis/ETag di TranslationsService stale sui dict per-scope; (2) BE non riavviato col codice composizione; (3) kind route non "dict" nel census. PROSSIMO PASSO: probe censimento payload /api/v1/modules labels map per la chiave, poi fix cache/restart. FOLLOW-UP ledgered: cleanup seed meccanici system/job/ai (invisibili ma ridondanti), enforcement test authored==default, docs update (user-ratified), spec sed-fix verification.
