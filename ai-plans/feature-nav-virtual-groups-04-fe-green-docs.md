@@ -53,7 +53,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: 🟠 WIP — w4c2a geometry TIC complete with probe evidence (font-swap root cause proven); design proposal awaiting user ratification/PROCEED — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — w4c2a font gate + geometry CLOSED green; click semantics + AI restoration remain deferred w4c2 scope; w4d/w4e/w4f ahead — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
@@ -415,3 +415,21 @@ Current unauthorized working-tree edits are frozen evidence only, not approved i
 3. **Spec rewrite — deterministic, no timing hacks**: strip the rAF frame sampler and the download-timing capture (TIC diagnostics, already ledgered — their job is done). The final assertions are: (a) boot invariant — when app content is rendered, `document.fonts.check('16px "Inter Variable"')` is true (standard Font Loading API, cross-browser/OS deterministic, exact encoding of the user contract); (b) geometry invariant — on deep open, trailing-3 columns fully inside viewport, single-shot measurement, pure containment arithmetic independent of pixel widths/fonts/OS.
 
 **Design correction ratified (user challenge):** the 3s timeout is DELETED — the Font Loading API promise semantics are the mechanism, no hand-rolled race. Additional verified subtlety: document.fonts.load() must be called from the bundle boot (root layout), NOT from the app.html inline script — module scripts execute after render-blocking stylesheets parse, so the fontsource @font-face is registered by then; the inline script would run too early, find no registered face, and resolve empty without preloading anything. Division: app.html inline = visibility clamp only; bundle boot = font load + gate release.
+
+### w4c2a execution evidence — font gate + geometry rewrite (2026-12-06, GREEN)
+
+**RED executed before implementation, valid signatures:**
+- boot spec font test: `nothing renders while Inter is unavailable — Expected hidden, Received visible` (content painted despite all woff2 held at the network layer);
+- cascade geometry: `trailing column 1 left edge fully inside — Expected >= 244.5, Received 213.5` (31px icon-zone clip, the user screenshot exactly).
+
+**Root-cause correction discovered mid-TOC (empirical, supersedes the font-only theory):** the launcher measurement ran DURING the popover entry animation — bits-ui zooms content from scale-0.95, and `getBoundingClientRect()` is transform-aware, so the cap was computed at exactly 95% of the real column widths (verified numerically: 237.09×0.95=225.23, 227.01×0.95=215.66, 269.51×0.95=256.04, 192×0.95=182.4 — the "proportional 5.26% growth" attributed to font swap was the animation completing). ResizeObserver could never correct it because transforms do not change layout. The font gate remains ratified product behavior (no visible fallback→swap reflow anywhere in the app) but the geometry fix proper is transform-independent measurement.
+
+**Implementation landed:**
+- `src/app.html` — inline visibility clamp `pb-fonts-pending` before `%sveltekit.head%`;
+- `src/routes/+layout.svelte` — `document.fonts.load('16px "Inter Variable"')` at boot releases the clamp on ANY settle (success or failure), browser-guarded, no timeout by design;
+- `SidebarAppLauncher.svelte` — one atomic `syncColumnGeometry()`: `offsetWidth` measurement (layout-based, animation-independent), viewport cap = trailing-3 sum + 4, scroll written AFTER the cap reaches the DOM (`scrollLeft = scrollWidth` — browser clamps to max, deepest flush-right, first trailing column inside the leftover slack by construction); the independent `scrollIntoView` pair deleted; ResizeObserver re-syncs on any column width change.
+
+**GREEN evidence this session (headed lane-1 `--workers=1`, real stack):**
+- `nav-shell-boot.spec.ts` 2/2 — including the causal font-gate proof: shell DOM fully builds underneath the clamp while every woff2 is network-held invisible; content appears only when the font is released;
+- `nav-virtual-groups-cascade.spec.ts` 4/4 — CRM groups, adaptive deep-open geometry, recursive settings cascade, System owner folders;
+- prova del 9 visual: deep-open panel screenshot evidence attached in-spec — three complete columns, first-column icons fully visible, current leaf `Lista Tipi cliente` flush-right selected, path `CRM › Impostazioni › Enumeratori › Lista Tipi cliente`.
