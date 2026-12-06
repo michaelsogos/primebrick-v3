@@ -11,6 +11,22 @@ Every turn, in this order, NO EXCEPTIONS:
 6. Before closing: write verdict + ledger + next step into the plan.
 7. Prova del 9: every state claim carries `file:line`, URL section, API evidence, or command output.
 
+
+## Deprecation task — list-dictionary removed (user decision 2026-12-06)
+
+**Decision**: "list-dictionary DEPRECATA — vince table-dictionary". The detached-rows concept is dead everywhere: local registry, docs, tests AND upstream.
+
+**Doc receipts** (read this session):
+- `primebrick-v3-ui/docs/ai/workflow.md:1-14` — tic-toc trigger + re-read obligation
+- `primebrick-v3-ui/docs/ai/commit-verification.md:7-26` — commit every modification turn, type check + runtime verification, plan updated before commit
+
+**Definitive spec (RED before implementation)** — end-user visible result:
+1. zero references to `list-dictionary`/`LIST_DICTIONARY` in ui src/test/docs (grep-verified);
+2. zero references in fe-v3 (the stale wiring test block removed);
+3. `pnpm test` green in ui; type check green;
+4. upstream PR #5393 state=closed (API-verified — the end-user external result);
+5. `tables-dictionary`, `table-dictionary`, `sequence-numeric-right`, `trash-arrow-up` untouched.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line / evidence | what it says | how it applies |
 |---|---|---|
@@ -54,6 +70,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-06 16:35 UTC | upstream submissions | ✅ 3 PRs created + #5215 updated | PR #5390 table-dictionary (T11 x11), #5391 tables-dictionary (x13.667 proportional), #5392 sequence-numeric-right (S-opt) created with current template; #5215 trash-arrow-up branch rebased+metadata fix pushed and body rewritten with current template. list resubmission held for name decision | user decides list name |
 
 | 2026-12-06 16:55 UTC | list resubmission | ✅ PR #5393 | user approved name `list-key-value`; PR created with L1 payload + current template. ALL 5 remediation submissions now complete: #5215 updated, #5390/5391/5392/5393 created | await maintainer review; trash design question still open (user decision) |
+
+| 2026-12-06 17:15 UTC | list-dictionary deprecation | ✅ spec GREEN + prova del 9 | zero refs in ui src/test/docs and fe-v3 (grep-verified); ui tests 118/118 green, svelte-check 0/0, fe wiring test 3/3 green; PR #5393 closed unmerged (API state-verified); fork branches deleted; ui+fe committed+pushed. Remaining upstream surface: #5215 open (trash design question still a user decision), #5390/#5391/#5392 awaiting maintainer review | none — deprecation task complete |
 
 > This is a **super-TIC forensic/remediation plan**. No upstream resubmission,
 > no geometry rewrite, and no PR reopening/pushing before the empirical matrix

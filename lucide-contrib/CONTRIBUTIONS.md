@@ -20,7 +20,7 @@ state and updates this file.
 | `list-dictionary` | [#5270](https://github.com/lucide-icons/lucide/pull/5270) | 2026-11-20 | michaelsogos | 🔴 closed-unmerged | 2026-12-06 | closed by karsa-mistmere: missing template, non-compliant name AND design — design fixed as L1 (4u centerline gaps = 2px visual); resubmission pending name decision |
 | `sequence-numeric-right` | [#5271](https://github.com/lucide-icons/lucide/pull/5271) | 2026-11-21 | michaelsogos | 🔴 closed-unmerged | 2026-12-06 | closed by karsa-mistmere: missing template + design guideline violations — superseded by #5392 |
 | `sequence-numeric-right` | [#5392](https://github.com/lucide-icons/lucide/pull/5392) | 2026-12-06 | michaelsogos | 🟡 open | 2026-12-06 | resubmission: exact optimizer-required path rewrites (geometry unchanged per user choice S-opt), compliant metadata, full current template |
-| `list-key-value` | [#5393](https://github.com/lucide-icons/lucide/pull/5393) | 2026-12-06 | michaelsogos | 🟡 open | 2026-12-06 | resubmission of closed #5270 under shape-first name: L1 geometry (4u centerline gaps = 2px visual), compliant metadata, full current template; user approved name list-key-value |
+| `list-key-value` | [#5393](https://github.com/lucide-icons/lucide/pull/5393) | 2026-12-06 | michaelsogos | ⚫ closed-deprecated | 2026-12-06 | withdrawn same day: user deprecated the detached-rows concept — `table-dictionary` wins; icon removed from @primebrick/ui registry/docs/tests and fe-v3 wiring test; fork branch deleted |
 
 ## Local assets
 
