@@ -38,6 +38,17 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | `feature-nav-virtual-groups-redesign.md:617-618` (w4c UX refinement turn) | final browser evidence must show the cascade keeping the rightmost column visible in the max-3 viewport | implementation must make the current page path scroll into view, not merely exist in DOM |
 | `primebrick-fe-v3/docs/ai/pre-implementation-anatomy.md:33-34` and `feature-nav-virtual-groups-redesign.md:49,55` (w4c UX refinement turn) | icons are empirically verified before use and flow through the governed lucide surface | `box` and `users-round` were verified in the installed lucide icon package before use |
 | `primebrick-v3-core/src/page-route.ts:260-286` (w4c UX refinement turn) | `ModuleNavGroup.icon` is part of the recursive structural contract | `customer_management` carries the ratified `users-round` cosmetic icon; unadorned depth-0 structural groups get the `box` convention materialized at `/modules` emission, never as a FE render fallback |
+| `primebrick-be-v3/docs/ai/workflow.md:9-15,35-61,102-125,170-206` (w4c2c hard-gate TIC) | fresh doc re-read is mechanical; docs before code; TIC is empirical; ledger/status mandatory | governs this hard-gate task from TIC onward; no discovery may be deferred to TOC |
+| `primebrick-be-v3/docs/ai/enforcement-over-verification.md:7-24` (w4c2c hard-gate TIC) | enforcement must be construction/checkpoint/lint/compile-time; tests are only regression proof | a test-only solution is explicitly incomplete for the user-ratified hard gate |
+| `primebrick-v3-sdk/docs/ai/check-standards-gate.md:8-16,37-49,67-110` (w4c2c hard-gate TIC) | one canonical zero-install scanner; CI activates new rules everywhere; SQL i18n rules already scan patches | candidate lint/check-standards enforcement point with existing cross-repo activation semantics |
+| `primebrick-be-v3/docs/ai/i18n-namespace-segregation.md:30-42,65-76,101-112,125-132` (w4c2c hard-gate TIC) | translation ownership is enforced at write boundary, registration, static gate; module keys seed in owning schemas | hard gate must respect schema ownership and existing i18n enforcement layers |
+| `primebrick-us-v3/docs/ai/i18n-namespace-segregation.md:29-55` (w4c2c hard-gate TIC) | US services use `i18n_namespaces: ["app", "{code}"]`; patches seed own schema x7 | any per-service gate must run inside each owning service without cross-schema guessing |
+| `primebrick-be-v3/docs/ai/translation-key-convention.md:8-18,45-57,64-77` (w4c2c hard-gate TIC) | entity keys are snake_case singular; translations are complete x7 at birth | entity-exact matching uses the singular entity/plural-key contract, never table-name or any-plural heuristics |
+| `primebrick-be-v3/docs/dev-guide/translations.mdx:53-67,107-121` (w4c2c hard-gate TIC) | singular/plural entity keys are canonical; missing keys render raw; translations complete at birth | the gate protects the user-facing label contract while docs update for composition remains the next separate task |
+| `primebrick-be-v3/docs/ai/translations-cache-invalidation.md:19-37` (w4c2c hard-gate TIC) | out-of-band translation writes require Redis invalidation | any live probe or migration touching translations must end with cache invalidation |
+| `primebrick-be-v3/docs/ai/db-patches.md:28-54` + `primebrick-us-v3/docs/ai/db-patches.md:28-48` (w4c2c hard-gate TIC) | never edit shipped patches; sign and commit provenance together | if the gate design requires seed/patch fixtures, they follow signed patch provenance only |
+| `primebrick-be-v3/docs/ai/commit-verification.md:8-33` + `primebrick-be-v3/docs/gitflow.md:5-10,33-69,159-166` (w4c2c hard-gate TIC) | every modification turn commits after runtime verification; commit implies push; audit gate is mandatory | closes the turn only after GREEN + real-stack proof + ledger/commit/push |
+| `feature-nav-virtual-groups-04-fe-green-docs.md:511-513,536-543` (w4c2c hard-gate TIC) | live census is clean; matching must be entity-exact and kind-aware; hard gate is the next ordered task | design inputs are already ledgered and binding |
 
 ## VERIFICATION LEDGER
 | ts | command | verdict | evidence | next step |
@@ -50,6 +61,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 2026-12-05 turn w4c-impl-checkpoint | recursive launcher cascade transcription + lane verification | 🟠 checkpoint — typecheck+boot green, T1 blocked by upstream data gap | SPEC-FIRST VERIFY: the final end-user spec already existed before implementation in `src/e2e/nav-virtual-groups-cascade.spec.ts` T1-T3 and its definitive RED was executed before edits (failure at `:87` launcher anatomy); no implementation preceded a missing spec. IMPLEMENTATION: `SidebarAppLauncher.svelte` rewritten to recursive selPath/columns consumption of `projectRootForests`, in-place hidden merge, hrefless group rows with default-descendant CTA, dynamic keyboard columns, CircleDot markers, max-3 horizontal-scroll viewport; favorites remain legacy module buckets pending w4f. GATES: svelte-check 0/0; boot regression `nav-shell-boot.spec.ts` GREEN 1 passed (11.0s, headed lane-1 `--workers=1`). T1 advanced beyond the structural boundary but remains RED because CRM group rows render raw keys `crm.nav.groups.*`; DB proof `crm.translations where key like 'crm.nav.groups.%'` returns 0 rows while leaf labels are translated. ANOMALY STOP: missing x7 CRM authored-group translations are a US/CRM data gap outside FE scope — corrective patch requires user decision. SPEC ARTIFACT visible ahead: T3 `:121` locates English `System` while the pinned locale/root assertions use Italian `Sistema`. Checkpoint commit mandated by the stop-gate even though T1 is not GREEN | user decision needed: authorize US/CRM translation patch; authorize or reject the T3 locator artifact correction |
 | 2026-12-06 turn w4c-ux-tic | user-screenshot fix analysis — no source edits, empirical probe executed | ✅ TIC complete | Root causes verified file:line and recorded in the w4c UX refinement section: focus-induced `selectApp` reset wipes the initially correct current path; scroll target is hardcoded to col-1; widths are fixed legacy `w-48/w-52/max-w-[39rem]`; CRM `customer_management` lacks authored `users-round`; BE emission does not materialize the depth-0 structural-group `box` convention. Probe demanded by stop-gate and useful as control evidence: existing T2 `CRM settings expose...` headed lane-1 `--workers=1` GREEN 1 passed (11.3s) — manual hover/click recursion works, so the regression is specifically initial path/scroll/sizing/icon materialization. `Accounts` artifact remains user-deferred | await PROCEED: write the persistent UX assertions RED first, then implement FE/BE/US transcription and verify end-user |
 | 2026-12-05 turn w4a | types convergence + crash fix implemented — compiler-driven migration | ✅ implemented, gates green | DELETED `nav-ordering.ts` + its unit spec (sortNavNodes semantics spec'd 34/34 in core — no FE seam remains) and the local `flattenNavLeaves`; api-types `nav`/`nav_hidden` → core `ModuleNavNode[]` (recursive forest), local `ModuleNavLink` redeclaration deleted; consumers compose core primitives: modules-shell (listRoots/defaultLeafHref), access-guard, PageHeader (`findNavLeafByHref`), module-breadcrumb, AppSidebar (leaf-only flat render, dead leaf-children collapsible removed), SidebarAppLauncher (previewPages leaf-only + one `sortNavNodes` composition incl. pairing/clamp, hidden forest flattened degenerate), `routesCensusFromModules` (behavioral fix: nested leaves enter the census — groups never leak), entity-icon. Sibling-era `*-settings` ordering branch retired. modules-shell unit spec migrated in-wave (exactly-one-prefix fixtures, recursive group fixture proves leaf-only census) 14/14. GATES: svelte-check 0/0, eslint 0, check-standards clean — after fixing 2 PRE-EXISTING ext-json violations in the child-01 cascade spec (harness-only edit: extJsonStringify/extJsonParse at the test-realm boundary, assertions untouched). Unit suite 757/759 — the 2 `resumable-fetch` failures PROVEN pre-existing (stash-probe: identical 2/7 failures on the pre-change tree, zero shared code) — flagged for user decision, out of wave scope. PROCESS VIOLATIONS self-reported (user catch): ran without reading `e2e-environments.md` lane doctrine, missing `--workers=1`; invented ungoverned browser_preview as proof instrument (Gate 5 visual evidence is the Playwright screenshot/headed window, never a random browser); git stash push/pop under the live dev server (recompile-storm confound the doc forbids) | boot spec GREEN re-run in canonical lane form (headed, `--workers=1`), then ledger+commit+push |
+| 2026-12-06 turn w4c2d | launcher header anti-flick regression — persistent spec RED → implementation → GREEN on real stack | ✅ closed end-user | RED `pnpm test:e2e src/e2e/nav-virtual-groups-cascade.spec.ts -g "launcher header always occupies two lines" --workers=1` failed for the exact user-visible regression: header height 49px at open → 33px hovering empty-href Preferiti. IMPLEMENTATION: `SidebarAppLauncher.svelte` mono fallback restored from collapsible normal space to NBSP and the invariant comment is again embedded in code (never replace with `' '` or conditional rendering). GREEN same command headed lane-1: 1 passed (13.4s); attachment `launcher-header-two-line-measurements` = `{initial_height_px:49, empty_href_hover_height_px:49, mono_line_height_px:17}`; visual attachment `launcher-header-empty-href-visual-evidence` shows Preferiti with blank mono row still occupying height. `pnpm check:types` = svelte-check 0 errors / 0 warnings; `pnpm check:standards` clean after repairing one pre-existing ext-json violation in `nav-derive-crm.spec.ts`; `pnpm lint` clean after rewriting the pre-existing `columns;` effect dependency markers as the repo-idiomatic `void columns;`; final same-file-state GREEN rerun 1 passed (12.4s). Gitflow audit clean apart from expected uncommitted turn changes | commit + push FE/workspace, then resume w4c2c RED gate spec |
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
@@ -63,6 +75,8 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 4 | Run child 01 FE E2E specs GREEN headed on the real stack | ⏳ not done | — | no headless carve-out |
 | 5 | Execute parent Part D prova del 9: browser + HTTP + DB evidence | ⏳ not done | — | end-user result, not mechanism |
 | 6 | Rewrite affected dev-guide docs and reconcile parent/child ledgers; commit + push | ⏳ not done | — | only then parent can approach completion |
+| 7 | w4c2c hard gate: enforce that authored `.nav` seeds can never duplicate the composed entity/kind default | ⏳ partial | 2026-12-06 | TIC opened; entity-exact/kind-aware inputs ratified by w4c2b census; enrollment-only design ratified in plan; RED spec pending |
+| 8 | w4c2d launcher header anti-flick regression: popover header must always occupy two lines, including empty href state | ✅ done | 2026-12-06 | RED proved 49→33px collapse; fixed NBSP occupancy + restored code invariant comment; GREEN 49→49px, mono row 17px; typecheck clean |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -549,3 +563,78 @@ CONSEGNATO E VERIFICATO: font gate app.html+layout (niente paint prima di Inter)
 - file BE/core CRLF — script di edit devono normalizzare i line ending
 - getBoundingClientRect è transform-aware — mai misurare geometria durante animazioni popover (zoom-in-95), usare offsetWidth
 - mai lanciare due run Playwright in parallelo (interferiscono), sempre --workers=1 headed
+
+---
+
+## w4c2c — hard-gate TIC opened (2026-12-06): authored `.nav` seed == composed default
+
+**Scope ratified by the resumption order:** build the hard enforcement gate that prevents authored `.nav` seeds from duplicating the composed default label. The live system is already clean; this task is a forward gate, not a cleanup migration.
+
+**Binding design inputs already ledgered:**
+
+- matching MUST be entity-exact through the route census (`entity` + `kind`), never any-plural;
+- `kind=dict`: bare entity plural is the composed default, therefore an authored `.nav` seed equal to it is illegal redundancy;
+- `kind=list`: `{list_prefix} {entity_plural}` is the composed default, therefore an authored `.nav` seed equal to it is illegal redundancy;
+- authored values that differ from the composed default are legitimate overrides and MUST stay legal;
+- the false positive class is documented: `job.jobs.nav` / `"Pianificazioni"` must remain legal because it is not the bare plural of its own entity and `jobs` is a list surface.
+
+**Open design question TIC must resolve empirically:** where the hard gate lives — mandatory registration/boot validation, `check-standards`, or a combination — so that illegal seeds cannot enter silently. A unit test alone is verification, not enforcement.
+
+**TIC census required before any RED/implementation:**
+
+1. current BE composition implementation and runtime detection semantics;
+2. seed/write paths that can introduce `.nav` rows (`db-meta/patches`, translation CRUD, entity write envelopes, manual SQL);
+3. existing mandatory checkpoints at registration/boot/write boundary and their failure semantics;
+4. existing check-standards SQL scanner architecture and whether SQL patches carry enough structured information for entity-exact/kind-aware matching;
+5. cross-schema inventory needed to evaluate whether a static gate can be exact without accessing live DB state;
+6. canonical test locations and CI wiring for whichever enforcement point the docs support.
+
+**Stop conditions:** if two placements remain equally defensible after the doc/code census, ask the user; if the exact kind/entity mapping cannot be enforced statically without guessing, STOP and report rather than shipping a heuristic gate.
+
+### w4c2c TIC outcome — design resolved by the enforcement doctrine (2026-12-06)
+
+Empirical findings:
+
+1. `primebrick-be-v3/src/modules/system/module-discovery.service.ts:239-246,288-300,349-374` already owns the exact composition inputs: route census rows carry `entity` + `kind` + `label_key`; plural keys are entity-exact (`<ns>.entities.<entity>.plural`); list composition uses `app.nav.list_prefix`; current illegal detection is only `console.error`, therefore non-blocking drift detection.
+2. `primebrick-v3-sdk/src/http/derive-entity-nav.ts:174-202,206-227` proves derived routes carry the same `entity` + `kind` + `label_key` triple at registration time; no table-name heuristic is needed.
+3. `primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:83-94,123` is already a mandatory enrollment checkpoint: malformed nav is rejected before persistence. This is the correct checkpoint for migration/manual-SQL seeds because service migrations run before registration.
+4. `primebrick-be-v3/src/modules/system/translations.service.ts:84-108,466-508` is the governed CRUD write boundary. It is relevant census evidence only; editor/API writes are explicitly outside w4c2c because the task scope is migration/manual-SQL seeds.
+5. `primebrick-v3-sdk/tools/check-standards.ts:1745-1804,1917-1987` confirms SQL scanning is line/text oriented. It cannot entity-exactly compare `.nav` seed values against plural values without reconstructing translation data and route metadata across files/services; a static-only rule would either guess or recreate the false-positive class the user explicitly forbade. It is therefore not the primary gate.
+6. Static BE settings routes (`primebrick-be-v3/src/modules/module-nav-meta.ts:76-109`) do not carry entity `label_key` on list routes, so the composition/gate surface is service-registered entity nav, not the reserved settings shell.
+
+**Ratified design: ONE mandatory checkpoint — service.register enrollment. The write-boundary extension discussed during TIC was scope drift and is explicitly OUT of scope for w4c2c.**
+
+- **Enrollment boundary:** `service.register` validates the registering service schema before persistence. Any row in `<schema>.translations` whose key is a list/dict route `label_key` and whose value equals the composed default rejects registration with a structured error; the poisonous registry row never enters the system.
+- **Matching is exact:** route `entity` + `kind`; per-language comparison; dict = plural only; list = `app.nav.list_prefix` + one space + plural. Missing plural/prefix rows make composition unprovable and are not treated as equality (missing translations remain a separate x7 completeness concern).
+- **Runtime composition detection** stays as a second net but must not remain the primary mechanism.
+
+**Spec-first acceptance contract (end-user result):** a poisonous redundant seed introduced by a migration/manual SQL cannot pass service registration and become part of the registered system; legitimate authored drift such as `job.jobs.nav = "Pianificazioni"` remains visible and legal. Editor/API writes are outside w4c2c scope. The persistent spec must fail RED before implementation because the enrollment checkpoint is currently absent.
+
+
+---
+
+## w4c2d — launcher header anti-flick regression TIC receipts (2026-12-06)
+
+| doc receipt | normative fact | consequence |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:10-16` | workflow must be re-read every analyze/plan/code turn | this regression work restarts the governed wrapper, no memory-only execution |
+| `primebrick-fe-v3/docs/ai/workflow.md:127-149` | every behavioral verification lands directly as the final persistent spec, never a temporary probe | the RED assertion belongs in the canonical cascade spec |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:13-24,26-35,79-100` | headed browser only; final specs only; deterministic evidence within 5s slots | spec runs headed lane-1 and measures live DOM layout, never a scratch probe |
+| `primebrick-fe-v3/docs/ai/e2e-testid-convention.md` + existing `app-launcher-path` testid | interactive/nav surfaces expose stable testids | the spec measures the existing launcher header testid without inventing DOM hooks |
+| `primebrick-workspace/ai-plans/COMPLETED/fix-ui-polish-batch-elt-jh-favorites.md:16` | historical completed fix: launcher header mono-line always rendered (nbsp), same anti-flicker fix as prop-nav | the two-line occupancy contract is already ratified, not a new taste call |
+| `primebrick-workspace/ai-plans/COMPLETED/prop-navigator-columns.md:42` | prop-navigator header is explicitly two lines: label path + mono path | launcher follows the same anti-flicker pattern referenced by the completed plan |
+| `git show 572043f0^:src/lib/components/sidebar/SidebarAppLauncher.svelte` historical lines 571-575 | original comment: mono line always rendered; conditional mount made the header jump 1→2 lines; nbsp reserves height invisibly | current regression is loss of the non-breaking-space invariant; the explanatory code comment must be restored with the fix |
+
+**TIC empirical finding:** current `SidebarAppLauncher.svelte` still renders two header divs, but the mono fallback is a normal space (`' '`). Collapsible whitespace at the edge of a block is removed, so the mono line can occupy zero height whenever the composed path has no href (notably the favorites pseudo-root/hover-empty state). Before the recursive rewrite the fallback was a non-breaking space and the invariant was explicitly documented in code. End-user failure: header height changes during hover/preview, producing visible launcher flicker.
+
+**Spec-first acceptance contract:** with the launcher open, hovering the empty-href favorites root must not change the pixel height of `app-launcher-path`; the mono second line must retain nonzero height even when its visible text is empty. The persistent spec must fail RED before implementation.
+
+
+### w4c2d closure evidence (2026-12-06)
+
+- RED: same persistent spec failed before implementation with end-user geometry `49px → 33px` when hovering the empty-href favorites root — the exact flicker class reported by the user.
+- Implementation: mono href fallback is NBSP again; the code comment now explicitly forbids normal-space/conditional-render regressions.
+- GREEN: same spec passed headed lane-1; report attachment measured `initial_height_px=49`, `empty_href_hover_height_px=49`, `mono_line_height_px=17`.
+- Prova del 9: the attached visual evidence shows the header on `Preferiti` still occupying the full two-line height while the mono line is visually empty; the user-visible result is no vertical jump/flicker.
+- Verification gates on the final file state: `pnpm check:types` clean, `pnpm check:standards` clean, `pnpm lint` clean, same persistent spec GREEN headed lane-1 (1 passed, 12.4s); gitflow audit clean except the expected uncommitted turn changes.
+- Gate-debt note: standards/lint initially exposed two pre-existing branch violations outside the NBSP diff — one `JSON.stringify` diagnostic interpolation in `nav-derive-crm.spec.ts` and two bare `columns;` dependency expressions in the launcher effects. They were repaired minimally (`extJsonStringify`, `void columns`) because they blocked closure; no behavior change.
