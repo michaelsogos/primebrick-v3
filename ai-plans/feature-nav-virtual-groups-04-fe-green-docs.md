@@ -53,7 +53,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 
 > Child of `feature-nav-virtual-groups-redesign.md`. Parent remains sole semantic authority.
 
-## Status: 🟠 WIP — w4c recursive-launcher checkpoint implemented; CRM translation unblock applied but uncommitted; UX refinement TIC complete, awaiting PROCEED — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟠 WIP — w4c2a geometry TIC complete with probe evidence (font-swap root cause proven); design proposal awaiting user ratification/PROCEED — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
@@ -360,3 +360,39 @@ Immediate governed task row: **w4c2a — initial deep-open trailing-three-column
 End-user invariant: on initial open of a deep route such as `/crm/settings/customer_types`, the launcher must show three complete columns. The first visible trailing column must not be clipped; icons and labels must be fully visible. Content-first widths remain, with max 25vw per column and max about 75vw for the popover.
 
 Current unauthorized working-tree edits are frozen evidence only, not approved implementation. TIC must complete the geometry analysis and spec-first plan before any decision about keeping, reverting, or transcribing those edits. No AI implementation work belongs to this row.
+
+### w4c2a TIC — empirical geometry/loading analysis COMPLETE (2026-12-06, probe evidence)
+
+**Probe instrument:** persistent spec `nav-virtual-groups-cascade.spec.ts` adaptive test extended spec-first (working tree, uncommitted) with a rAF geometry sampler (every frame for 1200ms after open, records trailing-3 column rects + viewport rect + scrollLeft) and translation-download timing measurement. RED executed headed lane-1 `--workers=1`: **fails deterministically 3/3 runs** at the new invariant — first trailing column clipped at left edge. This is a valid RED reproducing the user screenshot exactly.
+
+**Empirical measurements (real stack, it-IT, `/crm/settings/customer_types` deep open):**
+
+| evidence | value |
+|---|---|
+| first trailing col left edge | 208–219px vs viewport left 240–250px → **clipped 31–33px in EVERY sampled frame** |
+| scrollLeft | frozen at 224.8px across all 11 samples — scroll never re-syncs after initial `scrollIntoView` |
+| column widths over ~150ms | col1 225.2→237.1 (+5.26%), col2 215.7→227.0 (+5.26%), col3 256.0→269.5 (+5.27%) |
+| viewport width | grows 666→701px (shrink-to-fit follows content until hitting the stale `max-width` cap) |
+| translation downloads (full 200, parallel) | public 80KB/26.9ms, system 60KB/34.2ms, crm 24KB/34ms — **~34ms total wall, 30× below the 1s threshold** |
+
+**Root cause — proven, and it is NOT translations:**
+
+1. **The +5.26% growth is perfectly proportional across all three columns** — a proportional text-metric change, not an additive one. Icons cannot produce it (fixed 16px slots — and `DynamicIcon` already renders a fixed-size placeholder while its chunk loads, `primebrick-v3-ui/src/lib/components/dynamic-icon/DynamicIcon.svelte` loading branches: `width:{size}px` reserved). The driver is the **webfont swap**: `src/app.css:18` imports `@fontsource-variable/inter` (fontsource default `font-display: swap`); first frames render with `ui-sans-serif/system-ui` fallback metrics, then Inter arrives and every label re-lays-out ~5.3% wider.
+2. **Sequence**: open → measure `columnViewportWidth` once after `tick()` with fallback-font metrics → `scrollIntoView({inline:'end'})` once → font swap ~100ms later → all columns grow proportionally → viewport grows with content until the stale cap → scroll never re-anchors → first trailing column clipped by the accumulated growth (31–33px = the icon zone, exactly matching the user's screenshot).
+3. **Why manual navigation looks correct**: on later opens/interactions the font is already loaded, metrics are stable, the one-shot measurement is accurate. Matches user evidence precisely.
+4. **Nav structure/labels are NOT lazy**: `(app)/+layout.svelte:161-164` gates children on the first census; `module-discovery.service.ts:198-211,219-227,327` resolves EVERY nav/route/sheet `label_key` server-side into `labels` and `modules-shell.svelte.ts:297` merges them before first render. Nav labels are final at first paint by design — no second cache or readiness gate is needed for structure/labels.
+5. **Translation lazy loading is irrelevant to nav geometry**: even in the worst case (full 200 responses, parallel) the measured cost is ~34ms. ETag 304 revalidations are cheaper. The user's 1s threshold is never approached on the real stack — **the ELT-style LoadingBar is NOT justified for nav data** and would not fix the font-swap geometry race anyway.
+
+**Design decision proposal (for user ratification before TOC):**
+
+- **No loading bar, no readiness gate, no extra cache** — the data says they solve a non-problem.
+- Fix geometry robustly instead:
+  1. gate the measure+scroll pass on `document.fonts.ready` (zero cost when the font is already loaded — the common case after first paint; eliminates the dominant flash cause);
+  2. re-anchor on real width changes with a `ResizeObserver` on the column strip — correctness invariant for ANY residual async width change (future translation update, icon edge cases, locale switch);
+  3. anchor scroll on the trailing-three window: `scrollLeft = firstTrailingColumn.offsetLeft` (with the small padding/border correction), never `scrollIntoView` on the deepest column alone;
+  4. size the viewport cap from the same measured trailing-3 sum in the same single geometry pass — measurement, cap, and scroll can never again disagree because they are one atomic computation re-run on resize.
+- Content-first widths, 25vw/75vw protection unchanged.
+
+**Spec status:** the probe instrumentation lives in the persistent spec (spec-first, uncommitted working tree). TOC will decide what stays as permanent regression assertion (the trailing-window edge invariant yes; the download-timing capture was diagnostic TIC evidence and should be removed or converted to a non-asserted attachment).
+
+**Ledger correction:** the 8097ab1 claim that unauthorized implementation edits were "frozen in the working tree" is stale — the user ordered an immediate revert and it was executed (SidebarAppLauncher, cascade spec, AI MANIFEST restored; unauthorized AI patch deleted). The only working-tree delta now is the spec-first probe described above. No implementation exists anywhere.
