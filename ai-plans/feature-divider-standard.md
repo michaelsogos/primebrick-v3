@@ -206,3 +206,14 @@ USER CONTRACT: mx-2 inset is the dropdown-menu surface anatomy (NOT the componen
 2026-12-07 rail equidistance CLOSED — measured root cause: flex gap-2 entirely above the divider zone (13.5/5.5). Structural: zone consumes the gap (-mt-2) and owns the full 20px inter-content space (h-5) — 9.5/9.5 exact by construction, verified on both dividers. Ghost footer divider (user-menu GroupLabel) found + opted out — rail now has exactly 2 dividers per user contract. Spec lesson ratified: geometry measurement MUST settle-poll — label transition-200 poisons single-shot reads. GREEN 7/7 full suite.
 
 2026-12-07 launcher border artifact CLOSED — measured evidence: transparent 0.8px MenuButton border stole layout in collapsed (menu 31.2px vs tile 32px) painting a left-edge artifact. Org-tile law (border-0! collapsed) extended to the launcher trigger. RED→GREEN in session. Ledger note: the collapsed-tile law now has TWO consumers — candidate for centralization in the MenuButton primitive itself (propose to user before doing).
+
+## TURN — Gruppo B decision support (user asked for exact explanation before deciding)
+
+DOC RECEIPTS: workflow.md (open questions → user decides, never guess); divider-standard.md census rows.
+
+USER DECISION REGISTERED: border-0-collapsed law approved for centralization into the MenuButton primitive (two consumers today: org + launcher — centralizing prevents the third consumer from forgetting). Pending implementation slot.
+
+GROUP B EVIDENCE COLLECTED (exact file:line verified this turn):
+1. SearchInPanel.svelte:56 — horizontal h-px bg-border inside my-2 wrapper, separating the "search in all fields" row from per-column search rows. UX-wise this is menu-like (separates selectable options inside a dropdown panel).
+2. rfc-error-dialog.svelte:167 — horizontal h-px bg-border separating error details from user/ticket info block inside the error dialog. True content separator in a quiet surface.
+3. PresenceAvatars.svelte:132 — vertical h-4 w-px mx-1.5 bg-border separating EDITING users from VIEWING users in the topbar collaboration avatars cluster. Smaller than toolbar baseline (h-4 vs h-6), inline semantic separator.
