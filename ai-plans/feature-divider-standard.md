@@ -1,0 +1,152 @@
+# Divider Standard — single gradient divider component, census-driven alignment
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-fe-v3/docs/ai/workflow.md:1-80 | tic-toc planning, doc-first gate, doubt protocol | TIC executed with doc pass before any code read |
+| primebrick-fe-v3/docs/ai/button-variant-standard.md:1-44 | closed-set component standard pattern: rule pointer + canonical doc + dev-guide mdx | template for the divider-standard doc triple |
+| primebrick-fe-v3/docs/ai/enforcement-over-verification.md | behavior enforced at construction/lint time, never by skippable checks | the raw-divider rule is lint-time enforcement, spec is second net |
+| primebrick-v3-sdk/tools/check-standards.ts:1-170 | zero-dep scanner, config-gated rules, baseline debt gate, auto-scan of remote fe/src trees, governance rules never suppressible | home and mechanism for the new raw-divider rule |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-07 | TIC census (grep batches, this plan body) | ✅ complete | census tables below | user decides open questions |
+
+## Status: 🟠 WIP — Plan date: 2026-12-07 / TIC phase complete, awaiting user decisions
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC census + plan authoring + doc drift identification | ✅ done | 2026-12-07 | this document |
+| 2 | User decisions on open questions (section C) | ⏳ not done | — | BLOCKS all implementation rows |
+| 3 | Divider component evolution in primebrick-v3-ui: orientation + tone props, gradient always | ⏳ not done | — | design in section B |
+| 4 | Gradient tone utilities for dividers (destructive/warning/info/success) — ownership decision first | ⏳ not done | — | depends Q5 |
+| 5 | ELT baseline migration: 11 inline copies → component (EntityListToolbar ×3, BulkActionsToolbar ×4, EntityDictPage ×2, FilterBar ×1, PaginationControls ×1) | ⏳ not done | — | pure dedup, zero visual change |
+| 6 | Drift alignment: topbar, sidebar separator, collapsed rail group dividers, presence avatars, panels, command palette | ⏳ not done | — | census table in section A |
+| 7 | raw-divider enforcement rule in check-standards.ts + repo config + baseline for declared debt during migration | ⏳ not done | — | rule shape in section B |
+| 8 | Docs: divider-standard canonical doc + rule pointer + dev-guide mdx (placement per Q4) | ⏳ not done | — | doc drift list in section D |
+| 9 | RED spec per migration surface → GREEN in session → prova del 9 → wrapper close per row | ⏳ not done | — | standing wrapper protocol |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
+
+---
+
+## Part A — Census (verified evidence, 2026-12-07)
+
+### A.1 The baseline — ELT toolbar first row
+
+`primebrick-fe-v3/src/lib/components/entity-list-table/toolbar/EntityListToolbar.svelte:93,101,110`
+```
+<div class="h-6 w-px divider-primary-gradient" aria-hidden="true"></div>
+```
+Anatomy: vertical, 1px wide, 24px tall (h-6), gradient sky-400→indigo-400 at 50% opacity top→bottom.
+The utility: `primebrick-fe-v3/src/app.css:250` `@utility divider-primary-gradient`.
+
+**The baseline itself is a DRY violation**: the same inline div is copy-pasted ~11 times
+(EntityListToolbar ×3 lines 93/101/110, BulkActionsToolbar ×4 lines 145/157/177/195,
+EntityDictPage ×2 lines 1218/1239, FilterBar ×1 line 68, PaginationControls ×1 line 65).
+
+**`ToolbarDivider` already exists in primebrick-v3-ui** (`src/lib/components/toolbar/toolbar-divider.svelte`)
+with byte-identical anatomy — and is used NOWHERE in any repo. Dead component: even its own
+reference surface copy-pastes the inline div instead of consuming it.
+
+### A.2 Non-conforming divider inventory (drift vs baseline)
+
+| file:line | shape | current rendering | surface |
+|---|---|---|---|
+| AppTopbar.svelte:116 | vertical h-5 | `Separator` primitive, flat `bg-border` grey | app top bar |
+| AppSidebar.svelte:139 + sidebar-separator.svelte | horizontal | flat `bg-sidebar-border` | app sidebar |
+| sidebar-group-label.svelte:35 | horizontal | flat `bg-border` — INTRODUCED THIS WEEK (collapsed rail group dividers) | collapsed rail |
+| PresenceAvatars.svelte:132 | vertical h-4 | flat `bg-border` | collaboration cluster |
+| SearchInPanel.svelte:56 | horizontal h-px | flat `bg-border` | sheet panel |
+| rfc-error-dialog.svelte:167 | horizontal h-px | flat `bg-border` | error dialog |
+| CommandPalette.svelte:224 | horizontal | `Command.Separator` flat `bg-border` | command palette |
+| SidebarAppLauncher.svelte:635 | vertical (column gaps) | `divide-x divide-border` — cascade column separators | app launcher panel |
+| BulkEditRowsPanel.svelte:54, TranslationEditorPanel.svelte:807 | horizontal rows | `divide-y divide-border` | sheet panels |
+| timeline.svelte:15 | vertical spine | flat `bg-border` — structural spine, semantic open | version history |
+
+Positive: zero `<hr>` elements in FE src. `hr-primary-gradient` utility exists (app.css,
+full-strength horizontal) but is NEVER consumed — dead utility, horizontal standard undefined.
+
+Secondary surface (needs audit sampling, not blanket conversion): 39 files use `border-b`/`border-t` —
+mostly legitimate structural borders (panel headers, card edges), some may be pseudo-dividers.
+6 files use menu separators (DropdownMenu.Separator) — in-menu semantics, scope open question Q1.
+
+### A.3 Remote modules (primebrick-us-v3)
+
+Initial scan found no divider usage in remote fe/ bundles — MUST be re-verified at execution
+with the census tooling; the check-standards auto-scan covers `fe/src` trees regardless
+(check-standards.ts header: "presence, not config, is the trigger").
+
+### A.4 Architecture fact — gradient utility ownership
+
+All gradient utilities (`divider-primary-gradient`, `hr-primary-gradient`, `border-{tone}-gradient*`,
+`bg-range-{tone}-gradient`) are defined ONLY in `primebrick-fe-v3/src/app.css` (line 3 inline
+safelist + line 250ff). The UI lib ships NO css. This works because remote chunks mount inside
+the host DOM and inherit host styles — but it means the UI-owned ToolbarDivider references a
+class owned by ONE host. Undocumented fragile contract. Tone pairs already exist for
+destructive/warning/info/success (bg-range-*, app.css:270-290) and violet — divider tones can
+reuse the exact same pairs.
+
+---
+
+## Part B — Design proposal (subject to user decisions in Part C)
+
+### B.1 Component shape (primebrick-v3-ui)
+
+Evolve `ToolbarDivider` into the single canonical `Divider` component:
+- props: `orientation: 'vertical' | 'horizontal'` (default vertical — the toolbar baseline),
+  `tone: 'primary' | 'destructive' | 'warning' | 'info' | 'success'` (default `primary` — unspecified IS primary),
+  `class` passthrough for sizing (h-6/h-5/h-4 vertical heights are surface-specific, the component owns color+width only)
+- rendering: always gradient, same color pairs as `bg-range-{tone}-gradient` / buttons / bordered dialogs
+- `muted`/`ghost` tones NOT built now — only if a real need appears (user directive)
+- aria-hidden by default (decorative separator semantics)
+
+### B.2 Enforcement rule — `raw-divider` in check-standards.ts
+
+Pattern after `raw-switch`/`button-variant-toolbar` precedents:
+- ban `<hr` in .svelte files (zero today — stays zero)
+- ban divider-shaped flat elements: `h-px`/`w-px` (or `h-[1px]`/`w-[1px]`) elements carrying `bg-border`/`bg-sidebar-border`/`bg-muted` classes
+- ban `Separator`/`DropdownMenu.Separator` imports outside the canonical Divider internals (IF Q1 puts menu separators in scope)
+- governance-class rule: never suppressible inline, only config allowPaths (divider internals, transition-period debt via baseline json)
+
+### B.3 Migration order (each row = full wrapper: RED spec → implement → GREEN in session → prova del 9 → ledger+commit)
+
+1. Component + tones + docs skeleton in v3-ui (foundation, no consumer change)
+2. ELT baseline dedup (11 copies → component) — zero visual change, pure DRY
+3. App top bar + app sidebar + collapsed rail group dividers — the user-visible chrome alignment
+4. Panels/palette/presence/cascade — secondary surfaces
+5. Enforcement rule activation with baseline shrinking to zero
+6. Docs completion + doc-drift fixes from Part D
+
+---
+
+## Part C — OPEN QUESTIONS (user decides — nothing here is guessed)
+
+- **Q1 scope — menu separators**: are `DropdownMenu.Separator`/menu-internal separators in scope (same gradient standard) or a different semantic (menu anatomy, governed by dropdown-surface-standard)?
+- **Q2 scope — structural lines**: timeline spine, divide-y row separators in panels, `border-b` panel header separations — dividers in the user's intent, or structural layout borders out of scope?
+- **Q3 horizontal weight**: vertical baseline is 50% opacity; the dead `hr-primary-gradient` is FULL strength. When horizontal dividers migrate, which weight — match vertical 50% or full strength?
+- **Q4 component placement/naming**: evolve `ToolbarDivider` in place (toolbar-only name) vs promote to top-level `Divider` export in v3-ui? Recommendation: `Divider` top-level, ToolbarDivider becomes alias/deleted.
+- **Q5 gradient css ownership**: keep utilities in FE app.css + document the host contract, or move the gradient system into primebrick-v3-ui shipped css (architecturally cleaner, bigger change, affects buttons/dialogs too)? Recommendation: document the contract now, defer the move — separate stream.
+
+---
+
+## Part D — Doc drift identified (to correct or add)
+
+1. **MISSING — divider standard doc** (the core drift): no doc anywhere governs dividers. Needed triple per the button-variant-standard pattern: canonical `docs/ai/divider-standard.md` (FE), rule pointer `.devin/rules/divider-standard.md`, dev-guide `divider.mdx` in primebrick-v3-ui (component home) covering anatomy/tones/orientation + consumption examples.
+2. **MISSING — gradient system doc**: the gradient utility family (borders/ranges/dividers/shadows, tone pairs) exists only as inline comments in app.css — no dev-guide page documents the system the user describes as "lo stesso usato anche in altri componenti come buttons e bordered dialogs".
+3. **STALE — ToolbarDivider in v3-ui**: exported component with zero consumers and no doc mention; either the component or the surfaces are wrong — resolved by Q4 + migration rows.
+4. **UNDOCUMENTED — host css contract**: remote chunks depend on host-owned utility classes; nothing documents this dependency (matters for Q5).
