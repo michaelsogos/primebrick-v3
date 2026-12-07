@@ -45,8 +45,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T09:59Z | DB query `job.job_runs` last 24h | ✅ user-invisibility proven | zero rows with `MESSAGE_DECRYPT_FAILED` / `MESSAGE_KEY_GENERATION_UNKNOWN`; only 36 unrelated `EXECUTION_ERROR` rows | the loop is log noise without governed run visibility |
 | 2026-12-07T10:00Z | scan canonical log generation errors | ✅ blast radius measured | 3,306,533 log lines scanned; `generation 37` appears 435,764 times in key-unknown errors; generations 84/85/133 only isolated transient occurrences | current persistent poison is generation 37 |
 | 2026-12-07T10:02Z | source proof read | ✅ implementation mechanism identified | `nats-client.ts:552-587` catches decrypt failure then rethrows; `nats-client.ts:719-731` logs and `nak(5000)`; only integrity/plaintext are terminal at `nats-client.ts:553-579`; consumer creation treats existing durable as ensured at `nats-client.ts:503-524` without config convergence | candidate implementation points identified, still pre-RED/proceed |
+| 2026-12-07T10:20Z | user scope decision + plan restructure | ✅ scope frozen | user selected option 2 (`containment + correctness`); campaign split into 4 governed turns in Part C | execute Turn 1 TIC only after explicit `PROCEED` |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 10:05 UTC / 11:05 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 10:20 UTC / 11:20 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -54,9 +55,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Empirically characterize live stack state: process ownership, service logs, port 3006, repeated error cadence, consumer names, stream sequences | ✅ done | 2026-12-07 | Ledger rows 09:46–10:00. |
 | 3 | Query DB/config state governing message key material and vault rotation; compare generation 37 against retained generations and current generation | ✅ done | 2026-12-07 | Generation 37 physically absent; current window 48–148. |
 | 4 | Trace producer/consumer key resolution path in SDK and job-handler; census all call sites involved in sealing/opening due messages | ✅ done | 2026-12-07 | Root path traced; exact source points in Part C. |
-| 5 | Write the definitive RED end-user regression spec before any implementation edit | ⏳ not done | — | Waiting for user decision on remediation scope because end-user semantics differ. |
+| 5 | Record user scope decision and split the campaign into governed implementation turns | ✅ done | 2026-12-07 | Option 2 selected; turn breakdown below. |
 | 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ✅ done | 2026-12-07 | Part C below; reported to user. |
-| 7 | After explicit PROCEED only: implement fix, make spec GREEN, prove end-user behavior on real stack, update ledger, commit+push | ⏳ not done | — | Execution locked until approval per workflow. |
+| 7 | Turn 1 — poison containment + durable convergence: TIC → RED → implementation → GREEN → real-stack proof → ledger/commit/push | ⏳ not done | — | First implementation turn; waiting for explicit PROCEED. |
+| 8 | Turn 2 — dead-owner lineage + approved E2E residue cleanup: full workflow | ⏳ not done | — | Starts only after Turn 1 closes cleanly. |
+| 9 | Turn 3 — rotation-safe scheduled payload architecture: full workflow | ⏳ not done | — | Requires empirical `Nats-Schedule-Source` probes before design freeze. |
+| 10 | Turn 4 — migration, docs sync, closeout hardening: full workflow | ⏳ not done | — | Final proof across real stack and canonical docs. |
 
 ---
 
@@ -92,15 +96,56 @@ On the real dev stack, when due system/user job messages exist in JetStream, job
 - **Operational amplifier:** unknown-generation decrypt failure is retried forever; existing durable consumers are not updated to the intended `maxDeliver: 5`.
 - **Data/trigger lineage bug:** soft-deleted E2E triggers left armed mirrors/live NATS declarations; reconcile does not purge rows merely because the mirror row exists.
 
-### Open decision for the user (do not guess)
+### User decision recorded
 
-A minimal cleanup alone is insufficient and a full redesign is larger than a one-line patch. The implementation scope must be chosen explicitly:
+The user chose **option 2 — containment + correctness** on 2026-12-07. The campaign is therefore not a one-line patch and not a cleanup-only operation. It is split into governed turns below. Every turn re-runs the full workflow: fresh doc receipts → TIC for that turn's unknowns → definitive RED end-user spec before implementation → implementation → GREEN in-session → real-stack prova del 9 → ledger + commit + push.
 
-1. **Containment only** — classify unknown-generation messages as terminal/poison, converge durable consumer config, and clean the 22 dead-owner test schedules. This stops the loop but does not make long-lived schedules survive key rotation.
-2. **Containment + correctness** — the above plus a fire-time payload architecture (likely `Nats-Schedule-Source`/re-sealing or trigger re-materialization) so legitimate long-lived schedules keep executing across rotations.
-3. **Only emergency data cleanup now** — purge the proven dead E2E schedules manually, then design the systemic fix in a separate plan.
+## Turn breakdown
 
-No source implementation has been edited in TIC. The RED spec must be written after the scope decision and before implementation.
+### Turn 1 — Poison containment + durable convergence (immediate loop control)
+
+**Goal:** an undecryptable due message must become a governed terminal failure instead of infinite redelivery noise, and existing durable consumers must converge to the documented bounded redelivery policy.
+
+**TIC unknowns to close before RED:**
+1. whether `MessageKeyProvider` exposes or needs a synchronous/awaitable forced refresh so unknown-generation is terminal only after one genuine vault re-read — never because of a stale in-memory cache;
+2. whether JetStream allows updating `max_deliver` on existing durable consumers in place, or whether the governed path must recreate them (probe on throwaway stream/consumer, never production data);
+3. why the current best-effort decrypt-failure result does not materialize as a `job_runs` row — missing trigger lineage, result-publish failure, recorder drop, or verifier rejection;
+4. exact operator-visible terminal semantics: `term()` the poison, emit one classified failure, advance the ack floor, and never erase the forensic evidence already present in the stream.
+
+**Candidate RED end-user behavior:** after the fix, the real job-handler no longer repeats generation-37 errors every few seconds; the poison is classified once as a failed/expired message in the governed result/run surface; `job-due-forwarder-system` and `job-due-forwarder-user` report the intended bounded delivery policy.
+
+### Turn 2 — Dead-owner lineage + E2E residue cleanup
+
+**Goal:** deleting a trigger always retires its schedule, and boot reconcile removes declarations/mirrors whose owning trigger no longer exists.
+
+**TIC unknowns to close before RED:**
+1. why the 13-second E2E trigger lifecycle left live declarations — missed ephemeral `jobs.ctl.triggers.changed`, engine down/restarted, bulk-delete bypass, or older already-fixed bug;
+2. whether reconcile should drop the mirror row, flip terminal state, or preserve a tombstone when the owner trigger is soft-deleted;
+3. exact destructive cleanup procedure for the 22 currently proven E2E residues, with pre/post counts and explicit operator confirmation immediately before execution.
+
+**Candidate RED end-user behavior:** create → arm → delete a schedule trigger leaves neither a live NATS declaration nor an armed mirror; restarting/reconciling job-handler drives the current dead-owner count toward zero without touching live-owner schedules.
+
+### Turn 3 — Rotation-safe scheduled payload architecture
+
+**Goal:** legitimate long-lived schedules keep executing correctly across hourly key rotation and seven-day trimming while preserving the arm-time payload snapshot semantics documented in `triggers-engine.ts`.
+
+**TIC unknowns to close before RED:**
+1. empirically probe `Nats-Schedule-Source` on isolated throwaway subjects: source lookup timing, header inheritance, missing-source behavior, overwrite semantics, whether rewriting the source disturbs next-fire timing;
+2. choose the governed source-subject taxonomy without polluting declaration enumeration/reconcile;
+3. design the reseal refresher: scan scope, cadence relative to vault rotation/retention, single-flight/concurrency, failure/backoff, and how it obtains plaintext without weakening envelope-only doctrine;
+4. migration of currently valid inline-payload declarations before their generations expire; expired dead-owner residues are not migrated.
+
+**Candidate RED end-user behavior:** a schedule armed under generation N continues firing and being consumed after generation N leaves the retention window because its fire-time source payload has been resealed under a live generation; the logical mapped payload and schedule cadence remain unchanged.
+
+### Turn 4 — Migration, docs sync, and closeout hardening
+
+**Goal:** migrate valid legacy declarations, execute the approved cleanup, sync docs in every touched repo, and close with a final real-stack proof.
+
+**Candidate end-user proof:** real stack logs are quiet, consumer configs are bounded, dead-owner count is zero, a controlled rotation-survival scenario passes, and canonical docs no longer describe the old inline-payload-only behavior as sufficient.
+
+## Current turn position
+
+We are at the **end of campaign-level TIC / start of Turn 1 planning**. No implementation edit is authorized yet. The next user-visible step is to execute Turn 1 TIC, then write its RED spec before touching SDK or job-handler source.
 
 ---
 
