@@ -53,7 +53,7 @@ author never misuses it. Structural probes per file (the spec IS these probes):
 | 2026-12-07 17:40 UTC | docs implementation + GREEN + commits | ✅ done | spec probes 4/4 GREEN; fe+ui pnpm check 0/0; selective commits docs-only (divider refactor untouched) |
 | 2026-12-07 17:31 UTC | fe working tree anomaly | 🛑 STOP-report | unrelated uncommitted divider refactor: `D src/lib/components/toolbar/toolbar-divider.svelte`, `?? src/lib/components/divider/`, `?? src/e2e/divider-standard.spec.ts` — NOT mine, excluded from every commit | selective docs-only commits |
 
-## Status: ✅ DONE — semantics documented across repos; launcher binding verified live; upstream PR #5400 open
+## Status: 🟢 DONE — archived 2026-12-07 (zero residuals — semantics documented, launcher binding verified live)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|

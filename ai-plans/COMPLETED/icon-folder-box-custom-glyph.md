@@ -86,7 +86,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07 17:02 UTC | contribution bookkeeping | ✅ done | payload mirrored in `temp/lucide-pr/folder-box.svg/json`, body in `temp/lucide-pr/bodies/folder-box.md`, request metadata in `folder-box-pr-body.json`; `lucide-contrib/CONTRIBUTIONS.md` submission row/history/local mirror updated | commit ledger/bookkeeping |
 | 2026-12-07 17:08 UTC | governed docs update | ✅ approved + verified | user approved the exact proposed block; inserted `folder-box` catalog entry after `tables-dictionary` in `special-icons.mdx` with 5 rendered sizes × 4 paths; structural probe 5 SVG/20 path/16-48 sizes correct; ui `pnpm check` 0 errors/0 warnings | final commits; upstream review watch is external follow-up |
 
-## Status: 🟠 WIP — Plan date: 2026-12-07 13:33 UTC / 14:33 CET · session 2026-12-07 (implementation, docs and submission complete; upstream PR #5400 open awaiting maintainer review)
+## Status: 🟢 DONE — archived 2026-12-07 (upstream review/fallback-removal residual → verified covered by `lucide-contrib/CONTRIBUTIONS.md` live registry + `lucide-icons-watch` skill, not plan scope)
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -104,8 +104,6 @@ Every turn, in this order, NO EXCEPTIONS:
 | 12 | Docs reconciliation after implementation approval: update the custom-icons section in ui docs and correct the resolution-order sentence if still contradictory; propose exact text before editing docs | ✅ done | 2026-12-07 | exact block proposed in `temp/folder-box-docs-proposal.md`, user-approved, inserted after `tables-dictionary`; resolution-order sentence was already correct, so no corrective edit needed |
 | 13 | TOC-preview pivot: bottom-right cube placement in the `folder-cog`/`file-box` construction language, with folder outline interruptions and larger donor-cube scales; browser preview + measurements before any implementation | ✅ done | 2026-12-07 | `temp/folder-box-preview-v2.html` + `.png`; Playwright 46 SVGs, 6 candidates, 0 console errors; BR75/BR85/BR100 are the user-decision shortlist |
 
-<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
-     Update this table every session that touches the plan. -->
 
 ---
 
