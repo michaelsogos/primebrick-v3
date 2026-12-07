@@ -188,3 +188,5 @@ Implementazione applicata: panel uniform p-1 (pt-0 rimosso), COLLAPSED_ORG_ALIGN
 ANOMALIA emersa (STOP → analisi): inset destro misurato 24 invece di 8. ROOT CAUSE trovata: nel componente Divider il default orizzontale `w-full` non compone con i margini — width:100% non si riduce dei margini e sborda. Fix strutturale: orizzontale senza width class — block fill naturale al netto dei margini. Debito derivato: nav spec cerca [data-slot=dropdown-menu-separator] obsoleto — va aggiornata al selettore canonico [data-divider].
 
 STATO: non committato, spec rosse. Prossimo passo: fix componente + rebuild ui + nav spec update + GREEN + commit.
+
+2026-12-07 CLOSED — org padding + muted inset turn: horizontal Divider width-free fix in component (w-full+margins overflow bug measured and killed at construction), org panel uniform p-1 with alignOffset -5 compensation, divider inset symmetric 8px=options padding. GREEN 4/4 in session. Muted tone visual direction ratified by user; final visual prova pending on reloaded dist.
