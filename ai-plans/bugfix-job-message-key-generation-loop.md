@@ -195,14 +195,17 @@ try {
 }
 ```
 
-Terminal unknown-generation semantics:
+Terminal unknown-generation semantics — **revised after second TIC pass**:
 
 - **do** emit one metadata-only terminal rejection log with subject/stream/durable/sequence/generation/error code;
-- **do** publish the existing governed result shape with `status:"failed"`, `error_code:"MESSAGE_DECRYPT_FAILED"`, exact `error_detail`, and `fire_seq`;
+- **do** publish the governed result shape with `status:"failed"`, `error_code:"MESSAGE_KEY_GENERATION_UNKNOWN"`, exact `error_detail`, and `fire_seq`;
 - **do** `m.term()` and return;
 - **do not** delete/purge the original stream message — it remains forensic evidence;
 - **do not** use `isTerminal`: that callback is documented and implemented for handler errors, while this failure happens before verify/handler;
-- **do not** change `MessageKeyProvider`, crypto, envelope shape, or key retention in TOC-1.
+- **do not** change `MessageKeyProvider`, crypto, envelope shape, or key retention in TOC-1;
+- **do not** emit a job result for unproven/transient decrypt failures. The job contract says results are for terminal outcomes; emitting `MESSAGE_DECRYPT_FAILED` before the refresh proof would create false failure rows if a later redelivery succeeds.
+
+Second-pass correction: the first TIC draft reused the existing umbrella `MESSAGE_DECRYPT_FAILED`. That was too broad. A precise terminal-only code is required, otherwise the recorder cannot distinguish a proven terminal key-window failure from a transient decrypt/reader failure without inventing semantics.
 
 Recorder behavior in `primebrick-us-v3/job-handler/src/services/run-recorder.ts`:
 

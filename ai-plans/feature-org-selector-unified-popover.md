@@ -40,8 +40,16 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | Positioning: collapsed reuses `collapsed-overlay.ts` constants with org-specific derivation documented (h-12 lg row geometry vs nav h-8 — measure empirically, no guessing); expanded keeps current positioning props | ⏳ not done | — | same module, documented derivation per surface |
 | 5 | DRY arch extraction IF and only IF the second case proves duplication: shared `sidebar-overlay` row/geometric seam covering nav+org — extracted from evidence, not anticipated | ⏳ not done | — | user doctrine: design repeatable, but extraction driven by the real 2-case evidence |
 | 6 | GREEN spec in-session + prova del 9 visual both modes + gates + ledger/commit/push | ⏳ not done | — | wrapper steps 4-6 |
+| 7 | Docs reconciliation: fix stale app-sidebar.mdx + sidebar-org-switcher.mdx; author the missing collapsed-overlay pattern doc (placement decision with user) | ⏳ not done | — | Part D census; docs are the contract for the repeatable DRY pattern |
 
 ---
+
+## Part D — Doc drift census (user-mandated docs pass, 2026-12-07)
+
+1. **`app-sidebar.mdx:38-40` STALE** — claims "group parents expand the rail on click instead of toggling": false in code and contradicts the ratified overlay behavior. Must be rewritten when the overlay pattern lands.
+2. **`sidebar-org-switcher.mdx` STALE x3** — documents `ImageOff` fallback but code uses `BuildingComplex` (`SidebarOrgSwitcher.svelte:12`); documents "display name + subtitle" but no subtitle exists in anatomy; says "defaults to the first one" while code defaults to the user own org with first as fallback (`:38-42`).
+3. **MISSING DOC — collapsed-overlay UX pattern**: no dev-guide page documents the ratified seam (`collapsed-overlay.ts`, repeated-row pixel-perfect pattern, subpixel tolerance contract). This is now a 2-case arch pattern (nav+org) and DRY doctrine requires the contract to exist as documentation BEFORE the pattern replicates further. Added as row 7.
+4. **`dropdown-surface-standard.md` scope gap** — governs shadow/chrome only; nothing governs overlay-positioning anatomy for rail-overlay surfaces. Candidate home for the pattern doc or a new dedicated page — decision deferred to row 7 with user.
 
 ## Part A — Empirical facts (TIC census, file:line)
 
