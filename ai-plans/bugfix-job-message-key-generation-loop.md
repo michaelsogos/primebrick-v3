@@ -77,7 +77,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T19:27Z | TOC-2 real-stack prova del 9 | ✅ end-user outcome proven | live `consumers.info`: `job-due-forwarder-system` max_deliver **-1→5** ack_floor 524089→524243 (kept consuming, no replay), `job-due-forwarder-user` **-1→5** ack_floor 23834 unchanged, both `num_pending=0`/`num_ack_pending=0`/`num_redelivered=0`; `job-results-recorder`/`job-triggers-reloader` untouched at -1 (no opinion declared); exactly 2 metadata-only convergence log lines (19:23:00, one per durable), zero convergence failures, zero new processing errors after 19:23; idempotence proven: two later boots (19:23:26, 19:23:30 registrations) produced ZERO further convergence events; no stream purge, no delete/recreate | docs sync + ledger + commit + push, then STOP |
 | 2026-12-07T19:28Z | TOC-2 docs sync | ✅ contract updated | `jetstreamSubscribe` JSDoc now carries the convergence + exhaustion contract; `pnpm extract-docs` regenerated auto-generated `api-reference.mdx` (hand-editing forbidden); `nats-client.mdx` broader staleness remains parked as pre-existing doc drift outside this unit's scope | ledger + commit + push |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 19:28 UTC / 20:28 CET
+| 2026-12-07T19:35Z | TIC-3 doc receipts + trigger lifecycle census | ✅ propagation architecture mapped | dev-guide contract: `disarmed` = owner soft-deletes; reconcile purges orphans 'strictly'; `refreshTrigger` implements correct deleted-owner semantics (disarm + drop mirror) but only fires on `jobs.ctl.triggers.changed` — lossy `publishEphemeralLossy` core pub/sub; boot loads only `listLive()` and never compensates deletes | verify afterWrite path + reconcile liveness |
+| 2026-12-07T19:38Z | TIC-3 hook + reconcile + census empirici | 🔴 root cause proven — never published | `entity-service.ts:1301` fires afterWrite on single delete BUT `bulkDelete`/`bulkRestore`/`bulkUpdate` (`:1362+`) go straight to `repo.deleteMany` with NO hook — every bulk delete is a guaranteed residue (all 22 are bulkedit E2E); reconcile is trigger-liveness-blind in both directions; census fresh: 22 dead-owner armed vs 24 live-owner, NATS declarations live (4/4 sampled, original arm-time seqs); `deleteMany` returns BulkResult without rows → hook must fire on input identity | freeze design |
+| 2026-12-07T19:42Z | TIC-3 design freeze | ✅ ready for approval | Slice 1 dal bulk-hook repair (immediate propagation) + Slice 2 reconcile liveness safety net reusing `refreshTrigger` dead-owner semantics; 6 canonical RED specs; flagged destructive-adjacent consequence: first reconcile pass auto-cleans the 22 E2E residues; slices separable at PROCEED | await explicit `PROCEED` for TOC-3 |
+
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 19:42 UTC / 20:42 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -456,19 +460,67 @@ Recorder `run-recorder.test.ts`:
 
 After `PROCEED`: RED first exactly as frozen above (specs 1-8), implementation of Part A + Part B, GREEN, then real-stack verification per the acceptance criteria. No poison-handling redesign, no stream/consumer deletion, no other call-site changes in this unit.
 
-### TIC-3 — Dead-owner lineage only
+### TIC-3 — Dead-owner lineage only — ✅ CLOSED 2026-12-07 (evening)
 
-**Scope:** analyze why soft-deleted triggers left live schedules and what reconcile must enforce.
+**Scope closure:** why soft-deleted triggers left 22 live armed schedules — root cause proven end-to-end, zero open discovery, design frozen. Zero implementation written.
 
-**Must close empirically:**
-- whether the E2E deletion event was missed, bypassed, or never published;
-- exact mirror/disarm semantics for dead owners;
-- census of affected rows/declarations with live-owner/dead-owner separation;
-- exact RED spec.
+#### Answer to the framing question: **never published** (not missed, not bypassed)
+
+Chain of evidence:
+
+1. The E2E (`bulk-editor.spec.ts:192-200`) deletes via the canonical entity API — `POST /job_trigger/bulk-delete`. Not direct SQL.
+2. Single delete DOES propagate: `entity-service.ts:1301` fires `afterWrite("delete")` → `jobs.service.ts:297` publishes `jobs.ctl.triggers.changed` → `refreshTrigger` disarms + drops the mirror (`triggers-engine.ts:385-427`, correct by construction).
+3. **`bulkDelete` NEVER fires `afterWrite`** — `entity-service.ts:1362-1373` goes straight to `repo.deleteMany` with no hook invocation (same hole in `bulkRestore`/`bulkUpdate`). Every bulk-deleted trigger is a guaranteed residue — 100% systematic, not a race. This is why all 22 residues are bulkedit E2E rows.
+
+#### Structural gaps beyond the hook (both proven, both must inform the design)
+
+- **Gap B — lossy propagation even when published**: `publishTriggerChanged` uses `publishEphemeralLossy` core pub/sub (`jobs.service.ts:28`); the in-code comment "a missed event is harmless — boot reloads every enabled trigger anyway" is TRUE for enable/update but FALSE for delete: boot only loads `listLive()` and never examines dead triggers. A missed delete event is permanent.
+- **Gap C — the reconcile is trigger-liveness-blind**: `reconcileSchedules` (`schedule-service.ts:454+`) converges mirror↔NATS in both directions but never asks whether the owning trigger is alive. A dead-owner row (armed + live declaration) passes both directions untouched forever. Boot + 5-minute periodic passes change nothing.
+
+#### Census (fresh, live)
+
+- 22 armed rows with soft-deleted owners (all `e2e-bulkedit-*`, recurring, created+deleted same-day across 2026-11-22/24/27) vs 24 armed live-owner rows.
+- NATS declarations for dead owners are LIVE (sampled 4/4: seqs 14503/22653/40459/40472 — the original arm-time declarations, never resealed, never purged).
+- Mirror/disarm semantics for dead owners already canonical in `refreshTrigger`: disarm the schedule AND drop the mirror row entirely ("a disarmed tombstone would list a schedule nobody can ever re-arm") — including paused rows.
+
+#### Design consequence flagged for user decision
+
+Shipping the liveness-aware reconcile means the **boot/periodic reconcile will automatically disarm+drop all 22 existing residues at the first pass** after deployment. That is the designed end-state semantics (dead owner = no schedule), it is E2E test residue not user data, and it makes TIC-4 shrink to verification-only — but it is destructive-adjacent, so it is surfaced here consciously rather than discovered after the fact.
+
+#### Freeze — TOC-3 design (two coordinated slices, separable at PROCEED)
+
+**Slice 1 — propagation repair (dal-pg `entity-service.ts`)**: fire `afterWrite` after successful bulk writes, per item, keyed on the input identity (uuid) — `deleteMany` returns only `BulkResult{received,affected}`, no rows; the only consumer (`publishTriggerChanged`) needs only the uuid, so firing with the input identity is contract-honest. Covers `bulkDelete`/`bulkRestore`/`bulkUpdate` uniformly — same defect class, same one-pattern fix. End-user necessity: without it a deleted trigger keeps firing until the next reconcile pass (up to 5 min of unwanted fires); propagation must be immediate.
+
+**Slice 2 — safety net (job-handler `schedule-service.ts` reconcile)**: direction-1 pre-check — for every mirror row whose owning trigger is soft-deleted (or missing), invoke `rescueTrigger(row.trigger_uuid)` FIRST (before the terminal/armed-missing branches): `refreshTrigger` already implements exactly the canonical dead-owner semantics (disarm + drop mirror, idempotent, paused-safe). New report bucket `dead_owner_dropped`. Live-owner behavior unchanged. This makes ANY propagation failure (lossy publish, future hook regressions, direct-SQL bypass) self-healing within one reconcile interval — consistent with the doctrine "the mirror is NOT the truth".
+
+Impacted files:
+- `primebrick-dal-v3/src/entity/entity-service.ts` (bulk hooks) + its test file
+- `primebrick-us-v3/job-handler/src/services/schedule-service.ts` (liveness pre-check + report bucket + owner-vitality batch lookup) + `src/__tests__` reconcile specs
+- docs sync: job-handler dev-guide mirror-semantics section gains the liveness invariant; dal hook contract doc if present
+
+#### RED specs frozen for TOC-3
+
+dal-pg `entity-service` tests:
+1. **bulk-delete-fires-afterWrite-per-item** — bulkDelete of 2 items → afterWrite fired twice with op `"delete"` and each input uuid (RED today: never fires).
+2. **bulk-restore-fires-afterWrite-per-item** — same for bulkRestore op `"restore"`.
+3. **bulk-update-fires-afterWrite-per-item** — same for bulkUpdate op `"update"`.
+
+job-handler reconcile tests:
+4. **reconcile-drops-dead-owner-schedule** — armed mirror + live declaration + soft-deleted trigger → declaration purged (disarm) AND mirror row dropped; reported in `dead_owner_dropped`.
+5. **reconcile-keeps-live-owner-armed** — regression guard: live owner + armed + declaration live → row and declaration untouched.
+6. **reconcile-dead-owner-without-declaration** — armed mirror + declaration already absent + dead owner → mirror dropped, NO re-arm (rescue must not resurrect dead owners).
+
+#### Acceptance criteria / real-stack prova del 9 for TOC-3
+
+- canonical specs RED before implementation, GREEN in-session; dal-pg + job-handler suites green modulo disclosed pre-existing noise;
+- immediate path: create a recurring-schedule trigger through the canonical entity API, verify armed, bulk-delete it through the canonical API → within seconds the NATS declaration is absent and the mirror row gone (no reconcile wait);
+- safety-net path: seed a dead-owner residue bypassing the publish (direct SQL soft-delete) → after a boot reconcile the residue is disarmed+dropped without manual intervention;
+- disclosure: first boot reconcile after deployment disarms+drops the 22 pre-existing E2E residues (consequence flagged above);
+- no changes to `jobs.ctl.triggers.changed` transport semantics (lossy-by-design control plane — the safety net is the conscious compensation), no scope creep into schedule-source architecture.
 
 ### TOC-3 — Implement dead-owner lineage fix only
 
-After `PROCEED`: RED first, implementation, GREEN, real proof that create→delete leaves no live schedule. This unit does **not** bulk-delete existing residue.
+After `PROCEED`: RED first exactly as frozen (specs 1-6), implementation of Slice 1 + Slice 2, GREEN, then real-stack verification per acceptance criteria. The user may elect at PROCEED time to split the slices into TOC-3a/TOC-3b. This unit does **not** manually bulk-delete existing residue beyond what the shipped reconcile semantics itself performs.
 
 ### TIC-4 — Operational cleanup plan for the existing 22 residues only
 
@@ -501,7 +553,7 @@ After all required TOC slices: full real-stack proof, docs sync in every touched
 
 ## Current turn position
 
-**TOC-2 is complete** (2026-12-07 19:28 UTC): user decision A (activate `maxDeliver: 5` as declared, both parts in one unit). RED-first honored, implementation landed exactly as frozen, GREEN verified in-session (git-tooling timeouts proven load-flakiness by isolated 18/18 re-run; nav failures disclosed as pre-existing parallel work), real-stack prova del 9 passed: both forwarder durables converged -1→5 in place with zero replay, untouched consumers preserved, convergence idempotent across reboots, docs contract regenerated. Execution is halted awaiting user verification. The next executable unit is **TIC-3 — dead-owner lineage only** (analysis), starting only on explicit user instruction. Adjacent parked defect still open: `sched-enum-*`/`audit-*` durable-consumer litter (future hygiene unit).
+**TIC-3 is complete** (2026-12-07 19:42 UTC): root cause proven — bulk entity writes never fire `afterWrite` so the deletion event is never published (systematic, not a race), compounded by lossy propagation semantics and a trigger-liveness-blind reconcile; design frozen as two coordinated slices (dal bulk-hook repair + reconcile safety net) with 6 canonical RED specs. Zero implementation written. **Flagged for user decision**: shipping the safety net auto-cleans the 22 existing E2E residues at first reconcile pass (TIC-4 would shrink to verification-only). Execution is halted awaiting explicit `PROCEED` for TOC-3 (optionally split 3a/3b). Adjacent parked defect still open: `sched-enum-*`/`audit-*` durable-consumer litter (future hygiene unit).
 
 ---
 
