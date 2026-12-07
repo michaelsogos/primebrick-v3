@@ -30,7 +30,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx:31-54` | NATS server is the scheduler; job-handler is sole writer of `jobs.schedule.*`; due messages arrive on `jobs.due.<lane>.job.forward.<uuid>` and the forwarder republishes to the callable subject. | The failing subjects are the due-forwarder trampoline path, so analysis must trace schedule declaration → durable due consumer → forward publish. |
 | `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx:155-169` | The due-forwarder performs fire-time auth freshness; both due-lane durable consumers bound redelivery with `maxDeliver: 5`; system lane bypasses auth freshness. | A bounded consumer should not loop forever; repeated generation errors suggest either repeated distinct messages, consumer restart/recreation, or redelivery semantics not matching the doc. |
 | `primebrick-v3-sdk/docs/dev-guide/client-shield-and-secrets.mdx:92-119` | NATS uses sealed envelopes; vault keys rotate hourly; verification accepts generations still inside retention and rotation should be a non-event for running services. | `generation 37` unknown means runtime behavior violates the documented rotation-continuity contract or the retained key material is stale/missing. |
-| `primebrick-v3-sdk/docs/dev-guide/nats-client.mdx:88-113` | Processing errors are caught/logged and do not crash subscriptions; JetStream consumers already have durable identity semantics. | Errors in JetStream processing should be contained; the loop must be characterized at the redelivery/consumption layer. |
+| `primebrick-v3-sdk/docs/dev-guide/api-reference.mdx:481-502` | `jetstreamSubscribe` acks on success, naks on throw, terms terminal auth denial, and exposes `isTerminal` for handler errors. | TIC-1 establishes that pre-handler decrypt failure is outside the documented terminal model. |
+| `primebrick-v3-sdk/docs/dev-guide/nats-client.mdx:88-113` | Processing errors are caught/logged and do not crash subscriptions; JetStream consumers already have durable identity semantics. | Errors in JetStream processing should be contained; the loop must be characterized at the redelivery/consumption layer. The page lacks the durable decrypt/terminal doctrine — recorded as doc drift. |
 | `primebrick-v3-sdk/docs/ai/dev-server.md:30-36` | Immediately after start/restart inspect canonical logs; fatal output is a STOP anomaly. | Log evidence is mandatory before any implementation or restart-dependent conclusion. |
 | `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:102-112` | Update the task table every time work lands and commit plan changes to the workspace repo. | This plan is the ledger of record and must be updated before turn close. |
 
@@ -49,8 +50,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T10:02Z | source proof read | ✅ implementation mechanism identified | `nats-client.ts:552-587` catches decrypt failure then rethrows; `nats-client.ts:719-731` logs and `nak(5000)`; only integrity/plaintext are terminal at `nats-client.ts:553-579`; consumer creation treats existing durable as ensured at `nats-client.ts:503-524` without config convergence | candidate implementation points identified, still pre-RED/proceed |
 | 2026-12-07T10:20Z | user scope decision + plan restructure | ✅ scope frozen | user selected option 2 (`containment + correctness`); campaign split into 4 governed turns in Part C | execute Turn 1 TIC only after explicit `PROCEED` |
 | 2026-12-07T11:25Z | protocol correction after user review | ✅ phase separation corrected | user correctly rejected the mixed TIC+TOC oversized turn; plan now alternates TIC-only and TOC-only units per `workflow.md:122-125` | next executable unit is TIC-1 only |
+| 2026-12-07T11:40Z | TIC-1 docs pass + gitflow audits | ✅ compliant start | SDK and US audits clean on `feature/nav-virtual-groups-red-specs`; doc drift/gaps recorded in TIC-1 section | proceed to code/empirical analysis only |
+| 2026-12-07T11:55Z | TIC-1 key-provider and consumer-path analysis | ✅ refresh semantics closed | `refresh()` is awaitable; reactive path is fire-and-forget; async JetStream process can foreground-refresh then retry once | no provider/crypto redesign needed in TOC-1 |
+| 2026-12-07T12:05Z | live result/run visibility probe | ✅ visibility hole proven | result seq `302846` decrypts to `MESSAGE_DECRYPT_FAILED` for fire seq `278912`; results recorder acked beyond it (`ack_floor.stream_seq=306888`); DB still has zero matching `job_runs` rows | recorder skip logic is the exact visibility defect |
+| 2026-12-07T12:15Z | TIC-1 design freeze | ✅ ready for approval | terminal semantics, recorder fix, impacted files, RED specs, and real-stack acceptance criteria frozen; zero discovery left for TOC-1 | await explicit `PROCEED` for TOC-1 |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 11:25 UTC / 12:25 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 12:15 UTC / 13:15 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -60,8 +65,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | Trace producer/consumer key resolution path in SDK and job-handler; census all call sites involved in sealing/opening due messages | ✅ done | 2026-12-07 | Root path traced; exact source points in Part C. |
 | 5 | Record user scope decision and correct the campaign into phase-separated TIC/TOC units | ✅ done | 2026-12-07 | Option 2 selected; initial mixed-turn breakdown rejected and replaced below. |
 | 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ✅ done | 2026-12-07 | Part C below; reported to user. |
-| 7 | TIC-1 — poison-terminal semantics only; no implementation | ⏳ not done | — | Next executable unit, only on user command. |
-| 8 | TOC-1 — implement poison-terminal semantics after TIC-1 approval; RED first, then GREEN/proof/ledger/commit/push | ⏳ not done | — | Blocked until TIC-1 complete + explicit `PROCEED`. |
+| 7 | TIC-1 — poison-terminal semantics only; no implementation | ✅ done | 2026-12-07 | Evidence, doc drift, frozen design, impacted files, RED specs, and acceptance criteria recorded under TIC-1. |
+| 8 | TOC-1 — implement poison-terminal semantics after TIC-1 approval; RED first, then GREEN/proof/ledger/commit/push | ⏳ not done | — | TIC-1 complete; blocked until explicit `PROCEED`. |
 | 9 | TIC-2 — existing durable consumer convergence only | ⏳ not done | — | Separate analysis unit. |
 | 10 | TOC-2 — implement consumer convergence after TIC-2 approval | ⏳ not done | — | Blocked until TIC-2 complete + explicit `PROCEED`. |
 | 11 | TIC-3 — dead-owner lineage only | ⏳ not done | — | Separate analysis unit. |
@@ -131,9 +136,131 @@ The user chose **option 2 — containment + correctness** on 2026-12-07. The fir
 
 **Output:** completed micro-plan + precise pseudocode + acceptance criteria. No code implementation.
 
+#### TIC-1 evidence and design freeze — completed 2026-12-07
+
+##### Documentation pass and doc drift detected
+
+Receipts specific to this unit:
+
+- `primebrick-v3-sdk/docs/dev-guide/api-reference.mdx:481-502` documents `jetstreamSubscribe` as ack-on-success/nak-on-throw, `verify=null` as terminal, `maxDeliver` as bounded retries, and `isTerminal` in the options shape.
+- `primebrick-v3-sdk/docs/dev-guide/client-shield-and-secrets.mdx:113-119` says rotation is a non-event for running services because generations inside retention verify.
+- `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx:155-169` says user-lane fire-time auth failure semantics and states both due-lane consumers bound redelivery with `maxDeliver: 5`.
+- `primebrick-v3-sdk/docs/ai/workflow.md:122-125` forbids discovery inside TOC; this design freeze is therefore mandatory before implementation.
+
+Drift/gaps found, scoped honestly:
+
+1. **Doc gap — decrypt-poison semantics are absent.** `api-reference.mdx:481-502` documents `isTerminal` only around handler outcomes; it does not state what happens when the transport itself cannot decrypt before verify/handler.
+2. **Doc drift — `nats-client.mdx` is stale/incomplete for this domain.** It is only 181 lines, documents core publish/subscribe/request-reply, and never explains durable JetStream decryption, terminal classification, or job-result emission. The generated API reference carries more current behavior than the narrative guide.
+3. **Architectural doc qualification missing.** `client-shield-and-secrets.mdx:113-119` is true for live in-flight traffic but incomplete for durable scheduled ciphertext: a stored payload can outlive its generation. That larger drift belongs to TIC-5, not TOC-1.
+4. **Run-visibility model gap.** `run-recorder.ts:17-20` assumes every `job.forward.*` outcome is owned by the forwarder. That is false when decryption fails before the forwarder handler exists: nobody owns or records the outcome.
+
+##### Empirical answers — no remaining discovery for TOC-1
+
+1. **Refresh capability exists.** `MessageKeyProvider.refresh()` is public and awaitable (`message-key-provider.ts:86-97`). The reactive miss path is fire-and-forget/debounced (`message-key-provider.ts:73-84`), while `keyForGeneration()` is synchronous (`message-key-provider.ts:115-119`). Boot refresh is tolerant (`create-microservice.ts:507-523`) and rotation hints refresh through direct DAL (`create-microservice.ts:719-730`).
+2. **The transport can await a refresh.** `decodeInboundMessage()` itself is synchronous (`message-codec.ts:63-83`), but the JetStream `process(m)` function is async (`nats-client.ts:534+`), so a foreground refresh + one decode retry can happen there without changing the codec/crypto contract.
+3. **Current behavior is exactly the poison loop.** Unknown-generation currently falls into the generic decrypt path (`nats-client.ts:581-587`), rethrows, reaches the outer catch, logs, and `nak(5000)`s (`nats-client.ts:719-731`). Only plaintext/integrity failures are terminal today (`nats-client.ts:554-579`).
+4. **Result publication is not the missing piece.** Live stream evidence: `jobs.result.job.forward.01a22462-e24f-7513-af7f-edf0ae6a6f35` seq `302846` at `2026-12-07T11:03:20Z` decrypts to `{ status:"failed", error_code:"MESSAGE_DECRYPT_FAILED", error_detail:"MESSAGE_KEY_GENERATION_UNKNOWN: no key available for generation 37", fire_seq:"278912", schedule_subject:"jobs.schedule.job.01a22462-e24f-7513-af7f-edf0ae6a6f35", target:"jobs.due.system.job.forward.01a22462-e24f-7513-af7f-edf0ae6a6f35" }`.
+5. **The result consumer did consume the evidence.** `job-results-recorder` later had `ack_floor.stream_seq=306888`, pending/ack-pending zero, beyond result seq `302846`; DB query still found zero `job_runs` rows for `MESSAGE_DECRYPT_FAILED` / fire_seq `278912`. Therefore the row is dropped inside recorder logic, not lost in NATS.
+6. **Exact recorder cause.** `run-recorder.ts:223-225` returns early for every target matching `FORWARD_TARGET_RE`; because `data.target` is the trampoline subject, the transport-level failure is discarded before `recordDirectRun()`.
+7. **Lineage can still be recovered without decrypting.** The fired due carries transport header `x-job-schedule-subject` (verified live), and the trampoline subject tail is already defined as the trigger uuid by `trampolineTriggerUuid()` (`job_trigger_entity.ts:63-66`). The real callable target cannot be recovered without decrypting and must not be guessed.
+
+##### Frozen design for TOC-1
+
+Transport behavior in `primebrick-v3-sdk/src/nats/nats-client.ts`:
+
+```ts
+try {
+  inbound = decodeInboundMessage(m.data, m.headers);
+} catch (error) {
+  if (error instanceof MessageKeyUnknownError) {
+    const provider = getMessageKeyProvider();
+    // One foreground truth read. If PG/vault read fails, rethrow:
+    // outer catch remains transient nak — we must not term on unproven state.
+    await provider.refresh();
+    try {
+      inbound = decodeInboundMessage(m.data, m.headers);
+    } catch (retryError) {
+      if (retryError instanceof MessageKeyUnknownError && provider.ready()) {
+        // A ready vault that still lacks the generation proves the message
+        // cannot become decryptable by redelivery: foreign/cross-env or trimmed.
+        // metadata-only security log + MESSAGE_DECRYPT_FAILED result + term().
+      }
+      if (retryError instanceof MessageKeyUnknownError && !provider.ready()) {
+        throw retryError; // vault incomplete/unavailable → transient
+      }
+      throw retryError;
+    }
+  }
+  // plaintext/integrity behavior unchanged; other decrypt failures unchanged
+}
+```
+
+Terminal unknown-generation semantics:
+
+- **do** emit one metadata-only terminal rejection log with subject/stream/durable/sequence/generation/error code;
+- **do** publish the existing governed result shape with `status:"failed"`, `error_code:"MESSAGE_DECRYPT_FAILED"`, exact `error_detail`, and `fire_seq`;
+- **do** `m.term()` and return;
+- **do not** delete/purge the original stream message — it remains forensic evidence;
+- **do not** use `isTerminal`: that callback is documented and implemented for handler errors, while this failure happens before verify/handler;
+- **do not** change `MessageKeyProvider`, crypto, envelope shape, or key retention in TOC-1.
+
+Recorder behavior in `primebrick-us-v3/job-handler/src/services/run-recorder.ts`:
+
+```ts
+const isTransportDecryptFailure =
+  data.status === "failed" && data.error_code === "MESSAGE_DECRYPT_FAILED";
+if (FORWARD_TARGET_RE.test(data.target) && !isTransportDecryptFailure) return;
+// A decrypt failure happened before the forwarder handler existed, so there
+// is no forwarder-owned row: allow recordDirectRun() to insert the failure.
+```
+
+Additional recorder corrections in the same narrow slice:
+
+- add `MESSAGE_DECRYPT_FAILED` to `KNOWN_ERROR_CODES` so the run keeps the precise transport class instead of collapsing to `EXECUTION_ERROR`;
+- derive fallback `trigger_uuid` with `trampolineTriggerUuid(data.target ?? "")` when neither wire `trigger_uuid` nor schedule mirror lineage exists;
+- keep `target_subject` as the trampoline subject: it is the honest consumed subject, and the real callable target is sealed/unknowable.
+
+##### Impacted files planned for TOC-1
+
+SDK:
+
+- `primebrick-v3-sdk/src/nats/nats-client.ts` — foreground refresh/retry + terminal unknown-generation classification.
+- `primebrick-v3-sdk/src/nats/__tests__/nats-client.test.ts` — definitive RED specs.
+- docs sync candidate after behavior lands: `primebrick-v3-sdk/docs/dev-guide/nats-client.mdx` / generated API docs as governed by the docs pipeline.
+
+Job Handler:
+
+- `primebrick-us-v3/job-handler/src/services/run-recorder.ts` — narrow visibility fix.
+- `primebrick-us-v3/job-handler/src/__tests__/run-recorder.test.ts` — definitive RED specs.
+- docs sync candidate after behavior lands: `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx` if the final behavior wording belongs there.
+
+##### Definitive RED specs to write first in TOC-1
+
+SDK `nats-client.test.ts`:
+
+1. **refresh-heals-stale-cache** — a durable message sealed under a generation missing from the initial provider cache is decoded and delivered when a foreground vault refresh contains that generation; handler runs and the message is acked.
+2. **unknown-after-refresh-is-terminal** — a ready vault still lacking the generation causes no handler call, exactly one `term()`, no `nak()`, one metadata-only terminal rejection log, and one failed result publish with `MESSAGE_DECRYPT_FAILED` plus the exact unknown-generation detail.
+3. **refresh-read-failure-stays-transient** — if the foreground vault read throws, the message is `nak()`ed, never `term()`ed, and no terminal result is emitted.
+
+Job-handler `run-recorder.test.ts`:
+
+4. **transport-decrypt-failure-on-trampoline-is-recorded** — a failed `MESSAGE_DECRYPT_FAILED` result on `jobs.due.system.job.forward.<uuid>` is not skipped; it inserts a failed row preserving `MESSAGE_DECRYPT_FAILED`, schedule subject, fire seq, and trigger lineage.
+5. **normal-trampoline-hop-still-skipped** — the existing succeeded-hop test remains green, proving no duplicate forwarder rows are introduced.
+6. **lineage-survives-missing-mirror** — with no schedule mirror and no wire `trigger_uuid`, the recorder derives the trigger uuid from the trampoline subject tail rather than dropping the row.
+
+##### Acceptance criteria / real-stack prova del 9 for TOC-1
+
+- canonical specs above are RED before implementation and GREEN in the same TOC session;
+- SDK and job-handler typechecks/tests pass according to their repo commands;
+- after deployment/reload on the real stack, the repeating every-5-second generation-37 log storm stops; isolated terminal classification lines may appear once per queued poison, not endlessly;
+- `job-due-forwarder-system` ack floor advances and `num_ack_pending`/`num_redelivered` drain instead of recycling the same messages forever;
+- DB contains visible failed `job_runs` rows with `error_code='MESSAGE_DECRYPT_FAILED'` for the affected schedule subjects/fire sequences;
+- the original undecryptable messages remain in the JOBS stream as evidence;
+- no implementation of consumer `maxDeliver` convergence, dead-owner cleanup, or schedule-source architecture occurs in TOC-1.
+
 ### TOC-1 — Implement poison-terminal semantics only
 
-Starts only after `PROCEED` on TIC-1. First writes the definitive RED spec, then implements the closed design, proves GREEN and real-stack behavior. Success means the generation-37 poison no longer redelivers in a tight loop and its failure is visible once through the governed surface.
+Starts only after `PROCEED` on TIC-1. First writes the definitive RED spec exactly as frozen above, then implements the closed design, proves GREEN and real-stack behavior. TOC-1 contains zero discovery; any contradiction of the evidence above is an anomaly → STOP → report.
 
 ### TIC-2 — Existing durable consumer convergence only
 
