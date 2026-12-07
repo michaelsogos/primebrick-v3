@@ -65,7 +65,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T18:10Z | TOC-1 GREEN verification in-session | ✅ pass with disclosed pre-existing noise | SDK `pnpm test` 744/744 (63/63 files) + `tsc --noEmit` clean + standards clean; job-handler `pnpm test` 319/321 — the 2 failures are `nav-declaration.test.ts` parallel nav RED specs, proven pre-existing by typecheck failure on the stash-tested pristine tree (identical errors without my changes, committed in `6c11cc1`/`759670b`); zero errors in TOC-1 files | real-stack prova del 9 |
 | 2026-12-07T18:15Z | TOC-1 real-stack prova del 9 | ✅ end-user outcome proven | hot reload picked up SDK+recorder sources; `Error processing JetStream message` storm last line `18:02:19Z`, ZERO storm/terminal/keygen lines after `18:09:00Z` (5+ min silence vs every-5s loop); `job-due-forwarder-system` ack_floor `57052→524089`, `num_ack_pending` `34→0`, `num_redelivered` `34→0`, `num_pending=0`; 2 `job_runs` rows (one per poison schedule) failed/`EXECUTION_ERROR` with `error_detail` preserving `MESSAGE_KEY_GENERATION_UNKNOWN: no key available for generation 37`, correct `trigger_uuid`/`fire_seq`, zero duplicates; stream seq `254335` still present as forensic evidence; `max_deliver` untouched (`-1`, TIC-2 scope) | ledger + commit + push, then STOP |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 18:15 UTC / 19:15 CET
+| 2026-12-07T18:25Z | TIC-2 doc receipts + call-site census + live consumer census | ✅ drift localized | 5 `jetstreamSubscribe` call sites censused; only the two due-forwarder lanes declare `maxDeliver: 5` and both live durables show `-1` → drift concentrated exactly there; all other consumers declare nothing (no opinion, no drift); nats-server 2.14.3, `@nats-io/jetstream@3.4.0`, `consumers.update` API exists | throwaway probes |
+| 2026-12-07T18:28Z | TIC-2 throwaway probes A/B (`TIC2PROBE`) | ✅ root mechanism + update semantics proven | `consumers.add` on existing durable with different config throws 10148 (exactly what the ensure loop swallows — desired config never lands); `consumers.update` in-place accepted: `max_deliver` -1→5, ack_floor/num_pending/ack_wait/filter preserved, previously termed message NOT redelivered | probe mutability/enforcement/recreate |
+| 2026-12-07T18:30Z | TIC-2 throwaway probes C/D/E (`TIC2PROBE`/`TIC2PROBED`, both deleted after) | ✅ enforcement + recreate semantics proven | `filter_subject`/`max_ack_pending` also mutable in-place on 2.14.3; max_deliver enforcement = exactly 5 deliveries then silence + `max_deliver` advisory, final state `num_pending=0`/`num_ack_pending=0` = silent dead-lettering invisible in consumer metrics; delete+recreate replays ALL history (fresh durable num_pending 4 incl. acked/termed) → recreate unacceptable | freeze design with exhaustion consequence |
+| 2026-12-07T18:33Z | TIC-2 adjacent anomaly classification | ⚠️ parked out of scope | hundreds of `sched-enum-*`/`audit-*` durable consumers on JOBS: `schedule-mechanism.ts:151` creates durable-named enumeration consumers despite 'ephemeral' doc claim; delete only in `finally` with `.catch(() => {})` swallow + hot-reload kills → durable leak; real hygiene defect, not TIC-2 scope | report at STOP; candidate future unit |
+| 2026-12-07T18:35Z | TIC-2 design freeze | ✅ ready for approval | Part A convergence (update-in-place only, declared-fields-only, nonfatal failure, never delete) + Part B last-delivery terminal escalation (consciously frozen because convergence otherwise trades infinite noise for silent dead-lettering); 8 canonical RED specs; impacted files enumerated incl. one-line recorder touch; zero open discovery | await explicit `PROCEED` for TOC-2 |
+
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 18:35 UTC / 19:35 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -332,18 +338,117 @@ These are real, but mixing them into TOC-1 would violate the narrow-unit rule:
 
 Starts only after `PROCEED` on TIC-1. First writes the definitive RED spec exactly as frozen above, then implements the closed design, proves GREEN and real-stack behavior. TOC-1 contains zero discovery; any contradiction of the evidence above is an anomaly → STOP → report.
 
-### TIC-2 — Existing durable consumer convergence only
+### TIC-2 — Existing durable consumer convergence only — ✅ CLOSED 2026-12-07 18:35 UTC
 
-**Scope:** analyze only why live `max_deliver=-1` persists despite `maxDeliver: 5`.
+**Scope closure:** why live `max_deliver=-1` persists despite `maxDeliver: 5` — mechanism fully proven, zero open discovery, design frozen. Zero implementation written.
 
-**Must close empirically:**
-- whether JetStream accepts in-place update of `max_deliver` for an existing durable;
-- exact recreate-vs-update semantics and delivery/ack consequences, using throwaway stream/consumers only;
-- exact canonical RED spec and migration-safe design.
+#### Root cause — proven
 
-### TOC-2 — Implement consumer convergence only
+The SDK ensure block (`nats-client.ts` ~503-531) creates the durable with `jsm.consumers.add`. Probe evidence: when the durable already exists with ANY different config, `add` throws err_code **10148 `consumer already exists`** — the exact error the ensure loop treats as "already ensured" (`break`). The desired config therefore never lands. Both forwarder durables were first created on 2026-11-01 before `maxDeliver: 5` existed in the call sites; their live config froze at creation-time defaults and nothing ever converges it. No update path exists anywhere in the codebase.
 
-After `PROCEED`: RED first, implementation, GREEN, then verify the real consumer config. No poison-handling redesign in this unit.
+#### Call-site census (desired vs live)
+
+| call site | durable(s) | declared consumer opts | live `max_deliver` | drift |
+|---|---|---|---|---|
+| `due-forwarder.ts:311` user lane | `job-due-forwarder-user` | `maxDeliver: 5` | `-1` | 🔴 drift |
+| `due-forwarder.ts:329` system lane | `job-due-forwarder-system` | `maxDeliver: 5` | `-1` | 🔴 drift |
+| `run-recorder.ts:243` | `job-results-recorder` | none | `-1` | none (no opinion) |
+| `triggers-engine.ts:365` | `jh-events-*` (dynamic) | none | `-1` | none |
+| `webhook-subscriber.ts:62` emailsender | `webhook-emailsender-received` | none | `-1` | none |
+
+Drift is concentrated exactly on the two forwarder durables. Convergence belongs in the SDK (all call sites benefit) but must only converge fields the call site declares.
+
+#### Empirical probe evidence — throwaway streams `TIC2PROBE`/`TIC2PROBED`, both deleted after use; nats-server 2.14.3, `@nats-io/jetstream@3.4.0`
+
+1. **add-existing-different-config throws**: `consumers.add` same durable name + `max_deliver: 5` → err_code 10148, live config unchanged. Exactly what the current ensure loop swallows.
+2. **in-place update accepted, state preserved**: `consumers.update(stream, durable, { max_deliver: 5 })` accepted. Post-update: `max_deliver=5`, `ack_floor` preserved (2), `num_pending` preserved, `ack_wait`/`filter` untouched, and a previously `term()`inated message was NOT redelivered — ack/term state survives in-place update.
+3. **nats.js `update()` is client-side read-modify-write** (`jsmconsumer_api.js:150-154`): `info()` → `Object.assign(ci.config, delta)` → `addUpdate` with action `update`. Passing only delta fields is correct usage.
+4. **other mutable fields**: `filter_subject` and `max_ack_pending` updates also accepted on this server version.
+5. **max_deliver enforcement semantics**: exactly `max_deliver` deliveries (deliveryCount 1→5), then the server stops delivering. Advisory `io.nats.jetstream.advisory.v1.max_deliver` emitted on `$JS.EVENT.ADVISORY.CONSUMER.MAX_DELIVERIES.<stream>.<consumer>`. Final state: `num_pending=0`, `num_ack_pending=0`, delivered cursor past the message → **silent dead-lettering**: the message stays stored in the stream but is never redelivered and is invisible in all consumer-state metrics.
+6. **delete+recreate is unacceptable**: a fresh durable with the same filter sees ALL stream messages again (`num_pending=4` including previously acked/termed ones). Recreate = replay of history. Convergence must NEVER delete.
+
+#### Design consequence discovered by probe 5 — frozen consciously, not open discovery
+
+Today `max_deliver=-1` means deterministic handler poisons redeliver forever — noisy but visible. Converging `maxDeliver: 5` converts that residual class into silent dead-lettering: after the 5th failed delivery the message dies with no log, no result, no `job_runs` row. (Decrypt poisons are already terminal-classified on first failure by TOC-1 — the residual class is deterministic handler/verify exceptions.) Deploying convergence without addressing exhaustion trades infinite noise for silent invisibility. Probe 5 closed all discovery here; what remains is a design decision, frozen below. If the user prefers, the escalation slice (Part B) can be split into its own TOC at PROCEED time.
+
+#### Adjacent defect discovered in TIC-2 — explicitly not TOC-2 scope
+
+`sched-enum-*`/`audit-*` consumer litter on the JOBS stream (hundreds of durables): `schedule-mechanism.ts:151` `listJobScheduleSubjects` creates a durable-named consumer `sched-enum-<Date.now()>` per enumeration despite the "ephemeral" doc comment; deletion happens only in `finally` with `.catch(() => {})` swallowing failures, and `bun --hot` restarts kill processes mid-enumeration. Real hygiene defect (durable leak + silent catch), parked for a later unit — it does not affect convergence design.
+
+#### Freeze — TOC-2 design
+
+**Part A — consumer convergence in the `jetstreamSubscribe` ensure block** (`primebrick-v3-sdk/src/nats/nats-client.ts`):
+
+```
+on consumers.add throwing 10014/10148 (already exists):
+  info = jsm.consumers.info(stream, durable)
+  desired fields: filter_subject always; ack_wait / max_deliver / max_ack_pending
+    ONLY if the call site declares the matching option
+    (undeclared = no opinion, never touched — avoids oscillation between call sites)
+  delta = fields where live !== desired (unit-consistent: ack_wait ms→ns ×1e6)
+  if delta non-empty:
+    try:
+      jsm.consumers.update(stream, durable, delta)
+      re-read info; verify converged
+      logger.info metadata-only convergence event (stream, durable, changed keys
+        with old/new values — never payloads)
+    catch:
+      logger.error 'consumer config convergence failed' with err_code + delta keys
+      CONTINUE subscribe with live config — convergence failure is never boot-fatal
+  never delete/recreate in any path
+```
+
+**Part B — last-delivery terminal escalation in the process loop** (same file):
+
+```
+in process(m) error path, before nak:
+  if TOC-1 terminal classification applies → existing path (unchanged)
+  else if opts.consumer?.maxDeliver is defined AND m.info.deliveryCount >= maxDeliver:
+    logger.error metadata-only delivery-exhaustion event
+      (subject, stream seq, deliveryCount, error name — never payloads)
+    publish terminal failure result through the SAME derivation used by the TOC-1
+      terminal path (job trampoline result subject when derivable; nothing otherwise),
+      wire error_code MESSAGE_DELIVERY_EXHAUSTED
+    term() — a nak here is pointless: the server will never redeliver
+  else → nak() exactly as today
+```
+
+Impacted files:
+- `primebrick-v3-sdk/src/nats/nats-client.ts` (ensure block + process loop)
+- `primebrick-v3-sdk/src/nats/__tests__/nats-client.test.ts` (specs 1-7)
+- `primebrick-us-v3/job-handler/src/services/run-recorder.ts` — `TRANSPORT_TERMINAL_ERROR_CODES` gains `MESSAGE_DELIVERY_EXHAUSTED` (one-line; only job-handler touch)
+- `primebrick-us-v3/job-handler/src/__tests__/run-recorder.test.ts` (spec 8)
+- docs sync: SDK dev-guide/api-reference `jetstreamSubscribe` consumer-convergence + exhaustion contract per docs-as-contract doctrine
+
+#### RED specs frozen for TOC-2
+
+SDK `nats-client.test.ts`:
+
+1. **config-drift-is-converged** — durable exists with `max_deliver` unset; subscribe with `maxDeliver: 5` → update called once with `{ max_deliver: 5 }` delta; subscription established; `consumers.delete` never called.
+2. **in-config-consumer-not-touched** — live config already matches desired → zero update calls (idempotent reboot).
+3. **undeclared-fields-not-converged** — call site declares no `maxAckPending`; live has `max_ack_pending: 500` → update delta contains no `max_ack_pending`.
+4. **convergence-failure-is-nonfatal** — update throws → error logged, subscription still established, no delete attempted.
+5. **last-delivery-throw-is-terminal** — consumer `maxDeliver: 5`, message deliveryCount 5, handler throws ordinary error → exactly one `term()`, no `nak`, metadata-only exhaustion log, terminal result publication following TOC-1 derivation rules.
+6. **mid-delivery-throw-stays-transient** — deliveryCount 3 < 5, ordinary error → `nak` as today, no `term`, no exhaustion log.
+7. **no-maxDeliver-declared-no-escalation** — consumer without `maxDeliver`, high deliveryCount, ordinary error → `nak`, no `term` (unlimited semantics preserved).
+
+Recorder `run-recorder.test.ts`:
+
+8. **delivery-exhausted-on-trampoline-is-recorded** — failed `MESSAGE_DELIVERY_EXHAUSTED` trampoline result inserts the visible failed row exactly like the unknown-generation path.
+
+#### Acceptance criteria / real-stack prova del 9 for TOC-2
+
+- canonical specs RED before implementation, GREEN in-session;
+- SDK `pnpm test` + `tsc --noEmit` clean; job-handler suite green modulo the disclosed pre-existing nav noise;
+- real stack after hot reload: `job-due-forwarder-system` and `job-due-forwarder-user` consumer info show `max_deliver: 5` with ack_floor/pending state preserved — no replay storm in logs, `num_pending` unchanged;
+- metadata-only convergence log lines once per converged durable; zero convergence errors;
+- all other consumers untouched (`job-results-recorder` et al. stay `-1` — no opinion declared);
+- second hot reload produces no further convergence events (idempotence);
+- no delete/recreate of any consumer, no stream purge, no scope creep into schedule-source/dead-owner work.
+
+### TOC-2 — Implement consumer convergence + exhaustion visibility only
+
+After `PROCEED`: RED first exactly as frozen above (specs 1-8), implementation of Part A + Part B, GREEN, then real-stack verification per the acceptance criteria. No poison-handling redesign, no stream/consumer deletion, no other call-site changes in this unit.
 
 ### TIC-3 — Dead-owner lineage only
 
@@ -390,7 +495,7 @@ After all required TOC slices: full real-stack proof, docs sync in every touched
 
 ## Current turn position
 
-**TOC-1 is complete** (2026-12-07 18:15 UTC): RED-first protocol honored, implementation landed exactly as frozen, GREEN verified in-session, real-stack prova del 9 passed. Execution is halted awaiting user verification of the evidence. The next executable unit is **TIC-2 — existing durable consumer convergence only** (analysis, not implementation), and it starts only on explicit user instruction.
+**TIC-2 is complete** (2026-12-07 18:35 UTC): root mechanism proven (ensure loop swallows 10148, no update path exists), in-place update semantics/recreate consequences/max-deliver enforcement all empirically closed on throwaway streams, design frozen including the consciously-decided Part B exhaustion escalation, 8 canonical RED specs written. Zero implementation written. Execution is halted awaiting explicit user `PROCEED` for **TOC-2 — consumer convergence + exhaustion visibility**. One scope decision flagged for the user: Part B is included in TOC-2 because convergence without it trades infinite noise for silent dead-lettering — it can be split into its own TOC at PROCEED time if preferred. Adjacent parked defect: `sched-enum-*`/`audit-*` durable-consumer litter (future hygiene unit).
 
 ---
 
