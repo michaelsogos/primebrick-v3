@@ -228,3 +228,11 @@ SCOPE: migrate B1 SearchInPanel:56, B2 rfc-error-dialog:167, B3 PresenceAvatars:
 
 2026-12-07 GROUP B CLOSED — B1 search-in + B2 error-dialog muted/symmetric-inset (user ratified after inspecting the real dialog live), B3 presence primary. SEMANTIC TONE LAW ratified and documented in both the FE canonical standard and the v3-ui dev-guide: primary = structural chrome, muted = overlay surfaces. Docs corrected: muted zinc-300→600, horizontal width-free law, dropdown mx-2 anatomy. Honest RED cycle lesson: unscoped .first() produced a FALSE POSITIVE pre-migration — all locator scopes now container-scoped. Full suite 10/10 GREEN. Demo probe deleted.
 OPEN: (1) B3 presence-edit-divider has no dedicated e2e — cost of the 3-session+fixture+editing-propagation setup is disproportionate for a one-line anatomy migration; user decides whether visual verification suffices or the heavy spec gets written. (2) raw-divider enforcement rule in check-standards.ts CONFIRMED never implemented — the docs referenced it as existing (doc drift corrected); it is mandatory contract scope, pattern = raw-switch. (3) gradient-system broader doc still open. (4) border-0-collapsed centralization into MenuButton primitive — approved, unscheduled.
+
+## TURN — raw-divider enforcement rule (PROCEED utente)
+
+DOC RECEIPTS: workflow.md; enforcement-over-verification doctrine (rule = cannot be violated, not convention); primebrick-v3-sdk check-standards.ts raw-switch precedent.
+
+USER DECISIONS: B3 presence divider — no dedicated e2e, user visual verification when a live multi-user session happens. Search-in + error-dialog visually verified PERFECT by user — no geometry changes.
+
+SCOPE: implement raw-divider rule in primebrick-v3-sdk/tools/check-standards.ts banning hr elements and divider-shaped flat elements outside the canonical Divider; SDK test RED→GREEN; run against FE to produce the residual census; update plan integrally.
