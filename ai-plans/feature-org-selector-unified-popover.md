@@ -72,3 +72,7 @@ App launcher cascade (separate special surface), profile menu, row 6 state owner
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. See `PLAN-CONVENTIONS.md`.
+
+## Ledger
+
+2026-12-07 — ROWS 1-4 CHIUSE IN-SESSIONE: hit-testing primitiva fixata (pointer-events-none collapsed + footer riusa primitive); scoperta chiave: DropdownMenu.Content non risponde ad alignOffset in collapsed (posizione congelata bit-identica) mentre la primitive Popover del nav overlay risponde correttamente → pivot: org popover unificato sulla SEAM POPOVER condivisa (row 5 evidence maturata: 2 casi reali, 1 seam). Anatomy unificata: selected-first con tile size-8 flush al bordo pannello (pt-0/py-0 — il trigger org è la prima row rail e il clamp viewport impedisce posizioni negative), divider, resto alfabetico size-6, width unica w-64. Geometria centralizzata: COLLAPSED_ORG_SIDE_OFFSET=-40, COLLAPSED_ORG_ALIGN_OFFSET=-1 con derivazioni documentate. GREEN IN SESSIONE: 10/10 passed inclusi nav regression e composite org+app. drift finale x=0.000, y entro subpixel ratificato. svelte-check 0/0, autofixer 0 issues. FE commit 9eec6b51. Rows 5 (estrazione seam formale), 6 (prova del 9 utente), 7 (docs) restano aperte.
