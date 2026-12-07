@@ -59,8 +59,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T11:45Z | second-pass code/test/contract audit | 🔴 first freeze corrected | false failure could be published before refresh proof; retry error classes must re-enter terminal classification; user-facing badge taxonomy has DB/FE migration cost; redelivery-count, dedupe-shadow, malformed-plaintext defects found but excluded | revise TOC-1 freeze narrowly; no implementation |
 | 2026-12-07T11:57Z | TIC-1 second-pass freeze | ✅ ready for approval | precise wire code + terminal-only emission + recorder fallback lineage frozen; no DB/FE/migration scope; adjacent defects explicitly parked | await explicit `PROCEED` for TOC-1 |
 | 2026-12-07T11:57Z | ledger clock integrity note | ⚠️ correction | rows originally labelled `11:40Z`–`12:15Z` in the first TIC pass used local clock while marked UTC; they have been corrected by one hour in this ledger | new ledger rows use verified `date -u` |
+| 2026-12-07T18:01Z | TOC-1 RED specs written and executed before any implementation | ✅ RED proven | SDK `nats-client.test.ts`: 3/3 new specs fail (`refresh-heals-stale-cache` handler never called; `unknown-after-refresh-is-terminal` term never called; `refresh-read-failure-stays-transient` 1 premature result where 0 expected); recorder `run-recorder.test.ts`: 3/4 new specs fail (blanket skip drops everything); `legacy-umbrella-stays-skipped` + `succeeded-hop-still-skipped` already green as regression guards; all 18 pre-existing SDK + 13 pre-existing recorder tests green | implement exactly the frozen design |
+| 2026-12-07T18:03Z | TOC-1 SDK implementation — `nats-client.ts` foreground refresh/retry + terminal classification | ✅ GREEN (focused) | 21/21 in `src/nats/__tests__/nats-client.test.ts`; structure: single decode loop re-entering plaintext/integrity classification, one awaited `provider.refresh()`, terminal only when ready vault still lacks generation | recorder implementation |
+| 2026-12-07T18:05Z | TOC-1 recorder implementation — `run-recorder.ts` transport-terminal visibility | ✅ GREEN (focused) | 16/16 in `src/__tests__/run-recorder.test.ts`; `TRANSPORT_TERMINAL_ERROR_CODES` exception to the trampoline skip, `trampolineTriggerUuid` fallback lineage, umbrella `MESSAGE_DECRYPT_FAILED` stays skipped | full-suite GREEN verification |
+| 2026-12-07T18:10Z | TOC-1 GREEN verification in-session | ✅ pass with disclosed pre-existing noise | SDK `pnpm test` 744/744 (63/63 files) + `tsc --noEmit` clean + standards clean; job-handler `pnpm test` 319/321 — the 2 failures are `nav-declaration.test.ts` parallel nav RED specs, proven pre-existing by typecheck failure on the stash-tested pristine tree (identical errors without my changes, committed in `6c11cc1`/`759670b`); zero errors in TOC-1 files | real-stack prova del 9 |
+| 2026-12-07T18:15Z | TOC-1 real-stack prova del 9 | ✅ end-user outcome proven | hot reload picked up SDK+recorder sources; `Error processing JetStream message` storm last line `18:02:19Z`, ZERO storm/terminal/keygen lines after `18:09:00Z` (5+ min silence vs every-5s loop); `job-due-forwarder-system` ack_floor `57052→524089`, `num_ack_pending` `34→0`, `num_redelivered` `34→0`, `num_pending=0`; 2 `job_runs` rows (one per poison schedule) failed/`EXECUTION_ERROR` with `error_detail` preserving `MESSAGE_KEY_GENERATION_UNKNOWN: no key available for generation 37`, correct `trigger_uuid`/`fire_seq`, zero duplicates; stream seq `254335` still present as forensic evidence; `max_deliver` untouched (`-1`, TIC-2 scope) | ledger + commit + push, then STOP |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 11:57 UTC / 12:57 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 18:15 UTC / 19:15 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -71,7 +76,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 5 | Record user scope decision and correct the campaign into phase-separated TIC/TOC units | ✅ done | 2026-12-07 | Option 2 selected; initial mixed-turn breakdown rejected and replaced below. |
 | 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ✅ done | 2026-12-07 | Part C below; reported to user. |
 | 7 | TIC-1 — poison-terminal semantics only; no implementation | ✅ done | 2026-12-07 | Evidence, doc drift, second-pass corrections, frozen design, impacted files, RED specs, and acceptance criteria recorded under TIC-1. |
-| 8 | TOC-1 — implement poison-terminal semantics after TIC-1 approval; RED first, then GREEN/proof/ledger/commit/push | ⏳ not done | — | TIC-1 complete; blocked until explicit `PROCEED`. |
+| 8 | TOC-1 — implement poison-terminal semantics after TIC-1 approval; RED first, then GREEN/proof/ledger/commit/push | ✅ done | 2026-12-07 | RED proven before implementation; SDK 744/744 + tsc clean; recorder 16/16; real stack: storm silent, ack floor drained to 524089, visible `job_runs` rows, forensic stream messages retained. User verification pending. |
 | 9 | TIC-2 — existing durable consumer convergence only | ⏳ not done | — | Separate analysis unit. |
 | 10 | TOC-2 — implement consumer convergence after TIC-2 approval | ⏳ not done | — | Blocked until TIC-2 complete + explicit `PROCEED`. |
 | 11 | TIC-3 — dead-owner lineage only | ⏳ not done | — | Separate analysis unit. |
@@ -385,7 +390,7 @@ After all required TOC slices: full real-stack proof, docs sync in every touched
 
 ## Current turn position
 
-We are correcting the campaign structure. The next executable unit is **TIC-1 only**. It is analysis/planning, not implementation. It starts only when the user explicitly asks to start TIC-1; after it completes, execution halts again for `PROCEED`.
+**TOC-1 is complete** (2026-12-07 18:15 UTC): RED-first protocol honored, implementation landed exactly as frozen, GREEN verified in-session, real-stack prova del 9 passed. Execution is halted awaiting user verification of the evidence. The next executable unit is **TIC-2 — existing durable consumer convergence only** (analysis, not implementation), and it starts only on explicit user instruction.
 
 ---
 
