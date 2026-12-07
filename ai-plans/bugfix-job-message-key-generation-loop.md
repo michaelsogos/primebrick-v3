@@ -53,7 +53,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T10:40Z | TIC-1 docs pass + gitflow audits | ✅ compliant start | SDK and US audits clean on `feature/nav-virtual-groups-red-specs`; doc drift/gaps recorded in TIC-1 section | proceed to code/empirical analysis only |
 | 2026-12-07T10:55Z | TIC-1 key-provider and consumer-path analysis | ✅ refresh semantics closed | `refresh()` is awaitable; reactive path is fire-and-forget; async JetStream process can foreground-refresh then retry once | no provider/crypto redesign needed in TOC-1 |
 | 2026-12-07T11:05Z | live result/run visibility probe | ✅ visibility hole proven | result seq `302846` decrypts to `MESSAGE_DECRYPT_FAILED` for fire seq `278912`; results recorder acked beyond it (`ack_floor.stream_seq=306888`); DB still has zero matching `job_runs` rows | recorder skip logic is the exact visibility defect |
-| 2026-12-07T11:15Z | TIC-1 design freeze | ✅ ready for approval | terminal semantics, recorder fix, impacted files, RED specs, and real-stack acceptance criteria frozen; zero discovery left for TOC-1 | await explicit `PROCEED` for TOC-1 |
+| 2026-12-07T11:15Z | TIC-1 first-pass design freeze | ⚠️ superseded | first freeze missed false-failure ordering, retry error-class re-entry, and badge-taxonomy cost; corrected by second pass below | do not implement this superseded freeze |
 | 2026-12-07T11:20Z | second-pass live schedule census | ✅ blast radius sharpened | 46/46 live declarations carry `x-job-schedule-subject`; 24 armed rows have live owners, 22 dead-owner E2E residues; live-owner declarations are boot-rearmed/resealed (many gen 149), dead residues remain plaintext or gen 37; vault window now 49–149 | TIC-3/TIC-5 context confirmed; no TOC-1 scope change |
 | 2026-12-07T11:37Z | throwaway JetStream `term()` probe | ✅ terminal semantics empirically proven | one message `term()`inated on a temp stream: delivered==ack_floor, `num_ack_pending=0`, `num_pending=0`, original stream message retained | design may rely on `term()` without deleting forensic evidence |
 | 2026-12-07T11:45Z | second-pass code/test/contract audit | 🔴 first freeze corrected | false failure could be published before refresh proof; retry error classes must re-enter terminal classification; user-facing badge taxonomy has DB/FE migration cost; redelivery-count, dedupe-shadow, malformed-plaintext defects found but excluded | revise TOC-1 freeze narrowly; no implementation |
@@ -174,7 +174,7 @@ Drift/gaps found, scoped honestly:
 8. **`term()` semantics are now proven, not assumed.** On a throwaway in-memory stream/consumer, one fetched message was `term()`inated: `delivered == ack_floor`, `num_ack_pending=0`, `num_pending=0`, and the stream message remained readable. This exactly matches the required behavior: redelivery stops, forensic evidence remains.
 9. **The first design missed a false-failure ordering bug.** Today the generic decrypt catch publishes `MESSAGE_DECRYPT_FAILED` *before* any refresh proof. If refresh would heal a stale cache, the wire would contain both a false failure and a later success for the same fire. TOC-1 must therefore emit decrypt-failure results only after the terminal proof, never for unproven/transient decrypt failures.
 10. **All 46 live schedule declarations carry `x-job-schedule-subject`.** Census of the live JOBS stream found 46/46 declarations correlated; none requires a `Nats-Scheduler` fallback in TOC-1.
-11. **Live-owner schedules are being re-armed/resealed at job-handler boot.** 24 armed rows have live owners; many declarations now carry generation 149 because `startTriggersEngine()` re-arms schedule-only triggers at boot. The 22 dead-owner E2E residues are never re-armed: most are legacy plaintext declarations, while the two newest residues are still generation 37. This sharpens blast radius and confirms TIC-3/TIC-5, but does not change the need for TOC-1: already-fired durable ciphertext can remain in `jobs.due.*` even after a declaration is refreshed.
+11. **Live-owner schedules are being re-armed/resealed at job-handler boot/hot reload.** 24 armed rows have live owners; many declarations now carry generation 149 because `startTriggersEngine()` re-arms schedule-only triggers at boot. The canonical log shows `triggers-engine` boot at `2026-12-07T11:08:36Z`, exactly matching the batch of gen-149 declaration rewrites. The 22 dead-owner E2E residues are never re-armed: most are legacy plaintext declarations, while the two newest residues are still generation 37. This sharpens blast radius and confirms TIC-3/TIC-5, but does not change the need for TOC-1: already-fired durable ciphertext can remain in `jobs.due.*` even after a declaration is refreshed.
 12. **Vault reality moved during analysis.** The live window is now generations 49–149 (101 rows). Generation 37 remains physically absent. This reinforces that redelivery cannot heal it.
 13. **Adding a user-facing error-code badge is not a small hidden cost.** `error_code` is a closed rendered enum duplicated in `job.meta.ts`, `service-routes.test.ts`, FE `jobs-pages.spec.ts`, and DB translation rows. A first-class new badge therefore requires a signed job-handler DB patch plus FE spec updates. TOC-1 must not smuggle that migration in. The narrow correct slice is: precise wire code in the result, existing closed-badge normalization in the row, exact cause preserved in `error_detail`.
 14. **Adjacent defect — `redelivery_count` is semantically wrong today.** `m.info.deliveryCount` is a delivery count starting at 1, but the SDK labels it `redeliveryCount`; live `job_runs` confirms 3,391 rows at `1`. Fixing the wire/column semantics is outside TOC-1 and needs its own unit.
@@ -227,8 +227,8 @@ for (;;) {
 
 Terminal unknown-generation semantics — **final for TOC-1 after second pass**:
 
-- **do** emit one metadata-only terminal rejection log with subject/stream/durable/sequence/generation/error code;
-- **do** publish the governed result shape with `status:"failed"`, precise wire `error_code:"MESSAGE_KEY_GENERATION_UNKNOWN"`, exact `error_detail`, and `fire_seq`;
+- **do** emit one `logger.error` metadata-only terminal rejection log with `security_event:"nats_message_key_generation_unknown"`, subject/stream/durable/stream sequence/key generation/error code, and no payload/ciphertext/key material;
+- **do** publish the governed result shape with `status:"failed"`, precise wire `error_code:"MESSAGE_KEY_GENERATION_UNKNOWN"`, exact `error_detail`, and `fire_seq`; no `duration_ms`/`report` because no handler ever executed;
 - **do** `m.term()` and return;
 - **do** emit that result only after the foreground refresh + one decode retry prove the generation absent from a ready vault;
 - **do not** emit any job result for unproven/transient decrypt failures (vault read failure, vault not ready, stale cache later healed); redelivery is still the correct outcome there;
@@ -280,6 +280,13 @@ Job Handler:
 - docs sync candidate after behavior lands: `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx` if the final behavior wording belongs there.
 
 Explicitly not impacted in TOC-1: `job.meta.ts`, `db-meta/`, translation rows, FE specs/code, `MessageKeyProvider`, crypto/envelope code, Redis dedupe, and `redelivery_count` semantics.
+
+Implementation/test seams verified — no discovery left for TOC-1:
+
+- SDK tests already provide the required harness: `src/nats/__tests__/nats-client.test.ts` mocks JetStream consumer fetch, exposes `fakeJsMsg`, captures `mockJsPublish`, and can seal envelopes with controlled generations. No new harness is needed.
+- Job-handler tests already capture the recorder handler through the mocked `jetstreamSubscribe` in `src/__tests__/run-recorder.test.ts`; no new harness is needed.
+- Dev hot reload runs `bun --conditions=development --hot`; the SDK workspace package resolves to `src`, and `dev-hot.mjs` watches external SDK sources. Editing SDK implementation source respawns job-handler automatically; editing tests does not.
+- Verification commands: SDK `pnpm exec vitest run src/nats/__tests__/nats-client.test.ts` then `pnpm test`; job-handler `pnpm exec vitest run src/__tests__/run-recorder.test.ts --passWithNoTests` then `pnpm test`; typecheck job-handler with `pnpm check:types` and SDK with `pnpm exec tsc --noEmit` or repo build as appropriate.
 
 ##### Definitive RED specs to write first in TOC-1
 
