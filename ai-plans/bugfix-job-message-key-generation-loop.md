@@ -97,15 +97,18 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ✅ done | 2026-12-07 | Part C below; reported to user. |
 | 7 | TIC-1 — poison-terminal semantics only; no implementation | ✅ done | 2026-12-07 | Evidence, doc drift, second-pass corrections, frozen design, impacted files, RED specs, and acceptance criteria recorded under TIC-1. |
 | 8 | TOC-1 — implement poison-terminal semantics after TIC-1 approval; RED first, then GREEN/proof/ledger/commit/push | ✅ done | 2026-12-07 | RED proven before implementation; SDK 744/744 + tsc clean; recorder 16/16; real stack: storm silent, ack floor drained to 524089, visible `job_runs` rows, forensic stream messages retained. User verification pending. |
-| 9 | TIC-2 — existing durable consumer convergence only | ⏳ not done | — | Separate analysis unit. |
-| 10 | TOC-2 — implement consumer convergence after TIC-2 approval | ⏳ not done | — | Blocked until TIC-2 complete + explicit `PROCEED`. |
-| 11 | TIC-3 — dead-owner lineage only | ⏳ not done | — | Separate analysis unit. |
+| 9 | TIC-2 — existing durable consumer convergence only | ✅ done | 2026-12-07 | Root cause proven (10148 swallow); probes on throwaway streams; freeze with Part A+B. |
+| 10 | TOC-2 — implement consumer convergence after TIC-2 approval | ✅ done | 2026-12-07 | In-place update convergence + MESSAGE_DELIVERY_EXHAUSTED terminal escalation; live-proven converged max_deliver=5, zero replay. |
+| 11 | TIC-3 — dead-owner lineage only | ✅ done | 2026-12-07 | Root cause: bulk ops never fire afterWrite (never-published, not missed); freeze two slices. |
 | 12 | TOC-3 — implement dead-owner lineage fix after TIC-3 approval | ✅ done | 2026-12-07 | Both slices shipped + live-proven; 22 residues auto-cleaned by design. |
-| 13 | TIC-4 — exact destructive cleanup plan for existing residues | ⏳ not done | — | Requires fresh pre-cleanup census. |
-| 14 | TOC-4 — execute explicitly approved residue cleanup | ⏳ not done | — | Destructive operation; separate approval required. |
-| 15 | TIC-5 — rotation-safe schedule payload architecture; define exact small TOC slices only after evidence | ⏳ not done | — | Includes empirical `Nats-Schedule-Source` probes. |
+| 13 | TIC-4 — post-cleanup verification census (shrunk from destructive cleanup plan: TOC-3's reconcile already cleaned all 22 residues by design) | ⏳ not done | — | Verification-only: census all residue classes, confirm zero dead-owner, no orphan declarations, live-owner health. |
+| 14 | TOC-4 — execute explicitly approved residue cleanup | ⬜ cancelled | 2026-12-07 | Moot: no manual cleanup needed — the shipped reconcile semantics already performed it. Cancelled by design outcome, not silently dropped. |
+| 15 | TIC-5 — rotation-safe schedule payload architecture; define exact small TOC slices only after evidence | ⏳ not done | — | THE root cause: why generation 37 became unavailable. Includes empirical `Nats-Schedule-Source` probes. |
 | 16 | TOC-5a/5b/… — rotation-safe implementation slices | ⏳ not done | — | Rows intentionally undefined until TIC-5 completes; no guessing. |
-| 17 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | Runs only after required implementation slices close. |
+| 17 | TIC/TOC-6 — SDK nats-client defect cluster (debt rows parked in TIC-1, promoted to numbered unit per user mandate) | ⏳ not done | — | (a) Redis lease never released on transient failure — `dedupeAcquired` shadowed redeclaration; (b) malformed non-JSON plaintext bypasses typed rejection → can still nak-loop; (c) `redelivery_count` semantics wrong (delivery count from 1; 3,391 legacy rows affected). Same file, same failure family — one cohesive unit. |
+| 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
+| 19 | Open decision — terminal dead-owner tombstones (fired/expired rows whose owner is deleted) | ⏳ user decision pending | — | TOC-3 deliberately dropped only non-terminal rows. Tombstones are inert history, but mirror doctrine says a row nobody can operate should not exist. User decides: drop them too (small reconcile extension) or accept as correct-by-design. |
+| 20 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | **CAMPAIGN CLOSURE RULE (user mandate): the campaign is NOT closed until every debt row in this table is either ✅ done or explicitly depenned by user decision. Parked footnotes are forbidden — every discovered defect enters this table as a numbered row immediately.** |
 
 ---
 
