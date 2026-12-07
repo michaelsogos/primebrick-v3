@@ -176,3 +176,15 @@ OPEN: rows 2 (Q2 explanation delivered in chat), 6 remainder, 7 enforcement rule
 2026-12-07 muted showcase — Q1 validation surface live: org popover separator migrated to Divider tone=muted (was hand-rolled flat bg-border div). Awaiting user visual verdict on the grey gradient before mass menu-separator migration. Q2 closed: structural lines (divide-y/divide-x/timeline/border-b) out of scope per user decision. Spec GREEN 4/4 in session.
 
 2026-12-07 muted iteration — user direction: greyscale-of-primary (zinc-300→zinc-600 spread, visible directionality) + separator inset exactly aligned with option rows (-mx-1 bleed removed). Spec asserts box-level inset symmetry with animation-settling polling. GREEN 4/4. Awaiting user visual verdict.
+
+## TURN LEDGER — 2026-12-07 org popover padding + muted inset (IN CORSO, non chiuso)
+
+DOC RECEIPTS di turno: workflow.md (wrapper + per-turn discipline); e2e-browser-session.md (polling ≤5s, evidence not sleeps); divider.mdx + divider-standard.md (governing standard di questo stream).
+
+User inputs: (1) primo item org popover senza top padding — stessa legge arch del profile (uniformità padding, compensazione in alignOffset); (2) muted gradient CONFERMATO come direzione, ma inset deve essere pari al padding delle options.
+
+Implementazione applicata: panel uniform p-1 (pt-0 rimosso), COLLAPSED_ORG_ALIGN_OFFSET -1→-5 documentato, divider mx-2. Spec aggiornate.
+
+ANOMALIA emersa (STOP → analisi): inset destro misurato 24 invece di 8. ROOT CAUSE trovata: nel componente Divider il default orizzontale `w-full` non compone con i margini — width:100% non si riduce dei margini e sborda. Fix strutturale: orizzontale senza width class — block fill naturale al netto dei margini. Debito derivato: nav spec cerca [data-slot=dropdown-menu-separator] obsoleto — va aggiornata al selettore canonico [data-divider].
+
+STATO: non committato, spec rosse. Prossimo passo: fix componente + rebuild ui + nav spec update + GREEN + commit.
