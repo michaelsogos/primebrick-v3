@@ -170,3 +170,5 @@ DONE this session (ui 041724d, fe <hash>):
   Gradient-system doc still missing.
 - spec divider-standard.spec.ts GREEN 3/3 in session; svelte-check 0/0.
 OPEN: rows 2 (Q2 explanation delivered in chat), 6 remainder, 7 enforcement rule, full regression.
+
+2026-12-07 late — regression fixes: first rail divider removed (collapsed_divider opt-out prop on GroupLabel — first group has nothing above), footer Separator between profile and status badges deleted. OPEN: user-reported vertical alignment of remaining dividers STILL UNRESOLVED — needs exact user screenshot/evidence of what misaligns (x-extents vs spacing); do not guess. Lesson recorded: CRLF silent regex failure caused collapsed_divider undefined runtime 500 — always verify node edits with grep.
