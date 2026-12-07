@@ -1,0 +1,66 @@
+# Org selector — unified popover (expanded/collapsed, one anatomy, DRY)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Before closing: write verdict + ledger + next step into the plan.
+6. Prova del 9: every state claim carries `file:line`.
+
+**User contract (2026-12-07, verbatim decisions):**
+- Expanded: behaves like PROFILE — dedicated popover, active orgs selectable. Perfect as-is behaviorally.
+- Collapsed: exactly like the sub-nav popovers — pixel-perfect overlay over the rail.
+- **ONE identical popover** in both scenarios — same content, same anatomy; only positioning differs. "IDENTICO HO DETTO".
+- Anatomy: (1) selected org is ALWAYS first item; (2) first item icon as large as the sidebar tile (visual continuity); other items keep normal size; (3) divider between first item (selected) and the rest, alphabetically ordered.
+- This is ARCH-level UX alignment: popover subnavs and popover orgs differ in content, not in UX/UI — **repeatable design, single shared code, DRY doctrine**.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/dropdown-surface-standard.md` | surface chrome lives in shared components, never per-instance | popover anatomy refactor lives in one shared seam |
+| `primebrick-fe-v3/docs/ai/svelte-runes.md:108` | `svelte-autofixer` mandatory before writing `.svelte` | applies to SidebarOrgSwitcher edits |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:78-99,168` | evidence not sleeps, polls within 5s budget | org spec assertions poll geometry |
+| `primebrick-workspace/ai-plans/remediation-sidebar-collapsed-overlay.md` Part A/C | overlay geometry derivation + subpixel tolerance contract ratified | org overlay reuses the same governed seam |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-07 12:20 UTC | TIC census SidebarOrgSwitcher | ✅ done | facts in Part A file:line | user approval → PROCEED |
+
+## Status: ⚪ TODO — Plan date: 2026-12-07 12:20 UTC / 13:20 CET
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | Hit-testing prerequisite: invisible collapsed group-label blocks the org trigger (Playwright-proven) — central primitive fix `pointer-events-none`/`aria-hidden` in collapsed, RED spec = org trigger clickable | ⏳ not done | — | without this nothing in collapsed can even open; remediation row 2 absorbed here as dependency |
+| 2 | RED spec org unified popover: anatomy contract (selected-first, first-icon size-8 continuity, divider, alphabetical rest) + collapsed pixel-perfect geometry (avatar tile center vs rail tile center, tolerance 0.5px ratified) + expanded positioning unchanged-behaviorally | ⏳ not done | — | extends `nav-sidebar-collapsed-overlay.spec.ts` or dedicated org spec |
+| 3 | Implement shared popover content anatomy in `SidebarOrgSwitcher` — ONE snippet/structure used in both modes: selected org first (size-8 avatar tile mirroring trigger), divider, remaining orgs alphabetical size-6 | ⏳ not done | — | single anatomy, no duplicated per-mode markup (DRY) |
+| 4 | Positioning: collapsed reuses `collapsed-overlay.ts` constants with org-specific derivation documented (h-12 lg row geometry vs nav h-8 — measure empirically, no guessing); expanded keeps current positioning props | ⏳ not done | — | same module, documented derivation per surface |
+| 5 | DRY arch extraction IF and only IF the second case proves duplication: shared `sidebar-overlay` row/geometric seam covering nav+org — extracted from evidence, not anticipated | ⏳ not done | — | user doctrine: design repeatable, but extraction driven by the real 2-case evidence |
+| 6 | GREEN spec in-session + prova del 9 visual both modes + gates + ledger/commit/push | ⏳ not done | — | wrapper steps 4-6 |
+
+---
+
+## Part A — Empirical facts (TIC census, file:line)
+
+1. `SidebarOrgSwitcher.svelte:92` renders items in raw API order — no selected-first, no alphabetical sort, no divider.
+2. Item avatar is `size-6` (24px) at `:100`; trigger tile is `size-8` (32px) at `:65-74` — size mismatch breaks visual continuity, confirming the user's observation.
+3. Ordering source: `/api/v1/system/organizations/active` at `:28-31`, unsorted client-side; selection default = user's own org (`:38-42`).
+4. Collapsed trigger: `size="lg"` MenuButton → `size-8` + `p-0` in collapsed (`sidebar-menu-button.svelte` variants) — rail tile fills the 32px button exactly; icon center x=24, y=row+16.
+5. Current collapsed positioning already uses `sideOffset -40`/`style animation:none` inline (`:88-89`) — pre-centralization debt to migrate into the governed seam.
+6. Hit-testing: org trigger is UNCLICKABLE in collapsed today (trace-proven in remediation plan Part G2) — row 1 is a hard prerequisite.
+7. Nav overlay solved the same pattern with `COLLAPSED_OVERLAY_*` constants in `src/lib/components/sidebar/collapsed-overlay.ts` — the org surface is the second consumer of the same governed seam (DRY evidence).
+
+## Part B — Geometry design note (to validate empirically in row 4)
+
+Nav row geometry (h-8) does NOT transfer verbatim: org first row mirrors the `lg` row (h-12 expanded anatomy) while the collapsed rail row is compressed to 32px. Open measurement question: what exactly must align pixel-perfect — the avatar tile center (user's continuity contract) — and with which row height inside the popover. Resolved by measurement in row 4 through the spec geometry evidence, never by guessing; anomaly → STOP → user.
+
+## Part C — Out of scope
+
+App launcher cascade (separate special surface), profile menu, row 6 state ownership, lifecycle row 4 unless evidence forces it here.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. See `PLAN-CONVENTIONS.md`.
