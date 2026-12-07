@@ -21,6 +21,7 @@ state and updates this file.
 | `sequence-numeric-right` | [#5271](https://github.com/lucide-icons/lucide/pull/5271) | 2026-11-21 | michaelsogos | 🔴 closed-unmerged | 2026-12-06 | closed by karsa-mistmere: missing template + design guideline violations — superseded by #5392 |
 | `sequence-numeric-right` | [#5392](https://github.com/lucide-icons/lucide/pull/5392) | 2026-12-06 | michaelsogos | 🟡 open | 2026-12-06 | resubmission: exact optimizer-required path rewrites (geometry unchanged per user choice S-opt), compliant metadata, full current template |
 | `list-key-value` | [#5393](https://github.com/lucide-icons/lucide/pull/5393) | 2026-12-06 | michaelsogos | ⚫ closed-deprecated | 2026-12-06 | withdrawn same day: user deprecated the detached-rows concept — `table-dictionary` wins; icon removed from @primebrick/ui registry/docs/tests and fe-v3 wiring test; fork branch deleted |
+| `folder-box` | [#5400](https://github.com/lucide-icons/lucide/pull/5400) | 2026-12-07 | michaelsogos | 🟡 open | 2026-12-07 | bottom-right composite: folder + unscaled scan-box cube translated (+5,+4.5); upstream optimizer serialization applied before submission; targeted SVG/JSON/prettier/cspell/checkIcons gates green locally; PR title/icon-preview/triage checks green at creation |
 
 ## Local assets
 
@@ -29,9 +30,11 @@ state and updates this file.
   (re-clone if missing; the pushed branch `feat/trash-arrow-up` lives on the
   remote fork regardless)
 - **PR payloads**: `primebrick-workspace/temp/lucide-pr/` — the exact
-  `*.svg` + `.json` + PR bodies submitted (`trash-arrow-up`, `table-dictionary`)
+  `*.svg` + `.json` + PR bodies submitted (`trash-arrow-up`, `table-dictionary`,
+  `tables-dictionary`, `sequence-numeric-right`, `folder-box`)
 - **In-repo mirror**: `TRASH_ARROW_UP_NODES` + `TABLE_DICTIONARY_NODES` +
-  `LIST_DICTIONARY_NODES` + `SEQUENCE_NUMERIC_RIGHT_NODES` in
+  `TABLES_DICTIONARY_NODES` + `SEQUENCE_NUMERIC_RIGHT_NODES` +
+  `FOLDER_BOX_NODES` in
   `primebrick-v3-ui/src/lib/icons/custom-icons.ts` (`CUSTOM_ICONS` registry,
   resolved by `DynamicIcon` — this IS the fallback until upstream ships).
   `table-dictionary` is also the `dict` kind default in
@@ -73,3 +76,4 @@ state and updates this file.
 | 2026-11-20 | `table-dictionary` designed (x=10.5 split, half-pixel user-approved), shipped in `CUSTOM_ICONS` + wired as `dict` kind default (`@primebrick/core`), PR #5269 opened |
 | 2026-11-20 | `list-dictionary` designed (detached rows POC → approved variant B3), shipped in `CUSTOM_ICONS`, PR #5270 opened |
 | 2026-11-21 | `sequence-numeric-right` designed (~25 variants explored; thin stroke-1.5 draft rejected for upstream eligibility → approved uniform stroke-2 W3), shipped in `CUSTOM_ICONS`, PR #5271 opened |
+| 2026-12-07 | `folder-box` designed bottom-right after centered variants failed legibility; BR100S selected spec-driven (unscaled scan-box cube + interrupted folder); shipped in `CUSTOM_ICONS`; upstream optimizer serialization synchronized; PR #5400 opened |
