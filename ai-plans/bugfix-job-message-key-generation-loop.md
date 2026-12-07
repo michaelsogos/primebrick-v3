@@ -19,7 +19,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-us-v3/docs/ai/workflow.md:53-56` | Before TIC, map domain repos and cite doc findings in the plan by file path. | Touched repos are `primebrick-us-v3` (job-handler) and `primebrick-v3-sdk` (NATS envelope/key provider); receipts are recorded here. |
 | `primebrick-us-v3/docs/ai/workflow.md:96-100` | Analysis phase must not modify source files; after a complete plan, execution halts until explicit `PROCEED`. | This turn is TIC/analysis only: no source implementation edits. |
 | `primebrick-us-v3/docs/ai/workflow.md:102-121` | TIC is empirical; questions answerable by running code/querying/reading must be answered in TIC and evidence recorded; probes are final specs, not throwaways. | The live loop, DB key material, NATS messages, and service logs must be inspected empirically before proposing implementation. |
+| `primebrick-us-v3/docs/ai/workflow.md:122-125` | TOC contains zero discovery work; open questions at plan time are resolved through docs → user, never parked for execution. | A turn must not mix TIC discovery with TOC implementation; unknowns close in their own TIC turn first. |
 | `primebrick-us-v3/docs/ai/workflow.md:127-140` | Behavioral verification must be written as final persistent specs in canonical locations from the first write. | Any RED spec created later must land in the canonical suite, not as a temporary script. |
+| `primebrick-us-v3/docs/ai/workflow.md:170-192` | Every turn re-reads governing docs, uses definitive tests only, is empirical, avoids workarounds, and stops on anomalies. | The phase-separated turn plan below is operational discipline, not a cosmetic split. |
 | `primebrick-us-v3/docs/ai/workflow.md:189-192` | Anomalies are a STOP and must be explained to the user before continuing. | The production/dev loop itself is an anomaly; contradictions found during analysis halt execution and are reported. |
 | `primebrick-us-v3/docs/ai/dev-server.md:18-30` | The stack must survive the turn; services must be detached via `primebrick-workspace/scripts/dev-stack.ps1`; logs live under `D:\git\primebrick\temp\logs\`. | Runtime inspection must use dev-stack state/logs rather than guessed terminal output. |
 | `primebrick-us-v3/docs/ai/dev-server.md:46-52` | Job Handler runs from `job-handler/` on port 3006 with `bun --hot src/index.ts`. | Port 3006 identifies the live job-handler process. |
@@ -46,8 +48,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T10:00Z | scan canonical log generation errors | ✅ blast radius measured | 3,306,533 log lines scanned; `generation 37` appears 435,764 times in key-unknown errors; generations 84/85/133 only isolated transient occurrences | current persistent poison is generation 37 |
 | 2026-12-07T10:02Z | source proof read | ✅ implementation mechanism identified | `nats-client.ts:552-587` catches decrypt failure then rethrows; `nats-client.ts:719-731` logs and `nak(5000)`; only integrity/plaintext are terminal at `nats-client.ts:553-579`; consumer creation treats existing durable as ensured at `nats-client.ts:503-524` without config convergence | candidate implementation points identified, still pre-RED/proceed |
 | 2026-12-07T10:20Z | user scope decision + plan restructure | ✅ scope frozen | user selected option 2 (`containment + correctness`); campaign split into 4 governed turns in Part C | execute Turn 1 TIC only after explicit `PROCEED` |
+| 2026-12-07T11:25Z | protocol correction after user review | ✅ phase separation corrected | user correctly rejected the mixed TIC+TOC oversized turn; plan now alternates TIC-only and TOC-only units per `workflow.md:122-125` | next executable unit is TIC-1 only |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 10:20 UTC / 11:20 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 11:25 UTC / 12:25 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -55,12 +58,19 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Empirically characterize live stack state: process ownership, service logs, port 3006, repeated error cadence, consumer names, stream sequences | ✅ done | 2026-12-07 | Ledger rows 09:46–10:00. |
 | 3 | Query DB/config state governing message key material and vault rotation; compare generation 37 against retained generations and current generation | ✅ done | 2026-12-07 | Generation 37 physically absent; current window 48–148. |
 | 4 | Trace producer/consumer key resolution path in SDK and job-handler; census all call sites involved in sealing/opening due messages | ✅ done | 2026-12-07 | Root path traced; exact source points in Part C. |
-| 5 | Record user scope decision and split the campaign into governed implementation turns | ✅ done | 2026-12-07 | Option 2 selected; turn breakdown below. |
+| 5 | Record user scope decision and correct the campaign into phase-separated TIC/TOC units | ✅ done | 2026-12-07 | Option 2 selected; initial mixed-turn breakdown rejected and replaced below. |
 | 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ✅ done | 2026-12-07 | Part C below; reported to user. |
-| 7 | Turn 1 — poison containment + durable convergence: TIC → RED → implementation → GREEN → real-stack proof → ledger/commit/push | ⏳ not done | — | First implementation turn; waiting for explicit PROCEED. |
-| 8 | Turn 2 — dead-owner lineage + approved E2E residue cleanup: full workflow | ⏳ not done | — | Starts only after Turn 1 closes cleanly. |
-| 9 | Turn 3 — rotation-safe scheduled payload architecture: full workflow | ⏳ not done | — | Requires empirical `Nats-Schedule-Source` probes before design freeze. |
-| 10 | Turn 4 — migration, docs sync, closeout hardening: full workflow | ⏳ not done | — | Final proof across real stack and canonical docs. |
+| 7 | TIC-1 — poison-terminal semantics only; no implementation | ⏳ not done | — | Next executable unit, only on user command. |
+| 8 | TOC-1 — implement poison-terminal semantics after TIC-1 approval; RED first, then GREEN/proof/ledger/commit/push | ⏳ not done | — | Blocked until TIC-1 complete + explicit `PROCEED`. |
+| 9 | TIC-2 — existing durable consumer convergence only | ⏳ not done | — | Separate analysis unit. |
+| 10 | TOC-2 — implement consumer convergence after TIC-2 approval | ⏳ not done | — | Blocked until TIC-2 complete + explicit `PROCEED`. |
+| 11 | TIC-3 — dead-owner lineage only | ⏳ not done | — | Separate analysis unit. |
+| 12 | TOC-3 — implement dead-owner lineage fix after TIC-3 approval | ⏳ not done | — | No bulk residue deletion in this unit. |
+| 13 | TIC-4 — exact destructive cleanup plan for existing residues | ⏳ not done | — | Requires fresh pre-cleanup census. |
+| 14 | TOC-4 — execute explicitly approved residue cleanup | ⏳ not done | — | Destructive operation; separate approval required. |
+| 15 | TIC-5 — rotation-safe schedule payload architecture; define exact small TOC slices only after evidence | ⏳ not done | — | Includes empirical `Nats-Schedule-Source` probes. |
+| 16 | TOC-5a/5b/… — rotation-safe implementation slices | ⏳ not done | — | Rows intentionally undefined until TIC-5 completes; no guessing. |
+| 17 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | Runs only after required implementation slices close. |
 
 ---
 
@@ -98,54 +108,92 @@ On the real dev stack, when due system/user job messages exist in JetStream, job
 
 ### User decision recorded
 
-The user chose **option 2 — containment + correctness** on 2026-12-07. The campaign is therefore not a one-line patch and not a cleanup-only operation. It is split into governed turns below. Every turn re-runs the full workflow: fresh doc receipts → TIC for that turn's unknowns → definitive RED end-user spec before implementation → implementation → GREEN in-session → real-stack prova del 9 → ledger + commit + push.
+The user chose **option 2 — containment + correctness** on 2026-12-07. The first turn breakdown was then correctly rejected by the user because it mixed TIC discovery, RED authoring, implementation, GREEN, and proof inside one oversized turn. That violated `workflow.md:122-125` (`TOC contains zero discovery work`). The corrected campaign below is **phase-separated**: a TIC turn never implements; a TOC turn never discovers.
 
-## Turn breakdown
+## Phase-separated operating rule
 
-### Turn 1 — Poison containment + durable convergence (immediate loop control)
+1. **TIC unit** — docs re-read, empirical probes, census, exact design/pseudocode, acceptance criteria, impacted files, and planned RED specs land in this plan. No implementation edit. The turn stops and waits for explicit `PROCEED`.
+2. **TOC unit** — starts only after `PROCEED`; re-reads docs; writes/runs the definitive RED spec first; implements only what the corresponding TIC already closed; runs GREEN; performs the real-stack prova del 9; updates ledger; commits+pushes.
+3. **No combined TIC+TOC unit.** If a TIC exposes new scope, the plan is updated and execution halts again. If a TOC exposes an unknown, that is an anomaly → STOP → report.
+4. Later implementation slices are not guessed now. The architecture TIC will add exact TOC rows only after its evidence is complete.
 
-**Goal:** an undecryptable due message must become a governed terminal failure instead of infinite redelivery noise, and existing durable consumers must converge to the documented bounded redelivery policy.
+## Corrected phase ladder
 
-**TIC unknowns to close before RED:**
-1. whether `MessageKeyProvider` exposes or needs a synchronous/awaitable forced refresh so unknown-generation is terminal only after one genuine vault re-read — never because of a stale in-memory cache;
-2. whether JetStream allows updating `max_deliver` on existing durable consumers in place, or whether the governed path must recreate them (probe on throwaway stream/consumer, never production data);
-3. why the current best-effort decrypt-failure result does not materialize as a `job_runs` row — missing trigger lineage, result-publish failure, recorder drop, or verifier rejection;
-4. exact operator-visible terminal semantics: `term()` the poison, emit one classified failure, advance the ack floor, and never erase the forensic evidence already present in the stream.
+### TIC-1 — Poison-terminal semantics only
 
-**Candidate RED end-user behavior:** after the fix, the real job-handler no longer repeats generation-37 errors every few seconds; the poison is classified once as a failed/expired message in the governed result/run surface; `job-due-forwarder-system` and `job-due-forwarder-user` report the intended bounded delivery policy.
+**Scope:** analyze only the path `MessageKeyUnknownError` → retry/term → governed failure visibility.
 
-### Turn 2 — Dead-owner lineage + E2E residue cleanup
+**Must close empirically:**
+- whether the key provider can force/await one real vault refresh before declaring a generation unknown;
+- why the existing best-effort decrypt-failure result never becomes a `job_runs` row;
+- exact terminal semantics that preserve the stream message as forensic evidence while preventing redelivery;
+- exact canonical RED spec locations and assertions.
 
-**Goal:** deleting a trigger always retires its schedule, and boot reconcile removes declarations/mirrors whose owning trigger no longer exists.
+**Output:** completed micro-plan + precise pseudocode + acceptance criteria. No code implementation.
 
-**TIC unknowns to close before RED:**
-1. why the 13-second E2E trigger lifecycle left live declarations — missed ephemeral `jobs.ctl.triggers.changed`, engine down/restarted, bulk-delete bypass, or older already-fixed bug;
-2. whether reconcile should drop the mirror row, flip terminal state, or preserve a tombstone when the owner trigger is soft-deleted;
-3. exact destructive cleanup procedure for the 22 currently proven E2E residues, with pre/post counts and explicit operator confirmation immediately before execution.
+### TOC-1 — Implement poison-terminal semantics only
 
-**Candidate RED end-user behavior:** create → arm → delete a schedule trigger leaves neither a live NATS declaration nor an armed mirror; restarting/reconciling job-handler drives the current dead-owner count toward zero without touching live-owner schedules.
+Starts only after `PROCEED` on TIC-1. First writes the definitive RED spec, then implements the closed design, proves GREEN and real-stack behavior. Success means the generation-37 poison no longer redelivers in a tight loop and its failure is visible once through the governed surface.
 
-### Turn 3 — Rotation-safe scheduled payload architecture
+### TIC-2 — Existing durable consumer convergence only
 
-**Goal:** legitimate long-lived schedules keep executing correctly across hourly key rotation and seven-day trimming while preserving the arm-time payload snapshot semantics documented in `triggers-engine.ts`.
+**Scope:** analyze only why live `max_deliver=-1` persists despite `maxDeliver: 5`.
 
-**TIC unknowns to close before RED:**
-1. empirically probe `Nats-Schedule-Source` on isolated throwaway subjects: source lookup timing, header inheritance, missing-source behavior, overwrite semantics, whether rewriting the source disturbs next-fire timing;
-2. choose the governed source-subject taxonomy without polluting declaration enumeration/reconcile;
-3. design the reseal refresher: scan scope, cadence relative to vault rotation/retention, single-flight/concurrency, failure/backoff, and how it obtains plaintext without weakening envelope-only doctrine;
-4. migration of currently valid inline-payload declarations before their generations expire; expired dead-owner residues are not migrated.
+**Must close empirically:**
+- whether JetStream accepts in-place update of `max_deliver` for an existing durable;
+- exact recreate-vs-update semantics and delivery/ack consequences, using throwaway stream/consumers only;
+- exact canonical RED spec and migration-safe design.
 
-**Candidate RED end-user behavior:** a schedule armed under generation N continues firing and being consumed after generation N leaves the retention window because its fire-time source payload has been resealed under a live generation; the logical mapped payload and schedule cadence remain unchanged.
+### TOC-2 — Implement consumer convergence only
 
-### Turn 4 — Migration, docs sync, and closeout hardening
+After `PROCEED`: RED first, implementation, GREEN, then verify the real consumer config. No poison-handling redesign in this unit.
 
-**Goal:** migrate valid legacy declarations, execute the approved cleanup, sync docs in every touched repo, and close with a final real-stack proof.
+### TIC-3 — Dead-owner lineage only
 
-**Candidate end-user proof:** real stack logs are quiet, consumer configs are bounded, dead-owner count is zero, a controlled rotation-survival scenario passes, and canonical docs no longer describe the old inline-payload-only behavior as sufficient.
+**Scope:** analyze why soft-deleted triggers left live schedules and what reconcile must enforce.
+
+**Must close empirically:**
+- whether the E2E deletion event was missed, bypassed, or never published;
+- exact mirror/disarm semantics for dead owners;
+- census of affected rows/declarations with live-owner/dead-owner separation;
+- exact RED spec.
+
+### TOC-3 — Implement dead-owner lineage fix only
+
+After `PROCEED`: RED first, implementation, GREEN, real proof that create→delete leaves no live schedule. This unit does **not** bulk-delete existing residue.
+
+### TIC-4 — Operational cleanup plan for the existing 22 residues only
+
+**Scope:** verify the then-current residues and produce an exact, reviewable cleanup procedure with pre/post invariants. Because this is destructive, it remains a separate unit and requires explicit confirmation immediately before TOC-4.
+
+### TOC-4 — Execute approved residue cleanup only
+
+After explicit approval: execute exactly the reviewed procedure, verify counts/log silence/stream state, update ledger, commit any runbook/plan changes.
+
+### TIC-5 — Rotation-safe schedule payload architecture
+
+**Scope:** complete the architectural analysis before any implementation slice is even named.
+
+**Must close empirically:**
+- `Nats-Schedule-Source` behavior on isolated throwaway subjects: payload selection, headers, missing source, overwrite semantics, next-fire stability;
+- source-subject taxonomy and interaction with enumeration/reconcile;
+- reseal/refresher design, cadence, access to plaintext/re-encryption path, failure/backoff, migration constraints;
+- exact implementation slices, each small enough for its own TOC;
+- exact RED specs per slice.
+
+**Output:** updated plan adding precise `TOC-5a/5b/...` rows. No implementation.
+
+### TOC-5a/5b/... — Rotation-safe implementation slices
+
+Only after TIC-5 and explicit `PROCEED` for each slice. These rows do not exist yet because guessing them now would repeat the same protocol violation.
+
+### Final closeout gate
+
+After all required TOC slices: full real-stack proof, docs sync in every touched repo, final ledger reconciliation, archive decision.
 
 ## Current turn position
 
-We are at the **end of campaign-level TIC / start of Turn 1 planning**. No implementation edit is authorized yet. The next user-visible step is to execute Turn 1 TIC, then write its RED spec before touching SDK or job-handler source.
+We are correcting the campaign structure. The next executable unit is **TIC-1 only**. It is analysis/planning, not implementation. It starts only when the user explicitly asks to start TIC-1; after it completes, execution halts again for `PROCEED`.
 
 ---
 
