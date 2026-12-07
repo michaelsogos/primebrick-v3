@@ -247,3 +247,27 @@ DOC RECEIPTS: workflow.md (TIC empirical, no implementation in analysis); enforc
 TIC FINDINGS: (1) primitive is FE-vendored src/lib/components/ui/sidebar/sidebar-menu-button.svelte, NOT v3-ui; collapsed anatomy already centralized there (size-8!/p-2!). (2) Border comes from shared token menuSoftRowBorderBase='border border-transparent shadow-none' (v3-ui menu-row-chrome.ts:25) — transparent layout-reserving border, correct in expanded mode. (3) ANOMALY: menuSidebarActiveChrome paints data-[active=true]:border-primary-gradient — nav links USE the border box for active indication in collapsed rail too; the three tile triggers (org/launcher/profile) never carry active state, so border-0 is correct only for them. Naive universal centralization would strip active indication from collapsed nav links = visual regression. (4) Refined candidate law: collapsed + not-active → border-0 (compound variant), preserving active gradient border. STOP for user decision: tile triggers are inactive-only so both forms behave identically for them — the question is whether inactive collapsed nav rows should also lose the transparent border (layout-wise harmless, arguably cleaner) or keep exact current geometry.
 
 2026-12-07 border-0-collapsed centralization — REJECTED BY USER, item closed. User verdict: over-engineering — the sidebar is auto-rendered dynamically, not at the mercy of hand-written consumers, so the "future consumer forgets" risk does not exist. The specific launcher bug was already fixed; per-consumer overrides stay as they are. No implementation performed; TIC analysis remains in the ledger as documentation of why centralization was considered and rejected.
+
+## TURN — collapsed leaf hover-popover TIC (design freeze, awaiting PROCEED)
+
+NOTE: this unit belongs to the sidebar/nav stream; recorded here because the divider plan owns the collapsed-overlay geometry contracts — plan reorganization may move it.
+
+DOC RECEIPTS: workflow.md (TIC only, no implementation); collapsed-overlay.ts:1-73 (zero-drift geometry contract: SIDE_OFFSET -41, ALIGN_OFFSET -9, animation:none, x/vertical derivation); AppSidebar.svelte:150-276 (nav rendering anatomy); e2e-browser-session.md (headed real-stack verification).
+
+USER REQUIREMENT (verbatim intent): leaf items in the collapsed rail currently ellipsize the label and click = blind GOTO — wrong UX. Leaves must work like the submenu groups but the popover contains ONLY ONE menu item — itself — pixel-perfect overlap, purpose = read the full label with NO ellipsis. Trigger = HOVER (not click); groups stay click-based.
+
+CURRENT ANATOMY (empirical): level-1 leaf in collapsed = plain `<a>` in Sidebar.MenuButton (AppSidebar.svelte:259-265), icon-only 32px, label truncated by primitive anatomy; click navigates immediately. Level-1 group in collapsed = click-triggered Popover with zero-drift geometry (AppSidebar.svelte:160-200), replicating expanded anatomy.
+
+TIC DESIGN FREEZE:
+1. Leaf rail item becomes hover-triggered Popover.Root; popover content = single menu row replicating the rail item (icon + full untruncated label) inside the standard zero-drift panel — the repeated row IS the leaf itself, visually the rail item "growing" to reveal its label.
+2. Geometry: reuse the centralized collapsed-overlay constants verbatim (SIDE_OFFSET/ALIGN_OFFSET/STYLE animation:none) — same derivation, no new magic numbers; width adapts to content (label length) rather than fixed w-64 — OPEN DETAIL to verify in RED measurement: the width-free natural sizing must not break pixel-overlap of the repeated icon/row.
+3. Click semantics: mouse click physically implies prior hover, so the popover is always already open when a click happens and pixel-perfect overlap means the click lands on the popover row — the popover row is the `<a href>` navigation element. The rail item keeps its anchor semantics as fallback (keyboard/touch).
+4. Hover interaction: open on hover-intent of the rail item, close on leave of the combined trigger+content area; moving down the rail flips the popover directly between adjacent leaves. Only one nav popover at a time: hover-opening a leaf closes any click-opened group popover (single owner state already exists as openCollapsedGroupId — extended to a single open-popover owner id).
+5. Active state: the popover row carries isActive mirror of the rail leaf so the active gradient frame survives in the overlay.
+6. Groups unchanged — click-based, zero drift, existing spec stays green.
+
+RED SPECS (definitive, to write in TOC): (a) hovering a collapsed leaf opens a popover whose single row shows the FULL untruncated label (measured: no ellipsis — scrollWidth == clientWidth); (b) repeated row overlaps the rail item pixel-perfectly (x/y drift zero after settle, same polling law); (c) clicking the popover row navigates to the leaf href; (d) groups still open on click, not hover; (e) leaf popover does NOT open on click-without-hover impossibile for mouse — spec asserts hover trigger by verifying click-path passes through popover row; (f) only one popover at a time.
+
+IMPACTED FILES: AppSidebar.svelte (navLeaf collapsed branch), possibly collapsed-overlay.ts (width law), nav-sidebar-collapsed-overlay.spec.ts + divider/geometry suites regression.
+
+OPEN QUESTIONS: none blocking — geometry detail in (2) resolves empirically in TOC RED. Awaiting explicit PROCEED for TOC.
