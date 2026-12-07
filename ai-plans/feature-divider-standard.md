@@ -192,3 +192,11 @@ STATO: non committato, spec rosse. Prossimo passo: fix componente + rebuild ui +
 2026-12-07 CLOSED — org padding + muted inset turn: horizontal Divider width-free fix in component (w-full+margins overflow bug measured and killed at construction), org panel uniform p-1 with alignOffset -5 compensation, divider inset symmetric 8px=options padding. GREEN 4/4 in session. Muted tone visual direction ratified by user; final visual prova pending on reloaded dist.
 
 2026-12-07 org symmetry — first row restored to uniform py-1.5 (top gap 11px = bottom gap 11px by construction), compensation -5→-11 converging with profile derivation. GREEN 4/4. MUTED RATIFIED by user as the menu-separator tone; dropdown-inset (mx-2) is surface-specific, NOT component default. Next: user decides on the UX-homogeneity group proposal for muted mass application.
+
+## TURN — 2026-12-07 Gruppo A migrazione centrale (PROCEED utente)
+
+DOC RECEIPTS: workflow.md (wrapper, per-turn re-read); docs/ai/divider-standard.md + v3-ui docs/dev-guide/divider.mdx (governing standard: primitive centrale = enforcement by construction); e2e-browser-session.md (evidence polling, ≤5s budget, no throwaway probes); e2e-testid-convention.md (trigger row-actions senza testid — violazione flagged, aggiungo testid perché la spec ne ha bisogno).
+
+CENSUS verified: dropdown-menu-separator primitive consumers are ALL menu-internal (TableRow, CardActions, CardList, CardGrid, ai-model-selector, ai-cerebellum-selector) — central migration safe. Profile popover separator is hand-rolled (same shape, separate migration). CommandPalette uses Command.Separator — different primitive, same group, migrated directly.
+
+USER CONTRACT: mx-2 inset is the dropdown-menu surface anatomy (NOT the component default) — applied centrally in the primitive since all dropdown menus share one UX.
