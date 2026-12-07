@@ -541,6 +541,28 @@ After explicit approval: execute exactly the reviewed procedure, verify counts/l
 
 ### TIC-5 — Rotation-safe schedule payload architecture
 
+#### TIC-5 evidence ledger (in progress — session 1, 2026-12-07 ~21:45 UTC)
+
+**PROVEN FACTS (code + live census, verified):**
+
+1. **Vault mechanics** (`primebrick-be-v3/src/modules/secrets/secret-vault.ts:14`): message-key material rotates **hourly**, key window physically trimmed to **7 days** (~168 generations). Material lives only in `system.secret_vault_generations`; forward secrecy is a ratified invariant — old generations are destroyed by design. Generation 37 (Nov 22-24) aged out of the window by Dec 7 — the incident mechanism.
+2. **The structural conflict**: forward secrecy (destroy old keys) vs immutable long-lived ciphertext (schedule declarations live months/years) are fundamentally incompatible UNLESS re-sealing exists.
+3. **Accidental reseal proven by code**: `startTriggersEngine` arms every live schedule trigger at boot → `dispatch` → `declareSchedule` → `ensureJobSchedule` (`schedule-mechanism.ts:73-82`) republishes **unconditionally** — no skip-if-identical. Every publish encrypts with the CURRENT generation. Therefore a live declaration's encryption age is bounded by **time since last boot or trigger edit**, never by schedule age.
+4. **Why dev never hits the wall**: `bun --hot` restarts job-handler many times per day → declarations always fresh. **Production implication**: a deployless week → EVERY schedule trigger poisons simultaneously at the 7-day wall. Correctness currently depends on restart cadence — the time bomb is structural, not hypothetical.
+5. **Why generation-37 was the visible symptom**: dead-owner residues were never in `liveTriggers`, so never re-armed, so their ciphertext was the oldest in the stream — they hit the wall first. Fixed lineage in TOC-3, but the rotation coupling is untouched.
+6. **Live health census** (2026-12-07): the 24 live armed schedules re-armed today (mirror `armed_at` = Dec 7 — proves reseal happened today) still produce mass failures, but with DIFFERENT causes: `AUTH_USER_CONTEXT_MISSING` ×82 (E2E-residue triggers firing for users that no longer resolve — separate data-hygiene concern, user decision), `MESSAGE_PLAINTEXT_REJECTED` ×60 (unencrypted inbound — feeds analysis question below), residual `MESSAGE_KEY_GENERATION_UNKNOWN` ×6 (terminal-classified visibility working as designed post-TOC-1).
+7. **`Nats-Schedule-Source` wiring exists but is unused**: `ensureJobSchedule` accepts `opts.source` and stamps the header (`schedule-mechanism.ts:80`), but no call site passes it — the payload is always embedded in the declaration.
+8. **Fire-time payload semantics today**: the envelope is mapped at ARM time and frozen — "every schedule fire replays the arm-time mapped request by design" (`triggers-engine.ts:237` comment). Any redesign that re-derives payload at fire time changes this semantic — user-facing decision.
+
+**OPEN QUESTIONS still to close (next TIC-5 session):**
+- `Nats-Schedule-Source` empirical probes on throwaway subjects: payload selection at fire time, headers, missing-source behavior, overwrite semantics, next-fire stability when republishing declaration vs source;
+- whether republishing the declaration (reseal-in-place) perturbs next-fire scheduling (cron continuity);
+- `MESSAGE_PLAINTEXT_REJECTED` ×60: who publishes unencrypted, is it a real fabric gap or expected system-lane plaintext;
+- design fork to present to user: (A) resealer service — periodic re-publish of declarations (payload stays embedded; cadence ≪ 7d); (B) source-based payload — declaration carries reference, ciphertext payload lives in a separate re-sealable message; (C) fire-time derivation — declaration carries NO payload, forwarder resolves payload_map from the PG trigger row at fire time (eliminates encryption-at-rest coupling entirely; changes the arm-time-frozen semantic);
+- migration constraints for existing declarations; exact TOC-5 slices + RED specs.
+
+**Session continuity note**: analysis halted here (session budget). NO implementation written. Resume from the open questions — facts 1-8 are proven and need no re-verification.
+
 **Scope:** complete the architectural analysis before any implementation slice is even named.
 
 **Must close empirically:**
