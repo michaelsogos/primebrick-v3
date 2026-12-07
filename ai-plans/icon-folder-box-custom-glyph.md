@@ -47,14 +47,17 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07 13:28 UTC | local collision census | ✅ done | no `folder-box` in `temp/lucide-fork/icons`, pinned `@lucide/svelte` dist, ui src/test/docs, or `lucide-contrib` | name slot is free locally |
 | 2026-12-07 13:30 UTC | adjacent drift check while reading icon tests | ⚠️ anomaly recorded, not silently absorbed | ui source has `table-dictionary` x11 (`primebrick-v3-ui/src/lib/icons/custom-icons.ts:52-60`) while ignored local `dist/icons/custom-icons.js` still has x10.5; FE render spec also still expects x10.5 (`primebrick-fe-v3/src/lib/__tests__/dynamic-icon-custom.test.ts:19-23`) | reconcile the stale FE spec/dist before any ui dist rebuild or final GREEN implementation verification |
 | 2026-12-07 13:33 UTC | plan created | ✅ done | this file | build user-decision preview artifact |
+| 2026-12-07 13:37 UTC | preview artifact written in temp | ✅ done | `temp/folder-box-preview.html`; node static server on `127.0.0.1:8327` returned HTTP 200 with the exact file size | render in browser and measure candidates |
+| 2026-12-07 13:39 UTC | first visual inspection + spacing iteration | ✅ done | unscaled C0 visibly collided/crowded; S57 estimated visible gap 1.86px (<2); strict compliant maximum derived as S54 (estimated 2.03px); preview updated live | compare S54/S52/S47/S57L with user |
+| 2026-12-07 13:40 UTC | Playwright browser verification | ✅ done | full-page screenshot `temp/folder-box-preview.png`; 57 SVGs rendered; candidates C0/S57/S54/S52/S47/S57L present; console errors 0; browser-measured donor bbox x7–17/y6.5–17.5 center (12,12) | user geometry decision |
 
-## Status: 🟠 WIP — Plan date: 2026-12-07 13:33 UTC / 14:33 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 13:33 UTC / 14:33 CET · session 2026-12-07 (TIC + browser preview complete; awaiting user geometry/branch decision)
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC doc pass: workspace/ui/fe workflow, icon registries, temp-file/gitflow/commit rules, upstream lucide specification/naming/SVG/metadata docs | ✅ done | 2026-12-07 | receipts above |
 | 2 | TIC empirical census: current upstream base SVGs, donor cube equivalence, name collision (upstream file, upstream PRs, pinned package, local registry) | ✅ done | 2026-12-07 | Part A; `folder-box` slot is free |
-| 3 | TOC-preview only: build a browser preview in `temp/` comparing control + scaled cube candidates inside the verbatim folder at 16/20/24/32/48px, with light/dark/nav-like context | ⏳ partial | — | explicitly authorized scope for this turn; no source implementation |
+| 3 | TOC-preview only: build a browser preview in `temp/` comparing control + scaled cube candidates inside the verbatim folder at 16/20/24/32/48px, with light/dark/nav-like context | ✅ done | 2026-12-07 | `temp/folder-box-preview.html` + `temp/folder-box-preview.png`; served at `http://127.0.0.1:8327/folder-box-preview.html`; Playwright-verified 57 SVGs, 6 candidates, 0 console errors; no source implementation |
 | 4 | USER DECISION: pick geometry variant (or request another scale/position); also decide implementation branch because ui already has `feature/tables-dictionary-icon` open | ⏳ not done | — | hard gate: no registry/upstream implementation before explicit choice |
 | 5 | RED definitive persistent spec before implementation: exact approved `FOLDER_BOX_NODES` tuple + no-collision/grid contract in `primebrick-v3-ui/test/custom-icons.test.ts`; FE `DynamicIcon` render expectation updated in the same RED step | ⏳ not done | — | exact geometry cannot be pinned before row 4; textual end-user contract is Part B |
 | 6 | Reconcile adjacent `table-dictionary` drift surfaced in TIC: FE render spec/comment x10.5 → approved x11 and rebuild ignored ui dist so runtime proof cannot accidentally pass on stale artifacts | ⏳ not done | — | prerequisite for trustworthy GREEN if ui dist is rebuilt; not a design change — x11 is already approved upstream-remediation geometry |
@@ -126,16 +129,21 @@ cube by translation inside a container glyph.
 
 ### A.4 Spacing problem — the donor cube cannot be inserted unscaled
 
-The scan/file cube spans approximately x7–17 and y7.03–17.5 before considering
-stroke width. Inside the folder, the bottom folder centerline is y20. An
-unscaled cube bottom at y17.5 leaves only 2.5u centerline distance, i.e. about
-0.5px visible separation after two 2px strokes — below Lucide's mandatory 2px
-visual separation. The top also enters the folder's tab/top-edge zone.
+The browser-measured scan/file cube bbox is x7–17 / y6.5–17.5 before
+considering stroke width (Playwright `getBBox()`, center exactly `(12,12)`).
+Inside the folder, the bottom folder centerline is y20. An unscaled cube bottom
+at y17.5 leaves only 2.5u centerline distance, i.e. about 0.5px visible
+separation after two 2px strokes — below Lucide's mandatory 2px visual
+separation. The top also enters the folder's tab/top-edge zone: estimated
+visible top gap is negative (−1.5px against the y6 top/right boundary model).
 
 Conclusion: the correct construction is **not** a verbatim unscaled insert.
 The cube must be uniformly scaled down and baked into path data (no SVG
 `transform` in the final upstream payload). Scale/position is exactly what the
-preview must decide visually.
+preview must decide visually. Strict centerline budgeting says the largest
+fully compliant centered cube must fit y10–16; because the donor bbox is 11u
+high, that ceiling is scale `6/11 ≈ 54.5%`. The preview therefore includes
+S54 as the maximal strict-fit candidate.
 
 ### A.5 Preview candidates
 
@@ -145,11 +153,12 @@ final implementation will bake coordinates into plain path data.
 
 | id | construction | intent |
 |---|---|---|
-| C0 | unscaled scan cube, centered as in scan-box | control — expected too large/cramped, proves why scaling is needed |
-| S57 | uniform 57% scale, cube bbox centered at (12,13) | maximal size approximately filling the y10–16 centerline budget |
-| S52 | uniform 52% scale, centered at (12,13) | safer visual separation/density, closer to folder-code/search inner-element weight |
-| S47 | uniform 47% scale, centered at (12,13) | smallest plausible candidate — checks whether recognition collapses at 16px |
-| S57L | uniform 57% scale, optical center lowered to (12,13.35) | same size as S57 with lower optical placement for the top-heavy folder silhouette |
+| C0 | unscaled scan cube, centered as in scan-box | control — visibly too large/cramped; measured estimated gaps −1.50px top / 0.50px bottom |
+| S57 | uniform 57% scale, cube bbox centered at (12,13) | visually strong oversized probe; measured estimated gaps 1.86px top/bottom, just below the 2px rule |
+| S54 | uniform 54% scale, centered at (12,13) | maximal strict fit; measured estimated gaps 2.03px top/bottom — the compliant-size ceiling candidate |
+| S52 | uniform 52% scale, centered at (12,13) | safer visual separation/density; measured estimated gaps 2.14px top/bottom |
+| S47 | uniform 47% scale, centered at (12,13) | smallest plausible candidate — recognition stress-test at 16px; measured gaps 2.41px |
+| S57L | uniform 57% scale, optical center lowered to (12,13.35) | lower optical placement probe; measured gaps 2.21px top / 1.51px bottom, so bottom violates the strict budget |
 
 ### A.6 Adjacent anomaly recorded (not part of the glyph design)
 
