@@ -190,3 +190,5 @@ ANOMALIA emersa (STOP → analisi): inset destro misurato 24 invece di 8. ROOT C
 STATO: non committato, spec rosse. Prossimo passo: fix componente + rebuild ui + nav spec update + GREEN + commit.
 
 2026-12-07 CLOSED — org padding + muted inset turn: horizontal Divider width-free fix in component (w-full+margins overflow bug measured and killed at construction), org panel uniform p-1 with alignOffset -5 compensation, divider inset symmetric 8px=options padding. GREEN 4/4 in session. Muted tone visual direction ratified by user; final visual prova pending on reloaded dist.
+
+2026-12-07 org symmetry — first row restored to uniform py-1.5 (top gap 11px = bottom gap 11px by construction), compensation -5→-11 converging with profile derivation. GREEN 4/4. MUTED RATIFIED by user as the menu-separator tone; dropdown-inset (mx-2) is surface-specific, NOT component default. Next: user decides on the UX-homogeneity group proposal for muted mass application.
