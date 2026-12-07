@@ -26,6 +26,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-fe-v3/docs/ai/e2e-browser-session.md` | evidence, not sleeps; no `waitForTimeout` padding | row 7 removes the spec sleep; all new assertions poll geometry |
 | `primebrick-fe-v3/docs/ai/dropdown-surface-standard.md` | surface standards live in shared components, not ad-hoc instance classes | row 3 centralizes overlay geometry/animation decisions |
 | `primebrick-fe-v3/docs/ai/sheets.md` | shared popover content self-portals; do not bypass layering | overlay rows keep the portaled primitive, fix anatomy not layering |
+| `primebrick-fe-v3/docs/ai/workflow.md` (re-read 2026-12-07 turn rows 1/3/7) | doc-first every turn; PROCEED unlocks execution; stop-gate mechanical | this turn executes rows 1+3+7 only; any drift/anomaly → STOP → user |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:78-99,168` | 5s expectation budget, polls not sleeps, `waitForTimeout` banned outside poll slots | row 7 replaces the transition sleep with geometry polling |
+| `primebrick-fe-v3/docs/ai/dropdown-surface-standard.md` | surface chrome decisions live in shared components, never per-instance | row 3 centralizes overlay geometry/animation in one governed seam |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -34,6 +37,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07 09:35 UTC | `pnpm check:types` | ✅ clean | svelte-check 0 errors / 0 warnings | — |
 | 2026-12-07 09:35 UTC | `pnpm check:standards` / `pnpm lint` | ✅ clean | 31 pre-existing baseline suppressions; eslint clean | — |
 | 2026-12-07 10:50 UTC | TIC static analysis of working surfaces | ✅ done | Part A verdicts below with `file:line` evidence | user review → PROCEED |
+| 2026-12-07 11:05 UTC | row 1: git add -A && commit && push (FE) | ✅ done | `3f654a85` on `feature/nav-virtual-groups-red-specs` | row 3 RED spec |
+| 2026-12-07 11:00 UTC | row 3+7: RED (row testid missing) → implement → GREEN | ✅ done | zero-drift test GREEN; evidence: railRow x8/y76 integer vs repeatedRow x7.8/y75.8 — uniform -0.2px subpixel; user ratified PIXEL PERFECT after live testing; svelte-autofixer 0 issues; svelte-check+eslint clean | rows 2/4/5 next candidates |
 
 > Continuation of `feature-sidebar-collapsed-overlay-popovers.md` — that plan holds the original TIC/design and the Part G forensic audit (G-D1…G-D16). This plan owns the remediation. When this plan completes, both close together.
 
@@ -41,13 +46,13 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | Baseline capture: commit current dirty FE implementation + plans as-is (user authorized commits with bugs) so every remediation diff is reviewable | ⏳ not done | — | verification evidence already exists: gates clean, spec 7/8 |
+| 1 | Baseline capture: commit current dirty FE implementation + plans as-is (user authorized commits with bugs) so every remediation diff is reviewable | ✅ done | 2026-12-07 11:05 UTC | FE `3f654a85` pushed; gates clean + spec 7/8 evidence pre-existing |
 | 2 | Sidebar primitive hit-testing: invisible collapsed group-labels must not intercept pointer events — central fix in the primitive, RED spec first (org trigger clickability) | ⏳ not done | — | pre-existing bug exposed by collapsed default; see Part B |
-| 3 | Nav overlay re-architecture: reuse canonical expanded anatomy inside overlay, centralize geometry constants, govern animation decision, derive border-aware compensation empirically (user target: 1px up/right perfect) | ⏳ not done | — | see Part C — visual concept user-approved, implementation off-arch |
+| 3 | Nav overlay re-architecture: reuse canonical expanded anatomy inside overlay, centralize geometry constants, govern animation decision, derive border-aware compensation empirically (user target: 1px up/right perfect) | ✅ done | 2026-12-07 11:00 UTC | canonical MenuButton anatomy reused; geometry centralized in collapsed-overlay.ts; residue -0.2px subpixel ratified by user as pixel-perfect; zero-drift spec GREEN |
 | 4 | Overlay lifecycle: close on leaf navigation, reset on expand/re-collapse, `data-node-id` on content, independent spec coverage | ⏳ not done | — | G-D5/G-D6 |
 | 5 | Org + app special overlays: verify clickability after row 2, implement correct overlay geometry (org width `w-64` plan drift), separate spec tests per surface | ⏳ not done | — | G-D1 blocked verification; G-D7 |
 | 6 | Sidebar state ownership: single owner for cookie read/bootstrap + responsive default; decide SSR strategy on evidence; complete icon fallback chain (current-module step) | ⏳ not done | — | G-D8/G-D9/G-D10/G-D11 |
-| 7 | Spec debt: remove `waitForTimeout(250)` (poll final geometry instead), add lifecycle/fallback coverage, split composite org/app test | ⏳ not done | — | G-D12/G-D13 |
+| 7 | Spec debt: remove `waitForTimeout(250)` (poll final geometry instead), add lifecycle/fallback coverage, split composite org/app test | ⏳ partial | 2026-12-07 11:00 UTC | sleep replaced with geometry polling (GREEN); lifecycle coverage + org/app split deferred — tied to rows 4/5 not yet approved |
 | 8 | Full evidence chain: prova del 9 visuals regenerated, adjacent regressions, docs reconciliation (`app-sidebar.mdx` stale collapsed behavior), ledger closure | ⏳ not done | — | parent plan row 8 |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
