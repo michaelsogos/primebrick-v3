@@ -105,7 +105,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 12 | TOC-3 — implement dead-owner lineage fix after TIC-3 approval | ✅ done | 2026-12-07 | Both slices shipped + live-proven; 22 residues auto-cleaned by design. |
 | 13 | TIC-4 — post-cleanup verification census | ✅ done | 2026-12-07 | Zero dangerous residue; NATS↔DB exact 1:1 (24/24); 8 terminal tombstones = row-19 user decision. |
 | 14 | TOC-4 — execute explicitly approved residue cleanup | ⬜ cancelled | 2026-12-07 | Moot: no manual cleanup needed — the shipped reconcile semantics already performed it. Cancelled by design outcome, not silently dropped. |
-| 15 | TIC-5 — rotation-safe schedule payload architecture; define exact small TOC slices only after evidence | ⏳ not done | — | THE root cause: why generation 37 became unavailable. Includes empirical `Nats-Schedule-Source` probes. |
+| 15 | TIC-5 — rotation-safe schedule payload architecture | ✅ analysis complete | 2026-12-07 | All probes closed; fork B recommended; user decisions D1/D2/D3 pending; zero implementation. |
 | 16 | TOC-5a/5b/… — rotation-safe implementation slices | ⏳ not done | — | Rows intentionally undefined until TIC-5 completes; no guessing. |
 | 17 | TIC/TOC-6 — SDK nats-client defect cluster (debt rows parked in TIC-1, promoted to numbered unit per user mandate) | ⏳ not done | — | (a) Redis lease never released on transient failure — `dedupeAcquired` shadowed redeclaration; (b) malformed non-JSON plaintext bypasses typed rejection → can still nak-loop; (c) `redelivery_count` semantics wrong (delivery count from 1; 3,391 legacy rows affected). Same file, same failure family — one cohesive unit. |
 | 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
@@ -554,14 +554,42 @@ After explicit approval: execute exactly the reviewed procedure, verify counts/l
 7. **`Nats-Schedule-Source` wiring exists but is unused**: `ensureJobSchedule` accepts `opts.source` and stamps the header (`schedule-mechanism.ts:80`), but no call site passes it — the payload is always embedded in the declaration.
 8. **Fire-time payload semantics today**: the envelope is mapped at ARM time and frozen — "every schedule fire replays the arm-time mapped request by design" (`triggers-engine.ts:237` comment). Any redesign that re-derives payload at fire time changes this semantic — user-facing decision.
 
-**OPEN QUESTIONS still to close (next TIC-5 session):**
-- `Nats-Schedule-Source` empirical probes on throwaway subjects: payload selection at fire time, headers, missing-source behavior, overwrite semantics, next-fire stability when republishing declaration vs source;
-- whether republishing the declaration (reseal-in-place) perturbs next-fire scheduling (cron continuity);
-- `MESSAGE_PLAINTEXT_REJECTED` ×60: who publishes unencrypted, is it a real fabric gap or expected system-lane plaintext;
-- design fork to present to user: (A) resealer service — periodic re-publish of declarations (payload stays embedded; cadence ≪ 7d); (B) source-based payload — declaration carries reference, ciphertext payload lives in a separate re-sealable message; (C) fire-time derivation — declaration carries NO payload, forwarder resolves payload_map from the PG trigger row at fire time (eliminates encryption-at-rest coupling entirely; changes the arm-time-frozen semantic);
-- migration constraints for existing declarations; exact TOC-5 slices + RED specs.
+#### TIC-5 probe results (session 2, 2026-12-07 ~22:15 UTC — all questions closed empirically, throwaway streams TIC5PROBE/TIC5P5/TIC5H/TIC5R deleted after use)
 
-**Session continuity note**: analysis halted here (session budget). NO implementation written. Resume from the open questions — facts 1-8 are proven and need no re-verification.
+9. **Embedded baseline**: fired message = declaration payload verbatim + custom headers copied verbatim + server adds `Nats-Scheduler` (schedule subject) and `Nats-Schedule-Next: purge` on terminal one-shot fires.
+10. **Source payload selection**: with `Nats-Schedule-Source`, the fired message carries the SOURCE message's payload AND headers verbatim — the declaration's own payload/headers are ignored entirely when the source exists. The source message IS the complete fire template.
+11. **Source update semantics**: republishing the source subject before fire → the fire picks the NEW content (proven v1→v2). **Reseal-without-touching-the-schedule works.**
+12. **Missing source is NOT an error**: the fire falls back to the declaration's own payload (empty in the probe) — silent empty fire, no advisory observed. Failure mode must be spec'd in TOC.
+13. **Republish perturbation PROVEN**: republishing an `@every 10s` declaration at +25s RESET the anchor — fires shifted from the original phase (+10/+20) to republish-anchored (+35/+45/+55/+65); the +30 fire never happened. **Reseal-in-place of declarations perturbs `@every` schedules: phase shift + boundary fires can be skipped.** Fork A disqualified as primary mechanism by empirical evidence.
+14. **Rollup on source subject works**: republishing with `Nats-Rollup: sub` retains exactly 1 message and the fire resolves the rolled-up latest — reseal can keep the stream clean at zero cost.
+15. **Late source resolves**: publishing the source AFTER the declaration (but before fire) works — ordering-independent, migration/boot sequencing tolerant.
+16. **`MESSAGE_PLAINTEXT_REJECTED` ×60 CLOSED — not a fabric gap**: all occurrences are on `jobs.due.system.job.forward.<uuid>` of the SAME dead-owner residue population (declarations armed in November before the encryption fabric was mandatory, never re-armed), last occurrence 20:08 before the TOC-3 cleanup at 20:28. Zero occurrences after. Extinct legacy, not live defect.
+
+#### Design fork analysis (for user ratification)
+
+- **Fork A — resealer republishing declarations**: DISQUALIFIED by probe 13 — every reseal pass shifts `@every` phase and can skip boundary fires; a daily resealer would make every interval schedule drift daily.
+- **Fork B — source-based payload**: declaration = timing + source reference only (lightweight, no ciphertext); the source message = complete fire template (sealed envelope + full forward headers). Reseal = rollup-republish the source message only — zero schedule perturbation (probes 11/13/14), ordering-tolerant (15), stream stays clean (14). Fired message shape identical to today — the forwarder needs no semantic change. **Recommended.**
+- **Fork C — fire-time derivation**: eliminates encryption coupling entirely but requires forwarder rewrite + changes arm-time-frozen semantics + breaks the arm-time identity attestation security property (auth headers must stay frozen by design). Disproportionate for this defect.
+
+#### Freeze — TOC-5 design (subject to user ratification of fork B + decision D2)
+
+**Architecture**: `declareSchedule` publishes (1) the source message `jobs.payload.job.<trigger_uuid>` = sealed envelope + forward headers (the exact content embedded today), with `Nats-Rollup: sub`; (2) the declaration `jobs.schedule.job.<trigger_uuid>` = lightweight, no payload, headers `Nats-Schedule`/`Nats-Schedule-Target`/`Nats-Schedule-Source`. Stream capture set extended with `jobs.payload.>` (additive in-place stream config update — same safe class proven in TOC-2; source messages must NOT live under `jobs.schedule.>` or the reconcile enumeration would treat them as orphan declarations). Migration: zero dedicated code — the boot/re-arm path already republishes everything, so every declaration converts to source-shape at first arm after deploy; legacy embedded declarations keep working until then (self-contained). Forwarder unchanged semantically.
+
+**Resealer**: job-handler periodic task (same wiring pattern as reconcile, `reseed_interval_ms` config-governed, default ~daily — ≪7d window with ~6d failure tolerance): for every live armed schedule row, rebuild the envelope through the existing arm resolution path and rollup-republish ONLY the source subject. Failure of one row never aborts the pass; cadence self-heals.
+
+**Open user decisions**:
+- **D1 — fork ratification**: B recommended; A empirically disqualified; C disproportionate.
+- **D2 — reseal content**: (i) REBUILD via arm path (consistent with today's de-facto behavior — boot reseal already rebuilds daily in dev, `fired_at` drifts already; depends on the armer user still resolving) vs (ii) CRYPTOGRAPHIC copy (decrypt old-generation + re-encrypt current — true zero-drift freeze, immune to user deletion, but requires exposing decrypt/re-encrypt primitives in the SDK key provider — new surface). Recommendation: (i) for consistency + zero new crypto surface, accepting the already-existing semantic.
+- **D3 — empty-source failure mode**: missing source fires the declaration's empty payload (probe 12) which will terminal-classify as undecryptable — acceptable visible failure, or should the declaration carry a plaintext-marker payload that fails fast with a dedicated wire code? Recommendation: accept + spec the visible failure.
+
+**Draft TOC slices** (precise rows added at PROCEED after D1-D3):
+- TOC-5a: source-based arm path (job-handler schedule-service + mechanism, stream lane extension, RED: source message carries envelope+headers, declaration is lightweight, fire delivers ciphertext end-to-end, rollup keeps 1 message)
+- TOC-5b: resealer periodic task (RED: reseal republishes source only, declaration seq unchanged, generation freshness verifiable, row failure isolation)
+- TOC-5c: rotation-weathering end-to-end proof spec (simulated generation aging: a source resealed under generation N+1 still decrypts after generation N physically destroyed — the exact generation-37 death scenario, inverted)
+
+**RED specs** per slice to be written at PROCEED time in canonical locations per workflow (final specs from first write).
+
+**TIC-5 status: analysis COMPLETE pending user decisions D1/D2/D3.** Zero implementation written.
 
 **Scope:** complete the architectural analysis before any implementation slice is even named.
 
