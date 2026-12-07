@@ -26,12 +26,16 @@ Every turn, in this order, NO EXCEPTIONS:
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-07 17:15 UTC | task opened by user | 🟠 TIC census | user: "devi aggiornare anche la doc icons e la semantica in più punti in più repo, trovali tutti e fammi tutte le domande del caso, ad esempio le semantiche" | census all semantic/doc integration points, then ask user |
+| 2026-12-07 17:20 UTC | census: kind defaults | ✅ done | `core/src/page-route.ts:24-31`: DEFAULT_PAGE_ICON=`file-box` max fallback; DEFAULT_ROUTE_ICONS list→table-2, detail→text-cursor-input, create→file-plus, page→file-box, dict→table-dictionary | user decides folder-box role vs file-box |
+| 2026-12-07 17:21 UTC | census: nav group default | ✅ done | `be module-discovery.service.ts:182`: depth-0 hrefless nav groups default `icon:"box"` | folder-box is literally folder+box — candidate or not, user decides |
+| 2026-12-07 17:22 UTC | census: canonical semantic docs | ✅ done | `fe/docs/ai/icon-conventions.md` numbered canonical map (16 rules); deep dive `fe/docs/dev-guide/icon-conventions.mdx`; core `docs/dev-guide/api-reference.mdx` documents DEFAULT_ROUTE_ICONS; ui special-icons.mdx catalog entry ALREADY DONE | docs scope depends on semantic decision |
+| 2026-12-07 17:23 UTC | census: other surfaces | ✅ done | tests pinning defaults: `be module-discovery.service.test.ts`, `fe e2e/nav-derive-crm.spec.ts`; RECORD_ICON_VARIANTS plural→singular pair table in EntityRecordSheet; icon-qualifiers `:filled` N/A (open-shape glyph); no user-guide icon docs exist; SEMANTIC_ICONS exec-* unrelated | questions ready |
 
-## Status: 🟠 WIP — TIC census in progress
+## Status: 🟠 WIP — TIC census complete, waiting for user semantic decisions
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | TIC census: every icons doc + semantic integration point across all repos (core DEFAULT_ROUTE_ICONS, kind/meta icons, nav, entity metadata, seeds/migrations, user-guide, dev-guide, icon pickers, translations) | ⏳ in progress | — | empirical grep/reads only |
+| 1 | TIC census: every icons doc + semantic integration point across all repos (core DEFAULT_ROUTE_ICONS, kind/meta icons, nav, entity metadata, seeds/migrations, user-guide, dev-guide, icon pickers, translations) | ✅ done | 2026-12-07 | ledger rows 17:20-17:23; file-box collision risk surfaced |
 | 2 | USER DECISIONS: semantics questions (which surfaces/kinds/entities get folder-box, whether it becomes a kind default, doc scope per repo) | ⏳ not done | — | never guess — user decides |
 | 3 | RED specs for approved semantics | ⏳ not done | — | after row 2 |
 | 4 | Implementation + GREEN + prova del 9 + commits | ⏳ not done | — | after row 3 |
