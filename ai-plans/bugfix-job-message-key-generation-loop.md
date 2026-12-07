@@ -49,23 +49,28 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T10:00Z | scan canonical log generation errors | ✅ blast radius measured | 3,306,533 log lines scanned; `generation 37` appears 435,764 times in key-unknown errors; generations 84/85/133 only isolated transient occurrences | current persistent poison is generation 37 |
 | 2026-12-07T10:02Z | source proof read | ✅ implementation mechanism identified | `nats-client.ts:552-587` catches decrypt failure then rethrows; `nats-client.ts:719-731` logs and `nak(5000)`; only integrity/plaintext are terminal at `nats-client.ts:553-579`; consumer creation treats existing durable as ensured at `nats-client.ts:503-524` without config convergence | candidate implementation points identified, still pre-RED/proceed |
 | 2026-12-07T10:20Z | user scope decision + plan restructure | ✅ scope frozen | user selected option 2 (`containment + correctness`); campaign split into 4 governed turns in Part C | execute Turn 1 TIC only after explicit `PROCEED` |
-| 2026-12-07T11:25Z | protocol correction after user review | ✅ phase separation corrected | user correctly rejected the mixed TIC+TOC oversized turn; plan now alternates TIC-only and TOC-only units per `workflow.md:122-125` | next executable unit is TIC-1 only |
-| 2026-12-07T11:40Z | TIC-1 docs pass + gitflow audits | ✅ compliant start | SDK and US audits clean on `feature/nav-virtual-groups-red-specs`; doc drift/gaps recorded in TIC-1 section | proceed to code/empirical analysis only |
-| 2026-12-07T11:55Z | TIC-1 key-provider and consumer-path analysis | ✅ refresh semantics closed | `refresh()` is awaitable; reactive path is fire-and-forget; async JetStream process can foreground-refresh then retry once | no provider/crypto redesign needed in TOC-1 |
-| 2026-12-07T12:05Z | live result/run visibility probe | ✅ visibility hole proven | result seq `302846` decrypts to `MESSAGE_DECRYPT_FAILED` for fire seq `278912`; results recorder acked beyond it (`ack_floor.stream_seq=306888`); DB still has zero matching `job_runs` rows | recorder skip logic is the exact visibility defect |
-| 2026-12-07T12:15Z | TIC-1 design freeze | ✅ ready for approval | terminal semantics, recorder fix, impacted files, RED specs, and real-stack acceptance criteria frozen; zero discovery left for TOC-1 | await explicit `PROCEED` for TOC-1 |
+| 2026-12-07T10:25Z | protocol correction after user review | ✅ phase separation corrected | user correctly rejected the mixed TIC+TOC oversized turn; plan now alternates TIC-only and TOC-only units per `workflow.md:122-125` | next executable unit is TIC-1 only |
+| 2026-12-07T10:40Z | TIC-1 docs pass + gitflow audits | ✅ compliant start | SDK and US audits clean on `feature/nav-virtual-groups-red-specs`; doc drift/gaps recorded in TIC-1 section | proceed to code/empirical analysis only |
+| 2026-12-07T10:55Z | TIC-1 key-provider and consumer-path analysis | ✅ refresh semantics closed | `refresh()` is awaitable; reactive path is fire-and-forget; async JetStream process can foreground-refresh then retry once | no provider/crypto redesign needed in TOC-1 |
+| 2026-12-07T11:05Z | live result/run visibility probe | ✅ visibility hole proven | result seq `302846` decrypts to `MESSAGE_DECRYPT_FAILED` for fire seq `278912`; results recorder acked beyond it (`ack_floor.stream_seq=306888`); DB still has zero matching `job_runs` rows | recorder skip logic is the exact visibility defect |
+| 2026-12-07T11:15Z | TIC-1 design freeze | ✅ ready for approval | terminal semantics, recorder fix, impacted files, RED specs, and real-stack acceptance criteria frozen; zero discovery left for TOC-1 | await explicit `PROCEED` for TOC-1 |
+| 2026-12-07T11:20Z | second-pass live schedule census | ✅ blast radius sharpened | 46/46 live declarations carry `x-job-schedule-subject`; 24 armed rows have live owners, 22 dead-owner E2E residues; live-owner declarations are boot-rearmed/resealed (many gen 149), dead residues remain plaintext or gen 37; vault window now 49–149 | TIC-3/TIC-5 context confirmed; no TOC-1 scope change |
+| 2026-12-07T11:37Z | throwaway JetStream `term()` probe | ✅ terminal semantics empirically proven | one message `term()`inated on a temp stream: delivered==ack_floor, `num_ack_pending=0`, `num_pending=0`, original stream message retained | design may rely on `term()` without deleting forensic evidence |
+| 2026-12-07T11:45Z | second-pass code/test/contract audit | 🔴 first freeze corrected | false failure could be published before refresh proof; retry error classes must re-enter terminal classification; user-facing badge taxonomy has DB/FE migration cost; redelivery-count, dedupe-shadow, malformed-plaintext defects found but excluded | revise TOC-1 freeze narrowly; no implementation |
+| 2026-12-07T11:57Z | TIC-1 second-pass freeze | ✅ ready for approval | precise wire code + terminal-only emission + recorder fallback lineage frozen; no DB/FE/migration scope; adjacent defects explicitly parked | await explicit `PROCEED` for TOC-1 |
+| 2026-12-07T11:57Z | ledger clock integrity note | ⚠️ correction | rows originally labelled `11:40Z`–`12:15Z` in the first TIC pass used local clock while marked UTC; they have been corrected by one hour in this ledger | new ledger rows use verified `date -u` |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 12:15 UTC / 13:15 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 11:57 UTC / 12:57 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Complete documentation pass for SDK + job-handler NATS envelope/key rotation/dev-server/test contracts | ✅ done | 2026-12-07 | Receipts above + SDK/job-handler dev-guide read; no further doc needed for root-cause decision. |
 | 2 | Empirically characterize live stack state: process ownership, service logs, port 3006, repeated error cadence, consumer names, stream sequences | ✅ done | 2026-12-07 | Ledger rows 09:46–10:00. |
-| 3 | Query DB/config state governing message key material and vault rotation; compare generation 37 against retained generations and current generation | ✅ done | 2026-12-07 | Generation 37 physically absent; current window 48–148. |
+| 3 | Query DB/config state governing message key material and vault rotation; compare generation 37 against retained generations and current generation | ✅ done | 2026-12-07 | Generation 37 physically absent; first window census 48–148, second-pass census 49–149 after rotation. |
 | 4 | Trace producer/consumer key resolution path in SDK and job-handler; census all call sites involved in sealing/opening due messages | ✅ done | 2026-12-07 | Root path traced; exact source points in Part C. |
 | 5 | Record user scope decision and correct the campaign into phase-separated TIC/TOC units | ✅ done | 2026-12-07 | Option 2 selected; initial mixed-turn breakdown rejected and replaced below. |
 | 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ✅ done | 2026-12-07 | Part C below; reported to user. |
-| 7 | TIC-1 — poison-terminal semantics only; no implementation | ✅ done | 2026-12-07 | Evidence, doc drift, frozen design, impacted files, RED specs, and acceptance criteria recorded under TIC-1. |
+| 7 | TIC-1 — poison-terminal semantics only; no implementation | ✅ done | 2026-12-07 | Evidence, doc drift, second-pass corrections, frozen design, impacted files, RED specs, and acceptance criteria recorded under TIC-1. |
 | 8 | TOC-1 — implement poison-terminal semantics after TIC-1 approval; RED first, then GREEN/proof/ledger/commit/push | ⏳ not done | — | TIC-1 complete; blocked until explicit `PROCEED`. |
 | 9 | TIC-2 — existing durable consumer convergence only | ⏳ not done | — | Separate analysis unit. |
 | 10 | TOC-2 — implement consumer convergence after TIC-2 approval | ⏳ not done | — | Blocked until TIC-2 complete + explicit `PROCEED`. |
@@ -100,7 +105,7 @@ On the real dev stack, when due system/user job messages exist in JetStream, job
 1. `job-handler` arms schedules by publishing a `jobs.schedule.job.<uuid>` declaration whose payload is the already-mapped `JobForwardEnvelope` (`triggers-engine.ts:258-286`).
 2. `NatsClient.publish` seals that payload in the encrypted envelope using the publisher's *current* vault generation (`message-codec.ts:131-158`).
 3. NATS native scheduling later republishes the stored payload **verbatim**: the schedule declaration at seq 40472 (`2026-11-28T22:59:50Z`, generation 37) and the fired due at seq 254335 (`2026-12-07T09:08:01Z`, generation 37) have byte-identical payload SHA256 (`58408f12dd81108b3534c662ac8174ee298637809271bfcd13b29322e4bc5b5f`).
-4. The vault has already trimmed generation 37: live DB window is generations 48–148. The consumer therefore cannot open the fired message. This is not a stale cache and not a cross-environment mismatch.
+4. The vault has already trimmed generation 37: the first live DB window census was generations 48–148 (later 49–149 after rotation). The consumer therefore cannot open the fired message. This is not a stale cache and not a cross-environment mismatch.
 5. `MessageKeyUnknownError` is currently handled as transient: it publishes a best-effort result then rethrows; the outer consumer logs and `nak(5000)`s. Unlike plaintext/integrity violations, it is never `term()`ed.
 6. The live durable `job-due-forwarder-system` still has `max_deliver=-1`, despite code passing `maxDeliver: 5`, because existing durable consumers are treated as already ensured and their config is never converged.
 7. The specific live poisons are legacy E2E residue: 22 `armed` schedule rows have soft-deleted owners; the two generation-37 subjects are `e2e-bulkedit-*` triggers deleted 13 seconds after creation. This explains both why the messages exist and why no real user workload is visible behind them.
@@ -164,64 +169,101 @@ Drift/gaps found, scoped honestly:
 6. **Exact recorder cause.** `run-recorder.ts:223-225` returns early for every target matching `FORWARD_TARGET_RE`; because `data.target` is the trampoline subject, the transport-level failure is discarded before `recordDirectRun()`.
 7. **Lineage can still be recovered without decrypting.** The fired due carries transport header `x-job-schedule-subject` (verified live), and the trampoline subject tail is already defined as the trigger uuid by `trampolineTriggerUuid()` (`job_trigger_entity.ts:63-66`). The real callable target cannot be recovered without decrypting and must not be guessed.
 
-##### Frozen design for TOC-1
+##### Second-pass empirical audit — assumptions re-opened and corrected
+
+8. **`term()` semantics are now proven, not assumed.** On a throwaway in-memory stream/consumer, one fetched message was `term()`inated: `delivered == ack_floor`, `num_ack_pending=0`, `num_pending=0`, and the stream message remained readable. This exactly matches the required behavior: redelivery stops, forensic evidence remains.
+9. **The first design missed a false-failure ordering bug.** Today the generic decrypt catch publishes `MESSAGE_DECRYPT_FAILED` *before* any refresh proof. If refresh would heal a stale cache, the wire would contain both a false failure and a later success for the same fire. TOC-1 must therefore emit decrypt-failure results only after the terminal proof, never for unproven/transient decrypt failures.
+10. **All 46 live schedule declarations carry `x-job-schedule-subject`.** Census of the live JOBS stream found 46/46 declarations correlated; none requires a `Nats-Scheduler` fallback in TOC-1.
+11. **Live-owner schedules are being re-armed/resealed at job-handler boot.** 24 armed rows have live owners; many declarations now carry generation 149 because `startTriggersEngine()` re-arms schedule-only triggers at boot. The 22 dead-owner E2E residues are never re-armed: most are legacy plaintext declarations, while the two newest residues are still generation 37. This sharpens blast radius and confirms TIC-3/TIC-5, but does not change the need for TOC-1: already-fired durable ciphertext can remain in `jobs.due.*` even after a declaration is refreshed.
+12. **Vault reality moved during analysis.** The live window is now generations 49–149 (101 rows). Generation 37 remains physically absent. This reinforces that redelivery cannot heal it.
+13. **Adding a user-facing error-code badge is not a small hidden cost.** `error_code` is a closed rendered enum duplicated in `job.meta.ts`, `service-routes.test.ts`, FE `jobs-pages.spec.ts`, and DB translation rows. A first-class new badge therefore requires a signed job-handler DB patch plus FE spec updates. TOC-1 must not smuggle that migration in. The narrow correct slice is: precise wire code in the result, existing closed-badge normalization in the row, exact cause preserved in `error_detail`.
+14. **Adjacent defect — `redelivery_count` is semantically wrong today.** `m.info.deliveryCount` is a delivery count starting at 1, but the SDK labels it `redeliveryCount`; live `job_runs` confirms 3,391 rows at `1`. Fixing the wire/column semantics is outside TOC-1 and needs its own unit.
+15. **Adjacent defect — Redis lease release is shadowed.** `nats-client.ts` declares outer `dedupeAcquired`, then redeclares it inside the `try`; the outer catch therefore never releases transient-failure leases. Decrypt poisons occur before dedupe, so this is not the generation-37 loop, but it is a real adjacent bug requiring a separate unit.
+16. **Adjacent defect — malformed non-JSON plaintext bypasses the typed plaintext rejection.** `decodeInboundMessage()` calls `extJsonParse()` before `isEnvelope`; invalid JSON throws a raw parse error, not `MessagePlaintextRejectedError`, so it can still nak-loop. Valid JSON plaintext is correctly rejected. Separate unit.
+17. **No FK blocks poison-row insertion.** Live `job_runs` constraints are only PK/NOT NULL; a soft-deleted but physically present trigger uuid can be stamped. This validates the lineage fallback design.
+
+##### Frozen design for TOC-1 — revised after second pass
 
 Transport behavior in `primebrick-v3-sdk/src/nats/nats-client.ts`:
 
 ```ts
-try {
-  inbound = decodeInboundMessage(m.data, m.headers);
-} catch (error) {
-  if (error instanceof MessageKeyUnknownError) {
-    const provider = getMessageKeyProvider();
-    // One foreground truth read. If PG/vault read fails, rethrow:
-    // outer catch remains transient nak — we must not term on unproven state.
-    await provider.refresh();
-    try {
-      inbound = decodeInboundMessage(m.data, m.headers);
-    } catch (retryError) {
-      if (retryError instanceof MessageKeyUnknownError && provider.ready()) {
+let refreshAttempted = false;
+for (;;) {
+  try {
+    inbound = decodeInboundMessage<T>(m.data, m.headers);
+    break;
+  } catch (decryptError) {
+    if (decryptError instanceof MessageKeyUnknownError && !refreshAttempted) {
+      refreshAttempted = true;
+      const provider = getMessageKeyProvider();
+      // provider cannot be null in practice (decode would have failed earlier
+      // with PROVIDER_UNAVAILABLE), but fail transiently if it is.
+      if (!provider) throw decryptError;
+      // One foreground truth read. If PG/vault read fails, rethrow:
+      // outer catch remains transient nak — we must not term on unproven state.
+      await provider.refresh();
+      if (!provider.ready()) throw decryptError;
+      continue; // exactly one decode retry after a successful ready-vault read
+    }
+
+    if (decryptError instanceof MessageKeyUnknownError && refreshAttempted) {
+      const provider = getMessageKeyProvider();
+      if (provider?.ready()) {
         // A ready vault that still lacks the generation proves the message
         // cannot become decryptable by redelivery: foreign/cross-env or trimmed.
-        // metadata-only security log + MESSAGE_DECRYPT_FAILED result + term().
+        // metadata-only security log + MESSAGE_KEY_GENERATION_UNKNOWN result + term().
+        // return from process(m); no dedupe lease exists yet.
       }
-      if (retryError instanceof MessageKeyUnknownError && !provider.ready()) {
-        throw retryError; // vault incomplete/unavailable → transient
-      }
-      throw retryError;
+      throw decryptError; // vault became incomplete/unavailable → transient
     }
+
+    // plaintext/integrity handling stays in this same catch loop, so a retry
+    // that changes the failure class still receives the existing terminal
+    // security semantics. Other decrypt failures keep their current generic
+    // behavior unless they are the unproven key-unknown paths above.
   }
-  // plaintext/integrity behavior unchanged; other decrypt failures unchanged
 }
 ```
 
-Terminal unknown-generation semantics — **revised after second TIC pass**:
+Terminal unknown-generation semantics — **final for TOC-1 after second pass**:
 
 - **do** emit one metadata-only terminal rejection log with subject/stream/durable/sequence/generation/error code;
-- **do** publish the governed result shape with `status:"failed"`, `error_code:"MESSAGE_KEY_GENERATION_UNKNOWN"`, exact `error_detail`, and `fire_seq`;
+- **do** publish the governed result shape with `status:"failed"`, precise wire `error_code:"MESSAGE_KEY_GENERATION_UNKNOWN"`, exact `error_detail`, and `fire_seq`;
 - **do** `m.term()` and return;
+- **do** emit that result only after the foreground refresh + one decode retry prove the generation absent from a ready vault;
+- **do not** emit any job result for unproven/transient decrypt failures (vault read failure, vault not ready, stale cache later healed); redelivery is still the correct outcome there;
 - **do not** delete/purge the original stream message — it remains forensic evidence;
 - **do not** use `isTerminal`: that callback is documented and implemented for handler errors, while this failure happens before verify/handler;
-- **do not** change `MessageKeyProvider`, crypto, envelope shape, or key retention in TOC-1;
-- **do not** emit a job result for unproven/transient decrypt failures. The job contract says results are for terminal outcomes; emitting `MESSAGE_DECRYPT_FAILED` before the refresh proof would create false failure rows if a later redelivery succeeds.
+- **do not** change `MessageKeyProvider`, crypto, envelope shape, key retention, DB schema, badge metadata, translations, or FE code in TOC-1.
 
-Second-pass correction: the first TIC draft reused the existing umbrella `MESSAGE_DECRYPT_FAILED`. That was too broad. A precise terminal-only code is required, otherwise the recorder cannot distinguish a proven terminal key-window failure from a transient decrypt/reader failure without inventing semantics.
+Wire taxonomy vs user-facing taxonomy, deliberately separated:
+
+- `MESSAGE_KEY_GENERATION_UNKNOWN` is the precise **wire** code. It lets the recorder distinguish this proven terminal transport failure from the legacy umbrella `MESSAGE_DECRYPT_FAILED`, which old code also emitted for unproven transient failures.
+- The `job_runs.error_code` badge enum is a closed user-facing vocabulary. TOC-1 does **not** add a new badge/translation/migration. `run-recorder` therefore still normalizes the wire code to `EXECUTION_ERROR`; the original wire code and exact generation detail survive at the head of `error_detail`.
+- A later separate unit may design first-class transport-error badges (`MESSAGE_KEY_GENERATION_UNKNOWN`, plaintext/integrity, perhaps `MESSAGE_DECRYPT_FAILED`) with signed DB translations + FE spec updates. That is not required to stop the loop.
 
 Recorder behavior in `primebrick-us-v3/job-handler/src/services/run-recorder.ts`:
 
 ```ts
-const isTransportDecryptFailure =
-  data.status === "failed" && data.error_code === "MESSAGE_DECRYPT_FAILED";
-if (FORWARD_TARGET_RE.test(data.target) && !isTransportDecryptFailure) return;
-// A decrypt failure happened before the forwarder handler existed, so there
-// is no forwarder-owned row: allow recordDirectRun() to insert the failure.
+const TRANSPORT_TERMINAL_ERROR_CODES = new Set([
+  "MESSAGE_KEY_GENERATION_UNKNOWN",
+  "MESSAGE_PLAINTEXT_REJECTED",
+  "MESSAGE_INTEGRITY_VIOLATION",
+]);
+const isTransportTerminalFailure =
+  data.status === "failed" && TRANSPORT_TERMINAL_ERROR_CODES.has(data.error_code ?? "");
+if (FORWARD_TARGET_RE.test(data.target ?? "") && !isTransportTerminalFailure) return;
+// These failures happen before the forwarder handler exists, so there is no
+// forwarder-owned row: allow recordDirectRun() to insert the failure.
 ```
+
+Why all three codes: plaintext/integrity failures are already terminal before the handler and have exactly the same missing-owner blind spot. They do not create the false-row risk of legacy umbrella `MESSAGE_DECRYPT_FAILED`, so the umbrella stays skipped.
 
 Additional recorder corrections in the same narrow slice:
 
-- add `MESSAGE_DECRYPT_FAILED` to `KNOWN_ERROR_CODES` so the run keeps the precise transport class instead of collapsing to `EXECUTION_ERROR`;
 - derive fallback `trigger_uuid` with `trampolineTriggerUuid(data.target ?? "")` when neither wire `trigger_uuid` nor schedule mirror lineage exists;
-- keep `target_subject` as the trampoline subject: it is the honest consumed subject, and the real callable target is sealed/unknowable.
+- keep `target_subject` as the trampoline subject: it is the honest consumed subject, and the real callable target is sealed/unknowable;
+- **do not** add these transport codes to `KNOWN_ERROR_CODES` in TOC-1: the closed badge vocabulary stays unchanged, rows normalize to `EXECUTION_ERROR`, and the exact wire code/detail survive in `error_detail`.
 
 ##### Impacted files planned for TOC-1
 
@@ -237,19 +279,23 @@ Job Handler:
 - `primebrick-us-v3/job-handler/src/__tests__/run-recorder.test.ts` — definitive RED specs.
 - docs sync candidate after behavior lands: `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx` if the final behavior wording belongs there.
 
+Explicitly not impacted in TOC-1: `job.meta.ts`, `db-meta/`, translation rows, FE specs/code, `MessageKeyProvider`, crypto/envelope code, Redis dedupe, and `redelivery_count` semantics.
+
 ##### Definitive RED specs to write first in TOC-1
 
 SDK `nats-client.test.ts`:
 
-1. **refresh-heals-stale-cache** — a durable message sealed under a generation missing from the initial provider cache is decoded and delivered when a foreground vault refresh contains that generation; handler runs and the message is acked.
-2. **unknown-after-refresh-is-terminal** — a ready vault still lacking the generation causes no handler call, exactly one `term()`, no `nak()`, one metadata-only terminal rejection log, and one failed result publish with `MESSAGE_DECRYPT_FAILED` plus the exact unknown-generation detail.
+1. **refresh-heals-stale-cache** — a durable message sealed under a generation missing from the initial provider cache is decoded and delivered when a foreground vault refresh contains that generation; handler runs and the message is acked; crucially, no premature failed result is published before the eventual success result.
+2. **unknown-after-refresh-is-terminal** — a ready vault still lacking the generation causes no handler call, exactly one `term()`, no `nak()`, one metadata-only terminal rejection log, and one failed result publish with precise wire `MESSAGE_KEY_GENERATION_UNKNOWN` plus the exact unknown-generation detail.
 3. **refresh-read-failure-stays-transient** — if the foreground vault read throws, the message is `nak()`ed, never `term()`ed, and no terminal result is emitted.
 
 Job-handler `run-recorder.test.ts`:
 
-4. **transport-decrypt-failure-on-trampoline-is-recorded** — a failed `MESSAGE_DECRYPT_FAILED` result on `jobs.due.system.job.forward.<uuid>` is not skipped; it inserts a failed row preserving `MESSAGE_DECRYPT_FAILED`, schedule subject, fire seq, and trigger lineage.
+4. **transport-decrypt-failure-on-trampoline-is-recorded** — a failed `MESSAGE_KEY_GENERATION_UNKNOWN` result on `jobs.due.system.job.forward.<uuid>` is not skipped; it inserts a failed row normalized to the existing closed badge vocabulary, preserving the precise wire code/detail, schedule subject, fire seq, and trigger lineage.
 5. **normal-trampoline-hop-still-skipped** — the existing succeeded-hop test remains green, proving no duplicate forwarder rows are introduced.
 6. **lineage-survives-missing-mirror** — with no schedule mirror and no wire `trigger_uuid`, the recorder derives the trigger uuid from the trampoline subject tail rather than dropping the row.
+7. **legacy-umbrella-decrypt-result-stays-skipped** — a trampoline result with legacy `MESSAGE_DECRYPT_FAILED` is still skipped, because old code could emit it before terminal proof and treating it as terminal would create false rows.
+8. **terminal-transport-security-failures-are-recorded** — `MESSAGE_PLAINTEXT_REJECTED` and `MESSAGE_INTEGRITY_VIOLATION` trampoline failures follow the same recording path as unknown-generation failures (they are already terminal before the forwarder exists).
 
 ##### Acceptance criteria / real-stack prova del 9 for TOC-1
 
@@ -257,9 +303,18 @@ Job-handler `run-recorder.test.ts`:
 - SDK and job-handler typechecks/tests pass according to their repo commands;
 - after deployment/reload on the real stack, the repeating every-5-second generation-37 log storm stops; isolated terminal classification lines may appear once per queued poison, not endlessly;
 - `job-due-forwarder-system` ack floor advances and `num_ack_pending`/`num_redelivered` drain instead of recycling the same messages forever;
-- DB contains visible failed `job_runs` rows with `error_code='MESSAGE_DECRYPT_FAILED'` for the affected schedule subjects/fire sequences;
+- DB contains visible failed `job_runs` rows for the affected schedule subjects/fire sequences; their normalized badge is `EXECUTION_ERROR` and `error_detail` preserves `MESSAGE_KEY_GENERATION_UNKNOWN: no key available for generation 37`;
 - the original undecryptable messages remain in the JOBS stream as evidence;
 - no implementation of consumer `maxDeliver` convergence, dead-owner cleanup, or schedule-source architecture occurs in TOC-1.
+
+##### Adjacent defects discovered in TIC-1 — explicitly not TOC-1 scope
+
+These are real, but mixing them into TOC-1 would violate the narrow-unit rule:
+
+1. `redelivery_count` currently records delivery count semantics (first delivery `1`) rather than redelivery count (`0` on first delivery). Requires wire/entity semantics analysis.
+2. Redis dedupe lease release is shadowed in the outer catch, delaying transient retries until lease expiry. Requires its own RED spec because it affects all handlers.
+3. malformed non-JSON plaintext throws a raw parse error before `MessagePlaintextRejectedError`; deterministic poison can still nak-loop. Requires codec-level terminal classification analysis.
+4. first-class user-facing transport-error badges require signed DB translation patch + `job.meta.ts` + US/FE closed-enum spec updates. This is a taxonomy unit, not containment.
 
 ### TOC-1 — Implement poison-terminal semantics only
 
