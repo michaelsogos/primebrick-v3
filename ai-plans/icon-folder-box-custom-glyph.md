@@ -53,15 +53,18 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07 15:42 UTC | user review of centered candidates | ⚠️ design rejected, new direction given | user: “terribili, il box a 24 px nemmeno si capisce”; user proposes bottom-right placement “tipo folder-cog”; branch decision: continue existing icon branch | pivot preview to bottom-right structural variants before any implementation |
 | 2026-12-07 15:45 UTC | bottom-right preview artifact written | ✅ done | `temp/folder-box-preview-v2.html`; same node static server on `127.0.0.1:8327` returned HTTP 200 | browser render + measurement |
 | 2026-12-07 15:47 UTC | bottom-right Playwright verification | ✅ done | full-page screenshot `temp/folder-box-preview-v2.png`; 46 SVGs rendered; candidates BR65/BR75/BR85/BR100/BR100L/BR85F present; console errors 0 | user chooses exact bottom-right scale/position |
+| 2026-12-07 15:57 UTC | user delegation on variant choice | ✅ decision rule changed | user: valid candidates are 85/100/100L, “devi guardare le specifiche, non sono io a decidere” | choose objectively against upstream spec/precedent, then record exact geometry |
+| 2026-12-07 16:05 UTC | spec-driven geometry analysis | ✅ done | BR85 rejected: scaled donor breaks reuse/corner-radius/density/pixel-grid rules; BR100L rejected: arbitrary off-grid translation and noncanonical bottom-right anchoring; BR100 corrected to BR100S passes | exact BR100S geometry becomes the approved design basis |
+| 2026-12-07 16:08 UTC | BR100S empirical validation | ✅ done | `temp/folder-box-preview-v2-spec.png`; 0 console errors; minimum estimated visual gap folder↔cube 2.835px (>2); stroke outer edge keeps exactly 1px canvas safe zone; alpha coverage 0.3049 vs folder-clock 0.298/file-box 0.334 | plan update; no source implementation before explicit `PROCEED` |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 13:33 UTC / 14:33 CET · session 2026-12-07 (TIC + centered preview rejected; bottom-right preview complete, awaiting user variant decision)
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 13:33 UTC / 14:33 CET · session 2026-12-07 (TIC + spec-driven TOC preview complete; BR100S geometry selected, awaiting explicit `PROCEED` for RED/implementation)
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC doc pass: workspace/ui/fe workflow, icon registries, temp-file/gitflow/commit rules, upstream lucide specification/naming/SVG/metadata docs | ✅ done | 2026-12-07 | receipts above |
 | 2 | TIC empirical census: current upstream base SVGs, donor cube equivalence, name collision (upstream file, upstream PRs, pinned package, local registry) | ✅ done | 2026-12-07 | Part A; `folder-box` slot is free |
 | 3 | TOC-preview only: build a browser preview in `temp/` comparing control + scaled cube candidates inside the verbatim folder at 16/20/24/32/48px, with light/dark/nav-like context | ✅ done | 2026-12-07 | `temp/folder-box-preview.html` + `temp/folder-box-preview.png`; served at `http://127.0.0.1:8327/folder-box-preview.html`; Playwright-verified 57 SVGs, 6 candidates, 0 console errors; no source implementation |
-| 4 | USER DECISION: pick geometry variant (or request another scale/position); also decide implementation branch because ui already has `feature/tables-dictionary-icon` open | ⏳ partial | 2026-12-07 | branch decided: continue existing icon branch; centered candidates rejected as illegible at 24px; exact bottom-right variant still pending preview approval — hard gate before registry/upstream implementation |
+| 4 | USER DECISION: pick geometry variant (or request another scale/position); also decide implementation branch because ui already has `feature/tables-dictionary-icon` open | ✅ done | 2026-12-07 | branch decided: continue existing icon branch; user rejected centered variants and delegated exact bottom-right choice to spec compliance; spec analysis selects BR100S (exact donor cube + exact `folder-clock` interruption). Explicit `PROCEED` still required before RED/source implementation |
 | 5 | RED definitive persistent spec before implementation: exact approved `FOLDER_BOX_NODES` tuple + no-collision/grid contract in `primebrick-v3-ui/test/custom-icons.test.ts`; FE `DynamicIcon` render expectation updated in the same RED step | ⏳ not done | — | exact geometry cannot be pinned before row 4; textual end-user contract is Part B |
 | 6 | Reconcile adjacent `table-dictionary` drift surfaced in TIC: FE render spec/comment x10.5 → approved x11 and rebuild ignored ui dist so runtime proof cannot accidentally pass on stale artifacts | ⏳ not done | — | prerequisite for trustworthy GREEN if ui dist is rebuilt; not a design change — x11 is already approved upstream-remediation geometry |
 | 7 | Implement approved glyph in `primebrick-v3-ui/src/lib/icons/custom-icons.ts` as `FOLDER_BOX_NODES` + `CUSTOM_ICONS['folder-box']`; keep tuples verbatim contribution payload | ⏳ not done | — | source implementation forbidden in the preview turn |
@@ -206,8 +209,50 @@ zero console errors.
 
 Agent visual read, not approval: BR75 is the balanced `folder-cog`-like
 construction, BR85 is the likely readability/balance sweet spot, BR100 is the
-maximum-legibility but folder-dominant option. Exact choice remains the user's
-hard gate in row 4.
+maximum-legibility but folder-dominant option. The user then narrowed the
+valid field to BR85/BR100/BR100L and delegated the final choice to spec
+compliance.
+
+### A.9 Spec-driven final geometry decision — BR100S
+
+The spec-compliant winner is **BR100S**, a corrected BR100: exact donor cube at
+100% translated `(+5,+4.5)` plus the exact modern interrupted-folder
+construction already upstream in `folder-clock`.
+
+Decision matrix:
+
+| candidate | verdict | objective reason |
+|---|---|---|
+| BR85 | ❌ rejected | Scaling the donor to 85% violates the “reuse established shapes without change” rule; the accepted 2px cube corner radii would become 1.7px even though the scaled cube is still ≥8px wide and should retain 2px radii; inner gaps shrink and density increases; generated coordinates move off the pixel grid. Its first `more-open` interruption also measured only 1.526px estimated visual gap, below the required 2px. |
+| BR100L | ❌ rejected | Keeps donor scale but uses an arbitrary `(+4.8,+4.3)` translation: off-grid/non-established coordinates and no canonical bottom-right anchoring. It leaves the cube at x21.8/y21.8 instead of the x22/y22 centerline anchor used by bottom-right modifiers such as `folder-clock`, `folder-lock`, and `folder-sync`. |
+| BR100S | ✅ selected | Reuses the exact scan/file cube geometry without scale redesign, translated `(+5,+4.5)` — the horizontal counterpart of upstream `file-box`; reuses the exact modern `folder-clock` interrupted outline; coordinates are already upstream-established; stroke centerlines max at x22/y22 so outer stroke edges keep exactly 1px canvas safe zone. |
+
+Empirical validation in browser:
+
+- Minimum sampled centerline distance folder↔cube: **4.835px**, therefore
+  estimated visual gap **2.835px** after subtracting two 1px stroke radii —
+  passes the required 2px visual separation.
+- Closest sampled points: folder `(22,8)`, cube approximately
+  `(19.581,12.186)`; no overlap or abrupt cut.
+- Ink/alpha coverage at 24px: **0.3049**, versus `folder-clock` **0.298** and
+  `file-box` **0.334**; the composition is heavy like established composite
+  icons but not an outlier. (`circle` 0.217 and `square` 0.238 are simpler base
+  references.)
+- Browser preview `temp/folder-box-preview-v2-spec.png` rendered with zero
+  console errors.
+
+Exact geometry to transcribe in TOC, in upstream ordering style:
+
+```ts
+const FOLDER_BOX_NODES = [
+  ['path', { d: 'M7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2' }],
+  ['path', { d: 'M12.264 13.752 17 16.5l4.737-2.748' }],
+  ['path', { d: 'M12.995 13.014A2 2 0 0012 14.744v3.516a2 2 0 00.996 1.73l3 1.74a2 2 0 002.008 0l3-1.74A2 2 0 0022 18.26v-3.517a2 2 0 00-.995-1.73l-3-1.742a2 2 0 00-1.892-.064z' }],
+  ['path', { d: 'M17 16.5V22' }],
+] as const;
+```
+
+No transforms are allowed in the final SVG; the tuples above are already baked.
 
 ---
 
@@ -241,11 +286,10 @@ are true:
 
 ## Part C — Implementation sketch after user approval (TOC transcription, not discovery)
 
-1. Bake the approved donor-cube scale/translation into three cube path strings
-   at max 3-decimal precision; pair them with the approved interrupted folder
-   outline. Follow the upstream bottom-right modifier ordering (`folder-cog`:
-   interrupted folder first, modifier paths after) unless upstream lint or
-   visual evidence requires a different ordering.
+1. Transcribe the exact baked `FOLDER_BOX_NODES` tuple from A.9 without
+   redesigning geometry or reintroducing transforms. Ordering is already
+   upstream-style: interrupted folder first, cube paths after, matching
+   bottom-right composite icons and `file-box` cube suborder.
 2. Add `FOLDER_BOX_NODES` and `CUSTOM_ICONS['folder-box']` in
    `primebrick-v3-ui/src/lib/icons/custom-icons.ts` with a concise design
    comment naming the donor and approved scale/position.
