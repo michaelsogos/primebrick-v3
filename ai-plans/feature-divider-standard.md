@@ -217,3 +217,11 @@ GROUP B EVIDENCE COLLECTED (exact file:line verified this turn):
 1. SearchInPanel.svelte:56 — horizontal h-px bg-border inside my-2 wrapper, separating the "search in all fields" row from per-column search rows. UX-wise this is menu-like (separates selectable options inside a dropdown panel).
 2. rfc-error-dialog.svelte:167 — horizontal h-px bg-border separating error details from user/ticket info block inside the error dialog. True content separator in a quiet surface.
 3. PresenceAvatars.svelte:132 — vertical h-4 w-px mx-1.5 bg-border separating EDITING users from VIEWING users in the topbar collaboration avatars cluster. Smaller than toolbar baseline (h-4 vs h-6), inline semantic separator.
+
+## TURN — Gruppo B implementation (decisions ratified by user after live dialog inspection)
+
+DOC RECEIPTS: workflow.md; divider-standard.md; e2e-browser-session.md (headed evidence, real pipeline — route interception precedent set in demo probe).
+
+FINAL SEMANTIC LAW ratified: **primary = structural chrome (toolbars, topbar, collapsed rail as vertical toolbar); muted = overlay surfaces (menus, dropdowns, panels, dialogs)** — B2 error dialog = muted with symmetric sx/dx padding after user inspected the real dialog live. B1 = menu-like → muted + mx-2. B3 presence = primary (topbar chrome).
+
+SCOPE: migrate B1 SearchInPanel:56, B2 rfc-error-dialog:167, B3 PresenceAvatars:132 + definitive e2e specs. Demo probe file must be deleted at end of turn.
