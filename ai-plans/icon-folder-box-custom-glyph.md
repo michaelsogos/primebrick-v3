@@ -1,0 +1,226 @@
+# Custom `folder-box` icon (single glyph) + Lucide contribution
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-v3-ui/docs/ai/workflow.md:35-64` | Documentation deep-dive is mandatory before TIC/TOC; docs first, code second. | This plan starts from the governing icon/workflow/upstream docs, then verifies the SVG sources empirically. |
+| `primebrick-v3-ui/docs/ai/workflow.md:95-125` | TIC does not modify source; every census/probe belongs to TIC; TOC contains zero discovery. | Naming, collision, donor-geometry and spacing facts are collected now; implementation waits for the user-approved glyph. |
+| `primebrick-v3-ui/docs/ai/workflow.md:127-140` | Behavioral verification is written as final persistent specs in canonical locations, never throwaway probes. | The final geometry pin belongs in `primebrick-v3-ui/test/custom-icons.test.ts` and the FE render spec, while the visual preview is the user-decision artifact. |
+| `primebrick-v3-ui/docs/ai/workflow.md:142-152` + `primebrick-v3-ui/docs/gitflow.md:1-61` | Every repo touch starts with gitflow audit; commits push immediately; one open work branch; unexpected/orphan branches are STOP. | Audits are clean, but ui is already on `feature/tables-dictionary-icon` and workspace on `feature/nav-virtual-groups-red-specs`; no new branch is created in TIC/preview. Branch choice for implementation is an explicit user decision. |
+| `primebrick-v3-ui/docs/ai/workflow.md:170-192` | Every turn re-reads docs, uses definitive tests, is empirical, avoids workarounds, and stops on anomalies. | The stale `table-dictionary` x10.5/x11 drift surfaced during the census is recorded as a blocker-adjacent anomaly instead of being absorbed silently. |
+| `primebrick-v3-ui/docs/ai/commit-verification.md:8-33` | Modification turns end in commits; typecheck plus runtime verification; plan updated before commit. | The preview turn commits only the plan/preview bookkeeping; implementation commits happen only after GREEN specs and runtime proof. |
+| `primebrick-v3-ui/docs/ai/enforcement-over-verification.md:1-27` | Tests are the second net; behavior should be enforced at construction/lint time. | `folder-box` enters the closed `CUSTOM_ICONS` registry with exact node tuples and collision tests; upstream validity is checked with the upstream lint gates, not by eyeball alone. |
+| `primebrick-v3-ui/docs/ai/temp-files.md:22-29` | Temporary artifacts belong in `D:\git\primebrick\temp\` and are cleaned up. | The visual preview HTML lives in `temp/`; no scratch file is created inside project repos. |
+| `primebrick-v3-ui/docs/ai/file-operations.md:14-30` | Verify existence/content empirically; never trust editor-open files. | Every cited SVG/test/doc path was read from disk or fetched upstream; editor state is ignored. |
+| `primebrick-v3-ui/docs/dev-guide/special-icons.mdx:833-835` | `CUSTOM_ICONS` is the registry for authored lucide-vocabulary glyphs; node tuples are the upstream PR payload; names must never collide with lucide. | `folder-box` is a `CUSTOM_ICONS` candidate and its node tuples must copy verbatim into the upstream payload. |
+| `primebrick-fe-v3/docs/dev-guide/components/dynamic-icon.mdx:25-39` | `DynamicIcon` resolves authored registries synchronously before the lucide glob and visibly marks missing names. | End-user proof must render through `DynamicIcon`, not merely inspect source data. |
+| `primebrick-workspace/lucide-contrib/CONTRIBUTIONS.md:25-39` | Fork clone, PR payload mirror and in-repo `CUSTOM_ICONS` mirror are the local assets for upstream work. | Payloads must eventually be mirrored under `temp/lucide-pr/` and registered in `CUSTOM_ICONS`. |
+| `primebrick-workspace/lucide-contrib/CONTRIBUTIONS.md:53-66` | Upstream status lifecycle and post-merge fallback removal rules. | `folder-box` stays local until upstream ships the same name; the no-collision test then forces removal of the fallback. |
+| `primebrick-workspace/ai-plans/lucide-contrib-upstream-remediation.md:33-48` | Current upstream template/specification/metadata lessons and maintainer rejection evidence. | The new icon is designed against the current upstream rules from the start; no stale template or under-credited metadata. |
+| `primebrick-workspace/ai-plans/lucide-contrib-upstream-remediation.md:58-70` | Windows validation caveats, exact changed-icon lint procedure, visual user-geometry gate, validated upstream submissions. | Validation must target only changed icons after formatting; bare `pnpm optimize` is forbidden; geometry requires explicit user approval before implementation/PR. |
+| https://lucide.dev/contribute/icons/specification#spacing | Distinct elements must have at least 2px visual separation. | The unscaled scan/file cube is too large for the folder cavity; candidates must be measured, not assumed. |
+| https://lucide.dev/contribute/icons/specification#pixel-alignment + #shared-geometry | Grid alignment is preferred, but off-grid geometry is allowed for recognizable geometry/visual quality; shared elements should reuse established geometry. | The scan/file cube geometry is the donor, scaled only as needed to satisfy spacing and visual density. |
+| https://lucide.dev/contribute/icons/naming-conventions#_3-name-icons-for-what-they-depict + #_7-order-elements-by-size | Names describe the depicted shape and order larger elements first. | `folder-box` is shape-first: a folder containing a smaller box; lowercase kebab-case, larger folder first. |
+| https://lucide.dev/contribute/icons/code-conventions#allowed-elements + #validation | Only simple SVG shapes; no transforms/fills/explicit strokes/use; run icon/SVG/JSON lint gates. | The final upstream SVG must bake all scale/translation into path data and pass the upstream validators. |
+| https://lucide.dev/contribute/icons/metadata-conventions#contributor-rules + #reusing-metadata-extends-and-group | Based-on icons carry all contributors from all base icons; `$extends` is for the base icon and must not duplicate inherited values. | Metadata must credit `folder` plus cube-donor contributors and use `$extends:folder` carefully. |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-07 13:05 UTC | doc pass across workspace/ui/fe + upstream lucide docs | ✅ done | receipts above | use these as gates for design/preview |
+| 2026-12-07 13:10 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in ui + workspace | ✅ clean, with open branches | ui: `feature/tables-dictionary-icon`; workspace: `feature/nav-virtual-groups-red-specs`; both clean/synced | branch decision required before implementation |
+| 2026-12-07 13:20 UTC | upstream raw SVG fetch (`folder`, `folder-code`, `folder-search-2`, `scan-box`, `file-box`) + `folder-box` probe | ✅ done | current upstream base SVGs match the local fork copies; `icons/folder-box.svg` returns 404 | no upstream name collision in current `main` |
+| 2026-12-07 13:21 UTC | GitHub PR search `repo:lucide-icons/lucide folder-box in:title type:pr` | ✅ done | `total_count 0` | no competing upstream PR found |
+| 2026-12-07 13:24 UTC | donor geometry census in `temp/lucide-fork/icons` | ✅ done | `folder.svg:12`; `folder-code.svg:12-14`; `folder-search-2.svg:12-14`; `scan-box.svg:12,17-18`; `file-box.svg:14-16` | scan-box and file-box carry the same cube translated; scan-box is the centered donor |
+| 2026-12-07 13:28 UTC | local collision census | ✅ done | no `folder-box` in `temp/lucide-fork/icons`, pinned `@lucide/svelte` dist, ui src/test/docs, or `lucide-contrib` | name slot is free locally |
+| 2026-12-07 13:30 UTC | adjacent drift check while reading icon tests | ⚠️ anomaly recorded, not silently absorbed | ui source has `table-dictionary` x11 (`primebrick-v3-ui/src/lib/icons/custom-icons.ts:52-60`) while ignored local `dist/icons/custom-icons.js` still has x10.5; FE render spec also still expects x10.5 (`primebrick-fe-v3/src/lib/__tests__/dynamic-icon-custom.test.ts:19-23`) | reconcile the stale FE spec/dist before any ui dist rebuild or final GREEN implementation verification |
+| 2026-12-07 13:33 UTC | plan created | ✅ done | this file | build user-decision preview artifact |
+
+## Status: 🟠 WIP — Plan date: 2026-12-07 13:33 UTC / 14:33 CET
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC doc pass: workspace/ui/fe workflow, icon registries, temp-file/gitflow/commit rules, upstream lucide specification/naming/SVG/metadata docs | ✅ done | 2026-12-07 | receipts above |
+| 2 | TIC empirical census: current upstream base SVGs, donor cube equivalence, name collision (upstream file, upstream PRs, pinned package, local registry) | ✅ done | 2026-12-07 | Part A; `folder-box` slot is free |
+| 3 | TOC-preview only: build a browser preview in `temp/` comparing control + scaled cube candidates inside the verbatim folder at 16/20/24/32/48px, with light/dark/nav-like context | ⏳ partial | — | explicitly authorized scope for this turn; no source implementation |
+| 4 | USER DECISION: pick geometry variant (or request another scale/position); also decide implementation branch because ui already has `feature/tables-dictionary-icon` open | ⏳ not done | — | hard gate: no registry/upstream implementation before explicit choice |
+| 5 | RED definitive persistent spec before implementation: exact approved `FOLDER_BOX_NODES` tuple + no-collision/grid contract in `primebrick-v3-ui/test/custom-icons.test.ts`; FE `DynamicIcon` render expectation updated in the same RED step | ⏳ not done | — | exact geometry cannot be pinned before row 4; textual end-user contract is Part B |
+| 6 | Reconcile adjacent `table-dictionary` drift surfaced in TIC: FE render spec/comment x10.5 → approved x11 and rebuild ignored ui dist so runtime proof cannot accidentally pass on stale artifacts | ⏳ not done | — | prerequisite for trustworthy GREEN if ui dist is rebuilt; not a design change — x11 is already approved upstream-remediation geometry |
+| 7 | Implement approved glyph in `primebrick-v3-ui/src/lib/icons/custom-icons.ts` as `FOLDER_BOX_NODES` + `CUSTOM_ICONS['folder-box']`; keep tuples verbatim contribution payload | ⏳ not done | — | source implementation forbidden in the preview turn |
+| 8 | GREEN verification in-session: ui `pnpm check`, targeted vitest, `pnpm build`; FE targeted `DynamicIcon` render spec; zero stale artifact influence | ⏳ not done | — | commit only after GREEN |
+| 9 | Prova del 9 end-user: render `folder-box` through real `DynamicIcon` at user-visible sizes in browser/real stack and inspect the result visually | ⏳ not done | — | browser/HTTP surface, never just source inspection |
+| 10 | Upstream payload: branch in `michaelsogos/lucide`, baked SVG without transforms, compliant JSON metadata/contributors, changed-icon-only lint validation (`lint:icons`, `lint:svg:icons`, `lint:json:icons`, `checkIcons`) | ⏳ not done | — | Windows caveats in receipts; bare `pnpm optimize` forbidden |
+| 11 | Upstream PR using current template + bookkeeping in `primebrick-workspace/lucide-contrib/CONTRIBUTIONS.md` and payload mirror under `temp/lucide-pr/` | ⏳ not done | — | one scoped PR for `folder-box` |
+| 12 | Docs reconciliation after implementation approval: update the custom-icons section in ui docs and correct the resolution-order sentence if still contradictory; propose exact text before editing docs | ⏳ not done | — | repo docs are governed; no silent doc edits |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
+
+---
+
+## Part A — TIC findings (evidence, no memory)
+
+### A.1 Name verdict — `folder-box` is available and shape-compliant
+
+Empirical checks:
+
+- upstream `main` has no `icons/folder-box.svg` — raw GitHub probe returned 404;
+- upstream PR search `repo:lucide-icons/lucide folder-box in:title type:pr` returned `total_count 0`;
+- pinned `@lucide/svelte` 1.70.0 has no `folder-box` module;
+- no local references exist in `primebrick-v3-ui`, `primebrick-workspace/lucide-contrib`, or ai-plans.
+
+Naming rule application: the icon depicts a **folder** containing a smaller
+**box**. The name is lowercase kebab-case, shape-first rather than use-case
+first, and orders the larger/container element first: `folder-box`.
+
+### A.2 Base folder and inner-element placement precedent
+
+`folder.svg:12` is the base outline:
+
+```svg
+<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />
+```
+
+`folder-code.svg:12-14` keeps that same folder outline and places the inner
+code chevrons in the central cavity, spanning approximately x8–16 / y10.5–15.5.
+
+`folder-search-2.svg:12-14` likewise keeps the outline and places the search
+circle/handle in approximately x9–15 / y10–16.
+
+Conclusion: the usable centerline budget for a central inner element is the
+same vertical band — about y10–16 — preserving roughly 4u centerline distance
+(therefore about 2px visible separation with 2px strokes) from the folder's
+top/bottom boundaries.
+
+### A.3 Donor cube — scan-box and file-box are the same cube under translation
+
+`scan-box.svg:12,17-18` carries the centered cube:
+
+```svg
+<path d="M12 12v5.5" />
+<path d="M7.264 9.252 12 12l4.737-2.748" />
+<path d="M7.995 8.514A2 2 0 007 10.244v3.516a2 2 0 00.996 1.73l3 1.74a2 2 0 002.008 0l3-1.74A2 2 0 0017 13.76v-3.517a2 2 0 00-.995-1.73l-3-1.742a2 2 0 00-1.892-.064z" />
+```
+
+`file-box.svg:14-16` carries the same three cube paths translated by
+`(-5,+4.5)`:
+
+- `7.264 → 2.264`, `12 → 7`, `16.737 → 11.737` on x;
+- `9.252 → 13.752`, `12 → 16.5`, vertical end `17.5 → 22` on y.
+
+Therefore there is no design fork between the two donors: `scan-box` is the
+canonical centered copy; `file-box` proves upstream already reuses the same
+cube by translation inside a container glyph.
+
+### A.4 Spacing problem — the donor cube cannot be inserted unscaled
+
+The scan/file cube spans approximately x7–17 and y7.03–17.5 before considering
+stroke width. Inside the folder, the bottom folder centerline is y20. An
+unscaled cube bottom at y17.5 leaves only 2.5u centerline distance, i.e. about
+0.5px visible separation after two 2px strokes — below Lucide's mandatory 2px
+visual separation. The top also enters the folder's tab/top-edge zone.
+
+Conclusion: the correct construction is **not** a verbatim unscaled insert.
+The cube must be uniformly scaled down and baked into path data (no SVG
+`transform` in the final upstream payload). Scale/position is exactly what the
+preview must decide visually.
+
+### A.5 Preview candidates
+
+All candidates use the verbatim upstream `folder` outline and the scan-box
+cube geometry. Preview transforms are only a visualization convenience;
+final implementation will bake coordinates into plain path data.
+
+| id | construction | intent |
+|---|---|---|
+| C0 | unscaled scan cube, centered as in scan-box | control — expected too large/cramped, proves why scaling is needed |
+| S57 | uniform 57% scale, cube bbox centered at (12,13) | maximal size approximately filling the y10–16 centerline budget |
+| S52 | uniform 52% scale, centered at (12,13) | safer visual separation/density, closer to folder-code/search inner-element weight |
+| S47 | uniform 47% scale, centered at (12,13) | smallest plausible candidate — checks whether recognition collapses at 16px |
+| S57L | uniform 57% scale, optical center lowered to (12,13.35) | same size as S57 with lower optical placement for the top-heavy folder silhouette |
+
+### A.6 Adjacent anomaly recorded (not part of the glyph design)
+
+While reading the icon specs, ui source was found at the approved x11
+`table-dictionary` geometry (`primebrick-v3-ui/src/lib/icons/custom-icons.ts:52-60`),
+but the ignored local ui `dist` artifact and the FE render spec still carry
+x10.5 (`primebrick-fe-v3/src/lib/__tests__/dynamic-icon-custom.test.ts:19-23`).
+This does not change `folder-box` design, but it makes any future GREEN proof
+untrustworthy if the test accidentally passes against stale dist. Row 6 is
+therefore a prerequisite before final implementation verification.
+
+### A.7 GitFlow state
+
+- `primebrick-v3-ui`: audit clean; current branch `feature/tables-dictionary-icon` (open, synced).
+- `primebrick-workspace`: audit clean; current branch `feature/nav-virtual-groups-red-specs` (open, synced).
+- No branch is created for TIC/preview. Before implementation the user decides whether to continue the existing icon branch or close/rebranch according to GitFlow.
+
+---
+
+## Part B — Definitive end-user RED spec (before implementation)
+
+The implementation is correct only when all of these end-user-visible facts
+are true:
+
+1. `<DynamicIcon name="folder-box">` renders one synchronous SVG (no missing-icon
+   marker) with `viewBox="0 0 24 24"`, `fill="none"`, `stroke="currentColor"`,
+   `stroke-width="2"`, round caps/joins, and inherits host color/size classes.
+2. The rendered geometry is the verbatim upstream `folder` outline plus one
+   centered isometric box derived from the scan/file cube geometry approved in
+   row 4. Exact node tuples are pinned in `primebrick-v3-ui/test/custom-icons.test.ts`.
+3. At 16px the box remains recognizable as a cube; at 16/20/24/32/48px it does
+   not touch or visually crowd the folder outline. Distinct-element spacing is
+   measured against Lucide's 2px visual-separation requirement.
+4. `folder-box` has zero collision with pinned `@lucide/svelte` names; the
+   persistent no-collision registry test covers it.
+5. UI unit geometry spec, UI typecheck/build, and FE `DynamicIcon` render spec
+   are GREEN in the implementation session. The x10.5/x11 stale-artifact trap
+   in row 6 is resolved first.
+6. The browser proof shows the icon as the end user sees it through real
+   `DynamicIcon` rendering — not a source-only assertion.
+7. The upstream payload is the same geometry as `CUSTOM_ICONS`, baked without
+   transforms, with compliant metadata and all base contributors; upstream
+   changed-icon validation passes before PR submission.
+
+## Part C — Implementation sketch after user approval (TOC transcription, not discovery)
+
+1. Bake the approved scale/translation into three cube path strings at max
+   3-decimal precision; prepend/append the verbatim folder path in the same
+   upstream element ordering style (`inner element(s)` then folder outline,
+   as in `folder-code`/`folder-search-2`, unless visual upstream lint favors
+   folder-first ordering).
+2. Add `FOLDER_BOX_NODES` and `CUSTOM_ICONS['folder-box']` in
+   `primebrick-v3-ui/src/lib/icons/custom-icons.ts` with a concise design
+   comment naming the donor and approved scale/position.
+3. Add the exact tuple pin and coordinate-grid exception policy in
+   `primebrick-v3-ui/test/custom-icons.test.ts`; add the FE render block in
+   `primebrick-fe-v3/src/lib/__tests__/dynamic-icon-custom.test.ts`.
+4. Update `special-icons.mdx` only after proposing the exact docs text and
+   receiving approval, because repo docs are governed.
+5. Upstream metadata draft (to validate, not final before review):
+   - contributors: `michaelsogos` + all contributors from `folder` and the
+     cube donor (`folder`: colebemis, csandman, ericfennis, karsa-mistmere;
+     `scan-box`: wojtekmaj, ericfennis, karsa-mistmere — deduplicated);
+   - tags: `$extends:folder` first, then cube/box/3d/model/package concepts
+     without repeating `folder` or `box` name parts as literal tags;
+   - categories: `$extends:folder` plus design/development only if justified
+     by comparison with `file-box`/`scan-box` metadata.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
