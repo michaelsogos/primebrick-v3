@@ -36,17 +36,26 @@ Every turn, in this order, NO EXCEPTIONS:
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-07T09:45Z | initial user log excerpt | 🔴 anomaly confirmed as reported | repeated `MessageKeyUnknownError` on `jobs.due.system.job.forward.*`, generation 37 | inspect real dev-stack status/logs, DB key material, and NATS stream state |
+| 2026-12-07T09:46Z | `node primebrick-workspace/scripts/dev-stack.mjs status`; `netstat`; parent-chain query | ✅ live process characterized | dev-stack state stale for all services; port 3006 is `bun --hot` PID 43732, parent chain ends in missing PID 21620 → orphan/agent-owned, not user-owned | no restart needed for evidence; any future restart may be autonomous after re-check |
+| 2026-12-07T09:47Z | `node primebrick-workspace/scripts/dev-stack.mjs logs job-handler` | 🔴 fatal loop active | canonical log actively repeats generation-37 errors on the two due-forward subjects | treat as STOP anomaly; no source edit yet |
+| 2026-12-07T09:50Z | DB query `system.secret_vault_generations` | ✅ key-window fact proven | rows: count 101, min generation 48, max 148; generation 37 absent; max rotated_at `2026-12-07T09:04:29Z` | compare with message generation |
+| 2026-12-07T09:52Z | JetStream stream/consumer inspection | ✅ stream/consumer state proven | `JOBS`: 231790 messages, retention `limits`, `max_age=0`; `job-due-forwarder-system`: `num_ack_pending=34`, `num_redelivered=34`, `ack_floor.stream_seq=57052`, `max_deliver=-1` | durable config contradicts doc/code expectation `maxDeliver: 5` |
+| 2026-12-07T09:55Z | direct get of schedule/due messages + payload hashes | ✅ root mechanism proven | schedule `jobs.schedule.job.01a22462-e24f-…` seq 40472 at `2026-11-28T22:59:50Z` and due `jobs.due.system.job.forward.01a22462-e24f-…` seq 254335 at `2026-12-07T09:08:01Z` have identical payload sha256 `58408f12…6b5f`, same IV, generation 37 | NATS scheduler fires the arm-time ciphertext verbatim |
+| 2026-12-07T09:57Z | DB query dead-owner schedules | ✅ trigger lineage anomaly proven | 22 `job_schedules` rows are still `armed` although owning `job_triggers` rows are soft-deleted; all visible names are `e2e-*` test residue, including the two generation-37 subjects | reconcile/deletion propagation gap must be part of the fix or cleanup decision |
+| 2026-12-07T09:59Z | DB query `job.job_runs` last 24h | ✅ user-invisibility proven | zero rows with `MESSAGE_DECRYPT_FAILED` / `MESSAGE_KEY_GENERATION_UNKNOWN`; only 36 unrelated `EXECUTION_ERROR` rows | the loop is log noise without governed run visibility |
+| 2026-12-07T10:00Z | scan canonical log generation errors | ✅ blast radius measured | 3,306,533 log lines scanned; `generation 37` appears 435,764 times in key-unknown errors; generations 84/85/133 only isolated transient occurrences | current persistent poison is generation 37 |
+| 2026-12-07T10:02Z | source proof read | ✅ implementation mechanism identified | `nats-client.ts:552-587` catches decrypt failure then rethrows; `nats-client.ts:719-731` logs and `nak(5000)`; only integrity/plaintext are terminal at `nats-client.ts:553-579`; consumer creation treats existing durable as ensured at `nats-client.ts:503-524` without config convergence | candidate implementation points identified, still pre-RED/proceed |
 
-## Status: 🟠 WIP — Plan date: 2026-12-07 09:45 UTC / 10:45 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 10:05 UTC / 11:05 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | Complete documentation pass for SDK + job-handler NATS envelope/key rotation/dev-server/test contracts | ⏳ partial | 2026-12-07 | Initial receipts recorded; exact key-provider docs/tests still being read. |
-| 2 | Empirically characterize live stack state: process ownership, service logs, port 3006, repeated error cadence, consumer names, stream sequences | ⏳ not done | — | Must use dev-stack canonical state/logs. |
-| 3 | Query DB/config state governing message key material and vault rotation; compare generation 37 against retained generations and current generation | ⏳ not done | — | Evidence must distinguish missing generation vs stale local cache vs malformed/foreign message. |
-| 4 | Trace producer/consumer key resolution path in SDK and job-handler; census all call sites involved in sealing/opening due messages | ⏳ not done | — | Include `message-envelope.ts`, `message-codec.ts`, `nats-client.ts`, `message-key-provider.ts`, `create-microservice.ts`, due-forwarder. |
-| 5 | Write the definitive RED end-user regression spec before any implementation edit | ⏳ not done | — | Must encode user-visible result: due jobs are consumed/forwarded without generation-key error loop. |
-| 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ⏳ not done | — | No guessing; if docs do not decide, ask user. |
+| 1 | Complete documentation pass for SDK + job-handler NATS envelope/key rotation/dev-server/test contracts | ✅ done | 2026-12-07 | Receipts above + SDK/job-handler dev-guide read; no further doc needed for root-cause decision. |
+| 2 | Empirically characterize live stack state: process ownership, service logs, port 3006, repeated error cadence, consumer names, stream sequences | ✅ done | 2026-12-07 | Ledger rows 09:46–10:00. |
+| 3 | Query DB/config state governing message key material and vault rotation; compare generation 37 against retained generations and current generation | ✅ done | 2026-12-07 | Generation 37 physically absent; current window 48–148. |
+| 4 | Trace producer/consumer key resolution path in SDK and job-handler; census all call sites involved in sealing/opening due messages | ✅ done | 2026-12-07 | Root path traced; exact source points in Part C. |
+| 5 | Write the definitive RED end-user regression spec before any implementation edit | ⏳ not done | — | Waiting for user decision on remediation scope because end-user semantics differ. |
+| 6 | Identify root cause and open questions; report anomaly and implementation options for user decision | ✅ done | 2026-12-07 | Part C below; reported to user. |
 | 7 | After explicit PROCEED only: implement fix, make spec GREEN, prove end-user behavior on real stack, update ledger, commit+push | ⏳ not done | — | Execution locked until approval per workflow. |
 
 ---
@@ -64,6 +73,34 @@ These are hypotheses only until empirical evidence lands in the ledger.
 ## Part B — Intended end-user result (RED-spec target, draft)
 
 On the real dev stack, when due system/user job messages exist in JetStream, job-handler consumes them without a repeated `MESSAGE_KEY_GENERATION_UNKNOWN` loop: valid messages are forwarded exactly once to their callable subject and produce expected `job_runs`; undecryptable/expired messages are explicitly classified by the governed failure path instead of infinite redelivery noise.
+
+## Part C — TIC verdict: root cause is proven, not hypothetical
+
+### Proven chain
+
+1. `job-handler` arms schedules by publishing a `jobs.schedule.job.<uuid>` declaration whose payload is the already-mapped `JobForwardEnvelope` (`triggers-engine.ts:258-286`).
+2. `NatsClient.publish` seals that payload in the encrypted envelope using the publisher's *current* vault generation (`message-codec.ts:131-158`).
+3. NATS native scheduling later republishes the stored payload **verbatim**: the schedule declaration at seq 40472 (`2026-11-28T22:59:50Z`, generation 37) and the fired due at seq 254335 (`2026-12-07T09:08:01Z`, generation 37) have byte-identical payload SHA256 (`58408f12dd81108b3534c662ac8174ee298637809271bfcd13b29322e4bc5b5f`).
+4. The vault has already trimmed generation 37: live DB window is generations 48–148. The consumer therefore cannot open the fired message. This is not a stale cache and not a cross-environment mismatch.
+5. `MessageKeyUnknownError` is currently handled as transient: it publishes a best-effort result then rethrows; the outer consumer logs and `nak(5000)`s. Unlike plaintext/integrity violations, it is never `term()`ed.
+6. The live durable `job-due-forwarder-system` still has `max_deliver=-1`, despite code passing `maxDeliver: 5`, because existing durable consumers are treated as already ensured and their config is never converged.
+7. The specific live poisons are legacy E2E residue: 22 `armed` schedule rows have soft-deleted owners; the two generation-37 subjects are `e2e-bulkedit-*` triggers deleted 13 seconds after creation. This explains both why the messages exist and why no real user workload is visible behind them.
+
+### Root causes separated
+
+- **Architectural root cause:** encrypted scheduled payloads are time-invariant ciphertext, but vault keys intentionally rotate/trim. Any schedule whose fire outlives the key window becomes undecryptable by construction.
+- **Operational amplifier:** unknown-generation decrypt failure is retried forever; existing durable consumers are not updated to the intended `maxDeliver: 5`.
+- **Data/trigger lineage bug:** soft-deleted E2E triggers left armed mirrors/live NATS declarations; reconcile does not purge rows merely because the mirror row exists.
+
+### Open decision for the user (do not guess)
+
+A minimal cleanup alone is insufficient and a full redesign is larger than a one-line patch. The implementation scope must be chosen explicitly:
+
+1. **Containment only** — classify unknown-generation messages as terminal/poison, converge durable consumer config, and clean the 22 dead-owner test schedules. This stops the loop but does not make long-lived schedules survive key rotation.
+2. **Containment + correctness** — the above plus a fire-time payload architecture (likely `Nats-Schedule-Source`/re-sealing or trigger re-materialization) so legitimate long-lived schedules keep executing across rotations.
+3. **Only emergency data cleanup now** — purge the proven dead E2E schedules manually, then design the systemic fix in a separate plan.
+
+No source implementation has been edited in TIC. The RED spec must be written after the scope decision and before implementation.
 
 ---
 
