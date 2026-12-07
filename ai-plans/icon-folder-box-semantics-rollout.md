@@ -1,0 +1,37 @@
+# `folder-box` semantics + docs rollout across repos
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-v3-ui/docs/ai/workflow.md:35-64` | Docs deep-dive mandatory before TIC/TOC; docs first, code second. | Census starts from the governing icon/semantic docs, then verifies code empirically. |
+| `primebrick-v3-ui/docs/ai/workflow.md:95-125` | TIC does not modify source; every census/probe belongs to TIC. | This turn is census + user questions only; zero source edits. |
+| `primebrick-v3-ui/docs/ai/commit-verification.md:8-33` | Modification turns end in commits; plan updated before commit. | Only the plan file itself is committed in the TIC turn. |
+| `primebrick-v3-ui/docs/dev-guide/special-icons.mdx:833-835` | `CUSTOM_ICONS` tuples are the upstream payload; names never collide. | folder-box already registered; semantic rollout must reuse the one name, never aliases. |
+| `primebrick-fe-v3/docs/dev-guide/components/dynamic-icon.mdx:25-39` | `DynamicIcon` resolution order and missing-marker behavior. | Every semantic surface resolves through DynamicIcon — the same registry entry serves all repos. |
+| `primebrick-workspace/lucide-contrib/CONTRIBUTIONS.md:53-66` | Upstream lifecycle: local fallback until upstream ships. | Semantics can roll out now; fallback removal happens only after upstream ships. |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-07 17:15 UTC | task opened by user | 🟠 TIC census | user: "devi aggiornare anche la doc icons e la semantica in più punti in più repo, trovali tutti e fammi tutte le domande del caso, ad esempio le semantiche" | census all semantic/doc integration points, then ask user |
+
+## Status: 🟠 WIP — TIC census in progress
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | TIC census: every icons doc + semantic integration point across all repos (core DEFAULT_ROUTE_ICONS, kind/meta icons, nav, entity metadata, seeds/migrations, user-guide, dev-guide, icon pickers, translations) | ⏳ in progress | — | empirical grep/reads only |
+| 2 | USER DECISIONS: semantics questions (which surfaces/kinds/entities get folder-box, whether it becomes a kind default, doc scope per repo) | ⏳ not done | — | never guess — user decides |
+| 3 | RED specs for approved semantics | ⏳ not done | — | after row 2 |
+| 4 | Implementation + GREEN + prova del 9 + commits | ⏳ not done | — | after row 3 |
