@@ -66,8 +66,19 @@ function clearState(name) { try { unlinkSync(stateFile(name)); } catch {} }
 /** Whole live process table, one shot: [{pid,ppid,name,cmdline}] */
 function processTable() {
   try {
+    // Two corruption layers, both fixed inside PowerShell (verified live
+    // 2026-12-08 — MSYS2 bash.exe cmdlines carry newlines + box-drawing
+    // glyphs):
+    //  1. raw \x00-\x1f chars in real cmdlines — ConvertTo-Json emits them
+    //     verbatim (PS 5.1 never escapes control chars) → -replace strips
+    //     them at the source, while the .NET string is still exact;
+    //  2. piped stdout uses the OEM codepage (cp850/437) — glyphs like →/─
+    //     re-encode to single bytes (0x1A…) that node decodes as control
+    //     chars → OutputEncoding forced to UTF-8 so bytes match chars.
+    // Without both, JSON.parse throws and the whole table silently degraded
+    // to [] — every detection (launcher poll, pidAlive, reap) blind.
     const out = execFileSync('powershell', ['-NoProfile', '-Command',
-      `Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | ConvertTo-Json -Compress`],
+      `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,@{n='CommandLine';e={($_.CommandLine -replace '[\\x00-\\x1f]',' ')}} | ConvertTo-Json -Compress`],
       { encoding: 'utf8', timeout: 20000, windowsHide: true });
     const rows = JSON.parse(out || '[]');
     return (Array.isArray(rows) ? rows : [rows]).map((r) => ({
