@@ -1268,3 +1268,83 @@ reconcile clean, crm re-registered successfully.
 OPEN: manual resume + edit-restore live HTTP proofs need admin auth —
 specs prove them through the real svc pipeline; HTTP surface wiring is
 thin transport. Next: TOC-6c (cause chain) or closeout per user.
+
+### TOC-6c opened 2026-12-08 — GAP-2 cause chain (D8)
+
+DOC RECEIPTS (fresh reads this turn): workflow.md (re-read obligation) ·
+enforcement-over-verification.md:1-40 (construction-time enforcement first,
+tests are the second net) · gitflow.md:1-50 (commit⇒push, one work branch,
+governed finish) · dev-server.md full (agent-owned lifecycle, orphan
+classification, canonical logs) · db-patches.md:1-65 (sign --key @keyfile,
+never edit shipped) · plan freeze D8 (line 883: DELIVERY_EXHAUSTED carries
+the classified upstream cause — inside existing cause-in-detail conventions,
+no new standard).
+
+ANATOMY (empirical): SDK nats-client.ts:898-928 — at maxDeliver exhaustion
+the transport terminates with error_code MESSAGE_DELIVERY_EXHAUSTED +
+detail embedding the RAW last error string. The cause is unclassified.
+Recorder: MESSAGE_DELIVERY_EXHAUSTED is in TRANSPORT_TERMINAL_ERROR_CODES
+but NOT in KNOWN_ERROR_CODES → normalizeError demotes it to EXECUTION_ERROR
+(lossy twice: exhaustion fact demoted + cause absent). Budget: failureClass
+is single-arg code-only, CLASS_VOCABULARY lacks the exhaustion code →
+always job_fault. Crypto-caused exhaustion therefore suspends with the
+WRONG class → wrong restore path (re-registration instead of nothing
+meaningful / reseal semantics lost).
+
+DESIGN (no new standard — closes inside existing conventions):
+1. SDK: at exhaustion, inspect the terminal error message head — crypto/
+   transport errors self-classify by code prefix (the wire convention:
+   MESSAGE_* errors carry their code at message head). When a known code
+   is provable, embed `cause:<CODE>` in the detail. Unproven stays bare
+   (never re-labelled — original design invariant preserved).
+2. Recorder: MESSAGE_DELIVERY_EXHAUSTED joins KNOWN_ERROR_CODES — the
+   exhaustion is a first-class terminal state, recorded verbatim.
+   (Spec maintenance: the old normalization test encodes pre-D8 lossy
+   behavior — updated, declared.)
+3. failure-budget: DELIVERY_EXHAUSTED rows classify by the embedded
+   cause code when present (crypto → platform_crypto, handler family →
+   job_fault); absent/unparseable → job_fault (deterministic safe
+   default, ratified vocabulary philosophy).
+
+### TOC-6c CLOSED 2026-12-08 — GAP-2 cause chain implemented + live-proven
+
+IMPLEMENTATION (3 layers, zero new standards — inside ratified conventions):
+1. SDK nats-client: TRANSPORT_SELF_CLASSIFYING_CODES vocab; at exhaustion a
+   terminal error provably carrying a MESSAGE_* code at message head embeds
+   `cause:<CODE>` in the detail. Unproven stays bare — never re-labelled.
+2. recorder: MESSAGE_DELIVERY_EXHAUSTED joins KNOWN_ERROR_CODES — verbatim
+   first-class terminal state (spec maintenance declared: pre-D8 lossy
+   normalization assertion replaced).
+3. failure-budget: classifyForBudget — EXHAUSTED rows classify by embedded
+   cause (crypto family incl. DECRYPT_FAILED/KEY_PROVIDER_UNAVAILABLE added
+   to CLASS_VOCABULARY as platform_crypto); bare/unproven → job_fault.
+
+SPECS: SDK consumer-convergence +2 (crypto embeds / unproven bare) — RED
+confirmed then GREEN; failure-budget +3 attribution specs; recorder spec
+maintenance. Totals: SDK 759/759, job-handler 35/35 files governed,
+check-standards clean both repos, tsc clean outside user's nav RED.
+Commits pushed: us-v3 + v3-sdk.
+
+PROVA DEL 9 LIVE (canonical log, 2026-12-08 ~15:14 UTC):
+  15:14:02  trigger 01a1efb3 suspended after 5 consecutive failures
+            (platform_crypto:MESSAGE_DELIVERY_EXHAUSTED) — the TRUTHFUL class,
+            pre-6c would have been job_fault/EXECUTION_ERROR
+  15:14:41  suspension-restore: 1 trigger(s) restored on crm re-registration
+            — the ratified auto-restore fired on its own, closing the loop
+Method: seeded terminal rows on the e2e fixture + 1 aged dispatched row;
+the live sweeper + budget did everything. Fixture rows cleaned afterwards;
+trigger left healthy/restored.
+
+OPERATIONAL FINDINGS (ledgered):
+- gen_random_uuid() is REJECTED by entity validation — JobRunEntity requires
+  uuidv7; PG18 native uuidv7() is the correct fixture generator.
+- bun --hot RESPAWNS the service process on lib/src edits — stale-closure
+  reasoning confirmed again: after SDK edits the running sweeper kept dying
+  silently (old closure on dead module graph). Symptom: zero sweep activity
+  since restart. Cure: clean restart. The dev-hot chain stdout is now
+  captured at temp/jh-devhot.log (was previously lost — diagnostic blindness
+  cost ~30min; never launch detached without a log redirect again).
+- crm respawned mid-proof because it dev-hot-watches the SDK — its
+  re-registration auto-restored the fixture 39s after suspension. Correct
+  ratified behavior, but it means live proofs on crm-targeting fixtures have
+  a race window whenever the SDK is being edited.
