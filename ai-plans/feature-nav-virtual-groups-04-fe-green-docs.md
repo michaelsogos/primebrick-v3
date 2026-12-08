@@ -106,7 +106,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 11 | w4c2g launcher always-three-columns/default-path correction: root selection must preselect the default visible descendant chain while every explicitly clicked column stays fully visible | ✅ closed end-user | 2026-12-06 | RED exact on user case: `Sistema` click had no `Gestione Modelli AI` in col-2; implementation restores default visible descendant chain without reapplying current href; GREEN persistent spec plus cascade regression 5/5; visual proof shows three complete System/CRM columns; static gates clean |
 | 12 | w4d breadcrumb recursive path resolution | ✅ done | 2026-12-06 | persistent end-user spec GREEN on the real stack; recursive sibling combo-selects now consume the projected forest; no parallel module/page anatomy remains in the breadcrumb resolver |
 | 13 | w4e sidebar `{L1}/{L2}` context + minimum recursive sub-nav | ✅ done | 2026-12-06 | trigger exact `CRM / Impostazioni`; sidebar renders only the active settings subtree with `Enumeratori` as expandable sub-nav and terminal leaves as links; prova-del-9 screenshots attached in the persistent spec |
-| 14 | w4f favorites full source path synthesis | 🟠 TIC complete — awaiting PROCEED | 2026-12-06 | RED existing spec exact: `Gestione Clienti` expected 1/received 0 under favorites; design below replaces module buckets with a synthesized sparse favorite forest consumed by the same recursive cascade |
+| 14 | w4f favorites full source path synthesis | ✅ done | 2026-12-08 | RED existing spec exact: `Gestione Clienti` expected 1/received 0 under favorites; design below replaces module buckets with a synthesized sparse favorite forest consumed by the same recursive cascade |
 | 15 | shared recursive nav path seam (`nav-paths`) | ✅ done | 2026-12-06 | RED import failure → implementation → unit GREEN 6/6; static gates clean; seam is now consumed by breadcrumb, root-default resolution, trigger context, and sidebar |
 | 16 | w4g legacy specs/docs reconciliation, including `nav-derive-crm` flat-sidebar assumptions and `app-shell.mdx` | ⏳ not done | — | deliberately not absorbed into w4d/e to avoid scope drift |
 | 17 | enum navigation must not surface unhandled `ResizeObserver loop completed with undelivered notifications` | 🟥 blocked — RED not reproduced | 2026-12-06 | user screenshot proves launcher open on `/crm/settings/sequences`; persistent diagnostic spec covers sidebar and popover enum interaction at 1024×550 but remains GREEN, so implementation is forbidden until the exact timing/trigger is user-clarified |
@@ -1043,3 +1043,31 @@ No assertion in the w4d/w4e RED spec was weakened. The only cascade-spec diff ad
 
 
 - FE commit: `2a72ff46`.
+
+## TURN — w4f favorites TOC execution (PROCEED 2026-12-08)
+
+DOC RECEIPTS (fresh reads this turn): workflow.md:35-59 (doc deep-dive mandatory before TOC; docs are authority, conflicts STOP not silent resolution); workflow.md:127-140 (definitive tests only — throwaway probes forbidden, deleted probe = unverified behavior); workflow.md:170-192 (per-turn discipline: empirical or nothing, anomalies STOP); e2e-browser-session.md:15-30 (headed always, final specs only, shared Edge session reuse); e2e-testid-convention.md:1-40 (brittle-on-purpose testid naming component-scope-element-purpose); commit-verification.md:7-28 (typecheck alone never verified; plan updated BEFORE commit); dropdown-surface-standard.md:20-38 (shared surface chrome); frozen w4f design this plan:895-916 (10-point synthesis contract); execution sequence this plan:918-923 (w4f step = synthesized sparse forest, existing RED spec governs).
+
+SCOPE: w4f only — replace favorites module buckets with synthesized sparse favorite forest in the recursive cascade. RED spec already exists (`Preferiti merge shared ancestors and navigate terminal favorite leaves` cascade spec line ~387) and stays unchanged. Non-goals per frozen boundary: no BE/core/sdk/DAL/US changes, no storage migration, no hidden/reveal semantics, no doc reconciliation (later wave).
+
+## w4f closure evidence — favorites full source paths (2026-12-08)
+
+### Scope executed
+
+- `src/lib/shell/favorite-nav.ts` — pure synthesis helper: resolves each stored favorite href against projected visible trees through `findNavPathForRoute` (exact + longest-prefix for detail pages), synthesizes the sparse forest with synthetic source-root groups (`__favroot:<root>`, label_key `app.nav.roots.<root>`) at level 1, merges by recursive path identity (kind+id), clones terminal leaves with the concrete stored href (`id@href` for detail pages) and `favorite_terminal` marker. Orphans omitted; siblings never cloned.
+- `src/lib/__tests__/favorite-nav.test.ts` — 5/5 vitest GREEN: merge shared ancestors, orphan omission, duplicate collapse, detail-page clone, empty forest.
+- `SidebarAppLauncher.svelte` rewiring: deleted `favorite-groups`/`favorite-items` column kinds, their derivations (favoriteItems/favoriteGroups/favGroupItems/previewFavGroup), bespoke rendering blocks and `activateFavorite`; favorites root consumes the synthesized forest through the SAME recursive nodes cascade; remove affordance rendered only on `favorite_terminal` leaves; `selectApp` uses the uniform default-chain rule (design point 10); `composedPath` unified (no favorites special case); owner-folder label/icon resolution generalized across all projections (`ownerFolderOf`) since the favorites forest reuses real group ids; dead imports/derivations (flattenNavLeaves, routesCensus, routePatternMatches, activeProjection) removed.
+- Drive-by fix: pre-existing committed typecheck error in `divider-standard.spec.ts:102` (`parentElement` possibly null) — drift from the divider turn, fixed with non-null assertion.
+
+### RED → GREEN evidence
+
+- RED pre-existed per frozen design (plan line 829: spec RED at line 387 — legacy module buckets structurally cannot satisfy recursive contract; legacy implementation unchanged until this turn).
+- GREEN this session: `Preferiti merge shared ancestors and navigate terminal favorite leaves` 1 passed (13.5s) headed lane-1 — merged CRM source root, recursive Enumeratori chain, sibling exclusion, terminal-only remove, full path preview `Preferiti › CRM › Impostazioni › Enumeratori › Tipi cliente`, orphan hidden-but-stored.
+- Unit: favorite-nav 5/5 passed.
+### Regression + gates evidence (all this session, headed lane-1)
+
+- Full canonical cascade spec 8/8 passed (1.2m) — includes w4d/w4e breadcrumb/sidebar and all recursive cascade contracts.
+- Adjacencies 7/7 passed: nav-leaf-ordering + nav-popover-creates + nav-shell-boot.
+- svelte-check 0 errors / 0 warnings; check:standards clean; eslint clean (after removing dead favoritesActive derivation).
+- Final GREEN reconfirm with persistent screenshot: favorites test 1 passed (15.5s).
+- Prova del 9 — persistent screenshot `favorites-sparse-recursive-path-visual-evidence` attached to the spec report shows exactly the ratified contract: path preview `Preferiti › CRM › Impostazioni › Enumeratori › Tipi cliente` with concrete href, group columns (Impostazioni/Gestione Clienti/Enumeratori) WITHOUT remove affordance, terminal leaf Tipi cliente WITH the StarOff remove button, three-column viewport.
