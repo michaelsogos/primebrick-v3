@@ -1408,7 +1408,10 @@ CAMPAIGN CLOSEOUT RECONCILIATION — stato finale:
   debito censito, fuori scope campagna
 La campagna failure-budget è chiusa con tutte le superfici provate live.
 
-#### TOC-6d census report — DELIVERABLE completato (2026-12-08)
+##### TOC-6d — meccanismo prova live TROVATO in doc (2026-12-08)
+La risposta era in doc, mai chiedere credenziali all utente: setup-casdoor.ts commento linee 12-17 vieta admin/admin per i test e punta al meccanismo canonico — primebrick-fe-v3/src/e2e/helpers/test-users.ts minta un attore admin EFFIMERO per run (password random, Casdoor machine client da config_entries, insert user_profiles, teardown delete). PROSSIMO TURNO: script prova live che riusa quel meccanismo — mint attore effimero, login POST /api/v1/auth/login, write incoerente (system x emailsender.send) deve dare ValidationError comprensibile, write coerente deve passare, cleanup attore+righe.
+
+## TOC-6d census report — DELIVERABLE completato (2026-12-08)
 Query live DB job.job_triggers: 342 righe totali, 38 live, 304 soft-deleted (litter e2e campagne).
 - IC-1 live violations: 21 righe — TUTTE litter e2e-test (nomi e2e-evt-*/e2e-bulkedit-*, target crm.emit_fake_event, run_as system, nessuna system_key). ZERO trigger utente reali incoerenti. Ogni fire di queste righe fallisce deterministicamente AUTH_USER_CONTEXT_MISSING — conferma empirica del modello freeze.
 - IC-2 live violations: ZERO — coerente con la scoperta che jobTriggerShapeIssues enforcea gia a write-time.
