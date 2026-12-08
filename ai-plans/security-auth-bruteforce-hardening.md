@@ -24,6 +24,20 @@ Every turn, in this order, NO EXCEPTIONS:
 | OWASP Bot Management cheat sheet | dual-bucket: per-username E per-IP indipendenti; 429 generico; no fixed-window ingenuo | è la specifica normativa esterna del design in § Fase 1 |
 | OWASP Credential Stuffing Prevention | MFA è la difesa primaria (99.9% compromissioni evitate — dato Microsoft) | giustifica la Fase 3 (MFA enforcement) come complemento strutturale |
 
+## DOC RECEIPTS — Turn 2 (2026-12-08, filled before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:8-17 | `makeRpcRouter` è l'UNICO modo legale di esporre rotte non-entity; brand runtime `Symbol.for`, `createMicroservice` rifiuta boot unbranded | è il target shape E5 — il census di Turn 2 misura la distanza del BE da questo contratto |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:58-69 | campi `RpcRoute`: method/path/auth(`user`\|`api_key`\|`public`)/permissions obbligatori per non-public/rbacMode/body/rawBody/streaming/openapi/handler — **NESSUN campo `middlewares[]`** | la seam per la dichiarazione rate-limit NON esiste nello shape attuale — va aggiunta DENTRO la factory (mai escape hatch), è il cuore del design di scope-5 |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:107-113 | enforcement: permissions obbligatorie a construction-time; nessun modo di montare un handler arbitrario | dottrina allineata a E6: opt-out = dichiarazione visibile, mai assenza di wiring |
+| primebrick-v3-sdk/docs/dev-guide/http-server.mdx:163-169 | "The BE does NOT use `createHttpServer()` — it uses Express" e monta la sua `/api/v1/health` | risposta parziale KEY QUESTION: il gateway NON passa per il brand-check — da verificare in codice come boota davvero (scope 4) |
+| primebrick-v3-sdk/docs/dev-guide/microservice-anatomy.mdx:39,46-48 | `BE → /svc/:code/* proxy signed+sealed → US`; "A microservice never answers public HTTP" | il BE è l'UNICO ingresso pubblico — `proxy.router.ts` è il fan-out interno, classe shield attesa (scope 1) |
+| primebrick-v3-sdk/docs/dev-guide/client-shield-and-secrets.mdx:87-90 | il BE serve traffico browser pubblico su custom express server; provenance enforcement per-route via `requireInternalProvenance()` solo su endpoint service-to-service | conferma: la provenance NON copre la superficie pubblica browser (login ecc.) — il rate limit è l'unica difesa lì |
+| primebrick-v3-sdk/docs/dev-guide/sse-standard.mdx:14-15 | SSE endpoints exist only on the BE; microservices do NOT expose SSE; "The BE is the sole public attack surface" | `services-events.router.ts` è atteso SSE browser-facing autenticato, non orchestrazione interna (scope 1) |
+| primebrick-v3-sdk/docs/dev-guide/authentication.mdx:31-34 | STANDALONE mode = BE valida JWT via OIDC/JWKS; GATEWAY mode = microservices deserializzano | il BE è l'edge di autenticazione — il rate limiting pubblico vive solo qui, non nei microservizi |
+| primebrick-be-v3/docs/ai/controller-boundary.md:16,119-120 | http/ = Express routers; `rbacHandler(...)` dichiara il permission — mancante = `ROUTE_PERMISSION_NOT_DECLARED` 403 | il census per-route di scope 2 classifica public vs authed leggendo le dichiarazioni rbac/permission effettive |
+| primebrick-be-v3/docs/ai/enforcement-over-verification.md:7-24 | enforcement a construction-time/lint-time, mai check saltabile; validate at mandatory checkpoint | il design della seam rate-limit deve essere construction-time dentro la factory — coerente con E5/E6 |
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
@@ -37,22 +51,27 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-26 | lettura client-shield (`http-server.ts` SDK) | lo shield client-key è service-to-service — il browser NON può portare segreti, login è pubblico per costruzione | `primebrick-v3-sdk/src/http/http-server.ts:22-33` | lo shield NON è una difesa per la login — confermato gap |
 | 2026-11-26 | `pnpm view rate-limiter-flexible time` | 11.6.1 pubblicato 2026-11-25 (< 7gg — supply-chain rule violata); 11.5.0 = 2026-11-15 ✅ | output pnpm in sessione | pin `11.5.0` |
 | 2026-11-26 | web research (MDN/W3C/OWASP/crawlex) | `isTrusted` non falsificabile ma CDP/Playwright/Selenium producono eventi trusted; paste sintetico non riempie i campi per spec W3C | fonti in § Analisi opzioni, Opzione G | escluso client-side paste filtering |
+| 2026-12-08 | Turn 2 — lettura `proxy.router.ts:18-32` + `services-events.router.ts:35-37` | entrambi browser-facing AUTHENTICATED_USER — NESSUNA classe orchestrazione-interna su HTTP nel BE; unico endpoint S2S = `docs/pack` con `requireInternalProvenance` (`system.router.ts:76-77`, grep-verified unico consumer) | file:line citati | E7 CHIUSA — classi di esenzione sono esattamente 2: probe health + provenance-sealed S2S |
+| 2026-12-08 | Turn 2 — census per-route completo auth+mcp+system+proxy | tabella finale C7 con 25 route pubbliche P1-P25 file:line; CORREZIONI materiali: check-email/username NON pubbliche (USER_PROFILE_READ_ALL), step-up/verify NON pubblica, mfa/challenge/refresh pubblica MANCATA in TIC-1, tutta la superficie oauth+openapi è raw Router fuori dalla rete protected | C7 census table | Fase-1 surface = P1-P24 (+P25 exempt); le correzioni cambiano la superficie rispetto al census originale |
+| 2026-12-08 | Turn 2 — lettura `src/index.ts:56-315` + `modules/index.ts:25-36` | BE boot = raw express() hand-composed, MAI createMicroservice → brand-check strutturalmente inapplicabile; enforcement BE-local (protected-router/rbacHandler) è opt-in e bypassato dalle superfici più sensibili | `index.ts:56,264-302` | il gateway NON è branded-composed — carrier decision necessaria (C9 Q2) |
+| 2026-12-08 | Turn 2 — lettura `sdk/src/http/rpc-router.ts:356-572` completa | la chain è hardcoded auth→session→RBAC→mfa→body→handler; NESSUN hook middlewares[] per design; estensione solo via campi dichiarati baked-in (precedenti streaming/rawBody/mfa/entity_op) | `rpc-router.ts:404-521,92-126` | seam rate-limit = nuovo campo `traffic` + nuovo stadio baked-in dentro la factory — unica risposta coerente con la dottrina |
+| 2026-12-08 | Turn 2 — lettura migration anatomy: `job-handler/src/service-routes.ts:23-42` + `actions-route.ts` + us-v3 AGENTS.md rule 11 | target shape = makeServiceRoutes one-declaration (routes+spec anti-drift), RpcRoute[] a /api/v1/actions/:action, createMicroservice brand-enforced; job-handler-standard-migration.md è nav FE, non HTTP arch — receipt corretto | file citati | design migrazione in § MIGRATION DESIGN |
+| 2026-12-08 | Turn 2 — design scope-5 scritto | adapter Express-carrier (RouteHandler node-types compatibili), estensione SDK `traffic` field + chain stage pre-auth, tabella migrazione per-route P1-P25, 3 nuove decisioni utente surfaced (D-new-1/2/3) | § MIGRATION DESIGN | Turn 3 = decisioni utente + RED spec delle slice di migrazione |
 
-## Status: 🟠 WIP — TIC-ampliato Turn 1 done (census C1-C5 ledgered), Turn 2 scope declared in NEXT SESSION block — awaiting per-turn PROCEED
+## Status: 🟠 WIP — TIC-ampliato Turn 2 done (census C6-C7 + KEY QUESTION + migration design ledgered) — awaiting user decisions D-new-1/2/3 + pending pre-TOC STOP items, then Turn 3
 
 
-## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08)
+## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08, post-Turn-2)
 
-**Read order (mandatory, never memory)**: be-v3 `docs/ai/workflow.md` → `ai-plans/PLAN-CONVENTIONS.md` → THIS PLAN top-to-bottom (turn protocol + E1-E7 + C1-C5) → then act.
+**Read order (mandatory, never memory)**: be-v3 `docs/ai/workflow.md` → `ai-plans/PLAN-CONVENTIONS.md` → THIS PLAN top-to-bottom (turn protocol + E1-E7 + C1-C9 + MIGRATION DESIGN) → then act.
 
-**Where we are**: TIC-ampliato Turn 1 DONE (census ledgered C1-C5). NO implementation authorized yet — arch-first directive E5 is binding. Plan status stays ⚪/🟠 until user issues PROCEED per turn.
+**Where we are**: TIC-ampliato Turn 2 DONE — census finale C7 (25 public routes P1-P25 file:line, con correzioni materiali al census originale), KEY QUESTION risolta (C9: gateway NON branded-composed, seam = campo `traffic` + stadio baked-in dentro makeRpcRouter), migration design pseudo-code scritto (§ MIGRATION DESIGN). NO implementation authorized yet — arch-first directive E5 is binding. Plan status stays 🟠 until user issues PROCEED per turn.
 
-**Turn 2 scope (exactly this, nothing else)**:
-1. Verify `proxy.router.ts` + `services-events.router.ts` roles (ingress-facing shield class vs other)
-2. Final per-route permission census table file:line (public vs authed) — include mcp/oauth + login-alert
-3. Read migration-chain anatomy (master plan reference + `job-handler-standard-migration.md`) for the BE target shape
-4. KEY QUESTION: how BE boots its HTTP surface today vs the SDK brand-check (`createMicroservice` refuses unbranded) — is the gateway itself branded-composed? Where exactly is the `middlewares[]` seam inside `makeRpcRouter` — that seam is where the rate-limiter class declaration belongs BY CONSTRUCTION
-5. Output: migration design for the censused Fase-1 auth+oauth routes to RpcRoute/factory shape (pseudo-code in plan, no implementation)
+**Turn 3 scope (exactly this, nothing else)**:
+1. Present the 3 new user decisions surfaced by Turn 2 (D-new-1 adapter ratification · D-new-2 user_key mandatory · D-new-3 x-forwarded-for trust) + re-present the still-pending pre-TOC decisions — collect verdicts, ledger them verbatim
+2. Slice the migration into implementable turns: (a) SDK `traffic` field + chain stage + trafficPort skeleton, (b) BE adapter + first migrated route family (auth-session public P1-P4 as the thinnest slice), (c) remaining auth families, (d) oauth/mcp surface — each slice gets its own RED spec per the wrapper
+3. Write the RED end-user spec(s) for slice (a)+(b) — persistent specs in canonical locations, never throwaway probes
+4. Output: per-slice task table update in this plan + user sign-off before any implementation
 
 **Ratified non-negotiables (user verbatim decisions — do not re-litigate)**:
 - E1 two-surface separation (public-auth vs authed-API — never one keying)
@@ -62,10 +81,14 @@ Every turn, in this order, NO EXCEPTIONS:
 - E5 ARCH-FIRST: migrate censused Fase-1 routes to branded factories BEFORE implementing the limiter; never build on as-is
 - E6 unified-by-construction: ONE middleware, declared classes (auth-public/authed/internal/webhook/exempt), opt-out is a visible declaration
 - C1 scope correction: mcp/oauth-token+dcr are IN the Fase-1 surface
-- rate-limiter-flexible@11.5.0 pinned (NOT express-rate-limit — no Express, Bun-bound); Redis+LUA atomic server-side; fail-open-vs-closed is a STOP item
+- rate-limiter-flexible@11.5.0 pinned (NOT express-rate-limit — no Express dependency; Redis+LUA atomic server-side); fail-open-vs-closed is a STOP item
 - Bun migration does NOT gate this work (runtime-agnostic by construction)
 
-**User decisions PENDING (STOP items — ask before TOC)**: concrete thresholds per endpoint · fail-open vs fail-closed on Redis-down · reward-on-success yes/no · NAT/shared-IP mitigation thresholds · Fase-2b alerting channel.
+**User decisions PENDING (STOP items — ask before any implementation)**:
+- NEW D-new-1: Express-carrier adapter ratification (vs full createMicroservice migration) — recommendation: adapter
+- NEW D-new-2: `user_key` mandatory on credentialed auth-public routes — recommendation: yes + lint allowlist for ip-only routes
+- NEW D-new-3: x-forwarded-for trust model (socket-ip default + configrow trusted-proxy) — needs design + deployment note
+- concrete thresholds per endpoint · fail-open vs fail-closed on Redis-down · reward-on-success yes/no · NAT/shared-IP mitigation thresholds · Fase-2b alerting channel
 
 **Workflow**: wrapper 1-6 every turn (doc receipts in plan → RED end-user spec before implementation → implement → GREEN in-session → prova del 9 on real stack → ledger+commit+push). Divide by turns, stop after each with evidence. Master plan: `fix-open-debt-recent-plans.md` row 5.
 
@@ -310,3 +333,209 @@ E5 migration target for auth routes = RpcRoute declarations through the branded 
 - translations/mcp-call permission classes (public vs authed)
 - master plan / job-handler-standard-migration read — the BE migration target anatomy
 - per-route public/authed permission census table (final, file:line per route)
+
+---
+
+## TIC-AMPLIATO — TURN 2 OUTPUT (2026-12-08, empirical — every claim file:line)
+
+### C6. Scope-1 — proxy.router.ts + services-events.router.ts roles: VERIFIED
+
+**`proxy.router.ts` is NOT an orchestration/shield exemption class — it is browser-facing AUTHENTICATED fan-out:**
+- `ALL /svc/:serviceCode/*` → `rbacHandler([Permission.AUTHENTICATED_USER])` + `proxyRequest` — `proxy.router.ts:18-22`. Generic fan-out to microservices; the shield/provenance signing is OUTBOUND (BE→US via `internalFetch`), the inbound side is the browser user.
+- `ALL /api/v1/ai/*` → `AUTHENTICATED_USER` + `proxyRequestSse` — `proxy.router.ts:28-32`. SSE streaming variant (AI chat).
+
+**`services-events.router.ts` is browser-facing AUTHENTICATED SSE:**
+- `GET /api/v1/system/services/events` → `AUTHENTICATED_USER` — `services-events.router.ts:35-37`. Long-lived connection (15s keep-alive, `services-events.router.ts:26,71`).
+
+**Consequence for E7**: no internal-orchestration-over-HTTP exemption class exists in the BE. The ONLY service-to-service HTTP endpoint in the entire BE is `GET /api/v1/system/docs/pack` — protected by `requireInternalProvenance()` (`system.router.ts:76-77`; the only consumer of `provenance.middleware.ts` besides its definition, grep-verified). C3 negative is now CONFIRMED. E7 is CLOSED: the exemption classes are exactly TWO — (a) probe `/api/v1/health` (orchestrator polling, machine-consumed), (b) provenance-sealed S2S `docs/pack` (already authenticated by construction stronger than any rate limit — the HMAC proof IS the identity; it still deserves generous per-client-key limiting per E7 hypothesis, but never public-class strictness).
+
+**SSE class note for design**: SSE endpoints hold ONE connection per open browser tab — per-request bucket semantics still apply (each connect is one request) but reconnection loops (network flaps, HMR) are legitimate bursts. The authed-surface calibration (E3: duration-is-the-signal) covers this; no exemption needed, noted for threshold design.
+
+### C7. Scope-2 — FINAL per-route permission census (file:line, exhaustive)
+
+#### SURFACE 1 — PUBLIC (pre-auth) — the Fase-1 attack surface
+
+| # | Method+Path | Evidence | Class note |
+|---|---|---|---|
+| P1 | POST `/api/v1/auth/login` | `auth-session.router.ts:271` | brute force/stuffing/spraying — bcrypt-costly |
+| P2 | POST `/api/v1/auth/refresh` | `auth-session.router.ts:278` | token abuse, volumetric |
+| P3 | POST `/api/v1/auth/logout` | `auth-session.router.ts:284` | volumetric (low value but unlimited) |
+| P4 | GET `/api/v1/auth/config` | `auth-session.router.ts:290` | volumetric, cheap |
+| P5 | POST `/api/v1/auth/webauthn/signin/begin` | `auth-webauthn.router.ts:185` | volumetric, Redis-consuming (challenge relay) |
+| P6 | POST `/api/v1/auth/webauthn/signin/finish` | `auth-webauthn.router.ts:192` | cryptographic brute force |
+| P7 | POST `/api/v1/auth/mfa/verify` | `auth-mfa.router.ts:190` | **TOTP brute force — 10⁶ space online** |
+| P8 | POST `/api/v1/auth/mfa/challenge/refresh` | `auth-mfa.router.ts:197` | ⚠️ **MISSED in original census** — volumetric + challenge abuse |
+| P9 | POST `/api/v1/auth/welcome/verify` | `auth-invitation.router.ts:154` | token brute force |
+| P10 | POST `/api/v1/auth/welcome/send-otp` | `auth-invitation.router.ts:161` | **email bombing** |
+| P11 | POST `/api/v1/auth/welcome/verify-otp` | `auth-invitation.router.ts:168` | OTP brute force |
+| P12 | POST `/api/v1/auth/welcome/complete` | `auth-invitation.router.ts:175` | account-claim abuse |
+| P13 | POST `/api/v1/auth/login-alert` | `auth-invitation.router.ts:194` | volumetric — verified PUBLIC + POST (Turn-1 TBS closed) |
+| P14 | GET `/api/v1/system/password-policy` | `system.router.ts:108-109` | cheap read, pre-auth needed (welcome flow) |
+| P15 | GET `/api/v1/system/translations/public/:language` | `translations.router.ts:134-135` | cheap read, pre-auth needed (login i18n) |
+| P16 | GET `/api/v1/openapi.json` | `openapi/router.ts:10` + mounted `index.ts:271` | **raw Router, NO rbacHandler** — outside protected-net |
+| P17 | GET `/api/v1/openapi/aggregated.json` | `aggregated-router.ts:26` + `index.ts:272` | **raw Router, NO rbacHandler; EXPENSIVE — fans out to all online microservices on cache miss** (30s in-memory TTL, `aggregated-router.ts:20-21`); per-pod cache × multi-pod = real cost amplification |
+| P18 | GET `/.well-known/oauth-authorization-server` | `oauth-metadata.router.ts:96` | public-by-spec RFC 8414; **raw Router, zero rbac** |
+| P19 | GET `/.well-known/oauth-protected-resource/mcp` | `oauth-metadata.router.ts:112` | public-by-spec RFC 9728; raw |
+| P20 | POST `/mcp/oauth/register` | `oauth-dcr.router.ts:95` | **DCR flooding surface — writes DB rows**; raw |
+| P21 | DELETE `/mcp/oauth/register/:clientId` | `oauth-dcr.router.ts:150` | raw |
+| P22 | GET `/mcp/oauth/authorize` | `oauth-authorize.router.ts:69` | public-by-spec; raw |
+| P23 | GET `/mcp/oauth/callback` | `oauth-authorize.router.ts:193` | public-by-spec; raw |
+| P24 | POST `/mcp/oauth/token` | `oauth-token.router.ts:59` | **client_secret brute-forceable**; raw |
+| P25 | GET `/api/v1/health` | `index.ts:264` | probe class — EXEMPT candidate (orchestrator polling); raw `app.get` |
+
+#### SURFACE 2 — AUTHENTICATED (post-auth, per-identity keying — Fase-2 shape, census for completeness)
+
+| Group | Routes | Permission | Evidence |
+|---|---|---|---|
+| auth session | PATCH+GET `/auth/me`, GET `/me/meta`, POST `/me/dismiss-auth-method-enforcer`, POST `/me/change-password`, GET+PUT+DELETE `/me/preferences[/:key]` (×5) | AUTHENTICATED_USER | `auth-session.router.ts:296-349` |
+| webauthn mgmt | signup/begin+finish, GET credentials, sync-passkeys, DELETE credentials/:id | AUTHENTICATED_USER | `auth-webauthn.router.ts:199-224` |
+| mfa mgmt | enroll/begin+finish, GET factors, DELETE factors/:uuid, step-up/initiate+verify | AUTHENTICATED_USER | `auth-mfa.router.ts:165-211` |
+| invitations admin | POST `/invitations/:uuid/revoke`+`/resend` | USER_PROFILE_UPDATE_SINGLE | `auth-invitation.router.ts:182-188` |
+| users admin | POST/PUT/DELETE `/auth/users[/:uuid]` + restore + suspend + reactivate + change-password | USER_PROFILE_* / AUTHENTICATED_ADMIN | `users.router.ts:154-191` |
+| **availability checks** | GET `/auth/users/check-email` + `/check-username` | **USER_PROFILE_READ_ALL — NOT PUBLIC** | `auth-check.router.ts:61,67` |
+| entities BE-local | organization, user_profile, role_mapping (makeEntityRouter); config_entry ×10 (registerRoutes, ADMIN + step-up on delete); translation CRUD | per-entity `*_READ/UPDATE/...` | `organizations.router.ts:64+`, `user-profiles.router.ts:33-56`, `role-mappings.router.ts:99+`, `config-entries.router.ts:230-289`, `translations.router.ts:177-217` |
+| system RPC | organizations/active, roles/active, permissions, services CRUD+toggle, db-migration ×5 | AUTHENTICATED_USER / MODULES_* / AUTHENTICATED_ADMIN | `system.router.ts:84-231` |
+| modules discovery | GET `/api/v1/modules` | AUTHENTICATED_USER | `index.ts:276` |
+| mcp-call | GET `/system/mcp/tools`, POST `/system/mcp/call` | AUTHENTICATED_USER | `mcp-call.router.ts:34-47` |
+| proxy fan-out | ALL `/svc/:serviceCode/*`, ALL `/api/v1/ai/*` (SSE) | AUTHENTICATED_USER | `proxy.router.ts:18-32` |
+| SSE events | GET `/system/services/events` | AUTHENTICATED_USER | `services-events.router.ts:35-37` |
+| collaboration | POST+GET `/entities/:entity/:uuid/presence[/events]` ×3 | AUTHENTICATED_USER | `collaboration.router.ts:45-73` |
+| translations misc | GET `/system/translations/find`, GET `/system/translations/:module/:language` | AUTHENTICATED_USER | `translations.router.ts:152-161` |
+| MCP transport | POST `/mcp` (GET/DELETE → 405) | **OAuth Bearer via `requireBearerAuth` — NOT rbacHandler** | `mcp/index.ts:84-108` |
+| S2S provenance | GET `/system/docs/pack` | `requireInternalProvenance()` — HMAC proof | `system.router.ts:76-77` |
+
+#### ⚠️ CENSUS CORRECTIONS vs Turn-1/original surface table (material)
+
+1. **`check-email`/`check-username` are NOT public** — they require `USER_PROFILE_READ_ALL` (`auth-check.router.ts:61-72`). The original surface table row "user enumeration" was WRONG: there is NO public enumeration surface via those endpoints today. (Enumeration via login oracle responses is a separate matter — not in Fase-1 scope.)
+2. **`mfa/step-up/verify` is NOT public** — `AUTHENTICATED_USER` (`auth-mfa.router.ts:211`); the original table lumped it into the public TOTP-brute-force row. Correct public TOTP exposure is `mfa/verify` only (login-time).
+3. **`mfa/challenge/refresh` is PUBLIC and was MISSED entirely** (`auth-mfa.router.ts:197`).
+4. **The entire mcp/oauth surface (P18-P24) + openapi endpoints (P16-P17) are raw `Router()` mounts with ZERO rbacHandler** — they live outside the `makeProtectedRouter` default-deny net entirely: no permission declaration, no construction-time anything. Even the "declaration" philosophy of the BE-local family does not reach them. They are public-by-spec NECESSARILY — but today their publicness is undeclared and invisible, exactly what E6 forbids.
+5. **`logout` + `auth/config` are public** — minor, but they are unlimited pre-auth surface (P3/P4) and belong in the census.
+6. The taxonomy draft `be-endpoint-anatomy-taxonomy-standard.md` (status DRAFT) is stale on multiple rows (mfa/verify as AUTHENTICATED, login-alert as GET, invitations as ADMIN, password-policy as AUTHENTICATED) — noted, NOT fixed here (out of scope; that plan owns its own reconciliation).
+
+### C8. Scope-3 — migration-chain anatomy (the target shape, evidence)
+
+The chain JH PoC → CRM → AI → ES → WH migrates **microservices** (us-v3). The anatomy of "migrated" is (`job-handler` as the PoC reference):
+
+1. **ONE declaration produces routes+spec**: `makeServiceRoutes({ schemas, info, serverUrl, tags, entities, rpc })` — `job-handler/src/service-routes.ts:23-42`; the OpenAPI spec is derived from the same object, never restated (anti-drift by construction, `sdk/service-routes.ts:1-20`).
+2. **Entities**: `entities-route.ts` — declaration arrays consumed by SDK `makeEntityRouter` (sdk/http/entity-router.ts — NOT the BE-local one).
+3. **Non-entity actions**: `RpcRoute[]` tables at `/api/v1/actions/:action` with `entity_op` bindings for row/bulk CTA derivation — `job-handler/src/controllers/http/actions-route.ts:1-21`.
+4. **Boot**: `createMicroservice({ routeHandler, ... })` — brand-enforced (`job-handler/src/index.ts:29`); `composeRouteHandlers`/`makeRpcRouter` throw at construction on unbranded input (`rpc-router.ts:555-565`); unbranded boot rejected.
+5. **us-v3 rule 11 (AGENTS.md)**: "every HTTP route MUST be declared as RpcRoute[] and mounted via the SDK's makeRpcRouter… arbitrary `(req,res,url)=>boolean` functions do not exist in this repo" — the end-state the chain converges to.
+6. `job-handler-standard-migration.md` is about FE nav paths — NOT the HTTP architecture; the master reference for HTTP migration anatomy is the us-v3 AGENTS.md rule-set + `crm-migration-completion.md` ledger (entities-route.ts decls, nav auto-wire). Reading receipts updated accordingly.
+
+**Key structural gap for the BE**: the chain never reached the BE because the BE does not boot through `createMicroservice` at all — the entire enforcement ladder (brand-check, one-declaration spec, closed-set composition) is structurally inapplicable to a raw `express()` app. Migrating BE routes to the new architecture therefore requires a carrier decision FIRST (see C9/design).
+
+### C9. Scope-4 — KEY QUESTION answers (empirical)
+
+**Q1: How does the BE boot its HTTP surface today?**
+Raw Express, hand-composed (`src/index.ts:56`): `cors` → `extJsonBodyParser` → `cookieParser` → `extJsonMiddleware` (lines 62-69) → `app.get("/api/v1/health")` direct (264) → `openApiRouter`+`aggregatedOpenApiRouter` raw mounts (271-272) → `makeProtectedRouter` `/modules` at `/api/v1` (275-293) → `mountModules(app)` (295; org/system/translations/auth/proxy/collaboration — `modules/index.ts:25-36`) → `mountMcp(app,"/mcp")` (302) → `errorHandler` (304) → `app.listen` (315). Startup tasks are async-retried AFTER listen (328-352) — the server answers before DB/NATS are up.
+
+**Q2: Is the gateway branded-composed? — NO, structurally impossible today.**
+The brand check lives in `createMicroservice`, which the BE never calls. BE routers are Express `Router` objects mounted via `app.use` — nothing validates anything about them at boot. The BE-local family (`makeProtectedRouter` default-deny `protected-router.ts:38-57`, `rbacHandler` PERMISSION_DECLARED brand `rbac.middleware.ts:46`) is a partial enforcement precursor, but it is OPT-IN, not closed-set: raw `Router()` mounts bypass it completely — and the census proves the bypass is not hypothetical but the norm for exactly the most sensitive surface (oauth/openapi/health/proxy = P16-P25 + proxy).
+
+**Q3: Where exactly is the `middlewares[]` seam inside `makeRpcRouter`? — IT DOES NOT EXIST, by design.**
+The chain is hardcoded inside the factory closure (`rpc-router.ts:404-521`): auth resolve (407-420) → session mirror AsyncLocalStorage (426-441) → RBAC (444-446) → MFA step-up (448-474) → body validation (476-484) → handler (514) → RFC 7807 mapping (522-546). There is NO generic middleware hook and no per-route escape. Extension happens ONLY as declared route fields baked into the chain — precedents: `streaming` (sse), `rawBody`, `mfa`, `entity_op` (`rpc-router.ts:92-126`). The BE-local `RouteDef.middlewares[]` (`define-route.ts:42-44`) is exactly the escape-hatch shape the SDK closed set forbids.
+
+**→ The seam for the rate-limiter class declaration is: a NEW declared field on `RpcRoute` + a NEW baked-in chain stage inside the factory — added INSIDE `makeRpcRouter` per the closed-set rule (sdk/AGENTS.md: "New route kinds must be added INSIDE the factories, never as an escape hatch").** This is not a interpretation — it is the only answer consistent with the doctrine.
+
+### MIGRATION DESIGN — Fase-1 auth+oauth routes → RpcRoute/factory shape (scope-5 pseudo-code, no implementation)
+
+#### Design cornerstone: the Express-carrier problem and the adapter answer
+
+The SDK `RouteHandler` signature is `(req: IncomingMessage, res: ServerResponse, url: URL) => Promise<boolean>` (`rpc-router.ts:197-201`) — transport-minimal. Express `req`/`res` ARE subclasses of the node types. Therefore the SAME SDK factory output can be mounted inside the BE's Express app through a thin adapter — no factory fork, no closed-set divergence, incremental migration possible while Express stays for the not-yet-migrated surface (MCP transport SDK is Express-bound — `@modelcontextprotocol/express` at `mcp/index.ts:22` — and full Express exit is explicitly OUT of scope):
+
+```ts
+// be src/http/sdk-route-adapter.ts — the ONE sanctioned bridge (NEW)
+export function mountFactoryRoutes(app: Express, handler: RouteHandler): void {
+  app.use((req, res, next) => {
+    const url = new URL(req.originalUrl, `http://${req.headers.host ?? "localhost"}`);
+    void handler(req, res, url)
+      .then((handled) => { if (!handled) next(); })
+      .catch(next);
+  });
+}
+// index.ts — mounted BEFORE extJsonBodyParser for migrated prefixes:
+// the SDK chain reads the raw body itself (rpc-router.ts:273-281 extJsonParse);
+// a pre-consumed stream would starve it. Cookies: handlers read req.headers.cookie
+// directly (no cookieParser dependency inside factory routes).
+```
+
+Integration costs honestly assessed: (a) mount-order discipline — factory routes before body-parser; (b) cookies parsed in-handler (small util, replaces cookieParser for these routes); (c) `verifyHttpRequest` already supports STANDALONE mode (sdk authentication.mdx:55-76) — the BE's exact auth semantics are preserved by the same SDK verifier, no re-implementation; (d) the legacy `middlewares[]` validations migrate INTO the `body:` validator field — zod schemas already exist, transcription not redesign.
+
+#### Part A — SDK factory extension (the governed seam — lands in primebrick-v3-sdk)
+
+```ts
+// sdk/src/http/rpc-router.ts — RpcRoute gains ONE declared field
+export type TrafficClass =
+  | "auth-public"   // pre-auth surface: strict, keyed ip + declared user_key
+  | "authed"        // post-auth: per-identity, burst-tolerant, duration-signaled (E3)
+  | "internal"      // api_key / provenance-sealed: generous per-client-key
+  | "webhook"       // ingress: per-source-key
+  | "exempt";       // probe class ONLY — requires visible reason
+
+interface RpcRoute {
+  // ...existing fields unchanged...
+  traffic?: {
+    class?: TrafficClass;          // DEFAULT DERIVED — absence is never absence of protection (E6)
+    user_key?: (body: unknown) => string | null;  // auth-public only: username/challenge extraction (E1)
+    exempt_reason?: string;        // MANDATORY when class==="exempt" — construction throws otherwise
+  };
+}
+```
+
+Construction-time derivation + validation inside `makeRpcRouter` (same checkpoint style as permissions at `rpc-router.ts:359-378`):
+```
+class = route.traffic?.class ?? derive(auth)   // "public"→auth-public · "user"→authed · "api_key"→internal
+throw if class==="exempt" && !exempt_reason
+throw if class==="auth-public" && user_key extractor absent AND route has a body key candidate? — OPEN (see decisions)
+throw if traffic.user_key present on non-auth-public class (nonsense combination)
+```
+
+New baked-in chain stage — position FIRST, before auth resolve (the whole point: reject before any expensive work — JWT verify, bcrypt grant, DB):
+```
+// inside the branded handler, before line 407 auth resolution:
+const keyMaterial = resolveKeys(req, route)   // socket-ip or trust-proxy-aware fwd chain + user_key(body?) — see x-forwarded-for problem below
+const verdict = await trafficPort.consume(route, keyMaterial)   // dual-bucket LUA-atomic redis
+if (!verdict.allowed) → 429 RFC7807 internal_code:"rate_limited" — IDENTICAL body regardless of which bucket fired (no oracle)
+if (verdict.degraded) → fail-open + security_event structured log (PENDING user decision fail-open vs fail-closed)
+```
+
+`trafficPort` — new SDK port (same lazy-getter pattern as `apiKeyPort`, `rpc-router.ts:382-383`), backed by `rate-limiter-flexible@11.5.0` on the raw redis client; thresholds resolved from `config_entries` through the existing config loader, hot-reloaded via `config.changed` broadcast — never constants, never redeploy-to-tune.
+
+Note on body-dependent keying: `user_key` needs the body for login (username) — but the stage runs BEFORE body validation. Design resolution: the stage reads the raw body once (extJsonParse best-effort); on parse failure the request is still bucket-counted on ip-only and passed on — validation produces the 400 downstream as today. The stream is then re-injected for the validation stage (the provenance layer already does exact-body buffering — `client-shield-and-secrets.mdx:61-67` — the pattern exists in the codebase).
+
+#### Part B — BE migration of the censused Fase-1 routes
+
+```
+be src/controllers/http/auth/auth-public.routes.ts  (NEW — RpcRoute[] table)
+  P1  POST /api/v1/auth/login        auth:"public"  traffic:{class:"auth-public", user_key:(b)=>b.username}
+  P2  POST /api/v1/auth/refresh      auth:"public"  traffic:{class:"auth-public", user_key:(b)=>b.refresh_token_subject ?? null}
+  P5/6 webauthn signin begin/finish  auth:"public"  traffic user_key challenge-bound
+  P7/8 mfa/verify + challenge/refresh auth:"public" traffic user_key challenge-token-bound (per design decision 3 already in plan)
+  P9-12 welcome ×4                   auth:"public"  traffic user_key token/email-bound
+  P13 login-alert                    auth:"public"  traffic:{class:"auth-public"}  (no user key — ip-only)
+  P3/4 logout, auth/config           auth:"public"  traffic:{class:"auth-public"}  (same bucket family, cheaper cost class — threshold calibration in TOC)
+  P14/15 password-policy, translations/public  auth:"public" traffic:{class:"auth-public"} — same
+be src/controllers/http/mcp/oauth-public.routes.ts  (NEW)
+  P20/21 dcr register+delete         auth:"public"  traffic user_key client_id-bound where present
+  P22/23 authorize+callback          auth:"public"  ip-only
+  P24 token                          auth:"public"  user_key client_id-bound  ← client_secret brute-force bucket
+  P18/19 well-known ×2               auth:"public"  cheap-class
+  P16/17 openapi ×2                  auth:"public"  traffic:{class:"auth-public"} — aggregated gets STRICTER ip budget (cost-amplifying)
+  P25 health                         auth:"public"  traffic:{class:"exempt", exempt_reason:"probe — orchestrator polling (k8s/compose healthcheck), machine-consumed, no business cost"}
+```
+
+Mounting: `makeServiceRoutes`-equivalent single declaration is us-v3-shaped; the BE instead composes `composeRouteHandlers(makeRpcRouter(authPublicRoutes), makeRpcRouter(oauthPublicRoutes), …)` mounted through the adapter — ONE adapter mount point in `index.ts`, before the body parser. The legacy routers for these paths are DELETED in the same PR (no shadowing ambiguity — Express falls through in mount order).
+
+#### Part C — what this migration does NOT touch (scope honesty)
+
+Authed surface (Surface-2), `/mcp` transport endpoint (MCP-SDK-bound), entity CRUD (already factory-shaped BE-local), SSE endpoints, docs/pack provenance endpoint, the BE-local `makeEntityRouter` family. Those are Fase-2+ conversations — the authed-surface migration reuses the SAME seam with `authed` class defaults, DRY by construction from day one (E5).
+
+#### Open design decisions surfaced by Turn 2 — USER DECISIONS REQUIRED (add to pending STOP items)
+
+- **D-new-1: Express-carrier adapter ratification** — the design keeps Express as the transport carrier and mounts SDK factory output through the thin adapter, vs the alternative of a full createMicroservice migration of the BE (huge, MCP-SDK Express-bound anyway). Recommendation: adapter — zero closed-set divergence, incremental, honest. Ratify or redirect.
+- **D-new-2: `user_key` mandatory vs optional on auth-public** — should construction REQUIRE a user_key extractor on auth-public routes that carry credentials (login/mfa/welcome/token), making ip-only a deliberate narrow choice? Recommendation: yes for credentialed routes, with a lint-level allowlist for inherently ip-only ones (login-alert, well-known, authorize).
+- **D-new-3: x-forwarded-for trust** — already flagged in plan § design decisions: today `x-forwarded-for` is trusted unvalidated (`auth-session.router.ts` usage) — keying material must come from socket ip unless a configured trusted-proxy count/allowlist exists. Needs a config row design + deployment doc note. Include in TOC scope.
+- Previously pending (unchanged): thresholds per endpoint · fail-open vs fail-closed · reward-on-success · NAT/shared-IP · Fase-2b alerting channel.
+
