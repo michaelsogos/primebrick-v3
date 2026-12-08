@@ -1044,3 +1044,41 @@ due-lane gate keeps its skipped rows (bounded queue). Deviation from freeze
 wording, faithful to freeze intent — flagged, not hidden.
 
 RED specs committed as deliverables. Next: implementation (turn 2).
+
+### User ratifications 2026-12-08 (round 4)
+
+1. Suspension semantics CONFIRMED: suspended like paused/disarmed — disarm +
+   never consume events. Event lane reality ledgered: plain core NATS, no queue
+   no TTL no backlog (triggers-engine.ts:381 verified) — suspended = deaf.
+2. DURABLE EVENT LANE = fundamental, part of THIS campaign debt table — the
+   designed-never-wired mechanism (schedule-lifecycle-actions.md:50-55). NOT extra.
+3. USER ORDER: full census of everything the completed plans deferred/never wired
+   + every already-made decision at risk of being re-litigated. Nothing left behind.
+
+
+## CENSUS — deferred/unwired items across completed plans + decisions-not-to-reopen (2026-12-08, user-ordered)
+
+### Deferred/designed-never-wired — become numbered campaign rows
+
+| row | item | source evidence | status |
+|---|---|---|---|
+| 21 | **durable event lane** — stream capture of event subjects + durable consumers; TTL-bounded backlog; resume replays from where it left; the fix-time budget IS the retention window (72h default ratified) | schedule-lifecycle-actions.md:50-55 explicit deferred workstream; triggers-engine.ts:381 plain-subscribe reality | USER RATIFIED: part of this campaign |
+| 22 | **jobs.cancel.* authentication** — Nov 4 SECURITY note: raw unauthenticated publish accepted, any NATS client could purge any schedule. Written pre-encryption: needs re-verification whether WP-A sealing closed it de-facto or the lane still trusts blindly | fix-job-disable-must-kill-consumer.md:12 SECURITY note | verify-then-close-or-fix |
+| 23 | **per-stream retention enforcement** — doctrine ratified 2026-11-26: default 72h per work stream, override per-stream in factory, floor 1h cap 7d. JOBS stream created with NO retention options (index.ts:97) — verify whether the SDK factory enforces the default or the doctrine is unwired | arch-nats-durability-campaign.md decisions 2026-11-26 #1; job-handler index.ts:94-101 | verify-then-close-or-fix |
+| 24 | telemetry-flush infra job + numeric axis (orchestration-architecture:167/:223) | jobs-orchestration-architecture.md | feature candidates — NOT debt, listed for completeness |
+
+### Already-closed items confirmed NOT debt (verified against ledger)
+
+- stale-backlog max_deliver/drop policy — CLOSED by TOC-2 this campaign.
+- orphan strict purge — ACTIVE since fix-job-disable task 3.
+- DLQ — RESOLVED unnecessary 2026-11-05 (no durable backlog existed — re-evaluates ONLY when row 21 lands).
+- infra rearm missing-handler edge — documented accepted edge (drift badge shows it).
+
+### Decisions already taken — DO NOT RE-LITIGATE (TIC-6/7+ must comply)
+
+1. DISABLE IS SOFT-DELETE — no enabled flag anywhere; suspended columns are system-state, not user flags (compatible, ledgered for clarity).
+2. maxDeliver:5 on jobs.due.* — ratified 2026-11-05, converged TOC-2.
+3. Sticky suppression ownership: disarmed/paused never re-arm except explicit enable.
+4. Auth re-derived at fire time, never the frozen snapshot (B2) — checkpoint unreachable = defer to redelivery (supersedes the older fallback-to-headers note in job-trigger-unification).
+5. Scheduler = JetStream native; dispatch is the broker's job; JH never a worker.
+6. Arm-time frozen payload template — the security attestation model (TIC-5 fork-B reseal question stays open but must preserve the attestation property).
