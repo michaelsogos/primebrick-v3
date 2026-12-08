@@ -88,8 +88,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T21:25Z | TIC-4 post-cleanup verification census | ✅ zero dangerous residue | DB: dead-owner rows in dangerous classes (armed/stopped/paused) = ZERO; remaining dead-owner rows are 8 terminal tombstones only (6 fired + 2 disarmed — row-19 user decision). NATS independent cross-check (`subjects_filter`): exactly 24 live schedule subjects, exact 1:1 match with the 24 armed mirror rows — zero orphan declarations, zero armed-missing, zero dead-owner declarations. NULL-owner rows: 0. Observation (not a defect): the 24 armed triggers are alive E2E-era test data — legitimate system behavior; their existence as data is a user hygiene decision, not a system fault | STOP — await user direction (TIC-5 next per sequence) |
 | 2026-12-08T21:25Z | TOC-6d Turn 1 persistent live HTTP spec first run | 🔴 RED/STOP anomaly | `mapper-viewer.spec.ts:220` executed headed against real stack; browser-authenticated `POST /svc/job/api/v1/entities/job_trigger` returned 400 `target_subject "emailsender.send" is not a declared callable` — the write never reaches `assertLaneCoherence`; DB registry instead shows online+enabled `emailsender` declaring `emailsender.send` | analyze/fix callable-catalog runtime-registry incoherence before any IC-1 live-proof claim |
 | 2026-12-08T21:30Z | TOC-6d Turn 1 static + residue verification | ✅ clean containment | targeted eslint on `mapper-viewer.spec.ts` green; `pnpm check:types` → svelte-check 0 errors/0 warnings + node tsconfig clean; DB `job.job_triggers name like 'e2e-lane-%'` count=0 | ledger + commit + push, then STOP for user |
+| 2026-12-08T21:58Z | TOC-6d Turn 1 correction — user replication challenge | ✅ IC-1 live proof GREEN | user replicated the write via real UI and it worked; same spec re-run unchanged → 1 passed/10.4s: system x user-required 400 lane message, author 201, system-friendly 201, governed cleanup, zero live residue. 21:25 RED root-caused from canonical logs: catalog boot-order race window 21:20:33→21:26:50 (both services reload same second, census+broadcast both missed, no reconcile) — lane gate never at fault | ledger correction + commit + push, row 21 reframed, fix direction = user decision |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-08 21:30 UTC / 22:30 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-08 22:00 UTC / 23:00 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -113,7 +114,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
 | 19 | Open decision — terminal dead-owner tombstones (fired/expired rows whose owner is deleted) | ⏳ user decision pending | — | TOC-3 deliberately dropped only non-terminal rows. Tombstones are inert history, but mirror doctrine says a row nobody can operate should not exist. User decides: drop them too (small reconcile extension) or accept as correct-by-design. |
 | 20 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | **CAMPAIGN CLOSURE RULE (user mandate): the campaign is NOT closed until every debt row in this table is either ✅ done or explicitly depenned by user decision. Parked footnotes are forbidden — every discovered defect enters this table as a numbered row immediately.** |
-| 21 | TIC/TOC-8 — callable-catalog runtime/registry incoherence blocking TOC-6d live proof | 🔴 anomaly open | 2026-12-08 | Proven divergence: DB `service_registry` online+enabled `emailsender` declares `emailsender.send`, but JH write-path rejects it as `not a declared callable`; lane gate is never reached. Exact refresh/race cause unproven — TIC required before implementation. Blocks any IC-1 live HTTP proof claim. |
+| 21 | TOC-8 — callable-catalog boot-order race: no reconciliation after missed registration | 🟡 mechanism proven — fix direction = user decision | 2026-12-08 | CORRECTED framing (was "runtime/registry incoherence"): the catalog is in-memory, fed by cold census at boot + register/unregister broadcasts, with NO periodic reconcile, NO retry, and a lazy re-fetch that only fires when the catalog is totally empty. Proven timeline 2026-12-08: 21:20:33 watch-reload restarts JH+emailsender in parallel; JH census fetch and lifecycle subscription both miss emailsender's registration (±100ms race); catalog lacks `emailsender.send` for ~6min while emailsender is online and heartbeating; writes falsely rejected (my 21:25 RED); accidental re-registration at 21:26:50 heals it. In production the same hole opens when JH boots while another service is mid-deploy. No longer blocks IC-1 (proof GREEN 21:58) but the defect is real. User decision: (a) negative-lookup census re-fetch before rejecting an unknown subject — heals exactly at the decision point; (b) periodic reconciliation; (c) accept. |
 
 ---
 
@@ -1421,7 +1422,7 @@ La campagna failure-budget è chiusa con tutte le superfici provate live.
 | IC-1 BE write-time prevention | ✅ IMPLEMENTATO + pushato | us-v3 commit cfc9b96: callable-catalog.ts laneCatalog+callablePermissions; jobs.service.ts assertLaneCoherence wired in beforeInsert/beforeUpdate dopo assertEmitSubject; spec lane-coherence-gate.test.ts 8/8 GREEN in sessione; tsc pulito |
 | IC-2 write-time | ✅ GIA ESISTENTE — niente da fare lato BE | core field-validation.ts:881 jobTriggerShapeIssues rifiuta originator senza event su ENTRAMBE le superfici (assertTriggerShape write path + superform) — la freeze analysis sovrastimava il gap, correzione ledgered |
 | Census righe live | ✅ DELIVERABLE CHIUSO | 342 righe/38 live: 21 violazioni IC-1 TUTTE litter e2e (nomi e2e-evt-*/e2e-bulkedit-*, target crm.emit_fake_event, system lane), ZERO utenti reali incoerenti, ZERO violazioni IC-2 |
-| Prova live HTTP | 🔴 BLOCKED/RED — spec persistente scritta+eseguita, ma il live write-path non raggiunge il lane gate | `primebrick-fe-v3/src/e2e/mapper-viewer.spec.ts:220` fallisce perché il census runtime JH rifiuta `emailsender.send` come `not a declared callable` mentre `public.service_registry` lo dichiara online; analisi catalog/runtime obbligatoria prima della prova IC-1 |
+| Prova live HTTP | ✅ GREEN end-to-end 2026-12-08T21:58Z | `mapper-viewer.spec.ts:220` 1 passed in 10.4s sullo stack reale: system x emailsender.send → 400 lane coherence ("requires a user context"); author x emailsender.send → 201; system x job.sequence_revive → 201; cleanup versionato — zero residui live (2 tombstone soft-deleted, stessa classe litter e2e censita). Il RED delle 21:25 era la race boot-order di row 21, non il lane gate — il gate funziona come progettato |
 | FORM editorial prevention | ⏳ la fetta che l utente chiedeva fin dall inizio | vedi sotto |
 | Decisioni utente aperte | ⏳ | (a) cleanup 21 righe litter e2e — cancellazione in blocco vs analisi perche gli e2e non puliscono; (b) IC-3 payload-map: form passthrough-aware vs API stretta (trade-off nel freeze) |
 
@@ -1545,6 +1546,44 @@ RED as the regression oracle; it must turn GREEN only after the upstream
 catalog defect is fixed and the same browser-authenticated HTTP path reaches
 the lane gate.
 
+### Turn 1 correction — the user replicated the write and it worked (2026-12-08T21:58Z)
+
+The user challenged the anomaly: through the real UI form the same target was
+selectable and writable. Re-verification instead of defense — the user was
+right, and the correction is ledgered honestly:
+
+1. **Same spec re-run at 21:58 → 1 passed in 10.4s, all three assertions
+   GREEN** on the unchanged stack: system x `emailsender.send` rejected 400
+   with the lane message, author accepted 201, system-friendly accepted 201,
+   governed cleanup (2 soft-deleted tombstones, zero live residue).
+   **IC-1 live HTTP proof is therefore ACHIEVED.**
+2. **The 21:25 failure was real but time-boxed — root mechanism proven from
+   canonical logs, no guessing:**
+   - 21:20:33.0 watch-reload restarts BOTH job-handler and emailsender in the
+     same second (same save, shared deps);
+   - JH cold census fetch runs while emailsender is mid-boot — its registry
+     row is not yet live, so the census misses it;
+   - emailsender's register broadcast (21:20:33.416) races JH's lifecycle
+     subscription (active by 21:20:33.538) — the ±100ms window is lost;
+   - result: catalog has `job.*` but not `emailsender.send` for ~6 minutes
+     while emailsender is online, registered and heartbeating;
+   - the hole closes only by accident: another save at 21:26:50 re-registers
+     emailsender and the second broadcast (21:26:52.771) lands 42ms AFTER the
+     subscription — catalog healed;
+   - my spec ran at ~21:25, inside the hole. The validation did its designed
+     job given the catalog content — the catalog content itself was wrong.
+3. **Why it never self-heals inside the hole** (`callable-catalog.ts` code
+   read): no periodic reconcile, no census retry, and the lazy backstop in
+   `catalogEntries()` only fires when the catalog is TOTALLY empty — a
+   partially populated catalog (job yes, emailsender no) never triggers it.
+   The file header says the catalog "self-heals on every registration" — the
+   race defeats exactly that design intent.
+4. **Corrected verdict**: not "registry/runtime incoherence" — it is a
+   boot-order race with no reconciliation. Row 21 reframed; fix direction is
+   a user decision ((a) negative-lookup census re-fetch before rejecting an
+   unknown subject, (b) periodic reconcile, (c) accept). No product code was
+   touched this turn either — verification and ledger correction only.
+
 ## TOC-6d — meccanismo prova live TROVATO in doc (2026-12-08)
 La risposta era in doc, mai chiedere credenziali all utente: setup-casdoor.ts commento linee 12-17 vieta admin/admin per i test e punta al meccanismo canonico — primebrick-fe-v3/src/e2e/helpers/test-users.ts minta un attore admin EFFIMERO per run (password random, Casdoor machine client da config_entries, insert user_profiles, teardown delete). PROSSIMO TURNO: script prova live che riusa quel meccanismo — mint attore effimero, login POST /api/v1/auth/login, write incoerente (system x emailsender.send) deve dare ValidationError comprensibile, write coerente deve passare, cleanup attore+righe.
 
@@ -1560,7 +1599,8 @@ Query live DB job.job_triggers: 342 righe totali, 38 live, 304 soft-deleted (lit
 - IC-1 IMPLEMENTATO: census porta permissions end-to-end (laneCatalog + callablePermissions), assertLaneCoherence nel write path create+PATCH (merged-row), rifiuto onesto. Spec lane-coherence-gate 8/8 GREEN, tsc pulito. Commit cfc9b96 pushato.
 - CORREZIONE TIC onesta: IC-2 (originator x no-event) era GIA enforced — jobTriggerShapeIssues nella closed shape contract, entrambe le superfici, zero drift. Il freeze sovrastimava il gap; resta per IC-2 solo la prevenzione editoriale FORM (depends_on).
 - TURN 1 live HTTP (2026-12-08 21:25Z): spec persistente aggiunta in FE `mapper-viewer.spec.ts:220`; eseguita headed sullo stack reale → RED/STOP perche il write cade nel gate precedente (`emailsender.send` non riconosciuto come callable dal runtime JH) mentre il registry DB lo dichiara online. Zero residui `e2e-lane-%`; eslint mirato + check:types puliti. Nessuna implementazione prodotto toccata. Il blocker e promosso a task table row 21.
-- APERTO: (1) TIC/TOC-8 callable-catalog runtime/registry incoherence — BLOCCANTE per la prova live IC-1; (2) prova live HTTP del rifiuto da rieseguire dopo il fix catalog; (3) census righe live incoerenti + decisioni utente riga per riga; (4) FORM editorial prevention IC-1+IC-2 (depends_on su run_as / disabilitazione opzioni incoerenti) — la fetta che l utente chiedeva fin dall inizio; (5) decisione IC-3 ancora aperta.
+- TURN 1 correction (2026-12-08 21:58Z): l utente ha replicato la write dalla UI e funzionava — verifica empirica invece di difesa: spec rieseguita identica → 1 passed/10.4s, IC-1 PROVATO live end-to-end. Il RED delle 21:25 era dentro la finestra della boot-order race del catalogo (21:20:33→21:26:50, meccanismo provato dai log canonicali): non un difetto del lane gate. Row 21 riformulata; direzione fix = decisione utente.
+- APERTO: (1) decisione utente su row 21 — fix catalog race ((a) negative-lookup re-fetch, (b) reconcile periodico, (c) accept); (2) census righe live incoerenti + decisioni utente riga per riga; (3) FORM editorial prevention IC-1+IC-2 (depends_on su run_as / disabilitazione opzioni incoerenti) — la fetta che l utente chiedeva fin dall inizio; (4) decisione IC-3 ancora aperta.
 
 ## TOC-6d — TIC discovery ledger (2026-12-08 sera, rewritten with full evidence after user correction — READ THIS SECTION COLD, it is self-sufficient)
 
