@@ -293,3 +293,22 @@ verification on dev server + production per protocol.
 | 18:12 | main pushed (merge e8943b3, timestamp confirmed) — CF Workers CI should auto-build | ⚠️ **ANOMALY** | probe evidence below | — |
 | 18:15-18:40 | 15 probes over 25+ minutes: access-request still 404, investors page still 404 — production serving pre-release build | ❌ deploy not landed | curl probe loops | — |
 | 18:40 | local diagnosis exhausted: wrangler deploy --dry-run VALID (config parses, INVESTOR_DOCS binding correct, SESSION KV is adapter-injected pre-existing orthogonal); zero API visibility (MCP token 403 on r2/builds/zones/workers — narrow credential; wrangler unauthenticated) | ⛔ STOP — escalated to user: need dashboard evidence (build status for e8943b3 + exact R2 bucket name spelling). Prime suspects: CI build failed OR bucket name mismatch failing deploy validation OR trigger disconnected | dry-run output | — |
+
+## TOC Turn 5a completion — production deploy ledger (2026-12-08)
+
+| When (UTC) | Step | Result | Evidence | Files + commit |
+|---|---|---|---|---|
+| 18:45 | user: "fai reauth" — wrangler login OAuth driven through user browser consent (Devin browser has no CF session — boundary documented). Authenticated as michael.sogos@gurustudioweb.it | ✅ full CF operational access | wrangler whoami | — |
+| 18:50 | **R2 verification COMPLETE** (user original question): bucket `primebrick-investor-docs` exists exact spelling; all 9 objects downloaded and sha256-compared against staging — **9/9 hash-verified byte-identical** | ✅ user upload perfect | hash compare output | — |
+| 18:52 | deploy anomaly root-caused partially: deployments list shows LAST deploy 17:44 (secret-add redeploy of old code) — nothing after 18:12 main push → Workers Builds CI never produced a deployment. Builds API unreadable (OAuth scope lacks workers_builds product). OPEN QUESTION for user: is CI git integration even connected? prior deploys all show same author/source | ⚠️ CI mystery open — user dashboard evidence needed | deployments list output | — |
+| 19:00 | manual `wrangler deploy` executed — same artifact CI would build. Warning about routes/kv dashboard-vs-local config diff noted; verified post-deploy: www + apex domains intact (200), routes NOT detached (wrangler inherited remote config) | ✅ deploy landed, version c9077427 | wrangler output + curl probes | — |
+| 19:05 | production probes: /en/investors/ 200, access-request 400-validating, apex+www alive | ✅ funnel live | curl | — |
+| 19:10 | PROD_SMOKE first run: 7/8 — gmail rejection failed. Diagnosis: SPEC BUG not endpoint bug — spec used turnstile_token, contract is turnstileToken; validation ordering correctly fired first. Fixed spec, rerun | ✅ **GREEN 8/8 on production** | vitest output | spec fix via feature/investors-prod-smoke-fix (governed, audit clean) |
+| 19:15 | temp cleanup r2-verify; ledger closeout turn 5a | ✅ | — | — |
+
+### Open for Turn 5b
+
+1. **Collaborative prova del 9**: real email round-trip — form submit with user-controlled business email → magic link from user inbox → browser flow → library → real R2 download through production path
+2. **Rate limiting rule** `/api/investors/*` (4 req/10s/IP block 60s) — user in dashboard (OAuth has only zone:read, no WAF write) — guided
+3. **CI mystery**: why Workers Builds never fired on main push — dashboard evidence (Workers → primebrick-v3-website → Settings → Builds/CI connection). Doctrine says auto-deploy; reality required manual wrangler deploy
+4. **Bot Fight Mode decision** — optional, deferred
