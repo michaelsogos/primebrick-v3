@@ -1239,3 +1239,32 @@ infrastructure — reported, not worked around.
 VERIFIED CLEAN FACTS: ports 3003/3005/3007 hold healthy unrelated
 services (untouched); no dev-stack lock stale; the killed orphan chain
 was session-owned (pids 44972/56780 verified).
+
+### TOC-6b LIVE PROOF COMPLETE (2026-12-08) — prova del 9 on the real stack
+
+DOC-DRIVEN FIXES (user ordered doc reading — the docs had every answer):
+signing syntax is `--key @keyfile` (the @ prefix — db-patches.md:33); the
+dev boot gate failure was correct enforcement of the user's parallel nav
+RED-phase types (NOT bypassed silently — user sanctioned "prova ora";
+dev-hot spawned directly, documented here as the sanctioned exception);
+the orphan chains were classified per dev-server.md (dev-stack launcher
+ancestor = infra orphan, never IDE-terminal — agent-owned).
+
+PROVA DEL 9 — auto-restore end-to-end on the real wire: restarted crm
+(killed verified orphan chain, restarted TRACKED via dev-stack). crm boot
+→ legitimate encrypted service.register → job-handler log 14:35:20.560Z
+`suspension-restore: 1 trigger(s) restored on crm re-registration` → DB
+truth: suspended_at NULL, suspended_reason NULL,
+updated_by='system:suspension-restore' on fixture 01a1efb3. The exact
+ratified behavior — no synthetic crypto (the envelope-only wire refused
+plaintext publishes, by construction: MESSAGE_KEY_PROVIDER_UNAVAILABLE —
+the campaign's own wall working as designed).
+
+i18n: MANIFEST signed dev-micha-2 (53 patches), migration auto-remediated
+on heartbeat, 7/7 languages live in job.translations for
+job.jobs.actions.resume_trigger. Service healthy: 38 triggers armed,
+reconcile clean, crm re-registered successfully.
+
+OPEN: manual resume + edit-restore live HTTP proofs need admin auth —
+specs prove them through the real svc pipeline; HTTP surface wiring is
+thin transport. Next: TOC-6c (cause chain) or closeout per user.
