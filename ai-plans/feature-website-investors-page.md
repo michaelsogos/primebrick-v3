@@ -298,6 +298,42 @@ Add the investors link to the shared top navigation (same menu across all landin
 | W8 | sources cited+linked per legal receipt — copy edits ×6 | user wording review |
 | W9 | rate limiting capability probe + collaborative email round-trip closure + doctrine doc alignment to CI reality | closure |
 
+
+## TIC-3 — scope extension investigation (2026-12-08, all empirical)
+
+### W11 rotating headline — trivial
+`RotatingHeadline.svelte:30` — interval **7000ms** → user target **5000ms** (rule: 5s if >5s). One-line change.
+
+### W12 brand alignment — drift CONFIRMED with exact values
+- website `logo-full-dark.svg`: cyan/violet `#22d3ee→#a78bfa` + `#06b6d4→#7c3aed` — WRONG (pre-rebrand)
+- FE product canon `static/logo-full-dark.svg`: sky/indigo `#38bdf8→#818cf8` + 4-stop `#0ea5e9→#2485e8→#3966e7→#4f46e5` — CORRECT
+- ALL assets differ: logo dark/light + favicon.svg (diff-verified). FE `static/` holds the canon: logo-full-dark/light.svg, favicon.svg/ico, favicon-32.png
+- scope: copy canonical assets to website public/ + audit gradient usage in components (RotatingHeadline uses cyan/pink/orange palettes — needs alignment decision) + favicon PNG/ICO regeneration check
+
+### W10 menu reorganization — inventory + clutter analysis
+Current nav: Home | VirtualTour▾ | UseCases▾ | Docs(ext) | Contact | **ThankYou** | License(ext) | GitHub▾ | LangSwitcher — 7 text links + 2 widgets, +Investors would be 8
+Clutter findings: (1) **thank-you is a post-conversion landing, not a destination** — does not belong in primary nav; (2) License MIT external link = footer material; (3) Docs external arguably utility not primary. Proposal shape for user decision: PRIMARY = Home · VirtualTour · UseCases · **Investors★highlighted** · Contact — utility right = GitHub + Lang — DEMOTE to footer = thank-you, license. Alternatives presented at review.
+
+### W13 SEO — state verified empirically
+- robots.txt: sophisticated content-signals (search/ai-input/ai-train EU 2019/790 reservations) + Allow all + sitemap ref ✓
+- sitemap.xml: SSR-generated, investors pages ALREADY included ×6 langs post-deploy ✓
+- investors page: meta description + title present ✓
+- Bing Webmaster: verified property, 2 sitemaps Success (www 84 URLs + docs 211 URLs crawled) ✓
+- **Google Search Console: NOT authenticated in MCP** — needs user OAuth setup (out of my reach — Google account); baseline truth: organic traffic ≈ ZERO (3 impressions/month, 0 clicks, avg positions 2-10 for niche/typo queries) — site indexed but pre-growth
+- improvement candidates: og:image, JSON-LD structured data, canonical/hreflang audit, sitemap resubmit post-launch
+
+### Consolidated execution order (proposed)
+| # | Wave | Size |
+|---|---|---|
+| W6+W6b | P0 unbreak + release 3.15.1 as CI probe | M |
+| W11 | rotating 7000→5000 | XS |
+| W12 | brand assets + gradient alignment — visual review gate | S-M |
+| W10 | menu reorg + investors highlighted — user decides layout option, visual review gate | M |
+| W7 | funnel E2E persistent | M |
+| W8 | sources cited+linked ×6 | M |
+| W13 | SEO improvements batch (og:image, JSON-LD, hreflang audit) + Google SC reauth user-action | S |
+| W9 | rate limiting + email round-trip + closure | M |
+
 ## TOC Turn 1 — W1 execution ledger (2026-12-08)
 
 | When (UTC) | Step | Result | Evidence | Files + commit |
