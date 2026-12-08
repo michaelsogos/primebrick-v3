@@ -419,3 +419,18 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 2. **Rate limiting rule** `/api/investors/*` (4 req/10s/IP block 60s) — user in dashboard (OAuth has only zone:read, no WAF write) — guided
 3. **CI mystery**: why Workers Builds never fired on main push — dashboard evidence (Workers → primebrick-v3-website → Settings → Builds/CI connection). Doctrine says auto-deploy; reality required manual wrangler deploy
 4. **Bot Fight Mode decision** — optional, deferred
+
+## W6 Turn 1 ledger (2026-12-08 sera)
+
+- **CI root cause CONFIRMED by user-pasted build log**: `check-orphans` gate failed the 3.15.0 build — `investors/library` ×6 in sitemap but unreachable by design (gated page). NOT a transient CI issue: every future build would fail identically until fixed.
+- Implemented on `feature/turnstile-ci-unbreak` (pushed, NOT yet merged — merge at full GREEN):
+  - EXCLUDE_PATHS + `investors/library` — `build:full` GREEN locally incl. check-orphans ×6 (the exact CI gate)
+  - library `noindex,nofollow` — gated content defense in depth
+  - D2 honesty: `statusErrorConfig` ×6 + island branching — spec T3 GREEN verified
+  - `src/lib/turnstile.ts` constants scaffolding (env override wins; constant EMPTY pending real key)
+- **Spec state honest: T1/T2 RED** — the real sitekey is the only missing piece. Fabricated placeholder was explicitly rejected (would fake-GREEN while broken).
+- Spec guard hardened: empty/malformed `BASE_URL` in env broke naive trim-guard; regex-guard pattern from sibling specs applied.
+- Dev-server rule note: restarted own agent-spawned instance after stale vite graph.
+- **BLOCKER — user action**: paste real Turnstile sitekey (CF dashboard → Turnstile → widget primebrick). Then: fill constant → T1/T2 GREEN → merge → release 3.15.1 = CI probe.
+- Menu decision registered for W10: docs stays in utility zone right (3 items: GitHub, Docs, Lang).
+- W12 (brand drift) user-authorized next.
