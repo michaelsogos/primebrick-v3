@@ -1,0 +1,227 @@
+# Feature: investors page + gated investor-material downloads (primebrick.dev)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-v3-website/docs/gitflow.md` (Governed branch lifecycle) | branches close ONLY via `bun ../primebrick-v3-sdk/tools/gitflow.ts finish`; audit at session start | TIC ran the audit — found the anomaly below; feature work starts only after user resolves it |
+| `primebrick-v3-website/docs/gitflow.md` (One open work branch) | at most ONE open `feature/*`/`release/*`/`hotfix/*`; unexpected open branch = STOP, notify, ask | `chore/gitflow-cadence-docs` is open locally AND on origin and is not even a canonical prefix — **STOP anomaly surfaced to user, decision pending (Q0)** |
+| `primebrick-v3-website/docs/gitflow.md` (COMMIT ⇒ PUSH) | every commit pushed immediately | applies to every TOC wave |
+| `primebrick-v3-website/AGENTS.md:76` | NEVER work on `main`; default branch `develop`; releases only via `release/*` merge + tag | the feature lands on `feature/investors-*` from `develop`; production deploy needs the release flow — user decides when |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md` | hybrid rendering, prerender by default, SSR only when needed; no Node APIs in SSR code; Svelte for interactivity | investors pages prerendered; only `/api/investors/*` + the library page are SSR (`prerender = false`); WebCrypto/Web APIs only in endpoints |
+| `primebrick-v3-website/.devin/rules/dev-server.md` | port 4321, never a second instance, never kill user's | dev server started once by agent this session (port was free, user asked); HMR verification runs against it |
+| `primebrick-v3-website/.devin/rules/workflow.md` (tests are deliverables) | behavioral verifications land as persistent specs in canonical locations | repo has zero test infrastructure today — Q6 asks the user to ratify introducing vitest for endpoint logic |
+| Cloudflare docs `workers/static-assets/binding` + `waf/rate-limiting-rules` | `run_worker_first` patterns exist; free-plan rate limiting = IP characteristic, 10s period, Block action | informed the storage decision (R2 chosen over protected assets — see Part B) and the hardening layer (Part E) |
+| Brevo help center (sender verification) | unverified senders cannot send transactional email; authenticated domain ⇒ any address usable | domain `primebrick.dev` is authenticated (verified 2026-12-08, bugfix-website-contact ledger) ⇒ any sender identity works — Q2 is pure product decision |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-08 13:30 UTC | doc deep-dive website repo (gitflow.md, AGENTS.md, .devin/rules/*) | TIC gate satisfied | this table + receipts rows | — |
+| 2026-12-08 13:35 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` | 🔴 **ANOMALY**: `ILLEGAL BRANCH chore/gitflow-cadence-docs` local+remote — non-canonical prefix, open work branch | audit stdout in session | user decision Q0 before any branch work |
+| 2026-12-08 13:35 UTC | `netstat` check :4321 + start `pnpm run dev` + curl `/en/contact/` | dev server UP, HMR-ready | HTTP 200 | live verification available for all TOC waves |
+| 2026-12-08 13:40 UTC | research: Cloudflare `run_worker_first` (docs), rate limiting free plan (docs), npm free/disposable email lists, R2/KV tradeoffs | architecture inputs ratified | URLs in session transcript; conclusions in Part B | — |
+| 2026-12-08 13:45 UTC | read investor pitch PDFs x9 (OnePager v8, Economy-Shorter v2.2, Funding Math v2, Why Now v2, others) | copy source material extracted | key facts distilled in Part D | user confirms doc list Q5 |
+| 2026-12-08 14:00 UTC | anomaly investigation `chore/gitflow-cadence-docs`: topology + commit content + patch-equivalence + residual-contradiction scan | **VERDICT: voluto e mai finito** — NOT superseded, NOT complete. Branch = develop + exactly 2 unique commits (`e19ba8b`, `b508db2`), nothing on main/develop patch-covers them (`git cherry` all `+`); develop carries zero counter-commits. `e19ba8b` fixed the NEVER-commit stale doctrine in `docs/gitflow.md` commit-rules section only — but the SAME contradiction survives verbatim in `AGENTS.md:19-21` even at the chore tip ("NEVER COMMIT AUTOMATICALLY… without explicit user instruction"), and that file is the always-on injected rule. `b508db2` (plan-first in `.devin/rules/workflow.md`) is complete-in-file. Neither change exists anywhere on main/develop — nothing is superseded | commit diffs, `git cherry` output, `git show chore:AGENTS.md` grep | user decision: finish-then-close vs close-as-is vs other — then `feature/investors-materials` can start |
+
+## Status: ⚪ TODO — Plan date: 2026-12-08 / CET — awaiting PROCEED gate
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 0 | GATE: user ratifies Q0–Q7 below; gitflow anomaly resolved; `feature/investors-materials` created from develop | ⏳ not done | — | PROCEED = ratification unless message says otherwise |
+| 1 | W1 — banner copy replaced (copy A ×6 langs) + `/[lang]/investors` static page with full copy deck (Part D) + nav/footer CTA audit | ⏳ not done | — | RED first: HMR visual spec — banner visible on `/en/`, investors page reachable and rendering all sections in 2+ languages |
+| 2 | W2 — `POST /api/investors/access-request` endpoint: turnstile + validation + L2 biz-email + HMAC token + Brevo localized email + lead notification | ⏳ not done | — | RED first: vitest units (token/validation) + live spec — submitting gmail.com rejected, biz email produces email in user inbox |
+| 3 | W3 — `GET /api/investors/verify` + signed cookie + `/[lang]/investors/library` SSR-gated catalog page | ⏳ not done | — | RED first: library without cookie redirects/denies; with valid token cookie shows catalog |
+| 4 | W4 — R2 bucket + upload ops + `GET /api/investors/download/[key]` streaming endpoint + bundle zip + manifest | ⏳ not done | — | RED first: download without cookie = 403; with cookie = PDF bytes; zip downloads all |
+| 5 | W5 — Cloudflare hardening (rate limiting rule, user in dashboard) + end-to-end prova del 9 in production + release decision | ⏳ not done | — | full funnel on www.primebrick.dev with real email round-trip |
+| 6 | Ledger + gitflow finish + docs reconciliation | ⏳ not done | — | per gitflow.md governed close |
+
+---
+
+## Part A — The funnel (end-user flow)
+
+```
+any page ──banner: "We're raising our seed round — investors, talk to us →"
+   │
+   ▼
+/[lang]/investors            (static, prerendered, i18n ×6 — sections in Part D)
+   │  CTA "Request investor materials" (Svelte island form:
+   │  email + optional name, Turnstile widget, biz-email client hint)
+   ▼
+POST /api/investors/access-request
+   │  turnstile verify → validate → L2 biz-email gate →
+   │  derive stateless HMAC token (72h) → Brevo:
+   │    ① magic-link email to investor (localized ×6)
+   │    ② lead notification to user inbox
+   ▼  (investor clicks link in email — no codes to type)
+GET /api/investors/verify?token=…
+   │  HMAC + expiry check → HttpOnly Secure SameSite=Lax cookie (72h)
+   │  redirect → /[lang]/investors/library
+   ▼
+/[lang]/investors/library    (SSR page — cookie gate; catalog with per-file
+   │                          download buttons + "download all (.zip)")
+   ▼
+GET /api/investors/download/[key]
+   │  cookie grant check → stream object from R2 →
+   │  Content-Disposition: attachment, Cache-Control: private, no-store
+   ▼
+PDF on the investor's device
+```
+
+**The user (Michael) is fully downstream** as requested: the investor-facing
+emails go `From:` his chosen address with `BCC:` to the same inbox and
+`Reply-To:` the same — every automated communication appears in his inbox as
+if he had sent it, and every investor reply lands there. Additionally a
+separate lead-notification email (investor address, domain, language,
+timestamp) arrives at request time, so no lead is ever invisible.
+
+## Part B — Architecture decisions (TIC output, with rejected alternatives)
+
+**B1. Stateless HMAC tokens — no database.** `token = b64url(email|expiry|HMAC_SHA256(INVESTOR_TOKEN_SECRET, email|expiry))`.
+The verify step recomputes and compares in constant time. No KV/D1/RDB
+needed — zero state, zero cost, works in workerd with WebCrypto.
+*Rejected alternative:* 6-digit codes — brute-forceable surface without
+attempt-counting state, worse UX; the magic link IS "a code sent by email",
+just embedded in the URL (user requirement satisfied in spirit and letter).
+
+**B2. Files live in R2, never in git, never in static assets.**
+Investor documents are CONFIDENTIAL data, not code: committing them would
+leak them into git history (repo visibility aside) and freeze them into
+deploys. R2 free tier (10 GB, 1M/10M ops monthly) is plenty; bucket
+`primebrick-investor-material` bound as `INVESTOR_BUCKET` in wrangler.jsonc.
+The download endpoint streams via the binding — object keys are a fixed
+allowlist, no traversal by construction. `Cache-Control: private, no-store`.
+*Rejected alternatives:* (a) `run_worker_first` over static assets — requires
+the files in `public/`, i.e. in git (confidentiality defect) and in every
+deploy artifact; (b) KV — works but is the wrong tool ergonomically, and R2's
+dashboard makes document updates a drag-and-drop for the user; (c) zipping
+on the fly in the Worker — free-plan CPU budget (10ms) can't zip multi-MB
+PDFs; a pre-built zip object is uploaded alongside instead.
+
+**B3. L2 business-email enforcement — no reinvention.**
+Server-side check composed of two community-maintained lists:
+free providers (`@visulima/free-email-domains` — 4,462 domains from
+willwhite/freemail, updated 2026-10, wildcard semantics) + disposable
+domains (`disposable-email-domains` npm list or visulima counterpart —
+final pick at implementation, both pure-data, workerd-safe, pinned versions
+per package-versioning rule). The client mirrors the check for UX only —
+the server is the enforcement boundary. Rejection is a polite, explicit
+message ("please use your business email").
+
+**B4. Rate limiting is Cloudflare config, not code.**
+Free-plan rate limiting exists (IP characteristic, 10s period, Block
+action). The user creates one rule in the dashboard:
+`(http.request.uri.path matches "^/api/investors/" and http.request.method eq "POST")`
+→ e.g. 4 requests/10s per IP, block 60s. Documented step-by-step in W5 —
+cannot be applied by the agent (MCP lacks zone scopes).
+Combined with Turnstile on the form (already proven in production on the
+contact page) this covers email-bombing abuse of the request endpoint.
+
+**B5. Sender identity mechanics.** Brevo transactional, same `BREVO_API_KEY`
+already working. Domain `primebrick.dev` authenticated ⇒ any sender address
+at the domain is usable (Brevo doc). `From`/`Bcc`/`Reply-To` all equal the
+chosen identity (Q2). One caveat: Brevo `Bcc` on transactional is a
+supported recipient field — verified against API docs at implementation
+time; fallback is a second send or the lead-notification mail carrying the
+full text.
+
+## Part C — Ops flow for document updates (no agent needed)
+
+1. `investor-docs/` local folder (gitignored) — user drops updated PDFs.
+2. `node scripts/build-investor-bundle.mjs` — validates the set against the
+   manifest, produces `dist-investor/primebrick-investor-pack.zip` +
+   `manifest.json` (pure Node build script — any zip lib, no runtime constraints).
+3. User uploads the individual PDFs + the zip to the R2 bucket via dashboard
+   drag-and-drop (5 clicks, documented with screenshots in the plan comments
+   or repo docs). Files change rarely — manual upload is a feature (no keys
+   on the agent's side), not a bug.
+
+## Part D — Copy deck for `/[lang]/investors` (distilled from the pitch PDFs)
+
+Single page, anchored sections, same visual system as the rest of the site
+(Tailwind, dark, existing Nav/Footer/TopBanner). Section order:
+
+1. **Hero** — "Where business know-how becomes software assets" + sub:
+   seed round open, CTA buttons (Request materials ↓ / Read the thesis ↓).
+2. **The problem** — Rewrite Tax (€20k MVP + €100k rebuild = €120k true
+   cost; "the biggest cost of an MVP is rebuilding it after it succeeds")
+   + Legacy Tax for enterprises + knowledge trapped in projects.
+3. **The answer** — open-source platform (auth/RBAC/audit/AI built in),
+   the Brick as atomic asset, no lock-in.
+4. **The economy** — Studio (revenue day one) → Marketplace (scale) →
+   Cloud (recurring) + the 5-step flywheel.
+5. **Why now** — AI/cloud commoditize production; advantage shifts to
+   knowledge as assets; the missing layer PrimeBrick occupies.
+6. **The round** — €500k seed, open to co-investment; allocation bars
+   (Team 40 / Studio+Bricks 20 / Cloud 15 / BD 15 / Ops 10); 24-month
+   milestone; runway 24–36 mo. (Amount on page: recommended yes — Q4.)
+7. **The team gap** — "Not another architect. A builder of companies."
+   CEO/Founder-in-Residence search, framed as use-of-funds awareness.
+8. **Access form** — the gated CTA (island) + direct email fallback link.
+9. **Footer note** — confidentiality reminder: materials shared under NDA-like
+   courtesy, no redistribution.
+
+Banner replacement copy ×6 (copy A):
+`We're raising our seed round — investors, talk to us →` + translations.
+Banner href switches from contact page to `/[lang]/investors`.
+
+## Part E — Cloudflare hardening layer (W5, user-in-dashboard steps)
+
+| Layer | What | Who |
+|---|---|---|
+| Turnstile | same sitekey/secret as contact form — site-wide validity | already working |
+| Rate limiting rule | `/api/investors/*` POSTs, 4 req/10s/IP, block 60s | user, dashboard (guide in plan) |
+| Bot Fight Mode | optional toggle — evaluate collateral on API paths first | user decision at W5 |
+
+## Part F — RED-spec contracts per wave (end-user behavioral, before implementation)
+
+- **W1 RED**: `/en/` top banner does NOT yet show the seed-round claim linking to `/en/investors`; `/en/investors` is 404 today. Spec = live HTTP assertions + browser render on dev server.
+- **W2 RED**: POSTing a `@gmail.com` address to `/api/investors/access-request` today yields 404 (route missing); vitest units for token round-trip + email classification fail (modules missing).
+- **W3 RED**: `/en/investors/library` 404; verify endpoint 404.
+- **W4 RED**: download endpoint 404/403 for all keys.
+- **W5 prova del 9**: real round trip on production — form submit with test biz email → email in user inbox → click link → library → download PDF bytes match R2 object; gmail rejection visible; rate limit evidence if triggerable.
+
+Test harness question — repo has NO test runner today. Q6 proposes vitest
+pinned, covering endpoint-logic units (token sign/verify constant-time,
+email classification, validation). End-user layer stays live-HTTP/browser
+verification on dev server + production per protocol.
+
+## Part G — OPEN DECISIONS for the PROCEED gate (user decides, never guess)
+
+- **Q0. Gitflow anomaly**: `chore/gitflow-cadence-docs` is an illegal open
+  work branch (local+remote). Options: (a) it is finished → close it properly
+  into develop first; (b) still in progress → investors work waits or the
+  chore branch is renamed/re-scoped; (c) user explains its state. Cannot
+  start `feature/investors-materials` cleanly before this.
+- **Q1. Documents in the pack** — proposed: OnePager v8, Economy-Shorter v2.2,
+  Funding Math v2, Why Now v2, Why Brick Builders Win v1.2, Visionary
+  Entrepreneur v2.2, Enterprise Foundations v1, Business Models v1.
+  **EXCLUDED: `VC - AIC.pdf`** (reads as internal target-VC material — and it
+  extracted empty, likely a scan; confirm exclusion). Any cuts/additions?
+- **Q2. Sender identity**: (a) `michael@primebrick.dev` — founder-personal,
+  recommended for seed-stage investor comms; requires that mailbox to exist
+  in M365; (b) `investors@primebrick.dev` role address; (c) `about@` (already
+  exists for contact form). Confirm mailbox existence.
+- **Q3. Access UX**: magic-link-only (recommended) or also manual token paste?
+- **Q4. €500k amount on the public investors page**: yes (recommended — it is
+  the investor surface) or keep amount inside the gated docs only?
+- **Q5. Document list confirmation** (see Q1) + who produces the final PDFs
+  (they live in OneDrive today — versions must be the final investor-facing ones).
+- **Q6. Test harness**: introduce pinned vitest for endpoint units (recommended)
+  or verify-only via live specs?
+- **Q7. Cookie/TTL parameters**: proposed token+grant TTL 72h, cookie rolling
+  no. Ratify or adjust.
+- **Q8. Production rollout**: after merge to develop, release flow
+  (release/x.y.z → main + tag) required for primebrick.dev deploy — execute in
+  this same workstream or separate decision later?
