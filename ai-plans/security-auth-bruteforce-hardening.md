@@ -61,7 +61,9 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-08 | decision turn — user verdicts verbatim: "DN2 - ok required+allowlist" + design DN3 proposto dall'utente (socket-ip + XFF come group key {ip_socket}:{behalf_of} gated da configrow behind_reverse_proxy + whitelist socket) | DN2 RATIFIED; DN3 RATIFIED con precisioni ingegneristiche ledgered (rightmost-entry single-hop, misconfig fail-safe, normalizzazione IPv6) — la whitelist è il confine di sicurezza, non over-engineering: senza di essa il composite key riapre la falla di frammentazione bucket | § D-new-3 nel piano | restano: valori soglie per classe, fail-open/closed, reward-on-success+shared-IP lato client, alerting Fase 2b |
 
-## Status: 🟠 WIP — TIC-ampliato Turn 2 done + correction turn + decision turn (D-new-1/2/3 ALL RATIFIED) — awaiting remaining decisions (threshold values, fail-open/closed, reward+shared-IP, alerting), then Turn 3 slicing+RED
+| 2026-12-08 | decision round 2 — domande utente riformulate con scenari concreti (user feedback: "devi farmi le domande meglio e che capisca cosa risponderti") + standards research web (NIST 800-63B rev3/rev4, OWASP auth cheat sheet + WSTG + credential stuffing, ARIN case, ionize, mironsoft) | Q-soglie-account RATIFIED baseline OWASP + requisito documentazione prodotto (verbatim enfatico utente); Q-redis-down RATIFIED fail-open; Q-reward RATIFIED account-only-reset — NIST conferma è standard, user aveva fiutato; ricerca valida dual-bucket vs consensus unanime + raffina con escalation-blocks pattern | § DECISION ROUND 2 | UNICA decisione residua per Turn 3: blocco IP fisso vs escalation |
+
+## Status: 🟠 WIP — decision round 2 done: soglie-account/fail-open/reward RATIFIED + requisito doc prodotto — UNICA decisione residua: blocco IP fisso vs escalation, poi Turn 3 slicing+RED
 
 
 ## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08, post-Turn-2)
@@ -92,9 +94,13 @@ Every turn, in this order, NO EXCEPTIONS:
 - threshold model: per traffic CLASS at system-default + E4 tier overrides on the authed surface — NEVER per endpoint (user correction 2026-12-08)
 - terminology: "shared-IP" sempre per esteso — NATS non è nel data path del limiter e non lo sarà mai (user correction 2026-12-08)
 
+- Q-soglie-account ✅ RATIFIED 2026-12-08: OWASP baseline 5/5min→blocco 15min tier default + REQUISITO DOCUMENTAZIONE prodotto (verbatim utente "DOCUMENTARE BENE QUESTA FIGATA, BENE BENE") — deliverable di prima classe, vedi § DECISION ROUND 2
+- Q-redis-down ✅ RATIFIED 2026-12-08: fail-open + security_event (verbatim "ma non cera nemmeno da chiederlo")
+- Q-reward ✅ RATIFIED 2026-12-08: reset solo bucket account mai IP — confermato standard NIST 800-63B (SHOULD), l'utente aveva fiutato che non era una vera scelta
+
 **User decisions PENDING (STOP items — ask before any implementation)**:
-- VALORI concreti delle soglie per classe al livello system-default (points/duration/block per bucket ip e user)
-- fail-open vs fail-closed on Redis-down · reward-on-success yes/no · shared-IP mitigation lato client (corporate Network Address Translation — vedi terminologia) · Fase-2b alerting channel
+- UNICA RIMASTA per Turn 3: blocco IP **fisso** vs **escalation** (1→5→15→60min, decay dopo quiete — pattern NIST-endorsed, risolve shared-IP strutturalmente) — ricerca completa in § DECISION ROUND 2
+- Fase-2b alerting channel: rimandato alla Fase 2b per decisione utente 2026-12-08 (non influenza slicing/RED — i security_event sono emessi comunque sempre)
 
 **Workflow**: wrapper 1-6 every turn (doc receipts in plan → RED end-user spec before implementation → implement → GREEN in-session → prova del 9 on real stack → ledger+commit+push). Divide by turns, stop after each with evidence. Master plan: `fix-open-debt-recent-plans.md` row 5.
 
@@ -565,3 +571,26 @@ Authed surface (Surface-2), `/mcp` transport endpoint (MCP-SDK-bound), entity CR
 
 Il item pendente "NAT/shared-IP" significava **Network Address Translation** — mai il bus NATS. NATS non è nel data path del rate limiter e non lo sarà mai (il data path è Redis+LUA atomico; la propagazione config usa il broadcast `config.changed` esistente, che è infrastruttura ortogonale). Il problema reale: un ufficio di 50 persone esce su internet con **un solo IP pubblico condiviso** (corporate NAT). Se il bucket per-IP è stretto, colleghi legittimi si bloccano a vicenda — es. uno che sbaglia password 5 volte brucia il budget IP di tutto l'ufficio. La decisione pendente è quale mitigazione adottare (candidati: contare solo i fallimenti nel bucket IP; budget IP molto più largo del bucket user; nessuna mitigazione e si accetta il rischio). Interagisce con reward-on-success — vanno decise insieme. **La abbreviatura "NAT" è bandita da questo piano da qui in poi — sempre scritto per esteso.**
 
+
+## DECISION ROUND 2 (2026-12-08) — user verdicts + standards research
+
+### Ratified in this round (verbatim user answers)
+
+- **Q-soglie-account ✅ RATIFIED**: baseline OWASP — 5 tentativi/5min → blocco 15min sul bucket account, tier DEFAULT (override per client-credentials/tenant già ratificato E4). User verbatim: "Baseline OWASP — MA CAZZO POI METTI NEL PIANO ASTRO (ce ne uno) DI DOCUMENTARE BENE QUESTA FIGATA, BENE BENE!!!!" → **REQUISITO DOCUMENTAZIONE RATIFICATO**: la documentazione del sistema di protezione è deliverable di prima classe della campagna (user-guide level, vendibile come capability di prodotto per E4 — il dual-bucket, i tiers, il trust model proxy, il comportamento per l'utente finale: cosa vede quando è bloccato, cosa vedono gli admin). Non un README tecnico: documentazione di prodotto scritta bene. Va in Fase 4/trasversale e nelle acceptance della campagna.
+- **Q-redis-down ✅ RATIFIED**: fail-open + security_event strutturato. User verbatim: "A. ma non cera nemmeno da chiederlo" — fail-open ovvio per l'utente.
+- **Q-reward-on-success ✅ RATIFIED — reset solo bucket account, mai IP**. User: "sarebbe A, ma non ho una vera scelta!" — l'utente ha fiutato correttamente: la ricerca conferma che NON era una vera scelta, è standard di industria. Fonte: **NIST SP 800-63B §5.2.2 / 800-63-4**: "When the subscriber successfully authenticates, the verifier SHOULD disregard any previous failed attempts" (rev-3 aggiunge "for that user from the same IP address"). Il vincolo mai-sul-bucket-IP resta nostro ed è corretto: nessuno standard endossa il reset dei contatori IP, e il laundering attack (un account valido azzera il contatore IP) è reale.
+
+### Standards research receipts (web, 2026-12-08) — per la decisione shared-IP ancora aperta
+
+Fonti lette: OWASP Authentication Cheat Sheet · OWASP WSTG Weak Lockout Mechanism · OWASP Credential Stuffing Prevention Cheat Sheet · NIST SP 800-63B (rev-3 §5.2.2 + rev-4) · mironsoft brute-force protection · ionize login-rate-limit-tuning · ARIN ACSP 2020.16 case study.
+
+1. **Consensus unanime (OWASP/WSTG/NIST)**: il bucket ACCOUNT è la difesa primaria; il conteggio per-IP da solo è insufficiente (botnet/proxy rotation lo eludono) E dannoso (collateral damage shared-IP). Il nostro dual-bucket è esattamente il pattern raccomandato — validazione esterna del design.
+2. **NIST ceiling**: max 100 tentativi consecutivi per account, poi authenticator disabilitato — limiti inferiori esplicitamente permessi ("agencies MAY impose lower limits"). Il nostro 5/15min è molto più stretto del ceiling NIST: legittimo, è una scelta di bilanciamento, non una violazione.
+3. **Anti-lockout-DoS techniques NIST-endorsed** (rev-4 testo verbatim): bot-detection challenge prima dell'autenticazione · **attese crescenti dopo ogni fallimento (30s fino a un'ora)** · risk-based/adaptive. La rev-3 cita anche la whitelist per-account degli IP da cui il subscriber si è autenticato con successo in passato.
+4. **ARIN case study (implementazione reale NIST-aligned)**: CAPTCHA + **periodi di lockout crescenti al crescere dei fallimenti** + notifica al supporto. Pattern produzione reale.
+5. **Industria B2B (ionize)**: enterprise = IP rate più alto proprio per corporate Network Address Translation; account lockout esempio 10 tentativi/30min cooldown (più lasco del nostro 5/15 — ma vale come riferimento, non raccomandazione). Layering multiplo: per-account, per-IP+account combinato, perfino per-ASN.
+6. **NIS2 (direttiva EU)**: non prescrive numeri né meccanismi specifici — prescrive gestione del rischio proporzionata e documentata. Un sistema di throttling documentato + security events strutturati È l'artefatto di compliance che un audit NIS2 vuole trovare — si lega direttamente al requisito documentazione ratificato sopra.
+
+### Sintesi per la decisione shared-IP residua (l'unica ancora aperta)
+
+La ricerca VALIDA il design space già analizzato nel piano (Opzioni A-I) e aggiunge un raffinamento chiave che mancava: l'**escalation dei blocchi IP** (1→5→15→60min al ripetersi delle soglie, con decay dopo quiete) invece del blocco fisso. Razionale: il blocco fisso punisce l'ufficio sempre uguale (15 minuti che sia la prima volta o la decima); l'escalation rende il falso positivo d'ufficio una pausa di un minuto che si auto-risolve, mentre la persistenza dell'attaccante costa esponenzialmente. È il pattern NIST-endorsed ("attese crescenti") applicato ai blocchi — NIENTE sleep in-process (Opzione B resta correttamente respinta: il tar-pit sleep lega connessioni, auto-DoS sotto flood). Il CAPTCHA/Turnstile escalation resta Fase 3 config-gated come già deciso (Opzione D — mai obbligatorio per i deployment on-prem/air-gapped). La decisione utente richiesta: blocco IP **fisso** vs **escalation** — vedi NEXT SESSION block.
