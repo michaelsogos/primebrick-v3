@@ -1408,6 +1408,11 @@ CAMPAIGN CLOSEOUT RECONCILIATION — stato finale:
   debito censito, fuori scope campagna
 La campagna failure-budget è chiusa con tutte le superfici provate live.
 
+### TOC-6d execution ledger — 2026-12-08 (sessione corrente)
+- IC-1 IMPLEMENTATO: census porta permissions end-to-end (laneCatalog + callablePermissions), assertLaneCoherence nel write path create+PATCH (merged-row), rifiuto onesto. Spec lane-coherence-gate 8/8 GREEN, tsc pulito. Commit cfc9b96 pushato.
+- CORREZIONE TIC onesta: IC-2 (originator x no-event) era GIA enforced — jobTriggerShapeIssues nella closed shape contract, entrambe le superfici, zero drift. Il freeze sovrastimava il gap; resta per IC-2 solo la prevenzione editoriale FORM (depends_on).
+- APERTO: (1) prova live HTTP del rifiuto — il wire NATS e envelope-only e il processo di test non ha key provider (by design), serve sessione autenticata contro la flotta; (2) census righe live incoerenti + decisioni utente riga per riga; (3) FORM editorial prevention IC-1+IC-2 (depends_on su run_as / disabilitazione opzioni incoerenti) — la fetta che l utente chiedeva fin dall inizio; (4) decisione IC-3 ancora aperta.
+
 ## TOC-6d — TIC discovery ledger (2026-12-08 sera, rewritten with full evidence after user correction — READ THIS SECTION COLD, it is self-sufficient)
 
 TIC session on D12 write-time prevention. NO implementation authorized.
