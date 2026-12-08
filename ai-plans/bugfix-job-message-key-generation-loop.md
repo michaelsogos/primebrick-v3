@@ -1119,3 +1119,41 @@ GREEN: 79/79 across the 4 governed files; full suite 343 green, only the
 2 pre-existing nav failures remain (user parallel work, untouched). tsc
 clean outside nav. DEFERRED to Turn 4: signed DB patch (compare+sign) +
 meta badges/i18n x7 + prova del 9 live.
+
+### TOC-6a Turn 4 — COMPLETED 2026-12-08 (patch + meta/i18n + prova del 9)
+
+DB: signed patch addcols_job_job_triggers (suspended_at timestamptz +
+suspended_reason text, additive nullable) applied live; i18n patch
+suspension_surface_x7 — 84 rows seeded (12 keys x 7 langs: schedule suspended
+badge, 5 verbatim error badges, trigger fields+hints). Both signed dev-micha-3.
+
+META: suspension-meta.test.ts RED 4/4 -> GREEN — job_schedule status badge
+censuses suspended, job_run error_code censuses the 5 verbatim codes,
+trigger columns visible+immutable. Enforcement caught kind:physical on
+physical columns — fixed per construction rule. service-routes closed-set
+spec updated (same ratified census maintenance, honestly reported).
+
+STANDARDS REPAIR (anomaly — boot gate blocking): failure-budget rewritten
+through DomainService pipeline (JobTriggersService/JobRunsService svc —
+hooks/actor/audit/optimistic-lock), publishTriggerChanged reused (one fnf
+justification), listChainForTrigger added to JobRunsService. The svc pipeline
+surfaced a REAL design catch: assertTriggerShape rejected the system's own
+suspension write — ownership now discriminated by actor (isSystemActor ->
+allowSystemColumns), strict by default for user writes. check-standards:
+clean. Suite: 346 green, only 2 pre-existing nav failures.
+
+PROVA DEL 9 (live stack, DB end-user truth): fixture row inserted dispatched
+aged 6min on e2e trigger 01a1efb3 (event-only, run_as system -> the real
+crm.emit_fake_event production failure mode). The LIVE sweeper flipped it
+lost/DISPATCH_TIMEOUT, the budget evaluated the chain (5+ consecutive),
+trigger now reads suspended_at=2026-12-08 13:32:48Z suspended_reason=
+'transient:DISPATCH_TIMEOUT' updated_by='system:failure-budget' — exact
+composite <class>:<code>, system actor through the audit pipeline, no
+disarm on event-only (spec-conformant). Trigger left suspended deliberately:
+the user can see the badge live in the triggers list.
+
+NOTE: job-handler process on :3006 is a dev-hot zombie (untracked, started
+by this session's restart attempt) — healthy and serving; state-file
+management to be reconciled on next dev-stack pass. docs/user-guide/
+generated/job_triggers.mdx regenerated diff left uncommitted (make-docs
+workflow is a separate concern).
