@@ -114,7 +114,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
 | 19 | Open decision — terminal dead-owner tombstones (fired/expired rows whose owner is deleted) | ⏳ user decision pending | — | TOC-3 deliberately dropped only non-terminal rows. Tombstones are inert history, but mirror doctrine says a row nobody can operate should not exist. User decides: drop them too (small reconcile extension) or accept as correct-by-design. |
 | 20 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | **CAMPAIGN CLOSURE RULE (user mandate): the campaign is NOT closed until every debt row in this table is either ✅ done or explicitly depenned by user decision. Parked footnotes are forbidden — every discovered defect enters this table as a numbered row immediately.** |
-| 21 | TOC-8 — callable-catalog boot-order race: no reconciliation after missed registration | 🟡 mechanism proven — fix direction = user decision | 2026-12-08 | CORRECTED framing (was "runtime/registry incoherence"): the catalog is in-memory, fed by cold census at boot + register/unregister broadcasts, with NO periodic reconcile, NO retry, and a lazy re-fetch that only fires when the catalog is totally empty. Proven timeline 2026-12-08: 21:20:33 watch-reload restarts JH+emailsender in parallel; JH census fetch and lifecycle subscription both miss emailsender's registration (±100ms race); catalog lacks `emailsender.send` for ~6min while emailsender is online and heartbeating; writes falsely rejected (my 21:25 RED); accidental re-registration at 21:26:50 heals it. In production the same hole opens when JH boots while another service is mid-deploy. No longer blocks IC-1 (proof GREEN 21:58) but the defect is real. User decision: (a) negative-lookup census re-fetch before rejecting an unknown subject — heals exactly at the decision point; (b) periodic reconciliation; (c) accept. |
+| 21 | TOC-8 — callable-catalog boot-order race | ✅ DONE 2026-12-08 | user direction (a) implemented: negative-lookup re-fetch, exactly one per lookup, no double/no loop — us-v3 commit 8e055ca. Spec catalog-negative-lookup 7/7 GREEN (heal/no-double/zero-cost-positive/cold-start-no-double/emit-symmetry); full suite 384 passed, only pre-existing nav-declaration artifacts fail; prova del 9 live: mapper-viewer lane spec GREEN on restarted job-handler with new code. Note: dev-hot reload crashed mid-edit-sequence (half-applied imports) — restarted via dev-stack.mjs, boot clean |
 
 ---
 
@@ -1545,6 +1545,32 @@ numbered blocker in the task table. The persistent spec intentionally remains
 RED as the regression oracle; it must turn GREEN only after the upstream
 catalog defect is fixed and the same browser-authenticated HTTP path reaches
 the lane gate.
+
+### TOC-8 Turn 2 — negative-lookup re-fetch implementation (2026-12-08T22:10Z)
+
+User decision ratified verbatim: **"a, ma non double o loop retry"** — option (a)
+negative-lookup census re-fetch, exactly ONE re-fetch per lookup, never a
+second, never a loop.
+
+DOC RECEIPTS for this turn:
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-us-v3/docs/ai/workflow.md:175-191` | definitive tests only; empirical or nothing; RED before implementation | the spec encodes the heal/no-double/no-loop contract before any catalog edit |
+| `primebrick-us-v3/job-handler/src/services/callable-catalog.ts:1-16` (header) | catalog self-heals on every registration; census fetch is the cold-start backstop | the fix restores the header's own intent where the boot race defeats it |
+| `primebrick-us-v3/job-handler/src/services/callable-catalog.ts` (`catalogEntries` lazy backstop comment) | "Lazy backstop for callers that race the boot-time census fetch" — but it only fires when totally empty | the defect proven in Turn 1 lives exactly in the partial-catalog case the backstop cannot see |
+| `primebrick-us-v3/job-handler/src/modules/jobs/jobs.service.ts:45-77` | write-path rejection of unknown callable/emit subjects is the designed gate | the re-fetch must happen at exactly this decision point, not in a background loop |
+| user msg 2026-12-08 | "a, ma non double o loop retry" | one re-fetch budget per lookup, verified by fetch-count assertions in the spec |
+
+END-USER CONTRACT encoded RED (`job-handler/src/__tests__/catalog-negative-lookup.test.ts`):
+1. boot-miss heals: catalog booted without `emailsender.send`, census later
+   includes it → the subject resolves TRUE at lookup time, exactly one extra fetch;
+2. genuinely-unknown subject → FALSE after exactly one re-fetch — fetch counter
+   proves no double, no loop;
+3. positive lookup on a warm catalog costs ZERO fetches;
+4. cold-start lookup of a still-unknown subject does NOT double-fetch (the boot
+   census already answered — one fetch total);
+5. emit-side coverage (`emitSubjectKnown`) heals symmetrically, wildcard-aware.
 
 ### Turn 1 correction — the user replicated the write and it worked (2026-12-08T21:58Z)
 
