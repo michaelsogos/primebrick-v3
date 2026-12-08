@@ -57,8 +57,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-08 | Turn 2 — lettura `sdk/src/http/rpc-router.ts:356-572` completa | la chain è hardcoded auth→session→RBAC→mfa→body→handler; NESSUN hook middlewares[] per design; estensione solo via campi dichiarati baked-in (precedenti streaming/rawBody/mfa/entity_op) | `rpc-router.ts:404-521,92-126` | seam rate-limit = nuovo campo `traffic` + nuovo stadio baked-in dentro la factory — unica risposta coerente con la dottrina |
 | 2026-12-08 | Turn 2 — lettura migration anatomy: `job-handler/src/service-routes.ts:23-42` + `actions-route.ts` + us-v3 AGENTS.md rule 11 | target shape = makeServiceRoutes one-declaration (routes+spec anti-drift), RpcRoute[] a /api/v1/actions/:action, createMicroservice brand-enforced; job-handler-standard-migration.md è nav FE, non HTTP arch — receipt corretto | file citati | design migrazione in § MIGRATION DESIGN |
 | 2026-12-08 | Turn 2 — design scope-5 scritto | adapter Express-carrier (RouteHandler node-types compatibili), estensione SDK `traffic` field + chain stage pre-auth, tabella migrazione per-route P1-P25, 3 nuove decisioni utente surfaced (D-new-1/2/3) | § MIGRATION DESIGN | Turn 3 = decisioni utente + RED spec delle slice di migrazione |
+| 2026-12-08 | correction turn — user feedback verbatim: "DN1 - adapter", "DN2/DN3 non ho capito", "non abbiamo mai parlato di coinvolgere nat nel rate limiter, anzi il contrario", "le soglie sono per api credentials e default non per endpoint" | (a) D-new-1 RATIFIED adapter; (b) DN2/DN3 riscritte in linguaggio piano nel piano; (c) DRIFT MIO corretto: "thresholds per endpoint" era residuo pre-ratifica E4 propagato senza ri-validazione — corretto in per-classe+tiers E4 in 3 punti del piano (incluse 2 righe migration table che implicavano tuning per-endpoint); (d) equivoco terminologico risolto: "NAT" significava Network Address Translation (ufficio con IP pubblico condiviso), MAI il bus NATS — abbreviatura bandita | user msg 2026-12-08 + edit questo piano | root cause onesta: pending-item ereditato dal NEXT block pre-ratifica senza challenge contro E1-E7 — regola: ogni pending item propagato va ri-validato contro i constraint ratificati |
 
-## Status: 🟠 WIP — TIC-ampliato Turn 2 done (census C6-C7 + KEY QUESTION + migration design ledgered) — awaiting user decisions D-new-1/2/3 + pending pre-TOC STOP items, then Turn 3
+## Status: 🟠 WIP — TIC-ampliato Turn 2 done + correction turn (D-new-1 ratified adapter, DN2/DN3 clarified, drift thresholds corretto) — awaiting user decisions D-new-2/3 + pending pre-TOC STOP items, then Turn 3
 
 
 ## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08, post-Turn-2)
@@ -83,12 +84,15 @@ Every turn, in this order, NO EXCEPTIONS:
 - C1 scope correction: mcp/oauth-token+dcr are IN the Fase-1 surface
 - rate-limiter-flexible@11.5.0 pinned (NOT express-rate-limit — no Express dependency; Redis+LUA atomic server-side); fail-open-vs-closed is a STOP item
 - Bun migration does NOT gate this work (runtime-agnostic by construction)
+- D-new-1 ✅ RATIFIED 2026-12-08 (verbatim "DN1 - adapter"): Express-carrier adapter, no full createMicroservice migration
+- threshold model: per traffic CLASS at system-default + E4 tier overrides on the authed surface — NEVER per endpoint (user correction 2026-12-08)
+- terminology: "shared-IP" sempre per esteso — NATS non è nel data path del limiter e non lo sarà mai (user correction 2026-12-08)
 
-**User decisions PENDING (STOP items — ask before any implementation)**:
-- NEW D-new-1: Express-carrier adapter ratification (vs full createMicroservice migration) — recommendation: adapter
-- NEW D-new-2: `user_key` mandatory on credentialed auth-public routes — recommendation: yes + lint allowlist for ip-only routes
-- NEW D-new-3: x-forwarded-for trust model (socket-ip default + configrow trusted-proxy) — needs design + deployment note
-- concrete thresholds per endpoint · fail-open vs fail-closed on Redis-down · reward-on-success yes/no · NAT/shared-IP mitigation thresholds · Fase-2b alerting channel
+**User decisions PENDING (STOP items — ask before any implementation)** — plain-language text of each is in § Open design decisions below:
+- D-new-2: `user_key` obbligatorio a construction-time sulle route pubbliche credenziate — recommendation: yes + allowlist esplicita per le intrinsecamente ip-only
+- D-new-3: trust model x-forwarded-for — socket-ip default + config rows trusted-proxy + nota deployment
+- VALORI concreti delle soglie per classe al livello system-default (points/duration/block per bucket ip e user)
+- fail-open vs fail-closed on Redis-down · reward-on-success yes/no · shared-IP mitigation (ufficio dietro Network Address Translation — vedi terminologia) · Fase-2b alerting channel
 
 **Workflow**: wrapper 1-6 every turn (doc receipts in plan → RED end-user spec before implementation → implement → GREEN in-session → prova del 9 on real stack → ledger+commit+push). Divide by turns, stop after each with evidence. Master plan: `fix-open-debt-recent-plans.md` row 5.
 
@@ -514,15 +518,15 @@ be src/controllers/http/auth/auth-public.routes.ts  (NEW — RpcRoute[] table)
   P5/6 webauthn signin begin/finish  auth:"public"  traffic user_key challenge-bound
   P7/8 mfa/verify + challenge/refresh auth:"public" traffic user_key challenge-token-bound (per design decision 3 already in plan)
   P9-12 welcome ×4                   auth:"public"  traffic user_key token/email-bound
-  P13 login-alert                    auth:"public"  traffic:{class:"auth-public"}  (no user key — ip-only)
-  P3/4 logout, auth/config           auth:"public"  traffic:{class:"auth-public"}  (same bucket family, cheaper cost class — threshold calibration in TOC)
-  P14/15 password-policy, translations/public  auth:"public" traffic:{class:"auth-public"} — same
+  P13 login-alert                    auth:"public"  traffic:{class:"auth-public"}  (no user key — ip-only, allowlist D-new-2)
+  P3/4 logout, auth/config           auth:"public"  traffic:{class:"auth-public"}  (same class — la calibrazione è per CLASSE, mai per endpoint: E4)
+  P14/15 password-policy, translations/public  auth:"public" traffic:{class:"auth-public"} — same class
 be src/controllers/http/mcp/oauth-public.routes.ts  (NEW)
   P20/21 dcr register+delete         auth:"public"  traffic user_key client_id-bound where present
-  P22/23 authorize+callback          auth:"public"  ip-only
+  P22/23 authorize+callback          auth:"public"  ip-only (allowlist D-new-2)
   P24 token                          auth:"public"  user_key client_id-bound  ← client_secret brute-force bucket
-  P18/19 well-known ×2               auth:"public"  cheap-class
-  P16/17 openapi ×2                  auth:"public"  traffic:{class:"auth-public"} — aggregated gets STRICTER ip budget (cost-amplifying)
+  P18/19 well-known ×2               auth:"public"  same class
+  P16/17 openapi ×2                  auth:"public"  traffic:{class:"auth-public"} — aggregated è cost-amplificante: se la calibrazione per-classe in TOC mostrerà che il budget auth-public è troppo largo per questo costo, la risposta è una sotto-classe dichiarata nel closed-union, MAI tuning per-endpoint
   P25 health                         auth:"public"  traffic:{class:"exempt", exempt_reason:"probe — orchestrator polling (k8s/compose healthcheck), machine-consumed, no business cost"}
 ```
 
@@ -534,8 +538,13 @@ Authed surface (Surface-2), `/mcp` transport endpoint (MCP-SDK-bound), entity CR
 
 #### Open design decisions surfaced by Turn 2 — USER DECISIONS REQUIRED (add to pending STOP items)
 
-- **D-new-1: Express-carrier adapter ratification** — the design keeps Express as the transport carrier and mounts SDK factory output through the thin adapter, vs the alternative of a full createMicroservice migration of the BE (huge, MCP-SDK Express-bound anyway). Recommendation: adapter — zero closed-set divergence, incremental, honest. Ratify or redirect.
-- **D-new-2: `user_key` mandatory vs optional on auth-public** — should construction REQUIRE a user_key extractor on auth-public routes that carry credentials (login/mfa/welcome/token), making ip-only a deliberate narrow choice? Recommendation: yes for credentialed routes, with a lint-level allowlist for inherently ip-only ones (login-alert, well-known, authorize).
-- **D-new-3: x-forwarded-for trust** — already flagged in plan § design decisions: today `x-forwarded-for` is trusted unvalidated (`auth-session.router.ts` usage) — keying material must come from socket ip unless a configured trusted-proxy count/allowlist exists. Needs a config row design + deployment doc note. Include in TOC scope.
-- Previously pending (unchanged): thresholds per endpoint · fail-open vs fail-closed · reward-on-success · NAT/shared-IP · Fase-2b alerting channel.
+- **D-new-1: Express-carrier adapter ratification** — ✅ **RATIFIED by user 2026-12-08 (verbatim: "DN1 - adapter")**. The design keeps Express as the transport carrier and mounts SDK factory output through the thin adapter. Full createMicroservice migration of the BE is rejected (MCP-SDK Express-bound anyway).
+- **D-new-2: `user_key` mandatory vs optional on auth-public** — plain-language explanation (user asked 2026-12-08): il rate limiter conta i tentativi in due bucket indipendenti (OWASP dual-bucket): uno chiavato sull'**IP** chiamante, uno chiavato sullo **username** che si sta provando. Perché il secondo esista, la factory deve sapere DOVE leggere lo username nella richiesta (nel body del login c'è `body.username`) — `user_key` è l'estrattore dichiarato nella route. La domanda: deve essere **obbligatorio a construction-time** sulle route che trasportano credenziali? Se no, uno sviluppatore futuro che aggiunge una route pubblica credenziata può dimenticarlo e la protezione per-username muore in silenzio (proprio il failure mode che E6 vieta). Le route intrinsecamente ip-only (login-alert, well-known — non c'è username da estrarre) starebbero in un'allowlist esplicita e visibile. Recommendation: yes, mandatory + allowlist.
+- **D-new-3: x-forwarded-for trust** — plain-language explanation (user asked 2026-12-08): `X-Forwarded-For` è un header che il client stesso può scrivere — l'attaccante lo controlla. Oggi il BE legge l'IP del chiamante da quell'header **senza validare chi lo ha scritto**. Se il bucket per-IP si chiava su quel valore, l'attaccante lo cambia a ogni richiesta → ogni richiesta sembra un IP diverso → il bucket non si riempie mai → **la protezione per-IP evapora**. Soluzione standard industria: la chiave è l'IP del **socket TCP** (non falsificabile senza possedere la rete), e l'header forwarded è fidato SOLO quando la richiesta transita da un proxy dichiarato in configurazione (il nostro nginx/Cloudflare in produzione). Decisione: adottare questo modello + config rows per trusted proxies + nota nella deployment guide (Fase 4).
+- **Threshold framing CORRECTED per user 2026-12-08** — le soglie sono per **classe di traffico** (auth-public/authed/internal/webhook) al livello **system-default** in `config_entries`, con override gerarchici E4 (client-credentials → tenant → default) sulla superficie autenticata. **MAI per endpoint** — la dicitura "per endpoint" era un residuo pre-ratifica E4 propagato per errore (vedi ledger 2026-12-08 correction turn). La decisione pendente vera: i **VALORI concreti** (punti/finestra/blocco) di ciascuna classe al livello default.
+- fail-open vs fail-closed on Redis-down · reward-on-success yes/no · shared-IP mitigation (vedi sotto) · Fase-2b alerting channel.
+
+#### Terminology correction — "shared-IP", NOT NATS (user correction 2026-12-08, verbatim: "non abbiamo mai parlato di coinvolgere nat nel rate limiter, anzi il contrario")
+
+Il item pendente "NAT/shared-IP" significava **Network Address Translation** — mai il bus NATS. NATS non è nel data path del rate limiter e non lo sarà mai (il data path è Redis+LUA atomico; la propagazione config usa il broadcast `config.changed` esistente, che è infrastruttura ortogonale). Il problema reale: un ufficio di 50 persone esce su internet con **un solo IP pubblico condiviso** (corporate NAT). Se il bucket per-IP è stretto, colleghi legittimi si bloccano a vicenda — es. uno che sbaglia password 5 volte brucia il budget IP di tutto l'ufficio. La decisione pendente è quale mitigazione adottare (candidati: contare solo i fallimenti nel bucket IP; budget IP molto più largo del bucket user; nessuna mitigazione e si accetta il rischio). Interagisce con reward-on-success — vanno decise insieme. **La abbreviatura "NAT" è bandita da questo piano da qui in poi — sempre scritto per esteso.**
 
