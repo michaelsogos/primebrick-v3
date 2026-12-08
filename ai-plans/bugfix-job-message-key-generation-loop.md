@@ -110,7 +110,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 14 | TOC-4 — execute explicitly approved residue cleanup | ⬜ cancelled | 2026-12-07 | Moot: no manual cleanup needed — the shipped reconcile semantics already performed it. Cancelled by design outcome, not silently dropped. |
 | 15 | TIC-5 — rotation-safe schedule payload architecture | ✅ analysis complete | 2026-12-07 | All probes closed; fork B recommended; user decisions D1/D2/D3 pending; zero implementation. |
 | 16 | TOC-5a/5b/… — rotation-safe implementation slices | ⏳ not done | — | Rows intentionally undefined until TIC-5 completes; no guessing. |
-| 17 | TIC/TOC-6 — SDK nats-client defect cluster (debt rows parked in TIC-1, promoted to numbered unit per user mandate) | ⏳ not done | — | (a) Redis lease never released on transient failure — `dedupeAcquired` shadowed redeclaration; (b) malformed non-JSON plaintext bypasses typed rejection → can still nak-loop; (c) `redelivery_count` semantics wrong (delivery count from 1; 3,391 legacy rows affected). Same file, same failure family — one cohesive unit. |
+| 17 | TIC-6 — SDK nats-client defect cluster | ✅ TIC DONE 2026-12-08 — all three claims re-verified empirically, see TIC-6 section; TOC pending user go | user was right: partial work existed (hoist comment) but defeated; verdicts: (a) lease shadow TRUE — static irrefutable; (b) plaintext bypass TRUE — runtime-proven; (c) redelivery_count TRUE and WORSE — wrong-stream semantics, not just off-by-one |
 | 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
 | 19 | Open decision — terminal dead-owner tombstones (fired/expired rows whose owner is deleted) | ⏳ user decision pending | — | TOC-3 deliberately dropped only non-terminal rows. Tombstones are inert history, but mirror doctrine says a row nobody can operate should not exist. User decides: drop them too (small reconcile extension) or accept as correct-by-design. |
 | 20 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | **CAMPAIGN CLOSURE RULE (user mandate): the campaign is NOT closed until every debt row in this table is either ✅ done or explicitly depenned by user decision. Parked footnotes are forbidden — every discovered defect enters this table as a numbered row immediately.** |
@@ -1546,7 +1546,33 @@ RED as the regression oracle; it must turn GREEN only after the upstream
 catalog defect is fixed and the same browser-authenticated HTTP path reaches
 the lane gate.
 
-### TOC-8 Turn 2 — negative-lookup re-fetch implementation (2026-12-08T22:10Z)
+### TIC-6 — empirical re-verification of the SDK nats-client defect cluster (2026-12-08)
+
+User mandate: verify whether the three parked defects are still true and HOW — suspicion of partial prior work, confirmed correct.
+
+### (a) Redis lease shadow — STILL TRUE (static irrefutable) + impact re-assessed
+
+- `nats-client.ts:650` hoists `let dedupeAcquired = false` above the try WITH a comment proving prior partial work ("the catch path releases the lease … both must be visible in either block") — the user remembered correctly.
+- BUT `nats-client.ts:807` redeclares `let dedupeAcquired = false` INSIDE the try. Every assignment (line 822 set-true, heartbeat 832, terminal release 870, DONE write 892) binds the INNER; the outer-catch release (~903) reads the OUTER — always false — **the failure-path release has never fired, not once**.
+- IMPACT CORRECTION (honest re-assessment vs original framing): the lease is PX-30s self-expiring — no message loss. Real blast radius is double: (i) up to ~30-60s added redelivery latency per transient failure; (ii) **delivery-budget burn** — the defer-nak at line 819 consumes a maxDeliver attempt WITHOUT processing, so each transient failure effectively costs two attempts of the exhaustion budget.
+- Enforcement note: no lint rule caught the shadow (no-shadow absent/off) — decision candidate at TOC time.
+
+### (b) malformed non-JSON plaintext — STILL TRUE (runtime-proven in-session)
+
+- tsx probe against the real codec: raw garbage / truncated json / plain string → all throw raw `SyntaxError`, typed rejection FALSE; valid-JSON plaintext control → correctly typed `MessagePlaintextRejectedError`.
+- Chain: `message-codec.ts:67` extJsonParse before isEnvelope (raw throw) → consumer classification `nats-client.ts:725` instanceof-checks only the two typed errors → raw error falls to the bottom: mislabeled `MESSAGE_DECRYPT_FAILED` result + rethrow → outer nak → deterministic poison nak-loops until exhaustion, misattributed.
+- TOC-1 did rewrite the decode loop (Dec-7) but only the key-unknown path — plaintext ordering untouched. User memory correct again.
+
+### (c) redelivery_count — STILL TRUE and WORSE than framed (DB + wire + consumer-chain proof)
+
+- Surface fact confirmed: `nats-client.ts:844` `redeliveryCount: m.info.deliveryCount` — deliveryCount starts at 1, so even first deliveries read as one redelivery.
+- DEEPER DEFECT found this TIC: run-recorder (`run-recorder.ts:280/294`) reads `meta.info?.redeliveryCount` **of the RESULT-message consumption on jobs.result.>** — not the fire stream. The fire's delivery count exists only in transport metadata at the jobs.due consumer and never enters the result contract (publishJobResultMessage payload/headers carry no delivery field). So the column shown to users in the run sheet (job.meta.ts:461, default_visible!) measures the wrong stream entirely.
+- DB today: 3,535 rows at exactly 1 (UP from 3,391 on Dec-7 — defect actively accruing), 1 row at 5, 114 null.
+- TOC design will need a user-visible semantic decision: (i) carry fire delivery-count into the result contract (SDK + wire change), (ii) off-by-one relabel only, (iii) drop the column. NOT decided here.
+
+VERDICT: all three defects real, current, and now precisely characterized. No implementation this turn — TIC only. TOC-6 spec-first implementation awaits user go.
+
+## TOC-8 Turn 2 — negative-lookup re-fetch implementation (2026-12-08T22:10Z)
 
 User decision ratified verbatim: **"a, ma non double o loop retry"** — option (a)
 negative-lookup census re-fetch, exactly ONE re-fetch per lookup, never a
