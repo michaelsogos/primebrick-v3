@@ -1001,3 +1001,46 @@ writes user-owned state. No parallel machinery — every path reuses the existin
 gates/materialize/action surface. The rotation reseal (TIC-5 forks) stays a
 separate open decision — suspension makes rotation damage finite and visible,
 it does not cure it.
+
+## TOC-6a TURN 1 opened (2026-12-08) — restore matrix cells ratified ALL-A + doc receipts
+
+USER RATIFICATION: all three open restore cells = A (auto-restore on service
+re-registration for job-fault user-owned, platform/crypto, and job-fault
+module-owned in addition to contract-change). Matrix is now fully closed.
+
+DOC RECEIPTS (fresh reads this turn): workflow.md:9-15 (re-read obligation) ·
+workflow.md:35-59 (doc deep-dive gate — docs first, doc-vs-plan conflict stops) ·
+workflow.md:102-125 (TIC empirical — TOC zero discovery) · workflow.md:127-149
+(tests are deliverables — final specs from first write) · workflow.md:170-201
+(per-turn discipline: empirical or nothing, anomalies STOP, no workarounds) ·
+db-patches.md:1-50 (db-meta model — new patch file, sign MANIFEST, never edit
+shipped; per-schema registry; rule 6 — no soft-delete in patches) ·
+job-handler index.mdx:90-125 (mirror vocabulary + semantics — doc to sync at close) ·
+index.mdx:133-145 (HTTP action surface) · run-recorder.ts:130-300 (terminal write
+paths: correlateRun/recordDirectRun/sweepLost — the hook points) ·
+jobs.service.ts:240-520 (patchRow surface on all three services) ·
+triggers-engine.ts:266-401 (pause gates = the suspended insertion pattern) ·
+job.meta.ts:12-29/:230-245/:374-435 (badge vocabulary structure — V/F/H helpers,
+i18n entities_ns contract).
+
+TURN-1 SCOPE: definitive RED specs for TOC-6a, executed RED. Zero implementation.
+
+### TOC-6a TURN 1 evidence — RED executed (2026-12-08)
+
+RED signature (all implementation-shaped, zero pre-existing damage — 60/60 prior
+tests green): failure-budget.test.ts — import failure (module absent): 10 spec
+sospensione/classificazione · run-recorder — 3 spec: AUTH_USER_CONTEXT_MISSING
+normalizzato a EXECUTION_ERROR oggi (GAP-1 provato nel fallimento), hook budget
+assente su terminal failure e su lost-sweep · trigger-shape — 2 spec: colonne
+suspended accettate in scrittura utente oggi (buco provato) · triggers-engine —
+3 spec: trigger con suspended_at ARMANO e DISPATCHANO oggi (il gate non esiste —
+prova empirica che il boot ri-armerebbe un sospeso).
+
+DESIGN REFINEMENT ledgered for user visibility: event-only suppression records
+NO per-event audit rows — events are unbounded streams and a skipped row per
+event would itself be a resource flood (the exact problem D2 defends against).
+The audit is the suspended badge + the 5-failure run chain + a warn log. The
+due-lane gate keeps its skipped rows (bounded queue). Deviation from freeze
+wording, faithful to freeze intent — flagged, not hidden.
+
+RED specs committed as deliverables. Next: implementation (turn 2).
