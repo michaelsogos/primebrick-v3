@@ -1169,3 +1169,7 @@ CLOSURE: row 20 ✅ closed end-user — FE `8828fe99`. No FE source edits this t
 ## Rows 2-6 reconciliation (2026-12-08) — archive audit
 
 Original TOC rows superseded by wave decomposition rows 7-20 (all closed end-user). Rows 2/4/5 ✅ done. Rows 3/6 🟡 partial: their genuine residual is exactly row 16 scope (w4g legacy specs/docs reconciliation — `nav-derive-crm` flat-sidebar assumptions, `app-shell.mdx`). Plan STAYS OPEN on rows 16/17.
+
+## Row 16/17 empirical audit (2026-12-08)
+
+ROW 16 narrows empirically: `nav-derive-crm`/`derive-crm` = ZERO matches in the whole fe-v3 repo (src+tests) — the legacy flat-sidebar seam and every spec/doc reference to it are already gone (absorbed de facto by the wave's spec rewrites). `app-shell.mdx` already documents the Finder cascade (:108) — NOT flat-stale. CONFIRMED residual doc gap: the recursive sidebar sub-nav surface (w4e `{L1}/{L2}` context model) is undocumented in app-shell.mdx. Row 16 scope reduces to: doc-gap audit of app-shell.mdx + final sweep confirmation. ROW 17 unchanged: blocked — diagnostic spec GREEN, bug not reproducible under tested conditions; needs user reproduction.
