@@ -220,3 +220,34 @@ Niente CAPTCHA, niente MFA policy change, niente modifica lockout Casdoor, nient
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## USER-RATIFIED DESIGN EVIDENCE — 2026-12-08 session (validation dialog, verbatim decisions)
+
+### E1. TWO-SURFACE SEPARATION (ratified — organizing principle)
+
+- **Surface 1 — public auth** (Fase 1 scope): login/refresh/mfa/welcome/passkey. Pre-authentication: NO identity, NO tenant, keys are username+IP only. Fixed paths, no path params. Tiering impossible by construction pre-auth — system default is the only possible policy.
+- **Surface 2 — authenticated API** (entity CRUD/RPC/MCP — former "Fase 2-security" expansion): post-authentication, identity resolved (user+tenant or api_key). This is where per-identity keying, FE-burst tolerance and commercial tiering live. DO NOT fuse the two surfaces in one middleware with one keying — strict where it must be generous (FE burst) and blind where it must see (uuid scan) is the classic failure mode.
+
+### E2. ROUTE-PATTERN KEYING (ratified — critical correctness rule)
+
+The rate-limit key is the route PATTERN, never the concrete path: `/entities/customer/:id` aggregates all scans; uuid-bearing concrete paths as keys = invisible enumeration (each call a distinct key). Query strings never in keys. The pattern is available at composition time (factory-produced routes declare it) — enforcement by construction, no regex extraction. User-originated insight, 2026-12-08.
+
+### E3. FE BURST vs EXTERNAL LOOP (ratified — calibration principle)
+
+FE mounts pages with 4+ parallel calls (meta/entity/...) — legitimate burst, terminates. External clients loop targeted calls — sustained volume. The distinguishing signal is DURATION not burst: authenticated surface keys per-identity with generous short-window + burst tolerance; the window catches the 4000-call loop, never the 4-call mount.
+
+### E4. TIERING AS SELLABLE FEATURE (ratified — business framing)
+
+Rate limiting is a commercial element: resolution hierarchy `client-credentials override → tenant override → system default (config_entries)`. Keyed on resolved identity (api_key id for shield/MCP clients — client credentials IS a user with its token). Overrides are tenant/commercial data — probably NOT config_entries (global system config) but tenant-owned tables; decision deferred to Fase-2 TIC.
+
+### E5. ARCH-FIRST DIRECTIVE (ratified — mandatory sequencing)
+
+Do NOT build the rate limiter on the as-is BE auth routers: they predate the meta-decl/entity-decoration/autowired architecture (chain migration JH PoC → CRM → AI → ES → WH → BE has not reached BE). Building on as-is = instant stupid debt. MANDATORY for Fase 1: FIRST bring the censused Fase-1 auth routes into the new architecture (scoped to ONLY the empirically censused impacted paths — NOT the whole BE), THEN implement the middleware on the corrected wiring. This migration is propedeutic: Fase 2 reuses the same middleware extended to the authed scenario — DRY by construction from day one. Documentation must let a DEV opt-out or configure per-route.
+
+### E6. UNIFIED-BY-CONSTRUCTION VISION (user question — answer ratified in design)
+
+User proposal: the rate limiter goes on EVERYTHING by construction; Fase 1 and Fase 2 conceptually merge; internal logic determines behavior. Verdict: CORRECT vision — the middleware is a construction-time default with declared config/opt-out per route (same shape as auth/permissions in registerRoutes: absence of declaration = default applies, never absent protection). Exemptions are explicit declarations, not missing wiring.
+
+### E7. OPEN CENSUS QUESTION — internal HTTP routes
+
+User question pending empirical answer: is there a precise class of routes that cannot go under rate-limit? Internal non-exposed HTTP routes for microservice management/orchestration exist — WHY weren't they converted to NATS? Census + classification required in TIC before the unified middleware design. Working hypothesis (to verify): health/probe endpoints are the only legitimate exemption class (orchestrator polling, tight intervals, machine-consumed); webhook ingress needs per-source-key limiting not exemption; shield-authenticated internal routes still deserve generous per-client-key limiting (compromised-key/buggy-loop protection) unless the answer is "convert to NATS".
