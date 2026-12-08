@@ -63,7 +63,9 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-08 | decision round 2 — domande utente riformulate con scenari concreti (user feedback: "devi farmi le domande meglio e che capisca cosa risponderti") + standards research web (NIST 800-63B rev3/rev4, OWASP auth cheat sheet + WSTG + credential stuffing, ARIN case, ionize, mironsoft) | Q-soglie-account RATIFIED baseline OWASP + requisito documentazione prodotto (verbatim enfatico utente); Q-redis-down RATIFIED fail-open; Q-reward RATIFIED account-only-reset — NIST conferma è standard, user aveva fiutato; ricerca valida dual-bucket vs consensus unanime + raffina con escalation-blocks pattern | § DECISION ROUND 2 | UNICA decisione residua per Turn 3: blocco IP fisso vs escalation |
 
-## Status: 🟠 WIP — decision round 2 done: soglie-account/fail-open/reward RATIFIED + requisito doc prodotto — UNICA decisione residua: blocco IP fisso vs escalation, poi Turn 3 slicing+RED
+| 2026-12-08 | decision round 2 FINAL — user verdict: "Escalation 1→5→15→60" | blocco IP a escalation RATIFIED: 1→5→15→60min al ripetersi dei superamenti soglia, decay a traffico pulito, budget base generoso 50/5min — shared-IP risolto strutturalmente, pattern NIST-endorsed | § DECISION ROUND 2 | **TUTTE le decisioni utente CHIUSE** — Turn 3 (slicing + RED spec) sbloccato, attende solo PROCEED esplicito |
+
+## Status: 🟠 WIP — ALL USER DECISIONS RATIFIED — Turn 3 (slicing migrazione + RED specs) pronto, awaiting explicit PROCEED
 
 
 ## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08, post-Turn-2)
@@ -99,8 +101,10 @@ Every turn, in this order, NO EXCEPTIONS:
 - Q-reward ✅ RATIFIED 2026-12-08: reset solo bucket account mai IP — confermato standard NIST 800-63B (SHOULD), l'utente aveva fiutato che non era una vera scelta
 
 **User decisions PENDING (STOP items — ask before any implementation)**:
-- UNICA RIMASTA per Turn 3: blocco IP **fisso** vs **escalation** (1→5→15→60min, decay dopo quiete — pattern NIST-endorsed, risolve shared-IP strutturalmente) — ricerca completa in § DECISION ROUND 2
+- Q-blocco-IP ✅ RATIFIED 2026-12-08: **escalation 1→5→15→60min** al ripetersi dei superamenti, decay a traffico pulito, budget base generoso 50/5min — shared-IP risolto strutturalmente (ufficio: pausa di un minuto auto-risolvibile; attaccante: costo esponenziale); penalty-level key per IP in Redis, NIENTE sleep in-process
 - Fase-2b alerting channel: rimandato alla Fase 2b per decisione utente 2026-12-08 (non influenza slicing/RED — i security_event sono emessi comunque sempre)
+
+**TUTTE LE DECISIONI UTENTE SONO CHIUSE (2026-12-08)** — nessuno STOP item residuo. Turn 3 (slicing migrazione + RED specs delle prime slice) può partire al prossimo PROCEED esplicito.
 
 **Workflow**: wrapper 1-6 every turn (doc receipts in plan → RED end-user spec before implementation → implement → GREEN in-session → prova del 9 on real stack → ledger+commit+push). Divide by turns, stop after each with evidence. Master plan: `fix-open-debt-recent-plans.md` row 5.
 
