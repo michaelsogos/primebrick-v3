@@ -1407,3 +1407,95 @@ CAMPAIGN CLOSEOUT RECONCILIATION — stato finale:
 - census debt rows 21 durable event lane · 22 cancel-auth · 23 retention —
   debito censito, fuori scope campagna
 La campagna failure-budget è chiusa con tutte le superfici provate live.
+
+## TOC-6d — TIC discovery ledger (2026-12-08 sera, user-ordered "metti nel piano, lo affronteremo quando sarà")
+
+TIC session on D12 write-time prevention. Empirical findings, corrected
+analysis, and the debt items that MUST NOT be lost. NO implementation
+authorized — scope decisions pending user ratification.
+
+### CORRECTION of the first TIC analysis (user correction accepted)
+
+The first analysis claimed "the user-requirement information does not exist
+anywhere machine-readable" — FALSE, debt-generating analysis hole. Empirical
+truth: `permissions` is already declared on every callable route (mandatory
+unless custom `verify`), flows through `recordCallable` into
+`endpoints.callables`, is persisted verbatim in the registry, and served
+verbatim by the census endpoint (`internal-request-routes.ts:69-76` passes
+the rows unprojected). The FE already consumes this same catalog for the
+auto-rendered payload-mapping form. **`permissions` non-empty = the callable
+requires a user context** — RBAC is verification of a user's permissions by
+construction; a system-lane dispatch carrying no user identity fails
+deterministically every fire. The signal D12 needs already flows dynamically
+at registration time. NO new declaration architecture, NO SDK vocabulary
+extension — those proposals are dead. The gap is only in the CONSUMERS:
+JH callable-catalog narrows rows to `subject → payload_schema` and drops
+`permissions`; the write-path validation never cross-checks `run_as` ×
+`permissions`; the editor never uses them to gate the `run_as` options.
+
+### INCOHERENCE CLASSES identified (statically provable at write time)
+
+- **IC-1 — `run_as: system` × user-required callable** (the original D12
+  case): permissions non-empty in the census row. Guaranteed deterministic
+  failure every fire — today it surfaces only after 5 wasted executions as
+  identity/config suspension.
+- **IC-2 — `run_as: originator` × no event source** (schedule-only trigger):
+  originator means "run as the person whose action fired the event" — a
+  timer fire has no event, no person, no identity to forward. `laneAuth`
+  refuses with a logger.warn and NO run row, NO failure-budget count — the
+  trigger fires into the void silently forever, invisible even to the
+  safety net. Shape-pure check, zero census needed.
+- **IC-3 — payload_map form/API incoherence** (user suspicion, CONFIRMED
+  empirically 2026-12-08): the BE write-path treats an empty map as
+  verbatim passthrough and validates deliverability through
+  `payloadPassthroughConformance` (jobs.service.ts:180-190) — eliding the
+  map is LEGITIMATE via API when the source event provably covers requireds
+  or they're inject-satisfied. The FE form validator
+  (`payload_map_conformance` in build-entity-form-schema.ts:133-158) always
+  runs `payloadMapConformance` with NO passthrough branch — an empty map
+  with non-inject requireds is ALWAYS rejected. Consequences: (a) the user
+  cannot create in the UI a passthrough trigger the API would accept;
+  (b) worse — a passthrough trigger existing in the DB (API-created or
+  module-materialized) becomes UNSAVEABLE in the editor: opening it and
+  touching even user-owned fields fails validation on the frozen/incoherent
+  map. The two surfaces disagree on what a valid trigger IS.
+  DECISION PENDING (user): which semantic wins — form aligns to API
+  (passthrough-aware editor: map eludible when provably deliverable) or API
+  tightens to form (map always mandatory when non-inject requireds exist —
+  kills the passthrough design). The passthrough semantics in the BE is
+  deliberate and documented, but the choice is user territory. Until
+  decided: nothing changes, this row IS the debt record.
+- NOT preventable at write time (dynamic — stays with the failure budget):
+  author-lane degradation (author leaves/is suspended), originator events
+  emitted without auth headers at runtime, empty-permissions callables that
+  opportunistically use ctx.user inside the handler.
+
+### Residual ambiguity honestly noted
+
+`permissions` empty does not distinguish "system-lane-only" from
+"accepts both lanes" — irrelevant for IC-1/IC-2 prevention (which only need
+the PROVABLE direction); if ever needed it is an additive declaration field,
+explicitly NOT now.
+
+### Open scope decisions for the user (STOP items — no implementation before ratification)
+
+1. Scope: IC-1 only (literal D12) or IC-1+IC-2 (+IC-3 after its decision)?
+2. IC-3 direction: passthrough-aware form vs stricter API (see above).
+3. Existing incoherent rows: read-only census report as a slice deliverable —
+   rows violating the new rules are LISTED for user decision, never silently
+   migrated. (Meaning confirmed in TIC: count+list only.)
+4. Enforcement strictness: hard-reject per doctrine (enforcement over
+   verification) — presumed, ratify or amend.
+
+### Implementation shape pre-approved by the corrected analysis (for when PROCEED comes)
+
+- JH callable-catalog: carry `permissions` through (few lines).
+- Write-path: cross-check run_as × permissions (IC-1) + shape check
+  originator-requires-event (IC-2) in the same validation layer that already
+  validates target resolution — honest errors, spec-first.
+- FE editor: `run_as` options gated per selected callable/event shape using
+  the catalog data the form already fetches — disable with explanatory
+  tooltip, never hidden magic.
+- Spec RED end-user: API write of each incoherent combination rejected with
+  comprehensible error; editor renders the incoherent option disabled with
+  the reason visible.
