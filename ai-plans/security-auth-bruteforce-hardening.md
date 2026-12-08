@@ -674,3 +674,11 @@ Semantica escalation (precisa, per le spec): il penalty level L parte a 0; ogni 
 ### Out of scope onesto del Turn 3
 
 Nessuna implementazione scritta. Le classi authed/internal/webhook restano deferred a Surface-2 (Fase 2). La decisione alerting Fase-2b resta rimandata. La riconciliazione del taxonomy draft (`be-endpoint-anatomy-taxonomy-standard.md`) resta al suo piano.
+
+### Turn-4 pre-flight audit (2026-12-08, empirical — durable for the implementation session)
+
+- SDK repo gitflow: branch `feature/nav-virtual-groups-red-specs` aligned to origin, clean — carries parallel work as usual, no dedicated branch needed per established pattern
+- **`rate-limiter-flexible` NOT yet in package.json** — va aggiunto pinned `11.5.0` (fixed-version rule) come primo atto implementativo
+- `redis@6.3.0` già dependency — il client raw esiste
+- test infra pronta: vitest 4.1.10, `src/http/__tests__/` popolata (`rpc-router.test.ts` esistente = riferimento harness), `pnpm test` = `check:standards && vitest run`
+- spec target: `sdk/src/http/__tests__/traffic-rate-limit.spec.ts` (nuovo file, canonical location)
