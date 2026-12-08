@@ -30,17 +30,17 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-07 12:20 UTC | TIC census SidebarOrgSwitcher | ✅ done | facts in Part A file:line | user approval → PROCEED |
 
-## Status: ⚪ TODO — Plan date: 2026-12-07 12:20 UTC / 13:20 CET
+## Status: 🟢 DONE — archived 2026-12-08 (rows reconciled done-in-reality with evidence; docs row → feature-divider-standard.md) — Plan date: 2026-12-07 12:20 UTC / 13:20 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | Hit-testing prerequisite: invisible collapsed group-label blocks the org trigger (Playwright-proven) — central primitive fix `pointer-events-none`/`aria-hidden` in collapsed, RED spec = org trigger clickable | ⏳ not done | — | without this nothing in collapsed can even open; remediation row 2 absorbed here as dependency |
-| 2 | RED spec org unified popover: anatomy contract (selected-first, first-icon size-8 continuity, divider, alphabetical rest) + collapsed pixel-perfect geometry (avatar tile center vs rail tile center, tolerance 0.5px ratified) + expanded positioning unchanged-behaviorally | ⏳ not done | — | extends `nav-sidebar-collapsed-overlay.spec.ts` or dedicated org spec |
-| 3 | Implement shared popover content anatomy in `SidebarOrgSwitcher` — ONE snippet/structure used in both modes: selected org first (size-8 avatar tile mirroring trigger), divider, remaining orgs alphabetical size-6 | ⏳ not done | — | single anatomy, no duplicated per-mode markup (DRY) |
-| 4 | Positioning: collapsed reuses `collapsed-overlay.ts` constants with org-specific derivation documented (h-12 lg row geometry vs nav h-8 — measure empirically, no guessing); expanded keeps current positioning props | ⏳ not done | — | same module, documented derivation per surface |
-| 5 | DRY arch extraction IF and only IF the second case proves duplication: shared `sidebar-overlay` row/geometric seam covering nav+org — extracted from evidence, not anticipated | ⏳ not done | — | user doctrine: design repeatable, but extraction driven by the real 2-case evidence |
-| 6 | GREEN spec in-session + prova del 9 visual both modes + gates + ledger/commit/push | ⏳ not done | — | wrapper steps 4-6 |
-| 7 | Docs reconciliation: fix stale app-sidebar.mdx + sidebar-org-switcher.mdx; author the missing collapsed-overlay pattern doc (placement decision with user) | ⏳ not done | — | Part D census; docs are the contract for the repeatable DRY pattern |
+| 1 | Hit-testing prerequisite — invisible collapsed group-label blocks org trigger | ✅ done | 2026-12-08 | done-in-reality: pointer-events-none landed in sidebar-group-label.svelte:23 primitive; org popover opens and geometry spec passes — evidence nav-sidebar-collapsed-overlay.spec.ts:191 9/9 GREEN 2026-12-07 | without this nothing in collapsed can even open; remediation row 2 absorbed here as dependency |
+| 2 | RED spec org unified popover anatomy + pixel-perfect geometry | ✅ done | 2026-12-08 | done-in-reality: nav-sidebar-collapsed-overlay.spec.ts:191 collapsed + :248 expanded unified anatomy — GREEN in-session | extends `nav-sidebar-collapsed-overlay.spec.ts` or dedicated org spec |
+| 3 | Shared popover content anatomy in SidebarOrgSwitcher | ✅ done | 2026-12-08 | done-in-reality: single anatomy both modes, selected-first + size-8 tile continuity + alphabetical rest — spec-verified + user visual verification "perfetto" | single anatomy, no duplicated per-mode markup (DRY) |
+| 4 | Positioning collapsed-overlay constants org derivation | ✅ done | 2026-12-08 | done-in-reality: COLLAPSED_ORG_ALIGN_OFFSET -11 documented derivation in collapsed-overlay.ts; zero-drift spec GREEN | same module, documented derivation per surface |
+| 5 | DRY arch extraction conditional | 🚫 dropped | 2026-12-08 | conditional scope — the 2-case evidence showed geometry already centralized in collapsed-overlay.ts; markup duplication per-surface accepted as surface anatomy, no further extraction needed | user doctrine: design repeatable, but extraction driven by the real 2-case evidence |
+| 6 | GREEN spec + prova del 9 + gates + ledger/commit/push | ✅ done | 2026-12-08 | 9/9 overlay suite GREEN 2026-12-07, commits 2908761d+ pushed, user verified visually | wrapper steps 4-6 |
+| 7 | Docs reconciliation stale app-sidebar.mdx + collapsed-overlay pattern doc | ➡️ moved | 2026-12-08 | real residual re-homed to feature-divider-standard.md — app-sidebar.mdx:38-39 confirmed stale ("expand the rail" vs ratified overlay contract) | Part D census; docs are the contract for the repeatable DRY pattern |
 
 ---
 

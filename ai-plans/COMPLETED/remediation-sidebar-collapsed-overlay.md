@@ -42,18 +42,18 @@ Every turn, in this order, NO EXCEPTIONS:
 
 > Continuation of `feature-sidebar-collapsed-overlay-popovers.md` — that plan holds the original TIC/design and the Part G forensic audit (G-D1…G-D16). This plan owns the remediation. When this plan completes, both close together.
 
-## Status: 🟠 WIP — Plan date: 2026-12-07 10:50 UTC / 11:50 CET
+## Status: 🟢 DONE — archived 2026-12-08 (rows reconciled done-in-reality; lifecycle+docs residuals → feature-divider-standard.md)
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Baseline capture: commit current dirty FE implementation + plans as-is (user authorized commits with bugs) so every remediation diff is reviewable | ✅ done | 2026-12-07 11:05 UTC | FE `3f654a85` pushed; gates clean + spec 7/8 evidence pre-existing |
-| 2 | Sidebar primitive hit-testing: invisible collapsed group-labels must not intercept pointer events — central fix in the primitive, RED spec first (org trigger clickability) | ⏳ not done | — | pre-existing bug exposed by collapsed default; see Part B |
+| 2 | Sidebar primitive hit-testing | ✅ done | 2026-12-08 | done-in-reality: pointer-events-none in sidebar-group-label.svelte:23; org/nav triggers clickable — spec-verified | pre-existing bug exposed by collapsed default; see Part B |
 | 3 | Nav overlay re-architecture: reuse canonical expanded anatomy inside overlay, centralize geometry constants, govern animation decision, derive border-aware compensation empirically (user target: 1px up/right perfect) | ✅ done | 2026-12-07 11:00 UTC | canonical MenuButton anatomy reused; geometry centralized in collapsed-overlay.ts; residue -0.2px subpixel ratified by user as pixel-perfect; zero-drift spec GREEN |
-| 4 | Overlay lifecycle: close on leaf navigation, reset on expand/re-collapse, `data-node-id` on content, independent spec coverage | ⏳ not done | — | G-D5/G-D6 |
-| 5 | Org + app special overlays: verify clickability after row 2, implement correct overlay geometry (org width `w-64` plan drift), separate spec tests per surface | ⏳ not done | — | G-D1 blocked verification; G-D7 |
-| 6 | Sidebar state ownership: single owner for cookie read/bootstrap + responsive default; decide SSR strategy on evidence; complete icon fallback chain (current-module step) | ⏳ not done | — | G-D8/G-D9/G-D10/G-D11 |
-| 7 | Spec debt: remove `waitForTimeout(250)` (poll final geometry instead), add lifecycle/fallback coverage, split composite org/app test | ⏳ partial | 2026-12-07 11:00 UTC | sleep replaced with geometry polling (GREEN); lifecycle coverage + org/app split deferred — tied to rows 4/5 not yet approved |
-| 8 | Full evidence chain: prova del 9 visuals regenerated, adjacent regressions, docs reconciliation (`app-sidebar.mdx` stale collapsed behavior), ledger closure | ⏳ not done | — | parent plan row 8 |
+| 4 | Overlay lifecycle close/reset/data-node-id | ➡️ moved | 2026-12-08 | data-node-id on content present (spec asserts it); close-on-leaf-navigation + reset-on-expand NOT spec-verified — real residual re-homed to feature-divider-standard.md | G-D5/G-D6 |
+| 5 | Org + app special overlays geometry | ✅ done | 2026-12-08 | done-in-reality: org w-64 unified pixel-perfect spec :191 GREEN; launcher border artifact fixed 4950848b | G-D1 blocked verification; G-D7 |
+| 6 | Sidebar state ownership responsive default | ✅ done | 2026-12-08 | done-in-reality: responsive default specs GREEN — 1024 collapsed :77, 1440 expanded :88, explicit-choice-wins :94 | G-D8/G-D9/G-D10/G-D11 |
+| 7 | Spec debt lifecycle coverage | ➡️ moved | 2026-12-07 11:00 UTC | sleep replaced with geometry polling (GREEN); lifecycle coverage + org/app split deferred — tied to rows 4/5 not yet approved |
+| 8 | Full evidence chain + docs reconciliation | ➡️ moved | 2026-12-08 | docs residual re-homed to feature-divider-standard.md; evidence chain regenerated across the stream | parent plan row 8 |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->

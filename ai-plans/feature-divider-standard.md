@@ -293,3 +293,11 @@ FIX FROZEN: leaf popover anatomy = group popover anatomy verbatim — COLLAPSED_
 
 2026-12-07 LEAF POPOVER SURFACE FIX CLOSED — root cause was MY deviation, not a mystery bug: I had invented `w-max max-w-80` adaptive width + row-level whitespace-nowrap overrides instead of reusing the standard overlay anatomy. The dropdown-surface-standard doc (read too late — workflow violation recorded: ten probe turns theorizing before reading the canonical doc) states all floating menu surfaces share one chrome; collapsed-overlay.ts already centralizes the w-64 replicated-column width for exactly this family. Fix = deletion of the deviation: leaf popover now uses COLLAPSED_OVERLAY_WIDTH_CLASS verbatim, row overrides removed — the leaf popover IS the submenu surface with one row. RED proven (width assertion failed at adaptive ~128-188px), GREEN in-session 2/2 (width exactly 256px + untruncated label + pixel-perfect overlap + anchor semantics), regression nav-sidebar-collapsed-overlay 9/9, svelte-check clean. Visual prova del 9 captured: white standard panel, correct branded glow, row full-width. User verification pending on the real session.
 OPEN: (1) test-3 respecification in a group-bearing context; (2) B3 presence visual verification; (3) gradient-system broader doc.
+
+## INHERITED RESIDUAL — docs reconciliation sidebar collapsed contract (from feature-org-selector-unified-popover#7 + remediation-sidebar-collapsed-overlay#8 + feature-sidebar-collapsed-overlay-popovers#8)
+
+REAL RESIDUAL re-homed 2026-12-08: `primebrick-fe-v3/docs/dev-guide/components/app-sidebar.mdx:38-39` confirmed stale — still says "When collapsed, group parents expand the rail on click instead of toggling" while the ratified contract is overlays-over-rail (zero-drift popovers, click groups + hover leaves). Also verify `docs/dev-guide/app-shell.mdx` for the same drift. Small surgical doc edit — no code scope.
+
+## INHERITED RESIDUAL — overlay lifecycle coverage (from remediation-sidebar-collapsed-overlay#4+#7)
+
+REAL RESIDUAL re-homed 2026-12-08: collapsed overlay lifecycle is not spec-verified end-to-end — close-on-leaf-navigation, reset-on-expand/re-collapse. data-node-id on content exists and is asserted; lifecycle behavior needs definitive specs in nav-sidebar-collapsed-overlay.spec.ts when a natural touchpoint appears.

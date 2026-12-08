@@ -61,7 +61,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 > Child of `feature-nav-virtual-groups-redesign.md`. The parent is the sole semantic authority. Do not re-decide architecture here.
 
-## Status: ✅ DONE — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟢 DONE — archived 2026-12-08 (implementation scope lives in waves 02/03/04 per plan-split design) — Plan date: 2026-12-04 10:47 UTC / 11:47 local
 
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
