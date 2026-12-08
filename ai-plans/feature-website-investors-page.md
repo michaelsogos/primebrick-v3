@@ -442,3 +442,12 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 - **Spec GREEN 3/3** (investors + contact key inline, config-error present) — commit `6b829b4` pushed
 - Prova del 9 boundary documented honestly: localhost widget render blocked by CF Hostname Management (error 110200 domain-not-authorized — CORRECT security behavior). Production domain is the only valid proof environment → the 3.15.1 release IS the prova del 9
 - **NEXT (W6b)**: governed finish feature → develop → release 3.15.1 canonical flow = the CI probe (does CI deploy the orphan-fixed build?) + production spec GREEN + browser proof of widget rendering on www.primebrick.dev ×2 forms
+
+## W6b Turn 3 ledger — P0 RISOLTO, CI MYSTERY CLOSED, produzione sana
+
+- Release 3.15.1 canonical flow: finish feature → develop → release → main tag `3.15.1` pushed (governed tool auto-push)
+- **CI PROBE RESULT: ✅ CI DEPLOYED in ~68s** — la chiave è apparsa in produzione a probe 1 (20:07:53, push ~20:06:45). Il CI non era mai rotto: il 3.15.0 fallì per il check-orphans gate, esattamente come diagnosticato dal build log. Dottrina "push to main auto-deploys" confermata reale. Produzione rientrata sotto gestione CI — divergenza manual-deploy sanata
+- **PROD_SMOKE 8/8 GREEN** su www.primebrick.dev
+- **PROVA DEL 9 FINALE**: browser reale su produzione — challenge Cloudflare eseguito (managed mode invisibile: iframe monta, completa, si smonta), token `cf-turnstile-response` presente nel form, 794 chars. Esattamente ciò che era impossibile pre-fix. Investors verificato in browser; contact coperto dalla stessa costante + spec T2 GREEN (key inlinata) — meccanismo identico
+- P0 chiuso: entrambi i form production-funzionanti. Round-trip email reale resta in W9 come pianificato
+- **W6 COMPLETE** ✅
