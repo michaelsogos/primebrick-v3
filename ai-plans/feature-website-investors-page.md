@@ -434,3 +434,11 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 - **BLOCKER — user action**: paste real Turnstile sitekey (CF dashboard → Turnstile → widget primebrick). Then: fill constant → T1/T2 GREEN → merge → release 3.15.1 = CI probe.
 - Menu decision registered for W10: docs stays in utility zone right (3 items: GitHub, Docs, Lang).
 - W12 (brand drift) user-authorized next.
+
+## W6 Turn 2 ledger — KEY LANDED, full GREEN
+
+- Real sitekey `0x4AAAAAAD1-...` filled in `src/lib/turnstile.ts` — regression vector closed structurally
+- Reality corrected the spec: real CF keys carry base64url chars (`-` `_`) — SITEKEY_SHAPE widened
+- **Spec GREEN 3/3** (investors + contact key inline, config-error present) — commit `6b829b4` pushed
+- Prova del 9 boundary documented honestly: localhost widget render blocked by CF Hostname Management (error 110200 domain-not-authorized — CORRECT security behavior). Production domain is the only valid proof environment → the 3.15.1 release IS the prova del 9
+- **NEXT (W6b)**: governed finish feature → develop → release 3.15.1 canonical flow = the CI probe (does CI deploy the orphan-fixed build?) + production spec GREEN + browser proof of widget rendering on www.primebrick.dev ×2 forms
