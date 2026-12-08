@@ -1097,3 +1097,25 @@ parallel work, pre-existing). Full suite: exactly the expected RED state —
 Turn 3 scope) + 2 pre-existing nav failures (untouchable); 335 green.
 
 DB patch (compare+sign) deferred to Turn 3 — entity columns land with it.
+
+### TOC-6a Turn 3 \u2014 COMPLETED 2026-12-08 (wiring slice)
+
+Wired: SUPPRESSED_STATUSES += suspended \u00B7 evaluateFailureBudget re-exported
+via schedule-service (spec contract \u2014 cycle runtime-resolved) \u00B7 recorder
+hooks on all 3 terminal write paths (correlate/direct/lost-sweep) \u00B7 engine
+gates x3 (dispatch head single chokepoint + boot arm loop + refreshTrigger
+re-arm) \u00B7 assertTriggerShape rejects suspended columns in user writes \u00B7
+triggers.changed publish on suspension (live gate closes for event-only).
+GAP-1 closed: AUTH_USER_CONTEXT_MISSING verbatim + crypto codes verbatim
+(REQUIRED \u2014 normalizing them would kill the platform_crypto class routing).
+
+Spec maintenance honestly reported: 2 pre-existing recorder specs asserted
+crypto codes normalize to EXECUTION_ERROR \u2014 updated to verbatim per the
+ratified freeze matrix (the end-user truth changed by user decision).
+Harness fixes: mock factory missed evaluateFailureBudget export; sweeper
+spec seeded with wrong case-sensitive discriminator.
+
+GREEN: 79/79 across the 4 governed files; full suite 343 green, only the
+2 pre-existing nav failures remain (user parallel work, untouched). tsc
+clean outside nav. DEFERRED to Turn 4: signed DB patch (compare+sign) +
+meta badges/i18n x7 + prova del 9 live.
