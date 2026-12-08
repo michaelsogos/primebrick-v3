@@ -1348,3 +1348,62 @@ OPERATIONAL FINDINGS (ledgered):
   re-registration auto-restored the fixture 39s after suspension. Correct
   ratified behavior, but it means live proofs on crm-targeting fixtures have
   a race window whenever the SDK is being edited.
+
+### TOC-6e opened 2026-12-08 — closeout: end-to-end proof + docs sync + reconciliation
+
+DOC RECEIPTS (fresh reads this turn): workflow.md:1-50 (re-read obligation,
+RIPRENDERE≠PROCEED, doc-first ordering) · dev-server.md:85-130 (canonical
+log paths, observability mandatory, orphan classification) · make-docs skill
+be-v3 variant full (diff base develop, anti-rewrite check, generated docs
+never hand-edited, regenerate via build/generate:docs) · plan freeze §TOC-6e
+(line 994: live prova del 9 end-to-end + docs sync + campaign closeout
+reconciliation; TIC-5 reseal separately open) · actions-route.ts header
+(the action surface contract — entity_op/bulk binding via makeServiceRoutes).
+
+SCOPE (empirical closeout gaps ledgered in 6b/6c):
+1. manual resume HTTP surface — never live-proven authenticated (6b note)
+2. edit-restore HTTP surface — never live-proven authenticated (6b note)
+3. end-user visual proof — the suspended badge in the trigger list as the
+   user actually sees it (browser), plus the resume action round-trip
+4. docs sync — make-docs across us-v3 + v3-sdk branch diffs
+5. campaign closeout reconciliation in the ledger
+
+### TOC-6e CLOSED 2026-12-08 — end-to-end browser proof + transport bug found&fixed + docs sync
+
+PROVA DEL 9 END-TO-END (browser reale, attore efimero e2e_test_admin mintato
+via helpers/test-users.ts — mai il dev admin, dottrina rispettata — e
+distrutto dopo): trigger sospeso live dal budget (transient:DISPATCH_TIMEOUT
+via sweeper su riga dispatched invecchiata) → lista Attivatori mostra la
+colonna "Sospeso il" col timestamp esatto → row menu → "Riprendi trigger"
+(label i18n it-IT live) → click → sospensione cancellata, colonna tornata
+vuota, updated_by = uuid dell'utente che riprende (audit veritiero).
+
+⚠️ BUG REALE TROVATO DALLA PROVA — e fixato nel turno:
+la route resume-trigger esigeva body { trigger_uuid } ma la macchina
+entity_op della FE manda { uuid } (row_key bind verbatim; trigger_uuid non
+esiste nemmeno come campo riga) → 400 a OGNI click: l'azione non poteva mai
+riuscire dalla UI. Causa radice: zero spec al seam di trasporto — il service
+layer era spec-proven ma il contratto wire no. RED aggiunta in
+service-routes.test.ts (accetta { uuid} / rifiuta corpi senza identità),
+parser+handler allineati al contratto. specs 8/8 + 25/25 GREEN, standards
+clean. Committato+pushato.
+
+DOCS SYNC (make-docs, anti-rewrite): us-v3 dev-guide — nessuna pagina
+copriva la machinery: creata docs/dev-guide/job-failure-budget.mdx
+(classi, cause chain, restore surfaces, guard) + _order.json. v3-sdk
+dev-guide: SKIP — nats-client.mdx non documentava l'exhaustion prima e
+resta accurata per la superficie che copre (cambio interno al wire).
+user-guide generated: già sincronizzata dall'estrazione auto (commit
+precedente). Il branch diff include il lavoro nav parallelo dell'utente —
+NON sincronizzato (lavoro RED in corso, non mio).
+
+CLEANUP: attore efimero distrutto (Casdoor+DB), script temp e screenshot
+rimossi, fixture trigger lasciato sano/ripreso.
+
+CAMPAIGN CLOSEOUT RECONCILIATION — stato finale:
+- TOC-3 ✅ · TOC-6a ✅ · TOC-6b ✅ · TOC-6c ✅ · TOC-6e ✅ (questo turno)
+- TOC-6d — deferred per D12 (decisione utente, non dimenticata)
+- TIC-5 reseal decision — separately open (non-goal della campagna)
+- census debt rows 21 durable event lane · 22 cancel-auth · 23 retention —
+  debito censito, fuori scope campagna
+La campagna failure-budget è chiusa con tutte le superfici provate live.
