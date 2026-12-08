@@ -86,8 +86,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07T20:58Z | TOC-3 prova del 9 complete — immediate propagation live | ✅ end-to-end verified | real E2E bulk-editor spec (3/3) exercised the production chain: bulk-delete API at 20:55:43 → engine `schedule disarmed` for BOTH triggers in the SAME SECOND (two per-item events, not one batch) → zero mirror rows. Before the fix those rows persisted forever. Immediate propagation proven end-user; safety net proven on 22 real residues | ledger + commit + push |
 | 2026-12-07T21:15Z | debt rows promoted to numbered plan units per user mandate | ✅ plan restructured | TIC-1 defects → unit 17 (SDK cluster), TIC-2 litter → unit 18 (hygiene), terminal tombstones → user-decision row 19, TOC-4 cancelled-by-design row 14, closure rule row 20: campaign open until table empty or user-depenned | start TIC-4 verification |
 | 2026-12-07T21:25Z | TIC-4 post-cleanup verification census | ✅ zero dangerous residue | DB: dead-owner rows in dangerous classes (armed/stopped/paused) = ZERO; remaining dead-owner rows are 8 terminal tombstones only (6 fired + 2 disarmed — row-19 user decision). NATS independent cross-check (`subjects_filter`): exactly 24 live schedule subjects, exact 1:1 match with the 24 armed mirror rows — zero orphan declarations, zero armed-missing, zero dead-owner declarations. NULL-owner rows: 0. Observation (not a defect): the 24 armed triggers are alive E2E-era test data — legitimate system behavior; their existence as data is a user hygiene decision, not a system fault | STOP — await user direction (TIC-5 next per sequence) |
+| 2026-12-08T21:25Z | TOC-6d Turn 1 persistent live HTTP spec first run | 🔴 RED/STOP anomaly | `mapper-viewer.spec.ts:220` executed headed against real stack; browser-authenticated `POST /svc/job/api/v1/entities/job_trigger` returned 400 `target_subject "emailsender.send" is not a declared callable` — the write never reaches `assertLaneCoherence`; DB registry instead shows online+enabled `emailsender` declaring `emailsender.send` | analyze/fix callable-catalog runtime-registry incoherence before any IC-1 live-proof claim |
+| 2026-12-08T21:30Z | TOC-6d Turn 1 static + residue verification | ✅ clean containment | targeted eslint on `mapper-viewer.spec.ts` green; `pnpm check:types` → svelte-check 0 errors/0 warnings + node tsconfig clean; DB `job.job_triggers name like 'e2e-lane-%'` count=0 | ledger + commit + push, then STOP for user |
 
-## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-07 19:42 UTC / 20:42 CET
+## Status: 🟡 PARTIALLY DONE — Plan date: 2026-12-08 21:30 UTC / 22:30 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -111,6 +113,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
 | 19 | Open decision — terminal dead-owner tombstones (fired/expired rows whose owner is deleted) | ⏳ user decision pending | — | TOC-3 deliberately dropped only non-terminal rows. Tombstones are inert history, but mirror doctrine says a row nobody can operate should not exist. User decides: drop them too (small reconcile extension) or accept as correct-by-design. |
 | 20 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | **CAMPAIGN CLOSURE RULE (user mandate): the campaign is NOT closed until every debt row in this table is either ✅ done or explicitly depenned by user decision. Parked footnotes are forbidden — every discovered defect enters this table as a numbered row immediately.** |
+| 21 | TIC/TOC-8 — callable-catalog runtime/registry incoherence blocking TOC-6d live proof | 🔴 anomaly open | 2026-12-08 | Proven divergence: DB `service_registry` online+enabled `emailsender` declares `emailsender.send`, but JH write-path rejects it as `not a declared callable`; lane gate is never reached. Exact refresh/race cause unproven — TIC required before implementation. Blocks any IC-1 live HTTP proof claim. |
 
 ---
 
@@ -1418,7 +1421,7 @@ La campagna failure-budget è chiusa con tutte le superfici provate live.
 | IC-1 BE write-time prevention | ✅ IMPLEMENTATO + pushato | us-v3 commit cfc9b96: callable-catalog.ts laneCatalog+callablePermissions; jobs.service.ts assertLaneCoherence wired in beforeInsert/beforeUpdate dopo assertEmitSubject; spec lane-coherence-gate.test.ts 8/8 GREEN in sessione; tsc pulito |
 | IC-2 write-time | ✅ GIA ESISTENTE — niente da fare lato BE | core field-validation.ts:881 jobTriggerShapeIssues rifiuta originator senza event su ENTRAMBE le superfici (assertTriggerShape write path + superform) — la freeze analysis sovrastimava il gap, correzione ledgered |
 | Census righe live | ✅ DELIVERABLE CHIUSO | 342 righe/38 live: 21 violazioni IC-1 TUTTE litter e2e (nomi e2e-evt-*/e2e-bulkedit-*, target crm.emit_fake_event, system lane), ZERO utenti reali incoerenti, ZERO violazioni IC-2 |
-| Prova live HTTP | ⏳ PROSSIMO TASK — meccanismo trovato, script da scrivere | vedi sotto |
+| Prova live HTTP | 🔴 BLOCKED/RED — spec persistente scritta+eseguita, ma il live write-path non raggiunge il lane gate | `primebrick-fe-v3/src/e2e/mapper-viewer.spec.ts:220` fallisce perché il census runtime JH rifiuta `emailsender.send` come `not a declared callable` mentre `public.service_registry` lo dichiara online; analisi catalog/runtime obbligatoria prima della prova IC-1 |
 | FORM editorial prevention | ⏳ la fetta che l utente chiedeva fin dall inizio | vedi sotto |
 | Decisioni utente aperte | ⏳ | (a) cleanup 21 righe litter e2e — cancellazione in blocco vs analisi perche gli e2e non puliscono; (b) IC-3 payload-map: form passthrough-aware vs API stretta (trade-off nel freeze) |
 
@@ -1455,6 +1458,93 @@ ATTENZIONE: il catalogo FE deve ricevere permissions — verificare se l endpoin
 - Suite job-handler: 379/381 — i 2 fail sono artefatti dist stale nav pre-esistenti (NON regressioni).
 - Suspended/resume ESISTE GIA (TOC-6b/6e provato in browser): utente puo resumare dalla UI, eccetto identity_config dove solo edit cura.
 
+## TOC-6d Turn 1 — live HTTP proof execution receipts (2026-12-08)
+
+Scope of THIS turn: only the persistent end-user regression spec plus the live
+HTTP proof of IC-1 write-time prevention. No product implementation is in
+scope: IC-1 product code already landed in us-v3 commit `cfc9b96`. Therefore
+the artificial rollback needed to re-create a literal RED run would be theater,
+not evidence. The honest governed interpretation is: write the final spec
+before execution, run it in this session, and treat any failure as a product
+regression/anomaly → STOP. This note is explicit so the RED gap is not hidden.
+
+DOC RECEIPTS for this turn:
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:17-33` | `RIPRENDERE` is re-orientation only; `PROCEED` is the only execution unlock. | Execution started only after the user's explicit `procedi`. |
+| `primebrick-us-v3/docs/ai/workflow.md:175-191` | Re-read docs every turn; definitive tests only; empirical or nothing; anomalies are STOP. | The proof lands as a persistent spec and any contradiction stops the turn. |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:25-38` | E2E specs are deliverables; never write/delete throwaway probes. | The cold-start kit's temporary-script hint is superseded by the canonical rule: the proof is committed as a persistent spec. |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:52-62` | Tests authenticate as ephemeral actors minted per run, never the dev bootstrap `admin`. | The spec logs in via `loginAsTestAdmin`, never static credentials. |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:78-95` | 5s evidence budget; no sleeps; FE probes use `localhost`, not `127.0.0.1`. | The spec uses Playwright response assertions and the existing FE base URL. |
+| `primebrick-be-v3/scripts/setup-casdoor.ts:12-17` | `admin/admin` is a human first-login identity and must never be used for tests. | No static admin login is attempted or needed. |
+| `primebrick-fe-v3/src/e2e/helpers/admin-login.ts:1-10` | The ephemeral E2E actor is minted per run with random password and destroyed in teardown. | Actor lifecycle is already owned by global setup/teardown; this turn must not hand-mint a second actor. |
+| `primebrick-fe-v3/src/e2e/helpers/job-chain.ts:145-169` | `declareTrigger` posts to `/svc/job/api/v1/entities/job_trigger`; `deleteTrigger` performs versioned cleanup and never swallows failed deletes. | The persistent spec reuses the governed API helper/cleanup path instead of inventing a parallel one. |
+| `primebrick-fe-v3/src/e2e/mapper-viewer.spec.ts:166-178` | A canonical wire-gate spec already verifies write validation through the same API surface. | Lane-coherence coverage belongs beside this existing persistent wire-gate surface. |
+| `primebrick-fe-v3/docs/ai/commit-verification.md:23-27` | The working plan is updated before every commit. | This receipt section is written before the spec edit; the ledger is updated before commit. |
+| `primebrick-us-v3/docs/ai/dev-server.md:18-30` | The stack must survive the turn and is tracked via dev-stack state/logs. | The already-running tracked stack is reused, not restarted or duplicated. |
+
+END-USER SPEC CONTRACT to encode before execution:
+
+1. Authenticated as the ephemeral admin actor through the real browser session,
+   `POST /svc/job/api/v1/entities/job_trigger` with `run_as:"system"` targeting
+   user-required `emailsender.send` MUST fail with HTTP 400 and a body that
+   names `emailsender.send` plus the user-context/lane reason.
+2. The same valid write with `run_as:"author"` MUST succeed with HTTP 201 and
+   the created row MUST be deleted through the governed versioned DELETE —
+   no residue.
+3. `run_as:"system"` targeting system-friendly `job.sequence_revive` MUST NOT
+   be rejected for lane coherence; with an otherwise valid schedule-only body
+   it is expected to succeed, then be deleted — no residue.
+4. Evidence is the HTTP status/body seen by the browser-authenticated client,
+   not NATS internals or assumptions.
+
+### Turn 1 outcome — 🔴 RED/STOP anomaly, no product implementation (2026-12-08T21:30Z)
+
+What landed before the run:
+- persistent spec added at `primebrick-fe-v3/src/e2e/mapper-viewer.spec.ts:220`
+  beside the existing wire-gate coverage — no throwaway script, no temp probe;
+- no product/runtime source was edited.
+
+Live run executed in this session:
+`pnpm exec playwright test src/e2e/mapper-viewer.spec.ts --project=chromium --grep "lane coherence gate"`
+→ **1 failed in 8.2s**. The browser-authenticated HTTP client received:
+
+```json
+{
+  "type": "/errors/validation-error",
+  "title": "Validation error",
+  "status": 400,
+  "detail": "target_subject \"emailsender.send\" is not a declared callable — pick a subject from census.callables",
+  "instance": "/api/v1/entities/job_trigger",
+  "internal_code": "VALIDATION"
+}
+```
+
+Facts proven read-only after the failure:
+- `public.service_registry` DOES declare `emailsender.send` on the online+enabled
+  `emailsender` row (`callable_subjects:["emailsender.send","emailsender.sequence_revive"]`);
+  `job` also declares `job.sequence_revive` online+enabled.
+- Therefore the DB registry and the JH runtime write-path disagree: the write
+  fails inside the earlier `assertCallableTarget` gate and never reaches
+  `assertLaneCoherence`. This is not evidence about IC-1 lane enforcement —
+  it is a blocker upstream of it.
+- The job-handler canonical log shows `callable-catalog: subscribed to service
+  lifecycle events` after the 21:20:33 boot and no visible
+  `callable-catalog: census fetch failed` warning in the inspected tail. Exact
+  refresh/race cause is NOT proven — no guessing.
+- Residue check after the failed run: `job.job_triggers where name like
+  'e2e-lane-%'` → `count=0`.
+- Static verification of the added spec: targeted eslint green;
+  `pnpm check:types` → svelte-check 0 errors/0 warnings + node tsconfig clean.
+
+STOP verdict: the live HTTP proof cannot proceed honestly until the callable
+catalog/runtime-registry incoherence is analyzed and fixed. This is now a
+numbered blocker in the task table. The persistent spec intentionally remains
+RED as the regression oracle; it must turn GREEN only after the upstream
+catalog defect is fixed and the same browser-authenticated HTTP path reaches
+the lane gate.
+
 ## TOC-6d — meccanismo prova live TROVATO in doc (2026-12-08)
 La risposta era in doc, mai chiedere credenziali all utente: setup-casdoor.ts commento linee 12-17 vieta admin/admin per i test e punta al meccanismo canonico — primebrick-fe-v3/src/e2e/helpers/test-users.ts minta un attore admin EFFIMERO per run (password random, Casdoor machine client da config_entries, insert user_profiles, teardown delete). PROSSIMO TURNO: script prova live che riusa quel meccanismo — mint attore effimero, login POST /api/v1/auth/login, write incoerente (system x emailsender.send) deve dare ValidationError comprensibile, write coerente deve passare, cleanup attore+righe.
 
@@ -1469,7 +1559,8 @@ Query live DB job.job_triggers: 342 righe totali, 38 live, 304 soft-deleted (lit
 ## TOC-6d execution ledger — 2026-12-08 (sessione corrente)
 - IC-1 IMPLEMENTATO: census porta permissions end-to-end (laneCatalog + callablePermissions), assertLaneCoherence nel write path create+PATCH (merged-row), rifiuto onesto. Spec lane-coherence-gate 8/8 GREEN, tsc pulito. Commit cfc9b96 pushato.
 - CORREZIONE TIC onesta: IC-2 (originator x no-event) era GIA enforced — jobTriggerShapeIssues nella closed shape contract, entrambe le superfici, zero drift. Il freeze sovrastimava il gap; resta per IC-2 solo la prevenzione editoriale FORM (depends_on).
-- APERTO: (1) prova live HTTP del rifiuto — il wire NATS e envelope-only e il processo di test non ha key provider (by design), serve sessione autenticata contro la flotta; (2) census righe live incoerenti + decisioni utente riga per riga; (3) FORM editorial prevention IC-1+IC-2 (depends_on su run_as / disabilitazione opzioni incoerenti) — la fetta che l utente chiedeva fin dall inizio; (4) decisione IC-3 ancora aperta.
+- TURN 1 live HTTP (2026-12-08 21:25Z): spec persistente aggiunta in FE `mapper-viewer.spec.ts:220`; eseguita headed sullo stack reale → RED/STOP perche il write cade nel gate precedente (`emailsender.send` non riconosciuto come callable dal runtime JH) mentre il registry DB lo dichiara online. Zero residui `e2e-lane-%`; eslint mirato + check:types puliti. Nessuna implementazione prodotto toccata. Il blocker e promosso a task table row 21.
+- APERTO: (1) TIC/TOC-8 callable-catalog runtime/registry incoherence — BLOCCANTE per la prova live IC-1; (2) prova live HTTP del rifiuto da rieseguire dopo il fix catalog; (3) census righe live incoerenti + decisioni utente riga per riga; (4) FORM editorial prevention IC-1+IC-2 (depends_on su run_as / disabilitazione opzioni incoerenti) — la fetta che l utente chiedeva fin dall inizio; (5) decisione IC-3 ancora aperta.
 
 ## TOC-6d — TIC discovery ledger (2026-12-08 sera, rewritten with full evidence after user correction — READ THIS SECTION COLD, it is self-sufficient)
 
