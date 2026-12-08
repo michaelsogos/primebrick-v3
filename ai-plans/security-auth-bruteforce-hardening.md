@@ -38,7 +38,36 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-26 | `pnpm view rate-limiter-flexible time` | 11.6.1 pubblicato 2026-11-25 (< 7gg — supply-chain rule violata); 11.5.0 = 2026-11-15 ✅ | output pnpm in sessione | pin `11.5.0` |
 | 2026-11-26 | web research (MDN/W3C/OWASP/crawlex) | `isTrusted` non falsificabile ma CDP/Playwright/Selenium producono eventi trusted; paste sintetico non riempie i campi per spec W3C | fonti in § Analisi opzioni, Opzione G | escluso client-side paste filtering |
 
-## Status: ⚪ TODO — Plan date: 2026-11-26 / TIC completato in sessione, in attesa di PROCEED
+## Status: 🟠 WIP — TIC-ampliato Turn 1 done (census C1-C5 ledgered), Turn 2 scope declared in NEXT SESSION block — awaiting per-turn PROCEED
+
+
+## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08)
+
+**Read order (mandatory, never memory)**: be-v3 `docs/ai/workflow.md` → `ai-plans/PLAN-CONVENTIONS.md` → THIS PLAN top-to-bottom (turn protocol + E1-E7 + C1-C5) → then act.
+
+**Where we are**: TIC-ampliato Turn 1 DONE (census ledgered C1-C5). NO implementation authorized yet — arch-first directive E5 is binding. Plan status stays ⚪/🟠 until user issues PROCEED per turn.
+
+**Turn 2 scope (exactly this, nothing else)**:
+1. Verify `proxy.router.ts` + `services-events.router.ts` roles (ingress-facing shield class vs other)
+2. Final per-route permission census table file:line (public vs authed) — include mcp/oauth + login-alert
+3. Read migration-chain anatomy (master plan reference + `job-handler-standard-migration.md`) for the BE target shape
+4. KEY QUESTION: how BE boots its HTTP surface today vs the SDK brand-check (`createMicroservice` refuses unbranded) — is the gateway itself branded-composed? Where exactly is the `middlewares[]` seam inside `makeRpcRouter` — that seam is where the rate-limiter class declaration belongs BY CONSTRUCTION
+5. Output: migration design for the censused Fase-1 auth+oauth routes to RpcRoute/factory shape (pseudo-code in plan, no implementation)
+
+**Ratified non-negotiables (user verbatim decisions — do not re-litigate)**:
+- E1 two-surface separation (public-auth vs authed-API — never one keying)
+- E2 route-PATTERN keying, never concrete path (uuid scan blindness)
+- E3 burst-vs-loop: duration is the signal, not raffica
+- E4 tiering hierarchy client-credentials→tenant→default; sellable feature; client credentials IS a user with its token
+- E5 ARCH-FIRST: migrate censused Fase-1 routes to branded factories BEFORE implementing the limiter; never build on as-is
+- E6 unified-by-construction: ONE middleware, declared classes (auth-public/authed/internal/webhook/exempt), opt-out is a visible declaration
+- C1 scope correction: mcp/oauth-token+dcr are IN the Fase-1 surface
+- rate-limiter-flexible@11.5.0 pinned (NOT express-rate-limit — no Express, Bun-bound); Redis+LUA atomic server-side; fail-open-vs-closed is a STOP item
+- Bun migration does NOT gate this work (runtime-agnostic by construction)
+
+**User decisions PENDING (STOP items — ask before TOC)**: concrete thresholds per endpoint · fail-open vs fail-closed on Redis-down · reward-on-success yes/no · NAT/shared-IP mitigation thresholds · Fase-2b alerting channel.
+
+**Workflow**: wrapper 1-6 every turn (doc receipts in plan → RED end-user spec before implementation → implement → GREEN in-session → prova del 9 on real stack → ledger+commit+push). Divide by turns, stop after each with evidence. Master plan: `fix-open-debt-recent-plans.md` row 5.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
