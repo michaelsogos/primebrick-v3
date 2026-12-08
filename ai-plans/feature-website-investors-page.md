@@ -458,3 +458,25 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 - Prova del 9 visuale: screenshot homepage — sky/indigo canon su logo/headline/banner/CTA
 - Commit su `feature/brand-canon` pushed — merge a develop al prossimo giro release (accumula con W10 menu per un'unica release 3.16.0, salvo diversa indicazione)
 - Note di confine: le palette interne pink/orange del RotatingHeadline restano — non erano nel contratto canon dichiarato; se le vuoi allineare, decisione tua
+
+## W10+W14 — DESIGN RATIFICATO (esecuzione nel turno seguente)
+
+**Decisioni utente**: opzione A turnstile (`appearance:'interaction-only'` + `theme:'dark'` + execute-on-submit async). Verifica visuale su dev locale — niente preview deploy.
+
+**W10 nav reorganization** (`src/components/astro/Nav.astro` + `Footer.astro`):
+- REMOVE da nav: `Thank You`, `MIT License` links testuali
+- ADD primary: `Investors` link — accento gradiente sky→indigo canon (`#38bdf8`→`#818cf8`) su testo/stroke + icona (lucide-style, es. trending-up/landmark — verificare icons disponibili in `public/icons/`)
+- UTILITY right zone (3 items): Docs (external) + GitHub dropdown + LanguageSwitcher
+- Primary: Home · Virtual Tour▾ · Use Cases▾ · Investors★ · Contact
+- Footer eredita: thank-you, license (+docs se assente)
+- i18n: label Investors ×6 da translations.ts (chiave nav esistente o nuova)
+- SPEC: nav-reorganization.spec.ts — RED: investors link presente con accento, thank-you/license assenti da nav presenti in footer, docs nella utility zone. Base localhost.
+
+**W14 turnstile smooth** (`InvestorAccessForm.svelte` + eventuale contact form equivalente):
+- render options: `appearance: 'interaction-only'`, `theme: 'dark'`
+- submit flow: click → se token assente → `turnstile.execute(widgetId)` → callback token → submit; error/timeout callback → stato errore onesto
+- centra il container widget nella card (flex justify-center)
+- SPEC: turnstile-smooth.spec.ts — RED: island source dichiara appearance+theme, execute-path presente, centered container. Browser proof: token emesso su submit senza widget visibile pre-click (managed invisibile nel caso pulito)
+- NOTA: verificare se contact form usa stessa isola o implementazione separata — se separata, scope decision: stessa cura o differita (chiedere se dubbio)
+
+**Sequenza**: spec RED entrambe → implementazione → GREEN → screenshot browser review utente → merge feature/brand-canon+nav in develop → release 3.16.0 unica.
