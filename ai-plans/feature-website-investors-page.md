@@ -227,6 +227,44 @@ verification on dev server + production per protocol.
   (release/x.y.z → main + tag) required for primebrick.dev deploy — execute in
   this same workstream or separate decision later?
 
+
+## TIC-2 — post-release deep-dive (2026-12-08, user-directed: regression + sources + CI ownership)
+
+### Finding 1 — ROOT CAUSE of production form failure (user-reproduced: "Qualcosa è andato storto")
+
+Chain proven empirically end-to-end:
+1. Pages read `import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? ""` at BUILD time (static generation) — investors.astro:24, contact.astro:31
+2. The manual `wrangler deploy` was built locally WITHOUT that env var → empty string inlined in all static pages (verified: prod HTML serialized props have empty sitekey on BOTH /en/investors/ AND /en/contact/)
+3. Island: `if (!sitekey) return` (InvestorAccessForm.svelte:48) → widget never renders → `turnstileToken` stays null forever
+4. Submit handler: `if (!turnstileToken) { errorMsg = labels.statusErrorGeneric }` — **no network request is ever made** (proven: reproduction showed timeout-no-request + exact user-visible message)
+5. REGRESSION BLAST RADIUS: the CONTACT form is broken in production the same way — pre-existing working surface damaged by the manual deploy
+
+Two distinct defects:
+- **D1 (root)**: build-time PUBLIC_ env not guaranteed by the pipeline — any build anywhere missing the var silently produces a broken site. The sitekey is public-by-design (visible in page source) → the robust fix is committing it in the repo (.env.production), making EVERY build correct regardless of environment
+- **D2 (UX honesty)**: missing-token state shows the GENERIC transient error — misleading for a permanent misconfiguration; the island should surface a distinct "service configuration error — write us directly" state
+
+**Key capability discovery**: wrangler OAuth scopes include `challenge-widgets.write` → the real production sitekey is readable via CF API `/accounts/{id}/challenges/widgets` — NO user dashboard action needed for W6
+
+### Finding 2 — CI mystery resolved (high confidence)
+
+Deployments history: ALL show `Source: Unknown (deployment)` + author user — consistent with direct-upload (wrangler/dashboard) deploys, NOT git-integrated Workers Builds (which tag their source). Workers Builds docs (cloudflare pages/workers ci-cd): git integration connected in dashboard Settings → Builds, injects env vars into the build. STRONG HYPOTHESIS: **CI was never connected — every deploy in repo history was manual; the gitflow doc doctrine ("push to main auto-deploys") never matched reality**. The 17:44 deploy was the dashboard secret-add redeploy. Options for end-state in Part W9 below.
+
+### Finding 3 — sources harvested for quantitative claims (user requirement: data on landing pages must cite sources)
+
+The Rewrite Tax claim (€20k MVP → €120k true cost) decomposes into two citeable pillars:
+- MVP baseline cost $20k-40k for basic MVPs: RocketMVP industry analysis Dec-2024 (rocketmvp.io/blog/mvp-development-costs-breaking-down-the-numbers); Axon 2024 ($20k-150k+ range, axon.dev); Halo Lab 2024 ($10k-100k)
+- Rewrite multiplier / tech-debt rewrite pattern: Besker et al. 2018 IEEE ICSME academic study "Embracing Technical Debt from a Startup Company Perspective" (startups intentionally accumulate TD then rewrite after validation — PRIMARY academic source); 8th Light rewrite cost analysis — rewrites reach ~2.55x initial estimate; documented case $900k partial rewrite >2x original dev cost (Idea Link 2024, via rockingtech.co.uk analysis); rebuild-properly £30k-80k ≈ same range as initial build
+→ honest framing: the €20k→€120k synthesis is defensible as MVP €20k-40k + rebuild at 2.55x-5x — final wording + citation format decision is USER territory (inline footnote? sources section? document footnote only?)
+
+### New waves — proposed (user decides order/scope, then PROCEED)
+
+| # | Wave | Depends on |
+|---|---|---|
+| W6 | **P0 production unbreak**: read real sitekey via CF API (challenge-widgets scope) → commit `.env.production` → rebuild + redeploy → contact+investors forms restored. PLUS D2 island honesty fix | nothing — the fire |
+| W7 | persistent browser-E2E spec of the funnel per fe/ui conventions (boilerplate docs to read at TOC start) — catches this regression class mechanically forever: widget-renders assertion would have caught D1 | W6 |
+| W8 | sources pass on investors copy (cite or reword per user decision) + sweep other landing pages for uncited data claims | user wording decision |
+| W9 | CI end-state decision: (A) connect Workers Builds git integration — needs capability probe, or (B) ratify manual wrangler deploy + fix doctrine doc + optional GitHub Actions automation. PLUS rate limiting capability test (OAuth scope probe: rulesets write?) + completion of the collaborative email round-trip prova del 9 | user decision A/B |
+
 ## TOC Turn 1 — W1 execution ledger (2026-12-08)
 
 | When (UTC) | Step | Result | Evidence | Files + commit |
