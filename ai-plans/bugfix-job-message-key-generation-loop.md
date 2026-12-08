@@ -1598,6 +1598,8 @@ TOC-6 options for user decision, honestly framed:
 - (ii) full redesign — lease-counted real-attempt budget replacing deliveryCount-driven exhaustion: principled, bigger, touches the convergence semantics TOC-2 shipped;
 - (iii) question the lease's existence — NOT recommended: handlers are not idempotent (an email sent twice is a user-visible defect), the lease is the only fence for the redelivery-during-processing race that working() cannot close.
 
+DECISIVE TURN (2026-12-08 late): user demanded answers not menus. (a) The right solution EXISTS and is option (i) minimal+: impossibility proven for the alternatives — a duplicate copy can never term() (kills the message for the live original worker) nor ack() (loses the job forever if the original crashes); defer-nak is the ONLY safe transport action, so the residual rare-race burn is physics of at-least-once, not a design defect. Shadow fix + compare-and-delete completes the design; the lease itself is correct-by-design (closes the success-crash double-execution window for non-idempotent handlers). (c) reframed as plain bug fix: the column promises job attempts, the receipt carries no fire count — embed the fire delivery count into the result payload and read THAT; user-facing detail proposed: 1-based attempt count (1 = first-try success). Awaiting user ratification of both recommendations before TOC-6 spec RED.
+
 VERDICT: all three defects real, current, and now precisely characterized. No implementation this turn — TIC only. TOC-6 spec-first implementation awaits user go.
 
 ## TOC-8 Turn 2 — negative-lookup re-fetch implementation (2026-12-08T22:10Z)
