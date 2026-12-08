@@ -1570,6 +1570,34 @@ User mandate: verify whether the three parked defects are still true and HOW —
 - DB today: 3,535 rows at exactly 1 (UP from 3,391 on Dec-7 — defect actively accruing), 1 row at 5, 114 null.
 - TOC design will need a user-visible semantic decision: (i) carry fire delivery-count into the result contract (SDK + wire change), (ii) off-by-one relabel only, (iii) drop the column. NOT decided here.
 
+### TIC-6 addendum — user pushback verification (2026-12-08 sera)
+
+User challenged: (a) "removing the let smells like a workaround — is it really the best approach?"; (c) "prove the wrong-stream claim empirically, explain better". Both verified.
+
+#### (c) wrong-stream claim — EMPIRICALLY PROVEN with DB data, decisive
+
+The result contract proof (static): `publishJobResultMessage` payload = status/error_code/error_detail/fire_seq/duration_ms/report + run_id/schedule_subject/trigger_uuid/target — **no delivery-count field exists anywhere in the contract**, and the fire's delivery count lives only in transport metadata of the jobs.due consumer. Nothing carries it over.
+
+The DB proof (decisive): error_code census on failed rows —
+- `EXECUTION_ERROR`: 3,403 rows, ALL at redelivery_count exactly 1 (min=1, max=1). These are the campaign's poison-storm fires — each nak-looped through MANY fire deliveries. If the column measured the fire's delivery attempts they would read 2/3/5+. They all read 1 because the result message on jobs.result.> is virtually always consumed on its first delivery — **the recorded number measures the result stream, full stop**.
+- the single row at 5: a DENIED fire whose RESULT message itself needed 5 deliveries (recorder contention) — consistent with wrong-stream semantics, says nothing about the fire.
+- `AUTH_USER_CONTEXT_MISSING`: 32 rows all at 1 — the lane-incoherent fires each burned 5 fire-deliveries (failure budget), column still reads 1.
+
+How it works end-to-end, plainly: each fire delivery that fails publishes its OWN result message then naks; the recorder consumes result messages and writes the delivery count of the RESULT consumption into the run row. The user-visible column therefore answers "how many times was the result-message redelivered" — a question nobody asks — instead of "how many attempts did my job need".
+
+#### (a) lease fix — user instinct correct: the design shifted under the lease
+
+Honest analysis beyond the minimal fix:
+1. The defer-nak (line 819) burns a maxDeliver attempt WITHOUT processing. That was harmless when designed (pre-convergence redelivery was effectively infinite) — but TOC-2 (Dec-7) introduced finite maxDeliver budgets AFTERWARDS. The lease design predates the budget semantics it now interacts with: under budget, every defer steals one of the fire's real attempts. This tension exists REGARDLESS of the shadow bug.
+2. The shadow bug amplifies it: with the failure-release dead, every transient failure leaves a fresh lease → the next redelivery defers once extra → the common case burns 2 attempts per failure. Fixing the shadow restores the designed intent and removes the COMMON-case burn — it is not a workaround, it is the designed behavior never having run once. The RESIDUAL burn (genuine concurrent-copy races) survives any shadow fix because it is transport-inherent.
+3. The blind `del` release has a further edge: a failing copy can delete the lease of a concurrent live owner (lease expired mid-processing under heartbeat failure, copy B acquired, copy A still running). Compare-and-delete (release only if the value is still our acquisition timestamp) is the cheap hardening.
+4. The principled redesign candidate: count REAL processing attempts inside the lease value itself (increment on acquire; defer-copies never increment) and drive the exhaustion budget from THAT counter instead of server-side deliveryCount — the dedupe layer is the only place that can distinguish real attempts from defer copies. Bigger slice, user decision.
+
+TOC-6 options for user decision, honestly framed:
+- (i) minimal+ — remove the shadowing let + compare-and-delete release: restores design intent, hardens the edge, small and honest;
+- (ii) full redesign — lease-counted real-attempt budget replacing deliveryCount-driven exhaustion: principled, bigger, touches the convergence semantics TOC-2 shipped;
+- (iii) question the lease's existence — NOT recommended: handlers are not idempotent (an email sent twice is a user-visible defect), the lease is the only fence for the redelivery-during-processing race that working() cannot close.
+
 VERDICT: all three defects real, current, and now precisely characterized. No implementation this turn — TIC only. TOC-6 spec-first implementation awaits user go.
 
 ## TOC-8 Turn 2 — negative-lookup re-fetch implementation (2026-12-08T22:10Z)
