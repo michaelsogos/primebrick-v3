@@ -70,45 +70,60 @@ Every turn, in this order, NO EXCEPTIONS:
 ## Status: 🟠 WIP — Turn 3 DONE (slicing S1-S5 + RED specs S1/S2 complete) — Turn 4 = slice S1 implementation SDK repo, awaiting explicit PROCEED
 
 
-## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08, post-Turn-2)
+## ⏭️ NEXT SESSION — START HERE (cold-start kit, rewritten 2026-12-08 post-Turn-3 — self-sufficient)
 
-**Read order (mandatory, never memory)**: be-v3 `docs/ai/workflow.md` → `ai-plans/PLAN-CONVENTIONS.md` → THIS PLAN top-to-bottom (turn protocol + E1-E7 + C1-C9 + MIGRATION DESIGN) → then act.
+### ⚠️ ZERO-DECISION RULE — read first
 
-**Where we are**: Turn 3 DONE — tutte le decisioni utente RATIFIED (soglie/fail-open/reward/escalation + requisito documentazione prodotto), slicing migrazione S1-S5 definito, RED specs end-user complete per S1+S2 e headlines per S3-S5 scritte in § TURN 3 OUTPUT. Config rows riconciliate al modello per-classe ratificato (vecchia tabella Fase-1 SUPERSEDED). **Pronto per implementazione slice S1** — awaiting explicit PROCEED.
+**TUTTE le decisioni utente sono CHIUSE. Non ri-chiedere nulla all'utente, non ri-litigare nulla, non ri-derivare nulla.** La matrice sotto è la fonte unica: se un dubbio implementativo è coperto dalla matrice o dal piano → applica. Se emergesse qualcosa di genuinamente NUOVO non coperto (non un ripensamento — un caso mai emerso prima) → STOP e chiedi, mai indovinare. L'utente ha ratificato ogni voce verbalmente; le verbatim sono nelle sezioni citate.
 
-**Turn 4 scope (exactly this, nothing else) — slice S1 implementation, SDK repo**:
-1. RED: trascrivere le 13 spec S1 da § TURN 3 OUTPUT in `primebrick-v3-sdk/src/http/__tests__/traffic-rate-limit.spec.ts` — eseguire, verificare che falliscono (red reale)
-2. Implementazione: campo `traffic` su RpcRoute + construction validation + derivazione classi + chain stage pre-auth + trafficPort Redis + escalation + reward + fail-open + DN3 keying + config rows + hot-reload
-3. GREEN in sessione + prova del 9 (harness reale, non meccanismo)
-4. Ledger + commit + push — sdk repo GitFlow audit prima di operare
+### DECISION MATRIX — tutto ciò che serve per implementare, una tabella sola
 
-**Slice map (da § TURN 3 OUTPUT)**: S1 SDK capability → S2 BE adapter+cheap-reads → S3 credentialed core → S4 welcome/otp → S5 oauth/dcr. Ogni slice = un turno, PR indipendente, wrapper completo.
+| # | Decisione | Valore ratificato | Dettaglio in |
+|---|---|---|---|
+| E1-E7 | architettura base | two-surface · pattern-keying · duration-not-burst · tiering client-credentials→tenant→default sellable · ARCH-FIRST migration · unified-by-construction · census classi esenzione chiuse | § USER-RATIFIED DESIGN EVIDENCE |
+| lib | rate limiter | `rate-limiter-flexible@11.5.0` pinned, Redis+LUA atomico — MAI express-rate-limit | § TURN-4 pre-flight |
+| DN1 | carrier | Express resta carrier, adapter sottile `mountFactoryRoutes` — NO migrazione createMicroservice del BE | § MIGRATION DESIGN Part cornerstone |
+| DN2 | user_key | obbligatorio construction-time su auth-public credenziate + allowlist visibile ip-only (login-alert, well-known, authorize/callback) | § MIGRATION DESIGN Part A |
+| DN3 | keying IP | socket-ip sempre; XFF rightmost-entry SOLO se `security_rate_limit_behind_reverse_proxy=true` AND socket ∈ `security_rate_limit_trusted_proxies` → `{socket}:{xff}`; misconfig → XFF ignorato + `security_event rate_limit_proxy_config_invalid`; single-hop only; trim+lowercase | § D-new-3 |
+| Q1 | bucket account | 5 punti / 300sec finestra / 900sec blocco — tier DEFAULT (override E4 client/tenant su superficie authed, Fase 2) | § DECISION ROUND 2 |
+| Q2 | bucket IP | 50 punti / 300sec finestra — generoso per uffici dietro Network Address Translation condiviso | § DECISION ROUND 2 |
+| Q3 | blocco IP | escalation steps `[60,300,900,3600]`sec per penalty level, reset level dopo 86400sec dall'ultimo block-event; tentativi durante blocco respinti SENZA consumare punti; NIENTE sleep in-process | § DECISION ROUND 2 + TURN 3 semantica |
+| Q4 | reward | su risposta 2xx: reset SOLO bucket account della user_key, MAI bucket IP; successi e fallimenti consumano entrambi i bucket | § DECISION ROUND 2 |
+| Q5 | redis down | fail-open: richiesta passa + `security_event` strutturato — mai silenzioso | § DECISION ROUND 2 |
+| classi | enforcement scope | Fase 1: solo `auth-public` attiva; authed/internal/webhook derivate ma enforcement deferred visibile (boot log) — Surface-2 = Fase 2 | § TURN 3 slicing |
+| config | rows | 9 righe esatte `security_rate_limit_*` in § TURN 3 OUTPUT — hot-reload via `config.changed`, mai costanti, mai redeploy-to-tune | § TURN 3 OUTPUT |
+| doc | requisito | documentazione prodotto user-guide level = deliverable prima classe (verbatim utente "DOCUMENTARE BENE QUESTA FIGATA BENE BENE") — anche artefatto NIS2 | § DECISION ROUND 2 |
 
-**Ratified non-negotiables (user verbatim decisions — do not re-litigate)**:
-- E1 two-surface separation (public-auth vs authed-API — never one keying)
-- E2 route-PATTERN keying, never concrete path (uuid scan blindness)
-- E3 burst-vs-loop: duration is the signal, not raffica
-- E4 tiering hierarchy client-credentials→tenant→default; sellable feature; client credentials IS a user with its token
-- E5 ARCH-FIRST: migrate censused Fase-1 routes to branded factories BEFORE implementing the limiter; never build on as-is
-- E6 unified-by-construction: ONE middleware, declared classes (auth-public/authed/internal/webhook/exempt), opt-out is a visible declaration
-- C1 scope correction: mcp/oauth-token+dcr are IN the Fase-1 surface
-- rate-limiter-flexible@11.5.0 pinned (NOT express-rate-limit — no Express dependency; Redis+LUA atomic server-side); fail-open-vs-closed is a STOP item
-- Bun migration does NOT gate this work (runtime-agnostic by construction)
-- D-new-1 ✅ RATIFIED 2026-12-08 (verbatim "DN1 - adapter"): Express-carrier adapter, no full createMicroservice migration
-- D-new-2 ✅ RATIFIED 2026-12-08 (verbatim "DN2 - ok required+allowlist"): user_key obbligatorio construction-time su route credenziate + allowlist esplicita ip-only
-- D-new-3 ✅ RATIFIED 2026-12-08 — design utente: socket-ip sempre; XFF rightmost-entry solo se configrow behind_reverse_proxy=true AND socket ∈ trusted_proxies whitelist → key {socket}:{xff}; misconfig fail-safe XFF-ignored+security_event; single trusted hop only; NON risolve shared-IP lato client
-- threshold model: per traffic CLASS at system-default + E4 tier overrides on the authed surface — NEVER per endpoint (user correction 2026-12-08)
-- terminology: "shared-IP" sempre per esteso — NATS non è nel data path del limiter e non lo sarà mai (user correction 2026-12-08)
+### Reading order per Turn 4 (mirato — non tutto il piano)
 
-- Q-soglie-account ✅ RATIFIED 2026-12-08: OWASP baseline 5/5min→blocco 15min tier default + REQUISITO DOCUMENTAZIONE prodotto (verbatim utente "DOCUMENTARE BENE QUESTA FIGATA, BENE BENE") — deliverable di prima classe, vedi § DECISION ROUND 2
-- Q-redis-down ✅ RATIFIED 2026-12-08: fail-open + security_event (verbatim "ma non cera nemmeno da chiederlo")
-- Q-reward ✅ RATIFIED 2026-12-08: reset solo bucket account mai IP — confermato standard NIST 800-63B (SHOULD), l'utente aveva fiutato che non era una vera scelta
+1. be-v3 `docs/ai/workflow.md` (wrapper) — poi QUESTA sezione fino in fondo
+2. § TURN 3 OUTPUT — spec S1 (13 contratti) da trascrivere + config rows + semantica escalation/reward precisa
+3. § MIGRATION DESIGN Part A — shape del campo `traffic`, chain stage, derivazione classi, body-dependent keying
+4. sdk/AGENTS.md — invarianti closed-set + commit cadence + fixed versions
 
-**User decisions PENDING (STOP items — ask before any implementation)**:
-- Q-blocco-IP ✅ RATIFIED 2026-12-08: **escalation 1→5→15→60min** al ripetersi dei superamenti, decay a traffico pulito, budget base generoso 50/5min — shared-IP risolto strutturalmente (ufficio: pausa di un minuto auto-risolvibile; attaccante: costo esponenziale); penalty-level key per IP in Redis, NIENTE sleep in-process
-- Fase-2b alerting channel: rimandato alla Fase 2b per decisione utente 2026-12-08 (non influenza slicing/RED — i security_event sono emessi comunque sempre)
+### Turn 4 execution steps (in ordine — slice S1, repo primebrick-v3-sdk)
 
-**TUTTE LE DECISIONI UTENTE SONO CHIUSE (2026-12-08)** — nessuno STOP item residuo. Turn 3 (slicing migrazione + RED specs delle prime slice) può partire al prossimo PROCEED esplicito.
+0. pre-flight GIÀ FATTO (ledgered): repo pulito su `feature/nav-virtual-groups-red-specs`, redis@6.3.0 presente, vitest 4.1.10, harness riferimento `src/http/__tests__/rpc-router.test.ts`
+1. `pnpm add rate-limiter-flexible@11.5.0` — verificare exact-pin in package.json (fixed-version rule)
+2. RED: scrivere `src/http/__tests__/traffic-rate-limit.spec.ts` trascrivendo i 13 contratti — eseguire, verificare fallimento reale. Redis: usare il redis del dev stack se raggiungibile, altrimenti mock minimo dell'interfaccia rate-limiter-flexible (la spec è comportamentale, il backend è implementation detail del port)
+3. Implementazione — ancore file:line (verificate Turn 2, ri-verificare perché il file evolve):
+   - campo `traffic` su `RpcRoute` + `TrafficClass` union — types in cima a `rpc-router.ts` (~:92-126 area campi dichiarati, precedenti streaming/rawBody/mfa/entity_op)
+   - construction validation dentro `makeRpcRouter` — precedente checkpoint permissions a `rpc-router.ts:359-378`; derivazione classi auth→class nello stesso punto
+   - chain stage PRIMA di auth resolve — chain hardcoded a `rpc-router.ts:404-521`, inserimento prima di ~:407; l'handler factory controlla il response lifecycle → reward-on-success legge lo status dopo l'handler (~:514)
+   - trafficPort lazy-getter — precedente `apiKeyPort` a `rpc-router.ts:382-383`
+   - body read best-effort: `extJsonParse` `rpc-router.ts:273-281`; stream re-injection — precedente provenance body-buffering `client-shield-and-secrets.mdx:61-67`
+   - keying DN3 + escalation + fail-open + hot-reload config — nuovo modulo `src/http/traffic/` (port, keying, escalation state)
+4. GREEN in sessione — `pnpm test` (include check:standards)
+5. Prova del 9: harness reale con redis vero — le risposte HTTP (status, Retry-After, body byte-identici) come le vedrebbe un client, mai introspezione interna
+6. Ledger piano + status + commit + push — trailer modello obbligatorio
+
+### Stop-gate Turn 4 (meccanico)
+
+Chiudi solo se: spec file esiste ed è stato RED prima dell'implementazione · 13/13 GREEN eseguiti in sessione · prova del 9 HTTP-based ledgered · piano aggiornato + push. Se contesto insufficiente a completare: STOP prima di qualsiasi edit implementativo — il kit è self-sufficiente per la sessione successiva.
+
+### Slice map residua dopo S1
+
+S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentialed core → S4 welcome/otp → S5 oauth/dcr (headlines in § TURN 3 OUTPUT, dettaglio nel turno di ciascuna). Ogni slice = un turno, PR indipendente, wrapper completo. Master plan: `fix-open-debt-recent-plans.md` row 5.
 
 **Workflow**: wrapper 1-6 every turn (doc receipts in plan → RED end-user spec before implementation → implement → GREEN in-session → prova del 9 on real stack → ledger+commit+push). Divide by turns, stop after each with evidence. Master plan: `fix-open-debt-recent-plans.md` row 5.
 
