@@ -265,6 +265,39 @@ The Rewrite Tax claim (€20k MVP → €120k true cost) decomposes into two cit
 | W8 | sources pass on investors copy (cite or reword per user decision) + sweep other landing pages for uncited data claims | user wording decision |
 | W9 | CI end-state decision: (A) connect Workers Builds git integration — needs capability probe, or (B) ratify manual wrangler deploy + fix doctrine doc + optional GitHub Actions automation. PLUS rate limiting capability test (OAuth scope probe: rulesets write?) + completion of the collaborative email round-trip prova del 9 | user decision A/B |
 
+
+## TIC-2 revisione (2026-12-08 — correzioni utente + nuovo scope)
+
+### CORRECTION 1 — CI IS connected and historically worked (user correction accepted, evidence re-examined)
+
+User: "io non deployo mai e il wrangler è attaccato al main, se non fai release non pubblica". Evidence re-examined: deployment 2026-11-15T21:01 aligns with release 3.14.5 tag date — past releases DID deploy without any manual user action → CI connected and working historically. My "never connected" hypothesis was WRONG (over-extrapolated from one missing deploy). Correct framing of the anomaly: **CI worked before; the 3.15.0 push at 18:12 UTC did NOT produce a deployment within 30+ min — either the CI build FAILED or the trigger missed**. Deployments list re-verified: the only post-push deployment is the manual wrangler one (18:41 UTC = 19:41 local). Hypothesis ladder revised: (1) CI build failed — reason unknowable without build log (Builds API outside OAuth scope); (2) transient CI incident.
+
+**The empirical probe design**: production currently runs the MANUAL deploy — divergent from CI-managed state. Resolution path: fix everything (W6) → release 3.15.1 through the canonical release flow → the main push IS the CI test: if CI deploys it, mystery closed as transient + production back under CI management; if not, reproducible evidence for escalation.
+
+### CORRECTION 2 — W8 extended (user ratified with extensions)
+
+User: cite AND link the sources — linking is important — AND verify legal right to reference/link. Legal analysis (TIC receipt):
+- Linking to publicly available web content is lawful under EU law (CJEU Svensson/GS Media: hyperlinks to freely accessible content are not communication to the public; no permission needed). Standard web practice universally.
+- Citing numerical findings with attribution = standard editorial/academic practice; facts and numbers are not copyrightable (only their expressive wording is) — paraphrase + attribute + link is the correct form, never copy-paste of text passages.
+- NOT allowed without permission: reproducing their logos/trademarks as endorsement, copying charts/images, implying partnership.
+- IEEE academic paper (Besker et al. 2018): academic citation is the designed use of research; link to the institutional repository copy (research.chalmers.se) which is the legal open-access version.
+→ verdict: YES we have the right, with attribution+link and no asset reuse. Per-source links in W8 implementation notes.
+
+### NEW SCOPE — W10: investors link in the top menu (user directive)
+
+Add the investors link to the shared top navigation (same menu across all landing pages), visually highlighted vs standard items: stroke or text color accent + an icon — possibly the primary gradient treatment. Implementation notes: find the shared nav component, follow existing i18n ×6 pattern, highlight within existing design tokens (no new palette). User review in HMR before commit per visual-work doctrine.
+
+### Revised execution order
+
+| # | Wave | Note |
+|---|---|---|
+| W6 | P0 unbreak: sitekey via CF API (challenge-widgets scope) → .env.production committed → island D2 honesty fix → verify locally | the fire |
+| W6b | release 3.15.1 canonical flow — the push doubles as the CI probe; manual deploy ONLY if CI fails again (documented either way) | empirical CI truth |
+| W7 | persistent browser-E2E of the funnel (fe/ui conventions receipts at TOC start) — widget-renders assertion guards the regression class | after unbreak |
+| W10 | investors top-menu link highlighted ×6 — user HMR review gate | cheap, high visibility |
+| W8 | sources cited+linked per legal receipt — copy edits ×6 | user wording review |
+| W9 | rate limiting capability probe + collaborative email round-trip closure + doctrine doc alignment to CI reality | closure |
+
 ## TOC Turn 1 — W1 execution ledger (2026-12-08)
 
 | When (UTC) | Step | Result | Evidence | Files + commit |
