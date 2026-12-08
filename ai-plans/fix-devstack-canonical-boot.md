@@ -24,8 +24,8 @@
 | 1 | Unblock check:types — narrow the nav union in the RED spec using the existing `isNavLeaf` type guard | ✅ done (prior thread) |
 | 2 | Restart job-handler CANONICALLY via dev-stack tracked | ✅ done 2026-12-08 ~18:09 |
 | 3 | Fix systemic dev-stack `processTable()` JSON corruption — root cause of fleet-wide UNTRACKED state | ✅ done 2026-12-08 |
-| 4 | Adopt/re-track the remaining UNTRACKED services (be, fe, emailsender, ai, webhook, crm) — per-service ownership verification first | open |
-| 5 | Cleanup stale temp artifacts (mint-e2e-admin.mjs — October leftover) + verify zero residuals | open |
+| 4 | Adopt/re-track the remaining UNTRACKED services (be, fe, emailsender, ai, webhook, crm) — per-service ownership verification first | ✅ done 2026-12-08 ~18:16 |
+| 5 | Cleanup stale temp artifacts (mint-e2e-admin.mjs — October leftover) + verify zero residuals | ✅ done 2026-12-08 |
 
 ## Ledger
 
@@ -72,6 +72,28 @@ powershell launcher processes exist for at least webhook.ps1 and fe.ps1 —
 leftovers of earlier dev-stack runs. Per ownership doctrine: classify each
 parent chain empirically before any kill; user-IDE chains are untouchable —
 those services stay untracked unless the user restarts them via dev-stack.
+
+### Task 4 — fleet adoption (done)
+Ownership classification (now possible with the repaired processTable):
+ALL six untracked chains terminate in powershell -File temp/dev/<svc>.ps1
+— dev-stack launcher windows from earlier runs whose state files were never
+written because of the detection bug. Zero user-started chains (reap dry-run
+independently confirmed: IDE-terminal processes classified USER-STARTED and
+kept). Canonical path executed: reap killed the 6 orphan trees, stale
+launcher windows closed, dev-stack start (no args — idempotent) booted the
+full fleet: be/fe/emailsender/ai/webhook/crm started TRACKED, job-handler
+correctly REUSED (already running pid 39560 — idempotency proof). Final
+status: 7/7 TRACKED — be health 200, fe 200, crm/emailsender registered +
+heartbeating, job-handler reconcile 0 errors. Bonus: the whole fleet now runs
+post-campaign SDK/dal code uniformly.
+
+### Task 5 — cleanup (done)
+Removed: classify-owners.mjs + test-ptable.mjs (session artifacts),
+mint-e2e-admin.mjs (Oct 24 leftover — superseded by the canonical e2e
+globalSetup minting mechanism), jh-devhot.log (superseded by the canonical
+temp/logs/job-handler.log). Census note: 37 other stale .mjs + assorted
+.txt/.png in temp/ have unknown provenance (older sessions, possibly user's)
+— NOT deleted without ownership evidence; reported for user decision.
 
 ## Non-goals
 
