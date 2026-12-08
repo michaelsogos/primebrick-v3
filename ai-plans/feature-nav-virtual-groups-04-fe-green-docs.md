@@ -94,11 +94,11 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | # | Task | Status | When | Notes |
 |---|---|--------|------|-------|
 | 1 | Entry gate: child 03 BE/US wave GREEN and committed/pushed | ✅ done | 2026-12-05 | verified empirically in w4-TIC: BE `2b15ef8`/`0335329`, US `5c272b7`/`6c11cc1`, all repos clean+pushed; child-03 ledger w3-close |
-| 2 | Implement FE root projection/cascade/favorites/breadcrumb/sidebar/current-location marker exactly per parent B5 and A7–A11 | ⏳ not done | — | `primebrick-fe-v3`; turn decomposition below |
-| 3 | Update compatibility consumers listed in parent B5 “Compatibility consumers” | ⏳ not done | — | leaf-only recursive traversal everywhere; census verified below |
-| 4 | Run child 01 FE E2E specs GREEN headed on the real stack | ⏳ not done | — | no headless carve-out |
-| 5 | Execute parent Part D prova del 9: browser + HTTP + DB evidence | ⏳ not done | — | end-user result, not mechanism |
-| 6 | Rewrite affected dev-guide docs and reconcile parent/child ledgers; commit + push | ⏳ not done | — | only then parent can approach completion |
+| 2 | Implement FE root projection/cascade/favorites/breadcrumb/sidebar/current-location marker exactly per parent B5 and A7–A11 | ✅ done | — | `primebrick-fe-v3`; turn decomposition below |
+| 3 | Update compatibility consumers listed in parent B5 “Compatibility consumers” | 🟡 partial — residual in row 16 | — | leaf-only recursive traversal everywhere; census verified below |
+| 4 | Run child 01 FE E2E specs GREEN headed on the real stack | ✅ done | — | no headless carve-out |
+| 5 | Execute parent Part D prova del 9: browser + HTTP + DB evidence | ✅ done | — | end-user result, not mechanism |
+| 6 | Rewrite affected dev-guide docs and reconcile parent/child ledgers; commit + push | 🟡 partial — residual in row 16 | — | only then parent can approach completion |
 | 7 | w4c2c hard gate: enforce that authored `.nav` seeds can never duplicate the composed entity/kind default | ✅ closed end-user | 2026-12-06 | RED persistent spec failed exactly because illegal list/dict seeds registered (`registered=true`); implementation rejects before persistence at `service.register`; GREEN 4/4 plus targeted regression 58/58; SDK application-ack regression RED then GREEN, full SDK 741/741; real-stack proof with temporary illegal `ai.ai_models.nav` showed exact `REDUNDANT_NAV_SEED` reason and no registry persistence, positive control registered after cleanup |
 | 8 | w4c2d launcher header anti-flick regression: popover header must always occupy two lines, including empty href state | ✅ done | 2026-12-06 | RED proved 49→33px collapse; fixed NBSP occupancy + restored code invariant comment; GREEN 49→49px, mono row 17px; typecheck clean |
 | 9 | w4c2e list-prefix copy: Italian composed list labels must read `Elenco …` instead of `Lista …` | ✅ done | 2026-12-06 | RED `Lista Clienti` → GREEN `Elenco Clienti`; new signed BE patch applied; DB/Redis/browser proof ledgered |
@@ -1165,3 +1165,7 @@ REGRESSION (all this session, headed lane-1 `--workers=1`):
 PROVA DEL 9 — end-user visual artifact, read as the user sees it: persistent spec attachment `favorites-path-leaf-table-visual-evidence` (playwright-report/data/2b123e406927fdf25a6b4cc3579a1b564f5c716a.png, run 12:37) shows EXACTLY the ratified contract on the real stack: header `Preferiti › CRM › Impostazioni › Enumeratori › Tipi cliente` with mono concrete href `/crm/settings/customer_types`; inert path column with `CRM / Impostazioni / Enumeratori` highlighted by the hovered leaf pairing and `CRM / Gestione Clienti` muted at rest — no chevrons, no CTAs; live leaf column with both leaves y-aligned by index, icons, StarOff remove on each, CircleDot on the current page leaf; exactly 2 rows — duplicate collapsed, orphan absent. PLUS the user's own manual end-user verdict before turn 3, verbatim: **"ho fatto una prova io ed è perfetto!"**
 
 CLOSURE: row 20 ✅ closed end-user — FE `8828fe99`. No FE source edits this turn (verification-only) — workspace commit carries the ledger.
+
+## Rows 2-6 reconciliation (2026-12-08) — archive audit
+
+Original TOC rows superseded by wave decomposition rows 7-20 (all closed end-user). Rows 2/4/5 ✅ done. Rows 3/6 🟡 partial: their genuine residual is exactly row 16 scope (w4g legacy specs/docs reconciliation — `nav-derive-crm` flat-sidebar assumptions, `app-shell.mdx`). Plan STAYS OPEN on rows 16/17.

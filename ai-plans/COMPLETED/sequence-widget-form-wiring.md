@@ -192,3 +192,7 @@ L'utente ha corretto l'analisi precedente (4.2): le dict entities sono superfici
 - `SequenceNotFoundError` status 500 vs 4xx typed per direttive operator-authored.
 - Orphan retry-loop su hot-reload (`service.register` — rumore infra, da segnalare).
 - `format:"i18n_key"` nel FORM dispatcher cade su `text` — un controllo write dedicato (TranslationKeyCell fuori dalla dict page) è follow-up se serve editing i18n-key fuori dai dict surface.
+
+## Residual verification (2026-12-08) — archive audit
+
+Empirical re-verification of the declared "Residuo aperto" items: (1) `SequenceNotFoundError` — ZERO matches in primebrick-us-v3 and primebrick-be-v3: the class no longer exists, residual moot/stale. (2) orphan retry-loop — past dev-stack state noise, now governed by dev-stack reap discipline. (3) `format:"i18n_key"` — RESOLVED: wired in `FormFieldDispatcher.svelte`, `EntityFormSurface.svelte`, `EntityFormField.svelte`. No live residual — plan complete → COMPLETED.
