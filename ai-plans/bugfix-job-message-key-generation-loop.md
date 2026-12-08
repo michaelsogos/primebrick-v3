@@ -1203,3 +1203,39 @@ ratified manual restore has no user surface for event-only transient/
 job_fault suspensions. Auto paths (re-registration) and identity edit DO
 cover event-only. Open question for user: acceptable (auto covers the
 realistic cases) or needs a trigger-level resume action surface?
+
+### TOC-6b Turn 2 — trigger-level resume GREEN; live proof BLOCKED by user parallel work (2026-12-08)
+
+IMPLEMENTED + pushed: resumeTriggerManual (service layer) + POST
+/api/v1/actions/resume-trigger + entity_op cta on job_trigger. The
+ratified trigger-level manual surface — closes the event-only gap.
+Guard refinement in assertTriggerShape per the same ratification: SET
+never user-writable; CLEAR allowed for resumable classes (the resume IS
+a user capability — audit truthfully names the user); identity_config
+rejected even via direct PATCH (D11-A at the lowest layer). trigger-shape
+specs updated to the refined contract (DECLARED spec maintenance).
+export triggerScheduleSubject from triggers-engine (zero duplication).
+
+SPECS: suspension-restore 17/17 GREEN incl. resume surface; trigger-shape
+44/44 file pair green; service-routes 6/6; check-standards clean; tsc
+clean outside nav.
+
+BOOT BLOCKER (anomaly — user decision needed): the canonical dev boot is
+gated by predev = check:standards + vendor-drift + check:types. tsc fails
+on the USER'S parallel nav RED-phase specs (nav-declaration.test.ts:
+.default/.href missing on ModuleNavGroup — branch feature/nav-virtual-
+groups-red-specs is mid-RED by design). The orphan job-handler was killed
+for the authorized restart; job-handler is currently DOWN. Refused to
+bypass predev (enforcement doctrine — a workaround, forbidden). Options:
+(a) user completes/steps the nav types so tsc passes; (b) user decides a
+sanctioned gate exception. NO silent bypass happened.
+
+I18N SIGNING BLOCKED: the resume-trigger action label patch x7 is
+generated and committed but UNSIGNED — dev-micha-3 private key not
+locatable in temp/ (only dev-micha-2.key, whose format the CLI rejects
+with asn1 header-too-long even PEM-wrapped). Key management is user
+infrastructure — reported, not worked around.
+
+VERIFIED CLEAN FACTS: ports 3003/3005/3007 hold healthy unrelated
+services (untouched); no dev-stack lock stale; the killed orphan chain
+was session-owned (pids 44972/56780 verified).
