@@ -451,3 +451,10 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 - **PROVA DEL 9 FINALE**: browser reale su produzione — challenge Cloudflare eseguito (managed mode invisibile: iframe monta, completa, si smonta), token `cf-turnstile-response` presente nel form, 794 chars. Esattamente ciò che era impossibile pre-fix. Investors verificato in browser; contact coperto dalla stessa costante + spec T2 GREEN (key inlinata) — meccanismo identico
 - P0 chiuso: entrambi i form production-funzionanti. Round-trip email reale resta in W9 come pianificato
 - **W6 COMPLETE** ✅
+
+## W11+W12 ledger — brand canon allineato
+
+- RED 8/8 → implementazione → **GREEN 8/8** (`specs/brand-canon.spec.ts`): asset byte-identici al canon fe-v3 (logo×2, favicon×3), drift cyan/violet eliminato da 5 superfici, cadence 5000ms
+- Prova del 9 visuale: screenshot homepage — sky/indigo canon su logo/headline/banner/CTA
+- Commit su `feature/brand-canon` pushed — merge a develop al prossimo giro release (accumula con W10 menu per un'unica release 3.16.0, salvo diversa indicazione)
+- Note di confine: le palette interne pink/orange del RotatingHeadline restano — non erano nel contratto canon dichiarato; se le vuoi allineare, decisione tua
