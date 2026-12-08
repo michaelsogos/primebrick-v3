@@ -1157,3 +1157,49 @@ by this session's restart attempt) — healthy and serving; state-file
 management to be reconciled on next dev-stack pass. docs/user-guide/
 generated/job_triggers.mdx regenerated diff left uncommitted (make-docs
 workflow is a separate concern).
+
+### TOC-6b opened 2026-12-08 — facade mapping + CRITICAL correction
+
+USER DIRECTIVE: zero invention — everything wired into existing facades.
+Facades verified: enableSchedule/resumeSchedule (actions-route.ts:290-316) →
+unsuppressSchedule (schedule-service.ts:400 — already clears SUPPRESSED incl
+suspended to stopped); materializeSystemJobs (system-triggers.ts) contract-change;
+entity beforeUpdate hook (jobs.service.ts — isSystemActor discrimination).
+
+CORRECTION: service.gateway_online carries ONLY a timestamp (sdk
+service-lifecycle-subjects.ts:145-160) — published by the BE gateway at ITS
+boot; services respond by re-sending service.register. The re-registration
+signal carrying the service identity is service.register — verify shape and
+tap path before wiring the transient restore. NO invented payloads.
+
+RED specs written: suspension-restore.test.ts (11 specs) — RED confirmed
+import failure. Exports contracted: restoreOnServiceRegistration(serviceCode),
+maybeRestoreOnContractChange(row, drifted, driftPatch?), manualRestoreAllowed(reason),
+editRestores(reason). Matrix encoded: transient/job_fault/platform_crypto auto
+at re-registration; module-owned also at contract-change; identity_config NEVER
+auto/bare-resume — edit-only (D11-A); manual allowed except identity_config.
+
+### TOC-6b Turn 1 — implementation GREEN (2026-12-08), live proof PENDING
+
+IMPLEMENTED + committed+pushed (us-v3): suspension-restore.ts module,
+suspension-classes.ts leaf (cycle-breaker), 4 facade wirings:
+callable-catalog register tap (lazy import — real cycle catalog→restore→
+jobs.service→catalog broken), materialize drift-merge, enable/resume
+manualRestoreGate, entity beforeUpdate edit-restore. SPECS: 12/12 GREEN
+through the real svc pipeline incl end-user edit paths. check-standards
+clean. Suite 359 pass, only 2 pre-existing nav failures.
+
+LIVE PROOF ATTEMPTED + HONESTLY BLOCKED: published service.register{code:crm}
+on the live bus — fixture trigger 01a1efb3 stayed suspended. ROOT CAUSE:
+the running job-handler is the hot-reload zombie from TOC-6a; process-registry
+dedupe preserves the ORIGINAL subscription closures across reloads, so the
+new restore tap is NOT live in that process. A clean service restart is
+required for the live proof — dev-stack status hangs on the serialized lock
+(known issue), restart deferred to next turn with user direction.
+
+COVERAGE GAP FOUND (honest ledger, not silently fixed): event-only triggers
+have NO schedule mirror → enable/resume-schedule can never reach them → the
+ratified manual restore has no user surface for event-only transient/
+job_fault suspensions. Auto paths (re-registration) and identity edit DO
+cover event-only. Open question for user: acceptable (auto covers the
+realistic cases) or needs a trigger-level resume action surface?
