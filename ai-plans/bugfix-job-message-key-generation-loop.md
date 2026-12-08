@@ -1082,3 +1082,18 @@ RED specs committed as deliverables. Next: implementation (turn 2).
 4. Auth re-derived at fire time, never the frozen snapshot (B2) — checkpoint unreachable = defer to redelivery (supersedes the older fallback-to-headers note in job-trigger-unification).
 5. Scheduler = JetStream native; dispatch is the broker's job; JH never a worker.
 6. Arm-time frozen payload template — the security attestation model (TIC-5 fork-B reseal question stays open but must preserve the attestation property).
+
+### TOC-6a Turn 2 — COMPLETED 2026-12-08 (foundation slice)
+
+Implemented: failure-budget.ts module (evaluateFailureBudget + failureClass +
+FAILURE_BUDGET=5 + SUSPENSION_ACTOR) · job_trigger entity +suspended_at/
+suspended_reason system columns · disarmSchedule union += suspended
+(compile-enabling only — behavioral wiring is Turn 3).
+
+GREEN evidence: failure-budget.test.ts 11/11 passed in-session. tsc clean on
+all touched files (residual errors only in nav-declaration.test.ts — user
+parallel work, pre-existing). Full suite: exactly the expected RED state —
+8 wiring specs red (run-recorder x3, trigger-shape x2, triggers-engine x3 —
+Turn 3 scope) + 2 pre-existing nav failures (untouchable); 335 green.
+
+DB patch (compare+sign) deferred to Turn 3 — entity columns land with it.
