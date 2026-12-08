@@ -65,20 +65,24 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-08 | decision round 2 FINAL — user verdict: "Escalation 1→5→15→60" | blocco IP a escalation RATIFIED: 1→5→15→60min al ripetersi dei superamenti soglia, decay a traffico pulito, budget base generoso 50/5min — shared-IP risolto strutturalmente, pattern NIST-endorsed | § DECISION ROUND 2 | **TUTTE le decisioni utente CHIUSE** — Turn 3 (slicing + RED spec) sbloccato, attende solo PROCEED esplicito |
 
-## Status: 🟠 WIP — ALL USER DECISIONS RATIFIED — Turn 3 (slicing migrazione + RED specs) pronto, awaiting explicit PROCEED
+| 2026-12-08 | Turn 3 — slicing migrazione + RED specs (PROCEED esplicito utente) | slicing S1-S5 definito con risoluzione gallina-uovo DN2×E5 (SDK capability come S1 — protezione si accende a ogni slice di migrazione, enforcement scoped auth-public-only in Fase 1, classi authed/internal/webhook deferred visibili); config rows riconciliate al modello per-classe ratificato (escalation steps json row, vecchia tabella per-endpoint SUPERSEDED); RED specs complete S1 (13 contratti) + S2 (7) + headlines S3-S5; task table riconciliata (Fase-1a-e superseded → S1-S5 + D1 doc prodotto) | § TURN 3 OUTPUT | Turn 4 = slice S1 implementazione in primebrick-v3-sdk, awaiting PROCEED |
+
+## Status: 🟠 WIP — Turn 3 DONE (slicing S1-S5 + RED specs S1/S2 complete) — Turn 4 = slice S1 implementation SDK repo, awaiting explicit PROCEED
 
 
 ## ⏭️ NEXT SESSION — START HERE (cold-start instructions, updated 2026-12-08, post-Turn-2)
 
 **Read order (mandatory, never memory)**: be-v3 `docs/ai/workflow.md` → `ai-plans/PLAN-CONVENTIONS.md` → THIS PLAN top-to-bottom (turn protocol + E1-E7 + C1-C9 + MIGRATION DESIGN) → then act.
 
-**Where we are**: TIC-ampliato Turn 2 DONE — census finale C7 (25 public routes P1-P25 file:line, con correzioni materiali al census originale), KEY QUESTION risolta (C9: gateway NON branded-composed, seam = campo `traffic` + stadio baked-in dentro makeRpcRouter), migration design pseudo-code scritto (§ MIGRATION DESIGN). NO implementation authorized yet — arch-first directive E5 is binding. Plan status stays 🟠 until user issues PROCEED per turn.
+**Where we are**: Turn 3 DONE — tutte le decisioni utente RATIFIED (soglie/fail-open/reward/escalation + requisito documentazione prodotto), slicing migrazione S1-S5 definito, RED specs end-user complete per S1+S2 e headlines per S3-S5 scritte in § TURN 3 OUTPUT. Config rows riconciliate al modello per-classe ratificato (vecchia tabella Fase-1 SUPERSEDED). **Pronto per implementazione slice S1** — awaiting explicit PROCEED.
 
-**Turn 3 scope (exactly this, nothing else)**:
-1. Present the 3 new user decisions surfaced by Turn 2 (D-new-1 adapter ratification · D-new-2 user_key mandatory · D-new-3 x-forwarded-for trust) + re-present the still-pending pre-TOC decisions — collect verdicts, ledger them verbatim
-2. Slice the migration into implementable turns: (a) SDK `traffic` field + chain stage + trafficPort skeleton, (b) BE adapter + first migrated route family (auth-session public P1-P4 as the thinnest slice), (c) remaining auth families, (d) oauth/mcp surface — each slice gets its own RED spec per the wrapper
-3. Write the RED end-user spec(s) for slice (a)+(b) — persistent specs in canonical locations, never throwaway probes
-4. Output: per-slice task table update in this plan + user sign-off before any implementation
+**Turn 4 scope (exactly this, nothing else) — slice S1 implementation, SDK repo**:
+1. RED: trascrivere le 13 spec S1 da § TURN 3 OUTPUT in `primebrick-v3-sdk/src/http/__tests__/traffic-rate-limit.spec.ts` — eseguire, verificare che falliscono (red reale)
+2. Implementazione: campo `traffic` su RpcRoute + construction validation + derivazione classi + chain stage pre-auth + trafficPort Redis + escalation + reward + fail-open + DN3 keying + config rows + hot-reload
+3. GREEN in sessione + prova del 9 (harness reale, non meccanismo)
+4. Ledger + commit + push — sdk repo GitFlow audit prima di operare
+
+**Slice map (da § TURN 3 OUTPUT)**: S1 SDK capability → S2 BE adapter+cheap-reads → S3 credentialed core → S4 welcome/otp → S5 oauth/dcr. Ogni slice = un turno, PR indipendente, wrapper completo.
 
 **Ratified non-negotiables (user verbatim decisions — do not re-litigate)**:
 - E1 two-surface separation (public-auth vs authed-API — never one keying)
@@ -110,11 +114,13 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | **Fase 1a** — Middleware rate limiting dual-bucket (per-IP + per-username) su `/api/v1/auth/login`, `/refresh`, `/mfa/verify`, `/welcome/*` — Redis-backed, config-driven | ⏳ not done | — | core OWASP; vedi § Fase 1 |
-| 2 | **Fase 1b** — Error contract 429 generico + `internal_code: rate_limited` + mapping FE i18n (nessun dettaglio diagnostico sull bucket) | ⏳ not done | — | OWASP: no info leak |
-| 3 | **Fase 1c** — Config rows in `config_entries` (soglie/finestre/block durations) + invalidation path esistente | ⏳ not done | — | mai costanti hardcoded |
-| 4 | **Fase 1d** — Test: vitest unit su bucket logic + E2E/runtime verification (429 dopo N tentativi reali sul dev stack) | ⏳ not done | — | tests are deliverables |
-| 5 | **Fase 1e** — Doc update: emendare `authentication.mdx:297` (dottrina infra-only → defense-in-depth) + dev-guide sezione rate limiting | ⏳ not done | — | doc-vs-reality divergence attuale |
+| 1-5 | ~~Fase 1a-1e~~ — SUPERSEDED dalla slice structure S1-S5 (Turn 3, 2026-12-08): le vecchie righe erano pre-arch (middleware ad-hoc, config rows per-endpoint) — il contenuto vive ora nelle slice e nelle config rows riconciliate per-classe | 🔀 superseded | 2026-12-08 | vedi § TURN 3 OUTPUT |
+| S1 | **Slice S1** — SDK traffic capability: campo `traffic`, construction validation, derivazione classi, chain stage, trafficPort, escalation, reward, fail-open, DN3 keying, config rows, hot-reload — RED spec: 13 contratti in § TURN 3 OUTPUT | ⏳ not done | — | repo primebrick-v3-sdk; spec file `sdk/src/http/__tests__/traffic-rate-limit.spec.ts` |
+| S2 | **Slice S2** — BE adapter Express-carrier + migrazione cheap-reads (health exempt, password-policy, translations/public, auth/config, well-known ×2, openapi ×2) + legacy routers deleted same PR | ⏳ not done | — | repo primebrick-be-v3; RED spec 7 contratti in § TURN 3 OUTPUT |
+| S3 | **Slice S3** — migrazione credentialed core (login, refresh, logout, webauthn ×2, mfa ×2) — user_key extractors + body re-injection | ⏳ not done | — | il cuore del threat model |
+| S4 | **Slice S4** — migrazione welcome/otp ×4 + login-alert | ⏳ not done | — | email bombing + OTP brute force |
+| S5 | **Slice S5** — migrazione oauth/dcr (register/delete, authorize/callback, token) | ⏳ not done | — | client_secret brute force + DCR flooding |
+| D1 | **Documentazione prodotto** — requisito ratificato utente (verbatim "DOCUMENTARE BENE QUESTA FIGATA, BENE BENE"): user-guide level, dual-bucket/tiers/trust proxy/comportamento end-user — anche artefatto compliance NIS2 | ⏳ not done | — | deliverable trasversale di prima classe |
 | 6 | **Fase 2a** — Detection pipeline su `auth_events`: job schedulato che aggrega e rileva spraying (1 IP → N username) e brute-force distribuito (1 username → N IP) | ⏳ not done | — | dati già presenti; usa job-handler esistente |
 | 7 | **Fase 2b** — Security alerting: `security_event` structured logs + notifica admin (canale da decidere in TOC con utente) | ⏳ not done | — | precedente: pattern NATS security_event |
 | 8 | **Fase 2c** — Indice `auth_events(ip_address, event_at)` — patch DB per detection queries | ⏳ not done | — | mai editare patch shipped; nuovo patch file |
@@ -598,3 +604,73 @@ Fonti lette: OWASP Authentication Cheat Sheet · OWASP WSTG Weak Lockout Mechani
 ### Sintesi per la decisione shared-IP residua (l'unica ancora aperta)
 
 La ricerca VALIDA il design space già analizzato nel piano (Opzioni A-I) e aggiunge un raffinamento chiave che mancava: l'**escalation dei blocchi IP** (1→5→15→60min al ripetersi delle soglie, con decay dopo quiete) invece del blocco fisso. Razionale: il blocco fisso punisce l'ufficio sempre uguale (15 minuti che sia la prima volta o la decima); l'escalation rende il falso positivo d'ufficio una pausa di un minuto che si auto-risolve, mentre la persistenza dell'attaccante costa esponenzialmente. È il pattern NIST-endorsed ("attese crescenti") applicato ai blocchi — NIENTE sleep in-process (Opzione B resta correttamente respinta: il tar-pit sleep lega connessioni, auto-DoS sotto flood). Il CAPTCHA/Turnstile escalation resta Fase 3 config-gated come già deciso (Opzione D — mai obbligatorio per i deployment on-prem/air-gapped). La decisione utente richiesta: blocco IP **fisso** vs **escalation** — vedi NEXT SESSION block.
+
+## TURN 3 OUTPUT (2026-12-08) — migration slicing + RED specs prime slice (NO implementation this turn)
+
+### Slicing — il problema gallina-uovo e la sua risoluzione
+
+DN2 ratifica user_key obbligatorio a construction-time sulle route credenziate → il campo `traffic` deve esistere nell'SDK **mentre** le route migrano, non dopo. E5 ratifica: niente limiter sui router legacy — la protezione arriva attraverso la factory o mai. Risoluzione: la capability SDK si costruisce come prima slice (infrastruttura, testata nell'SDK, zero behavior-change in produzione perché nessuna route BE è ancora migrata); poi le route migrano slice per slice già con le dichiarazioni `traffic` complete, accendendo la protezione a ogni slice. L'attivazione sui microservizi us-v3 all'upgrade SDK è voluta (E6 unified-by-construction) MA scoped: **nella Fase 1 l'enforcement è attivo solo per la classe `auth-public`**; le classi `authed`/`internal`/`webhook` esistono nell'union e nella derivazione ma la loro enforcement è dichiaratamente deferred a Surface-2 (visibile in doc, non un bypass invisibile — è enforcement non ancora calibrata, segnalata nei log a boot).
+
+| Slice | Contenuto | Repo | Perché in questa posizione |
+|---|---|---|---|
+| **S1 — SDK traffic capability** | campo `traffic` su RpcRoute + validation construction-time (DN2 user_key + allowlist, exempt_reason) + derivazione classi da auth-kind + chain stage pre-auth + trafficPort Redis (rate-limiter-flexible LUA) + dual-bucket + escalation IP + reward-on-success + fail-open + risoluzione chiavi DN3 + config rows per-classe hot-reload | primebrick-v3-sdk | prerequisito di tutto il resto; nessuna route migrata → zero rischio produzione |
+| **S2 — BE adapter + migrazione cheap-reads** | adapter Express-carrier + mount point in index.ts + migrazione: health (exempt, primo exempt_reason visibile), password-policy, translations/public, auth/config, well-known ×2, openapi ×2. Legacy routers di questi path cancellati nella stessa PR | primebrick-be-v3 (+sdk) | prova il carrier end-to-end sulle route a rischio minimo (GET, niente body keying); elimina i primi raw-Router invisibili |
+| **S3 — migrazione credentialed core** | login, refresh, logout, webauthn begin/finish, mfa verify + challenge/refresh — user_key extractors, body re-injection | primebrick-be-v3 | il cuore del threat model: brute force password/TOTP protetto end-to-end |
+| **S4 — migrazione welcome/otp + login-alert** | welcome ×4, login-alert | primebrick-be-v3 | email bombing, OTP brute force, account-claim |
+| **S5 — migrazione oauth/dcr** | dcr register/delete, authorize/callback, token | primebrick-be-v3 | client_secret brute force, DCR flooding — più delicati (semantica OAuth spec), per questo ultimi |
+
+Ogni slice è PR indipendente: RED spec scritta come file di test PRIMA dell'implementazione (workflow step 2), implementazione, GREEN in sessione, prova del 9 live sul dev stack. Le RED spec sotto sono i contratti end-user definitivi — la loro trascrizione in file di test è meccanica.
+
+### Config rows riconciliate al modello ratificato (la tabella originale Fase-1 §config-rows è SUPERSEDED — era pre-ratifica: per-endpoint e blocco fisso)
+
+Shape per-classe scalabile (future classi authed/internal/webhook ereditano la stessa shape in Fase 2):
+
+| key | type | default | note |
+|---|---|---|---|
+| `security_rate_limit_auth_public_user_points` | number | `5` | bucket account — baseline OWASP ratificata |
+| `security_rate_limit_auth_public_user_duration_sec` | number | `300` | finestra conteggio account |
+| `security_rate_limit_auth_public_user_block_sec` | number | `900` | blocco account fisso 15min (escalation è solo IP) |
+| `security_rate_limit_auth_public_ip_points` | number | `50` | budget generoso — ufficio condiviso |
+| `security_rate_limit_auth_public_ip_duration_sec` | number | `300` | finestra IP |
+| `security_rate_limit_ip_escalation_steps_sec` | json | `[60,300,900,3600]` | ladder blocchi IP progressivi — l'indice è il penalty level |
+| `security_rate_limit_ip_escalation_reset_sec` | number | `86400` | quiet-period dopo l'ultimo block-event → penalty level torna 0 |
+| `security_rate_limit_behind_reverse_proxy` | boolean | `false` | DN3 — gate XFF |
+| `security_rate_limit_trusted_proxies` | string | `""` | DN3 — whitelist ip/cidr comma-separated |
+
+Semantica escalation (precisa, per le spec): il penalty level L parte a 0; ogni volta che il bucket IP supera la soglia → blocco di durata `steps[min(L, len-1)]` e L incrementa; i tentativi DURANTE il blocco sono respinti senza consumare punti (il blocco non si auto-estende); L si resetta a 0 dopo `reset_sec` dall'ultimo block-event. Reward-on-success: sia i successi che i fallimenti consumano punti in entrambi i bucket (i successi contano volutamente nel bucket IP — anti-invisibilità); su risposta 2xx il bucket account della user_key viene resettato, MAI il bucket IP. Successo = status 2xx della risposta — la factory controlla il lifecycle e legge lo status dopo l'handler.
+
+### RED SPECS — S1 (SDK capability, file: `sdk/src/http/__tests__/traffic-rate-limit.spec.ts` — harness RpcRoute dummy + redis reale dev)
+
+1. **sotto-soglia**: N-1 tentativi falliti stessa user_key → tutti raggiungono l'handler (risposta handler, mai 429)
+2. **bucket account**: il tentativo N+1 con stessa user_key → 429 RFC7807 `internal_code:"rate_limited"` **anche da IP diverso**; header `Retry-After` ≈ user_block_sec
+3. **no-oracle**: il body del 429 da bucket account e quello da bucket IP sono byte-identici
+4. **bucket IP**: user_key sempre diverse dallo stesso IP → al superamento di ip_points → 429, `Retry-After` ≈ steps[0] (60s default) — il primo blocco IP è la escalation base
+5. **escalation**: dopo scadenza del primo blocco IP, nuovo superamento → `Retry-After` ≈ steps[1] (300s); cap a steps[last]; durante il blocco i tentativi respinti non estendono il blocco
+6. **reward-on-success**: 4 fallimenti poi un successo (2xx) → il bucket account si resetta (altri 5 fallimenti permessi); il bucket IP NON si resetta (verificato continuando a consumare)
+7. **fail-open**: redis irraggiungibile → la richiesta passa + `security_event` strutturato emesso (mai silenzioso)
+8. **construction validation**: auth-public credenziata senza user_key e non in allowlist → makeRpcRouter throw; exempt senza exempt_reason → throw; user_key su classe non-auth-public → throw
+9. **derivazione default**: assenza di `traffic` su auth:"public" → classe auth-public derivata (protezione attiva); assenza su auth:"user" → authed derivata, enforcement deferred documentata (passa illimitato, boot log visibile)
+10. **DN3 keying**: behind=false → XFF forged rotanti non frammentano il bucket (socket-keyed); behind=true + socket in whitelist → chiave composita {socket}:{xff-rightmost} (due xff diversi = due bucket); behind=true + socket NON in whitelist → XFF ignorato; whitelist invalida → XFF ignorato + `security_event rate_limit_proxy_config_invalid`
+11. **body malformed**: body non-parsabile su rotta con user_key → conteggio ip-only, la validazione downstream produce il suo 400 come oggi
+12. **hot-reload**: modifica config row → nuovi threshold attivi senza restart del processo
+13. **enforcement scope Fase-1**: le classi authed/internal/webhook non consumano punti (deferred) — visibile e documentato, non silenzioso
+
+### RED SPECS — S2 (BE adapter + cheap-reads, file: `primebrick-be-v3/src/controllers/http/__tests__/public-migration.spec.ts` — dev stack reale)
+
+1. **behavior-preserving**: GET password-policy, translations/public/:lang, auth/config, openapi.json, well-known ×2 → status+body identici al pre-migrazione (baseline catturata prima della slice — golden comparison)
+2. **health exempt**: flood su /api/v1/health oltre qualunque soglia → mai 429, sempre 200 — l'exempt_reason è visibile nella tabella route
+3. **contrasto E6**: stessa flood su openapi.json (auth-public) → 429 dopo la soglia — la protezione è visibile per contrasto sulla stessa slice
+4. **aggregated.json protetto**: flood → 429 prima che il fan-out ai microservizi amplifichi il costo
+5. **no-shadowing**: i legacy router dei path migrati sono cancellati nella stessa PR — il comportamento identico (spec 1) prova l'assenza di doppio mount
+6. **adapter discipline**: le route migrate funzionano senza cookieParser/body-parser a monte (la factory legge raw body/cookies da sé) — verificato su richiesta con cookie header
+7. **404/405 semantics**: path non esistente e metodo sbagliato → stesse risposte del pre-migrazione
+
+### RED spec headlines S3-S5 (dettaglio completo scritto nel turno di implementazione di ciascuna slice)
+
+- **S3**: 5 password sbagliate → 6ª = 429 anche da IP diverso; password corretta dopo scadenza blocco funziona; spraying 50 username diversi stesso IP → 429 al 51°; XFF rotanti forged non eludono; mfa/verify brute force TOTP fermato (user_key challenge-bound); body malformed → 400 downstream + conteggio ip-only
+- **S4**: flood send-otp → 429 (email bombing fermato); verify-otp brute force fermato; welcome token brute force fermato
+- **S5**: client_secret brute force su /token fermato (user_key client_id-bound); DCR flooding fermato; authorize/callback ip-only in allowlist visibile
+
+### Out of scope onesto del Turn 3
+
+Nessuna implementazione scritta. Le classi authed/internal/webhook restano deferred a Surface-2 (Fase 2). La decisione alerting Fase-2b resta rimandata. La riconciliazione del taxonomy draft (`be-endpoint-anatomy-taxonomy-standard.md`) resta al suo piano.
