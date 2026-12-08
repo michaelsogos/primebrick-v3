@@ -846,3 +846,158 @@ authorization is never forwarded; checkpoint unreachable = defer to redelivery
   trigger. My round-2 question 1 was malformed — corrected.
 - User asked to re-present the census table for the AUTH_USER_CONTEXT_MISSING
   classification decision.
+
+---
+
+# TIC-6 FREEZE — failure-recovery logic (ratified design, 2026-12-08)
+
+DOC RECEIPTS: schedule-lifecycle-actions.md:16-31 (user-decided lifecycle semantics
+2026-11-05 — stop/pause/disable/enable ownership) · :127-131 (suppression gates in
+declareSchedule/refreshTrigger/event-arm) · :177-186 (due-lane gate — suppression kills
+pending fires, runs record skipped) · system-triggers.ts:1-27 (materialize reconcile —
+cosa non quando, soft-deleted never resurrect, delta-only, changed publishes only on
+writes) · job_trigger_entity.ts:80-88 (system_key ownership, is_system calculated) ·
+due-forwarder.ts:240-262 (fire-time auth checkpoint — fresh resolution, never frozen) ·
+run-recorder.ts:77-110 (closed error vocabulary, normalizeError cause-in-detail) ·
+job-contract.ts:1-67 (result contract — machine error_code, closed words) ·
+nats-client.ts:695-741/:771/:844/:920 (emission census per code) · verify.ts:68
+(AUTH_USER_CONTEXT_MISSING emission) · error-mapping.mdx (RFC 7807 + census process
+for adding codes — no new standards) · nats-routes.ts:133-186 (payload_schema contract
+validation = VALIDATION_ERROR source) · actions-route.ts:8-14 (existing lifecycle
+action surface) · triggers-engine.ts:266-401 (pause gates — the insertion pattern
+suspended follows) · schedule-service.ts:236-240 (suppression-is-trigger-owned doctrine).
+
+## 1. Ratified decision register (all user, 2026-12-08)
+
+D1: budget = 5 consecutive terminal failures per trigger, reset on first success.
+D2: at N=5 something happens in EVERY class — no exceptions (resource defense).
+D3: module-owned auto-restore on materialize contract-change.
+D4: new mirror status `suspended` — system-imposed, NEVER user-settable (no user
+    action may write it; otherwise it collapses into PAUSE). Users keep
+    pause/resume/disable as today.
+D5: module-owned = critical, user-owned = not (no finer tiers for now).
+D6: transient class counts at N=5 like everything; auto-restore silent on target
+    service re-registration when the suspension reason is transient-class.
+D7: surfacing wires into the EXISTING triggers/schedules/runs admin pages and
+    actions — no new UI surface; badge + filters autowired through meta as today.
+D8: DELIVERY_EXHAUSTED must carry the classified upstream cause (GAP-2 — close
+    inside existing cause-in-detail conventions, no new standard).
+D9: DENIED counts as deterministic job-fault.
+D10: AUTH_USER_CONTEXT_MISSING = identity/config incoherence, deterministic, counts.
+D11: for the identity/config class the restore is (A): ONLY declaration-change
+     lifts (module contract-change / user trigger edit) — bare resume is a
+     non-action for this class.
+D12: write-time prevention of incoherent combinations (run_as system →
+     user-required callable) accepted but DEFERRED — separate later slice, must
+     be architected BE + FE properly (census declared requirements, editor
+     enforcement), zero workarounds.
+INVARIANT (user, foundational): auto-restore can never violate user intent because
+users cannot write `suspended` — the system only ever undoes its own action.
+
+## 2. Final classification table (error_code → class → count)
+
+| class | error codes | counts toward N=5 |
+|---|---|---|
+| job-fault deterministic | HANDLER_ERROR, VALIDATION_ERROR, EXECUTION_ERROR, DENIED | yes |
+| transient/environment | DISPATCH_ERROR, DISPATCH_TIMEOUT | yes |
+| platform/crypto | MESSAGE_KEY_GENERATION_UNKNOWN, MESSAGE_PLAINTEXT_REJECTED, MESSAGE_INTEGRITY_VIOLATION | yes |
+| identity/config | AUTH_ACTOR_UNRESOLVABLE, AUTH_USER_CONTEXT_MISSING (GAP-1 — census addition) | yes |
+| umbrella | MESSAGE_DELIVERY_EXHAUSTED | counts as its UPSTREAM CAUSE class (GAP-2 — classified cause in detail) |
+| transient non-terminal | MESSAGE_DECRYPT_FAILED | never terminal — never counts |
+| suppression audit | SCHEDULE_PAUSED, SCHEDULE_DISARMED | not failures — never count |
+
+Counting semantic: consecutive terminal failures keyed on **trigger_uuid**
+(x-job-trigger-id rides every run — covers schedule-fired AND event-only
+dispatches uniformly); reset to zero on first terminal success; at reaching 5 →
+suspension action once (idempotent — an already-suspended trigger is a no-op).
+
+## 3. State machine
+
+TRIGGER-LEVEL AUTHORITY: two system-written columns on `job_triggers` —
+`suspended_at` (timestamptz, NULL = not suspended) + `suspended_reason` (the
+failure class + last error_code, single composite text). Written ONLY by the JH
+failure machinery. Ownership-compatible: audit fields already are system-written
+on this entity; no user/module write path exists for them.
+
+SCHEDULE-PLANE REFLECTION: for schedule-bearing triggers the suspension action
+purges the live declaration (canonical disarm machinery) and flips the mirror
+status to `suspended` — the existing pause-gates (triggers-engine.ts:266-401)
+extend to the new value in the same pattern; drift treats it expected-gone like
+the other suppressors. Mirror is reflection, never authority.
+
+EVENT-ONLY SUPPRESSION: the event-eval dispatch path checks `suspended_at` and
+skips with a `skipped` run (same audit pattern as the due-lane gate).
+
+USER VISIBILITY: trigger row stays in the list with a visible suspended badge
+(meta badge vocabulary + i18n addition — the autowired surface the user cited);
+the runs chain carries the 5-failure evidence.
+
+## 4. Restore matrix (reason-aware — CELLS MARKED ◆ NEED FINAL RATIFICATION)
+
+| suspension reason class | auto-restore signal | manual resume (enable-schedule) |
+|---|---|---|
+| transient (dispatch) | service re-registration of the target service — silent, any ownership ✅D6 | yes, always available |
+| job-fault, module-owned trigger | materialize contract-change ✅D3 · ◆ ALSO service re-registration (the fix usually rides the service release, not the contract)? | yes |
+| job-fault, user-owned trigger | ◆ service re-registration of the target (handler fix rides service release) — or manual-only? | yes |
+| platform/crypto | ◆ service re-registration / any re-arm — the re-declaration RE-SEALS, so restore is curative — or manual-only? | yes — bare resume IS curative here (re-seals fresh) |
+| identity/config | declaration change ONLY (module contract-change / user trigger edit) ✅D11-A | NO for this class — bare resume is a non-action ✅D11-A |
+
+Restore action semantics (all paths): clear `suspended_at`/`suspended_reason`,
+re-derive/re-arm through the canonical engine path (fresh ciphertext, fresh auth
+snapshot), reset the failure counter. Manual resume (all classes except
+identity/config) resets the counter — the user's judgment call.
+
+Trigger-edit-as-restore (user-owned): a trigger edit publishes triggers.changed
+through the existing path; the suspension clears BECAUSE the declaration changed
+— the verdict was configuration-bound. If the edit doesn't fix the root cause,
+5 more failures re-suspend — convergent, each cycle requires a human act.
+
+## 5. Census gap closures (inside existing conventions — no new standards)
+
+GAP-1: `AUTH_USER_CONTEXT_MISSING` enters the recorder closed vocabulary
+(run-recorder KNOWN_ERROR_CODES) + badge census (job.meta.ts) — the documented
+process in error-mapping.mdx extended to the NATS vocabulary.
+GAP-2: `MESSAGE_DELIVERY_EXHAUSTED` detail carries the classified upstream
+error_code (not only the raw message) — same cause-in-detail pattern
+normalizeError already uses (`reported error_code: X — detail`).
+
+## 6. FE impact census (D7 — existing autowired surface, no new UI)
+
+- `job_trigger` meta: status/badge for suspended state (system-written columns
+  are ordinary entity fields — autowired rendering, filters, audit as today);
+  i18n keys ×7.
+- `job_schedule` meta: `suspended` enters the status badge vocabulary; i18n ×7.
+- `job_run` meta: `AUTH_USER_CONTEXT_MISSING` badge.
+- enable-schedule/resume actions: already exist — they gain the suspended-clearing
+  branch server-side; FE unchanged (endpoint-declared ops already dispatch).
+- D12 deferred: editor-time prevention is a FE+BE architectural slice of its own.
+
+## 7. TOC slice decomposition (each its own PROCEED)
+
+TOC-6a — failure budget + suspension core: counting per trigger, suspension write
+path (trigger columns + declaration purge + mirror flip + event-suppression),
+gate extension, badge/meta/i18n, GAP-1. RED specs: (i) 5 consecutive job-fault
+failures suspend the trigger — the 6th fire never dispatches, restart does not
+re-arm; (ii) a success resets the counter; (iii) event-only trigger suspends at 5
+and event dispatch skips with audit; (iv) suspended badge visible in trigger list.
+
+TOC-6b — restore paths: materialize contract-change restore, service
+re-registration restore (ratified cells only), manual resume + edit-restore
+semantics. RED specs per ratified matrix cell.
+
+TOC-6c — GAP-2 cause chain: DELIVERY_EXHAUSTED classified-cause propagation +
+budget attribution by cause class. RED spec: exhaustion caused by handler error
+suspends as job-fault; exhaustion caused by crypto classifies as crypto.
+
+TOC-6d (deferred per D12) — write-time prevention BE+FE architectural slice.
+
+TOC-6e — live prova del 9 end-to-end + docs sync + campaign closeout
+reconciliation (TIC-5 reseal decision remains separately open).
+
+## 8. Explicit non-goals
+
+No new error standards. No user-facing suspend action. No auto-restore that
+writes user-owned state. No parallel machinery — every path reuses the existing
+gates/materialize/action surface. The rotation reseal (TIC-5 forks) stays a
+separate open decision — suspension makes rotation damage finite and visible,
+it does not cure it.
