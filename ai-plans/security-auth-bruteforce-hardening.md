@@ -251,3 +251,33 @@ User proposal: the rate limiter goes on EVERYTHING by construction; Fase 1 and F
 ### E7. OPEN CENSUS QUESTION — internal HTTP routes
 
 User question pending empirical answer: is there a precise class of routes that cannot go under rate-limit? Internal non-exposed HTTP routes for microservice management/orchestration exist — WHY weren't they converted to NATS? Census + classification required in TIC before the unified middleware design. Working hypothesis (to verify): health/probe endpoints are the only legitimate exemption class (orchestrator polling, tight intervals, machine-consumed); webhook ingress needs per-source-key limiting not exemption; shield-authenticated internal routes still deserve generous per-client-key limiting (compromised-key/buggy-loop protection) unless the answer is "convert to NATS".
+
+## TIC-AMPLIATO — Turn 1 census evidence (2026-12-08, empirical)
+
+### C1. Fase-1 public surface — CONFIRMED + SCOPE CORRECTION
+
+`grep path: src/controllers/http` — auth routers hold 40+ routes. Public (pre-auth) subset confirmed as plan-censused: login, refresh, mfa/verify, mfa/step-up/verify, welcome/{verify,verify-otp,send-otp,complete}, users/{check-email,check-username} (enumeration surface), webauthn signin/{begin,finish}, login-alert (TBS — verify permission).
+**SCOPE CORRECTION — the original census missed a public surface**: `src/controllers/http/mcp/oauth-{authorize,token,dcr,metadata}.router.ts` — OAuth endpoints are public-by-spec and the token endpoint is brute-forceable (client_secret guessing). Fase 1 surface must extend to mcp/oauth-token + oauth-dcr at minimum. Original census covered only auth/*.router.ts.
+
+### C2. Probe class — CONFIRMED
+
+`primebrick-v3-sdk/src/http/http-server.ts:121` — `GET /health` answered at server level before user routing. The legitimate exempt class exists exactly as hypothesized in E7.
+
+### C3. Internal orchestration HTTP routes — PRELIMINARY NEGATIVE
+
+No microservice-management/orchestration HTTP routes found in BE controllers: `system.router.ts` is admin-facing user surface (orgs/roles/services registry CRUD for the UI), not orchestration. Service-to-service is NATS already. UNVERIFIED: `proxy.router.ts` role (possibly ingress-facing gateway fan-out to US — needs Turn-2 read). If confirmed ingress-facing, it carries the shield class, not an exemption.
+
+### C4. Entities surface already migrated — auth is the custom remainder
+
+`/api/v1/entities/config_entry*` routes exist with meta/bulk/audit/restore — the autowired entity-decoration pattern is live in BE for entities. The pre-arch remainder is exactly the hand-written custom surface: auth routers + wiring.ts manual service factories (`makeAuthSessionService` et al — construction by hand, no factory brand).
+
+### C5. Arch target — SDK closed-set factories (verbatim from sdk/AGENTS.md)
+
+"Route factory is a closed set: HTTP routes exist only via makeRpcRouter, makeOpenApiHandler, composeRouteHandlers — outputs carry a runtime brand; createMicroservice refuses to boot unbranded handlers. New route kinds must be added INSIDE the factories, never as an escape hatch."
+E5 migration target for auth routes = RpcRoute declarations through the branded factories (the us-v3 api-path-conventions shape: `/api/v1/actions/:action` for non-CRUD), NOT entity decoration (login is an action, not an entity). OPEN for Turn 2: how BE boots its HTTP surface today vs createMicroservice brand enforcement (BE is the gateway — verify whether brand-check applies), and the middlewares[] composition seam inside makeRpcRouter where the rate-limiter class declaration belongs BY CONSTRUCTION.
+
+### TURN-1 NOT DONE (honest residuals for Turn 2)
+- proxy.router.ts + services-events (SSE) role verification
+- translations/mcp-call permission classes (public vs authed)
+- master plan / job-handler-standard-migration read — the BE migration target anatomy
+- per-route public/authed permission census table (final, file:line per route)
