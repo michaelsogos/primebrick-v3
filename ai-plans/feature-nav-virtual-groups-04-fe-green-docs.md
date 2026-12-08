@@ -112,7 +112,7 @@ Every turn: read this plan and named parent sections; fill receipts; execute onl
 | 17 | enum navigation must not surface unhandled `ResizeObserver loop completed with undelivered notifications` | 🟥 blocked — RED not reproduced | 2026-12-06 | user screenshot proves launcher open on `/crm/settings/sequences`; persistent diagnostic spec covers sidebar and popover enum interaction at 1024×550 but remains GREEN, so implementation is forbidden until the exact timing/trigger is user-clarified |
 | 18 | sidebar application trigger must preserve the `{group}` context and ellipsize the root/module side first | ✅ closed end-user — FE `f3835912` | 2026-12-06 | RED `app-launcher-trigger-context` absent; implementation splits root/separator/group so the group is independently measurable and non-shrinking, while the root yields first with left ellipsis; GREEN target spec 1/1, cascade 7/7, adjacent regressions 8/8, gates clean; visual proof shows `…a / Gestione Processi` with the group complete |
 | 19 | sidebar application trigger text must stop before the double chevrons with a visible clearance, never overlap them | ✅ closed end-user — FE `2a72ff46` | 2026-12-07 | RED exact: label boundary crossed chevron reserve by ~1.6px on `/system/ai/console`; after user correction the implementation was simplified to one RTL left-ellipsized label, eliminating the over-composed flex-shrink drift; GREEN target 2/2, cascade 7/7, gates clean |
-| 20 | w4f-redesign: favorites path\|leaf table (option A) — inert path rows aligned to directly clickable leaves, 2-click contract | ⏳ turn 1 RED ledgered — implementation next | 2026-12-08 | freeze this plan:1083-1104; RED spec rewrite executed headed lane-1, exact signature below; adjacency host-chrome-favorites found RED pre-existing (w4f silent break) — migration absorbed into turn 2/3 scope, ledgered explicitly |
+| 20 | w4f-redesign: favorites path\|leaf table (option A) — inert path rows aligned to directly clickable leaves, 2-click contract | ✅ closed end-user — FE `8828fe99` | 2026-12-08 | freeze this plan:1083-1104; RED exact signature turn 1; implementation turn 2 GREEN cold+warm; regression turn 3: cascade 8/8, adjacencies 7/7, gates clean; user end-user verdict verbatim: "ho fatto una prova io ed è perfetto!"; host-chrome silent w4f break repaired in-wave |
 
 ## Wave-4 TIC census (verified 2026-12-05 — file:line, zero assumptions)
 
@@ -1145,3 +1145,23 @@ GREEN EVIDENCE (all this session, headed lane-1 `--workers=1`):
 - Gates: eslint clean, svelte-check 0/0, check-stringify clean (295 files), check:standards clean.
 
 TURN-3 REMAINING per user-ratified decomposition: full cascade spec regression, adjacencies (nav-leaf-ordering, nav-popover-creates, nav-shell-boot), prova del 9 end-user on the real stack, final ledger + row closure.
+
+## TURN 3 — w4f-redesign regression + prova del 9 + closure (PROCEED 2026-12-08, turn 3 of 3)
+
+DOC RECEIPTS (fresh reads this turn): workflow.md:9-15 (mechanical re-read — eseguita questo turno, contenuto invariato); workflow.md:176-201 (empirical or nothing; anomalies STOP); workflow.md:203-213 (gitflow gate — audit re-verified); workflow.md:215-227 (plan status update obligation — row 20 closes ONLY with evidence); commit-verification.md:7-28 (plan before commit); gitflow.md:6-11 (commit ⇒ push immediately); e2e-browser-session.md:12-60,78-110 (headed lane-1; 5s budget; cold-run confound control); e2e-environments.md:7-27 (lane-1 narrow loop, `--workers=1`, regression batches inside the governed lane); frozen regression gates this plan:1102-1104 (full cascade spec, nav-leaf-ordering, nav-popover-creates, nav-shell-boot, svelte-check, check:standards, lint).
+
+USER END-USER VERDICT (ledgered verbatim, 2026-12-08): **"ho fatto una prova io ed è perfetto!"** — the user exercised the redesign on the real stack before turn 3 and confirmed the contract end-user. Turn 3 produces the objective evidence trail (regression + visual artifacts) over that confirmation.
+
+SCOPE TURN 3: full cascade spec regression; adjacencies nav-leaf-ordering + nav-popover-creates + nav-shell-boot; static gates reconfirm; prova del 9 visual artifact inspection (the spec-attached panel screenshot read as the user sees it); final ledger + row 20 closure + commit + push.
+
+### TURN 3 execution evidence — regression + prova del 9 + closure (2026-12-08)
+
+REGRESSION (all this session, headed lane-1 `--workers=1`):
+- Full cascade spec **8/8 passed (1.3m)** — header two-lines, CRM virtual groups, adaptive three-column viewport, recursive Enumeratori, post-open default path, System owner folders, favorites path|leaf table, breadcrumb+sidebar recursive.
+- Adjacencies **7/7 passed (1.1m)** — nav-leaf-ordering 3/3, nav-popover-creates 2/2, nav-shell-boot 2/2.
+- Target spec persistent GREEN reconfirm: 1 passed (12.7s).
+- Static gates reconfirmed this turn: eslint clean, svelte-check 0/0, check:standards clean (31 baseline-suppressed declared debt, unchanged), check-i18n-docs 4/4.
+
+PROVA DEL 9 — end-user visual artifact, read as the user sees it: persistent spec attachment `favorites-path-leaf-table-visual-evidence` (playwright-report/data/2b123e406927fdf25a6b4cc3579a1b564f5c716a.png, run 12:37) shows EXACTLY the ratified contract on the real stack: header `Preferiti › CRM › Impostazioni › Enumeratori › Tipi cliente` with mono concrete href `/crm/settings/customer_types`; inert path column with `CRM / Impostazioni / Enumeratori` highlighted by the hovered leaf pairing and `CRM / Gestione Clienti` muted at rest — no chevrons, no CTAs; live leaf column with both leaves y-aligned by index, icons, StarOff remove on each, CircleDot on the current page leaf; exactly 2 rows — duplicate collapsed, orphan absent. PLUS the user's own manual end-user verdict before turn 3, verbatim: **"ho fatto una prova io ed è perfetto!"**
+
+CLOSURE: row 20 ✅ closed end-user — FE `8828fe99`. No FE source edits this turn (verification-only) — workspace commit carries the ledger.
