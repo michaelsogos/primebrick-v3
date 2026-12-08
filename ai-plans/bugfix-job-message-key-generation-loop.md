@@ -1590,3 +1590,73 @@ enforced). Additive declaration field if ever needed — explicitly NOT now.
   visible reason; passthrough-legit trigger (IC-3 outcome dependent) can be
   opened and re-saved in the editor.
 
+
+## TOC-6d TIC Turn 2 — CORRECTED IC-1 mechanics + live violations census (2026-12-08 — read BEFORE any execution)
+
+Empirical deep-dive on the verify chain — the first-freeze proxy model is
+correct in outcome but must be precise in mechanics, because the spec oracle
+depends on it.
+
+### The verify-chain truth (file:line, verified)
+
+- `laneAuth` system case returns `{lane:"system"}` with ZERO identity headers
+  (triggers-engine.ts — the module comment says it verbatim: "system → no
+  user context at all", engine comment lines 18-29).
+- Default chain in nats-routes.ts:254-255: `verifyNatsMessage` THEN
+  `enforceNatsRbac` — verify runs FIRST.
+- verifyNatsMessage → verifyAuthGatewayResolved (sdk auth/verify.ts:58-73):
+  **`if (!user.id) throw AUTH_USER_CONTEXT_MISSING` — ALWAYS, unconditionally,
+  in the default chain** — "the empty user must never flow downstream as a
+  confused deputy". This is where the campaign's identity/config failures
+  are born — before RBAC, before the handler.
+- Therefore: **every callable on the default verify chain is user-required
+  BY CONSTRUCTION** — system-lane dispatch fails deterministically 100% of
+  fires regardless of which permissions are declared. System-lane-friendly
+  is the OPT-IN exception: custom `verify` (serviceLaneVerify or
+  opportunistic) replacing the default chain.
+- The `isSystem` bypass in checkRbac (rbac.ts:51-53) is IRRELEVANT to lane
+  detection: verify throws before RBAC is ever reached when no identity
+  headers exist. (The bypass serves user-id-carrying system API keys, a
+  different population.)
+- Proxy precision: `permissions` is mandatory unless custom verify is set
+  (nats-routes.ts:113-115 doc) → **permissions non-empty ≈ default chain ≈
+  user-required**. Residual imprecision honestly noted: a route could declare
+  BOTH custom verify AND permissions (verify wins, permissions inert) — rare,
+  nonsensical, accepted as documented residue. The emitter itself proves the
+  inverse hazard exists in the wild: its handler carries a `?? "system:crm"`
+  fallback (fake-event-emitter.ts:176) that is DEAD CODE by construction —
+  the chain throws before it can ever run.
+
+### LIVE VIOLATIONS CENSUS (TIC obligation — workflow: censuses belong to TIC)
+
+Query executed 2026-12-08 on live DB (job.job_triggers ⋈ registry callables):
+- **IC-1 violators EXIST NOW**: 15+ user-owned rows `run_as: system` targeting
+  `crm.emit_fake_event` (permissions: 1 — CUSTOMER_CREATE_SINGLE — default
+  chain). ALL are the e2e/choreo fixture population from campaign sessions.
+  Every fire of these triggers fails deterministically with
+  AUTH_USER_CONTEXT_MISSING — the campaign's observed failure population was
+  REAL deterministic failure, not merely seeded evidence. Retrospectively
+  consistent: the fixture design intent (user-lane arming per the emitter
+  doc) was never what these rows expressed — they should have been
+  author/originator lane or the emitter should declare a lane-appropriate
+  verify. Decision on what to do with them: AFTER the full census report,
+  per user directive.
+- **IC-2 violators: ZERO** rows `run_as: originator` with NULL event_subject —
+  no live violations today, the hole is configurable-but-unpopulated.
+- Full census report remains a slice deliverable at execution time (the
+  preview above is partial — target-permission cross-check covered only
+  system-lane rows).
+
+### Corrected spec oracle for the RED specs (transcription-ready)
+
+BE write validation (new `assertLaneCoherence` in the jobs.service.ts
+validation chain after assertCallableTarget/assertEmitSubject):
+- IC-1: run_as system AND target callable's census row carries non-empty
+  permissions → ValidationError "target requires a user context — run_as
+  system can never satisfy it" (honest, comprehensible).
+- IC-2: run_as originator AND no event_subject (post-merge with existing row
+  on PATCH — same loadExisting pattern as assertPayloadMapConformance) →
+  ValidationError "run_as originator requires an event source — a
+  schedule-only trigger has no originator identity to forward".
+- author lane: never statically rejected (dynamic degradation is the
+  failure-budget domain — ratified).
