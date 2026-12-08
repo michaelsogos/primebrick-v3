@@ -486,3 +486,31 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 - Specs RED committed on feature/brand-canon: nav-reorganization.spec.ts (4t) + turnstile-smooth.spec.ts (3t) — 6 fail/1 pass
 - REFINEMENT NOTE for continuation: investors-link test passes incidentally (TopBanner href) — tighten assertion to inside <nav> during implementation
 - NEXT: implement Nav.astro+Footer reorg, island interaction-only+execute+centering, i18n nav label ×6, GREEN, browser review, then merge+release 3.16.0
+
+## W10+W14 TOC receipts — cold-start implementation turn (2026-12-08)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-v3-website/.devin/rules/workflow.md:10-29` | before TOC re-read the governing docs; doc-vs-plan conflict stops execution | website rules + `docs/gitflow.md` + `docs/ai/commit-verification.md` re-read in this session before any source edit |
+| `primebrick-v3-website/.devin/rules/workflow.md:53-67` | governed work runs under the open plan; deviations stop; ledger updated before turn end | this plan is the only scope source; execution is limited to the W10+W14 rows at lines 462-488 |
+| `primebrick-v3-website/docs/gitflow.md:12-21` | branch close is only via `bun ../primebrick-v3-sdk/tools/gitflow.ts finish` | no raw close/merge; if implementation reaches merge, only the governed tool is used |
+| `primebrick-v3-website/docs/gitflow.md:33-48` | at most one open work branch; audit at session start; unexpected branch is STOP | gitflow audit is the first git verification of this turn |
+| `primebrick-v3-website/docs/gitflow.md:50-57` | nobody commits on main/develop; all work lands through a work branch | implementation must be on the already-open `feature/brand-canon`; any base-branch state is an anomaly |
+| `primebrick-v3-website/docs/gitflow.md:148-162` | commit every modification turn, push immediately, mandatory model trailer | final source commit is pushed immediately with the required trailer |
+| `primebrick-v3-website/AGENTS.md:19-30` | every change turn commits+pushes; checks plus live browser/HTTP verification; plan before commit | specs GREEN alone are insufficient; browser proof and ledger update precede commit |
+| `primebrick-v3-website/AGENTS.md:76-96` | production deploys only through release branch → main + tag; never direct main work | merge/release 3.16.0 remains downstream of implementation, GREEN, and visual review |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md:10-14` | prerendered static Astro by default; Svelte only for interactivity | Nav/Footer stay Astro chrome; only the form island logic changes for Turnstile interactivity |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md:26-34` | Tailwind CSS 4, kebab-case, no unnecessary Svelte | nav accent uses existing Tailwind/design-token surface; no new runtime architecture |
+| `primebrick-v3-website/.devin/rules/dev-server.md:17-26` | check port 4321, reuse the project dev server if present, never start a second instance | live verification first probes port 4321 and reuses HMR |
+| `primebrick-v3-website/.devin/rules/dev-server.md:36-41` | never kill the user's server; stop only agent-started verification servers | port/PID ownership is verified before any server action |
+| `primebrick-v3-website/docs/ai/commit-verification.md:12-30` | before commit run relevant checks and exercise the changed path in the running system; green typecheck alone is never verified | persistent specs plus browser proof on localhost are mandatory before commit |
+| `primebrick-v3-website/.devin/rules/code-guardrails.md:6-14` | max 2 correction attempts; scope locking to the approved plan | failures beyond retry budget stop and report; no unrelated redesigns |
+| `primebrick-workspace/ai-plans/feature-website-investors-page.md:462-482` | ratified W10+W14 design, exact file scope, spec contract, sequence | implementation follows this block literally; the incidental-pass assertion is tightened inside `<nav>` as recorded at lines 484-488 |
+
+## W10+W14 implementation-turn state — pre-implementation
+
+- Git state verified before edits: current branch `feature/brand-canon`, aligned with `origin/feature/brand-canon`, tip `497f59e`; `gitflow audit` clean. No anomaly.
+- Dev server verified per rule: port 4321 PID 45908 is this repo's `astro dev`; it will be reused through HMR, not restarted.
+- RED baseline re-executed in this session: `pnpm exec vitest run specs/nav-reorganization.spec.ts specs/turnstile-smooth.spec.ts` → **6 failed / 1 passed**, matching the committed RED boundary.
+- Contact-form branch point resolved empirically: contact is a separate island (`src/components/svelte/ContactForm.svelte`, explicit render at lines 55-67 and submit gate at lines 98-109). User decision in this session: **"Anche contact"** — W14 scope now includes the contact island. Per protocol, the persistent spec must first be expanded RED to cover contact before any implementation.
+- Cloudflare Turnstile docs re-read through the Cloudflare docs MCP: explicit rendering supports `execution: 'execute'` + later `turnstile.execute(...)`; `appearance: 'interaction-only'` shows the widget only when interaction is required; error/timeout/expiry callbacks are the supported lifecycle hooks. Therefore the implementation must render non-auto-executing widgets and continue the validated submit asynchronously from the token callback.

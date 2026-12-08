@@ -1408,7 +1408,54 @@ CAMPAIGN CLOSEOUT RECONCILIATION — stato finale:
   debito censito, fuori scope campagna
 La campagna failure-budget è chiusa con tutte le superfici provate live.
 
-##### TOC-6d — meccanismo prova live TROVATO in doc (2026-12-08)
+###
+## ⏭️ TOC-6d NEXT SESSION — COLD-START KIT (scritto 2026-12-08, self-sufficiente — NON ri-leggere tutto il piano, NON ri-chiedere nulla)
+
+### Stato in una tabella
+
+| item | stato | evidenza |
+|---|---|---|
+| IC-1 BE write-time prevention | ✅ IMPLEMENTATO + pushato | us-v3 commit cfc9b96: callable-catalog.ts laneCatalog+callablePermissions; jobs.service.ts assertLaneCoherence wired in beforeInsert/beforeUpdate dopo assertEmitSubject; spec lane-coherence-gate.test.ts 8/8 GREEN in sessione; tsc pulito |
+| IC-2 write-time | ✅ GIA ESISTENTE — niente da fare lato BE | core field-validation.ts:881 jobTriggerShapeIssues rifiuta originator senza event su ENTRAMBE le superfici (assertTriggerShape write path + superform) — la freeze analysis sovrastimava il gap, correzione ledgered |
+| Census righe live | ✅ DELIVERABLE CHIUSO | 342 righe/38 live: 21 violazioni IC-1 TUTTE litter e2e (nomi e2e-evt-*/e2e-bulkedit-*, target crm.emit_fake_event, system lane), ZERO utenti reali incoerenti, ZERO violazioni IC-2 |
+| Prova live HTTP | ⏳ PROSSIMO TASK — meccanismo trovato, script da scrivere | vedi sotto |
+| FORM editorial prevention | ⏳ la fetta che l utente chiedeva fin dall inizio | vedi sotto |
+| Decisioni utente aperte | ⏳ | (a) cleanup 21 righe litter e2e — cancellazione in blocco vs analisi perche gli e2e non puliscono; (b) IC-3 payload-map: form passthrough-aware vs API stretta (trade-off nel freeze) |
+
+### TASK 1 — prova live HTTP (eseguire per primo, piccolo)
+
+Meccanismo canonico (doc receipt: setup-casdoor.ts:12-17 + primebrick-fe-v3/src/e2e/helpers/test-users.ts:1-16): MAI admin/admin — mintare attore admin EFFIMERO: password random, create in Casdoor via machine client (credenziali da system.config_entries chiavi idp_endpoint/idp_client_id/idp_client_secret/idp_organization), insert riga public.user_profiles, ruolo administrators. Cleanup: delete attore + righe create.
+
+Script prova (scrivere in temp/, eseguire, poi CANCELLARE):
+1. mint attore effimero riusando la logica di test-users.ts (loadIdpConfig legge config_entries dal DB postgres://primebrick:primebrick_dev@127.0.0.1:5432/primebrick — modulo pg disponibile in primebrick-be-v3)
+2. login: POST http://localhost:3001/api/v1/auth/login {username,password} → cookie access_token (doc: be-v3 docs/dev-guide/authentication.mdx:57-70 curl examples)
+3. PROVA NEGATIVA: POST /api/v1/entities/job_trigger (verificare path esatto in job-handler service-routes) con {name, target_subject:"emailsender.send", run_as:"system", schedule_spec:"@every 1d", payload_map:{...validi}} → DEVE rispondere 4xx con errore che nomina target+lane ("requires a user context")
+4. PROVA POSITIVA: stesso body con run_as:"author" → DEVE essere accettato (niente falsi positivi); poi DELETE della riga creata
+5. Verificare anche il caso system-friendly: run_as system x job.sequence_revive NON deve essere rifiutato per lane (puo fallire per altre validation, ma MAI per lane)
+6. teardown: delete attore Casdoor+DB
+NOTE: la flotta dev e TRACKED e gira gia il codice nuovo (watch-mode). pg NON e in workspace root — usare workdir primebrick-be-v3. Python NON esiste su questa macchina — solo node.
+
+### TASK 2 — FORM editorial prevention (la fetta grossa — LEGGERE DOC UI PRIMA DI TOCCARE)
+
+Vincoli utente verbatim: le pagine entity-form/super-form sono le piu complesse e super-testate — NIENTE deve smettere di funzionare; se non sai, chiedi e leggi doc; mai distruggere nulla.
+Doc receipts da leggere prima di agire: primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:170-198 (depends_on gated-axis pattern), components/form.mdx, core entity-meta depends_on vocabulary (filter_field/disabled_when/control_prop — entity-meta.ts:713-746).
+End-user contract da codificare in spec RED prima di implementare:
+- IC-1: quando il callable selezionato ha permissions non-empty nel census (il catalogo che il form gia consuma per il payload mapping auto-render), l opzione run_as "system" deve essere disabilitata/non selezionabile con tooltip che spiega perche
+- IC-2: quando non c e event_subject, l opzione run_as "originator" disabilitata (depends_on o logica condizionale — valutare cascade per architettura)
+- Interlock: edit di trigger sospeso identity_config passa dalla stessa validazione — la cura e coerente per costruzione
+- Il punto di estensione meta: run_as column a job.meta.ts:130 (attualmente nessuna logica condizionale)
+ATTENZIONE: il catalogo FE deve ricevere permissions — verificare se l endpoint census che il FE consuma trasporta gia permissions verbatim (internal-request-routes.ts:69-76 le serve verbatim secondo il freeze — ri-verificare) o se serve un campo nuovo nella projection.
+
+### Verita di contesto che NON vanno ri-derivate
+
+- Flotta dev 7/7 TRACKED (dev-stack riparato — processTable fix a 2 layer: sanitize control chars + Console.OutputEncoding UTF8, workspace repo). Logs in temp/logs, state in temp/dev.
+- Branch ovunque: feature/nav-virtual-groups-red-specs. Gitflow audit: bun ../primebrick-v3-sdk/tools/gitflow.ts audit prima di branch ops.
+- Wire NATS envelope-only: processi di test esterni NON possono leggere il census live (MESSAGE_KEY_PROVIDER_UNAVAILABLE by design) — la prova end-user e HTTP via BE gateway, mai NATS diretto.
+- Modello verify-chain finale (freeze TIC Turn 2, plan lines ~1599-1630): laneAuth system porta ZERO identity headers; verifyNatsMessage→verifyAuthGatewayResolved lancia AUTH_USER_CONTEXT_MISSING incondizionato PRIMA di RBAC; isSystem bypass irrilevante; permissions non-empty ≈ default chain ≈ user-required. assertLaneCoherence implementa esattamente questo oracle.
+- Suite job-handler: 379/381 — i 2 fail sono artefatti dist stale nav pre-esistenti (NON regressioni).
+- Suspended/resume ESISTE GIA (TOC-6b/6e provato in browser): utente puo resumare dalla UI, eccetto identity_config dove solo edit cura.
+
+## TOC-6d — meccanismo prova live TROVATO in doc (2026-12-08)
 La risposta era in doc, mai chiedere credenziali all utente: setup-casdoor.ts commento linee 12-17 vieta admin/admin per i test e punta al meccanismo canonico — primebrick-fe-v3/src/e2e/helpers/test-users.ts minta un attore admin EFFIMERO per run (password random, Casdoor machine client da config_entries, insert user_profiles, teardown delete). PROSSIMO TURNO: script prova live che riusa quel meccanismo — mint attore effimero, login POST /api/v1/auth/login, write incoerente (system x emailsender.send) deve dare ValidationError comprensibile, write coerente deve passare, cleanup attore+righe.
 
 ## TOC-6d census report — DELIVERABLE completato (2026-12-08)
