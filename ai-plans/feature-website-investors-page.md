@@ -44,7 +44,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 1 | W1 — banner copy replaced (copy A ×6 langs) + `/[lang]/investors` static page with full copy deck (Part D) + nav/footer CTA audit | ✅ done | 2026-12-08 | GREEN 17/17 vitest live-HTTP + browser prova del 9 (full-page screenshot reviewed) + production build generates 6/6 static pages |
 | 2 | W2 — `POST /api/investors/access-request` endpoint: turnstile + validation + L2 biz-email + HMAC token + Brevo localized email + lead notification | ✅ done | 2026-12-08 | GREEN 72/72 vitest (5 files) + browser prova del 9 (gmail rejection UX visible) + build green. **PROD OPS PENDING: INVESTORS_HMAC_SECRET must be added to Cloudflare prod secrets before rollout** |
 | 3 | W3 — `GET /api/investors/verify` + signed cookie + `/[lang]/investors/library` SSR-gated catalog page | ✅ done | 2026-12-08 | GREEN 83/83 (6 spec files) + full magic-link browser prova del 9 (real signed token → library render) + build green |
-| 4 | W4 — R2 bucket + upload ops + `GET /api/investors/download/[key]` streaming endpoint + bundle zip + manifest | ⏳ not done | — | RED first: download without cookie = 403; with cookie = PDF bytes; zip downloads all |
+| 4 | W4 — R2 bucket + upload ops + `GET /api/investors/download/[key]` streaming endpoint + bundle zip + manifest | ✅ done (local) — prod ops pending | 2026-12-08 | GREEN 89/89 + browser proof. PROD OPS PENDING: user creates R2 bucket primebrick-investor-docs + uploads 9 objects staged in d:/git/primebrick/temp/investor-pack |
 | 5 | W5 — Cloudflare hardening (rate limiting rule, user in dashboard) + end-to-end prova del 9 in production + release decision | ⏳ not done | — | full funnel on www.primebrick.dev with real email round-trip |
 | 6 | Ledger + gitflow finish + docs reconciliation | ⏳ not done | — | per gitflow.md governed close |
 
@@ -266,3 +266,17 @@ verification on dev server + production per protocol.
 | 17:45 | **GREEN: 83/83 PASSED** — 6 spec files | ✅ | vitest output | — |
 | 17:50 | **prova del 9 end-user — full magic-link flow in real browser**: token signed with dev secret (node --experimental-strip-types, same code path as production) → browser navigates /api/investors/verify?token=… → lands on /en/investors/library with catalog fully rendered (screenshot reviewed: 8 docs, zip CTA, confidentiality note, VC-AIC absent) | ✅ visual proof reviewed | playwright navigation + screenshot | — |
 | 18:10 | production build green — verify + library chunks bundled in dist/server | ✅ | build output | — |
+
+## TOC Turn 4 — W4 execution ledger (2026-12-08)
+
+| When (UTC) | Step | Result | Evidence | Files + commit |
+|---|---|---|---|---|
+| 17:30 | user: INVESTORS_HMAC_SECRET added to CF + deployed — verification answered honestly: external probe impossible pre-rollout (endpoint not in prod yet — 404 confirmed live), secret verification is implicit at W5 when access-request passes the secrets gate | ✅ boundary documented | prod probe 404 | — |
+| 17:35 | receipts: wrangler.jsonc read; `wrangler r2 object put --local` support confirmed — local end-to-end seeding viable without remote auth | ✅ path validated | wrangler help output | — |
+| 17:40 | RED spec first — download contract: 403 no-grant/forged, 404 outside-manifest even with valid grant (no arbitrary object reads), PDF bytes + attachment disposition + private/no-store ×8 catalog keys, zip magic + size | ✅ RED confirmed (4 fail behavioral; 2 incidental pass — everything 404s when endpoint missing) | vitest output | specs/investors-download.spec.ts |
+| 17:50 | implementation: R2 binding INVESTOR_DOCS in wrangler.jsonc; download endpoint — gate chain manifest-whitelist FIRST (cheap/secretless, kills traversal shapes) → cookie HMAC grant → R2 stream with attachment/no-store headers | ✅ files in place | — | wrangler.jsonc, src/pages/api/investors/download/[key].ts |
+| 17:55 | seeding ops: 8 PDFs copied from user OneDrive Investor Docs (all keys matched catalog exactly), zip built via Compress-Archive (16,127,239 bytes, PK valid), 9/9 objects seeded to local emulated R2 via wrangler --local | ✅ local bucket populated | wrangler output ×9 | temp/investor-pack (staging, outside repos) |
+| 18:00 | **GREEN: 89/89 PASSED** — 7 spec files | ✅ | vitest output | — |
+| 18:10 | **prova del 9 end-user**: browser magic-link flow → library → browser-context downloads: OnePager PDF 68,738 bytes %PDF magic; zip 16,127,239 bytes PK magic — zip byte size identical to staged artifact (end-to-end integrity) | ✅ browser evidence | playwright evaluate | — |
+| 18:51 | production build green — _key_ chunk bundled with INVESTOR_DOCS | ✅ | build output | — |
+| — | **PROD OPS PENDING (user, W5)**: create R2 bucket `primebrick-investor-docs` in dashboard + upload the 9 objects — staged copies ready at `d:/git/primebrick/temp/investor-pack/` (8 PDFs exact catalog keys + zip). Dashboard drag-drop works; alternative wrangler login + scripted upload | ⏳ open | — | — |
