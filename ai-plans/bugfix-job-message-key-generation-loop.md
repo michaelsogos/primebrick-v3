@@ -1408,7 +1408,15 @@ CAMPAIGN CLOSEOUT RECONCILIATION — stato finale:
   debito censito, fuori scope campagna
 La campagna failure-budget è chiusa con tutte le superfici provate live.
 
-### TOC-6d execution ledger — 2026-12-08 (sessione corrente)
+#### TOC-6d census report — DELIVERABLE completato (2026-12-08)
+Query live DB job.job_triggers: 342 righe totali, 38 live, 304 soft-deleted (litter e2e campagne).
+- IC-1 live violations: 21 righe — TUTTE litter e2e-test (nomi e2e-evt-*/e2e-bulkedit-*, target crm.emit_fake_event, run_as system, nessuna system_key). ZERO trigger utente reali incoerenti. Ogni fire di queste righe fallisce deterministicamente AUTH_USER_CONTEXT_MISSING — conferma empirica del modello freeze.
+- IC-2 live violations: ZERO — coerente con la scoperta che jobTriggerShapeIssues enforcea gia a write-time.
+- Le 21 righe sono debito di cleanup e2e (le sessioni e2e non hanno pulito), NON debito utente. Decisione utente richiesta: cancellazione in blocco del litter e2e (soft-delete gia applicabile) vs analisi perche gli e2e non puliscono.
+- Verifica coerenza implementazione: la spec oracle del freeze (system x permissions-non-empty -> reject) corrisponde esattamente a quanto implementato in assertLaneCoherence — commit cfc9b96.
+- APERTO: prova live HTTP (bloccata su credenziali dev — serve utente), FORM editorial prevention, decisione IC-3, decisione cleanup litter e2e.
+
+## TOC-6d execution ledger — 2026-12-08 (sessione corrente)
 - IC-1 IMPLEMENTATO: census porta permissions end-to-end (laneCatalog + callablePermissions), assertLaneCoherence nel write path create+PATCH (merged-row), rifiuto onesto. Spec lane-coherence-gate 8/8 GREEN, tsc pulito. Commit cfc9b96 pushato.
 - CORREZIONE TIC onesta: IC-2 (originator x no-event) era GIA enforced — jobTriggerShapeIssues nella closed shape contract, entrambe le superfici, zero drift. Il freeze sovrastimava il gap; resta per IC-2 solo la prevenzione editoriale FORM (depends_on).
 - APERTO: (1) prova live HTTP del rifiuto — il wire NATS e envelope-only e il processo di test non ha key provider (by design), serve sessione autenticata contro la flotta; (2) census righe live incoerenti + decisioni utente riga per riga; (3) FORM editorial prevention IC-1+IC-2 (depends_on su run_as / disabilitazione opzioni incoerenti) — la fetta che l utente chiedeva fin dall inizio; (4) decisione IC-3 ancora aperta.
