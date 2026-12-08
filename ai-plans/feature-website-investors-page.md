@@ -41,7 +41,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 0 | GATE: user ratifies Q0–Q7 below; gitflow anomaly resolved; `feature/investors-materials` created from develop | ⏳ partial | 2026-12-08 | Q0 ✅ resolved — anomaly closed, doctrine aligned on develop (`d2edbc1`), audit clean. Q1–Q8: recommendations ratified by user's "ok tutto" 2026-12-08 (interpretation flagged in chat — correct if wrong). Awaiting explicit PROCEED to create the branch and open TOC |
-| 1 | W1 — banner copy replaced (copy A ×6 langs) + `/[lang]/investors` static page with full copy deck (Part D) + nav/footer CTA audit | ⏳ not done | — | RED first: HMR visual spec — banner visible on `/en/`, investors page reachable and rendering all sections in 2+ languages |
+| 1 | W1 — banner copy replaced (copy A ×6 langs) + `/[lang]/investors` static page with full copy deck (Part D) + nav/footer CTA audit | ✅ done | 2026-12-08 | GREEN 17/17 vitest live-HTTP + browser prova del 9 (full-page screenshot reviewed) + production build generates 6/6 static pages |
 | 2 | W2 — `POST /api/investors/access-request` endpoint: turnstile + validation + L2 biz-email + HMAC token + Brevo localized email + lead notification | ⏳ not done | — | RED first: vitest units (token/validation) + live spec — submitting gmail.com rejected, biz email produces email in user inbox |
 | 3 | W3 — `GET /api/investors/verify` + signed cookie + `/[lang]/investors/library` SSR-gated catalog page | ⏳ not done | — | RED first: library without cookie redirects/denies; with valid token cookie shows catalog |
 | 4 | W4 — R2 bucket + upload ops + `GET /api/investors/download/[key]` streaming endpoint + bundle zip + manifest | ⏳ not done | — | RED first: download without cookie = 403; with cookie = PDF bytes; zip downloads all |
@@ -226,3 +226,18 @@ verification on dev server + production per protocol.
 - **Q8. Production rollout**: after merge to develop, release flow
   (release/x.y.z → main + tag) required for primebrick.dev deploy — execute in
   this same workstream or separate decision later?
+
+## TOC Turn 1 — W1 execution ledger (2026-12-08)
+
+| When (UTC) | Step | Result | Evidence | Files + commit |
+|---|---|---|---|---|
+| 14:30 | branch `feature/investors-materials` created from develop `d2edbc1` | ✅ clean start, doctrine included | git checkout -b | — |
+| 14:35 | vitest 5.1.2 pinned exact (published 2026-11-25, >7d rule) + `pnpm test` script + canonical `specs/` dir established | ✅ harness in place | package.json exact pin | package.json, pnpm-lock.yaml |
+| 14:40 | W1 RED spec written FIRST — `specs/investors-page.spec.ts` (17 tests: banner ×6 + retirement + page sections + localized render) | ✅ **RED confirmed 17/17 failing for the right reasons** (banner absent, /investors 404, early-stage still present) | vitest run output | specs/investors-page.spec.ts |
+| 14:45 | spec-infra bug found IN RED: `BASE_URL` env picked up empty in vitest workers → `ERR_INVALID_URL //en/` — mechanism not fully isolated (shell shows unset) — fixed by validation instead of trust: override must match `^https?://` else fallback | ✅ spec hardened — assertions sharpen as evidence arrives | serialized vitest error | specs/investors-page.spec.ts |
+| 14:55 | implementation: EN master namespace + investors.astro (9 sections) + InvestorAccessForm.svelte island (final UI contract for W2 endpoint) + translations ×5 (it/de/es/pt/fr) + banner href rewired 15/15 files (mechanical, uniform pattern verified first) | ✅ all files in place | grep 16/16 investorsHref | translations.ts, investors.astro, InvestorAccessForm.svelte, 15 pages |
+| 15:05 | **anomaly**: all pages 500 — vite dep-optimizer cache stale after pnpm install restructured node_modules under the running dev server. NOT a code defect. Restarted agent-owned dev server (PID verified = this project's astro dev) + cleared .vite cache | ✅ resolved, documented | error body: deps_ssr/astro_compiler-runtime.js missing | — |
+| 15:10 | **pre-existing breakage flagged, NOT fixed (scope locking)**: `pnpm run check` crashes inside @astrojs/language-server getTsconfig (`fileExists` undefined) — TS 7.0.2 vs language-server 2.16.11 peer incompatibility (vitest install warning confirmed peer range ^4/^5/^6). Crashes at project load BEFORE any file diagnostics = file-independent. Verification path used instead: dev-server runtime compile + production `astro build` (the CI gate) | ⚠️ debt recorded — candidate for separate debt task | astro check stderr | — |
+| 15:12 | **GREEN: 17/17 PASSED** live-HTTP against dev server | ✅ | vitest output | — |
+| 15:13 | **prova del 9 end-user**: playwright browser render, full-page screenshot reviewed visually — all 9 sections render correctly, banner visible top, allocation bars, form present. Console error found: Turnstile empty sitekey in dev (no PUBLIC_TURNSTILE_SITEKEY locally) → guard added: never render widget with empty key → console clean | ✅ visual proof reviewed | screenshot (deleted after review per temp-files rule) | InvestorAccessForm.svelte |
+| 15:15 | production build: `pnpm run build` — 6/6 language investors pages statically generated, zero errors | ✅ CI gate green | build output, dist/client/en/investors/index.html | — |
