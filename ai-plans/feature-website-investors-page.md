@@ -480,3 +480,9 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 - NOTA: verificare se contact form usa stessa isola o implementazione separata — se separata, scope decision: stessa cura o differita (chiedere se dubbio)
 
 **Sequenza**: spec RED entrambe → implementazione → GREEN → screenshot browser review utente → merge feature/brand-canon+nav in develop → release 3.16.0 unica.
+
+## W10+W14 exec started — RED committed (context boundary)
+
+- Specs RED committed on feature/brand-canon: nav-reorganization.spec.ts (4t) + turnstile-smooth.spec.ts (3t) — 6 fail/1 pass
+- REFINEMENT NOTE for continuation: investors-link test passes incidentally (TopBanner href) — tighten assertion to inside <nav> during implementation
+- NEXT: implement Nav.astro+Footer reorg, island interaction-only+execute+centering, i18n nav label ×6, GREEN, browser review, then merge+release 3.16.0
