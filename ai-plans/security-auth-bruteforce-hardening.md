@@ -38,6 +38,26 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-be-v3/docs/ai/controller-boundary.md:16,119-120 | http/ = Express routers; `rbacHandler(...)` dichiara il permission — mancante = `ROUTE_PERMISSION_NOT_DECLARED` 403 | il census per-route di scope 2 classifica public vs authed leggendo le dichiarazioni rbac/permission effettive |
 | primebrick-be-v3/docs/ai/enforcement-over-verification.md:7-24 | enforcement a construction-time/lint-time, mai check saltabile; validate at mandatory checkpoint | il design della seam rate-limit deve essere construction-time dentro la factory — coerente con E5/E6 |
 
+## DOC RECEIPTS — Turn 4 (2026-12-08, filled before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-sdk/docs/ai/workflow.md:17-33 | `RIPRENDERE` is re-orientation only; `PROCEED` is the only execution unlock | il Turn 4 parte solo dopo il “procedi” esplicito dell’utente in questa sessione |
+| primebrick-v3-sdk/docs/ai/workflow.md:142-152 | gitflow audit obbligatorio a session start / prima di operazioni su branch; commit pushati subito | audit già eseguito su `primebrick-v3-sdk`: clean, branch corrente `feature/nav-virtual-groups-red-specs` |
+| primebrick-v3-sdk/docs/ai/workflow.md:170-191 | ogni turno richiede doc re-read, test definitivi, evidenza empirica, no workaround, anomalia = STOP | la slice S1 usa solo spec persistente canonica + verifica runtime; niente probe usa-e-getta |
+| primebrick-v3-sdk/AGENTS.md:52-59 | route factory closed-set; nuovi route kinds dentro le factory, mai escape hatch | il campo `traffic` e lo stage rate-limit entrano dentro `makeRpcRouter`, non come middleware consumer |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:56-69 | shape attuale `RpcRoute`: method/path/auth/permissions/body/rawBody/streaming/openapi/handler | il nuovo campo dichiarato `traffic` estende questo shape senza alterare i campi esistenti |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:107-113 | enforcement: permissions obbligatorie, brand factory, nessun handler arbitrario | validation construction-time di `traffic` segue lo stesso checkpoint enforcement |
+| primebrick-v3-sdk/docs/ai/enforcement-over-verification.md:7-24 | behavior illegale reso impossibile a construction/lint time; test solo seconda rete | user_key/exempt_reason/classi invalide throwano in `makeRpcRouter`; le spec provano il gate |
+| primebrick-v3-sdk/docs/ai/package-versioning.md:11-18,61-64 | versioni registry pinned esatte, mai range | `rate-limiter-flexible` viene aggiunto solo come `11.5.0` esatto |
+| primebrick-v3-sdk/docs/ai/env-policy.md:5-13,40-53 | niente env vars per feature/config; valori runtime in config entries / ConfigLoader | nessuna env var nuova: soglie e proxy trust arrivano da config condivisa hot-reloadable |
+| primebrick-v3-sdk/docs/ai/data-model-conventions.md:11-15,34-37 | snake_case end-to-end; no fake defaults per configuration data | tipi e payload traffic/security usano snake_case; niente fallback inventati fuori dal modello ratificato |
+| primebrick-v3-sdk/docs/ai/logging-telemetry.md:10-17 | mai `console.*`; meta strutturati snake_case; mai segreti/PII | fail-open e proxy misconfig emettono `security_event` tramite `logger`, senza username/body/secret |
+| primebrick-v3-sdk/docs/dev-guide/ext-json.mdx:46-59 | `extJsonParse` strict: malformed/double keys/trailing commas rejected; codec unico | il body read best-effort per `user_key` usa il codec canonico e non introduce un secondo parser |
+| primebrick-v3-sdk/docs/dev-guide/client-shield-and-secrets.mdx:69-85 | provenance verification buffers exact body bytes and re-injects them downstream | il traffic stage può leggere il body solo preservando il stream per la validation downstream |
+| primebrick-v3-sdk/docs/ai/check-standards-gate.md:17-30,103-110 | nessun nuovo debt/baseline; mai indebolire regole per passare il gate | `pnpm test` include `check:standards`; nuove violazioni si fixano, non si baselinano |
+| primebrick-v3-sdk/docs/ai/commit-verification.md:8-30 | ogni turno modificante finisce con commit; typecheck mai sufficiente; runtime verification obbligatoria; piano aggiornato prima del commit | chiusura Turn 4 solo dopo spec GREEN + prova HTTP reale + ledger aggiornato + commit/push |
+| primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:21-35,102-112 | status onesti, tabella aggiornata ogni sessione, commit plan changes | task S1 e ledger vengono aggiornati prima del commit finale del turno |
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
@@ -67,10 +87,12 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-08 | Turn 3 — slicing migrazione + RED specs (PROCEED esplicito utente) | slicing S1-S5 definito con risoluzione gallina-uovo DN2×E5 (SDK capability come S1 — protezione si accende a ogni slice di migrazione, enforcement scoped auth-public-only in Fase 1, classi authed/internal/webhook deferred visibili); config rows riconciliate al modello per-classe ratificato (escalation steps json row, vecchia tabella per-endpoint SUPERSEDED); RED specs complete S1 (13 contratti) + S2 (7) + headlines S3-S5; task table riconciliata (Fase-1a-e superseded → S1-S5 + D1 doc prodotto) | § TURN 3 OUTPUT | Turn 4 = slice S1 implementazione in primebrick-v3-sdk, awaiting PROCEED |
 
-## Status: 🟠 WIP — Turn 3 DONE (slicing S1-S5 + RED specs S1/S2 complete) — Turn 4 = slice S1 implementation SDK repo, awaiting explicit PROCEED
+| 2026-12-08 | Turn 4 — slice S1 SDK traffic capability (PROCEED esplicito utente) | ✅ DONE (SDK commit `796f296`, pushed): `rate-limiter-flexible` pinned exactly `11.5.0`; RED reale iniziale (`Cannot find module ../traffic/rate-limit.js`, 0 test eseguiti) poi implementazione e GREEN in-session. La spec canonica copre i 13 contratti governati in 17 test eseguibili: `primebrick-v3-sdk/src/http/__tests__/traffic-rate-limit.spec.ts` — 17/17 green su HTTP+Redis reale; suite completa SDK 64/64 file, 776/776 test green; `check:standards` clean; `tsc` clean. Implementazione: dichiarazione/validation `traffic` in `rpc-router.ts:59,385-418`, lazy port + chain pre-auth + reward in `rpc-router.ts:489,516-577,700`, Redis dual-bucket/LUA escalation/DN3/config hot-reload in `src/http/traffic/rate-limit.ts:50,68-95,191-225,263-347`, config rows in `src/config/shared-config.ts:39-56`. Prova del 9 su artifact compilato `dist` + HTTP reale + Redis reale: account 401→429 `Retry-After:2`, IP 401→429 `Retry-After:1`, body 429 byte-identici (`internal_code:rate_limited`), malformed body 400→400→429. Docs SDK aggiornate (`rpc-router.mdx`, `cache-layer.mdx`, TypeDoc extraction/api-reference). Correzione importante emersa e risolta in-turn: DN2 non poteva essere implementato come divieto blanket su ogni `auth:"public"` senza `traffic`, perché la RED 9 richiede derivazione attiva; la validation finale distingue route body-capable credenziate (POST/PUT/PATCH/DELETE → `user_key` o `ip_only` obbligatorio) da route senza body (derivazione `auth-public` attiva IP-only). Altra correzione di scope: docs-pack provenance-sealed dichiarato `internal`, non `auth-public`. | file:line citati + output runtime della sessione | Turn 5 = slice S2 BE adapter + cheap-reads, awaiting explicit PROCEED |
+
+## Status: 🟠 WIP — Turn 4 DONE (slice S1 SDK traffic capability implemented + verified) — Turn 5 = slice S2 BE adapter + cheap-reads migration, awaiting explicit PROCEED
 
 
-## ⏭️ NEXT SESSION — START HERE (cold-start kit, rewritten 2026-12-08 post-Turn-3 — self-sufficient)
+## ⏭️ NEXT SESSION — START HERE (cold-start kit, rewritten 2026-12-08 post-Turn-4 — self-sufficient)
 
 ### ⚠️ ZERO-DECISION RULE — read first
 
@@ -94,32 +116,26 @@ Every turn, in this order, NO EXCEPTIONS:
 | config | rows | 9 righe esatte `security_rate_limit_*` in § TURN 3 OUTPUT — hot-reload via `config.changed`, mai costanti, mai redeploy-to-tune | § TURN 3 OUTPUT |
 | doc | requisito | documentazione prodotto user-guide level = deliverable prima classe (verbatim utente "DOCUMENTARE BENE QUESTA FIGATA BENE BENE") — anche artefatto NIS2 | § DECISION ROUND 2 |
 
-### Reading order per Turn 4 (mirato — non tutto il piano)
+### Reading order per Turn 5 (mirato — non tutto il piano)
 
 1. be-v3 `docs/ai/workflow.md` (wrapper) — poi QUESTA sezione fino in fondo
-2. § TURN 3 OUTPUT — spec S1 (13 contratti) da trascrivere + config rows + semantica escalation/reward precisa
-3. § MIGRATION DESIGN Part A — shape del campo `traffic`, chain stage, derivazione classi, body-dependent keying
-4. sdk/AGENTS.md — invarianti closed-set + commit cadence + fixed versions
+2. § TURN 3 OUTPUT — spec S2 (7 contratti) da trascrivere + slice table row S2
+3. § MIGRATION DESIGN — cornerstone/DN1 adapter, Part A per i vincoli della factory SDK ormai implementata, Part B per la tabella route P14-P19/P25 e la cancellazione dei legacy router nella stessa PR
+4. be-v3 docs normativi pertinenti: controller-boundary, api-path-conventions, authentication, ext-json/body-parser mount order; sdk `docs/dev-guide/rpc-router.mdx` per il contratto traffic ora implementato
 
-### Turn 4 execution steps (in ordine — slice S1, repo primebrick-v3-sdk)
+### Turn 5 execution steps (in ordine — slice S2, repo primebrick-be-v3)
 
-0. pre-flight GIÀ FATTO (ledgered): repo pulito su `feature/nav-virtual-groups-red-specs`, redis@6.3.0 presente, vitest 4.1.10, harness riferimento `src/http/__tests__/rpc-router.test.ts`
-1. `pnpm add rate-limiter-flexible@11.5.0` — verificare exact-pin in package.json (fixed-version rule)
-2. RED: scrivere `src/http/__tests__/traffic-rate-limit.spec.ts` trascrivendo i 13 contratti — eseguire, verificare fallimento reale. Redis: usare il redis del dev stack se raggiungibile, altrimenti mock minimo dell'interfaccia rate-limiter-flexible (la spec è comportamentale, il backend è implementation detail del port)
-3. Implementazione — ancore file:line (verificate Turn 2, ri-verificare perché il file evolve):
-   - campo `traffic` su `RpcRoute` + `TrafficClass` union — types in cima a `rpc-router.ts` (~:92-126 area campi dichiarati, precedenti streaming/rawBody/mfa/entity_op)
-   - construction validation dentro `makeRpcRouter` — precedente checkpoint permissions a `rpc-router.ts:359-378`; derivazione classi auth→class nello stesso punto
-   - chain stage PRIMA di auth resolve — chain hardcoded a `rpc-router.ts:404-521`, inserimento prima di ~:407; l'handler factory controlla il response lifecycle → reward-on-success legge lo status dopo l'handler (~:514)
-   - trafficPort lazy-getter — precedente `apiKeyPort` a `rpc-router.ts:382-383`
-   - body read best-effort: `extJsonParse` `rpc-router.ts:273-281`; stream re-injection — precedente provenance body-buffering `client-shield-and-secrets.mdx:61-67`
-   - keying DN3 + escalation + fail-open + hot-reload config — nuovo modulo `src/http/traffic/` (port, keying, escalation state)
-4. GREEN in sessione — `pnpm test` (include check:standards)
-5. Prova del 9: harness reale con redis vero — le risposte HTTP (status, Retry-After, body byte-identici) come le vedrebbe un client, mai introspezione interna
-6. Ledger piano + status + commit + push — trailer modello obbligatorio
+0. pre-flight empirico OBBLIGATORIO prima di edits: git status/gitflow audit; lettura reale di `src/index.ts` mount order; census dei legacy router cheap-reads; verifica di come `config_entries` seeda/legge le 9 righe `security_rate_limit_*`; verifica raggiungibilità dev stack/Redis. Nessuna ancora file:line di S2 è ancora ratificata — va verificata e ledgered prima del primo edit implementativo.
+1. DOC RECEIPTS Turn 5 nel piano prima di qualunque azione esecutiva.
+2. RED: scrivere `src/controllers/http/__tests__/public-migration.spec.ts` trascrivendo i 7 contratti S2; la behavior-preserving baseline va catturata dentro la spec stessa come golden contract prima della migrazione, mai come probe usa-e-getta.
+3. Implementazione: adapter Express-carrier sottile, mount prima di body-parser, migrazione cheap-reads (health exempt + password-policy + translations/public + auth/config + well-known ×2 + openapi ×2), wiring config rows/shared-config hot-reload, cancellazione legacy routers nella stessa PR.
+4. GREEN in sessione — test della spec + suite rilevante BE + typecheck/standards.
+5. Prova del 9 su dev stack reale: status+body golden, flood openapi → 429, flood health → mai 429, header/cookie behavior come visto dal client.
+6. Ledger piano + status + commit + push — trailer modello obbligatorio.
 
-### Stop-gate Turn 4 (meccanico)
+### Stop-gate Turn 5 (meccanico)
 
-Chiudi solo se: spec file esiste ed è stato RED prima dell'implementazione · 13/13 GREEN eseguiti in sessione · prova del 9 HTTP-based ledgered · piano aggiornato + push. Se contesto insufficiente a completare: STOP prima di qualsiasi edit implementativo — il kit è self-sufficiente per la sessione successiva.
+Chiudi solo se: spec file esiste ed è stato RED prima dell'implementazione · 7/7 GREEN eseguiti in sessione · prova del 9 HTTP-based ledgered · piano aggiornato + push. Se il pre-flight rivela una contraddizione genuina non coperta dalla DECISION MATRIX → STOP prima di edits implementativi e riporta; non ri-aprire decisioni ratificate.
 
 ### Slice map residua dopo S1
 
@@ -130,7 +146,7 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1-5 | ~~Fase 1a-1e~~ — SUPERSEDED dalla slice structure S1-S5 (Turn 3, 2026-12-08): le vecchie righe erano pre-arch (middleware ad-hoc, config rows per-endpoint) — il contenuto vive ora nelle slice e nelle config rows riconciliate per-classe | 🔀 superseded | 2026-12-08 | vedi § TURN 3 OUTPUT |
-| S1 | **Slice S1** — SDK traffic capability: campo `traffic`, construction validation, derivazione classi, chain stage, trafficPort, escalation, reward, fail-open, DN3 keying, config rows, hot-reload — RED spec: 13 contratti in § TURN 3 OUTPUT | ⏳ not done | — | repo primebrick-v3-sdk; spec file `sdk/src/http/__tests__/traffic-rate-limit.spec.ts` |
+| S1 | **Slice S1** — SDK traffic capability: campo `traffic`, construction validation, derivazione classi, chain stage, trafficPort, escalation, reward, fail-open, DN3 keying, config rows, hot-reload — RED spec: 13 contratti in § TURN 3 OUTPUT | ✅ done | 2026-12-08 | 17/17 spec green su Redis reale; suite SDK 776/776; prova HTTP compilata ledgered in VERIFICATION LEDGER |
 | S2 | **Slice S2** — BE adapter Express-carrier + migrazione cheap-reads (health exempt, password-policy, translations/public, auth/config, well-known ×2, openapi ×2) + legacy routers deleted same PR | ⏳ not done | — | repo primebrick-be-v3; RED spec 7 contratti in § TURN 3 OUTPUT |
 | S3 | **Slice S3** — migrazione credentialed core (login, refresh, logout, webauthn ×2, mfa ×2) — user_key extractors + body re-injection | ⏳ not done | — | il cuore del threat model |
 | S4 | **Slice S4** — migrazione welcome/otp ×4 + login-alert | ⏳ not done | — | email bombing + OTP brute force |
