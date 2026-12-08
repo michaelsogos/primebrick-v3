@@ -620,3 +620,229 @@ After all required TOC slices: full real-stack proof, docs sync in every touched
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+# TIC-6 — Failure-recovery logic: ownership-aware disarm/restore semantics (ANALYSIS ONLY, 2026-12-08)
+
+> User-driven reframing (2026-12-08): the real design question is not merely
+> "wire 5-attempts→disarm" — it is the ownership-aware failure-recovery logic.
+> Empirical census below; the matrix and open decisions follow. NO implementation.
+
+## Empirical census (verified file:line this session)
+
+### Ownership model — lives on the TRIGGER, not the schedule
+
+- `job_trigger_entity.ts`: `system_key` — stable module-owned job id, written once
+  at materialization; NULL on user-made triggers; `is_system` is a calculated
+  projection of `system_key IS NOT NULL` — ONE physical source of truth.
+- Ownership matrix (`system-triggers.ts` header + `CODE_OWNED_TRIGGER_FIELDS`):
+  code owns `event_subject|target_subject|run_as|payload_map|filter` (frozen on
+  system rows); **user owns `schedule_spec` and `name` even on module-owned rows** —
+  exactly the user's constraint "la schedulazione resta dell'utente, mai resettata".
+- Materialize reconcile rules ("cosa, non quando"): row absent → insert (decl seeds
+  schedule); **row soft-deleted → SKIP, never resurrect — user disable wins over
+  every module re-declaration**; code-owned drift → delta-only update; user-owned
+  fields never touched after insert. `jobs.ctl.triggers.changed` publishes ONLY on
+  an actual write → engine re-derives → arm.
+- DISABLE IS SOFT-DELETE — no enabled flag exists anywhere.
+
+### Failure taxonomy — closed error_code vocabulary (run-recorder.ts:77-110)
+
+Transport-terminal (SDK classifies BEFORE any handler exists):
+`MESSAGE_KEY_GENERATION_UNKNOWN`, `MESSAGE_PLAINTEXT_REJECTED`,
+`MESSAGE_INTEGRITY_VIOLATION`, `MESSAGE_DELIVERY_EXHAUSTED`
+
+Execution/dispatch: `EXECUTION_ERROR`, `HANDLER_ERROR`, `DENIED`,
+`VALIDATION_ERROR`, `DISPATCH_ERROR`, `DISPATCH_TIMEOUT`,
+`AUTH_ACTOR_UNRESOLVABLE`, `SCHEDULE_PAUSED`, `SCHEDULE_DISARMED` (audit not failures)
+
+### Existing machinery (all verified, all completed plans)
+
+- `maxDeliver:5` on `jobs.due.*` — since 2026-11-05, converged for real by TOC-2.
+- Sticky suppression: `disarmed`/`paused` rows can never be re-armed by boot/engine/
+  events — only explicit `enable-schedule` (schedule-lifecycle-actions.md, E2E-verified).
+- Due-lane gate: pending dues honored only while `armed`.
+- Rearm ping: `jobs.ctl.schedule.rearm.<svc>` — owner re-declares fresh payload/headers.
+- Fire template carries frozen auth attestation (sealed envelope) — the security
+  contract of WP-A: envelope validity IS the publisher proof.
+
+## The fault-axis matrix (proposal — the heart of TIC-6)
+
+Three independent axes per failure: **fault domain** (whose fault), **ownership**
+(module/user), **healing agent** (who can fix it). Disarm is correct ONLY when the
+job/declaration itself is at fault; disarming innocent victims legalizes the error.
+
+| error class | fault domain | heals by | proposed response |
+|---|---|---|---|
+| `MESSAGE_KEY_GENERATION_UNKNOWN` / `PLAINTEXT_REJECTED` / `INTEGRITY_VIOLATION` | **platform** (crypto/rotation fabric) | platform fix/reseal | NEVER count toward the failure budget — the job is innocent; surface as platform incident; fires resume succeeding when the platform heals |
+| `DISPATCH_TIMEOUT` / `DISPATCH_ERROR` (callable down) | **environment/transient** | time (service restart) | never count, never disarm — the schedule itself is the natural retry; sweeper audit already covers |
+| `VALIDATION_ERROR` / `HANDLER_ERROR` / `EXECUTION_ERROR` (deterministic) | **declaration/job logic** | module release (module-owned) / user fix (user-owned) | count toward budget → disarm at threshold |
+| `DENIED` | config/security drift | admin | count (visible) — decision point |
+| `AUTH_ACTOR_UNRESOLVABLE` | identity/data hygiene | user | user-owned: count; module-owned run_as=system: structurally impossible |
+| `MESSAGE_DELIVERY_EXHAUSTED` | umbrella — the downstream nak cause governs | per-cause | classification must carry the underlying cause, not the umbrella — OPEN design point |
+
+## Key design insights proposed for ratification
+
+1. **Module-owned auto-restore is sound BECAUSE materialize already exists**: a
+   module release delta-updates code-owned fields and publishes triggers.changed.
+   If failure-disarm of module-owned jobs is a DISTINCT suppression state (not
+   trigger soft-delete), then a contract change = the failure verdict is obsolete
+   = auto-restore legitimate. User soft-delete still wins over everything.
+2. **Crypto-class failures must never disarm** — the user's exact verdict: that is
+   a SYSTEM BUG and disarm is a weak non-solution. Consequence: the rotation/reseal
+   question (TIC-5 fork) remains the real platform fix — orthogonal but required;
+   without it healthy schedules fail forever (infinite noise, never disarmed under
+   this policy — the noise itself becomes the argument for the reseal).
+3. **Mission criticality**: the only objective signal today is `system_key`
+   ownership. Finer tiers (partition-maintenance vs cosmetic stats) are not
+   distinguishable — an explicit declaration-carried criticality tier is the honest
+   refinement if wanted. USER DECISION.
+4. **Observability is half-built**: runs already record the full failure chain with
+   error_code/detail; what is missing is the failure STATE surfacing — consecutive
+   failure count, last error, disarm reason on the schedule/trigger row so "perché
+   non riparte" is answerable at a glance.
+
+## Open decisions (USER — none guessed)
+
+- **D1** budget semantics: N consecutive job-fault failures per schedule (N=5?) —
+  consecutive or windowed? reset on first success?
+- **D2** crypto/platform class: confirm NEVER count/disarm + how surfaced (platform
+  incident vs per-run rows only)?
+- **D3** module-owned auto-restore on materialize contract-change — ratify?
+- **D4** module-owned failure-disarm state shape: new schedule-mirror suppression
+  status distinct from user soft-delete (proposal) vs other?
+- **D5** criticality: `system_key` sufficient or explicit declaration tier?
+- **D6** transient class never counts — confirm?
+- **D7** user-owned disarm = trigger soft-delete (canonical disable, user-only
+  restore) — confirm? And what does the user SEE (surfacing)?
+- **D8** DELIVERY_EXHAUSTED classification: must carry underlying cause?
+- **D9** DENIED counts toward budget or is its own class?
+
+
+## TIC-6 user decisions (2026-12-08 — verbatim) + resolution round 1
+
+- **D1 RATIFIED**: 5 consecutive failures, counter resets on first success.
+- **D2 REFRAMED (binding)**: at N=5 something MUST happen in EVERY class — fix,
+  disarm, pause, stop, whatever — never nothing. Rationale: every fire consumes
+  JH resources; no constant-CPU backpressure of zombie jobs nobody watches.
+- **D3 RATIFIED**: module-owned auto-restore on contract change. (User asked
+  "isn't it already so?" — NO: materialize+delta machinery exists but the
+  failure-suppression state does not exist yet, so nothing can restore today.)
+- **D4 OPEN — user asks which of the existing states is correct** (soft-delete/
+  pause/stop/other). Analysis below.
+- **D5 RATIFIED (for now)**: module-owned = critical, user-owned = not. No tiers.
+- **D6 user didn't understand** — clarified below.
+- **D7 user points out**: pages/actions for triggers/schedules/runs entities
+  ALREADY exist — surfacing wires into the existing admin surface, no new UI.
+- **D8 RATIFIED + constraint**: DELIVERY_EXHAUSTED must carry the underlying
+  cause. No new standards — RFC 7807 + the closed error-code vocabulary with
+  cause-in-detail already exists (error-mapping.mdx; run-recorder.ts:92-110
+  `normalizeError` preserves reported codes in detail; nats-client.ts:920-921
+  already embeds `last error:` in the exhaustion detail — today it's a raw
+  message, not the classified code: the gap to close inside existing conventions).
+- **D9 user didn't understand** — clarified below.
+
+### D4 analysis — which existing state fits failure-suspension
+
+Existing states (schedule-lifecycle-actions.md — completed, E2E-verified):
+- soft-delete (trigger) = USER disable — wrong: it IS the user's semantic;
+  materialize honors it as user intent; the system must never impersonate the user.
+- `paused` = user ad-interim, cleared only by user resume — wrong: auto-restore
+  on contract change would violate user intent if reused.
+- `stopped` = instance kill, temporary, re-armable — wrong: not sticky.
+- `disarmed` = sticky suppressor — right stickiness, wrong identity: indistinguishable
+  from admin disable; auto-restore must apply ONLY to system-imposed failure
+  suspension, never to admin/user disables.
+
+PROPOSAL: one new mirror status `suspended` — system-imposed, sticky against
+boot/engine/event re-arm through the SAME existing gates (they already key on
+row status), expected-gone for drift like the other suppressors, cleared by the
+existing `enable-schedule` action (manual re-arm, user-owned) or by materialize
+contract-change (auto-restore, module-owned). The trigger row is never touched;
+the user always sees the trigger in the list with a visible badge; the runs chain
+carries the 5-failure evidence. ONE mechanism, TWO restore policies keyed on
+`system_key` — no parallel machinery, no new debt.
+
+### D6 clarified — the transient class question
+
+`DISPATCH_TIMEOUT`/`DISPATCH_ERROR` = the callable service was DOWN — the job is
+fine, the environment is broken. Original question: should these count toward the
+5? Under the D2 reframing the question becomes: at N consecutive transient
+failures WHAT happens? Options: (a) count like everything → suspend → but then
+WHO re-arms when the service comes back? (service re-registration is observable —
+census/registration could be the auto-restore signal); (b) never count — cost:
+a down service + minutely job = pure waste until service returns; but fires are
+cheap publishes. USER DECIDES.
+
+### D9 clarified — the DENIED question
+
+`DENIED` = the callable REFUSED execution on permission grounds (run_as identity
+lost permission / system identity hitting a permissioned callable). It is
+deterministic — retrying changes nothing unless an admin fixes permissions.
+Question: count it in the same budget (proposal: yes — it is a job-fault-class
+deterministic failure) or treat separately? USER DECIDES.
+
+## TIC-6 resolution round 2 (2026-12-08) — emission census verified + user refinements
+
+### Error-code emission census (verified file:line — who emits what on the NATS path)
+
+SDK nats-client.ts: `HANDLER_ERROR` (handler threw, :320/:844) ·
+`MESSAGE_KEY_GENERATION_UNKNOWN` (:695/:699) · `MESSAGE_PLAINTEXT_REJECTED` /
+`MESSAGE_INTEGRITY_VIOLATION` (:728/:732) · `MESSAGE_DECRYPT_FAILED` (:741 —
+legacy TRANSIENT umbrella, deliberately NOT terminal per run-recorder doctrine) ·
+`DENIED` (verify refused, :771 terminal) · `MESSAGE_DELIVERY_EXHAUSTED` (:920 —
+detail carries `last error:` raw message today, not the classified code — the
+D8 gap to close INSIDE existing conventions).
+JH: `AUTH_ACTOR_UNRESOLVABLE` (due-forwarder.ts:255 fire-time checkpoint) ·
+`DISPATCH_ERROR`/`DISPATCH_TIMEOUT` · `SCHEDULE_PAUSED`/`SCHEDULE_DISARMED` (gate audit).
+
+GAP-1 FOUND: `AUTH_USER_CONTEXT_MISSING` (verify.ts:68) is emitted on the wire but
+ABSENT from the recorder closed vocabulary — normalizes to EXECUTION_ERROR losing
+the class. It is a DISTINCT failure mode from AUTH_ACTOR_UNRESOLVABLE: identity
+absent on the message vs identity present but unresolvable. Live evidence: ×82
+occurrences in the current DB. Census addition required (documented process in
+error-mapping.mdx — no new standard).
+GAP-2 (D8): DELIVERY_EXHAUSTED detail embeds the raw last error message, not the
+classified upstream code — the cause chain is lossy today.
+
+### AUTH_ACTOR_UNRESOLVABLE — what is actually verified (due-forwarder.ts:155-260)
+
+The verified identity is the run_as identity FROZEN AT ARM TIME (`author` = trigger
+creator, `originator` = event originator, `system` = none). At fire time the
+forwarder re-resolves it fresh via `auth.ctl.resolve_user` (epoch-guarded cache,
+never authority): user exists AND enabled → CURRENT permissions/roles snapshot
+serialized into the fire headers (B2 doctrine: auth re-derived at fire time,
+never the frozen one). RBAC enforcement then happens downstream at the callable on
+those current permissions — `DENIED` is the callable's refusal. Unverifiable
+authorization is never forwarded; checkpoint unreachable = defer to redelivery
+(transient), actor null = authoritative refusal (terminal).
+
+### User refinements ratified 2026-12-08
+
+- **D4+**: `suspended` is NEVER user-settable — no user action may write it
+  (otherwise it collapses into PAUSE semantics). Written only by the failure
+  machinery; cleared by enable/resume (manual) or reason-aware auto-restore.
+- **D6 RATIFIED**: transient class counts N=5 → suspend (defend the system).
+  Auto-restore: at service re-registration (module boot re-registers + re-materializes
+  — the signal path that already exists), suspensions whose reason is the transient
+  class are silently lifted. Safe BY CONSTRUCTION because `suspended` is always
+  system-imposed, never user-intent — the system only undoes its own action.
+  INVARIANT (user): auto-restore can never violate user intent because users
+  cannot write the state.
+- **D9 RATIFIED**: DENIED counts as deterministic job-fault.
+- Ownership axis refined: the transient auto-restore applies per-SUSPENSION-reason,
+  not per-trigger-ownership — user-owned triggers suspended for transient causes
+  restore the same way; contract-change restore stays module-only (user triggers
+  have no declaring module).
+
+### Correction round 3 (2026-12-08 — user)
+
+- User-owned failure handling has NO separate path: `suspended` is THE
+  system-imposed failure state for every schedule uniformly — trigger ownership
+  never forks the mechanism. No soft-delete path exists for failures anywhere.
+  User actions remain the existing pause/resume/disable. The restore policy keys
+  on the SUSPENSION REASON (+ declaring-module existence), never on who owns the
+  trigger. My round-2 question 1 was malformed — corrected.
+- User asked to re-present the census table for the AUTH_USER_CONTEXT_MISSING
+  classification decision.
