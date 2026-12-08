@@ -1071,3 +1071,34 @@ SCOPE: w4f only — replace favorites module buckets with synthesized sparse fav
 - svelte-check 0 errors / 0 warnings; check:standards clean; eslint clean (after removing dead favoritesActive derivation).
 - Final GREEN reconfirm with persistent screenshot: favorites test 1 passed (15.5s).
 - Prova del 9 — persistent screenshot `favorites-sparse-recursive-path-visual-evidence` attached to the spec report shows exactly the ratified contract: path preview `Preferiti › CRM › Impostazioni › Enumeratori › Tipi cliente` with concrete href, group columns (Impostazioni/Gestione Clienti/Enumeratori) WITHOUT remove affordance, terminal leaf Tipi cliente WITH the StarOff remove button, three-column viewport.
+
+## TURN — favorites UX redesign TIC (2026-12-08, user-driven)
+
+User verdict on landed w4f: "volevo rivedere totalmente la ux di preferiti, così non funziona" — recursive navigation defeats the purpose of favorites (speed). Two candidate designs proposed BY THE USER, TIC analysis, user decides. Row 14 closed for the recursive design but the surface is reopened by this redesign; spec will need RED rewrite after decision.
+
+### TIC revision — user clarification (2026-12-08)
+
+User correction: in option A the click count is 2, not 3 — L2 is NOT navigable, it exists purely as a visible path placeholder because a favorite already contains its full path. Both columns are populated at once when Preferiti is selected; the only click is the leaf in L3. Design mechanics frozen below; multi-favorite-same-path rendering = repeated aligned path rows (fixed-height rows make repetition the only mechanically coherent 1:1 alignment).
+
+## w4f-redesign — favorites path|leaf table TIC freeze (2026-12-08, PROCEED on option A)
+
+DOC RECEIPTS: workflow.md:35-59 (doc deep-dive — re-read this session, cited fresh); workflow.md:127-140 (specs are deliverables — RED rewrite is legitimate here because the USER ratified a new contract, never to fit implementation); e2e-browser-session.md:15-30; dropdown-surface-standard.md:20-38; cascade machinery: implemented today in w4f (SidebarAppLauncher columns builder :237-252, rows fixed-height ROW_HEIGHT_REM=2.75, selPath mechanics, hoverPath/composedPath :418-440); storage contract verified empirically: useUserPreferences.svelte.ts:113-118 — favorites are string[] APPEND-ordered, toggleFavorite appends, so storage order IS chronological insertion order.
+
+### Frozen design — option A "path | leaf table"
+
+1. **Data**: `synthesizeFavoritePairs(projections, hrefs)` in favorite-nav.ts → ordered array of `{ chain: FavoriteNode[]; leaf: FavoriteLeaf }` — chain = synthetic root group + real ancestors (for label resolution at render, never pre-joined strings), leaf = terminal clone with concrete href + favorite_terminal. Duplicates collapse by href; orphans omitted; NON-favorited siblings never cloned. Storage order preserved verbatim (chronological).
+2. **Columns**: when Preferiti active, columns builder emits exactly two columns after col-0: `favorite-paths` (L2, inert) + `favorite-leaves` (L3, live). Both populated from the SAME pairs array — index N aligns to index N mechanically (fixed row height).
+3. **L2 inert rows**: label = chain labels joined " / " resolved through the canonical seams ($t + ownerFolderOf). NO onclick, NO hover-expansion, tabindex=-1, aria-hidden from the listbox selection model, excluded from focusIndex/keyboard navigation, visually muted (text-muted-foreground, no hover surface, no ChevronRight, no CTA). Ellipsis allowed on deep paths (accepted cost, user-ratified).
+4. **L3 leaf rows**: standard cascade leaf rows (icon, label full width, CircleDot for current, remove affordance via favorite_terminal). Click = navigate (2-click contract: Preferiti → leaf). Keyboard: arrows operate on L3 only; ArrowLeft from L3 → L1 roots.
+5. **Hover reinforcement**: hovering a leaf highlights the aligned path row (shared index — cheap visual pairing); hoverPath footer preview shows full path + concrete href as today.
+6. **Empty favorites**: single muted empty-state row in L3 (`app-launcher-favorites-empty` testid preserved); L2 stays empty.
+7. **No accordion, no expansion state** — both columns always fully populated on Preferiti selection; selPath machinery unused for this root.
+8. The recursive forest synthesis (synthesizeFavoriteForest) is REPLACED by the pairs projection — forest code removed unless another consumer exists (verify in TOC; census: launcher only).
+
+### RED spec rewrite (before any implementation)
+
+Replace `Preferiti merge shared ancestors and navigate terminal favorite leaves` with `Preferiti show path-placeholder rows aligned to directly clickable leaves`: asserts (a) selecting Preferiti populates BOTH columns without intermediate clicks; (b) L2 row N text = joined source path, has no click/keyboard affordance; (c) L3 leaf click navigates in exactly 2 clicks total; (d) 1:1 vertical alignment pairs count match; (e) remove affordance on leaves only; (f) orphan hidden but stored; (g) duplicates collapse; (h) chronological order preserved; (i) hover on leaf highlights aligned path row. Persistent screenshot evidence attached.
+
+### Execution boundary (unchanged)
+
+FE-only; no BE/core/sdk/DAL/US changes; no storage migration; no new label sources; regression gates: full cascade spec, nav-leaf-ordering, nav-popover-creates, nav-shell-boot, svelte-check, check:standards, lint.
