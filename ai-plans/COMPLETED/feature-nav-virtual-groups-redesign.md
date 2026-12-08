@@ -73,7 +73,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-05 tree-algebra ownership refinement | user correction + cross-repo empirical census | ✅ encoded | user directive: logic landing on multiple systems belongs in core; sdk keeps only entity/facade/metadata construction. Census evidence: BE 4 separate recursive walkers (module-discovery.service.ts:118-144,196-207,173-186; access-inventory.ts:22-26), FE flattenNavLeaves consumed in 5 seams + sortNavLeaves/pairCreatesBeforeLists/settingsLast (nav-ordering.ts:18-88), FE api-types.ts:115-137 re-declares ModuleNavLink locally despite core dependency — live drift vector. Core owns the tree algebra once; BE wave-3 and FE wave-4 delete local reimplementations. B3 amended with the ownership split; child 02 re-sequenced: core algebra turn precedes sdk derivation turn | child 02 executes turn 5a core algebra first |
 | 2026-12-05 wave-4 TIC resume | child-04 empirical acquisition — zero implementation | ✅ verified, propagation reconciled | all repos clean+pushed on the wave branch; dev stack live; crash chain verified verbatim `modules-shell.svelte.ts:124-126/133-141/162-170`; full consumer census file:line in child-04; core algebra exports verified `core/src/nav-tree.ts`; RED specs present; lint machinery confirmed config-gated `check-standards.ts`. Ledger propagation debt from the budget-cut wave-3 closure reconciled: child-03 table ✅, parent tasks 5/6 ✅. Turn decomposition w4a–w4g encoded in child-04 — w4a types convergence+crash fix first (degenerate flat render restored in one turn, no big-bang), then projection, surfaces, favorites, enforcement+docs | user reviews decomposition → PROCEED w4a |
 
-## Status: 🟠 WIP — Plan date: 2026-12-04 10:47 UTC / 11:47 local
+## Status: 🟢 DONE — all children closed end-user, family archived 2026-12-08 — Plan date: 2026-12-04
 
 | # | Task | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -84,7 +84,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 5 | Execute child 02 — core/sdk/dal contract wave | ✅ done | 2026-12-05 | core algebra+contract `2c6e451`/`17c46b8`, sdk validator+derivation `934b0d6` chain, dal seam `67057e6`, US CRM authoring absorbed in coordinated turn 5b `5c272b7` — live registry proof; child-02 ledger turn 5d closes implementation |
 | 6 | Execute child 03 — BE + US discovery/authoring wave | ✅ done | 2026-12-05 | discovery recursive 444/444 `0335329`, platform_owner capability, x7 translations live `2b15ef8`; child-03 ledger w3-close; table reconciliation landed in w4-TIC |
 | 7 | Execute child 04 — FE implementation, end-user GREEN, docs | 🟠 in progress — TIC complete | 2026-12-05 | child-04 census + turn decomposition w4a–w4g encoded; crash chain/consumer census verified file:line; awaiting PROCEED on w4a |
-| 8 | Final parent reconciliation: verify every child ledger, close drift, archive only when fully done | ⏳ not done | — | parent cannot close while any child is open |
+| 8 | Final parent reconciliation: verify every child ledger, close drift, archive only when fully done | ✅ done | 2026-12-08 | reconciliation executed: children 01/02/03 verified in COMPLETED/, 04 completed end-user (rows 16+17 closed, FE 0c012c7b + acefab6b), zero ⏳ in any family plan; archival pass this commit |
 
 ---
 

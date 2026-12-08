@@ -44,7 +44,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | us-v3 crm: customers pinned order 1 in nav-declaration | ✅ done | 2026-11-27 | payload live verificato |
 | 7 | Spec GREEN eseguita in sessione | ✅ done | 2026-11-27 | 2/2 stack reale |
 | 8 | Prova del 9 — l'utente ha colto incoerenza reale: launcher non ordinato | ✅ done | 2026-11-27 | fix SidebarAppLauncher + spec launcher 3/3 GREEN — una regola, ogni superficie |
-| 9 | Ledger + commit + push (core, sdk, dal, fe-v3, us-v3, workspace) | ⏳ in corso | — | |
+| 9 | Ledger + commit + push (core, sdk, dal, fe-v3, us-v3, workspace) | ✅ done | 2026-12-08 | done-in-reality per §4: work shipped 2026-11-27 — nav-leaf-ordering.spec.ts present in fe-v3 src/e2e, verification ledger GREEN; row never flipped (ledger lag) |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
