@@ -502,3 +502,10 @@ o regressione. È il modello Stripe: la spec è estratta, mai hand-written.
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### TIC ledger 2026-12-09 (sera) — ratifiche utente e deepening richiesto
+
+- DR-1,2,3,4,5,7,8 ratificate; DR-4: il repo lo crea l'utente quando notificato. DR-6 da rispiegare meglio.
+- Q1-evoluzione utente: algoritmo crypto parametrizzabile via config_entry → la spec pubblica non contiene scelte pericolose; shapes+types non sono segreti (Kerckhoffs) — confermato pubblico. Key material MAI nel repo spec (solo fixture finte).
+- Q3-deepening richiesto dall'utente: AST vs black-box, tool/tecniche industria per porting contract-parity TS→C# — web research rinviata a turno fresco per budget, registrata come task TIC obbligatorio.
+- DR-7 deepening utente: entity declaration in C# deve essere enforced by construction come i decorator TS; chiarire cosa è ported-code vs spec — design question centrale, da trattare nella TIC WS1 con proposta concreta.
