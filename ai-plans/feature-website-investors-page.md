@@ -1357,3 +1357,31 @@ specs/hero-simple-platform.spec.ts sostituisce hero-platform-strike.spec.ts: per
 - Golden EN ×7 rifotografati dopo diff inspection: zero frammenti aggiunti/rimossi, pura permutazione nav — cambio intenzionale diretto dall'utente.
 - Prova del 9: browser EN home — screenshot ispezionato: "The opinionated backoffice platform for" con gradient su backoffice platform, zero strike; nav Home → Use Cases → Virtual Tour → Investors.
 - website commit pending → see git log; piano aggiornato.
+
+---
+
+## R3-T7 — language-switcher path preservation + nav hover buttons (user directives 2026-12-09)
+
+### Doc receipts
+| doc:line | cosa prescrive | applicazione |
+|---|---|---|
+| workflow.md | wrapper completo | questo blocco + spec RED + prova browser |
+| user directive 1 | "se io sono su use case → visionary entrepreneur e cambio lingua voglio rimanere dove sono" | getLangPath preserva path+query+hash, swap solo prefisso lingua |
+| user directive 2 | hover top link → "una sorta di button… senza che la posizione del testo o il size cambi, pixel perfect, far vedere bordo e sfondo on hover altrimenti none" | border sempre presente ma transparent + negative margins compensazione → zero shift; hover rivela border-color+bg |
+
+### Design
+- LanguageSwitcher: `buildLangPath(pathname, targetCode)` pure fn — strip `^/(en|it|de|es|pt|fr)(?=/|$)`, prepend `/code`, preserve search+hash. EN canonical `/en/` (coerente col resto del sito).
+- Nav.astro link (home/investors/contact): `rounded-md border border-transparent px-2.5 py-1 -mx-2.5 -my-1 hover:border-slate-700 hover:bg-slate-800/60` — testo pixel-fisso, box cresce verso l'esterno.
+### Contract spec
+specs/nav-language-switch.spec.ts: unit-level buildLangPath cases (6 lingue × path profondi + root + query/hash) + markup contract hover classes sui nav link.
+
+### R3-T7 execution outcome (2026-12-09, same session)
+
+**✅ COMPLETE — language switcher preserves page + nav hover buttons pixel-perfect.**
+
+- RED onesto: spec module missing (no tests) → implementazione.
+- Bug root cause: `getLangPath` ritornava sempre `/`/`/{code}/` — home. Fix: pure fn `src/i18n/lang-path.ts` (strip locale prefix solo se segmento completo, preserve query/hash) consumata dallo switcher.
+- Hover buttons: border transparent sempre presente + padding compensato da negative margins → box costante, testo pixel-fisso; hover rivela border-slate-700 + bg-slate-800/60. Applicato ai link testuali home/contact/docs; investors ha già trattamento gradient proprio; mega-menu trigger = possibile follow-up.
+- GREEN: spec **6/6**; suite **308 passed / 8 skipped**; build clean.
+- Prova del 9: click reale dropdown su `/it/use-cases/visionary-entrepreneur/` → link EN/DE/FR puntano alla STESSA pagina nella lingua target; DOM-verified border trasparente a riposo + classi compensazione.
+- Nota trasparenza: `/enough/` non strippato (segment boundary testato); EN canonical `/en/`.
