@@ -38,6 +38,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 notte | TIC root chiusa per ratifica; extraction spike ext-json eseguita | ✅ primo artefatto reale | 45 vettori (20ser/15des/10neg) da codec reference vero, roundtrip stabili, contract-critical behaviors verificati byte-exact; M1 slicing §13 scritto; dev stack verificato live | M1.2 crypto extraction; utente crea repo spec |
 | 2026-12-09 notte | M1.2 crypto extraction eseguita su reference reale | ✅ golden verificati | golden/crypto/vectors.json: 3 derivations HMAC deterministiche (32B, distinte per gen), 5 seal fixed-iv con openEnvelope reale che accetta e roundtrip exact, bigint in plaintext bare-number, 3 negative (tampered→INTEGRITY_VIOLATION, unknown-gen, wrong-key→VIOLATION); wire shape keys {data,enc,gen,iv} enc=1 | M1.3 meta extraction; utente crea repo spec |
 | 2026-12-09 notte | M1.0 repo activation — PROTOCOLLO COMPLETO (receipts→RED→impl→GREEN→prova9→ledger) | ✅ verified end-user | spec repo bootstrap: RED onesto 9fail/2pass → implementazione governance completa → GREEN 11/11; prova del 9 da agente nuovo: comandi documentati eseguiti verbatim (extractors rigenerano byte-identico, failure=0), enforcement negativo provato fisicamente (commit su develop → COMMIT BLOCKED MERGE-ONLY), audit clean; commit feature + push; staging migrato | gitflow finish + chiusura branch; M1.3 meta extraction prossimo |
+| 2026-12-09 tarda | M1.3 meta extraction — PROTOCOLLO COMPLETO | ✅ verified end-user | fork HTTP-vs-inprocess RISOLTO per evidenza, non per comodo: handler meta chiude senza request (sdk entity-router.ts:717) → body auth-invariante → extraction in-process fedele 100%; seam additiva sdk entityMeta sidecar (sdk d0339d9, zero behavior change, tsc clean, runtime-verified live); golden/meta/test_item.json: 11 colonne con pg_type/uniques/nullable derivati, 14 actions (11 enabled/3 disabled per permission semantics), display_name risolto; RED 0/7→GREEN 7/7, oracle byte-identico, full suite 18/18; fs bc7c575 | gitflow finish meta-extraction; M1.4 harness skeleton prossimo |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -919,7 +920,7 @@ prima del freeze del formato in M1-exit.
 | M1.0 | **repo primebrick-v3-fabric-spec creato dall'utente** (pubblico, MIT, vuoto) — staging corrente vi migra | repo vuoto con structure init | UTENTE | ⏳ notificato 2026-12-09 |
 | M1.1 | ext-json golden + extractor | ✅ staging fatto, migra nel repo | — | ✅ spike done |
 | M1.2 | crypto envelope golden (S8) | `golden/crypto/vectors.json` + `tools/extract-crypto.ts` | — | ✅ done staging 2026-12-09 |
-| M1.3 | meta extraction (S4): boot boilerplate dal dev stack live, GET /meta byte-capture per test_item | `golden/meta/test_item.json` + `tools/extract-meta.ts` | dev stack live (verificato: postgres/nats/redis/casdoor up, servizi 3003-3007 rispondono) | ⏳ |
+| M1.3 | meta extraction (S4) | `golden/meta/test_item.json` + `tools/extract-meta.ts` | — | ✅ done 2026-12-09 (in-process, auth-invariante — vedi §15.2) |
 | M1.4 | harness skeleton v0: runner che consuma vectors.json contro un testee TS e produce verdict report — chiude il loop oracle sulla reference stessa | `harness/run.ts` + report | M1.1 | ⏳ |
 | M1.5 | formato golden canonico frozen (per-case files vs vectors.json tagged — decidere da evidenza M1.1) + manifest semver per superficie | `spec/golden-format.md` | M1.1+M1.4 | ⏳ |
 | M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ⏳ |
@@ -993,3 +994,40 @@ al nome reale).
 4. implementazione: AGENTS.md, README, docs/, .devin/rules/, package.json (0.1.0 private, zero dep), .gitattributes (LF enforced — byte-fidelity golden per costruzione), .gitignore, migrazione staging→golden/+tools/
 5. GREEN + prova del 9 (rilettura da agente nuovo: seguire AGENTS.md letteralmente)
 6. commit+push, gitflow finish governato, audit finale
+
+
+---
+
+## 15. M1.3 — meta extraction (2026-12-09 notte, tarda)
+
+### 15.1 Doc receipts (doc:line — letti prima di agire)
+
+| doc:line | cosa prescrive | conseguenza |
+|---|---|---|
+| sdk docs/dev-guide/entity-router.mdx:20-40 | tabella azioni: route esiste IFF permission dichiarata; meta = assembled meta + derived actions | il meta servito non è l'oggetto dichiarato: è derivato a construction |
+| sdk docs/dev-guide/entity-router.mdx:41 | meta.actions derivato dai registered ops col vocabolario canonico; ops non registrate → enabled:false | extraction DEVE invocare la derivation reale, mai replicarla |
+| boilerplate entities-route.ts:44-63 | dichiarazione reale: meta readPerms AUTHENTICATED_USER, write ADMIN; decls passate a makeServiceRoutes | la config di extraction è boilerplateEntityDecls[0] — oggetto reale |
+| boilerplate test-item.meta.ts:31-44 | testItemMeta = withColumnConstraints(decl, TestItemEntity) — già arricchito a import-time (audit cols auto-derivate) | il base object è import-time deterministico |
+| sdk entity-router.ts:631-646 | assembleMeta puro: spread meta + display_name + collaboration + deriveActions + facets — zero I/O zero auth | assembly è una funzione pura della config — extraction in-process è fedele al 100% |
+| sdk entity-router.ts:717 | handler meta = `async () => assembleMeta(config, registered)` — closure senza request | AUTH-INVARIANTE a livello di codice: il body non dipende dall'utente |
+| probe empirico 2026-12-09 | GET /api/v1/entities/test_item/meta su 3003-3007 → 401 ovunque | HTTP extraction richiederebbe la chain edge-signing/OIDC intera |
+
+### 15.2 Decisione architetturale (motivata, non comoda)
+
+**Extraction in-process, non HTTP.** Non una scorciatoia: il body di /meta è
+dimostrato auth-invariante (handler senza request, assembly pura) — la cattura
+HTTP non aggiungerebbe NESSUNA informazione sul contenuto. Il transport è già
+contrattualizzato a parte (S1 ext-json vectors); la gating auth è proprietà
+comportamentale da harness di conformance (DR-3, M1.4+), non da golden bytes.
+L'estrattore invoca la REAL chain: boilerplateEntityDecls[0] → makeEntityRouter →
+meta route handler → extJsonStringify. Zero replicazione di logica.
+Se in futuro il meta diventasse user-variante, questa estrazione va rivista —
+registrato come invariante nel golden manifest.
+
+### 15.3 RED spec design (end-user: implementazione Python/C# che confronta)
+
+`golden/meta/test_item.json` — l'oggetto servito byte-exact (ext-json canonical).
+Spec: specs/meta-extraction.spec.ts — il golden contiene le proprietà contrattuali
+chiave: entity=test_item, uid=uuid, actions derivate col vocabolario canonico,
+collaboration.enabled coerente con auditable, colonne audit auto-derivate presenti,
+display_name risolto, riesecuzione byte-identica.
