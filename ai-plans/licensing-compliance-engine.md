@@ -749,3 +749,35 @@ consumes this engine's artifacts/attestation once they exist.
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+## WS-B/WS-C/WS-D remainder — TURN DIVISION (TIC 2026-12-09, post-US-Docker-contract closure)
+
+Recon empirico eseguito in questa TIC (read-only, zero implementazione):
+
+| finding | evidence | consequence |
+|---|---|---|
+| FE = SvelteKit `adapter-auto`, `static/` committed e copiato verbatim nel build | `primebrick-fe-v3/svelte.config.js:1-33`, `ls static/` → favicon/icons.svg/vendor/sw-regex-ai.js | wiring FE = generazione dentro `static/licensing/` — quella directory committed È la forma FE di "repo root" per un artifact browser (D2 soddisfatto: committed, travels with code, served) |
+| FE prebuild chain esistente: `i18n-fallback && version-sync && check:types && lint && check:standards && check:stringify && extract-docs` | `primebrick-fe-v3/package.json` scripts | `generate:licenses` si inserisce in coda alla catena, stesso pattern US |
+| importer FE verificato nel lockfile canonico | `primebrick-workspace/pnpm-lock.yaml:154` → `../primebrick-fe-v3:` | command shape: `--browser true --importer ../primebrick-fe-v3` (forma già provata in Turn 3: 434 pkgs) |
+| docs = zudoku build → dist/ statico, `public/` copied, deploy wrangler | `primebrick-v3-docs/package.json` scripts, `dist/400.html` esiste | wiring docs = generazione in `public/licensing/` pre-build |
+| website = astro build → dist/client+server, `public/` copied, deploy wrangler | `primebrick-v3-website/package.json` scripts, `dist/client` esiste | wiring website = generazione in `public/licensing/` pre-build |
+| npm auto-include LICENSE anche con `files:["dist/"]` — il meccanismo always-include è provato | `npm pack --dry-run` in sdk mostra LICENSE+README nel tarball senza files entry | task 10 = generare `NOTICE` committed a repo root nei 5 lib; npm-packlist include NOTICE* per la stessa regola — verifica empirica con pack dry-run nella prova del turno |
+| nessun prepack/prepublish hook esistente nei 5 lib | package.json inspection | nessun hook necessario se NOTICE è committed (D2) — il tarball lo raccoglie automaticamente |
+| FE: nessun Dockerfile — il browser artifact è il build vite, servito via dev/preview/CDN statico | `ls primebrick-fe-v3/Dockerfile` absent | prova del 9 FE = GET reale dell'asset sullo stack dev/preview, non docker |
+
+### Turni residui — ordine governato
+
+| turn | scope | task rows | blocker/dipendenze |
+|---|---|---|---|
+| **Turn 5** | WS-B/FE wiring: `generate:licenses` in FE prebuild + emissione in `static/licensing/` + spec wiring persistente + prova del 9 GET browser reale | 8 (+12 partial FE) | nessuno — branch FE = `feature/nav-virtual-groups-red-specs` legale, dirty solo i18n fallback foreign (escluso) |
+| **Turn 6** | WS-B/docs+website wiring + LICENSE MIT first-party (D5) | 9, 15 (+12 partial) | **BLOCKER gitflow**: docs è su `chore/gitflow-cadence-docs` (audit ILLEGAL), website su `feature/investors-rewrite-sources` (altro workstream) — serve normalizzazione branch o decisione utente esplicita prima del turno |
+| **Turn 7** | npm NOTICE ×5 libs (sdk/dal/ui/core/decimal) — generazione committed + verifica inclusione tarball | 10 | nessuno strutturale |
+| **Turn 8** | CI staleness second-net (check-standards/CI gate su artifact stantii + UNKNOWN policy già nel motore) | 11 | nessuno |
+| **Turn 9** | WS-C shell UX: Licenses accordion in VersionsPanel + stacked-sheet license text + i18n keys (design Part G già approvato) | 13, 14 | dipende da Turn 5 (il manifest deve essere servito) |
+| **Turn 10** | WS-D OpenChain program doc + self-certification questionnaire | 17 | nessuno — documentazione di programma |
+
+Ogni turno esegue il wrapper completo: doc receipts → spec RED end-user → implementazione → spec GREEN in sessione → prova del 9 reale → ledger + commit + push. La divisione è meccanica dal piano: il prossimo turno eseguibile senza blocker è **Turn 5 (FE wiring)**.
+
+Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "partial" stale — il lavoro engine è chiuso dai turni WS-A; la correzione delle righe avviene nel prossimo commit workspace di turno.
