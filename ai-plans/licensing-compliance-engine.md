@@ -95,6 +95,20 @@ repos yet.
 | embedded canonical necessity | ✅ PROVEN empirically, not assumed: zero LGPL carriers anywhere in the workspace install tree — foreign-platform binaries can never carry their text on a Windows dev machine; gnu.org unreachable from this network, extraction via `spdx-license-list@6.9.0` (registry-verified provenance) | grep scan + PROVENANCE.md |
 | typecheck | ✅ `tsc --noEmit` silent | this session |
 
+### WS-A Turn 3 execution ledger (2026-12-09 — CLOSED) — browser closures + first repo wiring
+
+| step | result | evidence |
+|---|---|---|
+| browser closure RED→GREEN | ✅ spec +2 rows (node-native exclusion, no-regression pin); mechanism: platform-constrained binaries excluded AS A CLASS (os/cpu metadata) + curated root list in overlay — no whack-a-mole | spec 15/15 adapters, 28/28 total GREEN in-session |
+| Dockerfile discovery | ✅ BE Dockerfile copies only explicit paths — artifacts need explicit COPY lines, root-only commit insufficient | Dockerfile:11-18 |
+| BE wiring end-to-end | ✅ generate:licenses script (bun + symlinked sdk path — no bin entry needed), prebuild chain extended, Dockerfile COPY lines added, artifacts generated+committed at BE root (12 files, 394 pkgs) | this turn commits |
+| FE browser prova del 9 | ✅ 434 pkgs — elkjs/EPL-2.0 + Inter/OFL-1.1 texts present (the audit's browser-critical families), natives zero, OFL verbatim with Inter copyright | temp inspection, cleaned |
+| license inference | ✅ svelte-toolbelt class: LICENSE-file signature inference when package.json field absent (MIT/Apache/ISC/LGPL/GPL/MPL/EPL/OFL/BSD) — conservative -only ids | resolve.ts inferLicenseFromText |
+| gate catches fixed in-turn | ✅ lightningcss MPL-2.0 overlay entries; type-fest already in T2 | overlay.ts |
+| over-inclusion note | honest: pure-JS build tooling reachable via runtime deps (rolldown) is included — compliance-SAFE direction, bundle-precision refinement = future | ledger note |
+
+**Turn 3 boundary:** BE is the wired pathfinder. NOT done: 6 US services + FE/docs/website wiring (WS-B mechanical replication), npm tarball NOTICE, OpenChain doc (WS-D), shell UX (WS-C), CI staleness second-net check, license-texts LF/CRLF .gitattributes polish.
+
 **Turn 2 boundary (honest residue for Turn 3):** CLI is proven manually against
 the real lockfile for two artifacts. NOT done: wiring into repo build scripts
 (WS-B), per-repo artifact placement, FE/docs/website artifacts (browser closure
