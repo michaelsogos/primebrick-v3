@@ -1056,3 +1056,50 @@ Nessuna domanda aperta residua: budget numerici = policy globale ratificata; map
 - Test attualmente: 8/8 fail con status 590 (handler promise rejection nel mini-server). CAUSA NON DIAGNOSTICATA — ipotesi: setup spec incompleto (setSharedConfig mancante? la chain legge shared config anche per exempt) oppure validation construction-time che throwa su qualche contratto. PROSSIMO PASSO: leggere il body del 590 (contiene String(e)) — stamparlo in un probe singolo test o catturare con fetch diretto.
 
 **Lezione processuale**: turno iniziato a budget 22k — insufficiente. La prossima sessione riparte FRESCA: completare debug 590 → GREEN 8/8 → suite SDK + build + extract-docs → ledger + commit sdk+plan. Poi Turn 9b = migration BE S5 (capture baseline con client DCR reale, flood /token keyed client_id, registry perde 4 entries).
+
+## HANDOFF COMPLETO — ripresa Turn 9a (sessione fresca obbligatoria)
+
+### Stato working tree SDK (NON committato — verificare con `git status` in primebrick-v3-sdk)
+Due file modificati/nuovi, entrambi parte dello stesso deliverable atomico:
+1. `src/http/__tests__/oauth-route-kinds.spec.ts` — NUOVO, 8 contratti RED
+2. `src/http/rpc-router.ts` — implementazione C1+C2+C3 già applicata, MAI verificata
+
+### Implementazione applicata (cosa c'è già nel codice — non rifare, verificare)
+- `body_format?: "form"` + `error_format?: "oauth"` aggiunti al contract RpcRoute (dopo rawBody, ~linea 166)
+- `export class OAuthError` (campi: oauth_error, status default 400) prima di RpcRouteTraffic
+- body parse path: se body_format==="form" e content-type non include "json" → readTextBody+URLSearchParams→oggetto plain; altrimenti readJsonBody invariato
+- response write path: se result ha `_control==="redirect"` → writeHead(status??302,{Location:url})+end vuoto; se `_control==="response"` → writeHead(status??200)+extJsonStringify(body); altrimenti plain 200 invariato
+- error catch chain: OAuthError → shape {error,error_description} con err.status; ValidationError+error_format oauth → 400 invalid_request; il resto RFC7807 invariato
+
+### Il blocco attuale — diagnosi precisa per la ripresa
+Test: 8/8 fail con **status 590** = il catch-all che ho aggiunto nel mini-server della spec scrive String(e) nel body. SIGNIFICATO: la promise del handler REJECTA — non è un problema di logica route, è la chain che throwa prima/durante.
+**Primo passo obbligatorio**: stampare il body del 590 — contiene l'errore esatto. Probe: un singolo test o fetch manuale contro il mini-server.
+**Ipotesi ordinate**:
+1. (più probabile) `setSharedConfig` mancante nella spec — la chain traffic legge shared config anche per class exempt (o per la validazione construction-time di auth-public). La traffic-rate-limit.spec.ts fa `setSharedConfig(trafficConfig())` + `initAuthConfig` + redis. La mia spec ha solo initAuthConfig. Verificare cosa la chain richiede leggendo l'inizio della closure in makeRpcRouter.
+2. validation construction-time che throwa su qualche proprietà nuova (es. body_format accetta solo con body presente? controllare la funzione di validazione route in makeRpcRouter — c'è una validazione dichiarativa all'install)
+3. L'init del router in spec potrebbe richiedere mock redis anche per exempt — improbabile ma possibile se la chain risolve il traffic port prima del class check
+NOTA: la spec usa `traffic:{class:"exempt",exempt_reason:"capability spec"}` su tutte le route perché il traffico non è sotto test — MA se serve redis anche solo per costruzione, copiare il setup redis completo dalla traffic spec (redis gira su localhost:6379 nel dev stack).
+
+### Fix tecnici già applicati alla spec (non ripetere)
+- il createServer callback è multilinea con .then/.catch — NON usare la forma inline `void handler()` (parse error già avuto)
+- regex in assertion: `/oauth[\/]token/` style — escaping slash obbligatorio nei literal
+
+### Sequenza ripresa (turno 9a completion — piccolo, una sessione fresca basta)
+1. `git status` sdk — verificare i 2 file dirty
+2. Probe 590 → leggere errore → fix mirato (probabilmente 1-3 righe di setup spec)
+3. GREEN 8/8 oauth-route-kinds
+4. Suite SDK completa + `pnpm build` + `pnpm extract-docs` (se build tocca i tipi esportati — OAuthError è export nuovo, verificare che sia in index.ts! CONTROLLARE: `src/index.ts` deve re-exportare OAuthError o i consumer BE non lo vedono — le capability di contract bastano per le route ma OAuthError serve al BE)
+5. Ledger + commit sdk + push (trailer modello)
+
+### Turn 9b preview (migration BE S5 — turno successivo, separato)
+- capture baseline live delle 4 route: serve creare un client DCR reale (POST /mcp/oauth/register con redirect_uris validi) sul dev stack — conservare client_id/secret nei fixture della spec
+- contratti: golden byte-exact errori OAuth; flood /token con secret sbagliato keyed client_id → 429 al 6°; /register IP flooding → 429; redirect /authorize (302 verso consent FE) preserved; DELETE /register/:clientId preserved
+- migration usa: body_format form per /token, error_format oauth su tutte e 4, _control redirect per authorize/callback, user_key=body.client_id su /token, ip_only su register/callback, query.client_id su authorize
+- dopo migration: deletion oauth-token/authorize/dcr routers + rimozione 4 entries dal ROUTE_GATE_OPT_OUTS in index.ts + rimozione mount in mountMcp
+- attenzione baseline authorize: redirect contengono host dinamici (req.get host) — normalizzare host nel golden come fatto per nonce in S3
+- verifica incrociata gratis: il boot-gate rifiuta il boot se la migration è incompleta
+
+### Processo — lezioni da non ripetere
+- non iniziare turni implementation-heavy sotto i ~40k token di budget residuo; dichiarare il vincolo PRIMA di iniziare
+- patch node -e multilinea su Windows: escaping fragile — preferire file temporanei in temp/ o edit tool per blocchi grandi
+- mai regex literal con slash non escapato nelle spec
