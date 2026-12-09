@@ -773,3 +773,56 @@ Slice S2 closed: BE adapter + cheap-reads migration onto the SDK factory.
 - vitest harness: `*.spec.ts` aggiunto agli include (altrimenti la spec non sarebbe scoperta).
 
 **Next**: Turn 6 / S3 — credentialed core migration (login/refresh/webauthn/mfa) — awaiting explicit PROCEED.
+
+---
+
+## ROUTE MIGRATION CENSUS (empirico — scanned 2026-12-09, post-S2)
+
+Scope: superficie HTTP del BE. Classi: `auth-public` (Phase-1 enforcement ATTIVO), `authed` (derivata ma enforcement deferred per ratifica Phase-1), `exempt` (solo probe class con exempt_reason).
+
+### S2 — ✅ DONE (8 route, commit f0b20cf)
+
+| Method | Path | Traffic | Note |
+|---|---|---|---|
+| GET | /api/v1/health | **exempt** (probe) | orchestrator polling |
+| GET | /api/v1/auth/config | auth-public ip_only | |
+| GET | /api/v1/system/password-policy | auth-public ip_only | |
+| GET | /api/v1/system/translations/public/:language | auth-public ip_only | cache contract preservato |
+| GET | /.well-known/oauth-authorization-server | auth-public ip_only | |
+| GET | /.well-known/oauth-protected-resource/mcp | auth-public ip_only | |
+| GET | /api/v1/openapi.json | auth-public ip_only | |
+| GET | /api/v1/openapi/aggregated.json | auth-public ip_only | |
+
+### S3 — credentialed core: il vero bersaglio brute-force (13 route, tutte Permission.PUBLIC oggi)
+
+| Method | Path | user_key proposto | Perché è bersaglio |
+|---|---|---|---|
+| POST | /api/v1/auth/login | body username/email | **credentialed stuffing #1** |
+| POST | /api/v1/auth/refresh | soggetto del refresh token | token replay brute-force |
+| POST | /api/v1/auth/logout | ip_only (cheap write) | abuso minormente rilevante |
+| POST | /api/v1/auth/webauthn/signin/begin | body identifier SE presente — discoverable login parte senza username → design S3 decide ip_only fallback | enumeration |
+| POST | /api/v1/auth/webauthn/signin/begin finish → signin/finish | dalla challenge session | assertion replay |
+| POST | /api/v1/auth/mfa/verify | soggetto del challenge token | **OTP/TOTP brute-force #1** |
+| POST | /api/v1/auth/mfa/challenge/refresh | soggetto del challenge token | challenge farming |
+| POST | /api/v1/auth/welcome/verify | ip_only o token-hash | invitation token guessing |
+| POST | /api/v1/auth/welcome/send-otp | body email | OTP spam/farming |
+| POST | /api/v1/auth/welcome/verify-otp | body email | **OTP brute-force #2** |
+| POST | /api/v1/auth/welcome/complete | body email/token | account takeover completion |
+| POST | /api/v1/auth/login-alert | ip_only | link processing |
+| — | — | — | keying details risolti in design-time S3 dentro DN2 (user_key O ip_only esplicito), mai decisioni utente |
+
+### Deferred — authed surface (NON brute-force; migration per unified enforcement in slice successive S4+)
+
+| Gruppo | Route | Permesso oggi |
+|---|---|---|
+| self-service | auth/me×3, preferences×4, change-password, dismiss-enforcer | AUTHENTICATED_USER |
+| webauthn gestione | signup/begin+finish, credentials×2, sync-passkeys | AUTHENTICATED_USER |
+| mfa gestione | enroll/begin+finish, factors×2, step-up/initiate+verify | AUTHENTICATED_USER |
+| admin users | users CRUD×4, suspend/reactivate/change-password | USER_PROFILE_* / ADMIN |
+| invitations admin | revoke, resend | USER_PROFILE_UPDATE_SINGLE |
+| check | check-email, check-username | USER_PROFILE_READ_ALL |
+| entities | config_entry CRUD×8, organizations, role-mappings, entity CRUD generico | vari authed |
+| system authed | services, permissions, translations authed×N | AUTHENTICATED_USER+ |
+| mcp protocol | /mcp/* (oauth authorize/token/register + transport) | shielded dedicato |
+
+Nota di coerenza: la Fase-1 enforcement è auth-public ONLY per ratifica — le route authed NON acquistano enforcement migrando; la loro migration è unificazione trasporto, non hardening brute-force.
