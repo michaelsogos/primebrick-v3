@@ -110,7 +110,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 14 | TOC-4 — execute explicitly approved residue cleanup | ⬜ cancelled | 2026-12-07 | Moot: no manual cleanup needed — the shipped reconcile semantics already performed it. Cancelled by design outcome, not silently dropped. |
 | 15 | TIC-5 — rotation-safe schedule payload architecture | ✅ analysis complete | 2026-12-07 | All probes closed; fork B recommended; user decisions D1/D2/D3 pending; zero implementation. |
 | 16 | TOC-5a/5b/… — rotation-safe implementation slices | ⏳ not done | — | Rows intentionally undefined until TIC-5 completes; no guessing. |
-| 17 | TIC-6 — SDK nats-client defect cluster | ✅ TIC DONE 2026-12-08 — all three claims re-verified empirically, see TIC-6 section; TOC pending user go | user was right: partial work existed (hoist comment) but defeated; verdicts: (a) lease shadow TRUE — static irrefutable; (b) plaintext bypass TRUE — runtime-proven; (c) redelivery_count TRUE and WORSE — wrong-stream semantics, not just off-by-one |
+| 17 | TIC/TOC-6 — SDK nats-client defect cluster | ✅ DONE 2026-12-09 | sdk commit aa19d08 + us-v3 ab17754. (a) shadow removed + compare-and-delete release; (b) codec classifies malformed plaintext terminally — live-proven: garbage on jobs.duce forward lane terminally rejected exactly once, zero redelivery; (c) fire_attempts in result contract, recorder truthful, 1-based user semantics. Spec toc6-defect-cluster 5/5 GREEN after RED 4/5; SDK suite 779 passed (2 git-hook timeouts pass 18/18 isolated); recorder 21/21; tsc clean both repos. Live fire-attempt rows accrue naturally — none fired in the post-restart window, honest note |
 | 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
 | 19 | Open decision — terminal dead-owner tombstones (fired/expired rows whose owner is deleted) | ⏳ user decision pending | — | TOC-3 deliberately dropped only non-terminal rows. Tombstones are inert history, but mirror doctrine says a row nobody can operate should not exist. User decides: drop them too (small reconcile extension) or accept as correct-by-design. |
 | 20 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | **CAMPAIGN CLOSURE RULE (user mandate): the campaign is NOT closed until every debt row in this table is either ✅ done or explicitly depenned by user decision. Parked footnotes are forbidden — every discovered defect enters this table as a numbered row immediately.** |
@@ -1546,7 +1546,30 @@ RED as the regression oracle; it must turn GREEN only after the upstream
 catalog defect is fixed and the same browser-authenticated HTTP path reaches
 the lane gate.
 
-### TIC-6 — empirical re-verification of the SDK nats-client defect cluster (2026-12-08)
+### TOC-6 — execution ledger (2026-12-09)
+
+User decisions ratified verbatim: (a) "procedi con (i)" — shadow fix + compare-and-delete; (c) "voglio vedere 1, tentativi non retry" — 1-based fire attempt count (1 = first-try success).
+
+DOC RECEIPTS for this turn:
+
+| doc:line | what it says | application |
+|---|---|---|
+| primebrick-v3-sdk/docs/ai/workflow.md (tic-toc) | definitive tests only, RED before implementation | cluster spec written before any SDK edit |
+| primebrick-v3-sdk/src/nats/__tests__/nats-client.test.ts:278-340 | established mock infrastructure: fakeJsMsg + endlessAfterFirst + sealEnvelope helpers | the cluster spec reuses the exact same harness in a dedicated file |
+| primebrick-v3-sdk/src/nats/nats-client.ts:38-40 | DEDUPE constants: lease 30s, heartbeat 10s, DONE ttl 6h | compare-and-delete targets the acquisition timestamp value |
+| primebrick-v3-sdk/src/nats/job-contract.ts:33-58 | JobResultMessage wire contract, snake_case, ext-json bigint duality | new field fire_attempts follows the same wire contract |
+| user decision (a)/(c) this session | option (i) + 1-based attempts | spec encodes exactly those semantics |
+
+TOC-6 OUTCOME — ✅ DONE (2026-12-09T00:15Z): all three defects implemented GREEN in session. Prova del 9 live: (b) garbage bytes published to the real forward lane -> exactly ONE terminal rejection security_event nats_message_plaintext_rejected in the canonical job-handler log, zero nak-loop (pre-fix behavior would have looped mislabeled). (a) no live negative witness possible by design — the proof is the spec: lease release fires on transient failure, compare-and-delete survives concurrent-owner overwrite. (c) wire truthfulness unit-proven both ends; no job fired in the short post-restart window — first rows with truthful attempts accrue naturally, honest limitation ledgered. Commits: sdk aa19d08, us-v3 ab17754.
+
+END-USER CONTRACT encoded RED (sdk src/nats/__tests__/toc6-defect-cluster.test.ts):
+1. transient handler failure with Redis active -> the lease IS released (del/eval for the key) so the retry reprocesses fresh — pre-fix the release never fires;
+2. compare-and-delete — a lease value overwritten by a concurrent owner is NOT deleted by our release;
+3. malformed non-JSON plaintext (garbage bytes) -> term() exactly once, never nak, failure result carries MESSAGE_PLAINTEXT_REJECTED — the poison cannot loop;
+4. a fire consumed at deliveryCount=3 publishes its result with fire_attempts=3 — the wire carries the real attempt count;
+5. recorder side (us-v3): result with fire_attempts=4 -> job_runs.redelivery_count=4; legacy result without the field degrades to prior behavior.
+
+## TIC-6 — empirical re-verification of the SDK nats-client defect cluster (2026-12-08)
 
 User mandate: verify whether the three parked defects are still true and HOW — suspicion of partial prior work, confirmed correct.
 
