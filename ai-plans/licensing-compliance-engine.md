@@ -1,0 +1,420 @@
+# Licensing compliance engine — third-party notices as build artifacts
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-be-v3/docs/ai/workflow.md:106-117 | TIC is empirical — censuses, probes, pseudo-code belong to TIC; TOC contains zero discovery work | all evidence for the engine design was gathered empirically in TIC (this file, Part A/B) |
+| primebrick-be-v3/docs/ai/workflow.md:150-164 | plan-first: the plan is the ledger of record; deviation is a STOP | this file governs all licensing-engine work |
+| primebrick-be-v3/docs/ai/enforcement-over-verification.md:1-21 | enforcement at construction/lint time, never a skippable check | the engine generates artifacts INSIDE the build/deploy scripts — staleness is unrepresentable by construction; CI gate is the second net |
+| primebrick-be-v3/AGENTS.md:69-81 | BE Docker image = `pnpm deploy` artifact; image copies `package.json`, vendored `node_modules`, `dist`, `db-meta`, `scripts`, `docs` | the BE image physically conveys all runtime dependency code → full notice obligations; notices must enter the image build context |
+| primebrick-v3-sdk/AGENTS.md | fixed versions only; sdk repo already hosts shared tooling (`tools/gitflow.ts`, `check-standards.ts`) | precedent for engine placement (Part C, decision D1) |
+| primebrick-v3-ui/AGENTS.md | `peerDependencies` semver ranges are the deliberate exception for libraries | peer closure handling in scanner design |
+| primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:1-60 | status honesty, COMPLETED rule, drift re-homing | governs this plan's lifecycle |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-09 TIC | license audit across 11 repos / 15 package.json / 2 canonical lockfiles | ✅ complete | audit summary in Part A (numbers verified in prior session, lockfile canonical = `primebrick-workspace/pnpm-lock.yaml` + `primebrick-v3-website/pnpm-lock.yaml`) | — |
+| 2026-12-09 TIC | sharp binary structure inspection | ✅ dynamic linking confirmed | `node_modules/.pnpm/@img+sharp-win32-x64@0.35.5/.../lib/` contains `libvips-42.dll`, `libvips-cpp-8.18.7.dll`, `sharp-win32-x64-0.35.5.node` as separate binaries | — |
+| 2026-12-09 TIC | sharp nested license table read | ✅ 28 bundled libraries, 8× LGPLv3, cairo MPL-1.1 | `node_modules/.pnpm/@img+sharp-win32-x64@0.35.5/node_modules/@img/sharp-win32-x64/README.md` lines 5-59 | proves curation-overlay necessity |
+| 2026-12-09 TIC | LGPL-3.0 text verbatim (spdx.org mirror of gnu text) | ✅ §4a-e + GPLv3 §6d mechanism confirmed | Part B quotes; SPDX `LGPL-3.0-or-later.html` full text | — |
+| 2026-12-09 TIC | ui npm tarball bundling check | ✅ vendor file is a pure re-export, 429 bytes | `primebrick-v3-ui/dist/vendor/transformers.js` — no dependency code inside dist | npm tarballs do NOT physically convey dependency code |
+| 2026-12-09 TIC | existing notice tooling census | ✅ zero — greenfield | no `NOTICE`/`THIRD-PARTY*` in any repo; no license tooling in scripts; npm `files` fields = `dist/` only | — |
+| 2026-12-09 TIC | LICENSE inventory | ✅ 8 repos have MIT LICENSE; `primebrick-v3-docs`, `primebrick-v3-website`, `primebrick-workspace` do NOT | repo root listings | open question D5 |
+| 2026-12-09 TIC | OFL Inter RFN check | ✅ no Reserved Font Name declared | `@fontsource-variable/inter/LICENSE` line 1 — bare copyright, no RFN suffix | embedding conditions are the standard OFL ones |
+| 2026-12-09 TIC | gitflow audit workspace | ✅ clean, branch `feature/nav-virtual-groups-red-specs` | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` | — |
+
+## Status: ⚪ TODO — Plan date: 2026-12-09 / TIC complete, awaiting PROCEED + user decisions D1-D6
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | User decisions on open questions D1-D6 (end of plan) | ⏳ not done | — | blocks TOC — never guess |
+| 2 | RED spec: licensing overlay schema validation + policy gate (fails on UNKNOWN / unapproved license family) | ⏳ not done | — | persistent spec in canonical location from first write |
+| 3 | Implement scanner: pnpm-lock parser → per-artifact closure computation → license resolution (package.json field → LICENSE file extraction → registry cache) | ⏳ not done | — | pure TS; reuse audit logic prototyped in prior session (temp scripts were cleaned — logic described in Part C) |
+| 4 | Implement curation overlay v1 content: dual-license elections, sharp nested-binary table, nonstandard normalizations, buffers provisional entry | ⏳ not done | — | overlay content fully drafted in Part C.2 — TOC is transcription |
+| 5 | Implement renderers: `THIRD-PARTY-NOTICES.md` + `licenses/*.txt` full texts + machine-readable `licensing-manifest.json` per artifact | ⏳ not done | — | formats specified in Part C.3 |
+| 6 | Wire generation into BE build/deploy pipeline + copy notices into Docker image context | ⏳ not done | — | `scripts/deploy.mjs` integration per Part D |
+| 7 | Wire generation into the 6 US service Docker builds | ⏳ not done | — | same pattern as task 6 |
+| 8 | Wire generation into FE build; notices reachable in the distributed browser artifact | ⏳ not done | — | exact exposure mechanism = decision D3 |
+| 9 | Wire generation into docs + website builds | ⏳ not done | — | static output |
+| 10 | npm tarball NOTICE for sdk/dal/ui/core/decimal if decision D4 says yes | ⏳ not done | — | analysis in Part B.7 says informational-only need |
+| 11 | Enforcement gate: staleness check in check-standards/CI + policy gate on UNKNOWN licenses | ⏳ not done | — | second net per enforcement doctrine |
+| 12 | Spec GREEN executed in session + prova del 9 end-user per artifact (inspect real docker image content / real browser-served file) | ⏳ not done | — | acceptance criteria Part E |
+| 13 | Ledger + governed commits + push per repo touched | ⏳ not done | — | — |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
+
+Related plans: `licensing-buffers-evidence-remediation.md` (IMPORTANT/FUTURE — the provisional `buffers` overlay entry references it)
+
+---
+
+## Part A — Context, distribution model, audit baseline
+
+### A.1 Distribution model (user-stated, 2026-12-09 — this is the legal frame)
+
+PrimeBrick is **open-source, MIT-native, freely downloadable and installable**.
+It is NEVER sold. Future commercial "bricks" (application modules) do not exist
+yet and will be licensed separately when they arrive — out of scope here.
+Revenue model is consulting and optionally preinstalled cloud hosting.
+
+Consequences:
+- No proprietary-secrecy concern anywhere: relinking/source obligations are
+  trivially satisfiable because the entire application source is already public.
+- Distribution still happens: users download/clone/install, Docker images and
+  browser bundles physically convey third-party code. **License obligations are
+  real even though nothing is sold.** "Open source and free" ≠ "no compliance".
+- The compliance posture is therefore: maximally transparent notices, correct
+  license texts, correct source-directions — not defensive minimization.
+
+### A.2 Audit baseline (verified numbers from the 2026-12-09 audit session)
+
+- Canonical dependency data: `primebrick-workspace/pnpm-lock.yaml` (workspace
+  repos: be, fe, us×6, sdk, dal, core, ui, decimal, docs) +
+  `primebrick-v3-website/pnpm-lock.yaml` (separate install).
+- Canonical closure: 2,286 package@version entries, 1,802 unique names.
+- Runtime union across entrypoints: 1,523 package@versions, 1,318 unique names.
+- License census (canonical, per package@version): 2,207 permissive/notice-only,
+  42 LGPL-involved, 26 MPL-2.0, 8 dual-with-permissive-choice, 1 OFL-1.1,
+  1 EPL-2.0, 1 UNKNOWN (`buffers` — see dedicated plan).
+- No AGPL, no SSPL, no GPL-only anywhere in the closure.
+- Direct dependencies are nearly all permissive; every problem is transitive.
+- Platform-optional binaries inflate counts conservatively (a real artifact
+  ships exactly one platform's binary set — the engine must render per-artifact,
+  see Part C).
+
+### A.3 Distribution units — what physically conveys third-party code
+
+| unit | contents | conveys 3rd-party code? | obligation class |
+|---|---|---|---|
+| git repos on GitHub | first-party source + lockfiles | NO (node_modules never committed) | first-party LICENSE only |
+| npm tarballs (sdk, dal, ui, core, decimal) | `dist/` first-party compiled output; deps are declared, not bundled — verified: `primebrick-v3-ui/dist/vendor/transformers.js` is 429 bytes, pure `export * from` re-export | NO | informational notice is best practice, not strict obligation |
+| BE Docker image | `pnpm deploy` artifact: vendored node_modules of FULL runtime closure | YES | full notices + license texts + source-directions |
+| US Docker images ×6 (ai, boilerplate, crm, emailsender, job-handler, webhook — each has own Dockerfile, verified) | same deploy model | YES | full notices — `ai` image carries the sharp/LGPL chain |
+| FE browser bundle | minified client JS shipped to every browser | YES | notices reachable from the distributed artifact |
+| FE server runtime (if node-deployed) | `.svelte-kit/output` + node_modules | YES (same image logic) | same |
+| docs/website Cloudflare static+worker | bundled JS/CSS/fonts shipped to browsers | YES | notices in static output |
+
+**Design consequence: notices are PER-ARTIFACT, not per-repo.** A linux/x64
+Docker image ships `@img/sharp-libvips-linux-x64` but never the win32/darwin
+variants; the browser bundle ships neither. One monolithic notice file per repo
+would be both over-inclusive (wrong legal content per artifact) and
+under-inclusive (missing the nested binary licenses). The engine computes a
+closure per artifact type.
+
+---
+
+## Part B — License-family compliance analysis (the "come si fa nel modo giusto")
+
+### B.1 LGPL-3.0 — sharp/libvips chain (the critical case)
+
+**Chain (verified in lockfile):**
+```
+@huggingface/transformers@4.3.1
+└─ sharp@0.35.5                          (Apache-2.0 AND LGPL-3.0-or-later binary packages)
+   └─ optionalDependencies: @img/sharp-<platform>@0.35.5
+      └─ @img/sharp-libvips-<platform>@1.3.4   (LGPL-3.0-or-later)
+```
+`primebrick-workspace/pnpm-lock.yaml:11050-11058` (transformers→sharp),
+`:19455-19485` (sharp→optional platform binaries).
+
+**Entry points:** `@huggingface/transformers` is a direct runtime dependency of
+`primebrick-v3-ui/package.json:186` and `primebrick-us-v3/ai/package.json:44`;
+consumed at runtime in `primebrick-us-v3/ai/src/services/embedding-provider.ts:73`
+(dynamic import) and browser-side via `primebrick-v3-ui/src/lib/vendor/transformers.ts`.
+The website also has direct dev-only `sharp@0.35.3`
+(`primebrick-v3-website/package.json:25`) — build-time only, never shipped.
+
+**What the binaries physically are (verified):** separate dynamic libraries —
+`libvips-42.dll` / `libvips-cpp-8.18.7.dll` / `sharp-win32-x64-0.35.5.node` on
+Windows; `*.so` shared objects on Linux. NOT static linking. The user can replace
+the library files in-place — the relinking freedom is technically preserved.
+
+**The nested license surface (verified from `@img/sharp-win32-x64/README.md:23-53`):**
+the prebuilt binaries bundle 28 third-party libraries, including 8 under LGPLv3
+(fribidi, glib, libexif, libheif, librsvg, libvips, pango, proxy-libintl), cairo
+under **MPL-1.1**, and a long tail of MIT/BSD/zlib-like licenses. sharp's own note:
+*"Use of libraries under the terms of the LGPLv3 is via the 'any later version'
+clause of the LGPLv2 or LGPLv2.1."*
+
+> **This table is the proof that pure npm-metadata scanning is insufficient.**
+> The LGPL/MPL obligations live INSIDE a prebuilt binary whose package.json only
+> says `LGPL-3.0-or-later`. Correct compliance requires a curated overlay — the
+> user's "hardcoded or mapped" instinct is not a shortcut, it is the only correct
+> architecture.
+
+**What LGPL-3.0 §4 requires (verbatim text verified from the license):**
+
+> a) Give prominent notice with each copy of the Combined Work that the Library
+> is used in it and that the Library and its use are covered by this License.
+> b) Accompany the Combined Work with a copy of the GNU GPL and this license document.
+> c) For a Combined Work that displays copyright notices during execution, include
+> the copyright notice for the Library among these notices, as well as a reference
+> directing the user to the copies of the GNU GPL and this license document.
+> d) Do one of the following: 0) Convey the Minimal Corresponding Source … and the
+> Corresponding Application Code in a form suitable for … recombine or relink …
+> 1) Use a suitable shared library mechanism for linking with the Library …
+> e) Provide Installation Information [only for User Products — consumer devices;
+> not applicable to downloadable server software].
+
+**Analysis for PrimeBrick's case:**
+- PrimeBrick (MIT application) + libvips (LGPL library) = a "Combined Work" where
+  the Application part stays under terms of our choice (MIT) — LGPL explicitly
+  permits this. **No license contamination of PrimeBrick code. Confirmed compatible.**
+- §4a: prominent notice that libvips et al. are used and LGPL-covered → the
+  generated `THIRD-PARTY-NOTICES.md` IS this notice.
+- §4b: accompany with copies of GPL-3.0 AND LGPL-3.0 license texts → the generated
+  `licenses/` directory carries both verbatim.
+- §4c: if the software "displays copyright notices during execution" — an in-app
+  licenses view (FE shell) satisfies this cleanly; decision D3.
+- §4d: relinking. Strictly, 4d1's "copy already present on the user's computer
+  system" targets system-shared libraries; since WE ship the .so/.dll inside the
+  image, the safe reading is 4d0: convey Minimal Corresponding Source +
+  Corresponding Application Code suitable for relinking. **For PrimeBrick this is
+  nearly free**: the application source is fully public on GitHub (open-source
+  distribution model, A.1), the library source is upstream, and the conveyance
+  mechanism is GPLv3 §6d network distribution, verbatim:
+
+  > "Convey the object code by offering access from a designated place (gratis or
+  > for a charge), and offer equivalent access to the Corresponding Source in the
+  > same way through the same place at no further charge. … If the place to copy
+  > the object code is a network server, the Corresponding Source may be on a
+  > different server (operated by you or a third party) that supports equivalent
+  > copying facilities, **provided you maintain clear directions next to the object
+  > code saying where to find the Corresponding Source**."
+
+  → The notices artifact must carry, for each LGPL component: exact version,
+  upstream source URL at exact tag/commit, and the sharp-libvips build-scripts
+  repo URL (`github.com/lovell/sharp-libvips`) which is the corresponding-source
+  definition of the prebuilt binaries. This is the "clear directions next to the
+  object code" that §6d demands. Optionally (belt-and-braces, cheap for us since
+  everything is open): mirror the exact libvips source tarball version in a
+  PrimeBrick-owned `third-party-source/` download location — decision D6.
+- Modification discipline: never patch libvips/sharp binaries; if a patched build
+  is ever needed, the patched source must be published — record as a standing rule.
+
+### B.2 MPL-2.0 — lightningcss (+platform binaries), axe-core, @axe-core/playwright
+
+File-level weak copyleft. Unmodified use as separate dependencies is compatible
+with MIT distribution. Obligations: license text inclusion, and MPL-covered files
+must have source made available (upstream URL at exact version satisfies practice;
+§3.2). `lightningcss` native binaries ship in build tooling chains — per-artifact
+analysis decides whether they reach any distributed artifact (mostly build-time:
+Vite/Tailwind/docs). `axe-core` is devDependency-only (`primebrick-fe-v3/package.json:38,64`)
+— never distributed, but listed in dev-closure notices for completeness.
+Modification discipline: never patch MPL files in-place; fork-and-publish if ever needed.
+
+### B.3 EPL-2.0 — elkjs@0.9.3
+
+Chain: `mermaid@12.1.0 → elkjs` (`primebrick-workspace/pnpm-lock.yaml:17844-17866`),
+mermaid is direct FE runtime (`primebrick-fe-v3/package.json:111`), genuinely
+loaded in the browser (`primebrick-fe-v3/src/lib/shell/docs/docs-render.ts` dynamic
+import — verified in audit session). Weak copyleft, module-level: unmodified use
+compatible; notice + license text + source-direction required in the distributed
+browser artifact. Bundling/minification does not create a copyleft problem for
+unmodified upstream code, but the corresponding source direction must exist — the
+notices artifact carries it.
+
+### B.4 OFL-1.1 — @fontsource-variable/inter@5.3.0
+
+Direct FE runtime dependency (`primebrick-fe-v3/package.json:97`); woff2 assets
+verified present in `.svelte-kit/output/client/_app/immutable/assets/inter-*.woff2`
+while NO license text was found alongside them — **this is a verified compliance
+gap in the current build output**. OFL-1.1 permits embedding/bundling with software;
+requirements: copyright notice + OFL text must accompany redistribution; font not
+sold standalone (irrelevant — nothing is sold); no Reserved Font Name is declared
+(verified: LICENSE line 1 bare copyright, no RFN suffix) so modification/rename
+constraints are minimal. Engine must emit OFL text + copyright into the browser
+artifact alongside the font assets.
+
+### B.5 Dual-licenses — elections to record in the overlay
+
+| package | expression | election | rationale |
+|---|---|---|---|
+| jszip@3.10.1 | `(MIT OR GPL-3.0-or-later)` | **MIT** | permissive path exists — never the GPL branch |
+| dompurify@3.4.17 | `(MPL-2.0 OR Apache-2.0)` | **Apache-2.0** | notice-only, no weak-copyleft duties |
+| json-schema@0.4.0 | `(AFL-2.1 OR BSD-3-Clause)` | **BSD-3-Clause** | notice-only, well-understood |
+| (MIT OR CC0/Apache) trivial cases | — | MIT | — |
+
+The election must be recorded in the overlay and printed in the notices —
+silent dual-license treatment is how GPL branches sneak into audits.
+
+### B.6 Nonstandard licenses — normalization map (overlay)
+
+- `rgbcolor@1.0.1`: `MIT OR SEE LICENSE IN FEEL-FREE.md` → elect MIT, archive both texts.
+- `slick@1.12.2`: `MIT (http://mootools.net/license.txt)` → MIT, normalize SPDX label.
+- `parse-cache-control@1.0.1`: `BSD` → BSD-3-Clause per LICENSE file content, dev-only anyway.
+- `argparse@2.0.1`: `Python-2.0` → permissive, notice-only.
+- `buffers@0.1.1`: **PROVISIONAL entry → see `licensing-buffers-evidence-remediation.md`.**
+  User decision 2026-12-09: treat as virtually-fixed MIT-compatible for distribution
+  classification, flagged `provisional: true` in overlay + notices until the
+  dedicated plan lands.
+
+### B.7 Permissive bulk (2,207 entries)
+
+MIT/ISC/BSD/Apache-2.0/etc. all require: copyright notice + license text inclusion
+in distributions. Apache-2.0 additionally: preserve NOTICE file contents when present.
+This is mechanical — the engine copies each package's LICENSE file text. No
+compatibility concerns. npm tarballs: dependencies are not physically conveyed,
+so notices there are informational best practice (decision D4).
+
+### B.8 What is NOT required (explicit negative space)
+
+- No copyleft propagates to PrimeBrick first-party code: no GPL/AGPL/SSPL exists
+  in the closure; weak copyleft (LGPL/MPL/EPL) is component-scoped for unmodified use.
+- No patent grant concerns beyond Apache-2.0's explicit grant (which is a benefit).
+- No runtime in-app disclosure is legally forced for server-only artifacts — but
+  the FE in-app view is cheap and is the cleanest §4c answer (decision D3).
+
+---
+
+## Part C — Engine architecture
+
+### C.0 Design principles
+
+1. **Enforcement over verification** (`docs/ai/enforcement-over-verification.md`):
+   generation is wired INTO the build/deploy scripts — artifacts can never be
+   stale by construction, because the build itself regenerates them. The CI
+   staleness check is only the second net.
+2. **Per-artifact closures** — notices computed per distribution unit (Part A.3),
+   with platform filtering (linux-x64 image ≠ win32 dev machine ≠ browser bundle).
+3. **Curation overlay is a first-class governed artifact** — typed, schema-validated,
+   reviewed in PRs. It encodes legal elections, not just metadata fixes.
+4. **Pure TS, zero new runtime dependencies in product code** — engine is dev tooling;
+   its own deps are devDeps of the hosting repo.
+5. **Artifacts committed** — user requirement: generated files travel with the code
+   in git, so anyone cloning sees obligations without running anything.
+
+### C.1 Components
+
+```
+licensing/
+├── scan        — parse pnpm-lock.yaml of the repo; resolve the artifact closure
+│                 (entrypoint deps, recursive, peer-materialized, platform-filtered);
+│                 license resolution order: package.json license field →
+│                 LICENSE/LICENCE/COPYING file in package → npm registry metadata cache
+├── overlay     — `licensing.overlay.ts` typed data: per package[@version|range]:
+│                 license override/election, nested-binary license tables,
+│                 normalization, provisional flags, artifact inclusion/exclusion,
+│                 extra attribution lines (upstream source URLs, copyright holders)
+├── render      — emitters per artifact type (below)
+├── policy      — gate: FAIL the build when any closure package resolves to
+│                 UNKNOWN, or a license family without overlay approval, or a
+│                 GPL/AGPL/SSPL expression appears anywhere (future-drift guard)
+└── verify      — regeneration-diff check for CI/check-standards (second net)
+```
+
+### C.2 Overlay v1 content (drafted in TIC — TOC is transcription)
+
+- elections: jszip→MIT, dompurify→Apache-2.0, json-schema→BSD-3-Clause
+- normalizations: rgbcolor/slick/parse-cache-control/argparse per B.6
+- buffers@0.1.1: `{ license: "MIT", provisional: true, ref: "licensing-buffers-evidence-remediation.md" }`
+- sharp nested table: verbatim 28-library table from `@img/sharp-win32-x64/README.md`
+  (LGPLv3 ×8, cairo MPL-1.1, remainder MIT/BSD/zlib-like) + corresponding-source
+  directions: `@img/sharp-libvips-*@1.3.4` ↔ upstream libvips version + build scripts
+  at `github.com/lovell/sharp-libvips` + `github.com/libvips/libvips`
+- license-text attachments: GPL-3.0 + LGPL-3.0 verbatim copies (required by §4b),
+  OFL-1.1 + Inter copyright, MPL-2.0, EPL-2.0
+- platform filter rules: per artifact type — `docker-linux` keeps `*-linux-x64`/
+  `linuxmusl` binaries only; `browser` excludes node native binaries entirely;
+  `npm-tarball` excludes everything (closure is informational)
+
+### C.3 Rendered artifacts (per artifact, committed)
+
+```
+THIRD-PARTY-NOTICES.md     — human+legal readable: package, version, license,
+                             copyright holder, upstream URL, election notes,
+                             nested tables, source-directions for copyleft parts
+licenses/<license-id>.txt  — verbatim license texts actually used (deduped by id)
+licensing-manifest.json    — machine-readable: full closure + license + overlay
+                             provenance (feeds future SBOM/CycloneDX alignment,
+                             CI gates, audit regeneration)
+```
+
+### C.4 Placement — open question D1 (user decides)
+
+Option A (recommended, precedent-following): `primebrick-v3-sdk/tools/licensing/` —
+same pattern as `gitflow.ts`, `check-standards.ts` (verified existing:
+`primebrick-v3-sdk/tools/`). Repos invoke cross-repo like gitflow already does.
+Option B: new published internal npm package `@primebrick/licensing-tools`
+(devDependency everywhere, fixed version — cleaner independence, more infra).
+Option C: per-repo script copies — violates DRY, drift-prone, NOT recommended.
+
+---
+
+## Part D — Per-repo integration design
+
+| repo/artifact | generation hook | artifact destination | notes |
+|---|---|---|---|
+| primebrick-be-v3 Docker | inside `scripts/deploy.mjs` before `pnpm deploy --prod`; notices copied into deploy-out context | image root `/licenses/` + `THIRD-PARTY-NOTICES.md`; ALSO committed at repo root | closure = be runtime deps, linux platform filter |
+| primebrick-us-v3 ×6 | same deploy script pattern per service | same per image | `ai` image is the sharp/LGPL carrier — most important artifact |
+| primebrick-fe-v3 | inside `pnpm build` (pre-build step) | static asset served to browsers (e.g. `static/licenses/` copied verbatim + route/page per decision D3) + committed at repo root | closure = browser-bundled deps, not devDeps |
+| primebrick-v3-docs / website | inside build scripts | static output + repo root | website sharp is dev-only → excluded from runtime closure, documented |
+| npm libs ×5 | prepack/prepublish hook | NOTICE inside tarball if D4=yes; committed at repo root regardless | informational — no strict obligation (A.3) |
+
+Commit cadence: artifacts regenerate at build time and are committed in the same
+commit as the change that altered the dependency tree (they diff only when deps
+change — noise-free otherwise).
+
+---
+
+## Part E — Acceptance criteria / spec design (RED-first)
+
+End-user-facing results the persistent specs must encode:
+
+1. `THIRD-PARTY-NOTICES.md` regenerated from current lockfiles contains: the
+   sharp/libvips LGPL section with all 8 LGPLv3 nested libraries, source-direction
+   URLs, correct elections for jszip/dompurify/json-schema, OFL Inter entry with
+   copyright, elkjs EPL entry, ZERO UNKNOWN entries, zero AGPL/SSPL/GPL-only entries.
+2. Policy gate: a synthetic fixture lockfile containing an UNKNOWN-license package
+   or a GPL-only package FAILS generation with a readable error (spec executes the
+   engine binary against fixtures — persistent test, first write is final).
+3. Overlay schema: an overlay entry referencing a package absent from the closure
+   warns; duplicate/conflicting entries fail.
+4. Prova del 9 per artifact (TOC execution): inspect the REAL built artifacts —
+   `docker run`/`docker export` or the build context listing for BE/ai images
+   (`/licenses/` present, correct content); real browser GET of the FE notices
+   asset on the dev stack; website static output listing.
+5. Diff-noise check: regeneration with unchanged lockfiles is byte-identical
+   (deterministic output — sorted, stable).
+
+---
+
+## Part F — Open questions (user decides — never guess)
+
+- **D1 — engine placement**: A) `primebrick-v3-sdk/tools/licensing/` (recommended,
+  follows gitflow.ts precedent) · B) published internal npm package · C) other.
+- **D2 — repo-root committed artifacts**: commit `THIRD-PARTY-NOTICES.md` +
+  `licenses/` at each repo root even where not strictly required? (recommended: yes
+  — user requirement "viaggiano insieme al codice").
+- **D3 — in-app licenses view**: expose notices inside the FE shell UI (e.g.
+  settings/about page reading the static artifact)? Recommended yes — cleanest
+  LGPL §4c answer and genuine user-facing transparency. If yes, scope expands to
+  a small UI feature (separate task row).
+- **D4 — npm tarball NOTICE**: include notices in the 5 published libs despite
+  no strict obligation? (best practice, near-zero cost).
+- **D5 — missing first-party LICENSE files**: add MIT LICENSE to
+  `primebrick-v3-docs` and `primebrick-v3-website`? (recommended yes — both are
+  part of the MIT-native product; workspace repo excluded as private meta-tooling).
+- **D6 — corresponding-source mirror**: host exact libvips/sharp-libvips source
+  tarballs in a PrimeBrick-owned location (belt-and-braces §6d), or rely on
+  upstream URLs with exact-version directions (standard practice, recommended)?
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
