@@ -952,3 +952,38 @@ Nuovi: `auth-credentialed.routes.ts` (7 route + extractor ratificati + replica v
 5. census enforcement: la chiusura del gate RENDE VISIBILI tutte le registrazioni non-factory rimaste (mcp transport ecc.) — opt-out dichiarati o migrazione, niente grigio
 
 **⚠️ SESSION HANDOFF**: contesto esaurito a fine Turn 7+TIC. La prossima sessione riparte da QUI: transcrivere RED → implementare carrier enforce in index.ts → S5 migration. Server dev: porta 3001 libera, `pnpm dev` funziona (standards verde).
+
+### Turn 8 scope refinement (documented, 2026-12-09)
+
+S5 migration richiede capabilities factory non ancora verificate: `/mcp/oauth/token` per RFC6749 DEVE accettare `application/x-www-form-urlencoded` (la factory chain parsa ext-json), authorize è GET-redirect flow. **Turn 8 = boot-gate enforce completo**; la capability form-body + S5 migration seguono in Turn 9 — sequenza governata, non scope cut.
+
+**Gate design (da investigation boot reale):**
+- express 4 `app._router.stack`: layer con `.route` = registrazione route; layer senza = middleware/sub-router (ricorsione in `.handle.stack`)
+- enforcement: symbol-tag su handler governed — factory brand già esistente + tag da aggiungere in `registerRoutes` legacy (governed finché esiste)
+- `enforceRouteGate(app, {optOuts})` a fine wiring, prima di listen: ogni route-layer untagged non coperto da opt-out esplicito (reason obbligatoria) → throw con census completo. Server non boota con route custom — construction-time, mai saltabile
+- mountMcp: opt-out dichiarato visibile (auth propria requireBearerAuth, transport di protocollo) — primo cittadino del registro opt-out
+- express builtins `query`/`expressInit`: non-route layers, ignorati dal walker
+
+## EXECUTION LEDGER — Turn 8 (2026-12-09): BE boot-gate enforce — ✅ DONE
+
+**Scope eseguito**: construction-time enforcement che il BE non può bootare con route custom non dichiarate. S5 migration splittata a Turn 9 (documented scope refinement: /token RFC6749 richiede form-body support nella factory — capability analysis prima).
+
+**Implementazione**:
+- `src/http/route-gate.ts` (nuovo): walker ricorsivo express layer tree + `enforceRouteGate(app, {optOuts})`. Governed = factory brand (`primebrick.sdk.factory-route-handler`) o `GOVERNED_ROUTE_TAG` (tag aggiunto a `registerRoutes` in define-route.ts). Match semantics: exact/endsWith, wildcard `*` finale per prefix — MAI substring, così l'opt-out permanente `/mcp` non può mascherare `/mcp/oauth/token` (spec test 8a).
+- `src/http/define-route.ts`: tagging governed su tutta la chain in registerRoutes.
+- `src/index.ts`: `ROUTE_GATE_OPT_OUTS` registry — il census visibile e shrinking: `/mcp` permanente (transport, bearer auth propria); oauth×4 S5 Turn-9 targets; authed surface Phase-2; proxies `/svc`+`/ai` internal class.
+- Violation = throw a boot con census completo — il server non esiste mezzo-governato.
+
+**RED → GREEN evidenza**:
+- RED documentato: spec falliva a import (enforceRouteGate inesistente) — zero test raccolti.
+- GREEN: route-gate.spec.ts 10/10 in sessione.
+- **Prova empirica negative-path REALE (non simulata)**: il boot vero è stato rifiutato DUE volte in sessione — prima col census completo di 39 violations genuine, poi col solo residuo `/mcp/oauth/register/:clientId` — finché il registry non era completo e preciso. Il gate ha dimostrato sul boot reale di fare esattamente ciò per cui esiste.
+- Prova positive-path reale: boot pulito col registry, health 200, auth/config 200, gate silenzioso.
+- Live migration specs 53/53, suite completa 44/44 file 511/511 test (da 501 — i 10 nuovi), tsc + standards puliti.
+- Census empirico catturato (byproduct del gate, ora visibile nel registry): system services/mcp/docs/roles/permissions/db-migration/translations, entity translation CRUD, presence, /svc + /ai proxies, oauth×4, /mcp transport, /modules.
+
+**Follow-up proposti (non eseguiti — docs rule: propose, write after approval)**:
+1. Dev-guide page sul route-gate come invariante architetturale (analogo al brand-check SDK) — testo da proporre.
+2. Turn 9: factory form-body capability analysis + S5 oauth/dcr migration — il registry perde 4 entries.
+
+**Process notes**: leftover tsx watch orfano da probe con timeout ha occupato la porta — killato dopo verifica parent chain. Regression test value dimostrato: la spec inizialmente rotta (regex non escapato, fixture permission errata) corretta leggendo la failure — mai indovinare.
