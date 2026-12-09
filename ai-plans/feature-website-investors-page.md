@@ -1385,3 +1385,20 @@ specs/nav-language-switch.spec.ts: unit-level buildLangPath cases (6 lingue × p
 - GREEN: spec **6/6**; suite **308 passed / 8 skipped**; build clean.
 - Prova del 9: click reale dropdown su `/it/use-cases/visionary-entrepreneur/` → link EN/DE/FR puntano alla STESSA pagina nella lingua target; DOM-verified border trasparente a riposo + classi compensazione.
 - Nota trasparenza: `/enough/` non strippato (segment boundary testato); EN canonical `/en/`.
+
+### R3-T7b execution outcome (2026-12-09, same session) — hover refinement
+
+**✅ COMPLETE — brand sky hover su TUTTI i top-nav items.**
+
+- User feedback: hover si vedeva poco, font troppo acceso, e mancava su mega-menu trigger/language switcher.
+- Recipe finale: border sky-500/40 + bg sky-500/10 in hover, font MAI escalation (resta slate-300 o active-color); costruzione pixel-perfect (border transparent sempre, padding compensato da negative margins) estesa a UseCasesMegaMenu+VirtualTourMegaMenu (scoped CSS) e LanguageSwitcher; link Nav.astro convertiti da slate a sky tints.
+- CRLF lesson: i file svelte usano CRLF — le regex \n-only fallivano silent; replace newline-aware.
+- Spec: 7/7 GREEN — contract onesto: TW markup SSR + source-of-truth recipe nei componenti (dev CSS è JS-injected, computed styles verificati alla prova del 9).
+- Prova del 9: hover REALE via playwright su .uc-trigger — matches(:hover) true, border rgba(56,189,248,0.4), bg rgba(56,189,248,0.1), geometria invariante rest↔hover per costruzione.
+- Suite 309 passed / 8 skipped; build clean.
+
+---
+
+## R4 spinoff (2026-12-09)
+
+User directive: "per R4 ci vuole un piano apposta". Deep content review spostata in piano dedicato `ai-plans/feature-website-content-review.md` — TIC completata, 3 domande di scope/priorità aperte per l'utente prima del PROCEED wave 0. Questo piano resta il ledger della campagna investors+use-cases; R4 vive da solo.
