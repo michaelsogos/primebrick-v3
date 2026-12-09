@@ -32,8 +32,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-08 | read entity-decorators.ts + entity-registry.ts | ✅ verified | META = WeakMap keyed by ctor (entity-decorators.ts:392); decoratori = plain functions esportate (Entity r.551, Column r.607, Key r.764); enforcement risolve via getEntityPersistenceMeta(ctor) a runtime (r.1535) — nessuna dipendenza compile-time | §6a — materializzazione entità da decl dati FATTIBILE |
 | 2026-12-08 | decisioni utente D1-D4 | ✅ ratified | D1: full brick parity via **C shell ibrido**; D2: business requirement — poi .NET e Rust (design language-agnostic obbligatorio); D3: repo indipendenti; D4: WP0 contract-spec+testkit fondativo | §5-§8 riscritti sulla direzione ratificata |
 | 2026-12-09 | valutazione contro-spunto contract-first + misura composizione dal-pg | ✅ recorded | spunto = opzione A in forma forte; golden-files/fuzz/divergence-points assorbiti in WP0; verdetto §10.4 — questione decisiva supply-chain/DX riaperta all'utente | §10 — dal-pg: meta 4.893+repo 5.400+entity 2.342+dal 2.266+schema-diff 1.888+query 1.253+migrations 1.114+builtin 1.377 ≈ 20,5k LOC |
+| 2026-12-09 | REVISIONE DIREZIONE ratificata dall'utente | ✅ ratified | supply-chain purity + DX nativa SONO il prodotto: brick scritti SOLO da esterni, Primebrick è il prodotto non il brick; deploy = installer + base image per linguaggio con codice+runtime+libs pip — direzione = **port nativo contract-first**, shell SUPERSEDED | §11 — WP ristrutturati |
 
-## Status: 🟠 WIP — Plan date: 2026-12-08 / TIC complete — direction ratified (C, language-agnostic), awaiting PROCEED
+## Status: 🟠 WIP — Plan date: 2026-12-08, revised 2026-12-09 / direction RE-ratified: contract-first NATIVE PORT (§11) — shell superseded — awaiting PROCEED
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -43,11 +44,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | TIC: verifica presupposto portante di C — entità materializzabili da decl dati pura | ✅ done | 2026-12-08 | §6a — WeakMap+getEntityPersistenceMeta, zero compile-time deps |
 | 5 | TIC: decisioni utente D1-D4 ratificate | ✅ done | 2026-12-08 | C + language-agnostic + repo indipendenti + WP0 sì |
 | 6 | TIC: design architettura Polyglot Brick Shell + WP esecutivi | ✅ done | 2026-12-08 | §6-§7 |
-| 7 | TOC WP0: Fabric Contract Specification + conformance testkit black-box | ⏳ not done | — | post-PROCEED — §7 |
-| 8 | TOC WP1: brick-shell TS — entity materializer + worker protocol host | ⏳ not done | — | post-PROCEED |
-| 9 | TOC WP2: primebrick-brick-py — worker SDK Python (thin) | ⏳ not done | — | post-PROCEED |
-| 10 | TOC WP3: pilota — brick demo Python full-citizenship + prova del 9 end-user | ⏳ not done | — | post-PROCEED |
-| 11 | TOC WP4: dottrina+docs — pagina polyglot, boilerplate, regole | ⏳ not done | — | post-PROCEED |
+| 7 | ~~TOC WP1: brick-shell TS~~ — SUPERSEDED dalla revisione direzione 2026-12-09 | 🚫 dropped | 2026-12-09 | §11 — il port nativo è la destinazione ratificata |
+| 8 | ~~TOC WP2: brick-py worker SDK thin~~ — SUPERSEDED | 🚫 dropped | 2026-12-09 | §11 |
+| 9 | TOC WP0: Fabric Contract Specification + golden files + conformance testkit | ⏳ not done | — | post-PROCEED — invariato, ora ancora più centrale (§11.3) |
+| 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
+| 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ⏳ not done | — | §11.4 |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ not done | — | §11.4 |
+| 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
+| 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 |
 
 ---
 
@@ -514,6 +518,151 @@ golden HTTP delle 12 azioni CRUD + errori RFC7807, byte-comparison `/meta`,
 fuzz vectors ext-json, divergence-points registry (contextvars, tx-scoping,
 cache rules, validation single-source) come capitoli della contract-spec —
 indipendentemente dalla destinazione shell/port.
+
+
+## 11. REVISIONE DIREZIONE (2026-12-09) — il port nativo contract-first È la destinazione
+
+### 11.1 La ratifica — cosa ha chiarito l'utente, verbatim nei fatti
+
+1. **Supply-chain purity + DX nativa non sono uno scenario: SONO il prodotto.**
+   Primebrick è il prodotto — il brick no. I brick li scrivono SOLO esterni.
+   Un brick Python è un artefatto Python, scritto da un team Python, deployato
+   come Python. Niente runtime alieno dentro: non è un dettaglio invisibile,
+   è la promessa del prodotto.
+2. **Deploy model ratificato**: in produzione un installer avvia la docker
+   base image per linguaggio — per Python come oggi per Bun — e l'immagine
+   contiene **codice + runtime + pip requirements delle libs primebrick**.
+   Le libs pip SONO la piattaforma vista dal brick author.
+3. Dopo Python: **.NET e Rust** (D2 immutato) — il design resta
+   language-agnostic, ma la forma è: stessa stratificazione di libs per
+   linguaggio, stesso contratto, conformance matrix condivisa.
+
+Conseguenza: la direzione C (shell) è **SUPERSEDED** — resta in §5-§8 come
+storia del ledger; la valutazione §10 resta valida nei fatti, ma la sua
+questione decisiva ha risposta: (a)+(b) sono il prodotto. La direzione è il
+**port nativo contract-first** — l'opzione A nella forma forte dello spunto,
+che diventa il riferimento operativo insieme a questo piano.
+
+### 11.2 Onestà intellettuale — cosa cambia nel mio giudizio e cosa resta vero
+
+Cosa cambia: il precedente industriale gioca a favore della direzione
+ratificata. gRPC/protobuf, gli SDK cloud multi-linguaggio, i client OpenAPI
+dimostrano che la parità multi-linguaggio si governa così: contract-first +
+conformance matrix + massima superficie generata/derivata da fonte unica.
+Per la parità cross-language NESSUN enforcement construction-time è possibile
+tra implementazioni diverse — la conformance verificata È il meccanismo
+corretto del dominio, non un ripiego. E il costo del port non è overhead:
+è il costo stesso del prodotto "brick authoring in qualunque linguaggio".
+
+Cosa resta vero (fatti, non argomenti riaperti — shaping dei WP):
+- **Il drift è il nemico centrale della direzione.** Si combatte massimizzando
+  la superficie dichiarativa/generata da fonte unica e con la conformance
+  matrix come gate di prodotto (nessuna release di una lib se rossa).
+- **Il write-path resta la parte cara** (repository+meta+entity+dal+schema-diff
+  ≈ 17k LOC TS) — è il cuore dell'investimento, va pianificato per strati con
+  golden files, non con stime da settimane.
+- **Trust/certification**: il key-material fleet-wide in mano a codice scritto
+  da esterni rende il debito "module certification" (già noto in
+  message-key-provider.ts:16-24, posterity note) più acuto — non è causato
+  dal polyglot ma il polyglot lo amplifica. Registrato come rischio R5.
+
+### 11.3 WP0 — invariato nello spirito, ora ancora più centrale
+
+WP0 (contract spec + golden files + conformance testkit) era già ratificato
+fondativo. Nella direzione port diventa **l'infrastruttura di prodotto**:
+la spec è la cosa che tutte le implementazioni implementano, il testkit è il
+gate. Contenuto assorbito dallo spunto (§10.5): golden SQL, golden HTTP 12
+azioni CRUD, byte-comparison `/meta`, fuzz vectors ext-json, divergence-points
+registry. Prima prova incrociata su un servizio TS esistente (webhook) —
+la spec deve descrivere l'esistente prima di guidare il nuovo.
+
+### 11.4 WP ristrutturati — port nativo contract-first
+
+Package stratificati speculari al TS (spunto §Fase-1, ratificato):
+`primebrick-core-py` (contratti neutri, zero I/O) → `primebrick-dal-py`
+(psycopg, SQL builder deterministico, write-path) → `primebrick-sdk-py`
+(lifecycle/auth/NATS/HTTP/config). Repo pip indipendenti per package +
+repo per i brick di riferimento — come da D3.
+
+- **WP0 — Fabric Contract Specification + conformance testkit.**
+  Spec language-neutral versionata (wire contract + ext-json grammar +
+  golden SQL/HTTP/meta + divergence points) e testkit black-box verde su
+  webhook TS. Exit: la spec descrive l'esistente, il kit lo prova.
+- **WP1 — primebrick-core-py.** ext-json codec (strict, dup-keys, bigint
+  semantics — fuzz-proven contro golden vectors), contratti dati (entity meta
+  shapes, RFC7807, envelope format), crypto fabric: envelope seal/open +
+  derivazione vault, firma/canonical HTTP signing, ed25519 manifest verify.
+  Exit: round-trip crypto cross-language TS↔py provato in entrambe le direzioni
+  su materiale reale del dev-stack.
+- **WP2 — primebrick-dal-py.** Il cuore. Strati in ordine: (a) connessione/
+  pool/search_path/schema-domain; (b) entity declaration idiomatica Python
+  (dataclass/pydantic + registry meta — NON imitare reflect-metadata, la meta
+  risultante deve essere byte-identica a quella TS); (c) read-path (query DSL
+  subset, type parsers int8/numeric/date — golden SQL pinned); (d) write-path
+  completo: actor obbligatorio, audit rows+delta, optimistic lock/version,
+  soft-delete, sequences; (e) entity events emission su ENTITY_EVENTS con
+  payload contract esatto; (f) migrations engine port (MANIFEST ed25519,
+  registry, advisory lock, first-boot guard, seed-audit enforcement).
+  Ogni strato exit = golden/conformance verde. La stima realistica è il
+  grosso del progetto — niente "settimana 2-3": si misura a strati verdi.
+- **WP3 — primebrick-sdk-py.** create_microservice equivalente: boot
+  orchestration negli stessi 12 stadi, config_entries loader + hot-reload su
+  config.changed, auth GATEWAY-RESOLVED + RBAC permissions, route factory
+  closed-set (auth→RBAC→validation→1 service call→RFC7807, niente escape
+  hatch), OpenAPI serving + docs-pack, registration/heartbeat/unregister +
+  gateway_online re-register, health, telemetry OTLP, graceful shutdown,
+  callables NATS + queue groups. Exit: boot conformance dal kit WP0 verde.
+- **WP4 — base image + installer story + pilota.** Docker base image python
+  (runtime + libs pip) secondo il deploy model ratificato; brick pilota
+  full-citizenship (clone funzionale boilerplate: entità test_item + actions
+  + reactions); prova del 9 END-USER sul dev-stack reale: registry FE,
+  pagine CRUD auto-derivate con righe vere, audit trail visibile, evento
+  consumato dal job-handler, RBAC negata/permessa — browser/HTTP/DB.
+- **WP5 — conformance CI matrix + dottrina/docs.** CI matrix TS|py sulla
+  stessa suite (nessuna release lib se rossa); dev-guide polyglot authoring;
+  divergence-points registry pubblicato per i linguaggi futuri (.NET/Rust:
+  il costo per linguaggio = implementare la spec, la spec non si riscrive).
+
+### 11.5 Deployment model (ratificato, verbatim operativo)
+
+```
+installer → docker base image primebrick/python-brick-runtime
+            ├─ python runtime
+            ├─ primebrick-core-py / dal-py / sdk-py (pip requirements)
+            └─ brick code (dell'author esterno)
+```
+Nessun artefatto TS dentro l'immagine. Dev-time: l'author installa le libs
+pip e basta. Migrazioni: girano in-process al boot come nel TS (stesso
+engine, portato in WP2f) — la firma dev-time delle patch usa un tool
+distribuito come binario/CLI python (ed25519, niente toolchain TS richiesta).
+
+### 11.6 Rischi aggiornati (sostituisce §8 come vista corrente)
+
+| # | rischio | mitigazione | WP |
+|---|---|---|---|
+| R1 | drift semantico write-path tra implementazioni | golden files + conformance matrix come release-gate; superficie derivata-da-fonte massimizzata | WP0/2/5 |
+| R2 | meta Python non byte-identica (reflect-metadata non esiste → riprogettazione) | test byte-comparison `/meta` TS-equivalente fin da WP2b — il primo deliverable dello strato | WP2 |
+| R3 | ext-json divergence (bigint/precisione/unicode) | fuzz vectors condivisi in WP0, eseguiti in CI matrix | WP0/1/5 |
+| R4 | costo write-path sottostimato | strati espliciti WP2 con exit criteria misurabili; mai stime a calendario | WP2 |
+| R5 | key-material fleet-wide in codice di author esterni — debito module-certification amplificato | registrato come debito piattaforma preesistente (message-key-provider posterity note); candidato piano dedicato certification/attestation — NON risolto qui, esplicitamente tracciato | — |
+| R6 | ecosystem mismatch (nats.py/pydantic limits) | verifica capability nats.py JetStream/headers in WP0 come probe — gap chiuso prima di WP1 | WP0 |
+
+### 11.7 Acceptance criteria — revisione finale (sostituisce §9)
+
+1. WP0: spec versionata + golden files estratti da un servizio TS reale +
+   testkit verde su webhook.
+2. WP1: envelope sigillato da Python aperto da TS e viceversa su chiavi reali;
+   firma HTTP python verificata dall'edge TS enforce-mode (e unsigned → 401).
+3. WP2: write-path Python — insert/update/delete via API pubblica del brick
+   producono righe + audit rows + eventi ENTITY_EVENTS indistinguibili da
+   quelli di un brick TS (confronto su PG/NATS reali); migrations engine
+   applica patch firmate con degraded-mode corretto.
+4. WP3: il brick Python boota, registra con ack, heartbeata, serve openapi
+   aggregato dal BE, RBAC nega/serve correttamente via proxy BE reale.
+5. WP4: il brick pilota deployato come base-image python è indistinguibile
+   da un brick TS nel FE — registry, pagine auto-derivate, audit UI.
+6. WP5: CI matrix TS|py verde; dev-guide polyglot pubblicato; la stima del
+   costo .NET/Rust è documentata come "implementare la spec X".
 
 ---
 
