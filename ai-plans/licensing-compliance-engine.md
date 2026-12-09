@@ -24,6 +24,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-v3-sdk/tools/check-standards.ts:1-3 | sdk tools are **zero-dep** by convention ("zero-dep source scanner") | WS-A-T1 design consequence: engine core is dependency-free TS; no `yaml` dep — graph input abstraction with adapters (verified `yaml` MISSING in sdk) |
 | primebrick-v3-ui/AGENTS.md | `peerDependencies` semver ranges are the deliberate exception for libraries | peer closure handling in scanner design |
 | primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:1-60 | status honesty, COMPLETED rule, drift re-homing | governs this plan's lifecycle |
+| primebrick-us-v3/docs/ai/workflow.md:102-125 | TIC is empirical; TOC contains zero discovery work | WS-B Turn 4 starts only after service shapes, sdk symlink, importer keys and deploy-context mechanics were verified empirically |
+| primebrick-us-v3/docs/ai/workflow.md:127-140,170-206 | definitive persistent specs only; anomalies STOP; plan ledger before close | Turn 4 writes a repo-level wiring spec first, executes it RED before implementation and GREEN in-session |
+| primebrick-us-v3/docs/ai/commit-verification.md:6-33 | every modification turn commits; plan updated before commit; typecheck plus runtime proof | commits are path-scoped per repo after artifact/runtime verification, never typecheck-only |
+| primebrick-us-v3/docs/gitflow.md:5-10,33-63,77-90 | commit⇒push; one open work branch; only feature/release/hotfix vocabulary; audit first | current `feature/nav-virtual-groups-red-specs` is the sole open branch; foreign dirty files are never staged |
+| primebrick-us-v3/docs/ai/enforcement-over-verification.md:1-27 | behavior enforced at construction/build time, tests are second net | `generate:licenses` is inserted in every service `prebuild`; Docker COPY carries artifacts into the image context |
+| primebrick-us-v3/scripts/deploy-service.mjs:9-24,74-97 | deploy runs the full build chain then `pnpm deploy --prod` into the exact Docker build context | prova del 9 must inspect the emitted deploy context, not merely repo-root files |
 
 ### TOC turn ledger
 
@@ -107,10 +113,23 @@ repos yet.
 | gate catches fixed in-turn | ✅ lightningcss MPL-2.0 overlay entries; type-fest already in T2 | overlay.ts |
 | over-inclusion note | honest: pure-JS build tooling reachable via runtime deps (rolldown) is included — compliance-SAFE direction, bundle-precision refinement = future | ledger note |
 
-### WS-B Turn 4 — EXECUTION RECIPE (prepped 2026-12-09, session budget boundary — execute in fresh session)
+### WS-B Turn 4 execution ledger (2026-12-09 — US services slice CLOSED)
 
-Session stopped at budget boundary BEFORE any Turn-4 edit — zero partial state anywhere.
-Everything below is copy-paste executable; the BE commit 882e82c is the reference pattern.
+| step | result | evidence |
+|---|---|---|
+| scope discipline | ✅ only WS-B US-services slice executed; fabric-spec and all foreign dirty workstreams left untouched | path-scoped staging; foreign dirty files remained unstaged |
+| doc receipts / gitflow | ✅ receipts added before execution; audit showed the existing sole open branch `feature/nav-virtual-groups-red-specs` in sdk/us/workspace | DOC RECEIPTS rows added this turn |
+| persistent RED spec | ✅ `primebrick-us-v3/scripts/licensing-wiring.test.mjs` written before implementation; initial run failed 13/13 with the correct missing-wiring/missing-artifact signature | node --test first run |
+| implementation | ✅ all 6 US services received exact `generate:licenses` commands, prebuild integration and Dockerfile COPY lines | us commit `c26ad8b` |
+| artifact generation | ✅ real generation from service cwd: ai 86 packages/11 files; boilerplate 16/7; crm 17/7; emailsender 29/9; job-handler 24/8; webhook 22/8 | generator output + committed artifacts |
+| anomaly caught by RED | ✅ ai notices referenced license files that were not emitted: stale `GPL-3.0.txt` name and compound `Apache-2.0 AND LGPL-3.0-or-later.txt`; root cause fixed in SDK renderer/CLI, not worked around | sdk commit `494b10c` |
+| SDK regression proof | ✅ licensing engine+adapter suites 28/28 GREEN after sharpening the dangling-license-reference spec; `tsc --noEmit` silent | vitest + tsc in-session |
+| wiring spec GREEN | ✅ 13/13 GREEN after regeneration, including ai LGPL surface, companion GPLv3 text, corresponding-source directions and every referenced license file existing | node --test final run |
+| prova del 9 | ✅ real `node scripts/deploy-service.mjs ai` completed full prebuild/generate/typecheck/deploy (`DEPLOY_STATUS=0`); emitted Docker build context contained `THIRD-PARTY-NOTICES.md`, manifest, SPDX SBOM and `licenses/` including `GPL-3.0-or-later.txt` + `LGPL-3.0-or-later.txt` | `temp/deploy-out/ai` inspection |
+| governed commits | ✅ sdk `494b10c` pushed; us `c26ad8b` pushed; workspace ledger commit follows this row | git push output |
+| remaining WS-B boundary | honest: FE/docs/website artifact wiring, docs/website LICENSE files, npm NOTICE and CI staleness remain open; docs LICENSE is additionally blocked by the user decision about illegal `chore/gitflow-cadence-docs` branch | task table below |
+
+### WS-B Turn 4 — EXECUTION RECIPE (executed 2026-12-09 for the US-services slice; retained as reference)
 
 **Step 1 — for EACH of the 6 US services (importer keys verified in lockfile:395-646):
 boilerplate, crm, emailsender, job-handler, webhook, ai** — service dir primebrick-us-v3/<svc>:
@@ -149,19 +168,19 @@ rules — different artifact shape), npm tarball NOTICE integration, schema-vali
 spec rows, license-file-per-package copyright fidelity refinement (v1 emits one
 text per license id; per-package attribution lives in the notices document —
 legally sufficient, polishable).
-| 6 | Wire generation into BE build/deploy pipeline + copy notices into Docker image context | ⏳ not done | — | `scripts/deploy.mjs` integration per Part D |
-| 7 | Wire generation into the 6 US service Docker builds | ⏳ not done | — | same pattern as task 6 |
+| 6 | Wire generation into BE build/deploy pipeline + copy notices into Docker image context | ✅ done | `882e82c` | BE pathfinder wired in Turn 3 |
+| 7 | Wire generation into the 6 US service Docker builds | ✅ done | sdk `494b10c`; us `c26ad8b` | 6/6 services wired; wiring spec 13/13 GREEN; ai deploy-context proof |
 | 8 | Wire generation into FE build; notices reachable in the distributed browser artifact | ⏳ not done | — | exact exposure mechanism = decision D3 |
 | 9 | Wire generation into docs + website builds | ⏳ not done | — | static output |
 | 10 | npm tarball NOTICE for sdk/dal/ui/core/decimal if decision D4 says yes | ⏳ not done | — | analysis in Part B.7 says informational-only need |
 | 11 | Enforcement gate: staleness check in check-standards/CI + policy gate on UNKNOWN licenses | ⏳ not done | — | second net per enforcement doctrine |
-| 12 | Spec GREEN executed in session + prova del 9 end-user per artifact (inspect real docker image content / real browser-served file) | ⏳ not done | — | acceptance criteria Part E |
+| 12 | Spec GREEN executed in session + prova del 9 end-user per artifact (inspect real docker image content / real browser-served file) | ⏳ partial | us `c26ad8b` | US wiring spec GREEN + ai real deploy-context proof done; BE image proof and FE/docs/website artifact proofs remain |
 | 13 | FE shell licenses surface: `shell.licenseDetail` panel registration + Licenses accordion in VersionsPanel + attestation/index/link-rows rendering from `licensing-manifest.json` (design Part G) | ⏳ not done | — | user-directed UX, design approved-pending |
 | 14 | i18n `app.licenses.*` keys (FE fallback English-only per i18n doctrine) + data-testids per e2e-testid convention | ⏳ not done | — | — |
 | 15 | LICENSE MIT first-party files in primebrick-v3-docs + primebrick-v3-website (decision D5) | ⏳ not done | — | trivial but governed — own commit per repo |
-| 16 | SPDX ISO/IEC 5962 renderer output alongside internal manifest (decision D7) | ⏳ not done | — | shapes renderer design from the start — Part H |
+| 16 | SPDX ISO/IEC 5962 renderer output alongside internal manifest (decision D7) | ✅ done | sdk `494b10c`; us `c26ad8b` | SPDX 2.3 emitted alongside manifest in BE pathfinder and all 6 US artifacts |
 | 17 | OpenChain ISO/IEC 5230 program document + self-certification questionnaire (decision D8) | ⏳ not done | — | slim program doc, engine covers most technical reqs — Part H |
-| 18 | Ledger + governed commits + push per repo touched | ⏳ not done | — | — |
+| 18 | Ledger + governed commits + push per repo touched | ⏳ partial | sdk `494b10c`; us `c26ad8b` | ledger/workspace commit in progress for this turn; future rows still open |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
