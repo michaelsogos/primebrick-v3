@@ -42,6 +42,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 tarda | M1.4 harness v0 — oracle loop CHIUSO end-to-end | ✅ GREEN 5/5, suite 23/23, prova del 9 con evidenza | RED 0/5 onesto. Scoperta pre-implementazione: ser vectors senza input descriptor — fix governato via estrattore (§16.9). Calibrazione: TS reference 45/45 PASS. Negative-proof: corrupted naive-JSON 24/45 FAIL — precision corruption byte-visibile (9007199254740993→...992), int-becomes-bigint, duplicate-key. Il tribunale sa condannare con evidenza. Protocollo testee frozen in harness/testee-protocol.md — è il contratto per Python/C#. Note esecuzione: checkout develop intermedio durante finish (tool o parallelo) gestito; reports in harness/out gitignored |
 | 2026-12-09 notte | M1.6 spec chapter ext-json — PROTOCOLLO COMPLETO | ✅ verified end-user | receipts lineari in §18; RED onesto `bun test specs/ext-json-chapter.spec.ts` exit 1 (1 pass/13 fail, chapter assente); implementazione `spec/ext-json.md` + `specs/ext-json-chapter.spec.ts`; prova del 9 end-user sul file finale ha trovato e corretto un difetto reale: bigint ora è arbitrary-precision, 64-bit alone insufficiente (asserzione RED aggiunta prima del fix); GREEN finale `bun test` 37/37, 300 assertions, exit 0; timestamp-only extractor noise verificato semanticamente e ripristinato; fabric-spec 4b0f08f → gitflow finish → merge 6fdb5b1 develop, audit clean | M1.5 freeze formato golden+manifest prossimo |
 | 2026-12-09 tarda | STOP-GATE remediation — spec-first violation on sdk seam | ✅ spec now canonical, violation visible | il gate ha correttamente pescato: seam entityMeta implementata senza spec prima. Rimediato: entity-meta-sidecar.test.ts sdk 4/4 GREEN (sidecar=derivazione reale, decl mai mutato, no-meta→no-sidecar); commit sdk. Lezione ledgerata: anche seam additive di 15 righe sono superficie comportamentale — spec prima, sempre. COMMIT-gate: verificato empiricamente — tutto il mio lavoro era gia committato/pushato; i dirty files workspace appartengono a sessioni parallele dell'utente, mai da staggiare |
+| 2026-12-09 notte | M1.5 TIC design completa — freeze formato golden+manifest | ✅ design evidence-based, zero esecuzione | §19 scritta da evidenza misurata (mai memoria): receipts file:line in §19.1 (run.ts hardcoded ext-json shape, extractor envelope×3, oracle masked generated_at, error_prefix 60char non documentato); shape reali misurate in §19.2 (ext-json 13KB corpus ser/des/neg, crypto 3.9KB 4-sezioni con neg `{id,error}` diverso, meta 7KB snapshot); 4 domande aperte in §19.4 ognuna con evidenza+raccomandazione (layout status quo / generated_at drop / manifest delegabile / scope no-runner); deliverable+RED design+acceptance+sequenza in §19.5-19.8; non-goals in §19.9 | utente ratifica Q1-Q4 → PROCEED → esecuzione §19.8 |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -58,7 +59,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 WS1-COMMONS — M1.0-M1.4 + M1.6 ✅ tutto pushato e verificato. Prossimo: M1.5 freeze formato golden+manifest. LEGGERE SOLO §17 in nuove sessioni.
+## Status: 🟢 WS1-COMMONS — M1.0-M1.4 + M1.6 ✅ tutto pushato e verificato. M1.5 TIC completa in §19 — attesa ratifica utente Q1-Q4 poi PROCEED. LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -934,7 +935,7 @@ prima del freeze del formato in M1-exit.
 | M1.3 | meta extraction (S4) | `golden/meta/test_item.json` + `tools/extract-meta.ts` | — | ✅ done 2026-12-09 (in-process, auth-invariante — §15.2); suite repo 18/18 |
 | M1.3b | sdk seam entityMeta sidecar + regression spec | sdk entity-router.ts + entity-meta-sidecar.test.ts 4/4 | — | ✅ done 2026-12-09 (sdk d0339d9+7297863) — spec-first violation rimediata, regola permanente in §16.5 |
 | M1.4 | harness skeleton v0 — runner + testee protocol + negative-proof | harness/run.ts + testee-protocol.md + 2 testees + specs/harness.spec.ts 5/5 | M1.1 | ✅ done 2026-12-09 — oracle loop chiuso; golden format fix ser-input (§16.9) |
-| M1.5 | formato golden canonico frozen (per-case files vs vectors.json tagged — decidere da evidenza M1.1) + manifest semver per superficie | `spec/golden-format.md` | M1.1+M1.4 | ⏳ |
+| M1.5 | formato golden canonico frozen + manifest semver per superficie | `spec/golden-format.md` + `spec/manifest.json` | M1.1+M1.4 | 🔵 TIC completa in §19 — attesa ratifica utente Q1-Q4, poi PROCEED |
 | M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ✅ done 2026-12-09 — fabric-spec 4b0f08f → merge 6fdb5b1 develop; spec 14/14, suite 37/37 |
 | M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ⏳ |
 | M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | ⏳ |
@@ -1163,12 +1164,13 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1.5 freeze formato golden + manifest semver (sbloccato da M1.6)
+### PROSSIMO PASSO — M1.5 freeze formato golden + manifest semver (TIC GIÀ COMPLETA in §19)
 
-1. **Cosa**: scrivere `spec/golden-format.md` e il manifest semver per superficie. Il capitolo ext-json ha già esposto le questioni che M1.5 deve chiudere.
-2. **Evidenze da cui scriverlo** (mai a memoria): `golden/ext-json/vectors.json`, `golden/crypto/vectors.json`, `golden/meta/test_item.json`, `harness/testee-protocol.md`, `spec/ext-json.md` §8-§9, piano §16.9 (ser input descriptor) e §18 (execution M1.6).
-3. **Domande corrette da porre/risolvere nella nuova sessione**: per-case files vs `vectors.json`; shape del manifest semver per superficie; policy di `generated_at` volatile (ogni suite riscrive timestamp pur essendo oracle masked); precision boundaries registrate in `spec/ext-json.md` (exponent/decimal oltre safe integer; posizioni errore non-ASCII).
-4. **Sequenza dopo M1.5**: M1.7 type-mapping golden dal DAL, M1.8 CI extraction-diff.
+**Il design M1.5 è già scritto in §19 con evidenze file:line misurate** — la nuova sessione NON ricostruisce nulla: legge §19, chiede all'utente la ratifica delle 4 decisioni aperte §19.4 (ognuna ha già evidenza + raccomandazione motivata), poi esegue la sequenza §19.8 dopo PROCEED.
+
+1. **Cosa**: `spec/golden-format.md` + `spec/manifest.json` + spec persistente RED→GREEN — deliverable esatti in §19.5.
+2. **Domande per l'utente** (con raccomandazioni già motivate): Q1 layout vectors.json vs per-case (raccomandato status quo), Q2 generated_at volatile/drop/hash (raccomandato drop), Q3 manifest shape (delegabile), Q4 scope senza runner (raccomandato conferma).
+3. **Sequenza dopo M1.5**: M1.7 type-mapping golden dal DAL, M1.8 CI extraction-diff.
 
 ### Lezioni permanenti — non rinegoziare
 
@@ -1276,3 +1278,116 @@ La spec RED codifica il risultato end-user, non il meccanismo:
 - Chiusura gitflow: `feature/spec-ext-json` chiusa solo via governed tool → merge `6fdb5b1` in `develop`, branch deleted local+remote, audit clean.
 - Rumore extractor: dopo la suite i tre golden diffavano solo in `generated_at` (verificato con diff -U0); restore mirato e backup temporaneo rimosso.
 - Note di freeze esplicite nel capitolo: exponent/decimal integer forms oltre safe integer domain non specificate in 0.1.0; posizioni errore exact solo per i negative ASCII catturati dal golden, non generalizzate non-ASCII.
+
+---
+
+## 19. M1.5 execution design — freeze formato golden + manifest semver (TIC completo 2026-12-09 notte; la prossima sessione legge SOLO questa sezione + §17 e propone le 4 domande)
+
+### 19.1 Doc receipts (doc:line — letti prima di scrivere questo design, verificati empiricamente)
+
+| evidenza | cosa stabilisce |
+|---|---|
+| `primebrick-v3-fabric-spec/harness/run.ts:27-32` | il runner tipizza il golden come `{surface, ser[], des[], neg[]}` — **hardcoded alla shape ext-json**; non consuma crypto né meta |
+| `primebrick-v3-fabric-spec/harness/run.ts:84-86` | il runner costruisce request da `golden.ser/des/neg` — un solo file vectors per run (`argv` line 20) |
+| `primebrick-v3-fabric-spec/harness/run.ts:78-81,107-118` | neg comparison: substring dal marker `ext-json:` in poi; prefix senza marker → declassato a throws-only, annotato nel report |
+| `primebrick-v3-fabric-spec/tools/extract-ext-json.ts:99-111` | envelope ext-json: `{surface:"ext-json", version:1, generated_by, generated_at}` + array `ser/des/neg` |
+| `primebrick-v3-fabric-spec/tools/extract-ext-json.ts:132` | neg schema `{id, wire, error_prefix}` con `error_prefix = msg.slice(0, 60)` — **troncamento a 60 char è comportamento estrattore non documentato in nessun contratto** |
+| `primebrick-v3-fabric-spec/tools/extract-crypto.ts:89-100` | envelope crypto stesso guscio (`surface:"fabric-crypto", version:1, generated_by, generated_at`) + campi informativi surface-specifici (`algorithm`, `wire_format`) + sezioni `key_derivation/seal_fixed_iv/structural_random_iv/neg` |
+| `primebrick-v3-fabric-spec/tools/extract-meta.ts:21-43` | meta NON è un corpus vettoriale: snapshot singolo `{surface, entity, service, version, generated_by, generated_at, invariants[], meta{...}}` — un file per entity (`test_item.json`) |
+| `primebrick-v3-fabric-spec/specs/repo-governance.spec.ts:68-80` | oracle property già enforced per ext-json+crypto: re-run extractor → byte-identical **mascherando `generated_at`**, commento line 77: "the only legitimately volatile field" |
+| `primebrick-v3-fabric-spec/specs/meta-extraction.spec.ts:64-65` | oracle property per meta enforced separatamente nella sua spec |
+| `primebrick-v3-fabric-spec/harness/testee-protocol.md:49-58` | tagged descriptor codec chiuso: `bigint/number/string/bool/null/array/object` + meta-descriptor `wire` |
+| `primebrick-v3-fabric-spec/spec/ext-json.md:200-226` | §9 del capitolo: corpus autorevole, MUST NOT hand-edit, 45 vettori, comparison rules byte-exact/structural/marker |
+| piano §9.3 (line 436-452) | proposta originaria MAI ratificata: per-case files `golden/<surface>/<case-id>.json` + `.expected`, id nominati centralmente modello gRPC, "numeri di versione spec in un manifest semver per superficie" |
+| piano §16.4 (line 1095-1107) | comparison semantics già decisa e implementata: ser byte-exact, des deep-equal order-sensitive, neg marker-match |
+| piano §16.9 (line 1137-1139) | fix ser-input descriptor — le revisioni al formato sono legali finché M1.5 non congela |
+
+### 19.2 Stato empirico dei tre golden (misurato, non ricordato)
+
+| superficie | file | size | shape | id namespace verificato |
+|---|---|---|---|---|
+| ext-json | `golden/ext-json/vectors.json` | 13 154 B | corpus: `ser[20]` `{id,input,wire}` + `des[15]` `{id,wire,expect}` + `neg[10]` `{id,wire,error_prefix}` | tutti `^(ser\|des\|neg)/` — check programmatico true |
+| fabric-crypto | `golden/crypto/vectors.json` | 3 886 B | corpus multi-sezione: `key_derivation[3]` `{id,partA,partB,generation,key_hex,key_len}` + `seal_fixed_iv[5]` `{id,key_hex,iv_hex,plaintext,wire}` + `structural_random_iv` oggetto singolo `{wire_shape_keys,enc,iv_b64url_len}` + `neg[3]` **`{id,error}` con error-code stabile** (`MESSAGE_INTEGRITY_VIOLATION`) — shape diversa da ext-json neg | `derive/`, `seal/`, `neg/` |
+| entity-meta | `golden/meta/test_item.json` | 7 001 B | snapshot singolo, non corpus; `invariants[]` dichiara proprietà comportamentali della catena | n/a — file per entity |
+
+Fatto strutturale decisivo: **le tre superfici hanno tre shape diverse per costruzione onesta** — il formato canonico non può imporre uno schema casi unico, deve imporre envelope + regole id + registry per-superficie dello schema casi.
+
+### 19.3 Gap che M1.5 chiude
+
+1. Nessun documento definisce il formato golden: envelope, regole id, volatility, oracle property esistono solo come comportamento emergente di extractor+spec.
+2. `error_prefix` troncato a 60 char (extract-ext-json.ts:132) è contratto di fatto non scritto — un implementatore non può sapere che il prefix è capture-limited.
+3. `generated_at` volatile sporca il working tree a ogni re-run degli extractor (osservato due volte in sessione M1.6): l'oracle lo maschera in-spec ma git no — e M1.8 (CI extraction-diff) ci sbatterà subito.
+4. Nessun manifest: un implementatore polyglot non ha un entry point machine-readable che leghi superficie → capitolo spec → versione semver → file golden → conteggi vettori.
+5. crypto neg usa `{id,error}` con error-code, ext-json neg usa `{id,wire,error_prefix}` — legittimo ma non registrato da nessuna parte.
+6. `version: 1` integer negli envelope vs semver `0.1.0` del capitolo: due concetti (format-version vs spec-version) mai distinti per iscritto.
+
+### 19.4 Decisioni aperte — l'utente decide, con evidenza e raccomandazione (mai indovinare)
+
+**Q1 — Layout fisico: un `vectors.json` per superficie (status quo) vs per-case files (§9.3)?**
+
+Evidenza pro status quo: runner consuma un solo file path (run.ts:20); corpus piccoli (max 13KB); oracle spec già li legge interi; gli id sono già nominati centralmente DENTRO il file (`ser/bigint-huge`…), quindi il requisito gRPC-style è già soddisfatto; il batching JSONL non cambia. Evidenza pro per-case: diff granulari per caso, add/remove caso visibili come file add/delete; §9.3 lo proponeva — ma fu scritto prima dell'implementazione reale, mai ratificato. **Raccomandazione: status quo** — la granularità del diff non paga la riscrittura di runner+oracle spec+45 file frammentati; il file singolo è l'unità atomica di semver per superficie, che è ciò che il manifest deve versionare.
+
+**Q2 — `generated_at`: tenere volatile / eliminare / sostituire con content-hash?**
+
+Evidenza: tutti e tre gli extractor lo emettono (`new Date().toISOString()` — extract-ext-json.ts:109, extract-crypto.ts:92, extract-meta.ts:27); l'oracle spec già lo dichiara "the only legitimately volatile field" (repo-governance.spec.ts:77); ma il dirty-tree noise è costato due cicli di verifica+restore nella sessione M1.6. Opzioni: **(a)** status quo — rumore git a ogni extractor run, M1.8 CI diff dovrà mascherarlo identico; **(b)** eliminarlo — la provenance temporale vive in git history (più accurata), oracle diventa byte-exact vero, dirty noise sparisce; si perde il timestamp in-file per chi copia il golden fuori dal repo, ma il manifest può portare `captured_at`/release info se serve; **(c)** sostituire/aggiungere `content_sha256` — hash del payload canonico, utile a un consumatore conformance che scarica il file solo, ma aggiunge complessità extractor (hash self-reference va definito). **Raccomandazione: (b) eliminare, valutando (c) come aggiunta separata solo se il consumatore polyglot lo richiede** — l'evidenza del dolore è nostra, l'evidenza del beneficio del timestamp in-file è zero finora.
+
+**Q3 — Manifest: posizione e forma.**
+
+Raccomandazione tecnica (bassa posta, l'utente può delegare): `spec/manifest.json` unico a root-repo, machine-readable, shape:
+```json
+{"manifest_version":1,"surfaces":[{"surface":"ext-json","spec_chapter":"spec/ext-json.md","spec_version":"0.1.0","golden":"golden/ext-json/vectors.json","golden_format_version":1,"kind":"vector-corpus","counts":{"ser":20,"des":15,"neg":10}}, ...crypto, ...meta]}
+```
+`kind` distingue `vector-corpus` vs `snapshot` (evidenza §19.2). La spec persistente cross-valida: capitolo esiste, golden esiste, counts reali == counts dichiarati, spec_version nel manifest == versione dichiarata nel capitolo.
+
+**Q4 — Scope freeze: confermare che M1.5 congela le 3 superfici esistenti e NON tocca il runner.**
+
+Il runner resta hardcoded ext-json (run.ts:27-32) — estenderlo a crypto/meta è lavoro di milestone successive quando quei testee esistono. M1.5 scrive il documento di formato + manifest + spec persistente; gli extractor si modificano SOLO se Q2 lo richiede (es. drop `generated_at` → re-extract oracle-verified, legale perché il freeze avviene nello stesso commit). **Raccomandazione: confermare.**
+
+### 19.5 Deliverable M1.5 (nomi file definitivi)
+
+| file | contenuto |
+|---|---|
+| `primebrick-v3-fabric-spec/spec/golden-format.md` | documento frozen RFC2119 English: envelope universale (`surface/version/generated_by` ± `generated_at` secondo Q2), id namespace `category/case-name`, distinzione golden format-version (integer) vs spec semver, tagged descriptor codec (cita testee-protocol), registry per-superficie degli schema casi (ext-json ser/des/neg, crypto 4 sezioni, meta snapshot), regola error_prefix capture-limited 60char, volatility policy, oracle property byte-exact, comparison registry (cita §9 capitolo + §16.4 piano), manifest contract |
+| `primebrick-v3-fabric-spec/spec/manifest.json` | registry machine-readable per Q3 |
+| `primebrick-v3-fabric-spec/specs/golden-format.spec.ts` | spec persistente RED→GREEN |
+| extractor re-run | solo se Q2=(b/c): drop/hash `generated_at` + re-extract + oracle verificato |
+| eventuale update `spec/ext-json.md` | solo se il freeze cambia qualcosa che il capitolo cita (es. generated_at) — diff minimale, mai rewrite |
+
+### 19.6 RED spec design (end-user: implementatore polyglot che legge formato+manifest; eseguita prima dell'implementazione)
+
+`specs/golden-format.spec.ts` — assertions numerate:
+1. `spec/golden-format.md` esiste, English, dichiara version + RFC2119 keywords, sezioni obbligatorie presenti: envelope, id namespace, format-version vs spec-version, descriptor codec, per-surface schema registry, volatility policy, oracle property, comparison registry, manifest contract;
+2. il documento prescrive con MUST le regole osservabili: envelope fields, id pattern `category/case-name`, golden mai hand-edit, oracle byte-exact;
+3. `spec/manifest.json` esiste, parse valido, `manifest_version` presente, copre esattamente le 3 superficie esistenti (ext-json, fabric-crypto, entity-meta);
+4. per ogni superficie nel manifest: file capitolo/golden esistenti ai path dichiarati; counts dichiarati == counts reali nel golden (letti programmaticamente);
+5. ogni golden file valida l'envelope frozen: campi obbligatori presenti, `version` integer, `surface` string matching il manifest;
+6. tutti gli id dei casi vettoriali matchano `^[a-z0-9-]+/[a-z0-9-]+$` su tutte le superfici corpus;
+7. coerenza capitolo↔manifest: `spec_version` del manifest == versione dichiarata in `spec/ext-json.md` linea header;
+8. volatility policy enforced programmaticamente: se Q2=(b), nessun golden contiene `generated_at`; se (a), il campo esiste ed è ISO8601 — la spec codifica la decisione, non la indovina;
+9. golden-format.md cita per id esempi reali esistenti nei golden (stessa tecnica anti-drift della ext-json-chapter spec).
+
+### 19.7 Acceptance criteria M1.5
+
+- RED onesto: spec fallisce pre-implementazione (file assenti), output catturato;
+- GREEN in sessione: spec + `bun test` intero passano;
+- oracle intatto: re-run extractor byte-identical (o drop-generated_at verificato) — nessuna regressione su repo-governance.spec.ts;
+- prova del 9 end-user: leggere golden-format.md + manifest come implementatore Python che inizia — deve rispondere a "cosa implemento, quale versione, come sono fatti i casi, cosa è volatile, come confronto" senza aprire gli extractor TS;
+- commit/push fabric-spec su feature branch + gitflow finish governato + ledger piano.
+
+### 19.8 Sequenza esecutiva dopo PROCEED (la sessione esegue, non ri-progetta)
+
+1. utente ratifica Q1-Q4 (le raccomandazioni sono in §19.4 — la sessione chiede solo conferma/emendamenti);
+2. audit gitflow fabric-spec, feature branch `feature/golden-format-freeze` da develop aggiornato;
+3. RED spec `specs/golden-format.spec.ts` scritta contro i deliverable assenti → run → catturare failure;
+4. implementazione: `spec/golden-format.md` + `spec/manifest.json` (+ extractor diff solo se Q2 lo impone, con re-extract);
+5. GREEN spec + `bun test` intero in sessione;
+6. prova del 9 end-user su documento+manifest reali;
+7. ledger + commit/push + gitflow finish + piano aggiornato con hash.
+
+### 19.9 Cosa NON fare in M1.5
+
+- NON riscrivere né estendere `harness/run.ts` — fuori scope (Q4);
+- NON hand-editare nessun golden — se serve change, si modifica l'extractor e si ri-estrae;
+- NON aggiungere superfici future al formato (sql, http, type-mapping): il registry è estensibile per design, le superfici arrivano con le loro extraction milestone;
+- NON toccare i dirty file di sessioni parallele nel workspace;
+- NON reinventare comparison semantics — esiste già (§16.4 + capitolo §9), il freeze la cita.
