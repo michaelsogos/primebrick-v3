@@ -118,6 +118,19 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ---
 
+
+### TIC-7 — consumer-litter hygiene + minor leftovers — ✅ CLOSED 2026-12-09 (analysis only, zero implementation)
+
+**Doc receipts this turn:** `primebrick-us-v3/job-handler/src/nats/schedule-mechanism.ts:144-176` (listJobScheduleSubjects verbatim read), `primebrick-us-v3/job-handler/src/services/schedule-service.ts:651-653` (reconcile summary line), `primebrick-v3-sdk/docs/dev-guide/nats-client.mdx` section index (lines 13-174), live NATS census on dev 127.0.0.1:4222.
+
+**(a) enumeration-consumer leak — VERIFIED, worse than the note.** Live census: stream JOBS carries **303 consumers of which 297 are litter**: 288 `sched-enum-*` + 9 `audit-*`, vs 6 legitimate. Day distribution spans 2026-11-04 → 2026-12-09 CONTINUOUSLY (5-25/day, 11 on Dec-8 restart-heavy session, 1 today) — a steady drip matching dev hot-reload cadence, not a one-time storm. Mechanism proven in code: `listJobScheduleSubjects` creates a **durable-named** consumer (timestamped → every leak is a NEW permanent record) for a one-shot enumeration; the only cleanup is the `finally` delete, which (i) never runs when the process dies mid-enumeration — dev watch-reload SIGTERM is exactly that, and (ii) is swallowed by `.catch(() => {})` even when it does run. `audit-*` are fossils of the same bug class from renamed/removed code — no `audit-` producer exists in any current src. Honest impact: JOBS retention is `limits`, so messages are NOT pinned — no correctness damage; the cost is stream-metadata bloat (300 consumer records), JetStream server memory, and observability noise (consumer listing is useless). Fix direction (analysis, not decision): ephemeral consumer (no durable_name → auto-expire) or explicit inactive_threshold; delete kept as best-effort bonus, correctness no longer depending on it.
+
+**(b) reconcile summary omits dead_owner — VERIFIED.** `schedule-service.ts:651-653` logs stale/orphan/self-healed/trigger-rescued/armed-missing/errors but NOT `dead_owner_dropped`, though the field exists in the report and IS populated (line 566). Result: the bucket that 22+8 rows of this campaign flowed through is invisible in the one line operators read.
+
+**(c) nats-client.mdx drift — VERIFIED, and bigger than staleness: a missing chapter.** The doc covers connection/publish/subscribe/queue/hot-reload/req-reply/shared-config — and has NO section on `jetstreamSubscribe` at all. The entire durable-consumer machinery this campaign built is undocumented: dedupe lease semantics (DONE markers, TTL, compare-and-delete after TOC-6), terminal rejection classification (plaintext/integrity/key-unknown after TOC-1+TOC-6b), delivery-budget exhaustion escalation (TOC-2), result contract incl. fire_attempts (TOC-6c). Every shipped fix widened the doc gap.
+
+**TIC-7 conclusion:** all three claims true, freshly verified. (a) is a real continuous leak but cosmetic-metadata-class, not correctness; fix is small and mechanical once direction chosen. No user decision strictly required for (b)+(c) — restore-truth fixes; (a) implementation choice: ephemeral-vs-explicit-expiry is design-level, recommend ephemeral + best-effort delete. Cleanup of the 297 historical leaks is a separate question (one-shot deletion vs letting the fix prevent future ones only).
+
 ## Part A — Current hypothesis space (not conclusions)
 
 1. **Retention truncation before durable consumption** — messages sealed with generation 37 remained in JetStream longer than the key retention window; consumers can no longer decrypt them.
