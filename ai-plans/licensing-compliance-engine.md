@@ -170,11 +170,11 @@ text per license id; per-package attribution lives in the notices document —
 legally sufficient, polishable).
 | 6 | Wire generation into BE build/deploy pipeline + copy notices into Docker image context | ✅ done | `882e82c` | BE pathfinder wired in Turn 3 |
 | 7 | Wire generation into the 6 US service Docker builds | ✅ done | sdk `494b10c`; us `c26ad8b` | 6/6 services wired; wiring spec 13/13 GREEN; ai deploy-context proof |
-| 8 | Wire generation into FE build; notices reachable in the distributed browser artifact | ⏳ not done | — | exact exposure mechanism = decision D3 |
+| 8 | Wire generation into FE build; notices reachable in the distributed browser artifact | ✅ done | fe `f5a96a2e` | static/licensing/ committed+served; wiring spec 2/2 GREEN; real dev-stack GET 200 ×5 assets |
 | 9 | Wire generation into docs + website builds | ⏳ not done | — | static output |
 | 10 | npm tarball NOTICE for sdk/dal/ui/core/decimal if decision D4 says yes | ⏳ not done | — | analysis in Part B.7 says informational-only need |
 | 11 | Enforcement gate: staleness check in check-standards/CI + policy gate on UNKNOWN licenses | ⏳ not done | — | second net per enforcement doctrine |
-| 12 | Spec GREEN executed in session + prova del 9 end-user per artifact (inspect real docker image content / real browser-served file) | ⏳ partial | us `c26ad8b`, us `85d9f77` | US wiring spec GREEN + ai REAL image proof done (payload + licensing + dependency imports); BE image proof and FE/docs/website artifact proofs remain |
+| 12 | Spec GREEN executed in session + prova del 9 end-user per artifact (inspect real docker image content / real browser-served file) | ⏳ partial | us `c26ad8b`, us `85d9f77` | US wiring spec GREEN + ai REAL image proof done; FE browser proof done (real GET on dev stack); BE image proof and docs/website artifact proofs remain |
 | 13 | FE shell licenses surface: `shell.licenseDetail` panel registration + Licenses accordion in VersionsPanel + attestation/index/link-rows rendering from `licensing-manifest.json` (design Part G) | ⏳ not done | — | user-directed UX, design approved-pending |
 | 14 | i18n `app.licenses.*` keys (FE fallback English-only per i18n doctrine) + data-testids per e2e-testid convention | ⏳ not done | — | — |
 | 15 | LICENSE MIT first-party files in primebrick-v3-docs + primebrick-v3-website (decision D5) | ⏳ not done | — | trivial but governed — own commit per repo |
@@ -781,3 +781,25 @@ Recon empirico eseguito in questa TIC (read-only, zero implementazione):
 Ogni turno esegue il wrapper completo: doc receipts → spec RED end-user → implementazione → spec GREEN in sessione → prova del 9 reale → ledger + commit + push. La divisione è meccanica dal piano: il prossimo turno eseguibile senza blocker è **Turn 5 (FE wiring)**.
 
 Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "partial" stale — il lavoro engine è chiuso dai turni WS-A; la correzione delle righe avviene nel prossimo commit workspace di turno.
+
+### Turn 5 doc receipts (FE wiring, 2026-12-09)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| primebrick-fe-v3/docs/ai/workflow.md:127-206 | tests are deliverables; anomalies STOP; ledger mandatory | persistent wiring spec RED-first, ledger this turn |
+| primebrick-fe-v3/docs/ai/commit-verification.md:6-33 | commit after runtime verification of changed path | FE commit after spec GREEN + real browser-served GET |
+| primebrick-fe-v3/docs/ai/enforcement-over-verification.md:1-27 | enforce at construction time | generate:licenses in prebuild chain — artifacts cannot drift from build |
+| licensing plan Part D row FE | static asset served to browsers + committed | `static/licensing/` is the canonical committed+served location |
+
+### WS-B Turn 5 execution ledger (2026-12-09 — FE wiring CLOSED)
+
+| step | result | evidence |
+|---|---|---|
+| doc receipts | ✅ turn-5 receipts appended to plan before any edit | plan section above |
+| layout discovery | ✅ FE has NO node_modules/@primebrick/sdk symlink — sibling-path invocation `bun ../primebrick-v3-sdk/tools/licensing/cli.ts` matches established FE pattern (`check:standards` uses same shape) | package.json inspection |
+| persistent RED | ✅ `primebrick-fe-v3/scripts/licensing-wiring.test.mjs` — 2/2 fail with correct missing-wiring/missing-artifact signature | first node --test run |
+| implementation | ✅ generate:licenses script + prebuild chain extension; artifacts generated into `static/licensing/` — 13 files, fe-browser closure (EPL-2.0, OFL-1.1 texts present; zero sharp/@img natives per browser closure) | generator output |
+| spec GREEN | ✅ 2/2 in session — wiring + end-user coherence (every referenced license text emitted, browser-critical families present) | final node --test run |
+| prova del 9 | ✅ REAL browser-served GET on running dev stack (port 5173, pre-existing server reused never killed): `/licensing/THIRD-PARTY-NOTICES.md` 200 21.5kB, manifest 200 191kB, SPDX 200 147kB, OFL-1.1.txt 200, EPL-2.0.txt 200; heading `fe-browser` verified in served bytes | curl output this session |
+| governed commit | ✅ fe `f5a96a2e` pushed — foreign i18n fallback dirty file excluded via path-scoped staging | git push output |
+
+**Turn 5 boundary:** FE wiring done. NOT done: docs/website wiring + LICENSE files (Turn 6 — branch blocker), npm NOTICE (Turn 7), CI staleness (Turn 8), WS-C shell UX (Turn 9 — manifest now served, unblocked), WS-D OpenChain (Turn 10).
