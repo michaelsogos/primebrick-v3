@@ -57,10 +57,28 @@ handoff state) are NOT touched, NOT staged.
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | User decisions on open questions D1-D6 (end of plan) | ⏳ not done | — | blocks TOC — never guess |
-| 2 | RED spec: licensing overlay schema validation + policy gate (fails on UNKNOWN / unapproved license family) | ⏳ not done | — | persistent spec in canonical location from first write |
-| 3 | Implement scanner: pnpm-lock parser → per-artifact closure computation → license resolution (package.json field → LICENSE file extraction → registry cache) | ⏳ not done | — | pure TS; reuse audit logic prototyped in prior session (temp scripts were cleaned — logic described in Part C) |
-| 4 | Implement curation overlay v1 content: dual-license elections, sharp nested-binary table, nonstandard normalizations, buffers provisional entry | ⏳ not done | — | overlay content fully drafted in Part C.2 — TOC is transcription |
-| 5 | Implement renderers: `THIRD-PARTY-NOTICES.md` + `licenses/*.txt` full texts + machine-readable `licensing-manifest.json` per artifact | ⏳ not done | — | formats specified in Part C.3 |
+| 2 | RED spec: licensing overlay schema validation + policy gate (fails on UNKNOWN / unapproved license family) | ⏳ partial | 2026-12-09 | core gate spec DONE — `primebrick-v3-sdk/tools/__tests__/licensing-engine.test.ts` 13/13 GREEN @ sdk `581b631`; schema-validation rows still open |
+| 3 | Implement scanner: pnpm-lock parser → per-artifact closure computation → license resolution (package.json field → LICENSE file extraction → registry cache) | ⏳ partial | 2026-12-09 | engine core (classify/overlay/gate) DONE @ `581b631` — zero-dep per tools convention; MISSING: closure-computation adapters (pnpm-ls/lockfile walk), license-text extraction, platform filtering |
+| 4 | Implement curation overlay v1 content: dual-license elections, sharp nested-binary table, nonstandard normalizations, buffers provisional entry | ✅ done | 2026-12-09 | `tools/licensing/overlay.ts` @ `581b631` — elections, full 28-lib sharp table, normalizations, buffers provisional w/ plan ref. POLISH open: sourceDirections for elkjs/lightningcss weak-copyleft rows |
+| 5 | Implement renderers: `THIRD-PARTY-NOTICES.md` + `licenses/*.txt` full texts + machine-readable `licensing-manifest.json` per artifact | ⏳ partial | 2026-12-09 | notices+manifest+spdx-2.3 in-memory renderers DONE @ `581b631`; MISSING: file emission layer, verbatim license-text files in `licenses/`, artifact packaging |
+
+### WS-A Turn 1 execution ledger (2026-12-09 — CLOSED)
+
+| step | result | evidence |
+|---|---|---|
+| gitflow audit sdk | ✅ clean, branch `feature/nav-virtual-groups-red-specs`; foreign uncommitted files identified (security-hardening Turn-9a handoff) and left untouched | audit output; `git status` path-scoped staging |
+| zero-dep constraint discovery | ✅ `yaml` MISSING in sdk; tools are zero-dep by convention (`tools/check-standards.ts:2`) — engine redesigned dependency-free with graph-input abstraction | doc receipts |
+| RED | ✅ honest RED: import failure, module absent | first vitest run |
+| implementation | ✅ `tools/licensing/{overlay,engine}.ts` — 698 insertions | sdk `581b631` |
+| bug fixing in-session | ✅ 2 real bugs caught by spec: SPDX `OR` regex false-positive on `-or-later` (hyphen=non-word boundary); LGPL license-texts section now carries verbatim full names per §4b (GPL+LGPL both) | vitest iterations |
+| GREEN | ✅ **13/13 passed** licensing spec; full suite 797 passed / 8 failed — failures ALL foreign-owned in `src/http/__tests__/oauth-route-kinds.spec.ts` (documented Turn-9a handoff state, not this workstream); check-standards violations likewise foreign-only, zero on licensing files | vitest full run |
+| prova del 9 | ✅ engine executed on realistic closure (transformers/sharp/elkjs/inter/jszip/buffers at real versions) — output visually inspected: legal-grade notices with LGPL relinking notice, GPLv3 §6d source directions, full nested table, election transparency, provisional honesty | bun live run, output in session transcript |
+
+**Turn 1 boundary (honest residue for Turn 2+):** engine core is proven on in-memory
+closures; the closure-computation adapters (real pnpm-lock/pnpm-ls graph walk),
+license-text file extraction+emission, platform filtering, CLI file output, and
+per-repo integration (WS-B) are NOT started. No artifacts committed in product
+repos yet.
 | 6 | Wire generation into BE build/deploy pipeline + copy notices into Docker image context | ⏳ not done | — | `scripts/deploy.mjs` integration per Part D |
 | 7 | Wire generation into the 6 US service Docker builds | ⏳ not done | — | same pattern as task 6 |
 | 8 | Wire generation into FE build; notices reachable in the distributed browser artifact | ⏳ not done | — | exact exposure mechanism = decision D3 |
