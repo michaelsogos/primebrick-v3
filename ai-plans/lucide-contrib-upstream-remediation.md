@@ -72,6 +72,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-06 16:55 UTC | list resubmission | ✅ PR #5393 | user approved name `list-key-value`; PR created with L1 payload + current template. ALL 5 remediation submissions now complete: #5215 updated, #5390/5391/5392/5393 created | await maintainer review; trash design question still open (user decision) |
 
 | 2026-12-06 17:15 UTC | list-dictionary deprecation | ✅ spec GREEN + prova del 9 | zero refs in ui src/test/docs and fe-v3 (grep-verified); ui tests 118/118 green, svelte-check 0/0, fe wiring test 3/3 green; PR #5393 closed unmerged (API state-verified); fork branches deleted; ui+fe committed+pushed. Remaining upstream surface: #5215 open (trash design question still a user decision), #5390/#5391/#5392 awaiting maintainer review | none — deprecation task complete |
+| 2026-12-09 UTC | GitHub API state re-check (explain-session) | ✅ no movement, cadence normal | #5215/#5390/#5391/#5392/#5400 all `state:open, merged:false` — 2-3 days since submission, maintainer batches run 1-4 weeks per registry notes: nothing anomalous, pure wait. `folder-box` #5400 submitted 2026-12-07 was missing from this plan's surface — added to the open set | await maintainer review; trash design question still user decision |
 
 > This is a **super-TIC forensic/remediation plan**. No upstream resubmission,
 > no geometry rewrite, and no PR reopening/pushing before the empirical matrix
