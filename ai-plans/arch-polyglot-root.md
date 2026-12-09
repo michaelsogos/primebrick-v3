@@ -33,6 +33,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-09 sera | handoff consolidato §10 scritto — la prossima sessione parte da lì | ✅ done | DR ratificate tabellate in §10.1, FAQ chiuse in §10.2, proposta transpiler con valutazione preliminare in §10.3, prossimo passo esatto in 4 step in §10.4, vincoli invarianti in §10.5 | sessione fresca: eseguire §10.4 step 1→4, nient'altro |
+| 2026-12-09 tarda | TIC step 1-3 eseguiti: ricerca transpiler + census dialetto + decision matrix | ✅ empirico | §11: J2ObjC alive-scoped, Bridge/JSIL/SharpKit morti di manutenzione, TS→C# niente production-grade (Tsonic rifiuta decorators/reflection per design); census: 53.4k LOC, seam reflection stretta, classi A/B/C ripartite; raccomandazione HYBRID C+D; DR-9/DR-10 proposte | decisione utente strategia → poi TIC chiusa |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -626,3 +627,159 @@ utente informata. Niente implementazione.**
   protobuf (divergenza documentata e voluta);
 - Decimal exact `"N.Nd"` arbitrary precision — CLR decimal insufficiente,
   serve PrimeBrick.Decimal BigInteger+scale.
+
+---
+
+## 11. Valutazione TRANSPILER STRATEGY — TIC evidence-based (2026-12-09)
+
+### 11.1 Evidenze industria (fonti primarie verificate)
+
+**J2ObjC (Google, production da 2012, alive)** — developers.google.com/j2objc:
+- transpila Java→ObjC solo per logica non-UI; UI sempre nativa mai transpilata;
+- Inbox by Gmail: ~70% codice condiviso SOLO perché progettato per condivisione
+  dall'inizio ("designed to share code from its beginning") — retrofit raro;
+- source-to-source scelto apposta: output ispezionabile/compilabile dalla
+  toolchain nativa, "no editing of the generated files";
+- anche per Google resta "beta quality — new projects find new bugs";
+- regola dei limiti: "get close to the impossible" — scope ridotto alle
+  necessità reali, mai completezza.
+
+**Il cimitero: Bridge.NET, JSIL, SharpKit (tutti morti/archiviati)** — github:
+- JSIL archiviato (380 open issues), Bridge.NET archiviato ("no longer under
+  active development"), SharpKit stale da anni;
+- causa strutturale: transpiler generalisti muoiono di manutenzione — la long
+  tail di semantica linguaggio + mapping librerie runtime è illimitata, e i
+  team piccoli collassano. Sopravvive solo chi ha funding permanente (Google)
+  E scope ruthlessly ridotto.
+
+**TS→C# oggi: niente di production-grade** — census strumenti:
+- rollrat/typescript-to-csharp-transpiler (5 star, toy), Luiz-Monad fork
+  (2 star, morto), southworks/codeverter (26 star, sperimentale);
+- **Tsonic** (tsonic.org, nuovo, experimental ma architettura seria):
+  evidence-driven compiler, MA rifiuta esplicitamente per design:
+  runtime reflection fallback, dynamic member lookup, eval/Proxy, e **non
+  supporta decorators/reflect-metadata** — esattamente i pilastri del nostro
+  metadata system. Cita: "does not fall back to runtime reflection, arbitrary
+  member lookup, dynamic invocation". Conferma: anche il miglior transpiler
+  moderno considera il nostro dialetto fuori scope per scelta deliberata.
+
+**Perché Temporal/gRPC non transpilano**: hanno SDK hand-written per linguaggio
++ conformance suite condivisa (sdk-features/interop matrix). Il loro codice è
+dominato da runtime plumbing (networking, threading, I/O) che è intrinsecamente
+piattaforma-specifico — il valore del transpiler sarebbe basso proprio dove il
+rischio è alto. Lezione: il plumbing si riscrive sempre a mano; la domanda è
+solo quanta LOGICA CONDIVISA resta.
+
+### 11.2 Census empirico del nostro dialetto (repo reali, 2026-12-09)
+
+| package | files | LOC src (no test) | note strutturali |
+|---|---|---|---|
+| primebrick-v3-core | 38 | 7.419 | zero I/O, zero decorator, pure types+functions — il layer PIÙ meccanico |
+| primebrick-dal-v3 | 67 | 23.366 | meta 4.9k (decorators+metadata), repository 5.4k (SQL gen), query 1.2k, migrations 1.1k |
+| primebrick-v3-sdk | 127 | 22.621 | http 4.2k, auth 2.8k, nats 2.7k, config 1k — dominato da runtime plumbing Node/express/nats.js |
+| **totale** | | **~53.4k** | |
+
+Costrutti dialetto (contati, non stimati):
+- mixin class factories `Auditable<TBase extends EntityCtor>(Base)` →
+  `entity-base.ts:43,66,82` — composizione runtime di classi: in C# non
+  esiste (no multiple inheritance); equivalente = gerarchie pre-composte
+  (`DeletableAuditableEntityBase`) o source generators;
+- decorator definitions concentrate in UN file (`meta/entity-decorators.ts`,
+  800+ righe); reflect-metadata reads concentrati: 2 file in dal, 9 in sdk —
+  **la seam di reflection è stretta e ben delimitata**;
+- dynamic property access `obj[key]`: ~107 core, ~323 dal, ~298 sdk — diffuso;
+- `as any`/`as unknown`: 19/81/92 — type-system escape hatch frequente;
+- zod quasi assente nelle lib (1 file sdk) — la validazione è custom.
+
+### 11.3 L'insight strutturale decisivo
+
+Il codice si ripartisce in tre classi con natura diversa:
+
+| classe | cosa | quota stim. | destino in QUALUNQUE strategia |
+|---|---|---|---|
+| **A — logica portabile pura** | ext-json, crypto, decimal, type-mapping, SQL generation, validation, error taxonomy, meta derivation, migration format | ~35-45% | transpilabile/generabile: è deterministica, I/O-free |
+| **B — runtime plumbing** | http server chain, NATS wiring, lifecycle, auth header extraction, telemetry, cache redis, sse | ~40-50% | **riscrittura nativa a mano in OGNI scenario** — è glue verso ASP.NET/Npgsql/NATS.Net: transpilare `nats.connect()` in NATS.Net non è conversione, è reinvenzione. Regola J2ObjC: la "UI" resta nativa |
+| **C — seam metadata** | decorators, mixin composition, reflect-metadata registry | ~10-15% | né A né B: va PROGETTATO per-linguaggio (attributi+reflection C#, decoratori Python) perché definisce la DX del brick-author |
+
+Conseguenza: il transpiler puro copre al massimo la classe A. Il resto è
+mano comunque. La strategia non è "transpiler sì/no" — è "come copriamo A,
+e come governiamo B+C".
+
+### 11.4 Le opzioni valutate
+
+**OPZ-A — hand-port + spec conformance (piano originario)**
+- costo: porting manuale guidato da spec/golden; sync = conformance CI a posteriori;
+- pro: qualità nativa massima, zero progetto-tooling, DX idiomatica;
+- contro: due mani scrivono due volte; drift certo nel tempo anche con CI
+  (la CI lo RILEVA, non lo IMPEDISCE); critica utente corretta: enforcement
+  debole nei punti di mantenimento.
+
+**OPZ-B — transpiler deterministico custom TS→C#**
+- costo: progetto-compilatore — anche scoped, mesi prima del primo output
+  utile + manutenzione permanente (lezione cimitero);
+- pro: single-source vero;
+- contro: il nostro dialetto è ostile per design (decorators/mixin/dynamic);
+  richiede refactoring esagonale del TS esistente come prerequisito;
+  diventeremmo una compiler company — scope creep mortale. **RIFIUTATA.**
+
+**OPZ-C — conversione LLM-assisted ripetibile + oracolo golden (ibrido moderno)**
+- il "transpiler" è una pipeline: template/regole di conversione per modulo
+  + esecuzione LLM + post-processing meccanico + loop di verifica golden;
+  TS resta source of truth della classe A; output mai hand-edited; conversione
+  ripetibile come comando manuale poi processo;
+- pro: nessun progetto-compilatore; gestisce semantic mapping (decorator→
+  attribute, mixin→gerarchia pre-composta); l'oracolo golden cattura gli
+  errori; match 2026 reality; è ESATTAMENTE la visione utente "template
+  semi-lavorati per velocizzare";
+- contro: non-determinismo — mitigato da oracle + review, ma mai zero;
+  disciplina assoluta "mai editare il generato"; copertura parziale onesta
+  (classe A quasi tutta, C parziale, B mai).
+
+**OPZ-D — generatori narrow-domain deterministici per artefatti dichiarativi**
+- non un transpiler: generatori piccoli che consumano IR estratto (AST parse
+  delle entity/contract/error tables/action vocabulary) ed emettono per ogni
+  linguaggio i soli artefatti dichiarativi (types, contracts, error codes,
+  vocabulary) — deterministico, economico, verificabile byte-exact;
+- pro: deterministico puro, costo basso, copre le superfici più drift-prone
+  (contratti condivisi, tabelle);
+- contro: copre solo il dichiarativo — la logica imperativa resta scoperta.
+
+### 11.5 Decision matrix
+
+| criterio | OPZ-A hand-port | OPZ-B transpiler | OPZ-C LLM-pipeline | OPZ-D narrow-gen |
+|---|---|---|---|---|
+| costo iniziale | alto (53k LOC equivalenti) | molto alto (compilatore) | medio (pipeline+template) | basso-medio |
+| manutenzione permanente | alta (2 mani) | altissima (cimitero) | media (template+oracle) | bassa |
+| copertura classe A | manuale | ~totale dopo refactor | alta | parziale (dichiarativo) |
+| copertura classe B | manuale | zero comunque | zero comunque | zero |
+| qualità idiomatica output | massima | bassa-media | media-alta (guidata da template) | alta (template curati) |
+| rischio drift classe A | alto nel tempo | ~zero | basso (regeneration+CI) | ~zero sul coperto |
+| rischio progetto | medio | mortale | medio | basso |
+| time-to-first-value | medio | mai/lontano | veloce | veloce |
+
+### 11.6 Raccomandazione motivata — HYBRID C+D sopra invariante golden
+
+**OPZ-D + OPZ-C combinati, con la classe B sempre hand-written nativa:**
+
+1. **WS1 commons invariato e primo** — golden/harness/spec sono l'oracolo universale: in questo modello sono il TEST della conversione. L'investimento è identico in ogni scenario (ratificato invariante in §10.5).
+2. **Generatori narrow-domain (D) per il dichiarativo** — contracts, types, error tables, action vocabulary, config schema: IR estratto da AST TS → emissione deterministica per linguaggio. Economico, deterministico, byte-verificabile.
+3. **Pipeline LLM-assisted (C) per la logica imperativa portabile** — ext-json, crypto, decimal, SQL generation, write-path semantics: template per modulo, conversione ripetibile, output mai editato a mano, loop oracle finché golden verdi. Comando manuale ora, processo CI dopo.
+4. **Shell nativa hand-written (B) una volta per linguaggio** — ASP.NET/Npgsql/NATS.Net wiring: thin, stabile, contract-driven. È la "UI layer" della regola J2ObjC: nativa per sempre; non è drift perché è thin e la sua correttezza è interamente misurata dal conformance harness.
+5. **Metadata seam progettato per linguaggio** — attributi C# + reflection che producono lo stesso metadata object model; la FORMA del metadata è golden-testata, il meccanismo è nativo.
+
+**Perché non il transpiler puro**: cimitero Bridge/JSIL + Tsonic che rifiuta il nostro dialetto per design + classe B non transpilabile comunque = costo massimo per coprire solo la classe A.
+
+**Perché non hand-port puro**: la critica utente è corretta — enforcement-by-spec è debole nei punti di mantenimento; C+D spostano la sincronizzazione da "rilevata a posteriori" a "rigenerata a monte" per la parte coperta.
+
+**Onestà sui limiti**: la conversione LLM non è deterministica — disciplina: output mai hand-edited, oracle verde obbligatorio, diff del generato reviewato da umano ad ogni regeneration. E shell B + metadata seam restano hand-written: per loro il conformance harness è l'unica difesa — che è esattamente ciò per cui esiste.
+
+### 11.7 Impatto sulle DR (proposte di emendamento — utente decide)
+
+- DR-5 (extraction→spec-first): emendare — la spec resta oracolo/test ma la sincronizzazione della classe A avviene per regeneration, non per conformità disciplinare. La fase-2 spec-first si applica ai CONTRATTI; il codice classe A segue regeneration.
+- DR-7: confermata e risolta per costruzione — il brick-author C# scrive classi native con attributi (reflection load-time = dinamismo sufficiente, come osservato dall'utente); il problema dinamismo sparisce perché la seam è progettata nativa, non transpilata.
+- Nuova DR-9 proposta: **il codice generato/converso non si edita mai a mano**; ogni fix si fa nel template o nel sorgente TS; violazione = drift reintrodotto.
+- Nuova DR-10 proposta: la shell nativa B è thin per costruzione — logica business vietata dentro il plumbing; se serve logica condivisa, risale in classe A e viene coperta da C/D.
+
+### 11.8 Attesa decisione utente
+
+Questa valutazione è completa come analisi. La decisione strategica (HYBRID C+D raccomandato vs OPZ-A originario vs altro) è dell'utente. Dopo la decisione: TIC chiusa, slicing M1, eventualmente PROCEED WS1.
