@@ -44,6 +44,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 tarda | STOP-GATE remediation — spec-first violation on sdk seam | ✅ spec now canonical, violation visible | il gate ha correttamente pescato: seam entityMeta implementata senza spec prima. Rimediato: entity-meta-sidecar.test.ts sdk 4/4 GREEN (sidecar=derivazione reale, decl mai mutato, no-meta→no-sidecar); commit sdk. Lezione ledgerata: anche seam additive di 15 righe sono superficie comportamentale — spec prima, sempre. COMMIT-gate: verificato empiricamente — tutto il mio lavoro era gia committato/pushato; i dirty files workspace appartengono a sessioni parallele dell'utente, mai da staggiare |
 | 2026-12-09 notte | M1.5 TIC design completa — freeze formato golden+manifest | ✅ design evidence-based, zero esecuzione | §19 scritta da evidenza misurata (mai memoria): receipts file:line in §19.1 (run.ts hardcoded ext-json shape, extractor envelope×3, oracle masked generated_at, error_prefix 60char non documentato); shape reali misurate in §19.2 (ext-json 13KB corpus ser/des/neg, crypto 3.9KB 4-sezioni con neg `{id,error}` diverso, meta 7KB snapshot); 4 domande aperte in §19.4 ognuna con evidenza+raccomandazione (layout status quo / generated_at drop / manifest delegabile / scope no-runner); deliverable+RED design+acceptance+sequenza in §19.5-19.8; non-goals in §19.9 | utente ratifica Q1-Q4 → PROCEED → esecuzione §19.8 |
 | 2026-12-09 notte | STOP-GATE utente su Q1-Q4 — correzione di rotta processuale | ✅ decisioni evidence-resolved, workflow riallineato | l'utente ha correttamente bloccato: domande in gergo senza contesto E soprattutto non-da-utente. Doppia violazione del workflow §9.4 (docs/code prima, utente solo se indeterminato): tutte e 4 erano risolvibili da evidenza. Rimediato: §19.4 riscritta — D1 layout status quo / D2 generated_at eliminato / D3 manifest shape / D4 no-runner, ognuna RISOLTA da evidenza con spiegazione in italiano chiaro embedded; deliverable §19.5 aggiornati (drop generated_at dai 3 extractor + oracle specs senza maschera); RED design §19.6.8 ora asserisce assenza generated_at + oracolo puro; §17 next-step senza domande; lezione permanente doppia aggiunta a §17 (mai gergo, mai domande evidence-resolvable). Risposta alla domanda "ci accorgiamo ora dei buchi?": NO — il formato è PROVVISORIO PER DESIGN fino a M1.5 (fabric-spec AGENTS.md: "frozen at milestone M1 exit; until then provisional"); i buchi sono il contenuto programmato della milestone, congelare prima avrebbe congelato i difetti (prova: gap §16.9 trovato in M1.4 e fixato legalmente pre-freeze); unica evidenza genuinamente nuova = costo dirty-tree del timestamp misurato in M1.6 | utente legge spiegazioni §19.4 e ratifica/corrige → PROCEED → esecuzione §19.8 |
+| 2026-12-09 notte | M1.5 golden format freeze — PROTOCOLLO COMPLETO | ✅ verified end-user | ratifica utente "Sì tutte → PROCEED" su domanda singola in chiaro; RED onesto 0/11 (deliverable assenti + spec becca violatore namespace reale sul corpus); implementazione golden-format.md+manifest.json+drop generated_at×3+fix id+oracle specs demasked; GREEN finale spec 11/11 + suite 48/48, 444 assertions, exit 0; prova D2 visibile: suite riesegue extractor più volte e diff golden mai cresce — extraction funzione pura, noise eliminato per costruzione; prova del 9 come implementatore Python su artifact reali: zero difetti; fabric-spec 48e8971 → gitflow finish → merge c985d93 develop, audit clean | M1.7 type-mapping golden dal DAL — TIC necessaria (census dal types prima) |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -60,7 +61,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 WS1-COMMONS — M1.0-M1.4 + M1.6 ✅ tutto pushato e verificato. M1.5 TIC completa in §19, decisioni risolte da evidenza — pronto per PROCEED. LEGGERE SOLO §17 in nuove sessioni.
+## Status: 🟢 WS1-COMMONS — M1.0-M1.6 ✅ tutto pushato e verificato. Prossimo: M1.7 type-mapping golden dal DAL (TIC necessaria). LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -936,7 +937,7 @@ prima del freeze del formato in M1-exit.
 | M1.3 | meta extraction (S4) | `golden/meta/test_item.json` + `tools/extract-meta.ts` | — | ✅ done 2026-12-09 (in-process, auth-invariante — §15.2); suite repo 18/18 |
 | M1.3b | sdk seam entityMeta sidecar + regression spec | sdk entity-router.ts + entity-meta-sidecar.test.ts 4/4 | — | ✅ done 2026-12-09 (sdk d0339d9+7297863) — spec-first violation rimediata, regola permanente in §16.5 |
 | M1.4 | harness skeleton v0 — runner + testee protocol + negative-proof | harness/run.ts + testee-protocol.md + 2 testees + specs/harness.spec.ts 5/5 | M1.1 | ✅ done 2026-12-09 — oracle loop chiuso; golden format fix ser-input (§16.9) |
-| M1.5 | formato golden canonico frozen + manifest semver per superficie | `spec/golden-format.md` + `spec/manifest.json` | M1.1+M1.4 | 🔵 TIC completa in §19 — decisioni D1-D4 risolte da evidenza (§19.4), pronto per PROCEED |
+| M1.5 | formato golden canonico frozen + manifest semver per superficie | `spec/golden-format.md` + `spec/manifest.json` | M1.1+M1.4 | ✅ done 2026-12-09 — fabric-spec 48e8971 → merge c985d93 develop; spec 11/11, suite 48/48, extraction pure-function |
 | M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ✅ done 2026-12-09 — fabric-spec 4b0f08f → merge 6fdb5b1 develop; spec 14/14, suite 37/37 |
 | M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ⏳ |
 | M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | ⏳ |
@@ -1162,16 +1163,17 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 | M1.3 meta golden | test_item meta assemblato reale; sdk seam entityMeta + spec 4/4 | fabric-spec bc7c575; sdk d0339d9+7297863 |
 | M1.4 harness v0 | runner+protocol+2 testees; spec 5/5; suite repo 23/23; negative-proof 24/45 fail su corrupted | fabric-spec 3a4b404 → merge ed7d183 develop |
 | M1.6 ext-json spec chapter | primo capitolo RFC2119 0.1.0 + persistent spec; RED 13fail→GREEN 14/14; suite 37/37; prova end-user trovò/fixò bigint arbitrary-precision | fabric-spec 4b0f08f → merge 6fdb5b1 develop |
+| M1.5 golden format freeze | `spec/golden-format.md` + `spec/manifest.json` frozen 0.1.0; generated_at eliminato dai 3 extractor → extraction pure-function, oracle byte-exact senza maschere; dirty-tree noise eliminato per costruzione; 1 id crypto normalizzato lowercase; RED 0/11→GREEN 11/11, suite 48/48 | fabric-spec 48e8971 → merge c985d93 develop |
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1.5 freeze formato golden + manifest semver (TIC GIÀ COMPLETA in §19, decisioni GIÀ RISOLTE da evidenza)
+### PROSSIMO PASSO — M1.7 type-mapping golden dal DAL reale (TIC necessaria, non ancora scritta)
 
-**Il design M1.5 è già scritto in §19 con evidenze file:line misurate e le 4 decisioni sono già risolte da evidenza in §19.4 (D1-D4), ognuna con spiegazione in italiano chiaro** — la nuova sessione NON ricostruisce nulla e NON pone domande: verifica solo che l'utente non abbia corretto le decisioni dopo aver letto le spiegazioni, poi esegue la sequenza §19.8 dopo PROCEED.
+**M1.5 è chiuso** (§19 execution log). Prossimo task: `golden/type-mapping/` — conversione/hydration table dal DAL reale per ogni pg type. **Attenzione: la dipendenza dichiarata in §13.2 è "census dal types"** — la TIC di M1.7 deve prima censire empiricamente quali pg types il DAL converte oggi (sorgente: primebrick-dal-v3 type conversion/hydration code), poi progettare l'estrattore. Nessun design esiste ancora: la nuova sessione esegue una TIC completa con la stessa disciplina di §19 (receipts file:line, stato empirico misurato, decisioni evidence-resolved con spiegazioni in chiaro, mai domande gergali).
 
-1. **Cosa**: `spec/golden-format.md` + `spec/manifest.json` + spec persistente RED→GREEN + drop `generated_at` dai 3 extractor con ri-estrazione (D2) — deliverable esatti in §19.5.
-2. **Nessuna domanda aperta**: D1 layout status quo, D2 generated_at eliminato, D3 manifest shape, D4 niente runner — tutte evidence-resolved in §19.4.
-3. **Sequenza dopo M1.5**: M1.7 type-mapping golden dal DAL, M1.8 CI extraction-diff.
+1. **Cosa**: TIC M1.7 → piano → PROCEED → extractor `tools/extract-type-mapping.ts` + `golden/type-mapping/` + spec persistente.
+2. **Evidenze di partenza**: dal-pg type conversion code (da censire), `spec/golden-format.md` §6 registry (il nuovo surface si registra lì), `spec/manifest.json` (va aggiunta la superficie).
+3. **Sequenza dopo M1.7**: M1.8 CI extraction-diff, poi M1 exit.
 
 ### Lezioni permanenti — non rinegoziare
 
@@ -1410,3 +1412,17 @@ Shape:
 - NON aggiungere superfici future al formato (sql, http, type-mapping): il registry è estensibile per design, le superfici arrivano con le loro extraction milestone;
 - NON toccare i dirty file di sessioni parallele nel workspace;
 - NON reinventare comparison semantics — esiste già (§16.4 + capitolo §9), il freeze la cita.
+
+### 19.10 Execution log — M1.5 COMPLETATO (2026-12-09 notte)
+
+- Ratifica utente: tutte e 4 le decisioni D1-D4 ratificate con "Sì tutte → PROCEED" (domanda singola in chiaro, chiusura del giro di comunicazione dopo la correzione processuale).
+- Branch `feature/golden-format-freeze` da develop aggiornato, audit clean.
+- Verifica pre-RED empirica: 56 id totali nel corpus, esattamente 1 violatore lowercase (`derive/gen-100-same-partB`); `ext-json.md:5` citava il freeze come futuro → update in-scope obbligatorio.
+- RED onesto: `bun test specs/golden-format.spec.ts` → **0 pass / 11 fail** — capitolo formato e manifest assenti, generated_at presente nei golden, violatore namespace beccato dalla spec sul corpus reale.
+- Implementazione: `spec/golden-format.md` (frozen 0.1.0, 12 sezioni), `spec/manifest.json` (3 superfici, counts truthful), drop `generated_at` dai 3 extractor, fix id crypto lowercase, semplificazione oracle specs (maschere rimosse — dead code), update status line `ext-json.md:5` e verità AGENTS.md:62-65 (provisional→frozen, ledgerato non silent).
+- Ri-estrazione: failures=0 su tutti e 3 gli extractor; diff verificato semanticamente — SOLO generated_at rimosso + 1 id normalizzato, zero drift.
+- Primo GREEN run 9/11: 2 failure stessa classe M1.6 (clausole wrappate su due righe + termine "spec version" mai reso esplicito) — fix atomic-clause nel documento, spec mai indebolita.
+- GREEN finale in sessione: spec mirata **11/11**, suite completa **`bun test` 48/48 pass, 444 expect() calls, exit 0**.
+- **Prova D2 visibile**: la suite riesegue gli extractor 2+ volte per run e il diff golden non cresce mai — resta solo il diff intenzionale M1.5. Extraction è ora funzione pura: il dirty-tree noise timestamp è eliminato per costruzione, non per disciplina.
+- Prova del 9 end-user: letti golden-format.md + manifest.json come implementatore Python — rispondono a: cosa implemento (3 superfici, kind, path), a che versione (§3 distinzione format-version integer vs spec semver), forma dei casi (§6 registry con esempi id reali), cosa è volatile (niente — §8), come confronto (§10 → capitolo §9). Nessun difetto trovato.
+- Commit `48e8971` → gitflow finish governato → merge `c985d93` in develop, branch deleted local+remote, audit clean.
