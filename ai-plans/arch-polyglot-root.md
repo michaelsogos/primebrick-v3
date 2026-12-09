@@ -35,6 +35,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 sera | handoff consolidato §10 scritto — la prossima sessione parte da lì | ✅ done | DR ratificate tabellate in §10.1, FAQ chiuse in §10.2, proposta transpiler con valutazione preliminare in §10.3, prossimo passo esatto in 4 step in §10.4, vincoli invarianti in §10.5 | sessione fresca: eseguire §10.4 step 1→4, nient'altro |
 | 2026-12-09 tarda | TIC step 1-3 eseguiti: ricerca transpiler + census dialetto + decision matrix | ✅ empirico | §11: J2ObjC alive-scoped, Bridge/JSIL/SharpKit morti di manutenzione, TS→C# niente production-grade (Tsonic rifiuta decorators/reflection per design); census: 53.4k LOC, seam reflection stretta, classi A/B/C ripartite; raccomandazione HYBRID C+D; DR-9/DR-10 proposte | decisione utente strategia → poi TIC chiusa |
 | 2026-12-09 notte | raffinamento utente AST-skeleton validato da ricerca e ratificato | ✅ evidence-backed | §12: MoProCo/HAMEL/C2RustXW/EMF confermano il pattern; pipeline unificata 5 stage 3 tier; LLM confinato a fragments (mai struttura); DR-11 proposta | utente ratifica §12 → TIC root chiusa → slicing M1 |
+| 2026-12-09 notte | TIC root chiusa per ratifica; extraction spike ext-json eseguita | ✅ primo artefatto reale | 45 vettori (20ser/15des/10neg) da codec reference vero, roundtrip stabili, contract-critical behaviors verificati byte-exact; M1 slicing §13 scritto; dev stack verificato live | M1.2 crypto extraction; utente crea repo spec |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -51,7 +52,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟠 WIP — TIC IN CORSO / LEGGERE §10 SESSION HANDOFF PER PRIMO: tutte le decisioni ratificate, FAQ chiuse, e il prossimo passo esatto (valutazione transpiler → decisione utente → chiusura TIC). Zero implementazione avvenuta.
+## Status: 🟢 TIC root CHIUSA (ratifica utente 2026-12-09 "ottimo, procedi" su §12) — WS1-COMMONS in esecuzione: M1 slicing in §13. Prima extraction spike ext-json ✅ 45 vettori reali. LEGGERE §10+§13 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -883,3 +884,53 @@ STAGE 5 — GATES:      dotnet build (compiler validation loop) + golden oracle
 Strategia chiusa salvo veto utente su questo raffinamento scritto. Restano
 aperte SOLO: slicing M1 dettagliato + design pipeline (scope TIC WS1 dopo
 PROCEED). La TIC di programma root può chiudersi con la ratifica di §12.
+
+
+---
+
+## 13. WS1-M1 slicing dettagliato — extraction baseline (TIC chiusa, primo TOC slice)
+
+### 13.1 Evidenza già prodotta (2026-12-09 — primo artefatto reale del programma)
+
+**Extraction spike ext-json eseguita sul codec reference vero** — staging
+`D:\git\primebrick\fabric-spec-staging\` (fuori dai repo, in attesa del
+repo spec): `tools/extract-ext-json.ts` importa `primebrick-v3-core/src/ext-json.ts`
+e cattura `golden/ext-json/vectors.json`: **20 ser + 15 des + 10 neg = 45
+vettori, 0 failure, roundtrip stabili**. Comportamenti critici verificati
+byte-exact nel golden:
+- RFC7807 `status` resta number dentro problem-details, bigint altrove (shape-scoped exception);
+- `1e3` → `1000n`, `1.0` → `1n` (e-notation/decimal-point ints diventano bigint);
+- int huge exact `123456789012345678901234567890` via digit strings;
+- bigint serializzato bare number `{"v":9007199254740993}` — mai string-marker;
+- duplicate key rejected con errore posizionale `ext-json: duplicate key "a" @11`.
+Lezione di processo registrata: escaping annidato in sorgente si rompe nei
+layer di trasporto — le stringhe di test con escape si costruiscono
+programmaticamente (char codes), mai letterali a mano. Vale per tutti gli
+extractor futuri. Formato vettori: tagged descriptors `{"k":"bigint","v":"..."}`
+perché JSON non può portare bigint — decisione pragmatica documentata, rivedibile
+prima del freeze del formato in M1-exit.
+
+### 13.2 Task breakdown M1 (una riga per task)
+
+| # | task | deliverable | dipendenza | stato |
+|---|---|---|---|---|
+| M1.0 | **repo primebrick-fabric-spec creato dall'utente** (pubblico, MIT, vuoto) — staging corrente vi migra | repo vuoto con structure init | UTENTE | ⏳ notificato 2026-12-09 |
+| M1.1 | ext-json golden + extractor | ✅ staging fatto, migra nel repo | — | ✅ spike done |
+| M1.2 | crypto envelope golden (S8): key material finto → envelope bytes, sign/verify vectors, negative tampering | `golden/crypto/vectors.json` + `tools/extract-crypto.ts` | census path crypto in core/sdk | ⏳ prossimo |
+| M1.3 | meta extraction (S4): boot boilerplate dal dev stack live, GET /meta byte-capture per test_item | `golden/meta/test_item.json` + `tools/extract-meta.ts` | dev stack live (verificato: postgres/nats/redis/casdoor up, servizi 3003-3007 rispondono) | ⏳ |
+| M1.4 | harness skeleton v0: runner che consuma vectors.json contro un testee TS e produce verdict report — chiude il loop oracle sulla reference stessa | `harness/run.ts` + report | M1.1 | ⏳ |
+| M1.5 | formato golden canonico frozen (per-case files vs vectors.json tagged — decidere da evidenza M1.1) + manifest semver per superficie | `spec/golden-format.md` | M1.1+M1.4 | ⏳ |
+| M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ⏳ |
+| M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ⏳ |
+| M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | ⏳ |
+
+**Exit criteria M1**: oracle loop chiuso su TS (M1.4 verde), golden S1+S8+S4
+committati, formato frozen (M1.5), spec chapter ext-json pubblicato. Solo dopo
+M1 si apre il discorso testee Python/C# (M2/M3).
+
+### 13.3 Notifica dipendenza utente
+
+Per DR-4 il repo lo crea l'utente. Richiesta notificata 2026-12-09:
+**creare repo pubblico `primebrick-fabric-spec` (MIT, vuoto, niente template)** —
+lo staging `fabric-spec-staging` vi migra in un'unica PR iniziale. Nel frattempo
+l'estrazione prosegue in staging senza blocco.
