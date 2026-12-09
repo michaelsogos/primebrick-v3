@@ -36,7 +36,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-09 TIC | OFL Inter RFN check | ✅ no Reserved Font Name declared | `@fontsource-variable/inter/LICENSE` line 1 — bare copyright, no RFN suffix | embedding conditions are the standard OFL ones |
 | 2026-12-09 TIC | gitflow audit workspace | ✅ clean, branch `feature/nav-virtual-groups-red-specs` | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` | — |
 
-## Status: ⚪ TODO — Plan date: 2026-12-09 / TIC complete, awaiting PROCEED + user decisions D1-D6
+## Status: ⚪ TODO — Plan date: 2026-12-09 / TIC complete, decisions D1-D6 TAKEN (Part F), UX design approved-pending in Part G — awaiting PROCEED
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -52,7 +52,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 10 | npm tarball NOTICE for sdk/dal/ui/core/decimal if decision D4 says yes | ⏳ not done | — | analysis in Part B.7 says informational-only need |
 | 11 | Enforcement gate: staleness check in check-standards/CI + policy gate on UNKNOWN licenses | ⏳ not done | — | second net per enforcement doctrine |
 | 12 | Spec GREEN executed in session + prova del 9 end-user per artifact (inspect real docker image content / real browser-served file) | ⏳ not done | — | acceptance criteria Part E |
-| 13 | Ledger + governed commits + push per repo touched | ⏳ not done | — | — |
+| 13 | FE shell licenses surface: `shell.licenseDetail` panel registration + Licenses accordion in VersionsPanel + attestation/index/link-rows rendering from `licensing-manifest.json` (design Part G) | ⏳ not done | — | user-directed UX, design approved-pending |
+| 14 | i18n `app.licenses.*` keys (FE fallback English-only per i18n doctrine) + data-testids per e2e-testid convention | ⏳ not done | — | — |
+| 15 | LICENSE MIT first-party files in primebrick-v3-docs + primebrick-v3-website (decision D5) | ⏳ not done | — | trivial but governed — own commit per repo |
+| 16 | Ledger + governed commits + push per repo touched | ⏳ not done | — | — |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -392,25 +395,147 @@ End-user-facing results the persistent specs must encode:
 
 ---
 
-## Part F — Open questions (user decides — never guess)
+## Part F — Decisions taken (user, 2026-12-09 — verbatim direction in chat)
 
-- **D1 — engine placement**: A) `primebrick-v3-sdk/tools/licensing/` (recommended,
-  follows gitflow.ts precedent) · B) published internal npm package · C) other.
-- **D2 — repo-root committed artifacts**: commit `THIRD-PARTY-NOTICES.md` +
-  `licenses/` at each repo root even where not strictly required? (recommended: yes
-  — user requirement "viaggiano insieme al codice").
-- **D3 — in-app licenses view**: expose notices inside the FE shell UI (e.g.
-  settings/about page reading the static artifact)? Recommended yes — cleanest
-  LGPL §4c answer and genuine user-facing transparency. If yes, scope expands to
-  a small UI feature (separate task row).
-- **D4 — npm tarball NOTICE**: include notices in the 5 published libs despite
-  no strict obligation? (best practice, near-zero cost).
-- **D5 — missing first-party LICENSE files**: add MIT LICENSE to
-  `primebrick-v3-docs` and `primebrick-v3-website`? (recommended yes — both are
-  part of the MIT-native product; workspace repo excluded as private meta-tooling).
-- **D6 — corresponding-source mirror**: host exact libvips/sharp-libvips source
-  tarballs in a PrimeBrick-owned location (belt-and-braces §6d), or rely on
-  upstream URLs with exact-version directions (standard practice, recommended)?
+- **D1 — engine placement**: **`primebrick-v3-sdk/tools/licensing/`** — ONE engine,
+  identical invocation in every repo ("la voglio uguale per tutti se possibile e in
+  tutti i repo"). The sdk/tools placement is accepted ON THE CONDITION that the
+  licensing data also gets the UI+FE surface — which D3 confirms, so the condition
+  is satisfied. Follows the verified `gitflow.ts`/`check-standards.ts` precedent.
+- **D2 — repo-root committed artifacts**: YES — pre-decided in the original brief:
+  artifacts are generated at build time, committed, travel with the code.
+- **D3 — in-app licenses view**: YES — user-directed UX shape: extend the EXISTING
+  sidebar version-badge → version sheet flow with a new "Licenses" accordion inside
+  `VersionsPanel`; the accordion shows an attestation mini-content + index; license
+  links open the license text in a SECOND STACKED SHEET (the sheet-host two-pane
+  stack, which the user explicitly cited as an existing well-done pattern).
+  Full design + empirical architecture evidence in Part G.
+- **D4 — npm tarball NOTICE**: YES — include in sdk/dal/ui/core/decimal tarballs.
+- **D5 — first-party LICENSE gaps**: YES — add MIT LICENSE to `primebrick-v3-docs`
+  and `primebrick-v3-website` (workspace excluded — private meta-tooling).
+- **D6 — corresponding source**: upstream directions at exact versions (GPLv3 §6d
+  mechanism) — no self-hosted mirror.
+
+---
+
+## Part G — UX/UI design: shell licenses surface (TIC, empirically grounded)
+
+### G.1 Architecture evidence (verified 2026-12-09, all file:line)
+
+| fact | evidence |
+|---|---|
+| Version badge in sidebar opens the versions sheet | `primebrick-fe-v3/src/lib/components/sidebar/SidebarVersionBadge.svelte` — `openSheet(n, {})` |
+| VersionsPanel renders 3 accordions today: `core`, `installed`, `system` | `primebrick-fe-v3/src/lib/shell/sheets/panels/VersionsPanel.svelte:104,249,367` — `Accordion.Root type="multiple"` already in use, `core` open by default |
+| Panel registry is a CLOSED union `SHEET_PANEL_IDS` | `primebrick-fe-v3/src/lib/shell/sheets/sheet-manager.svelte.ts:14-42` — new panels register here (governed extension point, enforcement doctrine) |
+| Two-sheet stack is a first-class mechanism | `sheet-manager.svelte.ts:55-61` — "Two-sheet stack (max 2 panes): when a sheet is already open… A stacked closeSheet pops the right pane and the left one slides back" — opened via `openSheet(id, params, { stack: true })` |
+| Panels are namespaced | `shell.*`, `entity.*`, `service.*`, `config.*` — licenses panels follow as `shell.licenses*` |
+
+### G.2 Interaction flow (end-user result)
+
+```
+SidebarVersionBadge.click
+  └─ openSheet('shell.versions')                       [existing]
+       └─ VersionsPanel — NEW 4th accordion "Licenses"  [value="licenses", initially CLOSED:
+                                                            core stays the open one]
+            ├─ attestation banner (compact, success-tone)
+            ├─ license-family index chips (family + count)
+            └─ license link-rows (one per license family actually present
+               in the artifact + one row for the full third-party notices)
+                    click row
+                      └─ openSheet('shell.licenseDetail', { license_id }, { stack: true })
+                           └─ right pane slides in over/beside versions sheet
+                                ├─ header: license family name + version
+                                ├─ "used by" section: packages of THIS artifact
+                                │   carrying that license (name@version list)
+                                ├─ full verbatim license text (scrollable, mono)
+                                ├─ source-directions block for copyleft families
+                                │   (LGPL/MPL/EPL: upstream URLs at exact versions)
+                                └─ back/close → pops right pane, versions sheet
+                                   slides back (built-in stack behavior)
+```
+
+### G.3 Anatomy sketch (what the user sees)
+
+```
+┌─ Versions sheet ─────────────────────────────────┐
+│ ⊞ Versions                                       │
+│ ▾ Core modules                                   │
+│   shell v3.x.x · backend v3.x.x · …              │
+│ ▸ Installed modules                              │
+│ ▸ System                                         │
+│ ▾ Licenses                        ← NEW          │
+│   ┌────────────────────────────────────────────┐ │
+│   │ ✓ Open source & redistributable            │ │
+│   │ PrimeBrick is MIT-licensed open source.    │ │
+│   │ NNN third-party components verified —      │ │
+│   │ all licenses permit use & redistribution.  │ │
+│   │ No copyleft contamination · build <date>   │ │
+│   └────────────────────────────────────────────┘ │
+│   [MIT ×154] [Apache-2.0 ×21] [BSD ×9] [OFL ×1]… │
+│   📄 MIT License                             ›   │
+│   📄 Apache License 2.0                      ›   │
+│   📄 GNU LGPL v3 (+ GPL v3 text)             ›   │
+│   📄 SIL Open Font License 1.1               ›   │
+│   📄 Eclipse Public License 2.0              ›   │
+│   ────────────────────────────────────────────   │
+│   📄 Full third-party notices (all packages) ›   │
+└──────────────────────────────────────────────────┘
+        click "GNU LGPL v3" →
+┌─ Versions sheet (dimmed left) ┬─ License detail (right pane) ──────┐
+│                               │ ← GNU LGPL v3.0                    │
+│                               │ Used by 3 components in this build:│
+│                               │  · sharp 0.35.5                    │
+│                               │  · @img/sharp-libvips-linux-x64 …  │
+│                               │  · libvips (nested binary) 8.18.x  │
+│                               │ ────────────────────────────────── │
+│                               │ [verbatim license text, scroll]    │
+│                               │ ────────────────────────────────── │
+│                               │ Source code (exact versions):      │
+│                               │  · github.com/libvips/libvips …    │
+│                               │  · github.com/lovell/sharp-libvips │
+└───────────────────────────────┴────────────────────────────────────┘
+```
+
+### G.4 Data flow — fully static, zero backend
+
+- Build time: the engine emits into `primebrick-fe-v3/static/licenses/`:
+  `licensing-manifest.json` (families, packages, versions, upstream URLs,
+  source-directions, attestation metadata) + one `<license-id>.txt` per family.
+  SvelteKit copies `static/` verbatim into the client output — the data is part
+  of the distributed browser artifact **by construction** (the same artifact the
+  legal texts must accompany — self-satisfying compliance).
+- Runtime: the accordion reads `licensing-manifest.json` via fetch (static asset,
+  cached, offline-safe); the detail sheet loads `<license-id>.txt` on demand.
+  No API, no auth, no backend involvement — works in every deployment shape.
+- **The attestation is true by construction**: the policy gate fails the build
+  if any UNKNOWN/GPL-family license exists, so a build that produced the manifest
+  is a build where the attestation holds. The banner text is rendered from
+  manifest counts, never hardcoded claims.
+
+### G.5 Contract details (governed conventions respected)
+
+- testids: `versions-accordion-licenses`, `licenses-attestation`,
+  `licenses-link-<license-id>`, `license-detail-*` — kebab-case purpose-driven per
+  `docs/ai/e2e-testid-convention.md`.
+- i18n: UI chrome strings under `app.licenses.*` — FE fallback English-only per
+  i18n doctrine (BE owns translations for everything else). License TEXTS are
+  verbatim legal documents — never translated, never localized.
+- Components: reuse `@primebrick/ui` Accordion (already in VersionsPanel),
+  Badge, DynamicIcon, SheetPanelLayout — zero new primitives except the small
+  `LicenseDetailPanel.svelte` + the accordion section inside `VersionsPanel`.
+- Panel registration: add `'shell.licenseDetail'` to `SHEET_PANEL_IDS` and wire
+  in `SheetHost.svelte` — the closed-registry extension point.
+- Styling: same row/badge/chip vocabulary already used in VersionsPanel
+  (`font-mono` version badges, muted rows, primary icons) — visual coherence
+  with the existing sheet is mandatory.
+
+### G.6 RED spec shape (persistent, first-write-final)
+
+E2E on the real dev stack: open version badge sheet → expand Licenses accordion
+→ attestation banner visible with truthful counts matching the committed manifest
+→ click LGPL row → stacked detail sheet opens showing license text + used-by list
++ source directions → close pops back to versions sheet. Unit-level: manifest
+schema validation spec (fixture-driven).
 
 ---
 
