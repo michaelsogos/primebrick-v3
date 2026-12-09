@@ -13,15 +13,15 @@ state and updates this file.
 
 | Icon | PR | Submitted | Author | Status | Last check | Notes |
 |------|----|-----------|--------|--------|------------|-------|
-| `trash-arrow-up` | [#5215](https://github.com/lucide-icons/lucide/pull/5215) | 2026-11-14 | michaelsogos | 🟡 open | 2026-12-09 | maintainer ALT-1 adopted and pushed `8c2b026c`; upstream lint-canonical serialization; maintainer thanked in comment `7566483156` |
+| `trash-arrow-up` | [#5215](https://github.com/lucide-icons/lucide/pull/5215) | 2026-11-14 | michaelsogos | 🟡 open | 2026-12-09 | maintainer ALT-1 adopted and pushed `8c2b026c`; upstream lint-canonical serialization; maintainer thanked in comment `7566483156`; slice-4 metadata curation pushed `7aa06a45` (+tag retrieve) with inline thread reply |
 | `table-dictionary` | [#5269](https://github.com/lucide-icons/lucide/pull/5269) | 2026-11-20 | michaelsogos | 🔴 closed-unmerged | 2026-12-09 | closed by karsa-mistmere: missing PR template, off-grid path (x10.5) — superseded by #5390 |
-| `table-dictionary` | [#5390](https://github.com/lucide-icons/lucide/pull/5390) | 2026-12-09 | michaelsogos | 🟡 open | 2026-12-09 | maintainer studio proposal adopted and pushed `0c409a50` (divider x9); maintainer thanked in comment `7566483550` |
-| `tables-dictionary` | [#5391](https://github.com/lucide-icons/lucide/pull/5391) | 2026-12-06 | michaelsogos | 🟡 open | 2026-12-09 | re-derived from corrected singular and pushed `1e1a3400`: exact 1/3 proportional scale, divider x12, canonical 1.732 occlusion arc; update noted in comment `7566483926` |
+| `table-dictionary` | [#5390](https://github.com/lucide-icons/lucide/pull/5390) | 2026-12-09 | michaelsogos | 🟡 open | 2026-12-09 | maintainer studio proposal adopted and pushed `0c409a50` (divider x9); maintainer thanked in comment `7566483550`; slice-4 metadata curation pushed `879db8ae` (+tags glossary, lexicon, mapping) with inline thread reply |
+| `tables-dictionary` | [#5391](https://github.com/lucide-icons/lucide/pull/5391) | 2026-12-06 | michaelsogos | 🟡 open | 2026-12-09 | re-derived from corrected singular and pushed `1e1a3400`: exact 1/3 proportional scale, divider x12, canonical 1.732 occlusion arc; update noted in comment `7566483926`; slice-4 metadata curation pushed `e815e094` (+tags taxonomy, glossary) with inline thread reply |
 | `list-dictionary` | [#5270](https://github.com/lucide-icons/lucide/pull/5270) | 2026-11-20 | michaelsogos | 🔴 closed-unmerged | 2026-12-06 | closed by karsa-mistmere: missing template, non-compliant name AND design — design fixed as L1 (4u centerline gaps = 2px visual); resubmission pending name decision |
 | `sequence-numeric-right` | [#5271](https://github.com/lucide-icons/lucide/pull/5271) | 2026-11-21 | michaelsogos | 🔴 closed-unmerged | 2026-12-06 | closed by karsa-mistmere: missing template + design guideline violations — superseded by #5392 |
-| `sequence-numeric-right` | [#5392](https://github.com/lucide-icons/lucide/pull/5392) | 2026-12-06 | michaelsogos | 🟡 open | 2026-12-06 | resubmission: exact optimizer-required path rewrites (geometry unchanged per user choice S-opt), compliant metadata, full current template |
+| `sequence-numeric-right` | [#5392](https://github.com/lucide-icons/lucide/pull/5392) | 2026-12-06 | michaelsogos | 🟡 open | 2026-12-06 | resubmission: exact optimizer-required path rewrites (geometry unchanged per user choice S-opt), compliant metadata, full current template; geometry no-change ratified at visual gate 2026-12-09 (slice 3); slice-4 metadata curation pushed `3ae1476f` (+tags numbering, enumeration, indexing) with inline thread replies on both bot threads |
 | `list-key-value` | [#5393](https://github.com/lucide-icons/lucide/pull/5393) | 2026-12-06 | michaelsogos | ⚫ closed-deprecated | 2026-12-06 | withdrawn same day: user deprecated the detached-rows concept — `table-dictionary` wins; icon removed from @primebrick/ui registry/docs/tests and fe-v3 wiring test; fork branch deleted |
-| `folder-box` | [#5400](https://github.com/lucide-icons/lucide/pull/5400) | 2026-12-07 | michaelsogos | 🟡 open | 2026-12-07 | bottom-right composite: folder + unscaled scan-box cube translated (+5,+4.5); upstream optimizer serialization applied before submission; targeted SVG/JSON/prettier/cspell/checkIcons gates green locally; PR title/icon-preview/triage checks green at creation |
+| `folder-box` | [#5400](https://github.com/lucide-icons/lucide/pull/5400) | 2026-12-07 | michaelsogos | 🟡 open | 2026-12-07 | bottom-right composite: folder + unscaled scan-box cube translated (+5,+4.5); upstream optimizer serialization applied before submission; targeted SVG/JSON/prettier/cspell/checkIcons gates green locally; PR title/icon-preview/triage checks green at creation; slice-4 metadata curation pushed `030468cd` (+tags isometric, cad, blueprint) with inline thread reply |
 
 ## Local assets
 
@@ -29,6 +29,7 @@ state and updates this file.
 - **Clone**: `primebrick-workspace/temp/lucide-fork` — gitignored scratch
   (re-clone if missing; the pushed branch `feat/trash-arrow-up` lives on the
   remote fork regardless)
+- **Metadata mirrors + spec**: `lucide-contrib/metadata/*.json` committed exact bytes on the PR branches after slice-4 curation; `lucide-contrib/metadata-spec.mjs` + `metadata-targets.mjs` pin the curated targets (run against the validation workspace)
 - **PR payloads**: `primebrick-workspace/temp/lucide-pr/` — the exact
   `*.svg` + `.json` + PR bodies submitted (`trash-arrow-up`, `table-dictionary`,
   `tables-dictionary`, `sequence-numeric-right`, `folder-box`)
