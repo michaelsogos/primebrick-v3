@@ -1129,3 +1129,14 @@ NOTA: la spec usa `traffic:{class:"exempt",exempt_reason:"capability spec"}` su 
 | piano linee 1067-1072 | implementation already present: form parsing, control write path, OAuthError mapping | si verifica/corregge ciò che esiste; niente duplicazione o redesign non autorizzato |
 | piano linee 1074-1081 | first mandatory step: read the 590 body; ordered hypotheses include missing SharedConfig/setup | il primo comando di test deve rendere visibile l'errore reale; niente fix guessing |
 | piano linee 1087-1092 | resume sequence: status, diagnose 590, green 8/8, suite+build+extract-docs, export OAuthError check, ledger+commit | questa è la sequenza operativa dichiarata del turno |
+
+## PRE-FLIGHT STOP — Turn 9a resume (2026-12-09)
+
+**Anomalia emersa prima degli edit implementativi**: `primebrick-v3-sdk` non è più nello stato esatto dell'handoff. Oltre ai due file attesi (`src/http/rpc-router.ts`, `src/http/__tests__/oauth-route-kinds.spec.ts`) esiste anche `tools/__tests__/licensing-engine.test.ts` (untracked, timestamp 16:45), una spec licensing RED persistente che importa `../licensing/engine`; la directory `tools/licensing` non esiste. La suite SDK completa fallirebbe quindi a import prima di validare il lavoro OAuth.
+
+**Evidenza empirica**:
+- `git status` SDK: `M src/http/rpc-router.ts`, `?? src/http/__tests__/oauth-route-kinds.spec.ts`, `?? tools/__tests__/licensing-engine.test.ts`
+- `tools/__tests__/licensing-engine.test.ts:1-16` dichiara il contratto licensing e importa `../licensing/engine`
+- `ls tools/licensing` → no such file or directory
+
+**Decisione utente (2026-12-09)**: "Stop finché licensing non è risolto". Conseguenza: Turn 9a NON prosegue; nessun test eseguito, nessun edit implementativo, nessun commit SDK. Il lavoro licensing parallelo deve essere completato/spostato/committato dal suo owner prima della ripresa. Alla ripresa: nuovo pre-flight, poi sequenza 9a già ledgered.
