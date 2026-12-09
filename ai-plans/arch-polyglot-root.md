@@ -37,6 +37,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 notte | raffinamento utente AST-skeleton validato da ricerca e ratificato | ✅ evidence-backed | §12: MoProCo/HAMEL/C2RustXW/EMF confermano il pattern; pipeline unificata 5 stage 3 tier; LLM confinato a fragments (mai struttura); DR-11 proposta | utente ratifica §12 → TIC root chiusa → slicing M1 |
 | 2026-12-09 notte | TIC root chiusa per ratifica; extraction spike ext-json eseguita | ✅ primo artefatto reale | 45 vettori (20ser/15des/10neg) da codec reference vero, roundtrip stabili, contract-critical behaviors verificati byte-exact; M1 slicing §13 scritto; dev stack verificato live | M1.2 crypto extraction; utente crea repo spec |
 | 2026-12-09 notte | M1.2 crypto extraction eseguita su reference reale | ✅ golden verificati | golden/crypto/vectors.json: 3 derivations HMAC deterministiche (32B, distinte per gen), 5 seal fixed-iv con openEnvelope reale che accetta e roundtrip exact, bigint in plaintext bare-number, 3 negative (tampered→INTEGRITY_VIOLATION, unknown-gen, wrong-key→VIOLATION); wire shape keys {data,enc,gen,iv} enc=1 | M1.3 meta extraction; utente crea repo spec |
+| 2026-12-09 notte | M1.0 repo activation — PROTOCOLLO COMPLETO (receipts→RED→impl→GREEN→prova9→ledger) | ✅ verified end-user | spec repo bootstrap: RED onesto 9fail/2pass → implementazione governance completa → GREEN 11/11; prova del 9 da agente nuovo: comandi documentati eseguiti verbatim (extractors rigenerano byte-identico, failure=0), enforcement negativo provato fisicamente (commit su develop → COMMIT BLOCKED MERGE-ONLY), audit clean; commit feature + push; staging migrato | gitflow finish + chiusura branch; M1.3 meta extraction prossimo |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -915,7 +916,7 @@ prima del freeze del formato in M1-exit.
 
 | # | task | deliverable | dipendenza | stato |
 |---|---|---|---|---|
-| M1.0 | **repo primebrick-fabric-spec creato dall'utente** (pubblico, MIT, vuoto) — staging corrente vi migra | repo vuoto con structure init | UTENTE | ⏳ notificato 2026-12-09 |
+| M1.0 | **repo primebrick-v3-fabric-spec creato dall'utente** (pubblico, MIT, vuoto) — staging corrente vi migra | repo vuoto con structure init | UTENTE | ⏳ notificato 2026-12-09 |
 | M1.1 | ext-json golden + extractor | ✅ staging fatto, migra nel repo | — | ✅ spike done |
 | M1.2 | crypto envelope golden (S8) | `golden/crypto/vectors.json` + `tools/extract-crypto.ts` | — | ✅ done staging 2026-12-09 |
 | M1.3 | meta extraction (S4): boot boilerplate dal dev stack live, GET /meta byte-capture per test_item | `golden/meta/test_item.json` + `tools/extract-meta.ts` | dev stack live (verificato: postgres/nats/redis/casdoor up, servizi 3003-3007 rispondono) | ⏳ |
@@ -935,3 +936,60 @@ Per DR-4 il repo lo crea l'utente. Richiesta notificata 2026-12-09:
 **creare repo pubblico `primebrick-fabric-spec` (MIT, vuoto, niente template)** —
 lo staging `fabric-spec-staging` vi migra in un'unica PR iniziale. Nel frattempo
 l'estrazione prosegue in staging senza blocco.
+
+---
+
+## 14. M1.0 — attivazione repo primebrick-v3-fabric-spec (2026-12-09 notte)
+
+### 14.1 Stato empirico verificato
+
+Repo creato dall'utente: `D:gitprimebrickprimebrick-v3-fabric-spec`, remote
+`github.com/michaelsogos/primebrick-v3-fabric-spec`, solo branch `main` con
+initial commit (LICENSE MIT), tree pulito. Nome reale = `primebrick-v3-fabric-spec`
+(il piano diceva `primebrick-fabric-spec` — tutte le reference si intendono aggiornate
+al nome reale).
+
+### 14.2 Doc receipts (doc:line — letti prima di agire)
+
+| doc:line | cosa prescrive | come si applica |
+|---|---|---|
+| dal docs/gitflow.md:1-8 | commit push immediato, sempre | ogni commit del repo pushato subito |
+| dal docs/gitflow.md:10-23 | chiusura branch SOLO via `bun ../primebrick-v3-sdk/tools/gitflow.ts finish` | bootstrap si chiude col tool governato |
+| dal docs/gitflow.md:34-42 | install-hooks wires core.hooksPath → primebrick-v3-sdk/tools/githooks; audit fallisce se manca | primo passo meccanico: install-hooks nel repo nuovo |
+| dal docs/gitflow.md:44-46 | main/develop merge-only, mai commit diretti | tutto il bootstrap su feature branch |
+| sdk tools/gitflow.ts:19-32 | invarianti audit: max 1 work branch, orphan=STOP, no unpushed, remote max main+develop+1 | spec verifica audit exit 0 |
+| sdk tools/gitflow.ts:34-38 | usage: audit / finish / install-hooks | interfaccia completa del tool |
+| sdk tools/githooks/pre-commit:1-15 | blocco fisico commit su main/develop (MERGE_HEAD esente) | enforcement gia esistente, solo da wirecare |
+| dal docs/ai/workflow.md (intero) | TIC/TOC, plan-first, ledger, empirical-or-nothing, tests-are-deliverables, doubt protocol | copiato verbatim — repo-neutral |
+| dal docs/ai/commit-verification.md:7-30 | commit ogni turno, typecheck+runtime prima, piano aggiornato prima del commit | copiato verbatim |
+| dal docs/ai/enforcement-over-verification.md:1-27 | enforcement a costruzione/lint, mai test come gate primario | copiato verbatim; goldens LF-enforced via .gitattributes (costruzione, non convenzione) |
+| dal docs/ai/temp-files.md, file-operations.md, always-check-rules-first.md | hygiene operativa agente | copiati verbatim |
+| dal docs/ai/package-versioning.md:8-20 | versioni fisse, mai range | copiato verbatim — package.json zero-dep ma la regola vale dal giorno zero |
+| dal docs/ai/dev-server.md:1-14 | variante library: no dev server, agente possiede lifecycle processi | adattato: spec-repo senza server, extraction tools own their runs |
+| workspace AGENTS.md | plan files in workspace, commit trailer format, enforcement-over-verification | trailer Devin su ogni commit |
+
+### 14.3 End-user risultato (chi è l utente: developer/agente che clona il repo)
+
+1. Clona → trova AGENTS.md che spiega cosa è il repo e come si lavora, coerente coi comandi reali.
+2. I golden artifact ci sono e gli extractor **rieseguiti rigenerano byte-identico** (oracle property).
+3. Gitflow enforcement fisico attivo: commit su main/develop rifiutato, audit verde.
+4. Le regole .devin/rules puntano a doc canonici esistenti — zero link rotti.
+
+### 14.4 RED spec design
+
+`specs/repo-governance.spec.ts` (bun test, persistente, canonica):
+- governance files esistono con sezioni obbligatorie (AGENTS.md: Documentation is the contract, commit cadence, GitFlow);
+- .devin/rules/* puntano a docs/ai esistenti (zero broken pointers);
+- golden/ext-json 45 vettori + golden/crypto presenti;
+- extractor ext-json+crypto rieseguiti → output byte-identico ai committati;
+- package.json senza range versions;
+- `gitflow audit` exit 0.
+
+### 14.5 Sequenza bootstrap (rispetta gitflow dal primo commit)
+
+1. git config gitflow standard (master→main, develop, prefixes, no-ff) + install-hooks
+2. develop da main, push; feature/repo-bootstrap da develop
+3. RED spec → run → rosso dimostrato
+4. implementazione: AGENTS.md, README, docs/, .devin/rules/, package.json (0.1.0 private, zero dep), .gitattributes (LF enforced — byte-fidelity golden per costruzione), .gitignore, migrazione staging→golden/+tools/
+5. GREEN + prova del 9 (rilettura da agente nuovo: seguire AGENTS.md letteralmente)
+6. commit+push, gitflow finish governato, audit finale
