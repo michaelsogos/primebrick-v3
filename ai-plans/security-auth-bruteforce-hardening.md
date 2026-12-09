@@ -119,10 +119,12 @@ Il contratto 7 originale ("metodo sbagliato → stesse risposte del pre-migrazio
 
 | 2026-12-08 | Turn 4 — slice S1 SDK traffic capability (PROCEED esplicito utente) | ✅ DONE (SDK commit `796f296`, pushed): `rate-limiter-flexible` pinned exactly `11.5.0`; RED reale iniziale (`Cannot find module ../traffic/rate-limit.js`, 0 test eseguiti) poi implementazione e GREEN in-session. La spec canonica copre i 13 contratti governati in 17 test eseguibili: `primebrick-v3-sdk/src/http/__tests__/traffic-rate-limit.spec.ts` — 17/17 green su HTTP+Redis reale; suite completa SDK 64/64 file, 776/776 test green; `check:standards` clean; `tsc` clean. Implementazione: dichiarazione/validation `traffic` in `rpc-router.ts:59,385-418`, lazy port + chain pre-auth + reward in `rpc-router.ts:489,516-577,700`, Redis dual-bucket/LUA escalation/DN3/config hot-reload in `src/http/traffic/rate-limit.ts:50,68-95,191-225,263-347`, config rows in `src/config/shared-config.ts:39-56`. Prova del 9 su artifact compilato `dist` + HTTP reale + Redis reale: account 401→429 `Retry-After:2`, IP 401→429 `Retry-After:1`, body 429 byte-identici (`internal_code:rate_limited`), malformed body 400→400→429. Docs SDK aggiornate (`rpc-router.mdx`, `cache-layer.mdx`, TypeDoc extraction/api-reference). Correzione importante emersa e risolta in-turn: DN2 non poteva essere implementato come divieto blanket su ogni `auth:"public"` senza `traffic`, perché la RED 9 richiede derivazione attiva; la validation finale distingue route body-capable credenziate (POST/PUT/PATCH/DELETE → `user_key` o `ip_only` obbligatorio) da route senza body (derivazione `auth-public` attiva IP-only). Altra correzione di scope: docs-pack provenance-sealed dichiarato `internal`, non `auth-public`. | file:line citati + output runtime della sessione | Turn 5 = slice S2 BE adapter + cheap-reads, awaiting explicit PROCEED |
 
-## Status: 🟠 WIP — Turn 4 DONE (slice S1 SDK traffic capability implemented + verified) — Turn 5 = slice S2 BE adapter + cheap-reads migration, awaiting explicit PROCEED
+## Status: 🟠 WIP — Fase 1 public auth COMPLETE through S5/Turn 9b — open debt censused; next execution row is user-selected from the ordered residual map below
 
 
-## ⏭️ NEXT SESSION — START HERE (cold-start kit, rewritten 2026-12-08 post-Turn-4 — self-sufficient)
+## ⏭️ HISTORICAL COLD-START — post-Turn-4 snapshot (superseded as current state; decision matrix remains normative)
+
+> ⚠️ **Do not use this section as the current next-step ledger.** It was written after Turn 4 and still contains the then-current Turn-5 instructions. The current state and residual ordering live in **§ POST-S5 REALIGNMENT — CURRENT TRUTH** below. The DECISION MATRIX remains valid where referenced.
 
 ### ⚠️ ZERO-DECISION RULE — read first
 
@@ -197,6 +199,63 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
+
+---
+
+## POST-S5 REALIGNMENT — CURRENT TRUTH (2026-12-09, user-directed)
+
+Questa sezione è lo stato corrente del piano. È stata scritta dopo una rilettura integrale richiesta dall'utente e **non introduce decisioni di prodotto nuove**: consolida ciò che è già implementato, ammette dove la pianificazione non era sufficientemente upfront e ordina il residuo dal più semplice al più complesso.
+
+### Stato verificato della Fase 1 — public auth surface COMPLETE
+
+| Turno | Scope | Esito verificato |
+|---|---|---|
+| T1-T2 | TIC empirico: census superficie P1-P25, classi di esenzione, boot BE, target factory SDK | completato |
+| decision rounds | E1-E7, DN1-DN3, Q1-Q5 | ratificato e congelato |
+| T3 | slicing S1-S5 + RED contract iniziali | completato, nessuna implementazione |
+| T4 / S1 | SDK traffic capability | ✅ SDK `796f296` |
+| T5 / S2 | BE adapter + cheap-reads | ✅ BE `f0b20cf` |
+| T6 / S3 | credentialed core | ✅ BE `ff0cead` |
+| T7 / S4 | welcome/otp + login-alert | ✅ BE `dfde348` |
+| T8 | boot-gate construction-time | ✅ BE `a340d4b` |
+| T9a | SDK OAuth capabilities: form body, control union, OAuth error format | ✅ SDK `f7217d7` + `d5148e6` |
+| T9b / S5 | BE OAuth/DCR migration | ✅ BE `28adcf7` |
+
+La superficie pubblica P1-P25 è quindi migrata/protetta oppure esentata esplicitamente (`health`). L'enforcement attivo resta volutamente limitato alla classe `auth-public`; `authed`/`internal`/`webhook` sono derivate ma non enforced.
+
+### Debolezza di pianificazione ammessa — da non ripetere
+
+La mappa iniziale S1-S5 era chiara a livello macro, ma **non abbastanza completa a livello prerequisiti**. Dentro S5 erano nascosti il supporto form-encoded RFC6749, l'OAuth error format, la control union per redirect/response e il boot-gate: per questo Turn 8 e Turn 9a sono emersi durante l'esecuzione. Il protocollo li ha gestiti con STOP/ledger, ma il percorso non era chiaro prima come avrebbe dovuto essere.
+
+Regola operativa conseguente per ogni residuo di questo piano:
+
+> nessuna row implementativa parte se il piano non contiene già la sua mini-mappa completa: prerequisiti, file target, decisioni chiuse, RED end-user, prova del 9 e stop conditions.
+
+### Residual execution map — dal più semplice al più complesso
+
+Ordine organizzativo proposto dopo il censimento; non è una ratifica di prodotto e non riapre decisioni congelate. Le row restano quelle della task table.
+
+| Ordine | Row | Tipo | Perché in questa posizione | Blocchi/decisioni |
+|---:|---|---|---|---|
+| 1 | 15 — ratifica `success_reward:false` | decisione formale | zero codice, chiude un conto aperto | serve verdict utente |
+| 2 | 12 — NON-FARE paste-filtering | docs piccola | deliverable isolato, chiude la domanda originale | nessuno |
+| 3 | 16 — token success-path live proof | verifica operativa | una prova una-tantum, niente design | richiede Casdoor reale; altrimenti rischio documentato |
+| 4 | 8 — indice `auth_events(ip_address,event_at)` | DB patch piccola | prerequisito tecnico della detection | nessuno; nuovo patch signed, mai edit shipped |
+| 5 | 11 — deployment hardening guide nginx/WAF | docs media | indipendente, ma più ampia della doc piccola | nessuno |
+| 6 | D1 — documentazione prodotto user-guide/NIS2 | docs grande | requisito verbatim utente; più costosa delle docs piccole ma prioritaria | nessuno — già ratificata |
+| 7 | 6 — detection job su `auth_events` | codice medio | dipende dall'indice row 8 e dal job-handler esistente | design dettagliato in TIC della slice |
+| 8 | 7 — security alerting admin | codice medio | completa la detection | **canale notifica da ratificare** prima di implementare |
+| 9 | 13+14+17 — Surface-2 TIC dedicato | analisi grande | census authed/internal/webhook, numeri, storage override, impatto us-v3 | numeri row 17 e storage E4 sono decisioni utente |
+| 10 | 13+14 — Surface-2 implementation slices | progetto grosso | solo dopo mappa TIC completa e ratifiche | non iniziare su assumption |
+| 11 | 9/10 — CAPTCHA + MFA enforcement | Fase 3 prodotto | decisioni di prodotto/policy, non semplici task tecnici | serve ratifica utente prima di qualunque implementazione |
+
+### Come usare questa mappa
+
+- L'utente sceglie la row del turno; l'agente non la deduce.
+- Ogni row implementativa riparte con DOC RECEIPTS e pre-flight fresco: `git status`, gitflow audit, hash/lettura dei file governanti, verifica collisioni con sessioni parallele.
+- Se una row richiede una decisione aperta, la decisione è il primo deliverable del turno; niente implementazione prima.
+- Se una row è troppo grande per un turno, il primo turno è TIC puro e produce la divisione in slice **prima** di qualsiasi RED/TOC.
+- Il cold-start storico sopra resta utile per la DECISION MATRIX, ma non per lo stato corrente.
 
 ---
 

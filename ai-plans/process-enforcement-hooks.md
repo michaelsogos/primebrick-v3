@@ -25,7 +25,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-11-27 | ls .devin root workspace | esiste con config.local.json, rules/, skills/ | `D:\git\primebrick\.devin` | hooks.v1.json va lì |
 | 2026-11-27 | grep hooks user config | zero hook configurati oggi | %APPDATA%\devin\config.json | partenza pulita |
 
-## Status: 🟠 WIP — Plan date: 2026-11-27 / tic completato, in attesa ratifica design
+## Status: 🟠 WIP — hooks implemented but not end-proven; scope extended 2026-12-09 to turn-planning workflow/template hardening
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -36,6 +36,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 5 | `hooks/stop-gate.mjs` — gate di fine turno | ✅ done | 2026-11-27 | unit-verificato block+pass |
 | 6 | Verifica empirica end-to-end: sessione reale, violazione provocata, gate che blocca | ⏳ not done | — | la prova del 9 del meccanismo stesso |
 | 7 | Doc utente in dev-guide workspace + commit/push | ⏳ not done | — | |
+| 8 | TIC turn-organization hardening — evidenze workflow/template/hooks + design proposto | ✅ done | 2026-12-09 | § TURN-ORGANIZATION HARDENING TIC sotto; scope extension user-directed |
+| 9 | Rafforzare `primebrick-workspace/ai-plans/_template.md` con turn map, current state, decision queue, collision guard | ⏳ not done | — | scrivere solo dopo ratifica del testo proposto; file governance-adjacent |
+| 10 | Emendare `docs/ai/workflow.md` shared e propagare ai governed repos | ⏳ not done | — | alto blast radius; prima risolvere drift FE/decimal e ratifica testo |
+| 11 | Allineare hook/stop-gate alla semantica ratificata | ⏳ not done | — | solo dopo rows 9-10: il meccanismo implementa la dottrina, mai il contrario |
+| 12 | Prova end-to-end del processo aggiornato su un task reale controllato | ⏳ not done | — | include row 6 se ancora aperta |
 
 ---
 
@@ -110,3 +115,97 @@ Q2. Il blocco "ai-plans mai toccato" vale anche per micro-edit? Proposta: sì,
     il ledger è sempre dovuto in presenza di impl — altrimenti il gate ha una scappatoia larga quanto il mondo.
 Q3. config in `.devin/hooks.v1.json` alla root workspace (condiviso da ogni
     sessione nel tree, discovery antenati) — ok?
+
+---
+
+## TURN-ORGANIZATION HARDENING TIC — 2026-12-09, user-directed
+
+### Evidenze empiriche raccolte
+
+1. **Failure mode reale nel piano security**: la mappa S1-S5 era chiara macro, ma S5 nascondeva prerequisiti (form body RFC6749, OAuth error format, control union, boot-gate). Turn 8/9a sono emersi durante l'esecuzione. Il problema non è lo STOP gestito: è che il percorso non era completo prima del TOC.
+2. **`ai-plans/_template.md` oggi** impone doc receipts, verification ledger e task table, ma non impone una mappa turno-per-turno con tipo turno, prerequisiti, decisioni, RED target, prova end-user e stato.
+3. **`docs/ai/workflow.md` oggi** impone TIC empirico, plan-first, ledger e zero discovery in TOC, ma non dice esplicitamente che il piano deve contenere una **TURN MAP upfront** separata dalla task table.
+4. **Drift governance già presente**: `primebrick-v3-docs/scripts/shared-files-manifest.json` dichiara `.devin/rules/workflow.md` e `docs/ai/workflow.md` `identical` across governed repos, ma il check locale trova varianti multiple: baseline BE/SDK/US/DAL/Core/UI, variante FE con sezioni E2E/dev-stack, variante `decimal` stale. Non è una semplice copia da propagare: prima va decisa la politica canonical-vs-variant.
+5. **Hook attuali**: lo stop-gate verifica meccanicamente spec-first, esecuzione spec, commit, piano aggiornato; non sa se il piano aggiornato è quello governante né se la turn map esiste/è coerente. Quindi il meccanismo è utile ma non copre la semantica di organizzazione a turni.
+6. **Parallel sessions**: l'utente ha dichiarato 5 sessioni aperte invisibili a questa. Ogni modifica governance multi-repo è alto rischio collisione e richiede testo ratificato + collision check, mai propagation opportunistica.
+
+### Design proposto — contratto minimo da ratificare
+
+#### A. Ogni piano deve avere una `## TURN MAP` prima del primo TOC
+
+Separata dalla task table:
+
+| turn | type | scope rows | prerequisites | decisions needed | RED target | end-user proof | status | commit |
+|---|---|---|---|---|---|---|---|---|
+
+- `type`: `TIC` / `DECISION` / `TOC` / `VERIFY` / `DOCS` / `GOVERNANCE`.
+- Una row implementativa senza turno `TOC` mappato è fuori scope.
+- Un turno `TOC` senza prerequisites/RED target/end-user proof non può partire.
+- La task table resta l'inventario degli outcome; la TURN MAP è la sequenza operativa.
+
+#### B. Un solo `## CURRENT STATE / NEXT TURN` canonico
+
+Niente cold-start multipli che restano indistinguibili dallo stato attuale. Le sezioni storiche possono restare, ma devono essere marcate `HISTORICAL` e mai contenere il next-step corrente. Header `## Status` e task table devono concordare; una divergenza blocca nuovo TOC finché non è riconciliata.
+
+#### C. `## DECISION QUEUE` obbligatoria quando esistono scelte utente
+
+| decision | blocks rows | status | ratified value | when |
+|---|---|---|---|---|
+
+Mai seppellire decisioni nella prosa. Una row implementativa dipendente da una decisione `open` non può entrare in TOC.
+
+#### D. Collision/parallel-session guard
+
+Ogni piano che tocca repo condivisi dichiara:
+
+- repo/path coinvolti;
+- file caldi noti;
+- sessioni parallele dichiarate dall'utente;
+- verifica `git status` + re-read/hash prima di edit;
+- regola: se il contenuto cambia rispetto alla lettura pre-edit, STOP e re-reconcile.
+
+#### E. TIC exit criteria espliciti
+
+TIC è chiuso solo quando per ogni TOC previsto esistono: census/prerequisiti, file target, pseudocodice o design, decisioni chiuse, RED target, prova end-user, stop conditions. Se non ci sono, il prossimo turno è TIC/DECISION, mai implementazione.
+
+#### F. Residual/open debt classification
+
+Ogni debito residuo va classificato come `code` / `docs` / `decision` / `verification` / `governance`, con dipendenze e complessità. Questo evita sia la sfilza indistinta sia l'ordine implicito inventato a code time.
+
+### Emendamento workflow proposto — headline, non testo finale
+
+Aggiungere a `docs/ai/workflow.md` una sezione normativa tipo:
+
+> **Turn-map-first — organization before execution.** Every governed plan must contain an upfront TURN MAP before the first TOC turn. The task table inventories outcomes; the turn map sequences execution. A TOC turn without declared prerequisites, closed decisions, RED target and end-user proof is not executable. Discovery of a missing prerequisite is a STOP back to TIC, never silent re-slicing at code time.
+
+E rafforzare plan-status:
+
+> stale header/current-state/task-table divergence blocks new TOC work until reconciled.
+
+### Emendamento template proposto — headline, non testo finale
+
+`ai-plans/_template.md` deve includere scaffold obbligatori:
+
+1. `## CURRENT STATE / NEXT TURN`
+2. `## TURN MAP`
+3. `## DECISION QUEUE`
+4. `## COLLISION SURFACE / PARALLEL SESSIONS`
+5. task table outcome inventory
+6. residual debt classification quando il piano chiude una fase ma non il progetto
+
+### Decisioni aperte da far decidere all'utente prima dell'implementazione governance
+
+1. **Canonical-vs-variant workflow**: la sezione FE su E2E/dev-stack deve entrare nel canonical shared workflow, restare variante FE dichiarata nel manifest, oppure spostarsi in doc FE-specifica?
+2. **decimal stale**: allineare al canonical completo o dichiarare profilo ridotto?
+3. **hook enforcement semantico**: vogliamo che lo stop-gate controlli anche presenza/coerenza minima di TURN MAP/CURRENT STATE/DECISION QUEUE, o resti solo su spec-first/GREEN/commit/ledger?
+4. **ordine implementativo governance**: prima `_template.md` (piccolo, workspace-only), poi workflow multi-repo, poi hook — proposto. Invertire solo per decisione esplicita.
+
+### Sequenza consigliata semplice→complesso dopo ratifica
+
+1. finalizzare testo template e aggiornare `_template.md` (workspace-only, blast radius basso);
+2. applicare il template a un piano pilota esistente senza riscrivere la storia (security o questo stesso piano);
+3. decidere canonical-vs-variant e allineare `docs/ai/workflow.md` nei governed repos in un turno coordinato unico;
+4. aggiornare il manifest/drift debt se la variante è legittima;
+5. solo alla fine modificare hook/stop-gate e dimostrare end-to-end il nuovo gate su un task reale.
+
+Questa è TIC/design, non implementazione. Nessun file workflow/template/hook è stato modificato in questo turno.
