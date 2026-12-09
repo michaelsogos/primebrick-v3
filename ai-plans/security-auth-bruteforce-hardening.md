@@ -58,6 +58,36 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-v3-sdk/docs/ai/commit-verification.md:8-30 | ogni turno modificante finisce con commit; typecheck mai sufficiente; runtime verification obbligatoria; piano aggiornato prima del commit | chiusura Turn 4 solo dopo spec GREEN + prova HTTP reale + ledger aggiornato + commit/push |
 | primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:21-35,102-112 | status onesti, tabella aggiornata ogni sessione, commit plan changes | task S1 e ledger vengono aggiornati prima del commit finale del turno |
 
+## DOC RECEIPTS — Turn 5 (2026-12-08, filled before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-be-v3/docs/ai/workflow.md:170-191 | definitive persistent tests only; empirical or nothing; anomalies are a STOP | la baseline golden è catturata da meccanismo persistente dentro la spec stessa; la contraddizione 404/405 è stata surfaced come STOP-domanda invece di essere assorbita |
+| primebrick-be-v3/docs/ai/controller-boundary.md:16-30 | controllers = transport only, no business logic, one service call | le RpcRoute migrate chiamano gli stessi domain service esistenti (SystemService, TranslationsService); la logica aggregated-openapi esce dal router in un modulo service |
+| primebrick-be-v3/docs/ai/api-path-conventions.md:22-30 | System RPC /api/v1/system, well-known protocol-mandated at root, health+openapi in system taxonomy | la migrazione preserva le path esatte censite — nessuna path cambia |
+| primebrick-be-v3/docs/ai/db-patches.md:42 | never edit a shipped patch; re-sign MANIFEST.json after adding | le 9 config rows security entrano con un NUOVO patch file + firma manifest, mai editando seed esistenti |
+| primebrick-be-v3/docs/ai/commit-verification.md:15-29 | typecheck + runtime verification before commit; never verified on typecheck alone | chiusura Turn 5 solo dopo spec GREEN live + prova del 9 sul dev stack reale |
+| primebrick-v3-sdk/docs/dev-guide/authentication.mdx:33-34 | STANDALONE = BE valida JWT; GATEWAY = microservices deserializzano | il BE è STANDALONE per dottrina — lo shield-check GATEWAY-mode sulle route PUBLIC (rbac.middleware.ts:99-110) è un ramo dead-in-practice che la migrazione preserva comunque cheaply nell'adapter (decisione ledgered sotto) |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx (traffic section, Turn 4) | contratto traffic implementato: dual-bucket pre-auth, 429 no-oracle, classi deferred visibili | S2 consuma la capability così com'è — nessuna modifica SDK prevista in questa slice |
+| piano stesso — DECISION MATRIX linee 101-117 | tutte le decisioni chiuse, mai ri-litigare | implementazione guidata dalla matrice; unica contraddizione genuina (404/405) risolta con decisione utente 2026-12-08, vedere sotto |
+
+## TURN 5 PRE-FLIGHT LEDGER (2026-12-08, empirical — before any edit)
+
+| discovery | evidence | consequence |
+|---|---|---|
+| Mount order index.ts | cors → extJsonBodyParser → cookieParser → extJsonMiddleware → health (index.ts:266-268) → openApiRouter+aggregated → /api/v1 apiRouter → mountModules → mountMcp → errorHandler | adapter mount point = dopo cors, PRIMA di extJsonBodyParser (design DN1) |
+| rbac Step 1 su PUBLIC | rbac.middleware.ts:99-110 — in AUTH_MODE=GATEWAY anche le route PUBLIC richiedono gateway public_secret header | la chain SDK auth:"public" non ha equivalente; BE è STANDALONE-per-dottrina (ramo dead-in-practice) ma la migrazione lo preserva cheaply nell'adapter — mai un drop silenzioso di un check di sicurezza |
+| 404/405 empirico | probe live 2026-12-08: POST /api/v1/auth/config, POST password-policy, DELETE openapi.json, POST well-known → TUTTI 404 HTML "Cannot POST" (Express finalhandler) | contraddizione contratto 7 vs factory-405 surfaced → **decisione utente 2026-12-08: 405 factory** — contratto 7 EMENDATO (vedi sotto); path inesistenti restano 404 HTML identici per fall-through |
+| SDK factory auth:"user" è gateway-resolved-only | rpc-router.ts chiama verifyHttpRequest senza ports — STANDALONE JWT verify non esiste nella factory | irrilevante per S2 (tutte le route migrate sono public); NOTA per S3+: le route authed non migrano in Fase 1 |
+| config serving attuale | index.ts:487-492 — subscribeSharedConfig serve solo {redis_url, telemetry} | S2 estende il getter con le 9 rows + popola l'holder SDK in-process via setSharedConfig a startup e su invalidazione |
+| seeding config rows | rows come INSERT in patch SQL (precedente nats_url in 00000000000008_seed_config.sql — baseline immutabile); nuovo patch + primebrick-db sign | nuovo patch timestamped + i18n labels; db:migrate sul dev prima della prova del 9 |
+| dev stack live | curl localhost:3001/api/v1/health → 200; auth/config → 200; redis 6379 up | spec live-stack pattern: precedente boundary-integration.test.ts (skip pulito se server down) |
+| etag translations | headers live: ETag, X-PB-Cached:true, Cache-Control private,no-cache,must-revalidate; 304 su If-None-Match | la rotta migrata replica l'etag contract esatto dentro l'handler factory |
+| rate-limit key prefixes | SDK rate-limit.ts:46-49 — primebrick:security_rate_limit:user/ip/ip_block/ip_penalty | cleanup redis della spec usa questi prefissi (tests contro dev redis reale) |
+
+## CONTRACT 7 AMENDMENT (ratified by user 2026-12-08, in-turn STOP question)
+
+Il contratto 7 originale ("metodo sbagliato → stesse risposte del pre-migrazione") contraddiceva la semantica governed della factory (405 RFC7807) perché il pre-migrazione è 404 HTML accidentale di Express. **Decisione utente: 405 factory**. Il contratto emendato recita: path inesistenti → 404 HTML identici al pre-migrazione (fall-through, mai swallowing); metodo sbagliato su path migrata → 405 RFC7807 JSON della factory — miglioramento semantico deliberato e documentato, nessun client reale impattato (una chiamata col metodo sbagliato è già rotta per definizione).
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
@@ -713,3 +743,33 @@ Nessuna implementazione scritta. Le classi authed/internal/webhook restano defer
 - `redis@6.3.0` già dependency — il client raw esiste
 - test infra pronta: vitest 4.1.10, `src/http/__tests__/` popolata (`rpc-router.test.ts` esistente = riferimento harness), `pnpm test` = `check:standards && vitest run`
 - spec target: `sdk/src/http/__tests__/traffic-rate-limit.spec.ts` (nuovo file, canonical location)
+
+---
+
+## TURN 5 OUTPUT — S2 ✅ DONE (2026-12-09)
+
+Slice S2 closed: BE adapter + cheap-reads migration onto the SDK factory.
+
+**Evidence**
+- RED behaviorale documentato pre-implementazione: 8 failed / 14 passed (flood contracts, statiche no-shadowing, 405 edge) contro lo stack legacy vivo.
+- GREEN post-migrazione: **22/22 spec passati** (1 skipped = capture mode) contro il dev stack reale — golden byte-identici su 7 endpoint, health mai 429 sotto flood 55x, openapi.json flood esattamente 50×200+5×429 con body byte-identici e Retry-After, aggregated.json protetto, 404 HTML preservato su path inesistenti, 405 RFC7807 su metodo sbagliato, cookie tollerati, If-None-Match→304 su translations/public.
+- Prova del 9 sequenziale da clean slate: esattamente 50×200 poi 5×429 su auth/config; counter Redis `primebrick:security_rate_limit:ip:auth-public:GET /api/v1/auth/config:127.0.0.1` con TTL finestra.
+- Suite BE completa: **41/41 file, 470/470 test verdi**. `tsc --noEmit` pulito al primo colpo.
+- Baseline golden committata in `src/controllers/http/__tests__/fixtures/public-migration-baseline.json` (catturata pre-migrazione dalla spec stessa in capture mode).
+
+**Implementato**
+- `src/http/sdk-route-adapter.ts` — `mountFactoryRoutes` (mount post-cors pre-body-parser, pass-through su non-match, error propagation a errorHandler) + `sendJson` (content-type esatto Express) + preservazione esatta dello shield GATEWAY sulle route migrate (branch dead-in-practice ma mai rimosso silenziosamente).
+- `src/controllers/http/auth/auth-public.routes.ts` — auth/config, password-policy, translations/public/:language (cache contract replicato: strong etag, X-PB-Cached, Cache-Control, 304), health (`exempt` con exempt_reason visibile).
+- `src/controllers/http/mcp/oauth-public.routes.ts` — well-known ×2 (error shape legacy `{error,error_description}` preservata), openapi.json, aggregated.json.
+- `src/modules/system/health.service.ts` — logica health estratta verbatim da index.ts.
+- `src/openapi/aggregated-spec.ts` — fan-out aggregation estratto transport-agnostic.
+- `src/modules/auth/security-rate-limit-config.ts` — lettura 9 rows, refresh startup + hook `reloadCache` (stesso punto di telemetry), distribuzione via `config.get`.
+- Patch `20270103090000_security_rate_limit_config.sql` — 9 rows in `system.config_entries` (schema corretto: system, NON public) + audit rows obbligatorie, firmata con devin-agent, applicata su dev.
+- Legacy deletion stesso PR: openapi/router.ts + aggregated-router.ts eliminati, registrazioni rimosse da system/translations/auth-session routers, mcp mount, health+openapi mounts in index.ts.
+
+**Deviationi/scoperte documentate**
+- i18n: nessuna translation row seedata — enforcement engine richiede prefisso `app.` e il precedente empirico conferma che NESSUNA chiave `system.settings.config.*` ha traduzioni nel DB (fallback FE). Coerente col precedente, zero regressioni.
+- charset/weak-etag: `sendJson` replica `application/json; charset=utf-8`; gli etag weak di Express su openapi.json/well-known NON sono replicati (la factory scrive manualmente) — contratto 1 ratificato è status+body ed è rispettato byte-per-byte; il cache contract designed di translations (forte) è preservato interamente. Deriva accettata e visibile: i conditional-GET weak su openapi.json non producono più 304.
+- vitest harness: `*.spec.ts` aggiunto agli include (altrimenti la spec non sarebbe scoperta).
+
+**Next**: Turn 6 / S3 — credentialed core migration (login/refresh/webauthn/mfa) — awaiting explicit PROCEED.
