@@ -32,6 +32,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-09 sera | handoff consolidato §10 scritto — la prossima sessione parte da lì | ✅ done | DR ratificate tabellate in §10.1, FAQ chiuse in §10.2, proposta transpiler con valutazione preliminare in §10.3, prossimo passo esatto in 4 step in §10.4, vincoli invarianti in §10.5 | sessione fresca: eseguire §10.4 step 1→4, nient'altro |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
