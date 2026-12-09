@@ -111,13 +111,33 @@ Every turn, in this order, NO EXCEPTIONS:
 | 15 | TIC-5 — rotation-safe schedule payload architecture | ✅ analysis complete | 2026-12-07 | All probes closed; fork B recommended; user decisions D1/D2/D3 pending; zero implementation. |
 | 16 | TOC-5a/5b/… — rotation-safe implementation slices | ⏳ not done | — | Rows intentionally undefined until TIC-5 completes; no guessing. |
 | 17 | TIC/TOC-6 — SDK nats-client defect cluster | ✅ DONE 2026-12-09 | sdk commit aa19d08 + us-v3 ab17754. (a) shadow removed + compare-and-delete release; (b) codec classifies malformed plaintext terminally — live-proven: garbage on jobs.duce forward lane terminally rejected exactly once, zero redelivery; (c) fire_attempts in result contract, recorder truthful, 1-based user semantics. Spec toc6-defect-cluster 5/5 GREEN after RED 4/5; SDK suite 779 passed (2 git-hook timeouts pass 18/18 isolated); recorder 21/21; tsc clean both repos. Live fire-attempt rows accrue naturally — none fired in the post-restart window, honest note |
-| 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ⏳ not done | — | (a) `sched-enum-*`/`audit-*` durable leak in `schedule-mechanism.ts:151` (durable-named enumeration consumers, delete swallowed in finally, hot-reload kills cleanup); (b) reconcile summary log line omits dead_owner bucket; (c) `nats-client.mdx` broader staleness doc drift. |
+| 18 | TIC/TOC-7 — consumer-litter hygiene + minor leftovers | ✅ DONE 2026-12-09 (except doc chapter → own row) | us-v3 a6addd0. (a) enumeration via stream-info — impossible-by-construction strong form; fossil sweep in reconcile, self-healing by design per user direction, two-phase after live-caught pagination bug; stream converged 303→6 live. (b) reconcile log reports dead-owner + fossils. (c) doc chapter moved to row 22 — substantial prose deliverable, not a fix tail |
 | 19 | Open decision — terminal dead-owner tombstones (fired/expired rows whose owner is deleted) | ⏳ user decision pending | — | TOC-3 deliberately dropped only non-terminal rows. Tombstones are inert history, but mirror doctrine says a row nobody can operate should not exist. User decides: drop them too (small reconcile extension) or accept as correct-by-design. |
 | 20 | Final closeout — full real-stack proof, docs sync, ledger reconciliation | ⏳ not done | — | **CAMPAIGN CLOSURE RULE (user mandate): the campaign is NOT closed until every debt row in this table is either ✅ done or explicitly depenned by user decision. Parked footnotes are forbidden — every discovered defect enters this table as a numbered row immediately.** |
 | 21 | TOC-8 — callable-catalog boot-order race | ✅ DONE 2026-12-08 | user direction (a) implemented: negative-lookup re-fetch, exactly one per lookup, no double/no loop — us-v3 commit 8e055ca. Spec catalog-negative-lookup 7/7 GREEN (heal/no-double/zero-cost-positive/cold-start-no-double/emit-symmetry); full suite 384 passed, only pre-existing nav-declaration artifacts fail; prova del 9 live: mapper-viewer lane spec GREEN on restarted job-handler with new code. Note: dev-hot reload crashed mid-edit-sequence (half-applied imports) — restarted via dev-stack.mjs, boot clean |
+| 22 | TOC-7c — jetstreamSubscribe chapter in nats-client.mdx | ⏳ not done | — | The entire durable-consumer machinery is undocumented: dedupe lease/DONE/compare-and-delete (TOC-6), terminal rejection classes (TOC-1/6b), exhaustion escalation (TOC-2), result contract fire_attempts (TOC-6c). Missing chapter, not stale lines — dedicated prose turn |
 
 ---
 
+
+### TOC-7 — execution turn (2026-12-09) — user direction: fix stream-info + self-healing fossil sweep
+
+**User decisions ratified verbatim:** "procedi con il fix e non è retroattivo? non pulirebbe in automatico anche le stale???" — answer shaped the design: the pure fix is NOT retroactive, BUT since post-fix no legitimate consumer can ever again be named `sched-enum-*`/`audit-*`, those names become proof-of-abandonment by construction; the periodic reconcile (already the hygiene net) sweeps them on sight — self-healing, idempotent, converges to zero forever. No retention policy: the factory is demolished, the sweep is transition cleanup.
+
+**Doc receipts this turn (doc:line):**
+- `primebrick-us-v3/job-handler/src/nats/schedule-mechanism.ts:149-176` — current enumeration implementation (durable leak)
+- `primebrick-us-v3/job-handler/src/services/schedule-service.ts:633` — reconcile calls listJobScheduleSubjects every pass
+- `primebrick-us-v3/job-handler/src/index.ts:118-123` — reconcile runs at boot AND periodically
+- `primebrick-us-v3/job-handler/src/__tests__/schedule-service.test.ts:40-58` — module-mock harness for schedule-mechanism (list/ensure/cancel/get fakes)
+- `primebrick-us-v3/job-handler/src/controllers/http/actions-route.ts:574` + `modules/jobs/jobs.service.ts:502` — the other two enumeration consumers (drift endpoint, write path)
+- live probe 2026-12-09: `jsm.streams.info("JOBS", { subjects_filter: "jobs.schedule.>" })` returned the same 11 subjects with ZERO consumer creation — the API is real on this server version
+- fossil names carry epoch millis in the name itself (`sched-enum-${Date.now()}`, `audit-${ts}`) — the age guard is free and exact
+
+**END-USER CONTRACT encoded RED before implementation:**
+1. enumeration returns exactly the live schedule subjects AND creates zero consumers (impossible-by-construction strong form)
+2. any `sched-enum-*`/`audit-*` consumer older than the guard is deleted by the reconcile sweep; a young one survives (transition-window safety); non-matching consumers are never touched
+3. the reconcile summary log line reports the dead_owner bucket
+4. post-fix enumeration repeatability: N enumerations in a row leave the consumer count unchanged
 
 ### TIC-7 — consumer-litter hygiene + minor leftovers — ✅ CLOSED 2026-12-09 (analysis only, zero implementation)
 
@@ -130,6 +150,10 @@ Every turn, in this order, NO EXCEPTIONS:
 **(c) nats-client.mdx drift — VERIFIED, and bigger than staleness: a missing chapter.** The doc covers connection/publish/subscribe/queue/hot-reload/req-reply/shared-config — and has NO section on `jetstreamSubscribe` at all. The entire durable-consumer machinery this campaign built is undocumented: dedupe lease semantics (DONE markers, TTL, compare-and-delete after TOC-6), terminal rejection classification (plaintext/integrity/key-unknown after TOC-1+TOC-6b), delivery-budget exhaustion escalation (TOC-2), result contract incl. fire_attempts (TOC-6c). Every shipped fix widened the doc gap.
 
 **TIC-7 conclusion:** all three claims true, freshly verified. (a) is a real continuous leak but cosmetic-metadata-class, not correctness; fix is small and mechanical once direction chosen. No user decision strictly required for (b)+(c) — restore-truth fixes; (a) implementation choice: ephemeral-vs-explicit-expiry is design-level, recommend ephemeral + best-effort delete. Cleanup of the 297 historical leaks is a separate question (one-shot deletion vs letting the fix prevent future ones only).
+
+### TOC-7 OUTCOME — ✅ DONE (2026-12-09T12:50Z)
+
+Wrapper complete. Spec RED 7/7 → implementation → GREEN 8/8 (the 8th is the live-caught regression contract). Prova del 9 executed against live NATS with the real shipped code: BEFORE 303 consumers (288 sched-enum + 9 audit fossils, 6 legit) → 3 real enumerations created ZERO consumers (delta 0, correctness unchanged: 11 subjects) → first sweep deleted 250 but live-proof CAUGHT a real bug: 47 survivors all older-than-guard — mutation-during-iteration over server-side offset pagination. Fixed two-phase collect-then-delete, regression contract encoded in spec, re-swept live: AFTER = exactly the 6 legitimate consumers, zero fossils. The periodic reconcile now self-heals the namespace forever (user direction ratified: not one-shot, self-cleaning by design). Honest note: service-level boot proof pending — the BE was down mid-turn (user mid-S4 work) so job-handler could not re-register; the reconcile wiring is spec-proven and the sweep codepath executed live is byte-identical to what the service runs.
 
 ## Part A — Current hypothesis space (not conclusions)
 
