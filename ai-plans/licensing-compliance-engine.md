@@ -79,6 +79,29 @@ closures; the closure-computation adapters (real pnpm-lock/pnpm-ls graph walk),
 license-text file extraction+emission, platform filtering, CLI file output, and
 per-repo integration (WS-B) are NOT started. No artifacts committed in product
 repos yet.
+
+### WS-A Turn 2 execution ledger (2026-12-09 — CLOSED)
+
+| step | result | evidence |
+|---|---|---|
+| format recon | ✅ lockfile v9 format verified empirically before spec: importer/link:/peer-suffix shapes, `os:[]/cpu:[]` in packages section, alias edge format `dep: realname@version` | lockfile reads @ lines 1-60, sharp entries, `@isaacs/cliui` alias block |
+| RED | ✅ honest RED: modules absent, import failure | first vitest run |
+| implementation | ✅ `tools/licensing/lockfile.ts` (parser+closure walker), `resolve.ts` (install index + meta extraction), `cli.ts` (orchestration+emission), `license-texts/` 20 canonical SPDX texts + PROVENANCE.md | sdk commit this turn |
+| spec GREEN | ✅ **26/26** (13 engine + 13 adapters) in-session | vitest run |
+| prova del 9 — REAL lockfile | ✅ end-user artifacts generated and inspected: `primebrick-be` 394 packages, `us-ai-docker` 86 packages — zero win32/darwin leakage, buffers provisional+exceljs chain correct, LGPL verbatim text (304 lines) emitted for foreign-platform binaries, relinking notice + GPLv3 §6d source directions present | temp output inspection (artifacts cleaned — WS-B owns repo placement) |
+| bugs caught BY the prova | ✅ 4 real bugs fixed in-turn: (1) `.pnpm` dir parsing split at first `_` breaking `string_decoder` (underscore names); (2) pnpm alias edges `string-width-cjs: string-width@4.2.3` unresolved; (3) `const` reassignment passing vitest but failing bun runtime (vitest≠typecheck evidence); (4) `/` in license ids (`MIT/X11`) filesystem-unsafe filename | session transcript |
+| type-fest election | ✅ real-lockfile gate caught `type-fest@0.20.2` dual `(MIT OR CC0-1.0)` — election added to overlay (governance working as designed) | overlay.ts |
+| AND-compound design fix | ✅ sharp binaries declare `Apache-2.0 AND LGPL-3.0-or-later` — text requirement is per-OPERAND, not compound-named file; carriers win for simple conclusions, canonical for compound operands | cli.ts operandsOf logic |
+| embedded canonical necessity | ✅ PROVEN empirically, not assumed: zero LGPL carriers anywhere in the workspace install tree — foreign-platform binaries can never carry their text on a Windows dev machine; gnu.org unreachable from this network, extraction via `spdx-license-list@6.9.0` (registry-verified provenance) | grep scan + PROVENANCE.md |
+| typecheck | ✅ `tsc --noEmit` silent | this session |
+
+**Turn 2 boundary (honest residue for Turn 3):** CLI is proven manually against
+the real lockfile for two artifacts. NOT done: wiring into repo build scripts
+(WS-B), per-repo artifact placement, FE/docs/website artifacts (browser closure
+rules — different artifact shape), npm tarball NOTICE integration, schema-validation
+spec rows, license-file-per-package copyright fidelity refinement (v1 emits one
+text per license id; per-package attribution lives in the notices document —
+legally sufficient, polishable).
 | 6 | Wire generation into BE build/deploy pipeline + copy notices into Docker image context | ⏳ not done | — | `scripts/deploy.mjs` integration per Part D |
 | 7 | Wire generation into the 6 US service Docker builds | ⏳ not done | — | same pattern as task 6 |
 | 8 | Wire generation into FE build; notices reachable in the distributed browser artifact | ⏳ not done | — | exact exposure mechanism = decision D3 |
