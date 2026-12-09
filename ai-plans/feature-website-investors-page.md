@@ -1097,3 +1097,59 @@ RED expectation pre-implementation: rows 2/3/5 fail (no modules, hardcoded EN ev
 | `astro check` | ⚠️ not run — pre-existing language-server crash already ledgered as debt in R2; unchanged infrastructure, not a regression signal | plan R2 ledger |
 
 Remaining campaign rows: **R3-T2** EN extraction of the 6 persona pages (pilot + ≤4 parallel subagents, mechanical only); **R3-T3+** IT persona pages then DE/ES/PT/FR waves, copy always agent-written. Git topology per user directive: everything stays on `feature/investors-rewrite-sources`, nothing merged/closed.
+
+## R3-T2 TOC — persona pages EN extraction ×6 (2026-12-09, user explicit `procedi`)
+
+### Doc receipts — written before acting
+
+| doc:line | what it says | how it applies to R3-T2 |
+|---|---|---|
+| `primebrick-v3-website/.devin/rules/workflow.md` (tic-toc) | re-read docs before TOC; persistent spec first-write; ledger before end | R3-T1 pattern validated this turn is replicated, not reinvented |
+| `primebrick-v3-website/.devin/rules/chunked-editing.md` | small edits; split large files; never hold whole large files in memory repeatedly | per-persona modules under `src/i18n/use-cases/pages/` — one file per persona, no monolith |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md` | prerendered static Astro; no new runtime architecture | extraction is data-only again |
+| repo spec convention (`specs/use-cases-i18n.spec.ts`) | live-HTTP end-user assertions; EN invariance vs frozen golden + structure rows | same contract shape extended ×6 persona pages |
+| user directives (this campaign) | copy authorship is agent-only; max 4 parallel subagents, mechanical work only; same feature branch, nothing closed | subagents extract EN byte-exact mechanically; zero translation in T2; all work on `feature/investors-rewrite-sources` |
+
+### R3-T2 architecture decision (fixed before RED)
+
+```
+src/i18n/use-cases/pages/<persona-key>.ts   — one module per persona page
+  exports: interface <Persona>PageCopy + const copy: LangCopy<Interface> = { en: {...} }
+```
+
+- EN-only this turn: modules carry ONLY the `en` entry; `it` arrives in R3-T3 written by the agent.
+- `pickLang` is exported from `src/i18n/use-cases/index.ts` and shared.
+- **Cross-persona references** (prev/next navigation cards) consume the shared `getPersonasCopy` — never duplicated inside page modules.
+- FAQ answers containing links keep the established `set:html` pattern (same as investors sources).
+- Meta title/description are copy too — extracted like everything else.
+
+### R3-T2 RED contract (specs/use-cases-personas-extraction.spec.ts)
+
+Per each of the 6 persona pages:
+1. **EN invariance**: rendered visible text identical to frozen pre-change golden (`specs/fixtures/persona-<key>-en-baseline.json`).
+2. **Structure**: page module exists with an `en` entry; the `.astro` no longer hardcodes probe literals (per-persona distinctive sentences).
+3. **Shared-source**: prev/next persona nav names come from `personas.ts` (asserted structurally on the page source: no duplicated hardcoded sibling-persona name+tagline pairs).
+
+RED expectation: structure rows fail ×6 (no modules), invariance rows pass trivially.
+
+### Execution plan this turn
+
+1. Golden capture ×6 BEFORE any edit (live dev server, same pipeline as T1).
+2. RED spec + RED run.
+3. Pilot extraction `visionary-entrepreneur` by the agent (most complex page: funding math, sources FAQ, playbook, quote) — fixes the pattern.
+4. ≤4 parallel subagents for mechanical byte-exact extraction of `cto`, `solution-architect`, `tech-leader`, `developer`; agent takes `soc-team` in parallel.
+5. Central verification: full spec GREEN, full suite, build.
+6. Browser prova del 9 (EN unchanged + spot structural sanity).
+7. Ledger + commit + push on the same feature branch.
+
+### R3-T2 execution outcome (2026-12-09 evening, same session)
+
+**✅ COMPLETE — extraction-only slice, zero user-visible change, verified end-to-end.**
+
+- Golden baselines frozen ×6 pre-change: visionary 225, cto 199, solution-architect 193, tech-leader 188, developer 214, soc-team 199 fragments.
+- RED onesto iniziale: 12 failed / 6 passed.
+- Pilot `visionary-entrepreneur` by main agent — INVARIANCE 225/225 first shot. Critical pitfall found+fixed: SVG card icons are invisible to text goldens; icons extracted as per-card `icon` fields rendered via `set:html` (8/8 restored after near-loss).
+- `soc-team` by main agent — 199/199. Subagents (≤4 parallel): cto 199/199, solution-architect 193/193, tech-leader 188/188, developer 214/214 — all INVARIANCE OK with anti-stale proofs.
+- Focused spec GREEN: **18/18**. Full suite: **230 passed / 8 skipped**. Build green. Browser: cto EN renders ROI grid (7 rows), risk matrix, auditor flow, 5 FAQ details, zero console errors; `/it/` correctly falls back to EN page copy (T3 pending) with Italian chrome.
+- Collateral fix: `specs/funding-footnotes.spec.ts` (R1 contract) migrated from `.astro` source-grep to live-rendered HTML assertions — the extraction made source-probing meaningless; live-render is a strictly stronger end-user contract. 28/28 green. Minor rendering fix: `text-right` conditional restored byte-exact on funding rows.
+- All six page modules created under `src/i18n/use-cases/pages/` + `common.ts`; `pickLang` exported from `index.ts`. Nothing merged/released — same feature branch, per directive.
