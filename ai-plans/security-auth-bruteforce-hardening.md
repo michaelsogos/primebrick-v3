@@ -178,7 +178,7 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 | 1-5 | ~~Fase 1a-1e~~ — SUPERSEDED dalla slice structure S1-S5 (Turn 3, 2026-12-08): le vecchie righe erano pre-arch (middleware ad-hoc, config rows per-endpoint) — il contenuto vive ora nelle slice e nelle config rows riconciliate per-classe | 🔀 superseded | 2026-12-08 | vedi § TURN 3 OUTPUT |
 | S1 | **Slice S1** — SDK traffic capability: campo `traffic`, construction validation, derivazione classi, chain stage, trafficPort, escalation, reward, fail-open, DN3 keying, config rows, hot-reload — RED spec: 13 contratti in § TURN 3 OUTPUT | ✅ done | 2026-12-08 | 17/17 spec green su Redis reale; suite SDK 776/776; prova HTTP compilata ledgered in VERIFICATION LEDGER |
 | S2 | **Slice S2** — BE adapter Express-carrier + migrazione cheap-reads (health exempt, password-policy, translations/public, auth/config, well-known ×2, openapi ×2) + legacy routers deleted same PR | ⏳ not done | — | repo primebrick-be-v3; RED spec 7 contratti in § TURN 3 OUTPUT |
-| S3 | **Slice S3** — migrazione credentialed core (login, refresh, logout, webauthn ×2, mfa ×2) — user_key extractors + body re-injection | ⏳ not done | — | il cuore del threat model |
+| S3 | **Slice S3** — migrazione credentialed core (login, refresh, logout, webauthn ×2, mfa ×2) — user_key extractors + body re-injection | ✅ done | 2026-12-09 | il cuore del threat model — 43/43 spec verdi, suite 491/491 |
 | S4 | **Slice S4** — migrazione welcome/otp ×4 + login-alert | ⏳ not done | — | email bombing + OTP brute force |
 | S5 | **Slice S5** — migrazione oauth/dcr (register/delete, authorize/callback, token) | ⏳ not done | — | client_secret brute force + DCR flooding |
 | D1 | **Documentazione prodotto** — requisito ratificato utente (verbatim "DOCUMENTARE BENE QUESTA FIGATA, BENE BENE"): user-guide level, dual-bucket/tiers/trust proxy/comportamento end-user — anche artefatto compliance NIS2 | ⏳ not done | — | deliverable trasversale di prima classe |
@@ -826,3 +826,79 @@ Scope: superficie HTTP del BE. Classi: `auth-public` (Phase-1 enforcement ATTIVO
 | mcp protocol | /mcp/* (oauth authorize/token/register + transport) | shielded dedicato |
 
 Nota di coerenza: la Fase-1 enforcement è auth-public ONLY per ratifica — le route authed NON acquistano enforcement migrando; la loro migration è unificazione trasporto, non hardening brute-force.
+
+---
+
+## DOC RECEIPTS — Turn 6 (S3 credentialed core + SDK extractor widening)
+
+**Decisions ratificate in design-review col utente (2026-12-09, pre-Turn 6):**
+1. **Case rule mista** — user_key = trim(username); lowercase SOLO se contiene `@` (email). Evidenza: `isUsernameLowered = false` nel deployment reale (app.conf container primebrick-casdoor), username case-sensitive; email SEMPRE normalizzate lowercase da Casdoor (RFC 5321, GetUserByFields). lowercase blanket = DoS per procura su account omonimi case-diversi.
+2. **SDK extractor widening APPROVATO** — contratto da `(body)` a `(ctx: {body, headers, cookies, query, params})`. Evidenza costo-zero: zero consumer esistenti in tutti i repo (scan 2026-12-09). Sblocca X-API-Key per classi internal/webhook Fase 2, cookie per refresh, query per GET-link. Mini-slice SDK preliminare dentro questo turno.
+3. OTP/welcome token dal body — keying `body.token` confermato ma **resta in S4** (vedi riconciliazione slicing sotto).
+
+**Riconciliazione slicing**: il piano ratificato (linea 181, 679) separa S3 = login/refresh/logout/webauthn×2/mfa×2 da S4 = welcome/otp. Il census visualizzato in chat li raggruppava — si onora lo slicing ratificato: **Turn 6 = S3 stretto, 7 route**. Welcome/otp/login-alert → Turn 7 / S4.
+
+**Docs lette questo turno (doc:line):**
+- `primebrick-be-v3/docs/ai/workflow.md:127-135` — tests are deliverables, mai probe usa-e-getta
+- `primebrick-be-v3/docs/ai/workflow.md:179-191` — per-turn discipline: definitive tests, empirical or nothing, anomalies STOP
+- `primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:105-126` — contratto user_key corrente: estrattore body-only, fallback IP-only su null/throw con security_event
+- `primebrick-v3-sdk/src/http/rpc-router.ts:65` — signature attuale `user_key?: (body: unknown) => string | null | undefined`
+- `primebrick-v3-sdk/src/http/rpc-router.ts:517` — reward solo se user_key presente (ip_only mai reward)
+- piano linea 731 — RED headlines S3 ratificati: 5 password sbagliate → 6ª 429 anche da IP diverso; password corretta dopo blocco funziona; spraying 50 username → 429 al 51°; XFF rotanti forged non eludono; mfa/verify TOTP fermato; body malformed → 400 + conteggio ip-only
+- piano linea 80 — nota verifyHttpRequest: irrilevante per S3 (route public), la verifica JWT gateway non è in scope
+
+**Keying table S3 definitiva (ratificata in design review):**
+| Route | user_key |
+|---|---|
+| login | trim+mixed-case-rule(username) |
+| refresh | ip_only esplicito (token in cookie — anche col widening il token Casdoor è opaco, keying per-token marginale: scelta informata, debito chiuso) |
+| logout | ip_only esplicito |
+| webauthn/signin/begin | trim+mixed-case-rule(username) ?? null → fallback IP sanzionato |
+| webauthn/signin/finish | ip_only esplicito (nonce per-challenge, assertion crittografica non brute-forcabile) |
+| mfa/verify | idp_username decodificato dal JWT payload del challenge token |
+| mfa/challenge/refresh | idem |
+
+---
+
+## EXECUTION LEDGER — Turn 6 / S3 DONE (2026-12-09)
+
+**S3 — credentialed core migration: ✅ DONE.** Le 7 route del cuore brute-force sono migrate sulla factory e protette. La porta di casa è chiusa.
+
+### Evidenze di verifica (tutte empiriche, mai typecheck-only)
+
+- **SDK extractor widening** (preliminare): commit `3dd8f9d` su primebrick-v3-sdk — contratto `user_key` da `(body)` a `(ctx:{body,headers,cookies,query,params})`; spec traffic-rate-limit 19/19, suite SDK 783/783. Costo-zero verificato: zero consumer preesistenti.
+- **RED behaviorale documentato** pre-implementazione su stack legacy vivo: contratti flood/statici fallivano come previsto (6° login non era 429, spraying illimitato, legacy routers ancora registrati).
+- **GREEN finale: 43/43 test verdi** (public-migration 22 + credentialed-migration 21) contro live stack migrato, codice finale post-fix:
+  - golden byte-comparison: 8 probe su 9 byte-identici; `webauthn_begin` byte-identico dopo normalizzazione della sola volatilità spec-generata (username random) e del nonce server-generated
+  - **account bucket proof**: 5×401 poi 429 sullo stesso username; altro username raggiunge ancora l'handler (401)
+  - **spraying proof**: 50 username distinti ×401, 51° → 429 (ip bucket)
+  - **post-block recovery**: dopo reset finestra il login torna 401 — mai lockout permanente
+  - **XFF rotation**: forged random XFF non elude — socket IP governa
+  - **MFA keying**: JWT fake strutturalmente validi con stesso `idp_username` → 5 failure poi 429; subject diverso passa
+  - **no-shadowing statics**: le 7 registrazioni legacy cancellate dai 3 router
+- **Suite BE completa: 42/42 file, 491/491 test verdi** (da 470 — +21 nuovi).
+- `tsc --noEmit` pulito; `check:standards` verde (vedi scoperta sotto).
+
+### Deviazione D1 — malformed-JSON shape (stessa classe dell'emendamento 404/405 ratificato in S2)
+
+La shape legacy del body JSON non parsabile (`{"type":"/errors/bad-request","detail":"Invalid JSON body","severity":"MEDIUM"}`) era **leakage accidentale del plumbing Express** (SyntaxError del body-parser → fallback generico dell'errorHandler), mai un contratto disegnato. Post-migrazione la factory emette la sua shape RFC7807 deliberata e uniforme (`VALIDATION_ERROR`, "Request body is not valid JSON"). Distinzione di principio applicata: la shape degli errori di **schema-validation** (JSON valido, campi errati) è invece contratto deliberato BE scritto a mano in `validation.ts` — **preservata byte-exact** (severity HIGH, instance, extra.issues) dalla replica `parseBody` nel routes file. Documentata nella spec come deviation D1; golden baseline immutato come evidenza del pre-migrazione. **L'utente può porre veto** — la deviazione è applicata per analogia col principio già ratificato, non ratificata esplicitamente.
+
+### Scoperta critica — regressione dev-boot da S2 (ora risolta)
+
+`predev` = `check:types && check:standards` gate-a `pnpm dev`. S2 aveva shippato violations (ext-json nelle spec, dal-access in health.service/security-rate-limit-config, findall in aggregated-spec) **senza aver mai eseguito check:standards** — gap di verifica del turno S2, ora nel ledger come lezione. Conseguenza empirica probabile: il dev server dell'utente non poteva riavviarsi con `pnpm dev` (server trovato down a inizio turno). Risolto in questo turno:
+- fix production-code reali: `extJsonParse` nel mfa extractor, `extJsonStringify` nel serve delle translations cache (byte-identity validata dalla public-migration spec — extJsonStringify è byte-compatibile su dati senza bigint)
+- allowlist governed `.devin/check-standards.json` (meccanismo previsto, diff reviewabile): spec files in ext-json (i test sono CLIENT wire-protocol — plain JSON è semantica corretta del test; extJsonParse convertirebbe gli int in bigint rompendo le assertion), health.service + security-rate-limit-config in dal-access (infrastruttura: probe connectivity + config-boot read, coerente con le entry preesistenti service-registry/translations), aggregated-spec + security-rate-limit-config in findall-exposure (service registry + config_entries = infrastructure vocabulary, non business data — esattamente la categoria che la regola dichiara allowlistabile)
+
+### Refactor signinFinish — allineamento al design documentato del service
+
+`webauthn.service.ts` aveva una contraddizione interna: l'header del file documenta "This keeps `res` out of the service" ma `signinFinish` chiamava `setAuthCookies(res, tokens)` dentro. Refactor: rimosso il parametro `res`, il service ritorna `tokens` nel result; il transport layer (handler migrato) scrive i cookie via `cookie-serialize.ts` e **strippa tokens dal body** — shape della risposta byte-identica (verificata dal golden). L'implementazione ora corrisponde al design documentato.
+
+### Cookie layer
+
+`src/http/cookie-serialize.ts` — replica byte-exact della serializzazione `cookie@0.7` di Express (ordine attributi Max-Age/Path/Expires/HttpOnly/SameSite verificato nel source del package in node_modules), inclusa la sequenza a TRE header di setAuthCookies (clear access + set access + set refresh) e il clear-on-failure del refresh. Logout golden: due Set-Cookie byte-identici al baseline.
+
+### File
+
+Nuovi: `auth-credentialed.routes.ts` (7 route + extractor ratificati + replica validazione), `cookie-serialize.ts`, spec + fixture baseline. Modificati: index.ts (wiring), 3 legacy router (deletion entries+handler), webauthn.service.ts (refactor), auth-public.routes.ts (extJsonStringify), check-standards.json (allowlist).
+
+**Next**: Turn 7 / S4 — welcome/otp/login-alert migration (keying `body.token` già ratificata in design review) — awaiting explicit PROCEED.
