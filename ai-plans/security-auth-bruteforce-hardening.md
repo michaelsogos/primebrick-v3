@@ -1031,3 +1031,11 @@ S5 migration richiede capabilities factory non ancora verificate: `/mcp/oauth/to
 1. **C2 forma**: union return type `{_control:...}` vs nuovo route kind `response:"owned"` stile SSE. Io propendo union return — più dichiarativo, niente handler-owned res raw. Veto?
 2. **DELETE /register/:clientId**: non è nel MCP spec strict (è RFC7592 client management) — la migro insieme (stesso file, costo marginale nullo) o la escludo?
 3. **JSON tolerance su /token**: il router attuale accetta anche JSON oltre a form — preservo byte-identical la tolleranza (contratto esistente) o strict form-only per RFC6749? Io propendo preservare — nessun client si rompe.
+
+### TOC Turn 9 — risoluzione domande (2026-12-09): TUTTE INUTILI, risolte per evidenza senza utente
+
+1. **C2 = union return type** — deciso da evidenza: `streaming:"sse"` esiste perché lo streaming è continuo (nessun valore finale rappresentabile); redirect/response sono one-shot dati puri, il modello factory è handler-returns-data. res raw senza necessità = stessa classe di errore del vecchio signinFinish.
+2. **DELETE /register/:clientId si migra** — stesso file del POST: lasciarla fuori = migration incompleta per definizione. RFC7592 product-fit è decisione separata, non scope S5.
+3. **JSON tolerance si preserva** — byte-exact preservation dei contratti osservabili è la dottrina ratificata dell'intera campagna; RFC6749 impone form-acceptance, non vieta tolleranza.
+
+Nessuna domanda aperta residua: budget numerici = policy globale ratificata; mapping OAuth-error = design tecnico documentabile in spec.
