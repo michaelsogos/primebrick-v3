@@ -1140,3 +1140,26 @@ NOTA: la spec usa `traffic:{class:"exempt",exempt_reason:"capability spec"}` su 
 - `ls tools/licensing` → no such file or directory
 
 **Decisione utente (2026-12-09)**: "Stop finché licensing non è risolto". Conseguenza: Turn 9a NON prosegue; nessun test eseguito, nessun edit implementativo, nessun commit SDK. Il lavoro licensing parallelo deve essere completato/spostato/committato dal suo owner prima della ripresa. Alla ripresa: nuovo pre-flight, poi sequenza 9a già ledgered.
+
+## TURN 9a COMPLETE — SDK oauth route kinds GREEN (2026-12-09, commit `f7217d7`)
+
+**Licensing blockage resolved empirically before resume**: `581b631` landed the engine core, licensing spec 13/13 green, SDK tree back to the exact handoff state (2 expected dirty files only).
+
+**Root cause of the 590 blocker** (diagnosed by reading the error body as mandated — never guessed): `TypeError: Cannot read properties of undefined (reading 'pathname')` at `rpc-router.ts:564`. The branded factory handler signature is `(req, res, url)` — the spec mini-server called `handler(req, res)` without the parsed-URL third argument. **The C1/C2/C3 implementation was correct all along**; the defect was in the spec harness itself. Fix: 2 lines mirroring `traffic-rate-limit.spec.ts` (`new URL(req.url ?? "/", …)` passed through). The harness now also `console.error`s chain rejections so future failures surface the real error immediately.
+
+**Verification evidence (all in-session)**:
+- `oauth-route-kinds.spec.ts` **8/8 GREEN** — C1 form parsing + JSON tolerance, C2 redirect/response/plain regression, C3 OAuthError shape + invalid_request mapping + RFC7807 regression
+- full SDK suite 810/811 at 17:03 (the 1 failure = `release-enforcement` tag-push test timeout under parallel load — environmental flake, re-ran **13/13 GREEN in isolation**; zero dependency on touched code). Suite collected before parallel-session licensing Turn 2 RED spec landed (17:04) — that work is out of scope and untouched
+- `check-standards` caught ext-json wire violations in the spec (`res.json()`/`JSON.stringify`) — fixed to `extJsonParse`/`extJsonStringify` per repo rule, still 8/8 GREEN
+- `pnpm build` GREEN: check-standards clean, extract-docs regenerated (api.json churn = mechanical TypeDoc id renumbering; mdx diff = exactly OAuthError + body_format/error_format rows), `tsc` clean
+- `OAuthError` now re-exported from `src/index.ts` (verified missing at pre-flight — BE consumers would not have seen it)
+- **Prova del 9 — live-fire HTTP against the built `dist` artifact** (real TCP loopback, real fetch, temp script cleaned up after):
+  1. `POST /oauth/token` form-urlencoded → `200 {"access_token":"tok","token_type":"Bearer"}`
+  2. same route unknown client → `401 {"error":"invalid_client","error_description":"Unknown client_id"}` — RFC 6749 exact shape, no RFC 7807 fields
+  3. `GET /oauth/authorize` → `302` + `Location: https://fe.example/consent?cid=1` + empty body
+  4. `POST /oauth/register` → `201 {"client_id":"cli-1"}` custom control response
+  5. `GET /plain` regression → `200 {"ok":true}`
+
+**Commit**: SDK `f7217d7` — path-scoped (rpc-router, oauth spec, index, regenerated api docs); parallel-session licensing Turn 2 files (`tools/licensing/lockfile|resolve|cli`, licensing-adapters spec) NOT committed, remain their owner's uncommitted work.
+
+**S5 state**: Turn 9a done. Next: **Turn 9b — BE migration** per the preview ledgered above (baseline capture with real DCR client, keying table, golden errors, deletion of legacy routers + registry entries).
