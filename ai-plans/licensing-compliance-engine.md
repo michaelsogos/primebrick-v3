@@ -17,11 +17,27 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|
 | primebrick-be-v3/docs/ai/workflow.md:106-117 | TIC is empirical — censuses, probes, pseudo-code belong to TIC; TOC contains zero discovery work | all evidence for the engine design was gathered empirically in TIC (this file, Part A/B) |
 | primebrick-be-v3/docs/ai/workflow.md:150-164 | plan-first: the plan is the ledger of record; deviation is a STOP | this file governs all licensing-engine work |
+| primebrick-be-v3/docs/ai/workflow.md:166-183 | per-turn discipline: definitive tests only, empirical or nothing, anomalies are a STOP | TOC turns: fixture-driven persistent specs, no throwaway probes |
 | primebrick-be-v3/docs/ai/enforcement-over-verification.md:1-21 | enforcement at construction/lint time, never a skippable check | the engine generates artifacts INSIDE the build/deploy scripts — staleness is unrepresentable by construction; CI gate is the second net |
 | primebrick-be-v3/AGENTS.md:69-81 | BE Docker image = `pnpm deploy` artifact; image copies `package.json`, vendored `node_modules`, `dist`, `db-meta`, `scripts`, `docs` | the BE image physically conveys all runtime dependency code → full notice obligations; notices must enter the image build context |
-| primebrick-v3-sdk/AGENTS.md | fixed versions only; sdk repo already hosts shared tooling (`tools/gitflow.ts`, `check-standards.ts`) | precedent for engine placement (Part C, decision D1) |
+| primebrick-v3-sdk/AGENTS.md | fixed versions only; sdk repo already hosts shared tooling (`tools/gitflow.ts`, `check-standards.ts`) | precedent for engine placement (decision D1) |
+| primebrick-v3-sdk/tools/check-standards.ts:1-3 | sdk tools are **zero-dep** by convention ("zero-dep source scanner") | WS-A-T1 design consequence: engine core is dependency-free TS; no `yaml` dep — graph input abstraction with adapters (verified `yaml` MISSING in sdk) |
 | primebrick-v3-ui/AGENTS.md | `peerDependencies` semver ranges are the deliberate exception for libraries | peer closure handling in scanner design |
 | primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:1-60 | status honesty, COMPLETED rule, drift re-homing | governs this plan's lifecycle |
+
+### TOC turn ledger
+
+**WS-A Turn 1 (2026-12-09, session budget-constrained ~20k tokens at start) — declared scope:**
+engine core vertical on fixtures in `primebrick-v3-sdk/tools/licensing/` —
+types + overlay v1 content + scan/classify/policy-gate + renderers (manifest +
+notices), persistent spec RED→GREEN, CLI smoke. Explicitly NOT in this turn:
+pnpm-lock/pnpm-ls real adapter, platform filtering, full SPDX emitter,
+repo integrations (= WS-B). Branch note: sdk repo is on
+`feature/nav-virtual-groups-red-specs` — the one-open-branch invariant forbids a
+second work branch, so licensing commits land path-scoped on the current branch;
+uncommitted foreign files (`src/http/rpc-router.ts`,
+`src/http/__tests__/oauth-route-kinds.spec.ts` — security-hardening Turn-9a
+handoff state) are NOT touched, NOT staged.
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |

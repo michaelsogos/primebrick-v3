@@ -1103,3 +1103,29 @@ NOTA: la spec usa `traffic:{class:"exempt",exempt_reason:"capability spec"}` su 
 - non iniziare turni implementation-heavy sotto i ~40k token di budget residuo; dichiarare il vincolo PRIMA di iniziare
 - patch node -e multilinea su Windows: escaping fragile — preferire file temporanei in temp/ o edit tool per blocchi grandi
 - mai regex literal con slash non escapato nelle spec
+
+## DOC RECEIPTS — Turn 9a resume (2026-12-09, filled before acting)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-sdk/docs/ai/workflow.md:17-33 | `RIPRENDERE` is re-orientation only; `PROCEED` is the only execution unlock | il turno entra in TOC solo dopo il `proceed` esplicito dell'utente in questa sessione |
+| primebrick-v3-sdk/docs/ai/workflow.md:57-61 | before TOC re-read the docs governing the touched areas; doc-vs-plan conflict stops execution | workflow, gitflow, router contract, enforcement, data-model e commit-verification sono stati riletti prima di questo receipt |
+| primebrick-v3-sdk/docs/ai/workflow.md:127-140 | tests are deliverables; exploratory checks live inside the final persistent spec, never scratch probes | la diagnosi del 590 avviene dentro `oauth-route-kinds.spec.ts` o eseguendo quella spec persistente, mai in uno script usa-e-getta |
+| primebrick-v3-sdk/docs/ai/workflow.md:142-152 | session start / branch ops require `gitflow audit`; every commit is pushed immediately | audit gitflow SDK prima degli edit; commit finale pushato subito |
+| primebrick-v3-sdk/docs/ai/workflow.md:170-191 | per-turn discipline: doc re-read, definitive tests, empirical or nothing, no workarounds, anomalies are STOP | il body del 590 è evidenza obbligatoria; nessuna ipotesi accettata senza leggerlo |
+| primebrick-v3-sdk/docs/ai/workflow.md:194-206 | the plan ledger must be updated before turn end; stale rows block new TOC work | chiusura solo dopo ledger piano aggiornato con commit hash e stato reale |
+| primebrick-v3-sdk/AGENTS.md:21-34 | modification turns end with commit; typecheck alone is never verified; runtime output required | la chiusura richiede spec GREEN eseguita e prova HTTP/runtime, non solo `tsc` |
+| primebrick-v3-sdk/AGENTS.md:52-59 | route factory is a closed set; new route kinds must be added inside factories, never escape hatches | C1/C2/C3 restano dentro `makeRpcRouter`; niente middleware o handler consumer ad hoc |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:8-17 | `makeRpcRouter` is the only legal way to expose non-entity HTTP routes; runtime brand enforced | le capability OAuth sono estensioni governed della factory, non una nuova superficie route |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:56-70 | current documented `RpcRoute` fields include body/rawBody/streaming but predate C1-C3 | il turno deve trattare questo come doc-gap: `extract-docs` aggiorna l'API generata; eventuale testo dev-guide manuale va proposto, non scritto silenziosamente |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:123-138 | construction validation is part of the enforcement boundary; thresholds re-read from SharedConfig | la spec usa `exempt` solo per isolare C1-C3 dal rate-limit sotto test; nessun indebolimento degli invarianti traffic |
+| primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:171-179 | enforcement: construction failures, brand checks, no arbitrary handler mounting | eventuali validation gap sui nuovi campi vanno chiusi construction-time dentro la factory |
+| primebrick-v3-sdk/docs/ai/enforcement-over-verification.md:7-24 | illegal behavior must be impossible at construction/lint time; tests are only the second net | C1/C2/C3 sono semantica dichiarativa di contratto; gli 8 test provano il gate, non lo sostituiscono |
+| primebrick-v3-sdk/docs/ai/data-model-conventions.md:11-16,28-32 | snake_case for TS/JSON fields; no DTO renaming | i campi nuovi restano snake_case (`body_format`, `error_format`, `oauth_error`, `_control`); `error_description` è snake_case e forma protocollo OAuth |
+| primebrick-v3-sdk/docs/ai/commit-verification.md:8-30 | commit every modification turn; before commit typecheck plus runtime verification; plan updated before commit | stop-gate: spec GREEN + runtime HTTP evidence + piano aggiornato prima dei commit |
+| primebrick-v3-sdk/docs/gitflow.md:5-10,42-50,164-170 | commit implies push; audit at session start; commits on existing feature branch need no permission | lavoro sul branch esistente `feature/nav-virtual-groups-red-specs`; commit path-scoped e push immediato |
+| primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:21-35,102-112 | honest statuses; update task table and commit plan changes as work lands | S5 resta non-done finché 9b non è migrata; il ledger 9a registra evidenza e hash reali |
+| piano linee 1052-1058 | handoff: RED spec written, implementation applied but never green, nothing committed, 590 undiagnosed | il turno non riscrive il lavoro esistente: prima diagnosi empirica, poi fix mirato |
+| piano linee 1067-1072 | implementation already present: form parsing, control write path, OAuthError mapping | si verifica/corregge ciò che esiste; niente duplicazione o redesign non autorizzato |
+| piano linee 1074-1081 | first mandatory step: read the 590 body; ordered hypotheses include missing SharedConfig/setup | il primo comando di test deve rendere visibile l'errore reale; niente fix guessing |
+| piano linee 1087-1092 | resume sequence: status, diagnose 590, green 8/8, suite+build+extract-docs, export OAuthError check, ledger+commit | questa è la sequenza operativa dichiarata del turno |
