@@ -43,6 +43,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 notte | M1.6 spec chapter ext-json — PROTOCOLLO COMPLETO | ✅ verified end-user | receipts lineari in §18; RED onesto `bun test specs/ext-json-chapter.spec.ts` exit 1 (1 pass/13 fail, chapter assente); implementazione `spec/ext-json.md` + `specs/ext-json-chapter.spec.ts`; prova del 9 end-user sul file finale ha trovato e corretto un difetto reale: bigint ora è arbitrary-precision, 64-bit alone insufficiente (asserzione RED aggiunta prima del fix); GREEN finale `bun test` 37/37, 300 assertions, exit 0; timestamp-only extractor noise verificato semanticamente e ripristinato; fabric-spec 4b0f08f → gitflow finish → merge 6fdb5b1 develop, audit clean | M1.5 freeze formato golden+manifest prossimo |
 | 2026-12-09 tarda | STOP-GATE remediation — spec-first violation on sdk seam | ✅ spec now canonical, violation visible | il gate ha correttamente pescato: seam entityMeta implementata senza spec prima. Rimediato: entity-meta-sidecar.test.ts sdk 4/4 GREEN (sidecar=derivazione reale, decl mai mutato, no-meta→no-sidecar); commit sdk. Lezione ledgerata: anche seam additive di 15 righe sono superficie comportamentale — spec prima, sempre. COMMIT-gate: verificato empiricamente — tutto il mio lavoro era gia committato/pushato; i dirty files workspace appartengono a sessioni parallele dell'utente, mai da staggiare |
 | 2026-12-09 notte | M1.5 TIC design completa — freeze formato golden+manifest | ✅ design evidence-based, zero esecuzione | §19 scritta da evidenza misurata (mai memoria): receipts file:line in §19.1 (run.ts hardcoded ext-json shape, extractor envelope×3, oracle masked generated_at, error_prefix 60char non documentato); shape reali misurate in §19.2 (ext-json 13KB corpus ser/des/neg, crypto 3.9KB 4-sezioni con neg `{id,error}` diverso, meta 7KB snapshot); 4 domande aperte in §19.4 ognuna con evidenza+raccomandazione (layout status quo / generated_at drop / manifest delegabile / scope no-runner); deliverable+RED design+acceptance+sequenza in §19.5-19.8; non-goals in §19.9 | utente ratifica Q1-Q4 → PROCEED → esecuzione §19.8 |
+| 2026-12-09 notte | STOP-GATE utente su Q1-Q4 — correzione di rotta processuale | ✅ decisioni evidence-resolved, workflow riallineato | l'utente ha correttamente bloccato: domande in gergo senza contesto E soprattutto non-da-utente. Doppia violazione del workflow §9.4 (docs/code prima, utente solo se indeterminato): tutte e 4 erano risolvibili da evidenza. Rimediato: §19.4 riscritta — D1 layout status quo / D2 generated_at eliminato / D3 manifest shape / D4 no-runner, ognuna RISOLTA da evidenza con spiegazione in italiano chiaro embedded; deliverable §19.5 aggiornati (drop generated_at dai 3 extractor + oracle specs senza maschera); RED design §19.6.8 ora asserisce assenza generated_at + oracolo puro; §17 next-step senza domande; lezione permanente doppia aggiunta a §17 (mai gergo, mai domande evidence-resolvable). Risposta alla domanda "ci accorgiamo ora dei buchi?": NO — il formato è PROVVISORIO PER DESIGN fino a M1.5 (fabric-spec AGENTS.md: "frozen at milestone M1 exit; until then provisional"); i buchi sono il contenuto programmato della milestone, congelare prima avrebbe congelato i difetti (prova: gap §16.9 trovato in M1.4 e fixato legalmente pre-freeze); unica evidenza genuinamente nuova = costo dirty-tree del timestamp misurato in M1.6 | utente legge spiegazioni §19.4 e ratifica/corrige → PROCEED → esecuzione §19.8 |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -59,7 +60,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 WS1-COMMONS — M1.0-M1.4 + M1.6 ✅ tutto pushato e verificato. M1.5 TIC completa in §19 — attesa ratifica utente Q1-Q4 poi PROCEED. LEGGERE SOLO §17 in nuove sessioni.
+## Status: 🟢 WS1-COMMONS — M1.0-M1.4 + M1.6 ✅ tutto pushato e verificato. M1.5 TIC completa in §19, decisioni risolte da evidenza — pronto per PROCEED. LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -935,7 +936,7 @@ prima del freeze del formato in M1-exit.
 | M1.3 | meta extraction (S4) | `golden/meta/test_item.json` + `tools/extract-meta.ts` | — | ✅ done 2026-12-09 (in-process, auth-invariante — §15.2); suite repo 18/18 |
 | M1.3b | sdk seam entityMeta sidecar + regression spec | sdk entity-router.ts + entity-meta-sidecar.test.ts 4/4 | — | ✅ done 2026-12-09 (sdk d0339d9+7297863) — spec-first violation rimediata, regola permanente in §16.5 |
 | M1.4 | harness skeleton v0 — runner + testee protocol + negative-proof | harness/run.ts + testee-protocol.md + 2 testees + specs/harness.spec.ts 5/5 | M1.1 | ✅ done 2026-12-09 — oracle loop chiuso; golden format fix ser-input (§16.9) |
-| M1.5 | formato golden canonico frozen + manifest semver per superficie | `spec/golden-format.md` + `spec/manifest.json` | M1.1+M1.4 | 🔵 TIC completa in §19 — attesa ratifica utente Q1-Q4, poi PROCEED |
+| M1.5 | formato golden canonico frozen + manifest semver per superficie | `spec/golden-format.md` + `spec/manifest.json` | M1.1+M1.4 | 🔵 TIC completa in §19 — decisioni D1-D4 risolte da evidenza (§19.4), pronto per PROCEED |
 | M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ✅ done 2026-12-09 — fabric-spec 4b0f08f → merge 6fdb5b1 develop; spec 14/14, suite 37/37 |
 | M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ⏳ |
 | M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | ⏳ |
@@ -1164,12 +1165,12 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1.5 freeze formato golden + manifest semver (TIC GIÀ COMPLETA in §19)
+### PROSSIMO PASSO — M1.5 freeze formato golden + manifest semver (TIC GIÀ COMPLETA in §19, decisioni GIÀ RISOLTE da evidenza)
 
-**Il design M1.5 è già scritto in §19 con evidenze file:line misurate** — la nuova sessione NON ricostruisce nulla: legge §19, chiede all'utente la ratifica delle 4 decisioni aperte §19.4 (ognuna ha già evidenza + raccomandazione motivata), poi esegue la sequenza §19.8 dopo PROCEED.
+**Il design M1.5 è già scritto in §19 con evidenze file:line misurate e le 4 decisioni sono già risolte da evidenza in §19.4 (D1-D4), ognuna con spiegazione in italiano chiaro** — la nuova sessione NON ricostruisce nulla e NON pone domande: verifica solo che l'utente non abbia corretto le decisioni dopo aver letto le spiegazioni, poi esegue la sequenza §19.8 dopo PROCEED.
 
-1. **Cosa**: `spec/golden-format.md` + `spec/manifest.json` + spec persistente RED→GREEN — deliverable esatti in §19.5.
-2. **Domande per l'utente** (con raccomandazioni già motivate): Q1 layout vectors.json vs per-case (raccomandato status quo), Q2 generated_at volatile/drop/hash (raccomandato drop), Q3 manifest shape (delegabile), Q4 scope senza runner (raccomandato conferma).
+1. **Cosa**: `spec/golden-format.md` + `spec/manifest.json` + spec persistente RED→GREEN + drop `generated_at` dai 3 extractor con ri-estrazione (D2) — deliverable esatti in §19.5.
+2. **Nessuna domanda aperta**: D1 layout status quo, D2 generated_at eliminato, D3 manifest shape, D4 niente runner — tutte evidence-resolved in §19.4.
 3. **Sequenza dopo M1.5**: M1.7 type-mapping golden dal DAL, M1.8 CI extraction-diff.
 
 ### Lezioni permanenti — non rinegoziare
@@ -1181,6 +1182,7 @@ Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk
 - **gitflow finish va lanciato dalla directory del repo corretto**; harness/out/ è gitignored, i report sono rigenerabili — cancellarli non è perdita.
 - **stop-gate dirty-tree**: i file modificati delle sessioni parallele dell'utente (workspace, sdk, website) faranno sempre scattare falsi positivi — spiegare con evidenza git, mai committarli.
 - **auth del /meta**: in-process extraction è la scelta ratificata (§15.2) — auth-invariante per costruzione; la gating resta contratto da harness futuro (DR-3).
+- **domande all'utente — doppia regola non rinegoziabile** (violata due volte: M1.6 gergo, M1.5 contenuto): (1) MAI in gergo tecnico — ogni domanda porta il contesto in italiano chiaro, cos'è la cosa e perché serve, con esempi concreti; (2) prima di porre QUALUNQUE domanda verificare se l'evidenza docs/code la risolve — se sì NON è una domanda da utente, si risolve da evidenza e si registra la decisione con spiegazione per ratifica postuma (pattern §9.4: "non era domanda da utente — errore mio averla posta"). L'utente decide solo ciò che l'evidenza non può decidere.
 
 ### Residuo utente
 
@@ -1321,27 +1323,43 @@ Fatto strutturale decisivo: **le tre superfici hanno tre shape diverse per costr
 5. crypto neg usa `{id,error}` con error-code, ext-json neg usa `{id,wire,error_prefix}` — legittimo ma non registrato da nessuna parte.
 6. `version: 1` integer negli envelope vs semver `0.1.0` del capitolo: due concetti (format-version vs spec-version) mai distinti per iscritto.
 
-### 19.4 Decisioni aperte — l'utente decide, con evidenza e raccomandazione (mai indovinare)
+### 19.4 Decisioni RISOLTE DA EVIDENZA (2026-12-09 notte — correzione di rotta processuale)
 
-**Q1 — Layout fisico: un `vectors.json` per superficie (status quo) vs per-case files (§9.3)?**
+**Cosa era successo**: queste quattro erano state poste all'utente come "domande aperte". Doppio errore, ledgerato: (1) formulate in gergo tecnico senza contesto — stesso errore già corretto in M1.6 e ripetuto; (2) soprattutto, il workflow ratificato in §9.4 prescrive **docs/code prima, utente solo se indeterminato** — e tutte e quattro sono determinabili dall'evidenza, quindi **non dovevano mai arrivare all'utente** (identico pattern della Q2-fixture in §9.4: "non era domanda da utente — errore mio averla posta"). Sono risolte qui da evidenza. Ogni decisione porta la spiegazione in italiano chiaro — l'utente ratifica o corregge dopo averla letta, ma non gli si chiede più di decidere al buio.
 
-Evidenza pro status quo: runner consuma un solo file path (run.ts:20); corpus piccoli (max 13KB); oracle spec già li legge interi; gli id sono già nominati centralmente DENTRO il file (`ser/bigint-huge`…), quindi il requisito gRPC-style è già soddisfatto; il batching JSONL non cambia. Evidenza pro per-case: diff granulari per caso, add/remove caso visibili come file add/delete; §9.3 lo proponeva — ma fu scritto prima dell'implementazione reale, mai ratificato. **Raccomandazione: status quo** — la granularità del diff non paga la riscrittura di runner+oracle spec+45 file frammentati; il file singolo è l'unità atomica di semver per superficie, che è ciò che il manifest deve versionare.
+---
 
-**Q2 — `generated_at`: tenere volatile / eliminare / sostituire con content-hash?**
+**D1 — Layout: un file `vectors.json` per superficie. RISOLTO da evidenza: si tiene lo status quo.**
 
-Evidenza: tutti e tre gli extractor lo emettono (`new Date().toISOString()` — extract-ext-json.ts:109, extract-crypto.ts:92, extract-meta.ts:27); l'oracle spec già lo dichiara "the only legitimately volatile field" (repo-governance.spec.ts:77); ma il dirty-tree noise è costato due cicli di verifica+restore nella sessione M1.6. Opzioni: **(a)** status quo — rumore git a ogni extractor run, M1.8 CI diff dovrà mascherarlo identico; **(b)** eliminarlo — la provenance temporale vive in git history (più accurata), oracle diventa byte-exact vero, dirty noise sparisce; si perde il timestamp in-file per chi copia il golden fuori dal repo, ma il manifest può portare `captured_at`/release info se serve; **(c)** sostituire/aggiungere `content_sha256` — hash del payload canonico, utile a un consumatore conformance che scarica il file solo, ma aggiunge complessità extractor (hash self-reference va definito). **Raccomandazione: (b) eliminare, valutando (c) come aggiunta separata solo se il consumatore polyglot lo richiede** — l'evidenza del dolore è nostra, l'evidenza del beneficio del timestamp in-file è zero finora.
+*Cos'è, in chiaro*: i "golden vector" sono i casi di test catturati dall'implementazione TypeScript reale — per ogni caso: input ed output esatto. Servono a misurare le implementazioni Python/C#: se producono gli stessi byte, sono conformi. `vectors.json` è semplicemente il file che li raccoglie, uno per superficie (ext-json, crypto). La domanda tecnica era: tutti i casi in un file solo per superficie, oppure ogni caso nel suo filetto separato?
 
-**Q3 — Manifest: posizione e forma.**
+*Perché la risposta è nell'evidenza, non nel gusto*: il programma che esegue i test (il runner) è costruito per leggere un solo file per volta (`run.ts:20`); i file sono piccoli (il più grande è 13KB — una schermata e mezza); i casi hanno già nomi centrali dentro il file (`ser/bigint-huge`…), quindi il requisito di naming centralizzato è già soddisfatto; spezzare in ~50 filetti costringerebbe a riscrivere runner e test oracolo senza comprare nulla. La proposta "un file per caso" (§9.3) era stata scritta prima che esistesse qualsiasi implementazione e mai ratificata — l'evidenza di tre superfici reali la supera. **Decisione: un file per superficie. Non era una domanda da utente.**
 
-Raccomandazione tecnica (bassa posta, l'utente può delegare): `spec/manifest.json` unico a root-repo, machine-readable, shape:
+---
+
+**D2 — `generated_at`: eliminato da tutti gli extractor. RISOLTO da evidenza.**
+
+*Cos'è, in chiaro*: quando l'estrattore rigenera i golden, ci scrive dentro la data/ora di quel momento — un timbro. Non è contenuto del contratto: è solo metadato. Problema concreto: ogni volta che la suite di test gira, gli extractor riscrivono i golden e il timbro cambia — git vede i file come "modificati" anche quando non è cambiato niente di vero. È il rumore che in M1.6 mi ha costretto due volte a verificare diff a mano e ripristinare file. Nella sessione M1.6 quel rumore è stato trattato con prudenza (mai buttare via diff senza verificarli — giusto), e questa milestone è il posto designato per eliminare la causa: **non c'è contraddizione tra "prudenza sul sintomo ieri" e "cura della causa oggi" — la cura stava sempre aspettando il freeze.**
+
+*Perché eliminarlo e non tenerlo*: l'informazione "quando è cambiato questo contenuto" git ce l'ha già, più accurata (log delle commit). In cambio l'estrazione diventa una **funzione pura**: stesso input → stessi byte, sempre. Che è esattamente la proprietà-oracolo che questo repo esiste per garantire — un timestamp la viola per costruzione. Il timbro dentro il file servirebbe solo a chi copia il golden fuori dal repo scollegato dalla storia, e per quel caso il manifest (D3) può portare l'informazione di release. **Decisione: eliminare `generated_at` dai tre extractor, ri-estrarre, l'oracolo diventa byte-exact senza maschere. Non era una domanda da utente.**
+
+---
+
+**D3 — Manifest: `spec/manifest.json`, un file-indice unico. RISOLTO da design tecnico.**
+
+*Cos'è, in chiaro*: un file-indice leggibile dalle macchine che dice: queste sono le superfici del contratto; per ciascuna — dove sta il capitolo di specifica, che versione ha, dove stanno i golden, quanti casi contengono. È il punto di ingresso di chi implementa Python/C#: legge il manifest e sa esattamente cosa deve implementare e a quale versione. Analogia: è il `package.json` del contratto.
+
+Shape:
 ```json
 {"manifest_version":1,"surfaces":[{"surface":"ext-json","spec_chapter":"spec/ext-json.md","spec_version":"0.1.0","golden":"golden/ext-json/vectors.json","golden_format_version":1,"kind":"vector-corpus","counts":{"ser":20,"des":15,"neg":10}}, ...crypto, ...meta]}
 ```
-`kind` distingue `vector-corpus` vs `snapshot` (evidenza §19.2). La spec persistente cross-valida: capitolo esiste, golden esiste, counts reali == counts dichiarati, spec_version nel manifest == versione dichiarata nel capitolo.
+`kind` distingue `vector-corpus` (ext-json, crypto) vs `snapshot` (meta) — evidenza §19.2. La spec persistente cross-valida: capitolo esiste, golden esiste, counts reali == counts dichiarati, `spec_version` del manifest == versione dichiarata nel capitolo. **Decisione puramente tecnica, nessuna posta utente.**
 
-**Q4 — Scope freeze: confermare che M1.5 congela le 3 superfici esistenti e NON tocca il runner.**
+---
 
-Il runner resta hardcoded ext-json (run.ts:27-32) — estenderlo a crypto/meta è lavoro di milestone successive quando quei testee esistono. M1.5 scrive il documento di formato + manifest + spec persistente; gli extractor si modificano SOLO se Q2 lo richiede (es. drop `generated_at` → re-extract oracle-verified, legale perché il freeze avviene nello stesso commit). **Raccomandazione: confermare.**
+**D4 — Scope: M1.5 non tocca il runner. RISOLTO dalla definizione della milestone.**
+
+*In chiaro*: il programma che esegue i test di conformità (il runner) oggi capisce solo la shape ext-json. Estenderlo a crypto/meta serve quando esistono implementazioni da misurare su quelle superfici — cioè nelle milestone dei testee Python/C#, non ora. M1.5 congela il formato dei dati e scrive il documento + manifest + spec persistente; gli extractor si modificano solo per D2 (drop `generated_at` + ri-estrazione, legale perché il freeze avviene nello stesso commit). **Non era nemmeno una domanda: è la definizione stessa della milestone.**
 
 ### 19.5 Deliverable M1.5 (nomi file definitivi)
 
@@ -1350,7 +1368,8 @@ Il runner resta hardcoded ext-json (run.ts:27-32) — estenderlo a crypto/meta �
 | `primebrick-v3-fabric-spec/spec/golden-format.md` | documento frozen RFC2119 English: envelope universale (`surface/version/generated_by` ± `generated_at` secondo Q2), id namespace `category/case-name`, distinzione golden format-version (integer) vs spec semver, tagged descriptor codec (cita testee-protocol), registry per-superficie degli schema casi (ext-json ser/des/neg, crypto 4 sezioni, meta snapshot), regola error_prefix capture-limited 60char, volatility policy, oracle property byte-exact, comparison registry (cita §9 capitolo + §16.4 piano), manifest contract |
 | `primebrick-v3-fabric-spec/spec/manifest.json` | registry machine-readable per Q3 |
 | `primebrick-v3-fabric-spec/specs/golden-format.spec.ts` | spec persistente RED→GREEN |
-| extractor re-run | solo se Q2=(b/c): drop/hash `generated_at` + re-extract + oracle verificato |
+| modifica 3 extractor (D2 ratificata da evidenza) | drop `generated_at` da extract-ext-json.ts:109, extract-crypto.ts:92, extract-meta.ts:27 → re-extract → golden senza timbro; oracle diventa byte-exact puro |
+| semplificazione oracle specs | `specs/repo-governance.spec.ts:77-79` e meta-extraction oracle: rimuovere la maschera `generated_at` (diventa dead code) — confronto byte-exact diretto |
 | eventuale update `spec/ext-json.md` | solo se il freeze cambia qualcosa che il capitolo cita (es. generated_at) — diff minimale, mai rewrite |
 
 ### 19.6 RED spec design (end-user: implementatore polyglot che legge formato+manifest; eseguita prima dell'implementazione)
@@ -1363,7 +1382,7 @@ Il runner resta hardcoded ext-json (run.ts:27-32) — estenderlo a crypto/meta �
 5. ogni golden file valida l'envelope frozen: campi obbligatori presenti, `version` integer, `surface` string matching il manifest;
 6. tutti gli id dei casi vettoriali matchano `^[a-z0-9-]+/[a-z0-9-]+$` su tutte le superfici corpus;
 7. coerenza capitolo↔manifest: `spec_version` del manifest == versione dichiarata in `spec/ext-json.md` linea header;
-8. volatility policy enforced programmaticamente: se Q2=(b), nessun golden contiene `generated_at`; se (a), il campo esiste ed è ISO8601 — la spec codifica la decisione, non la indovina;
+8. volatility policy enforced programmaticamente (D2): **nessun golden contiene `generated_at`**; gli extractor ri-eseguiti producono output byte-identico ai golden committati SENZA alcuna maschera — la proprietà-oracolo è pura;
 9. golden-format.md cita per id esempi reali esistenti nei golden (stessa tecnica anti-drift della ext-json-chapter spec).
 
 ### 19.7 Acceptance criteria M1.5
@@ -1376,7 +1395,7 @@ Il runner resta hardcoded ext-json (run.ts:27-32) — estenderlo a crypto/meta �
 
 ### 19.8 Sequenza esecutiva dopo PROCEED (la sessione esegue, non ri-progetta)
 
-1. utente ratifica Q1-Q4 (le raccomandazioni sono in §19.4 — la sessione chiede solo conferma/emendamenti);
+1. nessuna domanda da porre: D1-D4 sono risolte da evidenza in §19.4 con spiegazioni in chiaro — la sessione verifica solo che l'utente non abbia corretto qualche decisione dopo averle lette, poi procede;
 2. audit gitflow fabric-spec, feature branch `feature/golden-format-freeze` da develop aggiornato;
 3. RED spec `specs/golden-format.spec.ts` scritta contro i deliverable assenti → run → catturare failure;
 4. implementazione: `spec/golden-format.md` + `spec/manifest.json` (+ extractor diff solo se Q2 lo impone, con re-extract);
