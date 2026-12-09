@@ -1039,3 +1039,20 @@ S5 migration richiede capabilities factory non ancora verificate: `/mcp/oauth/to
 3. **JSON tolerance si preserva** — byte-exact preservation dei contratti osservabili è la dottrina ratificata dell'intera campagna; RFC6749 impone form-acceptance, non vieta tolleranza.
 
 Nessuna domanda aperta residua: budget numerici = policy globale ratificata; mapping OAuth-error = design tecnico documentabile in spec.
+
+## DOC RECEIPTS — Turn 9a (SDK capabilities C1+C2+C3)
+
+- sdk/AGENTS.md — invariant: route factory closed set, new kinds INSIDE factories never escape hatch; brand enforcement
+- sdk/src/http/rpc-router.ts:166-168 — rawBody + streaming precedents; :421-422 sendRfcError shape; :566 reward misura res.statusCode 2xx; :717-726 body parse path (readJsonBody/readTextBody + route.body validator); :756-764 return→200 JSON write + headersSent guard; error mapping AuthError/ValidationError→RFC7807
+- TOC turn 9 ratificata: C1 body_format:"form", C2 union return {_control}, C3 error_format:"oauth"+OAuthError; JSON tolerance preserved
+- workflow.md riletto in turno (drift check: nessuna divergenza rilevata sulle regole wrapper)
+
+## ⚠️ SESSION HANDOFF — Turn 9a INCOMPLETO (context exhaustion, 2026-12-09)
+
+**Stato reale (verificato, non memoria):**
+- RED spec `primebrick-v3-sdk/src/http/__tests__/oauth-route-kinds.spec.ts` scritta (8 contratti C1/C2/C3) — RED documentato: 8/8 fail pre-implementazione
+- Implementazione C1+C2+C3 APPLICATA a `sdk/src/http/rpc-router.ts` (body_format form parsing, _control redirect/response write path, OAuthError class + error_format oauth mapping) — MAI VERIFICATA GREEN
+- NON committato NIENTE di questo turno (né sdk né spec) — working tree sdk sporco con queste modifiche
+- Test attualmente: 8/8 fail con status 590 (handler promise rejection nel mini-server). CAUSA NON DIAGNOSTICATA — ipotesi: setup spec incompleto (setSharedConfig mancante? la chain legge shared config anche per exempt) oppure validation construction-time che throwa su qualche contratto. PROSSIMO PASSO: leggere il body del 590 (contiene String(e)) — stamparlo in un probe singolo test o catturare con fetch diretto.
+
+**Lezione processuale**: turno iniziato a budget 22k — insufficiente. La prossima sessione riparte FRESCA: completare debug 590 → GREEN 8/8 → suite SDK + build + extract-docs → ledger + commit sdk+plan. Poi Turn 9b = migration BE S5 (capture baseline con client DCR reale, flood /token keyed client_id, registry perde 4 entries).
