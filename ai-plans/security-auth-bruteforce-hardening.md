@@ -930,3 +930,25 @@ Nuovi: `auth-credentialed.routes.ts` (7 route + extractor ratificati + replica v
 - **Test isolation discovery**: escalation IP è per-IP GLOBALE by design (corretto: ostilità su una route è ostilità). Spec parallele in flood dalla stessa socket-IP si bloccano a vicenda — artifact da test, non bug. Soluzione: `live-stack-lock.ts` — lock Redis cross-file (SET NX PX + owner-check release) acquisito in beforeAll; cleanup scoped per-route (le chiavi embeddano method+path).
 - Suite cresciuta 491→501 test.
 - **Next**: census deferred authed (S5+) o altra priorità utente — awaiting PROCEED.
+
+---
+
+## DOC RECEIPTS — Turn 8 (BE boot-gate enforce + S5 oauth/dcr)
+
+**Design chiarito in TIC col utente (2026-12-09, verbatim-driven):**
+1. **L'opt-out ESISTE GIÀ** — è la facade `traffic` della RpcRoute: `ip_only:true` = opt-out visibile dal keying per-account; `exempt_reason` = opt-out auditabile di classe. Nessun meccanismo nuovo.
+2. **Scope vero — due enforcement, NON un lint-check**: (A) custom routes impossibili nel BE — il gap è che il BE boota con `express()` hand-composed e MAI `createMicroservice`, quindi il brand-check factory non esiste nel BE e i router oauth raw-Express ne sono la prova vivente; (B) route senza traffic dichiarato → errore construction-time (già enforced per auth-public in S1; estensione authed/internal = Fase 2).
+
+**Docs lette (doc:line):**
+- piano linea 106 — "BE boot = raw express() hand-composed, MAI createMicroservice → brand-check strutturalmente inapplicabile" — il gap radice
+- primebrick-v3-sdk/AGENTS.md — invariante: "createMicroservice refuses to boot on unbranded handlers" — il gate che manca al BE
+- oauth-token.router.ts:59, oauth-dcr.router.ts:95, oauth-authorize.router.ts:69,193 — raw `router.post/get(...)` su /mcp/oauth/* — superficie S5 scoperta in census: client_secret brute-force + DCR flooding ancora illimitati
+
+**RED contract headlines (Turn 8, da transcRIVERe in spec):**
+1. boot-gate: una route raw-Express montata nel BE DEVE fallire — oggi monta silenziosa (RED fallisce pre-fix)
+2. dopo enforce: le route factory continuano a servire byte-identico (golden regression sulle 20 migrate)
+3. oauth/dcr migrato: flood /mcp/oauth/token con client_secret sbagliato → 5 poi 429 account bucket keyed su client_id; /register flooding → IP bucket
+4. no-shadowing statics: oauth-*.router.ts legacy eliminati
+5. census enforcement: la chiusura del gate RENDE VISIBILI tutte le registrazioni non-factory rimaste (mcp transport ecc.) — opt-out dichiarati o migrazione, niente grigio
+
+**⚠️ SESSION HANDOFF**: contesto esaurito a fine Turn 7+TIC. La prossima sessione riparte da QUI: transcrivere RED → implementare carrier enforce in index.ts → S5 migration. Server dev: porta 3001 libera, `pnpm dev` funziona (standards verde).
