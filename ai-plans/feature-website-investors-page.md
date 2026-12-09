@@ -1243,3 +1243,34 @@ User feedback verbatim: the funding-sources answers render as a wall of text —
 - GREEN: layout spec **10/10**; extraction spec back green; full suite **270 passed / 8 skipped**; build green.
 - Prova del 9: browser on `/it/use-cases/visionary-entrepreneur/`, infrastructure accordion open — DOM verified (div container, 2 paragraphs, 4 bullets, 4 strong lead-ins, 2 links) + screenshot visually inspected: clear bulleted layout replacing the wall.
 - Nothing merged/released — same feature branch.
+
+## R3-T4 TOC — funding math comparative table (2026-12-09, user explicit directive)
+
+User directive: replace the two red/green boxes with ONE comparative table — left column the "what", value columns per world. Precedent in-site: the CTO page ROI grid (3-column). Rows already align 1:1 semantically.
+
+### Doc receipts (before acting)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| funding-footnotes.spec.ts (R1 contract) | money-regexes parse rows; totals must recompute; hint layout `<br>`; AI label probe `<span>AI API — any OpenAI-compatible provider` | the math/framing contract is preserved — the spec's markup-adjacency regexes (totals, `Auth provider` label) are adapted to the new structure as a legitimate migration, every semantic assertion intact |
+| astro-conventions | tailwind, no new deps | pure markup+data restructure |
+| workflow.md tests-are-deliverables | persistent RED spec first | `specs/funding-comparative-table.spec.ts` |
+
+### Design (fixed before RED)
+
+- Data model: unified `rows: [{label, labelNote?, proprietary:{value,valueNote?}, primebrick:{value,valueNote?}}]` + `total:{label,proprietaryValue,primebrickValue}` + `itemHeader` ('Item'/'Voce'). EN+IT both.
+- Template: single `grid grid-cols-3` table inside one rounded border container — header row (itemHeader / proprietaryTitle rose / primebrickTitle emerald), 6 zebra rows, bold total row. Notes render under label/value with `<br>` exactly as today (hint-layout probe preserved).
+- Cells: proprietary values rose-toned, primebrick emerald-toned; notes slate xs.
+- Row pairing (capability labels): 1 Admin panel SaaS (10 seats/utenti) · 2 Auth (spec probe adapted from 'Auth provider') · 3 AI API — any OpenAI-compatible provider (probe exact, unchanged) · 4 Platform engineer (1 FTE) · 5 Infrastructure/Previsione infrastruttura · 6 Time to market. Primebrick qualifiers move to value notes ('MIT license', 'OIDC, passkeys, MFA', 'private LLM container').
+- EN golden re-capture expected (text order changes row-pairwise) — after inspected diff, as in T3.5.
+
+### R3-T4 execution outcome (2026-12-09, same session)
+
+**✅ COMPLETE — funding math as ONE comparative table, EN+IT.**
+
+- RED onesto: 8 failed / 2 passed (`specs/funding-comparative-table.spec.ts` — single-table header, row pairing, totals row, no leftover boxes, hint layout).
+- Implementation: data model unified (`rows[]` with proprietary/primebrick cells + `total` + `itemHeader`); template rewritten as one `grid-cols-3` table (header rose/emerald, 6 zebra rows, bold total) following the CTO ROI-grid precedent. Capability labels unified (`Auth`); primebrick qualifiers moved to value notes (MIT license, OIDC/passkeys/MFA, private LLM container).
+- funding-footnotes.spec.ts probe migration (legitimate, math contract unchanged): totals regexes adapted from span-adjacency to table cells, `Auth provider`→`Auth<`, AI window 200→300 (labelNote markup inflates distance), AI label probe `<span>`→`>` — semantic assertions all intact: **28/28 GREEN**.
+- Comparative spec **10/10**; full suite **280 passed / 8 skipped**; build green. EN golden re-captured (238 fragments) with note — ordering change by design.
+- Prova del 9: browser `/it/` — DOM verified (8 rows: header+6+total, correct headers, zebra ×4) + screenshot inspected: single comparative table exactly as directed.
+- Nothing merged/released — same feature branch.
