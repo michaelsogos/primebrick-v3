@@ -107,6 +107,39 @@ repos yet.
 | gate catches fixed in-turn | ✅ lightningcss MPL-2.0 overlay entries; type-fest already in T2 | overlay.ts |
 | over-inclusion note | honest: pure-JS build tooling reachable via runtime deps (rolldown) is included — compliance-SAFE direction, bundle-precision refinement = future | ledger note |
 
+### WS-B Turn 4 — EXECUTION RECIPE (prepped 2026-12-09, session budget boundary — execute in fresh session)
+
+Session stopped at budget boundary BEFORE any Turn-4 edit — zero partial state anywhere.
+Everything below is copy-paste executable; the BE commit 882e82c is the reference pattern.
+
+**Step 1 — for EACH of the 6 US services (importer keys verified in lockfile:395-646):
+boilerplate, crm, emailsender, job-handler, webhook, ai** — service dir primebrick-us-v3/<svc>:
+1. node-script edit package.json: add script generate:licenses (copy BE shape, replace importer
+   ../primebrick-be-v3 → ../primebrick-us-v3/<svc>, artifact us-<svc>-docker) AND extend prebuild
+   chain with '&& pnpm generate:licenses' (inspect each prebuild first — shapes may differ)
+2. Dockerfile: after the last COPY add the two lines (verify each Dockerfile copies explicit paths like BE):
+   COPY THIRD-PARTY-NOTICES.md licensing-manifest.json licensing-sbom.spdx.json ./
+   COPY licenses ./licenses
+3. run generation from the service dir with cwd=service (bun ./node_modules/@primebrick/sdk/... —
+   VERIFY the symlinked sdk path exists in us-v3 layout first: us services may resolve sdk via
+   workspace root node_modules — adapt path; fallback: invoke from workspace root with --out <svc dir>)
+4. priority order: ai FIRST (the LGPL-critical artifact), then others
+5. one commit per batch or per service (path-scoped adds only!) + push
+
+**Step 2 — LICENSE files:** copy the MIT LICENSE verbatim from primebrick-be-v3/LICENSE into
+primebrick-v3-docs and primebrick-v3-website roots (D5 ratified), one commit each + push.
+
+**Step 3 — FE/docs/website browser artifacts:** cli with --browser true --importer ../primebrick-fe-v3
+(proven shape, 434 pkgs). FE wiring design decision still open: vite build integration point —
+inspect adapter-auto output layout before wiring; docs/website have their own builds (wrangler/astro)
+— TIC-level recon needed, do NOT guess.
+
+**Step 4 — ledger update + workspace commit/push. Open questions if any → user decides, never guess.**
+
+**Known open residues (all ledgered):** npm tarball NOTICE (D4), CI staleness second-net,
+.gitattributes LF polish for license-texts, per-package copyright fidelity refinement, WS-C shell UX,
+WS-D OpenChain, buffers remediation (separate plan).
+
 **Turn 3 boundary:** BE is the wired pathfinder. NOT done: 6 US services + FE/docs/website wiring (WS-B mechanical replication), npm tarball NOTICE, OpenChain doc (WS-D), shell UX (WS-C), CI staleness second-net check, license-texts LF/CRLF .gitattributes polish.
 
 **Turn 2 boundary (honest residue for Turn 3):** CLI is proven manually against
