@@ -967,3 +967,63 @@ Corrected current state: **R1 is CLOSED**. **R2 is the active open row**: Invest
 | visual proof | ✅ screenshot inspected | Investors problem section renders the Rewrite/Legacy Tax cards; no citation/accordion surface visible |
 
 Conclusion: the corrected preview confirms R2 is genuinely open on the end-user Investors page. No implementation was performed in this correction turn.
+
+## R2 TOC — Investors rewrite-tax sources (2026-12-09, user explicit `procedi r2`)
+
+### Doc receipts — written before acting
+
+| doc:line | what it says | how it applies to R2 |
+|---|---|---|
+| `primebrick-v3-website/.devin/rules/workflow.md:10-26` | before TOC re-read governing docs; doc-vs-plan conflict stops execution | website workflow/AGENTS/Astro/gitflow/dev-server/commit-verification were re-read this turn before any implementation |
+| `primebrick-v3-website/.devin/rules/workflow.md:38-50` | behavioral verification lands as persistent final specs, never throwaway probes | R2 starts with a persistent spec in `specs/`; no scratch probe |
+| `primebrick-v3-website/.devin/rules/workflow.md:53-67` | plan-first; the turn names its rows; deviation is STOP; ledger before end | governing row is R2 Investors rewrite-tax only; R3/R4/R5 and W5/W9 stay out of scope |
+| `primebrick-v3-website/AGENTS.md:19-30` | modification turns end with commit+push; checks plus live verification; plan before commit | final close requires website commit+push and workspace-plan commit+push after live proof |
+| `primebrick-v3-website/AGENTS.md:121-124` | Astro dev server uses port 4321; never start a second instance | the already-running 4321 server is reused; no duplicate server |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md:10-14` | prerendered Astro for static content; Svelte only for interactivity | sources/FAQ are static Astro markup in `investors.astro`; no new island |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md:26-34` | Tailwind CSS 4, kebab-case, Astro for static content | FAQ markup copies the existing Tailwind `<details>` anatomy; no new runtime architecture |
+| `primebrick-v3-website/docs/gitflow.md:33-48` | audit at session start; unexpected open branch is STOP | website audit must be clean before branch creation |
+| `primebrick-v3-website/docs/gitflow.md:50-57` | nobody commits on main/develop; work lands through a work branch | implementation occurs only on a new `feature/*` branch |
+| `primebrick-v3-website/docs/gitflow.md:148-162` | commit every modification turn, push immediately, mandatory model trailer | website implementation commit is pushed immediately with the SWE-2.1 Max trailer |
+| `primebrick-v3-website/docs/ai/commit-verification.md:12-30` | before commit run checks and exercise the changed path live; typecheck alone is never verified | required before close: persistent specs GREEN, build/check gate as applicable, HTTP+browser proof on `/en/investors/` |
+| `primebrick-v3-website/.devin/rules/code-guardrails.md:6-14` | max 2 correction attempts; scope locking | failures beyond retry budget stop and report; no unrelated redesign |
+| `primebrick-v3-website/.devin/rules/chunked-editing.md:24-40` | prefer small edits over full-file rewrites | `translations.ts` is edited in small language blocks, never rewritten wholesale |
+| `primebrick-workspace/ai-plans/feature-website-investors-page.md:762-765` | R2 is the deferred Investors rewrite-tax footnotes row; R3/R4/R5 are separate | scope is only rewrite-tax sourcing on Investors |
+| `primebrick-workspace/ai-plans/feature-website-investors-page.md:913-914` | R2 verdict: claims live unsourced; next is exact figures ×6 → super-partes sources → RED → implement → live proof → ledger+commit+push | this is the exact execution sequence for this turn |
+| `primebrick-workspace/ai-plans/feature-website-investors-page.md:958-969` | corrected current state: R1 closed, R2 active; live DOM confirmed no details/links/sources on Investors | baseline for RED is empirical, not memory |
+
+### Execution contract before research/spec
+
+1. Exact figures first: read `translations.ts` ×6, no assumptions.
+2. Sources must be super-partes or primary academic/industry research, recent where available; competitor marketing pages are rejected by the R1 refinement doctrine.
+3. End-user result: the Investors problem section exposes a localized FAQ-style “sources/methodology” accordion explaining the Rewrite Tax composition, with links, in all six languages.
+4. No implementation edit before a persistent RED spec exists and fails for the right reason.
+5. No release/merge/production deploy in this turn unless the user explicitly asks afterward; scope ends at local dev proof + governed commits/pushes.
+
+### R2 source research — fixed before RED (accessed 2026-12-09)
+
+| claim layer | selected source | why it is admissible | exact use in copy |
+|---|---|---|---|
+| €20k MVP baseline | Clutch, **App Development Pricing Guide 2026** — `https://clutch.co/directory/mobile-application-developers/pricing` | neutral B2B review marketplace, pricing data from reviewed projects, updated Sept 2026; not an admin-platform/auth competitor | most reviewed app projects fall in `$10k–$49,999`; therefore €20k is a realistic lean validation-build baseline, not a universal price |
+| startup rewrite mechanism | Besker et al., IEEE ICSME 2018, Chalmers open record — `https://research.chalmers.se/en/publication/507561` | primary peer-reviewed academic research on software startups, open institutional record | startups intentionally accumulate technical debt to buy speed/resources and must address it as the product grows |
+| technology pivot/rebuild pressure | Springer empirical study of 11 growth-phase startups — `https://link.springer.com/10.1007/978-3-030-91452-3_18` | academic, super-partes, directly studies growth-phase startup pivoting | technical debt can directly or indirectly trigger technology pivoting; supports the rewrite mechanism without claiming universality |
+| €100k proper-rebuild order of magnitude | Clutch pricing guide above + Flyvbjerg et al. 2022, Oxford open record — `https://ora.ox.ac.uk/objects/uuid:a6ea9269-366c-4c7a-8b05-782f5fa3b0d2` | Clutch average app project `$90,780`; Oxford-hosted large-sample academic study: mean actual/estimated IT cost ratio `1.8`, fat-tailed risk | €100k is presented honestly as the high-side full-product rebuild scenario, not as a statistical average or certainty |
+| why “tax” is economically real | Stripe, **The Developer Coefficient** — `https://stripe.com/files/reports/the-developer-coefficient.pdf`; Sonar **State of Code 2026** — `https://www.sonarsource.com/resources/developer-survey-report-2026/` | Stripe is not a competitor and the study is primary Harris-Poll research; Sonar is not a backoffice-platform competitor and discloses survey methodology | Stripe: 13.5h/wk technical debt + 3.8h/wk bad code out of 41.1h ≈ 42%; Sonar 2026: roughly 23–25% of developer time still goes to toil including technical debt/legacy debugging |
+
+**Methodological honesty decision:** the FAQ must explicitly frame `€20k + €100k = €120k` as an evidence-grounded high-side scenario/illustrative budget, not a law applying to every MVP. The visible headline copy may stay concise; the methodology accordion carries the qualification. This avoids fabricating empirical support for a universal claim.
+
+### R2 execution ledger (2026-12-09 ~14:55 CET — pre-commit state)
+
+| step | result | evidence |
+|---|---|---|
+| git preflight | ✅ clean audit, `develop` aligned; branch `feature/investors-rewrite-sources` created from `develop` | `gitflow audit` clean; `git branch --show-current` |
+| exact figures | ✅ read ×6 before implementation | `translations.ts` rewrite bodies: en/it/de/es/pt/fr all use `20k + 100k = 120k` variants |
+| RED persistent spec | ✅ honest RED before implementation: **9 failed / 2 passed** for missing localized accordion, links, anatomy, methodology honesty | `specs/investors-rewrite-sources.spec.ts` first run |
+| implementation | ✅ Investors page now renders localized `<details>` sources accordion ×6; answers link Clutch, Chalmers/IEEE, Springer, Oxford/Flyvbjerg, Stripe, Sonar; anatomy copied exactly from R1 FAQ | `src/pages/[lang]/investors.astro:96-108`; `src/i18n/translations.ts` sources blocks at lines 288/739/1190/1639/2088/2537 |
+| focused GREEN | ✅ **11/11 passed** | `pnpm exec vitest run specs/investors-rewrite-sources.spec.ts --reporter=dot` |
+| full suite GREEN | ✅ **204 passed / 8 skipped** | `pnpm test -- --reporter=dot` |
+| production build | ✅ `astro build` green; all 6 `/[lang]/investors/index.html` pages prerendered | build output |
+| type-check gate | ⚠️ unchanged pre-existing infrastructure failure: `astro check` crashes inside `@astrojs/language-server` before file diagnostics (`fileExists` undefined, TS 7/language-server peer issue already ledgered as debt). No retry burned: same known file-independent failure, not a regression signal | `pnpm run check` stderr |
+| prova del 9 end-user | ✅ real browser on dev server `/en/investors/`: rewrite cards visible; `Sources & methodology` visible; 4 accordion groups; first question clicked open; answer visible with real Clutch link `target=_blank rel=noopener`; details/summary/answer classes exactly the R1 anatomy; screenshot visually inspected; **0 console errors** | Playwright DOM probe + reviewed viewport screenshot |
+| release/merge/deploy | ⏳ intentionally out of scope for this turn | feature branch only unless user asks for release flow |
+
+Commits: website implementation `9ffd409` (`feat(investors): source rewrite-tax methodology across locales`) committed and pushed to `origin/feature/investors-rewrite-sources`. The workspace-plan commit necessarily follows this ledger entry and therefore cannot embed its own hash; it is reported in the session closeout.
