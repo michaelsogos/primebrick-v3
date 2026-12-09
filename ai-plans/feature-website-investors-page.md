@@ -1274,3 +1274,49 @@ User directive: replace the two red/green boxes with ONE comparative table — l
 - Comparative spec **10/10**; full suite **280 passed / 8 skipped**; build green. EN golden re-captured (238 fragments) with note — ordering change by design.
 - Prova del 9: browser `/it/` — DOM verified (8 rows: header+6+total, correct headers, zebra ×4) + screenshot inspected: single comparative table exactly as directed.
 - Nothing merged/released — same feature branch.
+
+---
+
+## R3-T5 — complete ALL remaining languages DE/ES/PT/FR (user directive 2026-12-09: "le traduzioni le voglio tutte e complete")
+
+### Doc receipts (doc:line — read before acting)
+| doc:line | cosa prescrive | applicazione |
+|---|---|---|
+| website .devin/rules/workflow.md (intero) | plan-first, spec RED prima, tests-are-deliverables, prova del 9 | questo receipts block + spec RED + browser proof |
+| fe-v3 copy-tone-of-voice | copy significativo per audience non tecnica, mai jargon wire-format | audience founders/CEO/CTO, anglicismi del mestiere mantenuti |
+| R3-T1/T3 precedent in questo piano | EN canonico, lingue per ondata, IT = riferimento di tono | subagent leggono modulo IT come reference qualitativo |
+| translations.ts esistente (grep) | PT usa forma "tu" (europeo) | PT-PT tu-form in tutto il copy |
+| stop-gate protocol | spec→implementazione→GREEN→prova→ledger+commit+push | wrapper completo |
+
+### User decisions (ratified, never re-litigate)
+- copy mio, audience founders/CEO/CTO; max 4 subagent alla volta; tutto su feature/investors-rewrite-sources; NIENTE debito residuo — tutte le lingue complete.
+
+### Slicing anti-conflitto
+Ogni file è editato da UN solo subagent (le lingue condividono i moduli — parallelizzare per lingua = conflitti):
+- wave 1 (4 subagent): visionary-entrepreneur.ts, cto.ts, soc-team.ts, solution-architect.ts — ciascuno aggiunge de/es/pt/fr al proprio modulo
+- wave 2 (3 subagent): tech-leader.ts, developer.ts, shared modules (personas.ts+hub.ts+menu.ts+common.ts)
+
+### Form-of-address e regole fissate
+- DE: du-form (startup culture), UI actions infinitive, marketing imperative
+- ES: tú; PT: tu (europeo); FR: tu (startup culture, coerente con IT)
+- Job titles CTO/Developer/Tech Leader/Solution Architect/SOC Team restano inglesi ovunque (uso reale)
+- Visionary Entrepreneur tradotto: DE Visionärer Gründer, ES Emprendedor Visionario, PT Empreendedor Visionário, FR Entrepreneur Visionnaire
+- Anglicismi del mestiere mantenuti: lock-in, framework, deploy, runway, audit-ready, multi-tenant, self-hosted
+- Mock macchina (log entries, evidence rows in <pre>) restano inglesi; chrome UI e titoli controlli compliance tradotti (regola T3)
+- HTML/icone byte-identici; solo stringhe copy
+
+### End-user contract (spec RED)
+specs/use-cases-personas-de-es-pt-fr.spec.ts — per ogni lingua × 6 pagine: title tag, heroTagline byte-exact da spine mandato, anti-leak EN probes; per lingua: hub title, menu allUseCases, persona names+taglines spine, chrome common.
+
+### R3-T5 execution outcome (2026-12-09, same session)
+
+**✅ COMPLETE — ALL languages DE/ES/PT/FR on the whole use-cases surface. Zero fallback debt left.**
+
+- RED onesto: 28 failed / 1 passed (`specs/use-cases-personas-de-es-pt-fr.spec.ts` — spine mandate byte-exact per 4 lingue × 6 pagine + hub/menu/personas/chrome, anti-leak EN).
+- Execution: 7 work units, max 4 subagent concorrenti, slicing anti-conflitto per-file. Wave 1: visionary/cto/soc-team/solution-architect; wave 2: tech-leader/developer/shared modules (personas+hub+menu+common). Ogni subagent: struttura chiavi/array/icone/HTML byte-identica a EN verificata in-memory, spine mandate byte-exact, zero Sie/você/vous/usted, PT-PT europeo.
+- Residuo reale trovato dai subagent: `Footer.astro` hardcodificava i nomi persona EN su tutte le pagine — wiring a `getPersonasCopy` (job title restano inglesi per design, Visionary Entrepreneur localizzato).
+- Contratto fallback obsoleto aggiornato onestamente in `use-cases-i18n.spec.ts`: `/de/` non cade più in EN perché DE è ora una wave completa — il meccanismo pickLang è testato a unit level + asserzione che tutte le 6 lingue hanno entry reali nei moduli condivisi.
+- GREEN: spec T5 **29/29**; full suite **310 passed / 8 skipped**; build zero errori.
+- Prova del 9: browser live — probe su tutte e 4 le lingue (hero mandate, nomi persona, chrome, footer localizzato, zero EN leak); screenshot DE hero ispezionato; zero errori console.
+- NOTA di coerenza nota: il banner top "Investoren, sprechen Sie mit uns" viene da translations.ts (superficie sessioni parallele, non toccata) e usa Sie-form mentre il copy use-cases usa du-form — inconsistenza di registro da decidere.
+- Nothing merged/released — same feature branch.
