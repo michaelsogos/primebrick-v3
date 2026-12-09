@@ -55,7 +55,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 13 | FE shell licenses surface: `shell.licenseDetail` panel registration + Licenses accordion in VersionsPanel + attestation/index/link-rows rendering from `licensing-manifest.json` (design Part G) | ⏳ not done | — | user-directed UX, design approved-pending |
 | 14 | i18n `app.licenses.*` keys (FE fallback English-only per i18n doctrine) + data-testids per e2e-testid convention | ⏳ not done | — | — |
 | 15 | LICENSE MIT first-party files in primebrick-v3-docs + primebrick-v3-website (decision D5) | ⏳ not done | — | trivial but governed — own commit per repo |
-| 16 | Ledger + governed commits + push per repo touched | ⏳ not done | — | — |
+| 16 | SPDX ISO/IEC 5962 renderer output alongside internal manifest (decision D7) | ⏳ not done | — | shapes renderer design from the start — Part H |
+| 17 | OpenChain ISO/IEC 5230 program document + self-certification questionnaire (decision D8) | ⏳ not done | — | slim program doc, engine covers most technical reqs — Part H |
+| 18 | Ledger + governed commits + push per repo touched | ⏳ not done | — | — |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -415,6 +417,20 @@ End-user-facing results the persistent specs must encode:
   and `primebrick-v3-website` (workspace excluded — private meta-tooling).
 - **D6 — corresponding source**: upstream directions at exact versions (GPLv3 §6d
   mechanism) — no self-hosted mirror.
+- **D7 — SPDX ISO/IEC 5962**: YES — the renderer emits an SPDX-standard SBOM
+  alongside the internal manifest from the start (retrofitting later costs more;
+  enables truthful ISO-format language in the attestation + interop with external
+  audit tooling).
+- **D8 — OpenChain ISO/IEC 5230**: YES — slim program document + official
+  self-certification questionnaire in scope. The engine already covers most
+  technical requirements; the marginal cost is the process documentation.
+- **D9 — attestation constraints (user-verified direction)**: NO logos, NO
+  certification-mark imagery, NO membership badges — certification logos are
+  protected trademarks and using them without entitlement is itself a violation.
+  Attestation language is factual/process-based, NEVER a warranty or guarantee
+  ("certified 100% compliant" creates liability instead of removing it). Strength
+  comes from verifiable claims: exact closure, SPDX ISO format, OpenChain-aligned
+  program. See Part H.
 
 ---
 
@@ -536,6 +552,73 @@ E2E on the real dev stack: open version badge sheet → expand Licenses accordio
 → click LGPL row → stacked detail sheet opens showing license text + used-by list
 + source directions → close pops back to versions sheet. Unit-level: manifest
 schema validation spec (fixture-driven).
+
+---
+
+## Part H — Officialness layer: SPDX, OpenChain, attestation language (decisions D7-D9)
+
+### H.1 SPDX ISO/IEC 5962 output (D7)
+
+- The renderer emits `licensing-sbom.spdx.json` (SPDX 2.3 JSON, ISO/IEC 5962:2021)
+  per artifact next to the internal `licensing-manifest.json`.
+- SPDX is a FORMAT conformance, not a certification of us — the truthful claim is
+  "licensing metadata published in SPDX ISO/IEC 5962 format", never "SPDX certified".
+- Relationship: internal manifest = our consumption format (UI, gates); SPDX =
+  interop format (external auditors, enterprise customers' compliance tooling,
+  future brick commercial due-diligence). One pipeline, two serializers.
+- Overlay provenance must survive into SPDX fields (LicenseConcluded vs
+  LicenseDeclared distinction maps naturally: declared = upstream metadata,
+  concluded = our curated election — SPDX was designed exactly for this).
+- Implementation note: SPDX 2.3 JSON schema is stable and simple; no library
+  needed — a typed emitter is ~200 lines and keeps zero-dependency purity.
+
+### H.2 OpenChain ISO/IEC 5230 conformance program (D8)
+
+- OpenChain is THE international standard for open-source license compliance
+  programs (Linux Foundation project, ISO-published). Self-certification is
+  free, legitimate and official: complete the questionnaire honestly, then the
+  public statement "PrimeBrick's open-source compliance program conforms to
+  OpenChain ISO/IEC 5230" is lawful and verifiable.
+- What the standard requires vs what exists (TIC mapping, to be detailed in TOC):
+
+| OpenChain requirement area | covered by |
+|---|---|
+| identify OSS components in distributed artifacts | engine scanner (per-artifact closures) |
+| identify license obligations | overlay + license resolution |
+| create/distribute compliance artifacts | renderers + build-time generation |
+| policy/scope documentation | TO WRITE — slim `COMPLIANCE.md`/program doc |
+| roles & responsibilities | TO WRITE — one section (who owns licensing decisions) |
+| handling inbound/outbound inquiries | TO WRITE — contact + process section |
+| training/awareness | TO WRITE — minimal onboarding paragraph for contributors |
+
+- Deliverable shape: a program document living in a discoverable governed location
+  (proposal: root `COMPLIANCE.md` in the main repos or a single canonical doc in
+  the sdk/core repo referenced everywhere — placement decided in TOC against
+  repo-independence doctrine) + archived copy of the completed official
+  questionnaire + the public conformance statement text.
+- Honesty constraint: self-certification is only valid if the questionnaire
+  answers are TRUE — gaps found while answering become tasks, never edited away.
+
+### H.3 Attestation language — warranty-safe formulations (D9)
+
+- NEVER: "certified compliant", "guaranteed", logos/badges/membership marks.
+- YES shape (factual, process-based, verifiable): "PrimeBrick is MIT-licensed
+  open source. This build's third-party components (N verified) are licensed
+  under terms permitting use and redistribution. Licensing metadata is generated
+  automatically from the exact dependency closure at build time and published in
+  SPDX ISO/IEC 5962 format. The project maintains an open-source compliance
+  program aligned to OpenChain ISO/IEC 5230."
+- The in-app banner uses a SHORT factual variant; the full text lives in the
+  notices/detail sheets. i18n chrome yes, legal verbatim no (G.5).
+
+### H.4 Public website presence — tracked as FUTURE project
+
+The Astro website repo (`primebrick-v3-website`) is the natural public surface
+for the certification/compliance story (landing pages or dedicated section —
+serious trust signal for the project, user directive 2026-12-09). It is
+deliberately OUT of this plan's scope: tracked as its own FUTURE project in
+`licensing-website-compliance-presence.md` (IMPORTANT/FUTURE stub). Dependency:
+consumes this engine's artifacts/attestation once they exist.
 
 ---
 
