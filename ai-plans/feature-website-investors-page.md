@@ -1320,3 +1320,40 @@ specs/use-cases-personas-de-es-pt-fr.spec.ts — per ogni lingua × 6 pagine: ti
 - Prova del 9: browser live — probe su tutte e 4 le lingue (hero mandate, nomi persona, chrome, footer localizzato, zero EN leak); screenshot DE hero ispezionato; zero errori console.
 - NOTA di coerenza nota: il banner top "Investoren, sprechen Sie mit uns" viene da translations.ts (superficie sessioni parallele, non toccata) e usa Sie-form mentre il copy use-cases usa du-form — inconsistenza di registro da decidere.
 - Nothing merged/released — same feature branch.
+
+---
+
+## R3-T6 — hero simplification + nav order (user problems 2026-12-09)
+
+### Doc receipts
+| doc:line | cosa prescrive | applicazione |
+|---|---|---|
+| workflow.md | wrapper completo, spec RED prima | questo blocco + spec |
+| user directive verbatim | "hero title inutilmente complicata via strike e framework — The opinionated {gradient}backoffice platform{/} for, per tutte le lingue" | strike device RIMOSSO, frase semplice ×6 |
+| user directive verbatim | "virtual tour prima di investors e use case dopo home" | nav: Home → Use Cases → Virtual Tour → Investors → Contact |
+| translations.ts parallel-session surface | caution | edit chirurgici solo ai segmenti hero, niente altro nel file |
+
+### Copy mandate ×6 (hero headlineSegments — strike eliminato)
+- EN: `The opinionated ` + accent`backoffice platform` + ` for`
+- IT: `La ` + accent`piattaforma backoffice` + ` opinionata per`
+- DE: `Die opinionated ` + accent`Backoffice-Plattform` + ` für`
+- ES: `La ` + accent`plataforma backoffice` + ` opinionated para`
+- PT: `A ` + accent`plataforma backoffice` + ` opinionated para`
+- FR: `La ` + accent`plateforme backoffice` + ` opinionated pour`
+
+Decisions: "opinionated" resta loanword in DE/ES/PT/FR (già così nel copy ratificato); DE lowercase adjective per grammatica tedesca corretta; rotating phrases intatte; meta headline intatta; componente RotatingHeadline — strike branch diventa dead code, rimosso.
+
+### End-user contract (spec RED)
+specs/hero-simple-platform.spec.ts sostituisce hero-platform-strike.spec.ts: per ogni lingua — zero `<del>`/`<ins>` nel hero, frase semplice presente, gradient span sull'accent phrase, rotating phrases intatte. Nav order: nel `<nav id="site-nav">` posizione home < use-cases < virtual-tour < investors.
+
+### R3-T6 execution outcome (2026-12-09, same session)
+
+**✅ COMPLETE — hero simplification + nav reorder.**
+
+- RED onesto: 7 failed / 1 passed (`specs/hero-simple-platform.spec.ts` — zero del/ins, no framework word, clean sentence ×6, gradient accent, nav order).
+- Implementation: 6 headlineSegments riscritti in translations.ts (edit chirurgici, file clean prima/dopo); strike branch rimosso da RotatingHeadline.svelte (dead code); nav swap UseCases↔VirtualTour in Nav.astro; spec hero-platform-strike.spec.ts rimossa (contratto soppresso dal user directive).
+- Incident: una sed -i malformata ha corrotto una riga di Nav.astro — rilevato subito via verifica empirica, riparato con edit tool, diff finale pulito (solo lo swap).
+- GREEN: spec **8/8**; full suite **302 passed / 8 skipped**; build clean.
+- Golden EN ×7 rifotografati dopo diff inspection: zero frammenti aggiunti/rimossi, pura permutazione nav — cambio intenzionale diretto dall'utente.
+- Prova del 9: browser EN home — screenshot ispezionato: "The opinionated backoffice platform for" con gradient su backoffice platform, zero strike; nav Home → Use Cases → Virtual Tour → Investors.
+- website commit pending → see git log; piano aggiornato.
