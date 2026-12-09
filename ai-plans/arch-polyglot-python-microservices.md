@@ -1,0 +1,419 @@
+# Polyglot microservices — Python come cittadino legale della fabric Primebrick
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-us-v3/docs/ai/workflow.md:96-100 | TIC = analisi senza modificare sorgenti; il piano nasce in ai-plans; HALT fino a PROCEED | questo turno è TIC puro: zero edit di codice, solo piano |
+| primebrick-us-v3/docs/ai/workflow.md:102-125 | TIC è empirico — censimenti e gap nel piano, mai TODO per il TOC | LOC count, censimento entità, verifica write-path fatti ora, con evidenza |
+| primebrick-us-v3/AGENTS.md:78-90 | regole 1-13 dello stack microservizi (createMicroservice, MVC, NATS queue, env chiuso) | definiscono la superficie di legalità da analizzare |
+| primebrick-v3-sdk/docs/dev-guide/microservice-anatomy.mdx | boot sequence 12 stadi, L1/L2 auth, fabric NATS | stratificazione del contratto §2 |
+| primebrick-v3-sdk/docs/dev-guide/client-shield-and-secrets.mdx | provenance = proof-of-possession HMAC/envelope, mai segreti sul wire | il crypto-contract che un port Python deve replicare bit-exact |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-08 | wc -l sdk/dal/core src | ✅ measured | sdk 22.717 LOC, dal-pg 23.366 LOC, core 11.237 LOC (test esclusi) | sizing opzioni §4 |
+| 2026-12-08 | ls entities per servizio us-v3 | ✅ measured | webhook = solo config_entry (quasi-entityless); ai/crm/emailsender/job-handler = entity owners | esiste già lo spettro compute↔owner |
+| 2026-12-08 | grep write-path repository.ts | ✅ verified | audit/actor/version/delta enforcement applicativo in primebrick-dal-v3/src/repository/repository.ts (5400 LOC, es. r.351-357 actor obbligatorio) | §3 — il DB non è il confine di enforcement |
+| 2026-12-08 | read message-envelope.ts + message-key-provider.ts | ✅ verified | wire format `{enc,gen,iv,data}` AES-256-GCM (envelope r.9-11); `enc_key=HMAC-SHA256(parte_A, parte_B+":"+gen)` (key-provider r.41-43) | crypto portabile, §2 L0 |
+| 2026-12-08 | read create-microservice.ts (1099 righe) | ✅ verified | 12 stadi boot: env→dal→migrations→config→auth→NATS→shared-config→telemetry/cache→register→http→shutdown→onReady | census contratto §2 |
+| 2026-12-08 | read entity-decorators.ts + entity-registry.ts | ✅ verified | META = WeakMap keyed by ctor (entity-decorators.ts:392); decoratori = plain functions esportate (Entity r.551, Column r.607, Key r.764); enforcement risolve via getEntityPersistenceMeta(ctor) a runtime (r.1535) — nessuna dipendenza compile-time | §6a — materializzazione entità da decl dati FATTIBILE |
+| 2026-12-08 | decisioni utente D1-D4 | ✅ ratified | D1: full brick parity via **C shell ibrido**; D2: business requirement — poi .NET e Rust (design language-agnostic obbligatorio); D3: repo indipendenti; D4: WP0 contract-spec+testkit fondativo | §5-§8 riscritti sulla direzione ratificata |
+
+## Status: 🟠 WIP — Plan date: 2026-12-08 / TIC complete — direction ratified (C, language-agnostic), awaiting PROCEED
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC: censimento empirico del contratto di legalità (boot, crypto, registration, write-path) | ✅ done | 2026-12-08 | §2-§3 — evidence in ledger |
+| 2 | TIC: stratificazione del contratto L0-L3 con sizing per port | ✅ done | 2026-12-08 | §2 |
+| 3 | TIC: matrice opzioni A/B/C/D + raccomandazione | ✅ done | 2026-12-08 | §4 |
+| 4 | TIC: verifica presupposto portante di C — entità materializzabili da decl dati pura | ✅ done | 2026-12-08 | §6a — WeakMap+getEntityPersistenceMeta, zero compile-time deps |
+| 5 | TIC: decisioni utente D1-D4 ratificate | ✅ done | 2026-12-08 | C + language-agnostic + repo indipendenti + WP0 sì |
+| 6 | TIC: design architettura Polyglot Brick Shell + WP esecutivi | ✅ done | 2026-12-08 | §6-§7 |
+| 7 | TOC WP0: Fabric Contract Specification + conformance testkit black-box | ⏳ not done | — | post-PROCEED — §7 |
+| 8 | TOC WP1: brick-shell TS — entity materializer + worker protocol host | ⏳ not done | — | post-PROCEED |
+| 9 | TOC WP2: primebrick-brick-py — worker SDK Python (thin) | ⏳ not done | — | post-PROCEED |
+| 10 | TOC WP3: pilota — brick demo Python full-citizenship + prova del 9 end-user | ⏳ not done | — | post-PROCEED |
+| 11 | TOC WP4: dottrina+docs — pagina polyglot, boilerplate, regole | ⏳ not done | — | post-PROCEED |
+
+---
+
+## 1. La domanda
+
+> Un microservizio "legale" oggi è possibile a chiunque conosca NATS + HTTP API,
+> salvo AUTH e accesso ai DB. Vogliamo supportarlo da Python, mantenendo TUTTO
+> by-construction / dynamically-built-by-decl, senza differenze di tipo rispetto
+> a TS+Bun. Questo implica un port verticale delle lib da core in giù, oppure
+> si possono tenere le lib in TS e interlacciare Python?
+
+La risposta empirica: **dipende da cosa significa "nessuna differenza"**, e il
+punto decisivo non è dove la domanda lo colloca (auth/DB come dettagli) ma
+*dove vive l'enforcement* — §3.
+
+## 2. Il contratto di legalità — stratificazione empirica
+
+Cosa deve fare un servizio per essere un cittadino legale, stratificato per
+natura e dimensionato per port. Fonti: `create-microservice.ts` (1099 righe,
+letto integralmente), dev-guide sdk/dal/us.
+
+### L0 — Fabric/wire contract (crypto + lifecycle) — PORTABILE, bounded
+
+| Comportamento | Contratto | Evidenza |
+|---|---|---|
+| Envelope NATS | `{enc:1, gen, iv, data}` — AES-256-GCM, plaintext = ext-json `{p, h}` | sdk/src/nats/message-envelope.ts:9-11,52-69 |
+| Message keys | `HMAC-SHA256(parte_A, parte_B_gen + ":" + gen)`; parte_B in `system.config_entries` letta via direct-PG, mai via NATS | sdk/src/nats/message-key-provider.ts:11,41-43 |
+| Firma HTTP interna | `x-pb-service/keygen/timestamp/nonce/signature/sealed`; canonical = method+path+ts+nonce+sha256(body)+sha256(x-user canonical); identity headers mai in chiaro | sdk docs client-shield-and-secrets.mdx (§HTTP signing) |
+| Anti-replay | nonce Redis `SET NX PX`, fail-closed; skip su GET | client-shield-and-secrets.mdx (§Replay) |
+| Lifecycle | `service.register` req/reply con ack + retry 5s; heartbeat 30s; `service.unregister`; re-register su `service.gateway_online` (broadcast non-queued) | sdk docs service-registration.mdx |
+| config.get correlation | NATS correlation governata (callNats) verso il BE per shared config (redis_url, telemetry) | create-microservice.ts:736-760 |
+| ext-json codec | strict parse (no dup keys, no trailing comma), ogni intero → bigint, float → number | sdk docs ext-json.mdx |
+| OpenAPI serving | `/api/v1/openapi.json` + discovery del BE alla registrazione | us-v3 AGENTS.md r.88, create-microservice.ts:1005-1009 |
+| health | `/health` pubblico con checks db/nats/migration | create-microservice.ts:859-881 |
+
+Stima port Python: **2.5-4k LOC** (AES-GCM/HMAC = `cryptography`, ed25519 idem,
+NATS = `nats.py` maturo con JetStream, Redis = `redis-py`). Tutto spec-able
+bit-exact e testabile black-box. NESSUN ostacolo tecnico — è ingegneria
+conosciuta, non ricerca.
+
+### L1 — Service governance — portabile, medio-piccolo
+
+config_entries load + hot-reload su `config.changed`; telemetry OTel
+hot-swapped (OTLP è standard — opentelemetry-python esiste); cache Redis;
+graceful shutdown; degraded-mode migrations. Stima 1-1.5k LOC. Nessuna
+ricerca, ma attenzione alla parità semantica (hot-reload senza restart è un
+comportamento, non una lib).
+
+### L2 — Data governance (dal-pg) — IL CRUX
+
+Entity metadata/decorators, validation, optimistic locking, audit trail,
+delta calculator, sequences, partitions, query DSL, migration engine
+(Ed25519 MANIFEST + registry + advisory lock + first-boot guard + seed-audit
+enforcement). **23.366 LOC TS** di puro enforcement applicativo — di cui
+solo `repository.ts` sono 5.400.
+
+### L3 — Module surface FE — TS per costruzione, qualunque sia il backend
+
+nav declaration validata al register (`validateNavDeclaration`,
+service-registration.mdx §Nav), module-assets = remote chunks Svelte
+compilati, namespaces i18n. Le pagine FE restano artefatti della toolchain
+TS/Svelte **indipendentemente dal linguaggio del backend** — non è una
+limitazione del port, è la natura del FE.
+
+## 3. La scoperta decisiva — il confine di enforcement NON è il database
+
+Verificato a file:line (ledger riga 3):
+
+- **Entity events**: "governed writes emit domain events by construction: the
+  dal-pg write path publishes one EntityEvent per affected row"
+  (sdk/docs/dev-guide/entity-events.mdx) — emissione APPLICATIVA, non trigger DB.
+- **Audit trail**: actor obbligatorio enforceato a runtime nel repository
+  (`repository.ts:351-357` — throw se manca `options.actor`); delta calcolato
+  in-process (`audit/delta-calculator.ts`); retention dichiarata nei decoratori.
+- **Optimistic lock / version guard**: `repository.ts:277-291` — throw se
+  manca version su entità auditable.
+- **Seeds**: persino i seed SQL devono scrivere audit rows a mano perché
+  "SQL seeds bypass the DAL, so @AuditTrail never fires"
+  (dal-pg/docs/dev-guide/migrations.mdx §Seeds) — la prova formale che
+  **qualunque write che non passa dal write-path TS è non-governata per costruzione**.
+
+Conseguenza: un servizio Python che scrive sul suo schema con SQLAlchemy/psycopg
+diretto produce righe **legali alla vista ma silenziosamente prive di
+eventi/audit/versioning** — il peggior outcome possibile per una piattaforma
+by-construction: non un errore, una deriva muta.
+
+Questo sposta la domanda da "come autentico/interconnetto" a
+"**dove vive il write-path dei dati governati**".
+
+## 4. Matrice delle opzioni
+
+### Opzione A — Port verticale completo (py-core + py-sdk + py-dal)
+
+Parità vera: il servizio Python può possedere entità con lo stesso
+autowiring (decl → CRUD/RBAC/OpenAPI/nav/events/audit).
+
+- Costo iniziale: port di L0+L1+L2 ≈ **30-40k LOC Python** (core/dal/sdk TS
+  sommati sono ~57k ma non tutto serve: parti FE/ui escluse, query DSL parziale).
+- **Costo permanente — il vero prezzo**: ogni evoluzione di dal-pg/sdk
+  (e sono i repo più vivi della piattaforma) va re-implementata in parallelo
+  o la parità muore. Due implementazioni dello stesso enforcement = deriva
+  strutturale garantita, mitigabile solo con un conformance kit tenuto
+  costantemente verde su entrambe le implementazioni.
+- Rischio dottrinale: la piattaforma vende "by construction" — la costruzione
+  diventa doppia, e la metà Python sarà sempre quella in ritardo.
+
+### Opzione B — Cittadino legale compute (py-sdk thin, entityless)
+
+Il servizio Python implementa L0+L1 + migration-runner minimale per il proprio
+schema config: registrazione, heartbeat, provenance, envelope, config,
+telemetry, actions HTTP (RpcRoute-equivalent dichiarativo con RBAC),
+callables NATS, consumo/produzione eventi. **Non possiede entità business**:
+legge/scrive dati governati tramite le HTTP API entity degli altri servizi
+(internal fetch firmato — che comunque implementa per L0).
+
+- Precedente interno: `webhook` è già quasi-entityless (solo config_entry) —
+  lo spettro compute↔owner esiste già nella flotta.
+- Costo: **3-5k LOC Python** + contract-spec + testkit. Zero write-path port:
+  il write-path resta esclusiva TS-dal-pg, enforcement single-source intatto.
+- Fit use-case Python reali (AI/ML, integrazioni, ETL, compute): sono
+  esattamente servizi compute/action/event, non system-of-record.
+- **Onestà**: NON è "nessuna differenza di nessun tipo" — è una differenza
+  di tipo *dichiarata e governata* (python = cittadino di fabric, non owner
+  di entità). Va ratificata come dottrina, non nascosta.
+
+### Opzione C — Shell ibrido TS+Python (polyglot host)
+
+Un host TS generico boota `createMicroservice` (own entities, migrations,
+registration — enforcement intatto in-process) e delega la business logic a
+worker Python su seam dichiarati (actions, job handlers, reazioni eventi)
+via canale loopback (HTTP/stdio). Python scrive solo handler puri.
+
+- Entità ownable CON logica Python — l'unica opzione che combina le due cose
+  senza portare il write-path.
+- Costi: due runtime per immagine, debug cross-processo, dev hot-reload
+  doppio, e ogni write governata dal worker Python deve rientrare nell'host
+  via RPC (chattiness, ergonomia mediata). La scrittura del business logic
+  diventa indiretta — il dev Python non tocca mai il DAL, parla con un proxy.
+- È di fatto B con inversione di controllo: valutabile SE/DOPO emerge il
+  requisito "entity ownership con logica Python".
+
+### Opzione D — Embedding in-process (Bun FFI ↔ libpython) — SCARTATA
+
+bun:ffi può caricare libpython, ma: GIL vs event-loop Bun (impedance async
+senza soluzione pulita), packaging fragile (libreria dinamica per distro),
+debug inesistente, nessun beneficio dottrinale — il write-path resterebbe
+comunque nel processo TS. Scartata in TIC, non rimandare.
+
+### Matrice sintetica
+
+| | A port completo | B thin citizen | C shell ibrido | D FFI |
+|---|---|---|---|---|
+| Parità "nessuna differenza" | ✅ piena | ❌ compute-only (dichiarato) | 🟡 con mediazione | — |
+| Enforcement single-source | ❌ doppio per sempre | ✅ intatto | ✅ intatto | — |
+| Costo iniziale | 30-40k LOC py | 3-5k LOC py | 4-7k TS+py | — |
+| Costo permanente | altissimo (deriva) | basso | medio | — |
+| Entità ownable da py | ✅ | ❌ (via API governate) | ✅ | — |
+| DX sviluppatore python | piena | piena (nel suo perimetro) | mediata | — |
+
+
+## 5. Direzione ratificata (2026-12-08) — C generalizzata, language-agnostic
+
+Decisioni dell'utente:
+
+- **D1 — full brick parity via C (shell ibrido)**: il servizio Python deve essere
+  "come un qualsiasi altro BRICK" — entity ownership inclusa. (A era stata
+  scartata anche per incomprensione di cosa implicasse — chiarita in §5.1.)
+- **D2 — è un business requirement, non un use case**: dopo Python verranno
+  **.NET e Rust**. Il design NON può essere python-specifico: è il vincolo
+  che decide l'architettura.
+- **D3 — repo indipendenti**, coerenti con la dottrina workspace.
+- **D4 — WP0 contract-spec + conformance testkit: SÌ, fondativo.**
+
+### 5.1 Per la cronaca — cos'era A, e perché D2 la affonda definitivamente
+
+A = riscrivere TUTTE le lib nativamente in Python: niente TypeScript in nessun
+punto della catena — un `py-dal` che implementa nativamente entità, write-path,
+audit, eventi, migrazioni. Parità letterale, ma 30-40k LOC **per linguaggio**,
+in doppia (poi tripla, quadrupla) manutenzione per sempre. Con D2 (.NET e Rust
+in arrivo) il costo scala linearmente per linguaggio e la deriva strutturale si
+moltiplica: matematicamente insostenibile.
+
+Con C il costo per linguaggio è invece **bounded e piccolo**: lo shell esiste
+una sola volta (TS), il worker SDK per linguaggio è thin (stima 1.5-3k LOC)
+perché non contiene NESSUN enforcement — solo protocollo. Il write-path resta
+single-source in TS per sempre: è l'unica forma in cui "by construction"
+sopravvive al polyglot.
+
+| | A port verticale | C shell (ratificata) |
+|---|---|---|
+| costo shell/host | zero (non esiste) | una tantum, TS |
+| costo per linguaggio | 30-40k LOC + deriva permanente | 1.5-3k LOC, zero enforcement dentro |
+| write-path entity | duplicato per linguaggio | single-source TS per sempre |
+| parità brick | letterale | piena a runtime, mediata nel DX |
+
+## 6. Architettura — Polyglot Brick Shell (PBS)
+
+### 6a. Presupposto portante — VERIFICATO in TIC (ledger, 2026-12-08)
+
+Le entità dal-pg sono materializzabili da **dichiarazione dati pura** a runtime:
+
+- i decoratori sono plain functions esportate — `Entity()` r.551, `Column()`
+  r.607, `Key()` r.764 di `primebrick-dal-v3/src/meta/entity-decorators.ts`;
+  applicabili imperativamente a una classe costruita dinamicamente;
+- il meta vive in `META = WeakMap<Function, ClassEntityMeta>` (r.392) e TUTTA
+  la catena di enforcement lo risolve a runtime via
+  `getEntityPersistenceMeta(ctor)` (r.1535) — write-path, events, audit,
+  schema-diff/migrations, OpenAPI/nav derivation;
+- l'api-name deriva dal nome della classe (`entityApiName`,
+  entity-registry.ts:37-41) — una classe dinamica può portare qualunque nome;
+- caveat progettuali: il decl dati deve dichiarare `jsType` esplicito per
+  colonna (l'inferenza reflect-metadata non esiste senza TS); i mixin
+  (Auditable/Deletable/Clonable) si replicano come colonne + decoratori
+  imperativi equivalenti — le colonne restano "sempre dichiarate", la
+  dottrina è preservata.
+
+**Milestone zero di WP1** = prova empirica di questo presupposto (spec che
+materializza un'entità da JSON e esegue il write-path completo su PG reale:
+insert con actor → audit row presente, evento emesso, optimistic lock attivo).
+
+### 6b. I tre artefatti
+
+```
+┌─ brick repo (per servizio, linguaggio qualsiasi) ────────────────┐
+│  brick.yaml  ← dichiarazione dati: schemas, entities, actions,   │
+│                events, nav, config — artifact statico versionato │
+│  src/…       ← business logic nel linguaggio del brick           │
+│  worker SDK del linguaggio come unica dipendenza di piattaforma  │
+└──────────────────────────────────────────────────────────────────┘
+         boot-time lettura                runtime loopback
+              ▲                                  ▲
+┌─ @primebrick/brick-shell (TS, repo indipendente, artifact unico) ┐
+│  createMicroservice standard + entity materializer + worker      │
+│  protocol host + data mediation via dal-pg reale                 │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+1. **`primebrick-brick-shell`** (repo TS indipendente) — host generico:
+   boota `createMicroservice` leggendo la brick declaration; materializza le
+   entità (§6a); monta CRUD/OpenAPI/nav/docs-pack per costruzione; ospita il
+   worker protocol; media TUTTI gli accessi dati governati. Distribuito come
+   artifact (docker base image + binario compilato) — il dev Python/.NET/Rust
+   non installa mai la toolchain TS a runtime.
+2. **Brick Declaration** (`brick.yaml`) — formato dati language-neutral
+   versionato: schemas, entities (colonne, jsType, key/unique/ref/audit/
+   sequence/writeonce…), actions (name, permissions, payload schema), events
+   emits, nav refs, config schema. È la "decl" della dottrina, finalmente
+   language-neutral per costruzione.
+3. **Worker SDK per linguaggio** — primo: `primebrick-brick-py` (repo
+   indipendente). Thin client del worker protocol: registrazione handler,
+   facade data-access governata, config access, logging. ZERO crypto, ZERO
+   NATS, ZERO PG diretto — non serve: il worker non è un cittadino della
+   fabric, è un ospite dello shell. Poi `brick-dotnet`, `brick-rust` sullo
+   stesso protocollo.
+
+### 6c. Dove vive la dichiarazione — vincolo di boot-ordering (deciso in TIC)
+
+Le migrazioni girano al boot dello shell PRIMA del traffico di dominio e lo
+schema-diff consuma le entity decl: **la dichiarazione deve esistere prima
+che il worker sia vivo**. Quindi: artifact statico shell-side, versionato nel
+brick repo e shippato nell'immagine — mai push runtime dal worker (il worker
+non è affidabile all'accensione, e il boot non può dipendere da lui). Il
+worker SDK può generare typed helper dalla stessa fonte, ma la verità è il
+file. Conseguenza by-construction felice: una decl malformata fallisce il
+boot dello shell, non del worker — superficie di errore unica.
+
+### 6d. Worker protocol (shell ↔ worker)
+
+Transport: **loopback HTTP dentro la stessa unità di deploy** (un container/
+pod = shell + worker), ext-json codec, autenticato con token random per-boot
+passato allo worker solo via env/stdio. Il threat model (processo vivo nella
+VLAN) non raggiunge il loopback interno al pod; il token non persiste e non
+transita altrove. Famiglie di operazioni:
+
+| famiglia | direzione | contenuto |
+|---|---|---|
+| `invoke` | shell → worker | action call `{user, permissions, payload, trace_ctx}`; job-handler call; event reaction `{event_payload}` |
+| `data` | worker → shell | operazioni entity governate: `get/list/query(subset)` + `insert/update/delete` con actor obbligatorio — eseguite dallo shell via dal-pg write-path REALE → events/audit/optimistic-lock by construction |
+| `infra` | worker → shell | config get, log relay, errori strutturati RFC7807-shaped |
+| `control` | handshake/liveness | worker ready/health — lo shell resta legale anche a worker down (le sue actions rispondono 503 worker-unavailable, il resto della superficie vive) |
+
+Vincolo design critico: **transazioni multi-write** — la mediazione per-singola-
+operazione non copre unit-of-work atomiche. Il protocollo deve prevedere un'op
+`data.batch` (lista ordinata di write in UNA transazione, actor unico) — la
+chattiness resta ma l'atomicità non si perde. Da specificare in WP0.
+
+### 6e. Deployment & dev model
+
+- un'immagine = shell (binario) + worker runtime del linguaggio; lo shell
+  supervisora il worker child (spawn/restart, log piping) — dettaglio WP1.
+- dev loop: il dev Python scrive decl+handler, lancia shell+worker locali
+  (hot reload del worker), il dev-stack vede un brick normalissimo.
+- FE: le pagine entity standard (list/create/detail) sono auto-derivate dalla
+  meta — zero FE code per un brick CRUD-standard. Pagine custom restano
+  artefatti Svelte compilati con la toolchain TS (L3 — vero per qualunque
+  linguaggio backend, non è una regressione del polyglot).
+
+### 6f. Cosa resta TS per sempre — onestà esplicita
+
+- il write-path/entity enforcement (by design — single-source);
+- la toolchain dev-time delle migrazioni (diff/sign via primebrick-db —
+  distribuibile come binario nel shell artifact, il dev polyglot non installa
+  TS ma usa il binario);
+- gli asset FE custom (Svelte). Tutto il resto — identità del servizio,
+  business logic, azioni, reazioni, job — è del linguaggio del brick.
+
+## 7. WP esecutivi (ordine e dipendenze)
+
+- **WP0 — Fabric Contract Specification + conformance testkit** (fondativo,
+  ratificato D4). La spec language-neutral versionata del wire contract
+  esistente (envelope, derivation, firma HTTP, registration, ext-json,
+  lifecycle) **più il worker protocol** (nuovo — nasce language-neutral per
+  costruzione). Il testkit black-box parla solo NATS/HTTP/PG e si applica a
+  qualunque servizio; prima prova incrociata su UN servizio TS esistente
+  (webhook — smallest surface). Deliverable: spec doc versionato in repo
+  docs dedicato + suite eseguibile verde su webhook.
+- **WP1 — brick-shell** (repo `primebrick-brick-shell`): MS0 = prova entity
+  materialization (§6a) su PG reale; MS1 = boot createMicroservice da
+  brick.yaml con entità materializzate (CRUD+OpenAPI+nav+docs-pack intatti);
+  MS2 = worker protocol host (invoke/data/infra/control, auth token, batch
+  tx); MS3 = supervisione worker + packaging artifact.
+- **WP2 — primebrick-brick-py** (repo indipendente): worker SDK Python —
+  ext-json codec, client protocollo, decoratori/registrazione handler
+  (`@brick.action(permissions=[...])`, `@brick.on_event(...)`, data facade
+  typed). Ogni comportamento provato contro la spec WP0.
+- **WP3 — pilota**: brick demo Python full-citizenship (clone funzionale del
+  boilerplate: entità `test_item` + actions + reaction evento). Prova del 9
+  END-USER sul dev-stack reale: il brick appare nel registry FE, le pagine
+  CRUD auto-derivate list/create/edit righe vere, l'audit trail mostra le
+  versioni, un evento emesso da write Python-mediated arriva al job-handler,
+  RBAC nega l'utente senza grant — tutto osservato via browser/HTTP/DB, mai
+  per assunzione.
+- **WP4 — dottrina + docs**: dev-guide polyglot (architettura, trust
+  boundary, boot-ordering, DX), boilerplate brick Python, regole
+  (es. "mai PG diretto nel worker" come invariante lintabile nel SDK).
+
+## 8. Rischi aperti e mitigazioni (noti a TIC, da chiudere nei WP indicati)
+
+| rischio | mitigazione | WP |
+|---|---|---|
+| materializzazione entità rompe un edge-case del meta merge (mixin, Ref, sequence) | MS0 dedicato + census dei decoratori da supportare nel decl v1 (subset esplicito: Column/Key/Unique/Audit/Deletable/Ref/SequenceField — IanaOf/ReasonOf/Calculated valutati a MS0) | WP1 |
+| chattiness data mediation su logica bulk | `data.batch` + query subset server-side + guidance "logica massiva = action nello shell? no — batch" | WP0/WP1 |
+| debug cross-processo | log relay con trace_ctx propagato; worker logs emergono col tag del brick | WP1/WP2 |
+| worker down → superficie degradata parziale | control-plane liveness + 503 solo sulle sue action, mai sul resto | WP1 |
+| scope creep v1 del decl | subset decoratori esplicito a MS0 — il resto esiste solo quando serve | WP1 |
+
+## 9. Acceptance criteria
+
+1. **WP0**: spec versionata + testkit verde su webhook (TS) — la fabric
+   esistente prova se stessa black-box.
+2. **WP1**: uno shell bootato da solo `brick.yaml` (zero TS authored nel
+   brick) serve CRUD completo di un'entità materializzata: OpenAPI la
+   elenca, il FE la renderizza, audit+events attivi (prova: update via API
+   → audit row + evento su ENTITY_EVENTS).
+3. **WP2**: un handler Python implementa un'action con RBAC: utente senza
+   grant → 403 via proxy BE reale; con grant → 200. Da Python una write
+   mediata produce riga + audit + evento — verificato su PG e NATS.
+4. **WP3**: il brick pilota Python è indistinguibile da un brick TS nel
+   registry FE e nelle pagine auto-derivate — screenshot/HTTP come prova.
+5. **WP4**: la pagina dev-guide polyglot esiste e dichiara gli invarianti
+   (worker mai su PG diretto, decl statico shell-side, token per-boot).
+6. La stima per-linguaggio successivo (.NET/Rust) è documentata nel
+   dev-guide: solo worker SDK thin — nessun altro artefatto si duplica.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
