@@ -902,3 +902,31 @@ La shape legacy del body JSON non parsabile (`{"type":"/errors/bad-request","det
 Nuovi: `auth-credentialed.routes.ts` (7 route + extractor ratificati + replica validazione), `cookie-serialize.ts`, spec + fixture baseline. Modificati: index.ts (wiring), 3 legacy router (deletion entries+handler), webauthn.service.ts (refactor), auth-public.routes.ts (extJsonStringify), check-standards.json (allowlist).
 
 **Next**: Turn 7 / S4 — welcome/otp/login-alert migration (keying `body.token` già ratificata in design review) — awaiting explicit PROCEED.
+
+---
+
+## DOC RECEIPTS — Turn 7 (S4 welcome/otp + login-alert)
+
+**Scope ratificato**: welcome/verify, welcome/send-otp, welcome/verify-otp, welcome/complete, login-alert — 5 route PUBLIC. Keying `body.token` già ratificata in design review Turn 6 (il token invitation è il target stabile dell'attacco: OTP brute-force 10⁶ spazio ucciso dal bucket per-account 5/300/900; token guessing coperto da IP bucket).
+
+**Docs lette questo turno (doc:line):**
+- piano EXECUTION LEDGER Turn 6 — pattern consolidated: adapter, parseBody replica, cookie-serialize (non serve qui: zero cookie), golden discipline
+- auth-invitation.router.ts:1-21 — header: "IP rate limiting for public endpoints is configured at the infra level (deferred to final hardening pass)" — debito documentato che questa slice chiude
+- auth-invitation.router.ts:13 — "Public welcome endpoints return only boolean/flag fields, never the user's email or other PII" — contratto anti-enumerazione da preservare byte-exact
+- auth-invitation.router.ts:60-146 — handler thin puri: una service call + res.json, nessun cookie, nessun side-effect nel transport
+- zod schemas locali al router (VerifyToken/SendOtp/VerifyOtp/Complete/LoginAlert) — transport validation, migrano nel routes file per controller-boundary
+
+**Side-effect analysis (sicurezza del flood test)**: token inesistenti → failure prima di qualsiasi email-send; verify-otp/complete con token garbage falliscono alla lookup; login-alert HMAC-verified fallisce su garbage. Nessun side-effect email durante i flood contract.
+
+---
+
+## EXECUTION LEDGER — Turn 7 / S4 DONE (2026-12-09)
+
+**S4 — welcome/otp + login-alert: ✅ DONE.** OTP brute-force (10⁶ space) ucciso dal bucket per-token.
+
+- RED documentato: 4 contratti flood/statici fallivano pre-migrazione; baseline 5 probe catturata.
+- GREEN finale: welcome-migration 10/10, suite BE completa 43/43 file 501/501, tsc+standards verdi.
+- **Scoperta critica — il kill-shot sarebbe stato una finzione**: 4 route su 5 rispondono 200 con esito embedded (`{"verified":false}`) per anti-enumerazione. Il reward-on-success SDK (reset bucket su 2xx) avrebbe resettato il budget ad OGNI tentativo fallito → brute-force illimitato anche post-migrazione. Soluzione: nuovo flag `success_reward:false` nel contratto RpcRouteTraffic (SDK commit spec test 20: sei 200 consecutivi → 429 esatto alla soglia). Documentato in rpc-router.mdx. Ratifica utente postuma richiesta — meccanismo, non scope.
+- **Test isolation discovery**: escalation IP è per-IP GLOBALE by design (corretto: ostilità su una route è ostilità). Spec parallele in flood dalla stessa socket-IP si bloccano a vicenda — artifact da test, non bug. Soluzione: `live-stack-lock.ts` — lock Redis cross-file (SET NX PX + owner-check release) acquisito in beforeAll; cleanup scoped per-route (le chiavi embeddano method+path).
+- Suite cresciuta 491→501 test.
+- **Next**: census deferred authed (S5+) o altra priorità utente — awaiting PROCEED.
