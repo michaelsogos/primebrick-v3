@@ -941,3 +941,29 @@ Scope of this turn: user asked to realign, start the website dev server, and exp
 | preview exposure | ✅ browser preview opened for user | preview base `http://localhost:4321/`; target URL `http://localhost:4321/en/use-cases/visionary-entrepreneur/` |
 
 Current state: R1 preview is live for user judgment. R2 remains OPEN and unauthorized in this turn; next execution still requires the user's explicit `procedi R2` / `PROCEED` decision.
+
+## R1/R2 target correction ledger (2026-12-09 ~13:50 CET — no implementation)
+
+User correction, verbatim sense: funding math/R1 was already fine and closed; the active topic is the **Investors page**, i.e. **R2**. The previous preview turn wrongly exposed `/en/use-cases/visionary-entrepreneur/` as if R1 were still awaiting judgment. That was a target-selection error: the evidence above remains useful only as proof that R1 is live/closed, NOT as a pending preview surface.
+
+### Doc receipts before this correction
+
+| doc:line | what it says | how it applies now |
+|---|---|---|
+| `primebrick-v3-website/.devin/rules/workflow.md:53-67` | the turn names its governing plan rows; deviations stop; ledger updated before turn end | the governing row is R2 Investors rewrite-tax, not R1 funding math; this entry corrects the ledger before any further action |
+| `primebrick-v3-website/.devin/rules/workflow.md:22-26` | before TOC re-read governing docs; conflicts stop execution | R2 implementation is still not authorized; only reorientation/preview correction is performed |
+| `primebrick-v3-website/AGENTS.md:121-124` | Astro dev server uses port 4321; never start a second instance | the existing server on 4321 is reused; no second server is started |
+| `primebrick-v3-website/docs/ai/commit-verification.md:15-21` | verification means exercising the real running path | the corrected preview target must be verified on `/en/investors/`, not inferred |
+
+Corrected current state: **R1 is CLOSED**. **R2 is the active open row**: Investors rewrite-tax claims are unsourced and need the R1-style FAQ/source treatment. Correct local preview target: `http://localhost:4321/en/investors/`. R2 implementation remains blocked until explicit `procedi R2` / `PROCEED`.
+
+### Corrected Investors preview evidence (2026-12-09 ~13:58 CET)
+
+| step | result | evidence |
+|---|---|---|
+| HTTP proof | ✅ `/en/investors/` returns 200 on the reused dev server | `curl -I http://localhost:4321/en/investors/` → `HTTP/1.1 200 OK` |
+| end-user DOM proof | ✅ Rewrite Tax claim is visible exactly as the user sees it | Playwright DOM: `The Rewrite Tax` visible; claim contains `€20k to build`, `€100k to rebuild`, `€120k` |
+| R2-open proof | ✅ no source UX exists in the Investors problem section | same live DOM probe: `detailsInProblem: 0`, `linksInProblem: []`, `Sources & methodology` absent |
+| visual proof | ✅ screenshot inspected | Investors problem section renders the Rewrite/Legacy Tax cards; no citation/accordion surface visible |
+
+Conclusion: the corrected preview confirms R2 is genuinely open on the end-user Investors page. No implementation was performed in this correction turn.
