@@ -1027,3 +1027,73 @@ Conclusion: the corrected preview confirms R2 is genuinely open on the end-user 
 | release/merge/deploy | ⏳ intentionally out of scope for this turn | feature branch only unless user asks for release flow |
 
 Commits: website implementation `9ffd409` (`feat(investors): source rewrite-tax methodology across locales`) committed and pushed to `origin/feature/investors-rewrite-sources`. The workspace-plan commit necessarily follows this ledger entry and therefore cannot embed its own hash; it is reported in the session closeout.
+
+## R3 TOC turn 1 — use-cases i18n campaign kickoff (2026-12-09, user explicit `procedi con R3`)
+
+### User decisions ratified verbatim this turn
+
+1. **Copy author: the agent writes all translations** ("scrivi tu, hai sempre fatto tu") — audience register: **founders, CEO, CTO** — never generic, never junior.
+2. **Slicing: agent's discretion, max 4 parallel subagents, "non strafare"** — subagents may do mechanical extraction only; translation copy is never delegated.
+3. **Git topology: NOTHING gets closed/merged** — other sessions are working; everything lands on the SAME open feature branch `feature/investors-rewrite-sources` in the website repo. No release, no finish, no new branch this turn.
+
+### Doc receipts — written before acting
+
+| doc:line | what it says | how it applies to R3-T1 |
+|---|---|---|
+| `primebrick-v3-website/.devin/rules/workflow.md` (tic-toc) | persistent spec is the deliverable from first write; deviation = STOP; ledger before end | R3 is a campaign ledgered here; each turn names its rows |
+| `primebrick-v3-website/.devin/rules/chunked-editing.md:24-40` | small edits; split files >50KB; never rewrite translations.ts wholesale | use-cases copy does NOT go into the 2.8k-line `translations.ts` — new per-surface modules under `src/i18n/use-cases/` |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md` | prerendered static Astro, kebab-case files, Tailwind, no new runtime architecture | extraction is data-only; zero new components, zero new JS runtime |
+| `primebrick-v3-website/docs/ai/commit-verification.md` | checks + live verification before commit; typecheck alone never "verified" | spec GREEN on live dev server + browser proof before commit |
+| `primebrick-v3-website/.devin/rules/dev-server.md` | port 4321, never start a second instance, reuse running server | specs fetch the live dev server exactly like `investors-rewrite-sources.spec.ts` does |
+| repo spec convention (`specs/investors-rewrite-sources.spec.ts:1-20`) | end-user assertions against rendered HTML over live HTTP, never implementation probes | R3 spec asserts rendered EN text-invariance + IT visible change over HTTP |
+| `.devin/rules/temp-files.md` | no temp files in repos; clean up | golden baseline is persistent committed test data under `specs/fixtures/`, not a temp file |
+| user rule `copy-tone-of-voice` (fe repo, applied by analogy) | meaningful copy for the real audience, never wire-format literalism | IT translation written for founders/CEO/CTO register |
+
+### R3 campaign slicing (agent decision, user delegated)
+
+| turn | scope | visible result |
+|---|---|---|
+| **R3-T1 THIS TURN** | extraction architecture + mega menu + use-cases hub, EN byte-identical + **IT translation** | `/it/use-cases/` hub and nav mega menu speak Italian; EN pixel-identical; DE/ES/PT/FR fall back to EN (same as today) |
+| R3-T2 next | EN extraction of the 6 persona pages (pilot by agent, remaining parallelizable ≤4 subagents — mechanical only) | invisible: EN still byte-identical everywhere |
+| R3-T3+ | IT persona pages, then DE/ES/PT/FR waves — copy always written by the agent | each wave makes one language real |
+
+### Extraction architecture (fixed this turn)
+
+```
+src/i18n/use-cases/
+  types.ts     — PersonaKey union, PersonaCopy, HubCopy types
+  personas.ts  — per-language persona name+tagline+description (shared hub↔menu single source, no drift)
+  hub.ts       — per-language hub chrome copy (hero, how-it-works, CTA, meta)
+  index.ts     — pickLang(copy, lang) helper with EN fallback: copy[lang] ?? copy.en
+```
+
+- Shape: `{ en: T } & Partial<Record<other-langs, T>>` — EN mandatory canonical, other languages added per wave; NO duplicated EN placeholders ×6.
+- Keys camelCase matching existing `translations.ts` convention.
+- `translations.ts` itself is NOT touched (also minimizes collisions with parallel sessions).
+- Persona display names: role titles in active Italian professional usage stay English (CTO, Developer, Tech Leader, Solution Architect, SOC Team); **Visionary Entrepreneur → "Imprenditore Visionario"** in IT because it is not a job title in Italian usage — flagged for user veto in review.
+
+### R3-T1 RED contract (specs/use-cases-i18n.spec.ts — persistent, live-HTTP)
+
+1. **EN text-invariance** (the refactor contract): rendered visible text of `/en/use-cases/` is identical to the frozen pre-change golden (`specs/fixtures/use-cases-hub-en-baseline.json`) — extraction must not change what EN users read.
+2. **IT positive change** (the feature): `/it/use-cases/` renders Italian hero/taglines/descriptions; zero English marketing leak in hub copy.
+3. **Menu localization**: IT pages carry Italian menu taglines in SSR HTML (crawler-visible); EN pages keep English.
+4. **Fallback contract**: `/de/use-cases/` still renders English copy (graceful pre-wave fallback, identical to pre-change behavior).
+5. Structural: `src/i18n/use-cases/personas.ts` + `hub.ts` exist with `en`+`it`; hub `.astro` and mega menu contain NO hardcoded EN tagline literals anymore.
+
+RED expectation pre-implementation: rows 2/3/5 fail (no modules, hardcoded EN everywhere), rows 1/4 pass trivially (nothing changed yet) — the honest RED is the missing-feature failure set.
+
+### R3-T1 execution ledger (2026-12-09 ~15:50 UTC)
+
+| step | result | evidence |
+|---|---|---|
+| golden baseline | ✅ 112 visible-text fragments frozen from live `/en/use-cases/` BEFORE any edit (menu + hub SSR copy included) | `specs/fixtures/use-cases-hub-en-baseline.json` |
+| RED | ✅ honest RED **6 failed / 2 passed** — IT feature + structure missing; invariance rows trivially green pre-change | `specs/use-cases-i18n.spec.ts` first run |
+| implementation | ✅ new modules `src/i18n/use-cases/{types,personas,hub,menu,index}.ts` (EN canonical + IT wave-1); hub `.astro` + `UseCasesMegaMenu.svelte` rewired to data-driven copy; persona name/tagline/description single-sourced hub↔menu; `translations.ts` untouched (zero collision surface with parallel sessions) | git diff this turn |
+| IT copy decisions | register founders/CEO/CTO; "Imprenditore Visionario" translated (not a job title in Italian usage), tech role titles kept as used in Italy (CTO/Developer/Tech Leader/Solution Architect/SOC Team); steps Genera/Costruisci/Rilascia; lock-in/runway/framework/business logic kept as anglicisms-in-use | `personas.ts`, `hub.ts` — user veto always open |
+| GREEN | ✅ focused **8/8 passed** — EN fragment-for-fragment identical to golden AND IT fully positive | vitest verbose output |
+| full suite | ✅ **212 passed / 8 skipped** (17 files) | `pnpm test` |
+| build | ✅ `astro build` complete, zero errors | build output |
+| prova del 9 | ✅ real browser `/it/use-cases/`: title "PrimeBrick — Casi d'Uso", H1 "Chi costruisce con Primebrick?", 6 Italian cards + mega menu open live with 6 Italian taglines + "Tutti i Casi d'Uso", screenshot visually inspected; EN page intact (hero/taglines unchanged, zero Italian leak); **0 console errors** | playwright eval + reviewed screenshot |
+| `astro check` | ⚠️ not run — pre-existing language-server crash already ledgered as debt in R2; unchanged infrastructure, not a regression signal | plan R2 ledger |
+
+Remaining campaign rows: **R3-T2** EN extraction of the 6 persona pages (pilot + ≤4 parallel subagents, mechanical only); **R3-T3+** IT persona pages then DE/ES/PT/FR waves, copy always agent-written. Git topology per user directive: everything stays on `feature/investors-rewrite-sources`, nothing merged/closed.
