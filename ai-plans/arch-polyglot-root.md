@@ -45,6 +45,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | decisioni di programma | ✅ ratified in this plan | sequencing = shared commons first (risposta alla domanda utente); harness = central black-box + testee nativi; spec repo indipendente | §4 DR-1…DR-8 |
 | 2026-12-09 | structural verification sui 3 piani + `git diff --check` | ✅ GREEN | 51/51 checks passed: template conformance ×3, root contiene ricerca 9 fonti + DR-1…DR-8 + WS1-COMMONS, py/cs referenziano root e re-home WS1-COMMONS mantenendo identità WS2/WS3 | awaiting PROCEED su WS1-COMMONS |
 | 2026-12-09 | TIC deepening — censimento 11 superfici di contratto | ✅ empirico, TIC NON chiusa | §9: census S1-S11 con evidenza codice, split osservabile/comportamentale 70/30, golden format proposto; scoperta empirica: path registrar sdk NON censito (`src/lifecycle/registrar.ts` assente — file altrove) provando che la TIC era immatura; status corretto a "TIC IN CORSO"; Q1-Q4 aperte per decisione utente | utente ratifica DR-1…DR-8 + risponde Q1-Q4 prima di qualsiasi PROCEED |
+| 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-09 / TIC IN CORSO — NON chiusa, NON approvata. Il 2026-12-09 la dicitura "TIC complete" era errata: copriva solo la governance shell. Censimento superfici §9 aggiunto nel deepening; restano aperti: design extraction tooling, layout repo spec, formato golden canonico, sizing WS1, e soprattutto la ratifica utente su ogni decisione DR.
@@ -438,18 +439,55 @@ http-call) e confronta byte-exact o normalized secondo registry della
 superficie. I numeri di versione spec stanno in un manifest semver per
 superficie — così una superficie può evolvere minor senza invalidare tutto.
 
-### 9.4 Domande aperte TIC — utente decide
+### 9.4 Q1-Q4 — risolte 2026-12-09 (workflow: docs/code prima, utente solo se indeterminato)
 
-- Q1: il repo `primebrick-fabric-spec` nasce pubblico o privato? (il contenuto
-  rivela l'intera architettura fabric — crypto envelope shapes incluse)
-- Q2: la fixture audit-trail-enabled è una variante di boilerplate o un
-  microservizio dedicato? (costo manutenzione vs isolamento)
-- Q3: extraction tooling scritto in TS (unica scelta sensata — vive vicino
-  alla reference impl) — conferma?
-- Q4: sizing onesto WS1: le 11 superfici non sono 2 settimane. Prima
-  milestone realistica = S1+S2+S8 golden completi + harness skeleton +
-  extraction tooling per meta (S4). Il resto a milestone successive.
-  Accetti il perimetro ridotto M1 o vuoi discutere lo slicing?
+- **Q1 pubblico/privato → PUBBLICO.** Il progetto è MIT open-source: non c'è
+  nulla da nascondere. Le "shape crypto" non sono segreti — sono la *forma*
+  dell'envelope (quali campi, quale algoritmo), non le chiavi. La sicurezza
+  sta nel key material, mai nella segretezza del formato (principio di
+  Kerckhoffs — tutta la crittografia moderna pubblica i formati: AES-GCM,
+  JWT, TLS sono pubblici). Il repo spec nasce pubblico come tutto il resto.
+- **Q2 fixture audit-trail → VARIANTE DI BOILERPLATE, risolto da evidenza
+  codice** (non era domanda da utente — errore mio averla posta):
+  `boilerplate/src/domain/entities/test_item_entity.ts:22` documenta
+  esplicitamente "Audit trail opt-in: add `@AuditTrail()`" e
+  `test-items.service.ts:7` ribadisce "audit-columned without a trail.
+  Opting into `@AuditTrail()`". Il boilerplate è GIÀ progettato come
+  dimostratore canonico dell'opt-in: la fixture trail-enabled è la stessa
+  entity con il decorator aggiunto, non un microservizio nuovo.
+- **Q3 extraction tooling → TS, confermato per evidenza** (non era domanda
+  da utente): vive vicino alla reference implementation TS, la toolchain
+  TS esiste, è dev/CI-only e non entra in nessuna immagine brick.
+  Cos'è: vedi §9.5.
+- **Q4 slicing M1 → dipende dall'esito di questo turno TIC** (risposta
+  utente, corretta): il perimetro si decide a TIC chiusa, non prima.
+
+### 9.5 Cos'è l'extraction tooling — spiegazione canonica
+
+Problema: la spec deve descrivere il comportamento REALE del TS, non ciò che
+qualcuno ricorda o scrive a mano. Una spec scritta a mano diverge il giorno
+stesso (Stripe pre-2019 docet).
+
+Extraction tooling = programmi che **leggono la reference implementation TS
+in esecuzione e ne catturano il comportamento osservabile in forma
+machine-readable**:
+
+```
+ext-meta:    boot boilerplate TS → GET /meta → salva byte-exact in golden/meta/
+ext-sql:     entity declaration → intercetta SQL generato dal DAL per ogni
+             operazione → salva in golden/sql/ con parametri
+ext-http:    harness guida il servizio TS (create/update/errori) → registra
+             request/response transcripts in golden/http/
+ext-codec:   valori noti → extJsonStringify/parse TS → coppie input/output
+             in golden/ext-json/ (+ fuzz corpus)
+ext-crypto:  key material finto noto → envelope/sign TS → vettori in
+             golden/crypto/ (le chiavi sono fixture finte, mai reali)
+```
+
+CI check: ri-esegue l'extraction e fa diff coi golden committati — se la TS
+reference evolve e l'output cambia, CI rossa finché qualcuno non decide
+umano se il cambio è spec-evolution (aggiorna golden + bump spec version)
+o regressione. È il modello Stripe: la spec è estratta, mai hand-written.
 
 - nessun IDL/DSL di authoring entità cross-language;
 - nessuna spec hand-written parallela alla reference implementation;
