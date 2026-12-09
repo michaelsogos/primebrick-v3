@@ -514,3 +514,430 @@ Clutter findings: (1) **thank-you is a post-conversion landing, not a destinatio
 - RED baseline re-executed in this session: `pnpm exec vitest run specs/nav-reorganization.spec.ts specs/turnstile-smooth.spec.ts` → **6 failed / 1 passed**, matching the committed RED boundary.
 - Contact-form branch point resolved empirically: contact is a separate island (`src/components/svelte/ContactForm.svelte`, explicit render at lines 55-67 and submit gate at lines 98-109). User decision in this session: **"Anche contact"** — W14 scope now includes the contact island. Per protocol, the persistent spec must first be expanded RED to cover contact before any implementation.
 - Cloudflare Turnstile docs re-read through the Cloudflare docs MCP: explicit rendering supports `execution: 'execute'` + later `turnstile.execute(...)`; `appearance: 'interaction-only'` shows the widget only when interaction is required; error/timeout/expiry callbacks are the supported lifecycle hooks. Therefore the implementation must render non-auto-executing widgets and continue the validated submit asynchronously from the token callback.
+
+## W10+W14 implementation ledger — ready for user visual review (2026-12-08 21:19 UTC)
+
+| When (UTC) | Step | Result | Evidence | Files |
+|---|---|---|---|---|
+| 21:53-22:04 | spec refinement before implementation: investors assertion tightened inside `<nav>`; footer license+docs assertions added; W14 spec expanded to contact after explicit user decision "Anche contact" | ✅ expanded RED confirmed **9 failed / 1 passed** before source edits | vitest run at 22:04 | `specs/nav-reorganization.spec.ts`, `specs/turnstile-smooth.spec.ts` |
+| 22:05-22:07 | W10 implementation: primary nav Home · Virtual Tour · Use Cases · Investors★ · Contact; utility right Docs + GitHub + language; thank-you/license removed from nav; footer carries Docs/Thank You/MIT License; nav label localized ×6 | ✅ nav spec GREEN 4/4 at first pass | vitest nav run | `Nav.astro`, `Footer.astro`, `translations.ts` |
+| 22:08-22:16 | W14 implementation: both islands render `appearance: 'interaction-only'`, `theme: 'dark'`, `execution: 'execute'`; submit captures validated payload, calls `turnstile.execute`, continues asynchronously from token callback; error/timeout/expiry callbacks handled; investor widget centered; contact scope included | ✅ turnstile spec GREEN | vitest turnstile run | `InvestorAccessForm.svelte`, `ContactForm.svelte` |
+| 22:16 | prova del 9 refinement: contact error path initially reused "complete the verification above" even when the invisible widget could not be completed; corrected to the honest generic error and codified in the persistent spec | ✅ UX honesty defect closed before commit | browser snapshot + spec addition | `ContactForm.svelte`, `specs/turnstile-smooth.spec.ts` |
+| 22:17 | spec sharpened to the full i18n end-user contract: Investors primary link + localized label asserted live for en/it/de/es/pt/fr | ✅ targeted specs GREEN **11/11** | vitest targeted run | `specs/nav-reorganization.spec.ts` |
+| 22:18 | full persistent suite | ✅ **111 passed / 8 skipped**; 11 files passed, 1 skipped | `pnpm test` output | all specs |
+| 22:18 | production build | ✅ `astro build` complete; all localized static pages including investors/contact emitted | `pnpm run build` output | `dist/` (ignored) |
+| 22:10 | `pnpm run check` | ⚠️ same pre-existing infrastructure crash documented earlier: `@astrojs/language-server getTsconfig fileExists` before file diagnostics; not caused by this diff, no retry loop entered | check stderr; prior ledger row at lines 345-347 | debt remains outside scope |
+| 21:11-21:18 | browser prova del 9 end-user on dev server: nav shows primary order Home · Virtual Tour · Use Cases · Investors★ · Contact; utility zone Docs/GitHub/Language; Investors has sky→indigo gradient + trending icon; footer bottom row shows Docs/Thank You/MIT License. Screenshots reviewed then deleted per temp-files rule | ✅ visual contract matches ratified design | Playwright nav/footer snapshots + reviewed PNGs | localhost:4321 `/en/` |
+| 21:12-21:18 | browser prova del 9 Turnstile: pre-submit widgets exist but are 0×0/hidden in both forms; submit triggers real Cloudflare challenge execution; no `/api/investors/access-request` or `/api/contact` POST occurs without token; because localhost is not an authorized Turnstile hostname, CF returns challenge errors and both forms surface honest localized generic errors instead of dead-end instructions | ✅ execute-path proven; production success token remains release-time proof because only prod hostnames are authorized | DOM measurements, network filters, browser snapshots | localhost:4321 `/en/investors/`, `/en/contact/` |
+
+**Boundary for the next gate:** implementation is complete locally, but merge + release 3.16.0 must wait for the user visual review required by the ratified sequence. After release, production must verify the positive token path on `www.primebrick.dev` (localhost can only prove execute/error behavior because CF Hostname Management correctly rejects it).
+
+**Commit state:** implementation commit `08f40b8` (`feat(nav): reorganize investors entry and smooth turnstile flow`) pushed to `origin/feature/brand-canon`; worktree clean; gitflow audit clean after push. Next action remains user visual review, then governed finish + single release 3.16.0.
+
+## W10-review refinement cycle — user visual review feedback (2026-12-08 22:04 UTC)
+
+User reviewed the nav/footer/hero visually and ratified **"il resto è ok"** with 4 refinement items + 1 correction. This section is the governing record; design authority is the user messages quoted below.
+
+### Doc receipts — read before acting (doc:line → rule → application)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `.devin/rules/workflow.md` (Plan-first) | the plan is the ledger of record; deviation = STOP; ledger updated before turn end | this section records review feedback + decisions before any edit |
+| `.devin/rules/workflow.md` (tests are deliverables) | behavioral verification lands as persistent spec, never throwaway | refinement contract extends `specs/nav-reorganization.spec.ts` + `specs/brand-canon.spec.ts` |
+| `AGENTS.md` (commit cadence) | turn that modifies files ends with commit+push; plan updated BEFORE commit | single commit at cycle end after browser proof |
+| `.devin/rules/dev-server.md` | reuse dev server on 4321, never restart | prova del 9 runs against the already-running instance via HMR |
+| `ai-plans/feature-website-investors-page.md:304-305` | W11 cadence rule: user directive sets the rotation interval | new explicit user directive: **3000ms** — supersedes 5000 |
+| `ai-plans/feature-website-investors-page.md:460` | RotatingHeadline rainbow palettes were a deferred user decision | resolved below — moot: user correction was about nav Home, not palettes; palettes stay untouched this cycle |
+| user msg (review) | "the hero title … platform for, make the claim faster, 3 sec" | rotation 5000→3000 this cycle; strike+platform is a NEW hero device requiring per-language proposal — user chose **"Proponi e decido io"**: proposal below, NO implementation until ratified |
+| user msg (correction) | "HOME è stato evidenziato non richiesto" — top-nav Home must not be highlighted | remove active-page sky-400 special-casing on the Home link: always standard slate-300/hover-sky; `aria-current` retained (invisible a11y semantics) |
+| user msg | "docs doesn't have anymore its icon" | Docs utility link gains a lucide-style book-open inline icon (same inline-SVG vocabulary as the Investors trending-up icon). Git archaeology proves it never actually had one — user expectation is the contract regardless |
+| user msg | "nel footer manca investors e … mancano alcuni links" + "facciamolo diventare un site map sensato … dammi soluzioni serie" | footer design delegated to agent: full sitemap redesign below, implemented this cycle, browser-reviewed |
+
+### Item A — Footer sitemap redesign (delegated design, implemented this cycle)
+
+Sitemap logic: columns mirror the site's information architecture by visitor intent — product surface, personas, company, resources. Every indexable page reachable; hubs explicitly linked.
+
+```
+VIRTUAL TOUR        USE CASES               COMPANY          RESOURCES
+All Demos →/demo/   All Use Cases →/uc/     Investors        Docs ↗
+Shell               Developer               Contact          GitHub ↗
+Entity List Table   Tech Leader             Thank You        MIT License ↗
+Exports             Solution Architect
+Versions            CTO
+                    Visionary Entrepreneur
+                    SOC Team
+bottom bar: © copyright · vX.Y.Z · GitHub icon-link (social gesture, dedupe accepted)
+```
+
+- new i18n keys ×6: `footer.company` (Company/Azienda/Unternehmen/Empresa/Empresa/Entreprise), `footer.resources` (Resources/Risorse/Ressourcen/Recursos/Recursos/Ressources), `footer.allUseCases` (All Use Cases/Tutti i Casi d'Uso/Alle Anwendungsfälle/Todos los Casos de Uso/Todos os Casos de Uso/Tous les Cas d'Usage)
+- grid becomes `grid-cols-2 sm:grid-cols-4`; Thank You + MIT leave the bottom bar into their semantic columns; bottom bar keeps copyright/version/GitHub icon
+
+### Item B — Strike+platform hero device — PROPOSAL ONLY, user decision pending, NOT implemented
+
+Device: strike the noun "framework", insert replacement "platform" — positioning correction ("not just a framework — a platform"). Proposed rendering: replacement word in canon sky→indigo gradient, struck word in `line-through` slate.
+
+Grammar constraint proven by analysis: in de/es/pt/fr the article is gendered and the correction genuinely involves it (das Framework→die Plattform, el→la, o→a, le→la; Italian il→la). Two variants:
+
+| lang | variant A — strict (strike ONLY the noun, user's literal spec) | variant B — grammatically clean (strike article+noun where gender shifts) |
+|---|---|---|
+| en | The opinionated backoffice ~~framework~~ **platform** for | same as A (the→the, no gender) |
+| it | Il ~~framework~~ **la piattaforma** backoffice opinionata per | ~~Il framework~~ **La piattaforma** backoffice opinionata per |
+| de | Das Opinionated Backoffice-~~Framework~~-**Plattform** für | ~~Das Opinionated Backoffice-Framework~~ **Die Opinionated Backoffice-Plattform** für |
+| es | El ~~framework~~ **la plataforma** backoffice opinionated para | ~~El framework~~ **La plataforma** backoffice opinionated para |
+| pt | O ~~framework~~ **a plataforma** backoffice opinionated para | ~~O framework~~ **A plataforma** backoffice opinionated para |
+| fr | Le ~~framework~~ **la plateforme** backoffice opinionated pour | ~~Le framework~~ **La plateforme** backoffice opinionated pour |
+
+Implementation mechanics note (post-ratification): `headlinePrefix` becomes structured segments (pre/strike/replacement/post) in translations ×6; RotatingHeadline renders the strike+replacement inline before the rotating phrase. Rotating phrases themselves unchanged.
+
+**USER DECISION PENDING — A or B or adjust. No implementation until then.**
+
+### RED spec contract — persistent specs before implementation (this cycle)
+
+1. `specs/brand-canon.spec.ts` — cadence assertion updated to the new user directive: `}, 3000)` (contract change driven by explicit directive, test run RED first)
+2. `specs/nav-reorganization.spec.ts` extended:
+   - on the homepage the Home nav link carries NO sky-400 active styling (standard slate-300 classes only)
+   - the Docs utility link contains an inline `<svg>` icon inside the nav
+   - footer contains an Investors link to `/{lang}/investors/` (all six languages)
+   - footer sitemap: use-cases hub link `/use-cases/` present in footer; column headers Company/Resources present ×6 (spot-check en + one non-en); thank-you/license/docs links inside footer
+
+### Refinement cycle execution ledger (2026-12-08 ~22:10 UTC)
+
+| step | result | evidence |
+|---|---|---|
+| RED before implementation | ✅ honest RED **6 failed / 11 passed** — cadence-3000, home-highlight, docs-icon, footer-investors×6, use-cases-hub, company/resources columns | vitest run 23:06 |
+| implementation | ✅ 4 items: `RotatingHeadline` 5000→3000; nav Home de-highlighted (standard slate-300 always, `aria-current` kept for a11y); nav Docs gains lucide book-open inline icon; footer rebuilt as 4-column sitemap (Virtual Tour / Use Cases+hub / Company: Investors·Contact·ThankYou / Resources: Docs·GitHub·MIT) with new i18n keys ×6 `footer.company/resources/allUseCases` | diffs in Nav.astro, Footer.astro, RotatingHeadline.svelte, translations.ts |
+| GREEN in session | ✅ focused **17/17**; full suite **116 passed / 8 skipped** (was 111 — 5 new assertions); `astro build` green | vitest + build output |
+| prova del 9 end-user | ✅ live browser on dev server: Home computed class `text-slate-300` identical to Contact (no highlight); Docs anchor contains inline svg; Investors gradient intact; **rotation transitions measured at 2.2s→5.3s = 3.1s real cadence**; footer screenshot reviewed: 4 columns exactly per design; i18n live-verified ×6 (it/de/es/pt/fr footer labels all render localized) | playwright evaluate measurements + reviewed PNG (deleted per temp rule) + curl ×6 |
+| strike+platform hero device | ⏳ **NOT implemented — user decision pending** on variant A/B per language (proposal table above) | awaits user ratification |
+
+**Remaining before merge/release 3.16.0:** (1) user ratifies strike variant or drops the device; (2) if ratified, implement under this same governed pattern; (3) final user visual review; (4) governed finish + release + production prova del 9.
+
+## W10-review cycle 2 — footer icons, strike-B hero, persona semantic reorder (2026-12-08 22:20 UTC)
+
+### Doc receipts — read before acting
+
+| doc:line | what it says | application |
+|---|---|---|
+| `.devin/rules/workflow.md` (TIC gate) | analysis first, plan ledger before execution, open questions to user | persona reorder ran through TIC surface-mapping below before any edit |
+| `.devin/rules/workflow.md` (tests are deliverables) | persistent specs encode end-user results | new assertions land in `nav-reorganization.spec.ts` (footer icons) + new `hero-platform-strike.spec.ts` + persona-order spec |
+| `AGENTS.md` (commit cadence) | plan updated before commit, turn ends pushed | single commit after browser proof |
+| user msg 22:20 | "footer resources … relative icone o png tipo favicon se serve — e il cuoricino nel thank you" | Resources column links gain inline lucide icons (book=Docs, scale=MIT; GitHub already iconed); Thank You gains the heart; for visual coherence Investors keeps its ratified trending-up identity and Contact gains mail — flagged for veto in review |
+| user msg 22:20 | "framework -> B, trova un modo migliore per il DE" | variant B ratified; German solution delegated — decided below |
+| user msg 22:20 | personas "in ordine di personas a cui veramente ci rivolgiamo (Vision Entr, CTO, Sol Arch e poi gli altri) … FASE TIC" | order of the first three is explicit law; tail order derived by applying the user's own principle (see rationale), flagged in review |
+
+### TIC — persona surface map (complete, grep-verified)
+
+| surface | file | what carries order |
+|---|---|---|
+| nav mega menu | `UseCasesMegaMenu.svelte` | personas array (also colors/taglines per persona) |
+| footer | `Footer.astro` | personaLinks array |
+| use-cases hub | `use-cases/index.astro` | personas array + meta description string + intro prose activity-order + CTA "Start with Developer" |
+| persona tour chain | 6 × `use-cases/*.astro:27` | `nextPersonaHref` linear cycle: developer→tech-leader→solution-architect→cto→visionary-entrepreneur→soc-team→(developer) |
+| home | `index.astro` | **ZERO persona references — nothing to reorder (verified)** |
+
+### Decision — final persona order (semantic: descending decision power / target priority)
+
+1. **Visionary Entrepreneur** (the founder/vision — starts everything)
+2. **CTO** (budget & strategy owner)
+3. **Solution Architect** (technical evaluator)
+4. **Tech Leader** (team-level champion/influencer)
+5. **Developer** (end user, rarely the buyer)
+6. **SOC Team** (specialist operations niche)
+
+Rationale: user fixed top-3 explicitly; the tail applies the same principle — buying influence descends leadership→implementation→operations. Flagged in the final report for veto.
+
+Chain consequence: `nextPersonaHref` cycle becomes visionary-entrepreneur→cto→solution-architect→tech-leader→developer→soc-team→(visionary). Hub copy: meta description + intro prose reorder to match; CTA becomes "Start with Visionary Entrepreneur"-equivalent… — OPEN MICRO-DECISION resolved in implementation: the CTA href/label follows the FIRST persona of the new order.
+
+### Decision — strike+platform device, variant B ratified, German solved
+
+Device per language (strike tokens in ~~xxx~~, replacement in **bold**; replacement renders in canon sky→indigo gradient, struck tokens in line-through muted slate, struck segments `aria-hidden` so screen readers hear the corrected sentence):
+
+| lang | rendering |
+|---|---|
+| en | The opinionated backoffice ~~framework~~ **platform** for |
+| it | ~~Il framework~~ **La piattaforma** backoffice ~~opinionato~~ **opinionata** per — Italian needs the adjective agreement correction too; double-strike keeps BOTH states grammatical |
+| de | ~~Das~~ **Die** Opinionated Backoffice-~~Framework~~-**Plattform** für — THE BETTER WAY (delegated decision): two minimal strikes instead of variant-B's whole-phrase strike; before-correction "Das Opinionated Backoffice-Framework" ✓ grammatical, after-correction "Die Opinionated Backoffice-Plattform" ✓ grammatical; "Opinionated Backoffice-" never duplicated visually |
+| es | ~~El framework~~ **La plataforma** backoffice opinionated para |
+| pt | ~~O framework~~ **A plataforma** backoffice opinionated para |
+| fr | ~~Le framework~~ **La plateforme** backoffice opinionated pour |
+
+Data model: `hero.headlineSegments` array per language replacing the flat `headlinePrefix` — segments are `{text}` plain or `{strike, replacement}` correction pairs; `RotatingHeadline` renders them inline before the rotating phrase; noscript fallback renders the corrected sentence. NOTE: meta `<title>`/`headline` key stays unchanged this cycle (framework wording) — flagged to user as a separate positioning decision.
+
+### RED spec contract — before implementation
+
+1. `specs/hero-platform-strike.spec.ts` (new): every language renders the strike device — translations expose structured segments; struck token present with line-through styling + aria-hidden; replacement present with sky/indigo gradient classes; corrected reading order correct
+2. `specs/nav-reorganization.spec.ts` extended: footer Resources links carry inline `<svg>` icons (docs/github/license); Thank You footer link carries the heart svg
+3. `specs/persona-order.spec.ts` (new): end-user order on the rendered pages — footer persona order = VE,CTO,SA,TL,Dev,SOC; use-cases hub cards order identical; mega menu markup order identical; next-persona chain continuity visionary→cto (spot-check two links)
+
+### Cycle-2 execution ledger (2026-12-08 ~23:10 UTC)
+
+| step | result | evidence |
+|---|---|---|
+| RED before implementation | ✅ honest RED **14 failed** across the 3 spec surfaces (hero-strike ×6+3, persona-order ×5, footer-icons ×2) | vitest run 22:25 |
+| implementation | ✅ all three items: (1) `hero.headlineSegments` ×6 replaces flat prefix; RotatingHeadline renders del/ins correction device (del line-through+aria-hidden, ins sky→indigo canon, noscript = corrected sentence); German solved with minimal-double-strike (Das→Die + Framework→Plattform); Italian double-strike for adjective agreement (opinionato→opinionata); (2) footer Company/Resources columns fully iconed — Investors trending-up, Contact mail, ThankYou rose heart, Docs book, GitHub mark, MIT scale; (3) persona reorder VE→CTO→SA→TL→Dev→SOC across mega menu, footer, hub cards+copy+CTA, and the 6-page prev/next tour chain (scripted deterministic rewrite, const lines + cards verified) | diffs in 13 files |
+| GREEN in session | ✅ focused **40/40**; full suite **132 passed / 8 skipped**; `astro build` green | vitest + build output |
+| prova del 9 end-user | ✅ live browser: EN hero shows "The opinionated backoffice ~~framework~~ **platform** for" — device reads perfectly, canon gradient on replacement; DE hero shows the double-strike solution grammatically correct both states; use-cases hub CTA now "Start with Visionary Entrepreneur" (amber); footer shows persona order VE,CTO,SA,TL,Dev,SOC + full iconography incl. rose heart on Thank You | reviewed PNGs ×3 (deleted per temp rule) |
+| open flags for user review | (a) tail persona order TL→Dev→SOC derived by descending buying influence — veto welcome; (b) Investors/Contact footer icons added for column coherence beyond literal ask — veto welcome; (c) meta `<title>` still says "framework" — positioning decision reserved to user | report in chat |
+
+**Remaining before merge/release 3.16.0:** final user visual review of cycle-2 → governed finish + release + production prova del 9.
+
+## TIC — deck review + hero combination audit (2026-12-08 23:20 UTC, analysis only — no implementation)
+
+User asked: (1) re-read the whole deck (home/investors/virtual-tour/use-cases) for improve/add/remove candidates; (2) IT+EN table of all {static title + rotating claim} combinations. Analysis-only turn — findings presented for user decision, nothing implemented.
+
+### Findings ledger (evidence grep-verified, file:line in session)
+
+1. **Rotating-claim grammar is broken in most combinations** — the table in chat marks each combination. Root cause: rotations were written as relative clauses of an elliptical noun ("for [teams] who…"); standalone they don't compose. EN 4/12 clean, IT 1/12 clean — Italian worse because all rotations are "che"-clauses while "per che" is not Italian. Fix directions for user decision: (A) static prefix gains explicit noun anchor ("…platform for teams" / "…piattaforma … per team") with all rotations as who/che-clauses; (B) every rotation becomes a full noun phrase ("teams who start…" / "team che partono…") — recommended, zero semantic loss; (C) per-language mixed craft. NOTE: broken in the ORIGINAL framework wording too — pre-existing defect surfaced by the table, not introduced by the strike device.
+2. **Positioning split platform-vs-framework** — investors deck already positions PrimeBrick as *platform* throughout (`translations.ts` inv.answer.title/body, economy items); home meta `headline` ×6 + `subheadline` ×6 + use-cases hub intro "Six personas, one framework" still say framework. Strike device now visually contradicts the subheadline sitting directly below it. User positioning decision required: align meta+subheadline+hub copy to platform or keep dual vocabulary deliberately.
+3. **i18n debt — use-cases section is English-only** — hub + 6 persona pages: titles/taglines/descriptions/comparison tables/FAQs/prev-next labels all hardcoded EN in every language (verified: zero translation refs in persona pages; hub uses 3 refs only for nav/footer). Mega menu taglines + "All Use Cases" also hardcoded EN. Largest content gap in the deck — big workstream if ratified.
+4. **Virtual tour demo pages** — hub fully i18n (25 refs); the 4 interactive demos carry minimal i18n (3-5 refs each) — mostly technical content; acceptable or not = user decision.
+5. **Investors hero gradient** `from-sky-400 via-indigo-400 to-cyan-400` — cyan tail sits outside the sky/indigo canon family (same family the brand-canon work eliminated elsewhere). Minor; flag.
+6. **Contact page fully i18n** — false alarm checked, no debt.
+7. SchemaToProduction terminal copy hardcoded EN — commands are language-invariant by nature; step titles minor gap, acceptable.
+
+## W10-review cycle 3 — backoffice accent, definitive title, funding-math sources TIC (2026-12-09 00:15 UTC)
+
+### Doc receipts + user directives
+
+| source | directive | application |
+|---|---|---|
+| user msg | "metti anche backoffice con lo stesso stile di platform, così evidenziamo backoffice platform" | new segment kind `accentText` in headlineSegments ×6 — the corrected reading highlights "backoffice platform" as one unit; DE accents the compound head "Backoffice" |
+| user msg | title becomes "PrimeBrick — The definitive backoffice platform" (o qualcosa del genere) | `hero.headline` ×6 → localized definitive-platform titles; exact EN per user words, other languages natural equivalents |
+| user msg | funding math numbers need authoritative sources cited+linked — "fase tic" | TIC-only this cycle: research + proposal, NO implementation until ratified |
+| `.devin/rules/workflow.md` | receipts → RED → implement → GREEN → prova del 9 → ledger+commit | items 1+3 full cycle; item 2 analysis-only |
+
+### RED spec contract (items 1+3)
+1. `hero-platform-strike.spec.ts` extended: in every language the hero h1 contains "backoffice" inside a sky/indigo-gradient element (same accent family as the platform replacement)
+2. new title assertions: home `<title>` carries the definitive-platform positioning ×6 (en exact: "PrimeBrick — The definitive backoffice platform")
+
+### TIC scope — funding math claims needing sources (verbatim from visionary-entrepreneur.astro:147-170)
+Admin-panel SaaS 10 seats $100–$1,000/mo · Auth provider $500/mo · OpenAI API $2,000/mo · Platform engineer $100k–$200k/yr US, €50k–€100k EU · Infra $50–$300/mo · TTM 8–12wk vs 2–5 days · derived year-1 totals ~$131k–$242k vs $600–$3,600. Research output = authoritative link per claim + honest reframing where a number is an assumption not a citable fact. User hint: "abbiamo già fatto qualcosa di simile" — citation pattern to reuse if found in codebase.
+
+### Cycle-3 execution ledger (2026-12-09 ~00:55 UTC)
+
+| step | result | evidence |
+|---|---|---|
+| RED | ✅ 7 failed before implementation (6 titles + backoffice accent) | vitest 00:20 |
+| implementation | ✅ (1) `accentText` segment kind ×6 — backoffice highlighted with same sky→indigo gradient as platform, DE accents compound head; (2) `hero.headline` ×6 → definitive-platform titles (en exact user wording) | translations.ts, RotatingHeadline.svelte |
+| GREEN | ✅ focused 16/16; full suite **139 passed / 8 skipped**; build green | vitest+build |
+| prova del 9 | ✅ live browser: tab title "PrimeBrick — The definitive backoffice platform"; hero screenshot shows backoffice+platform as one gradient unit | reviewed PNG (deleted per temp rule) |
+| funding-math TIC | ✅ research complete — proposal table in chat, awaits user ratification; no implementation | below |
+
+### Funding-math TIC findings — sources verified 2026-12-09
+- Retool pricing (retool.com/pricing): Team $10-12 builder/$5-7 internal per user/mo, Business $50-65/$15-18 — 10 seats ≈ $150-650+/mo → claim $100-1,000 plausible, linkable
+- Auth0 (auth0.com/pricing): B2B Essentials $150/mo, Professional $800/mo @500MAU → claim $500 in-range, linkable
+- OpenAI (developers.openai.com/api/docs/pricing): gpt-4o $2.50 in /$10 out per 1M tok — $2k/mo is a usage ASSUMPTION not a fact — must reframe honestly
+- Platform engineer: Glassdoor US median $178k total (141-226k), Germany median €75k (62-84k); levels.fyi EU $106k — claim $100-200k US / €50-100k EU accurate, linkable
+- Infra $50-300/mo: vendor list pricing (Hetzner Cloud) linkable; TTM 8-12wk not citable — mark as estimate or drop
+- "abbiamo già fatto qualcosa di simile": NO existing citation/footnote pattern found in the deck — the pattern itself must be designed (inline linked numbers vs footnote section)
+
+## Cycle 4 — hero grammar personas + palette census + platform alignment (2026-12-09 ~01:30 UTC)
+
+### Doc receipts + user directives (8 items — scope split honestly for context budget)
+
+| item | directive | status |
+|---|---|---|
+| 1+6 | rotating grammar: NO generic "teams" — we address PERSONAS; direction A done well, zero claim loss | ✅ THIS TURN — persona-anchored rotations: each claim names its persona noun explicitly (entrepreneurs/CTOs/solution architects/tech leaders/developers/SOC teams/builders/engineers/founders), grammar composes with the bare "for/per/für/para/pour" prefix in all 6 languages; all 12 claims preserved |
+| 4 | rotating claims must NOT use brand-identity gradients (sky/indigo reserved for BACKOFFICE+PLATFORM) — census + reorganize | ✅ THIS TURN — census found 6/9 palettes leaking brand family (#38bdf8/#818cf8, comments lying about values); new curated set uses only warm+green families |
+| 8 + finding#1 | subheadline align to platform | ✅ THIS TURN — ×6 |
+| 3+5+7 | funding math footnotes B-pattern + investors rewrite-tax footnotes + competitor anonymization (no naming — "competitor websites accessed yyyy-mm" or super-partes aggregator) | ⏳ NEXT TURN — tracked rows below; needs rewrite-tax source research + footnote component design |
+| 2 finding#2 | use-cases section i18n ×6 | ⏳ CAMPAIGN — hundreds of lines of marketing copy ×5 languages; proposed as dedicated multi-turn workstream with subagents, NOT silently dropped |
+| 2 finding content | deeper content review (missing/badly-explained/emphasis) | ⏳ TRACKED — user clarified this was the original intent; deferred per "tracciamolo per farlo poi" |
+
+### RED spec contracts
+1. persona-grammar: every rotating phrase ×6 languages must carry an explicit persona anchor noun AND none may start with broken elliptical openers ("who", "that", "tired of", "che ", "stanchi di"…) — asserted on the translations data the component renders
+2. palette-census: rotating palette endpoints must exclude the brand family hexes (#38bdf8 sky, #818cf8 indigo, #22d3ee cyan, #a78bfa violet)
+3. subheadline-platform: ×6 contains platform-word, no "framework"
+
+### Cycle-4 execution ledger (2026-12-09 ~09:10 UTC)
+
+| step | result | evidence |
+|---|---|---|
+| RED | ✅ 16 failed before implementation | vitest hero-personas-palette |
+| implementation | ✅ 72 rotating phrases rewritten persona-anchored ×6 (12/12 claims preserved per language); palettes replaced with 5-entry warm+green curated set (amber→rose, pink→orange, emerald→teal, teal→lime, orange→red — zero sky/indigo/cyan/violet); subheadline platform ×6 | translations.ts, RotatingHeadline.svelte |
+| GREEN | ✅ focused 42/42; full suite **165 passed / 8 skipped**; build 0 errors | vitest+build |
+| prova del 9 | ✅ DOM live: rotation1 "builders crafting backoffices…" amber→rose rgb(251,191,36)→(251,113,133); rotation2 @3.3s "CTOs who believe infrastructure matters…" pink→orange rgb(244,114,182)→(251,146,60) — real cadence, distinct non-brand palettes, persona anchors composing grammatically; tab title definitive platform; subheadline platform visible | playwright eval |
+| spec incident | spec regex `\b` ASCII-only missed unicode boundaries (équipes) — spec fixed with unicode lookbehind/lookahead; implementation was correct | hero-personas-palette.spec.ts |
+
+### Tracked deferred rows (user-ratified, next turns)
+- **R1 funding-math footnotes** — pattern B (footnote section linking sources) + competitor anonymization (no naming: "leading vendors' public pricing pages, accessed 2026-12" or super-partes aggregator); OpenAI $2k/mo reframe as usage assumption; TTM marked estimate
+- **R2 investors rewrite-tax footnotes** — same footnote pattern; needs source research (Stripe Developer Coefficient candidate)
+- **R3 use-cases i18n campaign** — whole section EN-only ×6: hub + 6 persona pages + mega menu taglines; multi-turn workstream with subagents
+- **R4 deep content review** — missing/badly-explained/emphasis audit per user's original intent ("tracciamolo per farlo poi")
+- **R5 claim-efficacy review** — user offered "poi valutiamo l'efficacia dei claim e come migliorarli" — candidates already flagged: claim 3 vs 9 duplicate "reinventing the wheel", claim 12 "regardless of competence" tone, no SOC-specific claim exists
+
+## R1 TIC — funding-math footnotes preview (2026-12-09 ~09:30 UTC)
+
+### Receipts + design decisions (user: "proposta preview da vedere in astro live")
+
+| decision | application |
+|---|---|
+| pattern B ratificato (footnote section) | superscript markers on sourced numbers + footnote row under the comparison cards |
+| competitor anonymization | visible text NEVER names admin-panel/auth vendors — "leading vendors' public pricing pages, accessed 2026-12"; the links themselves carry the sources. Non-competitors may be named: OpenAI (cost component), Glassdoor (aggregator), Hetzner (infra vendor) |
+| OpenAI $2k/mo | framed as usage assumption + pricing link, not a fact |
+| TTM 8-12wk | no citable source — marked "our estimate", no footnote |
+| scope | PREVIEW on visionary-entrepreneur.astro only (EN — page is EN-only anyway per R3 debt); investors rewrite-tax = R2 next |
+
+### RED contract (specs/funding-footnotes.spec.ts)
+1. funding math section contains ≥4 footnote links to real sources (retool.com, auth0.com, openai.com, glassdoor.com)
+2. visible footnote text does NOT contain "retool"/"auth0" (anonymized competitors)
+3. salary footnote names Glassdoor; OpenAI line framed as assumption
+
+### R1 preview execution ledger (2026-12-09 ~09:30 UTC)
+
+| step | result | evidence |
+|---|---|---|
+| RED | ✅ 4/4 failed before implementation | funding-footnotes.spec.ts |
+| implementation | ✅ superscripts 1-5 on sourced rows (both cards for infra), "(our estimate)" on TTM, footnote block: competitors anonymized in visible text (links carry retool/auth0), OpenAI framed as usage assumption, Glassdoor US+DE named, Hetzner named | visionary-entrepreneur.astro |
+| GREEN | ✅ spec 4/4 | vitest |
+| prova del 9 | ✅ live screenshots: footnote block renders, links underlined, composition clean at max-w-3xl | playwright |
+| status | ⏳ PREVIEW — awaits user ratification/adjustments before pattern promotion to investors rewrite-tax (R2) | — |
+
+## R1 refinement directives (2026-12-09 ~09:45 UTC — user verbatim, NOT yet implemented)
+
+1. **NO competitor links at all** — not even hidden in hrefs. Sources must be super-partes/recent aggregators (Gartner-like, G2/Capterra neutral marketplaces, analyst comparisons). Research needed: neutral pricing-comparison sheets for (a) admin-panel/low-code SaaS, (b) CIAM/auth vendors.
+2. **Infra row redesign** — PostgreSQL/Redis/Docker now invisible inside "Infrastructure forecast". Add hint under the label listing the cost-decisive components: "includes: Docker/K8s-compatible engine, PostgreSQL, Redis, private VNET, …" — only decisive items, not exhaustive. RE-TARE the range accordingly.
+3. **Core message**: whether you build in-house or with Primebrick, container+PG you pay anyway — monoliths pay IIS+MSSQL (IIS is their docker-equivalent), others hosting+MariaDB, others GCP/Azure/AWS cloud-native. Either way it's the fixed cost the product cannot solve. Rename "(on top)" → "fixed cost" semantics (user wrote "Costi Fissi" — pick honest EN phrasing in review).
+4. **Per-seat hidden infra rebase** — mention that Retool/OutSystems-style per-seat pricing embeds the infra you'd pay anyway (rebase hidden in the seat). Reflect/mention in footnote or range.
+
+## R1 refinement cycle — neutral sources + infra redesign (2026-12-09 ~10:30 UTC)
+
+### Sources found (super-partes, all within 6 months of access 2026-12)
+
+| voce | fonte neutrale scelta | perché qualificata |
+|---|---|---|
+| admin-panel/internal-tools SaaS | **dbvis.com** "Top Internal Tool Builders and Low-Code Platforms for SQL Apps" (pub 2025-06, updated 2026-04) + **Capterra** (Gartner Digital Markets — letteralmente Gartner) | multi-vendor pricing $5–65/user/mo across platforms; DbVis è vendor di db-client, non competitor internal-tools; Capterra è marketplace neutrale di Gartner |
+| CIAM/auth | **guptadeepak.com CIAM Providers Directory** — 34 platforms compared, independent analyst, verified Sept 2026 | entry tiers $25–249/mo, real-world B2B 3–5x entry — indipendente, recentissimo |
+
+### Re-tare analysis (infra range, user directive "tariamo bene")
+Components decisive: docker host (VPS $4–40), PostgreSQL (self-host $0 in-container / managed $15–60), Redis ($0–30), private VNET (free–$32 NAT). Lean self-hosted reality $10–50/mo; managed cloud-native $100–400/mo. Range proposal: **$30–$400/mo** — green year-1 total recompute $360–$4,800. FLAGGED for user veto (was $50–300).
+Message directive: "(on top)" → "(fixed cost — either way)": container+PG you pay in every world — monoliths pay IIS+MSSQL, others hosting+MariaDB, others cloud-native managed. Footnote 1 gains the hidden-rebase mention: per-seat pricing embeds the infra you'd pay anyway.
+
+### RED contract extension (funding-footnotes.spec.ts)
+1. ZERO competitor domains anywhere — hrefs included (retool.com/auth0.com/outsystems forbidden in raw source)
+2. neutral aggregator links present (dbvis|guptadeepak|capterra)
+3. infra label carries component hint (PostgreSQL+Redis+container)
+4. "(on top)" gone, "fixed cost" semantics present
+5. hidden-rebase mention present in footnote
+
+### R1 refinement execution ledger (2026-12-09 ~11:00 UTC)
+
+| step | result | evidence |
+|---|---|---|
+| RED | ✅ 4 fail pre-implementation (neutral links absent, hint absent, on-top present, rebase absent) | funding-footnotes.spec.ts |
+| implementation | ✅ infra rows: hint "container engine · PostgreSQL · Redis · private networking" + range re-tared $30–$400 + "(fixed cost — either way)"/"(the only fixed cost)"; totals recomputed red ~$131k–$247k, green $360–$4,800/yr; footnote1 dbvis neutral comparison + hidden-rebase explanation; footnote2 guptadeepak CIAM directory (34 platforms, Sept 2026); footnote5 composition breakdown + fixed-cost narrative; capterra link dropped (vendor slug exposure) | visionary-entrepreneur.astro |
+| spec update | old preview-contract assertions superseded → rewritten to refined contract (documented in spec) | funding-footnotes.spec.ts |
+| GREEN | ✅ 9/9; full suite **174 passed / 8 skipped**; build 0 errors | vitest+build |
+| prova del 9 | ✅ live: both infra hints render under labels, re-tared values visible, footnote block shows neutral citations + rebase + fixed-cost narrative | playwright screenshots |
+| user-veto flags | re-tared range $30–400 (was 50–300) and derived totals — my judgment call, user can veto | — |
+
+### R1 hint-layout fix ledger (2026-12-09 ~11:15 UTC)
+RED 3 fail → parenthetical hints moved UNDER values (own line, right-aligned, xs slate-500): "(fixed cost — either way)", "(the only fixed cost)", "(our estimate)". Spec bug fixed (open-paren outside search key). GREEN 12/12, live screenshot verified. Commit follows.
+
+## R1 — AI API row neutralization (2026-12-09 ~11:30 UTC)
+
+User directive: no OpenAI-specific framing — the cost is ANY OpenAI-compatible provider (GLM/Kimi/Qwen/Grok/Claude…); frame for end-user processes/features, not development. Super-partes source found: **artificialanalysis.ai** — independent AI benchmarking (783 models, pricing across all providers, State-of-AI quarterly reports). Row label → provider-neutral; footnote 3 → AA citation + honest usage composition.
+RED contract: label provider-neutral with "compatible"; footnote links artificialanalysis.ai; openai.com link no longer required anywhere.
+
+### R1 AI-row neutralization ledger (2026-12-09 ~11:35 UTC)
+RED 2 fail → row label "AI API — any OpenAI-compatible provider" + hint "end-user features & processes, usage-based"; footnote 3 → Artificial Analysis (independent, 783 models, accessed 2026-12) with usage composition ($2–20/1M output tokens → $2k/mo ≈ 100M–1B tokens/mo startup-scale). GREEN 14/14, build clean, live screenshot verified. Commit follows.
+
+## R1 infra-analysis correction (2026-12-09 ~11:50 UTC)
+
+User critique (verbatim sense): self-hosted PG is NOT marginal-zero — the machine that runs docker+PG+Redis IS the infra cost floor: $30–60/mo for a capable host (740h). My "lean $10–50" composition was lazy/wrong. Correct composition: (a) lean = ONE capable machine carrying everything — floor $30–60/mo machine + storage/backup extras; nothing is free, the machine is the cost; (b) managed production = managed PG+cache+runtime separately metered $150–400+/mo. Range $30–400 stands (floor aligned to machine cost) but footnote composition must be rewritten honestly; note private-LLM memory pressure in green scenario.
+
+### R1 infra-correction ledger (2026-12-09 ~11:55 UTC)
+RED 1 fail → footnote 5 rewritten honestly: machine-is-the-floor composition (capable host 8–16GB ~740h/mo = $30–60 before storage/backups/bandwidth; private-LLM pushes memory up; managed path $150–400). GREEN 15/15, full suite **180/180**, build clean, live DOM text verified. Commit follows.
+
+## R1 infra correction 2 — SEPARATE costs (2026-12-09 ~12:10 UTC, user verbatim)
+
+User correction, final understanding: costs are SEPARATE and both always necessary: (a) docker machine hosts the CODE $30–60/mo; (b) PostgreSQL $50/mo MINIMUM even self-hosted — needs good CPU + lots of RAM + disk; a $30 machine running everything throttles to death (DB+Redis+apps fighting for RAM); (c) Redis additional (optional by usage). Floor ≈ $100/mo, not $30. Range becomes $100–$400; totals recomputed: green $1,200–$4,800/yr, red ~$132k–$247k.
+
+### Infra empirical pricing evidence (accessed 2026-12-09, list prices)
+
+- **AWS RDS PostgreSQL** db.t4g.medium (2 vCPU/4GB) Single-AZ on-demand: **$47.45/mo** compute only, storage $0.115/GB-mo extra; Multi-AZ $94.17 — aws.amazon.com/rds/postgresql/pricing + Kompair (AWS Price List API SKUs, verified Oct 2026). Production-grade PG is NEVER under ~$47/mo managed.
+- **DigitalOcean managed PostgreSQL**: 1GB $15.15 (their docs: "preliminary development and testing" grade), 2GB $30.45, 4GB $60.90, 8GB $122.10 — HA doubles cost; digitalocean.com/pricing/managed-databases (verified Sept-Nov 2026).
+- App-code host machine (DO/Hetzner capable VPS): $30–60/mo class.
+- Composition validated: floor ≈ PG $47 + machine $30-50 ≈ $100/mo — range $100–$400 empirically grounded. User correction confirmed by sources.
+
+### R1 infra empirical-sourcing ledger (2026-12-09 ~12:30 UTC)
+RED 2 fail → range re-tared $100–$400 (both cards), totals recomputed (green $1,200–$4,800/yr, red ~$132k–$247k), footnote 5 rewritten with REAL list prices: AWS RDS PG db.t4g.medium $47.45/mo pre-storage, DO managed PG $15 dev-grade → $60–122 production RAM, self-host same ~$50 class machine, costs SEPARATE always, Redis optional add. GREEN 17/17, suite **182/182**, build clean, live DOM verified (2 rows + year-1). Commit follows.
+
+### R1 range-final ledger (2026-12-09 ~12:45 UTC)
+User framing: funding math speaks to the ENTREPRENEUR — range spans bottom-scraping honest to well-structured startup, not enterprise HA. Range finalized **$100–$500/mo** (both cards), totals recomputed green $1,200–$6,000/yr red ~$132k–$248k, footnote 5 gains explicit startup-framing sentence. GREEN 18/18, build clean, live DOM verified (framing+rows+year1). Commit follows.
+
+## R1 footnotes-as-FAQ (2026-12-09 ~13:00 UTC, user directive "possiamo mettere le footnote come fossero delle faq?")
+
+Convert the footnote block into a FAQ-style accordion (`<details>` native, zero JS): each source/composition becomes the answer to the skeptic's real question. Superscript markers in rows are dropped — they would orphan without numbered footnotes; the FAQ connection is semantic. RED contract: ≥4 details/summary items, key questions present, source links preserved, no orphaned numbered sups in rows.
+
+### R1 footnotes-as-FAQ ledger (2026-12-09 ~13:15 UTC)
+RED 2 fail → footnote block converted to native `<details>` accordion (5 Q&A entries, zero JS), superscript refs removed from rows (orphans), "Sources & methodology" header. GREEN 22/22, build clean, live proof: accordion interactive (open/answer visible), renders coherently. Commit follows.
+
+### R1 year-1 recalculation ledger (2026-12-09 ~13:45 UTC)
+User challenge: "year cost non li hai mai toccati — prova a ricalcolarli". Rigorous recomputation spec written: parses row figures and recomputes totals — the permanent anti-drift guard. FINDING: totals were arithmetically consistent BUT the seats row ($100–$1,000) contradicted the neutral source cited in our own FAQ ($5–65/user/mo → 10 seats = $50–$650). Input aligned to source per standing directive ("le cifre dalle fonti"). Recomputed: low (50+500+2000+100)×12+100k = $131.8k → ~$132k; high (650+500+2000+500)×12+200k = $243.8k → ~$244k. Red year-1 high dropped $248k→$244k. GREEN 25/25, build clean, live DOM verified. Commit follows.
+
+## R1 FAQ readability fix (2026-12-09 ~14:00 UTC, user report "testo nelle faq troppo piccolo e poco luminoso")
+
+Answers currently `text-xs text-slate-500` — too small/dim. Target: answers `text-sm text-slate-300`, summary already `text-sm text-slate-300` stays. RED: spec asserts readable classes present, xs/slate-500 gone from FAQ block.
+
+### R1 FAQ readability ledger (2026-12-09 ~14:10 UTC)
+Answers text-xs/text-slate-500 → text-sm/text-slate-300 (×5). GREEN 26/26, live DOM proof: 14px, oklch slate-300. Commit follows.
+
+## R1 FAQ anatomy correction (2026-12-09 ~14:25 UTC, user: "non puoi farli come la faq sotto")
+
+The page's established FAQ anatomy (line 236-240): `p-5 backdrop-blur-sm` container, `font-semibold text-white` summary, float-right chevron SVG rotate-180, answers `mt-3 text-sm text-slate-400`. My version deviated. Align EXACTLY.
+
+### R1 FAQ anatomy ledger (2026-12-09 ~14:40 UTC)
+Sources accordion aligned EXACTLY to site FAQ anatomy: p-5 backdrop-blur border-/50 containers, font-semibold white summaries, float-right chevron SVG rotate-180, answers mt-3 text-sm text-slate-400, space-y-4. 21 class replacements + 5 chevrons. Spec escaped wrong (backslash chain) — fixed via indexOf/slice boundary. GREEN 28/28, build clean, live DOM probe: computed anatomy byte-identical to site FAQ (identical:true). Commit follows.
+
+## RELEASE 3.16.0 (2026-12-09 ~15:00 UTC — user verbatim "release si")
+Salary US/EU item: CLOSED no-op — user: the row is already dual-currency by design ("è già dual in €"). Release approved: feature/brand-canon → develop → release/3.16.0 → main + tag → Cloudflare auto-deploy → merge-back. Post-deploy production proof required (hero + funding math live; Turnstile positive-path).
+
+### RELEASE 3.16.0 execution ledger (2026-12-09 ~15:10 UTC)
+Governed path: audit clean → `gitflow.ts finish feature/brand-canon` (merged develop, pushed, deleted both sides) → release/3.16.0 created, version 3.15.1→3.16.0 bumped (commit 7967bac) → `gitflow.ts finish release/3.16.0` → merged main, pushed → Cloudflare deploy triggered. Final audit clean: develop+main only. Production proof pending deploy propagation.
+
+### PRODUCTION PROOF 3.16.0 (2026-12-09 ~15:15 UTC) — RELEASE COMPLETE
+- primebrick.dev/en/ serves "definitive backoffice platform" (new hero title) ✓
+- primebrick.dev/en/use-cases/visionary-entrepreneur/ serves "Sources & methodology" FAQ accordion ✓
+- Tag 3.16.0 on main (07323ed) pushed, develop back-merged, audit clean ✓
+Turnstile positive-path interactive proof: NOT executed — submitting the real production contact form has side effects (real message). Widget presence verified via HTML; interactive proof awaits user decision.
+
+### TURNSTILE POSITIVE-PATH PROOF — PRODUCTION (2026-12-09 ~15:35 UTC) ✅
+User authorized real submission (side effect explained first: email to about@primebrick.dev via Brevo). Evidence chain on primebrick.dev/en/contact/:
+1. Widget renders NO iframe initially — CORRECT BY DESIGN: `appearance: 'interaction-only'` + `execution: 'execute'` (invisible until submit interaction). Initial "missing widget" concern was a false alarm.
+2. Form filled (name "Release 3.16.0 Verification") → submit clicked → button state "Sending…" → turnstile executed invisibly → token → server-side verification passed → Brevo send OK.
+3. End-user proof: form unmounted from DOM, success message visible: "Thank you! Your message has been sent. We'll get back to you soon."
+4. Full pipeline verified: browser → Turnstile execute → /api/contact verify → Brevo → about@primebrick.dev (user to confirm inbox receipt).
+Minor follow-up flagged: 4 console errors observed post-submit (not blocking the positive path — investigate next session). RELEASE 3.16.0 FULLY CLOSED.
+
+## R2 TIC verdict (2026-12-09 ~15:50 UTC)
+User suspected R2 already closed — EMPIRICALLY FALSE. Evidence: investors.astro has rewriteTitle/rewriteBody (lines 85-86) but ZERO <details> elements and ZERO source citations (no Stripe/coefficient/footnotes). The rewrite-tax claims are live in production UNSOURCED — exactly what R2 exists to fix. R1 built the pattern; R2 applies it to the page it was born for. Next session: read exact figures from translations ×6 → super-partes sources (<6mo, Stripe Developer Coefficient candidate) → RED spec → implement FAQ-sources on investors → live proof → ledger+commit+push.
+
+## R1 preview realignment ledger (2026-12-09 ~13:35 CET — no implementation)
+
+Scope of this turn: user asked to realign, start the website dev server, and expose the live preview before deciding what to do next. This turn does NOT open R2 execution and does not modify website source files.
+
+### Doc receipts for this turn
+
+| doc:line | what it says | how it applied |
+|---|---|---|
+| `primebrick-v3-website/.devin/rules/workflow.md:53-67` | governed work runs under the open plan; ledger updated before turn end | this plan is the governing ledger; this entry records the realignment/preview turn |
+| `primebrick-v3-website/AGENTS.md:121-124` | Astro dev server uses port 4321; never start a second instance | port 4321 was checked before starting; it was free, so exactly one instance was started |
+| `primebrick-v3-website/.devin/rules/dev-server.md` | check port/PID first, reuse user's server, never kill it | `netstat` showed no listener on 4321; no PID had to be classified or killed |
+| `primebrick-v3-website/docs/gitflow.md:33-48` | run gitflow audit at session start; unexpected branch is STOP | website audit was clean: only `main` + `develop`, current `develop` |
+| `primebrick-v3-website/docs/ai/commit-verification.md:15-21` | runtime verification means exercising the real running path, not relying on assumptions | the preview was verified through real HTTP and browser DOM/screenshot inspection |
+
+### Execution evidence
+
+| step | result | evidence |
+|---|---|---|
+| website repo state | ✅ clean on `develop`, aligned with `origin/develop` | `git status --short --branch` → `## develop...origin/develop` |
+| gitflow audit | ✅ clean | `gitflow audit` output: current `develop`; local/remote only `develop, main` |
+| port pre-check | ✅ 4321 free before start | `netstat ... :4321` no output |
+| dev server | ✅ started once with `pnpm run dev` | Astro v7.0.7 ready on `http://localhost:4321/`; warning only: empty `src/content/marketing` glob, non-blocking |
+| HTTP proof | ✅ target page returns 200 | `curl -I http://localhost:4321/en/use-cases/visionary-entrepreneur/` → `HTTP/1.1 200 OK` |
+| browser DOM proof | ✅ R1 funding-math surface live | Playwright DOM probe: funding section found, `Sources & methodology` present, 5 `<details>` items, first accordion opens, rows include `$100–$500/mo`, `~$132k–$244k`, `$1,200–$6,000/yr` |
+| visual proof | ✅ screenshot inspected | funding cards + FAQ accordion render coherently; first FAQ answer readable in the live page |
+| preview exposure | ✅ browser preview opened for user | preview base `http://localhost:4321/`; target URL `http://localhost:4321/en/use-cases/visionary-entrepreneur/` |
+
+Current state: R1 preview is live for user judgment. R2 remains OPEN and unauthorized in this turn; next execution still requires the user's explicit `procedi R2` / `PROCEED` decision.
