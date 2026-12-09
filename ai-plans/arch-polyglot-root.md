@@ -44,9 +44,10 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | web research: AsyncAPI NATS binding | ✅ verified | asyncapi.com NATS binding v0.1.0 — esiste ma immaturo (solo campo queue) | §2.9 — vocabolario opzionale, non fondazione |
 | 2026-12-09 | decisioni di programma | ✅ ratified in this plan | sequencing = shared commons first (risposta alla domanda utente); harness = central black-box + testee nativi; spec repo indipendente | §4 DR-1…DR-8 |
 | 2026-12-09 | structural verification sui 3 piani + `git diff --check` | ✅ GREEN | 51/51 checks passed: template conformance ×3, root contiene ricerca 9 fonti + DR-1…DR-8 + WS1-COMMONS, py/cs referenziano root e re-home WS1-COMMONS mantenendo identità WS2/WS3 | awaiting PROCEED su WS1-COMMONS |
+| 2026-12-09 | TIC deepening — censimento 11 superfici di contratto | ✅ empirico, TIC NON chiusa | §9: census S1-S11 con evidenza codice, split osservabile/comportamentale 70/30, golden format proposto; scoperta empirica: path registrar sdk NON censito (`src/lifecycle/registrar.ts` assente — file altrove) provando che la TIC era immatura; status corretto a "TIC IN CORSO"; Q1-Q4 aperte per decisione utente | utente ratifica DR-1…DR-8 + risponde Q1-Q4 prima di qualsiasi PROCEED |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟠 WIP — Plan date: 2026-12-09 / TIC complete — awaiting PROCEED
+## Status: 🟠 WIP — Plan date: 2026-12-09 / TIC IN CORSO — NON chiusa, NON approvata. Il 2026-12-09 la dicitura "TIC complete" era errata: copriva solo la governance shell. Censimento superfici §9 aggiunto nel deepening; restano aperti: design extraction tooling, layout repo spec, formato golden canonico, sizing WS1, e soprattutto la ratifica utente su ogni decisione DR.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -365,7 +366,90 @@ aspetta il completamento Python; aspetta solo che la spec sia consumabile.
 7. La stima Rust è scritta a consuntivo nel dev-guide polyglot come costo
    misurato di "implementare la spec vX.Y".
 
-## 8. NON-goals di programma
+## 9. TIC deepening — censimento delle superfici di contratto (2026-12-09)
+
+Questa è la domanda vera a cui la TIC deve rispondere: **che cosa è, esattamente,
+"il contratto"?** Non un'etichetta — un inventario di superfici osservabili,
+ognuna con evidenza nel codice TS, classificate per costo di estrazione e
+rischio di drift. Il censimento sotto è il deliverable TIC fondamentale: WS1
+non è "scrivi una spec", è "congela queste 11 superfici in forma testabile".
+
+### 9.1 Le 11 superfici di contratto (census empirico)
+
+| # | superficie | evidenza codice TS | cosa deve essere identico in py/cs | costo estrazione | rischio drift |
+|---|---|---|---|---|---|
+| S1 | **ext-json wire codec** | `primebrick-v3-core/src/ext-json.ts` | parse strict: duplicate-key rifiutate, trailing comma rifiutate; numeri interi = semantic bigint; bigint serializzato bare number; usato OVUNQUE (HTTP bodies, NATS payloads, audit delta jsonb, cache values, config) | basso — codec puro, fuzz-friendly | MORTALE: un solo serializer diverso corrompe tutto il resto |
+| S2 | **tipi colonna → conversione/hydration** | `primebrick-dal-v3` annotation cascade (`pgType` → semantic pins → jsType → text fallback) + static contract bigint→int8, Decimal→numeric, Date→timestamptz, UUID→uuid | stessa tabella di mapping; int8 nativo mai stringa; numeric exact `"N.Nd"`; DATE string `YYYY-MM-DD`; uuid lowercase-hyphenated; timestamptz tz-exact | medio — tabella finita ma edge-case dense | alto: FE rompe su un solo tipo sbagliato |
+| S3 | **SQL generato deterministically** | `primebrick-dal-v3/src/repository/repository.ts` + query builder | stesso SQL parametro per parametro: update version-guard `version = version + 1 WHERE uuid=$n AND version=$n+1`, TEMP TABLE bulk strategy, autoBatchSize=min(1000, floor(65535/cols)), search_path per schema, statement_timeout, RETURNING * | alto — golden SQL per ogni operazione × entity shape | alto ma osservabile byte-per-byte: il golden lo cattura |
+| S4 | **entity metadata served** | `@Entity/@Column/@Key/...` decorators → meta endpoint output | byte-identical `/meta`: table, schema, key, colonne, pg_type/type/widget/searchable defaults, actions enabled/disabled, capabilities (audit trail opt-in ≠ audit columns) | medio — reflection output confrontabile | medio — il confronto byte-level lo rende osservabile subito |
+| S5 | **HTTP surface CRUD+RPC** | `primebrick-v3-sdk` entity router + rpc-router + `makeServiceRoutes` | stesse route esatte (census dal codice corrente, NON docs stale — bulkUpdate esiste, "12 azioni" è stale), permission-gated route existence, body `{entity:{...}}`, RFC7807 error shapes, status codes | alto — molte route × casi | medio — black-box testable interamente |
+| S6 | **error taxonomy** | `mapDalError` + DalError codes (ERR01 optimistic lock, ERR02 missing version, ERR06 bulk timeout, NOT_FOUND, VALIDATION, UNKNOWN_COLUMN…) | stessi code stabili, stesso mapping code→status, stessa RFC7807 shape, DAL mai emette HTTP | basso — tabella finita | basso ma sistemico: un code diverso rompe FE error handling |
+| S7 | **NATS lifecycle fabric** | `primebrick-v3-sdk` NatsClient + service registrar (path reale in sdk, vedi census WS1) | service.register req/reply retry 5s fino ack, heartbeat 30s, unregister a shutdown, gateway_online re-register, queue per work-items vs unqueued broadcast, payload shapes ext-json encrypted envelope `{enc,gen,iv,data}` AES-256-GCM, config.get req/reply, entity change markers, config.changed broadcast | medio — subjects+payloads finiti, ma crypto+cadenza sono comportamento | alto: boot/reconnect diverso = servizio fantasma nel mesh |
+| S8 | **crypto fabric** | `primebrick-v3-core`/sdk crypto: envelope AES-256-GCM, key derivation split-key material, HTTP provenance signing canonical ordering | byte-compatible: stessa derivazione, stesso canonical ordering pre-sign, stesso envelope format | medio — golden vectors di encryption/decryption/sign/verify | MORTALE: incompatibilità = silenzio totale, niente comunica |
+| S9 | **migrazioni** | dal-pg `runMigrations` + `db-meta/patches/` + signed `MANIFEST.json` + `primebrick-db sign` | stesso formato patch, stesso manifest firmato, stesso engine di applicazione, stesso degraded-boot on failure | medio — engine ben delimitato | alto: schema drift multi-lingua = divergenza irreversibile su dati reali |
+| S10 | **config fabric** | config_entries table + ConfigLoader coercion per colonna type + hot reload via config.changed | stessa tabella coercion, stesse chiavi condivise, stesso comportamento reload, RequireEnv solo DATABASE_URL/DATABASE_SCHEMA | basso — tabella+comportamento | medio |
+| S11 | **boot ordering + health + cache + telemetry** | createMicroservice boot sequence, health endpoint, Redis cache dal:{table}:{value} DB-first invalidation, OTel trace propagation NATS/HTTP | stesso ordering (migrations prima di traffico), stesso health contract, stessa invalidation ordering, stessa trace propagation | medio | medio — boot diverso si manifesta come flake irriproducibile |
+
+### 9.2 Cosa il censimento rivela (analisi, non lista)
+
+1. **S1+S8 sono la base di tutto e costano poco.** Codec e crypto sono puri,
+   fuzz-friendly, e mortali se sbagliati. Sono il primo golden set — se non
+   passano, nient'altro ha senso testare. Questo conferma la scelta WP1 dei
+   piani lingua (core prima di tutto) ma la sposta in commons: i golden
+   ext-json/crypto sono language-neutral, esistono prima di qualsiasi py/cs.
+2. **S3 è il costo vero.** Il SQL golden non è "una spec": è una matrice
+   operazione × entity-shape × mixin-combination (auditable, deletable,
+   key-int8 vs key-uuid, audit-trail on/off). Qui il two-fixture strategy
+   paga: boilerplate copre uuid-key+no-trail, la fixture trail-enabled copre
+   il resto. Il census delle combinazioni VA fatto in WS1-M1, non scoperto.
+3. **S4+S5 sono interamente osservabili black-box** — /meta e le route HTTP
+   si testano senza sapere come sono implementate. Questo è il cuore del
+   conformance harness centrale: non serve un testee adapter per HTTP, serve
+   solo per codec/crypto (S1/S8) dove il comportamento è interno al processo.
+   Di qui la split architecture DR-3: black-box centrale + subprocess nativi
+   solo per ciò che black-box non vede.
+4. **S7 ha una trappola documentale**: il path esatto del registrar nel sdk
+   non è stato censito (probe 2026-12-09: `src/lifecycle/registrar.ts` non
+   esiste — il file sta altrove). La TIC di WS1-M1 DEVE censire i path reali
+   prima dell'estrazione: conferma empirica che il workflow ha ragione —
+   anche nella TIC di programma un'assunzione non verificata è già sbagliata.
+5. **Il contratto è ~70% osservabile, ~30% comportamentale.** Osservabile =
+   output confrontabile byte-level (SQL, meta, JSON, HTTP). Comportamentale =
+   ordering/timing/retry/invalidation (boot order, heartbeat cadenza,
+   invalidazione cache DB-first, re-registration on gateway_online). Il 30%
+   comportamentale richiede test interattivi col harness che guida NATS/DB
+   reali, non solo golden files statici. Questo dimensiona il harness:
+   non è un diff-runner, è un orchestratore.
+
+### 9.3 Formato canonico golden — proposta da ratificare
+
+Ogni superficie produce vectors in forma uniforme:
+
+```
+golden/<surface>/<case-id>.json      — input canonico
+golden/<surface>/<case-id>.expected  — output byte-exact atteso
+```
+
+con `<case-id>` nominato centralmente (modello gRPC test cases): es.
+`ext-json/bigint-boundary`, `crypto/envelope-roundtrip`,
+`sql/update-version-guard`, `meta/test_item`, `http/create-validation-error`.
+Il harness sa per ogni superficie COME eseguire (parse/encrypt/run-sql/
+http-call) e confronta byte-exact o normalized secondo registry della
+superficie. I numeri di versione spec stanno in un manifest semver per
+superficie — così una superficie può evolvere minor senza invalidare tutto.
+
+### 9.4 Domande aperte TIC — utente decide
+
+- Q1: il repo `primebrick-fabric-spec` nasce pubblico o privato? (il contenuto
+  rivela l'intera architettura fabric — crypto envelope shapes incluse)
+- Q2: la fixture audit-trail-enabled è una variante di boilerplate o un
+  microservizio dedicato? (costo manutenzione vs isolamento)
+- Q3: extraction tooling scritto in TS (unica scelta sensata — vive vicino
+  alla reference impl) — conferma?
+- Q4: sizing onesto WS1: le 11 superfici non sono 2 settimane. Prima
+  milestone realistica = S1+S2+S8 golden completi + harness skeleton +
+  extraction tooling per meta (S4). Il resto a milestone successive.
+  Accetti il perimetro ridotto M1 o vuoi discutere lo slicing?
 
 - nessun IDL/DSL di authoring entità cross-language;
 - nessuna spec hand-written parallela alla reference implementation;
