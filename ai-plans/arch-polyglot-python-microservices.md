@@ -31,6 +31,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-08 | read create-microservice.ts (1099 righe) | ✅ verified | 12 stadi boot: env→dal→migrations→config→auth→NATS→shared-config→telemetry/cache→register→http→shutdown→onReady | census contratto §2 |
 | 2026-12-08 | read entity-decorators.ts + entity-registry.ts | ✅ verified | META = WeakMap keyed by ctor (entity-decorators.ts:392); decoratori = plain functions esportate (Entity r.551, Column r.607, Key r.764); enforcement risolve via getEntityPersistenceMeta(ctor) a runtime (r.1535) — nessuna dipendenza compile-time | §6a — materializzazione entità da decl dati FATTIBILE |
 | 2026-12-08 | decisioni utente D1-D4 | ✅ ratified | D1: full brick parity via **C shell ibrido**; D2: business requirement — poi .NET e Rust (design language-agnostic obbligatorio); D3: repo indipendenti; D4: WP0 contract-spec+testkit fondativo | §5-§8 riscritti sulla direzione ratificata |
+| 2026-12-09 | valutazione contro-spunto contract-first + misura composizione dal-pg | ✅ recorded | spunto = opzione A in forma forte; golden-files/fuzz/divergence-points assorbiti in WP0; verdetto §10.4 — questione decisiva supply-chain/DX riaperta all'utente | §10 — dal-pg: meta 4.893+repo 5.400+entity 2.342+dal 2.266+schema-diff 1.888+query 1.253+migrations 1.114+builtin 1.377 ≈ 20,5k LOC |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-08 / TIC complete — direction ratified (C, language-agnostic), awaiting PROCEED
 
@@ -410,6 +411,109 @@ chattiness resta ma l'atomicità non si perde. Da specificare in WP0.
    (worker mai su PG diretto, decl statico shell-side, token per-boot).
 6. La stima per-linguaggio successivo (.NET/Rust) è documentata nel
    dev-guide: solo worker SDK thin — nessun altro artefatto si duplica.
+
+
+## 10. Valutazione del contro-spunto "contract-first" (2026-12-09)
+
+Documento esterno sottoposto dall'utente "come spunto, non come imposizione".
+Tesi del documento: *parità di contratto, non parità di codice* — estrarre spec
++ golden files, poi port verticale mirror 1:1 dei package (core/dal/sdk in
+Python nativo, psycopg, no ORM, stesso formato migrazioni), garantito da una
+conformance suite unica. Di fatto è **l'opzione A nella sua forma più forte**.
+
+### 10.1 Cosa lo spunto dice di giusto — da assorbire in WP0 a prescindere
+
+- **Contract-first con golden files** è WP0 arricchito: golden SQL generato,
+  golden HTTP delle 12 azioni CRUD, byte-comparison di `/meta`, fuzz/property
+  vectors per ext-json (bigint > 2^53, decimal, date, unicode). WP0 aggiornato
+  con questi contenuti — sono la spec giusta in qualunque scenario.
+- **I divergence point Python** sono corretti e verificati: bigint/decimal/date,
+  AsyncLocalStorage→contextvars, transazioni tx-scoped (mai connection raw),
+  DAL leaf che non conosce HTTP, cache solo findById/UUID su entità @Cached,
+  validazione da fonte unica. Vanno nella contract-spec.
+- **"La UI è già language-agnostic se il contratto regge"** — corretto, è §2 L3.
+- **No ORM/Django/Alembic** — istinto corretto: SQL deterministico è la proprietà.
+- **"Se un test passa in TS e fallisce in Python è bug Python"** — corretta
+  dottrina di conformance.
+
+### 10.2 Dove lo spunto è debole o errato — evidenze
+
+1. **Resta l'opzione A: la conformance suite non riduce cosa viene duplicato,
+   solo quanto fedelmente.** Composizione dal-pg misurata 2026-12-09:
+   meta 4.893 + repository 5.400 + entity 2.342 + dal 2.266 + schema-diff 1.888
+   + query 1.253 + migrations 1.114 + builtin 1.377 ≈ **20,5k LOC** di semantica
+   di enforcement (più sdk 22,7k per la parte service). E `meta` in Python non
+   è neppure traducibile: reflect-metadata non esiste — è una *riprogettazione*
+   con requisito di equivalenza, la forma più costosa di port.
+2. **Mismatch dottrinale — enforcement over verification.** La dottrina della
+   piattaforma (docs/ai/enforcement-over-verification.md in ogni repo) impone
+   enforcement a construction/lint time. Il port converte la parità
+   cross-language in un problema di verifica *eterno*: la suite *rileva* la
+   deriva ma non la previene. dal-pg/sdk sono i repo più vivi della piattaforma
+   (evidenza: bugfix-bigint-domain-narrowing, dal-v3-update-match-identity,
+   many-identity-alignment, update-unique-conflict, migration-sha-lifecycle —
+   tutti piani delle ultime settimane): ogni evoluzione = suite rossa finché il
+   port non rincorre, **×N linguaggi** (D2: .NET e Rust ratificati).
+3. **La roadmap "settimana 2-3 per core+dal con test condivisi al 100%" è una
+   stima fantasia**: la suite condivisa stessa non esiste ed è essa stessa un
+   progetto; i golden files congelano un target che si muove ogni settimana.
+4. **Superficie di trust — argomento nuovo, non presente nello spunto.** Nel
+   port nativo OGNI runtime di linguaggio deve leggere parte_B del vault da
+   system.config_entries via direct-PG e detenere il key-material fleet-wide
+   di envelope/firma: la trusted computing base si moltiplica per linguaggio —
+   un CVE di dipendenza o un memory-leak in un qualsiasi runtime espone le
+   chiavi della fabric. Nello shell il worker **non detiene nulla**: zero
+   key-material, zero accesso PG, zero NATS — la superficie di trust per
+   linguaggio è vuota per costruzione.
+5. **Il paragrafo anti-wrapper attacca uno strawman, non lo shell.** Lo spunto
+   critica "wrapper Python che chiama il servizio TS via HTTP" — dipendenza
+   runtime esterna. Lo shell è l'inverso: il Python non dipende da un servizio
+   TS; lo shell TS È il servizio e il Python è dentro di esso. Costo loopback:
+   floor misurato 0.091ms (arch-internal-trust §3) — rumore rispetto al lavoro
+   di una action. I costi veri dello shell sono altri (DX mediata, batch tx,
+   debug cross-processo) e sono dichiarati in §8.
+6. Refuso datato: cita `/ws/:serviceCode` — rinominato `/svc/`
+   (piano rename-ws-to-svc-prefix). Marginale, ma segnala distanza dal codice.
+
+### 10.3 Dove lo spunto è genuinamente più forte dello shell — onestà
+
+- **DX nativa**: SDK idiomatico senza mediazione, niente debug cross-processo,
+  stack unico. Se il prodotto è "team customer che scrivono brick", la DX è
+  un argomento di prodotto reale.
+- **Purezza del runtime in deployment**: niente Bun/TS dentro l'immagine del
+  brick. Se il business requirement include supply-chain purity del cliente
+  (es. uno shop .NET che rifiuta un runtime Bun in produzione), lo shell
+  fallisce il requisito *by construction* — non è aggirabile.
+- **Semplicità di shape**: un processo solo per servizio.
+
+### 10.4 Verdetto e sintesi
+
+La tesi dello spunto — *parità di contratto, non di codice* — **argomenta più
+a favore dello shell che del port**: lo shell ottiene la parità di contratto
+perché il codice di enforcement è *letteralmente lo stesso* (identità), il port
+la ottiene per *mimica comportamentale misurata* (similitudine verificata). La
+vera divergenza non è tecnica ma di prodotto: **deployment shape e DX**.
+
+Il rischio è asimmetrico: WP0 (contract-spec + golden files + testkit) è
+necessario in ENTRAMBI i mondi. Partendo dallo shell, se il requisito
+supply-chain/DX-native si dimostra reale, lo stesso WP0 è la fondazione del
+port nativo — investimento riusato al 100%, decisione presa con informazione
+in più. Partendo dal port, se è sbagliato, sono mesi. Sequencing, non either/or.
+
+**Questione decisiva aperta (user decision, registrata)**: il business
+requirement include (a) purezza supply-chain del runtime in deployment e/o
+(b) DX completamente nativa per team customer — oppure "un brick è un brick
+indipendentemente dal linguaggio" con il runtime interno come dettaglio
+invisibile di deployment? Risposta (a/b) = rivalutare il port come destinazione
+finale con WP0 invariato; risposta "brick è brick" = shell confermato.
+
+### 10.5 Aggiornamento WP0 (assorbimento spunto)
+
+WP0 ora include esplicitamente: golden SQL per le operazioni DAL canoniche,
+golden HTTP delle 12 azioni CRUD + errori RFC7807, byte-comparison `/meta`,
+fuzz vectors ext-json, divergence-points registry (contextvars, tx-scoping,
+cache rules, validation single-source) come capitoli della contract-spec —
+indipendentemente dalla destinazione shell/port.
 
 ---
 
