@@ -987,3 +987,47 @@ S5 migration richiede capabilities factory non ancora verificate: `/mcp/oauth/to
 2. Turn 9: factory form-body capability analysis + S5 oauth/dcr migration — il registry perde 4 entries.
 
 **Process notes**: leftover tsx watch orfano da probe con timeout ha occupato la porta — killato dopo verifica parent chain. Regression test value dimostrato: la spec inizialmente rotta (regex non escapato, fixture permission errata) corretta leggendo la failure — mai indovinare.
+
+---
+
+## TOC — Turn 9 design: S5 oauth/dcr migration (TIC avanzata completata 2026-12-09)
+
+### Evidenze empiriche raccolte (doc:line + fonti normative)
+
+**Codice (letto integralmente)**:
+- `oauth-token.router.ts` (206 righe): accetta SIA form-urlencoded (express.urlencoded middleware) SIA JSON; errori formato RFC6749 `{"error","error_description"}` mai RFC7807; validazione manuale (no zod); outbound fetch a Casdoor; `sendJson` raw-write che bypassa extJson middleware
+- `oauth-authorize.router.ts` (272 righe): GET con query params; risposta primaria = **302 redirect** (consent screen FE / Casdoor / client redirect_uri); errori JSON OAuth solo nel path infelice; state payload base64url-encoded JSON
+- `oauth-dcr.router.ts` (176 righe): JSON nativo RFC7591; errori formato `invalid_client_metadata`; POST /register + DELETE /register/:clientId
+- factory response model (`rpc-router.ts:756-764`): handler return → 200 JSON; se handler ha già scritto res (`writableEnded`) factory non scrive; errori thrown mappati RFC7807 per tipo (AuthError/ValidationError precedenti); success-reward misura `res.statusCode` 2xx (linea 566) — compatibile con status custom
+- factory precedenti closed-set: `rawBody` (linea 166), `streaming:"sse"` handler-owns-res (linea 168) — response-ownership come route kind GOVERNED dichiarato è dottrina esistente
+
+**Fonti normative (web research)**:
+1. **RFC6749 §2.3.1**: "the authorization server MUST protect any endpoint utilizing [client password authentication] against brute force attacks" — brute-force protection su /token è OBBLIGO NORMATIVO, non opzione
+2. **RFC6749 §5.2**: token errors = JSON `error`/`error_description`; 401 per invalid_client; WWW-Authenticate header solo per Authorization-header auth (non il nostro caso — client_secret_post)
+3. **RFC7591 §3**: open registration SHOULD; "**These requests MAY be rate-limited** or otherwise limited to prevent a denial-of-service attack on the client registration endpoint" — ratifica normativa esplicita del rate limiting DCR
+4. **MCP authorization spec 2025-03-26/2025-11-25**: OAuth 2.1 + RFC7591 DCR SHOULD support — la superficie è conforme e richiesta dal protocollo
+5. **Precedente industriale (auth4.dev)**: token endpoint keyed per client+IP pair con motivazione NAT-scaling — per client_secret brute-force mirato il keying per client_id con reward-on-success è il pattern corretto (secret giusto → 2xx → reset, esattamente come login)
+
+### Le 3 capability factory necessarie (closed-set, mai escape hatch)
+
+| # | Capability | Motivo normativo | Proposta di forma |
+|---|---|---|---|
+| C1 | **form-body parsing** | RFC6749 §3.2: /token MUST accept application/x-www-form-urlencoded | `body_format: "form"` nel route contract — la factory parsa urlencoded e passa l'oggetto al validator zod esistente. JSON resta accettato (tolleranza esistente, non rompe conformità) |
+| C2 | **response control dichiarativo** | authorize/callback rispondono 302 redirect; token/dcr rispondono status custom (401/400) con body OAuth | union return type: handler può ritornare `{_control:"redirect", url, status?}` oppure `{_control:"response", status, body}` — la factory riconosce e scrive. Discriminante `_control` non collidibile con payload business (prefisso underscore + brand check) |
+| C3 | **oauth error format** | RFC6749/7591 errors non sono RFC7807 — client OAuth non li capirebbe | `error_format: "oauth"` nel route contract: ValidationError → `invalid_request` 400 OAuth shape; più classe `OAuthError` thrown dall'handler per errori business (precedente AuthError pattern) |
+
+### Keying table S5
+
+| Route | user_key | Reward | Motivo |
+|---|---|---|---|
+| POST /token | `body.client_id` (exact, no lowercase — client_id è case-sensitive per RFC) | default true: secret giusto → 2xx → reset (typo forgiveness) | client_secret brute force è il target — RFC6749 §2.3.1 MUST protect |
+| POST /register | **ip_only esplicito** | n/a | DCR flooding è volumetrico anonimo — RFC7591 §3 ratifica il rate-limit |
+| DELETE /register/:clientId | **ip_only esplicito** | n/a | management, stesso razionale |
+| GET /authorize | `query.client_id ?? null` (fallback IP automatico) | default | enumeration + amplification flooding |
+| GET /callback | **ip_only esplicito** | n/a | nessuna credenziale — state monouso |
+
+### Domande aperte per l'utente (da ratificare prima di RED)
+
+1. **C2 forma**: union return type `{_control:...}` vs nuovo route kind `response:"owned"` stile SSE. Io propendo union return — più dichiarativo, niente handler-owned res raw. Veto?
+2. **DELETE /register/:clientId**: non è nel MCP spec strict (è RFC7592 client management) — la migro insieme (stesso file, costo marginale nullo) o la escludo?
+3. **JSON tolerance su /token**: il router attuale accetta anche JSON oltre a form — preservo byte-identical la tolleranza (contratto esistente) o strict form-only per RFC6749? Io propendo preservare — nessun client si rompe.
