@@ -34,6 +34,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 |---|---|---|---|---|
 | 2026-12-09 sera | handoff consolidato §10 scritto — la prossima sessione parte da lì | ✅ done | DR ratificate tabellate in §10.1, FAQ chiuse in §10.2, proposta transpiler con valutazione preliminare in §10.3, prossimo passo esatto in 4 step in §10.4, vincoli invarianti in §10.5 | sessione fresca: eseguire §10.4 step 1→4, nient'altro |
 | 2026-12-09 tarda | TIC step 1-3 eseguiti: ricerca transpiler + census dialetto + decision matrix | ✅ empirico | §11: J2ObjC alive-scoped, Bridge/JSIL/SharpKit morti di manutenzione, TS→C# niente production-grade (Tsonic rifiuta decorators/reflection per design); census: 53.4k LOC, seam reflection stretta, classi A/B/C ripartite; raccomandazione HYBRID C+D; DR-9/DR-10 proposte | decisione utente strategia → poi TIC chiusa |
+| 2026-12-09 notte | raffinamento utente AST-skeleton validato da ricerca e ratificato | ✅ evidence-backed | §12: MoProCo/HAMEL/C2RustXW/EMF confermano il pattern; pipeline unificata 5 stage 3 tier; LLM confinato a fragments (mai struttura); DR-11 proposta | utente ratifica §12 → TIC root chiusa → slicing M1 |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -783,3 +784,102 @@ e come governiamo B+C".
 ### 11.8 Attesa decisione utente
 
 Questa valutazione è completa come analisi. La decisione strategica (HYBRID C+D raccomandato vs OPZ-A originario vs altro) è dell'utente. Dopo la decisione: TIC chiusa, slicing M1, eventualmente PROCEED WS1.
+
+
+---
+
+## 12. Raffinamento strategia — architettura unificata AST-skeleton + fragment synthesis (ratifica utente 2026-12-09, ricerca validante)
+
+### 12.1 Decisione utente
+
+C+D approvato (punti 1-5 di §11.6), MA con raffinamento della componente LLM:
+non conversione LLM di file interi — **AST deterministico ricostruisce lo
+scheletro nel linguaggio target; LLM (o altro) solo per porzioni di codice
+estratte da inserire nella struttura**. Domanda utente: "cazzata? magari sul
+web ci sono tecniche migliori che fanno più o meno questo?"
+
+Risposta verificata: **non è cazzata — è il pattern raccomandato dalla
+letteratura corrente**. Evidenze:
+
+- **MoProCo (Springer, Software and Systems Modeling 2026)**: pipeline hybrid
+  identica — fase 1 trasformazione DETERMINISTICA produce package structure,
+  dichiarazioni classi/interface/enum, attributi e method signatures; i metodi
+  senza implementazione diventano skeleton con la specifica come commento;
+  fase 2 LLM sintetizza SOLO i fragment mancanti — testualmente "intentionally
+  non-deterministic and **restricted in scope to small, well-defined generation
+  tasks, thereby limiting the impact of LLM variability**"; fase 3 human
+  feedback con **back-propagation**: il fragment accettato diventa persistente/
+  deterministico nel modello. È l'architettura utente quasi parola per parola.
+- **HAMEL (API migration framework, APSEC26)**: regole Condition-Action con
+  manipolazione AST deterministica; "Strict Isomorphisms (Low Complexity,
+  **Bypassing LLM**)" — gli isomorfismi noti NON passano mai per l'LLM; LLM
+  solo per i casi di complessità alta. Tre tier di conversione, non due.
+- **C2RustXW (arxiv 2603)**: program-structure-aware translation — symbol
+  resolution via global symbol table, type correction, import completion
+  come regole deterministiche attorno al core di traduzione.
+- **Hybrid EMF codegen (arxiv 2512)**: serializza AST, LLM completa fragments,
+  sostituzione chirurgica minimale per evitare modifiche indesiderate.
+- **ITNotes JS→TS migration pipeline**: AST injection + compiler validation
+  loop come gate.
+
+### 12.2 Architettura unificata risultante — UNA pipeline, tre tier
+
+Il raffinamento Fonde OPZ-D e OPZ-C in un solo engine (non due meccanismi):
+
+```
+STAGE 1 — PARSE:      AST TypeScript via ts-morph / TS compiler API
+STAGE 2 — IR:         modello intermedio dei moduli (classi, membri, signature,
+                      tipi, decoratori, dipendenze) — narrow-domain IR
+STAGE 3 — SKELETON:   emissione deterministica per linguaggio: classi,
+                      attributi (da decorators), signature, properties,
+                      gerarchie pre-composte (da mixin) — MAI LLM qui
+STAGE 4 — BODIES, tre tier in ordine:
+  T1 strict isomorphism: regole AST→AST deterministiche per pattern noti
+     (es. throw new DalError(...) → throw new DalError(...), string template
+     → interpolazione) — HAMEL style, bypassa sempre LLM
+  T2 idiomi Primebrick: trasformazioni deterministiche custom per i nostri
+     pattern (ext-json calls, metadata reads, error shapes)
+  T3 LLM fragments: SOLO i residui — frammenti piccoli e ben definiti con
+     contesto strutturale nel prompt (MoProCo); output woven nell'AST,
+     mai file-level regeneration
+STAGE 5 — GATES:      dotnet build (compiler validation loop) + golden oracle
+                      comportamentale + review umana con back-propagation
+                      (fragment accettato → frozen rule/snapshot)
+```
+
+### 12.3 Proprietà decisive dell'architettura
+
+1. **Determinismo massimizzato per costruzione**: tutto ciò che è struttura è
+   deterministico; l'LLM è confinato in frammenti piccoli dove la variabilità
+   è limitata e l'oracle la cattura. La critica "LLM non deterministico"
+   trova la sua risposta ingegneristica esatta.
+2. **T3 è shrinking**: ogni fragment accettato e frozen riduce il residuo LLM
+   delle run successive — la pipeline converge verso il deterministico invece
+   di dipendervi per sempre.
+3. **IR una sola volta**: lo stesso AST parse alimenta skeleton emission,
+   generatori narrow-domain (D è ora semplicemente il caso tutto-dichiarativo
+   della stessa pipeline), compliance scanner, extraction tooling. Un parse,
+   molti consumatori.
+4. **B resta intoccata**: la shell runtime plumbing è hand-written nativa —
+   la pipeline non la riguarda mai.
+5. **Strumenti**: ts-morph (TS AST, standard industria) → IR proprio →
+   emitter per linguaggio (C# via Roslyn-style templates o text templating
+   curato). Nessun framework transpiler generalista — il cimitero insegna.
+
+### 12.4 Impatto finale sulle DR
+
+- DR-5 emendata come da §11.7, CON aggiunta: la pipeline è uno strumento del
+  programma polyglot, vive in tooling proprio (repo o package decidere in
+  TOC WS1) — non è infrastruttura usa-e-getta.
+- DR-9/DR-10 confermate; si aggiunge DR-11 proposta: **l'LLM non emette mai
+  struttura** — solo body fragments dentro skeleton deterministico; emissione
+  strutturale via LLM = violation della pipeline.
+- La domanda "cosa è codice ported e cosa è spec" trova risposta definitiva:
+  IR+golden+spec = il contratto; skeleton+bodies T1/T2 = conversione
+  deterministica; bodies T3 = conversione assistita; shell B = nativo.
+
+### 12.5 Stato decisionale
+
+Strategia chiusa salvo veto utente su questo raffinamento scritto. Restano
+aperte SOLO: slicing M1 dettagliato + design pipeline (scope TIC WS1 dopo
+PROCEED). La TIC di programma root può chiudersi con la ratifica di §12.
