@@ -12,6 +12,39 @@ Every turn, in this order, NO EXCEPTIONS:
 7. Prova del 9: every state claim carries `file:line`, URL section, API evidence, or command output.
 
 
+
+## 🚀 RESTART BRIEF (2026-12-09) — read this first, then nothing else is needed to restart
+
+### Where we are
+Slice 1 DONE (ui commit 642d436, suite 120/120): maintainer direction adopted byte-exact in
+`primebrick-v3-ui/src/lib/icons/custom-icons.ts` — pinned by `test/custom-icons.test.ts` (the spec IS the geometry contract — update it FIRST in any future geometry change, RED-then-GREEN).
+
+### User-ratified decisions (never re-litigate)
+- #5215 trash-arrow-up → **ALT-1** (ericfennis studio proposal 1, byte-exact, decimals included — integer-grid purity explicitly superseded by author authority)
+- #5390 table-dictionary → **his studio proposal byte-exact** (divider x9; plain-table is x12, our rejected x11 was a 1u collision)
+- plural tables-dictionary re-derived x13.667→x12 (exact 1/3 of new singular — integer by construction)
+- framing: contribution to lucide worth more than our visual identity — maintainer direction wins ties
+- every glyph geometry change still requires user's visual approval at browser preview — hard gate (already satisfied for these two via the 127.0.0.1:8324 decision preview)
+
+### NEXT SLICES in order
+**Slice 2 — upstream sync (the next turn's work):**
+1. Fork clone: `primebrick-workspace/temp/lucide-fork` (gitignored scratch; re-clone `michaelsogos/lucide` if missing). Branches already pushed on the fork: check `git branch -r` for the PR source branches of #5215/#5390/#5391 (created 2026-12-06/07, names like `feat/trash-arrow-up` etc. — READ the PR head refs via API if unsure: `curl …/pulls/N` → `.head.ref`).
+2. Payloads (byte-exact SVGs, already updated mirrors): `primebrick-workspace/temp/lucide-pr/{trash-arrow-up,table-dictionary,tables-dictionary}.svg`. Copy over the fork icon files on the matching branches. Mind .json metadata: it stays as-is (already compliant); only SVG bytes change.
+3. Validate BEFORE pushing: upstream validation env at `primebrick-workspace/temp/lucide-upstream-validation` — Windows caveats in ledger row 2026-12-06 13:55: single-quoted pnpm globs FAIL on Windows, use explicit paths; bare `pnpm optimize` is FORBIDDEN (rewrites hundreds of icons — it ignores --help); use `pnpm exec eslint --fix icons/<name>.svg` per file.
+4. Push each branch, then reply to ericfennis on #5215 and #5390: adopted his direction byte-exact, thank him, note plural re-derived. Tone: short, factual, no over-explaining.
+5. tables-dictionary #5391: push the re-derived x12 geometry on its branch — mention it's the exact 1/3-proportional scale and now integer-clean.
+
+**Slice 3 — sequence-numeric-right improvement round:**
+digit-trio legibility — third glyph reads as letter N not digit 3 (analysis in ledger). Build preview variants, user visual gate, then same loop.
+
+**Slice 4 — bot metadata suggestions:** each PR has a github-actions[bot] metadata-suggestions comment (ChatGPT-generated tags/categories/use-cases). Review + apply the useful ones in the .json files.
+
+### Traps already hit — do not rediscover
+- Port 8322 serves a STALE static server from the 12-06 session that returns the same old HTML for ANY path (false-positive 200s). Use another port or kill PID first (was 92332 on 12-09, check `netstat -ano | grep 8322`).
+- State-only PR checks are insufficient — always fetch comments+reviews (the #5390 maintainer comment was invisible to state checks).
+- Backticks in bash double-quoted strings get command-substituted — use the edit tool or heredoc'd node scripts for plan edits.
+- Maintainer proposals live as base64 inside comment `<img src="…gh-icon/BASE64.svg">` — decode them, never redraw by eye.
+
 ## Deprecation task — list-dictionary removed (user decision 2026-12-06)
 
 **Decision**: "list-dictionary DEPRECATA — vince table-dictionary". The detached-rows concept is dead everywhere: local registry, docs, tests AND upstream.
