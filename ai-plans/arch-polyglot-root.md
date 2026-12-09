@@ -56,7 +56,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 TIC root CHIUSA (ratifica utente 2026-12-09 "ottimo, procedi" su §12) — WS1-COMMONS in esecuzione: M1 slicing in §13. Prima extraction spike ext-json ✅ 45 vettori reali. LEGGERE §10+§13 in nuove sessioni.
+## Status: 🟢 WS1-COMMONS in esecuzione — M1.0-M1.3 ✅ (repo attivo, ext-json+crypto+meta goldens spec-verified). Prossimo: M1.4 harness skeleton (TIC slicing in §16 — RED design pronto, serve PROCEED). LEGGERE §10+§16 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -593,7 +593,9 @@ Valutazione preliminare già data in chat (NON la decisione):
 5. Utente aggiunge: C# con reflection è dinamico quanto basta a load-time,
    quindi con la sua direzione il problema dinamismo sparisce.
 
-### 10.4 PROSSIMO PASSO — esattamente questo, in questo ordine (TIC continuation)
+### 10.4 PROSSIMO PASSO — ✅ SUPERSEDED 2026-12-09 tarda (tutto eseguito: ricerca §11, census §11.2, decision matrix §11.5, ratifica C+D §12). Il puntatore corrente è §16.
+
+*Contenuto storico conservato sotto per riferimento:*
 
 **Obiettivo della prossima sessione: chiudere la strategia con decisione
 utente informata. Niente implementazione.**
@@ -918,10 +920,11 @@ prima del freeze del formato in M1-exit.
 
 | # | task | deliverable | dipendenza | stato |
 |---|---|---|---|---|
-| M1.0 | **repo primebrick-v3-fabric-spec creato dall'utente** (pubblico, MIT, vuoto) — staging corrente vi migra | repo vuoto con structure init | UTENTE | ⏳ notificato 2026-12-09 |
-| M1.1 | ext-json golden + extractor | ✅ staging fatto, migra nel repo | — | ✅ spike done |
+| M1.0 | repo creato dall'utente + governance activation completa | repo attivo: AGENTS.md, docs/, rules, gitflow enforced, spec 11/11 | — | ✅ done 2026-12-09 — bootstrap chiuso via gitflow finish, audit clean |
+| M1.1 | ext-json golden + extractor | golden/ext-json/vectors.json 45 vettori + tools/extract-ext-json.ts | — | ✅ done 2026-12-09 — oracle byte-identico spec-verified nel repo |
 | M1.2 | crypto envelope golden (S8) | `golden/crypto/vectors.json` + `tools/extract-crypto.ts` | — | ✅ done staging 2026-12-09 |
-| M1.3 | meta extraction (S4) | `golden/meta/test_item.json` + `tools/extract-meta.ts` | — | ✅ done 2026-12-09 (in-process, auth-invariante — vedi §15.2) |
+| M1.3 | meta extraction (S4) | `golden/meta/test_item.json` + `tools/extract-meta.ts` | — | ✅ done 2026-12-09 (in-process, auth-invariante — §15.2); suite repo 18/18 |
+| M1.3b | sdk seam entityMeta sidecar + regression spec | sdk entity-router.ts + entity-meta-sidecar.test.ts 4/4 | — | ✅ done 2026-12-09 (sdk d0339d9+7297863) — spec-first violation rimediata, regola permanente in §16.5 |
 | M1.4 | harness skeleton v0: runner che consuma vectors.json contro un testee TS e produce verdict report — chiude il loop oracle sulla reference stessa | `harness/run.ts` + report | M1.1 | ⏳ |
 | M1.5 | formato golden canonico frozen (per-case files vs vectors.json tagged — decidere da evidenza M1.1) + manifest semver per superficie | `spec/golden-format.md` | M1.1+M1.4 | ⏳ |
 | M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ⏳ |
@@ -1032,3 +1035,96 @@ Spec: specs/meta-extraction.spec.ts — il golden contiene le proprietà contrat
 chiave: entity=test_item, uid=uuid, actions derivate col vocabolario canonico,
 collaboration.enabled coerente con auditable, colonne audit auto-derivate presenti,
 display_name risolto, riesecuzione byte-identica.
+
+
+---
+
+## 16. M1.4 — harness skeleton v0 (TIC slicing completo, pronto per PROCEED)
+
+### 16.1 Doc receipts (doc:line)
+
+| doc:line | cosa prescrive | applicazione |
+|---|---|---|
+| root plan DR-3 (§4) | central black-box runner + native subprocess testees per linguaggio; harness mai dentro immagini produzione | il harness vive in `harness/` del repo spec; testee = subprocess stdio |
+| root plan §2.8 (protobuf lesson) | central runner + per-language testee, failure list pubblica | batch protocol JSON-lines su stdio — stesso shape protobuf conformance |
+| root plan §2.3 (Temporal sdk-features) | stessa feature in ogni linguaggio, un runner, matrix | il runner è unico, i testee si aggiungono per linguaggio |
+| golden/ext-json/vectors.json (artifact) | 20 ser + 15 des + 10 neg, tagged descriptors | input del runner — formato di input |
+| sdk entity-router seam (M1.3b) | la reference si interroga via sidecar, mai replicando logica | il testee TS è thin adapter sulla reference implementation |
+| workflow tests-are-deliverables | probe = spec persistente canonica | specs/harness.spec.ts nel repo spec |
+| stop-gate lesson M1.3b | anche seam additive piccole sono superficie comportamentale | spec RED prima di OGNI edit implementativo, nessuna eccezione di taglia |
+
+### 16.2 Lo scopo onesto di v0
+
+Il testee TS è la reference stessa da cui i golden sono stati estratti — il loop
+sarà trivialmente verde. **Non è circolarità inutile: è la calibrazione dello
+strumento.** v0 prova che il harness (protocollo, comparazione, report) funziona
+end-to-end su un implementation nota-good prima di puntarlo su Python/C# — e la
+prova negativa (testee corrotto → verdict rosso) dimostra che il harness SA
+fallire. Un harness che non può fallire non prova niente — stessa dottrina del
+sign-in spec inversion.
+
+### 16.3 Testee protocol v0 (il contratto che Python/C# implementeranno)
+
+Batch JSON-lines su stdio — un processo testee per run di superficie:
+
+```
+runner → testee stdin:   {"id":"ser/int-small","op":"ser","input":{"k":"object","v":{...}}}
+                         {"id":"des/huge-int-exact","op":"des","input":{"k":"wire","v":"{...}"}}
+                         {"id":"neg/duplicate-key","op":"des","input":{"k":"wire","v":"..."}}
+testee → stdout:         {"id":"ser/int-small","ok":true,"output":{"k":"wire","v":"{\"v\":42}"}}
+                         {"id":"des/huge-int-exact","ok":true,"output":{"k":"object","v":{...tagged...}}}
+                         {"id":"neg/duplicate-key","ok":false,"error":"ext-json: duplicate key \"a\" @11"}
+```
+
+- `op=ser`: input = tagged descriptor value → decode a valori nativi (bigint!) → serialize → output wire string.
+- `op=des`: input = wire string → parse → output = tagged descriptor del valore risultante.
+- Errore atteso (neg): `ok:false` + `error` stringa — il testee NON decide cosa è atteso, riporta e basta.
+- Il tagged-descriptor codec è contratto condiviso — ogni linguaggio lo implementa nel suo testee (è piccolo e chiuso).
+
+### 16.4 Comparison semantics (decisioni risolte in TIC, non deferite)
+
+| caso | confronto | motivazione |
+|---|---|---|
+| ser | wire string byte-exact | la serializzazione canonica è il contratto |
+| des | deep equality order-sensitive dei tagged descriptors | key order = wire order, è contratto ext-json |
+| neg | substring match da `ext-json:` in poi | il prefisso `SyntaxError:` è engine-specifico JS, NON contrattuale; il corpo messaggio dopo il marker è library-controlled e contrattuale. Evidenza nei vectors: il prefix catturato è `SyntaxError: ext-json: duplicate key...` — la parte contrattuale inizia al marker |
+
+**Design point risolto qui**: errori che NON portano il marker `ext-json:` (throw interni
+di JSON.parse nativo stage-2) non sono testo contrattuale — per quei casi il contratto è solo
+"throws". Census empirico al momento del wiring: se un vector neg ha prefix senza marker, il
+runner declassa il confronto a throws-only e lo annota nel report.
+
+### 16.5 Process lesson embedded (stop-gate 2026-12-09)
+
+**SPEC-FIRST non ha taglia minima.** La seam sdk entityMeta (15 righe additive) è stata
+implementata senza spec prima — stop-gate corretto. Regola permanente del programma:
+ogni modifica a qualsiasi repo, anche di una riga, anche additiva, ha la sua spec
+end-user RED prima. Nessuna eccezione per "non-comportamentale" senza spiegazione
+esplicita all'utente.
+
+### 16.6 RED spec design (end-user: chiunque legge il verdict report)
+
+`specs/harness.spec.ts`:
+1. runner exit 0 contro testee TS reference su ext-json vectors — tutti i 45 casi pass;
+2. ser byte-exact, des structural, neg marker-match (regole §16.4);
+3. **negative-proof**: runner contro testee-corrupted fixture → exit non-zero + il case id corretto nel report — il harness sa fallire;
+4. report JSON scritto con shape contrattuale (testee identity, per-case verdicts, totals, timestamp);
+5. byte-determinismo: due run identici → report identico mascherando timestamp.
+
+### 16.7 Task breakdown
+
+| # | task | deliverable |
+|---|---|---|
+| M1.4a | testee-protocol.md — il contratto in prosa (diventa spec chapter) | `harness/testee-protocol.md` |
+| M1.4b | ts testee adapter — thin stdin/stdout loop sulla reference | `harness/testees/ts/ext-json-testee.ts` |
+| M1.4c | runner: load vectors, spawn testee, compare §16.4, verdict report | `harness/run.ts` |
+| M1.4d | corrupted testee fixture per negative-proof | `harness/testees/corrupted/` |
+| M1.4e | RED spec → implementazione → GREEN → prova report end-user | specs/harness.spec.ts 5/5 |
+
+Reports in `harness/out/` — gitignored (output artifacts); lo shape è contratto, i contenuti no.
+
+### 16.8 Exit criteria M1.4
+
+Oracle loop chiuso end-to-end: runner verde su TS reference + rosso dimostrato su corrupted
++ report leggibile da un umano senza spiegazioni. Solo dopo questo il harness è uno
+strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness consuma.
