@@ -189,6 +189,11 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 | 10 | **Fase 3b** — MFA enforcement policy per admin + valutazione risk-based step-up | ⏳ not done | — | la difesa statisticamente più efficace |
 | 11 | **Fase 4** — Deployment hardening guide: reference config nginx `limit_req` / Cloudflare WAF per clienti self-hosted | ⏳ not done | — | docs primebrick-v3-docs |
 | 12 | **NON-FARE** — documentare perché paste-filtering client-side è escluso (in dev-guide authentication) | ⏳ not done | — | chiude la domanda originale in modo permanente |
+| 13 | **Surface-2 enforcement** — attivazione enforcement classi `authed`/`internal`/`webhook`: oggi solo auth-public è attiva (Fase 1 ratificata); le altre classi derivano ma passano illimitate con boot-log visibile. Include: calibrazione authed (FE burst duration-not-burst), per-client-key su docs/pack S2S (E7), per-source-key webhook, attivazione+calibrazione microservizi us-v3 all'upgrade SDK | ⏳ not done | — | il debito strutturale più grande — citato in 6 punti del piano ma mai censito in tabella fino al censimento 2026-12-09 |
+| 14 | **E4 tiering overrides** — storage+risoluzione override `client-credentials → tenant → system default`: tabelle tenant-owned (NON config_entries) + resolution nella chain. Oggi esiste solo il system-default per classe | ⏳ not done | — | decisione storage rinviata a Fase-2 TIC per ratifica E4; feature commerciale sellable |
+| 15 | **Ratifica postuma `success_reward:false`** — flag SDK introdotto in Turn 7/S4 per chiudere il kill-shot anti-enumerazione (200 con esito embedded); il ledger Turn 7 dice "ratifica utente postuma richiesta" mai avvenuta | ⏳ not done | — | meccanismo già live e spec-coverato; serve solo ratifica formale — una riga |
+| 16 | **Token success-path live proof** — il proxy Casdoor con authorization_code reale non è mai stato provato end-to-end (richiede login Casdoor vero); trascrizione byte-exact + failure modes golden-verified, ma il percorso felice resta non contrattualizzato | ⏳ not done | — | prova manuale una-tantum con client reale se Casdoor gira in dev; altrimenti accettare come rischio documentato |
+| 17 | **Valori numerici classi authed/internal/webhook** — i budget delle classi deferred non esistono nemmeno come righe config seeded: quando Surface-2 si attiva servono valori ratificati (calibrazione FE burst per authed) | ⏳ not done | — | parte del lavoro Surface-2, censito separatamente perché è decisione numerica utente |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -1187,3 +1192,63 @@ NOTA: la spec usa `traffic:{class:"exempt",exempt_reason:"capability spec"}` su 
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-09 | Turn 9b — BE migration of 4 legacy oauth/dcr routers onto SDK factory | ✅ verified end-user | CAPTURE pre-migration golden (19 probes; spec client via SQL fallback because register was broken — see anomaly). ANOMALY ratified user decision A: `POST /register` AND `DELETE /register/:id` were DEAD pre-migration (500 always — auditable entity write without actor; under it a second defect: hardDeleteMany needs version). Fixed: `actor: "system:dcr"` + read-then-delete in OAuthClientService. Migration: 5 routes transcribed byte-exact into oauth-public.routes.ts (body_format form, error_format oauth, _control redirect/response, traffic keying token→body.client_id authorize→query.client_id register/delete/callback→ip_only), legacy routers DELETED, mountMcp oauth mounts removed, 4 ROUTE_GATE_OPT_OUTS removed (census shrank). Spec oauth-migration.spec.ts 28/28 GREEN in-session: golden byte-exact on all failure modes, flood contracts live ([401×5,429] token form wrong-secret keyed client_id — SDK d5148e6 form-keying proven end-to-end; register 51st 429 ip-bucket; authorize 6th 429 query-keyed), DELETE 204 empty body, no-shadowing statics, 405 wrong-method. Regression controllers/http suite 107/111 (4 skipped) 8/8 files. tsc clean. PROVA DEL 9 live HTTP: form token unknown → exact RFC6749 401; register → 201 RFC7591 full body (endpoint resurrected); authorize unknown → 400; GET token → 405 problem+json. Two ledgered doctrinal notes: (1) 3xx redirect bodies NOT byte-compared — express res.redirect body is Accept-header-dependent even pre-migration, never a stable contract; contract = status+Location, strict; (2) delete_unknown diverges from golden BY DESIGN — golden captured the broken-actor 500, post-fix the intended-but-unreachable 404 invalid_client branch is live, asserted explicitly in spec. BE commit this session; sdk prerequisite d5148e6 pushed earlier. | S5 ✅ DONE — plan master row update; S6 next per plan |
+
+---
+
+## 🔍 OPEN DEBT CENSUS — inventario consolidato post-S5 (2026-12-09, user-directed)
+
+Censimento richiesto dall'utente verbatim: "vatti a cercare tutti i debiti aperti nel piano". Fonte: lettura integrale del piano (1189 righe), non memoria di sessione. Ogni voce è classificata: **codice** (implementazione), **decisione** (serve ratifica utente), **docs** (deliverable documentale).
+
+### A. Debt strutturale — enforcement/copertura (codice)
+
+| # | debito | stato reale verificato | riga task |
+|---|---|---|---|
+| 13 | **Surface-2 enforcement** — classi authed/internal/webhook derivate ma NON enforced: passano illimitate. Il boot log le rende visibili (non è bypass invisibile) ma la protezione non esiste ancora su: tutta la superficie autenticata FE (bruteforce su endpoint authed, loop esterni su meta/entity), docs/pack S2S, webhook ingress, microservizi us-v3 | enforcement attiva SOLO su auth-public — verificato in sdk rpc-router + decision matrix riga "classi" | nuova |
+| 14 | **E4 tiering overrides** — gerarchia client-credentials→tenant→default ratificata ma implementato solo il default: nessuna tabella tenant-owned, nessuna resolution override nella chain, nessuna superficie commerciale | solo 9 righe config system-default seeded | nuova |
+| 17 | **budget numerici classi deferred** — authed/internal/webhook non hanno nemmeno valori config: la calibrazione FE-burst (duration-not-burst, finestra generosa + tolleranza burst) è design ratificato ma senza numeri | nessuna riga config per queste classi | nuova |
+
+### B. Detection/alerting — la metà reattiva del threat model (codice)
+
+| # | debito | nota | riga task |
+|---|---|---|---|
+| 8 | indice `auth_events(ip_address, event_at)` — patch DB nuovo | sblocca le query di detection; piccolo | esistente |
+| 6 | detection pipeline job: spraying (1 IP→N username) + brute-force distribuito (1 username→N IP) su auth_events | i dati ci sono già — l'enforcement scrive da S1; job-handler esiste | esistente |
+| 7 | security alerting: security_event structured logs + notifica admin | **decisione aperta**: canale notifica (NATS/security_event pattern vs altro) — da decidere in TOC con utente | esistente |
+
+### C. Decisioni utente aperte (mai implementare prima di ratifica)
+
+| # | decisione | contesto | riga task |
+|---|---|---|---|
+| 9 | CAPTCHA escalation adattiva (Turnstile o altro), config-gated, MAI obbligatorio per on-prem air-gapped | Opzione D — Fase 3, decisione prodotto | esistente |
+| 10 | MFA enforcement policy per admin + risk-based step-up | la difesa statisticamente più efficace — è policy non solo codice | esistente |
+| 15 | ratifica postuma `success_reward:false` — meccanismo live da Turn 7/S4, mai ratificato formalmente | una riga da chiudere; il kill-shot anti-enumerazione che copre è reale e spec-proven | nuova |
+| 17+ | valori numerici classi Surface-2 | come sopra — numerica utente | nuova |
+
+### D. Docs deliverable (user-ratified / compliance)
+
+| # | debito | nota | riga task |
+|---|---|---|---|
+| **D1** | **documentazione prodotto user-guide** — verbatim utente "DOCUMENTARE BENE QUESTA FIGATA, BENE BENE": dual-bucket, tiers, trust proxy, comportamento end-user. Artefatto compliance NIS2 | **prima classe, il più importante** — la feature è fresca, documentarla ora costa metà | esistente |
+| 11 | deployment hardening guide nginx `limit_req`/Cloudflare WAF per self-hosted | repo primebrick-v3-docs | esistente |
+| 12 | NON-FARE paste-filtering — chiusura permanente della domanda originale | una pagina dev-guide authentication | esistente |
+
+### E. Debito residuo minore / onesto
+
+| # | debito | nota | riga task |
+|---|---|---|---|
+| 16 | token success-path live proof — proxy Casdoor con code reale mai provato end-to-end | trascrizione byte-exact; failure golden-verified; richiede login Casdoor vero | nuova |
+| — | `console.error` diagnostico in oauth-route-kinds spec harness (sdk:37) | voluto (rende visibili le rejection nel 590) — cleanup opzionale se si vuole harness silenzioso | non censito — microscopico |
+| — | taxonomy reconciliation (`be-endpoint-anatomy-taxonomy-standard.md`) | **appartiene al suo piano** — qui solo cross-reference | esterno |
+
+### F. Chiuso formalmente — NON riaprire (anti-drift)
+
+Escalation IP `[60,300,900,3600]` ratificata+implementata (Q3, S1) · bucket numerici auth-public 5/300/900+50/300 ratificati (Q1/Q2) · reward-on-success semantics (Q4) · fail-open+security_event (Q5) · shared-IP corporate Network Address Translation mitigation (budget IP largo+escalation+reward — bundle chiuso) · E7 classi esenzione=2 (health probe + docs/pack provenance-sealed) · refresh ip_only (scelta informata, debito chiuso Turn 6) · keying table oauth S5 · JSON tolerance token · redirect-body non-contract (Accept-dependent, Turn 9b).
+
+### Ordine suggerito (evidenza-based, non ratificato — l'utente decide)
+
+1. **D1 docs** — obbligo verbatim, feature fresca, NIS2 artifact
+2. **rows 8+6 (+7)** — detection slice coerente: indice→job→alerting; completa la metà reattiva del threat model mentre i dati si accumulano
+3. **row 15** — ratifica una-riga, chiude un conto formale aperto
+4. **rows 12+11** — docs piccole, chiudono questioni permanenti
+5. **Surface-2 (13+14+17)** — il progetto grosso restante: merita TIC dedicato (census authed, calibrazione, storage tenant overrides)
+6. **rows 9/10** — decisioni prodotto Fase 3, quando il resto è assestato
