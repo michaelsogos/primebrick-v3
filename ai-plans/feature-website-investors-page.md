@@ -1212,3 +1212,34 @@ Per each of the 6 persona pages, live on `/it/use-cases/<page>/`:
 - Console-error anomaly investigated: `personaNames/prefix is not defined` errors were stale-HMR artifacts accumulated over the long dev session — identifiers absent from current source, zero errors on fresh navigation. Not a bug.
 - Copy decisions (user-vetoable): mock UI machine content (log rows, compliance `<pre>` evidence lines) stays English as real product output would; generated-report CONTROL TITLES localized (solution-architect pattern applied to soc-team for cross-page consistency). Subagent judgment calls flagged for review: `postura di sicurezza di un'enterprise` (cto), `forkabile`/`PR mergiata` (developer), `auto-registranti` (tech-leader) — natural dev-speak, user can veto.
 - Nothing merged/released — same feature branch.
+
+## R3-T3.5 TOC — sources accordion layout/style restructure (2026-12-09, user explicit directive)
+
+User feedback verbatim: the funding-sources answers render as a wall of text — "dagli un minimo di layout e stile… dentro all'accordion sì, dove si trova ora, per tutti". Scope: the 5 funding sources answers on visionary-entrepreneur × EN+IT (the epicenter; investors-page sources are short single paragraphs — not walls).
+
+### Doc receipts (before acting)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| copy-tone-of-voice.md:11-21 | meaningful copy, benefit first | restructure preserves every fact/token — only layout changes |
+| funding-footnotes.spec.ts (R1 contract) | probes on /en/ tokens: separate, machine, $30–60, $50, startup/leanest, neutral comparisons, accessed, hidden rebase, fixed cost, all 6 links | every probe token is preserved verbatim in the restructured EN — verified by suite GREEN |
+| workflow.md tests-are-deliverables | persistent spec first | specs/funding-sources-layout.spec.ts RED before edits |
+
+### Design (fixed before RED)
+
+- Answer container `<p>` → `<div>` in the sources block (a `<ul>` inside `<p>` is invalid HTML — browsers break out unpredictably). Classes unchanged: zero visual delta on short answers.
+- Structure per answer, proportional to density: lead paragraph (framing) → `<ul class="mt-2 list-disc space-y-1.5 pl-5">` bullets with `<strong class="text-slate-200">` lead-ins for enumerated facts → closing paragraph (interpretation) where present.
+- q5 (infrastructure, ~1400 chars): full treatment — lead, 4 bullets (machine / database+links / self-hosting / extras), closing.
+- q1/q3: lead + bullets for the enumerated figures. q2/q4: compact — split lead+rest, no bullets.
+- Links keep exact hrefs/classes; EN probe tokens preserved verbatim; IT mirrors EN structure.
+
+### R3-T3.5 execution outcome (2026-12-09, same session)
+
+**✅ COMPLETE — sources accordion answers restructured with real layout, EN+IT.**
+
+- RED onesto: 8 failed / 2 passed (`specs/funding-sources-layout.spec.ts` — extraction, wall-detection, bullet anatomy, strong lead-ins, link survival ×EN/IT).
+- Implementation: answer container `<p>`→`<div>` (invalid nesting otherwise); q1/q3/q5 answers restructured — lead paragraph, `<ul>` bullets with `<strong class="text-slate-200">` lead-ins, closing interpretation paragraph. q2/q4 stay compact. All probe tokens of the R1 contract preserved verbatim — `funding-footnotes.spec.ts` still **28/28**.
+- T2 EN golden re-captured deliberately after diff inspection: 4 missing fragments = old wall blobs; 21 added = same content restructured; zero fact/link loss. Fixture carries the re-capture note.
+- GREEN: layout spec **10/10**; extraction spec back green; full suite **270 passed / 8 skipped**; build green.
+- Prova del 9: browser on `/it/use-cases/visionary-entrepreneur/`, infrastructure accordion open — DOM verified (div container, 2 paragraphs, 4 bullets, 4 strong lead-ins, 2 links) + screenshot visually inspected: clear bulleted layout replacing the wall.
+- Nothing merged/released — same feature branch.
