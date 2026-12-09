@@ -48,7 +48,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟠 WIP — Plan date: 2026-12-09 / TIC IN CORSO — NON chiusa, NON approvata. Il 2026-12-09 la dicitura "TIC complete" era errata: copriva solo la governance shell. Censimento superfici §9 aggiunto nel deepening; restano aperti: design extraction tooling, layout repo spec, formato golden canonico, sizing WS1, e soprattutto la ratifica utente su ogni decisione DR.
+## Status: 🟠 WIP — TIC IN CORSO / LEGGERE §10 SESSION HANDOFF PER PRIMO: tutte le decisioni ratificate, FAQ chiuse, e il prossimo passo esatto (valutazione transpiler → decisione utente → chiusura TIC). Zero implementazione avvenuta.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -513,3 +513,115 @@ o regressione. È il modello Stripe: la spec è estratta, mai hand-written.
 ### TIC ledger — proposta utente TRANSPILER STRATEGY (2026-12-09, da valutare a budget fresco)
 
 Utente propone 4a strada: transpilatore TS→C# custom (template semi-lavorati + conversione meccanica), codice generato portato nel repo .NET reale con CI, comando manuale inizialmente. Critica implicita: enforcer-by-spec è debole nei punti di mantenimento e può divergere. Q1/Q3/DR-6/DR-7 ratificati con questa lente. VALUTAZIONE INGEGNERISTICA COMPLETA = task TIC obbligatorio prossimo turno: esempi industria (J2ObjC, Haxe, transpiler production-grade), fattibilità sul nostro dialetto TS (decorators/mixins/zod/closures), ruolo spec come oracolo di test anche in questo modello, cosa si transpila vs cosa si scrive a mano, impatto su DR esistenti (DR-5/DR-7 possibilmente da emendare). NON ancora deciso — utente chiede "cazzata?", risposta preliminare data in chat: no, è una strategia legittima da valutare seriamente.
+
+---
+
+## 10. SESSION HANDOFF — stato consolidato, zero ri-lavoro (aggiornato 2026-12-09 sera)
+
+**Leggere questa sezione PER PRIMA in ogni nuova sessione. Tutto ciò che sta
+qui è già deciso o già risposto: non riproporlo, non richiederlo, non
+ripensarlo. L'unico lavoro aperto è §10.4.**
+
+### 10.1 Decisioni RATIFICATE dall'utente (chiuse, non riaprire)
+
+| # | decisione | stato | note vincolanti |
+|---|---|---|---|
+| DR-1 | root governa, piani lingua eseguono, root vince i conflitti | ✅ ratificata | — |
+| DR-2 | si parte da WS1-COMMONS, non da un linguaggio | ✅ ratificata | ma vedi §10.3: la strategia transpiler può cambiare COSA è il commons, non SE si parte da lì |
+| DR-3 | harness = central black-box runner + testee nativi per codec/crypto | ✅ ratificata | — |
+| DR-4 | spec repo indipendente `primebrick-fabric-spec` | ✅ ratificata | **il repo lo crea l'utente** — notificarlo quando serve, non crearlo autonomamente |
+| DR-5 | extraction prima, spec-first dopo gate esplicito | ✅ ratificata | da emendare SE vince transpiler (vedi §10.3) |
+| DR-6 | compliance matrix generata solo da CI, mai a mano, celle +/-/N/A/blank | ✅ ratificata | formato OTel, vedi spiegazione §10.2 FAQ |
+| DR-7 | no DSL authoring entità; entity native per linguaggio | ✅ ratificata | CONDIZIONE utente: enforcement by-construction come i decorator TS — non basta "una classe pubblica e speriamo". Il transpiler può risolvere questo alla radice |
+| DR-8 | spec semver, ogni package dichiara la specVersion implementata | ✅ ratificata | — |
+| Q1 | spec repo PUBBLICO (MIT); crypto shapes ≠ segreti (Kerckhoffs); key material MAI nel repo (solo chiavi finte da fixture); algoritmo crypto può essere parametrizzato via config_entry | ✅ chiusa | niente da nascondere: il contratto è per definizione osservabile da chiunque chiami il sistema |
+| Q2 | fixture audit-trail = boilerplate + `@AuditTrail()` (evidenza `test_item_entity.ts:22`) | ✅ chiusa | mai microservizio separato |
+| Q3 | extraction tooling in TS | ✅ chiusa | ma vedi §10.3: il punto di vista transpiler riformula il perimetro |
+| Q4 | slicing M1 si decide a TIC chiusa, non prima | ✅ chiusa | la TIC si chiude DOPO la decisione strategia §10.4 |
+
+### 10.2 FAQ già risposte — non richiedere
+
+- **"La TIC è chiusa?"** NO. È in corso. Manca la decisione strategia (§10.4).
+- **"Cos'è la compliance matrix?"** Tabella feature-rows × language-cols con
+  celle `+`(test passa)/`−`(fallisce)/`N/A`/vuoto(ignoto). La scrive SOLO la
+  CI ad ogni run — a mano diventa fiction.
+- **"Cos'è l'extraction tooling?"** §9.5: programmi TS che fanno girare la
+  reference implementation e ne catturano il comportamento in golden
+  machine-readable. CI diffa re-extraction vs golden committati.
+- **"Cosa sono le 11 superfici?"** §9.1 — census empirico con evidenza.
+  S1+S2+S8 (codec/tipi/crypto) costano poco e sono mortali; S3 (SQL) è il
+  costo vero; il contratto è ~70% osservabile byte-level, ~30%
+  comportamentale (timing/ordering) — il harness è un orchestratore, non un
+  diff-runner.
+- **"Perché non nascondere le crypto shapes?"** Kerckhoffs: la sicurezza sta
+  nelle chiavi, mai nella segretezza del formato. AES/TLS/JWT sono pubblici.
+- **"Si parte da root o da commons?"** DR-2: commons. Il root è governance.
+
+### 10.3 La proposta TRANSPILER del utente — il tema aperto centrale
+
+Proposta utente (2026-12-09, verbatim sense): invece di hand-port governato
+da spec (enforcer debole, punti di mantenimento divergenti), costruire un
+**engine di generazione codice TS→C# custom**: transpiler con template
+semi-lavorati che converte le nostre librerie TS in C#, il codice generato
+viene portato nel repo .NET reale (lib + CI incluse), noi scriviamo a mano
+solo la logica non meccanica. Comando manuale inizialmente, processo da
+definire poi. "No diversioni no spec, by design."
+
+Valutazione preliminare già data in chat (NON la decisione):
+1. **Non è una cazzata** — precedenti industriali production-grade esistono
+   (Google J2ObjC transpila Java→Objective-C per le app Google da anni).
+2. **La spec non muore, cambia ruolo**: anche col transpiler serve l'oracolo
+   che prova che l'output si comporta identico — golden+conformance diventano
+   il TEST della traduzione invece della guida dell'implementazione.
+   **L'investimento extraction/golden è invariante: serve in entrambi i mondi.**
+3. **Il problema è la semantica non la sintassi**: transpiler TS→C#
+   production-grade pubblici praticamente non esistono (dato di fatto
+   significativo). Il nostro dialetto usa decorators+reflect-metadata, mixin,
+   zod, closures — transpiler al 100% = progetto compilatore. Il punto dolce
+   ipotizzato: conversione meccanica del deterministico (codec, crypto,
+   contratti, entity metadata) + mano sul plumbing runtime.
+4. **DR-7 rafforzata**: il brick-author esterno scrive entity native in C#
+   comunque — il transpiler serve per LE NOSTRE librerie, non è DSL imposto.
+5. Utente aggiunge: C# con reflection è dinamico quanto basta a load-time,
+   quindi con la sua direzione il problema dinamismo sparisce.
+
+### 10.4 PROSSIMO PASSO — esattamente questo, in questo ordine (TIC continuation)
+
+**Obiettivo della prossima sessione: chiudere la strategia con decisione
+utente informata. Niente implementazione.**
+
+1. **Web research transpiler/porting industria** (obbligatoria, mai fatta):
+   - come funziona J2ObjC e perché Google lo mantiene — cosa copre e cosa no;
+   - fallimenti storici Bridge.NET/JSIL/Sharpen — PERCHÉ sono morti;
+   - esistono transpiler TS→C#? stato reale 2025/2026;
+   - come Temporal/gRPC mantengono semantica condivisa multi-linguaggio senza
+     transpiler (loro perché no?);
+   - pattern "source translator + hand-written runtime shell" — chi lo usa.
+2. **Census del nostro dialetto TS** (evidence-based, nei repo reali):
+   inventario dei costrutti usati in `primebrick-v3-core`, `primebrick-dal-v3`,
+   `primebrick-v3-sdk` — decorators, reflect-metadata, mixin functions, zod,
+   branded types, closures, async iterators, generators, nominal typing.
+   Per ognuno: transpilabile meccanicamente in C# sì/no/con-template.
+   Output: percentuale stimata di codice meccanicamente convertibile per
+   package — il numero che decide.
+3. **Produrre decision matrix** transpiler vs hand-port-vs-hybrid con costi,
+   rischi, impatto su DR-5/DR-7, e raccomandazione motivata.
+4. **Presentare all'utente per la decisione finale.** Solo dopo: TIC chiusa,
+   slicing M1, ed eventualmente PROCEED su WS1.
+
+### 10.5 Vincoli trasversali già decisi — valgono in ogni scenario
+
+- supply-chain nativa per linguaggio (pip/NuGet/base-image), zero artefatti
+  TS nelle immagini brick — anche col transpiler, l'output è C# puro;
+- golden vectors language-neutral esistono comunque (oracolo);
+- fixture: webhook lifecycle + boilerplate entity/data + variante
+  @AuditTrail; emailsender solo hardening successivo;
+- pilot C# = clone boilerplate, non emailsender;
+- .NET 10 LTS target, SDK da pinnare (macchina locale ha solo SDK 9);
+- niente EF Core/MVC/appsettings-business-config/Newtonsoft nel mondo C#;
+- audit columns ≠ audit trail; census route dal codice non dalle docs stale
+  ("12 azioni" falso, esiste bulkUpdate);
+- ext-json: bigint bare-number + strict parser, NON string-marker stile
+  protobuf (divergenza documentata e voluta);
+- Decimal exact `"N.Nd"` arbitrary precision — CLR decimal insufficiente,
+  serve PrimeBrick.Decimal BigInteger+scale.
