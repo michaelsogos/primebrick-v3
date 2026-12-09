@@ -803,3 +803,43 @@ Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "p
 | governed commit | ✅ fe `f5a96a2e` pushed — foreign i18n fallback dirty file excluded via path-scoped staging | git push output |
 
 **Turn 5 boundary:** FE wiring done. NOT done: docs/website wiring + LICENSE files (Turn 6 — branch blocker), npm NOTICE (Turn 7), CI staleness (Turn 8), WS-C shell UX (Turn 9 — manifest now served, unblocked), WS-D OpenChain (Turn 10).
+
+### Turn 7 doc receipts (npm NOTICE, 2026-12-09)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| licensing plan Part D npm row | prepack/prepublish hook; NOTICE in tarball if D4=yes; committed at repo root regardless | NOTICE committed at root of each lib — npm always-include picks it up (mechanism proven via LICENSE in TIC) |
+| licensing plan Part B.7 | tarballs ship zero dependency code — informational-only need | closure = full runtime deps unfiltered (overinclusive compliance-safe); no licenses/ dir obligation, but standard artifact set keeps ONE engine shape (D1) |
+| docs/ai/enforcement-over-verification.md:1-27 | construction-time enforcement | generate:licenses in each lib prebuild chain |
+
+---
+
+## Turn 7 — PARTIAL STATE HANDOFF (2026-12-09, budget-exhaustion governed stop — resume recipe copy-paste-ready)
+
+**Decisione utente ratificata: OPZIONE 2** — engine extension: platform-constrained optional binaries excluded AS A CLASS for platform-neutral artifacts (npm libs), con sezione dichiarata nelle notices: i binari nativi opzionali sono selezionati per-piattaforma all'installazione dal consumatore e ciascuno è auto-licenziato dal proprio pacchetto npm. Razionale registrata in chat: verità dell'artifact, determinismo byte-identico, zero whack-a-mole, capacità engine generale.
+
+### Stato esatto dei working tree (NIENTE perso, NIENTE committato di parziale)
+
+- **Tutti e 5 i lib** (sdk, dal-v3, v3-ui, v3-core, decimal): `package.json` dirty con `generate:licenses` wiring corretto + prebuild esteso — verificato dalla spec.
+- **Artifact già generati e COERENTI (spec verdi)**: dal-v3 (6 file), core (4 file). Anche sdk/decimal/ui hanno artifact generati ma NON verdi.
+- **sdk**: `tools/licensing/overlay.ts` dirty con entry `@emnapi/runtime` MIT (evidenza registry: `npm view @emnapi/runtime@1.11.3 license` → MIT). `scripts/licensing-npm-notice.test.mjs` nuovo, persistente, RED corretta iniziale 5/5 — ora 2/5 verdi.
+- **Anomalie aperte**:
+  - **A — renderer sdk**: `licenses/MIT/X11.txt referenced but not emitted` — qualche dep sdk dichiara license nonstandard `MIT/X11` (slash). Il fix Turn-2 per filename filesystem-unsafe non copre il caso reference-vs-emission (o la normalizzazione manca). Fix in sdk renderer/normalization.
+  - **B — closure npm unfiltered**: ui fallisce su `@esbuild/aix-ppc64` unknown (e poi altre varianti a catena = whack-a-mole vietato). È ESATTAMENTE ciò che Opzione 2 risolve strutturalmente.
+
+### Resume recipe — Turno 7a (engine, in sdk) poi 7b (rigenerazione+chiusura)
+
+**7a — engine sdk:**
+1. RED spec nuova in `tools/__tests__/licensing-adapters.test.ts` (o engine test): (a) artifact senza os/cpu/browser → binari con metadata `os`/`cpu` esclusi come classe, JS cross-platform incluso, nota dichiarata presente nelle notices; (b) regression: artifact CON os/linux-x64 continua a includere i binari linux-x64 (docker path immutato — pin no-regressione come Turn 3); (c) `MIT/X11` → file `licenses/MIT-X11.txt` (o normalized id) emesso E referenziato coerentemente.
+2. Implementazione: `lockfile.ts`/`engine.ts` — quando nessun platform target è specificato, escludere i pacchetti con metadata os/cpu constraint; aggiungere sezione informativa nelle notices; fix normalizzazione slash-license-id.
+3. GREEN suite completa (era 28/28) + `tsc --noEmit`.
+4. Commit sdk (overlay emnapi + spec npm-notice + engine change + MIT/X11 fix tutto insieme — stesso workstream).
+
+**7b — rigenerazione e chiusura:**
+1. Rigenerare i 5 lib con i comandi già wired (`pnpm generate:licenses` in ciascun repo — il wiring è già nei package.json dirty).
+2. `node --test scripts/licensing-npm-notice.test.mjs` in sdk → deve essere 5/5 GREEN.
+3. Prova del 9: `npm pack --dry-run` in ciascun lib → NOTICE presente nel tarball listing (auto-include npm, meccanismo già provato con LICENSE).
+4. Commit per-repo path-scoped + push ×5 (sdk già committato in 7a), poi ledger+commit workspace.
+5. Attenzione dirty foreign: sdk docs/dev-guide/_extracted+api-reference sono foreign, escludere.
+
+### Turn division invariata
+Turn 6 (docs/website — blocker branch), Turn 8 (CI staleness), Turn 9 (WS-C shell UX — sbloccato da Turn 5), Turn 10 (WS-D OpenChain).
