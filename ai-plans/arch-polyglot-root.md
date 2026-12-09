@@ -57,7 +57,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 WS1-COMMONS in esecuzione — M1.0-M1.3 ✅ (repo attivo, ext-json+crypto+meta goldens spec-verified). Prossimo: M1.4 harness skeleton (TIC slicing in §16 — RED design pronto, serve PROCEED). LEGGERE §10+§16 in nuove sessioni.
+## Status: 🟢 WS1-COMMONS — M1.0-M1.4 ✅ tutto pushato e verificato. Prossimo: M1.6 primo spec chapter ext-json. LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -1133,3 +1133,45 @@ Reports in `harness/out/` — gitignored (output artifacts); lo shape è contrat
 Oracle loop chiuso end-to-end: runner verde su TS reference + rosso dimostrato su corrupted
 + report leggibile da un umano senza spiegazioni. Solo dopo questo il harness è uno
 strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness consuma.
+
+
+---
+
+## 17. RESTART BRIEF — leggere SOLO questo per ripartire (2026-12-09 tarda, post-M1.4)
+
+### Stato verificato — cosa è fatto, con commit
+
+| task | evidenza | commit |
+|---|---|---|
+| M1.0 repo fabric-spec | governance attiva, gitflow enforced, audit clean | fec5f82 bootstrap |
+| M1.1 ext-json golden | 45 vettori, oracle byte-identico | nel bootstrap + fix ser-input in 3a4b404 |
+| M1.2 crypto golden | 11 vettori, envelope wire format documentato | nel bootstrap |
+| M1.3 meta golden | test_item meta assemblato reale; sdk seam entityMeta + spec 4/4 | fabric-spec bc7c575; sdk d0339d9+7297863 |
+| M1.4 harness v0 | runner+protocol+2 testees; spec 5/5; suite repo 23/23; negative-proof 24/45 fail su corrupted | fabric-spec 3a4b404 → merge ed7d183 develop |
+
+Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
+
+### PROSSIMO PASSO — M1.6 primo spec chapter ext-json (raccomandato e motivato)
+
+1. **Cosa**: scrivere `spec/ext-json.md` nel repo fabric-spec — il PRIMO capitolo di contratto in prosa (RFC2119 MUST/SHOULD), citando i vettori per id. Il repo si chiama fabric-spec e non ha ancora nemmeno un capitolo: questo è il template per tutti i futuri.
+2. **Evidenze da cui scriverlo** (mai a memoria): `golden/ext-json/vectors.json` (i 45 casi reali), `harness/testee-protocol.md` (tagged descriptors), `primebrick-v3-core/src/ext-json.ts` (la reference), piano §16.4 (comparison semantics).
+3. **Contenuto minimo del capitolo**: bigint-everywhere per interi (inclusi 1e3, 1.0), floats restano number, eccezione RFC7807 status shape-scoped, key order preservato, bare-number serialization, strict validation (duplicate keys con posizione, trailing commas, etc.), tagged descriptor codec, error contract (marker ext-json: contrattuale, prefix engine-specifico NO).
+4. **Domande corrette da porre/risolvere nella nuova sessione**:
+   - struttura capitolo: quanto prescrittivo vs descrittivo? (proposta: RFC2119 come OTel/gRPC)
+   - i vettori vanno inline nel capitolo o solo citati per id+file? (proposta: citati per id, il golden è la fonte)
+   - il capitolo dichiara versione spec 0.1.0? (allinea a DR-8 semver)
+5. **Sequenza dopo M1.6**: M1.5 freeze formato+manifest (dopo il capitolo — scriverlo rivela se il formato copre tutto), M1.7 type-mapping golden dal DAL, M1.8 CI extraction-diff.
+
+### Lezioni permanenti — non rinegoziare
+
+- **spec-first non ha taglia minima** (§16.5) — violazione seam già rimediata, non ripetere.
+- **mai hand-write nested JSON escaping** — costruire programmaticamente (extractor pattern).
+- **golden mai hand-edit** — si rigenera solo via estrattore; il freeze formato è M1.5, fino ad allora revisioni legali ma solo con evidenza.
+- **bun test non è visto dallo stop-gate** come esecuzione spec (tarato su vitest/playwright) — aspettarsi falsi positivi spec-run su fabric-spec; rispondere rieseguendo e mostrando l'esito, costo minimo.
+- **gitflow finish va lanciato dalla directory del repo corretto**; harness/out/ è gitignored, i report sono rigenerabili — cancellarli non è perdita.
+- **stop-gate dirty-tree**: i file modificati delle sessioni parallele dell'utente (workspace, sdk, website) faranno sempre scattare falsi positivi — spiegare con evidenza git, mai committarli.
+- **auth del /meta**: in-process extraction è la scelta ratificata (§15.2) — auth-invariante per costruzione; la gating resta contratto da harness futuro (DR-3).
+
+### Residuo utente
+
+GitHub rulesets (tag immutabili, append-only main/develop) su primebrick-v3-fabric-spec ancora da applicare — azione lato GitHub dell'utente, gh non disponibile in shell agente.
