@@ -1153,3 +1153,62 @@ RED expectation: structure rows fail ×6 (no modules), invariance rows pass triv
 - Focused spec GREEN: **18/18**. Full suite: **230 passed / 8 skipped**. Build green. Browser: cto EN renders ROI grid (7 rows), risk matrix, auditor flow, 5 FAQ details, zero console errors; `/it/` correctly falls back to EN page copy (T3 pending) with Italian chrome.
 - Collateral fix: `specs/funding-footnotes.spec.ts` (R1 contract) migrated from `.astro` source-grep to live-rendered HTML assertions — the extraction made source-probing meaningless; live-render is a strictly stronger end-user contract. 28/28 green. Minor rendering fix: `text-right` conditional restored byte-exact on funding rows.
 - All six page modules created under `src/i18n/use-cases/pages/` + `common.ts`; `pickLang` exported from `index.ts`. Nothing merged/released — same feature branch, per directive.
+
+## R3-T3 TOC — persona pages Italian translation ×6 (2026-12-09, user explicit `procedi`)
+
+### Doc receipts (filled before acting)
+
+| doc:line | what it says | how it applies to R3-T3 |
+|---|---|---|
+| primebrick-fe-v3/docs/ai/copy-tone-of-voice.md:11-21 | meaningful+explanatory copy; technical terms allowed when they help the user; translations re-express meaning in natural phrasing, never transliterate | persona copy is founder/CTO-audience marketing: anglicisms of the trade stay, sentences are re-expressed in natural Italian, never word-by-word |
+| primebrick-fe-v3/docs/ai/copy-tone-of-voice.md:55-58 | smell test: read as a domain user who never saw the codebase | Italian copy must read as native marketing, not translated dev-speak |
+| primebrick-v3-website/.devin/rules/workflow.md (tests are deliverables) | every behavioral verification lands as persistent spec first draft | R3-T3 spec is persistent, RED before implementation |
+| primebrick-v3-website/AGENTS.md commit cadence | every change turn commits+pushes | ledger+commit+push at turn end, same feature branch |
+| user directive MESSAGE R3 | copy agent-written, audience founders/CEO/CTO; max 4 concurrent subagents; nothing merged/closed | pilot + glossary by main agent; ≤4 subagents for mechanical application of the fixed pattern |
+
+### R3-T3 architecture (fixed before RED)
+
+- Add `it` entries to the 6 page modules + `common.ts`. Pages already consume `pickLang` — `/it/` renders Italian automatically once entries exist. **No `.astro` changes expected** (except fixes if extraction bugs surface).
+- EN invariance stays guaranteed by the T2 spec+goldens, which run in the full suite.
+- Pilot: `common.ts` + `visionary-entrepreneur.ts` by main agent — fixes tone, register, glossary. Then ≤4 subagents (cto, solution-architect, tech-leader, developer); main agent takes `soc-team` (tricky `<pre>` compliance report).
+- HTML-bearing strings (`set:html` icons, links, `<pre>` bodies): translate ONLY text nodes — markup, entities, classes, URLs byte-identical.
+- Code samples, console/mock-UI syntax, identifiers: NOT translated (they are code); human-readable comments/labels ARE.
+
+### Glossary (mandatory for all six pages — T1-established + new)
+
+KEEP IN ENGLISH (trade vocabulary): lock-in, runway, framework, business logic, multi-tenant/multi-tenancy, audit-ready, deploy, workflow, CRUD, entity/entities, decorator, MVP, SaaS, RBAC, compliance, governance, scale/scalare, startup, license fee→"costi di licenza", SOC Team/CTO/Developer/Tech Leader/Solution Architect (role titles), FAQ, MIT license→"licenza MIT", open source, cloud, self-hosted, on-premise, seed/round/Series A, API, SDK, observability→"osservabilità" OK, shipping/ship→"rilasciare".
+
+FIXED TRANSLATIONS: persona concept→"profilo" (T1 hub); Visionary Entrepreneur→"Imprenditore Visionario"; Ship→"Rilascia/Rilasciare"; Get in touch→"Contattaci"; Use Cases→"Casi d'Uso"; What changes for you→"Cosa cambia per te".
+
+### Mandated spine (verbatim contract — probed by the spec)
+
+common.ts `it`: getInTouch `Contattaci` · readDocs `Leggi la documentazione` · previousPersona `Profilo precedente` · nextPersona `Profilo successivo` · whatChangesTitle `Cosa cambia per te` · capabilitiesTitle `Le funzionalità che userai`
+
+| page | heroTagline IT | metaTitle IT | faqTitle IT |
+|---|---|---|---|
+| visionary-entrepreneur | `Trasforma l'idea in infrastruttura.` | `PrimeBrick — Casi d'Uso: Imprenditore Visionario` | `FAQ Imprenditore Visionario` |
+| cto | `Velocità senza lock-in.` | `PrimeBrick — Casi d'Uso: CTO` | `FAQ CTO` |
+| solution-architect | `Architettura che sopravvive.` | `PrimeBrick — Casi d'Uso: Solution Architect` | `FAQ Solution Architect` |
+| tech-leader | `Convenzioni, non riunioni.` | `PrimeBrick — Casi d'Uso: Tech Leader` | `FAQ Tech Leader` |
+| developer | `Rilascia codice, non cerimonie.` | `PrimeBrick — Casi d'Uso: Developer` | `FAQ Developer` |
+| soc-team | `Evidenze, non promesse.` | `PrimeBrick — Casi d'Uso: SOC Team` | `FAQ SOC Team` |
+
+### RED contract (specs/use-cases-personas-it.spec.ts)
+
+Per each of the 6 persona pages, live on `/it/use-cases/<page>/`:
+1. spine: heroTagline + metaTitle + faqTitle rendered verbatim as mandated; common chrome (`Cosa cambia per te`, `Contattaci`) present.
+2. no-EN-leak: distinctive EN heroIntro/body probes absent.
+3. EN invariant: `/en/` still renders the EN heroTagline (regression net).
+4. structural: module file contains an `it:` entry.
+
+### R3-T3 execution outcome (2026-12-09 evening, same session)
+
+**✅ COMPLETE — Italian persona pages ×6 live on /it/, EN byte-invariant.**
+
+- RED onesto iniziale: 24 failed / 6 passed (spec `use-cases-personas-it.spec.ts`, 30 test: spine+chrome+no-leak+EN-invariant+structural ×6).
+- Pilot `common.ts`+`visionary-entrepreneur.ts` by main agent (tone/register/glossary fixed); subagents (≤4): cto, solution-architect, tech-leader, developer — all 5/5 self-verified; main agent `soc-team`.
+- GREEN finale: **30/30**. Full suite: **260 passed / 8 skipped**. Build green.
+- Prova del 9 browser reale: `/it/use-cases/visionary-entrepreneur/` hero `Trasforma l'idea in infrastruttura.`, sezioni `Cosa cambia per te / Il playbook di lancio / La matematica del funding / Le funzionalità che userai / FAQ Imprenditore Visionario`, funding rows, quote, FAQ e CTA tutti italiani; `/it/use-cases/developer/` sezioni `Una giornata tipo / Prima e con Primebrick`; zero EN leak; `/en/` invariato (spec).
+- Console-error anomaly investigated: `personaNames/prefix is not defined` errors were stale-HMR artifacts accumulated over the long dev session — identifiers absent from current source, zero errors on fresh navigation. Not a bug.
+- Copy decisions (user-vetoable): mock UI machine content (log rows, compliance `<pre>` evidence lines) stays English as real product output would; generated-report CONTROL TITLES localized (solution-architect pattern applied to soc-team for cross-page consistency). Subagent judgment calls flagged for review: `postura di sicurezza di un'enterprise` (cto), `forkabile`/`PR mergiata` (developer), `auto-registranti` (tech-leader) — natural dev-speak, user can veto.
+- Nothing merged/released — same feature branch.
