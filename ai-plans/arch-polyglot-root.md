@@ -1,0 +1,382 @@
+# Polyglot ROOT — programma fabric multi-linguaggio Primebrick (governance di programma)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+**Plan hierarchy**: this is the ROOT plan of the polyglot program. It governs
+the shared/commons workstream and the cross-language process. Language
+implementation plans (`arch-polyglot-python-microservices.md`,
+`arch-polyglot-csharp-microservices.md`) execute language-specific WPs and
+inherit decisions D-ROOT-* from here — they never contradict them.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-us-v3/docs/ai/workflow.md:96-100 | TIC produce il piano e ferma l'esecuzione fino a PROCEED | questo turno è TIC puro: ricerca web + piano root, zero codice |
+| primebrick-us-v3/docs/ai/workflow.md:102-125 | TIC è empirico: censimenti e probe nel piano, mai rimandati al TOC | la ricerca comparativa industria è eseguita ora e cristallizzata in §2 con fonti |
+| primebrick-workspace/PLAN-CONVENTIONS.md | i piani vivono in ai-plans, formato template, ledger aggiornato ogni sessione | root plan segue `_template.md`; i piani lingua vengono riallineati nella stessa sessione |
+| ai-plans/arch-polyglot-python-microservices.md §11 | direzione ratificata: port nativo contract-first, WP0 shared come infrastruttura di prodotto | il root plan assume WP0 come workstream commons WS1 e ne governa la forma |
+| ai-plans/arch-polyglot-python-microservices.md:33 | D2: dopo Python vengono .NET e Rust — design language-agnostic è business requirement | la struttura di programma root/shared/languages è la risposta strutturale a D2 |
+| ai-plans/arch-polyglot-csharp-microservices.md §8 | WP0 è lo stesso del piano Python; i golden sono output vectors mai authoring input | il root plan ratifica questa relazione e la trasforma in governance permanente |
+| user msg 2026-12-09 (root request) | "facciamo un piano ROOT per la parte POLYGLOTTA, tieni i 3 plan aggiornati, si parte da root o da shared part in commons, FASE TIC super dettagliata, cerca nel web cosa fanno gli altri, es. Stripe" | §2 è la ricerca industria eseguita; §3 la struttura root/commons/languages; §4 la decisione di sequencing |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
+| 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
+| 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
+| 2026-12-09 | web research: Temporal sdk-features | ✅ verified | github.com/temporalio/sdk-features: feature snippets adjacent per linguaggio, runner unico `temporal-features run --lang`, harness per-lingua, matrix CI per versione SDK | §2.3 — analogo più vicino al nostro testkit |
+| 2026-12-09 | web research: AWS Smithy | ✅ verified | smithy.io: single IDL → SDK 10 linguaggi; governance nel modello validata da `smithy build` (non bypassabile); backward-compat check sulle revisioni | §2.4 — enforcement-in-build lesson, ma DSL authoring rejected per entità |
+| 2026-12-09 | web research: Google GAPIC | ✅ verified | googleapis repo = proto IDL source of truth; microgeneratori scritti nel linguaggio target; gapic-showcase come test API condivisa | §2.5 — analogo della fixture boilerplate |
+| 2026-12-09 | web research: gRPC interop matrix | ✅ verified | grpc interop-test-descriptions: test cases nominati centralmente, matrix client×server×linguaggio×versione dockerizzata | §2.6 |
+| 2026-12-09 | web research: Pulumi schema | ✅ verified | schema.json language-neutral → gen-sdk nodejs/python/go/dotnet/java; publish nativo per registry (npm/PyPI/NuGet/Maven) | §2.7 — conferma forma prodotto ratificata D2 |
+| 2026-12-09 | web research: protobuf conformance + ProtoJSON | ✅ verified | conformance_test_runner centrale + testee subprocess via pipe size-prefixed, failure_list per linguaggio; ProtoJSON int64 come STRING (scelta opposta a Primebrick ext-json) | §2.8 — architettura harness adottata; divergenza int64 registrata |
+| 2026-12-09 | web research: AsyncAPI NATS binding | ✅ verified | asyncapi.com NATS binding v0.1.0 — esiste ma immaturo (solo campo queue) | §2.9 — vocabolario opzionale, non fondazione |
+| 2026-12-09 | decisioni di programma | ✅ ratified in this plan | sequencing = shared commons first (risposta alla domanda utente); harness = central black-box + testee nativi; spec repo indipendente | §4 DR-1…DR-8 |
+| 2026-12-09 | structural verification sui 3 piani + `git diff --check` | ✅ GREEN | 51/51 checks passed: template conformance ×3, root contiene ricerca 9 fonti + DR-1…DR-8 + WS1-COMMONS, py/cs referenziano root e re-home WS1-COMMONS mantenendo identità WS2/WS3 | awaiting PROCEED su WS1-COMMONS |
+| 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
+
+## Status: 🟠 WIP — Plan date: 2026-12-09 / TIC complete — awaiting PROCEED
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC: ricerca web industria polyglot SDK/conformance (9 fonti primarie) | ✅ done | 2026-12-09 | §2 — Stripe, OTel, Temporal, Smithy, GAPIC, gRPC, Pulumi, protobuf, AsyncAPI |
+| 2 | TIC: sintesi pattern applicabili e anti-pattern | ✅ done | 2026-12-09 | §2.10 |
+| 3 | TIC: struttura programma root/commons/languages + decisioni DR-1…DR-8 | ✅ done | 2026-12-09 | §3-§4 |
+| 4 | TIC: allineamento piani Python/C# al root (parent link, ownership) | ✅ done | 2026-12-09 | ledger dei sibling |
+| 5 | TOC WS0: governance operativa — decision log vivo, matrix/template compliance, registry struttura | ⏳ not done | — | post-PROCEED, leggero, continuo |
+| 6 | TOC WS1-COMMONS: fabric-contract spec repo, extraction tooling, golden vectors, conformance harness, compliance matrix | ⏳ not done | — | PRIMO workstream esecutivo — vedi §4 DR-2 |
+| 7 | TOC WS2-PY: implementazione Python (piano sibling) | ⏳ not done | — | parte dopo WS1 milestone M1 — vedi §5 |
+| 8 | TOC WS3-CS: implementazione C#/.NET (piano sibling) | ⏳ not done | — | parte in parallelo o dopo WS2 secondo capacity — §5 |
+| 9 | TOC WS4: Rust evaluation (consumatore terzo, costo misurato da WS1 spec) | ⏳ not done | — | futuro, D2 |
+| 10 | TOC WS5: module certification/attestation (debito piattaforma amplificato dal polyglot) | ⏳ not done | — | piano dedicato, non risolto qui |
+
+---
+
+## 1. Charter — cosa è il programma polyglot
+
+**Missione di prodotto**: un brick Primebrick può essere scritto da un team
+esterno nel suo linguaggio — Python, C#/.NET, poi Rust — con supply-chain e DX
+interamente native, ed essere **indistinguibile** da un brick TS per BE, FE,
+NATS, PostgreSQL, audit, compliance e MCP. Primebrick è il prodotto; il brick
+no — i brick li scrivono solo esterni.
+
+**Principio ratificato**: parità di contratto, non parità di codice. Il
+contratto è più largo di HTTP: comprende boot-order, SQL generato, type
+mapping, errori, crypto fabric, meta, migrazioni, NATS lifecycle, osservabilità.
+
+**Questo piano root governa**: la specifica unica, i golden vectors, il
+conformance harness, la compliance matrix, il divergence registry, la
+versioning policy, il sequencing cross-language e il decision log di programma.
+
+**Questo piano root non governa**: come si implementa il write-path in Python
+o in C# — quello sta nei piani lingua, che ereditano i vincoli da qui.
+
+## 2. Cosa fanno gli altri — ricerca industria (2026-12-09, fonti primarie)
+
+### 2.1 Stripe — da manuale a codegen, convergenza su OpenAPI
+
+Fonte: stripe.dev blog "How API changes flow into Stripe's developer products"
+(2024) + brandur.org/fragments/stripe-codegen + talk Strange Loop 2021.
+
+- Per 8+ anni gli SDK (7 linguaggi: Ruby, Python, PHP, Node, Go, Java, .NET)
+  erano mantenuti a mano — "superhuman discipline", insostenibile.
+- Oggi: DSL canonico in Ruby attorno all'implementazione del server → dump
+  OpenAPI in varianti (internal/dashboard/public) con **check CI che la spec
+  su mainline è accurata** → codegen custom TypeScript con template JSX-style
+  → tutti gli SDK. Hybrid: core hand-written, risorse generated.
+- 2024: convergenza v1+v2 su OpenAPI come formato intermedio unico perché
+  "industry standard and extensible".
+
+**Lezione per Primebrick**: la spec si ESTRAE dall'implementazione di
+riferimento e CI la tiene onesta — mai hand-written parallela. Hybrid
+core/generated è la forma vincente. La fase manuale multi-linguaggio non
+scala: noi partiamo direttamente contract-first.
+
+### 2.2 OpenTelemetry — il gold standard di governance spec-first
+
+Fonte: github.com/open-telemetry/opentelemetry-specification.
+
+- Spec versionata con semver, keyword RFC2119 (MUST/SHOULD/MAY) — compliance
+  definita formalmente: non conforme se viola un MUST.
+- **`spec-compliance-matrix.md`**: righe = feature, colonne = 13 linguaggi,
+  celle `+`/`-`/`N/A`/blank — blank = stato ignoto, onestà esplicita.
+- Lifecycle componenti: Draft → Experimental → Stable → Deprecated.
+- Ogni implementazione linguaggio DEVE pubblicare il proprio VERSIONING.md
+  che dichiara come rispetta le stability guarantees.
+
+**Lezione**: compliance matrix come documento vivo è lo strumento di verità
+cross-language. La distinzione N/A/blank/± è più onesta di un semaforo.
+Adottiamo il formato (DR-6).
+
+### 2.3 Temporal — il modello più vicino al nostro conformance testkit
+
+Fonte: github.com/temporalio/sdk-features.
+
+- Repo dedicato: feature snippets della STESSA feature affiancati per
+  linguaggio (go/java/ts/php/py/cs/rb/rs) — parity per prossimità.
+- Runner unico CLI: `temporal-features run --lang LANG [--version VERSION]
+  [PATTERN]` — il linguaggio è un parametro, non una copia della suite.
+- Harness per-linguaggio nel repo; CI matrix per linguaggio × versione SDK;
+  history/replay compatibility verificata across versions.
+- Le feature servono 6 scopi insieme: parity, regression, history-compat,
+  documentazione, sandbox, server-compat.
+
+**Lezione**: questo è l'archetipo del nostro conformance harness (DR-3).
+Un repo, un runner, harness sottili per linguaggio, feature come
+documentazione eseguibile.
+
+### 2.4 AWS Smithy — governance dentro il build, non nelle review
+
+Fonte: smithy.io + AWS developer blog.
+
+- Un modello IDL → SDK in 10 linguaggi, protocol-agnostic (shapes vs protocol).
+- "Your standards live in the model, validated by smithy build itself and
+  cannot be bypassed" — enforcement in costruzione, mai in verifica umana.
+- Backward-compatibility check automatico su ogni revisione del modello.
+
+**Lezione**: enforcement-in-build è la dottrina Primebrick già ratificata
+(enforcement-over-verification) — Smithy la conferma come pratica industriale
+di scala. MA Smithy è anche il modello full-IDL che NOi non adottiamo per
+l'authoring di entità (decisione utente: entity declaration nativa, mai DSL).
+Sintesi: IDL/DSL per il wire contract documentale = no; enforcement tooling
+sulla spec estratta = sì.
+
+### 2.5 Google GAPIC — spec repo + microgeneratori nativi + showcase
+
+Fonte: github.com/googleapis/googleapis + gapic-generators docs.
+
+- `googleapis` repo = proto IDL source of truth per centinaia di API.
+- Dal 2018 "microgenerators": ogni generatore è scritto NEL linguaggio che
+  genera (gapic-generator-python è Python, csharp è C#…) — DX nativa per i
+  maintainer.
+- `gapic-showcase`: API di test condivisa che "showcases important GAPIC
+  features" per verificare i generatori.
+
+**Lezione**: il showcase condiviso = la nostra fixture boilerplate. E i tool
+per-linguaggio (es. CLI migrazioni .NET in .NET) seguono il pattern
+microgenerator: nativi, non wrapper.
+
+### 2.6 gRPC — interop matrix con test cases nominati centralmente
+
+Fonte: grpc interop-test-descriptions + tools/interop_matrix.
+
+- Test cases con nomi canonici (`empty_unary`, `cancel_after_begin`…)
+  documentati una volta; ogni linguaggio implementa client+server testee;
+  matrix dockerizzata linguaggio × versione × release.
+
+**Lezione**: i test cases del conformance kit hanno nomi canonici nel registry
+e sono documentati centralmente; la matrix copre anche versioni, non solo
+linguaggi.
+
+### 2.7 Pulumi — schema language-neutral, publish nativo per registry
+
+Fonte: pulumi.com/docs schema + gen-sdk.
+
+- schema.json unico → SDK nodejs/python/go/dotnet/java; publish su registry
+  NATIVI (npm, PyPI, NuGet, Maven) raccomandato "so consumers in any language
+  get the same experience".
+
+**Lezione**: conferma la forma prodotto ratificata in D2/D3 — pip per Python,
+NuGet per .NET, base image per linguaggio. La supply-chain nativa è lo
+standard industriale atteso, non un vezzo.
+
+### 2.8 Protobuf — conformance harness architecture + int64 contro-esempio
+
+Fonte: github.com/protocolbuffers/protobuf/conformance + protobuf.dev JSON
+mapping + issue #3194.
+
+- `conformance_test_runner` binario centrale contiene TUTTI i test; il testee
+  è un subprocess nel linguaggio X che comunica via pipe stdin/stdout con
+  `ConformanceRequest`/`Response` size-prefixed. `failure_list_<lang>.txt`
+  documenta onestamente i gap noti per linguaggio.
+- ProtoJSON serializza int64 come STRINGA — scelta opposta a Primebrick
+  ext-json (bare JSON numbers + strict parser). Motivazione protobuf: parser
+  JSON generici non preservano int64; motivazione Primebrick: il nostro
+  codec strict È controllato da noi su entrambi i lati, quindi il bare number
+  preserva la leggibilità e la compatibilità FE senza marker.
+
+**Lezione doppia**: (a) adottiamo l'architettura central-runner + testee
+subprocess per i codec (ext-json, crypto) — DR-3; (b) il divergence registry
+deve registrare PERCHÉ ci discostiamo dagli standard quando lo facciamo —
+la divergenza documentata è una scelta, quella non documentata è un bug.
+
+### 2.9 AsyncAPI — vocabolario messaging, binding NATS immaturo
+
+Fonte: asyncapi.com NATS binding v0.1.0.
+
+- AsyncAPI è lo standard industry per contratti message-driven; il binding
+  NATS esiste ma è v0.1.0 e copre solo `queue`.
+
+**Lezione**: valutare in WS1 se documentare i subject NATS Primebrick con
+vocabolario AsyncAPI (esteso con x-primebrick), ma NON fondare la spec su
+AsyncAPI — troppo immaturo per il nostro uso. Opzionale, mai bloccante.
+
+### 2.10 Sintesi — pattern adottati e anti-pattern rifiutati
+
+| # | pattern industriale | fonte | adozione Primebrick |
+|---|---|---|---|
+| P1 | spec estratta da reference impl, CI-verified | Stripe, googleapis | SI — extraction tooling in WS1; mai spec hand-written parallela |
+| P2 | compliance matrix viva +/-/N/A/blank | OpenTelemetry | SI — formato adottato, DR-6 |
+| P3 | harness condiviso central-runner + testee nativi | protobuf, Temporal, gRPC | SI — DR-3 |
+| P4 | feature parity documentata come eseguibile | Temporal | SI — golden feature dirs nel repo spec |
+| P5 | publish nativo per registry/linguaggio | Pulumi, Stripe | SI — già ratificato D2/D3 |
+| P6 | tool per-linguaggio scritti nel linguaggio | GAPIC microgenerators | SI — CLI migrazioni py/.NET nativi |
+| P7 | enforcement nel build/tooling | Smithy, dottrina Primebrick | SI — conformance come release-gate CI, mai review |
+| P8 | spec semver + implementazioni dichiarano versione | OpenTelemetry | SI — DR-8 |
+| P9 | hybrid hand-written core + derived surface | Stripe | SI — core libs hand-written, OpenAPI/meta/route derivate |
+| P10 | divergenze da standard documentate con rationale | protobuf int64 lesson | SI — divergence registry include "why not industry default" |
+| — | IDL/DSL unico di authoring per entità | Smithy/Pulumi/protobuf | NO — decisione utente: entity declaration nativa per linguaggio; golden = output vectors |
+| — | spec hand-written parallela all'implementazione | anti-pattern Stripe pre-2019 | NO — extraction CI-verified |
+| — | SDK hand-maintained per linguaggio senza conformance | anti-pattern Stripe storico | NO — è esattamente il drift che il programma esiste per impedire |
+
+## 3. Architettura di programma
+
+```
+arch-polyglot-root.md  (QUESTO PIANO — governance)
+        │
+        ├─ WS1 COMMONS (primo esecutivo) ─────────────────────────┐
+        │   repo primebrick-fabric-spec (indipendente, D3):       │
+        │   ├─ spec/            spec versionata semver (extracted)│
+        │   ├─ golden/          vectors: ext-json, crypto, SQL,   │
+        │   │                   HTTP, meta, migrations            │
+        │   ├─ harness/         central conformance runner (TS)   │
+        │   ├─ compliance/      matrix +/-/N/A/blank viva         │
+        │   └─ registry/        divergence-points language-param  │
+        │                                                        │
+        ├─ WS2 arch-polyglot-python-microservices.md ─────────────┤
+        │   repos: primebrick-core-py / dal-py / sdk-py           │
+        │   + testee adapter python nel repo spec harness         │
+        │                                                        │
+        ├─ WS3 arch-polyglot-csharp-microservices.md ─────────────┤
+        │   repos: primebrick-core-dotnet / dal-pg-dotnet /       │
+        │   sdk-dotnet + testee adapter C#                        │
+        │                                                        │
+        └─ WS4 Rust (futuro) — costo = implementare la spec,      │
+            misurato a consuntivo da WS2/WS3                      │
+```
+
+Regole strutturali:
+
+- **La spec vive in UN repo indipendente** (`primebrick-fabric-spec`) — non in
+  workspace, non dentro un language repo. È l'unico artefatto che tutti
+  consumano; la sua indipendenza È la garanzia che nessun linguaggio possiede
+  il contratto. TS è la reference implementation, non il proprietario.
+- **L'harness centrale è TypeScript** perché parla solo HTTP/NATS/PG black-box
+  e la toolchain TS esiste già — è infrastructure di test, NON entra nelle
+  immagini di produzione dei brick (supply-chain purity non violata).
+- **I testee adapter sono nativi per linguaggio**: piccoli eseguibili/CLI nel
+  linguaggio target (modello protobuf pipe) per codec-level conformance
+  (ext-json round-trip, crypto envelope) che non è osservabile black-box.
+- **Entity declaration**: nativa per linguaggio, sempre. I golden confrontano
+  output (meta/SQL/HTTP/errori), non authoring input.
+
+## 4. Decisioni di programma (decision log ratificato in TIC)
+
+- **DR-1 — Struttura piani**: root governa programma+commons; i piani lingua
+  governano implementazione; conflitto → root vince, e il piano lingua viene
+  riallineato nella stessa sessione (mai drift silently).
+- **DR-2 — Sequencing: si parte da WS1 COMMONS.** Risposta diretta alla
+  domanda utente: il root è governance, non esecuzione; il primo workstream
+  esecutivo è la parte shared/commons perché entrambi i linguaggi la
+  consumano. Python resta il primo linguaggio (reference consumer dopo TS);
+  C# è il secondo e indurisce la spec. Nessun lavoro lingua inizia prima di
+  WS1-M1 (extraction baseline verde su fixture TS).
+- **DR-3 — Conformance architecture**: central black-box runner TS + testee
+  subprocess nativi per codec/crypto (modello protobuf/Temporal). Test cases
+  con nomi canonici nel registry, documentati centralmente (modello gRPC).
+  failure_list per linguaggio ammessa ma pubblica e shrinking-only: può solo
+  perdere righe, mai guadagnarne senza decisione root.
+- **DR-4 — Spec repo**: `primebrick-fabric-spec` indipendente (D3). Contiene
+  spec/, golden/, harness/, compliance/, registry/. Versionata semver.
+- **DR-5 — Spec lifecycle**: fase 1 (ora) = extraction dalla reference impl
+  TS con CI check (modello Stripe/googleapis); fase 2 (da quando la prima
+  lingua non-TS passa la conformance) = spec-first: ogni cambio contratto
+  parte dalla spec → reference impl si allinea → matrix verifica. Il passaggio
+  è un gate esplicito di programma, non avviene per accumulo.
+- **DR-6 — Compliance matrix**: formato OTel: feature rows × language columns
+  (ts/py/cs/rs), celle +/-/N/A/blank; blank = ignoto (onestà), N/A = non
+  applicabile. Vive nel repo spec, aggiornata dalla CI matrix, mai a mano.
+- **DR-7 — Nessun IDL/DSL di authoring entità** (Smithy/Pulumi-style rejected
+  per le entità, decisione utente). Le lezioni di governance di quei sistemi
+  si applicano alla spec documentale. AsyncAPI: valutazione opzionale in WS1,
+  mai fondazione.
+- **DR-8 — Versioning**: spec semver; ogni language package dichiara quale
+  spec version implementa (modello OTel VERSIONING.md); la matrix CI testa
+  specVersion × languageVersion, mai solo HEAD.
+
+## 5. Sequencing operativo
+
+```
+WS1 COMMONS (parte per primo, subito dopo PROCEED)
+  M1: extraction baseline — spec estratta da fixture TS (webhook lifecycle
+      + boilerplate entity/data), CI check verde su TS stesso
+  M2: golden vectors completi (ext-json/crypto/SQL/HTTP/meta/migrations)
+      + harness runner + testee TS verde
+  M3: compliance matrix bootstrap + divergence registry pubblicato
+      → GATE: WS2 python può iniziare WP1/WP2 con spec stabile v0.x
+WS2 PYTHON (piano sibling) — primo consumer non-TS
+WS3 CSHARP (piano sibling) — secondo consumer, indurisce la spec:
+  ogni ambiguità trovata torna in WS1 prima dell'implementazione
+WS4 RUST — evaluation quando WS2+WS3 hanno misurato il costo reale
+```
+
+Parallelismo: WS2 e WS3 possono sovrapporsi dopo il gate M3 — il C# non
+aspetta il completamento Python; aspetta solo che la spec sia consumabile.
+
+## 6. Rischi di programma
+
+| # | rischio | mitigazione | WS |
+|---|---|---|---|
+| RP1 | la spec diventa hand-written e diverge dalla reference impl | extraction CI-verified (P1); passaggio a spec-first solo a gate DR-5 esplicito | WS1 |
+| RP2 | compliance matrix diventa fiction ottimistica | aggiornata SOLO dalla CI matrix (DR-6), mai editabile a mano; blank onesti | WS1 |
+| RP3 | harness TS-centric nasconde bug linguaggio-specifici | testee nativi per codec/crypto (DR-3); failure_list pubblica shrinking-only | WS1 |
+| RP4 | costo WS1 sottostimato — la spec è più grande del previsto | milestone M1-M3 con exit misurabili; census incrementale, la spec cresce per capitoli verdi mai big-bang | WS1 |
+| RP5 | due linguaggi evolvono richieste di spec in direzioni diverse | ogni cambio spec = PR su repo spec + decision log root; linguaggi non patchano la spec localmente | WS0 |
+| RP6 | polyglot amplifica il debito key-material/certification | WS5 piano dedicato; registrato, NON risolto qui | WS5 |
+| RP7 | spec freeze prematuro blocca evoluzione TS esistente | spec semver: minor aggiunge, major rompe; TS reference continua a evolvere e la extraction segue fino al gate DR-5 | WS1 |
+| RP8 | AsyncAPI/OpenAPI-standard mismatch: la nostra spec non è un formato industry | documentato come scelta (P10): il formato spec è interno-machine-readable + human docs; esportare OpenAPI/AsyncAPI come viste derivate se serve interop esterno | WS1 |
+
+## 7. Acceptance criteria di programma
+
+1. WS1-M1: extraction tooling produce la spec dalla reference TS e CI verde
+   dimostra che spec-describes-reality sulle fixture webhook+boilerplate.
+2. WS1-M2: harness esegue golden vectors contro testee TS: ext-json fuzz,
+   crypto round-trip, SQL golden, HTTP golden delle azioni CRUD correnti,
+   meta byte-comparison, migration outcomes.
+3. WS1-M3: compliance matrix pubblicata (ts colonna verde) + divergence
+   registry con primi capitoli py/cs.
+4. WS2: brick Python pilota indistinguibile da TS (criteri nel piano sibling);
+   matrix CI TS|py verde e release-gate attiva.
+5. WS3: brick C# pilota indistinguibile da TS (criteri nel piano sibling);
+   matrix CI TS|py|cs verde.
+6. Ogni language package dichiara la specVersion implementata; nessuna
+   release linguaggio con matrix rossa o specVersion non dichiarata.
+7. La stima Rust è scritta a consuntivo nel dev-guide polyglot come costo
+   misurato di "implementare la spec vX.Y".
+
+## 8. NON-goals di programma
+
+- nessun IDL/DSL di authoring entità cross-language;
+- nessuna spec hand-written parallela alla reference implementation;
+- nessun linguaggio possiede il contratto (TS incluso — è reference, non owner);
+- nessun wrapper inter-linguaggio a runtime (ogni port è nativo);
+- nessuna conformance opzionale o bypassabile — è release-gate per costruzione;
+- nessun artefatto TS nelle immagini brick non-TS (l'harness è dev/CI-only).
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.

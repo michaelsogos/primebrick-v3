@@ -64,6 +64,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-09 | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean except pre-existing dirty file | current branch `feature/nav-virtual-groups-red-specs`; unrelated modification in `ai-plans/feature-website-investors-page.md` | commit only the two polyglot plan files; do not touch unrelated dirty file |
 | 2026-12-09 | structural verification script + `git diff --check` | ✅ GREEN | 36/36 structural checks passed; diff check exit 0 | documental spec GREEN; product spec remains RED until WP execution |
 | 2026-12-09 | end-user document proof — re-read the artifact as the consumer | ✅ verified | C# end-user spec at §1 line 85, native entity decision line 193, shared WP0 line 332, synergy line 425, acceptance line 476; Python shared WP0 line 574, synergy line 700 | awaiting PROCEED; commit only the two polyglot plan files |
+| 2026-12-09 | ROOT plan creato — programma polyglot governato gerarchicamente | ✅ re-homed | nasce `arch-polyglot-root.md`: WP0-SHARED è ora WS1-COMMONS di proprietà del root (DR-2: si parte da commons); questo piano resta il WS3 esecutivo .NET e eredita DR-1…DR-8; harness = central runner + testee nativi (modello protobuf/Temporal); ricerca industria Stripe/OTel/Temporal/Smithy/GAPIC/gRPC/Pulumi/protobuf in root §2 | nessun cambio di scope WP-CS; ownership spec/golden/matrix al root — §7 |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-09 / TIC complete — awaiting PROCEED
 
@@ -333,7 +334,7 @@ La catena HTTP obbligatoria resta: auth → RBAC → validation → una service 
 
 ### WP0-SHARED — Fabric Contract Specification + conformance testkit
 
-Questo WP è **lo stesso WP0 del piano Python**, non un WP0 C# separato. La spec deve essere language-neutral e versionata; C# contribuisce come secondo consumatore che rivela ambiguità.
+Questo WP è **lo stesso WP0 del piano Python**, non un WP0 C# separato — e dal 2026-12-09 è formalmente il **WS1-COMMONS del ROOT plan** (`arch-polyglot-root.md`, DR-2: si parte da commons). La spec deve essere language-neutral e versionata; C# contribuisce come secondo consumatore che rivela ambiguità. Questo piano esegue WS3 e eredita DR-1…DR-8 dal root senza ripeterle.
 
 Contenuti minimi aggiornati per sinergia C#:
 

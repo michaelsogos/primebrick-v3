@@ -39,6 +39,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-09 | REVISIONE DIREZIONE ratificata dall'utente | ✅ ratified | supply-chain purity + DX nativa SONO il prodotto: brick scritti SOLO da esterni, Primebrick è il prodotto non il brick; deploy = installer + base image per linguaggio con codice+runtime+libs pip — direzione = **port nativo contract-first**, shell SUPERSEDED | §11 — WP ristrutturati |
 | 2026-12-09 | confronto sibling C#/.NET + chiarimenti utente entity declaration | ✅ synergy recorded | nasce `arch-polyglot-csharp-microservices.md`; WP0 è shared multi-language fin da subito, golden files = output vectors mai DSL authoring, entity declaration nativa resta root/source of truth in ogni linguaggio; audit columns vs audit trail corretti sul boilerplate reale | §12 — processo/prodotto unificato; matrix TS\|py progettata per estendersi a TS\|py\|cs |
 | 2026-12-09 | joint structural verification dei due piani | ✅ GREEN | 36/36 structural checks passed + `git diff --check` exit 0; fixture strategy webhook+boilerplate presente in entrambi; cross-reference sibling bidirezionale | §11.3/§12 aggiornati; awaiting PROCEED |
+| 2026-12-09 | ROOT plan creato — programma polyglot governato gerarchicamente | ✅ re-homed | nasce `arch-polyglot-root.md`: WP0/shared è ora WS1-COMMONS di proprietà del root (DR-2: si parte da commons); questo piano resta il WS2 esecutivo Python e eredita DR-1…DR-8; conformance architettura = central runner + testee nativi (modello protobuf/Temporal) | nessun cambio di scope WP; ownership spec/golden/matrix spostata al root — §12 |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-08, revised 2026-12-09 / direction RE-ratified: contract-first NATIVE PORT (§11) — shell superseded — cross-language synergy with C# sibling integrated (§12) — awaiting PROCEED
 
@@ -700,8 +701,12 @@ distribuito come binario/CLI python (ed25519, niente toolchain TS richiesta).
 
 ## 12. Cross-language synergy con il sibling plan C#/.NET (2026-12-09)
 
-Questo piano resta il piano operativo Python. Il piano
-`arch-polyglot-csharp-microservices.md` è il sibling operativo .NET. La
+Questo piano resta il piano operativo Python (WS2). Il piano
+`arch-polyglot-csharp-microservices.md` è il sibling operativo .NET (WS3).
+Dal 2026-12-09 il programma è governato dal **ROOT plan
+`arch-polyglot-root.md`**: la ownership di spec/golden/harness/compliance
+matrix/divergence registry è del workstream WS1-COMMONS del root (DR-1/DR-2),
+e questo piano eredita DR-1…DR-8 senza ripeterle. La
 sinergia ratificata qui evita due torri parallele e trasforma D2 in un
 processo di prodotto unico:
 
