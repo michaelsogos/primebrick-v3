@@ -20,6 +20,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-us-v3/AGENTS.md:78-90 | regole 1-13 dello stack microservizi (createMicroservice, MVC, NATS queue, env chiuso) | definiscono la superficie di legalità da analizzare |
 | primebrick-v3-sdk/docs/dev-guide/microservice-anatomy.mdx | boot sequence 12 stadi, L1/L2 auth, fabric NATS | stratificazione del contratto §2 |
 | primebrick-v3-sdk/docs/dev-guide/client-shield-and-secrets.mdx | provenance = proof-of-possession HMAC/envelope, mai segreti sul wire | il crypto-contract che un port Python deve replicare bit-exact |
+| primebrick-v3-core/src/ext-json.ts:4-18 | Ext-JSON è strict: integer-valued numbers semanticamente bigint, duplicate key rifiutate, bigint non sono stringhe marcate | invariante language-neutral che WP0 deve congelare per Python e C# |
+| primebrick-v3-core/src/ext-json.ts:30-34 | bigint serializzano come bare JSON number | corregge la tentazione di introduire marker stringa nei port |
+| primebrick-v3-sdk/src/http/entity-router.ts:123-154 | il census implementato include anche `bulkUpdate` e mapping `update.bulk` | la formula documentale “12 azioni” è stale: WP0 deve congelare il census dal codice corrente |
+| primebrick-us-v3/boilerplate/src/modules/test/test-items.service.ts:4-10 | `test_item` è audit-columned ma senza audit-trail table; `@AuditTrail` è opt-in | corregge la prova pilota: non si inventano audit rows per test_item; il trail si prova dove dichiarato |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -33,8 +37,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-08 | decisioni utente D1-D4 | ✅ ratified | D1: full brick parity via **C shell ibrido**; D2: business requirement — poi .NET e Rust (design language-agnostic obbligatorio); D3: repo indipendenti; D4: WP0 contract-spec+testkit fondativo | §5-§8 riscritti sulla direzione ratificata |
 | 2026-12-09 | valutazione contro-spunto contract-first + misura composizione dal-pg | ✅ recorded | spunto = opzione A in forma forte; golden-files/fuzz/divergence-points assorbiti in WP0; verdetto §10.4 — questione decisiva supply-chain/DX riaperta all'utente | §10 — dal-pg: meta 4.893+repo 5.400+entity 2.342+dal 2.266+schema-diff 1.888+query 1.253+migrations 1.114+builtin 1.377 ≈ 20,5k LOC |
 | 2026-12-09 | REVISIONE DIREZIONE ratificata dall'utente | ✅ ratified | supply-chain purity + DX nativa SONO il prodotto: brick scritti SOLO da esterni, Primebrick è il prodotto non il brick; deploy = installer + base image per linguaggio con codice+runtime+libs pip — direzione = **port nativo contract-first**, shell SUPERSEDED | §11 — WP ristrutturati |
+| 2026-12-09 | confronto sibling C#/.NET + chiarimenti utente entity declaration | ✅ synergy recorded | nasce `arch-polyglot-csharp-microservices.md`; WP0 è shared multi-language fin da subito, golden files = output vectors mai DSL authoring, entity declaration nativa resta root/source of truth in ogni linguaggio; audit columns vs audit trail corretti sul boilerplate reale | §12 — processo/prodotto unificato; matrix TS\|py progettata per estendersi a TS\|py\|cs |
+| 2026-12-09 | joint structural verification dei due piani | ✅ GREEN | 36/36 structural checks passed + `git diff --check` exit 0; fixture strategy webhook+boilerplate presente in entrambi; cross-reference sibling bidirezionale | §11.3/§12 aggiornati; awaiting PROCEED |
 
-## Status: 🟠 WIP — Plan date: 2026-12-08, revised 2026-12-09 / direction RE-ratified: contract-first NATIVE PORT (§11) — shell superseded — awaiting PROCEED
+## Status: 🟠 WIP — Plan date: 2026-12-08, revised 2026-12-09 / direction RE-ratified: contract-first NATIVE PORT (§11) — shell superseded — cross-language synergy with C# sibling integrated (§12) — awaiting PROCEED
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -46,12 +52,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | TIC: design architettura Polyglot Brick Shell + WP esecutivi | ✅ done | 2026-12-08 | §6-§7 |
 | 7 | ~~TOC WP1: brick-shell TS~~ — SUPERSEDED dalla revisione direzione 2026-12-09 | 🚫 dropped | 2026-12-09 | §11 — il port nativo è la destinazione ratificata |
 | 8 | ~~TOC WP2: brick-py worker SDK thin~~ — SUPERSEDED | 🚫 dropped | 2026-12-09 | §11 |
-| 9 | TOC WP0: Fabric Contract Specification + golden files + conformance testkit | ⏳ not done | — | post-PROCEED — invariato, ora ancora più centrale (§11.3) |
+| 9 | TOC WP0: Fabric Contract Specification + golden files + conformance testkit | ⏳ not done | — | post-PROCEED — shared multi-language con sibling C#; include census CRUD corrente e golden Ext-JSON/Decimal corretti (§11.3, §12) |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ⏳ not done | — | §11.4 |
 | 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ not done | — | §11.4 |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
-| 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 |
+| 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
 ---
 
@@ -428,7 +434,7 @@ conformance suite unica. Di fatto è **l'opzione A nella sua forma più forte**.
 ### 10.1 Cosa lo spunto dice di giusto — da assorbire in WP0 a prescindere
 
 - **Contract-first con golden files** è WP0 arricchito: golden SQL generato,
-  golden HTTP delle 12 azioni CRUD, byte-comparison di `/meta`, fuzz/property
+  golden HTTP del census CRUD corrente (incluso `bulkUpdate` e le route derivate condizionali), byte-comparison di `/meta`, fuzz/property
   vectors per ext-json (bigint > 2^53, decimal, date, unicode). WP0 aggiornato
   con questi contenuti — sono la spec giusta in qualunque scenario.
 - **I divergence point Python** sono corretti e verificati: bigint/decimal/date,
@@ -514,7 +520,7 @@ finale con WP0 invariato; risposta "brick è brick" = shell confermato.
 ### 10.5 Aggiornamento WP0 (assorbimento spunto)
 
 WP0 ora include esplicitamente: golden SQL per le operazioni DAL canoniche,
-golden HTTP delle 12 azioni CRUD + errori RFC7807, byte-comparison `/meta`,
+golden HTTP del census CRUD corrente (incluso `bulkUpdate` e le route derivate condizionali) + errori RFC7807, byte-comparison `/meta`,
 fuzz vectors ext-json, divergence-points registry (contextvars, tx-scoping,
 cache rules, validation single-source) come capitoli della contract-spec —
 indipendentemente dalla destinazione shell/port.
@@ -571,10 +577,24 @@ Cosa resta vero (fatti, non argomenti riaperti — shaping dei WP):
 WP0 (contract spec + golden files + conformance testkit) era già ratificato
 fondativo. Nella direzione port diventa **l'infrastruttura di prodotto**:
 la spec è la cosa che tutte le implementazioni implementano, il testkit è il
-gate. Contenuto assorbito dallo spunto (§10.5): golden SQL, golden HTTP 12
-azioni CRUD, byte-comparison `/meta`, fuzz vectors ext-json, divergence-points
-registry. Prima prova incrociata su un servizio TS esistente (webhook) —
-la spec deve descrivere l'esistente prima di guidare il nuovo.
+gate. È **shared multi-language fin da subito** — non un asset Python che C#
+copierà dopo; il sibling plan C# (`arch-polyglot-csharp-microservices.md`)
+è il secondo consumer che indurisce la stessa spec.
+
+Contenuto assorbito dallo spunto (§10.5) e aggiornato dalla verifica C#:
+golden SQL; golden HTTP del census CRUD corrente (incluso `bulkUpdate` e le
+route derivate condizionali, perché la formula documentale “12 azioni” è
+stale rispetto al codice); byte-comparison `/meta`; fuzz vectors ext-json
+che includono bigint bare-number, integer-valued floats, unicode e Decimal
+`"N.Nd"`; divergence-points registry language-parameterized.
+
+I golden files sono **output vectors**, mai authoring input: l'entity
+declaration nativa di ogni linguaggio resta la root/source of truth e il meta
+servito resta derivato da essa. WP0 usa due fixture TS complementari:
+`webhook` per lifecycle/edge/fabric smoke (smallest surface) e `boilerplate`
+per entity/data governance (`test_item`, config entries, actions/reactions,
+migrations). La spec deve descrivere l'esistente prima di guidare il nuovo;
+emailsender resta hardening realistico successivo, non baseline.
 
 ### 11.4 WP ristrutturati — port nativo contract-first
 
@@ -587,7 +607,11 @@ repo per i brick di riferimento — come da D3.
 - **WP0 — Fabric Contract Specification + conformance testkit.**
   Spec language-neutral versionata (wire contract + ext-json grammar +
   golden SQL/HTTP/meta + divergence points) e testkit black-box verde su
-  webhook TS. Exit: la spec descrive l'esistente, il kit lo prova.
+  due fixture TS complementari: webhook per lifecycle/edge smoke, boilerplate
+  per entity/data golden. È l'unico WP0 condiviso con il piano C#/.NET:
+  nessuna spec parallela per linguaggio. Exit: la spec descrive l'esistente,
+  il kit lo prova, e ogni ambiguità emersa dal secondo consumer rientra
+  nella spec.
 - **WP1 — primebrick-core-py.** ext-json codec (strict, dup-keys, bigint
   semantics — fuzz-proven contro golden vectors), contratti dati (entity meta
   shapes, RFC7807, envelope format), crypto fabric: envelope seal/open +
@@ -616,12 +640,15 @@ repo per i brick di riferimento — come da D3.
   (runtime + libs pip) secondo il deploy model ratificato; brick pilota
   full-citizenship (clone funzionale boilerplate: entità test_item + actions
   + reactions); prova del 9 END-USER sul dev-stack reale: registry FE,
-  pagine CRUD auto-derivate con righe vere, audit trail visibile, evento
+  pagine CRUD auto-derivate con righe vere, audit behavior identico alla
+  fixture TS (trail visibile solo dove `@AuditTrail` è dichiarato), evento
   consumato dal job-handler, RBAC negata/permessa — browser/HTTP/DB.
 - **WP5 — conformance CI matrix + dottrina/docs.** CI matrix TS|py sulla
-  stessa suite (nessuna release lib se rossa); dev-guide polyglot authoring;
-  divergence-points registry pubblicato per i linguaggi futuri (.NET/Rust:
-  il costo per linguaggio = implementare la spec, la spec non si riscrive).
+  stessa suite (nessuna release lib se rossa), progettata fin da subito per
+  estendersi a TS|py|cs senza redesign quando il runtime .NET entra in WP;
+  dev-guide polyglot authoring con capitoli per linguaggio; divergence-points
+  registry pubblicato in forma language-parameterized (.NET/Rust: il costo
+  per linguaggio = implementare la spec, la spec non si riscrive).
 
 ### 11.5 Deployment model (ratificato, verbatim operativo)
 
@@ -649,8 +676,11 @@ distribuito come binario/CLI python (ed25519, niente toolchain TS richiesta).
 
 ### 11.7 Acceptance criteria — revisione finale (sostituisce §9)
 
-1. WP0: spec versionata + golden files estratti da un servizio TS reale +
-   testkit verde su webhook.
+1. WP0: spec versionata + golden files estratti da servizi TS reali +
+   testkit verde su webhook (lifecycle/edge smoke) e boilerplate (entity/data
+   golden); il census CRUD corrente è derivato dal codice (non dalla stale
+   formula “12 azioni”) e gli artifact sono language-neutral per essere
+   consumati anche dal sibling C#.
 2. WP1: envelope sigillato da Python aperto da TS e viceversa su chiavi reali;
    firma HTTP python verificata dall'edge TS enforce-mode (e unsigned → 401).
 3. WP2: write-path Python — insert/update/delete via API pubblica del brick
@@ -660,9 +690,60 @@ distribuito come binario/CLI python (ed25519, niente toolchain TS richiesta).
 4. WP3: il brick Python boota, registra con ack, heartbeata, serve openapi
    aggregato dal BE, RBAC nega/serve correttamente via proxy BE reale.
 5. WP4: il brick pilota deployato come base-image python è indistinguibile
-   da un brick TS nel FE — registry, pagine auto-derivate, audit UI.
-6. WP5: CI matrix TS|py verde; dev-guide polyglot pubblicato; la stima del
-   costo .NET/Rust è documentata come "implementare la spec X".
+   da un brick TS nel FE — registry, pagine auto-derivate, audit behavior
+   identico alla fixture (inclusa l'assenza di trail quando `@AuditTrail`
+   non è dichiarato).
+6. WP5: CI matrix TS|py verde e progettata per estensione TS|py|cs senza
+   redesign; dev-guide polyglot pubblicato; la stima del costo .NET/Rust è
+   documentata come "implementare la spec X".
+
+
+## 12. Cross-language synergy con il sibling plan C#/.NET (2026-12-09)
+
+Questo piano resta il piano operativo Python. Il piano
+`arch-polyglot-csharp-microservices.md` è il sibling operativo .NET. La
+sinergia ratificata qui evita due torri parallele e trasforma D2 in un
+processo di prodotto unico:
+
+1. **Un solo WP0.** Fabric Contract Specification, golden files e conformance
+   testkit sono asset language-neutral condivisi. Python è il primo consumer,
+   C# il secondo; ogni ambiguità trovata dal secondo consumer torna nella
+   spec prima dell'implementazione.
+2. **Stessa tassonomia WP.** Core → Dal → Sdk → Tooling/BaseImage → Pilot →
+   Matrix/Docs. Questo rende comparabili rischi, stato e acceptance criteria
+   fra i due piani e prepara Rust senza re-inventare la struttura.
+3. **Entity declaration nativa, mai DSL neutra.** Chiarimento utente: entity
+   decl è root/source of truth e meta è l'aggregatore unico. Quindi non si
+   introduce YAML/JSON authoring. Le declaration TS/Python/C# sono native;
+   i golden file confrontano gli output (meta, SQL, HTTP, errori), non sono
+   una fonte da cui gli autori scrivono entità.
+4. **Matrix estensibile.** La CI matrix nasce TS|py perché Python è il primo
+   port, ma runner/spec/report devono accettare `cs` come dimensione senza
+   redesign. Quando il runtime .NET raggiunge WP6, la matrice target diventa
+   TS|py|cs.
+5. **Divergence registry language-parameterized.** L'invariante è scritto una
+   volta (es. ext-json strict, numeric lossless, actor obbligatorio); i
+   capitoli Python/C# registrano solo il rischio idiomatico e la chiusura
+   (contextvars/AsyncLocal, pydantic/NRT, nats.py/NATS.Net).
+6. **Supply-chain nativa, stessa forma prodotto.** pip + `python-brick-runtime`
+   per Python, NuGet + `dotnet-brick-runtime` per .NET. La forma resta
+   “runtime + libs PrimeBrick + brick code, zero artefatti TS nell'immagine”;
+   il package manager resta idiomatico.
+7. **Docs e scanner condivisi.** Dev-guide polyglot con capitoli linguaggio;
+   compliance scanner language-aware con la stessa evidence map. Un brick C#
+   o Python non può produrre report di conformità più poveri di uno TS.
+8. **Correzioni assorbite dal confronto C#.** (a) Ext-JSON bigint è bare JSON
+   number, non string-marker; (b) Decimal richiede semantica arbitrary
+   precision `"N.Nd"`; (c) il census CRUD va derivato dal codice corrente
+   (`bulkUpdate` incluso), non dalla stale formula documentale “12 azioni”;
+   (d) il primo pilot reference è boilerplate, mentre emailsender è hardening
+   realistico successivo; (e) WP0 usa due fixture complementari — webhook per
+   lifecycle/edge smoke e boilerplate per entity/data golden.
+
+Conseguenza operativa per questo piano Python: nessun task cambia ordine o
+scopo, ma WP0/WP5 devono essere eseguiti con artifact e reporting già
+multi-language. Questo aumenta leggermente la disciplina iniziale e riduce
+il costo marginale di .NET/Rust in modo strutturale.
 
 ---
 
