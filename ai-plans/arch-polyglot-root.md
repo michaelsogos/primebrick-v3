@@ -40,6 +40,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 notte | M1.0 repo activation — PROTOCOLLO COMPLETO (receipts→RED→impl→GREEN→prova9→ledger) | ✅ verified end-user | spec repo bootstrap: RED onesto 9fail/2pass → implementazione governance completa → GREEN 11/11; prova del 9 da agente nuovo: comandi documentati eseguiti verbatim (extractors rigenerano byte-identico, failure=0), enforcement negativo provato fisicamente (commit su develop → COMMIT BLOCKED MERGE-ONLY), audit clean; commit feature + push; staging migrato | gitflow finish + chiusura branch; M1.3 meta extraction prossimo |
 | 2026-12-09 tarda | M1.3 meta extraction — PROTOCOLLO COMPLETO | ✅ verified end-user | fork HTTP-vs-inprocess RISOLTO per evidenza, non per comodo: handler meta chiude senza request (sdk entity-router.ts:717) → body auth-invariante → extraction in-process fedele 100%; seam additiva sdk entityMeta sidecar (sdk d0339d9, zero behavior change, tsc clean, runtime-verified live); golden/meta/test_item.json: 11 colonne con pg_type/uniques/nullable derivati, 14 actions (11 enabled/3 disabled per permission semantics), display_name risolto; RED 0/7→GREEN 7/7, oracle byte-identico, full suite 18/18; fs bc7c575 | gitflow finish meta-extraction; M1.4 harness skeleton prossimo |
 | 2026-12-09 tarda | M1.4 harness v0 — oracle loop CHIUSO end-to-end | ✅ GREEN 5/5, suite 23/23, prova del 9 con evidenza | RED 0/5 onesto. Scoperta pre-implementazione: ser vectors senza input descriptor — fix governato via estrattore (§16.9). Calibrazione: TS reference 45/45 PASS. Negative-proof: corrupted naive-JSON 24/45 FAIL — precision corruption byte-visibile (9007199254740993→...992), int-becomes-bigint, duplicate-key. Il tribunale sa condannare con evidenza. Protocollo testee frozen in harness/testee-protocol.md — è il contratto per Python/C#. Note esecuzione: checkout develop intermedio durante finish (tool o parallelo) gestito; reports in harness/out gitignored |
+| 2026-12-09 notte | M1.6 spec chapter ext-json — PROTOCOLLO COMPLETO | ✅ verified end-user | receipts lineari in §18; RED onesto `bun test specs/ext-json-chapter.spec.ts` exit 1 (1 pass/13 fail, chapter assente); implementazione `spec/ext-json.md` + `specs/ext-json-chapter.spec.ts`; prova del 9 end-user sul file finale ha trovato e corretto un difetto reale: bigint ora è arbitrary-precision, 64-bit alone insufficiente (asserzione RED aggiunta prima del fix); GREEN finale `bun test` 37/37, 300 assertions, exit 0; timestamp-only extractor noise verificato semanticamente e ripristinato; fabric-spec 4b0f08f → gitflow finish → merge 6fdb5b1 develop, audit clean | M1.5 freeze formato golden+manifest prossimo |
 | 2026-12-09 tarda | STOP-GATE remediation — spec-first violation on sdk seam | ✅ spec now canonical, violation visible | il gate ha correttamente pescato: seam entityMeta implementata senza spec prima. Rimediato: entity-meta-sidecar.test.ts sdk 4/4 GREEN (sidecar=derivazione reale, decl mai mutato, no-meta→no-sidecar); commit sdk. Lezione ledgerata: anche seam additive di 15 righe sono superficie comportamentale — spec prima, sempre. COMMIT-gate: verificato empiricamente — tutto il mio lavoro era gia committato/pushato; i dirty files workspace appartengono a sessioni parallele dell'utente, mai da staggiare |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
@@ -57,7 +58,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 WS1-COMMONS — M1.0-M1.4 ✅ tutto pushato e verificato. Prossimo: M1.6 primo spec chapter ext-json. LEGGERE SOLO §17 in nuove sessioni.
+## Status: 🟢 WS1-COMMONS — M1.0-M1.4 + M1.6 ✅ tutto pushato e verificato. Prossimo: M1.5 freeze formato golden+manifest. LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -71,6 +72,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 8 | TOC WS3-CS: implementazione C#/.NET (piano sibling) | ⏳ not done | — | parte in parallelo o dopo WS2 secondo capacity — §5 |
 | 9 | TOC WS4: Rust evaluation (consumatore terzo, costo misurato da WS1 spec) | ⏳ not done | — | futuro, D2 |
 | 10 | TOC WS5: module certification/attestation (debito piattaforma amplificato dal polyglot) | ⏳ not done | — | piano dedicato, non risolto qui |
+
 
 ---
 
@@ -505,6 +507,7 @@ o regressione. È il modello Stripe: la spec è estratta, mai hand-written.
 - nessuna conformance opzionale o bypassabile — è release-gate per costruzione;
 - nessun artefatto TS nelle immagini brick non-TS (l'harness è dev/CI-only).
 
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
@@ -522,6 +525,7 @@ o regressione. È il modello Stripe: la spec è estratta, mai hand-written.
 ### TIC ledger — proposta utente TRANSPILER STRATEGY (2026-12-09, da valutare a budget fresco)
 
 Utente propone 4a strada: transpilatore TS→C# custom (template semi-lavorati + conversione meccanica), codice generato portato nel repo .NET reale con CI, comando manuale inizialmente. Critica implicita: enforcer-by-spec è debole nei punti di mantenimento e può divergere. Q1/Q3/DR-6/DR-7 ratificati con questa lente. VALUTAZIONE INGEGNERISTICA COMPLETA = task TIC obbligatorio prossimo turno: esempi industria (J2ObjC, Haxe, transpiler production-grade), fattibilità sul nostro dialetto TS (decorators/mixins/zod/closures), ruolo spec come oracolo di test anche in questo modello, cosa si transpila vs cosa si scrive a mano, impatto su DR esistenti (DR-5/DR-7 possibilmente da emendare). NON ancora deciso — utente chiede "cazzata?", risposta preliminare data in chat: no, è una strategia legittima da valutare seriamente.
+
 
 ---
 
@@ -636,6 +640,7 @@ utente informata. Niente implementazione.**
   protobuf (divergenza documentata e voluta);
 - Decimal exact `"N.Nd"` arbitrary precision — CLR decimal insufficiente,
   serve PrimeBrick.Decimal BigInteger+scale.
+
 
 ---
 
@@ -794,6 +799,7 @@ e come governiamo B+C".
 Questa valutazione è completa come analisi. La decisione strategica (HYBRID C+D raccomandato vs OPZ-A originario vs altro) è dell'utente. Dopo la decisione: TIC chiusa, slicing M1, eventualmente PROCEED WS1.
 
 
+
 ---
 
 ## 12. Raffinamento strategia — architettura unificata AST-skeleton + fragment synthesis (ratifica utente 2026-12-09, ricerca validante)
@@ -893,6 +899,7 @@ aperte SOLO: slicing M1 dettagliato + design pipeline (scope TIC WS1 dopo
 PROCEED). La TIC di programma root può chiudersi con la ratifica di §12.
 
 
+
 ---
 
 ## 13. WS1-M1 slicing dettagliato — extraction baseline (TIC chiusa, primo TOC slice)
@@ -928,7 +935,7 @@ prima del freeze del formato in M1-exit.
 | M1.3b | sdk seam entityMeta sidecar + regression spec | sdk entity-router.ts + entity-meta-sidecar.test.ts 4/4 | — | ✅ done 2026-12-09 (sdk d0339d9+7297863) — spec-first violation rimediata, regola permanente in §16.5 |
 | M1.4 | harness skeleton v0 — runner + testee protocol + negative-proof | harness/run.ts + testee-protocol.md + 2 testees + specs/harness.spec.ts 5/5 | M1.1 | ✅ done 2026-12-09 — oracle loop chiuso; golden format fix ser-input (§16.9) |
 | M1.5 | formato golden canonico frozen (per-case files vs vectors.json tagged — decidere da evidenza M1.1) + manifest semver per superficie | `spec/golden-format.md` | M1.1+M1.4 | ⏳ |
-| M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ⏳ |
+| M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ✅ done 2026-12-09 — fabric-spec 4b0f08f → merge 6fdb5b1 develop; spec 14/14, suite 37/37 |
 | M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ⏳ |
 | M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | ⏳ |
 
@@ -942,6 +949,7 @@ Per DR-4 il repo lo crea l'utente. Richiesta notificata 2026-12-09:
 **creare repo pubblico `primebrick-fabric-spec` (MIT, vuoto, niente template)** —
 lo staging `fabric-spec-staging` vi migra in un'unica PR iniziale. Nel frattempo
 l'estrazione prosegue in staging senza blocco.
+
 
 ---
 
@@ -1001,6 +1009,7 @@ al nome reale).
 6. commit+push, gitflow finish governato, audit finale
 
 
+
 ---
 
 ## 15. M1.3 — meta extraction (2026-12-09 notte, tarda)
@@ -1036,6 +1045,7 @@ Spec: specs/meta-extraction.spec.ts — il golden contiene le proprietà contrat
 chiave: entity=test_item, uid=uuid, actions derivate col vocabolario canonico,
 collaboration.enabled coerente con auditable, colonne audit auto-derivate presenti,
 display_name risolto, riesecuzione byte-identica.
+
 
 
 ---
@@ -1135,9 +1145,10 @@ Oracle loop chiuso end-to-end: runner verde su TS reference + rosso dimostrato s
 strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness consuma.
 
 
+
 ---
 
-## 17. RESTART BRIEF — leggere SOLO questo per ripartire (2026-12-09 tarda, post-M1.4)
+## 17. RESTART BRIEF — leggere SOLO questo per ripartire (2026-12-09 notte, post-M1.6)
 
 ### Stato verificato — cosa è fatto, con commit
 
@@ -1148,19 +1159,16 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 | M1.2 crypto golden | 11 vettori, envelope wire format documentato | nel bootstrap |
 | M1.3 meta golden | test_item meta assemblato reale; sdk seam entityMeta + spec 4/4 | fabric-spec bc7c575; sdk d0339d9+7297863 |
 | M1.4 harness v0 | runner+protocol+2 testees; spec 5/5; suite repo 23/23; negative-proof 24/45 fail su corrupted | fabric-spec 3a4b404 → merge ed7d183 develop |
+| M1.6 ext-json spec chapter | primo capitolo RFC2119 0.1.0 + persistent spec; RED 13fail→GREEN 14/14; suite 37/37; prova end-user trovò/fixò bigint arbitrary-precision | fabric-spec 4b0f08f → merge 6fdb5b1 develop |
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1.6 primo spec chapter ext-json (raccomandato e motivato)
+### PROSSIMO PASSO — M1.5 freeze formato golden + manifest semver (sbloccato da M1.6)
 
-1. **Cosa**: scrivere `spec/ext-json.md` nel repo fabric-spec — il PRIMO capitolo di contratto in prosa (RFC2119 MUST/SHOULD), citando i vettori per id. Il repo si chiama fabric-spec e non ha ancora nemmeno un capitolo: questo è il template per tutti i futuri.
-2. **Evidenze da cui scriverlo** (mai a memoria): `golden/ext-json/vectors.json` (i 45 casi reali), `harness/testee-protocol.md` (tagged descriptors), `primebrick-v3-core/src/ext-json.ts` (la reference), piano §16.4 (comparison semantics).
-3. **Contenuto minimo del capitolo**: bigint-everywhere per interi (inclusi 1e3, 1.0), floats restano number, eccezione RFC7807 status shape-scoped, key order preservato, bare-number serialization, strict validation (duplicate keys con posizione, trailing commas, etc.), tagged descriptor codec, error contract (marker ext-json: contrattuale, prefix engine-specifico NO).
-4. **Domande corrette da porre/risolvere nella nuova sessione**:
-   - struttura capitolo: quanto prescrittivo vs descrittivo? (proposta: RFC2119 come OTel/gRPC)
-   - i vettori vanno inline nel capitolo o solo citati per id+file? (proposta: citati per id, il golden è la fonte)
-   - il capitolo dichiara versione spec 0.1.0? (allinea a DR-8 semver)
-5. **Sequenza dopo M1.6**: M1.5 freeze formato+manifest (dopo il capitolo — scriverlo rivela se il formato copre tutto), M1.7 type-mapping golden dal DAL, M1.8 CI extraction-diff.
+1. **Cosa**: scrivere `spec/golden-format.md` e il manifest semver per superficie. Il capitolo ext-json ha già esposto le questioni che M1.5 deve chiudere.
+2. **Evidenze da cui scriverlo** (mai a memoria): `golden/ext-json/vectors.json`, `golden/crypto/vectors.json`, `golden/meta/test_item.json`, `harness/testee-protocol.md`, `spec/ext-json.md` §8-§9, piano §16.9 (ser input descriptor) e §18 (execution M1.6).
+3. **Domande corrette da porre/risolvere nella nuova sessione**: per-case files vs `vectors.json`; shape del manifest semver per superficie; policy di `generated_at` volatile (ogni suite riscrive timestamp pur essendo oracle masked); precision boundaries registrate in `spec/ext-json.md` (exponent/decimal oltre safe integer; posizioni errore non-ASCII).
+4. **Sequenza dopo M1.5**: M1.7 type-mapping golden dal DAL, M1.8 CI extraction-diff.
 
 ### Lezioni permanenti — non rinegoziare
 
@@ -1175,3 +1183,96 @@ Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk
 ### Residuo utente
 
 GitHub rulesets (tag immutabili, append-only main/develop) su primebrick-v3-fabric-spec ancora da applicare — azione lato GitHub dell'utente, gh non disponibile in shell agente.
+
+---
+
+## 18. M1.6 execution — spec chapter ext-json (2026-12-09 notte, post-PROCEED)
+
+### Governed task e decisioni utente/piano
+
+- Task attivo: M1.6, deliverable `primebrick-v3-fabric-spec/spec/ext-json.md` — piano §13.2 (`arch-polyglot-root.md:930-931`) e restart brief §17 (`arch-polyglot-root.md:1154-1163`).
+- Decisioni applicate: capitolo **RFC2119 prescrittivo**; vettori **citati per id+file**, golden come unica fonte; dichiarazione **spec version 0.1.0** confermata dall'utente.
+- End-user della spec RED: developer/agent che implementa o verifica un codec ext-json TypeScript/Python/C# leggendo il capitolo come contratto, senza leggere la reference TS.
+- Branch fabric-spec: `feature/spec-ext-json`, creato da `develop` aggiornato dopo audit pulito.
+- Anomalia pre-flight risolta: i tre golden dirty differivano solo in `generated_at` (verificato diff -U0: solo timestamp); backup temporaneo `../temp/fabric-spec-golden-timestamp-noise.patch`, restore mirato dei soli timestamp noise. Nessuna modifica contrattuale scartata.
+
+### Doc receipts — letti prima dell'esecuzione, riferimenti lineari
+
+**Governance fabric-spec**
+
+- `primebrick-v3-fabric-spec/AGENTS.md:5-8` — docs are the contract, code only proof.
+- `primebrick-v3-fabric-spec/AGENTS.md:16-22` — ogni turno modificante finisce con commit/push; prima `bun test` e, se extractor toccati, rigenerazione byte-identica.
+- `primebrick-v3-fabric-spec/AGENTS.md:35-46` — hard invariants: no implementation code, golden extraction output mai hand-edit, byte fidelity, extraction source-imported.
+- `primebrick-v3-fabric-spec/AGENTS.md:48-49` — tutti i Markdown del repo in English.
+- `primebrick-v3-fabric-spec/AGENTS.md:55-58` — comandi canonici: `bun test`, extractors, gitflow audit.
+- `primebrick-v3-fabric-spec/AGENTS.md:62-72` — tagged descriptors e negative vectors sono contratto.
+- `primebrick-v3-fabric-spec/AGENTS.md:76-78` — GitFlow obbligatorio; basi merge-only; lavoro su `feature/*`.
+- `primebrick-v3-fabric-spec/README.md:16-20` — `spec/` è la sede dei capitoli prosa RFC2119; `specs/` contiene executable contracts persistenti.
+- `primebrick-v3-fabric-spec/README.md:37-43` — golden mai hand-edit; byte exact.
+- `primebrick-v3-fabric-spec/docs/ai/workflow.md:57-61` — prima di TOC re-read docs; conflitto doc/plan = STOP.
+- `primebrick-v3-fabric-spec/docs/ai/workflow.md:127-140` — tests are deliverables, final persistent specs dal primo write.
+- `primebrick-v3-fabric-spec/docs/ai/workflow.md:146-152` — gitflow audit prima di branch/merge; commit pushati; close solo governed.
+- `primebrick-v3-fabric-spec/docs/ai/workflow.md:162-168` — il turno dichiara piano/task rows; ledger aggiornato prima della fine.
+- `primebrick-v3-fabric-spec/docs/ai/workflow.md:179-191` — definitive tests, empirical-or-nothing, anomalies STOP.
+- `primebrick-v3-fabric-spec/docs/ai/workflow.md:196-205` — status table da aggiornare con commit hash prima del turn end.
+- `primebrick-v3-fabric-spec/docs/ai/commit-verification.md:8-33` — commit ogni modification turn, controlli rilevanti, runtime verification, piano aggiornato prima di commit.
+- `primebrick-v3-fabric-spec/docs/gitflow.md:5-10` — COMMIT ⇒ PUSH immediato.
+- `primebrick-v3-fabric-spec/docs/gitflow.md:42-49` — audit obbligatorio; open work branch inatteso/orfano = STOP.
+- `primebrick-v3-fabric-spec/docs/gitflow.md:56-63` — basi merge-only, nessun commit diretto su `develop`/`main`.
+- `primebrick-v3-fabric-spec/docs/gitflow.md:70-83` — branch `feature/<slug>` da `develop`; vocabolario chiuso.
+- `primebrick-v3-fabric-spec/docs/gitflow.md:86-90` — non chiedere permesso per commit su feature branch esistente.
+
+**Evidenze contrattuali ext-json**
+
+- `primebrick-v3-core/docs/dev-guide/overview.mdx:28-41` — ext-json unico parse/serialize path; ogni integer-valued JSON number → bigint; eccezione RFC7807 shape-scoped.
+- `primebrick-v3-core/docs/dev-guide/api-reference.mdx:2254-2270` — parse strict: integer→bigint, floats→number, malformed/trailing comma/duplicate key throw.
+- `primebrick-v3-core/docs/dev-guide/api-reference.mdx:2276-2283` — stringify: bigint come JSON numbers, floats restano numbers, `space` come JSON.stringify.
+- `primebrick-v3-fabric-spec/harness/testee-protocol.md:25-33` — op `ser`/`des`, tagged input, testee mai giudice.
+- `primebrick-v3-fabric-spec/harness/testee-protocol.md:43-47` — output wire byte-exact / descriptor; error verbatim.
+- `primebrick-v3-fabric-spec/harness/testee-protocol.md:49-62` — tagged descriptor codec chiuso e condiviso.
+- `primebrick-v3-core/src/ext-json.ts:16-26` — semantica bigint-everywhere inclusi `1e3`/`1.0`; eccezione RFC7807 shape-not-key.
+- `primebrick-v3-core/src/ext-json.ts:30-34` — serializzazione bigint bare JSON numbers via rawJSON/fallback identico.
+- `primebrick-v3-core/src/ext-json.ts:63-65` — error marker controllato `ext-json: ... @position`.
+- `primebrick-v3-core/src/ext-json.ts:87-92` — duplicate key rejection durante strict validation.
+- `primebrick-v3-core/src/ext-json.ts:157-169` — strict number grammar, integer token/integer-valued float notation flags.
+- `primebrick-v3-core/src/ext-json.ts:202-219` — RFC7807 discriminator type+title+detail, status exempt leaf.
+- `primebrick-v3-core/src/ext-json.ts:240-245` — extJsonParse pipeline strict validate → JSON.parse → bigint walk.
+- `primebrick-v3-core/src/ext-json.ts:264-272` — extJsonStringify implementation contract.
+- `primebrick-v3-fabric-spec/golden/ext-json/vectors.json:47-97` — ser bigint safe/over-safe/huge/negative-huge bare-number.
+- `primebrick-v3-fabric-spec/golden/ext-json/vectors.json:267-313` — ser key order and nested bigint evidence.
+- `primebrick-v3-fabric-spec/golden/ext-json/vectors.json:339-441` — des integer/float/e-notation/decimal-point/huge/negative expectations.
+- `primebrick-v3-fabric-spec/golden/ext-json/vectors.json:443-479` — RFC7807 status exception vs status elsewhere.
+- `primebrick-v3-fabric-spec/golden/ext-json/vectors.json:581-631` — negative vectors duplicate keys, trailing commas, malformed literals, empty input.
+
+### RED spec design — prima dell'implementazione
+
+Executable persistent spec: `primebrick-v3-fabric-spec/specs/ext-json-chapter.spec.ts`.
+Implementation target: `primebrick-v3-fabric-spec/spec/ext-json.md`.
+
+La spec RED codifica il risultato end-user, non il meccanismo:
+
+1. il capitolo esiste, è English Markdown, dichiara title/status/version `0.1.0` e RFC2119 keyword interpretation;
+2. il capitolo prescrive con MUST/SHOULD/MUST NOT le proprietà osservabili: integer→bigint inclusi `1e3`/`1.0`, floats→number, bigint serialization bare-number, key order, strict grammar, duplicate-key/trailing-comma rejection, RFC7807 shape-scoped exception;
+3. il capitolo cita i golden per id+file e non duplica l'intero corpus (niente copia completa dei 45 vettori);
+4. il capitolo definisce error contract: marker `ext-json:` contrattuale, engine prefix non contrattuale, posizione `@N` parte del contratto quando il golden la cattura;
+5. il capitolo definisce tagged descriptor codec e conformance relationship con `harness/testee-protocol.md`;
+6. il capitolo dichiara non-goals/esclusioni: niente engine-specific JSON.parse prefix come contratto, niente key-based status exception, niente string-wrapped bigint;
+7. ogni ID citato nella prosa deve esistere davvero in `golden/ext-json/vectors.json` — enforced programmatically.
+
+### Acceptance criteria M1.6
+
+- RED onesto: `bun test specs/ext-json-chapter.spec.ts` fallisce prima dell'implementazione perché `spec/ext-json.md` non esiste/non contiene il contratto.
+- GREEN in sessione: stessa spec passa dopo il capitolo; poi `bun test` intero passa.
+- Prova del 9 end-user: leggere il file finale come consumatore e verificare che risponde alle domande implementative senza aprire la reference TS; output/estratti riportati nel ledger.
+- Commit/push: fabric-spec commit su `feature/spec-ext-json`; piano aggiornato e commit/push selettivo nel workspace repo senza staggiare dirty files paralleli.
+
+### Execution log — chiusura pre-commit (2026-12-09 notte)
+
+- RED iniziale: `bun test specs/ext-json-chapter.spec.ts` → exit 1, 1 pass / 13 fail; la causa era l'assenza di `spec/ext-json.md`.
+- Implementazione: `spec/ext-json.md` (English Markdown, RFC2119, version 0.1.0) + spec persistente `specs/ext-json-chapter.spec.ts`.
+- Prova del 9 end-user: rilettura del capitolo finale come implementatore polyglot. Il risultato reale ha risposto correttamente a: versione capitolo, tipo bigint da usare, materializzazione interi/float, serializzazione bare-number, key order, strict errors, RFC7807 exception, tagged descriptors, comparison semantics, non-goals.
+- Difetto trovato dalla prova del 9: il glossario lasciava intendere che 64-bit potesse bastare; i golden contengono interi a 30 cifre. Aggiunta prima asserzione RED nella spec persistente, poi fix capitolo: bigint è arbitrary-precision exact integer; signed 64-bit alone is not sufficient.
+- GREEN finale: `bun test` → 37/37 pass, 300 assertions, exit 0.
+- Chiusura gitflow: `feature/spec-ext-json` chiusa solo via governed tool → merge `6fdb5b1` in `develop`, branch deleted local+remote, audit clean.
+- Rumore extractor: dopo la suite i tre golden diffavano solo in `generated_at` (verificato con diff -U0); restore mirato e backup temporaneo rimosso.
+- Note di freeze esplicite nel capitolo: exponent/decimal integer forms oltre safe integer domain non specificate in 0.1.0; posizioni errore exact solo per i negative ASCII catturati dal golden, non generalizzate non-ASCII.
