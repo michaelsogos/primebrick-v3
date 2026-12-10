@@ -32,6 +32,8 @@ Ledger commits in this file go to `primebrick-workspace` branch
 | iter-7 exec — website docs/gitflow.md:5-10 +148-162 | COMMIT ⇒ PUSH immediately; commit cadence standing authorization; mandatory model trailer | end-of-turn commit+push on `feature/investors-rewrite-sources` (website) and `feature/nav-virtual-groups-red-specs` (workspace) |
 | iter-7 exec — website .devin/rules/dev-server.md:37-41 | check port 4321, never kill PID holding it | pre-flight verified — dev server utente attivo, riusato |
 | iter-7 exec — website .devin/rules/temp-files.md:11-21 | temp scripts ONLY in `D:\git\primebrick\temp\`, never in repos, cleanup after | capture interaction scripts (playwright) live in temp/; persistent spec stays in repo `specs/e2e/` |
+| iter-8 exec — utente verbatim 2026-12-11 | "annulla solo la parte con gli screen … riempiamo quello spazio con qualcosa di utile altrimenti lascia stare" | story screenshots+parallax rimossi; spazio riempito con claim compatti → link demo live reali (prova onesta esistente) |
+| iter-8 exec — questo file:339+348 | iter-4a SVOLTA "manca il prodotto vero in vista" + iter-5 "effetti continui mai scroll-stop" | il fill onesto = Virtual Tour interattivo (prodotto vero), zero scroll-effects |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -494,3 +496,11 @@ receipts nel piano → spec RED (estendere e2e esistente, NON creare nuovi file 
 ## Registro materiale spostato via da home (per wave future — NON perdere)
 
 Terminal/schema-demo + agentic/IDE split + architecture/infra/RAG → input persona developer/docs. SOC team persona: arricchire con materiale security/compliance vero. MCP DCR → cluster security. Demo MFA/RBAC/GPU-meters NON esistono — frame limitati al dimostrabile; se servono, wave dedicata alle demo.
+
+### iter-8 exec GREEN (2026-12-11) — PIVOT: screenshots+parallax annullati per mandato utente, spazio riempito con link demo live
+
+- verdict utente verbatim: "annulla solo la parte con gli screen … riempiamo quello spazio con qualcosa di utile altrimenti lascia stare" — gli screenshot croppavano esattamente dove viveva l'evidenza (sidebar/timeline ai bordi) e il pan mostrava fette parziali: strutturalmente incompatibili con screenshot-prova.
+- risposta alla domanda utente "la home rappresenta l'intento originale pre-immagini?": SÌ per architettura copy ratificata (tesi/vp-6/aiNative/gdpr/security/D-slim), con 3 gap onesti: (1) SVOLTA iter-4a "prodotto in vista" irrisolta dal copy — il fill onesto è il Virtual Tour interattivo; (2) F5-trust/F6-CTA/F7-quickstart mai affrontati; (3) nulla in produzione — tutto in preview scaffolding, ratifica ×6 mai avvenuta.
+- implementazione: storySection = 5 claim-card compatte in grid (chip/title/text + "See it live in the tour →"), link `/[lang]/demo/<slug>/` (ai → hub demo, nessuna demo chat end-user esiste — onestà ledgerata); zero img/parallax/script; artefatti morti rimossi (5 png + capture-story-frames.mjs).
+- spec riscritte sul nuovo contratto: vitest probe demo-links/zero-parallax; e2e 8 test end-user (ordine temi, link risolvono 200, zero screenshot/parallax/script, no voids, leggibilità, tesi gradient, scroll mai catturato, no overflow/console-error).
+- risultato: **e2e 8/8 GREEN + vitest 34/34 GREEN** in sessione; prova del 9 screenshot browser reale `temp/proof9/iter8-story.png` — tesi gradient + 5 card compatte, zero vuoti.
