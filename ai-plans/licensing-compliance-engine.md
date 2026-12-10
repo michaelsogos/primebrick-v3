@@ -1315,3 +1315,42 @@ File: `tools/__tests__/licensing-assertions.test.ts` — contratti end-user:
 | implementation | ✅ | self-license.ts nuovo: deriveSelfLicense con validazione SPDX strict, template-anchor matching curated (MIT/Apache/ISC/BSD-2/BSD-3, copyright holder escluso), matrice combinazioni B1 completa; engine: input selfLicenseState/Detail + manifest keys condizionali + notices "Brick self-license declaration"; cli: derivation auto all'importer quando no flag, clean-MIT→legacy-pass-nothing, flag override |
 | GREEN in-sessione | ✅ | spec 15/15 primo colpo; licensing 7 suite 92/92; zero errori tsc licensing |
 | prova del 9 | ✅ | (1) byte-identity 5 artifact zero diff — retrocompat invariante con derivation ATTIVA (nostri repo derivano clean MIT → legacy path); (2) probe reale npm-ui: undeclared (file rimosso) → exit 0 scan non blocked 235 packages + selfLicenseState undeclared + detail evidence-shaped + nessuna chiave selfLicense; garbage file → invalid-declaration unparseable; mismatch MIT-file/Apache-pkg → invalid con entrambi i lati nominati; LicenseRef commerciale → declared, selfLicense in manifest, notices truthful "licensed under LicenseRef-Commercial-Probe-1.0", chiavi stato assenti. Nota onestà: probe commerciale lesse chiave verdict sbagliata (`verdict` vs `policyVerdict` serializzato) — contratto conditional coperto da spec compatibility 13/13; restore verificato clean |
+
+---
+
+## TURN J4 — TIC COMPLETA + design execution-ready (2026-12-10, PROCEED — census fatto, esecuzione rimandata per contesto sessione)
+
+### DOC RECEIPTS J4 (doc:line, census empirico letto in sessione)
+- `sdk/src/service/service-lifecycle-subjects.ts:59-118` — ServiceRegisterPayload extends ServiceHeartbeatPayload; campi snake_case opzionali (`capabilities?`, `schemas?`, `code_source?`) — il precedente di estensione payload È ESATTO: campo opzionale documentato, persistito dal BE, refreshed a ogni registrazione
+- `sdk/src/service/service-registrar.ts:145-167` — payload costruito in register() da this.config — il punto di iniezione è ServiceRegistrarConfig + create-microservice options plumbing
+- `sdk/src/microservice/create-microservice.ts:415` — boot chain NATS connect → service register → HTTP; il manifest è leggibile prima del register
+- `be/src/controllers/nats-sub/service-lifecycle-subscriber.ts:47-56` — handler register: validazione required fields, ack {registered} — mai blocking per campi opzionali assenti
+- `be/src/modules/system/service-registry.service.ts` — entity service_registry con Project.field per colonna (pkg_name, capabilities precedente esatto per una nuova colonna jsonb)
+- piano B2 (ratificato): payload `licensing: {self_license, state, deps_total, deps_violations, deps_asserted, obligations_count}`, stati compliant/compliant-with-obligations/violations/undeclared/invalid-declaration, MAI blocking
+
+### TIC evidence — finding chiave
+- **F-J4-1 il manifest È l'evidenza, boot lo legge e basta**: la scansione è pack-time; la presenza stessa di licensing-manifest.json implica gate passato a pack-time. Boot NON riscansiona — legge il file e computa il summary. Manifest assente → nessun campo licensing nel payload (servizio pre-compliance o brick non scansionato — visibile al BE come assenza).
+- **F-J4-2 derivazione stato dal manifest** (deterministica): selfLicenseState presente → quello stato (`undeclared`/`invalid-declaration`); altrimenti `compliant-with-obligations` se qualche package porta policyVerdict conditional o obligations oltre notice/license-text; altrimenti `compliant`. `violations` non derivabile da un manifest esistente (gate fail = no artifacts) — resto dello stato per future re-scan lane, spec lo pinna come assente-non-mentitore.
+- **F-J4-3 deps_asserted** = count resolution==='assertion'; obligations_count = count packages con obligations non-empty.
+
+### Design execution-ready (TOC J4 splittato come J2 — J4a sdk / J4b BE)
+**J4a — sdk payload side** (prossimo TOC):
+1. `service-lifecycle-subjects.ts`: `LicensingSummary` interface + campo opzionale `licensing?: LicensingSummary` su ServiceRegisterPayload (extends heartbeat? NO — solo register: lo stato licensing cambia a deploy, non a heartbeat — heartbeat lo omette, precedente endpoints)
+2. `service-registrar.ts`: config `licensing?: LicensingSummary` pass-through nel payload
+3. `create-microservice.ts`: boot legge `licensing-manifest.json` da cwd (process.cwd(), documentato); assente/illeggibile → undefined silenzioso (mai blocking); presente → compute summary (funzione pura `summarizeLicensingManifest` in nuovo `src/service/licensing-summary.ts` — testabile in-memory)
+4. spec RED `src/service/__tests__/licensing-summary.test.ts`: summary computation tutti gli stati + payload integration (registrar include licensing quando configurato, omette quando assente)
+5. retrocompat: servizi senza manifest → payload byte-identico a oggi (pin spec)
+
+**J4b — BE ingestion** (TOC dopo J4a):
+1. colonna `licensing` jsonb nullable su system.service_registry — patch dal-pg nuova (mai edit shipped)
+2. subscriber: persist come capabilities (precedente esatto riga entity) — refresh a ogni register
+3. spec/prova: register reale di un servizio us-v3 → query PG mostra la colonna popolata
+
+**Prova del 9 J4 completa = J6-early**: servizio us-v3 reale bootato → payload intercettato/BE row ispezionata. J4a prova intermedia onesta: boot reale con manifest sintetico controllato, payload catturato a livello NATS prima dell'ack.
+
+### Execution ledger
+| step | stato | evidenza |
+|---|---|---|
+| TIC census+design | ✅ questo row | receipts sopra, split ratificato per contesto — esecuzione prossima sessione |
+| J4a spec RED → GREEN → prova | ⏳ | |
+| J4b BE ingestion | ⏳ | |
