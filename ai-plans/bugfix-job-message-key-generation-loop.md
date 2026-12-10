@@ -2123,3 +2123,47 @@ Wrapper a turni ratificato dall'utente. Spec `job-trigger-run-as-editorial.spec.
 `primebrick-v3-ui@d4fc20b` su `feature/tables-dictionary-icon`: prop `disabledReasonField`+`isDisabledReasonTranslated` (coppia gemella di descriptionField), rendering hint `text-xs italic text-muted-foreground` sotto label/badge nei tre branch (badge/default wrap in flex-col solo se reason presente — retrocompat byte-level quando assente; detailed riga aggiuntiva). svelte-check 0/0, vitest 120/120. Pushato.
 
 **Turno 3**: FE wiring — threading prop chain EntityFormSurface→EntityFormField→FormFieldDispatcher (`disabledBadgeReasons` mappa value→reason), disabledToggle su run_as combo, reason i18n keys nel raw options, patch job.translations x7 + firma MANIFEST. Chiavi copy ratificate: `system`/`originator` IT+EN verbatim nella sezione design sopra.
+
+## 2026-12-10 — reason-tooltip TOC COMPLETATO (turni 2+3+4) — feature shippata
+
+### Esito: GREEN 5/5 + prova del 9 visuale — debito reason CHIUSO
+
+**Turno 3 (FE wiring + i18n) e turno 4 (GREEN + p9) eseguiti in questa sessione.**
+
+#### Implementazione FE (commit `3600edb2` su `feature/nav-virtual-groups-red-specs`)
+- `EntityFormSurface`: mappa `disabledBadgeReasons` per run_as → chiavi i18n
+  `job.entities.job_trigger.status.{system,originator}_disabled_reason`
+- `EntityFormField`/`FormFieldDispatcher`: threading prop gemello di
+  `disabledBadgeValues`; merge reason nel raw badge option (`disabled_reason`
+  custom field, normalization intoccata come da design); `disabledToggle`
+  abilitato sul combo run_as → partizione eye-CTA attiva
+- **TRAP documentata**: la prop testid di ComboSelect è dash-named
+  `"data-testid"` (destrutturata con rename nel package ui) — passare
+  `dataTestId` la inghiotte silenziosamente e l'eye-CTA resta irraggiungibile
+  in e2e. Fix: `data-testid={`entity-form-field-${column.key}`}`.
+
+#### Patch i18n (commit us-v3 `25d7b45`)
+- `20261210000000_i18n_run_as_disabled_reasons_x7.sql` — 14 INSERT idempotenti
+  (2 chiavi × 7 lingue), copy IT/EN ratificata verbatim, altre 5 derivate;
+  MANIFEST ri-firmato dev-micha-3 (54 patch); applicata live via `pnpm db:migrate`
+  (1 applied, 0 failed).
+
+#### Evidenza GREEN in sessione
+- `job-trigger-run-as-editorial.spec.ts` — **5/5 passed** sullo stack live:
+  IC-1 attribute+behavior+reason, coercive flip, reason hint system
+  (testo visibile, mai hover), reason hint originator, IC-2 pin.
+- `svelte-check` 0 errori/0 warning, check-stringify clean.
+- **Prova del 9 visuale**: screenshot `test-results/p9-reason-hints.png` —
+  eye-CTA rivela System/User Event greyed con la riga hint statica corsiva
+  sotto il badge, Trigger Owner pulito. Identico allo sketch ASCII ratificato.
+
+#### Commit chain feature completa
+| repo | commit | contenuto |
+|---|---|---|
+| ui | `d4fc20b` | combo-select `disabledReasonField`+`isDisabledReasonTranslated`, rendering display-agnostic |
+| fe | spec RED (turno 1) | contratti end-user + fix vacuous-green IC-2 |
+| fe | `3600edb2` | wiring chain + eye-CTA + testid |
+| us-v3 | `25d7b45` | patch i18n x7 firmata+applicata |
+
+Debt row 41/42: la parte "reason surfacing" è CHIUSA. Restano nel piano solo
+i debiti preesistenti non correlati (row 20 closeout, IC-3 payload-map).
