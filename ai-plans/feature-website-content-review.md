@@ -360,3 +360,15 @@ RED 2/2 → chip numerate rimosse (bordo card accent-colored per-card), gradient
 
 ### input security-cluster (2026-12-10, da utente)
 Sessione parallela in corso su **RFC 9700** (OAuth 2.0 Security BCP) + **MCP con fix PKCE**. Materiale proof-of-work per il cluster security della home (dove era già riservato MCP DCR): il claim security diventa "stiamo implementando le best practice correnti", evidence-oriented. Collocazione esatta nel copy → decisione utente pendente.
+
+### iter-6 receipts+design (2026-12-10) — fix qualità visiva storytelling + e2e
+- verdict utente: sezione screenshot insufficiente — immagini piccole/illeggibili, vuoti neri, ritmo debole; richiesta e2e test che pinnino il risultato END-USER visivo, non solo presence-probe HTML
+- design ratificato-per-proposta (utente delega): frame centrati stacked stile product-page — claim centrato sopra, screenshot dominante max-w-4xl (~896px) sotto; niente alternanza che crea vuoti; parallax continuo invariato
+- e2e: `@playwright/test` devDep pinned — contratto misurato sul rendering reale: img width≥800px su 1440 viewport, tesi con gradient computed, scroll continuità, no overflow orizzontale, zero console errors
+
+### iter-6 execution (2026-12-10) — redesign visivo + e2e — ✅ pushed
+- RED onesto e2e 2 failed/3 passed → redesign centered-stacked (claim centrato sopra, screenshot max-w-4xl dominante ~896px, niente alternanza-vuoti) → GREEN e2e 5/5 + vitest 34/34 in sessione
+- nuova infrastruttura persistente: `@playwright/test@1.64.1` devDep pinned + `playwright.config.ts` + `specs/e2e/preview-storytelling.e2e.ts` — contratto END-USER misurato sul rendering: img width≥800px, tesi gradient computed, voids≤220px, scroll sempre advancing+drift parallax su frame visibile, no overflow orizzontale, zero console errors. I presence-probe HTTP non vedevano il layout — lezione permanente: il visual va pinnato e2e
+- attenzione flake: eseguire e2e a dev-server stabilizzato dopo rigenerazione (vite cold-transform può servire stato parziale)
+- prova del 9: screenshot frame table ispezionato — prodotto leggibile (righe/filtri/badge), claim centrato sopra, ritmo continuo
+- residuo noto minore: mini-pill scura in basso dentro shell.png/table.png (tour caption non nascosta del tutto) — da pulire in iterazione futura se il resto regge
