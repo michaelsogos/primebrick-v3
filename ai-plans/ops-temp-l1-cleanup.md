@@ -42,8 +42,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-10 15:34 CET | `node ai-plans/artifacts/temp-cleanup-l1-verify.mjs` | ✅ GREEN | `TEMP_CLEANUP_L1_GREEN`; exit 0; all targets absent; all 7 preservation invariants present; AI cache >2.5 GiB; FE 200, BE 200, job-handler 401, CRM 401 | measure end-user disk outcome |
 | 2026-12-10 15:34 CET | preservation probe | ✅ GREEN | `Service Worker` allocated bytes **3,758,957,056** = **3584.82 MiB**; `mt-probe/probe.mjs`, `lighthouse/auth-audit.mts`, `temp/dev`, `temp/logs` all exist | measure end-user disk outcome |
 | 2026-12-10 15:34 CET | `Get-PSDrive D` before/after | ✅ end-user proof | `FreeBytesAfter=79885914112`; delta **+2,274,996,224 bytes** = **+2169.61 MiB** = **+2.119 GiB**; exact target bytes 2168.54 MiB, residual measurement noise only +1.07 MiB | update ledger and commit |
+| 2026-12-10 15:37 CET | git commit + push | ✅ pushed | evidence commit `6e1fa4a` (`plan(ops): temp L1 cleanup evidence and verification artifact`) pushed to `origin/feature/nav-virtual-groups-red-specs`; unrelated `pnpm-workspace.yaml` left uncommitted | close task table |
 
-## Status: 🟠 WIP — Plan date: 2026-12-10 14:36 UTC / 15:36 CET
+## Status: 🟢 DONE — Plan date: 2026-12-10 14:38 UTC / 15:38 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -51,7 +52,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Write persistent verification artifact `ai-plans/artifacts/temp-cleanup-l1-verify.mjs` and run it RED before deletion | ✅ done | 2026-12-10 | RED verified in-session: exit 1, 13/13 targets present, 2168.54 MiB |
 | 3 | Delete only L1 conservative targets: `lighthouse/profile`, `mt-probe/node_modules`, enumerated regenerable Edge caches | ✅ done | 2026-12-10 | 13/13 targets deleted; exact allocated bytes removed 2168.54 MiB; preservation invariants intact |
 | 4 | Run verification artifact GREEN and prove real outcome: exact bytes removed + live stack HTTP responses + preserved AI cache | ✅ done | 2026-12-10 | GREEN exit 0; free space +2.119 GiB; FE 200, BE 200, job-handler/CRM auth-wall 401; Service Worker 3584.82 MiB preserved |
-| 5 | Update this ledger/task table, commit only this plan + verification artifact, push workspace branch | ⏳ partial | — | ledger updated; commit/push pending; pre-existing unrelated dirty files must not be committed |
+| 5 | Update this ledger/task table, commit only this plan + verification artifact, push workspace branch | ✅ done | 2026-12-10 | evidence commit `6e1fa4a` pushed; closure ledger update committed/pushed next; unrelated `pnpm-workspace.yaml` left uncommitted |
 
 ---
 
@@ -95,3 +96,9 @@ These must still exist after cleanup:
 2. **Secondary directional proof:** `Get-PSDrive D` free bytes immediately before/after deletion. This delta may understate the cleanup because unrelated writes continue during deletion.
 
 No `node_modules` pnpm-hardlink cleanup, no lucide cleanup, no `deploy-out`, no whole `pw-edge-profile`, no `Service Worker` deletion are in scope.
+
+---
+
+## Final verdict
+
+L1 closed successfully on 2026-12-10: **2168.54 MiB allocated target bytes deleted**, measured end-user free-space increase **+2.119 GiB** on `D:`. The persistent verification artifact is GREEN in-session; the live dev stack still answers as before; the transformers Service Worker cache remains preserved at **3584.82 MiB**. No residual L1 work remains. Future optional cleanup decisions (AI model cache, lucide scratch clones, pnpm store pruning, `deploy-out`) are explicitly out of scope and require separate user approval.
