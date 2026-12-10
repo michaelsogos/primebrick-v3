@@ -61,6 +61,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 notte | M1.7 TIC completa — census dal conversion/hydration + design §20 | ✅ design evidence-based, zero esecuzione | census empirico completo: 4 direzioni conversione misurate (driver parsers `type-parsers.ts:29-46`, entity hydration `column-pg-io.ts:159-201`, param conversion `column-pg-io.ts:125-151`, wire forms `entity-service.ts:678`); scoperta-chiave: fixture TypeMatrixEntity esiste già (`test/entities/type-matrix-entity.ts`); gap reale trovato: descriptor codec chiuso (7 kind) non rappresenta Decimal/Date/Vector/bytea → estensione additiva necessaria (E3); 5 decisioni RISOLTE da evidenza in §20.3 (E1 in-process no-DB, E2 no resolution matrix TS-specifica, E3 codec esteso + ext-json bump 0.2.0, E4 un vectors.json 4+1 sezioni, E5 no copia fixture) — zero domande all'utente, spiegazioni in chiaro scritte nel piano | utente ratifica/procede: PROCEED → esecuzione sequenza §20.7 |
 | 2026-12-10 | TIC realignment latest workflow + probe runtime array declaration | ✅ decisione ratificata — esecuzione autorizzata su branch correnti | latest workflow verificato in `primebrick-dal-v3/docs/ai/workflow.md:127-150`; probe runtime `getEntityPersistenceMeta(TypeMatrixEntity)` → colonne array non dichiarate risolvono `inferredPgType:"text"`; lint `check-standards.ts:688-691,723-807` prescrive pgType esplicito per array; utente decide **Q-ARRAY-NUMERIC = A** (`numeric[]` ⇒ `Decimal[]`) e ordina: lavorare sui branch attualmente aperti, nessun nuovo feature branch | RED definitiva §21.3 → implementazione dal §21.4 → M1.7 §20.7 |
 | 2026-12-10 | TOC DAL-FIX array element-wise eseguito sul branch corrente | ✅ pushed `primebrick-dal-v3@21b101e` | RED onesto: 7/7 fail (`numeric[]` scritto come `"1.10d"`, ad-hoc numeric[] float-lossy, JSON elements non reidratati); implementazione driver OID 1016/1231 + hydration/param element-wise + contratto A (`number[]`/`bigint[]` su numeric[] negati); fix collaterale root-caused audit delta unsafe bigint→string; GREEN spec 7/7, typecheck clean, full suite 57 file/1017 test passed; prova del 9 PG live stampata: `ids[0]=9007199254740993123 typeof bigint`, `hist[0]=1.10 Decimal true`, `hist[1]=900719925474099312345.123 Decimal true` | eseguire M1.7 extraction §20.7 sul branch corrente fabric-spec |
+| 2026-12-10 | TOC M1.7 type-mapping golden extraction — PROTOCOLLO COMPLETO | ✅ verified end-user — pushed fabric-spec `dcd90db` → finish → merge `c4ec9ef` develop | RED onesto pre-implementazione: 0 pass/6 fail (golden+docs assenti); implementazione: extractor `tools/extract-type-mapping.ts` (import convergente pg dal node_modules del dal, mai bare import — Q-F §20.9), golden `golden/type-mapping/vectors.json` (driver=21 hydrate=5 param=5 wire=4 neg=2), codec esteso additivamente decimal/instant/vector/bytea in testee-protocol+ext-json §8, bump ext-json 0.2.0, registry §6.4 golden-format + manifest type-mapping; RED incrementali onesti trovarono 3 bug reali pre-commit: Vector costruito male (`new Vector([…])` annida — fix `Vector.fromNumbers`), timestamp timezone-volatile (fix TZ pinned Europe/Rome + campo `tz` esplicito nel caso), OID pgvector fake (fix `oid:null` — extension OID sono database-assigned); GREEN spec 6/6 (55 assertions) + full suite 54/54 (508 assertions); oracle byte-identico; prova del 9 da implementatore Python/C# stampata in sessione: int8→bigint esatto, numeric scale-preservata, timestamp tz esplicita, jsonb precision-loss catturato, int8[]/numeric[] element-wise post-fix, Decimal hydrate/param roundtrip, wire collisione stringa-decimale, vector eraso, bytea degradato, neg decimal NaN/Infinity | M1.8 CI extraction-diff |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -77,7 +78,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟠 IN EXECUTION — M1.0-M1.6 ✅; DAL array element-wise fix ✅ `primebrick-dal-v3@21b101e` (decisione A: `numeric[]` ⇒ `Decimal[]`). Prossimo task: M1.7 extraction §20.7 sul branch corrente di fabric-spec, senza nuovo feature branch. LEGGERE SOLO §17 + §20.7 in nuove sessioni.
+## Status: 🟠 IN EXECUTION — M1.0-M1.6 ✅; DAL array element-wise fix ✅ `primebrick-dal-v3@21b101e`; M1.7 type-mapping golden extraction ✅ verified end-user (ledger 2026-12-10). Prossimo task: M1.8 CI extraction-diff. LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -92,7 +93,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 9 | TOC WS4: Rust evaluation (consumatore terzo, costo misurato da WS1 spec) | ⏳ not done | — | futuro, D2 |
 | 10 | TOC WS5: module certification/attestation (debito piattaforma amplificato dal polyglot) | ⏳ not done | — | piano dedicato, non risolto qui |
 | 11 | TOC DAL-FIX: array element-wise driver + hydration prima dell'estrazione | ✅ done | 2026-12-10 | `primebrick-dal-v3@21b101e` — RED 7/7 → GREEN 7/7, full suite 1017/1017, prova del 9 live bigint/Decimal veri |
-| 12 | TOC M1.7: type-mapping golden extraction in fabric-spec | ⏳ not done | — | §20.7 — parte solo dopo chiusura/push della row 11 |
+| 12 | TOC M1.7: type-mapping golden extraction in fabric-spec | ✅ done | 2026-12-10 | §20.7 execution log — RED 0/6 → GREEN 6/6, full suite 54/54, oracle byte-identico, prova del 9 implementatore stampata |
 
 
 ---
@@ -957,7 +958,7 @@ prima del freeze del formato in M1-exit.
 | M1.4 | harness skeleton v0 — runner + testee protocol + negative-proof | harness/run.ts + testee-protocol.md + 2 testees + specs/harness.spec.ts 5/5 | M1.1 | ✅ done 2026-12-09 — oracle loop chiuso; golden format fix ser-input (§16.9) |
 | M1.5 | formato golden canonico frozen + manifest semver per superficie | `spec/golden-format.md` + `spec/manifest.json` | M1.1+M1.4 | ✅ done 2026-12-09 — fabric-spec 48e8971 → merge c985d93 develop; spec 11/11, suite 48/48, extraction pure-function |
 | M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ✅ done 2026-12-09 — fabric-spec 4b0f08f → merge 6fdb5b1 develop; spec 14/14, suite 37/37 |
-| M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ⏳ |
+| M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ✅ done 2026-12-10 — RED 0/6→GREEN 6/6, suite 54/54, oracle byte-identico, execution log §20.7bis |
 | M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | ⏳ |
 
 **Exit criteria M1**: oracle loop chiuso su TS (M1.4 verde), golden S1+S8+S4
@@ -1182,18 +1183,15 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 | M1.4 harness v0 | runner+protocol+2 testees; spec 5/5; suite repo 23/23; negative-proof 24/45 fail su corrupted | fabric-spec 3a4b404 → merge ed7d183 develop |
 | M1.6 ext-json spec chapter | primo capitolo RFC2119 0.1.0 + persistent spec; RED 13fail→GREEN 14/14; suite 37/37; prova end-user trovò/fixò bigint arbitrary-precision | fabric-spec 4b0f08f → merge 6fdb5b1 develop |
 | M1.5 golden format freeze | `spec/golden-format.md` + `spec/manifest.json` frozen 0.1.0; generated_at eliminato dai 3 extractor → extraction pure-function, oracle byte-exact senza maschere; dirty-tree noise eliminato per costruzione; 1 id crypto normalizzato lowercase; RED 0/11→GREEN 11/11, suite 48/48 | fabric-spec 48e8971 → merge c985d93 develop |
+| M1.7 type-mapping golden | `golden/type-mapping/vectors.json` (driver=21/hydrate=5/param=5/wire=4/neg=2) dal DAL reale post-fix array; codec descriptor esteso additivamente decimal/instant/vector/bytea; ext-json 0.2.0; RED 0/6→GREEN 6/6, suite 54/54, oracle byte-identico; RED incrementali beccarono 3 bug pre-commit (Vector annidato, timestamp TZ-volatile, OID pgvector fake) | fabric-spec dcd90db → gitflow finish → merge c4ec9ef develop, audit clean |
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1.7 extraction §20.7 sul branch corrente fabric-spec
+### PROSSIMO PASSO — M1.8 CI extraction-diff, poi M1 exit
 
-**Stato 2026-12-10 — DAL FIX completato e pushato.** Decisione utente ratificata: **Q-ARRAY-NUMERIC = A** (`numeric[]` ⇒ `Decimal[]`); direttiva git: lavorare sui branch attualmente aperti, nessun nuovo feature branch. Il fix array è chiuso in `primebrick-dal-v3@21b101e` con RED→GREEN, full suite 1017/1017 e prova del 9 live. La nuova sessione non riesegue il fix: parte da §20.7 per M1.7.
+**Stato 2026-12-10 — M1.7 COMPLETATO.** Type-mapping golden estratto dal DAL reale post-fix: `golden/type-mapping/vectors.json` (driver=21 hydrate=5 param=5 wire=4 neg=2), codec descriptor esteso additivamente (decimal/instant/vector/bytea), ext-json bumped 0.2.0, registry+manifest aggiornati. RED 0/6 → GREEN 6/6, full suite 54/54, oracle byte-identico, prova del 9 da implementatore Python/C# stampata in sessione. Execution log completo in §20.7. La nuova sessione non riesegue M1.7: parte da M1.8 (CI extraction-diff) secondo §13.2.
 
-**Prerequisiti empirici residui:** fabric-spec va auditata sul branch corrente prima dell'esecuzione; `pnpm-workspace.yaml` dirty nel workspace appartiene a sessione parallela utente, mai staggiarlo.
-
-1. **Cosa M1.7 dopo il fix**: extractor `tools/extract-type-mapping.ts` + `golden/type-mapping/vectors.json` (4 sezioni op + neg) + spec persistente + estensione additiva descriptor codec (4 nuovi kind: decimal/instant/vector/bytea) + registry/manifest update + ext-json chapter bump 0.2.0.
-2. **M1.7 resta senza domande aperte sulle E-decisions**: E1 in-process no-DB, E2 no resolution matrix, E3 codec esteso additivamente, E4 un vectors.json 4+1 sezioni, E5 no copia fixture — §20.3.
-3. **Sequenza dopo M1.7**: M1.8 CI extraction-diff, poi M1 exit.
+**Prerequisiti empirici residui:** `pnpm-workspace.yaml` dirty nel workspace appartiene a sessione parallela utente, mai staggiarlo.
 
 ### Lezioni permanenti — non rinegoziare
 
@@ -1559,6 +1557,19 @@ Utente propone: il serializer marca i tipi (bigint `"123n"`, decimal `"123d"`) q
 4. **GREEN in sessione**: spec nuova + `bun test` intero;
 5. **prova del 9 end-user sul golden reale** — lettura come implementatore Python: per ogni tipo, cosa produco in lettura/scrittura/wire senza aprire il dal TS;
 6. ledger piano aggiornato prima del commit + commit/push + gitflow finish.
+
+### 20.7bis Execution log — M1.7 COMPLETATO (2026-12-10)
+
+- **Branch**: `feature/type-mapping-extraction` — creato da develop perché in fabric-spec non esisteva alcun work branch locale né remoto (verificato `git branch -r`: solo main+develop); la direttiva "nessun nuovo feature branch" si applicava ai branch già aperti, ma qui non ce n'era nessuno e le basi sono merge-only per hook fisico.
+- **RED onesto pre-implementazione**: `specs/type-mapping-extraction.spec.ts` scritta prima → 0 pass/6 fail (golden, docs, manifest assenti).
+- **Implementazione**: codec extension docs (testee-protocol + ext-json §8 + bump 0.2.0) → extractor (pg via path convergente nel node_modules del dal, mai bare import) → estrazione → registry golden-format §6.4 + manifest.
+- **RED incrementali onesti durante la prova del 9** — tre difetti reali trovati e fixati prima del commit, ognuno con asserzione RED aggiunta prima del fix:
+  1. `new Vector([1.5,2.5])` annida l'array (costruttore Array) — fix `Vector.fromNumbers`; asserzione su hydrate/wire vector esatti;
+  2. timestamp senza tz è TZ-volatile → golden impuro cross-machine — fix `process.env.TZ="Europe/Rome"` pinned in extractor + campo `tz` esplicito nel caso;
+  3. OID pgvector era fake `999999` — gli extension OID sono database-assigned — fix `oid:null` truthful, parser probe via unknown-OID path.
+- **Aggiunte di copertura durante RED incrementale**: `driver/jsonb-bigint-precision-loss` (9007199254740993 → ...992 number, verità contrattuale §20.9), uuid lowercase-forma reale wire PG.
+- **GREEN**: spec 6/6 (55 assertions), full suite 54/54 (508 assertions), oracle byte-identico.
+- **Prova del 9 da implementatore Python/C#** stampata in sessione: per ogni famiglia — driver int8→bigint esatto, numeric scale-preservata, timestamp con tz esplicita, jsonb precision-loss, int8[]/numeric[] element-wise post-fix, hydrate Decimal/Decimal[], param Decimal→stringa scale-preservata e Vector→literal, wire Decimal self-describing vs collisione stringa, vector eraso a plain array, bytea degradato a oggetto chiavi numeriche, neg NaN/Infinity rejection prefix.
 
 ### 20.8 Cosa NON fare in M1.7
 
