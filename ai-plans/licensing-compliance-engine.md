@@ -1094,3 +1094,68 @@ Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uni
 **Prova del 9**: (1) probe emnapi senza overlay → `pnpm generate:licenses` sdk passa con `resolution:'registry'` in licensing-manifest.json; (2) overlay rotto in probe → generazione rifiuta con violation chiara; (3) output errore evidence-shaped leggibile. Poi rigenera i 5 lib e ri-verifica npm spec 10/10.
 **Commit**: path-scoped; MAI staggiare `docs/dev-guide/_extracted/api.json`+`api-reference.mdx` (foreign) né workspace `pnpm-workspace.yaml`/altri piani foreign. Trailer Devin standard.
 **Dopo Turn A**: PART J sequence — J1 policy parametrica+matrice B3 (design nel piano, ratificato) → J2 boundary first-party+assertion lane → J3 LICENSE parsing → pilota us-v3-as-brick → J4/J5/J6. Decisions D-B* chiuse in PART J round 2.
+
+---
+
+## TURN J1 — policy parametrica + compatibility matrix (2026-12-10 — PROCEED ratificato: "la tabella è sensata, proviamo il POC")
+
+### Ratifiche utente 2026-12-10 pre-TOC
+
+- matrice B3 contenuto: ✅ "la tabella è sensata" — tabella PART J round 2 approvata così com'è
+- sequenza POC: ✅ "proviamo il POC" — J1 → catena verso pilota, residual Turn 8/9/10 non bloccanti
+
+### DOC RECEIPTS J1 (doc:line, prima di agire)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-v3-sdk/docs/ai/workflow.md:127-150` | TIC verification mandatory; TOC = trascrizione; anomalia → STOP; ogni TOC finisce con E2E definitivo end-user | questo turno segue il wrapper letteralmente |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:224-229` | gate MIT-hardcoded: strong-copyleft → violation "forbidden in PrimeBrick distribution" | il punto esatto sostituito/esteso dalla matrice parametrica |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:230-232` | unknown family → violation fail-closed | resta fail-closed in entrambe le colonne della matrice, invariato |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:111-116` | obligationsFor: weak-copyleft→+source-direction, lgpl→+relinking-notice | obligations per-family già esistenti — la matrice le riusa, mai duplica |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:55-62` | EngineInput shape — nessun selfLicense oggi | extension point: `selfLicense?: string` opzionale |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:301-305` | notices claim "PrimeBrick is MIT-licensed open source" | in policy mode il claim deve adattarsi alla self-license — un artifact commerciale non può mentire |
+| `primebrick-v3-sdk/tools/licensing/cli.ts:80-87` | composizione runEngine nel cli | `--self-license` flag pass-through per la prova del 9 |
+| piano PART J:973-986 | matrice B3 ratificata: righe dep-family, colonne brick-self-license, celle allowed/conditional/forbidden/fail-closed | contenuto trascritto 1:1 in `compatibility-matrix.ts` — mai inference |
+
+### TIC evidence — census comportamento attuale (zero assunzioni, verificato in sessione)
+
+- **E-J1-1**: il gate strong-copyleft (`engine.ts:224`) è l'UNICO punto policy-dipendente del motore; weak-copyleft/lgpl/font passano già con obligations — cioè il comportamento attuale È la colonna oss-permissive della matrice. Retrocompat = colonna MIT byte-identica per costruzione.
+- **E-J1-2**: `obligationsFor` è family-driven e indipendente dalla policy — la matrice non cambia le obligations, cambia il VERDICT (allowed/conditional/forbidden) e la visibilità.
+- **E-J1-3**: cli.ts compone `runEngine` senza self-license — il flag è un pass-through meccanico, zero architettura nuova.
+- **E-J1-4**: npm-ui contiene `lightningcss-*` MPL-2.0 (weak-copyleft) — è l'artifact reale perfetto per la prova del 9 commerciale: la colonna commerciale lo rende `conditional` visibile, la colonna MIT lo rende `allowed`, differenza end-user misurabile nel manifest.
+
+### Design decisioni meccaniche (agente-delegated, stessa natura di Turn A shape — non product-level)
+
+- **D-J1-1 surface**: `EngineInput.selfLicense?: string`. ASSENTE = modalità legacy byte-identica (messaggi violation verbatim attuali, zero campi nuovi nel manifest). PRESENTE = policy mode: manifest top-level `selfLicense`, per-package `policyVerdict: 'allowed'|'conditional'`, violation matrix-flavored.
+- **D-J1-2 colonna mapping**: self-license `LicenseRef-*` → colonna commercial; classify(selfLicense)='permissive' → colonna oss-permissive; qualunque altra self-license (es. GPL come self) → violation construction fail-closed "no curated matrix column — extend deliberately, never infer".
+- **D-J1-3 unknown family**: resta fail-closed in entrambe le colonne, messaggio invariato — non è una cella della matrice, è il gate preesistente.
+- **D-J1-4 conditional ≠ blocking**: passa la generazione, verdict visibile nel manifest — la trasparenza è l'incentivo (B2 ratificato), il blocco è solo per forbidden/unknown.
+
+### Spec design J1 (RED prima di implementazione — end-user visible)
+
+File: `primebrick-v3-sdk/tools/__tests__/licensing-compatibility.test.ts`. Contratti:
+
+1. **retrocompat default**: engine SENZA selfLicense, dep GPL → violation verbatim "forbidden in PrimeBrick distribution"; manifest JSON non contiene chiavi `selfLicense` né `policyVerdict`
+2. **retrocompat obligations**: senza selfLicense, MPL passa con source-direction, LGPL con relinking-notice — invariato
+3. **commercial+permissive**: selfLicense `LicenseRef-Commercial-Acme-1.0` + dep MIT → ok, manifest top-level `selfLicense`, package `policyVerdict:'allowed'`
+4. **commercial+weak-copyleft**: MPL-2.0 → PASSA con `policyVerdict:'conditional'` + obligation source-direction
+5. **commercial+lgpl**: LGPL-3.0-only → PASSA conditional + relinking-notice
+6. **commercial+font**: OFL-1.1 → PASSA conditional
+7. **commercial+strong-copyleft**: GPL-3.0-only → violation evidence-shaped che nomina self-license + matrice + forbidden; ok=false
+8. **commercial+unknown**: license id ignota → fail-closed violation (unknown invariato)
+9. **explicit MIT self-license**: colonna oss-permissive — MPL `policyVerdict:'allowed'` (NON conditional: la conditionalità è della colonna commerciale), GPL forbidden matrix-flavored
+10. **self-license fuori matrice**: `GPL-3.0-only` come self → violation construction "no curated compatibility-matrix column", mai inference
+11. **notices truthfulness**: policy mode commerciale → notices NON contengono "PrimeBrick is MIT-licensed", contengono la self-license id
+
+**Baseline RED attesa**: test 1-2 passano (comportamento preesistente), test 3-11 falliscono → ~9 failed / 2 passed. Misurata empiricamente, se diversa → STOP anomalia.
+
+### Prova del 9 J1 (end-user, stack reale)
+
+1. **retrocompat byte-identica**: rigenera i 5 artifact set con cli default → `git diff` ZERO su tutti i manifest/notices/sbom (prova più forte possibile: comportamento attuale invariato a livello di byte)
+2. **probe commerciale reale**: `bun tools/licensing/cli.ts --self-license LicenseRef-Commercial-Probe-1.0` su npm-ui (closure reale, lightningcss MPL dentro) → manifest letto: lightningcss `policyVerdict:'conditional'` + source-direction, deps MIT `allowed`, top-level selfLicense visibile
+3. **probe forbidden**: stessa corsa con un pacchetto GPL iniettato nel lockfile effimero → violation matrix-flavored evidence-shaped, no artifacts written
+
+### Execution ledger J1
+| step | result | evidence |
+|---|---|---|
+| receipts+design+ratifiche | ✅ questo row | sezione scritta pre-azione, matrice ratificata utente verbatim |
