@@ -118,3 +118,41 @@ indicata. Ogni wave è self-contained: census → findings → ratifica → fix 
 3. **Latenza fix**: incrementale e organizzato a turni — findings della wave → ratifica batch → fix nella wave successiva o stessa se banale.
 
 → Status: PROCEED wave 0 autorizzabile al prossimo turno: census estrazione meccanica inventario contenuti → poi wave 1 audit home.
+
+---
+
+## WAVE 0 — census inventario contenuti (turno 2026-12-09/10)
+
+### Doc receipts (letti prima di agire)
+| doc:line | cosa dice | come applico |
+|---|---|---|
+| website `.devin/rules/workflow.md` (in context) | spec RED prima di implementazione, tests-are-deliverables persistenti, prova del 9 end-user | spec persistente `content-inventory.spec.ts` RED prima dello script; nessuno script throwaway |
+| website `.devin/rules/temp-files.md` | temp solo in d:\git\primebrick\temp, preferire operazioni in-memory | lo script di estrazione è deliverable persistente in `scripts/`, NON temp |
+| website `.devin/rules/dev-server.md` | riusare dev server 4321 esistente | estrazione via fetch su localhost:4321 in uso |
+| R4 plan decisioni utente 2026-12-09 | tutte le superfici tic-toc a turni; lens consumer fuori da investors; fix incrementali | wave 0 = census; stop a fine turno con evidenza |
+
+### Design wave 0 (evidence-based)
+- Macchina esistente riusata: `specs/support/html-text.mjs extractVisibleText` — la stessa dei golden R3, provata.
+- Inventario = frammenti di testo visibile EN renderizzati LIVE per rotta — ciò che il consumer legge, non i sorgenti copy. 16 rotte: `/en/`, `/en/investors/`, `/en/contact/`, `/en/thank-you/`, `/en/use-cases/`, 6 personas, `/en/demo/` + 4 demo pages.
+- Output: `specs/content-inventory/en.json` committed — working set dell'audit.
+- Contratto persistente: l'inventario è funzione pura del copy — la spec ri-estrae live e confronta (coerenza inventario↔rendering sempre vera; le fix wave rigenerano).
+- Prova del 9: spot-check browser — frammenti inventario vs rendering visivo reale home/persona/investors.
+
+### Wave 0 execution outcome (2026-12-09/10) — CLOSED ✅
+
+| step | esito | evidenza |
+|---|---|---|
+| receipts | ✅ scritti prima di agire | sezione sopra |
+| RED | ✅ 4/4 fail pre-estrazione | vitest run in sessione |
+| implementazione | ✅ `scripts/extract-content-inventory.mjs` persistente + `specs/content-inventory/en.json` | INVENTORY_OK, 16/16 rotte 200 |
+| GREEN | ✅ spec 4/4 in sessione; suite completa 317 passed / 8 skipped | vitest in sessione |
+| prova del 9 | ✅ browser reale /en/: 3/4 frammenti campione visibili first-paint; 4° (`Describe, approve, ship.`) presente nel DOM ma in pannello collapsed (rectW 0) — extraction cattura TUTTO il copy SSR incluso interaction-gated, corretto per l'audit; nota: `&rarr;` entity non decodata in extractVisibleText (condiviso con golden R3 — non toccare, cosmetico) | playwright eval in sessione |
+
+**Census numerico (working set audit):** home 630 · investors 151 · contact 80 · thank-you 566(!!) · use-cases hub 112 · personas 188-238 · demo hub 92 · demo entity-list-table 625 · demo exports 406 · demo shell 228 · demo versions 263 — TOTALE ~4400 frammenti.
+
+**Osservazioni di superficie già visibili (non ancora finding audit):**
+1. `/en/thank-you/` 566 frammenti — anomalo per una pagina di ringraziamento: molto più grande di investors (151). Candidato EMPHASIS/MISSING investigation in wave dedicata.
+2. demo entity-list-table 625 / exports 406 — gran parte è mock data di righe, non copy marketing: le wave demo devono filtrare copy chrome vs data noise.
+3. home 630 — superficie più grande del sito, wave 1 la più pesante.
+
+**Prossimo turno = wave 1**: audit home `/en/` con lens consumer (founder/CTO/developer) — findings P0/P1/P2 con file:line, presentati per ratifica batch prima di qualsiasi fix.
