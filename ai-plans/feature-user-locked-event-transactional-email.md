@@ -227,3 +227,27 @@ Handlebars supporta i **partials** nativamente (`Handlebars.registerPartial` + `
 ### Schema dati design — la "dichiarazione di sezioni"
 
 Direzione (da raffinare in S-A): `email_template_sections` entity (code, section_kind: header|content|footer, language_iso, mjml_source, variables jsonb meta) + `email_templates` che passa da blob monolitico a `{ header: "<code>", content: "<code>", footer: "<code>" }` — declarative composition. Seed migration: i 6 template esistenti vanno ri-spezzati in sezioni (content) + header/footer shared x1 — prima applicazione reale del riuso. Strict validation a SAVE time (write path enforcement — il partial malformed non entra mai nel DB) OLTRE che a render time.
+
+---
+
+## ⚠️ RETRACTION TIC round 4 P4 + round 5: mjml 5.x FUNZIONA — il bug era nel mio probe (2026-12-10, correzione utente verificata empiricamente)
+
+**La mia conclusione "mjml 5.x è rotto, pin 4.16.1" era FALSA — artefatto metodologico.** L'utente ha corretto: mjml 5 è breaking change vera (uscita 2026-04-16) — `mjml2html` è diventata **async**, ESM puro, mj-include disabilitato di default per CVE-2025-67898, Node 20+ required. Il mio probe chiamava la API v5 in stile v4 (sync, `.errors.length` su una Promise) — il TypeError era nel MIO codice di test, non in mjml. Errore mio, ledgerato come lezione: **probeare una major upgrade richiede di leggere prima il changelog/migration-notes della major — la doc-first rule vale anche per le dipendenze candidate**.
+
+### Re-probe corretto (temp/mjml-probe2, ESM + await — evidenza definitiva)
+
+| test | Node 24 | Bun 26.3.0 (RUNTIME PRODUZIONE emailsender) |
+|---|---|---|
+| v5.4.1 correct usage full pipeline (handlebars-first → strict → html+txt) | ✅ errors:0, var/escape/conditional/partial tutti corretti | ✅ identico |
+| malformed doc strict | ✅ ValidationError con linea+regola precisa | ✅ identico |
+
+### PIN FINALE verificato (sostituisce il pin errato di round 4)
+
+- **`mjml@5.4.1`** — linea maintained, strict validation corretta in entrambe le direzioni, async nativa (il render path email-service è già async — zero attrito)
+- **`@types/mjml@5.4.2`** — mjml 5 non bundlea types propri; DefinitelyTyped allineato alla linea 5.x (modified 2026-10-27)
+- **`html-to-text@9.0.5`** — output verificato pulito
+- vincoli v5 ledgerati per TOC: await obbligatorio; mj-include ignorato di default (irrilevante — la composition H/C/F è concat manuale, mai include; posture CVE un plus); Node 20+/Bun ok.
+
+### Nota processuale onesta
+
+La sequenza di questa TIC è esattamente il workflow che funziona: probe empirico → conclusione errata per difetto metodologico → correzione utente → **re-probe empirico corretto** → verità stabile pinata. La fiducia non è mai stata la fonte: la fonte finale è il re-probe, che avrebbe confermato o smentito entrambi. Ha confermato l'utente.
