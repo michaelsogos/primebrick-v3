@@ -1538,3 +1538,27 @@ Errore processuale mio: avevo scritto "da verificare in TOC" — violazione del 
 - **S-A spec RED** (contratto end-user/operatore): (1) login user-inesistente vs password-errata → response byte-identiche 401 AUTH_FAILED; (2) stessa cosa locked → uniforme (non più distinguishable); (3) welcome verify/send-otp/verify-otp/complete failures → 422 RFC7807 unico internal_code per endpoint, nessuna distinzione status/body/code tra failure mode; (4) **R-OBS probe**: ogni failure produce riga auth_events con `failure_reason` dettaglio vero mentre la response resta uniforme — la spec interroga il DB e prova ENTRAMBI i lati del contratto; (5) webauthn signin/begin utente ignoto → uniforme.
 - **S-B BE**: uniformare construction errori (login/webauthn/welcome), audit writes welcome su auth_events (+ event_type vocabulary extension + patch DB se serve colonna/index — verificato: nessuna colonna nuova serve, solo vocabulary), FE mapper branch account_locked rimosso.
 - **S-D prova del 9**: probe curl byte-compare + full welcome flow browser + query auth_events visibile all'operatore.
+
+---
+
+## Ledger — 2026-12-10 — R18 uniforming EXECUTED (row 18 GREEN)
+
+**Spec RED → GREEN in sessione.** `auth-uniform-responses.spec.ts` — 9/9 verdi:
+login byte-uniform (wrong-pass vs nonexistent vs locked), welcome verify/send-otp/verify-otp/complete
+byte-uniform 422 per endpoint, webauthn begin fake publicKey options, R-OBS audit pinning entrambi i lati.
+
+**Implementazione BE** (tutto su `feature/nav-virtual-groups-red-specs`):
+- `casdoorAuthError` — mai più verbatim Casdoor sul wire: 401 `AUTH_FAILED`/"Invalid credentials" costante (incl. lockout, per S4 ratificato). Il parsing resta solo nel piano audit.
+- `invitation.service.ts` — helper `failUniform`: audit write con ragione vera stabile (token_not_found/invitation_expired/otp_mismatch/...) poi throw uniforme 422; 4 endpoint × tutti i failure mode; requestCtx threadato dalle route.
+- `webauthn.service.ts` — embedded-error Casdoor → fake publicKey options benformate (challenge/id random per-run — indistinguibilità strutturale È il contratto) + sentinel session → finish fallisce uniforme senza toccare Casdoor; audit `webauthn_begin:` con msg vero.
+- `auth-events` vocabulary +4 eventi welcome_*_failed.
+
+**FE**: mapper — `AUTH_FAILED` nella whitelist camouflage (branch `account_locked` rimosso: morto per costruzione); welcome complete usa chiave i18n invece del detail inglese costante. PasskeyButton invariato (shape `{publicKey}` già corretta).
+
+**Migration baselines recaptured** sul nuovo contratto (welcome + credentialed) — diff isolato ai soli cambi intenzionali + normalizer esteso per challenge/id random. DRIFT PREESISTENTE non-R18 osservato: probe login_malformed JSON-parse shape cambiata a monte (factory RFC7807) — pinned in baseline, non investigato (fuori scope).
+
+**Prova del 9**: curl byte-compare login ghost-vs-admin BYTE-IDENTICAL; auth_events mostra `the user does not exist` vs `password or code is incorrect` — esattamente la vista SIEM ratificata; browser login → "Nome utente o password non validi" localizzato per utente inesistente.
+
+**Deferito consapevolmente**: copy refinement x7 lingue (guida recovery "riprova o richiedi un nuovo codice") — richiede la macchina traduzioni DB, agganciato alla sessione email/branding (piano feature-user-locked-event-transactional-email).
+
+Fixture lesson learned: i fixture DB devono mintare uuid v7 (DAL entity guard) — randomUUID v4 fallisce i write path.
