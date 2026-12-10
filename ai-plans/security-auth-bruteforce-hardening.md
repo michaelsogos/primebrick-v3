@@ -1701,3 +1701,54 @@ Zero-residue verificato dopo il run: `public.mcp_oauth_clients` rows attacker-co
 - `pnpm check:standards` → fallimento aggregato preesistente su vecchi test (`auth-uniform-responses`, `oauth-migration`, `oauth-success-path`); il nuovo file `oauth-authorization-security.spec.ts` non compare tra le violazioni dopo conversione a `extJsonParse/extJsonStringify`.
 - Spec live → RED documentata sopra; wrong-verifier pin GREEN.
 - Cleanup runtime → verificato empiricamente come sopra.
+
+### TOC row 19 — canonical implementation design (2026-12-10, before implementation edits)
+
+Decisioni tecniche evidence-based, senza workaround:
+
+1. **Store transazionale fail-closed in Redis** — Redis è già infrastruttura mandataria del BE e del traffic enforcement; chiavi `primebrick:mcp_oauth_tx:*` con TTL 10 minuti. Se Redis non è disponibile la authorize/consent/callback/token authorization-code fallisce `server_error`/4xx controllato, mai fallback in memoria o stateless.
+2. **Due identificatori distinti** — `transaction_id` esposto alla sola consent UI; `casdoor_state` random separato, mai esposto alla UI e usato solo nella redirect Casdoor. Lo state che torna al callback è quindi non forgiabile e non ricostruibile dal client.
+3. **Transazione server-side** — contiene `mcp_client_id`, `client_redirect_uri` exact-matched, `client_state`, scope, `code_challenge` S256 obbligatorio, stato consenso, soggetto consentito, expiry. `code` mai persistito raw: solo SHA-256 hash in una chiave indice monouso.
+4. **Consent endpoint autenticato** — `POST /api/v1/auth/mcp-oauth-consent` con `Permission.AUTHENTICATED_USER`; body `{transaction_id, decision}`. Approve marca il consenso server-side e lega il subject interno/idp; deny consuma la transazione e restituisce la redirect `access_denied` costruita server-side. Il flag query `consent_approved` è ignorato come prova.
+5. **Continuation authorize** — `/mcp/oauth/authorize?transaction_id=...` carica la transazione e procede a Casdoor solo se approved; una fresh authorize senza consenso va sempre alla consent UI.
+6. **Callback monouso** — l'indice `casdoor_state` è consumato atomicamente con Redis `GETDEL`; foreign state ⇒ `invalid_request` 4xx. Solo dopo lookup valido il code hash viene associato alla transazione e il browser viene rediretto al client registrato.
+7. **Token redemption monouso e bound** — `code_hash` consumato atomicamente con `GETDEL`; prima dell'upstream exchange si verificano client_id, redirect_uri exact, presenza verifier, hash S256 verifier=challenge, consenso approved. Dopo l'exchange il subject del JWT Casdoor deve coincidere col subject che ha consentito; mismatch ⇒ nessun token al client.
+8. **FE consent** — la pagina mostra client/scope usando `transaction_id` e chiama l'endpoint autenticato; non costruisce più `consent_approved=true` come prova.
+9. **Regressioni** — `oauth-success-path.spec.ts` viene adattata alla stessa user path reale (login BE probe → authorize fresh → consent POST → continuation → Casdoor code → callback → token); `oauth-migration.spec.ts` viene emendata solo dove il vecchio golden era la vulnerabilità ora chiusa, con la deviazione ledgered qui.
+
+### TOC row 19 — implementation verdict GREEN (2026-12-10)
+
+Implementazione completata e pushata sul branch corrente:
+
+- BE `ebe2763` — `feat(security): close MCP OAuth attacker-crafted transaction chain`
+- FE `d7e28a87` — `feat(security): move MCP consent approval behind authenticated transaction`
+
+#### Meccanismo implementato
+
+- `src/modules/mcp/oauth/oauth-transaction.service.ts` — store Redis fail-closed, TTL 10 minuti, transaction_id/casdoor_state separati e random, consent subject binding, code conservato solo come SHA-256 hash, consumo atomico `GETDEL` per state callback e code redemption.
+- `src/controllers/http/mcp/oauth-public.routes.ts` — PKCE S256 obbligatorio; exact client redirect binding; authorize fresh sempre consent; continuation solo se approved; callback solo state server-side non consumato; token solo con `redirect_uri`+`code_verifier`, binding client/redirect/verifier/consent, e subject JWT uguale al subject che ha approvato.
+- `POST /api/v1/auth/mcp-oauth-consent` — endpoint autenticato `AUTHENTICATED_USER`; approve registra il consenso e il subject, deny consuma la transazione e costruisce server-side la redirect `access_denied`.
+- FE `/mcp/consent` — non riceve più redirect_uri/state/PKCE; usa solo `transaction_id`+display metadata e chiama l'endpoint autenticato.
+- Docs aggiornate: BE `docs/dev-guide/mcp.mdx`, BE `docs/dev-guide/oauth-dcr.mdx`, FE `docs/dev-guide/authentication.mdx`.
+
+#### Evidenza empirica finale sul live stack
+
+| verifica | esito |
+|---|---|
+| `oauth-authorization-security.spec.ts` | **GREEN 5/5** — no-PKCE 400; consent flag resta in consent; foreign state callback 400 senza redirect; attacker-chain token 400 `invalid_grant`; wrong verifier 400; no-PKCE con/senza verifier spurio 400; consent anonimo 401/403 |
+| `oauth-success-path.spec.ts` | **GREEN 1/1** — login BE probe reale → fresh authorize → consent POST autenticato → continuation → Casdoor code reale → callback → token 200 → replay rifiutato → refresh 200 ruotato; JWT subject probe user |
+| `oauth-migration.spec.ts` | **GREEN 30/30 + 1 skipped capture** — golden legacy ancora byte-identico dove non vulnerabile; contract 9 emendato esplicitamente per i sei probe che cristallizzavano il comportamento insicuro |
+| `pnpm exec tsc --noEmit` BE | GREEN |
+| `pnpm run check` FE | GREEN — svelte-check 0 errori/0 warning; check-stringify clean; svelte-autofixer clean |
+| zero-residue DCR probe | `public.mcp_oauth_clients` probe/attacker rows = 0 dopo i run |
+
+`pnpm check:standards` resta non-verde per violazioni ext-json preesistenti aggregate in spec legacy (`auth-uniform-responses`, `oauth-migration`, `oauth-success-path`); la nuova security spec è pulita e le nuove righe aggiunte in success-path usano `extJsonStringify`. Non è stato fatto cleanup indiscriminato di file preesistenti fuori scope.
+
+#### Note di contratto deliberatamente modificate
+
+- `consent_approved=true` non è più una prova e non bypassa mai `/mcp/consent`.
+- `state` callback non è più JSON client-controlled né una fonte di redirect.
+- Authorization code redemption richiede sempre `redirect_uri` e `code_verifier` bound alla transazione.
+- Il primo tentativo di redemption consuma il code anche se verifier/client/redirect sono errati: fail-closed single-use semantics.
+
+Debito 4 può essere considerato chiuso sul fianco dimostrato. Restano fuori scope i debiti sospesi già censiti (reason-tooltip, row 20, USER_LOCKED) e la eventuale hardening futura dei refresh token contro theft/reuse cross-client, non parte dell'attack chain misurata qui.
