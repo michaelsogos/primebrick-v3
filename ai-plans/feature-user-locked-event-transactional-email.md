@@ -132,3 +132,24 @@ Brevo → inbox utente — mail client-perfect, mailto pseudonimo cliccabile
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+## TIC round 2 — probe empirici sessione 2026-12-10 tardi (ownership trasferita a questa sessione per decisione utente)
+
+Verifica preliminare: il piano PORTA GIÀ il TIC-mandate aggiornato nel TURN PROTOCOL (template post-direttiva) — workflow aggiornato confermato in loco.
+
+| domanda checkabile | verdetto | evidenza |
+|---|---|---|
+| pipeline rendering MJML esiste? | **NO — scope gap reale** | `rg mjml` su emailsender/src → UN solo hit: la colonna in email_template_entity.ts. Nessun render step mjml→html, nessuna dependency d'uso. I seed usano body_html grezzo. "Branded client-perfect MJML" richiede di COSTRUIRE il render step (mjml compile a seed-time o render-time) — scope maggiore di quanto il piano stimasse, decisione utente richiesta: mjml render-time injection footer (D-F1a) presuppone un motore che oggi non esiste |
+| shape events declaration per il BE | ✅ pattern chiuso | `ModuleEventsDecl` da @primebrick/sdk, `{ emits: [{ subject }] }` — emailsender/src/events-declaration.ts è il precedente esatto; il BE dichiarerà `auth.user.locked` (se ratificato D-N1) nella sua prima declaration identica in forma |
+| Redis disponibile in BE auth per dedupe? | ✅ sì | sdk-auth-ports.ts + webauthn.service.ts + user.service.ts + config-entries.service.ts usano già il client Redis nel modulo auth — dedupe D-DED1(a) fattibile senza nuova infra |
+| queue-group precedent per listener | ✅ confermato | email-send.ts:36 `subscribeToEmailSendRequests` con `{ queue: "emailsender" }` — il listener USER_LOCKED seguirà lo stesso pattern; webhook-subscriber.ts:57 mostra anche la lane JetStream durable (non applicabile: evento interno core NATS, non webhook) |
+
+Domande checkabili residue: NESSUNA nota — il resto sono decisioni utente (D-N1/D-L1/D-DED1/D-L2/D-C1/D-F1/D-REL1/copy) più la NUOVA decisione emersa: **D-MJML — costruire il render pipeline MJML è scope obbligatorio della slice S-D oppure la prima mail locked parte in body_html branded-manuale?** Raccomandazione: mjml render-time è il valore "finalmente E2E di prodotto" che l'utente ha chiesto — ma va ratificato il costo.
+
+### Stato ownership (2026-12-10)
+
+- R18 implementazione (uniforming auth) → altra sessione, questo piano non la tocca.
+- Questo piano + future-email-pull-ticketing-kanban → ownership questa linea di sessione.
+- Prossimo gate: ratifica utente delle decisioni D-* + D-MJML → poi S-A spec RED col wrapper.
