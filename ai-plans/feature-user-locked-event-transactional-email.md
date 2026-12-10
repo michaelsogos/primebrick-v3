@@ -350,3 +350,25 @@ D-SEC1/D-TXT/D-L2 impattano R2 (schema) e R3 (wiring) — il motore puro è indi
 **NUOVA DECISIONE APERTA — D-WF1**: chiudere il buco unclosed-tag richiede un pre-check XML well-formedness proprio con tradeoff falsi positivi (void elements `<mj-divider>` senza self-close slash: mjml li accetta, uno scanner strict li rifiuterebbe — serve lista void o parser tollerante). Opzioni: (a) scanner tag-balance proprio con whitelist void — enforcement vero, ~50 righe, costo falsi positivi su edge case authoring; (b) accettare il rischio documentato — il designer visuale (piano designer) renderà il contenuto in preview live quindi l'autore VEDE la perdita; (c) ibrido: scanner solo sul path manuale, mai su output designer. Raccomandazione: (b)+(c) — il designer preview è la mitigazione vera, scanner opportunistico sul save manuale. **Utente decide.**
 
 Nota installazione: unmet peer warning cssnano@^8 vs found 7.1.9 da htmlnano (minify chain) — irrilevante, minify non usato. R1 chiuso. Prossimo: R2 schema sezioni — richiede D-SEC1/D-TXT/D-L2.
+
+---
+
+## RATIFICHE UTENTE DEFINITIVE 2026-12-10 (verbatim — MAI RIAPRIRE, MAI RICHIEDERE)
+
+### D-SEC1 — CHIUSA. Modello utente (corregge e migliora opzione A):
+> "il template è di fatto il content a cui viene associato un header e un footer [...] se li mettiamo come colonne di tabella non sono riutilizzabili, quindi serve il set templates per HEADER e per FOOTER e quello CONTENT non sono altro che assemblatori che referenziano H e F [...] si esistono ma solo sul type CONTENT"
+
+Schema ratificato:
+- `email_templates` (evoluta) = il CONTENT vive QUI: `content_mjml` rimpiazza body_html/body_text; refs `header_section_code` + `footer_section_code` esistono SOLO qui (mai sulle sezioni)
+- `email_template_sections` (nuova) = SOLO frammenti riusabili kind header|footer: `code, language_iso, kind, mjml_source`
+- il content non è MAI esternalizzato perché non è mai riusato — ogni mail ha il suo corpo
+- delega utente "ref lazy o no vedi tu" → RISOLTA: **lazy, risolta a render time** (l'unico modo in cui il riuso propaga davvero: edit footer condiviso → tutte le mail lo ereditano senza re-save); enforcement a scrittura: refs devono esistere e validare o il template non entra nel DB; kind-error impossibile per costruzione (tabella sezioni contiene solo H/F)
+
+### D-TXT — MAI STATA UNA DOMANDA APERTA. Ritirata come errore processuale dell'agente.
+L'utente aveva GIÀ deciso quando ha pinnato `html-to-text` nelle librerie (msg ratifiche MJML punto 5). La versione testo è AUTO-GENERATA dalla pipeline — come già implementato e verificato in R1. Dettaglio meccanico agente-delegated: colonna opzionale `text_override` nullable sul template (costo zero, valvola per controllo fine futuro, mai obbligatoria). Violazione processuale registrata: richiedere una decisione già ratificata è un difetto grave — il piano era la fonte e andava riletto, non ri-domandato. Seconda occorrenza dello stesso errore: pattern da non ripetere MAI.
+
+### D-L2 — CHIUSA: **B** (verbatim utente: "B, B")
+Catena di risoluzione lingua: lingua utente → **org-default da config_entries** → en-US ultima spiaggia hardcoded. La lingua di casa è proprietà del tenant, non costante globale.
+
+### Stato decisioni per R2: ZERO APERTE — design completo, esecuzione in wrapper
+Residui aperti ma NON bloccanti R2: D-WF1 (well-formedness pre-check — orthogonal), D-I18N scope matrice (impatta seeds contenuto, non schema), D-N1/D-L1/D-DED1/D-C1/D-REL1/copy x7/D-LOGO (impattano la slice mail locked, non il substrato R2).
