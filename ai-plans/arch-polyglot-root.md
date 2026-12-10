@@ -1872,7 +1872,7 @@ Testee nativi py/cs per crypto/codec restano M3+ (DR-3) — M2 chiude il lato TS
 (1) seal vectors non dichiarano  come input (embedded nel wire, mai catturato);
 (2) neg cases portano solo l'error code — il wire tampered e le keys di risoluzione non esistono nel golden, il runner non può rigenerarli. Fix governato: extractor emette input completi (generation per seal; wire+keys per neg) + re-extraction + golden-format additive update. Legale: contenuto superficie evolve via re-extraction con review, formato v1 intatto.
 
-**Op design (testee-protocol additive)**: →key_hex; →wire (contrazione deterministica fixed-iv documentata — la parte implementation-under-test è primitive+envelope assembly); →plaintext o rejection. Round-trip: runner guida open su ogni seal vector. Neg: open con keys-map fedele ({} unknown-gen, wrong-key mappata).
+**Op design (testee-protocol additive)**: `derive{partA,partB,generation}`→key_hex; `seal{key_hex,iv_hex,generation,plaintext}`→wire (contrazione deterministica fixed-iv documentata — la parte implementation-under-test è primitive+envelope assembly); `open{wire,keys{gen:hex}}`→plaintext o rejection. Round-trip: runner guida open su ogni seal vector. Neg: open con keys-map fedele ({} unknown-gen, wrong-key mappata).
 
 **RED spec design** — specs/harness-crypto.spec.ts, end-user implementer: (1) TS testee exits 0, 16/16 pass (derive3+seal5+open5+neg3); (2) hard cases pass (gen-100-same-partb, bigint-payload, unicode, tampered); (3) corrupted testee FAIL visibile; (4) replayability contract: ogni seal/neg vector porta input completi.
 
