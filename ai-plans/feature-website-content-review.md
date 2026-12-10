@@ -302,3 +302,23 @@ Regole: preview = scaffolding usa-e-getta, copy inline EN+IT, MAI in translation
 
 **Lezioni probe (già ledgerate, ri-confermate):** mai probe su testo chrome nav ("Agentic Development" è nel mega menu — probe body-specifici); apostrofo tipografico U+2019 nel copy vs ASCII nei probe.
 **Nota copy:** gli escape `\u2019` producono l'apostrofo tipografico — valido dentro stringhe single-quote JS senza escape, più corretto tipograficamente.
+
+---
+
+## WAVE 1-FIX iterazione 3 (2026-12-10) — D VINCE come direzione, enrichments richiesti
+
+Verdicti utente: **D è la direzione**. Ma: (1) MOLTO più materiale — le card devono citare **gli articoli di legge che le difendono**; (2) **più colore** — le parti nuove sono meno colorite delle sezioni esistenti.
+
+Design: vp 3→6 card (closed contracts, timezone-per-record, i18n in-product dalla tabella ratificata; MCP DCR riservato al cluster security); gdpr cards con chip citazione legale per card (art. 17, art. 5(1)(c)/(e) GDPR, art. 2220 c.c., CGUE C-484/24, Statuto art.4); colore: accent per-card rotanti + titoli gradient come le sezioni esistenti. Iterazione SU home-d (vincitrice), baseline A/B/C frozen.
+
+### WAVE 1-FIX iterazione 3 ledger (2026-12-10) — ✅ COMPLETATA
+| step | esito |
+|---|---|
+| receipts | ✅ sopra |
+| spec RED | ✅ 3 failed onesti (props/citazioni/colore assenti) |
+| implementazione | ✅ vp 6 card numerate con chip colore per-card (sky/cyan/violet/amber/emerald/rose) + titoli gradient; gdpr 4 card con chip citazione legale in evidenza (Art. 17(3)+2220 c.c. / Art.17+5(1)(c) / Art.5(1)(e) / CJEU C-484/24+Statuto art.4); aiNative accent bar per-card; IT completo |
+| GREEN | ✅ **26/26** in sessione |
+| prova del 9 | ✅ 2 screenshot ispezionati: vp 6 card colorate + gradient title; gdpr citazioni visibili per card |
+| ledger+commit+push | ✅ questo row |
+
+Note: le citazioni sono language-invariant (riferimenti normativi); "Statuto art. 4" IT vs EN — valutare se localizzare la dicitura in fase di mandate ×6. MCP DCR resta riservato a futuro enrichment cluster security (tracciato). Backtick annidati in template astro dentro template literal JS: usare concatenazione stringhe (lezione ledgerata).
