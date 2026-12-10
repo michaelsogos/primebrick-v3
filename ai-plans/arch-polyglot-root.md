@@ -1168,9 +1168,9 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1.7 type-mapping golden dal DAL reale (TIC GIÀ COMPLETA in §20, decisioni GIÀ RISOLTE)
+### PROSSIMO PASSO — (1) DAL FIX array element-wise §21 POI (2) M1.7 extraction §20.7
 
-**Il design M1.7 è già scritto in §20 con census empirico completo e le 5 decisioni sono risolte da evidenza in §20.3 (E1-E5), ognuna con spiegazione in chiaro** — la nuova sessione NON ricostruisce nulla e NON pone domande: dopo PROCEED esegue la sequenza §20.7.
+**Sequenza ratificata**: prima il DAL FIX array element-wise (utente ha scelto opzione (a) il 2026-12-10) — design execution-ready in §21 con meccanismo pg-types root-caused, RED spec design 7 asserzioni, wrapper completo §21.4. POI M1.7 extraction: design §20 completo, decisioni E1-E5 + contributo utente §20.3bis, TIC-close empirico §20.9/§20.11 — la nuova sessione NON ricostruisce nulla e NON pone domande: dopo PROCEED esegue §21.4 poi §20.7.
 
 1. **Cosa**: extractor `tools/extract-type-mapping.ts` + `golden/type-mapping/vectors.json` (4 sezioni op + neg) + spec persistente + estensione additiva descriptor codec (4 nuovi kind: decimal/instant/vector/bytea — gap reale trovato nel census) + registry/manifest update + ext-json chapter bump 0.2.0.
 2. **Nessuna domanda aperta**: E1 extraction in-process no-DB, E2 no resolution matrix, E3 codec esteso additivamente, E4 un vectors.json 4+1 sezioni, E5 no copia fixture — tutte evidence-resolved in §20.3.
@@ -1606,3 +1606,47 @@ Nota correlata minore (informativa, non decisione): Vector si erasa a plain arra
 - (a) **fix dal prima**: lavoro su feature mai usata — costo reale (parser array + hydration element-wise + test), beneficio zero oggi, ma elimina la trappola prima che qualcuno la becchi. Se si sceglie questa, diventa un task separato nel dal repo, M1.7 aspetta;
 - (b) **congelare il comportamento rotto**: sconsigliato in forma pura — il contratto polyglot nascerebbe documentando precision-loss come conformance. Variante accettabile: congelare SOLO gli array che funzionano (text[]/int4[]/float8[]/bool[]/uuid[]) e dichiarare bigint[]/Decimal[] esplicitamente NON CONTRACT nel capitolo;
 - (c) **escludere bigint[]/Decimal[] dal corpus** con nota nel piano; il resto degli array entra regolarmente. La questione hydration element-wise torna debito registrato nel dal da risolvere quando servirà davvero.
+
+---
+
+## 21. M1.7-pre — DAL FIX array element-wise: TIC completa + design esecutivo (2026-12-10 — utente ha ratificato opzione (a): fix dal prima, poi estrazione M1.7)
+
+**Ratifica utente 2026-12-10**: opzione **(a)** — il dal si fixa PRIMA dell'estrazione type-mapping; il golden congelerà il comportamento sano. Il fix vive nel repo `primebrick-dal-v3` col suo wrapper completo; questa sezione è il suo piano execution-ready (zero-rebuild).
+
+### 21.1 Meccanismo root-cause — evidenza dal sorgente pg-types@2.2.0 (TIC chiusa, mai riaprire)
+
+`node_modules/.pnpm/pg-types@2.2.0/node_modules/pg-types/lib/textParsers.js`: i parser array sono **funzioni hardcoded chiuse** — `parseIntegerArray` usa `parseInt` cablato, `parseFloatArray` usa `parseFloat` cablato, `parseBigIntegerArray` rende elementi stringa per costruzione. NON consultano mai il registry `typeParsers` a parse-time: per questo l'override scalare non propaga. MA `index.js:getTypeParser` fa lookup `typeParsers.text[oid]` per QUALUNQUE oid — array inclusi — quindi `setTypeParser(arrayOid, fn)` **funziona** esattamente come per gli scalari. E `pg.types.arrayParser` è export pubblico (`create(source, transform).parse()` — wrapper su postgres-array): il fix non richiede nuove dipendenze. Elementi NULL negli array pg vanno preservati (postgres arrays ammettono NULL).
+
+### 21.2 Fix design — due metà, entrambe evidence-determinate
+
+**Metà 1 — driver (`src/dal/type-parsers.ts`, file da 54 righe già letto integralmente)**: in `ensureTypeParsers()` aggiungere registrazione OID array mirati, specchio esatto del contratto scalare:
+- int8[] (OID 1016) → `arrayParser.create(val, e => e === null ? null : BigInt(e)).parse()` — elementi bigint nativi;
+- numeric[] (OID 1231) → `arrayParser.create(val, e => e).parse()` — elementi stringa lossless, come lo scalare.
+Scope chiuso: text[]/int4[]/float8[]/bool[]/uuid[] sono già corretti (misurato probe); date[] non è tipo matrice (fuori scope onesto).
+
+**Metà 2 — hydration/param (`src/meta/column-pg-io.ts`)**: conversione element-wise in `pgValueToJsValue` per colonne array typed: `Decimal[]` — ogni elemento stringa (driver o wire `"N.Nd"`) → `dec()`; `bigint[]` — elementi da JSON round-trip (number/string) → `BigInt` (da DB arrivano già bigint post-fix metà 1, idempotente). Direzione param `jsValueToPgParam`: array con elementi Decimal → ogni elemento `toPG()` prima della serializzazione array del driver; array di bigint passthrough. Date precise delle righe si leggono in TOC come verifica (le funzioni sono note: righe ~159-201 hydrate, ~125-151 param — receipts §20.1).
+
+### 21.3 RED spec design (dal repo, suite esistente vitest — pattern test/type-matrix.test.ts)
+
+Spec persistente nuova `test/array-element-types.test.ts` — asserzioni end-user (il dev che dichiara colonne array typed):
+1. int8[] roundtrip: scrittura+lettura riga reale su PG live (la suite dal gira su database vero) → elementi `bigint` esatti oltre 2^53, mai stringhe;
+2. numeric[] roundtrip: elementi arrivano stringhe lossless al driver e `Decimal` sulla colonna entity con jsType/annotation decimal — scale preservata (`1.10` resta con lo zero);
+3. numeric[] ad-hoc query (non entity): elementi stringhe lossless — il contratto scalare esteso;
+4. NULL element preservation: array pg con NULL interno roundtripa il null;
+5. write direction: entity con `Decimal[]` persiste correttamente (toPG per elemento, non `[object Object]`);
+6. JSON round-trip (deferred transaction/jsonb path): bigint[]/Decimal[] reidratano element-wise;
+7. regression pin: text[]/int4[]/float8[]/bool[]/uuid[] comportamento invariato byte-per-byte.
+RED atteso: 1/2/3/5/6 falliscono oggi (il gap misurato), 4/7 stato da misurare alla prima run — se 4 fallisce è parte dello stesso difetto.
+
+### 21.4 Wrapper execution (prossima sessione, budget fresco)
+
+1. audit gitflow dal repo, branch `feature/array-element-hydration` da develop aggiornato;
+2. RED spec scritta ed eseguita — cattura failure firmati;
+3. implementazione metà 1 + metà 2;
+4. GREEN spec + **intera suite dal** (type-matrix incluso — regression obbligatoria) + typecheck;
+5. prova del 9 end-user: entity con `ids: bigint[]` e `hist: Decimal[]` scritta e riletta su PG live — i valori stampati sono bigint/Decimal veri con precisione integra, output mostrato in sessione;
+6. ledger + commit + push + gitflow finish; poi aggiornamento questa sezione e sblocco M1.7 estrazione (che riprende da §20.7 — il corpus array entra col comportamento sano).
+
+### 21.5 Nota doc-truth
+
+Fix completato → la frase di `column-types.mdx` "plain DB reads come back correctly typed" diventa vera anche per gli array typed — nessuna modifica doc necessaria. Se durante l'implementazione emerge che la doc descriveva volutamente il limite (improbabile — nessuna menzione trovata), STOP→report anomalia.
