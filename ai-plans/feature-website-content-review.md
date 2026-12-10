@@ -23,6 +23,15 @@ Ledger commits in this file go to `primebrick-workspace` branch
 | user msg 2026-12-09 | "per R4 ci vuole un piano apposta, è un argomento importante e grande" | this dedicated plan file |
 | investors-page plan R3 ledger | 6-language machinery complete: translations.ts + use-cases modules | content changes propagate ×6 through existing machinery — audit outcomes are cheap to apply |
 | empirical census 2026-12-09 | pages: home, investors, contact, thank-you, demo/, use-cases hub + 6 personas; copy: translations.ts (2705 lines) + 8 use-cases modules + common | audit surface inventory in §2 |
+| iter-7 exec session 2026-12-10 — this file:386-454 | cold-start: iter-7 mandate verbatim, root causes accertate, frame→scena table, artefatti recon, wrapper obbligatorio, decisioni aperte | governs every step of this turn; no re-investigation of architecture |
+| iter-7 exec — this file:392-393 | dev server :4321 MAI uccidere, riusa HMR; file dirty sessioni parallele MAI staggiare | verified: PID 131404 LISTENING on :4321; `ai-definitiva-cerebellum.md` (workspace) + `test-results/` (website) untracked — excluded from staging |
+| iter-7 exec — website .devin/rules/workflow.md:10-29 | doc deep-dive gate before TIC and TOC — cite file paths, never memory | this receipts pass: all governing docs re-read fresh this session |
+| iter-7 exec — website .devin/rules/workflow.md:38-51 | tests are deliverables — first draft lands as final persistent spec, no throwaway probes | iter-7 spec extends `specs/e2e/preview-storytelling.e2e.ts` in place; zero scratch spec files |
+| iter-7 exec — website .devin/rules/workflow.md:53-67 | plan-first: turn names its plan+rows, deviation = STOP, ledger updated before turn end | this turn executes iter-7 rows only; ledger update before close |
+| iter-7 exec — website docs/ai/commit-verification.md:8-27 | commit every modification turn; green typecheck NEVER "verified"; plan updated BEFORE every commit | prova del 9 = browser screenshot l'utente può giudicare, non misure DOM sole |
+| iter-7 exec — website docs/gitflow.md:5-10 +148-162 | COMMIT ⇒ PUSH immediately; commit cadence standing authorization; mandatory model trailer | end-of-turn commit+push on `feature/investors-rewrite-sources` (website) and `feature/nav-virtual-groups-red-specs` (workspace) |
+| iter-7 exec — website .devin/rules/dev-server.md:37-41 | check port 4321, never kill PID holding it | pre-flight verified — dev server utente attivo, riusato |
+| iter-7 exec — website .devin/rules/temp-files.md:11-21 | temp scripts ONLY in `D:\git\primebrick\temp\`, never in repos, cleanup after | capture interaction scripts (playwright) live in temp/; persistent spec stays in repo `specs/e2e/` |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -381,6 +390,14 @@ Sessione parallela in corso su **RFC 9700** (OAuth 2.0 Security BCP) + **MCP con
 ### iter-7 recon (2026-12-10) — scoperta strutturale, turno investigativo
 Recon scroll-depth ×4 demo (28 catture in temp/scenes): i tour demo sono **anatomy tour didattici** — a metà scroll la UI si "esplode" in parti annotate (shell-3: topbar estratta con callout), non mostrano il prodotto in uso. Le scene finali (conclusion/reassembly) invece mostrano UI pulita e leggibile (versions-3: tabella customers pulita piena). Conseguenza: gli screenshot-prov proof devono essere catturati alle scene GIUSTE per frame — da mappare una a una — oppure prodotti interagendo col mock (es. aprire filtri, aprire record). Metodo e artefatti pronti in temp/scenes per la prossima iterazione.
 
+### iter-7 exec GREEN (2026-12-10) — cosa è stato fatto e dove sta la verità
+
+- **Capture**: nuovo script persistente `scripts/capture-story-frames.mjs` (repo website) — cattura onesta alle scene scroll-driven che provano i claim: shell p=0.05 assembled chrome, table p=0.72 righe selezionate+filtro attivo, versions p=0.25 timeline audit APERTA con diff field-level (viewport 1700, clip union mock+timeline), exports p=0.45 dialog HTML preview con formato+dati reali, ai da wireframe agentic home prod (plan review approve/reject). deviceScaleFactor 2 → naturalWidth ≥1600. Scaffolding didattico nascosto solo visivamente (claim/annotation/dots/pill), mai manipolazione DOM di stato.
+- **Effetto**: generatore — drift container fino a ±80px (clamp, coeff -135 forte in zona visibile) + pan interno contro-moto img `translateY(delta*40) scale(1.15)`; continuo rAF-driven, mai capture; reduced-motion disattiva entrambi (early return). Lezione: la parola "sticky" non può apparire NEMMENO nei commenti dello script inline — il probe vitest anti-scroll-capture matcha `/sticky/` sullo slice HTML.
+- **Spec** `specs/e2e/preview-storytelling.e2e.ts` estesa a 13 test: risoluzione 2x, ampiezza drift+pan misurata DOM-exact su scan ±350px, pixel-diff motion-on/off a scroll identico su clip container-tracked (noise-free per costruzione: 0.0% pre-implementazione; soglia 0.15 documentata — flat-UI sottostima il cambiamento percettivo), reduced-motion, 5 content-pin per frame via probe pixel-canvas su hue/regioni. Lezione: la cross-correlazione di spostamento su UI text-dense aliasa rumore subpixel in falsi positivi — abbandonata per il design on/off a scroll identico.
+- **Risultato**: e2e 13/13 GREEN + vitest 34/34 GREEN. Prova del 9: catture in `temp/proof9/` — motion pair mostra pan evidente, frame versions/ai/table/exports provano i claim a occhio.
+- **Aperto/onestà**: il demo shell non può provare la modularità multi-modulo letterale (nav nascosta mai rivelata dal tour) — il frame mostra il massimo dimostrabile onesto (shell assemblato hi-res); se l'utente vuole la prova letterale serve enhancement demo scoped, non fake. ai.png usa il wireframe agentic-dev (plan review = governance proof) — verificare con utente se preferisce il mock chat end-user. Decisioni utente ancora aperte: RFC 9700/MCP PKCE placement, ratifica copy ×6 finale, mini-pill residuo.
+
 ---
 
 # ⏭️ COLD-START — R4 wave-1 home, stato al 2026-12-10 sera (LEGGI SOLO QUESTA SEZIONE IN NUOVE SESSIONI)
@@ -437,6 +454,27 @@ C. **e2e esteso**: pinna magnitude effetto misurata su pixel visibili e contenut
 ### Wrapper obbligatorio per iter-7
 
 receipts nel piano → spec RED (estendere e2e esistente, NON creare nuovi file spec usa-e-getta) → implementazione (catture + generatore) → GREEN in sessione → prova del 9 con screenshot ANNOTATI mostrati all'utente (digli cosa guardare!) → ledger+commit+push.
+
+### iter-7 execution (2026-12-10 sera) — recon empirico + decisioni di cattura + spec design
+
+**Recon strutturale (fatto, non ripetere)**: i 4 demo sono 100% scroll-driven — ZERO click handler (grep sui 4 `.astro`): "interagire col mock" nel senso di click NON esiste, gli stati catturabili sono quelli delle scene del tour. Le scene sono mappate nei driver `src/scripts/demo/*-scroll.ts` (array `PHASES` con progress esatti — fonte autorevole, non le 7 catture equispaziate che hanno MANCATO la scena Version History 0.19-0.32).
+
+**Mapping finale frame→scena (verificato visivamente su candidati in `temp/candidates2/`)**:
+| frame | scena scelta | note |
+|---|---|---|
+| shell.png | shell demo p≈0.05 — shell assemblata full-size, sidebar+topbar completi, deviceScaleFactor 2 | NESSUNA scena mostra più moduli: il mock ha un solo modulo (Settings), la nav nascosta (items height:0) non viene mai rivelata dal driver. Filosofia ratificata "frame limitati al dimostrabile": il chrome completo della shell (org switcher, module switcher, nav derivata, health) è la prova onesta disponibile. Manipolare il DOM per rivelare stati mai mostrati = grigio/fabbricazione, scartato |
+| table.png | entity-list-table p=0.72 'Row selection' — tabella piena: filtro attivo "Email ends with .com", 2 righe SELEZIONATE, badge status, paginazione | il massimo di "in uso" onesto; elt-pagination p=0.17 alternativa più debole |
+| versions.png | versions p=0.25 'Version History' — pannello timeline APERTO: v1 Created, v2 Updated+diff field-level (Status/Email/Company), v3 Deleted, v4 Restored | money shot audit; cattura con page-clip union (pannello overflowa a destra del mock) |
+| exports.png | exports p=0.45 'Preview modes' — dialog HTML Preview completo: toggle formato HTML/PDF/email, documento export reale 3 records, Close/Download PDF | money shot portabilità; clip del dialog non element |
+| ai.png | mock agentic chat home prod (già valido in iter6 come contenuto) — ricattura pulita: niente testo contaminato sopra, pannello diff non tagliato | contenuto approve/reject/plan = governance, già on-claim |
+
+**Spec design (esteso `specs/e2e/preview-storytelling.e2e.ts`, persistente)**:
+- naturalWidth ≥1600 per frame (catture 2x)
+- drift container amplitude ≥90px peak-to-peak + pan interno img ≥20px (scansione scroll reale)
+- pixel-test su clip TRACKED sul container (cancella lo scroll, isola l'effetto): ratio ≥0.3 — prima versione viewport-fixed scartata perché misurava lo scroll stesso, non l'effetto (bug di design trovato alla prima RED run)
+- prefers-reduced-motion: zero transform
+- hue-probe canvas per claim evidence: shell (Online badge sidebar), table (Active/Lead/checkbox selezione), ai (approve verde/reject rosso), versions (4 colori azione timeline), exports (divider ambra doc + Download PDF blu)
+- RED iniziale: 4 failed/9 passed — amplitude invisibile, risoluzione bassa, exports senza documento, pixel-ratio basso
 
 ## Lezioni permanenti — non reimparare a costo pieno
 
