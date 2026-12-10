@@ -209,3 +209,24 @@ E rafforzare plan-status:
 5. solo alla fine modificare hook/stop-gate e dimostrare end-to-end il nuovo gate su un task reale.
 
 Questa è TIC/design, non implementazione. Nessun file workflow/template/hook è stato modificato in questo turno.
+
+---
+
+## TURN W1 — TIC/TOC mandate propagation (2026-12-10, PROCEED utente diretto "aggiorna il piano template e il workflow — tutti i repo")
+
+### Doc receipts
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-be-v3/docs/ai/workflow.md:102-125` | sezione "TIC is empirical" esiste ma non ha impedito il fallimento R18 ("da verificare in TOC" scritto nel piano security) | la dottrina va rafforzata, non solo ripetuta — mandate esplicito + divieto verbatim |
+| `primebrick-be-v3/docs/ai/workflow.md:122-125` | "TOC contains zero discovery work" — presente ma debole | rinforzo con sezione dedicata TOC-is-transcription |
+| user directive 2026-12-10 (verbatim) | "tutti i test, o ricerche web, o di codice o altro sono tutti possibili anche per simulazioni fintanto che non fanno modifiche di codice prodotto. ED E' MANDATORIO CHE VENGANO SVOLTI IN FASE TIC, la fase TOC deve solo seguire il piano e se incontra anomalie o drifta si ferma e chiede a me, ma non facciamo in TOC analisi, mai! alla fine di TOC, sempre E2E test definitivo" | testo normativo derivato quasi verbatim |
+| `primebrick-v3-docs/scripts/shared-files-manifest.json` | `.devin/rules/workflow.md` + `docs/ai/workflow.md` mode identical across 8 governed repos | propagation deve essere uniforme; drift check come prova del 9 |
+| branch census 2026-12-10 | 6 repo su feature/nav-virtual-groups-red-specs; ui su feature/tables-dictionary-icon; decimal su feature/licensing-notices | commit path-scoped sul branch corrente di ogni repo (regola one-open-branch), mai toccare dirty foreign |
+
+### Scope
+
+- insert identico della sezione "TIC verification is mandatory — TOC is transcription, never analysis" in `docs/ai/workflow.md` × 8 repo (fe/be/us/sdk/dal/ui/core/decimal), prima di "## Tests are deliverables";
+- `_template.md` workspace: mandate nel TURN PROTOCOL block;
+- spec persistente `primebrick-workspace/scripts/check-tic-toc-mandate.test.mjs` come regression guard;
+- NON scope: riallineare la copia decimal stale o le varianti FE (drift reconciliation = decisione aperta separata); unificare altre sezioni.

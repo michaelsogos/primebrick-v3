@@ -1468,3 +1468,7 @@ Se famiglia A passa a errori non-2xx uniformi, `success_reward:false` diventa **
 ### Slice design (post-ratifica)
 
 S-A: spec RED nuove (contratto uniforme) + migration spec fixtures riscritte sul nuovo contratto — la spec migrazione byte-exact legacy diventa la guardiana del NUOVO contratto, non del legacy. S-B: implementazione BE servizi+rotte. S-C: FE welcome page adeguamento branch + copy i18n. S-D: prova del 9 end-user browser full welcome flow + login failure uniformity probe + docs update (authentication.mdx nuova verità). Ogni slice col wrapper completo.
+
+### R18 addendum — webauthn oracle verification done IN TIC (2026-12-10, self-correction per mandate)
+
+Errore processuale mio: avevo scritto "da verificare in TOC" — violazione del mandate TIC. Verifica eseguita ORA in TIC: `GET /api/webauthn/signin/begin` Casdoor con utente inesistente → `{"status":"error","msg":"The user: acme/xxx doesn't exist"}`; con utente reale → publicKey options completo. **Oracolo CONFERMATO empiricamente**: webauthn/signin/begin distingue utente esistente/non esistente — famiglia B, da uniformare nel fix come login. Zero deferimenti residui in questa TIC.

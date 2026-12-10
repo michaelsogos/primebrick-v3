@@ -8,8 +8,14 @@ Every turn, in this order, NO EXCEPTIONS:
 3. State of the world = VERIFICATION LEDGER, never your memory.
 4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
 5. Output waits ≤30s. Beyond that = anomaly, not "still running".
-6. Before closing: write verdict + ledger + next step into the plan.
-7. Prova del 9: every state claim carries `file:line` — if you cannot
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
 ## DOC RECEIPTS (fill before acting)
