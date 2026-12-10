@@ -194,7 +194,7 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 | 13 | **Surface-2 enforcement** — attivazione enforcement classi `authed`/`internal`/`webhook`: oggi solo auth-public è attiva (Fase 1 ratificata); le altre classi derivano ma passano illimitate con boot-log visibile. Include: calibrazione authed (FE burst duration-not-burst), per-client-key su docs/pack S2S (E7), per-source-key webhook, attivazione+calibrazione microservizi us-v3 all'upgrade SDK | ⏳ not done | — | il debito strutturale più grande — citato in 6 punti del piano ma mai censito in tabella fino al censimento 2026-12-09 |
 | 14 | **E4 tiering overrides** — storage+risoluzione override `client-credentials → tenant → system default`: tabelle tenant-owned (NON config_entries) + resolution nella chain. Oggi esiste solo il system-default per classe | ⏳ not done | — | decisione storage rinviata a Fase-2 TIC per ratifica E4; feature commerciale sellable |
 | 15 | **Ratifica postuma `success_reward:false`** — flag SDK introdotto in Turn 7/S4 per chiudere il kill-shot anti-enumerazione (200 con esito embedded); il ledger Turn 7 dice "ratifica utente postuma richiesta" mai avvenuta | ⏳ not done | — | meccanismo già live e spec-coverato; serve solo ratifica formale — una riga |
-| 16 | **Token success-path live proof** — il proxy Casdoor con authorization_code reale non è mai stato provato end-to-end (richiede login Casdoor vero); trascrizione byte-exact + failure modes golden-verified, ma il percorso felice resta non contrattualizzato | ⏳ not done | — | prova manuale una-tantum con client reale se Casdoor gira in dev; altrimenti accettare come rischio documentato |
+| 16 | **Token success-path live proof** — il proxy Casdoor con authorization_code reale non è mai stato provato end-to-end (richiede login Casdoor vero); trascrizione byte-exact + failure modes golden-verified, ma il percorso felice resta non contrattualizzato | ✅ done | 2026-12-09 | spec persistente `oauth-success-path.spec.ts` GREEN su stack live: code reale → token 200 RFC6749 §5.1, JWT probe-user, replay rifiutato, refresh ruotato — vedi § TURN R16 |
 | 17 | **Valori numerici classi authed/internal/webhook** — i budget delle classi deferred non esistono nemmeno come righe config seeded: quando Surface-2 si attiva servono valori ratificati (calibrazione FE burst per authed) | ⏳ not done | — | parte del lavoro Surface-2, censito separatamente perché è decisione numerica utente |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
@@ -1352,3 +1352,57 @@ RED atteso: tutte falliscono (sezione assente, riga stale presente). Prova del 9
 | spec GREEN | ✅ 4/4 in sessione | node --test run 2 |
 | prova del 9 | ✅ lettura della pagina finale rendering-shaped: sezione coerente, tono dev-guide inglese, nessun gergo wire; security-note corretta legittima | sed output in sessione |
 | ledger+commit | ✅ questo row + task table row 12 → done | commit BE + workspace del turno |
+
+---
+
+## TURN R16 — row 16 token success-path live proof, spec-mode (2026-12-09 — direttiva utente "a modo spec test, leggi la doc, workflow alla lettera")
+
+### Doc receipts (letti PRIMA di agire)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-be-v3/docs/ai/workflow.md:120` | spec definitiva dalla prima scrittura, canonica, mai throwaway | spec persistente `src/controllers/http/__tests__/oauth-success-path.spec.ts` |
+| `primebrick-be-v3/docs/ai/workflow.md:127-139` | tests are deliverables; esplorazione dentro la spec finale mentre la si sviluppa | l'unknown del login programmatico Casdoor si scopre dentro la spec, non in probe usa-e-getta |
+| `primebrick-be-v3/docs/ai/workflow.md:180-191` | prova del 9 end-user sul sistema reale; anomalia → STOP | la spec gira contro lo stack live :3001 + Casdoor reale :8000 |
+| `primebrick-be-v3/docs/ai/commit-verification.md:8-27` | piano aggiornato prima del commit; runtime verification | ledger + commit path-scoped a fine turno |
+| `primebrick-be-v3/docs/ai/casdoor-integration.md:10-24` | due coppie di credenziali: `idp_*` machine API built-in, `oidc_*` grant su acme — mai mischiare | minting utente effimero via `idp_client_*`; il flusso authorize usa oidc dell'app |
+| `primebrick-be-v3/docs/ai/casdoor-integration.md:26-34` | membership ruolo in `role.users`, non `user.roles`; mai creare ruoli | l'utente effimero va in `acme/administrators` via addUserToRole pattern |
+| `oauth-migration.spec.ts:1-31` (harness commento) | LIVE-STACK spec :3001, skip-cleanly, live-stack-lock, dogfooding DCR register/delete, Redis cleanup discipline | stesso harness shape — la nuova spec è sorella, stessa disciplina |
+| `test-users.ts:1-12` (FE e2e helper) | utenti effimeri random-password minted via machine client, teardown delete; MAI admin dev bootstrap | la spec minta `probe_r16_*` effimero e lo cancella in teardown |
+| `oauth-public.routes.ts` authorize/callback/token handlers | chain: authorize → (consent_approved=true) → 302 Casdoor `/login/oauth/authorize` → callback?code → 302 client redirect_uri → POST token proxied a Casdoor access_token | la spec percorre la chain reale end-to-end |
+
+### TIC evidence raccolta in questo turno (empirica, in-session)
+
+- `/api/login` Casdoor accetta JSON `{type:"login",application,organization,username,password}` e risponde JSON strutturato — endpoint reale, scoperto con UN probe volutamente senza password valida. Casdoor conta i fallimenti ("N remaining chances") → mai probe con credenziali indovinate: si usa solo utente effimero a password nota.
+- Casdoor container healthy :8000; BE live :3001 con superficie S5 attiva (probe invalid_client RFC6749 + well-known 200 — sessione precedente, ribadito).
+- Utenti reali in org acme; precedente `probe_mulaovvi` prova il minting programmatico in questo ambiente.
+
+### RED spec design — `oauth-success-path.spec.ts` (vitest, live-stack, sorella di oauth-migration)
+
+Contratti end-user codificati:
+1. **happy path byte-exact**: code reale ottenuto dalla chain authorize→Casdoor→callback → POST /mcp/oauth/token restituisce 200 con `access_token` JWT decodificabile (header/payload/signature, `iss` Casdoor), `token_type:"Bearer"`, `expires_in` numerico, `refresh_token` presente — shape golden del contratto RFC6749 §5.1.
+2. **single-use enforcement**: replay dello stesso code → errore RFC6749 (invalid_grant), mai un secondo access token.
+3. **refresh grant reale**: il refresh_token ricevuto scambia un nuovo access_token via proxy (grant_type=refresh_token) — la seconda gamba del contratto.
+4. **identità corretta**: il JWT payload risolve il probe user (sub/name), non un altro utente — prova che il proxy non confonde subject.
+5. **cleanup garantito**: probe client DCR cancellato via endpoint (dogfooding), probe user Casdoor cancellato in teardown — zero residui privilegiati.
+
+RED atteso onesto: la spec non esiste → fail totale; poi durante sviluppo si scopre se il success path funziona davvero (è il punto della row: mai provato). Se la chain si rompe in un punto, quello è il finding della row — STOP+report, non workaround.
+
+### Sequenza
+
+1. receipts (questa sezione) → 2. scheletro spec RED → 3. sviluppo spec con discovery login programmatico dentro la spec → 4. GREEN in sessione oppure finding → 5. prova del 9 = la spec stessa che passa contro stack reale + evidenza JWT decodificato → 6. ledger+commit.
+
+### Execution ledger R16 (2026-12-09 — CLOSED)
+
+| step | esito | evidenza |
+|---|---|---|
+| RED onesto | ✅ spec assente → sviluppo iterativo dentro la spec finale: fallimenti reali usati come discovery (update-role senza `?id=`; cookie-session dance serve la SPA per design Casdoor) | run vitest iterativi in sessione |
+| scoperta contratto | ✅ nel source Casdoor `controllers/auth.go HandleLoggedIn`: `POST /api/login` con `type:"code"` + query params OAuth (`clientId`,`redirectUri`,`scope`,`state`,`code_challenge`) è ESATTAMENTE la XHR che la SPA browser fa dopo il submit credenziali — response `data` = authorization code reale. Niente browser necessario: la shell HTML attorno è Casdoor-internal, non codice nostro | webfetch source upstream |
+| ipotesi redirect_uri CONFUTATA | ✅ controllo onesto: la flow passa ANCHE con redirect_uris revertate allo stato originale — Casdoor NON valida redirectUri sul path type:code in questa versione. Patch SQL revertata, zero modifiche config residue. Osservazione security-relevante onesta: l'emissione del code non è vincolata alle redirect_uris registrate (il binding redirect_uri nello scambio token resta la protezione) — proprietà upstream Casdoor, non nostro codice | UPDATE+run+revert in sessione |
+| spec GREEN | ✅ `oauth-success-path.spec.ts` 1/1 su stack live :3001+Casdoor :8000 — ripetuta verde 4 volte in sessione | vitest output |
+| prova del 9 | ✅ evidenza non-vacua stampata dalla spec stessa: `iss=http://localhost:8000 sub=… name=probe_r16_* token_type=Bearer expires_in=3600 refresh_present=true replay_rejected=yes refresh_grant_rotated=yes` — JWT reale Casdoor per il probe user attraverso il proxy BE | stdout spec |
+| cleanup | ✅ zero residui verificato su DB: nessun user `probe_r16_*` in Casdoor, nessun client `R16 Probe*` in mcp_oauth_clients — teardown dogfooding (DELETE via endpoint live) funziona | query psql in sessione |
+| gates | ✅ `tsc --noEmit` clean | exit 0 |
+| ledger+commit | ✅ questo row + task table row 16 → done | commit BE + workspace del turno |
+
+Contratti ora pinnati dalla spec persistente (5): happy path byte-shape RFC6749 §5.1 · single-use enforcement · refresh grant reale · identità corretta nel JWT · zero-residue cleanup.
