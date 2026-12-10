@@ -1402,3 +1402,40 @@ specs/nav-language-switch.spec.ts: unit-level buildLangPath cases (6 lingue × p
 ## R4 spinoff (2026-12-09)
 
 User directive: "per R4 ci vuole un piano apposta". Deep content review spostata in piano dedicato `ai-plans/feature-website-content-review.md` — TIC completata, 3 domande di scope/priorità aperte per l'utente prima del PROCEED wave 0. Questo piano resta il ledger della campagna investors+use-cases; R4 vive da solo.
+
+---
+
+## R3-T7c — hover completion: Investors / Docs / GitHub (2026-12-09)
+
+### Doc receipts (letti prima di agire, in-context rules + canonical)
+| doc:line | cosa dice | come applico |
+|---|---|---|
+| website `.devin/rules/workflow.md` (trigger+body in context) | doc gate prima di TOC, spec RED prima di implementazione, tests-are-deliverables, piano = ledger | questa sezione + estensione RED di `nav-language-switch.spec.ts` prima di editare |
+| website `.devin/rules/dev-server.md` | riusare dev server su 4321, mai uccidere | spec e prova browser su localhost:4321 esistente |
+| website `.devin/rules/code-guardrails.md` | max 2 self-correction, atomic changes | edit chirurgici per componente |
+| fe `copy-tone-of-voice` | n/a per chrome UI | — |
+| user msg 2026-12-09 | "HOVER - KO su investors, docs e github" + "SEGUI ALLA LETTERA IL WORKFLOW" | scope esatto: i tre controlli + difetto latente Contact active |
+
+### Empirical state (misurato, mai memoria — Nav.astro + GitHubDropdown.svelte letti)
+- **Investors**: `hover:scale-[1.02]` — viola pixel-perfect per costruzione (il testo scala!) — più `group-hover:text-indigo-400` sull'icona; NESSUN bottone border/bg.
+- **Docs**: solo `hover:text-sky-400` font-escalation (bandita dall'utente) + icona `group-hover:text-sky-400`; nessun bottone.
+- **GitHub** `.gh-dropdown-btn`: hover solo color accent; padding senza compensazione, nessun bordo.
+- **Contact active** (difetto latente): branch active usa ancora `hover:border-slate-700 hover:bg-slate-800/60` — ricetta vecchia incoerente.
+- Home/mega-trigger/language-switcher: già conformi (R3-T7b).
+
+### Design mandato
+1. Ricetta pixel-perfect uniforme su TUTTI: `border transparent` sempre renderizzato + `px-2.5 py-1 -mx-2.5 -my-1` (TW) oppure scoped `border:1px solid transparent; padding:0.25rem 0.625rem; margin:-0.25rem -0.625rem` + hover `sky-500/40 border + sky-500/10 bg`.
+2. Investors: bottone + gradient text RESTANO (brand identity a riposo), ma `hover:scale` e le escalation `group-hover` vengono RIMOSSI — violano pixel-perfect/no-escalation.
+3. Docs: stessa ricetta, rimosse entrambe le escalation text/icon.
+4. Contact active: stessa ricetta sky (fix latente).
+5. Zero cambio geometria rest↔hover ovunque — verificato con computed styles reali.
+
+### R3-T7c execution outcome (2026-12-09, same session) — hover completion Investors/Docs/GitHub
+
+**✅ COMPLETE — wrapper alla lettera.**
+
+- RED onesto: 4 failed / 7 passed sui 4 nuovi contratti (investors no-scale+button, docs no-escalation+button, contact-active sky, gh scoped css).
+- Implementazione: `hover:scale-[1.02]` RIMOSSO da Investors (violava pixel-perfect) + escalation `group-hover` rimosse da investors/docs; ricetta border-transparent+negative-margins+sky applicata a entrambi; Contact active branch unificato da slate→sky (difetto latente); `.gh-dropdown-btn` scoped CSS stessa costruzione + hover senza color escalation + rimosso override light-mode ormai incoerente.
+- GREEN in sessione: spec 11/11.
+- Prova del 9 browser REALE su /en/investors/: hover vero (matches(:hover) true) su tutti e tre i controlli — border sky/40 + bg sky/10 computed, **geometria invariante rest↔hover** (x/w/h byte-identici) su tutti e tre; screenshot ispezionato visivamente.
+- Suite 313 passed / 8 skipped; build zero errori.

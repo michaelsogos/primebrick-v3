@@ -110,3 +110,11 @@ propaga ×6 con la macchina R3 (spine mandate + subagent) già collaudata.
 Se una nuova sessione riprende questo piano: leggere Status row + ledger ultima riga,
 verificare `git log` website per ultimo hash ledgerato, e riprendere dalla wave
 indicata. Ogni wave è self-contained: census → findings → ratifica → fix wrapper.
+
+## Decisioni utente (2026-12-09) — scope RATIFICATO
+
+1. **Scope**: TUTTE le superfici di §2 — trattate tic-toc a turni (una wave per turno, mai big-bang).
+2. **Lens weight**: investors ha il suo spazio dedicato (lens investors SOLO sulla pagina investors); tutto il resto del sito è consumer — lens founder/CTO/developer.
+3. **Latenza fix**: incrementale e organizzato a turni — findings della wave → ratifica batch → fix nella wave successiva o stessa se banale.
+
+→ Status: PROCEED wave 0 autorizzabile al prossimo turno: census estrazione meccanica inventario contenuti → poi wave 1 audit home.
