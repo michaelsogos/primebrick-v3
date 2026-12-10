@@ -2087,3 +2087,27 @@ IC-1/IC-2 editorial prevention SONO GIA' SHIPPATI e verdi (fe commit della sessi
 
 ### Stato campagna dopo questa slice
 FORM chiusa completamente → row 20 closeout campagna (leggere il piano corrente per i punti residui: cleanup 21 righe e2e litter + direzione IC-3 payload-map — decisioni utente ancora pendenti, rileggere perche' l'utente edita i piani in parallelo)
+
+## REASON-TOOLTIP — design RATIFICATO, pronto per TOC (2026-12-10 sera, zero rinegoziazione)
+
+### Ratifiche utente questa sessione (verbatim, mai riaprire)
+- **Copy DA "Perfette"** — system IT: «Il servizio scelto richiede i permessi di un utente e non può essere eseguito dal sistema» / EN: «The selected service requires a user's permissions and cannot run as the system»; originator IT: «Disponibile solo quando il trigger è attivato da un evento» / EN: «Available only when the trigger is activated by an event». Le altre 5 lingue derivano nella patch job.translations + firma MANIFEST.
+- **Branch DB (a)**: lavoro ui sopra `feature/tables-dictionary-icon` (albero verificato pulito 2026-12-10). FE resta su `feature/nav-virtual-groups-red-specs`.
+- **UX utente**: NIENTE tooltip hover — hint statico sotto la label dell'opzione (sketch utente ratificato).
+
+### DOC RECEIPTS TOC (doc:line, verificati in TIC questa sessione)
+| doc:line | evidenza |
+|---|---|
+| ui `combo-select.svelte:1307-1328` | display `detailed` GIÀ implementa l'anatomia ratificata: flex-col + label font-medium + riga `text-xs italic text-muted-foreground` — le classi da riusare identiche |
+| ui `combo-select.svelte:95-119` | architettura dati field-path: `descriptionField`/`secondaryField`/`colorField` + coppie `is*Translated` — il nuovo `disabledReasonField`+`isDisabledReasonTranslated` è la coppia gemella |
+| ui `combo-select.svelte:1302-1306` | branch `badge` renderizza SOLO il chip — il gap unico è qui (e per simmetria `default`) |
+| ui `combo-select.svelte:505-519` | raw option object preserva campi custom senza normalization — il FE mette il reason nel raw, zero modifiche normalization |
+| piano rows 41-42 TIC | catena threading `disabledBadgeReasons`: EntityFormSurface:861 → EntityFormField:54/:93/:224 → FormFieldDispatcher:134/:192/:1363; spec drift noti: timeout 30s/15s→budget 5s, label 'originator' ora 'User Event/Utente Evento' |
+
+### Design implementativo (trascrizione pura)
+1. **ui combo-select**: prop `disabledReasonField?: string` + `isDisabledReasonTranslated?: boolean`; nei branch `badge` e `default`, se opzione disabilitata E campo risolve non-vuoto → contenuto in flex-col + riga reason con classi identiche al detailed (`text-xs italic text-muted-foreground`, truncate coerente). In `detailed` compone come riga ulteriore se presente.
+2. **FE wiring**: EntityFormSurface costruisce opzioni run_as con `disabled_reason` i18n-key nel raw (mappa value→reason da `disabledBadgeReasons` threadata), passa `disabledReasonField="disabled_reason"`; threading prop attraverso EntityFormField→FormFieldDispatcher.
+3. **i18n**: nuove chiavi job.translations x7 lingue + firma MANIFEST (patch DB).
+4. **spec RED**: estendere `job-trigger-run-as-editorial.spec.ts` — eye-CTA rivela opzione grigia → testo hint visibile SOTTO la label; fix drift noti (timeout budget 5s, label User Event). End-user contract: l'utente vede il perché senza hover.
+5. **prova del 9 browser**: form trigger reale, servizio user-required → eye-CTA → System grigio con hint italiano visibile; trigger senza evento → User Event grigio con hint.
+6. HMR: FE dev consuma ui da source (vite.config:38-77) — niente rebuild per il runtime, build ui solo per type surface.
