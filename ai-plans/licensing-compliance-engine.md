@@ -1034,3 +1034,16 @@ Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uni
 | step | result | evidence |
 |---|---|---|
 | receipts+design | ✅ questo row, plan committed | workspace commit del checkpoint |
+| RED spec written+executed | ✅ honest RED 6 failed/3 passed (vitest run in-session) | `sdk/tools/__tests__/licensing-validation.test.ts` — 9 test: 3 validation-reject + 1 validation-accept + 5 registry; i 6 failure sono ESATTAMENTE i contratti nuovi (validation non rifiuta ancora typo/unknown/incoherent; registryFetcher/resolution non esistono); i 3 pass sono pin di comportamento preesistente (standing overlay valida, fail-closed unknown già presente) |
+| implementation | ⏳ NOT STARTED — resume recipe sotto | nessun edit implementativo fatto |
+
+### TURN A — PARTIAL STATE HANDOFF (resume meccanico, sessione fresca)
+
+**Stato committato**: piano (receipts+design+RED evidence) + spec RED `tools/__tests__/licensing-validation.test.ts`. Working tree sdk può avere la spec non committata se il commit sdk non è avvenuto — committarla path-scoped PRIMA di riprendere.
+
+**Resume recipe**:
+1. `cd primebrick-v3-sdk && pnpm vitest run tools/__tests__/licensing-validation.test.ts` → deve ridare 6 fail (sanity del RED).
+2. Implementazione pinned dalla spec: (a) `runEngine` diventa **async** (spec usa await) — migrare i caller (cli.ts) ad await; compatibilità: nessun wrapper sync finto, async vero; (b) `ResolvedPackage.resolution?: 'declared'|'license-file'|'registry'|'overlay'`; (c) `EngineInput.registryFetcher?: (name,version)=>Promise<{license?:string}|null>`; (d) validazione integrata in runEngine a construction: typo/whitespace id reject, unknown-id reject (vocabulary = ids noti al classifier + forme censite overlay), election-incoerente reject SOLO quando declaredLicense è dual/multi e l'elected non è tra i rami parsati; (e) registry tier PRIMA del fail unknown, MAI per overlay-covered (precedence check prima); fetcher assente → comportamento attuale fail-closed invariato.
+3. GREEN → suite completa licensing (engine+adapters+validation) → tsc.
+4. Prova del 9 come da spec design sopra (emnapi probe, broken-overlay probe, evidence-shaped output reale).
+5. Ledger+commit path-scoped+push. ATTENZIONE dirty foreign sdk: mai staggiare docs/dev-guide/_extracted+api-reference.
