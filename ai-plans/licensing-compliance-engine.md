@@ -804,42 +804,66 @@ Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "p
 
 **Turn 5 boundary:** FE wiring done. NOT done: docs/website wiring + LICENSE files (Turn 6 — branch blocker), npm NOTICE (Turn 7), CI staleness (Turn 8), WS-C shell UX (Turn 9 — manifest now served, unblocked), WS-D OpenChain (Turn 10).
 
-### Turn 7 doc receipts (npm NOTICE, 2026-12-09)
+### Turn 7 doc receipts (npm NOTICE, reconciled 2026-12-10)
 | doc:line | what it says | how it applies |
 |---|---|---|
-| licensing plan Part D npm row | prepack/prepublish hook; NOTICE in tarball if D4=yes; committed at repo root regardless | NOTICE committed at root of each lib — npm always-include picks it up (mechanism proven via LICENSE in TIC) |
-| licensing plan Part B.7 | tarballs ship zero dependency code — informational-only need | closure = full runtime deps unfiltered (overinclusive compliance-safe); no licenses/ dir obligation, but standard artifact set keeps ONE engine shape (D1) |
-| docs/ai/enforcement-over-verification.md:1-27 | construction-time enforcement | generate:licenses in each lib prebuild chain |
+| primebrick-v3-sdk/docs/ai/workflow.md:102-125 | TIC is empirical; no discovery may be deferred to TOC | before implementation the optional/required census and the real npm-pack behavior were measured; the earlier always-include assumption is superseded by evidence |
+| primebrick-v3-sdk/docs/ai/workflow.md:142-152 | gitflow audit is mandatory; unexpected branch state is a STOP | audits were run for sdk/dal/ui/core/decimal before touching them; decimal-on-develop is normalized before any commit |
+| primebrick-v3-sdk/docs/ai/workflow.md:154-168 | the plan is the ledger of record; deviation is a STOP | this reconciliation rewrites the Turn-7 scope before implementation instead of silently following the stale handoff |
+| primebrick-v3-sdk/docs/ai/workflow.md:170-206 | definitive persistent specs only; empirical or nothing; anomalies STOP; ledger before close | the npm spec is extended first and executed RED; every claim in this section carries command evidence |
+| primebrick-v3-sdk/docs/ai/commit-verification.md:8-33 | modification turns commit; typecheck plus runtime proof; plan before commit | sdk engine turn ends only after specs+typecheck+real pack inspection and path-scoped pushed commits |
+| primebrick-v3-sdk/docs/ai/enforcement-over-verification.md:1-27 | enforcement at construction/build time, tests second net | artifact generation sits in `prebuild`; tarball inclusion is enforced by static `files` entries, with pack dry-run as regression proof |
+| primebrick-v3-sdk/docs/gitflow.md:5-10,33-45,72-90 | commit⇒push; one open work branch; never work directly on develop; ask before a second branch | decimal has no open work branch → dedicated `feature/licensing-notices`; ui already has one → licensing commit stays path-scoped there |
+| primebrick-v3-sdk/docs/gitflow.md:109-120,166-168 | release version bump precedes merge; commit/push cadence | user instruction recorded 2026-12-10: IF a real release becomes necessary, ask permission first, then use git flow with a patch bump; no release is planned by this turn |
+| primebrick-decimal/AGENTS.md:36-38 | decimal is a zero-dependency leaf and must not gain runtime deps | `packages.length === 0` is the truthful npm-decimal closure; the spec must encode a zero-dependency notice rather than demand packages |
+| licensing plan Part A.3 lines 226-243 | npm tarballs declare but do not physically convey dependency code; notices are informational best practice | shipping the full artifact set is compliance-safe, self-contained, and keeps one engine shape |
+| licensing plan Part C.2/C.3 lines 447-472 | platform filtering is per artifact; rendered artifact set is notices + licenses + manifest (+ SPDX per D7) | npm tarballs carry the complete rendered set so every reference inside NOTICE resolves inside the tarball |
 
 ---
 
-## Turn 7 — PARTIAL STATE HANDOFF (2026-12-09, budget-exhaustion governed stop — resume recipe copy-paste-ready)
+## Turn 7 — RECONCILED STATE + EXECUTION RECIPE (2026-12-10; supersedes the 2026-12-09 partial handoff where they conflict)
 
-**Decisione utente ratificata: OPZIONE 2** — engine extension: platform-constrained optional binaries excluded AS A CLASS for platform-neutral artifacts (npm libs), con sezione dichiarata nelle notices: i binari nativi opzionali sono selezionati per-piattaforma all'installazione dal consumatore e ciascuno è auto-licenziato dal proprio pacchetto npm. Razionale registrata in chat: verità dell'artifact, determinismo byte-identico, zero whack-a-mole, capacità engine generale.
+**Decisione utente ratificata e raffinata: OPZIONE 2 = optional-only.** Per artifact npm platform-neutral (no `--os`, no `--cpu`, no `--browser`) i pacchetti raggiungibili solo via optional edges E con metadata `os`/`cpu` sono esclusi come classe; i required platform-constrained restano nella closure. Le notices devono dichiarare la regola: i binari/pacchetti opzionali platform-specific sono selezionati per-piattaforma all'installazione dal consumatore e ciascuno è auto-licenziato dal proprio pacchetto npm.
 
-### Stato esatto dei working tree (NIENTE perso, NIENTE committato di parziale)
+### Evidenze TIC empiriche (2026-12-10 — command-proven)
 
-- **Tutti e 5 i lib** (sdk, dal-v3, v3-ui, v3-core, decimal): `package.json` dirty con `generate:licenses` wiring corretto + prebuild esteso — verificato dalla spec.
-- **Artifact già generati e COERENTI (spec verdi)**: dal-v3 (6 file), core (4 file). Anche sdk/decimal/ui hanno artifact generati ma NON verdi.
-- **sdk**: `tools/licensing/overlay.ts` dirty con entry `@emnapi/runtime` MIT (evidenza registry: `npm view @emnapi/runtime@1.11.3 license` → MIT). `scripts/licensing-npm-notice.test.mjs` nuovo, persistente, RED corretta iniziale 5/5 — ora 2/5 verdi.
-- **Anomalie aperte**:
-  - **A — renderer sdk**: `licenses/MIT/X11.txt referenced but not emitted` — qualche dep sdk dichiara license nonstandard `MIT/X11` (slash). Il fix Turn-2 per filename filesystem-unsafe non copre il caso reference-vs-emission (o la normalizzazione manca). Fix in sdk renderer/normalization.
-  - **B — closure npm unfiltered**: ui fallisce su `@esbuild/aix-ppc64` unknown (e poi altre varianti a catena = whack-a-mole vietato). È ESATTAMENTE ciò che Opzione 2 risolve strutturalmente.
+| evidence | consequence |
+|---|---|
+| `node --test scripts/licensing-npm-notice.test.mjs` in sdk → 2/5: dal+core pass; sdk fails `licenses/MIT/X11.txt referenced but not emitted`; ui fails missing artifacts; decimal fails `manifest.packages.length > 0` | handoff “2/5” confirmed, but ui has NO artifacts at all and decimal can never pass the current unconditional positive-count assertion |
+| optional/required census over the real workspace lockfile → sdk `systeminformation@5.33.13` and ui `onnxruntime-node@1.30.0` are REQUIRED platform-constrained packages, both MIT | filtering every os/cpu package would make notices false; required-closure semantics are mandatory |
+| same census, after excluding optional-only os/cpu as a class → license violations zero in all 5 closures | Opzione 2 is sufficient; no whack-a-mole overlay list for esbuild/img variants |
+| real sdk `npm pack --dry-run --ignore-scripts --json` → NOTICE/THIRD-PARTY-NOTICES/manifest/SPDX/licenses all absent; LICENSE+README present | the earlier “npm auto-include NOTICE like LICENSE” assumption is FALSE on npm 11.11.0 with `files` present |
+| temp minimal probe (created+removed under `primebrick/temp`) → `files:["dist/"]` excludes NOTICE/licenses; `files:["dist/","NOTICE","licenses/"]` includes both | correct enforcement is explicit static `files` entries; no prepack magic required |
+| artifact byte census → full artifact set cost is small (sdk ~293KB unpacked; dal ~29KB; core ~4.6KB; decimal ~1.7KB) | full artifact set in tarballs is the correct end-user shape: self-contained, no dangling license references, one engine shape |
+| gitflow audits → sdk/dal/core on `feature/nav-virtual-groups-red-specs`; ui on `feature/tables-dictionary-icon`; decimal on `develop` dirty | decimal must be moved to a legal feature branch before commit; ui stays on its single existing branch path-scoped |
 
-### Resume recipe — Turno 7a (engine, in sdk) poi 7b (rigenerazione+chiusura)
+### Final scope approved by user direction (“voglio il modo perfetto”)
 
-**7a — engine sdk:**
-1. RED spec nuova in `tools/__tests__/licensing-adapters.test.ts` (o engine test): (a) artifact senza os/cpu/browser → binari con metadata `os`/`cpu` esclusi come classe, JS cross-platform incluso, nota dichiarata presente nelle notices; (b) regression: artifact CON os/linux-x64 continua a includere i binari linux-x64 (docker path immutato — pin no-regressione come Turn 3); (c) `MIT/X11` → file `licenses/MIT-X11.txt` (o normalized id) emesso E referenziato coerentemente.
-2. Implementazione: `lockfile.ts`/`engine.ts` — quando nessun platform target è specificato, escludere i pacchetti con metadata os/cpu constraint; aggiungere sezione informativa nelle notices; fix normalizzazione slash-license-id.
-3. GREEN suite completa (era 28/28) + `tsc --noEmit`.
-4. Commit sdk (overlay emnapi + spec npm-notice + engine change + MIT/X11 fix tutto insieme — stesso workstream).
+1. **Engine npm filtering**: optional-only + os/cpu excluded as a class; required platform-constrained included; requiredness is precomputed from a required-only closure so traversal order cannot misclassify a package reached by both optional and required paths.
+2. **Notices disclosure**: platform-neutral npm notices include an explicit section describing the excluded optional platform-specific class and why it is not listed in a platform-neutral artifact.
+3. **License filename coherence**: one shared license-id→filename normalization is used by both notices and emitter; `MIT/X11` becomes one coherent emitted+referenced filename.
+4. **Zero-dep truth**: npm-decimal renders an explicit “no third-party runtime dependencies” notice; `packages.length === 0` is valid when the closure is empty.
+5. **Tarball end-user shape**: all five libs carry the complete licensing artifact set in the npm tarball via explicit `files` entries: `NOTICE`, `THIRD-PARTY-NOTICES.md`, `licensing-manifest.json`, `licensing-sbom.spdx.json`, `licenses/`.
+6. **Branches**: decimal uses new `feature/licensing-notices` (no open work branch exists there); ui licensing work remains path-scoped on the already-open `feature/tables-dictionary-icon`.
+7. **Release constraint recorded**: a real release is NOT in scope; if one becomes necessary, ask the user first, then use git flow with patch version bump.
 
-**7b — rigenerazione e chiusura:**
-1. Rigenerare i 5 lib con i comandi già wired (`pnpm generate:licenses` in ciascun repo — il wiring è già nei package.json dirty).
-2. `node --test scripts/licensing-npm-notice.test.mjs` in sdk → deve essere 5/5 GREEN.
-3. Prova del 9: `npm pack --dry-run` in ciascun lib → NOTICE presente nel tarball listing (auto-include npm, meccanismo già provato con LICENSE).
-4. Commit per-repo path-scoped + push ×5 (sdk già committato in 7a), poi ledger+commit workspace.
-5. Attenzione dirty foreign: sdk docs/dev-guide/_extracted+api-reference sono foreign, escludere.
+### Resume recipe — Turno 7a (engine+specs in sdk) poi 7b (packaging/rigenerazione/chiusura)
+
+**7a — definitive RED first, then engine sdk:**
+1. Extend `tools/__tests__/licensing-adapters.test.ts` before implementation: (a) platform-neutral closure excludes optional-only os/cpu packages and their private subtrees; (b) required os/cpu packages stay; (c) a package reachable through optional and required paths is treated as required regardless of traversal order; (d) docker linux-x64 no-regression pin still includes linux/x64 optional binaries; (e) platform-neutral notices carry the declared exclusion section; (f) slash-license references equal emitted normalized filenames.
+2. Extend `scripts/licensing-npm-notice.test.mjs` before implementation: packaging `files` entries, zero-dep semantics, complete artifact set coherence, and real `npm pack --dry-run --ignore-scripts` end-user tarball assertions.
+3. Execute RED and record exact failures.
+4. Implement `lockfile.ts`/`engine.ts`/`cli.ts`: required-closure pre-pass, optional-only platform filtering, exclusion metadata passed to notices, shared license-id filename normalization, zero-dep notices.
+5. GREEN suite completa + `tsc --noEmit`; fix within max 2 retries or STOP.
+6. Commit sdk path-scoped (exclude foreign docs/dev-guide extracted files) + push.
+
+**7b — packaging, rigenerazione e chiusura:**
+1. Create/checkout decimal `feature/licensing-notices` carrying the existing dirty licensing state; do not commit anything on develop.
+2. Extend `files` in the 5 package.json artifacts exactly as scoped; regenerate via existing `pnpm generate:licenses` wiring in each repo.
+3. `node --test scripts/licensing-npm-notice.test.mjs` in sdk → 5/5 GREEN in-session.
+4. Prova del 9 end-user: real `npm pack --dry-run --ignore-scripts --json` per lib; assert NOTICE + notices + manifest + SPDX + licenses are present in the tarball listing as the npm consumer receives them.
+5. Commit per-repo path-scoped + push ×5 (sdk first after 7a), then ledger+commit+push workspace.
+6. Attenzione dirty foreign: sdk `docs/dev-guide/_extracted` + `api-reference` are foreign, never stage; workspace `lucide`/`pnpm-workspace` dirty files are foreign, never stage.
 
 ### Turn division invariata
 Turn 6 (docs/website — blocker branch), Turn 8 (CI staleness), Turn 9 (WS-C shell UX — sbloccato da Turn 5), Turn 10 (WS-D OpenChain).
