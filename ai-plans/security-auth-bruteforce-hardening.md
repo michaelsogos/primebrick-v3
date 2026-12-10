@@ -1752,3 +1752,54 @@ Implementazione completata e pushata sul branch corrente:
 - Il primo tentativo di redemption consuma il code anche se verifier/client/redirect sono errati: fail-closed single-use semantics.
 
 Debito 4 può essere considerato chiuso sul fianco dimostrato. Restano fuori scope i debiti sospesi già censiti (reason-tooltip, row 20, USER_LOCKED) e la eventuale hardening futura dei refresh token contro theft/reuse cross-client, non parte dell'attack chain misurata qui.
+
+### TOC row 19b — prova del 9 end-user + docs completion turn (2026-12-10)
+
+Gap segnalato dall'utente, corretto: la chiusura precedente aveva la spec GREEN ma mancava la prova del 9 come la vede l'utente (browser reale sulla consent page) e andava verificato il fronte docs.
+
+#### DOC RECEIPTS questo turno (doc:line)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| `primebrick-be-v3/docs/ai/workflow.md:140-150` | ogni TOC finisce con la E2E definitiva + end-user proof sullo stack reale (browser/HTTP/DB): il risultato come lo vede l'utente, mai il meccanismo, mai assunzioni | la prova di questo turno è browser-driven sulla consent page reale, non una spec |
+| `primebrick-be-v3/docs/ai/workflow.md:153-166` | tests are deliverables; verifiche behavioral come spec persistenti | la prova browser è manuale/per-sessione per natura (prova del 9); le regressioni restano nelle spec già committate |
+| `primebrick-be-v3/docs/ai/e2e-test-users.md` (canonico) | mai dev admin; attori effimeri minted per run e cleanup | probe user RUN-unique via Casdoor API, DCR client RUN-unique, entrambi distrutti a fine prova |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md` (canonico) | browser proof headed, bounded waits | sessione browser reale su :5173 contro BE :3001 live |
+| `primebrick-be-v3/docs/ai/commit-verification.md:8-33` | chiusura solo con ledger+commit+push | questo turno chiude con commit path-scoped BE/docs/workspace |
+
+#### Design della prova del 9 (end-user visible)
+
+1. Mint probe user effimero + DCR client con redirect `http://localhost:5173/mcp/consent-done` (pagina inesistente → 404 FE, ma la URL della barra indirizzi mostra `?code=...&state=...` — l'evidenza end-user è l'atterraggio stesso).
+2. Browser: GET authorize con PKCE valido → atterraggio su `/mcp/consent` con client name+scope visibili e NESSUN redirect_uri/code_challenge nella URL.
+3. Bogus transaction_id → invalid params (negativo end-user).
+4. Login nel form embedded come probe user → click Authorize → continuation → Casdoor login (doppio login è la UX reale: BE session ≠ Casdoor SSO session) → login Casdoor → atterraggio su redirect client con `code`+`state` nella barra indirizzi.
+5. Scambio code→token via HTTP con verifier corretto → 200 + access_token (prova che il code trasportato dal browser è spendibile solo dal client legittimo bound).
+6. Cleanup: delete DCR client, delete probe user, verifica zero residue.
+
+Docs: verifica stato `api-conventions.mdx` sezione MCP e completezza del contratto consent; fix chirurgici se stale.
+
+#### PROVA DEL 9 END-USER — browser reale sullo stack live (2026-12-10, completata)
+
+Prova browser-driven (Playwright headed, Edge/Chrome reale) con attori effimeri RUN-unique `e2e_p9_mxhuppij` + DCR client `P9 Browser Client`, entrambi distrutti a fine prova. Il risultato come lo vede l'utente, mai il meccanismo:
+
+| # | passo | evidenza end-user | esito |
+|---|---|---|---|
+| 1 | `GET /mcp/oauth/authorize` (PKCE valido) dal browser | atterraggio su `localhost:5173/mcp/consent?transaction_id=…&mcp_client_name=…&scope=…` — **nessun** redirect_uri/code_challenge/state nella URL visibile | ✅ |
+| 2 | consent page senza sessione | dialog login embedded (username/password/passkey) dentro la consent page | ✅ |
+| 3 | login probe nel form embedded | consent page renderizza: titolo "Authorize MCP Client", client name "P9 Browser Client mxhuppij", permessi `openid`/"Verify your identity" + `profile`/"Read your profile information", warning revoke, bottoni Deny/Authorize | ✅ |
+| 4 | click "Authorize" | browser su `localhost:8000/login/oauth/authorize` Casdoor con `state` opaco server-side random (non client-state, non decodificabile) e `code_challenge` bound — **doppio login è la UX reale** (BE session ≠ Casdoor SSO session) | ✅ |
+| 5 | login Casdoor come probe user | atterraggio su `http://localhost:5173/mcp/consent-done?code=700b7b02…&state=p9state123` — redirect_uri del client con **code reale** e **client state originale intatto** | ✅ |
+| 6 | scambio code→token HTTP (verifier corretto + client credentials) | **200** con `access_token` + `refresh_token` | ✅ |
+| 7 | replay stesso code | **400 invalid_grant** — monouso confermato end-to-end | ✅ |
+| 8 | negativo: `transaction_id` forged nel browser → click "Authorize Evil" | il browser **resta sulla consent page**, messaggio di errore visibile, **nessun redirect verso Casdoor**, nessun code emesso | ✅ |
+
+Cleanup verificato: DCR client delete (404 alla seconda chiamata = già rimosso), probe user Casdoor delete `ok`, `public.mcp_oauth_clients` residue rows = 0. Transaction Redis in TTL 10min auto-expiring.
+
+#### Finding minore emerso dalla prova del 9 — DEBITO copy (aperto, non bloccante security)
+
+La consent page mostra il fallback "Invalid OAuth parameters — missing required fields" anche quando il POST consent fallisce con `MCP_OAUTH_TRANSACTION_INVALID` (transaction forged/expired/consumed). Il comportamento security è corretto (fail-closed, nessun redirect), ma la copy è semanticamente inaccurata per quel caso: l'utente dovrebbe leggere che la richiesta di autorizzazione è scaduta/non valida e va riavviata dal client. Violazione lieve di `copy-tone-of-voice`. Decisione utente richiesta: fix chirurgico FE (mapping error-code → copy dedicata) in un turno governed dedicato oppure risk-acceptance.
+
+#### Docs completion questo turno
+
+- `mcp.mdx`: aggiunta sezione "End-user login experience (verified 2026-12-10)" — doppio login documentato come UX attesa, comportamento forged transaction documentato. Grep pre-fix: nessun riferimento stale a `consent_approved`/`buildApproveUrl` come contratto vigente in nessun repo docs (unica occorrenza: il testo nuovo che nega il flag).
+- Verificato che gli update docs del turno precedente (mcp.mdx transactional boundary, oauth-dcr.mdx stale ref fix, FE authentication.mdx) erano già committati; questo turno aggiunge solo la sezione UX prova-del-9.
