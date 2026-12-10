@@ -331,3 +331,29 @@ SVOLTA utente: "abbiamo urlato quanto sa fare, ma cosa vogliamo DIRE" — serve 
 
 ### iterazione 4a ledger — fix visuale ✅ (2026-12-10)
 RED 2/2 → chip numerate rimosse (bordo card accent-colored per-card), gradienti simmetrici (sky-fuchsia-sky / emerald-cyan-emerald / violet-fuchsia-violet). GREEN spec in sessione. La SVOLTA NARRATIVA prodotto resta il tema aperto del prossimo turno (proposta in chat).
+
+---
+
+## WAVE 1-FIX iterazione 5 design (2026-12-10) — ratifiche utente + proposta pillars
+
+**Ratifiche utente:** (1) hero RESTA — piace così; il messaggio-tesi non la sostituisce, va posizionato (proposta: subito sotto hero); AI = abilitatore pervasivo, non il prodotto; (2) screen statico reale; (3) proposta utente: **3 claim con screenshot reali effetto scrolljacking tipo Apple Watch — 3 pillar wow**.
+
+**Design proposto (da ratificare prima di implementare):**
+- tesi sotto hero: il messaggio "il backoffice è già costruito — tu costruisci il business"
+- **3 pillar visivi** con screenshot reali dai tour demo: candidati (a) entity-list-table = il workspace quotidiano; (b) AI chat = la pervasività AI in prodotto; (c) versions/security step-up = l'evidence/audit reale. Ogni pillar = UN claim + UNO screenshot reale con frame browser.
+- scroll-linked reveal SENZA scroll-hijacking (sticky/stacking o fade-on-scroll) — scrolljacking vero è anti-pattern UX/accessibility; l'effetto Apple si ottiene senza catturare lo scroll
+- struttura finale: hero → tesi → 3 pillar visivi → prove (vp/aiNative/gdpr) → CTA
+
+### iter-5 ratifica utente (2026-12-10)
+1. tesi una riga sotto hero — OK ratificato
+2. NO sticky/scroll-stop: effetti parallax/smooth continui — l'animazione deve dare continuità ALLO SCROLL, mai fermarlo
+3. i frame visuali anticipano i TEMI delle prove sottostanti: MFA, RBAC, GDPR, security, modularità brick via navs, AI via page models+GPU meters — anche più di 3, diventa storytelling di vera home prodotto
+
+### iter-5 execution (2026-12-10) — thesis + visual storytelling — ✅ pushed
+- RED onesto 6 failed/28 passed → implementazione → GREEN 34/34 in sessione, full suite 351 passed/8 skipped
+- screenshot REALI catturati dalle demo live (element screenshots, tour scaffolding nascosto): shell/table/versions/exports da `/en/demo/*`, ai dal mock AI-chat della home prod — `public/preview/story/*.png`
+- home-d struttura nuova: hero → badges → **tesi** ("The back office is already built. You build only your business.") → **5 story-frame** (shell/table/ai/versions/exports, alternati, parallax continuo rAF ±30px, zero scroll-capture no-sticky) → benefits → vp → aiNative → …
+- difetti trovati e fixati DURANTE prova del 9: (1) tesi invisibile — tailwind gradient class non produceva background-image in quella combo → inline style bulletproof; (2) screenshot troncati a strisce — playwright clip clampa al viewport → element.screenshot pieno + auto-hide pill via elementFromPoint
+- prova del 9 numerica: scroll advancing ogni step 600px (mai catturato), parallax transform -4.1px→20.1px durante scroll, zero errori console EN
+- **decisione onesta documentata**: ai.png usa il mock agent-chat della home prod (gate approve/reject + audit) — nessuna demo ha un pannello chat end-user screenshot-tabile; MFA/RBAC/GPU-meters non esistono come demo — frame limitati a ciò che è realmente dimostrabile
+- frame→temi mapping: shell→modularità/nav derivata, table→workflow quotidiano, ai→AI governata, versions→audit/evidenza, exports→portabilità/lock-in
