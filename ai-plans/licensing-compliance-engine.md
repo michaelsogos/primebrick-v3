@@ -1035,9 +1035,13 @@ Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uni
 |---|---|---|
 | receipts+design | ✅ questo row, plan committed | workspace commit del checkpoint |
 | RED spec written+executed | ✅ honest RED 6 failed/3 passed (vitest run in-session) | `sdk/tools/__tests__/licensing-validation.test.ts` — 9 test: 3 validation-reject + 1 validation-accept + 5 registry; i 6 failure sono ESATTAMENTE i contratti nuovi (validation non rifiuta ancora typo/unknown/incoherent; registryFetcher/resolution non esistono); i 3 pass sono pin di comportamento preesistente (standing overlay valida, fail-closed unknown già presente) |
-| implementation | ⏸️ STOP pre-implementation — anomaly ledgered sotto, attende decisione utente | nessun edit implementativo fatto |
-| anomaly stop spec async/API | ⏸️ STOP — contraddizione meccanica nella spec/superficie risultato rilevata prima del primo edit | `tools/__tests__/licensing-validation.test.ts` invoca `runEngine` senza `await` in 5 punti nonostante il piano imponga async vero; la stessa spec legge `r.packages` mentre `EngineResult` corrente espone `resolved` e il piano non ratifica rename/alias |
+| implementation | ✅ sdk `d7c2b01` | async `runEngine`, validation fail-closed in `tools/licensing/validation.ts`, registry exact-version tier, resolution provenance, cli composition root con native fetch zero-dep |
+| anomaly stop spec async/API | ✅ risolta con decisioni utente 2026-12-10 | `await` harness ratificati; shape `resolved` confermata senza alias `packages`; migration suite preesistente ratificata |
 | spec async harness alignment | ✅ sdk `5350911` — decisione utente 1 ratificata, zero implementation code | correzione meccanica `async/await` nella sola validation spec, assertions invariate; vitest RED rieseguito in-sessione = esattamente 6 failed/3 passed; `pnpm exec tsc --noEmit` exit 0 |
+| spec result shape alignment | ✅ sdk `aba4ce6` | spec corretta a `r.resolved`, nessun alias; RED rieseguito prima dell'implementazione = esattamente 6 failed/3 passed |
+| GREEN in-sessione | ✅ | `licensing-validation` 9/9 + licensing 3 suite 42/42; full `pnpm test` sdk = standards clean + 72/72 file, 847/847 test; `pnpm exec tsc --noEmit` exit 0 |
+| prova del 9 end-user | ✅ | comando reale `pnpm generate:licenses` sdk: probe temporaneo emnapi (overlay rimosso + dependency iniettata solo nel lockfile efimero) → artifact scritto e riga `@emnapi/runtime@1.11.3` con `overlay:false`, `resolution:'registry'`, `licenseConcluded:'MIT'`; overlay rotto jszip `MIT ` → exit 1, violation `stray whitespace`, no artifacts written; buffers senza overlay → exit 1, `exact-version registry lookup returned no license` + istruzione overlay; fonti ripristinate e stato reale rigenerato |
+| artifact regen + npm spec | ✅ sdk `d7c2b01`, dal `95c8e03`, ui `69316cf`, core `684e207`; decimal nessun delta | 5 librerie rigenerate; `node scripts/licensing-npm-notice.test.mjs` = 10/10 pass dopo cleanup artifact orfano |
 
 ### TURN A — ANOMALY STOP 2026-12-10 (pre-implementation, attende decisione utente)
 
@@ -1051,8 +1055,8 @@ Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uni
 
 **Decisioni richieste prima del prossimo TOC:**
 1. ✅ RATIFICATO utente 2026-12-10 — correzione meccanica della spec RED con `async`/`await` mancanti, assertions invariate; eseguita in sdk `5350911` senza implementation code.
-2. shape risultato: aggiungere alias `packages` preservando `resolved` perché la spec è verità, oppure correggere la spec a `resolved` perché l'API esistente è il contratto? (decisione utente obbligatoria — ancora aperta)
-3. ratificare migration meccanica `async`/`await` della suite preesistente `licensing-engine.test.ts`, assertions invariate? (utente ha chiesto alternative — ancora aperta)
+2. ✅ DECISO utente 2026-12-10 — delega esplicita all'agente sulla raccomandazione: spec corretta a `resolved`, nessun alias `packages` aggiunto; `licensing-manifest.json` end-user resta comunque `packages`.
+3. ✅ RATIFICATO utente 2026-12-10 — migration meccanica `async`/`await` della suite preesistente `licensing-engine.test.ts`, assertions invariate.
 
 ### TURN A — PARTIAL STATE HANDOFF (resume meccanico, sessione fresca)
 
