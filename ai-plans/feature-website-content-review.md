@@ -322,3 +322,12 @@ Design: vp 3→6 card (closed contracts, timezone-per-record, i18n in-product da
 | ledger+commit+push | ✅ questo row |
 
 Note: le citazioni sono language-invariant (riferimenti normativi); "Statuto art. 4" IT vs EN — valutare se localizzare la dicitura in fase di mandate ×6. MCP DCR resta riservato a futuro enrichment cluster security (tracciato). Backtick annidati in template astro dentro template literal JS: usare concatenazione stringhe (lezione ledgerata).
+
+---
+
+## WAVE 1-FIX iterazione 4a (2026-12-10) — fix visuale + SVOLTA NARRATIVA prodotto
+Verdetto: togliere chip numerate (effetto fasi/step, fuorviante per value props); colore basta; gradienti titoli simmetrici (centrati, non da sinistra).
+SVOLTA utente: "abbiamo urlato quanto sa fare, ma cosa vogliamo DIRE" — serve screen di rappresentazione dell'estetica prodotto (senza duplicare il virtual tour); "la home è bella ma non sembra una home" — manca il prodotto vero in vista.
+
+### iterazione 4a ledger — fix visuale ✅ (2026-12-10)
+RED 2/2 → chip numerate rimosse (bordo card accent-colored per-card), gradienti simmetrici (sky-fuchsia-sky / emerald-cyan-emerald / violet-fuchsia-violet). GREEN spec in sessione. La SVOLTA NARRATIVA prodotto resta il tema aperto del prossimo turno (proposta in chat).
