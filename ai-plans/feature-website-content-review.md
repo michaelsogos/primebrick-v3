@@ -372,3 +372,11 @@ Sessione parallela in corso su **RFC 9700** (OAuth 2.0 Security BCP) + **MCP con
 - attenzione flake: eseguire e2e a dev-server stabilizzato dopo rigenerazione (vite cold-transform può servire stato parziale)
 - prova del 9: screenshot frame table ispezionato — prodotto leggibile (righe/filtri/badge), claim centrato sopra, ritmo continuo
 - residuo noto minore: mini-pill scura in basso dentro shell.png/table.png (tour caption non nascosta del tutto) — da pulire in iterazione futura se il resto regge
+
+### iter-7 receipts+design (2026-12-10) — screenshot che PROVANO i claim + effetto visibile
+- verdict utente: nessun effetto visibile; screenshot non rappresentano i claim — root cause onesta: (1) parallax ±30px impercettibile a occhio; (2) le demo sono tour scroll-driven, le catture allo stato iniziale mostrano contenuti sbagliati (shell.png = form profilo, non modularità nav)
+- design: ricognizione empirica delle scene dei tour (scroll depth per scena) → cattura alla scena che PROVA il claim (nav multi-modulo per shell, filtri attivi per table, audit entries aperte per versions, export dialog/formati per exports, chat AI con risposta per ai) → effetto scroll visibile: drift ±60-80px + pan interno immagine (object-position animato) o scale leggero — continuo, mai cattura
+- e2e esteso: pixel-diff o misura visiva dell'effetto (transform magnitude), contenuto screenshot pinned (ogni cattura deve contenere evidenza visiva del claim — probe su pixel/regioni o cattura a scena verificata)
+
+### iter-7 recon (2026-12-10) — scoperta strutturale, turno investigativo
+Recon scroll-depth ×4 demo (28 catture in temp/scenes): i tour demo sono **anatomy tour didattici** — a metà scroll la UI si "esplode" in parti annotate (shell-3: topbar estratta con callout), non mostrano il prodotto in uso. Le scene finali (conclusion/reassembly) invece mostrano UI pulita e leggibile (versions-3: tabella customers pulita piena). Conseguenza: gli screenshot-prov proof devono essere catturati alle scene GIUSTE per frame — da mappare una a una — oppure prodotti interagendo col mock (es. aprire filtri, aprire record). Metodo e artefatti pronti in temp/scenes per la prossima iterazione.
