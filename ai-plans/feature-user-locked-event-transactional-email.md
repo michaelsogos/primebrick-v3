@@ -315,3 +315,21 @@ sections (DB, 3 rows stessa lingua)
 - **D-SEC1 shape composition**: proposta refs per code su email_templates (sopra). Alternativa: sections jsonb array flessibile. Raccomandazione: 3 colonne ref — semplice, tipizzata, allineata al designer H/C/F.
 - **D-TXT**: body_text auto-generato via html-to-text (raccomandazione — output provato pulito, elimina authoring doppio) vs authoring manuale per controllo fino.
 - **D-L2 lingua fallback** (già aperta, ora impatta resolution): se manca la sezione nella lingua utente → fallback en-US? o org-default config?
+
+---
+
+## TURN R1 EXECUTION — receipts (2026-12-10, wrapper completo, autorizzazione utente "ripigliati")
+
+### DOC RECEIPTS (doc:line prima di agire)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| `primebrick-us-v3/docs/ai/workflow.md:127-151` | TIC verification mandatory; TOC transcription; E2E finale | R1 esegue il design già ratificato — zero rianalisi |
+| `primebrick-us-v3/emailsender/package.json` scripts.test | `vitest run` + check:standards + vendor-drift + docs:check | la spec R1 vive in `src/__tests__/`, runner vitest persistente |
+| `primebrick-us-v3/emailsender/src/providers/__tests__/brevo.test.ts` | convenzione test colocati `__tests__/` | stessa forma per la spec engine |
+| piano questo file § TURN R1 | deps pinnate + render-pipeline.ts puro + spec fixture | scope R1: nessun cambio comportamento, engine isolato |
+| user msg ratifiche MJML 2026-12-10 | mjml standard, H/C/F, concat+strict+handlebars+txt, libs pinnate | direzione architetturale chiusa — implementazione è trascrizione |
+
+### Note scope R1 — zero decisioni aperte richieste
+
+D-SEC1/D-TXT/D-L2 impattano R2 (schema) e R3 (wiring) — il motore puro è indipendente: input = documento mjml composto + variabili, output = html+txt. handlebars-first order provato in probe round 4 (mjml-first distrugge `{{#if}}` — evidenza nel ledger). mj-include SEMPRE disabilitato (ratifica utente, default v5 già safe).
