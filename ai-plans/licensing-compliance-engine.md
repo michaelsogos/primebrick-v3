@@ -888,3 +888,52 @@ Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "p
 
 ### Turn division invariata
 Turn 6 (docs/website — blocker branch), Turn 8 (CI staleness), Turn 9 (WS-C shell UX — sbloccato da Turn 5), Turn 10 (WS-D OpenChain).
+
+---
+
+# PART J — BRICK COMMERCIAL LICENSING: product need (TIC 2026-12-10 — user mandate verbatim, NEVER descope)
+
+## User requirement — verbatim distillato (ratificato, mai riaprire senza nuova evidenza)
+
+**Theme: consentire la COMMERCIALIZZAZIONE DEI BRICK, con noi garantori delle logiche di compliance, dando strumenti giusti e facili.**
+
+1. **Noi (PrimeBrick) MIT sempre** — la governance MIT distribution fatta fin qui resta il fondamento, senza distinzioni.
+2. **Un brick third-party owned può licenziarsi COMMERCIALE** — motivi validi, scelta del brick author, non nostra.
+3. **Il license file nel brick CI DEVE ESSERE** — pena la build. Ma in fase di installazione (registrazione servizi) la conformità si dichiara **rispetto al brick stesso, non a PrimeBrick-prodotto**. Senza license file manca l'auto-dichiarazione stessa → NON è blocker: brick owned possono restare on-premise tutta la vita, logica interna non condivisibile — "fatti loro se non vogliono la compliance".
+4. **License file malformed** → trattato come assente ma con errore MALFORMED/INVALID specifico.
+5. **License corretta e MIT** → vale tutto ciò che già esiste, senza distinzione.
+6. **License corretta NON-MIT/commerciale** → conformità ADATTIVA: serve una matrice di regole che indicano cosa ogni licenza di dipendenza abilita/chiude rispetto alla licenza self-declared del brick, partendo dal MIT come baseline più open. Una licenza commerciale non ha problemi con lib MIT; alcune licenze non consentono proprio, altre vogliono attribution/garanzie — esattamente il lavoro già fatto engine + FE (version sheet → single licenses sheet).
+7. **Lib third-party con sua licenza necessaria al brick** → se il check non trova la license o trova incompatibilità: FAIL e il dev deve rispondere. NON cambia niente nel meccanismo — cambia solo *quanto e quando* una licenza è valida. Il dev può fornire il path al file license o al materiale "pubblicabile" (solo txt raw/md/simili — NO binary) → la compliance passa perché l'auto-dichiarazione del dev è **asserzione e sua responsabilità**.
+8. **La catena first-party (core/sdk/dal/…) è consolidata da noi** — nel check di un brick NON si riconsidera mai: il brick dev non può e non deve rispondere per eccezioni/fail delle deps interne (es. hugging face).
+
+## DOC RECEIPTS — TIC 2026-12-10 (doc:line, prima di ogni azione)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-v3-sdk/docs/ai/workflow.md:127-151` | TIC verification mandatory — ogni domanda checkabile chiusa in TIC con evidenza; TOC è trascrizione, mai analisi; ogni TOC finisce con E2E definitivo | versione workflow AGGIORNATA 2026-12-10 — questo TIC la segue letteralmente |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:21-27` | LicenseFamily = permissive/weak-copyleft/lgpl/font/strong-copyleft/unknown | tassonomia già esistente — la base della matrice di compatibilità adattiva |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:170-176` | policy HARDCODED: strong-copyleft "forbidden in PrimeBrick distribution" | questo è il punto esatto che diventa adattivo: il gate oggi assume MIT-distribution per tutti — va parametrizzato sulla self-declared license del brick |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:111-114` | obligationsFor: weak-copyleft→source-direction, lgpl→+relinking-notice | le "garanzie di riconoscimento o altro" citate dall'utente esistono già come obligations per-family |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:415` | boot chain: NATS connect → service register → HTTP server | service.register È il punto di installazione/registrazione dove lo stato di conformità self-declared si dichiara |
+| `primebrick-v3-sdk/src/nats/nats-routes.ts:100,129` | service.register = first-time client enrollment, service-to-service lane | il canale esiste ed è governato — hook naturale per la compliance declaration |
+| grep "brick" su sdk docs dev-guide | ZERO hit come concetto di packaging | FINDING: non esiste oggi un formato manifest/packaging "brick" — brick = microservizio/modulo third-party costruito sull'sdk |
+
+## TIC evidence — findings empirici (zero assunzioni)
+
+- **F-J1 — non esiste brick manifest**: nessun formato dichiarativo brick oggi; il license self-declaration anchor va progettato (candidati: LICENSE file root parsing, package.json license field, campo nel payload service.register). DECISIONE APERTA.
+- **F-J2 — la policy gate è MIT-hardcoded**: `engine.ts:172` vieta strong-copyleft "in PrimeBrick distribution" — corretto per NOI, ma il brick commerciale ribalta il piano: per un brick proprietary strong-copyleft resta incompatibile (GPL contamina), mentre le permissive restano libere. La matrice è per-coppia (brick-license × dep-license), non per-licenza singola.
+- **F-J3 — first-party consolidation è già meccanicamente isolabile**: le closure sono per-artifact e i pacchetti `@primebrick/*` sono identificabili dal namespace — la regola "mai riconsiderare la catena first-party" si implementa come boundary deterministico del grafo: le dipendenze raggiunte SOLO attraverso `@primebrick/*` sono responsabilità nostra consolidata, le dipendenze DIRETTE del brick no. Verifica ulteriore necessaria in TOC-design: edge case di una dep condivisa (raggiunta sia via brick diretto sia via first-party) — vince la responsabilità brick se il brick la dichiara direttamente.
+- **F-J4 — dev-assertion lane non esiste**: oggi non c'è alcun meccanismo per cui il brick dev possa fornire path a license file/materiale pubblicabile per una dep di terze parti. L'overlay è il precedente concettuale (asserzione governata) ma è nostro, interno — serve una lane brick-local equivalente con formato text-only enforcement (txt/md/simili, no binary).
+- **F-J5 — FE surface già esistente come precedente UX**: version sheet → licenses sheet (Turn 9 in corso nel piano) mostra come le notices arrivano all'utente — la compliance brick dovrà dichiarare il suo stato in modo visibile equivalente (se ratificato).
+- **F-J6 — licenze commerciali non sono SPDX-standard**: la self-declaration di un brick commerciale non sarà un license id SPDX — serve vocabolario esteso (es. `LicenseRef-Commercial-*` stile SPDX custom oppure dichiarazione esplicita nel manifest brick). DECISIONE APERTA.
+
+## Decisioni aperte per l'utente (MAI indovinare — bloccano il TOC design)
+
+- **D-B1 — anchor della self-declaration**: dove vive la licenza del brick? (a) LICENSE file root + parsing id, (b) package.json license field, (c) campo esplicito in un futuro brick manifest/service.register payload, (d) combinazione con precedence. Raccomandazione: (a)+(b) con (c) come override esplicito — il LICENSE file è già pena-la-build, il payload lo rende machine-visible a registrazione.
+- **D-B2 — stato di conformità a registrazione**: cosa dichiara esattamente service.register? (self-license id, compliance state computed, per-dep violations count, publishable-assertions count?) E cosa vede l'operatore in FE per un brick non-compliant-but-allowed (on-premise interno)?
+- **D-B3 — la matrice di compatibilità**: chi la governa? Proposta: tabella curated interna per-coppia (brick-family × dep-family → allowed/conditional-obligations/forbidden), versionata nel repo, overlay-style — stessa dottrina "precisa e deterministica, eccezioni censite a mano".
+- **D-B4 — sequencing con Turn A**: Turn A (validation+registry) è prerequisito fondamentale (precisione deterministica) — procede prima. Brick licensing diventa la prossima slice del piano dopo Turn A/Turn 8/10 o campagna parallela? Raccomandazione: Turn A → poi design slice brick-licensing B0 (brick probe su un caso pilota interno, es. un servizio us-v3 trattato come se fosse brick esterno).
+
+## Scope statement
+
+Questo PART J è TIC-complete come raccolta requisiti+evidenze. NON è ancora un piano eseguibile: le decisioni D-B1..D-B4 generano il design B0 che a sua volta genera spec RED. Nessuna riga di codice è stata scritta per questo need in questa sessione.
