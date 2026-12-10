@@ -380,3 +380,79 @@ Sessione parallela in corso su **RFC 9700** (OAuth 2.0 Security BCP) + **MCP con
 
 ### iter-7 recon (2026-12-10) — scoperta strutturale, turno investigativo
 Recon scroll-depth ×4 demo (28 catture in temp/scenes): i tour demo sono **anatomy tour didattici** — a metà scroll la UI si "esplode" in parti annotate (shell-3: topbar estratta con callout), non mostrano il prodotto in uso. Le scene finali (conclusion/reassembly) invece mostrano UI pulita e leggibile (versions-3: tabella customers pulita piena). Conseguenza: gli screenshot-prov proof devono essere catturati alle scene GIUSTE per frame — da mappare una a una — oppure prodotti interagendo col mock (es. aprire filtri, aprire record). Metodo e artefatti pronti in temp/scenes per la prossima iterazione.
+
+---
+
+# ⏭️ COLD-START — R4 wave-1 home, stato al 2026-12-10 sera (LEGGI SOLO QUESTA SEZIONE IN NUOVE SESSIONI)
+
+## Stato repo (verificato, non assumere)
+
+- website `primebrick-v3-website` branch `feature/investors-rewrite-sources` — ultimo commit `6872ed1` (iter6). Tutto pushato.
+- workspace piano: branch `feature/nav-virtual-groups-red-specs` — questo file aggiornato e pushato.
+- dev server utente su :4321 — MAI ucciderlo/riavviarlo, riusa via HMR.
+- File dirty di sessioni parallele in altri repo: MAI staggiarli.
+
+## Architettura preview (NON re-investigare)
+
+- Sorgente di verità: `scripts/generate-preview-variants.mjs` — mai editare i `.astro` generati. Rigenera con `node scripts/generate-preview-variants.mjs` dopo ogni modifica al generatore.
+- Rotte: `/en|it/preview/home-a..d/` — D è la variante vincente scelta dall'utente. A/B/C sono baseline frozen, NON toccarle.
+- Estrazione: 23 sezioni flat di `[lang]/index.astro` + isola interstiziale `terminal` — il generatore THROWA se l'anatomia drifta: è voluto.
+- Copy iniettato in `COPY_TS` dentro il generatore: vp(6 card)/aiNative/gdpr/thesis/frames ×EN+IT. Apostrofi IT tipografici `\u2019` — i probe spec devono matchare.
+- orderD attuale: hero, badges, 'thesis', 'story', benefits, 'vp', 'aiNative', multicloud, bricks, modularity, realtime, enforcedSecurity, posture, compliance, 'gdpr', openSource, finalCta.
+
+## Test infrastructure esistente
+
+- `specs/preview-home-variants.spec.ts` — vitest HTTP/HTML probes, 34 test. Run: `pnpm vitest run specs/preview-home-variants.spec.ts`
+- `specs/e2e/preview-storytelling.e2e.ts` — playwright e2e (@playwright/test@1.64.1 devDep), `playwright.config.ts` root. Run: `pnpm exec playwright test --config playwright.config.ts`. ATTENZIONE FLAKE: eseguire a dev-server stabilizzato dopo rigenerazione (vite cold-transform serve stato parziale per pochi secondi — count 0 falsi).
+- Suite completa: `pnpm vitest run` (era 351 passed/8 skipped).
+
+## iter-7 — IL TASK APERTO (mandate utente verbatim)
+
+Utente: "terribile, non c'è nessun effetto oppure dimmi cosa devo guardare, gli screenshot non sono validi e non rappresentano minimamente quello che dici, fa proprio schifo, o lo sai fare o non lo sai fare, non perdiamo tempo!"
+
+### Root cause accertate (già investigato — non ripetere)
+
+1. **Parallax ±30px invisibile a occhio** — era verificato solo via DOM. Deve diventare VISIBILE.
+2. **Gli screenshot non provano i claim**: le demo sono ANATOMY TOUR didattici — a metà scroll la UI si esplode in parti annotate (shell-3: topbar estratta con callout). Catturare lo stato iniziale = contenuto sbagliato per costruzione (shell.png attuale = form profilo John Doe, non modularità!).
+3. Le scene FINALI dei tour (conclusion/reassembly) mostrano invece UI pulita leggibile — visto: versions-3 = tabella customers pulita piena.
+
+### Artefatti recon già prodotti
+
+`D:\git\primebrick\temp\scenes\` — 28 catture: `{shell,entity-list-table,versions,exports}-{0..6}.png` a 7 profondità di scroll equispaziate. ISPEZIONARLE PRIMA di ri-catturare (se temp è stato pulito, lo script recon è ledgered sotto e si riscrive in 5 min: scroll equispaziato + screenshot per step).
+
+### Cosa deve fare iter-7 (design ratificato-per-proposta, utente delega l'esecuzione)
+
+A. **Screenshot che PROVANO i claim** — per ogni frame scegliere/costruire la scena giusta:
+   | frame | claim | scena da catturare |
+   |---|---|---|
+   | shell→modularità | shell si assembla dai brick | sidebar nav con PIÙ moduli/gruppi espansi — NON il form profilo. Valutare scena conclusion del tour o interazione (espandere gruppi nav prima della cattura) |
+   | table→daily workflow | dati lavorabili day one | tabella con filtro ATTIVO + risultati — interagire col mock (aprire/applicare filtro) o scena tour che lo mostra |
+   | ai→AI governata | AI dentro il prodotto | mock chat home prod (già usato) — valutare se basta o serve crop/scroll migliore; nessuna demo ha chat end-user |
+   | versions→audit | ogni azione lascia evidenza | audit trail entries VISIBILI/aperte — versions demo scena giusta da scegliere tra le 7 catturate |
+   | exports→portabilità | dati escono quando decidi | export dialog/formati visibili — idem |
+   Metodo: ispezionare le 28 catture esistenti; dove nessuna scena basta, script playwright che interagisce col mock (click filtri/record/pannelli) prima della cattura. Element screenshot `.screen-mock` + hide tour scaffolding (script già scritto e funzionante: `.section-claim, .section-claim-final, .demo-scroll-hint, .scene-dots, .scene-dot, .ann-label, #scroll-hint` display:none + auto-hide pill via elementFromPoint in basso-centro).
+B. **Effetto scroll VISIBILE**: drift ±60-80px + pan interno immagine (object-position/translate interno) — deve vedersi a occhio, non solo nel DOM. Sempre continuo, MAI capture/sticky (ratificato). prefers-reduced-motion rispettato.
+C. **e2e esteso**: pinna magnitude effetto misurata su pixel visibili e contenuto scena (probe pixel-regioni o posizione cattura documentata).
+
+### Wrapper obbligatorio per iter-7
+
+receipts nel piano → spec RED (estendere e2e esistente, NON creare nuovi file spec usa-e-getta) → implementazione (catture + generatore) → GREEN in sessione → prova del 9 con screenshot ANNOTATI mostrati all'utente (digli cosa guardare!) → ledger+commit+push.
+
+## Lezioni permanenti — non reimparare a costo pieno
+
+- Patch via edit tool o script node in `D:\git\primebrick\temp` — MAI sed/heredoc escaping su file del repo, MAI python (non installato).
+- Template literals nel generatore: niente backtick annidati — concatenazione stringhe.
+- Tailwind gradient classes possono non produrre background-image in combinazioni nuove — per la tesi si è usato inline style bulletproof (verifica computed, non classi).
+- Element screenshot playwright NON clampa al viewport; page.screenshot+clip sì (ha prodotto strisce 239px in passato).
+- La prova del 9 deve includere screenshot che l'UTENTE può giudicare — misure DOM da sole non bastano mai per il visual.
+- Budget: script batch invece di MCP round-trip; leggere poche immagini mirate.
+
+## Decisioni utente ancora APERTE (mai indovinare — chiedere al momento giusto)
+
+1. **RFC 9700 + MCP PKCE placement**: input security-cluster registrato; proposte 1-4 presentate in chat (raccomandazione: riga evidence dentro sezione security esistente) — utente NON ha ancora risposto, poi è esploso il tema visual. Ripresentare DOPO che iter-7 regge.
+2. Ratifica finale copy mandate ×6 lingue — solo quando D convince del tutto, poi preview cancellate.
+3. Mini-pill scura residua in basso negli screenshot shell/table — pulizia accettabile in iter-7 durante la ricattura.
+
+## Registro materiale spostato via da home (per wave future — NON perdere)
+
+Terminal/schema-demo + agentic/IDE split + architecture/infra/RAG → input persona developer/docs. SOC team persona: arricchire con materiale security/compliance vero. MCP DCR → cluster security. Demo MFA/RBAC/GPU-meters NON esistono — frame limitati al dimostrabile; se servono, wave dedicata alle demo.
