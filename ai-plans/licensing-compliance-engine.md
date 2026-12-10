@@ -937,3 +937,65 @@ Turn 6 (docs/website — blocker branch), Turn 8 (CI staleness), Turn 9 (WS-C sh
 ## Scope statement
 
 Questo PART J è TIC-complete come raccolta requisiti+evidenze. NON è ancora un piano eseguibile: le decisioni D-B1..D-B4 generano il design B0 che a sua volta genera spec RED. Nessuna riga di codice è stata scritta per questo need in questa sessione.
+
+---
+
+## PART J — TIC round 2 CLOSE + design B0 (2026-12-10 — decisioni utente ratificate, PROCEED in TIC)
+
+### User ratifications 2026-12-10
+
+- **B1**: utente chiede conferma standard → verificato, vedi sotto. **B2**: proposta delegata a me. **B3**: sì matrice curated interna. **B4**: "siamo in fase tic ancora, fai tutti i turni che credi" — questo TIC-close copre tutto il design; TOC inizia solo dopo ratifica del design.
+
+### B1 verdict — EMPIRICAL, web receipts
+
+| fonte | cosa dice |
+|---|---|
+| REUSE spec 3.2/3.0 (reuse.software/spec-3.2, /spec-3.0) | standard formalizzato FSFE/Linux Foundation: license texts in `LICENSES/<SPDX-id>.txt` nella ROOT del progetto; `LICENSE`/`COPYING` root riconosciuti come covered-file exceptions |
+| REUSE tutorial | SPDX License List come vocabolario machine-readable; expressions SPDX per combinazioni |
+| OpenChain ISO/IEC 5230 analysis | compliance artifacts = copies of licenses, attribution notices, SPDX documents — accompany supplied software |
+| SPDX spec (via REUSE) | licenze non-standard/commerciali: `LicenseRef-<id>` è l'escape valve SANZIONATO dallo standard |
+
+**VERDETTO: l'utente ha ragione.** Lo standard è license file in root: `LICENSE` (convenzione universale npm/GitHub) + `LICENSES/` dir per i testi delle dep (REUSE). La self-declaration machine-readable è l'SPDX expression; commerciale = `LicenseRef-Commercial-*`. **B1 DESIGN RATIFICATO: anchor = LICENSE file root (parsed) + package.json license field cross-check; mismatch/malformed = INVALID specifico. NESSUN brick manifest nuovo inventato — lo standard esiste già, lo adottiamo.**
+
+### B2 — proposta design (delegata a me, da ratificare)
+
+**Interpretazione vincolante del requisito utente** (risolve la tensione "pena la build" vs "non è blocker"): la compliance **governa la distribuzione/commercializzazione, non l'esistenza**. Un brick senza licenza gira on-premise (uso interno, fatti loro) ma è `undeclared` — mai commercializzabile né distribuibile nel ecosystem.
+
+**Pipeline end-to-end:**
+
+1. **Build/pack time del brick** (tooling sdk): LICENSE file assente → artifact compliance con stato `undeclared` (non fail — il brick esiste); LICENSE malformed/invalid → stato `invalid-declaration` con errore specifico MALFORMED/INVALID; LICENSE valido → parsing SPDX id/expression, cross-check con package.json license field (mismatch = INVALID).
+2. **Scan engine parametrico**: la closure del brick scansionata con policy determinata dalla coppia (self-license × dep-license) via matrice B3. Boundary first-party: il sottografo `@primebrick/*` è consolidato, mai riconsiderato; dep raggiunta ANCHE direttamente dal brick → responsabilità brick (edge case pinnato).
+3. **Assertion lane dev**: file brick-local (es. `licensing-assertions.json` + testi in `licenses/` brick-local) — il dev dichiara path al testo licenza pubblicabile per una dep; enforcement text-only (txt/md, no binary — check a construction); ogni assertion porta disclaimer embedded "dev assertion, dev responsibility".
+4. **Registrazione (service.register payload extension)**: campo `licensing`: `{ self_license, state, deps_total, deps_violations, deps_asserted, obligations_count }`. Stati: `compliant` / `compliant-with-obligations` / `violations` / `undeclared` / `invalid-declaration`. Computed at boot dal brick stesso, dichiarato al BE. **Mai blocking la registrazione** — è dichiarazione di stato, non gate.
+5. **BE ingestion**: persiste lo stato licensing per servizio (entity esistente client_registry/services — census struttura in TOC J4).
+6. **FE surface**: versions panel / service registry — badge licensing per brick + detail sheet che riusa la macchina Turn 9 (licenses accordion). Un brick `undeclared`/`invalid`/`violations` è VISIBILE all'operatore — la trasparenza è l'incentivo, non il blocco.
+
+### B3 — matrice di compatibilità curated (ratificata, contenuto iniziale proposto)
+
+Tabella versionata nel sdk (`tools/licensing/compatibility-matrix.ts`), stessa dottrina overlay: precisa, deterministica, eccezioni censite a mano.
+
+| dep family ↓ / brick self-license → | MIT (e permissive OSS) | commercial/proprietary (`LicenseRef-*`) |
+|---|---|---|
+| permissive (MIT/BSD/Apache/ISC…) | allowed | allowed |
+| font (OFL etc.) | allowed+obligations | conditional-obligations |
+| weak-copyleft (MPL/EPL) | allowed+obligations (source-direction) | conditional — file-level copyleft obligations, NOTICE+source-direction |
+| lgpl | allowed+obligations (relinking) | conditional — relinking-notice mandatory |
+| strong-copyleft (GPL/AGPL/SSPL) | **forbidden** | **forbidden** — contamina il proprietary |
+| unknown/unresolved | **fail-closed** | **fail-closed** |
+
+Ogni cella conditional porta le obligations esatte (già esistenti in `obligationsFor`). Estensione matrice = modifica curated versionata, mai inference.
+
+### Turn sequence proposta (TOC slices — ognuna col wrapper completo)
+
+- **J1** — engine: policy parametrica per self-license + matrice B3 + spec RED matrice (sostituisce/estende il gate MIT-hardcoded; retrocompat: default MIT = comportamento attuale invariato, pinnato in spec)
+- **J2** — closure boundary first-party `@primebrick/*` + edge-case dep condivisa + assertion lane text-only enforcement
+- **J3** — LICENSE root parsing + SPDX expression validation + cross-check package.json + stati malformed/undeclared
+- **J4** — service.register payload extension + BE ingestion/persistenza
+- **J5** — FE surface (badge + detail sheet, riuso Turn 9)
+- **J6** — pilota end-to-end: un servizio us-v3 scansionato COME SE fosse brick esterno commerciale — prova del 9 reale
+
+**Sequencing rispetto al piano esistente**: Turn A (validation+registry cache) resta prerequisito e può procedere subito in parallelo logico — la precisione deterministica è fondamento di J1. Proposta operativa: **Turn A → J1 → J2 → J3 → pilota minimo J6-early, poi J4/J5/J6 completi**. Turn 8/10 del vecchio piano restano validi indipendenti.
+
+### TIC-close statement
+
+Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uniche cose aperte sono ratifiche utente sul design B0 proposto (B2 interpretation + pipeline, matrice content, turn sequence). Zero righe implementative scritte. TOC = trascrizione di questo design dopo ratifica.
