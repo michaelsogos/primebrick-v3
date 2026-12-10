@@ -153,3 +153,41 @@ Domande checkabili residue: NESSUNA nota — il resto sono decisioni utente (D-N
 - R18 implementazione (uniforming auth) → altra sessione, questo piano non la tocca.
 - Questo piano + future-email-pull-ticketing-kanban → ownership questa linea di sessione.
 - Prossimo gate: ratifica utente delle decisioni D-* + D-MJML → poi S-A spec RED col wrapper.
+
+---
+
+## TIC round 3 — rendering email: verità empirica completa (2026-12-10, domande utente: come funziona oggi? a cosa serve MJML?)
+
+### Come funziona OGGI — la verità, file:line
+
+1. **Motore**: Handlebars 4.7.10 compilato inline al send — `email-service.ts:115-117`: subject/body_html/body_text compilati con `request.variables`. **Nessun partial registrato** (grep registerPartial = 0) — oggi ogni template è un blob monolitico.
+2. **I 6 template seedati sono HTML naif** — `0003_seed_email_templates.sql`: `<html><body><h2>…` con un inline style occasionale. NON email-client-safe in senso professionale: niente table layout, niente preheader, niente struttura responsive, niente adattamento dark. Sopravvivono nei client perché sono semplicissimi, non perché siano corretti.
+3. **L'editor ESISTE ma è solo CRUD** — `fe/(app)/system/emailsender/templates/+page.svelte` è un EntityTablePage census-driven: lista/dettaglio con editing dei campi raw. **Nessuna preview, nessuna certificazione email-safe, nessun WYSIWYG.**
+4. **⚠️ CORREZIONE MEMORIA UTENTE: gli script di verifica email-safe NON SONO MAI ESISTITI** — census empirico: `emailsender/scripts/` contiene solo database-patch-apply/check/compare. Zero validazione email-safe, zero inlining CSS, zero test di rendering. I seed furono scritti a mano e basta.
+5. **⚠️ SCOPE FINDING: i template esistono SOLO in en-US** — grep lingue nel seed: un solo locale. La matrice x7 non esiste nemmeno per i template attuali: ogni mail di prodotto oggi parte in inglese a prescindere. Questo impatta anche D-L2 (la lingua non è un gap solo della mail locked — è un gap trasversale).
+6. **Nessuna dipendenza mjml in nessun repo** — la colonna `mjml_source` è un buco speculativo nello schema, mai esercitato.
+
+### La mail investor (website, fuori arch) — analisi tecnica onesta
+
+`primebrick-v3-website/src/lib/investors/emails.ts` — renderMagicLinkEmail x6 lingue hardcoded + escapeHtml corretto dei valori utente. Punti forti: inline styles ovunque, copy curata, lead-notification con table rows. Debolezze rispetto ai requisiti utente: **dark card hardcoded `#0f172a`** — forza dark sempre, NON si adatta al theme del client (l'opposto del requisito); layout div-based non table (Outlook degrada); border-radius ignorato da Outlook (degradazione accettabile per minimal); copy x6 hardcoded nel codice invece che nel DB. **Usabile per: frasi, tono, struttura copy. NON per il visual design.**
+
+### A cosa serve MJML — risposta per l'utente
+
+MJML (Mailjet) è un markup alto livello (`<mj-section>/<mj-column>/<mj-button>`) che compila in HTML email-bulletproof: table layout, inline CSS, conditional comments MSO per Outlook, media query responsive. **Risolve la compatibilità di RENDERING tra client** (Outlook è il mostro: usa il motore di Word). NON risolve riuso né theming — quelli restano lavoro nostro. Costo: dipendenza grossa (mjml + mjml2html, chain lunga), step di compilazione, e l'output ha colori hardcoded inline — l'adattamento dark va progettato comunque a mano. **Per un template MINIMAL come da requisito utente, l'alternativa è HTML email-safe scritto a mano** (table single-column, inline styles, niente CSS esterno) — controllo totale sull'adattamento, zero dipendenze. MJML ripaga quando i layout diventano complessi (multi-colonna, card, bottoni bulletproof).
+
+### Dark mode — verità client (web research knowledge consolidato)
+
+- Gmail web/app dark theme: **auto-inverte i colori della mail** se non dichiara supporto dark — il controllo perfetto non esiste, si progetta per invertire bene.
+- `@media (prefers-color-scheme: dark)` funziona in Apple Mail e alcuni altri, **NON in Gmail**.
+- Conseguenza design: sfondo trasparente/bianco-che-inverte-bene, testo grigio scuro (inverte a chiaro), pochi accenti colore, **niente sfondi forzati**. Il minimal dell'utente è la scelta tecnicamente corretta, non solo estetica.
+- **⚠️ SVG NON è renderizzato da Gmail** — i logo `logo-full-dark.svg`/`logo-full-light.svg` sul website pubblico (primebrick.dev) NON bastano: serve export PNG hostato pubblicamente. Inoltre non si può scambiare l'immagine per theme in Gmail — serve UN logo PNG che funzioni su entrambi i fondi (o contorno/contrasto built-in), con prefers-color-scheme come enhancement dove supportato.
+
+### Meccanismo di riuso — scoperta chiave: il motore ce l'abbiamo già
+
+Handlebars supporta i **partials** nativamente (`Handlebars.registerPartial` + `{{> partialName}}`). Il footer con disclaimer/support, l'header con logo, il preheader: registrati una volta in email-service a boot (o da config) e inclusi in OGNI template a render-time — enforcement a construction: impossibile dimenticarseli, esattamente il D-F1a raccomandato. **Nessuna nuova dipendenza necessaria per il riuso.** La parte variabile (body del template specifico) resta nei template DB.
+
+### Nuove decisioni emerse per l'utente
+
+- **D-MJML riformulata con evidenza**: (a) hand-crafted email-safe HTML + partials Handlebars — minimal, adattivo, zero dipendenze, controllo totale (RACCOMANDAZIONE per il requisito minimal/adaptive); (b) mjml render pipeline — ripaghi solo con layout complessi futuri; (c) ibrido: hand-crafted ora, mjml quando servirà layout complesso (la colonna mjml_source resta dormiente).
+- **D-LOGO nuova**: serve PNG logo hostato pubblicamente dual-tone-compatible — dove? (primebrick.dev/public è il candidato naturale, già hosta gli SVG). Chi produce il PNG e in quali dimensioni (tipico: 2x per retina, ~300-400px wide)?
+- **D-I18N scope allargata**: la mail locked x7 non può partire se la matrice template x7 non esiste per niente — si seeda solo user_locked x7 o si coglie l'occasione per seedare tutta la matrice esistente x7? Costo/beneficio molto diverso.
