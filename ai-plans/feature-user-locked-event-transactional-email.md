@@ -251,3 +251,67 @@ Direzione (da raffinare in S-A): `email_template_sections` entity (code, section
 ### Nota processuale onesta
 
 La sequenza di questa TIC è esattamente il workflow che funziona: probe empirico → conclusione errata per difetto metodologico → correzione utente → **re-probe empirico corretto** → verità stabile pinata. La fiducia non è mai stata la fonte: la fonte finale è il re-probe, che avrebbe confermato o smentito entrambi. Ha confermato l'utente.
+
+---
+
+## DESIGN R1-R4 — rendering architecture a turni (2026-12-10, presentato per conferma utente — MAI implementare prima del via)
+
+### Ratifica aggiuntiva utente: **mj-include SEMPRE disabilitato** — no-op feature documentata, pericolosa per noi (path traversal CVE-2025-67898). La composition H/C/F è concat manuale di frammenti sezione, mai include. Dottrina fissa salvo future indicazioni esplicite.
+
+### La risposta alla domanda "la corretta lib dove fare tutto questo" — evidenza-based
+
+**Dentro `emailsender`, nel modulo `modules/templates` che esiste già. Niente shared lib, niente SDK, niente BE.**
+
+| opzione | verdetto | evidenza |
+|---|---|---|
+| shared package us-v3 | ❌ NO | zero precedenti shared-package nel repo (census); regola AGENTS us-v3 #3/#4: shared package solo se PIÙ servizi lo usano — oggi renderizza UN solo servizio |
+| SDK | ❌ NO | l'SDK è infrastruttura trasporto/config/NATS — il rendering email è dominio |
+| BE | ❌ NO | il BE è consumer: pubblica `emailsender.send` con template_code+variables e non tocca HTML — già oggi |
+| **emailsender/modules/templates** | ✅ SÌ | il modulo ESISTE (template.meta.ts + templates.service.ts); il rendering è già centralizzato qui per architettura (email-service.ts:115-117); job-handler/BE sono solo consumatori della lane send — verificato grep |
+
+Placement interno: `modules/templates/render-pipeline.ts` (motore PURO, unit-testabile, zero I/O) + entity `email_template_sections` in `domain/entities` + resolution composition in `templates.service.ts`. `email-service.ts` resta orchestrazione send e CHIAMA la pipeline — separazione netta motore/orchestrazione. Il rename futuro comm-engine assorbe tutto meccanicamente.
+
+### Pipeline canonica (pinata a evidenza round 5)
+
+```
+sections (DB, 3 rows stessa lingua) 
+  → concat: <mjml><mj-body> HEADER + CONTENT + FOOTER </mj-body></mjml>
+  → Handlebars.compile(doc)(vars)     [partials registrati a boot, escape default ON]
+  → await mjml2html(strict)           [mjml@5.4.1 — ASYNC, validationLevel strict, mj-include MAI abilitato]
+  → html                               [per Brevo htmlContent]
+  → htmlToText(html)                   [per Brevo textContent — body_text authoring muore]
+```
+
+### TURN R1 — fondamenta: deps + motore puro (nessun behavior change)
+
+- deps pin: `mjml@5.4.1` + `@types/mjml@5.4.2` + `html-to-text@9.0.5` in emailsender/package.json
+- `render-pipeline.ts`: composeSectionDocument + renderTemplate + partials registry
+- spec RED unit: fixture sezioni — concat order, strict rejection malformato, escaping injection, conditional, txt output, async correctness. GREEN in sessione.
+- prova del 9: render demo stampato e ispezionato (html+txt reali)
+- NESSUN wiring — il motore esiste, niente lo chiama ancora
+
+### TURN R2 — schema: entity sezioni + composition declaration
+
+- patch DB: `email_template_sections` (uuid, code, language_iso, section_kind header|content|footer, mjml_source, variables jsonb meta + colonne standard entity)
+- `email_templates` perde body_html/body_text/mjml_source → guadagna `header_section_code` / `content_section_code` / `footer_section_code` (refs per code+stessa lingua)
+- **save-time strict validation** sulla write path delle sezioni — enforcement a construction: MJML malformato non entra mai nel DB
+- migration seed: i 6 template esistenti decomposti in 6 content sections + UN header shared + UN footer shared — prima applicazione reale del riuso
+- spec RED: migration verification + save-time rejection probe
+
+### TURN R3 — wiring: email-service usa la pipeline
+
+- resolveTemplate → resolveComposition (3 sezioni per code+lingua, fallback lingua = decisione D-L2)
+- rimpiazzo compile inline con pipeline; sender_log continua a registrare html interpolato (testhook e2e OTP preservato)
+- regression spec: le 5 mail esistenti + flusso OTP end-to-end
+- prova del 9: mail welcome reale inviata su dev stack, html MJML-grade ispezionato nel sender_log/inbox test
+
+### TURN R4 — dottrina + docs
+
+- dottrina MJML-standard in us-v3 dev-guide + regola .devin/rules (astro/docs repo esclusi per ratifica)
+- mj-include documentato no-op/pericoloso; convenzioni authoring sezioni; regole design dark-mode-adaptive (round 3); contratto variabili; strategia matrice x7
+
+### Decisioni di design emerse in questo round (utente decide)
+
+- **D-SEC1 shape composition**: proposta refs per code su email_templates (sopra). Alternativa: sections jsonb array flessibile. Raccomandazione: 3 colonne ref — semplice, tipizzata, allineata al designer H/C/F.
+- **D-TXT**: body_text auto-generato via html-to-text (raccomandazione — output provato pulito, elimina authoring doppio) vs authoring manuale per controllo fino.
+- **D-L2 lingua fallback** (già aperta, ora impatta resolution): se manca la sezione nella lingua utente → fallback en-US? o org-default config?
