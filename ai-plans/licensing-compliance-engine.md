@@ -1354,3 +1354,72 @@ File: `tools/__tests__/licensing-assertions.test.ts` — contratti end-user:
 | TIC census+design | ✅ questo row | receipts sopra, split ratificato per contesto — esecuzione prossima sessione |
 | J4a spec RED → GREEN → prova | ⏳ | |
 | J4b BE ingestion | ⏳ | |
+
+---
+
+## TURN J4a — TOC execution (2026-12-10, PROCEED esplicito)
+
+### DOC RECEIPTS J4a (doc:line, riletti in questa sessione prima di agire)
+
+| doc:line | cosa dice | come si applica in questo turno |
+|---|---|---|
+| `primebrick-v3-sdk/docs/ai/workflow.md:57-61` | prima del TOC rileggere i doc che governano le aree toccate; conflitto doc/plan = STOP | receipt freschi di questa sezione, non memoria della sessione precedente |
+| `primebrick-v3-sdk/docs/ai/workflow.md:139-150` | TOC = trascrizione; anomalia STOP; ogni TOC finisce con spec persistente GREEN + prova end-user reale | esecuzione limitata a J4a; prova NATS reale prima della chiusura |
+| `primebrick-v3-sdk/docs/ai/workflow.md:153-166` | i test sono deliverable persistenti nella posizione canonica, mai probe throwaway come sostituti | spec canonica `src/service/__tests__/licensing-summary.test.ts` scritta prima del codice |
+| `primebrick-v3-sdk/docs/ai/workflow.md:205-218` | test definitivi, empirico o niente, anomalie STOP | la spec codifica il contratto wire; ogni divergence blocca il turno |
+| `primebrick-v3-sdk/docs/ai/workflow.md:220-232` | la tabella del piano va aggiornata prima della chiusura | ledger J4a aggiornato prima del commit workspace |
+| `primebrick-v3-sdk/docs/ai/commit-verification.md:8-27` | commit obbligatorio; typecheck + runtime verification; piano aggiornato prima del commit | chiusura solo dopo vitest/tsc pertinenti, boot proof, ledger, commit+push |
+| `primebrick-v3-sdk/docs/ai/data-model-conventions.md:11-15` | snake_case identico end-to-end nei payload | il wire field è `licensing.self_license/state/deps_total/deps_violations/deps_asserted/obligations_count` |
+| `primebrick-v3-sdk/docs/ai/data-model-conventions.md:39-45` | enforcement snake_case, no DTO rename | `LicensingSummary` nasce direttamente snake_case; nessun rename layer |
+| `primebrick-v3-sdk/docs/dev-guide/ext-json.mdx:100-115` | ogni integer wire arriva come `bigint`; i contract number si convertono solo al consumption boundary | la spec registra il payload NATS decodificato con count bigint; `LicensingSummary` resta il contratto logico a number per il producer |
+| `primebrick-v3-sdk/docs/ai/enforcement-over-verification.md:10-24` | preferire construction-time enforcement; test come second net | il boot legge il manifest nella construction path di `createMicroservice`; la spec è regression proof |
+| `primebrick-v3-sdk/docs/dev-guide/service-registration.mdx:31-46` | `service.register` porta il payload completo e viene ritrasmesso dopo gateway restart | `licensing` sta solo su register, mai heartbeat; ogni re-register lo refresha |
+| `primebrick-v3-sdk/docs/dev-guide/service-registration.mdx:87-93` | enrollment come mandatory checkpoint per nav | licensing resta non-blocking per decisione ratificata: nessuna validation gate aggiunta |
+| `primebrick-v3-sdk/docs/gitflow.md:5-10` | ogni commit è pushato immediatamente | commit sdk+workspace path-scoped e push in chiusura |
+| `primebrick-v3-sdk/docs/gitflow.md:33-49` | audit gitflow a session start; branch inatteso/orfano = STOP | audit eseguito: unico branch `feature/nav-virtual-groups-red-specs`; dirty files foreign non toccati |
+| `primebrick-v3-sdk/docs/gitflow.md:86-90` | non chiedere permesso per commit su branch esistente | commit cadence applicata senza nuove richieste |
+| `primebrick-v3-sdk/docs/ai/file-operations.md:14-30` | verifiche file empiriche, mai editor open files | tutti i path verificati da filesystem prima di edit/prove |
+| `primebrick-v3-sdk/docs/ai/temp-files.md:10-29` | file temporanei solo in `primebrick/temp`, cleanup immediato | harness live-boot eventuale vive in `temp/` e viene rimosso dopo la prova |
+| `primebrick-v3-sdk/src/service/service-lifecycle-subjects.ts:59-116` | `ServiceRegisterPayload` estende heartbeat e accetta campi opzionali snake_case | estensione nel tipo register, non in heartbeat |
+| `primebrick-v3-sdk/src/service/service-registrar.ts:143-167` | payload register costruito da config nel registrar | pass-through `licensing` nel medesimo construction point |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:802-915` | registrar costruito dopo config/baseUrl e prima della registrazione | summary letto una volta da cwd e iniettato prima di `register()` |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:427-452` | manifest contiene `selfLicense`/`selfLicenseState` solo condizionalmente + `packages[]` | il summarizer legge evidence pack-time, mai riscansiona deps |
+| piano J3 `licensing-compliance-engine.md:1302-1305` | no file → undeclared; invalid esplicito; MIT pulito → legacy senza nuovi campi manifest | semantica boot: undeclared/invalid sono copiati; legacy clean-MIT deriva `self_license: "MIT"` come ratificato sotto |
+
+### Lacuna TIC chiusa prima del TOC — decisione utente
+
+Emersa in TOC-preflight: il piano non diceva se `self_license` dovesse essere omesso o derivato per un manifest legacy/MIT pulito (dove J3 omette deliberatamente `selfLicense`). Spiegato all'utente che SPDX/REUSE non definiscono il wire field interno; che commerciale valido ≠ “not licensed”; che undeclared/invalid sono espliciti nel manifest; raccomandazione tecnica: derivare MIT perché nel generatore attuale l'assenza di entrambi i campi è il percorso legacy clean-MIT. **Utente: “ok” — ratifica la derivazione `self_license: "MIT"` per quel solo caso.**
+
+### Spec definitiva RED — contratto END-USER prima dell'implementazione
+
+File canonico: `primebrick-v3-sdk/src/service/__tests__/licensing-summary.test.ts`.
+
+End-user outcome codificato: **un brick che boota con un licensing manifest valido pubblica sul reale handshake `service.register` un riepilogo licensing truthful e machine-readable; un brick senza manifest boota esattamente come oggi, senza campo `licensing` e senza essere bloccato.**
+
+Casi obbligatori della spec:
+
+1. manifest legacy/MIT pulito (no `selfLicense`, no `selfLicenseState`) → `self_license: "MIT"`, `state: "compliant"`, counts esatti;
+2. almeno un package `policyVerdict: "conditional"` → `state: "compliant-with-obligations"`;
+3. almeno un package con obligations oltre la baseline `notice`/`license-text` → `state: "compliant-with-obligations"` anche senza verdict;
+4. `selfLicenseState: "undeclared"` / `"invalid-declaration"` → stato copiato verbatim, `self_license` omesso se il manifest non lo dichiara;
+5. `selfLicense: "LicenseRef-Commercial-*"` → `self_license` copiato verbatim;
+6. counts wire: `deps_total` = numero packages; `deps_asserted` = packages `resolution: "assertion"`; `obligations_count` = packages con `obligations` non-empty (baseline inclusa, per F-J4-3); `deps_violations` = `0` perché un manifest valido gated non può rappresentare violations — mai inventare uno stato `violations` in J4a;
+7. manifest assente, JSON invalido o shape illeggibile → `undefined` silenzioso, mai throw, mai blocking;
+8. registrar integration: con `licensing` configurato il payload `service.register` lo contiene snake_case identico; senza `licensing` la chiave è assente; heartbeat non la contiene mai; payload senza manifest resta retrocompatibile.
+
+### Prova del 9 J4a — live boot intermedio ratificato
+
+Dopo GREEN: boot reale di un microservice-harness controllato da directory temporanea con `licensing-manifest.json` sintetico, su NATS reale isolato per non interferire col BE utente; subscriber NATS cattura il payload `service.register` prima dell'ack e stampa il riepilogo come lo vedrebbe il consumatore wire. Il risultato atteso è il payload end-user, non il meccanismo: presenza di `licensing` populated nel caso manifest e assenza della chiave nel caso no-manifest. Cleanup del container/harness dopo evidenza.
+
+### Execution ledger J4a
+
+| step | stato | evidenza |
+|---|---|---|
+| receipts + lacuna self_license chiusa | ✅ | questa sezione; decisione utente “ok” sopra |
+| spec RED | ✅ honest RED | `pnpm exec vitest run src/service/__tests__/licensing-summary.test.ts` → module absent `../licensing-summary.js`, 0 test eseguibili |
+| implementazione sdk | ✅ | nuovo `src/service/licensing-summary.ts` (pure summarizer + boot read); `LicensingSummary`/`LicensingState` e campo register-only in `service-lifecycle-subjects.ts`; pass-through in `service-registrar.ts`; boot wiring in `create-microservice.ts`; export in `index.ts`; `docs/dev-guide/service-registration.mdx` aggiornato chirurgicamente |
+| spec GREEN in-sessione | ✅ | `vitest run src/service/__tests__/licensing-summary.test.ts` 13/13; `vitest run src/service/__tests__` 111/111; full `vitest run` 909/910 con solo timeout preesistente/flaky `tools/__tests__/one-branch-enforcement.test.ts`, rerun isolato 5/5 GREEN; `pnpm check:standards` clean; `tsc --noEmit` riporta solo il noto errore foreign `src/cerebellum/registry.ts(1,30)` fuori scope |
+| prova del 9 live boot | ✅ | boot reale `createMicroservice` da harness temporaneo su NATS 2.14.3 isolato (`127.0.0.1:14222`, container dedicato): subscriber wire-level ha catturato `service.register` prima dell'ack. Case no-manifest: `licensing_present=false`, `licensing=null`, poi ack e boot registered. Case manifest sintetico commerciale: `licensing_present=true`, payload wire `{"self_license":"LicenseRef-Commercial-Proof-1.0","state":"compliant-with-obligations","deps_total":3,"deps_violations":0,"deps_asserted":1,"obligations_count":3}`, ack solo dopo capture, boot registered. Harness e container cleanup verificati |
+| ledger/commit/push | ✅ | sdk `7e8b0f6` path-scoped (solo licensing files + service-registration doc) pushed su `feature/nav-virtual-groups-red-specs`; workspace plan commit pushed in chiusura. Foreign dirty files (`src/cerebellum/`, `src/types/`, generated api docs, altri ai-plans) mai toccati |
+
+Nota docs J4a: `pnpm extract-docs` non è stato eseguito perché `docs/dev-guide/_extracted/api.json` e `docs/dev-guide/api-reference.mdx` erano già dirty per il workstream foreign `src/cerebellum/`/`src/types/`; rigenerarli avrebbe mescolato API non committabili in questo turno. La pagina hand-written `service-registration.mdx` è aggiornata; la reference generated resta al workstream proprietario dei file dirty.
