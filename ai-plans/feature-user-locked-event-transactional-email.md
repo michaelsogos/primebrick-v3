@@ -333,3 +333,20 @@ sections (DB, 3 rows stessa lingua)
 ### Note scope R1 — zero decisioni aperte richieste
 
 D-SEC1/D-TXT/D-L2 impattano R2 (schema) e R3 (wiring) — il motore puro è indipendente: input = documento mjml composto + variabili, output = html+txt. handlebars-first order provato in probe round 4 (mjml-first distrugge `{{#if}}` — evidenza nel ledger). mj-include SEMPRE disabilitato (ratifica utente, default v5 già safe).
+
+### TURN R1 — EXECUTION LEDGER (2026-12-10, wrapper completo ✅)
+
+| step | risultato | evidenza |
+|---|---|---|
+| spec RED | ✅ onesto — file assente, import fail, 0 test | vitest pre-implementazione |
+| implementazione | ✅ `emailsender/src/modules/templates/render-pipeline.ts` + deps pinnate esatte: mjml 5.4.1, html-to-text 9.0.5, @types/mjml 5.4.2, @types/html-to-text 9.0.4 | pnpm add --filter dalla workspace root (unico metodo funzionante — `pnpm add` dentro il servizio fallisce: workspace root non raggiungibile walking up da sibling repo) |
+| spec GREEN | ✅ **14/14** in sessione | vitest run |
+| regression | ✅ full vitest emailsender **48/48**; tsc --noEmit pulito | zero rotture pre-esistenti |
+| prova del 9 | ✅ artefatto reale stampato: mail lockout branded completa — 10.6KB html, 14 tabelle Outlook-proof, MSO conditional comments, media query responsive, variabili interpolate zero residui, mailto supporto, text version italiana pulita | output in sessione |
+| standards | ⚠️ nota: 3 violazioni ext-json in `providers/brevo.ts` — **pre-esistenti su HEAD, mai toccato da R1** (verificato git diff vuoto). Debito censito, fuori scope | debito visibile |
+
+**FINDING EMPERICO NUOVO — strict validation non copre unclosed tags**: probe strict/soft × 3 malformation types. htmlparser perdona i tag non chiusi in ENTRAMBI i livelli (zero errori) E il contenuto dell'elemento non chiuso **viene perso silenziosamente** nell'output. Strict gates semantic malformation soltanto (unknown elements → throw con linea+motivo; bad nesting → idem — entrambi pinnati in spec). La spec pinna il hazard come comportamento documentato — mai una menzogna.
+
+**NUOVA DECISIONE APERTA — D-WF1**: chiudere il buco unclosed-tag richiede un pre-check XML well-formedness proprio con tradeoff falsi positivi (void elements `<mj-divider>` senza self-close slash: mjml li accetta, uno scanner strict li rifiuterebbe — serve lista void o parser tollerante). Opzioni: (a) scanner tag-balance proprio con whitelist void — enforcement vero, ~50 righe, costo falsi positivi su edge case authoring; (b) accettare il rischio documentato — il designer visuale (piano designer) renderà il contenuto in preview live quindi l'autore VEDE la perdita; (c) ibrido: scanner solo sul path manuale, mai su output designer. Raccomandazione: (b)+(c) — il designer preview è la mitigazione vera, scanner opportunistico sul save manuale. **Utente decide.**
+
+Nota installazione: unmet peer warning cssnano@^8 vs found 7.1.9 da htmlnano (minify chain) — irrilevante, minify non usato. R1 chiuso. Prossimo: R2 schema sezioni — richiede D-SEC1/D-TXT/D-L2.
