@@ -259,3 +259,46 @@ Regole: preview = scaffolding usa-e-getta, copy inline EN+IT, MAI in translation
 
 **ATTENZIONE copy in attesa di giudizio utente (variante B):** la card "Erasure without amnesia" parla di separabilità architetturale (vera oggi) e lifecycle "designed in from day one" — NON claima orchestrazione erasure shippata (è futura, vedi gdpr-lifecycle-future-plan). L'utente decide se il framing è onesto/abbastanza forte.
 **Fuori scope in queste preview:** F4-NIS2 (da capire col frame nuovo), F5-trust, F6-CTA, F7-quickstart — restano aperti.
+
+---
+
+## WAVE 1-FIX iterazione 2 (2026-12-10) — verdicti utente su A/B + nuove varianti C/D
+
+### Doc receipts
+| doc:line | cosa dice | applico |
+|---|---|---|
+| piano stesso §METODO RIPETIBILE | preview = scaffolding, utente confronta e decide | iterazione sullo stesso scaffolding |
+| website `.devin/rules/copy-tone-of-voice` (puntatore) | copy significativo, mai jargon wire | nuove sezioni iniettate |
+
+### Verdicti utente 2026-12-10 (verbatim distillati — mai riaprire)
+1. **"From schema to production"** — oltre al bug che è rimasto in inglese, la sezione **non funziona: ribaltamento completo — tecnologie rimandate a persona dev e docs**.
+2. **Agentic mode / IDE mode — troppo dev.** Il messaggio home deve essere **AI-centrico e pervasivo, per end-user E devs**; la parte tech a docs/persona dev.
+3. Copy fix diretto: "non claim di marketing" → **"non promesse che un giorno (a bassa priorità) affronterai"**.
+4. Variante B ok **ma troppo difensiva** — col materiale disponibile fare di più: arricchire e organizzare meglio le sezioni. **Più varianti.**
+
+### REGISTRO MATERIALE SPOSTATO VIA DA HOME (destinazione tracciata — mai perdere)
+| contenuto | destinazione | nota |
+|---|---|---|
+| terminale SchemaToProduction (isola interstiziale) | persona developer / docs quickstart | mock EN-only per costruzione — ok per audience dev |
+| sezione agentic-dev completa (:188-429, modalità agentic/IDE) | persona developer + docs | il messaggio "AI-native" sopravvive in home riformulato end-user+dev |
+| diagrammi infrastructure/rag/architecture layered | docs + persona solution-architect | candidati — valutare in wave dedicate |
+
+### Design iterazione 2
+- **vp.text** aggiornato: "not promises you'll get around to someday (low priority)" / IT come da verbatim utente — si propaga a B/C/D.
+- Nuova sezione iniettata **aiNative** (sostituisce narrativamente agentic-dev+ai-chat in chiave pervasiva): "AI is not a feature. It's the operating model." — 3 card: end-user (chat governata su dati business live, row-level permissions), builders (agenti che costruiscono dentro contratti chiusi lint-enforced), operations (agenti operano via stesse API governate, tutto auditato/attribuito).
+- **Variante C** — moderata: drop terminale+agentic+infrastructure+rag+architecture; aiNative dopo vp; tiene depth prodotto non-dev.
+- **Variante D** — slim founder-scan: C meno postgres/redis-enterprise/designFree/rules.
+- A/B restano FROZEN come baseline comparativa (A=riordino puro, B=primo arricchimento).
+
+### WAVE 1-FIX iterazione 2 ledger (2026-12-10) — ✅ COMPLETATA
+| step | esito |
+|---|---|
+| receipts+design | ✅ sopra (verdicti + registro materiale spostato) |
+| spec RED | ✅ 9 failed onesti sul nuovo contratto |
+| implementazione | ✅ generatore: vp tagline aggiornata, sezione aiNative EN+IT, ordini C/D, 4 pagine generate |
+| GREEN | ✅ **22/22** + suite completa verde + (build verificata in iter 1, pagine generate con stessa anatomia) |
+| prova del 9 | ✅ browser reale: C — sequenza benefits 1211px → vp 1733 → aiNative 2345, terminal/agentic assenti, GDPR a 12238, altezza 15102px; D — 15 sezioni, 10107px, tutti i drop confermati; screenshot aiNative ispezionato |
+| ledger+commit+push | ✅ questo row |
+
+**Lezioni probe (già ledgerate, ri-confermate):** mai probe su testo chrome nav ("Agentic Development" è nel mega menu — probe body-specifici); apostrofo tipografico U+2019 nel copy vs ASCII nei probe.
+**Nota copy:** gli escape `\u2019` producono l'apostrofo tipografico — valido dentro stringhe single-quote JS senza escape, più corretto tipograficamente.
