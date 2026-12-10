@@ -1035,7 +1035,23 @@ Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uni
 |---|---|---|
 | receipts+design | ✅ questo row, plan committed | workspace commit del checkpoint |
 | RED spec written+executed | ✅ honest RED 6 failed/3 passed (vitest run in-session) | `sdk/tools/__tests__/licensing-validation.test.ts` — 9 test: 3 validation-reject + 1 validation-accept + 5 registry; i 6 failure sono ESATTAMENTE i contratti nuovi (validation non rifiuta ancora typo/unknown/incoherent; registryFetcher/resolution non esistono); i 3 pass sono pin di comportamento preesistente (standing overlay valida, fail-closed unknown già presente) |
-| implementation | ⏳ NOT STARTED — resume recipe sotto | nessun edit implementativo fatto |
+| implementation | ⏸️ STOP pre-implementation — anomaly ledgered sotto, attende decisione utente | nessun edit implementativo fatto |
+| anomaly stop spec async/API | ⏸️ STOP — contraddizione meccanica nella spec/superficie risultato rilevata prima del primo edit | `tools/__tests__/licensing-validation.test.ts` invoca `runEngine` senza `await` in 5 punti nonostante il piano imponga async vero; la stessa spec legge `r.packages` mentre `EngineResult` corrente espone `resolved` e il piano non ratifica rename/alias |
+
+### TURN A — ANOMALY STOP 2026-12-10 (pre-implementation, attende decisione utente)
+
+**Evidenza meccanica, zero interpretazione:**
+- il piano impone `runEngine` **async vero** e vieta wrapper sync finti (`Resume recipe` punto 2 / RESUME BLOCK implementazione punto 1);
+- la spec definitiva `tools/__tests__/licensing-validation.test.ts` invoca però `runEngine` senza `await` alle righe 32, 40, 47, 58, 116: dopo la migrazione async quei test leggerebbero `ok/violations` su una `Promise`, quindi non possono diventare GREEN senza una correzione meccanica della spec (`async`+`await`, assertions invariate);
+- la stessa spec legge `r.packages` alle righe 73, 84, 99, mentre `EngineResult` corrente espone `resolved`: il piano non ratifica né alias `packages` né rename/correzione spec;
+- la suite preesistente `licensing-engine.test.ts` usa `runEngine` sync in tutti i test: la migrazione async richiede update meccanico della suite con assertions invariate, non esplicitamente ratificato.
+
+**Perché STOP:** implementare scegliendo una delle due superfici (`packages` alias vs spec corretta a `resolved`) oppure modificare la spec definitiva senza ratifica sarebbe design in TOC. Domande aperte → utente decide.
+
+**Decisioni richieste prima del prossimo TOC:**
+1. correggere meccanicamente la spec RED con `async`/`await` mancanti, assertions invariate? (raccomandato: sì — è harness alignment, non cambio contratto)
+2. shape risultato: aggiungere alias `packages` preservando `resolved` perché la spec è verità, oppure correggere la spec a `resolved` perché l'API esistente è il contratto? (decisione utente obbligatoria)
+3. ratificare migration meccanica `async`/`await` della suite preesistente `licensing-engine.test.ts`, assertions invariate? (raccomandato: sì)
 
 ### TURN A — PARTIAL STATE HANDOFF (resume meccanico, sessione fresca)
 
