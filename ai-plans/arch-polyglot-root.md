@@ -1878,6 +1878,23 @@ Testee nativi py/cs per crypto/codec restano M3+ (DR-3) — M2 chiude il lato TS
 
 **RED spec design** — specs/harness-crypto.spec.ts, end-user implementer: (1) TS testee exits 0, 16/16 pass (derive3+seal5+open5+neg3); (2) hard cases pass (gen-100-same-partb, bigint-payload, unicode, tampered); (3) corrupted testee FAIL visibile; (4) replayability contract: ogni seal/neg vector porta input completi.
 
+
+### 24.7 M2.2 execution — SQL golden extraction (2026-12-10, PROCEED)
+
+**Doc receipts (letti prima di agire):**
+- dal src/repository/repository.ts:86 — Queryable structural type exported
+- dal src/repository/repository.ts:95 — REPO_INTERNAL exported: extraction costruisce new Repository(recordingClient, REPO_INTERNAL) direttamente
+- dal src/repository/repository.ts:471-481 — constructor (db, token, bulkTimeoutMs)
+- dal src/repository/repository.ts:4211,4581,4656 — temp table random suffix volatile source
+- dal src/repository/repository.ts:959-965 — audit timestamps server-side now()
+- dal src/dal/dal.ts:240 — new Repository(this.pool, REPO_INTERNAL, …) reference path
+- boilerplate test_item_entity.ts — EntityBase uuid PK v7 + Auditable + Deletable, schema boilerplate
+- §24.2 — normalization registry design, upsert escluso
+
+**Golden design**: surface sql-generation; cases = operazione × entity shape; transcript ordinato di {sql, params-descriptor}; normalization mask tmp_(add|delete|old)_<table>_[0-9a-f]{16} → tmp_$1_<table>_XXXXXXXXXXXXXXXX consistente per-case; params in tagged descriptors (codec esteso già registrato). Corpus operazioni: add, update (version guard), delete (soft), findByUUID, findAll+filters/sort, addMany, updateMany, deleteMany — su test_item (uuid-key+auditable+deletable).
+
+**RED spec design** — specs/sql-extraction.spec.ts end-user implementer: (1) golden exists + oracle byte-identical re-run; (2) ogni case porta transcript sql+params replayable; (3) normalization: nessun hex16 random residue, mask stabile; (4) hard behaviors catturati: version guard SQL-side, RETURNING *, soft-delete, SET LOCAL statement_timeout in bulk, temp-table strategy; (5) params tagged descriptors fedeli.
+
 ### 24.4 Domande aperte — NESSUNA da utente
 
 Tutte le questioni emerse sono evidence-closable in esecuzione: seam iniezione Repository (3 candidate note), shape esatta transcripts HTTP, granularità normalization registry. Nessuna dipende da preferenza utente: il contratto è "cattura il comportamento reale deterministicamente" — il come è evidenza.
