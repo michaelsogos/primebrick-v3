@@ -1218,3 +1218,7 @@ File: `tools/__tests__/licensing-first-party.test.ts`, fixture lockfile in-memor
 | step | result | evidence |
 |---|---|---|
 | receipts+design+split | ✅ questo row | sezione scritta pre-azione |
+| RED spec | ✅ honest RED 7 failed / 2 passed | `tools/__tests__/licensing-first-party.test.ts` 9 test: 7 failure = contratti boundary nuovi; 2 pass = pin retrocompat + shared-dep edge guard |
+| implementation | ✅ | `tools/licensing/first-party.ts` nuovo (namespace+helper); lockfile.ts: skip-at-first-party-node in ENTRAMBI i walk (main+requiredKeys) post-resolveAlias, roots raccolte dedup; engine: defense-in-depth filter mai-scansiona-first-party, manifest firstPartyConsolidated solo-se-non-empty, notices sezione esplicativa; cli wiring |
+| GREEN in-sessione | ✅ | spec first-party 9/9; licensing 5 suite 64/64; `tsc --noEmit` exit 0; check-standards clean |
+| prova del 9 | ✅ | (1) byte-identity: 5 artifact rigenerati zero diff/untracked; (2) probe lockfile effimero npm-ui con `@primebrick/sdk@3.5.8` registry-style + snapshot deps lightningcss(shared)+pg(fp-only) → exit 0, manifest letto: firstPartyConsolidated dichiara la root, sdk+pg ASSENTI, lightningcss PRESENTE (shared-edge reale), notices con sezione boundary; lockfile ripristinato clean |
