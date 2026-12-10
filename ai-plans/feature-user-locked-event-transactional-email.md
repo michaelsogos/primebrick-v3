@@ -191,3 +191,39 @@ Handlebars supporta i **partials** nativamente (`Handlebars.registerPartial` + `
 - **D-MJML riformulata con evidenza**: (a) hand-crafted email-safe HTML + partials Handlebars — minimal, adattivo, zero dipendenze, controllo totale (RACCOMANDAZIONE per il requisito minimal/adaptive); (b) mjml render pipeline — ripaghi solo con layout complessi futuri; (c) ibrido: hand-crafted ora, mjml quando servirà layout complesso (la colonna mjml_source resta dormiente).
 - **D-LOGO nuova**: serve PNG logo hostato pubblicamente dual-tone-compatible — dove? (primebrick.dev/public è il candidato naturale, già hosta gli SVG). Chi produce il PNG e in quali dimensioni (tipico: 2x per retina, ~300-400px wide)?
 - **D-I18N scope allargata**: la mail locked x7 non può partire se la matrice template x7 non esiste per niente — si seeda solo user_locked x7 o si coglie l'occasione per seedare tutta la matrice esistente x7? Costo/beneficio molto diverso.
+
+---
+
+## TIC round 4 — pipeline MJML: ratifiche utente + probe empirici versione/ordine (2026-12-10)
+
+### RATIFICHE UTENTE 2026-12-10 (verbatim distillate — mai riaprire)
+
+1. Handlebars non interpola più HTML — interpola **MJML**.
+2. **MJML è lo standard per TUTTE le mail — DOTTRINA + DOC** (esclusi website/astro e repo docs).
+3. Templating separato in **HEADER / CONTENT / FOOTER** — header e footer sono template riusabili a loro volta; il template è una **dichiarazione di sezioni**.
+4. Build: concat mjml → mjml2html `{ validationLevel: "strict" }` → handlebars compile → html+txt per Brevo.
+5. Lib suggerite: mjml, @types/mjml, html-to-text.
+6. Terzo piano separato: **EMAIL DESIGNER** in-house (visual editor, preview, try-send).
+7. Logo: vive su primebrick.dev / astro repo.
+
+### PROBE empirici eseguiti (temp/mjml-probe, risultati ledgerati — probe dir ripulita)
+
+**P1 — ORDINE PIPELINE: la sequenza corretta è handlebars PRIMA, mjml2html DOPO — evidenza decisiva:**
+- ordine mjml-first (compile poi interpola): `{{var}}` e `{{> partial}}` sopravvivono testualmente ma **`{{#if}}` NON sopravvive** a mjml2html — i conditional muoiono nella compilazione. Ordine INUTILIZZABILE.
+- ordine handlebars-first (interpola MJML poi compila): TUTTO corretto — variabili interpolate ✅, escaping injection-safe (`Mario <b>Rossi</b>` → `&lt;b&gt;`, zero markup injection) ✅, conditional funzionanti ✅, partials risolti ✅, strict validation 0 errori ✅.
+- **pipeline definitiva**: concat sezioni → Handlebars.compile(mjmlString)(vars) [partials registrati a boot] → mjml2html strict → html + html-to-text → Brevo. La lista utente al punto 4 era l'elenco degli STADI, non l'ordine esecutivo — raffinamento evidenza-based, non deviazione.
+
+**P2 — concat sezioni FUNZIONA**: frammenti `<mj-section><mj-column>…` concatenati dentro UN documento `<mjml><mj-body>` → strict 0 errori. La composition H/C/F è concatenazione di frammenti section-level nel wrapper unico — design validato.
+
+**P3 — strict validation è un vero gate**: becca tag malformati con errore preciso (mj-text dentro mj-section invece di mj-column → ValidationError con linea e regola). Ha beccato anche un mio typo (mjbody vs mj-body) — il gate funziona su errori reali.
+
+**P4 — ⚠️ VERSION PIN: mjml 5.x è ROTTO, pin obbligatorio 4.16.1 — evidenza:**
+- mjml 5.2.0 / 5.3.0 / 5.4.1 (tutta la linea 5.x stable): valid document + `validationLevel:"strict"` (o soft) → **crash `TypeError: Cannot read properties of undefined (reading 'length')`** — il validator ritorna `undefined` invece di array vuoto sui documenti VALIDSI; documenti invalidi invece validano correttamente. Bug upstream trasversale alla linea 5.x (mjml-core/lib/index.js:661-662).
+- mjml **4.16.1**: probe completo PASSA — strict validation corretta in entrambe le direzioni, pipeline end-to-end verde, html-to-text pulito.
+- `pnpm add mjml` alla cieca avrebbe installato 5.4.1 → crash su OGNI mail valida in produzione. Pin: `mjml@4.16.1` + `@types/mjml` (0.x allineati alla linea 4) + `html-to-text@9.0.5` (testata; 10.x esiste — la 9 è la linea provata dal probe, upgrade valutabile in TOC con test). Nota: licenze pulite — mjml MIT, html-to-text BSD-3-Clause (verifica engine licensing in TOC).
+
+**P5 — editor landscape FE: GREENFIELD TOTALE** — zero rich-text editor nelle deps FE (no tinymce/quill/tiptap/grapesjs). Il Designer parte da foglio bianco — vedi piano `feature-email-designer.md`.
+
+### Schema dati design — la "dichiarazione di sezioni"
+
+Direzione (da raffinare in S-A): `email_template_sections` entity (code, section_kind: header|content|footer, language_iso, mjml_source, variables jsonb meta) + `email_templates` che passa da blob monolitico a `{ header: "<code>", content: "<code>", footer: "<code>" }` — declarative composition. Seed migration: i 6 template esistenti vanno ri-spezzati in sezioni (content) + header/footer shared x1 — prima applicazione reale del riuso. Strict validation a SAVE time (write path enforcement — il partial malformed non entra mai nel DB) OLTRE che a render time.
