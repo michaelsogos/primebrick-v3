@@ -2017,3 +2017,43 @@ validation chain after assertCallableTarget/assertEmitSubject):
   schedule-only trigger has no originator identity to forward".
 - author lane: never statically rejected (dynamic degradation is the
   failure-budget domain — ratified).
+
+
+## NEXT SESSION — reason-tooltip execution design (completa, zero ricostruzione — leggi SOLO questa sezione + ledger tail)
+
+### Contesto in 4 righe
+IC-1/IC-2 editorial prevention SONO GIA' SHIPPATI e verdi (fe commit della sessione 2026-12-09 sera, spec e2e 3/3, regressione lifecycle 4/4). Le opzioni run_as impossibili sono oggi NON-SELEZIONABILI nella create form trigger. Il freeze chiedeva anche il testo esplicativo del perche': UTENTE HA RATIFICATO opzione (b) — implementare il reason visibile per-opzione in combo-select. Questa e' l'unica cosa che resta di FORM, poi row 20 closeout.
+
+### Evidenze file:line gia' misurate (non rileggere tutto — verifica solo se driftato)
+- ui combo-select.svelte:155 prop isOptionDisabled; :171-181 doc disabledToggle ("disabled options partitioned OUT by default, eye CTA reveals them greyed... so users can discover WHY"); :700-705 logica partizione; :1102 eye-CTA render; :155 area props per aggiungere la nuova prop
+- fe FormFieldDispatcher.svelte:132-134 prop disabledBadgeValues (commento verbatim "closed-vocab option policy — e.g. user when a trigger has no event source"); :424 badgeOptions derivation; :1359-1365 badge branch — isOptionDisabled gia' wired, disabledToggle NON passato oggi
+- fe EntityFormSurface.svelte:860-866 disabledBadgeValues esteso (array composition originator+system — GIA' SHIPPATO); :474-484 effect coercitivo con userRequired (GIA' SHIPPATO); :188 targetCallable = census.callableDecls.find(subject) — permissions incluse
+- spec persistente: primebrick-fe-v3/src/e2e/job-trigger-run-as-editorial.spec.ts — 3 test verdi; harness: create CTA apre POPUP TAB (context.waitForEvent('page')), combo via [role=combobox] click + [role=option]:visible filter, Escape chiude
+- i18n: job module translation helpers H()/V()/HT() in job.meta.ts — le copy nuove vanno nelle translations del modulo job (pattern esistente), tono copy-tone-of-voice: linguaggio utente, MAI gergo wire (no "permissions", no "lane")
+
+### Decisioni di design PRE-RISOLTE (evidenza, non gusti — non riaprire senza nuova evidenza)
+1. D-T1 — il reason si renderizza DENTRO la riga grigia rivelata dall'eye-CTA (small italic line, stesso slot/stile del _desc detailed). NON un title= hover nativo: invisibile su touch e non scopribile. Il disabledToggle DIVENTA il vettore obbligatorio: senza eye-CTA l'opzione sparisce e il reason non serve; con eye-CTA l'utente la vede grigia+spiegata. Quindi: il badge combo di run_as deve avere disabledToggle ON.
+2. D-T2 — shape additiva chiusa: combo-select accetta nelle option object un campo opzionale disabled_reason?: string. Se presente E l'opzione e' disabled E la partizione e' rivelata → renderizza la riga reason sotto la label. Zero breaking: le option senza il campo restano identiche. Nessuna modifica ai 7 comportamenti esistenti.
+3. D-T3 — wiring FE: FormFieldDispatcher trasforma disabledBadgeValues da string[] a shape che trasporta anche la reason. ATTENZIONE: disabledBadgeValues e' consumato anche da altri call site? VERIFICARE con grep prima di cambiare la shape — se ci sono altri consumatori, aggiungere una prop parallela disabledBadgeReasons?: Record<string,string> invece di rompere la esistente (additivo, piu' sicuro — raccomandato).
+4. D-T4 — copy italiano+inglese nelle module translations job: system-disabled: "Non disponibile: la destinazione scelta richiede un utente autenticato" / originator-disabled: "Non disponibile: serve un evento origine (i trigger a solo schedulazione non hanno un originatore)". L'utente ratifica la copy a vista nella prova del 9 — se la corregge, si aggiorna.
+5. D-T5 — l'interlock suspended-trigger edit eredita gratis (stessa surface) — nessun lavoro extra, ma la spec lo pinna solo se costa poco.
+
+### Sequenza esecutiva (wrapper alla lettera)
+1. receipts: verificare le 4 ancore file:line sopra non siano driftate + grep consumatori disabledBadgeValues (D-T3)
+2. spec RED — estendere job-trigger-run-as-editorial.spec.ts con 2 test: (a) target=emailsender.send → eye-CTA click → opzione system visibile grigia CON testo reason visibile (assert testo i18n reale); (b) no event_subject → stessa prova per originator. RED atteso: eye-CTA assente/non-wired + nessun reason
+3. implementazione in ordine: ui combo-select (disabled_reason render nella partizione rivelata) → fe FormFieldDispatcher (prop parallela reasons + passaggio disabledToggle) → fe EntityFormSurface (reasons per system/originator) → job module translations (copy i18n) → rebuild ui se richiesto dal consumo (verificare come fe consuma ui: dist o source — guardare package.json fe prima)
+4. GREEN spec in sessione + regressione job-trigger-form-lifecycle 4/4 + svelte-check fe pulito + ui check/test se esistono
+5. prova del 9: screenshot/ispezione browser reale del dropdown con eye-CTA aperto — l'utente vede system grigio + spiegazione. Mostrare copy all'utente per ratifica
+6. ledger + commit path-scoped ui+fe+piano + push
+
+### Trappole note (non riscoprire)
+- la create form apre in POPUP TAB nuovo — mai cercarla nella stessa page
+- combo options renderizzano a livello popup, non dentro il field shell
+- Escape chiude il popover — necessario tra interazioni combo successive
+- hot-reload: il dev server vite ricarica da solo — mai riavviare manualmente
+- le regex sui testi opzioni: mai ancorate ^$ perche' le righe detailed portano testo extra
+- i18n: la spec giri in locale default en-US salvo pin diversi — i testi reason assert devono matchare la locale effettiva della spec (decidere: pin it-IT come mapper-viewer.spec o assert su en — piu' semplice en, la copy italiana la vede l'utente in prova del 9)
+- dirty files di sessioni parallele utente: MAI staggiare — solo path-scoped add
+
+### Stato campagna dopo questa slice
+FORM chiusa completamente → row 20 closeout campagna (leggere il piano corrente per i punti residui: cleanup 21 righe e2e litter + direzione IC-3 payload-map — decisioni utente ancora pendenti, rileggere perche' l'utente edita i piani in parallelo)
