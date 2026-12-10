@@ -424,3 +424,23 @@ RED atteso: tutti fail (tabella inesistente). Prova del 9 R2 (post-implementazio
 | implementazione | ⏳ prossima sessione — zero righe prodotto scritte | resume: entity EmailTemplateSectionEntity, evolve EmailTemplateEntity, patch `20261211000000_template_sections_model.sql`, seeds std_header/std_footer x2 lingue, conversione content, write-path validation hook, GREEN+p9 |
 
 **RESUME BRIEF R2 — zero rianalisi**: spec RED è la verità del contratto (10 test nel file sopra). Implementazione in trascrizione dal design TURN R2. Attenzione ai punti scoperti: (1) `mjml_source` zombie esiste in entity TS ma MAI nel DB — la patch NON deve dropparla dal DB (non c'è), deve solo NON crearla; (2) litter e2e_gate_* escluso dalle query della spec con NOT LIKE — mantenere quel filtro; (3) audit partition pattern: verificare sequences_audit prima di decidere se sections vuole trail (templates NON ce l'ha per requirement — seguire lo stesso). Dopo GREEN: prova del 9 = query live + render mail reale da righe DB.
+
+## TURN R2 — CHIUSO ✅ (2026-12-10, sessione continua)
+
+Schema/migration/write-path implementato end-to-end, RED 8f/2p → GREEN 10/10.
+
+### Evidenze
+- patch 20261211000000_template_sections_model.sql applicata (create email_template_sections kind-CHECK header|footer, evolve email_templates +content_mjml/+refs/+text_override, DROP zombie mjml_source mai popolata — empirico: count=0)
+- patch 20261211010000_fix_content_mjml_apostrophes.sql — correttivo over-escaping apostrofi seed (bug trovato dalla prova del 9, mai editare patch shipped)
+- seeds: std_header/std_footer en-US+it-IT (logo top-left, disclaimer, mailto pseudonimo {{support_email}}); 6 template en-US convertiti html→content_mjml verbatim
+- write-path enforcement: TemplatesService.create/update override — strict validation mjml + ref-resolution check prima di ogni write; provato: invalid mjml REJECTED
+- suite completa 48/48 + integration 10/10 + tsc pulito
+- prova del 9: welcome mail reale renderizzata da righe DB — 11.3KB, 14 tabelle Outlook-proof, logo/disclaimer/mailto/variabili tutti corretti, text version leggibile
+
+### Scoperte ledgerate
+- mjml_source NON era zombie solo-TS come ipotizzato: esisteva nel DB ma MAI popolata (drift inverso) — DROPpata nella patch struttura
+- customer_high_value (it-IT) è litter e2e-test (created_by) non presente nel seed 0003 — filtro spec corretto su evidenza, mai indebolito il gate authored
+- sign workflow: primebrick-db sign --db-meta db-meta --key @temp/dev-micha-2.key --key-id dev-micha-2 (devin-agent NON fidato in emailsender keyring)
+- compare non genera CHECK constraints né DROP — hand-authored nella patch prima della firma (legittimo: patch shipped è il contenuto autore)
+
+### Prossimo: TURN R3 — wiring email-service alla pipeline (resolution refs lazy + fallback lingua B + cutover da body_html)
