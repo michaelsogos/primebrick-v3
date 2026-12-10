@@ -1406,3 +1406,65 @@ RED atteso onesto: la spec non esiste → fail totale; poi durante sviluppo si s
 | ledger+commit | ✅ questo row + task table row 16 → done | commit BE + workspace del turno |
 
 Contratti ora pinnati dalla spec persistente (5): happy path byte-shape RFC6749 §5.1 · single-use enforcement · refresh grant reale · identità corretta nel JWT · zero-residue cleanup.
+
+---
+
+## TIC R18 — response-semantics census + enumeration oracles (2026-12-10 — utente furioso, mandate: soluzioni perfette, zero debiti tecnici, niente lasciato indietro)
+
+### Verdetto utente ratificato come premessa — CORRETTO
+
+`valid:true` in 200 o in 422 porta la STESSA informazione all'attacker: il boolean embedded è già l'oracolo success/fallimento. Quindi il 200-per-fallimenti **non aggiunge alcuna difesa anti-enumerazione** — è solo violazione semantica HTTP. Confermato empiricamente: è eredità legacy pre-migrazione, mai ratificato come design.
+
+### CENSUS empirico completo (file:line verificati in sessione)
+
+#### Famiglia A — fallimento embedded in 2xx (violazione semantica, beneficio zero)
+
+| endpoint | shape oggi | failure modes | evidenza |
+|---|---|---|---|
+| POST /api/v1/auth/welcome/verify | `{valid:false}` su 200 | 4 uniformi (inesistente/completed/revoked/scaduto) | invitation.service.ts verifyToken |
+| POST /api/v1/auth/welcome/send-otp | `{sent:false}` su 200 | 3 uniformi | invitation.service.ts sendOtp |
+| POST /api/v1/auth/welcome/verify-otp | `{verified:false}` su 200 | 7 uniformi (token invalido/completed/revoked/no-otp/scaduto/max-attempts/codice errato) | invitation.service.ts verifyOtp |
+| POST /api/v1/auth/login (ramo MFA) | `{success:false, mfa_required:true}` su 200 | NON è un fallimento — stato intermedio legit dopo password corretta | auth-credentialed.routes.ts:184-192 |
+
+#### Famiglia B — oracoli di enumerazione NON uniformi (i veri bug security)
+
+| endpoint | oracolo | gravità | evidenza |
+|---|---|---|---|
+| POST /api/v1/auth/login | `casdoorAuthError` inoltra `error_description` Casdoor VERBATIM — "the user does not exist" vs password errata distinguibili nel detail | **alta — endpoint primario, spraying 50 probe/5min per IP** | auth-session.service.ts:478-506 |
+| POST /api/v1/auth/welcome/complete | internal_code differenziati: INVITATION_ALREADY_COMPLETED (rivela account esistente+onboarded!) / REVOKED / EXPIRED / OTP_INVALID vs token invalido | media — token sono random ma lo stato trapelato è ricco | invitation.service.ts completeInvitation |
+| POST /api/v1/auth/webauthn/signin/begin | `casdoorWebauthnError` proxy errori Casdoor — stessa famiglia, da verificare in TOC cosa emette per utente ignoto | da verificare | webauthn.service.ts signinBegin |
+
+#### Famiglia C — pattern corretti esistenti (NON toccare)
+
+- login-alert: risposta costante `success:true` sempre — zero informazione perché il client non ha bisogno di nulla. CORRETTO.
+- refresh/logout/mfa-verify: failure throw → RFC7807 non-2xx. (refresh non è enumerabile: il token o è valido o no.)
+- 201/204 in translations/config-entries/role-mappings/users/collaboration: REST standard corretto — nessuna violazione.
+- OAuth/MCP endpoints: error_format oauth RFC6749 — mandato standard, corretto.
+
+#### Conseguenza sul rate-limit
+
+Se famiglia A passa a errori non-2xx uniformi, `success_reward:false` diventa **inutile su quelle route** — la reward semantics di default torna corretta (2xx = solo successi veri). Row 15 ne è assorbita: la ratifica riguarderà la contract change complessiva, non il flag isolato. Il flag SDK resta capability valida per casi futuri.
+
+#### FE consumer analysis — la migration è PICCOLA, non grande
+
+`fe/src/routes/welcome/+page.svelte` già scrive `if (res.ok && data.valid)` / `res.ok && data.sent` / `res.ok && data.verified` (:107/:135/:159). Se i fallimenti diventano non-2xx, `res.ok=false` cade nei branch di errore ESISTENTI con gli stessi messaggi utente. La migrazione FE è chirurgica, non breaking-architectural — verificare ogni branch in TOC ma la struttura è già difensiva.
+
+### DESIGN TARGET proposto (da ratificare prima di TOC)
+
+1. **welcome/verify, send-otp, verify-otp**: failure modes → RFC7807 uniforme. Status 422, UN solo internal_code per endpoint (es. `WELCOME_VERIFICATION_FAILED`), detail generico identico per ogni failure mode, nessuna distinzione osservabile né in status né in body né in internal_code. Successi restano 200 con la shape attuale (`valid:true`+display_name ecc).
+2. **login**: uniformare invalid_grant → detail generico "Invalid credentials" fisso, stesso internal_code `AUTH_FAILED` per user-inesistente/password-errata. `account_locked` resta distinto (decisione da ratificare: il lockout è già prova di esistenza per chi l'ha causato — ma rivelarlo è coerente col threat model? vedi D2).
+3. **welcome/complete**: stessa uniformazione — un solo errore per tutte le failure pre-OTP-verified. Post-OTP-verified (utente ha già provato possesso) la differenziazione è ininfluente — semplificare comunque a uniforme per coerenza.
+4. **webauthn signin/begin**: verificare output Casdoor per utente ignoto in TOC, uniformare se oracolo.
+5. **mfa_required su login**: NON è un fallimento — la shape resta 200 (stato intermedio legit). Decisione se rinominare `success:false` in shape più onesta — breaking naming per LoginForm, valutare costo/beneficio (D3).
+6. Timing side-channel: verifyOtp wrong-code fa hash-compare+DB write vs early-return degli altri path — timing distinguibile in teoria. Fuori scope pratico (remote jitter domina) ma ledgerato onestamente.
+
+### Decisioni aperte per l'utente (mai indovinare)
+
+- **D1 — UX vs uniformità OTP**: il fallimento generico impedisce all'utente legittimo di sapere se ha sbagliato codice o se è scaduto/max-attempts. Uniforme totale (massima sicurezza, UX leggermente peggiore: "verifica fallita, riprova o richiedi un nuovo codice") oppure differenziare SOLO max-attempts/scadenza (oracolo parziale ma arguably leakegià-causato)? Raccomandazione: uniforme totale, il copy guida l'utente a rispedire il codice.
+- **D2 — account_locked distinto sì/no** (vedi sopra).
+- **D3 — mfa_required rename** sì/no.
+- **D4 — status code**: 422 (proposta) vs 401 vs 400. Raccomandazione 422 per verification failures, 401 resta per credentialed login.
+
+### Slice design (post-ratifica)
+
+S-A: spec RED nuove (contratto uniforme) + migration spec fixtures riscritte sul nuovo contratto — la spec migrazione byte-exact legacy diventa la guardiana del NUOVO contratto, non del legacy. S-B: implementazione BE servizi+rotte. S-C: FE welcome page adeguamento branch + copy i18n. S-D: prova del 9 end-user browser full welcome flow + login failure uniformity probe + docs update (authentication.mdx nuova verità). Ogni slice col wrapper completo.
