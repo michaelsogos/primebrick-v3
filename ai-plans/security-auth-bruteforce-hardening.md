@@ -91,6 +91,7 @@ Il contratto 7 originale ("metodo sbagliato → stesse risposte del pre-migrazio
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-10 | TIC R18-deep — osservabilità dettaglio + lockout + catena email, mandate utente R-OBS | 🔍 TIC completa — zero domande checkabili aperte | R-OBS: login già auditato (auth_events failure_reason = raw Casdoor, auth-session.service.ts:113-122); GAP-A welcome flow zero audit in ogni piano (grep insertEvent invitation.service.ts = 0) — chiuso come requirement della slice; lockout è interno Casdoor, osservato solo in casdoorAuthError :485-495; BE pubblica ZERO domain events oggi (grep publish = solo emailsender.send) — USER_LOCKED sarà il primo; infra email template LIVE (email_templates + mjml_source + 5 mail auth già inviate, invitation.service.ts:394/478/656/726/782); admin_contact_email config esiste; user_profiles NON ha lingua (gap). Ratifiche utente: S1+S2+S3 ✅, S4 uniforme + email transazionale, D3 no-rename, D4 422/401, D1 dissolta per evidenza. Dettaglio in § TIC R18-deep | PROCEED utente → slice S-A spec RED contratto uniforme + audit coverage |
 | 2026-11-26 | grep `rate.?limit\|lockout\|throttle\|brute` su src/ BE | NESSUN rate limiting applicativo esiste | solo 2 hit non correlati (`auth-invitation.router.ts` commento, `internal-request-routes.ts`) | gap confermato → Fase 1 |
 | 2026-11-26 | lettura `auth-session.service.ts:92-122` | login = OAuth password grant a Casdoor; fallimenti loggati in auth_events con ip/ua | `src/modules/auth/services/auth-session.service.ts:96-122` | i dati detection esistono già |
 | 2026-11-26 | lettura `auth-session.service.ts:476-503` | lockout per-account è di Casdoor ("too many times" → `account_locked` + minuti) | `src/modules/auth/services/auth-session.service.ts:488-494` | non reimplementare, integrare |
@@ -196,6 +197,7 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 | 15 | **Ratifica postuma `success_reward:false`** — flag SDK introdotto in Turn 7/S4 per chiudere il kill-shot anti-enumerazione (200 con esito embedded); il ledger Turn 7 dice "ratifica utente postuma richiesta" mai avvenuta | ⏳ not done | — | meccanismo già live e spec-coverato; serve solo ratifica formale — una riga |
 | 16 | **Token success-path live proof** — il proxy Casdoor con authorization_code reale non è mai stato provato end-to-end (richiede login Casdoor vero); trascrizione byte-exact + failure modes golden-verified, ma il percorso felice resta non contrattualizzato | ✅ done | 2026-12-09 | spec persistente `oauth-success-path.spec.ts` GREEN su stack live: code reale → token 200 RFC6749 §5.1, JWT probe-user, replay rifiutato, refresh ruotato — vedi § TURN R16 |
 | 17 | **Valori numerici classi authed/internal/webhook** — i budget delle classi deferred non esistono nemmeno come righe config seeded: quando Surface-2 si attiva servono valori ratificati (calibrazione FE burst per authed) | ⏳ not done | — | parte del lavoro Surface-2, censito separatamente perché è decisione numerica utente |
+| 18 | **R18 response-semantics uniforming** — slice S-A spec RED (contratto uniforme byte-exact + R-OBS audit probe) → S-B BE (uniform construction login/webauthn/welcome + audit writes welcome su auth_events + FE mapper branch account_locked rimosso) → S-C FE copy x7 → S-D prova del 9. Include chiusura GAP-A: welcome flow oggi invisibile in ogni piano osservabilità | ⏳ not done | — | TIC completata 2026-12-10 (§ TIC R18 + § TIC R18-deep); tutte le decisioni ratificate; esecuzione attende PROCEED utente. Assorbe row 15 (success_reward diventa inutile sulle route uniformate) |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -1472,3 +1474,67 @@ S-A: spec RED nuove (contratto uniforme) + migration spec fixtures riscritte sul
 ### R18 addendum — webauthn oracle verification done IN TIC (2026-12-10, self-correction per mandate)
 
 Errore processuale mio: avevo scritto "da verificare in TOC" — violazione del mandate TIC. Verifica eseguita ORA in TIC: `GET /api/webauthn/signin/begin` Casdoor con utente inesistente → `{"status":"error","msg":"The user: acme/xxx doesn't exist"}`; con utente reale → publicKey options completo. **Oracolo CONFERMATO empiricamente**: webauthn/signin/begin distingue utente esistente/non esistente — famiglia B, da uniformare nel fix come login. Zero deferimenti residui in questa TIC.
+
+---
+
+## TIC R18-deep — osservabilità dettaglio + lockout + catena transazionale (2026-12-10, mandate utente: dettaglio SEMPRE preservato internamente, uniforme fuori)
+
+### DOC RECEIPTS — questo turno (filled before acting)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| primebrick-be-v3/docs/ai/logging-telemetry.md:8-14 | mai console.*; meta strutturati snake_case; **mai segreti/PII nei log** — passwords, tokens, keys | la ragione di failure ("user does not exist") NON è nella blacklist verbatim ma va trattata come security-sensitive: il piano giusto per il dettaglio è l'audit DB, non solo il log |
+| primebrick-be-v3/docs/ai/casdoor-integration.md:10-24 | due coppie credenziali; errori Casdoor inoltrati | il lockout è interno a Casdoor — il BE lo osserva solo nel error path della login |
+| primebrick-be-v3/docs/ai/workflow.md:127-151 (TIC mandate 2026-12-10) | ogni domanda checkabile va chiusa in TIC con evidenza nel piano | questa sezione chiude TUTTE le domande aperte del design R18 — zero deferimenti |
+
+### Verdetto utente 2026-12-10 (ratifiche — mai riaprire senza nuova evidenza)
+
+- **S1 login uniformato**: ✅ ratificato CON REQUISITO AGGIUNTIVO R-OBS — il dettaglio vero deve SEMPRE sopravvivere in almeno un piano osservabilità interno ("quello giusto"), visibile da APM/SIEM; l'attacker vede solo l'uniforme.
+- **S2 OTP uniforme + copy migliorata**: ✅ ratificato.
+- **S3 welcome verify/complete uniforme**: ✅ ratificato.
+- **S4 lockout**: ✅ ratificato **UNIFORME** (D2 risolta: attacker vede "credenziali non valide" anche da locked) — l'utente legittimo compensato via **email transazionale branded event-driven** → piano separato `feature-user-locked-event-transactional-email.md`.
+- **D3** (rename success:false mfa): no — stato intermedio legittimo, ratificato per approvazione della presentazione.
+- **D4** (status): 422 verification failures, 401 credentialed login — ratificato.
+- **D1**: dissolta dall'evidenza — la UI è già uniforme ovunque (rfc7807-mapper.ts:15-27 whitelist; copy chiavi uniche per tutti i failure mode). Costo UX zero.
+
+### E1 — R-OBS census: dove il dettaglio finisce OGGI (file:line verificati)
+
+| piano | evidenza | copertura oggi |
+|---|---|---|
+| **auth_events DB audit** (il piano "giusto") | auth_event_entity.ts — tabella immutabile, indici su user/event_type/attempted_username+event_at, `failure_reason` colonna dedicata; MCP-queryable (list+aggregate) | **login già coperto**: auth-session.service.ts:113-122 scrive `login_failed` con `failure_reason = errorText Casdoor slice(0,500)` + attempted_username + ip + user_agent PRIMA del throw — il dettaglio sopravvive anche se la response viene uniformata |
+| **logger strutturato → OTel** | error-handler.ts:11-19 — ogni errore THROWN loggato con spread completo (`message, stack, ...err`); telemetry.ts config-driven OTel | copre solo errori che throwano — e solo ciò che l'oggetto errore porta |
+| **GAP-A: welcome flow** | grep `insertEvent` in invitation.service.ts = **zero match**; i failure di verify/send-otp/verify-otp NON throwano (ritornano 200 `{valid:false}`) → non passano nemmeno da error-handler | **nessuna traccia in nessun piano**: un attacker che spraya token invitation oggi è invisibile. Chiudere è requirement della slice, non opzione |
+
+**Conseguenza design vincolante (R-OBS implementativo):**
+1. La ragione vera va catturata **nel service prima della costruzione dell'errore uniforme** — se si strip alla construction, anche il log di error-handler la perde.
+2. **Login**: già a posto per costruzione (audit row prima del throw). L'uniformazione del `casdoorAuthError` non deve toccare l'ordine: audit-first, throw-second.
+3. **Welcome flow**: la slice aggiunge audit writes su `auth_events` — estensione vocabolario `event_type` (closed set oggi: login/login_failed/mfa_verify/passkey_signin — auth-events.service.ts:38-42) con i tipi welcome (`welcome_verify_failed`, `otp_send_failed`, `otp_verify_failed`, `welcome_complete_failed`) + `failure_reason` col dettaglio vero. Stessa tabella, stessi indici, stesso MCP — zero nuova infra. Raccomandazione tecnica, non decisione prodotto: la surface MCP la rende visibile allo stesso SIEM-plane.
+4. Branch `account_locked` del FE mapper (rfc7807-mapper.ts:17-23, regex minuti) **muore** con l'uniformazione — il detail non porta più i minuti. La UX locked compensata dalla mail (piano separato).
+
+### E2 — Lockout: meccanica empirica
+
+- Il lock scatta **dentro Casdoor** (account lockout nativo IDP). Il BE lo osserva SOLO nel error path della login: `casdoorAuthError` parsea "too many times"/"wait for X minutes" (auth-session.service.ts:485-495). Nessun webhook, nessuno sync di stato esiste.
+- **Il BE oggi non pubblica alcun domain event**: grep `publish(` su tutto src = solo `emailsender.send`. La nota in emailsender/events-declaration.ts lo conferma verbatim: "the BE's own declaration once the BE gains a registry channel" — il canale events BE non esiste ancora.
+- **USER_LOCKED sarà il primo domain event BE della piattaforma** — milestone architetturale, non un dettaglio. Problema onset-vs-repeat: l'errore locked appare a OGNI tentativo mentre locked, non solo allo scattare — la catena evento richiede dedupe (design nel piano dedicato).
+
+### E3 — infra email transazionale: GIÀ LIVE, oltre il PoC
+
+| capability | evidenza |
+|---|---|
+| Template catalog multi-lingua | `email_templates` entity: code+language_iso+subject+body_html+body_text+**mjml_source**+variables jsonb (email_template_entity.ts) — per-language rows |
+| Seed produzione | `invitation_welcome`, `otp_verification`, `password_changed`, `passkey_activated`, `admin_unauthorized_alert` (0003_seed_email_templates.sql) — categoria 'system' |
+| Contratto send governato | SendEmailSchema: templateCode/languageIso/to/cc/bcc/variables/entityTable/entityUuid/initiatedBy (emailsender controllers/nats-sub/types.ts) — zod census-integrated |
+| BE invia già 5 mail transazionali | invitation.service.ts:394/478/656/726/782 via helper email-sender.ts — fire-and-forget NATS `emailsender.send`, response lane `emailsender.response.*` |
+| MJML | colonna presente ma seed usano body_html — branded-MJML è capability non ancora esercitata; nessun meccanismo partial/footer condiviso esiste (grep partial/footer/include = zero) |
+| Piano rename comm-engine | `emailsender-to-comm-engine-rename.md` aperto (⚪ TODO) — multi-canale sms/push/whatsapp; la catena USER_LOCKED è indipendente dal rename (meccanico) |
+
+### E4/E5 — support contact + lingua utente
+
+- **`admin_contact_email` config ESISTE** in config_entries (seed translations x4+ lingue, consumato da processLoginAlert via getAdminContactEmail — invitation.service.ts:773). Il concetto SUPPORT-footer utente mappa qui: decisione rename/ripurpose nel piano dedicato.
+- **user_profiles NON ha campo lingua** (entity letta completa — user_profile_entity.ts). La lingua FE è browser-local (pb.lang sessionStorage). processLoginAlert oggi hardcoded `en-US` (invitation.service.ts:786). **GAP reale** — la catena USER_LOCKED richiede decisione: org-default config vs nuova preferenza utente (scope più grande).
+
+### Slice design R18 AGGIORNATO (post-ratifiche, zero domande checkabili aperte)
+
+- **S-A spec RED** (contratto end-user/operatore): (1) login user-inesistente vs password-errata → response byte-identiche 401 AUTH_FAILED; (2) stessa cosa locked → uniforme (non più distinguishable); (3) welcome verify/send-otp/verify-otp/complete failures → 422 RFC7807 unico internal_code per endpoint, nessuna distinzione status/body/code tra failure mode; (4) **R-OBS probe**: ogni failure produce riga auth_events con `failure_reason` dettaglio vero mentre la response resta uniforme — la spec interroga il DB e prova ENTRAMBI i lati del contratto; (5) webauthn signin/begin utente ignoto → uniforme.
+- **S-B BE**: uniformare construction errori (login/webauthn/welcome), audit writes welcome su auth_events (+ event_type vocabulary extension + patch DB se serve colonna/index — verificato: nessuna colonna nuova serve, solo vocabulary), FE mapper branch account_locked rimosso.
+- **S-D prova del 9**: probe curl byte-compare + full welcome flow browser + query auth_events visibile all'operatore.

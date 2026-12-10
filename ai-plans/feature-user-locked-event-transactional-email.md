@@ -1,0 +1,134 @@
+# Feature — USER_LOCKED domain event → branded transactional email (first E2E event-driven chain)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| <fill in> | | |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-10 | TIC iniziale — census empirico completo in § Evidenze | 🔍 TIC done, design da ratificare | tutto il census ha file:line nel corpo; zero deferimenti | utente ratifica naming/copy/design decisions → PROCEED |
+
+## Status: ⚪ TODO — Plan date: 2026-12-10 UTC
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC — census empirico catena esistente (lockout, events, email infra, support config, lingua) | ✅ done | 2026-12-10 | § Evidenze — tutto file:line verificato nella sessione di creazione |
+| 2 | Ratifiche utente: naming evento, copy mail IT/EN, dedupe strategy, lingua fallback, footer design | ⏳ not done | — | § Decisioni aperte — mai indovinare |
+| 3 | S-A spec RED — contratto end-user: lockout login → response uniforme + mail ricevuta (sender_log/fake-Brevo) con contenuto branded | ⏳ not done | — | precedente fake-brevo e2e helpers esiste (comm-engine-rename plan row 16) |
+| 4 | S-B BE — emissione primo domain event piattaforma + dedupe onset + arricchimento payload (email, lingua, minuti) | ⏳ not done | — | emission point: casdoorAuthError lock detection |
+| 5 | S-C listener — chi ascolta USER_LOCKED e mappa a emailsender.send (template, lingua, to) | ⏳ not done | — | § Decisione D-L1 — mai improvvisare |
+| 6 | S-D template branded MJML `user_locked` x7 lingue + footer SUPPORT in tutte le mail transazionali | ⏳ not done | — | enforcement: footer a render-time — § Decisione D-F1 |
+| 7 | S-E prova del 9 — lockout reale su dev stack, mail branded aperta in client/inbox di test, mailto pseudonimo cliccabile | ⏳ not done | — | il risultato come lo vede l'utente, mai il meccanismo |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
+
+---
+
+## Perché questo piano esiste (visione utente, verbatim 2026-12-10)
+
+"la logica che fa scattare il lock, o controlla attivamente lo stato di lock, o lo synca con il DB; deve emettere un evento, secondo la nostra ARCH 'USER_LOCKED' → QUALCUNO ASCOLTA l'EVENTO e decide che deve ingaggiare un invio email (quale template, lingua, email to) → ES è in ascolto di qualsiasi messaggio email da spedire e fa l'INVIO DI UNA BELLA EMAIL BRANDED TRANSAZIONALE EMAIL CLIENT PERFECT che dice 'il tuo account è stato bloccato, attendi X o contatta support' — SUPPORT (support email address) che apparirà in tutte le email transazionali nel footer per ogni evenienza; il mailto è cliccabile su testo pseudonimo, mail mai in chiaro. Sfruttiamo TUTTA LA NOSTRA ARCH FINALMENTE E2E di PRODOTTO."
+
+Contesto sicurezza: con la uniformazione R18 (security-auth-bruteforce-hardening.md row 18) l'attacker vede il lockout come generico "credenziali non valide" — la mail è l'UNICO canale con cui l'utente legittimo scopre il blocco. Non è una feature accessoria: è il completamento UX della postura security.
+
+## Evidenze (census TIC 2026-12-10 — tutto verificato file:line)
+
+### Il lockout oggi
+
+- Il lock scatta **dentro Casdoor** (account lockout nativo IDP). Il BE lo osserva SOLO nel error path login: `casdoorAuthError` parsea "too many times" / "wait for X minutes" → `account_locked` + minuti — `primebrick-be-v3/src/modules/auth/services/auth-session.service.ts:485-495`.
+- Il detection point appare **ad ogni tentativo mentre locked**, non solo allo scattare → dedupe obbligatorio (§ Decisione D-DED1).
+- Nessun webhook/sync Casdoor esiste — il login attempt è l'unico punto di osservazione disponibile.
+
+### Il BE non ha ancora un canale eventi
+
+- grep `publish(` su tutto il BE src = **solo `emailsender.send`** — zero domain events oggi.
+- `emailsender/src/events-declaration.ts` nota verbatim: "the BE's own declaration once the BE gains a registry channel" — il canale events BE va creato, è la prima volta.
+- **USER_LOCKED sarà il primo domain event della piattaforma** — naming e payload shape diventano precedente per ogni evento futuro: la qualità del contratto qui è architetturale, non locale.
+
+### L'infra email transazionale è GIÀ LIVE (oltre il PoC)
+
+- `email_templates` entity: code + language_iso + subject + body_html + body_text + **mjml_source** + variables jsonb — `primebrick-us-v3/emailsender/src/domain/entities/email_template_entity.ts`. Righe per-lingua.
+- Seed produzione: `invitation_welcome`, `otp_verification`, `password_changed`, `passkey_activated`, `admin_unauthorized_alert` — `emailsender/db-meta/patches/0003_seed_email_templates.sql`.
+- Contratto send governato: SendEmailSchema zod — templateCode/languageIso/to/cc/bcc/variables/entityTable/entityUuid/initiatedBy — `emailsender/src/controllers/nats-sub/types.ts`.
+- Il BE invia già 5 mail transazionali via NATS fire-and-forget — `invitation.service.ts:394/478/656/726/782`, helper `email-sender.ts` (skip silenzioso+log se NATS down — § Decisione D-REL1).
+- Response lane `emailsender.response.<requestId>` esiste; `sender_log` rows con `interpolated_sent_message` — il testhook usato dagli e2e per leggere l'OTP, precedente di verificabilità end-to-end senza Brevo reale.
+- **MJML**: colonna presente, mai esercitata dai seed (body_html usato). Nessun meccanismo partial/footer condiviso (grep zero). Il footer SUPPORT va progettato — § Decisione D-F1.
+- Piano parallelo aperto: `emailsender-to-comm-engine-rename.md` (⚪ TODO, rename + multicanale sms/push/whatsapp). Indipendente: questa catena atterra sui nomi attuali, il rename è meccanico e la assorbe dopo.
+
+### Support contact + lingua utente
+
+- `admin_contact_email` config ESISTE in config_entries — translation keys `system.settings.config.auth.admin_contact_email.*` seed x4+ lingue; consumata da `getAdminContactEmail` (invitation.service.ts) per l'alert admin. Il SUPPORT footer utente mappa qui — § Decisione D-C1.
+- **user_profiles NON ha campo lingua** — entity letta completa (`user_profile_entity.ts`). La lingua FE è browser-local (`pb.lang` sessionStorage). `processLoginAlert` hardcoded `en-US` oggi (invitation.service.ts:786). La mail locked serve nella lingua dell'utente — § Decisione D-L2, gap reale.
+- Risoluzione email utente al lockout: lo username tentato è noto; BE ha user.service con `resolveInternalUuid` — il profilo (email, display_name) è risolvibile SE l'utente esiste. Se non esiste, nessun evento (non c'è nessuno da avvisare — e nulla di diverso è osservabile da fuori).
+
+## Design proposto (da ratificare — i blocchi decisione sono sotto)
+
+```
+login attempt ──► Casdoor lockout error ──► casdoorAuthError detection (BE)
+     │
+     ▼  emission point — primo domain event piattaforma
+NATS subject: <naming — D-N1>   payload: { user_profile_uuid, email, display_name,
+     │                                      language_iso, locked_minutes, ip, at }
+     ▼  dedupe onset-only (D-DED1)
+LISTENER (D-L1) — mappa evento → decisione di invio:
+     │  template_code: "user_locked", language_iso da payload,
+     │  to: [payload.email], variables: { display_name, locked_minutes, support_email }
+     ▼
+emailsender.send (contratto esistente, zero modifiche) ──► render MJML branded
+     │                                                        + footer SUPPORT (D-F1)
+     ▼
+Brevo → inbox utente — mail client-perfect, mailto pseudonimo cliccabile
+```
+
+## Decisioni aperte per l'utente (mai indovinare)
+
+- **D-N1 naming subject**: proposta `auth.user.locked` (dominio.entità.evento-passato — allineato al vocabolario `auth_events.event_type` e ai subject NATS puntati esistenti). Alternative: `user.locked`, `security.account_locked`.
+- **D-L1 chi ascolta**: (a) emailsender stesso subscribe `auth.user.locked` e mappa a template — un servizio solo, il "deciding" vive nel motore di comunicazione (coerente col futuro comm-engine) — raccomandazione; (b) BE interno — viola la visione event-driven (sarebbe una chiamata diretta mascherata); (c) nuovo microservizio notification — prematuro.
+- **D-DED1 dedupe**: l'errore locked appare a OGNI tentativo. Opzioni: (a) marker Redis con TTL = locked_minutes per user — prima emissione passa, ripetizioni nella finestra no (raccomandazione, Redis è infra mandatoria esistente); (b) dedupe nel listener via sender_log query — fragile; (c) nessuna dedupe — spam a ogni tentativo, NO.
+- **D-L2 lingua**: (a) aggiungere `language_iso` a user_profiles (preferenza account — la migliore a lungo termine, scope medio); (b) org-default da config con override futuro; (c) bilingue it+en nella stessa mail. Raccomandazione: (b) ora + (a) come follow-up pianificato — la preferenza lingua è un tema prodotto più ampio del lockout.
+- **D-C1 support config**: ripurposed `admin_contact_email` o nuova row `support_email` reserved. Raccomandazione: nuova row `support_email` (semantica pulita, footer universale) + migration del valore esistente; admin_contact resta per il flusso admin-alert.
+- **D-F1 footer enforcement**: (a) render-time injection in email-service per TUTTE le mail — enforcement a construction, impossibile dimenticarlo (raccomandazione); (b) blocco duplicato in ogni template — fragile; (c) MJML partial include — meccanismo inesistente oggi, da costruire.
+- **D-REL1 affidabilità**: oggi sendEmail è fire-and-forget con skip silenzioso se NATS down (email-sender.ts). Per una mail di sicurezza: (a) restare fire-and-forget + audit dell'emissione (auth_events) — il SIEM vede comunque (raccomandazione ora); (b) outbox pattern — scope enorme, fuori; (c) retry nel listener su response negativa.
+- **Copy mail**: bozza IT — subject "Il tuo account Primebrick è stato temporaneamente bloccato"; body: "Ciao {display_name}, abbiamo rilevato troppi tentativi di accesso e per proteggere il tuo account lo abbiamo bloccato temporaneamente. Potrai riprovare tra {locked_minutes} minuti. Se non sei stato tu, contatta il supporto: il team può verificare ed eventualmente sbloccare." — footer: "Hai bisogno di aiuto? [Contatta il supporto](mailto:…) — Primebrick" con testo pseudonimo cliccabile, mail mai in chiaro nel corpo visibile. Da ratificare/riscrivere + versioni x7 lingue.
+
+## Trappole note
+
+- mai emettere l'evento per username inesistente — non c'è destinatario e nulla di diverso deve essere osservabile da fuori
+- il payload evento porta email+lingua risolte dal BE: il listener resta thin mapper, niente lookup a ritroso
+- `locked_minutes` dal parsing Casdoor è il dato onesto; se il parsing fallisce, omettere la variabile — il template deve renderizzare sensatamente anche senza ("potrai riprovare più tardi")
+- `sender_log.interpolated_sent_message` è il testhook esistente per l'E2E senza Brevo reale — la spec legge la mail renderizzata da lì (precedente: OTP e2e)
+- la mail è parte della postura anti-enumerazione: il testo non conferma nulla che il legittimo non sappia già (è la SUA casella — zero leak)
+- NATS queue group obbligatorio sul subscriber del listener (regola 12 us-v3 AGENTS) — un replica processa ogni evento
+
+## Collegamenti
+
+- `security-auth-bruteforce-hardening.md` row 18 — la uniformazione R18 è il motivo per cui questa mail esiste (D2 risolta: uniforme fuori, mail dentro)
+- `emailsender-to-comm-engine-rename.md` — rename futuro meccanico, indipendente
+- `future-email-pull-ticketing-kanban.md` — la visione pull-email/ticketing che il footer SUPPORT alimenterà
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
