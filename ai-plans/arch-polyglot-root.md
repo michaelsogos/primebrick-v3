@@ -62,6 +62,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-10 | TIC realignment latest workflow + probe runtime array declaration | ✅ decisione ratificata — esecuzione autorizzata su branch correnti | latest workflow verificato in `primebrick-dal-v3/docs/ai/workflow.md:127-150`; probe runtime `getEntityPersistenceMeta(TypeMatrixEntity)` → colonne array non dichiarate risolvono `inferredPgType:"text"`; lint `check-standards.ts:688-691,723-807` prescrive pgType esplicito per array; utente decide **Q-ARRAY-NUMERIC = A** (`numeric[]` ⇒ `Decimal[]`) e ordina: lavorare sui branch attualmente aperti, nessun nuovo feature branch | RED definitiva §21.3 → implementazione dal §21.4 → M1.7 §20.7 |
 | 2026-12-10 | TOC DAL-FIX array element-wise eseguito sul branch corrente | ✅ pushed `primebrick-dal-v3@21b101e` | RED onesto: 7/7 fail (`numeric[]` scritto come `"1.10d"`, ad-hoc numeric[] float-lossy, JSON elements non reidratati); implementazione driver OID 1016/1231 + hydration/param element-wise + contratto A (`number[]`/`bigint[]` su numeric[] negati); fix collaterale root-caused audit delta unsafe bigint→string; GREEN spec 7/7, typecheck clean, full suite 57 file/1017 test passed; prova del 9 PG live stampata: `ids[0]=9007199254740993123 typeof bigint`, `hist[0]=1.10 Decimal true`, `hist[1]=900719925474099312345.123 Decimal true` | eseguire M1.7 extraction §20.7 sul branch corrente fabric-spec |
 | 2026-12-10 | TOC M1.7 type-mapping golden extraction — PROTOCOLLO COMPLETO | ✅ verified end-user — pushed fabric-spec `dcd90db` → finish → merge `c4ec9ef` develop | RED onesto pre-implementazione: 0 pass/6 fail (golden+docs assenti); implementazione: extractor `tools/extract-type-mapping.ts` (import convergente pg dal node_modules del dal, mai bare import — Q-F §20.9), golden `golden/type-mapping/vectors.json` (driver=21 hydrate=5 param=5 wire=4 neg=2), codec esteso additivamente decimal/instant/vector/bytea in testee-protocol+ext-json §8, bump ext-json 0.2.0, registry §6.4 golden-format + manifest type-mapping; RED incrementali onesti trovarono 3 bug reali pre-commit: Vector costruito male (`new Vector([…])` annida — fix `Vector.fromNumbers`), timestamp timezone-volatile (fix TZ pinned Europe/Rome + campo `tz` esplicito nel caso), OID pgvector fake (fix `oid:null` — extension OID sono database-assigned); GREEN spec 6/6 (55 assertions) + full suite 54/54 (508 assertions); oracle byte-identico; prova del 9 da implementatore Python/C# stampata in sessione: int8→bigint esatto, numeric scale-preservata, timestamp tz esplicita, jsonb precision-loss catturato, int8[]/numeric[] element-wise post-fix, Decimal hydrate/param roundtrip, wire collisione stringa-decimale, vector eraso, bytea degradato, neg decimal NaN/Infinity | M1.8 CI extraction-diff |
+| 2026-12-10 | M1.8 TIC completa — sonde Docker Linux + census CI/refs | ✅ design evidence-based, zero esecuzione | sonda A: synthetic workspace + pnpm install 11.5s + 4 extractor su Linux → golden BYTE-IDENTICAL (meccanismo CI provato, TZ pin ok cross-platform, pg convergent import ok); sonda B: extraction da ref origin/develop drifta SOLO in type-mapping (49 righe, comportamento array pre/post fix `21b101e`) — ext-json/crypto/meta byte-identici anche da develop; census: fabric-spec senza `.github`, repo tutti pubblici ma nomi GitHub ≠ dir locali (dal=`primebrick-v3-dal`, us=`primebrick-v3-microservices`), `extract:meta` script mancante, repo-governance.spec non CI-eseguibile (hooksPath/audit dev-machine); design §22 completo, UNA domanda utente Q-REFS (§22.6) | utente risponde Q-REFS → PROCEED → esecuzione §22.9 |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -959,7 +960,7 @@ prima del freeze del formato in M1-exit.
 | M1.5 | formato golden canonico frozen + manifest semver per superficie | `spec/golden-format.md` + `spec/manifest.json` | M1.1+M1.4 | ✅ done 2026-12-09 — fabric-spec 48e8971 → merge c985d93 develop; spec 11/11, suite 48/48, extraction pure-function |
 | M1.6 | primo spec chapter ext-json scritto da evidenza extraction (RFC2119 keywords, cita i vettori) | `spec/ext-json.md` | M1.1 | ✅ done 2026-12-09 — fabric-spec 4b0f08f → merge 6fdb5b1 develop; spec 14/14, suite 37/37 |
 | M1.7 | type-mapping golden (S2): conversione/hydration table dal DAL reale per ogni pg type | `golden/type-mapping/` | census dal types | ✅ done 2026-12-10 — RED 0/6→GREEN 6/6, suite 54/54, oracle byte-identico, execution log §20.7bis |
-| M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | ⏳ |
+| M1.8 | CI check extraction-diff: re-run extractor, diff vs golden committati | workflow nel repo spec | M1.0 | 🔵 TIC done 2026-12-10 — §22, awaiting Q-REFS + PROCEED |
 
 **Exit criteria M1**: oracle loop chiuso su TS (M1.4 verde), golden S1+S8+S4
 committati, formato frozen (M1.5), spec chapter ext-json pubblicato. Solo dopo
@@ -1700,3 +1701,78 @@ RED atteso: 1/2/3/5/6 falliscono oggi (il gap misurato), 4/7 stato da misurare a
 ### 21.5 Nota doc-truth
 
 Fix completato → la frase di `column-types.mdx` "plain DB reads come back correctly typed" diventa vera anche per gli array typed — nessuna modifica doc necessaria. Se durante l'implementazione emerge che la doc descriveva volutamente il limite (improbabile — nessuna menzione trovata), STOP→report anomalia.
+
+## 22. M1.8 TIC completa — CI extraction-diff (2026-12-10, evidence-based, sonde Docker eseguite)
+
+TIC empirica chiusa per evidenza: sonde Docker Linux reali, zero "verify in TOC" residui. Una sola domanda genuinamente utente resta aperta (Q-REFS, §22.6) — tutto il resto è risolto da evidenza.
+
+### 22.1 Evidence base — census stato reale
+
+| fatto misurato | evidenza |
+|---|---|
+| fabric-spec non ha alcun `.github` | `ls .github` → assente; CI è greenfield in questo repo |
+| pattern CI sibling esistente e provato | `primebrick-dal-v3/.github/workflows/ci.yml` + `check-standards.yml`: checkout siblings con `path:` per layout `../<repo>`, synthetic pnpm workspace ricostruito, `pnpm install` no-frozen (root sintetico), diff-and-fail pattern già in uso per docs-freshness |
+| superficie import extractor | ext-json→core/src; crypto→sdk/src/nats+core; meta→sdk entity-router+us-v3 boilerplate (catena pesante: `@primebrick/sdk` bare import, dal-pg, service); type-mapping→dal/src+`dal/node_modules/pg/lib/index.js` (convergenza realpath obbligatoria §20.9 Q-F)+core decimal |
+| visibilità repo GitHub | tutti pubblici (HTTP 200 API non autenticata) — nessun PAT/secret necessario. **Nomi GitHub ≠ nomi dir locali**: dal=`michaelsogos/primebrick-v3-dal`, us=`michaelsogos/primebrick-v3-microservices`; checkout con `path:` rinomina |
+| `extract:meta` script mancante | package.json scripts ha ext-json/crypto/type-mapping ma non meta, mentre `tools/extract-meta.ts` esiste — inconsistenza reale |
+| repo-governance.spec NON è CI-eseguibile | asserisce `core.hooksPath` wired e `gitflow audit` exits 0 — enforcement fisico della dev-machine, impossibile/meaningless in un checkout CI fresco (specs/repo-governance.spec.ts:95-105) |
+| `process.env.TZ` pin funziona anche su Linux bun | sonda A byte-identical incluso caso timestamp — verifica empirica cross-platform chiusa |
+
+### 22.2 Sonda A — meccanismo CI replicato in Docker Linux: BYTE-IDENTICAL ✅
+
+Replica esatta del design CI in `node:24-bookworm-slim` + pnpm 9.15.9 + bun 1.4.2: 6 repo archiviati da HEAD locali, synthetic workspace (5 package: decimal, core, dal, sdk, `us-v3/boilerplate` nested), `pnpm install` **11.5s**, 4 extractor eseguiti (`ser=20 des=15 neg=10`, `derive=3 seal=5 neg=3`, `columns=11 actions=14`, `driver=21 hydrate=5 param=5 wire=4 neg=2`, failures=0 ovunque) → **golden byte-identical ai committati, incluso il caso timestamp TZ-sensibile**. Chiuso per evidenza: pnpm symlink realpath dedupe funziona per l'import convergente pg; bun-linux esegue gli extractor; la catena meta pesante si installa e gira in CI-like env.
+
+### 22.3 Sonda B — drift da ref `origin/develop`: SOLO type-mapping ✅ misurato
+
+Stessa replica ma reference repos archiviati ad `origin/develop`. Risultato: **drift esclusivamente in `golden/type-mapping/vectors.json`** (49 righe diff: `bigint`↔`string` negli array int8, `number` lossy vs `string` in numeric[], `decimal`↔`string` in hydrate/param — esattamente il comportamento array element-wise del fix `21b101e`). **ext-json, crypto, meta byte-identici anche da develop** — i diff feature-branch su sdk `message-envelope.ts` (+55) e `entity-router.ts` (+18) sono NON comportamentali per la superficie estratta. Conseguenza: l'unico repo che richiede un ref non-develop è il **dal**, e solo finché `feature/nav-virtual-groups-red-specs` non mergea.
+
+### 22.4 Stato branching reference (misurato, non assunto)
+
+core/dal/sdk/us-v3 sono su `feature/nav-virtual-groups-red-specs`; decimal su `feature/licensing-notices`; il golden è stato estratto da working copy su quei branch. Il fix array `21b101e` esiste SOLO sul branch umbrella (verificato `git branch --contains`): su dal develop il behavior pre-fix (lossy) è ancora presente.
+
+### 22.5 Decisioni risolte da evidenza (nessuna domanda utente)
+
+- **D1 forma**: `.github/workflows/extraction-diff.yml` — job singolo; trigger `push` develop/main + `pull_request` (pattern check-standards sibling); permissions `contents: read` — niente publish/OIDC.
+- **D2 layout**: checkout self + 5 sibling con `path:` ai nomi dir LOCALI (dal→`primebrick-dal-v3` da repo `primebrick-v3-dal`, us→`primebrick-us-v3` da `primebrick-v3-microservices`, ecc.) — layout `../<repo>` preservato, extractor paths invariati.
+- **D3 install**: synthetic workspace root con 5 packages (decimal, core, dal, sdk, `us-v3/boilerplate`) — probe-provato; `pnpm install` no-frozen (root sintetico, determinismo da versioni exact-pinned — stessa razionale documentata in ci.yml sibling).
+- **D4 diff mechanism**: extraction sovrascrive golden/ nel checkout git di self → `git status --porcelain -- golden/` non-empty ⇒ fail con `::error::` + `git diff` excerpt (pattern docs-freshness di dal ci.yml, provato in produzione).
+- **D5 scope**: extraction-diff soltanto — `bun test` NON in CI: repo-governance.spec è contratto fisico della dev-machine (hooksPath, gitflow audit), non del checkout CI (§22.1). Le oracle spec locali già rieseguono gli extractor a ogni modification turn.
+- **D6 TZ**: pin in-process dell'extractor è sufficiente su Linux (probe A); il workflow dichiara comunque `TZ: Europe/Rome` a job level — input ambientale esplicito invece che nascosto, costo una riga.
+- **D7 micro-fix in scope**: aggiungere `"extract:meta": "bun tools/extract-meta.ts"` a package.json — inconsistenza reale misurata (§22.1), 1 riga additiva, CI invoca i 4 extractor uniformemente via script.
+- **D8 no secrets**: tutti i repo pubblici — nessun token da chiedere all'utente.
+
+### 22.6 Q-REFS — UNICA domanda utente (l'evidenza non può decidere il timing dell'umbrella)
+
+In italiano chiaro: i golden oggi descrivono il comportamento del dal **dopo** il fix array, ma quel fix vive ancora sul branch umbrella `feature/nav-virtual-groups-red-specs` — su develop c'è ancora il comportamento vecchio. Se la CI estrae da develop (la scelta ortodossa), la superficie type-mapping risulta rossa **da subito** finché l'umbrella non mergea — rosso vero ma già deciso, quindi rumore. Opzioni:
+
+- **(a) dal ref pinnato all'umbrella nel workflow** (raccomandazione): commento esplicito + regola documentata "al merge dell'umbrella il ref torna develop" — la cancellazione del branch forza il flip in modo auto-evidente. CI verde e onesta ora, rossa solo su drift vero futuro. Costo: un flip da ricordare.
+- **(b) refs tutti develop e rosso accettato** finché l'umbrella non mergea — segnale vero-ma-già-risolto; rischio alarm-fatigue su ogni altro lavoro fabric-spec.
+- **(c) integrare il fix array su develop ora** (cherry-pick `21b101e` su feature branch dedicato + finish) — pulizia permanente, zero machinery, ma tocca la topologia dei branch dell'utente.
+
+### 22.7 Deliverable M1.8
+
+| file | contenuto |
+|---|---|
+| `.github/workflows/extraction-diff.yml` | workflow unico — checkout×6, synthetic workspace, install, extract×4, diff golden |
+| `package.json` | +`extract:meta` script (1 riga) |
+| `specs/ci-extraction-diff.spec.ts` | spec persistente RED→GREEN end-user |
+| plan ledger | questa sezione + riga ledger a esecuzione |
+
+### 22.8 RED spec design (end-user: developer che pusha su fabric-spec)
+
+`specs/ci-extraction-diff.spec.ts` — assertions:
+1. `.github/workflows/extraction-diff.yml` esiste, trigger develop/main+PR, permissions contents:read;
+2. checkout di tutti e 6 i repo con i **nomi GitHub corretti** (`primebrick-v3-dal`, `primebrick-v3-microservices` — non i nomi dir locali) e `path:` ai nomi dir locali;
+3. synthetic workspace dichiara esattamente i 5 packages probe-provati incluso `primebrick-us-v3/boilerplate` nested;
+4. esegue tutti e 4 gli extractor e fallisce se `git status --porcelain -- golden/` non-empty;
+5. ref dal coerente con la decisione Q-REFS ratificata;
+6. `extract:meta` presente in package.json scripts;
+7. oracle strutturale: lo yaml è parsabile e i suoi step corrispondono alla sequenza probe-provata (checkout→workspace→install→extract→diff).
+
+### 22.9 Acceptance criteria + sequenza esecutiva dopo PROCEED
+
+- RED onesto (workflow assente) → implementazione → GREEN in sessione;
+- **prova del 9 end-user**: push del branch e run reale GitHub Actions osservato — esito visibile come lo vede l’utente sulla UI GitHub (verde, o rosso-drift se Q-REFS=b) — mai solo simulazione locale;
+- sequenza: pre-flight receipts → branch `feature/ci-extraction-diff` da develop → RED → implementazione → GREEN → push + osservazione run → ledger → finish;
+- residuo noto: GitHub rulesets fabric-spec ancora da applicare lato utente (§17).
+
