@@ -63,6 +63,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-10 | TOC DAL-FIX array element-wise eseguito sul branch corrente | ✅ pushed `primebrick-dal-v3@21b101e` | RED onesto: 7/7 fail (`numeric[]` scritto come `"1.10d"`, ad-hoc numeric[] float-lossy, JSON elements non reidratati); implementazione driver OID 1016/1231 + hydration/param element-wise + contratto A (`number[]`/`bigint[]` su numeric[] negati); fix collaterale root-caused audit delta unsafe bigint→string; GREEN spec 7/7, typecheck clean, full suite 57 file/1017 test passed; prova del 9 PG live stampata: `ids[0]=9007199254740993123 typeof bigint`, `hist[0]=1.10 Decimal true`, `hist[1]=900719925474099312345.123 Decimal true` | eseguire M1.7 extraction §20.7 sul branch corrente fabric-spec |
 | 2026-12-10 | TOC M1.7 type-mapping golden extraction — PROTOCOLLO COMPLETO | ✅ verified end-user — pushed fabric-spec `dcd90db` → finish → merge `c4ec9ef` develop | RED onesto pre-implementazione: 0 pass/6 fail (golden+docs assenti); implementazione: extractor `tools/extract-type-mapping.ts` (import convergente pg dal node_modules del dal, mai bare import — Q-F §20.9), golden `golden/type-mapping/vectors.json` (driver=21 hydrate=5 param=5 wire=4 neg=2), codec esteso additivamente decimal/instant/vector/bytea in testee-protocol+ext-json §8, bump ext-json 0.2.0, registry §6.4 golden-format + manifest type-mapping; RED incrementali onesti trovarono 3 bug reali pre-commit: Vector costruito male (`new Vector([…])` annida — fix `Vector.fromNumbers`), timestamp timezone-volatile (fix TZ pinned Europe/Rome + campo `tz` esplicito nel caso), OID pgvector fake (fix `oid:null` — extension OID sono database-assigned); GREEN spec 6/6 (55 assertions) + full suite 54/54 (508 assertions); oracle byte-identico; prova del 9 da implementatore Python/C# stampata in sessione: int8→bigint esatto, numeric scale-preservata, timestamp tz esplicita, jsonb precision-loss catturato, int8[]/numeric[] element-wise post-fix, Decimal hydrate/param roundtrip, wire collisione stringa-decimale, vector eraso, bytea degradato, neg decimal NaN/Infinity | M1.8 CI extraction-diff |
 | 2026-12-10 | M1.8 TIC completa — sonde Docker Linux + census CI/refs | ✅ design evidence-based, zero esecuzione | sonda A: synthetic workspace + pnpm install 11.5s + 4 extractor su Linux → golden BYTE-IDENTICAL (meccanismo CI provato, TZ pin ok cross-platform, pg convergent import ok); sonda B: extraction da ref origin/develop drifta SOLO in type-mapping (49 righe, comportamento array pre/post fix `21b101e`) — ext-json/crypto/meta byte-identici anche da develop; census: fabric-spec senza `.github`, repo tutti pubblici ma nomi GitHub ≠ dir locali (dal=`primebrick-v3-dal`, us=`primebrick-v3-microservices`), `extract:meta` script mancante, repo-governance.spec non CI-eseguibile (hooksPath/audit dev-machine); design §22 completo, UNA domanda utente Q-REFS (§22.6) | utente risponde Q-REFS → PROCEED → esecuzione §22.9 |
+| 2026-12-10 | M1 EXIT REVIEW — M1 DICHIARATO CHIUSO ✅ | ✅ tutti gli exit criteria verificati empiricamente in sessione | oracle loop TS PASS 45/45 FAIL 0; golden 4/4 committati + extraction-diff fresh byte-identical; freeze intatto (solo evoluzione additiva governata); capitolo ext-json 0.2.0 coerente; suite 59/59; audit clean; unico difetto: titolo test fuorviante → remediation 6ab3295; dichiarazione + evidence table in §23 | M2 TIC — census superfici mancanti SQL/HTTP/migrations |
 | 2026-12-10 | TOC M1.8 extraction-diff LOCALE — PROTOCOLLO COMPLETO | ✅ verified end-user — fabric-spec cc8a108 → finish → merge 34831ac develop | correzione utente: no CI, enforcement locale contro lo stato workspace reale; RED onesto 1 pass/4 fail (Module not found); implementazione tools/check-extraction-diff.ts self-healing + extract:meta consistency + check:extraction/build wiring + AGENTS.md commands; GREEN spec 5/5 + suite 59/59 (524 assertions); prova del 9 developer-visible: byte corrotto → bun run build rosso col nome del file → self-healing → fixed point verde → albero byte-identico | M1 exit review |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
@@ -80,7 +81,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟠 IN EXECUTION — M1.0-M1.8 ✅ (M1.7 type-mapping golden; M1.8 extraction-diff locale cc8a108→34831ac). Prossimo task: M1 exit review — exit criteria §13.2. LEGGERE SOLO §17 in nuove sessioni.
+## Status: 🟢 M1 EXIT ✅ (2026-12-10, §23 evidence table) — prossimo task: M2 TIC (golden vectors completi + harness + testee TS, acceptance §7.2). LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -1190,9 +1191,9 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1 exit review (exit criteria §13.2)
+### PROSSIMO PASSO — M2 TIC (golden vectors completi + testee TS verde)
 
-**Stato 2026-12-10 — M1.7 + M1.8 COMPLETATI.** M1.8 corretto per direttiva utente: extraction-diff è enforcement LOCALE (build/commit time nella spec repo contro lo stato reale del workspace), mai CI remota. Tutti i milestone M1.0-M1.8 chiusi: valutare exit criteria M1 in §13.2 prima di dichiarare M1 exit.
+**Stato 2026-12-10 — M1 EXIT DICHIARATO ✅ (§23).** Si apre M2: golden vectors completi (ext-json/crypto/SQL/HTTP/meta/migrations) + harness runner + testee TS verde (sequencing §5, acceptance §7.2). TIC obbligatoria: census superfici mancanti — SQL/HTTP/migrations MAI estratte, meta/ext-json/crypto/type-mapping già golden; design per-superficie da evidenza reference, mai memoria.
 
 **Prerequisiti empirici residui:** `pnpm-workspace.yaml` dirty nel workspace appartiene a sessione parallela utente, mai staggiarlo.
 
@@ -1757,3 +1758,52 @@ Il design CI-centrico iniziale (workflow GitHub Actions + checkout sibling a ref
 4. GREEN in sessione: spec nuova + bun test intero;
 5. **prova del 9 end-user**: scenario developer reale — golden corrotto → `bun run build` rosso col nome del file → healing → rerun verde — output mostrato in sessione;
 6. ledger + commit + push + gitflow finish.
+
+---
+
+## 23. M1 EXIT REVIEW — dichiarazione con evidenza (2026-12-10)
+
+### 23.1 Metodo
+
+Review eseguita come verifica empirica pura: ogni exit criterion §13.2 misurato
+sullo stack reale in sessione, mai da memoria. Unico difetto trovato: titolo
+test fuorviante in golden-format.spec.ts ("three existing surfaces" mentre
+l'asserzione verifica correttamente quattro) — remediation immediata
+`feature/spec-truthful-titles` → merge 6ab3295, suite 59/59 dopo il fix.
+
+### 23.2 Evidence table — exit criteria §13.2
+
+| criterion | verifica eseguita in sessione | esito |
+|---|---|---|
+| oracle loop chiuso su TS (M1.4) | `bun harness/run.ts golden/ext-json/vectors.json harness/testees/ts/ext-json-testee.ts` | ✅ **PASS 45/45 FAIL 0** — reference TS verde sull'intero corpus |
+| golden S1+S8+S4 committati (+S2 aggiunto in scope M1.7) | `git ls-files golden/` = 4/4 file committati; `bun run check:extraction` | ✅ **fresh — byte-identical** across ext-json, crypto, meta, type-mapping |
+| formato frozen (M1.5) | spec/golden-format.md "Status: Frozen", format version 1; `git log` mostra solo evoluzione additiva governata dal freeze (§6.4 registry type-mapping in M1.7 — nessuna regola indebolita, nessun bump major) | ✅ freeze intatto, disciplina semver rispettata |
+| spec chapter ext-json pubblicato | spec/ext-json.md v0.2.0; coerenza capitolo↔manifest spec-verificata in golden-format.spec.ts | ✅ pubblicato e coerente |
+| scope aggiuntivo M1.7 type-mapping | golden/type-mapping committato, oracle byte-identico in suite | ✅ |
+| scope aggiuntivo M1.8 extraction-diff | gate verde in questa sessione; negative-proof spec-verificato | ✅ |
+
+### 23.3 Stato repo al momento della dichiarazione
+
+- suite `bun test`: **59 pass / 0 fail** (524+ assertions)
+- extraction-diff gate: fresh, exit 0
+- gitflow audit: clean — develop + main, zero work branch, zero unpushed
+- manifest coerenza counts↔golden: spec-verificata (ogni sezione, ogni superficie)
+
+### 23.4 DICHIARAZIONE — M1 EXIT ✅
+
+Tutti gli exit criteria §13.2 sono soddisfatti con evidenza empirica in sessione.
+**M1 è chiuso.** Per il sequencing §5: si apre il discorso testee Python/C# —
+prossimo task programma: **M2 TIC** (golden vectors completi
+ext-json/crypto/SQL/HTTP/meta/migrations + harness runner + testee TS verde,
+acceptance §7.2). M2 non è una continuazione meccanica: richiede fase TIC —
+census delle superfici mancanti (SQL/HTTP/migrations non ancora estratte),
+design per-superficie, dipendenze reference.
+
+### 23.5 Residui noti non-bloccanti
+
+- GitHub rulesets (tag immutabili, append-only main/develop) su fabric-spec:
+  azione utente lato GitHub, invariata — non criterio di exit, registrata.
+- acceptance §7.1 menziona "CI verde": la CI è stata sostituita per direttiva
+  utente con enforcement locale extraction-diff (M1.8, §22) — il criterio è
+  soddisfatto nella forma ratificata (spec-describes-reality dimostrato dal
+  gate locale byte-exact, non da CI remota).
