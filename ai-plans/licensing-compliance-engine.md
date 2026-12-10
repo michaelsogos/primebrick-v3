@@ -1311,7 +1311,7 @@ File: `tools/__tests__/licensing-assertions.test.ts` — contratti end-user:
 | step | stato | evidenza |
 |---|---|---|
 | receipts+design | ✅ questo row | — |
-| RED spec | ⏳ | |
-| implementation | ⏳ | |
-| GREEN in-sessione | ⏳ | |
-| prova del 9 | ⏳ | |
+| RED spec | ✅ honest RED — modulo inesistente, spec non caricabile (15 test bloccati) | `tools/__tests__/licensing-self-license.test.ts` 15 test; harness meccanicamente allineato a artifacts.manifestJson/noticesMd pre-implementazione (assertions invariate, precedente Turn A) |
+| implementation | ✅ | self-license.ts nuovo: deriveSelfLicense con validazione SPDX strict, template-anchor matching curated (MIT/Apache/ISC/BSD-2/BSD-3, copyright holder escluso), matrice combinazioni B1 completa; engine: input selfLicenseState/Detail + manifest keys condizionali + notices "Brick self-license declaration"; cli: derivation auto all'importer quando no flag, clean-MIT→legacy-pass-nothing, flag override |
+| GREEN in-sessione | ✅ | spec 15/15 primo colpo; licensing 7 suite 92/92; zero errori tsc licensing |
+| prova del 9 | ✅ | (1) byte-identity 5 artifact zero diff — retrocompat invariante con derivation ATTIVA (nostri repo derivano clean MIT → legacy path); (2) probe reale npm-ui: undeclared (file rimosso) → exit 0 scan non blocked 235 packages + selfLicenseState undeclared + detail evidence-shaped + nessuna chiave selfLicense; garbage file → invalid-declaration unparseable; mismatch MIT-file/Apache-pkg → invalid con entrambi i lati nominati; LicenseRef commerciale → declared, selfLicense in manifest, notices truthful "licensed under LicenseRef-Commercial-Probe-1.0", chiavi stato assenti. Nota onestà: probe commerciale lesse chiave verdict sbagliata (`verdict` vs `policyVerdict` serializzato) — contratto conditional coperto da spec compatibility 13/13; restore verificato clean |
