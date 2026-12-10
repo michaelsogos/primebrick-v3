@@ -45,6 +45,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 notte | M1.5 TIC design completa — freeze formato golden+manifest | ✅ design evidence-based, zero esecuzione | §19 scritta da evidenza misurata (mai memoria): receipts file:line in §19.1 (run.ts hardcoded ext-json shape, extractor envelope×3, oracle masked generated_at, error_prefix 60char non documentato); shape reali misurate in §19.2 (ext-json 13KB corpus ser/des/neg, crypto 3.9KB 4-sezioni con neg `{id,error}` diverso, meta 7KB snapshot); 4 domande aperte in §19.4 ognuna con evidenza+raccomandazione (layout status quo / generated_at drop / manifest delegabile / scope no-runner); deliverable+RED design+acceptance+sequenza in §19.5-19.8; non-goals in §19.9 | utente ratifica Q1-Q4 → PROCEED → esecuzione §19.8 |
 | 2026-12-09 notte | STOP-GATE utente su Q1-Q4 — correzione di rotta processuale | ✅ decisioni evidence-resolved, workflow riallineato | l'utente ha correttamente bloccato: domande in gergo senza contesto E soprattutto non-da-utente. Doppia violazione del workflow §9.4 (docs/code prima, utente solo se indeterminato): tutte e 4 erano risolvibili da evidenza. Rimediato: §19.4 riscritta — D1 layout status quo / D2 generated_at eliminato / D3 manifest shape / D4 no-runner, ognuna RISOLTA da evidenza con spiegazione in italiano chiaro embedded; deliverable §19.5 aggiornati (drop generated_at dai 3 extractor + oracle specs senza maschera); RED design §19.6.8 ora asserisce assenza generated_at + oracolo puro; §17 next-step senza domande; lezione permanente doppia aggiunta a §17 (mai gergo, mai domande evidence-resolvable). Risposta alla domanda "ci accorgiamo ora dei buchi?": NO — il formato è PROVVISORIO PER DESIGN fino a M1.5 (fabric-spec AGENTS.md: "frozen at milestone M1 exit; until then provisional"); i buchi sono il contenuto programmato della milestone, congelare prima avrebbe congelato i difetti (prova: gap §16.9 trovato in M1.4 e fixato legalmente pre-freeze); unica evidenza genuinamente nuova = costo dirty-tree del timestamp misurato in M1.6 | utente legge spiegazioni §19.4 e ratifica/corrige → PROCEED → esecuzione §19.8 |
 | 2026-12-09 notte | M1.5 golden format freeze — PROTOCOLLO COMPLETO | ✅ verified end-user | ratifica utente "Sì tutte → PROCEED" su domanda singola in chiaro; RED onesto 0/11 (deliverable assenti + spec becca violatore namespace reale sul corpus); implementazione golden-format.md+manifest.json+drop generated_at×3+fix id+oracle specs demasked; GREEN finale spec 11/11 + suite 48/48, 444 assertions, exit 0; prova D2 visibile: suite riesegue extractor più volte e diff golden mai cresce — extraction funzione pura, noise eliminato per costruzione; prova del 9 come implementatore Python su artifact reali: zero difetti; fabric-spec 48e8971 → gitflow finish → merge c985d93 develop, audit clean | M1.7 type-mapping golden dal DAL — TIC necessaria (census dal types prima) |
+| 2026-12-09 notte | M1.7 TIC completa — census dal conversion/hydration + design §20 | ✅ design evidence-based, zero esecuzione | census empirico completo: 4 direzioni conversione misurate (driver parsers `type-parsers.ts:29-46`, entity hydration `column-pg-io.ts:159-201`, param conversion `column-pg-io.ts:125-151`, wire forms `entity-service.ts:678`); scoperta-chiave: fixture TypeMatrixEntity esiste già (`test/entities/type-matrix-entity.ts`); gap reale trovato: descriptor codec chiuso (7 kind) non rappresenta Decimal/Date/Vector/bytea → estensione additiva necessaria (E3); 5 decisioni RISOLTE da evidenza in §20.3 (E1 in-process no-DB, E2 no resolution matrix TS-specifica, E3 codec esteso + ext-json bump 0.2.0, E4 un vectors.json 4+1 sezioni, E5 no copia fixture) — zero domande all'utente, spiegazioni in chiaro scritte nel piano | utente ratifica/procede: PROCEED → esecuzione sequenza §20.7 |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -61,7 +62,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 WS1-COMMONS — M1.0-M1.6 ✅ tutto pushato e verificato. Prossimo: M1.7 type-mapping golden dal DAL (TIC necessaria). LEGGERE SOLO §17 in nuove sessioni.
+## Status: 🟢 WS1-COMMONS — M1.0-M1.6 ✅ tutto pushato e verificato. M1.7 TIC completa in §20, decisioni risolte da evidenza — pronto per PROCEED. LEGGERE SOLO §17 in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -1167,12 +1168,12 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — M1.7 type-mapping golden dal DAL reale (TIC necessaria, non ancora scritta)
+### PROSSIMO PASSO — M1.7 type-mapping golden dal DAL reale (TIC GIÀ COMPLETA in §20, decisioni GIÀ RISOLTE)
 
-**M1.5 è chiuso** (§19 execution log). Prossimo task: `golden/type-mapping/` — conversione/hydration table dal DAL reale per ogni pg type. **Attenzione: la dipendenza dichiarata in §13.2 è "census dal types"** — la TIC di M1.7 deve prima censire empiricamente quali pg types il DAL converte oggi (sorgente: primebrick-dal-v3 type conversion/hydration code), poi progettare l'estrattore. Nessun design esiste ancora: la nuova sessione esegue una TIC completa con la stessa disciplina di §19 (receipts file:line, stato empirico misurato, decisioni evidence-resolved con spiegazioni in chiaro, mai domande gergali).
+**Il design M1.7 è già scritto in §20 con census empirico completo e le 5 decisioni sono risolte da evidenza in §20.3 (E1-E5), ognuna con spiegazione in chiaro** — la nuova sessione NON ricostruisce nulla e NON pone domande: dopo PROCEED esegue la sequenza §20.7.
 
-1. **Cosa**: TIC M1.7 → piano → PROCEED → extractor `tools/extract-type-mapping.ts` + `golden/type-mapping/` + spec persistente.
-2. **Evidenze di partenza**: dal-pg type conversion code (da censire), `spec/golden-format.md` §6 registry (il nuovo surface si registra lì), `spec/manifest.json` (va aggiunta la superficie).
+1. **Cosa**: extractor `tools/extract-type-mapping.ts` + `golden/type-mapping/vectors.json` (4 sezioni op + neg) + spec persistente + estensione additiva descriptor codec (4 nuovi kind: decimal/instant/vector/bytea — gap reale trovato nel census) + registry/manifest update + ext-json chapter bump 0.2.0.
+2. **Nessuna domanda aperta**: E1 extraction in-process no-DB, E2 no resolution matrix, E3 codec esteso additivamente, E4 un vectors.json 4+1 sezioni, E5 no copia fixture — tutte evidence-resolved in §20.3.
 3. **Sequenza dopo M1.7**: M1.8 CI extraction-diff, poi M1 exit.
 
 ### Lezioni permanenti — non rinegoziare
@@ -1426,3 +1427,106 @@ Shape:
 - **Prova D2 visibile**: la suite riesegue gli extractor 2+ volte per run e il diff golden non cresce mai — resta solo il diff intenzionale M1.5. Extraction è ora funzione pura: il dirty-tree noise timestamp è eliminato per costruzione, non per disciplina.
 - Prova del 9 end-user: letti golden-format.md + manifest.json come implementatore Python — rispondono a: cosa implemento (3 superfici, kind, path), a che versione (§3 distinzione format-version integer vs spec semver), forma dei casi (§6 registry con esempi id reali), cosa è volatile (niente — §8), come confronto (§10 → capitolo §9). Nessun difetto trovato.
 - Commit `48e8971` → gitflow finish governato → merge `c985d93` in develop, branch deleted local+remote, audit clean.
+
+---
+
+## 20. M1.7 execution design — type-mapping golden dal DAL reale (TIC completa 2026-12-09 notte; la prossima sessione legge SOLO questa sezione + §17 e propone PROCEED)
+
+### 20.1 Doc receipts (doc:line — letti prima di scrivere questo design, verificati empiricamente)
+
+| evidenza | cosa stabilisce |
+|---|---|
+| `primebrick-dal-v3/docs/dev-guide/column-types.mdx:8-37` | esistono DUE cascade: schema pipeline statica (annotation via TS compiler, throw su unmappable) e runtime (`inferPgTypeFromEntityColumn`, annotation assente, fallback `"text"` non-autoritativo) |
+| `column-types.mdx:41-61` | matrice annotation→pg type: `bigint`→int8, `number`→float8, `string`→text, `Date`→timestamptz, `UUID`→uuid, `ISODate`→date, `ISOTime`→time, `Decimal`→numeric, `Vector`→vector, `Uint8Array`→bytea, `T[]`→base[], object→jsonb |
+| `column-types.mdx:63-75` | dottrina dei due default: interi→bigint/int8, reali→number/float8; `number`+`pgType:"numeric"` è REJECTED |
+| `column-types.mdx:190-196` | direzioni conversione Decimal: JS→PG `toPG` `"12.3400"` scale-preservato; PG→Decimal `dec()`; wire `"12.34d"` self-describing; `toNumber()` lossy mai per math |
+| `column-types.mdx:203-225` | jsType hydration markers: instant→Date, decimal→Decimal, vector→Vector, bigint→native bigint; UUID/ISODate/ISOTime sono plain string a runtime by design |
+| `primebrick-dal-v3/src/dal/type-parsers.ts:29-46` | driver overrides reali: INT8→`BigInt(val)`, NUMERIC→string SEMPRE (no silent precision loss), DATE→string `"YYYY-MM-DD"`; TIMESTAMP/TIMESTAMPTZ→driver Date default; tutto il resto node-pg default |
+| `primebrick-dal-v3/src/meta/column-pg-io.ts:125-151` | `jsValueToPgParam`: Date→passthrough o `YYYY-MM-DD` su colonne date; Decimal→`toPG` plain string; Vector→`'[…]'` literal; number[] in colonna vector→`'[…]'`; jsonb→JSON.stringify con bigint→Number coercion |
+| `column-pg-io.ts:159-201` | `pgValueToJsValue`: bigint pin/jsType→`BigInt()` da number/string (lossless, idempotent); decimal→`dec()` da stringa (strip trailing `d`); vector→`Vector.from`; date-like→`new Date` |
+| `column-pg-io.ts:253-277` | `hydrateEntityRow` — funnel unico per-row su ogni read path |
+| `primebrick-dal-v3/src/meta/entity-ts-to-pg.ts:228-236` | runtime cascade ordine esatto: explicitPgType → semanticPin → jsTypePin → annotation → `"text"` fallback |
+| `primebrick-dal-v3/test/entities/type-matrix-entity.ts` | fixture canonica ESISTENTE: una proprietà per riga della matrice (tutte le stringhe, numeri, date, guarded types, array, jsonb, pins) — usata da test/type-matrix.test.ts |
+| `primebrick-dal-v3/src/entity/entity-service.ts:678` | wire out path: `Date`→ISO string via `entityDateToApiIso` |
+| piano §9.1 riga S2 (line 397) | contratto atteso: stessa tabella mapping; int8 nativo mai stringa; numeric exact `"N.Nd"`; DATE string YYYY-MM-DD; uuid lowercase-hyphenated; timestamptz tz-exact |
+| fabric-spec `spec/golden-format.md` §12 | il registry è APERTO per design: "new surfaces register their schemas here when their extraction milestone lands" — registrare type-mapping è previsto dal formato frozen, non una modifica al freeze |
+| fabric-spec `harness/testee-protocol.md` | descriptor codec CHIUSO: 7 kind + meta-descriptor wire |
+
+### 20.2 Census empirico — le 4 direzioni di conversione (misurate, non ricordate)
+
+| direzione | funzione reale | input → output |
+|---|---|---|
+| **A. driver hydration** | pg type parsers (`type-parsers.ts`) — reali via `pg.types.getTypeParser(oid)` dopo `ensureTypeParsers()` | pg wire text → valore driver (int8→bigint, numeric→string, date→string, int4/float8→number, bool→boolean, timestamptz→Date instant, uuid→string, jsonb→object, bytea→bytes, arrays→array) |
+| **B. entity hydration** | `pgValueToJsValue` (`column-pg-io.ts:159`) per column hints | valore driver → valore entity-typed (Decimal/Vector/Date/bigint revival) |
+| **C. param conversion** | `jsValueToPgParam` (`column-pg-io.ts:125`) | valore JS → rendering parametro pg |
+| **D. wire forms** | conversione entity→ext-json-safe (`entity-service.ts:678` Date→ISO, decimal `toWire` `"N.Nd"`, bigint nativo) | valore entity → forma wire JSON |
+
+**Fatto strutturale decisivo**: la *risoluzione* annotation→pg_type è TS-specifica (Python/C# non hanno annotation TS) e il pg_type servito in meta è già coperto dalla superficie entity-meta (M1.3). Il type-mapping golden cattura SOLO conversione/hydration — la parte language-neutral.
+
+### 20.3 Scope decisions — RISOLTE da evidenza (spiegazioni in chiaro, ratifica postuma possibile)
+
+**E1 — Extraction in-process, nessun database live. RISOLTO da evidenza.**
+*In chiaro*: l'estrattore non ha bisogno di un PostgreSQL acceso. Le funzioni da catturare sono pure: i type parser sono funzioni stringa→valore chiamabili in-process (`pg.types.getTypeParser` restituisce anche i default node-pg, quindi la catena è quella REALE, non reimplementata); `pgValueToJsValue`/`jsValueToPgParam` sono funzioni pure di (valore, hints). I wire-text di input sono costruiti programmaticamente nell'estrattore — esattamente il pattern già ratificato per ext-json (casi costruiti nel sorgente, output catturato dalla reference). La verità di roundtrip contro PG reale è già coperta dalla suite test del dal repo, che gira su database vero — non è compito del golden. Bonus: M1.8 CI extraction-diff resta trivial (nessun servizio da orchestrare).
+
+**E2 — Nessuna estrazione della resolution matrix. RISOLTO da evidenza.**
+*In chiaro*: la tabella "annotation TS → pg_type" serve solo a chi scrive entità TypeScript — un implementatore Python/C# non la usa mai. Ciò che gli serve è l'inverso: "quando arriva int8/numeric/date/… che tipo nativo produco" — e quello è catturato dalle direzioni A/B. Il pg_type servito in meta è già golden dal M1.3.
+
+**E3 — Il descriptor codec va ESTESO additivamente. RISOLTO da evidenza — gap reale trovato nel census.**
+*In chiaro*: i golden non possono mettere un bigint in JSON, quindi usano "descrittori taggati" — oggettini `{"k":"bigint","v":"…"}` che dicono al testee che tipo nativo materializzare. Oggi il codec è chiuso a 7 tipi primitivi. Ma type-mapping deve rappresentare Decimal, Date, Vector, bytea — e non c'è modo fedele di farlo con i 7 tipi esistenti (una stringa `"12.34d"` non dice al testee Python di materializzare un `decimal.Decimal`). Non esiste alternativa funzionante: il codec va esteso con nuovi kind — `decimal` (v = wire string `"N.Nd"`), `instant` (v = ISO 8601 string), `vector` (v = array di numeri), `bytea` (v = base64 string). È un cambiamento ADDITIVO: i 7 kind esistenti sono immutati, i testee esistenti non si rompono.
+*Conseguenze meccaniche*: `harness/testee-protocol.md` documenta i nuovi kind; `spec/ext-json.md` §8 (che descrive il codec come chiuso) va aggiornato in modo minimale — il wire contract ext-json non cambia di un bit, ma il testo §8 diventerebbe stale → chapter spec_version bump 0.1.0→0.2.0 (additivo=minor) + manifest.json coerente + la spec cross-validation continua a passare.
+
+**E4 — Struttura golden: un `vectors.json`, 4 sezioni op + neg. RISOLTO da design.**
+Sezioni: `driver` (wire text → valore driver, con `pg_type`+`oid` per caso), `hydrate` (valore driver → entity value, con hints per caso), `param` (JS value → pg param), `wire` (entity value → wire form), `neg` (rejection: NaN/Infinity decimal, input malformati). Ids `driver/int8-huge`, `hydrate/decimal-scale-preserved`, ecc. — namespace frozen rispettato.
+
+**E5 — La fixture TypeMatrixEntity NON viene copiata. RISOLTO.**
+L'estrattore importa la reference dal sibling checkout (`../../primebrick-dal-v3/src/...`) — stesso pattern degli altri extractor. La fixture entity non serve: i casi conversione si costruiscono per pg_type+hints, non per entità.
+
+### 20.4 Deliverable M1.7 (nomi file definitivi)
+
+| file | contenuto |
+|---|---|
+| `primebrick-v3-fabric-spec/tools/extract-type-mapping.ts` | estrattore: importa type-parsers+column-pg-io reali dal dal sibling, costruisce casi programmaticamente, cattura output come tagged descriptors estesi |
+| `primebrick-v3-fabric-spec/golden/type-mapping/vectors.json` | corpus: sezioni driver/hydrate/param/wire/neg |
+| `primebrick-v3-fabric-spec/specs/type-mapping-extraction.spec.ts` | spec persistente RED→GREEN (pattern meta-extraction.spec.ts) |
+| `harness/testee-protocol.md` | +4 kind al descriptor codec, con esempi |
+| `spec/ext-json.md` §8 | update minimale codec esteso + version bump 0.2.0 |
+| `spec/golden-format.md` §6 | registrazione type-mapping (registry aperto per design, §12) |
+| `spec/manifest.json` | +superficie `type-mapping`, kind vector-corpus, counts truthful |
+| `specs/ext-json-chapter.spec.ts` | aggiornare SOLO se il bump 0.2.0 rompe l'asserzione di versione pinned (verificare: asserisce 0.1.0 esplicito — va rilassata a semver-match o aggiornata) |
+
+### 20.5 RED spec design (end-user: implementatore polyglot che deve replicare conversione/hydration)
+
+`specs/type-mapping-extraction.spec.ts` — assertions:
+1. `golden/type-mapping/vectors.json` esiste, valida envelope frozen (spec/golden-format.md §2), surface registrata nel manifest con counts truthful;
+2. copertura: ogni famiglia pg della matrice ha casi driver — int8, int4, int2, float8, float4, numeric, boolean, text, uuid, date, time, timestamptz, timestamp, jsonb, json, bytea, vector, text[], int8[], numeric[];
+3. comportamenti contrattuali chiave catturati come casi espliciti: int8 oltre 2^53 esatto come bigint, numeric driver-side string mai number, date `"YYYY-MM-DD"` mai Date, timestamptz input non-UTC → instant corretto in ISO-Z, uuid lowercase, decimal scale-preservato in param, vector literal `'[…]'` vs array pg `'{…}'` distinti, jsonb param con bigint→number coercion;
+4. neg cases: decimal NaN/Infinity rejection catturata;
+5. descriptor codec esteso: i kind `decimal/instant/vector/bytea` usati nei casi sono documentati in testee-protocol.md;
+6. oracle: ri-estrazione byte-identica pura (eredità D2 — nessun volatile);
+7. coerenza manifest↔capitolo: ext-json spec_version bumpata coerente col testo §8 aggiornato.
+
+### 20.6 Acceptance criteria M1.7
+
+- RED onesto pre-implementazione (golden assente + codec non esteso);
+- GREEN in sessione: spec + `bun test` intero;
+- oracle puro byte-identico;
+- prova del 9: leggere il golden come implementatore Python — deve rispondere "per il tipo X, cosa produco in lettura, cosa mando in scrittura, cosa va sul wire" senza aprire il dal TS;
+- commit/push + gitflow finish + ledger piano.
+
+### 20.7 Sequenza esecutiva dopo PROCEED
+
+1. audit gitflow, branch `feature/type-mapping-golden`;
+2. RED spec `specs/type-mapping-extraction.spec.ts` → run → cattura failure;
+3. implementazione in ordine: codec extension docs (testee-protocol+ext-json §8+bump) → extractor → ri-estrazione → registry/manifest update;
+4. GREEN spec + `bun test` intero in sessione;
+5. prova del 9 end-user sul golden reale;
+6. ledger + commit/push + gitflow finish + piano aggiornato.
+
+### 20.8 Cosa NON fare in M1.7
+
+- NON estrarre la resolution matrix annotation→pg_type (TS-specifica, E2);
+- NON richiedere un database live nell'estrattore (E1) — se l'implementazione scopre che un tipo non è catturabile in-process fedelmente, STOP→report anomalia, non workaround silenzioso;
+- NON modificare i 7 kind esistenti del codec (rottura) — solo aggiunta;
+- NON copiare la fixture entity del dal nel repo spec;
+- NON hand-editare il golden — solo extractor;
+- NON toccare runner/harness — i testee type-mapping non esistono ancora.
