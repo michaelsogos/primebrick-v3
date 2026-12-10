@@ -450,3 +450,19 @@ Schema/migration/write-path implementato end-to-end, RED 8f/2p → GREEN 10/10.
 - census send path: email-service compila inline subject/body_html/body_text — zero fallback lingua oggi (exact match code+lang)
 - design: template-composition.ts (risolutore lazy refs + fallback chain user-lang → config default_language_iso → en-US); email-service cutover expand-contract: content_mjml presente → pipeline; assente → legacy inline (litter e2e); text_override vince sul txt generato
 - catena fallback implementata come lookup config con skip a en-US se la row manca — seeding della config è dato ops, non codice
+## TURN R3 — CHIUSO ✅ (2026-12-10)
+
+Send-path wiring completato: email-service renderizza via pipeline mjml.
+
+### Evidenze
+- template-composition.ts: risolutore lazy refs con store dependency-injected (pg per test/tooling, svcFor governed per il service — zero SQL nel service layer)
+- fallback chain L2=B implementata: user-lang → config default_language_iso (skip se assente) → en-US; PROVATA: de-DE richiesto → en-US servito
+- expand-contract: content_mjml presente → pipeline; assente → legacy inline (litter e2e sopravvive)
+- text_override wired in renderEmail options — vince sul txt autogenerato
+- spec composition GREEN 6/6, engine unit 14/14, suite 48/48, tsc pulito
+- PROVA DEL 9: send reale via EmailService+BrevoMock su DB live — subject/hmtl 11.3KB/14 tabelle/logo/footer/variabili tutti corretti, zero residui
+
+### Resta aperto
+- seed config default_language_iso (dato ops, la chain è già wired)
+- drop body_html/body_text quando il contratto consumer è migrato (contract expansion)
+- R4 dottrina MJML + decisioni mail user_locked (D-N1, listener, dedupe, copy x7, logo PNG)
