@@ -357,3 +357,6 @@ RED 2/2 → chip numerate rimosse (bordo card accent-colored per-card), gradient
 - prova del 9 numerica: scroll advancing ogni step 600px (mai catturato), parallax transform -4.1px→20.1px durante scroll, zero errori console EN
 - **decisione onesta documentata**: ai.png usa il mock agent-chat della home prod (gate approve/reject + audit) — nessuna demo ha un pannello chat end-user screenshot-tabile; MFA/RBAC/GPU-meters non esistono come demo — frame limitati a ciò che è realmente dimostrabile
 - frame→temi mapping: shell→modularità/nav derivata, table→workflow quotidiano, ai→AI governata, versions→audit/evidenza, exports→portabilità/lock-in
+
+### input security-cluster (2026-12-10, da utente)
+Sessione parallela in corso su **RFC 9700** (OAuth 2.0 Security BCP) + **MCP con fix PKCE**. Materiale proof-of-work per il cluster security della home (dove era già riservato MCP DCR): il claim security diventa "stiamo implementando le best practice correnti", evidence-oriented. Collocazione esatta nel copy → decisione utente pendente.
