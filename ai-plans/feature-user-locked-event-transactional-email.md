@@ -372,3 +372,45 @@ Catena di risoluzione lingua: lingua utente → **org-default da config_entries*
 
 ### Stato decisioni per R2: ZERO APERTE — design completo, esecuzione in wrapper
 Residui aperti ma NON bloccanti R2: D-WF1 (well-formedness pre-check — orthogonal), D-I18N scope matrice (impatta seeds contenuto, non schema), D-N1/D-L1/D-DED1/D-C1/D-REL1/copy x7/D-LOGO (impattano la slice mail locked, non il substrato R2).
+
+---
+
+## TURN R2 — schema sezioni + migration (2026-12-10 notte, PROCEED implicito da "ripigliati"+ratifiche — wrapper)
+
+### DOC RECEIPTS R2 (doc:line, prima di agire)
+
+| doc:line | evidenza | applicazione |
+|---|---|---|
+| `emailsender/src/domain/entities/email_template_entity.ts` | entity attuale: uuid key, code(100), language_iso(10), subject?, body_html?, body_text?, mjml_source? (MAI popolato), variables? jsonb | evoluzione = aggiungere content/refs, expand-contract |
+| `emailsender/db-meta/patches/20270102100000_sender_log_request_id.sql` | forma patch: commento motivazione + ALTER idempotente-safe, naming timestamp sequenziale | stessa forma per la patch R2 |
+| db live `emailsender` schema (probe 2026-12-10) | tabelle: config_entries, sender_log, providers, translations, email_templates, sequences — NESSUNA sections; e2e_gate_* litter censito non-scope | migration crea email_template_sections da zero |
+| seeds live | admin_unauthorized_alert en-US, customer_high_value it-IT + auth templates — html naif, mjml mai popolato | decomposition converte content html→mjml, crea std_header/std_footer shared en-US+it-IT |
+| `vitest.integration.config.ts` | test integration real-PG in `test/integration/`, serializzati | la spec R2 è integration live-DB |
+| ratifiche utente (sezione sopra) | SEC1 modello content-centrico, TXT auto, L2=B org-default chain | lo schema riflette il modello ratificato 1:1 |
+
+### Design R2 definitivo (trascrizione-ready — zero decisioni aperte)
+
+**Entity nuova** `EmailTemplateSectionEntity` @Entity("email_template_sections"): uuid key, code(100), language_iso(10), kind varchar(10) CHECK in ('header','footer'), mjml_source text NOT NULL, Auditable+Deletable come templates. Unique composto (code, language_iso, kind).
+
+**Entity evoluta** `EmailTemplateEntity`: + `content_mjml` text NULL, + `header_section_code` varchar(100) NULL, + `footer_section_code` varchar(100) NULL, + `text_override` text NULL. body_html/body_text RESTANO (expand-contract — il servizio live li usa finché R3 non taglia; drop = patch post-R3 separata). mjml_source colonna preesistente mai usata: deprecata nella migration (drop — colonna zombie mai popolata, la fonte vera è content_mjml).
+
+**Patch migration** `20261211000000_template_sections_model.sql`:
+1. CREATE TABLE emailsender.email_template_sections (+ audit partition pattern se applicabile — verificare sequences_audit pattern)
+2. ALTER email_templates ADD 4 colonne nuove, DROP mjml_source (zombie)
+3. SEED: std_header + std_footer branded minimal dark-adaptive in en-US E it-IT (logo PNG hosted primebrick.dev — placeholder url `/logo-mail.png`, disclaimer + support mailto pseudonimo); content dei template esistenti convertito html-naif→mjml in content_mjml, refs popolate a std_header/std_footer
+4. conversione content conservatrice: h2/p → mj-text, struttura semplice dei seed attuali lo consente senza perdite
+
+**Write-path enforcement** in templates.service (save-time): content_mjml e section mjml_source validano via validateMjmlFragment (R1) — invalid → reject; refs devono risolvere a sezioni esistenti del kind corretto — broken/kind-mismatch → reject.
+
+### RED spec design — `test/integration/template-sections-schema.integration.test.ts`
+
+1. sections table esiste con constraint kind
+2. std_header/std_footer seeded per en-US+it-IT
+3. ogni template reale ha content_mjml popolato + refs valide risolvibili stessa lingua o fallback
+4. end-user proof: template+sections caricati da DB live → pipeline R1 → html+text validi (lo schema serve il motore)
+5. write-path: section con mjml semanticamente invalido REJECTED; valido passa
+6. write-path: template con ref rotta o kind-mismatch REJECTED
+7. expand-contract pin: body_html/body_text ancora presenti nel db live
+8. mjml_source zombie column assente post-migration
+
+RED atteso: tutti fail (tabella inesistente). Prova del 9 R2 (post-implementazione): query live su DB reale + render mail welcome da righe DB ispezionato.
