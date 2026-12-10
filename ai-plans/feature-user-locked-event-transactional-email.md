@@ -414,3 +414,13 @@ Residui aperti ma NON bloccanti R2: D-WF1 (well-formedness pre-check — orthogo
 8. mjml_source zombie column assente post-migration
 
 RED atteso: tutti fail (tabella inesistente). Prova del 9 R2 (post-implementazione): query live su DB reale + render mail welcome da righe DB ispezionato.
+
+### R2 EXECUTION — CHECKPOINT RED (2026-12-11 ~00:01, sessione notturna)
+
+| step | stato | evidenza |
+|---|---|---|
+| receipts+design | ✅ pushato | sezione TURN R2 sopra — schema riflette modello SEC1 ratificato |
+| spec RED scritta+eseguita | ✅ **8 failed / 2 passed** — firma onesta | `test/integration/template-sections-schema.integration.test.ts` 10 test: gli 8 fail sono i contratti schema/migration/end-user (tabella assente, seeds assenti, refs assenti, content_mjml assente, body columns pin… aspetta — body_html pin PASSA perché expand-contract ancora vero, zombie mjml_source PASSA perché la colonna non è MAI arrivata nel DB live: esisteva solo nell'entity TS — drift entity/db pre-esistente censito, la migration la risolve dichiarando la verità); i 2 pass = gate R1 già operativo + zombie già assente |
+| implementazione | ⏳ prossima sessione — zero righe prodotto scritte | resume: entity EmailTemplateSectionEntity, evolve EmailTemplateEntity, patch `20261211000000_template_sections_model.sql`, seeds std_header/std_footer x2 lingue, conversione content, write-path validation hook, GREEN+p9 |
+
+**RESUME BRIEF R2 — zero rianalisi**: spec RED è la verità del contratto (10 test nel file sopra). Implementazione in trascrizione dal design TURN R2. Attenzione ai punti scoperti: (1) `mjml_source` zombie esiste in entity TS ma MAI nel DB — la patch NON deve dropparla dal DB (non c'è), deve solo NON crearla; (2) litter e2e_gate_* escluso dalle query della spec con NOT LIKE — mantenere quel filtro; (3) audit partition pattern: verificare sequences_audit prima di decidere se sections vuole trail (templates NON ce l'ha per requirement — seguire lo stesso). Dopo GREEN: prova del 9 = query live + render mail reale da righe DB.
