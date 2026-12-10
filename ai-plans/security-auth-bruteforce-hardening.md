@@ -91,6 +91,7 @@ Il contratto 7 originale ("metodo sbagliato → stesse risposte del pre-migrazio
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-10 | TIC B — persistent live spec `oauth-authorization-security.spec.ts` | 🔴 EXPLOIT PROVEN — OAuth MCP transaction boundary broken | 4 contratti end-user: 3 RED / 1 pin GREEN. authorize senza PKCE → 302 verso Casdoor; attacker-crafted state → callback 302 verso `https://attacker-forged-state.example/cb?code=...` e scambio con verifier corretto → **200 access_token**; wrong verifier → 400 invalid_grant; no-PKCE senza verifier → **200 access_token**, no-PKCE con verifier spurio → **200 access_token**. Zero residue verificato: DCR rows attacker=0, probe user assente. `pnpm check` GREEN; `check:standards` ha debito preesistente nei vecchi test ext-json ma nessuna violazione nel nuovo file. Dettaglio in § VERDETTO TIC B | PROCEED utente → TOC design authorization-server transazionale canonico; niente risk acceptance |
 | 2026-12-10 | TIC R18-deep — osservabilità dettaglio + lockout + catena email, mandate utente R-OBS | 🔍 TIC completa — zero domande checkabili aperte | R-OBS: login già auditato (auth_events failure_reason = raw Casdoor, auth-session.service.ts:113-122); GAP-A welcome flow zero audit in ogni piano (grep insertEvent invitation.service.ts = 0) — chiuso come requirement della slice; lockout è interno Casdoor, osservato solo in casdoorAuthError :485-495; BE pubblica ZERO domain events oggi (grep publish = solo emailsender.send) — USER_LOCKED sarà il primo; infra email template LIVE (email_templates + mjml_source + 5 mail auth già inviate, invitation.service.ts:394/478/656/726/782); admin_contact_email config esiste; user_profiles NON ha lingua (gap). Ratifiche utente: S1+S2+S3 ✅, S4 uniforme + email transazionale, D3 no-rename, D4 422/401, D1 dissolta per evidenza. Dettaglio in § TIC R18-deep | PROCEED utente → slice S-A spec RED contratto uniforme + audit coverage |
 | 2026-11-26 | grep `rate.?limit\|lockout\|throttle\|brute` su src/ BE | NESSUN rate limiting applicativo esiste | solo 2 hit non correlati (`auth-invitation.router.ts` commento, `internal-request-routes.ts`) | gap confermato → Fase 1 |
 | 2026-11-26 | lettura `auth-session.service.ts:92-122` | login = OAuth password grant a Casdoor; fallimenti loggati in auth_events con ip/ua | `src/modules/auth/services/auth-session.service.ts:96-122` | i dati detection esistono già |
@@ -198,6 +199,7 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 | 16 | **Token success-path live proof** — il proxy Casdoor con authorization_code reale non è mai stato provato end-to-end (richiede login Casdoor vero); trascrizione byte-exact + failure modes golden-verified, ma il percorso felice resta non contrattualizzato | ✅ done | 2026-12-09 | spec persistente `oauth-success-path.spec.ts` GREEN su stack live: code reale → token 200 RFC6749 §5.1, JWT probe-user, replay rifiutato, refresh ruotato — vedi § TURN R16 |
 | 17 | **Valori numerici classi authed/internal/webhook** — i budget delle classi deferred non esistono nemmeno come righe config seeded: quando Surface-2 si attiva servono valori ratificati (calibrazione FE burst per authed) | ⏳ not done | — | parte del lavoro Surface-2, censito separatamente perché è decisione numerica utente |
 | 18 | **R18 response-semantics uniforming** — slice S-A spec RED (contratto uniforme byte-exact + R-OBS audit probe) → S-B BE (uniform construction login/webauthn/welcome + audit writes welcome su auth_events + FE mapper branch account_locked rimosso) → S-C FE copy x7 → S-D prova del 9. Include chiusura GAP-A: welcome flow oggi invisibile in ogni piano osservabilità | ⏳ not done | — | TIC completata 2026-12-10 (§ TIC R18 + § TIC R18-deep); tutte le decisioni ratificate; esecuzione attende PROCEED utente. Assorbe row 15 (success_reward diventa inutile sulle route uniformate) |
+| 19 | **OAuth MCP transaction security** — chiusura attacker-crafted state/open redirect + PKCE downgrade sulle route `/mcp/oauth/*` tramite authorization-server transazionale canonico (state opaco monouso server-side, binding client/redirect/PKCE/code) | ⏳ not done — RED exploit spec proven | 2026-12-10 | spec persistente `oauth-authorization-security.spec.ts` RED 3/4 su stack live: token vittima ottenuto end-to-end. Attende PROCEED utente per TOC design+implementazione |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -1604,3 +1606,97 @@ Tutto su stack live, probe user minted+destroyed (mai dev admin), disciplina spe
 - reason-tooltip FORM: attende ratifica copy IT/EN + sorte branch UI `feature/tables-dictionary-icon` (intralcio probabile finché occupata)
 - row 20 closeout FORM: cleanup 21 righe e2e litter + direzione IC-3 payload-map — decisioni utente pendenti
 - catena USER_LOCKED email: piano `feature-user-locked-event-transactional-email.md` — sessione dedicata
+
+---
+
+## TIC B — attacker-crafted OAuth state/callback verification (2026-12-10 — direttiva utente “B - verifica meglio”)
+
+### Correzioni utente ratificate (mai riaprire)
+
+1. **Spec persistente non è una domanda**: il workflow la impone; il probe nasce direttamente come spec canonica persistente.
+2. **Branch corrente autorizzato**: si lavora su `feature/nav-virtual-groups-red-specs`; nessun nuovo feature branch.
+3. **Verifica allargata**: prima di qualunque risk acceptance si misura l'attack path callback/state attacker-crafted; niente workaround.
+
+### DOC RECEIPTS — letti prima di agire (doc:line)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| `primebrick-be-v3/docs/ai/workflow.md:9-15` | workflow riletto a ogni turno | questa sezione è scritta dopo re-read esplicito richiesto dall'utente |
+| `primebrick-be-v3/docs/ai/workflow.md:102-125` | TIC empirico: domande checkabili chiuse in TIC, probe come spec finale | la verifica callback/state avviene dentro una spec persistente, non curl usa-e-getta |
+| `primebrick-be-v3/docs/ai/workflow.md:127-150` | TIC verification mandatory; anomalia → STOP; E2E finale sullo stack reale | se la spec è RED perché l'attack path riesce, il finding è evidenza e non viene nascosto |
+| `primebrick-be-v3/docs/ai/workflow.md:153-166` | tests are deliverables; mai throwaway | nuova spec canonica in `src/controllers/http/__tests__/` |
+| `primebrick-be-v3/docs/ai/workflow.md:168-178` | gitflow audit prima di toccare repo; commit pushati | audit già clean in sessione; commit path-scoped sul branch corrente |
+| `primebrick-be-v3/docs/gitflow.md:86-90` | non chiedere permesso per committare sul branch esistente | si usa il branch corrente come ordinato dall'utente |
+| `primebrick-be-v3/docs/ai/commit-verification.md:8-33` | ogni turno modificante finisce con commit; piano aggiornato prima; runtime verification | chiusura solo con ledger+commit+push path-scoped |
+| `primebrick-be-v3/docs/ai/casdoor-integration.md:10-24` | `idp_*` machine API vs `oidc_*` OAuth grants, mai mischiare | mint probe user con `idp_*`; code/token flow con `oidc_*` come già ratificato |
+| `primebrick-be-v3/docs/ai/casdoor-integration.md:26-45` | membership in `role.users`; `update-role` full replace | helper probe user copiato dalla disciplina R16 |
+| `primebrick-be-v3/docs/ai/e2e-test-users.md:20-36` | mai dev admin; test actor effimero | probe user RUN-unique minted+deleted |
+| `primebrick-be-v3/docs/dev-guide/api-conventions.mdx:260-265` | la doc dichiara MCP “Authorization Code + PKCE + Dynamic Client Registration” | è la dichiarazione contrattuale da verificare: PKCE non può restare opzionale by-pass |
+| `primebrick-be-v3/docs/dev-guide/oauth-dcr.mdx:38-82` | DCR pubblico provisiona client_id/secret esterni | l'attacker nel modello può possedere un client DCR valido senza credenziali Casdoor |
+| `primebrick-be-v3/src/controllers/http/__tests__/oauth-migration.spec.ts:10-31` | S5 era behavior-preserving byte-exact, non security validation | il vecchio `callback_valid` con `mcp_client_id:"x"` è un pin di compatibilità, non una dichiarazione di sicurezza |
+| `primebrick-be-v3/src/controllers/http/__tests__/oauth-success-path.spec.ts:21-25` | live-stack discipline, lock, probe user mai admin | nuova spec sorella con stesso harness |
+
+### Web receipts — fonti normative (2026-12-10)
+
+| fonte | evidenza | conseguenza |
+|---|---|---|
+| RFC 9700 §2.1 | exact string matching per redirect URI; client/AS MUST NOT expose open redirectors; open redirectors abilitano esfiltrazione di authorization code/token | il callback che redirige a una URI arbitraria letta da `state` è nella classe vietata, salvo origine/integrità autenticata |
+| RFC 9700 §2.1.1 | public clients MUST use PKCE; challenge transaction-specific and securely bound to client+user agent; AS MUST enforce verifier when challenge present | PKCE è necessario ma non basta se la transazione è attacker-crafted |
+| RFC 9700 §4.5 | authorization code injection/misuse: binding del code alla transazione/client instance è la contromisura | il nostro proxy deve legare code↔transazione MCP, non fidarsi del solo pass-through Casdoor |
+| RFC 9700 §4.8 | se il verifier arriva senza challenge nel flow originale va rifiutato; `state` corretto previene downgrade ma spesso non è implementato bene | serve misura PKCE downgrade + state server-side/non-forgeable |
+| RFC 9700 §4.11.1 | clients MUST NOT expose open redirectors; redirect solo verso target allowed oppure origine/integrità autenticata | `client_redirect_uri` non può essere accettato da un payload base64 user-controlled |
+| MCP authorization spec 2025-06-18 / security considerations | MCP clients MUST implement PKCE; metadata deve dichiarare `code_challenge_methods_supported`; OAuth 2.1/PKCE S256 | la doc locale “Authorization Code + PKCE + DCR” va resa vera per costruzione |
+
+### Re-framing evidence-based del debito
+
+La formulazione precedente (“PKCE mandatory ⇒ rischio basso”) era incompleta: nel threat model l'attacker crafta la authorization URL e può scegliere il proprio `code_challenge`, quindi conosce il verifier. PKCE protegge un code intercettato in una transazione legittima; non sanziona una transazione OAuth iniziata dall'attacker.
+
+Evidenza codice da verificare live, non assumere: `/mcp/oauth/callback` decodifica `state` base64url e redirige a `client_redirect_uri` senza lookup transazionale né validazione contro il client registrato; `/mcp/oauth/token` accetta qualsiasi client DCR valido e inoltra il code a Casdoor con redirect callback BE fissa. Se empiricamente il code così ottenuto è spendibile, il fianco primario è il nostro authorization-server proxy, non solo la whitelist Casdoor.
+
+La migrazione S5 non aveva “dichiarato sicuro” questo comportamento: ha preservato byte-exact il legacy. La doc MCP dichiara però PKCE come parte del contratto; quindi l'eventuale bypass è doc-vs-code drift.
+
+### RED spec design — `src/controllers/http/__tests__/oauth-authorization-security.spec.ts` (persistente, live-stack)
+
+End-user security contracts da codificare:
+
+1. **PKCE obbligatorio sulla authorize MCP** — `GET /mcp/oauth/authorize` senza `code_challenge`/`code_challenge_method=S256` non deve entrare nel flow Casdoor (4xx OAuth, mai 302 authorize).
+2. **Callback foreign-state chiuso** — un `state` base64 JSON craftato dall'attacker con `client_redirect_uri` attacker e `mcp_client_id` attacker non deve produrre redirect verso l'attacker; atteso 4xx OAuth.
+3. **Code attacker-crafted non spendibile** — anche se l'attacker ottiene un vero code Casdoor per la vittima con il proprio challenge e poi presenta il verifier corretto tramite un proprio client DCR, `/mcp/oauth/token` deve rifiutare: no `access_token`.
+4. **PKCE binding pin** — code emesso con challenge + verifier sbagliato → scambio rifiutato.
+5. **No-PKCE/downgrade pin** — code emesso senza challenge non deve essere spendibile attraverso il token endpoint MCP; verifier spurio su flow senza challenge deve essere rifiutato.
+6. **Harness zero-residue** — probe user RUN-unique e DCR clients RUN-unique cancellati; mai dev admin; live-stack lock come R16.
+
+Metodo empirico: si minta un probe user e client DCR tramite endpoint reali; si usa `POST /api/login` Casdoor `type:"code"` con credenziali note del probe user per ottenere authorization code reali senza browser, esattamente come R16. I risultati vengono misurati tutti prima delle assertions finali, così una RED mostra la catena completa invece di fermarsi al primo fallimento.
+
+### Esito atteso onesto
+
+La spec è progettata per il comportamento sicuro end-user. Se il sistema è vulnerabile, i contratti 1/2/3/5 falliscono e la RED è il finding cercato in TIC: niente fix improvisato in TOC. La direzione canonica, se confermata, è trasformare il proxy in authorization-server transazionale: state opaco monouso server-side, binding client/redirect/PKCE, exact redirect matching, token redemption solo per la transazione registrata. Questa non è una workaround: è il meccanismo OAuth corretto richiesto da RFC 9700 + MCP.
+
+### VERDETTO TIC B — probe live eseguito (2026-12-10)
+
+Comando eseguito in sessione: `pnpm exec vitest run src/controllers/http/__tests__/oauth-authorization-security.spec.ts --reporter=verbose` sullo stack live `:3001`. Risultato intenzionalmente RED: **3 failed / 1 passed**. La spec resta committata come regression contract del comportamento sicuro; non è un test throwaway.
+
+| probe | evidenza live | classificazione |
+|---|---|---|
+| authorize senza PKCE | `302` verso `http://localhost:8000/login/oauth/authorize?...` anche senza `code_challenge` | 🔴 violazione contratto MCP/PKCE |
+| attacker-crafted state + verifier corretto | callback `302` verso `https://attacker-forged-state.example/cb?code=4b5433ffd79a6f46ed33&state=attacker-mxhoapvq`; token exchange via client DCR attacker → `200`, `access_token_present=true` | 🔴 exploit end-to-end dimostrato |
+| wrong verifier su code challenge-bound | token exchange → `400 invalid_grant`, nessun access token | 🟢 pin PKCE upstream corretto quando il challenge esiste |
+| no-PKCE senza verifier | token exchange → `200`, `access_token_present=true` | 🔴 fianco scoperto |
+| no-PKCE + verifier spurio | token exchange → `200`, `access_token_present=true` | 🔴 downgrade accettato, contrario alla difesa RFC 9700 §4.8 |
+
+Zero-residue verificato dopo il run: `public.mcp_oauth_clients` rows attacker-controlled = `0`; probe user `probe_oauthsec_mxhoapvq` assente in Casdoor.
+
+#### Classificazione tecnica definitiva
+
+1. **Il vecchio framing “redirect_uri Casdoor” era incompleto.** Il fianco sfruttabile end-user è la nostra transaction boundary `/mcp/oauth/*`: il callback BE è un open redirector OAuth perché fiducia un `client_redirect_uri` arbitrario serializzato nello `state`; il token endpoint è un confused-deputy perché redime qualsiasi code Casdoor tramite qualsiasi client DCR valido, senza binding alla transazione MCP.
+2. **PKCE da solo non salva.** Nell'attack chain dimostrata l'attacker sceglie challenge+verifier, quindi il verifier corretto produce comunque token 200. PKCE funziona solo come pin quando il verifier è sbagliato.
+3. **La matrice “PKCE mandatory ⇒ risk acceptance” è ritirata.** Non esiste più alcuna base per opzione d. Il rischio non è teorico: la spec ha ottenuto un access token vittima end-to-end.
+4. **La direzione canonica non è workaround.** Serve implementare il BE come authorization-server transazionale: state opaco random monouso server-side con expiry, record transazione contenente `mcp_client_id`, redirect URI exact-matched, PKCE challenge S256 obbligatorio, binding code↔transazione prima del redemption, consumo monouso e rifiuto di code/verifier spurii. Questo è il meccanismo corretto RFC 9700/MCP, non un filtro cerotto.
+5. **Nessuna implementazione fatta in TIC.** Il prossimo atto è TOC: design+implementazione solo dopo `PROCEED` esplicito.
+
+#### Verification cadence del turno
+
+- `pnpm check` → GREEN.
+- `pnpm check:standards` → fallimento aggregato preesistente su vecchi test (`auth-uniform-responses`, `oauth-migration`, `oauth-success-path`); il nuovo file `oauth-authorization-security.spec.ts` non compare tra le violazioni dopo conversione a `extJsonParse/extJsonStringify`.
+- Spec live → RED documentata sopra; wrong-verifier pin GREEN.
+- Cleanup runtime → verificato empiricamente come sopra.
