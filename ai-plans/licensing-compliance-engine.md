@@ -1222,3 +1222,59 @@ File: `tools/__tests__/licensing-first-party.test.ts`, fixture lockfile in-memor
 | implementation | ✅ | `tools/licensing/first-party.ts` nuovo (namespace+helper); lockfile.ts: skip-at-first-party-node in ENTRAMBI i walk (main+requiredKeys) post-resolveAlias, roots raccolte dedup; engine: defense-in-depth filter mai-scansiona-first-party, manifest firstPartyConsolidated solo-se-non-empty, notices sezione esplicativa; cli wiring |
 | GREEN in-sessione | ✅ | spec first-party 9/9; licensing 5 suite 64/64; `tsc --noEmit` exit 0; check-standards clean |
 | prova del 9 | ✅ | (1) byte-identity: 5 artifact rigenerati zero diff/untracked; (2) probe lockfile effimero npm-ui con `@primebrick/sdk@3.5.8` registry-style + snapshot deps lightningcss(shared)+pg(fp-only) → exit 0, manifest letto: firstPartyConsolidated dichiara la root, sdk+pg ASSENTI, lightningcss PRESENTE (shared-edge reale), notices con sezione boundary; lockfile ripristinato clean |
+
+---
+
+## TURN J2b — assertion lane (2026-12-10 — PROCEED utente; decisione scope RATIFICATA A)
+
+### Ratifica utente 2026-12-10 — assertion scope = A (override libero sempre)
+
+Domanda aperta di semantica legale posta in TIC, risposta utente: **A — l'asserzione vince su tutto**: il dev può asserire qualunque licenza per qualunque dep, incluse GPL→MIT; massima libertà, disclaimer dev-responsibility, anche a costo di asserzioni legalmente insensate (la responsabilità è il meccanismo, la trasparenza è la garanzia).
+
+### DOC RECEIPTS J2b (doc:line, prima di agire)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| piano PART J:906 requisito 7 verbatim | "se il check non trova la license o trova incompatibilità: FAIL e il dev deve rispondere … il dev può fornire il path al file license o al materiale pubblicabile (solo txt raw/md/simili — NO binary) → la compliance passa perché l'auto-dichiarazione del dev è asserzione e sua responsabilità" | la lane esiste per entrambi i casi; formato text-only enforcement a construction |
+| piano PART J:968 B0 point 3 | file brick-local + enforcement text-only check a construction + disclaimer embedded "dev assertion, dev responsibility" | disclaimer reso nei notices di ogni artifact che usa asserzioni |
+| `primebrick-v3-sdk/tools/licensing/engine.ts:186-215` | tier chain: overlay → declared/license-file → registry → fail-closed | l'asserzione si innesta come tier dopo overlay e prima dell'evidenza — decisione A ratificata |
+| `primebrick-v3-sdk/tools/licensing/validation.ts:45-53` | vocabolario license ids governato | le asserzioni usano lo stesso vocabolario + `LicenseRef-*` (escape valve SPDX per accordi custom) |
+| `primebrick-v3-sdk/tools/licensing/cli.ts:57-87` | composizione: lockfile → closure → install-tree meta → engine | cli = composition root: legge licensing-assertions.json dal brick root (importer dir), valida filesystem, passa dati puri all'engine |
+
+### TIC evidence + design derivato (semantica finale pinnata)
+
+- **E-J2b-1 precedenza**: overlay(nostro, vince sempre) → **assertion(dev)** → declared/license-file → registry → fail-closed. L'asserzione riconclude la licenza; famiglia/matrice/obligations operano sul risultato asserito come al solito — il potere del dev è riconcludere, non disattivare la matrice (asserire GPL resta forbidden).
+- **E-J2b-2 LicenseRef-\***: escape valve SPDX per accordi commerciali custom. classify → unknown, ma il gate unknown NON si applica a resolution 'assertion': lo stato non è ignoto, è dev-asserito-custom. Verdict in policy mode: `conditional` — le condizioni sono la veridicità dell'asserzione stessa, che è responsabilità del dev.
+- **E-J2b-3 formato file**: `licensing-assertions.json` nel brick root (auto-detect cli all'importer path, zero flag): `{assertions:[{match,license,textPath,reason}]}` — tutti i campi obbligatori non-vuoti.
+- **E-J2b-4 enforcement text-only a construction (cli)**: textPath deve esistere, restare dentro il brick root (no assoluti/no `..`), estensione `.txt`/`.md`, contenuto utf8 senza NUL bytes (no binary). Violazione = exit 1 no artifacts.
+- **E-J2b-5 visibilità end-user**: manifest per-package `resolution:'assertion'` + `assertionReason`; notices sezione "Developer assertions" con disclaimer embedded "asserted by the brick developer, who takes full responsibility — not independently verified"; il testo fornito entra in `licenses/` come carrier.
+- **E-J2b-6 retrocompat**: zero licensing-assertions.json nei nostri 5 repo → byte-identica per costruzione.
+- **E-J2b-7 validation engine (pura)**: license id in vocabolario governato O `LicenseRef-*`; no whitespace/OR-expression; reason/match non-vuoti → violation construction. validation cli (filesystem): esistenza/estensione/contenuto/path-escape + warning se assertion non matcha nessun pacchetto.
+
+### Spec design J2b (RED prima di implementazione)
+
+File: `tools/__tests__/licensing-assertions.test.ts` — contratti end-user:
+
+1. **gap fill**: dep senza licenza + assertion MIT+testo → passa, concluded MIT, `resolution:'assertion'`, assertionReason visibile, testo emesso
+2. **override evidence**: dep declared GPL-3.0-only + assertion MIT → PASSA (decisione A), concluded MIT, resolution assertion — la violazione strong-copyleft NON scatta perché la conclusione è MIT
+3. **override libero anche senza gap**: dep declared MIT + assertion Apache-2.0 → concluded Apache-2.0 (la libertà è totale, la visibilità è la contropartita)
+4. **overlay vince sempre**: pacchetto overlay-covered + assertion confliggente → vince overlay, resolution overlay
+5. **asserted GPL resta forbidden**: assertion license GPL-3.0-only in modalità legacy → violation strong-copyleft verbatim (la matrice/gate opera sul concluso)
+6. **LicenseRef escape**: assertion LicenseRef-Commercial-X in policy mode commerciale → passa conditional, mai unknown-gate; in legacy mode → passa senza policyVerdict
+7. **validation engine**: license id sconosciuto (non vocabolario, non LicenseRef) → violation construction; whitespace/OR → violation; reason vuota → violation
+8. **notices disclaimer**: sezione Developer assertions con testo disclaimer responsabilità dev + reason + package
+9. **retrocompat**: zero assertions → nessuna chiave/sezione nuova
+10. **cli construction** (prova del 9 copre filesystem): textPath binary/missing/escaped → exit 1
+
+**Baseline RED attesa**: ~8-9 fail, pin retrocompat pass — misurata empiricamente.
+
+### Prova del 9 J2b
+
+1. byte-identity 5 artifact (nessun assertions file esiste) → zero diff
+2. probe reale npm-ui con licensing-assertions.json temporaneo nel repo root: override visibile su pacchetto reale + LicenseRef conditional + notices sezione disclaimer letta
+3. probe rotto: textPath binario/mancante → exit 1 violation evidence-shaped, zero artifacts
+
+### Execution ledger J2b
+| step | result | evidence |
+|---|---|---|
+| receipts+design+ratifica A | ✅ questo row | decisione utente esplicita in sessione |
