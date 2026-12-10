@@ -476,3 +476,11 @@ Send-path wiring completato: email-service renderizza via pipeline mjml.
 ### Cosa manca perché la mail PARTA davvero (non mio scope — altra sessione/R18)
 - emissione evento auth.user.locked dal BE (D-N1 naming da ratificare) + listener che invoca emailsender.send con locked_minutes
 - seed config default_language_iso (ops, chain già wired) e asset logo PNG su primebrick.dev (D-LOGO)
+
+## TURN R4 — CHIUSO ✅ (2026-12-10)
+
+Dottrina MJML in docs/dev-guide/email-authoring.mdx + rule pointer .devin/rules/email-authoring.md: sections model, pipeline contract, ban permanente mj-include, leniency documentata, authoring rules, testing map.
+
+## STATO FINALE SESSIONE — il mio scope è COMPLETO
+
+Tutto ciò che era autonomamente eseguibile nel perimetro email-rendering è chiuso: R1+R2+R3+R4+seed user_locked. Restano SOLO: decisioni utente (copy x7, D-N1, logo PNG asset) e lavoro altra sessione (emit-side BE listener R18).
