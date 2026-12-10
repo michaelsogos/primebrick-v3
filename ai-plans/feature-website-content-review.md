@@ -211,3 +211,51 @@ Utente ratifica/scarta/corregge ogni finding → le fix ratificate diventano cop
 - `ai-plans/website-landing-value-props.md` — contiene la sezione **"Compliance deep-dive — privacy-compliant audit trail (user-ratified for landing)"** con mandato verbatim: *"the landing copy must be distilled FROM this"*. Più la tabella candidate props (UUID v7 identity, data portability, automatic navigability, metadata contract, closed lint-enforced contracts, MCP DCR…) = materiale "vere figate" per il valore home (F1).
 
 **Conseguenza sulle finding F3/F4:** non più "correggere una frase" — la sezione GDPR/compliance va riscritta distillando la deep-dive ratificata: la storia vera è privacy-positive engineering (la persona si cancella, l'attribuzione operativa richiesta dalla legge sopravvive congelata — design, non workaround). F4 NIS2 si capisce nello stesso frame. I fix F1/F2/F3/F4 convergono nelle preview page variants.
+
+---
+
+## METODO RIPETIBILE — vale per OGNI pagina auditata (framework permanente, non riprogettare)
+
+Pipeline per pagina: **audit lens → findings in chat → ratifica utente → preview variants su `/[lang]/preview/<pagina>-<lettera>/` (astro reale, EN+IT, mai deployate/nofollow) → confronto browser utente → vincitore = copy mandate → wrapper ×6 (spec RED byte-exact → implementazione translations.ts → GREEN → prova del 9 → commit) → preview cancellate**.
+
+Regole: preview = scaffolding usa-e-getta, copy inline EN+IT, MAI in translations.ts; zero link dalla nav prod; una pagina alla volta; il working set di ogni audit è il content inventory (wave 0, rigenerabile).
+
+## REGISTRO APPROFONDIMENTI — opportunità di racconto emerse, per wave future (non perdere)
+
+| pagina | opportunità | fonte materiale | nota |
+|---|---|---|---|
+| use-cases/soc-team | racconto molto più ricco possibile: security posture step-up auth reale (NIST SP 800-63B), compliance scanner ISO/NIS2/OWASP con report PDF reali per build, passkeys/WebAuthn, GDPR privacy-positive engineering — oggi la pagina persona racconta meno della verità prodotto | home sections security/compliance + gdpr-lifecycle-future-plan + security-auth-bruteforce-hardening piano | utente 2026-12-10: "vedi cosa possiamo raccontare meglio sulla persona SOC TEAM" — wave dedicata futura |
+| home compliance | deep-dive GDPR ratificata per landing | website-landing-value-props.md sezione compliance | materiale preview home-b |
+| home value props | UUID v7 identity, data portability, automatic navigability, metadata contract, closed lint contracts, MCP DCR | website-landing-value-props.md candidate table | materiale preview home-b |
+
+## WAVE 1-FIX — preview home variants (turno 2026-12-10, PROCEED utente)
+
+### Doc receipts
+| doc:line | cosa dice | applico |
+|---|---|---|
+| website `.devin/rules/workflow.md` | TIC empirica: struttura reale prima del design | section line-map misurata sotto |
+| website `.devin/rules/astro-conventions.md` | prerender default, kebab-case, tailwind | varianti seguono la stessa anatomia |
+| metodo ripetibile sopra | preview EN+IT inline, scaffolding | design |
+| user msg 2026-12-10 | "procedi e tieni traccia... ripetibilità e approfondimento" | framework + registro sopra |
+
+### TIC — section line-map reale di index.astro (1248 righe, misurata 2026-12-10)
+- :60-86 hero · :89-104 badges · :110-128 schema-to-production intro+terminal · :131-185 AI chat · :188-429 agentic dev · :432-460 frontend/design-free · :463-485+488-504 rules cards · :507-553 modularity · :556-595 postgres vector · :598-637 realtime · :640-675 enterprise redis · :678-802 infrastructure · :805-976 RAG+knowledge+libraries · :979-1002 architecture layered · :1005-1039 accessibility · security/compliance/privacy ~:1041+ · benefits forDevs/forCtos/openSource/finalCta in coda
+- la pagina consuma `t.*` da translations.ts ×6 — le preview NON la toccano.
+
+### WAVE 1-FIX execution ledger (2026-12-10) — ✅ COMPLETATO
+| step | esito | evidenza |
+|---|---|---|
+| receipts+design | ✅ sopra | — |
+| spec RED | ✅ 10 failed/3 passed (i 3 = pin regression prod) | `specs/preview-home-variants.spec.ts` |
+| implementazione | ✅ generatore `scripts/generate-preview-variants.mjs` → `src/pages/[lang]/preview/home-a.astro`+`home-b.astro` | anatomia 23 sezioni flat + scoperta: isola SchemaToProduction FUORI dalle sezioni (interstiziale) — estrazione gap-aware |
+| GREEN | ✅ **13/13** + suite **330 passed/8 skipped** + build clean | in sessione |
+| prova del 9 | ✅ browser reale: variante A benefici a 1211px (5,6% pagina) vs ~92% prod; variante B value props UUIDv7 1733px + GDPR riscritta senza contraddizione (probe "Data is recoverable, not destroyed" = assente); IT verificata; zero errori console; screenshot ispezionato | probe DOM live |
+| ledger+commit+push | ✅ questo row | — |
+
+**Conoscenza acquisita per il framework ripetibile:**
+1. index.astro NON è solo sezioni: isole interstiziali depth-0 (terminale) — qualunque riordino futuro deve usare l'estrazione gap-aware del generatore.
+2. import relativi vanno profonditi di un livello nelle route nested (`../../` → `../../../`).
+3. probe di spec mai vacui: verificare che il probe ESISTA nel markup prima di usarlo come ancora d'ordine (il pin prod "benefits after terminal" era vacuo con probe sbagliato).
+
+**ATTENZIONE copy in attesa di giudizio utente (variante B):** la card "Erasure without amnesia" parla di separabilità architetturale (vera oggi) e lifecycle "designed in from day one" — NON claima orchestrazione erasure shippata (è futura, vedi gdpr-lifecycle-future-plan). L'utente decide se il framing è onesto/abbastanza forte.
+**Fuori scope in queste preview:** F4-NIS2 (da capire col frame nuovo), F5-trust, F6-CTA, F7-quickstart — restano aperti.
