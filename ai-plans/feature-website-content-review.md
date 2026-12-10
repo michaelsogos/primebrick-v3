@@ -156,3 +156,46 @@ indicata. Ogni wave è self-contained: census → findings → ratifica → fix 
 3. home 630 — superficie più grande del sito, wave 1 la più pesante.
 
 **Prossimo turno = wave 1**: audit home `/en/` con lens consumer (founder/CTO/developer) — findings P0/P1/P2 con file:line, presentati per ratifica batch prima di qualsiasi fix.
+
+---
+
+## WAVE 1 — audit home `/en/` lens consumer (turno 2026-12-10)
+
+### Doc receipts (letti prima di agire)
+| doc:line | cosa dice | come applico |
+|---|---|---|
+| website `.devin/rules/workflow.md` (in context) | TIC empirica obbligatoria, ogni domanda risolta con evidenza nel piano | l'audit È attività TIC — ogni finding porta file:line verificato, le assenze sono provate con grep cross-page |
+| fe `copy-tone-of-voice` (in context) | copy che spiega cosa fa per l'utente, mai gergo implementazione | una delle lenti di valutazione WEAK |
+| R4 plan decisioni utente | lens consumer su home: founder > CTO > developer; findings ratificati batch-per-batch prima di fix | questo turno produce SOLO findings — zero modifiche al copy |
+| wave-0 outcome | inventory = SSR truth, chrome ~46 frammenti uniformi, `&rarr;` entity cosmetica | chrome auditato una volta sola (wave separata), qui solo body copy home |
+
+### Adattamento wrapper per wave audit (onesto)
+Le wave di audit non modificano codice prodotto: la "spec RED/GREEN" non si applica al contenuto in questa fase — si applicherà ai FIX ratificati (copy byte-exact mandate). Qui la verifica è: **ogni finding ha evidenza file:line verificata empiricamente in-session; le assenze sono provate da ricerca meccanica, mai da impressione**. Commit del turno = piano aggiornato con findings; il sito resta intatto.
+
+### Wave 1 execution outcome (2026-12-10) — findings presentati, ATTESA RATIFICA UTENTE
+
+Audit lens consumer su 630 frammenti home + verifica grep di ogni evidenza. **Nessuna modifica al copy** — findings da ratificare.
+
+#### FINDINGS (evidenza file:line verificata in-session)
+
+**P1-F1 EMPHASIS — gerarchia features-first, benefici sepolti.** Le uniche due sezioni di beneficio diretto per chi decide — "Less boilerplate, more value" (benefici developer) e "Software selection without risk" (benefici buyer) — stanno ai frammenti 581-596 di 630 (~92% scroll). Il founder in 90s legge hero + terminal mock + multicloud + AI chat: tutto il COME, mai il PERCHÉ. Proposta: sezione valore alta nella prima metà o hero-benefit esplicito.
+
+**P1-F2 MISSING — Virtual Tour mai citato nel body home.** Grep `src/pages/[lang]/index.astro`: zero riferimenti a demo/tour. Le demo interattive del prodotto reale (asset di conversione più forte) appaiono solo in footer e nav. Proposta: sezione/CTA "see it working" che linka il tour.
+
+**P1-F3 WEAK/INCOHERENT — GDPR Art.17 formulazione contraddittoria.** `translations.ts:238` verbatim: *"Right to erasure: soft-delete with deleted_at column and restore capability. Data is recoverable, not destroyed."* — presenta la recuperabilità come virtù del diritto alla cancellazione: contraddizione letterale che un DPO/CTO legge come red flag, dentro la sezione che dovrebbe costruire fiducia ("scanned, not self-reported"). Il soft-delete è legittimo come protezione operativa/audit — ma non è ciò che Art.17 chiede. Proposta: separare erasure (purge) da soft-delete (operazioni) o riformulare. ×6 lingue impattate (stessa frase in tutte).
+
+**P1-F4 WEAK/overclaim — NIS2 "All 10 mandatory security measures covered".** `translations.ts:226`. Uno scanner statico mappa controlli tecnici nel codice, ma business continuity/incident management sono misure organizzative — "covered" è overclaim per un CTO compliance-aware. Proposta: "mapped to code-level evidence" invece di "covered".
+
+**P2-F5 MISSING — chi c'è dietro non è detto.** Nessuna menzione team/company/maintainer sulla home (grep: zero). Per il founder che valuta una piattaforma giovane MIT, "chi la mantiene, esisterà tra 3 anni?" è domanda centrale di fiducia.
+
+**P2-F6 EMPHASIS — CTA hero solo tecniche.** "See on GitHub" + "Discover the architecture" (`translations.ts:29-30`) sono entrambe per chi scrive codice; il decision maker non-tecnico non ha un suo prossimo passo (il tour sarebbe quello naturale — collegato a F2).
+
+**P2-F7 MISSING — costo di inizio mai quantificato.** La home mostra ottimo output di terminale ma non dice mai quanto tempo serve al primo successo ("quickstart in X minuti", comando clone). Il developer lens cerca time-to-first-success.
+
+#### Osservazioni P3 (NON findings, registrate per onestà)
+- WCAG AAA: il testo dice "scans ... tested continuously" — onestamente formulato come scan automatizzato, non compliance claim. OK.
+- Hero rotante include "visionary entrepreneurs" (`translations.ts:33`) — il founder è nominato, solo in rotazione. Non incoerente.
+- Contropesi positivi reali: caveat onesti (Redis "only cache implementation shipped today"), compliance reports scaricabili, zero testimonial finti, diagrammi infrastruttura dettagliati.
+
+#### Prossimo passo
+Utente ratifica/scarta/corregge ogni finding → le fix ratificate diventano copy mandate con wrapper completo (spec RED byte-exact ×6, GREEN, prova del 9) nella wave 1-fix.
