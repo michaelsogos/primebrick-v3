@@ -1562,3 +1562,45 @@ byte-uniform 422 per endpoint, webauthn begin fake publicKey options, R-OBS audi
 **Deferito consapevolmente**: copy refinement x7 lingue (guida recovery "riprova o richiedi un nuovo codice") — richiede la macchina traduzioni DB, agganciato alla sessione email/branding (piano feature-user-locked-event-transactional-email).
 
 Fixture lesson learned: i fixture DB devono mintare uuid v7 (DAL entity guard) — randomUUID v4 fallisce i write path.
+
+---
+
+## NEXT SESSION — PKCE probe + debt closeout (zero-ricostruzione — leggi SOLO questa sezione)
+
+### Contesto in 4 righe
+R18 uniforming SHIPPATO (2026-12-10, BE `8d77619` / FE `a7ecbcf6` / ws `1e4660d`, spec `auth-uniform-responses.spec.ts` 9/9 verdi). Sessione "chiudiamo i debiti senza intralciare altre sessioni": censiti 5 debiti, due decisioni prese. **La ripresa PARTE DAL PROBE PKCE (opzione a ratificata dall'utente 2026-12-10)** — il suo esito determina tutte le scelte successive sul rischio redirect_uri.
+
+### DEBITO 1 — CHIUSO (verdetto: non-drift, nessuna azione)
+Il probe `login_malformed` shape-change NON era drift ignoto: è la conseguenza ratificata della migrazione factory S2/S3 (commit `ff0cead`/`f0b20cf`). Shape vecchia = `error-handler.ts:54-65` ramo transport ext-json; shape nuova = `rpc-router.ts:379` SDK `ValidationError("Request body is not valid JSON")`. La spec `credentialed-migration.spec.ts` porta già la **deviation D1 ratificata** e compara quel probe status-only. Il ledger R18 era eccessivamente allarmato — questa nota lo corregge. Zero azioni.
+
+### DEBITO 4 — redirect_uri non validata in emissione code (IN LAVORO — ripresa da qui)
+
+**Evidenza misurata (row 16 ledger)**: il flow `type:code` passa anche con redirect_uris revertate — Casdoor in questa versione NON valida redirectUri contro la whitelist registrata in emissione.
+
+**Perché il binding allo scambio NON protegge** (spiegazione per chi riprende): il binding verifica solo che la redirect_uri allo scambio coincida con quella dell'autorizzazione — ma l'attacker controlla entrambe le estremità. La protezione standard OAuth è la whitelist IN EMISSIONE, quella che manca.
+
+**Catena d'attacco**: authorize-url craftata con nostro client_id (pubblico) + redirect_uri malevola → vittima con sessione Casdoor attiva clicca → redirect col code verso host attacker → scambio code→token come la vittima. **Unica mitigazione potenziale: PKCE** — se code_challenge è obbligatorio, il codice rubato è inutilizzabile senza verifier (mai esce dal browser vittima).
+
+**LA DOMANDA CHE DECIDE TUTTO**: Casdoor accetta authorize/token-senza-PKCE o lo esige? NON ancora sondato.
+
+### PROBE PKCE — la sequenza esatta da eseguire (TIC read-only HTTP, zero file, pista verificata libera 2026-12-10)
+1. Authorize SENZA code_challenge verso Casdoor :8000 (org acme, client `pb-client-id-secure`) con redirect_uri arbitraria non registrata → il code viene emesso comunque? (atteso sì per evidenza row16 — pin).
+2. Scambio code→token SENZA code_verifier → se 200+token: **fianco SCOPERTO (rischio alto)**; se 4xx rifiuto: **PKCE enforced, rischio residuo basso**.
+3. Authorize CON code_challenge + scambio con verifier sbagliato → deve fallire (pin del binding).
+4. (se scoperto) probe secondario: redirect_uri NON registrata viene accettata in emissione anche con client diverso? Confina il blast radius.
+Tutto su stack live, probe user minted+destroyed (mai dev admin), disciplina spec esistente. Può essere codificato come spec persistente stile `oauth-success-path.spec.ts` oppure probe curl ledgerati — decidere in TIC della nuova sessione.
+
+### Matrice decisionale post-probe (già spiegata all'utente — NON rispiegare, solo eseguire la scelta)
+| esito probe | direzione |
+|---|---|
+| PKCE mandatory (scambio senza verifier fallisce) | **opzione d — risk acceptance documentato** + monitoraggio auth_events: chiusura economica, ledger+fine |
+| fianco scoperto | utente decide **b** (upgrade Casdoor — piani `casdoor-upgrade-*` dormienti, verificare changelog upstream se versioni recenti validano whitelist in emissione) vs **c** (compensazione proxy BE: rifiutare authorize-url con redirect_uri non registrata — richiede verifica che il traffico authorize transiti dal nostro proxy) |
+
+### Verifica anti-intralcio 2026-12-10 (ri-verificare alla ripresa — fotografia di oggi)
+- BE `src/modules/auth/` + Casdoor config: liberi, solo commit questa campagna
+- OCCUPATE da altre sessioni: nav-virtual-groups (us-v3 nav files dirty), licensing Turn A (sdk, resume in altra sessione), email/MJML TIC round 4 — MAI toccare quei file
+
+### Debiti ancora sospesi (NON questa ripresa — per agenda)
+- reason-tooltip FORM: attende ratifica copy IT/EN + sorte branch UI `feature/tables-dictionary-icon` (intralcio probabile finché occupata)
+- row 20 closeout FORM: cleanup 21 righe e2e litter + direzione IC-3 payload-map — decisioni utente pendenti
+- catena USER_LOCKED email: piano `feature-user-locked-event-transactional-email.md` — sessione dedicata
