@@ -190,7 +190,7 @@ S2 BE adapter+cheap-reads (spec complete in § TURN 3 OUTPUT) → S3 credentiale
 | 9 | **Fase 3a** — CAPTCHA escalation adattiva (Cloudflare Turnstile o altro), config-gated, OPZIONALE per on-prem air-gapped | ⏳ not done | — | decisione prodotto — vedi opinione Opzione D |
 | 10 | **Fase 3b** — MFA enforcement policy per admin + valutazione risk-based step-up | ⏳ not done | — | la difesa statisticamente più efficace |
 | 11 | **Fase 4** — Deployment hardening guide: reference config nginx `limit_req` / Cloudflare WAF per clienti self-hosted | ⏳ not done | — | docs primebrick-v3-docs |
-| 12 | **NON-FARE** — documentare perché paste-filtering client-side è escluso (in dev-guide authentication) | ⏳ not done | — | chiude la domanda originale in modo permanente |
+| 12 | **NON-FARE** — documentare perché paste-filtering client-side è escluso (in dev-guide authentication) | ✅ done | 2026-12-09 | sezione "Why no client-side paste filtering" in authentication.mdx + fix riga stale :297 (rate limiting NON infra-level ma application-level SDK traffic — autorizzato utente); spec persistente `scripts/docs-authentication-r12.test.mjs` GREEN 4/4 — vedi § TURN R12 |
 | 13 | **Surface-2 enforcement** — attivazione enforcement classi `authed`/`internal`/`webhook`: oggi solo auth-public è attiva (Fase 1 ratificata); le altre classi derivano ma passano illimitate con boot-log visibile. Include: calibrazione authed (FE burst duration-not-burst), per-client-key su docs/pack S2S (E7), per-source-key webhook, attivazione+calibrazione microservizi us-v3 all'upgrade SDK | ⏳ not done | — | il debito strutturale più grande — citato in 6 punti del piano ma mai censito in tabella fino al censimento 2026-12-09 |
 | 14 | **E4 tiering overrides** — storage+risoluzione override `client-credentials → tenant → system default`: tabelle tenant-owned (NON config_entries) + resolution nella chain. Oggi esiste solo il system-default per classe | ⏳ not done | — | decisione storage rinviata a Fase-2 TIC per ratifica E4; feature commerciale sellable |
 | 15 | **Ratifica postuma `success_reward:false`** — flag SDK introdotto in Turn 7/S4 per chiudere il kill-shot anti-enumerazione (200 con esito embedded); il ledger Turn 7 dice "ratifica utente postuma richiesta" mai avvenuta | ⏳ not done | — | meccanismo già live e spec-coverato; serve solo ratifica formale — una riga |
@@ -1311,3 +1311,44 @@ Escalation IP `[60,300,900,3600]` ratificata+implementata (Q3, S1) · bucket num
 4. **rows 12+11** — docs piccole, chiudono questioni permanenti
 5. **Surface-2 (13+14+17)** — il progetto grosso restante: merita TIC dedicato (census authed, calibrazione, storage tenant overrides)
 6. **rows 9/10** — decisioni prodotto Fase 3, quando il resto è assestato
+
+---
+
+## TURN R12 — row 12 NON-FARE paste-filtering doc (2026-12-09 — PROCEED utente "row 12 - ok", include fix riga stale :297)
+
+### Doc receipts (letti PRIMA di agire)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-be-v3/docs/ai/workflow.md:120` | spec definitiva dalla prima scrittura, mai throwaway | la spec R12 è persistente in `primebrick-be-v3/scripts/` |
+| `primebrick-be-v3/docs/ai/workflow.md:127-139` | tests are deliverables; spec canonica persistente; esplorazione dentro la spec finale | la spec doc-content resta come regression guard della decisione chiusa |
+| `primebrick-be-v3/docs/ai/workflow.md:158-167` | il piano è il ledger of record, aggiornato prima di fine turno | questa sezione + update task table pre-commit |
+| `primebrick-be-v3/docs/ai/workflow.md:191` | anomalia → STOP → report | la riga stale :297 è stata reported in chat, utente ha autorizzato il fix dentro la slice |
+| `primebrick-be-v3/docs/ai/commit-verification.md:8-27` | commit ogni turno; verifica runtime del path toccato; piano aggiornato PRIMA del commit | spec GREEN + prova del 9 lettura pagina → ledger → commit BE path-scoped |
+| piano § Opzione G (`security-auth-bruteforce-hardening.md:332-334`) | evidenza ratificata: paste sintetico non riempie campi per spec W3C; Playwright/Selenium/CDP producono `isTrusted:true`; bot non incollano (`.value`/keystroke); anti-pattern NIST SP 800-63B / NCSC / Lighthouse — danneggia password manager | contenuto normativo della pagina — la doc trascrive queste 4 evidenze, non inventa |
+| piano row 103 receipt (web research MDN/W3C/OWASP) | fonti esterne già verificate in TIC | citazioni nella doc |
+
+### Target e scope
+
+- file: `primebrick-be-v3/docs/dev-guide/authentication.mdx` — nuova sezione "Why no client-side paste filtering" (dev-guide è inglese per convenzione repo) + fix riga stale :297 (autorizzato utente).
+- fuori scope: qualsiasi codice, qualsiasi altra pagina doc, row D1/11 (separate).
+
+### RED spec design — `primebrick-be-v3/scripts/docs-authentication-r12.test.mjs` (node --test, persistente)
+
+Asserzioni end-user (cosa un dev lettore deve trovare nella pagina):
+1. esiste una sezione che spiega perché il paste-filtering client-side NON è implementato;
+2. la sezione cita le 4 evidenze: W3C synthetic-events non mutano il documento; `isTrusted:true` da automation (CDP/Playwright/Selenium); bot impostano `.value` senza eventi; anti-pattern NIST SP 800-63B / password manager;
+3. la sezione indica la difesa reale: rate limiting server-side dual-bucket (puntando alla capability `traffic`);
+4. la riga stale "IP rate limiting for public endpoints is configured at the infra level" NON è più presente in forma falsa — sostituita da descrizione application-level corretta.
+
+RED atteso: tutte falliscono (sezione assente, riga stale presente). Prova del 9: lettura della pagina finale come la vede un dev + grep delle frasi chiave.
+
+### Execution ledger (2026-12-09 — CLOSED)
+
+| step | esito | evidenza |
+|---|---|---|
+| RED onesto | ✅ 4/4 fail pre-implementazione con firma corretta (heading assente, riga stale presente) | node --test run 1 |
+| implementazione | ✅ nuova sezione `## Why no client-side paste filtering` prima di Error responses: le 4 evidenze ratificate (W3C synthetic events, isTrusted automation, `.value` zero-eventi, NIST SP 800-63B/password manager) + puntamento alla difesa reale server-side; fix riga stale welcome-flow → enforcement application-level factory `traffic` | authentication.mdx |
+| spec GREEN | ✅ 4/4 in sessione | node --test run 2 |
+| prova del 9 | ✅ lettura della pagina finale rendering-shaped: sezione coerente, tono dev-guide inglese, nessun gergo wire; security-note corretta legittima | sed output in sessione |
+| ledger+commit | ✅ questo row + task table row 12 → done | commit BE + workspace del turno |
