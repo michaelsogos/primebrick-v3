@@ -199,3 +199,15 @@ Audit lens consumer su 630 frammenti home + verifica grep di ogni evidenza. **Ne
 
 #### Prossimo passo
 Utente ratifica/scarta/corregge ogni finding → le fix ratificate diventano copy mandate con wrapper completo (spec RED byte-exact ×6, GREEN, prova del 9) nella wave 1-fix.
+
+### Wave 1 ratifica parziale + reframe utente (2026-12-10) — REGOLE PERMANENTI
+
+**REGOLA COMUNICAZIONE (utente, verbatim):** il piano è memoria persistente dell'agente; TUTTO ciò che l'utente deve vedere/decidere va presentato IN CHAT — mai dare per scontato che il piano venga letto.
+
+**Metodo ratificato per i fix visuali (F1/F2):** NON fix astratti — costruire 2-3 VARIANTI alternative della pagina in astro visibili su path localhost dedicati, l'utente le confronta nel browser e decide. EN+IT prima, altre lingue a decisione finale. Una pagina alla volta; il Virtual Tour (F2) per ultimo.
+
+**Reframe F3/F4 — piani sorgente trovati (utente: "lo trovi?"):**
+- `ai-plans/gdpr-lifecycle-future-plan.md` — il lifecycle GDPR vero: retention 12mo GIÀ SHIPPATA (pg_partman), firma frozen `changed_by_name` GIÀ SHIPPATA, erasure orchestration/legal hold/registro art.30 come future. Base giuridica ratificata: CGUE C-484/24, art. 17(3)(b)(e), art. 2220 c.c. (10 anni), art. 4 Statuto (strumento di lavoro, non sorveglianza).
+- `ai-plans/website-landing-value-props.md` — contiene la sezione **"Compliance deep-dive — privacy-compliant audit trail (user-ratified for landing)"** con mandato verbatim: *"the landing copy must be distilled FROM this"*. Più la tabella candidate props (UUID v7 identity, data portability, automatic navigability, metadata contract, closed lint-enforced contracts, MCP DCR…) = materiale "vere figate" per il valore home (F1).
+
+**Conseguenza sulle finding F3/F4:** non più "correggere una frase" — la sezione GDPR/compliance va riscritta distillando la deep-dive ratificata: la storia vera è privacy-positive engineering (la persona si cancella, l'attribuzione operativa richiesta dalla legge sopravvive congelata — design, non workaround). F4 NIS2 si capisce nello stesso frame. I fix F1/F2/F3/F4 convergono nelle preview page variants.
