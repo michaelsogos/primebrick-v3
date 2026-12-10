@@ -58,15 +58,15 @@ handoff state) are NOT touched, NOT staged.
 | 2026-12-09 TIC | OFL Inter RFN check | ✅ no Reserved Font Name declared | `@fontsource-variable/inter/LICENSE` line 1 — bare copyright, no RFN suffix | embedding conditions are the standard OFL ones |
 | 2026-12-09 TIC | gitflow audit workspace | ✅ clean, branch `feature/nav-virtual-groups-red-specs` | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` | — |
 
-## Status: ⚪ TODO — Plan date: 2026-12-09 / TIC complete, decisions D1-D6 TAKEN (Part F), UX design approved-pending in Part G — awaiting PROCEED
+## Status: 🟡 IN PROGRESS — Plan date: 2026-12-09 / Turn 7 npm NOTICE CLOSED 2026-12-10; residuals: Turn 6 branch-blocked, Turn 8 CI staleness, Turn 9 shell UX, Turn 10 OpenChain
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | User decisions on open questions D1-D6 (end of plan) | ⏳ not done | — | blocks TOC — never guess |
-| 2 | RED spec: licensing overlay schema validation + policy gate (fails on UNKNOWN / unapproved license family) | ⏳ partial | 2026-12-09 | core gate spec DONE — `primebrick-v3-sdk/tools/__tests__/licensing-engine.test.ts` 13/13 GREEN @ sdk `581b631`; schema-validation rows still open |
-| 3 | Implement scanner: pnpm-lock parser → per-artifact closure computation → license resolution (package.json field → LICENSE file extraction → registry cache) | ⏳ partial | 2026-12-09 | engine core (classify/overlay/gate) DONE @ `581b631` — zero-dep per tools convention; MISSING: closure-computation adapters (pnpm-ls/lockfile walk), license-text extraction, platform filtering |
+| 1 | User decisions on open questions D1-D6 (end of plan) | ✅ done | 2026-12-09 | decisions D1-D6 ratified in Part F; D7/D8 recorded in later plan sections |
+| 2 | RED spec: licensing overlay schema validation + policy gate (fails on UNKNOWN / unapproved license family) | ⏳ partial | 2026-12-09 | core gate spec DONE — `primebrick-v3-sdk/tools/__tests__/licensing-engine.test.ts` GREEN @ sdk `581b631`; schema-validation rows still open |
+| 3 | Implement scanner: pnpm-lock parser → per-artifact closure computation → license resolution (package.json field → LICENSE file extraction → registry cache) | ⏳ partial | 2026-12-10 | real lockfile parser, closure walker, install-tree license extraction and platform filtering DONE @ sdk `494b10c` + `1aae9b5`; registry metadata cache remains NOT implemented — known gaps are governed through the typed overlay instead |
 | 4 | Implement curation overlay v1 content: dual-license elections, sharp nested-binary table, nonstandard normalizations, buffers provisional entry | ✅ done | 2026-12-09 | `tools/licensing/overlay.ts` @ `581b631` — elections, full 28-lib sharp table, normalizations, buffers provisional w/ plan ref. POLISH open: sourceDirections for elkjs/lightningcss weak-copyleft rows |
-| 5 | Implement renderers: `THIRD-PARTY-NOTICES.md` + `licenses/*.txt` full texts + machine-readable `licensing-manifest.json` per artifact | ⏳ partial | 2026-12-09 | notices+manifest+spdx-2.3 in-memory renderers DONE @ `581b631`; MISSING: file emission layer, verbatim license-text files in `licenses/`, artifact packaging |
+| 5 | Implement renderers: `THIRD-PARTY-NOTICES.md` + `licenses/*.txt` full texts + machine-readable `licensing-manifest.json` per artifact | ✅ done | 2026-12-10 | notices+manifest+SPDX renderers, file emission, verbatim license texts, coherent slash-license filenames and zero-dep rendering DONE @ sdk `494b10c` + `1aae9b5` |
 
 ### WS-A Turn 1 execution ledger (2026-12-09 — CLOSED)
 
@@ -172,7 +172,7 @@ legally sufficient, polishable).
 | 7 | Wire generation into the 6 US service Docker builds | ✅ done | sdk `494b10c`; us `c26ad8b` | 6/6 services wired; wiring spec 13/13 GREEN; ai deploy-context proof |
 | 8 | Wire generation into FE build; notices reachable in the distributed browser artifact | ✅ done | fe `f5a96a2e` | static/licensing/ committed+served; wiring spec 2/2 GREEN; real dev-stack GET 200 ×5 assets |
 | 9 | Wire generation into docs + website builds | ⏳ not done | — | static output |
-| 10 | npm tarball NOTICE for sdk/dal/ui/core/decimal if decision D4 says yes | ⏳ not done | — | analysis in Part B.7 says informational-only need |
+| 10 | npm tarball NOTICE for sdk/dal/ui/core/decimal if decision D4 says yes | ✅ done | sdk `1aae9b5`; dal `5a7af62`; ui `6b9d9f0`; core `a3f13ba`; decimal `1e49c35` | full licensing artifact set committed and present in real npm tarballs; persistent spec 10/10 GREEN; informational-only need satisfied with self-contained notices |
 | 11 | Enforcement gate: staleness check in check-standards/CI + policy gate on UNKNOWN licenses | ⏳ not done | — | second net per enforcement doctrine |
 | 12 | Spec GREEN executed in session + prova del 9 end-user per artifact (inspect real docker image content / real browser-served file) | ⏳ partial | us `c26ad8b`, us `85d9f77` | US wiring spec GREEN + ai REAL image proof done; FE browser proof done (real GET on dev stack); BE image proof and docs/website artifact proofs remain |
 | 13 | FE shell licenses surface: `shell.licenseDetail` panel registration + Licenses accordion in VersionsPanel + attestation/index/link-rows rendering from `licensing-manifest.json` (design Part G) | ⏳ not done | — | user-directed UX, design approved-pending |
@@ -180,7 +180,7 @@ legally sufficient, polishable).
 | 15 | LICENSE MIT first-party files in primebrick-v3-docs + primebrick-v3-website (decision D5) | ⏳ not done | — | trivial but governed — own commit per repo |
 | 16 | SPDX ISO/IEC 5962 renderer output alongside internal manifest (decision D7) | ✅ done | sdk `494b10c`; us `c26ad8b` | SPDX 2.3 emitted alongside manifest in BE pathfinder and all 6 US artifacts |
 | 17 | OpenChain ISO/IEC 5230 program document + self-certification questionnaire (decision D8) | ⏳ not done | — | slim program doc, engine covers most technical reqs — Part H |
-| 18 | Ledger + governed commits + push per repo touched | ⏳ partial | sdk `494b10c`; us `c26ad8b` | ledger/workspace commit in progress for this turn; future rows still open |
+| 18 | Ledger + governed commits + push per repo touched | ⏳ partial | sdk `1aae9b5`; dal `5a7af62`; ui `6b9d9f0`; core `a3f13ba`; decimal `1e49c35`; workspace `6902cea` + `ddd5710` | Turn 7 commits+pushes complete; row remains partial because future licensing rows will touch more repos |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -865,7 +865,7 @@ Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "p
 5. Commit per-repo path-scoped + push ×5 (sdk first after 7a), then ledger+commit+push workspace.
 6. Attenzione dirty foreign: sdk `docs/dev-guide/_extracted` + `api-reference` are foreign, never stage; workspace `lucide`/`pnpm-workspace` dirty files are foreign, never stage.
 
-### Turn 7 execution ledger (2026-12-10 — IN PROGRESS, pre-repo-commit checkpoint)
+### Turn 7 execution ledger (2026-12-10 — CLOSED)
 
 | step | result | evidence |
 |---|---|---|
@@ -881,7 +881,10 @@ Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "p
 | persistent npm spec GREEN | ✅ 10/10 in-session | `node --test scripts/licensing-npm-notice.test.mjs` |
 | prova del 9 | ✅ REAL tarballs created+inspected in temp, then cleanup verified | `npm pack --ignore-scripts --pack-destination <temp>` ×5; tar listing+extracted NOTICE: requiredFiles 4/4 in all, licenseTexts sdk 9/ui 6/dal 3/core 1/decimal 0 |
 | typechecks other libs | ✅ clean | dal/core `tsc --noEmit`; decimal `pnpm typecheck`; ui `svelte-check` 0 errors/0 warnings |
-| per-repo commits+pushes | ⏳ pending | hashes land in final ledger before workspace close |
+| per-repo commits+pushes | ✅ complete | sdk `1aae9b5`; dal `5a7af62`; ui `6b9d9f0`; core `a3f13ba`; decimal `1e49c35` — all pushed; decimal branch `feature/licensing-notices` created because develop dirty was illegal commit surface |
+| final gitflow audit | ✅ clean structure in all touched repos | sdk only foreign dirty `docs/dev-guide/_extracted/api.json` + `docs/dev-guide/api-reference.mdx`; workspace only foreign dirty `pnpm-workspace.yaml`; never staged |
+
+**Turn 7 boundary — CLOSED:** npm NOTICE/artifact-set task is complete for sdk/dal/ui/core/decimal. No release was created or needed. Registry-cache fallback remains honestly unimplemented (task 3 partial); overlay schema validation remains open (task 2 partial). Next governed residuals unchanged below.
 
 ### Turn division invariata
 Turn 6 (docs/website — blocker branch), Turn 8 (CI staleness), Turn 9 (WS-C shell UX — sbloccato da Turn 5), Turn 10 (WS-D OpenChain).
