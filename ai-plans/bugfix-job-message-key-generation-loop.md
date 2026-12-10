@@ -2111,3 +2111,9 @@ FORM chiusa completamente → row 20 closeout campagna (leggere il piano corrent
 4. **spec RED**: estendere `job-trigger-run-as-editorial.spec.ts` — eye-CTA rivela opzione grigia → testo hint visibile SOTTO la label; fix drift noti (timeout budget 5s, label User Event). End-user contract: l'utente vede il perché senza hover.
 5. **prova del 9 browser**: form trigger reale, servizio user-required → eye-CTA → System grigio con hint italiano visibile; trigger senza evento → User Event grigio con hint.
 6. HMR: FE dev consuma ui da source (vite.config:38-77) — niente rebuild per il runtime, build ui solo per type surface.
+
+### REASON-TOOLTIP TOC turno 1 — spec RED onesta (2026-12-10)
+
+Wrapper a turni ratificato dall'utente. Spec `job-trigger-run-as-editorial.spec.ts` riscritta sul contratto finale end-user: eye-CTA (`[data-testid$="-toggle-disabled"]`) rivela la partizione disabilitata → righe grigie visibili con hint statico sotto la label. Migration legittima dei pin IC-1/IC-2 al flusso eye-CTA (il design ratificato abilita disabledToggle su run_as — cambio editoriale intenzionale) + fix drift censiti (label `User Event` al posto di `originator` — il pin IC-2 precedente era VACUOUS-green per il rename, filtrava testo inesistente). Baseline RED misurata sullo stack live: test 1 fallisce al click dell'eye-CTA assente (timeout 5s "waiting for toggle-disabled") — la prima lacuna implementativa; 4 cascata seriale. Contratti hint: system `/requires a user's permissions/i`, originator `/only when the trigger is activated by an event/i` dentro la riga opzione, mai hover.
+
+**Turni successivi**: (2) ui combo-select `disabledReasonField`+rendering + wiring prop chain; (3) FE run_as disabledToggle+reasons raw + patch i18n x7; (4) GREEN suite + prova del 9 browser + ledger/commit finali.
