@@ -1481,6 +1481,24 @@ Sezioni: `driver` (wire text → valore driver, con `pg_type`+`oid` per caso), `
 **E5 — La fixture TypeMatrixEntity NON viene copiata. RISOLTO.**
 L'estrattore importa la reference dal sibling checkout (`../../primebrick-dal-v3/src/...`) — stesso pattern degli altri extractor. La fixture entity non serve: i casi conversione si costruiscono per pg_type+hints, non per entità.
 
+### 20.3bis Contributo design utente (2026-12-09 notte) — wire self-describing, correzioni evidence-based
+
+Utente propone: il serializer marca i tipi (bigint `"123n"`, decimal `"123d"`) quindi la deserializzazione è deterministica; implementazioni verticali per linguaggio (Newtonsoft JsonConverter binder in C#, middleware/hooks in Python) sono ciò che la spec deve contrattualizzare. Verifica empirica del contributo (mai conferma a memoria):
+
+| affermazione | verdetto | evidenza |
+|---|---|---|
+| decimal wire `"N.Nd"` self-describing | ✅ CONFERMATO | primebrick-decimal `AGENTS.md` convenzione: `toJSON()/toWire()` emettono `"12.34d"`, `toPG()` plain `"12.34"`, mai JSON number |
+| bigint wire con suffisso `n` | ❌ ERRATO — non esiste | `primebrick-v3-core/src/ext-json.ts` header: `SER — bigint values serialize as bare JSON numbers (42n → "42")`. Il `42n` che l'utente ha visto è notazione console/linguaggio JS, non formato wire |
+| deserializzazione comunque deterministica | ✅ MA con regola diversa | ext-json DES: ogni numero integer-valued diventa bigint (`1e3→1000n`, `1.0→1n`); solo non-interi restano number. La regola è value-shape sui token numerici, NON scansione di suffissi stringa |
+| implementazioni verticali (Newtonsoft binder, middleware Python) | ✅ ALLINEATO alla filosofia spec | la spec contrattualizza comportamento osservabile (bytes→valori nativi), mai meccanica implementativa; libertà implementativa, conformità misurata sui golden |
+
+**Conseguenze contrattuali che M1.7/la spec devono pinnare** (evidence-based, da catturare nel golden):
+
+- C# testee: token numerico intero → `BigInteger` (non `long` — il corpus ext-json ha interi a 30 cifre, oltre il 64-bit); eccezione RFC7807 `status` resta number (già congelata in spec/ext-json.md).
+- Python testee: `int` è arbitrary-precision nativo, ma la stessa regola value-shape va implementata nel decoder — non viene gratis ovunque.
+- **questione schema-aware vs generico**: la rinascita decimal in TS è schema-aware (`primebrick-dal-v3/src/meta/column-pg-io.ts:184` — `dec(value.replace(/d$/, ""))` gira solo su colonne dichiarate decimal), NON generica a livello JSON. Un campo stringa che contiene davvero il testo `"12.34d"` NON deve rinascere come Decimal. Il golden wire-direction DEVE includere un caso collisione (stringa legittima che sembra decimal) per pinnare il comportamento — i testee sapranno se il loro binder va applicato genericamente o solo dove schema/meta dicono decimal. Non si decide in astratto: si misura la reference e si congela.
+- il caso collisione entra nella sezione `wire` (o `neg`) del golden type-mapping — raffina E4.
+
 ### 20.4 Deliverable M1.7 (nomi file definitivi)
 
 | file | contenuto |
