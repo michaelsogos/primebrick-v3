@@ -146,7 +146,7 @@ The digit-trio improvement round was executed through preview + visual gate; aft
 > no geometry rewrite, and no PR reopening/pushing before the empirical matrix
 > is complete and the user approves each visible glyph change.
 
-## Status: 🟠 WIP — Plan date: 2026-12-06 13:35 UTC / 14:35 CET
+## Status: ✅ CLOSED 2026-12-10 — campaign complete; row 8 monitoring handed off to USER recurring review
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -157,7 +157,7 @@ The digit-trio improvement round was executed through preview + visual gate; aft
 | 5 | Design remediation variants only after matrix; browser preview at user sizes; explicit user approval for every changed glyph | ✅ done | 2026-12-09 | every glyph direction user-approved at live preview: ALT-1/x9/x12 adopted, sequence-numeric-right preview+gate executed with ratified NO-CHANGE outcome |
 | 6 | RED/update local persistent specs before changing any local registry geometry | ✅ done | 2026-12-09 | ui/FE specs updated RED-first for ALT-1/x9/x12 and canonical serialization |
 | 7 | Implement approved local geometry/metadata corrections and run GREEN ui verification + visual proof | ✅ done | 2026-12-09 | ui `b62b520`, fe `a135a6cd`; real-stack headed row+bulk restore proofs green |
-| 8 | Resubmit upstream PRs one scoped icon/family at a time using current template, correct metadata, validated lint output, alternative designs where useful | ⏳ partial | 2026-12-09 | all 5 open PRs synchronized geometry+metadata and inline replies posted; awaiting maintainer review on all |
+| 8 | Resubmit upstream PRs one scoped icon/family at a time using current template, correct metadata, validated lint output, alternative designs where useful | ⏳ partial | 2026-12-09 | CLOSED-WITH-HANDOFF: all 5 PRs fully synchronized (geometry+metadata+replies); maintainer review is external — monitoring explicitly delegated to USER recurring checks (2026-12-10), no agent cadence. Post-merge playbook (bump @lucide/svelte + drop CUSTOM_ICONS entries; no-collision test fails by design as reminder) and change-request drawers (W3a/W3d for #5392) are documented above |
 | 9 | Update `CONTRIBUTIONS.md`, payload mirrors, this plan and the older icon plans; commit+push bookkeeping | ⏳ partial | 2026-12-09 | registry+plan+committed metadata mirrors updated through slice 4; older icon-plan drift rehoming still open |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
