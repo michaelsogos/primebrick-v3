@@ -999,3 +999,38 @@ Ogni cella conditional porta le obligations esatte (già esistenti in `obligatio
 ### TIC-close statement
 
 Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uniche cose aperte sono ratifiche utente sul design B0 proposto (B2 interpretation + pipeline, matrice content, turn sequence). Zero righe implementative scritte. TOC = trascrizione di questo design dopo ratifica.
+
+---
+
+## TURN A — validation + registry cache execution (2026-12-10 — PROCEED ratificato, wrapper completo)
+
+### DOC RECEIPTS Turn A (doc:line prima di agire)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| `primebrick-v3-sdk/docs/ai/workflow.md:127-151` | TIC verification mandatory, TOC transcription-only, E2E finale | wrapper seguito alla lettera |
+| `primebrick-v3-sdk/docs/ai/commit-verification.md` (canonical) | typecheck + runtime proof prima di commit, piano aggiornato prima | ledger+commit chiusura |
+| `tools/licensing/engine.ts:111-202` | obligationsFor, overlay precedence, gate fail-closed, warnings overlayExtra-only | estensione su struttura esistente — mai riscrivere |
+| `tools/licensing/overlay.ts:1-178` | OverlayEntry shape: match/license/provisional/notes/nested/sourceDirections/reason | schema da validare = questo tipo + regole semantiche |
+| utente 2026-12-10 ratifica | governance precisa+deterministica, eccezioni censite a mano nell'overlay che vincono sull'inferenza, evidence-first, alternative npm caso-per-caso | validazione fail-closed, failure evidence-shaped, registry=inferenza deterministica con resolution visible, overlay vince sempre |
+
+### Turn A spec design (RED prima di implementazione — API pinned dalla spec)
+
+**Validation — nuovo modulo `tools/licensing/validation.ts`:**
+- `validateOverlayEntries(entries)` → violations[] deterministiche; generation REFUSES overlay invalido (fail-closed a construction, integrato in resolveLicenses)
+- casi RED: (1) typo license id `'mit '`/`'MIT '`/unknown-id non in vocabulary → violation con l'id e l'entry; (2) election incoerente — entry per pacchetto dual-license che elegge licenza non tra i rami → violation; (3) license id valido SPDX/approved esteso (incl. forme nonstandard già censite nell'overlay sharp tipo `'libpng License'` solo in nested) → passa; (4) top-level entry license DEVE essere id atomico noto — nested restano verbatim free-form by design
+- vocabulary license-id: SPDX set noto al classifier + estensioni censite — la lista nasce dal classifier stesso, niente duplicazione
+
+**Registry cache — engine tier nuovo:**
+- resolution order pinned: package.json declared → LICENSE file extraction → **registry exact-version lookup** → overlay curation (overlay comunque vince sempre a prescindere — precedence check prima di tutto, come oggi)
+- `registryFetcher` injectable port `(name, version) => Promise<{license?: string} | null>` — unit spec deterministica con fake fetcher; live probe nella prova del 9
+- manifest field nuovo `resolution?: 'declared'|'license-file'|'registry'|'overlay'` per ogni package — visibility della provenienza in review
+- network failure/fetcher null → fail-closed con errore evidence-shaped: package key, declared raw, cosa manca, cosa fare (add overlay entry) — il messaggio È il pacchetto-evidenza per la decisione utente
+- zero-dep mantenuto: fetch nativo Node 18+, nessuna nuova dependency
+
+**Prova del 9 end-user**: (1) rimozione temporanea entry emnapi dall'overlay in probe-branch in-memory → generazione sdk reale passa con `resolution:'registry'` nel manifest invece di fallire; (2) overlay volutamente rotto in probe → generazione rifuta con violation chiara; (3) failure evidence-shaped leggibile completa su unknown synth package.
+
+### Execution ledger Turn A
+| step | result | evidence |
+|---|---|---|
+| receipts+design | ✅ questo row, plan committed | workspace commit del checkpoint |
