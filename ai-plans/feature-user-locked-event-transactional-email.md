@@ -444,3 +444,9 @@ Schema/migration/write-path implementato end-to-end, RED 8f/2p → GREEN 10/10.
 - compare non genera CHECK constraints né DROP — hand-authored nella patch prima della firma (legittimo: patch shipped è il contenuto autore)
 
 ### Prossimo: TURN R3 — wiring email-service alla pipeline (resolution refs lazy + fallback lingua B + cutover da body_html)
+
+## TURN R3 — receipts (in corso)
+
+- census send path: email-service compila inline subject/body_html/body_text — zero fallback lingua oggi (exact match code+lang)
+- design: template-composition.ts (risolutore lazy refs + fallback chain user-lang → config default_language_iso → en-US); email-service cutover expand-contract: content_mjml presente → pipeline; assente → legacy inline (litter e2e); text_override vince sul txt generato
+- catena fallback implementata come lookup config con skip a en-US se la row manca — seeding della config è dato ops, non codice
