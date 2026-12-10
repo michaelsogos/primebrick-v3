@@ -1803,3 +1803,12 @@ La consent page mostra il fallback "Invalid OAuth parameters — missing require
 
 - `mcp.mdx`: aggiunta sezione "End-user login experience (verified 2026-12-10)" — doppio login documentato come UX attesa, comportamento forged transaction documentato. Grep pre-fix: nessun riferimento stale a `consent_approved`/`buildApproveUrl` come contratto vigente in nessun repo docs (unica occorrenza: il testo nuovo che nega il flag).
 - Verificato che gli update docs del turno precedente (mcp.mdx transactional boundary, oauth-dcr.mdx stale ref fix, FE authentication.mdx) erano già committati; questo turno aggiunge solo la sezione UX prova-del-9.
+
+### Hygiene closure — foreign dirty files resolved (2026-12-10, user-directed)
+
+| file | verdetto empirico | esito |
+|---|---|---|
+| workspace `pnpm-workspace.yaml` | registrazione fabric-spec scritta durante il bootstrap del repo (mtime 09/12 21:43, tra initial commit 21:09 e merge bootstrap 21:52) e mai committata — fossilizzata dal mandato anti-intralcio. Legittima: fabric-spec è repo permanente, pattern identico a boilerplate (commit 16/11), zero deps | ✅ committata `687c413` per direttiva utente esplicita |
+| FE `en-GB-fallback.json` | NON foreign: drift dell'artifact della nav wave-4 sul branch corrente. Il codice committato `nav-projection.ts` (`70c84dc4`) usa le 4 chiavi `app.nav.*`; il fallback committato non le aveva; il generatore `scripts/i18n-fallback.mjs` (predev/prebuild) riproduce lo stato dirty byte-identico — verifica eseguita in sessione. Finché non committato ogni dev server avviato lo rigenerava dirty | ✅ committato FE `d3f66dc1` per direttiva utente, completamento artifact nav wave-4 |
+
+Lezione permanente: un artifact generato in predev/prebuild committato nel repo NON può restare dirty — è inconsistente per costruzione e produce falsi foreign-file. Il mandato anti-intralcio si applica a file hand-edited di sessioni attive, non ad artifact rigenerati meccanicamente dal codice committato del branch.
