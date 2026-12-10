@@ -865,5 +865,23 @@ Ledger hygiene nota (non bloccante): le righe 2/3/5 della task table mostrano "p
 5. Commit per-repo path-scoped + push ×5 (sdk first after 7a), then ledger+commit+push workspace.
 6. Attenzione dirty foreign: sdk `docs/dev-guide/_extracted` + `api-reference` are foreign, never stage; workspace `lucide`/`pnpm-workspace` dirty files are foreign, never stage.
 
+### Turn 7 execution ledger (2026-12-10 — IN PROGRESS, pre-repo-commit checkpoint)
+
+| step | result | evidence |
+|---|---|---|
+| plan reconciliation | ✅ committed+pushed before implementation | workspace `6902cea` |
+| engine RED | ✅ honest RED, 4/20 targeted failures | vitest adapters: optional-only filter absent; optional-first misclassified required; no platform disclosure/slash coherence; no zero-dep truth |
+| npm end-user RED | ✅ honest RED, 10/10 failures | node:test: 5× missing static `files` entries + 5× real tarball missing NOTICE |
+| sdk engine implementation | ✅ required-closure pre-pass, optional-only os/cpu filtering, platformExcluded manifest+notices, shared license filename normalization, zero-dep rendering | `tools/licensing/{lockfile,engine,cli}.ts` |
+| sdk spec GREEN | ✅ 33/33 licensing tests | `pnpm vitest run tools/__tests__/licensing-engine.test.ts tools/__tests__/licensing-adapters.test.ts` |
+| sdk typecheck | ✅ clean | `pnpm exec tsc --noEmit` |
+| decimal branch normalization | ✅ moved dirty licensing state off develop | new branch `feature/licensing-notices` |
+| packaging enforcement | ✅ static files entries in all 5 package.json | `NOTICE`, notices, manifest, SPDX, `licenses/` |
+| regeneration | ✅ all 5 generated without gate violations | sdk 12 files/284 packages; dal 6/19; ui 9/235 + 78 platformExcluded; core 4/2; decimal 3/0 |
+| persistent npm spec GREEN | ✅ 10/10 in-session | `node --test scripts/licensing-npm-notice.test.mjs` |
+| prova del 9 | ✅ REAL tarballs created+inspected in temp, then cleanup verified | `npm pack --ignore-scripts --pack-destination <temp>` ×5; tar listing+extracted NOTICE: requiredFiles 4/4 in all, licenseTexts sdk 9/ui 6/dal 3/core 1/decimal 0 |
+| typechecks other libs | ✅ clean | dal/core `tsc --noEmit`; decimal `pnpm typecheck`; ui `svelte-check` 0 errors/0 warnings |
+| per-repo commits+pushes | ⏳ pending | hashes land in final ledger before workspace close |
+
 ### Turn division invariata
 Turn 6 (docs/website — blocker branch), Turn 8 (CI staleness), Turn 9 (WS-C shell UX — sbloccato da Turn 5), Turn 10 (WS-D OpenChain).
