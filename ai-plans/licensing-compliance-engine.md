@@ -1047,3 +1047,29 @@ Tutte le domande checkabili sono chiuse con evidenza in PART J round 1+2. Le uni
 3. GREEN → suite completa licensing (engine+adapters+validation) → tsc.
 4. Prova del 9 come da spec design sopra (emnapi probe, broken-overlay probe, evidence-shaped output reale).
 5. Ledger+commit path-scoped+push. ATTENZIONE dirty foreign sdk: mai staggiare docs/dev-guide/_extracted+api-reference.
+
+---
+
+## ⚡ RESUME BLOCK — Turn A (self-contained, zero-rianalisi — sessione fresca parte da QUI)
+
+**Stato frozen 2026-12-10**: spec RED committata sdk `4a921e7` su `feature/nav-virtual-groups-red-specs`; piano aggiornato/pushato. Implementazione ZERO righe. Baseline RED: `pnpm vitest run tools/__tests__/licensing-validation.test.ts` in `primebrick-v3-sdk` = **6 failed / 3 passed** — se diverso, STOP anomalia.
+
+**File chiave (non rileggere tutto il piano):**
+- spec da far green: `primebrick-v3-sdk/tools/__tests__/licensing-validation.test.ts` (9 test, i contratti sono la verità)
+- implementare in: `tools/licensing/engine.ts` — `runEngine` ora sync a :118, `EngineInput` :52, `ResolvedPackage` :29, classifier PERMISSIVE/classify :91-98, `licenseFileName` :74
+- caller da migrare ad await: `tools/licensing/cli.ts` (usa runEngine sync)
+- overlay shape: `tools/licensing/overlay.ts` — OverlayEntry{match,license?,provisional?,notes?,nested?,sourceDirections?,reason}
+- suite da non rompere: licensing-engine 13 test + licensing-adapters 20 test (33/33 verdi pre-Turn-A) + `scripts/licensing-npm-notice.test.mjs` 10/10 cross-repo
+
+**Implementazione pinned (trascrizione, mai analisi):**
+1. `runEngine` → **async**; cli.ts await; nessun wrapper sync finto
+2. `ResolvedPackage.resolution?: 'declared'|'license-file'|'registry'|'overlay'`
+3. `EngineInput.registryFetcher?: (name,version)=>Promise<{license?:string}|null>`
+4. validation a construction dentro runEngine: (a) id con whitespace/case-sporco reject; (b) id ignoto reject — vocabulary = ids del classifier + forme censite nelle entry nested overlay esistenti; (c) election reject solo se declared dual/multi e elected non è un ramo parsato; (d) nested license strings restano free-form by design
+5. registry tier: solo se no declared + no licenseText + no overlay-match; MAI chiamato per overlay-covered (spec spia); fetcher assente/null → fail-closed evidence-shaped `name@version` + menzione overlay — messaggio = pacchetto evidenza per decisione utente
+6. overlay precedence invariata (vince sempre, come oggi)
+
+**GREEN target**: 3 suite licensing verdi + tsc --noEmit pulito.
+**Prova del 9**: (1) probe emnapi senza overlay → `pnpm generate:licenses` sdk passa con `resolution:'registry'` in licensing-manifest.json; (2) overlay rotto in probe → generazione rifiuta con violation chiara; (3) output errore evidence-shaped leggibile. Poi rigenera i 5 lib e ri-verifica npm spec 10/10.
+**Commit**: path-scoped; MAI staggiare `docs/dev-guide/_extracted/api.json`+`api-reference.mdx` (foreign) né workspace `pnpm-workspace.yaml`/altri piani foreign. Trailer Devin standard.
+**Dopo Turn A**: PART J sequence — J1 policy parametrica+matrice B3 (design nel piano, ratificato) → J2 boundary first-party+assertion lane → J3 LICENSE parsing → pilota us-v3-as-brick → J4/J5/J6. Decisions D-B* chiuse in PART J round 2.
