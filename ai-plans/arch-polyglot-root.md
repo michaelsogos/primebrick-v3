@@ -1548,3 +1548,45 @@ Utente propone: il serializer marca i tipi (bigint `"123n"`, decimal `"123d"`) q
 - NON copiare la fixture entity del dal nel repo spec;
 - NON hand-editare il golden — solo extractor;
 - NON toccare runner/harness — i testee type-mapping non esistono ancora.
+
+### 20.9 TIC-close empirico round 2 (2026-12-10, mandate TIC-verification applicato — probe reali eseguiti, zero "verify in TOC" residui)
+
+Probe throwaway in `%TEMP%/tic-probe-m17*.ts` (ripuliti), eseguiti con bun. **Tutte le domande checkabili di §20 sono ora chiuse con evidenza misurata:**
+
+**Q-A chiusa** — `specs/ext-json-chapter.spec.ts:22` pinna `/Specification version:\s*0\.1\.0/` esplicitamente. Il bump codec 0.1.0→0.2.0 richiede aggiornare quell'asserzione nella stessa change (l'asserzione segue la verità contrattuale, non è spec-gaming: il bump è parte dell'evoluzione progettata).
+
+**Q-B chiusa — verità driver misurata sull'istanza pg correttamente registrata:**
+
+| tipo | wire text → driver value | note |
+|---|---|---|
+| int8 | `bigint` esatto oltre 2^53 ✅ | override funziona (scalare) |
+| numeric | `string` scale-preservata `"12.3400"` ✅ | |
+| date | `string "2025-03-15"` ✅ | override funziona — niente day-shift |
+| timestamptz | `Date` instant corretto (`+02` → `08:30Z`) ✅ | |
+| timestamp | `Date` interpretato come ora LOCALE ⚠️ | `"10:30:00"` → `09:30Z` in UTC+1 — comportamento driver, la colonna `timestamp` (senza tz) è semanticamente fragile per design |
+| int4/int2/float4/float8 | `number` ✅ | |
+| bool | `boolean` ✅ | |
+| text/varchar/inet/xml/uuid | `string` passthrough ✅ | uuid NON lowercased dal parser — il lowercase arriva da postgres stesso |
+| json/jsonb | object parsato — **jsonb con interi >2^53 perde precisione** (`9007199254740993` → `9007199254740992` number) ⚠️ contratto reale | |
+| bytea | `Buffer` (bytes) ✅ | |
+| **int8[]** | **array di STRINGHE, non bigint** ⚠️ | l'override scalare NON propaga negli elementi array |
+| **numeric[]** | **array di NUMBER — precisione persa** (`{1.10,2.20}` → `[1.1,2.2]`) ⚠️ | idem |
+| text[]/int4[]/float8[]/bool[]/uuid[] | array nativi corretti ✅ | |
+| OID sconosciuto (vector/citext) | stringa raw passthrough — node-pg non ha parser per extension types; conversione tutta a livello hydration | |
+
+**Q-C chiusa — hints shape + conversioni entity misurate:** `inferredPgType` è REQUIRED nell'hints object. Hydrate: vector da literal o array → `Vector` ✅; instant da ISO string → `Date` ✅; bigint jsType da stringa → bigint esatto ✅; date/time/uuid → stringhe passthrough mai convertite ✅; decimal da `"12.3400"` e `"12.3400d"` → Decimal ✅. Param: Decimal → stringa scale-preservata ✅; Vector e number[] su colonna vector → `'[1,2,3]'` ✅; bigint → passthrough bigint ✅; Date su colonna date → `'YYYY-MM-DD'` ✅, su timestamptz → Date passthrough ✅; jsonb con bigint → JSON con coercion number ✅.
+
+**Q-D chiusa — wire forms misurate end-to-end attraverso ext-json reale:** output seriale reale: `{"price":"12.3400d","qty":42,"at":"2025-03-15T10:30:00.000Z","emb":[1.5,2.5],"bin":{"0":72,"1":105}}`. Verità contrattuali: Decimal → `"N.Nd"` ✅ (toJSON invocato prima del replacer); bigint → bare number ✅; Date → ISO string ✅; **Vector → plain array, tipo completamente ERASO sul wire** ⚠️; **Uint8Array/bytea → oggetto con chiavi numeriche `{"0":72,"1":105}` — degradato, nessuna forma self-describing** ⚠️; in des i bigint tornano bigint (value-shape rule) ✅, gli altri restano stringhe/array (nessuna rinascita generica) ✅.
+
+**Q-E chiusa — schema-aware è design intent documentato:** `primebrick-decimal/src/decimal.ts:50-57` TSDoc toJSON: *"a self-describing string so the value survives naive JSON.parse visibly typed and can be revived by schema-aware hydration (`fromWire`)"*. Il caso collisione è PROVATO reale: `"12.3400d"` come stringa legittima è byte-identica a un decimal serializzato — solo la rinascita schema-aware distingue. Il golden avrà il caso collisione nella sezione wire.
+
+**Q-F chiusa — extraction in-process FATTIBILE con requisito di convergenza istanza pg:** misurato hazard dual-instance: `sameMain:false`, `typesRegistrySame:false` — bare `import pg` da path estraneo carica una SECONDA copia di pg dove gli override non esistono; l'import via path assoluto convergente (`primebrick-dal-v3/node_modules/pg/lib/index.js`) vede gli override (realpath dedupe). **Requisito estrattore: mai bare-import `pg`; importare pg solo via path assoluto convergente nel node_modules del dal.** Verità ulteriore: fabric-spec non ha pg proprio — un bare import fallirebbe comunque.
+
+### 20.10 ⚠️ ANOMALIA CONTRATTUALE trovata dalla TIC — array typed non idratano element-wise (DECISIONE UTENTE richiesta, mai indovinare)
+
+Misurato: colonna `int8[]` → driver consegna `string[]` (non bigint) e **l'hydration non converte gli elementi** — restano stringhe anche con `jsType:"bigint"`; colonna `numeric[]` → driver ha GIÀ perso precisione (number[]) e hydration non produce Decimal. Ma `column-types.mdx:57,60` elenca `bigint[]`→int8[] e `Decimal[]`→numeric[] come tipi colonna legittimi, e `column-types.mdx:204` dichiara *"plain DB reads already come back correctly typed through the pg type parsers"* — falso per array di bigint/numeric. Discrepanza doc-vs-codice documentata. Opzioni:
+- (a) il dal ha un bug latente → fixare il dal PRIMA (registrazione parser array element-wise + hydration element-wise), poi estrarre il comportamento corretto — il golden congela la verità sana;
+- (b) è comportamento accettato → il golden lo congela così com'è, documentato come limite contrattuale esplicito nel capitolo futuro;
+- (c) escludere le colonne array-typed dal corpus type-mapping M1.7 (scope ridotto onesto) e riaprire la questione quando qualcuno userà davvero bigint[]/Decimal[].
+
+Nota correlata minore (informativa, non decisione): Vector si erasa a plain array e bytea degrada a oggetto chiavi-numeriche sul wire — verità misurate che il golden congelerà qualunque opzione si scelga.
