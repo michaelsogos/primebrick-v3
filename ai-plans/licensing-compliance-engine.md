@@ -1164,3 +1164,57 @@ File: `primebrick-v3-sdk/tools/__tests__/licensing-compatibility.test.ts`. Contr
 | GREEN in-sessione | ✅ | spec compatibility 13/13; licensing 4 suite 55/55; `tsc --noEmit` exit 0; check-standards clean |
 | prova del 9 | ✅ | (1) retrocompat BYTE-IDENTICA: rigenerati 5 artifact set con motore nuovo → zero diff+zero untracked su notices/manifest/sbom/licenses in tutti e 5 i repo; (2) probe commerciale reale npm-ui `--self-license LicenseRef-Commercial-Probe-1.0` → manifest letto: selfLicense top-level, verdict counts {allowed:234, conditional:1}, lightningcss@1.33.0 MPL → conditional+source-direction, dep MIT → allowed, notices senza claim "PrimeBrick is MIT-licensed" e con la self-license id; (3) probe forbidden overlay effimero lightningcss=GPL-3.0-only → exit 1, violation evidence-shaped con self-license+matrice+reason, ZERO artifacts written, overlay ripristinato clean |
 | npm notice spec | ✅ 10/10 | `node scripts/licensing-npm-notice.test.mjs` dopo rigenerazione — artifact invariati, consumer tarball coerenti |
+
+---
+
+## TURN J2a — first-party boundary (2026-12-10 — PROCEED utente su J2; split ledgered)
+
+### Sequencing refinement (meccanico, non scope change)
+
+J2 come pinnato copre due feature separabili: boundary first-party + assertion lane. Esecuzione in due quanta: **J2a boundary** (questo turno) → **J2b assertion lane** (prossimo). Scope totale invariato, zero descope.
+
+### DOC RECEIPTS J2a (doc:line, prima di agire)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `primebrick-v3-sdk/tools/licensing/lockfile.ts:276-282` | il walker SEGUE i `link:` workspace — riseeda la queue dall'importer linkato | i link first-party della monorepo si dissolvono nella closure: corretto (sono nostri), il boundary registry è un caso diverso |
+| `primebrick-v3-sdk/tools/licensing/lockfile.ts:236-263` | computeRequiredKeys — pass separata che decide optional vs required per piattaforma | il boundary va applicato ANCHE qui, o la classificazione optional sarebbe incoerente col walk principale |
+| `primebrick-v3-sdk/tools/licensing/lockfile.ts:284-285` | resolveAlias prima del matching | il boundary check va post-resolveAlias: il nome reale del pacchetto è quello risolto |
+| census empirico 2026-12-10 | ZERO `@primebrick/*` rows nei manifest dei 5 artifact (dal total:19, ui total:235) | il boundary è no-op per gli artifact nostri → retrocompat byte-identica per costruzione |
+| piano PART J:925 F-J3 | deps raggiunte SOLO via `@primebrick/*` = consolidate; dep raggiunta anche direttamente dal brick → responsabilità brick | skip-at-first-party-node implementa la semantica ESATTA per costruzione: un pacchetto scompare solo se OGNI path passa per first-party |
+
+### TIC evidence — semantica boundary derivata per costruzione
+
+- **E-J2a-1**: saltare il nodo first-party (no emit, no traversal) implementa esattamente F-J3: una dep condivisa entra comunque dal path non-first-party del brick (BFS multi-path); una dep esclusiva first-party non ha alcun path alternativo → assente. L'edge case pinnato non richiede logica speciale — emerge dal grafo.
+- **E-J2a-2**: il brick reale esterno dipende da `@primebrick/sdk` da REGISTRY (version semver, non link:) — solo allora il boundary si attiva. Nella monorepo mai: prova del 9 richiede lockfile effimero con entry registry-style iniettata.
+- **E-J2a-3**: byte-identity constraint — `firstPartyConsolidated` nel manifest va reso SOLO quando non-empty (precedente opposto platformExcluded che esisteva già sempre): i 5 artifact hanno zero first-party → zero diff.
+
+### Design decisioni meccaniche (agente-delegated)
+
+- **D-J2a-1**: `computeClosureDetailed` gains `firstPartyNamespaces?: string[]` default `['@primebrick/']` — sempre attivo, non dipende da selfLicense: è closure-shape, non policy.
+- **D-J2a-2**: `ClosureResult.firstPartyConsolidated: {name,version}[]` — i ROOT first-party incontrati (l'evidenza del boundary); i transitivi sono assenti per costruzione, mai enumerati.
+- **D-J2a-3**: manifest top-level `firstPartyConsolidated` solo se non-empty + notices paragraph esplicativo solo se non-empty.
+
+### Spec design J2a (RED prima di implementazione — end-user visible)
+
+File: `tools/__tests__/licensing-first-party.test.ts`, fixture lockfile in-memory stile adapters:
+
+1. **root pruned**: brick con `@primebrick/sdk@3.5.8` registry → né sdk né il suo transitivo esclusivo nella closure; `firstPartyConsolidated` li dichiara (root)
+2. **shared dep edge**: dep raggiunta sia dal brick direttamente sia via first-party → RESTA in closure (responsabilità brick)
+3. **transitive-only-first-party**: catena sdk→a→b tutta interna → a e b assenti
+4. **manifest visibility**: con boundary attivo il manifest top-level ha `firstPartyConsolidated` con le root; notices spiegano il consolidamento
+5. **retrocompat**: closure senza first-party → manifest JSON senza chiave `firstPartyConsolidated` (byte-shape invariata)
+6. **scan mai eseguito su first-party**: `@primebrick/sdk` non compare mai in packages né riceve license scan — neppure se senza metadata
+7. **requiredKeys coherence**: dep opzionale raggiunta solo via first-party non influenza la classificazione required/optional delle altre
+
+**Baseline RED attesa**: tutti fail tranne retrocompat pin (5) — misurata empiricamente.
+
+### Prova del 9 J2a
+
+1. rigenerazione 5 artifact → byte-identica (boundary no-op confermato empiricamente)
+2. probe lockfile effimero: `@primebrick/sdk` registry-style + snapshot con deps reali iniettato in npm-ui importer → generazione reale passa, manifest letto: sdk+transitivi assenti, `firstPartyConsolidated` dichiara la root, shared-dep presente
+
+### Execution ledger J2a
+| step | result | evidence |
+|---|---|---|
+| receipts+design+split | ✅ questo row | sezione scritta pre-azione |
