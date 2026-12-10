@@ -1282,3 +1282,36 @@ File: `tools/__tests__/licensing-assertions.test.ts` — contratti end-user:
 | implementation | ✅ | validation.ts: validateAssertionEntries (vocabolario+LicenseRef, whitespace/OR/reason); engine: tier assertion post-overlay pre-evidenza, LicenseRef mai unknown-gate+conditional in policy mode, asserted-GPL resta forbidden, warning unmatched, notices Developer assertions con disclaimer; cli: auto-detect licensing-assertions.json, enforcement text-only a construction (path escape/estensione/NUL bytes/esistenza), testo asserito = carrier licenza |
 | GREEN in-sessione | ✅ | spec assertions 13/13; licensing 6 suite 77/77; check-standards clean; tsc: zero errori licensing (1 errore foreign src/cerebellum sessione parallela utente — non scope, non toccato) |
 | prova del 9 | ✅ | (1) byte-identity 5 artifact zero diff; (2) probe reale npm-ui: @ark/schema override MIT→Apache-2.0 resolution assertion+reason visibili+testo carrier spedito in licenses/, lightningcss LicenseRef assertion PERDE contro overlay MPL-2.0 (precedenza garante reale), notices sezione disclaimer "full responsibility... not been independently verified"; (3) probe rotto: primo tentativo difettoso (printf non scrisse NUL veri — il file non era binario, passò correttamente): probe corretto con NUL reali → exit 1 "contains NUL bytes — binary material is forbidden"; missing file → exit 1 "does not exist in the brick"; zero artifacts in entrambi; zero residue repo/temp |
+
+---
+
+## TURN J3 — brick self-license reale: LICENSE parsing + SPDX validation + cross-check (2026-12-10, PROCEED)
+
+### DOC RECEIPTS J3 (doc:line, prima di agire)
+- piano PART J B1 (ratificato): anchor = LICENSE file root parsed + package.json license cross-check; mismatch/malformed = INVALID specifico; NESSUN brick manifest inventato
+- piano verbatim utente pt.3-4: senza license file = undeclared NON blocker; malformed = trattato come assente con errore INVALID specifico; "partendo dal MIT come baseline più open"
+- validation.ts:14-34 — PERMISSIVE_LICENSE_IDS vocabolario curated; validation.ts:57 isLicenseRef escape valve SPDX
+- census empirico 5 repo: package.json license VUOTO + file `license` lowercase MIT con copyright holder variabile — il parsing deve escludere la riga copyright dal match
+- cli.ts:165,274 — self-license oggi solo da flag esplicito
+
+### Design (derivato da B1, zero domande aperte)
+**deriveSelfLicense(brickRoot, pkgLicense)** in nuovo self-license.ts:
+1. file cercato case-insensitive tra varianti LICENSE[.md/.txt] nel brick root
+2. package.json non-empty → validazione SPDX strict (vocabolario esistente + LicenseRef-*); sintassi invalida → invalid-declaration
+3. LICENSE parsing = containment whitespace/case-normalized di body canonici curated (MIT/Apache-2.0/ISC/BSD-2/BSD-3) — copyright holder variabile escluso dal match; deterministico, mai fuzzy/inference
+4. combinazioni: no file → undeclared (il file È l'auto-dichiarazione); LicenseRef pkg + file non-empty → declared (il file È il testo commerciale, no template match); file parse T + pkg vuoto → declared T; pkg == T → declared; pkg != T → invalid mismatch; file unparseable senza LicenseRef → invalid; file empty → invalid malformed
+5. scan policy: declared non-MIT-column → matrix come oggi; undeclared/invalid → MIT-baseline-open + visibilità stato; derived clean-MIT = legacy-equivalent
+6. RETROCOMPAT PINNATA: derived declared-MIT → legacy byte-identico, NESSUN campo nuovo in manifest (invariante J1); stati non-legacy → selfLicense/selfLicenseState(/Detail) top-level manifest + sezione notices
+7. flag --self-license esplicito > derivation (override probe/test)
+
+### Spec design — tools/__tests__/licensing-self-license.test.ts (end-user: brick dev + operatore che legge manifest)
+13 test: retrocompat byte-shape MIT-legacy; MIT-file-only declared; Apache-file matrix-column; LicenseRef+custom-text declared commercial matrix; LicenseRef senza file → undeclared; no file → undeclared scan-non-blocked; garbage file → invalid; mismatch pkg/file → invalid; invalid SPDX pkg → invalid; empty file → invalid malformed; flag override; notices visibility undeclared/invalid.
+
+### Execution ledger
+| step | stato | evidenza |
+|---|---|---|
+| receipts+design | ✅ questo row | — |
+| RED spec | ⏳ | |
+| implementation | ⏳ | |
+| GREEN in-sessione | ⏳ | |
+| prova del 9 | ⏳ | |
