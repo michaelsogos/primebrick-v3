@@ -1865,11 +1865,11 @@ Testee nativi py/cs per crypto/codec restano M3+ (DR-3) — M2 chiude il lato TS
 - harness/run.ts:1-30 — runner hardcoded ext-json shape (ser/des/neg), comparison: ser byte-exact, des deep order-sensitive, neg marker-match
 - specs/harness.spec.ts:1-45 — pattern spec end-user: calibration PASS + corrupted negative-proof
 - golden/crypto/vectors.json — shape: key_derivation×3, seal_fixed_iv×5, structural, neg×3 (solo error code)
-- tools/extract-crypto.ts:30-90 — derive=HMAC-SHA256(partA,); seal fixed-iv manuale AES-256-GCM ct||tag; openEnvelope verifica reale; neg: tampered/unknown-gen/wrong-key
+- tools/extract-crypto.ts:30-90 — derive=HMAC-SHA256(partA, `partB:gen`); seal fixed-iv manuale AES-256-GCM ct||tag; openEnvelope verifica reale; neg: tampered/unknown-gen/wrong-key
 - sdk nats/message-envelope.ts — sealEnvelope random-iv (behavioral), openEnvelope resolver (g)=>key|null
 
 **GAP trovato in pre-flight RED design (tipo §16.9)**: golden crypto NON replayable —
-(1) seal vectors non dichiarano  come input (embedded nel wire, mai catturato);
+(1) seal vectors non dichiarano `generation` come input (embedded nel wire, mai catturato);
 (2) neg cases portano solo l'error code — il wire tampered e le keys di risoluzione non esistono nel golden, il runner non può rigenerarli. Fix governato: extractor emette input completi (generation per seal; wire+keys per neg) + re-extraction + golden-format additive update. Legale: contenuto superficie evolve via re-extraction con review, formato v1 intatto.
 
 **Op design (testee-protocol additive)**: `derive{partA,partB,generation}`→key_hex; `seal{key_hex,iv_hex,generation,plaintext}`→wire (contrazione deterministica fixed-iv documentata — la parte implementation-under-test è primitive+envelope assembly); `open{wire,keys{gen:hex}}`→plaintext o rejection. Round-trip: runner guida open su ogni seal vector. Neg: open con keys-map fedele ({} unknown-gen, wrong-key mappata).
