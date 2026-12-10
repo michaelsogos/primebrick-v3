@@ -466,3 +466,13 @@ Send-path wiring completato: email-service renderizza via pipeline mjml.
 - seed config default_language_iso (dato ops, la chain è già wired)
 - drop body_html/body_text quando il contratto consumer è migrato (contract expansion)
 - R4 dottrina MJML + decisioni mail user_locked (D-N1, listener, dedupe, copy x7, logo PNG)
+## Template user_locked — SEEDATO ✅ (2026-12-10, lavoro autonomo)
+
+- patch 20261211020000 applicata: user_locked en-US + it-IT sul sections model, copy security-notice style piattaforma, contratto variabili {display_name, locked_minutes, support_email} (già nel design)
+- scelta scope ledgerata: en+it (le lingue dei fragments esistenti) — x7 resta D-I18N aperto per copy review utente
+- prova del 9: send reale it-IT — subject corretto, minuti interpolati, apostrofo singolo corretto (escape SQL giusto stavolta), logo+footer+mailto tutti presenti, zero residui
+- regression OTP verificata: codice presente in html+text dopo cutover pipeline
+
+### Cosa manca perché la mail PARTA davvero (non mio scope — altra sessione/R18)
+- emissione evento auth.user.locked dal BE (D-N1 naming da ratificare) + listener che invoca emailsender.send con locked_minutes
+- seed config default_language_iso (ops, chain già wired) e asset logo PNG su primebrick.dev (D-LOGO)
