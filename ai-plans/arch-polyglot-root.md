@@ -1857,6 +1857,25 @@ design per-superficie, dipendenze reference.
 
 Testee nativi py/cs per crypto/codec restano M3+ (DR-3) — M2 chiude il lato TS verde come da acceptance.
 
+
+### 24.6 M2.1 execution — crypto harness testee TS (2026-12-10, PROCEED)
+
+**Doc receipts (letti prima di agire):**
+- harness/testee-protocol.md:1-60 — batch JSON Lines, testee mai giudice, codec tagged additivo
+- harness/run.ts:1-30 — runner hardcoded ext-json shape (ser/des/neg), comparison: ser byte-exact, des deep order-sensitive, neg marker-match
+- specs/harness.spec.ts:1-45 — pattern spec end-user: calibration PASS + corrupted negative-proof
+- golden/crypto/vectors.json — shape: key_derivation×3, seal_fixed_iv×5, structural, neg×3 (solo error code)
+- tools/extract-crypto.ts:30-90 — derive=HMAC-SHA256(partA,); seal fixed-iv manuale AES-256-GCM ct||tag; openEnvelope verifica reale; neg: tampered/unknown-gen/wrong-key
+- sdk nats/message-envelope.ts — sealEnvelope random-iv (behavioral), openEnvelope resolver (g)=>key|null
+
+**GAP trovato in pre-flight RED design (tipo §16.9)**: golden crypto NON replayable —
+(1) seal vectors non dichiarano  come input (embedded nel wire, mai catturato);
+(2) neg cases portano solo l'error code — il wire tampered e le keys di risoluzione non esistono nel golden, il runner non può rigenerarli. Fix governato: extractor emette input completi (generation per seal; wire+keys per neg) + re-extraction + golden-format additive update. Legale: contenuto superficie evolve via re-extraction con review, formato v1 intatto.
+
+**Op design (testee-protocol additive)**: →key_hex; →wire (contrazione deterministica fixed-iv documentata — la parte implementation-under-test è primitive+envelope assembly); →plaintext o rejection. Round-trip: runner guida open su ogni seal vector. Neg: open con keys-map fedele ({} unknown-gen, wrong-key mappata).
+
+**RED spec design** — specs/harness-crypto.spec.ts, end-user implementer: (1) TS testee exits 0, 16/16 pass (derive3+seal5+open5+neg3); (2) hard cases pass (gen-100-same-partb, bigint-payload, unicode, tampered); (3) corrupted testee FAIL visibile; (4) replayability contract: ogni seal/neg vector porta input completi.
+
 ### 24.4 Domande aperte — NESSUNA da utente
 
 Tutte le questioni emerse sono evidence-closable in esecuzione: seam iniezione Repository (3 candidate note), shape esatta transcripts HTTP, granularità normalization registry. Nessuna dipende da preferenza utente: il contratto è "cattura il comportamento reale deterministicamente" — il come è evidenza.
