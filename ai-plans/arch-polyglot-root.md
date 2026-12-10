@@ -2,15 +2,21 @@
 
 # ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
 
-Every turn, in this order, NO EXCEPTIONS:
-1. Read this whole plan — this block IS the operative workflow.
-2. Fill in DOC RECEIPTS below before any action (cite doc:line).
-3. State of the world = VERIFICATION LEDGER, never your memory.
-4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
-5. Output waits ≤30s. Beyond that = anomaly, not "still running".
-6. Before closing: write verdict + ledger + next step into the plan.
-7. Prova del 9: every state claim carries `file:line` — if you cannot
-   cite it, you did not verify it, it is an assumption.
+Every governed task follows this wrapper, in this order, NO EXCEPTIONS:
+1. Read this whole plan — then fill DOC RECEIPTS below before any action
+   (cite `doc:line`). State of the world = VERIFICATION LEDGER, never memory.
+2. Definitive RED spec that encodes the END-USER result — before implementation.
+3. Implementation (the actual task), only inside the declared scope.
+4. GREEN spec executed in this session.
+5. Prova del 9 end-user on the real stack (browser/HTTP/DB): the result as
+   the user sees it — never the mechanism, never assumptions.
+6. Plan ledger + commit + push.
+
+Operating constraints pinned every turn: execute only the declared scope;
+anomaly → STOP → report, max 2 retries; output waits ≤30s — beyond that is an
+anomaly, not "still running"; questions that evidence cannot resolve are user
+decisions, never guesses; every state claim carries `file:line` — if you cannot
+cite it, you did not verify it, it is an assumption.
 
 **Plan hierarchy**: this is the ROOT plan of the polyglot program. It governs
 the shared/commons workstream and the cross-language process. Language
@@ -28,6 +34,13 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | ai-plans/arch-polyglot-python-microservices.md:33 | D2: dopo Python vengono .NET e Rust — design language-agnostic è business requirement | la struttura di programma root/shared/languages è la risposta strutturale a D2 |
 | ai-plans/arch-polyglot-csharp-microservices.md §8 | WP0 è lo stesso del piano Python; i golden sono output vectors mai authoring input | il root plan ratifica questa relazione e la trasforma in governance permanente |
 | user msg 2026-12-09 (root request) | "facciamo un piano ROOT per la parte POLYGLOTTA, tieni i 3 plan aggiornati, si parte da root o da shared part in commons, FASE TIC super dettagliata, cerca nel web cosa fanno gli altri, es. Stripe" | §2 è la ricerca industria eseguita; §3 la struttura root/commons/languages; §4 la decisione di sequencing |
+| primebrick-dal-v3/docs/ai/workflow.md:127-150 | latest workflow: ogni question checkabile si chiude in TIC; TOC è trascrizione; ogni TOC finisce con spec persistente GREEN + prova end-user sullo stack reale | governa il riallineamento 2026-12-10 e i wrapper §21.4/§20.7 |
+| primebrick-dal-v3/docs/ai/dal-testing.md:5-10,23-35,48-55 | Vitest su PostgreSQL reale, no mocks; tabelle test lifecycle-owned; `DATABASE_URL` obbligatorio | la RED spec array deve essere persistente, live-DB e self-cleaning |
+| primebrick-dal-v3/docs/ai/entity-type-contract.md:37-40,55-61,119-137 | le colonne non-text richiedono una dichiarazione runtime-visibile; io runtime è guidato da jsType/pgType/pins | il fix array non può assumere l'annotation TS a runtime |
+| primebrick-v3-sdk/tools/check-standards.ts:688-691,723-807 | regola `entity-type-declared`: UUID/boolean/number/json/**arrays** non prendono jsType; dichiarano il tipo fisico via `pgType` | la spec roundtrip deve usare un entity fixture con `pgType` array espliciti; scoperta TIC round 4 in §21.2bis |
+| primebrick-dal-v3/docs/gitflow.md:33-69 | massimo un work branch locale; audit obbligatorio; basi merge-only | prerequisito empirico: `feature/nav-virtual-groups-red-specs` è aperta nel dal, quindi `feature/array-element-hydration` non può partire finché non si chiude/risolve |
+| primebrick-dal-v3/docs/ai/commit-verification.md:8-33 | ogni modification turn committa; typecheck + runtime verification; piano aggiornato prima del commit | il wrapper esecutivo committe solo dopo GREEN + prova del 9 + ledger |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:102-125 | la copia fabric-spec contiene la dottrina TIC empirica ma NON la nuova sezione 127-150 presente negli altri repo | doc-gap registrato: il piano trasporta esplicitamente il workflow latest; nessuna modifica silent ai doc governati |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -46,6 +59,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 notte | STOP-GATE utente su Q1-Q4 — correzione di rotta processuale | ✅ decisioni evidence-resolved, workflow riallineato | l'utente ha correttamente bloccato: domande in gergo senza contesto E soprattutto non-da-utente. Doppia violazione del workflow §9.4 (docs/code prima, utente solo se indeterminato): tutte e 4 erano risolvibili da evidenza. Rimediato: §19.4 riscritta — D1 layout status quo / D2 generated_at eliminato / D3 manifest shape / D4 no-runner, ognuna RISOLTA da evidenza con spiegazione in italiano chiaro embedded; deliverable §19.5 aggiornati (drop generated_at dai 3 extractor + oracle specs senza maschera); RED design §19.6.8 ora asserisce assenza generated_at + oracolo puro; §17 next-step senza domande; lezione permanente doppia aggiunta a §17 (mai gergo, mai domande evidence-resolvable). Risposta alla domanda "ci accorgiamo ora dei buchi?": NO — il formato è PROVVISORIO PER DESIGN fino a M1.5 (fabric-spec AGENTS.md: "frozen at milestone M1 exit; until then provisional"); i buchi sono il contenuto programmato della milestone, congelare prima avrebbe congelato i difetti (prova: gap §16.9 trovato in M1.4 e fixato legalmente pre-freeze); unica evidenza genuinamente nuova = costo dirty-tree del timestamp misurato in M1.6 | utente legge spiegazioni §19.4 e ratifica/corrige → PROCEED → esecuzione §19.8 |
 | 2026-12-09 notte | M1.5 golden format freeze — PROTOCOLLO COMPLETO | ✅ verified end-user | ratifica utente "Sì tutte → PROCEED" su domanda singola in chiaro; RED onesto 0/11 (deliverable assenti + spec becca violatore namespace reale sul corpus); implementazione golden-format.md+manifest.json+drop generated_at×3+fix id+oracle specs demasked; GREEN finale spec 11/11 + suite 48/48, 444 assertions, exit 0; prova D2 visibile: suite riesegue extractor più volte e diff golden mai cresce — extraction funzione pura, noise eliminato per costruzione; prova del 9 come implementatore Python su artifact reali: zero difetti; fabric-spec 48e8971 → gitflow finish → merge c985d93 develop, audit clean | M1.7 type-mapping golden dal DAL — TIC necessaria (census dal types prima) |
 | 2026-12-09 notte | M1.7 TIC completa — census dal conversion/hydration + design §20 | ✅ design evidence-based, zero esecuzione | census empirico completo: 4 direzioni conversione misurate (driver parsers `type-parsers.ts:29-46`, entity hydration `column-pg-io.ts:159-201`, param conversion `column-pg-io.ts:125-151`, wire forms `entity-service.ts:678`); scoperta-chiave: fixture TypeMatrixEntity esiste già (`test/entities/type-matrix-entity.ts`); gap reale trovato: descriptor codec chiuso (7 kind) non rappresenta Decimal/Date/Vector/bytea → estensione additiva necessaria (E3); 5 decisioni RISOLTE da evidenza in §20.3 (E1 in-process no-DB, E2 no resolution matrix TS-specifica, E3 codec esteso + ext-json bump 0.2.0, E4 un vectors.json 4+1 sezioni, E5 no copia fixture) — zero domande all'utente, spiegazioni in chiaro scritte nel piano | utente ratifica/procede: PROCEED → esecuzione sequenza §20.7 |
+| 2026-12-10 | TIC realignment latest workflow + probe runtime array declaration | 🔴 TIC riaperta — anomalia contrattuale trovata | latest workflow verificato in `primebrick-dal-v3/docs/ai/workflow.md:127-150` (commit `91ade85`); audit: dal/workspace su `feature/nav-virtual-groups-red-specs`, fabric-spec pulita su develop, workspace dirty solo `pnpm-workspace.yaml` utente; probe runtime `getEntityPersistenceMeta(TypeMatrixEntity)` → tutte le colonne array non dichiarate risolvono `inferredPgType:"text"`; lint `check-standards.ts:688-691,723-807` prescrive pgType esplicito per array; conseguenza: numeric[] non è idratable element-wise senza una decisione contrattuale sul marker runtime (§21.2bis) | utente decide Q-ARRAY-NUMERIC; poi piano §21 si chiude e solo dopo PROCEED si esegue |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
 | 2026-12-09 | web research: Stripe SDK codegen | ✅ verified | stripe.dev blog "How API changes flow into Stripe's developer products" + brandur.org/fragments/stripe-codegen: canonical DSL → OpenAPI dump (CI-verified) → custom TS codegen JSX templates → 7 SDKs; manual era insostenibile | §2.1 |
 | 2026-12-09 | web research: OpenTelemetry governance | ✅ verified | opentelemetry-specification repo: spec versionata semver, RFC2119 keywords, spec-compliance-matrix.md 13 linguaggi × feature con +/-/N/A/blank; ogni implementazione DEVE pubblicare VERSIONING.md | §2.2 |
@@ -62,7 +76,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 2026-12-09 | Q1-Q4 risolte — workflow applicato (docs/code prima, utente solo se indeterminato) | ✅ resolved | Q1 pubblico (MIT, Kerckhoffs: shape≠segreti); Q2 risolta da evidenza `test_item_entity.ts:22`+`test-items.service.ts:7` (fixture trail = boilerplate+@AuditTrail, mai domanda-da-utente); Q3 TS per evidenza + spiegazione §9.5; Q4 rinviata a fine TIC per decisione utente consapevole | resta aperta: ratifica utente DR-1…DR-8 dopo spiegazione in chiaro |
 | 2026-12-09 | sibling plans alignment | ✅ done | `arch-polyglot-python-microservices.md` ledger+§12 re-homed ownership a root WS1 (resta WS2); `arch-polyglot-csharp-microservices.md` ledger+§7 idem (resta WS3) | i 3 piani sono coerenti e aggiornati nella stessa sessione |
 
-## Status: 🟢 WS1-COMMONS — M1.0-M1.6 ✅ tutto pushato e verificato. M1.7 TIC completa in §20, decisioni risolte da evidenza — pronto per PROCEED. LEGGERE SOLO §17 in nuove sessioni.
+## Status: 🔴 BLOCKED — M1.0-M1.6 ✅ tutto pushato e verificato. TIC realignment 2026-12-10: il piano ora trasporta il latest workflow a 6 passi, ma la TIC del DAL fix è RIAPERTA per l'anomalia contrattuale numeric[] in §21.2bis (decisione utente Q-ARRAY-NUMERIC richiesta). Prerequisito git empirico: il dal è su `feature/nav-virtual-groups-red-specs`; `feature/array-element-hydration` non può partire finché quel branch non è chiuso/risolto. LEGGERE SOLO §17 + §21.2bis in nuove sessioni.
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -76,6 +90,8 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | 8 | TOC WS3-CS: implementazione C#/.NET (piano sibling) | ⏳ not done | — | parte in parallelo o dopo WS2 secondo capacity — §5 |
 | 9 | TOC WS4: Rust evaluation (consumatore terzo, costo misurato da WS1 spec) | ⏳ not done | — | futuro, D2 |
 | 10 | TOC WS5: module certification/attestation (debito piattaforma amplificato dal polyglot) | ⏳ not done | — | piano dedicato, non risolto qui |
+| 11 | TOC DAL-FIX: array element-wise driver + hydration prima dell'estrazione | ⏳ not done | — | §21 — bloccato da Q-ARRAY-NUMERIC + branch dal occupato; solo dopo PROCEED esplicito |
+| 12 | TOC M1.7: type-mapping golden extraction in fabric-spec | ⏳ not done | — | §20.7 — parte solo dopo chiusura/push della row 11 |
 
 
 ---
@@ -1168,12 +1184,16 @@ strumento fidato — e M1.5 (freeze formato) può sigillare ciò che il harness 
 
 Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk sono di sessioni parallele dell'utente — MAI staggiarli.
 
-### PROSSIMO PASSO — (1) DAL FIX array element-wise §21 POI (2) M1.7 extraction §20.7
+### PROSSIMO PASSO — prima decidere Q-ARRAY-NUMERIC, poi (1) DAL FIX §21, poi (2) M1.7 extraction §20.7
 
-**Sequenza ratificata**: prima il DAL FIX array element-wise (utente ha scelto opzione (a) il 2026-12-10) — design execution-ready in §21 con meccanismo pg-types root-caused, RED spec design 7 asserzioni, wrapper completo §21.4. POI M1.7 extraction: design §20 completo, decisioni E1-E5 + contributo utente §20.3bis, TIC-close empirico §20.9/§20.11 — la nuova sessione NON ricostruisce nulla e NON pone domande: dopo PROCEED esegue §21.4 poi §20.7.
+**Stato 2026-12-10 — TIC realigned, non execution-ready.** Il piano ora impone il latest workflow a 6 passi (header + §21.4). La TIC round 4 ha però trovato una vera anomalia contrattuale in §21.2bis: `numeric[]` non ha informazione runtime sufficiente per scegliere l'hydration target. Serve una decisione utente (**Q-ARRAY-NUMERIC**: A restringere a `Decimal[]`, B nuovo marker runtime, C scope ridotto). Mai indovinare.
 
-1. **Cosa**: extractor `tools/extract-type-mapping.ts` + `golden/type-mapping/vectors.json` (4 sezioni op + neg) + spec persistente + estensione additiva descriptor codec (4 nuovi kind: decimal/instant/vector/bytea — gap reale trovato nel census) + registry/manifest update + ext-json chapter bump 0.2.0.
-2. **Nessuna domanda aperta**: E1 extraction in-process no-DB, E2 no resolution matrix, E3 codec esteso additivamente, E4 un vectors.json 4+1 sezioni, E5 no copia fixture — tutte evidence-resolved in §20.3.
+**Prerequisiti empirici prima di qualunque PROCEED operativo:** (1) Q-ARRAY-NUMERIC decisa; (2) il branch dal `feature/nav-virtual-groups-red-specs` chiuso/risolto — audit 2026-12-10: dal e workspace sono su quel branch, fabric-spec è pulita su `develop`; (3) `pnpm-workspace.yaml` dirty nel workspace appartiene a sessione parallela utente, mai staggiarlo.
+
+Dopo la decisione e il prerequisito git: (1) DAL FIX array element-wise §21 con wrapper completo; (2) M1.7 extraction §20.7 con wrapper completo. La nuova sessione non ricostruisce l'analisi già chiusa, ma deve leggere §21.2bis perché cambia il design round-3.
+
+1. **Cosa M1.7 dopo il fix**: extractor `tools/extract-type-mapping.ts` + `golden/type-mapping/vectors.json` (4 sezioni op + neg) + spec persistente + estensione additiva descriptor codec (4 nuovi kind: decimal/instant/vector/bytea) + registry/manifest update + ext-json chapter bump 0.2.0.
+2. **M1.7 resta senza domande aperte sulle E-decisions**: E1 in-process no-DB, E2 no resolution matrix, E3 codec esteso additivamente, E4 un vectors.json 4+1 sezioni, E5 no copia fixture — §20.3.
 3. **Sequenza dopo M1.7**: M1.8 CI extraction-diff, poi M1 exit.
 
 ### Lezioni permanenti — non rinegoziare
@@ -1531,14 +1551,15 @@ Utente propone: il serializer marca i tipi (bigint `"123n"`, decimal `"123d"`) q
 - prova del 9: leggere il golden come implementatore Python — deve rispondere "per il tipo X, cosa produco in lettura, cosa mando in scrittura, cosa va sul wire" senza aprire il dal TS;
 - commit/push + gitflow finish + ledger piano.
 
-### 20.7 Sequenza esecutiva dopo PROCEED
+### 20.7 Sequenza esecutiva dopo PROCEED — solo dopo chiusura del DAL fix §21
 
-1. audit gitflow, branch `feature/type-mapping-golden`;
-2. RED spec `specs/type-mapping-extraction.spec.ts` → run → cattura failure;
+0. pre-flight: re-read docs + doc receipts nel piano + audit gitflow fabric-spec; se emerge una question checkabile non risolta qui, STOP → ritorno TIC;
+1. branch `feature/type-mapping-golden` da develop aggiornato;
+2. **RED spec definitiva end-user** `specs/type-mapping-extraction.spec.ts` scritta prima dell'implementazione → run → cattura failure;
 3. implementazione in ordine: codec extension docs (testee-protocol+ext-json §8+bump) → extractor → ri-estrazione → registry/manifest update;
-4. GREEN spec + `bun test` intero in sessione;
-5. prova del 9 end-user sul golden reale;
-6. ledger + commit/push + gitflow finish + piano aggiornato.
+4. **GREEN in sessione**: spec nuova + `bun test` intero;
+5. **prova del 9 end-user sul golden reale** — lettura come implementatore Python: per ogni tipo, cosa produco in lettura/scrittura/wire senza aprire il dal TS;
+6. ledger piano aggiornato prima del commit + commit/push + gitflow finish.
 
 ### 20.8 Cosa NON fare in M1.7
 
@@ -1624,13 +1645,29 @@ Nota correlata minore (informativa, non decisione): Vector si erasa a plain arra
 - numeric[] (OID 1231) → `arrayParser.create(val, e => e).parse()` — elementi stringa lossless, come lo scalare.
 Scope chiuso: text[]/int4[]/float8[]/bool[]/uuid[] sono già corretti (misurato probe); date[] non è tipo matrice (fuori scope onesto).
 
-**Metà 2 — hydration/param (`src/meta/column-pg-io.ts`)**: conversione element-wise in `pgValueToJsValue` per colonne array typed: `Decimal[]` — ogni elemento stringa (driver o wire `"N.Nd"`) → `dec()`; `bigint[]` — elementi da JSON round-trip (number/string) → `BigInt` (da DB arrivano già bigint post-fix metà 1, idempotente). Direzione param `jsValueToPgParam`: array con elementi Decimal → ogni elemento `toPG()` prima della serializzazione array del driver; array di bigint passthrough. Date precise delle righe si leggono in TOC come verifica (le funzioni sono note: righe ~159-201 hydrate, ~125-151 param — receipts §20.1).
+**Metà 2 — hydration/param (`src/meta/column-pg-io.ts`)**: conversione element-wise in `pgValueToJsValue` per colonne array typed. Righe precise verificate in TIC 2026-12-10 — nessuna lettura è rinviata al TOC: `jsValueToPgParam` è `src/meta/column-pg-io.ts:125-151`, `pgValueToJsValue` è `src/meta/column-pg-io.ts:159-201`, il funnel read/RETURNING è `hydrateEntityRow` a `src/meta/column-pg-io.ts:253-277`; il driver contract attuale è `src/dal/type-parsers.ts:29-46`. La forma esatta della metà 2 per `numeric[]` è **bloccata** da §21.2bis — non implementare finché l'utente non decide.
+
+### 21.2bis TIC round 4 — anomalia contrattuale runtime numeric[] (2026-12-10) — TIC RIAPERTA
+
+**Evidenza empirica nuova (non era nel round 3):**
+
+1. Probe inline `bun -e` su `getEntityPersistenceMeta(TypeMatrixEntity)`: le colonne array fixture senza declaration (`tags/scores/ids/refs/flags/hist`) risolvono TUTTE `inferredPgType:"text"` a runtime. Causa strutturale: l'annotation TS è erased; `inferPgTypeFromEntityColumn` cade nel fallback `"text"` (`src/meta/entity-ts-to-pg.ts:228-235`). Quindi la hydration non può “capire” gli array dall'annotation — il design round-3 era incompleto.
+2. La regola `entity-type-declared` sa già che questo è un problema e prescrive la dichiarazione runtime: per arrays **niente jsType**, si dichiara il tipo fisico via `pgType` (`primebrick-v3-sdk/tools/check-standards.ts:688-691,723-807`). La spec RED dovrà quindi usare un entity fixture correttamente dichiarato, es. `@Column({ pgType:"int8[]" }) ids!: bigint[]`, non la fixture TypeMatrix attuale com'è.
+3. `int8[]` è non-ambiguo: storage `int8[]` ⇒ elementi `bigint` per dottrina. `numeric[]` invece è ambiguo a runtime: la whitelist oggi ammette `Decimal[]`, `number[]` e perfino `bigint[]` su `numeric[]` (`docs/dev-guide/column-types.mdx:103-107`; pinning `test/type-matrix.test.ts:370-378`), ma dopo il fix driver gli elementi arrivano come stringhe lossless e l'annotation che distinguerebbe il target JS è erased. Non esiste informazione runtime sufficiente per decidere se idratare a `Decimal[]`, `number[]` o `bigint[]`.
+
+**Conclusione obbligatoria**: la frase round-3 «numeric[] hydration element-wise» non è execution-ready. Non è una domanda checkabile da codice: è una decisione contrattuale. L'utente decide, mai l'agente.
+
+**Q-ARRAY-NUMERIC — decisione utente richiesta (in chiaro):** quando una colonna PG è `numeric[]`, che tipo JS deve avere l'entity dopo la lettura?
+
+- **Opzione A — restringere il contratto: `numeric[]` = `Decimal[]` e basta.** Coerente con lo scalare (`numeric` idrata `Decimal`; `number`+`numeric` è già hard error). La whitelist perde `number[]`/`bigint[]` su `numeric[]`; runtime meta basta (`pgType:"numeric[]"` ⇒ `Decimal[]`). Raccomandazione ingegneristica: è la scelta più coerente e semplice, ma è breaking sulla whitelist oggi documentata/pinnata.
+- **Opzione B — nuovo marker runtime per elementi array.** Esempio `arrayElementType` o estensione `jsType` anche agli array. Preserva le combinazioni, ma è una modifica contrattuale più larga: lint, docs, type-matrix, meta, extraction M1.7 cambiano insieme.
+- **Opzione C — scope ridotto onesto.** Ora fixiamo solo driver lossless + `int8[]` entity hydration; `numeric[]` resta non contrattuale a livello entity e viene documentato/debitato finché non serve davvero. Costo minimo, ma lascia una trappola nota.
 
 ### 21.3 RED spec design (dal repo, suite esistente vitest — pattern test/type-matrix.test.ts)
 
-Spec persistente nuova `test/array-element-types.test.ts` — asserzioni end-user (il dev che dichiara colonne array typed):
+Spec persistente nuova `test/array-element-types.test.ts` — **design preliminare finché Q-ARRAY-NUMERIC non è decisa**; diventa la RED definitiva solo dopo la decisione. End-user: il dev che dichiara colonne array typed con `pgType` runtime-esplicito. Asserzioni:
 1. int8[] roundtrip: scrittura+lettura riga reale su PG live (la suite dal gira su database vero) → elementi `bigint` esatti oltre 2^53, mai stringhe;
-2. numeric[] roundtrip: elementi arrivano stringhe lossless al driver e `Decimal` sulla colonna entity con jsType/annotation decimal — scale preservata (`1.10` resta con lo zero);
+2. numeric[] roundtrip: elementi arrivano stringhe lossless al driver; la forma entity (`Decimal[]` vs marker esplicito vs non-contract) è quella decisa in Q-ARRAY-NUMERIC — scale preservata (`1.10` resta con lo zero) nei casi in cui il target è decimal;
 3. numeric[] ad-hoc query (non entity): elementi stringhe lossless — il contratto scalare esteso;
 4. NULL element preservation: array pg con NULL interno roundtripa il null;
 5. write direction: entity con `Decimal[]` persiste correttamente (toPG per elemento, non `[object Object]`);
@@ -1638,14 +1675,15 @@ Spec persistente nuova `test/array-element-types.test.ts` — asserzioni end-use
 7. regression pin: text[]/int4[]/float8[]/bool[]/uuid[] comportamento invariato byte-per-byte.
 RED atteso: 1/2/3/5/6 falliscono oggi (il gap misurato), 4/7 stato da misurare alla prima run — se 4 fallisce è parte dello stesso difetto.
 
-### 21.4 Wrapper execution (prossima sessione, budget fresco)
+### 21.4 Wrapper execution (prossima sessione, budget fresco) — BLOCCATO finché Q-ARRAY-NUMERIC non è decisa
 
-1. audit gitflow dal repo, branch `feature/array-element-hydration` da develop aggiornato;
-2. RED spec scritta ed eseguita — cattura failure firmati;
-3. implementazione metà 1 + metà 2;
-4. GREEN spec + **intera suite dal** (type-matrix incluso — regression obbligatoria) + typecheck;
-5. prova del 9 end-user: entity con `ids: bigint[]` e `hist: Decimal[]` scritta e riletta su PG live — i valori stampati sono bigint/Decimal veri con precisione integra, output mostrato in sessione;
-6. ledger + commit + push + gitflow finish; poi aggiornamento questa sezione e sblocco M1.7 estrazione (che riprende da §20.7 — il corpus array entra col comportamento sano).
+0. **pre-flight obbligatorio**: re-read docs, doc receipts aggiornati in questo piano, audit gitflow dal repo. Prerequisito empirico al 2026-12-10: il dal è su `feature/nav-virtual-groups-red-specs`; se è ancora aperta è STOP/attesa o decisione utente — mai creare un secondo work branch;
+1. branch `feature/array-element-hydration` da develop aggiornato, solo dopo audit clean e Q-ARRAY-NUMERIC ratificata;
+2. **RED spec definitiva end-user** scritta prima di ogni edit implementativo ed eseguita — cattura failure firmati;
+3. implementazione metà 1 + metà 2 nella forma ratificata da Q-ARRAY-NUMERIC;
+4. **GREEN in sessione**: spec nuova + **intera suite dal** (type-matrix incluso — regression obbligatoria) + typecheck;
+5. **prova del 9 end-user su PG live**: entity con `ids`/`hist` nella forma ratificata scritta e riletta — i valori stampati sono bigint/Decimal veri con precisione integra, output mostrato in sessione (DB reale, mai meccanismo/assunzioni);
+6. ledger piano aggiornato **prima** del commit + commit + push + gitflow finish; poi aggiornamento questa sezione e sblocco M1.7 estrazione (che riprende da §20.7 — il corpus array entra col comportamento sano).
 
 ### 21.5 Nota doc-truth
 
