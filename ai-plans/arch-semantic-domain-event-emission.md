@@ -38,7 +38,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 | TIC census in parent session (user-locked plan) | 🔍 census done — gap confirmed, doctrine confirmed | see § Census evidence — every claim file:line | residual TIC items § Residual census, then user ratification Q-A1…Q-A8 → PROCEED |
 | 2026-12-11 16:20 UTC | targeted existing specs — sdk `events-declaration`/`callables-declaration`/`nats-client`; crm `events-declaration`; job-handler `payload-map-gate`/`catalog-negative-lookup`/`lane-coherence-gate` | ✅ 57+5+29 tests passed | vitest output in session: sdk 57/57, crm 5/5, jh 29/29 | use as regression baseline; residual census continues |
 | 2026-12-11 16:25 UTC | in-memory TypeScript structural-typing probe (no temp file; zod consumer-side, SDK zod-less) | ✅ zod-less generic typing viable ONLY with subject-keyed zod-source map | TS 6.0.3 diagnostics 0: valid payload compiles; `@ts-expect-error` consumed for undeclared subject and malformed payload. Naive declaration+loose schema-map did NOT close undeclared subjects; array extraction collapsed payload to `never` | sharpen Q-A3 recommendation: single subject-keyed zod-source map, derive registry declaration mechanically |
-| 2026-12-11 16:31 UTC | residual census 1–6 + entity-pointer probe | ⚠️ census closed with ANOMALY | § Part C — all six residual items answered file:line; entity-pointer drift proven live (`entityUuid` not seeded from CRM high_value) | STOP for ratification: Q-A1…Q-A8 plus new Q-A9 pointer-drift decision |
+| 2026-12-11 16:31 UTC | residual census 1–6 + entity-pointer probe | ⚠️ census closed with ANOMALY | § Part C — all six residual items answered file:line; entity-pointer drift proven live (`entityUuid` not auto-seeded from CRM high_value) | STOP for ratification: Q-A1…Q-A8 plus new Q-A9 pointer-drift decision |
+| 2026-12-11 16:56 UTC | manual-vs-semantic payload-map probe + user ratification Q-A9 | ✅ distinction proven; Q-A9 ratified | manual map resolves both `$.event.uuid` and `$.entity.after.uuid` to `uuid-123`; semantic auto-seed still omits `entityUuid` and seeds only `entityTable`. User decision: canonical `entity.uuid` = envelope `$.event.uuid`; snapshots are business/template content, not identity | continue user ratifications Q-A1…Q-A8; encode Q-A9 in spec before implementation |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -54,7 +55,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
-| 2 | User ratifications Q-A1…Q-A9 (design decisions + entity-pointer drift) | ⏳ not done | — | § Decisioni aperte — mai indovinare; STOP until user ratifies |
+| 2 | User ratifications Q-A1…Q-A9 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A9 ✅ ratified 2026-12-11: canonical `entity.uuid` = `$.event.uuid`; Q-A1…Q-A8 still open — mai indovinare |
 | 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
 | 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
 | 5 | S-C CRM fake-event-emitter refactor onto primitive (dogfood proof) + GREEN | ⏳ not done | — | the only existing emitter — proof the primitive serves reality |
@@ -323,9 +324,15 @@ Evidence:
   high_value declaration seeded only `entityTable`; `entityUuid` was absent:
   `{ entity_pointer: { key:"customer", entity:"customer", table:"customers" },
   seeded: { entityTable: { kind:"const", value:"customers" } } }`.
-- Therefore one of these is wrong: the pointer semantics, the resolver, or the
-  declarations. The correct repair is a user-visible architecture decision
-  (Q-A9), never an implementation-time guess.
+- Important boundary clarified by the follow-up probe: this does NOT mean the
+  payload mapper cannot map the value manually. A hand-authored map resolves
+  both `$.event.uuid` and `$.entity.after.uuid` correctly; the defect is only
+  the semantic AUTO-SEED derivation for fields annotated
+  `x_semantic:"entity.uuid"`.
+- Therefore one of these was wrong: the pointer semantics, the resolver, or the
+  declarations. The user ratified the repair in Q-A9: identity comes from the
+  governed envelope (`$.event.uuid`); snapshots are business/template content,
+  not identity.
 
 ## Part D — Design space (to freeze after census + ratification)
 
@@ -345,8 +352,9 @@ TIC-sharpened constraints (evidence in Part C):
   validate each emitted instance before the durable write.
 - Actor and auth headers are separate channels: `emitted_by` is envelope truth;
   `forwardAuthHeaders` is transport propagation needed for `run_as:"originator"`.
-- Q-A6 cannot be frozen independently of Q-A9 because the current entity-pointer
-  contract does not resolve schema:2 nested snapshots consistently.
+- Q-A9 is now ratified: `entity.uuid` identity comes from `$.event.uuid`. Q-A6
+  remains a separate user decision: whether the emission primitive REQUIRES
+  entity/uuid whenever the declaration carries an entity pointer.
 
 Sketch (NOT final — ratification first; zod-source variant shown only as the
 leading shape if Q-A3-a is ratified):
@@ -428,28 +436,21 @@ Enforcement properties candidates:
 - **Q-A8 — naming**: recommendation `makeDomainEventEmitter` (factory) /
   bound `emitEvent`. Alternative flat `emitDomainEvent`. No technical evidence
   favors one over the other; this is taste/governance.
-- **Q-A9 — entity-pointer drift repair**: NEW, blocking. Current docs/impl say
-  `entity.key` is a top-level payload key, but schema:2 envelopes nest row
-  snapshots under `entity.after`; CRM declares `key:"customer"` while lifecycle
-  auto-declarations declare `key:"after"`. Live probe: `entityUuid` is not
-  auto-seeded for CRM high_value. User must choose the canonical repair:
-  (a) `key` becomes a dot-path and declarations use `entity.after` + resolver
-      learns dot-paths;
-  (b) `key` means path inside the schema:2 `entity` wrapper, so canonical value
-      is `after` + CRM declarations migrate + docs/resolver align;
-  (c) payload shape changes so snapshots really are top-level keys — largest
-      contract break, not recommended;
-  (d) remove/deprecate key-based snapshot lookup and derive entity uuid/table
-      directly from the governed envelope — smallest conceptual contract, but a
-      payload-map contract redesign.
-  Recommendation sharpened after the consumer census: **(d)**. Schema:2 already
-  makes `event.uuid` authoritative metadata for the row the event is about, so
-  resolving `entity.uuid` as `$.event.uuid` removes the duplicated schema/key
-  lookup instead of repairing it. `entity.table` can remain a declaration const;
-  `entity.id` has no production consumer found outside tests — the only current
-  production annotations are emailsender `entityTable`/`entityUuid`
-  (`primebrick-us-v3/emailsender/src/controllers/nats-sub/types.ts:65-73`).
-  Least-invasive fallback if the user rejects the redesign: **(b)**.
+- **Q-A9 — entity-pointer drift repair**: ✅ **RATIFICATA 2026-12-11** —
+  canonical `entity.uuid` = **`$.event.uuid`**, the governed schema:2 envelope
+  metadata. Never derive identity from `before`/`after`: those snapshots are
+  business/template content, not the identity of the row. The user's boundary
+  is explicit: if it is a uuid it cannot change across snapshots, so there is
+  no reason to source it from a snapshot state.
+  Implementation consequences to encode in the RED spec:
+  - `x_semantic:"entity.uuid"` auto-seeds as `{ kind:"path", path:"$.event.uuid" }`;
+  - key-based snapshot lookup for `entity.uuid` is deprecated/removed rather
+    than repaired;
+  - manual payload-map paths are unaffected — the follow-up probe proves
+    `$.event.uuid` and `$.entity.after.uuid` both resolve when hand-authored;
+  - `entity.table` remains a declaration const;
+  - `entity.id` was NOT part of the user's ratification and must not be
+    silently redesigned; no production consumer was found outside tests.
 
 ## Part F — E2E finale (prova del 9, transcription target)
 
