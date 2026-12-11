@@ -40,6 +40,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 16:25 UTC | in-memory TypeScript structural-typing probe (no temp file; zod consumer-side, SDK zod-less) | ✅ zod-less generic typing viable ONLY with subject-keyed zod-source map | TS 6.0.3 diagnostics 0: valid payload compiles; `@ts-expect-error` consumed for undeclared subject and malformed payload. Naive declaration+loose schema-map did NOT close undeclared subjects; array extraction collapsed payload to `never` | sharpen Q-A3 recommendation: single subject-keyed zod-source map, derive registry declaration mechanically |
 | 2026-12-11 16:31 UTC | residual census 1–6 + entity-pointer probe | ⚠️ census closed with ANOMALY | § Part C — all six residual items answered file:line; entity-pointer drift proven live (`entityUuid` not auto-seeded from CRM high_value) | STOP for ratification: Q-A1…Q-A8 plus new Q-A9 pointer-drift decision |
 | 2026-12-11 16:56 UTC | manual-vs-semantic payload-map probe + user ratification Q-A9 | ✅ distinction proven; Q-A9 ratified | manual map resolves both `$.event.uuid` and `$.entity.after.uuid` to `uuid-123`; semantic auto-seed still omits `entityUuid` and seeds only `entityTable`. User decision: canonical `entity.uuid` = envelope `$.event.uuid`; snapshots are business/template content, not identity | continue user ratifications Q-A1…Q-A8; encode Q-A9 in spec before implementation |
+| 2026-12-11 17:05 UTC | Q-A1 re-read against `entity-events.mdx` after user challenge | ✅ closed as ARCH consequence, not user preference | doc defines ONE entity-events subsystem covering subject grammar (lifecycle + semantic + topic), stream, retention, payload contract and API (`entity-events.mdx:7-15,20-38,112-117`); implementation surface is existing `primebrick-v3-sdk/src/nats/entity-events.ts` | remove false open choice; re-audit remaining questions so only genuine user-owned tradeoffs are asked |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -55,7 +56,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
-| 2 | User ratifications Q-A1…Q-A9 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A9 ✅ ratified 2026-12-11: canonical `entity.uuid` = `$.event.uuid`; Q-A1…Q-A8 still open — mai indovinare |
+| 2 | User ratifications Q-A1…Q-A9 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A9 ✅ ratified; Q-A1 ✅ closed as ARCH consequence (not a user preference); Q-A2…Q-A8 under re-audit so only genuine user-owned tradeoffs are asked |
 | 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
 | 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
 | 5 | S-C CRM fake-event-emitter refactor onto primitive (dogfood proof) + GREEN | ⏳ not done | — | the only existing emitter — proof the primitive serves reality |
@@ -400,10 +401,15 @@ Enforcement properties candidates:
 
 ## Part E — Decisioni aperte (user ratifies — mai indovinare)
 
-- **Q-A1 — primitive location**: recommendation `primebrick-v3-sdk/src/nats/domain-events.ts`.
-  TIC evidence: transport, stream ensure and schema:2 envelope already live in
-  `src/nats/entity-events.ts`; enrollment validation stays in `src/service/`.
-  Alternative: `src/service/` — weaker fit because emission is transport work.
+- **Q-A1 — primitive location**: ✅ **CLOSED AS ARCH CONSEQUENCE 2026-12-11** —
+  this was never a user-owned preference. `entity-events.mdx` defines ONE
+  entity-events subsystem covering lifecycle + semantic + topic grammar,
+  `ENTITY_EVENTS`, retention, payload contract and API (`entity-events.mdx:7-15,20-38,112-117`).
+  The implementation surface is therefore the existing SDK/NATS entity-events
+  module, concretely `primebrick-v3-sdk/src/nats/entity-events.ts` unless an
+  internal split is required purely for file cohesion; the public architectural
+  surface remains that module/API family. `src/service/` stays limited to
+  declaration/enrollment validation and is not an emission home.
 - **Q-A2 — closed-vocabulary enforcement**: recommendation YES — factory bound
   to the declared vocabulary; undeclared subjects impossible at compile time
   when typed and rejected at runtime regardless. Alternative: free-form emit
