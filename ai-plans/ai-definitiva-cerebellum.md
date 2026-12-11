@@ -28,7 +28,8 @@ Every turn, in this order, NO EXCEPTIONS:
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-11 13:20 | npx tsc --noEmit + pnpm build + extract-docs (sdk) | ✅ GREEN | build rotta riparata da sessione licensing: registry.ts TS2835 import senza .js + types.ts mcp_endpoint null non in type — fix 2 righe, extract-docs exit 0, tsc zero errori | la sessione owner riprende da scaffold compilabile |
+
 
 > Continuation of <none> - Initial session.
 
