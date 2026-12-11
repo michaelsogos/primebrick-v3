@@ -42,6 +42,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 16:56 UTC | manual-vs-semantic payload-map probe + user ratification Q-A9 | ✅ distinction proven; Q-A9 ratified | manual map resolves both `$.event.uuid` and `$.entity.after.uuid` to `uuid-123`; semantic auto-seed still omits `entityUuid` and seeds only `entityTable`. User decision: canonical `entity.uuid` = envelope `$.event.uuid`; snapshots are business/template content, not identity | continue user ratifications Q-A1…Q-A8; encode Q-A9 in spec before implementation |
 | 2026-12-11 17:05 UTC | Q-A1 re-read against `entity-events.mdx` after user challenge | ✅ closed as ARCH consequence, not user preference | doc defines ONE entity-events subsystem covering subject grammar (lifecycle + semantic + topic), stream, retention, payload contract and API (`entity-events.mdx:7-15,20-38,112-117`); implementation surface is existing `primebrick-v3-sdk/src/nats/entity-events.ts` | remove false open choice; re-audit remaining questions so only genuine user-owned tradeoffs are asked |
 | 2026-12-11 17:35 UTC | Q-A3 deep-dive + zod history + entity-shape discussion | ✅ Q-A3 ratified as ARCH; entity-section semantics ratified | zod introduced in CRM `356a0da` to stop hand-written JSON-schema drift, not for receipt validation. User ratified single-source authoring: dev declares subject-keyed zod domain schema + metadata; platform derives registry JSON Schema, TS emitter type, runtime parser binding and envelope. Payload anatomy: `event` platform envelope; `entity` governed entity content; all other top-level blocks are domain extras. `entity` may be lifecycle-shaped `{before,after,delta}` or direct entity snapshot; each subject fixes one shape in its declaration | update Q-A3/Q-A10; remaining genuine decisions Q-A4/Q-A7/Q-A8 plus re-audit Q-A2/Q-A5/Q-A6 as ARCH consequences |
+| 2026-12-11 17:45 UTC | user refinement on entity-section naming | ✅ Q-A10 refined — explicit contract names | user direction: rename write/audit state from overloaded `entity` to `entity_diff`; `entity` becomes direct snapshot. This removes ambiguity by contract but is a breaking wire-contract migration (`$.entity.after.*` lifecycle paths move to `$.entity_diff.after.*`) | RED spec must define schema versioning/migration before implementation |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -468,16 +469,21 @@ Enforcement properties candidates:
   - `entity.table` remains a declaration const;
   - `entity.id` was NOT part of the user's ratification and must not be
     silently redesigned; no production consumer was found outside tests.
-- **Q-A10 — entity-section shape in semantic events**: ✅ **RATIFICATA 2026-12-11** —
-  the platform contract accepts two entity-content categories:
-  (a) lifecycle/write-shaped state `{before,after,delta}`, already ARCH for
-      automated write/audit events;
-  (b) direct entity snapshot — `entity` IS the entity object — for semantic
-      events where before/after write semantics do not exist.
-  This is a contract-level union, not ambiguity inside one subject: every
-  event declaration fixes exactly one shape through its zod schema, so trigger
-  forms and payload paths remain stable per subject. The entity snapshot is
-  business/template content; identity remains `$.event.uuid` per Q-A9.
+- **Q-A10 — entity-section shape in semantic events**: ✅ **RATIFICATA 2026-12-11, refined by user** —
+  remove the overloaded meaning of `entity` by contract:
+  - **`entity`** = direct entity snapshot — the entity object itself — when the
+    semantic event carries row state for business/template content;
+  - **`entity_diff`** = lifecycle/write-shaped state `{before,after,delta}` —
+    the audit/write-path category already emitted by automated lifecycle events.
+  This is clearer than a shape union under the same key: consumers and trigger
+  forms can distinguish state snapshot from write diff by contract. Identity
+  remains `$.event.uuid` per Q-A9; snapshots/diffs never define identity.
+  BREAKING CONTRACT CONSEQUENCE: renaming lifecycle `entity` state to
+  `entity_diff` affects dal emission types, emitted payload schemas, CRM
+  semantic payload migration, docs, filters/payload paths (`$.entity.after.*`
+  → `$.entity_diff.after.*` where lifecycle state is intended) and persisted
+  trigger definitions. The RED spec must make the versioning/migration policy
+  explicit before any implementation.
 
 ## Part F — E2E finale (prova del 9, transcription target)
 
