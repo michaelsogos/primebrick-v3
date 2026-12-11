@@ -58,7 +58,7 @@ handoff state) are NOT touched, NOT staged.
 | 2026-12-09 TIC | OFL Inter RFN check | ✅ no Reserved Font Name declared | `@fontsource-variable/inter/LICENSE` line 1 — bare copyright, no RFN suffix | embedding conditions are the standard OFL ones |
 | 2026-12-09 TIC | gitflow audit workspace | ✅ clean, branch `feature/nav-virtual-groups-red-specs` | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` | — |
 
-## Status: 🟡 IN PROGRESS — Plan date: 2026-12-09 / Turn 7 npm NOTICE CLOSED 2026-12-10; residuals: Turn 6 branch-blocked, Turn 8 CI staleness, Turn 9 shell UX, Turn 10 OpenChain
+## Status: 🟡 IN PROGRESS — Plan date: 2026-12-09 / Turn 7 npm NOTICE CLOSED 2026-12-10 / PART J5 registry-state FE surface CLOSED 2026-12-11; residuals: Turn 6 branch-blocked, Turn 8 CI staleness, Turn 9 shell UX, Turn 10 OpenChain
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
