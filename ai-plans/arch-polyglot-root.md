@@ -1204,7 +1204,7 @@ Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk
 
 ### PROSSIMO PASSO — M2.4 HTTP golden extraction
 
-**Stato 2026-12-10 — M2.3 SQL harness testee TS COMPLETATA e chiusa.** Evidenza chiusa, mai ricostruire:
+**Stato 2026-12-11 — M2.5 migrations outcomes golden COMPLETATO. Ripresa: M2.6 (ultima di M2) — vedere §24.12.** Evidenza chiusa, mai ricostruire:
 
 - fabric-spec `c0451cc` → `gitflow finish` → merge `a3dca9f` su `develop`; audit finale clean (`develop`+`main`, zero work branch).
 - Loop conformance SQL chiuso lato TS: golden replayable per costruzione (ogni case porta `input` tagged completo — fix governato gap §16.9, re-extraction puramente additiva 172 inserimenti/0 deletions), runner driver `sql-generation` (confronto byte-exact per-step, mask temp-table runner-side — testee mai normalizza né giudica), testee TS `harness/testees/ts/sql-testee.ts`, corrupted `sql-testee-corrupted.ts` (port naive hand-written).
@@ -2054,3 +2054,15 @@ Wrapper 6-step senza eccezioni. **Restart brief §17: prossimo passo M2.5 — mi
 **RED spec design** — `specs/migrations-extraction.spec.ts` end-user implementer Python/C#: oracle byte-identical (richiede PG vivo — skip loud con messaggio se irraggiungibile? NO — fail onesto: la superficie richiede env documentato); envelope surface/version/cases; hard behaviors: ordering filename-totale, atomicità registry-in-tx (status applied solo per patch riuscite), idempotenza rerun, immutability refusal, review-gate pending/degraded/resume, bifurcation guard, manifest fail-closed, proiezione registry senza volatili (mai applied_at/duration_ms nel golden).
 
 **Baseline RED attesa**: tutti fail — golden+extractor inesistenti. Misurata empiricamente.
+
+### 24.12 M2.5 execution outcome — migrations outcomes golden COMPLETATO (2026-12-11)
+
+Wrapper 6-step senza eccezioni. **Restart brief §17: prossimo passo M2.6 — meta byte-comparison harness op + verification finale M2 (exit review)** — dipende da tutte le precedenti, tutte chiuse. Zero rianalisi.
+
+- **Implementazione**: `tools/extract-migrations.ts` + `golden/migrations/vectors.json` — 11 cases; implementazione `4b331fe` → merge **`15cfcba`** su develop (fabric-spec), audit clean.
+- **Metodo**: REAL runMigrations su PG vivo dev-machine (DATABASE_URL dal .env della suite dal — precedente ratificato census §24.2: superficie behavioral-on-real-DB per definizione). Oracle per costruzione: schema fixture `fabric_spec_mig` DROP+recreate per gruppo; keypair ed25519 per-run scaffolding mai catturata; proiezione registry senza stamp (duration/applied_at/updated_at/signed_key_id esclusi).
+- **Volatile source trovata e masked**: mkdtemp random suffix embedded nei messaggi engine → mask `<dbmeta-dir>` (stessa classe temp-table M2.2) — registry documentata golden-format §6.7.
+- **Spec errata su behavior reale** (precedente M2.2, mai behavior fake): (1) review-gate applica le patch ungated precedenti prima di pendere (ordering break AT the review patch); (2) securityEvents non osservabili su thrown — il result object non esce mai dal throw per engine design; la tassonomia refusal vive nei messaggi esatti.
+- **Hard behaviors catturati**: apply order = filename sort totale; atomic=true registry rows; idempotent rerun skipped; immutability refusal anche con manifest re-firmato onesto; failure PG reale `syntax error at or near "THIS"` con registry failed + ordering stop; first-boot bifurcation + empty-registry guards; manifest sha-mismatch/missing fail-closed; check mode zero applicazioni.
+- **Prova**: RED 0/11 → GREEN 11/11; full suite **102/102**; freshness gate **7/7** byte-identical (7 superfici); prova del 9 stampata in sessione.
+- PG env pinning documentato: error text PG pinned a major version 18.x — env upgrade = governed re-extraction con human-reviewed diff.
