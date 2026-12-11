@@ -41,6 +41,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 16:31 UTC | residual census 1–6 + entity-pointer probe | ⚠️ census closed with ANOMALY | § Part C — all six residual items answered file:line; entity-pointer drift proven live (`entityUuid` not auto-seeded from CRM high_value) | STOP for ratification: Q-A1…Q-A8 plus new Q-A9 pointer-drift decision |
 | 2026-12-11 16:56 UTC | manual-vs-semantic payload-map probe + user ratification Q-A9 | ✅ distinction proven; Q-A9 ratified | manual map resolves both `$.event.uuid` and `$.entity.after.uuid` to `uuid-123`; semantic auto-seed still omits `entityUuid` and seeds only `entityTable`. User decision: canonical `entity.uuid` = envelope `$.event.uuid`; snapshots are business/template content, not identity | continue user ratifications Q-A1…Q-A8; encode Q-A9 in spec before implementation |
 | 2026-12-11 17:05 UTC | Q-A1 re-read against `entity-events.mdx` after user challenge | ✅ closed as ARCH consequence, not user preference | doc defines ONE entity-events subsystem covering subject grammar (lifecycle + semantic + topic), stream, retention, payload contract and API (`entity-events.mdx:7-15,20-38,112-117`); implementation surface is existing `primebrick-v3-sdk/src/nats/entity-events.ts` | remove false open choice; re-audit remaining questions so only genuine user-owned tradeoffs are asked |
+| 2026-12-11 17:35 UTC | Q-A3 deep-dive + zod history + entity-shape discussion | ✅ Q-A3 ratified as ARCH; entity-section semantics ratified | zod introduced in CRM `356a0da` to stop hand-written JSON-schema drift, not for receipt validation. User ratified single-source authoring: dev declares subject-keyed zod domain schema + metadata; platform derives registry JSON Schema, TS emitter type, runtime parser binding and envelope. Payload anatomy: `event` platform envelope; `entity` governed entity content; all other top-level blocks are domain extras. `entity` may be lifecycle-shaped `{before,after,delta}` or direct entity snapshot; each subject fixes one shape in its declaration | update Q-A3/Q-A10; remaining genuine decisions Q-A4/Q-A7/Q-A8 plus re-audit Q-A2/Q-A5/Q-A6 as ARCH consequences |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -414,11 +415,21 @@ Enforcement properties candidates:
   to the declared vocabulary; undeclared subjects impossible at compile time
   when typed and rejected at runtime regardless. Alternative: free-form emit
   with a lint. Enforcement-over-verification doctrine supports closed.
-- **Q-A3 — payload type safety**: recommendation (a) **subject-keyed zod-source
-  map, consumer-side**, with the registry JSON-Schema declaration derived
-  mechanically. TIC probe proved this preserves literal subject keys and payload
-  inference without zod in SDK. Alternatives: (b) hand-written TS types
-  (duplication/drift); (c) `unknown` payload (no compile-time net).
+- **Q-A3 — payload type safety / authoring source**: ✅ **RATIFICATA COME ARCH 2026-12-11** —
+  the module author declares ONE subject-keyed zod-source map. That single
+  source derives the registry JSON Schema, the TypeScript input type of the
+  emitter, and the runtime parser binding. SDK remains zod-less and sees only
+  a structural parser (`safeParse`); zod stays consumer-side. Hand-written
+  parallel TS types and `unknown` payloads are rejected as drift/verification
+  holes. Historical evidence: CRM zod was introduced in `356a0da` to stop
+  hand-written JSON-schema honesty drift (`changed_at: type:"string"`),
+  not as a subscriber-validation mechanism.
+  Payload anatomy ratified in the same discussion:
+  - `event` = platform-owned schema:2 envelope, composed/stamped by the
+    primitive — not authored per event;
+  - `entity` = governed entity content (see Q-A10);
+  - every other top-level block (`trigger`, `account_manager`, `payout`,
+    `change`, …) is a domain extra owned by the event's zod schema.
 - **Q-A4 — runtime payload validation at emission**: user-owned perf/honesty
   tradeoff. Evidence sharpening: JH performs no runtime payload validation and
   the declaration gate validates schemas, not instances; once a malformed event
@@ -457,6 +468,16 @@ Enforcement properties candidates:
   - `entity.table` remains a declaration const;
   - `entity.id` was NOT part of the user's ratification and must not be
     silently redesigned; no production consumer was found outside tests.
+- **Q-A10 — entity-section shape in semantic events**: ✅ **RATIFICATA 2026-12-11** —
+  the platform contract accepts two entity-content categories:
+  (a) lifecycle/write-shaped state `{before,after,delta}`, already ARCH for
+      automated write/audit events;
+  (b) direct entity snapshot — `entity` IS the entity object — for semantic
+      events where before/after write semantics do not exist.
+  This is a contract-level union, not ambiguity inside one subject: every
+  event declaration fixes exactly one shape through its zod schema, so trigger
+  forms and payload paths remain stable per subject. The entity snapshot is
+  business/template content; identity remains `$.event.uuid` per Q-A9.
 
 ## Part F — E2E finale (prova del 9, transcription target)
 
