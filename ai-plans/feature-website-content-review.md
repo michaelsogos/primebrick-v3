@@ -807,3 +807,17 @@ Wrapper 6/6. RED onesto (5 test dev-c fallivano) → implementazione → GREEN s
 | user copy (verbatim, IT) | bold lead + paragraph on step-up MFA — session token proves login-an-hour-ago, not who is at the keyboard NOW | trafiletto verbatim IT; EN translated 1:1. Copy verified against census: config_entries/organizations/role-mappings gates real, executeWithToken intercepts 403 and resumes |
 | user layout spec | title gradient full-width; left column trafiletto spanning height; right column COME box on top, EFFETTO box below, wider than tall; OTP overlays delete dialog partially, right+lower (~over Delete button) | geometry encoded in spec as bounding-box assertions — end-user visible result, not mechanism |
 
+
+### TOC execution outcome — dev-c layout restructure COMPLETATO (2026-12-11)
+
+Wrapper 6/6. RED onesto → implementazione → spec dev-c **10/10 GREEN** in sessione → prova del 9 con 3 iterazioni visive reali intercettate e fixate:
+
+1. **Tailwind arbitrary values non compilati** — `lg:grid-cols-[5fr_6fr]` assente dal CSS (probe: `grid-template-columns: 1152px` singola colonna). Lezione confermata e radicalizzata: **tutto il layout critico del componente vive nello scoped `<style>` block**, mai in classi arbitrarie Tailwind. Le utility comuni già compilate restano.
+2. **Bug container-query**: `cqi` sullo stesso elemento che dichiara `container-type` risolve contro il VIEWPORT (font 36.7px invece di ~15px, dialoghi giganti). Fix architetturale: `.effetto-frame` esterno porta la containment, `.recreation-stage` interno consuma i cqi — composizione fluida invariante a ogni larghezza.
+3. **Whitespace JSX mangiati** — `{a}\n<em>` collassa senza spazio ("keyboardright now"). Fix: joint espliciti `{' '}` su una sola riga, probe textContent verbatim pulito.
+
+Layout finale come da direzione utente: titolo gradiente sky→cyan (vocabolario home forDevs), trafiletto sinistra centrato in altezza, colonna destra COME sopra + EFFETTO sotto più largo che alto; dialoghe dritte, elimina a sinistra, OTP overlay destra+basso sopra il pulsante Delete (spec geometrica bounding-box: overlap >30px entrambi gli assi, centro OTP a destra e sotto il centro delete); zero bg simulato, recreation galleggia sulla pagina.
+
+Copy trafiletto verbatim utente (IT) + traduzione EN 1:1. Titolo = prima metà della frase bold utente, lead bold = seconda metà — zero parole perse, zero duplicazioni.
+
+**PROSSIMO PASSO**: utente valuta la forma. Se approvata → pattern pronto per le altre figate del census.
