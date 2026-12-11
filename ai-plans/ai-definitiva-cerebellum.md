@@ -177,6 +177,7 @@ esiste qualcosa di già fatto").
 | 2026-12-11 17:15 UTC | transcript mining (905KB opencode session) | ✅ done | full extraction at `temp/transcript-ai-definitiva.txt` (1607 lines); vision verbatim embedded in this plan (V1-V5); L1/L2/L3 confirmed = placement tiers; cerebellum=tuning ratified; AI Dashboard doctrine captured; agent's open questions + user answers linked below in Part D | questions re-asked to user (this turn's output) |
 | 2026-12-12 | user decisions round closed (D1-D10) | ✅ ratified | D1 prototype-as-honesty-test approved; D2 L1-first/L2-deferred + existing orchestration REPUDIATED (4 independent AIs) — total rewrite constraint; D3 old way not the path, approfondimento; D4 per-entity vector tables flanking source entity (transcript:657 verbatim evidence); D5 read-only-first + interactive PrimeField correction flow; D6 jev=system-1, value analysis pending; D7 embedding free choice per purpose; D8 EVERYTHING by Dec 20; D9 nothing starts — embryonic TIC; D10 workflow re-read | Part E investigation program is the active work |
 | 2026-12-12 | E1 opencode architecture analysis + E2 jev honest verdict | evidence documented | opencode: trivial model-driven while-loop no stage graph, durable sessions, closed typed toolset, deterministic doom-loop watchdog, permission gates, no iteration caps; defect cross-reading table written; jev: pattern valuable ONLY for write-gating/ambiguity reflexes in-house, product rejected as external dep violating L1/L2, routing and loop-health uses rejected | E3-E7 censuses then engine design proposal |
+| 2026-12-12 | E3-E7 censuses evidence-complete | documented | customer=AGGREGATE (accounts+contacts+addresses satellites — validates datasheet thesis); invoice DOES NOT exist — pilot set adjusts; GPU RTX5080 16GB + Qwen27B/DeepSeek9B already local — L1 feasibility proven, model choice is bench question; NO unified table-cell family — scattered ad-hoc cells, lavagna library genuinely to build; FIVE chat panels copy-paste fragmentation mirrors logic fragmentation; 12 generic MCP tools inventory, missing internal tools defined | engine design proposal for user review |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -511,6 +512,89 @@ gates at mutation points; assistants = declarative bundles (system prompt +
 tool permissions + cerebellum preset), never bespoke pipelines. Everything
 the old system did with stage graphs and constrained decoding, the new one
 does with loop simplicity and tool design.
+
+---
+
+### E3 — Pilot entity census (2026-12-12, file:line evidence)
+
+**Customer is an AGGREGATE, not a row** — the strongest empirical validation
+of the DataSheet thesis found so far. `primebrick-us-v3/crm/src/domain/entities/customer_entity.ts:1-60`:
+the `customers` table itself carries only `code` (SequenceField CUST-{seq:5})
+and `display_name` — explicitly documented as informal. The fiscal registered
+name lives on `customer_accounts.company_name`, contact channels on
+`customer_contacts`, LU addresses on `local_addresses` (verbatim in the
+entity docblock). **A SQL row of `customers` is nearly meaningless alone;
+the business meaning of "a customer" is the aggregate.** This is exactly
+what a deterministic-prose DataSheet captures and what neither a single-row
+embedding nor a bare MCP query can represent semantically. Entity uses
+`@Cached(300_000)` — the write-path autowiring precedent the user cited
+("come per redis cache") is literally present on the pilot entity.
+
+**Invoice does not exist.** Zero invoice/fattura entities in any us-v3
+service — only invoicing-related fields inside `customer_account_entity`.
+The transcript examples ("mi apri la fattura 00012/234") are aspirational
+for a future module. Pilot set adjusts to what exists:
+**customer (aggregate), user_profile, + one narrow entity TBD.**
+
+**User** = `primebrick-be-v3/src/modules/auth/user_profile_entity.ts`
+(BE-owned, auth module) — exists with mfa/passkey/preference satellites.
+
+### E4 — L1 GPU feasibility evidence (2026-12-12)
+
+**GPU: NVIDIA GeForce RTX 5080 Laptop, 16303 MiB VRAM** (`nvidia-smi`
+empirical). Realistic usable budget for model+context after OS/browser:
+~12-14GB. **Gemma-4-12B-it-qat class fits comfortably; even 27B Q4/IQ2
+class is in reach** — and the user is already testing exactly that:
+`C:\Users\Micha\.magnitude\cache\local-models-configuration.json` shows
+`Qwen3.8-27B-GSQ-RCO-IQ2_S` and `DeepSeek-V4.1-Flash-Distill-Qwen-9B-Q8`
+already added. Local runtimes configured on the machine: HuggingFace
+cache, LM Studio (2 roots), llama.cpp, Ollama, plus `C:\Magnitude\models`.
+**Conclusion: L1 feasibility is not in doubt — the open question is only
+which non-coder GEMMA-class model is strong enough at agentic
+reasoning/thinking, and that is a test-matrix question (E4 continues with
+a candidate bench design).**
+
+### E5 — Rendering census (2026-12-12)
+
+Exists in `@primebrick/ui`: `prime-field.svelte` (THE component for the
+interactive-correction flow — D5), `combo-select` family, `SparklineBars`
+(chart primitive), `stat-card`, `sheet` family, `command` (the palette),
+`dynamic-icon`, `entity-list`, forms machinery
+(`forms/form-element-field.svelte` etc. — runtime construction lineage).
+**Critical negative finding: NO unified table-cell widget family exists.**
+Cell renderers are scattered ad-hoc (`fe-v3/src/lib/components/entity-dict-page/DictFieldCell.svelte`,
+`fe-v3/src/lib/entity-list/format-datetime-iana-cell.ts`) — per-page,
+not a library. The user's memory of "histogram esiste nella famiglia
+table-cell" maps to `SparklineBars` — a primitive, not a family. **The
+lavagna widget library is genuinely to build: the primitives exist, the
+unified census-driven family does not.** This is scope, honestly ledgered.
+
+### E6 — GLOBAL ASSISTANT sheet fragmentation census (2026-12-12)
+
+**FIVE separate chat panel implementations exist** in fe-v3:
+`smart-ai/ai-chat-panel.svelte` (generic), `smart-guide/guide-ai-chat-panel.svelte`,
+`smart-json-assistant/json-ai-chat-panel.svelte`, `smart-json-config/json-config-ai-chat-panel.svelte`,
+`smart-regex-input/regex-ai-chat-panel.svelte` — plus the shell-level
+`src/lib/shell/ai-chat/`. This is the copy-paste drift the user flagged
+("totalmente fuori standard", DRY violation). The standardization task 0
+is real and measurable: one canonical panel anatomy, assistants as
+configuration. **AND it is direct evidence for the repudiated-orchestration
+thesis: each assistant got its own panel because each IS a bespoke
+pipeline — the fragmentation in UI mirrors the fragmentation in logic.**
+
+### E7 — MCP tools inventory (2026-12-12, generic-tools.ts evidence)
+
+12 generic tools, all entity-parameterized (exactly the "pochi strumenti
+che lo costringono" substrate): `list_entities`, `get_entity`,
+`create_entity`, `update_entity`, `delete_entity`, `restore_entity`,
+`get_entity_audit`, `list_available_entities`, `get_entity_meta`,
+`bulk_entity_action`, `manage_service`, `search_docs`. **Missing for the
+engine (the internal tools to define):** navigate (client-side today),
+render_widget/render_control (the lavagna output channel), ask_user (the
+interactive-correction PrimeField flow), search_datasheet (per-entity
+vector, post-E3), prose/report synthesis is brain-not-tool. RBAC is
+already enforced per-call as the user — the engine inherits user
+authority bounds by construction.
 
 ---
 
