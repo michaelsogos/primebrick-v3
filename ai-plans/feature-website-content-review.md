@@ -765,3 +765,15 @@ Wrapper 6/6. Direzione utente: "census delle figate — code screen + FE effect 
 - Field security resta spec-pinnata OUT (D6). dev-b/dev-c invariate.
 
 **PROSSIMO PASSO**: ratifica utente dev-a v4 (`/en|it/preview/dev-a/`). Se ok → rewrite canonico ×6 in developer.ts. Il money-shot step-up-on-delete resta catturabile in futuro creando la config via UI (non API) — costo/beneficio rimandato.
+
+### CORREZIONE DI ROTTA — errore di processo riconosciuto (2026-12-11, utente)
+
+L'utente aveva chiesto un **census** per poi decidere LUI cosa fare e cosa interessa — io ho implementato v4 senza il gate di ratifica, violando il workflow (domande aperte → l'utente decide, mai indovinare). Inoltre il design v4 giudicato non in linea.
+
+**Correzione eseguita:**
+- `dev-a` ripristinato allo stato **v2** (commit 261f800) — l'ultimo allineato a richieste esplicite: merge B/C + HOW layer. Le sezioni v3/v4 erano interpretazioni mie non ratificate.
+- la pagina v4 (artifacts + proof wall) preservata come **`dev-b`** — niente si perde, resta variante valutabile. Badge ri-etichettato. Il vecchio contenuto dev-b (spine agents-first-class) era già stato merged in dev-a al v2 — nessuna perdita.
+- spec ri-targettata: test v2 → dev-a (ripristinato), test v3/v4 → dev-b (dove il contenuto vive ora).
+- asset `public/dev-proof/` e marketing-capture suite restano — infrastruttura riusabile a prescindere dalla direzione scelta.
+
+**IL CENSUS È IL DELIVERABLE — la selezione delle figate spetta all'utente.** Il census tiered sta nella sezione TIC sopra (2026-12-12). Nessuna implementazione ulteriore senza direzione esplicita.
