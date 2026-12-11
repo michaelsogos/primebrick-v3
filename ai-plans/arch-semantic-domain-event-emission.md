@@ -45,6 +45,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 17:45 UTC | user refinement on entity-section naming | ✅ Q-A10 refined — explicit contract names | user direction: rename write/audit state from overloaded `entity` to `entity_diff`; `entity` becomes direct snapshot. This removes ambiguity by contract but is a breaking wire-contract migration (`$.entity.after.*` lifecycle paths move to `$.entity_diff.after.*`) | RED spec must define schema versioning/migration before implementation |
 | 2026-12-11 17:55 UTC | user ratification Q-A4 | ✅ validate always | every emission in every env must pass bound parser `safeParse` before publish; malformed events never enter `ENTITY_EVENTS` | remaining user decisions Q-A7/Q-A8; record Q-A2/Q-A5/Q-A6 as ARCH consequences, then RED spec |
 | 2026-12-11 18:00 UTC | user ratification Q-A7 | ✅ SDK → USER_LOCKED → CRM order | do not destroy CRM PoC first: SDK primitive first, USER_LOCKED proves ARCH wiring as first real consumer, CRM refactor only after that proof | final E2E re-pointed to USER_LOCKED; remaining user decision Q-A8 |
+| 2026-12-11 18:10 UTC | Q-A2/Q-A5/Q-A6/Q-A8 convention audit | ✅ all remaining design questions closed | Q-A2/Q-A5/Q-A6 are enforcement/grammar consequences; Q-A8 follows SDK `make*` + `.emit` convention: `makeDomainEventEmitter(...).emit(...)` | next step: write definitive RED spec before any implementation |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -60,7 +61,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
-| 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A4/Q-A7/Q-A9/Q-A10 ✅ ratified; Q-A1/Q-A3 ✅ closed as ARCH consequences; Q-A2/Q-A5/Q-A6 still to record as ARCH consequences; genuine user decision left Q-A8 |
+| 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ✅ done | 2026-12-11 18:10 UTC | Q-A4/Q-A7/Q-A9/Q-A10 ratified by user; Q-A1/Q-A2/Q-A3/Q-A5/Q-A6/Q-A8 closed as ARCH/SDK-convention consequences — no open design question left before RED |
 | 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
 | 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
 | 5 | S-C CRM fake-event-emitter refactor onto primitive | ⏳ not done | — | DEFERRED by Q-A7: only after USER_LOCKED proves the primitive ARCH-wired; do not destroy PoC first |
@@ -414,10 +415,10 @@ Enforcement properties candidates:
   internal split is required purely for file cohesion; the public architectural
   surface remains that module/API family. `src/service/` stays limited to
   declaration/enrollment validation and is not an emission home.
-- **Q-A2 — closed-vocabulary enforcement**: recommendation YES — factory bound
-  to the declared vocabulary; undeclared subjects impossible at compile time
-  when typed and rejected at runtime regardless. Alternative: free-form emit
-  with a lint. Enforcement-over-verification doctrine supports closed.
+- **Q-A2 — closed-vocabulary enforcement**: ✅ **CLOSED AS ARCH CONSEQUENCE 2026-12-11** —
+  factory bound to the declared vocabulary; undeclared subjects are impossible
+  at compile time when typed and rejected at runtime regardless. Free-form emit
+  is not a legitimate alternative under enforcement-over-verification.
 - **Q-A3 — payload type safety / authoring source**: ✅ **RATIFICATA COME ARCH 2026-12-11** —
   the module author declares ONE subject-keyed zod-source map. That single
   source derives the registry JSON Schema, the TypeScript input type of the
@@ -441,24 +442,28 @@ Enforcement properties candidates:
   and a bad published event is durably captured for up to 72h. Semantic events
   are business-significant rather than per-write lifecycle noise, so the cost
   is proportionate.
-- **Q-A5 — actor stamping**: recommendation explicit mandatory `actor`
-  (`uuid` or `system:<code>`), never inferred ambiently. Optional explicit
-  `headers` input may carry already-forwarded auth headers; no hidden fallback
-  to `system:*`. Evidence: envelope actor does not arm `run_as:"originator"`;
-  transport headers do, and system-lane absence is deliberate.
-- **Q-A6 — entity/uuid in semantic envelope**: recommendation remains required
-  when the declaration has an entity pointer, optional for topic-shaped events
-  — BUT final mechanics are blocked by Q-A9 because the existing pointer
-  contract is inconsistent for schema:2 nested snapshots.
+- **Q-A5 — actor stamping**: ✅ **CLOSED AS ARCH CONSEQUENCE 2026-12-11** —
+  explicit mandatory `actor` (`uuid` or `system:<code>`), never inferred
+  ambiently. Optional explicit `headers` input may carry already-forwarded auth
+  headers; no hidden fallback to `system:*`. Envelope actor and transport auth
+  are separate channels.
+- **Q-A6 — entity/uuid in semantic envelope**: ✅ **CLOSED AS ARCH CONSEQUENCE 2026-12-11** —
+  required for `events.<svc>.<entity>.on.<name>` because that grammar means the
+  event is about a specific entity row; use the topic grammar
+  `events.<svc>.<topic>` when no row/entity identity exists. Canonical identity
+  is stamped in `event.uuid` per Q-A9.
 - **Q-A7 — CRM fake-emitter refactor in scope**: ✅ **RATIFICATA 2026-12-11, con ordine corretto** —
   do NOT destroy/refactor the CRM PoC first. Required sequence: (1) SDK primitive,
   (2) USER_LOCKED consumes it and proves the ARCH wiring on the first real
   business event, (3) only after that proof CRM is migrated away from the
   hand-rolled PoC. CRM remains useful as the existing comparison/consumer
   fixture until the primitive is proven.
-- **Q-A8 — naming**: recommendation `makeDomainEventEmitter` (factory) /
-  bound `emitEvent`. Alternative flat `emitDomainEvent`. No technical evidence
-  favors one over the other; this is taste/governance.
+- **Q-A8 — naming**: ✅ **CLOSED AS SDK CONVENTION 2026-12-11** —
+  factory **`makeDomainEventEmitter(...)`**, bound method **`.emit(...)`**.
+  This follows the SDK `make*` factory convention (`makeNatsEntityEventPort`,
+  `makeServiceRoutes`, `makeNatsRequestRoute`) and the existing event-port
+  `.emit` method. A flat stateless `emitDomainEvent` is not appropriate because
+  service/vocabulary binding is mandatory.
 - **Q-A9 — entity-pointer drift repair**: ✅ **RATIFICATA 2026-12-11** —
   canonical `entity.uuid` = **`$.event.uuid`**, the governed schema:2 envelope
   metadata. Never derive identity from `before`/`after`: those snapshots are
