@@ -113,6 +113,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-11 | CRM customer-model census (`us-v3/crm/src/domain/entities/*.ts`) | ⚠️ canon/example mismatch discovered | `customers` has no `email`/`tax_code`; current personal-data candidates live across customer aggregate: `customers.display_name`, `customer_accounts.company_name`, `customer_contacts.value`, `local_addresses` street/city/postcode/etc.; `customer_consents.ip/user_agent` are separate sensitive candidates | D5 cannot be honestly closed without user product decision — question prepared in Part C.3 |
 | 2026-12-11 | TIC synthesis written into Part C.1/C.2/C.3 + H.1/H.4 refreshed | ✅ TIC analysis artifact complete | dependency split, per-schema `crypto_keys`, write/read insertion points, KMS scope/dev/prod behavior, bootstrap-credential conflict and user-only questions are now explicit in the plan | commit+push, then ask user only Part C.3 |
 | 2026-12-11 | user review of the 4 C.3 questions + evidence re-verification (CRM list-configs, `core/src/entity-meta.ts:518` searchable-default, `sdk/src/nats/message-key-provider.ts` split-trust pattern, CRM entity classes) | ✅ TIC FULLY CLOSED — zero open decisions | census v1 derived from ratified CRM decisions (not an open choice); user's "always searchable because always rematerialized" model confirmed by evidence → ALL census fields `encrypted+hot`; DEK cache closed operation-scoped/no-TTL; bootstrap credential derived from D1 → platform-secret exception; kill-switch claim honestly corrected (revocation is not retroactive on RAM-resident hot plaintext) | commit+push, then M1 spec RED per workflow |
+| 2026-12-12 | user ARCH directive + empirical census of existing crypto fabric pieces (`sdk/src/nats/message-envelope.ts` AES-256-GCM AEAD in production, `message-key-provider.ts` generation rotation+self-heal, `secrets/secret-vault.ts`, CRM consents seal) | ✅ directive ledgered — C.1.9 | "parte di cose già esistono e funzionano, vanno rese ARCH per tutti: decoratori, metadata, autowire" — M1 generalizza i meccanismi fabric provati in produzione in un servizio ARCH sdk consumato per autowire; mai crypto bespoke parallela; differenza trust model ledgerata (fleet-wide dual-control vs per-subject KMS-wrapped) | M1 explanation to user, poi spec RED persistente |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-11 / created same day
 
@@ -120,7 +121,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC — census crypto assets esistenti + doc deep-dive obbligatorio (dal entity-meta/write-path/read-path, be RBAC grammar, schema-diff patch-gen, docker PG tmpfs) | ✅ done | 2026-12-11 | receipts doc:line sopra + probe ledgerati: PG tmpfs, RBAC shape, DAL insertion points, Vault transit smoke |
 | 2 | TIC — chiudere le 6 open decisions con l'utente (sezione sotto) | ✅ done | 2026-12-11 | TUTTE chiuse: D1 sub-decisions (cache/credential/down-behavior) in C.2, D5 census+tier in C.3 — tre su quattro erano derivabili da decisioni già ratificate; la review utente le ha risolte con evidence |
-| 3 | M1 — envelope crypto core: DEK/KEK machinery, `crypto_keys` table+patch, key cache in-memory, self-describing format `enc:v1:<subject>:<b64>`, `[[erased]]` sentinel render | ⏳ not done | — | casa: sdk o be — decisione D1 |
+| 3 | M1 — envelope crypto core: DEK/KEK machinery, `crypto_keys` table+patch, key cache in-memory, self-describing format `enc:v1:<subject>:<b64>`, `[[erased]]` sentinel render | ⏳ not done | — | casa chiusa C.1: port types in dal-pg, impl in sdk — GENERALIZZA i meccanismi fabric esistenti (C.1.9), mai crypto bespoke |
 | 4 | M2 — entity-meta `pii` tier declaration su MetaColumn + census builder + schema-diff generazione patch ext/hot tables | ⏳ not done | — | vertical split canon |
 | 5 | M3 — DAL write-path routing: ciphertext→ext, plaintext→hot dual-write in un flow; strip/403 write su campi non granted | ⏳ not done | — | |
 | 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ⏳ not done | — | cost isolation è il trick performance |
@@ -236,6 +237,34 @@ e verificati. Se una di queste sembra sbagliata, va contestata PRIMA del TOC.
    served meta. Decorator/enrichment non crea colonne automaticamente:
    ext/hot tables sono generate come physical schema artifacts dal migration
    diff/vertical builder, non colonne fantasma sulla base table.
+9. **DIRETTIVA UTENTE 2026-12-12 — riuso ARCH del patrimonio esistente, mai
+   crypto bespoke parallela** — "parte di cose già esistono nel CRM e
+   funzionano, vanno rese ARCH per tutti: decoratori, metadata, autowire".
+   Census empirico dei pezzi GIÀ in produzione (verificato, mai ricostruire):
+   - `sdk/src/nats/message-envelope.ts` — AEAD **AES-256-GCM** seal/open già
+     in produzione su tutto il fabric NATS: wire format con generation,
+     tamper rejected al plumbing layer, "a ciphertext that decrypts was
+     necessarily produced by a key holder". È la STESSA famiglia di primitive
+     che FLE serve — la forma crypto di M1 riusa questo pattern, non inventa.
+   - `sdk/src/nats/message-key-provider.ts` — derivazione chiavi per
+     generation con **rotation backward-compatible** e reactive self-heal
+     cache debounced: il pattern generation/rotation/cache esiste già.
+     Il dual-control split-trust (partA compile-time + parte_B in PG) è il
+     precedente architetturale citato nella chiusura bootstrap-credential.
+   - `sdk/src/secrets/secret-vault.ts` — vault table con generations, reader
+     port iniettabile: precedente di tabella chiavi governed in PG.
+   - CRM `customer_consents` — seal server-side su write: precedente di
+     trasformazione crypto applicata nel write-path di un servizio verticale.
+   - CRM intero — la prova vivente della forma ARCH dichiarativa: decoratori
+     `@Entity/@Column/@Key/@Cached` + `withColumnConstraints` + derivation
+     meta. FLE entra in QUELLA forma: il campo si dichiara `pii` una volta e
+     tutto il resto (routing, schema, meta, masking) deriva — nessun wiring
+     manuale per-entity nei consumer.
+   Conseguenza su M1: il crypto core GENERALIZZA i meccanismi sopra in un
+   servizio ARCH (`sdk`) consumato per autowire; la differenza funzionale è
+   il trust model — NATS usa chiavi fleet-wide dual-control simmetriche, FLE
+   usa DEK per-subject wrapped da KMS esterno (D1). Stessa disciplina di
+   generations/rotation/self-heal, diverso custody anchor.
 
 ### C.2 — TIC KMS closure + costo onesto
 
