@@ -576,3 +576,12 @@ Terminal/schema-demo + agentic/IDE split + architecture/infra/RAG → input pers
 - Findings F-SOC1..6 + M-SOC1..2 ledgerati sopra — ratificati in direzione, da eseguire ×6 lingue.
 - Domande aperte residue per il ritorno: (1) enrichment GDPR nella stessa wave o separato — utente incline a insieme ("security e gdpr messi insieme"); (2) quote inventate persona — decisione trasversale F5-trust ancora non presa; (3) placement finale claim field-security (home vs soc-team vs entrambi) — utente delega "vedi tu" con vincolo leggibilità-neighborhood.
 - Metodo obbligatorio al ritorno: spec RED end-user prima del copy ×6, prova del 9 browser reale, mai copy non verificato.
+
+### Cross-reference aggiornamento (2026-12-11 — preparazione sessione vergine FLE)
+
+- **Il piano FLE è `feature-field-security-fle.md`** — una sessione DEDICATA lo esegue (questa sessione resta website/astro e non lo tocca).
+- **La compliance ammunition verificata (GDPR art. per art., NIS2 21(2)(h/i/j/c) + ENISA 2025, ISO 27001:2022 A.8.24/8.11/8.10/8.12/8.13, OWASP A02:2021, NIST 800-57/88/63B, angoli SEC-OPS e DPO) vive nella Part F di quel piano** — è la fonte canonica per il copy della wave al ritorno. Mai ricercare di nuovo, mai citare a memoria: citare da lì.
+- **Decisioni ratificate**: D1 = KMS subito (spiegazione operativa in Part G del piano FLE); D6 = il claim field-security si pubblica SOLO al ritorno di questa wave, dopo la prova end-to-end M8/M10 — la mezza verità diventa verità prima che il sito la dica.
+- **Draft verbatim utente del claim** è preservato nel piano FLE — al ritorno si sistema la prosa senza perdere nessun concetto.
+- **Nota trasversale emersa**: l'incoerenza OWASP ASVS dell'audit soc-team trova la risposta onesta nella mappatura OWASP A02:2021 del piano FLE (Top 10 + controllo specifico, mai "ASVS L2" inventato).
+- **Narrativa completa GDPR da unire al ritorno**: frozen attribution (già shipped) + retention auto-enforced (già shipped) + FLE + crypto-shredding (in costruzione) = "la protezione è proprietà strutturale del dato, non promessa operativa". Quattro pezzi, una storia.

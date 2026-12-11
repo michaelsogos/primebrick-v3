@@ -125,14 +125,14 @@ lo TRASCRIVE in TOC. Fonti normative in ordine:
 
 ## Part C — Open decisions (utente decide — MAI indovinare)
 
-| # | decisione | opzioni | raccomandazione |
-|---|-----------|---------|-----------------|
-| D1 | KEK v1 storage | (a) env service secret pragmatico, interfaccia KMS-ready · (b) KMS/HSM integrato subito | (a) — la forma a interfaccia lascia KMS come drop-in; il piano canon già dice "KMS/HSM/service secret" |
-| D2 | RAM tablespace in dev | PG gira in docker (be AGENTS.md) → `/dev/shm` esiste NEL CONTAINER anche su Windows host — verificare empiricamente in TIC; fallback documentato per PG nativi | docker tmpfs se la probe lo conferma |
-| D3 | permission namespace shape field-level | es. `<domain>.<entity>.field.<col>.read` dentro la closed grammar esistente — verificare la grammatica in TIC e proporre UNA forma | dipende dalla grammatica — TIC |
+| # | decisione | opzioni | esito |
+|---|-----------|---------|-------|
+| D1 | KEK v1 storage | ~~(a) env service secret~~ · **(b) KMS integrato subito** | ✅ **RATIFICATO (b) — KMS subito, utente 2026-12-11** — vedi Part G per il significato operativo completo |
+| D2 | RAM tablespace in dev | PG gira in docker (be AGENTS.md) → `/dev/shm` esiste NEL CONTAINER anche su Windows host — verificare empiricamente in TIC; fallback documentato per PG nativi | TIC probe — docker tmpfs se confermato |
+| D3 | permission namespace shape field-level | es. `<domain>.<entity>.field.<col>.read` dentro la closed grammar esistente — verificare la grammatica in TIC e proporre UNA forma | TIC — dipende dalla grammatica |
 | D4 | primo consumer oltre customers | solo customers in v1 vs customers+contacts | customers solo — blast radius minimo, census canon già pronto |
-| D5 | tier iniziale per colonna | il census CRM suggerisce email/tax_code — `encrypted` vs `encrypted+hot` per ciascuna | hot solo dove la UX cerca davvero frammenti (email sì, tax_code forse) — decidere col census |
-| D6 | copy website pubblicata solo dopo M10? | (a) sì — mezza verità diventa verità prima della pubblicazione · (b) pubblicare subito perché "tra 2 giorni è su" | (a) — coerente con "solo verità consolidate" ratificato nella stessa conversazione |
+| D5 | tier iniziale per colonna | il census CRM suggerisce email/tax_code — `encrypted` vs `encrypted+hot` per ciascuna | hot solo dove la UX cerca davvero frammenti — decidere col census in TIC |
+| D6 | copy website pubblicata solo dopo M10? | ~~(b) pubblicare subito~~ | ✅ **RATIFICATO (a) — pubblicazione al ritorno della wave, dopo la prova** (utente: "D6 - ok al ritorno", 2026-12-11) |
 
 ## Part D — Rischi e honest-costs già noti (dal canon — non riscoprire)
 
@@ -159,6 +159,196 @@ lo TRASCRIVE in TOC. Fonti normative in ordine:
 - Lezione permanente dalla wave website: mai testare il meccanismo al posto
   del risultato — la spec finale interroga PG e HTTP come farebbe un attacker
   e un auditor, non il DOM.
+
+---
+
+## Part F — Compliance ammunition (VERIFICATA 2026-12-11 — mai citare a memoria)
+
+Ogni riferimento sotto è stato verificato su fonte primaria o autorevole in
+questa sessione. Questa è la munizione per: il copy website (wave al ritorno),
+la user-guide GDPR (M10), il dev-guide FLE (M10), e le risposte a SOC lead /
+DPO / auditor. **Perché questa feature è forte: nessuna piattaforma della sua
+classe copre questa intersezione — security e GDPR non sono due storie, sono
+la stessa storia.**
+
+### F.1 GDPR — la mappatura articolo per articolo
+
+| riferimento | cosa dice | come FLE lo copre |
+|---|---|---|
+| **Art. 32(1)(a)** | "pseudonymisation and **encryption** of personal data" è la PRIMA misura tecnica esplicitamente nominata per la sicurezza del trattamento | FLE è encryption at rest field-level — la forma più granulare possibile della misura che il legislatore nomina per prima |
+| **Art. 34(3)(a)** — il killer legale | la notifica agli interessati dopo un data breach **NON è richiesta** se i dati erano "resi inintellegibili" (es. cifrati) per chi non è autorizzato | backup/database esfiltrato = ciphertext → il breach del backup può non richiedere la notifica agli interessati. Per un DPO questo cambia la vita: la superficie di rischio reputazionale si riduce strutturalmente |
+| **Art. 25 — privacy by design/by default** | protezione dati "fin dalla progettazione" e "per impostazione predefinita" | il tier `pii` è dichiarato nel metadata dell'entity — la protezione è una proprietà strutturale del modello dati, non un add-on operativo: questa È la definizione di by-design |
+| **Art. 17 — diritto all'oblio: il paradosso dei backup RISOLTO** | l'interessato ha diritto alla cancellazione — ma nessuno può fisicamente cancellare righe dentro backup già scritti | crypto-shredding (destroy DEK): ogni ciphertext del subject — live rows, backup, repliche, log — diventa permanentemente illeggibile senza toccare nulla. È l'unica risposta ingegneristica nota al paradosso backup-vs-oblio |
+| **Art. 5(1)(f)** — integrità e riservatezza | principio fondante | encryption + RBAC-gated decrypt |
+| **Art. 5(1)(c)/(e)** — minimizzazione e limitazione della conservazione | principi | plaintext non esiste a rest: anche la conservazione "involontaria" (backup, snapshot, WAL) non conserva plaintext |
+| **Art. 35 — DPIA** | valutazione d'impatto per trattamenti ad alto rischio | FLE è evidenza documentabile di misure state-of-the-art nella DPIA del cliente |
+| **Recital 83** | encryption nominata esplicitamente come misura di mitigazione del rischio | — |
+| **CGUE C-484/24 + art. 2220 c.c.** | base giuridica della frozen attribution (già verificata, canon in `gdpr-lifecycle-future-plan.md` + `website-landing-value-props.md:58-126`) | la storia GDPR completa = frozen attribution + retention auto-enforced + FLE/crypto-shredding — tre pezzi della STESSA narrativa, unirli nel copy al ritorno |
+
+### F.2 NIS2 — verificato su eur-lex (CELEX:32022L2555) 2026-12-11
+
+| riferimento | cosa dice | come FLE lo copre |
+|---|---|---|
+| **Art. 21(2)(h)** | "policies and procedures regarding the use of **cryptography** and, where appropriate, **encryption**" | FLE è l'implementazione: non una policy di carta ma enforcement strutturale |
+| **Art. 21(2)(i)** | "human resources security, **access control** policies and asset management" | il gate RBAC field-level è access control alla granularità massima possibile |
+| **Art. 21(2)(j)** | MFA | step-up MFA obbligatorio sull'operazione `anonymize` (già ratificato nel canon) — e lo step-up auth è già shipped nel prodotto |
+| **Art. 21(2)(c)** | "business continuity, such as **backup management**" | la storia backup-ciphertext è compliance rilevante, non solo security |
+| **Implementing Regulation (EU) 2024/2690 + ENISA Technical Implementation Guidance (giugno 2025), capitolo 9 CRYPTOGRAPHY** | per 21(2)(h) le entità DEVONO avere policy su: tipo/strength crypto, algoritmi approvati, **key management completo: generazione, storage, distribuzione, rotazione, distruzione** | il ciclo DEK/KEK + vault rotation + key destruction già progettato mappa 1:1 sull'evidence list ENISA — la compliance report dello scanner può citarlo file:line |
+
+### F.3 ISO 27001:2022 Annex A — verificato su ISO/IEC 27002:2022 2026-12-11
+
+| controllo | cosa copre | come FLE lo copre |
+|---|---|---|
+| **A.8.24 Use of cryptography** | regole d'uso della crittografia incluse le chiavi | envelope encryption documentata, key lifecycle, algoritmi fissi (AES-256-GCM) |
+| **A.8.11 Data masking** — controllo NUOVO nel 2022 | masking dei dati sensibili in accordo alle policy di access control | il wire contract masked/absent del field-security guard è *esattamente* questo controllo — e gli auditor 2022+ lo cercano perché è nuovo |
+| **A.8.10 Information deletion** — NUOVO 2022 | cancellazione sicura; la guidance ISO nomina esplicitamente la **cryptographic erasure** tra i metodi | crypto-shredding = cryptographic erasure per definizione |
+| **A.8.12 Data leakage prevention** — NUOVO 2022 | prevenzione della fuga di dati | plaintext mai su disk, mai nei backup, mai nel payload se non granted |
+| **A.8.13 Information backup** | protezione dei backup | backup = ciphertext-only |
+| **A.5.15 / A.8.2 / A.8.3** | access control / privileged access / information access restriction | RBAC field-level gate + dedicated PG role per il hot tablespace |
+| **A.8.15 / A.8.16** | logging / monitoring | anonymize audit trail con step-up — synergia con l'audit partitioning già shipped |
+
+Nota: tre dei controlli coperti (A.8.10, A.8.11, A.8.12) sono **nuovi nel 2022** —
+gli auditor li testano attivamente perché le organizzazioni non li hanno ancora
+maturati. Questo è vendibile: "copriamo i controlli che gli altri non sanno
+ancora implementare".
+
+### F.4 OWASP + NIST
+
+| riferimento | pertinenza |
+|---|---|
+| **OWASP Top 10 A02:2021 — Cryptographic Failures** | dati sensibili at-rest non cifrati sono IL failure canonico della categoria; FLE lo chiude a granularità di campo. NOTA TRASVERSALE: risponde anche all'incoerenza ASVS trovata nell'audit soc-team — la wave al ritorno usa questa mappatura onesta (Top 10 + controllo specifico), mai "ASVS L2" inventato |
+| **NIST SP 800-57** — key management | già canon nel design (cited in crm plan:385-406) |
+| **NIST SP 800-88 Rev.1 — Guidelines for Media Sanitization** | la sanitizzazione crittografica (cryptographic erase) è un metodo riconosciuto — crypto-shredding è la sua forma applicativa |
+| **NIST SP 800-63B** | step-up auth su anonymize (già shipped, già claimato) |
+
+### F.5 SEC OPS angle — la lettura da operations
+
+- **Breach impact reduction**: exfiltrare il backup o il volume PG = ciphertext. Il costo dell'incidente crolla (e con esso l'obbligo di notifica, vedi Art. 34(3)(a)).
+- **Insider threat**: il DBA con SELECT sul hot tablespace legge plaintext — mitigato da dedicated PG role; finestra documentata onestamente (mai nascosta — la trasparenza è parte della credibilità).
+- **Separation of duties**: KEK fuori dal DB (KMS), DEK wrapped nel DB, hot tablespace ruolo dedicato — nessun singolo attore/compromissione espone tutto.
+- **Forward secrecy esteso ai dati at rest**: il vault fabric già ruota+distrugge chiavi (shipped) — la stessa disciplina arriva sul dato.
+- **Tamper evidence**: anonymize è audit-trailed + step-up gated — l'operazione più distruttiva è la più controllata.
+
+### F.6 DPO angle — la lettura da privacy office
+
+- Il paradosso backup-vs-oblio è IL problema classico che un DPO non sa risolvere: crypto-shredding è la prima risposta ingegneristica completa che può mettere in una DPIA.
+- La storia "privacy-positive engineering" completa diventa: frozen attribution (audit senza sorveglianza) + retention auto-enforced + FLE + crypto-shredding — quattro pezzi, una narrativa sola: *la protezione è proprietà strutturale del dato, non promessa operativa*.
+- Il claim utente verbatim è la sintesi corretta: "doesn't care just SECURITY but EVEN GDPR" — esattamente questa intersezione.
+
+---
+
+## Part G — D1 KMS-subito: significato operativo (spiegazione ratificata 2026-12-11)
+
+**Cosa significa "KMS subito"** — la risposta data all'utente in chat, conservata
+qui perché è il contratto di comprensione:
+
+Envelope encryption = due livelli di chiavi. Le **DEK** (data encryption keys,
+una per data subject) cifrano i dati; il **KEK** (key encryption key) cifra le
+DEK. Le DEK wrapped vivono nel DB (`crypto_keys` table) — tanto sono inutili
+senza il KEK. Il punto critico è **dove vive il KEK**:
+
+- **Opzione env-secret (scartata)**: il KEK è una stringa in una variabile
+  d'ambiente/deploy secret. Problema onesto: chi copia il backup E il file di
+  configurazione ha tutto. Il master key è "in giro" nel sistema.
+- **KMS subito (ratificato)**: il KEK **non esiste mai nell'applicazione** —
+  vive dentro un servizio di key management esterno (HashiCorp Vault transit
+  engine, o cloud KMS: AWS KMS / Azure Key Vault / GCP Cloud KMS). L'app fa
+  solo chiamate API `wrap`/`unwrap`: il materiale del master key non transita
+  mai, non è in env, non è nei config, non è nei backup, non è in memory oltre
+  la singola operazione. Ruotare il KEK = operazione KMS-side. Revocare
+  l'accesso = kill switch istantaneo di tutta la encryption chain.
+
+**Cosa andremo a fare** (TIC task 1-2 lo verifica e chiude, poi M1 implementa):
+
+1. **Interfaccia `KmsProvider`** (wrap/unwrap/rotate) nel codice — mai chiamate
+   dirette a un vendor specifico, l'astrazione è il contratto.
+2. **Primo provider reale**: HashiCorp Vault transit engine — è lo standard
+   self-hosted (coerente con Primebrick self-hosted per i clienti); i cloud KMS
+   diventano adapter futuri drop-in. Sub-decisione da verificare in TIC:
+   costo operativo del dependency (docker-compose dev + deploy prod) —
+   l'utente ha scelto KMS subito accettando questa complessità, la TIC
+   quantifica onestamente il costo e lo ledgera.
+3. **Dev story**: Vault in docker-compose dev (dev-mode ephemeral va bene SOLO
+   in dev — mai in prod; documented honestly).
+4. **KEK custody chain documentata nella user-guide** (M10) — senza questa la
+   promessa "backups stay ciphertext" sarebbe la prossima fabrication: il
+   backup è ciphertext solo se il KEK non viaggia col backup.
+
+**Sub-decisioni aperte che la TIC deve chiudere (evidence, poi utente se serve)**:
+- Vault dev-mode vs server-mode nel compose dev.
+- Failover/degraded behavior: cosa succede al read-path se il KMS è down
+  (cache DEK in-memory con TTL? circuit breaker? deny? — la risposta ha
+  implicazioni security vs availability da pesare onestamente).
+- Multi-tenancy della chiave: un KEK per deployment vs per-tenant.
+
+---
+
+## Part H — COLD-START per la sessione vergine (leggere SOLO questo per ripartire)
+
+> La sessione che esegue questo piano è dedicata alla feature — la sessione
+> website/astro resta separata e non va toccata. Questo blocco è
+> l'orientamento completo: leggerlo per primo, sempre.
+
+### H.1 Stato del mondo verificato (2026-12-11 — non ri-verificare)
+
+- **Design canon COMPLETO e ratificato**: `crm-customer-model-local-address.md`
+  linee 289-356 (storage/tiers/RAM-cache) + 385-406 (envelope/crypto-shredding)
+  + 367-374 (vocabolario tre-layer) + 357-365 (docs commitments). **Non
+  riprogettare — trascrivere.**
+- **Implementazione attuale = ZERO** (census fatto, evidence nel verification
+  ledger sopra). Tutto da costruire.
+- **Decisioni ratificate**: D1=KMS subito (Part G), D6=copy al ritorno.
+  Aperte: D2/D3/D5 da chiudere in TIC con evidence (probe obbligatori),
+  D4=customers solo.
+- **Il piano CRM resta aperto per i suoi altri step** — questo piano assorbe
+  SOLO gli step 8/9/10; alla fine ledgerare là la copertura (mai duplicare).
+- **Wave website sospesa** in `feature-website-content-review.md` sezione
+  "🔴 WAVE 2 SOSPESA" — il RETURN-TO REMINDER in testa a questo piano è il
+  contratto di ritorno.
+
+### H.2 Repo coinvolti e vincoli operativi
+
+| repo | perché | vincoli |
+|---|---|---|
+| `primebrick-dal-v3` | entity-meta `pii` tier, write-path routing, read-path decrypt, query-plan hot joins, schema-diff patch ext/hot | docs `docs/ai/*` canon — leggerle prima di toccare |
+| `primebrick-be-v3` | crypto services, KMS provider, guard pre-response, anonymize endpoint, RBAC namespaces | AGENTS.md §RBAC closed grammar, config_entries standard |
+| `primebrick-v3-sdk` | possibile casa del crypto core condiviso (decisione TIC) | architectural invariants in AGENTS.md — non indebolire |
+| `primebrick-fe-v3` | masked cells, locked editors, `x_field_secured` rendering (M9 — ultimo) | FE non decifra MAI — tutto precotto dal BE |
+| `primebrick-us-v3` | event payloads stripping masked fields (superficie B2 del design) | — |
+
+### H.3 Regole che la sessione vergine NON deve violare
+
+1. **Dev server MAI uccisi/riavviati** — be:3001, fe:5173, us:3003-3007 sono
+   degli utente; si riusano via HMR. Leggere `docs/ai/dev-server.md` del repo
+   toccato prima di qualunque cosa.
+2. **Sessioni parallele attive su altri repo** (sdk licensing, arch-polyglot,
+   questa stessa sessione website) — mai toccare file fuori scope; file
+   untracked altrui MAI staggiati.
+3. **Wrapper operativo obbligatorio** (l'utente lo incolla a ogni turno):
+   receipts → spec RED end-user → implementazione → GREEN in sessione →
+   prova del 9 sullo stack reale → ledger+commit+push. **Lezione permanente:
+   la prova del 9 è ciò che vede l'utente/attacker/auditor (pg_dump ispezionato
+   a mano, HTTP reale), MAI proxy di meccanismo.**
+4. **Git flow per-repo**: leggere `.devin/rules/gitflow.md` / `docs/gitflow.md`
+   del repo prima di qualunque operazione git; commit trailer obbligatorio.
+5. **PG gira in docker** (be AGENTS.md §Postgres) — la probe D2 su `/dev/shm`
+   va fatta DENTRO il container, non sull'host Windows.
+6. **Domande aperte → l'utente decide, mai indovinare. Anomalia → STOP → report.**
+7. **Piani lifecycle**: questo piano è il ledger of record — aggiornare la
+   task table a ogni sessione; mai archiviare con drift irrisolto.
+
+### H.4 Prime azioni della sessione vergine (in ordine)
+
+1. Leggere questo piano per intero + il design canon citato (crm plan sezioni).
+2. Riempire i DOC RECEIPTS con i doc:line dei repo toccati (TIC task 1):
+   `dal-v3/docs/ai/*` (entity-meta, write-path, schema-diff), `be-v3/docs/ai/*`
+   (RBAC permission grammar, controller-boundary), `sdk/docs/ai/*`.
+3. Probe empirici TIC: (a) `/dev/shm` dentro il container PG; (b) permission
+   grammar esistente → forma namespace field-level; (c) punto esatto del
+   write/read path DAL dove il routing si innesta; (d) Vault docker dev-mode
+   smoke test.
+4. Portare le evidence all'utente per chiudere D2/D3/D5 se non auto-evidenti.
+5. Poi spec RED di M1 → si parte.
 
 ---
 
