@@ -706,3 +706,14 @@ Direzione: spine A zero-generation confermata + merge contenuti B (MCP/assistant
 | sdk/telemetry/otel.ts | OTel wiring esiste (traces end-to-end già verificati in wave soc-team) |
 
 Design v2: cards 10 (merge), NUOVA sezione "How it's wired" — due chain numerate (agent chain 5 step + event chain 5 step) + strip "details that compound" con figate vere. Shell estesa con sezione opzionale (dev-b/dev-c non la renderizzano — restano reference). FAQ +1 assistant RAG.
+
+### TOC execution outcome — developer dev-a v2 HOW layer COMPLETATA (2026-12-11)
+
+Wrapper 6/6. RED onesto (5 nuovi test HOW fallivano su contenuto assente) → implementazione → GREEN spec **12/12** in sessione → prova del 9 visiva: sezione wired renderizzata correttamente (screenshot temp/proof9-deva2-wired.png ispezionato).
+
+- **dev-a v2**: cards 8→10 (merge B: agents-wired-real HOW completo + events card NUOVA; merge C: license no-per-seat nel card MIT + deploy-docker card). Nuova sezione **"How it's wired — the mechanism, not the marketing"**: due chain numerate 5-step (agent chain: connect→authenticate→discover→permissions→trail; event chain: write→emit→match→map→dispatch) + strip "details that compound" con 6 figate verificate (uuidv7 PG-side, audit delta jsonb field-level, frozen attribution, timezone-proof branded dates, retention partitions, OTel e2e). FAQ +1 assistant RAG citations.
+- **Field security FUORI dalla pagina, spec-pinnato** — D6 ratificata: publish solo dopo prova implementazione FLE. Test dedicato nel contratto: `/field.security|crypto-shredding|envelope encryption/i` deve essere assente. Se mai qualcuno la aggiunge prima della prova, la spec fallisce.
+- **Lezione probe**: `toContainText` case-sensitive — pin di concetti sentence-initial vanno case-insensitive. Fix onesto, concetto invariato.
+- dev-b/dev-c restano committed come reference narrative — non eliminate, mai perdere.
+
+**PROSSIMO PASSO**: l'utente rivede dev-a v2 (`/en|it/preview/dev-a/`). Se ratifica → rewrite canonico ×6 in developer.ts (traduzioni de/es/pt/fr), spec finale ×6, inventory/persona baseline rigenerate, commit. Eventuali modifiche copy prima.
