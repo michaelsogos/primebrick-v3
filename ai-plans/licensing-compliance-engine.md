@@ -1551,3 +1551,94 @@ L'operatore apre la surface moduli/registro nel FE reale e **vede lo stato licen
 |---|---|---|
 | restart brief J5 scritto | ✅ | questa sezione |
 | TIC J5 (4+1 verifiche) | ⏳ | sessione fresca |
+
+---
+
+## TURN J5 — FE surface TIC (2026-12-11 — restart brief consumed; PROCEED direction from user: “devi ripartire”)
+
+### DOC RECEIPTS J5 — fresh reads before any implementation
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:127-150` | every checkable question must be closed in TIC with evidence; TOC is transcription only; every TOC ends with persistent GREEN spec plus end-user proof on the real stack | the 4+1 restart-brief verifications are executed and ledgered here before any implementation; browser proof is mandatory at close |
+| `primebrick-fe-v3/docs/ai/workflow.md:153-176` | behavioral verification lands as final persistent specs in canonical locations, never throwaway probes; E2E docs are mandatory pre-reads | the J5 spec will be a committed persistent spec from first write, and E2E docs are receipted before writing/running it |
+| `primebrick-fe-v3/docs/ai/workflow.md:186-200` | the plan is the ledger of record; deviation is a STOP; ledger updated before turn end | this section is appended before implementation; final status/evidence lands here before commit |
+| `primebrick-fe-v3/docs/ai/workflow.md:207-227` | definitive tests only; empirical or nothing; no workarounds; anomalies STOP | licensing null/absence must be rendered honestly from evidence, never invented or hidden |
+| `primebrick-be-v3/docs/ai/workflow.md:127-150` | BE-side questions are closed empirically in TIC; end-user proof is HTTP/DB/browser-visible, not mechanism | the `/modules` wire shape and `licensing` passthrough are verified against real code/stack before UI design is pinned |
+| `primebrick-be-v3/docs/ai/data-model-conventions.md:11-20` | snake_case is identical DB→TS→wire→FE; no DTO renaming | FE typing consumes `licensing.self_license/deps_total/...` verbatim, with no rename layer |
+| `primebrick-fe-v3/docs/ai/data-model-conventions.md:11-27` | FE TS shapes mirror BE JSON exactly; no fallback defaults or read-path normalization | `licensing` remains optional/null exactly as delivered; absent data stays visibly absent |
+| `primebrick-fe-v3/docs/ai/enforcement-over-verification.md:7-24` | prefer construction/lint-time enforcement; tests are the second net | typing and closed panel/type registration make shape drift compile-visible; E2E is regression proof, not the primary gate |
+| `primebrick-fe-v3/docs/ai/sheets.md:219-231` | adding a panel requires extending `SheetPanelId`, `SheetPanelPropsMap`, component under panels, registry in `SheetHost`, open from click | if TIC pins a detail sheet, it follows the closed registry path instead of inventing a new surface |
+| `primebrick-fe-v3/docs/ai/sheets.md:233-248` | never mount local sheets, never invent panel layout, keep testids on interactive elements | J5 reuses the existing sheet anatomy/pattern and testid vocabulary |
+| `primebrick-fe-v3/docs/ai/e2e-testid-convention.md:23-37` | testids are kebab-case `<component-scope>-<element-purpose>`, unique per page, row disambiguation by stable data attrs | badge/detail interactions receive purpose-driven testids before the E2E spec uses them |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-38` | E2E is always headed and final persistent from first write | browser proof/spec never runs headless and never uses disposable probe specs |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:40-67` | reuse the shared Edge session/CDP; auth via `/api/v1/auth/me`; ephemeral E2E actors only | J5 browser verification follows the existing authenticated real-stack contract |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:78-99` | 5-second expectation budget; FE IPv6 localhost caveat; hydration gate before clicking | E2E assertions use bounded evidence waits and `localhost:5173`, never blind sleeps or `127.0.0.1` FE probes |
+| `primebrick-fe-v3/docs/ai/i18n.md:23-33` | all translations are BE-owned; FE fallback only `app.*`; never hardcode user-facing text | any new licensing UI chrome uses translation keys, with fallback only where legally in scope |
+| `primebrick-fe-v3/docs/ai/copy-tone-of-voice.md:14-29` | user-facing copy explains user benefit, avoids implementation jargon | badge/sheet copy speaks in licensing state terms understandable to operators, not payload/schema jargon |
+| `primebrick-fe-v3/docs/ai/dev-server.md:9-30` | agent owns server lifecycle, never kill user-started processes, stack must survive the turn | dev-stack processes are reused/restarted only via the governed detached script; no ephemeral shell-owned stack |
+| `primebrick-fe-v3/docs/ai/dev-server.md:40-51` | FE port 5173, BE 3001, detached start script | prova del 9 uses the real dev stack on canonical ports |
+| `primebrick-fe-v3/docs/gitflow.md:6-11` | every commit is pushed immediately | all modification commits in FE/workspace are pushed in the same turn |
+| `primebrick-fe-v3/docs/gitflow.md:34-45` | one open work branch; audit at session start/before touching repo | audits run for FE/BE/workspace before edits: all clean on `feature/nav-virtual-groups-red-specs` |
+| `primebrick-fe-v3/docs/gitflow.md:87-91` | no permission needed to commit on the existing feature branch | J5 uses the existing branch path-scoped; no new branch |
+| `primebrick-fe-v3/docs/gitflow.md:155-166` | agent commits carry the model trailer | commits use `Co-Authored-By: Devin [SWE-2.1 Max] ...` exactly |
+| `primebrick-fe-v3/docs/ai/commit-verification.md:8-33` | modification turns end in commit only after typecheck plus runtime verification; plan updated before commit | no close before svelte-check/typecheck, persistent spec GREEN, browser proof, ledger and pushes |
+
+### Gitflow/session-start audit evidence
+
+`bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in `primebrick-fe-v3`, `primebrick-be-v3`, and `primebrick-workspace` all report clean structure on `feature/nav-virtual-groups-red-specs`; no orphan/unexpected branch. This is audit evidence only — dirty foreign files remain excluded path-by-path later.
+
+### TIC checklist (restart-brief contract, in order)
+
+| # | verification | status | evidence |
+|---|---|---|---|
+| 1 | BE read path `/modules`/shape and licensing passthrough → FE `shellNav`/`ModuleInfo` | ✅ | closed in TIC findings below |
+| 2 | Existing Turn-9 licenses sheet UX/pattern | ✅ | closed with corrected fact: design-only, not implemented |
+| 3 | Badge surface decision from UX evidence; ambiguous readings → user decision | ✅ | closed: VersionsPanel row badge + existing service.record detail sheet |
+| 4 | Faithfulness of real ai vs emailsender manifest state derivation | ✅ | closed: LGPL sharp/libvips extra obligations in ai only |
+| 5 | BE `api`/`settings` self-declaration gap/scope decision evidence | ✅ | closed: artifacts exist, self-row ingestion gap ledgered as non-scope |
+
+### TIC findings closed — evidence ledger (2026-12-11, same session; corrected after full plan re-read)
+
+| # | verification | status | evidence |
+|---|---|---|---|
+| 1 | BE read path and licensing passthrough | ✅ closed | `/api/v1/modules` is nav/discovery and intentionally projects only nav/census fields, stripping `licensing` (`primebrick-be-v3/src/modules/system/module-discovery.service.ts:311-340`). The registry surface instead reads `GET /api/v1/system/services` → `SystemService.listServices()` pass-through (`system.service.ts:103-109`) → `ServiceRegistryService.findAll()`; FULL_PROJECTION already includes `licensing` (`service-registry.service.ts:32-35,60-87`). Single-record `GET /api/v1/system/services/:code` uses the same projection (`system.service.ts:111-122`). SSE snapshot sends the same list (`services-events.router.ts:41-48`) and register/heartbeat events re-read full rows (`service-lifecycle-subscriber.ts:460-514`). FE consumes this path verbatim in `fetchServices`/`fetchService` (`primebrick-fe-v3/src/lib/api.ts:419-430`) and `services-store.svelte.ts:17-66`; only the TS `ServiceInfo` type lacks `licensing` (`api-types.ts:160-189`). **No BE transport change needed.** |
+| 2 | Turn-9 licenses sheet precedent | ✅ closed with corrected fact | The Turn-9 surface is **design-only, not implemented**: case-insensitive grep for `license|licensing` in `primebrick-fe-v3/src` finds zero implementation; rows 13/14 of this plan are still ⏳. Only static artifacts exist under `primebrick-fe-v3/static/licensing/`. Therefore J5 cannot “reuse the Turn 9 implementation”; it reuses the already implemented service-registry detail machine instead: `service.record` is registered (`sheet-manager.svelte.ts:31,200-209`, `SheetHost.svelte:64`) and already opened as a stacked sheet from registry refs (`TableCell.svelte:503-504`). Turn 9 remains an independent residual task. |
+| 3 | Badge surface decision | ✅ closed by plan + user correction | PART J already says “versions panel / service registry” (`licensing-compliance-engine.md:971,994`). User correction in-session: there is only one place where everything is visible. That place is the VersionsPanel installed accordion: it renders every grouped registry row from `servicesState` (`VersionsPanel.svelte:249-363`). Decision: licensing badge on each VersionsPanel installed-module row; clicking the row opens the existing `service.record` sheet stacked; licensing detail/counts live in `ServiceRecordPanel`. No launcher/nav change and no `/api/v1/modules` projection change in J5. |
+| 4 | ai vs emailsender manifest faithfulness | ✅ closed | Real manifests: ai has 86 packages; 4 sharp/libvips packages carry extra obligations `source-direction`/`relinking-notice` (LGPL or Apache+LGPL) in addition to baseline `notice`/`license-text`. emailsender has 29 packages and only baseline obligations. `summarizeLicensingManifest` marks extra obligations as `compliant-with-obligations` (`primebrick-v3-sdk/src/service/licensing-summary.ts:51-75`). Therefore ai=`compliant-with-obligations` and emailsender=`compliant` are faithful, not a derivation bug. |
+| 5 | BE `api`/`settings` self-declaration | ✅ closed as gap/non-scope | Contrary to the restart-brief guess, BE artifacts already exist (`primebrick-be-v3/licensing-manifest.json`, `licensing-sbom.spdx.json`, `THIRD-PARTY-NOTICES.md`) and `generate:licenses` is wired in `package.json`. Live rows still show `api`/`settings` `licensing=null` because platform self-enrollment does not read/attach the manifest (`service-registry.service.ts:159-209`). Gap ledgered: BE self-row ingestion is out of J5 scope; J5 must render null honestly, never hide it. |
+
+Additional contract correction: the SDK union includes `violations` as a fifth state (`service-lifecycle-subjects.ts:60-64`), even though the current summarizer never emits it. FE typing/rendering must not crash or invent a label for it.
+
+### SPEC RED J5 — end-user contract pinned before implementation
+
+**End-user result:** in the real shell, the operator opens the Versions panel → Installed modules and sees a licensing badge for every service row. `ai` visibly reads as compliant-with-obligations, `emailsender` as compliant, and rows whose registry `licensing` is null visibly read as having no licensing data (never omitted, never rewritten as `undeclared`). Clicking a row opens the existing service registry detail sheet stacked over Versions; the detail shows state, self license, dependencies checked, dependencies with obligations, developer assertions, and license violations exactly as carried by the wire payload.
+
+**Implementation transcription (TOC, no further design):**
+1. FE type only: add `LicensingState`/`LicensingSummary` snake_case types and `licensing?: LicensingSummary | null` to `ServiceInfo` in `primebrick-fe-v3/src/lib/api-types.ts`; no rename/DTO layer.
+2. Add a small FE-host licensing presentation helper (host-shell-only, not a remote reusable component) mapping wire state/null to translation key + badge classes. `null` is `no_data`, distinct from `undeclared`; unknown future states degrade visibly to neutral `no_data` only if absent, otherwise render the raw state text rather than crashing.
+3. VersionsPanel installed rows become semantic buttons (`type="button"`, keyboard-accessible by construction) with `data-testid="versions-installed-module-item"` and `data-service-code={code}`; click opens `openSheet('service.record', { code }, { stack: true })`. Row shows a compact licensing badge with `data-testid="versions-installed-licensing-badge"`. Existing status/count badges remain unchanged.
+4. ServiceRecordPanel adds a Licensing section in the existing service info/detail anatomy, reusing SheetPanelLayout and Badge patterns. Testids: `service-record-licensing`, `service-record-licensing-state`, `service-record-licensing-self-license`, `service-record-licensing-deps-total`, `service-record-licensing-obligations`, `service-record-licensing-asserted`, `service-record-licensing-violations`.
+5. i18n keys are `app.licensing.*` because this is shell chrome like `app.health.*`; BE owns all translations in `public.translations` and FE fallback gets English-only copies per `docs/ai/i18n.md:23-33,61-69`. Keys: `app.licensing.title`, `app.licensing.self_license`, `app.licensing.deps_total`, `app.licensing.obligations_count`, `app.licensing.deps_asserted`, `app.licensing.deps_violations`, `app.licensing.no_data_detail`, `app.licensing.state.compliant`, `app.licensing.state.compliant_with_obligations`, `app.licensing.state.violations`, `app.licensing.state.undeclared`, `app.licensing.state.invalid_declaration`, `app.licensing.state.no_data`.
+6. Persistent E2E spec from first write: `primebrick-fe-v3/src/e2e/versions-panel-licensing.spec.ts`; headed real browser, ephemeral actor via `loginAsTestAdmin`, 5-second evidence budget. It pins en-GB, opens Versions → Installed, reads the real `/api/v1/system/services` wire only to select the expected live fixtures, asserts ai/emailsender badge state and at least one live null row's honest no-data badge, then opens ai detail and asserts MIT/86/86/0/0, and emailsender detail MIT/29/29/0/0.
+7. Prova del 9 after GREEN: real browser screenshot/evidence on dev stack showing ai and emailsender badges plus detail counts; DB/wire values are the same live values already censused.
+
+**Explicit non-goals J5:** no license-text accordion (Turn 9 residual), no `/api/v1/modules` projection change, no launcher/nav badge, no BE self-row manifest ingestion, no forced restart of crm/job/webhook.
+
+**Deviation/anomaly already corrected:** the restart-brief sentence claiming the Turn-9 sheet exists in FE was false; the governing plan rows 13/14 and the grep evidence win. This is recorded here rather than silently absorbed.
+
+### TOC/GREEN ledger J5 — implementation and end-user proof closed (2026-12-11)
+
+| item | status | evidence |
+|---|---|---|
+| FE wire typing | ✅ | `ServiceInfo` now carries `licensing?: LicensingSummary \| null` verbatim in snake_case; no DTO/rename layer (`primebrick-fe-v3/src/lib/api-types.ts`). |
+| Badge/list surface | ✅ | VersionsPanel → Installed modules rows expose `versions-installed-licensing-badge`; `ai` renders `Compliant with obligations`, `emailsender` renders `Compliant`, null rows render `No licensing data`. Rows open the already registered `service.record` sheet stacked. |
+| Detail surface | ✅ | `ServiceRecordPanel` exposes `service-record-licensing` with state, self license, dependencies checked, packages with obligations, developer assertions, violations; null licensing renders explicit no-data copy. |
+| i18n BE ownership | ✅ | two signed immutable seed patches applied locally: `20270103100000_i18n_licensing_service_state.sql` and `20270103110000_i18n_licensing_state_label.sql`; live DB count `98` rows = 14 keys × 7 languages. FE fallback contains English-only `app.licensing.*` copies. |
+| Persistent spec RED→GREEN | ✅ | `primebrick-fe-v3/src/e2e/versions-panel-licensing.spec.ts`; final run `1 passed (14.9s)` on real dev stack, headed Chromium project, ephemeral actor. It asserts ai MIT/86/86/0/0 and emailsender MIT/29/29/0/0 plus honest null-row no-data badge. |
+| Prova del 9 visual evidence | ✅ | screenshot artifact `primebrick-fe-v3/test-results/versions-panel-licensing-v-ad40e--and-registry-detail-counts-chromium/versions-panel-licensing-badges.png`; real shell screenshot shows `AI Assistants Manager` = `Compliant with obligations`, `Communication Sender` = `Compliant`, `CRM`/`Webhook`/`API Gateway` = `No licensing data` honestly. |
+| Typecheck/build gates | ✅ | `pnpm check` in `primebrick-fe-v3`: svelte-check 0 errors/0 warnings, node tsconfig green, check-stringify clean [typed, 296 files], e2e wait-budget clean [120 spec files]. Targeted eslint on all touched FE files: clean. |
+| Commits/pushes | ✅ | FE `0c60995d Expose service licensing state in versions panel` pushed; BE `657e0a7 Seed licensing state translations` pushed. Workspace plan commit follows in this same closeout. |
+| Residual/non-scope ledger | ✅ | BE `api` self-row ingestion remains a known gap outside J5; license-text/artifact-compliance UX rows 13/14 remain separate pending scope; `/api/v1/modules` discovery projection intentionally unchanged. |
+
+**J5 verdict: GREEN/closed.** The first runtime licensing state surface is live in the real shell, grounded in registry wire data and honest about absent declarations.
