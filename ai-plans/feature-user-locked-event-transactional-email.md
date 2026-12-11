@@ -601,7 +601,7 @@ Gli eventi semantici sono **dottrina ARCH di piattaforma** (introdotta 2026-11-1
 - ~~D-ARCH1~~ ✅ RATIFICATA 2026-12-11: USER_LOCKED è evento semantico arricchito alla sorgente; la catena raw `auth_events` è superata; la meccanica di emissione è la primitiva ARCH di `arch-semantic-domain-event-emission.md` (BLOCKER — strada 1 scelta dall'utente).
 - D-DED1: Redis onset-gate nel punto di emissione (raccomandato) — JH non ha dedupe business. ⏸️ CONGELATA (punto di emissione = eventi)
 - D-L2: lingua da `user_preferences.ui_locale` + fallback org-default. ⏸️ CONGELATA (arricchimento payload = emissione)
-- D-C1: support_email risolta da EmailSender config/render-time — raccomandato e ora bloccante. 🟢 ATTIVA — disgiunta dagli eventi, vertical EmailSender
+- ~~D-C1~~ ✅ RATIFICATA 2026-12-12: support_email (e future chiavi org-owned) risolta da EmailSender config a render-time; **nel merge il caller vince — la config è solo il default** (`{...config_defaults, ...request.variables}`). Scope verticale EmailSender: seed chiave config + merge a dispatch-time. Disgiunta dagli eventi — implementabile subito.
 - D-AUTHOR: identità/autore del trigger author-lane e ownership della riga trigger (user-made vs system-trigger materialized; attenzione: system row creata da `system:<caller>` non risolve come author). ⏸️ CONGELATA (trigger = reazione a evento)
 
 ## Census autonomi post-blocker (2026-12-11, evidenze — D-C1 e D-AUTHOR quasi chiusi)
