@@ -105,21 +105,28 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-11 | fresh read canonical `docs/ai/workflow.md` + sha256 cross-repo | workflow canonical re-aligned | be/dal/us/sdk/ui sha256 `ac963d59e9ccfa80857441607e4df5571d84f41e995dd5fbe07bce307be36edd`; fe differs (`97e32561ef3ff34d8559ad0a55afe3aa62c32aff37905b2c44a60289b580c8e3`) — re-read touched repo before TOC | top protocol updated; `RIPRENDERE` is not execution |
 | 2026-12-11 | `git status --short` + `gitflow audit` workspace/be/dal/sdk/fe/us/core | collision surface ledgered | all repos on `feature/nav-virtual-groups-red-specs`; dirty parallel-session files: workspace `ai-plans/ai-definitiva-cerebellum.md`; dal `docs/dev-guide/_extracted/api.json`; sdk `docs/dev-guide/_extracted/api.json`, `docs/dev-guide/api-reference.mdx`, untracked `src/cerebellum/`, `src/types/`; us job-handler generated docs + nav test; be/fe/core clean | path-scoped staging only; no branch op without user approval because one work branch is already open |
 | 2026-12-11 | read `crm-customer-model-local-address.md:289-457` + `field-security-design.md:1-88` + `primebrick-be-v3/AGENTS.md:347-459` | TIC doc anchor refreshed | canon FLE/tiers/crypto-shredding confirmed; B1 array model superseded by user namespace directive; RBAC grammar is `{scope}.{action}.{qualifier}` with singular snake_case multi-segment scopes | after `PROCEED`: complete TIC probes D2/D3/D5 + DAL insertion-point census |
+| 2026-12-11 | doc deep-dive dal/be/sdk (`docs/ai` + `docs/dev-guide` rows above) | TIC documentation census complete | governing constraints: DAL query builders are the only SQL growth path; entity metadata is closed/declarative; permissions are closed grammar; service ctx carries permissions; env vars are banned except DATABASE_URL; migrations are signed patches | probe phase started |
+| 2026-12-11 | docker probe inside `primebrick-postgres-18`: `df /dev/shm`, mount, write test, `CREATE TABLESPACE` on `/dev/shm/pb_fle_probe`, insert/select/drop | ✅ D2 empirical probe PASS | container PG 18.4; `/dev/shm` is tmpfs `rw,nosuid,nodev,noexec,size=64M`; writable; `primebrick` role is superuser; table row readable from `/dev/shm/pb_fle_probe`; probe table+tablespace dropped and directory removed | M5 must provision/mount `/dev/shm` deliberately; 64M default is too small for real hot data |
+| 2026-12-11 | static+probe validation of RBAC grammar (`sdk/src/auth/permissions.ts:495-525`, `be-v3/src/http/__tests__/rbac-convention.test.ts`) | ✅ D3 shape found inside existing grammar | `customer.field.display_name.read.single`, `crm.customer_contact.field.value.read.single`, `crm.local_address.field.street.read.single` all fit: scope `<entity>.field.<column>` + tail `read.single`; `<...>.read` and `<...>.reveal` do NOT fit | D3 closed below; wildcard family is `<entity>.field.*` |
+| 2026-12-11 | DAL write/read insertion census (`repository.ts`, `entity-service.ts`, `query-builder.ts`) | ✅ insertion points identified | reads funnel through `buildSelectQuery` + `hydrateEntityRows`; `renderProjection` defaults all persisted columns; writes funnel through `Repository.add/update` single-statement SQL + RETURNING; `EntityService` routes list/get/create/update through those funnels and is intentionally permission-free | detailed pseudo-design in Part C.1 |
+| 2026-12-11 | Vault smoke probe: ephemeral `hashicorp/vault:1.20.4` dev container, transit enable/key create/encrypt/decrypt/rotate/decrypt-old/encrypt-v2/tamper | ✅ KMS probe PASS | dev server unsealed; transit roundtrip OK; ciphertext versions `vault:v1`/`vault:v2`; old ciphertext decrypts after rotation; tampered ciphertext rejected 400; probe container stopped/removed | M1 can implement `VaultTransitKmsProvider`; prod/dev ops cost ledgered in Part C.2 |
+| 2026-12-11 | CRM customer-model census (`us-v3/crm/src/domain/entities/*.ts`) | ⚠️ canon/example mismatch discovered | `customers` has no `email`/`tax_code`; current personal-data candidates live across customer aggregate: `customers.display_name`, `customer_accounts.company_name`, `customer_contacts.value`, `local_addresses` street/city/postcode/etc.; `customer_consents.ip/user_agent` are separate sensitive candidates | D5 cannot be honestly closed without user product decision — question prepared in Part C.3 |
+| 2026-12-11 | TIC synthesis written into Part C.1/C.2/C.3 + H.1/H.4 refreshed | ✅ TIC analysis artifact complete | dependency split, per-schema `crypto_keys`, write/read insertion points, KMS scope/dev/prod behavior, bootstrap-credential conflict and user-only questions are now explicit in the plan | commit+push, then ask user only Part C.3 |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-11 / created same day
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC — census crypto assets esistenti + doc deep-dive obbligatorio (dal entity-meta/write-path/read-path, be RBAC grammar, schema-diff patch-gen, docker PG tmpfs) | ⏳ not done | — | receipts obbligatori doc:line |
-| 2 | TIC — chiudere le 6 open decisions con l'utente (sezione sotto) | ⏳ not done | — | mai indovinare |
+| 1 | TIC — census crypto assets esistenti + doc deep-dive obbligatorio (dal entity-meta/write-path/read-path, be RBAC grammar, schema-diff patch-gen, docker PG tmpfs) | ✅ done | 2026-12-11 | receipts doc:line sopra + probe ledgerati: PG tmpfs, RBAC shape, DAL insertion points, Vault transit smoke |
+| 2 | TIC — chiudere le 6 open decisions con l'utente (sezione sotto) | ⏳ partial | 2026-12-11 | D2/D3 chiuse con evidence; D1 sub-decisions parzialmente chiuse; D5 + KMS cache/availability richiedono decisione utente — mai indovinare |
 | 3 | M1 — envelope crypto core: DEK/KEK machinery, `crypto_keys` table+patch, key cache in-memory, self-describing format `enc:v1:<subject>:<b64>`, `[[erased]]` sentinel render | ⏳ not done | — | casa: sdk o be — decisione D1 |
 | 4 | M2 — entity-meta `pii` tier declaration su MetaColumn + census builder + schema-diff generazione patch ext/hot tables | ⏳ not done | — | vertical split canon |
 | 5 | M3 — DAL write-path routing: ciphertext→ext, plaintext→hot dual-write in un flow; strip/403 write su campi non granted | ⏳ not done | — | |
 | 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ⏳ not done | — | cost isolation è il trick performance |
-| 7 | M5 — RAM tablespace provisioning (tmpfs nel container PG docker) + boot rebuild da ciphertext + resilience derived-only + dedicated PG role | ⏳ not done | — | Windows dev: PG è in docker — verificare /dev/shm nel container in TIC |
-| 8 | M6 — field-security RBAC guard pre-response: permission namespace field-level nella closed grammar; masked/absent wire contract; `x_field_secured` in meta | ⏳ not done | — | direttiva utente: namespace, NON array separato |
+| 7 | M5 — RAM tablespace provisioning (tmpfs nel container PG docker) + boot rebuild da ciphertext + resilience derived-only + dedicated PG role | ⏳ not done | — | D2 probe PASS: `/dev/shm` works in docker PG; design must size/mount it deliberately (default 64M insufficient) |
+| 8 | M6 — field-security RBAC guard pre-response: permission namespace field-level nella closed grammar; masked/absent wire contract; `x_field_secured` in meta | ⏳ not done | — | D3 closed: `<entity_scope>.field.<column>.read.single`; direttiva utente: namespace, NON array separato |
 | 9 | M7 — anonymize op: step-up MFA + permission + audit, destroy DEK + DELETE hot rows immediato, `[[erased]]` ovunque incl. backup | ⏳ not done | — | NIST SP 800-57 cryptographic sanitization |
-| 10 | M8 — first consumer end-to-end: CRM customers pii columns (email/tax_code census dal plan CRM) + migration plaintext esistente | ⏳ not done | — | prova del 9 definitiva qui |
+| 10 | M8 — first consumer end-to-end: CRM customer-aggregate pii columns + migration plaintext esistente | ⏳ not done | — | prova del 9 definitiva qui; ATTENZIONE: `email`/`tax_code` canonici non esistono nel modello attuale — D5 decide il census reale |
 | 11 | M9 — FE contract: masked cells, locked editors, hint "insufficient field access" — un decorator condiviso, mai per-pagina | ⏳ not done | — | FE non decifra MAI — tutto precotto dal BE |
 | 12 | M10 — docs (dev-guide FLE+meccanica, user-guide GDPR explainer, honest limits) + **RETURN-TO website wave** + ledger CRM plan step 8/9/10 assorbiti | ⏳ not done | — | vedi RETURN-TO REMINDER in testa |
 
@@ -165,11 +172,135 @@ lo TRASCRIVE in TOC. Fonti normative in ordine:
 | # | decisione | opzioni | esito |
 |---|-----------|---------|-------|
 | D1 | KEK v1 storage | ~~(a) env service secret~~ · **(b) KMS integrato subito** | ✅ **RATIFICATO (b) — KMS subito, utente 2026-12-11** — vedi Part G per il significato operativo completo |
-| D2 | RAM tablespace in dev | PG gira in docker (be AGENTS.md) → `/dev/shm` esiste NEL CONTAINER anche su Windows host — verificare empiricamente in TIC; fallback documentato per PG nativi | TIC probe — docker tmpfs se confermato |
-| D3 | permission namespace shape field-level | es. `<domain>.<entity>.field.<col>.read` dentro la closed grammar esistente — verificare la grammatica in TIC e proporre UNA forma | TIC — dipende dalla grammatica |
-| D4 | primo consumer oltre customers | solo customers in v1 vs customers+contacts | customers solo — blast radius minimo, census canon già pronto |
-| D5 | tier iniziale per colonna | il census CRM suggerisce email/tax_code — `encrypted` vs `encrypted+hot` per ciascuna | hot solo dove la UX cerca davvero frammenti — decidere col census in TIC |
+| D2 | RAM tablespace in dev | PG gira in docker (be AGENTS.md) → `/dev/shm` esiste NEL CONTAINER anche su Windows host — verificare empiricamente in TIC; fallback documentato per PG nativi | ✅ **CHIUSO 2026-12-11 — docker tmpfs confermato** (`/dev/shm` writable, tablespace create/insert/select/drop PASS). M5 deve gestire size/mount; default docker 64M è solo proof, non sizing |
+| D3 | permission namespace shape field-level | es. `<domain>.<entity>.field.<col>.read` dentro la closed grammar esistente — verificare la grammatica in TIC e proporre UNA forma | ✅ **CHIUSO 2026-12-11 — forma ratificata TIC:** `<entity_scope>.field.<column>.read.single` (es. `crm.customer_contact.field.value.read.single`). Il `.read.single` è obbligatorio: `<...>.read` non passa la closed grammar. Famiglia wildcard: `<entity_scope>.field.*` |
+| D4 | primo consumer oltre customers | solo customers in v1 vs customers+contacts | customers solo — blast radius minimo; **correzione evidence TIC:** “customers” va interpretato come aggregato customer CRM perché la tabella `customers` da sola non contiene email/tax_code |
+| D5 | tier iniziale per colonna | il census CRM suggerisce email/tax_code — `encrypted` vs `encrypted+hot` per ciascuna | ⏳ **BLOCCATO SU DECISIONE UTENTE** — il census reale trova colonne diverse dal canon (Part C.3); non indoviniamo classificazione/tier |
 | D6 | copy website pubblicata solo dopo M10? | ~~(b) pubblicare subito~~ | ✅ **RATIFICATO (a) — pubblicazione al ritorno della wave, dopo la prova** (utente: "D6 - ok al ritorno", 2026-12-11) |
+
+### C.1 — TIC technical closure: architecture/insertion points (evidence-derived)
+
+Queste non sono nuove decisioni di prodotto: sono conseguenze dei vincoli letti
+e verificati. Se una di queste sembra sbagliata, va contestata PRIMA del TOC.
+
+1. **Dependency split obbligatorio** — `dal-pg` è leaf (`pg`,
+   `pg-query-stream`, `reflect-metadata` soltanto). Quindi:
+   - `dal-pg` possiede metadata `pii`, census, query/write routing e port type
+     strette (`FieldEncryptionPort`/key-port come type, mai implementazione vendor);
+   - `sdk` possiede `KmsProvider` + implementazione Vault transit + envelope
+     crypto service che implementa le port DAL;
+   - BE/US fanno wiring in bootstrap/config. Mai importare SDK dentro dal-pg.
+2. **`crypto_keys` v1 è per owning-schema** — CRM dichiara `OWNED_SCHEMAS=["crm"]`;
+   non può scrivere una tabella centrale `system.crypto_keys` senza violare la
+   schema sovereignty. Forma v1: `<schema>.crypto_keys` uniforme/governata
+   (v1: `crm.crypto_keys`). Cross-module subject shredding resta gap futuro da
+   orchestrare; dentro il customer aggregate CRM è coerente perché tutte le
+   tabelle target vivono in `crm`.
+3. **Write path** — i punti di convergenza obbligati sono
+   `Repository.add` (`repository.ts:1986+`) e `Repository.update`
+   (`repository.ts:3152+`). Il routing non può vivere nei consumer: ogni write
+   entity passa già lì. Per pii il flow diventa: split payload base/pii →
+   risolvi/crea DEK subject → cifra valori ext → mini-transaction governata
+   (precedente: sequence-bound `withSeqTx`) → write base + ext + hot derived
+   rows atomicamente → audit/event payload mai plaintext non granted.
+   L'`upsert` resta vietato: hot rows derived si mantengono con delete+insert
+   o update esplicito dentro il vertical builder, non con `ON CONFLICT`
+   consumer-facing.
+4. **Read path** — convergence points: `buildSelectQuery`/`renderProjection`
+   (`query-builder.ts:101-151`, `448+`), poi `hydrateEntityRows` in
+   `Repository.find/findAll/findByPage` (`repository.ts:737+`, `852+`).
+   Il query builder deve riconoscere se projection/filter/sort/search toccano
+   colonne pii. Colonne `encrypted` non hot: predicate/search/sort rejected
+   (side-channel), projection join ext + decrypt app-layer solo se granted.
+   Colonne `encrypted+hot`: join hot solo quando serve e solo se granted;
+   altrimenti niente join e valore masked/absent. Questo preserva cost
+   isolation by construction.
+5. **Permission boundary** — DAL/EntityService restano permission-free
+   (`entity-service.mdx:190-199`). Il policy object arriva dal boundary
+   (router/controller ctx) come input esplicito; non si legge RBAC dentro
+   dal-pg. La stessa policy pilota projection, filtri, decrypt e write-reject.
+6. **Write su campo non granted** — chiusura conservativa TIC: rejected 403.
+   Scrivere ciecamente un valore che il ruolo non può leggere è una
+   blind-overwrite primitive. In v1 la stessa field permission
+   `<entity_scope>.field.<column>.read.single` abilita anche l'editing del
+   campo; non raddoppiamo il catalogo con una write permission separata finché
+   un caso reale non la richiede.
+7. **RBAC catalog è statico** — `Permission` è source of truth e la FE catalog
+   enumera `Object.values(Permission)`. Quindi v1 supporta solo campi secured
+   dichiarati staticamente nel codice consumer; niente permission dinamiche
+   inventate a runtime fuori catalogo. La wildcard `<entity_scope>.field.*`
+   resta il modo amministrativo per concedere tutta la famiglia.
+8. **Schema/meta ext** — `MetaColumn` è closed compile-time: servono proprietà
+   esplicite (`pii`/tier o nome equivalente) + EntityMeta `x_field_secured` in
+   served meta. Decorator/enrichment non crea colonne automaticamente:
+   ext/hot tables sono generate come physical schema artifacts dal migration
+   diff/vertical builder, non colonne fantasma sulla base table.
+
+### C.2 — TIC KMS closure + costo onesto
+
+- **Vault transit provato** — dev-mode `hashicorp/vault:1.20.4`: wrap/unwrap
+  (encrypt/decrypt di una DEK), rotation con backward decrypt e tamper reject
+  funzionano. M1 può implementare `VaultTransitKmsProvider` senza incognite
+  API di base.
+- **KEK scope evidence-derived** — v1: **un KEK per deployment**, non
+  per-tenant. Motivo: il customer model corrente non porta ownership
+  tenant/organization sulle righe customer; una chiave per tenant sarebbe
+  non-assegnabile in modo deterministico. La separazione resta forte perché le
+  DEK sono per data subject; il KEK deployment è solo il wrapper. Per-tenant
+  diventa possibile solo dopo un modello ownership dei dati, fuori scope FLE.
+- **Vault dev story** — docker-compose dev avrà Vault in dev-mode ephemeral,
+  sufficiente per la developer inner loop; il wipe del container equivale a
+  crypto-shredding di tutto il dev DB pii e va detto esplicitamente nel
+  dev-guide. Prod richiede Vault server mode seal/unseal operato — costo reale
+  di deployment+runbook.
+- **Costo infrastrutturale onesto** — una nuova dependency obbligatoria sul
+  read/write path pii. Operazioni che non toccano pii continuano a funzionare
+  anche se Vault è down; operazioni pii senza DEK già disponibile devono
+  fallire closed. Mai fallback a plaintext, mai KEK locale “temporaneo”.
+- **KMS down + cache DEK — ancora da decidere** — qui c'è un tradeoff vero:
+  cache lunga = availability/performance, cache assente/corta = kill switch
+  più immediato ma più latenza e carico Vault. Evidence non decide: è una
+  scelta di prodotto (domanda in C.3).
+- **Bootstrap credential conflict — BLOCCANTE architetturale** — env-policy
+  vieta nuovi secret in env e impone config_entries; ma mettere un Vault
+  token statico dentro config_entries lo includerebbe nel backup DB e
+  indebolirebbe la custody chain che giustifica KMS. La soluzione candidata è
+  una piccola eccezione platform-secret (es. credential bootstrap KMS, come
+  `DATABASE_URL`), documentata e non letta dal dominio; richiede modifica
+  esplicita della policy/spec, non un'infrazione silenziosa. Domanda in C.3.
+
+### C.3 — Domande che l'evidenza NON può decidere (utente, in italiano chiaro)
+
+Queste sono le uniche domande rimaste prima del TOC/M1. Tutto il resto è
+chiuso da evidence o già ratificato.
+
+1. **Census reale v1** — nel codice attuale non esistono `customers.email` né
+   `customers.tax_code`: erano esempi del design, non colonne reali. I dati
+   personali già presenti sono nel customer aggregate CRM:
+   `customers.display_name`, `customer_accounts.company_name`,
+   `customer_contacts.value` (email/telefono), indirizzi
+   (`street`, `street2`, `postal_code`, `city`, `province`, `poi_name`,
+   coordinate) e potenzialmente `customer_consents.ip/user_agent`.
+   Serve decidere se v1 protegge l'aggregato esistente, se aggiungiamo prima
+   colonne strutturate email/tax_code, o se partiamo solo da
+   `customers.display_name`.
+2. **Tier per colonna** — in pratica: quali valori devono restare cercabili
+   in elenco (richiede copia plaintext volatile in RAM, tier `encrypted+hot`)
+   e quali possono essere solo mostrati a chi ha permesso ma non cercabili
+   (tier `encrypted`). Proposta evidence-based da validare: hot per
+   `display_name`, `company_name`, contact `value`, `street`, `postal_code`,
+   `city`; encrypted-only per `street2`, `province`, `poi_name`, coordinate.
+   `country` resterebbe non cifrato perché serve a logica fiscale/geo e da
+   solo non identifica una persona.
+3. **DEK cache quando KMS è raggiungibile/down** — scegliere il compromesso:
+   nessuna cache oltre la singola richiesta (massima revoca, più chiamate
+   Vault), cache breve ~60s (equilibrio), oppure cache qualche minuto
+   (performance, ma kill switch non immediato fino a scadenza).
+4. **Credenziale bootstrap KMS** — approvare l'eccezione platform-secret
+   controllata (e quindi l'aggiornamento della env-policy in M1/M10), oppure
+   accettare consapevolmente una credenziale Vault in config_entries sapendo
+   che indebolisce la promessa “backup da solo non basta”. La seconda è
+   sconsigliata; la prima richiede una modifica esplicita delle regole.
 
 ## Part D — Rischi e honest-costs già noti (dal canon — non riscoprire)
 
@@ -311,12 +442,18 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
    promessa "backups stay ciphertext" sarebbe la prossima fabrication: il
    backup è ciphertext solo se il KEK non viaggia col backup.
 
-**Sub-decisioni aperte che la TIC deve chiudere (evidence, poi utente se serve)**:
-- Vault dev-mode vs server-mode nel compose dev.
-- Failover/degraded behavior: cosa succede al read-path se il KMS è down
-  (cache DEK in-memory con TTL? circuit breaker? deny? — la risposta ha
-  implicazioni security vs availability da pesare onestamente).
-- Multi-tenancy della chiave: un KEK per deployment vs per-tenant.
+**Sub-decisioni TIC — stato**:
+- Vault dev-mode vs server-mode nel compose dev → **chiuso**: dev-mode
+  ephemeral solo dev; server-mode+unseal runbook in prod (Part C.2).
+- Failover/degraded behavior se KMS è down → **parzialmente chiuso**:
+  non-pii continua, pii senza DEK disponibile fallisce closed, mai fallback;
+  la cache DEK/TTL resta decisione utente (Part C.3).
+- Multi-tenancy della chiave → **chiuso per v1**: un KEK per deployment,
+  perché il customer model non porta ownership tenant sulle righe; per-tenant
+  richiede prima un ownership model dei dati (Part C.2).
+- Bootstrap credential KMS → **aperto e bloccante**: serve eccezione
+  platform-secret esplicita oppure una scelta consapevole che indebolisce la
+  custody chain (Part C.3).
 
 ---
 
@@ -334,9 +471,10 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
   riprogettare — trascrivere.**
 - **Implementazione attuale = ZERO** (census fatto, evidence nel verification
   ledger sopra). Tutto da costruire.
-- **Decisioni ratificate**: D1=KMS subito (Part G), D6=copy al ritorno.
-  Aperte: D2/D3/D5 da chiudere in TIC con evidence (probe obbligatori),
-  D4=customers solo.
+- **Decisioni ratificate/chiuse**: D1=KMS subito (Part G), D2=docker tmpfs
+  confermato, D3=`<entity_scope>.field.<column>.read.single`, D4=customer
+  aggregate CRM solo, D6=copy al ritorno. Aperte per utente: census/tier reale
+  D5, DEK cache/KMS-down, bootstrap credential KMS (Part C.3).
 - **Il piano CRM resta aperto per i suoi altri step** — questo piano assorbe
   SOLO gli step 8/9/10; alla fine ledgerare là la copertura (mai duplicare).
 - **Wave website sospesa** in `feature-website-content-review.md` sezione
@@ -377,15 +515,12 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 ### H.4 Prime azioni della sessione vergine (in ordine)
 
 1. Leggere questo piano per intero + il design canon citato (crm plan sezioni).
-2. Riempire i DOC RECEIPTS con i doc:line dei repo toccati (TIC task 1):
-   `dal-v3/docs/ai/*` (entity-meta, write-path, schema-diff), `be-v3/docs/ai/*`
-   (RBAC permission grammar, controller-boundary), `sdk/docs/ai/*`.
-3. Probe empirici TIC: (a) `/dev/shm` dentro il container PG; (b) permission
-   grammar esistente → forma namespace field-level; (c) punto esatto del
-   write/read path DAL dove il routing si innesta; (d) Vault docker dev-mode
-   smoke test.
-4. Portare le evidence all'utente per chiudere D2/D3/D5 se non auto-evidenti.
-5. Poi spec RED di M1 → si parte.
+2. Leggere Part C.1/C.2/C.3: la TIC tecnica è già chiusa e ledgerata; NON
+   ripetere i probe salvo drift.
+3. Se le risposte utente in Part C.3 sono presenti, trascriverle nelle
+   decisioni e marcare task 2 done; se assenti, chiedere SOLO quelle — in
+   italiano chiaro, senza jargon.
+4. Poi spec RED di M1 → si parte.
 
 ---
 
