@@ -654,3 +654,23 @@ Wrapper 6-step senza eccezioni, tutto in sessione:
 - compliance scanner reale — con framing onesto (website build chain, 17 controlli, 5 repo)
 
 **Struttura pagina**: 8 cards / day-in-life 4 step / comparison 4 righe / capabilities / quote / 5 FAQ — da preservare. Quote inventata INTOCCATA (decisione trasversale aperta).
+
+### WAVE 2 developer — direzione ratificata utente (2026-12-11): "fammi diverse prove su pagine separate e ti dico"
+
+L'utente non ratifica nel astratto: vuole VEDERE varianti renderizzate su pagine preview separate, poi decide. Metodo identico alle iterazioni home. Design varianti:
+
+**Fondazione di verità condivisa** (census chiuso sopra — mai riverificare):
+- API reale entity: `@Entity("table")` + `extends Deletable(Auditable(EntityBase))` + `@Key()/@Column({pgType,length,nullable})` da `@primebrick/dal-pg` — verificato in emailsender/email_template_entity.ts:1-30. Mixin composition per audit/soft-delete: i comportamenti si leggono nella firma della classe.
+- `@Cached(300_000)` uso reale be-v3 config_entry_entity.ts:25 — TTL ms numerico, Redis, invalidation framework-managed (dal-gateway.ts:57).
+- MCP server OAuth 2.1 reale con tools entity query/aggregate/bulk/service-registry.
+- makeServiceRoutes: una dichiarazione → router + openapi.json (composite-route.ts:3).
+- Scoperta aggiuntiva audit: il code sample hero corrente fabbrica ANCHE l'API — `@Field`/`@RBAC`/`@Cached({ttl})` non esistono; reale è `@Column`/`@Cached(ms)`.
+
+**Tre varianti preview** (`/en|it/preview/dev-a|dev-b|dev-c/` — pattern home-d, EN+IT inline copy):
+- **dev-a — spine "zero-generation"**: hero = entity class REALE; narrativa: scrivi UNA classe, tutto deriva a runtime — nothing to generate, nothing to regenerate.
+- **dev-b — spine "agents first-class"**: hero = MCP server OAuth 2.1; l'agente AI opera la piattaforma come client governed; metadata-driven come enabler sotto.
+- **dev-c — control chirurgico**: struttura/tone originali intatti, fabbricazioni sostituite chirurgicamente con verità — quanto sopravvive dell'originale.
+
+**Spec**: `specs/e2e/use-cases-developer-variants.e2e.ts` — RED prima dell'implementazione. Contratto end-user: ogni variante 200 OK, zero fabrication markers (generate-crud, @RBAC, @Field(, tamper-evident, multi-tenancy, protected regions, 14 files, 12 scaffolded, Alibaba/ECS/Cloud Run/ACK), spine markers presenti pinnati per variante, API reale presente (@Column, EntityBase, Auditable).
+
+Constraint: preview scaffolding EN+IT (pattern home-d); il rewrite ×6 finale avviene DOPO la scelta utente sulla variante vincente. Quote inventata assente dalle varianti (decisione trasversale aperta — le varianti mostrano la pagina senza, l'utente valuta anche quello).
