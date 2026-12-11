@@ -35,6 +35,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-10 | TIC iniziale — census empirico completo in § Evidenze | 🔍 TIC done, design da ratificare | tutto il census ha file:line nel corpo; zero deferimenti | utente ratifica naming/copy/design decisions → PROCEED |
 | 2026-12-11 | TIC approfondimento emit-side — 4 verifiche residue | ✅ done; catena raw falsificata | restart brief aggiornato: target vocabulary + ES autowiring verdi; `run_as=author`; lockout rows reali ma insufficienti; semantic event arricchito richiesto | utente ratifica D-ARCH1/D-N1/D-DED1/D-L2/D-C1/D-AUTHOR → PROCEED |
+| 2026-12-11 | census emissione semantica — D-ARCH1 ratificata dall'utente | ✅ decisione presa; 🚫 blocker registrato | semantic events = dottrina ARCH (entity-events.mdx:20,27); emissione NON arch — zero primitive (grep 5 repo); utente sceglie strada 1: nuovo piano `arch-semantic-domain-event-emission.md` possiede la primitiva; S-B blocked su di esso | sessione parallela sul piano ARCH; qui residuo: census D-AUTHOR/system-trigger + attesa ratifiche D-N1/D-DED1/D-L2/D-C1 |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-10 UTC
 
@@ -43,7 +44,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 1 | TIC — census empirico catena esistente (lockout, events, email infra, support config, lingua) | ✅ done | 2026-12-10 | § Evidenze — tutto file:line verificato nella sessione di creazione |
 | 2 | Ratifiche utente: naming evento, copy mail IT/EN, dedupe strategy, lingua fallback, footer design | ⏳ not done | — | § Decisioni aperte — mai indovinare |
 | 3 | S-A spec RED — contratto end-user: lockout login → response uniforme + mail ricevuta (sender_log/fake-Brevo) con contenuto branded | ⏳ not done | — | precedente fake-brevo e2e helpers esiste (comm-engine-rename plan row 16) |
-| 4 | S-B BE — emissione primo domain event piattaforma + dedupe onset + arricchimento payload (email, lingua, minuti) | ⏳ not done | — | TIC: deve essere domain event semantico arricchito alla sorgente, non raw CRUD auth_events |
+| 4 | S-B BE — emissione primo domain event piattaforma + dedupe onset + arricchimento payload (email, lingua, minuti) | ⏳ not done | — | 🚫 BLOCKED su `arch-semantic-domain-event-emission.md` — la meccanica di emissione è la primitiva ARCH, qui restano decisione/dedupe/arricchimento verticali |
 | 5 | S-C listener — chi ascolta USER_LOCKED e mappa a emailsender.send (template, lingua, to) | ⏳ not done | — | TIC: nessun listener custom; JH trigger event-only, `run_as=author`, target `emailsender.send` |
 | 6 | S-D template branded MJML `user_locked` x7 lingue + footer SUPPORT in tutte le mail transazionali | ⏳ not done | — | enforcement: footer a render-time — § Decisione D-F1 |
 | 7 | S-E prova del 9 — lockout reale su dev stack, mail branded aperta in client/inbox di test, mailto pseudonimo cliccabile | ⏳ not done | — | il risultato come lo vede l'utente, mai il meccanismo |
@@ -532,7 +533,8 @@ Tutto ciò che era autonomamente eseguibile nel perimetro email-rendering è chi
 # 🔄 RESTART BRIEF per sessione vergine (2026-12-11, aggiornato dopo census emit-side) — LEGGERE PRIMA DI TUTTO
 
 ## Dove siamo — fase esatta
-**TIC-APPROFONDIMENTO emit-side COMPLETATO.** Non implementare ancora. Le 4 verifiche residue sono chiuse con evidenze; il risultato cambia l'architettura rispetto al brief precedente. Prossimo passo: spiegare il verdict all'utente e far ratificare le decisioni architetturali; solo dopo `PROCEED` si entra in esecuzione.
+**TIC-APPROFONDIMENTO emit-side COMPLETATO. D-ARCH1 ratificata 2026-12-11.** Non implementare ancora.
+**🚫 BLOCKER attivo**: la meccanica di emissione semantica è scope del piano `arch-semantic-domain-event-emission.md` (primitiva ARCH `emitDomainEvent` — in sessione parallela). Slice S-B di questo piano consuma quella primitiva — mai hand-rolled. Qui si può avanzare su: ratifiche residue D-N1/D-DED1/D-L2/D-C1/D-AUTHOR e census autonomi (system-trigger ownership, support_email config path) — tutto ciò che non dipende dalla primitiva.
 
 ## CHIUSO — mai ricostruire né riverificare
 - R1 engine mjml (render-pipeline.ts) 14/14 — R2 schema sections GREEN 10/10 — R3 wiring send-path GREEN 6/6 + prova del 9 — R4 dottrina email-authoring.mdx — template `user_locked` seedato en+it e provato end-to-end via service.
@@ -562,11 +564,14 @@ Live registry BE: il subject auto-censito è **`events.api.auth_event.>`** (sing
 ## VERDETTO ARCHITETTURALE — la catena raw `auth_events` auto-emit → `emailsender.send` è FALSIFICATA
 Il solo evento CRUD della riga audit non può soddisfare il contratto mail. `payload_map` sa solo copiare `const/path/meta/inject`, liste e mappe; scalar→array è supportato, ma **non fa lookup DB, regex, trasformazioni né dedupe** (`primebrick-v3-core/src/payload-map.ts:280-290`, `:338-409`). Perché la catena sia dichiarativa, l'evento stesso deve nascere già arricchito e onset-only.
 
-Il precedente canonico esiste già: CRM dichiara eventi semantici `.on.<name>` con recipient/lingua dentro payload (`primebrick-us-v3/crm/src/events-declaration.ts:7-23`, `:146-159`, `:178-200`) e il fake emitter li pubblica come domain events (`primebrick-us-v3/crm/src/controllers/nats-sub/fake-event-emitter.ts:84-131`). Questa è la forma corretta per USER_LOCKED.
+Gli eventi semantici sono **dottrina ARCH di piattaforma** (introdotta 2026-11-18, `primebrick-v3-sdk/docs/dev-guide/entity-events.mdx:20,27` — grammatica `.on.<name>` canonica): il CRM è il primo consumatore/prova della dottrina, non un'invenzione verticale. Dichiarazione + census + validazione sono ARCH-complete. **Ma la meccanica di emissione NON è ARCH**: non esiste alcuna primitiva `emitDomainEvent` (grep zero hit su 5 repo, 2026-12-11); il CRM costruisce l'envelope a mano (`fake-event-emitter.ts:84-131`) e pubblica raw (`:181`). L'envelope canonico dal-pg già prevede i semantici (`primebrick-dal-v3/src/entity/events.ts:70-72`). USER_LOCKED non deve diventare il secondo emitter hand-rolled.
+
+## 🚫 BLOCKER ATTIVO — emissione re-homed in piano dedicato
+**La meccanica di emissione ARCH è scope di `arch-semantic-domain-event-emission.md`** (decisione utente 2026-12-11 — strada 1: massima soluzione premium). Slice S-B di QUESTO piano (emissione) consuma la primitiva ARCH, non la reimplementa. Tutto il resto di questo piano (dedupe onset, arricchimento payload, trigger, E2E) resta qui — sono decisioni verticali di dominio che la primitiva non copre. Cross-ref in entrambe le direzioni.
 
 ## Architettura raccomandata da ratificare (sostituisce la catena grezza)
 1. **Domain event semantico BE** — subject candidato `events.api.auth.on.user_locked` oppure `events.api.user_profile.on.locked` (D-N1 da ratificare; la grammatica CRM suggerisce `<entity>.on.<name>`).
-2. Il flusso auth, nel punto già esistente in cui scrive l'audit failure, classifica il marker Casdoor locked e pubblica il fatto semantico **solo se l'username esiste**. Il flusso non sa che esiste una mail: emette un fatto security.
+2. Il flusso auth, nel punto già esistente in cui scrive l'audit failure, classifica il marker Casdoor locked e pubblica il fatto semantico **solo se l'username esiste** — tramite la primitiva ARCH `emitDomainEvent` (BLOCKER sopra: piano `arch-semantic-domain-event-emission.md`), mai hand-rolled. Il flusso non sa che esiste una mail: emette un fatto security.
 3. Payload arricchito alla sorgente: recipient email, display_name, language_iso (da `user_preferences.ui_locale` con fallback org-default), locked_minutes se parsing riesce, user_profile_uuid, attempted_username, event_at. Nessun lookup a ritroso nel trigger.
 4. Dedupe onset-only nel punto di emissione: Redis marker `SET NX PX` TTL=lockout window. Ripetizioni durante la finestra non riemettono. È l'unico punto che conosce user+window; JH non può farlo.
 5. JH resta la reazione dichiarativa: trigger event-only su quel subject, filter minimo o nullo, target `emailsender.send`, `run_as:"author"`, payload_map const/path. Zero listener custom.
@@ -591,7 +596,7 @@ Il precedente canonico esiste già: CRM dichiara eventi semantici `.on.<name>` c
 
 ## Decisioni utente ora necessarie (non procedere senza)
 - D-N1: subject semantico definitivo.
-- D-ARCH1: conferma che USER_LOCKED è evento semantico arricchito alla sorgente, superando la catena raw `auth_events`.
+- ~~D-ARCH1~~ ✅ RATIFICATA 2026-12-11: USER_LOCKED è evento semantico arricchito alla sorgente; la catena raw `auth_events` è superata; la meccanica di emissione è la primitiva ARCH di `arch-semantic-domain-event-emission.md` (BLOCKER — strada 1 scelta dall'utente).
 - D-DED1: Redis onset-gate nel punto di emissione (raccomandato) — JH non ha dedupe business.
 - D-L2: lingua da `user_preferences.ui_locale` + fallback org-default.
 - D-C1: support_email risolta da EmailSender config/render-time — raccomandato e ora bloccante.
