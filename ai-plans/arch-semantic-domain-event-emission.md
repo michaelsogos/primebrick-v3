@@ -43,6 +43,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 17:05 UTC | Q-A1 re-read against `entity-events.mdx` after user challenge | ✅ closed as ARCH consequence, not user preference | doc defines ONE entity-events subsystem covering subject grammar (lifecycle + semantic + topic), stream, retention, payload contract and API (`entity-events.mdx:7-15,20-38,112-117`); implementation surface is existing `primebrick-v3-sdk/src/nats/entity-events.ts` | remove false open choice; re-audit remaining questions so only genuine user-owned tradeoffs are asked |
 | 2026-12-11 17:35 UTC | Q-A3 deep-dive + zod history + entity-shape discussion | ✅ Q-A3 ratified as ARCH; entity-section semantics ratified | zod introduced in CRM `356a0da` to stop hand-written JSON-schema drift, not for receipt validation. User ratified single-source authoring: dev declares subject-keyed zod domain schema + metadata; platform derives registry JSON Schema, TS emitter type, runtime parser binding and envelope. Payload anatomy: `event` platform envelope; `entity` governed entity content; all other top-level blocks are domain extras. `entity` may be lifecycle-shaped `{before,after,delta}` or direct entity snapshot; each subject fixes one shape in its declaration | update Q-A3/Q-A10; remaining genuine decisions Q-A4/Q-A7/Q-A8 plus re-audit Q-A2/Q-A5/Q-A6 as ARCH consequences |
 | 2026-12-11 17:45 UTC | user refinement on entity-section naming | ✅ Q-A10 refined — explicit contract names | user direction: rename write/audit state from overloaded `entity` to `entity_diff`; `entity` becomes direct snapshot. This removes ambiguity by contract but is a breaking wire-contract migration (`$.entity.after.*` lifecycle paths move to `$.entity_diff.after.*`) | RED spec must define schema versioning/migration before implementation |
+| 2026-12-11 17:55 UTC | user ratification Q-A4 | ✅ validate always | every emission in every env must pass bound parser `safeParse` before publish; malformed events never enter `ENTITY_EVENTS` | remaining user decisions Q-A7/Q-A8; record Q-A2/Q-A5/Q-A6 as ARCH consequences, then RED spec |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -58,7 +59,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
-| 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A9/Q-A10 ✅ ratified; Q-A1/Q-A3 ✅ closed as ARCH consequences; Q-A2/Q-A5/Q-A6 still to record as ARCH consequences; genuine user decisions left Q-A4/Q-A7/Q-A8 |
+| 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A4/Q-A9/Q-A10 ✅ ratified; Q-A1/Q-A3 ✅ closed as ARCH consequences; Q-A2/Q-A5/Q-A6 still to record as ARCH consequences; genuine user decisions left Q-A7/Q-A8 |
 | 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
 | 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
 | 5 | S-C CRM fake-event-emitter refactor onto primitive (dogfood proof) + GREEN | ⏳ not done | — | the only existing emitter — proof the primitive serves reality |
@@ -431,14 +432,14 @@ Enforcement properties candidates:
   - `entity` = governed entity content (see Q-A10);
   - every other top-level block (`trigger`, `account_manager`, `payout`,
     `change`, …) is a domain extra owned by the event's zod schema.
-- **Q-A4 — runtime payload validation at emission**: user-owned perf/honesty
-  tradeoff. Evidence sharpening: JH performs no runtime payload validation and
-  the declaration gate validates schemas, not instances; once a malformed event
-  is published it is durably captured for up to 72h. Recommendation: validate
-  every emission in every env unless profiling later proves a hot-path cost —
-  semantic events are business-significant, not per-write lifecycle noise.
-  Alternatives: non-prod always + production cheap structure-only; or
-  descriptive-only (weakest, current CRM-era doctrine).
+- **Q-A4 — runtime payload validation at emission**: ✅ **RATIFICATA 2026-12-11** —
+  validate EVERY emission in EVERY environment before publish. The primitive
+  must run the bound parser (`safeParse`) as a mandatory checkpoint; malformed
+  events never enter `ENTITY_EVENTS`. Evidence: JH performs no runtime payload
+  validation, declaration validation validates schemas rather than instances,
+  and a bad published event is durably captured for up to 72h. Semantic events
+  are business-significant rather than per-write lifecycle noise, so the cost
+  is proportionate.
 - **Q-A5 — actor stamping**: recommendation explicit mandatory `actor`
   (`uuid` or `system:<code>`), never inferred ambiently. Optional explicit
   `headers` input may carry already-forwarded auth headers; no hidden fallback
