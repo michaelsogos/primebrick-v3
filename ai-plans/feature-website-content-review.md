@@ -674,3 +674,17 @@ L'utente non ratifica nel astratto: vuole VEDERE varianti renderizzate su pagine
 **Spec**: `specs/e2e/use-cases-developer-variants.e2e.ts` — RED prima dell'implementazione. Contratto end-user: ogni variante 200 OK, zero fabrication markers (generate-crud, @RBAC, @Field(, tamper-evident, multi-tenancy, protected regions, 14 files, 12 scaffolded, Alibaba/ECS/Cloud Run/ACK), spine markers presenti pinnati per variante, API reale presente (@Column, EntityBase, Auditable).
 
 Constraint: preview scaffolding EN+IT (pattern home-d); il rewrite ×6 finale avviene DOPO la scelta utente sulla variante vincente. Quote inventata assente dalle varianti (decisione trasversale aperta — le varianti mostrano la pagina senza, l'utente valuta anche quello).
+
+### TOC execution outcome — developer variants preview COMPLETATA (2026-12-11)
+
+Wrapper 6/6. RED onesto 6fail/1pass (pagine inesistenti) → implementazione 3 varianti → GREEN spec 7/7 → prova del 9 visiva EN su tutte e tre (hero+cards, screenshot temp/proof9-dev-*).
+
+- **Artefatti**: `src/components/preview/dev-variant-shell.astro` (layout condiviso — le varianti differiscono SOLO per copy, così l'utente confronta spine narrative, non layout); `src/pages/[lang]/preview/dev-a.astro` `dev-b.astro` `dev-c.astro` (copy inline EN+IT, getStaticPaths en+it pattern home-d).
+- **dev-a "zero-generation"**: tagline "Write one class. Everything else derives." — spine metadata-driven; hero code = API REALE (`@Entity/@Column/@Key` + `Deletable(Auditable(EntityBase))` da dal-pg, verificata in email_template_entity.ts:1-30).
+- **dev-b "agents first-class"**: tagline "The platform your AI agent can actually operate." — MCP server OAuth 2.1 lead, metadata-driven come enabler.
+- **dev-c "surgical control"**: tagline originale "Ship code, not ceremony." — struttura/slot originali, fabbricazioni sostituite chirurgicamente.
+- **Tutte e tre**: zero fabrication (spec-pinnato), quote inventata ASSENTE (l'utente valuta anche come sta la pagina senza), day-in-life riscritto sul workflow reale (write entity → restart → tutto esiste già → business logic → test su PG vivo).
+- **Lezione probe ledgerata**: regex `/EKS/i` false-positiva su "wee**ks**" — acronimi cloud maiuscoli vanno matchati case-sensitive con word boundary. Spec corretta, mai indebolita: la fabbricazione cloud resta condannata.
+- **Spec**: `specs/e2e/use-cases-developer-variants.e2e.ts` 7/7 GREEN in sessione.
+
+**PROSSIMO PASSO**: l'utente rivede le 3 varianti renderizzate (`/en/preview/dev-a|dev-b|dev-c/` e `/it/`) e sceglie la spine vincente (o chiede modifiche/mix). Poi: rewrite canonico ×6 in developer.ts, spec finale ×6, inventory/persona baseline rigenerate, commit. Mai perdere: le varianti perdenti restano nel piano come riferimento narrativo.
