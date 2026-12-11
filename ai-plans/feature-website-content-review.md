@@ -504,3 +504,17 @@ Terminal/schema-demo + agentic/IDE split + architecture/infra/RAG → input pers
 - implementazione: storySection = 5 claim-card compatte in grid (chip/title/text + "See it live in the tour →"), link `/[lang]/demo/<slug>/` (ai → hub demo, nessuna demo chat end-user esiste — onestà ledgerata); zero img/parallax/script; artefatti morti rimossi (5 png + capture-story-frames.mjs).
 - spec riscritte sul nuovo contratto: vitest probe demo-links/zero-parallax; e2e 8 test end-user (ordine temi, link risolvono 200, zero screenshot/parallax/script, no voids, leggibilità, tesi gradient, scroll mai catturato, no overflow/console-error).
 - risultato: **e2e 8/8 GREEN + vitest 34/34 GREEN** in sessione; prova del 9 screenshot browser reale `temp/proof9/iter8-story.png` — tesi gradient + 5 card compatte, zero vuoti.
+
+### iter-9 receipts+design (2026-12-11) — risk matrix CTO: via effetto semaforo, contenuto intatto
+
+- utente verbatim: "troppi semafori, facciamo una cosa fatta bene, ma senza perdere nulla" — screenshot `/en/use-cases/cto/` risk matrix: 12 righe full-color rose/emerald.
+- receipts: cto.astro:123-132 markup card (title white, before text-rose-400, primebrick text-emerald-400); cto.ts copy — prefissi "Before: "/"With Primebrick: " già embedded nelle stringhe; pattern riskMatrix SOLO in cto.astro (scope naturale).
+- design: gerarchia per luminosità non per hue — before muted slate-400, primebrick bright slate-200 con accento strutturale emerald limitato a bordo/tint della zona, mai testo full-color. Copy 100% intatto.
+
+### iter-9 exec GREEN (2026-12-11) — risk matrix CTO senza semafori
+
+- implementazione: `cto.astro` card — before `text-slate-500` (muto, recede), primebrick `text-slate-200` + `border-l-2 border-emerald-400/60 pl-3` (accento strutturale, mai testo full-hue). Copy 100% intatto (prefissi embedded nelle stringhe, pin verbatim in spec).
+- spec nuova persistente `specs/e2e/use-cases-cto.e2e.ts` 4/4 GREEN: contenuto completo, zero semafori (probe oklch chroma/hue — lezione: Tailwind 4 computa in oklch/oklab MAI rgb, probe rgb ciechi), gerarchia lightness percettiva, accento strutturale emerald.
+- RED onesto misurato: hierarchy+accent fallivano, chroma-probe discriminante verificato analiticamente su rose/emerald-400.
+- **ANOMALIA pre-esistente riportata, NON fixata**: `specs/content-inventory.spec.ts` flaky-by-design — `demo/exports.astro:537` cuoce `new Date()` nel prerender, l'inventario committato drifta ogni giorno di calendario. Non correlata a questo turno. Opzioni: pinnare la data mock o mask volatile in extraction — decisione utente.
+- residuo noto: riga totals ROI table (`Year-1 savings`) ancora rose/emerald — stesso semaforo in miniatura, fuori scope screenshot utente; il pattern iter-9 è pronto se si vuole propagare.
