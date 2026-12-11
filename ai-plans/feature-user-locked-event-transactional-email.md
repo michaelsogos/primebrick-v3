@@ -21,12 +21,20 @@ Every turn, in this order, NO EXCEPTIONS:
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| <fill in> | | |
+| `primebrick-us-v3/docs/ai/workflow.md:127-150` | TIC must answer every checkable question empirically; TOC is transcription and ends with definitive E2E | this session remains TIC: census/probes only, zero implementation |
+| `primebrick-us-v3/docs/ai/workflow.md:201-218` | per-turn discipline: doc re-read, empirical-or-nothing, no workarounds, anomaly STOP | every claim below must carry file:line or live evidence |
+| `primebrick-us-v3/docs/ai/workflow.md:168-194` + `primebrick-us-v3/docs/gitflow.md:5-10` | gitflow audit at session start; commits push immediately; plan ledger before turn end | audits run on workspace/us/be before touching files; final plan commit is pushed |
+| `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx:51-61` | trigger target is a service-owned callable reached through the `jobs.due` trampoline; triggers are domain data | point 1 census verifies what `target_subject` may be, never assumes a custom listener |
+| `primebrick-be-v3/docs/ai/workflow.md:127-150` | same TIC/TOC contract on the BE side | auth-side claims are verified empirically and no BE source is edited in TIC |
+| `primebrick-be-v3/docs/ai/commit-verification.md:12-22` | typecheck alone is never verification; runtime proof required | the future implementation must end on live-stack proof, not compile output |
+| `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:102-112` | update the task table every session; commit plan changes as you go | this turn appends census evidence and ledger rows before commit |
+| `primebrick-workspace/ai-plans/feature-user-locked-event-transactional-email.md:532-603` | restart brief: phase, closed scope, 4 residual verifications, traps | governs exact resume order: target vocabulary → ES lane autowiring → auth_events probe → final E2E design |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-10 | TIC iniziale — census empirico completo in § Evidenze | 🔍 TIC done, design da ratificare | tutto il census ha file:line nel corpo; zero deferimenti | utente ratifica naming/copy/design decisions → PROCEED |
+| 2026-12-11 | TIC approfondimento emit-side — 4 verifiche residue | ✅ done; catena raw falsificata | restart brief aggiornato: target vocabulary + ES autowiring verdi; `run_as=author`; lockout rows reali ma insufficienti; semantic event arricchito richiesto | utente ratifica D-ARCH1/D-N1/D-DED1/D-L2/D-C1/D-AUTHOR → PROCEED |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-10 UTC
 
@@ -35,8 +43,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 1 | TIC — census empirico catena esistente (lockout, events, email infra, support config, lingua) | ✅ done | 2026-12-10 | § Evidenze — tutto file:line verificato nella sessione di creazione |
 | 2 | Ratifiche utente: naming evento, copy mail IT/EN, dedupe strategy, lingua fallback, footer design | ⏳ not done | — | § Decisioni aperte — mai indovinare |
 | 3 | S-A spec RED — contratto end-user: lockout login → response uniforme + mail ricevuta (sender_log/fake-Brevo) con contenuto branded | ⏳ not done | — | precedente fake-brevo e2e helpers esiste (comm-engine-rename plan row 16) |
-| 4 | S-B BE — emissione primo domain event piattaforma + dedupe onset + arricchimento payload (email, lingua, minuti) | ⏳ not done | — | emission point: casdoorAuthError lock detection |
-| 5 | S-C listener — chi ascolta USER_LOCKED e mappa a emailsender.send (template, lingua, to) | ⏳ not done | — | § Decisione D-L1 — mai improvvisare |
+| 4 | S-B BE — emissione primo domain event piattaforma + dedupe onset + arricchimento payload (email, lingua, minuti) | ⏳ not done | — | TIC: deve essere domain event semantico arricchito alla sorgente, non raw CRUD auth_events |
+| 5 | S-C listener — chi ascolta USER_LOCKED e mappa a emailsender.send (template, lingua, to) | ⏳ not done | — | TIC: nessun listener custom; JH trigger event-only, `run_as=author`, target `emailsender.send` |
 | 6 | S-D template branded MJML `user_locked` x7 lingue + footer SUPPORT in tutte le mail transazionali | ⏳ not done | — | enforcement: footer a render-time — § Decisione D-F1 |
 | 7 | S-E prova del 9 — lockout reale su dev stack, mail branded aperta in client/inbox di test, mailto pseudonimo cliccabile | ⏳ not done | — | il risultato come lo vede l'utente, mai il meccanismo |
 
@@ -160,7 +168,7 @@ Domande checkabili residue: NESSUNA nota — il resto sono decisioni utente (D-N
 
 ### Come funziona OGGI — la verità, file:line
 
-1. **Motore**: Handlebars 4.7.10 compilato inline al send — `email-service.ts:115-117`: subject/body_html/body_text compilati con `request.variables`. **Nessun partial registrato** (grep registerPartial = 0) — oggi ogni template è un blob monolitico.
+1. **Motore**: Handlebars 4.7.10 compilato inline al send — `primebrick-us-v3/emailsender/src/services/email-service.ts:115-117`: subject/body_html/body_text compilati con `request.variables`. **Nessun partial registrato** (grep registerPartial = 0) — oggi ogni template è un blob monolitico.
 2. **I 6 template seedati sono HTML naif** — `0003_seed_email_templates.sql`: `<html><body><h2>…` con un inline style occasionale. NON email-client-safe in senso professionale: niente table layout, niente preheader, niente struttura responsive, niente adattamento dark. Sopravvivono nei client perché sono semplicissimi, non perché siano corretti.
 3. **L'editor ESISTE ma è solo CRUD** — `fe/(app)/system/emailsender/templates/+page.svelte` è un EntityTablePage census-driven: lista/dettaglio con editing dei campi raw. **Nessuna preview, nessuna certificazione email-safe, nessun WYSIWYG.**
 4. **⚠️ CORREZIONE MEMORIA UTENTE: gli script di verifica email-safe NON SONO MAI ESISTITI** — census empirico: `emailsender/scripts/` contiene solo database-patch-apply/check/compare. Zero validazione email-safe, zero inlining CSS, zero test di rendering. I seed furono scritti a mano e basta.
@@ -267,7 +275,7 @@ La sequenza di questa TIC è esattamente il workflow che funziona: probe empiric
 | shared package us-v3 | ❌ NO | zero precedenti shared-package nel repo (census); regola AGENTS us-v3 #3/#4: shared package solo se PIÙ servizi lo usano — oggi renderizza UN solo servizio |
 | SDK | ❌ NO | l'SDK è infrastruttura trasporto/config/NATS — il rendering email è dominio |
 | BE | ❌ NO | il BE è consumer: pubblica `emailsender.send` con template_code+variables e non tocca HTML — già oggi |
-| **emailsender/modules/templates** | ✅ SÌ | il modulo ESISTE (template.meta.ts + templates.service.ts); il rendering è già centralizzato qui per architettura (email-service.ts:115-117); job-handler/BE sono solo consumatori della lane send — verificato grep |
+| **emailsender/modules/templates** | ✅ SÌ | il modulo ESISTE (template.meta.ts + templates.service.ts); il rendering è già centralizzato qui per architettura (primebrick-us-v3/emailsender/src/services/email-service.ts:115-117); job-handler/BE sono solo consumatori della lane send — verificato grep |
 
 Placement interno: `modules/templates/render-pipeline.ts` (motore PURO, unit-testabile, zero I/O) + entity `email_template_sections` in `domain/entities` + resolution composition in `templates.service.ts`. `email-service.ts` resta orchestrazione send e CHIAMA la pipeline — separazione netta motore/orchestrazione. Il rename futuro comm-engine assorbe tutto meccanicamente.
 
@@ -510,7 +518,7 @@ Tutto ciò che era autonomamente eseguibile nel perimetro email-rendering è chi
 
 ### Fatti nuovi censiti (file:line)
 - entity-events auto-wired CONFERMATO: sdk/nats/entity-events.ts — write path DAL emette events.<service>.<entity>.<uuid> su stream JetStream ENTITY_EVENTS; BE già wired (be-v3/src/index.ts:351 wireEntityEventEmission). JH è l UNICO consumatore sanzionato: reazioni = righe job_triggers, mai subscription nel codice consumer.
-- R18 seam preparata: auth-session.service.ts:484 — lock detection belongs to the event emission path; auth_events.failure_reason porta il marker grezzo prima della uniformazione wire.
+- R18 seam preparata: primebrick-be-v3/src/modules/auth/services/auth-session.service.ts:484 — lock detection belongs to the event emission path; auth_events.failure_reason porta il marker grezzo prima della uniformazione wire.
 - TRIGGER PROXY MODE ESISTE per design: job_trigger entity docs — "event only → immediate dispatch on match (no JetStream schedule)"; event_subject/schedule_spec almeno uno obbligatorio. Il passacarte senza schedule è la modalità nativa.
 - ES send lane: emailsender.send via makeNatsRoutes facade, durable JetStream, queue group (email-send.ts) — lane pre-esistente funzionante per utente; naming/decl autowiring post-refactoring DA VERIFICARE.
 
@@ -521,32 +529,75 @@ Tutto ciò che era autonomamente eseguibile nel perimetro email-rendering è chi
 - E2E lane NATS mai provata end-to-end in questo flusso (unità provate, mai la catena trigger→JH→ES→Brevo)
 ---
 
-# 🔄 RESTART BRIEF per sessione vergine (2026-12-11) — LEGGERE PRIMA DI TUTTO
+# 🔄 RESTART BRIEF per sessione vergine (2026-12-11, aggiornato dopo census emit-side) — LEGGERE PRIMA DI TUTTO
 
 ## Dove siamo — fase esatta
-**TIC-APPROFONDIMENTO della slice emit-side** (come far PARTIRE la mail user_locked). NON esecuzione. Il workflow obbligatorio: census evidence-based → spiegare come/perché all utente UN PEZZO ALLA VOLTA → mai agire prima della spiegazione. L utente ratifica, poi wrapper 6-step per l esecuzione.
+**TIC-APPROFONDIMENTO emit-side COMPLETATO.** Non implementare ancora. Le 4 verifiche residue sono chiuse con evidenze; il risultato cambia l'architettura rispetto al brief precedente. Prossimo passo: spiegare il verdict all'utente e far ratificare le decisioni architetturali; solo dopo `PROCEED` si entra in esecuzione.
 
 ## CHIUSO — mai ricostruire né riverificare
-- R1 engine mjml (render-pipeline.ts) 14/14 — R2 schema sections GREEN 10/10 — R3 wiring send-path GREEN 6/6 + prova del 9 — R4 dottrina email-authoring.mdx — template user_locked seedato en+it e provato end-to-end via service.
-- Commits su primebrick-us-v3 branch feature/nav-virtual-groups-red-specs, tutto pushato.
+- R1 engine mjml (render-pipeline.ts) 14/14 — R2 schema sections GREEN 10/10 — R3 wiring send-path GREEN 6/6 + prova del 9 — R4 dottrina email-authoring.mdx — template `user_locked` seedato en+it e provato end-to-end via service.
+- Commits su primebrick-us-v3 branch `feature/nav-virtual-groups-red-specs`, tutto pushato.
 
-## Architettura emit-side STABILITA con evidenze (non rinegoziare)
-1. entity-events AUTO-WIRED: sdk/src/nats/entity-events.ts — write path DAL emette events.<service>.<entity>.<uuid> su stream JetStream ENTITY_EVENTS; BE già wired (primebrick-be-v3/src/index.ts:351). JH è l UNICO consumatore sanzionato: reazioni = RIGHE job_triggers, MAI subscription scritte nel codice consumer.
-2. R18 seam pronta: primebrick-be-v3/src/modules/auth/services/auth-session.service.ts:484 — "lock detection belongs to the event emission path"; auth_events.failure_reason porta il marker Casdoor grezzo PRIMA della uniformazione wire.
-3. TRIGGER PROXY MODE NATIVO: job-handler entity docs — "event only → immediate dispatch on match (no JetStream schedule)"; event_subject/schedule_spec almeno uno obbligatorio. Il passacarte senza schedule ESISTE per design.
-4. ES send lane pre-esistente funzionante: emailsender.send via makeNatsRoutes facade, durable JetStream, queue group (primebrick-us-v3/emailsender/src/controllers/nats-sub/email-send.ts).
-5. Catena target: auth_events INSERT → auto-emit events.api.auth_events.<uuid> → job_trigger row event-only con filter sul payload → JH inoltra a emailsender.send → ES render+send. ZERO listener custom, ZERO codice nel flusso auth.
+## Verdetto TIC delle 4 verifiche residue — evidenze, non opinioni
 
-## Le 4 verifiche TIC residue — il prossimo lavoro ESATTO, in ordine
-1. TARGET VOCABULARY del trigger: leggere primebrick-us-v3/job-handler/src/services/due-forwarder.ts + entity job_trigger completa — cosa può essere il callable target? esiste azione nats-publish/forward? JH è stato refactorizzato parecchio: verificare empiricamente, mai assumere.
-2. AUTOWIRING lane ES post-refactoring: emailsender.send rispetta la naming convention? la facade copre metadata + service registry decl completa? Verificare come altre lane si registrano.
-3. PROVA riga auth_events: un tentativo su account locked produce davvero la riga con marker distinguibile? Test empirico sul dev DB (docker primebrick-postgres-18, schema beprimebrick) — mai fidarsi del solo commento.
-4. E2E mai provata: la catena trigger→JH→ES→Brevo intera — sarà la prova del 9 finale (sender_log.interpolated_sent_message è il testhook esistente, precedente OTP e2e).
+### 1. Target vocabulary del trigger — CHIUSO
+`target_subject` non è un'azione generica `nats-publish`: è un **callable service-owned censito**. Il trigger event-only pubblica un envelope sul trampoline `jobs.due.<lane>.job.forward.<trigger_uuid>`; il due-forwarder ripubblica il payload già mappato verbatim verso il callable (`primebrick-us-v3/job-handler/src/services/due-forwarder.ts:1-20`, `:214-283`). La validazione write-path richiede il subject nel census (`primebrick-us-v3/job-handler/src/services/callable-catalog.ts:11-14`). Quindi `emailsender.send` è il target corretto.
 
-## Decisioni utente già raccomandate (in attesa ratifica — chiedere solo se il census le riapre)
-D-N1 subject auth.user.locked | D-L1 reazione via JH trigger (NON listener emailsender — SUPERATA dal modello trigger) | D-DED1 dedupe onset-only — la casa cambia: semantica trigger/throttle JH da censire al punto 1 | D-L2 org-default ora + user_profiles.language_iso follow-up | D-C1 nuova row support_email in emailsender.config_entries | D-REL1 fire-and-forget + audit auth_events.
+### 2. Autowiring lane ES — CHIUSO, verde
+`makeNatsRoutes` registra automaticamente ogni route con `payload_schema` nel callable registry (`primebrick-v3-sdk/src/nats/callable-registry.ts:14-24`); `createMicroservice` dopo `onReady` fa la seconda registration con `endpoints.callables` (`primebrick-v3-sdk/src/microservice/create-microservice.ts:1079-1089`). Prova live DB `public.service_registry` dev: `emailsender.send` esiste come callable `pub`, required `requestId/templateCode/languageIso/to`, `requestId.x_inject=uuid`, permission `emailsender.send`, `to` array email, `variables.x_map_keys={from:"templateCode",prop:"variables"}`. Naming conforme.
+
+### 3. `run_as` — CHIUSO: deve essere `author`, non `originator`, non `system`
+Semantica codice: `originator` copia headers auth dell'evento e rifiuta se assenti; `author` risolve il creator del trigger via `auth.ctl.resolve_user`; entrambi user-lane; `system` non porta utente (`primebrick-us-v3/job-handler/src/services/triggers-engine.ts:17-29`, `:190-219`). Entity-events automatici pubblicano senza headers applicativi (`primebrick-v3-sdk/src/nats/entity-events.ts:95-105`) e `auth_events` è scritto in sessione system (`primebrick-be-v3/src/modules/auth/services/auth-events.service.ts:122-125`): **`originator` è impossibile**. La lane `emailsender.send` è permissionata, quindi `system` è incoerente per costruzione (`primebrick-us-v3/job-handler/src/modules/jobs/jobs.service.ts:91-110`). Serve `run_as:"author"` e un autore trigger reale con permesso email-send.
+
+### 4. Prova riga lockout — CHIUSA, ma falsifica la catena grezza
+DB dev `public.auth_events` contiene sequenze reali: `4,3,2,1,0 remaining chances`, poi ripetizioni identiche `"too many times ... wait for 15 minutes"` a ogni tentativo. La riga esiste e il marker è distinguibile, però:
+- `user_profile_uuid` è NULL nel login fallito (`primebrick-be-v3/src/modules/auth/services/auth-session.service.ts:110-122`);
+- non esistono email, display_name, lingua o minuti strutturati nella riga (`primebrick-be-v3/src/modules/auth/auth_event_entity.ts:31-67`);
+- `user_profiles` non contiene locale (`primebrick-be-v3/src/modules/auth/user_profile_entity.ts:57-103`); la lingua sta in `user_preferences` key `ui_locale` (`primebrick-be-v3/src/modules/auth/user_preference_entity.ts:44-56`);
+- JH non ha throttle/dedupe business: solo dedupe trasporto/at-least-once. Quindi filtrare `contains "too many times"` manderebbe mail duplicate a ogni tentativo.
+
+### 5. Correzione soggetto — il brief vecchio era sbagliato
+Live registry BE: il subject auto-censito è **`events.api.auth_event.>`** (singolare), non `events.api.auth_events.>`. La tabella è `auth_events`, l'entity API è `auth_event`.
+
+## VERDETTO ARCHITETTURALE — la catena raw `auth_events` auto-emit → `emailsender.send` è FALSIFICATA
+Il solo evento CRUD della riga audit non può soddisfare il contratto mail. `payload_map` sa solo copiare `const/path/meta/inject`, liste e mappe; scalar→array è supportato, ma **non fa lookup DB, regex, trasformazioni né dedupe** (`primebrick-v3-core/src/payload-map.ts:280-290`, `:338-409`). Perché la catena sia dichiarativa, l'evento stesso deve nascere già arricchito e onset-only.
+
+Il precedente canonico esiste già: CRM dichiara eventi semantici `.on.<name>` con recipient/lingua dentro payload (`primebrick-us-v3/crm/src/events-declaration.ts:7-23`, `:146-159`, `:178-200`) e il fake emitter li pubblica come domain events (`primebrick-us-v3/crm/src/controllers/nats-sub/fake-event-emitter.ts:84-131`). Questa è la forma corretta per USER_LOCKED.
+
+## Architettura raccomandata da ratificare (sostituisce la catena grezza)
+1. **Domain event semantico BE** — subject candidato `events.api.auth.on.user_locked` oppure `events.api.user_profile.on.locked` (D-N1 da ratificare; la grammatica CRM suggerisce `<entity>.on.<name>`).
+2. Il flusso auth, nel punto già esistente in cui scrive l'audit failure, classifica il marker Casdoor locked e pubblica il fatto semantico **solo se l'username esiste**. Il flusso non sa che esiste una mail: emette un fatto security.
+3. Payload arricchito alla sorgente: recipient email, display_name, language_iso (da `user_preferences.ui_locale` con fallback org-default), locked_minutes se parsing riesce, user_profile_uuid, attempted_username, event_at. Nessun lookup a ritroso nel trigger.
+4. Dedupe onset-only nel punto di emissione: Redis marker `SET NX PX` TTL=lockout window. Ripetizioni durante la finestra non riemettono. È l'unico punto che conosce user+window; JH non può farlo.
+5. JH resta la reazione dichiarativa: trigger event-only su quel subject, filter minimo o nullo, target `emailsender.send`, `run_as:"author"`, payload_map const/path. Zero listener custom.
+6. `support_email` non deve entrare come costante del trigger: è configurazione EmailSender/render-time. Il footer seed usa già `{{support_email}}`; il template `user_locked` la dichiara required. D-C1 diventa quindi bloccante: EmailSender deve risolvere/iniettare support_email da config, altrimenti la mappa dichiarativa sarebbe costretta a hardcodare un valore di configurazione.
+
+## Bozza payload_map target (non implementare prima della ratifica)
+- `requestId`: `{kind:"inject",inject:"uuid"}` — deve essere materializzato nella mappa; runtime NON auto-seeda.
+- `templateCode`: `{kind:"const",value:"user_locked"}`
+- `languageIso`: path dal payload evento, fallback org-default deciso alla sorgente
+- `to`: path al recipient email scalar; `applyPayloadMap` lo converte in array perché target `to` è array
+- `variables`: kind `map` con `display_name`, `locked_minutes` e (fino a decisione D-C1) `support_email`
+- `entityUuid/entityTable/initiatedBy`: solo se il semantic emit dichiara correttamente `entity` e actor; altrimenti non inventare.
+
+## E2E finale — prova del 9, design chiuso ma mai eseguita
+1. Fixture utente reale dev con email e `ui_locale` nota.
+2. Produrre lockout con wrong password ripetute fino al marker Casdoor.
+3. Assert response byte-uniforme (nessuna leak).
+4. Assert una sola emissione semantica onset nella finestra; secondo tentativo locked → nessuna seconda emissione.
+5. Assert `job_run` del trigger `dispatched→succeeded` correlato al trigger uuid.
+6. Assert `emailsender.sender_log` row: `request_payload.templateCode=user_locked`, recipient corretto, `entity_uuid` = uuid evento/utente deciso, `interpolated_sent_message` contiene brand, minuti (se presenti), support mailto pseudonimo e lingua corretta.
+7. Il testhook è esistente: `primebrick-us-v3/emailsender/src/services/email-service.ts:154-163` popola `interpolated_sent_message` anche sul successo; `:166-173` anche in failure.
+
+## Decisioni utente ora necessarie (non procedere senza)
+- D-N1: subject semantico definitivo.
+- D-ARCH1: conferma che USER_LOCKED è evento semantico arricchito alla sorgente, superando la catena raw `auth_events`.
+- D-DED1: Redis onset-gate nel punto di emissione (raccomandato) — JH non ha dedupe business.
+- D-L2: lingua da `user_preferences.ui_locale` + fallback org-default.
+- D-C1: support_email risolta da EmailSender config/render-time — raccomandato e ora bloccante.
+- D-AUTHOR: identità/autore del trigger author-lane e ownership della riga trigger (user-made vs system-trigger materialized; attenzione: system row creata da `system:<caller>` non risolve come author).
 
 ## Trappole attive (mai violare)
-- mai emettere per username inesistente; payload con email+lingua risolte dal BE — niente lookup a ritroso; locked_minutes omesso se parsing fallisce (template renderizza sensato anche senza); queue group obbligatorio su ogni subscriber; anti-enumerazione: il flusso auth non deve sapere che la mail esiste.
-- dirty foreign in us-v3 sotto job-handler (docs/user-guide/generated + nav-declaration.test.ts) — MAI stageare; commit sempre path-scoped.
-- firma patch: primebrick-db sign --db-meta db-meta --key @D:/git/primebrick/temp/dev-micha-2.key --key-id dev-micha-2.
+- mai emettere per username inesistente; payload con email+lingua risolte dal BE; `locked_minutes` omesso se parsing fallisce; anti-enumerazione wire intatta.
+- dirty foreign in us-v3 sotto job-handler (`docs/user-guide/generated` + `nav-declaration.test.ts`) — MAI stageare; commit sempre path-scoped.
+- firma patch: `primebrick-db sign --db-meta db-meta --key @D:/git/primebrick/temp/dev-micha-2.key --key-id dev-micha-2`.
