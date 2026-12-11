@@ -176,6 +176,7 @@ esiste qualcosa di già fatto").
 | 2026-12-11 16:30 UTC | JEV identification | ✅ candidate | TypeSafe **Jev**: system-1 judgment model, typed questions (choice/score/noul/box) with probabilities at agent-loop decision points; execution stays in application code | user confirms reference+intent |
 | 2026-12-11 17:15 UTC | transcript mining (905KB opencode session) | ✅ done | full extraction at `temp/transcript-ai-definitiva.txt` (1607 lines); vision verbatim embedded in this plan (V1-V5); L1/L2/L3 confirmed = placement tiers; cerebellum=tuning ratified; AI Dashboard doctrine captured; agent's open questions + user answers linked below in Part D | questions re-asked to user (this turn's output) |
 | 2026-12-12 | user decisions round closed (D1-D10) | ✅ ratified | D1 prototype-as-honesty-test approved; D2 L1-first/L2-deferred + existing orchestration REPUDIATED (4 independent AIs) — total rewrite constraint; D3 old way not the path, approfondimento; D4 per-entity vector tables flanking source entity (transcript:657 verbatim evidence); D5 read-only-first + interactive PrimeField correction flow; D6 jev=system-1, value analysis pending; D7 embedding free choice per purpose; D8 EVERYTHING by Dec 20; D9 nothing starts — embryonic TIC; D10 workflow re-read | Part E investigation program is the active work |
+| 2026-12-12 | E1 opencode architecture analysis + E2 jev honest verdict | evidence documented | opencode: trivial model-driven while-loop no stage graph, durable sessions, closed typed toolset, deterministic doom-loop watchdog, permission gates, no iteration caps; defect cross-reading table written; jev: pattern valuable ONLY for write-gating/ambiguity reflexes in-house, product rejected as external dep violating L1/L2, routing and loop-health uses rejected | E3-E7 censuses then engine design proposal |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -385,6 +386,133 @@ Pyramidal: each item may spawn a dedicated sub-plan if too big (V5).
 7. **E7 — MCP/internal tools inventory.** What the 11 generic MCP tools
    cover today, what internal tools the engine needs (V1: "tool interni
    da definire"), RBAC/audit implications.
+
+---
+
+## Part E — investigation findings (TIC evidence, in progress)
+
+### E1 — OpenCode architecture analysis (the user's reference) + defect synthesis (2026-12-12)
+
+Sources: agent-harness-anatomy deep-dive (`dpsm.github.io/agent-harness-anatomy/opencode/`),
+independent architecture analysis (`martianlee.github.io/posts/2026-06-29-opencode-architecture`),
+official sources `github.com/sst/opencode` (core/session/runner/llm.ts, session/processor.ts).
+This is the architecture the user watched run locally with his own eyes.
+
+**OpenCode core loop — "provocatively simple" (empirical facts):**
+1. `runLoop` is ~80 lines spinning `while(true)`. Exit = three-part conjunction:
+   last assistant message finished with a non-tool-calls reason AND no pending
+   tool calls AND its parentID is the user message. A "stop" with tool calls
+   pending does NOT exit — tool results always flow back into the loop.
+   **No stage graph anywhere — the model drives, period.**
+2. **No iteration counter.** `maxSteps` defaults to Infinity; when a configured
+   limit is hit the loop is NOT killed — a `MAX_STEPS_PROMPT` is injected
+   telling the model to wrap up gracefully. Control through prompting, not
+   through hard interruption.
+3. **Admission ≠ execution (v2):** prompts are written as durable
+   `session_input` rows first, then execution wakes. Sessions are
+   reconstructable from events — crash recovery by construction, never by
+   in-memory state. One `llm.stream` per provider turn, history reprojected
+   fresh each turn — never an in-memory mutated loop state.
+4. **Tools = small closed typed set** (bash/read/write/edit/glob/grep/webfetch/
+   websearch/todo/task/skill/patch). Definitions are typed input/output schemas
+   self-registering; the materialized set is rebuilt per-request for the exact
+   model in play and filtered by permissions. Tool prompt text lives in sibling
+   files — prompts are engineered artifacts, not inline afterthoughts.
+5. **Doom-loop circuit breaker (deterministic, no model):** `processor.ts`
+   detects the last-three-identical-tool-calls pattern and breaks. Loop health
+   is a deterministic watchdog, not a judgment call.
+6. **Permission gates:** `Permission.ask` intercepts dangerous tools by
+   pattern — the human approves what the agent may not do freely.
+7. **Compaction** when context fills — context management is a first-class
+   loop concern, not an afterthought.
+
+**Cross-reading with our repudiated orchestration — the defects, confirmed:**
+| OpenCode (correct) | Primebrick current (repudiated) |
+|---|---|
+| model drives a trivial while-loop | stage graph / hardcoded per-assistant pipelines — flow decided by OUR code |
+| no iteration caps — graceful wrap-up injection | budgets/tuning knobs consumed by loops to force termination |
+| session durable + reconstructable | loop state in the FE caller memory — server is inference-only, reasoning has no home |
+| small closed typed toolset, per-model materialization | constrained tool-calling at decoding level (mistral.rs) — control by syntax constraint instead of by tool design |
+| deterministic doom-loop watchdog | nothing — loops were the documented failure mode ("troppa lentezza, loop" — V2) |
+| permission gates on dangerous tools | nothing equivalent in the loop — only downstream RBAC |
+
+**Design principles derived for the new engine (draft for user review):**
+1. The loop is a trivial model-driven while-loop with explicit exit
+   conjunction — no stage graph, no per-assistant bespoke pipelines.
+2. Session state durable/event-sourced server-side — the engine owns the
+   reasoning process; the FE renders streams, never drives steps.
+3. Tools = closed typed set: the existing generic MCP entity tools (RBAC
+   already enforced per-call as the user — the engine can never exceed the
+   user's authority) + internal tools TBD (render widget, navigate, ask-user
+   with PrimeField control, search datasheet, search docs).
+4. Thinking/reasoning tokens first-class — the loop streams and persists
+   reasoning, not just final text.
+5. Deterministic watchdogs (doom-loop, budget) — never model-judged.
+6. No artificial caps — graceful wrap-up injection.
+7. Compaction strategy for long sessions.
+
+### E2 — JEV / system-1 honest analysis (2026-12-12)
+
+Sources: TypeSafe docs (`docs.typesafe.ai/concepts/system-one`,
+`/concepts/how-to-build-with-system-one`, `/primitives`), intro blog.
+
+**What it is:** Jev = first "System One" model — typed snap judgments
+(choice/score/noul/box) with calibrated probabilities, no text generation.
+Doctrine: "ask for a judgment a knowledgeable person makes in a second".
+Compose narrow independent questions; combine answers IN YOUR CODE.
+
+**Critical doctrinal finding:** TypeSafe itself positions Jev as
+"for building AI-powered software, **not agents** — it does not choose its
+own next action". Their architecture: code owns control flow, model appears
+only for programmable common sense on unstructured data. BUT their use-case
+list includes "Agents need typed answers to branch on, not text to parse".
+
+**Honest value/over-engineering analysis for AI definitiva:**
+
+What system-1 reflexes COULD enable in our engine:
+1. **Write-gating (the strongest case).** Our end user is NOT a dev watching
+   tool calls — OpenCode's `Permission.ask`-per-write UX is unacceptable for
+   "modifica indirizzo del cliente Z". A fast typed judgment before mutation
+   tools — "is this action within the user's evident intent?" (noul +
+   confidence) — is the cerebellum reflex properly: low confidence → the
+   engine asks the user (exactly the PrimeField correction flow of D5).
+   This enables autonomous-yet-safe mutation without peppering the user
+   with confirmations.
+2. **Cost/tier arbitration:** difficulty score decides cheap-small vs
+   deep-reasoning brain per request — L1/L2 economics.
+3. **Ambiguity detection:** "does this request contain a missing required
+   parameter?" → drives the interactive-correction flow.
+
+What is OVER-ENGINEERING / rejected:
+1. **Routing judgments** (is this lookup/act/report?) — the reasoning brain
+   does this in-pass in an agentic loop; a separate judgment call adds
+   latency and a second failure mode for zero gain. Evidence: OpenCode uses
+   NO judgment model anywhere — routing emerges from the loop itself.
+2. **The TypeSafe product as a dependency** — external cloud API, early
+   access, per-call cost, calibration unverifiable on-premise. Violates the
+   local-first placement-tier doctrine (L1/L2). REJECTED as product.
+3. **Loop-health judgments** — doom-loop detection is deterministic and
+   free; using a model for it is waste.
+
+**Verdict proposal:** the PATTERN (fast typed reflexes at write-gates and
+ambiguity points) has real value for exactly ONE use: mutation safety +
+clarification triggering in an unattended end-user agent. Implementation
+in-house: the same small L1/L2 brain answering structured output questions
+(zero new dependency). Never routing, never loop-health — those are the
+reasoning brain's job or deterministic code. Final decision deferred to
+engine design review — measurable only against the real loop.
+
+### E1/E2 synthesis — the engine shape emerging
+
+Brain (reasoning LLM, L1/L2 placement) drives a trivial durable loop;
+small closed typed toolset over MCP (user-RBAC-bounded by construction);
+deterministic watchdogs; cerebellum = tuning knobs + OPTIONAL typed reflex
+gates at mutation points; assistants = declarative bundles (system prompt +
+tool permissions + cerebellum preset), never bespoke pipelines. Everything
+the old system did with stage graphs and constrained decoding, the new one
+does with loop simplicity and tool design.
+
+---
 
 ## Part B — Execution Constraints
 - No copy-paste from other frameworks; native Svelte/TS.
