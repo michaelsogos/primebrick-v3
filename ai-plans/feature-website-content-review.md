@@ -717,3 +717,17 @@ Wrapper 6/6. RED onesto (5 nuovi test HOW fallivano su contenuto assente) → im
 - dev-b/dev-c restano committed come reference narrative — non eliminate, mai perdere.
 
 **PROSSIMO PASSO**: l'utente rivede dev-a v2 (`/en|it/preview/dev-a/`). Se ratifica → rewrite canonico ×6 in developer.ts (traduzioni de/es/pt/fr), spec finale ×6, inventory/persona baseline rigenerate, commit. Eventuali modifiche copy prima.
+
+### TOC execution outcome — developer dev-a v3 SHOW-DON'T-TELL COMPLETATA (2026-12-11)
+
+Wrapper 6/6. Direzione utente: "i dev non hanno visto nulla, hanno solo letto — il WOW non si racconta, si forma nella loro testa". RED onesto (5 test v3 fallivano) → implementazione → GREEN spec **17/17** in sessione → prova del 9 visiva: flusso hero→classe→artefatti confermato (screenshot temp/proof9-v3-*.png ispezionati).
+
+- **Nuova sezione artifacts** subito dopo il code sample — la moltiplicazione resa VISIBILE invece che narrata: 3 finestre terminal con **frammenti reali catturati verbatim dallo stack vivo** (openapi.json :3001, 2026-12-11):
+  1. routes derivate `/api/v1/entities/user_profile/meta|list|{uuid}|{uuid}/audit` — l'audit endpoint derivato è la prova visibile della storia audit
+  2. porta MCP OAuth 2.1 `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/mcp/oauth/register` (dynamic client registration!), `/mcp/oauth/token` — nella STESSA spec
+  3. envelope evento schema-2 come contract shape dal write path
+- **Framing onesto pinnato in spec**: "This is not a promise — it's the running system" + intro che dichiara verbatim-captured-live. Caption per-finestra precise: routes/endpoints = live captures; envelope = contract shape (valori illustrativi dichiarati).
+- **Demo strip hands-on**: 3 link reali ai tour interattivi (`/{lang}/demo/entity-list-table|versions|shell/`) — "Don't take our word — touch it". Il dev non legge la potenza, la tocca.
+- dev-b/dev-c invariate. Field security resta spec-pinnata OUT (D6).
+
+**PROSSIMO PASSO**: ratifica utente su dev-a v3 (`/en|it/preview/dev-a/`). Se ok → rewrite canonico ×6 in `src/i18n/use-cases/pages/developer.ts` + interfaccia estesa + spec finale ×6 + baseline rigenerate.
