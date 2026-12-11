@@ -69,6 +69,7 @@ inherit decisions D-ROOT-* from here — they never contradict them.
 | M2.5 migrations outcomes golden | 2026-12-11 | COMPLETATO — extract-migrations.ts + golden/migrations/vectors.json (11 cases); real runMigrations su PG vivo dev-machine, oracle per costruzione (schema reset per gruppo); mask <dbmeta-dir> registry §6.7; spec errata: review-gate applica ungated precedenti, securityEvents mai fuori da thrown; merge 15cfcba su develop; suite 102/102, freshness 7/7 |
 | 2026-12-10 | TOC M2.1 crypto harness testee TS — PROTOCOLLO COMPLETO | ✅ verified end-user — merge cee5b45 develop | gap replayability trovato in RED design (tipo §16.9): seal senza generation input, neg senza wire/keys — fix governato extractor+re-extraction+golden-format/testee-protocol additive; RED onesto 0/5 → GREEN 5/5, suite 64/64 (574 assertions); prova del 9 implementatore: TS PASS 16/16, corrupted sha256-naive FAIL 3 con evidenza hex byte-visibile; escaping transport bug nel runner fixato in sessione | M2.2 SQL golden extraction |
 | 2026-12-10 | M2 TIC completa — census superfici + slicing M2.1-M2.6 | ✅ design evidence-based, zero esecuzione | §24: gap matrix extraction/harness; evidence decisive — Queryable structural type (repo.ts:86) = recording-client viable, timestamps server-side deterministici, VOLATILE SOURCE temp-table random suffix trovato (normalization registry necessaria), upsert rimosso dal corpus; migrations unica live-PG; HTTP in-process come M1.3; zero domande-da-utente, tutte evidence-closable | utente ratifica → PROCEED → M2.1 crypto harness testee |
+| 2026-12-11 | M2.6 meta+HTTP+migrations harness ops — milestone M2 CHIUSA | ✅ completato, acceptance §7.2 verde | tre op additive: meta-verify byte-comparison, http-serve (fixture condiviso + input.store additivo), migrations-run (scenario array-form replayable, outcome 11/11 byte-identici pre/post rework); exit review: ext-json 45/45 crypto 16/16 sql 8/8 meta 1/1 http 11/11 migrations 11/11 calibration TS + corrupted condannati; suite 117/117 freshness 7/7; merge 159d711 | M3 — testee nativi py/cs (DR-3) |
 | 2026-12-10 | M1 EXIT REVIEW — M1 DICHIARATO CHIUSO ✅ | ✅ tutti gli exit criteria verificati empiricamente in sessione | oracle loop TS PASS 45/45 FAIL 0; golden 4/4 committati + extraction-diff fresh byte-identical; freeze intatto (solo evoluzione additiva governata); capitolo ext-json 0.2.0 coerente; suite 59/59; audit clean; unico difetto: titolo test fuorviante → remediation 6ab3295; dichiarazione + evidence table in §23 | M2 TIC — census superfici mancanti SQL/HTTP/migrations |
 | 2026-12-10 | TOC M1.8 extraction-diff LOCALE — PROTOCOLLO COMPLETO | ✅ verified end-user — fabric-spec cc8a108 → finish → merge 34831ac develop | correzione utente: no CI, enforcement locale contro lo stato workspace reale; RED onesto 1 pass/4 fail (Module not found); implementazione tools/check-extraction-diff.ts self-healing + extract:meta consistency + check:extraction/build wiring + AGENTS.md commands; GREEN spec 5/5 + suite 59/59 (524 assertions); prova del 9 developer-visible: byte corrotto → bun run build rosso col nome del file → self-healing → fixed point verde → albero byte-identico | M1 exit review |
 | 2026-12-09 | structural probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-root.md` | write plan, re-run GREEN |
@@ -1205,7 +1206,7 @@ Tutto pushato, tutti i repo puliti dal lato agente. Dirty files in workspace/sdk
 
 ### PROSSIMO PASSO — M2.4 HTTP golden extraction
 
-**Stato 2026-12-11 — M2.5 migrations outcomes golden COMPLETATO. Ripresa: M2.6 (ultima di M2) — vedere §24.12.** Evidenza chiusa, mai ricostruire:
+**Stato 2026-12-11 — milestone M2 COMPLETATA E CHIUSA (exit review §24.14 — acceptance §7.2 verde su tutte e sei le superfici). Ripresa: M3 — testee nativi py/cs (DR-3).** Evidenza chiusa, mai ricostruire:
 
 - fabric-spec `c0451cc` → `gitflow finish` → merge `a3dca9f` su `develop`; audit finale clean (`develop`+`main`, zero work branch).
 - Loop conformance SQL chiuso lato TS: golden replayable per costruzione (ogni case porta `input` tagged completo — fix governato gap §16.9, re-extraction puramente additiva 172 inserimenti/0 deletions), runner driver `sql-generation` (confronto byte-exact per-step, mask temp-table runner-side — testee mai normalizza né giudica), testee TS `harness/testees/ts/sql-testee.ts`, corrupted `sql-testee-corrupted.ts` (port naive hand-written).
@@ -2094,3 +2095,32 @@ Wrapper 6-step senza eccezioni. **Restart brief §17: prossimo passo M2.6 — me
 **Acceptance §7.2 end-to-end**: exit review M2 con tabella evidence per le 6 superfici — harness PASS calibration TS + FAIL corrupted per ognuna.
 
 **RED spec design** — tre spec persistenti (`specs/harness-meta.spec.ts`, `specs/harness-http.spec.ts`, `specs/harness-migrations.spec.ts`) sul modello harness-sql: calibration TS PASS byte-exact; corrupted FAIL con excerpt; black-box stdio request dal solo golden → response identica; per migrations anche oracle re-extraction additiva. Baseline RED attesa: ops/driver/testee inesistenti → fail onesti misurati.
+
+### 24.14 M2.6 execution outcome — milestone M2 CHIUSA (2026-12-11, stessa sessione)
+
+Wrapper 6-step senza eccezioni. fabric-spec commit `612b1c7` → gitflow finish → merge `159d711` su develop, audit clean.
+
+**RED baselines oneste misurate**: meta 0/4, http 0/5, migrations 0/6 (inclusi i replayability-gap previsti — migrations senza scenario machine-readable, http senza input.store). GREEN finali in sessione: meta 4/4, http 5/5, migrations 6/6.
+
+**Acceptance §7.2 eseguito end-to-end in sessione — EXIT REVIEW M2:**
+
+| superficie | calibration TS reference | negative-proof corrupted |
+|---|---|---|
+| ext-json fuzz | PASS 45/45 | condannato (M1) |
+| crypto round-trip | PASS 16/16 | condannato (M2.1) |
+| SQL golden | PASS 8/8 | condannato verbatim (M2.3) |
+| meta byte-comparison | PASS 1/1 | condannato — drift evidence key-path (actions enabled, column order) |
+| HTTP golden CRUD | PASS 11/11 | condannato — 200-vs-201, envelope strictness, RFC7807, version guard |
+| migration outcomes | PASS 11/11 | condannato semantico profondo — immutability thrown-vs-blind-apply, first-boot guard, atomicity bookkeeping; zero pass accidentali |
+
+Full suite 117/117, extraction freshness 7/7 byte-identical.
+
+**Esecuzione — scostamenti dal design §24.13, tutti evidence-based:**
+- **meta driver**: scritto con drift-locator first-key-path (evidenza leggibile, non solo pass/fail).
+- **http input.store**: re-extraction verificata puramente additiva — zero response alterate, solo input ristrutturato (diff linee: doc invariants + chiavi input).
+- **migrations scenario forma ARRAY**: la RED spec (contratto end-user, scritta prima) attendeva scenario come sequenza ordinata di run con campo `sql` — la prima implementazione in forma oggetto `{arrange_runs, run}` è stata corretta SULLA spec (mai il contrario): array form, ultimo run = measured, `signed_sql` encoda sha-mismatch. Outcome verificati byte-identici pre/post rework (11/11).
+- **corrupted migrations deepened in sessione**: la prima versione falliva solo per schema-missing (strawman); corretta per evidenza semantica profonda — la condanna ora dimostra drift comportamentale reale (blind-apply vs immutability refusal).
+- Bash heredoc escaping si è dimostrato inaffidabile per contenuto TypeScript con template literal — le patch chirurgiche finali sono state applicate con edit esatti.
+
+**M2 milestone CHIUSA** — tutti i deliverable §24.1 slicing M2.1-M2.6 completati, acceptance §7.2 letteralmente verde. Prossimo: M3 (testee nativi py/cs per DR-3) — fuori scope questa sessione.
+
