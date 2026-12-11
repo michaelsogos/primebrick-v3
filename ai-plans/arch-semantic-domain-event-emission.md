@@ -57,7 +57,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
-| 2 | User ratifications Q-A1…Q-A9 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A9 ✅ ratified; Q-A1 ✅ closed as ARCH consequence (not a user preference); Q-A2…Q-A8 under re-audit so only genuine user-owned tradeoffs are asked |
+| 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A9/Q-A10 ✅ ratified; Q-A1/Q-A3 ✅ closed as ARCH consequences; Q-A2/Q-A5/Q-A6 still to record as ARCH consequences; genuine user decisions left Q-A4/Q-A7/Q-A8 |
 | 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
 | 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
 | 5 | S-C CRM fake-event-emitter refactor onto primitive (dogfood proof) + GREEN | ⏳ not done | — | the only existing emitter — proof the primitive serves reality |
