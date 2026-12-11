@@ -2157,10 +2157,10 @@ Il restart brief §17 (scritto da me in compressione) diceva "M3 — testee nati
 L'utente ha bloccato la TIC: le due domande Q-M3-1/Q-M3-2 erano in gergo senza spiegazione E risolvibili da evidenza — ripetizione esatta dell'errore M1.5 già corretto e ledgerato (§17: mai gergo, mai domande evidence-resolvable). Inoltre i piani lingua non erano stati letti e contenevano requisiti veri. Rimediato in questa sezione: zero domande all'utente, tutto risolto da evidenza.
 
 **Receipts piani lingua (letti dopo il blocco, mai prima):**
--  — divergence point attesi dal piano Python: contextvars, tx-scoping, fuzz vectors ext-json — contenuto seed del registry.
--  — WP5: matrix TS|py progettata per estendersi a TS|py|cs senza redesign; divergence registry language-parameterized.
--  — il piano C# ordina: il divergence registry DEVE correggere prima del port: bigint bare-number (ext-json emette bigint come bare JSON number senza marker — core/src/ext-json.ts:30-34) e Decimal convenzione "N.Nd" (entity-decorators.ts:183).
--  — WP6-CS: conformance matrix condivisa col piano Python, mai fork.
+- `arch-polyglot-python-microservices.md:525` — divergence point attesi dal piano Python: contextvars, tx-scoping, fuzz vectors ext-json — contenuto seed del registry.
+- `arch-polyglot-python-microservices.md:61` — WP5: matrix TS|py progettata per estendersi a TS|py|cs senza redesign; divergence registry language-parameterized.
+- `arch-polyglot-csharp-microservices.md:56` — il piano C# ordina: il divergence registry DEVE correggere prima del port: bigint bare-number (ext-json emette bigint come bare JSON number senza marker — core/src/ext-json.ts:30-34) e Decimal convenzione "N.Nd" (entity-decorators.ts:183).
+- `arch-polyglot-csharp-microservices.md:84` — WP6-CS: conformance matrix condivisa col piano Python, mai fork.
 
 **Decisioni risolte da evidenza (mai domande):**
 - **D-M3-1 righe matrix = superfici**: DR-6 già ratifica "feature rows"; le feature del conformance world sono le 7 superfici; drill-down per-caso in matrix.json machine-readable. Il formato OTel di riferimento conferma: righe feature leggibili, non scariche di casi.
