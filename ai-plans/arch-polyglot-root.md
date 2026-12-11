@@ -2067,3 +2067,30 @@ Wrapper 6-step senza eccezioni. **Restart brief §17: prossimo passo M2.6 — me
 - **Hard behaviors catturati**: apply order = filename sort totale; atomic=true registry rows; idempotent rerun skipped; immutability refusal anche con manifest re-firmato onesto; failure PG reale `syntax error at or near "THIS"` con registry failed + ordering stop; first-boot bifurcation + empty-registry guards; manifest sha-mismatch/missing fail-closed; check mode zero applicazioni.
 - **Prova**: RED 0/11 → GREEN 11/11; full suite **102/102**; freshness gate **7/7** byte-identical (7 superfici); prova del 9 stampata in sessione.
 - PG env pinning documentato: error text PG pinned a major version 18.x — env upgrade = governed re-extraction con human-reviewed diff.
+
+### 24.13 M2.6 execution design — meta+HTTP+migrations harness ops + exit review M2 (2026-12-11, PROCEED "proceed" — scope ratificato dall'utente)
+
+**Decisione utente (domanda aperta, risposta in sessione)**: acceptance §7.2 richiede harness verde su TUTTE le sei superfici — il slicing nominale di M2.6 (solo meta) era in tensione col criterio ratificato. L'utente ha deciso: **tutte e tre le op in M2.6** — meta-verify + http-serve + migrations-run, acceptance letteralmente verde.
+
+**Doc receipts (letti in sessione prima di agire, riferimenti lineari):**
+- piano §7 acceptance (`arch-polyglot-root.md:402-404`) — WS1-M2: harness esegue golden vectors contro testee TS su ext-json fuzz, crypto round-trip, SQL golden, HTTP golden CRUD, meta byte-comparison, migration outcomes.
+- piano §24.1 gap matrix (`:1843`) — meta: solo op di confronto mancante; HTTP/migrations: harness op mancanti.
+- `harness/testee-protocol.md` intero — transport JSONL batch, op ser/des/derive/seal/open/sql-generate, recording-client contract in 5 regole; testee mai giudica, mask solo runner-side.
+- `harness/run.ts:52` (`drive`), `:83-153` (crypto driver), `:155-235` (sql driver come modello: requests da golden cases, compare byte-exact per-step con firstDiff excerpt, report+exit code) — i driver sono blocchi per-surface keyed off `golden.surface`.
+- `golden/meta/test_item.json` — snapshot shape `{surface: entity-meta, meta}` (M1.3); `golden/http/vectors.json` — input GIÀ machine-readable `{method,path,user,body}` (design M2.4 replayable); `golden/migrations/vectors.json` — input in PROSA: gap replayability classe §16.9 confermato in sessione.
+- `tools/extract-http.ts` + `tools/http-recording-pool.ts` — macchina in-process (fixture auth, fabricated req/res, recording pool seam, mapDalError boundary) da fattorizzare in modulo condiviso.
+- `tools/extract-migrations.ts` — fixture authoring + runCase + resetSchema da fattorizzare; `makeFixture`/`signAll` già isolati.
+- `harness/testees/ts/sql-testee.ts` + `corrupted/sql-testee-corrupted.ts` — modello testee thin-adapter + port naive hand-written.
+- Lezioni M2.4 (`:2016`): sdk/dal risolvono a DIST — import dist ovunque nei testee come negli extractor.
+
+**Design per-op:**
+
+1. **meta-verify** (surface `entity-meta`, snapshot golden): op `meta-serve` input `{entity:"test_item"}` → testee risponde il meta object servito dalla real chain (makeEntityRouter sidecar — construction-time puro, nessun singleton in gioco); runner confronta deep order-sensitive contro golden.meta. TS testee importa la stessa declaration produzione (anti-drift = la declaration stessa). Corrupted: meta hand-written con drift sottile (action mancante, default colonna alterato).
+
+2. **http-serve** (surface `http-crud`): op input `{method,path,user,body?}` → testee esegue la richiesta attraverso la SUA chain e risponde `{status, body}`; runner deep-compare order-sensitive. **Gap replayability trovato in design** (classe §16.9): il responder mode (happy vs empty-reads) è scenario — lo stato dello store è parte del contratto input. Fix governato: extractor emette `input.store` (`"fixture-rows"`/`"empty"`), re-extraction puramente additiva. **Fattorizzazione anti-drift**: `tools/http-fixture.ts` — UNA invocation path condivisa extractor+testee (auth fixture, recording pool, fabricated transport, boundary mapDalError, store-mode). Recording-client contract HTTP documentato in testee-protocol per i port nativi (responder content-truthful per shape: RETURNING/pagination `_total_records`/store mode). Corrupted: port naive — 200-per-create, envelope non strict, RFC7807 senza internal_code.
+
+3. **migrations-run** (surface `migration-outcomes`): gap replayability maggiore — input in prosa. **Fix governato additivo**: extractor emette per-case `input.scenario` machine-readable: array di run `{patches:[{name,sql,pragma?}], manifest:"valid"|"stale"|"absent", options:{firstBoot?,approvedReviews?}, seed_config_mode?}` — la mutazione tamper è implicita nel contenuto patch del run successivo; ogni case è self-contained con la sua lineage (idempotent embeds boot-run come prior). Outcome resta del measured run (ultimo). **Fattorizzazione**: `tools/migrations-fixture.ts` — UNA scenario-execution path condivisa (reset schema, fixture authoring, sign states, runCapture). Op `migrations-run` input scenario → testee esegue su PG reale e risponde outcome proiettato (stessa proiezione no-stamps); runner deep-compare. Documentato in protocollo: la conformità migrations richiede PG vivo per definizione, fixture keypair per-run scaffolding. Corrupted: engine naive — niente advisory lock/atomic registry (applica anche patch failed come applied, niente immutability check).
+
+**Acceptance §7.2 end-to-end**: exit review M2 con tabella evidence per le 6 superfici — harness PASS calibration TS + FAIL corrupted per ognuna.
+
+**RED spec design** — tre spec persistenti (`specs/harness-meta.spec.ts`, `specs/harness-http.spec.ts`, `specs/harness-migrations.spec.ts`) sul modello harness-sql: calibration TS PASS byte-exact; corrupted FAIL con excerpt; black-box stdio request dal solo golden → response identica; per migrations anche oracle re-extraction additiva. Baseline RED attesa: ops/driver/testee inesistenti → fail onesti misurati.
