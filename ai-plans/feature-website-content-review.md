@@ -796,3 +796,14 @@ Wrapper 6/6. RED onesto (5 test dev-c fallivano) → implementazione → GREEN s
 - Slot `<slot />` aggiunto alla shell dopo il code sample — dev-a/dev-b non lo usano, invariati.
 
 **PROSSIMO PASSO**: utente valuta il pilot (`/en|it/preview/dev-c/`). Se la forma è giusta → si estende il pattern ricreazione alle altre figate selezionate dal census, poi rewrite canonico.
+
+### TOC receipts — dev-c layout restructure (2026-12-11, user direction: gradient title + trafiletto left + stacked boxes right)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-v3-website/src/pages/[lang]/index.astro:1167` | developer-persona gradient title: `bg-gradient-to-r from-sky-400 to-cyan-400 bg-clip-text text-transparent` | the proof title uses the SAME developer gradient — persona consistency, per user "guarda la home" |
+| `primebrick-v3-website/src/components/svelte/RotatingHeadline.svelte:33` | accent variant `from-sky-400 to-indigo-400` | confirms gradient vocabulary is the site's native title language |
+| `mfa-stepup-proof.astro` (current) | delete dialog has `transform:rotate(-1.5deg)`, OTP `rotate(1deg)`, light simulated-app bg | all three rejected by user: no tilt, no bg, OTP overlaps delete on the right-lower side near the Delete button |
+| user copy (verbatim, IT) | bold lead + paragraph on step-up MFA — session token proves login-an-hour-ago, not who is at the keyboard NOW | trafiletto verbatim IT; EN translated 1:1. Copy verified against census: config_entries/organizations/role-mappings gates real, executeWithToken intercepts 403 and resumes |
+| user layout spec | title gradient full-width; left column trafiletto spanning height; right column COME box on top, EFFETTO box below, wider than tall; OTP overlays delete dialog partially, right+lower (~over Delete button) | geometry encoded in spec as bounding-box assertions — end-user visible result, not mechanism |
+
