@@ -136,3 +136,36 @@ interactions in non-auth specs (`login-submit-button` allowed only in the
 - auth-subject specs unaffected (green standalone)
 - no `waitForTimeout`, no headless, budget doctrine respected in any new wait
 - repeated back-to-back runs (2 within 5min) do not trip the user bucket
+
+## Execution ledger
+
+### 2026-12-12 — TOC turno 1: implementazione core committata, restore boot HANG — debugging aperto
+
+- Implementato e typecheck-clean: per-worker actors `e2e_admin_w1..w4` in
+  global.setup/teardown; `createE2eWorkerAdminActor`/`destroyE2eWorkerAdminActor`
+  in test-users.ts; rewrite completo admin-login.ts (capture/restore/validate/
+  self-heal, `loginAsTestAdminFresh` escape hatch); legacy `e2e_test_admin`
+  preservato per edge-ai (nessuna regressione fuori scope).
+- Redis penalty localhost flushata una volta (operational, sanctioned).
+- Baseline no-regression pre-edit: boot-budget 2/2 GREEN — BB-1 1459ms,
+  BB-2 1625s dentro budget.
+- VERIFICA live run-as-editorial: test1 (fresh login+capture) GREEN 12-13s;
+  test2 restore: **boot HANG a `/` — evidence decisiva**:
+  `outcome=timeout url=http://localhost:5173/ mirror=true` — sessione valida
+  (mirror presente, nessun redirect a /login), ma la shell non finisce mai di
+  renderizzare entro 5s. NESSUNA delle due probe (sidebar-nav-group-item /
+  login input) appare.
+- Ipotesi aperte per il prossimo turno (in ordine): (1) la home `/` per l'actor
+  fresco renderizza una shell senza nav-group-items (probe sbagliato per `/` —
+  il boot-gate `a[href^="/system/"]` nasce per le module/list page, non per
+  home); (2) il boot a `/` attende qualcosa che la navigazione post-login non
+  attende (org bootstrap? first-run redirect?); (3) l'init-script interferisce
+  con qualche lettura early del sessionStorage. PROSSIMO ESPERIMENTO:
+  screenshot/DOM-dump nel ramo failure della validation (ora logga solo
+  url+mirror) oppure restore con goto verso una module page nota invece di `/`.
+- NOTA BONUS emersa: il per-test cost era 10-13s anche pre-refactor — il probe
+  enforcer a budget pieno (5s no-op per actor con dismissed=true) è debt di
+  velocità latente nel vecchio path, ora confinato al solo first-login-per-worker.
+- STATO: RED onesto, lavoro mid-flight — committato per non perderlo, NON è
+  verificato: proibito dichiararlo done. Prossimo turno: fix validation/boot,
+  poi 44-test batch come prova del 9, poi guard + ledger finale.
