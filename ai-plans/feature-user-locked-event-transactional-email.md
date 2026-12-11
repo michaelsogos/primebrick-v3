@@ -596,12 +596,13 @@ Gli eventi semantici sono **dottrina ARCH di piattaforma** (introdotta 2026-11-1
 7. Il testhook è esistente: `primebrick-us-v3/emailsender/src/services/email-service.ts:154-163` popola `interpolated_sent_message` anche sul successo; `:166-173` anche in failure.
 
 ## Decisioni utente ora necessarie (non procedere senza)
-- D-N1: subject semantico definitivo.
+> ⏸️ REMINDER — direttiva utente 2026-12-12: **tutto ciò che riguarda eventi è CONGELATO** (ci lavora la sessione ARCH su `arch-semantic-domain-event-emission.md`). D-N1/D-DED1/D-L2/D-AUTHOR non si chiedono più qui finché la primitiva non è chiusa — restano come reminder, mai cancellarle. Unica decisione disgiunta dagli eventi: **D-C1** (vertical EmailSender).
+- D-N1: subject semantico definitivo. ⏸️ CONGELATA (eventi)
 - ~~D-ARCH1~~ ✅ RATIFICATA 2026-12-11: USER_LOCKED è evento semantico arricchito alla sorgente; la catena raw `auth_events` è superata; la meccanica di emissione è la primitiva ARCH di `arch-semantic-domain-event-emission.md` (BLOCKER — strada 1 scelta dall'utente).
-- D-DED1: Redis onset-gate nel punto di emissione (raccomandato) — JH non ha dedupe business.
-- D-L2: lingua da `user_preferences.ui_locale` + fallback org-default.
-- D-C1: support_email risolta da EmailSender config/render-time — raccomandato e ora bloccante.
-- D-AUTHOR: identità/autore del trigger author-lane e ownership della riga trigger (user-made vs system-trigger materialized; attenzione: system row creata da `system:<caller>` non risolve come author).
+- D-DED1: Redis onset-gate nel punto di emissione (raccomandato) — JH non ha dedupe business. ⏸️ CONGELATA (punto di emissione = eventi)
+- D-L2: lingua da `user_preferences.ui_locale` + fallback org-default. ⏸️ CONGELATA (arricchimento payload = emissione)
+- D-C1: support_email risolta da EmailSender config/render-time — raccomandato e ora bloccante. 🟢 ATTIVA — disgiunta dagli eventi, vertical EmailSender
+- D-AUTHOR: identità/autore del trigger author-lane e ownership della riga trigger (user-made vs system-trigger materialized; attenzione: system row creata da `system:<caller>` non risolve come author). ⏸️ CONGELATA (trigger = reazione a evento)
 
 ## Census autonomi post-blocker (2026-12-11, evidenze — D-C1 e D-AUTHOR quasi chiusi)
 
