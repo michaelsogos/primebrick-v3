@@ -1643,3 +1643,13 @@ Additional contract correction: the SDK union includes `violations` as a fifth s
 | Residual/non-scope ledger | ✅ | BE `api` self-row ingestion remains a known gap outside J5; license-text/artifact-compliance UX rows 13/14 remain separate pending scope; `/api/v1/modules` discovery projection intentionally unchanged. |
 
 **J5 verdict: GREEN/closed.** The first runtime licensing state surface is live in the real shell, grounded in registry wire data and honest about absent declarations.
+
+### Stop-gate closeout addendum J5 (2026-12-11)
+
+A post-close stop-gate asked for a fresh execution of the persistent spec and an explicit ledger entry. The spec was re-run against the final pushed implementation state:
+
+| item | result | evidence |
+|---|---|---|
+| persistent licensing E2E rerun | ✅ GREEN | `pnpm exec playwright test src/e2e/versions-panel-licensing.spec.ts --project=chromium --workers=1` → `1 passed (12.5s)` on the real dev stack |
+| implementation drift after GREEN | ✅ none | FE/BE repos remain clean at pushed heads `0c60995d` / `657e0a7`; this addendum is workspace-only |
+| next step | ▶️ | J5 remains closed. Next licensing work should choose explicitly between the separate Turn-9 artifact-compliance UX rows 13/14 or the ledgered BE self-row ingestion gap; they are not interchangeable scopes. |
