@@ -1423,3 +1423,56 @@ Dopo GREEN: boot reale di un microservice-harness controllato da directory tempo
 | ledger/commit/push | ✅ | sdk `7e8b0f6` path-scoped (solo licensing files + service-registration doc) pushed su `feature/nav-virtual-groups-red-specs`; workspace plan commit pushed in chiusura. Foreign dirty files (`src/cerebellum/`, `src/types/`, generated api docs, altri ai-plans) mai toccati |
 
 Nota docs J4a: `pnpm extract-docs` non è stato eseguito perché `docs/dev-guide/_extracted/api.json` e `docs/dev-guide/api-reference.mdx` erano già dirty per il workstream foreign `src/cerebellum/`/`src/types/`; rigenerarli avrebbe mescolato API non committabili in questo turno. La pagina hand-written `service-registration.mdx` è aggiornata; la reference generated resta al workstream proprietario dei file dirty.
+
+---
+
+## TURN J4b — TOC execution (2026-12-11, PROCEED esplicito — BE ingestion)
+
+### DOC RECEIPTS J4b (doc:line, riletti in questa sessione prima di agire)
+
+| doc:line | cosa dice | come si applica in questo turno |
+|---|---|---|
+| `primebrick-be-v3/docs/ai/workflow.md:139-150` | TOC = trascrizione; ogni TOC finisce con spec persistente GREEN + prova end-user reale | esecuzione limitata a J4b; prova = row PG reale dopo register reale |
+| `primebrick-be-v3/docs/ai/workflow.md:153-166` | test deliverable persistente in posizione canonica, mai probe throwaway | spec nel file canonico `src/controllers/nats-sub/__tests__/service-lifecycle-subscriber.test.ts` |
+| `primebrick-be-v3/docs/ai/workflow.md:193` | ledger aggiornato prima della chiusura | ledger J4b prima del commit workspace |
+| `primebrick-be-v3/docs/ai/workflow.md:209` | empirical or nothing | schema table e serialization census empirici, mai assunti |
+| `primebrick-be-v3/docs/ai/commit-verification.md:8-23` | commit obbligatorio; typecheck + runtime verification; piano aggiornato prima del commit | chiusura solo dopo vitest/tsc/migrate/prova PG |
+| `primebrick-be-v3/docs/ai/db-patches.md:28-51` | mai editare patch shipped; entity drift → compare → sign → commit di patch+MANIFEST+snapshots | nuova patch da `db:meta:compare`, firma devin-agent, commit completo |
+| `primebrick-be-v3/docs/ai/data-model-conventions.md:11-17` | snake_case identico DB→TS→wire, no DTO | colonna `licensing` jsonb con shape `LicensingSummary` verbatim |
+| `primebrick-be-v3/docs/ai/controller-boundary.md:44` | il controller chiama UN solo service method | nessuna logica nuova nel subscriber oltre la projection esistente (precedente capabilities) |
+| `primebrick-dal-v3/src/meta/column-pg-io.ts:153-182` | jsonb payloads → JSON.stringify con nested bigint→number by construction | i counts wire arrivano bigint (ext-json) ma la codec DAL converte al write boundary: persistenza verbatim sicura, zero coercion manuale |
+| `primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:429-446` | `registerFields` projection unica condivisa insert/update scaler/direct — `capabilities: payload.capabilities ?? []` è il precedente esatto | `licensing: payload.licensing ?? null` nella stessa projection |
+| `primebrick-be-v3/src/modules/system/service_registry_entity.ts` (capabilities/schemas jsonb+text[]) | colonna jsonb con decorator `@Column({pgType:"jsonb"})` + FULL_PROJECTION `Project.field` nel service | stessa shape per `licensing` ma nullable (assenza-manifest onesta) |
+| `primebrick-v3-sdk/src/service/service-lifecycle-subjects.ts:67-121` | `LicensingSummary` snake_case, presente solo su register, assenza = no readable manifest | il BE importa il tipo dal sdk; nessuna validazione/gate aggiunta |
+
+### Correzione fact-check al design J4 (ledgered, non silent drift)
+
+Il design J4 diceva `system.service_registry` — empirico: la tabella è **`public.service_registry`** (`db-meta/patches/00000000000000_init_database.sql:420`, entity `@PublicEntity`). Esiste una sola tabella service_registry; la qualifica schema era un errore di nota, la patch target è `public.service_registry`.
+
+### Spec definitiva RED — contratto END-USER prima dell'implementazione
+
+File canonico: `primebrick-be-v3/src/controllers/nats-sub/__tests__/service-lifecycle-subscriber.test.ts` (test nuovi nel describe esistente).
+
+End-user outcome codificato: **un brick che si registra con un licensing summary trova quel summary nella propria row `service_registry` — l'operatore può interrogarlo; un brick senza manifest registra esattamente come oggi e la colonna resta null; ogni re-register refresha la colonna allo stato dell'ultimo artifact.**
+
+Casi obbligatori:
+1. register CON `licensing` nel payload → insert row carry `licensing` verbatim snake_case (`self_license/state/deps_total/deps_violations/deps_asserted/obligations_count`);
+2. re-register (update path) con licensing diverso → update row carry il NUOVO licensing — refresh semantics;
+3. register SENZA licensing → row carry `licensing: null` — mai undefined-assente, mai reject: registrazione non-blocking per costruzione;
+4. heartbeat mai scrive licensing (la colonna non compare nell'update heartbeat);
+5. `licensing` compare in FULL_PROJECTION del service — la row letta dal DB lo restituisce (prova del 9 su PG reale).
+
+### Prova del 9 J4b — ratificata
+
+Register reale di un servizio us-v3 sullo stack dev (NATS/PG/BE live) con licensing-manifest presente → query PG `SELECT licensing FROM public.service_registry WHERE code=...` mostra il jsonb popolato coi valori attesi; servizio senza manifest → null. Se il boot reale us-v3 risultasse impedimento di ambiente (env/segreti), fallback onesto documentato: publish del payload reale via script sdk governed + query PG — mai unit-test travestito da prova.
+
+### Execution ledger J4b
+
+| step | stato | evidenza |
+|---|---|---|
+| receipts + census | ✅ | questa sezione; schema correction public.; bigint-codec F risolto per costruzione DAL |
+| spec RED | ✅ | 4 test licensing nel file canonico subscriber — RED confermato 3 fail + 1 pinning prima dell implementazione |
+| implementazione BE (entity+projection+subscriber+patch firmata+migrate) | ✅ | entity colonna jsonb nullable + FULL_PROJECTION + licensing: payload.licensing ?? null nella registerFields projection; patch 20261211120406_addcols_public_service_registry.sql da db:meta:compare (ALTER TABLE public.service_registry ADD COLUMN licensing jsonb), MANIFEST ri-firmato devin-agent (110 patch), migrate applied 1/0 failed |
+| spec GREEN in-sessione | ✅ | 20/20 file subscriber (34/34 suite nats-sub), regression modules/system 83/83 + proxy 7/7, tsc BE zero errori (dist sdk rebuildato; extract-docs resta bloccato dal foreign cerebellum come ledgered in J4a) |
+| prova del 9 PG row | ✅ | harness temp reale ServiceRegistrar+wiring fabric vault esatto su NATS/PG dev: caso manifest commerciale → row licensing jsonb verbatim con counts numeri JSON puri (conversione bigint codec DAL provata sul wire reale); caso re-register senza manifest → licensing refreshato a null, registrazione mai bloccata; row e harness rimossi, zero residui |
+| ledger/commit/push | ✅ | BE ec0191c su feature/nav-virtual-groups-red-specs (pushed); piano workspace in questo commit |
