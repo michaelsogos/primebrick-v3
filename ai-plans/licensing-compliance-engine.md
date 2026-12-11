@@ -180,7 +180,8 @@ legally sufficient, polishable).
 | 15 | LICENSE MIT first-party files in primebrick-v3-docs + primebrick-v3-website (decision D5) | ⏳ not done | — | trivial but governed — own commit per repo |
 | 16 | SPDX ISO/IEC 5962 renderer output alongside internal manifest (decision D7) | ✅ done | sdk `494b10c`; us `c26ad8b` | SPDX 2.3 emitted alongside manifest in BE pathfinder and all 6 US artifacts |
 | 17 | OpenChain ISO/IEC 5230 program document + self-certification questionnaire (decision D8) | ⏳ not done | — | slim program doc, engine covers most technical reqs — Part H |
-| 18 | Ledger + governed commits + push per repo touched | ⏳ partial | sdk `1aae9b5`; dal `5a7af62`; ui `6b9d9f0`; core `a3f13ba`; decimal `1e49c35`; workspace `6902cea` + `ddd5710` | Turn 7 commits+pushes complete; row remains partial because future licensing rows will touch more repos |
+| 18 | Ledger + governed commits + push per repo touched | ⏳ partial | sdk `1aae9b5`; dal `5a7af62`; ui `6b9d9f0`; core `a3f13ba`; decimal `1e49c35`; workspace `6902cea` + `ddd5710`; fe `0c60995d`; be `657e0a7`; workspace `5648097` + `e1663f4` | Turn 7 and J5 commits+pushes complete; row remains partial because future licensing rows will touch more repos |
+| 19 | PART J5 — runtime service-registry licensing state visible in FE VersionsPanel badges + existing service.record detail counts | ✅ done | fe `0c60995d`; be `657e0a7`; workspace `5648097` + `e1663f4` | persistent E2E GREEN; real-shell screenshot proof; null licensing rows rendered honestly; BE self-row ingestion remains non-scope residual |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
