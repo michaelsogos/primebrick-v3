@@ -618,3 +618,39 @@ Wrapper 6-step senza eccezioni, tutto in sessione:
 - **GREEN**: spec persistente `specs/e2e/use-cases-soc-team.e2e.ts` **9/9 passed** + vitest full **351/351 passed** (baseline extraction rigenerate con lo stesso metodo della spec — raw HTML fetch, non DOM post-JS: lezione acquisita).
 - **Prova del 9 end-user**: render reale su :4321 ispezionato visivamente EN+IT (hero/cards/workflow/faq) — mock con LOCK account-locked al posto di IP-block, GDPR card con citazione C-484/24 leggibile, nessuna fabrication visibile. Catture consumate e pulite per regola temp-files.
 - **Residui aperti**: (1) content-inventory flake da `new Date()` in exports.astro — oggi passa perché rigenerato oggi, ma la decisione utente sul fix resta PENDENTE; (2) quote inventate — decisione trasversale; (3) claim FLE al ritorno del piano feature (D6 ratificato).
+
+## WAVE 2 — audit use-cases/developer (turno 2026-12-11, TIC — census empirico completato)
+
+### receipts (doc:line — deep-dive prima di agire)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| questo file — sezione WAVE 2 soc-team census | metodo claim-per-claim verificato — mai condannare su grep singolo, mai condannare senza controprova | stesso metodo applicato a developer |
+| developer.ts:33-181 (EN canonical) | la pagina oggi: hero+code sample, 8 change cards, day-in-life 4 step, comparison 4 righe, capabilities strip, quote, 5 FAQ | working set audit |
+| primebrick-v3-sdk/src/cache/cache-decorators.ts:1-58 | `@Cached(ttl?)`/`@CacheKey()` REALI — WeakMap metadata store sdk-side, TTL ms, no-TTL=solo immutabili, invalidation best-effort via CachePort | claim cache VERO |
+| primebrick-be-v3/src/modules/mcp/ (index.ts, tools/, oauth/) | MCP server REALE con OAuth 2.1, tool entity query/aggregate/bulk/service-registry | il vero materiale AI-developer |
+| primebrick-us-v3/.../composite-route.ts:3 | makeServiceRoutes: UNA dichiarazione → router + /api/v1/openapi.json | OpenAPI auto-gen VERO |
+
+### census claim-per-claim — VERDETTI
+
+**P0 — FABRICATIONS (credibility-critical, il developer è la persona che testa per prima):**
+- **F-DEV1 `pnpm primebrick generate-crud Customer` — NON ESISTE.** Zero evidenza in sdk/be/dal (nessun bin, nessun tool codegen/scaffold). È il meccanismo centrale dell'INTERA pagina: hero code sample, card 1, comparison riga 1, day-in-life step 1, quote ("got 14 passing files"), FAQ 1. L'unico bin reale è `primebrick-db` (dal, patch tool). Ironia: la verità è PIÙ FORTE — non esiste codegen perché non serve: UNA entity class decorata produce CRUD API+admin UI+OpenAPI a RUNTIME dal metadata, zero file generati da mantenere.
+- **F-DEV2 `@RBAC` decorator — NON ESISTE** (stessa fabrication già condannata in soc-team). Il RBAC vero: closed-grammar permission system, role_mappings, wildcard, enforcement entity/meta-level — mai un decorator per campo.
+- **F-DEV3 multi-tenancy — NON ESISTE.** Hero intro lo lista tra ciò che "the framework handles". Unica evidenza: commento "future-proofing room (e.g. tenantId)" in sdk/session-context.ts:28 — letteralmente documentato come futuro.
+- **F-DEV4 "agentic GUI writes the entity, the service, the route, the tests" — NON ESISTE come descritto.** La verità è diversa e forte: MCP server reale con OAuth 2.1 (tools entity query/aggregate/bulk/service-registry) + Smart AI assistant in-product (RAG citazioni, MCP tool actions con confirm). Mai codegen.
+- **F-DEV5 "tamper-evident audit logs"** — overclaim: audit è architetturalmente insert-only (immutabile per costruzione), NON cryptographically tamper-evident. Lezione soc-team: dire la verità precisa vende meglio.
+- **F-DEV6 "14 files created" / "12 scaffolded tests pass"** — specificità fabbricate attaccate a un CLI inesistente.
+- **F-DEV7 "protected regions" nella regeneration (FAQ 1)** — fabbricazione derivata: non c'è generator, non ci sono protected regions.
+- **F-DEV8 deploy list "AWS ECS/EKS, Azure Container Apps, GCP Cloud Run, Alibaba Cloud ACK"** — zero evidenza nei docs. Docker reale (compose infra), il resto è inventato.
+- **F-DEV9 "Push to CI. Compliance scanner runs"** — framing falso: lo scanner (reale, 17 controlli) gira nella build chain del WEBSITE scansionando i 5 repo, NON nella CI dei repo prodotto (be CI = check-standards + release-invariant).
+
+**VERO e da tenere/potenziare:**
+- OIDC/passkeys/MFA reali (verificati in soc-team wave); oidc_issuer_url configurabile (environment-configuration.mdx:99)
+- `@Cached` REALE con semantica onesta documentata — raro e forte
+- `@Auditable`/`@Entity`/`@Column` reali (dal)
+- OpenAPI auto-gen REALE (una dichiarazione → spec mai drift)
+- MIT license REALE tutti i repo (LICENSE files), repo pubblici GitHub verificati (HTTP 200)
+- MCP server OAuth 2.1 REALE — materiale premium per audience developer
+- full-text search reale (dal query dsl), pgvector reale
+- compliance scanner reale — con framing onesto (website build chain, 17 controlli, 5 repo)
+
+**Struttura pagina**: 8 cards / day-in-life 4 step / comparison 4 righe / capabilities / quote / 5 FAQ — da preservare. Quote inventata INTOCCATA (decisione trasversale aperta).
