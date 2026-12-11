@@ -1476,3 +1476,29 @@ Register reale di un servizio us-v3 sullo stack dev (NATS/PG/BE live) con licens
 | spec GREEN in-sessione | ✅ | 20/20 file subscriber (34/34 suite nats-sub), regression modules/system 83/83 + proxy 7/7, tsc BE zero errori (dist sdk rebuildato; extract-docs resta bloccato dal foreign cerebellum come ledgered in J4a) |
 | prova del 9 PG row | ✅ | harness temp reale ServiceRegistrar+wiring fabric vault esatto su NATS/PG dev: caso manifest commerciale → row licensing jsonb verbatim con counts numeri JSON puri (conversione bigint codec DAL provata sul wire reale); caso re-register senza manifest → licensing refreshato a null, registrazione mai bloccata; row e harness rimossi, zero residui |
 | ledger/commit/push | ✅ | BE ec0191c su feature/nav-virtual-groups-red-specs (pushed); piano workspace in questo commit |
+
+---
+
+## TURN J5/J6-census — evidenza che ridefinisce i prossimi slice (2026-12-11, sessione licensing)
+
+### Evidenza empirica raccolta — la catena pack-time/boot/wire/ingestion è GIÀ VIVA in produzione dev
+
+1. **Pack-time wiring esiste già per tutti i servizi us-v3**: ogni servizio (ai/crm/emailsender/job-handler/webhook/boilerplate) ha `generate:licenses` in package.json con args cli corretti, enforcement in `primebrick-us-v3/scripts/licensing-wiring.test.mjs` (prebuild regex + Dockerfile COPY assertions), deploy-service.mjs:45-47 porta manifest+sbom+licenses negli artifact. `licensing-manifest.json` presente in ogni dir servizio (es. crm: 17 deps, artifact us-crm-docker).
+2. **Prova del 9 in the wild completata**: restart reale del servizio `ai` (touch index.ts, tsx watch) → row PG `public.service_registry` aggiornata: `ai = {state: compliant-with-obligations, self_license: MIT, deps_total: 86}`. emailsender già `{compliant, MIT, 29}` — si era ri-registrato durante la workstream user-locked. **La catena discrimina evidence vera**: stati diversi per closure diverse.
+3. **crm/job/webhook hanno licensing NULL** solo perché non riavviati da dopo J4a — si popoleranno al primo restart naturale, zero azione richiesta. `api`/`settings` sono entry BE-side senza manifest (question aperta: il BE stesso dovrebbe avere generate:licenses? — censire in J5/J6).
+4. **Manifest format reale**: i packages NON portano `resolution/policyVerdict/obligations` nel caso base — la derivazione state del summarizer dipende dai campi opzionali. Verificare in J5/J6 se `compliant` vs `compliant-with-obligations` riflette correttamente le obligations delle licenze copyleft/notice nel closure (es. ai ha 86 deps e qualcosa scatta — cosa? censire).
+
+### Ridefinizione dei prossimi slice (corregge la nota "nessun artifact ha manifest" — FALSA, era basata su stato pre-J4a)
+
+- **J6-early è di fatto CHIUSO** per il percorso felice: due servizi reali auto-dichiarano in PG con valori coerenti. Resta il pilota J6 pieno: servizio scansionato COME SE fosse brick esterno COMMERCIALE (LicenseRef, obligations dichiarate, assertion lane) — mai provato end-to-end.
+- **J5 = FE surface** è il prossimo slice vero: badge/licensing state visibile operatore. Precedente UX: Turn 9 licenses sheet. La BE read path esiste già (FULL_PROJECTION include licensing — i consumers /modules lo trasportano, verificare quale endpoint serve la surface registry al FE).
+- **Domande aperte per il TIC J5** (evidence-resolvable): (a) quale endpoint FE serve oggi le rows service_registry e licensing vi transita già? (b) shape UI del badge: state vocabulary 3 valori + absent; (c) api/settings entries — il BE dovrebbe auto-dichiararsi? (d) obligations faithfulness del manifest reale (punto 4 sopra).
+
+### Ledger
+
+| step | stato | evidenza |
+|---|---|---|
+| census pack-time us-v3 | ✅ | punto 1 — wiring completo già esistente, enforcement test incluso |
+| prova in the wild catena completa | ✅ | punto 2 — ai+emailsender in PG reale dopo restart |
+| ledger/commit | ⏳ | questo commit |
+| TIC J5 FE surface | ⏳ | sessione fresca — prossimo slice |
