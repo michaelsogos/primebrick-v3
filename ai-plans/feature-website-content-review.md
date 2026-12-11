@@ -783,3 +783,16 @@ L'utente aveva chiesto un **census** per poi decidere LUI cosa fare e cosa inter
 Doc receipts: `primebrick-fe-v3/docs/dev-guide/components/dialog-bordered.mdx` (destructive = animated gradient strip, severity color); `primebrick-fe-v3/src/lib/components/auth/MfaStepUpDialog.svelte:6-18` (BorderedDialog+OtpInput+ShieldCheck/KeyRound, useOtpInput, verify → `/api/v1/auth/mfa/step-up/verify`); `primebrick-be-v3/src/controllers/http/auth/organizations.router.ts:99` (requireMfaStepUp wiring); `mfa-step-up.middleware.ts` docblock (single-use token, 403 contract).
 
 Direzione ratificata: pilot UNO SOLO per capirci — dev-c parte da dev-a v2 + feature #1. Screen NON screenshot: RICREATI — chrome entity-class per il COME, ricreazione stereotipata della UX FE per l'EFFETTO (dialog elimina destructive + dialog OTP sovrapposta in mashup, box che simula i components). Caption onesta: ricreazione dichiarata.
+
+### TOC execution outcome — dev-c pilot feature #1 COMPLETATO (2026-12-11)
+
+Wrapper 6/6. RED onesto (5 test dev-c fallivano) → implementazione → GREEN spec **27/27** poi re-run dev-c 5/5 post-fix → prova del 9 visiva: mashup leggibile e corretto.
+
+- **dev-c = dev-a v2 base + SOLO feature #1** (MFA step-up), come da direzione "facciamone solo uno per capirci".
+- **COME**: chrome window entity-class con wiring verbatim `requireMfaStepUp("delete","organization")` + caption file:line.
+- **EFFETTO**: ricreazione stereotipata in DOM — MAI screenshot (spec-pinnato: zero `<img>` dentro la recreation, 6 celle OTP in DOM). Dialog elimina destructive (strip rossa, bottone Delete rosso) + dialog OTP sovrapposta (strip indigo, shield, 6 celle con stato attivo, Verify gradient) in box che simula la superficie app.
+- **Onestà dichiarata in caption**: "stereotyped recreation in the FE design language — not a screenshot", componenti reali citati (BorderedDialog + OtpInput).
+- **Lezione tecnica**: classi Tailwind di file nuovi non entrano in compilazione senza restart dev-server — gli elementi critici della recreation usano inline styles (garantiti a prescindere). Bug regex `>(\d)/span>` trovato e fixato in prova del 9 — la prova visiva ha intercettato ciò che la spec DOM non vedeva.
+- Slot `<slot />` aggiunto alla shell dopo il code sample — dev-a/dev-b non lo usano, invariati.
+
+**PROSSIMO PASSO**: utente valuta il pilot (`/en|it/preview/dev-c/`). Se la forma è giusta → si estende il pattern ricreazione alle altre figate selezionate dal census, poi rewrite canonico.
