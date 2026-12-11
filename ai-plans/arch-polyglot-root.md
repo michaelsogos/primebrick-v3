@@ -2170,6 +2170,31 @@ L'utente ha bloccato la TIC: le due domande Q-M3-1/Q-M3-2 erano in gergo senza s
 - **D-M3-2 contenuto registry**: seed obbligatorio dai piani lingua (contextvars, tx-scoping, bigint bare-number, Decimal N.Nd — questi ultimi due ORDINATI dal piano C# come pre-port) + gli 8 punti tecnici evidence-based (bigint/tagged descriptors, integer widths ext-json §4.1, key-order py-dict-vs-cs-dictionary, decimal scale py-arbitrary-vs-cs-128bit, ed25519 per piattaforma, PG error text per driver, timestamp/tz, recording-client contract per sql/http) + i 3 why-not-industry ratificati da P10 (bare-number senza marker, formato spec interno vs industry, no AsyncAPI foundation).
 - **D-M3-3 forma matrix**: machine-generated dal solo strumento, gate byte-oracle locale (forma ratificata M1.8 del requisito DR-6), mai editabile a mano; py/cs/rs blank onesto = non misurato, distinto da '-'.
 
+
+## 26. M3.4 exit review — design e receipts (2026-12-11)
+
+### Receipts (letti prima del design)
+
+- acceptance §7.3 testuale (): "WS1-M3: compliance matrix pubblicata (ts colonna verde) + divergence registry con primi capitoli py/cs" — due artefatti, entrambi esistenti post-M3.1/M3.2/M3.3.
+- design M3.4 (§25.3): matrix pubblicata ts verde + registry completo + failure_list py/cs inizializzate vuote (blank onesto) + ledger + dichiarazione gate WS2-apribile.
+- RP7 (§6 tabella): spec semver — minor aggiunge, major rompe; il gate DR-5/WS2 consuma una versione stabile v0.x.
+
+### Design M3.4
+
+L'exit review è verifica integrata eseguita in sessione, non nuova implementazione. End user: l'implementatore Python WS2 che consuma la spec il primo giorno. Slice:
+
+1. **spec end-user exit-gate persistente**  — codifica l'acceptance come contratto eseguibile integrato (le spec per-artefatto esistono già; questa verifica l'insieme come lo vive il consumatore):
+   - matrix.md/matrix.json presenti, byte-oracle fresh (riemissione identica), ts verde sulle 6 superfici misurate, blank onesto altrove
+   - registry/test-cases.json presente e coerente con matrix.json (i nomi canonici coprono le stesse superfici)
+   - failure list py/cs presenti e vuote (blank onesto — mai misurati)
+   - capitoli divergence presenti (9) e referenziati dal README del registry
+   - la versione spec dichiarata nel manifest è semver v0.x (RP7 — consumabilità versionata)
+2. **esecuzione fresca dell'acceptance in sessione**: rigenerazione matrix con harness reale (evidenza ts verde misurata oggi, non ereditata).
+3. **prova del 9 consumatore WS2**: il percorso primo-giorno README → matrix → registry → capitoli, stampato come lo vive il porter.
+4. **dichiarazione gate WS2-apribile** nel ledger piano + chiusura milestone M3.
+
+Nessuna implementazione nuova attesa — se la spec RED evidenzia gap reali (es. README non punta ai capitoli, versione manifest assente), la correzione è il task implementativo di questa milestone e segue lo stesso wrapper.
+
 ### 25.5 M3.3 execution outcome — divergence registry (2026-12-11)
 
 Esecuzione completa wrapper: RED 12 fail onesti → 9 capitoli authored-prose in `registry/divergence/` → GREEN 21/21 → suite 159/159 → merge `9bb8ecd` develop. La forma è prosa authored onesta (a differenza di matrix/registry machine-generated): la spec end-user è strutturale — copertura dei punti mandati, marker di contenuto, evidence citations, zero placeholder; i capitoli citano il contratto che analizzano (golden cases, spec chapters, file:line dei piani lingua). I mandate pre-port dei piani lingua sono verbatim nei capitoli. Lezione confermata: la spec strutturale ha condannato un contenuto genuinamente mancante (termine canonico bare number) — il contratto end-user funziona anche sulla prosa.
