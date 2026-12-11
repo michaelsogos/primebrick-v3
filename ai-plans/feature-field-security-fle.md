@@ -2,21 +2,35 @@
 
 # ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
 
+Canonical source re-read every turn: `primebrick-be-v3/docs/ai/workflow.md`
+(identical today in `primebrick-dal-v3`, `primebrick-us-v3`, `primebrick-v3-sdk`;
+the FE copy differs — re-read the touched repo before TOC). This block is the
+plan-local operative summary, never a replacement for the canonical read.
+
 Every turn, in this order, NO EXCEPTIONS:
-1. Read this whole plan — this block IS the operative workflow.
-2. Fill in DOC RECEIPTS below before any action (cite doc:line).
-3. State of the world = VERIFICATION LEDGER, never your memory.
-4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
-5. Output waits ≤30s. Beyond that = anomaly, not "still running".
-6. TIC verifies everything verifiable BEFORE execution — probes, tests,
-   web research, simulations, live-stack queries are MANDATORY in TIC
-   whenever a question is open. Writing "verify in TOC" is a protocol
-   violation. TOC transcribes the plan: zero analysis — an open question
-   in TOC means the plan is defective, stop and return to TIC. Every TOC
-   ends with the definitive E2E test on the real stack.
-7. Before closing: write verdict + ledger + next step into the plan.
-8. Prova del 9: every state claim carries `file:line` — if you cannot
-   cite it, you did not verify it, it is an assumption.
+1. Re-read this whole plan + canonical workflow. `RIPRENDERE` = re-orientation
+   and quick summary only; by itself it never authorizes branch/file/test/commit/
+   push or implementation work. Execution requires explicit `PROCEED`
+   (`workflow.md:17-33`).
+2. Fill in DOC RECEIPTS below before any action (cite doc:line) — docs first,
+   code second; doubts resolve docs → user, never guess (`workflow.md:35-82`).
+3. State of the world = VERIFICATION LEDGER + fresh empirical state, never memory.
+4. TIC is empirical and completes before TOC: probes/tests/web research/
+   simulations/live-stack queries are MANDATORY whenever a question is open;
+   censuses, pseudo-code, and final persistent specs belong to TIC. Writing
+   "verify in TOC" is a protocol violation (`workflow.md:102-137`).
+5. TOC transcribes the approved plan: zero analysis; anomaly/drift → STOP →
+   report/user; every TOC ends with the definitive persistent GREEN spec +
+   end-user proof on the real stack (browser/HTTP/DB), never mechanism proxies
+   (`workflow.md:139-150,153-166`).
+6. Execute only the declared scope. Output waits ≤30s. Beyond that = anomaly,
+   not "still running". Anomaly → STOP → report, max 2 retries.
+7. Gitflow gate: audit before repo operations; every governed commit is pushed
+   immediately; never stage parallel-session files (`workflow.md:168-178`).
+8. Before closing: write verdict + ledger + next step into the plan; update the
+   task table with commit hashes or exact residual (`workflow.md:180-195,220-232`).
+9. Prova del 9: every state claim carries `file:line` — if you cannot cite it,
+   you did not verify it, it is an assumption.
 
 ## 🔁 RETURN-TO REMINDER — OBBLIGATORIO, NON NEGOZIABILE
 
@@ -61,6 +75,11 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | crm-customer-model-local-address.md:430-457 | execution order originale: step 8 = FLE infra "largest chunk, likely its own feature branch" — questo piano È quel branch; step 9 = field security; step 10 = docs+website | scope di questo piano |
 | field-security-design.md (whole) | design masking role→field del 2026-11-03 — PARTE SUPERATA dalla direttiva utente 2026-12-11: no array `field_security` separato, la gate vive nei permission namespaces RBAC; restano validi B2/B3 (superfici da coprire, request-time mechanics) | M6 — riprogettare solo la where-the-flag-lives, riusare il resto |
 | be-v3 AGENTS.md §RBAC Permission System | permission structure = closed grammar — la shape field-level DEVE rispettarla | M6 TIC verification |
+| primebrick-be-v3/docs/ai/workflow.md:9-33 | workflow re-read every turn; `RIPRENDERE` ≠ `PROCEED`; re-orientation only until explicit PROCEED | governs this resume turn — the user-requested plan realignment is ledgered; probes/implementation wait for `PROCEED` |
+| primebrick-be-v3/docs/ai/workflow.md:35-82 | doc deep-dive mandatory before TIC/TOC; docs → user doubt resolution, never guess | TIC task 1 must cite repo docs before implementation |
+| primebrick-be-v3/docs/ai/workflow.md:102-166 | TIC empirical; censuses/pseudo-code/probe specs in TIC; TOC transcription; persistent final specs; definitive E2E on real stack | replaces the stale workflow summary at the top; M1+ specs must be canonical persistent files from first write |
+| primebrick-be-v3/docs/ai/workflow.md:168-178 + primebrick-be-v3/docs/gitflow.md:4-61 | gitflow audit before repo ops, immediate push, one local work branch, raw close forbidden | governs every repo touch in this plan |
+| primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:102-118 | update task table every session; commit plan changes; edit plans with file-edit tools because UTF-8 emojis | governs this workflow-realignment edit/commit |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -68,6 +87,9 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-11 | grep encrypt/decrypt/cipher dal-v3+be-v3+us-v3+sdk src | implementation FLE = ZERO | solo: AES-256-GCM TOTP secrets (`be-v3/src/modules/auth/crypto-helpers.ts`), fabric NATS encryption + vault rotazione chiavi (`sdk/src/secrets/secret-vault.ts`), source-resealer job payloads | tutto da costruire — pre-TOC confermato |
 | 2026-12-11 | grep secured/field_security/materializ tutti i repo | zero implementazione field-security | unico hit non-test: `sdk/src/http/openapi.ts:163` (commento generico) | — |
 | 2026-12-11 | lettura crm plan + field-security-design | design canon COMPLETO e ratificato | sections citate nei receipts sopra | TIC gap analysis sotto |
+| 2026-12-11 | fresh read canonical `docs/ai/workflow.md` + sha256 cross-repo | workflow canonical re-aligned | be/dal/us/sdk/ui sha256 `ac963d59e9ccfa80857441607e4df5571d84f41e995dd5fbe07bce307be36edd`; fe differs (`97e32561ef3ff34d8559ad0a55afe3aa62c32aff37905b2c44a60289b580c8e3`) — re-read touched repo before TOC | top protocol updated; `RIPRENDERE` is not execution |
+| 2026-12-11 | `git status --short` + `gitflow audit` workspace/be/dal/sdk/fe/us/core | collision surface ledgered | all repos on `feature/nav-virtual-groups-red-specs`; dirty parallel-session files: workspace `ai-plans/ai-definitiva-cerebellum.md`; dal `docs/dev-guide/_extracted/api.json`; sdk `docs/dev-guide/_extracted/api.json`, `docs/dev-guide/api-reference.mdx`, untracked `src/cerebellum/`, `src/types/`; us job-handler generated docs + nav test; be/fe/core clean | path-scoped staging only; no branch op without user approval because one work branch is already open |
+| 2026-12-11 | read `crm-customer-model-local-address.md:289-457` + `field-security-design.md:1-88` + `primebrick-be-v3/AGENTS.md:347-459` | TIC doc anchor refreshed | canon FLE/tiers/crypto-shredding confirmed; B1 array model superseded by user namespace directive; RBAC grammar is `{scope}.{action}.{qualifier}` with singular snake_case multi-segment scopes | after `PROCEED`: complete TIC probes D2/D3/D5 + DAL insertion-point census |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-11 / created same day
 
