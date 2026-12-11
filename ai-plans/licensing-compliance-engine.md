@@ -1502,3 +1502,52 @@ Register reale di un servizio us-v3 sullo stack dev (NATS/PG/BE live) con licens
 | prova in the wild catena completa | ✅ | punto 2 — ai+emailsender in PG reale dopo restart |
 | ledger/commit | ⏳ | questo commit |
 | TIC J5 FE surface | ⏳ | sessione fresca — prossimo slice |
+
+---
+
+# 🔄 RESTART BRIEF J5 — sessione vergine (scritto 2026-12-11, fine sessione J4b+census) — LEGGERE PRIMA DI TUTTO
+
+## Dove siamo — fase esatta
+
+**J4 chiuso end-to-end (a+b), catena licensing VIVA in produzione dev. Prossimo slice: J5 — FE surface (badge + detail sheet). La TIC di J5 NON è ancora fatta**: questo brief porta il census di partenza e le 4 verifiche residue esatte. Il workflow è il solito: TIC evidence-based completa → spec RED end-user → implementazione → GREEN → prova del 9 browser reale → ledger/commit/push. Mai implementare prima della spec RED.
+
+## CHIUSO — mai ricostruire né riverificare
+
+- **J4a sdk** (`7e8b0f6`): boot legge `licensing-manifest.json` da process.cwd() via `readLicensingSummary` (`primebrick-v3-sdk/src/service/licensing-summary.ts`), payload `licensing` solo su service.register, mai heartbeat, assente=nessuna chiave, mai blocking. Wire contract `LicensingSummary` snake_case in `src/service/service-lifecycle-subjects.ts:67-121`.
+- **J4b BE** (`ec0191c`): colonna `licensing` jsonb nullable su **`public.service_registry`** (NON system — la nota vecchia era sbagliata), patch `20261211120406_addcols_public_service_registry.sql` firmata devin-agent. Subscriber persiste `licensing: payload.licensing ?? null` refresh-at-every-register (`service-lifecycle-subscriber.ts` registerFields). FULL_PROJECTION include licensing — i read path la trasportano già.
+- **bigint wire**: i counts arrivano bigint al consumer per ext-json, il codec jsonb DAL converte nested bigint→number al write boundary (`primebrick-dal-v3/src/meta/column-pg-io.ts:153-182`) — provato sul wire reale, zero conversioni manuali necessarie.
+- **Catena in the wild** (evidenza 2026-12-11): `ai` in PG = `{compliant-with-obligations, MIT, 86 deps}`, `emailsender` = `{compliant, MIT, 29}`. crm/job/webhook null solo perché non riavviati post-J4a — si popolano al primo restart naturale, mai forzare.
+- **Pack-time wiring us-v3 completo**: `generate:licenses` in ogni servizio, enforcement `primebrick-us-v3/scripts/licensing-wiring.test.mjs`, Docker COPY in `deploy-service.mjs:45-47`.
+- **sdk build riparato** (`d85ec2a`): cerebellum foreign fixato, `pnpm build` green, extract-docs funziona.
+
+## State vocabulary completo del badge (fonte: licensing-summary.ts + service-lifecycle-subjects.ts)
+
+`state` ∈ `compliant` | `compliant-with-obligations` | `undeclared` | `invalid-declaration`; `licensing` NULL = nessun manifest leggibile (servizio legacy/pre-J4a — onesto, mai inventare). `self_license` SPDX id o `LicenseRef-*` o "MIT" derivato legacy. counts: deps_total/deps_violations(sempre 0 per costruzione pack-time)/deps_asserted/obligations_count.
+
+## Le 4 verifiche TIC residue — il lavoro esatto, in ordine
+
+1. **Read path verso il FE**: `primebrick-be-v3/src/modules/system/module-discovery.service.ts` (+ suo test) è il punto di partenza censito — è il servizio che serve i moduli al FE shell. Verificare: quale endpoint/shape serve le row service_registry (probabilmente `/modules` o simile), se `licensing` transita già nel JSON (FULL_PROJECTION la include — verificare che il passthrough arrivi al wire senza stripping), e come il FE la consuma (`primebrick-fe-v3/src/lib/shell/modules-shell.svelte.ts` shellNav, tipo `ModuleInfo` in `api-types.ts`).
+2. **Precedente UX licenses sheet (Turn 9)**: la surface version→licenses esiste in FE — censire dove vive (cerca `licenses` in fe-v3 src) e com'è fatta la detail sheet: J5 riusa quel pattern, mai inventare una superficie nuova.
+3. **Shape badge**: dove compare lo stato licensing per il modulo — module launcher? detail sheet registry? Decidere da evidenza UX esistente; se due letture difendibili → utente decide.
+4. **Faithfulness obligations manifest reale**: perché ai (86 deps) è compliant-with-obligations e emailsender (29) compliant? Leggere i due `licensing-manifest.json` reali e verificare cosa scatta (conditional verdict o extra-obligations) — la risposta deve essere evidence, e se la derivazione mente è un bug da ledgered, non da ignorare.
+5. **api/settings entries**: il BE stesso si auto-registra senza manifest. Domanda da chiudere in TIC: il BE dovrebbe avere `generate:licenses` proprio? (censire se be-v3 ha licensing-manifest/gli artifact — probabilmente no, e va ledgered come gap o come non-scope con motivazione).
+
+## Contratto end-user J5 (bozza da pinnare nella spec RED)
+
+L'operatore apre la surface moduli/registro nel FE reale e **vede lo stato licensing di ogni servizio** (badge state + self_license + counts nella detail), incluso il caso null (mai inventato, mai nascosto — reso onestamente). La prova del 9 è browser reale sul dev stack: screenshot della surface con ai=obligations/MIT/86 e emailsender=compliant/MIT/29 visibili.
+
+## Trappole attive (mai violare)
+
+- Dirty foreign in us-v3 job-handler (`docs/user-guide/generated/*` + `nav-declaration.test.ts`) — MAI stageare; commit sempre path-scoped. Stesso per piani foreign nel workspace.
+- Branch ovunque: `feature/nav-virtual-groups-red-specs`. Trailer commit: `Co-Authored-By: Devin [SWE-2.1 Max] <158243242+devin-ai-integration[bot]@users.noreply.github.com>`.
+- Patch BE: entity edit → `pnpm db:meta:compare` → `npx primebrick-db sign --db-meta db-meta --key @D:/git/primebrick/temp/devin-agent-ed25519.key --key-id devin-agent` → `pnpm db:migrate`. Mai editare patch shipped.
+- Dev stack live: BE 3001 (tsx watch, ricarica da solo), NATS 4222, PG 5432 `postgres://primebrick:primebrick_dev@127.0.0.1:5432/primebrick` (query probe: `import('pg')` da cwd dentro primebrick-be-v3). FE 5173 se serve. Restart servizio us = touch file .ts nel servizio.
+- sdk dist: se il BE/FE typecheck non trova exports nuovi, `npx tsc` in primebrick-v3-sdk (prebuild chain ora green post-fix cerebellum).
+- Temp script in `D:/git/primebrick/temp/`, mai nei repo, cleanup verificato a fine sessione.
+
+## Ledger
+
+| step | stato | evidenza |
+|---|---|---|
+| restart brief J5 scritto | ✅ | questa sezione |
+| TIC J5 (4+1 verifiche) | ⏳ | sessione fresca |
