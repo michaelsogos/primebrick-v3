@@ -607,3 +607,14 @@ Terminal/schema-demo + agentic/IDE split + architecture/infra/RAG → input pers
 - Rewrite copy `src/i18n/use-cases/pages/soc-team.ts` ×6 lingue: rimozione F-SOC1/2/3, fix F-SOC4/5, enrichment M-SOC1/2.
 - Spec persistente `specs/e2e/use-cases-soc-team.e2e.ts` end-user sul render reale.
 - NON in scope: quote inventate (decisione trasversale aperta), claim FLE (D6 — al ritorno), ROI table, placement home.
+
+### TOC execution outcome — soc-team consolidation COMPLETATA (2026-12-11)
+
+Wrapper 6-step senza eccezioni, tutto in sessione:
+
+- **RED onesto 6/9 fail** misurato prima dell'implementazione: fabrication presenti su tutte le 6 lingue, verità assenti, errore NIS2 21(2)(d) confermato nel sample.
+- **Verifiche empiriche aggiuntive pre-scrittura** (census esteso, evidence file:line): `@Auditable` REALE (`dal-v3/src/audit/audit-log-entity.ts`); scanner = esattamente **17 controlli** (`compliance-scan.mjs` — il mock era accurato); frozen `changed_by_name` con citazione legale nel codice (`audit-log-entity.ts:60-69` — CGUE C-484/24 + art. 17(3)(b)(e) in commento); retention default **"12 months"** (`entity-decorators.ts:321`); pg_partman executor metadata-driven reale (`dal/partition-maintenance.ts`); **NO session_id, NO trace_id, NO @RBAC decorator, NO hash-chain** — tutti rimossi dal copy.
+- **Implementazione**: rewrite completo `src/i18n/use-cases/pages/soc-team.ts` ×6 lingue (en/it/de/es/pt/fr) — rimosse le 3 fabrication + errori minori (session ID, trace-in-audit, @RBAC sample, IP-block vs account-lock), enrichment GDPR privacy-positive (nuova card 8 "Erasure that doesn't destroy your evidence" + FAQ dedicata), brute-force lockout al posto dell'anomaly engine, compliance sample con articoli NIS2 corretti (21(2)(i)) e control IDs reali dello scanner. Quote inventata INTOCCATA (decisione trasversale ancora aperta — mai indovinare).
+- **GREEN**: spec persistente `specs/e2e/use-cases-soc-team.e2e.ts` **9/9 passed** + vitest full **351/351 passed** (baseline extraction rigenerate con lo stesso metodo della spec — raw HTML fetch, non DOM post-JS: lezione acquisita).
+- **Prova del 9 end-user**: render reale su :4321 ispezionato visivamente EN+IT (hero/cards/workflow/faq) — mock con LOCK account-locked al posto di IP-block, GDPR card con citazione C-484/24 leggibile, nessuna fabrication visibile. Catture consumate e pulite per regola temp-files.
+- **Residui aperti**: (1) content-inventory flake da `new Date()` in exports.astro — oggi passa perché rigenerato oggi, ma la decisione utente sul fix resta PENDENTE; (2) quote inventate — decisione trasversale; (3) claim FLE al ritorno del piano feature (D6 ratificato).
