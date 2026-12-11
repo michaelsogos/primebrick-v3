@@ -28,11 +28,17 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-sdk/AGENTS.md` (architectural invariants) | route factory closed set; queue groups; hot-reload dedupe — new capabilities go INSIDE the platform, never escape hatches | the primitive is an SDK capability addition, consistent with invariants |
 | `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:102-112` | update task table every session; commit plan changes as you go | governs this file |
 | `primebrick-workspace/ai-plans/feature-user-locked-event-transactional-email.md` (restart brief) | USER_LOCKED is blocked on this plan — first REAL consumer | cross-ref both directions; design choices here must serve that consumer |
+| `primebrick-v3-sdk/docs/ai/enforcement-over-verification.md:7-24` | bad shapes must be unrepresentable or rejected at a mandatory checkpoint; tests are only the second net | closed subject vocabulary + emission-time honesty cannot be a lint-only convention |
+| `primebrick-v3-sdk/docs/dev-guide/api-reference.mdx:465-472` | `NatsClient.publish` is the platform publish primitive — JetStream-durable, PubAck-confirmed, at-least-once | semantic events must use this path, never the lossy core-NATS variant |
+| `primebrick-us-v3/job-handler/docs/dev-guide/index.mdx:51-61` | triggers are domain data dispatched through the due trampoline; JH never executes domain work | the consume-side census must distinguish trigger authoring validation from runtime event validation |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-11 | TIC census in parent session (user-locked plan) | 🔍 census done — gap confirmed, doctrine confirmed | see § Census evidence — every claim file:line | residual TIC items § Residual census, then user ratification Q-A1…Q-A8 → PROCEED |
+| 2026-12-11 16:20 UTC | targeted existing specs — sdk `events-declaration`/`callables-declaration`/`nats-client`; crm `events-declaration`; job-handler `payload-map-gate`/`catalog-negative-lookup`/`lane-coherence-gate` | ✅ 57+5+29 tests passed | vitest output in session: sdk 57/57, crm 5/5, jh 29/29 | use as regression baseline; residual census continues |
+| 2026-12-11 16:25 UTC | in-memory TypeScript structural-typing probe (no temp file; zod consumer-side, SDK zod-less) | ✅ zod-less generic typing viable ONLY with subject-keyed zod-source map | TS 6.0.3 diagnostics 0: valid payload compiles; `@ts-expect-error` consumed for undeclared subject and malformed payload. Naive declaration+loose schema-map did NOT close undeclared subjects; array extraction collapsed payload to `never` | sharpen Q-A3 recommendation: single subject-keyed zod-source map, derive registry declaration mechanically |
+| 2026-12-11 16:31 UTC | residual census 1–6 + entity-pointer probe | ⚠️ census closed with ANOMALY | § Part C — all six residual items answered file:line; entity-pointer drift proven live (`entityUuid` not seeded from CRM high_value) | STOP for ratification: Q-A1…Q-A8 plus new Q-A9 pointer-drift decision |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -43,12 +49,12 @@ Every turn, in this order, NO EXCEPTIONS:
 > BLOCKED on it for slice S-B (emission).
 > Related plans: `feature-user-locked-event-transactional-email.md` (blocked consumer).
 
-## Status: ⚪ TODO — Plan date: 2026-12-11 UTC
+## Status: 🟠 WIP — Plan date: 2026-12-11 16:31 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ⏳ not done | — | exact files listed; zero user input needed |
-| 2 | User ratifications Q-A1…Q-A8 (design decisions) | ⏳ not done | — | § Decisioni aperte — mai indovinare |
+| 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
+| 2 | User ratifications Q-A1…Q-A9 (design decisions + entity-pointer drift) | ⏳ not done | — | § Decisioni aperte — mai indovinare; STOP until user ratifies |
 | 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
 | 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
 | 5 | S-C CRM fake-event-emitter refactor onto primitive (dogfood proof) + GREEN | ⏳ not done | — | the only existing emitter — proof the primitive serves reality |
@@ -139,102 +145,303 @@ what the doctrine forbids elsewhere (enforcement over verification). USER_LOCKED
   per subject, `discard:"old"`.
 - Envelope types `EntityEventEnvelope`/`EntityEvent` (:34-67) — schema:2.
 
-## Part C — Residual census (TIC — close BEFORE design freeze)
+## Part C — Residual census (CLOSED 2026-12-11 16:31 UTC)
 
-All evidence-closable, zero user input. Exact files:
+All six residual items are answered empirically. One adjacent contract anomaly
+surfaced while closing them (C.7): it is part of the design surface and STOPS
+the design freeze until the user ratifies Q-A9.
 
-1. **`validatePayloadSchemaDeep` full behavior** — `primebrick-v3-sdk/src/service/callables-declaration.ts`:
-   what structural honesty is already enforced at declaration time. Determines
-   what emission-time validation would ADD vs duplicate.
-2. **`NatsClient.publish` semantics** — `primebrick-v3-sdk/src/nats/nats-client.ts`:
-   JetStream-durable vs ephemeral; confirm the semantic emit path must use the
-   durable publish (events land on ENTITY_EVENTS — verify publish resolves the
-   stream by subject, no explicit stream param needed).
-3. **Actor propagation contract** — `forwardAuthHeaders`/`forwardedActor` in
-   `primebrick-v3-sdk/src/nats/job-schedule.ts` (~:114/:138) and msg-headers:
-   how `emitted_by` should be derived when emission happens inside a
-   NATS-handler context vs a plain service call. CRM passes
-   `forwardAuthHeaders(msg)` on publish — decide whether the primitive takes
-   explicit actor/headers params, never guesses.
-4. **JH consume-side validation** — does job-handler validate incoming event
-   payloads against the census payload_schema? (`primebrick-us-v3/job-handler/src/services/triggers-engine.ts`
-   + filter application). If JH never validates, emission-time validation is
-   the ONLY honesty gate — weighs on Q-A4.
-5. **zod-less factory typing** — SDK must not gain a zod dependency (closed
-   dep tree). Verify structural typing suffices: the factory accepts the
-   declaration object; IF ratified zod-source (Q-A3-a), the zod schemas live
-   consumer-side and the factory is generic over a minimal structural
-   interface (`{ safeParse? }` or type-only generics). Prove with a compile
-   probe before committing to the design.
-6. **Other declaring modules** — grep `events:` in all us-v3 services + be
-   `createMicroservice` call sites: is CRM the only declarer today? Determines
-   migration surface of any declaration-format change (Q-A3).
+### C.1 `validatePayloadSchemaDeep` — what declaration time already enforces
+
+Verdict: the existing gate validates the **declaration's structural honesty**,
+never an event instance. Emission-time validation would ADD instance honesty;
+it would not duplicate this gate.
+
+Evidence:
+- `validatePayloadSchemaDeep` requires `payload_schema.properties` to be an
+  object when present, then walks every property with `walkSchemaProps`
+  (`primebrick-v3-sdk/src/service/callables-declaration.ts:52-58`).
+- The walk is recursive through nested objects and array `items`, carrying the
+  parent `required` set (`primebrick-v3-core/src/field-validation.ts:1152-1174`).
+- It rejects required+`x_not_editable` fields with no declared `x_inject` or
+  `x_semantic` source (`callables-declaration.ts:61-70`).
+- It applies the shared name→format honesty matrix: `_at`→`date-time`,
+  `_by`→`uuid|actor_token`, uuid/email/phone/url/locale-shaped names must carry
+  honest formats (`primebrick-v3-core/src/honest-format-hints.ts:10-18`,
+  `field-validation.ts:1178-1201`).
+- It closes the `x_inject`/`x_semantic`/`x_options`/`x_map_keys` vocabularies
+  and rejects malformed or unknown annotation shapes (`callables-declaration.ts:77-145`).
+- `validateEventsDeclaration` applies exactly this deep gate to every emit
+  schema (`primebrick-v3-sdk/src/service/events-declaration.ts:105-115`) and the
+  BE enrollment rejects malformed events before registry persistence
+  (`primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:107-113`).
+- Regression proof run in-session: sdk declaration/nats specs 57/57 GREEN,
+  CRM declaration specs 5/5 GREEN.
+
+### C.2 `NatsClient.publish` — durability and stream resolution
+
+Verdict: semantic domain events MUST use `NatsClient.publish`. It is the
+JetStream-durable primitive; no stream parameter exists or is needed at the
+call site because publication is by subject and the `ENTITY_EVENTS` stream
+captures `events.>`.
+
+Evidence:
+- `publishEphemeralLossy` is explicitly core-NATS, no persistence/no redelivery,
+  reserved for governed exceptions (`primebrick-v3-sdk/src/nats/nats-client.ts:248-267`).
+- `publish` is documented and implemented as JetStream-durable: it serializes,
+  injects identity/trace headers, calls `js.publish(subject, payload, …)` and
+  returns the server-confirmed PubAck sequence as bigint (`nats-client.ts:435-460`;
+  same contract in `docs/dev-guide/api-reference.mdx:465-472`). There is no
+  stream argument in the signature.
+- `ensureEntityEventsStream` creates/reconciles `ENTITY_EVENTS` with capture
+  subject `events.>`, 72h max-age, 100 msgs/subject, `discard:"old"`
+  (`primebrick-v3-sdk/src/nats/entity-events.ts:290-299`).
+- `wireEntityEventEmission` ensures that stream before binding the lifecycle
+  port (`entity-events.ts:314-320`); CRM does so in `initDal`
+  (`primebrick-us-v3/crm/src/db/dal.ts:17-29`).
+
+### C.3 Actor propagation — envelope actor vs transport auth headers
+
+Verdict: `emitted_by` and auth forwarding are different channels. The primitive
+must require an explicit actor token for the envelope and may accept explicit
+headers to forward; it must never infer ambient identity.
+
+Evidence:
+- `forwardAuthHeaders` copies only configured auth header names from an inbound
+  message (`primebrick-v3-sdk/src/nats/job-schedule.ts:109-128`).
+- `forwardedActor` reads `x-user-id`/`x-user-locale`/`x-user-email`; on the
+  system lane they are absent and “reported, never invented”
+  (`job-schedule.ts:130-152`).
+- JH `run_as:"originator"` refuses dispatch when the event has no auth headers
+  (`primebrick-us-v3/job-handler/src/services/triggers-engine.ts:201-218`) —
+  an envelope `emitted_by` alone cannot arm an originator-lane trigger.
+- The hand-rolled CRM emitter derives `emittedBy` as
+  `forwardedActor(msg).actor_uuid ?? "system:crm"` and separately publishes
+  with `forwardAuthHeaders(msg)` (`primebrick-us-v3/crm/src/controllers/nats-sub/fake-event-emitter.ts:175-182`).
+  That fallback is exactly the kind of vertical guess the primitive must not
+  hide: system emission must be an explicit caller choice.
+
+### C.4 JH consume-side validation — none at runtime
+
+Verdict: job-handler does NOT validate incoming event payloads against the
+census emit `payload_schema`. Emission-time validation is currently the only
+possible honesty gate before malformed domain data enters `ENTITY_EVENTS`.
+
+Evidence:
+- `events.*` bindings are durable pull consumers whose handler goes straight to
+  trigger dispatch (`triggers-engine.ts:381-391`).
+- Filtering is direct dot-path comparison over the received payload
+  (`triggers-engine.ts:96-115`); there is no schema parse before matching.
+- Dispatch applies the payload map directly (`triggers-engine.ts:246-263`);
+  `applyPayloadMap` is resolution/passthrough plus array coercion, not schema
+  validation (`primebrick-v3-core/src/payload-map.ts:383-409`).
+- `emitPayloadSchema` exists only as a catalog accessor
+  (`primebrick-us-v3/job-handler/src/services/callable-catalog.ts:173-184`);
+  grep in `job-handler/src` finds no runtime consumer. Emit schemas are used at
+  trigger AUTHORING time for passthrough/map conformance (`jobs.service.ts:172-232`),
+  not when an event arrives.
+- Regression proof run in-session: job-handler payload-map/catalog/lane specs
+  29/29 GREEN.
+
+### C.5 Zod-less factory typing — viable, with a precise shape constraint
+
+Verdict: zod can stay consumer-side. A zod-less SDK factory can be generic over
+a minimal structural parser and still close subjects + infer payload types at
+compile time — IF the authoring source is a subject-keyed zod-source map. A
+loose parallel declaration+schema-map does not close undeclared subjects
+reliably, and array-based extraction collapsed payload inference to `never` in
+the probe.
+
+Evidence:
+- sdk dependencies have no zod (`primebrick-v3-sdk/package.json:57-91`); core is
+  limited to decimal+json-bigint (`primebrick-v3-core/package.json:97-108`);
+  CRM carries zod 4.6.7 itself (`primebrick-us-v3/crm/package.json:35-42`).
+- The registry emit entry is a closed key set (`subject`, `label_key`,
+  `description_key`, `payload_schema`, `entity`) — a zod object cannot be
+  embedded in the persisted declaration without changing the validator
+  (`primebrick-v3-sdk/src/service/events-declaration.ts:49,120-123`).
+- In-memory TypeScript probe (no temp file), TS 6.0.3: diagnostics 0 for the
+  final shape — valid payload compiled; `@ts-expect-error` markers were consumed
+  for both an undeclared subject and a malformed payload field. Winning probe
+  shape: object map keyed by subject, each value carrying the zod schema; the
+  SDK side saw only `{ safeParse(input): … }` structurally.
+- Consequence: the zod-source object must be the single authoring truth and the
+  registry `ModuleEventsDecl` must be derived/stripped mechanically. Passing
+  the already-widened `ModuleEventsDecl` alone cannot recover literal subject
+  types.
+
+### C.6 Other declaring modules — CRM is the only SEMANTIC emitter, not the only events declarer
+
+Verdict: every current US service passes an `events` option, but CRM is the
+only production declarer of semantic `events.<svc>.<entity>.on.<name>`
+subjects. Migration surface depends on what changes: registry-format changes
+touch all six US services plus BE self-enrollment; zod-source migration for
+semantic payloads touches CRM only today.
+
+Evidence:
+- `createMicroservice` call sites passing `events`: AI (`ai/src/index.ts:40`),
+  job-handler (`job-handler/src/index.ts:54`), CRM (`crm/src/index.ts:65`),
+  webhook (`webhook/src/index.ts:40`), emailsender (`emailsender/src/index.ts:37`),
+  boilerplate empty (`boilerplate/src/index.ts:64`).
+- Non-CRM declarations are transport-plane or empty: AI `jobs.result.ai.*`
+  (`ai/src/events-declaration.ts:18-20`), job `jobs.ctl.triggers.changed`
+  (`job-handler/src/events-declaration.ts:17-24`), webhook `webhook.*.received`
+  (`webhook/src/events-declaration.ts:13-15`), emailsender
+  `emailsender.response.*` (`emailsender/src/events-declaration.ts:16-18`),
+  boilerplate `emits: []` (`boilerplate/src/events-declaration.ts:12-14`).
+- CRM alone declares production `.on.` subjects: changed/high_value/payout
+  (`crm/src/events-declaration.ts:181,188,195`).
+- BE does not use `createMicroservice`; it manually derives lifecycle emits and
+  self-enrolls them (`primebrick-be-v3/src/index.ts:395-444`).
+
+### C.7 ANOMALY — entity-pointer contract drift (STOP; user decision required)
+
+Verdict: the current `entity` pointer contract is internally inconsistent for
+schema:2 envelopes. This is not a design detail to improvise: it affects Q-A6,
+payload-map auto-seeding, and any enforcement the primitive places on
+`entity`/`uuid`.
+
+Evidence:
+- The core contract documents `entity.key` as the TOP-LEVEL payload key holding
+  the snapshot and says `entity.uuid` derives `$.<key>.uuid`
+  (`primebrick-v3-core/src/page-route.ts:435-443`).
+- The implementation literally resolves `sourceSchema.properties[key]` and
+  emits path `$.${key}.uuid` (`primebrick-v3-core/src/payload-map.ts:473-479`).
+- CRM semantic payloads are schema:2-shaped: top-level `entity` contains
+  `after` (`primebrick-us-v3/crm/src/events-declaration.ts:116-124,146-149`;
+  runtime emitter same shape at `fake-event-emitter.ts:96,108-118`), but the
+  declaration says `entity: { key: "customer", … }`
+  (`events-declaration.ts:185,192,199`). There is no top-level `customer`
+  snapshot in the payload schema.
+- Lifecycle auto-declarations use `key:"after"`
+  (`primebrick-v3-sdk/src/microservice/create-microservice.ts:831-840`,
+  BE mirror `primebrick-be-v3/src/index.ts:415-422`), but the schema nests the
+  snapshot at top-level `entity.properties.after`
+  (`primebrick-v3-sdk/src/nats/entity-events.ts:136-145,281-283`) — also not a
+  top-level `after` key as the core contract/implementation expect.
+- Live probe in CRM (`bun -e`, no file): `seedPayloadMapEntries` with the real
+  high_value declaration seeded only `entityTable`; `entityUuid` was absent:
+  `{ entity_pointer: { key:"customer", entity:"customer", table:"customers" },
+  seeded: { entityTable: { kind:"const", value:"customers" } } }`.
+- Therefore one of these is wrong: the pointer semantics, the resolver, or the
+  declarations. The correct repair is a user-visible architecture decision
+  (Q-A9), never an implementation-time guess.
 
 ## Part D — Design space (to freeze after census + ratification)
 
-The primitive in one sentence: **a factory bound to the module's own events
-declaration that emits schema:2-enveloped domain events on the declared
-subjects — undeclared subjects are a construction error, payloads are
+The primitive in one sentence: **a factory bound to the module's closed event
+vocabulary that emits schema:2-enveloped domain events on the declared
+subjects — undeclared subjects are impossible/rejected, payloads are
 type-checked and (per ratification) validated, actor is explicit.**
 
-Sketch (NOT final — ratification first):
+TIC-sharpened constraints (evidence in Part C):
+- If Q-A3-a is ratified, “the SAME object the census gets” cannot literally be
+  the widened `ModuleEventsDecl`: literal subject keys are already erased there
+  and a zod object is outside the registry declaration's closed key set. The
+  authoring truth must instead be a subject-keyed zod-source map; the census
+  declaration is derived/stripped mechanically from that same source.
+- Runtime validation is not duplication of declaration validation: the existing
+  gate validates schema honesty at enrollment, while the primitive would
+  validate each emitted instance before the durable write.
+- Actor and auth headers are separate channels: `emitted_by` is envelope truth;
+  `forwardAuthHeaders` is transport propagation needed for `run_as:"originator"`.
+- Q-A6 cannot be frozen independently of Q-A9 because the current entity-pointer
+  contract does not resolve schema:2 nested snapshots consistently.
+
+Sketch (NOT final — ratification first; zod-source variant shown only as the
+leading shape if Q-A3-a is ratified):
 
 ```ts
-// module scope, next to the declaration — SAME object the census gets
+// module scope — zod lives consumer-side; SDK sees only structural parsers
+const CRM_EVENT_SOURCES = {
+  "events.crm.customer.on.high_value": {
+    schema: CustomerHighValueEvent, // zod object, consumer-owned
+    meta: { label_key, description_key, entity },
+  },
+} as const;
+
+// derived mechanically — registration receives plain JSON Schema, never zod
+const CRM_EVENTS = deriveModuleEventsDecl(CRM_EVENT_SOURCES);
+
 const emitEvent = makeDomainEventEmitter({
   serviceCode: "crm",
-  events: CRM_EVENTS,          // the declaration — closed vocabulary
+  events: CRM_EVENT_SOURCES,       // closed vocabulary + structural parsers
 });
 
 // inside business logic — the DECISION is vertical, the MECHANICS are ARCH
 await emitEvent("events.crm.customer.on.high_value", {
-  actor: actorToken,            // explicit — uuid or system:<code>
-  entity: { uuid: customer.uuid },
+  actor: actorToken,               // explicit — uuid or system:<code>
+  entity: { uuid: customer.uuid }, // conditional on Q-A6/Q-A9
+  headers: forwardAuthHeaders(msg),// optional explicit propagation context
   payload: { entity: { after: snapshot }, trigger: {...} },
 });
 ```
 
 Enforcement properties candidates:
-- subject not in declaration → throw at emit time (or compile-time if Q-A3-a
-  gives typed keys);
+- subject not in declaration → compile error when Q-A3-a is ratified, plus a
+  runtime construction/emission error as the non-type-only enforcement seam;
 - envelope stamped by the primitive: `schema:2`, `service`, `subject`,
   `emitted_at` (RFC 3339 — CRM needed a fix commit `16ddecf` for this
   exactly because it was hand-rolled), `emitted_by` from explicit actor,
-  `action` derived from the `.on.<name>` segment, `entity`/`uuid` per pointer;
+  `action` derived from the `.on.<name>` segment, `entity`/`uuid` per ratified
+  pointer semantics;
 - payload shape per Q-A4 ratification;
-- publish durable onto ENTITY_EVENTS (same stream as lifecycle — one
-  subscription `events.<svc>.<entity>.>` covers both, doctrine requirement).
+- publish durable onto ENTITY_EVENTS via `NatsClient.publish` (same stream as
+  lifecycle — one subscription `events.<svc>.<entity>.>` covers both, doctrine
+  requirement).
 
 ## Part E — Decisioni aperte (user ratifies — mai indovinare)
 
-- **Q-A1 — primitive location**: recommendation `primebrick-v3-sdk/src/nats/domain-events.ts`
-  (owns the transport + stream; mirrors entity-events.ts). Alternative: `src/service/`.
+- **Q-A1 — primitive location**: recommendation `primebrick-v3-sdk/src/nats/domain-events.ts`.
+  TIC evidence: transport, stream ensure and schema:2 envelope already live in
+  `src/nats/entity-events.ts`; enrollment validation stays in `src/service/`.
+  Alternative: `src/service/` — weaker fit because emission is transport work.
 - **Q-A2 — closed-vocabulary enforcement**: recommendation YES — factory bound
-  to the declaration object; emitting undeclared subject impossible.
-  Alternative: free-form emit with a lint. (Enforcement doctrine says closed.)
-- **Q-A3 — type safety of payloads**: recommendation (a) declaration keeps zod
-  schemas consumer-side (parallel structure or zod-source with derived JSON
-  schema), so `emitEvent` payload type is inferred — compile-time typecheck.
-  Alternatives: (b) hand-written TS types; (c) `unknown` payload, no checking.
-  Note migration surface: CRM currently pre-converts with `z.toJSONSchema` at
-  module scope.
-- **Q-A4 — runtime payload validation at emission**: recommendation: validate
-  in non-production always + production cheap-mode (required-structure only) OR
-  validate always — user decides the perf/honesty tradeoff. Current doctrine
-  (CRM header) says schemas are descriptive — that doctrine predates the
-  primitive and may be exactly what this feature revises.
-- **Q-A5 — actor stamping**: recommendation explicit `actor` param mandatory
-  (uuid or `system:<code>`), never inferred from ambient state; optional
-  helper to extract from NATS msg headers for handler contexts.
-- **Q-A6 — entity/uuid in semantic envelope**: recommendation: required when
-  the declaration carries the `entity` pointer (uuid of the row the event is
-  about — CRM high_value carries the customer uuid); optional for topic-shaped
-  events `events.<svc>.<topic>`.
-- **Q-A7 — CRM fake-emitter refactor in scope**: recommendation YES — it is the
-  only existing emitter; dogfooding proves the primitive serves reality and
-  deletes the hand-rolled reference the next developer would copy.
+  to the declared vocabulary; undeclared subjects impossible at compile time
+  when typed and rejected at runtime regardless. Alternative: free-form emit
+  with a lint. Enforcement-over-verification doctrine supports closed.
+- **Q-A3 — payload type safety**: recommendation (a) **subject-keyed zod-source
+  map, consumer-side**, with the registry JSON-Schema declaration derived
+  mechanically. TIC probe proved this preserves literal subject keys and payload
+  inference without zod in SDK. Alternatives: (b) hand-written TS types
+  (duplication/drift); (c) `unknown` payload (no compile-time net).
+- **Q-A4 — runtime payload validation at emission**: user-owned perf/honesty
+  tradeoff. Evidence sharpening: JH performs no runtime payload validation and
+  the declaration gate validates schemas, not instances; once a malformed event
+  is published it is durably captured for up to 72h. Recommendation: validate
+  every emission in every env unless profiling later proves a hot-path cost —
+  semantic events are business-significant, not per-write lifecycle noise.
+  Alternatives: non-prod always + production cheap structure-only; or
+  descriptive-only (weakest, current CRM-era doctrine).
+- **Q-A5 — actor stamping**: recommendation explicit mandatory `actor`
+  (`uuid` or `system:<code>`), never inferred ambiently. Optional explicit
+  `headers` input may carry already-forwarded auth headers; no hidden fallback
+  to `system:*`. Evidence: envelope actor does not arm `run_as:"originator"`;
+  transport headers do, and system-lane absence is deliberate.
+- **Q-A6 — entity/uuid in semantic envelope**: recommendation remains required
+  when the declaration has an entity pointer, optional for topic-shaped events
+  — BUT final mechanics are blocked by Q-A9 because the existing pointer
+  contract is inconsistent for schema:2 nested snapshots.
+- **Q-A7 — CRM fake-emitter refactor in scope**: recommendation YES. CRM is the
+  only existing semantic `.on.` emitter/declarer; dogfooding deletes the
+  hand-rolled reference and proves the primitive serves the real consumer.
 - **Q-A8 — naming**: recommendation `makeDomainEventEmitter` (factory) /
-  `emitEvent` (bound method). User may prefer `emitDomainEvent` flat function.
+  bound `emitEvent`. Alternative flat `emitDomainEvent`. No technical evidence
+  favors one over the other; this is taste/governance.
+- **Q-A9 — entity-pointer drift repair**: NEW, blocking. Current docs/impl say
+  `entity.key` is a top-level payload key, but schema:2 envelopes nest row
+  snapshots under `entity.after`; CRM declares `key:"customer"` while lifecycle
+  auto-declarations declare `key:"after"`. Live probe: `entityUuid` is not
+  auto-seeded for CRM high_value. User must choose the canonical repair:
+  (a) `key` becomes a dot-path and declarations use `entity.after` + resolver
+      learns dot-paths;
+  (b) `key` means path inside the schema:2 `entity` wrapper, so canonical value
+      is `after` + CRM declarations migrate + docs/resolver align;
+  (c) payload shape changes so snapshots really are top-level keys — largest
+      contract break, not recommended;
+  (d) remove/deprecate key-based snapshot lookup and derive entity uuid/table
+      directly from the governed envelope — smallest conceptual contract, but a
+      payload-map contract redesign.
 
 ## Part F — E2E finale (prova del 9, transcription target)
 
@@ -263,4 +470,6 @@ On the real dev stack, after implementation:
 - zod must NOT enter sdk dependencies.
 - the primitive must not bypass the ENTITY_EVENTS stream retention contract —
   publish path identical to lifecycle events.
+- entity-pointer drift (Q-A9) is a user-owned architecture decision — never
+  “fix” core/sdk/CRM semantics silently while implementing the primitive.
 - commit trailer: `Generated by Devin (SWE-2.1 Max)` + Co-Authored-By line.
