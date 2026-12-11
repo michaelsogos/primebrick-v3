@@ -688,3 +688,21 @@ Wrapper 6/6. RED onesto 6fail/1pass (pagine inesistenti) → implementazione 3 v
 - **Spec**: `specs/e2e/use-cases-developer-variants.e2e.ts` 7/7 GREEN in sessione.
 
 **PROSSIMO PASSO**: l'utente rivede le 3 varianti renderizzate (`/en/preview/dev-a|dev-b|dev-c/` e `/it/`) e sceglie la spine vincente (o chiede modifiche/mix). Poi: rewrite canonico ×6 in developer.ts, spec finale ×6, inventory/persona baseline rigenerate, commit. Mai perdere: le varianti perdenti restano nel piano come riferimento narrativo.
+
+### WAVE 2 developer — iterazione v2 ratificata utente (2026-12-11): "più corretta A, ma i contenuti di C e B non vanno persi, il come manca"
+
+Direzione: spine A zero-generation confermata + merge contenuti B (MCP/assistant/machine-contract) e C (license/deploy/onboarding tone) + aggiunta livello HOW (meccanismo, non solo cosa). L'utente ha chiesto "ma forse sbaglio io?" — risposta documentata: no, corretto, tranne field-security che resta FUORI per D6 ratificata (publish solo dopo prova implementazione — sessione FLE in corso).
+
+#### receipts HOW census (verificato empiricamente questo turno — mai riverificare)
+| file:line | verità |
+|---|---|
+| sdk/nats/entity-events.ts:10-30 | envelope schema:2, azioni create/update/delete/restore/purge/duplicate + bulk×5, port owned dal-pg mirrored structural |
+| be-v3/src/index.ts:350-351 | `wireEntityEventEmission(getDal(), "api")` — wiring una tantum al boot, zero per-entity code |
+| job-handler/triggers-engine.ts:10,370 | event-only trigger = immediate dispatch on match; filtro `event_subject === subject` |
+| core/payload-map.ts:39-48 | kinds const/path/inject + fallback clauses — reshaping dichiarativo payload |
+| dal/entity/entity-service.ts:425,438 | `@Key({generated:"manual", defaultSql:"uuidv7()"})` — uuid v7 PG-side reale |
+| dal/audit/audit-log-entity.ts:26,75 | delta jsonb field-level `{old,new}` — il diff È la riga audit |
+| dal/types/iso-datetime.ts:1-12 | date/time branded strings end-to-end — anti day-shift timezone, verificato |
+| sdk/telemetry/otel.ts | OTel wiring esiste (traces end-to-end già verificati in wave soc-team) |
+
+Design v2: cards 10 (merge), NUOVA sezione "How it's wired" — due chain numerate (agent chain 5 step + event chain 5 step) + strip "details that compound" con figate vere. Shell estesa con sezione opzionale (dev-b/dev-c non la renderizzano — restano reference). FAQ +1 assistant RAG.
