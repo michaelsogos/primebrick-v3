@@ -10,7 +10,7 @@
 
 ### COMPLETATO e verificato in questa sessione — NON riverificare
 
-1. **`/` resolver + deep-link contract** — implementato, GREEN: `boot-default-landing.spec.ts` 4/4 in 17s (BL-1 fresh login → default calcolato; BL-2 restore boot `/` → stessa landing; BL-3 deep link non-autenticato → /login → ritorno al deep link; BL-4 deep link autenticato mai hijacked). Algebra vitest 19/19, svelte-check 0/0. run-as-editorial 5/5 (restore seriale: primo test 11.3s login reale, successivi ~6s restore).
+1. **`/` resolver + deep-link contract** — implementato, GREEN: `boot-default-landing.spec.ts` 4/4 in 17s — **ri-verificata 4/4 (15.0s, zero fallback warning) contro il codice finale committato post-purge-fix** (stop-gate closure: la spec non era mai stata rieseguita dopo l'ultima modifica del suo helper); vitest nav-projection 19/19 finale; svelte-check 0/0. run-as-editorial 5/5 (restore seriale: primo test 11.3s login reale, successivi ~6s restore).
 2. **Fix parallelIndex** — `TEST_PARALLEL_INDEX` (slot stabile) al posto di `TEST_WORKER_INDEX` (per-processo, incrementa a ogni respawn — type docs playwright testuali). Validato: zero errori `username empty` in due batch consecutivi.
 3. **Fix purge fallback** — il fallback fresh-login ora purga cookies+mirror (`expires_at=0` in-place — falsy → `isTokenExpired()` true incondizionato; stick perché init-script è set-if-absent e sessionStorage persiste per tab). Validato batch run 3: singolo falso-negativo su w2 si è auto-risanato, **zero cascate white-login**.
 4. Probe corretta: `sidebar-profile-menu-trigger` (chrome universale) — `sidebar-nav-group-item` esiste solo con gruppi nel subtree.
