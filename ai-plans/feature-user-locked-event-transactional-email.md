@@ -484,3 +484,38 @@ Dottrina MJML in docs/dev-guide/email-authoring.mdx + rule pointer .devin/rules/
 ## STATO FINALE SESSIONE — il mio scope è COMPLETO
 
 Tutto ciò che era autonomamente eseguibile nel perimetro email-rendering è chiuso: R1+R2+R3+R4+seed user_locked. Restano SOLO: decisioni utente (copy x7, D-N1, logo PNG asset) e lavoro altra sessione (emit-side BE listener R18).
+## TIC emit-side (2026-12-11) — definizione prima di partire, zero esecuzione
+
+### Fatti censiti ora (doc:line / file:line)
+- R18 UNIFORMING È IMPLEMENTATO nel BE: commit 8d77619 "R18 response-semantics uniforming — anti-enumeration auth surface" + auth-session.service.ts contiene la detection casdoorAuthError/lockout. Il punto di emissione ESISTE come detection, manca solo la pubblicazione evento.
+- BE NON ha events-declaration — sarebbe la prima (precedente esatto: emailsender/src/events-declaration.ts, shape ModuleEventsDecl da @primebrick/sdk).
+- Redis già in uso nel modulo auth BE (webauthn/user/config-entries services) — dedupe D-DED1(a) zero nuova infra.
+- Template user_locked en+it GIÀ SEEDATO e provato (sessione precedente) — il design originale assumeva da costruire: quella parte è chiusa.
+- D-F1 footer enforcement: PARZIALMENTE OBSOLETA — il sections model porta il footer via ref; resta solo la domanda se write-path deve IMPEDIRE refs nulle (una riga di validation, raccomandazione: sì).
+
+### Scope slices precise
+- SLICE E1 (BE, territorio security-session): emissione evento al detection point in auth-session.service.ts + events-declaration BE + dedupe Redis onset-only. COLLISION RISK: il file è ownership della sessione security — coordinamento obbligatorio.
+- SLICE E2 (emailsender, territorio questa sessione): listener subscribe auth.user.locked con queue group, thin mapper → emailsender.send, config support_email lettura, spec e2e su sender_log testhook.
+- SLICE E3 (hardening opzionale): write-path validation refs non-nulle.
+
+### Decisioni che richiedono ratifica (raccomandazioni pronte)
+- D-N1: auth.user.locked — raccomandato
+- D-L1: (a) listener in emailsender — raccomandato
+- D-DED1: (a) Redis marker TTL=locked_minutes — raccomandato
+- D-L2 payload: (b) org-default ora + (a) user_profiles.language_iso follow-up — raccomandato
+- D-C1: nuova row support_email in emailsender.config_entries — raccomandato
+- D-REL1: (a) fire-and-forget + auth_events audit — raccomandato ora
+- ownership E1: questa sessione o handoff security-session?
+## TIC approfondimento emit-side (2026-12-11) — direttiva utente: trigger come proxy/passacarte
+
+### Fatti nuovi censiti (file:line)
+- entity-events auto-wired CONFERMATO: sdk/nats/entity-events.ts — write path DAL emette events.<service>.<entity>.<uuid> su stream JetStream ENTITY_EVENTS; BE già wired (be-v3/src/index.ts:351 wireEntityEventEmission). JH è l UNICO consumatore sanzionato: reazioni = righe job_triggers, mai subscription nel codice consumer.
+- R18 seam preparata: auth-session.service.ts:484 — lock detection belongs to the event emission path; auth_events.failure_reason porta il marker grezzo prima della uniformazione wire.
+- TRIGGER PROXY MODE ESISTE per design: job_trigger entity docs — "event only → immediate dispatch on match (no JetStream schedule)"; event_subject/schedule_spec almeno uno obbligatorio. Il passacarte senza schedule è la modalità nativa.
+- ES send lane: emailsender.send via makeNatsRoutes facade, durable JetStream, queue group (email-send.ts) — lane pre-esistente funzionante per utente; naming/decl autowiring post-refactoring DA VERIFICARE.
+
+### Domande residue census (prossimo turno)
+- vocabolario TARGET del trigger: cosa può essere il callable target — esiste nats-publish come azione? (due-forwarder.ts è il candidato da leggere)
+- naming convention emailsender.send vs standard puntati + facade autowiring completo (metadata, service registry decl) post-refactoring
+- prova empirica: riga auth_events esiste davvero per il caso lockout con marker distinguibile
+- E2E lane NATS mai provata end-to-end in questo flusso (unità provate, mai la catena trigger→JH→ES→Brevo)
