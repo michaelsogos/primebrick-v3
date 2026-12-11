@@ -585,3 +585,25 @@ Terminal/schema-demo + agentic/IDE split + architecture/infra/RAG → input pers
 - **Draft verbatim utente del claim** è preservato nel piano FLE — al ritorno si sistema la prosa senza perdere nessun concetto.
 - **Nota trasversale emersa**: l'incoerenza OWASP ASVS dell'audit soc-team trova la risposta onesta nella mappatura OWASP A02:2021 del piano FLE (Top 10 + controllo specifico, mai "ASVS L2" inventato).
 - **Narrativa completa GDPR da unire al ritorno**: frozen attribution (già shipped) + retention auto-enforced (già shipped) + FLE + crypto-shredding (in costruzione) = "la protezione è proprietà strutturale del dato, non promessa operativa". Quattro pezzi, una storia.
+
+---
+
+## TOC — soc-team consolidation execution (turno 2026-12-11, questa sessione)
+
+### Doc receipts (doc:line — compilati prima di agire)
+| doc:line | cosa dice | applico |
+|---|---|---|
+| questo file — sezione WAVE 2 census/findings | verdicti claim-per-claim già verificati empiricamente — NON riverificare | il rewrite trascrive i verdicti, non li riscopre |
+| questo file — cross-reference update | compliance ammunition canon in Part F piano FLE; OWASP A02:2021 = risposta onesta all'incoerenza ASVS; narrativa unificata 4 pezzi | copy usa quella mappatura, mai "ASVS L2" |
+| feature-field-security-fle.md Part F | riferimenti legali verificati — citabili nel copy solo per feature SHIPPED | FLE/crypto-shredding NON shipped → MAI citati in questo rewrite |
+| gdpr-lifecycle-future-plan.md:18-22 | retention 12mo pg_partman SHIPPED, frozen changed_by_name SHIPPED, erasure orchestration FUTURE | enrichment GDPR solo su ciò che è shipped |
+| crm plan commitments | ISO 20275 + NIST SP 800-57 landing mentions ratificati | non scope di questo turno — resta nel piano FLE M10 |
+| security-auth-bruteforce-hardening.md | brute-force protection shipped fase 1 + user_locked reale | sostituisce l'anomaly-engine fabrication |
+| be-v3 auth-mfa.router.ts:94-114 / auth-webauthn.router.ts | step-up MFA + passkeys reali | restano nel copy |
+| compliance-scan.mjs:1-60,417-481 | scanner reale: 5 repo, ISO/NIS2/GDPR/CCPA+OWASP patterns, file:line, PDF per build | copy scanner riformulato sulla verità |
+| ratifica utente 2026-12-11 | "tutto corretto, andiamo solo su verità consolidate" + "vai avanti consolidando SOC TEAM" | execution autorizzata |
+
+### Scope LOCKED di questo turno
+- Rewrite copy `src/i18n/use-cases/pages/soc-team.ts` ×6 lingue: rimozione F-SOC1/2/3, fix F-SOC4/5, enrichment M-SOC1/2.
+- Spec persistente `specs/e2e/use-cases-soc-team.e2e.ts` end-user sul render reale.
+- NON in scope: quote inventate (decisione trasversale aperta), claim FLE (D6 — al ritorno), ROI table, placement home.
