@@ -178,6 +178,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | user decisions round closed (D1-D10) | ✅ ratified | D1 prototype-as-honesty-test approved; D2 L1-first/L2-deferred + existing orchestration REPUDIATED (4 independent AIs) — total rewrite constraint; D3 old way not the path, approfondimento; D4 per-entity vector tables flanking source entity (transcript:657 verbatim evidence); D5 read-only-first + interactive PrimeField correction flow; D6 jev=system-1, value analysis pending; D7 embedding free choice per purpose; D8 EVERYTHING by Dec 20; D9 nothing starts — embryonic TIC; D10 workflow re-read | Part E investigation program is the active work |
 | 2026-12-12 | E1 opencode architecture analysis + E2 jev honest verdict | evidence documented | opencode: trivial model-driven while-loop no stage graph, durable sessions, closed typed toolset, deterministic doom-loop watchdog, permission gates, no iteration caps; defect cross-reading table written; jev: pattern valuable ONLY for write-gating/ambiguity reflexes in-house, product rejected as external dep violating L1/L2, routing and loop-health uses rejected | E3-E7 censuses then engine design proposal |
 | 2026-12-12 | E3-E7 censuses evidence-complete | documented | customer=AGGREGATE (accounts+contacts+addresses satellites — validates datasheet thesis); invoice DOES NOT exist — pilot set adjusts; GPU RTX5080 16GB + Qwen27B/DeepSeek9B already local — L1 feasibility proven, model choice is bench question; NO unified table-cell family — scattered ad-hoc cells, lavagna library genuinely to build; FIVE chat panels copy-paste fragmentation mirrors logic fragmentation; 12 generic MCP tools inventory, missing internal tools defined | engine design proposal for user review |
+| 2026-12-12 | E5/E6 user corrections verified and ratified | corrected with evidence | table-cell/form-field = FE rendering TECHNIQUES metadata-driven (CellRenderer dispatch + default TableCell from MetaColumn; prime-field edit side) — lavagna positions metadata-driven renderers, NOT a new widget library; assistant panels DO follow shared-chrome standard (guide=19-line wrapper), the ONLY fork is the global shell panel 356+650 lines bespoke — task 0 = bring global onto standard; E4 fit-first sizing law ratified | engine design document |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -595,6 +596,59 @@ interactive-correction PrimeField flow), search_datasheet (per-entity
 vector, post-E3), prose/report synthesis is brain-not-tool. RBAC is
 already enforced per-call as the user — the engine inherits user
 authority bounds by construction.
+
+---
+
+### E3/E4 — user ratifications (2026-12-12)
+
+- **E3**: pilot entities must map to the REAL use cases of the founding
+  message, made concrete on what exists: customer aggregate + user_profile.
+  The transcript examples were aspirational — the flows get re-anchored to
+  reality in the design doc.
+- **E4** (verbatim): "li ho testati tutti, se fittano funzionano alla grande,
+  se non fitta funzionano benissimo ma sono lenti!" — VRAM-fit is THE
+  sizing law for L1. Model choice matrix must measure fit-first.
+
+### E5 — CORRECTED census: table-cell / form-field are RENDERING TECHNIQUES, not widget families (2026-12-12)
+
+User correction ratified: I misread the transcript reference. The accurate
+evidence: `entity-list-table/components/CellRenderer.svelte` is a dispatch
+shell — page-provided `cell` snippet override OR the default
+**`<TableCell row column>`** which renders ANY field read-only from its
+`MetaColumn` metadata (incl. datetime-iana modes and sparkline data slots).
+**The technique: metadata-driven default rendering + per-page override
+slots.** Same on the edit side: `prime-field.svelte` + forms machinery —
+metadata-driven editing. THIS is what the transcript meant ("guarda i form
+builder con widget […] e TABLE CELL la sua controparte read-only"):
+**the lavagna does NOT need a new widget library — it positions
+metadata-driven cells/fields on the grid.** The AI positions
+field-level renderers that already know how to display any entity data
+because the metadata tells them how. This is the 95%-entity-metadata
+doctrine (V4.3) extended to rendering. What remains genuinely missing:
+the grid/canvas surface itself + the aggregation-level views (chart from
+a query result is NOT a single field — SparklineBars primitive exists but
+the aggregate-widget path is design work).
+
+### E6 — CORRECTED census: the standard EXISTS and the global sheet is the one outlier (2026-12-12)
+
+User correction ratified with precise evidence. The assistant panels are
+NOT five copy-paste forks: `smart-ai/ai-chat-panel.svelte` (771 lines) is
+the ONE shared chrome; `guide-ai-chat-panel.svelte` is a **19-line thin
+wrapper** (verbatim docblock: "thin wrapper binding the shared AiChatPanel
+[…] all chrome comes from the shared panel"); json-config (373) and regex
+(432) are wrappers too — they keep only assistant-specific interaction
+content (schema-explorer choice cards, regex explainer) inside the shared
+chrome. **The standard exists and is followed by the assistants.**
+The fuori-standard is exactly ONE — and it is precisely the one the user
+flagged in the founding message: **`shell/sheets/panels/AiChatPanel.svelte`
+(356 lines) — the GLOBAL assistant sheet — is a bespoke fork**: it
+re-implements header/thread/input/feedback/citations by hand and uses its
+own composable (`shell/ai-chat/use-ai-chat.svelte.ts`, 650 lines) instead
+of the shared `use-ai-assistant` path. Two components even share the same
+name AiChatPanel in different trees — the confusion is structural.
+**Task 0 precisely redefined: bring the GLOBAL sheet onto the shared
+chrome standard (thin wrapper like guide), eliminating the fork — DRY
+test ratified by the user in the founding message.**
 
 ---
 
