@@ -46,6 +46,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 17:55 UTC | user ratification Q-A4 | ✅ validate always | every emission in every env must pass bound parser `safeParse` before publish; malformed events never enter `ENTITY_EVENTS` | remaining user decisions Q-A7/Q-A8; record Q-A2/Q-A5/Q-A6 as ARCH consequences, then RED spec |
 | 2026-12-11 18:00 UTC | user ratification Q-A7 | ✅ SDK → USER_LOCKED → CRM order | do not destroy CRM PoC first: SDK primitive first, USER_LOCKED proves ARCH wiring as first real consumer, CRM refactor only after that proof | final E2E re-pointed to USER_LOCKED; remaining user decision Q-A8 |
 | 2026-12-11 18:10 UTC | Q-A2/Q-A5/Q-A6/Q-A8 convention audit | ✅ all remaining design questions closed | Q-A2/Q-A5/Q-A6 are enforcement/grammar consequences; Q-A8 follows SDK `make*` + `.emit` convention: `makeDomainEventEmitter(...).emit(...)` | next step: write definitive RED spec before any implementation |
+| 2026-12-11 18:35 UTC | user ratification Q-A11 + RED authoring | ✅ migrate now; definitive RED written before implementation | user chose lifecycle migration now in short turns; hard-cutover schema:3 follows because the shape is breaking and dual-shape was rejected. RED freezes authoring source, emission input/output, validation, migration, and acceptance proofs | next short turn: implement schema:3 contract migration slice only after re-reading this plan |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -62,8 +63,8 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
 | 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ✅ done | 2026-12-11 18:10 UTC | Q-A4/Q-A7/Q-A9/Q-A10 ratified by user; Q-A1/Q-A2/Q-A3/Q-A5/Q-A6/Q-A8 closed as ARCH/SDK-convention consequences — no open design question left before RED |
-| 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
-| 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
+| 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:3 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected before publish; lifecycle `entity_diff` hard-cutover migration encoded | ✅ done | 2026-12-11 18:35 UTC | definitive RED written in § Part F before implementation — stop-gate satisfied for next slice |
+| 4 | S-B schema:3 contract migration — dal/sdk/core payload shape `entity`→`entity_diff`, envelope schema 3, entity-pointer auto-seed repair | ⏳ not done | — | first implementation slice; keep turn short, commit per repo |
 | 5 | S-C CRM fake-event-emitter refactor onto primitive | ⏳ not done | — | DEFERRED by Q-A7: only after USER_LOCKED proves the primitive ARCH-wired; do not destroy PoC first |
 | 6 | S-D docs: entity-events.mdx API section + authoring guidance | ⏳ not done | — | docs are the contract — the primitive does not exist until documented |
 | 7 | E2E finale prova del 9 — real stack: emit → message visible on ENTITY_EVENTS with correct envelope → negative proofs (undeclared/malformed) fail loudly | ⏳ not done | — | live dev stack, never mechanism-only |
@@ -495,12 +496,191 @@ Enforcement properties candidates:
   trigger definitions. The RED spec must make the versioning/migration policy
   explicit before any implementation.
 
-## Part F — E2E finale (prova del 9, transcription target)
+- **Q-A11 — lifecycle `entity`→`entity_diff` migration timing/versioning**: ✅ **RATIFICATA 2026-12-11** —
+  user decision: **migrate now**, while splitting implementation into short governed turns.
+  Consequence of the wire contract, not a further taste decision: the rename is
+  breaking, therefore new emissions use **`schema:3`** as a hard cutover. No
+  dual-shape publisher and no compatibility shim are introduced. Historical
+  schema:2 messages already present in `ENTITY_EVENTS` are not rewritten; they
+  are immutable broker history and age out under the existing retention
+  contract. All in-repo publishers, generated payload schemas, docs and tests
+  move together on the feature branch. Persisted trigger definitions are data,
+  not immutable history: the migration slice must inventory and migrate
+  lifecycle paths that intend write diff state from `$.entity.*` to
+  `$.entity_diff.*`; semantic-event payload paths remain governed by their own
+  declaration. CRM migration remains ordered after USER_LOCKED by Q-A7, but the
+  contract target is unambiguous: once USER_LOCKED proves the primitive, CRM is
+  migrated onto the same schema:3/direct-`entity` semantic shape rather than
+  preserved as a legacy example.
+
+## Part F — DEFINITIVE RED SPEC (end-user result, before implementation)
+
+This is the executable contract for the next implementation slices. “End-user”
+here means the platform consumer visible outcome: a business event is emitted
+through the governed primitive, is durably visible on `ENTITY_EVENTS`, and can
+be used by trigger authoring/runtime without hand-built envelopes or undeclared
+vocabulary. Implementation must not begin before this section exists; it now
+exists.
+
+### F.1 Scope of the first implementation slices
+
+1. **Schema:3 hard-cutover migration slice** (dal/core/sdk, then consumers):
+   lifecycle write diff state moves from top-level `entity` to top-level
+   `entity_diff`; envelope `event.schema` becomes `3`; identity auto-seeding
+   uses `$.event.uuid`; pointer metadata no longer relies on a snapshot key.
+2. **SDK semantic primitive slice**: `makeDomainEventEmitter(...).emit(...)`
+   in `primebrick-v3-sdk/src/nats/entity-events.ts` plus narrow unit tests.
+3. **USER_LOCKED consumer slice** (owned by the blocked feature plan): first
+   real business emission through the primitive.
+4. **CRM migration slice** only after USER_LOCKED proves the primitive (Q-A7).
+
+Topic events `events.<svc>.<topic>` are intentionally out of this slice: no
+ratified first consumer exists and envelope semantics for non-entity topics
+are not yet needed. The primitive initially accepts only declared
+`events.<svc>.<entity>.on.<name>` subjects. Supporting topic events later must
+be additive and separately ratified.
+
+### F.2 Authoring source and registry derivation
+
+A module authors one subject-keyed source map. The map key is the complete
+literal subject. Each entry carries:
+
+- `schema` — consumer-owned parser exposing `safeParse` (normally zod);
+- `payload_schema` — JSON Schema mechanically derived from that same parser
+  consumer-side (normally `z.toJSONSchema(schema)`), describing only domain
+  content, never the platform `event` envelope;
+- `label_key` / `description_key` — census i18n metadata;
+- `entity` — `{ entity, table }` for `.on.` entity events, with no snapshot
+  `key` because identity is no longer snapshot-derived.
+
+The SDK remains zod-less. It never imports zod and never interprets zod
+internals. It sees only the structural parser and the already-derived JSON
+Schema. A platform helper derives the registry `ModuleEventsDecl` by composing
+the canonical schema:3 `event` envelope schema around the authored domain
+schema. Reserved top-level keys `event`, `entity_diff`, and `entities` are
+platform-owned; a domain schema declaring them is rejected at construction /
+derivation time. `entity` is allowed only as the direct snapshot object owned
+by that event's schema.
+
+### F.3 Emission input contract
+
+```ts
+const emitEvent = makeDomainEventEmitter({
+  serviceCode: "crm",
+  events: CRM_EVENT_SOURCES,
+});
+
+await emitEvent("events.crm.customer.on.high_value", {
+  actor: user.uuid,                    // mandatory explicit actor token
+  entity: { uuid: customer.uuid },     // mandatory for `.on.` grammar
+  headers: forwardAuthHeaders(msg),    // optional explicit transport propagation
+  payload: {
+    entity: customerSnapshot,           // direct snapshot, if declared
+    trigger: { metric: "annual_revenue", amount: 125000, threshold: 100000 },
+  },
+});
+```
+
+Compile-time requirements:
+
+- the subject literal must be a key of the source map;
+- the payload type is inferred from that subject's parser output type;
+- missing/malformed payload fields are compile errors where TypeScript typing
+  is preserved.
+
+Runtime requirements even if typing is erased:
+
+- undeclared subject ⇒ throw before validation/publish; error names subject
+  and service;
+- non-`.on.` or mismatched subject shape ⇒ throw before publish;
+- missing actor/entity uuid ⇒ throw before publish;
+- actor is copied verbatim into `event.emitted_by`; no ambient inference and
+  no hidden `system:*` fallback;
+- parser `safeParse` runs on every emission in every environment;
+- parser failure ⇒ throw before publish; error includes subject and parser
+  violation details; no message reaches NATS.
+
+### F.4 Wire output contract
+
+For a valid `.on.` emission the primitive publishes exactly one
+JetStream-durable message through `NatsClient.publish(subject, payload, headers?)`.
+The top-level payload is the parsed domain payload plus the composed platform
+envelope:
+
+```json
+{
+  "event": {
+    "schema": 3,
+    "service": "crm",
+    "subject": "events.crm.customer.on.high_value",
+    "emitted_at": "RFC3339 timestamp",
+    "emitted_by": "explicit actor token",
+    "action": "high_value",
+    "entity": "customer",
+    "uuid": "customer uuid"
+  },
+  "entity": { "uuid": "customer uuid", "...": "direct snapshot fields" },
+  "trigger": { "...": "domain extras" }
+}
+```
+
+`event.action` derives only from the `.on.<name>` segment; `event.entity` and
+`event.uuid` come from the explicit governed input; `event.uuid` is canonical
+identity. Snapshots never define identity. Publish must use the same durable
+JetStream path as lifecycle events and therefore land in `ENTITY_EVENTS`.
+
+### F.5 Lifecycle schema:3 migration contract
+
+After the migration slice, lifecycle write events have this shape:
+
+```json
+{
+  "event": { "schema": 3, "action": "update", "entity": "customer", "uuid": "…" },
+  "entity_diff": {
+    "before": { "…": "old row or null" },
+    "after":  { "…": "new row or null" },
+    "delta":  { "status": { "old": "A", "new": "B" } }
+  }
+}
+```
+
+The old lifecycle top-level `entity:{before,after,delta}` shape is removed from
+all in-repo publishers and generated payload schemas. In semantic events,
+top-level `entity` means only a direct entity snapshot. This is the explicit
+contract distinction the user ratified.
+
+### F.6 RED acceptance tests
+
+The first implementation slice is RED until these proofs exist and fail/pass
+as specified:
+
+1. **unit/type RED — closed subject**: a typed emitter accepts a declared
+   literal subject; `@ts-expect-error` is consumed for an undeclared subject.
+2. **unit/type RED — payload inference**: a wrong payload field type for a
+   declared subject is a compile error; a correct payload compiles.
+3. **runtime RED — undeclared subject**: calling through an untyped/erased
+   reference rejects before publish and `NatsClient.publish` is not called.
+4. **runtime RED — malformed payload**: parser failure rejects before publish
+   and `NatsClient.publish` is not called.
+5. **runtime GREEN target — valid emission**: exactly one publish call, exact
+   subject, schema:3 envelope, explicit actor, derived action, entity uuid,
+   no caller-authored `event` input required or accepted.
+6. **schema migration GREEN target**: generated lifecycle payload schema uses
+   `entity_diff`, not write-state `entity`; envelope schema const is `3`.
+7. **payload-map GREEN target**: `x_semantic:"entity.uuid"` auto-seeds
+   `{kind:"path", path:"$.event.uuid"}`; `entity.table` remains declaration
+   const.
+8. **E2E prova del 9 target** (final slice, real stack): USER_LOCKED emission
+   is visible on `ENTITY_EVENTS` with correct schema:3 envelope and payload;
+   undeclared/malformed emission attempts fail loudly; trigger consumption is
+   proven at least through stream assertion + trigger dispatch assertion.
+
+## Part G — E2E finale (prova del 9, transcription target)
 
 On the real dev stack, after implementation:
 1. USER_LOCKED becomes the first real consumer proof after SDK implementation —
    assert the semantic user-locked message on ENTITY_EVENTS stream: envelope
-   schema:2 complete, correct action/service/subject/emitted_by, payload intact.
+   schema:3 complete, correct action/service/subject/emitted_by, payload intact.
    CRM refactor is explicitly deferred until after this proof (Q-A7).
 2. Negative proof 1: emitting an undeclared subject fails loudly (thrown error
    names the subject + the declaration).
