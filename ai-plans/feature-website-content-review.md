@@ -777,3 +777,9 @@ L'utente aveva chiesto un **census** per poi decidere LUI cosa fare e cosa inter
 - asset `public/dev-proof/` e marketing-capture suite restano — infrastruttura riusabile a prescindere dalla direzione scelta.
 
 **IL CENSUS È IL DELIVERABLE — la selezione delle figate spetta all'utente.** Il census tiered sta nella sezione TIC sopra (2026-12-12). Nessuna implementazione ulteriore senza direzione esplicita.
+
+### TOC pilot — dev-c feature #1 MFA step-up, ricreazione stereotipata (2026-12-11, direzione utente esplicita)
+
+Doc receipts: `primebrick-fe-v3/docs/dev-guide/components/dialog-bordered.mdx` (destructive = animated gradient strip, severity color); `primebrick-fe-v3/src/lib/components/auth/MfaStepUpDialog.svelte:6-18` (BorderedDialog+OtpInput+ShieldCheck/KeyRound, useOtpInput, verify → `/api/v1/auth/mfa/step-up/verify`); `primebrick-be-v3/src/controllers/http/auth/organizations.router.ts:99` (requireMfaStepUp wiring); `mfa-step-up.middleware.ts` docblock (single-use token, 403 contract).
+
+Direzione ratificata: pilot UNO SOLO per capirci — dev-c parte da dev-a v2 + feature #1. Screen NON screenshot: RICREATI — chrome entity-class per il COME, ricreazione stereotipata della UX FE per l'EFFETTO (dialog elimina destructive + dialog OTP sovrapposta in mashup, box che simula i components). Caption onesta: ricreazione dichiarata.
