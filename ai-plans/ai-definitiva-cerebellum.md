@@ -175,10 +175,11 @@ esiste qualcosa di già fatto").
 | 2026-12-11 16:30 UTC | embedding scope verification | ✅ facts | runtime default e5-large-instruct consumed at `embedding-provider.ts:199`, dim auto-detected 1024 = column; original ratified v1 decision MiniLM/384 (`feature-ai-chat-plan.md:23`); **switch undocumented in every plan**; `embedding_dim=384` seed dead for transformers provider (`embedding-provider.ts:193` openai-path only) | user decision: ratify+fix-doc or revisit |
 | 2026-12-11 16:30 UTC | JEV identification | ✅ candidate | TypeSafe **Jev**: system-1 judgment model, typed questions (choice/score/noul/box) with probabilities at agent-loop decision points; execution stays in application code | user confirms reference+intent |
 | 2026-12-11 17:15 UTC | transcript mining (905KB opencode session) | ✅ done | full extraction at `temp/transcript-ai-definitiva.txt` (1607 lines); vision verbatim embedded in this plan (V1-V5); L1/L2/L3 confirmed = placement tiers; cerebellum=tuning ratified; AI Dashboard doctrine captured; agent's open questions + user answers linked below in Part D | questions re-asked to user (this turn's output) |
+| 2026-12-12 | user decisions round closed (D1-D10) | ✅ ratified | D1 prototype-as-honesty-test approved; D2 L1-first/L2-deferred + existing orchestration REPUDIATED (4 independent AIs) — total rewrite constraint; D3 old way not the path, approfondimento; D4 per-entity vector tables flanking source entity (transcript:657 verbatim evidence); D5 read-only-first + interactive PrimeField correction flow; D6 jev=system-1, value analysis pending; D7 embedding free choice per purpose; D8 EVERYTHING by Dec 20; D9 nothing starts — embryonic TIC; D10 workflow re-read | Part E investigation program is the active work |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
-## Status: 🔴 BLOCKED — vision locked verbatim; TIC open on user decisions — Plan date: 2026-12-11 17:15 UTC / 18:15 CET
+## Status: 🟠 WIP — TIC embryonic: decisions ratified, Part E investigation in corso — Plan date: 2026-12-12
 
 | # | Task (detail level - one row per task, not per topic) | Status | When | Notes |
 |---|---|---|---|---|
@@ -196,7 +197,7 @@ esiste qualcosa di già fatto").
 | 11 | Decorator→service autowiring (3.1) | ⏳ not done | - | Write-path hooks like redis cache pattern (V4.4) |
 | 12 | Ingestion pipeline prototype + value verification (3.2) | ⏳ not done | - | Empirical test: does datasheet-vector retrieval beat MCP-query for the target use cases? (the honesty test of the bomb) |
 | 13 | Command palette purpose definition | ⏳ not done | - | From V1: currently useless, "gli daremo uno scopo" — scope TBD |
-| 14 | Close TIC user decisions (Part D) | ⏳ in progress | 2026-12-11 | Questions re-asked this turn with full explanations |
+| 14 | Close TIC user decisions (Part D) | ✅ done | 2026-12-12 | D1-D10 ratified verbatim in Part D — constraints binding |
 | 15 | Definitive end-user RED spec after decisions | ⏳ not done | - | Encodes user-visible result |
 | 16 | TOC implementation after explicit `PROCEED` | ⏳ not done | - | Zero discovery; transcription only |
 | 17 | TOC GREEN + prova del 9 end-user + ledger + commits/pushes | ⏳ not done | - | Requires live LLM runtime or ratified endpoint |
@@ -271,45 +272,119 @@ value or over-engineering? Analysis in Part D.1.
 
 ---
 
-## Part D — THE QUESTIONS, re-asked with full explanation (2026-12-11)
+## Part D — USER DECISIONS RATIFIED 2026-12-12 (verbatim-derived, binding)
 
-The transcript shows the 12B agent never actually got answers to several of
-its own open points — and the user explicitly demanded honesty on some.
-These are the decisions that close TIC. Each is explained with stakes and
-evidence in the chat output of this turn; the answers get transcribed here.
+**D1 — DataSheet bomb: ✅ APPROVED.** The prototype IS the honesty test:
+ingestion prototype on pilot entities, golden-set comparison vector-only
+vs MCP-only vs hybrid. If hybrid does not measurably win, drop with
+evidence. Pilot entities: customer/invoice/user (transcript examples).
 
-1. **DataSheet bomb — value or over-engineering?** (user's own question
-   back, with my honest analysis + the empirical verification design: the
-   ingestion prototype is itself the honesty test)
-2. **L2 runtime revision:** keep mistral.rs+Qwen3-4B, or evaluate
-   gemma-4-12B-it-qat-class models (and possibly a different serving
-   runtime) as the new default brain? What does "API BASED (capiamo se
-   openai o anthropic)" mean for the contract — which API dialect do we
-   standardize on?
-3. **First target assistant + engine binding:** which assistant does the
-   engine serve FIRST (global chat sheet is the natural candidate — it's
-   also the fuori-standard one)? And the binding model: client-driven loop
-   evolution vs server-side reasoning service vs per-assistant hybrid?
-4. **DataSheet store:** existing `ai.docs_kb` vs new AI-owned table vs
-   separate store — and which entities are phase-0 `@vectorize` candidates
-   (customer/invoice/user are the transcript examples)?
-5. **AI Dashboard scope in v1:** read-only leaning (V4.2 "magari solo
-   read-only, lo capiamo strada facendo") — confirm v1 = read-only widgets
-   only? And dedicated canvas library vs extending table-cell family?
-6. **JEV confirmation:** TypeSafe Jev (system-1 typed-judgment at loop
-   decision points) — the product, the pattern, or something else entirely?
-7. **Embedding status quo:** ratify e5-large/1024 + fix doc drift + clean
-   dead `embedding_dim`, or revisit with documented decision?
-8. **Christmas scope negotiation:** what is the minimum viable "botto" by
-   Dec 25 — which single end-to-end flow must work? (candidate: the banal
-   lookup "mi cerchi la piva X" → answer+navigate; or the sales-trend
-   dashboard rendering?)
-9. **Scaffold/branch disposition:** drop the orphan SDK spike and redesign,
-   on which branch?
-10. **Runtime for proof:** start/repair local LLM container now (2.5GB
-    download) or defer until runtime-revision decision?
+**D2 — Placement tiers: L1 first, L2 deferred.** L1 question = does it
+hold on GPU on this machine. Model does NOT need to be a coder; find a
+GEMMA-class model that fits and is not weak ("sfida difficile ma non
+impossibile"). Then L2, everything evaluated — tests, cases, trials.
+Baseline from the chosen QWEN, then the GEMMA that proved exceptional and
+ran locally on this machine — local inference proven 100% possible.
+**⚠️ CRITICAL REPRIMAND (verbatim):** "4 AI hanno rilevato il tuo lavoro
+di orchestrazione stupido e sbagliato (e ci abbiamo fatto 3 assistenti
+!!!) […] per affrontare AI GLOBAL serve farlo come se fosse agentico,
+reason, thinking, sapendo che il contesto operativo è molto limitato, non
+deve fare codice, a pochi strumenti che lo costringono […] Quindi motore
+nuovo totale efficiente e veloce perchè l'ho visto con i miei occhi,
+funziona in locale (dopo tutto è stato lui a fare il piano che ora leggi
+sulla mia macchina locale totale!). Quindi spero tanto che tu saprai fare
+l'orchestratore nel modo giusto ma le premesse con te sono altamente
+negative!" — **Consequence: the existing orchestration architecture is
+REPUDIATED. The new engine is a total rewrite: agentic reasoning/thinking
+loop, limited operational context, few constraining tools, no coding.
+This is the central design constraint of the whole plan.**
+
+**D3 — Binding model: the old way is NOT the path "a detta di tutti".
+APPROFONDIMENTO required** — deep TIC investigation of correct agentic
+orchestration (OpenCode-like logic is the user's explicit reference — V2)
+before any design proposal. Never defend the caller-driven status quo as
+the answer.
+
+**D4 — Vector store: ALREADY DECIDED in the founding message (transcript
+line 657 verbatim):** "inserirlo in una vector table, magari **affiancata
+alla entity da cui tutto arriva** e fare opt-in solo per le entità che si
+vuole tipo un decorator @vectorize(opts)". **Vector tables are
+PER-ENTITY, flanking the source entity table — NOT the shared docs_kb,
+NOT a monolithic store.** Opt-in per entity via decorator. This closes
+the store question.
+
+**D5 — AI Dashboard v1: read-only first, discover along the way.** The
+dashboard is NOT a visualization tool — it is a blank canvas for rendering
+pre-established controls covering ALL needs, including form fields — but
+only when we understand they are needed, not now. Interactive flow
+ratified verbatim: user says "modifica indirizzo di X con Y sul cliente
+Z" → AI can act autonomously → user corrects "non è quello corretto,
+fammi vedere la lista da cui posso scegliere" → AI understands ADDRESS
+LIST, renders combo-select inside PrimeField, **waits for the selected
+value to resume the flow**. Not necessarily "in the dashboard" —
+interactive control rendering is part of the conversational flow itself.
+
+**D6 — JEV: system-1 decisional confirmed as the reference.** Open: does
+it serve us — what does it ENABLE vs what is over-engineering. Honest
+deep analysis required (user injunction: laziness is the defect to never
+commit). TIC investigation pending — Part E.2.
+
+**D7 — Embedding freedom: docs-embedding ≠ datasheet-embedding.** The e5
+model in production serves the AUTOGENERATED DOCS; the datasheet/engine
+embedding is a FREE choice — "siamo liberi di fare la scelta PERFETTA per
+lo scopo". No status-quo ratification needed; purpose-fit choice in TIC
+with evidence.
+
+**D8 — Deadline: TUTTO entro il 20 dicembre.** Not one flow — the vision.
+8 days from decision date. Forces pyramidal sub-plans and ruthless
+prioritization — scope realism is a TIC output, never a silent cut.
+
+**D9 — Nothing starts now: super-embryonic TIC.** No runtime startup, no
+containers, no implementation. Investigation only.
+
+**D10 — Workflow: docs before code, always; workflow doc re-read every
+turn** (canonical `primebrick-v3-sdk/docs/ai/workflow.md` fully re-read
+2026-12-12: re-read obligation, doubt protocol docs→user→never-guess, TIC
+empirical-mandatory, TOC transcription-only, tests-are-deliverables,
+plan-is-ledger, anomalies-are-STOP, gitflow audit gate).
 
 ---
+
+## Part E — TIC investigation program (the work NOW, before any RED spec)
+
+Pyramidal: each item may spawn a dedicated sub-plan if too big (V5).
+
+1. **E1 — Orchestration deep-dive (D3, the heart).** Empirically enumerate
+   the defects of the existing orchestration with file:line evidence
+   (stage-graph rigidity, reaction-speed-first design, constrained tool
+   calling fighting the model, caller-driven fragmentation); study
+   OpenCode's architecture (user's explicit reference) and agentic-loop
+   best practices; produce the design space for the new engine:
+   reasoning/thinking loop, few constraining tools, no-coding operational
+   context. Output: documented analysis + design proposal in the plan,
+   then user review.
+2. **E2 — JEV/system-1 analysis (D6).** What typed-judgment reflexes
+   enable in an agentic loop (routing, tool pre-validation, confidence
+   gating, cheap-vs-deep model arbitration); honest value/over-engineering
+   verdict with evidence.
+3. **E3 — DataSheet prototype design (D1 approved).** Golden-set question
+   design, pilot entity census (customer/invoice/user real schema), prose
+   generation doctrine (procedural-knowledge post), per-entity vector
+   table DDL sketch (D4), embedding candidates for the purpose (D7 free
+   choice). Test code / temp PoC allowed per V5 — never product code.
+4. **E4 — L1 GPU feasibility (D2 first step).** GEMMA-class candidates
+   that fit the local GPU, non-coder, not weak; evidence from the user's
+   own magnitude setup (the local session itself is the PoC). QWEN
+   baseline as fallback.
+5. **E5 — Rendering census (D5/V3.2).** table-cell widget family census,
+   form-builder machinery, PrimeField combo-select anatomy (needed for the
+   interactive-correction flow), grid reality. What exists, what is
+   missing for the lavagna.
+6. **E6 — GLOBAL ASSISTANT sheet census (task 0).** How it deviates from
+   the standard assistant-sheet pattern; what DRY realignment means.
+7. **E7 — MCP/internal tools inventory.** What the 11 generic MCP tools
+   cover today, what internal tools the engine needs (V1: "tool interni
+   da definire"), RBAC/audit implications.
 
 ## Part B — Execution Constraints
 - No copy-paste from other frameworks; native Svelte/TS.
