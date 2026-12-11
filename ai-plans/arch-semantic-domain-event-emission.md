@@ -442,6 +442,14 @@ Enforcement properties candidates:
   (d) remove/deprecate key-based snapshot lookup and derive entity uuid/table
       directly from the governed envelope — smallest conceptual contract, but a
       payload-map contract redesign.
+  Recommendation sharpened after the consumer census: **(d)**. Schema:2 already
+  makes `event.uuid` authoritative metadata for the row the event is about, so
+  resolving `entity.uuid` as `$.event.uuid` removes the duplicated schema/key
+  lookup instead of repairing it. `entity.table` can remain a declaration const;
+  `entity.id` has no production consumer found outside tests — the only current
+  production annotations are emailsender `entityTable`/`entityUuid`
+  (`primebrick-us-v3/emailsender/src/controllers/nats-sub/types.ts:65-73`).
+  Least-invasive fallback if the user rejects the redesign: **(b)**.
 
 ## Part F — E2E finale (prova del 9, transcription target)
 
