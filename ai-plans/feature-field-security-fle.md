@@ -112,13 +112,14 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-11 | Vault smoke probe: ephemeral `hashicorp/vault:1.20.4` dev container, transit enable/key create/encrypt/decrypt/rotate/decrypt-old/encrypt-v2/tamper | ✅ KMS probe PASS | dev server unsealed; transit roundtrip OK; ciphertext versions `vault:v1`/`vault:v2`; old ciphertext decrypts after rotation; tampered ciphertext rejected 400; probe container stopped/removed | M1 can implement `VaultTransitKmsProvider`; prod/dev ops cost ledgered in Part C.2 |
 | 2026-12-11 | CRM customer-model census (`us-v3/crm/src/domain/entities/*.ts`) | ⚠️ canon/example mismatch discovered | `customers` has no `email`/`tax_code`; current personal-data candidates live across customer aggregate: `customers.display_name`, `customer_accounts.company_name`, `customer_contacts.value`, `local_addresses` street/city/postcode/etc.; `customer_consents.ip/user_agent` are separate sensitive candidates | D5 cannot be honestly closed without user product decision — question prepared in Part C.3 |
 | 2026-12-11 | TIC synthesis written into Part C.1/C.2/C.3 + H.1/H.4 refreshed | ✅ TIC analysis artifact complete | dependency split, per-schema `crypto_keys`, write/read insertion points, KMS scope/dev/prod behavior, bootstrap-credential conflict and user-only questions are now explicit in the plan | commit+push, then ask user only Part C.3 |
+| 2026-12-11 | user review of the 4 C.3 questions + evidence re-verification (CRM list-configs, `core/src/entity-meta.ts:518` searchable-default, `sdk/src/nats/message-key-provider.ts` split-trust pattern, CRM entity classes) | ✅ TIC FULLY CLOSED — zero open decisions | census v1 derived from ratified CRM decisions (not an open choice); user's "always searchable because always rematerialized" model confirmed by evidence → ALL census fields `encrypted+hot`; DEK cache closed operation-scoped/no-TTL; bootstrap credential derived from D1 → platform-secret exception; kill-switch claim honestly corrected (revocation is not retroactive on RAM-resident hot plaintext) | commit+push, then M1 spec RED per workflow |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-11 / created same day
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC — census crypto assets esistenti + doc deep-dive obbligatorio (dal entity-meta/write-path/read-path, be RBAC grammar, schema-diff patch-gen, docker PG tmpfs) | ✅ done | 2026-12-11 | receipts doc:line sopra + probe ledgerati: PG tmpfs, RBAC shape, DAL insertion points, Vault transit smoke |
-| 2 | TIC — chiudere le 6 open decisions con l'utente (sezione sotto) | ⏳ partial | 2026-12-11 | D2/D3 chiuse con evidence; D1 sub-decisions parzialmente chiuse; D5 + KMS cache/availability richiedono decisione utente — mai indovinare |
+| 2 | TIC — chiudere le 6 open decisions con l'utente (sezione sotto) | ✅ done | 2026-12-11 | TUTTE chiuse: D1 sub-decisions (cache/credential/down-behavior) in C.2, D5 census+tier in C.3 — tre su quattro erano derivabili da decisioni già ratificate; la review utente le ha risolte con evidence |
 | 3 | M1 — envelope crypto core: DEK/KEK machinery, `crypto_keys` table+patch, key cache in-memory, self-describing format `enc:v1:<subject>:<b64>`, `[[erased]]` sentinel render | ⏳ not done | — | casa: sdk o be — decisione D1 |
 | 4 | M2 — entity-meta `pii` tier declaration su MetaColumn + census builder + schema-diff generazione patch ext/hot tables | ⏳ not done | — | vertical split canon |
 | 5 | M3 — DAL write-path routing: ciphertext→ext, plaintext→hot dual-write in un flow; strip/403 write su campi non granted | ⏳ not done | — | |
@@ -175,7 +176,7 @@ lo TRASCRIVE in TOC. Fonti normative in ordine:
 | D2 | RAM tablespace in dev | PG gira in docker (be AGENTS.md) → `/dev/shm` esiste NEL CONTAINER anche su Windows host — verificare empiricamente in TIC; fallback documentato per PG nativi | ✅ **CHIUSO 2026-12-11 — docker tmpfs confermato** (`/dev/shm` writable, tablespace create/insert/select/drop PASS). M5 deve gestire size/mount; default docker 64M è solo proof, non sizing |
 | D3 | permission namespace shape field-level | es. `<domain>.<entity>.field.<col>.read` dentro la closed grammar esistente — verificare la grammatica in TIC e proporre UNA forma | ✅ **CHIUSO 2026-12-11 — forma ratificata TIC:** `<entity_scope>.field.<column>.read.single` (es. `crm.customer_contact.field.value.read.single`). Il `.read.single` è obbligatorio: `<...>.read` non passa la closed grammar. Famiglia wildcard: `<entity_scope>.field.*` |
 | D4 | primo consumer oltre customers | solo customers in v1 vs customers+contacts | customers solo — blast radius minimo; **correzione evidence TIC:** “customers” va interpretato come aggregato customer CRM perché la tabella `customers` da sola non contiene email/tax_code |
-| D5 | tier iniziale per colonna | il census CRM suggerisce email/tax_code — `encrypted` vs `encrypted+hot` per ciascuna | ⏳ **BLOCCATO SU DECISIONE UTENTE** — il census reale trova colonne diverse dal canon (Part C.3); non indoviniamo classificazione/tier |
+| D5 | tier iniziale per colonna | il census CRM suggerisce email/tax_code — `encrypted` vs `encrypted+hot` per ciascuna | ✅ **CHIUSO 2026-12-11 dopo review utente** — il census reale deriva dalle decisioni CRM già ratificate: `customers.display_name`, `customer_accounts.company_name`, `customer_contacts.value`+`label`, `local_addresses.street/street2/postal_code/city/province/poi_name/lat/lng`. Tutti questi campi sono superfici list/form/search già dichiarate → v1 li assegna TUTTI a `encrypted+hot`. `encrypted` resta tier piattaforma futuro per campi esplicitamente non-queryable, non usato nel census customer v1 |
 | D6 | copy website pubblicata solo dopo M10? | ~~(b) pubblicare subito~~ | ✅ **RATIFICATO (a) — pubblicazione al ritorno della wave, dopo la prova** (utente: "D6 - ok al ritorno", 2026-12-11) |
 
 ### C.1 — TIC technical closure: architecture/insertion points (evidence-derived)
@@ -257,50 +258,110 @@ e verificati. Se una di queste sembra sbagliata, va contestata PRIMA del TOC.
   read/write path pii. Operazioni che non toccano pii continuano a funzionare
   anche se Vault è down; operazioni pii senza DEK già disponibile devono
   fallire closed. Mai fallback a plaintext, mai KEK locale “temporaneo”.
-- **KMS down + cache DEK — ancora da decidere** — qui c'è un tradeoff vero:
-  cache lunga = availability/performance, cache assente/corta = kill switch
-  più immediato ma più latenza e carico Vault. Evidence non decide: è una
-  scelta di prodotto (domanda in C.3).
-- **Bootstrap credential conflict — BLOCCANTE architetturale** — env-policy
-  vieta nuovi secret in env e impone config_entries; ma mettere un Vault
-  token statico dentro config_entries lo includerebbe nel backup DB e
-  indebolirebbe la custody chain che giustifica KMS. La soluzione candidata è
-  una piccola eccezione platform-secret (es. credential bootstrap KMS, come
-  `DATABASE_URL`), documentata e non letta dal dominio; richiede modifica
-  esplicita della policy/spec, non un'infrazione silenziosa. Domanda in C.3.
+- **DEK cache — CHIUSO 2026-12-11: operation-scoped, nessun TTL** — la cache
+  DEK vive solo per la durata di una singola operazione (request, transaction,
+  batch di rebuild). Motivo evidence-derived: con il census v1 tutto
+  `encrypted+hot` (D5), il read-path steady-state NON decifra mai — serve dal
+  mirror hot in RAM. L'unwrap DEK occorre solo su (a) write di campi secured,
+  (b) boot rebuild, (c) futuro tier encrypted-only. Una cache TTL comprerebbe
+  performance su un path che non la usa, e il riuso reale (bulk write, rebuild
+  loop su migliaia di righe dello stesso subject) è già catturato interamente
+  dallo scope operazione. Costo Vault: ~1 unwrap per write pii + batch
+  rebuild; latenza write +una chiamata di rete intransitabile — accettato.
+- **KMS down — CHIUSO: fail-closed, degrade senza wipe** — operazioni pii
+  (write, rebuild, decrypt) falliscono closed mentre la health Vault è rossa;
+  non-pii continua. Le hot rows già materializzate NON vengono wipe-ate su
+  outage transitorio (availability), ma il read-path pii rifiuta la proiezione
+  finché il KMS health check fallisce — il dato resta in RAM ma il servizio
+  non lo serve. **CORREZIONE ONESTA al kill-switch claim**: la revoca KMS NON
+  è un kill switch retroattivo sul plaintext già materializzato nelle hot
+  tables RAM — impedisce nuovi unwrap/rebuild e rende backup/ciphertext
+  irrecuperabili, ma il plaintext vivo in RAM richiede anonymize (delete hot
+  rows) o shutdown del servizio. Il claim Part G è emendato di conseguenza:
+  questa è una conseguenza strutturale del tier hot ratificato, va
+  documentata in user-guide (M10), mai nascosta.
+- **Bootstrap credential — CHIUSO 2026-12-11: platform-secret exception,
+  derivata da D1** — la env-policy corrente impone config_entries per i
+  secrets, ma applicarla al Vault token contraddice il motivo per cui D1 è
+  stato ratificato: config_entries è dentro il backup PG, quindi backup +
+  config basterebbero a sbloccare la chain — esattamente lo scenario che KMS
+  esiste per impedire. L'architettura esistente mostra già la forma corretta
+  del pattern: `MESSAGE_KEY_PART_A` compile-time + parte_B rotante in
+  config_entries (`sdk/src/nats/message-key-provider.ts`) è split-trust
+  perché NESSUNA delle due parti da sola apre nulla; un Vault token invece è
+  una credenziale intera — non è splittabile nello stesso modo. Derivazione
+  obbligata: il bootstrap KMS è un platform-secret della stessa classe di
+  `DATABASE_URL` (l'unica eccezione env già sanzionata), documentato come
+  classe narrow "platform bootstrap" nella env-policy, mai leggibile dal
+  domain code, mai in config_entries. M1/M10 aggiornano la policy doc
+  esplicitamente — nessuna infrazione silenziosa. In prod la forma raccomandata
+  è Vault AppRole o equivalente (credenziale a scope minimo, rotabile,
+  revocabile) piuttosto che un root token.
 
-### C.3 — Domande che l'evidenza NON può decidere (utente, in italiano chiaro)
+### C.3 — Chiarimenti utente 2026-12-11: risolti con evidence, non riaprire
 
-Queste sono le uniche domande rimaste prima del TOC/M1. Tutto il resto è
-chiuso da evidence o già ratificato.
+Dopo la review utente le quattro questioni si sono chiuse così — tre erano
+già derivabili dalle decisioni ratificate e io le avevo trattate come aperte
+per errore di analisi. Le risposte definitive:
 
-1. **Census reale v1** — nel codice attuale non esistono `customers.email` né
-   `customers.tax_code`: erano esempi del design, non colonne reali. I dati
-   personali già presenti sono nel customer aggregate CRM:
-   `customers.display_name`, `customer_accounts.company_name`,
-   `customer_contacts.value` (email/telefono), indirizzi
-   (`street`, `street2`, `postal_code`, `city`, `province`, `poi_name`,
-   coordinate) e potenzialmente `customer_consents.ip/user_agent`.
-   Serve decidere se v1 protegge l'aggregato esistente, se aggiungiamo prima
-   colonne strutturate email/tax_code, o se partiamo solo da
-   `customers.display_name`.
-2. **Tier per colonna** — in pratica: quali valori devono restare cercabili
-   in elenco (richiede copia plaintext volatile in RAM, tier `encrypted+hot`)
-   e quali possono essere solo mostrati a chi ha permesso ma non cercabili
-   (tier `encrypted`). Proposta evidence-based da validare: hot per
-   `display_name`, `company_name`, contact `value`, `street`, `postal_code`,
-   `city`; encrypted-only per `street2`, `province`, `poi_name`, coordinate.
-   `country` resterebbe non cifrato perché serve a logica fiscale/geo e da
-   solo non identifica una persona.
-3. **DEK cache quando KMS è raggiungibile/down** — scegliere il compromesso:
-   nessuna cache oltre la singola richiesta (massima revoca, più chiamate
-   Vault), cache breve ~60s (equilibrio), oppure cache qualche minuto
-   (performance, ma kill switch non immediato fino a scadenza).
-4. **Credenziale bootstrap KMS** — approvare l'eccezione platform-secret
-   controllata (e quindi l'aggiornamento della env-policy in M1/M10), oppure
-   accettare consapevolmente una credenziale Vault in config_entries sapendo
-   che indebolisce la promessa “backup da solo non basta”. La seconda è
-   sconsigliata; la prima richiede una modifica esplicita delle regole.
+1. **Census v1 — DERIVATO dalle decisioni CRM già ratificate** (non era una
+   scelta aperta): il piano CRM canonico dice che la dichiarazione `pii` vive
+   sul MetaColumn e che "the SAME census feeds write-path routing" — i campi
+   da proteggere sono quelli del customer aggregate che portano dati
+   personali. Census definitivo v1:
+   - `customers.display_name` (nome informale, può essere il nome reale)
+   - `customer_accounts.company_name` (nome fiscale — per type=private è la
+     persona fisica)
+   - `customer_contacts.value` (email/telefono/etc per tipo) + `label`
+     (free-text — l'utente può scriverci dati personali)
+   - `local_addresses.street`, `street2`, `postal_code`, `city`, `province`,
+     `poi_name`, `lat`, `lng` (l'indirizzo come unità; lat/lng geolocalizzano
+     l'edificio — altamente identificanti)
+   **Esclusioni deliberate, ledgerate**: `country` (entrambe le tabelle) resta
+   in base — da solo non identifica nessuno e `customer_accounts.country`
+   pilota la logica fiscale (legal_form cascade), conforme al canon che
+   teneva `country` nella base table; `code`/`uuid` sono identificatori
+   pseudonimi per costruzione (la pseudonimizzazione È il punto, GDPR
+   Art. 32(1)(a)); `customer_consents.ip`/`user_agent` restano FUORI v1 —
+   sono l'evidence del consenso, cifrarli e shreddegarli renderebbe la prova
+   non verificabile: serve una decisione legale/records separata, non un
+   default tecnico. Se in futuro si aggiungono colonne strutturate
+   email/tax_code, entrano nel census per dichiarazione `pii` — nessuna
+   riprogettazione.
+2. **Tier — il mental model utente è corretto e chiude la questione**: se il
+   campo è in field security è sempre cercabile perché sempre
+   rimaterializzato. Evidence di conferma: OGNI campo del census è già una
+   colonna list dichiarata nei list-config CRM e `searchable`/`sortable`/
+   `filterable` sono ON di default (`core/src/entity-meta.ts:518` — opt-out,
+   mai opt-in). Quindi v1 assegna TUTTI i campi del census a
+   `encrypted+hot`. Il tier `encrypted` (ciphertext-only, no mirror) resta
+   nella piattaforma come capability per campi futuri esplicitamente
+   non-queryable (dichiarati `searchable:false, filterable:false,
+   sortable:false` nel meta) — non è usato nel census v1. Meccanismo onesto:
+   il mirror hot in RAM tmpfs è l'UNICO modo di avere search/sort/filter
+   DB-level su plaintext, dato il veto ai blind index — non esiste alternativa
+   magica; la rimaterializzazione è una copia derivata volatile, ricostruita
+   al boot dal ciphertext.
+3. **DEK cache — spiegazione in italiano piano + chiusura**: la DEK è la
+   chiave che decifra i dati di UN subject; per usarla l'app deve chiedere a
+   Vault di scartarla (unwrap). Domanda era: per quanto tempo l'app può
+   tenersela in memoria prima di doverla richiedere? Il tradeoff: cache lunga
+   = meno chiamate Vault e meno latenza, ma se revochi l'accesso la chiave
+   resta in memoria fino a scadenza (kill switch ritardato); cache corta/
+   assente = revoca quasi immediata, ma ogni operazione paga una chiamata di
+   rete a Vault. **La chiusura evidence-derived rende il tradeoff quasi
+   irrilevante**: siccome tutto il census è hot, il read-path normale NON
+   decifra affatto — legge il mirror. L'unwrap serve solo su write e boot
+   rebuild, e lì il riuso è già tutto dentro la singola operazione. Quindi:
+   cache operation-scoped, zero TTL — massima revocabilità a costo zero.
+   Dettaglio in C.2.
+4. **Bootstrap credential — DERIVATA da D1, non era una scelta aperta**:
+   l'utente ha ragione — l'architettura di oggi decide già. Il pattern
+   esistente (MESSAGE_KEY_PART_A compile-time + parte_B in config_entries)
+   insegna la forma: mai una credenziale intera in un posto solo che finisce
+   nel backup. Poiché il Vault token è una credenziale intera e config_entries
+   è nel backup PG, metterlo lì violerebbe D1 stesso. Derivazione obbligata:
+   platform-secret exception della classe `DATABASE_URL` — dettaglio in C.2.
 
 ## Part D — Rischi e honest-costs già noti (dal canon — non riscoprire)
 
@@ -424,7 +485,11 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
   solo chiamate API `wrap`/`unwrap`: il materiale del master key non transita
   mai, non è in env, non è nei config, non è nei backup, non è in memory oltre
   la singola operazione. Ruotare il KEK = operazione KMS-side. Revocare
-  l'accesso = kill switch istantaneo di tutta la encryption chain.
+  l'accesso = kill switch della encryption chain — **con la correzione onesta
+  emendata 2026-12-11**: la revoca impedisce ogni nuovo unwrap e rende
+  backup/ciphertext irrecuperabili all'istante, ma NON cancella retroattivamente
+  il plaintext già materializzato nelle hot tables RAM (conseguenza strutturale
+  del tier hot, vedi C.2 — per quello serve anonymize o shutdown).
 
 **Cosa andremo a fare** (TIC task 1-2 lo verifica e chiude, poi M1 implementa):
 
@@ -445,15 +510,19 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 **Sub-decisioni TIC — stato**:
 - Vault dev-mode vs server-mode nel compose dev → **chiuso**: dev-mode
   ephemeral solo dev; server-mode+unseal runbook in prod (Part C.2).
-- Failover/degraded behavior se KMS è down → **parzialmente chiuso**:
-  non-pii continua, pii senza DEK disponibile fallisce closed, mai fallback;
-  la cache DEK/TTL resta decisione utente (Part C.3).
+- Failover/degraded behavior se KMS è down → **chiuso**: fail-closed senza
+  wipe — non-pii continua, pii write/rebuild/decrypt fallisce closed, il
+  read-path pii rifiuta la proiezione finché Vault è irraggiungibile, mai
+  fallback a plaintext (Part C.2).
+- DEK cache/TTL → **chiuso**: operation-scoped, nessun TTL (Part C.2 — il
+  tradeoff è quasi irrilevante perché il read-path steady-state non decifra).
 - Multi-tenancy della chiave → **chiuso per v1**: un KEK per deployment,
   perché il customer model non porta ownership tenant sulle righe; per-tenant
   richiede prima un ownership model dei dati (Part C.2).
-- Bootstrap credential KMS → **aperto e bloccante**: serve eccezione
-  platform-secret esplicita oppure una scelta consapevole che indebolisce la
-  custody chain (Part C.3).
+- Bootstrap credential KMS → **chiuso, derivato da D1**: platform-secret
+  exception della classe `DATABASE_URL`, mai in config_entries (backup);
+  AppRole o equivalente in prod; env-policy aggiornata esplicitamente in
+  M1/M10 (Part C.2/C.3).
 
 ---
 
@@ -471,10 +540,13 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
   riprogettare — trascrivere.**
 - **Implementazione attuale = ZERO** (census fatto, evidence nel verification
   ledger sopra). Tutto da costruire.
-- **Decisioni ratificate/chiuse**: D1=KMS subito (Part G), D2=docker tmpfs
-  confermato, D3=`<entity_scope>.field.<column>.read.single`, D4=customer
-  aggregate CRM solo, D6=copy al ritorno. Aperte per utente: census/tier reale
-  D5, DEK cache/KMS-down, bootstrap credential KMS (Part C.3).
+- **Decisioni ratificate/chiuse — TIC COMPLETO, zero aperte**: D1=KMS subito
+  (Part G) con sub-decisioni chiuse in C.2 (cache operation-scoped, KMS-down
+  fail-closed senza wipe, bootstrap platform-secret exception), D2=docker
+  tmpfs confermato, D3=`<entity_scope>.field.<column>.read.single`,
+  D4=customer aggregate CRM solo, D5=census v1 tutto `encrypted+hot` (lista
+  esatta in C.3.1), D6=copy al ritorno. Kill-switch claim corretto onestamente
+  (C.2). Non riaprire — contestare solo se una chiusura sembra sbagliata.
 - **Il piano CRM resta aperto per i suoi altri step** — questo piano assorbe
   SOLO gli step 8/9/10; alla fine ledgerare là la copertura (mai duplicare).
 - **Wave website sospesa** in `feature-website-content-review.md` sezione
@@ -517,10 +589,12 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 1. Leggere questo piano per intero + il design canon citato (crm plan sezioni).
 2. Leggere Part C.1/C.2/C.3: la TIC tecnica è già chiusa e ledgerata; NON
    ripetere i probe salvo drift.
-3. Se le risposte utente in Part C.3 sono presenti, trascriverle nelle
-   decisioni e marcare task 2 done; se assenti, chiedere SOLO quelle — in
-   italiano chiaro, senza jargon.
-4. Poi spec RED di M1 → si parte.
+3. Task 1 e 2 sono ✅ done — TIC completo, zero decisioni aperte. NON rifare
+   probe, NON riaprire C.3. Se una chiusura sembra sbagliata: contestarla con
+   evidence PRIMA del TOC, mai ignorarla silentemente.
+4. Spec RED persistente di M1 nel repo competente (envelope crypto core —
+   casa: `sdk` per `KmsProvider`/Vault transit + envelope service, `dal-pg`
+   solo per port types) → si parte col primo milestone.
 
 ---
 
