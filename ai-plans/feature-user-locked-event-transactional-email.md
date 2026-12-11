@@ -36,6 +36,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-10 | TIC iniziale — census empirico completo in § Evidenze | 🔍 TIC done, design da ratificare | tutto il census ha file:line nel corpo; zero deferimenti | utente ratifica naming/copy/design decisions → PROCEED |
 | 2026-12-11 | TIC approfondimento emit-side — 4 verifiche residue | ✅ done; catena raw falsificata | restart brief aggiornato: target vocabulary + ES autowiring verdi; `run_as=author`; lockout rows reali ma insufficienti; semantic event arricchito richiesto | utente ratifica D-ARCH1/D-N1/D-DED1/D-L2/D-C1/D-AUTHOR → PROCEED |
 | 2026-12-11 | census emissione semantica — D-ARCH1 ratificata dall'utente | ✅ decisione presa; 🚫 blocker registrato | semantic events = dottrina ARCH (entity-events.mdx:20,27); emissione NON arch — zero primitive (grep 5 repo); utente sceglie strada 1: nuovo piano `arch-semantic-domain-event-emission.md` possiede la primitiva; S-B blocked su di esso | sessione parallela sul piano ARCH; qui residuo: census D-AUTHOR/system-trigger + attesa ratifiche D-N1/D-DED1/D-L2/D-C1 |
+| 2026-12-11 | census autonomi D-C1 + D-AUTHOR | ✅ evidenze chiuse, decisioni pronte | D-C1: meccanismo configValue esiste (template-composition.ts:29,56-59) ma zero injection in render vars (email-service.ts:121-141); scope piccolo verticale ES. D-AUTHOR: system-materialize actor=`system:<caller>` (system-triggers.ts:80,97) incompatibile con author-lane → raccomandata riga user-created | utente ratifica D-C1-precedenza + D-AUTHOR(a/b) + D-N1/D-DED1/D-L2 residue |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-10 UTC
 
@@ -601,6 +602,19 @@ Gli eventi semantici sono **dottrina ARCH di piattaforma** (introdotta 2026-11-1
 - D-L2: lingua da `user_preferences.ui_locale` + fallback org-default.
 - D-C1: support_email risolta da EmailSender config/render-time — raccomandato e ora bloccante.
 - D-AUTHOR: identità/autore del trigger author-lane e ownership della riga trigger (user-made vs system-trigger materialized; attenzione: system row creata da `system:<caller>` non risolve come author).
+
+## Census autonomi post-blocker (2026-12-11, evidenze — D-C1 e D-AUTHOR quasi chiusi)
+
+### D-C1 support_email — il meccanismo ESISTE, manca solo il wiring variabili
+- `CompositionStore.configValue(key)` è già nel contratto di composition (`primebrick-us-v3/emailsender/src/modules/templates/template-composition.ts:29`) con store pg implementato (`:56-59`) — usato oggi SOLO per `default_language_iso` nella catena fallback lingua (`:66-77`, ratificata L2=B nei turn R).
+- **Zero iniezione config nelle variabili di render**: `dispatchRow` compila subject/html/text esclusivamente con `request.variables` (`email-service.ts:121-141`) — `{{support_email}}` nel footer oggi si risolve solo se il caller la passa in variables.
+- Dev DB `emailsender.config_entries` contiene solo le 5 chiavi identity reserved — **né `support_email` né `default_language_iso` sono seedate**.
+- Scope quindi piccolo e verticale EmailSender (non ARCH): seed chiave config `support_email` (+ label/desc i18n) + merge config-owned keys nelle variabili a dispatch-time + decisione precedenza (config vince su caller per chiavi org-identity — raccomandato; da ratificare).
+
+### D-AUTHOR — system-materialize è INCOMPATIBILE con run_as:author
+- Le righe system-trigger sono inserite con actor `system:<caller>` (`primebrick-us-v3/job-handler/src/services/system-triggers.ts:80,97`) — `created_by` non è un utente reale, quindi la risoluzione author-lane (`auth.ctl.resolve_user`) non può produrre un'identità permissionata.
+- Quindi per il trigger user_locked con `run_as:"author"` restano due sole vie: **(a) riga user-created** — un admin la crea una volta dal form trigger census-driven (allineato alla dottrina "reazioni = domain data, mai codice"); richiede uno step di setup documentato e un autore con permesso `emailsender.send`; **(b) estendere il materialize** per seedare con un attore reale — scope creep su job-handler.
+- Raccomandazione: (a). Il trigger non è codice piattaforma — è configurazione di dominio, e la sua assenza è visibile/riparabile dalla stessa UI che lo crea.
 
 ## Trappole attive (mai violare)
 - mai emettere per username inesistente; payload con email+lingua risolte dal BE; `locked_minutes` omesso se parsing fallisce; anti-enumerazione wire intatta.
