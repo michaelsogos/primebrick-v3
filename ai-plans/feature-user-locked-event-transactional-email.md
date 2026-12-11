@@ -519,3 +519,34 @@ Tutto ciò che era autonomamente eseguibile nel perimetro email-rendering è chi
 - naming convention emailsender.send vs standard puntati + facade autowiring completo (metadata, service registry decl) post-refactoring
 - prova empirica: riga auth_events esiste davvero per il caso lockout con marker distinguibile
 - E2E lane NATS mai provata end-to-end in questo flusso (unità provate, mai la catena trigger→JH→ES→Brevo)
+---
+
+# 🔄 RESTART BRIEF per sessione vergine (2026-12-11) — LEGGERE PRIMA DI TUTTO
+
+## Dove siamo — fase esatta
+**TIC-APPROFONDIMENTO della slice emit-side** (come far PARTIRE la mail user_locked). NON esecuzione. Il workflow obbligatorio: census evidence-based → spiegare come/perché all utente UN PEZZO ALLA VOLTA → mai agire prima della spiegazione. L utente ratifica, poi wrapper 6-step per l esecuzione.
+
+## CHIUSO — mai ricostruire né riverificare
+- R1 engine mjml (render-pipeline.ts) 14/14 — R2 schema sections GREEN 10/10 — R3 wiring send-path GREEN 6/6 + prova del 9 — R4 dottrina email-authoring.mdx — template user_locked seedato en+it e provato end-to-end via service.
+- Commits su primebrick-us-v3 branch feature/nav-virtual-groups-red-specs, tutto pushato.
+
+## Architettura emit-side STABILITA con evidenze (non rinegoziare)
+1. entity-events AUTO-WIRED: sdk/src/nats/entity-events.ts — write path DAL emette events.<service>.<entity>.<uuid> su stream JetStream ENTITY_EVENTS; BE già wired (primebrick-be-v3/src/index.ts:351). JH è l UNICO consumatore sanzionato: reazioni = RIGHE job_triggers, MAI subscription scritte nel codice consumer.
+2. R18 seam pronta: primebrick-be-v3/src/modules/auth/services/auth-session.service.ts:484 — "lock detection belongs to the event emission path"; auth_events.failure_reason porta il marker Casdoor grezzo PRIMA della uniformazione wire.
+3. TRIGGER PROXY MODE NATIVO: job-handler entity docs — "event only → immediate dispatch on match (no JetStream schedule)"; event_subject/schedule_spec almeno uno obbligatorio. Il passacarte senza schedule ESISTE per design.
+4. ES send lane pre-esistente funzionante: emailsender.send via makeNatsRoutes facade, durable JetStream, queue group (primebrick-us-v3/emailsender/src/controllers/nats-sub/email-send.ts).
+5. Catena target: auth_events INSERT → auto-emit events.api.auth_events.<uuid> → job_trigger row event-only con filter sul payload → JH inoltra a emailsender.send → ES render+send. ZERO listener custom, ZERO codice nel flusso auth.
+
+## Le 4 verifiche TIC residue — il prossimo lavoro ESATTO, in ordine
+1. TARGET VOCABULARY del trigger: leggere primebrick-us-v3/job-handler/src/services/due-forwarder.ts + entity job_trigger completa — cosa può essere il callable target? esiste azione nats-publish/forward? JH è stato refactorizzato parecchio: verificare empiricamente, mai assumere.
+2. AUTOWIRING lane ES post-refactoring: emailsender.send rispetta la naming convention? la facade copre metadata + service registry decl completa? Verificare come altre lane si registrano.
+3. PROVA riga auth_events: un tentativo su account locked produce davvero la riga con marker distinguibile? Test empirico sul dev DB (docker primebrick-postgres-18, schema beprimebrick) — mai fidarsi del solo commento.
+4. E2E mai provata: la catena trigger→JH→ES→Brevo intera — sarà la prova del 9 finale (sender_log.interpolated_sent_message è il testhook esistente, precedente OTP e2e).
+
+## Decisioni utente già raccomandate (in attesa ratifica — chiedere solo se il census le riapre)
+D-N1 subject auth.user.locked | D-L1 reazione via JH trigger (NON listener emailsender — SUPERATA dal modello trigger) | D-DED1 dedupe onset-only — la casa cambia: semantica trigger/throttle JH da censire al punto 1 | D-L2 org-default ora + user_profiles.language_iso follow-up | D-C1 nuova row support_email in emailsender.config_entries | D-REL1 fire-and-forget + audit auth_events.
+
+## Trappole attive (mai violare)
+- mai emettere per username inesistente; payload con email+lingua risolte dal BE — niente lookup a ritroso; locked_minutes omesso se parsing fallisce (template renderizza sensato anche senza); queue group obbligatorio su ogni subscriber; anti-enumerazione: il flusso auth non deve sapere che la mail esiste.
+- dirty foreign in us-v3 sotto job-handler (docs/user-guide/generated + nav-declaration.test.ts) — MAI stageare; commit sempre path-scoped.
+- firma patch: primebrick-db sign --db-meta db-meta --key @D:/git/primebrick/temp/dev-micha-2.key --key-id dev-micha-2.
