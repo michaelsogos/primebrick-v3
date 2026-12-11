@@ -1,12 +1,129 @@
 # Refactor E2E auth — shared worker session (anti rate-limiter)
 
-> Status: **TOC in corso — implementazione committata WIP, restore boot-hang in debug**
-> Per riprendere in sessione vergine: leggi SOLO la sezione "RIPARTI DA QUI"
+> Status: **fix prodotto `/`+deep-link COMPLETATO e committato — residuo: triage 6 failure test-content batch + punti D5/D6**
+> Per riprendere in sessione vergine: leggi SOLO la sezione "RIPARTI DA QUI (2026-12-12 sera)"
 > più i doc receipts puntuali quando serve il dettaglio. Zero rianalisi.
 
 ---
 
-## ⏩ RIPARTI DA QUI (stato verificato 2026-12-12)
+## ⏩ RIPARTI DA QUI — stato post-fix (2026-12-12 sera tardi)
+
+### COMPLETATO e verificato in questa sessione — NON riverificare
+
+1. **`/` resolver + deep-link contract** — implementato, GREEN: `boot-default-landing.spec.ts` 4/4 in 17s (BL-1 fresh login → default calcolato; BL-2 restore boot `/` → stessa landing; BL-3 deep link non-autenticato → /login → ritorno al deep link; BL-4 deep link autenticato mai hijacked). Algebra vitest 19/19, svelte-check 0/0. run-as-editorial 5/5 (restore seriale: primo test 11.3s login reale, successivi ~6s restore).
+2. **Fix parallelIndex** — `TEST_PARALLEL_INDEX` (slot stabile) al posto di `TEST_WORKER_INDEX` (per-processo, incrementa a ogni respawn — type docs playwright testuali). Validato: zero errori `username empty` in due batch consecutivi.
+3. **Fix purge fallback** — il fallback fresh-login ora purga cookies+mirror (`expires_at=0` in-place — falsy → `isTokenExpired()` true incondizionato; stick perché init-script è set-if-absent e sessionStorage persiste per tab). Validato batch run 3: singolo falso-negativo su w2 si è auto-risanato, **zero cascate white-login**.
+4. Probe corretta: `sidebar-profile-menu-trigger` (chrome universale) — `sidebar-nav-group-item` esiste solo con gruppi nel subtree.
+
+### APERTO — prossima sessione parte da qui (in ordine)
+
+1. **Triage 6 failure test-content batch run 3** (32/44): entity-events keyboard.press context-closed; run-as-editorial reason-hint (passava in run 2 — flake?); jobs-pages 321 strict-mode `entity-form-field-run_as` ×2 elementi; 362 deep-equality meta contract; 916 app-launcher; 1198 orphan-row. Verificare per ciascuno se pre-esistente al refactor (git stash test) o regressione. NON sono la cascata auth — quella è morta.
+2. **Falso-negativo validation: vite cold-compile** — la causa dei `dom=""`/`timeout` intermittent è compile-stall del dev server sotto carico 4-worker (shell renderizzata ma oltre il budget 5s — dom dump run 3 lo prova: shell completa + `Loading…` ancora visibile). Opzioni: budget probe adattivo, warmup vite pre-batch, o retry validation singolo. Decidere col utente se serve — il purge rende il costo del falso negativo = 1 login reale, tollerabile.
+3. **D5** logout spec → fresh-login path; **D6** guard statico ban `login-submit-button` fuori dalle 5 auth spec + helpers, wired in `pnpm check`.
+4. **Discrepanze doc da proporre** (già ledgerate sotto — testo da proporre, non scrivere unilateralmente).
+5. Prova quantitativa finale: Redis keys auth-public bounded durante batch.
+6. Batch re-run per conferma stabilità post-triage.
+
+### Trappole nuove ledgerate (non rifare)
+
+- **MAI `TEST_WORKER_INDEX` come chiave risorse per-slot** — è per-processo, non per-slot. Chiave stabile = `TEST_PARALLEL_INDEX`.
+- **Falso negativo validation + fallback impossibile = amplificatore di cascata** — qualunque self-heal deve poter recuperare anche a diagnosi sbagliata: purga completa dello stato iniettato prima del recovery.
+- La cascata di login brucia auth/config IP hits → penalty escalation (livello 2 raggiunto). `KEYS primebrick:security_rate_limit:*` prima di diagnosticare — il blocco attivo era `ip_block:auth-public:GET /api/v1/auth/config` TTL 300s.
+- `auth/config` la chiamano SOLO LoginForm + MfaManagement — non ogni boot. Il cap 50/300s lo violano le cascate, non il design.
+
+---
+
+## ⏩ RIPARTI DA QUI (2026-12-12 sera) — root-cause prodotto, contratto utente ratificato
+
+### La diagnosi è chiusa — NON re-investigare
+
+Il boot-hang del restore NON è un problema di probe né di sessione: è un **bug di prodotto**.
+`/` non risolve a nulla. Evidenza archivistica (verificata, mai ricostruire):
+
+- `src/routes/(app)/+page.svelte` = `<div class="h-full p-2 sm:p-3"></div>` — **div vuoto dal baseline v3** (`1ab147c4`), mai toccato.
+- L'unica cosa che rendeva `/` non-bianca: il restore `lastRoute` in `(app)/+layout.svelte` onMount — per un actor fresco (e2e, browser nuovo) lastRoute non esiste → pagina bianca per sempre → `outcome=timeout url=/ mirror=true`. Esattamente l'evidenza ledgerata.
+- Il calcolo della landing esisteva: `dbee2eab` (access-axis) rimosse `home/computeHome/safeHome`; `541886aa` unificò i resolver solo per `/system`, `/crm`, bare-prefix — **`/` restò fuori, nessuno ereditò il default calcolato**.
+- Bonus bug nella stessa catena: il restore lastRoute del layout spara su **qualunque** path di cold-boot → un deep link diretto (`/system/job/job_triggers`) viene dirottato sulla lastRoute prima del login, e corrompe in race anche il `saveRedirectUrl` (che cattura il pathname al momento del 401).
+
+### Contratto END-USER ratificato dall'utente (2026-12-12, testuale)
+
+1. **`/` → default calcolato, sempre.** "a `/` deve corrispondere un default calcolato" — mai pagina bianca, mai dipendere dalla storia del browser.
+2. **Landing post-login su `/` solo se la URL first-time era esattamente `{base_url}/`** (nessun redirect salvato, nessuna lastRoute).
+3. **Deep link first-time** (`{base_url}/system/job/job_triggers`): redirect a `/login` con redirect_url salvato (cache o QS) → post-login auto-redirect **al deep link**, mai a `/`.
+4. **Algebra già decisa, zero reinvenzione** (risposta utente alla domanda root): "c'è sempre un default per tutti i livelli. L2 ha default sulla sua path e L1 ha default sulla sua, non importa moduli o orgs del nav, il nav e le sue logiche sanno già tutto".
+5. I test e2e devono andare **dritti al target** quando il soggetto non è il login — basta wait indovinelli su "in quale pagina sono".
+
+### DOC RECEIPTS (doc:line — letti in questa sessione)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| `primebrick-v3-core/src/nav-tree.ts:333-336` | `defaultNavLeaf` = prima leaf `default:true` in ordine d'albero, altrimenti prima leaf | l'algebra del default a OGNI livello — comporre, mai reimplementare |
+| `primebrick-v3-core/src/nav-tree.test.ts:362-372` | contratto: default:true vince anche annidata; senza default vince la prima in ordine | semantica ratificata — il resolver `/` la eredita intera |
+| `primebrick-fe-v3/src/lib/shell/nav-projection.ts` `compareNavRootEntries:140-150` | root ordering centralizzato: business alpha per id, System sempre ultimo | `/` = scope più alto: primo root in ordine canonico con foglie navigabili → defaultNavLeaf della sua foresta |
+| `primebrick-fe-v3/src/lib/shell/modules-shell.svelte.ts` `defaultLeafHref` | default leaf di un modulo in un root: `default:true` poi prima accessibile | stessa algebra per-part_of usata dal resolver `/system` — coerenza |
+| `SidebarAppLauncher.svelte` `activateRoot` | click goto su root → `defaultVisibleLeaf(cascadeTreeForRoot(root))` → foresta proiettata | il popover risolve i root con l'algebra di foresta: `/` usa la STESSA |
+| `docs/ai/auth-session.md` "Redirect helpers" | `resolvePostLoginTarget`: qs redirect → saved redirect → lastRoute → `/`; `goToLoginPage()` salva path + QS `redirect_path` | catena deep-link esiste già — il fix è farla scattare correttamente |
+| `docs/ai/auth-session.md` "Last-route restore" | lastRoute documentata SOLO come input di `resolvePostLoginTarget` (terzo fallback) | il restore last-route del layout è comportamento NON documentato → deletion allineata al doc |
+| `src/lib/api.ts` 401-no-session branch | oggi: enqueue session-expired dialog + saveRedirectUrl | deep-link first-time: diventa `goToLoginPage()` — il dialog resta per il ramo expired-mirror (mid-work, UX superiore inline) |
+| `src/routes/(app)/[...path]/+page.svelte` | pattern canonico: risoluzione nel COMPONENTE, mai in load() (deadlock dialog) | `/` page risolve nello stesso modo — skeleton mentre attende il census |
+| `nav-redesign plan` riga 434/477 | group go-to risolve "default visible descendant leaf (module default quando nel gruppo, altrimenti prima leaf visibile dopo ordering)" | semantica utente ratificata per ogni livello — `/` non fa eccezione |
+| invariante nav-redesign riga 308 | esattamente UNA leaf `default:true` per albero ricorsivo di modulo | dentro un root multi-modulo l'ordine d'albero decide tra i default dei moduli — serve la proiezione completa, non basta is_default del modulo |
+
+### Decisioni di implementazione (derivate, non indovinate)
+
+- **`(app)/+page.svelte` diventa resolver puro**: attende census → compone `projectRootForests` + `compareNavRootEntries` + `defaultNavLeaf` → `goto(replaceState)`. Skeleton durante l'attesa (pattern catch-all). Zero-access edge → superficie informativa, mai bianca.
+- **DELETION del restore lastRoute nel layout onMount**: deep-link hijack è un bug; `/` è ora deterministico; post-login ha già `resolvePostLoginTarget`. Il doc non lo menziona nemmeno.
+- **api.ts no-session 401 branch → `goToLoginPage()`** al posto del dialog enqueue (guard: mai quando già su `/login` — anti-loop). Il dialog resta per expired-mirror.
+- **Helper e2e**: validazione restore rafforzata (redirect via da `/` + shell marker, non probe indovinelle) + diagnostica DOM-dump nel ramo failure (già progettata, mai probe usa-e-getta).
+- Nota ledgerata (fuori scope): `/system` bare-path usa l'algebra per-modulo (`is_default`) mentre il launcher usa l'algebra di foresta — possibile divergenza preesistente, NON risolta in questa slice.
+
+### SPEC RED definitiva — `src/e2e/boot-default-landing.spec.ts` (persistente, end-user)
+
+| # | comportamento end-user | assert |
+|---|---|---|
+| B1-restore | sessione valida, goto `/` → entro budget la URL lascia `/` e una pagina reale renderizza | url ≠ `/`, url matcha un root noto, sidebar nav items visibili, main content non vuoto |
+| B1-fresh-login | login diretto a `/login` senza redirect salvato → si atterra sul default calcolato, mai su `/` bianca | stesso invariante |
+| B2-deep-link | context non autenticato → goto `/system/job/job_triggers` → redirect a `/login` entro budget → login → si atterra su `/system/job/job_triggers` | url finale == deep link, mai `/` |
+| B2-no-hijack | deep link autenticato con lastRoute diversa presente → si resta sul deep link | url resta il deep link (regressione hijack layout) |
+
+### Sequenza residua (invariata, riparte dopo il fix)
+
+1. spec RED eseguita → implementazione → GREEN in sessione
+2. restore GREEN su run-as-editorial 5/5
+3. **prova del 9 = batch da 44 test** green
+4. prova quantitativa login reali ≤ 4/worker + auth-subject (Redis keys)
+5. D5 logout spec → fresh path; D6 guard statico; verifica auth-subject spec
+6. ledger finale + commit + push
+
+### Execution ledger — sessione 2026-12-12 sera (fix root-cause)
+
+| step | esito | evidenza |
+|---|---|---|
+| spec RED `boot-default-landing.spec.ts` (BL-1..4) | ✅ RED onesto: BL-1/2/3 FAIL, BL-4 pass inconclusivo | BL-2 riproduceva la cascata esatta del bug originale (restore fail → fallback → `/` bianca → form mai visibile); BL-3: nessun redirect a /login, url piantata sul deep link |
+| implementazione | ✅ 6 edit mirati | (1) `nav-projection.ts` `projectHomeLeaf` — composizione pura algebra esistente, zero reinvenzione; (2) `module-label.ts` `resolveNavLabel` seam estratta (launcher refactorato a usarla); (3) `(app)/+page.svelte` da div vuoto a resolver puro (skeleton → goto replaceState, superficie zero-access); (4) DELETION hijack lastRoute nel layout onMount; (5) api.ts no-session 401 → `goToLoginPage()` (guard anti-loop `/login`, exclusion `/auth/welcome/` per i flussi pubblici invito); (6) helper e2e probe corretta + DOM-dump diagnostica permanente |
+| vitest algebra | ✅ 19/19 | `nav-projection.test.ts` — `projectHomeLeaf` describe: default:true vince, business-first/system-last, alpha multi-root, root con foresta visibile vuota skippato, ordering label-driven, zero-access → undefined |
+| typecheck | ✅ 0/0 | svelte-check clean |
+| GREEN spec in sessione | ✅ **4/4 in 17.0s** | primo run post-fix: 2 pass + 2 fail con evidenza decisiva — la DOM-dump mostrava `/crm/customers` renderizzato perfettamente (il resolver FUNZIONAVA già): la probe `sidebar-nav-group-item` era sbagliata per sidebar a sole foglie (ipotesi 1 del piano, provata). Fix probe → `sidebar-profile-menu-trigger` (chrome universale) → 4/4 |
+| restore regression | ✅ **run-as-editorial 5/5 in 37.8s** | test1 11.3s (login reale+capture), test 2-5 ~6s (restore — metà tempo): 1 solo login reale per worker, esattamente il design |
+| prova del 9 batch 44 — run 1 | ❌ 22 pass / 18 fail — **nuova root cause trovata** | tutti i fail identici: `worker admin username is empty` in beforeEach, cluster sui file eseguiti DOPO (jobs-pages intero, entity-events, schedule-spec). Evidenza decisiva dai type docs playwright 1.64: `workerIndex` è **per-processo e incrementa a ogni respawn** ("when a worker is restarted, the new worker process gets a new unique workerIndex") — dopo un restart mid-run il lookup `E2E_ADMIN_W{idx+1}_*` deriva oltre i 4 actor mintati → credenziali vuote → cascata. I file eseguiti su worker freschi passavano tutti: pattern confermato |
+| fix parallelIndex | ✅ 1 line | `TEST_PARALLEL_INDEX` (slot stabile 0..workers-1, garantito univoco tra worker concorrenti) al posto di `TEST_WORKER_INDEX` in admin-login.ts — unico punto d'uso nel codebase |
+| prova del 9 batch 44 — run 2 | ❌ 31/44 — cascade shape nuova, parallelIndex fix validato | zero errori `username empty` (fix confermato). Ma: 2 restore-validation timeout `dom=""` quasi simultanei su w1+w3 (~90s nel run, causa esterna transiente) → cache wipe → fallback fresh-login → **`/login` bianco 5s+ → cascata sui test successivi di quei worker**. Root cause cascata: il restore inietta cookies+mirror nel context; il fallback non purgava → mirror valid-looking + sessione in realtà viva (falso negativo) → `/login:87` auto-return (`hasLocalSession() && !isTokenExpired()`) → form mai visibile. Nel frattempo le cascate hanno bruciato auth/config IP hits → penalty escalation livello 2 |
+| fix purge fallback | ✅ | in `loginAsTestAdmin`: post-rejection `context.clearCookies()` (ammazza silent-refresh) + mirror `expires_at=0` in-place (falsy → `isTokenExpired()` true incondizionato → ammazza auto-return fast-path; stick perché init-script è set-if-absent e sessionStorage persiste per tab). Login boot machine raggiunge il form deterministicamente — corretto sia se rejection vera sia se falsa |
+| prova del 9 batch 44 — run 3 | ⏳ in corso | validazione fix purge |
+| failure test-content residui | ⚠️ da triage separato | run 2: entity-events keyboard.press context-closed (flake timing), jobs-pages 321 strict-mode `entity-form-field-run_as` ×2 elementi, 362 deep-equality meta contract, 916 app-launcher expect, 943 remote-asset, 1198 orphan-row — indipendenti dalla cascade auth, da verificare se pre-esistenti al refactor |
+| lezione strutturale — ledgerata | ⚠️ | falso negativo di validation + fallback impossibile = amplificatore di cascata. Qualunque meccanismo di self-heal deve poter recuperare anche quando la diagnosis era sbagliata: purga completa dello stato iniettato prima del percorso di recovery |
+| trappola nuova — ledgerata | ⚠️ | mai usare `TEST_WORKER_INDEX` come chiave di risorse per-slot in playwright: è per-processo, non per-slot. La chiave stabile è `TEST_PARALLEL_INDEX`. Redis: la cascata del run 1 ha consumato auth/config IP hits → penalty escalation livello 1 registrata (memoria 24h, non blocco attivo) — verificare `KEYS primebrick:security_rate_limit:*` prima di diagnosticare login failures |
+| probe corretta — lezione | ledgerata | `sidebar-nav-group-item` esiste solo se il subtree nav ha gruppi; la sidebar della landing CRM è leaf-only. Marker universale shell autenticata = `sidebar-profile-menu-trigger`. `nav-sidebar-collapsed-overlay.spec.ts` usa il group-item con `data-node-id` mirato — legittimo, il suo soggetto È la nav |
+
+### Discrepanze doc da proporre all'utente (NON scritte — dottrina report-first)
+
+- `docs/ai/auth-session.md`: il ramo no-session non è più "open session-expired dialog" ma hard-redirect a `/login` con redirect preservato; il dialog resta solo per expired-mirror. Testo da proporre.
+- `(app)/+page.svelte` resolver: il contratto `/` = default calcolato andrebbe documentato (sezione nuova in auth-session.md o shell docs). Testo da proporre.
+- il restore lastRoute nel layout non era documentato — la deletion allinea il codice al doc, nessuna scrittura necessaria.
+
+---
+
+## ARCHIVIO — RIPARTI DA QUI (2026-12-12 mattina, SUPERSEDED — diagnosi completata sopra)
 
 ### Committato e pushato (mai ricostruire)
 
