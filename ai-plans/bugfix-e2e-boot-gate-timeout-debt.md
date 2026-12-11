@@ -81,3 +81,36 @@ Wired in `pnpm check` come gli altri gate. RED ora: ~45 violazioni. GREEN post-m
 | 1 | TIC: misura empirica + census + classificazione | ✅ done | 3 run warm 1.5-2.3s; boot-budget.spec.ts persistente GREEN |
 | 2 | TOC: RED check + migrazione boot-gate + GREEN + p9 + ledger | ⏳ pending | attende PROCEED |
 | 3 | DEBT-1: classificazione literal 10s/15s + shape AI/remote-sheet | ⏳ debt | census nel piano, evidence per-shape rimandata |
+
+## 2026-12-11 — TOC eseguito — migrazione shippata, verifica bloccata da anomaly esterna (STOP→utente)
+
+### Execution ledger
+| step | esito | evidenza |
+|---|---|---|
+| RED check | ✅ 45 violazioni, exit=1 | baseline onesta same-line matching (window-match scartato: falsi positivi su waitForEvent adiacenti — census-driven) |
+| migrazione | ✅ 45/45 literal eliminati in 7 file | jobs-pages 27, form-lifecycle 7, deletion-filter 3, entity-events 3, schedule-spec-assist 2, run-as-editorial 2, ai-bubble-chrome 1; forme: `toBeVisible({timeout})` sole-option ×42, multi-prop ×1, second-arg toContainText ×2 |
+| enforcement | ✅ clean su 118 spec file, wired in `pnpm check` + script `check:e2e-budget` | commit FE `184a4d5c` |
+| GREEN migrated files | ⚠️ PARZIALE — verdetto onesto | batch run 1: **27 passed** inclusi file migrati con budget dottrinali; poi blocker ambientale (sotto) |
+| prova del 9 | ⏳ BLOCCATA | richiede decisione utente sul conflitto rate-limit |
+
+### ANOMALIA STOP→UTENTE — conflitto rate-limit R18 vs suite e2e (NON causato dalla migrazione)
+
+Evidenza raccolta:
+- screenshot fallimento: login page con box rosso **"Rate limit exceeded"**
+- firma uniforme dei failure: `admin-login.ts:94` waitForURL redirect — mai un boot-gate
+- degradazione progressiva: run1 13 fail → warm-rerun 33 fail → seriale sempre-verde fallisce anche lei
+- Redis live: `primebrick:security_rate_limit:ip_penalty:auth-public:GET /api/v1/auth/config:127.0.0.1` con PTTL ~24h (escalation)
+- meccanismo: `security_rate_limit_auth_public_user_points=5` per 300s per utente + IP points + escalation steps; la suite logga `e2e_test_admin` una volta per test → incompatibile per costruzione con qualsiasi batch run parallelo
+- il BE è sano: login API risponde 401 in 24ms su probe manuale
+- ai-bubble-chrome edit NON verificabile a runtime: la spec fallisce preesistentemente all'auth Edge session (linea 83) prima di raggiungere la linea editata (103) — ledgered trasparente, coperto da typecheck+enforcement gate
+
+### Decisioni richieste all'utente (security-vs-testability)
+- (a) esenzione e2e actor dal rate limiting (territorio security-session)
+- (b) shared storageState login-once (pattern canonico Playwright, refactor suite grande)
+- (c) raise dev config (indebolisce realismo)
+- (d) flush chiavi redis in globalSetup (necessario ma non sufficiente: cap 5/300s utente scatta dentro una singola run)
+- nota operativa urgente: la penalty escalation su 127.0.0.1 (~24h) impatta ANCHE il testing manuale browser dell'utente sul dev stack — flush manuale redis come mitigazione immediata, attendendo ratifica
+
+| # | task | status | notes |
+|---|---|---|---|
+| 2 | TOC: RED check + migrazione boot-gate + GREEN + p9 + ledger | ⏳ partial — migrazione+enforcement shippati `184a4d5c`; GREEN/p9 bloccati da anomaly rate-limit | attesa decisione utente security-vs-testability |
