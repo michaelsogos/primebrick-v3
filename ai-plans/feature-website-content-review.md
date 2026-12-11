@@ -518,3 +518,61 @@ Terminal/schema-demo + agentic/IDE split + architecture/infra/RAG → input pers
 - RED onesto misurato: hierarchy+accent fallivano, chroma-probe discriminante verificato analiticamente su rose/emerald-400.
 - **ANOMALIA pre-esistente riportata, NON fixata**: `specs/content-inventory.spec.ts` flaky-by-design — `demo/exports.astro:537` cuoce `new Date()` nel prerender, l'inventario committato drifta ogni giorno di calendario. Non correlata a questo turno. Opzioni: pinnare la data mock o mask volatile in extraction — decisione utente.
 - residuo noto: riga totals ROI table (`Year-1 savings`) ancora rose/emerald — stesso semaforo in miniatura, fuori scope screenshot utente; il pattern iter-9 è pronto se si vuole propagare.
+
+---
+
+## WAVE 2 — audit use-cases/soc-team (turno 2026-12-11, TIC — una pagina alla volta)
+
+### Doc receipts (letti in sessione, doc:line)
+| doc:line | cosa dice | applico |
+|---|---|---|
+| questo file:226-230 (METODO RIPETIBILE) | audit lens → findings in chat → ratifica → preview → ×6 | questa wave: audit+findings, zero modifiche |
+| questo file:236 (registro approfondimenti) | utente: "vedi cosa possiamo raccontare meglio sulla persona SOC TEAM" — materiale: step-up NIST, scanner ISO/NIS2/OWASP+PDF, passkeys, GDPR privacy-positive | seed direction della wave |
+| soc-team.ts:38-212 (EN canonical) | la pagina oggi: 8 change-cards, workflow 5 step, compliance sample, 5 FAQ | working set audit |
+| gdpr-lifecycle-future-plan.md:18-22 | audit trail vero: `{table}_audit` partizionate, retention 12mo pg_partman SHIPPED, firma frozen `changed_by_name` SHIPPED | verità prodotto audit |
+| website-landing-value-props.md:58-126 | compliance deep-dive ratificata: frozen attribution, erasure-ready, CGUE C-484/24, art. 2220 c.c., red-line sorveglianza | materiale enrichment GDPR |
+| primebrick-v3-docs/scripts/compliance-scan.mjs:1-60,417-481 | scanner VERO: scansiona i 5 repo clonati in CI, pattern→controlli ISO 27001/NIS2/GDPR/CCPA+OWASP(8 hit), evidence file:line, PDF per build | claim scanner sostanzialmente VERO |
+| be-v3 auth-mfa.router.ts:94-114 | step-up MFA REALE: `/api/v1/auth/mfa/step-up/initiate`+`/verify` | claim step-up VERO |
+| be-v3 auth-webauthn.router.ts | passkeys/WebAuthn REALI | claim passkeys VERO |
+| sdk AGENTS.md logging-telemetry | OTel trace propagation automatica NATS+HTTP | claim trace end-to-end VERO |
+
+### Verification census — claim per claim (empirico, grep+lettura nei repo prodotto)
+| claim pagina | verdict | evidenza |
+|---|---|---|
+| audit "append-only and hash-chained", FAQ "hash of previous entry, chain, enforced at database level, built-in verify command" | **FABRICATED — zero evidenza** | grep hash_chain/prev_hash/chainHash su dal-v3+be-v3: ZERO hit. La verità (partizioni+retention+frozen) è forte ma non è hash-chain |
+| anomaly detection "unusual access patterns, geographic anomalies, privilege escalations detected automatically" + FAQ "custom rules in code, versioned, in compliance report" | **FABRICATED — zero evidenza** | grep geographic/anomaly su be+us: solo un test oauth. Nessun engine esiste |
+| brute-force failed-login auto-block | VERO | security-auth-bruteforce-hardening plan fase 1 completa; evento user_locked seedato (sessione parallela) |
+| step-up authentication operazioni sensibili | VERO | auth-mfa.router.ts:94-114 initiate+verify |
+| passkeys/WebAuthn | VERO | auth-webauthn.router.ts dedicato |
+| compliance scanner ISO/NIS2/OWASP file:line PDF ogni build | VERO con precisione da fare | compliance-scan.mjs reale in docs CI; framework: ISO/NIS2/GDPR/CCPA + OWASP pattern |
+| "OWASP ASVS Level 2 ship with the scanner" (FAQ) | **OVERCLAIM** | grep ASVS: zero hit ovunque. E INCOHERENT con home che dice "OWASP ASVS aligned V3.4" |
+| "open the RBAC review panel and show them" | NON VERIFICATO — nessun panel trovato in fe routes | da rivedere o riformulare sulla compliance report evidence |
+| workflow step5 "export trace+audit entries+compliance as single PDF" | OVERCLAIM | il PDF compliance esiste; export trace+audit in un PDF unico no |
+| SIEM export (postgres table + JSON logs + trace-id correlation) | difendibile | audit è tabella pg vera; OTel structured logs veri |
+| GDPR data subject rights "via the audit log" | WEAK/vago | la storia vera (frozen attribution+erasure-ready+retention) è MOLTO più forte e assente |
+
+### Findings proposti (IN ATTESA DI RATIFICA — zero implementazione)
+- **P0 F-SOC1** — hash-chain fabrication: riscrivere audit claims sulla vera architettura (audit tables partizionate, retention 12mo auto-enforced, frozen attribution, append-per-costruzione). Un SOC lead testa ESATTAMENTE questo claim per primo.
+- **P0 F-SOC2** — anomaly-engine fabrication: riscrivere sulla vera storia brute-force/lockout (forte, NIST-leaning, con user_locked reale); drop geographic/privilege-escalation/custom-rules.
+- **P0 F-SOC3** — allineare OWASP: scanner fa pattern-check OWASP Top10, non "ASVS L2"; una frase sola coerente ovunque (home+soc-team).
+- **P1 F-SOC4** — RBAC review panel: verificare esistenza o riformulare su scanner evidence.
+- **P1 F-SOC5** — workflow step5 PDF unico → il vero PDF compliance.
+- **P1 M-SOC1** — enrichment (la direzione seedata dall'utente): la storia GDPR privacy-positive engineering (frozen attribution, erasure-ready, retention che si auto-enforza, base giuridica CGUE C-484/24+art.2220) è ASSENTE ed è il differenziatore più forte e VERO.
+- **P1 M-SOC2** — retention 12 mesi automatica shipped — assente.
+- **P2 F-SOC6** — quote "SOC lead, regulated fintech" inventata: pattern trasversale tutte le persona — decisione utente trasversale (F5-trust), non solo qui.
+
+---
+
+## 🔴 WAVE 2 SOSPESA — BLOCKER field-security (2026-12-11, decisione utente)
+
+### Ratifiche ricevute in questo turno
+- **"Tutto corretto, andiamo solo su verità consolidate"** — direzione P0/P1 ratificata: la wave ripartirà da qui (fix fabrication hash-chain/anomaly/ASVS + enrichment GDPR/retention veri).
+- **Nuovo requisito utente**: claim field-security (encryption app-level, RBAC-gated decrypt, plaintext mai su disk/backup, cache RAM) — utente lo vuole sulla home o dove meglio leggibile, prosa da sistemare ma zero perdita di concetti. **Verbatim draft preservato nel piano feature `feature-field-security-fle.md`** (la copia finale si scrive al ritorno in questa wave).
+- **Verdetto empirico**: la feature è DESIGN consolidata (`crm-customer-model-local-address.md` step 8-9-10) ma implementazione ZERO in tutti i repo — pre-TOC confermato.
+- **Decisione utente**: la feature SI COSTRUISCE ORA (mandatory). Questa wave è SOSPESA fino al completamento del piano `feature-field-security-fle.md` — che contiene il reminder di ritorno obbligatorio.
+
+### Stato esatto a cui tornare (non rinegoziare)
+- Census claim-verification soc-team completo nella sezione WAVE 2 sopra (tabella verdicti claim-per-claim — non rifare).
+- Findings F-SOC1..6 + M-SOC1..2 ledgerati sopra — ratificati in direzione, da eseguire ×6 lingue.
+- Domande aperte residue per il ritorno: (1) enrichment GDPR nella stessa wave o separato — utente incline a insieme ("security e gdpr messi insieme"); (2) quote inventate persona — decisione trasversale F5-trust ancora non presa; (3) placement finale claim field-security (home vs soc-team vs entrambi) — utente delega "vedi tu" con vincolo leggibilità-neighborhood.
+- Metodo obbligatorio al ritorno: spec RED end-user prima del copy ×6, prova del 9 browser reale, mai copy non verificato.
