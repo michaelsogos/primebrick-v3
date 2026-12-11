@@ -44,6 +44,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 17:35 UTC | Q-A3 deep-dive + zod history + entity-shape discussion | ✅ Q-A3 ratified as ARCH; entity-section semantics ratified | zod introduced in CRM `356a0da` to stop hand-written JSON-schema drift, not for receipt validation. User ratified single-source authoring: dev declares subject-keyed zod domain schema + metadata; platform derives registry JSON Schema, TS emitter type, runtime parser binding and envelope. Payload anatomy: `event` platform envelope; `entity` governed entity content; all other top-level blocks are domain extras. `entity` may be lifecycle-shaped `{before,after,delta}` or direct entity snapshot; each subject fixes one shape in its declaration | update Q-A3/Q-A10; remaining genuine decisions Q-A4/Q-A7/Q-A8 plus re-audit Q-A2/Q-A5/Q-A6 as ARCH consequences |
 | 2026-12-11 17:45 UTC | user refinement on entity-section naming | ✅ Q-A10 refined — explicit contract names | user direction: rename write/audit state from overloaded `entity` to `entity_diff`; `entity` becomes direct snapshot. This removes ambiguity by contract but is a breaking wire-contract migration (`$.entity.after.*` lifecycle paths move to `$.entity_diff.after.*`) | RED spec must define schema versioning/migration before implementation |
 | 2026-12-11 17:55 UTC | user ratification Q-A4 | ✅ validate always | every emission in every env must pass bound parser `safeParse` before publish; malformed events never enter `ENTITY_EVENTS` | remaining user decisions Q-A7/Q-A8; record Q-A2/Q-A5/Q-A6 as ARCH consequences, then RED spec |
+| 2026-12-11 18:00 UTC | user ratification Q-A7 | ✅ SDK → USER_LOCKED → CRM order | do not destroy CRM PoC first: SDK primitive first, USER_LOCKED proves ARCH wiring as first real consumer, CRM refactor only after that proof | final E2E re-pointed to USER_LOCKED; remaining user decision Q-A8 |
 
 > Extracted from `feature-user-locked-event-transactional-email.md` — during its
 > TIC emit-side census (2026-12-11) the missing primitive surfaced: semantic
@@ -59,10 +60,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC residual census — 6 items in § Residual census, all evidence-closable | ✅ done | 2026-12-11 16:31 UTC | closed with evidence in § Part C; one entity-pointer anomaly surfaced and is now Q-A9 |
-| 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A4/Q-A9/Q-A10 ✅ ratified; Q-A1/Q-A3 ✅ closed as ARCH consequences; Q-A2/Q-A5/Q-A6 still to record as ARCH consequences; genuine user decisions left Q-A7/Q-A8 |
+| 2 | User ratifications Q-A1…Q-A10 (design decisions + entity-pointer drift) | ⏳ partial | — | Q-A4/Q-A7/Q-A9/Q-A10 ✅ ratified; Q-A1/Q-A3 ✅ closed as ARCH consequences; Q-A2/Q-A5/Q-A6 still to record as ARCH consequences; genuine user decision left Q-A8 |
 | 3 | S-A spec RED — emission contract end-user: declared subject emits valid schema:2 envelope onto ENTITY_EVENTS; undeclared subject impossible; malformed payload rejected per ratified validation policy | ⏳ not done | — | spec before implementation — stop-gate |
 | 4 | S-B SDK primitive implementation + unit tests | ⏳ not done | — | location per Q-A1 ratification |
-| 5 | S-C CRM fake-event-emitter refactor onto primitive (dogfood proof) + GREEN | ⏳ not done | — | the only existing emitter — proof the primitive serves reality |
+| 5 | S-C CRM fake-event-emitter refactor onto primitive | ⏳ not done | — | DEFERRED by Q-A7: only after USER_LOCKED proves the primitive ARCH-wired; do not destroy PoC first |
 | 6 | S-D docs: entity-events.mdx API section + authoring guidance | ⏳ not done | — | docs are the contract — the primitive does not exist until documented |
 | 7 | E2E finale prova del 9 — real stack: emit → message visible on ENTITY_EVENTS with correct envelope → negative proofs (undeclared/malformed) fail loudly | ⏳ not done | — | live dev stack, never mechanism-only |
 | 8 | Exit review + ledger closure + unblock note into user-locked plan | ⏳ not done | — | re-home or close |
@@ -449,9 +450,12 @@ Enforcement properties candidates:
   when the declaration has an entity pointer, optional for topic-shaped events
   — BUT final mechanics are blocked by Q-A9 because the existing pointer
   contract is inconsistent for schema:2 nested snapshots.
-- **Q-A7 — CRM fake-emitter refactor in scope**: recommendation YES. CRM is the
-  only existing semantic `.on.` emitter/declarer; dogfooding deletes the
-  hand-rolled reference and proves the primitive serves the real consumer.
+- **Q-A7 — CRM fake-emitter refactor in scope**: ✅ **RATIFICATA 2026-12-11, con ordine corretto** —
+  do NOT destroy/refactor the CRM PoC first. Required sequence: (1) SDK primitive,
+  (2) USER_LOCKED consumes it and proves the ARCH wiring on the first real
+  business event, (3) only after that proof CRM is migrated away from the
+  hand-rolled PoC. CRM remains useful as the existing comparison/consumer
+  fixture until the primitive is proven.
 - **Q-A8 — naming**: recommendation `makeDomainEventEmitter` (factory) /
   bound `emitEvent`. Alternative flat `emitDomainEvent`. No technical evidence
   favors one over the other; this is taste/governance.
@@ -489,9 +493,10 @@ Enforcement properties candidates:
 ## Part F — E2E finale (prova del 9, transcription target)
 
 On the real dev stack, after implementation:
-1. CRM emits `events.crm.customer.on.high_value` via the refactored emitter —
-   assert message on ENTITY_EVENTS stream: envelope schema:2 complete,
-   `action="high_value"`, correct service/subject/emitted_by, payload intact.
+1. USER_LOCKED becomes the first real consumer proof after SDK implementation —
+   assert the semantic user-locked message on ENTITY_EVENTS stream: envelope
+   schema:2 complete, correct action/service/subject/emitted_by, payload intact.
+   CRM refactor is explicitly deferred until after this proof (Q-A7).
 2. Negative proof 1: emitting an undeclared subject fails loudly (thrown error
    names the subject + the declaration).
 3. Negative proof 2 (per Q-A4): malformed payload rejected with the schema
