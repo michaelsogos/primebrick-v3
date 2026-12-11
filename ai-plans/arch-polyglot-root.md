@@ -2016,3 +2016,41 @@ Wrapper 6-step senza eccezioni. **Restart brief §17: prossimo passo M2.5 — mi
 - **Dual-module hazard definitivamente risolto per extraction**: `@primebrick/sdk`/`dal-pg` risolvono a DIST dalla chain boilerplate (probe empirico: pkg===dist true, pkg===src false) — ogni import sdk/dal degli extractor DEVE essere dist, mai src, o si forka auth-cache/ALS/getDal singleton. Registrato per M2.5+.
 - **Prova**: RED 0/9 → GREEN 9/9; full suite **91/91**; freshness gate **6/6** byte-identical; prova del 9 stampata (201 row body, 403 RBAC RFC7807, 404 NOT_FOUND leggibili senza sorgente).
 - **Boundary documentato** (golden-format §6.6): internal-provenance transport edge fuori scope per costruzione — il golden cattura la chain a valle dell'edge, esattamente ciò che l'identità gateway-forwarded produce.
+
+### 24.11 M2.5 execution design — migrations outcomes golden extraction (2026-12-11, PROCEED "procedi")
+
+**Doc receipts (letti in sessione prima di agire, riferimenti lineari):**
+- piano §24.2 (`arch-polyglot-root.md:1863-1866`) — census migrations: unica superficie live-PG per definizione behavioral-on-real-DB; outcomes deterministici per costruzione (ordering = filename sort totale); volatile solo timestamps registry → outcome shape, mai stamp.
+- piano §24.3 — deliverable: `tools/extract-migrations.ts` + `golden/migrations/vectors.json` — apply/check/tamper/immutability outcomes su PG reale; indipendente.
+- `primebrick-dal-v3/src/migrations/engine.ts:44-70` — `MigrationEngineOptions`: pool/schema/patchesDir/dbMetaDir/allowedTrust/approvedReviews/firstBoot/actor/lockWaitMs.
+- `primebrick-dal-v3/src/migrations/engine.ts:321-470` — `runMigrations` flow reale: advisory lock primo → first-boot guard anti-bifurcation → registry self-bootstrap → readMode da `<schema>.config_entries` key `db_migration.mode` → manifest provenance gate (fail-closed, securityEvents) → sha per-file vs manifest → registry prefetch → immutability check → apply loop.
+- `primebrick-dal-v3/src/migrations/engine.ts:476-565` — apply loop: atomic single-tx segment = DDL+registry row nella STESSA transazione; requires-review → pending_review + degraded + break; failure → status failed in tx propria + degraded + break ordering; nextMode re-read.
+- `primebrick-dal-v3/src/migrations/patch-registry.ts:13-33` — `PatchRegistryRow` shape; volatili: duration_ms/applied_at/updated_at; status vocabulary pending/applied/failed/pending_review/approved/resolved_manual.
+- `primebrick-dal-v3/src/migrations/manifest.ts:24-38,93-100` — `TrustedKey`(ed25519/spki base64/trust) + `PatchManifest`(version/key_id/issued_at/patches/signature) + `signManifest` — firma ed25519 su canonicalJson.
+- `primebrick-dal-v3/src/schema-diff/patch-naming.ts:71-77` — patch identity = filename minus .sql; sha256 hex EOL-normalized.
+- `primebrick-dal-v3/test/migrations-engine.test.ts:180-260` — fixture pattern del suite: generateKeyPairSync ed25519 per-run, DER export base64, writeManifestAndKeys, patch authoring programmatico — l'extractor riusa lo stesso pattern; la randomicità della chiave NON entra negli outcomes.
+- `primebrick-dal-v3/test/dal.test.ts:1,31` — live-PG suite via `process.env.DATABASE_URL` + dotenv — precedente ratificato: extraction env legge lo stesso `.env` del dal.
+- verifica empirica in sessione: PG 18.4 raggiungibile a 127.0.0.1:5432 db `primebrick_dal_test` — estrazione praticabile.
+
+**Design extraction** — surface `migration-outcomes` (vector-corpus):
+- **Metodo**: PG reale dev-machine (come la suite dal — invariante documentato, NON violazione di purezza: la superficie è behavioral-on-real-DB per definizione). Schema fixture dedicato `fabric_spec_mig` — DROP SCHEMA CASCADE + setup deterministico per-case-group: l'estrazione è pure function perché ogni run parte da stato iniziale identico per costruzione.
+- **Cattura per case**: `{id, input:{setup, patches, options}, outcome:{kind: returned|thrown, result?/error?, registry?}}` — outcome = MigrationRunResult proiettato (mai duration/applied_at/updated_at/signed_key_id) + proiezione registry post-run (patch_name/status/attempts/atomic/error) + errori thrown con message esatto.
+- **Corpus per-shape** (sequenziale, stateful per gruppo):
+  1. `apply/fresh-boot` — 3 patch DDL, firstBoot → applied in ordine filename, registry 3 righe applied atomic
+  2. `apply/idempotent-rerun` — stesso stato → applied [], skipped [3]
+  3. `tamper/immutable-registered-patch` — file patch1 modificato + manifest re-firmato → thrown immutability
+  4. `gate/requires-review-pending` — pragma requires-review → pendingReview, degraded, non applicata
+  5. `gate/requires-review-approved` — resume con approvedReviews → applied (resume semantics autentica)
+  6. `failure/atomic-rollback` — p2 SQL invalida → applied [p1], failed p2 con error PG reale, p3 mai tentata, degraded
+  7. `guard/first-boot-refusal` — virgin schema senza firstBoot → thrown bifurcation message
+  8. `guard/empty-registry-incomplete` — registry bootstrap vuoto poi run senza firstBoot → thrown incomplete materialization
+  9. `tamper/manifest-sha-mismatch` — file ≠ manifest sha → thrown + securityEvents patch_sha_mismatch
+  10. `tamper/manifest-missing` — patch presenti senza MANIFEST.json → thrown manifest_missing
+  11. `check/pending-not-applied` — config_entries db_migration.mode=check → mode check, zero applicazioni, registry intatto
+- **Volatility registry documentata**: error text PG è version-pinned (env PG 18.x — invariante in golden-format §6.7); duration/timestamps/key-id esclusi per costruzione; chiave ed25519 per-run random ma mai catturata (fixture-only, labeled fake in commento estrattore).
+- **Dist-resolution**: import dal da `primebrick-dal-v3/dist/...` (lezione M2.4) — engine puro senza singleton, ma dist per uniformità.
+- **Registry wiring**: golden-format §6.7 + manifest + `extract:migrations` script + SURFACES gate (7 superfici) + spec oracle — wrapper M2.2 standard.
+
+**RED spec design** — `specs/migrations-extraction.spec.ts` end-user implementer Python/C#: oracle byte-identical (richiede PG vivo — skip loud con messaggio se irraggiungibile? NO — fail onesto: la superficie richiede env documentato); envelope surface/version/cases; hard behaviors: ordering filename-totale, atomicità registry-in-tx (status applied solo per patch riuscite), idempotenza rerun, immutability refusal, review-gate pending/degraded/resume, bifurcation guard, manifest fail-closed, proiezione registry senza volatili (mai applied_at/duration_ms nel golden).
+
+**Baseline RED attesa**: tutti fail — golden+extractor inesistenti. Misurata empiricamente.
