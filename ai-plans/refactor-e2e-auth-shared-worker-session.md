@@ -1,171 +1,167 @@
 # Refactor E2E auth — shared worker session (anti rate-limiter)
 
-> Status: **TIC complete — awaiting PROCEED** · Date: 2026-12-12
-> Trigger: suite un-runnable — rate limiter R18 (user bucket 5/300s per account,
-> IP bucket 50/300s) vs login-per-test pattern (102 spec files, ~320 login call
-> sites). User decision 2026-12-12: **opzione 3 — refactor suite a sessione
-> condivisa** ("si terza scelta"). Rejected: (1) dev-config relaxation —
-> weakens realism; (2) loopback exemption — attack surface, proxy co-located
-> hole. The limiter WORKING is the feature; the suite adapts, never the reverse.
+> Status: **TOC in corso — implementazione committata WIP, restore boot-hang in debug**
+> Per riprendere in sessione vergine: leggi SOLO la sezione "RIPARTI DA QUI"
+> più i doc receipts puntuali quando serve il dettaglio. Zero rianalisi.
 
-## Doc receipts (read this session, file:line)
+---
 
-- `primebrick-fe-v3/docs/ai/workflow.md` — re-read this turn (re-read obligation
-  every turn; TIC empirical, censuses in plan, TOC = transcription).
-- `primebrick-fe-v3/docs/ai/auth-session.md` — session model:
-  `sessionStorage['user']` mirror with `expires_at` is per-tab; **HttpOnly
-  refresh cookie is the only authoritative cross-tab channel**; absent local
-  state self-heals via ONE `POST /auth/refresh` (`triggerRefresh` single-flight).
-  Login-page boot state machine: local valid → redirect; else refresh once;
-  else form.
-- `primebrick-fe-v3/docs/ai/e2e-test-users.md` — ephemeral actors minted in
-  global.setup, random passwords, deleted in teardown; NEVER the dev `admin`;
-  `helpers/admin-login.ts` throws on reserved usernames/empty env.
+## ⏩ RIPARTI DA QUI (stato verificato 2026-12-12)
+
+### Committato e pushato (mai ricostruire)
+
+- **FE `e8de2dc5`** su `feature/nav-virtual-groups-red-specs` — implementazione
+  core completa, typecheck-clean:
+  - `src/e2e/helpers/test-users.ts` — `createE2eWorkerAdminActor(index)` /
+    `destroyE2eWorkerAdminActor(index)` (mint `e2e_admin_w{n}` via la factory
+    `createE2eAdminLikeActor` esistente, env prefix `E2E_ADMIN_W{n}`)
+  - `src/e2e/global.setup.ts` — minta w1..w4 (`MAX_CONCURRENT_CLIENTS`) + legacy
+    `e2e_test_admin` preservato per edge-ai (out-of-scope, zero regressioni)
+  - `src/e2e/global.teardown.ts` — distruzione simmetrica
+  - `src/e2e/helpers/admin-login.ts` — REWRITE completo: capture/restore/
+    validate/self-heal + escape hatch `loginAsTestAdminFresh` + legacy exports
+    `E2E_ADMIN_USERNAME/PASSWORD` mantenuti per gli edge spec
+- **Workspace `b69ec77`** — primo ledger esecuzione.
+
+### Verificato GREEN in sessione
+
+- Baseline pre-edit: boot-budget.spec 2/2 (BB-1 1459ms, BB-2 1625ms)
+- Test 1 di run-as-editorial (fresh login + capture): passa sempre (~12s)
+- tsc noEmit clean su tutti i file toccati
+
+### Il bug aperto — evidence esatta (non re-investigare da zero)
+
+Test 2 (primo RESTORE della sessione catturata): il boot si pianta.
+Diagnostica permanente già in `tryRestoreSession` stampa:
+
+```
+outcome=timeout url=http://localhost:5173/ mirror=true
+```
+
+- url resta `/` — **nessun redirect a /login** → la sessione NON è rifiutata
+- `sessionStorage['user']` presente → l'init-script funziona
+- eppure NESSUNA delle due probe appare entro 5s: né
+  `sidebar-nav-group-item` (shell autenticata) né `login-username-input`
+- prova indiretta che la sessione è valida: il fallback fresh-login fa
+  `goto("/login")` e viene redirezionato a `/` (sessione viva!) — poi fallisce
+  perché il form login non appare mai (corretto: era già autenticato)
+- error-context yaml al momento del fallimento mostra la shell autenticata
+  renderizzata (org selector ACME, Navigation) — MA quello è lo stato POST
+  fallback, non prova del momento validation
+
+### Ipotesi ordinate — la prossima sessione testa in quest'ordine
+
+1. **Probe/markers sbagliati per la home `/`**: la shell a `/` per un actor
+   fresco potrebbe renderizzare SENZA `sidebar-nav-group-item` (nav groups
+   popolati async dopo bootstrap moduli? home ≠ module page — il boot-gate
+   canonico `a[href^="/system/"]` nasce per list page). TEST: riprodurre il
+   restore a mano (uno spec di diagnosi già esistente? NO — usare la spec
+   run-as-editorial stessa con più logging, mai probe usa-e-getta) e dumpare
+   `document.body.innerHTML` troncato nel ramo failure della validation —
+   la diagnostica permanente va ESTESA dentro admin-login.ts, non in file
+   scratch. Oppure cambiare il goto del restore da `/` a una module page nota
+   (es. `/system/job` — ma attenzione: il contratto del helper è solo
+   "autenticato", i test navigano da soli — un goto a module page costa un
+   boot completo in più per test)
+2. **Il boot a `/` attende qualcosa che la post-login landing non attende**
+   (org bootstrap, first-run redirect, lastRoute restore) — verificare cosa
+   renderizza `/` per un utente appena loggato vs la landing post-login
+   (`resolvePostLoginTarget` in auth-session.md: qs redirect → saved redirect
+   → lastRoute → `/`)
+3. **L'init-script interferisce**: set-if-absent potrebbe lasciare il mirror
+   in uno stato incoerente se QUALCOSA lo cancella prima del boot (es. il
+   boot stesso fa `userProfileStore.clear()` su qualche ramo e poi non
+   refresha perché… ipotesi da verificare con il DOM dump)
+
+### Esperimento decisivo già progettato (eseguire per primo)
+
+Estendere la diagnostica nel ramo failure di `tryRestoreSession` con:
+`page.content()` troncato (o innerText 500 chars) + screenshot in
+`test-results/` — poi rieseguire `-g "IC-1"` su job-trigger-run-as-editorial
+(2 test: il primo fa fresh-login+capture, il secondo esercita il restore).
+La risposta dirà quale delle 3 ipotesi è vera. Budget: una singola run da ~25s.
+
+### Dopo il fix — sequenza residua obbligatoria (wrapper)
+
+1. restore GREEN su run-as-editorial 5/5 (spec definitiva già esistente, mai
+   riscrivere — è la regression della feature run_as e ora anche del session
+   reuse seriale: 1 worker = 1 solo login reale + 4 restore)
+2. **prova del 9 = il batch da 44 test** che era bloccato (jobs-pages,
+   job-trigger-form-lifecycle, job-triggers-deletion-filter,
+   entity-events-choreography, schedule-spec-assist, run-as-editorial) —
+   GREEN = la suite torna eseguibile: QUESTO è il risultato end-user
+3. prova quantitativa: contare i login reali — osservabile nei log BE o in
+   Redis (`primebrick:security_rate_limit:*` keys) — atteso ≤4 per worker run
+   + auth-subject, mai più 44
+4. D5 logout spec: `nav-sidebar-collapsed-overlay.spec.ts` → switchare a
+   `loginAsTestAdminFresh` (fa logout, avvelenerebbe la sessione condivisa)
+5. D6 guard statico anti re-introduzione login-per-test (vedi design sotto)
+6. auth-subject spec (auth-login-boot/mfa/passkey/password) ancora verdi
+   standalone — usano path fresh già corretti MA verificare se chiamano
+   `loginAsTestAdmin` (che ora cacha): dove il loro soggetto è il login
+   devono usare `loginAsTestAdminFresh`
+7. RIMOZIONE diagnostica verbose se troppo rumorosa (keep il warn utile)
+8. ledger finale + commit + push — FE solo
+
+### Trappole note (mai rifare)
+
+- `E2E_ADMIN_USERNAME/PASSWORD` exports: ~49 usi negli edge-ai spec per
+  lookup DB + login manuale — NON rimuovere, rompe compile fuori scope
+- edge-ai project: sessione UMANA persistente nel profilo Edge — non toccare
+- `addInitScript` resta registrato su TUTTE le navigazioni della page —
+  il set-if-absent è load-bearing, non rimuoverlo
+- mai probe spec usa-e-getta (violazione ledgerata nel piano job-message):
+  la diagnostica vive dentro il codice permanente
+- la penalty Redis su 127.0.0.1 è stata flushata UNA volta il 2026-12-12 —
+  se la suite torna a fallire al login in massa, ricontrollare
+  `KEYS primebrick:security_rate_limit:*` prima di incolpare il refactor
+
+---
+
+## Contesto originale (TIC — consultare solo se serve il perché)
+
+Trigger: rate limiter R18 (user bucket `auth_public_user_points=5`/300s per
+account, IP bucket 50/300s) vs login-per-test (102 spec, ~320 call site).
+Decisione utente 2026-12-12: **opzione 3 — refactor suite a sessione
+condivisa**. Rifiutate: (1) config dev rilassata — indebolisce realismo;
+(2) esenzione loopback — superficie d'attacco (proxy co-locato, drive-by).
+Il limiter che scatta è la feature che funziona; la suite si adatta, mai il
+contrario.
+
+### Doc receipts (letti in TIC, file:line)
+
+- `primebrick-fe-v3/docs/ai/auth-session.md` — mirror `sessionStorage['user']`
+  con `expires_at` per-tab; refresh cookie HttpOnly = unico canale autorevole;
+  boot senza mirror self-heals via UNA `/auth/refresh` (single-flight)
 - `primebrick-be-v3/src/controllers/http/auth/auth-credentialed.routes.ts:199-203`
-  — `POST /api/v1/auth/refresh` is `auth: "public"` + `traffic: { ...IP_ONLY }`:
-  **refresh counts against the IP bucket (50/300s)**. ⇒ Restoring cookies alone
-  moves the wall from login to refresh: every fresh context without the
-  sessionStorage mirror pays one refresh. **The sessionStorage injection is
-  load-bearing, not optional.**
-- `primebrick-fe-v3/src/e2e/helpers/admin-login.ts` — current mechanism: full UI
-  login per call (`/login` goto → fill → submit → waitForURL away from /login →
-  dismiss enforcer). Contract: "page ends authenticated". Actors via env:
-  ADMIN/USER/MFA/COLLAB (dedicated twins already exist for mutation-prone suites).
-- `primebrick-fe-v3/playwright.config.ts` — `fullyParallel: true`,
-  `workers: MAX_CONCURRENT_CLIENTS` (chromium), edge-ai project `workers: 1`
-  with shared persistent Edge session.
-- `primebrick-fe-v3/src/e2e/helpers/edge-context.ts:103` — edge-ai relies on
-  the **human-authenticated session** in the persistent profile (per-origin
-  Session Storage deliberately NOT wiped). Edge auth model is separate and NOT
-  in scope — it already reuses, it is not the rate-limit offender.
-- Live DB `system.config_entries` (queried 2026-12-12): user bucket
-  `auth_public_user_points=5`/`user_duration_sec=300`/`user_block_sec=900`;
-  IP bucket `auth_public_ip_points=50`/`ip_duration_sec=300`; escalation ladder
-  `[60,300,900,3600]` reset 86400; `behind_reverse_proxy=false`. NO authed_*
-  rows live.
-- Redis live evidence: `ip_penalty:auth-public:...127.0.0.1` PTTL ~24h —
-  escalation state currently active on localhost (must be flushed once before
-  verification runs — operational step, not a mechanism change).
+  — `/auth/refresh` è `traffic: { ...IP_ONLY }` → conta nell'IP bucket:
+  restore dei soli cookie sposterebbe il muro su refresh — l'iniezione del
+  mirror sessionStorage è load-bearing
+- `primebrick-fe-v3/docs/ai/e2e-test-users.md` — actor effimeri, mai dev admin
+- `primebrick-fe-v3/playwright.config.ts` — fullyParallel, workers=4 (chromium),
+  edge-ai workers:1
+- `src/e2e/helpers/edge-context.ts:103` — edge-ai usa la sessione umana
+- live config: user 5/300s+block 900s; ip 50/300s; escalation [60,300,900,3600]
+  reset 24h; behind_reverse_proxy=false
 
-## Census (TIC, verbatim counts)
+### Design ratificato (D1-D6 — già implementato salvo D5/D6)
 
-- **102 spec files** import `loginAsTestAdmin`; **~320** login-helper call sites
-  total across `src/e2e/*.spec.ts`.
-- Auth-SUBJECT specs (login is what they test — must keep fresh-login paths):
-  `auth-login-boot.spec.ts` (4 login actions, also logout), `auth-mfa.spec.ts`
-  (4, dedicated MFA actor), `auth-passkey.spec.ts` (3), `auth-password.spec.ts`
-  (3, per-run makeTestUser subjects), `login-module-budget.spec.ts` (0 direct).
-  OAuth suites live BE-side + FE oauth-* specs — review per-file in TOC.
-- Logout usage: `auth-login-boot`, `auth-mfa`, `auth-passkey`,
-  `nav-sidebar-collapsed-overlay` — logout kills the server-side session ⇒ any
-  cached cookie for that actor dies with it (see D5).
+- **D1** reuse trasparente dentro gli helper esistenti: primo call per worker =
+  UI login vero + capture (cookies + mirror + expires_at); dopo = restore
+  (addCookies + addInitScript set-if-absent + goto) + validate + self-heal.
+  Contratto invariato, zero edit nelle 102 spec ✅ IMPLEMENTATO
+- **D2** actor per-worker `e2e_admin_w1..w4` → user-bucket irraggiungibile
+  (1-2 login/actor/run) ✅ IMPLEMENTATO
+- **D3** capture = solo cookie auth + mirror user; mai localStorage/stato UI ✅
+- **D4** auth-subject spec restano fresh — verifica residua punto 6 sopra
+- **D5** logout spec → fresh path ⏳ DA FARE
+- **D6** guard statico: `login-submit-button` vietato fuori dai 5 auth-spec +
+  helpers, wired in `pnpm check` ⏳ DA FARE
 
-## Design (ratify or amend)
+### Acceptance criteria (invariati)
 
-### D1 — transparent reuse INSIDE the existing helpers (zero-touch migration)
-`loginAsTestAdmin(page)` keeps its exact contract ("page ends up authenticated,
-enforcer dismissed"). Internally, per worker process:
-1. first call → real UI login (end-user honest path, unchanged), then CAPTURE:
-   `context.cookies()` + `sessionStorage['user']` mirror + `expires_at`;
-2. later calls → RESTORE: `context.addCookies(captured)` +
-   `page.addInitScript` that writes `sessionStorage['user']` BEFORE app scripts
-   run, then `page.goto(target)` — boot sees a valid local session: zero login,
-   zero refresh, zero auth-public traffic;
-3. VALIDATE: after restore-navigation, if the app lands on `/login` (session
-   rejected — expiry, logout-by-other-test, rotation), fall back to ONE real UI
-   login and re-capture (self-healing, bounded rare).
-No spec edits in the 102 files — migration cost ≈ zero, behavior change is
-purely internal. `loginAs` stays the public primitive for forced-fresh logins.
-
-### D2 — per-worker admin actors
-global.setup mints `e2e_admin_w1..e2e_admin_wN` (N = MAX_CONCURRENT_CLIENTS),
-publishes `E2E_ADMIN_USERNAME_W{n}`; each worker process uses
-`E2E_ADMIN_USERNAME_W${workerIndex+1}` (env `TEST_WORKER_INDEX`). Math: 1-2
-logins per actor per run — user bucket 5/300s never tripped even on rapid
-reruns; IP bucket: N worker logins + auth-subject ≈ 20-25 < 50 per 5min window.
-Teardown deletes all worker actors (same pattern as today).
-Dedicated actors (MFA/COLLAB/USER) unchanged — mutation isolation preserved.
-
-### D3 — what is captured/restored (exact)
-- cookies: `access_token` + `refresh_token` (both HttpOnly — `context.addCookies`
-  supports the flag; this is browser-state mechanics, not app behavior)
-- sessionStorage mirror: key `user` verbatim JSON (contains `expires_at`)
-- nothing else — no localStorage, no app state (tests must not inherit UI state).
-
-### D4 — auth-subject specs unchanged
-The 5 auth-subject specs keep using `loginAs`/`loginAsTestUser` fresh paths —
-their subject IS the login. They already use dedicated/per-run actors. Their
-volume (~14 logins) fits the IP budget alongside D2.
-
-### D5 — logout specs
-`nav-sidebar-collapsed-overlay` (logout user, not auth-subject) switches to a
-dedicated fresh-login path so it never poisons the worker-shared session.
-The 3 auth specs already use dedicated actors. If a shared-session test ever
-logs out, D1-step-3 self-heals the NEXT test — but the fix is discipline:
-logout → fresh actor path, documented in the helper header.
-
-### D6 — enforcement
-Extend the static-guard family with a new check: forbid NEW direct login-form
-interactions in non-auth specs (`login-submit-button` allowed only in the
-5 auth-subject files + helpers). Wired in `pnpm check` next to the wait-budget gate.
-
-## Non-goals
-
-- edge-ai project (human-session model, workers:1, already reusing)
-- security brute-force suites (they test the limiter itself — own actors/config)
-- token TTL discovery — design is TTL-agnostic via D1-step-3 self-healing
-- BE/SDK changes: ZERO — the limiter is correct and untouched
-
-## TOC sequence
-
-1. global.setup/teardown: mint/delete N worker actors + env publication
-2. rewrite `helpers/admin-login.ts` internals (capture/restore/validate/self-heal)
-3. `nav-sidebar-collapsed-overlay` → fresh-login path
-4. static guard + wiring
-5. RED-first proof: run the suite batch that failed (44 tests) — before the
-   refactor it cannot even pass login; after, GREEN = both spec verification
-   AND prova del 9 (the end-user-visible outcome: the suite runs)
-6. Redis penalty flush on localhost ONCE before verification (operational)
-7. verify auth-subject specs still green (they must be unaffected)
-8. ledger + commits (FE only) + push
-
-## Acceptance criteria
-
-- the 44-test jobs/entity/schedule batch GREEN with zero login-per-test
-  (observable: Redis auth-public keys show ≤ N+ε new buckets per run)
-- auth-subject specs unaffected (green standalone)
-- no `waitForTimeout`, no headless, budget doctrine respected in any new wait
-- repeated back-to-back runs (2 within 5min) do not trip the user bucket
-
-## Execution ledger
-
-### 2026-12-12 — TOC turno 1: implementazione core committata, restore boot HANG — debugging aperto
-
-- Implementato e typecheck-clean: per-worker actors `e2e_admin_w1..w4` in
-  global.setup/teardown; `createE2eWorkerAdminActor`/`destroyE2eWorkerAdminActor`
-  in test-users.ts; rewrite completo admin-login.ts (capture/restore/validate/
-  self-heal, `loginAsTestAdminFresh` escape hatch); legacy `e2e_test_admin`
-  preservato per edge-ai (nessuna regressione fuori scope).
-- Redis penalty localhost flushata una volta (operational, sanctioned).
-- Baseline no-regression pre-edit: boot-budget 2/2 GREEN — BB-1 1459ms,
-  BB-2 1625s dentro budget.
-- VERIFICA live run-as-editorial: test1 (fresh login+capture) GREEN 12-13s;
-  test2 restore: **boot HANG a `/` — evidence decisiva**:
-  `outcome=timeout url=http://localhost:5173/ mirror=true` — sessione valida
-  (mirror presente, nessun redirect a /login), ma la shell non finisce mai di
-  renderizzare entro 5s. NESSUNA delle due probe (sidebar-nav-group-item /
-  login input) appare.
-- Ipotesi aperte per il prossimo turno (in ordine): (1) la home `/` per l'actor
-  fresco renderizza una shell senza nav-group-items (probe sbagliato per `/` —
-  il boot-gate `a[href^="/system/"]` nasce per le module/list page, non per
-  home); (2) il boot a `/` attende qualcosa che la navigazione post-login non
-  attende (org bootstrap? first-run redirect?); (3) l'init-script interferisce
-  con qualche lettura early del sessionStorage. PROSSIMO ESPERIMENTO:
-  screenshot/DOM-dump nel ramo failure della validation (ora logga solo
-  url+mirror) oppure restore con goto verso una module page nota invece di `/`.
-- NOTA BONUS emersa: il per-test cost era 10-13s anche pre-refactor — il probe
-  enforcer a budget pieno (5s no-op per actor con dismissed=true) è debt di
-  velocità latente nel vecchio path, ora confinato al solo first-login-per-worker.
-- STATO: RED onesto, lavoro mid-flight — committato per non perderlo, NON è
-  verificato: proibito dichiararlo done. Prossimo turno: fix validation/boot,
-  poi 44-test batch come prova del 9, poi guard + ledger finale.
+- batch 44 test GREEN con zero login-per-test
+- Redis auth-public keys ≤ N+ε per run
+- auth-subject spec verdi standalone
+- rerun back-to-back (2 in 5min) senza trip del user bucket
+- mai waitForTimeout, mai headless, budget doctrine
