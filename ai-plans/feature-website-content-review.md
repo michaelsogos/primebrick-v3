@@ -731,3 +731,26 @@ Wrapper 6/6. Direzione utente: "i dev non hanno visto nulla, hanno solo letto �
 - dev-b/dev-c invariate. Field security resta spec-pinnata OUT (D6).
 
 **PROSSIMO PASSO**: ratifica utente su dev-a v3 (`/en|it/preview/dev-a/`). Se ok → rewrite canonico ×6 in `src/i18n/use-cases/pages/developer.ts` + interfaccia estesa + spec finale ×6 + baseline rigenerate.
+
+### TIC — CENSUS DELLE FIGATE (2026-12-12, user direction: "leggiti tutta la doc dev di tutti i repo, voglio TUTTE le figate, code screen + FE effect screen in mashup marketing")
+
+Census completo dev-guide di tutti i repo — ogni voce verificata doc:line. Per ciascuna: meccanismo (prova codice) + effetto FE (prova visiva).
+
+**Tier 1 — figate con effetto FE direttamente visibile:**
+1. **MFA step-up su azioni sensibili** — `require_step_up` in `bulk_custom_actions` meta (fe-v3/docs/dev-guide/entity-metadata.mdx:258); composable `useMfaStepUp` (composables.mdx:47); componente reale `src/lib/components/auth/MfaStepUpDialog.svelte`. EFFETTO FE: dialog OTP sopra la conferma azione distruttiva — l'esempio canonico dell'utente.
+2. **Presence & collaboration field-level** — sdk/docs/dev-guide/presence.mdx: chi sta leggendo/editando QUale campo, draft value live, entity-changed SSE in millisecondi, merge field-level dei cambi non-overlapping, 409 conflict UI (be-v3/docs/dev-guide/collaboration.mdx). Identity per user_uuid:session_id — la stessa persona in due tab si vede. No WebSocket, solo HTTP/SSE. EFFETTO FE: avatar sul record + conflict resolution popup.
+3. **AI assistant caller-driven loop** — fe-v3/docs/dev-guide/ai-tool-loop.mdx: FE possiede il loop, LLM inference-only, read_only auto-exec, write-tool dietro confirmation card, bounded 8 step, navigate client-tool. EFFETTO FE: chat panel con action confirmation card — catturabile dalla shell reale.
+4. **Optimistic locking** — dal-v3/docs/dev-guide/optimistic-lock.mdx: version column, WHERE version=N atomico in singola statement SQL, 409 ERR01 stabile. Nessun lock tenuto durante il "thinking time".
+5. **Licensing compliance engine** (shipped J5, sessione parallela) — self-declaration per servizio, deps violations visibili nel versions panel. Screenshot reale già esistente in fe-v3 test-results.
+
+**Tier 2 — figate di piattaforma (prova codice/doc, effetto indiretto):**
+6. **Rotating secrets engine** — be-v3/docs/dev-guide/secrets-engine.mdx: rotazione automatica ogni 60min, grace window 5min, slot Redis {current,previous}, serving allowlisted (mai secret arbitrario), broadcast secret.rotated. "Un secret leaked scade entro l'ora per design — no deploy, no config change."
+7. **Client shield — zero secret on the wire** — sdk/docs/dev-guide/client-shield-and-secrets.mdx: proof-of-possession HMAC per-service, identity headers AES-GCM sealed (mai cleartext), nonce replay protection FAIL-CLOSED, label separation, internalFetch firma automaticamente — "correct signing is a construction property, not a discipline".
+8. **Job failure budget & self-suspension** — us-v3/docs/dev-guide/job-failure-budget.mdx: 5 fallimenti terminali consecutivi → trigger sospeso da `system:failure-budget`, classi di causa (transient/job_fault/platform_crypto/identity_config), auto-restore su re-registration, edit-is-the-cure, utenti non possono forgiare lo stato (rejected at entity hook).
+9. **Degraded-boot migration drill** — sdk/docs/dev-guide/migration-degraded-drill.mdx: patch firmate (primebrick-db sign), pragma pb:requires-review, boot DEGRADED con 503 domain gate, admin approve, heartbeat auto-recovery ~30s. Rehearsal ripetibile eseguita live 2026-11-18.
+10. **Docs-pack → KB mirror** — sdk/docs/dev-guide/docs-pack.mdx: ogni servizio emette docs-pack a build time (manifest + user-guide verbatim + runtime openapi.json), l'AI microservice lo pulla su lifecycle events — la KB dell'assistant rispecchia sempre i servizi live. Le citations vengono dalla documentazione che viaggia COL servizio.
+11. **MCP full OAuth 2.1 profile** — be-v3/docs/dev-guide/mcp.mdx + oauth-dcr.mdx: RFC 9728/8414/7591, MCP authorization profile 2025-06-18, 11 generic tools entity-parameterized, DCR chiude il loop provisioning (niente secret su Slack, niente pre-shared client).
+
+**Tier 3 — dettagli che compounding (già in pagina, restano):** uuidv7 PG-side, audit delta jsonb field-level, frozen attribution, branded dates anti-timezone, retention partitions pg_partman, OTel e2e, currency utilities (JPY=0/KWD=3 decimals, Intl localized), sequences business-readable con revive, clone, query-dsl full-text, SSE standard (NATS fanout multi-istanza, keep-alive 45s = presence liveness), cache @Cached.
+
+**Design v4 ratificato dalla direzione utente**: pagina lunga, per-feature mashup block — code proof reale (file:line) + FE effect screen REALE catturato dallo stack vivo (infrastruttura e2e fe-v3: ephemeral actors, mai dev admin). Catture da fare: MFA step-up dialog, AI chat action card, entity list shell, presence/conflict se fattibile, licensing versions panel (già esistente).
