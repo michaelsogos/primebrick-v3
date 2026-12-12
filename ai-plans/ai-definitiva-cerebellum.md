@@ -180,6 +180,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | E3-E7 censuses evidence-complete | documented | customer=AGGREGATE (accounts+contacts+addresses satellites — validates datasheet thesis); invoice DOES NOT exist — pilot set adjusts; GPU RTX5080 16GB + Qwen27B/DeepSeek9B already local — L1 feasibility proven, model choice is bench question; NO unified table-cell family — scattered ad-hoc cells, lavagna library genuinely to build; FIVE chat panels copy-paste fragmentation mirrors logic fragmentation; 12 generic MCP tools inventory, missing internal tools defined | engine design proposal for user review |
 | 2026-12-12 | E5/E6 user corrections verified and ratified | corrected with evidence | table-cell/form-field = FE rendering TECHNIQUES metadata-driven (CellRenderer dispatch + default TableCell from MetaColumn; prime-field edit side) — lavagna positions metadata-driven renderers, NOT a new widget library; assistant panels DO follow shared-chrome standard (guide=19-line wrapper), the ONLY fork is the global shell panel 356+650 lines bespoke — task 0 = bring global onto standard; E4 fit-first sizing law ratified | engine design document |
 | 2026-12-12 | ENGINE DESIGN DOCUMENT v0 written (Part F) | for user review | full architecture: server-side durable loop in ai microservice, closed tiered toolset, cerebellum reflex gates in-house, assistants as declarative bundles, datasheet pipeline per-entity, rendering via metadata-driven techniques, honest december phasing P1-P4; 5 review points RP-1..RP-5 user-owned | user review of design doc |
+| 2026-12-12 | review points resolved | 4/5 ratified | RP-1 confirmed + L1 acceptance bars binding (ctx 96k-256k, thinking, 30-40 tok/s, non-coder narrow-domain) — L1 is candidate production placement not just bench; RP-2 re-explanation needed; RP-3 no-cut ratified quality-first; RP-4 evidence answer: assistant exists only as string key in tuning rows, cerebellum structurally unable to hold bundle — ai_assistants entity answer standing; RP-5 blind-comparison method soft-ratified | RP-2 re-explained in chat, RP-4 ratification pending |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -919,6 +920,68 @@ honest to promise. **The user decides the cut — never a silent one.**
 - **[RP-5]** golden-set honesty threshold: what does "measurably win" mean
   for you — retrieval quality judged by whom/how? (proposal: you judge a
   blind comparison — the test is worthless if I grade my own homework).
+
+---
+
+---
+
+## Part F addendum — REVIEW POINTS resolved (2026-12-12, user verbatim-derived)
+
+**[RP-1] ✅ CONFIRMED with precision (verbatim):** "in L1 voglio vedere con
+WebGPU fin dove lo possiamo portare e mi aspetto che possiamo andare molto
+meglio del previsto con la giusta orchestrazione, gestendo correttamente il
+context length 96k-256k, lasciandolo fare il suo thinking, e tarandolo per
+avere almeno 30-40 token/s. questo perchè l'ipotesi è che riusciamo a farlo
+grazie alla riduzione della competenza specifica di dominio e fregandocene
+che sia un coder! e L2 credo sarà il vero game changer, ma se otteniamo un
+buon risultato su webgpu è una bomba!"
+**Consequence: L1 is NOT a mere bench — it is a candidate production
+placement with explicit acceptance criteria.** The L1 bench matrix MUST
+measure against these pass bars (user-given, binding):
+- context length managed correctly at 96k-256k
+- thinking/reasoning enabled and given room
+- **≥ 30-40 token/s** generation speed
+- quality sufficient for the NARROW domain competence (few constrained
+  tools, business entities — deliberately NOT a coder model)
+If WebGPU hits the bars it becomes a real placement — which reopens the
+loop-placement question for L1 (the server cannot call a browser brain);
+the design answer candidate: the engine loop is placement-agnostic —
+durable session always server-side, loop executor runs where the brain is
+(browser-loop persisting events via API for L1; server-loop for L2). To be
+validated when L1 evidence exists — never pre-built speculatively.
+
+**[RP-2] ⏳ RE-EXPLANATION REQUIRED** — user: "non ho capito". Re-explained
+in chat this turn; answer pending.
+
+**[RP-3] ✅ RATIFIED with injunction (verbatim):** "Iniziamo a farlo bene
+e senza aggiungere debito per cose fatte male da te, e vedrai che ce la
+facciamo." — No scope cut accepted: P1→P2→P3→P4 phasing stands as the
+ordering, but the ambition is everything by the 20th IF done without debt.
+Quality-first sequencing, not scope reduction.
+
+**[RP-4] EVIDENCE ANSWER (user asked: "ma non esiste già? non è affogata
+in ai_cerebellum?").** Verified against `ai_cerebellum_entity.ts:1-90`:
+- the user is RIGHT that a latent assistant concept is drowned there:
+  `assistant_key` exists as a column — but it is **just a string repeated
+  across rows**, never a first-class entity;
+- what lives in ai_cerebellum is ONLY tuning presets: each row binds
+  (assistant_key, model_id, dtype) → optional overrides
+  (enable_thinking/temperature/top_p/…), NULLs inherit `ai_models`
+  defaults; uniqueness is per (assistant, model, dtype) triple — **one
+  assistant spans MANY rows** (per census: guide 19, regex 18,
+  json_config 16, translation 1);
+- therefore the cerebellum table is STRUCTURALLY UNABLE to hold the
+  assistant bundle: system prompt, tool permissions, orchestrator
+  declaration, rendering surfaces are per-assistant-once, not
+  per-(assistant,model,dtype). There is no row that IS the assistant.
+**Design answer standing for ratification:** `ai_assistants` as the
+first-class registry entity (the bundle), with `ai_cerebellum.assistant_key`
+becoming its logical FK — cerebellum keeps doing exactly what it does
+(tuning), the bundle lives where identity lives. User ratification
+pending — the question was theirs, the evidence answer is mine.
+
+**[RP-5] ✅ SOFT-RATIFIED** — "capiamo": blind user-judged comparison as
+the honesty-test method, details understood along the way.
 
 ---
 
