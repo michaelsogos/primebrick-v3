@@ -186,6 +186,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | E8 P1-substrate census (workflow re-read, TIC empirical closure of P1 integration questions) | 5/6 in essere — 1 anomaly | inference machinery+brain abstraction+SSE exist (llm-provider/composite-route); B3 defect crystallized in ChatBody wire contract; MCP REST transport + NO us-v3→be-v3 server-side MCP precedent (new infra, design pin needed); durable-session substrate exists but modeled for caller-driven loop; AiAction+confirm contract in essere; 🛑 ANOMALY: zero VAT/fiscal fields in entire data model — piva pilot flow not implementable as-is | user decisions pending: confirm placement, vat-field scope; next: P1 RED spec once decisions land |
 | 2026-12-12 | user corrections round 2 + state-of-the-art research (Part G) | binding | MCP correction verified: BE is gateway/proxy, entities auto-discovered from OpenAPI, JWT end-to-end, engine = client of the gateway — no gap; pilot RATIFIED on email case; process RATIFIED: new parallel ORCH, comparison must be OTTIMO E NON MENO, legacy deleted on victory; Part G engineering research ledgered: canonical while-loop-with-tools (Claude Code/OpenAI SDK converged), context engineering (tools=80% of tokens, context rot, compaction ranked), tool design principles, eval-first doctrine, small-model honest literature (fine-tuning is THE enabler, multi-step dependent calls are the bench target), durable execution validated | confirm placement still pending; next: P1 RED spec |
 | 2026-12-12 | context baseline ratified + E10 confirm-placement UX analysis | analysis presented, decision pending | 96k-256k ratified as BASELINE objective (local-proven range) — context engineering is the enabler discipline, not a retreat; E10 analysis: confirm+ask_user are the same UX family (AI asks, user answers) — in-chat inline cards recommended on 4 evidence grounds (attention continuity, transcript-as-audit, D5 correction flow is unimaginable out-of-chat, shared-chrome choices pattern is the platform direction); out-of-chat engagement confuses by construction; dashboard-grid deferred as post-P4 evolution never a dependency | user ratification of in-chat placement pending; next turn: P1 RED spec |
+| 2026-12-12 | in-chat placement RATIFIED + E11 AI Elements mandate | binding | user: chat UX/UI rebuilt on shadcn-svelte AI Elements, hand-written components die, keep only general layout aspect; verified @primebrick/ui IS already the shadcn stack (bits-ui/tailwind-variants/vendored layout) — merge is natural copy-in zero-new-deps; inventory mapped: Reasoning/Tool/Confirmation/Context/Checkpoint/Plan cover engine needs incl thinking-first-class + in-chat confirm upstream-patterned; task-0 redefined: both chat surfaces rebuilt on AI Elements one-chrome-one-path; open verification: @ai-sdk/svelte message-parts dialect for stream contract | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -793,6 +794,45 @@ Temporal's production analysis + the Agentic Systems Patterns catalog: agentic s
 **The dashboard-grid option — why not v1**: (a) attention split — user watches the chat, the answer materializes elsewhere: same modality confusion, one floor up; (b) the lavagna is P4 scope — making P2 writes depend on it would chain the December critical path backwards; (c) when the lavagna exists, the natural evolution is hybrid: simple confirms stay inline, complex multi-entity inspections get *"ho preparato tutto sulla lavagna"* — an evolution, never a dependency.
 
 **RECOMMENDATION (agent) → USER DECISION PENDING**: **in-chat inline cards as the single engagement placement** — confirm and ask_user share the family, rendered as assistant-turn cards in the transcript, persistent and auditable; the native dialog dies with the legacy orchestrators. Ratify or correct.
+
+---
+
+### E11 — Chat UX/UI rebuild on shadcn-svelte AI Elements (user mandate 2026-12-12, binding)
+
+User verbatim: *"faremo un riassetto anche della UX/UI della chat sfruttando TUTTI I COMPONENTI MERAVIGLIOSI DELLA LIB SVELTE SHADCN … fanculo i nostri componenti scritti a mano da noi. Cosa devi tenere: l'aspetto generale, di come è il layout della chat — capiamo cosa e come mergiare le 2 cose."* And the in-chat confirm placement is **RATIFIED** ("perfetto").
+
+**Empirical verification — the merge is natural, not a migration:**
+
+1. **`@primebrick/ui` IS already the shadcn-svelte stack** — `primebrick-v3-ui/package.json`: `bits-ui 2.19.5` (the headless primitive layer under shadcn-svelte), `tailwind-variants` + `tailwind-merge` + `clsx` (the exact shadcn toolchain), `@lucide/svelte`, `shiki` (the same highlighter AI Elements' code-block uses), formsnap. Component layout is the shadcn copy-in shape (`components/accordion/accordion-*.svelte`). **AI Elements don't arrive in a foreign land — they land in their own ecosystem.**
+2. **AI Elements are copy-in patterns, zero-package** — verbatim from the docs: *"There is no package to install. The code is yours. Each one is a composition of shadcn-svelte components that you copy into your project."* Foundations: `trace` + `code-block`. They are copied into `@primebrick/ui` following the exact doctrine the lib already practices — vendored, owned, themed the Primebrick way.
+3. **Message-parts architecture alignment** — the patterns *"only read message parts, so they work with any source of messages"*; examples use `@ai-sdk/svelte` — and **our server already runs the Vercel AI SDK 7** (`orchestrator.ts` streamText). The engine's stream contract can emit AI-SDK-shaped message parts natively: the FE rendering layer and the engine output speak the same dialect BY DESIGN, not by adapter. This is a design pin for the P1 stream contract.
+
+**The inventory mapped to engine needs (docs inventory verified):**
+
+| AI Element | What it is | Our use |
+|---|---|---|
+| **Chat** | the thread — Message Scroller keeps your place while streaming | the conversation surface |
+| **Message** | one turn — person's message + agent reply with its actions | the turn unit |
+| **Reasoning** | the agent's thinking AS IT STREAMS | **thinking tokens first-class** — the doctrine rendered natively |
+| **Tool** | a tool call from input to output | the engine's tool calls visible in-flow |
+| **Confirmation** | *"a prompt to approve or deny a tool before it runs"* | **THE in-chat confirm — the ratified placement exists upstream as a pattern** |
+| **Chain of Thought** | summary expanding into steps | collapsed reasoning |
+| **Plan / Task / Queue** | agent steps, progress, todo list | multi-step flow transparency |
+| **Sources / Inline Citation** | links the agent used, hover-citations | docs_kb citations |
+| **Prompt Input** | message field + attachments + send | the input |
+| **Context** | how much of the context window is used | **96k-256k budget visibility** — the user SEES the context economy |
+| **Checkpoint** | a point in conversation to return to | aligns with the durable event-sourced session |
+| **Model Selector** | model picker + thinking-effort picker | cerebellum tuning surface (admin) |
+| **Suggestion** | one-click prompts | onboarding/first-run UX |
+| Stack Trace / Terminal / File Tree / Test Results / Subagent | dev-agent oriented | NOT for the business assistant — excluded (narrow domain, not a coder) |
+
+**What stays (user-mandated)**: the general layout aspect of the chat — the right-side sheet surface in the shell, its placement/width behavior, the Primebrick theming identity. The AI CTA entry point and the sheet mechanics are platform chrome, untouched.
+
+**What dies**: every hand-written message bubble, streaming renderer, input box, tool-call display, citation chip in BOTH the fork (`shell/sheets/panels/AiChatPanel.svelte`) and the shared chrome (`smart-ai/ai-chat-panel.svelte`) — replaced by the AI Elements compositions. The E6 task-0 (standardize the global sheet) is now precisely redefined: **not "port the fork to the old shared chrome" but "both surfaces rebuilt on AI Elements — one chrome, one code path"**. The old shared chrome dies with them: it was hand-written too.
+
+**Merge analysis — what merging means concretely**: AI Elements are presentation patterns reading message-parts; our addition is everything they don't know about: (a) the **confirm/engagement cards wired to the metadata-confirm contract** (F.1) — the Confirmation element is the canvas, our metadata wiring is the content; (b) the **ask_user interactive PrimeField flow** (D5 correction flow — combo-select etc.) rendered as in-chat cards — no upstream pattern covers entity-driven form fields, that's OUR composition built on the same primitives; (c) **navigation/render actions** (AiAction contract) as message actions; (d) **the lavagna render surface** when P4 lands. The composition law: upstream patterns for everything conversational, our compositions only for what is entity-metadata-driven — same primitives, same theme, one library.
+
+**Open verification for the spec phase** (empirical, will be closed in TIC before the P1 spec pins the stream contract): exact message-parts shape of `@ai-sdk/svelte` vs what the engine emits — the spec must pin one dialect, and the AI-SDK-native one is the candidate. To be verified against the pinned AI SDK 7 version in `us-v3/ai`.
 
 ## Part F — ENGINE DESIGN DOCUMENT v0 (draft for user review — nothing ratified yet)
 
