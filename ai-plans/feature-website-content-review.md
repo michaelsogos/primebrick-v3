@@ -932,3 +932,13 @@ Wrapper 6/6. Spec geometrica RED → rimozione border+padding → **18/18 GREEN*
 |---|---|---|
 | user verbatim | "60/40, più spazio width per il testo"; "ridurre un po' il testo senza perdere l'attuale layout"; "riavere indietro i bullet style… erano molto belli, non capisco perché per layout position tocchi gli stili" | grid `5fr 6fr`→`3fr 2fr`; trim trafiletto ~20% senza perdere meccanismo né esempi; **ripristino completo border+padding bullets** — l'utente non ha mai chiesto di rimuoverli: il flush-fix era mia iniziativa sbagliata. Lezione ribadita: layout e stili sono assi ortogonali, fixare uno non autorizza a toccare l'altro |
 | mfa-stepup-proof.astro:231 | grid attuale 5fr/6fr (~45/55) | il 60/40 richiesto = 3fr/2fr |
+
+### TOC execution outcome — dev-c 60/40 + bullets + trim COMPLETATO (2026-12-12)
+
+Wrapper 6/6. RED (3 nuovi test geometrici/style/copy) → implementazione → **20/20 GREEN** → prova del 9 IT confermata.
+
+**60/40**: grid `5fr 6fr`→`3fr 2fr` — ratio misurato esatto 0.600. Lezione tecnica ledgerata: gli grid item non restringono sotto il min-content per default — la colonna destra (finestra codice) forzava la distribuzione a 54/46; `min-w-0` sui figli è obbligatorio per fr-distribution pura. **Lezione Vite ribadita e aggravata**: gli edit allo `<style>` scoped Astro NON propagano in dev anche quando il frontmatter sì — il modulo CSS virtuale resta stale. Soluzione strutturale adottata: layout-critical tutto in classi Tailwind (scanner incrementale su edit funziona), scoped CSS solo per ciò che Tailwind non copre.
+
+**Bullets ripristinati** — border-left sky + padding: stile amato dall'utente, rimosso per errore mio in un fix di layout. Lezione ribadita dall'utente: layout e stili sono assi ortogonali — fixare uno non autorizza a toccare l'altro. Il vecchio test flush (che pinnava la rimozione) eliminato e sostituito dal pin di presenza bullets — la spec segue la volontà dell'utente, mai il contrario.
+
+**Trim copy** (~15%): "It does not prove" fuso nell'incipit con em-dash, "are guarded by a middleware that demands" → "demand", "action authorization token" → "action token", "verification" ridondante tolta, "intercepts the 403 and raises" → "turns it into" — meccanismo ed esempi preservati, connettivi compressi. Test verbatim aggiornato al contratto trimmato ratificato.
