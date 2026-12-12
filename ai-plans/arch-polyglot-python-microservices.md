@@ -794,13 +794,10 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
-### Decisioni aperte per l'utente (evidence-resolvable esaurito)
 
-1. **Ratifica slice WP1.a** come primo passo WS2 — o diverso ordering (es. crypto-first per ragioni di rischio ed25519/base64url che i capitoli divergence flaggano).
-2. **Repo layout**: `primebrick-core-py` come repo indipendente singolo (D3 originale) vs monorepo python che accoglierà anche dal-py/sdk-py — il piano originale dice "repo indipendenti" ma non decide se core/dal/sdk python sono tre repo o uno. Evidenza raccolta: WP1/WP2/WP3 sono tre package con dipendenze sequenziali; il decisionale è DX/versioning, non architettura.
-3. **Versioning/runtime python target** (3.11/3.12/3.13) — incide su contextvars behavior (capitolo divergence) e typing. Non evidence-resolvable senza una scelta di supporto prodotto.
+### 13.1 Decisioni utente ratificate (2026-12-12) + ricerca versioni Python
 
-> **Lifecycle rules**: plans live here; only fully-done plans move to
-> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
-> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
-> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+1. **Ordering slice: ext-json first RATIFICATO** — se emergono pre-vincoli strada facendo si discutono insieme prima di deviare.
+2. **Repo layout: repo separati per package, creati dall'utente su segnalazione agente** — mirror esatto del modello TS: NPM pubblico (census: publishConfig registry.npmjs.org in core/sdk) → PyPI per Python, NuGet per C#. L'agente aiuta nel setup del package artifact repository al momento del primo publish (pattern NPM esistente come modello). Conseguenza: primebrick-core-py / primebrick-dal-py / primebrick-sdk-py = 3 repo separati; il primo serve all'avvio di WP1.a.
+3. **Versione minima Python — ricerca evidence-based (python.org/devguide + endoflife.date, dic 2026)**: supporto security: 3.11→ott-2027, 3.12→ott-2028, 3.13→ott-2029, 3.14 bugfix corrente; 3.9/3.10 EOL. Python 3.x non è semver ma è fortemente backward-compatible entro major; breaking reali = deprecation cycle multi-anno su angoli stdlib — la superficie che usiamo (json int arbitrario, decimal, contextvars stabile da 3.7, hmac/hashlib, asyncio base) è core ultra-stabile. I vincoli veri sono due: (a) le distro — Debian 12 stable=3.11, Ubuntu 24.04 LTS=3.12, Ubuntu 22.04=3.10 EOL non targetizzabile; (b) le dependency (nats.py, cryptography) che droppano versioni vecchie velocemente. **Raccomandazione agente: requires-python >=3.11** — copre Debian 12 stable + tutte le LTS correnti sane, 1 anno abbondante di security support residuo, typing moderno, zero eredità asyncio. Enforcement nel metadata pip; CI matrix testa minima+latest.
+
