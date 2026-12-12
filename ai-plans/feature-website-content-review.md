@@ -855,3 +855,15 @@ Wrapper 6/6. RED (disclaimer assente + facts pins EN/IT) → implementazione →
 | user direction | "scegli" tra le due frasi per il titolo; EFFETTO label via; COME label esteticamente migliore | scelta agente ratificata in ledger: la frase wow vince — "Fresh proof before the point of no return" è l'hook; il nome feature sopravvive nel chrome COME e nei facts. EFFETTO eyebrow rimosso: l'onestà ricreazione resta ENFORCED strutturalmente in spec (zero img, celle DOM) — enforcement over verification, mai label |
 | spec honest-labeling precedente | richiedeva testo "recreated/not a screenshot" nel body | aggiornata: l'onestà è il pin strutturale (già esistente), la label visibile non è più richiesta — direzione utente |
 
+
+### TOC execution outcome — dev-c title/labels refinement COMPLETATO (2026-12-12)
+
+Wrapper 6/6. RED onesto (2 test aggiornati fallivano pre-implementazione) → implementazione → **12/12 GREEN** → prova del 9 visiva confermata.
+
+**Verità empirica sul "bug" gradiente**: non era un bug di rendering — computed style identico alla home. Era un problema di PERCEZIONE: sky-400 (hue 232°) → cyan-400 (hue 211°) sono quasi lo stesso azzurro. Fix: sky→indigo (vocabolario RotatingHeadline/Nav — hue shift forte). Lezione: "non è gradiente" dell'utente era corretto come report esperienziale anche se il CSS era corretto — la prova del 9 misura l'esperienza, non il meccanismo.
+
+**Scelta titolo (delegata all'agente con "scegli!!!!")**: la frase wow vince — "Fresh proof before the point of no return" è il titolo gradiente; il nome feature sopravvive nel chrome COME e nei facts. Razionale ledgerato: per l'effetto WOW l'hook evocativo batte il label descrittivo, e il contesto feature è già evidente dai dialoghi/codice adiacenti.
+
+**COME chip**: eyebrow uppercase plain → pill mono `>_ the HOW — the gate, verbatim` — terminal-flavored, dev-appropriate. **EFFETTO eyebrow**: rimosso — l'onestà ricreazione resta enforced strutturalmente in spec (zero img, celle DOM) — enforcement over verification, mai label decorative.
+
+**⚠️ Incidente di processo ledgered**: cleanup regex `lead:` ha rimosso anche i lead dei facts (8 righe collateral) — la spec facts ha fallito intercettandolo (`5 minutes` pin). Restore chirurgico, 12/12. Lezione ribadita: regex bulk-edit su copy strutturato = rischio collateral; la spec end-user è la rete che paga.
