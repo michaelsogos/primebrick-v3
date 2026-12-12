@@ -190,6 +190,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | P1 RED SPEC written (Part H) — end-user codified before implementation | TIC spec artifact complete | flows H.1 email lookup / H.2 company proxy-path / H.3 zero+multi-result honesty codified as user-visible sequences; golden set G1-G10 measurable incl shootout parity floor + reload-persistence + trace transparency; stream contract pinned to UIMessagePart dialect with data-render/data-navigate custom parts; slices P1.a engine core / P1.b eval harness / P1.c AI-Elements chrome / P1.d wiring+prova-del-9 defined, each executable-RED-first; non-goals explicit (no writes/datasheets/lavagna) | user review of Part H — then TIC closes and first slice awaits PROCEED |
 | 2026-12-12 | Part H user-refinements ratified + deepened (H.8/H.9, golden G11-G13) | binding amendments | collapse rule: open only while latest artifact, uniform across trace family, re-expand ephemeral never persisted; entity PREVIEW card: icon+display_name+ONLY the requested data (brain picks field keys, metadata renders), BOTH detail+filtered-list CTAs (page_route/uuid convention + navigate query params verified); multi-hit candidates adopt same preview rows; G11/G12/G13 measurable added | TIC closed pending final user nod; first slice P1.b harness awaits PROCEED |
 | 2026-12-12 | TIC GAP CENSUS (Part I) — user-challenged completeness pass | 11 facts verified empirically | brain down-but-cached restartable in seconds, CPU-only mistral.rs; MCP inventory 12 tools (6 read-only); ai_assistants ABSENT + system prompt hardcoded in code (legacy sin); seeds: 10 users w/ emails, 35 customers zero rossi — multi-hit fixtures must be harness-seeded; detail pages real /system/settings/users/[uuid]; harness auth precedent exists | 9 open decisions D-A..D-I presented — user decides before any PROCEED |
+| 2026-12-12 | brain probe in-session + question-presentation correction | F12-F14 ledgered; user rebuke absorbed | brain UP and streaming; ANOMALY: config model-name mismatch (legacy would fail today); CRITICAL: installed brain is non-thinking variant — reasoning line has nothing to render; D-B..D-I owned as non-questions per user rebuke | 3 genuine decisions await user: D-A (assistants registry in P1), D-C (crash-resume scope), D-J (thinking-variant brain swap) — properly explained in chat |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
@@ -1331,6 +1332,27 @@ User challenge (binding): *"sei sicuro che non ci sono altre domande? la TOC non
 - **[D-G] golden fixtures** — the harness **seeds its own deterministic records** (a user with a known email; ≥2 customers sharing a surname for the multi-hit flow — "rossi" doesn't exist in dev data, F6). Never dependent on pre-existing dev data. Ratify.
 - **[D-H] P1 brain** — restart the mistral.rs CPU container as-is; the harness measures real tok/s as baseline fact. The L1-WebGPU bomb track is parallel and unchanged. Ratify.
 - **[D-I] language** — the engine answers in the user's `ui_locale`. Pin.
+
+### I.3 — Brain probe evidence (2026-12-12, container restarted in-session)
+
+| # | fact | evidence |
+|---|---|---|
+| F12 | Brain restarted and serving: `bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF` loaded, streaming works | live probe `/v1/models` + streamed chat completion |
+| F13 | **ANOMALY — model-name mismatch**: `ai.config_entries.llm_model = "Qwen3-4B-Instruct-2507"` but the brain rejects it (*"not available. Available models: bartowski/Qwen_Qwen3-4B-Instruct-2507-GGUF. Use 'default'"*) — the legacy service config would fail against this brain today; possibly explains part of the F11 residue. Fix is trivial (config value or `default` alias) but belongs to implementation, honestly ledgered | live probe error verbatim |
+| F14 | **The installed brain does NOT think** — the stream carries ONLY `content` deltas, zero `reasoning_content` separation. Architectural cause: Qwen3-4B-**Instruct**-2507 is the non-thinking variant (thinking trained out of the 2507 instruct line). The spec's visible-thinking line (H.1 step 3) cannot render with this model — there is nothing to show | live stream chunks: every delta is `content`, no reasoning field |
+
+**[D-J] the thinking-variant question (user decision, surfaced by F14)**: a sister variant exists — **Qwen3-4B-Thinking-2507** — same size, same family, thinking-native (reasons first, then answers — exactly what RP-1's "lasciandoli fare il suo thinking" presupposes, and what the cerebellum `enable_thinking` tuning column exists for). Options: **(a)** swap the dev brain to the Thinking variant — compose config change + one-time ~2.5GB download; the spec's reasoning line has real content from day one; **(b)** P1 ships with the reasoning line empty (nothing to show), fills when a thinking brain arrives. *Agent rec: (a) — the visible thinking is not decoration, it is half the wow of the engine and the trace transparency the user ratified; shipping the reasoning line empty means demoing the engine with its most distinctive feature amputated.*
+
+### I.4 — Non-questions owned by the agent (user correction 2026-12-12, binding lesson)
+
+User rebuke: most of D-B..D-I were not real questions — they were obviousness dressed as ratification requests. Owned without further user burden (open to correction, never re-asked):
+- P1 tools = the 6 read-only, `manage_service` never (P1 spec already excludes writes);
+- failure rendering = the ratified Stack Trace pattern, honest prose, nothing swallowed;
+- stop button = yes, cancels the run, partial transcript persists marked interrupted;
+- multi-turn = full history within budget, compaction only when harness-measured;
+- fixtures = harness seeds deterministic records (no alternative exists — zero "rossi" in dev data);
+- language = user's `ui_locale`;
+- brain restart = environment prep, L2, not a design topic — never resurfaced again.
 
 ---
 
