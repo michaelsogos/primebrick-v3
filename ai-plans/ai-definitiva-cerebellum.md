@@ -184,6 +184,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | RP-4 ratified by user | closed | user verdict: assistant_key repeating across cerebellum rows is simply a KEY doing what keys do — normalization 101 — obviously the assistants table exists and cerebellum references it; ai_assistants entity RATIFIED; agent justification style corrected (the repetition is the evidence FOR the table, not a "structural impossibility" — reported plainly) | RP-2 still open — user asked "chi cosa perché il problema", simplest-form re-explanation in chat |
 | 2026-12-12 | RP-2 CLOSED as wrongly-posed + enforcement fabric correction (Part F.1) | binding | user correction: write-safety is not a requirement, it is the ARCH IN ESSERE — verified empirically: RBAC per-token per-call (generic-tools.ts:472), confirm_key metadata-wired + mandatory confirm gate (entity-meta.ts:1089-1091, use-entity-op.svelte.ts:8-16), soft-delete+validateEntity+version+audit (generic-tools.ts:454-484), closed MCP toolset no txt-to-sql; KILLER: ai-action-confirm-dialog.svelte ALREADY implements the assistant-mutation confirm flow | reflex write-gating REJECTED — cerebellum reflexes are not safety components; engine must honor metadata confirms (placement in/out of chat = user decision pending) |
 | 2026-12-12 | E8 P1-substrate census (workflow re-read, TIC empirical closure of P1 integration questions) | 5/6 in essere — 1 anomaly | inference machinery+brain abstraction+SSE exist (llm-provider/composite-route); B3 defect crystallized in ChatBody wire contract; MCP REST transport + NO us-v3→be-v3 server-side MCP precedent (new infra, design pin needed); durable-session substrate exists but modeled for caller-driven loop; AiAction+confirm contract in essere; 🛑 ANOMALY: zero VAT/fiscal fields in entire data model — piva pilot flow not implementable as-is | user decisions pending: confirm placement, vat-field scope; next: P1 RED spec once decisions land |
+| 2026-12-12 | user corrections round 2 + state-of-the-art research (Part G) | binding | MCP correction verified: BE is gateway/proxy, entities auto-discovered from OpenAPI, JWT end-to-end, engine = client of the gateway — no gap; pilot RATIFIED on email case; process RATIFIED: new parallel ORCH, comparison must be OTTIMO E NON MENO, legacy deleted on victory; Part G engineering research ledgered: canonical while-loop-with-tools (Claude Code/OpenAI SDK converged), context engineering (tools=80% of tokens, context rot, compaction ranked), tool design principles, eval-first doctrine, small-model honest literature (fine-tuning is THE enabler, multi-step dependent calls are the bench target), durable execution validated | confirm placement still pending; next: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -676,6 +677,102 @@ Empirical closure of every integration question the P1 spec touches — so TOC i
 **5. The user-facing action contract is IN ESSERE.** `ai-assistant.types.ts:14-52` — `AiAction` = `navigate` (route+query, goto same-tab) | `tool` (MCP call through the meta-driven confirm dialog, with `page_route` for the `_blank` edit-page link). Mutating tools ALWAYS pass through `ai-action-confirm-dialog.svelte` (F.1 receipts). **The engine does not invent navigation, confirmation, or entity-card surfaces — it inherits them.**
 
 **6. 🛑 PILOT-GAP ANOMALY: the piva flow is not implementable as-is.** Census across all us-v3 entities + FE (`grep vat_number|partita_iva|tax_id|fiscal_code|codice_fiscale` — ZERO hits): **no fiscal identifier field exists anywhere in the data model.** `customer_accounts` carries `company_name` + `legal_form` + `country` + address/contact refs — no VAT. The transcript's canonical example "mi cerchi la piva 1234546" (like invoices before it) is aspirational. **User decision required**: (a) the pilot includes adding the fiscal-identifier field(s) to the CRM data model — small migration but PRODUCT scope, or (b) P1 pilot flows bind to what exists (company_name lookup "mi cerchi il cliente Rossi", user email lookup "chi è asdsdf@x.it"), and the vat field arrives with its own governed change. Per D1 the pilot entities were customer/invoice/user — invoice already corrected to non-existent (E3); now the piva field joins the reality correction.
+
+---
+
+### E8.3 — CORRECTION: MCP architecture (user correction 2026-12-12, verified — supersedes the "server-side MCP gap" framing)
+
+User correction: MCP esistono PER GLI AGENTI — esterni (OAuth consent screen funzionante in `be-v3/src/modules/mcp/oauth/`) e per il global assistant fin dalla nascita ("erano nati proprio con quel intento"). La mia osservazione "nessun precedente server-side MCP" era vera in lettera ma **architetturalmente confusa**. Verifica empirica della vera architettura:
+
+1. **BE è il GATEWAY/PROXY MCP, non il proprietario degli strumenti** — `dispatch.ts:5-11` verbatim: *"For module='be': calls the BE service layer directly (in-process). For module='<microservice>': proxies HTTP via the existing `/svc/:serviceCode/...` proxy, forwarding the user's raw access token"*. Client MCP → HTTP SSE verso BE → HTTP normale verso US (dominio applicativo). Esattamente come descritto dall'utente.
+2. **Le entità microservice sono AUTO-DISCOVERED** — `openapi-discovery.ts:1-40`: quando un servizio US viene online, il service-lifecycle subscriber fetch-a la sua OpenAPI spec e registra dinamicamente le entità nel registry MCP. **La superficie MCP È la superficie REST standard `/api/v1/entities/` dell'intera piattaforma** — nessuna doppia manutenzione, nessuna deriva possibile.
+3. **RBAC a due livelli, enforcement al dominio** — `dispatch.ts:38-66`: BE controlla i permessi solo per entità in-process; per le proxy entities *"microservices enforce their own RBAC"* — enforcement al boundary del dominio, JWT propagato end-to-end (`user.raw_access_token` forward, `dispatch.ts:320-321`).
+4. **Conseguenza di design corretta**: il motore è un **CLIENT del gateway MCP** — consumatore first-class di un'infrastruttura nata per gli agenti, non un gap. Il design pin è banale: il motore chiama `POST /api/v1/system/mcp/call` (o il canale MCP) col bearer dell'utente — stesso contratto di qualunque agente esterno. **Non esiste alcuna decisione "fabric-internal vs HTTP": la risposta è il canale esistente, punto.**
+
+### E8.6 — PILOT RATIFIED: email case (user 2026-12-12)
+
+Verifica finale: zero campi VAT/EIN/TAX/fiscal in TUTTE le tabelle (accounts, addresses, ogni entità us-v3 + FE). User decision verbatim: *"ok chissenefrega, facciamo il caso sulle email"*. **Pilot flow P1 vincolante: user lookup by email** ("chi è asdsdf@x.it" → user_profiles) + customer lookup by company_name come secondo caso. Il campo VAT arriva col suo governed change separato, fuori dal pilot.
+
+### E8.7 — PROCESS RATIFIED: parallel ORCH, comparison-driven, winner-takes-all (user 2026-12-12, binding)
+
+Verbatim-derived: **tutto nuovo per l'orchestratore** — gli orchestratori esistenti (composite/guide/regex/json_config) sono SOLO il catalogo di cosa non fare ("utile solo per sapere cosa abbiamo già fatto e che a detta di tutti non è così che si fa"). Il nuovo motore nasce **parallelo**, mai come evoluzione. Comparazione empirica su risultati — deve essere **OTTIMO E NON MENO** del vecchio — e solo allora diventa standard per tutto e **le altre orchestre vengono CANCELLATE (ADDIOS)**. Niente migrazione graduale per compatibilità: la migrazione è la vittoria misurata.
+
+---
+
+## Part G — STATE OF THE ART: how agent engines are built properly (2026-12-12, engineering research — the answer to "non sai come si fa DA DIO")
+
+Canonical sources studied in full: Anthropic *Building effective agents* (the industry landmark, Dec 2024 + 2026 updates), Anthropic *Effective context engineering for AI agents*, Anthropic *Writing effective tools for agents — with agents*, Braintrust *The canonical agent architecture: a while loop with tools* (Aug 2025), arxiv 2512.08769 *Production-grade agentic workflows*, gturitto *Agentic Systems Patterns*, Temporal production-agents analysis, xLAM/Gorilla small-model function-calling literature (ICLR 2025, EASE 2025).
+
+### G.1 — The while-loop-with-tools IS the canonical architecture — industry-converged, not opinion
+
+Braintrust (Aug 2025) verbatim: *"many of the most popular and successful agents, including Claude Code and the OpenAI Agents SDK, share a common, straightforward architecture: a while loop that makes tool calls"*:
+
+```
+while (!done) {
+  const response = await callLLM();
+  messages.push(response);
+  if (response.toolCalls) messages.push(...await Promise.all(response.toolCalls.map(tc => tool(tc.args))));
+  else messages.push(getUserMessage());
+}
+```
+
+*"That's it. The agent is just a system prompt and a handful of well-crafted tools. This pattern wins for the same reason as UNIX pipes and React components: it's simple, composable, flexible enough to handle complexity without becoming complex itself."* Anthropic's taxonomy confirms: **workflows** = predefined code paths (prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer); **agents** = *"LLMs dynamically direct their own processes and tool usage"*. **The verdict on our legacy system is now triple-sourced**: the 4 AIs, the user's eyes, AND the canonical literature — our old system was a rigid workflow cosplaying as an agent: the worst of both worlds. OpenCode's 80-line runLoop is industry-standard shape, period.
+
+**The Bitter Lesson applied to agents** (Braintrust): keep the core to LLM + prompt + tools; *"complexity is absorbed at the edges — tool design and context engineering — while the core stays understandable enough for anyone to modify"*. Sub-agents = a tool call that invokes an independent loop; multi-agents = loops message-passing via tool calls. The pattern scales by composition, not by framework.
+
+### G.2 — Context engineering is THE engineering discipline (not prompt engineering)
+
+Measured facts (Braintrust production data): in a typical agent conversation **tool responses are 67.6% of total tokens, tool definitions 10.7%, the system prompt only 3.4%** — tools are ~80% of what the model sees. Therefore:
+
+- **Tool outputs are prompts** — design them as such. Verbatim guidance: concise language, filtered data, human-readable formatting. BAD: dumping JSON blobs with metadata noise. GOOD (canonical example): `"Found 2 users: 1. John Smith (john@company.com) - Premium subscriber (expired)… Need more details? Use 'get_user_details'."` — **this directly informs our tool-output contract: MCP list/get results must be re-projected into token-efficient prose-ish shapes for the brain, not raw JSON passthrough.**
+- **Context rot is real** (Anthropic): attention budget is finite, transformer attention is n² pairwise — performance degrades as a gradient with length, no cliff. Implication for RP-1's 96k-256k context ambition: large context is NOT free quality — the engineering answer is curating what enters, not maximizing what fits. **The bench must measure quality-vs-context-fill, not just "does it fit".**
+- **System prompt at the right altitude** — neither brittle if-else hardcoding (our legacy regex/json_config disease, now literature-confirmed as a known failure mode) nor vague high-level guidance. Organized sections, minimal-complete information, curated canonical few-shot examples instead of edge-case laundry lists.
+- **Long-horizon techniques, ranked** (Anthropic): (1) **compaction** — summarize-and-reinitiate, with *tool-result clearing* as the safest lightest form ("once a tool has been called deep in the message history, why would the agent need the raw result again?"); (2) **structured note-taking / agentic memory** — notes persisted outside the window, pulled back when needed (Claude-plays-Pokémon evidence: coherent multi-hour strategies impossible in-context alone); (3) **sub-agent architectures** — focused windows returning 1-2k token distillations. Our mapping: session compaction = (1), DataSheets + durable session state = (2) in platform form, (3) deferred — narrow domain rarely justifies it in v1.
+
+### G.3 — Tool design is the highest-leverage engineering surface
+
+Anthropic's *Writing effective tools for agents* + arxiv 2512.08769 production lessons:
+
+- **Tools are a new kind of software**: a contract between deterministic systems and a NON-deterministic consumer. Design for how the agent thinks, not for API completeness.
+- **Choose what NOT to implement** — bloated toolsets covering overlapping functionality are the most common failure mode: *"if a human engineer can't definitively say which tool should be used in a given situation, an AI agent can't be expected to do better."* Validates D2's "pochi strumenti che lo costringono" as literature-canon, not intuition.
+- **Direct function calls over tool calls** (arxiv production evidence): operations needing no language reasoning (timestamps, deterministic transforms, infra ops) belong in the orchestration layer as pure functions — deterministic, cheaper, testable. Tool calls are only for steps where the model's judgment is genuinely needed. **Design consequence: navigate/render/ask_user emission, session persistence, watchdogs — all deterministic engine-layer functions, never model-decided.**
+- **Token-efficiency and error ergonomics**: paginate, truncate meaningfully, return errors the model can act on ("parameter X missing: expected Y" — not stack traces). Track redundant-call metrics to rightsize pagination/limits.
+- **Namespace tools** to define clear functional boundaries.
+
+### G.4 — Evals are the foundation — "you're really building an evaluatable system"
+
+Both Anthropic and Braintrust converge: the agent is built eval-first, not eval-after:
+
+1. End-to-end eval on ambitious single-input tasks FIRST — before any tuning;
+2. Dataset of failure-pattern turns iterated continuously;
+3. Verifiers: exact-match where possible, model-judged where needed, never over-strict on formatting;
+4. Metrics beyond accuracy: total tool calls, token consumption, runtime per call, tool errors — redundant calls reveal consolidation opportunities;
+5. Interleaved thinking/CoT blocks during evals to expose WHY tools get picked or skipped.
+
+**This is the engineering answer to the user's comparison mandate (E8.7)**: the parallel-ORCH shootout is not vibes — it is a golden-set harness with verifiable outcomes per task, run identically against old and new. The harness itself is a P1 deliverable (aligns with D1's honesty-test doctrine and tests-are-deliverables).
+
+### G.5 — Small-model reality: the honest literature for the L1/L2 bet
+
+ICLR 2025 + EASE 2025 function-calling studies, evidence not hope:
+
+- SLMs (≤4B) **improve substantially zero-shot → few-shot → fine-tuned** — fine-tuning is the documented lever that closes most of the gap for narrow function-calling domains. **This is the literature-backed validation of the cerebellum-tuning doctrine**: tuning is not an optimization, it is THE enabler for small brains.
+- The documented failure mode: *"struggle significantly with adhering to the [output format/schema]"* — schema adherence, not intent understanding, is the pain point at small scale. Mitigations in literature: constrained/grammar decoding, few-shot canonical examples, output repair passes. (Note: this justifies format discipline in the harness — and, unlike our legacy misuse, constrained decoding is acceptable as an output-format floor, never as a control-flow mechanism.)
+- **Hard tasks = multi-step dependent calls** (parameters depending on prior call results — exactly our loop shape): small models degrade most there. **The bench MUST measure multi-step dependent-call success on OUR toolset, not single-shot FC accuracy on public benchmarks** — public numbers don't transfer.
+- xLAM-7B-fc/Gorilla evidence: purpose-tuned small models CAN beat general large models on function-calling specifically — but inconsistently across benchmark families. Lesson: the winning configuration is domain-specific, which is why the bench runs on OUR tasks with OUR tools.
+
+### G.6 — Durable execution: the distributed-systems truth
+
+Temporal's production analysis + the Agentic Systems Patterns catalog: agentic systems are distributed systems — they need statefulness, fault tolerance, resumability, and the team *"must be able to explain why the loop stopped"*. The loop controller owns progress/budget/validation/stop-reasons; loop state must persist enough to replay and debug. **Our event-sourced PG session is the in-house incarnation of this canonical requirement** — validated as the right shape, no external workflow engine justified for v1 (Temporal-style orchestration is for multi-day human-in-loop sagas, not interactive chat loops; flagged honestly as the upgrade path IF long-horizon tasks ever demand it).
+
+### G.7 — Design consequences binding for the engine (delta to Part F)
+
+1. **Loop core = while-loop-with-tools, nothing else** — no framework (LangGraph et al. explicitly rejected by canonical sources for our case), no stage machinery. Complexity lives in tools and context curation, never in the loop.
+2. **Tool-output re-projection layer**: MCP results are re-shaped for the brain into token-efficient, prose-ish, detail-on-demand forms (G.2) — a first-class engine component, not a serialization detail. The raw JSON is persisted in the session; the projection is what the brain sees.
+3. **The eval harness is a P1 deliverable** — golden tasks with verifiable outcomes on the real stack, metrics (tool-call counts, tokens, runtime, errors), identical runs old-vs-new ORCH for the E8.7 shootout. Built BEFORE the engine's first tuning iteration.
+4. **Compaction = tool-result clearing first** — the cheapest safest form; full summarization only when sessions actually outgrow the window. Never speculatively.
+5. **Memory = the platform's own doctrine** — structured note-taking maps onto durable session state + DataSheets; no extra memory framework.
+6. **Deterministic operations live in the engine layer** — persistence, navigation/render emission, watchdogs, confirm surfacing: pure functions, tested as such.
+7. **Brain bench measures multi-step dependent-call success on OUR tools** with few-shot and (later) tuning variants — the literature says public FC benchmarks don't answer our question.
 
 ## Part F — ENGINE DESIGN DOCUMENT v0 (draft for user review — nothing ratified yet)
 
