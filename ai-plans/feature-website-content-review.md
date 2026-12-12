@@ -919,3 +919,9 @@ Wrapper 6/6. **17/17 GREEN** incl. regression pin narrow-viewport → prova del 
 | pixel-analysis della screenshot UTENTE (edge-detection empirico) | proof title x=304, para x=303, **facts x=310**, sibling title x=303 — il border-left+padding dei facts indenta il testo di ~7px (≈13-15 reali nello zoom utente) | il disallineamento era nella screenshot utente da sempre — misurato nei suoi pixel, non nei miei probe. Lezione ledgerata: quando l'utente mostra un'evidenza visiva, si misura QUELLA evidenza |
 | standard sorelle (probe) | ogni testo flush al bordo container | facts flush: via border+padding — la struttura resta su contrasto bold-lead/dim-body |
 
+
+### TOC execution outcome — dev-c facts flush COMPLETATO (2026-12-12)
+
+Wrapper 6/6. Spec geometrica RED → rimozione border+padding → **18/18 GREEN** → prova del 9 IT confermata: colonna sinistra = una linea verticale unica, facts flush col paragrafo e col titolo.
+
+**Lezione definitiva ledgerata — la piaga dei round sprecati**: l'utente aveva ragione dal primo messaggio e l'evidenza era NELLA SUA screenshot — ma io misuravo i MIEI probe invece dei SUOI pixel. Metodo corretto ratificato: quando l'utente mostra un'evidenza visiva, la prima azione è edge-detection/misura su QUELLA immagine (canvas probe, 5 minuti) — mai inferenza a occhio, mai probe su condizioni diverse dalle sue. Costo del ritardo: 3 round di fix parziali.
