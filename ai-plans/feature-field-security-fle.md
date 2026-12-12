@@ -836,6 +836,37 @@ Design consequences (ratificabili):
 - verifica passphrase alla cerimonia = intrinseca via AEAD (unwrap sbagliato = integrity failure), zero hash/verifier stored;
 - il FE può mostrare SOLO non-secrets: fingerprint della root, data ultima rotation, stato mesh, esito cerimonie — mai materiale.
 
+### Piece 2 — KEY GRANULARITY + crypto_keys (in analisi — DECISIONE UTENTE PENDENTE)
+
+**Cosa è**: quante DEK esistono sotto la root, per chi sono, e la forma della tabella che le custodisce wrapped. Questo piece decide la granularità dell'oblio: crypto-shredding = distruggere UNA chiave per uccidere tutto ciò che essa cifra — la granularità della chiave DEVE coincidere con la granularità giuridica del soggetto (GDPR: la persona fisica).
+
+**Evidence empirica (receipts verificati in sessione 2026-12-12)**:
+
+| ref | fatto |
+|---|---|
+| `us-v3/crm/src/domain/entities/customer_entity.ts` + `customer_account_entity.ts` + `customer_contact_entity.ts` + `local_address_entity.ts` | census v1 = 13 colonne su 4 tabelle; OGNI tabella pii porta `customer_uuid` FK NOT NULL → `customers.uuid` (customers stessa per display_name). La costellazione intera è ancorata alla radice aggregato |
+| `customer_link_entity.ts` `@Relation` | grafo customer↔customer: la persona fisica è un customer `type=private` collegato alle aziende via edge (employee/consultant/referent) — i dati della persona vivono sotto il SUO customer row, non sotto l'azienda. `customer` ≠ data subject in senso giuridico, ma il modello già separa le persone in rows propri |
+| `crm-customer-model-local-address.md:385-406` | canon: "DEK per data subject (customer_uuid)" — la granularità per-customer era già l'intuizione canonica; l'evidence odierna la conferma strutturale |
+| `sdk/src/crypto/field-crypto.ts` (M1 frozen) | formato `enc:v1:<subject>:<b64>` — subject embedded in chiaro nel ciphertext; `:` vietato nel subject (namespace tipo `customer:<uuid>` romperebbe la grammar — servirebbe separatore non-colon) |
+| `sdk/src/crypto/crypto-keys.ts` (M1 frozen) | `subject_id` TEXT PK (non uuid) — forward-compat subject kinds futuri; wrapped blob self-describing porta la versione/generation (idioma `vault:v4:` — il formato era giusto, è il provider ad essere morto) → nessuna colonna generation necessaria; destroy = NULL wrapped_dek + stamp `destroyed_at` idempotente, la row resta come evidence-of-destruction |
+| `dal-v3/src/repository/repository.ts:3949-4004` | `clone()` = `SELECT *` + copia verbatim colonne (skip key/unique/clone/audit) — un ciphertext copiato verbatim punterebbe al subject del SOURCE: semantica subject violata. Il clone di righe con pii esige una decisione esplicita |
+| grep `merge` in crm src | nessuna feature merge customers esiste — non-problema v1, ledgered |
+
+**Analisi presentata in chat (2026-12-12) — forma delle opzioni**:
+
+- **Per-deployment / per-tabella DEK**: COLLASSA aritmeticamente — shred di un soggetto ucciderebbe i dati di tutti; l'oblio diventerebbe re-encrypt-di-tutto-tranne-il-soggetto su scala intera. Morta, non un'opzione.
+- **Per-riga DEK**: non rompe l'oblio (multi-key destroy in una tx) ma moltiplica rows crypto_keys e unwrap ×N righe senza comprare nulla di giuridico — il blast unit legale è la persona, non la riga. Compra solo isolamento memory-scrape marginale, e le DEK vivono già solo in operation-scope RAM.
+- **Per-customer (aggregate root)**: UNICA forma che mappa il soggetto giuridico 1:1 — copre la costellazione intera perché ogni riga pii porta `customer_uuid`. Una DEK per customer, uno shred per oblio. Con la mesh piece-1 l'unwrap è LOCALE (root in RAM del servizio) — costo per chiave trascurabile, il costo vero scala col volume dati non col numero chiavi.
+- **Edge clone**: (a) re-seal pii sotto il nuovo subject (clone completo, crypto-aware clone path), (b) drop pii nel clone (l'utente re-inserisce — privacy-friendly di default), (c) copia verbatim = VIETATA (sempre, qualunque scelta). Decisione prodotto dell'utente.
+- **Caveat onesto free-text**: un label/contatto dell'azienda può contenere dati di terzi scritti a mano — protetti a rest sotto la chiave dell'azienda ma non raggiunti dall'oblio del terzo. Nessuna tecnologia può impedirlo: è disciplina di data-entry, documentata in user-guide. Direzione sempre over-inclusive, mai under-.
+- **Subject embedded in ciphertext**: zero leak aggiuntivo — la base row è già plaintext col medesimo uuid nel backup BY DESIGN (la pseudonimizzazione è il punto). Compra `[[erased]]` senza lookup + key resolution senza trial. Alternativa blind: non compra nulla, uccide il sentinel.
+- **DEK rotation**: proposta NO v1 — la fine-vita della DEK è la distruzione; rotation vive a livello root (piece 1); NIST key lifecycle soddisfatto per livello. Per-subject rotation futura = pipeline census-driven, non serve progettarla ora.
+- **Costi onesti**: 100k customers → crypto_keys ~15-20MB (irrilevante); boot rebuild costo = volume dati (misurabile M5/M8), non numero chiavi; write pii = 1 unwrap locale per subject per operation (la mesh piece-1 ha azzerato la network call che Vault avrebbe imposto).
+
+**DOC GAP trovato**: l'inventario dei 13 pezzi SUPER TIC è stato ratificato in chat ma MAI scritto nel piano — una sessione vergine non può conoscere i pezzi 3-13. Proposta in chat: ricostruzione draft da ratificare.
+
+**DECISIONI UTENTE: PENDENTI** — D2.1 subject=customers.uuid per-customer (ratifica/rifiuto/alternativa) · D2.2 semantica customer≠persona + caveat free-text (ack) · D2.3 clone policy: re-seal vs drop · D2.4 shape crypto_keys verbatim (ratifica) · D2.5 subject-in-ciphertext (ratifica) · D2.6 no DEK rotation v1 (ratifica) · D2.7 inventario 13 pezzi: ricostruzione agente da ratificare?
+
 ---
 
 ## Part J — SUPER TIC COLD START (sessione vergine: leggi QUESTO per primo, poi il workflow)
@@ -846,7 +877,7 @@ Design consequences (ratificabili):
 
 - **SUPER TIC IN CORSO** — riesame architetturale completo ordinato dall'utente dopo il rigetto della direzione M1-Vault. **Un piece per turno**, protocollo per-pezzo: (1) evidence empirica doc:line → (2) ARCH mostrata/spiegata in profondità, MAI solo tabelle → (3) opzioni con costi onesti → (4) **l'utente decide, mai l'agente** → (5) ledger nel piano + commit + push.
 - **Piece 1 (root of trust/key custody): ✅ RATIFICATO** — la forma finale completa è nella sezione "Piece 1 — RATIFIED (final shape)" di Part I. NON riaprirla, non ri-discuterla, non ri-presentare Vault come opzione. Leggila come contratto.
-- **Piece 2 — PROSSIMO**: granularità chiavi + `crypto_keys` (DEK per-subject? la tabella, ownership schema, shape canonica). Inventario completo dei 13 pezzi in chat-log e nel protocollo di Part I.
+- **Piece 2 — IN ANALISI (decisioni utente pendenti)**: granularità chiavi + `crypto_keys` — evidence + opzioni nella sezione "Piece 2" di Part I, presentate in chat 2026-12-12. ATTENZIONE doc gap ledgered: inventario completo dei 13 pezzi mai scritto nel piano — ricostruzione proposta all'utente (D2.7).
 - **Italiano**, sempre. L'utente vuole capire — spiegazioni profonde stile "cosa/come/perché", non riassunti.
 
 ### Vincoli binding — violarli è catastrofe
