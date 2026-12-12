@@ -37,6 +37,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-sdk/docs/dev-guide/entity-events.mdx:110-115` | semantic events are authored as a subject-keyed source map and emitted through `makeDomainEventEmitter` | census must derive USER_LOCKED from the same source map, not duplicate schema by hand |
 | `primebrick-be-v3/docs/dev-guide/service-registry.mdx:18-21` | `service.register` upserts endpoints into `service_registry` and downstream consumers learn them | proof target is the declaration upserted for code `api`, not merely a helper constant |
 | `primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:104-113` | malformed `endpoints.events` is rejected before reaching `service_registry` | USER_LOCKED census entries must pass the enrollment validator shape exactly |
+| `primebrick-be-v3/docs/ai/db-patches.md:28-54` | shipped patches immutable; SQL only in `db-meta/patches`; patch+signed manifest committed together | config/i18n seeds land as one new signed patch, never manual DB-only writes |
+| `primebrick-dal-v3/docs/dev-guide/migrations.mdx:51-67` | every SQL seed of an audited table must carry matching audit rows; engine/lint enforce it | the patch must seed `system.config_entries` plus `system.config_entries_audit`; translations table audit requirement is verified empirically in the spec |
+| `primebrick-be-v3/docs/dev-guide/translations.mdx:17-25` | `app.*` keys live in `public.translations`; module/system keys stay segregated | USER_LOCKED event labels use `app.events.*` in `public.translations` because the declaration namespace is `app.*` |
+| `primebrick-be-v3/docs/ai/i18n-namespace-segregation.md:18-36` | write boundary enforces namespace/schema ownership | no `app.*` row may be written to `system.translations` or a service schema |
+| user decision 2026-12-12 | product seed `default_language_iso=en-US`, admin-editable; approved exact USER_LOCKED label/description EN+IT copy | spec pins those exact values |
+| user decision 2026-12-12 correction | `default_language_iso` is a **global BE/system config** because it is the fallback for both UI and communications; if it were communication-only it would belong to EmailSender | patch copy must describe UI+communication fallback; ownership stays BE/system, not emailsender |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -53,6 +59,46 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-12 14:00 UTC | platform atomic onset-gate prerequisite | ✅ SDK RED→GREEN | TIC exposed a contract gap: `CachePort` had no atomic `SET NX PX` capability and raw Redis access from auth would violate the port boundary. SDK RED first (`setIfAbsent` missing), then implementation: `CachePort.setIfAbsent(key,value,ttl)` with mandatory positive TTL; spec 34/34 GREEN including live Redis concurrent-writer proof exactly-once; tsc/standards/build clean; cache-layer docs + extraction refreshed | next short turn: BE login-flow integration RED using the governed CachePort primitive |
 | 2026-12-12 14:08 UTC | USER_LOCKED login-failure wiring RED→GREEN | ✅ unit GREEN, live proof pending | RED first: orchestrator absent (4 failing tests). Implemented login-failure orchestration + production wiring in auth service: Casdoor lockout detection, internal user lookup, language chain `ui_locale → default_language_iso → en-US`, Redis atomic onset gate, best-effort non-blocking failure semantics. Spec 8/8 GREEN; BE tsc clean; no standards violations in touched files (repo gate remains red on pre-existing foreign oauth ext-json). Scope boundary: config seed/patch, census registration, live-stack proof still NOT done | next short turn: seed `default_language_iso`, merge USER_LOCKED into service census declaration, then live-stack proof |
 | 2026-12-12 19:10 UTC | USER_LOCKED census registration RED→GREEN + live registry proof | ✅ census visible in live service_registry | RED first: `api-event-emissions.js` module absent. Implemented testable census module, merged `USER_LOCKED_EVENTS_DECL.emits` beside lifecycle wildcards, deduplicated `endpoints.entities`. Spec 3/3 GREEN; BE tsc clean; no standards violations in touched files (repo gate remains red on pre-existing foreign oauth ext-json). Live DB proof: `public.service_registry` row `api` has exactly one `events.api.user_profile.on.locked` emit with `notification`/`lockout` schema and `{entity:user_profile,table:user_profiles}`; entities duplicate-free with `user_profile` once. Initial query anomaly (`is_behind_scaler=true`) was my wrong filter; actual api row is false/empty base_url by design | next short turn: seed `default_language_iso` + event label translations, then trigger/mail chain live proof |
+
+
+---
+
+## 🔄 RESTART BRIEF 2026-12-12 ~20:00 UTC — SESSIONE VERGINE, LEGGI SOLO QUESTO
+
+### Fase corrente: DECISIONI CONTENUTO mail (design chiuso) + slice EmailSender D-C1 + attesa catena eventi
+
+### ✅ CHIUSO — mai ricostruire
+1. **DESIGN MAIL v4 RATIFICATO** (utente "Perfetto!", commit fc9ebfa) — forma finale vincolante:
+   - griglia UNICA fissa 600px: sezioni padding 25px uniformi + `<mj-attributes>` zero padding orizzontali su mj-text/mj-image/mj-divider → logo/banda/shield/testo/footer stessi bordi esatti
+   - banda gradiente REALE prodotto: `linear-gradient(90deg,#fb7185 0%,#dc2626 50%,#fb7185 100%)` (= destructive strip dialog-bordered.svelte:60 rose-400→red-600→rose-400), NO animazione, flat-fallback `background-color=#dc2626` per Outlook; width identica al testo (colonna dentro sezione padding 0 25px, css-class .pb-band + mj-style in mj-head)
+   - shield-lock lucide REALE (2 path + rect x13 y17 w8 h5 rx1 da @lucide/svelte shield-lock.svelte) stroke #dc2626, PNG 2x, flush-left bordo testo, colonna 12%/88%, titolo 20px bold accanto
+   - logo REALE rasterizzato da primebrick-v3-website/public/logo-full-dark.svg (170x32, PNG 3x) — MAI favicon, MAI SVG (Gmail non renderizza SVG)
+   - layout: header logo / content (banda→shield+titolo→corpo) / footer (hr, disclaimer, mailto supporto {{support_email}})
+   - richiede estensione pipeline: mj-head con mj-attributes+mj-style oggi non supportato da composeEmailDocument (compone solo body) — ledgerato come scope implementazione
+2. Catena eventi raw falsificata + pivot evento semantico (ledger sotto, soggetto ratificato `events.api.user_profile.on.locked`, dedupe Redis SET NX PX, lingua ui_locale→default_language_iso→en-US, trigger admin-created run_as author target emailsender.send)
+3. **Lato eventi QUASI COMPLETO nelle sessioni parallele** (verificare nel ledger del piano prima di riprendere): SDK makeDomainEventEmitter schema:3 + deriveModuleEventsDecl ESISTE; SDK CachePort.setIfAbsent ESISTE; BE emission helper + login-failure wiring + census registration RED→GREEN FATTI. Residuo eventi: seed `default_language_iso`+traduzioni label evento come patch firmata, poi prova live catena.
+
+### 📂 Preview infra (temp/mailpreview/ — NON committato, ricostruibile)
+- `render-v4.ts` = il design ratificato come documento MJML precomposto — **è la fonte di verità del design**: copiare la struttura nel template seedato quando si implementa
+- `rasterize.cjs` = pipeline asset PNG (playwright da primebrick-v3-website .pnpm path); `serve.mjs` porta 4187; `templates.json/sections.json` = estratti DB live
+- per ri-rasterizzare: node rasterize.cjs; per preview: bun render-v4.ts && node serve.mjs
+
+### ⏭️ PROSSIMO PASSO ESATTO — decisioni contenuto UNA ALLA VOLTA con l'utente (spiegate bene):
+1. **COPY IT/EN ratifica** — la bozza è nel DB (template user_locked seedato en-US+it-IT), testo esatto visibile in preview v4; chiedere: va bene così o cosa cambi (tono/dettagli/CTA)?
+2. support email reale (oggi placeholder support@primebrick.dev)
+3. hosting asset PNG su primebrick.dev (D-LOGO: script pronto, website auto-deploya)
+4. scope lingue (en+it vs x7)
+5. caso minuti ignoti (parsing Casdoor fallisce → frase col numero sparisce o generica?)
+
+### Slice parallela approvata e mai fatta — D-C1 EmailSender config-injection
+Ratificata: caller vince, config è default. Scope: seed chiave `support_email` in emailsender.config_entries + merge dispatch-time `{...config_defaults,...request.variables}` in email-service.ts. Disgiunta da eventi. Fare con wrapper completo (RED end-user: mail senza support_email in variables esce col mailto config nel footer; con support_email caller usa quella).
+
+### Trappole attive
+- MAI implementare codice catena eventi qui senza leggere il ledger aggiornato — sessioni parallele avanzano il piano; verificare sempre cosa è già fatto
+- dirty foreign files mai stageare; commit path-scoped + trailer modello Devin
+- piano editato solo con file tools; spec RED prima di implementare; prova del 9 end-user
+- coordinamento: live proof lockout e batch E2E auth condividono rate-limit IP bucket — mai in concorrenza (ledger refactor-e2e plan)
+
 
 ## Status: ⚪ TODO — Plan date: 2026-12-10 UTC
 
