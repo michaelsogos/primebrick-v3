@@ -876,3 +876,11 @@ Wrapper 6/6. RED onesto (2 test aggiornati fallivano pre-implementazione) → im
 | `dev-variant-shell.astro:107,123,150` | ogni sezione è `<section class="px-6 ...">` + `mx-auto max-w-5xl`; lo `<slot/>` è bare — la mia sezione eredita full-width | mismatch width confermato strutturalmente: fix = stessa scafatura px-6 + max-w-5xl dentro il componente |
 | user direction | caption "serve?"; troppi commenti; width non rispecchia | spec RED: width geometrica identica alle altre sezioni (bounding-box), caption assente, zero commenti `//` nel pre, wiring verbatim reale |
 
+
+### TOC execution outcome — dev-c declutter + width parity COMPLETATO (2026-12-12)
+
+Wrapper 6/6. RED (2 nuovi test) → implementazione → **14/14 GREEN** → prova del 9 visiva confermata.
+
+**Declutter COME (user: "serve? troppi commenti")**: il wiring REALE verbatim (`hooks.actionMiddlewares.delete` da `organizations.router.ts:97-101`) è più forte dello pseudo-snippet con commenti inventati — la gate è **dichiarativa nella route table**, non un check manuale in un controller. Zero commenti nel pre (spec-pinnato: count `//` = 0), caption uccisa — file:line completo vive nel chrome title (verificabilità preservata, mai decorativa), lo scope multi-risorsa era già nel trafiletto. Lezione: quando il vero è leggibile, il vero vince sempre sullo pseudo-commentato.
+
+**Width parity**: causa strutturale — `<slot/>` bare nella shell, ogni sezione sibling ha `px-6` + `mx-auto max-w-5xl` propri. Fix nel componente con la stessa scafatura. Spec geometrica end-user: left edge + width del titolo proof identici (±3px) al titolo "What changes for you" — l'allineamento è contratto eseguibile, mai impressione.
