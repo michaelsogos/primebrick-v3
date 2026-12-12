@@ -50,6 +50,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-be-v3/docs/ai/db-patches.md:28-32,65-70` | never edit a shipped patch — corrections ship as new patches; retiring rows = hard DELETE, never soft-delete | BE corrective patch hard-deletes the mistaken config row + its audit twin + the 14 localization translation rows; event translations stay (correct regardless) |
 | user decision 2026-12-12 v4 copy | the v4 preview was ratified as "perfetto"; that ratification includes the visible IT/EN copy, not only layout | copy mail IT/EN is closed — never re-ask it; residual content decisions start after it |
 | local session history `rust-club` nodes 2285/2288, verified in this session | the uncommitted correction was written through `edit` by the prior Devin session being resumed | treat the dirty plan diff as own continuation, not dirty foreign |
+| `primebrick-us-v3/docs/dev-guide/email-authoring.mdx:36-43` | interpolation happens before MJML compilation and language fallback is part of the render contract | D-C1 must merge support variables before interpolation/rendering, never by post-processing HTML |
+| `primebrick-us-v3/docs/dev-guide/email-authoring.mdx:70-77` | every transactional mail carries the shared footer with pseudonymous support mailto; variables are the interpolation vocabulary | `support_email` is render data needed by that footer; config supplies only the default, caller data wins |
+| `primebrick-us-v3/docs/dev-guide/conventions.mdx:156-163` | no fake string-literal defaults for configuration data; missing means undefined | D-C1 may merge a real DB config value, never hardcode `support@…` in service code |
+| `primebrick-us-v3/docs/ai/db-patches.md:28-48` | shipped patches immutable; new seed ships as a new signed patch committed with manifest | `support_email=about@primebrick.dev` lands only through a new signed EmailSender patch |
+| `primebrick-us-v3/docs/ai/copy-tone-of-voice.md:14-30` | admin-facing copy must explain user benefit in natural language, not storage mechanics | support-email config translations are benefit-first and localized x7 |
+| `primebrick-us-v3/docs/ai/commit-verification.md:12-27` | typecheck alone is not verification; runtime proof and plan update before commit are mandatory | D-C1 closes only after integration GREEN plus live end-user proof of rendered mailto behavior |
+| user decision 2026-12-12 support email | real support address is `about@primebrick.dev` | seed value for `support_email`; no placeholder remains |
+| `primebrick-workspace/ai-plans/feature-user-locked-event-transactional-email.md:106-107` | D-C1 ratified: caller wins, config is default; end-user RED is footer mailto without/with caller `support_email` | exact scope of this turn |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |

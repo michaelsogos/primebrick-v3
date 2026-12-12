@@ -15,3 +15,4 @@ packages:
   - "../primebrick-v3-ui"
   - "../primebrick-v3-docs"
   - "../primebrick-v3-fabric-spec"
+  - "../primebrick-v3-core-py"

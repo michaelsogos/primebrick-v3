@@ -861,6 +861,27 @@ Wrapper completo su branch feature/governance-bootstrap, merge  su develop, audi
 
 commit piano → branch feature/governance-bootstrap su develop nel repo py → RED spec + baseline misurata → implementazione → GREEN in sessione → prova del 9 (audit gitflow + albero repo) → ledger + finish + push.
 
+### 13.4 WP1.a execution receipts — TIC esecutiva (2026-12-13)
+
+Evidence raccolta pre-implementazione (doc:file), design §13.2 confermato transcription-ready:
+
+**Contratto (spec/ext-json.md, golden/ext-json/vectors.json — 20 ser + 15 des + 10 neg):**
+
+- SCOPERTA ARCHITETTURALE MAGGIORE: **tutti** i 10 errori negativi portano il marker `ext-json:` con tassonomia propria completa — NON solo duplicate-key come la lettura superficiale di §6.2 suggeriva. Tassonomia contrattuale: `duplicate key "K" @N` · `mismatched closing bracket or trailing comma...` (golden troncato) · `unterminated string @N` · `unclosed or truncated input @N` · `expected key string @N` · `invalid literal <tok> @N`. Conseguenza: il port NON può wrappare `json.loads` — richiede un **parser strict recursive-descent completo** che reimplementa la tassonomia. È esattamente ciò che il capitolo integers-and-bigint ordinava ("implement the lexical discrimination itself") ma vale per tutta la validazione.
+- Posizioni `@N` reverse-engineered dai golden (contrattuali solo ai punti catturati — spec §6.2): duplicate-key → indice primo char del VALORE dopo i due punti della chiave duplicata (`{"a":1,"a":2}`→@11, nested→@16, confermato 2/2); unterminated-string → indice del quote di apertura (@5); unclosed/truncated → posizione di fine input raggiunta (@5 per `{"a":`, @0 per vuoto); expected-key-string → indice del char offendente (@1 il `'`); invalid-literal → posizione dopo la fine della scansione del token (`01`→@7, `undefined`→@14).
+- ser float: 1.5→`1.5`, -0.25→`-0.25` — shortest-repr, python repr coincide. Numeri interi number-typed → token intero `42`. Unicode raw (`città € ✓` mai escaped); escape standard control chars.
+- RFC7807 evidenza empirica: `des/rfc7807-status-stays-number` expect `{"k":"number","v":400}` dentro shape type+title+detail stringhe; `des/status-elsewhere-stays-bigint` expect bigint fuori shape. Distinzione number/bigint wire-invisibile per interi — conta SOLO nel boundary testee (describe).
+- DECISIONE DI DESIGN PY (evidence-resolved, non domanda): python non ha distinzione number|bigint nel type system — int È arbitrary precision. Il tipo number-typed integer esiste solo per osservabilità contrattuale RFC7807 → materializzazione come sottoclasse int marker privata: DX pythonica (si comporta da int in tutto), isinstance-distinguibile dal testee per emettere il descriptor number. Tutti gli altri interi → int piano. Ser direction: integral float → token intero (spec §5.3), quindi nessun tipo speciale necessario.
+
+**Meccanica harness (harness/run.ts, harness/testees/ts/ext-json-testee.ts, tools/build-compliance.ts):**
+
+- runner spawn HARDCODED `spawn("bun",[testeeFile])` (run.ts:54) — estensione additiva necessaria: testee `.py` → spawn `python`. Piccola, onesta, non rompe i testee TS.
+- TS testee importa il reference codec DIRETTAMENTE da sorgente sibling (`../../../../primebrick-v3-core/src/ext-json.ts`) — il testee py mirror-a: `sys.path` insert di `../primebrick-v3-core-py/src`, mai copia. Dottrina "implementation is the input, never a copy".
+- confronto runner: ser byte-equality wire; des deepEqual descriptor order-sensitive; neg substring-match dal marker `ext-json:` in poi — prefissi engine irrilevanti, quindi il testee py può riportare str(exception) piano.
+- build-compliance orchestra solo testee TS oggi — la colonna py si riempie con esecuzione reale a GREEN raggiunto (prova del 9 di questa slice).
+
+**Pre-vincoli §13.2-punto-4 tutti chiusi**: python 3.14.11 operativo; repo py governed; spawn pattern compreso; pyproject fixed-version design pronto (zero dipendenze runtime per ext-json — stdlib puro, nessun pin necessario in questa slice).
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
