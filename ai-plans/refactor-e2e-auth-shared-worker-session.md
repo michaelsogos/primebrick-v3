@@ -50,6 +50,23 @@
 
 **Ratifica utente (2026-12-12 14:35)**: le sessioni parallele `user-locked`/`dev-c`/`cerebellum` sono **intenzionali e in uso attivo** — 4.1 chiusa come NON-anomalia. Restano due vincoli di coordinamento, non stop: (1) la live proof `user-locked` (failed logins → lockout) e il batch/triage E2E auth condividono il login path e l'IP bucket rate-limit (`50/300s`, penalty escalation già ledgerata) → **mai eseguire in concorrenza, sequenziare**; (2) la questione 4.2 (rehome BE governed su `:3001`) resta APERTA — il BE untracked è in uso attivo dalle sessioni parallele e un kill+restart governed lo interromperebbe per alcuni secondi. Decisione utente pendente.
 
+### TIC triage 6 failure — classificazione forense (2026-12-12 15:00, read-only, zero traffico live)
+
+Nessun failure è causato dal refactor auth — il refactor è **scagionato**. Tre bucket distinti:
+
+| failure | verdetto | evidenza file:line / empirica | fix direction |
+|---|---|---|---|
+| jobs-pages:321 strict-mode `entity-form-field-run_as` ×2 | **product regression reale** da FE `3600edb2` (Dec 10) — pre-esistente al refactor | wrapper `EntityFormSurface.svelte:838` + controllo badge `FormFieldDispatcher.svelte:1375` portano lo stesso testid; `run_as` è l'unico badge tra i 7 campi; spec editorial immune perché usa locator concatenati (combobox interno risolve 1 solo elemento) | rinominare testid controllo in `entity-form-control-${key}` — la eye-CTA deriva `{testid}-toggle-disabled` (combo-select.svelte:1127) e lo spec editorial matcha per suffisso, quindi zero rotture; RED già esistente = jobs-pages:321 stessa |
+| jobs-pages:362 deep-equality meta contract | **spec stale** — vocabolario error_code cresciuto 9→14 intenzionalmente in us-v3 `1b47ce0` (Dec 8, failure-budget/FLE era) | statico: `job.meta.ts` ha 14 codici (5 extra: AUTH_USER_CONTEXT_MISSING + 4 MESSAGE_*), la spec pinna i 9 di `b9263995` (Nov 17); job-handler pid 64692 (Dec 9 22:31) più nuovo del file → serve meta corrente | aggiornare il set atteso nella spec a 14 — i codici nuovi sono deliberati (piano FLE); richiede ratifica utente perché è un contract-update |
+| jobs-pages:1198 orphan-row | **spec premise uccisa deliberatamente** dalla dottrina row 19 (us-v3 `2be2f5d`, Dec 9) | DB probe live: trigger fixture `e2e-gate-1793665359607` esiste soft-deleted ma `schedule_uuid null` — tutte le righe orphan hard-deleted dal reconcile (`deadUuidsAmong` = soft-deleted-or-missing, drop incondizionato any-status, boot + ogni 300s) | il contratto "identity sopravvive" resta valido per job_run (audit) ma NON per schedule operativi — droppare o invertire il test (pinnare la nuova dottrina: dead-owner rows non servite). Decisione utente |
+| jobs-pages:916 app-launcher | **indeterminato — serve repro live** | launcher deriva module home via `defaultVisibleLeaf` sul cascade tree (`SidebarAppLauncher.svelte:353-377`); nav-virtual-groups è sospetto ma non provato; possibile anche load-flake | repro live a finestra libera |
+| entity-events keyboard.press context-closed | **flake da carico candidato** | popup Escape race sotto 4-worker + vite cold-compile; fallisce solo in batch, stesso pattern delle altre flake | re-run standalone di conferma; fix vero = mitigazione cold-compile (coda item 2) |
+| run-as-editorial reason-hint | **flake** — passata run 2 e standalone 5/5 post-batch | stessa ipotesi di carico; translations e reason wiring esistono (spec verde standalone) | come sopra |
+
+**Correzione metodologica ledgerata**: il piano suggeriva "git stash test" per pre-esistenza — la doc e2e-browser-session.md:173-186 lo vieta (Vite serve il working tree). La classificazione pre-esistente/regressione è stata fatta per git archaeology + evidence statiche, non stash.
+
+**Decisioni utente pendenti prima di TOC**: (D-321) approvare direzione fix testid controllo; (D-362) ratificare contract-update error enum 9→14; (D-1198) droppare vs invertire il test orphan; (916) repro live quando user-locked libera il login path.
+
 ### Trappole nuove ledgerate (non rifare)
 
 - **MAI `TEST_WORKER_INDEX` come chiave risorse per-slot** — è per-processo, non per-slot. Chiave stabile = `TEST_PARALLEL_INDEX`.
