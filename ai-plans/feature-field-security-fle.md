@@ -699,3 +699,14 @@ Protocollo ratificato dall'utente: un piece per turno — evidence empirica (doc
 **Perché la domanda è dell'utente**: il tradeoff è prodotto/mercato, non tecnica — "quanta compliance-operations vendiamo di default vs quanta semplicità self-hosted". Nota onesta: rispetto allo status quo fabric (part_A hardcoded) anche 1A è un MIGLIORAMENTO di custodia — la root diventa per-deployment e mai committata.
 
 **DECISIONE UTENTE: PENDENTE** — 1A / 1B / 1C / altra.
+
+### Piece 1 — USER CORRECTIONS (binding) + direction under evaluation
+
+Binding corrections (2026-12-12, user verbatim-driven):
+- **1B Vault/external-KMS = OFF THE TABLE permanently** — never re-present it as an option.
+- **env provisioning FORBIDDEN** for key material — env-policy binding, no exceptions to propose.
+- Terminology: **end-user**, mai "clienti Primebrick" (quelli sono entity CRM).
+- `MESSAGE_KEY_PART_A` hardcoded = **quality defect, not pattern** — the same custody piece must fix the fabric too.
+- User proposal under evaluation: root **auto-generated una tantum at first boot** (NOT per-restart — regeneration would self-shred all ciphertext), stored in a **file outside PG** (volume-mounted in docker), rotatable + replaceable (BYOK per policy aziendale) by end-user admin via FE write-only surface; per-module keys live in PG **only wrapped** — never unwrapped (circularity arithmetic: key-in-PG + ciphertext-in-PG = backup self-decrypts). Honest caveat: protects PG-dump/backup theft, NOT whole-host/VM-snapshot capture — no in-machine design can; end-user admin accepting this is a documented posture. Multi-instance: shared volume or distribution design TBD.
+
+**DECISIONE UTENTE: in corso — user evaluating file-based root custody, open to alternatives.**
