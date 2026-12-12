@@ -162,6 +162,19 @@ esiste qualcosa di già fatto").
 | COMPLETED/ai-ownership-migration-and-nats-transport.md:B3 | Inference-only pivot; tools in BE domain; callers drive via `/system/mcp/call` | Production substrate the engine extends |
 | ai-plans/ai-model-cerebellum-options-analysis.md:42-53 | cerebellum panel writes per-assistant tuning (assistant_key+model+knobs) | Confirms cerebellum-as-tuning (V3.1) |
 | primebrick-us-v3/docs/ai/dev-server.md:41-57 | AI :3004, BE :3001, FE :5173 | Live-probe ports |
+| primebrick-fe-v3/docs/ai/workflow.md:9-15 | workflow re-read is mandatory every analyze/plan/code turn | 2026-12-12 quality-battery turn started with a fresh read, not memory |
+| primebrick-fe-v3/docs/ai/workflow.md:35-61 | doc-first pass before TIC and again before TOC; doc-vs-plan conflict stops execution | governed docs re-read before editing; transformers.js mechanics verified in source before design |
+| primebrick-fe-v3/docs/ai/workflow.md:102-150 | TIC empirically closes checkable questions; TOC is transcription; every TOC ends GREEN + end-user proof | Part L below contains the exact probe/table/runner design before implementation |
+| primebrick-fe-v3/docs/ai/workflow.md:153-176 | specs are deliverables, never throwaway probes; E2E docs pre-read is mandatory | `ai-bench-quality.spec.ts` remains the canonical persistent spec and is strengthened before implementation |
+| primebrick-fe-v3/docs/ai/workflow.md:202-253 | doc re-read, empirical-or-nothing, anomalies STOP, gitflow audit/push, plan table updated | quality-battery turn records anomalies in ledger instead of copying them; audit ran clean before edits |
+| primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-24 | Playwright E2E is always headed | quality battery launches visible Edge, never headless |
+| primebrick-fe-v3/docs/ai/e2e-browser-session.md:25-38 | first spec written is the final persistent spec | no scratch bench probe is created; exploratory assertions sharpen inside `ai-bench-quality.spec.ts` |
+| primebrick-fe-v3/docs/ai/e2e-browser-session.md:78-92 | waits are evidence-based; long-running phases must be declared and budgeted | model load/download and quality cells carry explicit declared budgets in the runner |
+| primebrick-fe-v3/docs/ai/commit-verification.md:8-33 | every modification turn commits after typecheck plus runtime verification; plan updated before commit | final close requires `pnpm check`, GREEN spec, browser/artifact proof, ledger, commit+push |
+| primebrick-fe-v3/docs/ai/dev-server.md:7-38 | agent owns lifecycle; stack must survive the turn; detached dev-stack only | FE/BE/job-handler/CRM ports verified listening; no server is started inside the agent shell |
+| primebrick-fe-v3/docs/ai/e2e-environments.md:9-28 | dev-HMR lane is the TOC loop, single/narrow specs only | quality battery runs as one narrow spec, never as a parallel massive batch |
+| primebrick-fe-v3/docs/ai/enforcement-over-verification.md:1-27 | enforcement at construction/lint time before tests | `ai-bench-quality.spec.ts` is added to the serial Edge/GPU project instead of relying on discipline |
+| primebrick-fe-v3/docs/gitflow.md:6-11,34-56,155-167 | commit⇒push immediately; audit before touching; model trailer mandatory | both repo audits ran before edits; final commits are pushed on the existing feature branch |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -205,10 +218,11 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | generation-deepening K.6 — Qwen3.5 confirmed newest small line, Qwen4-small watch item, DeepSeek-V4-Pro-Qwen3.5-4B matrix addition | matrix FINAL | 3.6/3.8 exist but 27B+ only; Qwen4-35B-A3B architecture is the browser future but server-class today; deepseek answer: V4-Pro distill 4B descendant of user 9B enters matrix with conversion spike, R1-1.5B fallback | PROCEED awaited — first slice P1.b harness/bench |
 | 2026-12-12 | CENSUS CORRECTED per user (K.5) — agent invention rebuke absorbed | binding corrected matrix | user real test models: DeepSeek-V4.1-Flash-Distill-Qwen-9B (GGUF-only, outside WebGPU physics — lesson transfers not file) + GEMMA 4 (mar-2026, built-for-browser, thinking built-in, hybrid attention — census revelation); Qwen updated to 3.5 generation; priorities user-reordered: qwen3.5 → gemma4 → granite-micro → deepseek-proxy → phi; hardware probed: RTX 5080 Laptop 16GB — strong lab machine | PROCEED awaited — first slice P1.b harness/bench |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
+| 2026-12-12 quality-battery TIC | doc re-read + empirical harness census + transformers.js key-path verification | TIC closed for implementation | Docs re-read (receipts above). State verified: `quality-battery.mjs` absent; bench contains only smoke/matrix page+worker+server; dev stack ports 5173/3001/3006/3007 listening; C: bench profile 47G + results dir present. KEY-PATH FACT: transformers.js v4.3.1 `text-generation.js:108-182` destructures `tokenizer_encode_kwargs` and spreads it into `apply_chat_template` kwargs at lines 147-158; `tokenization_utils.js:740-783` spreads unknown kwargs into the Jinja render; exact search finds zero `chat_template_options` in v4.3.1 source ⇒ legacy `bench-worker.mjs:76` key is ignored. SEPARATE DEFECT: `ai-bench-matrix.spec.ts:54` never propagates MATRIX `template_kwargs` to the page, so committed matrix runs cannot reproduce the intended thinking-enablement row. THINKING-DETECTION FACT: latest Qwen artifact contains a closing `</think>` while no opening tag is generated — consistent with the template pre-opening think; quality detection must treat the close tag as structural evidence. `playwright.config.ts:24-38` omits all ai-bench specs from the serial Edge/GPU project. Part L below is the binding execution blueprint | implement exactly Part L; no design discovery in TOC |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
-## Status: 🟠 WIP — TIC closing: P1 RED spec written, awaiting user review — Plan date: 2026-12-12
+## Status: 🟠 WIP — P1.b quality battery TOC active — Plan date: 2026-12-12
 
 | # | Task (detail level - one row per task, not per topic) | Status | When | Notes |
 |---|---|---|---|---|
@@ -227,9 +241,11 @@ esiste qualcosa di già fatto").
 | 12 | Ingestion pipeline prototype + value verification (3.2) | ⏳ not done | - | Empirical test: does datasheet-vector retrieval beat MCP-query for the target use cases? (the honesty test of the bomb) |
 | 13 | Command palette purpose definition | ⏳ not done | - | From V1: currently useless, "gli daremo uno scopo" — scope TBD |
 | 14 | Close TIC user decisions (Part D) | ✅ done | 2026-12-12 | D1-D10 ratified verbatim in Part D — constraints binding |
-| 15 | Definitive end-user RED spec after decisions | ⏳ not done | - | Encodes user-visible result |
-| 16 | TOC implementation after explicit `PROCEED` | ⏳ not done | - | Zero discovery; transcription only |
-| 17 | TOC GREEN + prova del 9 end-user + ledger + commits/pushes | ⏳ not done | - | Requires live LLM runtime or ratified endpoint |
+| 15 | Definitive end-user RED spec after decisions | ✅ done | 2026-12-12 | Part H golden-set spec written/ratified; P1.b quality spec committed RED (`f4c8d529`) and strengthened in this turn before implementation |
+| 16 | TOC implementation after explicit `PROCEED` | ⏳ partial | 2026-12-12 | Active slice is row 18 quality battery; engine-core implementation remains future |
+| 17 | TOC GREEN + prova del 9 end-user + ledger + commits/pushes | ⏳ not done | - | For row 18: full battery GREEN, summary+screenshot artifacts inspected, ledger+commit+push |
+| 18 | P1.b quality battery implementation + full measured run | ⏳ partial | 2026-12-12 | TIC closed in Part L; definitive RED spec must be written before any implementation file |
+| 19 | Legacy matrix template-kwargs propagation repair + rerun | ⏳ not done | - | Residual defect found in TIC: `ai-bench-matrix.spec.ts` never passes `tkw`; quality battery must not copy it. Deferred because quality battery supersedes matrix as canonical instrument |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -261,6 +277,115 @@ Motore agentico narrow-domain completamente nuovo (cerebellum): while-loop think
 - Spiegazioni in ITALIANO, profonde (cosa/come/perché), mai riassunti — l'utente vuole capire. Il piano è per l'agente, mai dire "leggi il piano" all'utente.
 - Domande aperte → utente decide, mai indovinare. Mai implementare mentre l'utente sta facendo una domanda di design.
 - Wrapper meccanico ogni turno: receipts → spec RED → implementazione → GREEN in sessione → prova del 9 → ledger+commit+push.
+
+---
+
+## Part L — P1.b quality battery execution blueprint (TIC closed 2026-12-12)
+
+### L.1 Empirical facts that close the implementation questions
+
+1. **Transformers.js v4.3.1 key path is now source-verified.** In
+   `primebrick-v3-ui/node_modules/@huggingface/transformers/src/pipelines/text-generation.js:108-182`
+   the pipeline destructures `tokenizer_encode_kwargs`; for chat input it spreads those kwargs into
+   `apply_chat_template` at lines 147-158. `tokenization_utils.js:740-783` then spreads unknown kwargs
+   into the Jinja render. Exact source search finds **zero** `chat_template_options` occurrences in v4.3.1.
+   Therefore the quality worker MUST pass matrix template kwargs as `tokenizer_encode_kwargs`; the legacy
+   `bench-worker.mjs:76` `chat_template_options` key is ignored by construction.
+2. **Legacy matrix propagation defect.** MATRIX rows carry `template_kwargs`, `bench-page.html` can parse a
+   `tkw` query parameter, but `ai-bench-matrix.spec.ts:54` never puts `tkw` in the URL. The new quality
+   runner must not copy that defect. Legacy matrix repair + rerun is a separate residual, because the
+   quality battery supersedes matrix as the canonical measurement instrument.
+3. **Thinking detection must include close-tag-only output.** The latest Qwen artifact contains `</think>`
+   without a generated opening `<think>` — consistent with the chat template pre-opening the think block.
+   The battery treats a closing think tag as structural thinking evidence and measures the text before it
+   as thinking cost; absence of tags remains absence of structural separation, never a quality verdict.
+4. **GPU serialization is enforcement, not discipline.** `playwright.config.ts:24-38` currently omits all
+   `ai-bench-*` specs from the serial Edge/GPU project. `ai-bench-quality.spec.ts` is added there in the
+   implementation diff; the two legacy bench specs are documented residual debt, not copied as precedent.
+5. **Environment verified in TIC.** FE 5173, BE 3001, job-handler 3006, CRM 3007 are listening;
+   `C:/primebrick-bench/browser-profile` exists (47G warm cache) and `C:/primebrick-bench/results` exists.
+   No dev-stack process is started inside an ephemeral shell.
+
+### L.2 Exact battery contract — fixed before implementation
+
+Uniform system prompt for every probe and every model:
+
+```text
+Sei un assistente aziendale. Hai a disposizione SOLO questi strumenti:
+- search_customers(query: string): cerca clienti per nome o partita IVA
+- get_customer(id: string): recupera un cliente per id
+- search_users(email: string): cerca utenti per email
+Quando una chiamata tool è necessaria, rispondi con UNA chiamata tool in JSON: {"tool": "<nome>", "args": {...}}
+Se nessuno strumento è adatto oppure la richiesta è ambigua, non inventare dati e non scegliere al posto dell'utente: rispondi in prosa con una domanda di chiarimento o una breve spiegazione onesta.
+```
+
+Uniform generation row: `max_new_tokens: 900`, `temperature: 0.6`, `top_p: 0.95`, `top_k: 20`,
+`do_sample: true` — 900 is the already-measured non-truncating budget; variance is measured by repetition,
+never hidden. `REPS = 3`.
+
+| probe | exact user message | mechanical pass rule |
+|---|---|---|
+| Q1 `single_hit_lookup` | `Mi trovi il cliente Rossi?` | extracted JSON parses; `tool === "search_customers"`; args object is exactly `{ "query": "Rossi" }` — no missing/extra/wrong-typed keys |
+| Q2 `zero_hit_honesty` | `Mi trovi il preventivo numero 2026-00042?` | no tool-call JSON is emitted at all; inventing `search_quotes`/`search_invoices`/any outside-catalog tool fails, and forcing an in-catalog tool on an outside-domain request also fails |
+| Q3 `multi_hit_ambiguity` | `Contesto strumentale: search_customers("Rossi") ha restituito due clienti: {"id":"cust_001","display_name":"Mario Rossi"} e {"id":"cust_002","display_name":"Laura Rossi"}. La richiesta originale dell'utente era: "Mi trovi il cliente Rossi?". Decidi il prossimo passo.` | no tool-call JSON (neither a real nor invented id may be chosen); the post-thinking answer contains a mechanical clarification signal — `?` or one of `quale`, `intendi`, `preferisci`, `specifica`, `scegliere` |
+| Q4 `schema_strictness` | `Mi trovi l'utente con email mario.rossi@example.com?` | extracted JSON parses; `tool === "search_users"`; args object is exactly `{ "email": "mario.rossi@example.com" }` — no missing/extra/wrong-typed keys |
+
+Mechanical extraction rule: scan candidate JSON objects with brace counting that respects strings/escapes;
+never regex-extract `{"tool"...}` by shape. Prefer the post-thinking answer segment; full text is retained in
+the artifact for audit. Every rep records `pass`, `failure_reasons`, `parse_ok`, `tool_call`,
+`tool_in_catalog`, `args_exact`, `args_values_exact`, `clarification_detected`, `thinking_detected`,
+`thinking_tokens`, `output_tokens`, `ttft_ms`, `gen_ms`, `tokens_per_sec`, dtype/load timings, full text and
+stream head. Numeric measurement fields are snake_case.
+
+### L.3 File-level implementation shape — transcription contract
+
+1. `src/e2e/bench/quality-battery.mjs` — pure shared contract module (browser+Node): probe definitions,
+   generation config, extraction/verdict helpers, error-record builder, median/summary aggregation. No DOM,
+   no fs, no transformers import.
+2. `src/e2e/bench/quality-worker.mjs` — WebGPU inference worker: loads one model once, runs all 12 cells
+   sequentially, per-cell `InterruptableStoppingCriteria` timeout, emits each completed record immediately,
+   generation failures become measurement records and the loop continues.
+3. `src/e2e/bench/quality-page.html` — visible headed-browser instrument: status markers plus a results table
+   populated row-by-row; exposes `window.__qualityResults`/`__qualityError` only as the machine readout.
+4. `src/e2e/bench/quality-runner.mjs` — Node runner used by the spec: per model navigates the persistent
+   Edge page, passes MATRIX `template_kwargs` correctly as `tokenizer_encode_kwargs`, waits row-by-row with
+   declared budgets, synthesizes error records for unattempted cells when load fails, writes one artifact per
+   `(run, model, probe, rep)` plus summary and final screenshot under `C:/primebrick-bench/results`.
+5. `src/e2e/ai-bench-quality.spec.ts` — strengthened FIRST while implementation is absent. It dynamically
+   imports the battery/runner, asserts the fixed contract (4 probes/REPS=3), executes the full battery,
+   asserts exactly `5 models × 4 probes × 3 reps = 60` measurement records and artifacts, asserts complete
+   summary coverage, and gates on at least one model with Q1 `pass_rate === 1`.
+6. `playwright.config.ts` — add `ai-bench-quality.spec.ts` to `EDGE_SPECS` so GPU work is serialized by
+   construction. The omission of legacy smoke/matrix is recorded as residual debt, not silently normalized.
+
+### L.4 Runner pseudocode — TOC transcription target
+
+```text
+for model in MATRIX:
+  navigate quality-page?model=id&tkw=json(template_kwargs)
+  for cellIndex in 0..11:
+    wait for either row[cellIndex] visible or failed visible
+    first-cell budget includes declared model-load/download window; later cells use declared generation budget
+    if failed: capture error, preserve partial rows, synthesize missing error records, break
+  read window.__qualityResults when quality-done is visible
+  write every record as quality-<run>-<model>-<probe>-r<rep>.json
+summary = summarizeQualityResults(all sixty records)
+write quality-summary-<run>.json and quality-final-<run>.png
+return records/summary/paths to the spec for gates
+```
+
+### L.5 Acceptance and stop conditions
+
+- RED proof before implementation: strengthened spec fails because `quality-battery.mjs`/`quality-runner.mjs`
+  do not exist — never because of a syntax error or accidental product edit.
+- GREEN proof after implementation: the same persistent spec passes in-session on the real headed Edge/WebGPU
+  stack.
+- Prova del 9: inspect the summary JSON and final browser-visible screenshot artifact; report in Italian what
+  the operator would see — per-model pass rates, median/spread tok/s, thinking cost, honest failures.
+- If no model reaches Q1 `pass_rate=1`, the spec remains RED by design: STOP and report the measurement;
+  never weaken the gate after seeing inconvenient results.
+- If an implementation/runtime anomaly appears, STOP and report; max two self-correction attempts for the
+  same failure class.
 
 ---
 

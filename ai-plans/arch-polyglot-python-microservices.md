@@ -795,6 +795,33 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.5b WP3 http-crud — RECEIPTS pre-implementazione (2026-12-13)
+
+- golden/http/vectors.json meta.invariants: "no server, no NATS, no PG — transport
+  is fabricated, persistence is recording-backed" — la superficie e VIRTUALE:
+  input {method,path,user,body?,store} → output {status,body} deep-compared.
+  NESSUN framework HTTP necessario — decisione stack python evaporata dal census.
+- Stesso file: "input.store is part of the contract input — a native port arranges
+  its persistence in the declared state before invoking" — la persistenza recording
+  (RETURNING → fixture row canonica, mai costruita dall input) e arrangement del
+  testee; l implementazione misurata e routing+auth+RBAC+validazione+envelope+meta.
+- 11 casi censiti: meta/success (assembly metadati statico per entita), list, get,
+  create (201 + strict shape validation 400 "Request body must be { entity: {...} }"
+  su chiave extra translations), RBAC admin su write ops (401 user=none /
+  403 RBAC_PERMISSION_DENIED), 404 not-found generico su get, ERR03 urn:primebrick:err03
+  record-vanished su delete vuoto. Buste errore RFC7807-lite con internal_code+severity
+  — stringhe esatte nei vettori, mai indovinate.
+- Body comparison e deepEqual oggetti (ordine chiavi irrilevante, array ordinati) —
+  piu permissivo del byte-exact SQL ma uguale sul contenuto.
+- COLLOCAZIONE MIRROR: in TS-land http-crud vive in @primebrick/sdk (makeServiceRoutes/
+  entityCrud/RBAC/envelope) — la dottrina mirror ratificata impone primebrick-v3-sdk-py.
+  core-py escluso (invariante env-neutral contracts-only); dal-py escluso (e il piano
+  sotto, non il piano servizio). NECESSITA FISICA UTENTE: creare il repo.
+- Implementazione pianificata: router virtuale + deserializzazione identita x-user-*
+  + RBAC sentinel-driven (azioni dichiarate nel meta: _authenticated_user/_authenticated_admin)
+  + validazione strict-shape + persistenza recording-backed canonica. Meta/success e
+  assembly dichiarativo dai dati entita — il primo consumer reale del modello entity.
+
 ## 13.6 WP2 — sql-generation slice — COMPLETATO (2026-12-13, stessa sessione del bootstrap dal-py)
 
 **Esito: terza cella py verde — 8/8 PASS AL PRIMO COLPO, zero iterazioni.** Terza
