@@ -833,3 +833,15 @@ Copy trafiletto verbatim utente (IT) + traduzione EN 1:1. Titolo = prima metà d
 | `primebrick-be-v3/src/modules/auth/casdoor-api-client.ts:767` | enrollment returns secret + QR + **recovery codes** | copy fact recovery codes verified |
 | eyebrow label in componente | "ricreato/recreated, non screenshottato" RESTA — l'onestà della ricreazione è nel titolo del box | il caption disclaimer sotto va via (user) ma l'honest labeling sopravvive nell'eyebrow — spec honest-labeling ancora valida |
 
+
+### TOC execution outcome — dev-c info enrichment COMPLETATO (2026-12-11)
+
+Wrapper 6/6. RED (disclaimer assente + facts pins EN/IT) → implementazione → spec dev-c **12/12 GREEN** → prova del 9: facts renderizzati con design corretto (accent border sky, lead bold, colonna bilanciata).
+
+**Verità ledgerate (file:line nei receipts)**: TTL token 5 minuti; token scoped action+resource; zero enrolled factors → 400 MFA_NO_FACTORS; prompt enrollment post-login dismissible; recovery codes all'enrollment.
+
+**⚠️ ANOMALIA riportata all'utente**: il claim "MFA deve essere fatto per forza la prima volta" non è accurato — il prompt post-login è rimandabile ("don't ask me again" persistito server-side). Copy scritto sulla verifica empirica: rimandabile, MA la prima azione distruttiva lo rende inevitabile perché senza fattore lo step-up non può nemmeno iniziare (MFA_NO_FACTORS). Il punto dell'utente reso accurato, non inventato.
+
+**Lezione dev-server confermata e radicalizzata**: modifica al `<style>` block NON ripresa da Vite HMR — probe document.styleSheets: `.proof-facts` assente anche su browser fresco, `.proof-grid`/`.dlg-delete` presenti. Il CSS scoped di Astro in dev è inaffidabile per modifiche incrementali. Regola operativa permanente per questo progetto: **stili critici dei componenti preview = inline styles**. Il CSS scoped resta solo dove già compilato e verificato.
+
+**Nota di processo**: verifica `includes()` su node replace era falso positivo (matchava il markup invece del CSS) — sloppy verification intercettata dalla prova del 9 visiva. Il probe va sempre sul risultato end-user (computed style), mai sul meccanismo.
