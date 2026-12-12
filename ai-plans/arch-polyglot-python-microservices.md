@@ -801,3 +801,9 @@ Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è super
 2. **Repo layout: repo separati per package, creati dall'utente su segnalazione agente** — mirror esatto del modello TS: NPM pubblico (census: publishConfig registry.npmjs.org in core/sdk) → PyPI per Python, NuGet per C#. L'agente aiuta nel setup del package artifact repository al momento del primo publish (pattern NPM esistente come modello). Conseguenza: primebrick-core-py / primebrick-dal-py / primebrick-sdk-py = 3 repo separati; il primo serve all'avvio di WP1.a.
 3. **Versione minima Python — ricerca evidence-based (python.org/devguide + endoflife.date, dic 2026)**: supporto security: 3.11→ott-2027, 3.12→ott-2028, 3.13→ott-2029, 3.14 bugfix corrente; 3.9/3.10 EOL. Python 3.x non è semver ma è fortemente backward-compatible entro major; breaking reali = deprecation cycle multi-anno su angoli stdlib — la superficie che usiamo (json int arbitrario, decimal, contextvars stabile da 3.7, hmac/hashlib, asyncio base) è core ultra-stabile. I vincoli veri sono due: (a) le distro — Debian 12 stable=3.11, Ubuntu 24.04 LTS=3.12, Ubuntu 22.04=3.10 EOL non targetizzabile; (b) le dependency (nats.py, cryptography) che droppano versioni vecchie velocemente. **Raccomandazione agente: requires-python >=3.11** — copre Debian 12 stable + tutte le LTS correnti sane, 1 anno abbondante di security support residuo, typing moderno, zero eredità asyncio. Enforcement nel metadata pip; CI matrix testa minima+latest.
 
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
