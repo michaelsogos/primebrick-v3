@@ -845,3 +845,13 @@ Wrapper 6/6. RED (disclaimer assente + facts pins EN/IT) → implementazione →
 **Lezione dev-server confermata e radicalizzata**: modifica al `<style>` block NON ripresa da Vite HMR — probe document.styleSheets: `.proof-facts` assente anche su browser fresco, `.proof-grid`/`.dlg-delete` presenti. Il CSS scoped di Astro in dev è inaffidabile per modifiche incrementali. Regola operativa permanente per questo progetto: **stili critici dei componenti preview = inline styles**. Il CSS scoped resta solo dove già compilato e verificato.
 
 **Nota di processo**: verifica `includes()` su node replace era falso positivo (matchava il markup invece del CSS) — sloppy verification intercettata dalla prova del 9 visiva. Il probe va sempre sul risultato end-user (computed style), mai sul meccanismo.
+
+### TOC receipts — dev-c title/labels refinement (2026-12-12, user direction)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| probe live computed style 2026-12-12 | dev-c title: `linear-gradient(to right, oklch(0.746 0.16 232.661), oklch(0.789 0.154 211.53))` — TECNICAMENTE corretto e identico alla home | il "bug" non è rendering: sky-400 hue 232° vs cyan-400 hue 211° sono quasi lo stesso azzurro — gradiente IMPERCETTIBILE |
+| `primebrick-v3-website/src/components/svelte/RotatingHeadline.svelte:33` + `Nav.astro:48` | gli accenti gradienti visibili del sito: `from-sky-400 to-indigo-400` — hue shift forte e leggibile | il titolo passa a sky→indigo: gradiente davvero visibile, vocabolario nativo |
+| user direction | "scegli" tra le due frasi per il titolo; EFFETTO label via; COME label esteticamente migliore | scelta agente ratificata in ledger: la frase wow vince — "Fresh proof before the point of no return" è l'hook; il nome feature sopravvive nel chrome COME e nei facts. EFFETTO eyebrow rimosso: l'onestà ricreazione resta ENFORCED strutturalmente in spec (zero img, celle DOM) — enforcement over verification, mai label |
+| spec honest-labeling precedente | richiedeva testo "recreated/not a screenshot" nel body | aggiornata: l'onestà è il pin strutturale (già esistente), la label visibile non è più richiesta — direzione utente |
+
