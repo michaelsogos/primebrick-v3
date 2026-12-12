@@ -187,11 +187,12 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | user corrections round 2 + state-of-the-art research (Part G) | binding | MCP correction verified: BE is gateway/proxy, entities auto-discovered from OpenAPI, JWT end-to-end, engine = client of the gateway — no gap; pilot RATIFIED on email case; process RATIFIED: new parallel ORCH, comparison must be OTTIMO E NON MENO, legacy deleted on victory; Part G engineering research ledgered: canonical while-loop-with-tools (Claude Code/OpenAI SDK converged), context engineering (tools=80% of tokens, context rot, compaction ranked), tool design principles, eval-first doctrine, small-model honest literature (fine-tuning is THE enabler, multi-step dependent calls are the bench target), durable execution validated | confirm placement still pending; next: P1 RED spec |
 | 2026-12-12 | context baseline ratified + E10 confirm-placement UX analysis | analysis presented, decision pending | 96k-256k ratified as BASELINE objective (local-proven range) — context engineering is the enabler discipline, not a retreat; E10 analysis: confirm+ask_user are the same UX family (AI asks, user answers) — in-chat inline cards recommended on 4 evidence grounds (attention continuity, transcript-as-audit, D5 correction flow is unimaginable out-of-chat, shared-chrome choices pattern is the platform direction); out-of-chat engagement confuses by construction; dashboard-grid deferred as post-P4 evolution never a dependency | user ratification of in-chat placement pending; next turn: P1 RED spec |
 | 2026-12-12 | in-chat placement RATIFIED + E11 AI Elements mandate | binding | user: chat UX/UI rebuilt on shadcn-svelte AI Elements, hand-written components die, keep only general layout aspect; verified @primebrick/ui IS already the shadcn stack (bits-ui/tailwind-variants/vendored layout) — merge is natural copy-in zero-new-deps; inventory mapped: Reasoning/Tool/Confirmation/Context/Checkpoint/Plan cover engine needs incl thinking-first-class + in-chat confirm upstream-patterned; task-0 redefined: both chat surfaces rebuilt on AI Elements one-chrome-one-path; open verification: @ai-sdk/svelte message-parts dialect for stream contract | next turn: P1 RED spec |
+| 2026-12-12 | P1 RED SPEC written (Part H) — end-user codified before implementation | TIC spec artifact complete | flows H.1 email lookup / H.2 company proxy-path / H.3 zero+multi-result honesty codified as user-visible sequences; golden set G1-G10 measurable incl shootout parity floor + reload-persistence + trace transparency; stream contract pinned to UIMessagePart dialect with data-render/data-navigate custom parts; slices P1.a engine core / P1.b eval harness / P1.c AI-Elements chrome / P1.d wiring+prova-del-9 defined, each executable-RED-first; non-goals explicit (no writes/datasheets/lavagna) | user review of Part H — then TIC closes and first slice awaits PROCEED |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
-## Status: 🟠 WIP — TIC embryonic: decisions ratified, Part E investigation in corso — Plan date: 2026-12-12
+## Status: 🟠 WIP — TIC closing: P1 RED spec written, awaiting user review — Plan date: 2026-12-12
 
 | # | Task (detail level - one row per task, not per topic) | Status | When | Notes |
 |---|---|---|---|---|
@@ -1195,6 +1196,69 @@ The RP-2 "reflex write-gate" question was **wrongly posed** — it analyzed a th
 - **Reflex write-gating REJECTED** — there is no safety vacuum for a model-judgment gate to fill. Safety is enforced by construction: RBAC + action enablement + metadata confirm + write path + soft-delete + closed toolset. Cerebellum reflexes are NOT safety components.
 - **The engine MUST honor metadata-declared confirms** — when the model invokes a write whose action carries `confirm_key` (or is in the destructive family), the engine does NOT execute silently: the confirm surfaces to the user **inside or outside the chat — placement TBD (`da vedere`, user decision)** — wired from metadata, never hardcoded. Precedent in essere: `ai-action-confirm-dialog.svelte` — the new engine extends/generalizes this pattern, does not reinvent it.
 - **What remains of JEV/system-1**: intent-quality only (ambiguity detection → `ask_user` clarification; possibly tier arbitration). Even that may prove to be brain-in-pass — it is an OPTIONAL optimization to be justified by bench evidence or dropped. Cerebellum = tuning stays the doctrine.
+
+---
+
+---
+
+## Part H — P1 RED SPEC: "il motore cammina" — end-user codified result (2026-12-12 — written BEFORE any implementation, per protocol step 2)
+
+Scope P1 (from F.10, binding): durable server-side loop + read tools + navigate + in-chat rendering on AI Elements + the global sheet rebuilt. **Explicit non-goals P1**: no writes/confirms/ask_user (P2), no DataSheets (P3), no lavagna dashboard (P4), no brain bench (parallel track). Pilot entities ratified: **user_profiles (email lookup)** primary, **customers (company_name)** second case.
+
+### H.1 — Flow A: "chi è asdsdf@x.it?" — the canonical sequence AS THE USER SEES IT
+
+Precondition: a test user with a known email exists in the seeded dev data (the spec probes seed it if absent — verified at prova del 9, never assumed).
+
+1. The user clicks the AI CTA in the shell → the sheet opens from the right — **the general layout aspect is today's** (sheet placement, width behavior, conversations sidebar `w-48` + thread — evidence `AiChatPanel.svelte:181-185`), the chrome is the NEW one built on AI Elements.
+2. The user types `chi è asdsdf@x.it?` in the **Prompt Input** and sends. The input disables, the user's message appears as a Message turn.
+3. **The thinking is visible**: a Reasoning/Trace line appears — spinner running, label "Thinking" — the model's reasoning streams inside it (collapsible; auto-open while running, collapses to "Thought for Ns" when done — the upstream pattern).
+4. **The tool call is visible in the trace**: a line `list_entities` appears in the same trace aesthetic — status running → done check. Expanding it shows the invocation in human-readable form (entity user_profile, filter on email) and a token-efficient result projection — never a JSON blob.
+5. **The answer streams** as assistant text in the Message turn: prose in the user's locale naming who the user is (display name, email, org — the fields the record actually carries).
+6. **The entity card renders in-chat** as a message attachment surface (`data-render` part): the user_profile card built with the metadata-driven table-cell technique — default-visible fields from the entity meta (email, display_name, idp_org, idp_username, email_verified…), read-only.
+7. **The navigation action renders** as a message action (`data-navigate` part): a CTA chip "Apri la pagina utente" (locale-correct label).
+8. The user clicks it → the browser navigates to `/system/settings/users` (the canonical users page, evidence `e2e/ai-guide-action-cta.spec.ts:160-165`) opened/filtered on that user — the sheet stays or closes per today's shell behavior for navigation actions (pinned in implementation: whatever the current navigate client-tool does, unchanged).
+9. The whole exchange is **persisted**: reloading the conversation shows the identical turn — user message, reasoning collapsed, trace lines, answer, card, action (the durable session made visible).
+
+### H.2 — Flow B: "mi cerchi il cliente <nome>" — second pilot case
+
+Same shape as H.1 on `customers` (module crm) by company_name/display_name. The point of the second case: it exercises the PROXY dispatch path (crm is a microservice entity, user_profile is BE in-process) — both dispatch families proven end-user in the same milestone.
+
+### H.3 — Flow C: zero-result and multi-result honesty (the failure-shaped cases, first-class)
+
+- **Zero results**: user asks for a nonexistent email → the trace shows the lookup returning empty → the assistant says so plainly in prose, suggests what it can do instead (never invents a user). **No hallucinated entity is the measurable outcome.**
+- **Multiple results**: a company_name matching several customers → the assistant lists the candidates in-chat (readable projection) and asks which one — **the ask_user family in its simplest read-only form** (clarification question as text, no interactive controls yet — those are P2).
+
+### H.4 — Measurable acceptance (the golden set v1 — harness is a P1 deliverable, G.4)
+
+Each golden task runs on the real dev stack against live seeded data, identically on old-orchestrator and new-engine where comparable (E8.7 shootout), plus engine-only assertions the old system cannot even express:
+
+| # | golden task | verifiable outcome |
+|---|---|---|
+| G1 | email lookup, exact hit | answer names the correct user; `list_entities` called with module/entity/filter correct; exactly ONE lookup call (no redundant calls) |
+| G2 | company lookup, exact hit (crm proxy path) | same shape on customers via proxy dispatch |
+| G3 | email lookup, zero hits | answer declares not-found; NO entity card rendered; no fabricated data anywhere in the turn |
+| G4 | ambiguous company lookup | candidates enumerated in answer; no premature card; clarifying question asked |
+| G5 | navigation action emitted | `data-navigate` part present with route `/system/settings/users`; browser lands there on click (E2E) |
+| G6 | reasoning visible | reasoning part present and non-empty in the stream; renders collapsed after completion |
+| G7 | trace transparency | every tool call of the turn appears as a trace line with correct terminal status |
+| G8 | persistence/reload | full reload of the conversation reproduces the turn identically — reasoning, trace, card, actions all present |
+| G9 | thinking/streaming latency | first visible token within a to-be-baselined budget on the L2 docker brain (baseline measured, then ratified — never guessed) |
+| G10 | shootout parity floor | on G1-G4 the new engine's answers are correct AT LEAST as often as the legacy orchestrator's — measured identical-input identical-verifier |
+
+### H.5 — Stream contract (pinned — the visible surface mapping)
+
+SSE stream of UIMessagePart-shaped events (ai 7.0.144 dialect, E11.1): `text` chunks → Message body; `reasoning` chunks → Reasoning/Trace line; `tool-*` parts → Trace lines (input/output, terminal status); `source-url` → citations (when docs search is used — not in pilot flows but the channel exists); custom `data-*` parts: `data-render` (entity card), `data-navigate` (navigation CTA). The FE consumes the stream as message parts — one dialect end to end.
+
+### H.6 — Implementation slices (each gets its own executable RED spec before its implementation, per the wrapper)
+
+- **P1.a — engine core**: durable event-sourced session + while-loop + MCP client channel (user-bearer) + watchdogs + UIMessagePart SSE emission. Server-side, us-v3/ai, parallel namespace — legacy routes untouched.
+- **P1.b — the eval harness**: golden runner + verifiers + metrics (tool-call counts, tokens, runtime) — executable against any chat backend (old and new) per G.4.
+- **P1.c — the new chrome**: AI Elements vendored into @primebrick/ui; global sheet rebuilt (one chrome, one path); sheet renders the stream dialect incl. trace/reasoning/render/navigate parts.
+- **P1.d — wiring + prova del 9**: the global assistant switched to the new engine behind config, shootout run, browser E2E persistent spec, end-user proof on the real stack.
+
+### H.7 — prova del 9 definition (what "done" means end-user, never the mechanism)
+
+On the real dev stack, in the browser, with a real login: the operator performs H.1/H.2/H.3 flows in the global AI sheet and SEES the codified sequence — thinking visible, trace lines, correct answers on seeded data, entity card, working navigation, reload-persistence. Plus the shootout table old-vs-new printed from the harness. Plus conversations rows in PG showing the durable session (DB-level evidence the mind is server-side). Nothing else counts as proof.
 
 ---
 
