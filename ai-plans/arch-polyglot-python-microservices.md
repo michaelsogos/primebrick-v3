@@ -795,6 +795,39 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.6 WP2 — sql-generation slice — COMPLETATO (2026-12-13, stessa sessione del bootstrap dal-py)
+
+**Esito: terza cella py verde — 8/8 PASS AL PRIMO COLPO, zero iterazioni.** Terza
+superficie consecutiva senza un singolo ciclo correttivo. La pagella pubblica ora:
+
+    | sql-generation | + | + |  |  |
+
+**Cosa e dove**: generators puri in primebrick-v3-dal-py (entity.py declaration-as-data +
+sqlgen.py ~570 righe, zero dipendenze — la superficie misura testo SQL, nessun driver PG);
+testee harness/testees/py/sql-testee.py + spec end-user specs/python-sql.spec.ts in
+fabric-spec (RED baseline onesta 1/5). Merge: dal-py 21aec98, fabric-spec 9792bad.
+Full suite fabric-spec 188/188, oracle byte-identico, 9 DX unittest verdi.
+
+**Regole di costruzione reverse-engineered dai transcript golden** (mai indovinate —
+trascritte): allocation logica dei parametri (write positions prima, identita poi,
+version infine — NON ordine testuale nella CTE chain); coercion integer-slot → number
+semantics (float come analogo python onesto del number TS — row_ix, expected_version,
+version=1 bulk); doppio slot actor sui path delete (deleted_by + updated_by);
+clock_timestamp() inline mai parametro; single-row add NON scrive version (server
+default) mentre bulk add la scrive esplicita come number; suffix temp-table random
+16-hex mascherato dalla harness.
+
+**Onesta**: i generators coprono le 8 operazioni canoniche con generalizzazione guidata
+dal modello entita (colonne, unique, audit groups) — non hardcoding dei transcript:
+variano colonne/valori/parametri in funzione della dichiarazione. Non coperto (fuori
+contratto, mai misurato): filtri findAll avanzati, paginazione, entita senza audit —
+saranno contratto quando la specifica li estrarra. La supervisione byte-exact resta
+della harness: i DX test nel repo pinnano solo semantica developer-facing.
+
+**Decisione ratificata in sessione (utente)**: la direzione tecnica la decide l agente
+autonomamente; chiedere all utente solo cio che serve fisicamente (creazione repo),
+esattamente quando serve. Registrato come modus operandi permanente di WS2.
+
 ### 13.1 Decisioni utente ratificate (2026-12-12) + ricerca versioni Python
 
 1. **Ordering slice: ext-json first RATIFICATO** — se emergono pre-vincoli strada facendo si discutono insieme prima di deviare.
