@@ -48,6 +48,8 @@
 | cosa è cambiato durante la diagnostica? | prima `temp/dev/be.json` conteneva pid morto; dopo il probe governed la state-file risulta assente e `dev-stack status` classifica `be` come `UNTRACKED pid 145344` | il probe ha solo rimosso/normalizzato metadata stale e rifiutato lo start; nessun processo killato/riavviato, nessuna riparazione |
 | bisogna risolvere anomalia 4 prima del triage E2E? | le sessioni parallele stanno ancora avanzando ledger/codice su altri piani; codice condiviso BE/SDK può cambiare sotto un batch | **sì, va risolta la governance prima del triage**: non perché il BE serva codice vecchio, ma perché il triage richiede baseline stabile + ownership processi. Minimo necessario: sospendere/coordinare le sessioni parallele e poi reimpostare il lifecycle BE governed sulla stessa porta 3001 |
 
+**Ratifica utente (2026-12-12 14:35)**: le sessioni parallele `user-locked`/`dev-c`/`cerebellum` sono **intenzionali e in uso attivo** — 4.1 chiusa come NON-anomalia. Restano due vincoli di coordinamento, non stop: (1) la live proof `user-locked` (failed logins → lockout) e il batch/triage E2E auth condividono il login path e l'IP bucket rate-limit (`50/300s`, penalty escalation già ledgerata) → **mai eseguire in concorrenza, sequenziare**; (2) la questione 4.2 (rehome BE governed su `:3001`) resta APERTA — il BE untracked è in uso attivo dalle sessioni parallele e un kill+restart governed lo interromperebbe per alcuni secondi. Decisione utente pendente.
+
 ### Trappole nuove ledgerate (non rifare)
 
 - **MAI `TEST_WORKER_INDEX` come chiave risorse per-slot** — è per-processo, non per-slot. Chiave stabile = `TEST_PARALLEL_INDEX`.
