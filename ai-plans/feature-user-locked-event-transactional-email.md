@@ -89,6 +89,16 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ### Fase corrente: ownership lingua COMM/EmailSender ✅ + D-C1 support_email ✅ — restano decisioni contenuto residue, trigger admin-created e prova live lockout → email (copy mail IT/EN chiuso con v4)
 
+### 🤝 HANDOFF dalla lane ARCH eventi (registrato 2026-12-13 ~00:25 UTC — leggere al riavvio)
+
+La sessione ARCH eventi ha **CHIUSO la sua parte**: primitiva `makeDomainEventEmitter` schema:3, migrazione `entity_diff` completa, wiring fabric provato live end-to-end sullo stack reale con prova del 9 a derivazione crittografica indipendente (ledger `arch-semantic-domain-event-emission.md` rows 2026-12-12 23:58 UTC e 2026-12-13 00:20 UTC). Tutto ciò che resta per sbloccare il gate Q-A7 è **in questo piano, lane consumer**:
+
+1. decisioni contenuto residue (D-LOGO hosting PNG → scope lingue → caso minuti ignoti);
+2. trigger admin-created (`run_as=author`, target `emailsender.send`);
+3. prova live completa lockout → trigger → email.
+
+Il task 5 del piano ARCH (CRM refactor su primitiva) è bloccato sul punto 3: finché una emissione USER_LOCKED reale non è osservata sullo stack (messaggio su `ENTITY_EVENTS` + dispatch trigger + riga `sender_log`), il CRM PoC resta intoccabile per la sequenza ratificata Q-A7 — verificato empiricamente 2026-12-13 00:20 UTC (zero emissioni, zero trigger, prova live aperta). La sessione ARCH è ferma in attesa per sua stessa decisione utente: **la palla è qui**.
+
 ### ✅ CHIUSO — mai ricostruire
 1. **DESIGN MAIL v4 RATIFICATO** (utente "Perfetto!", commit fc9ebfa) — forma finale vincolante:
    - griglia UNICA fissa 600px: sezioni padding 25px uniformi + `<mj-attributes>` zero padding orizzontali su mj-text/mj-image/mj-divider → logo/banda/shield/testo/footer stessi bordi esatti

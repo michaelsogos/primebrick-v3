@@ -88,6 +88,32 @@ Every turn, in this order, NO EXCEPTIONS:
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
 
+## HANDOFF (2026-12-13 00:25 UTC) — this session's lane is CLOSED
+
+This session (events ARCH + platform wiring lane, user-assigned: "sessione
+derivata solo per arch eventi, e ovviamente il wire del tutto") has completed
+every executable item in its lane:
+
+- tasks 1/2/3/4/6 — done (ledger rows through 2026-12-12);
+- task 7 ARCH scope — done: live fabric wiring proven end-to-end on the real
+  stack, independent-decryption prova del 9, spec 3/3 green
+  (`primebrick-be-v3` `d7a25d6`, ledger 2026-12-12 23:58 UTC).
+
+What remains is NOT executable in this lane:
+
+- **task 5 (CRM refactor)** — blocked by Q-A7 on the first REAL business-event
+  proof of USER_LOCKED, which belongs to the consumer lane (parallel session
+  owning `feature-user-locked-event-transactional-email.md`). Gate verified
+  closed empirically 2026-12-13 00:20 UTC: zero live emissions, zero triggers,
+  live chain proof open;
+- **task 8 (exit review)** — closes only after task 5.
+
+The handoff is mirrored in the consumer plan's restart brief so the session
+that resumes there finds it without reading this file. **Any session reading
+this plan: do NOT start task 5 until the live USER_LOCKED chain proof exists
+(stream emission + trigger dispatch + sender_log row) — verify empirically in
+the live DB/stream, never trust memory or ledger claims alone.**
+
 ---
 
 ## Part A — Why this plan exists (the gap, empirically)
