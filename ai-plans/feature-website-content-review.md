@@ -892,3 +892,14 @@ Wrapper 6/6. RED (2 nuovi test) → implementazione → **14/14 GREEN** → prov
 | `dev-variant-shell.astro` grid sections (`mt-10 grid gap-6 sm:grid-cols-2` etc.) + probe empirico | sezioni standard: colonne TOP-ALIGNED alla stessa linea (card0/card1 identiche a top 1957), gap interni 24/32/40px dal vocabolario Tailwind, niente centering verticale, niente slack morto | la mia sezione devia: justify-center rompe la linea superiore condivisa (para 1088 vs chip 1068), mt-3 extra crea gap 44px non-standard, bottom ragged 87px. Fix = positioning standard, zero colori/stili nuovi |
 | user verbatim | "non ti ho chiesto di cambiare colori o stili solo layout positioning come STANDARD" | si toccano SOLO classi di layout (justify/gap/margin) — zero variazioni estetiche |
 
+
+### TOC execution outcome — dev-c standard layout positioning COMPLETATO (2026-12-12)
+
+Wrapper 6/6. Spec geometriche RED (2 nuovi test) → fix layout-only → **16/16 GREEN** → prova del 9 visiva.
+
+**Le 3 deviazioni misurate e corrette** (probe empirico, mai supposizioni):
+1. **justify-center rimosso** — il centering verticale rompeva la linea superiore condivisa delle colonne (standard sorelle: colonne top-aligned, misurato 1957/1957 identico sulle card). Il "coprire in altezza i 2 box" richiesto resta — i facts riempiono la colonna naturalmente — ma ora parte dalla linea superiore condivisa, non fluttua.
+2. **margin-top 1.25rem su .proof-para → 0** — causa radice dello slancio di 20px: il primo contenuto deve partire flush dalla linea del grid, il margine è responsabilità del ritmo parent non del primo figlio.
+3. **mt-3 rimosso da effetto-frame** — si sommava al gap-8 parent producendo 44px fuori ritmo; ora window→effetto = 32px consistente col vocabolario gap della pagina.
+
+**Lezione ledgerata**: positioning e ritmo verticale sono contratto geometrico misurabile (bounding-box spec), mai "a occhio" — la spec ora fallisce se una regressione reintroduce centering, margini first-child o gap inconsistenti. Zero colori/stili toccati: solo classi di layout, come da direttiva.
