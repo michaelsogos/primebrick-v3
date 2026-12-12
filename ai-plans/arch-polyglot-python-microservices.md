@@ -53,7 +53,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | TIC: design architettura Polyglot Brick Shell + WP esecutivi | ✅ done | 2026-12-08 | §6-§7 |
 | 7 | ~~TOC WP1: brick-shell TS~~ — SUPERSEDED dalla revisione direzione 2026-12-09 | 🚫 dropped | 2026-12-09 | §11 — il port nativo è la destinazione ratificata |
 | 8 | ~~TOC WP2: brick-py worker SDK thin~~ — SUPERSEDED | 🚫 dropped | 2026-12-09 | §11 |
-| 9 | TOC WP0: Fabric Contract Specification + golden files + conformance testkit | ⏳ not done | — | post-PROCEED — shared multi-language con sibling C#; include census CRUD corrente e golden Ext-JSON/Decimal corretti (§11.3, §12) |
+| 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ⏳ not done | — | §11.4 |
 | 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ not done | — | §11.4 |
@@ -751,6 +751,54 @@ multi-language. Questo aumenta leggermente la disciplina iniziale e riduce
 il costo marginale di .NET/Rust in modo strutturale.
 
 ---
+
+---
+
+## 13. WS2 APERTURA — riconciliazione WP0 con lo stato WS1 completato (2026-12-12)
+
+### Receipts (letti prima di scrivere)
+
+- `arch-polyglot-root.md` §17 restart brief — "GATE WS2 APERTO: la spec è consumabile v0.1.0. Prossimo lavoro: apertura WS2 secondo il piano python — WP0/testee adapter python vive qui".
+- `arch-polyglot-python-microservices.md` task row 9 — WP0 "Fabric Contract Specification + golden files + conformance testkit" ⏳ not done.
+- `arch-polyglot-python-microservices.md` §7 WP0 — deliverable originale: "spec doc versionato in repo docs dedicato + suite eseguibile verde su webhook".
+- fabric-spec repo (verificato in sessione, develop pulito): `spec/manifest.json` version `0.1.0`; `registry/test-cases.json` 129 test canonici (15 negativi) su 7 superfici; `compliance/matrix.md` ts verde su 6 superfici misurate; `registry/divergence/` 9 capitoli py/cs; `harness/testee-protocol.md` contratto stdio per testee nativi; `registry/failure-lists/py.json` seedato vuoto.
+
+### Il fatto centrale — WP0 è assorbito, con una differenza di forma
+
+WP0 come scritto in §7 è **chiuso per assorbimento in WS1** — il repo dedicato `primebrick-v3-fabric-spec` È la "spec doc versionato in repo dedicato" che WP0 chiedeva, e la conformance suite esiste ed è verde sul reference TS. La riconciliazione è onesta sullo scostamento di forma:
+
+- WP0 chiedeva la prova incrociata black-box "su UN servizio TS esistente (webhook — smallest surface)" via NATS/HTTP/PG live. La forma costruita in WS1 è diversa e superiore per il suo scopo: harness per-testee a superfici (in-process per ext-json/crypto/sql/http/meta, live-PG per migrations) — misura più fine, deterministica, per-caso. La prova black-box end-to-end di un servizio intero resta valida ma è terreno del **pilota WP4** (la prova del 9 end-user del servizio Python reale sul dev-stack), non un gate separato.
+- Il "worker protocol" citato nel WP0 originale apparteneva all'architettura shell — SUPERSEDED con la shell stessa (§11). Nel port nativo il protocollo che conta è il **testee protocol** (`harness/testee-protocol.md`), già esistente e language-neutral.
+
+Row 9 della task table si chiude quindi come assorbita: evidence = gli artefatti WS1 sopra, acceptance M2/M3 del root plan eseguiti verdi in sessione.
+
+### Riancoraggio WP1-WP5 all'infrastruttura di misura esistente
+
+Il piano originale (2026-12-09) non poteva riferire harness/registry/matrix perché non esistevano. Ora esistono e cambiano la natura di ogni WP: **ogni slice è misurata dal giorno zero contro test canonici nominati**, mai "verde per assunzione". Conseguenze di scheduling:
+
+- **WP5 (conformance matrix/docs) cessa di essere un WP terminale** — la matrix esiste già (`compliance/`), è machine-generated, e la colonna `py` si riempie incrementalmente a ogni slice che aggiunge conformità misurata. Resta in WP5 solo la dottrina/docs polyglot finale. La failure list `py` pubblica comincia vuota-onesta e si governa shrinking-only (DR-3) dal primo testee eseguito.
+- **Le slice si ordinano per superficie di conformità**, perché la misura esiste per superficie. La dependency chain tecnica (ext-json è il codec di tutto il resto; crypto/envelope dipendono da ext-json; wire lifecycle dipende da crypto) e la catena di misura coincidono — nessuna tensione.
+- **I capitoli divergence (`registry/divergence/`) sono input vincolante di ogni slice** — letti prima del design di ogni WP, non consultati a posteriori. In particolare `python-runtime-behavior.md` (contextvars/tx-scoping/cache/validation) governa WP2/WP3, `integers-and-bigint.md` + `object-key-order.md` governano WP1.
+- **Vincolo ambientale invariato**: migration-outcomes richiede PG live dev-machine; la colonna py su quella superficie si misura quando py-dal esiste (WP2).
+
+### Prima slice proposta — WP1.a (per ratifica utente)
+
+**primebrick-core-py, parte 1: ext-json codec + testee python superficie ext-json.**
+
+Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fabric passa da qui); la superficie è la più grande (45 test, 10 negativi) e interamente in-process (zero NATS/PG — nessuna infrastruttura da costruire prima della prima misura); la condanna dei corrupted dimostra che la superficie è discriminating. Deliverable:
+
+1. repo `primebrick-core-py` (indipendente, D3) con package ext-json: serializer/deserializer strict conformi a `spec/ext-json.md` — bigint arbitrary precision bare-number, key-order preserving, tagged-descriptor codec harness-side, rejection vectors (dup keys, trailing commas) identici;
+2. testee python `harness/testees/py/extjson-testee` parlante il protocollo stdio (readiness handshake, op `extjson-roundtrip`, mai giudica mai normalizza);
+3. runner wiring: il runner esegue il testee py come processo — la colonna `py` della matrix si aggiorna dai risultati reali (45 casi); failure list py popolata onestamente se serve, shrinking-only dopo;
+4. prova del 9: il report harness mostra py misurato sulle stesse 45 carte d'esame di ts — la pagella pubblica comincia a riempirsi di verità.
+
+Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
+
+### Decisioni aperte per l'utente (evidence-resolvable esaurito)
+
+1. **Ratifica slice WP1.a** come primo passo WS2 — o diverso ordering (es. crypto-first per ragioni di rischio ed25519/base64url che i capitoli divergence flaggano).
+2. **Repo layout**: `primebrick-core-py` come repo indipendente singolo (D3 originale) vs monorepo python che accoglierà anche dal-py/sdk-py — il piano originale dice "repo indipendenti" ma non decide se core/dal/sdk python sono tre repo o uno. Evidenza raccolta: WP1/WP2/WP3 sono tre package con dipendenze sequenziali; il decisionale è DX/versioning, non architettura.
+3. **Versioning/runtime python target** (3.11/3.12/3.13) — incide su contextvars behavior (capitolo divergence) e typing. Non evidence-resolvable senza una scelta di supporto prodotto.
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
