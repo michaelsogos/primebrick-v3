@@ -903,3 +903,11 @@ Wrapper 6/6. Spec geometriche RED (2 nuovi test) → fix layout-only → **16/16
 3. **mt-3 rimosso da effetto-frame** — si sommava al gap-8 parent producendo 44px fuori ritmo; ora window→effetto = 32px consistente col vocabolario gap della pagina.
 
 **Lezione ledgerata**: positioning e ritmo verticale sono contratto geometrico misurabile (bounding-box spec), mai "a occhio" — la spec ora fallisce se una regressione reintroduce centering, margini first-child o gap inconsistenti. Zero colori/stili toccati: solo classi di layout, come da direttiva.
+
+### TOC execution outcome — dev-c double-wrap ROOT CAUSE fix COMPLETATO (2026-12-12)
+
+Wrapper 6/6. **17/17 GREEN** incl. regression pin narrow-viewport → prova del 9 IT@1024 confermata.
+
+**LA VERITÀ DEL "NON È CAMBIATO NIENTE"**: la pagina dev-c.astro wrappava il componente in `<section px-6><div max-w-6xl>` E il componente aveva la propria scafatura `px-6`+`max-w-5xl` — doppio wrapping. Proprietà matematica perversa: ai viewport larghi le posizioni COINCIDONO ESATTAMENTE ((1920-1152)/2+(1152-1024)/2 = (1920-1024)/2) → invisibile nei miei probe a 1280/1400; ai viewport stretti (<1024+ margini) il padding raddoppia (48px vs 24px standard) → glaring a occhio nudo. Il mio errore di verifica: probe e spec giravano solo a viewport larghi — il bug viveva esattamente nella fascia che non misuravo. **Lezione permanente: la prova del 9 geometrica va eseguita ai viewport dove l'utente guarda, non solo dove è comodo.**
+
+**Fix**: wrapper page-level rimosso — il componente porta la sua scafatura standard. Regression pin spec: viewport 1024 IT, x titolo proof == x titolo sibling == 24px esatti. Tutti i fix di positioning dei round precedenti erano corretti ma invisibili finché il double-wrap dominava.
