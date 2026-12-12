@@ -17,7 +17,7 @@
 
 ### APERTO — prossima sessione parte da qui (in ordine)
 
-1. **Triage 6 failure test-content batch run 3** (32/44): entity-events keyboard.press context-closed; run-as-editorial reason-hint (passava in run 2 — flake?); jobs-pages 321 strict-mode `entity-form-field-run_as` ×2 elementi; 362 deep-equality meta contract; 916 app-launcher; 1198 orphan-row. Verificare per ciascuno se pre-esistente al refactor (git stash test) o regressione. NON sono la cascata auth — quella è morta.
+1. ~~Triage 6 failure test-content batch run 3~~ ✅ **TIC fatto (2026-12-12)** — classificazione forense ledgerata sotto: nessun failure è del refactor auth. **Bucket A re-homed → `fix-jobs-pages-batch-failures.md`** (321 product bug testid duplication, 362 spec contract update, 1198 orphan-row decision). **Restano qui bucket B/C**: entity-events context-closed + run-as-editorial reason-hint (flake da carico — legate a item 2 cold-compile) e jobs-pages:916 app-launcher (repro live a finestra libera, sospetto nav-virtual-groups).
 2. **Falso-negativo validation: vite cold-compile** — la causa dei `dom=""`/`timeout` intermittent è compile-stall del dev server sotto carico 4-worker (shell renderizzata ma oltre il budget 5s — dom dump run 3 lo prova: shell completa + `Loading…` ancora visibile). Opzioni: budget probe adattivo, warmup vite pre-batch, o retry validation singolo. Decidere col utente se serve — il purge rende il costo del falso negativo = 1 login reale, tollerabile.
 3. **D5** logout spec → fresh-login path; **D6** guard statico ban `login-submit-button` fuori dalle 5 auth spec + helpers, wired in `pnpm check`.
 4. **Discrepanze doc da proporre** (già ledgerate sotto — testo da proporre, non scrivere unilateralmente).
