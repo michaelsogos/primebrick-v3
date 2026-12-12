@@ -639,3 +639,63 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+## Part I — SUPER TIC (2026-12-12, user-ordered full re-analysis, piece per turn)
+
+Protocollo ratificato dall'utente: un piece per turno — evidence empirica (doc:line) → ARCH mostrata → opzioni con costi onesti → **l'utente decide** → ledger. Inventario 13 pezzi ratificato in chat. Esecuzione FROZEN fino a re-ratifica di ogni piece.
+
+### Piece 1 — ROOT OF TRUST / KEY CUSTODY (in analisi — DECISIONE UTENTE PENDENTE)
+
+**Cosa è**: ogni envelope encryption, in qualunque forma, termina in UN segreto-root provisioned fuori banda. Il piece decide: chi custodisce il KEK/root, in che forma, con quale lifecycle.
+
+**Evidence empirica (receipts verificati in sessione)**:
+
+| ref | fatto |
+|---|---|
+| `sdk/src/nats/message-key-provider.ts:32` | `MESSAGE_KEY_PART_A` è un **letterale hardcoded committato nel repo** — stesso valore per ogni deployment/cliente, per sempre |
+| `message-key-provider.ts:5-6` | part_B rotante in `system.config_entries` (PG) — il dual-control protegge SOLO da backup-theft di attacker esterno senza codebase; insider/repo-leak/image-leak = compromissione totale |
+| `sdk/src/secrets/secret-vault.ts` header | machinery esistente: generationed rows `(scope,name,generation)`, rotazione serializzata PG advisory-lock, reader direct-DAL, materiale MAI su NATS, trim finestra nella stessa tx — **ma** `crypto_scheme 'raw-v1'`: nessuna encryption-at-rest del vault stesso; header anticipa esplicitamente "when external key custody lands (KMS/attestation endgame)" |
+| `be-v3/docs/ai/env-policy.md:7-10,35-46` | solo `DATABASE_URL` in env; secrets → config_entries — ma config_entries finisce nei backup PG: un root secret lì violerebbe lo scopo stesso |
+| threat asymmetry | ciphertext NATS = effimero (rotazione oraria, messaggi scadono); ciphertext FLE = **cumulativo e permanente** (ogni backup mai fatto resta decifrabile se la root leak-a in futuro) — la retroattività cambia i requisiti di custodia |
+| processo | infra docker-compose ESISTE nel repo (`infra/docker-compose.postgres.yml`, `.ai-llm.yml` precedenti committati) — la violazione ledgered non è "docker" in sé ma infra avviata/committata senza consenso esplicito nel turno |
+
+**Come funzionano le opzioni — ARCH mostrata**:
+
+```
+1A — CUSTODIA INTERNA fatta bene (zero nuova infra)
+  env ROOT secret per-deployment (classe DATABASE_URL, MAI in repo/backup)
+   → unwrap KEK generations in PG (secret-vault machinery estesa: crypto_scheme envelope)
+     → unwrap DEK per-subject in crypto_keys → dati
+  backup rubato = ciphertext + DEK wrapped + KEK wrapped = INUTILE senza root env
+  per-deployment unico: repo-leak NON compromette i clienti
+
+1B — KMS ESTERNO (Vault) — ciò che M1 ha implementato, frozen
+  env token → Vault custodisce KEK → wrap/unwrap solo via API → DEK → dati
+  compra: rotazione root senza redeploy, revoca istantanea, audit unwrap, scoping
+  costa: Vault in OGNI deployment self-hosted (seal/unseal runbook, failure domain)
+
+1C — PORTA + due provider
+  KmsProvider (interfaccia, già esistente in M1 frozen) con:
+  default InternalKmsProvider (= 1A) per tutti, self-hostable out-of-the-box
+  opzionale VaultTransitKmsProvider per clienti enterprise/NIS2
+  costa: due provider da mantenere e verificare; la spec live già scritta è provider-agnostic in larga parte
+```
+
+**Matrice onesta** (backup-theft GDPR Art.34(3)(a) = scenario titolo):
+
+| proprietà | 1A interna | 1B esterna | 1C porta |
+|---|---|---|---|
+| backup-only theft protetto | ✅ (se root env) | ✅ | ✅ |
+| insider/repo-leak protetto | ✅ root mai nel repo | ✅ | ✅ |
+| rotazione root senza redeploy | ❌ restart | ✅ | ✅ solo tier vault |
+| revoca istantanea catena | ❌ | ✅ | ✅ solo tier vault |
+| audit per-unwrap | ❌ | ✅ | ✅ solo tier vault |
+| zero nuova infra self-hosted | ✅ | ❌ MAI | ✅ default |
+| failure domain aggiuntivo | nessuno | Vault down = pii down | nessuno nel default |
+| compliance NIS2 key-lifecycle evidence | parziale | piena | piena se tier attivo |
+
+**Perché la domanda è dell'utente**: il tradeoff è prodotto/mercato, non tecnica — "quanta compliance-operations vendiamo di default vs quanta semplicità self-hosted". Nota onesta: rispetto allo status quo fabric (part_A hardcoded) anche 1A è un MIGLIORAMENTO di custodia — la root diventa per-deployment e mai committata.
+
+**DECISIONE UTENTE: PENDENTE** — 1A / 1B / 1C / altra.
