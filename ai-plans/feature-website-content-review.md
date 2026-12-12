@@ -867,3 +867,12 @@ Wrapper 6/6. RED onesto (2 test aggiornati fallivano pre-implementazione) → im
 **COME chip**: eyebrow uppercase plain → pill mono `>_ the HOW — the gate, verbatim` — terminal-flavored, dev-appropriate. **EFFETTO eyebrow**: rimosso — l'onestà ricreazione resta enforced strutturalmente in spec (zero img, celle DOM) — enforcement over verification, mai label decorative.
 
 **⚠️ Incidente di processo ledgered**: cleanup regex `lead:` ha rimosso anche i lead dei facts (8 righe collateral) — la spec facts ha fallito intercettandolo (`5 minutes` pin). Restore chirurgico, 12/12. Lezione ribadita: regex bulk-edit su copy strutturato = rischio collateral; la spec end-user è la rete che paga.
+
+### TOC receipts — dev-c declutter + width parity (2026-12-12, user direction)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-be-v3/src/controllers/http/auth/organizations.router.ts:97-101` | wiring REALE verbatim: `hooks: { actionMiddlewares: { delete: [requireMfaStepUp("delete","organization")] } }` — dichiarativo nella route table, non check manuale | il vero è più forte del mio pseudo-snippet: zero commenti inventati, il codice reale si auto-spiega. Caption uccisa: file:line va nel chrome title, "stesso gate su config_entries/role-mappings" già coperto dal trafiletto |
+| `dev-variant-shell.astro:107,123,150` | ogni sezione è `<section class="px-6 ...">` + `mx-auto max-w-5xl`; lo `<slot/>` è bare — la mia sezione eredita full-width | mismatch width confermato strutturalmente: fix = stessa scafatura px-6 + max-w-5xl dentro il componente |
+| user direction | caption "serve?"; troppi commenti; width non rispecchia | spec RED: width geometrica identica alle altre sezioni (bounding-box), caption assente, zero commenti `//` nel pre, wiring verbatim reale |
+
