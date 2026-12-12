@@ -236,6 +236,34 @@ esiste qualcosa di già fatto").
 
 ---
 
+## 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-12 sera)
+
+### Missione del programma
+Motore agentico narrow-domain completamente nuovo (cerebellum): while-loop thinking/RAG canonico, event-sourced, resurrezione nativa. Nasce **WebGPU nel browser (L1)** — il brain docker L2 riusa tutto dopo. Parallel-ORCH: i vecchi orchestrator restano finché il nuovo non vince lo shootout misurato. MCP toolset chiuso Zod-validated, mai SQL diretto. UX: AI Elements shadcn-svelte, reasoning visibile, trace onesto. Le decisioni architetturali sono TUTTE ratificate — mai riaprirle (leggi il resto del piano solo se serve dettaglio).
+
+### Stato esatto: P1.b bench — quality battery implementation owed
+1. **Bench instrument STABILE e GREEN**: `primebrick-fe-v3/src/e2e/` — ai-bench-smoke.spec.ts + ai-bench-matrix.spec.ts + bench/{matrix,bench-page,bench-worker,serve}.mjs — matrice 5 modelli misurata 3 iterazioni.
+2. **PROSSIMO PASSO ESATTO**: implementare `bench/quality-battery.mjs` + runner secondo il contratto della spec RED già committata **ai-bench-quality.spec.ts** (leggerla PRIMA di tutto — è il contratto vincolante: 4 probe italiani Q1-Q4, REPS=3, pass_rate, verdetti meccanici). Poi eseguire GREEN in sessione, poi analisi risultati all'utente in italiano.
+3. Dopo la battery: ponte al golden set G1-G13 del motore (Part H del piano) → P1.a engine core.
+
+### Fatti tecnici misurati — NON riscoprire, sono evidenza
+- DeepSeek-R1-Distill-Qwen-1.5B: 32-40 tok/s, thinking separato in tag, tool call valide — pacchetto completo. granite-4.0-micro-ONNX-web: corretto veloce non-thinking. Qwen3.5-4B: ragiona INLINE nel content, ZERO separazione strutturale (keys [role,content], no think-tag, no reasoning_content) anche con chat_template_options{enable_thinking:true} — applicata direttiva utente, separazione resta assente: verificare se la chiave raggiunge apply_chat_template in transformers.js v4.3.1. Qwen-2B schema-fail (tradeoff taglia/qualità). Gemma-E4B risponde corretto istantaneo senza pensare.
+- Varianza tok/s ±30% tra run — mai numero singolo, sempre ripetizioni. Budget thinking è vincolo reale: 400 token troncano ragionamento+risposta (900 ok).
+- thinking enablement: `chat_template_options` NON kwargs (direttiva utente da esempio paulkinlan); sampling T=0.6/top_p=0.95/top_k=20.
+- transformers.js 4.3.1 via CDN jsdelivr nel worker (wasm non in dist locale); extraction JSON = brace-counting mai regex [^{}]; serve.mjs close DEVE chiamare closeAllConnections (browser keep-alive); modelli cached in Cache API persistente.
+- granite artifact browser = variante `-web`; granite-4.0-1b non ha build ONNX (verificato assente).
+- Storage: TUTTO su C: (D: 98% pieno) — profilo browser persistente C:/primebrick-bench/browser-profile, artifact C:/primebrick-bench/results. Su D: solo script.
+- Edge persistente CDP porta 9334 (mai 9333 = dev-stack); headed sempre; mai chiudere il browser nello spec; global.setup richiede dev stack FE+BE+PG su.
+- Watch items: Qwen4-small futuro (cache-efficient arch); conversion spike DeepSeek-V4-Pro-Qwen3.5-4B (GGUF-only, da convertire ONNX); Phi-4-mini-reasoning verify-or-archive.
+
+### Dottrina utente BINDING — violarla è catastrofe
+- Misura neutra, giudizio solo dopo evidenza: "niente è una merda finché non siamo certi che sia una merda empiricamente". Baseline = best performance dei suoi test = obiettivo permanente; tolerance-floor = quantità empirica da scoprire, mai opinione. 12 tok/s è un DATO non un verdetto.
+- Spiegazioni in ITALIANO, profonde (cosa/come/perché), mai riassunti — l'utente vuole capire. Il piano è per l'agente, mai dire "leggi il piano" all'utente.
+- Domande aperte → utente decide, mai indovinare. Mai implementare mentre l'utente sta facendo una domanda di design.
+- Wrapper meccanico ogni turno: receipts → spec RED → implementazione → GREEN in sessione → prova del 9 → ledger+commit+push.
+
+---
+
 ## Part A — Architecture Analysis (rewritten 2026-12-11 from transcript evidence)
 
 ### What AI Definitiva IS
