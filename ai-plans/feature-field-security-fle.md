@@ -710,3 +710,21 @@ Binding corrections (2026-12-12, user verbatim-driven):
 - User proposal under evaluation: root **auto-generated una tantum at first boot** (NOT per-restart — regeneration would self-shred all ciphertext), stored in a **file outside PG** (volume-mounted in docker), rotatable + replaceable (BYOK per policy aziendale) by end-user admin via FE write-only surface; per-module keys live in PG **only wrapped** — never unwrapped (circularity arithmetic: key-in-PG + ciphertext-in-PG = backup self-decrypts). Honest caveat: protects PG-dump/backup theft, NOT whole-host/VM-snapshot capture — no in-machine design can; end-user admin accepting this is a documented posture. Multi-instance: shared volume or distribution design TBD.
 
 **DECISIONE UTENTE: in corso — user evaluating file-based root custody, open to alternatives.**
+
+### Piece 1 — SCALING ANALYSIS (centralizzazione root, evidence-driven)
+
+User question: docker scaling autogestito — 2 macchine identiche = 2 root = ingestibile. Centralizzare è l'unica. DB no (circolarità backup). Redis? Altro?
+
+**Redis — NO, evidence**: inversione di durabilità — i byte più preziosi del sistema nel store meno durevole che c'è: Redis è trattato come effimero da ogni ops (flush/restart/reset = morte totale di tutto il ciphertext, irrecuperabile); se la persistenza RDB/AOF è attiva, il dump finisce negli stessi backup da cui fuggiamo — circolarità identica a PG, solo con posture di sicurezza peggiore (spesso no-auth interno).
+
+**La legge profonda**: qualunque cosa durevole è backuppabile; qualunque cosa effimera può perdere la root. L'unica termination point dentro i vincoli utente (no KMS esterno, no env) resta il **filesystem fuori dal perimetro backup PG**. Quindi la centralizzazione non è un posto nuovo — è rendere il file UNO invece che N.
+
+**LA RIFRAME CHE RISOLVE IL PARADOSSO**: il perimetro del deployment lo definisce il PG condiviso, non la macchina. Due macchine che condividono UN PG sono UN deployment — e sono per costruzione adiacenti alla stessa infra (stessa rete del PG/NATS/Redis centrali: il deployment ha GIÀ un centro). Due macchine che NON condividono nulla (compose clonato intero) sono **due deployment separati** — e due root diverse è il comportamento CORRETTO, non un bug: non devono poter decifrare i dati l'una dell'altra.
+
+**Design centralizzato proposto**:
+- root auto-generata una tantum al primo boot nel deployment, scritta in file dentro **named volume condiviso** (docker monta lo STESSO volume named in tutte le repliche del servizio — la centralizzazione è nativa docker, non la inventiamo);
+- race first-boot: creazione atomica (`O_EXCL`) — chi perde legge il file del vincitore, zero double-generation;
+- multi-host vero (v2 concern — end-user v1 = single compose host, PG single-instance): ops che scala multi-host già opera storage condiviso oppure usa **BYOK** — l'admin end-user imposta la stessa root ovunque dal FE: la distribuzione diventa una feature di policy, non un problema tecnico;
+- distribuzione peer via fabric encrypted = NON offerta in v1 (dottrina "key material never on NATS" — flagged, mai drift silenzioso).
+
+**DECISIONE UTENTE: in corso — presented in chat, awaiting ratification.**
