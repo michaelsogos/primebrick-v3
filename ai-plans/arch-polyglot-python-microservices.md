@@ -842,6 +842,21 @@ End user: il prossimo agente/dev che apre il repo e deve poter lavorare governed
 
 NON-scope di questo turno (WP1.a vera): pyproject.toml package, src layout, ext-json codec, testee — vengono con la RED spec della slice codec.
 
+
+#### 13.3.1 Execution outcome — governance bootstrap CHIUSO (2026-12-12, sera)
+
+Wrapper completo su branch feature/governance-bootstrap, merge  su develop, audit clean.
+
+- **RED onesto misurato**: 26 violazioni baseline su repo vuoto — governance completamente assente.
+- **GREEN in sessione**:  → GOVERNANCE GREEN, exit 0. La spec resta nel repo come spec persistente di hygiene (stdlib, zero-dep).
+- **implementato**: 14 doc dottrina universali verbatim da primebrick-v3-core + gitflow.md (titolo adattato); package-versioning.md riscritto per meccanica pyproject/pip con dottrina fixed-pins invariata (unica eccezione tollerata: requires-python floor); AGENTS.md fresco con invarianti contract-first (fabric-spec measurement, divergence chapters mandatory reading, requires-python>=3.11, LF, stdlib-first, snake_case nativo, windows-first-class); .gitattributes LF + .gitignore python; 13 pointer .devin/rules tutti risolti a canonici esistenti.
+- **esclusione ledgerata by-design**: famiglia docs-site extraction (docs-dev-guide/docs-order/docs-pipeline/docs-sync-on-close) — TS/TypeDoc-specifica; la variante python è decisione pendente, verrà quando esiste il primo contenuto dev-guide, mai come copia del meccanismo TS. Indice docs/ai/README.md la dichiara esplicitamente.
+- **scoperta platform genuina** (prima del port): la console Windows python è cp1252 di default — print con unicode fallisce; gli script devono riconfigurare stdout utf-8. Già codificato nella spec e in AGENTS.md.
+- **gitflow abilitato empiricamente**: develop creato e pushato, hooks installati (gitflow.ts install-hooks), audit clean, finish governato.
+- **prova del 9 end-user**: il prossimo agente apre il repo e trova AGENTS.md → indice docs/ai → pointer risolti; lo stato finale ha zero link pendenti.
+
+**Stato**: WP1.a sbloccata — la casa esiste ed è governed. Prossimo passo: RED spec ext-json codec slice (design già in §13.2).
+
 #### Sequenza wrapper
 
 commit piano → branch feature/governance-bootstrap su develop nel repo py → RED spec + baseline misurata → implementazione → GREEN in sessione → prova del 9 (audit gitflow + albero repo) → ledger + finish + push.
