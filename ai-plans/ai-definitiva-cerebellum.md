@@ -193,6 +193,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | brain probe in-session + question-presentation correction | F12-F14 ledgered; user rebuke absorbed | brain UP and streaming; ANOMALY: config model-name mismatch (legacy would fail today); CRITICAL: installed brain is non-thinking variant — reasoning line has nothing to render; D-B..D-I owned as non-questions per user rebuke | 3 genuine decisions await user: D-A (assistants registry in P1), D-C (crash-resume scope), D-J (thinking-variant brain swap) — properly explained in chat |
 | 2026-12-12 | USER RATIFICATIONS D1/D2/D3 + L1-FIRST REORIENTATION (Part J) | binding pivot | D1: assistants registry yes but existing-entity census first — done: conversations/messages shell usable, feedback/telemetry serve harness, jsonb-contracts legacy vocab to map; D2: resurrection IN P1 as design primitive, no debt — event-sourcing done right IS resume; D3: thinking swap yes but L2-postponed — FOCUS L1: WebGPU substrate EXISTS (transformers.js 4.3.1, worker inference running, ai_models KV-arithmetic columns); architecture reoriented: browser-resident loop, native-RBAC tool path, thin server persistence API, L2 deferred; KV arithmetic honest: 96k fp16 ≈ 7GB KV — bench is the judge | TIC complete pending user confirm of reorientation; next: bench/harness slice design — PROCEED awaited |
 | 2026-12-12 | JEV/system-1 CLOSED (J.5) + project-identity confirmed (J.6) | TIC fully closed | system-1 rejected with analysis: thinking pass IS ambiguity detection, second model = double VRAM for redundant work, bench-enforced honesty clause; RAG = search_docs as tool in loop, never a layer; user confirmed shared understanding: orchestration is the work, L1 birth + L2 reuse via placement-agnostic design | first slice P1.b harness/bench — PROCEED awaited |
+| 2026-12-12 | BENCH MODEL CENSUS ratified in chat + ledgered (Part K) | research-verified contract | thinkers: Qwen3-4B-Thinking-2507 PRIMARY (onnx-community official), DeepSeek-R1-Distill-1.5B smoke+baseline, Phi-4-mini-reasoning verify-or-archive; controls: granite-4.0-micro/1b, gemma-3-4b-it; config matrix T=0.6-vendor vs T=1.0-user-anchor judged on measurable correctness; start sequence smoke-DeepSeek then main-Qwen | PROCEED awaited — first slice P1.b harness/bench |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
@@ -1407,6 +1408,39 @@ KV-cache cost per token at fp16 for a 4B-class model (36 layers, 8 kv heads, hea
 ### J.6 — Project-identity confirmation (user 2026-12-12, binding shared understanding)
 
 Ratified verbatim-confirmed: (1) the real work is the ORCHESTRATION — the canonical thinking/RAG while-loop, engine-owned, event-sourced; (2) today's system is hardcoded trash that works but loses to a single proper thinking-orch — ALREADY validated by tests on this machine; (3) the project never changed — the only correction was the agent's L2-docker fixation: the engine is born WebGPU-in-browser (L1), the docker brain (L2) reuses everything later via the placement-agnostic design; (4) the Part G state-of-the-art research is the construction manual.
+
+---
+
+## Part K — BENCH MODEL CENSUS (2026-12-12, user-mandated, research-verified)
+
+User requirements (binding): at least one Qwen/Granite/Gemma/DeepSeek latest-or-recent + Phi and others useful; thinker-not-coder domain narrow; ≤4GB WebGPU constraint (q4/q4f16, 2B-4B class); user's prior tests ran heavy 10-30GB non-WebGPU via Magnitude — WebGPU is a different game with different physics, and the challenge is exactly: narrow context + precise toolset + UNCASTRATED thinking in while-loop = real brain power in browser.
+
+### K.1 — THE THINKERS (native reasoning — the spec's visible-thinking requirement)
+
+| model | params | q4f16 download | status verified |
+|---|---|---|---|
+| **Qwen3-4B-Thinking-2507** — PRIMARY candidate | 4.0B | ~2.3GB | `onnx-community/Qwen3-4B-Thinking-2507-ONNX` official, HF-staff verified; thinking-NATIVE (always thinks, no enable flag); tool-use training explicit; 256K native context |
+| **DeepSeek-R1-Distill-Qwen-1.5B** — harness smoke + fast thinking baseline | 1.5B | ~1.3GB | `onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX` official + official transformers.js example — the most beaten path in existence; KV cache ~28KB/token (5× cheaper context than the 4B) |
+| **Phi-4-mini-reasoning** — verify-or-archive | 3.8B | ~2.4GB | microsoft ONNX official; DOCUMENTED RISK: transformers.js compat broken late-2025 (issue #1460 external-data-format), possibly fixed in v4 — bench verifies empirically, archives without drama if it doesn't load |
+
+### K.2 — THE CONTROLS (non-thinking — measure what thinking is worth)
+
+| model | params | download | why |
+|---|---|---|---|
+| **granite-4.0-micro** (IBM, Oct 2025) | 3B | ~1.7GB | GRANITE latest; explicit function-calling focus (IBM "Tool Studio" browser demo exists); enterprise data; `onnx-community/granite-4.0-micro-ONNX-web` + official IBM WebGPU Space |
+| **granite-4.0-1b** | 1.6B | ~1.25GB | 128K native context in 1.25GB — best context/weight ratio in the census |
+| **gemma-3-4b-it** | 4B | ~2.5GB | GEMMA latest (user's historic quality favorite); transformers.js v4 support merged 2026-03 (PR #1601); VLM caveat: text-only conversions lose accuracy — test official build |
+
+**Control rationale (honest)**: if a non-thinking granite matches the thinking models on OUTCOMES with our orchestration, that's a major finding — faster, simpler, cheaper. The bench measures outcomes, not loyalty to thinking. But the visible-reasoning UX feature remains thinker-only.
+
+### K.3 — Config matrix (T=1 question answered empirically, never by authority)
+
+Vendor concordance for thinking mode: T=0.6/top_p=0.95 (both DeepSeek and Qwen). User empirical anchor: T=1.0 (proven on harder tasks than ours). Matrix rows: **A) vendor-recommended** vs **B) T=1.0** — judged on tool-call schema correctness + outcome correctness + zero fabrication (measurable, not vibes). Temperature is cerebellum per-(assistant,model) tuning, never a global constant.
+
+### K.4 — Start sequence (ratified shape)
+
+1. **Harness smoke on DeepSeek-R1-Distill-1.5B** — smallest, most beaten path, thinking-capable: validate the measurement machine on the cheap model (short downloads, fast iterations).
+2. **Main event: Qwen3-4B-Thinking-2507** — the natural production candidate: thinking-native, tool-trained, most capable in class. The user's challenge plays here: full-context KV arithmetic says it can't fit — victory is discovering how much well-engineered context suffices when the domain is narrow and the toolset precise.
 
 ---
 
