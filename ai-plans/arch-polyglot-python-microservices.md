@@ -795,6 +795,17 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.5d WP4 entity-meta — RECEIPTS (2026-12-13)
+
+- golden/meta/test_item.json: superficie a caso singolo — op meta-serve, input
+  {entity}, output {k:entity-meta,v:meta}; deepEqual ORDER-SENSITIVE con drift
+  per key-path (harness/run.ts:167-235 — key order drift esplicitamente rilevato).
+- VERIFICA EMPIRICA: il meta golden e BYTE-IDENTICO al body meta/success di
+  http-crud (JSON.stringify confrontati, uguali) — la dichiarazione TEST_ITEM_META
+  gia in sdk-py serve entrambe le superfici. L implementazione pre-esiste per
+  costruzione forward-compatible: il task e l adapter testee + wiring misura.
+- Nessuna nuova dipendenza, nessun repo nuovo, nessuna domanda aperta.
+
 ## 13.5c WP3 http-crud — COMPLETATO (2026-12-13)
 
 **Esito: quarta cella py verde — 11/11 PASS.** Prima esecuzione 7/11, due bug
