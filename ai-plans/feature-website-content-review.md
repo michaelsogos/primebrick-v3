@@ -821,3 +821,15 @@ Layout finale come da direzione utente: titolo gradiente sky→cyan (vocabolario
 Copy trafiletto verbatim utente (IT) + traduzione EN 1:1. Titolo = prima metà della frase bold utente, lead bold = seconda metà — zero parole perse, zero duplicazioni.
 
 **PROSSIMO PASSO**: utente valuta la forma. Se approvata → pattern pronto per le altre figate del census.
+
+### TOC receipts — dev-c info enrichment (2026-12-11, user: via il disclaimer, usa il testo per info utili)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-be-v3/src/modules/auth/services/mfa.service.ts:1188` | action authorization token TTL **300s — "the action must be performed quickly"** | copy fact "5 minutes" verified verbatim |
+| `mfa.service.ts:~1090` (mintStepUpChallenge JWT payload) | token carries `action` + `target_resource` — scoped per azione/risorsa | copy fact "scoped" verified: token delete-org non può purgare role mappings |
+| `mfa.service.ts:~1069` | zero enrolled factors → **400 MFA_NO_FACTORS "Enroll a factor before performing step-up actions"** | la verità onesta del claim utente: enrollment NON mandatory in assoluto |
+| `primebrick-fe-v3/src/lib/components/auth/AuthMethodsPromptDialog.svelte:78-89` | prompt post-login enrollment **dismissible** ("don't ask me again" → dismiss-auth-method-enforcer) | ⚠️ ANOMALIA vs claim utente "deve essere fatto per forza la prima volta": il prompt è rimandabile. Copy scritto sulla verità: rimandabile MA la prima azione distruttiva lo rende inevitabile (no factor → no step-up → no execution) — il punto dell'utente reso accurato |
+| `primebrick-be-v3/src/modules/auth/casdoor-api-client.ts:767` | enrollment returns secret + QR + **recovery codes** | copy fact recovery codes verified |
+| eyebrow label in componente | "ricreato/recreated, non screenshottato" RESTA — l'onestà della ricreazione è nel titolo del box | il caption disclaimer sotto va via (user) ma l'honest labeling sopravvive nell'eyebrow — spec honest-labeling ancora valida |
+
