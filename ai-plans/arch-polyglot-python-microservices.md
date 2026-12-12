@@ -916,6 +916,30 @@ Wrapper completo. **Il primo mattone python del sistema esiste ed è misurato ve
 
 **Stato**: WP1.a CHIUSA. La colonna py della pagella non è più vuota — dice la verità su ext-json. Prossima slice candidata: WP1.b crypto/envelope (i rischi ed25519/AES-GCM documentati in crypto-primitives.md) oppure type-mapping wiring — da decidere con utente. Restart: leggere SOLO §13.x + capitoli divergence rilevanti.
 
+### 13.6 WP1.b execution receipts — fabric-crypto python, TIC esecutiva (2026-12-13)
+
+Direzione ratificata per interpretazione del procedi-pattern: WP1.b crypto/envelope (prima candidata proposta in §13.5). Evidence raccolta pre-implementazione:
+
+**Contratto (golden/crypto/vectors.json — 3 derive + 5 seal + 5 open-roundtrip sintetizzati + 3 neg = 16 casi canonici):**
+
+- il contratto è **auto-descrittivo nei metadati dei vettori** — nessuna prosa spec fabric-crypto esiste (gap onesto ledgerato: prose spec crypto candidata lavoro futuro, non bloccante perché i vettori bastano):
+  - `algorithm`: **AES-256-GCM, iv 12B, tag 16B appended to ciphertext; key = HMAC-SHA256(partA, `${partB}:${generation}`)** — costruzione esatta, verificabile contro i golden derive
+  - `wire_format`: `{"enc":1,"gen":N,"iv":b64url(12B),"data":b64url(ct||tag)}` — iv base64url UNPADDED 16 chars (12B/3*4); data = ciphertext||tag concatenati base64url unpadded
+  - plaintext = extJsonStringify({p,h}) — dipendenza cross-surface: il testee py usa il NOSTRO codec ext-json (WP1.a) per la riserializzazione open
+- confronto runner (run.ts): derive hex-exact · seal wire byte-exact · open plaintext byte-exact roundtrip · neg error-CONTAINS il codice (`MESSAGE_INTEGRITY_VIOLATION` ×2, `MESSAGE_KEY_GENERATION_UNKNOWN` ×1 — fail-closed sempre)
+- open input: `{wire, keys}` — keys è mappa generation→key_hex; unknown-generation = la generation del wire non è nella mappa (neg/unknown-generation ha keys vuota)
+- trappola base64url documentata nel capitolo: python urlsafe_b64encode emette padding `=` — va strippato; 12B iv è divisibile per 3 quindi iv non padeggia mai, ma data sì — strip generale obbligatorio
+
+**Dipendenza — evidence-resolved, NON domanda aperta**: il capitolo crypto-primitives.md PRE-RATIFICA esplicitamente: "declare the dependency choice explicitly (Python: `cryptography`)". Probe empirico: NON installata sulla macchina — prima dipendenza third-party del port. Versione: pin fisso per dottrina, scelta evidence-based tra versioni pubblicate >7gg con wheel cp314 (python 3.14 molto recente — verifica empirica obbligatoria). AESGCM di cryptography hazmat: `encrypt(nonce, data, aad)` restituisce ct||tag concatenati — match esatto con la costruzione contrattuale; decrypt raise InvalidTag su tampering → mappato a MESSAGE_INTEGRITY_VIOLATION.
+
+**Architettura implementazione**:
+- py repo: `src/primebrick_core/fabric_crypto.py` — derive_message_key, seal_envelope, open_envelope + dependency-injected key resolver (mirroring del reference: resolver è funzione/mappa, mai fetch nascosto); pyproject aggiunge `cryptography==X.Y.Z` pinned — prima dipendenza, procedura upgrade documentata in package-versioning.md
+- fabric-spec: `harness/testees/py/crypto-testee.py` — stessa spina dorsale del testee ext-json; PY_TESTEES in build-compliance aggiunge fabric-crypto
+- spec end-user RED: `specs/python-crypto.spec.ts` mirroring python-ext-json.spec.ts — readiness + 16/16 green bar + hard cases (tampered, wrong-key, unknown-generation, unicode roundtrip)
+- estensione spec compliance-matrix/m3-exit: py misurato anche su fabric-crypto — stessa evolution pattern documentata in WP1.a
+
+**Pre-vincolo meccanico da verificare in TIC esecutiva**: pip install di cryptography su python 3.14 — se non esistono wheel cp314 per la versione scelta, fallback alla più recente che li ha; se nessuna li ha, STOP e report all'utente (scenario improbabile ma possibile con 3.14 molto giovane).
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
