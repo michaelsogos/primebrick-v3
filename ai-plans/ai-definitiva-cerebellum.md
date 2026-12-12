@@ -179,6 +179,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | E1 opencode architecture analysis + E2 jev honest verdict | evidence documented | opencode: trivial model-driven while-loop no stage graph, durable sessions, closed typed toolset, deterministic doom-loop watchdog, permission gates, no iteration caps; defect cross-reading table written; jev: pattern valuable ONLY for write-gating/ambiguity reflexes in-house, product rejected as external dep violating L1/L2, routing and loop-health uses rejected | E3-E7 censuses then engine design proposal |
 | 2026-12-12 | E3-E7 censuses evidence-complete | documented | customer=AGGREGATE (accounts+contacts+addresses satellites — validates datasheet thesis); invoice DOES NOT exist — pilot set adjusts; GPU RTX5080 16GB + Qwen27B/DeepSeek9B already local — L1 feasibility proven, model choice is bench question; NO unified table-cell family — scattered ad-hoc cells, lavagna library genuinely to build; FIVE chat panels copy-paste fragmentation mirrors logic fragmentation; 12 generic MCP tools inventory, missing internal tools defined | engine design proposal for user review |
 | 2026-12-12 | E5/E6 user corrections verified and ratified | corrected with evidence | table-cell/form-field = FE rendering TECHNIQUES metadata-driven (CellRenderer dispatch + default TableCell from MetaColumn; prime-field edit side) — lavagna positions metadata-driven renderers, NOT a new widget library; assistant panels DO follow shared-chrome standard (guide=19-line wrapper), the ONLY fork is the global shell panel 356+650 lines bespoke — task 0 = bring global onto standard; E4 fit-first sizing law ratified | engine design document |
+| 2026-12-12 | ENGINE DESIGN DOCUMENT v0 written (Part F) | for user review | full architecture: server-side durable loop in ai microservice, closed tiered toolset, cerebellum reflex gates in-house, assistants as declarative bundles, datasheet pipeline per-entity, rendering via metadata-driven techniques, honest december phasing P1-P4; 5 review points RP-1..RP-5 user-owned | user review of design doc |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -649,6 +650,275 @@ name AiChatPanel in different trees — the confusion is structural.
 **Task 0 precisely redefined: bring the GLOBAL sheet onto the shared
 chrome standard (thin wrapper like guide), eliminating the fork — DRY
 test ratified by the user in the founding message.**
+
+---
+
+---
+
+## Part F — ENGINE DESIGN DOCUMENT v0 (draft for user review — nothing ratified yet)
+
+Written 2026-12-12 from: OpenCode architecture analysis (E1), JEV verdict (E2),
+censuses E3-E7 corrected, user decisions D1-D10, vision verbatim V1-V5.
+Every review point is marked **[RP-n]** — the user decides, never the agent.
+
+### F.1 — The shape
+
+**AI Definitiva is a server-side agentic engine inside the AI microservice**
+(`primebrick-us-v3/ai`, :3004) — the natural home: it already owns
+conversations/messages persistence, embeddings, docs-KB search, feedback,
+telemetry, `ai_models`, `ai_cerebellum`. The legacy inference-only composite
+route stays untouched during migration (the browser-local assistants keep
+working). The engine is NEW CODE, not an evolution of the repudiated
+orchestration — the only things inherited are infrastructure substrate
+(pgvector, SSE streaming, service chassis) and the doctrine receipts.
+
+```
+┌─ FE (thin) ─────────────────────────────────────────────┐
+│ global assistant sheet (thin wrapper on shared chrome)  │
+│ renders: stream events, citations, render-instructions, │
+│ ask_user controls, write-confirmation cards             │
+└──────────┬──────────────────────────────────────────────┘
+           │ ONE prompt in / SSE event stream out
+┌──────────▼──────────────────────────────────────────────┐
+│ ENGINE (ai microservice, server-side)                   │
+│  durable session (event-sourced in ai schema)           │
+│  trivial model-driven loop (F.2)                        │
+│  tool executor — MCP client as the user (RBAC-bounded)  │
+│  cerebellum — tuning + reflex gates (F.5)               │
+│  brain — pluggable LLM placement (F.3)                  │
+└──────────┬──────────────────────────────────────────────┘
+           │ MCP tool calls, user-JWT forwarded
+┌──────────▼──────────────────────────────────────────────┐
+│ BE — 12 generic entity tools, RBAC enforced per call    │
+└─────────────────────────────────────────────────────────┘
+```
+
+### F.2 — The loop (the heart, OpenCode-derived)
+
+```
+loop(session):
+  while true:
+    state = reproject(session.events)            # durable, never in-memory-only
+    if state.last_assistant_finished_cleanly: break
+    response = brain.stream(system_prompt, history, tool_definitions)
+    persist(response)                            # every chunk is an event
+    if response.tool_calls:
+      for call in response.tool_calls:
+        if doom_loop_detected(call): break with honest error   # deterministic watchdog
+        result = execute(call)                   # gated per F.5
+        persist(tool_result)
+    else:
+      persist(completion); break
+```
+
+Principles ratified by the user 2026-12-12:
+1. Model drives a trivial while-loop — NO stage graph, NO per-assistant
+   bespoke pipelines. Exit = model stops with no pending tool calls.
+2. Session durable/event-sourced in PG (`ai` schema) — crash-recoverable,
+   resumable, auditable. The reasoning has a home again (the anti-B3-defect).
+3. Deterministic watchdogs (doom-loop: repeated identical calls; budget
+   exhaustion) — never model-judged, never silent.
+4. No hard iteration caps — at budget boundary inject a wrap-up instruction,
+   the model closes gracefully.
+5. Thinking/reasoning tokens first-class: streamed to the user (collapsed
+   "sta ragionando" UI), persisted in the session — the reasoning is the
+   product, not a hidden cost.
+6. Compaction strategy for long sessions: summarization node — DESIGN
+   DETAIL deferred to implementation planning, flagged not forgotten.
+
+The FE NEVER drives steps. It sends one prompt, renders the event stream.
+(Repudiates the caller-driven loop defect — the model's mind is whole again.)
+
+### F.3 — Brain placement: the L1/L2 resolution analysis [RP-1]
+
+The evidence crux: the user's proof-of-concept was NOT WebGPU — the opencode
+session ran on **magnitude serving GGUF models locally with an API** to an
+agentic loop. That is L2-shaped placement (local server runtime, API-based),
+not browser inference. And the server-side loop (F.2) requires the brain to
+be reachable BY THE SERVER — a WebGPU brain lives in the user's browser,
+which the server cannot call.
+
+Resolution proposal (correct me if misread):
+- **L1 (WebGPU) = the validation bench** — per D2 verbatim: "L1 è per capire
+  se regge su GPU". The existing browser WebGPU infrastructure (already
+  production-proven by the local assistants) is where candidate models are
+  benched: fit-first law (fits in 16GB VRAM → fast; doesn't fit → slow),
+  then quality on the agentic bench matrix.
+- **L2 (Docker LLM, revised) = the engine's production brain** — the winner
+  model served in the local runtime with OpenAI-compatible API. The current
+  mistral.rs+Qwen3-4B is the baseline; the bench decides if a GEMMA-class
+  model replaces it. Everything in L2 is "da valutare: prove, casi, test"
+  per D2 — but AFTER L1 tells us what fits and what is strong.
+- **L3 = future, out of scope for December.**
+
+This means the december-critical path is: **bench matrix design → L1
+validation of candidates → L2 runtime revision (model swap at minimum) →
+engine built against OpenAI-compatible API** (which both mistral.rs and any
+llama.cpp-class server already speak).
+
+### F.4 — The closed toolset (the constraining instruments)
+
+Design doctrine: the model CANNOT write code, CANNOT touch the filesystem,
+CANNOT run arbitrary queries — it can only operate entities through the
+governed tools, navigate, render, and ask. The constraint is the toolset
+design itself, not decoding-level syntax forcing.
+
+**Tier R — read tools (auto-execute, no gate):**
+`list_available_entities`, `get_entity_meta`, `list_entities` (DSL-filtered),
+`get_entity`, `get_entity_audit`, `search_docs`, `search_datasheet` (new, F.9).
+
+**Tier W — write tools (reflex-gated, F.5):**
+`create_entity`, `update_entity`, `delete_entity`, `restore_entity`,
+`bulk_entity_action`. RBAC is enforced BE-side per call with the user's JWT —
+the engine can never exceed the user's authority BY CONSTRUCTION.
+
+**Tier I — internal engine tools (new, to define — the "tool interni"):**
+- `navigate` — client tool: route the user to a leaf-nav page, optionally
+  with prefill state (the "crea cliente" flow: navigate to the REAL form
+  with extracted values pre-filled — never recreate forms, V4.2).
+- `render` — client tool: position metadata-driven renderers on the lavagna
+  or inline in chat (F.8) — cells, charts, prose blocks.
+- `ask_user` — the interactive-correction tool: carries a control spec
+  (e.g. `{kind:"combo-select", entity:"local_address", filter, display}`)
+  → FE renders the metadata-driven control (PrimeField lineage) → user
+  picks/types → value flows back into the loop → engine resumes. This is
+  the D5 flow verbatim.
+
+**Explicitly NOT tools:** `manage_service` stays out of the end-user
+assistant's bundle (it exists in MCP but tool permissions exclude it —
+see F.6). No shell, no code, no filesystem — ever.
+
+### F.5 — Cerebellum: tuning + reflex gates (in-house system-1)
+
+Two roles, one entity:
+1. **Tuning** (existing doctrine, unchanged): per-assistant knobs —
+   temperature, retrieval params, budgets — consumed declaratively. The
+   `ai_cerebellum` entity already models this.
+2. **Reflex gates** (new, the E2-verdict implementation): before any Tier-W
+   tool executes, a fast typed judgment evaluates the mutation against the
+   conversation state: noul "is this action within the user's evident
+   intent?" + confidence. Implementation: the SAME brain (or the small L1
+   model) answering a structured-output typed question — zero new
+   dependency, zero TypeSafe product.
+   - high confidence yes → execute
+   - low confidence / ambiguous → `ask_user` clarification flow instead
+   - evident violation of intent → refuse with explanation
+   User decision ratified 2026-12-12: reflex-gating in-house, NOT
+   permission-ask-per-write (unacceptable UX for end users) and NOT the
+   external product. Calibration evidence: to be measured on the bench —
+   if the reflex proves noise, the honest fallback is confirmation cards
+   for destructive ops only (delete/restore/bulk), auto-exec for
+   create/update. **[RP-2]**
+
+### F.6 — Assistants as declarative bundles + the `ai_assistants` entity
+
+```
+assistant_bundle = {
+  key:                  string            # 'global' first
+  system_prompt:        text              # engineered artifact, versioned
+  tool_permissions:     { read: [...], write: [...], internal: [...] }
+  cerebellum_preset:    ref(ai_cerebellum)
+  brain_constraints:    { min_tier, preferred_model_class }
+  rendering_surfaces:   [chat, lavagna]   # declared capability
+}
+```
+
+`ai_assistants` — NEW AI-owned entity (table does not exist today, census
+verified). The bundle is DATA, not code: adding an assistant = inserting a
+row + writing its system prompt, never writing a pipeline. The 3 legacy
+assistants (guide/regex/json_config) migrate onto the engine only after it
+proves itself — per V3.1 verbatim. **The global assistant is phase-0 and
+the only citizen for December.**
+
+### F.7 — Memory: three layers
+
+1. **Session memory** — durable event-sourced conversation in `ai` schema
+   (conversations/messages exist; the loop state extends them with
+   tool-call/reasoning events — schema evolution, not revolution).
+2. **Domain knowledge** — the generated entity docs already in docs_kb
+   (exceptional per V4.3 — reused as-is via `search_docs`).
+3. **DataSheet memory** — the new per-entity vector layer (F.9).
+
+### F.8 — The resa: chat + lavagna + correction flow
+
+- **In-chat rendering** (phase-1 scope): answers with citations, entity
+  cards rendered as metadata-driven read-only cells INLINE in the stream
+  (the banal lookup: "chi è l'utente x@y.it" → prose answer + entity card
+  + navigate offer). No new widget library — the FE table-cell technique
+  (E5-corrected) renders any field from its MetaColumn.
+- **The lavagna / AI Dashboard** (later phase): a real page with the 12/24
+  flex grid where `render` positions metadata-driven cells, aggregate
+  charts (SparklineBars lineage — the aggregate-widget path is genuine
+  design work, honestly ledgered), prose blocks. v1 READ-ONLY per D5.
+- **Interactive correction** — not bound to the dashboard: it lives in the
+  conversational flow itself via `ask_user` (D5 verbatim: the combo-select
+  example is "non esattamente da dashboard").
+- **Navigate + prefill** — when a leaf-nav page exists (create-customer
+  form), the engine navigates and pre-fills — never recreates forms.
+
+### F.9 — DataSheet pipeline (the bomb, D1-approved design)
+
+- `@vectorize(opts)` decorator on the entity class — opt-in, lives in the
+  dal meta chain alongside `@Cached` (entity-decorators.ts + extraction —
+  the anchor points identified in the transcript census).
+- **Write-path autowiring**: the same hook infrastructure that invalidates
+  the redis cache triggers datasheet regeneration — create/update/delete/
+  restore. Deterministic, no LLM in the write path.
+- **The DataSheet**: in-memory markdown, deterministic prose interpolated
+  from the AGGREGATE (E3 evidence: customer = customers + accounts +
+  contacts + addresses — the composition is declared in the decorator
+  options, never guessed by a model). Optimized for embedding: natural
+  language sentences carrying the business meaning.
+- **Per-entity vector table** — D4 verbatim: "affiancata alla entity da cui
+  tutto arriva". `<schema>.<entity>_datasheets` in the entity's own schema,
+  pgvector column sized to the chosen embedding model.
+- **Embedding model: FREE CHOICE** (D7) — decoupled from the docs e5.
+  Selection criteria for the bench: multilingual (Italian-first users),
+  dimensions vs quality, local servability (same runtime family as the
+  brain ideally — one infrastructure). Candidates evaluated in the
+  prototype phase with the golden-set honesty test.
+- **The honesty test** (D1): golden question set on pilot entities
+  (customer aggregate, user_profile) — vector-only vs MCP-only vs hybrid.
+  Hybrid must measurably win or the feature drops with evidence. Test
+  code/temp PoC only in TIC (V5).
+
+### F.10 — December 20 honest phasing [RP-3]
+
+8 days. "FARLO DA DIO" and "TUTTO" pull opposite directions — the cut is
+the user's, the evidence is mine. Critical path proposed:
+
+- **P1 — the engine walks** (days 1-4): durable loop + Tier-R tools +
+  navigate + in-chat rendering + global sheet on shared chrome (task 0
+  folded in — same surface). End-user proof: "mi cerchi la piva X" →
+  answer + customer card + navigate. **This is the minimum botto.**
+- **P2 — the engine acts** (days 4-6): Tier-W tools + reflex gates +
+  ask_user correction flow + create-client prefill flow.
+- **P3 — the engine knows** (days 6-8): datasheet pipeline pilot on
+  customer + search_datasheet + golden-set honesty test + prose-report
+  case study (the story-line bomb — pure LLM prose over MCP-collected
+  data works ALREADY in P1/P2; the datasheet retrieval deepens it).
+- **P4 — the engine renders** (post-20 realistically): lavagna dashboard
+  canvas + aggregate widgets. The sales-trend chart flow.
+
+Honest assessment: P1+P2+P3 by the 20th is aggressive but conceivable IF
+the loop architecture is as simple as the evidence says (OpenCode's is 80
+lines) and IF the brain bench doesn't explode scope. P4 by the 20th is not
+honest to promise. **The user decides the cut — never a silent one.**
+
+### F.11 — Review points summary (user-owned decisions)
+
+- **[RP-1]** brain placement resolution: L1=bench, L2=production engine
+  brain (F.3) — confirm or correct the reading.
+- **[RP-2]** reflex-gate policy: full reflex gating vs destructive-only
+  confirmation cards as phase-1 fallback — bench evidence will inform, but
+  the posture is yours.
+- **[RP-3]** the december cut: ratify P1-minimum/P2/P3 ambition and P4
+  post-20 — or impose a different cut.
+- **[RP-4]** `ai_assistants` as new entity vs extending existing tables —
+  the design says new entity; confirm.
+- **[RP-5]** golden-set honesty threshold: what does "measurably win" mean
+  for you — retrieval quality judged by whom/how? (proposal: you judge a
+  blind comparison — the test is worthless if I grade my own homework).
 
 ---
 
