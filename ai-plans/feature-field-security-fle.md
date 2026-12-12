@@ -123,6 +123,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-12 | **ANOMALY STOP + FULL RESET — user rejection of M1 direction** | 🛑 SUPER TIC ordered | user verdict: la direzione Vault/Docker/KMS-esterno è stata eseguita senza mai mostrare la ARCH piece-by-piece; la domanda "se NATS va senza KMS esterno, perché FLE no" non ha mai ricevuto valutazione congiunta; scoperto `MESSAGE_KEY_PART_A` hardcoded nel repo (`message-key-provider.ts:32`) — il dual-control fabric protegge solo da backup-theft esterno; user orders: **FASE SUPER TIC — ogni singolo piece ARCH riesaminato un pezzo per turno e valutato INSIEME, RIFARE** — tutta l'esecuzione è FROZEN (M1 impl esiste ma non ratificata; container vault-dev in esecuzione; nessun altro milestone procede) | SUPER TIC piece 1 — in attesa di ratifica dell'inventario pezzi |
 | 2026-12-12 | M1 TOC execution — wrapper completo: receipts → spec RED (`Cannot find module` onesto) → implementazione → GREEN → prova del 9 → ledger | ⏸️ M1 frozen — pending SUPER TIC re-ratification | spec persistente `primebrick-v3-sdk/src/crypto/__tests__/field-crypto.live.test.ts` **11/11 GREEN** su stack reale (Vault dev 1.20.4 + PG 18): opacity/roundtrip/at-rest-wrapped-only/cold-cache-unwrap/operation-scoped-cache-counting/KEK-rotation-backward-compat/tamper-reject/per-subject-keys/crypto-shredding-erased/passthrough/ensureReady-idempotent; `tsc --noEmit` clean; `check-standards` clean (raw-sql allowlist per `crypto/crypto-keys.ts` — stesso canale governance di `secrets/secret-vault.ts`, trasparente in commit); prova del 9 attacker-view stampata in sessione: ciphertext-only in PG, wrapped_dek `vault:v4:` (rotazioni accumulate nel dev — backward-compat dimostrata incidentalmente), tamper REJECTED, post-shred `wrapped_dek=null`+`destroyed_at` stampato+`[[erased]]`; temp script rimosso. Dev Vault persistente: `primebrick-be-v3/infra/docker-compose.vault.yml` (dev-mode ephemeral, loopback, token dev costante). Raffinamento ledgered: la patch firmata `crm.crypto_keys` arriva in M8 col consumer — la DDL canonica `cryptoKeysDdl()` è l'artefatto unico, spec e patch non possono drift-are | M2 — entity-meta `pii` tier + census builder + schema-diff ext/hot |
 | 2026-12-12 | piece 2 analisi presentata + USER CORRECTION binding | 🔄 piece 2 in decisione | evidence ledgerate in Part I (census 4-tables-FK-anchored, clone verbatim-copy, crypto_keys shape review); user rebuke assorbita: FSE = feature generale X motivi (GDPR uno dei), oblio = meccanismo di DOMINIO CRM non piattaforma, granularità per-entity-record GIÀ decisa (customer record — vale per user_profile) — D2.1 chiusa dall'utente, D2.2 droppata come confusione agente, D2.4/2.5/2.6 owned-derivate; vere domande residue: D2.8 subject-resolution fork (aggregate-root vs per-row keys) + D2.3 clone policy + D2.7 inventario | utente decide D2.8/D2.3/D2.7 → piece 2 ratificato → piece 3 |
+| 2026-12-12 | piece 2 round 2 — user rejection di entrambi i fork + synthesis direction | 🔄 piece 2 in ratifica Fork C | binding: invalidazione = business logic user-intent mai job autonomo; direzione apprezzata: destroy atomico set eterogeneo come ops primitive con correlazione deterministica da root; FORK C proposto: per-record keys pure (subject=row uuid, zero FK chaining write-time) + census metadata-derived (ownership edge dichiarato, reference mai traversati, drift-proof) + batch destroy atomico in una tx; lineage-naming scartato (riparenting stale) — riparenting = non-problema in Fork C; D2.3 clone RATIFICATO re-seal; inventario 13 pezzi ricostruito draft nel piano; PII spiegato (Personally Identifiable Information) | utente ratifica Fork C → piece 2 chiuso → piece 3 (entity-meta declaration) |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-11 / created same day
 
@@ -884,6 +885,50 @@ User rebuke verbatim-driven, assorbita in pieno:
 - D2.3 clone policy (re-seal vs drop) — resta aperta, vera domanda di prodotto.
 - D2.7 inventario 13 pezzi — resta aperta (logistica piano).
 
+### Piece 2 — USER CORRECTION round 2 + THE SYNTHESIS DIRECTION (binding 2026-12-12)
+
+User verbatim-driven, su D2.8 (entrambi i fork RIGETTATI):
+
+- **"Se fai il chain non è più per entity record ma per business flow"** — risolvere il subject risalendo le FK al write-time (Fork A) sposta la proprietà della chiave da per-record a per-aggregate-business-topology: violazione del piano. E Fork B rende la completezza dell'oblio procedurale (lista mantenuta a mano): violazione uguale e contraria. I due fork sbagliavano entrambi perché ciascuno confondeva un layer diverso.
+- **L'invalidazione dei record X/Y/Z in entities diverse È business logic — user-intent driven, MAI job autonomo.** Il sistema non invalida mai da sé: l'intento è dell'utente attraverso la logica di dominio (l'op anonymize CRM con step-up). Confermato come dottrina binding.
+- **LA DIREZIONE APPREZZATA (user)**: un meccanismo che invalida un set eterogeneo di record **atomicamente e in un colpo solo**, supportando la business logic ma disponibile come ops primitive per costruzione — a condizione di trovare il "modo furbo" di sapere quali gruppi di chiavi sono correlate partendo da un root (customer): **deterministicamente rilevabile o fetchabile**.
+- **Q2/D2.3 ✅ RATIFICATA: clone = (a) re-seal** — il clone copia i campi pii ri-cifrati sotto la chiave del clone (record nuovo, chiave nuova). Clone-path crypto-aware diventa requisito del write-path piece.
+- **Q3/D2.7 — delega utente**: aggiornare il piano; creare piani subordinati se diventa troppo grande. Inventario ricostruito in draft qui sotto (correzione benvenuta, mai silenzio).
+
+### Piece 2 — FORK C: la sintesi proposta (agent, 2026-12-12 — awaiting ratification)
+
+Nata dalla direzione utente. Tre parti, una macchina:
+
+1. **Chiave per-record pura** — ogni riga con campi pii ha la SUA chiave: `subject_id` = uuid della riga stessa. Il write-path non risale NULLA: cifra i campi pii della riga con la chiave della riga, punto. Zero business flow, zero FK chaining al write-time — il principio per-entity-record dell'utente è rispettato nella sua forma più pura. La chiave nasce lazy al primo write pii della riga. `crypto_keys` resta piatta.
+2. **La correlazione si calcola a invalidation-time, derivata dai metadati — mai mantenuta a mano** — ogni entity dichiara (a) i campi pii e (b) il suo **ownership edge** (quale FK è il proprietario — nel CRM `customer_uuid`) distinto dai reference edge (`local_address_uuid`, `contact_uuid` — MAI traversati: se Acme referenzia l'indirizzo di Mario, quell'indirizzo resta di Mario). Il census del gruppo è derivato dalle dichiarazioni: una nuova tabella satellite che dichiara pii+ownership è automaticamente dentro il giorno che nasce — la completezza è strutturale, non procedurale (canon doctrine: "the SAME census feeds write-path routing … and anonymize census").
+3. **Destroy atomico in una tx** — l'op di dominio (user-intent, step-up): dato il root c1 → fetch righe owned INCLUSE le soft-deleted → UNA transazione: `UPDATE crypto_keys SET wrapped_dek=NULL, destroyed_at=now()` per ogni subject del gruppo + DELETE delle hot rows + audit. Il primitive di piattaforma (batch destroy + census machinery) supporta la business logic e quasi la sostituisce per costruzione — esattamente la direzione ratificata dall'utente.
+
+**Perché non lineage nel subject** (`c1~k1` embedded nel nome chiave — alternativa valutata e scartata): il riparenting (una riga spostata a un altro owner) renderebbe la lineage stale — lo shred del nuovo owner mancherebbe le righe spostate. Con chiave per-record + census traversal il **riparenting è un non-problema**: la chiave è della riga ovunque essa viva; il census legge la ownership CORRENTE al momento dell'oblio — semantica sempre giusta, zero re-seal.
+
+**Costo onesto**: l'ownership edge NON è derivabile — va dichiarato (UNA dichiarazione per entity, accanto a pii). È l'unico metadato nuovo che il meccanismo richiede. `user_profile` è root entity self-subject: stessa macchina, banalmente — la generalità è confermata per costruzione.
+
+**DECISIONE UTENTE: PENDENTE — ratifica Fork C (meccanismo correlazione metadata-derived census + per-record keys + atomic batch destroy).**
+
+### SUPER TIC — INVENTARIO DEI PEZZI (DRAFT RICOSTRUITO 2026-12-12 — da correggere/ratificare; l'originale fu ratificato in chat e mai scritto)
+
+| # | piece | stato |
+|---|---|---|
+| 1 | root of trust / key custody (KMS integrato, mesh, passphrase anchor) | ✅ RATIFICATO |
+| 2 | key granularity + crypto_keys (per-record, census correlazione, destroy atomico) | 🔄 in chiusura — Fork C awaiting ratifica |
+| 3 | entity-meta declaration: come si dichiarano pii/tier/ownership-edge su MetaColumn — la fonte del census | ⏳ |
+| 4 | write-path routing: seal al write, vertical split ext/hot, dual-write flow, clone re-seal, re-seal edges | ⏳ |
+| 5 | read-path: hot joins, decrypt app-layer per granted, cost isolation | ⏳ |
+| 6 | RAM tablespace: provisioning tmpfs, boot rebuild, dedicated PG role | ⏳ |
+| 7 | wire contract + ciphertext format (enc:v1, sentinel, masked/absent) | ⏳ |
+| 8 | field security RBAC: permission namespace, guard placement, policy object dal boundary | ⏳ |
+| 9 | anonymize op anatomy: step-up MFA, audit, batch destroy primitive, orchestrazione dominio | ⏳ |
+| 10 | rotation mechanics: root rotation rewrap, generations, event+pull implementation | ⏳ |
+| 11 | KMS service internals: microservizio, mesh protocol, FE admin surface, scale-to-zero ops | ⏳ |
+| 12 | schema/migration machinery: crypto_keys DDL distribution, ext/hot patch generation firmata | ⏳ |
+| 13 | first consumer end-to-end CRM + migrazione plaintext esistente | ⏳ |
+
+Regola subordinati (user 2026-12-12): se il piano diventa troppo grande, i pezzi/milestone grossi si estraggono in piani subordinati linkati qui — questo resta il ledger of record madre.
+
 ---
 
 ## Part J — SUPER TIC COLD START (sessione vergine: leggi QUESTO per primo, poi il workflow)
@@ -894,7 +939,7 @@ User rebuke verbatim-driven, assorbita in pieno:
 
 - **SUPER TIC IN CORSO** — riesame architetturale completo ordinato dall'utente dopo il rigetto della direzione M1-Vault. **Un piece per turno**, protocollo per-pezzo: (1) evidence empirica doc:line → (2) ARCH mostrata/spiegata in profondità, MAI solo tabelle → (3) opzioni con costi onesti → (4) **l'utente decide, mai l'agente** → (5) ledger nel piano + commit + push.
 - **Piece 1 (root of trust/key custody): ✅ RATIFICATO** — la forma finale completa è nella sezione "Piece 1 — RATIFIED (final shape)" di Part I. NON riaprirla, non ri-discuterla, non ri-presentare Vault come opzione. Leggila come contratto.
-- **Piece 2 — IN ANALISI (decisioni utente pendenti)**: granularità chiavi + `crypto_keys` — evidence + opzioni nella sezione "Piece 2" di Part I, presentate in chat 2026-12-12. ATTENZIONE doc gap ledgered: inventario completo dei 13 pezzi mai scritto nel piano — ricostruzione proposta all'utente (D2.7).
+- **Piece 2 — IN RATIFICA FORK C**: granularità chiavi + `crypto_keys` — per-entity-record già deciso dall'utente (mai riaprire); FORK C (per-record keys + metadata-derived census + atomic batch destroy) proposto e in attesa di ratifica. Inventario 13 pezzi ricostruito draft in Part I (correzione utente benvenuta). Prossimo dopo ratifica: piece 3 (entity-meta declaration).
 - **Italiano**, sempre. L'utente vuole capire — spiegazioni profonde stile "cosa/come/perché", non riassunti.
 
 ### Vincoli binding — violarli è catastrofe
