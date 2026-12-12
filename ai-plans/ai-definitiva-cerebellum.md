@@ -182,6 +182,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | ENGINE DESIGN DOCUMENT v0 written (Part F) | for user review | full architecture: server-side durable loop in ai microservice, closed tiered toolset, cerebellum reflex gates in-house, assistants as declarative bundles, datasheet pipeline per-entity, rendering via metadata-driven techniques, honest december phasing P1-P4; 5 review points RP-1..RP-5 user-owned | user review of design doc |
 | 2026-12-12 | review points resolved | 4/5 ratified | RP-1 confirmed + L1 acceptance bars binding (ctx 96k-256k, thinking, 30-40 tok/s, non-coder narrow-domain) — L1 is candidate production placement not just bench; RP-2 re-explanation needed; RP-3 no-cut ratified quality-first; RP-4 evidence answer: assistant exists only as string key in tuning rows, cerebellum structurally unable to hold bundle — ai_assistants entity answer standing; RP-5 blind-comparison method soft-ratified | RP-2 re-explained in chat, RP-4 ratification pending |
 | 2026-12-12 | RP-4 ratified by user | closed | user verdict: assistant_key repeating across cerebellum rows is simply a KEY doing what keys do — normalization 101 — obviously the assistants table exists and cerebellum references it; ai_assistants entity RATIFIED; agent justification style corrected (the repetition is the evidence FOR the table, not a "structural impossibility" — reported plainly) | RP-2 still open — user asked "chi cosa perché il problema", simplest-form re-explanation in chat |
+| 2026-12-12 | RP-2 CLOSED as wrongly-posed + enforcement fabric correction (Part F.1) | binding | user correction: write-safety is not a requirement, it is the ARCH IN ESSERE — verified empirically: RBAC per-token per-call (generic-tools.ts:472), confirm_key metadata-wired + mandatory confirm gate (entity-meta.ts:1089-1091, use-entity-op.svelte.ts:8-16), soft-delete+validateEntity+version+audit (generic-tools.ts:454-484), closed MCP toolset no txt-to-sql; KILLER: ai-action-confirm-dialog.svelte ALREADY implements the assistant-mutation confirm flow | reflex write-gating REJECTED — cerebellum reflexes are not safety components; engine must honor metadata confirms (placement in/out of chat = user decision pending) |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
@@ -983,6 +984,25 @@ pending — the question was theirs, the evidence answer is mine.
 
 **[RP-5] ✅ SOFT-RATIFIED** — "capiamo": blind user-judged comparison as
 the honesty-test method, details understood along the way.
+
+---
+
+## Part F.1 — CORRECTION: enforcement fabric in essere (2026-12-12, user correction — supersedes the RP-2 framing)
+
+The RP-2 "reflex write-gate" question was **wrongly posed** — it analyzed a threat model (unguarded AI writes) that the existing architecture already forecloses. User correction verbatim: *"Ma questo non è un requirement, È LA ARCH GIÀ ESISTENTE!! Non è la risposta, ma LA SOLUZIONE IN ESSERE!!!"*. Empirical verification of all four pillars (doc:line receipts):
+
+1. **RBAC per-token, per-call** — `primebrick-be-v3/src/modules/mcp/tools/generic-tools.ts:472` — every MCP write tool runs `checkRbac(authInfo, module, entity, "delete")` with the calling user's auth. The AI performs nothing outside the login token. AI-initiated writes carry exactly the user's authority, no more.
+2. **Confirm dialogs are metadata-wired, never hardcoded** — `primebrick-v3-core/src/entity-meta.ts:1089-1091` — `confirm_key` on `EntityAction`: *"i18n key for a confirmation dialog message — when set, the action asks before dispatching"*. The enforcement is mandatory in the write path: `primebrick-fe-v3/src/lib/entity-list/use-entity-op.svelte.ts:8-16` — *"the mandatory confirm gate — delete.*/purge.*/restore.* op whose `meta.actions[op].confirm_key` is set CANNOT run unconfirmed: `runEntityOp` awaits the shared dialog and refuses (returns false) on cancel"* — with incident history noted (*"is exactly how a raw DELETE once shipped unconfirmed"*).
+3. **Write path + action enablement + soft-delete** — `generic-tools.ts:454-484` — `delete_entity` is *"Soft-delete … can be restored with restore_entity"* (reversible), gated by `validateEntity(module, entity, "delete")` (action must exist/enabled on the entity), optimistic-concurrency `version` guard mandatory, audit trail via `get_entity_audit`. No write exists outside the write path.
+4. **No txt-to-SQL, closed toolset** — the MCP surface is a closed set of Zod-schema'd operations (12 generic tools); no raw-query tool exists at all. The AI never touches the DB.
+
+**The killer fact**: the confirm flow for assistant-initiated mutations **already exists** — `primebrick-fe-v3/src/lib/components/ui/smart-ai/ai-action-confirm-dialog.svelte:1-15` — phases resolve (search entity → user picks record) → confirm (entity card + editable JSON args for create/update, read-only args for destructive ops, deterministic required-fields gate on Execute) — *"No AI-specific endpoints — everything goes through callMcpTool → the shared MCP tool handlers (validation + RBAC included)"*.
+
+### Corrected design consequences (binding)
+
+- **Reflex write-gating REJECTED** — there is no safety vacuum for a model-judgment gate to fill. Safety is enforced by construction: RBAC + action enablement + metadata confirm + write path + soft-delete + closed toolset. Cerebellum reflexes are NOT safety components.
+- **The engine MUST honor metadata-declared confirms** — when the model invokes a write whose action carries `confirm_key` (or is in the destructive family), the engine does NOT execute silently: the confirm surfaces to the user **inside or outside the chat — placement TBD (`da vedere`, user decision)** — wired from metadata, never hardcoded. Precedent in essere: `ai-action-confirm-dialog.svelte` — the new engine extends/generalizes this pattern, does not reinvent it.
+- **What remains of JEV/system-1**: intent-quality only (ambiguity detection → `ask_user` clarification; possibly tier arbitration). Even that may prove to be brain-in-pass — it is an OPTIONAL optimization to be justified by bench evidence or dropped. Cerebellum = tuning stays the doctrine.
 
 ---
 
