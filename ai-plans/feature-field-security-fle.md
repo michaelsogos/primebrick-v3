@@ -746,3 +746,17 @@ Menu onesto delle cediture:
 **Convergenza notata**: la stessa scelta risistema anche `PART_A` del fabric — chicken-and-egg tra fix fabric e distribuzione FLE va risolto nel design (ledgered).
 
 **DECISIONE UTENTE: PENDENTE — quale vincolo cede: A / B / C / D / combinazione.**
+
+### Piece 1 — USER PROPOSAL: Redis-distributed volatile root (under evaluation, amended)
+
+User design (2026-12-12): servizio designato genera la root → la persiste in Redis → ogni replica al boot fa check in Redis (esiste? fetch : genera) e la tiene solo in memory → rotazione distribuita **event+pull** (evento uguale per tutti sul bus, MAI key material nel wire — ogni modulo refresha pull-ando da Redis) → volatile ma controllato, BYOK possibile.
+
+**Valutazione evidence-driven**:
+- ✅ **distribution problem RISOLTO** — Redis è già il centro condiviso del deployment, ogni replica ci arriva per costruzione; scaling full-auto senza nuova infra.
+- ✅ **event+pull è ESATTAMENTE la dottrina secret-vault esistente** (`secret_vault.rotated` hint metadata-only, re-read direct, mai materiale sul bus) — l'utente ha reinventato il pattern provato in produzione: segnale forte che la forma è quella giusta. Precedente: `sdk/src/secrets/secret-vault.ts` header.
+- ✅ volatility = feature anti-backup: Redis non finisce nei backup PG — circolarità rotta.
+- 🛑 **IL BUCO CRITICO — durability inversion**: se Redis muore catastroficamente (volume perso, flushall, disco) la root sparisce → TUTTO il ciphertext è morto per sempre. Una feature di data-protection non può avere un single-point-of-total-loss volatile. INACCETTABILE senza recovery anchor.
+- **LA CHIUSURA — recovery anchor passphrase-wrapped**: alla generazione la root viene ANCHE wrapped con una passphrase admin-held (auto-generata e mostrata UNA volta stile recovery-codes, oppure BYOK aziendale) e la copia wrapped vive in PG — inutile nel backup (passphrase mai nel sistema), disponibile per disaster recovery: admin re-inserisce → unwrap → re-seed Redis. Perdita passphrase + morte Redis = data death: tradeoff documentato onestamente, identico a qualunque self-custody.
+- ⚠️ flag onesti: Redis interno è network-readable da tutta la fleet (posture esistente) — esposizione incrementale modesta perché i servizi pii hanno comunque la root in memory, ma servizi non-pii non dovrebbero leggerla: hardening opzionale Redis ACL; il wrapped-copy in PG risponde anche al boot-o-morte race (reseed deterministico).
+
+**DECISIONE UTENTE: PENDENTE — ratifica della forma emendata (Redis volatile distribution + passphrase recovery anchor in PG + event+pull rotation).**
