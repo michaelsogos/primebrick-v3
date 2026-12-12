@@ -911,3 +911,11 @@ Wrapper 6/6. **17/17 GREEN** incl. regression pin narrow-viewport → prova del 
 **LA VERITÀ DEL "NON È CAMBIATO NIENTE"**: la pagina dev-c.astro wrappava il componente in `<section px-6><div max-w-6xl>` E il componente aveva la propria scafatura `px-6`+`max-w-5xl` — doppio wrapping. Proprietà matematica perversa: ai viewport larghi le posizioni COINCIDONO ESATTAMENTE ((1920-1152)/2+(1152-1024)/2 = (1920-1024)/2) → invisibile nei miei probe a 1280/1400; ai viewport stretti (<1024+ margini) il padding raddoppia (48px vs 24px standard) → glaring a occhio nudo. Il mio errore di verifica: probe e spec giravano solo a viewport larghi — il bug viveva esattamente nella fascia che non misuravo. **Lezione permanente: la prova del 9 geometrica va eseguita ai viewport dove l'utente guarda, non solo dove è comodo.**
 
 **Fix**: wrapper page-level rimosso — il componente porta la sua scafatura standard. Regression pin spec: viewport 1024 IT, x titolo proof == x titolo sibling == 24px esatti. Tutti i fix di positioning dei round precedenti erano corretti ma invisibili finché il double-wrap dominava.
+
+### TOC receipts — dev-c facts flush alignment (2026-12-12, user direction "disallineamento a occhio nudo")
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| pixel-analysis della screenshot UTENTE (edge-detection empirico) | proof title x=304, para x=303, **facts x=310**, sibling title x=303 — il border-left+padding dei facts indenta il testo di ~7px (≈13-15 reali nello zoom utente) | il disallineamento era nella screenshot utente da sempre — misurato nei suoi pixel, non nei miei probe. Lezione ledgerata: quando l'utente mostra un'evidenza visiva, si misura QUELLA evidenza |
+| standard sorelle (probe) | ogni testo flush al bordo container | facts flush: via border+padding — la struttura resta su contrasto bold-lead/dim-body |
+
