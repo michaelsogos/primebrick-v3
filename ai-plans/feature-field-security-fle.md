@@ -795,3 +795,33 @@ User reframing: (a) secret-vault-in-PG = insufficient as custody root — any ke
 **FE/ops answers**: FE del KMS = pagine Primebrick nostre first-class (rotate/BYOK/passphrase-ceremony — differenziale vs Vault che non ha FE end-user). KMS = microservizio leggero, replicabile xN senza SPOF — e mesh-decoupled: KMS-down NON ferma le ops pii (copie RAM), solo rotation/boot nuovi. KMS cade e si riavvia → tutto persistito (wrapped in PG), reseed automatico; total-volatile-loss → passphrase ceremony, mai data loss.
 
 **DECISIONE UTENTE: in corso — shape quasi converged, awaiting final ratification.**
+
+### ✅ Piece 1 — RATIFIED (user 2026-12-12, "meravigliosamente perfetto") — FINAL SHAPE, non ripetere
+
+**ROOT OF TRUST / KEY CUSTODY — design ratificato, ogni dettaglio:**
+
+1. **`KmsProvider` porta-prodotto** — interfaccia vendor-neutral (wrap/unwrap/rotate/health); ogni vendor esterno futuro è un adapter, mai riscrittura. Lock-in zero.
+2. **Default: Primebrick KMS integrato** (microservizio leggero nella piattaforma):
+   - root generata **una tantum** (mai per-restart — rigenerare = self-shredding);
+   - **memory-mesh** come layer di DISPONIBILITÀ: copie in RAM di ogni servizio + Redis come rendezvous/resilienza; boot race-safe via Redis `SET NX` atomico; reseed idempotente su evento `redis_back` da copia memory;
+   - **generations obbligatorie** anti-resurrezione-stale (reseed solo se memory-generation > redis-generation);
+   - **rotation event+pull** da dottrina secret-vault esistente (evento metadata-only sul bus, MAI key material nel wire — ogni servizio pulla la nuova);
+   - **copia wrapped-passphrase in PG** fin dalla generazione = layer di DURABILITÀ — legge chiave: le chiavi devono morire esattamente quando muore il dato, mai prima (PG morto = dati comunque persi); backup PG useless perché la passphrase non tocca mai il sistema;
+   - **passphrase ceremony** = termination point aritmetico dell'immunità-backup, pattern recovery-codes: auto-generata mostrata UNA volta oppure BYOK aziendale; serve SOLO dopo total-volatile-loss, quando l'admin sta già facendo disaster recovery — mai in ops normali;
+   - **BYOK/rotate/cerimonia dal FE admin** — pagine Primebrick first-class (differenziale vs Vault: FE end-user nativo);
+   - **unificazione custody**: TUTTI i secret di piattaforma convergono nel KMS (part_B fabric incluso) — il secret-vault PG diventa il persistence-layer encrypted-at-rest del KMS, non più custodia deprotetta; bootstrap auth servizi→KMS gratis via fabric identity;
+   - **lo stesso piece pensiona `PART_A` hardcoded** del fabric (`message-key-provider.ts:32` quality-debt);
+   - caveat documentati: VM-snapshot/whole-host capture non protetto (aritmetica in-machine); Redis fleet-readable — hardening ACL opzionale; multi-host scaling = shared-volume ops o BYOK.
+3. **KMS ops economics — SCALE-TO-ZERO RATIFICATO**: il KMS è control-plane ONLY. Steady state: crypto opera localmente nelle RAM dei servizi + Redis già-always-up → **il servizio KMS può stare SPENTO (0 istanze)**; si avvia on-demand/cold-start solo per generation/rotation/BYOK/ceremony/bootstrap-edge-cases → warmup automatico via mesh. Costo marginale in steady state = ZERO — vantaggio competitivo di costo imbattibile vs KMS esterni always-on.
+4. **Web scan KMS landscape (2026-12-12, fonts verificate)**:
+   - **HashiCorp Vault: NON più open source** — BUSL-1.1 dal 2023; resta lo standard de-facto API ma licenza copyleft-commerciale;
+   - **OpenBao** (Linux Foundation, MPL-2.0 vero open, API-compatible Vault) = l'adapter esterno corretto quando servirà — industry migration path già validato;
+   - **Eviden/Cosmian KMS** — Rust, KMIP-compliant, FIPS 140-3, tecnicamente il più moderno MA BUSL-1.1 con grant ≤2vCPU: licenza inutilizzabile per noi;
+   - **egide/ende** (Rust, Apache-2.0) — alpha/0.1, immaturi; **anykms** pre-1.0 non auditato;
+   - **TS/Node/Bun: non esiste nulla di maturo** — irrilevante perché il nostro KMS integrato È codice TS nostro dentro la piattaforma;
+   - **KMIP** = standard formale enterprise/HSM; **PKCS#11** = hardware; nessuno standard unico — conferma: la porta KmsProvider è l'architettura corretta.
+5. External KMS adapters (OpenBao/Vault-API prima, cloud poi) = lavoro FUTURO esplicito, non v1.
+
+**NUOVI TASK RATIFICATI (user 2026-12-12) — da eseguire dopo i milestones core:**
+- **TASK ASTRO (website)**: citare normative/compliance privacy+security re KMS e vantaggi; FSE in evidenza e come funziona; KMS integrato a costo zero quasi prodotto-a-sé, reliable, cerimonioso nel recovery totale come vantaggio legato a standard/compliance; **KMS costa zero perché sempre spento grazie alla mesh** (up solo quando serve); posizionamento best-in-class.
+- **TASK DOCS**: dev-docs — FSE+KMS completi: code examples, API, how-to. user-docs — cos'è un KMS, cosa fa, perché serve, cosa protegge, libertà BYOK (chiavi proprie come vogliono), FSE vantaggi, GDPR/compliance.
