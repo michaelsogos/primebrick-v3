@@ -760,3 +760,16 @@ User design (2026-12-12): servizio designato genera la root → la persiste in R
 - ⚠️ flag onesti: Redis interno è network-readable da tutta la fleet (posture esistente) — esposizione incrementale modesta perché i servizi pii hanno comunque la root in memory, ma servizi non-pii non dovrebbero leggerla: hardening opzionale Redis ACL; il wrapped-copy in PG risponde anche al boot-o-morte race (reseed deterministico).
 
 **DECISIONE UTENTE: PENDENTE — ratifica della forma emendata (Redis volatile distribution + passphrase recovery anchor in PG + event+pull rotation).**
+
+### Piece 1 — USER REFINEMENT: memory-mesh self-healing (validated) + the total-loss arithmetic
+
+User design refinement (2026-12-12): Redis = resilienza, NON persistenza. La copia vive sharded tra Redis + RAM di OGNI servizio avviato. Redis down → servizi continuano con la memory copy (PII ops mai ferme — availability SUPERIORE al design Vault fail-closed); rotation e boot nuove repliche degradano (giustamente: no coordination point). Redis torna → evento `redis_back` → un servizio ripubblica dalla memoria, reseed idempotente come il primo boot. Race di generazione: Redis SET NX atomico = single-winner nativo.
+
+**Validated: è genuinely no-SPOF per outage parziali** — N servizi + Redis = N+1 copie; la perdita richiede morte simultanea di tutto. Rotation-consistency: rotation richiede Redis come coordination point — impossibile durante outage (degradazione accettabile, op rara); generazioni obbligatorie anti-resurrezione-stale (RDB snapshot pre-rotation non deve mai vincere: reseed solo se memory-generation > redis-generation — disciplina generations del secret-vault esistente).
+
+**La risposta a "se cade tutto" — LA LEGGE ARITMETICA del piece 1**: recovery automatico da total-loss E immunità backup-theft sono incompatibili in qualunque design senza attori esterni — qualunque cosa il sistema possa aprire da solo, la apre anche chi ruba il backup. Tre layer d'onestà:
+1. **outage parziale** (redis o alcuni servizi): self-healing mesh, zero umani — il design utente risponde qui;
+2. **restart totale con volumi intatti** (reboot, update, crash): recovery automatico SE redis persistence on — costo onesto: la root finisce nel dump RDB sull'host infra (fuori dai backup PG, ma va documentato come postura — hardening alternativo: instance redis dedicato no-persistence, deferred);
+3. **total-loss catastrofico** (volume redis distrutto + tutto giù): SOLO la passphrase recovery-anchor in PG salva — cerimonia umana BY DESIGN, e avviene esattamente quando l'admin sta già facendo disaster recovery manuale del resto (restore PG ecc.). Non è un bug: è il prezzo aritmetico dell'immunità backup.
+
+**DECISIONE UTENTE: in corso — mesh validato, awaiting final ratification of the 3-layer shape.**
