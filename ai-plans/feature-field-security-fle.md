@@ -825,3 +825,13 @@ User reframing: (a) secret-vault-in-PG = insufficient as custody root — any ke
 **NUOVI TASK RATIFICATI (user 2026-12-12) — da eseguire dopo i milestones core:**
 - **TASK ASTRO (website)**: citare normative/compliance privacy+security re KMS e vantaggi; FSE in evidenza e come funziona; KMS integrato a costo zero quasi prodotto-a-sé, reliable, cerimonioso nel recovery totale come vantaggio legato a standard/compliance; **KMS costa zero perché sempre spento grazie alla mesh** (up solo quando serve); posizionamento best-in-class.
 - **TASK DOCS**: dev-docs — FSE+KMS completi: code examples, API, how-to. user-docs — cos'è un KMS, cosa fa, perché serve, cosa protegge, libertà BYOK (chiavi proprie come vogliono), FSE vantaggi, GDPR/compliance.
+
+### Piece 1 — Q: passphrase persistita in chiaro per mostrarla nel FE? — NO ASSOLUTO (ledgered binding)
+
+Domanda utente 2026-12-12. Risposta **binding**: MAI. La passphrase è il termination point dell'immunità-backup — persistirla in chiaro in QUALUNQUE posto raggiungibile dal backup/sistema (PG, Redis, file) collassa l'intera architettura a zero: backup = ciphertext + wrapped keys + passphrase = auto-decifrante. Peggio del non-cifrare: security theater a costo di complessità.
+
+Design consequences (ratificabili):
+- passphrase **mostrata UNA volta** alla generazione/rotation (recovery-codes pattern) poi il sistema la dimentica per sempre;
+- **passphrase persa ≠ data loss**: finché il mesh è vivo la root è in RAM — l'admin RUOTA: nuova root+nuova passphrase, re-wrap, reseed. Mai serve "recuperare" la vecchia — si sostituisce. Fatality solo se passphrase-persa E total-volatile-loss coincidono;
+- verifica passphrase alla cerimonia = intrinseca via AEAD (unwrap sbagliato = integrity failure), zero hash/verifier stored;
+- il FE può mostrare SOLO non-secrets: fingerprint della root, data ultima rotation, stato mesh, esito cerimonie — mai materiale.
