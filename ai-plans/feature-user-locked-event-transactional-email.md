@@ -37,13 +37,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-11 | TIC approfondimento emit-side — 4 verifiche residue | ✅ done; catena raw falsificata | restart brief aggiornato: target vocabulary + ES autowiring verdi; `run_as=author`; lockout rows reali ma insufficienti; semantic event arricchito richiesto | utente ratifica D-ARCH1/D-N1/D-DED1/D-L2/D-C1/D-AUTHOR → PROCEED |
 | 2026-12-11 | census emissione semantica — D-ARCH1 ratificata dall'utente | ✅ decisione presa; 🚫 blocker registrato | semantic events = dottrina ARCH (entity-events.mdx:20,27); emissione NON arch — zero primitive (grep 5 repo); utente sceglie strada 1: nuovo piano `arch-semantic-domain-event-emission.md` possiede la primitiva; S-B blocked su di esso | sessione parallela sul piano ARCH; qui residuo: census D-AUTHOR/system-trigger + attesa ratifiche D-N1/D-DED1/D-L2/D-C1 |
 | 2026-12-11 | census autonomi D-C1 + D-AUTHOR | ✅ evidenze chiuse, decisioni pronte | D-C1: meccanismo configValue esiste (template-composition.ts:29,56-59) ma zero injection in render vars (email-service.ts:121-141); scope piccolo verticale ES. D-AUTHOR: system-materialize actor=`system:<caller>` (system-triggers.ts:80,97) incompatibile con author-lane → raccomandata riga user-created | utente ratifica D-C1-precedenza + D-AUTHOR(a/b) + D-N1/D-DED1/D-L2 residue |
+| 2026-12-12 | naming/dedupe/language/trigger-owner convergence after ARCH primitive | ✅ ratifiche chiave chiuse | docs/pattern analysis recorded in § Decisioni ratificate 2026-12-12: subject `events.api.user_profile.on.locked`; Redis business onset-gate `SET NX PX` at-most-once; language chain `ui_locale → BE/org config default_language_iso → en-US`; trigger admin user-created because current author-lane leaves no real alternative | next governed turn: write executable RED for USER_LOCKED emission before implementation |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-10 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC — census empirico catena esistente (lockout, events, email infra, support config, lingua) | ✅ done | 2026-12-10 | § Evidenze — tutto file:line verificato nella sessione di creazione |
-| 2 | Ratifiche utente: naming evento, copy mail IT/EN, dedupe strategy, lingua fallback, footer design | ⏳ not done | — | § Decisioni aperte — mai indovinare |
+| 2 | Ratifiche utente: naming evento, copy mail IT/EN, dedupe strategy, lingua fallback, footer design | ⏳ partial | 2026-12-12 | naming/dedupe/language chain/trigger owner ratificati; copy x7 + logo PNG/footer assets restano aperti |
 | 3 | S-A spec RED — contratto end-user: lockout login → response uniforme + mail ricevuta (sender_log/fake-Brevo) con contenuto branded | ⏳ not done | — | precedente fake-brevo e2e helpers esiste (comm-engine-rename plan row 16) |
 | 4 | S-B BE — emissione primo domain event piattaforma + dedupe onset + arricchimento payload (email, lingua, minuti) | ⏳ not done | — | 🚫 BLOCKED su `arch-semantic-domain-event-emission.md` — la meccanica di emissione è la primitiva ARCH, qui restano decisione/dedupe/arricchimento verticali |
 | 5 | S-C listener — chi ascolta USER_LOCKED e mappa a emailsender.send (template, lingua, to) | ⏳ not done | — | TIC: nessun listener custom; JH trigger event-only, `run_as=author`, target `emailsender.send` |
@@ -597,12 +598,12 @@ Gli eventi semantici sono **dottrina ARCH di piattaforma** (introdotta 2026-11-1
 
 ## Decisioni utente ora necessarie (non procedere senza)
 > ⏸️ REMINDER — direttiva utente 2026-12-12: **tutto ciò che riguarda eventi è CONGELATO** (ci lavora la sessione ARCH su `arch-semantic-domain-event-emission.md`). D-N1/D-DED1/D-L2/D-AUTHOR non si chiedono più qui finché la primitiva non è chiusa — restano come reminder, mai cancellarle. Unica decisione disgiunta dagli eventi: **D-C1** (vertical EmailSender).
-- D-N1: subject semantico definitivo. ⏸️ CONGELATA (eventi)
+- ~~D-N1~~ ✅ RATIFICATA 2026-12-12: subject definitivo `events.api.user_profile.on.locked`. Non è una preferenza estetica: la grammatica impone `<entity>.on.<name>`, la row canonica è `user_profiles.uuid`, `auth` è un modulo e `auth_events` è audit-log; quindi `user_profile` è l'unica entity onesta e `locked` il fatto semantico.
 - ~~D-ARCH1~~ ✅ RATIFICATA 2026-12-11: USER_LOCKED è evento semantico arricchito alla sorgente; la catena raw `auth_events` è superata; la meccanica di emissione è la primitiva ARCH di `arch-semantic-domain-event-emission.md` (BLOCKER — strada 1 scelta dall'utente).
-- D-DED1: Redis onset-gate nel punto di emissione (raccomandato) — JH non ha dedupe business. ⏸️ CONGELATA (punto di emissione = eventi)
-- D-L2: lingua da `user_preferences.ui_locale` + fallback org-default. ⏸️ CONGELATA (arricchimento payload = emissione)
+- ~~D-DED1~~ ✅ RATIFICATA 2026-12-12: Redis business onset-gate nel punto di emissione, `SET NX PX` at-most-once. NATS/JetStream deduplica redelivery della stessa stream sequence, non episodi business distinti pubblicati da tentativi login diversi; EmailSender deduplica solo lo stesso `request_id`, mentre ogni trigger genererebbe un nuovo uuid.
+- ~~D-L2~~ ✅ RATIFICATA 2026-12-12: language chain `user_preferences.ui_locale` → BE/org config `default_language_iso` → `en-US`. La config default vive nel BE/org config, quindi l'evento esce già arricchito con `language_iso`; non si evolve `emailsender.send.languageIso` in questa slice.
 - ~~D-C1~~ ✅ RATIFICATA 2026-12-12: support_email (e future chiavi org-owned) risolta da EmailSender config a render-time; **nel merge il caller vince — la config è solo il default** (`{...config_defaults, ...request.variables}`). Scope verticale EmailSender: seed chiave config + merge a dispatch-time. Disgiunta dagli eventi — implementabile subito.
-- D-AUTHOR: identità/autore del trigger author-lane e ownership della riga trigger (user-made vs system-trigger materialized; attenzione: system row creata da `system:<caller>` non risolve come author). ⏸️ CONGELATA (trigger = reazione a evento)
+- ~~D-AUTHOR~~ ✅ CHIUSA COME CONSEGUENZA ARCH 2026-12-12: il trigger USER_LOCKED è user-created da un admin. Non è una scelta reale nel contratto corrente: `run_as:"author"` richiede un autore umano risolvibile, mentre system-materialize scrive `system:<caller>`; inventare un attore reale delegato sarebbe redesign permissionale fuori scope.
 
 ## Census autonomi post-blocker (2026-12-11, evidenze — D-C1 e D-AUTHOR quasi chiusi)
 
