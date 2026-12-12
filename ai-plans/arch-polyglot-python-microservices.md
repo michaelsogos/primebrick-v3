@@ -940,6 +940,31 @@ Direzione ratificata per interpretazione del procedi-pattern: WP1.b crypto/envel
 
 **Pre-vincolo meccanico da verificare in TIC esecutiva**: pip install di cryptography su python 3.14 — se non esistono wheel cp314 per la versione scelta, fallback alla più recente che li ha; se nessuna li ha, STOP e report all'utente (scenario improbabile ma possibile con 3.14 molto giovane).
 
+### 13.7 WP1.b execution outcome — fabric-crypto python CHIUSO, due celle py verdi (2026-12-13)
+
+Wrapper completo. py repo merge `9eb368f`, fabric-spec merge `59fe825`, entrambi audit clean.
+
+**Wrapper evidence:**
+
+1. **Receipts** — §13.6 committata pre-implementazione. Contratto auto-descrittivo nei metadati vettori (algoritmo HMAC-SHA256 esatto, wire shape, costruzione tag) — nessuna prosa spec crypto esiste: gap onesto ledgerato, candidata prosa spec futura, non bloccante.
+2. **RED spec end-user** — `specs/python-crypto.spec.ts`, baseline onesta **1 pass / 6 fail**.
+3. **Implementazione**:
+   - py repo `feature/fabric-crypto`: `src/primebrick_core/fabric_crypto.py` (~175 linee) — derive/seal/open, base64url unpadded, key order contrattuale, fail-closed, key resolution dependency-injected; **prima dipendenza third-party del port**: `cryptography==51.0.1` pinned (pre-ratificata dal capitolo, pubblicata 2026-12-04 — regola 7gg ok, wheel abi3 cp311+ verificata empiricamente)
+   - fabric-spec `feature/python-crypto-testee`: testee adapter, PY_TESTEES esteso, spec generalizzate con PY_MEASURED_SURFACES set
+4. **GREEN in sessione**: harness **16/16 PASS AL PRIMO COLPO** — seconda superficie consecutiva senza iterazioni. Spec python-crypto 7/7, compliance 11/11, DX tests 34/34, full suite **182/182** (0 fail), oracle byte-identical.
+5. **Prova del 9**: pagella pubblica stampata in sessione —
+   `ext-json +/+` · `fabric-crypto +/+` · resto blank onesto. La costruzione AES-GCM tag-appended verificata empiricamente sul primitive prima ancora dell'implementazione (probe len=pt+16). DX crypto: roundtrip unicode, bit-flip tampering reject, golden-vector key derivation spot-check nel test locale.
+6. **Ledger + push** — questo commit.
+
+**Note evidence-based ledgerate:**
+
+- la dipendenza `cryptography` era PRE-RATIFICATA dal capitolo divergence — zero domande aperte, solo pin evidence-based. La procedura fixed-versioning ha funzionato come progettato al primo uso reale.
+- cross-surface reuse reale: il testee crypto usa il codec ext-json di WP1.a per wire production e plaintext round-trip — la composizione delle superfici funziona come progettato.
+- trappola cp1252 emersa ANCHE nei probe usa-e-getta: unicode mai in print veloci su console Windows, oppure reconfigure sempre. Ormai codificato ovunque ma continua a mordere — candidata nota editoriale nel capitolo python-runtime-behavior.
+- neg calibration non ripetuta per crypto: la catena di misura è la stessa già calibrata decisivamente in WP1.a + calibrazione corrupted TS storica su crypto — onestamente annotato, non nascosto.
+
+**Stato**: WP1.b CHIUSA. Due delle sei superfici eseguibili hanno la colonna py verde. Prossime candidate: type-mapping wiring (serve decidere l'harness op — lavoro di contratto, non solo port) oppure sql-generation python (richiede pg driver python — decisione dipendenza) oppure entity-meta/http-crud (richiedono HTTP stack). Da decidere con utente. Restart: leggere SOLO §13.x.
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
