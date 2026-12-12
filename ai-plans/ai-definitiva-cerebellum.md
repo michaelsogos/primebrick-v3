@@ -188,6 +188,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | context baseline ratified + E10 confirm-placement UX analysis | analysis presented, decision pending | 96k-256k ratified as BASELINE objective (local-proven range) — context engineering is the enabler discipline, not a retreat; E10 analysis: confirm+ask_user are the same UX family (AI asks, user answers) — in-chat inline cards recommended on 4 evidence grounds (attention continuity, transcript-as-audit, D5 correction flow is unimaginable out-of-chat, shared-chrome choices pattern is the platform direction); out-of-chat engagement confuses by construction; dashboard-grid deferred as post-P4 evolution never a dependency | user ratification of in-chat placement pending; next turn: P1 RED spec |
 | 2026-12-12 | in-chat placement RATIFIED + E11 AI Elements mandate | binding | user: chat UX/UI rebuilt on shadcn-svelte AI Elements, hand-written components die, keep only general layout aspect; verified @primebrick/ui IS already the shadcn stack (bits-ui/tailwind-variants/vendored layout) — merge is natural copy-in zero-new-deps; inventory mapped: Reasoning/Tool/Confirmation/Context/Checkpoint/Plan cover engine needs incl thinking-first-class + in-chat confirm upstream-patterned; task-0 redefined: both chat surfaces rebuilt on AI Elements one-chrome-one-path; open verification: @ai-sdk/svelte message-parts dialect for stream contract | next turn: P1 RED spec |
 | 2026-12-12 | P1 RED SPEC written (Part H) — end-user codified before implementation | TIC spec artifact complete | flows H.1 email lookup / H.2 company proxy-path / H.3 zero+multi-result honesty codified as user-visible sequences; golden set G1-G10 measurable incl shootout parity floor + reload-persistence + trace transparency; stream contract pinned to UIMessagePart dialect with data-render/data-navigate custom parts; slices P1.a engine core / P1.b eval harness / P1.c AI-Elements chrome / P1.d wiring+prova-del-9 defined, each executable-RED-first; non-goals explicit (no writes/datasheets/lavagna) | user review of Part H — then TIC closes and first slice awaits PROCEED |
+| 2026-12-12 | Part H user-refinements ratified + deepened (H.8/H.9, golden G11-G13) | binding amendments | collapse rule: open only while latest artifact, uniform across trace family, re-expand ephemeral never persisted; entity PREVIEW card: icon+display_name+ONLY the requested data (brain picks field keys, metadata renders), BOTH detail+filtered-list CTAs (page_route/uuid convention + navigate query params verified); multi-hit candidates adopt same preview rows; G11/G12/G13 measurable added | TIC closed pending final user nod; first slice P1.b harness awaits PROCEED |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
@@ -1259,6 +1260,42 @@ SSE stream of UIMessagePart-shaped events (ai 7.0.144 dialect, E11.1): `text` ch
 ### H.7 — prova del 9 definition (what "done" means end-user, never the mechanism)
 
 On the real dev stack, in the browser, with a real login: the operator performs H.1/H.2/H.3 flows in the global AI sheet and SEES the codified sequence — thinking visible, trace lines, correct answers on seeded data, entity card, working navigation, reload-persistence. Plus the shootout table old-vs-new printed from the harness. Plus conversations rows in PG showing the durable session (DB-level evidence the mind is server-side). Nothing else counts as proof.
+
+---
+
+## Part H — USER REFINEMENTS ratified 2026-12-12 (binding amendments to the P1 spec)
+
+User verbatim: *"mi piace il tutto! approfondisci bene!"* — the spec sequence is LIKED; two refinements ratified, deepened here with empirical backing.
+
+### H.8 — The attention-focus collapse rule (refinement 1, binding)
+
+**Rule**: a reasoning/trace line is open **only while it is the latest artifact in the stream**. The moment the next artifact arrives (next trace line, answer text, card, anything), the previous line collapses — attention always goes to the newest thing. The user can re-expand any line at will.
+
+Deepened consequences (agent codification, coherent extension):
+- The rule applies **uniformly to the whole trace family** — reasoning lines AND tool lines: the stream is a cascade where only the leading edge is open. Same UX family, same law — splitting the behavior across line kinds would be the inconsistency.
+- Terminal state: when the turn completes, everything collapsible is collapsed — the answer text and the card/action surfaces are the visible residue, the working is one click away.
+- Re-expansion state is **ephemeral chrome-local UI state, never persisted in the durable session** — the transcript events are the durable truth; which line the user happened to open is not. On reload every line renders collapsed (nothing is "in progress" anymore).
+- Label contract: while running → present-tense action ("Thinking…", "Cerco gli utenti…"); when done → past-tense summary ("Thought for 4s", the upstream pattern) — duration displayed where meaningful.
+
+### H.9 — The entity PREVIEW card (refinement 2, binding)
+
+**Not a full record — a preview.** Composition:
+1. **Identity row**: the entity's icon if the meta/nav carries one (conditional — *"se ne ha una"*), and the entity's `display_name` as the card title;
+2. **The REQUESTED DATA, and only it** — dynamic field selection driven by the user's question: asked about email → email shown; asked about email+state → both shown. The brain selects the field keys (it knows the question), the `data-render` part carries `entity/module/uuid` + the field-key list, the rendering is metadata-driven (types/formatting correct by construction — table-cell technique);
+3. **BOTH navigation CTAs** (ratified verbatim: *"le voglio entrambe"*):
+   - **detail page** — the `{page_route}/{uuid}` convention (evidence: `ai-action-confirm-dialog.svelte:64-68` already builds edit-page links exactly this way);
+   - **filtered list page** — the list route with the search/filter carried in query params (evidence: the navigate client-tool already supports `query?: Record<string,string>` — `client-tool-registry.ts:25-30`).
+
+Deepened consequences:
+- **Multi-hit flows** (H.3): the candidates list adopts the same preview visual language — compact rows (icon + display_name + the discriminating fields) — each row carrying its own detail-navigate affordance (read-only navigation, P1-legal); the conversational clarification ("quale?") stays text-based — interactive selection controls remain P2 scope, honestly flagged.
+- The card never shows fields the user didn't ask about beyond identity — noise suppression is the point of a preview. The full record is one click away on the detail page: depth lives in the pages, the chat carries the answer.
+- Edge case codified: if the brain selects a field the entity meta doesn't expose, the render layer drops it silently and the harness flags it in evals (G-metrics: render-part field keys MUST be valid meta keys — a wrong key is a brain-quality signal, measured never hidden).
+
+### H.4 — golden set amendments (binding additions)
+
+- **G11 — attention-focus behavior**: during streaming, at most ONE trace/reasoning line is open at any moment — the latest; all previous collapsed. Verified in browser E2E.
+- **G12 — preview field relevance**: for the email-lookup golden task, the rendered card shows the email field and NOT unrelated fields (e.g. no `idp_issuer` unless asked); display_name + identity always present.
+- **G13 — dual CTAs**: both detail and filtered-list navigation parts present; detail href ends with `/{uuid}`; list href carries the filter query. Verified end-to-end in browser.
 
 ---
 
