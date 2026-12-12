@@ -965,6 +965,46 @@ Wrapper completo. py repo merge `9eb368f`, fabric-spec merge `59fe825`, entrambi
 
 **Stato**: WP1.b CHIUSA. Due delle sei superfici eseguibili hanno la colonna py verde. Prossime candidate: type-mapping wiring (serve decidere l'harness op — lavoro di contratto, non solo port) oppure sql-generation python (richiede pg driver python — decisione dipendenza) oppure entity-meta/http-crud (richiedono HTTP stack). Da decidere con utente. Restart: leggere SOLO §13.x.
 
+## 14. WP2 — sql-generation python (dal-py) — apertura, receipts, design (2026-12-13)
+
+### 14.1 Decisione e governance
+
+- **Direzione DECISA DALL'AGENTE per delega utente esplicita** ("dimmi tu cosa vuoi fare, dimmi cosa ti serve quando ti serve"): sql-generation è la slice corretta — ordine di dipendenza architetturale (http-crud presuppone il DAL), zero dipendenze esterne (recording-client pattern: la superficie misura TESTO SQL, mai esecuzione), valore di conformità massimo. entity-meta scartata anche per giudizio utente ("non servirebbe comunque a niente" — 1 solo caso). Lezione permanente confermata: le scelte di direzione tecnica sono dell'agente; l'utente decide solo tradeoff di prodotto veri e compie le azioni irriducibili (creazione repo).
+- **repo `primebrick-v3-dal-py` creato dall'utente** (GitHub, clone in D:/git/primebrick, solo LICENSE) — il secondo repo python, mirroring di `@primebrick/dal-pg`.
+- **bootstrap governance = ripetizione meccanica del pattern core-py** per direttiva utente esplicita ("ricordati il boilerplate fatto come per CORE PY"): `specs/check_governance.py` è repo-agnostica per costruzione → si copia e funge da RED spec del bootstrap stesso (baseline attesa: violazioni come la prima volta). AGENTS.md adattato: invarianti SQL-generation, dipendenza da primebrick-core-py per ext-json/fabric_crypto, zero dipendenze runtime oltre cryptography ereditata? NO — dal-py NON dipende da cryptography: solo da primebrick-core-py per ext-json (params serialization) — verificare in implementazione se serve anche quella.
+
+### 14.2 Census contratto sql-generation (evidence raccolta pre-design)
+
+Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + materialize), `primebrick-us-v3/boilerplate/src/domain/entities/test_item_entity.ts` (dichiarazione reference), transcripts completi letti.
+
+**Gli 8 casi**: add/plain (1 step) · update/version-guard (1) · delete/soft-delete (1) · findByUUID/plain (1) · find-all/default-excluded-deleted (1) · add-many/temp-table-bulk (7 steps) · update-many (8) · delete-many (8).
+
+**Entity shape** (`entity_shape` metadata): uuid PK v7 (server-side uuidv7() default) + Auditable + Deletable, schema boilerplate. Colonne effettive in ordine canonico (RETURNING/SELECT evidence): `created_at, created_by, updated_at, updated_by, version, deleted_at, deleted_by, uuid, name, note, enabled` — audit group → deletable group → key uuid → domain in declaration order. `id` menzionato nel commento EntityBase ma ASSENTE dai transcript — i golden sono la verità.
+
+**Regole strutturali reverse-engineered dai transcript:**
+
+1. **add**: singolo statement CTE-chain `WITH ins AS (INSERT … ON CONFLICT DO NOTHING RETURNING …), conflict AS (… IS NOT DISTINCT FROM …), raised AS (pg_raise(ERR04/ERR05 …)), SELECT ins.* WHERE NOT EXISTS raised`. Colonne INSERT: domain-in-declaration-order poi audit (`name,note,enabled,created_at,created_by,updated_at,updated_by`); timestamps = `clock_timestamp()` inline; actors = params.
+2. **params allocation**: positional `$N` per posizione di scrittura — MAI deduplicati per valore (actor 2 slot distinti $4/$5 in add); il conflict-detector RIFERISCE i param esistenti ($1 per name). Allocator esplicito per write-position, reuse solo per riferimento logico deliberato.
+3. **update**: CTE chain matched→guard(ERR10 multi-row)→t0(version-guard)→conflict(unique exclusion self)→raised→upd(SET updated_at/by, version+1, changed-cols; WHERE uuid AND version AND NOT EXISTS raised; RETURNING)→SELECT * FROM upd.
+4. **delete**: soft — UPDATE deleted_at/deleted_by + updated_at/by + version+1, stessa guard-chain.
+5. **findByUUID / findAll**: SELECT plain colonne fully-qualified `"schema"."table"."col" AS "col"` in canonical order; findAll default `WHERE deleted_at IS NULL`.
+6. **bulk ops**: script transazionale multi-statement: BEGIN · SET LOCAL statement_timeout 1800000 · CREATE TEMP TABLE `tmp_<op>_<table>_<suffix16>` ON COMMIT DROP AS SELECT … WHERE false · INSERT righe nella temp · CTE conflict-check · INSERT/UPDATE/DELETE massivo join temp · COMMIT. Suffix random mascherato `XXXXXXXXXXXXXXXX` nel golden — il py genera hex random proprio, la mask rule è runner-side.
+7. **confronto runner**: SQL byte-esatto dopo masking (temp suffix, volatile) + params deepEqual via tagged descriptors — la mask rule vive runner-side, il testee riporta raw.
+8. **recording client**: il testee py ha il proprio recorder — canned success-shape responses che tengono il Repository sul happy path (mirroring tools/sql-fixture.ts); il transcript è il capture target. Discriminazione per statement content perché le write sono WITH-statement il cui outermost è SELECT.
+
+### 14.3 Design implementazione (transcription-ready)
+
+**Architettura package `primebrick-dal-py`** (pip name `primebrick-dal`):
+
+1. `entity.py` — dichiarazione entità pythonica: class-based con column descriptors mirroring dei decorator TS (`Entity("test_items","boilerplate")` → class attr; `@Key/@Unique/@Column` → field descriptors). Modello: metaclass o decorator-free con `columns` ordered dict + mixins Auditable/Deletable. Decide il census in implementazione — vincolo unico: ordine colonne canonico per costruzione.
+2. `sqlgen/` — generatori puri per operazione: `build_add`, `build_update`, `build_delete`, `build_find_by_uuid`, `build_find_all`, `build_add_many`, `build_update_many`, `build_delete_many`. Ognuna restituisce lista di (sql, params) steps — funzioni pure, zero I/O: il byte-exactness è testabile senza DB. Il Repository runtime (esecuzione vera) NON è scope di questa slice — solo generazione.
+3. `params.py` — allocator write-position con riferimento logico per reuse.
+4. testee `harness/testees/py/sql-testee.py` — recorder mirroring sql-fixture, transcript capture, op `sql-generate`.
+5. RED spec `specs/python-sql.spec.ts` — readiness + 8/8 green bar + hard cases (temp-table bulk multi-step, version-guard params ordering).
+6. Sub-split onesto: single-row ops (5 casi) poi bulk (3 casi) — la failure list py misura lo stato intermedio onestamente se la sessione non basta.
+
+**Rischio maggiore ledgerato**: il byte-exactness di SQL enterprise-formattato (indentazione, newline, spacing dei CTE) è il terreno più fragile finora — i golden catturano whitespace esatto. Mitigazione: generatori costruiti guardando i transcript come spec letterale, diff carattere-per-carattere nel loop RED→GREEN.
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
