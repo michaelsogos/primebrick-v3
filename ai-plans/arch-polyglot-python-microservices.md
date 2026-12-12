@@ -801,6 +801,23 @@ Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è super
 2. **Repo layout: repo separati per package, creati dall'utente su segnalazione agente** — mirror esatto del modello TS: NPM pubblico (census: publishConfig registry.npmjs.org in core/sdk) → PyPI per Python, NuGet per C#. L'agente aiuta nel setup del package artifact repository al momento del primo publish (pattern NPM esistente come modello). Conseguenza: primebrick-core-py / primebrick-dal-py / primebrick-sdk-py = 3 repo separati; il primo serve all'avvio di WP1.a.
 3. **Versione minima Python — ricerca evidence-based (python.org/devguide + endoflife.date, dic 2026)**: supporto security: 3.11→ott-2027, 3.12→ott-2028, 3.13→ott-2029, 3.14 bugfix corrente; 3.9/3.10 EOL. Python 3.x non è semver ma è fortemente backward-compatible entro major; breaking reali = deprecation cycle multi-anno su angoli stdlib — la superficie che usiamo (json int arbitrario, decimal, contextvars stabile da 3.7, hmac/hashlib, asyncio base) è core ultra-stabile. I vincoli veri sono due: (a) le distro — Debian 12 stable=3.11, Ubuntu 24.04 LTS=3.12, Ubuntu 22.04=3.10 EOL non targetizzabile; (b) le dependency (nats.py, cryptography) che droppano versioni vecchie velocemente. **Raccomandazione agente: requires-python >=3.11** — copre Debian 12 stable + tutte le LTS correnti sane, 1 anno abbondante di security support residuo, typing moderno, zero eredità asyncio. Enforcement nel metadata pip; CI matrix testa minima+latest.
 
+### 13.2 WP1.a launch-ready design (2026-12-12) — python>=3.11 RATIFICATO, repo richiesto
+
+**Ratifica 3.11** registrata (utente procedi dopo raccomandazione evidence-based §13.1). Vincolo: requires-python >=3.11 nel metadata pip di OGNI package py; CI matrix minima+latest quando la CI esistera.
+
+**AZIONE UTENTE RICHIESTA prima dell implementazione**: creare il repo `primebrick-core-py` (separato, ratifica repo layout) — clone vuoto in D:/git/primebrick/. Al primo publish prepariamo insieme la pipeline PyPI mirroring di NPM (publishConfig registry.npmjs.org pubblico in core/sdk — PyPI pubblico e l equivalente).
+
+**Design seed WP1.a — transcription-ready, zero rianalisi alla ripresa:**
+
+1. **Cosa si costruisce**: package primebrick-core-py (pip name proposto `primebrick-core`) con modulo ext-json: serializer/deserializer strict conformi a spec/ext-json.md v0.2.0 — bigint bare-number arbitrary precision, key-order wire-order preserving (dict py ordinate per costruzione — capitolo divergence object-key-order), rejection identici (dup keys, trailing commas/content), tagged-descriptor codec LATO HARNESS soltanto (mai sul wire).
+2. **Dove vivono gli artefatti**: codec nel repo py; testee python in fabric-spec harness/testees/py/ (stdio protocol — mai giudica mai normalizza); spec end-user persistente in fabric-spec specs/ (la conformance e proprieta del contratto); unit test codec nel repo py per DX, NON conformance proof.
+3. **RED spec end-user** (in fabric-spec, prima dell implementazione): harness superficie ext-json contro testee python — (a) readiness handshake protocollo; (b) 45 casi canonici eseguiti senza mechanism failure; (c) report distingue PASS/FAIL per caso. Baseline onesta attesa RED. GREEN = 45/45. Colonna py matrix aggiornata da esecuzione reale; failure list py onesta, shrinking-only.
+4. **Pre-vincoli TIC esecutiva** (evidence mai assumere): versione python installata su dev machine (se <3.11 serve installazione); come il runner bun spawn-a processi python stdio; layout venv/pyproject fixed versions (dottrina fixed-versioning).
+5. **Non-goal**: crypto/envelope (WP1.b slice separata); NATS/PG/HTTP; publish PyPI (a package verde).
+6. **Trappola ledgerata**: MAI copiare internals dei fixture TS — implementare dal protocollo e dai capitoli divergence.
+
+**Ripresa**: leggere SOLO §13.x di questo piano + capitoli divergence integers-and-bigint/object-key-order + spec/ext-json.md §4. Repo esiste → TIC pre-vincoli → RED → implementazione. Repo non esiste → chiedere utente, zero implementazione possibile.
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
