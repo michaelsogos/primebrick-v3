@@ -835,3 +835,37 @@ Design consequences (ratificabili):
 - **passphrase persa ≠ data loss**: finché il mesh è vivo la root è in RAM — l'admin RUOTA: nuova root+nuova passphrase, re-wrap, reseed. Mai serve "recuperare" la vecchia — si sostituisce. Fatality solo se passphrase-persa E total-volatile-loss coincidono;
 - verifica passphrase alla cerimonia = intrinseca via AEAD (unwrap sbagliato = integrity failure), zero hash/verifier stored;
 - il FE può mostrare SOLO non-secrets: fingerprint della root, data ultima rotation, stato mesh, esito cerimonie — mai materiale.
+
+---
+
+## Part J — SUPER TIC COLD START (sessione vergine: leggi QUESTO per primo, poi il workflow)
+
+**OBBLIGO MECCANICO OGNI TURNO**: leggi `primebrick-be-v3/docs/ai/workflow.md` — integralmente, a ogni turno, mai a memoria. È una violazione di protocollo procedere senza. Poi rileggi questa Part J.
+
+### Dove siamo (stato verificato 2026-12-12)
+
+- **SUPER TIC IN CORSO** — riesame architetturale completo ordinato dall'utente dopo il rigetto della direzione M1-Vault. **Un piece per turno**, protocollo per-pezzo: (1) evidence empirica doc:line → (2) ARCH mostrata/spiegata in profondità, MAI solo tabelle → (3) opzioni con costi onesti → (4) **l'utente decide, mai l'agente** → (5) ledger nel piano + commit + push.
+- **Piece 1 (root of trust/key custody): ✅ RATIFICATO** — la forma finale completa è nella sezione "Piece 1 — RATIFIED (final shape)" di Part I. NON riaprirla, non ri-discuterla, non ri-presentare Vault come opzione. Leggila come contratto.
+- **Piece 2 — PROSSIMO**: granularità chiavi + `crypto_keys` (DEK per-subject? la tabella, ownership schema, shape canonica). Inventario completo dei 13 pezzi in chat-log e nel protocollo di Part I.
+- **Italiano**, sempre. L'utente vuole capire — spiegazioni profonde stile "cosa/come/perché", non riassunti.
+
+### Vincoli binding — violarli è catastrofe
+
+1. **MAI eseguire implementazione durante SUPER TIC** — zero codice, zero spec, zero probe nuove: solo analisi+evidence+opzioni. L'esecuzione riparte solo a SUPER TIC completa e con PROCEED esplicito.
+2. **Vault/external-KMS OFF-TABLE come dipendenza v1** — il KMS è NOSTRO integrato (piece 1 ratificato); adapter esterni = lavoro futuro, mai ri-proporli come opzione del presente.
+3. **env FORBIDDEN per key material; passphrase MAI persistita** (mostrata una volta, rotation-as-recovery); niente key material su NATS wire (event+pull only); `MESSAGE_KEY_PART_A` hardcoded = quality debt da pensionare col piece KMS.
+4. **Docker/infrastruttura: mai creare/avviare/modificare senza consenso esplicito nel turno** — la violazione originale che ha scatenato la SUPER TIC. Il container `primebrick-vault-dev` esiste ancora spento/acceso sulla macchina: chiedi all'utente cosa farne, non toccarlo.
+5. **M1 frozen**: `primebrick-v3-sdk/src/crypto/*` esiste committato (`f2a6e32`) ma NON ratificato — envelope/AES-GCM/formato `enc:v1:`/crypto-shredding sono provider-independent e probabilmente sopravvivono; il VaultTransitKmsProvider no. Ogni ri-uso va ratificato piece per piece.
+6. Sessioni parallele attive su altri file — staging SEMPRE path-scoped, mai `git add -A`.
+
+### Come ripartire (prime 3 azioni)
+
+1. Leggi workflow.md + questa Part J + Part I piece-1-ratified.
+2. Riporta all'utente: stato SUPER TIC (piece 1 fatto, 12 restanti), chiedi se iniziare piece 2.
+3. Piece 2 = analisi: evidence su entity-meta/columns/dal schema ownership + la domanda di design "una DEK per data subject: cosa significa nel modello CRM reale" — presenta arch+opzioni, l'utente decide.
+
+### Regole di comunicazione apprese a caro prezzo
+
+- MAI presentare conclusioni senza aver mostrato il percorso — l'utente valuta CON te.
+- MAI tabelle-checkmark al posto di spiegazioni vive (meccanica passo-passo, scenari d'attacco concreti, una giornata-tipo).
+- Anomalia → STOP → report. Domande aperte → utente decide. Zero guessing.
