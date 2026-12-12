@@ -189,6 +189,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | in-chat placement RATIFIED + E11 AI Elements mandate | binding | user: chat UX/UI rebuilt on shadcn-svelte AI Elements, hand-written components die, keep only general layout aspect; verified @primebrick/ui IS already the shadcn stack (bits-ui/tailwind-variants/vendored layout) — merge is natural copy-in zero-new-deps; inventory mapped: Reasoning/Tool/Confirmation/Context/Checkpoint/Plan cover engine needs incl thinking-first-class + in-chat confirm upstream-patterned; task-0 redefined: both chat surfaces rebuilt on AI Elements one-chrome-one-path; open verification: @ai-sdk/svelte message-parts dialect for stream contract | next turn: P1 RED spec |
 | 2026-12-12 | P1 RED SPEC written (Part H) — end-user codified before implementation | TIC spec artifact complete | flows H.1 email lookup / H.2 company proxy-path / H.3 zero+multi-result honesty codified as user-visible sequences; golden set G1-G10 measurable incl shootout parity floor + reload-persistence + trace transparency; stream contract pinned to UIMessagePart dialect with data-render/data-navigate custom parts; slices P1.a engine core / P1.b eval harness / P1.c AI-Elements chrome / P1.d wiring+prova-del-9 defined, each executable-RED-first; non-goals explicit (no writes/datasheets/lavagna) | user review of Part H — then TIC closes and first slice awaits PROCEED |
 | 2026-12-12 | Part H user-refinements ratified + deepened (H.8/H.9, golden G11-G13) | binding amendments | collapse rule: open only while latest artifact, uniform across trace family, re-expand ephemeral never persisted; entity PREVIEW card: icon+display_name+ONLY the requested data (brain picks field keys, metadata renders), BOTH detail+filtered-list CTAs (page_route/uuid convention + navigate query params verified); multi-hit candidates adopt same preview rows; G11/G12/G13 measurable added | TIC closed pending final user nod; first slice P1.b harness awaits PROCEED |
+| 2026-12-12 | TIC GAP CENSUS (Part I) — user-challenged completeness pass | 11 facts verified empirically | brain down-but-cached restartable in seconds, CPU-only mistral.rs; MCP inventory 12 tools (6 read-only); ai_assistants ABSENT + system prompt hardcoded in code (legacy sin); seeds: 10 users w/ emails, 35 customers zero rossi — multi-hit fixtures must be harness-seeded; detail pages real /system/settings/users/[uuid]; harness auth precedent exists | 9 open decisions D-A..D-I presented — user decides before any PROCEED |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
@@ -1296,6 +1297,40 @@ Deepened consequences:
 - **G11 — attention-focus behavior**: during streaming, at most ONE trace/reasoning line is open at any moment — the latest; all previous collapsed. Verified in browser E2E.
 - **G12 — preview field relevance**: for the email-lookup golden task, the rendered card shows the email field and NOT unrelated fields (e.g. no `idp_issuer` unless asked); display_name + identity always present.
 - **G13 — dual CTAs**: both detail and filtered-list navigation parts present; detail href ends with `/{uuid}`; list href carries the filter query. Verified end-to-end in browser.
+
+---
+
+## Part I — TIC GAP CENSUS (2026-12-12, user-challenged completeness pass)
+
+User challenge (binding): *"sei sicuro che non ci sono altre domande? la TOC non analizza più di tanto"* — correct: TIC was declared closed with checkable questions still open. Workflow law: *"TIC is not finished while any checkable question remains open"*. This census closes them empirically.
+
+### I.1 — Verified facts (empirical probes, 2026-12-12)
+
+| # | fact | evidence |
+|---|---|---|
+| F1 | **The brain is DOWN but restartable in seconds** — container `primebrick-ai-llm` exited 8 weeks ago (code 137), model cache volume `primebrick_ai_llm_cache` EXISTS (no re-download needed) | `docker ps -a`; compose `primebrick-be-v3/infra/docker-compose.ai-llm.yml` — mistral.rs CPU build, Qwen3-4B-Instruct-2507 Q4_K_M, loopback :8080 |
+| F2 | DB config matches the compose exactly — `llm_base_url=http://localhost:8080/v1`, `llm_model=Qwen3-4B-Instruct-2507` | `ai.config_entries` live query |
+| F3 | **The P1 server brain is CPU-only** (mistral.rs custom CPU build for GLIBC) — tok/s will be what CPU gives; the 30-40 tok/s ambition is the L1-WebGPU track, NOT this container | compose file header verbatim |
+| F4 | MCP closed inventory = 12 tools: **6 read-only** (`list_entities`, `get_entity`, `get_entity_audit`, `list_available_entities`, `get_entity_meta`, `search_docs`), 5 write (`create/update/delete/restore/bulk_entity_action`), 1 ops (`manage_service`) | `generic-tools.ts:186-191,254-769` |
+| F5 | **`ai_assistants` does NOT exist** — entity census of ai schema: cerebellum, conversation, feedback, message, model, telemetry, config_entry, docs_ingest_log, docs_kb. The system prompt today is **hardcoded code**: `buildSystemPrompt()` in `services/system-prompt.js`, invoked at `orchestrator.ts:172` | `ai/src/domain/entities/` ls; orchestrator grep |
+| F6 | Seed reality: **10 users ALL with emails** (alive); **35 CRM customers, ZERO matching "rossi"** — multi-hit fixtures don't exist in dev data; docs_kb populated (6874 rows — `search_docs` has real corpus) | live queries |
+| F7 | **Detail pages are REAL** — `/system/settings/users/[uuid]/+page.svelte` exists as static route (+create sibling); same pattern for organizations/roles/clients. G13's detail CTA has a verified destination | FE routes ls |
+| F8 | Archetype mechanism confirmed: catch-all resolver renders `EntityFormPage`/`EntityDictPage`/`EntityTablePage` host-side for `[uuid]` template decls — entities without static routes still get metadata-driven detail pages | `page-resolver.ts:30-50` |
+| F9 | Harness auth precedent exists: E2E uses ephemeral per-worker test users (`e2e/helpers/admin-login.ts` — rate-limit doctrine documented) | file header verbatim |
+| F10 | WebGPU residue already in config: `ai_assistant_model = onnx-community/Qwen2.5-Coder-3B-Instruct#q4` — the L1 track has a config home already | live query |
+| F11 | Minor anomaly noted, not a stop: `ai_conversations` 6274 rows vs `ai_messages` 53 — legacy caller-driven residue (conversations auto-created, messages rare). The new engine's session model is unaffected but the ratio confirms the old loop never really persisted turns | live query |
+
+### I.2 — Open decisions surfaced by the census (user-level, blocking PROCEED)
+
+- **[D-A] `ai_assistants` in P1 scope?** The engine needs a bundle home (system prompt, tool permissions, model ref). Options: **(a)** build the registry entity NOW — entities are cheap in this platform (declaration+migration), RP-4 already ratified it should exist, and the prompt stops being hardcoded code from day one; **(b)** P1 bootstraps minimal (seed/config), registry lands when assistants multiply. *Agent rec: (a) — the hardcoded-prompt precedent is exactly the legacy shape we're replacing; building identity-as-data now costs little and prevents the new engine from being born with the old sin.*
+- **[D-B] P1 tool subset** — proposal: the **6 read-only tools only**; writes excluded (P2 scope); `manage_service` NEVER exposed to the business assistant (it's ops). Ratify.
+- **[D-C] crash-resume scope** — proposal: P1 ships the **watchdog** (iteration cap, per-step timeout, stuck-run detection marking the turn failed honestly) but NOT crash-resume replay (P2+). Ratify.
+- **[D-D] interruption UX** — proposal: input disabled during a run (already codified) + **stop button** (AI Elements pattern) that cancels the run; partial transcript persists as-is, marked interrupted. Ratify.
+- **[D-E] failure rendering** — proposal codified: brain unreachable / MCP failure / watchdog kill → the trace line goes to its failure state (Stack Trace pattern), the assistant says what happened in prose, nothing silently swallowed. Ratify.
+- **[D-F] multi-turn context P1** — naive full-history within the context budget; compaction/tool-result-clearing deferred until the harness shows the need (measured, never speculative). Ratify.
+- **[D-G] golden fixtures** — the harness **seeds its own deterministic records** (a user with a known email; ≥2 customers sharing a surname for the multi-hit flow — "rossi" doesn't exist in dev data, F6). Never dependent on pre-existing dev data. Ratify.
+- **[D-H] P1 brain** — restart the mistral.rs CPU container as-is; the harness measures real tok/s as baseline fact. The L1-WebGPU bomb track is parallel and unchanged. Ratify.
+- **[D-I] language** — the engine answers in the user's `ui_locale`. Pin.
 
 ---
 
