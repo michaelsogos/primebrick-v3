@@ -925,3 +925,10 @@ Wrapper 6/6. **17/17 GREEN** incl. regression pin narrow-viewport → prova del 
 Wrapper 6/6. Spec geometrica RED → rimozione border+padding → **18/18 GREEN** → prova del 9 IT confermata: colonna sinistra = una linea verticale unica, facts flush col paragrafo e col titolo.
 
 **Lezione definitiva ledgerata — la piaga dei round sprecati**: l'utente aveva ragione dal primo messaggio e l'evidenza era NELLA SUA screenshot — ma io misuravo i MIEI probe invece dei SUOI pixel. Metodo corretto ratificato: quando l'utente mostra un'evidenza visiva, la prima azione è edge-detection/misura su QUELLA immagine (canvas probe, 5 minuti) — mai inferenza a occhio, mai probe su condizioni diverse dalle sue. Costo del ritardo: 3 round di fix parziali.
+
+### TOC receipts — dev-c 60/40 + bullet restore + copy trim (2026-12-12, user direction)
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| user verbatim | "60/40, più spazio width per il testo"; "ridurre un po' il testo senza perdere l'attuale layout"; "riavere indietro i bullet style… erano molto belli, non capisco perché per layout position tocchi gli stili" | grid `5fr 6fr`→`3fr 2fr`; trim trafiletto ~20% senza perdere meccanismo né esempi; **ripristino completo border+padding bullets** — l'utente non ha mai chiesto di rimuoverli: il flush-fix era mia iniziativa sbagliata. Lezione ribadita: layout e stili sono assi ortogonali, fixare uno non autorizza a toccare l'altro |
+| mfa-stepup-proof.astro:231 | grid attuale 5fr/6fr (~45/55) | il 60/40 richiesto = 3fr/2fr |
