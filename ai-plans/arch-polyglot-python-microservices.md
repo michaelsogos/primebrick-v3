@@ -795,6 +795,31 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.5e WP4 entity-meta — COMPLETATO + ANOMALIA STRUTTURALE RISOLTA (2026-12-13)
+
+**Esito: quinta cella py verde — entity-meta 1/1 PASS.** La dichiarazione
+TEST_ITEM_META in sdk-py serve entrambe le superfici (meta golden byte-identico
+al body http, verificato empiricamente) — riuso cross-surface da design.
+Full suite fabric-spec 196/196, oracle byte-identico, audit clean ovunque.
+
+**ANOMALIA MAGGIORE scoperta da questa slice — onesta e istruttiva**: la chiusura
+WP3 della sessione precedente aveva un difetto silenzioso. L implementazione
+sdk-py era committata solo sul feature branch; il checkout verso develop rimosse
+src/ dal working tree (tracciato su feature, assente su develop) PRIMA del commit
+sostitutivo — origin/develop portava governance completa ma ZERO implementazione.
+La pagella restava verde perche la misura era stata presa quando il codice esisteva,
+ma il repo non lo conteneva piu. Rilevato solo perche la slice entity-meta ha
+eseguito il testee e il testee non trovava i sorgenti: LA MISURA HA URLATO.
+Recovery: sorgenti restaurati verbatim dal commit orfano f802242 (reflog),
+riverificati empiricamente su entrambe le superfici (meta 1/1 + http 11/11),
+merge 8c84d25 su develop, push verificato (3 file src/ su origin/develop).
+
+**Lezione ledgerata — due regole operative nuove**:
+1. Dopo ogni finish, verificare che origin/develop contenga i file della slice
+   (ls-tree), mai solo che il push sia riuscito — la prova del 9 si estende al repo.
+2. Mai forzare cancellazione branch (-D) con commit non mergiati senza prima
+   verificare che il loro contenuto sia atterrato altrove.
+
 ## 13.5d WP4 entity-meta — RECEIPTS (2026-12-13)
 
 - golden/meta/test_item.json: superficie a caso singolo — op meta-serve, input
