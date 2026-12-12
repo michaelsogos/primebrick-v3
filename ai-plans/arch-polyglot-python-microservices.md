@@ -795,6 +795,25 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.5c WP3 http-crud — COMPLETATO (2026-12-13)
+
+**Esito: quarta cella py verde — 11/11 PASS.** Prima esecuzione 7/11, due bug
+meccanici miei corretti in un iterazione sola: (1) replace ingenuo JSON→python
+corresse la chiave nullable in Noneable — lezione: mai trasformazioni testuali
+su dati strutturali, sempre parse+repr; (2) SCOPERTA CONTRATTUALE: il deepEqual
+della harness e ORDER-SENSITIVE — la key order delle response e contratto:
+write responses in canonical column order (RETURNING projection), read
+responses uuid-first domain order, entrambe trascritte dai vettori.
+
+Implementazione in primebrick-v3-sdk-py (nuovo repo, bootstrap governance
+meccanico GREEN al primo colpo): service.py — router virtuale serve() con
+auth gateway-deserialization (401 user-context), RBAC sentinel-driven letto
+dalla dichiarazione azioni mai hardcoded, strict-shape validation create
+(extra keys → 400), buste errore esatte ERR03/NOT_FOUND/RBAC/VALIDATION,
+persistenza recording-backed content-truthful. entity_meta.py declaration-
+as-data trascritta verbatim dal contratto via parse+repr. Full suite
+fabric-spec 193/193, oracle byte-identico.
+
 ## 13.5b WP3 http-crud — RECEIPTS pre-implementazione (2026-12-13)
 
 - golden/http/vectors.json meta.invariants: "no server, no NATS, no PG — transport
