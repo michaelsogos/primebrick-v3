@@ -946,10 +946,10 @@ Nata dalla direzione utente. Tre parti, una macchina:
 
 **Evidence sessione 1 (doc:line verificato)**:
 
--  — ogni write method () apre con : il persistence-meta derivato dalla classe è già il punto dove la write interpreta la dichiarazione entity. Stessa forma per update:3152, delete:3484, addMany:4111, updateMany:5083. **Il chokepoint esiste già** — la crittografia non richiede un layer nuovo, richiede che il meta derivato porti il fatto @FieldSecured e che la pipeline write lo onori. Enforcement over verification realizzabile per costruzione: impossibile scrivere una colonna protetta in chiaro perché il path unico passa di lì.
--  è primitiva di piattaforma esistente: il dual-write cold-ext-table + hot-mirror in UNA transazione è meccanicamente disponibile senza nuove invention.
+- `primebrick-dal-v3/src/repository/repository.ts:1997-2010` — ogni write method (`add`) apre con `getEntityPersistenceMeta(entity)`: il persistence-meta derivato dalla classe è già il punto dove la write interpreta la dichiarazione entity. Stessa forma per update:3152, delete:3484, addMany:4111, updateMany:5083. **Il chokepoint esiste già** — la crittografia non richiede un layer nuovo, richiede che il meta derivato porti il fatto @FieldSecured e che la pipeline write lo onori. Enforcement over verification realizzabile per costruzione: impossibile scrivere una colonna protetta in chiaro perché il path unico passa di lì.
+- `dal.transaction(txRepo => …)` è primitiva di piattaforma esistente: il dual-write cold-ext-table + hot-mirror in UNA transazione è meccanicamente disponibile senza nuove invention.
 - Bulk ops TEMP TABLE strategy: la cifratura deve avvenire app-side PRIMA che le righe entrino nella temp table — 1000 righe = 1000 seal locali (µs con mesh root in RAM, zero rete), poi bulk insert di ciphertext già pronti. Meccanicamente coerente.
--  copia verbatim (): il re-seal ratificato in piece 2 richiede intercettazione crypto-aware nel clone flow — open con chiave sorgente, re-seal con chiave NUOVA del clone.
+- `clone()` copia verbatim (`repository.ts:3949-4004`): il re-seal ratificato in piece 2 richiede intercettazione crypto-aware nel clone flow — open con chiave sorgente, re-seal con chiave NUOVA del clone.
 
 **QUESTION MAP aperta (analisi in corso, nessuna ancora posta all utente)**:
 
