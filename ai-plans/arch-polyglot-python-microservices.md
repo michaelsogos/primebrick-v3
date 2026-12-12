@@ -818,6 +818,34 @@ Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è super
 
 **Ripresa**: leggere SOLO §13.x di questo piano + capitoli divergence integers-and-bigint/object-key-order + spec/ext-json.md §4. Repo esiste → TIC pre-vincoli → RED → implementazione. Repo non esiste → chiedere utente, zero implementazione possibile.
 
+### 13.3 Bootstrap governance primebrick-v3-core-py — TIC + design (2026-12-12, sera)
+
+#### Receipts empirici raccolti prima del design
+
+- `python --version` → **Python 3.14.11** installato e operativo sulla dev machine (python manager, utente). Pre-vincolo §13.2-punto-4 CHIUSO: versione presente, >=3.11 soddisfatto.
+- repo `primebrick-v3-core-py` creato dall'utente: solo LICENSE (MIT, Michael Sogos — stessa degli altri repo), branch `main` unico, remote GitHub michaelsogos/primebrick-v3-core-py. **Manca develop** — gitflow lo richiede.
+- census governance libs sibling (`primebrick-v3-core` vs `primebrick-v3-sdk`, diff empirici): i doc canonici `docs/ai/` sono **identici verbatim tra repo** per la dottrina universale (workflow 232 linee, commit-verification, file-operations, temp-files, always-check-rules-first, package-versioning, docs-audience); `docs/gitflow.md` identico salvo titolo repo; `.devin/rules/` = thin pointer con frontmatter `trigger: always_on` che rimandano ai canonici in `docs/ai/`. Doc repo-specifiche (db-patches, logging-telemetry, check-standards) NON si copiano — non applicabili a una lib python contratto/wire.
+- modello AGENTS.md: quello di primebrick-v3-core (letto) — struttura: doc-as-contract, commit cadence, repo overview+invariants, commands table, conventions, gitflow pointer, fixed-versions, docs 3-tiers.
+- `.gitattributes` LF-enforcement: invariante fabric-spec; vale anche qui (wire-format contract repo gemello).
+- nota utente: `pnpm-workspace.yaml` include `../primebrick-v3-core-py` — semanticamente estraneo (nessun package.json, pnpm lo ignora meccanicamente); non tocchiamo la scelta dell'utente, la segnaliamo nel report.
+
+#### Design bootstrap (scope di QUESTO turno)
+
+End user: il prossimo agente/dev che apre il repo e deve poter lavorare governed dal primo minuto. Artefatti:
+
+1. **doc universali verbatim** copiate da primebrick-v3-core: `docs/ai/` {workflow, commit-verification, file-operations, temp-files, always-check-rules-first, package-versioning, docs-audience, enforcement-over-verification, data-model-conventions, code-guardrails, verify-file-creation, dev-server(variante lib), docs-dev-guide, docs-order, docs-pipeline, docs-sync-on-close, env-policy, cross-repo-release-order} + `docs/ai/README.md` indice + `.devin/rules/` pointer corrispondenti. Copy meccanica verbatim — la dottrina è universale per design del workspace.
+2. **docs/gitflow.md** copiato con titolo adattato.
+3. **AGENTS.md repo-specifico scritto fresco** sul modello core ma python: commands table python (pip/pytest/build), invarianti wire-contract (ext-json compliance fabric-spec, fixed versions in pyproject, snake_case nativo, no logiche copiate dai fixture TS — implementazione dal protocollo), requires-python>=3.11 ratificato.
+4. **igiene repo**: `.gitattributes` (LF sempre), `.gitignore` python standard (venv, __pycache__, dist, *.egg-info).
+5. **gitflow enablement**: branch `develop` creato da main e pushato; audit `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` verde come prova.
+6. **RED spec end-user PRIMA dell'implementazione**: `specs/check_governance.py` — script python stdlib zero-deps che asserisce: file governance presenti, marker di contenuto (commit cadence in AGENTS.md, fixed versions, canonical pointers validi — ogni .devin/rules/* punta a un docs/ai/* esistente), `.gitattributes` LF presente. La spec RESTA nel repo come spec persistente di hygiene (runnable in qualunque momento).
+
+NON-scope di questo turno (WP1.a vera): pyproject.toml package, src layout, ext-json codec, testee — vengono con la RED spec della slice codec.
+
+#### Sequenza wrapper
+
+commit piano → branch feature/governance-bootstrap su develop nel repo py → RED spec + baseline misurata → implementazione → GREEN in sessione → prova del 9 (audit gitflow + albero repo) → ledger + finish + push.
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
