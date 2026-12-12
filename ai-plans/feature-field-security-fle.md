@@ -728,3 +728,21 @@ User question: docker scaling autogestito — 2 macchine identiche = 2 root = in
 - distribuzione peer via fabric encrypted = NON offerta in v1 (dottrina "key material never on NATS" — flagged, mai drift silenzioso).
 
 **DECISIONE UTENTE: in corso — presented in chat, awaiting ratification.**
+
+### Piece 1 — CORRECTION + THE CONSTRAINT LATTICE (user must pick the relaxation)
+
+**User correction (binding)**: gli US sono microservizi sul PG centrale condiviso — nessun microservizio ha PG proprio. Il reframe "due deployment separati" era sbagliato: OGNI replica scala dentro lo stesso deployment e necessita la STESSA root. Lo scaling problem è reale e universale, non un edge case.
+
+**Il reticolo matematico — perché i vincoli presi insieme sono insoddisfabili per scaling full-auto**:
+la root deve vivere fuori dal backup PG (circolarità). Le termination point possibili in un deployment docker sono esaustivamente: (1) file/env per-macchina — non si replica su scaling multi-host; (2) servizio esterno — BANNED; (3) transito sul fabric NATS — viola dottrina "key material never on NATS"; (4) input umano al boot — no auto-scaling; (5) derivazione da materiale già presente. **Uno di questi vincoli deve cedere — la scelta è dell'utente, mai dell'agente.**
+
+Menu onesto delle cediture:
+- **A. Distribuzione via fabric encrypted** (request/reply in-memory, no JetStream persistence, subject ACL-scoped): scaling full-auto ovunque. COSTO: compromissione fabric = retrodecifrazione at-rest — rompe separation-of-duties; emendamento dottrinale esplicito.
+- **B. Passphrase/BYOK admin-held** wrappa root-in-PG: custody story più forte (company vault), ma scaling su macchina nuova richiede intervento umano — no full-auto. File cache locale ammortizza i reboot.
+- **C. Derivazione da DATABASE_URL entropy**: zero nuovo provisioning, distribuzione PERFETTA a esattamente le macchine giuste (chi condivide il PG ha già le credenziali — il centro del deployment esiste già come secret condiviso), scaling full-auto. Non viola la lettera env-policy (NULLA di nuovo in env — DATABASE_URL è già lì, sanzionata). COSTI onesti: leak channels del db credential (docker inspect, orchestrator UI, env dump — più larghi di un secret dedicato); entanglement rotazione (rotare la password PG richiede rewrapping prima); chi ha DATABASE_URL possiede già il database intero — il custode della chiave diventa esattamente forte quanto il custode della credenziale db, né più né meno.
+- **D. File locale + scaling solo single-host/shared-volume**: multi-host autoscaling impossibile senza ops shared storage.
+- **E. env dedicato**: forbidden dall'utente — nel reticolo per completezza; nota fattuale: DATABASE_URL è già in env per necessità, quindi "nulla in env" è già violato dal credenziale db stesso.
+
+**Convergenza notata**: la stessa scelta risistema anche `PART_A` del fabric — chicken-and-egg tra fix fabric e distribuzione FLE va risolto nel design (ledgered).
+
+**DECISIONE UTENTE: PENDENTE — quale vincolo cede: A / B / C / D / combinazione.**
