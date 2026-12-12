@@ -882,6 +882,40 @@ Evidence raccolta pre-implementazione (doc:file), design §13.2 confermato trans
 
 **Pre-vincoli §13.2-punto-4 tutti chiusi**: python 3.14.11 operativo; repo py governed; spawn pattern compreso; pyproject fixed-version design pronto (zero dipendenze runtime per ext-json — stdlib puro, nessun pin necessario in questa slice).
 
+### 13.5 WP1.a execution outcome — ext-json python CHIUSO, prima cella py verde (2026-12-13)
+
+Wrapper completo. **Il primo mattone python del sistema esiste ed è misurato verde pubblicamente.**
+
+**Wrapper evidence:**
+
+1. **Receipts** — §13.4 committata pre-implementazione. Scoperta architetturale maggiore: la tassonomia errori contrattuale è completa (non solo duplicate-key) → parser strict recursive-descent obbligatorio, `json.loads` inutilizzabile per il contratto.
+2. **RED spec end-user** — `specs/python-ext-json.spec.ts` in fabric-spec (proprietà del contratto, mai del repo implementazione): baseline onesta misurata **2 pass / 5 fail** (testee inesistente).
+3. **Implementazione**:
+   - py repo `feature/ext-json-codec`: `pyproject.toml` zero-deps + `src/primebrick_core/ext_json.py` (parser strict + serializer, ~420 linee) + DX unit tests
+   - fabric-spec `feature/python-ext-json-testee`: runner spawn language-neutral (`.py`→python, confronto MAI forkato per linguaggio), testee adapter py con import da sorgente sibling (dottrina "implementation is the input, never a copy"), estensione build-compliance multi-linguaggio additiva
+4. **GREEN in sessione**: harness **45/45 PASS AL PRIMO COLPO** — zero iterazioni. Spec python 7/7, compliance 11/11, full suite **175/175** (0 fail).
+5. **Prova del 9 multilivello**:
+   - *calibrazione negativa decisiva*: testee volutamente rotto → 44/45 FAIL con byte-mismatch reali. La misura misura — il verde è verità, non vacuità
+   - *pagella pubblica*: `ext-json | + | + |` — prima cella py verde della storia, tutto il resto blank onesto, `measured_at_py` freshness evidence, oracle byte-identical preservato
+   - *DX python developer*: 23/23 unit test, roundtrip byte-exact, `int` nativo exact a 30 cifre
+6. **Spec evolution documentata** (compliance-matrix + m3-exit-gate): la dottrina blank-onesto NON è cambiata — è la realtà misurata che è avanzata. Le spec ora enforcement della verità misurata, mai dell'assenza congelata. Precedente esplicito M2.2.
+
+**Decisioni evidence-resolved ledgerate:**
+
+- RFC7807 status → `RFC7807StatusInt` sottoclasse int: python non ha number|bigint split, la distinzione esiste solo al boundary contrattuale; DX pythonica piena (comporta da int ovunque), isinstance-distinguibile per il testee
+- exponent/decimal forms fuori safe domain → float (non specificato in v0.1.0, scelta documentata, mai approssimazione di token interi piani)
+- integral float ser → cifre intere esatte (spec §5.3); a magnitudini enormi espande tutte le cifre invece della notazione exponent JS — divergenza candidata per il registry, fuori scope golden, onestamente annotata nel codec
+- zero dipendenze runtime E dev: unit test in stdlib unittest — stdlib-first doctrine applicata fino in fondo; pytest arriverà solo quando serve qualcosa che unittest non fa
+
+**Trappole python scoperte sul campo** (arricchiscono python-runtime-behavior al prossimo aggiornamento capitoli):
+- `isinstance(True, int) is True` — bool DEVE essere testato prima di int in ogni type discrimination (già nel capitolo? verificare — altrimenti errata)
+- console Windows cp1252 — stdio va riconfigurato utf-8 in ogni script/testee
+- bash `/tmp` non è visibile a node su Windows — temp file nel workspace, mai in /tmp (già ledgerata in M1.x ma riemersa: ora in questo piano come promemoria operativo)
+
+**Non-fatto onestamente** (scope/futuro): verifica `pip install` end-to-end del packaging in venv pulita — il DX smoke importa da src; la verifica packaging completa viene al primo publish PyPI (design §13.2 non-goal esplicito). Divergence candidate exponent-notation float: da ledgerare nel capitolo al prossimo aggiornamento registry.
+
+**Stato**: WP1.a CHIUSA. La colonna py della pagella non è più vuota — dice la verità su ext-json. Prossima slice candidata: WP1.b crypto/envelope (i rischi ed25519/AES-GCM documentati in crypto-primitives.md) oppure type-mapping wiring — da decidere con utente. Restart: leggere SOLO §13.x + capitoli divergence rilevanti.
+
 ---
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
