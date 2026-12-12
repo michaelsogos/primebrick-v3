@@ -773,3 +773,15 @@ User design refinement (2026-12-12): Redis = resilienza, NON persistenza. La cop
 3. **total-loss catastrofico** (volume redis distrutto + tutto giù): SOLO la passphrase recovery-anchor in PG salva — cerimonia umana BY DESIGN, e avviene esattamente quando l'admin sta già facendo disaster recovery manuale del resto (restore PG ecc.). Non è un bug: è il prezzo aritmetico dell'immunità backup.
 
 **DECISIONE UTENTE: in corso — mesh validato, awaiting final ratification of the 3-layer shape.**
+
+### Piece 1 — STEP-BACK SYNTHESIS (user 2026-12-12): product-level KMS architecture
+
+User reframing: (a) secret-vault-in-PG = insufficient as custody root — any key persisted WITH business data is deprotected; (b) serve un KMS diverso — explain Vault/docker properly (come è fatto, vantaggi, FE); (c) product-level: pluggable KMS — il nostro free/integrato di default, end-user può sostituirlo col proprio; (d) question: esistono standard KMS API? (e) scope decision: oggi il nostro KMS, altri KMS più avanti; (f) crypto-method question: pub+priv? key-splitting per ricostruibilità safe?
+
+**ANSWERS ledgered (analysis, awaiting ratification)**:
+
+1. **Standard KMS API — la verità**: frammentati. **KMIP** (OASIS) = standard formale enterprise/HSM, pesante, vendor iron. **PKCS#11** = standard hardware HSM/token (C API). Cloud APIs proprietarie (AWS KMS/Azure KeyVault/GCP KMS) — AWS API è de-facto emulata da alcuni open-source. **Vault transit API** = de-facto standard self-hosted (OpenBao compatible). Conclusione: nessuno standard unico — la porta `KmsProvider` nostra (già esistente in M1 frozen) È la risposta architetturale corretta: adapter per vendor futuri, nessun lock-in.
+2. **Crypto-method evaluation**: AES-256-GCM simmetrico resta corretto per DEK/dati (deterministico dove serve search, AEAD integrità). **Asimmetrica pub+priv**: la pubblica può stare ovunque (non è segreta) — risolve il lato wrap senza segreti, ma l'unwrap richiede comunque la privata: per servizi che leggono+scrivono il guadagno è marginale. **Key-splitting (Shamir/XOR shares)**: proprietà reale = nessun posto singolo contiene la chiave — difesa-in-depth contro theft online di UNA sola infrastructure (redis-read o pg-read da soli = mezza chiave inutile). Ma: è hardening opzionale, NON risolve il custody problem — e attenzione all'overengineering che l'utente stesso teme. NON in v1.
+3. **La sintesi architetturale — tutto il piece 1 converge**: il "nostro KMS" integrato = confine logico di custodia separato dal business data. La sua implementazione interna È il memory-mesh+Redis+passphrase-anchor validato: volatile distribution, generations, event+pull rotation, recovery anchor passphrase-wrapped. La porta KmsProvider è il plug-point prodotto: default internal (free, zero deps), adapter Vault/cloud = tier futuri. Vault resta reference design per il trust model (spiegazione in chat).
+
+**DECISIONE UTENTE: PENDENTE — ratifica sintesi product-level KMS.**
