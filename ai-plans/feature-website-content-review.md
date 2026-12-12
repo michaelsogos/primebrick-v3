@@ -884,3 +884,11 @@ Wrapper 6/6. RED (2 nuovi test) → implementazione → **14/14 GREEN** → prov
 **Declutter COME (user: "serve? troppi commenti")**: il wiring REALE verbatim (`hooks.actionMiddlewares.delete` da `organizations.router.ts:97-101`) è più forte dello pseudo-snippet con commenti inventati — la gate è **dichiarativa nella route table**, non un check manuale in un controller. Zero commenti nel pre (spec-pinnato: count `//` = 0), caption uccisa — file:line completo vive nel chrome title (verificabilità preservata, mai decorativa), lo scope multi-risorsa era già nel trafiletto. Lezione: quando il vero è leggibile, il vero vince sempre sullo pseudo-commentato.
 
 **Width parity**: causa strutturale — `<slot/>` bare nella shell, ogni sezione sibling ha `px-6` + `mx-auto max-w-5xl` propri. Fix nel componente con la stessa scafatura. Spec geometrica end-user: left edge + width del titolo proof identici (±3px) al titolo "What changes for you" — l'allineamento è contratto eseguibile, mai impressione.
+
+### TOC receipts — dev-c layout positioning STANDARD (2026-12-12, user direction "come STANDARD")
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `dev-variant-shell.astro` grid sections (`mt-10 grid gap-6 sm:grid-cols-2` etc.) + probe empirico | sezioni standard: colonne TOP-ALIGNED alla stessa linea (card0/card1 identiche a top 1957), gap interni 24/32/40px dal vocabolario Tailwind, niente centering verticale, niente slack morto | la mia sezione devia: justify-center rompe la linea superiore condivisa (para 1088 vs chip 1068), mt-3 extra crea gap 44px non-standard, bottom ragged 87px. Fix = positioning standard, zero colori/stili nuovi |
+| user verbatim | "non ti ho chiesto di cambiare colori o stili solo layout positioning come STANDARD" | si toccano SOLO classi di layout (justify/gap/margin) — zero variazioni estetiche |
+
