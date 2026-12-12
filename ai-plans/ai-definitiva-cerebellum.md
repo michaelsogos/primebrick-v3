@@ -194,6 +194,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | USER RATIFICATIONS D1/D2/D3 + L1-FIRST REORIENTATION (Part J) | binding pivot | D1: assistants registry yes but existing-entity census first — done: conversations/messages shell usable, feedback/telemetry serve harness, jsonb-contracts legacy vocab to map; D2: resurrection IN P1 as design primitive, no debt — event-sourcing done right IS resume; D3: thinking swap yes but L2-postponed — FOCUS L1: WebGPU substrate EXISTS (transformers.js 4.3.1, worker inference running, ai_models KV-arithmetic columns); architecture reoriented: browser-resident loop, native-RBAC tool path, thin server persistence API, L2 deferred; KV arithmetic honest: 96k fp16 ≈ 7GB KV — bench is the judge | TIC complete pending user confirm of reorientation; next: bench/harness slice design — PROCEED awaited |
 | 2026-12-12 | JEV/system-1 CLOSED (J.5) + project-identity confirmed (J.6) | TIC fully closed | system-1 rejected with analysis: thinking pass IS ambiguity detection, second model = double VRAM for redundant work, bench-enforced honesty clause; RAG = search_docs as tool in loop, never a layer; user confirmed shared understanding: orchestration is the work, L1 birth + L2 reuse via placement-agnostic design | first slice P1.b harness/bench — PROCEED awaited |
 | 2026-12-12 | BENCH MODEL CENSUS ratified in chat + ledgered (Part K) | research-verified contract | thinkers: Qwen3-4B-Thinking-2507 PRIMARY (onnx-community official), DeepSeek-R1-Distill-1.5B smoke+baseline, Phi-4-mini-reasoning verify-or-archive; controls: granite-4.0-micro/1b, gemma-3-4b-it; config matrix T=0.6-vendor vs T=1.0-user-anchor judged on measurable correctness; start sequence smoke-DeepSeek then main-Qwen | PROCEED awaited — first slice P1.b harness/bench |
+| 2026-12-12 | CENSUS CORRECTED per user (K.5) — agent invention rebuke absorbed | binding corrected matrix | user real test models: DeepSeek-V4.1-Flash-Distill-Qwen-9B (GGUF-only, outside WebGPU physics — lesson transfers not file) + GEMMA 4 (mar-2026, built-for-browser, thinking built-in, hybrid attention — census revelation); Qwen updated to 3.5 generation; priorities user-reordered: qwen3.5 → gemma4 → granite-micro → deepseek-proxy → phi; hardware probed: RTX 5080 Laptop 16GB — strong lab machine | PROCEED awaited — first slice P1.b harness/bench |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
@@ -1441,6 +1442,26 @@ Vendor concordance for thinking mode: T=0.6/top_p=0.95 (both DeepSeek and Qwen).
 
 1. **Harness smoke on DeepSeek-R1-Distill-1.5B** — smallest, most beaten path, thinking-capable: validate the measurement machine on the cheap model (short downloads, fast iterations).
 2. **Main event: Qwen3-4B-Thinking-2507** — the natural production candidate: thinking-native, tool-trained, most capable in class. The user's challenge plays here: full-context KV arithmetic says it can't fit — victory is discovering how much well-engineered context suffices when the domain is narrow and the toolset precise.
+
+### K.5 — CENSUS CORRECTED (2026-12-12, user corrections binding — agent had invented model identities)
+
+User corrections verbatim-absorbed: (a) user's actual DeepSeek test model = `DeepSeek-V4.1-Flash-1017-Distill-Qwen-9B` — NEVER invent model identities again; (b) granite-micro priority → #3; (c) user's gemma tests ran GEMMA 4 (released 2026-03 — the agent's gemma-3 proposal was stale) → priority #2.
+
+**Hardware evidence (this machine, empirically probed)**: NVIDIA RTX 5080 Laptop GPU (16GB GDDR7 — WMI AdapterRAM truncation artifact notwithstanding) + Intel iGPU + 32GB RAM. The lab machine is strong: E4B fits, context budgets are far above consumer-average — the bench measures the ceiling per RP-1.
+
+**Corrected matrix (December 2026 reality, research-verified):**
+
+| priority | model | class | thinking | size | evidence |
+|---|---|---|---|---|---|
+| 1 | **Qwen3.5-4B-ONNX** (+2B fast variant) | thinker hybrid | template-switchable | ~2.5/1.5GB | `onnx-community/Qwen3.5-2B/4B-ONNX` official, transformers.js v4 `Qwen3_5ForConditionalGeneration` first-class; user's own 9B distill is Qwen3.5-family — lineage he validated |
+| 2 | **Gemma 4 E4B** (+E2B fast) | thinker built-in | yes | ~5GB full / text-only less | released 2026-03, EXPLICITLY built for browser deployment (Google DeepMind verbatim); onnx-community official; hybrid attention (sliding-window + unified K/V global layers) = long-context memory optimization by design; ~20-25 tok/s E2B measured on Apple Silicon by independent users |
+| 3 | **Granite 4.0 micro** (+1b control) | control non-thinking | no | ~1.7/1.25GB | IBM Oct 2025, function-calling focus, official browser demo — measures what thinking is worth |
+| 4 | **DeepSeek-R1-Distill-Qwen-1.5B** | thinker distill (proxy) | yes | ~1.3GB | harness smoke + efficient-reasoning proxy — HONESTLY LABELED: not the user's 9B |
+| 5 | **Phi-4-mini-reasoning** | thinker distill | yes | ~2.4GB | verify-or-archive (transformers.js compat risk documented) |
+
+**The honest verdict on the user's DeepSeek 9B**: community LoRA of Qwen3.5-9B on DeepSeek-V4.1-Flash reasoning traces; GGUF-only, no ONNX, 5.9GB q4 — physically outside the WebGPU budget. What transfers is the LESSON, not the file: efficient reasoning distills (half thinking tokens, same accuracy) are the right direction — exactly what WebGPU needs.
+
+**Start sequence updated**: smoke on DeepSeek-1.5B → main event head-to-head **Qwen3.5-4B vs Gemma-4-E4B** — the two real crown contenders, judged on the RTX 5080 by tok/s × largest quality-true context × golden outcomes.
 
 ---
 
