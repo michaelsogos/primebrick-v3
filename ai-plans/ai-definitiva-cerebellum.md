@@ -191,6 +191,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | Part H user-refinements ratified + deepened (H.8/H.9, golden G11-G13) | binding amendments | collapse rule: open only while latest artifact, uniform across trace family, re-expand ephemeral never persisted; entity PREVIEW card: icon+display_name+ONLY the requested data (brain picks field keys, metadata renders), BOTH detail+filtered-list CTAs (page_route/uuid convention + navigate query params verified); multi-hit candidates adopt same preview rows; G11/G12/G13 measurable added | TIC closed pending final user nod; first slice P1.b harness awaits PROCEED |
 | 2026-12-12 | TIC GAP CENSUS (Part I) — user-challenged completeness pass | 11 facts verified empirically | brain down-but-cached restartable in seconds, CPU-only mistral.rs; MCP inventory 12 tools (6 read-only); ai_assistants ABSENT + system prompt hardcoded in code (legacy sin); seeds: 10 users w/ emails, 35 customers zero rossi — multi-hit fixtures must be harness-seeded; detail pages real /system/settings/users/[uuid]; harness auth precedent exists | 9 open decisions D-A..D-I presented — user decides before any PROCEED |
 | 2026-12-12 | brain probe in-session + question-presentation correction | F12-F14 ledgered; user rebuke absorbed | brain UP and streaming; ANOMALY: config model-name mismatch (legacy would fail today); CRITICAL: installed brain is non-thinking variant — reasoning line has nothing to render; D-B..D-I owned as non-questions per user rebuke | 3 genuine decisions await user: D-A (assistants registry in P1), D-C (crash-resume scope), D-J (thinking-variant brain swap) — properly explained in chat |
+| 2026-12-12 | USER RATIFICATIONS D1/D2/D3 + L1-FIRST REORIENTATION (Part J) | binding pivot | D1: assistants registry yes but existing-entity census first — done: conversations/messages shell usable, feedback/telemetry serve harness, jsonb-contracts legacy vocab to map; D2: resurrection IN P1 as design primitive, no debt — event-sourcing done right IS resume; D3: thinking swap yes but L2-postponed — FOCUS L1: WebGPU substrate EXISTS (transformers.js 4.3.1, worker inference running, ai_models KV-arithmetic columns); architecture reoriented: browser-resident loop, native-RBAC tool path, thin server persistence API, L2 deferred; KV arithmetic honest: 96k fp16 ≈ 7GB KV — bench is the judge | TIC complete pending user confirm of reorientation; next: bench/harness slice design — PROCEED awaited |
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
@@ -1353,6 +1354,46 @@ User rebuke: most of D-B..D-I were not real questions — they were obviousness 
 - fixtures = harness seeds deterministic records (no alternative exists — zero "rossi" in dev data);
 - language = user's `ui_locale`;
 - brain restart = environment prep, L2, not a design topic — never resurfaced again.
+
+---
+
+## Part J — L1-FIRST REORIENTATION (2026-12-12, user binding — "quinta volta")
+
+User corrections ratified, all binding:
+- **D1**: `ai_assistants` YES — but study existing entities deeply BEFORE recreating anything from scratch (census below).
+- **D2**: crash-resume = **RESURRECTION in P1, final solution, no debt**. User verbatim: the event-sourced session IS the resume capability if designed correctly from day one; building without it means designing the loop-state persistence for less and reworking it — debt by construction. Accepted in full: the loop reconstructs from events as a design primitive, not a feature.
+- **D3**: thinking-variant swap YES — **but that's L2, POSTPONED. Focus is L1, fifth time.**
+
+### J.1 — The L1 substrate census (empirical — the direction was never hypothetical)
+
+| # | fact | evidence |
+|---|---|---|
+| F15 | **In-browser WebGPU inference EXISTS and runs today** — `use-ai-assistant.svelte.ts`: worker-based transformers.js inference, WebGPU availability detection, model download progress, per-(assistant,model) tuning application. The current smart features (regex/translation) already run client-side | `use-ai-assistant.svelte.ts:58-572` |
+| F16 | `@huggingface/transformers 4.3.1` is already a dependency — transformers.js v4, not experimental | `us-v3/ai/package.json:45` |
+| F17 | **`ai_models` is already L1-shaped by design**: `dtype` = ONNX quantization identity (`q4f16`/`fp16`/`int8`/`q8`), runtime default `'webllm'`, and machine-independent **KV-cache arithmetic columns** (2 × layers × kv_heads × head_dim × dtype_bytes) for VRAM estimation | `ai_model_entity.ts:50-142` |
+| F18 | cerebellum tuning already anticipates per-assistant WebGPU model override vs global `ai_assistant_model` fallback — the config row `onnx-community/Qwen2.5-Coder-3B-Instruct#q4` is the existing experiment | `ai_cerebellum_entity.ts:126`; live config |
+| F19 | Model caching is browser-native (Cache API `transformers-cache`) — the old SW cache layer retired as duplicate | `sw-manager.ts:1-20` |
+| F20 | Entity census verdict: `ai_conversations` (partitioned, owner=actor, retention) + `ai_messages` (partition-child, role+content jsonb, tokens_in/out) are a **usable shell** — the session substrate generalizes, not greenfield. `ai_feedback`/`ai_telemetry` serve the harness economics directly. `jsonb-contracts.js MessageContent` is the legacy vocabulary the UIMessagePart dialect must map or replace — decision in design, not drift | entity files read in-session |
+
+### J.2 — The reoriented P1 architecture (L1-first, binding consequences)
+
+1. **The loop executor is browser-resident** — the while-loop lives client-side where the brain is. TypeScript module in the vendored ecosystem.
+2. **The brain is a WebGPU model** — thinking-capable variant REQUIRED (D3 logic transfers to L1: the visible reasoning needs a thinking model; ONNX/web availability of Qwen3-Thinking variants is a bench research question).
+3. **Tool execution is native-RBAC by construction** — the browser calls the MCP gateway directly with the user's own token, exactly like every FE API call today. The server-side token-propagation question EVAPORATES. Privacy becomes a product property: inference never leaves the device.
+4. **The server-side piece is a thin persistence API** — the session event store in us-v3/ai receives the stream events; durable session, reload-identical transcript. The ONLY new server surface in P1.
+5. **Crash-resume (D2 final)**: browser crash/close mid-run → events durable server-side → reopening the chat reconstructs loop state from events and the loop resumes in the browser. Resurrection is a consequence of event-sourcing done right, not a feature bolted on.
+6. **L2 (server brain/mistral.rs) postponed** — the placement-agnostic loop design stands (session durable server-side always), but P1 execution targets the browser. The thinking-swap of the mistral.rs container is deferred with it.
+
+### J.3 — The honest arithmetic the bench must face (RP-1 discipline)
+
+KV-cache cost per token at fp16 for a 4B-class model (36 layers, 8 kv heads, head_dim 128): **~72KB/token** → 96k context ≈ **7GB of KV cache alone** (+ ~2.5GB q4 weights). Full 96k-256k fp16 context does not fit consumer GPUs — arithmetic, not opinion. The levers are real and it's exactly what the bench exists to measure: KV-cache quantization (q8/q4 → /2 to /4), sliding-window/attention management, and context engineering (curating what enters — quality-vs-fill, the research doctrine already ledgered). The `ai_models` KV arithmetic columns exist precisely for this calculation — machine-independent by design. **The bench on the user's machine is the judge: 30-40 tok/s, thinking enabled, biggest context that stays quality-true — measured, never promised.**
+
+### J.4 — What this means for the slices
+
+- P1.a becomes: **browser-resident engine core** (while-loop + event-sourced session reconstruction + MCP-via-gateway tool channel + watchdog + resurrection primitive) + the thin persistence API server-side.
+- P1.b harness: must measure in-browser inference — the bench runner drives the real browser stack (Playwright precedent exists), measures tok/s/context/quality on the user-machine GPU.
+- P1.c chrome: unchanged — AI Elements, one chrome.
+- The model-selection question (which ONNX thinking 4B-class variant) is bench-input research, executed in the first implementation turns with the harness itself as the measurement tool.
 
 ---
 
