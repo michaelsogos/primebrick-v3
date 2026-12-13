@@ -1092,3 +1092,9 @@ I claim tornano dove erano ma nel costume giusto: `customer.entity.ts — tutta 
 
 ### TOC outcome — Riavvia→Avvia (2026-12-15)
 Direttiva utente: non è un ri-avvio, è il primo avvio — `Riavvia`→`Avvia` IT, parità semantica `Restart`→`Start` EN. Spec verbatim aggiornata prima (RED), implementazione, 53/53 GREEN, prova del 9 visiva.
+
+### TOC receipts — OTP flush-right (2026-12-15)
+Direttiva: la dialog OTP sposata a destra fino ad allinearsi col bordo destro della code preview. Geometria attuale: OTP `left:32cqi; width:60cqi` → right edge 92cqi (mfa-stepup-proof.astro:180) — 8cqi di scostamento. Fix strutturale: `right:0` invece di left — allineamento garantito a qualsiasi width.
+
+### TOC outcome — OTP flush-right (2026-12-15)
+OTP allineata al bordo destro della code preview: `left:32cqi`→`right:0`. Trappola intercettata: la classe `.dlg-otp` nel CSS scoped impostava left — rimosso l'inline, il CSS tornava a vincere (stesso identico 35px di scostamento misurato due volte). Fix `left:auto` esplicito inline. Lezione: in posizionamento assoluto over-constrained left vince sempre su right — per ancorare a destra servono ENTRAMBI right:0 + left:auto. Spec pinna flush ≤3px + overlap preservato. 54/54 GREEN, prova del 9 visiva.
