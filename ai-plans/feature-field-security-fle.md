@@ -1325,85 +1325,15 @@ Regola subordinati (user 2026-12-12): se il piano diventa troppo grande, i pezzi
 
 ### Piece 8 — RATIFIED (final shape — contratto, mai riaprire)
 
-Ratifica utente 2026-12-15 in due round: direzione ramo parallelo user-authored, poi conferma FE-arch esistente. Un punto marcato DERIVATO (dottrina, non decisione esplicita — correggibile a implementation time se l'utente dissentisse, ma la derivazione è obbligata).
+Ratifica utente 2026-12-15 in due round: direzione ramo parallelo user-authored, poi conferma FE-arch esistente. Un punto marcato DERIVATO (dottrina, non decisione esplicita — correggibile a implementation time se l'utente dissentisse, ma la derivazione è obbligata). NOTA DI INTEGRITÀ: questa sezione è stata riscritta in repair dopo che il commit `d1b01b8` l'aveva corrotta (backtick interpolati dalla shell in un heredoc — env dump nel file); contenuto identico alla forma voluta, commit onesto di riparazione.
 
-1. **Grammar — ramo parallelo  (user-authored, ratificato)**: forma  — es. . Scope multi-segment già legittimi in grammar () → shape invariata, zero estensione strutturale; il rbac-convention-test registra la nuova scope family. La separazione per namespace ROOT rende fail-closed **strong by construction**:  non matcha mai  perché la radice differisce — il motore wildcard resta quello esistente, ZERO special-case nel matching logic. Alternativa agente (column-as-sub-scope dentro entity namespace) morta perché avrebbe richiesto eccezioni nel wildcard matching = fail-open per dimenticanza futura.
-2. **Permessi fieldsecurity census-derived**: nascono dalla metadata ( su entity.colonna) — mai hand-registered enum. Dichiari la colonna secured una volta, i permessi derivano (zero-generation doctrine nella security registry). Assi oggi:  (display+query) e declare -x AI_AGENT="devin_3000-16-11_agent"
-declare -x ALLUSERSPROFILE="C:\ProgramData"
-declare -x APPDATA="C:\Users\Micha\AppData\Roaming"
-declare -x CHROME_CRASHPAD_PIPE_NAME="\\.\pipe\crashpad_40424_HBEKOTUYXDXHSOST"
-declare -x COMMONPROGRAMFILES="C:\Program Files\Common Files"
-declare -x COMPUTERNAME="GSW-PREDATOR"
-declare -x COMSPEC="C:\Windows\system32\cmd.exe"
-declare -x CommonProgramW6432="C:\Program Files\Common Files"
-declare -x DEVIN_FD_PATH="c:\Users\Micha\AppData\Local\Programs\Devin\resources\app\extensions\windsurf\bin\fd.exe"
-declare -x DriverData="C:\Windows\System32\Drivers\DriverData"
-declare -x EFC_14284_1592913036="1"
-declare -x EFC_14284_4126798990="1"
-declare -x ELECTRON_RUN_AS_NODE="1"
-declare -x EXEPATH="C:\Program Files\Git\bin"
-declare -x GIT_TERMINAL_PROMPT="0"
-declare -x HOME="/c/Users/Micha"
-declare -x HOMEDRIVE="C:"
-declare -x HOMEPATH="\Users\Micha"
-declare -x LEVEL_ZERO_V1_SDK_PATH="C:\Program Files\LevelZeroSDK\1.33.1\"
-declare -x LOCALAPPDATA="C:\Users\Micha\AppData\Local"
-declare -x LOGONSERVER="\\GSW-PREDATOR"
-declare -x MSYSTEM="UCRT64"
-declare -x NUMBER_OF_PROCESSORS="24"
-declare -x NVM_HOME="C:\Users\Micha\AppData\Local\nvm"
-declare -x NVM_SYMLINK="C:\nvm4w\nodejs"
-declare -x OLDPWD
-declare -x OS="Windows_NT"
-declare -x OneDrive="C:\Users\Micha\OneDrive"
-declare -x OneDriveConsumer="C:\Users\Micha\OneDrive"
-declare -x PATH="/ucrt64/bin:/usr/bin:/c/Users/Micha/bin:/c/Users/Micha/AppData/Local/Programs/Devin/resources/app/extensions/windsurf/bin:/c/Program Files (x86)/Razer Chroma SDK/bin:/c/Program Files/Razer Chroma SDK/bin:/c/Program Files/Microsoft SDKs/Azure/CLI2/wbin:/c/Windows/system32:/c/Windows:/c/Windows/System32/Wbem:/c/Windows/System32/WindowsPowerShell/v1.0:/c/Windows/System32/OpenSSH:/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/c/Program Files/NVIDIA Corporation/NVIDIA app/NvDLISR:/c/Program Files/dotnet:/c/Program Files/Microsoft SQL Server/150/Tools/Binn:/c/Program Files/Microsoft SQL Server/Client SDK/ODBC/170/Tools/Binn:/c/Program Files/Solidigm/Solidigm(TM) Storage Tool:/c/Users/Micha/AppData/Local/nvm:/c/nvm4w/nodejs:/c/Program Files/Docker/Docker/resources/bin:/c/Windows/system32/config/systemprofile/AppData/Local/Microsoft/WindowsApps:/c/Program Files (x86)/Razer/ChromaBroadcast/bin:/c/Program Files/Razer/ChromaBroadcast/bin:/c/Users/Micha/.local/bin:/c/Users/Micha/AppData/Local/Microsoft/WindowsApps:/c/Users/Micha/AppData/Local/Programs/Microsoft VS Code/bin:/c/Users/Micha/.dotnet/tools:/c/Users/Micha/AppData/Local/GitHubDesktop/bin:/c/Users/Micha/.lmstudio/bin:/c/Users/Micha/AppData/Local/Programs/Ollama:/c/Users/Micha/AppData/Local/Programs/Windsurf:/c/Users/Micha/AppData/Local/gitkraken/bin:/c/Users/Micha/AppData/Local/Programs/Antigravity IDE/bin:/c/Users/Micha/AppData/Local/Microsoft/WinGet/Packages/BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe/ripgrep-15.1.0-x86_64-pc-windows-msvc:/c/Users/Micha/AppData/Local/Programs/Devin:/c/Users/Micha/AppData/Local/Programs/Devin/resources/app/extensions/windsurf/devin/bin:/c/Users/Micha/AppData/Local/Programs/Devin/bin:/c/Users/Micha/AppData/Local/PowerToys/DSCModules:/c/Program Files/Obsidian:/c/Users/Micha/.bun/bin:/c/Program Files/WYVRN/Service/bin:/c/Program Files/PowerShell/7:/cmd:/c/Users/Micha/.local/bin:/c/Users/Micha/AppData/Local/Microsoft/WindowsApps:/c/Users/Micha/AppData/Local/Programs/Microsoft VS Code/bin:/c/Users/Micha/.dotnet/tools:/c/Users/Micha/AppData/Local/nvm:/c/nvm4w/nodejs:/c/Users/Micha/AppData/Local/GitHubDesktop/bin:/c/Users/Micha/.lmstudio/bin:/c/Users/Micha/AppData/Local/Programs/Ollama:/c/Users/Micha/AppData/Local/Programs/Windsurf:/c/Users/Micha/AppData/Local/gitkraken/bin:/c/Users/Micha/AppData/Local/Programs/Antigravity IDE/bin:/c/Users/Micha/AppData/Local/Microsoft/WinGet/Packages/BurntSushi.ripgrep.MSVC_Microsoft.Winget.Source_8wekyb3d8bbwe/ripgrep-15.1.0-x86_64-pc-windows-msvc:/c/Users/Micha/AppData/Local/Programs/Devin:/c/Users/Micha/AppData/Local/Programs/Devin/resources/app/extensions/windsurf/devin/bin:/c/Users/Micha/AppData/Local/Programs/Devin/bin:/c/Program Files/Obsidian:/c/Users/Micha/.bun/bin:/c/Users/Micha/AppData/Local/PowerToys/DSCModules:/c/Users/Micha/AppData/Local/PowerToys/bin"
-declare -x PATHEXT=".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC"
-declare -x PLINK_PROTOCOL="ssh"
-declare -x POWERSHELL_DISTRIBUTION_CHANNEL="MSI:Windows 10 Pro"
-declare -x PROCESSOR_ARCHITECTURE="AMD64"
-declare -x PROCESSOR_IDENTIFIER="Intel64 Family 6 Model 198 Stepping 2, GenuineIntel"
-declare -x PROCESSOR_LEVEL="6"
-declare -x PROCESSOR_REVISION="c602"
-declare -x PROGRAMFILES="C:\Program Files"
-declare -x PSModulePath="C:\Program Files\WindowsPowerShell\Modules;C:\Windows\system32\WindowsPowerShell\v1.0\Modules"
-declare -x PUBLIC="C:\Users\Public"
-declare -x PWD="/d/git/primebrick/primebrick-workspace"
-declare -x ProgramData="C:\ProgramData"
-declare -x ProgramW6432="C:\Program Files"
-declare -x SESSIONNAME="Console"
-declare -x SHLVL="1"
-declare -x SYSTEMDRIVE="C:"
-declare -x SYSTEMROOT="C:\Windows"
-declare -x TEMP="/tmp"
-declare -x TERM="xterm-256color"
-declare -x TMP="/tmp"
-declare -x USERDOMAIN="GSW-PREDATOR"
-declare -x USERDOMAIN_ROAMINGPROFILE="GSW-PREDATOR"
-declare -x USERNAME="Micha"
-declare -x USERPROFILE="C:\Users\Micha"
-declare -x VSCODE_CODE_CACHE_PATH="C:\Users\Micha\AppData\Roaming\Devin\CachedData\75828d707425c83ac9e1d740c8acc55c015af069"
-declare -x VSCODE_CRASH_REPORTER_PROCESS_TYPE="extensionHost"
-declare -x VSCODE_CWD="C:\Users\Micha\AppData\Local\Programs\Devin"
-declare -x VSCODE_ESM_ENTRYPOINT="vs/workbench/api/node/extensionHostProcess"
-declare -x VSCODE_HANDLES_UNCAUGHT_ERRORS="true"
-declare -x VSCODE_IPC_HOOK="\\.\pipe\fa007d7f-1.141.2-main-sock"
-declare -x VSCODE_NLS_CONFIG="{"userLocale":"en-us","osLocale":"it-it","resolvedLanguage":"en","defaultMessagesFile":"C:\\Users\\Micha\\AppData\\Local\\Programs\\Devin\\resources\\app\\out\\nls.messages.json","locale":"en-us","availableLanguages":{}}"
-declare -x VSCODE_NODE_COMPILE_CACHE_KIND="extension-host"
-declare -x VSCODE_NODE_COMPILE_CACHE_ROOT="C:\Users\Micha\AppData\Local\Programs\Devin\resources\app\node-compile-cache"
-declare -x VSCODE_PID="40424"
-declare -x WINDIR="C:\Windows"
-declare -x WINDSURF_CODEIUM_DIR="c:\Users\Micha\.codeium\windsurf"
-declare -x WINDSURF_EXT_HOST_PID="48352"
-declare -x WINDSURF_HOST_API_SERVER_URL="https://server.codeium.com"
-declare -x WINDSURF_IDE_TYPE="windsurf"
-declare -x ZES_ENABLE_SYSMAN="1"
-declare -x __COMPAT_LAYER="DetectorsAppHealth" (estrazione bulk) — estensibile per nuovi livelli futuri senza redesign.
-3. **Fail-closed dei grant**: field-permission richiedono grant ESPLICITO nel ramo; wildcard entity esistenti () non coprono mai fieldsecurity per costruzione. Edge chiuso meccanicamente: bare  e  bypass NON onorano fieldsecurity — il guard accetta solo grant espliciti nel ramo (ruolo tipo privacy-officer con  o ).
-4. **Admin non-passpartout — boundary = namespace**: il bypass  continua a valere per  (navs) e  (CRUD/RPC) — mondo esistente intatto — ma MAI per . L'enforcement non è una special-case nel guard: è il confine stesso dei namespace. Bootstrap: l'admin si concede il grant esplicito — atto consapevole e auditato, minimizzazione GDPR anche per gli admin.
-5. **Read ≠ export — assi ortogonali**:  governa display+query,  governa estrazione bulk (l'estrazione È il threat model). Export composition: serve  AND  per ogni colonna secured nel file; colonna assente dal file se manca il grant (non celle vuote — colonne assenti, indistinguibile da export intenzionalmente ristretto). Anomalia teorica export-senza-read accettata come irrilevante.
+1. **Grammar — ramo parallelo `fieldsecurity.*` (user-authored, ratificato)**: forma `fieldsecurity.{entity}.{column}.{read|export}` — es. `fieldsecurity.customer.tax_code.read`. Scope multi-segment già legittimi in grammar (`modules.config`) → shape invariata, zero estensione strutturale; il rbac-convention-test registra la nuova scope family. La separazione per namespace ROOT rende fail-closed **strong by construction**: `customer.*` non matcha mai `fieldsecurity.*` perché la radice differisce — il motore wildcard resta quello esistente, ZERO special-case nel matching logic. Alternativa agente (column-as-sub-scope dentro entity namespace) morta perché avrebbe richiesto eccezioni nel wildcard matching = fail-open per dimenticanza futura.
+2. **Permessi fieldsecurity census-derived**: nascono dalla metadata (`@FieldSecured` su entity.colonna) — mai hand-registered enum. Dichiari la colonna secured una volta, i permessi derivano (zero-generation doctrine nella security registry). Assi oggi: `read` (display+query) e `export` (estrazione bulk) — estensibile per nuovi livelli futuri senza redesign.
+3. **Fail-closed dei grant**: field-permission richiedono grant ESPLICITO nel ramo; wildcard entity esistenti (`customer.*`) non coprono mai fieldsecurity per costruzione. Edge chiuso meccanicamente: bare `*` e `is_admin` bypass NON onorano fieldsecurity — il guard accetta solo grant espliciti nel ramo (ruolo tipo privacy-officer con `fieldsecurity.customer.*` o `fieldsecurity.*`).
+4. **Admin non-passpartout — boundary = namespace**: il bypass `is_admin` continua a valere per `access.*` (navs) e `{entity}.*` (CRUD/RPC) — mondo esistente intatto — ma MAI per `fieldsecurity.*`. L'enforcement non è una special-case nel guard: è il confine stesso dei namespace. Bootstrap: l'admin si concede il grant esplicito — atto consapevole e auditato, minimizzazione GDPR anche per gli admin.
+5. **Read ≠ export — assi ortogonali**: `.read` governa display+query, `.export` governa estrazione bulk (l'estrazione È il threat model). Export composition: serve `{entity}.export` AND `fieldsecurity.{entity}.{col}.export` per ogni colonna secured nel file; colonna assente dal file se manca il grant (non celle vuote — colonne assenti, indistinguibile da export intenzionalmente ristretto). Anomalia teorica export-senza-read accettata come irrilevante.
 6. **Write ortogonale, zero macchinario (derivato)**: senza field-grant la prop è assente, il form non la renderizza, il write-path non la include. Chi ha entity-update possiede già il potere maggiore (cancellare il record) → nessuna enforcement write-side dedicata, nessuna blind-write capability in v1.
-7. **Query-oracle chiusa — il query-path è permission-gated quanto il display**: ogni risposta a una domanda sul plaintext È lettura del plaintext (presenza/assenza in lista filtrata = estrazione PII per probing/enumerazione). Due livelli: **FE affordance — architettura ESISTENTE applicata** (user correction ratificata: il FE incrocia  secured-flag con i permessi  dell'utente — la stessa macchina già usata per row menu/CTA entity-list, evidence  contract "subject to per-user permissions") e decide se il campo è utilizzabile nei sheet-filtri, nei search field e incluso nelle filters-expression; niente da inventare. **BE enforcement**: il query-path rifiuta filtri/sort su colonne secured senza grant. **DERIVATO (dottrina)**: rifiuto con errore esplicito, mai silent-ignore — ignorare produce risultati più ampi del richiesto = risultato che mente silenziosamente, vietato dalla dottrina; parallelo esatto dell'enforcement entity-op esistente. Stessa regola per global/cross-column search: colonne secured escluse per chi non ha grant.
+7. **Query-oracle chiusa — il query-path è permission-gated quanto il display**: ogni risposta a una domanda sul plaintext È lettura del plaintext (presenza/assenza in lista filtrata = estrazione PII per probing/enumerazione). Due livelli: **FE affordance — architettura ESISTENTE applicata** (user correction ratificata: il FE incrocia meta secured-flag con i permessi `fieldsecurity.*` dell'utente — la stessa macchina già usata per row menu/CTA entity-list, evidence meta.actions contract "subject to per-user permissions") e decide se il campo è utilizzabile nei sheet-filtri, nei search field e incluso nelle filters-expression; niente da inventare. **BE enforcement**: il query-path rifiuta filtri/sort su colonne secured senza grant. **DERIVATO (dottrina)**: rifiuto con errore esplicito, mai silent-ignore — ignorare produce risultati più ampi del richiesto = risultato che mente silenziosamente, vietato dalla dottrina; parallelo esatto dell'enforcement entity-op esistente. Stessa regola per global/cross-column search: colonne secured escluse per chi non ha grant.
 8. **Login identity lookup = infrastructure path, mai query-utente**: pre-auth, nessun contesto permesso; è il servizio owner che usa internamente i propri dati via RAM index — piano separato dall'entity API, mai confondere.
 9. **Enforcement placement (ereditato)**: il masking guard vive nel servizio OWNER dell'entity (proxy BE byte-transparent, evidence piece 6); crypto e RBAC separati (piece 5) — il guard non sa nulla di crypto, vede solo prop presenti/assenti nel modello idratato.
 
