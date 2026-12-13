@@ -1128,3 +1128,8 @@ Utente: il concetto primitivo è l'EVENTO non l'INSERT ("un EVENTO, EVENTO cazzo
 
 ### TOC outcome — bullet precision: record di entità (2026-12-15)
 Correzione utente verbatim: non "scrivere una riga" generico — "scrivere un record di una entità, non è aggiungerlo da codice e deployare un servizio". La precisione conta: il record è una riga DI UNA ENTITÀ (job_triggers è un'entità governata — la reaction è data dentro il modello, non un dettaglio db). EN parity: "writing a record of an entity, not adding it in code and deploying a service". Solo quel testo toccato, scope minimale. 55/55 GREEN, prova del 9 visiva.
+
+### TOC receipts — events section redesign (2026-12-15)
+Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VERAMENTE? RISPOSTA VERIFICATA: NIENTE — `entityEventsEnabled` (dal-v3/src/entity/events.ts:183-192) verbatim: "absent = emitting (the default by design); false silences; {except} silences actions". Emissione DEFAULT-ON, zero opt-in. (2) gli artefatti JSON sono merda — serve un FLOW: action→evento sul wire→delivery fan-out a microservizi che fanno cose. Design onesto: Job Handler unico consumer (dottrina) → fan-out verso callable (emailsender.send reale + il tuo servizio). Flow in DOM/SVG inline, mai immagini.
+
+- WOW-A redesign completato: dev-truth window + flow visuale, 55/55 GREEN
