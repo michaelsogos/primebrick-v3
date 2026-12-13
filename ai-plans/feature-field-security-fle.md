@@ -67,6 +67,12 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
+| primebrick-be-v3/docs/ai/workflow.md:9-33 | workflow re-read every turn; `PROCEED` unlocks execution, doubts resolve docs→user | turno corrente: proseguo la SUPER TIC FLE solo sul punto aperto esplicito, senza implementazione |
+| primebrick-be-v3/AGENTS.md:347-375 | RBAC wildcard registry, closed grammar `{scope}.{action}.{qualifier}`, admin bypass attuale | Q8.6 deve restare dentro la grammar e dentro il boundary ratificato `fieldsecurity.*`, senza special-case nel matcher |
+| primebrick-be-v3/AGENTS.md:392-410 | `meta.actions` è derivato dalle route e il FE renderizza subject to per-user permissions | la parte FE della query-oracle usa architettura esistente, non una nuova convenzione |
+| primebrick-be-v3/docs/dev-guide/entity-crud-pipeline.mdx:55-69 | read path unico: query parser → service.list → rows; filtri/search/sort arrivano dalla list-query | il gate fieldsecurity sul query-path appartiene a questo funnel, non a una pipeline parallela |
+| primebrick-v3-sdk/src/http/entity-router.ts:721-730 | `/list` esegue parse bracket-query, validator opzionale, poi `service.list(q)` | il permission enforcement deve avvenire prima/dentro il funnel service, mai solo nel FE |
+| primebrick-dal-v3/src/entity/entity-service.ts:941-964,1009-1018,1056-1061,1141-1158 | sort/search/filter hanno già gate fail-closed su chiavi invalide; list execution usa quei filtri e ordering | la decisione query-oracle estende lo stesso principio fail-closed ai permessi field-level |
 | crm-customer-model-local-address.md:289-356 | design canon FLE: vertical split `<entity>_pii` ext + `_pii_hot` RAM-tablespace, TWO tiers only (`encrypted`, `encrypted+hot`), no approximate/blind indexes (user veto: deterministic only), decrypt-in-projection tier documentato ma non v1 | M1-M5 transcribe this — mai riprogettare |
 | crm-customer-model-local-address.md:385-406 | anonymize = crypto-shredding: DEK per subject AES-256-GCM, KEK outside DB, wrapped DEKs in `crypto_keys` table, self-describing ciphertext `enc:v1:<subject>:<b64>` → `[[erased]]` sentinel senza update, destroy DEK + DELETE hot rows immediato, step-up MFA + permission + audit, NIST SP 800-57 | M7 |
 | crm-customer-model-local-address.md:367-374 | three-layer vocabulary NON conflated: `pii`=encryption at rest · field-security=role→field gated decrypt · anonymize=shred — one pipeline | vocabolario normativo del piano |
