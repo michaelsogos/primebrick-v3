@@ -8,12 +8,15 @@
 //   5. LIVE: migrations applied — schema `storage` with all tables/triggers in real PG
 //   6. LIVE: seaweedfs container healthy with the 4 fixed physical buckets provisioned
 //   7. LIVE: service booted, registered — /svc/storage/api/v1/openapi.json reaches 200 via BE proxy
+//        for an AUTHENTICATED ephemeral admin actor (minted per run, never the dev admin),
+//        while the same call WITHOUT auth must be rejected 401 (proxy boundary enforcement).
 // Run: node --test scripts/object-storage-s4-1.test.mjs
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
 
 function psql(sql) {
   const result = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
@@ -102,9 +105,24 @@ test('S4.1 walking skeleton: static gates + live boot proof on real stack', asyn
   }
 
   // ── live: end-user proof through BE proxy ────────────────────────────────
-  const proxyRes = await fetch('http://localhost:3001/svc/storage/api/v1/openapi.json', { signal: AbortSignal.timeout(8000) });
-  assert.equal(proxyRes.status, 200, `GET /svc/storage/api/v1/openapi.json via BE must be 200, got ${proxyRes.status} — service not registered or not booted`);
-  const spec = await proxyRes.json();
-  assert.ok(spec.openapi, 'openapi.json must be a real spec document');
-  assert.ok(Object.keys(spec.paths ?? {}).length > 0, 'openapi must expose at least one path');
+  // Boundary enforcement first: WITHOUT auth the proxy must reject (401).
+  const anonRes = await fetch('http://localhost:3001/svc/storage/api/v1/openapi.json', { signal: AbortSignal.timeout(8000) });
+  assert.equal(anonRes.status, 401, `unauthenticated GET /svc/storage/api/v1/openapi.json must be 401 (proxy auth boundary), got ${anonRes.status}`);
+
+  // End-user result: an authenticated ephemeral admin actor reaches 200.
+  // The actor is minted per run (never the dev admin) and destroyed even on failure.
+  const actor = await mintEphemeralAdminActor();
+  try {
+    const token = await loginActor(actor);
+    const proxyRes = await fetch('http://localhost:3001/svc/storage/api/v1/openapi.json', {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    assert.equal(proxyRes.status, 200, `GET /svc/storage/api/v1/openapi.json via BE as authenticated admin must be 200, got ${proxyRes.status} — service not registered or not booted`);
+    const spec = await proxyRes.json();
+    assert.ok(spec.openapi, 'openapi.json must be a real spec document');
+    assert.ok(Object.keys(spec.paths ?? {}).length > 0, 'openapi must expose at least one path');
+  } finally {
+    await destroyEphemeralActor(actor.username);
+  }
 });

@@ -1,0 +1,253 @@
+// test-auth-actor — persistent, dependency-free auth harness for workspace Node specs.
+//
+// Transcribed from the canonical platform pattern (doc receipts in
+// ai-plans/arch-object-storage.md):
+//   - primebrick-fe-v3/src/e2e/helpers/test-users.ts:227-306 (mint flow)
+//   - primebrick-fe-v3/src/e2e/helpers/test-users.ts:125-157,343-375 (role semantics + cleanup)
+//   - primebrick-be-v3/docs/dev-guide/authentication.mdx:15,24-37,43 (login + Bearer contract)
+//
+// Shape: mint a throwaway admin actor in Casdoor + user_profiles (random password,
+// NEVER the dev bootstrap admin), log in through the REAL public login endpoint
+// (Casdoor password grant), use the JWT as Bearer — exactly what a non-browser
+// client of the platform does. destroyEphemeralActor removes every trace.
+//
+// No static privileged test users: an always-on admin account is a latent backdoor.
+
+import { randomBytes } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
+
+const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
+const ACTOR_NAME = 'e2e_spec_admin';
+const ACTOR_DISPLAY = 'E2E Spec Admin';
+const ACTOR_EMAIL = `${ACTOR_NAME}@e2e.local`;
+const ADMIN_ROLE = 'administrators';
+
+// ── psql over the dev container (same seam the S4.1 spec already uses) ──────
+function psql(sql) {
+  const result = spawnSync('docker', ['exec', '-i', 'primebrick-postgres-18', 'psql', '-U', 'primebrick', '-d', 'primebrick', '-v', 'ON_ERROR_STOP=1', '-qAt'], {
+    input: sql,
+    encoding: 'utf8',
+    timeout: 15000,
+  });
+  return { code: result.status, stdout: (result.stdout ?? '').trim(), stderr: (result.stderr ?? '').trim() };
+}
+
+function sqlString(value) {
+  return `'${String(value).replaceAll("'", "''")}'`;
+}
+
+// uuid v7 (RFC 9562): 48-bit ms timestamp + version/variant + random — matches
+// the platform convention (fe-v3 helpers/uuid.ts) without the dependency.
+function uuidV7() {
+  const ms = Date.now().toString(16).padStart(12, '0').slice(-12);
+  const rnd = randomBytes(10).toString('hex'); // 20 hex chars
+  const group3 = `7${rnd.slice(0, 3)}`;
+  const variantNibble = ((parseInt(rnd[3], 16) & 0x3) | 0x8).toString(16);
+  const group4 = `${variantNibble}${rnd.slice(4, 7)}`;
+  const group5 = rnd.slice(7, 19);
+  return `${ms.slice(0, 8)}-${ms.slice(8, 12)}-${group3}-${group4}-${group5}`;
+}
+
+// ── Casdoor machine-API client (idp_* config from system.config_entries) ────
+async function loadIdpConfig() {
+  const res = psql(`SELECT key || '|' || value FROM system.config_entries WHERE key IN ('idp_endpoint', 'idp_client_id', 'idp_client_secret', 'idp_organization')`);
+  if (res.code !== 0) throw new Error(`[test-auth] reading idp config failed: ${res.stderr}`);
+  const map = Object.fromEntries(res.stdout.split('\n').filter(Boolean).map((line) => {
+    const idx = line.indexOf('|');
+    return [line.slice(0, idx), line.slice(idx + 1)];
+  }));
+  for (const key of ['idp_endpoint', 'idp_client_id', 'idp_client_secret', 'idp_organization']) {
+    if (!map[key]) throw new Error(`[test-auth] missing ${key} in system.config_entries`);
+  }
+  return {
+    endpoint: String(map.idp_endpoint).replace(/\/$/, ''),
+    clientId: map.idp_client_id,
+    clientSecret: map.idp_client_secret,
+    org: map.idp_organization,
+  };
+}
+
+async function casdoorFetch(cfg, path, init) {
+  const url = new URL(`${cfg.endpoint}/api${path}`);
+  url.searchParams.set('clientId', cfg.clientId);
+  url.searchParams.set('clientSecret', cfg.clientSecret);
+  const res = await fetch(url.toString(), {
+    ...init,
+    headers: { 'content-type': 'application/json', ...init?.headers },
+    signal: AbortSignal.timeout(10000),
+  });
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+async function getCasdoorUser(cfg, name) {
+  const got = await casdoorFetch(cfg, `/get-user?id=${encodeURIComponent(`${cfg.org}/${name}`)}`);
+  return got?.data ?? null;
+}
+
+async function deleteCasdoorUser(cfg, name) {
+  const user = await getCasdoorUser(cfg, name);
+  if (!user?.id) return;
+  await casdoorFetch(cfg, `/delete-user?id=${encodeURIComponent(`${cfg.org}/${name}`)}`, {
+    method: 'POST',
+    body: JSON.stringify({ id: user.id, owner: cfg.org, name }),
+  });
+}
+
+async function getRole(cfg, roleName) {
+  const got = await casdoorFetch(cfg, `/get-role?id=${encodeURIComponent(`${cfg.org}/${roleName}`)}`);
+  return got?.data ?? null;
+}
+
+// update-role applies the body verbatim — omitted fields reset to zero values.
+// Always send the full role object back with only `users` modified.
+async function updateRoleUsers(cfg, roleName, role, users) {
+  const res = await casdoorFetch(cfg, `/update-role?id=${encodeURIComponent(`${cfg.org}/${roleName}`)}`, {
+    method: 'POST',
+    body: JSON.stringify({ ...role, users }),
+  });
+  if (res?.status !== 'ok' && res?.success !== true) {
+    throw new Error(`[test-auth] Casdoor update-role(${roleName}) failed: ${JSON.stringify(res)}`);
+  }
+}
+
+async function linkUserToRole(cfg, roleName, userKey) {
+  const role = await getRole(cfg, roleName);
+  if (!role) throw new Error(`[test-auth] Casdoor role ${roleName} missing`);
+  const users = role.users ?? [];
+  if (!users.includes(userKey)) await updateRoleUsers(cfg, roleName, role, [...users, userKey]);
+}
+
+async function unlinkUserFromRole(cfg, roleName, userKey) {
+  const role = await getRole(cfg, roleName);
+  if (!role) return;
+  const users = (role.users ?? []).filter((u) => u !== userKey);
+  if (users.length !== (role.users ?? []).length) await updateRoleUsers(cfg, roleName, role, users);
+}
+
+// ── public harness API ───────────────────────────────────────────────────────
+
+/**
+ * Mint a throwaway admin actor (Casdoor `administrators` role + user_profiles
+ * idp_is_admin). Fixed name with drop-leftover-first semantics, mirroring the
+ * platform pattern; destroyEphemeralActor removes it after the run.
+ * Returns { username, password } — random password per mint.
+ */
+export async function mintEphemeralAdminActor() {
+  const cfg = await loadIdpConfig();
+  const password = `E2E-${randomBytes(12).toString('hex')}!`;
+
+  // 1. Drop leftovers from a previous crashed run (Casdoor + profile + MFA).
+  await deleteCasdoorUser(cfg, ACTOR_NAME);
+  psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${ACTOR_NAME}')`);
+  psql(`DELETE FROM public.user_profiles WHERE idp_username = '${ACTOR_NAME}'`);
+
+  // 2. Create in Casdoor — enabled, verified. NOTE: do NOT pass `?id=` — with
+  // machine client creds Casdoor answers "Unauthorized operation" when id is
+  // set; without it the user lands in the application's organization.
+  const addRes = await casdoorFetch(cfg, '/add-user', {
+    method: 'POST',
+    body: JSON.stringify({
+      owner: cfg.org,
+      name: ACTOR_NAME,
+      displayName: ACTOR_DISPLAY,
+      email: ACTOR_EMAIL,
+      password,
+      isAdmin: true,
+      isVerified: true,
+      emailVerified: true,
+      isForbidden: false,
+      signupApplication: 'primebrick-api',
+      roles: [{ name: ADMIN_ROLE }],
+    }),
+  });
+  if (addRes?.status !== 'ok' && addRes?.success !== true) {
+    throw new Error(`[test-auth] Casdoor add-user failed: ${JSON.stringify(addRes)}`);
+  }
+
+  // get-user is eventually consistent right after creation → retry briefly.
+  let casdoorUser = null;
+  for (let i = 0; i < 10 && !casdoorUser?.id; i++) {
+    casdoorUser = await getCasdoorUser(cfg, ACTOR_NAME);
+    if (!casdoorUser?.id) await new Promise((r) => setTimeout(r, 500));
+  }
+  if (!casdoorUser?.id) throw new Error('[test-auth] Casdoor did not return the actor after creation');
+
+  // 3. Link into the role's users list — the JWT roles claim is populated from
+  // role.users; the add-user body roles field alone is ignored.
+  await linkUserToRole(cfg, ADMIN_ROLE, `${cfg.org}/${ACTOR_NAME}`);
+
+  // 4. Mirror into public.user_profiles (idp_is_admin → admin bypass).
+  const insert = psql(`INSERT INTO public.user_profiles
+    (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
+     idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
+     created_at, created_by, updated_at, updated_by, version,
+     auth_method_enforcer_dismissed)
+    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(ACTOR_EMAIL)}, ${sqlString(ACTOR_DISPLAY)},
+     ${sqlString(cfg.org)}, ${sqlString(ACTOR_NAME)}, '#4f46e5', 'TA',
+     true, true, true, ${sqlString(cfg.endpoint)}, '["administrators"]', NOW(),
+     NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
+     true)`);
+  if (insert.code !== 0) {
+    throw new Error(`[test-auth] user_profiles insert failed: ${insert.stderr}`);
+  }
+
+  return { username: ACTOR_NAME, password };
+}
+
+/**
+ * Log the actor in through the REAL public endpoint — Casdoor password grant,
+// same contract a non-browser client uses. Returns the access_token JWT string
+ * suitable for `Authorization: Bearer`.
+ */
+export async function loginActor({ username, password }) {
+  const res = await fetch(`${BE_BASE}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username, password }),
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`[test-auth] login failed with ${res.status}: ${body.slice(0, 300)}`);
+  }
+  const cookies = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : [];
+  // The login response emits TWO access_token cookies: first a clearing one
+  // (empty value, Expires 1970) then the real JWT — later wins. Take the last
+  // non-empty value, never the first match.
+  const accessValues = cookies
+    .filter((c) => c.startsWith('access_token='))
+    .map((c) => c.slice('access_token='.length).split(';')[0])
+    .filter((v) => v.length > 0);
+  if (accessValues.length === 0) {
+    throw new Error('[test-auth] login succeeded but no non-empty access_token cookie — MFA challenge or contract drift');
+  }
+  return accessValues[accessValues.length - 1];
+}
+
+/**
+ * Destroy an ephemeral actor — unlink role, delete Casdoor account, delete
+ * user_mfa_factors + user_profiles rows. Best-effort every step: a partially
+ * destroyed actor must never block the spec's failure path.
+ */
+export async function destroyEphemeralActor(username) {
+  const errors = [];
+  try {
+    const cfg = await loadIdpConfig();
+    await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`);
+    await deleteCasdoorUser(cfg, username);
+  } catch (err) {
+    errors.push(`casdoor cleanup: ${err.message}`);
+  }
+  const mfa = psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = ${sqlString(username)})`);
+  if (mfa.code !== 0) errors.push(`mfa cleanup: ${mfa.stderr}`);
+  const profile = psql(`DELETE FROM public.user_profiles WHERE idp_username = ${sqlString(username)}`);
+  if (profile.code !== 0) errors.push(`profile cleanup: ${profile.stderr}`);
+  if (errors.length > 0) {
+    console.warn(`[test-auth] destroyEphemeralActor(${username}) partial cleanup: ${errors.join('; ')}`);
+  }
+}
