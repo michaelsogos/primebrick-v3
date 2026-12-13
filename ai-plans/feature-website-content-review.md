@@ -1039,3 +1039,17 @@ Design gerarchico (pattern docs-link chip raffinato — GitHub/Linear register):
 
 ### TOC outcome — chrome gerarchia visiva (2026-12-15)
 Utente: il chrome era una massa piatta monocromatica (icona/testo/freccia tutti stesso sky, appiccicati). Redesign gerarchico: (1) bar su layer bg slate-900/60 distinto dal body — profondità; (2) icona in badge proprio tintato (border+bg sky 10/20%); (3) URL two-tone — dominio sky-300 brillante, path slate-500 muto; (4) freccia in pill circolare propria al bordo destro. Quattro toni distinti. Doppia lezione riapplicata: classi Tailwind nuove NON compilate nel dev server long-running (badgeBg transparent intercettato dalla spec — mai arrivato all'utente) → chrome interamente inline-styled; e falso positivo nel test semafori (la pill freccia è legittimamente rounded-full — selettore corretto con :not). Prova del 9 visiva: crop mostra la gerarchia reale — badge contenitore, due toni URL, pill freccia separata. 27/27 GREEN.
+
+### TIC — line numbers reali + contesto makeEntityRouter (2026-12-15, receipts pre-azione)
+
+| fonte:line | verità |
+|---|---|
+| `primebrick-be-v3/src/controllers/http/auth/organizations.router.ts:67` | `return makeEntityRouter({` — il contesto che mancava: hooks è una chiave della entity declaration |
+| `…/organizations.router.ts:68-70` | `entityName: "organization"` / `entity: OrganizationEntity` / `meta: organizationMeta` — head verbatim |
+| `…/organizations.router.ts:97-101` | hooks/actionMiddlewares/requireMfaStepUp verbatim — numeri reali 97-101 |
+| utente 2026-12-15 | "non ho detto togli i numeri di riga" — i numeri gutter tornano, e REALI: provenance verificabile che sostituisce elegantemente il path rimosso |
+
+Design: window ricostruita a righe con gutter numeri reali (slate dim, right-aligned) — slice verbatim 67-70 + elisione onesta `…` (maiuscole? no: bare ellipsis, convenzione editor) + 97-101, indentazione verbatim preservata. Linea 99 (il gate) con strip highlight `rgba(56,189,248,0.07)` editor-current-line — l'occhio va dove deve. `makeEntityRouter` sky come ogni function call. Elisione pinnata in spec: nessuna illusione di contiguità — onestà strutturale.
+
+### TOC outcome — line numbers reali + contesto (2026-12-15)
+Due direttive: (1) numeri di riga ripristinati — e REALI dal file production: la window apre a riga 67, il gate a riga 99 (verificati con grep -n sul file, mai inventati); la provenance verificabile torna elegantemente dopo la rimozione del path dal chrome. (2) contesto dev: `return makeEntityRouter({` ora apre la window — hooks si legge come chiave della entity declaration, la risposta esatta a "dove si esprime hook?". Slice verbatim 67-70 + elisione onesta `…` + 97-101, indentazione verbatim preservata, linea 99 con strip highlight editor-style rgba(56,189,248,0.07). Spec pinna: firstLn=67, gateLn=99, elisione presente, zero scroll orizzontale. Prova del 9 visiva confermata. 28/28 GREEN.
