@@ -795,6 +795,42 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.7 WP6 migration-outcomes — COMPLETATO (2026-12-14) — LA PAGELLA PYTHON E' PIENA
+
+**Esito: 11/11 AL PRIMO COLPO** — quinta superficie consecutiva zero-iterazioni,
+la piu' complessa del programma. Tutte le 7 righe della matrice sono ora misurate
+verdi per TypeScript E Python. Full suite fabric-spec 204/204, oracle byte-identico,
+zero residui nel DB condiviso verificato empiricamente.
+
+**Cosa e' stato portato** (la slice piu' grande): engine completo behavioral-on-real-DB —
+advisory lock session-scoped, first-boot anti-bifurcation guard, registry self-bootstrap,
+mode da config_entries, manifest ed25519 provenance fail-closed, immutability sha,
+requires-review degradation, atomic DDL+registry stessa tx, failure marker in tx propria,
+translation-key grammar + seed audit-trail enforcement. Piu' lo scaffolding del testee:
+ed25519 keygen + manifest signing nativi.
+
+**Decisioni evidence-based della slice**:
+- psycopg[binary]==3.3.9 — 3.3.10 scartato (5 giorni, regola 7gg); binary self-contained Windows
+- autocommit=True + BEGIN/COMMIT manuali — probe empirici PRIMA dell'implementazione
+  (probe4 multi-statement ok, probe5 rollback reale verificato su PG live)
+- diag.message_primary per il bare server message — il capitolo pg-driver-error-text
+  confermato sperimentalmente: str(e) include LINE/caret decoration, diag no
+- venv classico per-repo realizzato: .venv git-ignored in dal-py, harness lo seleziona
+  via PRIMEBRICK_PYTHON_BIN; DATABASE_URL passato dal runner (mai parse .env in python)
+
+**Lezioni ledgered**:
+- heredoc oltre ~250 righe si troncano silenziosamente nel tool exec — file grandi
+  SEMPRE con write tool, mai cat-heredoc
+- la shape del report harness e' totals/{pass,fail} + started_at — le spec persistenti
+  vanno scritte contro la shape reale verificata, mai contro l'assunzione
+- key-order e' contratto trasversale (deepEqual order-sensitive ovunque) — le
+  proiezioni python si costruiscono nell'ordine esatto del golden
+
+**Stato finale del programma polyglot python**: tutte le superfici di conformita'
+misurate verdi — ext-json 45, fabric-crypto 16, sql-generation 8, http-crud 11,
+entity-meta 1, type-mapping 37, migration-outcomes 11 = 129 casi py verdi su 129.
+Il port python e' un'implementazione conforme documentata, non un esperimento.
+
 ## 13.7-pre WP6 migration-outcomes — receipts + design (2026-12-14)
 
 **Scope ratificato per inferenza**: ultima riga bianca della pagella; l'utente ha
