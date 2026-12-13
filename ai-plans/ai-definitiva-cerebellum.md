@@ -18,6 +18,23 @@ Every turn, in this order, NO EXCEPTIONS:
 8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
+## 🚨 CROSS-PLAN REMINDER — standards debt in ai-bench specs BLOCKS another plan (added 2026-12-13 by the e2e-auth session, user-directed)
+
+The e2e-auth master plan (`refactor-e2e-auth-shared-worker-session.md`) cannot close
+its bucket B (preview-lane validation) because `check-standards --profile=fe` must be
+clean and **6 violations live in cerebellum-owned bench specs**:
+
+- `src/e2e/ai-bench-matrix.spec.ts:68,80` — ext-json (JSON.stringify wire/artifact writes)
+- `src/e2e/ai-bench-quality.spec.ts:203` — ext-json (JSON.stringify in error composition)
+- `src/e2e/ai-bench-smoke.spec.ts:52,61` — wait-budget literals (15000/5000 → WAIT_BUDGET_MS or allowPaths long-poll)
+- `src/e2e/ai-bench-smoke.spec.ts:75` — ext-json
+
+The user directive (2026-12-13): this cleanup is cerebellum territory — the delegation
+is THIS REMINDER, not a verbal handoff. When you next touch bench specs, please close
+these violations (or declare justified long-poll phases in `.devin/check-standards.json`
+allowPaths). The e2e-auth session fixed its own 5 violations (admin-login/run-as-editorial/
+marketing-capture) in the same pass — only bench ones remain repo-wide.
+
 ## ⚠️ THE VISION — user's own words (transcript 2026-12-10, opencode session `ses_d9f52a0a8`, extracted verbatim — NEVER re-interpret, NEVER lose)
 
 ### V1 — The founding message (19:00)
