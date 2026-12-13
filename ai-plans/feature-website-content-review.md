@@ -1098,3 +1098,23 @@ Direttiva: la dialog OTP sposata a destra fino ad allinearsi col bordo destro de
 
 ### TOC outcome — OTP flush-right (2026-12-15)
 OTP allineata al bordo destro della code preview: `left:32cqi`→`right:0`. Trappola intercettata: la classe `.dlg-otp` nel CSS scoped impostava left — rimosso l'inline, il CSS tornava a vincere (stesso identico 35px di scostamento misurato due volte). Fix `left:auto` esplicito inline. Lezione: in posizionamento assoluto over-constrained left vince sempre su right — per ancorare a destra servono ENTRAMBI right:0 + left:auto. Spec pinna flush ≤3px + overlap preservato. 54/54 GREEN, prova del 9 visiva.
+
+## EVENTS PROOF SECTION (WOW-A, dopo MFA) — receipts + BLOCCANTE (2026-12-15)
+
+### Receipts empirici raccolti (doc:line / file:line verificati)
+- `primebrick-dal-v3/src/entity/events.ts` header: "Every governed svc write emits ONE EntityEvent per affected row on `events.<service_code>.<entity>.<uuid>` — action in payload, never subject. Emission is by-construction: the Dal gateway injects the port into every dal.entityService(cfg) and the entity-level events meta flag is the only switch."
+- `primebrick-dal-v3/src/entity/events.ts:113`: "callers do `void port.emit(e).catch(log)`; a failing emit NEVER fails the write"
+- `primebrick-dal-v3/src/repository/repository.ts:499-544` — `emitEntityEvent` VERBATIM: envelope schema:3 (entity/action/uuid/version/emitted_by/emitted_at) + entity_diff{before,after,delta}; gates: entityEventsEnabled, isAuditTrailEntity skip, fire-and-forget emit riga 540
+- `primebrick-v3-sdk/src/nats/entity-events.ts` header: "All events land on durable ENTITY_EVENTS stream; Job Handler is the ONLY sanctioned consumer — cross-service reactions are declared as job_triggers rows, NEVER as direct subscriptions in consumer code" — IL WOW verbatim. Retention: max_age + max_msgs_per_subject, discard old FIFO, publisher never blocks (verificato empiricamente NATS 2.14.3)
+- Subject grammar (sdk docs entity-events.mdx): `events.<service_code>.<entity>.<uuid>` lifecycle / `.on.<name>` semantic / bare topic
+- dev-b chain copy esistente (riusabile): Write→Emit→Match→Map→Dispatch — "Reactions are data, not consumer code: adding a reaction is inserting a row, not deploying a service"
+
+### ⛔ BLOCCANTE — doc chrome orfana (anomalia cross-repo)
+La pagina `primebrick-v3-sdk/docs/dev-guide/entity-events.mdx` ESISTE ed è perfetta (title "Entity Events", schema 3 contract — commit 7f19dcb) ma vive SOLO sul branch `feature/nav-virtual-groups-red-specs` del SDK — MAI mergiata su mainline. Il sito docs auto-sincronizza via `sync-repo-docs.mjs` da mainline a build time (`build:full`), deploy CI-driven (`docs-release.yml`). Quindi `https://docs.primebrick.dev/sdk/dev/entity-events` = **404 live verificato**. La doctrine vietata: mai link non verificati live.
+CATENA: sdk branch merge → docs rebuild+deploy → URL live → la sezione può shippare con chrome onesta.
+
+### Design proposto (da ratificare)
+- Posizione: dopo la sezione MFA in dev-c, stesso layout ratificato (55/45, pill narrative, window verbatim + line numbers reali, effect artifacts)
+- Titolo candidato: "Ogni write è un evento. Le reazioni sono righe, non deploy." / "Every write is an event. Reactions are rows, not deploys."
+- Window: emitEntityEvent verbatim da repository.ts (linee reali 499-544, elisione esplicita)
+- Effect (al posto dei dialoghi): envelope JSON schema 3 su subject events.be.organization.<uuid> + una job_triggers row (filter+payload_map) = "aggiungere una reaction è un INSERT"
