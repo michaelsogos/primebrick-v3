@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS storage.namespaces (
   code varchar(80) NOT NULL,
   display_name varchar(255) NOT NULL,
   description text,
-  owner_org_idp varchar(255),
+  org_uuid uuid,
   owning_module varchar(80),
   visibility varchar(32) NOT NULL DEFAULT 'private' CHECK (visibility IN ('private','organization','shared')),
   default_retention_days bigint CHECK (default_retention_days IS NULL OR default_retention_days > 0),
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   namespace_uuid uuid NOT NULL REFERENCES storage.namespaces(uuid),
   key text NOT NULL,
   owner_user_uuid uuid,
-  owner_org_idp varchar(255),
+  org_uuid uuid,
   owning_module varchar(80),
   visibility varchar(32) NOT NULL DEFAULT 'private' CHECK (visibility IN ('private','organization','shared')),
   current_version_uuid uuid,
@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   CHECK ((retention_until IS NULL) = (retention_mode IS NULL))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS objects_namespace_live_key_uq ON storage.objects (namespace_uuid, key) WHERE deleted_at IS NULL;
-CREATE INDEX IF NOT EXISTS objects_owner_idx ON storage.objects (owner_org_idp, owner_user_uuid);
+CREATE INDEX IF NOT EXISTS objects_owner_idx ON storage.objects (org_uuid, owner_user_uuid);
 CREATE INDEX IF NOT EXISTS objects_entity_ref_idx ON storage.objects (entity_table, entity_uuid) WHERE entity_table IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS storage.object_versions (
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS storage.object_grants (
   object_uuid uuid NOT NULL REFERENCES storage.objects(uuid),
   grantee_type varchar(16) NOT NULL CHECK (grantee_type IN ('user','org','role','module')),
   grantee_id text NOT NULL,
-  grantee_org_idp varchar(255),
+  grantee_org_uuid uuid,
   rights text[] NOT NULL,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text NOT NULL DEFAULT 'system',
@@ -222,7 +222,7 @@ CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   uuid uuid PRIMARY KEY DEFAULT uuidv7(),
   label varchar(255) NOT NULL,
   owner_user_uuid uuid NOT NULL,
-  owner_org_idp varchar(255),
+  org_uuid uuid,
   namespace_uuid uuid REFERENCES storage.namespaces(uuid),
   access_key_id varchar(80) NOT NULL,
   secret_key_ciphertext text NOT NULL,
@@ -239,6 +239,30 @@ CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   CHECK (access_key_id ~ '^[A-Z0-9]{16,80}$')
 );
 CREATE UNIQUE INDEX IF NOT EXISTS s3_credentials_access_key_live_uq ON storage.s3_credentials (access_key_id) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS storage.multipart_uploads (
+  uuid uuid PRIMARY KEY DEFAULT uuidv7(),
+  namespace_uuid uuid NOT NULL REFERENCES storage.namespaces(uuid),
+  key text NOT NULL,
+  org_uuid uuid,
+  owner_user_uuid uuid,
+  upload_id varchar(120) NOT NULL,
+  state varchar(16) NOT NULL DEFAULT 'initiated' CHECK (state IN ('initiated','completed','aborted','expired')),
+  parts jsonb NOT NULL DEFAULT '[]'::jsonb,
+  expires_at timestamptz NOT NULL,
+  completed_object_uuid uuid REFERENCES storage.objects(uuid),
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  created_by text NOT NULL DEFAULT 'system',
+  updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  updated_by text NOT NULL DEFAULT 'system',
+  version integer NOT NULL DEFAULT 1,
+  deleted_at timestamptz,
+  deleted_by text,
+  CHECK (length(key) BETWEEN 1 AND 1024),
+  CHECK (key NOT LIKE '/%' AND key NOT LIKE '%/' AND key NOT LIKE '%../%' AND key <> '..')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS multipart_uploads_upload_id_uq ON storage.multipart_uploads (upload_id);
+CREATE INDEX IF NOT EXISTS multipart_uploads_state_idx ON storage.multipart_uploads (state, expires_at) WHERE state = 'initiated';
 
 -- D1 structural publication gate: only an exact clean version may be published.
 CREATE OR REPLACE FUNCTION storage.storage_public_assets_require_clean() RETURNS trigger
@@ -287,18 +311,18 @@ FOR EACH ROW EXECUTE FUNCTION storage.storage_quarantine_cases_require_infected(
 CREATE OR REPLACE FUNCTION storage.objects_match_namespace_tenant() RETURNS trigger
 LANGUAGE plpgsql AS $$
 DECLARE
-  namespace_org text;
+  namespace_org uuid;
 BEGIN
-  SELECT owner_org_idp INTO namespace_org FROM storage.namespaces WHERE uuid = NEW.namespace_uuid;
-  IF namespace_org IS DISTINCT FROM NEW.owner_org_idp THEN
-    RAISE EXCEPTION 'object owner_org_idp must exactly match namespace owner_org_idp';
+  SELECT org_uuid INTO namespace_org FROM storage.namespaces WHERE uuid = NEW.namespace_uuid;
+  IF namespace_org IS DISTINCT FROM NEW.org_uuid THEN
+    RAISE EXCEPTION 'object org_uuid must exactly match namespace org_uuid';
   END IF;
   RETURN NEW;
 END;
 $$;
 
 CREATE TRIGGER objects_match_namespace_tenant
-BEFORE INSERT OR UPDATE OF namespace_uuid, owner_org_idp ON storage.objects
+BEFORE INSERT OR UPDATE OF namespace_uuid, org_uuid ON storage.objects
 FOR EACH ROW EXECUTE FUNCTION storage.objects_match_namespace_tenant();
 
 -- Reclassification is fail-closed: if a previously clean version becomes infected or

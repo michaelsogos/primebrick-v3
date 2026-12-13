@@ -74,7 +74,8 @@
     { "name": "quarantine_case", "table": "quarantine_cases", "admin_crud": "workflow_only", "bytes_column": false },
     { "name": "public_asset", "table": "public_assets", "admin_crud": "publish_withdraw_only", "bytes_column": false },
     { "name": "alert_recipient", "table": "alert_recipients", "admin_crud": true, "bytes_column": false },
-    { "name": "s3_credential", "table": "s3_credentials", "admin_crud": true, "bytes_column": false }
+    { "name": "s3_credential", "table": "s3_credentials", "admin_crud": true, "bytes_column": false },
+    { "name": "multipart_upload", "table": "multipart_uploads", "admin_crud": "read_and_abort_only", "bytes_column": false }
   ],
   "physical_layout": {
     "dynamic_bucket_creation": "forbidden",
@@ -125,7 +126,10 @@
     ]
   },
   "acl_model": {
-    "tenant_key": "owner_org_idp",
+    "tenant_key": "org_uuid",
+    "org_is_tenant": true,
+    "tenant_doctrine": "org is the future platform tenant boundary: it will segregate visibility and partition business tables. storage is born aligned — org_uuid uuid reference to organizations.uuid, never the idp string",
+    "tenant_resolution": "AuthUser carries only idp_org today; in T4 the BE forwards the resolved org_uuid in gateway headers (same pattern as the other identity headers)",
     "owner_key": "owner_user_uuid",
     "visibility": ["private", "organization", "shared"],
     "grantee_types": ["user", "org", "role", "module"],
@@ -164,9 +168,10 @@
     "write_path": "same_gated_ingest_pipeline",
     "object_store_credentials_exposed": false,
     "bucket_mapping": "S3 bucket names are storage namespace codes; physical buckets remain hidden fixed implementation details",
-    "operations_v1": ["GetObject", "HeadObject", "PutObject", "DeleteObject", "ListObjectsV2", "GetObjectVersion", "ListObjectVersions"],
-    "operations_deferred": ["MultipartUpload", "BucketLifecycleConfiguration", "CrossRegionReplication", "object-lock XML passthrough"],
-    "write_semantics": "PutObject stages bytes and executes the same L1/L2 synchronous gates before metadata commit; no raw passthrough to SeaweedFS"
+    "operations_v1": ["GetObject", "HeadObject", "PutObject", "DeleteObject", "ListObjectsV2", "GetObjectVersion", "ListObjectVersions", "CreateMultipartUpload", "UploadPart", "CompleteMultipartUpload", "AbortMultipartUpload", "ListParts"],
+    "operations_deferred": ["BucketLifecycleConfiguration", "CrossRegionReplication", "object-lock XML passthrough"],
+    "write_semantics": "PutObject stages bytes and executes the same L1/L2 synchronous gates before metadata commit; no raw passthrough to SeaweedFS",
+    "multipart_semantics": "CreateMultipartUpload opens a multipart_uploads row (state initiated) bound to namespace+key and caller org_uuid; UploadPart streams each part through the same BE-proxied ingest staging with per-part SHA-256 recorded; CompleteMultipartUpload concatenates parts server-side in the ingest bucket, runs the L1/L2 synchronous gates on the assembled bytes exactly like PutObject, then commits one immutable object_version scan_state=pending — parts are deleted; AbortMultipartUpload deletes staged parts and closes the row; incomplete uploads expire by TTL config. The scan gate is structurally impossible to bypass because no metadata row exists before CompleteMultipartUpload passes the gates"
   },
   "config_entries": [
     { "key": "seaweedfs_endpoint", "type": "url", "secret": false },

@@ -114,9 +114,16 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   assert.ok(contract.s3_compatibility.operations_v1.includes('GetObject'));
   assert.ok(contract.s3_compatibility.operations_v1.includes('PutObject'));
   assert.ok(contract.s3_compatibility.operations_v1.includes('ListObjectsV2'));
+  for (const mp of ['CreateMultipartUpload', 'UploadPart', 'CompleteMultipartUpload', 'AbortMultipartUpload', 'ListParts']) {
+    assert.ok(contract.s3_compatibility.operations_v1.includes(mp), `multipart ${mp} must be v1 (user ratification 2026-12-13)`);
+  }
+  assert.ok(!contract.s3_compatibility.operations_deferred.includes('MultipartUpload'), 'multipart must not be deferred');
+
+  assert.equal(contract.acl_model.tenant_key, 'org_uuid', 'tenant key must be org_uuid (uuid reference to organizations.uuid), never the idp string');
+  assert.equal(contract.acl_model.org_is_tenant, true, 'org is the future tenant boundary — user ratification 2026-12-13');
 
   const entityNames = contract.entities.map((e) => e.name);
-  for (const required of ['namespace', 'object', 'object_version', 'object_grant', 'access_ticket', 'scan_event', 'quarantine_case', 'public_asset', 'alert_recipient', 's3_credential']) {
+  for (const required of ['namespace', 'object', 'object_version', 'object_grant', 'access_ticket', 'scan_event', 'quarantine_case', 'public_asset', 'alert_recipient', 's3_credential', 'multipart_upload']) {
     assert.ok(entityNames.includes(required), `missing entity ${required}`);
   }
   assert.equal(contract.entities.find((e) => e.name === 'object').bytes_column, false);
@@ -156,7 +163,9 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
 
   assert.match(schemaSql, /CREATE SCHEMA IF NOT EXISTS storage/i);
   assert.doesNotMatch(schemaSql, /\bbytea\b/i, 'PostgreSQL must never store object bytes');
-  for (const table of ['namespaces', 'objects', 'object_versions', 'object_grants', 'access_tickets', 'scan_events', 'quarantine_cases', 'public_assets', 'alert_recipients', 's3_credentials']) {
+  assert.match(schemaSql, /org_uuid uuid/i, 'schema must carry org_uuid uuid columns (tenant doctrine)');
+  assert.doesNotMatch(schemaSql, /org_idp/i, 'schema must never use the idp string as tenant key');
+  for (const table of ['namespaces', 'objects', 'object_versions', 'object_grants', 'access_tickets', 'scan_events', 'quarantine_cases', 'public_assets', 'alert_recipients', 's3_credentials', 'multipart_uploads']) {
     assert.match(schemaSql, new RegExp(`CREATE TABLE IF NOT EXISTS storage\\.${table}\\b`, 'i'), `missing table storage.${table}`);
   }
   assert.match(schemaSql, /scan_state.*pending/i);
@@ -189,10 +198,10 @@ SET LOCAL client_min_messages = warning;
 ${artifacts.schemaSql}
 
 -- happy-path metadata graph
-INSERT INTO storage.namespaces (code, display_name, owner_org_idp, owning_module, visibility)
-VALUES (${probe}, 'T3 probe namespace', 'acme', 'storage', 'organization');
-INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, owner_org_idp, owning_module, visibility)
-SELECT uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', 'acme', 'storage', 'organization'
+INSERT INTO storage.namespaces (code, display_name, org_uuid, owning_module, visibility)
+VALUES (${probe}, 'T3 probe namespace', '00000000-0000-0000-0000-0000000000aa', 'storage', 'organization');
+INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
+SELECT uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', 'storage', 'organization'
 FROM storage.namespaces WHERE code = ${probe};
 INSERT INTO storage.object_versions (object_uuid, version_seq, physical_bucket, physical_key, size_bytes, sha256, mime, scan_state)
 SELECT o.uuid, 1, 'primebrick-private', 'ns/x/obj/y/v/1/' || repeat('a', 64), 123, repeat('a', 64), 'application/pdf', 'pending'
@@ -215,8 +224,8 @@ END $$;
 DO $$
 BEGIN
   BEGIN
-    INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, owner_org_idp, owning_module, visibility)
-    SELECT n.uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', 'acme', 'storage', 'organization'
+    INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
+    SELECT n.uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', 'storage', 'organization'
     FROM storage.namespaces n WHERE n.code = ${probe};
     RAISE EXCEPTION 'duplicate live logical key accepted';
   EXCEPTION WHEN unique_violation THEN
@@ -260,8 +269,8 @@ END $$;
 DO $$
 BEGIN
   BEGIN
-    INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, owner_org_idp, owning_module, visibility)
-    SELECT n.uuid, 'tenant-escape.pdf', '00000000-0000-0000-0000-000000000001', 'other-org', 'storage', 'organization'
+    INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
+    SELECT n.uuid, 'tenant-escape.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000bb', 'storage', 'organization'
     FROM storage.namespaces n WHERE n.code = ${probe};
     RAISE EXCEPTION 'cross-tenant object placement accepted';
   EXCEPTION WHEN raise_exception THEN

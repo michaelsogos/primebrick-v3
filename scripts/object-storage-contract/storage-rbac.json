@@ -196,6 +196,25 @@
         "storage.s3_credential.read.audit",
         "storage.s3_credential.export"
       ]
+    },
+    {
+      "entity": "multipart_upload",
+      "permissions": [
+        "storage.multipart_upload.read.all",
+        "storage.multipart_upload.read.single",
+        "storage.multipart_upload.create.single",
+        "storage.multipart_upload.create.bulk",
+        "storage.multipart_upload.update.single",
+        "storage.multipart_upload.update.bulk",
+        "storage.multipart_upload.delete.single",
+        "storage.multipart_upload.delete.bulk",
+        "storage.multipart_upload.restore.single",
+        "storage.multipart_upload.restore.bulk",
+        "storage.multipart_upload.duplicate.single",
+        "storage.multipart_upload.duplicate.bulk",
+        "storage.multipart_upload.read.audit",
+        "storage.multipart_upload.export"
+      ]
     }
   ],
   "actions": [
