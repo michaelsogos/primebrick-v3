@@ -43,6 +43,14 @@ WP3 continua la decomposizione per seam (candidate: superficie config resolution
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:57-82 | docs first/code second; dubbi docs→user, mai guess | W6c è derivata dal contratto lifecycle già ratificato; nessuna nuova macro-decisione inventata |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:139-166 | TIC empirico completo; TOC trascrizione; persistent spec + end-user proof | il fixture TS e il publisher BE reale sono stati verificati prima del design |
+| primebrick-v3-sdk-py/docs/ai/code-guardrails.md:5-13 | max 2 retry, scope locking, atomic changes | W6c limitata al watcher gateway-online e alla sua misura |
+| primebrick-v3-sdk/src/service/service-lifecycle-subjects.ts:171-179 | `service.gateway_online` payload `{at}`; i servizi registrati re-invio `service.register` | contratto wire della slice |
+| primebrick-v3-sdk/src/service/service-registrar.ts:191,210-244 | dopo il primo ack il registrar sottoscrive gateway_online; re-register con guard in-flight e dedupe subscription | comportamento da portare in Python senza reinterpretarlo |
+| primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:168 | il BE reale pubblica gateway_online via `publishEphemeralLossy` con `{at: new Date().toISOString()}` | il fixture deve pubblicare lo stesso beacon fire-and-forget sealed |
+| primebrick-v3-sdk/src/nats/nats-client.ts:303-314 | broadcast lifecycle resta unqueued; subscribe deduplica subject+queue su hot reload | il port Python deve evitare subscription ripetute e re-register paralleli |
+| primebrick-v3-fabric-spec/tools/service-lifecycle-fixture.ts:20-26 | lifecycle surface richiede broker fixture dedicato 4229, mai dev broker | harness/extraction W6c restano sul fixture broker |
 | primebrick-v3-fabric-spec/docs/ai/workflow.md:57-61 | prima del TOC si rileggono i doc delle aree toccate; conflitto doc/piano = STOP | receipts W6b rinfrescati prima di qualunque implementazione |
 | primebrick-v3-fabric-spec/docs/ai/workflow.md:175-191 | test definitivi, empirico o niente, no workaround, anomalia = STOP | la RED spec resta definitiva e viene solo allineata al formato canonico matrix |
 | primebrick-v3-sdk-py/docs/ai/workflow.md:139-150 | TOC = trascrizione; anomalia STOP; ogni TOC finisce con spec GREEN + prova end-user reale | implementazione limitata a §13.18; chiusura solo dopo harness/report/matrix reali |
@@ -1980,3 +1988,23 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - **Debito central freshness gate, esplicito**: `tools/check-extraction-diff.ts` copre solo le 7 extraction pure storiche (`ext-json`, `crypto`, `meta`, `type-mapping`, `sql`, `http`, `migrations`). Non è una omissione introdotta da W6b né un hand-wave lifecycle-specifico: write/read/events/schema-domain/lifecycle richiedono PG live, NATS o broker fixture e non possono entrare nel gate incondizionato senza orchestrazione ambientale. La verifica byte-identical lifecycle è stata eseguita manualmente al fixed point; il redesign del gate ambientale è debito follow-up, fuori scope W6b.
 - **Verifiche repo**: sdk-py unittest 9/9 + governance green; fabric-spec full suite 244/244; gitflow audit clean. Chiusure governate: sdk-py merge `6733129` (commit `11b32a2`), fabric-spec merge `ec10591` (commit `a0ad339`); file verificati su `origin/develop` dopo close.
 - **Prossima slice**: scegliere la seam WP3 successiva — candidate config resolution/shared-config, route factory/http serving boot-level, oppure gateway-online re-register hardening. Nuova slice = nuova RED spec prima dell'implementazione.
+
+## §13.20 — W6c receipts + design: gateway-online re-register (WP3 terza slice)
+
+**Decisione di scheduling derivata**: si chiude il seam lifecycle prima di aprire config resolution o route factory. `service.gateway_online` è parte del contratto lifecycle TS e manca sia nel golden sia nel port Python; non è un optional hardening inventato, è il completamento bounded della stessa superficie.
+
+**Receipts empirici aggiuntivi**:
+- `primebrick-v3-sdk/src/service/service-registrar.ts:191` — il watcher parte solo dopo il primo `ack.registered`.
+- `primebrick-v3-sdk/src/service/service-registrar.ts:217-244` — subscription una sola volta (`gatewayWatchStarted`) + guard `reregisterInFlight`; il beacon scatena `await this.register()` e errori loggati senza mascheramento.
+- `primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:168` — il beacon reale è fire-and-forget sealed: `publishEphemeralLossy(service.gateway_online, {at: iso})`.
+- `primebrick-v3-sdk/src/nats/nats-client.ts:303-314` — broadcast unqueued; dedupe subject+queue è comportamento piattaforma, non dettaglio del test.
+- `primebrick-v3-fabric-spec/tools/service-lifecycle-fixture.ts:119-145` — gli op esistenti misurano frames catturati BE-role; gateway-online si misura come secondo `service.register` dopo beacon, mai introspecting internals.
+
+**Design**:
+1. Evolvere la spec end-user `specs/service-lifecycle-python.spec.ts` in RED: golden deve contenere il caso `gateway-online/re-register-on-beacon`; report Python deve passarlo; assertion esplicita `re_registered === true`.
+2. Evolvere `LifecycleScenarioInput` con `op_kind: "gateway_reconnect"`; il fixture TS esegue register iniziale, pulisce il buffer, pubblica beacon sealed `{at: "2026-01-02T03:04:05.000Z"}` con `publishEphemeralLossy`, attende un nuovo frame `service.register` e riporta `{kind:"returned", re_registered, frames}`.
+3. Aggiungere il caso al catalogo extractor con config minimale; rigenerare il golden tramite extractor, mai hand-edit. La superficie resta `service-lifecycle`: cresce il numero casi, non nasce una 13ª superficie.
+4. Port Python: dopo ack register avviare una subscription una-sola-volta su `service.gateway_online`; decodificare il beacon sealed; guard in-flight; chiamare `await self.register()`; mai creare subscription duplicate se `register()` è invocato di nuovo.
+5. Testee Python: implementare lo stesso scenario usando lo stesso beacon e la stessa cattura BE-role.
+6. DX tests: watcher parte solo dopo ack, subscription una sola volta, beacon valido causa re-register, beacon malformato/undecodable no-op, doppio beacon durante re-register non parallelizza.
+7. Matrix/registry: rigenerare reports TS/PY e matrix; aggiornare pinning count 181→182 se il caso entra come settimo caso lifecycle.
