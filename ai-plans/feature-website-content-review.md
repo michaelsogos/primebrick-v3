@@ -968,3 +968,6 @@ Utente: il titolo deve nominare la feature — il wow è che MFA step-up è INCL
 
 ### TOC outcome — MFA gradient accent (2026-12-14)
 Sezione ratificata PERFETTA dall'utente. Ultima prova: la parola "MFA" porta il gradiente brand sky-300→indigo-300, il resto resta bianco bold — la soluzione canonica alla tensione gradiente/boldness: l'accento su UNA parola uppercase preserva la percezione bold del titolo perché il grosso dell'inchiostro resta bianco pieno. 23/23 GREEN.
+
+### TOC outcome — gradient experiment CLOSED (2026-12-14)
+Utente verifica empirica: il gradiente su testo distrusse AA subpixel — glifi senza curve, font diverso. Lezione finale: bg-clip-text forza grayscale-AA, intrinseco e non fixabile. Accento MFA = sky-300 solido: brand accent + ClearType intatto + bold pieno. Il gradiente su testo <hero-size e bandito per costruzione.
