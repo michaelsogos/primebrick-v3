@@ -633,3 +633,12 @@ La saga del test 4 write-through (5 iterazioni harness) si chiude con una scoper
 **Impatto prodotto**: il bulk save della ConfigList fallisce con 400 per utenti reali — mai funzionato da quando esiste in questa forma. Verifica d'impatto aperta: se la ConfigList usa bulk anche per edit singoli, TUTTO l'editing config via UI è rotto; se esiste path single-update funzionante, solo il multi-edit.
 
 **Decisione pendente utente**: fix BE (riordino registrazione route o disambiguazione) in modulo auth — governed, fuori scope del task cache ma bloccante per test 4. Alternativa: test 4 su path single-update (write-through hook identico) — decide l'utente.
+
+### 2026-12-16 — DECISIONE UTENTE: cura shadowing deferita alla tappa BE della campagna migration
+
+L'utente ha deciso: il fix del route shadowing NON si fa ora — è lavoro della tappa finale BE della campagna migration (JH ✅ → CRM → AI → ES → WH → BE), dove vive come **blocker D3 ledgered in `crm-migration-completion.md`** con evidenza completa e cura ratificanda (riordino static-before-param + guard construction-time in makeRpcRouter + allineamento metodo PUT→POST al canonico).
+
+Conseguenze su questo piano:
+- **test 4 write-through = RED-pendente per decisione** — non un difetto cache, non un difetto spec: il prodotto ha la route morta. La spec resta nel branch come rete di regressione pronta: quando D3 viene curato, deve passare senza modifiche.
+- test 1-3 GREEN restano il contratto consegnato del task cache (lunedì-9am risolto).
+- la strumentazione diagnostica temporanea è stata rimossa; la spec è committata nella sua forma finale.
