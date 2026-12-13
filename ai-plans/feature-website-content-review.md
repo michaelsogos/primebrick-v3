@@ -974,3 +974,6 @@ Utente verifica empirica: il gradiente su testo distrusse AA subpixel — glifi 
 
 ### TOC outcome — titolo intero sky-300 solido (2026-12-14)
 Direttiva: accento esteso a tutto il titolo, colore solido (AA preservato). 23/23 GREEN.
+
+### TOC outcome — sky-400 forDevs accent + rule permanente (2026-12-14)
+Utente: sky-300 troppo chiaro — corretto a sky-400 #38bdf8, il vero accento forDevs/hero-tagline (verificato nel vocabolario home). Lesson persistita come repo rule `.devin/rules/gradient-text-antialiasing.md`: mai bg-clip-text sotto hero-size (AA subpixel distrutto + bold perso), accenti solidi soltanto.
