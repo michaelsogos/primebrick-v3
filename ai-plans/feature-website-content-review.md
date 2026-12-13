@@ -999,3 +999,18 @@ Direttiva utente: la pill COME diventa "Da così …" (info/sky, glyph `>_` mant
 
 ### TOC outcome — glyph `<>` + risposta verità (2026-12-15)
 Glyph come-pill `>_` → `<>` (direttiva: è codice, non terminale). Spec RED→GREEN (pin textContent esatto), prova del 9 visiva su render reale confermata. Risposta alla domanda di verità consegnata con evidence doc:line (tabella TIC sopra): il sample è verbatim production e via canonica documentata — nessuna correzione copy richiesta. 25/25 GREEN.
+
+### TIC — chrome-title doc link (2026-12-15, receipts pre-azione)
+
+| fonte:line | verità |
+|---|---|
+| `primebrick-v3-docs/pages/backend/dev/entities-crud.mdx:62-65` | la pagina doc contiene ESATTAMENTE la spiegazione del wiring del code example (`requireMfaStepUp` via `hooks.actionMiddlewares`) |
+| `primebrick-v3-docs/zudoku.config.tsx:200` | siteUrl pubblico `https://docs.primebrick.dev` |
+| curl live 2026-12-15 | `https://docs.primebrick.dev/backend/dev/entities-crud` → **HTTP 200** — URL verificato live, mai indovinato |
+| `primebrick-v3-website/src/components/preview/mfa-stepup-proof.astro:144` | chrome title attuale: span mono col path del file — target della sostituzione |
+| nessun anchor step-up nella doc (headings censiti) | link page-level, non anchor — onesto |
+
+Design: URL-as-label (`docs.primebrick.dev/backend/dev/entities-crud` + ↗) — dev-native, language-neutral, auto-verificabile; provenance verbatim resta nel comeCaption (registro diverso, intoccato). Link `target="_blank" rel="noopener"`.
+
+### TOC outcome — chrome-title doc link (2026-12-15)
+Direttiva utente: il path del file nel chrome title non serve al visitor — sostituito con link alla doc che spiega esattamente il wiring mostrato. URL verificato live (HTTP 200) prima dell'uso: `https://docs.primebrick.dev/backend/dev/entities-crud` — la pagina contiene la sezione step-up MFA esatta (entities-crud.mdx:62-65). Design: URL-as-label mono sky + ↗, language-neutral, dev-native, target _blank rel noopener. Il vecchio test verbatim che pinnava il path nel body aggiornato al nuovo contratto: la verificabilità ora è portata dal link doc (pinnato nella spec dedicata: href esatto, target, rel, assenza del path). Prova del 9 visiva: chrome crop mostra il link sky underlined nel render reale. 26/26 GREEN.
