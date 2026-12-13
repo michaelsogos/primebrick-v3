@@ -12,6 +12,38 @@ Every turn, in this order, NO EXCEPTIONS:
 7. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
+# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-15)
+
+## Stato del programma in una riga
+**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: W6a chiusa (oracle TS service-lifecycle 6/6), W6b APERTA — implementazione python service_registrar da eseguire.**
+
+## Stato operativo esatto di W6b (la slice aperta — riprendi da qui)
+1. **Receipts+design già scritti** — §13.18 in fondo al piano. RED spec già committata: `primebrick-v3-fabric-spec/specs/service-lifecycle-python.spec.ts` — **5/5 failing onesto, MAI indebolirla**: il lavoro è farla diventare verde.
+2. **Branch fabric-spec `feature/service-lifecycle-python` ESISTE già ed è pushato** — continuarci, NON ricrearlo, NON chiuderlo via gitflow finché la slice non è completa.
+3. **Da costruire** (nell'ordine):
+   - `primebrick-v3-sdk-py/src/primebrick_sdk/service_registrar.py` — ServiceRegistrar pythonico (register retry-loop asyncio 3s timeout/5s backoff/forever finché ack.registered; heartbeat immediate-first come task cancellabile; unregister fire-and-forget; health_check hook possiede l'intero verdetto `{http_healthy, checks}`) + **`call_nats` request-reply python** (inbox subscription + timeout + 503 no-responders fast-fail + sealed decode) — il pezzo netto nuovo
+   - `primebrick-v3-fabric-spec/harness/testees/py/service-lifecycle-testee.py` — gli stessi 6 scenari del golden contro il broker fixture; pkg identity passata esplicitamente (auto-derivazione package.json = ergonomia TS, il contratto è il payload shape)
+   - matrix wiring 12ª superficie + pinning evolution eleven→twelve in `specs/compliance-matrix.spec.ts`, `specs/m3-exit-gate.spec.ts`, `specs/golden-format.spec.ts` — segui il precedente W4b esatto (§13.13)
+   - DX tests `primebrick-v3-sdk-py/tests/test_service_registrar_dx.py` (bordi puri: retry, payload shape, licensing conditional-absent)
+4. **Mattoni già misurati, non reinventare**: sealing envelope + key derivation in `primebrick-v3-sdk-py/src/primebrick_sdk/nats_events.py`; ext-json/crypto in primebrick-v3-core-py; fixture capture pattern in `tools/service-lifecycle-fixture.ts`.
+
+## Fatti operativi che non devi riscoprire (costati ore reali)
+- **Broker fixture OBBLIGATORIO**: `docker start nats-lifecycle-spec` (se assente: `docker run -d --name nats-lifecycle-spec -p 4229:4222 nats:2.14.3 -js`). MAI il broker dev 4222 per la superficie lifecycle: i subject sono costanti fisse di piattaforma non namespaceabili e il BE reale risponde register con ack sealed fleet-generation — interferenza strutturale misurata.
+- **Invocazione harness**: `bun harness/run.ts golden/<surface>/vectors.json harness/testees/py/<testee>.py harness/out/report-<surface>-py.json` — **il terzo argomento è il path del report, NON la lingua** (errore già commesso: passare `ts` corrompe con EEXIST mkdir ".").
+- **Testee python richiedono** env `PRIMEBRICK_PYTHON_BIN=../primebrick-v3-dal-py/.venv/Scripts/python.exe` — il venv dal-py ha psycopg + nats-py==2.17.0.
+- **127.0.0.1, mai localhost** su Windows per nats.py (risolve IPv6, nessun fallback dual-stack).
+- **bigint sul wire**: ext-json revive TUTTI gli interi come bigint (anche dentro envelope/payload lifecycle) — il fixture boundary applica describeValue (tagged descriptors SONO il contratto raw); il masking volatile è runner-side, mai testee-side.
+- **MAI heredoc shell per codice con escape** — usa edit/write tool. **MAI fidarsi del silenzio fire-and-forget** — gli errori emissione sono visibili solo su stderr. **`.test()` regex con flag /g è stateful in JS.**
+- **Governance per repo**: fabric-spec `bun test` + ri-estrazione byte-identica (oracle property); sdk-py `python specs/check_governance.py` + `PYTHONPATH=src python -m unittest discover tests`; gitflow `bun ../primebrick-v3-sdk/tools/gitflow.ts finish`; **sempre verificare i file su origin/develop dopo la chiusura** (regola WP4).
+- **Workspace repo è su lane parallela** (`feature/nav-virtual-groups-red-specs`): committare SOLO `ai-plans/arch-polyglot-python-microservices.md` in modo selettivo — l'utente ha modifiche in corso su altri file, mai spazzarle dentro.
+- **Flakiness nota preesistente**: `specs/extraction-diff-check.spec.ts` corre a ~2.9s su timeout 5s — sotto carico parallelo della suite va in timeout, in isolamento sempre verde. Debito noto, non causato dal programma, da non "fixare" indebolendo.
+
+## Mappa superfici misurate (11 + 1 in corso)
+ext-json, fabric-crypto, sql-generation, http-crud, entity-meta, type-mapping, migration-outcomes, write-path, read-path, events, schema-domain — tutte `+`/`+`. service-lifecycle: TS `+` misurato (W6a), py in costruzione (W6b). Suite fabric-spec a 239/239 con la spec W6a; +5 quando W6b chiude.
+
+## Dopo W6b
+WP3 continua la decomposizione per seam (candidate: superficie http-crud serving boot-level, config resolution) — la decisione si prende a quel punto sulla catena dipendenze; il pilota brick completo è la prova del 9 finale di WP3. Dettagli slice ledgerati in §13.15-§13.18.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
@@ -41,7 +73,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-09 | joint structural verification dei due piani | ✅ GREEN | 36/36 structural checks passed + `git diff --check` exit 0; fixture strategy webhook+boilerplate presente in entrambi; cross-reference sibling bidirezionale | §11.3/§12 aggiornati; awaiting PROCEED |
 | 2026-12-09 | ROOT plan creato — programma polyglot governato gerarchicamente | ✅ re-homed | nasce `arch-polyglot-root.md`: WP0/shared è ora WS1-COMMONS di proprietà del root (DR-2: si parte da commons); questo piano resta il WS2 esecutivo Python e eredita DR-1…DR-8; conformance architettura = central runner + testee nativi (modello protobuf/Temporal) | nessun cambio di scope WP; ownership spec/golden/matrix spostata al root — §12 |
 
-## Status: 🟠 WIP — Plan date: 2026-12-08, revised 2026-12-09 / direction RE-ratified: contract-first NATIVE PORT (§11) — shell superseded — cross-language synergy with C# sibling integrated (§12) — awaiting PROCEED
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: W6a chiusa, W6b aperta (implementazione python service_registrar — vedi RESTART BRIEF in cima) — Plan date: 2026-12-15
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -55,8 +87,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 8 | ~~TOC WP2: brick-py worker SDK thin~~ — SUPERSEDED | 🚫 dropped | 2026-12-09 | §11 |
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
-| 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ⏳ not done | — | §11.4 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ not done | — | §11.4 |
+| 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | W6a service-lifecycle TS oracle 6/6 ✅ — W6b python port APERTA (RESTART BRIEF in cima, §13.18) |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
