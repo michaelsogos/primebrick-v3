@@ -1014,3 +1014,16 @@ Design: URL-as-label (`docs.primebrick.dev/backend/dev/entities-crud` + ↗) —
 
 ### TOC outcome — chrome-title doc link (2026-12-15)
 Direttiva utente: il path del file nel chrome title non serve al visitor — sostituito con link alla doc che spiega esattamente il wiring mostrato. URL verificato live (HTTP 200) prima dell'uso: `https://docs.primebrick.dev/backend/dev/entities-crud` — la pagina contiene la sezione step-up MFA esatta (entities-crud.mdx:62-65). Design: URL-as-label mono sky + ↗, language-neutral, dev-native, target _blank rel noopener. Il vecchio test verbatim che pinnava il path nel body aggiornato al nuovo contratto: la verificabilità ora è portata dal link doc (pinnato nella spec dedicata: href esatto, target, rel, assenza del path). Prova del 9 visiva: chrome crop mostra il link sky underlined nel render reale. 26/26 GREEN.
+
+### TIC — chrome doc-native, via i semafori Mac (2026-12-15, receipts pre-azione)
+
+| fonte:line | verità |
+|---|---|
+| `primebrick-v3-website/src/components/preview/mfa-stepup-proof.astro:140-146` | chrome attuale: 3 dots red/yellow/green fake-macOS + link doc — i semafori sono decorazione senza significato, direttiva utente: rimuoverli |
+| `primebrick-v3-website/src/components/preview/mfa-stepup-proof.astro:182` | il componente usa già inline SVG lucide-style — coerenza: icona book-open inline, zero dipendenze |
+| receipts turn precedente (URL live 200) | link target invariato `https://docs.primebrick.dev/backend/dev/entities-crud` |
+
+Design ratificato in sede: l'intera barra chrome DIVENTA l'anchor (click target massimo, affordance onesta) — icona book-open a sinistra, URL mono, ↗ al bordo destro, hover sul bar intero. `data-come-chrome` per selezione stabile in spec. Il test doc-link del turno precedente evolve allo stesso contratto (struttura cambia: il bar È l'anchor, non lo contiene).
+
+### TOC outcome — chrome doc-native (2026-12-15)
+Direttiva utente: via il chrome fake-macOS (semafori red/yellow/green senza significato), il chrome rimanda alla doc. Implementato: l'intera barra È l'anchor (`data-come-chrome`, click target massimo, hover state sul bar intero) — icona book-open lucide-style inline (coerente con l'SVG già nel componente), URL mono sky, ↗ al bordo destro. Zero dots. Spec evoluta al nuovo contratto strutturale: tag A esatto, href/target/rel pinnati, icona presente, zero span.rounded-full nel bar, path file assente. Prova del 9 visiva: crop render reale mostra la strip doc pulita — icona libro + URL + freccia esterna. 26/26 GREEN.
