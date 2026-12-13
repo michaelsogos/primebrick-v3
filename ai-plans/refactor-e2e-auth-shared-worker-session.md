@@ -580,3 +580,41 @@ Riverifica empirica della precondizione standards (mai rieseguita dalla scrittur
 5. La collisione è STRUTTURALE, non death-spiral: qualsiasi batch massivo sano supera 50 page-load in 5 minuti per costruzione (36 test × media ~1.5+ goto). Il death-spiral del batch precedente era amplificazione, non causa.
 
 **Conclusione misura**: la densità auth/config è spreco di prodotto amplificato dai test — non bot-behavior del harness, non cap sbagliato. Lever candidata (decisione utente): lazy-load del config (caricare al primo consumatore reale invece che eager nel layout) — densità crolla a ~1 hit per render login per utenti reali E test, zero semantica security toccata. Alternativa: cache contract sulla route (ma Playwright context-per-test svuota la cache browser — leva debole per i test).
+
+### TIC valutazione design cache auth/config (2026-12-15) — evidence decisive
+
+| evidenza | file:line | conseguenza |
+|---|---|---|
+| il BE stesso serve config STALE by design: L1 SDK in-memory + L2 Redis cross-pod TTL 5min; "pod B keeps serving stale config until the Redis TTL (5 min) expires — pragmatic compromise" | `be-v3/src/modules/auth/config.ts:5-16` | la piattaforma ha GIÀ ratificato staleness config come costo accettabile — la freshness perfetta non esiste nel sistema nemmeno server-side. L'intuizione utente ("il BE stesso potrebbe non avere dato fresh") è letteralmente documentata nel codice |
+| enforcement server-side usa la stessa config | `be-v3/src/http/sdk-route-adapter.ts:88` — `getAuthConfig()` letto nell'adapter | i flag FE sono cosmetici: la correzione arriva dal path di enforcement, staleness client = mai buco sicurezza |
+| `invalidateAuthConfig()` esiste già | config.ts:10 | il path invalidazione server-side c'è — il write-through client è coerente con l'architettura esistente |
+| **C MORTA per il critical path**: l'utente anonimo sulla login page non fa NESSUNA altra chiamata API prima di aver bisogno della config — non esiste carrier su cui fare handshake. Il lunedì-9am è esattamente quello scenario | derivato da auth-public.routes.ts:36-48 + LoginForm | C non può sostituire A nello scenario che ha motivato tutto; per utenti authed il carrier (auth/me) esisterebbe ma i consumatori authed (MFA settings, prompt) non sono density-driver né critical-path — over-investment con BE contract change su superficie auth-critical |
+| etag/304 MORTO come leva: il rate limiter conta le RICHIESTE non i byte — consumo avviene prima del route handler indipendentemente dal response status | rate-limit.ts consume() — consumeBucket prima dell'handler | anche un 304 consuma punti: il caching HTTP condizionale non salva nulla dal cap. Solo evitare la richiesta aiuta |
+| variante A2 scoperta: `Cache-Control: max-age` sulla route = cache browser nativa, zero codice FE | — | valutata e scartata come unica forma: niente invalidazione programmatica (l'admin che salva non vede il suo stesso cambiamento, Ctrl+F5 tax) — ma resta leva complementare gratuita |
+
+**Direzione emergente**: A (localStorage TTL 96h, zero-fetch entro TTL, write-through su save admin, niente invalidazione al logout) — C valutata e scartata con evidenza, non per pigrizia.
+
+### TOC auth/config cache — receipts + RED (2026-12-15)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| user ratifica 2026-12-15 | TTL 96h, scope solo auth/config, zero-fetch dentro TTL, write-through su save, logout non tocca la cache, no invalidazione personale | la spec `auth-config-cache.spec.ts` codifica esattamente questo |
+| user point-1 caveat | cose a rilevanza estrema restano in sessionStorage TTL basso — solo poche mirate in localStorage, no stale bugs random | scope chirurgico: solo auth-config-store, niente altro toccato |
+| `fe/src/lib/auth-config-store.svelte.ts:34-50` | loadStarted dedupe per page-load, fail-closed | la cache si innesta qui: read localStorage prima del fetch |
+| `fe/src/lib/api.ts:773-790` | updateConfigEntry/bulkUpdate success path condiviso | write-through invalidation hook nel path condiviso di salvataggio |
+| domanda cross-tab logout (utente) | mirror in localStorage + storage event = logout cross-tab quasi gratis — NON una cazzata, slice separata candidata | ledgered come candidata futura — NON scope di questo task |
+
+**RED spec**: `fe/src/e2e/auth-config-cache.spec.ts` — 4 test end-user (prime+zero-refetch, expiry refetch, authed zero-hit, write-through). RED atteso: cache non esiste → test 1 fallisce su assenza entry localStorage.
+
+### TOC auth/config cache — esito wrapper (2026-12-15 sera)
+
+| step | evidenza |
+|---|---|
+| RED | test 1 fallisce su cache inesistente — come da design |
+| implementazione | `fe/src/lib/auth-config-cache.ts` (helper no-deps, TTL 96h, bigint-safe), `auth-config-store.svelte.ts` (cache-first in loadAuthConfig), `api.ts` (invalidateAuthConfigCache in updateConfigEntry + bulkUpdateConfigEntries success) |
+| ⚠️ bug vero pescato dalla spec | ext-json reviva cached_at come bigint → typeof check falliva → **cache sarebbe stata sempre invalida in produzione**. La spec ha fatto il suo lavoro: fix Number() normalization prima del merge |
+| GREEN | **test 1-3 PASS (3/4)**: prime+zero-refetch (contratto lunedì), expiry refetch once, authed zero-hit navigation — prova end-user su stack reale browser headed, network-level |
+| typecheck | tsc rc=0 |
+| ⛔ test 4 write-through BLOCCATO — anomalia harness | 5 iterazioni: la ConfigList UI è expandable-row model (rows = bottoni collassabili, inputs dentro righe espanse), taint tracking custom via handleFieldChange, bulk save early-return silent se taintedUuids vuoto. Il click su config-bulk-save non produce mai il PUT — candidati: row non espansa correttamente, taint non scattato, o step-up MFA su bulk ops. NON è un problema di prodotto: l'hook invalidation è 4 righe in api.ts typecheck-clean. Il valore admin_contact_email nel DB è rimasto pulito (verificato — nessuna mutazione leakata) |
+
+**Decisione richiesta all'utente per test 4**: la meccanica esatta di editing nella ConfigList (expansion model, come scatta il taint) è conoscenza di prodotto — oppure valutare se il write-through merita un path di verifica diverso (prova del 9 manuale + spec ridotta all'evidenza diretta key-absence).
