@@ -325,3 +325,17 @@ contrario.
 - auth-subject spec verdi standalone
 - rerun back-to-back (2 in 5min) senza trip del user bucket
 - mai waitForTimeout, mai headless, budget doctrine
+
+
+## VALIDAZIONE PREVIEW-LANE — RESTART BRIEF per sessione fresca (2026-12-13)
+
+**Stato**: item 2 RISOLTO (lane doctrine adottata come risposta, cold-compile falsato da misure pregresse). Validazione preview-lane PRONTA ma differita — decisione utente B: bench ext-json li sistema cerebellum (territorio attivo), versions-panel fixato da questa sessione (GREEN 1/1 16.9s, commit fe 1f0d1a9f).
+
+**Esecuzione esatta per la sessione fresca** (zero discovery):
+1. precondizione: cd primebrick-fe-v3 && bun ../primebrick-v3-sdk/tools/check-standards.ts src --profile=fe — deve risultare pulito; oggi residuano SOLO 11 violazioni bench cerebellum (ext-json in ai-bench-*spec)
+2. cd primebrick-workspace/scripts && node test-stack.mjs start --build (build ~5min, prebuild chain completa)
+3. cd primebrick-fe-v3 && PLAYWRIGHT_BASE_URL=http://localhost:4173 npx playwright test src/e2e/jobs-pages.spec.ts --reporter=line
+4. esito atteso da falsare: i 5 white-page del batch dev-HMR 22:45 del 12-12 SPARISCONO; unico fallimento atteso = 916 app-launcher (staleness virtual-groups, bucket C). Altri fallimenti in preview = difetti reali, non lane-noise
+5. ledger + chiudere bucket B nella task table
+
+**Fatto collaterale chiuso**: cucitura keyless-events ui riparata (primebrick-v3-ui 7dcdccc — prop source_entity dead-weight, debt orfano migrazione 12-12) + dist rebuildato: typecheck FE chain-wide verde per la prima volta da giorni.
