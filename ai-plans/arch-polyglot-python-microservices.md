@@ -1797,3 +1797,26 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## §13.11 — Ledger W4a: events emission behavioral contract — extraction + TS oracle 6/6
+
+**Chiusura** (branch `feature/events-contract`, fabric-spec):
+
+- **Superficie**: emissione eventi entity sul write path governato — `events.<service>.<entity>.<uuid>` su stream JetStream ENTITY_EVENTS, envelope cifrato schema 3, fire-and-forget post-commit.
+- **Scoperte empiriche della slice** (mai assunte, tutte misurate):
+  1. **Envelope-only cifrato by construction** — nessun plaintext fallback sul wire; il capture richiede unseal con fixture `MessageKeyProvider` reale (mai hand-rolled).
+  2. **ext-json rivive gli interi come bigint anche dentro l'envelope** — `schema: 3` arriva come descriptor `{"k":"bigint","v":"3"}`; la spec end-user codifica la verità wire, non l'intuizione.
+  3. **`dal.add` diretto NON emette** — gli eventi esistono solo via `entityService` + `dal.eventPort` (construction guarantee); la fixture usa il write path governato reale.
+  4. **Il logger sdk scrive su stdout via `Bun.write`** — patchare `process.stdout` è inefficace su Bun; la soppressione legittima è `setLogOptions({level:"error"})` (error/warn vanno già su stderr per costruzione).
+  5. **Zero-event contract misurato**: unique-conflict e no-port producono esattamente zero messaggi catturati — il fire-and-forget non inventa eventi su failure.
+- **Evoluzione masking cross-surface** (retroattiva su read-path):
+  - **Substring positional masking**: i subject embedono uuid volatili (`events.spec.write_item.<uuid>`) — il matching whole-string li lasciava scoperti. Ora ogni occorrenza embedded è mascherata posizionalmente; la correlazione subject↔payload è preservata (stesso valore → stessa maschera).
+  - **`emitted_at` normalizzato a `<emitted-at>`**: client-clock indipendente dagli stamp server — la collisione millisecondo è un coin flip che renderebbe instabile la numerazione posizionale; nessuna correlazione contrattuale esiste tra i due orologi. Documentato in fixture.
+  - **Bug latente evitato**: `.test()` con regex `/g` è stateful in JS (lastIndex) — mai usarlo in condizioni ripetute.
+  - **Golden read-path ri-estratto** sotto il masking evoluto (l'errore NotFound embeds l'uuid input): oracle TS 17/17 e **oracle python 17/17 ri-misurati verdi** contro il golden evoluto — la consistenza cross-lingua regge all'evoluzione.
+- **Proprietà oracle**: extraction byte-identical su run ripetute (terza estrazione cmp-verificata); oracle TS 6/6.
+- **Zero-residui**: purge `events.spec.>` post-capture in entrambi i branch (returned/thrown) — verificato strutturalmente + empiricamente (event counts esatti 1/0 su run ripetute malgrado retention 72h dello stream condiviso).
+- **Stato finale**: spec 5/5, full suite **224/224**, gitflow audit clean, file verificati su `origin/develop`.
+- **Matrix wiring events**: differito a W4b (python events port) per precedente write-path — la riga entra quando entrambe le celle sono misurabili.
+
+**Prossima slice**: W4b — port python events emission (NATS python probe-verified in WP3.a; ext-json + crypto python già conformi — la busta cifrata ha tutti i mattoni misurati).

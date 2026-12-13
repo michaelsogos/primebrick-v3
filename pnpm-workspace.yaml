@@ -17,3 +17,4 @@ packages:
   - "../primebrick-v3-fabric-spec"
   - "../primebrick-v3-core-py"
   - "../primebrick-v3-dal-py"
+  - "../primebrick-v3-sdk-py"
