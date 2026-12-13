@@ -225,6 +225,10 @@ esiste qualcosa di già fatto").
 | primebrick-fe-v3/docs/ai/e2e-testid-convention.md:11-58 (re-read 2026-12-13 operator-table turn) | locators are purpose-based, never cosmetic text/classes | cumulative operator rows/machine readout use purpose-named `data-quality-*` attributes already owned by the bench harness |
 | primebrick-fe-v3/docs/ai/commit-verification.md:8-33 + docs/gitflow.md:6-11,34-56 (re-read 2026-12-13 operator-table turn) | typecheck plus runtime proof before commit; plan before commit; commit⇒push; audit before touching | closeout requires fast checks, GREEN canonical spec, inspected all-models screenshot/artifacts, ledger, scoped commit+push |
 | user directive 2026-12-13 | "i risultati sempre in tabelle sempre con tutti i modelli. più facile vedere i progressi" | binding end-user contract: bench results/progress are tabular and cumulative across every enabled model, never a per-model table that disappears |
+| primebrick-fe-v3/docs/ai/workflow.md:9-15,35-61,102-150,153-176 (re-read 2026-12-13 correction/batch-2 turn) | fresh read every turn; TIC empirical and complete before TOC; final specs only; anomaly STOP | correction/batch-2 TIC closed empirically (HF template probes, render probes, vendor gen configs) before any spec edit |
+| primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-50,78-92 (re-read 2026-12-13 correction/batch-2 turn) | headed always; first spec final; declared long-poll budgets only; agent output reads <=30s | correction cells carry their own declared timeout budget; spec stays the canonical persistent file |
+| primebrick-fe-v3/docs/ai/commit-verification.md:8-33 + docs/gitflow.md:6-11,155-190 (re-read 2026-12-13 correction/batch-2 turn) | typecheck+runtime before commit; plan before commit; commit then push; model trailer | closeout sequence unchanged: checks, GREEN run, prova del 9, ledger, scoped commit+push |
+| user decisions 2026-12-13 (correction/batch-2 turn) | correction design approved (ok); batch-2 = granite-4.0-h-micro + Nanbeige4.1-3B; batch-3 pre-ratified queue = Qwen3.5-0.8B + functiongemma-270m; times must be visible in tables | Part Q contract below — dual verdict, parse-only trigger, correction cost inside time medians |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -620,6 +624,51 @@ RED was proven before implementation: the persistent spec failed in 437ms on mis
 Interpretation is mechanical only: crown anchor passed exactly (Qwen Q1 3/3 in all four combinations). Qwen failures are 3× Q3 native `missing_clarification`. Gemma is measurement-only; its single failure is Q4 native-EN rep 2, where it emitted `<channel\|>` instead of the required closing `<tool_call\|>` and the parser correctly returned `dialect_parse_fail`. Raw valid gemma artifacts prove the control-token dialect capture end-to-end.
 
 Residual infrastructure debt measured but intentionally unfixed: random bench-server port ⇒ new browser origin every run ⇒ Cache API cannot reuse model artifacts across runs. This explains repeated multi-GB downloads and is ledgered as task row 23.
+
+---
+
+## Part Q — Self-correction loop + time columns + batch-2 (ratified 2026-12-13)
+
+### Q.1 User decisions binding this slice
+- Correction design APPROVED ("ok"): dual verdict PASS (first attempt) / PASS+fix (corrected) / FAIL; correction cost counts in the cell time statistics; **times must be visible in the operator tables**.
+- Batch-2 = **granite-4.0-h-micro-ONNX + Nanbeige4.1-3B-ONNX**. Batch-3 pre-ratified queue = Qwen3.5-0.8B-ONNX + functiongemma-270m-it-ONNX (batch discipline stays 2-at-a-time: batch-3 activates after batch-2 is understood).
+- User question answered with evidence, not opinion: **temperatures in use are the vendor-documented generation_config values exactly** — qwen 0.6/0.95/20, gemma 1.0/0.95/64 (fetched live from both repos, byte-identical to matrix overrides).
+- User question answered from the raw artifact: gemma's failed Q4-native-en call had the **correct tool and correct args** (`search_users{email:"mario.rossi@example.com"}`) — only the closing delimiter was wrong (`<channel|>` instead of `<tool_call|>`). It is the ideal correction case: intent right, syntax fumbled. Whether correction recovers it in practice is measured, never promised (temp 1.0 sampling = stochastic retry).
+
+### Q.2 TIC evidence closed 2026-12-13 (never guessed)
+- **granite-4.0-h-micro-ONNX**: template len 6418, render probe through local transformers.js 4.3.1 confirms exact output serialization `<tool_call>` + newline + `{"name": "search_customers", "arguments": {"query": "Rossi"}}` + newline + `</tool_call>` = **hermes_json, existing parser covers it verbatim** (regex already whitespace-tolerant). Zero think refs in template — no thinking support, no template kwargs. generation_config.json EMPTY — no vendor guidance, matrix convention `gen_overrides: {}` applies (base config). q4f16 dtype EXISTS in repo.
+- **Nanbeige4.1-3B-ONNX**: template len 5113, render probe confirms identical hermes_json serialization with `<think>` blocks in history handling; generation prompt is bare `<|im_start|>assistant` — no pre-opened think, **no enable_thinking kwarg exists in the template** — thinking is model-intrinsic, `template_kwargs` none. generation_config.json EMPTY, `gen_overrides: {}`. q4f16 dtype EXISTS.
+- **Qwen3.5-0.8B-ONNX** (batch-3 queue): qwen35_xml dialect + vendor gen config 0.6/0.95/20 same as crown — facts ledgered for batch-3, no implementation now.
+- **functiongemma-270m-it-ONNX** (batch-3 queue): output dialect is NOT gemma-4's — it is `<start_function_call>call:fn{key:value,...}<end_function_call>` with `<start_of_turn>developer` tool-declaration envelope (template len 13792, statically extracted). Requires its own parser + dialect verification render probe in the batch-3 slice. generation_config: top_p 0.95/top_k 64/do_sample, no temperature field.
+- Correction cost arithmetic from measured batch-1 data: gemma correction ~ +11-18s/cell, qwen native ~ +4min/cell — correction is NOT free; its cost is exactly what the time columns must expose.
+- Failure taxonomy from batch-1: only 1/4 failures was parse-level. Semantic failures (missing_clarification, wrong_tool, fabricated_choice) are NOT correctable without leaking the expected answer — contamination, excluded by construction.
+
+### Q.3 Correction contract (spec pins this verbatim)
+1. **Trigger**: `probe.expectation.kind === "tool"` (Q1/Q4 only) AND failure_reasons contains `dialect_parse_fail` or `malformed_tool_json`. Q2/Q3 parse failures are semantic failures (the model should not be calling tools at all) — correcting them would coach the wrong behavior; excluded.
+2. **Mechanics**: ONE correction turn in the same multi-turn conversation: assistant message = the raw malformed output verbatim, then a fixed corrective user message, then regeneration with identical generation config/tools. Budget: own declared 150s timeout per correction; runner cell budget raised to 6min declared.
+3. **Corrective messages verbatim** (spec fixtures):
+   - IT: `La chiamata tool che hai appena emesso non è valida: il formato è malformato e non può essere interpretato. Rispondi SOLO con la chiamata tool corretta, nel formato richiesto, senza alcun testo aggiuntivo.`
+   - EN: `The tool call you just emitted is invalid: the format is malformed and cannot be parsed. Reply ONLY with the corrected tool call, in the required format, with no additional text.`
+4. **Record shape**: `correction: null | { pass, ttft_ms, gen_ms, output_tokens, tokens_per_sec, failure_reasons, tool_call_name, full_text }`; `total_gen_ms = gen_ms + correction.gen_ms` (or gen_ms when no correction). `record.pass` stays FIRST-ATTEMPT verdict — comparability across runs is preserved.
+5. **Summary per cell** gains: `corrections_attempted`, `corrections_passed`, `median_ttft_ms`, `median_total_gen_ms`.
+
+### Q.4 Operator-table contract delta
+- Detail table columns gain: **ttft s**, **time s** (total incl. correction), verdict renders `PASS+fix` when first-attempt failed but correction passed; the correction evidence stays visible in the reasons cell.
+- Progress table gains: **median ttft s**, **median time s**, plus a `+fix` count column (corrected passes).
+- Machine readout shape unchanged (`__qualityOperatorTable`) — the spec asserts the new columns exist in the DOM.
+
+### Q.5 Batch-2 matrix rows (transcription — zero design left)
+
+| id | class | thinker | dialect | def_shape | gen_overrides | enabled |
+|---|---|---|---|---|---|---|
+| onnx-community/granite-4.0-h-micro-ONNX | speed | false (no template support) | hermes_json | openai_wrapper | {} (vendor config empty) | true |
+| onnx-community/Nanbeige4.1-3B-ONNX | candidate | intrinsic (no kwarg) | hermes_json | openai_wrapper | {} (vendor config empty) | true |
+| batch-1 pair (qwen/gemma) | crown | — | — | — | — | **false** — batch-2 runs alone per batch-of-2 discipline; their baselines already measured |
+
+### Q.6 Gates
+- Static RED first: correction constants/trigger helper fixtures, time-column DOM contract, batch-2 matrix assertions, hermes-whitespace parser fixture (granite newline shape) — fail in seconds before any model load.
+- Full GREEN: canonical spec on real headed Edge/WebGPU — 96 records (2 models × 48). Crown-anchor gate adapted: crown is not in batch-2, so the integrity anchor becomes **every native batch-2 record parses with hermes_json and carries no parser mismatch**; verdicts stay measurement-only (granite/Nanbeige are questions, not anchors).
+- Prova del 9: final screenshot must show both batch-2 models in both tables with the new time columns.
 
 ---
 
@@ -1890,3 +1939,25 @@ Disk evidence: D: 28GB free (98% used), C: 215GB free. Binding decisions:
 > `COMPLETED/` (one-way archive - nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` - it is the normative doc.
+
+
+### Part Q completion ledger — batch-2 GREEN (2026-12-13, session close)
+
+Run `1797193647719` — real headed Edge/WebGPU, spec `quality battery v3+PartQ` **1/1 PASS in 17.5 min** (batch-1 was 1.7h — small-model speed difference is the measurement itself).
+
+Evidence chain: 96/96 per-rep artifacts · 32/32 summary cells · `quality-summary-1797193647719.json` · `quality-final-1797193647719.png` inspected — cumulative all-models tables with time columns (ttft s / time s detail, median ttft/time progress) visible end-user.
+
+Measured batch-2 results:
+
+| model | pass | median tok/s | median ttft | median time | thinking | corrections |
+|---|---:|---:|---:|---:|---:|---:|
+| granite-4.0-h-micro-ONNX | 31/48 | 22.0 | 1.7s | 3.0s | 0 (no think refs — confirmed) | 0/0 attempted |
+| Nanbeige4.1-3B-ONNX | 43/48 | 44.8 | 2.0s | 10.6s | 334.5 median (real thinking) | 0/0 attempted |
+
+Key facts measured:
+- **Nanbeige Q1 3/3 in all four mode×language combinations** — crown-caliber on the lookup probe at 2-3x Qwen speed; granite Q1 native-it 1/3, foreign-en 2/3.
+- **Zero parse-level failures in the whole batch** — both models emit well-formed hermes_json natively and in foreign JSON. The correction loop therefore never triggered (0/0): an honest measurement, contract verified by spec fixtures instead. granite failures are semantic (fabricated/invented tools, language asymmetry IT worse than EN, Q3-native 0/3 both languages); Nanbeige failures concentrated in Q2-native-it 1/3 + Q3-foreign-it 0/3.
+- granite foreign > native in several cells — small model follows the embedded-JSON convention better than its own template dialect.
+- Self-correction machinery: implemented + fixture-verified; real-world trigger evidence pending a model that actually emits malformed calls (gemma batch-1 had exactly one — rerun batches will exercise it).
+
+Part Q scope CLOSED GREEN. Next per ratified queue: batch-3 candidates (Qwen3.5-0.8B + functiongemma-270m floor test) or correction-evidence rerun — user decision.
