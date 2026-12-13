@@ -1125,3 +1125,6 @@ LEZIONE CRITICA NUOVA: vite non invalidava lo scoped CSS del NUOVO componente �
 
 ### TOC outcome — bullet events correzione minimale (2026-12-15)
 Utente: il concetto primitivo è l'EVENTO non l'INSERT ("un EVENTO, EVENTO cazzo") — ma SOLO il chip andava cambiato, non tutto il bullet ("hai cambiato tutto… stai sul pezzo"). Lezione ledgered: quando l'utente corregge UN elemento, il chirurgo tocca quell'elemento e basta — mai riscrivere le parti non nominate. Fix minimale: chip `Una reaction = un INSERT`→`Tutto è un evento` / `Everything is an event`; rest verbatim invariato. Spec pinna chip+rest. GREEN, prova del 9 visiva.
+
+### TOC outcome — bullet precision: record di entità (2026-12-15)
+Correzione utente verbatim: non "scrivere una riga" generico — "scrivere un record di una entità, non è aggiungerlo da codice e deployare un servizio". La precisione conta: il record è una riga DI UNA ENTITÀ (job_triggers è un'entità governata — la reaction è data dentro il modello, non un dettaglio db). EN parity: "writing a record of an entity, not adding it in code and deploying a service". Solo quel testo toccato, scope minimale. 55/55 GREEN, prova del 9 visiva.
