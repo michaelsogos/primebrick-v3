@@ -2070,3 +2070,29 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - Extraction fixed-point byte-identical sha256 `d9a17741d3804dc1…`; full fabric suite 255/255; DX sdk-py 20/20 + governance green.
 
 **Scope onesto**: la superficie misura le unità esportate (loader, fetch, subscribe) — non la boot orchestration (retry-until-keys, hot-reload application order), che resta wiring pilota WP4. Il campo `is_default`/`label_key` resta gap congelato di service-lifecycle, non di questa superficie.
+
+## §13.23 — W8 receipts + design: auth gateway-identity (WP3 quinta slice)
+
+### DOC RECEIPTS (2026-12-13, questa sessione)
+- Boot chain step 4-5 auth config+wiring prima di NATS: `primebrick-v3-sdk/src/microservice/create-microservice.ts:577-603`; factory port service-injected `create-microservice.ts:208`
+- auth-config cache unit + vocabulary fail-closed esatta: `primebrick-v3-sdk/src/auth/auth-config-cache.ts:18-58` (`"AuthConfigPort not initialized. Call initAuthConfig() first."` :29; `"Auth configuration is not loaded. Call loadAuthConfig() at startup."` :42)
+- verifica gateway-resolved + tassonomia errori: `primebrick-v3-sdk/src/auth/verify.ts:58` (`verifyAuthGatewayResolved`), `:68` `AUTH_USER_CONTEXT_MISSING`, `:88` `AUTH_TOKEN_MISSING`, `:95` `AUTH_TOKEN_INVALID`, `:124` `AUTH_GATEWAY_HEADERS_MISSING`, `:169` `AuthError` class
+- wire contract identità headers BE→microservizio: `primebrick-v3-sdk/src/auth/auth-user-serializer.ts:38` (serialize) / `:83` (deserialize)
+- area auth è macro (20+ moduli: oidc, http-signing, rbac, api-key, mfa) — NON una slice unica; decomposizione obbligatoria
+
+### Decomposizione auth (decisione questa sessione)
+La boot chain dopo config/shared-config porta ad auth (step 4-5) prima di route factory. L'area auth si decompone in slice misurabili:
+1. **W8 — auth gateway-identity** (questa): cache auth-config semantics + `verifyAuthGatewayResolved` (secret-header verification, user context deserialization, tassonomia errori esatta) + serializer/deserializer wire format. Unità pure, fixture-driven, nessun broker necessario per la maggior parte dei casi.
+2. Slice successive (fuori scope W8): token verification OIDC standalone (non serve ai microservizi gateway-resolved), rbac enforce, api-key verification, http-signing/nonce — ciascuna con proprio TIC.
+
+### Perché questa è la seam giusta
+- È ciò che un microservizio Python fa su OGNI request: verificare il secret del gateway e deserializzare l'identità utente dagli header. Senza questo, route factory/http serving non ha nulla da enforceare.
+- Il serializer è il wire contract critico polyglot: il BE TypeScript serializza, il microservizio Python deserializza — header names, encoding di roles/permissions, campi opzionali devono essere bit-compatibili.
+- auth-config cache è thin ma è lo step 4 letterale del boot e la sua error vocabulary è contratto.
+
+### Design W8
+- **Superficie nuova**: `auth-gateway-identity` — 14ª superficie conformance.
+- **Unità reali misurate**: `initAuthConfig`/`loadAuthConfig`/`getAuthConfig`/`invalidateAuthConfig` (port in-memory), `verifyAuthGatewayResolved` con porte fittizie minime, `serializeAuthUserToHeaders`/`deserializeAuthUserFromHeaders` round-trip contro vettori fixture.
+- **Casi attesi** (da raffinare in implementazione): cache vocabulary (uninit, not-loaded, invalidate-reload), gateway secret accept/reject, deserialization happy-path full-shape (roles, permissions, isAdmin, isSystem, locale, idp_*), missing-header error taxonomy exact-code+message, system-key identity, round-trip bit-compatibilità serializer.
+- **Nessun broker richiesto** per la HTTP verification path — la surface è pure/fixture-driven come le extraction storiche (a differenza di lifecycle/config). Se NATS-serviceLane entra in scope si valuta il fixture broker 4229.
+- **W8a** oracle TS + golden, **W8b** port python, stesso pattern W6/W7.
