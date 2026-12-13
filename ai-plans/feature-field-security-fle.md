@@ -1371,3 +1371,13 @@ Ratifica utente 2026-12-15 in due round: direzione ramo parallelo user-authored,
 - **Q8.4 → read ≠ export ratificato**: `fieldsecurity.customer.tax_code.read` per il display, `.export` per l'estrazione bulk — assi ortogonali indipendenti (estrazione È il threat model). Composizione export: serve `customer.export` AND `fieldsecurity.{entity}.{col}.export`; colonna assente dal file se manca il grant. Anomalia accettata: export-senza-read teoricamente possibile (ortogonalità), irrilevante in pratica.
 - **Q8.5 → derivato, chiuso**: write e field-read sono ortogonali per costruzione. Senza field-grant la prop è assente, il form non la renderizza, il write path non la include mai — nessuna macchina aggiuntiva. Chi ha entity-update può già cancellare il record intero → il field-write cieco non aggiunge potere. Niente blind-write capability in v1, niente enforcement write-side dedicato. (L'agente riconosce: era derivabile, domanda superflua.)
 - **Q8.6 → da rispiegare all'utente** — query-oracle, richiesta esplicita di re-explanation.
+
+---
+
+### Piece 9 — oblio anatomy (APERTO 2026-12-15 — sessione in chiusura per budget, evidence pass parziale)
+
+**Evidence iniziale**: step-up MFA esiste già — `sdk/src/auth/types.ts`, `be-v3/src/http/entity-router.ts` lo referenziano → l'operazione oblio riusa infrastruttura esistente, non ne inventa. (Nessun file aperto ancora: prossima sessione legge i punti esatti.)
+
+**Input ratificati ereditati (da pieces 2/7/8)**: `anonymized_at` colonna audit-class derivata automaticamente (piece 7 Q-mixin B); azione audit `ANONYMIZE` closed-enum + card CRITICAL; batch destroy atomico in una transazione (piece 2); step-up MFA + permesso dedicato (canon); invalidation = user-intent business logic mai cleanup autonomo (piece 2); erased = absent-per-fisica + shield-x (piece 7).
+
+**Question map da costruire la prossima sessione**: anatomia esatta operazione (endpoint/action, permesso `fieldsecurity.?.anonymize` o altro scope), cosa succede ai FK uscenti/entranti del record obliterato, interazione clone, batch destroy multi-record, behavior del RAM query index alla destroy (entries evict immediatamente via write-path/events — derivabile da piece 6 ma da ledgerare), cosa resta visibile nella riga post-oblio in grid/detail.
