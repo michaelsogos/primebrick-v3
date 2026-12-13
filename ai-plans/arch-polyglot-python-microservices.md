@@ -1906,3 +1906,21 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - Flakiness preesistente documentata: extraction-diff-check spec ha margine ~2.9s su timeout 5s — sotto carico parallelo della suite tips over; in isolamento sempre verde. Debito noto, mai causato dalla slice, fuori scope W6a
 - Anomalia transiente osservata: rename extract-crypto.ts→.moved apparso e revertito fuori dalla mia lane durante la sessione — stato finale verificato integro prima del commit
 - **Prossima slice: W6b — port python service_registrar in sdk-py + testee + matrix wiring dodicesima superficie**
+
+## §13.18 — W6b receipts + design: python service_registrar port (WP3 seconda slice)
+
+**Receipts** (doc:line — il census comportamentale è chiuso in W6a, qui il pinning finale):
+- `primebrick-v3-sdk/src/service/service-registrar.ts:150-208` — register(): payload completo, request-reply callNats 3s timeout, retry 5s infinito finché ack.registered; watchGatewayRestarts dopo il primo ack
+- `primebrick-v3-sdk/src/service/service-registrar.ts:272-282` — unregister() fire-and-forget publishEphemeralLossy
+- `primebrick-v3-sdk/src/service/service-registrar.ts:289-293` — heartbeat loop: primo IMMEDIATO, poi ogni heartbeatIntervalMs (default 30000)
+- `primebrick-v3-sdk/src/service/service-registrar.ts:305-313` — healthCheckFn possiede l intero verdetto {http_healthy, checks}; default assume healthy
+- `primebrick-v3-sdk/src/service/service-registrar.ts:115-140` — pkg identity auto-derivata da package.json; capability docs_pack auto-iniettata
+- `primebrick-v3-fabric-spec/golden/service-lifecycle/vectors.json` — i 6 casi contrattuali (il golden È il contratto, mai il source TS)
+- `primebrick-v3-sdk-py/src/primebrick_sdk/nats_events.py` — NatsEntityEventPort + MessageKeyProvider python già conformi: publish sealed + key derivation esistono già
+
+**Design**:
+1. `service_registrar.py` in sdk-py: ServiceRegistrar pythonico — register con retry-loop asyncio (3s timeout, 5s backoff, forever), heartbeat immediate-first come task cancellabile, unregister fire-and-forget; health_check hook che possiede l intero verdetto
+2. **Manca il request-reply python**: serve `call_nats` (inbox subscription + timeout + 503 no-responders fast-fail + reply-error decode) — nats.py ha request nativo ma la decode sealed è nostra; decisione documentata in implementazione
+3. Il testee python gioca gli stessi 6 scenari contro il broker fixture 4229 — pkg identity passata esplicitamente (la auto-derivazione da package.json è ergonomia TS, il CONTRATTO è il payload shape — documentato onestamente)
+4. Matrix wiring: dodicesima superficie service-lifecycle, pinning evolution eleven→twelve
+5. DX tests per i bordi puri (retry logic, payload shape, licensing conditional-absent)
