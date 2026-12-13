@@ -12,20 +12,16 @@ Every turn, in this order, NO EXCEPTIONS:
 7. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
-# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-15)
+# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-13)
 
 ## Stato del programma in una riga
-**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: W6a chiusa (oracle TS service-lifecycle 6/6), W6b APERTA — implementazione python service_registrar da eseguire.**
+**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: W6a+W6b CHIUSE — service-lifecycle è la 12ª superficie misurata `+`/`+` (181 casi canonici totali). Prossima seam WP3 da scegliere.**
 
-## Stato operativo esatto di W6b (la slice aperta — riprendi da qui)
-1. **Receipts+design già scritti** — §13.18 in fondo al piano. RED spec già committata: `primebrick-v3-fabric-spec/specs/service-lifecycle-python.spec.ts` — **5/5 failing onesto, MAI indebolirla**: il lavoro è farla diventare verde.
-2. **Branch fabric-spec `feature/service-lifecycle-python` ESISTE già ed è pushato** — continuarci, NON ricrearlo, NON chiuderlo via gitflow finché la slice non è completa.
-3. **Da costruire** (nell'ordine):
-   - `primebrick-v3-sdk-py/src/primebrick_sdk/service_registrar.py` — ServiceRegistrar pythonico (register retry-loop asyncio 3s timeout/5s backoff/forever finché ack.registered; heartbeat immediate-first come task cancellabile; unregister fire-and-forget; health_check hook possiede l'intero verdetto `{http_healthy, checks}`) + **`call_nats` request-reply python** (inbox subscription + timeout + 503 no-responders fast-fail + sealed decode) — il pezzo netto nuovo
-   - `primebrick-v3-fabric-spec/harness/testees/py/service-lifecycle-testee.py` — gli stessi 6 scenari del golden contro il broker fixture; pkg identity passata esplicitamente (auto-derivazione package.json = ergonomia TS, il contratto è il payload shape)
-   - matrix wiring 12ª superficie + pinning evolution eleven→twelve in `specs/compliance-matrix.spec.ts`, `specs/m3-exit-gate.spec.ts`, `specs/golden-format.spec.ts` — segui il precedente W4b esatto (§13.13)
-   - DX tests `primebrick-v3-sdk-py/tests/test_service_registrar_dx.py` (bordi puri: retry, payload shape, licensing conditional-absent)
-4. **Mattoni già misurati, non reinventare**: sealing envelope + key derivation in `primebrick-v3-sdk-py/src/primebrick_sdk/nats_events.py`; ext-json/crypto in primebrick-v3-core-py; fixture capture pattern in `tools/service-lifecycle-fixture.ts`.
+## Stato operativo esatto post-W6b (riprendi da qui)
+1. **W6b CHIUSA** — `service_registrar.py` + `call_nats`, testee python, matrix wiring 12ª superficie e DX tests sono implementati, verificati e mergiati su `origin/develop` in entrambi i repo.
+2. **Commit di riferimento** — sdk-py merge `6733129` (implementazione `11b32a2`); fabric-spec merge `ec10591` (testee/wiring `a0ad339`). I branch `feature/service-lifecycle-python` sono stati chiusi solo via `tools/gitflow.ts finish` e cancellati local+remote.
+3. **Verifiche di chiusura** — oracle python lifecycle 6/6 sul broker fixture 4229; end-user spec W6b 5/5; DX sdk-py 9/9 + governance green; full fabric suite 244/244; extraction lifecycle byte-identical al fixed point; matrix machine-generated 12 superfici / 181 casi `+`/`+`.
+4. **La spec W6b non è più RED** — `specs/service-lifecycle-python.spec.ts` è ora verde; non reintrodurla come lavoro aperto. Per la prossima slice serve una nuova decomposition WP3, con nuova RED spec prima dell'implementazione.
 
 ## Fatti operativi che non devi riscoprire (costati ore reali)
 - **Broker fixture OBBLIGATORIO**: `docker start nats-lifecycle-spec` (se assente: `docker run -d --name nats-lifecycle-spec -p 4229:4222 nats:2.14.3 -js`). MAI il broker dev 4222 per la superficie lifecycle: i subject sono costanti fisse di piattaforma non namespaceabili e il BE reale risponde register con ack sealed fleet-generation — interferenza strutturale misurata.
@@ -38,15 +34,29 @@ Every turn, in this order, NO EXCEPTIONS:
 - **Workspace repo è su lane parallela** (`feature/nav-virtual-groups-red-specs`): committare SOLO `ai-plans/arch-polyglot-python-microservices.md` in modo selettivo — l'utente ha modifiche in corso su altri file, mai spazzarle dentro.
 - **Flakiness nota preesistente**: `specs/extraction-diff-check.spec.ts` corre a ~2.9s su timeout 5s — sotto carico parallelo della suite va in timeout, in isolamento sempre verde. Debito noto, non causato dal programma, da non "fixare" indebolendo.
 
-## Mappa superfici misurate (11 + 1 in corso)
-ext-json, fabric-crypto, sql-generation, http-crud, entity-meta, type-mapping, migration-outcomes, write-path, read-path, events, schema-domain — tutte `+`/`+`. service-lifecycle: TS `+` misurato (W6a), py in costruzione (W6b). Suite fabric-spec a 239/239 con la spec W6a; +5 quando W6b chiude.
+## Mappa superfici misurate (12)
+ext-json, fabric-crypto, sql-generation, http-crud, entity-meta, type-mapping, migration-outcomes, write-path, read-path, events, schema-domain, service-lifecycle — tutte `+`/`+`. Suite fabric-spec a 244/244; registry canonico a 181 casi.
 
 ## Dopo W6b
-WP3 continua la decomposizione per seam (candidate: superficie http-crud serving boot-level, config resolution) — la decisione si prende a quel punto sulla catena dipendenze; il pilota brick completo è la prova del 9 finale di WP3. Dettagli slice ledgerati in §13.15-§13.18.
+WP3 continua la decomposizione per seam (candidate: superficie config resolution/shared-config, route factory/http serving boot-level, oppure gateway-online re-register come hardening lifecycle). La decisione si prende alla ripresa sulla catena dipendenze; il pilota brick completo resta la prova del 9 finale di WP3. Dettagli slice ledgerati in §13.15-§13.19.
 
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:57-61 | prima del TOC si rileggono i doc delle aree toccate; conflitto doc/piano = STOP | receipts W6b rinfrescati prima di qualunque implementazione |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:175-191 | test definitivi, empirico o niente, no workaround, anomalia = STOP | la RED spec resta definitiva e viene solo allineata al formato canonico matrix |
+| primebrick-v3-sdk-py/docs/ai/workflow.md:139-150 | TOC = trascrizione; anomalia STOP; ogni TOC finisce con spec GREEN + prova end-user reale | implementazione limitata a §13.18; chiusura solo dopo harness/report/matrix reali |
+| primebrick-v3-fabric-spec/docs/gitflow.md:35-45,56-73,86-90 | audit obbligatorio, mai commit su develop/main, branch feature governati | fabric-spec resta sul branch esistente; sdk-py apre il suo feature branch solo dopo audit |
+| primebrick-v3-fabric-spec/docs/ai/commit-verification.md:8-23 | ogni turno modificante committa; prima controlli + runtime; typecheck mai sufficiente | commit solo dopo spec GREEN, harness reale e verifiche repo |
+| primebrick-v3-sdk-py/docs/ai/code-guardrails.md:5-13 | massimo 2 retry su failure; scope locking; modifiche atomiche | errori harness/test non oltre 2 auto-correzioni senza STOP/report |
+| primebrick-v3-sdk-py/docs/ai/data-model-conventions.md:11-15,28-37 | snake_case end-to-end, niente DTO rename, niente fake default | payload lifecycle e API python mantengono snake_case e assenza onesta di licensing |
+| primebrick-v3-fabric-spec/specs/compliance-matrix.spec.ts:20-27,33-37,111-150 | matrix canonica = compliance/matrix.json+md; shape `surfaces[].cases[]`; py true solo dove misurato | la RED W6b deve assertare questo artifact/shape, mai `golden/matrix.json` né `rows` |
+| primebrick-v3-fabric-spec/specs/m3-exit-gate.spec.ts:18-21,43-52 | gate pinned su 11 superfici e blank doctrine; evolve solo con misura reale | wiring W6b evolverà eleven→twelve solo dopo report python verde |
+| primebrick-v3-fabric-spec/specs/events-python-port.spec.ts:37-52 | precedente python port: report reale fresco + riga matrix `+`/`+` | stesso end-user result atteso per service-lifecycle |
+| primebrick-v3-sdk/src/service/service-registrar.ts:150-208,272-313 | register request/reply 3s retry 5s forever; unregister fire-and-forget; heartbeat immediate-first; health hook possiede `{http_healthy, checks}` | contratto comportamentale da portare in python senza reinterpretarlo |
+| primebrick-v3-fabric-spec/tools/service-lifecycle-fixture.ts:20-27,93-145 | broker fixture obbligatorio 4229; scenari e capture BE-role; heartbeat window 5s prova immediate-first | il testee python esegue gli stessi scenari contro lo stesso broker, mai dev 4222 |
+| primebrick-v3-fabric-spec/golden/service-lifecycle/vectors.json:6-31,36-115 | il golden contiene i payload register minimal/full con licensing bigint-on-wire | il risultato end-user è conformance al golden, non somiglianza al TS |
+| primebrick-v3-sdk-py/src/primebrick_sdk/nats_events.py:58-108,129-157 | key provider, seal_message AES-GCM/ext-json e port NATS già misurati | riuso dei mattoni esistenti; nessuna reimplementazione crypto/envelope |
 | primebrick-us-v3/docs/ai/workflow.md:96-100 | TIC = analisi senza modificare sorgenti; il piano nasce in ai-plans; HALT fino a PROCEED | questo turno è TIC puro: zero edit di codice, solo piano |
 | primebrick-us-v3/docs/ai/workflow.md:102-125 | TIC è empirico — censimenti e gap nel piano, mai TODO per il TOC | LOC count, censimento entità, verifica write-path fatti ora, con evidenza |
 | primebrick-us-v3/AGENTS.md:78-90 | regole 1-13 dello stack microservizi (createMicroservice, MVC, NATS queue, env chiuso) | definiscono la superficie di legalità da analizzare |
@@ -72,8 +82,9 @@ WP3 continua la decomposizione per seam (candidate: superficie http-crud serving
 | 2026-12-09 | confronto sibling C#/.NET + chiarimenti utente entity declaration | ✅ synergy recorded | nasce `arch-polyglot-csharp-microservices.md`; WP0 è shared multi-language fin da subito, golden files = output vectors mai DSL authoring, entity declaration nativa resta root/source of truth in ogni linguaggio; audit columns vs audit trail corretti sul boilerplate reale | §12 — processo/prodotto unificato; matrix TS\|py progettata per estendersi a TS\|py\|cs |
 | 2026-12-09 | joint structural verification dei due piani | ✅ GREEN | 36/36 structural checks passed + `git diff --check` exit 0; fixture strategy webhook+boilerplate presente in entrambi; cross-reference sibling bidirezionale | §11.3/§12 aggiornati; awaiting PROCEED |
 | 2026-12-09 | ROOT plan creato — programma polyglot governato gerarchicamente | ✅ re-homed | nasce `arch-polyglot-root.md`: WP0/shared è ora WS1-COMMONS di proprietà del root (DR-2: si parte da commons); questo piano resta il WS2 esecutivo Python e eredita DR-1…DR-8; conformance architettura = central runner + testee nativi (modello protobuf/Temporal) | nessun cambio di scope WP; ownership spec/golden/matrix spostata al root — §12 |
+| 2026-12-13 | W6b implementation + harness + matrix + suites | ✅ GREEN | `service_registrar.py`/`call_nats` implementati; oracle python lifecycle 6/6 su fixture broker 4229; end-user spec 5/5; DX sdk-py 9/9 + governance green; full fabric suite 244/244; extraction lifecycle byte-identical; matrix 12 superfici/181 casi `+`/`+`; file verificati su origin/develop sdk `6733129`, fabric `ec10591` | prossima seam WP3 da decidere — §13.19 |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: W6a chiusa, W6b aperta (implementazione python service_registrar — vedi RESTART BRIEF in cima) — Plan date: 2026-12-15
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: W6a+W6b chiuse (service-lifecycle 12ª superficie `+`/`+`, 181 casi) — prossima seam WP3 da decidere — Plan date: 2026-12-13
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -88,7 +99,7 @@ WP3 continua la decomposizione per seam (candidate: superficie http-crud serving
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | W6a service-lifecycle TS oracle 6/6 ✅ — W6b python port APERTA (RESTART BRIEF in cima, §13.18) |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-13 | W6a oracle TS 6/6 ✅ — W6b python service_registrar CHIUSA ✅ (12ª superficie `+`/`+`, ledger §13.19); prossima seam da decidere |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
@@ -1956,3 +1967,15 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 3. Il testee python gioca gli stessi 6 scenari contro il broker fixture 4229 — pkg identity passata esplicitamente (la auto-derivazione da package.json è ergonomia TS, il CONTRATTO è il payload shape — documentato onestamente)
 4. Matrix wiring: dodicesima superficie service-lifecycle, pinning evolution eleven→twelve
 5. DX tests per i bordi puri (retry logic, payload shape, licensing conditional-absent)
+
+## §13.19 — Ledger W6b: python service_registrar port — CHIUSA, service-lifecycle 12ª superficie `+`/`+`
+
+- **Implementazione sdk-py**: `src/primebrick_sdk/service_registrar.py` — `call_nats` con private inbox + timeout + 503 fast-fail + sealed decode (`:70`), ServiceRegistrar (`:136`), register retry-loop 3s/5s/forever finché ack.registered (`:235`), heartbeat immediate-first come task cancellabile (`:259`, `:277`), unregister fire-and-forget (`:292`); crypto/envelope riusati da `nats_events.py` + core-py, mai reimplementati.
+- **DX python**: `tests/test_service_registrar_dx.py` — 9/9 verdi: payload order/shape, licensing assente=chiave assente mai null, health hook owner dell'intero verdetto, retry su timeout+negative ack, request/reply sealed, 503 e reply-error envelope.
+- **Testee fabric-spec**: `harness/testees/py/service-lifecycle-testee.py` — BE-role capture sui subject fissi, ack sealed, fixture broker 4229, pkg identity esplicita (`@primebrick/fabric-spec`) perché l'auto-derivazione package.json è ergonomia TS, non contratto.
+- **Misura reale**: harness python `PASS 6 FAIL 0` sul broker fixture; anche compliance report TS+PY 6/6 ciascuno. End-user spec W6b `5/5` GREEN; full fabric suite `244/244`; extractor lifecycle rigenerato byte-identical al fixed point.
+- **Matrix/registry**: service-lifecycle wired come dodicesima superficie in manifest, registry machine-generated (181 canonical tests), build-compliance TS+PY e pinning specs. Matrix machine-generated: 12 superfici, 181/181 ts pass e 181/181 py pass — blank doctrine cs/rs invariata.
+- **Correzione strutturale non-indebolente**: il golden lifecycle W6a non portava envelope frozen (`version`/`generated_by`) e usava `extracted_at`; extractor corretto e golden rigenerato tramite extraction, mai hand-edit. La RED spec era inoltre meccanicamente non eseguibile (`golden/matrix.json`/`rows` inesistenti): allineata al canonico `compliance/matrix.json` shape `surfaces[].cases[]`, rafforzando l'assertion per-case.
+- **Coverage gap congelato, esplicito**: `is_default`/`label_key` sono snake_case nel golden input ma il costruttore TS consuma `isDefault`/`labelKey`; quindi non raggiungono il payload misurato e restano assenti da ogni outcome. Il testee python documenta questa verità in `scenario_config`; non è stata inventata una modifica di contratto. Va valutata come evoluzione spec futura, fuori scope W6b.
+- **Verifiche repo**: sdk-py unittest 9/9 + governance green; fabric-spec full suite 244/244; gitflow audit clean. Chiusure governate: sdk-py merge `6733129` (commit `11b32a2`), fabric-spec merge `ec10591` (commit `a0ad339`); file verificati su `origin/develop` dopo close.
+- **Prossima slice**: scegliere la seam WP3 successiva — candidate config resolution/shared-config, route factory/http serving boot-level, oppure gateway-online re-register hardening. Nuova slice = nuova RED spec prima dell'implementazione.
