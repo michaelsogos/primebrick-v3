@@ -980,3 +980,22 @@ Utente: sky-300 troppo chiaro — corretto a sky-400 #38bdf8, il vero accento fo
 
 ### TOC outcome — narrative arc pills (2026-12-14)
 Direttiva utente: la pill COME diventa "Da così …" (info/sky, glyph `>_` mantenuto) e una seconda pill success/emerald "… a così" (glyph ✓) si inserisce tra finestra codice e dialoghi — arco narrativo causa→effetto: wiring verbatim → step-up UI. EN: "From this …" / "… to this". Implementazione: chip success INLINE-styled — lo scoped-CSS Astro editato non si applicava nel dev server long-running (dottrina ledgered riapplicata per la terza volta in questo componente: il computed color tornava inherited-white, intercettato dalla spec pixel prima dell'utente). Lezione processuale nuova: replace python su test con `});` interni tronca al primo boundary — frammento orfano rompeva l'intera spec ("No tests found"); boundary extraction va sempre verificata a posteriori con compile-check, non solo con assert-presenza. Contratto rhythm evoluto: il gap DOM è asimmetrico (32/12) perché l'overlap interno dell'effetto-frame compensa visivamente — la spec pinna spacing bounded [8,48] + posizione between, non un magic number. Verifica end-user via full-page screenshot + PIL crop (pattern canonico per prova del 9 visiva senza playwright-module resolution: npx playwright screenshot CLI + python PIL). 24/24 GREEN.
+
+### TIC — glyph `<>` + verifica verità code example (2026-12-15, receipts pre-azione)
+
+**Domanda utente**: il code example è IL MODO reale o un fake? Receipts doc+code verificati:
+
+| fonte:line | verità |
+|---|---|
+| `primebrick-be-v3/docs/dev-guide/entities-crud.mdx:62-65` | canonical doc: "the `requireMfaStepUp` middleware is attached per-operation via `hooks.actionMiddlewares`" — il pattern del sample È la via documentata |
+| `primebrick-be-v3/src/controllers/http/auth/organizations.router.ts:97-101` | production verbatim: `hooks: { actionMiddlewares: { delete: [requireMfaStepUp("delete", "organization")] } }` — il sample è byte-per-byte quello mostrato nella finestra COME |
+| `primebrick-be-v3/src/controllers/http/auth/role-mappings.router.ts:169-173` | stessa shape su `purge` — pattern ripetuto, non one-off |
+| `primebrick-be-v3/src/controllers/http/auth/config-entries.router.ts:275-278` | seconda forma reale: `middlewares: [requireMfaStepUp(...)]` su extraRoutes |
+| `primebrick-be-v3/src/modules/auth/mfa-step-up.middleware.ts:1-25` | meccanismo reale: header `X-MFA-Action-Authorization`, single-use consume, 403 + `mfa_step_up_required` — tutto ciò che il copy della sezione afferma |
+| `primebrick-be-v3/docs/dev-guide/authentication.mdx:233-236` | flusso documentato: initiate+verify → single-use action_authorization_token nell'header |
+| `primebrick-v3-sdk/src/auth/mfa-step-up.ts:11-19` | microservizi: forma ancora più dichiarativa — campo `mfa: { action, target_resource }` sulla route declaration rpc, enforce single-use via governed correlation `auth.mfa.consume` (in ai service non ancora wired, plan B9 — ma il meccanismo SDK esiste) |
+
+**Verdetto**: il sample NON è un fake — è verbatim production ed è la via canonica documentata per entity CRUD. Risposta all'utente con evidence; nessuna correzione copy richiesta. **Task implementativo del turno**: glyph pill `>_` → `<>` (direttiva utente: è codice, non terminale).
+
+### TOC outcome — glyph `<>` + risposta verità (2026-12-15)
+Glyph come-pill `>_` → `<>` (direttiva: è codice, non terminale). Spec RED→GREEN (pin textContent esatto), prova del 9 visiva su render reale confermata. Risposta alla domanda di verità consegnata con evidence doc:line (tabella TIC sopra): il sample è verbatim production e via canonica documentata — nessuna correzione copy richiesta. 25/25 GREEN.
