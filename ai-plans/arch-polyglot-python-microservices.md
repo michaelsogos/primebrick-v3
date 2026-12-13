@@ -2132,6 +2132,10 @@ Prossima seam WP3: route factory/http serving boot-level — ora sbloccata (conf
 - **W9a** oracle TS + golden, **W9b** port python — il python implementa un server HTTP asyncio/stdlib con lo stesso wire behavior (decisione tecnica in implementazione, stdlib-first per dottrina repo).
 - Volatili: nessun timestamp nei payload health; masking standard per eventuali shapes.
 
+### §13.24.0 — STANDING RULE (utente, binding 2026-12-15): workspace ledger = RIDE THE OPEN BRANCH, sempre
+
+I commit del ledger piano nel workspace repo rimangono **sul branch correntemente aperto**, qualunque esso sia. Mai aprire un secondo branch (fisicamente non-committabile: pre-commit hook), mai committare su develop/main (merge-only), mai chiedere all'utente — la decisione è presa una volta per tutte. Quando il branch aperto chiude, i ledger arrivano su develop con esso. Commit sempre selettivi: solo `ai-plans/arch-polyglot-python-microservices.md`.
+
 ### §13.24.1 — W9 CHIUSA (2026-12-15): http-server-boot 15ª superficie `+`/`+`, 211 casi canonici
 
 Oracle TS 11/11 e python 11/11 (al primo run) su socket loopback reali; end-user spec 9/9; full fabric suite 273/273; extraction fixed-point byte-identical; DX sdk-py green + governance green; matrix machine-generated 15 superfici / 211 casi `+`/`+`. Commits: fabric-spec RED `f9b231a` + implementazione `d8482ff` merge `28637ad`; sdk-py implementazione merge `0f5807e` — entrambi i branch chiusi via gitflow e verificati su origin/develop.
