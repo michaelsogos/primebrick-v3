@@ -1,8 +1,61 @@
 # ARCH — Primebrick Object Storage integrato (S3-compatible)
 
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-workspace/ai-plans/arch-object-storage.md:62-71` | missione e direttive utente binding: storage integrato, BE proxy/shield, cluster fin da subito, mai blob in PG, asset email fuori dal website | scope non negoziabile della TIC; il probe deve verificare cluster/resource profile/Docker fit, non solo S3 smoke |
+| `primebrick-workspace/ai-plans/arch-object-storage.md:81-88` | domande aperte: resource profile, HA/Raft/failover, integration shape, ACL, scan, retention, pagella comparativa | queste sono le domande che la TIC deve chiudere con evidenza prima della ratifica utente |
+| `primebrick-us-v3/docs/ai/workflow.md:35-61` | doc-first obbligatorio prima di TIC/TOC; i conflitti doc-piano fermano l'esecuzione | receipts raccolti prima degli artefatti; codice usato solo come prova |
+| `primebrick-us-v3/docs/ai/workflow.md:102-137` | TIC deve chiudere empiricamente ogni domanda verificabile; probe/spec/test/web research sono obbligatori in TIC | il probe SeaweedFS/alternative non è rimandabile alla fase implementativa |
+| `primebrick-us-v3/docs/ai/workflow.md:153-166` | tests are deliverables: il primo probe è già la spec finale persistente, mai script usa-e-getta | la spec del probe vivrà in `primebrick-workspace/scripts/` come test Node persistente |
+| `primebrick-us-v3/docs/ai/workflow.md:168-178` + `primebrick-us-v3/docs/gitflow.md:33-45` | gitflow audit all'inizio; commit pushati immediatamente; unexpected branch/anomalie = STOP | audit workspace prima del commit; staging selettivo perché `pnpm-workspace.yaml` è dirty foreign |
+| `primebrick-us-v3/docs/ai/workflow.md:220-232` + `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:102-112` | la task table/ledger va aggiornata ogni turno e prima del commit | chiusura turno solo dopo ledger, commit e push |
+| `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:114-118` | i piani UTF-8/emoji si editano solo con file-edit tools, mai sed/PowerShell replacement | questo file è aggiornato con edit tool |
+| `primebrick-us-v3/docs/ai/commit-verification.md:8-27` | ogni modifica finisce in commit; typecheck più runtime verification; piano aggiornato prima del commit | il probe deve produrre evidenza eseguibile e poi ledger+commit+push |
+| `primebrick-us-v3/docs/ai/enforcement-over-verification.md:7-24` | gli E2E sono seconda rete; enforcement a construction/checkpoint quando possibile | la spec del probe è costruita come gate eseguibile persistente, non come nota di analisi |
+| `primebrick-us-v3/docs/dev-guide/architecture.mdx:11-24` + `primebrick-be-v3/docs/dev-guide/proxy.mdx:8-19` | il FE non chiama mai i microservizi direttamente; BE `/svc/:serviceCode/*` è l'unico path HTTP e forwarda verbatim | l'ipotesi storage deve rispettare la shape gateway/proxy; niente accesso FE diretto all'object store privato |
+| `primebrick-be-v3/docs/dev-guide/proxy.mdx:21-45` | il proxy fa registry lookup, auth resolution, header allowlist, forward e response verbatim | BE shield ultimo è già doctrine; il futuro storage service deve essere registry-driven e dietro BE |
+| `primebrick-be-v3/docs/dev-guide/service-registry.mdx:8-11,51-59` | registry event-fed: servizi si annunciano; proxy/MCP/settings/AI consumano registry | integration shape favorisce microservizio registry-driven, ma la decisione finale resta utente dopo evidenza |
+| `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx:8-10,38-52` | ogni microservizio è self-contained con package, schema DB e boot `createMicroservice` | se storage diventa US dedicato, questa è la checklist canonica; niente servizio ibrido fuori pattern |
+| `primebrick-us-v3/docs/dev-guide/architecture.mdx:109-125` | ogni microservizio ha schema PostgreSQL proprio e non scrive schema altrui | metadata object storage in PG dovrebbe stare nello schema del servizio storage se quella shape vince |
+| `primebrick-be-v3/docs/dev-guide/architecture.mdx:55-68` | transport matrix: FE→BE solo HTTP; BE→US HTTP proxy o NATS pub/sub; mai US→BE HTTP | il contratto storage dovrà stare dentro questa matrice, senza canali paralleli |
+| `primebrick-be-v3/docs/dev-guide/rbac.mdx:100-115` | ogni protected route dichiara RBAC come primo handler; default-deny se manca | qualunque futuro endpoint storage/proxy deve nascere permissionato, non protetto solo dal test |
+| `primebrick-us-v3/docs/ai/file-operations.md:14-30` | verificare file/esistenza/contenuto empiricamente, mai fidarsi dei file aperti nell'editor | stato repo/piano verificato da filesystem e git, non da IDE metadata |
+| `primebrick-us-v3/docs/ai/temp-files.md:9-29` | file temporanei solo in `D:\git\primebrick\temp\` e cleanup immediato; artefatti persistenti mai camuffati da temp | il test/probe persistente va nel workspace repo; output runtime/volume Docker in temp e cleanup governato |
+| user decision 2026-12-13 | "prima A e poi segnati nel piano che dobbiamo chiudere per fare B" | A = questa TIC object-storage; B = lane USER_LOCKED/E2E consumer. Il piano deve rendere esplicita la dipendenza prima di riprendere B |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-12 23:46 UTC | doc re-read TIC object-storage | ✅ receipts complete for opening | docs cited above re-read in-session; no probe/artifact started before this table | write TIC RED design + persistent spec contract before implementation |
+| 2026-12-12 23:52 UTC | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace + `docker info` | ✅ precondition closed | audit clean except expected uncommitted files; branch `feature/nav-virtual-groups-red-specs`; dirty foreign `pnpm-workspace.yaml` not touched. Docker 29.8.0 overlayfs, 24 CPU, 16 GiB VM RAM | write RED spec; staging strictly path-scoped |
+| 2026-12-12 23:58 UTC | official web research SeaweedFS/RustFS/MinIO/Garage | ✅ documental baseline closed for probe design | SeaweedFS: Apache-2.0, 4.56 released 2026-11-30, 3-master Raft, stateless filer/S3, volume-level replication, 73 bucket/object operations claimed. RustFS: Apache-2.0, 1.0.7 Docker tag, GA only 2026-09-16, MNMD minimum 4 servers, docs state test min 2 GiB RAM and production min 128 GiB. MinIO: AGPL/commercial split, open-source products EOL Sept 2025 per MinIO legal page. Garage: AGPLv3, 1 GiB RAM/16 GiB disk minimum. URLs recorded in TIC design below | encode these as hypotheses/evidence inputs, never as unverified performance claims |
+| 2026-12-13 00:22 UTC | first live probe iteration `node --test scripts/object-storage-probe.test.mjs` | ⚠️ spec GREEN ma architettura incompleta | S3 matrix/failover/report passarono con 1 filer embedded LevelDB + 1 gateway, ma la prova non copriva metadata-path HA: LevelDB embedded è documentato come non condivisibile e un filer singolo resta SPOF. Questo è un gap della spec iniziale, non un dettaglio ignorabile | rafforzare la spec RED prima di dichiarare T1 chiusa |
+| 2026-12-13 00:32 UTC | strengthened live probe v2: PostgreSQL metadata + 2 filer + 2 S3 gateway standalone | ❌ RED — evidenza negativa reale | `ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-32-30-036Z.json`: master/volume failover ok, ma dopo restart di `filer1` e stop di `filer2` il gateway standalone non recuperò entro 45 s (HTTP 500). Log: `all filers failed ... lookup filer2 ... no such host`; discovery/circuit breaker restava instradato sul filer morto | non indebolire la spec; testare shape embedded filer+S3 e routing esterno |
+| 2026-12-13 00:43 UTC | final live probe v3 `node --test scripts/object-storage-probe.test.mjs` | ✅ GREEN in sessione | `ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-43-10-491Z.json`; Node test pass 1/1, exit 0. Shape: 3 master Raft + 3 volume + PostgreSQL metadata + 2 coppie filer/S3 embedded = 9 container. Cleanup `compose down -v` exit 0 | aggiornare evidenza/pagella, task table, commit/push selettivo |
+
 > Restart brief in cima: una sessione vergine legge SOLO la prima sezione.
 > Piano nato 2026-12-13 da decisione utente nella sessione user-locked-email (D-LOGO).
 > Lavoro previsto in una sessione parallela dedicata — NON iniziare implementazione in altre lane.
+> Sequenza utente 2026-12-13: **prima A (questo piano object-storage)**; la chiusura di A sblocca **B (lane USER_LOCKED/E2E consumer)** — registrato qui perché la dipendenza non deve vivere solo in chat.
 
 ## 🔄 RESTART BRIEF — LEGGI SOLO QUESTO
 
@@ -80,12 +133,99 @@ Le immagini in email devono essere fetchabili anonimamente dal client di posta: 
 - docs/user-guide: interfaccia integrata — cosa si vede, cosa si può fare, come il sistema la usa
 - piano origine: `feature-user-locked-event-transactional-email.md` (D-LOGO dipende da questo)
 
-## Status: ⚪ TODO — Plan date: 2026-12-13 UTC
+## TIC T1 — RED spec design (persistente, da implementare prima degli artefatti)
+
+### Ipotesi documentali registrate (input evidence, mai verdetto)
+- SeaweedFS `4.56` (Apache-2.0): 3-master Raft quorum, filer/S3 stateless, volume replication. Fonti ufficiali: `https://github.com/seaweedfs/seaweedfs`, wiki `Amazon-S3-API`, `S3-Credentials`, compose `local-hashicorp-raft-compose.yml`.
+- RustFS `1.0.7` (Apache-2.0): GA recente (2026-09), MNMD minimo 4 nodi, requisiti documentali molto più pesanti (2 GiB test / 128 GiB produzione). Fonti ufficiali: `https://github.com/rustfs/rustfs`, `https://rustfs.com`.
+- MinIO/Garage restano esclusi per licenza copyleft (AGPL/commercial split MinIO; AGPLv3 Garage). Ceph escluso per pesantezza operativa.
+
+### Artefatti persistenti previsti
+- `primebrick-workspace/scripts/object-storage-probe.test.mjs` — spec Node test runner, eseguibile con `node --test`.
+- `primebrick-workspace/scripts/object-storage-probe/` — compose file, runner condiviso, SigV4 client minimale (zero dependency nuove), report writer.
+- `primebrick-workspace/ai-plans/artifacts/object-storage-probe/` — report JSON evidence (timestamped), committato come prova della sessione.
+
+### Forma del probe empirico (obbligatoria)
+1. **Cluster SeaweedFS HA in Docker**: 3 master Raft + 3 volume server replicati (`001`) + 1 filer + 1 gateway S3, immagini pinned per tag esatto, porte host non collidenti (`29333-29335`, `28333`). Volume size limitata per probe.
+2. **Auth realism**: S3 abilitato con credenziali statiche admin; nessuna modalità completamente anonima di default.
+3. **S3 matrix utente/operatore**: `CreateBucket`, `PutObject`, `HeadObject`, `GetObject` byte-exact, `ListObjectsV2`, `DeleteObject`; multipart minimo; presigned GET; versioning (`x-amz-version-id` diverso su overwrite).
+4. **Vincolo asset email**: bucket assets con bucket policy public-read-only sugli object → GET anonimo 200, LIST anonimo negato, GET privato anonimo negato.
+5. **Failover HA**: rilevare leader Raft tramite `/cluster/status`, fermare il container leader, attendere nuovo leader entro budget dichiarato, provare PUT/GET autenticati dopo failover, riavviare il nodo. Fermare un volume server e provare scrittura/lettura sui rimanenti.
+6. **Persistence/restart**: restart del gateway/filer o cluster controllato nel perimetro sicuro del probe e verifica che l'oggetto scritto prima sia ancora leggibile.
+7. **Resource profile**: `docker stats --no-stream` idle/post-workload per componente, digest immagini, size immagini, uso disco best-effort tramite `docker exec du` quando disponibile. Le metriche sono evidence numerica; nessuna soglia inventata senza dichiararla.
+8. **Comparativa**: report include tabella SeaweedFS/RustFS/MinIO/Garage/Ceph con licenza, deployment minimo, maturità, S3 API, footprint documentale; solo SeaweedFS è testato live in T1 salvo estensione esplicita.
+
+### Acceptance gates della spec
+- RED iniziale: il test fallisce perché runner/artefatti mancano.
+- GREEN solo se tutte le operazioni S3 e i failover sopra passano in questa sessione.
+- Prova del 9: output operatore reale — endpoint HTTP S3 chiamato, status code/bytes verificati, leader prima/dopo, memory per componente nel report JSON.
+- Cleanup obbligatorio: `docker compose down -v` anche in failure path; nessun file temporaneo fuori da `temp/`; nessun artefatto persistente fuori dai path sopra.
+- Time budget dichiarato: pull immagini + probe possono richiedere minuti; ogni attesa ha timeout esplicito e failure diagnostica, mai polling infinito.
+
+### Emendamento RED v2/v3 — metadata-path HA (2026-12-13)
+La topologia `1 filer embedded LevelDB + 1 gateway` è scartata come acceptance target perché lascia SPOF su metadata e serving. La v2 con PostgreSQL condiviso + 2 filer + 2 gateway **standalone** ha però prodotto un'evidenza negativa reale: nel rolling failover il gateway standalone SeaweedFS 4.56 può restare instradato sul filer morto (`all filers failed ... lookup filer2`) anche con l'altro filer healthy; non è una regressione da mascherare.
+
+La v3 deve quindi testare la shape operativa alternativa: **coppie filer+S3 embedded** (`weed filer -s3`), con failover demandato all'instradamento esterno (in Primebrick: BE proxy/LB), non al client multi-filer del gateway standalone:
+- PostgreSQL probe container come filer metadata store condiviso (coerente con PG = solo metadata, mai blob);
+- 2 filer stateless sullo stesso store, ciascuno con gateway S3 embedded sulla stessa unità di failure;
+- assertion: write/read tramite endpoint secondario quando la coppia `filer1+S3` è ferma; write/read tramite endpoint primario quando la coppia `filer2+S3` è ferma; restart persistence;
+- topology attesa: 3 master + 3 volume + PostgreSQL metadata + 2 coppie filer/S3 embedded = 9 container, con `s3_gateways=2` embedded.
+
+Nota di interpretazione: PostgreSQL nel probe è il metadata store del filer e rappresenta il PG HA della piattaforma; i bytes restano solo nei volume server. La scelta finale metadata store e la shape gateway restano decisioni architetturali da ratificare.
+
+## Evidenza empirica finale T1 (2026-12-13)
+
+### Artefatto governante
+- Report GREEN: `ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-43-10-491Z.json`.
+- Spec persistente: `node --test scripts/object-storage-probe.test.mjs` → pass 1/1, exit 0 in questa sessione.
+- Immagine testata: `chrislusf/seaweedfs:4.56`, digest `sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d`, size circa **1067 MiB**.
+
+### Shape che ha passato la spec
+3 master Raft + 3 volume server (`001`) + PostgreSQL metadata + **2 coppie filer+S3 embedded** = 9 container. Il failover del serving è demandato a routing esterno (BE proxy/LB): il probe verifica che la coppia sopravvissuta serva correttamente quando l'altra coppia è ferma. Non viene più proposta come default la shape gateway standalone multi-filer, perché la v2 è risultata RED.
+
+### Prova end-user/operatore osservata
+- Autenticato: create bucket 200, PUT 200, HEAD 200, GET 200 byte-exact, ListObjectsV2 200 con key attesa, presigned GET 200 byte-exact, DELETE 204.
+- Versioning: due PUT sequenziali producono version-id distinti.
+- Multipart: complete multipart upload 200.
+- Sicurezza: anonymous private PUT 403 `AccessDenied`, anonymous private GET 403, public asset GET 200 byte-exact dopo bucket policy, public asset LIST 403. Questo valida il modello email-asset richiesto: fetch anonimo possibile solo per object pubblicati esplicitamente; listing chiuso.
+- Master failover: leader `master0:9333` → `master2:9335` in **265 ms**; primo PUT dopo failover riuscito ma con recovery latency **14922 ms**; GET successivo 5 ms byte-exact.
+- Volume failover: con un volume server fermo PUT 200 in 7 ms e GET 200 in 3 ms byte-exact.
+- Coppia filer+S3 failover: con `filer1+S3` fermo, scrittura/lettura tramite coppia 2 OK; con `filer2+S3` fermo, scrittura/lettura tramite coppia 1 OK; GET tramite endpoint sopravvissuto byte-exact.
+- Restart completo compose: object precedente riletto 200 byte-exact.
+- Cleanup: `compose down -v` exit 0.
+
+### Resource profile osservato (lab minimo, non benchmark produzione)
+- Idle: 9 container, **548.61 MiB** totali, CPU-sum raw 17.71%.
+- Post-workload: **532.45 MiB** totali, CPU-sum raw 14.44%.
+- Post-workload per componente: filer+S3 embedded ~61–70 MiB ciascuno; master ~62–63 MiB ciascuno; volume ~61 MiB ciascuno; postgres probe ~32 MiB.
+- Disk del workload minimo: ~1 MiB per master/volume data dir, 46 MiB postgres.
+- CPU è somma raw `docker stats`, non percentuale host normalizzata. Il workload è minuscolo: questa evidenza supporta l'ipotesi “poca RAM/CPU a riposo, scala su disco”, ma **non** certifica throughput/latency production.
+
+### Evidenza negativa da non cancellare
+La shape 2 filer + 2 gateway S3 **standalone** multi-filer è RED su SeaweedFS 4.56: durante rolling failover il gateway può restare instradato sul filer morto e rispondere HTTP 500 per oltre 45 s anche se l'altro filer è healthy. Questo non invalida SeaweedFS in assoluto, ma vincola la deployment shape: coppie embedded dietro routing esterno, non gateway standalone che si affida al client multi-filer.
+
+### Pagella comparativa evidence-based
+| candidato | licenza | evidenza raccolta | verdetto TIC |
+|---|---|---|---|
+| SeaweedFS | Apache-2.0 | live GREEN su S3 matrix/security/versioning/multipart/persistence/master+volume+filer-pair failover; resource footprint basso nel lab; image grande; recovery write master failover ~15 s | **candidato default raccomandato**, condizionato a deployment shape embedded-pairs + routing BE/LB e ratifica utente |
+| RustFS | Apache-2.0 | documentale: GA solo 2026-09, MNMD minimo 4 nodi, requisiti RAM produzione documentati molto alti; nessun live probe | non default v1; interessante da ricontrollare quando maturo |
+| MinIO | AGPL/commercial split | documentale/licenza | escluso per fit copyleft/default bundled |
+| Garage | AGPLv3 | documentale/licenza | escluso per fit copyleft/default bundled |
+| Ceph/Rook | open source misto | documentale operativo | escluso per pesantezza operativa per installazioni normali |
+
+### Caveat che restano decisioni/rischi architetturali
+- PostgreSQL nel probe è un singolo container che rappresenta il metadata store; la HA reale di PG piattaforma non è testata qui.
+- Tutti i volume server sono nello stesso Docker host e nello stesso logical rack: prova container/node-level locale, non disaster rack/DC.
+- Replication repair automatica non è provata; operativamente va previsto `volume.fix.replication` o automation equivalente.
+- Il report non testa virus scan, retention legale, Object Lock, SSE, lifecycle, backup/restore, quota tenant, né performance sostenuta.
+- La decisione finale `microservizio storage` vs altra integration shape, scope FE v1, retention/versioning/scan v1 restano all'utente nella task successiva.
+
+## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | TIC — probe empirico SeaweedFS (resource profile, clustering/Raft/HA, S3 compat, Docker fit) + confronto alternative | ⏳ not done | — | evidence mai hype; baseline domande aperte nel restart brief |
-| 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ⏳ not done | — | utente decide dopo evidenza |
+| 1 | TIC — probe empirico SeaweedFS (resource profile, clustering/Raft/HA, S3 compat, Docker fit) + confronto alternative | ✅ done | 2026-12-13 | GREEN `seaweedfs-2026-12-13T00-43-10-491Z.json`; shape validata: embedded filer+S3 pairs dietro routing esterno; standalone gateway multi-filer RED e documentato |
+| 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ⏳ not done | — | utente decide dopo evidenza T1; decisione default SeaweedFS ora evidence-based ma non ratificata |
 | 3 | Design contratto Primebrick Storage + metadata schema PG + RBAC model | ⏳ not done | — | |
 | 4 | Implementazione v1 (slices con wrapper) | ⏳ not done | — | |
 | 5 | Docs: dev-guide esempi S3 + user-guide interfaccia + astro capabilities | ⏳ not done | — | direttiva utente esplicita |

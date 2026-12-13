@@ -1,0 +1,147 @@
+services:
+  master0:
+    image: chrislusf/seaweedfs:4.56
+    command: "-v=1 master -volumeSizeLimitMB=20 -defaultReplication=001 -raftHashicorp -electionTimeout=1s -ip=master0 -port=9333 -peers=master1:9334,master2:9335 -mdir=/data"
+    ports:
+      - "29333:9333"
+    volumes:
+      - master0-data:/data
+    environment:
+      WEED_MASTER_VOLUME_GROWTH_COPY_1: 1
+      WEED_MASTER_VOLUME_GROWTH_COPY_2: 2
+      WEED_MASTER_VOLUME_GROWTH_COPY_OTHER: 1
+
+  master1:
+    image: chrislusf/seaweedfs:4.56
+    command: "-v=1 master -volumeSizeLimitMB=20 -defaultReplication=001 -raftHashicorp -electionTimeout=1s -ip=master1 -port=9334 -peers=master0:9333,master2:9335 -mdir=/data"
+    ports:
+      - "29334:9334"
+    volumes:
+      - master1-data:/data
+    environment:
+      WEED_MASTER_VOLUME_GROWTH_COPY_1: 1
+      WEED_MASTER_VOLUME_GROWTH_COPY_2: 2
+      WEED_MASTER_VOLUME_GROWTH_COPY_OTHER: 1
+
+  master2:
+    image: chrislusf/seaweedfs:4.56
+    command: "-v=1 master -volumeSizeLimitMB=20 -defaultReplication=001 -raftHashicorp -electionTimeout=1s -ip=master2 -port=9335 -peers=master0:9333,master1:9334 -mdir=/data"
+    ports:
+      - "29335:9335"
+    volumes:
+      - master2-data:/data
+    environment:
+      WEED_MASTER_VOLUME_GROWTH_COPY_1: 1
+      WEED_MASTER_VOLUME_GROWTH_COPY_2: 2
+      WEED_MASTER_VOLUME_GROWTH_COPY_OTHER: 1
+
+  volume1:
+    image: chrislusf/seaweedfs:4.56
+    command: "volume -dataCenter=dc1 -rack=rack1 -master=master0:9333,master1:9334,master2:9335 -port=8080 -ip=volume1 -publicUrl=volume1:8080 -max=10 -dir=/data -preStopSeconds=1"
+    volumes:
+      - volume1-data:/data
+    depends_on:
+      - master0
+      - master1
+      - master2
+
+  volume2:
+    image: chrislusf/seaweedfs:4.56
+    command: "volume -dataCenter=dc1 -rack=rack1 -master=master0:9333,master1:9334,master2:9335 -port=8080 -ip=volume2 -publicUrl=volume2:8080 -max=10 -dir=/data -preStopSeconds=1"
+    volumes:
+      - volume2-data:/data
+    depends_on:
+      - master0
+      - master1
+      - master2
+
+  volume3:
+    image: chrislusf/seaweedfs:4.56
+    command: "volume -dataCenter=dc1 -rack=rack1 -master=master0:9333,master1:9334,master2:9335 -port=8080 -ip=volume3 -publicUrl=volume3:8080 -max=10 -dir=/data -preStopSeconds=1"
+    volumes:
+      - volume3-data:/data
+    depends_on:
+      - master0
+      - master1
+      - master2
+
+  postgres:
+    image: postgres:16.10-alpine3.22
+    environment:
+      POSTGRES_USER: seaweedfs
+      POSTGRES_PASSWORD: probe_postgres_password
+      POSTGRES_DB: seaweedfs
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U seaweedfs -d seaweedfs"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  filer1:
+    image: chrislusf/seaweedfs:4.56
+    command: "filer -defaultReplicaPlacement=001 -master=master0:9333,master1:9334,master2:9335 -port=8888 -ip=filer1 -s3 -s3.port=8333 -s3.ip.bind=0.0.0.0 -s3.config=/etc/seaweedfs/s3.json"
+    ports:
+      - "28333:8333"
+    volumes:
+      - ./filer.toml:/etc/seaweedfs/filer.toml:ro
+      - ./s3-config.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8888/healthz >/dev/null && curl -fsS http://127.0.0.1:8333/healthz >/dev/null"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      postgres:
+        condition: service_healthy
+      master0:
+        condition: service_started
+      master1:
+        condition: service_started
+      master2:
+        condition: service_started
+      volume1:
+        condition: service_started
+      volume2:
+        condition: service_started
+      volume3:
+        condition: service_started
+
+  filer2:
+    image: chrislusf/seaweedfs:4.56
+    command: "filer -defaultReplicaPlacement=001 -master=master0:9333,master1:9334,master2:9335 -port=8888 -ip=filer2 -s3 -s3.port=8333 -s3.ip.bind=0.0.0.0 -s3.config=/etc/seaweedfs/s3.json"
+    ports:
+      - "28334:8333"
+    volumes:
+      - ./filer.toml:/etc/seaweedfs/filer.toml:ro
+      - ./s3-config.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8888/healthz >/dev/null && curl -fsS http://127.0.0.1:8333/healthz >/dev/null"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      postgres:
+        condition: service_healthy
+      master0:
+        condition: service_started
+      master1:
+        condition: service_started
+      master2:
+        condition: service_started
+      volume1:
+        condition: service_started
+      volume2:
+        condition: service_started
+      volume3:
+        condition: service_started
+
+volumes:
+  master0-data:
+  master1-data:
+  master2-data:
+  volume1-data:
+  volume2-data:
+  volume3-data:
+  postgres-data:

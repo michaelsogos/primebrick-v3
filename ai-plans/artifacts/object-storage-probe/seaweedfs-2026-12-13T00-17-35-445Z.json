@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "status": "green",
+  "generated_at": "2026-12-13T00:17:35.445Z",
+  "image": {
+    "reference": "chrislusf/seaweedfs:4.56",
+    "digest": "sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d",
+    "size_bytes": 1118420689
+  },
+  "topology": {
+    "masters": 3,
+    "volumes": 3,
+    "filers": 1,
+    "s3_gateways": 1,
+    "replication": "001"
+  },
+  "s3": {
+    "authenticated": {
+      "create_bucket": {
+        "status": 200
+      },
+      "put_object": {
+        "status": 200
+      },
+      "etag_present": true,
+      "head_object": {
+        "status": 200
+      },
+      "get_object": {
+        "status": 200
+      },
+      "byte_exact_roundtrip": true,
+      "list_objects_v2": {
+        "status": 200
+      },
+      "list_contains_key": true,
+      "presigned_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "delete_object": {
+        "status": 204
+      },
+      "create_versioning_bucket": {
+        "status": 200
+      },
+      "put_versioning": {
+        "status": 200
+      },
+      "versioning_put_first": {
+        "status": 200
+      },
+      "versioning_put_second": {
+        "status": 200
+      },
+      "version_ids": [
+        "670f57e5e3ca060a8bd69a476ccdd18f",
+        "670f57e5e356cc6d76d5148fd4889f60"
+      ],
+      "version_ids_distinct": true,
+      "multipart_complete": {
+        "status": 200
+      },
+      "create_assets_bucket": {
+        "status": 200
+      },
+      "put_public_asset": {
+        "status": 200
+      },
+      "put_public_asset_policy": {
+        "status": 204
+      }
+    },
+    "anonymous": {
+      "private_put": {
+        "status": 403,
+        "denied": true,
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/pb-private-tpyjhb/forbidden.bin</Resource><RequestId>18F0A818E25F493EF65A67A1</RequestId><Key>forbidden.bin</Key><BucketName>pb-private-tpyjhb</BucketName></Error>"
+      },
+      "private_get": {
+        "status": 403,
+        "denied": true,
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/pb-private-tpyjhb/private/basic.bin</Resource><RequestId>18F0A81A0EC030BBB2F45ECF</RequestId><Key>private/basic.bin</Key><BucketName>pb-private-tpyjhb</BucketName></Error>"
+      },
+      "public_asset_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "public_asset_list": {
+        "status": 403,
+        "denied": true,
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/pb-assets-tpyjhb</Resource><RequestId>18F0A81A2AFC33D72243C6D1</RequestId><BucketName>pb-assets-tpyjhb</BucketName></Error>"
+      }
+    }
+  },
+  "failover": {
+    "initial_leader": "master0:9333",
+    "leader_after_master_stop": "master1:9334",
+    "master_failover_ms": 538,
+    "put_after_master_failover": {
+      "status": 200,
+      "duration_ms": 15173
+    },
+    "get_after_master_failover": {
+      "status": 200,
+      "duration_ms": 8,
+      "byte_exact": true
+    },
+    "put_after_volume_stop": {
+      "status": 200,
+      "duration_ms": 209
+    },
+    "get_after_volume_stop": {
+      "status": 200,
+      "duration_ms": 6,
+      "byte_exact": true
+    },
+    "restarted_object_get": {
+      "status": 200
+    },
+    "restarted_object_byte_exact": true
+  },
+  "resources": {
+    "idle": {
+      "containers": [
+        {
+          "name": "pb-object-storage-probe-filer-1",
+          "cpu_percent": 0.53,
+          "memory_mib": 61.53,
+          "memory_usage": "61.53MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 20
+        },
+        {
+          "name": "pb-object-storage-probe-master0-1",
+          "cpu_percent": 4.36,
+          "memory_mib": 63.62,
+          "memory_usage": "63.62MiB / 15.34GiB",
+          "memory_percent": 0.41,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-master1-1",
+          "cpu_percent": 1.89,
+          "memory_mib": 61.97,
+          "memory_usage": "61.97MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-master2-1",
+          "cpu_percent": 1.79,
+          "memory_mib": 61.63,
+          "memory_usage": "61.63MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-s3-1",
+          "cpu_percent": 0.17,
+          "memory_mib": 62.61,
+          "memory_usage": "62.61MiB / 15.34GiB",
+          "memory_percent": 0.4,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-volume1-1",
+          "cpu_percent": 0.19,
+          "memory_mib": 60.18,
+          "memory_usage": "60.18MiB / 15.34GiB",
+          "memory_percent": 0.38,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-volume2-1",
+          "cpu_percent": 0.19,
+          "memory_mib": 61.38,
+          "memory_usage": "61.38MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-volume3-1",
+          "cpu_percent": 0.19,
+          "memory_mib": 61.89,
+          "memory_usage": "61.89MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 16
+        }
+      ],
+      "total_memory_mib": 494.81,
+      "total_cpu_percent": 9.31
+    },
+    "post_workload": {
+      "containers": [
+        {
+          "name": "pb-object-storage-probe-filer-1",
+          "cpu_percent": 0.7,
+          "memory_mib": 133.5,
+          "memory_usage": "133.5MiB / 15.34GiB",
+          "memory_percent": 0.85,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-master0-1",
+          "cpu_percent": 1.99,
+          "memory_mib": 61.13,
+          "memory_usage": "61.13MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 16
+        },
+        {
+          "name": "pb-object-storage-probe-master1-1",
+          "cpu_percent": 1.93,
+          "memory_mib": 61.16,
+          "memory_usage": "61.16MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-master2-1",
+          "cpu_percent": 4.68,
+          "memory_mib": 64.84,
+          "memory_usage": "64.84MiB / 15.34GiB",
+          "memory_percent": 0.41,
+          "pids": 16
+        },
+        {
+          "name": "pb-object-storage-probe-s3-1",
+          "cpu_percent": 0.49,
+          "memory_mib": 64.05,
+          "memory_usage": "64.05MiB / 15.34GiB",
+          "memory_percent": 0.41,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-volume1-1",
+          "cpu_percent": 0.19,
+          "memory_mib": 61.42,
+          "memory_usage": "61.42MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-volume2-1",
+          "cpu_percent": 0.18,
+          "memory_mib": 61.05,
+          "memory_usage": "61.05MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-volume3-1",
+          "cpu_percent": 0.22,
+          "memory_mib": 62.05,
+          "memory_usage": "62.05MiB / 15.34GiB",
+          "memory_percent": 0.4,
+          "pids": 17
+        }
+      ],
+      "total_memory_mib": 569.2,
+      "total_cpu_percent": 10.38
+    },
+    "disk": {
+      "measurements": [
+        {
+          "service": "master0",
+          "path": "/data",
+          "mib": 1
+        },
+        {
+          "service": "master1",
+          "path": "/data",
+          "mib": 1
+        },
+        {
+          "service": "master2",
+          "path": "/data",
+          "mib": 1
+        },
+        {
+          "service": "volume1",
+          "path": "/data",
+          "mib": 1
+        },
+        {
+          "service": "volume2",
+          "path": "/data",
+          "mib": 1
+        },
+        {
+          "service": "volume3",
+          "path": "/data",
+          "mib": 1
+        },
+        {
+          "service": "filer",
+          "path": "/data",
+          "mib": 1
+        }
+      ]
+    }
+  },
+  "comparative_baseline": [
+    {
+      "candidate": "SeaweedFS",
+      "license": "Apache-2.0",
+      "probe": "live HA probe in this report"
+    },
+    {
+      "candidate": "RustFS",
+      "license": "Apache-2.0",
+      "probe": "documental baseline: GA 2026-09, MNMD min 4 nodes, documented RAM requirements materially higher"
+    },
+    {
+      "candidate": "MinIO",
+      "license": "AGPL/commercial split",
+      "probe": "excluded for copyleft/default licensing fit"
+    },
+    {
+      "candidate": "Garage",
+      "license": "AGPLv3",
+      "probe": "excluded for copyleft/default licensing fit"
+    },
+    {
+      "candidate": "Ceph/Rook",
+      "license": "mixed open source",
+      "probe": "excluded for operational weight"
+    }
+  ],
+  "artifacts": {
+    "report_path": "ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-17-35-445Z.json"
+  },
+  "cleanup": {
+    "compose_down_attempted": true,
+    "compose_down_code": 0,
+    "compose_down_stderr": "Container pb-object-storage-probe-s3-1 Stopping \n Container pb-object-storage-probe-s3-1 Stopped \n Container pb-object-storage-probe-s3-1 Removing \n Container pb-object-storage-probe-s3-1 Removed \n Container pb-object-storage-probe-filer-1 Stopping \n Container pb-object-storage-probe-filer-1 Stopped \n Container pb-object-storage-probe-filer-1 Removing \n Container pb-object-storage-probe-filer-1 Removed \n Container pb-object-storage-probe-volume2-1 Stopping \n Container pb-object-storage-probe-volume3-1 Stopping \n Container pb-object-storage-probe-volume1-1 Stopping \n Container pb-object-storage-probe-volume1-1 Stopped \n Container pb-object-storage-probe-volume1-1 Removing \n Container pb-object-storage-probe-volume1-1 Removed \n Container pb-object-storage-probe-volume2-1 Stopped \n Container pb-object-storage-probe-volume2-1 Removing \n Container pb-object-storage-probe-volume2-1 Removed \n Container pb-object-storage-probe-volume3-1 Stopped \n Container pb-object-storage-probe-volume3-1 Rem"
+  }
+}

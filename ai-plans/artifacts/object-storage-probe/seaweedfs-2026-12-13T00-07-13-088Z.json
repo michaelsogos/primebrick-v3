@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "status": "red",
+  "generated_at": "2026-12-13T00:07:13.088Z",
+  "image": {
+    "reference": "chrislusf/seaweedfs:4.56",
+    "digest": "sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d",
+    "size_bytes": 1118420689
+  },
+  "topology": {
+    "masters": 3,
+    "volumes": 3,
+    "filers": 1,
+    "s3_gateways": 1,
+    "replication": "001"
+  },
+  "s3": {
+    "authenticated": {},
+    "anonymous": {}
+  },
+  "failover": {
+    "initial_leader": "master0:9333.19333"
+  },
+  "resources": {},
+  "comparative_baseline": [
+    {
+      "candidate": "SeaweedFS",
+      "license": "Apache-2.0",
+      "probe": "live HA probe in this report"
+    },
+    {
+      "candidate": "RustFS",
+      "license": "Apache-2.0",
+      "probe": "documental baseline: GA 2026-09, MNMD min 4 nodes, documented RAM requirements materially higher"
+    },
+    {
+      "candidate": "MinIO",
+      "license": "AGPL/commercial split",
+      "probe": "excluded for copyleft/default licensing fit"
+    },
+    {
+      "candidate": "Garage",
+      "license": "AGPLv3",
+      "probe": "excluded for copyleft/default licensing fit"
+    },
+    {
+      "candidate": "Ceph/Rook",
+      "license": "mixed open source",
+      "probe": "excluded for operational weight"
+    }
+  ],
+  "artifacts": {
+    "report_path": "ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-07-13-088Z.json"
+  },
+  "cleanup": {
+    "compose_down_attempted": true,
+    "compose_down_code": 0,
+    "compose_down_stderr": "Container pb-object-storage-probe-s3-1 Stopping \n Container pb-object-storage-probe-s3-1 Stopped \n Container pb-object-storage-probe-s3-1 Removing \n Container pb-object-storage-probe-s3-1 Removed \n Container pb-object-storage-probe-filer-1 Stopping \n Container pb-object-storage-probe-filer-1 Stopped \n Container pb-object-storage-probe-filer-1 Removing \n Container pb-object-storage-probe-filer-1 Removed \n Container pb-object-storage-probe-volume1-1 Stopping \n Container pb-object-storage-probe-volume2-1 Stopping \n Container pb-object-storage-probe-volume3-1 Stopping \n Container pb-object-storage-probe-volume1-1 Stopped \n Container pb-object-storage-probe-volume1-1 Removing \n Container pb-object-storage-probe-volume1-1 Removed \n Container pb-object-storage-probe-volume2-1 Stopped \n Container pb-object-storage-probe-volume2-1 Removing \n Container pb-object-storage-probe-volume2-1 Removed \n Container pb-object-storage-probe-volume3-1 Stopped \n Container pb-object-storage-probe-volume3-1 Rem"
+  },
+  "error": {
+    "message": "timeout waiting for S3 endpoint TCP response after 60000ms.",
+    "stack": "Error: timeout waiting for S3 endpoint TCP response after 60000ms.\n    at waitFor (file:///D:/git/primebrick/primebrick-workspace/scripts/object-storage-probe/run.mjs:62:9)\n    at async runObjectStorageProbe (file:///D:/git/primebrick/primebrick-workspace/scripts/object-storage-probe/run.mjs:250:5)\n    at async TestContext.<anonymous> (file:///D:/git/primebrick/primebrick-workspace/scripts/object-storage-probe.test.mjs:10:20)\n    at async Test.run (node:internal/test_runner/test:1125:7)\n    at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)"
+  }
+}

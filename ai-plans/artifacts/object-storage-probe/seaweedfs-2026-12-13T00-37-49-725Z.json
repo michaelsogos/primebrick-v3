@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "status": "red",
+  "generated_at": "2026-12-13T00:37:49.725Z",
+  "image": {
+    "reference": "chrislusf/seaweedfs:4.56",
+    "digest": "sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d",
+    "size_bytes": 1118420689
+  },
+  "topology": {
+    "masters": 3,
+    "volumes": 3,
+    "filers": 2,
+    "s3_gateways": 2,
+    "metadata_db": 1,
+    "replication": "001"
+  },
+  "s3": {
+    "authenticated": {
+      "create_bucket": {
+        "status": 200
+      },
+      "put_object": {
+        "status": 200
+      },
+      "etag_present": true,
+      "head_object": {
+        "status": 200
+      },
+      "get_object": {
+        "status": 200
+      },
+      "byte_exact_roundtrip": true,
+      "list_objects_v2": {
+        "status": 200
+      },
+      "list_contains_key": true,
+      "presigned_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "delete_object": {
+        "status": 204
+      },
+      "create_versioning_bucket": {
+        "status": 200
+      },
+      "put_versioning": {
+        "status": 200
+      },
+      "versioning_put_first": {
+        "status": 200
+      },
+      "versioning_put_second": {
+        "status": 200
+      },
+      "version_ids": [
+        "670f56cb574d07056e95eb87742cfa3e",
+        "670f56cb56af2370b0fbbcd988b57e16"
+      ],
+      "version_ids_distinct": true,
+      "multipart_complete": {
+        "status": 200
+      },
+      "create_assets_bucket": {
+        "status": 200
+      },
+      "put_public_asset": {
+        "status": 200
+      },
+      "put_public_asset_policy": {
+        "status": 204
+      }
+    },
+    "anonymous": {
+      "private_put": {
+        "status": 403,
+        "denied": true,
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/pb-private-tpykf1/forbidden.bin</Resource><RequestId>18F0A9348C46236E99F66692</RequestId><Key>forbidden.bin</Key><BucketName>pb-private-tpykf1</BucketName></Error>"
+      },
+      "private_get": {
+        "status": 403,
+        "denied": true,
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/pb-private-tpykf1/private/basic.bin</Resource><RequestId>18F0A9349A9C12A1A7A9BD22</RequestId><Key>private/basic.bin</Key><BucketName>pb-private-tpykf1</BucketName></Error>"
+      },
+      "public_asset_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "public_asset_list": {
+        "status": 403,
+        "denied": true,
+        "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/pb-assets-tpykf1</Resource><RequestId>18F0A934B94E071A3AF4A84A</RequestId><BucketName>pb-assets-tpykf1</BucketName></Error>"
+      }
+    }
+  },
+  "failover": {
+    "initial_leader": "master0:9333",
+    "leader_after_master_stop": "master2:9335",
+    "master_failover_ms": 264,
+    "put_after_master_failover": {
+      "status": 200,
+      "duration_ms": 15053
+    },
+    "get_after_master_failover": {
+      "status": 200,
+      "duration_ms": 6,
+      "byte_exact": true
+    },
+    "put_after_volume_stop": {
+      "status": 200,
+      "duration_ms": 209
+    },
+    "get_after_volume_stop": {
+      "status": 200,
+      "duration_ms": 6,
+      "byte_exact": true
+    },
+    "put_after_filer1_stop": {
+      "status": 200,
+      "duration_ms": 9,
+      "attempts": 1,
+      "attempt_detail": [
+        {
+          "status": 200,
+          "duration_ms": 9
+        }
+      ]
+    },
+    "get_after_filer1_stop": {
+      "status": 200,
+      "duration_ms": 5,
+      "byte_exact": true
+    }
+  },
+  "resources": {
+    "idle": {
+      "containers": [
+        {
+          "name": "pb-object-storage-probe-filer1-1",
+          "cpu_percent": 3.16,
+          "memory_mib": 61.21,
+          "memory_usage": "61.21MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-filer2-1",
+          "cpu_percent": 3.5,
+          "memory_mib": 61.02,
+          "memory_usage": "61.02MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-master0-1",
+          "cpu_percent": 4.1,
+          "memory_mib": 64.52,
+          "memory_usage": "64.52MiB / 15.34GiB",
+          "memory_percent": 0.41,
+          "pids": 19
+        },
+        {
+          "name": "pb-object-storage-probe-master1-1",
+          "cpu_percent": 1.64,
+          "memory_mib": 61.05,
+          "memory_usage": "61.05MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-master2-1",
+          "cpu_percent": 2.06,
+          "memory_mib": 61.69,
+          "memory_usage": "61.69MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-postgres-1",
+          "cpu_percent": 2.55,
+          "memory_mib": 44.06,
+          "memory_usage": "44.06MiB / 15.34GiB",
+          "memory_percent": 0.28,
+          "pids": 12
+        },
+        {
+          "name": "pb-object-storage-probe-s3a-1",
+          "cpu_percent": 0.19,
+          "memory_mib": 61.99,
+          "memory_usage": "61.99MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 17
+        },
+        {
+          "name": "pb-object-storage-probe-s3b-1",
+          "cpu_percent": 0.13,
+          "memory_mib": 62.11,
+          "memory_usage": "62.11MiB / 15.34GiB",
+          "memory_percent": 0.4,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-volume1-1",
+          "cpu_percent": 0.15,
+          "memory_mib": 61,
+          "memory_usage": "61MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 18
+        },
+        {
+          "name": "pb-object-storage-probe-volume2-1",
+          "cpu_percent": 0.17,
+          "memory_mib": 60.89,
+          "memory_usage": "60.89MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 16
+        },
+        {
+          "name": "pb-object-storage-probe-volume3-1",
+          "cpu_percent": 0.18,
+          "memory_mib": 60.49,
+          "memory_usage": "60.49MiB / 15.34GiB",
+          "memory_percent": 0.39,
+          "pids": 16
+        }
+      ],
+      "total_memory_mib": 660.03,
+      "total_cpu_percent": 17.83
+    }
+  },
+  "comparative_baseline": [
+    {
+      "candidate": "SeaweedFS",
+      "license": "Apache-2.0",
+      "probe": "live HA probe in this report"
+    },
+    {
+      "candidate": "RustFS",
+      "license": "Apache-2.0",
+      "probe": "documental baseline: GA 2026-09, MNMD min 4 nodes, documented RAM requirements materially higher"
+    },
+    {
+      "candidate": "MinIO",
+      "license": "AGPL/commercial split",
+      "probe": "excluded for copyleft/default licensing fit"
+    },
+    {
+      "candidate": "Garage",
+      "license": "AGPLv3",
+      "probe": "excluded for copyleft/default licensing fit"
+    },
+    {
+      "candidate": "Ceph/Rook",
+      "license": "mixed open source",
+      "probe": "excluded for operational weight"
+    }
+  ],
+  "artifacts": {
+    "report_path": "ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-37-49-725Z.json"
+  },
+  "cleanup": {
+    "compose_down_attempted": true,
+    "compose_down_code": 0,
+    "compose_down_stderr": "Container pb-object-storage-probe-s3b-1 Stopping \n Container pb-object-storage-probe-s3a-1 Stopping \n Container pb-object-storage-probe-s3a-1 Stopped \n Container pb-object-storage-probe-s3a-1 Removing \n Container pb-object-storage-probe-s3a-1 Removed \n Container pb-object-storage-probe-s3b-1 Stopped \n Container pb-object-storage-probe-s3b-1 Removing \n Container pb-object-storage-probe-s3b-1 Removed \n Container pb-object-storage-probe-filer1-1 Stopping \n Container pb-object-storage-probe-filer2-1 Stopping \n Container pb-object-storage-probe-filer2-1 Stopped \n Container pb-object-storage-probe-filer2-1 Removing \n Container pb-object-storage-probe-filer2-1 Removed \n Container pb-object-storage-probe-filer1-1 Stopped \n Container pb-object-storage-probe-filer1-1 Removing \n Container pb-object-storage-probe-filer1-1 Removed \n Container pb-object-storage-probe-volume3-1 Stopping \n Container pb-object-storage-probe-volume1-1 Stopping \n Container pb-object-storage-probe-volume2-1 Stopping \n Con"
+  },
+  "error": {
+    "message": "PUT did not recover within 45000ms; attempts=[{\"status\":500,\"duration_ms\":3998},{\"status\":500,\"duration_ms\":3866},{\"status\":500,\"duration_ms\":3854},{\"status\":500,\"duration_ms\":3856},{\"status\":500,\"duration_ms\":3044},{\"status\":500,\"duration_ms\":3956},{\"status\":500,\"duration_ms\":3860},{\"status\":500,\"duration_ms\":3860},{\"status\":500,\"duration_ms\":3837},{\"status\":500,\"duration_ms\":3856}]",
+    "stack": "Error: PUT did not recover within 45000ms; attempts=[{\"status\":500,\"duration_ms\":3998},{\"status\":500,\"duration_ms\":3866},{\"status\":500,\"duration_ms\":3854},{\"status\":500,\"duration_ms\":3856},{\"status\":500,\"duration_ms\":3044},{\"status\":500,\"duration_ms\":3956},{\"status\":500,\"duration_ms\":3860},{\"status\":500,\"duration_ms\":3860},{\"status\":500,\"duration_ms\":3837},{\"status\":500,\"duration_ms\":3856}]\n    at putWithRecoveryProbe (file:///D:/git/primebrick/primebrick-workspace/scripts/object-storage-probe/run.mjs:229:9)\n    at async runObjectStorageProbe (file:///D:/git/primebrick/primebrick-workspace/scripts/object-storage-probe/run.mjs:451:29)\n    at async TestContext.<anonymous> (file:///D:/git/primebrick/primebrick-workspace/scripts/object-storage-probe.test.mjs:10:20)\n    at async Test.run (node:internal/test_runner/test:1125:7)\n    at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)"
+  }
+}
