@@ -213,6 +213,18 @@ Probe `test-results/probe/probe.mjs` (forge mirror expired + goto protected, con
 
 **APERTO aggiornato**: D4 (verifica auth-subject specs passkey/mfa logout API-level), D6 (guard statico), bucket B (preview-lane, attesa solo cleanup cerebellum), item 1b (legacy launcher debt, decisione plan dedicato). Test 6 + D5 chiusi oggi.
 
+### TOC bucket B — validazione preview-lane IN CORSO (2026-12-13 ~16:15 UTC)
+
+Direttiva utente: "verifica bene empiricamente Bucket B". Esecuzione da restart brief, zero discovery:
+
+| step | evidenza |
+|---|---|
+| precondizione standards | **VERIFICATA EMPIRICAMENTE ORA** (mai fidarsi del ledger altrui): `check-standards: clean [profile=fe]` — zero violazioni attive, 31 suppressed baseline dichiarata pre-esistente. Cerebellum ha davvero chiuso le 6 bench (loro row 21 ✅) |
+| baseline Redis (item 5) | 2 keys pre-batch: `ip:auth-public:GET translations/public` + il tracker penalty archeologico — catturata in temp/redis-before.txt |
+| RED della validazione (predizione falsificabile, da brief) | i 5 white-page del batch dev-HMR 22:45 del 12-12 SPARISCONO in preview; zero fallimenti test-content. **Qualunque fallimento in preview = difetto reale, non lane-noise** |
+| batch scope | jobs-pages.spec.ts (batch grosso originale) + entity-events-choreography + run-as-editorial (le due spec flake riclassificate) — preview porta 4173 |
+
+
 ### Trappole nuove ledgerate (non rifare)
 
 - **MAI `TEST_WORKER_INDEX` come chiave risorse per-slot** — è per-processo, non per-slot. Chiave stabile = `TEST_PARALLEL_INDEX`.
