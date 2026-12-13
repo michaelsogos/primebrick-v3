@@ -17,7 +17,7 @@
 
 ### APERTO — prossima sessione parte da qui (in ordine)
 
-1. ~~Triage 6 failure test-content batch run 3~~ ✅ **TIC fatto (2026-12-12)** — classificazione forense ledgerata sotto: nessun failure è del refactor auth. **Bucket A re-homed → `fix-jobs-pages-batch-failures.md`** (321 product bug testid duplication, 362 spec contract update, 1198 orphan-row decision). **Restano qui bucket B/C**: entity-events context-closed + run-as-editorial reason-hint (flake da carico — legate a item 2 cold-compile) e jobs-pages:916 app-launcher (repro live a finestra libera, sospetto nav-virtual-groups).
+1. ~~Triage 6 failure test-content batch run 3~~ ✅ **TIC fatto (2026-12-12)** — classificazione forense ledgerata sotto: nessun failure è del refactor auth. **Bucket A re-homed → `fix-jobs-pages-batch-failures.md`** (321 product bug testid duplication, 362 spec contract update, 1198 orphan-row decision). **Restano qui bucket B/C**: entity-events context-closed + run-as-editorial reason-hint (flake da lane-violation, da falsare in preview) e jobs-pages:916 app-launcher (**TIC bucket C chiuso 2026-12-13 — spec stale da `data-module-id` ritirato; decisione scope C-min vs C-full sotto**).
 2. ~~Falso-negativo validation: vite cold-compile~~ ✅ **RISOLTO 2026-12-13 — il framing era sbagliato, la soluzione esisteva ratificata dal 3 dicembre**. Riverifica empirica completa: (a) warmup già misurato INEFFICACE — `vite.config.ts` comment verbatim: batch outcome identico con/senza, la contesa residua è la pipeline single-threaded di vite dev sotto client concorrenti, non il cold transform; (b) la dottrina lane `primebrick-fe-v3/docs/ai/e2e-environments.md` (ratificata utente 2025-12-03) misura: batch pesanti in dev-HMR saturano deterministicamente a workers=4 (10-11/20 fallimenti, nessuna mitigazione li muove — narrow imports/warmup/prebundling tutti falliti), gli STESSI batch in vite preview passano 18/20 in 1.1 minuti; (c) i white-page del batch 22:45 del 12-12 erano saturazione dev-HMR prevista, non cold-compile né BE respawn. **Root cause reale: mancata adozione della lane doctrine** — questo piano non menzionava mai preview/test-stack. La preview lane copre i bisogni auth per costruzione: preview.proxy raggiunge il BE dev-stack (vite.config.ts:17-25), PLAYWRIGHT_BASE_URL commutabile (playwright.config.ts:54, global.setup.ts:36), login/rate-limit invariati. Regola operativa binding d ora in poi: loop TOC narrow in dev-HMR (max ~10 test, workers=1) — verifica massiva SOLO in preview lane via `test-stack.mjs start --build`.
 3. **D5** logout spec → fresh-login path; **D6** guard statico ban `login-submit-button` fuori dalle 5 auth spec + helpers, wired in `pnpm check`.
 4. **Discrepanze doc da proporre** (già ledgerate sotto — testo da proporre, non scrivere unilateralmente).
@@ -59,13 +59,72 @@ Nessun failure è causato dal refactor auth — il refactor è **scagionato**. T
 | jobs-pages:321 strict-mode `entity-form-field-run_as` ×2 | **product regression reale** da FE `3600edb2` (Dec 10) — pre-esistente al refactor | wrapper `EntityFormSurface.svelte:838` + controllo badge `FormFieldDispatcher.svelte:1375` portano lo stesso testid; `run_as` è l'unico badge tra i 7 campi; spec editorial immune perché usa locator concatenati (combobox interno risolve 1 solo elemento) | rinominare testid controllo in `entity-form-control-${key}` — la eye-CTA deriva `{testid}-toggle-disabled` (combo-select.svelte:1127) e lo spec editorial matcha per suffisso, quindi zero rotture; RED già esistente = jobs-pages:321 stessa |
 | jobs-pages:362 deep-equality meta contract | **spec stale** — vocabolario error_code cresciuto 9→14 intenzionalmente in us-v3 `1b47ce0` (Dec 8, failure-budget/FLE era) | statico: `job.meta.ts` ha 14 codici (5 extra: AUTH_USER_CONTEXT_MISSING + 4 MESSAGE_*), la spec pinna i 9 di `b9263995` (Nov 17); job-handler pid 64692 (Dec 9 22:31) più nuovo del file → serve meta corrente | aggiornare il set atteso nella spec a 14 — i codici nuovi sono deliberati (piano FLE); richiede ratifica utente perché è un contract-update |
 | jobs-pages:1198 orphan-row | **spec premise uccisa deliberatamente** dalla dottrina row 19 (us-v3 `2be2f5d`, Dec 9) | DB probe live: trigger fixture `e2e-gate-1793665359607` esiste soft-deleted ma `schedule_uuid null` — tutte le righe orphan hard-deleted dal reconcile (`deadUuidsAmong` = soft-deleted-or-missing, drop incondizionato any-status, boot + ogni 300s) | il contratto "identity sopravvive" resta valido per job_run (audit) ma NON per schedule operativi — droppare o invertire il test (pinnare la nuova dottrina: dead-owner rows non servite). Decisione utente |
-| jobs-pages:916 app-launcher | **indeterminato — serve repro live** | launcher deriva module home via `defaultVisibleLeaf` sul cascade tree (`SidebarAppLauncher.svelte:353-377`); nav-virtual-groups è sospetto ma non provato; possibile anche load-flake | repro live a finestra libera |
+| jobs-pages:916 app-launcher | **spec stale confermata — bucket C eseguibile** | repro live fresca 2026-12-13: fallisce in attesa di `[data-module-id='job']`; l'error-context mostra invece `Process Management` + CTA `Go to` già visibile come owner-folder nel root System. Il meccanismo non è load-flake né annidamento ulteriore: `data-module-id` è stato ritirato deliberatamente da FE `572043f0` quando la cascade ricorsiva ha sostituito la tripla colonna fissa; le row correnti portano `data-node-id` (`SidebarAppLauncher.svelte:733-735`) | C-min: aggiornare la spec 916 al contratto end-user ricorsivo (`data-node-id='job'` + `launcher-cta`) — decisione aperta sul debito legacy più largo sotto |
 | entity-events keyboard.press context-closed | **flake da lane-violation — riclassificato 2026-12-13** | non cold-compile: saturazione single-threaded vite-dev sotto batch massivo in dev-HMR (dottrina e2e-environments.md misurata 12-03); verde narrow, fallisce solo in batch dev-HMR | nessun fix prodotto/spec — validazione massiva in preview lane (item 2) |
 | run-as-editorial reason-hint | **flake da lane-violation — riclassificato 2026-12-13** | passata run 2 + standalone 5/5; translations e reason wiring esistono | come sopra — preview lane |
 
 **Correzione metodologica ledgerata**: il piano suggeriva "git stash test" per pre-esistenza — la doc e2e-browser-session.md:173-186 lo vieta (Vite serve il working tree). La classificazione pre-esistente/regressione è stata fatta per git archaeology + evidence statiche, non stash.
 
 **Decisioni utente pendenti prima di TOC**: (D-321) approvare direzione fix testid controllo; (D-362) ratificare contract-update error enum 9→14; (D-1198) droppare vs invertire il test orphan; (916) repro live quando user-locked libera il login path.
+
+### DOC RECEIPTS — re-analisi bucket C / jobs-pages:916 (2026-12-13, pre-azione)
+
+| doc:line | cosa dice | applicazione in questa re-analisi |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:9-15` | il workflow va riletto a ogni turno che analizza/pianifica/codifica | questa re-analisi riparte da letture fresche; la memoria della sessione precedente è solo ipotesi da falsare |
+| `primebrick-fe-v3/docs/ai/workflow.md:35-64` | doc prima, codice secondo; il codice è prova, mai fonte primaria del contratto | il contratto launcher/nav viene letto in `docs/dev-guide` prima di ispezionare `SidebarAppLauncher` |
+| `primebrick-fe-v3/docs/ai/workflow.md:102-149` | TIC empirico: ogni domanda verificabile va verificata subito; TOC è trascrizione; ogni fine è E2E/prova end-user | stabilità nav, attributi DOM, locator 916 e churn git vengono verificati ora; nessuna implementazione in questo turno di analisi |
+| `primebrick-fe-v3/docs/ai/workflow.md:153-176` | le verifiche comportamentali sono spec persistenti, mai probe usa-e-getta; pre-read E2E obbligatorio | la riprova di 916 usa la spec persistente esistente, non script temporanei |
+| `primebrick-fe-v3/docs/ai/e2e-environments.md:7-27` | dev-HMR solo loop narrow max ~10 test/workers=1; massivo solo preview | un eventuale rerun di 916 è single-test in dev-HMR; la validazione batch resta alla preview lane |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:163-171` | E2E headed, spec persistenti, mai modificare produzione per far passare il test | la re-analisi non tocca produzione; se la spec è stale si aggiorna la spec nel TOC autorizzato |
+| `primebrick-fe-v3/docs/ai/e2e-browser-session.md:173-186` | cold-run/stash-bisecting confondono evidenza | niente stash/re-checkout: stabilità e failure mechanism si provano con git log, DOM contract e rerun controllato |
+| `primebrick-fe-v3/docs/ai/e2e-testid-convention.md:11-22` | i testid sono brittle-on-purpose: un locator che fallisce segnala refactor strutturale/UX | il fallimento del locator 916 va trattato come segnale di contratto cambiato, non soppresso con locator cosmici |
+| `primebrick-fe-v3/docs/ai/e2e-testid-convention.md:46-58` | non rimuovere testid senza aggiornare le spec; locator primario `getByTestId` | la direzione è aggiornare la spec al nuovo contratto, non reintrodurre attributi legacy solo per compatibilità |
+| `primebrick-fe-v3/docs/ai/e2e-test-users.md:24-42` | test auth solo actor effimeri, mai dev admin | qualunque rerun live resta dentro `loginAsTestAdmin` e gli actor per-worker |
+| `primebrick-fe-v3/docs/dev-guide/app-shell.mdx:134-144` | il launcher è cascade ricorsiva: gruppi/virtual groups discendono, foglie navigano, CTA goto sui gruppi | questo è il contratto end-user contro cui va riscritta la spec 916 |
+| `primebrick-fe-v3/docs/dev-guide/app-shell.mdx:162-168` | System compone owner-folder per modulo + un solo folder Impostazioni Globali | la forma attesa non è modulo flat ma owner-folder nel root System |
+| `primebrick-fe-v3/docs/dev-guide/components/sidebar-app-launcher.mdx:10-25` | non esistono colonne fisse modules/pages; ogni colonna è children-slice della selezione precedente | la spec non può assumere semanticamente la vecchia colonna “module” flat |
+| `primebrick-fe-v3/docs/dev-guide/components/sidebar-app-launcher.mdx:27-40` | click gruppo discende; foglie navigano; ogni gruppo ha goto CTA al default leaf visibile | per raggiungere job home la spec deve cliccare la CTA dell'owner-folder/gruppo, non cercare una foglia modulo |
+| `primebrick-fe-v3/docs/gitflow.md:34-50` | audit gitflow a session start/prima di operazioni; anomalie branch STOP | audit già eseguito su workspace+FE: branch unico legale, dirty foreign presenti e mai da toccare |
+| `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:102-112` | task table/ledger aggiornati ogni sessione; commit plan changes | questa re-analisi viene ledgerata nel piano prima della chiusura |
+
+### TIC re-analisi bucket C — verdetto empirico completo (2026-12-13 01:36-01:40)
+
+**Scope del turno**: analisi/read-only + rerun della spec persistente. Zero edit prodotto/spec. La richiesta era re-analizzare e riallineare, non ancora TOC.
+
+| domanda | evidenza empirica fresca | verdetto |
+|---|---|---|
+| 916 è ancora RED? | comando eseguito in dev-HMR narrow: `npx playwright test src/e2e/jobs-pages.spec.ts --project=chromium --workers=1 -g "is reachable through the app launcher" --reporter=line`; risultato **1 failed**, timeout mentre attende `[data-module-id='job']` (`jobs-pages.spec.ts:939-942`) | **RED fresco confermato** |
+| il prodotto è rotto? | l'artifact `test-results/jobs-pages--system-job-pag-f6088-p-launcher-job-module-home--chromium/error-context.md` mostra il launcher aperto: root `System` selezionato e, nella colonna Module, `Process Management Go to` con button `Go to`; screenshot allegato identico | **no**: il risultato end-user richiesto è già presente; è la spec che cerca un attributo morto |
+| qual è il meccanismo esatto? | `SidebarAppLauncher.svelte:724-735` renderizza ogni nodo ricorsivo con `data-node-id={node.id}`; `data-module-id` non esiste più nel componente. `572043f0` (2026-12-05 23:12, "recursive launcher cascade checkpoint") ha sostituito deliberatamente la tripla colonna fissa root/module/page con cascade ricorsiva | **spec stale da refactor intenzionale**, non flake e non regressione prodotto |
+| il job è annidato sotto un altro virtual group? | no: `projectRootForests` avvolge i moduli `part_of:'system'` in owner-folder al livello 2 (`nav-projection.ts:68-89`); l'error-context mostra `Process Management` direttamente nella prima children-column di System | la formulazione precedente "figlio diretto/anatomia pre-virtual" era imprecisa: il problema primario è **attributo/locator legacy**, non profondità extra |
+| la nav è stabile? | FE unit: `nav-projection.test.ts` + `modules-shell.test.ts` **33/33 pass** in sessione; BE unit: `module-discovery.service.test.ts` **34/34 pass** in sessione; BE test pinna recursive virtual groups/access regression (`module-discovery.service.test.ts:579-645,647-772`). Git: ultimo commit launcher `ce30cd9e` 2026-12-11 17:14 (fix `/`, non anatomia); ultima anatomia launcher `0c012c7b`/`8828fe99` 2026-12-08; zero commit nav/launcher nelle ultime 20h; zero dirty file nav | **stabile e protetta da test**; churn parallelo presente solo fuori nav (bench/i18n fallback) |
+| la destinazione attesa resta `job_triggers`? | `primebrick-us-v3/job-handler/src/nav-declaration.ts:61-64`: `triggers` è `default:true`, `schedules` e `runs` seguono; launcher CTA gruppo → default visible descendant (`SidebarAppLauncher.svelte:353-359,761-772`) | **sì**, `/system/job/job_triggers` resta il modulo-home atteso |
+
+### SPEC RED definitiva bucket C-min — end-user, prima dell'implementazione
+
+Comportamento end-user da codificare nella spec persistente esistente `jobs-pages.spec.ts` (nessuna nuova spec):
+
+1. utente autenticato parte da `/system/settings/profile`;
+2. apre l'app launcher e seleziona il root **System**;
+3. nella prima children-column vede l'owner-folder del modulo job (label localizzata "Process Management"/"Gestione Processi") con CTA `Go to`;
+4. attiva la CTA dell'owner-folder job;
+5. arriva su `/system/job/job_triggers` e vede la tabella.
+
+Locator consentiti dal contratto attuale: root via `data-app-root='system'`; owner-folder via `data-node-id='job'` dentro `app-launcher-modules`; CTA via `data-testid='launcher-cta'`; mai visible-text come locator primario. RED già eseguito sopra. Implementazione prevista: update della sola spec/commento, nessuna modifica prodotto.
+
+### Debito legacy scoperto dalla census — decisione utente richiesta
+
+Il problema non è isolato a 916. `data-module-id` sopravvive in:
+- `access-filtering.spec.ts:106,110,117` — reveal-switch launcher test: stessa classe di staleness, probabilmente RED se eseguito;
+- `module-ownership.spec.ts:140-145` helper + `:600,609` multi-root test;
+- `module-ownership.spec.ts` pinna anche la vecchia colonna fissa Pages (`LAUNCHER_PAGES`) e l'esperimento multi-root, mentre la dottrina corrente è recursive cascade + exactly-one-prefix. Quindi non è una sostituzione meccanica: va riprogettato/diviso, non "fixato" con sed.
+
+**Opzioni**:
+- **C-min (raccomandato per chiudere il batch residuo)**: aggiornare solo jobs-pages:916 ora; re-homing del debito legacy in row/plan separato.
+- **C-full**: includere subito access-filtering + module-ownership; scope più largo, richiede design della loro nuova matrice end-user e non è un edit meccanico.
+
+**Ordine master invariato salvo riprioritizzazione utente**: prima validazione preview-lane del batch (bucket B), poi esecuzione TOC di bucket C. La presente re-analisi ha solo rimosso l'incognita: bucket C-min è pronto ed eseguibile.
 
 ### Trappole nuove ledgerate (non rifare)
 
