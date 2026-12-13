@@ -41,6 +41,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-us-v3/docs/ai/file-operations.md:14-30` | verificare file/esistenza/contenuto empiricamente, mai fidarsi dei file aperti nell'editor | stato repo/piano verificato da filesystem e git, non da IDE metadata |
 | `primebrick-us-v3/docs/ai/temp-files.md:9-29` | file temporanei solo in `D:\git\primebrick\temp\` e cleanup immediato; artefatti persistenti mai camuffati da temp | il test/probe persistente va nel workspace repo; output runtime/volume Docker in temp e cleanup governato |
 | user decision 2026-12-13 | "prima A e poi segnati nel piano che dobbiamo chiudere per fare B" | A = questa TIC object-storage; B = lane USER_LOCKED/E2E consumer. Il piano deve rendere esplicita la dipendenza prima di riprendere B |
+| user decision 2026-12-14 | "l'antivirus lo affrontiamo ora" + "i microservizi di dominio applicativo" | scan engine NON è un microservizio applicativo: è plumbing dello storage plane; orchestrazione nel US storage, engine mai integrato nel container SeaweedFS always-on (violerebbe la promessa costi) |
+| user decision 2026-12-14 | service tiering in piano dedicato | direzione tiering sempre-on/on-demand vive in `arch-service-tiering.md`; qui resta solo il vincolo: US storage stateless e boot-fast per essere tier-1 compatibile |
+| ClamAV official docker docs `https://docs.clamav.net/manual/Installing/Docker.html` | RAM minima 3 GiB, preferita 4 GiB; 1.2 GiB+ solo per caricare le signature; fino a 2.4 GiB transient durante concurrent reload; `ConcurrentDatabaseReload no` riduce il picco ma blocca le scansioni durante reload | numeri ufficiali del vendor: il costo always-on di ClamAV è misurato, non stimato |
+| `https://github.com/Cisco-Talos/clamav/issues/1638` | idle RSS reale ~1.65 GiB confermato "expected" dal maintainer; signature retirement in corso può ridurre "somewhat", mai drasticamente | il footprint è strutturale (pattern matching veloce richiede signature in RAM), non un bug |
+| `https://bazaar.abuse.ch` + export `https://bazaar.abuse.ch/export/txt/sha256/full/` | feed SHA256 malware gratuiti (full ~1M+ righe); API con Auth-Key gratuita; fair-use | layer hash-reputation quasi gratis: sha256 è già computato per integrità nel design metadata |
+| `https://www.exav.org` + crates.io exav 0.0.3 | engine Rust MIT che carica i database ClamAV e parla protocollo clamd + ICAP; bounded memory; MAI silent-clean | candidato futuro ma beta 0.0.x, un maintainer, gap di detection documentati — NON v1, watch list |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -52,6 +58,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-13 00:32 UTC | strengthened live probe v2: PostgreSQL metadata + 2 filer + 2 S3 gateway standalone | ❌ RED — evidenza negativa reale | `ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-32-30-036Z.json`: master/volume failover ok, ma dopo restart di `filer1` e stop di `filer2` il gateway standalone non recuperò entro 45 s (HTTP 500). Log: `all filers failed ... lookup filer2 ... no such host`; discovery/circuit breaker restava instradato sul filer morto | non indebolire la spec; testare shape embedded filer+S3 e routing esterno |
 | 2026-12-13 00:43 UTC | final live probe v3 `node --test scripts/object-storage-probe.test.mjs` | ✅ GREEN in sessione | `ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-43-10-491Z.json`; Node test pass 1/1, exit 0. Shape: 3 master Raft + 3 volume + PostgreSQL metadata + 2 coppie filer/S3 embedded = 9 container. Cleanup `compose down -v` exit 0 | aggiornare evidenza/pagella, task table, commit/push selettivo |
 | 2026-12-13 02:08 UTC | shape-A probe `node --test scripts/object-storage-probe.test-shape-a.mjs` | ✅ GREEN in sessione dopo 3 RED diagnostici onesti | `shape-a-2026-12-13T02-08-46-282Z.json`; pass 1/1. **1 solo container seaweedfs all-in-one = 74.34 MiB** (+ postgres 29.5 che in piattaforma esiste già). boot-to-writable 10.1s, crash recovery 16.3s byte-exact. Object Lock verificato in semantica AWS-esatta: delete marker 204, delete versionId **403 AccessDenied**, GET versionId byte-exact. RED precedenti ledgerati: (1) readiness HTTP superficiale vs write-readiness reale + bug 409 mio; (2) volume exhaustion — ogni bucket consuma volumi dedicati per collection, lab max=8 insufficiente; (3) growth policy default batch 7 volumi su nodi distinti impossibile su 1 volume server → env `WEED_MASTER_VOLUME_GROWTH_COPY_1=1/COPY_2=2/COPY_OTHER=1` richieste (fatto operativo vincolante per il deploy reale) | chiudere T1.b nel task table, commit+push |
+| 2026-12-14 | TIC antivirus — web research evidence-based (ClamAV docs ufficiali, issue tracker, abuse.ch, exav, pattern industria) | ✅ evidence documentale chiusa | numeri e fonti nella sezione T1.d sotto: ClamAV 3-4 GiB ufficiali, idle reale ~1.65 GiB, layered scanning cheap-first è il pattern industria, feed SHA256 abuse.ch gratuiti, exav interessante ma beta — nessuna alternativa lightweight seria a ClamAV esiste oggi per signature-scanning completo | utente decide la shape scan v1 (Q-scan-1/2/3) poi T3 design |
 
 > Restart brief in cima: una sessione vergine legge SOLO la prima sezione.
 > Piano nato 2026-12-13 da decisione utente nella sessione user-locked-email (D-LOGO).
@@ -250,13 +257,55 @@ Shape B (2-3× weed server clusterizzati) NON è ancora provata empiricamente: p
 ### Esito T1.b — GREEN `shape-a-2026-12-13T02-08-46-282Z.json`
 Boot-to-writable cold start **10.1s**; crash-recovery (kill+restart) **16.3s** con persistence byte-exact; footprint container all-in-one **74 MiB** (+ postgres 29 MiB, già esistente in piattaforma) vs ~530 MiB della topologia 9-container. Object Lock verificato in semantica AWS-esatta: plain DELETE = solo marker 204, DELETE versionato **403 AccessDenied**, GET versionato byte-exact dopo il marker. Multipart/versioning/public-asset/anonymous-denial tutti verdi. Lezioni diagnostiche ledgered: (1) ogni bucket consuma volumi dedicati per collection — capacity planning; (2) growth policy default crea 7 volumi su nodi distinti, con 1 data node servono `WEED_MASTER_VOLUME_GROWTH_COPY_*`; (3) readiness = write-reale, mai HTTP 403; (4) Object Lock NON protegge dal delete marker, protegge la versione — il microservizio storage deve progettare la retention su questa semantica.
 
+## TIC T1.d — Virus scan: evidenza e pagella engine (2026-12-14)
+
+### Verdetto della ricerca in una frase
+**Non esiste oggi un engine open-source serio e leggero alternativo a ClamAV per il signature-scanning completo** — la leggerezza non si trova in un engine diverso, si costruisce in un'architettura a strati dove l'engine pesante è l'ultima linea e (quasi) tutto il resto è gratis.
+
+### Evidenza sui costi di ClamAV (fonti ufficiali, non stime)
+- Documentazione Docker ufficiale: **minimo 3 GiB, preferiti 4 GiB** di RAM. `clamd` usa **1.2 GiB+ solo per caricare le signature**; durante il reload giornaliero del database arriva a **2.4 GiB transient** (costruisce il nuovo engine prima di scaricare il vecchio). `ConcurrentDatabaseReload no` dimezza il picco ma blocca le scansioni durante il reload.
+- Issue tracker: idle RSS reale ~**1.65 GiB** confermato dal maintainer come "expected"; il retirement di vecchie signature (iniziato dic 2025) ridurrà "somewhat", mai drasticamente — il costo è **strutturale** (pattern matching veloce = signature in RAM), non un difetto.
+- Conseguenza diretta per la promessa costi: ClamAV always-on costa più di tutto il resto dello storage plane messo insieme (SeaweedFS 74 MiB vs clamd 1650+ MiB). **Integrarlo nel container SeaweedFS — proposta scartata in chat — è il massimo costo possibile**, perché salda l'unico componente effimero al componente che non può mai spegnersi.
+- Caveat onesto: il cold start di clamd include il caricamento delle signature (tempo non misurato qui — domanda empirica aperta per l'implementazione). Se è nell'ordine dei minuti, l'effimero puro è incompatibile con lag brevi: la forma realistica del pesante è **compose profile opt-in** (Tier 0 del piano tiering), non wake-on-demand.
+
+### Evidenza sul pattern industria: scanning a strati, cheap-first
+Prodotti e progetti seri convergono tutti sulla stessa pipeline (Rayzcan, FileFender, MaliceNX — survey 2026-12-14):
+1. **hash reputation** — SHA256 vs blocklist note (MalwareBazaar/abuse.ch pubblica export SHA256 gratuiti: full ~1M+ righe, lookup puntuale nell'ordine dei microsecondi in sqlite): detection **durissima** quando colpisce, costo quasi zero;
+2. **validazione strutturale** — magic-byte/MIME reale vs estensione dichiarata, size limit, policy per tipo;
+3. solo alla fine **l'engine signature pesante** (ClamAV o equivalente);
+4. opzionalmente YARA rules, structural analysis documenti, CDR.
+
+Fatto architetturale chiave per noi: **sha256 è già computato nel design metadata per integrità/dedup** — il layer 1 costa una lookup su una lista locale, zero RAM aggiuntiva, zero container. Il layer 2 è codice puro. Entrambi vivono dentro lo US storage, non in container nuovi.
+
+### Pagella engine
+| engine | licenza | footprint | maturità | verdetto TIC |
+|---|---|---|---|---|
+| ClamAV (clamd) | GPL engine + GPL signature DB — deploy come processo separato via socket (aggregate standard: mail gateway, Nextcloud), mai linked | 3-4 GiB ufficiali, idle ~1.65 GiB | due decenni di produzione, Cisco/Talos | **engine pesante di riferimento v1 — come compose profile opzionale**, mai default always-on |
+| exav | MIT | bounded-memory design; parla protocollo clamd+ICAP e carica gli stessi database ClamAV | beta 0.0.3, un maintainer, gap di detection documentati | **watch list** — se matura, drop-in replacement via stesso protocollo; mai v1 |
+| YARA(-X) | BSD | leggero, ma è un rules engine: richiede ruleset curati, non è un AV con signature pronte | maturo come engine, immaturo come "antivirus" | opzione avanzata futura per regole custom, non sostituto |
+| hash-reputation (abuse.ch) | feed gratuito fair-use | ~zero (lista locale in PG/sqlite) | feed community attivo | **layer sempre-on v1, dentro lo US** — caveat: installazioni offline degradano graceful (scan parziale dichiarato) |
+| cloud scan API (VirusTotal ecc.) | commerciale | zero locale | maturo | **escluso per default**: i bytes escono dal perimetro — viola la dottrina self-hosted; possibile adapter futuro opt-in esplicito |
+
+### Architettura scan proposta (da ratificare — vedi domande sotto)
+- **Orchestrazione dentro lo US storage** (dominio: lifecycle dell'oggetto): stati scan `pending/clean/infected/error` nei metadata PG; nessun microservizio nuovo — ratificato in chat che lo scan non è un dominio applicativo.
+- **Layer cheap sempre attivi nello US** (zero container aggiuntivi): hash-reputation vs blocklist locale + validazione strutturale MIME/magic-byte/extension/size.
+- **Layer pesante come profile opzionale**: client protocollo `clamd` nello US → engine container pluggable (ClamAV oggi, exav se matura). Scan abilitato = installazione opt-in che accetta i 3-4 GiB.
+- **EICAR test file** come vettore standard di verifica pipeline in ogni spec E2E futura.
+- Vincolo tiering: lo US resta stateless e boot-fast (tier-1 compatibile, `arch-service-tiering.md`).
+
+### Domande aperte per l'utente (mai indovinate)
+1. **Q-scan-1 — shape v1**: (a) cheap layers sempre + heavy profile opzionale per installazione [raccomandazione agente — rispetta la direttiva "scan in v1" e la promessa costi]; (b) heavy incluso sempre (costo 3-4 GiB per tutti); (c) solo cheap in v1, heavy rimandato.
+2. **Q-scan-2 — serving policy file `pending`**: il download privato di un file non ancora scansionato è (a) bloccato fino a `clean` [massima sicurezza, latenza percepita], (b) consentito con flag, (c) policy per bucket/tipo? E la pubblicazione immutable asset: proposta agente = vietata finché non `clean`, sempre.
+3. **Q-scan-3 — threat intelligence egress**: il refresh del feed abuse.ch implica una chiamata HTTPS in uscita giornaliera (solo download lista hash, mai bytes dei clienti). Accettabile come default disattivabile? Installazioni air-gapped degradano a scan strutturale + engine locale.
+
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC — probe empirico SeaweedFS (resource profile, clustering/Raft/HA, S3 compat, Docker fit) + confronto alternative | ✅ done | 2026-12-13 | GREEN `seaweedfs-2026-12-13T00-43-10-491Z.json`; shape validata: embedded filer+S3 pairs dietro routing esterno; standalone gateway multi-filer RED e documentato |
 | 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ✅ done | 2026-12-13 | SeaweedFS sì; shape A default (1 container) + B profilo HA (da validare T1.c); US dedicato; FE scope b admin page; versioning+retention+scan in v1 — scan = pipeline applicativa, mai capability S3 |
-| 3 | Design contratto Primebrick Storage + metadata schema PG + RBAC model | ⏳ not done | — | |
+| 2.b | TIC virus scan engine (affrontata 2026-12-14 per direttiva utente) | ✅ evidence done | 2026-12-14 | pagella in T1.d: nessuna alternativa lightweight seria a ClamAV; architettura a strati cheap-first; heavy = compose profile opzionale. **Restano Q-scan-1/2/3 all'utente** |
+| 3 | Design contratto Primebrick Storage + metadata schema PG + RBAC model | ⏳ not done | — | include scan states dopo ratifica Q-scan-* |
 | 4 | Implementazione v1 (slices con wrapper) | ⏳ not done | — | |
 | 5 | Docs: dev-guide esempi S3 + user-guide interfaccia + astro capabilities | ⏳ not done | — | direttiva utente esplicita |
 | 6 | D-LOGO email assets sul nuovo plane → sbloccare lane user-locked | ⏳ not done | — | assets.primebrick.dev o equivalente |
