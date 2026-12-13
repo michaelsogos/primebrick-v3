@@ -161,10 +161,33 @@ Il problema non è isolato a 916. `data-module-id` sopravvive in:
 **Evidenza contratto prodotto raccolta (file:line verificato)**:
 - `src/lib/api.ts:283-296` verbatim: no-local-session → hard-navigate login con redirect_path preservato; "The inline SessionExpiredDialog survives exclusively for the expired-mirror branch below (mid-work expiry with pending state worth resuming in place)" — cioe' il dialog DOVREBBE apparire per mirror scaduto.
 - `src/lib/auth/session-check.ts:29-41` `hasLocalSession()`: extJsonParse del mirror, true se `idp_code || username` — il forge del test include username → TRUE → ramo no-session NON dovrebbe scattare.
-- `session-check.ts:50-62` `isTokenExpired()`: legge `expires_at`/`expiresAt`, "+30 seconds buffer" — **SOSPETTO CRITICO: extJsonParse revives ogni intero come bigint** (ext-json.ts:226-227, stessa trappola fixata in admin-login.ts il 2026-12-13). Se l'aritmetica `expiresAt + buffer` mescola bigint/number → TypeError → catch → comportamento deviato. Se confermato e' **bug di PRODOTTO latente** nella session-check reale, non solo della spec — stessa classe del bug helper.
+- `session-check.ts:50-68` `isTokenExpired()` — **SOSPETTO BIGINT RITRATTATO 2026-12-13**: il codice usa `Number(expiresAt) - 30000 < now` con commento verbatim sulla trappola bigint gia' gestita in produzione. Nessun bug bigint in session-check. Resta la contraddizione codice-vs-comportamento: a lettura il dialog dovrebbe aprirsi ma empiricamente si va su /login.
 - ORTODOGONALITA' certa: test 6 fallisce dentro la suite seriale dove la cache shared non interviene mai dopo beforeAll — il fix D5 non lo influenza in nessun caso.
 
 **Aperto per sessione fresca**: (1) leggere il resto di isTokenExpired + il punto esatto dove il boot decide dialog-vs-redirect (layout `(app)/+layout.svelte` ~linea 135 `res.status === 401` branch, e chi chiama apiFetch /auth/me a boot); (2) verificare empiricamente se expires_at bigint rompe l'aritmetica — riprodurre in console browser con mirror forgiato; (3) redesign test 6: lo scenario dialog genuino e' mirror valido + refresh server-side fallito — lo stato che il logout crea gratis; (4) D5 fix resta autorizzato e ortogonale — eseguibile indipendentemente.
+
+### TIC test 6 — MECCANISMO PROVATO empiricamente (2026-12-13, probe live)
+
+Probe `test-results/probe/probe.mjs` (forge mirror expired + goto protected, console/network capture):
+- il branch dialog SCATTA: 7× `[api] Token refresh failed, opening session-expired dialog` (api.ts:311) — refresh senza cookie 401 REFRESH_TOKEN_MISSING;
+- le prime fetch 401 a boot (preferences/config/ecc) entrano nel branch expired → `userProfileStore.clear()` (api.ts:315) wipa il mirror → enqueue dialog;
+- `/auth/me` del layout 401a DOPO il wipe → `hasLocalSession()` false → branch no-session (api.ts:277-297) → `goToLoginPage()` hard redirect → pagina smontata, dialog mai renderizzato. **Race interna ad api.ts tra branch-dialog e branch-redirect, vinta dal redirect a boot-time per la tempesta di fetch parallele.**
+- Redirezione con redirect_path preservato corretta — end-user outcome a boot ragionevole (a boot non c'e' lavoro in corso da riprendere; il dialog ha valore mid-work, come da commento api.ts:290-296).
+
+**DOMANDA DI PRODOTTO per l'utente (mai indovinare)**: il comportamento boot-time attuale (redirect vince sul dialog quando il mirror e' scaduto e la sessione e' morta) e' accettabile-per-design oppure il dialog deve vincere anche a boot? Se accettabile: test 6 va riprogettato sullo scenario mid-work genuino (sessione valida dentro l'app → morte server-side → prossima fetch utente → dialog) — che e' cio' che il dialog esiste per coprire. Se il dialog deve vincere anche a boot: bug di prodotto nella coordinazione dei branch api.ts.
+
+### TOC D5-rev CHIUSO (2026-12-13) — logout spec su fresh-login path
+
+| step | evidenza |
+|---|---|
+| 1 receipts+RED def | ledgerati pre-implementazione nella sezione TOC D5-rev sopra |
+| 2 RED | batch 13:47: victim passata ma SOLO via self-heal (costo nascosto strutturalmente provato: logout uccide la sessione catturata) — piu' scoperta test-6 failure ortogonale |
+| 3 implementazione | `auth-login-boot.spec.ts:17,39` — import+beforeAll a `loginAsTestAdminFresh`, 2 righe, zero prodotto |
+| 4 GREEN in sessione | stesso batch workers=1 (test 6 escluso — pendente decisione prodotto): **6/6 passed in 1.0m, zero linee `restore validation`** — la victim non paga piu' self-heal nascosto |
+| 5 prova del 9 | il batch stesso sullo stack reale: logout flow genuino da fresh login (cookie wipe + mirror wipe + form persiste — asserzioni end-user del test 5), victim nav anatomy verde senza re-login nascosto; timing 1.0m coerente con design (~6s/test restore-free). Typecheck: diff di sole 2 righe import/call con firme identiche `(page)=>Promise<Page>` — il modulo e' stato caricato ed eseguito dalla run stessa (risoluzione import provata a runtime) |
+| 6 ledger+commit+push | questo row + commit FE |
+
+**Resta aperto (decisione utente, non tecnica)**: test 6 — domanda di prodotto ledgerata nella sezione TIC sopra (dialog-vs-redirect a boot). **D4/D6 restano aperti** come da APERTO list.
 
 ### Trappole nuove ledgerate (non rifare)
 
