@@ -831,6 +831,40 @@ misurate verdi — ext-json 45, fabric-crypto 16, sql-generation 8, http-crud 11
 entity-meta 1, type-mapping 37, migration-outcomes 11 = 129 casi py verdi su 129.
 Il port python e' un'implementazione conforme documentata, non un esperimento.
 
+## 13.8 WP3.a nats-foundation — R6 CHIUSO (2026-12-14) — nats.py capability-probed verde
+
+**Esito: 10/10 capability verdi sul NATS live** — il rischio R6 del piano
+("verifica capability nats.py JetStream/headers prima di WP1", mai eseguito)
+e' chiuso con evidenza misurata, mai assunta. Spec eseguibile 5/5 verde in
+sdk-py — il verdict e' re-runnable, non un documento che deperisce.
+
+**Capability verificate sul server reale (v2.14.3)**: connect, core pub/sub,
+correlation headers roundtrip, queue-group exclusivity (6/6 mai 12/6), unqueued
+broadcast, JetStream ensure con la config contrattuale esatta (max_age 72h,
+max_msgs_per_subject 100, discard old, re-ensure idempotente), publish ack,
+durable consume + explicit ack, **retention per-subject verificata
+behavioralmente** (105 publish → 100 retained sul leaf subject), Nats-Msg-Id
+dedupe. Isolamento onorato: stream probe-scoped, zero residui verificati
+sull'inventario del server condiviso dopo il run.
+
+**Finding onesti della probe**:
+- nats.py rifiuta header list-valued in publish (AttributeError) — MAI un
+  requisito fabric: i correlation header del contratto sono single-value;
+  la capability e' stata rinominata headers_roundtrip per riflettere il
+  requisito reale, non un over-spec inventato
+- il NATS condiviso dev ha zero stream quando i servizi non girano — il probe
+  non poteva interferire; ENTITY_EVENTS nasce al boot dei servizi
+- pyproject sdk-py portava header dal-py (residuo bootstrap) — corretto
+
+**Pin**: nats-py==2.17.0 (2026-11-17, regola 7gg). Venv sdk-py creato —
+dottrina venv-per-repo ora operativa su entrambi i repo py dipendenti.
+
+**Conseguenza di scheduling**: il substrate messaging e' provato — WP2e
+(events emission) e WP3 (registration/callables/lifecycle) non hanno piu'
+il gate R6. Prossima slice candidata: write-path behavioral conformance
+(WP2c/d/e — la parte cara, golden extraction + port) oppure boot-scaffolding
+sdk-py (WP3) — decisione alla ripresa sulla catena di dipendenze.
+
 ## 13.8-pre WP3.a nats-foundation — receipts + design (2026-12-14)
 
 **Perche' questa slice**: la pagella conformance e' piena (WP6) ma le task rows
