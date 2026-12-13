@@ -831,6 +831,56 @@ misurate verdi — ext-json 45, fabric-crypto 16, sql-generation 8, http-crud 11
 entity-meta 1, type-mapping 37, migration-outcomes 11 = 129 casi py verdi su 129.
 Il port python e' un'implementazione conforme documentata, non un esperimento.
 
+## 13.8-pre WP3.a nats-foundation — receipts + design (2026-12-14)
+
+**Perche' questa slice**: la pagella conformance e' piena (WP6) ma le task rows
+10-14 restano aperte — write-path execution, events, sdk reale, pilota. Tutto
+cio' che resta passa da NATS. Il piano stesso dichiara **R6 un debito probe mai
+eseguito** (§11.6 riga R6: "verifica capability nats.py JetStream/headers in WP0
+come probe — gap chiuso prima di WP1"): bloccante per WP2e (events emission) e
+WP3 (registration/callables). Chiuderlo e' il gate onesto prima di qualsiasi
+costruzione NATS-dipendente.
+
+### Receipts — la superficie capability, con doc:line
+
+| capability richiesta dalla fabric | fonte |
+|---|---|
+| ENTITY_EVENTS JetStream stream: subjects `events.>`, max_age 72h, max_msgs_per_subject 100, discard old — ensure idempotente al boot | v3-sdk src/nats/entity-events.ts:466-476 (ensureEntityEventsStream), :248-257 (constants) |
+| publish JetStream-durable con subject per-uuid `events.<svc>.<entity>.<uuid>` | entity-events.ts:267-278 |
+| headers first-class: trace context + correlation x-job-run-id/x-job-schedule-subject/x-job-trigger-id iniettati su ogni messaggio | nats-client.ts:83-134 (publishJobResultMessage, header injection) |
+| consumo JetStream con AckPolicy esplicita + dedupe tuning delivery | nats-client.ts:31-77 |
+| queue groups + unqueued broadcast (ogni istanza refresha) | create-microservice.ts:722 commento |
+| stream management: jetstreamManager, err_code extraction per API errors | nats-client.ts:3-4,71-77 |
+| divieto req/res: sync replies via governed correlation | us-v3/be .devin/rules/controller-boundary.md |
+
+### Ambiente verificato empiricamente (2026-12-14)
+
+- NATS live: 127.0.0.1:4222 (server v2.14.3) + monitor :8222 — probe0 connect+jetstream eseguito con successo, nessuna auth richiesta in dev
+- nats-py: **pin 2.17.0** (2026-11-17, quasi un mese — regola 7gg superata)
+- venv sdk-py creato in sessione (dottrina venv-per-repo ratificata WP6)
+
+### Design della slice
+
+1. **probe script** in sdk-py (`probes/nats_capability_probe.py`): verifica le 10
+   capability contro il NATS live con stream/soggetti isolati `probe.nats.py.>`
+   (MAI toccare ENTITY_EVENTS o i soggetti fabric reali; cleanup a fine probe):
+   connect, core pub/sub roundtrip, headers multi-value, queue groups (1 solo
+   riceve), unqueued broadcast (tutti ricevono), JetStream ensure idempotente con
+   la config esatta del contratto, publish ack con seq, durable consume + explicit
+   ack, **retention per-subject verificata behavioralmente** (105 msg → 100
+   retained), dedupe Nats-Msg-Id.
+2. **spec RED end-user** `specs/check_nats_capability.py` in sdk-py: esegue il probe
+   e asserisce ogni capability verde — il risultato end-user e' il verdict
+   documentato, mai l'assunzione "nats.py sicuramente supporta".
+3. **verdict documentato** nel piano: capability matrix misurata, gap onesti se esistono.
+4. prova del 9: lo stream di probe visibile sul monitor :8222/jsz con la config
+   contrattuale durante l'esecuzione + retention misurata sul server reale.
+
+**Non-goal onesti**: nessun client sdk-py ancora (il probe informa il design WP3,
+non lo anticipa); reconnection resilience e mTLS fuori scope probe v1 (dev-stack
+non li esercita); nessuna modifica a fabric-spec (capability probe != contratto
+byte-level — la conformance matrix misura contratti, non piattaforme).
+
 ## 13.7-pre WP6 migration-outcomes — receipts + design (2026-12-14)
 
 **Scope ratificato per inferenza**: ultima riga bianca della pagella; l'utente ha
