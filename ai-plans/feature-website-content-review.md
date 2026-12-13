@@ -1142,3 +1142,11 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - jobs transport-plane: JH è internal — il nome non appartiene alla superficie marketing (user: "non chiamarlo JH, è il maggiordomo orchestratore passacarte, passthrough immediato").
 - Brand tokens: gradiente sky→indigo/violet dominante sito (from-sky-500 ×30), emerald per reaction language.
 - WOW-A v2 COMPLETATO (2026-12-15): window = dev-truth verbatim crm/db/dal.ts:17-29 (UNA riga wireEntityEventEmission al boot — risposta empirica: il dev NON decora nemmeno l entità, emissione default-on derivata dagli entityDecls); flow light solid con gradient borders Primebrick sky-indigo/violet/emerald, zero dashed; JH rinominato orchestratore passacarte (passthrough immediato); footer coreografia/decoupled; 55/55 GREEN.
+
+### WOW-A v3 receipts (2026-12-15, user: opt-out È la prova del per-costruzione + flow uniforme/centered/arrows)
+- primebrick-us-v3/boilerplate/src/db/dal.ts:9,26 — la riga wireEntityEventEmission è NEL BOILERPLATE del microservizio: il dev non la scrive nemmeno, gli viene scaffoldata alla nascita. VERITÀ COMPLETA: il dev scrive NULLA per l'emissione — nemmeno la riga di boot.
+- entity-events.mdx API section: opt-out @Entity(name, {events:false}) / {events:{except:[...]}} — UNICA superficie scrivibile esistente. User ratifica: è la prova stessa del per-costruzione.
+- grep be-v3 modules: NESSUNA entità reale usa opt-out — tutto emette di default, coerente.
+- create-microservice.ts:824-846 — census auto-declared dagli entityDecls, mai vocabolario hand-maintained.
+- Flow v3 user direction: troppo light → tono uniforme medio; NO sfondi diversi per nodo; composizione centrata (assi inclusi); connettori = frecce con punta; più respiro verticale.
+- WOW-A v3 COMPLETATO (2026-12-15): VERITÀ definitiva — la riga di emissione è nel boilerplate, il dev scrive NULLA nemmeno quella; window = opt-out contract syntax (UNICA superficie scrivibile = spegnimento, prova stessa del per-costruzione, figure-title claim legittimo, no gutter fake-file); flow uniform medium-tone fill, composizione centrata, connettori=frecce con punta, più respiro; spec banda luminanza media; 55/55 GREEN.

@@ -182,6 +182,89 @@ Ogni slice: doc receipts → spec RED end-user → implementazione → GREEN in 
 
 ---
 
+## 📦 S4.2 UX DESIGN STATE — consolidamento completo (2026-12-13 sera, per handoff — TUTTO ciò che è stato detto, niente solo in chat)
+
+### Process rule binding
+Analisi **pagina per pagina**, approvazione utente a esaurimento di ogni analisi. Mai batch, mai velocità sulla profondità. Le risposte dell'utente sono decisioni binding; le fork aperte NON si chiudono per assunzione.
+
+### P1 namespaces — ✅ CHIUSO
+Nessuna ELT separata. Il design toolbar dell'explorer (P2.1) ERA l'idea dell'utente — confermato. Namespace management assorbito dentro l'explorer.
+
+### P2 explorer — design binding consolidato
+1. **Namespace = DISCO** (non cartella) al root level — solo file explorer, vault è flat. Metafora corretta perché ogni namespace è governance boundary (tenant/retention/visibilità).
+2. **Toolbar explorer**: (a) comboselect root-filter per cambiare namespace, con opzione ALL ROOTS per ricerche trasversali (è solo un filtro); (b) CTA NEW NAMESPACE → sheet create → fine. Il protagonista è il file explorer.
+3. **Architettura binding — tree come filter-controller**: treeview INTERNA alla pagina (NON la shell sidebar) separata dalla ELT; la ELT resta quasi com'è fully-wired ed è la VISTA della cartella corrente; cambiare folder = cambiare filtri della ELT ("alla Windows Explorer"). Riuso totale arch ELT (pagination/bulk/filters/sheets). **Card grid/list mode ELT = viste avanzate gratis incluse thumbnails img** (ma thumb richiedono ticket bytes → S4.3+; prima icone per tipo).
+4. **Allineamento contratto**: la semantica browse = S3 `ListObjectsV2` con `prefix`+`delimiter` — già nel contratto T3 (contract.json:171). L'explorer consuma una semantica che la piattaforma implementa comunque: lazy tree branches = stessa API a prefix più profondi.
+5. **Archetype riusabile aperto ai dev**: contratto input = dataset tree-navigabile + ops/RPC standardizzate mappate per path — lazy navigation sub-branch, paged list, tree structure, data-sheet dettagli lazy. Non è una pagina storage-specifica.
+6. **Componenti candidati**: shadcn-svelte ai-elements `file-tree` oppure shadcn-svelte-extras `tree-view` — census pendente (quale esiste/stato/API).
+7. **Charset**: policy approvata = **standard S3** per key rules; encoding è problema transport-layer (ticket/asset URL), mai URI-encode delle chiavi in storage. NO `/` dentro segmenti (è il separatore), no `\`, control chars, `..` — formalizzare in analisi implementativa seguendo lo standard S3.
+8. **Fork/dettagli aperti**: destroy-namespace dall'explorer — semantica namespace non-vuoto (soft-delete/status disabled esistono in schema :24); nessuna cartella vuota/rename atomico in virtual-folder model — se serve UX cartella vera va deciso consapevolmente.
+9. **FUTURE WORK creato**: `ai-plans/future-explorer-readonly-preview.md` — preview read-only PDF/DOC/PPT/XLSX dall'explorer (seed ⚪).
+
+### Leaf structure — proposta agente allineata a direzione utente (da ratificare formalmente)
+```
+/system/storage/
+├── Private storage   ← explorer completo (files utente/moduli)
+├── Public storage    ← stesso explorer, perimetro pubblicato, azione withdraw (P4 assorbita)
+├── Vault             ← flat, dict-like, solo namespace secret-class
+└── Quarantena        ← ELT workflow (P3 approvata)
+```
+Private/Public = split concettuale dello STESSO explorer — due leaf perché il rischio del perimetro pubblico (internet anonimo) è diverso, non perché sono entità diverse.
+
+### P3 quarantena — ✅ APPROVATA
+ELT dedicata + workflow ops acknowledge/resolve/purge; purge con MFA step-up; righe solo per versioni infected (trigger-enforced schema:289-307).
+
+### P4 public assets — direzione ratificata concettualmente
+NON semplice ELT: explorer anche qui; assorbita nella leaf Public storage. Publish avviene dall'oggetto sorgente; la superficie public è monitor+withdraw. Chain enforced: riclassificazione infected → withdraw atomico automatico (trigger schema:331-345).
+
+### P5 s3 credentials — ⏳ ANALISI MAI APERTA
+Vincolo binding utente: **NON un nuovo modo di fare accesso** — capire come si innesta con la macchina ESISTENTE: role mappings, permissions, user profile, client credentials (`fe-v3 settings/credentials/+page.svelte` esiste — cosa gestisce oggi è primo census target). Domanda guida: le s3_credentials sono un tipo di client credential nella famiglia esistente o una cosa diversa?
+
+### P6 notifiche — ⏳ ANALISI MAI APERTA, input binding ricchi
+Non "alert recipients" generici: **trigger di notifica per tipo evento × canali × recipients**. Canali binding: email (esiste, dominio emailsender); **push notification** (utente apre piano/sessione parallela — trattare come ESISTENTE nel design CRUD); Slack+Teams, SMS, WhatsApp/WhatsApp-Biz = **piani FUTURE WORK da preparare** (impegno ledgered). **Templates MAI qui: dominio emailsender** — storage definisce solo trigger/eventi/canali/recipients. Domanda aperta utente: alert di cosa oltre AV-fail? — candidati da censire in analisi: scan error, purge scaduto, quota/usage, retention warning, multipart abortato…
+
+### Vault — stato analisi (two-tier APPROVATO + genesis + BYOK)
+**Modello a due tier ratificato**:
+- **VAULT arch riutilizzabile browsable**: secret user-facing (config secrets migrati + cert/chiavi/file secret) — UX dict flat, copy-not-show, versioning = rotation-history gratis, rotation manuale utente = nuova versione (zero machinery attiva per user secrets)
+- **INFRA internal-only** (mai vault-arch, mai superficie utente, vincolo MAI-CRUD già ratificato): s2s key material + FLE crypto_keys — endgame KMS esterno (OpenBao), lane FLE
+
+**Classificazione candidati (evidence-cited)**:
+| candidato | verdetto | perché |
+|---|---|---|
+| A. `system.secret_vault_generations` | **INFRA** | hot-path trust substrate; circular-dependency killer: storage non può dipendere da ciò che ospita per bootare; endgame ratificato = KMS esterno (nota verbatim 'raw-v1') |
+| B. rotating secrets engine shield | **MORTO** — demolition WP-5, niente da migrare | `secret-engine.ts` non esiste più; doc `be-v3 secrets-engine.mdx` STALE — drift ledgered da rettificare |
+| C. `config_entries` type secret | **VAULT — migration candidate primo** | il "piede in 2 scarpe" vero: secret user-facing in doppio meccanismo |
+| D. FLE `crypto_keys` | **INFRA — ma genesi riapre la persistenza** | intersezione FLE pieces 10-13; la persistenza wrapped-material in object storage è plausibile ed è l'intento originario della lane |
+| E. `s3_credentials` secret | storage-native | già nel contratto (KMS-encrypted) |
+
+**Turtle problem — la root key anchor** (mai risolta, cuore della deep-analysis):
+| ancora | significato |
+|---|---|
+| passphrase umana | root of trust = fattore umano, split-knowledge/passphrase-derived KEK, recovery = procedure umane |
+| BYOK/custodia cliente | root vive nel KMS/HSM del cliente; noi persistiamo solo wrapped; cliente = ancora |
+| KMS esterno piattaforma (OpenBao) | ancora infrastructurale operata da noi — endgame già ratificato altrove |
+
+Object storage risolve la **persistenza del materiale cifrato** (immutabile, versionato, encrypted-at-rest, fuori da PG-dump), MAI l'ancora root — è nato esattamente per questo.
+
+**BYOK binding**: import first-class di materiale esterno; custody semantics esplicite (usa/leggi/ruota separati); rotation BYOK = il cliente ruota, noi accettiamo nuova versione (mai generiamo noi).
+
+**Fork aperti non risposti** (mai chiudere per assunzione):
+1. config_entries migration shape: migrazione piena (tipo secret muore) vs reference-config (`vault_ref` in config, materiale nel vault — config resta point-of-truth dei riferimenti)
+2. scan su file secret-class sì/no (raccomandazione agente: sì scan on upload, public asset sempre forbidden)
+3. quale ancora root per quale classe di chiavi — territorio FLE intersection
+
+### Future works ledgered (impegni)
+- `future-explorer-readonly-preview.md` — ✅ seed creato e pushato
+- Push notification — piano in sessione parallela utente (trattare come esistente)
+- Slack+Teams integration — piano FUTURE WORK da preparare
+- SMS — piano FUTURE WORK da preparare
+- WhatsApp/WhatsApp-Biz — piano FUTURE WORK da preparare
+
+### Rischio collisione sessioni parallele — regole derivate
+L'analisi vault merita sessione dedicata con **proprio plan file** (mai condividere arch-object-storage.md tra sessioni — collision surface certa). Fase analisi = read-mostly → collisioni repo minime; implementazione NON iniziata → nessun overlap write su us-v3/sdk/fe-v3. L'intersezione FLE è read-coordination, la lane FLE decide i suoi pieces.
+
+---
+
 ## Analisi architetturale ratificata (2026-12-13)
 
 ### Perché non PostgreSQL per i bytes
