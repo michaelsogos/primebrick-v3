@@ -1133,3 +1133,12 @@ Correzione utente verbatim: non "scrivere una riga" generico — "scrivere un re
 Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VERAMENTE? RISPOSTA VERIFICATA: NIENTE — `entityEventsEnabled` (dal-v3/src/entity/events.ts:183-192) verbatim: "absent = emitting (the default by design); false silences; {except} silences actions". Emissione DEFAULT-ON, zero opt-in. (2) gli artefatti JSON sono merda — serve un FLOW: action→evento sul wire→delivery fan-out a microservizi che fanno cose. Design onesto: Job Handler unico consumer (dottrina) → fan-out verso callable (emailsender.send reale + il tuo servizio). Flow in DOM/SVG inline, mai immagini.
 
 - WOW-A redesign completato: dev-truth window + flow visuale, 55/55 GREEN
+
+### WOW-A v2 receipts (2026-12-15, user: "cosa deve fare VERAMENTE il dev" + flow light/Primebrick)
+- `primebrick-us-v3/crm/src/db/dal.ts:28` — `await wireEntityEventEmission(getDal(), "crm");` — THE dev surface: UNA riga al boot del servizio, nel file db/dal.ts. Zero decorazione entity, zero consumer code.
+- `primebrick-v3-sdk/docs/dev-guide/entity-events.mdx` (API section): "Entities opt out with `@Entity(name, { events: false })` … — absent means emitting (the default by design)" — la decorazione entity esiste SOLO per opt-out. Risposta alla domanda utente: NO, il dev non decora nemmeno l'entità.
+- stessa doc, Auto-declaration: census emits derivati dagli stessi entityDecls delle CRUD routes — automatico.
+- `create-microservice.ts:473-475` — initDal è consumer callback: il wiring vive nel boot file del servizio.
+- jobs transport-plane: JH è internal — il nome non appartiene alla superficie marketing (user: "non chiamarlo JH, è il maggiordomo orchestratore passacarte, passthrough immediato").
+- Brand tokens: gradiente sky→indigo/violet dominante sito (from-sky-500 ×30), emerald per reaction language.
+- WOW-A v2 COMPLETATO (2026-12-15): window = dev-truth verbatim crm/db/dal.ts:17-29 (UNA riga wireEntityEventEmission al boot — risposta empirica: il dev NON decora nemmeno l entità, emissione default-on derivata dagli entityDecls); flow light solid con gradient borders Primebrick sky-indigo/violet/emerald, zero dashed; JH rinominato orchestratore passacarte (passthrough immediato); footer coreografia/decoupled; 55/55 GREEN.

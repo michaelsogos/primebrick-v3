@@ -1961,3 +1961,45 @@ Key facts measured:
 - Self-correction machinery: implemented + fixture-verified; real-world trigger evidence pending a model that actually emits malformed calls (gemma batch-1 had exactly one — rerun batches will exercise it).
 
 Part Q scope CLOSED GREEN. Next per ratified queue: batch-3 candidates (Qwen3.5-0.8B + functiongemma-270m floor test) or correction-evidence rerun — user decision.
+
+
+## Part R — batch-3 floor test (Qwen3.5-0.8B + functiongemma-270m) — TIC receipts + contract
+
+User directive 2026-12-13: "procedi con tutto quello che hai detto" — batch-3 pre-ratified queue activates.
+
+### TIC render probes (empirical, transformers.js apply_chat_template, 2026-12-13 — never guessed)
+
+| fact | evidence |
+|---|---|
+| functiongemma tools DO serialize via pipeline `tools` param with openai_wrapper shape | render probe: tools delta +280 chars — system content absorbed into `<start_of_turn>developer` turn; declarations render as `<start_function_declaration>declaration:NAME{description:<escape>…<escape>,parameters:{…type:<escape>STRING<escape>…}}<end_function_declaration>` |
+| functiongemma generation prompt tail | `<start_of_turn>model
+` — zero think refs in template (len 13792), no enable_thinking |
+| functiongemma generation_config.json | `{do_sample:true, top_k:64, top_p:0.95}` — NO temperature field; eos [1,50,106] |
+| functiongemma output dialect | `<start_function_call>call:fn{key:<escape>value<escape>,…}<end_function_call>` — string delimiter token `<escape>` per gemma.ai formatting docs (receipt line 193) + declaration render proof |
+| Qwen3.5-0.8B native dialect | SAME qwen35_xml family as 4B — `<tool_call><function=n><parameter=k>v</parameter></function></tool_call>` template instructions verbatim in render |
+| Qwen3.5-0.8B thinking | template len 7755, think refs 11, `enable_thinking` kwarg supported — same mechanics as 4B sibling, template_kwargs `{enable_thinking:true}` applies |
+| Qwen3.5-0.8B generation_config.json | `{temperature:0.6, top_p:0.95, top_k:20, do_sample:true}` — vendor-documented, identical to 4B |
+| Qwen3.5-0.8B prompt tail (default render) | `<|im_start|>assistant
+<think>
+
+</think>
+
+` — empty pre-closed think block when thinking not enabled |
+
+### Ratified batch-3 deltas over Part Q contract
+
+1. New parser `parseFunctionGemmaCall` (`functiongemma_call` dialect key): extract `<start_function_call>call:NAME{args}<end_function_call>`, parse key:value pairs stripping `<escape>` delimiters; malformed emission counts as attempt per standing rule.
+2. Matrix rows: qwen3.5-0.8B (dialect qwen35_xml, gen_overrides vendor-verbatim, template_kwargs enable_thinking) + functiongemma-270m (dialect functiongemma_call, gen_overrides `{top_p:0.95, top_k:64, do_sample:true}` — vendor has NO temperature key, matrix must not invent one). granite/Nanbeige disabled — batch discipline.
+3. Everything else unchanged: 48 cells/model, correction loop, time columns, cumulative tables, integrity floor (zero Q1 passes across batch = harness defect).
+
+
+### Part R anomaly ledger — batch-3 first run INVALID for functiongemma (2026-12-13 22:20 UTC)
+
+Run `1797196207113` spec-GREEN 1/1 (1.2h) but prova del 9 on artifacts revealed the truth:
+
+- **Qwen3.5-0.8B measurement VALID**: Q1 native-it 1/3, native-en 2/3, foreign-it 1/3, foreign-en 0/3 — floor finding: at 0.8B tool-use breaks even with correct native dialect + thinking. Result stands.
+- **functiongemma-270m measurement INVALID**: 44/48 cells `measurement_error` — WebGPU `[Device] is lost` (onnxruntime `mapAsync` failure, buffer_manager.cc:643). Device died after the first few native-it cells, which had shown **1 PASS + 3 no_tool_call** — the model can probably emit calls; the 0/3-everywhere log line is a crash artifact, not a measurement.
+- Prime suspect: functiongemma `generation_config.json` declares `cache_implementation: "hybrid"` — a KV-cache path no other matrix model uses, plausibly hitting an onnxruntime-web VRAM leak/bug. Unverified — the re-run IS the diagnostic: reproducible crash = functiongemma-specific; clean run = transient.
+- **Spec defect owned**: the integrity floor only checked Q1 passes > 0 — a run dominated by infrastructure errors passed as GREEN. Fix ratified by user directive "rifare il test": new gate — **zero measurement_error records in the whole run, strict**. Any single one invalidates the run.
+- RED proof for the gate: applying the zero-measurement-error rule to existing artifact `quality-summary-1797196207113.json` FAILS (44 error records) — the gate catches exactly the invalid run it was written for.
+- Continuity note for post-compaction sessions: batch-3 re-run executes the SAME pair (batch discipline — user said "rifare il test", no matrix change ratified); qwen numbers re-measured with sampling variance, comparable to first run. After GREEN: full prova del 9 (artifacts + screenshot + correction column check), ledger, commit push both repos — commit must include battery/matrix/spec + this plan. Dirty non-cerebellum files stay out (en-GB-fallback, licensing artifacts, workspace pnpm-lock/object-storage files).
