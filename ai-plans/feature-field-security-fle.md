@@ -1320,3 +1320,24 @@ Regola subordinati (user 2026-12-12): se il piano diventa troppo grande, i pezzi
 - Q-audit-display → **A ratificato**: version history mostra il FATTO del cambio per campi secured senza mai valori (shield-marked), zero crypto nel read-path audit. Decrypt storico privilegiato = eventuale enhancement additivo futuro.
 - Q-anon-action → **ratificato**: `ANONYMIZE` nuovo membro del closed-enum audit actions, con card severità CRITICAL (visual da definire insieme a implementation time).
 - Q-mixin → **ancora aperto**: utente confuso sulla meccanica di B ("come fa a essere automatico, non abbiamo detto che è enforced?") — chiarimento in corso. Punto chiave emerso: enforcement e provenance della capability sono ortogonali — B non elimina l'enforcement, rende la violazione impossibile per costruzione invece di intercettarla. Argomento scoperto a favore di B: Auditable/Deletable sono mixin espliciti perché sono CAPABILITY OPZIONALI (scelte vere); anonymize-on-secured NON è una scelta, è una conseguenza obbligata — presentarla come composizione opzionale sarebbe dishonest grammar. E la dottrina zero-generation della piattaforma è "dichiari una volta, tutto deriva": `@FieldSecured` È la dichiarazione, la capability anonymize è una conseguenza derivata. Le colonne derivate entrano nella entity-meta in fase di collection → schema-diff/migrations le vedono normalmente, nessuna magia profonda.
+
+---
+
+### Piece 8 — RBAC guard / field-level permissions (IN ANALISI 2026-12-15 — evidence pass completato)
+
+**Evidence (file:line verificato):**
+
+1. `be-v3/AGENTS.md:347-400` — grammar RBAC chiusa `{scope}.{action}.{qualifier}` enforced da `rbac-convention.test.ts`: reads `{scope}.read.single|all|audit` + **qualifier-free `{scope}.export`**; writes `{create|update|delete|restore|duplicate}.{single|bulk}`; `read.bulk`/`create.all`/`export.single|bulk` invalidi. Wildcards: `customer.*`, `customer.read.*`, `*`. **is_admin=true bypassa TUTTI i check** (first-class mechanism oggi); sentinel `AUTHENTICATED_ADMIN` per ops explicitly-admin-only.
+2. `sdk/src/http/entity-router.ts:198-210,505-562,658-662` — route surface **permission-driven**: dichiarare `permissions.<op>` registra la route; `opPermissions` single source per route+meta actions; `permissions.export` richiede `meta` (export columns derivano dalla meta).
+3. `us-v3/crm/src/controllers/http/entities-route.ts:198-209` — evidence vivo: `export: [Permission.CUSTOMER_EXPORT]` — **il permesso export esiste già ed è enforced a route level**. Registry `Permission` in `sdk/src/auth/permissions.ts` single source of truth.
+4. **Nessun field-level permission esiste oggi** — la grammar è entity-op-level soltanto; masking per colonna non trovato in sdk/us-v3/be-v3 (grep `secured|masked|stripProps|field_permission` vuoto). Piece 8 progetta il field-level essenzialmente da zero, estendendo la grammar esistente.
+
+**Input bindings già ratificati (da pieces 6/7)**: enforcement nel servizio owner (proxy byte-transparent); `is_admin` NON passpartout per campi secured; visibilità ≠ esportabilità (export-permission dedicato); crypto e RBAC separati (piece 5); export presentation (colonna appare o no) vive qui.
+
+**Fork aperte per l'utente (da presentare):**
+- **Q8.1 grammar field-level**: come estendere `{scope}.{action}.{qualifier}` senza collisioni — candidato column-as-sub-scope `customer.tax_code.read` vs altre forme.
+- **Q8.2 wildcard backward-compat**: `customer.*` esistente auto-granta i campi secured? Secure-by-default dice NO — i field-scope richiedono grant esplicito, fail-closed.
+- **Q8.3 admin mechanics**: come funziona concretamente admin-senza-passpartout (bypass entity-level sì, field-level no; bootstrap via grant esplicito auditato).
+- **Q8.4 export composition**: serve `customer.export` AND field-permission? O permesso export-field separato (`customer.tax_code.export`)?
+- **Q8.5 blind-write**: può esistere write-senza-read su campo secured (data entry clerk) o write implica read?
+- **Q8.6 query-oracle — CRITICA**: filter/sort su colonna secured senza field-permission = read-oracle via RAM index (probe per substring match). Il query-path DEVE essere permission-gated tanto quanto il display. E il login identity-lookup è pre-auth infrastructure, path diverso — mai confondere.
