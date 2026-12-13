@@ -795,6 +795,37 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.6 WP5 type-mapping — COMPLETATO (2026-12-13) — sesta cella py + settima superficie ts
+
+**Esito: doppia vittoria in una slice** — type-mapping misurato per ENTRAMBE le
+lingue, entrambe 37/37 AL PRIMO COLPO (quarta superficie py consecutiva zero-
+iterazioni). La pagella ora: tutte le righe piene tranne migration-outcomes.
+
+**Contract completion (scope ratificato)**: la superficie aveva 37 vettori estratti
+ma nessuna misura — bianca perfino per TS. Costruito: driver harness in run.ts
+(op type-map, 5 sezioni, neg su prefix 60-char), testee TS che replica le chiamate
+di estrazione esatte (l oracle misurato dagli stessi vettori che ha prodotto),
+testee py sopra primebrick-dal-py typemap.py.
+
+**Implementazione python (stdlib pura + tzdata==2026.6 primo pin dal-py)**:
+numeric verbatim-string al driver plane e decimal solo a hydrate; jsonb con
+semantica float64 JS incluse le precision loss pinnate onestamente dal contratto
+in entrambe le direzioni; js_number_to_string con shortest-digits positional
+(maiusc bug trovato dai DX test: trailing zeros di repr — la harness passava
+perche il caso golden non lo copriva, i DX test hanno urlato); timestamp naive
+in Europe/Rome via zoneinfo — Windows non ha IANA db, tzdata pinnata (6+ settimane,
+pure-data); Vector classe dedicata; bytea degradazione index-keyed replicata;
+DecimalError con vocabolario contrattuale esatto.
+
+**Verifiche**: full suite fabric-spec 200/200, oracle byte-identico, DX suite
+dal-py 28/28, ls-tree origin/develop conferma typemap.py presente (regola WP4
+applicata). Escape lesson ledgered: la verifica bytea richiede backslash letterale
+— tre tentativi di patch testuale falliti per escape hell, risolto con edit tool
+(mai patch testuali su stringhe con backslash).
+
+**Resta una sola riga bianca: migration-outcomes** — il boss finale: psycopg reale,
+DDL vero su primebrick_dal_test, venv-per-repo ratificato come prerequisito.
+
 ## 13.6-pre WP5 type-mapping — RECEIPTS + RATIFICHE (2026-12-13)
 
 **Ratifiche utente (3 domande, risposte testuali)**: (1) scope contratto-prima
