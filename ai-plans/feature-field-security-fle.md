@@ -1191,6 +1191,28 @@ Ratifica utente 2026-12-15 ("1. ok 2. ok 3. corretto" su c/d/e, dopo "mi piace" 
 
 **Alternative morte definitive piece 6 (evidence-based, mai ripresentare)**: tmpfs-tablespace (impossibile su managed cloud, fragile ovunque); blind index HMAC e varianti n-gram (leakage intrinseco — rifiutato dall'utente); pgcrypto/OpenPGP server-side (no AES-GCM, CBC/ECB non autenticati); estensioni C custom postgres (non caricabili su managed); MV/temp-table decrypt-in-db (dead per la stessa fisica); encryption order-preserving (crittograficamente debole, industry-rejected per PII); SSE research-grade (frontiera, non v1); hot table in Redis (AOF = plaintext on disk); hot in DB separato (join impossibili); per-record keyed HMAC (non cercabile per costruzione).
 
+---
+
+### Piece 7 — wire contract + ciphertext format (IN ANALISI 2026-12-15 — evidence pass completato)
+
+**Evidence (doc:line verificato)**:
+
+1. **M1 frozen format** (`sdk/src/crypto/field-crypto.ts:14-95`): `enc:v1:<subject>:<base64url(iv‖ciphertext‖tag)>` — iv 12B random, tag GCM 16B, self-describing per design canonico ("after key destruction every read can render `[[erased]]` with NO update anywhere"). Già `node:crypto` nativo — la revisione piece 6 lo rende ri-usabile quasi verbatim (formato in core, operazioni dal-pg). Grammar chiuso: `subject` non può contenere `:` (uuid per costruzione). GCM authentication failure = sempre errore, mai plaintext sbagliato.
+2. **crypto_keys canonico** (`sdk/src/crypto/crypto-keys.ts:1-58`): `(subject_id text PK, wrapped_dek text NULL, created_at, destroyed_at)` — destruction NULLa il key material, la riga sopravvive come evidenza. Una tabella per owning schema (`<schema>.crypto_keys`). DDL generato da costante unica — spec e produzione mai drift.
+3. **M1 cache doctrine** (`field-crypto-service.ts:1-70`): sessioni operation-scoped, mai TTL — "maximal revocability at zero cost". Erasure detection: la read path traduce `FieldKeyDestroyedError` nel sentinel `[[erased]]` — terminal state, mai errore. **TENSIONE scoperta**: `[[erased]]` è un sentinel stringa — collide con la dottrina type-matrix ratificata (sentinel rompono il type-channel). Diventa Q7.1.
+4. **PAGE_SIZE_MAX = 250 enforcement in codice** (`core/src/list.ts:5-10`): hard ceiling su OGNI paged API — il wire REJECta oltre 250 (fail-closed ERR13/422, mai clamp silenzioso). Il "paged max 250 per costruzione" dell'utente è enforcement reale, non convenzione.
+5. **ListResponse envelope** (`core/src/list.ts:31-36`): `{rows, page, page_size, total:bigint}` — semplice, rows è il canale dove il masking opera; total è bigint (ext-json parse obbligatorio).
+6. **Export = file server-generated** (`fe/useExport.svelte.ts:82-180`): il FE chiama `GET {entity}/export?file_type=xlsx|csv&<stessi list params>` e scarica un blob — il file è generato BE-side. Conseguenza: il rendering delle celle masked/erased in export è una decisione BE, il FE non decide mai. Nessuna implementazione export trovata in BE src (grep `xlsx`/`file_type` vuoto) — la endpoint shape è definita nel contratto FE ma il rendering è greenfield design. Scope export: `selected` (filter IN su uid) o `all` con gli stessi filtri della list.
+7. **Erasure è per-ROW-uniforme, non per-field** (derivato da piece 2 Fork C): subject = row uuid → la distruzione della chiave oscura TUTTI i campi secured della riga insieme, sempre. Il fatto erased non varia campo per campo dentro la riga — semplifica il design del segnale.
+
+**QUESTION MAP piece 7**:
+
+- **Q7.1 — lo stato ERASED sul wire (LA domanda centrale del piece)**: crypto-shredding rende i campi permanentemente illeggibili per tutti — non è masked (esiste ma non per te) né empty (mai avuto). Il sentinel `[[erased]]` M1 rompe il type-channel come `"*****"` — morto per la stessa dottrina. Ma erased è irriducibilmente diverso da masked: è uno stato del DATO, uniforme per ogni viewer, non dipende da permessi. Serve una risposta wire.
+- **Q7.2 — ciphertext mai sul wire esterno?** (quasi-conferma): enc:v1 è formato storage; repository raw = ciphertext-shape ma interno; il wire FE/machine è sempre plaintext-o-assente. Ratificare come contratto chiuso: nessuna eccezione.
+- **Q7.3 — il subject embedded nel formato**: `enc:v1:<subject>:…` — self-describing (erasure evidente anche in ciphertext detonati dal contesto: backup, log), transplant-evident, M1 già testato. Costo: ~40-50 char inflazione per valore. Alternativa AAD-binding: stessa forza crypto, zero inflazione, ma perde self-description. Quasi-conferma del canon — costo onesto da pesare.
+- **Q7.4 — debito `__secured` response-level: si paga o si cancella?** Scoperta in analisi: entity-meta è già served ai consumer (`/meta` endpoints) — `__secured` in response duplicherebbe meta statico per QUALUNQUE consumer. La varianza per-riga non è esprimibile a livello response comunque. Il debito potrebbe essere una non-feature.
+- **Q7.5 — export/print presentation masked**: cella vuota vs marker. Ma attenzione: con l'export-permission di piece 8 la domanda vera è se la colonna appare proprio — la presentation-detail forse appartiene strutturalmente a piece 8.
+
 ### SUPER TIC — INVENTARIO DEI PEZZI (DRAFT RICOSTRUITO 2026-12-12 — da correggere/ratificare; l'originale fu ratificato in chat e mai scritto)
 
 | # | piece | stato |
