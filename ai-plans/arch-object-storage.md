@@ -298,6 +298,36 @@ Fatto architetturale chiave per noi: **sha256 è già computato nel design metad
 2. **Q-scan-2 — serving policy file `pending`**: il download privato di un file non ancora scansionato è (a) bloccato fino a `clean` [massima sicurezza, latenza percepita], (b) consentito con flag, (c) policy per bucket/tipo? E la pubblicazione immutable asset: proposta agente = vietata finché non `clean`, sempre.
 3. **Q-scan-3 — threat intelligence egress**: il refresh del feed abuse.ch implica una chiamata HTTPS in uscita giornaliera (solo download lista hash, mai bytes dei clienti). Accettabile come default disattivabile? Installazioni air-gapped degradano a scan strutturale + engine locale.
 
+## TIC T1.e — Design scanner ephemero smart: direttiva utente + analisi critica (2026-12-14)
+
+### Direttiva utente binding (testuale, mai reinterpretare)
+Scanner AV docker **ephemeral e smart**: file in triage → evento TRIAGE-VUOTO→NON-VUOTO avvia il container AV → boot con update firme + scansione in loop **fino a coda vuota** (deve accorgersi dei file arrivati nel frattempo) → outcome FILE SAFE/NOT SAFE con destinazione salvata nei metadata pre-triage → idle timeout alto (~30 min) → **self-shutdown** (uscita processo, docker-based, niente interazione col docker daemon per spegnersi) → file che arrivano durante idle resettano il timer. Target: scanner acceso 30min-4h/24h = costo quasi nullo. "Voglio tutto, best in class, optimized, cost efficient."
+
+### Evidenza empirica raccolta per il design
+1. **clamd signature load reale**: maintainer Cisco dichiara ~45s su laptop con DB ufficiali (2019); report reali con DB third-party 3-5 min; durante il load **il socket clamd è irraggiungibile** — niente scansioni finché non è caricato. Boot-to-first-verdict realistico: **1-4 minuti**; file successivi a engine caldo: millisecondi-secondi.
+2. **clamscan one-shot è morto come opzione**: 12-90+ secondi PER FILE perché ricarica il DB ogni volta — confermato in issue tracker. Solo il demone clamd è sensato.
+3. **Ephemeralità RISOLVE il problema del reload spike**: il concurrent reload a 2.4 GiB serve solo ai demoni sempre accesi; lo scanner effimero fa update+load una volta sola al boot — il picco doppio engine non esiste mai.
+4. **SeaweedFS filer notifications — feature prodotto scoperta**: il filer pubblica ogni metadata-change (create/update/delete/rename con old+new entry) verso una message queue esterna; adapter disponibili: Kafka, webhook, log, e **`gocdk_pub_sub` che supporta NATS** — il nostro message bus (fonte: `weed/command/scaffold/notification.toml` nel repo ufficiale). Vincolo: **una sola notification queue alla volta** per filer.
+5. **SeaweedFS non è un filesystem**: i bytes vivono in volume erasure-coded invisibili come file — non esiste "cartella" da scandire. (`weed mount` FUSE esiste ma è complessità aggiunta — scartato in analisi, HTTP fetch è il mainstream.)
+
+### Verdetto analisi: la visione utente è architetturalmente GIUSTA — con 5 correzioni di meccanismo
+1. **Lo spegnimento self-handled esiste, l'accensione no** — asimmetria fisica: un container fermo non può eseguire nulla, nemmeno il proprio avvio. Serve UN attore sempre acceso che esegue `docker start`. Opzioni: docker.sock montato nello US storage (docker.sock = root-equivalent host — threat model), docker-socket-proxy con ACL ristretta al solo container scanner (standard mitigation, pochi MiB), o il waker del piano tiering — **questa è la prima use case concreta del tiering: le due lane convergono**. Costo irriducibile: minuscolo ma non zero — va detto onestamente.
+2. **Triage è VIRTUALE, mai fisico** — non una cartella ma uno state machine nei metadata PG (`scan_state: pending/scanning/clean/infected/error`) + isolamento strutturale solo dove conta: il bucket assets pubblico riceve oggetti solo post-`clean` per costruzione (publish è già copy esplicito). I bytes non si muovono mai per la scansione — "spostare in quarantena/destinazione" sono transazioni di metadata, zero I/O dati.
+3. **Il loop "accorgersi dei nuovi file" è gratis se è una coda, non una scansione di cartella** — scanner = consumer JetStream durable (pattern già in piattaforma): claim job → fetch bytes via HTTP da SeaweedFS (credenziale interna) → stream a clamdscan → marca stato → next. I job si accumulano durevoli mentre dorme; gli arrivi durante la scansione sono solo altri job in coda — il loop li vede per costruzione, niente race da inventare. Destinazione pre-triage nei metadata PG: niente è volatile.
+4. **Il warmup conta come LAG, non come costo** — vero che non costa soldi, ma il primo file di ogni burst freddo paga 1-4 minuti prima del verdetto. Siccome il serving è bloccato finché `pending`, questo lag è visibile all'utente che vuole ri-usare subito il file. Mitigazioni: volume persistente per il DB firme (no re-download, solo load), stati scan visibili in UI, exav futuro con indice pre-costruito. Decisione UX da ratificare, non tecnica.
+5. **Race di spegnimento coperta dal wake actor** — se il file arriva esattamente mentre il container esce, il wake event lo riavvia: un cold start extra, nessuna perdita. Restart policy docker dello scanner: `no` (mai `always`/`unless-stopped` — altrimenti non si spegne mai).
+
+### Il gap S3-bypass e la feature che lo chiude
+Se in v1+ gli utenti caricano direttamente via S3 API (promessa marketing: accesso S3 documentato), quei file **non passano dallo US storage** — un trigger di scan solo-US li mancherebbe. Le filer notifications→NATS chiudono il gap: ogni scrittura nel filer genera evento anche per upload esterni. Complessità reale — v1 può limitare l'S3 diretto a bucket dedicati con scan-by-notification oppure accettare il gap documentato. **Decisione utente richiesta in T3.**
+
+### Problemi residui onesti (da chiudere in design T3, non dimenticare)
+- scanner rotto/assente → triage cresce senza bound: serve quota triage + metrica/alert + dead-letter dopo N retry + max file size policy;
+- scan è CPU-intensive durante il burst: su VPS piccolo va limitato (`cpus` docker) o schedulato;
+- quarantena infected: bucket dedicato senza alcun accesso + retention, o delete+audit — decisione;
+- hash-list feed: vive SOLO nello US cheap-layer (il scanner non ne ha bisogno — caricarlo anche lì è spreco; il suo update è freshclam al boot).
+
+## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 UTC
+
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 UTC
 
 | # | Task | Status | When | Notes |
