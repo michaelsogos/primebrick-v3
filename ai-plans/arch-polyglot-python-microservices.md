@@ -1869,3 +1869,12 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 4. **Testee python** scenario-driven: resolve scenarios + connection probes
 5. **Matrix wiring**: undicesima superficie — WP2 completo
 6. Error vocabulary verbatim — SchemaDomainViolationError con messaggi esatti; differenza python: classe specchio con js_name
+
+## §13.15 — Ledger W5: schema-domain + connection contract — CHIUSA, **WP2 COMPLETO**
+
+- schema-domain | + | + — undicesima superficie, 13/13 entrambi i linguaggi; **oracle python verde AL PRIMO COLPO** (settima superficie zero-iterazioni)
+- **WP2 (primebrick-dal-py) è ora interamente misurato**: tutti e sei gli strati (a) connessione/schema-domain, (b) entity declaration, (c) read-path, (d) write-path, (e) events, (f) migrations — conformance empirica su 175 casi totali
+- Superficie composta coerente: risoluzione schema-domain (9 casi puri: pin/primary/fallback, guard violation verbatim, shared-table exemption) + behavior connessione live (3 casi: SHOW search_path/statement_timeout/application_name letti su sessione reale PG — mai assunti)
+- Verità contrattuali catturate: search_path = schemas + public sempre in coda (risoluzione tipi, mai fallback dati); statement_timeout SHOW-normalizzato da PG (30000ms → 30s); error vocabulary embeds il testo regex letterale; la guard è inerte senza dominio per costruzione (standalone tooling)
+- Verifiche: spec 5/5, full suite 234/234, matrice 11 superfici rigenerata con esecuzione fresca, 76/76 unittest dal-py, governance verde, pinning evoluti onestamente (ten→eleven, 162→175), file su origin/develop, audit clean
+- **Prossima slice: WP3 — boot-scaffolding sdk-py** (il microservizio vivo: registration, lifecycle, callables). WP2 è chiuso; la catena pilota passa ora interamente dal boot
