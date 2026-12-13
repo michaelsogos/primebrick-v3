@@ -1841,3 +1841,14 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 4. **testee python events** — stesso scenario-driver del TS: arrange → svc-equivalent write → settle → capture dal vero stream con unseal → purge; proiezione identica
 5. **matrix wiring** — riga events `+`/`+` quando verde
 6. **Entity-service question**: il python non ha ancora un layer entity-service completo — la slice porta SOLO la superficie events-conforme (write + emission), non il layer intero. Documentato onestamente: il contract è la superficie misurata.
+
+## §13.13 — Ledger W4b: python events emission port — CHIUSA, matrice a 10 superfici
+
+- events | + | + — decima superficie, entrambe le celle misurate; oracle python 6/6
+- Port attraverso il confine dal-py→sdk-py: NatsEntityEventPort + MessageKeyProvider (derivazione HMAC-SHA256 split-key, partA fleet constant identica) + seal_message (frame ext-json {p,h}, AES-256-GCM core-py); EntityService dal-py con emission by-construction e fire-and-forget isolation
+- Scoperte contrattuali misurate (mai assunte): ordine chiavi envelope è wire-contratto (schema,entity,action,uuid,version,emitted_by,emitted_at + service/subject in coda dal port); CREATE usa ordine entity con id in coda, UPDATE/DELETE/RESTORE ordine fisico — costruzioni diverse nel reference, catturate solo perché il golden le misura; il svc layer idrata timestamptz come stringhe ISO piane nel result (mai descriptor instant — quella è la proiezione driver-level)
+- Divergenza driver documentata: localhost risolve IPv6 su Windows, nats.py non fa fallback dual-stack — default 127.0.0.1 nel testee python (stesso broker, precedente probe)
+- nats-py==2.17.0 installato anche nel venv dal-py (pin identico ratificato sdk-py)
+- Bug reali corretti in corsa: shadowing attributo/metodo _actor; UUID non serializzabile ext-json nel draft (normalizzazione wire onesta)
+- Verifiche: spec 5/5, full suite 229/229, matrice rigenerata con esecuzione fresca events PASS in entrambe le celle, governance+unittest verdi in entrambi i repo, pinning specs evolute onestamente (nine→ten, 156→162), file verificati su origin/develop, audit clean
+- Prossima slice candidata: WP2(a) connection/pool/schema-domain oppure WP3 boot-scaffolding sdk-py — la catena pilota ora passa dal microservizio vivo
