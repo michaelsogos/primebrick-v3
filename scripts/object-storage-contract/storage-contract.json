@@ -1,0 +1,188 @@
+{
+  "contract_version": "1.0.0-design",
+  "service": {
+    "code": "storage",
+    "schema": "storage",
+    "owner_repo": "primebrick-us-v3",
+    "object_store": "seaweedfs",
+    "deployment_default": "shape_a_single_container",
+    "ha_profile": "shape_b_embedded_filer_s3_pairs",
+    "be_proxy_prefix": "/svc/storage",
+    "direct_object_store_exposure": "forbidden",
+    "postgres_stores_bytes": false,
+    "byte_transfer": "short_lived_primebrick_ticket_urls_only"
+  },
+  "methods": [
+    {
+      "name": "putObject",
+      "kind": "two_phase_upload",
+      "stages": ["create_presigned_upload_url", "upload_object"],
+      "authorization": "caller needs storage.object.create.single plus write access to the target namespace/key under the object ACL",
+      "scan_gate": "bytes are staged invisibly; L1 hash reputation and L2 structural validation must pass before metadata commit; committed version starts pending and is not downloadable until clean",
+      "byte_path": "client -> BE /svc/storage -> storage service -> SeaweedFS ingest bucket -> private bucket; never direct object-store write"
+    },
+    {
+      "name": "getObject",
+      "kind": "metadata_plus_download_ticket",
+      "authorization": "caller needs storage.object.read.single plus object ACL read",
+      "scan_gate": "current version must be clean; pending, infected and error are fail-closed for every user including admins",
+      "byte_path": "bytes stream only through a short-lived download_object ticket URL proxied by the BE"
+    },
+    {
+      "name": "headObject",
+      "kind": "metadata_read",
+      "authorization": "caller needs storage.object.read.single plus object ACL read",
+      "scan_gate": "metadata is readable for management, but byte-addressing fields are redacted unless the current version is clean",
+      "byte_path": "no bytes transferred"
+    },
+    {
+      "name": "deleteObject",
+      "kind": "versioned_delete_marker",
+      "authorization": "caller needs storage.object.delete.single plus object ACL delete; retention and legal hold are evaluated first",
+      "scan_gate": "independent of scan state; retention/legal hold always win",
+      "byte_path": "creates a logical delete marker and keeps prior immutable versions according to retention"
+    },
+    {
+      "name": "createPresignedUploadUrl",
+      "kind": "ticket_issue",
+      "authorization": "same as putObject; tickets are random 256-bit capabilities stored only as SHA-256 hashes",
+      "scan_gate": "issues only an ingest capability; it never implies the object is visible or downloadable",
+      "byte_path": "returns a Primebrick /svc/storage URL, never a SeaweedFS/S3 URL"
+    },
+    {
+      "name": "createPresignedDownloadUrl",
+      "kind": "ticket_issue",
+      "authorization": "same as getObject",
+      "scan_gate": "only scan_state=clean can receive a download ticket",
+      "byte_path": "returns a Primebrick /svc/storage URL, never a SeaweedFS/S3 URL"
+    },
+    {
+      "name": "publishImmutableAsset",
+      "kind": "copy_to_asset_perimeter",
+      "authorization": "caller needs storage.publish_asset plus object ACL read on the source object",
+      "scan_gate": "structurally forbidden unless the exact source version is scan_state=clean",
+      "byte_path": "server-side copy private bucket -> assets bucket, content-addressed immutable key, no listing"
+    }
+  ],
+  "entities": [
+    { "name": "namespace", "table": "namespaces", "admin_crud": true, "bytes_column": false },
+    { "name": "object", "table": "objects", "admin_crud": "metadata_only", "bytes_column": false },
+    { "name": "object_version", "table": "object_versions", "admin_crud": "read_only", "bytes_column": false, "immutable_version_row": true },
+    { "name": "object_grant", "table": "object_grants", "admin_crud": true, "bytes_column": false },
+    { "name": "access_ticket", "table": "access_tickets", "admin_crud": false, "bytes_column": false },
+    { "name": "scan_event", "table": "scan_events", "admin_crud": "read_only", "bytes_column": false },
+    { "name": "quarantine_case", "table": "quarantine_cases", "admin_crud": "workflow_only", "bytes_column": false },
+    { "name": "public_asset", "table": "public_assets", "admin_crud": "publish_withdraw_only", "bytes_column": false },
+    { "name": "alert_recipient", "table": "alert_recipients", "admin_crud": true, "bytes_column": false },
+    { "name": "s3_credential", "table": "s3_credentials", "admin_crud": true, "bytes_column": false }
+  ],
+  "physical_layout": {
+    "dynamic_bucket_creation": "forbidden",
+    "fixed_buckets": {
+      "ingest": "primebrick-ingest",
+      "private": "primebrick-private",
+      "quarantine": "primebrick-quarantine",
+      "assets": "primebrick-assets"
+    },
+    "object_key_formula": "ns/{namespace_uuid}/obj/{object_uuid}/v/{version_seq}/{sha256}",
+    "asset_key_formula": "assets/{namespace_code}/{asset_key}/{sha256}",
+    "why": "fixed collections avoid SeaweedFS volume-per-bucket explosion and make key injection/overwrite impossible"
+  },
+  "scan_pipeline": {
+    "states": ["pending", "clean", "infected", "error"],
+    "serving_gate": {
+      "deny_by_default": true,
+      "allowed_scan_states": ["clean"],
+      "admin_override": false
+    },
+    "publication_gate": {
+      "allowed_scan_states": ["clean"],
+      "database_enforced": true
+    },
+    "layers": [
+      {
+        "id": "l1_hash_reputation",
+        "timing": "sync_pre_commit",
+        "executor_service": "storage",
+        "async_repeat": true,
+        "failure_effect": "reject_upload_before_metadata_commit"
+      },
+      {
+        "id": "l2_structural_validation",
+        "timing": "sync_pre_commit",
+        "executor_service": "storage",
+        "async_repeat": true,
+        "failure_effect": "reject_upload_before_metadata_commit"
+      },
+      {
+        "id": "l3_clamav",
+        "timing": "async_post_commit",
+        "executor_service": "avscan",
+        "queue": "jetstream_durable",
+        "wake": "always_on_waker",
+        "failure_effect": "scan_state error stays fail-closed and retryable"
+      }
+    ]
+  },
+  "acl_model": {
+    "tenant_key": "owner_org_idp",
+    "owner_key": "owner_user_uuid",
+    "visibility": ["private", "organization", "shared"],
+    "grantee_types": ["user", "org", "role", "module"],
+    "grant_rights": ["read", "write", "delete", "share"],
+    "cross_org_grants": "forbidden_in_v1",
+    "module_owned_objects": "system credentials only; end users receive access only through explicit grants",
+    "rbac_vs_acl": "RBAC decides whether the caller may exercise a storage capability; object ACL decides which rows/bytes that capability can touch"
+  },
+  "http_routes": [
+    { "method": "POST", "path": "/api/v1/actions/create_presigned_upload_url", "permission": "storage.upload", "body": "json" },
+    { "method": "PUT", "path": "/api/v1/actions/upload_object", "permission": "_public", "ticket_required": true, "ticket_operation": "upload", "query_ticket_only": true, "direct_object_store_url": false, "body": "raw_bytes" },
+    { "method": "POST", "path": "/api/v1/actions/create_presigned_download_url", "permission": "storage.download", "body": "json" },
+    { "method": "GET", "path": "/api/v1/actions/download_object", "permission": "_public", "ticket_required": true, "ticket_operation": "download", "query_ticket_only": true, "direct_object_store_url": false, "body": "stream" },
+    { "method": "POST", "path": "/api/v1/actions/publish_immutable_asset", "permission": "storage.publish_asset", "body": "json" },
+    { "method": "POST", "path": "/api/v1/actions/withdraw_public_asset", "permission": "storage.withdraw_asset", "body": "json" },
+    { "method": "POST", "path": "/api/v1/actions/share_object", "permission": "storage.share", "body": "json" },
+    { "method": "POST", "path": "/api/v1/actions/retry_scan", "permission": "storage.retry_scan", "body": "json" },
+    { "method": "POST", "path": "/api/v1/actions/acknowledge_quarantine_case", "permission": "storage.quarantine_case.update.single", "body": "json" },
+    { "method": "POST", "path": "/api/v1/actions/resolve_quarantine_case", "permission": "storage.quarantine_case.update.single", "body": "json" },
+    { "method": "POST", "path": "/api/v1/actions/purge_quarantine_case", "permission": "storage.purge_quarantine", "body": "json", "mfa_step_up": true },
+    { "method": "GET", "path": "/assets/:asset_key*", "permission": "_public", "public_asset_only": true, "listing_allowed": false, "scan_state_required": "clean", "immutable_cache": true, "direct_object_store_url": false }
+  ],
+  "nats_subjects": [
+    { "subject": "storage.objects.create_upload", "purpose": "service-to-service upload ticket issuance" },
+    { "subject": "storage.objects.create_download", "purpose": "service-to-service download ticket issuance" },
+    { "subject": "storage.objects.head", "purpose": "service-to-service metadata read" },
+    { "subject": "storage.objects.delete", "purpose": "service-to-service logical delete" },
+    { "subject": "storage.assets.publish", "purpose": "service-to-service immutable asset publication" },
+    { "subject": "storage.scan.report", "purpose": "avscan scan result report, service-shielded" }
+  ],
+  "s3_compatibility": {
+    "endpoint": "/svc/storage/s3",
+    "path_style_required": true,
+    "authentication": "primebrick_issued_sigv4_credentials",
+    "credential_secret_storage": "kms_encrypted_never_plaintext",
+    "write_path": "same_gated_ingest_pipeline",
+    "object_store_credentials_exposed": false,
+    "bucket_mapping": "S3 bucket names are storage namespace codes; physical buckets remain hidden fixed implementation details",
+    "operations_v1": ["GetObject", "HeadObject", "PutObject", "DeleteObject", "ListObjectsV2", "GetObjectVersion", "ListObjectVersions"],
+    "operations_deferred": ["MultipartUpload", "BucketLifecycleConfiguration", "CrossRegionReplication", "object-lock XML passthrough"],
+    "write_semantics": "PutObject stages bytes and executes the same L1/L2 synchronous gates before metadata commit; no raw passthrough to SeaweedFS"
+  },
+  "config_entries": [
+    { "key": "seaweedfs_endpoint", "type": "url", "secret": false },
+    { "key": "seaweedfs_access_key", "type": "string", "secret": false },
+    { "key": "seaweedfs_secret_key", "type": "secret", "secret": true },
+    { "key": "private_bucket", "type": "string", "secret": false },
+    { "key": "ingest_bucket", "type": "string", "secret": false },
+    { "key": "quarantine_bucket", "type": "string", "secret": false },
+    { "key": "assets_bucket", "type": "string", "secret": false },
+    { "key": "max_upload_bytes", "type": "bigint", "secret": false },
+    { "key": "upload_ticket_ttl_seconds", "type": "bigint", "secret": false },
+    { "key": "download_ticket_ttl_seconds", "type": "bigint", "secret": false },
+    { "key": "scan_enabled", "type": "boolean", "secret": false },
+    { "key": "hash_reputation_feed_url", "type": "url", "secret": false },
+    { "key": "quarantine_retention_days", "type": "bigint", "secret": false },
+    { "key": "asset_public_base_url", "type": "url", "secret": false },
+    { "key": "avscan_waker_url", "type": "url", "secret": false }
+  ]
+}
