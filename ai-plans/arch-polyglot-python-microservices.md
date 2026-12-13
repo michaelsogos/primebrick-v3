@@ -795,6 +795,48 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.6-pre WP5 type-mapping — RECEIPTS + RATIFICHE (2026-12-13)
+
+**Ratifiche utente (3 domande, risposte testuali)**: (1) scope contratto-prima
+RATIFICATO — harness driver + testee TS reference + testee py nella stessa slice;
+(2) ordine delegato all agente — DECISO: type-mapping prima (zero rischio, stdlib
+pura), migration-outcomes boss finale dopo; (3) venv classico per repo RATIFICATO
+dall utente contro la raccomandazione agente — diventa prerequisito della slice
+migrations (psycopg), non serve per type-mapping (stdlib pura).
+
+**Census contratto (golden/type-mapping/vectors.json — 37 casi, 5 sezioni)**:
+- driver (21): pg wire text → valore nativo driver. int8→bigint, int4/int2/float→number,
+  numeric→STRINGA VERBATIM (scala preservata, mai parsata a questo livello), bool t/f,
+  uuid/date/time→stringhe, timestamptz→instant UTC convertito, timestamp-senza-tz
+  interpretato nella zona di sessione (caso pinnato Europe/Rome CET+1), jsonb/json→
+  oggetto con JSON semantics INCLUSA precision loss (9007199254740993→...992 pinnato
+  come contratto onesto), bytea hex-prefix formato → base64, vector→stringa grezza
+  (oid null), array PG graffe → array tipati per elemento.
+- hydrate (5): valore driver → valore entita diretto da pg_type. numeric string→
+  decimal 12.3400d, array bigint[] misto string/number→tutti bigint, timestamptz
+  passthrough instant, vector string→vector float array.
+- param (5): valore entita → forma parametro pg. decimal→stringa senza d, vector→
+  letterale brackets, jsonb con bigint→JSON con COERCIONE precision-loss pinned.
+- wire (4): valore entita → forma ext-json. decimal self-describing col d, vector→
+  array numeri erased, bytea→OGGETTO DEGRADATO indicizzato (quirk serializzazione
+  JS pinnato onestamente), stringa che sembra decimal RESTA stringa (no collision).
+- neg (2): dec() rifiuta NaN/Infinity — error_prefix 60 char esatti.
+
+**Reference implementation API (tools/extract-type-mapping.ts)**: ensureTypeParsers
+su pg driver, pgValueToJsValue/jsValueToPgParam da column-pg-io.ts, Vector/Decimal
+tipi dedicati, wire = JSON roundtrip — la degradazione e il meccanismo stesso.
+
+**Design harness (contratto nuovo — pattern esistenti)**: op unica type-map con
+input {section, pg_type?, oid?, wire?, input?} → output {k:type-value,v:desc}
+oppure errore neg confrontato per prefix. Descriptor vocabulary esteso:
+decimal/instant/vector/bytea — testee li materializzano/descrivono simmetricamente.
+
+**Mapping python deciso**: number→float (analogo onesto come in sqlgen), bigint→int,
+decimal→decimal.Decimal stdlib, instant→datetime UTC, bytea→bytes, vector→classe
+Vector dedicata (mai plain list — wire-erased differisce da array per tipo).
+timestamp-senza-tz: Europe/Rome via zoneinfo stdlib — su Windows il database IANA
+di sistema NON esiste: possibile dipendenza tzdata, decisione alla prima esecuzione.
+
 ## 13.5e WP4 entity-meta — COMPLETATO + ANOMALIA STRUTTURALE RISOLTA (2026-12-13)
 
 **Esito: quinta cella py verde — entity-meta 1/1 PASS.** La dichiarazione
