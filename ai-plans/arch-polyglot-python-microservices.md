@@ -1011,6 +1011,55 @@ Pattern collaudato write-path: W3a extraction+oracle TS, W3b port python.
 5. extraction tools/extract-read-path.ts + oracle TS misurato in questa
    slice; port python = W3b separata.
 
+## 13.9c WP2-read W3a — read-path behavioral contract — COMPLETATO (2026-12-14) — oracle TS 17/17
+
+**Risultato**: la superficie read-path behavioral e' estratta e l'oracle TS
+e' misurato verde **17/17 al primo colpo**, ri-estrazione byte-identica.
+Twin della write-path: sql-generation pinnava il TESTO select, mai
+l'esecuzione — hydration, scoping, paginazione, errori ora sono contratto
+misurato su PG live.
+
+**17 scenari**: find-by-uuid hit/missing-throw/missing-null/invalid-uuid,
+find-by-id bigint key, find filter-hit/no-match-throw/no-match-null,
+find-all default-excluded/included/only-deleted/sorting-multi-key/
+filter-operators-combo, find-by-page happy-window-total/invalid-page,
+exists true/false.
+
+**Verita' comportamentali catturate (mai assunte)**:
+1. version idrata come bigint descriptor pur essendo int4 in storage — il
+   pin di normalizzazione che rende la type annotation mai bugiarda.
+2. numeric revives come Decimal con wire fidelity ("19.99d"); instanceof
+   risolto attraverso il MEDESIMO path di resolution del runtime dal
+   (@primebrick/core/decimal) — identita' di classe contrattuale.
+3. date columns idratano come stringhe ISO, NON Date — pin contrattuale
+   scoperto in column-pg-io e confermato dall'estrazione.
+4. jsonb key order e' PG-interno e passa as-is.
+5. errori verbatim: NotFoundError quota la lookup key, ValidationError su
+   uuid non-v7 PRIMA di qualsiasi roundtrip, ValidationError page<1.
+6. exists non esiste sul gateway Dal — e' vocabolario service-layer
+   (entity-service.ts:1233); misurato al Repository delegato, documentato.
+7. finestra paginazione: {entities, total_records} con total bigint via
+   window function, _total_records stripped per contratto.
+
+**Contratto input cross-linguaggio**: il DSL query NON si serializza come
+oggetti TS — filtri/sorting viaggiano come descrittori piani
+({field,op,value,operand?}/{field,dir}) che ogni testee materializza nella
+sua API nativa. Valori tipati in formato tagged descriptor.
+
+**Harness refactor**: driver scenari write/read unificati in
+driveScenarioSurface condivisa — la regressione write-path 10/10 post-
+refactor e' la prova che la rete oracle funziona.
+
+**Onesta' di sessione**: la spec masking era naif (come write-path W1) —
+NotFoundError quota l'uuid input che e' costante deterministica, non
+volatile. Regola raffinata: uuid negli outcome legittimi se masked O
+presenti nell'input del caso stesso.
+
+**Stato verificato**: spec 5/5, full suite **216/216**, extraction gate
+byte-identico su tutte le superfici, zero residui DB, tutto su
+origin/develop. Prossimo: W3b — port python read-path (hydration +
+query execution in executor.py) + matrix wiring.
+
 ## 13.10 WP2-write W2 — python write-path execution — COMPLETATO (2026-12-14) — 10/10 verde, matrice 8 superfici
 
 **Risultato**: il write-path python e' misurato conforme 10/10 sulla superficie
