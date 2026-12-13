@@ -1148,6 +1148,63 @@ sono CHIUSI entrambi con conformance misurata. Restano (a) connessione/
 pool/schema-domain come superficie esplicita, (e) events emission — il
 prossimo strato naturale perche' il write-path reale emette eventi.
 
+## 13.9f WP2-events W4 — events emission behavioral contract — RECEIPTS + DESIGN (2026-12-14)
+
+**Decisione di scheduling**: strato (e) events — il write-path reale emette
+eventi; substrato NATS probe-verified (WP3.a §13.8). Pattern: W4a
+extraction+oracle TS, W4b port python.
+
+**Doc receipts (doc:line, letti prima del design)**:
+- piano: strato (e) — arch-polyglot-python-microservices.md:628 ("entity
+  events emission su ENTITY_EVENTS con payload contract esatto").
+- contratto canonico — primebrick-dal-v3/src/entity/events.ts:1-130:
+  subject `events.<service_code>.<entity>.<uuid>` (azione nel payload MAI
+  nel subject); envelope schema:3 {schema,service,subject,emitted_at,
+  emitted_by,action,entity,uuid,version?}; entity_diff {before,after,delta}
+  null su bulk; entities {batch,uuids} correlazione gruppi; fire-and-forget
+  — un emit fallito NON fallisce MAI la write.
+- emissione repo — src/repository/repository.ts:499-545: gates in ordine
+  entityEventsEnabled(meta.events,action) → isAuditTrailEntity skip → port
+  presence; emitted_at = new Date().toISOString(); before/after passano
+  eventSafeRecord (bigint→Number degrade) ma delta NO (gia' wire-safe per
+  bigintToNumber di calculateDelta); actor da options.
+- port SDK — primebrick-v3-sdk/src/nats/entity-events.ts:268-283:
+  makeNatsEntityEventPort(code) stampa service+subject e pubblica
+  JetStream-durable; stream ENTITY_EVENTS max_age 72h, 100 msg/subject
+  (config gia' probe-verified in WP3.a).
+- SCOPERTA ARCHITETTURALE MAGGIORE — src/nats/message-codec.ts:140-169:
+  il wire e' ENVELOPE-ONLY CIFRATO by construction — encodeOutboundMessage
+  sigilla con sealEnvelope(key,generation) e senza key provider lancia
+  MESSAGE_KEY_PROVIDER_UNAVAILABLE: mai plaintext sul bus. Il capture
+  dell'estrazione DEVE unseal con fixture key — seal/open e key derivation
+  sono gia' superficie fabric-crypto misurata (16 vettori, python conforme).
+- key provider — src/nats/message-key-provider.ts:35-52: enc_key =
+  HMAC-SHA256(parte_A, parte_B+":"+gen); parte_A costante fleet nel sdk,
+  parte_B da config_entries — la fixture usa reader statico con materiale
+  fixture-fake (dottrina crypto fixture).
+- publish path — src/nats/nats-client.ts:446-470: js.publish con ack seq,
+  ext-json e' il codec payload dentro la busta (bigInt-safe).
+
+**Design vincolato**:
+1. fixture: riuso schema/entita' write-path (write_items emette per default)
+   + wiring NATS nel fixture: NatsClient connect live, MessageKeyProvider
+   con reader statico fixture-fake, ensure stream ENTITY_EVENTS con config
+   contrattuale. Service code fixture `spec` → subject `events.spec.
+   write_items.<uuid>` — mai collisione con servizi reali.
+2. capture: scrittura via Dal gateway con eventPort reale → settle polling
+   deterministico sullo stream (fire-and-forget, dottrina audit) → lettura
+   messaggio via JetStream → unseal con la stessa fixture key → proiezione
+   payload ext-json-parsed. Zero residui: purge dei subject fixture dopo
+   ogni scenario.
+3. catalogo v1 single-row: create/update/delete/restore happy (payload
+   completa), unique-conflict zero-eventi, no-port zero-eventi. Bulk/deferred
+   ledgered debt come write-path.
+4. masking: regola posizionale esistente copre emitted_at ISO e uuid —
+   verifica empirica, estensione solo se necessaria.
+5. extraction tools/extract-events.ts + oracle TS misurato in W4a; port
+   python in W4b — il python ha GIA' tutti i mattoni: ext-json codec,
+   fabric-crypto seal/open, nats.py probe-verified, executor write-path.
+
 ## 13.10 WP2-write W2 — python write-path execution — COMPLETATO (2026-12-14) — 10/10 verde, matrice 8 superfici
 
 **Risultato**: il write-path python e' misurato conforme 10/10 sulla superficie
