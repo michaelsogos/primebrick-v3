@@ -1065,6 +1065,25 @@ Ratifica utente 2026-12-13: **Q4.1=A, Q4.2=A, Q4.3=sì**.
 
 **Questione collegata aperta (piece 8)**: il permesso field-level varia davvero per-riga (ownership) o solo per-ruolo? La forma per-row di B copre entrambi i casi senza costo — robusta a quella decisione futura.
 
+---
+
+### TYPE-MATRIX SUPERSEDED — USER SYNTHESIS binding (2026-12-13/14) — le opzioni A/B/C sopra sono archiviate, questa le sostituisce
+
+**Correzione utente (testuale, mai reinterpretare)**:
+
+1. **NO PROP — il campo oscurato non scende PROPRIO**: né null né sentinel né niente — la proprietà è ASSENTE dal payload (`undefined`). "Anche NULL può essere un valore talvolta" — null resta semantica di vuoto-legittimo, mai di mascherato. Tre stati wire perfettamente distinti: valore presente / `null` (vuoto vero) / assente (mascherato). L'assenza è per-riga per costruzione (self-subject: la tua riga mostra il dato, le altre no — stessa colonna, righe miste).
+2. **Rendering FE: shield-lock icon in WARNING COLOR**, mai `"*****"` né altro testo — funziona per TUTTI i tipi perché il gate non è il tipo ma il fatto certo: il campo è secured e la prop non c'è, cercarla è inutile perché sarebbe `undefined`. La type-matrix EVAPORA: nessun sentinel viaggia mai, l'assenza è typeless.
+3. **Fork residua 2-vs-3**: (2) contratto di response uniforme BE→FE con prop tipo `__secured` che dichiara esplicitamente i campi secured; (3) il FE auto-deriva dai metadati entity (`secured` per colonna, già ratificato input piece 12) + fatto wire (prop presente/assente).
+
+**Perché questa sintesi è superiore ad A/B/C (analisi agente, onesta)**:
+
+- **Sicurezza per costruzione**: non puoi leak-are ciò che non serializzi mai. Anche un FE buggato/malevolo che ignora le regole non ha nulla da mostrare — il fallimento peggiore è cosmetico, mai di sicurezza. Nelle mie opzioni il dato masked viaggia ancora come valore (sentinel/null) dentro il row-channel.
+- **Il write-erase danger si riduce per costruzione**: il write-path DAL già scarta le chiavi `undefined` (evidence piece 4 — key loop `undefined` drop): una riga round-trippata dal form non può cancellare il campo mascherato perché la prop semplicemente non c'è. Resta la disciplina form-level (piece 8), ma il default è safe.
+- **La differenza tra la mia C marcia e la sua opzione 3**: la mia C chiedeva al FE di RI-VALUARE i permessi (drift vector, due giudizi da tenere identici). La sua 3 NON valuta mai permessi: legge solo meta statico (`column.secured` — uguale per tutti, zero grants) + fatto wire (prop presente/assente). Regola di render deterministica: `prop presente → render valore/null`; `prop assente && column.secured → shield-lock warning icon`. Il giudizio di sicurezza resta valutato UNA volta sola, nel BE.
+- **Conseguenza typing**: i campi secured diventano opzionali nei tipi FE (`tax_code?: string | null`) — presenza non garantita per contratto.
+
+**Raccomandazione agente sulla fork residua: opzione 3** — il FE carica SEMPRE l'entity meta (UI meta-driven è il core della piattaforma), quindi `__secured` in response trasporterebbe informazione statica già disponibile: duplicazione, seconda fonte di verità, overhead uniforme su ogni response per sempre. L'unico valore reale dell'opzione 2 è la self-description per consumer non-FE (integrazioni/machine client senza meta) — ma è introducibile ADDITIVAMENTE in piece 7 senza rompere nulla scritto per l'opzione 3, quindi non va pagato ora. In attesa di decisione utente.
+
 ### SUPER TIC — INVENTARIO DEI PEZZI (DRAFT RICOSTRUITO 2026-12-12 — da correggere/ratificare; l'originale fu ratificato in chat e mai scritto)
 
 | # | piece | stato |
