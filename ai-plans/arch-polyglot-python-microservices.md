@@ -965,6 +965,50 @@ esecutivo del DAL python — tutto cio' che segue (sdk reale, pilota) lo richied
 clone, events emission, resolveActorName con profili reali (v1: actor testuale
 fisso → changed_by_name = raw string).
 
+## 13.10 WP2-write W2 — python write-path execution — COMPLETATO (2026-12-14) — 10/10 verde, matrice 8 superfici
+
+**Risultato**: il write-path python e' misurato conforme 10/10 sulla superficie
+behavioral completa — stesse scenari, stessi outcome, PG reale. La matrice
+compliance ora ha **8 superfici**, tutte verdi per ts E py:
+
+```
+| migration-outcomes | + | + |
+| write-path         | + | + |   <- nuova riga, entrambe le celle misurate
+| entity-meta        | + | + |
+```
+
+**Come e' andata — non al primo colpo, e la misura ha fatto il suo lavoro**:
+5 iniziali → 8 → 9 → 10, quattro bug reali scoperti dalla drift-analysis,
+mai indovinati (ogni fix preceduto da probe empirico su PG live):
+
+1. **CASE duplicate per multi-unique** — la mia prima costruzione emetteva una
+   coppia c_constraint/c_keys per colonna unique; con due colonne unique
+   (name+email) i nomi collidevano. Ristrutturato nel pattern reference:
+   CASE singola con WHEN-chain.
+2. **write_audit_row bypassava il seam di traduzione $n→%s** — scoperto perche'
+   psycopg riportava "0 placeholders but 7 parameters": il conteggio ha
+   identificato l'audit insert prima di qualsiasi ispezione.
+3. **divergenza driver documentabile (la scoperta della slice)**: node-pg
+   tipizza i parametri str, psycopg li invia unknown-typed — l'inferenza PG
+   fallisce in due posizioni esatte: jsonb_build_object polimorfico e il
+   null-test senza contesto (`$x IS NOT NULL`). Probe empirici hanno isolato
+   entrambe; fix minimale con cast ::text alle sole posizioni polimorfiche —
+   lo SQL generato python qui e' comportamentale, non superficie byte-exact.
+4. **UUID objects nel delta** — psycopg restituisce uuid.UUID dove node-pg
+   rende stringhe; la conversione json-safe (bigint_to_number mirror) ora
+   stringifica — il punto esatto e' documentato in codice.
+
+**Stato verificato**: spec end-user 7/7 verde (incluso wiring matrice),
+full suite fabric-spec **211/211**, extraction gate byte-identico, **zero
+residui** su primebrick_dal_test verificato con query diretta, governance
+dal-py GREEN + 45/45 unittest, executor.py confermato su origin/develop,
+entrambi i repo audit clean.
+
+**Cosa significa**: il DAL python non e' piu' un generatore — e' un motore
+esecutivo conforme. La catena critica per il pilota ora manca solo di:
+read-path execution (find/findAll reali), events emission (NATS sbloccato),
+sdk-python boot/lifecycle. Debiti ledgerati invariati per W3+.
+
 ## 13.9 WP2-write W1 — write-path behavioral contract — COMPLETATO (2026-12-14) — oracle TS misurato 10/10
 
 **Risultato**: la superficie write-path — il cuore enforcement della piattaforma,
