@@ -1,6 +1,6 @@
 # Refactor E2E auth — shared worker session (anti rate-limiter)
 
-> Status: **fix prodotto `/`+deep-link COMPLETATO e committato — residuo: triage 6 failure test-content batch + punti D5/D6**
+> Status: **D5 + test-6 redesign CHIUSI 2026-12-13 (mappa verita' prodotto session-expired empirica) — residuo: D4/D6, bucket B preview-lane, item 1b legacy launcher**
 > Per riprendere in sessione vergine: leggi SOLO la sezione "RIPARTI DA QUI (2026-12-12 sera)"
 > più i doc receipts puntuali quando serve il dettaglio. Zero rianalisi.
 
@@ -188,6 +188,30 @@ Probe `test-results/probe/probe.mjs` (forge mirror expired + goto protected, con
 | 6 ledger+commit+push | questo row + commit FE |
 
 **Resta aperto (decisione utente, non tecnica)**: test 6 — domanda di prodotto ledgerata nella sezione TIC sopra (dialog-vs-redirect a boot). **D4/D6 restano aperti** come da APERTO list.
+
+### TOC test-6 redesign CHIUSO (2026-12-13) — mid-work single-fetch, dialog PROVATO funzionante nel prodotto di oggi
+
+**Ratifica utente**: opzione A — redirect a boot e' design, il dialog esiste per mid-work. Ulteriore direttiva vincolante: *"fai ulteriori prove empiriche, stai modificando qualcosa che oggi va — non creare debito e workaround"* → studio empirico completato PRIMA di qualunque chiusura, zero modifiche di prodotto.
+
+**Mappa di verita' di prodotto (empirica, instrumented runs)**:
+
+| scenario | trigger | esito misurato |
+|---|---|---|
+| boot, mirror expired + sessione morta | goto deep link | redirect /login (design ratificato) — race ledgerata in TIC sopra |
+| mid-work burst (remount navigazione: 3-4 fetch parallele roles/me/meta/me + list) | goBack+goto configurations | redirect vince: primo handler wipa mirror (api.ts:315 per design passkey), la list 401 tardiva trova hasLocalSession false → branch no-session. redirect_path corretto preservato |
+| **mid-work single-fetch (UN click utente = UNA fetch)** | click `-page-next` su customers paginata | **IL DIALOG FUNZIONA END-TO-END OGGI**: 401 list → refresh REFRESH_TOKEN_MISSING → dialog in place → wrong-password 401 dentro il dialog → `session-expired-goto-login` visibile → click → `/login?redirect_path=%2Fcrm%2Fcustomers` → login reale 200 → lands back su `/crm/customers`. Catena completa verde, zero redirect prematuri |
+
+**Verdetto sul sospetto iniziale**: il dialog NON e' dead code e NON e' rotto — copre lo scenario a fetch singola per cui esiste. La zona di inconsistenza e' ristretta ai burst multi-fetch (redirect invece di dialog): outcome utente quasi equivalente (redirect_path preservato → re-login → lands back), differenza reale = stato form non salvato. **Decisione di prodotto parcheggiata** (mai indovinare): se i burst debbano convergere al dialog (fix api.ts: no-session branch cede a dialog-enqueue pendente) — NON e' debito tecnico, e' una scelta UX. Zero workaround introdotti.
+
+**Implementazione test 6** (spec-only, zero prodotto): scenario genuino mid-work — reset anonimo idempotente (logout+sessionStorage clear — necessario in run isolate perche' /login auto-entera con sessione viva del beforeAll, il contratto del test 1) → login fresh → landing customers → forge mirror expired → kill server-side → click paginazione (single fetch) → dialog → wrong password → goto-login → redirect_path → relogin → lands back. Strumentazione temporanea usata per la diagnosi rimossa prima del commit.
+
+| step wrapper | evidenza |
+|---|---|
+| 4 GREEN in sessione | **6/6 passed in 1.0m** — full suite seriale auth-login-boot incluse interazioni test5-logout→test6-reset |
+| 5 prova del 9 | la run strumentata sullo stack reale headed: sequenza NET/BROWSER/NAV completa del flusso dialog (tabella sopra) — l'utente vede: click pagina → dialog in place → errore password → vai al login → ritorno esatto sulla pagina di lavoro |
+| harness dependency ledgered | il click `-page-next` richiede pagina 2 esistente — e2e seed porta centinaia di customer; brittle-on-purpose per contratto (segnala evoluzione seed/paginazione) |
+
+**APERTO aggiornato**: D4 (verifica auth-subject specs passkey/mfa logout API-level), D6 (guard statico), bucket B (preview-lane, attesa solo cleanup cerebellum), item 1b (legacy launcher debt, decisione plan dedicato). Test 6 + D5 chiusi oggi.
 
 ### Trappole nuove ledgerate (non rifare)
 
