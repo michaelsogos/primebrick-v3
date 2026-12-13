@@ -865,6 +865,59 @@ il gate R6. Prossima slice candidata: write-path behavioral conformance
 (WP2c/d/e — la parte cara, golden extraction + port) oppure boot-scaffolding
 sdk-py (WP3) — decisione alla ripresa sulla catena di dipendenze.
 
+## 13.9-pre WP2-write — write-path behavioral contract — receipts + design (2026-12-14)
+
+**Perche' questa slice**: la pagella conformance misura SQL generato e type-mapping
+ma NON l'esecuzione — http-crud e' un router virtuale su store in-memory, il write-
+path reale (audit rows, version guard, conflict enforcement, delta) e' il cuore del
+sistema ("la parte cara", §11.2) e l'unica grande superficie enforcement non misurata.
+Catena di dipendenze: il pilota WP4 serve CRUD reale → serve il DAL esecutivo → serve
+questa misura. Il write-path si decompone onestamente in slice: **W1 = contratto +
+extraction + oracle TS misurato** (questa), W2 = port python esecutivo, W3+ =
+approfondimento catalogo casi (bulk/clone/events).
+
+### Receipts — la superficie enforcement, con doc:line
+
+| fatto contrattuale | fonte |
+|---|---|
+| audit twin `<table>_audit`: uuid PK, entity_id, entity_uuid, action text, changed_at/by, version, delta jsonb, changed_by_name | dal-v3 test/helpers/setup.ts:99-110 |
+| delta shape `{field:{old,new}}` calcolato a write time | dal-v3 src/audit/delta-calculator.ts:32-49, audit-log-entity.ts:75 |
+| version guard: payload write auditable senza version → ERR02 MissingVersionError; version rimossa dal SET clause | repository.ts:274-295 |
+| conflict enforcement ERR04/ERR05 via pg_raise in CTE (pg_raise creata nel setup test, mirror del be) | test/helpers/setup.ts:60-69 |
+| entita canonica: Key id bigint identity, Unique uuid, audit fields created/updated at+by+version, soft-delete deleted_at/by, Unique email mutabile | test/entities/simple-test-entity.ts (whole) |
+| eventPort opzionale — emissione events disaccoppiata: write-path esegue senza NATS | entity/events.ts:8-11 + repository.ts:485 |
+| snapshot attribution: changed_by_name frozen display_name (GDPR) | audit-snapshot.test.ts:15-25 |
+
+### Design W1 — contract-first (extraction + oracle TS)
+
+1. **fixture schema isolato** `fabric_spec_write` nel DB test condiviso — stesso
+   pattern migrations: DROP CASCADE per caso, zero residui verificati. DDL fixture
+   owned dalla extraction (tabella `write_items` + `write_items_audit` mirror
+   canonico + pg_raise), MAI tabelle dei test dal-v3 (ownership separata).
+2. **entita fixture** dichiarata nel modulo extraction stesso (decorated class TS
+   lato oracle; declaration-as-data lato python in W2) — i golden restano output
+   vectors mai authoring input (§11.3).
+3. **scenario format**: `{arrange: rows sql-driven, op: {kind: add|update|delete|
+   restore, payload, actor, version?}}` — arrangement via insert SQL verbatim,
+   measured op via Repository reale.
+4. **outcome projection**: `{kind, result|error, tables}` — rows entity + audit
+   rows proiettate in key-order contrattuale. **Masking volatile posizionale**:
+   uuid e timestamps random-per-run ma posizioni stabili — sostituzione per ordine
+   di prima apparizione (`<uuid-1>`, `<ts-1>`); bigint identity e version restano
+   letterali (sequence reset per caso = deterministico). Regole mask documentate
+   in golden-format come per migrations §6.7.
+5. **catalogo casi v1** (8-10): add happy (audit injection + RETURNING + audit row
+   INSERT), add unique-conflict ERR04, update happy (version guard + delta {old,new}
+   + audit row UPDATE), update stale-version ERR, update missing-version ERR02,
+   delete soft (deleted_at/by + audit DELETE), restore, read-vanished ERR03 post-delete.
+6. harness driver `write-run` + TS testee thin sopra la fixture condivisa — oracle
+   misurato verde prima di qualsiasi port.
+
+**Rischi aperti onesti**: la projection deep-dehydration di righe entity richiede
+il type-mapping plane (WP5 lo copre gia' — riuso); actor fictitious vs uuid
+influenza changed_by_name — il catalogo v1 usa actor testuale fisso; delta refs
+enrichment escluso dal v1 (entity senza Ref).
+
 ## 13.8-pre WP3.a nats-foundation — receipts + design (2026-12-14)
 
 **Perche' questa slice**: la pagella conformance e' piena (WP6) ma le task rows
