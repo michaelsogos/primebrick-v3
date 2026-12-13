@@ -1479,3 +1479,27 @@ Raccomandazione agente: **A** — il primo consumer CRM è single-service; la or
 - **ANONYMIZE entra nel BE marker gate** (`entity-audit-port.ts:66-71`): estensione meccanica obbligata per la propagation real-time — senza, i viewer non vedrebbero la riga cambiare live.
 
 **Stato piece 9 dopo la correzione**: la question map originale è interamente risolta per evaporazione/derivazione. Resta la composizione della forma finale da ratificare — il piece si chiude quando l'utente conferma le derivazioni sopra e l'anatomia composta (prossimo messaggio in chat).
+
+---
+
+#### Piece 9 — permission standards census (evidence pass 2026-12-15, domanda utente "fammi vedere gli standard")
+
+**STANDARD 1 — canonical entity 14-set** (`sdk/src/auth/permissions.ts:55-107`, enforcement `be-v3/src/http/__tests__/rbac-convention.test.ts:30-103`): grammar chiusa `{scope}.{action}.{qualifier}` — ROPs `read.single|all|audit` + `export` qualifier-free; WOPs `{create|update|delete|restore|duplicate}.{single|bulk}` = 14 permessi canonici per entity, presenti in registry anche senza endpoint ("admin-gating is a temporary enforcement posture, not a reason to skip the permission"). Scope snake_case singolare, multi-segment legale (`crm.customer_type`, `modules.config`). Const = upper-snake meccanico del valore — enforced dal test.
+
+**STANDARD 2 — escape valve service-action** (`rbac-convention.test.ts:67-77`): `{scope}.{verb}` 2-segment legale SOLO se il verbo non è un entity-op riservato — esempio vivo `emailsender.send` (unico in produzione, su 347 entries). Pensata per azioni di servizio che non sono operazioni su record.
+
+**STANDARD 3 — custom entity ops first-class** (`sdk/src/http/rpc-router.ts:220` + `service-routes.ts:156-215`): RPC route con binding `entity_op:{entity, op, cta, crud_action?}` → sintesi automatica in `meta.actions` con CTA chrome completo (icon/color/translation_key/`visible_on` conditional visibility/confirm_key/busy_key); **boot error** se l'entity non ha decl o il CTA meta non ha backing route — enforcement at construction nei due sensi. Precedenti vivi in produzione:
+- `us-v3/job-handler/src/controllers/http/actions-route.ts:370-456` — stop/pause/resume/enable/disable su `job_schedule`: POST `/api/v1/actions/<verb>`, entity_op con chrome completo + `visible_on:{field:"status", values:[...]}`, sentinel admin (postura temporanea).
+- `be-v3/.../users.router.ts:180-197` — suspend/reactivate/change-password su users: POST `/:uuid/<verb>`, sentinel `AUTHENTICATED_ADMIN` perché ops admin-only.
+- `entity-actions.ts:80` — `routeToOp` deriva op non-standard dal path `/:uuid/<action>` automaticamente ("non-standard single-record action (e.g. change-password)").
+
+**⚠️ DRIFT ONESTO surface-ato — il precedente `purge` è esso stesso driftato**: `entity-router.ts:147` mappa `purge: "purge.single"` e la route `DELETE /:uuid/purge` esiste nella factory, MA (a) nessuna entry `*.purge.single` esiste nel registry (grep vuoto su 347 entries), (b) il convention test **rifiuterebbe** `purge` come action (non è in `WOP_ACTIONS`), (c) purge in produzione è metodo interno di servizio (`svc.purge()` in mfa.service/role.service/user-preferences) mai route permissioned. Conseguenza: anonymize NON copia purge ciecamente — la sua forma va decisa sulla grammar viva, non sul drift.
+
+**Le due forme grammar-legali per il permesso anonymize** (in decisione utente):
+
+- **Forma A — estensione WOP closed-set**: `anonymize` entra in `WOP_ACTIONS` del convention test → `{entity}.anonymize.single` / `{entity}.anonymize.bulk`. Rationale: anonymize È un lifecycle-op del record (muta `anonymized_at`, distrugge la chiave) — stessa famiglia di delete/restore; cardinality single/bulk nativa (bulk = multi-root); wildcard `customer.*` copre admin coerentemente colla correzione binding (distruzione già in potere admin); shape identica a ops che il FE già conosce. Costo: una riga nel test + entries census-derived (mai hand-registered — piece 8 doctrine estesa: entity secured è metadato, il permesso deriva).
+- **Forma B — service-action 2-segment**: `{entity}.anonymize` come `emailsender.send` — legale OGGI senza toccare la grammar. Contro: perde la cardinality single/bulk nativa; la valvola è semanticamente per azioni-di-servizio non-entity-op mentre anonymize muta il lifecycle del record — shape mismatch concettuale.
+
+Raccomandazione agente: **Forma A** — la famiglia corretta è quella dei lifecycle-ops; il costo è una riga nel test chiuso, il beneficio è cardinality nativa + coerenza totale. Utente decide.
+
+**Anatomia composta risultante (indipendente dalla forma permesso)**: il dominio owner dichiara una RPC route con `entity_op` binding (STANDARD 3) — route, permesso, CTA chrome, step-up guard viaggiano insieme; il handler invoca il primitive piattaforma (census resolution + batch destroy atomico in-tx). La capability è platform-derived (Q-mixin B), la superficie operativa è domain-owned (piece 2 correction) — `entity_op` è il punto di incontro costruito esattamente per questo.
