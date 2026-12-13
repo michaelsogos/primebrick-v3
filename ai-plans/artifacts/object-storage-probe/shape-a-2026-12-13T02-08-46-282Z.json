@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "status": "green",
+  "generated_at": "2026-12-13T02:08:46.282Z",
+  "shape": "A — single weed server all-in-one (master+volume+filer+S3 one process) + postgres metadata; marginal platform cost 1 container (postgres already exists)",
+  "image": {
+    "reference": "chrislusf/seaweedfs:4.56",
+    "digest": "sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d",
+    "size_bytes": 1118420689
+  },
+  "s3": {
+    "authenticated": {
+      "create_bucket": {
+        "status": 200,
+        "content_length": 0
+      },
+      "put_object": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"5fa3f59a54bdc888a3e3fc229e9bdb9a\""
+      },
+      "head_object": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"5fa3f59a54bdc888a3e3fc229e9bdb9a\""
+      },
+      "get_object": {
+        "status": 200,
+        "content_length": 4096,
+        "etag": "\"5fa3f59a54bdc888a3e3fc229e9bdb9a\""
+      },
+      "byte_exact_roundtrip": true,
+      "list_objects_v2": {
+        "status": 200,
+        "content_length": 459
+      },
+      "list_contains_key": true,
+      "presigned_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "create_versioning_bucket": {
+        "status": 200,
+        "content_length": 0
+      },
+      "put_versioning": {
+        "status": 200,
+        "content_length": 0
+      },
+      "versioning_put_first": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"ce339be9098933d60fca207efa3d453b\"",
+        "version_id": "670f51d6e191a24eb96e3cf7835782d9"
+      },
+      "versioning_put_second": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"51850a5f67c1819ae5ab489cb816f3b6\"",
+        "version_id": "670f51d6e103dde89e857a4a1f2ebe34"
+      },
+      "version_ids": [
+        "670f51d6e191a24eb96e3cf7835782d9",
+        "670f51d6e103dde89e857a4a1f2ebe34"
+      ],
+      "version_ids_distinct": true,
+      "multipart_complete": {
+        "status": 200,
+        "content_length": 330
+      },
+      "create_assets_bucket": {
+        "status": 200,
+        "content_length": 0
+      },
+      "put_public_asset": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"33d4065ad58dbc06179a2bb2abfa37de\""
+      },
+      "put_public_asset_policy": {
+        "status": 204,
+        "content_length": 0
+      },
+      "delete_object": {
+        "status": 204,
+        "content_length": 0
+      }
+    },
+    "anonymous": {
+      "public_asset_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "public_asset_list": {
+        "status": 403,
+        "denied": true
+      },
+      "private_put": {
+        "status": 403,
+        "denied": true
+      },
+      "private_get": {
+        "status": 403,
+        "denied": true
+      }
+    }
+  },
+  "object_lock": {
+    "create_lock_bucket": {
+      "status": 200,
+      "content_length": 0
+    },
+    "put_with_retention": {
+      "status": 200,
+      "content_length": 0,
+      "etag": "\"ba5bb296be48e3c0b3a18f787db49e48\"",
+      "version_id": "670f51d681f54bf455de20e0022e8f8f"
+    },
+    "plain_delete_marker": {
+      "status": 204,
+      "content_length": 0,
+      "version_id": "670f51d68182b23520b23cd2edb4ea9d"
+    },
+    "delete_locked_version": {
+      "status": 403,
+      "content_length": 266,
+      "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied.</Message><Resource>/pb-lock-8b45fa/locked.bin</Resource><RequestId>18F0AE297ED6CA2DC4F11B5E</RequestId><Key>locked.bin</Key><BucketName>pb-lock-8b45fa</BucketName></Error>",
+      "denied": true
+    },
+    "get_locked_version_after_marker": {
+      "status": 200,
+      "content_length": 512,
+      "etag": "\"ba5bb296be48e3c0b3a18f787db49e48\"",
+      "version_id": "670f51d681f54bf455de20e0022e8f8f",
+      "byte_exact": true
+    }
+  },
+  "restart_recovery": {
+    "pre_restart_write": {
+      "status": 200,
+      "content_length": 0,
+      "etag": "\"38553504e832038c7cb1712814e0c081\""
+    },
+    "recovery_ms": 16304,
+    "post_restart_read": {
+      "status": 200,
+      "content_length": 4096,
+      "etag": "\"38553504e832038c7cb1712814e0c081\"",
+      "byte_exact": true
+    },
+    "post_restart_write": {
+      "status": 200,
+      "content_length": 0,
+      "etag": "\"fc1cada8f8662e0aede8dba604167177\""
+    }
+  },
+  "resources": {
+    "idle": {
+      "containers": [
+        {
+          "name": "pb-object-shape-a-postgres-1",
+          "memory_mib": 39.44,
+          "cpu_percent": 2.43
+        },
+        {
+          "name": "pb-object-shape-a-seaweedfs-1",
+          "memory_mib": 73.06,
+          "cpu_percent": 2.62
+        }
+      ],
+      "total_memory_mib": 112.5,
+      "total_cpu_percent": 5.05
+    },
+    "post_workload": {
+      "containers": [
+        {
+          "name": "pb-object-shape-a-postgres-1",
+          "memory_mib": 29.5,
+          "cpu_percent": 3.04
+        },
+        {
+          "name": "pb-object-shape-a-seaweedfs-1",
+          "memory_mib": 74.34,
+          "cpu_percent": 2.79
+        }
+      ],
+      "total_memory_mib": 103.84,
+      "total_cpu_percent": 5.83
+    },
+    "disk": [
+      {
+        "service": "seaweedfs",
+        "path": "/data",
+        "mib": 3
+      },
+      {
+        "service": "postgres",
+        "path": "/var/lib/postgresql/data",
+        "mib": 46
+      }
+    ]
+  },
+  "artifacts": {
+    "report_path": "ai-plans/artifacts/object-storage-probe/shape-a-2026-12-13T02-08-46-282Z.json"
+  },
+  "cleanup": {
+    "compose_down_attempted": true,
+    "compose_down_code": 0
+  },
+  "boot_to_writable_ms": 10137
+}

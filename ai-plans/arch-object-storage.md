@@ -51,6 +51,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-13 00:22 UTC | first live probe iteration `node --test scripts/object-storage-probe.test.mjs` | ⚠️ spec GREEN ma architettura incompleta | S3 matrix/failover/report passarono con 1 filer embedded LevelDB + 1 gateway, ma la prova non copriva metadata-path HA: LevelDB embedded è documentato come non condivisibile e un filer singolo resta SPOF. Questo è un gap della spec iniziale, non un dettaglio ignorabile | rafforzare la spec RED prima di dichiarare T1 chiusa |
 | 2026-12-13 00:32 UTC | strengthened live probe v2: PostgreSQL metadata + 2 filer + 2 S3 gateway standalone | ❌ RED — evidenza negativa reale | `ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-32-30-036Z.json`: master/volume failover ok, ma dopo restart di `filer1` e stop di `filer2` il gateway standalone non recuperò entro 45 s (HTTP 500). Log: `all filers failed ... lookup filer2 ... no such host`; discovery/circuit breaker restava instradato sul filer morto | non indebolire la spec; testare shape embedded filer+S3 e routing esterno |
 | 2026-12-13 00:43 UTC | final live probe v3 `node --test scripts/object-storage-probe.test.mjs` | ✅ GREEN in sessione | `ai-plans/artifacts/object-storage-probe/seaweedfs-2026-12-13T00-43-10-491Z.json`; Node test pass 1/1, exit 0. Shape: 3 master Raft + 3 volume + PostgreSQL metadata + 2 coppie filer/S3 embedded = 9 container. Cleanup `compose down -v` exit 0 | aggiornare evidenza/pagella, task table, commit/push selettivo |
+| 2026-12-13 02:08 UTC | shape-A probe `node --test scripts/object-storage-probe.test-shape-a.mjs` | ✅ GREEN in sessione dopo 3 RED diagnostici onesti | `shape-a-2026-12-13T02-08-46-282Z.json`; pass 1/1. **1 solo container seaweedfs all-in-one = 74.34 MiB** (+ postgres 29.5 che in piattaforma esiste già). boot-to-writable 10.1s, crash recovery 16.3s byte-exact. Object Lock verificato in semantica AWS-esatta: delete marker 204, delete versionId **403 AccessDenied**, GET versionId byte-exact. RED precedenti ledgerati: (1) readiness HTTP superficiale vs write-readiness reale + bug 409 mio; (2) volume exhaustion — ogni bucket consuma volumi dedicati per collection, lab max=8 insufficiente; (3) growth policy default batch 7 volumi su nodi distinti impossibile su 1 volume server → env `WEED_MASTER_VOLUME_GROWTH_COPY_1=1/COPY_2=2/COPY_OTHER=1` richieste (fatto operativo vincolante per il deploy reale) | chiudere T1.b nel task table, commit+push |
 
 > Restart brief in cima: una sessione vergine legge SOLO la prima sezione.
 > Piano nato 2026-12-13 da decisione utente nella sessione user-locked-email (D-LOGO).
@@ -220,12 +221,41 @@ La shape 2 filer + 2 gateway S3 **standalone** multi-filer è RED su SeaweedFS 4
 - Il report non testa virus scan, retention legale, Object Lock, SSE, lifecycle, backup/restore, quota tenant, né performance sostenuta.
 - La decisione finale `microservizio storage` vs altra integration shape, scope FE v1, retention/versioning/scan v1 restano all'utente nella task successiva.
 
+## Decisioni utente ratificate (2026-12-13 — chiuse in chat, mai indovinate)
+
+1. **Default SeaweedFS: SÌ** — ratificato.
+2. **Deployment shape: A default + B profilo HA documentato** — A = singolo container `weed server` all-in-one (master+volume+filer+S3 in un processo) + metadata nel PG piattaforma, failover restart-based (master soft-state, filer stateless per costruzione — documentazione ufficiale Production Setup: "one master is fine even for large clusters", "if only one filer is needed, just use one filer"). B = 2-3× `weed server` clusterizzati per installazioni HA. **Mai più la topologia 9-container come default né gateway standalone multi-filer** (RED empirico ledgered).
+3. **Integration shape: microservizio US dedicato `storage`** — ratificato.
+4. **Scope FE v1: opzione b — pagina admin di gestione** (browse bucket/object, upload/download/delete, sizes). Non invisibile, non file-manager per tutti.
+5. **Versioning + retention + virus scan TUTTI in v1**. Correzione evidence-based accettata: virus scan NON è una capability S3 di nessun vendor (neanche AWS) — è pipeline applicativa del microservizio storage (stati scan nei metadata + scanner pluggabile, candidato ClamAV come container opzionale). Versioning/Object Lock sono semantiche S3 native — versioning già GREEN nel probe v3; Object Lock da verificare empiricamente in questa iterazione prima di ratificarlo in v1.
+
+## TIC T1.b — RED spec design shape A (2026-12-13, prima dell'implementazione)
+
+### Artefatti persistenti NUOVI (il probe v3 HA resta intatto come evidenza profilo B)
+- `scripts/object-storage-shape-a.test.mjs` — spec Node persistente della shape default.
+- `scripts/object-storage-probe/compose.shape-a.yml` — postgres + **un solo container `weed server`**.
+- `scripts/object-storage-probe/run-shape-a.mjs` — runner (riusa `sigv4.mjs` invariato).
+
+### Forma del probe shape A
+1. Topology: 2 container totali (postgres probe + seaweedfs all-in-one); il costo marginale reale in piattaforma è **1 container** perché PG esiste già.
+2. S3 matrix identica al probe v3 (create/put/head/get byte-exact/list/presign/delete + versioning + multipart + public-asset policy + anonymous denials) — regressione vietata.
+3. **Object Lock empirico**: bucket creato con `x-amz-bucket-object-lock-enabled`, PUT con `x-amz-object-lock-mode: COMPLIANCE` + retain-until-date futura, DELETE senza bypass → atteso 403. Se fallisce = evidenza RED onesta da riportare, mai nascosta.
+4. **Restart-based failover evidence (il failover della shape A)**: `compose kill` del container durante operatività, restart, misura tempo al primo PUT/GET riuscito + byte-exact persistence. Questo è il dato che l'utente deve vedere per decidere se "secondi di downtime" è accettabile.
+5. Resource profile reale: docker stats idle/post del singolo container all-in-one vs i 9 del probe v3 — il numero dell'economia Docker.
+6. Acceptance: GREEN solo se tutta la matrix + object-lock-denial + recovery entro budget dichiarato 60s + persistence passano in sessione. Cleanup `down -v` in finally.
+
+### Apertura onesta registrata
+Shape B (2-3× weed server clusterizzati) NON è ancora provata empiricamente: prima di documentarla come profilo HA production va eseguita un'iterazione probe dedicata (T1.c) — la carta non basta. La shape A è il default e viene chiusa qui.
+
+### Esito T1.b — GREEN `shape-a-2026-12-13T02-08-46-282Z.json`
+Boot-to-writable cold start **10.1s**; crash-recovery (kill+restart) **16.3s** con persistence byte-exact; footprint container all-in-one **74 MiB** (+ postgres 29 MiB, già esistente in piattaforma) vs ~530 MiB della topologia 9-container. Object Lock verificato in semantica AWS-esatta: plain DELETE = solo marker 204, DELETE versionato **403 AccessDenied**, GET versionato byte-exact dopo il marker. Multipart/versioning/public-asset/anonymous-denial tutti verdi. Lezioni diagnostiche ledgered: (1) ogni bucket consuma volumi dedicati per collection — capacity planning; (2) growth policy default crea 7 volumi su nodi distinti, con 1 data node servono `WEED_MASTER_VOLUME_GROWTH_COPY_*`; (3) readiness = write-reale, mai HTTP 403; (4) Object Lock NON protegge dal delete marker, protegge la versione — il microservizio storage deve progettare la retention su questa semantica.
+
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC — probe empirico SeaweedFS (resource profile, clustering/Raft/HA, S3 compat, Docker fit) + confronto alternative | ✅ done | 2026-12-13 | GREEN `seaweedfs-2026-12-13T00-43-10-491Z.json`; shape validata: embedded filer+S3 pairs dietro routing esterno; standalone gateway multi-filer RED e documentato |
-| 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ⏳ not done | — | utente decide dopo evidenza T1; decisione default SeaweedFS ora evidence-based ma non ratificata |
+| 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ✅ done | 2026-12-13 | SeaweedFS sì; shape A default (1 container) + B profilo HA (da validare T1.c); US dedicato; FE scope b admin page; versioning+retention+scan in v1 — scan = pipeline applicativa, mai capability S3 |
 | 3 | Design contratto Primebrick Storage + metadata schema PG + RBAC model | ⏳ not done | — | |
 | 4 | Implementazione v1 (slices con wrapper) | ⏳ not done | — | |
 | 5 | Docs: dev-guide esempi S3 + user-guide interfaccia + astro capabilities | ⏳ not done | — | direttiva utente esplicita |
