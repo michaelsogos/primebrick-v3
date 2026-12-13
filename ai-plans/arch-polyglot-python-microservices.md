@@ -1103,6 +1103,51 @@ query execution in executor.py) + matrix wiring.
 5. spec end-user RED-first in specs/read-path-contract.spec.ts (sezione W3b
    come da pattern write-path spec).
 
+## 13.9e WP2-read W3b — python read-path port — COMPLETATO (2026-12-14) — 17/17 verde al primo colpo, matrice 9 superfici
+
+**Risultato**: il read-path python e' misurato conforme **17/17 al primo
+colpo** — sesta superficie consecutiva zero-iterazioni. La pagella ora:
+
+```
+| write-path | + | + |
+| read-path  | + | + |   <- nona superficie, entrambe le celle misurate
+```
+
+156 casi ts + 156 casi py verdi. Zero residui DB, extraction gate fresco.
+
+**Correzione onesta al design §13.9d**: il design prevedeva il builder
+select generale in sqlgen.py — l'implementazione e' andata inline in
+executor.py perche' l'architettura write-side era GIA' cosi': sqlgen e' il
+generatore byte-exact della superficie testuale con il proprio meta-modello,
+l'executor e' il motore comportamentale col suo. Parallelismo deliberato,
+non duplicazione accidentale — la discrepanza e' ledgered, non nascosta.
+
+**Cosa il port ha richiesto** (tutto trascritto, mai inventato):
+1. validazione uuid v7 PRIMA del roundtrip, messaggio verbatim col nome
+   della classe entita';
+2. hydration funnel: date column → stringa ISO MAI datetime (pin reference),
+   uuid objects stringified (divergenza driver documentata), Decimal
+   driver-native, chiavi sconosciute pass-through (window totals);
+3. bug trovato in corsa: _total_records sarebbe stato perso perche' non in
+   meta.columns — la reference passa le chiavi ignote invariate, correzione
+   allineata al contratto reale;
+4. paginazione: COUNT(*) OVER() window, strip per riga, shape
+   {entities, total_records};
+5. filter descriptors: operand chaining con prefisso per-frammento;
+6. errori verbatim con codici stabili NOT_FOUND/VALIDATION/MULTIPLE_ROWS.
+
+**Stato verificato**: spec 8/8, full suite **219/219**, 13 DX tests nuovi
+(58 totali dal-py), governance GREEN, entrambi i repo su origin/develop.
+
+**Debiti ledgerati W4+**: operatori IN/BETWEEN/expr/IS NULL nei filtri,
+joins, groupBy/having, stream, vectorSearch, count — il catalogo read v1
+copre il core comportamentale; l'ampliamento e' catalog-deepening.
+
+**Conseguenza di scheduling**: WP2 strata (c) read-path e (d) write-path
+sono CHIUSI entrambi con conformance misurata. Restano (a) connessione/
+pool/schema-domain come superficie esplicita, (e) events emission — il
+prossimo strato naturale perche' il write-path reale emette eventi.
+
 ## 13.10 WP2-write W2 — python write-path execution — COMPLETATO (2026-12-14) — 10/10 verde, matrice 8 superfici
 
 **Risultato**: il write-path python e' misurato conforme 10/10 sulla superficie
