@@ -50,7 +50,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-13 23:07 UTC | `curl -L http://localhost:4321/en/` | ✅ live stack 200 | `/en/` returned HTTP 200. | Use this stack for RED/GREEN/prova del 9. |
 | 2026-12-13 23:07 UTC | `curl http://localhost:4321/en/ \| rg "Build your next backoffice..."` | ✅ current baseline confirmed | Live home contains `Build your next backoffice with the right rules.`; source at `primebrick-v3-website/src/i18n/translations.ts:260-265`, rendered by `primebrick-v3-website/src/pages/[lang]/index.astro:1223-1246`. | Replace copy and extract/globalize the box in TOC. |
 | 2026-12-13 23:08 UTC | read-only route inventory subagent + direct grep/read probes | ✅ inventory verified | Footer usage confirmed across pages, e.g. home `src/pages/[lang]/index.astro:1245-1246`, contact `src/pages/[lang]/contact.astro:84`, persona example `src/pages/[lang]/use-cases/cto.astro:193-207`; canonical public routes are already enumerated in `specs/content-inventory.spec.ts:22-39`. | Route inclusion/exclusion matrix below is the approved scope. |
-| 2026-12-13 23:18 UTC | user clarification via decision prompt | ✅ scope ratified | User: correct the Italian copy and IT is the new baseline; use the home-defined box; subclaim `"Pronto a rilasciare codice, non cerimonie?"`; CTAs merge to DOC + GITHUB + CONTACT always. | Encode exactly this interpretation in the RED spec after `PROCEED`. |
+| 2026-12-13 23:18 UTC | user clarification via decision prompt | 🚫 superseded | Earlier interpretation incorrectly normalized the Italian title and generalized the developer-specific claim. It is retained only as audit history, never as requirements. | Do not encode this row. |
+| 2026-12-13 23:40 UTC | user correction in chat | ✅ requirement corrected | User: `"No, sul serio, esiste?" no ti inventare ortografia`; `"Pronto a rilasciare codice, non cerimonie?"` is specific to developers; every use-case has its own claim. | Exact IT title is copied verbatim, including spacing/punctuation; persona/dev-variant pages keep their own bottom-CTA claim copy while gaining the shared visual shell + GitHub/Docs/Contact CTA row. |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-13 23:18 UTC / 00:18 CET
 
@@ -58,8 +59,8 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC documentation deep-dive, live baseline probes, route inventory, user copy/CTA decisions | ✅ done | 2026-12-13 23:18 UTC | Evidence in ledger rows above; no source edits made. |
 | 2 | Write the persistent RED end-user Playwright spec `specs/e2e/final-cta-global.e2e.ts` before implementation and run it RED | ⏳ not done | — | First TOC action after re-reading docs. |
-| 3 | Implement the shared final CTA component, wire it before the footer by construction, localize copy from the Italian baseline, and add the third contact CTA | ⏳ not done | — | Includes optional label support for `GitHubCTAButton`. |
-| 4 | Remove/merge legacy final CTA surfaces so CTAs do not duplicate; regenerate home preview variants through their canonical generator | ⏳ not done | — | Preserve persona prev/next navigation, investor access form, thank-you content. |
+| 3 | Implement the shared final CTA shell, wire it before the footer by construction, preserve page-specific claim copy through explicit overrides, and add the third contact CTA | ⏳ not done | — | Includes optional label support for `GitHubCTAButton`; exact IT title copied verbatim. |
+| 4 | Remove/merge legacy final CTA surfaces so CTAs do not duplicate while preserving each use-case's own claim; regenerate home preview variants through their canonical generator | ⏳ not done | — | Preserve persona/dev-variant bottom-CTA title+body as overrides, persona prev/next navigation, investor access form, thank-you content. |
 | 5 | Regenerate the content inventory and run GREEN validation: new Playwright spec, relevant persistent Vitest specs, `pnpm run check`, `pnpm run build` | ⏳ not done | — | Inventory is mandatory because it is a pure function of rendered public copy (`specs/content-inventory.spec.ts:74-83`). |
 | 6 | Prova del 9 on the real dev server: browser/HTTP verification of the end-user result on representative pages and locales | ⏳ not done | — | Must inspect what the user sees, not only test internals. |
 | 7 | Update this ledger/table, commit with mandated trailer, push immediately | ⏳ not done | — | Final stop-gate. |
@@ -69,35 +70,40 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ---
 
-## Part A — Ratified scope and interpretation
+## Part A — Corrected scope and interpretation
 
 ### User decisions already made
 
-1. The requested sentence is corrected, not copied literally. Italian is the new baseline:
-   - **IT title:** `Hai mai visto un backoffice così? No, sul serio: esiste?`
-   - **IT subclaim:** `Pronto a rilasciare codice, non cerimonie?`
-2. The visual box is the one currently defined by the home page: bordered rounded panel, title, subclaim, CTA row.
-3. Existing final-CTA destinations are merged rather than duplicated. The global CTA row is always:
+1. The requested Italian sentence is copied **verbatim** — no orthographic correction, no punctuation normalization:
+   - **IT title:** `A mai visto un backoffice così ! No, sul serio, esiste ?`
+2. The existing generic `finalCta.text` remains the subclaim under that title on generic pages. The original request changed the title only; it did not replace the existing supporting copy.
+3. `Pronto a rilasciare codice, non cerimonie?` is **developer-page-specific**. It must not become the generic subclaim and must not appear on unrelated pages.
+4. The visual shell is global; the claim copy is contextual:
+   - generic pages (home, contact, investors, thank-you, demo): new final-CTA title + existing `finalCta.text`;
+   - use-cases hub: its existing `hub.ctaTitle` + `hub.ctaBody`;
+   - each persona use-case page: its existing `bottomCta.title` + `bottomCta.body`;
+   - developer preview variants: their existing `page.bottomCta.title` + `page.bottomCta.body`.
+5. Existing final-CTA destinations are merged rather than duplicated. The global CTA row is always:
    - GitHub dropdown/button
    - Docs (`https://docs.primebrick.dev`)
    - localized Contact page
-4. Therefore old contextual final CTA strips do **not** remain as additional adjacent final CTAs. Page-specific non-CTA content stays:
+6. Therefore old contextual final CTA strips do **not** remain as additional adjacent final CTAs, but their page-specific claim copy is moved into the shared shell rather than deleted. Page-specific non-CTA content stays:
    - persona previous/next navigation cards stay;
    - investor access form stays;
    - thank-you open-source attribution content stays.
 
-### Copy to encode in the spec
+### Generic-page copy to encode in the spec
 
-Italian is the semantic baseline; the other languages are localized equivalents, not literal machine translations:
+Italian is the semantic baseline; only the Italian title is fixed verbatim by the user. The other localized titles are proposals to be ratified by the user's `PROCEED` after being shown in chat. The generic subclaims are **not rewritten**: they remain the existing `finalCta.text` values already present in `src/i18n/translations.ts`.
 
-| lang | title | subclaim | contact CTA |
+| lang | new generic title | generic subclaim source | contact CTA |
 |---|---|---|---|
-| en | `Have you ever seen a backoffice like this? No, seriously — does it exist?` | `Ready to ship code, not ceremonies?` | `Get in touch` |
-| it | `Hai mai visto un backoffice così? No, sul serio: esiste?` | `Pronto a rilasciare codice, non cerimonie?` | `Contattaci` |
-| de | `Haben Sie schon einmal ein Backoffice wie dieses gesehen? Nein, im Ernst — gibt es das?` | `Bereit, Code auszuliefern — nicht Zeremonien?` | `Kontakt aufnehmen` |
-| es | `¿Has visto alguna vez un backoffice así? No, en serio: ¿existe?` | `¿Listo para entregar código, no ceremonias?` | `Contáctanos` |
-| pt | `Já viste um backoffice assim? Não, a sério: existe?` | `Pronto para lançar código, não cerimónias?` | `Contacta-nos` |
-| fr | `Avez-vous déjà vu un backoffice pareil ? Non, sérieusement : existe-t-il ?` | `Prêt à livrer du code, pas des cérémonies ?` | `Contacte-nous` |
+| en | `Have you ever seen a backoffice like this? No, seriously — does it exist?` | existing EN `finalCta.text` | `Get in touch` |
+| it | `A mai visto un backoffice così ! No, sul serio, esiste ?` | existing IT `finalCta.text` | `Contattaci` |
+| de | `Haben Sie schon einmal ein Backoffice wie dieses gesehen? Nein, im Ernst — existiert es?` | existing DE `finalCta.text` | `Kontakt aufnehmen` |
+| es | `¿Has visto alguna vez un backoffice así? No, en serio: ¿existe?` | existing ES `finalCta.text` | `Contáctanos` |
+| pt | `Já viste um backoffice assim? Não, a sério: existe?` | existing PT `finalCta.text` | `Contacta-nos` |
+| fr | `Avez-vous déjà vu un backoffice pareil ? Non, sérieusement : existe-t-il ?` | existing FR `finalCta.text` | `Contacte-nous` |
 
 The existing `ctaGithub` and `ctaDocs` labels remain the localized labels already present in `finalCta` unless a compile/test failure proves they are inconsistent.
 
@@ -115,8 +121,8 @@ The canonical production public surface is already defined by `specs/content-inv
 | `/{lang}/contact/` | include | The contact button is self-referential, but the user explicitly mandated CONTACT always; docs/GitHub still give non-form next steps. |
 | `/{lang}/investors/` | include | Investor page remains focused on the access form; the final box adds product-proof paths (docs/GitHub) and a direct contact path. |
 | `/{lang}/thank-you/` | include | It is a user-visible footer/nav destination; the OSS attribution content stays, and the final box is the product next step. |
-| `/{lang}/use-cases/` | include | Replace the hub's generic final CTA section with the stronger shared box. |
-| `/{lang}/use-cases/{visionary-entrepreneur,cto,solution-architect,tech-leader,developer,soc-team}/` | include | Replace only the final `bottomCta` card; keep persona navigation cards and all substantive persona copy. |
+| `/{lang}/use-cases/` | include | Replace the hub's old final CTA section with the shared shell, but keep the hub-specific `ctaTitle`/`ctaBody` claim inside it. |
+| `/{lang}/use-cases/{visionary-entrepreneur,cto,solution-architect,tech-leader,developer,soc-team}/` | include | Replace only the final `bottomCta` card; preserve each persona's own `bottomCta.title`/`body` as the claim inside the shared shell, and keep persona navigation cards and all substantive persona copy. |
 | `/{lang}/demo/` and the four demo walkthroughs | include | These are product-proof surfaces with no consistent final conversion path today. |
 
 ### Include — preview/scaffolding pages
@@ -144,14 +150,16 @@ Required assertions:
 
 1. For every canonical EN production route in the matrix, exactly one `[data-final-cta]` is visible.
 2. That element's next element sibling is the real `<footer>` — the visual position is immediately before the footer, not merely somewhere near the bottom.
-3. The box contains the exact EN title and subclaim.
+3. Generic pages contain the exact EN generic title and the existing unchanged EN `finalCta.text` subclaim.
 4. The box contains exactly the three required CTA controls, exposed through stable data attributes:
    - `[data-final-cta-github]`
    - `[data-final-cta-docs]` with `href="https://docs.primebrick.dev"`
    - `[data-final-cta-contact]` with the localized contact href
-5. Home renders the exact localized title/subclaim/contact label for all six languages.
-6. Representative preview routes (`/en/preview/home-a/`, `/en/preview/home-d/`, `/en/preview/dev-a/`) also expose exactly one box immediately before footer, proving regenerated/variant pages do not drift or duplicate.
-7. No horizontal overflow and zero browser console errors on a representative production page.
+5. Home renders the exact localized generic title/subclaim/contact label for all six languages; Italian must match `A mai visto un backoffice così ! No, sul serio, esiste ?` byte-for-byte as rendered text.
+6. Each persona use-case renders its own existing bottom-CTA claim inside the shared shell. Examples: developer contains `Ready to ship code, not ceremony?`; CTO contains `Ready to de-risk your roadmap?`; neither page contains the other persona's claim.
+7. The Italian developer page contains `Pronto a rilasciare codice, non cerimonie?`; generic Italian pages do not.
+8. Representative preview routes (`/en/preview/home-a/`, `/en/preview/home-d/`, `/en/preview/dev-a/`) also expose exactly one box immediately before footer, proving regenerated/variant pages do not drift or duplicate; the dev preview keeps its own bottom-CTA claim.
+9. No horizontal overflow and zero browser console errors on a representative production page.
 
 Run it once before implementation with `pnpm exec playwright test specs/e2e/final-cta-global.e2e.ts`; expected verdict: RED because `[data-final-cta]` does not exist yet.
 
@@ -162,16 +170,19 @@ Implement `primebrick-v3-website/src/components/astro/final-cta.astro`:
 - Astro static component, kebab-case filename.
 - Renders the home-box anatomy as a single `<section data-final-cta class="relative z-10 px-6 py-32">`.
 - Uses the current rounded/bordered/gradient panel visual from `src/pages/[lang]/index.astro:1223-1243`.
-- Uses `translations[lang].finalCta` for title/text/docs/github/contact labels.
+- Accepts optional `title` and `text` props; defaults come from `translations[lang].finalCta`.
 - Includes the existing interactive `GitHubCTAButton` island, plus docs and contact anchors.
 - Uses solid white title text; no new gradient text.
 
 Update `src/components/astro/Footer.astro`:
 
 - Import `FinalCta`.
-- Add optional prop `showFinalCta?: boolean` defaulting to `true`.
-- Render `<FinalCta currentLang={langCode} />` immediately before `<footer>` when enabled.
-- This is construction-time enforcement: every page using Footer receives the box by default instead of relying on memory/copy-paste.
+- Add optional props:
+  - `showFinalCta?: boolean` defaulting to `true`;
+  - `finalCtaTitle?: string`;
+  - `finalCtaText?: string`.
+- Render `<FinalCta currentLang={langCode} title={finalCtaTitle} text={finalCtaText} />` immediately before `<footer>` when enabled.
+- This is construction-time enforcement: every page using Footer receives the shell by default, while pages with their own claim pass it explicitly instead of having it overwritten by the generic copy.
 
 Update `src/pages/[lang]/investors/library.astro` only to pass `showFinalCta={false}`.
 
@@ -179,8 +190,8 @@ Update `src/pages/[lang]/investors/library.astro` only to pass `showFinalCta={fa
 
 Update all six `finalCta` blocks in `src/i18n/translations.ts`:
 
-- Replace `title` with the table in Part A.
-- Replace `text` with the table in Part A.
+- Replace `title` with the table in Part A; the Italian value is byte-for-byte `A mai visto un backoffice così ! No, sul serio, esiste ?`.
+- Do **not** rewrite `text`: the existing localized generic subclaims stay as-is.
 - Add `ctaContact` with the table in Part A.
 - Keep existing `ctaGithub`/`ctaDocs` unless validation exposes inconsistency.
 
@@ -191,17 +202,24 @@ Update `src/components/svelte/GitHubCTAButton.svelte` backwards-compatibly:
 
 ### 4. Remove/merge legacy final CTAs
 
-Because the Footer now supplies the one global final CTA:
+Because the Footer now supplies the one final CTA shell:
 
-1. Remove the embedded final CTA section from `src/pages/[lang]/index.astro`.
+1. Remove the embedded final CTA section from `src/pages/[lang]/index.astro`; the Footer default supplies the generic home copy.
 2. Update `scripts/generate-preview-variants.mjs`:
    - expected flat section count `23 → 22`;
    - remove `finalCta` from the positional section map and all variant order arrays;
    - update the anatomy comments that mention 23 sections.
 3. Run `node scripts/generate-preview-variants.mjs` so all four home previews are regenerated rather than hand-edited.
-4. In the six persona pages, remove only the old bottom CTA card markup (example shape at `src/pages/[lang]/use-cases/cto.astro:193-202`) while preserving the prev/next persona navigation cards.
-5. In `src/pages/[lang]/use-cases/index.astro`, remove the old final CTA section at lines 165-175.
-6. In `src/components/preview/dev-variant-shell.astro`, remove the old bottom CTA section at lines 314-327.
+4. In the six persona pages:
+   - pass `page.bottomCta.title` and `page.bottomCta.body` to `Footer` as `finalCtaTitle`/`finalCtaText`;
+   - remove only the old bottom CTA card markup (example shape at `src/pages/[lang]/use-cases/cto.astro:193-202`);
+   - preserve the prev/next persona navigation cards.
+5. In `src/pages/[lang]/use-cases/index.astro`:
+   - pass `hub.ctaTitle` and `hub.ctaBody` to `Footer`;
+   - remove the old final CTA section at lines 165-175.
+6. In `src/components/preview/dev-variant-shell.astro`:
+   - pass `page.bottomCta.title` and `page.bottomCta.body` to `Footer`;
+   - remove the old bottom CTA section at lines 314-327.
 7. Do not remove investor access form, thank-you attribution content, persona navigation, or any non-final page content.
 
 ### 5. Content inventory regeneration
@@ -222,7 +240,8 @@ Run, in order:
 4. `pnpm run build`.
 5. Browser/HTTP prova del 9 on the real dev server:
    - `/en/` visually/DOM: title/subclaim, three CTAs, box immediately before footer;
-   - `/it/use-cases/developer/`: localized Italian copy, no old contextual bottom CTA duplication, footer directly after the box;
+   - `/it/use-cases/developer/`: developer-specific Italian claim `Pronto a rilasciare codice, non cerimonie?`, no old contextual bottom CTA duplication, footer directly after the box;
+   - `/it/use-cases/cto/`: CTO-specific Italian claim `Pronto a ridurre i rischi della tua roadmap?`, proving persona claims are not collapsed into one generic claim;
    - `/en/demo/`: box present on a product-proof page;
    - `/en/contact/`: box present and contact href is `/en/contact/` as mandated;
    - representative preview `/en/preview/home-d/`: exactly one box, no duplicate legacy CTA.
