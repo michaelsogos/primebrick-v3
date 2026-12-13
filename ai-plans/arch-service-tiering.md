@@ -148,3 +148,34 @@ Prima dello scale-to-zero esiste il livello banale: **mai avviare ciò che il cl
 - `arch-object-storage.md`: lo US storage nasce stateless e boot-fast **per essere tier-1 compatibile** — vincolo di design registrato anche là. SeaweedFS stesso resta always-on per costruzione.
 - Lane event-architecture completata: i consumer JetStream durable sono il prerequisito — già esistente.
 - Futuro: se il tiering si implementa, ogni nuovo microservizio deve dichiarare la propria classe SLA nel census di enrollment (estensione del contratto `service.register` — da progettare in fase di design).
+
+## Parte G — Lifecycle governance: cosa è prodotto, cosa è adapter (direttiva utente 2026-12-14)
+
+### Direttiva binding (testuale)
+L'infra lifecycle è **gestita nativamente dal prodotto fin da subito, ma opzionalmente sostituibile con parti non governate da noi e da noi consumate** — stesso pattern di PG/Redis/IAM: connection string + adapter, niente di eccezionale. La complessità dipende da quanto dobbiamo/vogliamo governare la docker engine. Deployment target dichiarati: (1) easy install single-machine docker engine (win/mac/lnx — quella attuale, "regge bene"); (2) cloud container engines senza controllo della docker engine (Cloud Run GCP, Azure Container Apps); (3) future varianti cloud di PG/Redis/IAM via connection string.
+
+### Fatto tecnico decisivo (evidenza, non opinione)
+Il problema wake esiste **solo dove esiste una docker engine nuda che governiamo noi**. Sulle piattaforme serverless-container il problema è già risolto dal vendor:
+- **Cloud Run / Azure Container Apps**: scale-to-zero nativo e wake-on-HTTP nativo — e soprattutto **non esiste docker.sock**: il nostro waker lì NON PUÒ funzionare, non è una scelta, è impossibile. La via nativa è l'unica — ed è gratis.
+- **Kubernetes**: KEDA è lo standard (ScaledObject con scaler per code, incluso NATS JetStream) — ancora una volta: si consuma, non si costruisce.
+- **Easy install docker engine (win/mac/lnx)**: nessuna primitiva nativa (moby#50526 aperta) — qui e solo qui serve il nostro waker.
+
+### Architettura risultante: due strati separati per costruzione
+1. **Product-native lifecycle SEMANTICS (sempre nostro, deployment-independent)**:
+   - i servizi dichiarano classe SLA/tier + idle policy + wake trigger nel census;
+   - l'emissione del trigger (es. US storage: fire wake quando triage diventa non-vuota) è codice di prodotto — chiama un endpoint logico `lifecycle://wake/<service>`, mai docker API direttamente;
+   - lo shutdown self-handed (exit processo su idle) è codice del servizio — identico su ogni piattaforma.
+2. **Lifecycle MECHANISM adapter (per deployment target, selezionato a deploy time)**:
+   - `docker` adapter = **il waker**: container minuscolo (~15 MiB) nel compose default, unico detentore di docker.sock, espone solo `POST /wake/<service>`/subject NATS verso container hardcoded/labeled. È esso stesso l'enforcement ACL — anche compromesso, può solo avviare container primebrick fermi, mai crearne/eseguire arbitrari. Posizione architetturale: **infra transversale**, fisicamente un container nel compose ma logicamente sta con NATS/PG/SeaweedFS, non con gli US di dominio. NON host-level agent: romperebbe la install story docker-only su win/mac/lnx; docker.sock funziona identico su Docker Desktop win/mac e linux nativo.
+   - `cloudrun` / `containerapps` adapter = configurazione terraform a deploy time: min-replicas=0, mapping del wake trigger sulla request path nativa — il nostro waker **non viene nemmeno deployato**. La semantic product-native resta identica; cambia solo chi la esegue.
+   - `k8s` adapter = KEDA ScaledObject — future work, stesso contratto.
+   - `noop` adapter = tutto always-on per clienti a cui non interessa — il default deve essere dichiarato (proposta: noop OFF, tiering ON nel default easy install).
+
+### Risposte puntuali alle domande utente
+- **"è a livello container o infra sub-docker trasversale?"** — infra transversale che VIVE in un container: è il piano infra del deployment, trasversale a tutti i container di dominio. Nulla può stare "sub-docker" senza diventare host-agent, e host-agent è escluso perché rompe l'install easy win/mac/lnx.
+- **"terraform a deploy time sfruttando i listener warmer nativi del cloud ed escludendo i nostri, o sempre noi?"** — terraform/nativi sulle piattaforme cloud, nostro waker solo dove governo la docker engine. Non è una preferenza: è l'unica forma possibile, perché lì docker.sock non esiste. E conviene: lo scale-to-zero nativo cloud è migliore di qualunque cosa costruiremmo.
+- **"redis/pg/iam altrove via connection string e adapter"** — confermato: lifecycle entra nella stessa famiglia. Stato esternalizzato via connection string (PG/Redis/NATS/S3), identità via adapter IAM, compute-lifecycle via adapter deployment-target. Il prodotto governa le semantiche; il deploy sceglie i meccanismi.
+- **complessità residua onesta**: rootless docker (socket path diverso), SELinux, Docker Desktop VM networking — sono dettagli di configurazione deploy-time dell'adapter `docker`, non architettura. Cloud Run ha un caveat semantico reale da progettare quando quel target sarà abbracciato: scala a zero su traffico HTTP, mentre avscan è subscriber NATS — il wake esplicito HTTP risolve anche questo perché la chiamata wake È traffico HTTP nativo per la piattaforma.
+
+### Prima use case (già ratificata in arch-object-storage T1.e-bis)
+`avscan` è il primo consumatore: trigger = triage non-vuota, wake = waker docker adapter, self-shutdown = exit processo. Il waker nasce generico nel contratto (wake per service label) anche se il primo implementato è uno solo — il tiering non si rifà da zero quando arrivano gli altri servizi on-demand.
