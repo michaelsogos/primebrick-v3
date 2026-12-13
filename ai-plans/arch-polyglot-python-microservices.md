@@ -2022,3 +2022,35 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - **Anomalia intercettata e corretta**: la prima full suite ha rivelato `harness/out/report-service-lifecycle-ts.json` stale a 6 casi mentre il compliance report era già 7; artifact secondario rigenerato dal harness TS e suite finale 246/246. Non era una regression, ma freshness artifact incompleta.
 - **Chiusure governate**: sdk-py implementazione `1a1fe6a`, merge `adb9f4a`; fabric-spec contract/testee/wiring `b691d73`, merge `2a9e481`. Branch `feature/lifecycle-gateway-python` chiusi solo via `tools/gitflow.ts finish`, cancellati local+remote; file verificati su `origin/develop` in entrambi i repo.
 - **Prossima slice**: scegliere tra config resolution/shared-config e route factory/http serving boot-level. Il seam lifecycle è completo; non riaprirlo salvo nuova evoluzione contrattuale esplicita.
+
+## §13.22 — W7 receipts + design: config resolution/shared-config (WP3 quarta slice)
+
+**Decisione di scheduling derivata dalla catena boot** (`create-microservice.ts` census: env→dal→migrations→**config**→auth→NATS→**shared-config**→telemetry/cache→register→http→shutdown→onReady): config resolution è il primo stadio upstream non chiuso; route factory/http dipende da auth che dipende da config. La seam è quindi derivata, non scelta.
+
+**Receipts empirici** (letti questo turno):
+- `primebrick-v3-sdk/src/config/config-loader.ts:52-125` — ConfigLoader: load() cache da port, get() pre-load throws `ConfigLoader.load() must be called before get()`, require() throws `Missing required config key: X` su missing/null/empty, getTyped/requireTyped, getAll preserva null, invalidate() azzera la cache.
+- `primebrick-v3-sdk/src/ports/config-repository-port.ts` — port minimo `findAll() → [{key, value|null}]`: nessuna dipendenza DAL, fixture in-memory sufficiente.
+- `primebrick-v3-sdk/src/config/shared-config.ts:160-190` — `fetchSharedConfig`: `callNats("config.get", {}, 5000ms)`, catch-all → `{}` (mai throw); `SHARED_CONFIG_TIMEOUT_MS=5000`.
+- `primebrick-v3-sdk/src/config/shared-config.ts:84-95` — `config.changed` broadcast fire-and-forget `{keys:[...]}`; subscription unqueued.
+- `primebrick-v3-sdk/src/config/shared-config.ts:109-139` — `subscribeSharedConfig` = responder reale BE via `makeNatsRequestRoute`, queue `primebrick-api`, `serviceLaneVerify`.
+- `primebrick-v3-sdk/src/nats/nats-routes.ts:249-253` — verify custom bypassa completamente verifyNatsMessage+RBAC+getAuthConfig: il fixture può montare il responder REALE senza auth infrastructure.
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:733-796` — boot orchestration: fetch con retry 4×2s se vuoto (race BE), hot-reload su config.changed = reload locale + invalidate auth + re-fetch + apply telemetry/cache. **Boundary onesto**: questa orchestrazione è boot-level, la misura unitaria copre i mattoni esportati; il wiring è prova della pilota WP4.
+- `primebrick-be-v3/src/observability/telemetry.ts:148` — publisher reale: `publishEphemeralLossy(config.changed, {keys:[...]})`.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/` — nessun modulo config esiste ancora; `call_nats` già conforme da W6b.
+
+**Design — superficie nuova `config-resolution` (13ª)**:
+1. Fixture broker: RIUSO `nats-lifecycle-spec` 4229 — i subject `config.get`/`config.changed` sono costanti fisse di piattaforma esattamente come lifecycle; mai il broker dev. Nessuna sovrapposizione subject con lifecycle.
+2. `tools/config-resolution-fixture.ts` — scenario executor condiviso extractor+testee TS: ConfigLoader reale su port in-memory; `subscribeSharedConfig` REALE come BE-role + capture subscriber raw per wire-truth della request; cleanup subscription per-scenario (order-independent).
+3. Catalogo v1 — 9 casi:
+   - `loader/get-hit-null-and-missing` — value/null/absent + getAll preserva null
+   - `loader/get-before-load-throws` — error vocabulary esatto
+   - `loader/require-missing-null-empty` — 3 failure + 1 success
+   - `loader/typed-converters` — getTyped hit/miss, requireTyped hit/throw
+   - `loader/invalidate-reload-sees-new-values` — cache stale → invalidate → throw → reload fresh (unit semantics del hot-reload)
+   - `shared-config/happy-path-wire-and-shape` — request wire `{}` su `config.get` + fetched deep-equal (full shape: redis_url, telemetry nested, rate-limit numbers/bool/array)
+   - `shared-config/no-responder-degrades-to-empty` — 503 path → `{}` mai throw
+   - `shared-config/timeout-degrades-to-empty` — silent subscriber → 5s → `{}`
+   - `config-changed/broadcast-payload-shape` — handler riceve `{keys:[...]}` verbatim da broadcast sealed
+4. Error strings sono contratto: catturate verbatim negli outcome (`Missing required config key: X`, `ConfigLoader.load() must be called before get()`).
+5. W7a = oracle TS (extractor + golden + TS testee + spec contract); W7b = port python (`config_loader.py` + `shared_config.py` + testee + DX) + matrix wiring 13ª superficie (twelve→thirteen, 182→191). Stessa slice sequenziale in questo turno se il budget regge, altrimenti ledger parziale onesto.
+6. Python port notes: error vocabulary verbatim; `fetch_shared_config` usa `call_nats` esistente; `subscribe_config_changed` unqueued broadcast decode sealed.
