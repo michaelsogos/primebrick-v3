@@ -147,6 +147,33 @@ Direzione raccomandata dall'analisi (NON ancora verificata empiricamente — la 
 ### Wrapper obbligatorio
 Ogni slice: doc receipts → spec RED end-user → implementazione → GREEN in sessione → prova del 9 sullo stack reale → ledger+commit+push. Domande aperte → utente decide. Anomalia → STOP → report.
 
+## 🧭 TIC S4.2 — UX design direction BINDING (input utente 2026-12-13 sera — mai riaprire senza contro-decisione)
+
+**PROCESS RULE ratificata**: analisi UX **pagina per pagina**, approvazione utente a esaurimento di ogni singola analisi prima di passare alla successiva. Mai batch, mai velocità sulla profondità.
+
+| pagina | verdetto utente | dettaglio binding |
+|---|---|---|
+| P1 namespaces | ❌ **respinta come ELT standalone** — "che UX è? i namespace non si fanno separati dal file explorer" | l'utente ha una PROPRIA idea — tenuta da parte, da raccogliere: P1 è HOLD in attesa dell'idea utente |
+| P2 objects/browse | 🔄 leaf split direction | mischiare file/vault/blob è sbagliato: **leaf diverse per tipo di contenuto**. Vault = solo secret (la Dict page `fe-v3/src/lib/components/entity-dict-page/` esiste e supporta widget password/secured field — utente: "abbiamo già fatto qualcosa, estendibile"); file explorer = leaf propria sotto storage, "è da capire come farlo". Domanda aperta da censire: quali altre tipologie di "cose browserabili" esistono? |
+| P3 quarantena | ✅ **approvata** come proposta | vista dedicata ELT + workflow ops acknowledge/resolve/purge (purge con MFA step-up) |
+| P4 public assets | 🔄 NON semplice ELT | serve file explorer anche qui; conseguenza: lo split concettuale del browser è **Private storage / Public storage** — direzione utente da esplorare |
+| P5 s3 credentials | 🔄 da approfondire | come si innesta con la macchina ESISTENTE: role mappings, permissions, user profile, client credentials. **Vincolo testuale: NON un nuovo modo di fare accesso** — integrazione/riuso, mai paradigma parallelo |
+| P6 alert recipients | 🔄 redesign completo | non "alert recipients" generici: **trigger di notifica per tipo evento × canali × recipients**. Canali binding: email (esiste), **push notification** (piano dedicato in sessione parallela — trattare come esistente nel design CRUD), Slack+Teams/SMS/WhatsApp-WhatsApp Biz (piani FUTURE WORK da preparare). **Templates MAI qui: dominio emailsender** (che cambierà nome) — qui solo trigger/eventi/canali/recipients. Domanda utente da chiudere in analisi: alert di cosa oltre AV-fail? |
+
+**Census notes per le analisi**: secrets engine BE (`be-v3/docs/dev-guide/secrets-engine.mdx`) = rotating s2s secrets, NON vault utenti — sono cose diverse, non confonderle in P2/P5. `EntityDictPage` + `entity-dict-page/DictRow.svelte` esistono in fe-v3 (macchina dict riusabile per vault-like surfaces). `fe-v3 settings/credentials/+page.svelte` esiste — censire in P5 cosa gestisce oggi.
+
+### P2 — design direction binding (input utente round 2, 2026-12-13 sera — mai riaprire senza contro-decisione)
+
+**P2.1 — namespace = DISCO, non cartella** (solo file explorer; vault è flat). Il root level dell'explorer mostra i namespace come dischi/volume montati — metafora corretta perché ogni namespace è un boundary di governance diverso (tenant/retention/visibilità). **Creare/distruggere namespace avviene DENTRO l'explorer**: toolbar alta con (a) comboselect root-filter che cambia il namespace corrente — opzione ALL ROOTS per ricerche trasversali, è solo un filtro; (b) CTA NEW NAMESPACE → sheet create → fine. Il protagonista della pagina resta il file explorer. → **questo risolve P1**: nessuna ELT namespace separata, la gestione è assorbita nella toolbar explorer. (Idea utente P1 che era "tenuta da parte": questa descrizione È l'idea — confirmare alla prossima iterazione.)
+
+**P2.2 — explorer = archetype riusabile aperto ai dev** (contratto input: dataset tree-navigabile + ops/RPC standardizzate mappate per path: lazy navigation sub-branch, paged list, tree structure, data sheet dettagli lazy). **INSIGHT ARCHITETTURALE BINDING dell'utente**: la tree view è SEPARATA dalla ELT — la ELT resta quasi com'è, fully wired, ed è la VISTA della cartella corrente; la sidebar-treeview INTERNA alla pagina (non la shell sidebar) definisce solo COSA la ELT carica = di fatto un filtro che cambia. "Alla Windows Explorer". Conseguenze: riuso totale dell'arch ELT (pagination/bulk/filters/sheets), complessità nuova confinata nel tree component + nel filter-binding; **card grid/list mode della ELT = viste avanzate explorer gratis incluse thumbnails immagini**. MIA VALUTAZIONE agente: corretta e forte — il tree non è un nuovo paradigma dati, è un filter-controller; è la decomposizione che massimizza il riuso. Componente candidato utente: `shadcn-svelte` ai-elements **file-tree** oppure `shadcn-svelte-extras` **tree-view** — censire quale/esistenza/stato prima di scegliere (MCP shadcn-svelte disponibile).
+
+**P2.3 — tree navigability = esattamente lo split per "/"** (virtual folder derivation). Regola charset binding da definire in analisi: filename mai contenenti valori interpretabili come path separator; utente propende URI-encoding "infallibile" — valutazione aperta (chiavi URL-used: download ticket/asset path → encoding al layer URL vs chiavi human in storage; da chiudere in iterazione).
+
+**FUTURE WORK plan da creare (impegno ledgered)**: *"readonly preview from explorer per i file type che supporteremo"* (PDF, DOC, PPT, XLSX, …) — piano separato, non questo.
+
+**VAULT — decisione binding REAFFERMATA dall'utente (2026-12-13)**: i secret gestiti a PG **muoiono**; object storage diventa **l'unico vault** — "non ha senso tenere un piede in 2 scarpe". ⚠️ QUESTA DECISIONE NON ERA MAI STATA LEDGERATA IN NESSUN PIANO (verificato per grep su arch-object-storage/arch-internal-trust/arch-nats-durability/FLE) — ora è qui, binding. **Analisi MAI fatta e da fare (TIC vault slice)**: cosa finisce esattamente in S3 e come — candidati censiti: (a) `system.secret_vault_generations` PG — il SecretVault SDK delle chiavi s2s signing/NATS (arch-nats-durability P1:783-810, arch-internal-trust vault HMAC derivation); (b) `config_entries` type `secret`; (c) rotating secrets engine s2s — "rotating come lo facciamo?" è domanda APERTA esplicita dell'utente; (d) relazione con KMS FLE (`sdk/src/crypto/` M1 done: kms-provider/crypto_keys/envelope DEK-KEK, dev Vault docker-compose, OpenBao adapter candidato — lane FLE pieces 10-13 pending). Il perimetro esatto di cosa migra è da definire nell'analisi vault, mai assumere.
+
 ---
 
 ## Analisi architetturale ratificata (2026-12-13)
