@@ -1089,3 +1089,6 @@ Direttiva utente: i claim rimossi (commenti generation + titolo chrome) tornano 
 
 ### TOC outcome — claim reinstatement as page copy (2026-12-15)
 I claim tornano dove erano ma nel costume giusto: `customer.entity.ts — tutta la storia` come figure-title sopra la window (dove era il fake chrome title), il generation-claim come caption sotto (dove era il fake comment) — entrambi FUORI dal box, copy verbatim da git 669e0a2 mai riscritto. Copy identico across varianti → vive nello shell con selezione isEn, una edit copre dev-a/b/c. Spec pinna: verbatim esatto, posizioni geometriche (sopra/sotto), mai dentro pre/box. Prova del 9 visiva: apostrofo tipografico renderizzato correttamente. 53/53 GREEN.
+
+### TOC outcome — Riavvia→Avvia (2026-12-15)
+Direttiva utente: non è un ri-avvio, è il primo avvio — `Riavvia`→`Avvia` IT, parità semantica `Restart`→`Start` EN. Spec verbatim aggiornata prima (RED), implementazione, 53/53 GREEN, prova del 9 visiva.
