@@ -143,6 +143,29 @@ Il problema non è isolato a 916. `data-module-id` sopravvive in:
 
 **Nota sul redde rationem**: nessuna modifica prodotto necessaria — il prodotto era già corretto; il fallimento era puro test-contract drift dal refactor intenzionale `572043f0`. La proprietà end-user "job raggiungibile dal launcher" è ora protetta dalla spec migrata al contratto stabile.
 
+### TOC D5-rev — receipts + RED definition (2026-12-13, pre-implementazione)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| `src/e2e/helpers/admin-login.ts:26-28` | auth-subject spec MUST use `loginAsTestAdminFresh`/`loginAs` — shared cache hide the behavior they assert | auth-login-boot e' auth-subject (boot/redirect/logout) |
+| `src/e2e/helpers/admin-login.ts:252-256` | docstring Fresh: "Reserved for suites whose subject IS authentication (login boot, logout…)" — cita testualmente questa spec | lo strumento dottrinale esiste dal refactor; il mancato uso e' gap D4 |
+| `src/e2e/auth-login-boot.spec.ts:86` | unico `sidebar-logout-button.click()` della suite e2e | target reale confermato |
+| `src/e2e/helpers/admin-login.ts:180` | log `[E2E] restore validation outcome=rejected/timeout` = firma self-heal per sessione morta | rende l'avvelenamento cache misurabile nel output della run |
+
+**RED definitiva end-user**: batch workers=1 `auth-login-boot.spec.ts` + victim test (`nav-sidebar` "fixed folder-box glyph in a settings context") — la victim gira DOPO il logout e invoca `loginAsTestAdmin`: il restore punta alla sessione uccisa server-side → attesa linea `restore validation outcome=` nel log (prova dell'avvelenamento) + costo nascosto re-login. **GREEN atteso post-fix**: stesso batch, zero linee `restore validation outcome`, 7/7 pass. **Implementazione**: `auth-login-boot.spec.ts` beforeAll → `loginAsTestAdminFresh` (2 righe). **Prova del 9** = il batch GREEN stesso sullo stack reale: logout flow genuino da fresh login, victim senza re-login nascosto.
+
+### TIC test 6 auth-login-boot — mini-investigation (2026-12-13, INCOMPLETA — riprendere da qui)
+
+**RED run batch workers=1**: 6/7 pass (victim nav-sidebar inclusa — self-heal funziona come progettato, costo nascosto confermato strutturalmente ma non misurabile via log perche' il self-heal passa sempre). Fallisce SOLO test 6 `forced 401 → session-expired dialog` a linea 117: `getByRole('dialog')` mai visibile — la pagina va diretta a `/login?redirect_path=%2Fsystem%2Fsettings%2Fprofile` (redirect_path corretto, nessun dialog).
+
+**Evidenza contratto prodotto raccolta (file:line verificato)**:
+- `src/lib/api.ts:283-296` verbatim: no-local-session → hard-navigate login con redirect_path preservato; "The inline SessionExpiredDialog survives exclusively for the expired-mirror branch below (mid-work expiry with pending state worth resuming in place)" — cioe' il dialog DOVREBBE apparire per mirror scaduto.
+- `src/lib/auth/session-check.ts:29-41` `hasLocalSession()`: extJsonParse del mirror, true se `idp_code || username` — il forge del test include username → TRUE → ramo no-session NON dovrebbe scattare.
+- `session-check.ts:50-62` `isTokenExpired()`: legge `expires_at`/`expiresAt`, "+30 seconds buffer" — **SOSPETTO CRITICO: extJsonParse revives ogni intero come bigint** (ext-json.ts:226-227, stessa trappola fixata in admin-login.ts il 2026-12-13). Se l'aritmetica `expiresAt + buffer` mescola bigint/number → TypeError → catch → comportamento deviato. Se confermato e' **bug di PRODOTTO latente** nella session-check reale, non solo della spec — stessa classe del bug helper.
+- ORTODOGONALITA' certa: test 6 fallisce dentro la suite seriale dove la cache shared non interviene mai dopo beforeAll — il fix D5 non lo influenza in nessun caso.
+
+**Aperto per sessione fresca**: (1) leggere il resto di isTokenExpired + il punto esatto dove il boot decide dialog-vs-redirect (layout `(app)/+layout.svelte` ~linea 135 `res.status === 401` branch, e chi chiama apiFetch /auth/me a boot); (2) verificare empiricamente se expires_at bigint rompe l'aritmetica — riprodurre in console browser con mirror forgiato; (3) redesign test 6: lo scenario dialog genuino e' mirror valido + refresh server-side fallito — lo stato che il logout crea gratis; (4) D5 fix resta autorizzato e ortogonale — eseguibile indipendentemente.
+
 ### Trappole nuove ledgerate (non rifare)
 
 - **MAI `TEST_WORKER_INDEX` come chiave risorse per-slot** — è per-processo, non per-slot. Chiave stabile = `TEST_PARALLEL_INDEX`.
