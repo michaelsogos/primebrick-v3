@@ -2108,3 +2108,26 @@ Port python misurato: `auth_user_serializer.py` (serialize/deserialize bit-compa
 Fatti tecnici ledgerati: (1) permissions insertion-ordered duplicate-free in python (list(dict.fromkeys)) — i set python non preservano l'ordine di join che è contratto; (2) la rappresentazione interna python è snake_case (is_admin/is_system) — la proiezione sul golden shape (isAdmin/isSystem) è responsabilità del testee boundary, mai dell'implementazione; (3) `?? null` TS preserva empty-string presente — python `headers.get()` replica esattamente, `or None` collasserebbe; (4) il report compliance py è il report harness genuino copiato nel path compliance — stessa evidenza, invocazione diretta invece del rerun completo.
 
 Prossima seam WP3: route factory/http serving boot-level — ora sbloccata (config ✅, shared-config ✅, auth-identity ✅). Nuovo TIC + decomposition + RED spec alla ripresa.
+
+## §13.24 — W9 receipts + design: http-server boot contract (WP3 sesta slice)
+
+### DOC RECEIPTS (2026-12-15, questa sessione)
+- Boot step 8 HTTP server: `primebrick-v3-sdk/src/microservice/create-microservice.ts:920-1007` (HealthCheck wiring, http_port require, degraded gate, routeHandler enforcement, createHttpServer call, register AFTER listen)
+- Unità centrale: `primebrick-v3-sdk/src/http/http-server.ts:1-269` — health endpoint pubblico :130-150; provenance gate enforce/verify-if-present/off :154-191; 404 RFC7807 :199-203; error mapping dal/auth :207-247; sendRfcError shape :44-67; resolveHttpBindHost :104-106
+- HealthCheck semantics: `primebrick-v3-sdk/src/http/health-check.ts:1-64` — runAll checks db+custom con error capture, toResponse `{ok,service,version,url,checks}`, ok solo se TUTTI passano
+- Area http è macro (rpc-router 872 + entity-router 1001 + service-routes 338 linee) — NON una slice unica; decomposizione obbligatoria
+
+### Decomposizione http serving (decisione questa sessione)
+1. **W9 — http-server boot contract** (questa): createHttpServer misurato via HTTP reale su socket fixture — health variants, provenance gate NEGATIVI (missing signature, cleartext injection, invalid signature), 404 shape, error mapping, bind host. Scope onesto: la verifica POSITIVA di signature valida richiede http-signing/vault/edge-verification — seam internal-trust separata, NON questa.
+2. Slice successive (fuori scope): route factory rpc-router (middleware chain, RBAC enforcement), entity-router CRUD factory, openapi emission, internal-trust signing.
+
+### Perché questa è la seam giusta
+- È il boot step 8 letterale: ogni microservizio espone /health e il gate prima di qualunque route di dominio. Il contratto è transport-level (status+body shape) — perfettamente polyglot: il python può implementare il server con qualsiasi tecnica purché il wire behavior sia identico.
+- La misura è HTTP reale su socket loopback fixture — deterministico, nessun broker esterno, nessuna firma valida necessaria per i percorsi negativi.
+
+### Design W9
+- **Superficie nuova**: `http-server-boot` — 15ª superficie conformance.
+- **Metodo**: il fixture boota il server REALE su porta fixture loopback, esegue request HTTP reali e cattura status+body (ext-json encoded). Testee python farà lo stesso col proprio server.
+- **Casi attesi**: health/no-checks-basic-200, health/with-checks-ok-200, health/failing-check-503-error-captured, provenance/enforce-no-signature-401, provenance/cleartext-xuser-injection-401 (entrambe le mode), provenance/verify-if-present-plain-passes, provenance/invalid-signature-401, provenance/exempt-path-bypass, routing/no-match-404-exact-shape, error/handler-crash-500, error/auth-error-passthrough.
+- **W9a** oracle TS + golden, **W9b** port python — il python implementa un server HTTP asyncio/stdlib con lo stesso wire behavior (decisione tecnica in implementazione, stdlib-first per dottrina repo).
+- Volatili: nessun timestamp nei payload health; masking standard per eventuali shapes.
