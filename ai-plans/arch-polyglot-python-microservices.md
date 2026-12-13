@@ -1852,3 +1852,20 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - Bug reali corretti in corsa: shadowing attributo/metodo _actor; UUID non serializzabile ext-json nel draft (normalizzazione wire onesta)
 - Verifiche: spec 5/5, full suite 229/229, matrice rigenerata con esecuzione fresca events PASS in entrambe le celle, governance+unittest verdi in entrambi i repo, pinning specs evolute onestamente (nine→ten, 156→162), file verificati su origin/develop, audit clean
 - Prossima slice candidata: WP2(a) connection/pool/schema-domain oppure WP3 boot-scaffolding sdk-py — la catena pilota ora passa dal microservizio vivo
+
+## §13.14 — W5 receipts + design: schema-domain + connection contract (WP2a — ultimo strato WP2)
+
+**Receipts** (doc:line, censused 2026-12-14):
+- `primebrick-dal-v3/src/meta/schema-domain.ts:67-91` — configureSchemaDomain: valida ident `[a-z_][a-z0-9_]*`, throw verbatim su array vuoto/nomi invalidi; primary = schemas[0]
+- `primebrick-dal-v3/src/meta/schema-domain.ts:58` — PLATFORM_SHARED_TABLES: user_profiles, translations, service_registry — esenti per costruzione
+- `primebrick-dal-v3/src/meta/schema-domain.ts:108-119` — resolveEntitySchema: pin esplicito vince, altrimenti primary, altrimenti fallback legacy "public"; schema fuori dominio throw SchemaDomainViolationError SALVO shared table
+- `primebrick-dal-v3/src/dal/dal.ts:209-225` — onConnect per ogni connessione pool: `SET search_path TO <domain order quoted>`, `SET statement_timeout`, application_name — observable PG-side
+- `primebrick-dal-v3/src/dal/dal.ts:22-36` — defaults: statement_timeout 30s, connectionTimeoutMillis 5s, application_name "primebrick-dal"
+
+**Design**:
+1. **Superficie composta ma coerente**: risoluzione schema-domain (logica pura, 9 casi) + behavior connessione live (3 casi: SHOW search_path / statement_timeout / application_name su connessione reale)
+2. **Extraction TS** dal modulo reference + Dal live su PG; golden schema-domain/vectors.json
+3. **Port python**: `schema_domain.py` in dal-py (configure/resolve/guard — logica pura) + connection factory con on-connect equivalente (SET search_path/timeout/app_name su psycopg) — infrastruttura fondativa per il boot sdk-py
+4. **Testee python** scenario-driven: resolve scenarios + connection probes
+5. **Matrix wiring**: undicesima superficie — WP2 completo
+6. Error vocabulary verbatim — SchemaDomainViolationError con messaggi esatti; differenza python: classe specchio con js_name
