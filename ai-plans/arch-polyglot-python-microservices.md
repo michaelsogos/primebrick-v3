@@ -2131,3 +2131,16 @@ Prossima seam WP3: route factory/http serving boot-level — ora sbloccata (conf
 - **Casi attesi**: health/no-checks-basic-200, health/with-checks-ok-200, health/failing-check-503-error-captured, provenance/enforce-no-signature-401, provenance/cleartext-xuser-injection-401 (entrambe le mode), provenance/verify-if-present-plain-passes, provenance/invalid-signature-401, provenance/exempt-path-bypass, routing/no-match-404-exact-shape, error/handler-crash-500, error/auth-error-passthrough.
 - **W9a** oracle TS + golden, **W9b** port python — il python implementa un server HTTP asyncio/stdlib con lo stesso wire behavior (decisione tecnica in implementazione, stdlib-first per dottrina repo).
 - Volatili: nessun timestamp nei payload health; masking standard per eventuali shapes.
+
+### §13.24.1 — W9 CHIUSA (2026-12-15): http-server-boot 15ª superficie `+`/`+`, 211 casi canonici
+
+Oracle TS 11/11 e python 11/11 (al primo run) su socket loopback reali; end-user spec 9/9; full fabric suite 273/273; extraction fixed-point byte-identical; DX sdk-py green + governance green; matrix machine-generated 15 superfici / 211 casi `+`/`+`. Commits: fabric-spec RED `f9b231a` + implementazione `d8482ff` merge `28637ad`; sdk-py implementazione merge `0f5807e` — entrambi i branch chiusi via gitflow e verificati su origin/develop.
+
+**Fatti tecnici ledgerati**:
+- Wire truth corrected in-session: il primo fixture taggava uniformemente gli int come bigint descriptors — misrappresentazione. Verifica empirica su entrambi gli encoder: gli interi small sono bare number sul wire in TS e python; la cattura plain-JSON senza reinterpretazione è la proiezione fedele (bare→plain number, tagged object→nested object, identico in entrambi i linguaggi per costruzione).
+- `RFC7807StatusInt` in core-py (spec §7) documentava già la regola — il golden ora la riflette onestamente.
+- Il caso invalid-signature produce `AUTH_SIGNATURE_STALE` deterministicamente (timestamp fixture 2023 sempre fuori dalla finestra ±30s — `SIGNATURE_SKEW_MS` stessa costante nel port python); l'ordine di verifica timestamp-prima-di-firma è contratto replicato.
+- Scope onesto: la verifica POSITIVA proof-of-possession resta nella seam internal-trust — il gate python rifiuta ogni firma come invalid finché quella seam non atterra; documentato nel modulo.
+- Il server python è asyncio stdlib puro (streams, HTTP/1.1 subset, connection-close v1) — zero dipendenze nuove, dottrina stdlib-first rispettata.
+
+**Deviation processuali oneste** (da non ripetere): (1) implementazione sdk-py iniziata su `develop` invece del feature branch — intercettata al commit fallito, nessun commit è atterrato su develop, riparato creando `feature/http-server-boot-python` con le modifiche staged intatte; (2) le assertion python della spec sono state estese DOPO l'implementazione W9b invece che prima — la RED iniziale W9a copriva il contratto intero e l'oracle harness era la verifica reale, ma il pattern W6-W8 va rispettato in sequenza.
