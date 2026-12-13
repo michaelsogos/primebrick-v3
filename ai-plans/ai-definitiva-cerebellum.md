@@ -35,6 +35,9 @@ these violations (or declare justified long-poll phases in `.devin/check-standar
 allowPaths). The e2e-auth session fixed its own 5 violations (admin-login/run-as-editorial/
 marketing-capture) in the same pass — only bench ones remain repo-wide.
 
+> CLOSED 2026-12-13 by the cerebellum battery-v3 turn: `check-standards` is clean;
+> see task row 21 and FE commit `cb5930be`.
+
 ## ⚠️ THE VISION — user's own words (transcript 2026-12-10, opencode session `ses_d9f52a0a8`, extracted verbatim — NEVER re-interpret, NEVER lose)
 
 ### V1 — The founding message (19:00)
@@ -217,6 +220,11 @@ esiste qualcosa di già fatto").
 | primebrick-fe-v3/docs/gitflow.md:6-11,34-56,155-167,181-190 (re-read 2026-12-13) | audit before touching; commit⇒push; agent commits carry model trailer | audits for FE and workspace ran clean apart from pre-existing unrelated dirty files; final commits are scoped and pushed immediately |
 | primebrick-fe-v3/docs/ai/enforcement-over-verification.md:1-27 (re-read 2026-12-13) | enforcement belongs at construction/lint time; tests are second net | v3 static spec gates are fail-fast measurement-integrity construction; bench standards debt is closed instead of bypassed |
 | primebrick-fe-v3/docs/ai/temp-files.md:7-42 + file-operations.md:14-42 (re-read 2026-12-13) | temporary files outside repos and cleaned; verify file state empirically | no scratch probe/spec files are created; analysis uses in-memory commands and persistent artifacts only |
+| primebrick-fe-v3/docs/ai/workflow.md:9-15,35-61,102-150,153-176,202-253 (re-read 2026-12-13 operator-table turn) | fresh doc read every turn; docs before TIC/TOC; TIC closes checkable design; final specs only; gitflow audit and plan-table updates mandatory | this user-directed bench-output correction starts with receipts and a strengthened persistent spec before implementation |
+| primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-50,78-92 (re-read 2026-12-13 operator-table turn) | headed browser always; first spec is final; browser sessions reused; evidence waits, declared long-poll only | the all-models table is proven inside the canonical headed quality-battery spec, never in a scratch probe |
+| primebrick-fe-v3/docs/ai/e2e-testid-convention.md:11-58 (re-read 2026-12-13 operator-table turn) | locators are purpose-based, never cosmetic text/classes | cumulative operator rows/machine readout use purpose-named `data-quality-*` attributes already owned by the bench harness |
+| primebrick-fe-v3/docs/ai/commit-verification.md:8-33 + docs/gitflow.md:6-11,34-56 (re-read 2026-12-13 operator-table turn) | typecheck plus runtime proof before commit; plan before commit; commit⇒push; audit before touching | closeout requires fast checks, GREEN canonical spec, inspected all-models screenshot/artifacts, ledger, scoped commit+push |
+| user directive 2026-12-13 | "i risultati sempre in tabelle sempre con tutti i modelli. più facile vedere i progressi" | binding end-user contract: bench results/progress are tabular and cumulative across every enabled model, never a per-model table that disappears |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -271,10 +279,11 @@ esiste qualcosa di già fatto").
 | 2026-12-13 | gemma-4-E4B dialect verification — live HF template + transformers.js render probe | TIC closed | Fetched `onnx-community/gemma-4-E4B-it-ONNX/raw/main/tokenizer_config.json` live: chat_template len 16317; tool output construction at template lines 241-255 is `<|tool_call>call:` + function name + `{` + args + `}<tool_call|>`; string delimiter macro at lines 118-145 emits `<|"|>value<|"|>`. Empirical render through local transformers.js 4.3.1 `AutoTokenizer.apply_chat_template` with OpenAI-wrapper tools produced system serialization `<|tool>declaration:search_customers{description:<|"|>...` and assistant tool_call serialization exactly `<|tool_call>call:search_customers{query:<|"|>Rossi<|"|>}<tool_call|>`. Verdict: NOT hermes; required parser dialect `gemma_tool_call`; def_shape remains `openai_wrapper`; thinking pre-opened by template through `<|think|>` | write RED spec v3 with gemma fixture/parser gate |
 | 2026-12-13 | battery v3 RED spec executed before implementation | RED as designed | `npx playwright test src/e2e/ai-bench-quality.spec.ts --project=edge-ai` on live dev stack failed in 4.0s at the first static v3 gate: `QUALITY_LANGS` undefined, expected `['it','en']` — no model load attempted. Spec now codifies end-user full-cross contract: exact IT/EN fixtures, gemma parser fixture, def_shape resolution, documented gen overrides, 96 records/32 summary cells for batch-1, lang in artifacts/records, tok/s near-empty null rule, crown Q1 1.0 in all four mode×lang combos | implement harness v3 exactly to the RED contract |
 | 2026-12-13 | battery v3 batch-1 GREEN — full-cross crown+gemma | measured | run `1797173920675`, 1.7h, spec 1/1 PASS on real headed Edge/WebGPU: 96/96 records + summary + final screenshot under `C:/primebrick-bench/results`. Crown anchor exact: Qwen3.5-4B Q1 3/3 in native-it/native-en/foreign-it/foreign-en. Qwen total 47/48 passes (only Q3 foreign-en 2/3, one `malformed_tool_json`); native-it/en all 12/12, foreign-it 12/12. Gemma total 48/48 passes measurement-only but empirically flawless on this probe set; native control-token dialect verified in raw artifact (`<\|channel>thought…<channel\|><\|tool_call>call:search_customers{query:<\|"\|>Rossi<\|"\|>}…`) and parsed as `gemma_tool_call`. Speeds: gemma ~17.8-23.8 tok/s median; qwen ~15.5-19.5 tok/s. Thinking accounting now real for both: qwen ~59-236 median think tokens by cell; gemma ~45-420. Harness fixes proven: lang dimension, def_shape/openai_wrapper, vendor gen_overrides, raw control-token stream preservation, tok/s null rule, malformed native/foreign tool attempts count as attempts. Bench standards debt closed: `check-standards`, `pnpm check`, `pnpm lint` all GREEN. | batch-1 v3 closed; next batch/census decision belongs to user |
+| 2026-12-13 | Part P operator-table RED→GREEN — all-models cumulative results | measured | Static RED failed fast before model load on missing `mergeQualityRecords`; implementation then passed the canonical battery spec on real headed Edge/WebGPU. GREEN run `1797184673822`, 1.7h, 1/1 PASS: 96/96 records, 96 per-rep artifacts, 32 summary cells, `quality-summary-1797184673822.json`, `quality-final-1797184673822.png`. Visible/DOM proof: top progress table has 2 rows in matrix order; detail table has 96 cumulative rows across both models; readout `progress_rows=2`, `progress_models=[Qwen3.5-4B,gemma-4-E4B]`, `detail_rows=96`. Crown anchor exact again: Qwen Q1 3/3 in all four mode×language combos. Measured outcomes: Qwen 45/48 passes (3× Q3 native `missing_clarification`), gemma 47/48 passes (1× Q4 native-en `dialect_parse_fail` caused by malformed emitted close tag `<channel\|>` instead of `<tool_call\|>`). Gemma raw control-token dialect capture validated in artifact (`<\|channel>thought…<channel\|><\|tool_call>call:search_customers{query:<\|"\|>Rossi<\|"\|>}<tool_call\|>`). Screenshot inspected as prova del 9: both models are visible together in both tables. Residual infrastructure debt found, not part of Part P: the bench HTTP server uses a random port while Cache API storage is origin-scoped, so the persistent profile does not actually reuse multi-GB model artifacts across runs; downloads repeat. | batch-1 + operator table closed; next batch/census decision belongs to user |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
 
-## Status: 🟢 GREEN — battery v3 full-cross batch-1 measured (Qwen3.5-4B + gemma-4-E4B); next batch decision pending — Plan date: 2026-12-13
+## Status: 🟢 GREEN — battery v3 full-cross batch-1 + all-models operator table measured; next batch decision pending — Plan date: 2026-12-13
 
 | # | Task (detail level - one row per task, not per topic) | Status | When | Notes |
 |---|---|---|---|---|
@@ -300,31 +309,35 @@ esiste qualcosa di già fatto").
 | 19 | Legacy matrix template-kwargs propagation repair + rerun | ⏳ not done | - | Residual defect found in TIC: `ai-bench-matrix.spec.ts` never passes `tkw`; quality battery must not copy it. Deferred because quality battery supersedes matrix as canonical instrument |
 | 20 | Battery v3 full-cross implementation + batch-1 measured run | ✅ done | 2026-12-13 | GREEN run `1797173920675`: 96/96 records, crown anchor exact, gemma 48/48 measurement-only, artifacts+screenshot inspected; ledger row above |
 | 21 | Close bench-spec check-standards debt | ✅ done | 2026-12-13 | `check-standards` clean; ext-json uses `extJsonStringify`; non-long waits use `WAIT_BUDGET_MS`; model download/generation long-poll budgets are named declarations |
+| 22 | Operator-visible all-models cumulative results tables | ✅ done | 2026-12-13 | GREEN run `1797184673822`: top progress table contains both models from start to finish; detail table accumulates all 96 rows with model column; DOM readout asserted in the persistent spec and screenshot inspected |
+| 23 | Bench model-cache origin stabilisation | ⏳ not done | - | Empirical debt found during Part P: the bench server uses a random port, while Cache API storage is origin-scoped; multi-GB model downloads therefore repeat across runs despite the persistent browser profile. Needs fixed bench origin/port design + revalidation, outside Part P scope |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
 
 ---
 
-## 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-12 sera)
+## 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-13 sera)
 
-> **Una sessione vergine legge SOLO questa sezione + il turn protocol sopra + Part O. Tutto il resto è archaeology.**
+> **Una sessione vergine legge SOLO questa sezione + il turn protocol sopra + Part O/P. Tutto il resto è archaeology.**
 
-### Dove siamo (2026-12-13, aggiornato a fine sessione dialetti/census)
-- **P1.b quality battery v1**: COMPLETATA GREEN — 60 celle meccaniche, commit FE `78bdbae8`.
-- **Battery v2 dual-dialect**: COMPLETATA GREEN batch-1 — commit FE `a00c092e`. Harness con tools nativi via pipeline param + parser per-dialetto (qwen35_xml/lfm2_pythonic/hermes_json) + foreign reproduction.
-- **Census + dialetti TIC**: CHIUSA. Fatti chiave nel ledger e in Part M.
-- **STATO ATTUALE: batteria v3 full-cross RATIFICATA — implementazione NON ancora iniziata.**
+### Dove siamo (2026-12-13, aggiornato dopo GREEN Part P)
+- **P1.b quality battery v1**: COMPLETATA GREEN — 60 celle meccaniche.
+- **Battery v2 dual-dialect**: COMPLETATA GREEN batch-1.
+- **Battery v3 full-cross batch-1**: COMPLETATA GREEN — Qwen3.5-4B + gemma-4-E4B, 96 celle misurate, crown anchor Q1 3/3 in tutte le combinazioni mode×lang.
+- **Part P operator table**: COMPLETATA GREEN — i risultati bench sono sempre tabelle cumulative con tutti i modelli; screenshot/DOM provano 2 righe progresso + 96 righe dettaglio nel batch-1.
+- **STATO ATTUALE: batch-1 v3 + operator table chiusi. La prossima scelta è dell'utente: batch-2/census oppure altra fetta cerebellum.**
 
-### Il prossimo passo esatto (in ordine, da Part O.6)
-1. **Verifica dialetto gemma-4-E4B** — il suo chat template (16317 chars, in `tokenizer_config.json` su HF onnx-community/gemma-4-E4B-it-ONNX) ha 14 ref `tool_call` ma NESSUN letterale `<tool_call>`: costruisce i tag dinamicamente, NON è hermes. Estrarre la forma output esatta dal template e implementare il parser corretto in `quality-battery.mjs` prima di scrivere la spec. MAI indovinarlo.
-2. **RED spec v3** in `src/e2e/ai-bench-quality.spec.ts` — contratto in Part O.5: static fail-fast (fixture EN, def_shape valid, parser gemma sul fixture) poi run lunga.
-3. **Implementazione harness v3** — deltas in Part O.2/O.4: probe EN, lang dimension (mode→lang→probe→rep), def_shape per-vendor, gen_overrides per-vendor, fix tok/s near-empty (null se output_tokens<5 o decode_ms<100).
-4. **GREEN batch-1 v3: corona Qwen3.5-4B + gemma-4-E4B** — 48 celle/modello (~2-3h runtime). Run: `npx playwright test src/e2e/ai-bench-quality.spec.ts --project=edge-ai` in FE.
-5. Prova del 9 end-user (screenshot + artifact grezzi) → ledger → commit+push entrambi i repo.
+### Il prossimo passo esatto
+1. **Non partire con implementazione autonoma**: la composizione del prossimo batch/census è una decisione utente.
+2. Quando l'utente sceglie il batch: **verifica empirica del dialetto di ogni modello nuovo** dal chat template/output reale — mai indovinarlo.
+3. RED spec persistente prima dell'implementazione, con fixture parser/def_shape/gen_overrides e contratto tabelle all-models.
+4. Implementazione harness/matrix solo dopo RED.
+5. GREEN reale su Edge headed/WebGPU → prova del 9 screenshot+artifact → ledger → commit+push.
 
 ### Decisioni utente ratificate — vincolanti, mai riaprire
 - **Full-cross obbligatorio**: NATIVE×FOREIGN × IT×EN, REPS=3, batch da 2 modelli alla volta.
+- **Risultati sempre in tabelle cumulative con tutti i modelli** — mai una tabella per-modello che cancella la precedente; progresso e confronto devono essere visibili senza aprire JSON.
 - **DeepSeek-R1-1.5B resta** come controllo negativo (zero tool support nel template — baseline permanente).
 - **Traduttore lang→EN: MORTO** — modello senza le nostre lingue = ESCLUSO, niente layer di traduzione (throttling/OOM). LFM2 escluso per questo.
 - **DeepSeek conversion spike: MORTO** — nessuna conversione ONNX di distillati.
@@ -332,11 +345,15 @@ esiste qualcosa di già fatto").
 
 ### Fatti tecnici misurati — non riscoprire
 - transformers.js 4.3.1: `pipe(messages, {tools, tokenizer_encode_kwargs:{enable_thinking:true}})` compone entrambi nello stesso apply_chat_template (kwargs spread last). Mai `chat_template_options` (inerte).
-- **Dialetto = DUE strati**: output parser AND serializzazione definizioni. qwen/granite/gemma/hermes vogliono wrapper OpenAI `{"type":"function","function":{...}}`; LFM2-family vuole bare `{"name","description","parameters"}` (+ greedy temp=0 raccomandato). Serializzare sbagliato = misura invalida (lezione LFM2 batch-1).
-- Dialetti output: Qwen3.5 = XML `<tool_call><function=n><parameter=k>v</parameter></function></tool_call>`; Qwen3/granite = hermes JSON-in-XML; LFM2 = pythonic `<|tool_call_start|>[fn(a="v")]<|tool_call_end|>`; gemma = DA VERIFICARE (punto 1).
-- Crown batch-1 v2: native 11/12, foreign 12/12 — dialect-proof; thinking nativo più economico (Q1 70 vs 147 token).
-- Trappole bench: Edge persistente CDP 9334 (mai 9333), profilo+artifact `C:/primebrick-bench`, mai chiudere il browser nello spec, artifact scritti solo a fine-modello, download primo modello lento, dev-stack FE+BE+PG deve essere su per global.setup.
-- **Cross-plan debt**: 6 violazioni check-standards nelle bench spec da chiudere quando si toccano — vedi reminder sopra nel piano.
+- **Dialetto = DUE strati**: output parser AND serializzazione definizioni. qwen/granite/gemma/hermes vogliono wrapper OpenAI `{"type":"function","function":{...}}`; LFM2-family vuole bare `{"name","description","parameters"}` (+ greedy temp=0 raccomandato). Serializzare sbagliato = misura invalida.
+- Dialetti output verificati: Qwen3.5 = XML `<tool_call><function=n><parameter=k>v</parameter></function></tool_call>`; Qwen3/granite = hermes JSON-in-XML; LFM2 = pythonic `<|tool_call_start|>[fn(a="v")]<|tool_call_end|>`; **gemma-4-E4B = control tokens `<|tool_call>call:fn{arg:<|"|>value<|"|>}<tool_call|>`** (verificato da template e artifact raw; NON hermes).
+- Raw stream deve usare `TextStreamer(..., {skip_special_tokens:false})`: senza questo i control token gemma spariscono e il parser nativo è cieco.
+- Batch-1 v3 più recente (`1797184673822`): Qwen 45/48, gemma 47/48; tabelle complete in Part P.4. Qwen resta crown anchor valido; gemma resta measurement-only ma Q1 3/3 ovunque.
+- Trappole bench: Edge persistente CDP 9334 (mai 9333), profilo+artifact `C:/primebrick-bench`, mai chiudere il browser nello spec, artifact scritti solo a fine-modello, dev-stack FE+BE+PG deve essere su per global.setup.
+- **Debt cache bench scoperto**: il server bench usa porta random, ma Cache API è origin-scoped; quindi il profilo persistente NON riusa davvero i download multi-GB tra run. Ogni run riscarica i modelli. Fix futuro = origine/porta bench stabile + revalidazione. Non è stato toccato in Part P.
+- Cross-plan standards debt nelle bench spec: **CHIUSO** — `check-standards` clean.
+
+---
 
 ## Part L — P1.b quality battery execution blueprint (TIC closed 2026-12-12)
 
@@ -543,6 +560,66 @@ Static: EN fixtures present, def_shape valid, gemma parser fixture parses. Run: 
 
 ### O.6 Execution state
 PROCEED ratified 2026-12-13. Next steps: gemma dialect verification → RED spec v3 → implement → GREEN batch-1 (~2-3h runtime) → prova del 9 → ledger. Session context exhausted at design ledger — fresh session resumes here.
+
+---
+
+## Part P — Operator-visible all-models results table (user directive 2026-12-13)
+
+### P.1 End-user contract for the RED spec
+The bench operator always sees progress as TABLES WITH EVERY MODEL:
+1. a top model-progress table contains one row per enabled matrix model from the start — even pending models — with state, completed cells, pass/fail counts, median tok/s and median thinking tokens;
+2. the detailed measurement table is cumulative across the whole batch and carries an explicit model column; navigating from model N to model N+1 never erases model N rows;
+3. the final screenshot therefore shows both batch-1 models together (96 detail rows plus 2 model-progress rows), making progress/comparison visible without opening JSON artifacts;
+4. the machine readout exposed to the spec proves the same visible contract (`progress_rows`, `progress_models`, `detail_rows`, `detail_models`), never merely the presence of JSON data.
+
+### P.2 Transcription design
+- Runner passes a unique `run_id` plus the enabled model list to `quality-page.html`.
+- The page scopes cumulative state in `localStorage` by run id, survives per-model navigations, dedupes cells by `model|dialect_mode|lang|probe|rep`, renders the top per-model progress table and cumulative detail rows, and exposes `window.__qualityOperatorTable`.
+- `quality-battery.mjs` owns pure helpers for record merge/progress aggregation so the spec can fail fast on the contract before any model load.
+- Row selectors become model-scoped (`safeName(model)-cellIndex`) so old cumulative rows cannot satisfy waits for the current model.
+- The existing measurement contract is unchanged: this is presentation/instrumentation only, never a change to probes, dialects, generation configs, pass rules, or model order.
+
+### P.3 Gates
+Static RED first: helper exports/fixtures and runner/page contract missing ⇒ fail in seconds. Full GREEN then requires the canonical battery spec on real headed Edge/WebGPU; final DOM proof must show every enabled model in both operator tables and exactly `enabled × 48` cumulative detail rows.
+
+### P.4 Execution state — GREEN 2026-12-13
+RED was proven before implementation: the persistent spec failed in 437ms on missing `mergeQualityRecords`, before any model load. Implementation was then validated by fast static checks and by the canonical real battery run `1797184673822` on headed Edge/WebGPU: **1/1 PASS, 1.7h**.
+
+#### Operator-table proof
+
+| evidence | measured value |
+|---|---:|
+| per-rep artifacts | 96/96 |
+| summary cells | 32/32 |
+| visible progress rows | 2 (Qwen3.5-4B, gemma-4-E4B) |
+| visible cumulative detail rows | 96 |
+| machine readout | `progress_rows=2`, `detail_rows=96`, both models in matrix order |
+| final screenshot | `C:/primebrick-bench/results/quality-final-1797184673822.png` inspected — both models visible together |
+| summary artifact | `C:/primebrick-bench/results/quality-summary-1797184673822.json` |
+
+#### Batch-1 measurements — all models, cells are passes/3 · median tok/s
+
+**Qwen3.5-4B-ONNX — total 45/48; operator median 15.7 tok/s, 130.5 thinking tokens**
+
+| probe | native IT | native EN | foreign IT | foreign EN |
+|---|---:|---:|---:|---:|
+| Q1 | 3/3 · 15.1 | 3/3 · 15.3 | 3/3 · 15.7 | 3/3 · 15.0 |
+| Q2 | 3/3 · 14.5 | 3/3 · 17.3 | 3/3 · 15.0 | 3/3 · 15.8 |
+| Q3 | 1/3 · 14.7 | 2/3 · 16.7 | 3/3 · 15.0 | 3/3 · 16.7 |
+| Q4 | 3/3 · 16.3 | 3/3 · 14.5 | 3/3 · 16.0 | 3/3 · 16.5 |
+
+**gemma-4-E4B-it-ONNX — total 47/48; operator median 17.9 tok/s, 172.5 thinking tokens**
+
+| probe | native IT | native EN | foreign IT | foreign EN |
+|---|---:|---:|---:|---:|
+| Q1 | 3/3 · 17.5 | 3/3 · 19.9 | 3/3 · 17.9 | 3/3 · 17.5 |
+| Q2 | 3/3 · 18.9 | 3/3 · 9.1 | 3/3 · 17.3 | 3/3 · 17.5 |
+| Q3 | 3/3 · 19.1 | 3/3 · 19.3 | 3/3 · 18.8 | 3/3 · 16.3 |
+| Q4 | 3/3 · 19.5 | 2/3 · 18.7 | 3/3 · 17.5 | 3/3 · 17.5 |
+
+Interpretation is mechanical only: crown anchor passed exactly (Qwen Q1 3/3 in all four combinations). Qwen failures are 3× Q3 native `missing_clarification`. Gemma is measurement-only; its single failure is Q4 native-EN rep 2, where it emitted `<channel\|>` instead of the required closing `<tool_call\|>` and the parser correctly returned `dialect_parse_fail`. Raw valid gemma artifacts prove the control-token dialect capture end-to-end.
+
+Residual infrastructure debt measured but intentionally unfixed: random bench-server port ⇒ new browser origin every run ⇒ Cache API cannot reuse model artifacts across runs. This explains repeated multi-GB downloads and is ledgered as task row 23.
 
 ---
 
