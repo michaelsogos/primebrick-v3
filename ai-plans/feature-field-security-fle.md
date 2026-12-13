@@ -153,7 +153,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-14 | ✅ TYPE-MATRIX CHIUSA — user synthesis ratificata opzione 3 | type-matrix CLOSED | NO PROP wire (assente=mascherato, null=vuoto, valore=visibile — tre stati nativi, type-matrix evaporata); render FE = shield-lock warning icon, regola permission-free `prop assente && column.secured meta`; erase danger ridotto per costruzione (write-path già scarta undefined); `__secured` response-level resta debito additivo piece 7 per consumer non-FE | prossimo: piece 6 (RAM tablespace provisioning); zero implementazione durante SUPER TIC |
 | 2026-12-15 | ✅ PIECE 6 RATIFICATO — centro spostato tmpfs→RAM query index + emenda piece 4 | piece 6 CLOSED | percorso: evidence cloud (RDS forza tablespace su volume managed → tmpfs impossibile per costruzione) → blind-index candidato → USER REJECTION equality-leakage ("2 non accettato, LIKE deve essere perfetto, ridarmi QUALE riga") → sintesi RAM query index applicativo (stesso trust domain delle chiavi, zero leakage, deployment-identico ovunque) → user facts binding (99% single/paged-250, SELECT ALL solo export/import, export-permission insight per piece 8) → BENCHMARK inline zero-file su runtime target: brute-force RAM veloce (substring 100k=7.5-12.5ms, sort 5.7-18ms), WebCrypto async overhead 6-10× (41µs vs 4µs node sync, 1.2µs bun sync) → topology evidence (proxy byte-transparent `proxy.router.ts:1-35`, US enforcea RBAC, decrypt nel processo owner) → user challenge finale ("quando serve WebCrypto? MAI") che forza revisione piazzamento primitive: formato in core, operazioni in dal-pg. Ratifica finale "1.ok 2.ok 3.corretto" su c/d/e. Contratto completo in Part I sezione Piece 6 RATIFIED + emenda in testa a piece 4. Commits: 5e6f2f4, f9145e1, d4e410c, e24e6b4, ca13de5, c2f876e + finale | prossimo: piece 7 (wire contract — metà pre-ratificato) o piece 8 (RBAC guard — input binding pronti: export-permission, enforcement-in-owner); zero implementazione durante SUPER TIC |
 
-## Status: 🟠 WIP — Plan date: 2026-12-11 / created same day
+## Status: 🟠 WIP — SUPER TIC in corso: pieces 1-8 + type-matrix RATIFICATI (contratti in Part I) — piece 9 APERTO (evidence iniziale + seeds) — pieces 10-13 pending — ZERO implementazione autorizzata — cold-start aggiornato 2026-12-15, leggerlo per primo
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -599,69 +599,47 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 > website/astro resta separata e non va toccata. Questo blocco è
 > l'orientamento completo: leggerlo per primo, sempre.
 
-### H.1 Stato del mondo verificato (2026-12-11 — non ri-verificare)
+### H.1 Stato del mondo REALE (aggiornato 2026-12-15 — questo blocco sostituisce tutto ciò che lo precede)
 
-- **Design canon COMPLETO e ratificato**: `crm-customer-model-local-address.md`
-  linee 289-356 (storage/tiers/RAM-cache) + 385-406 (envelope/crypto-shredding)
-  + 367-374 (vocabolario tre-layer) + 357-365 (docs commitments). **Non
-  riprogettare — trascrivere.**
-- **Implementazione attuale = ZERO** (census fatto, evidence nel verification
-  ledger sopra). Tutto da costruire.
-- **Decisioni ratificate/chiuse — TIC COMPLETO, zero aperte**: D1=KMS subito
-  (Part G) con sub-decisioni chiuse in C.2 (cache operation-scoped, KMS-down
-  fail-closed senza wipe, bootstrap platform-secret exception), D2=docker
-  tmpfs confermato, D3=`<entity_scope>.field.<column>.read.single`,
-  D4=customer aggregate CRM solo, D5=census v1 tutto `encrypted+hot` (lista
-  esatta in C.3.1), D6=copy al ritorno. Kill-switch claim corretto onestamente
-  (C.2). Non riaprire — contestare solo se una chiusura sembra sbagliata.
-- **Il piano CRM resta aperto per i suoi altri step** — questo piano assorbe
-  SOLO gli step 8/9/10; alla fine ledgerare là la copertura (mai duplicare).
-- **Wave website sospesa** in `feature-website-content-review.md` sezione
-  "🔴 WAVE 2 SOSPESA" — il RETURN-TO REMINDER in testa a questo piano è il
-  contratto di ritorno.
+**IL LAVORO È SUPER TIC — STUDIO ARCHITETTURALE, MAI IMPLEMENTAZIONE.** Nessuna implementazione FLE è mai stata autorizzata. Il "procedi" dell'utente significa avanzare lo studio/ledger, non scrivere codice. Zero implementazione finché il SUPER TIC (13 pieces) non è completo e l'utente non autorizza esplicitamente il TOC.
+
+**Pieces ratificati — contratti finali in Part I, mai riaprire:**
+- Piece 1 root of trust/key custody; Piece 2 key granularity (fork C: chiavi per-record, subject=row uuid); Piece 3 entity-meta declaration; Piece 4 write-path (**EMENDATO**: tmpfs ritirato, crypto binding spostato); Piece 5 read-path; Piece 6 query power = **RAM query index applicativo** (un meccanismo unico exact/LIKE/sort, zero leakage, `node:crypto` sync unico — formato `enc:v1` in core come pure data, operazioni `seal/open` in dal-pg); Piece 7 wire contract (erased=assente-per-fisica + colonna business `anonymized_at` derivata automaticamente — Q-mixin B; shield-lock LOCKED / shield-x ERASED; ciphertext MAI sul wire; formato frozen `enc:v1:<subject>:<payload>` as-is; debito `__secured` ucciso; audit porta ciphertext, shredding uccide tutta la storia simultaneamente; azione `ANONYMIZE` closed-enum + card CRITICAL; version history mai valori secured); Piece 8 RBAC (**ramo parallelo `fieldsecurity.{entity}.{column}.{read|export}`**, fail-closed strong-by-construction, admin bypass mai su fieldsecurity, query-oracle chiusa con FE che incrocia meta×permessi come già fa per row menu, BE rifiuta con errore esplicito, login=infrastructure path).
+- **Type-matrix** (anticipo piece 7): prop assente=masked, null=vuoto legittimo, valore=visibile.
+- **Piece 9 APERTO** (2026-12-15): evidence iniziale + input ereditati + question-map seeds ledgerati nella sua sezione. Step-up MFA esiste già in `sdk/src/auth/types.ts`. Prossimo passo: evidence pass completa e question map oblio.
+- **Pieces 10-13**: non ancora aperti.
+
+**ATTENZIONE — il design canon (`crm-customer-model-local-address.md`) è SUPERSEDATO dove il SUPER TIC lo ha emendato**: tmpfs/RAM-tablespace RITIRATO (impossibile su managed cloud, inutile perché crypto è app-side); blind index MORTO (leakage rifiutato dall'utente); WebCrypto eliminato; `<entity_scope>.field.<column>` grammar SUPERSEDATA dal ramo `fieldsecurity.*`. Il canon resta fonte per envelope/crypto-shredding/vocabolario tre-layer, ma in caso di conflitto vincono i pieces ratificati. M1 frozen esiste in `sdk/src/crypto/` come prototipo pre-SUPER-TIC — evidence ri-usabile, non architettura finale automatica.
+
+**Alternative morte definitive — mai ripresentare come opzioni vive**: blind index/HMAC/n-gram, server-side decrypt in PG (pgcrypto no AES-GCM, estensioni C non caricabili su managed), tmpfs-tablespace, order-preserving encryption, SSE v1, plaintext hot in Redis/DB separato, EAV ext storage.
 
 ### H.2 Repo coinvolti e vincoli operativi
 
 | repo | perché | vincoli |
 |---|---|---|
-| `primebrick-dal-v3` | entity-meta `pii` tier, write-path routing, read-path decrypt, query-plan hot joins, schema-diff patch ext/hot | docs `docs/ai/*` canon — leggerle prima di toccare |
-| `primebrick-be-v3` | crypto services, KMS provider, guard pre-response, anonymize endpoint, RBAC namespaces | AGENTS.md §RBAC closed grammar, config_entries standard |
-| `primebrick-v3-sdk` | possibile casa del crypto core condiviso (decisione TIC) | architectural invariants in AGENTS.md — non indebolire |
-| `primebrick-fe-v3` | masked cells, locked editors, `x_field_secured` rendering (M9 — ultimo) | FE non decifra MAI — tutto precotto dal BE |
-| `primebrick-us-v3` | event payloads stripping masked fields (superficie B2 del design) | — |
+| `primebrick-dal-v3` | entity-meta `@FieldSecured`, write-path interception, read-path decrypt seam, RAM index, `seal/open` (piece 6), ext storage | docs `docs/ai/*` canon — leggerle prima |
+| `primebrick-be-v3` | RBAC guard, grammar `fieldsecurity.*`, anonymize endpoint, owner-process per auth/system | AGENTS.md §RBAC closed grammar |
+| `primebrick-v3-sdk` | frozen M1 crypto in `src/crypto/` (evidence ri-usabile); formato `enc:v1` andrà in core come pure data | architectural invariants — non indebolire |
+| `primebrick-v3-core` | formato `enc:v1` come pure data (env-neutral hard invariant — mai `node:crypto` qui) | `AGENTS.md:60-62` invariante hard |
+| `primebrick-fe-v3` | shield-lock/shield-x renderers, filter/search affordance incrociata con permessi (arch esistente row menu) | FE non decifra MAI |
+| `primebrick-us-v3` | owner-process decrypt per entity owned (crm etc.), entity events ciphertext-clean | schema-ownership rule |
 
 ### H.3 Regole che la sessione vergine NON deve violare
 
-1. **Dev server MAI uccisi/riavviati** — be:3001, fe:5173, us:3003-3007 sono
-   degli utente; si riusano via HMR. Leggere `docs/ai/dev-server.md` del repo
-   toccato prima di qualunque cosa.
-2. **Sessioni parallele attive su altri repo** (sdk licensing, arch-polyglot,
-   questa stessa sessione website) — mai toccare file fuori scope; file
-   untracked altrui MAI staggiati.
-3. **Wrapper operativo obbligatorio** (l'utente lo incolla a ogni turno):
-   receipts → spec RED end-user → implementazione → GREEN in sessione →
-   prova del 9 sullo stack reale → ledger+commit+push. **Lezione permanente:
-   la prova del 9 è ciò che vede l'utente/attacker/auditor (pg_dump ispezionato
-   a mano, HTTP reale), MAI proxy di meccanismo.**
-4. **Git flow per-repo**: leggere `.devin/rules/gitflow.md` / `docs/gitflow.md`
-   del repo prima di qualunque operazione git; commit trailer obbligatorio.
-5. **PG gira in docker** (be AGENTS.md §Postgres) — la probe D2 su `/dev/shm`
-   va fatta DENTRO il container, non sull'host Windows.
-6. **Domande aperte → l'utente decide, mai indovinare. Anomalia → STOP → report.**
-7. **Piani lifecycle**: questo piano è il ledger of record — aggiornare la
-   task table a ogni sessione; mai archiviare con drift irrisolto.
+1. **Risposte utente in italiano, profonde e meccaniche. L'utente decide OGNI fork** — mai indovinare, mai presentare opzioni morte come vive, mai riaprire ratificati in silenzio (surface tension esplicitamente). Ma non fare domande su ciò che è derivabile dalla dottrina — derivare e marcare DERIVATO.
+2. **Staging path-scoped SEMPRE** (`git add -- ai-plans/feature-field-security-fle.md`): il workspace contiene lavoro parallelo massiccio dell'utente su altri file — mai spazzarlo dentro i commit FLE.
+3. **MAI heredoc shell per testo con backtick** — la shell li esegue (incidente reale 2026-12-15, commit corrotto `d1b01b8` riparato in `b7e1545`). Usare edit/write tools.
+4. **Dev server MAI uccisi** — sono dell'utente. Sessioni parallele attive su altri piani (polyglot, object-storage, website) — mai toccare file fuori scope.
+5. **Evidence prima di analisi**: ogni piece si apre con evidence pass empirica (file:line) ledgerata nel piano, poi analisi, poi decisioni utente. Commit+push a ogni ledger.
+6. **Benchmark mai indovinati** — performance si misurano sul runtime target (evidence piece 6: `node:crypto` sync 4µs node/1.2µs bun vs WebCrypto 41/23µs).
+7. **Domande aperte → utente decide. Anomalia → STOP → report.**
 
 ### H.4 Prime azioni della sessione vergine (in ordine)
 
-1. Leggere questo piano per intero + il design canon citato (crm plan sezioni).
-2. Leggere Part C.1/C.2/C.3: la TIC tecnica è già chiusa e ledgerata; NON
-   ripetere i probe salvo drift.
-3. Task 1 e 2 sono ✅ done — TIC completo, zero decisioni aperte. NON rifare
-   probe, NON riaprire C.3. Se una chiusura sembra sbagliata: contestarla con
-   evidence PRIMA del TOC, mai ignorarla silentemente.
-4. Spec RED persistente di M1 nel repo competente (envelope crypto core —
-   casa: `sdk` per `KmsProvider`/Vault transit + envelope service, `dal-pg`
-   solo per port types) → si parte col primo milestone.
+1. Leggere QUESTO blocco + la sezione `### Piece 9` in fondo al piano (input ereditati + question-map seeds).
+2. Evidence pass piece 9: step-up MFA shape reale (`sdk/src/auth/types.ts`, `be-v3/src/http/entity-router.ts`), audit write path (come si scrive una custom action ANONYMIZE), FK behavior, clone interceptor, batch ops esistenti.
+3. Costruire la question map oblio completa e presentarla all'utente in italiano — le fork vere: anatomia operazione (endpoint/permesso), FK entranti/uscenti, interazione clone, batch destroy, RAM-index eviction alla destroy, rendering post-oblio.
+4. NON implementare nulla. NON riaprire pieces 1-8 salvo tensione esplicita da surface-are all'utente.
 
 ---
 
