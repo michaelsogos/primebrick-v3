@@ -795,6 +795,51 @@ Perché questa e non altra: è il codec fondativo (ogni payload ext-json del fab
 Non-goal della slice: crypto/envelope (WP1.b — dipende da ext-json ma è superficie separata, 16 test), firma HTTP (nessuna superficie harness esiste ancora — la sua extraction è debito spec futuro, onestamente fuori dalla prima slice), qualunque cosa NATS/lifecycle (WP3).
 
 
+## 13.7-pre WP6 migration-outcomes — receipts + design (2026-12-14)
+
+**Scope ratificato per inferenza**: ultima riga bianca della pagella; l'utente ha
+ordinato "procedi" dopo la chiusura WP5 e l'ordine delle slice e' delegato all'agente.
+Questa e' la slice piu' grande del programma: engine completo behavioral-on-real-DB.
+
+### Receipts — il contratto, con doc:line
+
+| fatto contrattuale | fonte |
+|---|---|
+| 11 casi scenario-based: apply/fresh-boot, idempotent-rerun, tamper x3, gate x2, failure/atomic-rollback, guard x2, check/pending-not-applied | golden/migrations/vectors.json cases[].id |
+| scenario = array di run-spec: tutti tranne l'ultimo arrangiano stato (outcome scartato), l'ultimo e' il run misurato | tools/migrations-fixture.ts:60-64 |
+| input.scenario completo per caso; fixture schema fabric_spec_mig DROPped per caso; outcome projection esclude duration_ms/applied_at/updated_at/signed_key_id (engine stamps, mai contratto) | vectors.json invariants[0,3] |
+| op testee migrations-run: reset schema → seed config_entries se seed_config_mode=check → materializza patch bytes verbatim + firma manifest ed25519 con keypair throwaway → esegue engine reale → risponde outcome raw, MAI mask, MAI judge | harness/testee-protocol.md (migrations-run) |
+| mask `<dbmeta-dir>` e' runner-side, mai testee | tools/migrations-fixture.ts:189-198 |
+| error text PG pinnati a 18.x; psycopg deve estrarre il bare server message, mai repr decorato | registry/divergence/pg-driver-error-text.md (whole) |
+| engine: advisory lock session-scoped hashtext('primebrick:migrate:'\|\|schema) PRIMA di tutto; first-boot guard anti-bifurcazione prima del bootstrap registry; registry self-bootstrap DDL; mode da config_entries DB (check/off/apply); manifest provenance gate fail-closed; immutability sha (normalized O raw accettato); requires-review gate degrada e ferma ordering; atomic DDL+registry stessa tx; failure marker in tx propria; nextMode re-read | dal-v3 src/migrations/engine.ts:321-627 |
+| upsert attempts=prev+1, applied_at solo per applied/resolved_manual, duration_ms COALESCE | engine.ts:587-626 |
+| manifest: canonical JSON keys sorted recursive, ed25519 raw, keyring trust release/dev, signature su tutto tranne signature | dal-v3 src/migrations/manifest.ts:44-113 |
+| sql-splitter: tx/notx segments via pb:begin/end-no-transaction, stripTxControl, splitSqlStatements dollar-quote-aware | dal-v3 src/migrations/sql-splitter.ts (whole) |
+| registry DDL self-bootstrapping con DROP severity legacy | dal-v3 src/migrations/patch-registry.ts:40-58 |
+| seed audit-trail enforcement + translation-key grammar enforcement pre-SQL | engine.ts:116-282 |
+| errori contrattuali verbatim: immutable sha / first-boot-refusal / empty-registry / sha-mismatch / manifest-missing (con `<dbmeta-dir>\MANIFEST.json` backslash Windows!) | vectors.json outcomes |
+
+### Ambiente verificato empiricamente (2026-12-14)
+
+- PG live: **18.4** su 127.0.0.1:5432/primebrick_dal_test — contratto pinnato 18.x soddisfatto
+- psycopg: 3.3.10 del 2026-12-08 troppo fresco (regola 7gg); **pin psycopg[binary]==3.3.9** (2026-11-12, binary self-contained per Windows)
+- PG error text divergence: psycopg3 `e.diag.message_primary` e' il bare server message — str(e) include a volte decorazioni; usare diag
+- harness spawna `python` bare (run.ts:58) — serve override per il venv
+
+### Design transcription-ready
+
+1. **venv per-repo ratificato**: `primebrick-v3-dal-py/.venv` con psycopg[binary]==3.3.9 + cryptography==51.0.1 + tzdata==2026.6. pyproject pins aggiornati (cryptography viene promossa a dep diretta: il manifest verify e' engine code, non scaffolding).
+2. **harness evolution minima**: run.ts legge `PRIMEBRICK_PYTHON_BIN` env (default `python`) — documentato; il runner passa `DATABASE_URL` al subprocess python leggendolo dalla stessa fonte del fixture TS (../primebrick-dal-v3/.env) — decisione di record: python mai parse .env.
+3. **port dal-py**: `migrations/sql_splitter.py`, `migrations/manifest.py`, `migrations/patch_registry.py`, `migrations/engine.py` — trascrizione fedele dei 4 moduli TS (engine ~450 righe py). psycopg sync (engine e' sequenziale per contratto — mai async artificiale).
+4. **testee py**: implementa lo scenario contract completo (reset, seed, materialize, keygen ed25519 + sign manifest, run engine, project registry+result) — il testee e' la dimostrazione che il port copre l'intera superficie, scaffolding incluso.
+5. error extraction: `diag.message_primary` per server errors; engine-authored errors passano verbatim.
+
+### Rischi aperti (onesti)
+
+- psycopg sync su Windows + transazioni esplicite BEGIN/COMMIT manuali: autocommit semantics diverse da node-pg — va verificato empiricamente come il recording-client contract insegna (probe prima di implementare il loop transazionale).
+- canonical JSON: python json.dumps ensure_ascii default True diverge da JS — serve ensure_ascii=False + separators compatti.
+- il path separator in MANIFEST_MISSING e' OS-dependent per contratto (backslash su Windows) — pathlib join naturale, verificare byte-exact.
+
 ## 13.6 WP5 type-mapping — COMPLETATO (2026-12-13) — sesta cella py + settima superficie ts
 
 **Esito: doppia vittoria in una slice** — type-mapping misurato per ENTRAMBE le
