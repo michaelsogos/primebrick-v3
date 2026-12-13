@@ -67,6 +67,10 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ## 🔄 RESTART BRIEF — LEGGI SOLO QUESTO
 
+> **UPDATE 2026-12-14 — STATO REALE PER SESSIONE VERGINE (leggi questo, il resto del brief e storia)**:
+> T1/T1.b/T1.d/T1.e CHIUSE. Ratificato: SeaweedFS default shape A (1 container all-in-one, 74 MiB, object lock verificato); US storage dedicato; FE scope admin-page; versioning+retention+scan in v1. Scan: pipeline L1 hash + L2 strutturale = gate SYNC pre-upload; L3 clamd = ASYNC post-upload in microservizio effimero avscan (Bun+clamd, subscriber JetStream durable, self-shutdown idle 30min, wake via waker infra ~15MiB — vedi arch-service-tiering.md Parte G ratificata); D1 serving gate fail-closed finche non clean; D2 quarantena+retention+audit + REMINDER piano alert email admin e FE dedicata. Nessun write path S3 non gated da BE. Config vincolante deploy: WEED_MASTER_VOLUME_GROWTH_COPY_1=1/COPY_2=2/COPY_OTHER=1; ogni bucket consuma volumi per collection.
+> **PROSSIMO TASK = T3: design contratto Primebrick Storage + metadata schema PG + RBAC model + superficie alert admin** — task table riga 3. Le domande aperte sotto sono STORICHE, chiuse tutte.
+
 ### Missione (direttiva utente binding)
 Primebrick avrà uno **storage plane object-storage first-class, integrato, free, best-in-class** — come KMS: diamo il nostro integrato di default, ma il contratto resta pluggabile verso storage esterni (S3/R2/GCS/Azure/custom) come FUTURE WORK. Oggi si pensa al contratto di integrazione e al default. Use case immediato: asset persistenti email; domani: esportazioni, importazioni, fatture, report, contratti, allegati di ogni sorta.
 
