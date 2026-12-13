@@ -1150,3 +1150,11 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - create-microservice.ts:824-846 — census auto-declared dagli entityDecls, mai vocabolario hand-maintained.
 - Flow v3 user direction: troppo light → tono uniforme medio; NO sfondi diversi per nodo; composizione centrata (assi inclusi); connettori = frecce con punta; più respiro verticale.
 - WOW-A v3 COMPLETATO (2026-12-15): VERITÀ definitiva — la riga di emissione è nel boilerplate, il dev scrive NULLA nemmeno quella; window = opt-out contract syntax (UNICA superficie scrivibile = spegnimento, prova stessa del per-costruzione, figure-title claim legittimo, no gutter fake-file); flow uniform medium-tone fill, composizione centrata, connettori=frecce con punta, più respiro; spec banda luminanza media; 55/55 GREEN.
+
+### WOW-A v4 receipts (2026-12-15, user: claim a sinistra + arricchisci testo proof da doc/code + shapes dark-medium bordi spessi)
+- entity-events.mdx:69-71 — retention bounded: max_age 72h + max_msgs_per_subject 100/subject FIFO, publisher mai bloccato → privacy/data-minimization onesta + availability.
+- entity-events.mdx:83 — emitted_by: actor uuid o system:<code> → attribution/audit security in ogni envelope.
+- entity-events.mdx:101 — bulk: un thin event per uuid → completezza.
+- entity-events.mdx:145-147 — validation mandatory ad ogni emissione; malformed payloads throw PRIMA di raggiungere lo stream → integrity.
+- Layout rule: claim = copy colonna sinistra, MAI figure-title inventati nella proof column.
+- WOW-A v4 COMPLETATO: claim spostato nei facts sinistra (verbatim user), zero figure-title inventati; enrichment doc-sourced nel flow (emitted_by attribution, retention 72h/100 bounded minimizzazione, malformed mai sullo stream, thin event per riga bulk); shapes dark-medium uniformi #4a5a75 bordi 3px gradient, testo light; spec v4 (leftText/winBoxText/flowBorder/banda 55-135); 55/55 GREEN.
