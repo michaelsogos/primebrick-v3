@@ -918,6 +918,53 @@ il type-mapping plane (WP5 lo copre gia' — riuso); actor fictitious vs uuid
 influenza changed_by_name — il catalogo v1 usa actor testuale fisso; delta refs
 enrichment escluso dal v1 (entity senza Ref).
 
+## 13.10-pre WP2-write W2 — python write-path execution — receipts + design (2026-12-14)
+
+**Perche' questa slice**: W1 ha contratto e oracle TS misurato (10/10); senza il
+port python la superficie resta una misura unilaterale. Il port e' il cuore
+esecutivo del DAL python — tutto cio' che segue (sdk reale, pilota) lo richiede.
+
+### Receipts — semantica esecutiva, con doc:line
+
+| fatto contrattuale | fonte |
+|---|---|
+| audit auto-inject e' construction guarantee del GATEWAY (auditDefault inietta tableAuditPort se @AuditTrail) | dal-v3 src/dal/dal.ts:618-636 |
+| audit write e' un repo.add su AuditLogEntity con tableName override `<table>_audit`; colonne: entity_id (omessa se null), entity_uuid, action, changed_at, changed_by, changed_by_name (resolveActorName), version, delta | dal-v3 src/entity/entity-service.ts:604-645 |
+| changed_at usa DAL_NOW sentinel → clock_timestamp() server-side, mai client | entity-service.ts:630-634 + repository.ts DAL_NOW_SQL |
+| delta: per-key {old,new} iterate su chiavi newEntity; bigintToNumber (sicuro→numero, unsafe→stringa, ricorsivo in contenitori); chiavi con undefined vengono OMESSE in serializzazione jsonb; null resta | dal-v3 src/audit/delta-calculator.ts:11-49 + golden write-path add/happy-path |
+| jsonb PG riordina le chiavi per (lunghezza, ordine alfabetico) — ordine delta e' comportamento server deterministico | golden write-path (osservato: id,name,uuid,email,version,created_at...) |
+| add: keys filtrate (undefined drop, identity-pk drop), vuote → ValidationError "add: no columns to insert (all undefined?)" | dal-v3 src/repository/repository.ts:2041-2045 |
+| stamping add: created_at/updated_at → clock_timestamp() se assenti; created_by/updated_by → actor param | repository.ts:2073-2104 |
+| conflitto unique → CTE con pg_raise ERR04/ERR05, SQL gia' pinnato byte-exact | golden sql add/plain + sqlgen.py build_add (gia' portato, misurato) |
+| version guard: auditable write senza version → MissingVersionError client-side pre-SQL | golden write-path update/missing-version |
+| stale version → errore PG "Optimistic Concurrency Violation" via pg_raise | golden write-path update/stale-version |
+| proiezione ritornata: id ESCLUSO, key-order canonical-column-order, version idrata come bigint; tabella raw: version int4 numero | golden write-path (result vs tables.write_items) |
+| risultati idratati via entity-meta (typemap plane), tabelle proiettate raw driver | W1 fixture projectRow/projectTables |
+
+### Design W2
+
+1. **nessuna riscrittura sqlgen/typemap** — gia' misurati; il port e' un
+   ORCHESTRATORE sopra di essi: `src/primebrick_dal/executor.py`.
+2. flusso per op: pre-checks client (missing version ERR02, empty payload) →
+   build_* sqlgen → esecuzione psycopg ordered steps → hydrate RETURNING via
+   entity-meta → delta calculate → audit insert via stessa macchina →
+   proiezione shaped (id-drop, key-order, bigint tags).
+3. fire-and-forget audit in python e' SEQUENZIALE controllato: il masking
+   posizionale rende l'ordine irrilevante, il contenuto e' identico.
+4. restore: SQL non pinnato nella superficie sql (gap contrattuale ledgerato) —
+   implementato mirando la semantica TS; l'oracle write-path valida il
+   comportamento osservabile.
+5. errori: pass-through testo PG server bare (diag.message_primary dottrina WP6);
+   typed errors client-side con vocabolario esatto.
+6. testee `harness/testees/py/write-testee.py` thin — stesso protocollo
+   scenario del TS; il runner mask/compare e' gia' harness-side.
+7. compliance matrix wiring della superficie write-path entra in questa slice
+   (debito W1 onorato).
+
+**Open question ledgerata (W3+)**: boilerplate-shape audit-insert, bulk ops,
+clone, events emission, resolveActorName con profili reali (v1: actor testuale
+fisso → changed_by_name = raw string).
+
 ## 13.9 WP2-write W1 — write-path behavioral contract — COMPLETATO (2026-12-14) — oracle TS misurato 10/10
 
 **Risultato**: la superficie write-path — il cuore enforcement della piattaforma,
