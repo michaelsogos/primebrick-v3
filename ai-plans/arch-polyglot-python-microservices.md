@@ -15,13 +15,14 @@ Every turn, in this order, NO EXCEPTIONS:
 # 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-13)
 
 ## Stato del programma in una riga
-**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: W6a+W6b+W6c CHIUSE — service-lifecycle è la 12ª superficie misurata `+`/`+`, completa anche su gateway-online re-register (182 casi canonici totali). Prossima seam WP3 da scegliere.**
+**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: W6a+W6b+W6c+W7 CHIUSE — config-resolution è la 13ª superficie misurata `+`/`+` (191 casi canonici totali). Prossima seam WP3: route factory/http serving boot-level.**
 
-## Stato operativo esatto post-W6c (riprendi da qui)
-1. **W6c CHIUSA** — il port Python ora sottoscrive `service.gateway_online` dopo il primo ack register, decodifica il beacon sealed e re-invia `service.register` con guard anti-overlap; il golden lifecycle è cresciuto da 6 a 7 casi senza creare una 13ª superficie.
-2. **Commit di riferimento** — sdk-py merge `adb9f4a` (implementazione `1a1fe6a`); fabric-spec merge `2a9e481` (contract/testee/wiring `b691d73`). I branch `feature/lifecycle-gateway-python` sono stati chiusi solo via `tools/gitflow.ts finish` e cancellati local+remote.
-3. **Verifiche di chiusura** — oracle lifecycle TS 7/7 e python 7/7 sul broker fixture 4229; end-user spec W6c 7/7; DX sdk-py 13/13 + governance green; full fabric suite 246/246; extraction lifecycle byte-identical al fixed point; matrix machine-generated 12 superfici / 182 casi `+`/`+`.
-4. **La spec lifecycle non è più RED** — `specs/service-lifecycle-python.spec.ts` è verde e copre W6b+W6c; non reintrodurla come lavoro aperto. Per la prossima slice serve una nuova decomposition WP3, con nuova RED spec prima dell'implementazione.
+## Stato operativo esatto post-W7 (riprendi da qui)
+1. **W7 CHIUSA** — config-resolution è la 13ª superficie conformance: ConfigLoader (cache load-once, fail-closed vocabulary, invalidate), `config.get` governed correlation contro il responder REALE `subscribeSharedConfig` (503 no-responder e timeout-silent degradano entrambi a `{}` senza mai lanciare), broadcast `config.changed` unqueued sealed. Port python `config_loader.py` + `shared_config.py` misurati.
+2. **Commit di riferimento** — sdk-py merge `74e7c30` (implementazione `e6f30e1`); fabric-spec merge `91012d7` (oracle+testee+wiring `5683589`, RED `3d2ffcb`). Branch `feature/config-resolution-python` e `feature/config-resolution-contract` chiusi via gitflow e cancellati local+remote.
+3. **Verifiche di chiusura** — oracle TS 9/9 e python 9/9 sul broker fixture 4229; end-user spec 9/9; DX sdk-py 20/20 + governance green; full fabric suite 255/255; extraction byte-identical al fixed point; matrix machine-generated 13 superfici / 191 casi `+`/`+` su entrambe le colonne.
+4. **Debiti/gap ledgerati** — proiezione wire-truth selettiva: i valori loader in-process restano plain number (mai bigint) perché non attraversano ext-json; il tagging vale solo per valori che hanno davvero attraversato il wire. `build-compliance.ts` non ha flag `--surface`: esegue sempre la matrix completa e richiede `PRIMEBRICK_PYTHON_BIN` — invocarlo senza inquina i report py (artifact, non regressione; successo in W7 e corretto con rerun completo).
+5. **Prossima seam WP3** — route factory/http serving boot-level. Nuova decomposition + nuova RED spec prima di qualunque implementazione.
 
 ## Fatti operativi che non devi riscoprire (costati ore reali)
 - **Broker fixture OBBLIGATORIO**: `docker start nats-lifecycle-spec` (se assente: `docker run -d --name nats-lifecycle-spec -p 4229:4222 nats:2.14.3 -js`). MAI il broker dev 4222 per la superficie lifecycle: i subject sono costanti fisse di piattaforma non namespaceabili e il BE reale risponde register con ack sealed fleet-generation — interferenza strutturale misurata.
@@ -92,8 +93,9 @@ WP3 continua la decomposizione per seam (candidate rimaste: superficie config re
 | 2026-12-09 | ROOT plan creato — programma polyglot governato gerarchicamente | ✅ re-homed | nasce `arch-polyglot-root.md`: WP0/shared è ora WS1-COMMONS di proprietà del root (DR-2: si parte da commons); questo piano resta il WS2 esecutivo Python e eredita DR-1…DR-8; conformance architettura = central runner + testee nativi (modello protobuf/Temporal) | nessun cambio di scope WP; ownership spec/golden/matrix spostata al root — §12 |
 | 2026-12-13 | W6b implementation + harness + matrix + suites | ✅ GREEN | `service_registrar.py`/`call_nats` implementati; oracle python lifecycle 6/6 su fixture broker 4229; end-user spec 5/5; DX sdk-py 9/9 + governance green; full fabric suite 244/244; extraction lifecycle byte-identical; matrix 12 superfici/181 casi `+`/`+`; file verificati su origin/develop sdk `6733129`, fabric `ec10591` | prossima seam WP3 da decidere — §13.19 |
 | 2026-12-13 | W6c gateway-online re-register + golden + matrix + suites | ✅ GREEN | beacon `service.gateway_online` sealed ora misurato: oracle TS 7/7 e python 7/7; end-user spec 7/7; DX sdk-py 13/13 + governance green; full fabric suite 246/246; extraction byte-identical; matrix 12 superfici/182 casi `+`/`+`; file verificati su origin/develop sdk `adb9f4a`, fabric `2a9e481` | lifecycle seam completo — prossima seam WP3 da decidere, §13.21 |
+| 2026-12-13 | W7 config-resolution oracle+port+matrix+suites | ✅ GREEN | 13ª superficie: loader/shared-config/config-changed misurati; oracle TS 9/9 e python 9/9; end-user spec 9/9; DX sdk-py 20/20 + governance green; full fabric suite 255/255; extraction byte-identical; matrix 13 superfici/191 casi `+`/`+`; file verificati su origin/develop sdk `74e7c30`, fabric `91012d7` | config seam chiuso — prossima: route factory/http boot-level, §13.22 |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: W6a+W6b+W6c chiuse (service-lifecycle 12ª superficie `+`/`+`, 182 casi) — prossima seam WP3 da decidere — Plan date: 2026-12-13
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: W6a+W6b+W6c+W7 chiuse (config-resolution 13ª superficie `+`/`+`, 191 casi) — prossima seam: route factory/http boot-level — Plan date: 2026-12-13
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -108,7 +110,7 @@ WP3 continua la decomposizione per seam (candidate rimaste: superficie config re
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-13 | W6a oracle TS ✅ — W6b python service_registrar ✅ — W6c gateway-online re-register ✅ (12ª superficie `+`/`+`, 182 casi, ledger §13.21); prossima seam da decidere |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-13 | W6a oracle TS ✅ — W6b python service_registrar ✅ — W6c gateway-online ✅ — W7 config-resolution ✅ (13ª superficie `+`/`+`, 191 casi, ledger §13.22); prossima: route factory/http boot-level |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
@@ -2023,7 +2025,7 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - **Chiusure governate**: sdk-py implementazione `1a1fe6a`, merge `adb9f4a`; fabric-spec contract/testee/wiring `b691d73`, merge `2a9e481`. Branch `feature/lifecycle-gateway-python` chiusi solo via `tools/gitflow.ts finish`, cancellati local+remote; file verificati su `origin/develop` in entrambi i repo.
 - **Prossima slice**: scegliere tra config resolution/shared-config e route factory/http serving boot-level. Il seam lifecycle è completo; non riaprirlo salvo nuova evoluzione contrattuale esplicita.
 
-## §13.22 — W7 receipts + design: config resolution/shared-config (WP3 quarta slice)
+## §13.22 — W7 config resolution/shared-config — CHIUSA, 13ª superficie `+`/`+`
 
 **Decisione di scheduling derivata dalla catena boot** (`create-microservice.ts` census: env→dal→migrations→**config**→auth→NATS→**shared-config**→telemetry/cache→register→http→shutdown→onReady): config resolution è il primo stadio upstream non chiuso; route factory/http dipende da auth che dipende da config. La seam è quindi derivata, non scelta.
 
@@ -2054,3 +2056,17 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 4. Error strings sono contratto: catturate verbatim negli outcome (`Missing required config key: X`, `ConfigLoader.load() must be called before get()`).
 5. W7a = oracle TS (extractor + golden + TS testee + spec contract); W7b = port python (`config_loader.py` + `shared_config.py` + testee + DX) + matrix wiring 13ª superficie (twelve→thirteen, 182→191). Stessa slice sequenziale in questo turno se il budget regge, altrimenti ledger parziale onesto.
 6. Python port notes: error vocabulary verbatim; `fetch_shared_config` usa `call_nats` esistente; `subscribe_config_changed` unqueued broadcast decode sealed.
+
+### §13.22.1 — Chiusura W7 (2026-12-13)
+
+**Outcome**: config-resolution è la 13ª superficie conformance del programma, misurata `+`/`+` in entrambi i linguaggi — 9 casi: 5 loader (cache/vocabulary/typed/invalidate), 3 shared-config (happy-path wire+shape, no-responder 503 → `{}`, timeout-silent → `{}`), 1 config-changed broadcast. Matrix machine-generated 13 superfici / 191 casi canonici, TS 191/191, PY 191/191.
+
+**Decisioni e fatti emersi in implementazione**:
+- Il capture subscriber su `config.get` non può essere permanente: un subscriber qualsiasi sopprime il 503 no-responder del server. Il caso no-responder esige zero subscriber — ordering contract del catalogo ledgerato nel fixture header (no-responder → timeout → happy-path).
+- Il silent subscriber del caso timeout cattura la request pur non rispondendo: wire truth più forte (la request è partita E il caller ha comunque timeout) — outcome shape uniforme `request_frames` nei tre modi.
+- Proiezione selettiva nel testee python: `describe_value` solo per outcome che hanno attraversato ext-json; i converter output in-process restano int raw perché il reference TS li produce come plain number (mai bigint). Il tagging è verità del wire, non decorazione uniforme.
+- `subscribeSharedConfig` reale montabile nel fixture senza auth-config: `serviceLaneVerify` bypassa user/RBAC per costruzione — nessuna infrastruttura auth necessaria.
+- `build-compliance.ts` esegue sempre la matrix completa (nessun flag surface) e i testee python richiedono `PRIMEBRICK_PYTHON_BIN`: un'invocazione senza env ha inquinato il report compliance lifecycle py (PASS 0 FAIL 7 artifact) — risolto con rerun completo, nessuna regressione reale.
+- Extraction fixed-point byte-identical sha256 `d9a17741d3804dc1…`; full fabric suite 255/255; DX sdk-py 20/20 + governance green.
+
+**Scope onesto**: la superficie misura le unità esportate (loader, fetch, subscribe) — non la boot orchestration (retry-until-keys, hot-reload application order), che resta wiring pilota WP4. Il campo `is_default`/`label_key` resta gap congelato di service-lifecycle, non di questa superficie.
