@@ -1273,3 +1273,24 @@ Regola subordinati (user 2026-12-12): se il piano diventa troppo grande, i pezzi
 - MAI presentare conclusioni senza aver mostrato il percorso — l'utente valuta CON te.
 - MAI tabelle-checkmark al posto di spiegazioni vive (meccanica passo-passo, scenari d'attacco concreti, una giornata-tipo).
 - Anomalia → STOP → report. Domande aperte → utente decide. Zero guessing.
+
+## Piece 7/9 — evidence mixin/audit/version-history + user inputs (2026-12-15)
+
+**User inputs ratificati come binding:**
+1. FE presentation layer unica: LOCKED → shield-lock (esistente), ERASED → **shield-x** (nuova icona — verificare esistenza su lucide.dev a implementation time, mai assumere).
+2. `anonymized_at` va trattato come campo AUDIT-class (come `created_at`): system-owned, write-once, mai user-editable.
+3. Version history: la card dell'evento oblio deve essere severità **CRITICAL**, non semplice DESTRUCTIVE — definizione visiva/semantica esatta da progettare insieme a implementation time.
+
+**Evidence (file:line verificati):**
+- `dal-pg/src/entities/entity-base.ts` — pattern mixin capability: `Auditable`/`Deletable`/`Clonable` compongono colonne decorated per-entity; **`Clonable` è il precedente esatto** per anonymize: triple write-path-owned (`cloned_from/at/by`), written once, never user-editable, decorator family `@CloneField()` dedicata. `getEntityPersistenceMeta` merge prototype-chain parent-first, subclass vince.
+- `dal-pg/src/audit/audit-log-entity.ts` — audit columns: `action` text (INSERT/UPDATE/SOFT_DELETE/HARD_DELETE/RESTORE), `delta` jsonb field-level old/new, `changed_by_name` frozen write-time attribution — **precedente già in codice della dottrina "operational signature survives, person data erasable"** (CGUE C-484/24 citata nel commento).
+- `dal-pg/src/audit/delta-calculator.ts` — delta = old/new raw values per campo, jsonb. **Conseguenza meccanica di piece 4 (audit mai plaintext)**: il delta dei campi secured deve essere computato sulla rappresentazione POST-seal → l'audit porta ciphertext old/new.
+- `fe-v3/src/lib/entity-list/sheets/version-history-title.ts` — **"Audit action vocabulary is a closed platform enum"**, chiavi lowercase, translation keys `system.entities.version_history.actions.*` servite da system; wire uppercase.
+- `fe-v3/.../VersionHistoryPanel.svelte:186-235` — mapping action→color/border/icon chiuso per azione (hard_delete/deletate/clone/create/restore/update): aggiungere ANONYMIZE = estensione closed-set, esattamente la dottrina route-factory.
+
+**Proprietà elegante scoperta (da ratificare)**: se delta audit porta ciphertext (post-seal, imposto da piece 4), lo stesso DEK per-record cifra tutte le versioni storiche → **crypto-shredding della chiave uccide il valore in TUTTA la storia audit simultaneamente, senza mai riscrivere l'audit**. Verità operativa (chi/quando/azione) sopravvive per sempre intatta; il dato personale muore con la chiave — dentro l'audit come nella ext-table. Audit rows: insert-only, retention-partitioned, mai toccate.
+
+**Fork aperte per l'utente:**
+- **Q-mixin**: A) mixin esplicito `Anonymizable(...)` nella signature + invariant construction-time: entity con colonne secured senza Anonymizable = boot refusal (enforcement, mai verifica); B) injection automatica alla prima colonna secured. Raccomandazione A — piattaforma è explicit-composition (`Deletable(Auditable(EntityBase))` si legge nella signature) e l'invariant rende l'errore impossibile, quindi il costo ergonomia è zero.
+- **Q-audit-display**: mentre la chiave è viva, il version-history POTREBBE decifrare i valori storici secured per viewer privilegiati (stesso DEK). v1 semplice: version history mostra il FATTO del cambio per campi secured senza mai valori (shield-marked) — zero crypto nel read-path audit. Alternativa: decrypt completo. Utente decide.
+- **Q-anon-action**: nuovo membro closed-enum `ANONYMIZE` (non UPDATE) — perché l'oblio non è un update utente, è l'evento business; il delta standard cattura gratis `anonymized_at: null→timestamp`; la card CRITICAL si aggancia a questa action.
