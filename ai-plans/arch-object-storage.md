@@ -352,6 +352,12 @@ Direttiva: nessuna API S3 non gated dal BE, tutto il traffico è proxied — i c
 4. coda vuota → idle timer 30min → nuovi job resettano il timer → allo scadere: unsubscribe, exit processo → container morto, RAM liberata;
 5. race morte/arrivo coperta: il wake successivo riavvia — nessuna perdita per durable semantics.
 
+## Decisioni scan RATIFICATE (2026-12-14 — binding, mai riaprire)
+
+- **D1 = A — serving gate fail-closed**: un file pending NON e scaricabile da nessuno (nemmeno uploader/admin) finche scan_state != clean. Lo scan e un cancello, non un registro. Stato scan visibile in UI. Pubblicazione asset pubblico vietata finche non clean (strutturale).
+- **D2 = A — quarantena con retention + audit + alert admin**: bytes infetti in bucket quarantena isolato per costruzione, retention a tempo poi purge. Falso positivo = inconveniente recuperabile, mai data loss. **REMINDER binding: progettare piano notifica email ad admin per eventi infected/quarantena + relativa FE — task dedicato nel design T3.**
+- **D3 — pipeline a 3 livelli**: **L1 hash-reputation = FIRST GATE PRE-UPLOAD sync**; **L2 validazione strutturale (magic bytes/extension/size/type) = FIRST GATE PRE-UPLOAD sync**; **L3 engine AV (clamd) = POST-UPLOAD ASYNC** nel servizio effimero avscan. L1/L2 nello US storage nel path di upload prima dell accettazione: rejection = bytes mai persistiti, feedback immediato. L1/L2 rieseguiti anche nel pipeline scanner come defense-in-depth (lista hash aggiornata daily: clean-hash ieri puo essere known-bad domani).
+
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-14 UTC
 
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-14 UTC
@@ -362,7 +368,7 @@ Direttiva: nessuna API S3 non gated dal BE, tutto il traffico è proxied — i c
 |---|------|--------|------|-------|
 | 1 | TIC — probe empirico SeaweedFS (resource profile, clustering/Raft/HA, S3 compat, Docker fit) + confronto alternative | ✅ done | 2026-12-13 | GREEN `seaweedfs-2026-12-13T00-43-10-491Z.json`; shape validata: embedded filer+S3 pairs dietro routing esterno; standalone gateway multi-filer RED e documentato |
 | 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ✅ done | 2026-12-13 | SeaweedFS sì; shape A default (1 container) + B profilo HA (da validare T1.c); US dedicato; FE scope b admin page; versioning+retention+scan in v1 — scan = pipeline applicativa, mai capability S3 |
-| 2.b | TIC virus scan engine (affrontata 2026-12-14 per direttiva utente) | ✅ evidence done | 2026-12-14 | pagella in T1.d: nessuna alternativa lightweight seria a ClamAV; architettura a strati cheap-first; heavy = compose profile opzionale. **Restano Q-scan-1/2/3 all'utente** |
+| 2.b | TIC virus scan engine (affrontata 2026-12-14 per direttiva utente) | ✅ evidence done | 2026-12-14 | pagella in T1.d: nessuna alternativa lightweight seria a ClamAV; architettura a strati cheap-first; heavy = compose profile opzionale. D1/D2/D3 ratificate 2026-12-14 — sezione dedicata |
 | 3 | Design contratto Primebrick Storage + metadata schema PG + RBAC model | ⏳ not done | — | include scan states dopo ratifica Q-scan-* |
 | 4 | Implementazione v1 (slices con wrapper) | ⏳ not done | — | |
 | 5 | Docs: dev-guide esempi S3 + user-guide interfaccia + astro capabilities | ⏳ not done | — | direttiva utente esplicita |
