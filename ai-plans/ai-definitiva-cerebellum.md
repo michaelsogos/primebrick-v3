@@ -502,6 +502,32 @@ A dual-dialect measurement table per batch-1 model: for each probe Q1-Q4, pass_r
 
 ---
 
+## Part O — TOC design battery v3 full-cross (ratified 2026-12-13, user PROCEED)
+
+### O.0 Ratified parameters
+DeepSeek control IN; batch-1-of-v3 = Qwen3.5-4B + gemma-4-E4B; REPS=3 confirmed; runtime cost accepted by user. Cells per model: 4 probes × 3 reps × 2 dialect_modes × 2 languages = 48.
+
+### O.1 EN probe/system translations (exact contract — fixture for spec)
+- Q1 EN: "Can you find the customer Rossi?" — Q2 EN: "Can you find quote number 2026-00042?" — Q3 EN: tool-context preamble translated verbatim, same embedded JSON, original request quoted as the EN Q1 — Q4 EN: "Can you find the user with email mario.rossi@example.com?"
+- QUALITY_SYSTEM_PROMPT_EN / NATIVE_SYSTEM_PROMPT_EN: faithful translations of the IT ones, same structure. Probes carry {user_it, user_en}; record gains `lang`.
+
+### O.2 Per-vendor dialect spec (matrix row fields, the two-layer lesson)
+`dialect` = output parser (qwen35_xml/lfm2_pythonic/hermes_json); `def_shape` = how tool definitions serialize into the template (`openai_wrapper` = {"type":"function","function":{...}} for qwen/granite/gemma/hermes families; `bare` = {"name","description","parameters"} for LFM2-family — dead but mechanism must exist); `gen_overrides` = per-vendor documented-best generation config merged over GENERATION_CONFIG and recorded in artifacts. Worker resolves effective tools payload: openai_wrapper → TOOL_CATALOG_OPENAI as-is; bare → stripped bare objects. Worker loop order: mode → lang → probe → rep. Cell key + artifact filenames + summary keys all gain lang.
+
+### O.3 CRITICAL pre-implementation verification (never guessed)
+gemma-4-E4B native output dialect is UNVERIFIED — matrix placeholder hermes_json. BEFORE writing the spec: fetch onnx-community/gemma-4-E4B-it-ONNX tokenizer_config chat_template, extract exact tool_call output shape, add correct parser (or confirm hermes). Same for granite-h when its batch comes.
+
+### O.4 Instrumentation fix v3
+tokens_per_sec = null when output_tokens < 5 or decode_ms < 100 (unmeasurable near-empty outputs); medians computed on non-null values only.
+
+### O.5 Gates v3 spec (measurement integrity, fail-fast static first)
+Static: EN fixtures present, def_shape valid, gemma parser fixture parses. Run: records = enabled × 48 all with lang+dialect_mode; native records parse_dialect matches matrix. Crown anchor Q1 pass_rate == 1.0 in ALL FOUR combos (native-IT, native-EN, foreign-IT, foreign-EN) — easiest probe, strongest language inclusion; failure = harness broken. gemma measurement-only.
+
+### O.6 Execution state
+PROCEED ratified 2026-12-13. Next steps: gemma dialect verification → RED spec v3 → implement → GREEN batch-1 (~2-3h runtime) → prova del 9 → ledger. Session context exhausted at design ledger — fresh session resumes here.
+
+---
+
 ## Part A — Architecture Analysis (rewritten 2026-12-11 from transcript evidence)
 
 ### What AI Definitiva IS
