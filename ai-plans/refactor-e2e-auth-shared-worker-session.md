@@ -224,6 +224,18 @@ Direttiva utente: "verifica bene empiricamente Bucket B". Esecuzione da restart 
 | RED della validazione (predizione falsificabile, da brief) | i 5 white-page del batch dev-HMR 22:45 del 12-12 SPARISCONO in preview; zero fallimenti test-content. **Qualunque fallimento in preview = difetto reale, non lane-noise** |
 | batch scope | jobs-pages.spec.ts (batch grosso originale) + entity-events-choreography + run-as-editorial (le due spec flake riclassificate) — preview porta 4173 |
 
+**ESITO batch preview (16:35-16:37 UTC): 6 failed / 22 passed in 1.6m — STOP anomalia, verdict mattutino PARZIALMENTE RIBALTATO**:
+
+- preview lane INFRASTRUTTURA verificata sana: asset hash match build odierna (`.svelte-kit/output/client` 19:09), proxy `/api` preview configurato (vite.config.ts:158-161), SSR serving 200;
+- **ma**: 4/6 failure firma `login-username-input` mai visibile — form stuck su "Loading…" (error-context snapshot); 2/6 `locator('table')` non trovato (stessa radice a valle);
+- probe Redis live post-batch: **`ip_block:auth-public:GET /api/v1/auth/config:127.0.0.1` ATTIVO** + penalty PTTL refreshato a ~24h (era 12.9M ms pre-batch) + nuove points-keys `POST login`/`POST refresh`; `curl /api/v1/auth/config` via preview → **429 in questo momento**;
+- **verdict empirico**: il batch massivo parallelo colpisce l'IP-cap auth/config (50/300s condiviso su 127.0.0.1) ANCHE post-refactor — le nuove points key lo provano. I 6 failure sono artefatti rate-limit, NON difetti di prodotto e NON vite-lane-noise;
+- **correzione onesta al verdict delle 16:00**: la non-collisione valeva per run NARROW seriali (auth-login-boot 6 test, victim batches) — il batch massivo parallelo e' una densita' diversa: N worker × login fresh + form renders → cap IP condiviso. La decisione (a)-(d) NON e' morta per il caso batch — era morta solo per il narrow;
+- nota forense retrospettiva: il pattern degradazione 12-12 (run1 13fail → rerun 33fail) peggiorava a rerun — firma rate-limit, non compile-saturation (che migliora warm). Il confounder era presente anche nel batch dev-HMR originale;
+- tooling debt scoperto: test-stack state file traccia pid stantio 3-12 (57300) mentre il preview reale e' pid 11604 untracked; `start --build` termina con "FAILED — powershell launcher never appeared" pur avendo build+spawn riusciti.
+
+**Decisione per l'utente (evidence-backed ora, non speculazione)**: la validazione massiva batch richiede una risposta alla collisione rate-limiter. Opzioni ledgered nel piano boot-gate: (a) esenzione e2e actor — gli attori effimeri sono identita' di test, il limiter resta pienamente reale per utenti veri; (d) flush redis in globalSetup — insufficiente da solo: il cap scatta DENTRO la singola run.
+
 
 ### Trappole nuove ledgerate (non rifare)
 
@@ -531,3 +543,40 @@ Riverifica empirica della precondizione standards (mai rieseguita dalla scrittur
 5. ledger + chiudere bucket B nella task table
 
 **Fatto collaterale chiuso**: cucitura keyless-events ui riparata (primebrick-v3-ui 7dcdccc — prop source_entity dead-weight, debt orfano migrazione 12-12) + dist rebuildato: typecheck FE chain-wide verde per la prima volta da giorni.
+
+## SESSIONE 2026-12-15 — misura empirica densità auth-public + tuning iterativo (direttiva utente)
+
+**Direttiva ratificata**: MAI esenzioni dal rate-limit in nessuna forma. Reframe ratificato: il limitatore è corretto; la suite in aggregato si comporta ancora come il bot che il limitatore esiste per fermare — il difetto è nel harness, non nella sicurezza. Metodo ratificato: "fai prove empiriche e misura, di volta in volta fai il tuning" — i numeri guidano ogni passo.
+
+**Fatto documentale chiuso (doc-first, poi codice)**: localhost NON è esente e non lo è mai stato — la prova del 9 della campagna bruteforce stessa (security-auth-bruteforce-hardening.md:824) testò deliberatamente `50×200 poi 5×429` su auth/config da 127.0.0.1 come criterio di accettazione. SDK rpc-router.mdx contratto traffic: esenzione solo per-route (`exempt` con exempt_reason visibile), mai per IP sorgente. rate-limit.ts: zero branch loopback. Config dev DB: valori produzione (ip 50/300s, user 5/300s).
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| sdk/src/http/traffic/rate-limit.ts:271-295 | RateLimiterRedis: key value = punti consumati nella finestra, TTL = window | la key IP per endpoint È il contatore hit esatto (caveat: richieste bloccate non consumano — i contatori sottostimano la domanda in scenari di collisione) |
+| fe/playwright.config.ts:46 + parallelism-budget.ts:15 | workers = MAX_CONCURRENT_CLIENTS = 4 | densità batch massivo: 4 worker paralleli × beforeAll fresh-login per spec file |
+| sdk rpc-router.mdx traffic section | cap IP condiviso per costruzione, non per-utente | la collisione è strutturale per traffico single-IP massivo |
+
+**Protocollo di misura**: batch identico a quello che collisso (jobs-pages + entity-events-choreography + job-trigger-run-as-editorial) sulla stessa lane preview (4173). Keyscan con valori prima/durante/dopo. Domande da rispondere coi numeri: (1) hit per endpoint in batch sano — steady-state; (2) quanto della collisione era cascata death-spiral vs densità genuina; (3) quale leva harness riduce la densità sotto cap per costruzione.
+
+**Baseline pre-batch**: 1 sola key (penalty tracker residuo, zero blocchi attivi — non distorce il conteggio hit).
+
+### MISURE (raw, append-only)
+
+**RUN 1 — batch preview (jobs-pages + entity-events-choreography + run-as-editorial), 36 test / 1.4min / 4 worker:**
+
+| metrica | valore | interpretazione |
+|---|---|---|
+| esito batch | **31 passed, 1 failed, 1 skipped, 3 did-not-run** | molto meglio del batch collisione (6 fail) ma NON pulito |
+| `POST /auth/login` consumo | **6 hit** | il refactor FUNZIONA: 6 login per 36 test su 4 worker — i login NON sono il problema |
+| `POST /auth/refresh` | 5 hit | coerente coi login |
+| `GET translations/public` | 5 hit | basso, cache etag funziona dentro i context |
+| `GET /auth/config` | **>50 hit in <90s → IP block ATTIVO** (level 3, 900s) — la key consumo è assente perché la escalation LUA la cancella al blocco | **il driver di densità è auth/config, non i login — rapporto >8:1** |
+
+**Scoperte strutturali (file:line):**
+1. `fe/src/routes/+layout.svelte:37` — `loadAuthConfig()` nel layout ROOT: **ogni full page load di qualunque pagina** (anche autenticata) spara una hit. Dedupe `loadStarted` (auth-config-store:33) vale solo dentro la singola page-load — ogni `page.goto` ricarica il modulo.
+2. `be/auth-public.routes.ts:36-48` — auth/config: **zero cache header** (no etag, no Cache-Control — la cache replicata della campagna era solo per translations) + traffic `ip_only`: unico bucket è quello IP condiviso 50/300s.
+3. I consumatori reali del config sono pochi: LoginForm (pagina login), MfaManagement (settings), AuthMethodsPromptDialog. Il load eager nel layout root serve pagine che non lo leggono mai.
+4. **Verità di produzione scoperta**: 50+ utenti dietro un NAT aziendale che aprono l'app nel giro di 5 minuti (lunedì 9am) = stessa collisione — il cap 50/300s fu dimensionato assumendo fetch solo sulla pagina login, ma il FE lo fetcha a ogni page load. Il blocco è per-endpoint ma il LoginForm resta stuck su "Loading…" (osservato empiricamente negli error-context) — superficie di fallimento fragile.
+5. La collisione è STRUTTURALE, non death-spiral: qualsiasi batch massivo sano supera 50 page-load in 5 minuti per costruzione (36 test × media ~1.5+ goto). Il death-spiral del batch precedente era amplificazione, non causa.
+
+**Conclusione misura**: la densità auth/config è spreco di prodotto amplificato dai test — non bot-behavior del harness, non cap sbagliato. Lever candidata (decisione utente): lazy-load del config (caricare al primo consumatore reale invece che eager nel layout) — densità crolla a ~1 hit per render login per utenti reali E test, zero semantica security toccata. Alternativa: cache contract sulla route (ma Playwright context-per-test svuota la cache browser — leva debole per i test).
