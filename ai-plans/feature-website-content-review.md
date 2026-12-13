@@ -971,3 +971,6 @@ Sezione ratificata PERFETTA dall'utente. Ultima prova: la parola "MFA" porta il 
 
 ### TOC outcome — gradient experiment CLOSED (2026-12-14)
 Utente verifica empirica: il gradiente su testo distrusse AA subpixel — glifi senza curve, font diverso. Lezione finale: bg-clip-text forza grayscale-AA, intrinseco e non fixabile. Accento MFA = sky-300 solido: brand accent + ClearType intatto + bold pieno. Il gradiente su testo <hero-size e bandito per costruzione.
+
+### TOC outcome — titolo intero sky-300 solido (2026-12-14)
+Direttiva: accento esteso a tutto il titolo, colore solido (AA preservato). 23/23 GREEN.
