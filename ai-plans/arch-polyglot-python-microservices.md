@@ -1896,3 +1896,13 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 3. **Volatile masking**: timestamp/uuid assenti per costruzione nei payload lifecycle — outcomes deterministici nativi (health checks booleani dipendono da fixture controllata)
 4. **Port python**: `service_registrar.py` in sdk-py — stessa pubblicazione sealed envelope, stessa payload shape, health-check hook iniettabile
 5. **Matrix wiring**: dodicesima superficie service-lifecycle
+
+## §13.17 — Ledger W6a: service-lifecycle behavioral contract — oracle TS CHIUSO 6/6 (WP3 prima slice)
+
+- WP3 decomposto per seam di conformance (budget-honest): W6a = contratto lifecycle al confine del registrar, TS oracle; W6b = port python (precedente W4a/W4b). Il boot integrato intero resta verità della pilota, mai assunto
+- **Oracle TS 6/6, extraction byte-identical, spec 5/5, full suite 239/239** — file verificati su origin/develop
+- Superficie misura il REAL ServiceRegistrar contro NATS live catturato da un fixture che gioca il ruolo BE (subscribe+decode+reply sealed) — mai intercettazione interna
+- **Scoperte empiriche della slice**: (1) i subject lifecycle sono costanti fisse di piattaforma NON namespaceabili — il BE reale del dev-stack risponde register con ack fleet-sealed (generation 241): interferenza strutturale risolta con broker fixture dedicato docker nats:2.14.3 -js su porta 4229, stessa versione del dev-stack, requisito documentato nel fixture header; (2) la healthCheckFn possiede l'INTERO verdetto {http_healthy, checks} — mai solo i checks (service-registrar.ts:305); (3) gli int licensing arrivano bigint sul wire (ext-json) — descriptor tagged come ogni superficie; (4) licensing assente = chiave ASSENTE, mai null; heartbeat first-immediate provato strutturalmente (interval 60s, frame in 5s window)
+- Flakiness preesistente documentata: extraction-diff-check spec ha margine ~2.9s su timeout 5s — sotto carico parallelo della suite tips over; in isolamento sempre verde. Debito noto, mai causato dalla slice, fuori scope W6a
+- Anomalia transiente osservata: rename extract-crypto.ts→.moved apparso e revertito fuori dalla mia lane durante la sessione — stato finale verificato integro prima del commit
+- **Prossima slice: W6b — port python service_registrar in sdk-py + testee + matrix wiring dodicesima superficie**
