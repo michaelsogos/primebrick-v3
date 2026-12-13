@@ -1053,3 +1053,16 @@ Design: window ricostruita a righe con gutter numeri reali (slate dim, right-ali
 
 ### TOC outcome — line numbers reali + contesto (2026-12-15)
 Due direttive: (1) numeri di riga ripristinati — e REALI dal file production: la window apre a riga 67, il gate a riga 99 (verificati con grep -n sul file, mai inventati); la provenance verificabile torna elegantemente dopo la rimozione del path dal chrome. (2) contesto dev: `return makeEntityRouter({` ora apre la window — hooks si legge come chiave della entity declaration, la risposta esatta a "dove si esprime hook?". Slice verbatim 67-70 + elisione onesta `…` + 97-101, indentazione verbatim preservata, linea 99 con strip highlight editor-style rgba(56,189,248,0.07). Spec pinna: firstLn=67, gateLn=99, elisione presente, zero scroll orizzontale. Prova del 9 visiva confermata. 28/28 GREEN.
+
+### TIC — claim travestito da commento nel sample entità (2026-12-15, receipts pre-azione)
+
+| fonte:line | verità |
+|---|---|
+| `primebrick-v3-website/src/pages/[lang]/preview/dev-c.astro:204-205` (+ dev-a:203-204, dev-b:360-361, mirror EN) | il commento "Nessun passo di generazione… Non li hai mai scritti" — marketing travestito da commento, direttiva utente: "questo è claim, non commento" |
+| `primebrick-v3-website/src/components/preview/dev-variant-shell.astro:144-145` | rendering dei due commenti in coda al pre — il file entità deve chiudere con `}` come un file vero |
+| stessa pagina, heroIntro + sezione changes | il claim "nessuna generazione" è GIÀ portato legittimamente dalla prosa — il commento è ridondante oltre che disonesto nel registro |
+
+Decisione: rimozione pura, zero sostituzioni inventate — un file entity reale non ha voice-over marketing. Contratto spec: il pre entity-sample non contiene `//` in nessuna delle 3 varianti × 2 lingue — i claim-comment non possono rientrare. Nota collaterale ledgered (non in scope, utente deciderà): anche questo window chrome ha i semafori fake-mac.
+
+### TOC outcome — claim-comment eliminati (2026-12-15)
+Utente: "questo è claim, non commento" — il trailing comment "Nessun passo di generazione… Non li hai mai scritti" era marketing travestito da commento, un dev lo fiuta immediatamente. Rimozione pura (zero sostituzioni inventate) su tutte e tre le varianti × 2 lingue: il file entity ora chiude con `}` come un file reale. Il claim "nessuna generazione" resta dove è legittimo — nella prosa hero e nella sezione changes. Contratto spec cross-variant: nessun `//` nel pre entity-sample di dev-a/b/c in entrambe le lingue — i claim-comment non possono rientrare. Prova del 9 visiva: crop conferma chiusura pulita su `}`. 51/51 GREEN (full suite).
