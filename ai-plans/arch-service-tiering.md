@@ -42,6 +42,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-14 | doc re-read tiering (sdk service-registration, nats-client, migrations; us-v3 architecture/AGENTS; be proxy) | ✅ receipts complete | righe citate sopra lette in sessione | questo piano nasce come decision-record + TIC evidence; nessuna implementazione |
 | 2026-12-14 | user direction in chat (lane object-storage) | ✅ direttiva binding registrata | "se definisco una MISSION CRITICABILITY E SLA posso eventualmente i servizi su 2 TIER LOGICI ALWAYS ON E ON DEMAND" — risposta analitica: sì, pattern scale-to-zero, e la piattaforma ha già metà del macchinario; utente: "la parte dei microservizi on-demand la affrontiamo in un nuovo future plan che devi fare. aggiungi tutti i dettagli e le evidenze" | TIC empirica: misurare boot time reali per servizio — mai misurati oggi |
+| 2026-12-14 | lifecycle governance design (Parte G) — waker infra-transversale, adapter per deployment target | ✅ RATIFICATO utente: "perfetto" | confine prodotto/adattatore chiuso: semantica lifecycle sempre nostra, meccanismo per target (docker waker / terraform cloud native / KEDA / noop); avscan = primo consumatore | TIC T1 misura boot time quando la lane si apre esecutivamente |
 
 ## Status: ⚪ TODO (future plan — decision record + TIC da eseguire) — Plan date: 2026-12-14 UTC
 
