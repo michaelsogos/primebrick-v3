@@ -918,6 +918,55 @@ il type-mapping plane (WP5 lo copre gia' — riuso); actor fictitious vs uuid
 influenza changed_by_name — il catalogo v1 usa actor testuale fisso; delta refs
 enrichment escluso dal v1 (entity senza Ref).
 
+## 13.9 WP2-write W1 — write-path behavioral contract — COMPLETATO (2026-12-14) — oracle TS misurato 10/10
+
+**Risultato**: la superficie write-path — il cuore enforcement della piattaforma,
+mai misurato prima (http-crud e' router virtuale su store in-memory, sql-generation
+misura testo senza esecuzione) — ora ha contratto estratto, golden, driver harness
+e oracle TS misurato verde 10/10 al primo colpo, byte-identico alla ri-estrazione.
+
+**Scoperte contrattuali empiriche (il valore vero della slice)**:
+
+1. **Il layer giusto e' il Dal GATEWAY, non il Repository raw** — audit auto-inject
+   e' una construction guarantee del gateway (`auditDefault` inietta tableAuditPort
+   quando `@AuditTrail()` e' presente). La prima estrazione via Repository raw
+   produceva ZERO audit rows — la misura ha urlato prima di qualsiasi commit.
+2. **fire-and-forget swallowing** — gli errori audit finiscono in noopLogger
+   (`writeAudit(...).catch(logger.error)`): il fallimento INSERT-audit era
+   invisibile finche' non instrumentato con SpyAuditPort. Lezione: mai fidarsi
+   del silenzio in path fire-and-forget.
+3. **la shape entita' canonica e' quella di SimpleTestEntity** (id surrogate
+   `@Key()` + uuid unique + audit/deletable field decorators), NON la mixin-shape
+   del boilerplate (uuid `@Key()` su EntityBase) — il boilerplate usa una shape
+   diversa il cui comportamento audit-insert resta una QUESTIONE APERTA di
+   contratto (entity_id undefined nel record remapped). Ledgerata per il slice
+   catalogo-deepening: la fixture v1 mirrora la shape che la reference suite
+   esercita davvero.
+4. **cattura deterministica dell'async**: settle-polling fino a count stabile,
+   mai sleep fissi.
+5. **masking posizionale** `<uuid-N>`/`<ts-N>` per ordine di prima apparizione —
+   le posizioni sono deterministiche perche' l'esecuzione scenario e'
+   deterministica; oracle byte-identico verificato su ri-estrazione completa.
+
+**Catalogo v1 (10 casi)**: add/update/delete/restore happy + failure contrattuali
+(empty payload, unique conflict, stale version Optimistic Concurrency, missing
+version ERR02, no-fields, record vanished). Ogni write riuscita = esattamente 1
+audit row con action corretta e delta `{old,new}`; ogni failure = zero rows.
+
+**Stato verificato**: spec persistente 4/4, full suite fabric-spec 208/208,
+oracle byte-identico, file confermati su origin/develop (regola WP4 applicata),
+audit gitflow clean. Probe temp rimossi.
+
+**Debito onesto verso W2+**:
+- la superficie NON e' ancora nel compliance matrix wiring (build-compliance) —
+  entra con W2 quando il testee python la misura
+- catalogo deepening: bulk ops, clone, conflict ignore-mode, delta edge cases,
+  events emission (NATS ora sbloccato da R6 chiuso)
+- la questione boilerplate-shape audit-insert va risolta come contratto
+
+**W2 next**: port python esecutivo (repository write core + psycopg reale) —
+la trascrizione piu' grande del programma, preparata dal contratto ora misurato.
+
 ## 13.8-pre WP3.a nats-foundation — receipts + design (2026-12-14)
 
 **Perche' questa slice**: la pagella conformance e' piena (WP6) ma le task rows
