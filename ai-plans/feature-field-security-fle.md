@@ -1503,3 +1503,25 @@ Raccomandazione agente: **A** — il primo consumer CRM è single-service; la or
 Raccomandazione agente: **Forma A** — la famiglia corretta è quella dei lifecycle-ops; il costo è una riga nel test chiuso, il beneficio è cardinality nativa + coerenza totale. Utente decide.
 
 **Anatomia composta risultante (indipendente dalla forma permesso)**: il dominio owner dichiara una RPC route con `entity_op` binding (STANDARD 3) — route, permesso, CTA chrome, step-up guard viaggiano insieme; il handler invoca il primitive piattaforma (census resolution + batch destroy atomico in-tx). La capability è platform-derived (Q-mixin B), la superficie operativa è domain-owned (piece 2 correction) — `entity_op` è il punto di incontro costruito esattamente per questo.
+
+---
+
+#### Piece 9 — A/B deepened analysis (2026-12-15, user question: "vantaggi reali, no over-engineering, aderente compliances?")
+
+**Evidence nuova — scope topology reale** (`permissions.ts` census): i root aggregato sono **bare** (`customer`, `user_profile`); le satellite sono **module-prefixed** (`crm.customer_contact`, `crm.local_address`, `crm.customer_account`, `crm.customer_link`…). La valve parsing del convention test è asimmetrica (verificato simulando il parsing): `customer.anonymize` = 2 segmenti, verbo non riservato → **valida oggi, zero modifiche**; `crm.customer_contact.anonymize` = 3 segmenti, tail `customer_contact.anonymize` → action `customer_contact` non in WOP → **INVALIDA oggi**. E le satellite sono in scope v1 (user verbatim: "L'OBLIO È PER RIGA SÌ — E SOTTO RIGHE ANCHE") → il costo della Forma B NON è deferred, è immediato.
+
+**Precedente decisivo scoperto — `duplicate` è capability-conditional eppure vive nel WOP closed set**: duplicate esiste solo su entity col mixin `Clonable` (construction-check `entity-router.ts:680-689`) — esattamente come anonymize esisterebbe solo su entity `@FieldSecured`. Eppure `duplicate.single|bulk` è nel canonical 14-set per OGNI entity ("permissions exist even when no endpoint uses them"). La grammar già ammette ops capability-conditional nella famiglia WOP quando sono **record-lifecycle-class** — e anonymize È lifecycle-class (muta `anonymized_at`, termina il lifecycle dei dati secured). Il contro-precedente stop/pause/suspend è debole: quelle ops non hanno mai ricevuto scoped permission affatto (sentinel temporaneo) — non dimostrano nulla sulla forma che avrebbero.
+
+**Confronto finale onesto**:
+
+| asse | Forma A (WOP extension) | Forma B (valve 2-segment) |
+|---|---|---|
+| modifica strutturale | `anonymize` entra in `WOP_ACTIONS` — una parola riservata in un set enumerato chiuso | generalizzazione parsing valve a scope multi-segment — apre il minting di verbi arbitrari su scope arbitrari |
+| forza della chiusura | il set resta **enumerato** — la closure si diluisce di una parola vetted | la valve è **unbounded-verbs** per natura — generalizzarla allenta il recinto più di una parola enumerata (dottrina enforcement: il set chiuso enumerato è il recinto più forte) |
+| copertura scope | uniforme su tutti gli scope da subito, zero parsing touch | richiede la generalizzazione PRIMA di coprire le satellite module-prefixed (v1) |
+| cardinality | `.single|.bulk` nativa — entries unused costano zero (dottrina registry), e se mass-erasure per retention arriverà la separazione è già corretta | nessuna cardinality — bulk multi-root non separabile come potere distinto (in v1 non serve; costo futuro piccolo ma reale) |
+| compliance | **identica** — vedi prova sotto | **identica** — vedi prova sotto |
+
+**Prova di compliance-neutralità (GDPR art. 5(2)/17/32)**: le proprietà compliance vivono nella meccanica dell'operazione, mai nella stringa permesso — (1) permesso reale grantable a privacy-officer non-admin: entrambe ✓; (2) step-up MFA binding: entrambe ✓ (guard orthogonale); (3) audit ANONYMIZE in-tx con attore frozen: entrambe ✓; (4) completezza crypto-shredding census-driven: entrambe ✓; (5) minimizzazione dei grant: entrambe ✓. La forma della stringa non appare in nessun articolo — è internal architecture.
+
+**Verdetto agente rivisto (cambio da raccomandazione precedente, per evidence)**: **Forma A** — non per estetica ma per fisica della closure: aggiungere una parola vetted a un set enumerato è una modifica **più chiusa** che generalizzare una valve unbounded; `duplicate` prova che ops capability-conditional lifecycle-class stanno nel WOP set; la cardinality pair costa zero da unused e paga esattamente quando retention mass-erasure arriverà. Resta decisione utente — entrambe compliance-equivalenti, nessuna delle due è over-engineering in costo implementativo (una riga di test + entries vs una generalizzazione di parsing).
