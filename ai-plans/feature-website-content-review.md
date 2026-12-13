@@ -1027,3 +1027,15 @@ Design ratificato in sede: l'intera barra chrome DIVENTA l'anchor (click target 
 
 ### TOC outcome — chrome doc-native (2026-12-15)
 Direttiva utente: via il chrome fake-macOS (semafori red/yellow/green senza significato), il chrome rimanda alla doc. Implementato: l'intera barra È l'anchor (`data-come-chrome`, click target massimo, hover state sul bar intero) — icona book-open lucide-style inline (coerente con l'SVG già nel componente), URL mono sky, ↗ al bordo destro. Zero dots. Spec evoluta al nuovo contratto strutturale: tag A esatto, href/target/rel pinnati, icona presente, zero span.rounded-full nel bar, path file assente. Prova del 9 visiva: crop render reale mostra la strip doc pulita — icona libro + URL + freccia esterna. 26/26 GREEN.
+
+### TIC — chrome estetica: gerarchia visiva (2026-12-15, receipts pre-azione)
+
+| fonte:line | verità |
+|---|---|
+| screenshot utente 2026-12-15 | il chrome è una massa piatta monocromatica — icona/testo/freccia tutti stesso sky, appiccicati, zero gerarchia |
+| `primebrick-v3-website/src/components/preview/mfa-stepup-proof.astro` chrome bar (turno precedente) | tre elementi inline stesso colore `text-sky-400/90`, gap minimi — causa radice confermata nel codice |
+
+Design gerarchico (pattern docs-link chip raffinato — GitHub/Linear register): (1) bar su layer `bg-slate-900/60` distinto dal body `slate-950/80` — profondità; (2) icona in BADGE proprio (rounded-md, bg sky tint 10%, border sky 20%) — contenitore visivo, non floating glued; (3) URL TWO-TONE: dominio `text-sky-300` (brand, brillante) + path `text-slate-500` (muto) — gerarchia tipografica dentro l'URL stesso; (4) freccia in pill propria (`rounded-full border`) al bordo destro; hover: wash sky leggero + brighten. Quattro toni distinti invece di uno piatto.
+
+### TOC outcome — chrome gerarchia visiva (2026-12-15)
+Utente: il chrome era una massa piatta monocromatica (icona/testo/freccia tutti stesso sky, appiccicati). Redesign gerarchico: (1) bar su layer bg slate-900/60 distinto dal body — profondità; (2) icona in badge proprio tintato (border+bg sky 10/20%); (3) URL two-tone — dominio sky-300 brillante, path slate-500 muto; (4) freccia in pill circolare propria al bordo destro. Quattro toni distinti. Doppia lezione riapplicata: classi Tailwind nuove NON compilate nel dev server long-running (badgeBg transparent intercettato dalla spec — mai arrivato all'utente) → chrome interamente inline-styled; e falso positivo nel test semafori (la pill freccia è legittimamente rounded-full — selettore corretto con :not). Prova del 9 visiva: crop mostra la gerarchia reale — badge contenitore, due toni URL, pill freccia separata. 27/27 GREEN.
