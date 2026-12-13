@@ -1878,3 +1878,21 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - Verità contrattuali catturate: search_path = schemas + public sempre in coda (risoluzione tipi, mai fallback dati); statement_timeout SHOW-normalizzato da PG (30000ms → 30s); error vocabulary embeds il testo regex letterale; la guard è inerte senza dominio per costruzione (standalone tooling)
 - Verifiche: spec 5/5, full suite 234/234, matrice 11 superfici rigenerata con esecuzione fresca, 76/76 unittest dal-py, governance verde, pinning evoluti onestamente (ten→eleven, 162→175), file su origin/develop, audit clean
 - **Prossima slice: WP3 — boot-scaffolding sdk-py** (il microservizio vivo: registration, lifecycle, callables). WP2 è chiuso; la catena pilota passa ora interamente dal boot
+
+## §13.16 — W6a receipts + design: service-lifecycle behavioral contract (WP3 — prima slice)
+
+**Decisione di decomposizione** (budget-honest): WP3 è troppo grande per una slice — si decompone per seam di conformance. W6a = il contratto lifecycle (registration/heartbeat/unregister) al confine del registrar — il seam dove il port python deve conformare. Il boot integrato intero resta verità della pilota (prova del 9 WP3 finale), mai assunto prima.
+
+**Receipts** (doc:line, censused 2026-12-15):
+- `primebrick-v3-sdk/src/service/service-lifecycle-subjects.ts:19-35` — SERVICE_SUBJECTS: register/heartbeat/unregister/stale/gateway_online; flow: startup register, 30s heartbeat, shutdown unregister, reconnect heartbeat immediato
+- `primebrick-v3-sdk/src/service/service-lifecycle-subjects.ts:41-75` — ServiceHeartbeatPayload: code, base_url, is_behind_scaler, http_healthy, nats_connected, checks, pkg_name; register extends con endpoints/part_of/is_default/label_key/capabilities/licensing/schemas
+- `primebrick-v3-sdk/src/service/service-registrar.ts:150-170` — register(): health checks PRIMA del payload; ack-required
+- `primebrick-v3-sdk/src/service/service-registrar.ts:272-282` — unregister via publishEphemeralLossy
+- `primebrick-v3-sdk/src/service/service-registrar.ts:289-293` — heartbeat loop: primo heartbeat IMMEDIATO (register ack prova che il BE ascolta)
+
+**Design**:
+1. **Misura stream-side come events**: il registrar TS reale gira contro NATS live; un fixture subscriber gioca il ruolo BE e cattura i frame veri, unsealed con fixture key — mai intercettazione interna
+2. **Catalogo v1**: register/payload-shape (health checks eseguiti, campi presenti/assenti per config minimale vs completa), heartbeat/payload-shape, heartbeat/immediate-first, unregister/payload-shape, subjects vocabolario esatto
+3. **Volatile masking**: timestamp/uuid assenti per costruzione nei payload lifecycle — outcomes deterministici nativi (health checks booleani dipendono da fixture controllata)
+4. **Port python**: `service_registrar.py` in sdk-py — stessa pubblicazione sealed envelope, stessa payload shape, health-check hook iniettabile
+5. **Matrix wiring**: dodicesima superficie service-lifecycle
