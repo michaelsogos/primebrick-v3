@@ -965,6 +965,52 @@ esecutivo del DAL python — tutto cio' che segue (sdk reale, pilota) lo richied
 clone, events emission, resolveActorName con profili reali (v1: actor testuale
 fisso → changed_by_name = raw string).
 
+## 13.9b WP2-read W3a — read-path behavioral contract — RECEIPTS + DESIGN (2026-12-14)
+
+**Decisione di scheduling**: strato (c) read-path e' l'unico core WP2 rimasto
+prima di events (e) — catena di dipendenze del piano §11 WP2 (r.622-631).
+Pattern collaudato write-path: W3a extraction+oracle TS, W3b port python.
+
+**Doc receipts (doc:line, letti prima del design)**:
+- piano: strata WP2 read-path — arch-polyglot-python-microservices.md:625
+  ("(c) read-path (query DSL subset, type parsers int8/numeric/date — golden
+  SQL pinned)"); divergence chapters input vincolante — :781.
+- reference read API — primebrick-dal-v3/src/repository/repository.ts:
+  findById :626, findByUUID :651 (uuid v7 validation → ValidationError),
+  find :681, exists :708, findAll :737, findByPage :852
+  (includeTotalRecordsWindow → _total_records stripped, {entities,
+  total_records} bigint; ValidationError page/recordsPerPage <= 0).
+- hydration funnel — src/meta/column-pg-io.ts: pgValueToJsValue :193,
+  hydrateEntityRow :291. SCOPERTA CONTRATTUALE: VERSION e' int4 in storage
+  (deliberate pin) ma bigint in TS — la hydration normalizza int4→BigInt;
+  decimal revive strip "d" suffix; logical date revival; unknown keys
+  pass-through (joins/expr projections).
+- deletedRecords modes — src/query/query-builder.ts:294: EXCLUDED default
+  (deleted_at IS NULL), ONLY (IS NOT NULL), INCLUDED (nessun vincolo).
+- operator vocabulary — src/query/dsl.ts:3 (=,!=,<>,<,<=,>,>=,ILIKE,LIKE,IN,
+  NOT IN,BETWEEN,IS,IS NOT + vector/fts fuori scope v1).
+- contratto sql-generation esistente — golden/sql/vectors.json: find-by-uuid/
+  plain + find-all/default-excluded-deleted pinnano il TESTO SQL byte-exact;
+  la superficie read-path behavioral misura l'ESECUZIONE (hydration, errori,
+  scoping) — complementare, mai sovrapposta.
+
+**Design vincolato**:
+1. fixture `fabric_spec_read` schema isolato, entita' canonical shape
+   (mirror SimpleTestEntity come write-path) + colonne typed aggiuntive per
+   la hydration contract: numeric/decimal, boolean, jsonb, date — superset
+   giustificato: il decimal revive (strip "d") e' entity-level, NON driver
+   (type-mapping surface non lo copre).
+2. seed dataset deterministico: righe con varieta' di valori + una soft-
+   deleted (per i tre modi deletedRecords) + nullabilita' miste.
+3. catalogo scenari (~14): find-by-uuid hit/missing-throw/missing-null/
+   invalid-uuid; find filters hit/no-match-throw/no-match-null; find-all
+   default-excluded/included/only-deleted/sorting-multi/filter-operators;
+   find-by-page happy/invalid-page; exists true/false; hydration pin
+   (version int4→bigint, decimal, date, jsonb key-order pass-through).
+4. masking: stessa dottrina write-path (positional <uuid-N>/<ts-N>).
+5. extraction tools/extract-read-path.ts + oracle TS misurato in questa
+   slice; port python = W3b separata.
+
 ## 13.10 WP2-write W2 — python write-path execution — COMPLETATO (2026-12-14) — 10/10 verde, matrice 8 superfici
 
 **Risultato**: il write-path python e' misurato conforme 10/10 sulla superficie
