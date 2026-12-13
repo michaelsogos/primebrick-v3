@@ -404,10 +404,44 @@ contrario.
 
 ## VALIDAZIONE PREVIEW-LANE — RESTART BRIEF per sessione fresca (2026-12-13)
 
-**Stato**: item 2 RISOLTO (lane doctrine adottata come risposta, cold-compile falsato da misure pregresse). Validazione preview-lane PRONTA ma differita — decisione utente B: bench ext-json li sistema cerebellum (territorio attivo), versions-panel fixato da questa sessione (GREEN 1/1 16.9s, commit fe 1f0d1a9f).
+### ANOMALIA STOP-gate 2026-12-13 ~01:00 UTC — il brief era factualmente sbagliato, debito nostro scoperto
+
+Riverifica empirica della precondizione standards (mai rieseguita dalla scrittura del brief — questo è il perché bucket B è rimasto aperto): `check-standards` fallisce con 11 violazioni, ma NON sono "SOLO bench cerebellum" come il brief affermava:
+
+| file | violazioni | ownership |
+|---|---|---|
+| `ai-bench-matrix/quality/smoke.spec.ts` | 6 (ext-json + wait-budget) | cerebellum — **re-homed via reminder scritto nel piano cerebellum per direttiva utente 2026-12-13** |
+| `e2e/helpers/admin-login.ts:111,227,230` | 3 ext-json | **QUESTO PIANO — introdotte dal refactor stesso (`e8de2dc5`, Dec 11), presenti da prima del brief** |
+| `e2e/job-trigger-run-as-editorial.spec.ts:35` | 1 wait-budget | **QUESTO PIANO — spec bucket B** |
+| `e2e/marketing-capture.spec.ts:148` | 1 wait-budget | orfano — fix incluso per sbloccare il gate |
+
+**Fatto aggravante verificato**: il mirror `sessionStorage['user']` è scritto dall'app con `extJsonStringify` (`user-profile-store.svelte.ts:66,95`) — il `JSON.parse` plain nel helper non è solo violazione formale ma **fragilità semantica latente** su contenuto extJson-encoded. Il fix corretto è usare extJson davvero, mai soppressione baseline.
+
+**DOC RECEIPTS per il fix (doc:line)**: `docs/ai/commit-verification.md` (typecheck+runtime prima di commit); `docs/ai/e2e-browser-session.md:163-171` (spec persistenti headed); ext-json doctrine = la violazione stessa check-standards (linter = spec persistente, enforcement-over-verification); import canonico e2e `@primebrick/core/ext-json` (`e2e/helpers/nats.ts:25`).
+
+**SPEC RED (il linter È la spec persistente)**: output check-standards 2026-12-13 ~01:00 con le 5 violazioni non-bench sopra — RED catturato verbatim prima di ogni edit. **GREEN definitivo**: check-standards residua SOLO violazioni `ai-bench-*` (territorio cerebellum, reminder delegato). **Prova del 9**: run-as-editorial narrow green (copre helper+spec modificati, sessione reale browser headed) — la cache sessione/restore/purge deve funzionare invariata.
+
+**Design fix admin-login** (deciso, non indovinato): (a) `parseExpiresAtMs` node-side → `extJsonParse`; (b) la purge del mirror NON può importare extJson dentro `page.evaluate` (browser context) → ristrutturare: leggere raw via evaluate, parse/mutate/serialize node-side con extJson (roundtrip identico a come l'app stessa scrive), riscrivere via evaluate; (c) `run-as-editorial:35` + `marketing-capture:148` timeout literals → `WAIT_BUDGET_MS` (popup-open/click sono step rapidi per costruzione; doctrine: una wait oltre budget è un problema da diagnosticare, non da paddare).
+
+### CHIUSURA fix standards (2026-12-13 01:47-01:52 UTC) — con anomalia intercettata e risolta in-sessione
+
+| step | evidenza |
+|---|---|
+| implementazione | `admin-login.ts` (extJsonParse/Stringify + purge ristrutturata node-side), `run-as-editorial:35` + `marketing-capture:148` → WAIT_BUDGET_MS |
+| GREEN linter | check-standards: da 11 → **6 violazioni, tutte e sole `ai-bench-*`** (cerebellum); zero nelle nostre superfici |
+| ⚠️ anomalia in prova del 9 | prima run 5/5 verdi MA warning `expires_at unparsable — session reuse disabled` a ogni test + timing 1.6min (=5 login reali invece di 1+restore). **I test verdi mentivano: il contratto del refactor (1 login/worker) era rotto**. Root cause trovata in `core/ext-json.ts:226-227`: extJsonParse reviva OGNI intero come `bigint` per contratto — `expires_at` epoch tornava bigint e il typeof-guard number falliva. Fix: branch bigint esplicito. Lezione ledgered: formato ext-json byte-compatibile con JSON ma semanticamente diverso sulla revival — mai assumere equivalenza |
+| prova del 9 finale | seconda run: **5/5 passed in 44.5s, ZERO warning unparsable** — test1 login reale + test 2-5 restore veloce, esattamente il design ratificato (confronto: 37.8s ledger originale). Il restore sessione è la prova end-user: browser headed reale, cache valida, zero login extra |
+| delega cerebellum | reminder cross-plan scritto in cima a `ai-definitiva-cerebellum.md` (sezione 🚨 dopo il turn protocol) per direttiva utente — la delega vera è scritta, non verbale |
+| stato gate preview | dopo commit cerebellum-cleanup: check-standards pulito → validazione preview-lane eseguibile da brief sotto |
+
+**Trappola nuova ledgered**: una suite e2e verde può nascondere la rottura del contratto di ottimizzazione — la prova del 9 deve includere i segnali di regressione nel log (warning) e i timing caratteristici, non solo pass/fail.
+
+
+
+**Stato originale del brief (corretto)**: item 2 RISOLTO (lane doctrine). Validazione preview-lane mai eseguita perché la precondizione standards non è mai stata pulita — e NON per sole violazioni cerebellum: 5 erano nostre/orfane (fix in corso in questa sessione, sezione anomalia sopra), 6 bench cerebellum re-homed via reminder nel piano cerebellum per direttiva utente.
 
 **Esecuzione esatta per la sessione fresca** (zero discovery):
-1. precondizione: cd primebrick-fe-v3 && bun ../primebrick-v3-sdk/tools/check-standards.ts src --profile=fe — deve risultare pulito; oggi residuano SOLO 11 violazioni bench cerebellum (ext-json in ai-bench-*spec)
+1. precondizione: cd primebrick-fe-v3 && bun ../primebrick-v3-sdk/tools/check-standards.ts src --profile=fe — deve risultare pulito (zero violazioni: le nostre fixate in questa sessione, le bench da cerebellum via reminder)
 2. cd primebrick-workspace/scripts && node test-stack.mjs start --build (build ~5min, prebuild chain completa)
 3. cd primebrick-fe-v3 && PLAYWRIGHT_BASE_URL=http://localhost:4173 npx playwright test src/e2e/jobs-pages.spec.ts --reporter=line
 4. esito atteso da falsare: i 5 white-page del batch dev-HMR 22:45 del 12-12 SPARISCONO; 916 app-launcher è GIÀ fixato (bucket C chiuso, GREEN) quindi l'esito atteso è **zero fallimenti test-content**. Qualunque fallimento in preview = difetto reale, non lane-noise
