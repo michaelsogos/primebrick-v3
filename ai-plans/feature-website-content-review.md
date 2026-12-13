@@ -965,3 +965,6 @@ Quattro direttive utente eseguite: (1) titolo slogan sostituito con punch dev-na
 
 ### TOC outcome — titolo feature-named (2026-12-14)
 Utente: il titolo deve nominare la feature — il wow è che MFA step-up è INCLUSO. IT "MFA step-up incluso. Sicurezza di alto livello, nativa." / EN "Step-up MFA included. High-level security, built in." Lezione spec ledgered: mai inserire una seconda navigazione in mezzo a un test le cui asserzioni successive dipendono dalla prima pagina (il sibling "What changes" non esiste nella pagina IT — timeout 30s mascherato da flake); check cross-locale sempre in fondo e con domcontentloaded per contenuto server-rendered (networkidle flaky su dev recompile).
+
+### TOC outcome — MFA gradient accent (2026-12-14)
+Sezione ratificata PERFETTA dall'utente. Ultima prova: la parola "MFA" porta il gradiente brand sky-300→indigo-300, il resto resta bianco bold — la soluzione canonica alla tensione gradiente/boldness: l'accento su UNA parola uppercase preserva la percezione bold del titolo perché il grosso dell'inchiostro resta bianco pieno. 23/23 GREEN.
