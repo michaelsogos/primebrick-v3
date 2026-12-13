@@ -263,6 +263,11 @@ Object storage risolve la **persistenza del materiale cifrato** (immutabile, ver
 ### Rischio collisione sessioni parallele — regole derivate
 L'analisi vault merita sessione dedicata con **proprio plan file** (mai condividere arch-object-storage.md tra sessioni — collision surface certa). Fase analisi = read-mostly → collisioni repo minime; implementazione NON iniziata → nessun overlap write su us-v3/sdk/fe-v3. L'intersezione FLE è read-coordination, la lane FLE decide i suoi pieces.
 
+### 2026-12-14 — procedi ricevuto: parallelizzazione attivata
+- **Incidente collisione osservato e ledgered**: commit `cff00a5` (lane website WOW-A) ha inglobato +83 righe del consolidamento object-storage — nessun danno (contenuto destinato al commit, ora su origin) ma prova che staging non-path-scoped nelle parallele è rischio reale. Regola operativa da ora: staging SOLO del proprio plan file, mai directory intere.
+- **`ai-plans/arch-vault-kms.md` CREATO** — seed lane vault/KMS dedicata con restart brief, collision rules, task table 7 voci, puntatori a tutte le fonti (mai duplicati). L'utente può avviare la sessione parallela vault quando vuole con: *"riprendi il piano arch-vault-kms"* — il seed la boota fredda.
+- **Questa lane prosegue**: prossimo passo = **P5 analisi** (s3 credentials × macchina accesso esistente — census `fe-v3 settings/credentials`, rbac role mappings, client credentials; vincolo binding: mai paradigma di accesso nuovo), poi **P6** (trigger×canali×recipients + future-work plans Slack/Teams/SMS/WhatsApp da preparare). Ripresa: *"riprendi arch-object-storage, analisi P5"*.
+
 ---
 
 ## Analisi architetturale ratificata (2026-12-13)
