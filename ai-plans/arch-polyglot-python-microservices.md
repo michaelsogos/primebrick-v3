@@ -2148,3 +2148,26 @@ Oracle TS 11/11 e python 11/11 (al primo run) su socket loopback reali; end-user
 - Il server python è asyncio stdlib puro (streams, HTTP/1.1 subset, connection-close v1) — zero dipendenze nuove, dottrina stdlib-first rispettata.
 
 **Deviation processuali oneste** (da non ripetere): (1) implementazione sdk-py iniziata su `develop` invece del feature branch — intercettata al commit fallito, nessun commit è atterrato su develop, riparato creando `feature/http-server-boot-python` con le modifiche staged intatte; (2) le assertion python della spec sono state estese DOPO l'implementazione W9b invece che prima — la RED iniziale W9a copriva il contratto intero e l'oracle harness era la verifica reale, ma il pattern W6-W8 va rispettato in sequenza.
+
+## §13.25 — W10 design: rpc-route-dispatch (route factory macro-area, seam 1 — dispatch meccanico)
+
+### Receipts (doc:line — letti prima del design)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:1-19` — makeRpcRouter è l'UNICO modo legale di esporre route non-entity; catena mandatory (auth→RBAC→validation→handler→RFC7807) baked-in.
+- `rpc-router.ts:59-76` — auth kinds: user (gateway-resolved), api_key, public; streaming sse governed.
+- `rpc-router.ts:384-402` — ValidationError: internal_code default VALIDATION_ERROR, `extra` nativo mai serializzato a parte — va nel body RFC7807 come chiave `extra`.
+- `rpc-router.ts:409-432` — toValidationError: issues[] zod-shape rilevato STRUTTURALMENTE (validator-agnostic) → righe normalizzate `{path: join("."), code, message}` in extra.issues; detail = join "; " di `path: message`; plain Error → solo message.
+- `rpc-router.ts:434-452` — sendRfcError del ROUTER: shape con chiavi type/title/status/detail/instance/internal_code/severity/extra — severity default HIGH 5xx / MEDIUM altrimenti (diverso dal boot-level dove era esplicita per caso); chiavi undefined assenti (ext-json drop).
+- `rpc-router.ts:530-532` — fail-fast construction: non-public senza permissions → throw; messaggi esatti `makeRpcRouter: route METHOD PATH has no permissions.…`.
+- `rpc-router.ts:564-580` — matching: compiled.find(regex.test(path) && method match); path match ma method sbagliato → 405 METHOD_NOT_ALLOWED severity LOW detail `${method} not allowed on ${path}`; nessun path match → return false (fallthrough chain, 404 del boot-server W9).
+- `rpc-router.ts:755-793` — body pipeline: ext-json parse default; rawBody → text; body_format form + content-type non-json → urlencoded parse; validator throw → toValidationError.
+- `rpc-router.ts:795-800` — params da regex exec su `:name` segments in ordine di dichiarazione.
+- `rpc-router.ts:821-837` — success envelope: `_control:"redirect"` → status(302)+Location; `_control:"response"` → status custom + ext-json body; default → 200 + extJsonStringify(result ?? null) — result null/undefined → body letterale `null`.
+- `rpc-router.ts:839-870` — error mapping ORDINE: OAuthError → {error,error_description} status custom; ValidationError+error_format oauth → invalid_request 400; AuthError → 401 internal_code passthrough; RbacDeniedError → 403 RBAC_PERMISSION_DENIED detail esatto "Insufficient permissions"; ValidationError → 400 severity HIGH esplicita + extra; altro → rethrow al crash mapping http-server (W9). headersSent → rethrow (socket destroy).
+- `create-microservice.ts:10-19` — boot chain: routeHandler consumer-injected montato a step 8; internal-trust è lane separata (arch-internal-trust §3) — NON di questo programma.
+
+### Decomposizione macro-area route factory (come auth W8)
+- **W10 — rpc-route-dispatch** (questa): il contratto meccanico misurabile con route `auth:"public"` — nessuna infrastruttura auth richiesta. Matching/405/fallthrough, body decode variants, validation normalization, success envelope + control results, error taxonomy, construction-time fail-fast.
+- slice successive separate: route user-auth chain (W8 units integrati), RBAC enforce, api_key kind, SSE streaming, MFA step-up, traffic rate-limit, poi entity-router come macro decomposta a sé.
+
+### Design W10
+Superficie pura a fixture inputs + real loopback sockets (pattern W9): il fixture dichiara route `auth:"public"` controllate, monta makeRpcRouter REALE come routeHandler del createHttpServer reale, probe HTTP vere. Casi pianificati (~13): match+params felice, 405 method mismatch, fallthrough false (no path), success envelope result object, result null→`null` body, control redirect, control response custom status, validation zod-shape issues normalization (extra.issues righe esatte), validation plain-error, error taxonomy auth/rbac passthrough (via handler che lancia le classi reali), construction-time fail-fast ×3 (no-permissions / mfa-non-user / traffic-invalid). Traffic: classi non-public deferred in Phase 1 per costruzione — nessun enforcement da misurare su route public GET (no user_key required per GET). Python: port del router in sdk-py (matching regex, validation normalization, envelope, error taxonomy) come modulo `rpc_router.py`, DX tests, testee, pinning W10b dopo misura reale.
