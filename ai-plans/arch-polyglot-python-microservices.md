@@ -1820,3 +1820,24 @@ Fonte: `golden/sql/vectors.json` (8 casi), `tools/sql-fixture.ts` (recorder + ma
 - **Matrix wiring events**: differito a W4b (python events port) per precedente write-path — la riga entra quando entrambe le celle sono misurabili.
 
 **Prossima slice**: W4b — port python events emission (NATS python probe-verified in WP3.a; ext-json + crypto python già conformi — la busta cifrata ha tutti i mattoni misurati).
+
+## §13.12 — W4b receipts + design: python events emission port
+
+**Receipts** (doc:line, censused 2026-12-13):
+- `primebrick-v3-sdk/src/nats/entity-events.ts:262` — `entityEventSubject`: `events.<service>.<entity>.<uuid>`
+- `primebrick-v3-sdk/src/nats/entity-events.ts:271-284` — `makeNatsEntityEventPort`: stamps service+subject sul draft, publish JetStream
+- `primebrick-v3-sdk/src/nats/entity-events.ts:468-495` — `wireEntityEventEmission`: ensure stream idempotente + bind `dal.eventPort`
+- `primebrick-v3-sdk/src/nats/message-envelope.ts:9-14` — wire format `{enc:1, gen:N, iv:b64url(12B), data:b64url(ct||16B tag)}` ext-json; plaintext `extJsonStringify({p,h})`; AES-256-GCM
+- `primebrick-v3-sdk/src/nats/message-key-provider.ts:44` — `enc_key(gen) = HMAC-SHA256(partA, partB + ":" + gen)`; partA fleet constant `:34`
+- `primebrick-dal-v3/src/entity/events.ts:56-110` — envelope schema 3: `emitted_at` ISO, `emitted_by` actor token, `version` bigint opzionale, `entity_diff{before,after,delta{field:{old,new}}}`, draft = event minus service/subject
+- `primebrick-dal-v3/src/entity/events.ts:112-115` — fire-and-forget contract: emit failure NEVER fails the write
+- `golden/events/vectors.json` — verità comportamentale misurata (6 casi, subject/uuid correlation, schema come bigint wire-truth)
+- WP3.a ledger — nats.py 10/10 capability sul NATS live (JetStream publish ack, headers single-value)
+
+**Design**:
+1. **sdk-py `nats_envelope.py`** — seal/open envelope AES-256-GCM (python `cryptography` — verificare pin) + key derivation HMAC-SHA256 stdlib + ext-json python (già conforme in core-py)
+2. **sdk-py `nats_client.py`** — wrapper nats.py: connect, ensure stream ENTITY_EVENTS config contrattuale, publish JetStream con envelope sealing via key provider; fixture key provider iniettabile (stessa dottrina TS)
+3. **dal-py events emission** — il write path executor python costruisce draft (before/after/delta — riuso delta computation audit già conforme) e emette via port iniettabile; fire-and-forget: failure emission mai fallisce la write
+4. **testee python events** — stesso scenario-driver del TS: arrange → svc-equivalent write → settle → capture dal vero stream con unseal → purge; proiezione identica
+5. **matrix wiring** — riga events `+`/`+` quando verde
+6. **Entity-service question**: il python non ha ancora un layer entity-service completo — la slice porta SOLO la superficie events-conforme (write + emission), non il layer intero. Documentato onestamente: il contract è la superficie misurata.
