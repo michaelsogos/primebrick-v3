@@ -165,6 +165,16 @@ esiste qualcosa di già fatto").
 | primebrick-fe-v3/docs/ai/workflow.md:9-15 | workflow re-read is mandatory every analyze/plan/code turn | 2026-12-12 quality-battery turn started with a fresh read, not memory |
 | primebrick-fe-v3/docs/ai/workflow.md:35-61 | doc-first pass before TIC and again before TOC; doc-vs-plan conflict stops execution | governed docs re-read before editing; transformers.js mechanics verified in source before design |
 | primebrick-fe-v3/docs/ai/workflow.md:102-150 | TIC empirically closes checkable questions; TOC is transcription; every TOC ends GREEN + end-user proof | Part L below contains the exact probe/table/runner design before implementation |
+| primebrick-fe-v3/docs/ai/workflow.md:9-15 (re-read 2026-12-13) | fresh read before dialect/census TIC — memory is not compliance | this census/dialect turn started with a fresh workflow read |
+| huggingface.co/ibm-granite/granite-4.0-micro chat_template.jinja | granite native: tools passed via `tools` param (OpenAI schema); template auto-builds the tools system message; output `<tool_call>{"name":...,"arguments":...}</tool_call>`; enhanced tool-calling is an advertised model feature | granite IS tool-capable — bench v1 measured it in a foreign hand-written dialect |
+| github.com/QwenLM/Qwen3 qwen3_nonthinking.jinja + oh-my-pi toolconv/qwen3.md | Qwen3/Qwen3-2507 native output = Hermes `<tool_call>{"name","arguments"}</tool_call>` with nested JSON arguments | Qwen3-family parser rule for battery v2 |
+| onnx-community/Qwen3.5-4B-ONNX tokenizer_config chat_template (fetched 2026-12-13) | Qwen3.5 CHANGED dialect vs Qwen3: `<tool_call><function=name><parameter=k>v</parameter></function></tool_call>` XML qwen3_coder style | dialects change per generation — never assume a priori (user directive confirmed empirically) |
+| huggingface.co/LiquidAI/LFM2-1.2B chat_template.jinja + docs.liquid.ai migration-guide | LFM2 native output = pythonic `<|tool_call_start|>[fn(arg="v")]<|tool_call_end|>`; tools rendered `<|tool_list_start|>[...]<|tool_list_end|>`; LFM3 uses XML superset | LFM2 parser rule for battery v2 |
+| gemma.ai/models/functiongemma/formatting.md + inference docs | FunctionGemma: custom control tokens `<start_function_declaration>/<start_function_call>`, string delimiter token, `developer` role activation message required | bespoke harness shape if included in matrix |
+| huggingface/transformers.js PR #1655 (merged 2026-04-21) + local `primebrick-v3-ui/node_modules/@huggingface/transformers/src/pipelines/text-generation.js:112-158` | transformers.js 4.3.1 ALREADY destructures `tools`/`documents`/`chat_template` and passes them into `apply_chat_template` via `pick(...)` at line 150 | `pipe(messages, { tools })` is the correct native mechanism — present in our pinned version, never used by bench v1 |
+| onnx-community tokenizer_config empirical probe 2026-12-13 | tools-in-template matrix: Qwen3.5-4B YES+think, gemma-4-E4B YES+think (len 16317), Qwen3-4B-Instruct-2507 YES, LFM2-1.2B-Tool YES, granite YES, functiongemma YES, Phi-4-mini weak (len 423), **DeepSeek-R1-Distill-Qwen-1.5B NO — zero tool support in template** | user correct: wrong DeepSeek — reasoning distill never trained for tool calling |
+| huggingface.co/Qwen/Qwen3.5-4B + QwenLM/Qwen3.5 repo news | Qwen3.5 official (2026-02/03): native multimodal, thinking default-on switchable, tool calling, Gated DeltaNet hybrid, sizes 0.8B/2B/4B/9B | crown model identity confirmed current-generation |
+| onnx-community org HF API census 2026-12-13 (1000 entries scanned) | browser-ONNX candidates: LFM2-350M/700M/1.2B/2.6B/8B-A1B + LFM2-1.2B-Tool purpose-built, functiongemma-270m specialist, Qwen3-4B-Instruct-2507 + Thinking-2507 official, Qwen3.5-0.8B, granite-4.0-h-micro/h-1b/1b-ONNX-web, Phi-4-mini-instruct, Olmo-3-7B, Osmosis-mcp-4b (template broken len=2 — unusable as-is) | matrix v2 candidate pool in Part M |
 | primebrick-fe-v3/docs/ai/workflow.md:153-176 | specs are deliverables, never throwaway probes; E2E docs pre-read is mandatory | `ai-bench-quality.spec.ts` remains the canonical persistent spec and is strengthened before implementation |
 | primebrick-fe-v3/docs/ai/workflow.md:202-253 | doc re-read, empirical-or-nothing, anomalies STOP, gitflow audit/push, plan table updated | quality-battery turn records anomalies in ledger instead of copying them; audit ran clean before edits |
 | primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-24 | Playwright E2E is always headed | quality battery launches visible Edge, never headless |
@@ -220,6 +230,7 @@ esiste qualcosa di già fatto").
 | 2026-12-12 | E11.1 Trace/Stack-Trace correction + stream dialect CLOSED | binding | user correction: Trace/Stack-Trace render the MCP/internal command sequence aesthetically — IN foundation-level (transparency of agent actions is a loved UX feature); stream dialect empirically pinned: ai 7.0.144 UIMessagePart vocabulary IS the AI Elements dialect — engine emits UIMessagePart events, custom surfaces (confirm/ask_user/navigate/render) are DataUIPart variants, zero adapters | next turn: P1 RED spec |
 | 2026-12-12 quality-battery TIC | doc re-read + empirical harness census + transformers.js key-path verification | TIC closed for implementation | Docs re-read (receipts above). State verified: `quality-battery.mjs` absent; bench contains only smoke/matrix page+worker+server; dev stack ports 5173/3001/3006/3007 listening; C: bench profile 47G + results dir present. KEY-PATH FACT: transformers.js v4.3.1 `text-generation.js:108-182` destructures `tokenizer_encode_kwargs` and spreads it into `apply_chat_template` kwargs at lines 147-158; `tokenization_utils.js:740-783` spreads unknown kwargs into the Jinja render; exact search finds zero `chat_template_options` in v4.3.1 source ⇒ legacy `bench-worker.mjs:76` key is ignored. SEPARATE DEFECT: `ai-bench-matrix.spec.ts:54` never propagates MATRIX `template_kwargs` to the page, so committed matrix runs cannot reproduce the intended thinking-enablement row. THINKING-DETECTION FACT: latest Qwen artifact contains a closing `</think>` while no opening tag is generated — consistent with the template pre-opening think; quality detection must treat the close tag as structural evidence. `playwright.config.ts:24-38` omits all ai-bench specs from the serial Edge/GPU project. Part L below is the binding execution blueprint | implement exactly Part L; no design discovery in TOC |
 
+| 2026-12-13 dialect/census TIC | harness dialect correction + matrix v2 research | TIC evidence closed — awaiting user matrix decisions | USER CORRECTED COURSE: next step is census expansion + dialect-correct testing, not golden-set bridge. Empirical closure: (1) bench v1 passed tools HAND-WRITTEN in system prompt — foreign dialect for every model; correct mechanism is pipeline `tools` param (present in transformers.js 4.3.1, never used). (2) Native output dialects differ PER GENERATION: Qwen3/2507+granite=Hermes JSON-in-XML, Qwen3.5=qwen3_coder XML parameter blocks, LFM2=pythonic call list, functiongemma=custom control tokens. (3) DeepSeek-R1-Distill-1.5B template has ZERO tool support — reasoning distill, wrong tool-brain by construction. (4) granite IS natively tool-capable — v1 failures measured foreign dialect, not incapacity. (5) gemma-4-E4B template supports tools+thinking natively. (6) Candidate pool census + open decisions in Part M | user decides matrix v2 composition + dialect strategy → then RED spec battery v2 |
 | 2026-12-13 quality-battery GREEN | P1.b measured quality battery closed | ✅ done | Full persistent spec GREEN on real headed Edge/WebGPU: 5×4×3=60 artifacts + summary + final screenshot under `C:/primebrick-bench/results` (run `1797119274177`, 42.6m). Measured truth: Qwen3.5-4B 12/12 probe passes, median 16.0-17.7 tok/s, structural thinking 137-174 tokens; Qwen3.5-2B also 12/12 at 19.2-22.3 tok/s but thinking accounting uneven (Q3 0); Gemma-E4B 12/12 at 17.5-19.5 tok/s with zero structural thinking; granite fast (45.2-48.5 tok/s) but Q1 1/3 and Q4 0/3; DeepSeek fastest (34.3-49.4 tok/s) but Q1/Q4 0/3 and Q3 0/3 despite visible thinking. Minimum-viable Q1 gate passed by Gemma, Qwen2B, Qwen4B. Key-path correction verified empirically: `tokenizer_encode_kwargs` propagated template kwargs; close-tag-only thinking detected. `typecheck` still blocked by unrelated committed `FormFieldDispatcher.svelte` error; bench lint clean | P1.b complete; next bridge to golden-set/engine core |
 
 > Continuation of <none> - Initial session. Ownership: Devin / SWE-2.1 Max since 2026-12-11 15:00 UTC.
@@ -388,6 +399,42 @@ return records/summary/paths to the spec for gates
   never weaken the gate after seeing inconvenient results.
 - If an implementation/runtime anomaly appears, STOP and report; max two self-correction attempts for the
   same failure class.
+
+---
+
+## Part M — Matrix v2 open decisions (TIC dialect/census 2026-12-13)
+
+### M.1 Empirical facts that close the mechanism questions
+1. **Correct mechanism**: `pipe(messages, { tools: [...] })` — transformers.js 4.3.1 passes tools into the model's own chat template; each template renders its native system dialect. Bench v1 hand-wrote the catalog in the system prompt: foreign dialect for every model, measuring instruction-following improvisation rather than trained tool use.
+2. **Per-generation output dialects** (battery v2 parser must be dialect-aware, normalized to `{tool, args}`):
+   - Qwen3 / Qwen3-2507 / granite-4.0: `<tool_call>{"name": ..., "arguments": {...}}</tool_call>` (Hermes)
+   - Qwen3.5: `<tool_call><function=name><parameter=k>v</parameter></function></tool_call>` (XML qwen3_coder style)
+   - LFM2: `<|tool_call_start|>[fn(arg="v")]<|tool_call_end|>` (pythonic)
+   - FunctionGemma: `<start_function_call>` custom control tokens + `developer` role activation required
+   - gemma-4: template handles tool_calls natively (len 16317 — exact output shape extracted during TOC transcription)
+3. **DeepSeek-R1-Distill-Qwen-1.5B**: template zero tool support — reasoning distill. NOT a tool-brain candidate; drop or reposition as reasoning-only control.
+4. **granite-4.0-micro**: natively tool-capable — v1 failures measured foreign dialect. Newer variants exist: granite-4.0-h-micro, granite-4.0-h-1b, granite-4.0-1b-ONNX-web.
+5. **Runtime cost reference**: v1 = 5 models × 12 cells = 42.6min. Matrix v2 size directly scales runtime.
+
+### M.2 Candidate pool (all browser-ONNX verified in onnx-community census 2026-12-13)
+| candidate | why | class |
+|---|---|---|
+| Qwen3.5-4B-ONNX | crown incumbent, official current gen, tools+think native | 4B |
+| Qwen3.5-0.8B-ONNX | speed row, same generation/dialect as crown | 0.8B |
+| gemma-4-E4B-it-ONNX | v1 surprise 12/12, native tools+think template | ~4B |
+| Qwen3-4B-Instruct-2507-ONNX | official non-thinking control — does thinking help or cost? | 4B |
+| Qwen3-4B-Thinking-2507-ONNX | official thinking counterpart | 4B |
+| LFM2-1.2B-Tool-ONNX | purpose-built tool-calling specialist | 1.2B |
+| LFM2-2.6B-ONNX / LFM2-8B-A1B-ONNX | Liquid scaling / MoE speed hypothesis | 2.6B / MoE |
+| functiongemma-270m-it-ONNX | function-calling specialist, tiny — floor test | 270M |
+| granite-4.0-h-micro-ONNX / granite-4.0-h-1b-ONNX / 1b-ONNX-web | newer hybrid granite, native tool training | 3B/1B |
+| Phi-4-mini-instruct-ONNX | prior watch item | 3.8B |
+
+### M.3 OPEN USER DECISIONS (never guessed)
+- **D-M1 matrix composition**: which models in/out? Evidence-based proposal: keep Qwen3.5-4B + gemma-4-E4B; drop DeepSeek from tool matrix (or reposition as reasoning-only control); add LFM2-1.2B-Tool, Qwen3-4B-Instruct-2507 (± Thinking counterpart), one granite-h variant, speed rows per user taste. Runtime budget: ~8.5min/model at v1 speeds.
+- **D-M2 dialect strategy**: proposal = native-only measurement (production will use native dialects); v1 results stand as the foreign-dialect baseline. Alternative = dual-measure both dialects per model (doubles cells and runtime).
+- **D-M3 system prompt shape**: with native tool rendering, proposal = minimal behavioral instruction only (honesty/clarification), never a hand-written tool catalog. Per-template merge behavior extracted in TOC.
+- **D-M4 REPS stays 3, mechanical verdicts, same 4 probes Q1-Q4** — assumed continuity, confirm.
 
 ---
 
