@@ -1060,6 +1060,49 @@ byte-identico su tutte le superfici, zero residui DB, tutto su
 origin/develop. Prossimo: W3b — port python read-path (hydration +
 query execution in executor.py) + matrix wiring.
 
+## 13.9d WP2-read W3b — python read-path port — RECEIPTS + DESIGN (2026-12-14)
+
+**Doc receipts (doc:line, letti prima del design)**:
+- contratto golden estratto in W3a — golden/read-path/vectors.json: 17 casi,
+  outcome shape {kind:returned|thrown, result|error, error_code} —
+  errori verbatim: "NotFoundError: No read_items found with uuid X"
+  (code NOT_FOUND), "…matching filters", "ValidationError: findByUUID on
+  ReadItemEntity: expected a uuid v7 value, got X" (code VALIDATION),
+  "ValidationError: Cannot query with page number lower than 1".
+- reference semantics — primebrick-dal-v3/src/repository/repository.ts:651
+  (findByUUID v7 validation pre-roundtrip), :681 (find limit 1), :737
+  (findAll), :852 (findByPage window total + strip _total_records).
+- hydration funnel — src/meta/column-pg-io.ts:193: bigint normalize
+  (int4→bigint per version), decimal revive, date ISO-string pin.
+- query semantics — src/query/query-builder.ts:294 (deletedRecords modes),
+  dsl.ts:3 (operator vocabulary v1: =,ILIKE,>= — subset casi golden).
+- sql-generation pinned shapes — golden/sql/vectors.json find-by-uuid/plain
+  e find-all/default-excluded-deleted: select list in declaration order con
+  alias doppi apici; la superficie behavioral NON richiede byte-exactness
+  del testo ma il builder python resta fedele per costruzione.
+- python esistente — primebrick-v3-dal-py/src/primebrick_dal/executor.py:33-55
+  (error classes NotFoundErrorDal/ValidationErrorDal gia' presenti),
+  sqlgen.py:260-272 (pinned simple selects — non toccati), typemap.py
+  (conversioni driver misurate 37/37).
+
+**Design vincolato**:
+1. sqlgen.py: builder select generale semantico — deletedRecords scoping,
+   filter rendering qualificato con operatori, multi-key sort, limit/offset,
+   window COUNT(*) OVER per paginazione, EXISTS variant. I pinned builder
+   semplici restano intoccati (superficie byte-exact separata).
+2. executor.py: execute_find_by_uuid/find_by_id/find/find_all/find_by_page/
+   exists + hydrate_row funnel — decimal/date/jsonb/uuid come da contratto
+   typemap+read-path. UUID objects stringified (lezione W2). datetime.date
+   → ISO string (pin contrattuale: date NON e' un Date).
+3. testee harness/testees/py/read-testee.py — mirror write-testee: fixture
+   read_items con typed columns, describe by entity-meta, arrange SQL,
+   protocollo read-run. exists misurato a livello executor — il python non
+   ha la distinzione gateway/repo del TS: il contratto e' comportamentale.
+4. matrix wiring: 9a superficie read-path in build-compliance + manifest —
+   il risultato end-user e' la pagella aggiornata.
+5. spec end-user RED-first in specs/read-path-contract.spec.ts (sezione W3b
+   come da pattern write-path spec).
+
 ## 13.10 WP2-write W2 — python write-path execution — COMPLETATO (2026-12-14) — 10/10 verde, matrice 8 superfici
 
 **Risultato**: il write-path python e' misurato conforme 10/10 sulla superficie
