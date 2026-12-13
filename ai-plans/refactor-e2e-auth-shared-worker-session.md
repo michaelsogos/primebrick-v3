@@ -618,3 +618,18 @@ Riverifica empirica della precondizione standards (mai rieseguita dalla scrittur
 | ⛔ test 4 write-through BLOCCATO — anomalia harness | 5 iterazioni: la ConfigList UI è expandable-row model (rows = bottoni collassabili, inputs dentro righe espanse), taint tracking custom via handleFieldChange, bulk save early-return silent se taintedUuids vuoto. Il click su config-bulk-save non produce mai il PUT — candidati: row non espansa correttamente, taint non scattato, o step-up MFA su bulk ops. NON è un problema di prodotto: l'hook invalidation è 4 righe in api.ts typecheck-clean. Il valore admin_contact_email nel DB è rimasto pulito (verificato — nessuna mutazione leakata) |
 
 **Decisione richiesta all'utente per test 4**: la meccanica esatta di editing nella ConfigList (expansion model, come scatta il taint) è conoscenza di prodotto — oppure valutare se il write-through merita un path di verifica diverso (prova del 9 manuale + spec ridotta all'evidenza diretta key-absence).
+
+### 2026-12-16 — BUG PRODUZIONE REALE scoperto dal test write-through (route shadowing)
+
+La saga del test 4 write-through (5 iterazioni harness) si chiude con una scoperta che ribalta tutto: **il test non era rotto — il PRODOTTO è rotto**.
+
+**Evidence chain**:
+1. Strumentazione diagnostica nel test (log response config_entry): il typing nel campo funziona, il taint scatta, il click su Save **spara il PUT** — tutta la catena FE è sana.
+2. Il server risponde **400** con body zod: `path:"entity", code:"invalid_type", "expected object, received undefined"` + `unrecognized_keys` a root.
+3. La chiave `entity` esiste SOLO in `UpdateBodySchemaWrapped` (schema single-row `PUT /:uuid`) — NON in `BulkUpdateBodySchema` (che ha `updates` a root).
+4. `config-entries.router.ts:250-265`: `PUT /api/v1/entities/config_entry/:uuid` registrato **PRIMA** di `PUT /api/v1/entities/config_entry/bulk-update` → la richiesta bulk-update viene catturata come uuid="bulk-update" dalla route single (route shadowing classico) e validata contro lo schema sbagliato.
+5. Inoltre `admin_contact_email` è `reserved:t` (tutte le 33 entry lo sono) — ma reserved blocca solo delete, non edit.
+
+**Impatto prodotto**: il bulk save della ConfigList fallisce con 400 per utenti reali — mai funzionato da quando esiste in questa forma. Verifica d'impatto aperta: se la ConfigList usa bulk anche per edit singoli, TUTTO l'editing config via UI è rotto; se esiste path single-update funzionante, solo il multi-edit.
+
+**Decisione pendente utente**: fix BE (riordino registrazione route o disambiguazione) in modulo auth — governed, fuori scope del task cache ma bloccante per test 4. Alternativa: test 4 su path single-update (write-through hook identico) — decide l'utente.

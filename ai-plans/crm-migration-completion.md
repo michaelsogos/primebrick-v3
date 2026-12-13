@@ -35,6 +35,16 @@ essere applicato due volte a mano. NON è debito abbandonato: è il wiring progr
 (JH ✅ → crm ✅ → ai prossimo). Quando ai migra: consolidare lo schema condiviso una volta sola
 (candidato sdk) invece di copiarlo una terza volta. Segnalato da utente come da tracciare QUI.
 
+### Debt registrato (2026-12-16, da refactor-e2e-auth-shared-worker-session — sessione auth-config-cache)
+
+**D3 — route shadowing: `PUT config_entry/bulk-update` irraggiungibile dalla nascita (BLOCKER per la tappa BE finale)**. Evidenza completa, verificata file:line — nessuna assunzione:
+
+- **Meccanismo**: `sdk/src/http/rpc-router.ts` matcha con `compiled.find()` in ordine di registrazione — nessuna priorità statica esiste né è mai esistita (grep `-S sort` sulla storia del file: zero). In `be-v3/src/controllers/http/auth/config-entries.router.ts:250-265` `PUT /:uuid` precede `PUT /bulk-update` → la bulk viene catturata come uuid="bulk-update", validata contro `UpdateBodySchemaWrapped` → 400 sempre. Ordine identico già nel router pre-MVC (`29568d4^:src/modules/auth/routers/config-entries.router.ts:656-664`) — **nata shadowed, mai funzionato via HTTP**.
+- **Impatto**: la ConfigList FE salva SEMPRE via bulk (`config-list/ConfigList.svelte:132`) → tutto l'editing config via UI fallisce silenziosamente dal 27-08 (commit FE `1f942d37`, switch a always-bulk). Blast radius misurato per scan programmatico di TUTTI i router BE: esattamente 1 route shadowed in tutto il backend — questa. La machinery generica (`sdk/src/http/entity-router.ts:803-908`) è ordinata correttamente static-before-param — è il pattern canonico arch, il router custom ha deviato.
+- **Scoperta**: spec e2e write-through auth-config-cache (testimone, non imputata — verificato strumentalmente che la UI spara il PUT corretto).
+- **CURA quando si affronta la tappa BE** (non prima — decisione utente 2026-12-16): (1) riordino static-before-param in config-entries.router conforme al pattern canonico entity-router; (2) **guard construction-time in `makeRpcRouter`**: route irraggiungibile per shadowing = throw al boot — la classe diventa impossible-to-write, coerente con gli enforcement esistenti (permissions/mfa/traffic). Il guard trova da solo eventuali altri shadowing nascosti al primo boot. (3) audit simultaneo: il custom usa `PUT /bulk-update` mentre il generico usa `POST /bulk-update` — allineare il metodo al canonico nella stessa tappa.
+- **Conseguenza sul piano auth-config-cache**: test 4 write-through resta RED-pendente fino a questa cura — ledgered là, non è un difetto della cache (il meccanismo invalida dopo `res.ok`, mai raggiungibile oggi).
+
 ## Status: 🟠 WIP — Plan date: 2026-11-27 / TOC session 8
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
