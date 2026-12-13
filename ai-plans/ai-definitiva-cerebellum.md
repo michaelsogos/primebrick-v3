@@ -294,31 +294,35 @@ esiste qualcosa di già fatto").
 
 ## 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-12 sera)
 
-### Missione del programma
-Motore agentico narrow-domain completamente nuovo (cerebellum): while-loop thinking/RAG canonico, event-sourced, resurrezione nativa. Nasce **WebGPU nel browser (L1)** — il brain docker L2 riusa tutto dopo. Parallel-ORCH: i vecchi orchestrator restano finché il nuovo non vince lo shootout misurato. MCP toolset chiuso Zod-validated, mai SQL diretto. UX: AI Elements shadcn-svelte, reasoning visibile, trace onesto. Le decisioni architetturali sono TUTTE ratificate — mai riaprirle (leggi il resto del piano solo se serve dettaglio).
+> **Una sessione vergine legge SOLO questa sezione + il turn protocol sopra + Part O. Tutto il resto è archaeology.**
 
-### Stato esatto: P1.b bench — quality battery implementation owed
-1. **Bench instrument STABILE e GREEN**: `primebrick-fe-v3/src/e2e/` — ai-bench-smoke.spec.ts + ai-bench-matrix.spec.ts + bench/{matrix,bench-page,bench-worker,serve}.mjs — matrice 5 modelli misurata 3 iterazioni.
-2. **PROSSIMO PASSO ESATTO**: implementare `bench/quality-battery.mjs` + runner secondo il contratto della spec RED già committata **ai-bench-quality.spec.ts** (leggerla PRIMA di tutto — è il contratto vincolante: 4 probe italiani Q1-Q4, REPS=3, pass_rate, verdetti meccanici). Poi eseguire GREEN in sessione, poi analisi risultati all'utente in italiano.
-3. Dopo la battery: ponte al golden set G1-G13 del motore (Part H del piano) → P1.a engine core.
+### Dove siamo (2026-12-13, aggiornato a fine sessione dialetti/census)
+- **P1.b quality battery v1**: COMPLETATA GREEN — 60 celle meccaniche, commit FE `78bdbae8`.
+- **Battery v2 dual-dialect**: COMPLETATA GREEN batch-1 — commit FE `a00c092e`. Harness con tools nativi via pipeline param + parser per-dialetto (qwen35_xml/lfm2_pythonic/hermes_json) + foreign reproduction.
+- **Census + dialetti TIC**: CHIUSA. Fatti chiave nel ledger e in Part M.
+- **STATO ATTUALE: batteria v3 full-cross RATIFICATA — implementazione NON ancora iniziata.**
 
-### Fatti tecnici misurati — NON riscoprire, sono evidenza
-- DeepSeek-R1-Distill-Qwen-1.5B: 32-40 tok/s, thinking separato in tag, tool call valide — pacchetto completo. granite-4.0-micro-ONNX-web: corretto veloce non-thinking. Qwen3.5-4B: ragiona INLINE nel content, ZERO separazione strutturale (keys [role,content], no think-tag, no reasoning_content) anche con chat_template_options{enable_thinking:true} — applicata direttiva utente, separazione resta assente: verificare se la chiave raggiunge apply_chat_template in transformers.js v4.3.1. Qwen-2B schema-fail (tradeoff taglia/qualità). Gemma-E4B risponde corretto istantaneo senza pensare.
-- Varianza tok/s ±30% tra run — mai numero singolo, sempre ripetizioni. Budget thinking è vincolo reale: 400 token troncano ragionamento+risposta (900 ok).
-- thinking enablement: `chat_template_options` NON kwargs (direttiva utente da esempio paulkinlan); sampling T=0.6/top_p=0.95/top_k=20.
-- transformers.js 4.3.1 via CDN jsdelivr nel worker (wasm non in dist locale); extraction JSON = brace-counting mai regex [^{}]; serve.mjs close DEVE chiamare closeAllConnections (browser keep-alive); modelli cached in Cache API persistente.
-- granite artifact browser = variante `-web`; granite-4.0-1b non ha build ONNX (verificato assente).
-- Storage: TUTTO su C: (D: 98% pieno) — profilo browser persistente C:/primebrick-bench/browser-profile, artifact C:/primebrick-bench/results. Su D: solo script.
-- Edge persistente CDP porta 9334 (mai 9333 = dev-stack); headed sempre; mai chiudere il browser nello spec; global.setup richiede dev stack FE+BE+PG su.
-- Watch items: Qwen4-small futuro (cache-efficient arch); conversion spike DeepSeek-V4-Pro-Qwen3.5-4B (GGUF-only, da convertire ONNX); Phi-4-mini-reasoning verify-or-archive.
+### Il prossimo passo esatto (in ordine, da Part O.6)
+1. **Verifica dialetto gemma-4-E4B** — il suo chat template (16317 chars, in `tokenizer_config.json` su HF onnx-community/gemma-4-E4B-it-ONNX) ha 14 ref `tool_call` ma NESSUN letterale `<tool_call>`: costruisce i tag dinamicamente, NON è hermes. Estrarre la forma output esatta dal template e implementare il parser corretto in `quality-battery.mjs` prima di scrivere la spec. MAI indovinarlo.
+2. **RED spec v3** in `src/e2e/ai-bench-quality.spec.ts` — contratto in Part O.5: static fail-fast (fixture EN, def_shape valid, parser gemma sul fixture) poi run lunga.
+3. **Implementazione harness v3** — deltas in Part O.2/O.4: probe EN, lang dimension (mode→lang→probe→rep), def_shape per-vendor, gen_overrides per-vendor, fix tok/s near-empty (null se output_tokens<5 o decode_ms<100).
+4. **GREEN batch-1 v3: corona Qwen3.5-4B + gemma-4-E4B** — 48 celle/modello (~2-3h runtime). Run: `npx playwright test src/e2e/ai-bench-quality.spec.ts --project=edge-ai` in FE.
+5. Prova del 9 end-user (screenshot + artifact grezzi) → ledger → commit+push entrambi i repo.
 
-### Dottrina utente BINDING — violarla è catastrofe
-- Misura neutra, giudizio solo dopo evidenza: "niente è una merda finché non siamo certi che sia una merda empiricamente". Baseline = best performance dei suoi test = obiettivo permanente; tolerance-floor = quantità empirica da scoprire, mai opinione. 12 tok/s è un DATO non un verdetto.
-- Spiegazioni in ITALIANO, profonde (cosa/come/perché), mai riassunti — l'utente vuole capire. Il piano è per l'agente, mai dire "leggi il piano" all'utente.
-- Domande aperte → utente decide, mai indovinare. Mai implementare mentre l'utente sta facendo una domanda di design.
-- Wrapper meccanico ogni turno: receipts → spec RED → implementazione → GREEN in sessione → prova del 9 → ledger+commit+push.
+### Decisioni utente ratificate — vincolanti, mai riaprire
+- **Full-cross obbligatorio**: NATIVE×FOREIGN × IT×EN, REPS=3, batch da 2 modelli alla volta.
+- **DeepSeek-R1-1.5B resta** come controllo negativo (zero tool support nel template — baseline permanente).
+- **Traduttore lang→EN: MORTO** — modello senza le nostre lingue = ESCLUSO, niente layer di traduzione (throttling/OOM). LFM2 escluso per questo.
+- **DeepSeek conversion spike: MORTO** — nessuna conversione ONNX di distillati.
+- **Corsa lunga**: cucinare un modello ha senso solo con competenza di dominio Primebrick dentro (fine-tune futuro su golden set).
 
----
+### Fatti tecnici misurati — non riscoprire
+- transformers.js 4.3.1: `pipe(messages, {tools, tokenizer_encode_kwargs:{enable_thinking:true}})` compone entrambi nello stesso apply_chat_template (kwargs spread last). Mai `chat_template_options` (inerte).
+- **Dialetto = DUE strati**: output parser AND serializzazione definizioni. qwen/granite/gemma/hermes vogliono wrapper OpenAI `{"type":"function","function":{...}}`; LFM2-family vuole bare `{"name","description","parameters"}` (+ greedy temp=0 raccomandato). Serializzare sbagliato = misura invalida (lezione LFM2 batch-1).
+- Dialetti output: Qwen3.5 = XML `<tool_call><function=n><parameter=k>v</parameter></function></tool_call>`; Qwen3/granite = hermes JSON-in-XML; LFM2 = pythonic `<|tool_call_start|>[fn(a="v")]<|tool_call_end|>`; gemma = DA VERIFICARE (punto 1).
+- Crown batch-1 v2: native 11/12, foreign 12/12 — dialect-proof; thinking nativo più economico (Q1 70 vs 147 token).
+- Trappole bench: Edge persistente CDP 9334 (mai 9333), profilo+artifact `C:/primebrick-bench`, mai chiudere il browser nello spec, artifact scritti solo a fine-modello, download primo modello lento, dev-stack FE+BE+PG deve essere su per global.setup.
+- **Cross-plan debt**: 6 violazioni check-standards nelle bench spec da chiudere quando si toccano — vedi reminder sopra nel piano.
 
 ## Part L — P1.b quality battery execution blueprint (TIC closed 2026-12-12)
 
