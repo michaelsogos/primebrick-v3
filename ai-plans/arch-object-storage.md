@@ -82,6 +82,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-13 14:00 UTC | `node --test scripts/object-storage-contract.test.mjs` prima degli artefatti T3 | ❌ RED atteso e ledgerato | failure: `missing T3 design artifact: scripts/object-storage-contract/storage-contract.json`; la spec esisteva prima degli artefatti | scrivere gli artefatti machine-checkable, non indebolire la spec |
 | 2026-12-13 14:04 UTC | `node --test scripts/object-storage-contract.test.mjs` dopo artefatti T3 | ✅ GREEN in sessione | pass 1/1 in ~0.34s; static design gates + live PostgreSQL transactional proof su `primebrick-postgres-18`; rollback verificato (`storage` schema count=0); invarianti provate: no bytea, closed scan states, unique logical keys, publish solo clean, quarantine solo infected, tenant placement, withdrawal su reclassification | aggiornare design ledger/task table e commit selettivo |
 | 2026-12-13 15:02 UTC | spec estesa con ratifiche T3 bis (org_uuid, multipart v1, tabella multipart_uploads) **prima** di toccare gli artefatti | ❌ RED atteso e ledgerato | failure: `multipart CreateMultipartUpload must be v1 (user ratification 2026-12-13)` — gli artefatti immutati non codificavano le nuove ratifiche | aggiornare i 4 artefatti, mai indebolire la spec |
+| 2026-12-15 TIC | TIC T4 census: boilerplate/porte/compose/gap org_uuid/gap binary path verificati file:line | ✅ TIC closed, zero implementazione | slice decomposition S4.1-S4.7 scritta in piano; vincolo derivato: SDK factory binary kind extension per byte path (dottrina closed-set), mai escape hatch; porta storage=3009; compose seaweedfs in be-v3/infra | S4.1: spec RED walking skeleton prima di qualsiasi clone |
 | 2026-12-13 15:05 UTC | `node --test scripts/object-storage-contract.test.mjs` dopo artefatti T3 bis | ✅ GREEN in sessione | pass 1/1 in ~0.49s; stessa prova transazionale live su `primebrick-postgres-18` con uuid literals; nuove invarianti statiche provate: multipart in operations_v1, tabella multipart_uploads nello schema applicato, nessun residuo org_idp, org_uuid uuid ovunque, entity multipart_upload con canonical 14-permission set | ledger + commit/push selettivo |
 
 > Restart brief in cima: una sessione vergine legge SOLO la prima sezione.
@@ -424,6 +425,35 @@ Sessione domande aperte post-T3. Verificate una a una contro il piano prima di c
 Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledger sotto): entity `multipart_upload` + tabella `multipart_uploads` aggiunte, canonical 14-permission set anche per essa, tutti gli `owner_org_idp varchar` rinominati `org_uuid uuid` in schema+trigger+indici, probe SQL della spec migrato a uuid literals.
 
 
+## TIC T4 — Slice decomposition + evidenze architetturali (2026-12-15, census empirico completato)
+
+### Evidenze censite questa sessione (file:line, mai memoria)
+
+1. **Boilerplate canonico esiste**: `primebrick-us-v3/boilerplate/` è il clone source ufficiale (README testuale: "Clone source for new microservices — everything inside is real, current convention"). Include `createMicroservice` boot, DomainService, makeServiceRoutes, db-meta signed patches, vitest, docs pack, Dockerfile.
+2. **Porte allocate**: 3003 emailsender, 3004 ai, 3005 webhook, 3006 job-handler, 3007 crm, 3008 boilerplate → **storage = 3009** (avscan = 3010 quando servirà).
+3. **Dev infra stack**: `primebrick-be-v3/infra/docker-compose.postgres.yml` ospita postgres/casdoor/redis/nats → il container seaweedfs shape-A va aggiunto lì, con env vincolanti `WEED_MASTER_VOLUME_GROWTH_COPY_1=1/COPY_2=2/COPY_OTHER=1` (fatto probe T1.b).
+4. **GAP-1 org_uuid — confermato strutturale**: `primebrick-v3-sdk/src/auth/auth-user-serializer.ts:25,64` — header set chiuso, oggi solo `x-user-idp-org` (stringa Casdoor); `verify.ts:103-154` deserializza `idp_org` e basta. Chiudere il gap richiede: BE risolve `org_uuid` da `organizations` + nuovo header nel serializer SDK + deserialize in verify + campo in AuthUser. Cross-repo: be-v3 + v3-sdk.
+5. **GAP-2 byte path binario — confermato strutturale**: `primebrick-be-v3/src/index.ts:103-107` monta `extJsonBodyParser({limit:"1mb"})` su TUTTE le route non-factory; `proxy-service.ts:204` inoltra `extJsonStringify(req.body)` — il proxy corromperebbe/ricostruirebbe qualsiasi payload binario anche ammesso che sopravvivesse al parser. MA l'architettura ha già il meccanismo sanzionato: `mountFactoryRoutes` è montato PRIMA del body parser (`index.ts:96-101`, commento testuale "the factory chain reads the raw body itself") e l'SDK rpc-router ha il kind governato `rawBody` (`rpc-router.ts:175-179`). Però `rawBody` oggi legge **text** (webhook ingress) — utf-8 lossy su bytes arbitrari. **Vincolo derivato (non è domanda aperta — la catena di ratifiche lo forza)**: l'SDK factory closed-set va esteso INTERNAMENTE con un binary body kind (bytes, mai text decode) — dottrina SDK AGENTS.md testuale: "New route kinds must be added INSIDE the factories, never as an escape hatch". Il byte path storage sara': factory binary route in BE che streamma verbatim al US, mai il proxy ext-json.
+
+### Slice decomposition v1 (ordine binding — ogni slice = wrapper completo spec RED→GREEN→prova del 9→ledger→commit)
+
+| slice | scope | prova del 9 end-user |
+|---|---|---|
+| **S4.1** walking skeleton | clone boilerplate→`storage` porta 3009, schema PG `storage` con migration patches dagli artefatti T3 (tutte le 11 tabelle+trigger), config seeds (endpoint seaweedfs, scan flags, retention default, feed abuse.ch default-ON), compose seaweedfs in infra, registrazione/proxy | `GET /svc/storage/api/v1/openapi.json` → 200 via BE; `docker ps` seaweedfs healthy; bucket fisici provisioned |
+| **S4.2** entities+RBAC+nav | 11 entity DAL, canonical 14-permission sets in SDK permissions registry, nav declaration `/system/storage`, pagine admin host-rendered | admin vede le pagine storage nella sidebar, CRUD namespace funziona da UI reale |
+| **S4.3** byte path core | SDK binary body kind (factory extension), BE binary passthrough route, ticket upload/download, staging ingest, L1/L2 sync gates, metadata commit, serving gate fail-closed, org_uuid header end-to-end (GAP-1+GAP-2 chiusi) | upload file da UI/API → byte-exact download; file pending NON scaricabile da nessuno (D1) |
+| **S4.4** S3 compat v1 | SigV4 verify, s3_credential lifecycle, path-style ops + multipart completo | AWS SDK reale (script persistente) fa put/get/list/multipart contro `/svc/storage/s3` |
+| **S4.5** scan L3+quarantena+alerts | avscan ephemeral (Bun+clamd), NATS events, wake via waker, quarantine workflow, email admin `storage_quarantine_alert`, feed abuse.ch sync | EICAR test file → quarantena + email admin + case visibile in UI; file pulito → clean scaricabile |
+| **S4.6** retention+assets+versioning | object lock semantics, legal hold, bypass_governance, publishImmutableAsset, withdrawal cascade | file retention compliance indelebile fino a scadenza; asset pubblico servito anonimo; reclassify infected → withdrawn atomico |
+| **S4.7** FE sheets remote | upload sheet (SHA-256 browser-side, progress), object detail timeline | admin uploada da sheet con progress; timeline versioni/scan/grants visibile |
+
+### Decisioni TIC prese (derivate da ratifiche esistenti — nessuna domanda aperta bloccante)
+
+- **Ordine scan-last-gates-first**: L1/L2 sync gates sono in S4.3 perché senza di essi il byte path violerebbe la pipeline ratificata; L3 async in S4.5 perché richiede avscan+waker infra.
+- **Multipart in S4.4** non in S4.3: il byte path core usa il ticket flow Primebrick nativo (più semplice, copre la UI); multipart è superficie S3-compat.
+- **GAP-1/GAP-2 chiusi in S4.3** perché il byte path end-to-end è il primo consumatore reale di entrambi — chiuderli prima sarebbe lavoro senza prova del 9 possibile.
+- **Compose seaweedfs in be-v3/infra** perché è dove vive lo stack dev; il service storage legge endpoint da config_entries seeded (env-policy: solo DATABASE_URL in env).
+
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 14:05 UTC
 
 | # | Task | Status | When | Notes |
@@ -432,6 +462,6 @@ Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledge
 | 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ✅ done | 2026-12-13 | SeaweedFS sì; shape A default (1 container) + B profilo HA (da validare T1.c); US dedicato; FE scope b admin page; versioning+retention+scan in v1 — scan = pipeline applicativa, mai capability S3 |
 | 2.b | TIC virus scan engine (affrontata 2026-12-14 per direttiva utente) | ✅ evidence done | 2026-12-14 | pagella in T1.d: nessuna alternativa lightweight seria a ClamAV; architettura a strati cheap-first; heavy = compose profile opzionale. D1/D2/D3 ratificate 2026-12-14 — sezione dedicata |
 | 3 | Design contratto Primebrick Storage + metadata schema PG + RBAC model | ✅ done | 2026-12-13 | spec/artefatti in `scripts/object-storage-contract*`; GREEN live PG proof; include scan states, quarantena/alerts, ACL/RBAC, S3 credential model |
-| 4 | Implementazione v1 (slices con wrapper) | ⏳ not done | — | |
+| 4 | Implementazione v1 (slices con wrapper) | ⏳ in progress | 2026-12-15 | TIC slice decomposition chiusa — 7 slices S4.1-S4.7 nella sezione dedicata; GAP-1 org_uuid e GAP-2 binary path censiti strutturali |
 | 5 | Docs: dev-guide esempi S3 + user-guide interfaccia + astro capabilities | ⏳ not done | — | direttiva utente esplicita |
 | 6 | D-LOGO email assets sul nuovo plane → sbloccare lane user-locked | ⏳ not done | — | assets.primebrick.dev o equivalente |
