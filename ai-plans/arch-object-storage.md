@@ -326,9 +326,37 @@ Se in v1+ gli utenti caricano direttamente via S3 API (promessa marketing: acces
 - quarantena infected: bucket dedicato senza alcun accesso + retention, o delete+audit — decisione;
 - hash-list feed: vive SOLO nello US cheap-layer (il scanner non ne ha bisogno — caricarlo anche lì è spreco; il suo update è freshclam al boot).
 
-## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 UTC
+## T1.e bis — CORREZIONI UTENTE 2026-12-14 (binding — sostituiscono/raffinano dove in conflitto)
 
-## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 UTC
+### P3 correzione accettata: scan è ASYNC puro, il load-time NON è il problema che avevo detto
+Il file entra nel S3 **nella destinazione finale corretta** fin dall'upload — nessuna copia, nessuno spostamento: la triage è solo lo stato nei metadata. Il ritardo sul verdetto dipende dalla **backpressure** della coda, non dal load time: il load time è un addendo una tantum sul burst freddo, irrilevante in un flusso async dove nessuno attende sincrono. L'alternativa SYNC GATE (FE→US→AV→S3 a catena sincrona) è **rifiutata da entrambi**: catena costosa e inutile che renderebbe stati e code vani. Resta vero solo il corner case UX "upload e uso immediato" — la risposta è lo stato scan visibile in UI, non architettura.
+
+### P5 correzione accettata: NON esiste bypass S3 — ogni write passa da BE
+Direttiva: nessuna API S3 non gated dal BE, tutto il traffico è proxied — i client non parlano mai direttamente con SeaweedFS in scrittura. Conseguenza: il trigger di scan nello US pipeline copre il 100% dei write path; **le filer notifications NON servono per lo scan** (restano una feature interessante per audit/repliche future, non per questo). L'unico perimetro pubblico è il read-only anonimo degli asset pubblicati — mai write. Il gap che avevo sollevato non esiste: errore mio, ledgered.
+
+### P2 sintesi utente ratificata come architettura scanner: UN solo microservizio effimero
+**`avscan` service = Bun microservice + clamd nello stesso container** — il subscriber NATS È il servizio stesso (durable JetStream: i job lo aspettano mentre dorme, nessun routing da inventare). Espone la propria readiness; è svegliato esternamente; esegue cheap layers + engine L3 nella stessa pipeline; self-shutdown su idle timeout alto (~30min) uscendo dal processo. Il costo sempre-acceso dell'intera pipeline scan è **zero**: dorme tutto insieme. Nota ingegneristica onesta (non obiezione): due processi nel container — il Bun service spawna/gestisce clamd come child e attende il socket ready; supervisor minimale o child-process management, da definire in T3. Domanda T3 residua: i cheap layers (hash-reputation/structural) hanno anche valore SINCRONO a upload-time nel US storage (reject immediato del noto-cattivo) — stessa libreria, due punti di esecuzione possibili; decide il design T3, non blocca nulla.
+
+### P1 risposta evidence-based alla domanda "esiste un modo TCP/NATS per svegliare una docker?"
+**Risposta: NO nativamente, SÌ via bridge minuscolo — e nel nostro caso il bridge è banale perché il trigger è interno, non sniffato.**
+- **Docker non ha nessuna primitiva wake-on-network**: confermato da moby/moby issue #50526 (feature request APERTA, non implementata). Un container spento non ha presenza di rete né processo: nessun pacchetto TCP/NATS può raggiungerlo perché non esiste nulla che ascolti. Questa è fisica, non pigrizia.
+- **Esistono tool off-the-shelf**: Sablier (maturo, reverse-proxy integrated — **ma AGPLv3: stessa licenza che ha escluso MinIO/Garage, inaccettabile per il bundled**), contnap/Lazytainer/GoDoxy/docker-awakening-gateway (progetti giovani/piccoli, sniffing di traffico TCP/UDP con transparent proxy).
+- **Punto chiave: quei tool risolvono un problema più difficile del nostro.** Loro intercettano traffico di rete ignaro (browser che aspetta una pagina) — devono fare proxy trasparente, buffering del primo pacchetto, waiting page. **Noi non abbiamo quel problema**: il trigger è interno ed esplicito — lo US storage SA quando inserisce un file in triage. Basta una chiamata fire-and-forget "wake scan" in quel momento.
+- **Conseguenza: il waker è trivialmente nostro** = il waker del piano tiering, prima use case concreta. Forma: processo minuscolo sempre acceso (ordine 10-20 MiB) che espone UN endpoint interno `POST /wake/avscan` (o sottoscrive subject NATS `avscan.wake`) e traduce in `docker start` sul solo container hardcoded — è esso stesso il punto di enforcement ACL, molto più stretto di un docker-socket-proxy generico. Il docker.sock resta confinato nel waker, mai nel US storage né altrove.
+- Il nome "trigger HTTP di warmup" che l'utente ricorda viene da questa stessa analisi: confermato — si lancia quando si mette qualcosa in triage. Nessuna magia TCP/NATS esiste né serve: serve solo il ponte minuscolo, sempre acceso, che è il residuo irriducibile onesto dello scale-to-zero.
+
+### Configurazione scanner risultante (sintesi per T3)
+1. upload → US storage scrive bytes nel bucket finale + row metadata `scan_state=pending` + pubblica job JetStream (durable) + fire-and-forget wake al waker;
+2. waker (always-on, ~10-20 MiB) → `docker start avscan` (idempotente — se già attivo non fa nulla);
+3. avscan boot: freshclam update firme (volume persistente) + spawn clamd child + attesa socket → subscribe durable → drain coda: cheap layers → clamd INSTREAM → marca `clean/infected/error` in PG (+ audit) → loop finché coda non vuota;
+4. coda vuota → idle timer 30min → nuovi job resettano il timer → allo scadere: unsubscribe, exit processo → container morto, RAM liberata;
+5. race morte/arrivo coperta: il wake successivo riavvia — nessuna perdita per durable semantics.
+
+## Status: 🟡 IN PROGRESS — Plan date: 2026-12-14 UTC
+
+## Status: 🟡 IN PROGRESS — Plan date: 2026-12-14 UTC
+
+## Status: 🟡 IN PROGRESS — Plan date: 2026-12-14 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
