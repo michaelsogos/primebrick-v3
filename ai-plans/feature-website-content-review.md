@@ -1066,3 +1066,17 @@ Decisione: rimozione pura, zero sostituzioni inventate — un file entity reale 
 
 ### TOC outcome — claim-comment eliminati (2026-12-15)
 Utente: "questo è claim, non commento" — il trailing comment "Nessun passo di generazione… Non li hai mai scritti" era marketing travestito da commento, un dev lo fiuta immediatamente. Rimozione pura (zero sostituzioni inventate) su tutte e tre le varianti × 2 lingue: il file entity ora chiude con `}` come un file reale. Il claim "nessuna generazione" resta dove è legittimo — nella prosa hero e nella sezione changes. Contratto spec cross-variant: nessun `//` nel pre entity-sample di dev-a/b/c in entrambe le lingue — i claim-comment non possono rientrare. Prova del 9 visiva: crop conferma chiusura pulita su `}`. 51/51 GREEN (full suite).
+
+### TIC — doc chrome shared sulla entity window (2026-12-15, receipts pre-azione)
+
+| fonte:line | verità |
+|---|---|
+| `primebrick-v3-docs/pages/dal/dev/entities.mdx:3,7,19,34` | la pagina doc copre ESATTAMENTE il contenuto del sample: `@Entity`, `@Column`, `@Key`, decorators |
+| curl live 2026-12-15 | `https://docs.primebrick.dev/dal/dev/entities` → **HTTP 200** — verificato, mai indovinato |
+| `primebrick-v3-website/src/components/preview/dev-variant-shell.astro:125-128` | chrome entity window attuale: semafori fake-mac + `customer.entity.ts — tutta la storia` — target sostituzione |
+| direttiva utente 2026-12-15 | "la chrome DOC !!!" — coerenza totale: stesso chrome doc su entrambe le window |
+
+Design: estrazione `src/components/preview/doc-chrome.astro` shared (prop `path` — le due window puntano a pagine doc diverse), `data-doc-chrome` attributo generico. La entity window è un sample illustrativo non-verbatim — il chrome doc è PIÙ onesto del filename chrome: non finge di essere un file reale e porta verificabilità. windowTitle copy keys rimossi (3 varianti × 2 lingue) + type shell aggiornato. Spec MFA aggiornano i selettori al nuovo attributo.
+
+### TOC outcome — doc chrome shared (2026-12-15)
+Direttiva utente: la chrome DOC anche sulla entity window. Estratto `src/components/preview/doc-chrome.astro` shared (prop `path` — ogni window punta alla doc esatta del suo contenuto): entity window → `/dal/dev/entities` (verificato live 200, copre @Entity/@Column/mixins), MFA window → `/backend/dev/entities-crud`. Rimossi semafori fake-mac e titolo illustrativo `customer.entity.ts — tutta la storia`: la window è un sample narrativo, il chrome doc è più onesto del fake-filename — non finge un file reale e porta verificabilità. Anomalia intercettata: dev-b ha 5 window interne proprie con windowTitle (struttura diversa) — regex ingenua avrebbe rimosso 10 chiavi invece di 2, assert ha protetto; scope corretto solo al codeSample dello shell, window interne dev-b fuori scope. Altra trappola: due doc-chrome sulla stessa pagina — i test MFA afferravano il primo bar del document (la entity window), selettori scopati alla come-window. codeSample/windowTitle keys morte rimosse ovunque + type shell pulito. Prova del 9 visiva confermata. 52/52 GREEN.
