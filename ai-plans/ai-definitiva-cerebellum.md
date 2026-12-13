@@ -176,6 +176,8 @@ esiste qualcosa di già fatto").
 | huggingface.co/Qwen/Qwen3.5-4B + QwenLM/Qwen3.5 repo news | Qwen3.5 official (2026-02/03): native multimodal, thinking default-on switchable, tool calling, Gated DeltaNet hybrid, sizes 0.8B/2B/4B/9B | crown model identity confirmed current-generation |
 | deepseek-ai org HF API + deepseek.com/en/news/v4-preview + DeepSeek-V4.1-Flash card 2026-12-13 | DeepSeek official lineup: V4.1-Flash 552B MoE multimodal, V4-Pro 1.6T — server-scale only; NO small dense browser model exists; R1 distills are reasoning-only; `dspark_qwen3_4b_block7` is an internal research checkpoint, not a release; **V4.x ships NO Jinja chat template at all** — custom Python encoding + Rust `deepseek-recipe` toolkit, new DSML tool format `<｜DSML｜tool_calls>` | DeepSeek is structurally outside the transformers.js browser lane — no small model AND no Jinja template even if one existed |
 | community HF search 2026-12-13 | small "DeepSeek-V4.1-Distill" artifacts are community fine-tunes of Qwen3.5-9B/MiniCPM5-1B bodies on reasoning/coding traces — reasoning transfer, guest-body dialect, no onnx-community conversion | not browser candidates; the useful insight: community distills DeepSeek brains INTO Qwen bodies because no small DeepSeek exists |
+| local transformers.js 4.3.1 `pipelines/text-generation.js` chat_template_kwargs merge (read 2026-12-13) | merge order: `{tokenize:false, add_generation_prompt:true, ...pick(tools/documents/chat_template), ...tokenizer_encode_kwargs}` — kwargs spread LAST, so `pipe(messages, {tools, tokenizer_encode_kwargs:{enable_thinking:true}})` composes both into one apply_chat_template call | thinking controls + native tools coexist — D6 closed |
+
 | onnx-community/Nanbeige4.1-3B-ONNX tokenizer_config probe 2026-12-13 | tools YES + thinking YES (template len 5113); output dialect = Hermes JSON `<tool_call>{"name","arguments"}</tool_call>` ChatML envelope — same family as Qwen3/granite | legit 3B browser candidate, zero extra parser cost; probable origin of user's "4.1" memory |
 
 | onnx-community org HF API census 2026-12-13 (1000 entries scanned) | browser-ONNX candidates: LFM2-350M/700M/1.2B/2.6B/8B-A1B + LFM2-1.2B-Tool purpose-built, functiongemma-270m specialist, Qwen3-4B-Instruct-2507 + Thinking-2507 official, Qwen3.5-0.8B, granite-4.0-h-micro/h-1b/1b-ONNX-web, Phi-4-mini-instruct, Olmo-3-7B, Osmosis-mcp-4b (template broken len=2 — unusable as-is) | matrix v2 candidate pool in Part M |
@@ -437,11 +439,40 @@ return records/summary/paths to the spec for gates
 
 DeepSeek closure (D-DS resolved by user + evidence): R1-Distill-1.5B stays as **reasoning-only negative control**. No other DeepSeek exists for browsers: V4.1-Flash/V4-Pro are 552B/1.6T server MoE, ship no Jinja template (custom DSML encoding), and small distills are community reasoning fine-tunes of foreign bodies. DeepSeek is OUT of the tool-brain matrix by construction, not by verdict.
 
-### M.3 OPEN USER DECISIONS (never guessed)
-- **D-M1 matrix composition**: which models in/out? Evidence-based proposal: keep Qwen3.5-4B + gemma-4-E4B; drop DeepSeek from tool matrix (or reposition as reasoning-only control); add LFM2-1.2B-Tool, Qwen3-4B-Instruct-2507 (± Thinking counterpart), one granite-h variant, speed rows per user taste. Runtime budget: ~8.5min/model at v1 speeds.
-- **D-M2 dialect strategy**: proposal = native-only measurement (production will use native dialects); v1 results stand as the foreign-dialect baseline. Alternative = dual-measure both dialects per model (doubles cells and runtime).
-- **D-M3 system prompt shape**: with native tool rendering, proposal = minimal behavioral instruction only (honesty/clarification), never a hand-written tool catalog. Per-template merge behavior extracted in TOC.
-- **D-M4 REPS stays 3, mechanical verdicts, same 4 probes Q1-Q4** — assumed continuity, confirm.
+### M.3 RATIFIED USER DECISIONS (2026-12-13 — user decided, nothing guessed)
+- **D-M1 batch strategy**: iterative batches of 2 models, understand then decide next ("ne facciamo 2 alla volta e capiamo"). **Batch 1 = Qwen3.5-4B-ONNX (crown anchor) + LFM2-1.2B-Tool-ONNX (purpose-built specialist, pythonic dialect — most alien parser first)**.
+- **D-M2 dialect strategy**: **DUAL MEASURE** — every model measured in BOTH native dialect and foreign (v1 hand-written) dialect. Quantifies the dialect effect empirically. 4 probes × 3 reps × 2 dialects = 24 cells/model.
+- **D-DS DeepSeek**: conversion spike DEAD ("deepseek può andare a cagare") — zero ONNX conversions of DeepSeek-V4-Pro-Qwen3.5-4B exist, none will be made by us. R1-Distill-1.5B stays only as zero-cost already-made negative control. No further investment in the family.
+- **D-FUTURE strategic lane (user)**: cooking a model is only worth it for one with FULL DOMAIN COMPETENCE baked in — the fine-tune on Primebrick domain (tools catalog, entity schemas, ERP dialogs, Italian business language). The golden set G1-G13 + engine traces are the training-data source. NOT this slice — ledgered as the long-arc direction.
+- **D-M4 continuity**: REPS=3, mechanical verdicts, same probes Q1-Q4 semantics, headed Edge 9334, artifacts on C:.
+
+## Part N — TOC design battery v2 (transcription before implementation, 2026-12-13)
+
+### N.1 What the end user gets (the result the RED spec codifies)
+A dual-dialect measurement table per batch-1 model: for each probe Q1-Q4, pass_rate in NATIVE dialect vs FOREIGN dialect side by side, tok/s and think-token accounting per mode, artifacts per cell on C:/primebrick-bench/results, final summary JSON + operator-visible HTML table in headed Edge. The answer the user can act on: "does speaking the model's own dialect change its tool-use competence, per model?"
+
+### N.2 Harness changes (all in src/e2e/bench/)
+1. **Tool catalog canonical** (shared): OpenAI function-schema form — `[{type:'function', function:{name, description, parameters:{type:'object', properties, required}}}]`. Same 3-4 tools as v1 probes use (search_customers + catalog tools for Q2/Q3/Q4 semantics). Single source of truth consumed by both modes.
+2. **NATIVE mode**: messages = minimal behavioral system prompt (honesty/abstain/clarify rules ONLY, no catalog, no format instructions) + Italian user probe → `pipe(messages, {tools: CATALOG, tokenizer_encode_kwargs: {enable_thinking:true} for thinkers, max_new_tokens, streamer})`. Raw output parsed by the model-family dialect parser → normalized `{tool, args}` → same schema validator as v1.
+3. **FOREIGN mode**: exact v1 reproduction — hand-written system prompt with catalog + JSON format instructions, no tools param, brace-counting JSON extraction. Anchor for cross-dialect comparison.
+4. **Dialect parsers** (pure functions, unit-testable in the page): 
+   - `qwen35_xml`: `<tool_call><function=NAME><parameter=KEY>VALUE</parameter>...</function></tool_call>` — values raw text coerced by JSON-schema type (string/number/boolean); multi-line values legal.
+   - `lfm2_pythonic`: `<|tool_call_start|>[NAME(k="v", k2=123, k3=true)]<|tool_call_end|>` — pythonic kwargs, quoted strings / bare numbers+bools.
+   - `hermes_json`: `<tool_call>{"name":..., "arguments":{...}}</tool_call>` — trivial JSON.parse; implement now (cheap) for granite/Qwen3/Nanbeige future batches.
+   - Parser contract: input raw text → `{tool, args, parse_dialect} | null` (+ unparseable tail detection). Normalization target identical for all dialects.
+5. **Per-model matrix metadata**: `{id, class, thinker, vendor, dialect, dtype}` — batch1: crown `qwen35_xml` thinker, LFM2-1.2B-Tool `lfm2_pythonic` non-thinker. Batch selection = enabled flag / env var, not hardcoded all-5.
+6. **Per-cell record extension**: v1 fields + `dialect_mode: 'native'|'foreign'`, `parse_dialect`, `raw_output` (full untruncated native text), parser-error taxonomy distinct from validation failures (`no_tool_call` vs `dialect_parse_fail` vs `args_schema_mismatch`).
+7. **Summary**: per model × probe × dialect_mode pass_rates + the side-by-side comparison table; artifact naming `quality-{probe}-r{rep}-{mode}-{model}-{runid}.json`.
+
+### N.3 Mechanical gates (spec asserts — measurement integrity, never guessed outcomes)
+- 48/48 cell records (2 models × 4 probes × 3 reps × 2 modes), each with non-empty raw_output and valid JSON artifact on disk.
+- Every native-mode cell parsed by the correct dialect parser for its model (parse_dialect matches matrix metadata).
+- Crown anchor: native Q1 pass_rate == 1.0 AND foreign Q1 pass_rate == 1.0 (its trained dialect AND v1-proven foreign on easiest probe — failure ⇒ harness broken, not model).
+- LFM2 measurement-only: no outcome gate (neutral-measurement doctrine).
+- Summary JSON contains both modes per model; operator table renders both columns.
+
+### N.4 Spec architecture (fail-fast ordering)
+`ai-bench-quality.spec.ts` v2: (1) static contract checks first (matrix metadata complete, dialect parsers unit-probed with canonical fixtures INSIDE the page before any model load — cheap, seconds); (2) then the long battery run only if static passes. RED evidence = static contract fails on unimplemented harness (no tools passing, no dialect parsers) without burning 40 minutes.
 
 ---
 
