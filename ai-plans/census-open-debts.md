@@ -20,7 +20,7 @@
 | `security-auth-bruteforce-hardening` row 7 | canale notifica per security alerting admin | 🔴 |
 | `security-auth-bruteforce-hardening` rows 9/10 | CAPTCHA + MFA enforcement — Fase 3 prodotto/policy | 🔴 |
 | `bugfix-job-message-key-generation-loop` | divergenza doc-vs-practice `timeout:30000` boot-gate: o doc sanziona budget dichiarato o corpus migra a poll 5s | 🔴 |
-| `bugfix-e2e-boot-gate-timeout-debt` | decisione (a)-(d) security-vs-testability — **parzialmente SUPERATA dal refactor shared-worker-session, vedi sezione sotto** | 🔴 da ri-scopiare |
+| ~~`bugfix-e2e-boot-gate-timeout-debt` (a)-(d)~~ | **MORTA 2026-12-13 — verifica empirica sotto**: il refactor ha curato la causa, il limitatore faceva il suo lavoro contro una suite che si comportava da bot | ✅ chiusa-superata |
 
 ## Execution-ready (nessun blocco)
 
@@ -59,9 +59,12 @@ Evidenza oggi: auth-login-boot 6/6 verdi + batch victim verdi, zero blocchi atti
 Probe Redis live 2026-12-13 ~15:30: nessun `ip_block` attivo; solo tracker
 `ip_penalty:auth-public:GET /api/v1/auth/config` livello 1, PTTL ~3.7h — NESSUN impatto
 sul browsing manuale in questo momento (il blocco impatta solo se si sfora di nuovo il cap IP).
-La decisione (a)-(d) va ri-scopiata alla luce del refactor prima di chiederla all'utente:
-restano genuinamente aperte (a) esenzione e2e actor e (d) flush redis in globalSetup
-come belt-and-braces; (b) è fatta; (c) resta da scartare salvo evidenza contraria.
+**VERIFICA EMPIRICA 2026-12-13 ~16:00 UTC (direttiva utente: mai speculare)**:
+- PTTL penalty tracker probe incrociata: 13.257.743ms → 12.897.501ms in ~6min — decadimento uniforme, ZERO refresh → nessun nuovo penalty event durante le run di oggi;
+- zero chiavi `*block*` attive; auth_events 48h: solo login/login_failed normali (43 login, tutti riusciti);
+- verdict: la chiave è **archeologia** delle batch pre-refactor del 12-12 sera (login-per-test = comportamento da bot che il limitatore CORRETTAMENTE bloccava) — scade naturalmente, nessun impatto presente.
+**Decisione (a)-(d) MORTA per intero**: (b) implementata dal refactor; (a)(c)(d) non servono — la suite post-refactor non colpisce il limiter per costruzione (1 login/worker + restore). Se mai una run futura sforasse il cap, sarebbe il segnale CORRETTO di una regressione bot-like nella suite — il limitatore che fa il suo lavoro, mai un problema da silenziare con esenzioni.
+Restano aperti nel piano solo: GREEN batch dei file migrati (esecuzione) + DEBT-1 literal 10s/15s.
 
 ## Come si aggiorna questo file
 

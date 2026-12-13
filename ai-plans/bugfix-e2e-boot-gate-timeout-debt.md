@@ -114,3 +114,16 @@ Evidenza raccolta:
 | # | task | status | notes |
 |---|---|---|---|
 | 2 | TOC: RED check + migrazione boot-gate + GREEN + p9 + ledger | ⏳ partial — migrazione+enforcement shippati `184a4d5c`; GREEN/p9 bloccati da anomaly rate-limit | attesa decisione utente security-vs-testability |
+
+## 2026-12-13 — verifica empirica cross-sessione: decisione (a)-(d) MORTA, limitatore scagionato
+
+Direttiva utente: la questione era già risolta e testata dal refactor — verificare empiricamente, mai speculare.
+
+**Evidenza hard raccolta**:
+- probe PTTL incrociata sul tracker `ip_penalty:auth-public:GET /api/v1/auth/config:127.0.0.1`: 13.257.743ms → 12.897.501ms in ~6min — decadimento uniforme senza refresh → **zero nuovi penalty event durante le batch run di oggi** (auth-login-boot 6/6 + victim batches, tutte verdi);
+- zero chiavi `primebrick:security_rate_limit:*block*` attive su Redis live;
+- `auth_events` ultime 48h: solo `login`/`login_failed` normali — 43 login tutti riusciti, nessuna traccia di blocco.
+
+**Verdict**: la chiave penalty è archeologia delle batch pre-refactor del 12-12 sera — la suite login-per-test era per costruzione il bot che il limitatore è progettato per fermare, e il limitatore fece CORRETTAMENTE il suo lavoro. Il refactor shared-worker-session (1 login/worker + restore) ha curato la causa: la suite post-refactor non colpisce il limiter nemmeno in batch multiple. (b) è implementata; (a)(c)(d) sono non-risposte a un non-problema — e se una run futura sforasse il cap sarebbe il segnale giusto di regressione bot-like, mai da silenziare con esenzioni. **La decisione richiesta all'utente è ritirata — non serve più decidere nulla.**
+
+Restano aperte in questo piano solo esecuzioni: GREEN batch dei 7 file migrati (bloccata all'epoca dall'anomalia, oggi eseguibile) + DEBT-1 classificazione literal 10s/15s.
