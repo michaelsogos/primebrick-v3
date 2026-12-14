@@ -141,3 +141,28 @@ en 15 e it 15 restano INTATTI (guard pin: fallisce se spariscono)
 | F4 | prova del 9 HTTP rendered /de/ /es/ /pt/ /fr/ /it/ | ✅ live :4321 — DSGVO x8/GDPR 0, RGPD x8/GDPR 0 x3, it GDPR x8 intatti, connective native presenti, zero AND residui |
 | F5 | ledger + commit selettivo + push | ✅ website 042a1d1 + workspace questo commit |
 | F6 | report finale con esempi before/after D4/D5/F2/F3 per decisione utente | ✅ in chat — decisione pendente |
+
+## ROUND-2 JUDGMENT FIXES — user: sistema anche questi (2026-12-16)
+
+Receipts (translations.ts, census stessa sessione):
+- D4 de aiNative intro: 'Scheibe: Deine Nutzer fragen' → 'Scheibe: deine Nutzer fragen' — UNICA occorrenza
+  mid-sentence maiuscola nel blocco de (verificato census: 1 sola stringa)
+- D5 de gdpr retention card: 'heute shipped, nicht in der Roadmap' → 'heute bereits in Produktion, nicht
+  in der Roadmap' — oracolo IT: 'gia in produzione, non in roadmap'
+- F2 fr vp card: 'cellule drill jusqu' → 'cellule mène jusqu' (mener jusqu'a = nativo, evita il verbo nudo loanword)
+- F3 fr aiNative builders: 'se review comme le travail' → 'se relit comme le travail' (relecture = nativo)
+| # | task | stato |
+|---|---|---|
+| R1 | spec RED round-2 in i18n-parity.spec.ts | ✅ RED x1 genuino |
+| R2 | implementazione 4 fix via edit tool | ✅ 4/4 edit tool ASCII-safe |
+| R3 | GREEN + suite | ✅ 9/9 parity, suite 355/355, INVENTORY_OK |
+| R4 | prova del 9 HTTP /de/ /fr/ | ✅ live :4321 tutti fix presenti, zero residui |
+| R5 | ledger + commit + push | ✅ website pushato + workspace questo commit |
+
+## AUDIT ITEM-2 CHIUSO (2026-12-16)
+Deep semantic audit de/es/pt/fr COMPLETATO: round-1 (GDPR localization, DE governance, connectives)
++ round-2 (D4/D5/F2/F3 polish) entrambi applicati, spec-pinnati, provati live.
+Residuo noto NON fixato: de 'Zelle drillt zum Datensatz durch' — germanized drill-verb integrato
+morfologicamente (diversamente dal nudo fr drill), tech-slang accettabile: non segnalato come finding.
+Resta valido il tuo occhio sul tono generale /de/ /es/ /pt/ /fr/ quando hai tempo — ma laudit
+sistematico frase-per-frase delle sezioni iniettate e concluso con findings zero-residui.
