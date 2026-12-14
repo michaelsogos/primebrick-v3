@@ -1183,3 +1183,5 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - WOW-A v10 COMPLETATO: em-dash rimosso, subject 0191f8c2-***** ripristinato, wire fit-content centrato, lane label Entity Events with Diff Evidences capitalizzata — spec-pinned (wireRatio<0.92, no em-dash, capitalized); 55/55 GREEN, prova del 9 verificata.
 - WOW-A v11 (2026-12-15): lane label tutta lowercase — entity events with diff evidences — specialita portata dallo stile (weight/color), non dalle maiuscole.
 - WOW-A v11 COMPLETATO: lane label lowercase verificata nel render, spec verde, prova del 9 ok.
+- WOW titles (2026-12-15): colore sky/gradiente rimosso dai 2 titoli di sezione proof (MFA + events) — bianco pieno, pin computed color rgb(255,255,255) in spec.
+- WOW titles COMPLETATO: entrambi i titoli proof (MFA + events) bianco pieno rgb(255,255,255) — spec allineata (supersede pin sky-400 del 2026-12-14), 55/55 GREEN, prova del 9 verificata.
