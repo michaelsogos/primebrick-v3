@@ -70,7 +70,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-14 01:57 UTC | `pnpm test` + `pnpm run build` final | ✅ GREEN | Vitest: 25 passed, 1 skipped file; 351 passed, 8 skipped tests in 6.48s. Build completed successfully; server built in 4.49s. | Selective commit/push. |
 | 2026-12-14 02:00 UTC | selective website commit + push | ✅ pushed | Website commit `7f35b89` (`feat: harden global final CTA exclusion contract`) contains only `specs/e2e/final-cta-global.e2e.ts`, `src/components/astro/Footer.astro`, and `src/pages/[lang]/investors/library.astro`; pushed to `origin/feature/investors-rewrite-sources`. Parallel dirty files (`events-proof`, developer-variant spec, test-results metadata) were not staged. | Close task table and commit this ledger selectively in the workspace. |
 
-## Status: ✅ DONE — Part F polish complete 2026-12-15 (website commit `aef2137` pushed)
+## Status: ✅ DONE — Part G docs-label rename complete 2026-12-15 (website commit `b703359` pushed)
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -86,6 +86,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 10 | Implement icons + greyscale gradient in `src/components/astro/final-cta.astro` only | ✅ done | 2026-12-15 | Docs CTA: `neutral-100 → neutral-400` silver gradient, dark text, book-open SVG verbatim from `Nav.astro`; contact ghost unchanged plus mail SVG verbatim from footer. No copy/translation changes. |
 | 11 | GREEN validation: targeted Playwright spec, full `pnpm test`, `pnpm run build`; prova del 9 visible in the user's live browser preview | ✅ done | 2026-12-15 | Playwright 9/9 GREEN; Vitest 351 passed / 8 skipped; build GREEN. Live proof: screenshot of the rendered box shown in chat + user's browser preview already open on `http://localhost:4321`. Empirical probe evidence: docs gradient `oklch(0.97 0 0) → oklch(0.708 0 0)` (lightness pins the silver direction), contact `background-image: none`, github inner keeps rgb sky→indigo gradient. |
 | 12 | Ledger update + selective commit + push | ✅ done | 2026-12-15 | Website commit `aef2137` (only the two task files) pushed to `feature/investors-rewrite-sources`; workspace ledger committed after this row. |
+| 13 | Part G TIC: docs-label rename evidence, receipts, open questions | ✅ done | 2026-12-15 | Evidence in Part G below; no source edits made. |
+| 14 | Part G RED spec pin of new docs labels → implement six translation strings → regenerate inventory | ✅ done | 2026-12-15 | Genuine RED: `Expected "Read the documentation", Received "Read the architecture"`. Six labels edited in `translations.ts`; inventory regenerated via canonical script. Scope discovery during GREEN: 7 EN baseline fixtures (`specs/fixtures/*-en-baseline.json`) also pinned the old label — surgically updated exact fragment only; the solution-architect prose "Read the architecture docs or…" deliberately preserved (it is prose, not the label). |
+| 15 | Part G GREEN (Playwright + Vitest + build) + live prova del 9 + ledger/commit/push | ✅ done | 2026-12-15 | Playwright 9/9; Vitest 351 passed / 8 skipped; build GREEN. Live screenshot of the rendered box (`Leggi la Documentazione` on the silver gradient) shown in chat; user's browser preview live on localhost:4321 via HMR. Website commit `b703359` (exactly the 10 task files) pushed. |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -372,3 +375,60 @@ Edit only `src/components/astro/final-cta.astro`:
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+## Part G — docs CTA label rename: "architecture" → "documentation" (opened 2026-12-15, TIC complete)
+
+### User requirement (verbatim, 2026-12-15)
+
+> Leggi l'architettura è terribile, Leggi la Documentazione !
+
+The docs CTA label in the global final CTA must drop "architecture" and say
+"documentation". Italian is the baseline; the string exists in all six locales.
+
+### TIC evidence (file:line receipts — read 2026-12-15)
+
+| receipt | binding content | consequence |
+|---|---|---|
+| `src/i18n/translations.ts:264` | EN `ctaDocs: 'Read the architecture'` | rename |
+| `src/i18n/translations.ts:713` | IT `ctaDocs: 'Leggi l\'architettura'` | rename — user-dictated baseline |
+| `src/i18n/translations.ts:1162` | DE `ctaDocs: 'Architektur lesen'` | rename |
+| `src/i18n/translations.ts:1611` | ES `ctaDocs: 'Leer la arquitectura'` | rename |
+| `src/i18n/translations.ts:2060` | PT `ctaDocs: 'Ler a arquitetura'` | rename |
+| `src/i18n/translations.ts:2509` | FR `ctaDocs: 'Lire l\'architecture'` | rename |
+| `src/components/astro/final-cta.astro` | `ctaDocs` consumed here only (grep: sole usage besides translations) | single render surface, no other consumers |
+| `specs/e2e/final-cta-global.e2e.ts:34-64` | `GENERIC_COPY` pins title/text/contact per lang — docs label NOT pinned | RED extension adds per-language docs-label pins |
+| `specs/content-inventory.spec.ts:10-11` | "inventory is a pure function of the copy … Regenerate with: node scripts/extract-content-inventory.mjs" | inventory MUST be regenerated via the canonical script, never hand-edited |
+| `specs/content-inventory/en.json` | "Read the architecture" occurs 17× (one per EN route render) | regeneration will flip all occurrences atomically |
+| `AGENTS.md` (website) §Conventions | no i18n/copy-specific canon exists in this repo | no further doc constraint; user-dictated copy is the authority |
+| `.devin/rules/workflow.md` | plan-first, RED spec before implementation, prova del 9, ledger | this Part G follows the wrapper |
+
+### Out-of-scope observation (flagged, NOT acted on)
+
+The home hero has a separate label `ctaArchitecture` (EN `Discover the
+architecture`, IT `Scopri l'architettura`, translations.ts:~30/479). It is a
+different CTA in a different component. Renaming it is NOT part of this task
+unless the user explicitly extends scope.
+
+### Open questions for the user (never guess)
+
+1. Exact IT capitalization: verbatim `Leggi la Documentazione` (capital D as
+   written) or sentence-case `Leggi la documentazione` (consistent with
+   `Contattaci`)?
+2. Other locales — proposed consistent translations:
+   EN `Read the documentation` · DE `Dokumentation lesen` · ES `Leer la
+   documentación` · PT `Ler a documentação` · FR `Lire la documentation`.
+
+### TOC sequence (after PROCEED)
+
+1. Extend `specs/e2e/final-cta-global.e2e.ts` RED-first: assert the new
+   per-language docs labels on the rendered CTA (end-user result), plus
+   absence of the old "architecture" wording.
+2. Run RED — must fail because current labels still say architecture.
+3. Implement: six string edits in `src/i18n/translations.ts` only.
+4. Regenerate inventory: `node scripts/extract-content-inventory.mjs`.
+5. GREEN: targeted Playwright spec + full `pnpm test` + `pnpm run build`.
+6. Prova del 9: screenshot of the live rendered box on the dev server shown
+   in chat; user's browser preview already open on http://localhost:4321.
+7. Ledger + selective commit (translations, spec, inventory) + push.
