@@ -120,10 +120,22 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | primebrick-dal-v3/src/types/types.ts:290-339 + primebrick-dal-v3/src/repository/repository.ts:4699-4722 | AuditPort dichiarato fire-and-forget nel contratto; AuditAction closed enum con CLONE precedente business-action; MA deleteMany scrive audit in-tx atomico | tensione atomicity scoperta → Q9.2; ANONYMIZE = estensione closed-set come CLONE |
 | primebrick-be-v3/src/db/entity-audit-port.ts:66-71 | action gate chiuso per real-time entity-changed markers: solo UPDATE/SOFT_DELETE/RESTORE/HARD_DELETE | ANONYMIZE deve entrare nel gate o la propagation real-time non parte — estensione meccanica obbligata |
 | primebrick-fe-v3/src/lib/composables/useMfaStepUp.svelte.ts:67-110 + primebrick-fe-v3/src/e2e/entity-crud-lifecycle.spec.ts:365-368 | composable step-up esistente cancel-safe integrato in use-entity-op; debito B9 ledgered: step-up mai wired su route US | FE oblio riusa la macchina così com'è; l'oblio sarebbe il primo consumer US di assertMfaStepUp |
+| primebrick-be-v3/docs/ai/workflow.md:9-33 + 102-166 (re-read piece-13 opening 2026-12-15) | `PROCEED` è l'unlock; TIC empirico obbligatorio, TOC transcription, mai implementazione durante studio | turno corrente: piece 13 si apre dopo `procedi` come evidence+analysis SUPER TIC, zero implementazione prodotto |
+| primebrick-dal-v3/docs/dev-guide/migrations.mdx:8-23 + 24-50 + 121-149 | migration engine signed/ordered/immutable per-schema, registry `primebrick_database_patches`, first-boot guard, CLI compare/check/sign | piece 13 evidence pass: rollout FLE deve transitare dai patch firmati e dalla boot machinery esistente, mai SQL side-channel |
+| primebrick-dal-v3/docs/dev-guide/schema-domain.mdx:8-38 + 60-69 | `OWNED_SCHEMAS` chiuso in codice, primary schema, first-boot guard anti-bifurcation | crypto_keys/ext tables e waves devono rispettare schema sovereignty e ownership domain |
+| primebrick-be-v3/docs/ai/db-patches.md:12-24 + 28-54 + 72-83 | patch mai editabili, SQL solo in `db-meta/patches`, entity drift → compare → sign → commit, mai hand-edit manifest/registry | vincolo operativo per patch FLE e migration waves; ogni backfill shipped deve essere patch/review-gated o temp manuale mai committed secondo classe |
+| primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:1-13 + 141-149 + 161-219 | emitter entity-intent→SQL: safe/review/warn sections, CREATE TABLE nuove entity + audit table derivata, destructive mai emesso | evidence piece 13: capire se ext/crypto_keys possono nascere da entity snapshot o serve machinery custom/governed artifact |
+| primebrick-dal-v3/src/cli/primebrick-db.ts:185-250 | compare scrive snapshot/diff, genera patch unsigned e refresh MANIFEST unsigned da signare | il rollout schema FLE eredita questa pipeline; manifest unsigned è stato intermedio mai deployabile |
+| primebrick-dal-v3/src/migrations/engine.ts:321-433 + 445-565 | advisory lock, first-boot guard, manifest verification, immutability sha, review gate, tx/non-tx execution, failure stop ordering | ordering genesis-vs-schema-vs-data waves deve comporsi dentro queste garanzie, mai fuori |
+| primebrick-be-v3/src/db/run-module-migrations.ts:1-10 + 32-75 | BE migrations first startup task before other table reads; BE resta remediation surface degraded; post-apply drift check | ordering production rollout BE-owned deve contare degraded/health come segnale operativo |
+| primebrick-us-v3/docs/dev-guide/architecture.mdx:73-97 + 109-125 | boot SDK strict ordered; migrations per-service at boot prima del traffico; schema isolation; graceful shutdown | ordering microservice rollout: ogni owner service applica il proprio schema prima di servire traffico |
+| primebrick-us-v3/scripts/deploy-service.mjs:1-24 + 87-116 + 129-186 + primebrick-us-v3/docker-templates/Dockerfile.microservice:1-26 + primebrick-us-v3/.github/workflows/build-docker.yml:97-123 | deploy artifact self-contained immutable-ish: build verificata, workspace deps pinned, vendored node_modules, db-meta/scripts/docs shipped, image tag version+latest, Terraform solo port mapping | evidence deploy piece 13: rollout waves viaggiano dentro immagini versionate che includono db-meta; niente mutation out-of-band del servizio deployato |
+| primebrick-workspace/ai-plans/arch-service-tiering.md:27-35 + 43-45 + 73-105 | scale-to-zero/waker ratificato come piano futuro; migrations cost at cold start; waker sempre-on; adapter deployment target | KMS wake/scale-to-zero ordering va composto con rollout deploy senza inventare machinery fuori dal tiering ratificato |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-15 | piece 13 evidence pass completato: migration engine+schema-diff source read, Terraform/deploy census, CRM entity/data/audit metadata probes, vault/config-secret custody probes, job-handler architecture read | 🔄 piece 13 in decisione utente | evidence chain completa scritta in Part I Piece 13: SQL patch non può cifrare; DROP mai auto-emesso; Terraform corrente stale/non canonico; dev census customer plaintext + audit plaintext; parte_B raw-v1; config secrets inventory; s3_credentials zero rows; job executor deve vivere in owner service; genesis anchor precede ogni secured write | utente decide F13.1-F13.7; poi ratifica piece 13 e SUPER TIC completo → decisione TOC esplicita; zero implementazione |
 | 2026-12-11 | grep encrypt/decrypt/cipher dal-v3+be-v3+us-v3+sdk src | implementation FLE = ZERO | solo: AES-256-GCM TOTP secrets (`be-v3/src/modules/auth/crypto-helpers.ts`), fabric NATS encryption + vault rotazione chiavi (`sdk/src/secrets/secret-vault.ts`), source-resealer job payloads | tutto da costruire — pre-TOC confermato |
 | 2026-12-11 | grep secured/field_security/materializ tutti i repo | zero implementazione field-security | unico hit non-test: `sdk/src/http/openapi.ts:163` (commento generico) | — |
 | 2026-12-11 | lettura crm plan + field-security-design | design canon COMPLETO e ratificato | sections citate nei receipts sopra | TIC gap analysis sotto |
@@ -170,7 +182,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-15 | piece 9 — round 3 corrections ledgered + chain-model evidence pass (workflow receipts-first) | 🔄 piece 9 — open surface raffinata O9.1-O9.4 | BINDING: permesso DERIVATO customer.anonymize service-action (rbac.mdx:229-230 verbatim + template customer.import) — fork A/B evaporata, cardinality bulk invention morta (canon:406 single record at a time); chain integrity enforced — UN check entry-root, mai permessi per-child; crm.* = arch non negoziabile. EVIDENCE TOPOLOGY REALE: persone SONO righe customer type private, customer_contacts = canali owned, customer_links = archi reference mai ownership — i due use case ratificati si riconciliano meccanicamente; ZERO purpose-classification machinery esiste (greenfield confermato). Deduzioni x4 + open surface raffinata O9.1-O9.4 ledgerate | utente decide O9.1-O9.4 o rimanda a piece dedicato; zero implementazione |
 | 2026-12-15 | piece 9 — USER CORRECTIONS round 2: question map evaporata, rebuke assorbito | 🔄 piece 9 quasi chiuso — forma finale in ratifica | BINDING: FSE per-colonna ≠ oblio per-riga dominio GDPR — Q9.1/9.3/9.4 evaporate (invention/confusione layer); ownership edge mai FK fisico, solo lazy-ref machine-readable, zero cascade sempre; Q9.2 chiusa come non-domanda — audit già dentro la tx atomica ratificata in piece 2 Fork C verbatim, mai una fork; MFA placement risposta definitiva: token opaco per il gateway (proxy-service.ts:47 verbatim "for US-side enforcement"), validazione+consume nel US via auth.mfa.consume che ESISTE già (internal-request-routes.ts:101-135) — manca solo wiring guards B9. Regola assorbita: nessuna fork senza rilettura del ratificato. Derivazioni purge×secured/permission shape/anatomia ledgerate correggibili | utente conferma derivazioni + anatomia composta → piece 9 CHIUSO → piece 10 (rotation) o 11 (KMS internals); zero implementazione |
 
-## Status: 🟠 WIP — PIECES 1-12 + type-matrix TUTTI RATIFICATI E CHIUSI — RESTA SOLO PIECE 13 MAI APERTO — ZERO implementazione autorizzata — sessione vergine: leggere H.1 cold-start + contratti Part I, poi aprire piece 13
+## Status: 🟠 WIP — PIECES 1-12 + type-matrix RATIFICATI E CHIUSI — PIECE 13 APERTO, evidence pass completato, in decisione utente su F13.1-F13.7 — ZERO implementazione autorizzata — sessione vergine: leggere H.1 + contratti Part I + sezione Piece 13 in fondo
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -186,6 +198,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 10 | M8 — first consumer end-to-end: CRM customer-aggregate pii columns + migration plaintext esistente | ⏳ not done | — | prova del 9 definitiva qui; ATTENZIONE: `email`/`tax_code` canonici non esistono nel modello attuale — D5 decide il census reale |
 | 11 | M9 — FE contract: masked cells, locked editors, hint "insufficient field access" — un decorator condiviso, mai per-pagina | ⏳ not done | — | FE non decifra MAI — tutto precotto dal BE |
 | 12 | M10 — docs (dev-guide FLE+meccanica, user-guide GDPR explainer, honest limits) + **RETURN-TO website wave** + ledger CRM plan step 8/9/10 assorbiti | ⏳ not done | — | vedi RETURN-TO REMINDER in testa |
+| 13 | SUPER TIC piece 13 — rollout/migration waves: evidence → question map → decisioni utente → ratifica finale | ⏳ partial | 2026-12-15 | evidence pass completato; question map F13.1-F13.7 scritta in Part I; attesa decisione utente; zero implementazione |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
@@ -634,10 +647,9 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 3. **Hard-uniqueness v1**: advisory lock pg su (entity,column) + delta-scan authoritative in-lock + decrypt-compare RAM; plaintext mai fuori RAM, erasure-integrity intatta; failure-direction sicura; unique dichiarato nel decorator composable; workload facts binding (90% single-write, bulk cap 100, import async); cost model: scala su write-rate mai table size.
 4. Erasure per-row-uniforme; destroy/rotation shape-agnostic come ratificato pieces 2/10.
 
-**PIECES 1-12 RATIFICATI E CHIUSI. Resta solo piece 13** (rollout/migration waves: come si arriva in produzione, migration unification custody, ordering).
+**PIECES 1-12 RATIFICATI E CHIUSI. Piece 13 APERTO** (rollout/migration waves: come si arriva in produzione, migration unification custody, ordering).
 
-**STATO SESSIONE 2026-12-15 (cold-start per sessione vergine)**: piece 13 MAI aperto — il contesto sessione e' esaurito dopo chiusura piece 12. Sessione vergine riprenda da qui: rileggere contratti Part I pieces 1-12, poi aprire piece 13 rollout/migration waves con evidence pass su: schema-diff patch generation machinery (db-meta), migration fixtures/deploy Terraform immutabile, existing entity data gia in produzione (backfill ext tables), custody unification migration (parte_B raw-v1 -> wrapped, config secrets) come wave esplicita, ordering constraints genesis-vs-first-secured-write, e la definizione di done del SUPER TIC -> criterio autorizzazione TOC.
-**Piece 13 rollout/migration waves**: MAI APERTO — ultimo piece. Sessione vergine: rileggere H.1 + contratti Part I, poi evidence pass su: schema-diff patch generation machinery, deploy Terraform immutabile, backfill ext tables dati esistenti, custody unification waves (parte_B raw-v1->wrapped, config secrets), ordering genesis-vs-first-secured-write, definizione done SUPER TIC -> criterio autorizzazione TOC.
+**STATO SESSIONE 2026-12-15 (cold-start per sessione vergine)**: piece 13 evidence pass COMPLETATO e question map scritta in fondo al piano (`### Piece 13 — ROLLOUT / MIGRATION WAVES`). Non ripetere l'evidence pass salvo drift; rileggere H.1 + contratti Part I + la sezione Piece 13. Lo stato è: **in decisione utente su F13.1-F13.7**. Dopo la decisione: scrivere contratto finale Piece 13, chiudere SUPER TIC, poi attendere autorizzazione TOC esplicita — mai partire in implementazione automaticamente.
 
 **ATTENZIONE — il design canon (`crm-customer-model-local-address.md`) è SUPERSEDATO dove il SUPER TIC lo ha emendato**: tmpfs/RAM-tablespace RITIRATO (impossibile su managed cloud, inutile perché crypto è app-side); blind index MORTO (leakage rifiutato dall'utente); WebCrypto eliminato; `<entity_scope>.field.<column>` grammar SUPERSEDATA dal ramo `fieldsecurity.*`. Il canon resta fonte per envelope/crypto-shredding/vocabolario tre-layer, ma in caso di conflitto vincono i pieces ratificati. M1 frozen esiste in `sdk/src/crypto/` come prototipo pre-SUPER-TIC — evidence ri-usabile, non architettura finale automatica.
 
@@ -1877,3 +1889,112 @@ CREATE entity con campo FSE: utente elabora FE -> BE/US riceve -> DAL prova inse
 - **Fork C — ibrido**: KMS coordina (state machine rotation: rotating→sweeping→retired, tracking completion per schema in PG-metadata non sensibile) e i servizi eseguono ciascuno il proprio schema; KMS rileva servizio-down e la rotation resta in `sweeping` visibile in FE.
 
 **Boundary notes piece 11** (eredità, non piece 10): ceremony UX (passphrase shown-once + confirm-step prima del commit — edge: admin chiude browser prima di salvare = root irrecuperabile dopo total death), permission shape della rotation op, mesh protocol generations-window internals, FE admin pages.
+
+### Piece 13 — ROLLOUT / MIGRATION WAVES (EVIDENCE PASS 2026-12-15, in analisi — DECISIONE UTENTE PENDENTE)
+
+**Cosa decide questo piece**: come una piattaforma esistente arriva allo stato finale ratificato senza violare immutabilità dei patch, custody, erasure-integrity e continuity. Non è il piano implementativo TOC: è l'ultima chiusura architetturale che rende il TOC trascrivibile.
+
+**Evidence empirica nuova (file:line + sonde read-only)**:
+
+| evidenza | fatto meccanico | conseguenza piece 13 |
+|---|---|---|
+| `primebrick-dal-v3/src/migrations/engine.ts:1-17,97-114,321-433,445-565` | patch SQL firmati, ordinamento totale, advisory lock, registry atomico quando possibile, `requires-review` gate, immutability sha; ogni failure/pending review degrada e ferma la coda | la migrazione strutturale può usare questa machinery, ma tutto ciò che richiede crypto applicativa non può essere SQL patch |
+| `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:1-13,141-149,260-273` | emitter entity-intent→SQL; destructive DROP mai emesso; type/nullability/FK risky finiscono in review section | rimuovere colonne plaintext legacy non avviene mai automaticamente: serve cleanup esplicito, tardivo, review-gated |
+| `primebrick-dal-v3/src/cli/primebrick-db.ts:185-250` | compare rigenera snapshot/diff e patch unsigned da signare | la pipeline esistente copre entity-backed DDL, non data migration app-side |
+| `primebrick-dal-v3/src/meta/reason-companions.ts:1-22,84-101,139-143` + `build-entity-snapshot.ts:90-93,132-149` | precedente companions factory-synthesized: classi derivate deterministicamente entrano nella stessa pipeline entity→DDL; fixed shape bypassa static annotation | esiste un precedente per artifact fisici derivati, ma gli ext FLE non devono diventare entity CRUD/nav esposte |
+| `primebrick-v3-sdk/src/crypto/crypto-keys.ts:1-49` | `cryptoKeysDdl(schema)` è già artefatto canonico unico, per-schema, shape frozen | crypto_keys non è una domain entity; la sua DDL deve nascere da artifact governato, mai copia manuale |
+| `primebrick-us-v3/scripts/deploy-service.mjs:1-24,87-116,129-186` + `.github/workflows/build-docker.yml:97-123` + `docker-templates/Dockerfile.microservice:1-26` | release = artifact self-contained con deps pinnate, `db-meta` dentro immagine, tag versione+latest; niente mutazione out-of-band | le wave viaggiano come immagini versionate: codice+patches arrivano insieme; non si può inserire una patch “dopo” dentro la stessa immagine senza rebuild/release |
+| `primebrick-us-v3/emailsender/terraform/main.tf:17-52` + `variables.tf:34-81` + unico `terraform/` presente | Terraform reale è solo emailsender, single-container, contiene `DATABASE_SCHEMA` env ora vietato e `SERVICE_BASE_URL` exception; docs overview dicono che ogni servizio ha terraform ma falso | evidenza di drift: Terraform corrente NON è una substrate canonica usabile; piece 13 non può basarsi su rolling deploy/blue-green. Deploy v1 = replace container/immagine, maintenance-aware |
+| `primebrick-us-v3/docs/dev-guide/architecture.mdx:73-97,109-125` + `primebrick-be-v3/src/db/run-module-migrations.ts:1-10,32-75` | migrations before domain traffic; servizio degraded resta remediation surface | lo schema ext/crypto_keys può essere creato al boot prima del traffico; il backfill no, perché richiede dominio+KMS |
+| sonda PG dev read-only 2026-12-15 | shape dati legacy: `customers` 374 totali/166 alive; `customer_contacts` 264/214; `local_addresses` 138/112; `customer_accounts` 35/29. Colonne candidate popolate: `display_name`, `value`, `street`, `company_name` | anche il dev dimostra che il backfill copre più tabelle dell'aggregate customer; la census reale di produzione dovrà essere misurata dal runbook prima del cutover |
+| `customer_entity.ts:56-61`, `customer_contact_entity.ts:27-36`, `local_address_entity.ts:33-55`, `customer_account_entity.ts:36-46` | plaintext attuali distribuiti su display name, contact value, indirizzi, company name | “backfill ext tables” non è una tabella sola: è una migration per entity/colonna dentro lo stesso schema owner |
+| sonda PG dev audit read-only 2026-12-15 | `customers_audit` 1096 righe di cui 323 con `delta ? display_name`; `customer_contacts_audit` 268/268 con `value`; `local_addresses_audit` 140/140 con address keys; `customer_accounts_audit` 35/35 con `company_name` | eliminare le colonne base NON elimina il plaintext storico: la legacy audit migration è una fork obbligatoria, non un dettaglio |
+| `sdk/src/secrets/secret-vault.ts:1-49,91-102,192-235` + sonda PG | parte_B vive in `system.secret_vault_generations`, `crypto_scheme='raw-v1'`; dev mostra generations raw base64url len 43, rotation oraria/window 7 giorni | custody migration può essere rotate-forward/age-out oppure rewrap-in-place; raw esistente non sparisce da solo prima della window |
+| sonda PG config secrets metadata-only | `system`: `idp_client_secret`, `oidc_client_secret`, `mfa_challenge_signing_secret`, `notification_alert_secret`; `storage`: `seaweedfs_secret_key`, `service_client_shield_secret` | config secrets sono inventory finito e piccolo; migration wave separata è praticabile |
+| sonda PG audit config metadata-only | ogni system config secret ha 1 audit row con `delta ? 'value'` | anche se il live value viene wrapped/rotated, la storia audit ha già copiato il segreto: rotate/invalidate è spesso più importante del rewrap |
+| sonda PG storage | `storage.s3_credentials` 0 righe | nessuna legacy migration qui: born-into wrapped come ratificato piece 11 |
+| `job-handler/docs/dev-guide/index.mdx` architecture | JobHandler governa schedule/osservabilità ma **mai esegue domain work**; executor vive nel owning service; `job_runs` dà status/duration/error/report | il backfill lungo può essere job system-lane osservabile, ma l'executor deve essere CRM/owner-service, mai job-handler |
+| piece 11 ratificato | genesis auto-bootstrap + anchor ceremony umana; FLE write fail-closed finché anchor non committed | ordering forced: nessun backfill/secured-write può partire prima della cerimonia anchor |
+
+**Derivazioni forced (DERIVATO — non le ri-chiedo salvo correzione esplicita)**:
+
+1. **SQL patch ≠ data migration FLE.** La creazione di `<schema>.crypto_keys` ed ext tables è DDL firmata; la trasformazione plaintext→`enc:v1` richiede random DEK, KMS wrap/unwrap e RAM owner-process. Quindi il backfill è application-level owner-service wave, mai patch SQL.
+2. **Cleanup distruttivo è sempre wave successiva.** L'emitter non emette DROP; anche se lo facesse, una patch drop dentro la stessa immagine partirebbe al boot prima del backfill o bloccherebbe il servizio in `pending_review`. Quindi: prima expand/additive, poi verifica, poi release/patch contrattuale di cleanup. Fresh install nasce già senza colonne legacy; upgrade le rimuove con `DROP COLUMN IF EXISTS` review-gated.
+3. **Genesis prima di qualsiasi secured write.** Lo schema può esistere vuoto, ma il primo write FLE — incluso backfill — è impossibile finché root anchor non è committato dopo K conferme. Non esiste “backfill preparatorio” ciphertext.
+4. **Production census è gate operativo.** Il dev census è prova di shape, non misura produzione. Il runbook deve leggere count per entity/column, audit prevalence, DB size, write-rate, backup retention prima di approvare il cutover. Nessun numero va indovinato.
+5. **Backup storici non sono riscrivibili.** Qualunque wave perfetta non cancella plaintext già presente in backup/WAL/snapshot precedenti. Il criterio onesto è: migrazione completa + rotazione naturale/scadenza backup; il claim compliance deve dirlo.
+6. **Rollback dopo cleanup non esiste come rollback applicativo.** Prima del cleanup la shape expand consente fallback; dopo DROP/audit scrub il rollback è solo restore da backup con perdita delta. Questo è un fatto fisico, non una scelta.
+7. **Terraform corrente è drift, non fondazione.** La presenza di un solo modulo stale non può governare il rollout. FLE v1 deve assumere immutable image replace; cloud-native Terraform/wake adapters restano lane tiering/deploy futura.
+8. **JobHandler non esegue.** Se si usa job fabric, CRM/owner service è l'executor; JobHandler dà scheduling+evidence. Non si sposta plaintext o crypto dentro job-handler.
+
+**Fork vere residue — decisione utente richiesta**:
+
+#### F13.1 — come nasce la DDL degli artifact fisici FLE
+
+- **A — synthetic companions dentro entity pipeline**: factory determistica genera classi/schema metadata per ext/crypto_keys sul modello `@ReasonOf` companions; compare/DDL/drift check restano un unico meccanismo. Costo: serve un marker internal fortissimo, perché queste tabelle non devono mai diventare CRUD/meta/nav/MCP; rischio di inquadrarle come “entity” concettuali quando sono storage projection.
+- **B — physical artifact generator dentro schema-diff**: schema-diff impara una seconda famiglia di artifact dichiarati (`cryptoKeysDdl()` + ext census projection) e li include in snapshot/diff/patch senza registrarli come domain entity. Costo: machinery nuova nel diff engine; beneficio: nessuna superficie CRUD accidentale, separazione concettuale pulita.
+- **C — patch scritti a mano**: morta per gli artifact permanenti (drift/provenance scadente); resta inevitabile solo per cleanup legacy one-shot.
+
+Raccomandazione tecnica: **B**, perché ext/crypto_keys sono physical projections, non domain entities. Ma è una fork architetturale vera e la decide l'utente.
+
+#### F13.2 — cutover/backfill dei dati business legacy
+
+- **A — expand-contract dual-write rollback-friendly**: transizione con legacy plaintext ancora aggiornato mentre ext viene popolato; rollback applicativo semplice fino al cleanup. Costo: plaintext continua a essere scritto durante la finestra; più machinery di sincronizzazione; audit continua a ricevere plaintext fino al cutover finale.
+- **B — ext-only forward-only dopo deploy**: nuovi write vanno subito in ext; read fa fallback sul legacy non migrato; backfill colma il passato. Costo: rollback applicativo difficile/già impossibile dopo i primi write ext-only; serve backup PITR come rollback. Beneficio: il plaintext smette subito di crescere.
+- **C — scoped freeze manutentivo**: deploy, poi freeze dei soli write che toccano campi secured (errore/manutenzione esplicita), backfill one-shot, verify, unlock. Non-freeze su entity non-FSE. Costo: degradazione funzionale temporanea; beneficio: niente race dual-write e rollback concettualmente semplice prima dell'unlock. Per installazioni SME single-container questa è realisticamente la forma più onesta; per cloud multi-replica resta da progettare.
+
+Raccomandazione tecnica: **C per v1 self-hosted single-node**, perché il deploy reale non è blue-green e la complessità della dual-write compra poco se la finestra è piccola e misurata. La decisione è prodotto/operations, non tecnica pura.
+
+#### F13.3 — chi avvia/controlla il backfill
+
+- **A — boot-time automatic owner migration**: il servizio owner riprende/resume il backfill finché completo; self-healing, ma un boot può partire in un momento operativo sbagliato e il degradation diventa implicito.
+- **B — human-triggered system job osservabile**: admin con permission dedicata avvia la migration; executor owner-service; `job_runs` registra progress/report; boot self-heal solo riprende una migration già avviata. Costo: una cerimonia operativa in più; beneficio: controllo, auditability, finestra scelta.
+- **C — SQL one-off manuale in `temp/`**: morta per FLE perché non può cifrare.
+
+Raccomandazione tecnica: **B**, con stato durable per-schema separato da `job_runs` (`job_runs` è evidence/esecuzione, non source-of-truth del cutover). La shape della registry è derivabile: migration name/entity/column-set/status/watermark/counts/error/actor/timestamps, mai valori plaintext.
+
+#### F13.4 — custody migration `parte_B raw-v1 → wrapped`
+
+- **A — rotate-forward + forced rotation al cutover**: nuova generation nasce wrapped; raw generations esistenti muoiono nella window 7 giorni. Semplicissimo, crash-safe, niente riscrittura. Costo: per fino a 7 giorni esistono raw generations nei backup/live PG; i vecchi ciphertext NATS restano apribili finché quelle generation servono.
+- **B — rewrap-in-place di tutte le generations ritenute**: stessa key material, solo envelope cambia; protezione at-rest immediata senza invalidare i messaggi in window. Costo: migration che tocca segreti live, richiede reader dual-format e fail-closed finale; più rischio operativo.
+- **C — rotate-and-forget immediato**: si butta via la window vecchia. Costo: tutti i messaggi NATS ancora nella retention diventano illeggibili; probabilmente inaccettabile come semantic change.
+
+Raccomandazione tecnica: **A** se si accetta la residual window documentata; **B** se il requisito compliance è “nessun raw at-rest appena la wave chiude”. È tradeoff security/semplicità reale.
+
+#### F13.5 — config secrets legacy
+
+- **A — rotate/invalidate invece di rewrap**: ogni secret operativo viene sostituito con valore nuovo born-wrapped; i valori vecchi in audit diventano credential morte. Costo: richiede rotazione anche presso sistemi esterni quando applicabile (IdP/OIDC/SeaweedFS); benefit: il plaintext storico perde potere.
+- **B — rewrap live value senza rotation**: più semplice, ma il vecchio plaintext in audit resta una copia valida dello stesso segreto: protezione quasi teatrale.
+- **C — scrub/rewrite dei delta audit**: rimuove il residuo ma muta audit history; va deciso insieme a F13.6.
+
+Raccomandazione tecnica: **A come default**, con B vietato per secret che restano validi; C solo se compliance richiede rimozione fisica e si accetta la mutazione audit.
+
+#### F13.6 — plaintext legacy dentro business audit trails
+
+- **A — ciphertext-rewrite selettiva dei delta**: riscrive i valori sensibili legacy come `enc:v1` dello stesso subject, preservando la storia leggibile ai permitted. Costo altissimo: mutazione degli audit, parsing jsonb old/new, subject mapping imperfetto per righe storiche, molto migration code.
+- **B — redaction selettiva dei valori sensibili**: sostituisce i valori legacy nel delta con tombstone tecnico non reversible preservando evento/timestamp/actor/version. Costo: mutazione audit e perdita forensic dei valori, ma la storia degli eventi resta.
+- **C — non toccare; attendere retention 12 mesi**: audit immutata, ma plaintext PII resta at-rest e nei backup per mesi; contraddice lo spirito erasure-integrity e rende il completamento FLE semanticamente falso fino ad ageing.
+- **D — purge delle sole audit partitions/tabelle legacy interessate**: massima privacy, minima complessità dati, ma distrugge storia completa anche dei campi non sensibili.
+
+Raccomandazione tecnica: **B** se l'audit è una prova di evento più che un archivio valori; **A** solo se la forensic-readability dei valori è requisito prodotto esplicito. Questa è la fork più importante del piece perché nessuna è gratis.
+
+#### F13.7 — KMS wake dependency
+
+- **A — FLE rollout prima del waker**: KMS v1 gira always-on o avviato manualmente come servizio thin; scale-to-zero arriva quando la lane tiering implementa il waker. Costo: non sleeping-by-design day-one; benefit: nessun accoppiamento di lane.
+- **B — waker prima del rollout FLE**: KMS nasce sleeping-by-design; costo: FLE dipende dal completamento della lane tiering/avscan-first e si ritarda.
+
+Raccomandazione tecnica: **A**, perché scale-to-zero è cost optimization, non invariante di sicurezza; il contratto mesh già rende KMS-down non bloccante per ops steady-state.
+
+**Wave candidate risultante (da ratificare dopo le fork)**:
+
+0. **Preflight**: backup verificato/restore rehearsal, census produzione count-only, freeze release, runbook approvato.
+1. **KMS deploy + genesis + anchor ceremony**: nessuna business migration prima di K conferme; root mesh disponibile.
+2. **Custody unification low-volume** (`parte_B`, config secrets): scelta F13.4/F13.5; funge da rehearsal della machinery senza toccare business data.
+3. **Additive schema+code owner services**: crypto_keys/ext DDL, read fallback legacy, enforcement fail-closed, ancora niente destructive cleanup.
+4. **Business backfill per schema/entity** secondo F13.2/F13.3: batch resumable, watermark, count-only report, verify decrypt-compare in RAM, zero plaintext in logs/report.
+5. **Legacy audit treatment** secondo F13.6, con audit-of-the-migration separato e mai valori sensibili nel report.
+6. **Verification gate**: count legacy non-migrati = 0; campioni decrypt-compare; RAM index rebuild; permission matrix shield-lock/shield-x; drift check; scan metadata-only per residual plaintext markers; backup/restore rehearsal post-migration.
+7. **Cleanup contract**: signed review-gated patch `DROP COLUMN IF EXISTS` legacy + removal fallback code; release successiva mai stessa immagine della expand.
+8. **Steady state**: strict mode — legacy plaintext shape refused; raw-v1 refused; fallback migration code removed; docs/website compliance lane riprende.
+
+**Definition of done SUPER TIC → criterio autorizzazione TOC (proposta DERIVATA)**: il SUPER TIC è completo quando piece 13 ratifica F13.1-F13.7 e la wave shape finale è scritta in Part I senza fork aperte, con alternative morte ledgered e criteri di verify/rollback espliciti. A quel punto il piano è trascrivibile; il TOC **non parte automaticamente**: serve autorizzazione esplicita dell'utente, perché implementare significa scegliere milestone/spec/persistent proofs e toccare repo reali.
