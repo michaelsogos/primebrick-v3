@@ -635,6 +635,8 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 4. Erasure per-row-uniforme; destroy/rotation shape-agnostic come ratificato pieces 2/10.
 
 **PIECES 1-12 RATIFICATI E CHIUSI. Resta solo piece 13** (rollout/migration waves: come si arriva in produzione, migration unification custody, ordering).
+
+**STATO SESSIONE 2026-12-15 (cold-start per sessione vergine)**: piece 13 MAI aperto — il contesto sessione e' esaurito dopo chiusura piece 12. Sessione vergine riprenda da qui: rileggere contratti Part I pieces 1-12, poi aprire piece 13 rollout/migration waves con evidence pass su: schema-diff patch generation machinery (db-meta), migration fixtures/deploy Terraform immutabile, existing entity data gia in produzione (backfill ext tables), custody unification migration (parte_B raw-v1 -> wrapped, config secrets) come wave esplicita, ordering constraints genesis-vs-first-secured-write, e la definizione di done del SUPER TIC -> criterio autorizzazione TOC.
 **Piece 13**: non ancora aperto.
 
 **ATTENZIONE — il design canon (`crm-customer-model-local-address.md`) è SUPERSEDATO dove il SUPER TIC lo ha emendato**: tmpfs/RAM-tablespace RITIRATO (impossibile su managed cloud, inutile perché crypto è app-side); blind index MORTO (leakage rifiutato dall'utente); WebCrypto eliminato; `<entity_scope>.field.<column>` grammar SUPERSEDATA dal ramo `fieldsecurity.*`. Il canon resta fonte per envelope/crypto-shredding/vocabolario tre-layer, ma in caso di conflitto vincono i pieces ratificati. M1 frozen esiste in `sdk/src/crypto/` come prototipo pre-SUPER-TIC — evidence ri-usabile, non architettura finale automatica.
