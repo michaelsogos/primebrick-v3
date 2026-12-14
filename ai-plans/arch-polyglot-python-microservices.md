@@ -15,7 +15,7 @@ Every turn, in this order, NO EXCEPTIONS:
 # 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI PRIMA §13.36 (aggiornato 2026-12-15)
 
 ## Stato del programma in una riga
-**WP2 COMPLETO — WP3 in corso: 26 superfici misurate `+`/`+` (365/365 spec, 7539 expects). W18a microservice-boot-env CHIUSA e mergiata su develop. Prossima seam: boot composition / service-routes, poi pilota WP3.**
+**WP2 COMPLETO — WP3 conformance COMPLETA: 29 superfici misurate `+`/`+` (389/389 spec, 7937 expects, 347 casi matrix). W18d boot-orchestration CHIUSA e mergiata (fabric `b52e191`, sdk-py `f5e237a`). Prossima seam: pilota WP3 — brick Python full-citizenship sul dev-stack reale.**
 
 ## Stato operativo esatto post-W16c
 1. **Merge ids verificati su origin/develop**: fabric-spec `c6661e6`, sdk-py `1eff731`; entrambi i branch `feature/entity-export-engine` chiusi via gitflow e cancellati local+remote; working tree puliti.
@@ -97,7 +97,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 | W18c secret-vault-reader oracle+port+matrix+suites | ✅ GREEN | 28ª superficie: reader direct-DAL su live PG misurato; oracle TS 6/6 e python 6/6; extraction byte-identical; matrix 28 superfici/342 casi `+`/`+`; fabric suite 378/378 (7800 expects) deterministico; sdk-py 129/129 + governance green; prova del 9 PG reale: reader→provider→envelope fabric sigillato `{"enc":1,"gen":2,...}`; merge verificati fabric `4c70493`, sdk-py `704baf1` | W18c chiusa — prossima: W18d boot orchestration ports/NATS/config |
 | 2026-12-15 | TEST RUNNER ALIGNMENT — doc-driven, non negoziato | ✅ ratified-by-doc | anomalia timeout investigata a fondo: la convenzione workspace documentata per test su infrastruttura reale è `testTimeout 30000` + `fileParallelism false` (primebrick-dal-v3/vitest.config.ts, doc primebrick-dal-v3/docs/ai/dal-testing.md); fabric-spec era drift (`bun test` default 5s+parallelo su corpus golden mutabile); allineato package.json test a `bun test --timeout=30000 --parallel=1` → suite deterministicamente verde 378/378 in 45s; lezione: il "flake ambientale" era violazione sistematica di convenzione documentata — cercare la doc prima di proporre opzioni | permanente — vale per ogni repo con test su infrastruttura reale |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 28 superfici `+`/`+` (378/378 spec, 7800 expects) — prossima seam: W18d boot orchestration — Plan date: 2026-12-15
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 conformance COMPLETA: 29 superfici `+`/`+` (389/389 spec, 347 casi) — prossima seam: pilota WP3 brick full-citizenship — Plan date: 2026-12-15
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -112,7 +112,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 28 superfici `+`/`+` misurate; W18a env-preflight, W18b message-key-provider, W18c secret-vault-reader chiuse; prossima: W18d boot orchestration ports/NATS/config |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ✅ done | 2026-12-15 | 29 superfici `+`/`+` misurate (347 casi); W18a env-preflight, W18b message-key-provider, W18c secret-vault-reader, W18d boot-orchestration chiuse e mergiate — createMicroservice conforme in entrambe le lingue |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
