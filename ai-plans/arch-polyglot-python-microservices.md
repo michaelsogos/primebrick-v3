@@ -2675,3 +2675,21 @@ Prova del 9: PG reale → reader → MessageKeyProvider → envelope fabric sigi
 **Test-runner alignment (doc-driven)**: l'anomalia timeout di W18c è stata risolta leggendo la doc invece di negoziare il flake — `primebrick-dal-v3/docs/ai/dal-testing.md` + `vitest.config.ts` prescrivono `testTimeout 30000`/`fileParallelism false` per test su infrastruttura reale. fabric-spec era drift: parallelismo file su corpus golden mutabile (extraction-diff corrompe/rigenera e rinomina extractor durante la run) + timeout default 5s su subprocess PG-backed. Allineato `package.json` test a `bun test --timeout=30000 --parallel=1`: suite deterministicamente verde 378/378 in 45s. Lezione permanente: prima di classificare "flake ambientale" o proporre opzioni, cercare la convenzione documentata — la risposta era già nella doc.
 
 Debt notato (non scope di questa slice): extraction-diff spec testa "all five surfaces" ma il tool ora ne dichiara sette — testo spec stale, assertion resta corretta per additività. Paramstyle python `%s` (psycopg) vs `$n` (pg): rendering driver-level della stessa positional contract, documentato nel modulo.
+
+
+## §13.45 — W18d RED: microservice-boot-orchestration spine (2026-12-15)
+
+Capstone del perimetro ratificato createMicroservice completo: l'orchestratore stesso. I mattoni (env, vault, provider, registrar, http, config) sono già conformance-misurati singolarmente — qui si misura la **composizione**: ordering, registrazione, health end-user, degraded/recovery, enforcement. Esclusioni oneste ledgered: telemetry/cache/docs-pack/nav-derivation/internal-provenance/licensing/partition+sequence jobs restano slice successive dedicate — non sono assunte qui perché il loro outcome osservabile non entra in questa superficie.
+
+**Architettura di misura** (vincoli TIC): boot-entry subprocess per scenario dentro directory fixture con proprio `package.json` (`service_code` statico), NATS broker fixture 4229 con BE-responder simulato (`config.get`+`service.register`+heartbeat collect), port consumer scripted (initDal/dalClose/config repo/auth/health/migration engine/dalPool-vault), HTTP probe loopback reale. Trace dei passi catturato da spy sui port + marker interni osservabili.
+
+Superficie **`microservice-boot-orchestration`**, 6 casi:
+
+1. `happy/boot-orders-registers-serves-health` — boot completo: ordering trace exact dei passi; register payload con `endpoints.health` corretto + entities/events auto-dichiarati dagli entityDecls del route handler; `GET /health` 200 con `{ok,service,version,checks{db,nats}}`; onReady eseguito una volta.
+2. `happy/graceful-shutdown-runs-all-cleanups` — SIGTERM al processo: tutti i cleanup eseguiti esattamente una volta (heartbeat stop, unregister visto dal BE, nats close, dal close, server close), exit code exact 143.
+3. `degraded/migration-failure-503-deferred-onready` — engine migration fallisce critico: boot completa degraded; dominio → 503 `application/problem+json` con `internal_code: "DB_MIGRATION_FAILED"` exact; onReady MAI eseguito; heartbeat health `db_migration.ok=false`.
+4. `degraded/auto-remediation-completes-boot-once` — dal boot degraded, l'engine guarisce: il recovery tick heartbeat-driven unlatcha, il gate si riapre (dominio non più 503), onReady completa esattamente una volta (memoized anche su tick multipli).
+5. `construction/unbranded-route-handler-rejected` — handler arbitrario non-brandizzato → boot throw exact `createMicroservice(<name>): routeHandler was not produced by an approved route factory...`.
+6. `happy/boot-tolerates-missing-vault-material` — vault vuoto (fresh DB): boot refresh tollerante non walla il boot, health 200, provider not-ready onesto.
+
+Cattura golden: trace array ordinato, payload register/unregister/heartbeat come visti dal BE responder, probe HTTP {status,content-type,body semantico}, flag onReady, exit code, errori exact. Volatili maskati posizionalmente: porte effimere, timestamp, iv/key material. Determinismo via fixture broker isolato 4229 — MAI dev broker.
