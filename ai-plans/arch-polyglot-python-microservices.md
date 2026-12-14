@@ -2694,6 +2694,48 @@ Superficie **`microservice-boot-orchestration`**, 6 casi:
 
 Cattura golden: trace array ordinato, payload register/unregister/heartbeat come visti dal BE responder, probe HTTP {status,content-type,body semantico}, flag onReady, exit code, errori exact. Volatili maskati posizionalmente: porte effimere, timestamp, iv/key material. Determinismo via fixture broker isolato 4229 — MAI dev broker.
 
+## 13.38 — W20 logger conformance: doc receipts + RED (direttiva utente 2026-12-15)
+
+### Direttiva utente
+
+"stesso logger di core ts colorato e stesso format!! lo voglio vedere quando parte" — il logger Python deve essere byte-comparabile al TS: colori, formato, visibile al boot. Tutto converge poi nel boilerplate python dei microservizi (W20d) con dev-server story (W20c).
+
+### TIC — doc receipts
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-v3-core/src/logger.ts:1-32` | floor env-neutral: PERCHÉ esiste (librerie sotto SDK non possono importare l'host logger — la direzione dipendenze lo vieta); buffer-and-replay pre-wire cap 100; transport hook unico; wiring null = drop backlog; mai level filtering nel floor |
+| `primebrick-v3-core/src/logger.ts:150-158` | formato floor exact: `<blue ISO ts> <level-color LEVEL padEnd(5)> <magenta [service#version] pad-26> msg <dim extJsonStringify(meta) single-line>` — meta floor = ext-json UNA riga, non inspect |
+| `primebrick-v3-sdk/src/lifecycle/logger.ts:1-22` | host logger: async non-blocking batched, trace-correlated OTel, UTC ISO, pretty|json, ANSI NO_COLOR/FORCE_COLOR, console bridge, exit flush |
+| `primebrick-v3-sdk/src/lifecycle/logger.ts:240-293` | formato host exact: `<blue ts> <LEVEL padEnd5 colorato><trace?> <[service magenta-bright>#<version magenta-dark>] pad-26> <[tag] amber 38;5;214 space-joined> msg<meta: newline + util.inspect multiline indent-2, stack gray>`; livelli debug=gray90 info=cyan36 done=green32 warn=yellow33 error=red31; LEVEL_ORDER debug10 info20 done25 warn30 error40; error+warn→stderr resto→stdout |
+| `primebrick-v3-sdk/src/lifecycle/logger.ts:231-249` | meta inspect: `util.inspect` depth null compact false breakLength 100 maxArray 50 maxString 2000, ANSI colors inside; Error serializzato con name/message/stack; bigint→string; stack stampato raw indentato gray |
+| `temp/logs/crm.log` (runtime reale) | verità end-user: colori ANSI presenti ANCHE nei file di log dev-stack — l'ambiente dev-stack forza colori; righe fatal boot visibili con formato exact confermato |
+| `primebrick-v3-sdk/src/lifecycle/logger.ts:333-360` | detectService da package.json cwd; setLogOptions hot-swap (config.changed); installConsoleBridge rebind console.* |
+| `primebrick-v3-core/src/logger.ts:88-104` | color detection: FORCE_COLOR=1 vince, NO_COLOR sopprime, altrimenti stdout.isTTY |
+
+### Derivazioni architetturali (correggibili)
+
+1. **due strati mirrorati**: `primebrick_core/logger.py` (floor, 4 livelli, ext-json meta, buffer-replay) + `primebrick_sdk/logger.py` (host, 5 livelli con done, tags, inspect multiline, routing stderr, filtering) — la direzione dipendenze python è identica: sdk-py dipende da core-py
+2. **inspect JS-compatibile**: `util.inspect` è runtime-specific JS — il port python implementa un formatter inspect-compatibile byte-exact per i tipi del contratto (dict/list/str/num/bool/null/nested) — "stesso format" letto onestamente = byte-comparabile
+3. **timestamps volatili**: mascherati con placeholder stabile nella misura — dottrina volatile-masking del programma (come uuidv7/wall-clock in write-path)
+4. **trace correlation OTel**: fuori scope v1 — nessuna superficie telemetry python esiste ancora; la parte trace del formato è assente quando nessuno span è attivo (caso misurato)
+5. **batching/console-bridge/json-format**: comportamenti secondari v1 — la superficie misura formato+colori+livelli+tags+meta+routing+filtering; batching async è dettaglio runtime interno
+
+### RED — superficie `logger-format` (definitiva, end-user)
+
+End-user: chi guarda il terminale/log del servizio. La slice è GREEN quando:
+
+1. **golden estratti** dal logger TS reale (mai hand-written): casi livelli×{debug,info,done,warn,error}, con/senza tags, meta semplice/nested/assente, colori on/off — outcomes con ANSI byte-exact, timestamps mascherati
+2. **oracle TS verde** su harness per ogni caso
+3. **oracle python verde** sullo STESSO golden — byte-identical ANSI lines
+4. **routing misurato**: error+warn → stderr, info/done/debug → stdout
+5. **level filtering misurato**: con level=info, debug soppresso; con level=warn, info soppresso
+6. **floor mirror**: core-py logger formatta ext-json meta single-line identico al floor TS
+7. **prova del 9**: un servizio python reale logga al boot e l'output nel terminale è visivamente indistinguibile da un servizio TS — colori, colonne allineate, tags
+8. verifiche governed complete: chain GREEN (standards+types+unittest) su sdk-py/core-py, fabric suite verde, matrix aggiornata
+
+**Vincoli**: nessuna riscrittura del formato — l'oracle è il codice TS com'è; divergence documentate solo se byte-replicazione impossibile (da provare, mai assumere).
+
 ## 13.37 — W19 python enforcement chain: decisioni ratificate + RED
 
 ### Contesto
