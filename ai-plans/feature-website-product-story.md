@@ -92,6 +92,16 @@ Ordine proposto: A+B insieme (piccoli, pronti) → C → D secondo maturity deci
 - Honesty gate BLOCCANTE nota: byte-path anonimo ha blocker aperto (401 edge) — il claim pubblico
   deve aspettare la chiusura O essere scoped a ciò che è vero oggi. Utente decide.
 
+## DECISIONI UTENTE 2026-12-16 (verbatim: "3. escludi per ora il resto ok")
+- Q3 ISO 20275: ESCLUSO per ora — item A ridotto al solo NIST SP 800-57 (key management, FLE)
+- resto ok: T1 (A-reduced + B) eseguito; C/D maturity riproposta al completamento T1 (mai indovinare)
+
+## DOC RECEIPTS T1 (translations.ts census stessa sessione)
+| target | evidence |
+|---|---|
+| FLE card2 cite x6: 'Art. 17 (GDPR|DSGVO|RGPD) · NIST SP 800-88 cryptographic erase' | sede naturale 800-57: crypto-shredding = fase distruzione del key lifecycle — 800-57 e IL standard key management |
+| MFA/security sections x6 | TIC sotto — census stringhe NIS2/ISO27001 esistenti |
+
 ## DOMANDE APERTE PER L'UTENTE (decidere al PROCEED)
 1. **Item C maturity**: KMS presentabile ora (precedente FLE: "tutto nel piano") o wait M3+?
 2. **Item D maturity**: S3 presentabile ora scoped-to-truth, o wait chiusura byte-path blocker?
@@ -102,7 +112,12 @@ Ordine proposto: A+B insieme (piccoli, pronti) → C → D secondo maturity deci
 | # | task | stato | evidence |
 |---|---|---|---|
 | T0 | TIC census + reconciliation piani sorgente | ✅ done 2026-12-16 | 9 piani aggiornati, questo piano creato |
-| T1 | Item A+B: TIC neighborhood + spec RED ×6 + implement + GREEN + prova 9 + ledger | ⏳ | — |
+| T1 | Item A(reduced)+B | ✅ DONE 2026-12-16 — website 9ddfd94 | RED x2 genuino, GREEN 11/11, prova del 9 x6 live: 800-57/CISA/phishing-resistant/Optimal presenti in ogni lingua. Nota ledgered: toolchain-chain.spec 8 red = lane parallela 4e8afb7 RED-first in corso, non scope T1 |
 | T2 | Item C KMS (se ratificato) | ⏳ gated | — |
 | T3 | Item D S3 (se ratificato) | ⏳ gated | — |
 | T4 | Item E licensing | 🚫 hard-gated altrove | — |
+
+## T1 CLOSEOUT 2026-12-16 — decisioni pendenti riproposte
+- ISO 20275: ESCLUSO per ora (utente) — riapribile quando CRM legal-forms matura
+- C KMS maturity: ANCORA DA DECIDERE — riproposta in chat al completamento T1
+- D S3 maturity: ANCORA DA DECIDERE — idem
