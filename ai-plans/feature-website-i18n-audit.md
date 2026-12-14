@@ -102,3 +102,42 @@ VERDETTO: IT/ES/PT internamente inconsistenti — stessa enfasi, stessa lingua, 
 2. DE D1: variante per governtiert — (a) governed verbatim, (b) nativo ristrutturato
 3. DE D2+F1: DSGVO ovunque DE, RGPD ovunque FR — e per ES/PT: RGPD o resta GDPR?
 4. fix OBJECTIVE+OBJECTIVE-ish confermati, JUDGMENT minori D4/D5/F2/F3 inclusi o rimandati al tuo occhio?
+
+## DECISIONI UTENTE 2026-12-16 (testo verbatim: "1.si 2.b 3.localizzato 4.non so di cosa parli")
+
+1. BD-AND: SI — fix stringa-2 a connectivo nativo anche in IT (tocca testo validato, esplicitamente autorizzato)
+2. DE governtiert: variante (b) — ristrutturazione nativa con il sostantivo accettato "Governance"
+3. GDPR: LOCALIZZATO ovunque — DSGVO in de, RGPD in es/pt/fr; en+it restano GDPR (it e l'eccezione nativa).
+   Domanda utente "ma e comune questa cosa?" — risposta data in chat: si, prassi universale UE
+   (amazon.fr=RGPD, microsoft.de=DSGVO; eur-lex localizza il nome stesso del regolamento)
+4. JUDGMENT minori D4/D5/F2/F3: utente non sa di cosa si parla — NON implementati; da spiegare
+   con esempi before/after concreti nel report finale, decisione rimandata
+
+## FIX-ROUND receipts (translations.ts — blocchi locale, census 2026-12-16)
+
+Target BD-AND (chiave bricks, card /DATA — renderizzata in home):
+- it: 'PostgreSQL®: server DB AND server vector per AI generativa.' → 'server DB E server vector'
+- es: 'servidor BD AND servidor vector para IA generativa' → 'servidor BD Y servidor vector'
+- pt: idem es → 'servidor BD E servidor vector'
+- en AND / de UND / fr ET: gia corretti — pin di guardia
+
+Target DE governt (5 occorrenze — pseudo-parole governtiert/governten/governiert):
+- frame 'Governierte KI' → 'KI unter Governance'
+- 'über governtierte APIs' → 'über APIs unter Governance'
+- 'bleibt governiert, auditiert, berechtigt' → 'bleibt unter Governance, auditiert, berechtigt'
+- 'mit einem governten KI-Chat' → 'mit einem KI-Chat unter Governance'
+- 'über dieselben governten APIs wie' → 'unter Governance über dieselben APIs wie'
+
+Target GDPR localization — census occorrenze (incluse sezioni compliance/deployment oltre injected):
+de 11 → DSGVO | es 15 → RGPD | pt 15 → RGPD | fr 11 → RGPD — meccanico su valori stringa;
+en 15 e it 15 restano INTATTI (guard pin: fallisce se spariscono)
+
+## FIX-ROUND task table
+| # | task | stato |
+|---|---|---|
+| F1 | spec RED in i18n-parity.spec.ts (3 test: GDPR-localization, DE-native, connectives) | ✅ RED x3 genuino |
+| F2 | implementazione fix x4 lingue via temp script | ✅ de 11xDSGVO+5 gov, es/pt 15xRGPD, fr 11xRGPD, connectives x3 |
+| F3 | GREEN + suite + inventory | ✅ 8/8 parity, suite 354/354, INVENTORY_OK |
+| F4 | prova del 9 HTTP rendered /de/ /es/ /pt/ /fr/ /it/ | ✅ live :4321 — DSGVO x8/GDPR 0, RGPD x8/GDPR 0 x3, it GDPR x8 intatti, connective native presenti, zero AND residui |
+| F5 | ledger + commit selettivo + push | ✅ website 042a1d1 + workspace questo commit |
+| F6 | report finale con esempi before/after D4/D5/F2/F3 per decisione utente | ✅ in chat — decisione pendente |
