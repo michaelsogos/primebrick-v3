@@ -27,3 +27,6 @@ badge Field-Level Encryption; title "Encrypted per record. Erased by destroying 
 | 3 | GREEN + inventory + vitest full + build | ✅ | 2026-12-15 | home-production 26/26, vitest 347 passed / 8 skipped (inventory timeout = noto flake parallelo, 4/4 isolato), build green, INVENTORY_OK |
 | 4 | prova del 9 /it/ + /de/ | ✅ | 2026-12-15 | screenshot /it/ verificato: titolo gradiente rose/orange, card Art.17/RBAC/Art.32 visibili; DE textContent nativo byte-verificato |
 | 5 | ledger + commit + push | ⏳ | — | |
+
+
+## ROUND 3 DONE (user 2026-12-15): PCI-DSS integrato col framing onesto ratificato dall utente — "rispettiamo uno standard, non diciamo di essere compliant". Placement: intro standards list x6 + card4 access-control cite PCI-DSS Req. 7 (need-to-know — fit semantico esatto: masking+RBAC). Scartati HIPAA/DORA come verticali, PCI accettato perche industry-standard trasversale riconosciuto. Spec 29/29, INVENTORY_OK, prova del 9 HTTP live YES x3.
