@@ -1158,3 +1158,9 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - entity-events.mdx:145-147 — validation mandatory ad ogni emissione; malformed payloads throw PRIMA di raggiungere lo stream → integrity.
 - Layout rule: claim = copy colonna sinistra, MAI figure-title inventati nella proof column.
 - WOW-A v4 COMPLETATO: claim spostato nei facts sinistra (verbatim user), zero figure-title inventati; enrichment doc-sourced nel flow (emitted_by attribution, retention 72h/100 bounded minimizzazione, malformed mai sullo stream, thin event per riga bulk); shapes dark-medium uniformi #4a5a75 bordi 3px gradient, testo light; spec v4 (leftText/winBoxText/flowBorder/banda 55-135); 55/55 GREEN.
+
+### WOW-A v5 receipts (2026-12-15, user screenshot: storytelling pieno + bg slate-900/30 + coreografia a sinistra)
+- dev-variant-shell.astro:218 — box reference bg: rounded-2xl border-slate-800/50 bg-slate-900/30 backdrop-blur-sm — fill target per le shapes flow.
+- Layout doctrine RIBADITA: copy/narrativa a sinistra, proof/artifact a destra — la caption coreografia era copy travestita da footnote nella colonna proof (violazione).
+- Storytelling: frasi vere, non frammenti compressi — fonti doc già ledgerate v4 (entity-events.mdx:69-71,83,101,145-147).
+- WOW-A v5 COMPLETATO: storytelling pieno nelle shape (frasi vere da doc, mai frammenti); bg slate-900/30-ish come le card sotto; coreografia spostata a sinistra come paragrafo narrativo (paraE — incidente duplicate-key paraD intercettato via prova del 9 e fixato, tail subscription ripristinato); caption merda rimossa dal flow; dedup bulk fact; 55/55 GREEN.
