@@ -3060,3 +3060,31 @@ sdk-py develop `ba1a9b3` — branch feature/logger-boot-wiring chiuso e cancella
 ### Prossima slice
 
 **W20c** — dev-stack python watch-and-restart tooling + docs dev-server python. Poi **W20d** boilerplate clone-source → pilota P1 `py-brick-test`.
+
+## 13.48 — W20c dev-stack python: doc receipts + RED (2026-12-15)
+
+### TIC — doc receipts (doc:line)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-workspace/scripts/dev-stack.mjs:43-51` | SERVICES array `{name, dir, port}` — be/fe/us hardcoded, nessun meccanismo per servizi non-pnpm |
+| `dev-stack.mjs:264,280,287` | spawn command hardcoded `pnpm run dev` — windows launcher via start+ps1 con tee, posix sh -c; state file pid+port+cmdline in temp/dev |
+| `dev-stack.mjs:7-19` | dottrina lifecycle: idempotente, mai duplicati, mai uccidere processi user-started, detached, tree-kill pulito |
+| `dev-stack.mjs:397-402` | pattern rilevamento dev processes: `primebrick[\].*(pnpm..dev\|--hot\|tsx..watch\|vite)` — python va aggiunto al pattern o i reap sono ciechi |
+| servizi TS (us-v3 package.json dev) | hot reload via `bun --hot` dentro `pnpm run dev` — il watch è proprietà del servizio, non dello stack manager |
+| `sdk-py/AGENTS.md` conventions | stdlib-first zero-dep — il watcher python deve essere stdlib puro (polling mtimes), mai watchdog dependency |
+
+### Decisioni derivate
+
+1. **watch-and-restart**: `dev.py` — script python stdlib-owned che gira NEL brick (clone-owned come la boilerplate guard): poll mtimes dell'albero src ogni 500ms, restart del child su change, propaga segnali, exit code pulito. In W20c nasce in sdk-py/tools come riferimento misurato; W20d lo clona nel boilerplate.
+2. **dev-stack.mjs**: campo opzionale `cmd` in SERVICES entries — default `pnpm run dev` invariato per i TS; il brick python dichiara il suo comando. Pattern rilevamento esteso a python.
+3. **docs**: `sdk-py/docs/ai/dev-server.md` — variante python del contratto dev-server (direttiva utente esplicita "relativa doc dev" = approvazione); il boilerplate la referenzierà.
+
+### RED — risultati END-USER
+
+1. `node dev-stack.mjs start pyfix` avvia un servizio python di prova — state file, porta, log canonico in temp/logs come gli altri
+2. editando un file sorgente del servizio, il watcher lo riavvia entro ~1s — visibile nel log come nuova sequenza di boot colorata
+3. `dev-stack.mjs status` mostra il servizio python tracked come gli altri; `stop` tree-kill pulito senza orfani; `start` idempotente non duplica
+4. boot log del servizio python nel file temp/logs/<name>.log — stesso artifact colorato/leggibile dei log TS (crm.log)
+5. docs/ai/dev-server.md in sdk-py — la variante python del contratto, verificata contro il comportamento reale
+6. prova del 9: ciclo completo start → edit → auto-restart → HTTP answer cambiata → stop pulito, tutto osservato dall'esterno
