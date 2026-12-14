@@ -37,3 +37,12 @@ python -c estrae blocchi lingua da src/i18n/translations.ts con regex ^  (lang):
 ## Findings ledger (filled during audit)
 | # | lang | section | finding | class | fix |
 |---|------|---------|---------|-------|-----|
+| session-1 probe meccanici eseguiti — troppi artefatti regex (double-space falsi positivi cross-stringa); metodo affinato: verifica contro oracolo prima di classificare | — | — | — | — | — |
+| NEWTON-QUOTE | x6 | openSource quotes | Newton/generosity quotes in inglese IN TUTTE LE LINGUE incluso IT ratificato — se IT le tiene originali e il pattern e citazione-verbatim-con-attribuzione | VERIFY-INTENT user | se citazioni volutamente originali: nessun fix; se IT tradotta altrove: incoerenza |
+| BD-AND | es+pt | tech/badge(?) — VERIFY SECTION | uppercase AND inglese dentro stringhe es/pt | VERIFY-CONTEXT | dipende da oracolo en/it |
+
+## Session-1 close (context budget exhausted — resume fresh)
+- NEWTON-QUOTE risolto: NON un errore — citazione verbatim×6 incluso IT ratificato, pattern intenzionale. Nessun fix.
+- BD-AND (es/pt uppercase AND): FUORI SCOPE home — la stringa vive nella sezione stack/layers di un altra pagina (use-cases?), non nella home. Ledgered come osservazione per un audit esteso futuro delle altre pagine.
+- METODO affinato: probe meccanici producono rumore (double-space falsi positivi cross-stringa). Prossima sessione: audit frase-per-frase sulle sole sezioni INIETTATE home (thesis/story/vp/aiNative/gdpr/fle) de/es/pt/fr vs oracolo en+it — estrazione chirurgica per section key, non blocco intero. Poi carried sections. Findings OBJECTIVE -> spec RED -> fix; JUDGMENT -> report utente.
+- extraction files in temp rigenerabili col comando nel restart brief.
