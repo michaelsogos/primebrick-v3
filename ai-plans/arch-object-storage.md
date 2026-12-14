@@ -278,6 +278,11 @@ Vault lane NON avviata in parallelo per ora — resta seeded e pronta (`arch-vau
 4. **Tenant scope** — trigger per-org / globali piattaforma / entrambi i livelli?
 5. Premessa non-domanda (quasi certa, da confermare implicitamente): storage emette solo evento-trigger + payload; rendering/template/invio = emailsender domain.
 
+**P6 — risposte utente (2026-12-14, binding)**:
+1. **Eventi: TUTTI quelli proposti** (scan error, quarantine auto-purge, public asset auto-withdrawn, s3 credential hygiene) **+ dimensione NUOVA binding**: trigger anche per OPERAZIONE (upload/download/delete/purge) con **default upload+download ATTIVI sui PUBLIC storage, NON sui private** — opt-out: "l'uso dello storage public merita controllo, chi vuole se lo spegne". Domanda utente aperta da chiudere in analisi: risponde a normativa/compliance? (ipotesi agente da verificare: GDPR accountability art.5(2), monitoring data exposure/exfiltration tipo ISO 27001 — verifica seria in iterazione, mai sparare norme a memoria)
+2. **Digest/batching in v1** — burst aggregated, zero spam.
+3. ⚠️ BLOCCO LESSICALE agente: "trigger rule" era gergo non spiegato — Q2 recipient model e Q4 tenant scope NON risposte perché incomprese. **Definizione chiarita in chat**: una trigger rule è semplicemente la riga di configurazione "quando succede X → avvisa Y sul canale Z" — niente di tecnico. Riformulare Q2 (chi può essere Y: utenti piattaforma con canali da profilo, target liberi email/telefono/webhook, entrambi) e Q4 (le regole sono per-org tenant o globali piattaforma) nella prossima iterazione. Lezione ledgered: mai usare termini di meccanismo con l'utente — copy-tone rule vale anche in analisi.
+
 ---
 
 ## Analisi architetturale ratificata (2026-12-13)
