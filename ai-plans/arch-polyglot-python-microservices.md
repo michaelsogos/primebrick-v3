@@ -93,8 +93,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 | W16c entity-export-engine oracle+port+matrix+suites | ✅ GREEN | 24ª superficie: export csv/html/xlsx misurato end-to-end; oracle TS 5/5 e python 5/5; extraction byte-identical; compliance completa 24 superfici/315 casi `+`/`+`; fabric suite 352/352 (7222 expects); sdk-py 129/129 + governance green; merge verificati su origin/develop fabric `c6661e6`, sdk-py `1eff731` | export seam chiuso — prossima: boot composition/service-routes, §13.36 |
 | 2026-12-15 | W17 service-routes-composition oracle+port+matrix+suites | ✅ GREEN | 25ª superficie: entity/meta/custom-op/RPC/openapi serviti su HTTP reale; oracle TS 6/6 e python 6/6; extraction byte-identical; matrix 25 superfici/321 casi `+`/`+`; fabric suite 359/359 (7358 expects); sdk-py 129/129 + governance green; prova end-user HTTP 200 meta+openapi (9 paths); merge verificati su origin/develop fabric `6a560f1`, sdk-py `13551ea` | service-routes chiuso — prossima: residuo boot/createMicroservice o pilota WP3, §13.38 |
 | 2026-12-15 | W18a microservice-boot-env oracle+port+matrix+suites | ✅ GREEN | 26ª superficie: preflight chiuso env/schema misurato; oracle TS 9/9 e python 9/9; extraction byte-identical; matrix 26 superfici/330 casi `+`/`+`; fabric suite 365/365 (7539 expects); sdk-py 129/129 + governance green; prova end-user risoluzione reale `DATABASE_URL`/default/dedupe schemas; merge verificati fabric `0c1e473`, sdk-py `8b41710` | W18a chiusa — prossima: W18b boot core createMicroservice, §13.40 |
+| 2026-12-15 | W18b message-key-provider oracle+port+matrix+suites | ✅ GREEN | 27ª superficie: derivazione/cache/readiness/window misurati; oracle TS 6/6 e python 6/6; extraction byte-identical; matrix 27 superfici/336 casi `+`/`+`; fabric suite 371/371 (7668 expects); sdk-py 129/129 + governance green; prova end-user diretta su provider reale: ready gen2, rotation gen3, old generation preservata; merge verificati fabric `4fa7f85`, sdk-py `7895e7b` | W18b chiusa — prossima: W18c secret-vault/boot wiring |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 26 superfici `+`/`+` (365/365 spec, 7539 expects) — prossima seam: W18b boot core createMicroservice — Plan date: 2026-12-15
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 27 superfici `+`/`+` (371/371 spec, 7668 expects) — prossima seam: W18c secret-vault/boot wiring — Plan date: 2026-12-15
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -109,7 +110,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 26 superfici `+`/`+` misurate; W18 createMicroservice avviato con W18a env-preflight chiusa; prossima: W18b boot core |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 27 superfici `+`/`+` misurate; W18a env-preflight e W18b message-key-provider chiuse; prossima: W18c secret-vault/boot wiring |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
@@ -2636,3 +2637,12 @@ Superficie **`message-key-provider`**, 6 casi end-user/integratore:
 6. `neg/unknown-generation-miss` — gen sconosciuta → miss null (self-heal reattivo resta comportamento asincrono non bloccante, catturato come assenza immediata onesta).
 
 Cattura: readiness, generation, key bytes base64url, null espliciti. Nessun byte di materiale fake nel golden oltre input fixture deterministico controllato; niente segreti reali.
+
+
+## §13.42 — W18b CLOSED: message-key-provider `+`/`+` (2026-12-15)
+
+Esito meccanico: fabric merge `4fa7f85`, sdk-py merge `7895e7b`, branch chiusi/cancellati. Superficie 27ª `+/+`: il port python implementa `MessageKeyProvider` con derivazione exact `HMAC-SHA256(partA, partB+":"+generation)`, refresh window, readiness onesta, current-generation-only publish e open per generation nella window. Oracle TS 6/6, python 6/6; matrix 27 superfici/336 casi; fabric 371/371 con 7668 expects; sdk-py 129/129 + governance green.
+
+Prova del 9: provider python reale istanziato fuori harness con reader iniettato: `ready True generation 2 key 4iVVlTImS---_Y2ag4DU-6BMQRuUJd4kHEsz7rwJf1w`; dopo rotazione materiale `ready True generation 3`, chiave gen2 preservata. Scope onesto: il provider/cache è chiuso; `SecretVaultReader`/rotazione writer e wiring in `createMicroservice` restano slice successive, mai assunti implicitamente.
+
+Lezione permanente: la slice decomposition inside createMicroservice deve seguire le dipendenze fondanti misurabili (env → key-provider → vault → ports/NATS/config → orchestration) invece di tentare un unico golden orchestratore: ogni slice resta end-user osservabile senza indebolire la destinazione completa ratificata.
