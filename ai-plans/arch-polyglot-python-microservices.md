@@ -2720,7 +2720,7 @@ Cattura golden: trace array ordinato, payload register/unregister/heartbeat come
 
 ### RED — slice P1 skeleton citizenship (definitiva, end-user)
 
-**Decisione aperta bloccante sottoposta all'utente: il nome del brick pilota** (proposta: `pybrick`, schema `pybrick`, porta HTTP 3010 — fuori dal range us 3003-3008). Fino alla ratifica la RED resta col placeholder `<pybrick>`.
+**Nome RATIFICATO dall'utente 2026-12-15: `py-brick-test`** — serviceName platform identity literal `py-brick-test`; derivazioni forzate dalle convenzioni: schema PG `py_brick_test` (snake, quoting-safe), package python `py_brick_test` (trattini illegali nei moduli), porta HTTP **3010** (fuori range us 3003-3008).
 
 La slice P1 è GREEN quando TUTTI questi risultati end-user sono osservati in questa sessione:
 
@@ -2734,6 +2734,31 @@ La slice P1 è GREEN quando TUTTI questi risultati end-user sono osservati in qu
 **Vincoli di slice**: niente entity domain in P1 (P2), niente actions di dominio (P3) — la surface RPC minima è solo il ping diagnostico se serve a health. Migrations minime: solo lo schema owned + eventuale tabella tecnica minima richiesta dal boot.
 
 **Stack prerequisito**: dev-stack reale in esecuzione (BE 3001, NATS dev, PG dev) — avvio documentato nei repo docs/ai/dev-server.md; se lo stack non è avviabile in sessione, la slice si ferma e si riporta (mai simulare il dev-stack con fixture: la prova del 9 pilota È il dev-stack reale).
+
+
+### Blueprint implementativo P1 (TIC completato 2026-12-15 — eseguire a scan contro questa lista)
+
+**Mattoni runtime ESISTENTI verificati** (nessuna riscrittura, solo wiring):
+- `primebrick-v3-dal-py/src/primebrick_dal/`: `executor.py` (runtime PG psycopg), `migrations/` (engine conforme), `entity.py`, `entity_events.py`, `sqlgen.py`, `typemap.py`
+- `primebrick-v3-core-py`: ext-json codec + crypto primitives
+- `primebrick-v3-sdk-py/src/primebrick_sdk/`: `create_microservice.py`, `config_loader.py`, `auth_config.py`, `rbac.py`, `service_routes.py`, `entity_router.py`, `secret_vault.py`, `service_registrar.py`, `nats_events.py`, `graceful_shutdown.py`
+
+**Fatti architetturali receipted**:
+- vault `raw-v1` — materiale in chiaro-at-rest in `<schema>.secret_vault_generations` (sdk TS `src/secrets/secret-vault.ts` header doc): NESSUNA master-key chain, il reader python conforme basta. Hint rotation su subject dedicato `secret_vault.rotated`
+- servizi reali: solo `DATABASE_URL` in env (`.env` crm receipted) — `nats_url`, `service_code`, `http_port`, `service_base_url`, `service_client_shield_key` vivono in `<schema>.config_entries`, seedati via migrazione (`boilerplate/db-meta/patches/20261116900000_seed_boilerplate_config.sql`)
+- migrazioni: `db-meta/` con `MANIFEST.json` ed25519 firmato + `keys.json` trust `dev` — dev-signed accettato fuori produzione; chiavi dev ESISTENTI (`dev-micha` ecc. in boilerplate keys.json); la chiave privata di firma va localizzata (probabilmente workspace/user-level, gitignored — cercare `primebrick-db sign` usage o chiedere)
+- boot ordering reale (boot-orchestration contract): dal:init → migrations own-schema → config findAll → vault/provider → nats connect → auth load → register ack → http listen → onready
+- dev-stack VIVO user-started: BE 3001 UNTRACKED (mai killare), FE 5173, crm/ai/webhook/job-handler/emailsender 3003-3007 TRACKED; PG dev 127.0.0.1:5432, NATS dev 127.0.0.1:4222; lifecycle governed `primebrick-workspace/scripts/dev-stack.mjs` (status/start detached obbligatorio — mai in shell effimera)
+
+**Passi implementativi**:
+1. repo nuovo indipendente `D:\git\primebrick\primebrick-py-brick-test` (D3: repo indipendenti — il brick è artefatto di un team esterno; git init + gitflow develop, remote GitHub da decidere/creare — chiedere se serve push remoto o basta locale per la slice)
+2. struttura: `pyproject.toml` (path-deps dev a `../primebrick-v3-sdk-py`, `../primebrick-v3-dal-py`, `../primebrick-v3-core-py` — verificare come sdk-py dichiara le proprie; nome pacchetto `py_brick_test`), `src/py_brick_test/__main__.py` boot entry, `db-meta/` migrazioni proprie
+3. migrazioni minime P1: `CREATE SCHEMA py_brick_test` + tabella `config_entries` (shape canonica — copiare DDL dal seed boilerplate, MAI inventare) + seed rows: `nats_url=nats://127.0.0.1:4222`, `http_port=3010`, `service_code=py-brick-test`, `service_base_url=http://127.0.0.1:3010` (+ shield key se obbligatoria — verificare dal seed boilerplate) + firma dev MANIFEST
+4. boot wiring: `create_microservice` python con port REALI — initDal psycopg executor, config loader reale, vault reader reale, migrations engine reale con db-meta proprio, events decl vuota, niente entities in P1
+5. verifica GREEN RED P1 punti 1-6 contro stack reale; ogni gap trovato = misura prima, fix nel repo di appartenenza (sdk-py/dal-py) con governed branch, MAI workaround nel brick
+6. ledger + chiusura governed
+
+**Criterio onesto**: se un mattone runtime si rivela incompleto per il boot reale (es. licensing headers, hot-reload config, gateway config shape reale più ricca del fixture), si ledgerizza come gap di conformance e si decide: nuova micro-slice WP3 o fix in-slice. Mai assunto, sempre misurato.
 
 ### Stato avanzamento
 
