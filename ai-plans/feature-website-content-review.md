@@ -1170,3 +1170,8 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - Fill: ESATTAMENTE il background pagina (trasparente) — la shape è il solo bordo gradient 3px, visibility by border.
 - I fatti wire/orchestrator (validazione, bulk, retention) erano GIÀ nei bullets sinistra o vanno aggiunti lì — mai nel diagramma.
 - WOW-A v6 COMPLETATO: REGOLA DEFINITIVA — destra=diagramma muto (label minime), sinistra=tutta la narrazione; shapes fill=#020617 esattamente il body bg (lezione: trasparenza rompe il padding-box trick del gradient-border — serve fill opaco del colore pagina); fatti retention/validazione/bulk assorbiti nei bullets sinistra; spec v6 (flowText<500, zero narrative keywords nel flow, fill rgb(2,6,23) pinned); 55/55 GREEN.
+
+### WOW-A v7 (2026-12-15, user: copy polish + icone + arrow alignment)
+- ICONS codebase dev-c.astro: zap=lightning bolt lucide path, cpu, bolt — il seme eventi è zap amber (come ICONS.zap già usato per la card eventi).
+- Direttive verbatim: subject termina *****; lane label Entity events with diff evidences; orchestratore rinominato dev-professional (event dispatcher) con icona share-2 fanout; write node icona pencil al posto del prefisso testuale; targets icona send entrambe; GREEN ARROWS alignment diventa spec-pinned (arrow center vs target center <= 3px) — geometria mai più non testata.
+- WOW-A v7 COMPLETATO: pencil icon write node, subject *****, lane Entity events with diff evidences verbatim, zap amber dal codebase ICONS (estratto dinamicamente da dev-c.astro), event dispatcher + share-2 fanout icon, send icon su entrambi i target, arrow alignment spec-pinned <=3px misurato computato; 55/55 GREEN.
