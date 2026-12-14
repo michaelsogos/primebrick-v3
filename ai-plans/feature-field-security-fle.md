@@ -1950,3 +1950,57 @@ Decisione utente verbatim: «B perché è una entità "nascosta" del sistema e d
 4. **Ordering fresh-install** (derivato da ratifiche piece 11, mai fork): genesis auto-bootstrap al primo boot → migration firmate creano artifact prima del traffico dominio → write FLE fail-closed finché anchor ceremony non committata (K conferme umane) → da quel momento ogni write secured è cifrato end-to-end. Nessuna migration wave esiste: il sistema finale è born-state, il lancio include la feature completa.
 5. **Verification criteria vincolanti per il TOC**: (a) boot fresh-install di servizio owner crea `<schema>.crypto_keys` + ext tables prima di servire traffico, drift check verde; (b) enforcement-by-construction: nessuna route/meta/nav/MCP/RBAC esiste per gli artifact — la prova è strutturale (assenza dal registry per costruzione), mai un test di negazione scavalcabile; (c) write FLE rifiutato fail-closed prima dell'anchor committato; (d) census `@FieldSecured` ↔ colonne ext allineato perché stessa derivazione single-source. Rollback: non applicabile come data-migration (evaporato con l'errata no-production); lo schema launch è born-state.
 6. **SUPER TIC COMPLETO 13/13**: tutti i pieces ratificati, zero fork aperte. Il piano è trascrivibile. **Il TOC non parte automaticamente** — serve autorizzazione esplicita dell'utente, perché implementare significa scegliere milestone/spec/persistent proofs e toccare repo reali.
+
+---
+
+## Part K — TOC MILESTONE DECOMPOSITION (derivata 2026-12-15, autorizzazione TOC utente "procedi" 2026-12-15)
+
+**Decomposizione DERIVATA per dipendenze fisiche** — mai invention: ogni milestone produce un risultato end-user verificabile e dipende solo dalle precedenti. L'utente può ri-sequenziare; le dipendenze no. Doc receipts M1 in fondo alla sezione.
+
+| # | milestone | dipende da | risultato END-USER (la prova, mai il meccanismo) | repo |
+|---|---|---|---|---|
+| M1 | census + crypto primitives + physical artifacts | — | il dev dichiara `@FieldSecured` su una colonna fixture → il compare emette patch firmata che crea `<entity>_pii` + `<schema>.crypto_keys` e la base NON porta la colonna → applicata su PG reale, le tabelle esistono; seal/open roundtrip typed; enforcement cold+searchable = boot error | core, dal-pg, workspace spec |
+| M2 | KMS microservice: genesis + mesh + wrap/unwrap API + ceremony API | — (indipendente da M1, sequenziata dopo per focus) | boot fresh stack → il servizio KMS fa auto-genesis; wrap/unwrap rifiutati fail-closed ERRxxx/RFC7807 finché anchor non committata; cerimonia completata via API → wrap/unwrap rispondono; restart totale → mesh recovery | us-v3 (nuovo servizio), sdk |
+| M3 | write-path + prima adozione reale crm | M1+M2 | POST reale su entity secured → la riga base non contiene plaintext, ext porta `enc:v1`, crypto_keys porta wrapped DEK; audit delta porta ciphertext; bulk/clone rispettano la stessa fisica | dal-pg, us-v3/crm |
+| M4 | read-path + wire contract + RBAC `fieldsecurity.*` + FE shield-lock | M3 | utente permissioned legge plaintext; non-permissioned vede shield-lock (prop assente); ciphertext MAI sul wire in nessuna circostanza; BE rifiuta query su colonne non permesse con errore esplicito | dal-pg, be-v3, fe-v3 |
+| M5 | RAM query index | M4 | lista reale: search/filter/sort su colonna secured funziona come plaintext; memory census bounded | dal-pg, us-v3 |
+| M6 | hard-uniqueness v1 | M5 | write duplicato su colonna unique+secured → conflict error end-user; distinct passa; nessun plaintext fuori RAM | dal-pg |
+| M7 | oblio `customer.anonymize` + FE shield-x | M4+M5 | anonymize da UI reale → record reso ERASED ovunque (shield-x), dati fisicamente assenti inclusa storia audit illeggibile, `anonymized_at` stampato, audit ANONYMIZE CRITICAL | be/us, dal-pg, fe-v3 |
+| M8 | KMS ceremony FE UX + custody dashboard | M2 | admin completa la cerimonia genesis dal browser reale (dialog guidata, VL1 copy-forced, VL2 conferme, Shamir 2-of-3); dashboard custody mostra stato senza mai materiale | fe-v3 |
+| M9 | rotation sweep machinery | M2+M3 | cerimonia rotation → sweep state machine rotating→sweeping→retired; dati leggibili durante tutto il ciclo; retirement solo a sweep completo | kms service, dal-pg |
+| M10 | custody unification (parte_B wrapped-pull, config secrets converge, PART_A retired, s3 born-into) | M2 | inventory secret piattaforma unificato: nessun raw-v1 at-rest; pensionamento PART_A compile-time | sdk, be-v3, us-v3 |
+| M11 | docs user-guide KEK custody chain + env-policy + compliance lane | tutte | la promessa "backups stay ciphertext" è documentata onestamente nella user-guide; website compliance lane riprende | docs |
+
+**Derivazioni di sequenza marcate DERIVATO** (correggibili, mai fork): (a) M8 è sequenziata dopo M7 perché la cerimonia può essere guidata via API nelle milestone intermedie — la UX è end-user critical ma non blocca la data-path; (b) M10 dopo M9 come ordering conservativo, ma è candidata ad anticipo se la lane KMS vuole rehearsal su secret low-volume prima della rotation business; (c) ownership-edge decorator entra in M1 come dichiarazione census (piece 3) — i suoi consumer chain arrivano in M7; (d) ogni milestone chiude con spec GREEN + prova del 9 + ledger + commit/push — cadence per-repo rispettando le regole di ciascun repo.
+
+### M1 — scope dettagliato (transcription dei ratificati)
+
+1. `enc:v1` format in `@primebrick/core` come pure data env-neutral: types + parse/build/validate dell'envelope `enc:v1:<subject>:<base64url(iv‖ct‖tag)>` — MAI `node:crypto` in core (invariante hard `core/AGENTS.md:60-62`).
+2. `seal/open` in `@primebrick/dal-pg` via `node:crypto` sync AES-256-GCM — path unico zero adaptive (piece 6.5); subject incluso in GCM AAD come hardening zero-cost (piece 7.7 raccomandazione); typed errors integrity/format — evidence riusabile prototipo `sdk/src/crypto/field-crypto.ts` (M1 frozen pre-SUPER-TIC, mai copiabile verbatim: va portato, non importato).
+3. `@FieldSecured` decorator registration-side per colonna (piece 3.1) con tier `encrypted` default / `encrypted+hot` (piece 3.2, remap piece 6.3) + `unique` composable (piece 12.3); enforcement boot-error cold+searchable/filterable/sortable (piece 3.2).
+4. Ownership-edge decorator sulla colonna FK (piece 3.4 — nome = dettaglio implementation-time, derivazione candidata `@OwnershipEdge`).
+5. Derivazione automatica `anonymized_at` colonna base system-owned write-once per entity con `@FieldSecured` (piece 7.5 Q-mixin-B) — entra in entity-meta during collection, schema-diff la vede come colonna normale.
+6. Served MetaColumn porta fatto `secured`+tier derivato class-fact, mai authored (piece 3.5 — precedenti `datetime_iana_toggle`/`reason_capture` in core entity-meta).
+7. Schema-diff artifact derivation F13.1=B: snapshot entity-intent inietta `<entity>_pii` (wide 1-1, base esclude la colonna secured — canon `crm-customer-model-local-address.md:294-300` shape `<singular>_id` PK + colonne ciphertext affiancate) + `<schema>.crypto_keys` fixed-shape da `cryptoKeysDdl()` canonical come physical-artifact entries (marker dedicato, mai `entityClassName`); ext diffabile colonnare (evoluzione census → ALTER gratis); emitter fixed-shape audit-style per crypto_keys.
+8. Prova live: fixture registry → snapshot → diff → patch SQL → apply su dev PG fixture schema → information_schema verification; seal/open roundtrip typed per jsType; zero superficie dominio per gli artifact (verifica strutturale).
+
+### Doc receipts M1 (verificati in sessione 2026-12-15)
+
+| doc:line | fatto | conseguenza M1 |
+|---|---|---|
+| `primebrick-v3-sdk/src/crypto/field-crypto.ts:1-80` | prototipo seal/open con formato esatto ratificato, idiomi AES-256-GCM fabric (iv 12B random, tag 16B, base64url), typed errors | evidence riusabile — va PORTATO in dal-pg/core split (formato core, ops dal), mai importato dal sdk |
+| `primebrick-v3-sdk/src/crypto/crypto-keys.ts:38-49` | `cryptoKeysDdl(schema)` canonical artifact shape frozen | la shape non si inventa — il diff engine la adotta verbatim |
+| `primebrick-v3-sdk/src/crypto/field-crypto-service.ts:1-120` | session operation-scoped, race winner/loser ON CONFLICT, destroy semantics | evidence per M3 write-path — non in scope M1 ma conferma che il prototipo anticipa il contratto ratificato |
+| `primebrick-dal-v3/src/meta/entity-decorators.ts:214,403,553-1118` | `ColumnRegistration` registration-side + `touchColumn` + merge parent-first subclass-wins; nessun FieldSecured esistente | `@FieldSecured` segue il machinery enrichment esistente — zero invention |
+| `primebrick-dal-v3/src/schema-diff/build-entity-snapshot.ts:90-149` + `emit-sql-patch.ts:186-215` | snapshot builder + emitter audit-table derivation | punti di innesto esatti per la derivazione artifact F13.1=B |
+| `primebrick-v3-core/src/entity-meta.ts:495,931,941` | MetaColumn served shape + precedenti class-fact derivati (`datetime_iana_toggle`, `reason_capture`) | il fatto `secured`+tier si deriva nello stesso punto |
+| `primebrick-workspace/scripts/object-storage-contract.test.mjs:1-55` | pattern spec persistente cross-repo: node:test + artifact verification + live PG | la spec end-user M1 segue il pattern provato |
+| `primebrick-workspace/ai-plans/crm-customer-model-local-address.md:294-300` | canon ext shape: `<entity>_pii` 1-1 con `<singular>_id` PK + colonne ciphertext affiancate | forma ext ratificata — EAV morta, mai riproporla |
+
+### Spec RED M1 — file persistenti (scritti prima di qualunque implementazione)
+
+1. `primebrick-v3-core/src/field-ciphertext.test.ts` — formato pure-data: parse/build/validate roundtrip, rejection malformed, subject grammar, env-neutrality (nessun import node:crypto nel modulo).
+2. `primebrick-dal-v3/src/crypto/field-seal.test.ts` — seal/open roundtrip typed, tamper→integrity violation, wrong-key→violation, AAD subject binding, sync `node:crypto`, `null` mai sealed.
+3. `primebrick-dal-v3/src/meta/__tests__/field-secured-meta.test.ts` — decorator registration, tier default cold, boot-error cold+searchable, unique composable, `anonymized_at` auto-derivata, served meta facts, ownership-edge registration.
+4. `primebrick-dal-v3/src/schema-diff/__tests__/fle-artifacts.test.ts` — fixture entity secured → snapshot: base esclude colonna, `<entity>_pii` artifact presente wide 1-1, `crypto_keys` artifact per-schema, marker physical-artifact mai entityClassName; evoluzione census → ALTER diffabile.
+5. `primebrick-workspace/scripts/fle-m1-live-pg.test.mjs` — end-user live proof: patch SQL emessa applicata su dev PG fixture schema → information_schema verifica artifacts + roundtrip ciphertext reale conservato/aperto + zero domain surface.
