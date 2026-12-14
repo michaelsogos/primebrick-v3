@@ -2004,3 +2004,25 @@ Decisione utente verbatim: «B perché è una entità "nascosta" del sistema e d
 3. `primebrick-dal-v3/src/meta/__tests__/field-secured-meta.test.ts` — decorator registration, tier default cold, boot-error cold+searchable, unique composable, `anonymized_at` auto-derivata, served meta facts, ownership-edge registration.
 4. `primebrick-dal-v3/src/schema-diff/__tests__/fle-artifacts.test.ts` — fixture entity secured → snapshot: base esclude colonna, `<entity>_pii` artifact presente wide 1-1, `crypto_keys` artifact per-schema, marker physical-artifact mai entityClassName; evoluzione census → ALTER diffabile.
 5. `primebrick-workspace/scripts/fle-m1-live-pg.test.mjs` — end-user live proof: patch SQL emessa applicata su dev PG fixture schema → information_schema verifica artifacts + roundtrip ciphertext reale conservato/aperto + zero domain surface.
+
+
+### M1 — RECEIPTS spec RED persistenti (turno eseguito)
+
+Spec RED scritte e verificate fallire **per il motivo corretto** (modulo/export mancante, mai errore di sintassi) — zero implementazione presente:
+
+| spec | file | cosa inchioda |
+|---|---|---|
+| core envelope `enc:v1` | `primebrick-v3-core/src/field-ciphertext.test.ts` | formato congelato parse/build/guard, anatomia segmenti, charset base64url payload, subject colon-free, modulo pure-data env-neutral (piece 7.7 + 6.5) — RED: `Cannot find module './field-ciphertext.js'` |
+| dal seal/open | `primebrick-dal-v3/test/field-seal.test.ts` | AES-256-GCM node:crypto sync single-path, iv 12B random per seal, layout iv‖ct‖tag, AAD subject-binding, roundtrip unicode/empty-string, wrong-key/tampering → `FieldIntegrityViolationError` mai plaintext sbagliato (piece 6.5/7.7) — RED: `Cannot find module '../src/crypto/field-seal.js'` |
+| dal `@FieldSecured` meta | `primebrick-dal-v3/test/field-secured-meta.test.ts` | registrazione decorator tier cold default / `encrypted+hot` / `unique` composable; `@OwnershipEdge` su colonna FK; `anonymized_at` auto-derivato write-once system-owned (piece 7.5); enforcement query-flag: cold → forced OFF per derivazione, authored `searchable:true` su cold → boot error, hot conserva query power; served meta fatto `secured`+`secured_tier` derivato mai authored (piece 3.2/3.5) — RED: `@FieldSecured` non esportato da index |
+| dal schema-diff artifacts | `primebrick-dal-v3/test/fle-artifacts-schema-diff.test.ts` | base MAI colonne protette (piece 12.1); ext `<entity>_pii` wide 1-1 link PK `entity_uuid` + una colonna ciphertext per campo secured stesso nome; marker artifact dedicato `fle_ext`/`fle_crypto_keys`, mai `entityClassName`; `crypto_keys` fixed-shape canonico `subject_id/wrapped_dek/created_at/destroyed_at` una per schema; patch SQL crea base+ext+keys; evoluzione census = diff colonnare ordinario (piece 13 F13.1=B) — RED: artifacts assenti dallo snapshot |
+| workspace live end-user | `primebrick-workspace/scripts/fle-m1-live-pg.test.mjs` | prova del 9 su dev PG reale (container primebrick-postgres-18): patch emessa dalla machinery reale applicata su schema fixture usa-e-getta; information_schema prova fisica ext+keys; base senza colonna protetta con `anonymized_at`; shape crypto_keys canonica — RED: helper emissione inesistente |
+
+Decisioni di implementazione registrate nella spec (marcate DERIVATO, correggibili, mai fork):
+
+- colonna link ext = `entity_uuid` uuid PK — uniformità + precedente audit (`{table}_audit.entity_uuid`, `emit-sql-patch.ts:214`); il canon `<singular>_id` precede il mandato uuid-identità-totale di piece 4 Q4.1.
+- marker artifact: proprietà `artifact: "fle_ext" | "fle_crypto_keys"` sul table-meta snapshot, `entityClassName` assente.
+- served meta fact: `secured?: boolean` + `secured_tier?: "encrypted" | "encrypted+hot"` snake_case additivi sul MetaColumn core (contract-first versioning: additivo, mai breaking).
+- enforcement query-flag cold: derivazione force-OFF nel machinery `withColumnConstraints` (precedente colonna virtuale esistente); boot error solo su contraddizione authored esplicita — altrimenti il default-ON dei flag renderebbe impossibile qualunque colonna cold.
+
+Prossimo atto: implementazione M1 (core module → dal crypto/decorator/enforcement/derivation) → spec GREEN in sessione → live proof end-user su dev PG → ledger/commit/push per-repo.
