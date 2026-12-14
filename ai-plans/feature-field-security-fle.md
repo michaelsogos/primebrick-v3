@@ -2246,3 +2246,31 @@ Lezioni ledgered per il prossimo turno:
 4. fixture capture: ordine di inserimento = ordine share (1-based), mai regex sul formato share
 
 M2 COMPLETATA end-to-end. Residuo aperto per M3+: write-path interception repository-level; emailsender template kms_ceremony_share reale (M8); nav/permissions definitive MFA-stepup (M8).
+
+### M3 — scope dettagliato + doc receipts (turno analisi 2026-12-15, pre-implementazione)
+
+**End-user result pinnato (Part K)**: POST reale su entity secured → la riga base non contiene plaintext, ext porta `enc:v1`, crypto_keys porta wrapped DEK; audit delta porta ciphertext; bulk/clone rispettano la stessa fisica. Repo: dal-pg, us-v3/crm.
+
+#### Doc receipts M3 (verificati in sessione, doc:line)
+
+| doc:line | fatto | conseguenza M3 |
+|---|---|---|
+| piano piece 4 RATIFIED :999-1020 + EMENDA :1001 | innesto dopo persistence-meta+normalizzazione PRIMA di colsSql/params; uuid v7 identità totale (create auto-genera, update richiede uuid se tocca secured); intercettazione repository-level mai EntityService; tx interna pool-bound (precedente withSeqTx); ext wide 1-1; clone intercettatore dedicato re-seal; undefined=untouched null=clear-value zero chiave; audit/events mai plaintext per costruzione | il write-path si scrive ESATTAMENTE così — mai re-progettare |
+| piano piece 2 FORK C RATIFICATO :939-958 | chiave per-record pura subject=uuid riga, nascita lazy al primo write pii; riparenting non-problema; clone re-seal sotto chiave nuova | il custody port è get-or-create per subject — niente FK chaining al write-time |
+| `primebrick-dal-v3/src/crypto/field-seal.ts:1-80` | `sealFieldValue(dek,subject,plaintext)`/`openFieldValue(dek,value)` sync AES-256-GCM, AAD subject-binding, FieldIntegrityViolationError mai wrong-plaintext | primitive GIÀ GREEN — si consumano, mai riscrivere |
+| `primebrick-v3-core/src/field-ciphertext.ts` | formato `enc:v1:<subject>:<b64url(iv‖ct‖tag)>` pure data env-neutral | il grammar non si ridefinisce |
+| `primebrick-v3-sdk/src/crypto/crypto-keys.ts:34-70` | shape canonica `<schema>.crypto_keys`: subject_id text PK, wrapped_dek text NULL, created_at, destroyed_at — PgCryptoKeyStore prototipo con findBySubject | evidence da PORTARE nel wiring consumer (vincolo 5: mai importare il prototipo come dipendenza dal dal; crm può ma la forma giusta è un modulo sdk kms nuovo portato); wrapped_dek usa formato mesh M2 `wrapped:v1:<gen>:` |
+| `primebrick-dal-v3/src/meta/entity-decorators.ts` FieldSecured :1044-1047 | `@FieldSecured({tier,unique})` registration-side; la colonna vive fisicamente in `<table>_pii` MAI nella base; tier encrypted+hot = mirrored in RAM query index (M5) — NESSUNA hot table fisica post-emenda piece 6 | M3 scrive solo ext ciphertext; il feeding del RAM index è scope M5, mai anticiparlo |
+| piano piece 7 RATIFIED :1225+ | audit porta ciphertext → shredding uccide tutta la storia simultaneamente; version history FATTO-del-cambio mai valori | il delta audit dei campi secured porta la rappresentazione ciphertext — verificare il seam audit nel write-path |
+| piano piece 6 RATIFIED + emenda | tmpfs ritirato; crypto app-side prima dei parametri SQL — plaintext mai transita staging PG | bulk = seal per-riga prima della TEMP TABLE, niente SET LOCAL |
+| `primebrick-workspace/ai-plans/crm-customer-model-local-address.md:294-300` | canon prima adozione: `customers_pii` = email+tax_code ciphertext — tier hot (ricerca fragment VAT/email serve) | prima adozione reale = `@FieldSecured({tier:"encrypted+hot"})` su customers.email+tax_code |
+| piano vincolo 5 / piece 4 evidenza Q4.3 | key custody = port INIETTATO nel DAL/bootstrap — dal è leaf, non importa sdk | il port vive in dal-pg come interfaccia; l'implementazione nel consumer crm via sdk |
+
+#### Derivazioni M3 (correggibili, mai fork)
+
+1. **Custody port shape**: `resolveDek(schema, subject, executor) → Promise<Buffer>` get-or-create — la stessa operazione serve sia create sia update (update re-seals con la chiave ESISTENTE della riga: get-or-create la restituisce; creazione su primo touch di riga pre-esistente è legittima). L'executor tx-scoped garantisce chiave+riga+ext in UNA tx — mai chiave orfana di write fallita, mai riga senza chiave.
+2. **Implementazione consumer** (crm bootstrap): port implementato via sdk — modulo NUOVO `sdk/src/kms/dek-custody.ts` portato dalla shape prototipo: findBySubject su `<schema>.crypto_keys` → unwrap con InternalKmsProvider(mesh) ; assente → randomBytes(32) → wrap mesh root → INSERT stessa tx → return DEK. Boot crm: RedisMeshRootStore adotta il rendezvous (genesis già avvenuta per KMS service — custody attiva dev da prova M2). Fail-closed ereditato: mesh unsealed → unwrap throw → write rifiutato.
+3. **Subject in ciphertext vs colonna**: `enc:v1:<subject>:` subject = row uuid — leakage zero (uuid già noto), verifica integrità gratis.
+4. **Migration dati esistenti**: verifica empirica pre-patch se `crm.customers` porta righe con email/tax_code plaintext — se sì serve adoption sweep (seal+move app-side, mai SQL che non può cifrare); se vuota/fixture la patch strutturale basta. Da verificare a implementazione.
+5. **Audit seam**: il write-path base-split rende la base RETURNING pulita per costruzione; il delta dei campi secured deve entrare come ciphertext — seam esatto da leggere in repository audit hooks a implementazione.
+6. **Spec RED end-user**: `primebrick-workspace/scripts/fle-m3-writepath-live.test.mjs` — pattern M2 (ephemeral admin actor via BE proxy, spawn servizio reale, asserzioni attacker-view dirette su PG). Precondition onesta: mesh+anchor dev già sealed da prova M2.
