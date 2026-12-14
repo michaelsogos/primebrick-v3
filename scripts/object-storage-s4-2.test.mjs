@@ -131,6 +131,13 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
     assert.match(navSrc, new RegExp(leaf), `nav declaration must carry the ${leaf} leaf`);
   }
   assert.doesNotMatch(navSrc, /alert_recipient/i, 'nav must never carry the superseded alert_recipients leaf');
+  // host-rendered forms contract (doc entity-metadata.mdx: forms auto-generate
+  // from entity metas; page-resolver mounts entity_form iff the route declares
+  // page_props.form) — create/detail routes without it are unmountable drift
+  const createDetailCount = (navSrc.match(/kind:\s*"create"|kind:\s*"detail"/g) ?? []).length;
+  const pagePropsCount = (navSrc.match(/page_props:\s*\{\s*form:/g) ?? []).length;
+  assert.ok(createDetailCount > 0, 'nav must declare create/detail routes');
+  assert.equal(pagePropsCount, createDetailCount, `every create/detail route must carry page_props.form — the host auto-generates EntityFormPage from meta+placement (found ${pagePropsCount} page_props over ${createDetailCount} create/detail routes)`);
 
   // ── static gate 5: forward-only migration patches ────────────────────────
   const patchFiles = readdirSync(`${US}/storage/db-meta/patches`).filter((f) => f.endsWith('.sql'));
