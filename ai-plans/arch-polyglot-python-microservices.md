@@ -3035,3 +3035,28 @@ Prossima slice: **W20b** — boot wiring: create_microservice python pre-wires i
 6. prova del 9: boot del servizio python sul dev-stack — output colorato leggibile nel terminale come un servizio TS
 
 **Vincoli**: nessuna modifica al formato (contratto W20a frozen); wiring solo. Divergenze documentate solo se necessarie, mai assunte.
+
+## 13.47 — W20b CHIUSA: boot wiring logger (2026-12-15)
+
+### Evidenza closeout — tutti e 6 i punti RED verdi
+
+1. ✅ boot sequence reale misurata: `Starting bootfixture microservice...` (info) → `Module configuration loaded — 4 keys found` (done) → `Auth settings resolved` (done) → `Global configuration received from BE` (done) → `Listening on http://127.0.0.1:39877` (done) — tutte `[core]`-tagged, livelli/colori esatti
+2. ✅ identità `[primebrick-bootfixture#1.0.0]` auto-derivata dal package artifact (pyproject.toml-first, package.json fallback, walking-up da argv[0]) — mai cablata, mai flippata; dottrina detectPackageIdentity mirrorata
+3. ✅ zero `print(` residui in src — 12 sostituiti in 6 file; 5 exemptions file-level no-print rimossi; chain GREEN (standards+types+unittest) senza di essi — **debito radice W19 chiuso**
+4. ✅ level filtering misurato: debug nascosto a level=info, info+done nascosti a level=warn
+5. ✅ boot-orchestration oracle python 5/5 verde post-wiring — i log non rompono il contratto (marker-based outcome parsing tollerante)
+6. ✅ prova del 9: boot reale contro broker fixture — output colorato nel terminale indistinguibile da un servizio TS; retry register come warn yellow nel degraded-path senza BE
+
+### Note implementative ledgered
+
+- `db_banner` opzione aggiunta a create_microservice (mirror TS dbBanner): probe versione PG con password-strip, warn non-fatal su failure — il brick la wiretà col dal reale
+- config/auth load failure: log error+core stile TS poi propagazione naturale invariata (wiring-only, nessuna divergenza comportamentale introdotta)
+- vault warn testo exact TS: "fabric message-key material not readable yet — reactive self-heal will retry on first traffic"
+
+### Merge
+
+sdk-py develop `ba1a9b3` — branch feature/logger-boot-wiring chiuso e cancellato, audit verde. Nessun altro repo toccato (slice wiring-only in sdk-py).
+
+### Prossima slice
+
+**W20c** — dev-stack python watch-and-restart tooling + docs dev-server python. Poi **W20d** boilerplate clone-source → pilota P1 `py-brick-test`.
