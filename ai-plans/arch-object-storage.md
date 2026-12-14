@@ -334,14 +334,16 @@ Vault lane NON avviata in parallelo per ora — resta seeded e pronta (`arch-vau
 
 **User correction binding (verbatim-driven)**: il primo tentativo deve SEMPRE essere usare la arch; se deleted_at è troppo BOOL per l esigenza, la arch ha già la risposta — reason capture associabile a qualsiasi campo, tutto ARCH-handled: non INATTIVO e basta ma INATTIVO/SOSPESO/ELIMINATO/REVOCATO grazie al reason machinery. La semantica api_keys (is_active bool, no soft-delete) NON è il modello da copiare — è il predecessore legacy pre-machinery.
 
-**Evidence machinery (doc:line)**:  — reason-capture column bound a un watched transition field QUALUNQUE (): companion dict entities (vocabulary  di label_key tradotte + graph table destination→verdict), write-path enforcement con verdicts none/fixed/ask, wire contract  nella write envelope, purge immune per costruzione. Precedente production:  — customer ha  business field (CustomerStatus union) +  — composition completa EntityBase/Auditable/Clonable/Deletable.
+**Evidence machinery (doc:line)**: `@ReasonOf(field)` — reason-capture column bound a un watched transition field QUALUNQUE (`primebrick-dal-v3/docs/dev-guide/entities.mdx:329-373`): companion dict entities (vocabulary `{table}_{field}_reasons` di label_key tradotte + graph table destination→verdict), write-path enforcement con verdicts none/fixed/ask, wire contract `reasons[<field>]=label_key` nella write envelope, purge immune per costruzione. Precedente production: `primebrick-us-v3/crm/src/domain/entities/customer_entity.ts:79-111` — customer ha `status` business field (CustomerStatus union) + `@ReasonOf("deleted_at") deleted_at_reason` — composition completa EntityBase/Auditable/Clonable/Deletable.
 
 **Design s3_credentials RATIFICATO — composition piena, zero esclusioni**:
-1.  — row lifecycle standard, NESSUNA esclusione api_keys-style ereditata.
-2.  business lifecycle field — vocabolario chiuso:  /  (temporaneo, reversibile) /  (terminale — compromise/rotation/offboarding, nessuna transizione in uscita). Expired MAI stored: derivato da ×tempo, mai write derivata.
-3.  +  — per-destination why-vocabulary ARCH-handled: suspension ← precaution/abuse-suspected/owner-request; revocation ← compromised/rotated/unused/offboarded.
-4.  +  — row-end governance standard come customer.
-5. **Verification point spec-time (onesto)**: il doc wire enforcement canonicalmente su delete/restore/deleteMany/restoreMany; il binding su campo business () è supportato per design ma il path enforcement su transizioni update-driven va verificato nell implementazione dal in sede di spec — se serve si estende DENTRO la libreria, mai workaround consumer.
+1. `Deletable(Auditable(EntityBase))` — row lifecycle standard, NESSUNA esclusione api_keys-style ereditata.
+2. `status` business lifecycle field — vocabolario chiuso: `active` / `suspended` (temporaneo, reversibile) / `revoked` (terminale — compromise/rotation/offboarding, nessuna transizione in uscita). Expired MAI stored: derivato da `expires_at`×tempo, mai write derivata.
+3. `@ReasonOf("status")` + `status_reason` — per-destination why-vocabulary ARCH-handled: suspension ← precaution/abuse-suspected/owner-request; revocation ← compromised/rotated/unused/offboarded.
+4. `@ReasonOf("deleted_at")` + `deleted_at_reason` — row-end governance standard come customer.
+5. **Verification point spec-time (onesto)**: il doc wire enforcement canonicalmente su delete/restore/deleteMany/restoreMany; il binding su campo business (`status`) è supportato per design ma il path enforcement su transizioni update-driven va verificato nell implementazione dal in sede di spec — se serve si estende DENTRO la libreria, mai workaround consumer.
+
+**Incidente ledgering onesto (2026-12-14)**: la prima scrittura di questa sezione ha perso tutti i token in backtick per interpolazione bash del heredoc — commit corrotto pushato e immediatamente riparato con edit diretto in quello successivo. Lezione: mai inline-code backtick dentro python-in-double-quotes in bash; per ledger ricchi usare edit tool o file temporaneo.
 
 ### 2026-12-14 — P5 analisi APERTA: census macchina accesso esistente (evidence file:line, mai memoria) — STORICO, chiusa in round 3 sopra
 
