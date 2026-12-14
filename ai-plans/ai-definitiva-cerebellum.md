@@ -2476,3 +2476,34 @@ rigenerazione GPU.
 - verifica node: 8/8 fixture cases verdi + artifact reale batch-3 post-strip = JSON valido con action valida.
 - **BLOCKER esterno**: BE dev server non boota — `predev` gate `check:types && check:standards` fallisce con 45 violazioni in test oauth della lane parallela utente (NON lane cerebellum). Marathon ferma fino a ripristino BE; batch 3/4/5/6 da rilanciare (3 = solo resume re-evaluation, 4/5/6 mai misurati).
 - spec GREEN playwright + restart chain pendenti sulla stessa condizione.
+
+### Part AA — chiusura completa: batch-3 GREEN + protocollo intero (2026-12-15)
+
+**Sequenza eseguita in sessione**: BE ripristinato dalla lane utente (health 200, tutti i check verdi) → spec batch-3 in resume mode → repair escaping newline nei fixture (bug della patch python, catturato proprio dal gate "spec eseguita in sessione" — commit da7d88b2) → **spec GREEN exit=0 in 5.6 min, zero rigenerazione GPU** (120/120 artifact preservati, `QUALITY RESUME ... skipping regeneration` ×2 righe) → prova del 9 tabella operatore ispezionata.
+
+#### batch-3 v4 GREEN — gemma-4-e4b (re-evaluation post-fix `<eos>`)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| gemma-4-e4b-nothink | C | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 26.1 |
+| gemma-4-e4b-nothink | N | **2/6** | 6/6 | 6/6 | 6/6 | **20/24** | 19.7 |
+| gemma-4-e4b-nothink | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 25.6 |
+| gemma-4-e4b-think | N | 5/6 | 6/6 | 6/6 | 6/6 | **23/24** | 20.5 |
+| gemma-4-e4b-think | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 20.8 |
+
+records: 120, incomplete cells: 0. Artifact `quality-final-v4b3.png`.
+
+**Fatto scientifico maggiore del marathon finora** — il constraint arm C è
+**perfetto (24/24) sulla famiglia EOS-trap**: la busta strict doma anche gemma.
+E il collasso del dialetto nativo senza thinking su Q1 si replica sulla terza
+famiglia (qwen3-orig 0/6, gemma 2/6 — `no_tool_call` in entrambe) mentre raw
+universale resta 24/24. La tesi centrale (contratto universale + constraint ≥
+dialetto nativo) ora ha evidenza cross-family consistente.
+
+#### nota di processo (onestà metodologica)
+
+Il primo commit del fix (`a227ee2f`) conteneva la spec rotta da escape-conversion
+python — la validazione node di `strip()` non copriva la sintassi del file spec.
+Il gate "spec GREEN eseguita in questa sessione" ha catturato il difetto al primo
+run reale. La regola si è ripagata: mai validare solo la semantica, il file è il
+contratto.
