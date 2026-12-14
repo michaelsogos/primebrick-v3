@@ -2316,3 +2316,21 @@ Fatti per il prossimo TIC: restano **traffic** (rate-limit chain, auth-public-on
 **Lezione processo**: i pin incrociati hanno intercettato due replace silenziosi precedenti (liste ts-green m3 mai aggiornate in W14/W15a per un `if` guard instead of assert) — enforcement reale, fix alla radice con assert obbligatori.
 
 **Stato programma**: 21 superfici `+/+`. Resta solo **entity-router** — il capstone (1000 linee TS: CRUD+meta+audit+paginazione) — poi boot composition e il pilota WP3.
+## §13.31 — W16 design: entity-router capstone — split onesto derivato dalla struttura
+
+### TIC receipts (doc:line — 2026-12-15)
+
+- `primebrick-v3-sdk/src/http/entity-router.ts` (1001 linee) — inventario azioni: meta, list, export, create, duplicate, bulkDelete/Restore/Update, audit-actors, check-exists, get, update, purge, delete, restore, custom ops.
+- **Derivazione split (strutturale, non comoda)**: il ciclo di vita CRUD singolo-entità è inseparabile — meta assembly + list (bracket query DSL) + get + create/update (envelope) + delete/restore/purge (version guards + reasons) condividono `opPermissions`/`deriveActions`/`requireVersion`/`parseReasons` e la semantica dell'envelope. Le extended ops (bulk×3, duplicate, custom ops, export streaming, audit-actors, check-exists) sono additive e indipendenti — W16b. **W16a = entity CRUD core**, ancora più grande di traffic ma coerente.
+- `parseBracketQuery` (:264-291) — DSL contract: `k=v` scalare, ripetuto → array; `a[b][c]=v` nested walk, numeri/empty → array containers, leaf empty push. Exported pure.
+- `requireVersion` (:353-365) — 400 `VERSION_REQUIRED` esatto `"Query param 'version' (int) is required for this write"`; int >= 0.
+- `parseReasons` (:373-391) — `reasons[deleted_at]=label_key` bracket; empty value → 400 `REASON_MALFORMED`; undefined se assenti.
+- `requireUuidParam` (:394) — regex UUID esatta, 400 al fallimento.
+- `opPermissions` (:515-529) — declared false → route assente; duplicate derivata da clonable + default `<entity>.duplicate.bulk`; bulk eredita dal parent (`BULK_PARENT`); undefined → route mai registrata.
+- Envelope contract (:757-779) — body deve essere `{ entity }`, esatto `"Body must be the { entity } envelope"`; validator meta-derived come DEFAULT, hand schema vince shape ma MAI bypassa le derived rules (composizione).
+- Construction fail-fast: export senza meta, actions_overrides/custom op chrome invalido, duplicate su servizio non-clonable — messaggi esatti `entity-router[<name>]: …`.
+- Service port injected (`EntityServiceLike` :69) — list/get/create/update/delete/restore/purge/meta fixture-in-memory, echo-observability come nelle seam precedenti.
+
+### Design W16a — entity-crud-core surface (22ª), ~14 casi
+
+Router entity REALE montato nel makeRpcRouter REALE su server reale; service in-memory dichiara echo-behavior; meta fixture minimale-ma-reale. Casi: list+bracket echo, get, create/update envelope echo, delete versioned+reasons echo, meta assembly shape, version-required 400, reason-malformed 400, envelope-required 400, uuid-invalid 400, bracket nested/array shapes, permission-derivation route-assenza, construction×2.
