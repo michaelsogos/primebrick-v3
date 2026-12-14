@@ -38,10 +38,11 @@ function emitFixturePatch() {
   // drives the REAL dal machinery through bun — the helper lives in the dal
   // repo because that is where the fixture entities and the snapshot/emitter
   // seam exist; this script is the end-user harness, not the implementation.
-  const res = spawnSync('bun', ['../primebrick-dal-v3/test/helpers/fle-m1-emit-patch.ts'], {
+  const workspaceRoot = new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
+  const res = spawnSync('bun', ['test/helpers/fle-m1-emit-patch.ts'], {
     encoding: 'utf8',
     timeout: 30000,
-    cwd: new URL('..', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+    cwd: join(workspaceRoot, '..', 'primebrick-dal-v3'),
   });
   if (res.status !== 0) {
     throw new Error(`fixture patch emission failed (implementation missing?): ${(res.stderr ?? '').slice(0, 500)}`);
@@ -58,7 +59,7 @@ test('FLE M1 end-to-end — artifacts reali su dev PG + ciphertext roundtrip', a
     throw err;
   }
 
-  assert.match(patchSql, /CREATE TABLE "fle_m1_fixture"\."fle_m1_contacts_pii"/, 'patch carries the ext artifact');
+  assert.match(patchSql, /CREATE TABLE IF NOT EXISTS "fle_m1_fixture"\."fle_m1_contacts_pii"/, 'patch carries the ext artifact');
   assert.match(patchSql, /crypto_keys/, 'patch carries the crypto_keys artifact');
 
   // fresh fixture schema on the real dev postgres

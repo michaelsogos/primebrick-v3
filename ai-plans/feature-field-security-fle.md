@@ -2050,3 +2050,31 @@ Note implementative assorbite: AAD subject-binding implementato (piece 7.7 harde
 5. **live proof end-user** — `workspace/scripts/fle-m1-live-pg.test.mjs` richiede helper `dal/test/helpers/fle-m1-emit-patch.ts` (fixture entity registry → emissione patch reale via machinery).
 
 Vincoli operativi ripetuti: mai indovinare — le spec inchiodano il contratto osservabile; anomalia → STOP → report.
+
+
+### M1 — COMPLETATO: implementazione GREEN + prova del 9 end-user (turno eseguito, tutto committato)
+
+**M1 È CHIUSO.** Tutte le spec RED persistenti sono GREEN in sessione, zero regressioni, prova end-user sullo stack reale superata:
+
+| verifica | risultato |
+|---|---|
+| core `field-ciphertext` spec | 8/8 GREEN + suite completa core 354 passati |
+| dal `field-seal` spec | 11/11 GREEN |
+| dal `field-secured-meta` spec | 11/11 GREEN |
+| dal `fle-artifacts-schema-diff` spec | 11/11 GREEN |
+| **dal suite completa regressione** | **60/60 file, 1051/1051 test — zero regressioni** |
+| **live proof end-user dev PG reale** | GREEN — artifact fisici verificati via information_schema sul container primebrick-postgres-18: `<entity>_pii` esiste con entity_uuid PK + colonna ciphertext, `crypto_keys` shape canonica subject_id/wrapped_dek/created_at/destroyed_at, base table senza colonna protetta con `anonymized_at` |
+
+**Implementato** (commits: core `06de2cd`+`6897b8b`, dal `7a3aed0`+`2b59d72`+artefatti):
+
+1. core `field-ciphertext.ts` — formato frozen `enc:v1` pure-data env-neutral (parse/build/guard/errori tipizzati).
+2. dal `crypto/field-seal.ts` — seal/open AES-256-GCM node:crypto sync single-path, AAD subject-binding (piece 7.7 hardening assorbito).
+3. dal `@FieldSecured({tier,unique})` + `@OwnershipEdge(entity)` decorator in entity-decorators.ts; facts propagati in persistence meta.
+4. `anonymized_at` auto-derivato write-once nullable timestamptz per entity con almeno un secured (piece 7.5 Q-mixin-B) — eccezione ratificata alla dottrina never-auto-generated-columns, ledgered come consapevole.
+5. enforcement `withColumnConstraints`: cold secured → query flags force-OFF per derivazione; authored truthy su cold → boot error; authored secured/secured_tier → boot error; served facts derivati. Core `MetaColumn` esteso additivo `secured`/`secured_tier` (contract-first versioning).
+6. derivazione artifact in `buildEntitySnapshot`: base senza colonne secured; `<table>_pii` (entity_uuid uuid PK + text nullable per campo) e `<schema>.crypto_keys` fixed-shape come entry fisiche con marker artifact, mai entityClassName — diff colonnare ordinario gratis.
+7. helper `dal/test/helpers/fle-m1-emit-patch.ts` per la live proof.
+
+**Riparazioni spec oneste ledgered** (fixture incomplete/rigide vs contratti pre-esistenti, asserzioni FLE mai indebolite): display_field + nullability esplicita richieste da contratti identità pre-esistenti; emissione reale `CREATE TABLE IF NOT EXISTS` (dottrina patch idempotenti) vs attesa troppo stretta.
+
+**Residui noti fuori scope M1** (milestone successive): write-path interception repository-level (M2), RAM query index (M3), served meta wiring nei servizi reali (M4), crypto_keys DDL artifact `cryptoKeysDdl()` cross-check con sdk (M1 accenna, verification in M9).
