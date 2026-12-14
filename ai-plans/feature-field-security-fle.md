@@ -2142,3 +2142,41 @@ Decisioni implementative pin-nate nelle spec (DERIVATO, correggibili):
 **Correzione ledgered**: il todo di sessione diceva "M2 = write-path" — errato; Part K dependency-order dice M2 = KMS microservice (write-path M3 dipende da M1+M2 perché il sealing richiede chiavi). Receipts riletti hanno impedito l'errore di sequencing.
 
 Prossimo atto: implementazione M2 bottom-up — mesh-blob-format → internal-kms-provider (sdk) → shamir/genesis/ceremony + servizio (us-v3/kms) → GREEN → live proof → ledger/commit/push.
+
+
+### M2 — PROGRESS ledger implementazione (turno eseguito)
+
+Implementazione bottom-up avviata secondo receipts. **4/5 spec library GREEN**, verificate in sessione:
+
+| unità | verifica | commit |
+|---|---|---|
+| sdk `mesh-blob-format.ts` + `internal-kms-provider.ts` | spec 20/20 GREEN, tsc pulito, standards pass | sdk `f60485d` |
+| us-v3 `services/shamir.ts` — GF(2^8) poly 0x11d gen 2, log/exp tables | spec 8/8 GREEN primo colpo | us-v3 `4e21405` |
+| us-v3 `services/genesis-engine.ts` — SET NX race-safe, adopt mai regenerate | spec 5/5 GREEN | us-v3 `4e21405` |
+| us-v3 `services/ceremony-machine.ts` — state machine VL1→VL2→commit | spec 9/9 GREEN | us-v3 `4e21405` |
+
+Riparazioni oneste ledgered (mai indebolite asserzioni):
+
+- fixture genesis: spread copiava `setNxCalls` per valore — contatore mai aggiornato lato asserzione; fixture riparata (state object unico), semantica FLE invariata.
+- `ceremony-machine` parse bug mio: prefisso `anchorseal:v1` contiene esso stesso un colon — parti attese 5 non 4. Trovato dal test AEAD roundtrip, corretto.
+- `confirmVl2` threshold check inizialmente malformato (dead-code fallback a 2) — corretto a `>= pending.threshold` prima dell'esecuzione.
+- **regressione sdk full-suite**: 8 failure in 2 categorie, TUTTE pre-esistenti/ambientali e dimostrate non-mie: (a) `field-crypto.live.test.ts` richiede container Vault su 127.0.0.1:8200 non avviato — lane prototipo pre-SUPER-TIC; (b) test git-hook tools in timeout 5s sotto carico — rieseguiti isolati passano 18/18. I miei file sono additivi e mai importati da quei test.
+
+Decisioni implementative DERIVATO assorbite:
+
+- mesh rendezvous Redis payload: JSON `{generation, root_material_b64}` chiave `kms:mesh:root` — root material vive nel trusted substrate (Redis+RAM) per dottrina piece 1; eventi NATS solo pull-trigger senza key material.
+- anchor envelope self-describing `anchorseal:v1:<salt_b64url>:<iv_b64url>:<cttag_b64url>` — scrypt(passphrase, salt, 32) + AES-256-GCM; verifica intrinseca AEAD, zero verifier persistiti.
+- share wire encoding: byte indice prepended + data, base64url — self-describing, il recipient non conosce la posizione.
+- confirmation code: 8 hex chars (32bit) — dictatable, mai custody material; fingerprint sha256 in PG.
+- `CeremonyMachine.verifyPassphrase` esposto come sonda AEAD — mai hash compare.
+- `rotateKey` sul provider interno lancia esplicito: rotation è cerimonia umana (piece 10), mai chiamata diretta.
+
+**RESIDUO M2 — puntatori esatti per la ripresa**:
+
+1. **service scaffolding** `primebrick-us-v3/kms/`: il servizio non ha ancora package.json/tsconfig/index.ts — clonare anatomia da `us-v3/boilerplate/` (createMicroservice + BOILERPLATE GUARD da cancellare), come da evidence H.1.
+2. **mesh store adapter Redis**: implementare `MeshRootStore` (sdk) backed da Redis rendezvous + RAM copy con boot reseed anti-stale (reseed solo se memory-gen < redis-gen — piece 1 arithmetic); wire genesis-engine a boot; adapter PG per pgInsert/writeAnchor/anchorExists (tabelle fisiche custody da definire — DERIVATO: schema `system`, seguendo censo tabelle fisiche nascoste).
+3. **HTTP routes**: `/api/v1/actions/kms-status|kms-ceremony-initiate|kms-ceremony-vl1-ack|kms-ceremony-vl2-confirm|kms-wrap-probe|kms-unwrap-probe` + `kms-fixture-outbox` dev-only dietro KMS_FIXTURE — semantica pin-nata dalla live spec.
+4. **live proof** `workspace/scripts/fle-m2-kms-live.test.mjs` sul dev stack reale (PG 18, Redis, NATS) — porta fixture 3100.
+5. GREEN full + ledger/commit/push come da protocollo.
+
+Dipendenze esterne note: emailsender per la distribuzione share (3 mail) — verificare come altri servizi lo invocano (evidence da raccogliere); i probe wrap/unwrap servono a dimostrare la custody end-to-end pre-M3.
