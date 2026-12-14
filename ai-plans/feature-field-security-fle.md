@@ -2117,3 +2117,28 @@ Vincoli operativi ripetuti: mai indovinare — le spec inchiodano il contratto o
 | live proof end-user | `workspace/scripts/fle-m2-kms-live.test.mjs` | boot reale dev stack: auto-genesis osservabile; wrap/unwrap rifiutati pre-anchor; cerimonia completata via API HTTP; wrap/unwrap rispondono; restart totale → mesh recovery root intatta |
 
 **Fuori scope M2 esplicito** (mai strisciare dentro): wake/scale-to-zero machinery (lane tiering); rotation sweep (M9); ceremony FE dialog (M8); write-path FLE adoption (M3); custody unification migration waves (M10); email delivery reale end-to-end (trasporto canonico, la state machine non dipende da consegna).
+
+
+### M2 — RECEIPTS spec RED persistenti (turno eseguito)
+
+Spec RED scritte e verificate fallire **per il motivo corretto** (modulo mancante, mai errore di sintassi) — zero implementazione presente:
+
+| spec | file | cosa inchioda |
+|---|---|---|
+| mesh blob format | `sdk/src/kms/__tests__/mesh-blob-format.test.ts` | `wrapped:v1:<gen>:<base64url>` self-describing frozen — generation embedded mai colonna (piece 10 derivazione #1); parse/build/guard; generation numerica per aritmetica anti-stale; `vault:v4:` shape frozen-M1 rigettata esplicitamente — RED: `Cannot find module` |
+| InternalKmsProvider | `sdk/src/kms/__tests__/internal-kms-provider.test.ts` | porta KmsProvider identica; wrap/unwrap LOCALE mesh-root AES-256-GCM; generations window (unwrap qualunque gen in-window, wrap sempre current); retired-gen mai plaintext sbagliato; tamper → auth failure; **fail-closed pre-anchor codificato `FLE_CUSTODY_UNSEALED` machine-readable** su wrap/unwrap/rootless (piece 11 F11.3); healthCheck onesto root+anchor — RED: `Cannot find module` |
+| shamir | `us-v3/kms/src/__tests__/shamir.test.ts` | K-of-N split/reconstruct byte-exact ogni combinazione; indipendenza posizionale via indice share; <K mai il segreto (information-theoretic); shares non rivelano plaintext; non-determinismo coefficienti random; configurabilità deployment 3-of-5; input malformati errori tipizzati — RED: `Cannot find module` |
+| genesis engine | `us-v3/kms/src/__tests__/genesis-engine.test.ts` | fresh → genera una tantum + publish mesh; secondo boot adotta mai rigenera (self-shredding impossibile); SET NX race loser adotta; root 32B entropia reale; generation 1; MAI anchor pre-cerimonia — RED: `Cannot find module` |
+| ceremony machine | `us-v3/kms/src/__tests__/ceremony.test.ts` | 3 mail share+code separato (code ≠ share, più corto); shares MAI in chiaro in PG (solo fingerprint/metadata); ordering VL2-prima-di-VL1 errore; happy path commit a K=2 con anchor + evento; wrong-code rifiutato senza burn; double-initiate errore; abort pre-commit zero stato + restartable; anchor = root wrapped con passphrase, verifica AEAD intrinseca giusta/sbagliata; post-commit VL2 errore — RED: `Cannot find module` |
+| live proof end-user | `workspace/scripts/fle-m2-kms-live.test.mjs` | boot reale dev stack: health → auto-genesis osservabile via `/kms-status` (mesh_root_present, anchor_sealed false, generation 1) → wrap probe rifiutato codificato pre-anchor → cerimonia completata via API HTTP reale (fixture-outbox dev channel per i codes) → wrap/unwrap roundtrip blob `wrapped:v1:1:` → SIGTERM al servizio: mesh rendezvous sopravvive in Redis (piece 1 economics) — RED: servizio inesistente |
+
+Decisioni implementative pin-nate nelle spec (DERIVATO, correggibili):
+
+- `MeshRootStore` port shape: `currentGeneration()/rootFor(gen)/anchorSealed()` — il provider non sa che il backend è Redis/RAM mesh.
+- API HTTP shape end-user: `/api/v1/actions/kms-status|kms-ceremony-initiate|kms-ceremony-vl1-ack|kms-ceremony-vl2-confirm|kms-wrap-probe|kms-unwrap-probe` + `kms-fixture-outbox` dev-only — nomi definitivi possono variare in implementazione mantenendo la semantica pin-nata; il gating fixture KMS_FIXTURE è dev-channel mai produzione.
+- Redis mesh key pattern `kms:mesh:*` — rendezvous osservabile.
+- porta fixture KMS live = 3100.
+
+**Correzione ledgered**: il todo di sessione diceva "M2 = write-path" — errato; Part K dependency-order dice M2 = KMS microservice (write-path M3 dipende da M1+M2 perché il sealing richiede chiavi). Receipts riletti hanno impedito l'errore di sequencing.
+
+Prossimo atto: implementazione M2 bottom-up — mesh-blob-format → internal-kms-provider (sdk) → shamir/genesis/ceremony + servizio (us-v3/kms) → GREEN → live proof → ledger/commit/push.
