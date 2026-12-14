@@ -2280,3 +2280,21 @@ Due drift trovati e corretti in sessione, mai nascosti: (1) `ext_json_dumps` è 
 Verifiche: end-user spec 9/9, full suite **318/318**, extraction byte-identical, matrix 20 superfici `/ | route-sse-stream | + | + |`, pinning py-measured aggiornati in 3 punti (compliance-matrix + m3-exit-gate), DX+governance green. Entrambi i branch chiusi via gitflow, verificati su origin/develop, audit pulito.
 
 Fatti per il prossimo TIC: restano **traffic** (rate-limit chain, auth-public-only enforcement — le altre classi sono deferred nel reference) e poi **entity-router** (il capstone). Traffic è grande (343 linee modulo + chain integration + ip-key derivation + reward semantics): turno dedicato.
+## §13.30 — W15 design: route traffic enforcement (route factory macro-area, seam 6 — la più grande prima del capstone)
+
+### TIC receipts (doc:line — 2026-12-15)
+
+- `primebrick-v3-sdk/src/http/rpc-router.ts:600-676` — la catena traffic gira SOLO per class `auth-public`, prima di auth: user_key extractor riceve `{body, headers, cookies, query, params}` con body re-armed (`readBodyAndRearm` :489 — consumato una volta, Symbol.asyncIterator override per il re-parse); parsedBody = ext-json, fallback URLSearchParams quando `body_format:"form"` e content-type non-json (byte-specchio della validation-stage condition); extractor throw → warn una volta per route + fallback ip-only (mai denial); `readSecurityRateLimitConfig()` nella catena → config invalida = throw dentro il try = **fail-open**; verdict denied → `Retry-After` header + 429 detail esatto `"Rate limit exceeded"`, internal_code `rate_limited`, severity MEDIUM; port throw → fail-open sempre.
+- `rpc-router.ts:445-501` — `deriveTrafficClass`: `traffic.class` o derivato da auth (public→auth-public, api_key→internal, else authed); classi authed/internal/webhook **deferred** (mai consumed — :502-507); construction validation fail-fast: class sconosciuta, exempt senza reason, exempt con user_key/ip_only, auth-public body-capable senza `user_key` né `ip_only`, user_key+ip_only insieme, user_key/ip_only fuori auth-public.
+- `rpc-router.ts:583-597` — reward: `success_reward !== false` AND user_key presente AND status 2xx AND writableEnded → `port.reward(trafficInput)` fire-fail-open.
+- `src/http/traffic/rate-limit.ts` — `deriveTrafficIpKey` (:154-178): socket ip canonicalizzato; behind_reverse_proxy false → socket; proxy config invalida → socket + warn una volta + flag; socket non trusted → socket; trusted → `socketIp:canonicalXffRightmost`. Parsing ipv4/ipv6 con CIDR bits, ipv4-mapped-v6 unwrap, zone strip, lowercase.
+- `setSharedConfig` (`src/config/shared-config.ts:177`) — injection point per il fixture.
+- Redis internals (Lua escalation, rate-limiter-flexible) = dietro la porta, MAI in questa seam — lane infrastruttura.
+
+### Design W15 — route-traffic-enforcement surface (21ª), ~14 casi
+
+- Router+server reali; porta traffic fixture-injected il cui verdict è **dichiarato dall'input** (allow/deny/throw/deny-iff-match su user_key/ip_key) — la dipendenza osservabile prova extraction/ip-key senza invention.
+- Extractor dichiarato dall'input come data (`body-field`/`throw`/`null`) — materializzato in funzione reale nel fixture/testee, come i validator W10.
+- Multi-probe per reward: input.probes array → outcome.responses array; reward osservato end-to-end (consume#2 dipende dal reward arrivato).
+- Casi: allowed-proceeds, 429-exact (Retry-After/detail/code/severity), failopen-port-throw, user-key-json-body, form-body-visibility, extractor-throws-ip-only, body-still-reaches-handler (re-arm), trusted-proxy-composite-key, xff-ignored-untrusted, xff-ignored-proxy-off, reward-fires, reward-suppressed, authed-never-consumes, construction×4.
+- Python port: catena traffic in rpc_router + `traffic.py` (derive_ip_key con parsing ipv4/ipv6/CIDR — stdlib `ipaddress` candidate, verifica semantica esatta) + reward + re-arm naturale (body già buffered).
