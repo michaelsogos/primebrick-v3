@@ -2351,3 +2351,21 @@ Sequenza governata completa in sessione: oracle TS 14/14 → RED python committa
 3. Le route **bulk devono ESISTERE** perché la derivazione `enabled` del meta dipende dalla loro registrazione — il golden misura il factory completo; registrazioni bulk portate (validazione profonda dei body bulk = superficie W16b, mai esercitata dai vettori crud-core — scoping onesto ledgerato).
 
 **Fatto architetturale**: `ctx["query"]` flat-dict del router python basta per `require_version` (chiave singola), ma `parse_reasons` e il bracket parser richiedono le **coppie ordinate raw** — implementate su `req.query` direttamente, non sul dict collassato. La differenza multi-value è contrattuale.
+
+## §13.32 — W16b design: entity-extended-ops — bulk/duplicate/audit/check-exists
+
+### TIC receipts (doc:line — 2026-12-15)
+
+- `parseBulkItems` (entity-router.ts:413-447) — `{items:[{uuid,version}]}` 1..100; version bigint|int >=0 normalizzata a number; violations → `ValidationError("Body must be { items: [{ uuid, version }] } — 1..100 items")`.
+- `parseBulkUpdate` (:450-490) — items + `set` non-empty object; allowlist da meta.columns (esclusi audited/managed/immutable/kind-calculated/uid/version); violazione → `"set.<k> is not a bulk-editable column (audited/managed/immutable/calculated, uid or version are excluded)"`; meta-derived invariants compose partial.
+- `defaultDuplicateBody` (:492-503) — `{uuids}` 1..100 uuid-valid → `"Body must be { uuids: string[] } — 1..100 uuids"`.
+- Bulk handlers (:800-840) — POST `/bulk-delete|/bulk-restore|/bulk-update`; delete/restore passano `parseReasons`; bulk-update merge `{...item, ...set}` per-item prima del service.
+- audit (:962-977) — GET `/:uuid/audit`; defaults `page=max(1,N||1)`, `limit=min(50,max(1,N||50))`; service.audit(uuid,page,limit).
+- audit-actors (:847-870) — GET `/audit-actors`, registration condition `permissions.list && typeof service.auditActors === "function"`; defaults page=1, page_size undefined→?, search string-only; fallback `{items:[],page:1,page_size:100,total:0n}` se service returns nullish.
+- check-exists (:873-905 + check-exists.ts) — registration: permissions.list + meta + service.checkExists + `deriveCheckExistsGroups(meta).size>0`. Validation fail-closed: filters array non-empty; member ops solo `=`; uid filter solo `!=` max 1; field set esatto = un gruppo uniques; no duplicate members. Messaggi esatti in check-exists.ts:88-150.
+- Custom op ROUTES non registrate dall'entity-router (service-routes.ts) — scope W16b custom = solo derivazione meta, già misurata W16a.
+- **Export = W16c** — evidence: `streamEntityExport` delega a `exportDataWithTemplateToStream` da `../export/index.js` — engine condiviso csv/xlsx/html con template file, binario xlsx. Boundary di modulo reale: è superficie export-engine, non entity-router semantics.
+
+### Design W16b — entity-extended-ops surface (23ª), ~18 casi
+
+Stessa infrastruttura W16a (router reale + echo service esteso + admin RBAC bypass). Service echo esteso: bulkDelete/bulkRestore/bulkUpdate/duplicate/audit/auditActors/checkExists — capability presence guidata dall'input (auditActors/checkExists assenti salvo dichiarazione = prova la registration condition). Meta per-case con columns reali (uniques groups, audited/managed/immutable flags) per allowlist e check-exists. Casi: echo felici (bulk×3, duplicate, audit paged+defaults, audit-actors, check-exists available/taken) + denial esatti (items empty/bad-version/bad-uuid, set empty/non-allowlisted, uuids invalid, check-exists no-filters/bad-op/no-group-match/uid-wrong-op) + route-assenza (no auditActors capability, no uniques groups).
