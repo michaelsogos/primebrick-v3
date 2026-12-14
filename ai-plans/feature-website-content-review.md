@@ -1185,3 +1185,5 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - WOW-A v11 COMPLETATO: lane label lowercase verificata nel render, spec verde, prova del 9 ok.
 - WOW titles (2026-12-15): colore sky/gradiente rimosso dai 2 titoli di sezione proof (MFA + events) — bianco pieno, pin computed color rgb(255,255,255) in spec.
 - WOW titles COMPLETATO: entrambi i titoli proof (MFA + events) bianco pieno rgb(255,255,255) — spec allineata (supersede pin sky-400 del 2026-12-14), 55/55 GREEN, prova del 9 verificata.
+- WOW-A v12 (2026-12-15): indentazione prosa events allineata al layout ratificato MFA — pl-4 (inset 16px dal titolo) — la colonna sinistra events era flush x=208 vs MFA x=224 (probe empirico).
+- WOW-A v12 COMPLETATO: prosa events inset 16px come MFA (proseInset=16 spec-pinned geometrico), 55/55 GREEN, prova del 9 comparativa verificata.
