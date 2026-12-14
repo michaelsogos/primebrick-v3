@@ -885,5 +885,10 @@ Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledge
 4. Spec S4.3 GREEN in sessione → prova del 9 reale (upload file → download byte-exact; pending negato a chiunque).
 5. Ledger + commit + push path-scoped.
 
+### Verifiche de-risking eseguite (2026-12-16 tardi)
+
+- **seaweed-client SigV4 VERIFICATO byte-exact contro il dev store reale** (script tsx diretto, porta 8333): PUT/GET/DELETE round-trip perfetto su payload binario con null bytes e 0xff — 36/36 bytes esatti. Il client S3 NON è più un'incognita.
+- **CORREZIONE vincolante credenziali**: i fallback env in `bytepath.ts s3Config()` sono SBAGLIATI due volte — (a) credenziali dev reali: `PRIMEBRICKDEVS3ACCESS`/`primebrick_dev_s3_secret_change_me_in_production` (infra/seaweedfs-conf/s3-config.json); (b) dottrina: mai env per runtime config — il pattern corretto è configLoader come in `index.ts:91-93` (chiavi `seaweedfs_endpoint`/`seaweedfs_access_key`/`seaweedfs_secret_key` da config_entries). Il redesign DSL deve leggere le credenziali da config_entries via entity service, non da process.env.
+
 Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator field è `body: (raw)=>…` funzione; errori custom: classe con `status`+`internal_code` — il fallthrough http-server mappa esattamente; `body` binary arriva come Buffer solo se `route.body` presente (altrimenti mai letto).
 
