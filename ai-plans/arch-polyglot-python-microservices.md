@@ -2760,6 +2760,15 @@ La slice P1 è GREEN quando TUTTI questi risultati end-user sono osservati in qu
 
 **Criterio onesto**: se un mattone runtime si rivela incompleto per il boot reale (es. licensing headers, hot-reload config, gateway config shape reale più ricca del fixture), si ledgerizza come gap di conformance e si decide: nuova micro-slice WP3 o fix in-slice. Mai assunto, sempre misurato.
 
+
+### Finding pilota #1 — CHIUSO (2026-12-15): vault coordinates fixture-leak
+
+Prima ancora dello scaffold, il TIC contro il dev-stack reale ha scoperto un **conformance bug** in `sdk-py/create_microservice.py`: coordinate vault hardcoded dal fixture (`schemas[0]` + `"fabric-message-key"`) invece della verità di piattaforma — schema `"system"`, ref `global/service_message_key_material` (TS ref `create-microservice.ts:514-515` + `MESSAGE_KEY_MATERIAL_REF`; vault dev reale: `system.secret_vault_generations` gen 260). Sullo stack reale il sealing sarebbe fallito closed → registrazione impossibile.
+
+**Blind spot di misura ledgered**: il pool scripted del fixture boot-orchestration matcha lasco sul nome tabella (`if "secret_vault_generations" in text`) senza discriminare scope/name/schema — costanti errate invisibili alla conformance. Hardening candidato (non bloccante): il fixture scripting dovrebbe asserire le coordinate reali così le costanti di wiring entrano nel contratto misurato. Il pilota end-to-end resta la verifica definitiva di questa classe.
+
+**Fix mergiata**: sdk-py `feature/vault-ref-conformance` → develop; oracle TS 5/5 + python 5/5 verdi post-fix, unittest OK, governance green.
+
 ### Stato avanzamento
 
 TIC completato, decomposizione scritta, RED P1 scritta. **In attesa della decisione utente sul nome brick** — poi implementazione.
