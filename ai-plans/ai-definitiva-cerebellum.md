@@ -2507,3 +2507,31 @@ python — la validazione node di `strip()` non copriva la sintassi del file spe
 Il gate "spec GREEN eseguita in questa sessione" ha catturato il difetto al primo
 run reale. La regola si è ripagata: mai validare solo la semantica, il file è il
 contratto.
+
+### batch-4 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b4-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b4.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-4 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b4-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b4.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### Part AB — duplicate-chain anomaly: classificazione e rimedio (2026-12-15)
+
+**Anomalia**: al rilancio post-BE-outage, DUE istanze della chain sono partite
+(il primo `nohup` bash non era morto come sembrava + Start-Process esplicito).
+Ogni istanza uccide il browser dell'altra a ogni batch start → batch-4/5/6
+falliti in mutual destruction (`page.goto: browser has been closed`).
+
+**Classificazione**: pura infrastruttura, errore di lancio dell'agente — zero
+evidenza di modello. I 48 artifact batch-4 scritti in quella finestra sono tutti
+`measurement_error` shells (`prefill_mode` assente) — la logica resume li scarta
+by design (`quality-runner.mjs:60` — error artifacts never count as measured),
+quindi batch-4 rimisura fresco senza alcun intervento manuale.
+
+**Rimedio strutturale**: lock anti-doppia-istanza in marathon-chain.mjs
+(pid-file + liveness check; stale lock auto-risolto). Chain rilanciata singola,
+batches 4-10. Lezione operativa: su Windows git-bash `nohup ... &` è inaffidabile
+per il distacco — usare sempre Start-Process e mai entrambi.
