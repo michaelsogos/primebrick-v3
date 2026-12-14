@@ -2410,3 +2410,69 @@ records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v
 | qwen35-4b-think | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 14.5 |
 
 records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b2.png archiviato.
+
+### batch-3 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b3-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b3.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-4 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b4-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b4.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-5 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b5-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b5.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-6 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b6-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b6.log. Da classificare: infrastruttura vs evidenza di modello.
+
+---
+
+## Part AA — gemma `<eos>` strip defect + BE outage: receipts e rimedio (2026-12-15 session)
+
+### Anomaly classification (STOP → report eseguito, utente ha deciso: fix + verifica BE)
+
+| batch | classificazione | evidenza |
+|---|---|---|
+| 3 (gemma-e4b) | **difetto harness** — strip vocabulary incompleto | artifact `quality-v4b3-gemma_4_e4b_nothink-Q1-r1-C-it.json` full_text termina con letterale `
+<eos>` — output JSON strutturalmente perfetto; il constraint FUNZIONA su gemma (prima prova constraint sulla famiglia EOS-trap) |
+| 4/5/6 | **pura infrastruttura** — BE dev server irraggiungibile al globalSetup | log marathon-b4/b5: `BE dev server not reachable at localhost:3001` — zero celle misurate, mai dato di modello |
+
+### Fatto scientifico salvo dentro l'anomalia
+
+Gli artifact batch-3 NON sono contaminati: `parseActionContract` estrae per
+oggetti JSON bilanciati ovunque nel testo — il trailing `<eos>` non influenza
+i verdicti di cella. Solo il gate strutturale arm-C spec-time (consumption-view)
+richiede lo strip. Rimedio = resume re-evaluation con gate corretto, zero
+rigenerazione GPU.
+
+### Doc receipts (letti prima di agire)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-be-v3/docs/ai/dev-server.md:7-9` | "The agent owns the dev-server lifecycle — start/stop/restart autonomous, no ask-first"; servizi detached via dev-stack.ps1; lo stack DEVE essere vivo a fine turno |
+| `primebrick-be-v3/docs/ai/dev-server.md:20-24` | branch churn/release uccidono i watcher — dopo operazioni git lo stack va riavviato e verificato (probabile causa dell'outage: lane parallele hanno fatto checkout/merge) |
+| `primebrick-fe-v3/src/e2e/bench/quality-battery.mjs:381-397` | stripTrailingControlTokens — iterative fixpoint, vocabolario `<\|*\|>` + `<end_of_turn>`; `<eos>` letterale gemma assente = il difetto |
+| `primebrick-fe-v3/src/e2e/ai-bench-quality.spec.ts:268-273` | fixture pin esistenti consumption-view — il punto esatto dove i nuovi pin gemma si aggiungono |
+| `primebrick-fe-v3/src/e2e/ai-bench-quality.spec.ts:435` | gate strutturale arm-C spec-time: valuta answer/full text dopo strip — consumption view ratificata |
+| artifact batch-3 raw (sopra) | ground truth reale: JSON valido + `
+<eos>` — il caso che il vocabolario deve coprire |
+
+### RED plan (prima dell'implementazione)
+
+1. fixture pin nuovi nella spec: `<eos>` trailing, `
+<eos>` whitespace-interleaved, `<eos>` multipli — devono FALLIRE sull'implementazione corrente
+2. real-data RED: spec batch-3 in resume mode pre-fix deve fallire sul gate strutturale esattamente come nel run fallito
+3. GREEN: stessa spec stessi artifact post-fix → gate passa, zero rigenerazione
+
+### Part AA — outcome intermedio (2026-12-15)
+
+- fix implementato: vocabolario strip esteso con `<eos>` letterale — FE commit + push.
+- verifica node: 8/8 fixture cases verdi + artifact reale batch-3 post-strip = JSON valido con action valida.
+- **BLOCKER esterno**: BE dev server non boota — `predev` gate `check:types && check:standards` fallisce con 45 violazioni in test oauth della lane parallela utente (NON lane cerebellum). Marathon ferma fino a ripristino BE; batch 3/4/5/6 da rilanciare (3 = solo resume re-evaluation, 4/5/6 mai misurati).
+- spec GREEN playwright + restart chain pendenti sulla stessa condizione.
