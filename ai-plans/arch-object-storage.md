@@ -838,3 +838,52 @@ Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledge
 | 4 | Implementazione v1 (slices con wrapper) | ⏳ in progress — **S4.1 ✅ chiuso 2026-12-13** (spec 7/7 GREEN + prova del 9 archiviata); next = S4.2 — UX analysis: P1/P2/P3/P4/P6 chiusi, **P5 prossima**, poi spec RED | 2026-12-14 | S4.1 chiuso con harness auth persistente `scripts/test-auth-actor.mjs`; S4.2 = strip scaffold + 11 entity DAL + permissions SDK + nav host-rendered; P6 notification rules ✅ chiusa 2026-12-14 (orticello-first ratificato) |
 | 5 | Docs: dev-guide esempi S3 + user-guide interfaccia + astro capabilities | ⏳ not done | — | direttiva utente esplicita |
 | 6 | D-LOGO email assets sul nuovo plane → sbloccare lane user-locked | ⏳ not done | — | assets.primebrick.dev o equivalente |
+
+## S4.3 byte-path core — IN CORSO (checkpoint onesto 2026-12-16, spec RED committed `710ccaa`)
+
+### Stato verificato, mai assunto
+
+| Pezzo | Stato | Evidenza |
+|---|---|---|
+| Spec end-user RED | ✅ committed `710ccaa` | `scripts/object-storage-s4-3.test.mjs` — RED verificato al gate body_format |
+| Artefatto schema | ✅ `threat_intel_hashes` aggiunto | storage-schema.sql — internal scan infra, lookup-only |
+| Migration patch | ✅ firmata (15 patch) | `20261216200000_s43_threat_intel_and_scan_dev_config.sql`: tabella L1 + seed `max_upload_bytes`=64MiB + **`scan_l3_clamav_enabled`=false in dev** (no clamd fino a S4.5 — altrimenti ogni upload resterebbe pending per sempre, fail-closed) |
+| SDK binary kind + org_uuid | ✅ committed+pushato `75b8c9a` | `body_format: "form"\|"binary"`, readBinaryBody byte-exact, `x-user-org-uuid` serializer pair — dist rebuildato |
+| BE proxy byte-transparency + org resolution | ⚠️ WIP typecheck-green, NON runtime-verificato | content-type verbatim, body raw Buffer per non-JSON, response arrayBuffer→Buffer (mai utf-8), org_uuid risolto da idp_org via `OrganizationsService.resolveByIdpCode` (cache @Cached 300s) |
+| Storage byte-path | ❌ **NON BOOT — enforcement lint** | scoperta bloccante sotto |
+
+### Scoperta architetturale bloccante (2026-12-16)
+
+`services/bytepath.ts` scritto con SQL raw (pool.query diretto) → **25 violazioni check-standards, boot negato**. L'enforcement è corretto: la dottrina vieta consumer SQL raw. Il redesign DEVE usare i canali governati dal-pg:
+
+**Pattern vincolanti per il redesign (doc dal-pg api-reference.mdx verificati):**
+1. **Read complessi**: `svc.find`/`svc.query` — la named door per code-authored SQL fragments (`Filter.expr`, `Project.expr`). Mai request-authored.
+2. **Write transazionali**: `svc.transaction(async (repo) => …)` — precedente verificato `ai/src/services/conversations.service.ts:174`.
+3. **Ticket consume atomico** — il cuore del problema: single-use garantito SQL-atomic via **conditional equality update**: `UPDATE … SET use_count=1, consumed_at=now() WHERE token_hash=$x AND use_count=0` — affected-rows=1 = successo, 0 = già consumato/sconosciuto. Equality match è esprimibile nel DSL (`updateMany` matchBy o update con filtri). Expiry+operation in pre-read (TOCTOU benigno: la scadenza è monotona, la garanzia single-use resta atomica). **Mai** read-check-write non atomico — la single-use è un invariante di sicurezza.
+4. `threat_intel_hashes` non ha entity → definire entity minima non-routata per la lookup (le entity interne non-crud sono legittime, come SequenceCounterEntity).
+5. `config_entries` read via entity service, non raw.
+
+### File WIP committed onestamente (non boot, reference per redesign)
+
+- `storage/src/services/bytepath.ts` — logica ticket/gate/pipeline ~80% corretta a livello di design; il layer di accesso dati va riscritto DSL
+- `storage/src/services/seaweed-client.ts` — SigV4 PUT/GET/DELETE object ops (estende il signer di bucket-provisioning); NON coperto dal lint DAL, probabilmente salvabile così com'è
+- `storage/src/controllers/http/actions-route.ts` — 4 route factory-correct (validator `body:` fn, `traffic: {ip_only:true}`, `body_format:"binary"`); salvabile quasi così com'è
+
+### Decisioni derivate ledgered (da non riaprire senza causa)
+
+- **D1 scan-state in dev**: L3 disabilitato (config patch) ⇒ version passa `clean` dopo L1/L2 sync. Quando S4.5 abilita L3, lo stesso codice produce `pending` automaticamente (gate `scan_l3_clamav_enabled` letto a runtime). Acceptance spec (byte-exact download + pending-negato) resta coperta: il test pending usa UPDATE diretto dello scan_state.
+- **D2 buffering v1**: bytes bufferizzati interi a due hop (BE proxy + service) perché la firma interna hash-a corpi interi. Cap coerente: `max_upload_bytes`=64MiB dev. Streaming vero = redesign signing, fuori scope.
+- **D3 versioning chiavi duplicate**: 409 conflict in v1; versioning multi-versione arriva con lo slice explorer.
+- **D4 org ACL v1**: org_uuid cross-org negato; grant evaluation arriva con explorer slice.
+- **D5 overwrite fisico**: ingest→private→delete-ingest anche in sync-clean path (design fidelity: ingest è sempre la zona di staging; S4.5 ci parcheggerà i pending).
+
+### Ripresa esatta
+
+1. Redesign `bytepath.ts` su DSL governato (punti 1-5 sopra) — boot lint pulito.
+2. Boot storage → migrazione patch applicata → drift pulito.
+3. Runtime-verify BE proxy regression JSON + binary path.
+4. Spec S4.3 GREEN in sessione → prova del 9 reale (upload file → download byte-exact; pending negato a chiunque).
+5. Ledger + commit + push path-scoped.
+
+Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator field è `body: (raw)=>…` funzione; errori custom: classe con `status`+`internal_code` — il fallthrough http-server mappa esattamente; `body` binary arriva come Buffer solo se `route.body` presente (altrimenti mai letto).
+

@@ -378,3 +378,12 @@ $$;
 CREATE TRIGGER object_versions_immutable_identity
 BEFORE UPDATE ON storage.object_versions
 FOR EACH ROW EXECUTE FUNCTION storage.object_versions_immutable_identity();
+
+-- L1 hash-reputation store — feed-synced (S4.5) threat intelligence hashes.
+-- Internal scan infrastructure: no admin CRUD, no nav surface, lookup-only.
+CREATE TABLE IF NOT EXISTS storage.threat_intel_hashes (
+  sha256 char(64) PRIMARY KEY,
+  source text NOT NULL,
+  imported_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  CHECK (sha256 ~ '^[0-9a-f]{64}$')
+);
