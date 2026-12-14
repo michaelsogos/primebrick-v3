@@ -2383,3 +2383,52 @@ Stessa infrastruttura W16a (router reale + echo service esteso + admin RBAC bypa
 **Drift root-fixed**: undefined-semantics — TS `JSON.stringify` omette chiavi undefined, python serializza `null`; il servizio echo testee omette le chiavi assenti a specchio del wire reference (`page_size` assente, `reasons` assente). Lezione generalizzata: **l'assenza è contratto** in entrambe le direzioni.
 
 **Anomalia processo**: matrix emessa senza la nuova riga — radice: `spec/manifest.json` dichiara le superfici per il registry canonico e la entry mancava (lezione W12a ri-emersa in forma nuova: manifest → registry → matrix è la catena di generazione; ogni anello va aggiornato deliberatamente). Riparato in sessione, ledgerato.
+
+## §13.33 — REALIGNMENT STATE per nuova sessione (2026-12-15, fine sessione W16b)
+
+### Stato verificato meccanicamente (evidenza, mai asserzione)
+
+- **23 superfici `+`/`+`** entrambe le lingue — matrix machine-generated `compliance/matrix.md` (23 superfici × 4 linguaggi, ultima emissione con entity-extended-ops PASS 21/21 sia ts sia py).
+- Full suite fabric-spec: **344/344 pass, 0 fail** (7104 expects) all'ultimo run verde pre-chiusura.
+- Merge verificati su origin/develop: sdk-py `c47e180` (feature/entity-extended-ops-py), fabric-spec `994ee93` (feature/entity-extended-ops-contract). Gitflow audit pulito in entrambi. Working tree puliti, nessun lavoro a metà, nessun branch aperto.
+- sdk-py: DX tests + `python specs/check_governance.py` GREEN all'ultimo commit.
+
+### Superfici complete (WP3 microservices lane)
+
+service-lifecycle, config-resolution, auth-gateway-identity, http-server-boot, rpc-route-dispatch, route-auth-rbac, route-apikey-auth, route-mfa-stepup, route-sse-stream, route-traffic-enforcement, entity-crud-core (14 casi), entity-extended-ops (21 casi). Entity-router è coperto per: CRUD core, meta assembly + chrome derivation, bulk×3 validators+merge, duplicate, audit paging, audit-actors, check-exists — tutto misurato.
+
+### Prossima seam: W16c export-engine — TIC PARZIALE già raccolto (riusare, mai rileggere da zero)
+
+Fatto acquisito con receipts in §13.32: `streamEntityExport` (sdk/src/http/entity-export.ts, 167 linee) è orchestrazione sottile — header/filename/labels/meta-derived columns. **Il contratto vero vive in `sdk/src/export/index.js` → `exportDataWithTemplateToStream`** — csv/xlsx/html rendering con template file da `<cwd>/templates/<entity>_export_template.<ext>`. MAI LETTO ancora: è il TIC obbligatorio di apertura W16c.
+
+Fatti già pinned da entity-export.ts (doc:line verificati):
+- `NEVER_EXPORTED` = version/deleted_at/created_by/updated_by/deleted_by; helper iana esclusi; colonne ordinate per `order` (entity-export.ts:66-82)
+- `exportFieldMetadata`: datetime→`{type:date,timezoneField}` se toggle altrimenti `{type:datetime,precision:seconds}`; number→number; resto→string (:84-97)
+- filename `<entity>-export-<iso-ts-colons-dashed>.<ext>`; content-type per tipo; locale default `en-GB`; timezone default `Europe/Rome` (:113-130)
+- labels: `col_<key>` da dictResolver con fallback humanize; entity labels `<entities_ns>.entities.<entity>.{singular,plural}` cap-italized; entities_ns default `system` (:133-150)
+- export route in entity-router.ts:728-752: GET `<base>/export`, file_type validation `csv|xlsx|html` esatto `"Query param 'file_type' must be csv|xlsx|html"`, guard export, poi stream
+
+**Domanda architetturale aperta per l'utente (decisione, mai guess)**: xlsx è zip+xml — python stdlib copre (zipfile+xml), ma la fedeltà byte/semantic del renderer TS va prima misurata dal TIC. Se il renderer è complesso, opzioni: (a) port stdlib puro, (b) scoping csv-first + xlsx dopo, (c) dipendenza — richiede ratifica utente per dottrina stdlib-first. NON decidere da solo.
+
+### Lezioni operative permanenti (TUTTE già ledgerate — checklist per la nuova sessione)
+
+1. **`PRIMEBRICK_PYTHON_BIN='D:/git/primebrick/primebrick-v3-dal-py/.venv/Scripts/python.exe'`** obbligatorio in OGNI invocazione harness/build-compliance — il python di sistema (3.14) non porta nats/cryptography e crolla 7 superfici in silenzio.
+2. Catena di generazione compliance: **`spec/manifest.json` → `tools/build-test-registry.ts` → `tools/build-compliance.ts` → matrix** — ogni nuova superficie richiede entry manifest (con counts) + re-run registry + re-emit. Pins in compliance-matrix.spec.ts (PY_MEASURED_SURFACES/CASE_COUNTS + 2 liste inline + count tsPass), m3-exit-gate.spec.ts (lista green + lista includes + titoli), golden-format.spec.ts (lista manifest). Sempre replacement asseriti, mai silent-if.
+3. Golden masking: outcomes con uuid nei path archiviati **già mascherati** per-caso con `maskWriteVolatileDeep` in extraction.
+4. **Undefined-semantics è contratto**: TS JSON.stringify omette chiavi undefined, python serializza null — nei testee/echo l'assenza va rappresentata come assenza (drop None).
+5. Server python: handler che dichiara il proprio `Connection` header possiede la semantica — mai appendere `close` incondizionato (root-fix W14).
+6. Oracle multi-value: `parse_reasons` e bracket parser lavorano su coppie raw `req.query`, non sul flat-dict `ctx["query"]` (collassa ripetizioni).
+7. Dispatch superfici in `harness/run.ts` è esplicito per nome — aggiungere la riga per ogni nuova superficie.
+8. Testee python canonico: `parents[4]` root resolution, probe/insert sdk+core src, stdin sync loop + `asyncio.run` per request, `server.port`, close in finally, utf-8 stdio reconfigure.
+
+### Dopo W16c — il resto del programma
+
+1. **boot composition** — service-routes.ts composition (custom op routes, openapi serving) — il makeServiceRoutes layer.
+2. **Pilota WP3** — brick python full-citizenship sul dev-stack reale: boot, register+ack, heartbeat, openapi — la vera prova del 9 end-user del programma.
+3. WP4 base image + installer, WP5 CI matrix — task table righe 13-14.
+
+### Note di processo per la nuova sessione
+
+- L'utente chiede **turni macro** ma ha esplicitamente avvertito: velocità sospetta = verifica workflow. Mai chiudere su rosso, mai masking, mai assert editoriali non verificati contro il golden (incidente regex `\|`/`+` non escapati in W16b — la spec va scritta col pattern row-split della spec crud-core, non regex).
+- Le spec end-user vanno estese col blocco python RED **prima** dell'implementazione python — sequenza rispettata in TUTTE le slice W11-W16b, mai violarla.
+- Workspace ledger su branch `feature/nav-virtual-groups-red-specs` — stage SOLO il file piano, l'utente edita altri piani in parallelo.
