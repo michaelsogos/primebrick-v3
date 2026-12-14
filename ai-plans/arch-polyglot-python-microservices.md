@@ -2245,3 +2245,23 @@ Oracle python **10/10 al primo run** — zero drift. End-user spec 9/9 GREEN; fu
 ### §13.28.1 — W13 CHIUSA in un turno (2026-12-15): route-mfa-stepup `+`/`+`, 19 superfici / 259 casi
 
 Slice completa end-to-end in una sessione nel formato grande: TIC → design → RED → W13a TS (oracle 8/8) → RED python → W13b port (oracle **8/8 al primo run**) → chiusura gitflow. End-user spec 9/9 GREEN; full suite **309/309, 0 fail**; matrix 19 superfici entrambe le colonne; DX+governance green. Fatti: (1) il golden delle superfici con uuid nei path deve essere archiviato **già mascherato** per-caso (maskWriteVolatileDeep extraction-side — la regola runner è identica e posizionale; drift iniziale root-fixato, mai workaround); (2) design a due route MFA per provare lo spec per-route (action/target fluiscono dalla dichiarazione); (3) chain ordering provato empiricamente: 401 prima di MFA, RBAC 403 prima di MFA anche con token valido; (4) il default consume python è onestamente unavailable (503 transiente) finché la lane NATS non è portata — mai denial silenzioso. Git: sdk-py `7b69d54`, fabric-spec `d20ad8f` — entrambi chiusi via gitflow, verificati su origin/develop. Prossima seam: SSE oppure traffic — TIC deriva. Restano 2 seam prima di entity-router.
+## §13.29 — W14 design: route SSE streaming (route factory macro-area, seam 5)
+
+### TIC receipts (doc:line — 2026-12-15) + derivazione onesta dell'ordine
+
+- **Derivazione**: `rpc-router.ts:502-507` — le classi traffic authed/internal/webhook sono **deferred nel reference stesso** (loggiate una volta, mai enforce-ate; solo auth-public è enforced). Entity-router usa route authed → traffic NON blocca il capstone; nemmeno SSE lo blocca. Entrambe leaf indipendenti: SSE prima per dimensione/rischio (171 linee pure), traffic dedicato a turno pieno dopo — decisione trasparente, non nascosta.
+- `primebrick-v3-sdk/src/sse/sse-writer.ts:38-102` — contratto wire esatto: `SSE_HEADERS` 5 header letterali (`text/event-stream; charset=utf-8`, `no-cache, no-transform`, `keep-alive`, `X-Accel-Buffering: no`, `nosniff`); send: `id: <id>
+` opzionale + `event: <event>
+` opzionale + `data: <extjson-single-line>
+
+`; comment `: <text>
+
+`; send/comment dopo close **no-op**; close idempotente; data serializzato extJsonStringify (bigint-safe, Date ISO).
+- `rpc-router.ts:778-795` — lazy writer nel router: `writeHead(200, SSE_HEADERS)` scatta al PRIMO send/close, mai a costruzione — l'handler può setHeader custom dopo il middleware e prima del primo evento. `streaming:"sse"` → handler possiede la response: niente envelope json dopo.
+- `sse/types.ts` — shape evento `{id?, event?, data}`; bus in-process è BE-side, mai in questa seam.
+
+### Design W14 — route-sse-stream surface (20ª)
+
+- Router+server reali; route `streaming:"sse"` il cui handler esegue lo scenario dichiarato dall'input (sequenza di send/comment/setHeader/close). La probe legge la risposta raw: status, header selezionati, body byte-exact.
+- ~7 casi: wire format eventi (id/event/data), comment format, data con bigint extjson, lazy header custom prima del primo send, close no-op semantics, header set esatto, niente envelope dopo handler.
+- Python port: `sse_writer.py` + integrazione router streaming + estensione write streaming del server python se necessaria.
