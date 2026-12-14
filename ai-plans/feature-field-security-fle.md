@@ -2026,3 +2026,27 @@ Decisioni di implementazione registrate nella spec (marcate DERIVATO, correggibi
 - enforcement query-flag cold: derivazione force-OFF nel machinery `withColumnConstraints` (precedente colonna virtuale esistente); boot error solo su contraddizione authored esplicita — altrimenti il default-ON dei flag renderebbe impossibile qualunque colonna cold.
 
 Prossimo atto: implementazione M1 (core module → dal crypto/decorator/enforcement/derivation) → spec GREEN in sessione → live proof end-user su dev PG → ledger/commit/push per-repo.
+
+
+### M1 — PROGRESS ledger implementazione (turno eseguito, tutto committato)
+
+**Correzione contrattuale verificata pre-implementazione (doc receipt binding)**: il summary di sessione riportava "primitive crypto in core WebCrypto" — FALSO rispetto al contratto finale. L'emenda piece 6 (piano linea 1001) ha REVOCATO la pista WebCrypto: contratto vigente = `node:crypto` sync in dal-pg, formato pure-data in core (piece 6 RATIFICATO punto 5, linee 1205-1216). Le spec RED erano già corrette rispetto al contratto finale — nessuna spec da riscrivere. Lezione: il contratto vigente è sempre la sezione RATIFIED + emende, mai il percorso storico.
+
+**Completato e GREEN in sessione**:
+
+| unità | file | verifica | commit |
+|---|---|---|---|
+| core formato `enc:v1` pure-data | `core/src/field-ciphertext.ts` + export index | spec 8/8 GREEN, tsc pulito, suite completa 354 passati zero regressioni; standards-lint ext-json assorbito | `06de2cd` |
+| dal seal/open | `dal/src/crypto/field-seal.ts` | spec 11/11 GREEN | `7a3aed0` |
+
+Note implementative assorbite: AAD subject-binding implementato (piece 7.7 hardening — il test subject-transplant lo esige); padding base64url tollerato nel charset grammar; `ERASED_SENTINEL` del prototipo NON portato (morto piece 7 — erased = assente per fisica); standards-lint core vieta `JSON.stringify` anche nei test → `extJsonStringify`.
+
+**Residuo M1 — prossima sessione riparte da qui** (spec RED già persistenti, mai riscrivere):
+
+1. **decorator `@FieldSecured`/`@OwnershipEdge`** — machinery in `dal/src/meta/entity-decorators.ts` (pattern esistente `@WriteOnce` linea 231 come forma; `@Ref` linea 843 come pattern decorator-con-argomento per `@OwnershipEdge`). Registrazione facts `fieldSecured`/`securedTier`/`securedUnique`/`ownershipEdge` su persistence column meta. Export da `dal/src/index.ts` accanto a WriteOnce (linea 57).
+2. **`anonymized_at` auto-derivazione** — in meta collection: se qualunque colonna ha `fieldSecured` → colonna `anonymized_at` timestamptz nullable write-once derivata (piece 7.5 Q-mixin-B). Verificare `syncImplicitEntityColumns` (`entity-decorators.ts:505`) come possibile seam di derivazione.
+3. **enforcement `withColumnConstraints`** (`dal/src/meta/column-constraints.ts:109`) — cold secured → force-OFF sortable/filterable/searchable; authored-truthy su cold → throw /secured/; hot conserva; fatto served `secured`+`secured_tier` derivato mai authored (precedente "restates derived prop" esistente).
+4. **derivazione artifact schema-diff** — in `buildEntitySnapshot`: base senza colonne secured; artifact `<table>_pii` (link `entity_uuid` uuid PK + colonne ciphertext text nullable stesso nome) e `<schema>.crypto_keys` (shape canonica subject_id/wrapped_dek/created_at/destroyed_at, una per schema) come entry tabelle fisiche con marker `artifact: "fle_ext"|"fle_crypto_keys"`, mai entityClassName. Precedente derivazione fisica: audit tables in emit machinery.
+5. **live proof end-user** — `workspace/scripts/fle-m1-live-pg.test.mjs` richiede helper `dal/test/helpers/fle-m1-emit-patch.ts` (fixture entity registry → emissione patch reale via machinery).
+
+Vincoli operativi ripetuti: mai indovinare — le spec inchiodano il contratto osservabile; anomalia → STOP → report.
