@@ -2227,3 +2227,18 @@ Oracle TS **10/10 al primo run** su socket reali; spec end-user 6/6 GREEN; extra
 ### §13.27.2 — W12b CHIUSA (2026-12-15): route-apikey-auth completamente `+`/`+`, 18 superfici / 253 casi
 
 Oracle python **10/10 al primo run** — zero drift. End-user spec 9/9 GREEN; full suite **300/300, 0 fail** (5895 expects); matrix `| route-apikey-auth | + | + |`; DX green + governance GREEN. Implementazione: `api_key.py` — `hash_api_key` sha256 stdlib, `verify_api_key` con taxonomy ordinata esatta e regola bearer-pbk-only; router: fail-fast costruzione senza dep + lazy-null → 500 runtime. Fatto di processo: **W12b eseguita end-to-end in un solo turno** (RED → port → misura → wiring → chiusura gitflow) — il formato "gruppi grandi" richiesto dall'utente, reso possibile dalla maturità del pattern (nessuna sorpresa empirica: il port non ha avuto bisogno di alcuna iterazione). Git: sdk-py + fabric-spec entrambi chiusi via gitflow, verificati su origin/develop. Prossima seam: MFA step-up oppure SSE — TIC deriva l'ordine.
+## §13.28 — W13 design: route MFA step-up (route factory macro-area, seam 4)
+
+### TIC receipts (doc:line — 2026-12-15)
+
+- `primebrick-v3-sdk/src/http/rpc-router.ts:599-760` — ordine mandatory chain: traffic → auth resolution → session → RBAC → **MFA step-up** → body parse → handler. MFA è lo step immediatamente successivo a quanto misurato in W11 — derivazione per posizione nella catena, non preferenza.
+- `primebrick-v3-sdk/src/auth/mfa-step-up.ts:1-112` — contratto completo (112 linee, puro): header `x-mfa-action-authorization`; token assente → `MfaStepUpRequiredError` (code default `MFA_STEP_UP_REQUIRED`); consume porta iniettabile `(token, action, targetResource) → {ok:true,user_uuid}|{ok:false,code}`; reject → 403 con internal_code = result.code; **`user_uuid !== user.id` → `MFA_ACTION_TOKEN_MISMATCH`** (token valido di un altro utente non autorizza); consume che lancia errore non-MFA → wrappato `MfaConsumeUnavailableError` → **503 `MFA_CONSUME_UNAVAILABLE`** detail `auth.mfa.consume unavailable: <msg>` — transiente, mai denial.
+- `rpc-router.ts:722-749` — wiring risposte: 403 "Forbidden"/"MFA step-up verification required" con `extra:{mfa_step_up_required:true, action, target_resource}` — la FE mostra il dialog step-up; 503 "Service Unavailable" detail=e.message.
+- `mfa-step-up.ts:38-44` — single-use enforcement vive nel BE (`auth.mfa.consume` NATS, service-lane): il contratto qui è la REAZIONE della catena agli esiti della porta, mai il consume stesso. `deps.mfaConsume` iniettabile → superficie offline, nessun broker.
+- Il fail-fast costruzione mfa-su-non-user è già misurato in W10 — qui si misura l'enforcement runtime.
+
+### Design W13 — route-mfa-stepup surface (19ª)
+
+- Stessa architettura W11/W12: router+server reali, identità via serializer reale, consume fixture-injected che riporta l'esito dichiarato dall'input (la porta è il boundary).
+- ~8 casi: happy token valido (handler gira); missing token → 403 shape esatta con extra; consume reject → 403 internal_code propagato; user mismatch → `MFA_ACTION_TOKEN_MISMATCH`; consume throw → 503 detail esatto; **chain ordering**: senza identità → 401 prima di MFA; senza permesso → 403 RBAC prima di MFA; con permesso senza token → 403 MFA (prova l'ordine auth→RBAC→MFA).
+- Python port: `mfa_step_up.py` + integrazione router nella posizione esatta della catena.
