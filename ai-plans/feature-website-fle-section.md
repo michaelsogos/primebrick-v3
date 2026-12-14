@@ -1,6 +1,9 @@
 # Feature: FLE claim section on home — the engineering proof of the erasure promise
 
-## Status: DONE — user mandate "scriviamo il website!!" 2026-12-15
+## Status: ✅ ROUND 2 DONE — security norms integrated x6 (ISO/IEC 27002 A.8.27/A.8.24/A.8.3, NIST SP 800-88 crypto-erase, FIPS 197/NIST SP 800-38D cipher); GDPR cites preserved verbatim (lasciamo constraint GREEN throughout); perf card honestly technical (no norm exists); spec 29/29; prova del 9 HTTP live 7/7 norms YES; incidente ledgered: bash backtick-corruption sulla spec, riparata byte-intact — mai backtick in python -c — security-standards integration (user 2026-12-15 verbatim): "non menzioni mai una norma, regolamentazione, legge, iso o standard legato ai punti di sicurezza e non solo privacy. FSE NON e GDPR, quello che c e lasciamo, va benissimo, ma devi integrare" — GDPR cites stay verbatim, security norms integrated per point.
+## Round-2 mapping (norms per card — verifiable facts)
+card1 included -> ISO/IEC 27002:2022 A.8.27 secure architecture; card2 crypto-shredding -> NIST SP 800-88 Rev.1 Cryptographic Erase; card3 -> ISO/IEC 27002 A.8.24 use of cryptography; card4 RBAC -> ISO/IEC 27002 A.8.3 information access restriction; card5 performance -> NO norm exists, stays technical (honest); card6 cipher -> AES-256-GCM = FIPS 197 + NIST SP 800-38D. Intro text gains the security-frame sentence x6.
+## Status: DONE round 1 — user mandate "scriviamo il website!!" 2026-12-15
 
 ## User mandate + maturity override ledgered
 User: "e gia matura ed e tutto nel piano, scriviamo il website !!" — the M10-wait constraint
