@@ -228,6 +228,17 @@ Per docs, use the dev-stack owner script and inspect canonical logs. Verificatio
 7. cerebellum `name`: server-managed/derived now (drop writable), dead `beforeCreate` check removed; DROP-column decision deferred to batch F rename (one schema migration); legacy junk names become irrelevant once derived.
 8. dtype width → 20 sufficient (real values q4f16/fp16/q4 — max ~10 chars); recommend 20 for both tables.
 
+**USER RATIFICATIONS + directives 2026-12-14 (verbatim-driven, binding — supersede recommendations where conflicting):**
+1. **Bulk ops: NO, deliberate** — these are particular business domains; user challenges agent to verify bulk impact empirically anyway ("magari hai ragione tu") → verification pending, report due. If evidence shows real cascade/orphan hazards, NO is confirmed by proof.
+2. **Export/duplicate: NO, non serve per ora** — CLOSED, ratified.
+3. **display_field cerebellum**: verify deeper — rows must be DISTINCT on FE given the MODEL/ASSISTANT/CEREBELLUM complex nature; evaluate **missing `@ref` for lazy links** → verification pending.
+4. **RPC migration**: user wants a **before/after mapping table** (every legacy path → proposed arch path + consumer impact) to eyeball for ugly spots → census pending, table due in chat.
+5. ⚠️ **CRITICAL CORRECTION — the custom page EXISTS TODAY and WORKS PERFECTLY** (user opened it recently). It IS the management surface for models+cerebellum — NOT the ELT. It must only become **REMOTE instead of hosted** as before. DO NOT redesign/postpone it. Open question user posed: are its internal operations classic CRUD or RPC, and how much is RPC the right shape?
+6. JSONB: "analizza bene prima di fare cagate" — analysis before action, no blind tightening.
+7. **`name` cerebellum**: for the user name per se makes little sense; **display_field should be the model NAME** (e.g. `Qwen2.5-Coder-1.5B-Instruct`) and **display_name could be composite `{name} {quantization} {altro?}`** — what combined makes sense. ⚠️ HARD CONSTRAINT: **nothing in the custom management page may change behavior because of this — if anything changes, STOP everything and discuss first.**
+7.1 🎯 **THE REAL PROJECT of this stream**: understand how the custom page is built and bring it INTO the architecture — NOT as a new route kind, but as **the first true custom page** of the platform: replace hardcoded parts with metadata-driven parts, identify what can come from semi-automatic wired behaviors. Goal: **teach/document how a dev can build custom pages freely while the architecture supports them.** This reframes batch F entirely.
+8. **dtype = varchar(20)** — ratified for both tables.
+
 **STILL user decisions (truly judgment calls, not evidence-checkable):**
 1. **Bulk ops**: enable `bulkDelete/bulkRestore/bulkUpdate` for `ai_model`/`ai_cerebellum` with generic writePerms (JH/storage style) or keep single-row only?
 2. **Export/duplicate**: BE-era docs claim duplicate deliberately disabled for both entities — still true? Export wanted for the model catalog?
