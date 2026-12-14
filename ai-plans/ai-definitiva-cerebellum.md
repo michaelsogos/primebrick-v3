@@ -2302,3 +2302,87 @@ Artifact preservati in C:/primebrick-bench/results quality-v4b5-*; log C:/Users/
 **FIX browser-validato**: snapshot KV convertito in tensori CPU puri (`v.ort_tensor.getData()` download + `new Tensor(type, data, dims)`). `update()` non dispone mai tensori cpu (guard `location === 'gpu-buffer'`); ORT li re-uploada internamente per generazione. Probe v4 verdetto: GEN3+GEN4 entrambe OK su cache condivisa, output coerenti identici. Costo: un download per gruppo + upload per-generazione (~7-12s/batch stimato su modelli 4B — trascurabile vs ore di prefill risparmiato). Commit FE `725a58d5`.
 
 **Decisione marathon (utente verbatim: "se batch ci poco più del tempo di farlo ripartire riavvialo col nuovo metodo")**: re-misura integrale 1-10 warm. Artifact cold (610 file batch 1-5) archiviati in `results/cold-archive/` — i ledger batch-1/2 cold restano storia nel piano. Chain riscritta per 1-10 fresh, risultato finale = matrice uniforme warm comparabile su TUTTE le colonne costo.
+
+### batch-1 v4 GREEN (auto-chain ledger)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| qwen3-4b-orig-nothink | C | 6/6 | 6/6 | 2/6 | 6/6 | **20/24** | 17.9 |
+| qwen3-4b-orig-nothink | N | 0/6 | 6/6 | 5/6 | 6/6 | **17/24** | 42.6 |
+| qwen3-4b-orig-nothink | R | 6/6 | 6/6 | 3/6 | 6/6 | **21/24** | 19.5 |
+| qwen3-4b-orig-think | N | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 44.2 |
+| qwen3-4b-orig-think | R | 6/6 | 4/6 | 6/6 | 6/6 | **22/24** | 41.2 |
+
+records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b1.png archiviato.
+
+---
+
+## Part Z — warm marathon anomaly: root-cause chain and the hybrid-model fix (2026-12-15 evening session)
+
+### The anomaly
+
+Warm batch-1 (qwen3-4b-orig) completed GREEN in ~13 minutes. Warm batch-2
+(qwen35-4b) instead failed EVERY cell with
+`Cannot read properties of undefined (reading 'inputNames')` — a new failure
+mode, model-class-dependent, not the disposed-tensor one. Chain halted before
+burning further batches; artifacts preserved and later archived as
+infrastructure-failed measurements (never model evidence).
+
+### Empirical diagnosis (node probes with native stack traces — browser iteration too slow)
+
+1. **Stack pinned**: crash inside `encode_image` ← `generic_text_to_text_forward`.
+   The multimodal VL forward invoked the vision encoder on a text-only export.
+2. **Mechanism — upstream transformers.js 4.3.1 bug**: qwen-VL
+   `prepare_inputs_for_generation` injects `pixel_values = null` whenever a KV
+   cache exists (PyTorch-derived pattern: pixels only needed on the first
+   forward). JS `pick()` copies nulls, so the generic multimodal forward
+   misdetects a modality input. Cold generation survives by accident: single
+   -token decode steps (len==1) skip the encode branch. The warm first step —
+   multi-token suffix (len≠1) — enters the branch and crashes:
+   `vision_encoder` session absent. **The exact PR#1638 use case
+   (pre-populated cache + multi-token remainder) is broken upstream for all
+   qwen-VL-class models.**
+3. **Deeper revelation**: qwen3.5 is a HYBRID — 18 linear-attention layers
+   with fixed-size `past_conv.N` [1,6144,4] / `past_recurrent.N` [1,16,128,128]
+   state + 6 full-attention KV layers. The original snapshot captured only the
+   12 KV entries; the decoder requires all 48 state inputs.
+4. **Position semantics**: qwen-VL overrides prepare_inputs with mrope-aware
+   slicing that expects FULL input ids + cache (it computes positions for the
+   full sequence then slices `[past_length:]`). The suffix-only generation
+   design bypassed this — correct positions only for plain decoders.
+
+### The validated fix (probe9 — decisive parity proof)
+
+- Snapshot captures ALL `present*` families with the official renaming chain
+  verbatim (`present_conv→past_conv`, `present_recurrent→past_recurrent`,
+  `present_ssm/compressor/indexer`, generic `present→past_key_values`).
+- Generation feeds FULL input ids + populated cache; the library's own
+  per-class prepare_inputs performs the slice — correct for plain decoders
+  AND VL hybrids.
+- `pixel_values` null-strip wrapper on `model.forward` — surgical upstream
+  workaround, no-op for non-VL classes.
+- **PARITY: warm==cold token-for-token on Qwen3.5-0.8B (the hardest model
+  class in the matrix), gen1==gen2 on shared-cache reuse — 48-entry snapshot.**
+- CPU-pure tensors retained from the previous fix (ORT re-uploads per
+  generation; never disposed by DynamicCache.update).
+
+### Consequences for the matrix
+
+- Harness changed again after warm batch-1 had completed — matrix uniformity
+  wins: ALL warm-v1 artifacts (122 files incl. batch-1 GREEN) archived to
+  `results/warm-v1-archive/`. Fresh uniform re-measurement 1-10 launched
+  with the final harness (FE commit `551c9954`).
+- Batch-2 is now the decisive validation gate in production: qwen35-4b is
+  the hybrid VL class that broke — its first cells passing = end-to-end
+  browser confirmation of the probe-validated fix.
+
+### Lessons ratified
+
+- Model-class diversity is the hidden dimension: plain-decoder validation
+  (qwen2.5/qwen3) never exercises VL/hybrid code paths. Every harness-level
+  mechanism must be probe-validated on the HARDEST class in the matrix, not
+  the most convenient one.
+- Node probes with native stack traces iterate 10x faster than browser CDP
+  for JS-level diagnosis; browser validation remains mandatory only for
+  WebGPU-specific layers (tensor location/disposal).
+
