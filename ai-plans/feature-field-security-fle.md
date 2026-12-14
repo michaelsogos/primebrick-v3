@@ -2281,3 +2281,26 @@ M2 COMPLETATA end-to-end. Residuo aperto per M3+: write-path interception reposi
 ## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
 
 **RETURN-TO wave website — CHIUSO**: il claim FLE e in produzione ×6 dal 2026-12-15 (override maturita utente "e gia matura ed e tutto nel piano"; website commits 58e616d, 92b95d1, 042a1d1; sezione con 6 concetti inviolabili + 7 norme ISO/NIST/FIPS/PCI-DSS + GDPR preservato, spec-pinnata). **TASK ASTRO KMS (:879) resta APERTO** — portato in `feature-website-product-story.md` item C con maturity gate. **Commitment ISO 20275 + NIST SP 800-57 (crm plan :358) NON ancora su landing** — item A del nuovo piano.
+
+---
+
+## 2026-12-16 M3 — write-path implementation progress (parziale, onesto)
+
+**FATTO e committato** (suite/typecheck verificati — mai solo compilazione):
+
+1. **dal-pg write-path surgery completa** (`cc9a27a`) — `FieldKeyCustodyPort` injection seam (piece 4 Q4.3) threadato in TUTTI i construction sites (root repo, tx repo, withSeqTx); `add()` split secured pre-INSERT + uuid v7 app-side quando omesso (il subject deve precedere l'insert) + lazy mini-tx wrap + seal/ext upsert sullo stesso canale tx + audit ciphertext (piece 7); `update()` uuid-in-payload enforcement (FleSubjectRequiredError codificato) + re-seal stessa key + ext upsert + audit ciphertext→ciphertext (old pre-letto dall'ext); `clone()` open source + re-seal sotto chiave clone fresca in una tx (piece 2/4.6 — mai copia ciphertext). **Verifica: suite dal 1051/1051 GREEN zero regressioni, tsc green**.
+2. **sdk MeshDekCustody** (`f1f38dd`) — implementazione consumer-side del port: DEK per-record nasce lazy alla prima write secured (32B entropy, wrapped mesh-root, mai plaintext persistente), get-or-create race-safe su PK (`ON CONFLICT DO NOTHING` + re-read winner), key shredded (`destroyed_at`) = evidence terminale → throw codificato `FLE_KEY_DESTROYED`, mai re-mint. Shape portata da `crypto-keys.ts` (prototipo M1 frozen), wiring `InternalKmsProvider`. raw-sql allowlist per precedente crypto-keys.ts.
+3. **crm entity adoption** (`7895c74`) — `email`+`tax_code` born-secured `@FieldSecured({tier:"encrypted+hot"})` su customers (canon prima adozione, receipts M3). crm typecheck green.
+4. **dal index exports** — FieldKeyCustodyPort + errori codificati + seal/open.
+
+**RESIDUAL M3 — prossimo turno, in ordine**:
+
+- ⚠️ **GAP DESIGN scoperto (decidere con cura, piece-level)**: il blob mesh Redis `{generation, root_material_b64}` NON porta il flag `anchor_sealed` — il KMS lo legge dal proprio PG (`anchorExists`), ma i consumer che pullano solo Redis non possono ereditare il fail-closed F11.3. Opzioni: (a) ceremony commit riscrive il blob mesh con `anchor_sealed:true` (KMS-side, piece 1 mesh semantics); (b) endpoint KMS status interrogato al boot consumer; (c) altro. **Non indovinare** — la fail-closed è contratto duro.
+- consumer mesh-pull helper nel sdk (`getRedisClient` canonico esiste: cache/redis-client.js; payload = JSON plain) + wiring `fieldKeyCustody` in `crm/src/db/dal.ts` initDal
+- patch crm: schema-diff derivation ora vede le colonne secured → genera `customers_pii` + `crm.crypto_keys` → firmare (`primebrick-db sign` dev-micha-2) + apply
+- **bulk addMany/updateMany interception NON ancora implementata** — attualmente errore SQL loud (colonna assente in base), mai leak plaintext: fail-loud accettabile interim ma il contratto M3 richiede split app-side pre-temp-table
+- test integrazione dal dedicati write-path (fixture entity + fake custody port)
+- live spec `fle-m3-writepath-live.test.mjs` GREEN + prova del 9 + ledger finale
+- push repos (commits locali presenti: dal cc9a27a, sdk f1f38dd, us-v3 7895c74)
+
+**Lezioni**: sdk→dal-pg dependency aggiunta (`workspace:*`, aciclica — sdk bridge infra, mai il contrario); install pnpm SOLO alla radice workspace, mai nel repo singolo (ERR_PNPM_WORKSPACE_PKG_NOT_FOUND altrimenti).
