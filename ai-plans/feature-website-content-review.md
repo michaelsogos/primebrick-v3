@@ -1199,3 +1199,4 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - ZERO-GEN v3 COMPLETATO: hero verse text-lg 18px (tra intro 18px dim e tagline 20px — si nota, subordinato), 58/58 GREEN, prova del 9 verificata.
 - ZERO-GEN v4 (2026-12-15): window completa il giro — mostra anche il customerEntityDecls verbatim-pattern (entities-route.ts:44-62 boilerplate receipt: entityName+service+meta+permissions).
 - ZERO-GEN v4 COMPLETATO: customerEntityDecls visible nella window prima del makeServiceRoutes — giro chiuso entity>decl>facade; 59/59 GREEN, prova del 9 verificata.
+- 2026-12-15: utente interroga pattern decl (entityName+service) — census empirico completo nel NUOVO piano feature-entityname-namespace-review.md; window zero-gen LASCIATA com’è per decisione utente, da aggiornare dopo la decisione architetturale. Nessuna modifica website in questo turno.
