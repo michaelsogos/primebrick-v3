@@ -2205,3 +2205,19 @@ Oracle TS 9/9 su socket reali; spec end-user 6/6; full suite 288/288 0-fail; ext
 - **Pin m3-exit-gate aggiornato** nello stesso commit governed: cella py di route-auth-rbac ora misurata — l'assertion honest-blank ritirata esattamente come W8b/W10b.
 - **Sequenza corretta stavolta**: assertion python RED (6 pass/3 fail, committate) PRIMA di qualunque riga implementativa — la deviation W9 non ripetuta.
 - **Git**: sdk-py merge `75506c9`, fabric-spec merge `3c5bc7b` — entrambi i branch chiusi via gitflow governato, verificati su origin/develop, audit pulito.
+## §13.27 — W12 design: route api_key auth (route factory macro-area, seam 3)
+
+### TIC receipts (doc:line — reference implementation, 2026-12-15)
+
+- `primebrick-v3-sdk/src/http/rpc-router.ts:599-720` — ordine esatto della mandatory chain misurato: traffic (classe auth-public, pre-auth) → **auth resolution** (`auth:"user"` → verifyHttpRequest; `auth:"api_key"` → verifyApiKey con porta; porta assente → 500 `AUTH_NOT_INITIALIZED`) → session mirroring AsyncLocalStorage → RBAC → MFA step-up → body parse → handler. api_key è la metà restante dello STESSO step di risoluzione misurato per user in W11 — la seam successiva per costruzione, non per preferenza.
+- `primebrick-v3-sdk/src/auth/verify-api-key.ts:30-95` — contratto verifyApiKey completo (95 linee, puro, offline): header `Authorization: ApiKey <key>` OPPURE `Bearer <key>` **solo se la key inizia `pbk_`**; taxonomy ordinata esatta: header assente → `AUTH_API_KEY_MISSING` "Missing Authorization header"; formato sbagliato → stesso code "Missing API key in Authorization header"; vuota → "Empty API key"; hash sconosciuto → `AUTH_API_KEY_INVALID`; `is_active=false` → `AUTH_API_KEY_INACTIVE`; `expires_at < now` → `AUTH_API_KEY_EXPIRED`. System key → user `{id:"system", idp_code:"apikey:<uuid>", permissions:Set(["*"]), isSystem:true}` — bypass RBAC via la catena W11 già misurata. Normal key → `id:"apikey:<uuid>"`, `idp_code` uguale, permissions dal record, `isAdmin:false, isSystem:false, idp_org/idp_username:null`.
+- `primebrick-v3-sdk/src/auth/api-key-hash.ts` — `hashApiKey` = SHA-256 hex, sync, runtime-agnostic — in python è stdlib `hashlib` puro, zero decisioni.
+- `primebrick-v3-sdk/src/auth/ports/api-key-port.ts` — porta `findByHash(hash) → record|null`; record shape `{uuid, name, permissions[], is_system, is_active, expires_at}`. Nel contratto la porta è fixture-injected (mai NATS — il transport è un'altra lane).
+- Expiry è now-dipendente: fixture con `expires_at` fisso nel passato/futuro → deterministico per costruzione (pattern timestamp W9).
+
+### Design W12 — route-apikey-auth surface (18ª)
+
+- Stessa architettura di W11: router reale + http server reale su socket loopback, porta api-key fixture-injected con tabella in memoria; nessun broker.
+- ~10 casi: valid apikey format / valid bearer-pbk / bearer-non-pbk → MISSING / header assente → MISSING / hash sconosciuto → INVALID / inactive / expired (passato fisso) / system-key bypass RBAC / valid key senza permesso → 403 esatto della catena / porta assente → 500 `AUTH_NOT_INITIALIZED`.
+- Echo handler proietta l'user risolto — la shape `apikey:` è contratto osservabile.
+- Python port: `api_key.py` (hash + verify + record) + integrazione nel branch `auth=="api_key"` del router + `configure_api_key_port` module-level come il reference.
