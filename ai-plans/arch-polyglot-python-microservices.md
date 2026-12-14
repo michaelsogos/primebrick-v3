@@ -2646,3 +2646,19 @@ Esito meccanico: fabric merge `4fa7f85`, sdk-py merge `7895e7b`, branch chiusi/c
 Prova del 9: provider python reale istanziato fuori harness con reader iniettato: `ready True generation 2 key 4iVVlTImS---_Y2ag4DU-6BMQRuUJd4kHEsz7rwJf1w`; dopo rotazione materiale `ready True generation 3`, chiave gen2 preservata. Scope onesto: il provider/cache è chiuso; `SecretVaultReader`/rotazione writer e wiring in `createMicroservice` restano slice successive, mai assunti implicitamente.
 
 Lezione permanente: la slice decomposition inside createMicroservice deve seguire le dipendenze fondanti misurabili (env → key-provider → vault → ports/NATS/config → orchestration) invece di tentare un unico golden orchestratore: ogni slice resta end-user osservabile senza indebolire la destinazione completa ratificata.
+
+
+## §13.43 — W18c RED: secret-vault-reader boot dependency (2026-12-15)
+
+Nel perimetro createMicroservice completo, dopo env-preflight (W18a) e key-provider (W18b) la dipendenza successiva è la lettura direct-DAL del vault: è il canale che alimenta il provider. Il **writer rotation è BE-owned** (deploy decision, typescript BE oggi): i microservizi python sono consumer puri, quindi W18c misura solo `SecretVaultReader` + il wiring one-liner col provider. Writer/rotation restano fuori scope esplicito.
+
+Superficie **`secret-vault-reader`**, live PG reale (pattern write-path), 6 casi:
+
+1. `happy/read-window-two-generations` — righe gen 1,2 inserite in ordine inverso → generation=2, generations `{"1":...,"2":...}` exact.
+2. `happy/read-single-generation` — una riga → generation=1, window singola.
+3. `happy/reader-feeds-message-key-provider` — wiring boot exact TS (`provider(reader.readGenerations)`): ready, current generation 2, key HMAC exact base64url.
+4. `neg/empty-vault-returns-null` — tabella vuota → null (consumer unavailable, mai eccezione).
+5. `neg/unknown-ref-returns-null` — righe esistono per altro scope/name → null per il ref interrogato (isolamento per-ref).
+6. `construction/invalid-schema-throws` — schema `bad;drop` → errore exact `SECRET_VAULT_SCHEMA_INVALID: "bad;drop" is not a safe SQL identifier` prima di qualunque SQL.
+
+Materiale fixture: stringhe `FIXTURE-FAKE-part-b-gen-N` — label anti-scanner, deterministiche, HMAC stabile. DDL fixture: tabella `fabric_spec_vault.secret_vault_generations(scope,name,generation,material,rotated_at,crypto_scheme)` PK `(scope,name,generation)` contratto-verbatim. Cattura: outcome reader (`null`/window map) e outcome wiring (`ready`/`generation`/key base64url). Nessun masking necessario: tutto deterministico.
