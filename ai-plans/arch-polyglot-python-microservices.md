@@ -2940,3 +2940,40 @@ TIC completato, decomposizione scritta, RED P1 scritta. **In attesa della decisi
 
 **Attenzione:** rimuovere eventuali `trace-*.jsonl` residui in tools/fixtures/boot-orchestration/ e `harness/testees/py/__pycache__/` prima dei commit finali. Il file dist/docs-pack dentro la fixture dir è generato — valutare gitignore.
 
+## 13.38b — W20a logger-format: CLOSEOUT evidence (2026-12-15)
+
+### Misura — entrambe le lingue verdi sul golden estratto
+
+- golden estratto dal riferimento TS: **15 casi** in `golden/logger-format/vectors.json` (5 livelli host, tags amber, meta inspect multiline nested/array/stack/empty, NO_COLOR ×2, floor ×2)
+- oracle TS ufficiale: **15/15 PASS** — oracle python ufficiale: **15/15 PASS** (primo run: zero drift byte)
+- verifica manuale byte-exact sul caso più duro (`meta/error-nested` — inspect colori nested/array/bool): MATCH integrale
+- registry: 347→**362 casi**, 29→**30 superfici**; manifest/compliance/harness-dispatch wired
+
+### Contratto byte-level misurato (verità estratta, mai scritta a mano)
+
+- anatomia riga host: `<ts blue-94> <LEVEL pad-5 nel colore livello> <[service magenta-95 + #version magenta-35 + ] magenta-95> pad a colonna 26 raw> [tags amber 38;5;214] <msg> <meta>`
+- colori livello: debug gray-90, info cyan-36, done green-32, warn yellow-33, error red-31
+- inspect meta: newline + `{` indent-2, una proprietà per riga, ordine inserzione, stringhe green `'...'` con reset **39** (default-fg, NON 0), numeri/bool yellow-33/39, null yellow, stack come blocco unico gray-90 indentato
+- floor: NO spazio separatore dopo colonna identità (divergenza di formato host/floor misurata: host ha ` ` prima di msg, floor no), meta ext-json single-line dim
+- NO_COLOR: zero escape, layout byte-identico; FORCE_COLOR=1 vince su NO_COLOR; detection a module-load-time (da qui fixture subprocess-per-case)
+
+### Finding emersi in costruzione
+
+1. **latent bug TS reference**: `defaultWrite` in core/logger.ts fa `Object.keys(entry.meta)` con guardia solo `!== undefined` — meta `null` esplicito crasha. Il contratto misura l'API tipata (meta object|assente); il testee normalizza null→assente. Da ledgerare come hardening candidato TS, non conformance gap.
+2. **venv drift sdk-py**: mypy/openpyxl dichiarati in pyproject ma mai syncati nel venv dopo i merge — unittest `test_entity_router_dx` RED su develop per `openpyxl` mancante (preesistente a W20, non causato dal logger). Riparato syncando i pin; mypy gate ha poi colto un type error REALE nel nuovo logger.py (index `str|None`) — la chain W19 funziona come progettata.
+3. masking timestamp: `<ts>` applicato testee-side via regex byte-identica nelle due lingue (il volatile è embedded nella stringa riga, il masking posizionale runner-side non può intercettarlo) — deviazione pragmatica ledgered, regex trivial e language-neutral.
+
+### Prova del 9 — output python reale al terminale
+
+`py-brick-test#0.1.0` boot demo: timestamp blue, livelli colorati padded, colonna identità magenta allineata-26, tags amber `[boot]`/`[vault]`, meta inspect multiline con stringhe verdi e numeri gialli — visivamente indistinguibile dall'evidenza `temp/logs/crm.log` TS. RED punto 7 verde.
+
+### Resta per chiusura slice (in corso nella stessa sessione)
+
+- compliance run completa 30 superfici (regression proof) + fabric suite + matrix emit
+- gitflow finish dei tre repo, merge develop
+
+### Prossime slice (invariate)
+
+- **W20b** boot wiring: create_microservice python pre-wires identità+logger, stadi boot loggati identici al TS, tutti gli stderr print sostituiti, exemptions `no-print` rimossi (chiusura debito alla radice)
+- **W20c** dev-stack python watch-and-restart + docs dev-server
+- **W20d** boilerplate python clone-source; `py-brick-test` nasce come suo clone → P1-P4
