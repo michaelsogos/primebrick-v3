@@ -2182,3 +2182,31 @@ Same governed cycle per batch-of-2 as before (receipts → RED spec gates per ba
 ### Ratified decision (user approval 2026-12-15, "procedi")
 
 **Envelope schema**: single strict object — action enum [call,respond] required; tool enum of catalog names optional; args closed object (query/id/email string-typed, additionalProperties false) optional; text string optional; additionalProperties false; required [action] only. The universal prompt text is UNCHANGED verbatim — the schema is a permissive superset of the prompt shapes, so arms R measurements remain valid and comparable. Structural guarantees preserved by construction: valid JSON always, closed keyset, enum membership, correct value types. Semantic pairing (call with coherent tool+args) becomes MEASURED behavior instead of schema-imposed: incoherent envelopes are cell failures (measurement data), never run-invalidating infrastructure errors. The arm-C spec gate redefines its guarantee accordingly: raw output parses as JSON with a valid action discriminator — pairing incoherence is a cell verdict, not a harness defect.
+
+## Part W — BATCH-1 v4 GREEN: il primo esperimento controllato della storia cerebellum (2026-12-14)
+
+**Spec `1 passed (3.9m)`, exit=0 — zero measurement_error, 120/120 record, prova del 9 visiva confermata** (operator table: think 45/48 pass, nothink 56/72 pass, 120 righe dettaglio con verdicti+reasons). Harness fix pre-verdict: trailing control-token strip nel gate strutturale arm-C (consumption-view — EOS leak `<|im_end|>` è framing di generazione, mai contenuto; helper `stripTrailingControlTokens` in battery + fixture pin in spec).
+
+### La misura — qwen3-4b originale, stesso corpo, unica variabile thinking
+
+| riga | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med | ttft |
+|---|---|---|---|---|---|---|---|---|
+| think | N | 6/6 | 5/6 | 6/6 | 6/6 | **23/24** | 37.1 | 2.4s |
+| think | R | 6/6 | 4/6 | 6/6 | 6/6 | **22/24** | 33.7 | 1.8s |
+| nothink | N | **0/6** | 6/6 | 4/6 | 6/6 | **16/24** | 48.4 | 2.0s |
+| nothink | R | 6/6 | 6/6 | 3/6 | 6/6 | **21/24** | **58.0** | 1.5s |
+| nothink | C | 6/6 | 6/6 | 1/6 | 6/6 | **19/24** | 47.7 | 1.7s |
+
+(arm C non eseguita su riga think per costruzione — il constraint pubblicato maschera dal primo token, thinking impossibile)
+
+### Le tre scoperte scientifiche
+
+1. **IL THINKING DECIDE SE IL DIALETTO NATIVO FUNZIONA AFFATTO**: stesso corpo/prompt/pesi — thinking ON → arm N Q1 6/6; thinking OFF → arm N Q1 **0/6** (`no_tool_call` — il modello non emette nemmeno la struttura tool_call). La machinery nativa qwen3-4b è di fatto rotta senza reasoning. E' la misura che il redesign v4 era costruito per catturare — cross-arm × thinking controlled.
+2. **IL PROMPT UNIVERSALE RAW BATTE IL DIALETTO NATIVO** quando thinking è off (21 vs 16) e lo pareggia quando è on (22 vs 23). Per la classe di task del cerebellum, il contratto universale è almeno pari al dialetto vendor — e non richiede parser per-modello.
+3. **ARM C consegna esattamente la semantica disegnata**: struttura garantita (zero malformed in 120 celle — zero correzioni scattate in tutto il batch) ma decisioni misurate — Q3 chiarimento 1/6 con `fabricated_choice_tool` dominante: il constraint non può imporre l'onestà. Q3 è il probe debole ovunque — la discriminante di qualità vera.
+4. Thinking costa ~35% di throughput (37 vs 48-58 tok/s) ma il thinking di qwen3-4b è corto (mediana 144 token) — ttft ~2s ovunque.
+
+### Composizione batch e stato marathon
+
+Batch-1 = coppia controlled-experiment qwen3-4b-orig think/nothink. Restano batch 2-10 (18 righe: qwen35-4b/2b/0.8b ±think, gemma E4B/E2B ±think, 2507 pair, nanbeige+granite, llama+phi, qwen25+functiongemma). Zero errori infrastrutturali in batch-1 — harness v4 validato end-to-end in produzione.
+
