@@ -16,7 +16,10 @@
     {
       "name": "putObject",
       "kind": "two_phase_upload",
-      "stages": ["create_presigned_upload_url", "upload_object"],
+      "stages": [
+        "create_presigned_upload_url",
+        "upload_object"
+      ],
       "authorization": "caller needs storage.object.create.single plus write access to the target namespace/key under the object ACL",
       "scan_gate": "bytes are staged invisibly; L1 hash reputation and L2 structural validation must pass before metadata commit; committed version starts pending and is not downloadable until clean",
       "byte_path": "client -> BE /svc/storage -> storage service -> SeaweedFS ingest bucket -> private bucket; never direct object-store write"
@@ -65,17 +68,73 @@
     }
   ],
   "entities": [
-    { "name": "namespace", "table": "namespaces", "admin_crud": true, "bytes_column": false },
-    { "name": "object", "table": "objects", "admin_crud": "metadata_only", "bytes_column": false },
-    { "name": "object_version", "table": "object_versions", "admin_crud": "read_only", "bytes_column": false, "immutable_version_row": true },
-    { "name": "object_grant", "table": "object_grants", "admin_crud": true, "bytes_column": false },
-    { "name": "access_ticket", "table": "access_tickets", "admin_crud": false, "bytes_column": false },
-    { "name": "scan_event", "table": "scan_events", "admin_crud": "read_only", "bytes_column": false },
-    { "name": "quarantine_case", "table": "quarantine_cases", "admin_crud": "workflow_only", "bytes_column": false },
-    { "name": "public_asset", "table": "public_assets", "admin_crud": "publish_withdraw_only", "bytes_column": false },
-    { "name": "alert_recipient", "table": "alert_recipients", "admin_crud": true, "bytes_column": false },
-    { "name": "s3_credential", "table": "s3_credentials", "admin_crud": true, "bytes_column": false },
-    { "name": "multipart_upload", "table": "multipart_uploads", "admin_crud": "read_and_abort_only", "bytes_column": false }
+    {
+      "name": "namespace",
+      "table": "namespaces",
+      "admin_crud": true,
+      "bytes_column": false
+    },
+    {
+      "name": "object",
+      "table": "objects",
+      "admin_crud": "metadata_only",
+      "bytes_column": false
+    },
+    {
+      "name": "object_version",
+      "table": "object_versions",
+      "admin_crud": "read_only",
+      "bytes_column": false,
+      "immutable_version_row": true
+    },
+    {
+      "name": "object_grant",
+      "table": "object_grants",
+      "admin_crud": true,
+      "bytes_column": false
+    },
+    {
+      "name": "access_ticket",
+      "table": "access_tickets",
+      "admin_crud": false,
+      "bytes_column": false
+    },
+    {
+      "name": "scan_event",
+      "table": "scan_events",
+      "admin_crud": "read_only",
+      "bytes_column": false
+    },
+    {
+      "name": "quarantine_case",
+      "table": "quarantine_cases",
+      "admin_crud": "workflow_only",
+      "bytes_column": false
+    },
+    {
+      "name": "public_asset",
+      "table": "public_assets",
+      "admin_crud": "publish_withdraw_only",
+      "bytes_column": false
+    },
+    {
+      "name": "alert_recipient",
+      "table": "alert_recipients",
+      "admin_crud": true,
+      "bytes_column": false
+    },
+    {
+      "name": "s3_credential",
+      "table": "s3_credentials",
+      "admin_crud": true,
+      "bytes_column": false
+    },
+    {
+      "name": "multipart_upload",
+      "table": "multipart_uploads",
+      "admin_crud": "read_and_abort_only",
+      "bytes_column": false
+    }
   ],
   "physical_layout": {
     "dynamic_bucket_creation": "forbidden",
@@ -90,14 +149,23 @@
     "why": "fixed collections avoid SeaweedFS volume-per-bucket explosion and make key injection/overwrite impossible"
   },
   "scan_pipeline": {
-    "states": ["pending", "clean", "infected", "error"],
+    "states": [
+      "pending",
+      "clean",
+      "infected",
+      "error"
+    ],
     "serving_gate": {
       "deny_by_default": true,
-      "allowed_scan_states": ["clean"],
+      "allowed_scan_states": [
+        "clean"
+      ],
       "admin_override": false
     },
     "publication_gate": {
-      "allowed_scan_states": ["clean"],
+      "allowed_scan_states": [
+        "clean"
+      ],
       "database_enforced": true
     },
     "layers": [
@@ -131,34 +199,139 @@
     "tenant_doctrine": "org is the future platform tenant boundary: it will segregate visibility and partition business tables. storage is born aligned — org_uuid uuid reference to organizations.uuid, never the idp string",
     "tenant_resolution": "AuthUser carries only idp_org today; in T4 the BE forwards the resolved org_uuid in gateway headers (same pattern as the other identity headers)",
     "owner_key": "owner_user_uuid",
-    "visibility": ["private", "organization", "shared"],
-    "grantee_types": ["user", "org", "role", "module"],
-    "grant_rights": ["read", "write", "delete", "share"],
+    "visibility": [
+      "private",
+      "organization",
+      "shared"
+    ],
+    "grantee_types": [
+      "user",
+      "org",
+      "role",
+      "module"
+    ],
+    "grant_rights": [
+      "read",
+      "write",
+      "delete",
+      "share"
+    ],
     "cross_org_grants": "forbidden_in_v1",
     "module_owned_objects": "system credentials only; end users receive access only through explicit grants",
     "rbac_vs_acl": "RBAC decides whether the caller may exercise a storage capability; object ACL decides which rows/bytes that capability can touch"
   },
   "http_routes": [
-    { "method": "POST", "path": "/api/v1/actions/create_presigned_upload_url", "permission": "storage.upload", "body": "json" },
-    { "method": "PUT", "path": "/api/v1/actions/upload_object", "permission": "_public", "ticket_required": true, "ticket_operation": "upload", "query_ticket_only": true, "direct_object_store_url": false, "body": "raw_bytes" },
-    { "method": "POST", "path": "/api/v1/actions/create_presigned_download_url", "permission": "storage.download", "body": "json" },
-    { "method": "GET", "path": "/api/v1/actions/download_object", "permission": "_public", "ticket_required": true, "ticket_operation": "download", "query_ticket_only": true, "direct_object_store_url": false, "body": "stream" },
-    { "method": "POST", "path": "/api/v1/actions/publish_immutable_asset", "permission": "storage.publish_asset", "body": "json" },
-    { "method": "POST", "path": "/api/v1/actions/withdraw_public_asset", "permission": "storage.withdraw_asset", "body": "json" },
-    { "method": "POST", "path": "/api/v1/actions/share_object", "permission": "storage.share", "body": "json" },
-    { "method": "POST", "path": "/api/v1/actions/retry_scan", "permission": "storage.retry_scan", "body": "json" },
-    { "method": "POST", "path": "/api/v1/actions/acknowledge_quarantine_case", "permission": "storage.quarantine_case.update.single", "body": "json" },
-    { "method": "POST", "path": "/api/v1/actions/resolve_quarantine_case", "permission": "storage.quarantine_case.update.single", "body": "json" },
-    { "method": "POST", "path": "/api/v1/actions/purge_quarantine_case", "permission": "storage.purge_quarantine", "body": "json", "mfa_step_up": true },
-    { "method": "GET", "path": "/assets/:asset_key*", "permission": "_public", "public_asset_only": true, "listing_allowed": false, "scan_state_required": "clean", "immutable_cache": true, "direct_object_store_url": false }
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/create_presigned_upload_url",
+      "permission": "storage.upload",
+      "body": "json"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/actions/upload_object",
+      "permission": "_public",
+      "ticket_required": true,
+      "ticket_operation": "upload",
+      "query_ticket_only": true,
+      "direct_object_store_url": false,
+      "body": "raw_bytes"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/create_presigned_download_url",
+      "permission": "storage.download",
+      "body": "json"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/actions/download_object",
+      "permission": "_public",
+      "ticket_required": true,
+      "ticket_operation": "download",
+      "query_ticket_only": true,
+      "direct_object_store_url": false,
+      "body": "stream"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/publish_immutable_asset",
+      "permission": "storage.publish_asset",
+      "body": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/withdraw_public_asset",
+      "permission": "storage.withdraw_asset",
+      "body": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/share_object",
+      "permission": "storage.share",
+      "body": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/retry_scan",
+      "permission": "storage.retry_scan",
+      "body": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/acknowledge_quarantine_case",
+      "permission": "storage.quarantine_case.update.single",
+      "body": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/resolve_quarantine_case",
+      "permission": "storage.quarantine_case.update.single",
+      "body": "json"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/actions/purge_quarantine_case",
+      "permission": "storage.purge_quarantine",
+      "body": "json",
+      "mfa_step_up": true
+    },
+    {
+      "method": "GET",
+      "path": "/assets/:asset_key*",
+      "permission": "_public",
+      "public_asset_only": true,
+      "listing_allowed": false,
+      "scan_state_required": "clean",
+      "immutable_cache": true,
+      "direct_object_store_url": false
+    }
   ],
   "nats_subjects": [
-    { "subject": "storage.objects.create_upload", "purpose": "service-to-service upload ticket issuance" },
-    { "subject": "storage.objects.create_download", "purpose": "service-to-service download ticket issuance" },
-    { "subject": "storage.objects.head", "purpose": "service-to-service metadata read" },
-    { "subject": "storage.objects.delete", "purpose": "service-to-service logical delete" },
-    { "subject": "storage.assets.publish", "purpose": "service-to-service immutable asset publication" },
-    { "subject": "storage.scan.report", "purpose": "avscan scan result report, service-shielded" }
+    {
+      "subject": "storage.objects.create_upload",
+      "purpose": "service-to-service upload ticket issuance"
+    },
+    {
+      "subject": "storage.objects.create_download",
+      "purpose": "service-to-service download ticket issuance"
+    },
+    {
+      "subject": "storage.objects.head",
+      "purpose": "service-to-service metadata read"
+    },
+    {
+      "subject": "storage.objects.delete",
+      "purpose": "service-to-service logical delete"
+    },
+    {
+      "subject": "storage.assets.publish",
+      "purpose": "service-to-service immutable asset publication"
+    },
+    {
+      "subject": "storage.scan.report",
+      "purpose": "avscan scan result report, service-shielded"
+    }
   ],
   "s3_compatibility": {
     "endpoint": "/svc/storage/s3",
@@ -168,26 +341,138 @@
     "write_path": "same_gated_ingest_pipeline",
     "object_store_credentials_exposed": false,
     "bucket_mapping": "S3 bucket names are storage namespace codes; physical buckets remain hidden fixed implementation details",
-    "operations_v1": ["GetObject", "HeadObject", "PutObject", "DeleteObject", "ListObjectsV2", "GetObjectVersion", "ListObjectVersions", "CreateMultipartUpload", "UploadPart", "CompleteMultipartUpload", "AbortMultipartUpload", "ListParts"],
-    "operations_deferred": ["BucketLifecycleConfiguration", "CrossRegionReplication", "object-lock XML passthrough"],
+    "operations_v1": [
+      "GetObject",
+      "HeadObject",
+      "PutObject",
+      "DeleteObject",
+      "ListObjectsV2",
+      "GetObjectVersion",
+      "ListObjectVersions",
+      "CreateMultipartUpload",
+      "UploadPart",
+      "CompleteMultipartUpload",
+      "AbortMultipartUpload",
+      "ListParts"
+    ],
+    "operations_deferred": [
+      "BucketLifecycleConfiguration",
+      "CrossRegionReplication",
+      "object-lock XML passthrough"
+    ],
     "write_semantics": "PutObject stages bytes and executes the same L1/L2 synchronous gates before metadata commit; no raw passthrough to SeaweedFS",
-    "multipart_semantics": "CreateMultipartUpload opens a multipart_uploads row (state initiated) bound to namespace+key and caller org_uuid; UploadPart streams each part through the same BE-proxied ingest staging with per-part SHA-256 recorded; CompleteMultipartUpload concatenates parts server-side in the ingest bucket, runs the L1/L2 synchronous gates on the assembled bytes exactly like PutObject, then commits one immutable object_version scan_state=pending — parts are deleted; AbortMultipartUpload deletes staged parts and closes the row; incomplete uploads expire by TTL config. The scan gate is structurally impossible to bypass because no metadata row exists before CompleteMultipartUpload passes the gates"
+    "multipart_semantics": "CreateMultipartUpload opens a multipart_uploads row (state initiated) bound to namespace+key and caller org_uuid; UploadPart streams each part through the same BE-proxied ingest staging with per-part SHA-256 recorded; CompleteMultipartUpload concatenates parts server-side in the ingest bucket, runs the L1/L2 synchronous gates on the assembled bytes exactly like PutObject, then commits one immutable object_version scan_state=pending — parts are deleted; AbortMultipartUpload deletes staged parts and closes the row; incomplete uploads expire by TTL config. The scan gate is structurally impossible to bypass because no metadata row exists before CompleteMultipartUpload passes the gates",
+    "credential_governance": {
+      "actor_model": "m2m_pure_machine_identity",
+      "impersonation": "forbidden",
+      "identity_note": "the credential IS the actor — never acts as a user; audit actor is the credential itself (user ratification P5 round 3, 2026-12-14)",
+      "creation_grant_rule": "creator_may_grant_only_permissions_they_hold",
+      "admin_exempt_from_grant_subset_rule": true,
+      "standing_permissions_note": "credential permissions survive the creator losing roles — that is the point of M2M; control = admin governance + audit + expiry",
+      "secret_display": "shown_once_at_creation_never_retrievable_via_ui",
+      "secret_loss_recovery": "rotation_only",
+      "permission_vocabulary": "storage.*_only",
+      "mfa_stepup_permissions_never_grantable_to_credentials": [
+        "storage.bypass_governance",
+        "storage.purge_quarantine"
+      ],
+      "lifecycle_states": [
+        "active",
+        "suspended",
+        "revoked"
+      ],
+      "lifecycle_terminal_state": "revoked",
+      "expired_is_stored_state": false,
+      "lifecycle_enforcement": "ReasonOf(status)+ReasonOf(deleted_at) — dal enforcement today covers delete/restore only (verified dal-pg domain-service.ts:197-213, 2026-12-15): status-transition enforcement is an implementation requirement — library extension or service-layer guarded ops, decided in the credentials slice design, never a consumer workaround",
+      "suspension_reasons": [
+        "precaution",
+        "abuse_suspected",
+        "owner_request"
+      ],
+      "revocation_reasons": [
+        "compromised",
+        "rotated",
+        "unused",
+        "offboarded"
+      ],
+      "row_scope": "namespace_uuid optional scoping + org_uuid tenancy — object_grant subjects unchanged (user/org/role/module)"
+    }
   },
   "config_entries": [
-    { "key": "seaweedfs_endpoint", "type": "url", "secret": false },
-    { "key": "seaweedfs_access_key", "type": "string", "secret": false },
-    { "key": "seaweedfs_secret_key", "type": "secret", "secret": true },
-    { "key": "private_bucket", "type": "string", "secret": false },
-    { "key": "ingest_bucket", "type": "string", "secret": false },
-    { "key": "quarantine_bucket", "type": "string", "secret": false },
-    { "key": "assets_bucket", "type": "string", "secret": false },
-    { "key": "max_upload_bytes", "type": "bigint", "secret": false },
-    { "key": "upload_ticket_ttl_seconds", "type": "bigint", "secret": false },
-    { "key": "download_ticket_ttl_seconds", "type": "bigint", "secret": false },
-    { "key": "scan_enabled", "type": "boolean", "secret": false },
-    { "key": "hash_reputation_feed_url", "type": "url", "secret": false },
-    { "key": "quarantine_retention_days", "type": "bigint", "secret": false },
-    { "key": "asset_public_base_url", "type": "url", "secret": false },
-    { "key": "avscan_waker_url", "type": "url", "secret": false }
+    {
+      "key": "seaweedfs_endpoint",
+      "type": "url",
+      "secret": false
+    },
+    {
+      "key": "seaweedfs_access_key",
+      "type": "string",
+      "secret": false
+    },
+    {
+      "key": "seaweedfs_secret_key",
+      "type": "secret",
+      "secret": true
+    },
+    {
+      "key": "private_bucket",
+      "type": "string",
+      "secret": false
+    },
+    {
+      "key": "ingest_bucket",
+      "type": "string",
+      "secret": false
+    },
+    {
+      "key": "quarantine_bucket",
+      "type": "string",
+      "secret": false
+    },
+    {
+      "key": "assets_bucket",
+      "type": "string",
+      "secret": false
+    },
+    {
+      "key": "max_upload_bytes",
+      "type": "bigint",
+      "secret": false
+    },
+    {
+      "key": "upload_ticket_ttl_seconds",
+      "type": "bigint",
+      "secret": false
+    },
+    {
+      "key": "download_ticket_ttl_seconds",
+      "type": "bigint",
+      "secret": false
+    },
+    {
+      "key": "scan_enabled",
+      "type": "boolean",
+      "secret": false
+    },
+    {
+      "key": "hash_reputation_feed_url",
+      "type": "url",
+      "secret": false
+    },
+    {
+      "key": "quarantine_retention_days",
+      "type": "bigint",
+      "secret": false
+    },
+    {
+      "key": "asset_public_base_url",
+      "type": "url",
+      "secret": false
+    },
+    {
+      "key": "avscan_waker_url",
+      "type": "url",
+      "secret": false
+    }
   ]
 }

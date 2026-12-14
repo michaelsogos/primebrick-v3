@@ -119,6 +119,39 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   }
   assert.ok(!contract.s3_compatibility.operations_deferred.includes('MultipartUpload'), 'multipart must not be deferred');
 
+  // ── P5 rounds 3-5 ratified credential contract (2026-12-14/15) ──
+  // M2M pure machine identity — never impersonation; arch-first lifecycle.
+  const gov = contract.s3_compatibility.credential_governance;
+  assert.ok(gov, 'missing credential_governance contract section (P5 round 3)');
+  assert.equal(gov.actor_model, 'm2m_pure_machine_identity');
+  assert.equal(gov.impersonation, 'forbidden');
+  assert.equal(gov.creation_grant_rule, 'creator_may_grant_only_permissions_they_hold');
+  assert.equal(gov.admin_exempt_from_grant_subset_rule, true);
+  assert.equal(gov.secret_display, 'shown_once_at_creation_never_retrievable_via_ui');
+  assert.equal(gov.permission_vocabulary, 'storage.*_only');
+  assert.deepEqual(
+    gov.mfa_stepup_permissions_never_grantable_to_credentials.slice().sort(),
+    ['storage.bypass_governance', 'storage.purge_quarantine'].sort(),
+    'machine credentials can never hold MFA-step-up-gated permissions — step-up is a human ceremony',
+  );
+  assert.deepEqual(gov.lifecycle_states.slice().sort(), ['active', 'revoked', 'suspended'].sort());
+  assert.equal(gov.lifecycle_terminal_state, 'revoked', 'revoked is terminal — no outgoing transitions');
+  assert.equal(gov.expired_is_stored_state, false, 'expiry derives from expires_at — never a stored status');
+  assert.ok(gov.suspension_reasons.length >= 2, 'suspension why-vocabulary required (ReasonOf status)');
+  assert.ok(gov.revocation_reasons.includes('compromised'));
+  assert.ok(gov.revocation_reasons.includes('rotated'));
+
+  const credTableSql = schemaSql.slice(schemaSql.indexOf('CREATE TABLE IF NOT EXISTS storage.s3_credentials'));
+  const credBlock = credTableSql.slice(0, credTableSql.indexOf(';'));
+  assert.ok(!credBlock.includes('owner_user_uuid'), 's3_credentials must not carry owner_user_uuid — polymorphic audit created_by covers governance (P5 round 3)');
+  assert.match(credBlock, /status_reason/, 'missing status_reason column — ReasonOf("status") binding (P5 round 4)');
+  assert.match(credBlock, /deleted_at_reason/, 'missing deleted_at_reason column — ReasonOf("deleted_at") binding (P5 round 4)');
+  assert.match(credBlock, /'suspended'/, 'lifecycle vocabulary must include suspended');
+  assert.match(credBlock, /'revoked'/, 'lifecycle vocabulary must include revoked');
+  const mpTableSql = schemaSql.slice(schemaSql.indexOf('CREATE TABLE IF NOT EXISTS storage.multipart_uploads'));
+  const mpBlock = mpTableSql.slice(0, mpTableSql.indexOf(';'));
+  assert.ok(!mpBlock.includes('owner_user_uuid'), 'multipart_uploads owner_user_uuid dropped — created_by polymorphic actor covers user and credential uploads (P5 round 3)');
+
   assert.equal(contract.acl_model.tenant_key, 'org_uuid', 'tenant key must be org_uuid (uuid reference to organizations.uuid), never the idp string');
   assert.equal(contract.acl_model.org_is_tenant, true, 'org is the future tenant boundary — user ratification 2026-12-13');
 
@@ -195,6 +228,9 @@ test('T3 Primebrick Storage design contract: static design gates + live PostgreS
   const tx = `
 BEGIN;
 SET LOCAL client_min_messages = warning;
+-- in-transaction reset: the proof must validate the CURRENT artifact, never stale
+-- committed tables masked by CREATE TABLE IF NOT EXISTS. ROLLBACK restores everything.
+DROP SCHEMA IF EXISTS storage CASCADE;
 ${artifacts.schemaSql}
 
 -- happy-path metadata graph

@@ -221,14 +221,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS alert_recipients_email_live_uq ON storage.aler
 CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   uuid uuid PRIMARY KEY DEFAULT uuidv7(),
   label varchar(255) NOT NULL,
-  owner_user_uuid uuid NOT NULL,
   org_uuid uuid,
   namespace_uuid uuid REFERENCES storage.namespaces(uuid),
   access_key_id varchar(80) NOT NULL,
   secret_key_ciphertext text NOT NULL,
-  status varchar(32) NOT NULL DEFAULT 'active' CHECK (status IN ('active','revoked')),
+  status varchar(32) NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','revoked')),
   expires_at timestamptz,
   last_used_at timestamptz,
+  status_reason varchar(200),
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text NOT NULL DEFAULT 'system',
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -236,6 +236,7 @@ CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   version integer NOT NULL DEFAULT 1,
   deleted_at timestamptz,
   deleted_by text,
+  deleted_at_reason varchar(200),
   CHECK (access_key_id ~ '^[A-Z0-9]{16,80}$')
 );
 CREATE UNIQUE INDEX IF NOT EXISTS s3_credentials_access_key_live_uq ON storage.s3_credentials (access_key_id) WHERE deleted_at IS NULL;
@@ -245,7 +246,6 @@ CREATE TABLE IF NOT EXISTS storage.multipart_uploads (
   namespace_uuid uuid NOT NULL REFERENCES storage.namespaces(uuid),
   key text NOT NULL,
   org_uuid uuid,
-  owner_user_uuid uuid,
   upload_id varchar(120) NOT NULL,
   state varchar(16) NOT NULL DEFAULT 'initiated' CHECK (state IN ('initiated','completed','aborted','expired')),
   parts jsonb NOT NULL DEFAULT '[]'::jsonb,
