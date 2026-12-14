@@ -345,6 +345,22 @@ Vault lane NON avviata in parallelo per ora — resta seeded e pronta (`arch-vau
 
 **Incidente ledgering onesto (2026-12-14)**: la prima scrittura di questa sezione ha perso tutti i token in backtick per interpolazione bash del heredoc — commit corrotto pushato e immediatamente riparato con edit diretto in quello successivo. Lezione: mai inline-code backtick dentro python-in-double-quotes in bash; per ledger ricchi usare edit tool o file temporaneo.
 
+### 2026-12-14 — P5 round 5 — lifecycle sweep completo: derivazioni ledgered, zero fork residue
+
+Sweep sistematico del lifecycle credenziale (creation/storage/usage/lifecycle-ops/governance/audit) contro la macchina esistente. **Nessuna fork vera residua** — tutte derivazioni dal modello M2M ratificato + vincoli piattaforma. La prima è security-critical e marcata per conferma lampo (è la prima creazione di credenziali UI-mediated della piattaforma — api_keys oggi si creano solo manuali SQL, nessun precedente enforcement esiste, censito).
+
+**Derivazioni (correggibili, mai invention — ognuna tracciata a una ratifica)**:
+1. **Anti-escalation alla creazione (security-critical, conferma lampo)**: chi crea una credenziale può attaccare SOLO permissions che possiede personalmente — mai escalation per costruzione; `is_admin` esente (è già god-mode per definizione role_mappings). Rationale forced: una create-permission che permettesse grant arbitrari sarebbe un privilege-escalation vector textbook — nessuna piattaforma security-first lo disegna volontario. Proprietà accettata per costruzione M2M: i permessi della chiave sono STANDING e sopravvivono alla perdita di ruolo del creatore — è esattamente il perché del modello M2M (integrazioni non muoiono con le persone); il controllo è governance: admin vede/revoca tutto + audit + expiry.
+2. **M2M non può detenere permission MFA-step-up-gated** (`storage.purge_quarantine`, `storage.bypass_governance`): lo step-up è una cerimonia umana — strutturalmente impossibile per una macchina. Enforcement a grant-time: quelle permission non sono grant-abili a credenziali, mai runtime-error dopo. Feature di sicurezza, non limite: le macchine non bypassano governance, punto.
+3. **Permission chiuse al vocabolario `storage.*`**: la credenziale parla solo `/svc/storage/s3` — permission non-storage sarebbero lettere morte.
+4. **Secret shown-once**: alla creazione il secret è mostrato UNA volta (ceremony stile AWS) — mai re-mostrabile in UI pur essendo encrypted-retrievable server-side (il retrieval server serve solo alla verifica SigV4); secret perso → rotation, mai recovery.
+5. **Rotation = cerimonia manuale v1**: create-new → update-client → revoke-old. Nessuna auto-rotation machinery in v1 (i lifecycle states la supportano già semanticamente — revocation reason `rotated`).
+6. **Audit usage senza esplosione**: `last_used_at` sulla riga + audit object-level standard coprono l'uso — mai audit-record per singola request S3 (volume).
+7. **Governance tenant**: admin org vede/governa le credenziali della propria org; cross-org vietato (T3 bis). Creation permission = high-trust per natura — chi la assegna via role mappings decide la sensibilità, la piattaforma non classifica.
+8. **Grants×credentials**: i subject di `object_grant` restano user/org/role/module come ratificato T3 — il row-scope delle credenziali in v1 è `namespace_uuid` scoping + org membership; nessun grant-subject nuovo inventato.
+
+**Stato P5**: CHIUSA definitivamente — in attesa solo di conferma lampo sulla derivazione 1, poi artifacts pass T3.
+
 ### 2026-12-14 — P5 analisi APERTA: census macchina accesso esistente (evidence file:line, mai memoria) — STORICO, chiusa in round 3 sopra
 
 **Census — le 5 famiglie di accesso esistenti oggi**:
