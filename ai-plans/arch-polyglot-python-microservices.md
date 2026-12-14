@@ -2693,3 +2693,24 @@ Superficie **`microservice-boot-orchestration`**, 6 casi:
 6. ~~`happy/boot-tolerates-missing-vault-material`~~ — **DROPPED per evidenza empirica TIC**: senza materiale vault il sealing è fail-closed per costruzione, la registrazione non può mai completare e il boot resta appeso al retry loop — non esiste degraded mode vault. La tolleranza del boot-refresh assorbe solo la race di provisioning, non l'assenza persistente. Misurare un hang non è un contratto: caso rimosso, superficie a 5 casi.
 
 Cattura golden: trace array ordinato, payload register/unregister/heartbeat come visti dal BE responder, probe HTTP {status,content-type,body semantico}, flag onReady, exit code, errori exact. Volatili maskati posizionalmente: porte effimere, timestamp, iv/key material. Determinismo via fixture broker isolato 4229 — MAI dev broker.
+
+## 13.35 — W18d STATO INTERMEDIO pre-compaction (boot-orchestration)
+
+**Lavoro verificato, NON ancora chiuso.** Branch `feature/microservice-boot-orchestration` in entrambi i repo, tutto pushato.
+
+**Completato e verificato empiricamente:**
+- TS oracle: fixture black-box `tools/fixtures/boot-orchestration/boot-entry.ts` + driver `tools/boot-orchestration-fixture.ts` + golden estratto 5 casi (`golden/boot-orchestration/vectors.json`). Commit fabric-spec `3c4cf7e`+`b41c12a`+`4a8c4a0`.
+- Python: `create_microservice.py` + `graceful_shutdown.py` + brand enforcement in `rpc_router.py` (sdk-py commit fino a recovery-arming fix), entry `boot-entry.py`, testee driver `harness/testees/py/boot-orchestration-testee.py`.
+- **Tutti e 5 gli scenari python testati manualmente conformi al golden**: trace exact, health exact, 503 degraded exact, remediation unlatch, exit 143, unbranded error exact.
+- TIC corrections già nel piano (commit `4fb7b2b`): unregister-on-shutdown lossy non misurato; caso no-vault dropped (fail-closed sealing blocca register).
+- RED amendment case2/case5 NON ancora applicate al piano (anchor miss) — da fare nel ledger di chiusura.
+
+**DA FARE (in ordine):**
+1. spec contratto `specs/boot-orchestration-contract.spec.ts` (copiare pattern secret-vault-reader-contract.spec.ts)
+2. wiring superficie: manifest/registry/matrix via `bun tools/build-compliance.ts` — verificare come le altre superfici sono registrate
+3. harness run TS oracle + python: `bun harness/run.ts golden/boot-orchestration/vectors.json harness/testees/py/boot-orchestration-testee.py harness/out/report-boot-orchestration-py.json` con PRIMEBRICK_PYTHON_BIN
+4. extraction byte-identical re-run, suite completa `bun run test` (timeout=30000 parallel=1), sdk-py 129+ tests + governance
+5. prova del 9 end-user reale, ledger chiusura, gitflow finish entrambi i repo, merge develop, push piano
+
+**Attenzione:** rimuovere eventuali `trace-*.jsonl` residui in tools/fixtures/boot-orchestration/ e `harness/testees/py/__pycache__/` prima dei commit finali. Il file dist/docs-pack dentro la fixture dir è generato — valutare gitignore.
+
