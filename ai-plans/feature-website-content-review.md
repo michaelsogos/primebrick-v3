@@ -1353,3 +1353,10 @@ Correzione utente verbatim: “è un problema grave … guarda qualsiasi altro r
 ## Aggiunta topic entity→FE (user 2026-12-14)
 - Nuovo topic esplicito: **come si fa un CASCADE FACILE**.
 - Possibile accorpamento suggerito dall utente con `REFERENCE LINK / @ref`: NON deciso. Nel TIC entity→FE censire entrambi, poi presentare la proposta di raggruppamento per ratifica prima di qualunque implementazione.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**WAVE 2 — BLOCKER field-security RISOLTO**: il claim FLE e live ×6 (2026-12-15, override utente). La sospensione per blocker non vale piu; restano in coda dev-c: 4 spec stale, reorder sections, OTel teaser, topic maggiore ENTITY-FE derivation. Wave riapribile quando la lane riprende.

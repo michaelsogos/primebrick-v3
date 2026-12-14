@@ -72,3 +72,10 @@ what may be truthfully claimed).
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**Cross-link**: il piano e referenziato da `feature-website-product-story.md` item E. Activation precondition INVARIATA (engine artifacts prima di qualsiasi superficie pubblica) — nessuna attivazione implicita, resta FUTURE.

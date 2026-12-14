@@ -2274,3 +2274,10 @@ M2 COMPLETATA end-to-end. Residuo aperto per M3+: write-path interception reposi
 4. **Migration dati esistenti**: verifica empirica pre-patch se `crm.customers` porta righe con email/tax_code plaintext — se sì serve adoption sweep (seal+move app-side, mai SQL che non può cifrare); se vuota/fixture la patch strutturale basta. Da verificare a implementazione.
 5. **Audit seam**: il write-path base-split rende la base RETURNING pulita per costruzione; il delta dei campi secured deve entrare come ciphertext — seam esatto da leggere in repository audit hooks a implementazione.
 6. **Spec RED end-user**: `primebrick-workspace/scripts/fle-m3-writepath-live.test.mjs` — pattern M2 (ephemeral admin actor via BE proxy, spawn servizio reale, asserzioni attacker-view dirette su PG). Precondition onesta: mesh+anchor dev già sealed da prova M2.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**RETURN-TO wave website — CHIUSO**: il claim FLE e in produzione ×6 dal 2026-12-15 (override maturita utente "e gia matura ed e tutto nel piano"; website commits 58e616d, 92b95d1, 042a1d1; sezione con 6 concetti inviolabili + 7 norme ISO/NIST/FIPS/PCI-DSS + GDPR preservato, spec-pinnata). **TASK ASTRO KMS (:879) resta APERTO** — portato in `feature-website-product-story.md` item C con maturity gate. **Commitment ISO 20275 + NIST SP 800-57 (crm plan :358) NON ancora su landing** — item A del nuovo piano.

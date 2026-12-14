@@ -385,3 +385,10 @@ thankyou: {
 8. Run `pnpm run check` then `pnpm run build`.
 9. Fix any issues (max 2 self-correction attempts per code-guardrails rule).
 10. Report results to user. **Do NOT commit** — wait for explicit instruction.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**IMPLEMENTATO — header status stale corretto**: `src/pages/[lang]/thank-you.astro` ESISTE in produzione. Il piano era rimasto DRAFT-awaiting-approval per mancato aggiornamento ledger; chiuso empiricamente. Nota dal CRM plan: ISO 20275 acknowledgment line può essere aggiunta qui quando il commitment landing matura.

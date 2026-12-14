@@ -1,0 +1,108 @@
+# Feature Plan: product-story surface — presentare la sostanza matura della piattaforma su primebrick.dev
+
+> Status: TIC COMPLETA — awaiting user approval (keyword `PROCEED`)
+> Nato 2026-12-16 dalla direttiva utente: "in giro per i vari piani recenti abbiamo lasciato indicazioni
+> per astro, presentazione di KMS, di S3 e molto altro — trovali tutti, solo quelli che non abbiamo fatto
+> o meritano nota". Census esteso su ~287 piani workspace completato in TIC.
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+8. Wrapper binding: receipts → spec RED end-user → implement → GREEN in session →
+   prova del 9 sullo stack reale → ledger+commit+push. Stop-gate su 2/4/6.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| <fill at activation> | | |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-16 | TIC census ~287 piani | ✅ completata | sonde grep + letture mirate + conteggi empirici su translations.ts — tabella census sotto | utente decide maturity gates C/D, poi PROCEED |
+
+---
+
+## CENSUS COMPLETO — direttive website trovate nei piani (TIC 2026-12-16)
+
+### ✅ GIÀ FATTE — ledger aggiornato nei piani sorgente, nessun lavoro residuo
+
+| fonte | direttiva | evidenza empirica done |
+|---|---|---|
+| `docs-redis-cache-layer.md` Phase 2 | sezione landing "optimized for enterprise and high traffic" (Redis cache) | `enterprise` ×31 in translations.ts |
+| `fe-testing-stack-vpat-plan.md` Phase 4 | 3 sezioni landing: accessibility + security + security posture | WCAG ×30, VPAT ×24, securityPosture ×6 |
+| `feature-ai-chat-plan.md` Fase 2.9 | AI section update: privacy on-premise, RAG, Qwen3, OpenAI-compat | Qwen ×24, mistral ×12, RAG ×12, on-premise ×5 (forma driftata in narrativa E, sostanza presente) |
+| `feature-thankyou-page-plan.md` | thank-you page credits OSS | `src/pages/[lang]/thank-you.astro` esiste |
+| `feature-field-security-fle.md` RETURN-TO | claim FLE su home | sezione live ×6 — 6 concetti + 7 norme, spec-pinnata |
+
+### 🔴 RESIDUI — il lavoro di questo piano
+
+| item | fonte:line | direttiva verbatim/senso | stato sito | maturity |
+|---|---|---|---|---|
+| **A. ISO 20275 + NIST SP 800-57** | `crm-customer-model-local-address.md:357-365` | "ISO 20275 (GLEIF ELF) + NIST SP 800-57 mentioned on landing site — standards/compliance section" (commitment ratificato) | **0 occorrenze entrambi** | ✅ PRONTO — FLE/KMS substance live, commitment binding. ISO 20275 = Entity Legal Forms (CRM); NIST SP 800-57 = key management (FLE/KMS). Nota: ISO 20275 acknowledgment line anche su thank-you.astro |
+| **B. MFA claim completion** | `feature-mfa-2fa-plan.md:328-344` | tre framework NIS2 + ISO/IEC 27001 + **CISA ZTMM**, "aligned with" mai "certified", passkey phishing-resistant tier Optimal | NIS2 ×18, ISO27001 ×18 — **CISA ×0, phishing-resistant ×0** | ✅ PRONTO — la feature MFA è shipped da mesi, il claim è ratificato verbatim |
+| **C. KMS presentation** | `feature-field-security-fle.md:879` (ratificato 2026-12-12) | "citare normative/compliance privacy+security re KMS e vantaggi; KMS integrato a costo zero quasi prodotto-a-sé, reliable, cerimonioso nel recovery totale; **costa zero perché sempre spento grazie alla mesh** (up solo quando serve); posizionamento best-in-class" | KMS ×0, Vault ×0 | ⚠️ **MATURITY GATE — utente decide**: KMS a M2 completato (thin service, ConfigLoader boot); M3+ write-path interception aperto; scale-to-zero è design ratificato. Precedente FLE: utente decise "è già matura perché tutto nel piano" |
+| **D. S3 object storage** | `arch-object-storage.md:158` | "Astro/website: evidenziare che Primebrick ha un object storage integrato S3 con capabilities x/y/z (marketing)" | S3 ×0, object storage ×0 | ⚠️ **MATURITY GATE — utente decide**: S4.2 CRUD namespaces done end-to-end da UI reale; S4.3 byte-path PARZIALE con blocker aperto (download anonimo murato 401 edge). Claim prematuro rischia mezza verità |
+| **E. Licensing compliance presence** | `licensing-website-compliance-presence.md` (piano dedicato) | certificazioni/compliance story pubblica — SPDX ISO/IEC 5962, OpenChain ISO/IEC 5230, MIT-native | — | 🚫 **HARD GATE non eleggibile**: activation precondition = engine artifacts reali (licensing-compliance-engine.md H.3). Resta FUTURE nel suo piano — qui solo cross-link |
+
+### Fuori scope ma ledgered
+- **Wave-2 dev-c queue** (`feature-website-content-review.md`): 4 spec stale, reorder, OTel teaser, ENTITY→FE derivation — lane separata, blocker FLE risolto e ledgered, ripresa quando l'utente decide.
+- Polyglot/cerebellum/nats-durability/ianaof/metadata-page-system: **nessuna direttiva website trovata** — verificato a census, non dimenticati.
+
+---
+
+## DESIGN DI LAVORO (da ratificare col PROCEED)
+
+Metodo per OGNI item: TIC neighborhood → spec RED ×6 end-user in `specs/` → implementazione →
+GREEN in sessione → prova del 9 HTTP/browser live :4321 → ledger+commit selettivo+push.
+Ordine proposto: A+B insieme (piccoli, pronti) → C → D secondo maturity decision.
+
+### Item A — ISO 20275 + NIST SP 800-57 (small)
+- NIST SP 800-57 (key management) va nella sezione FLE esistente — cite naturale accanto a 800-88
+  sulla card crypto-shredding/key lifecycle.
+- ISO 20275 (GLEIF Entity Legal Forms) NON è crypto — è la codelist legal-forms del CRM.
+  Placement da TIC: o nella sezione compliance/data-model o acknowledgment su thank-you.astro
+  come già previsto dal commitment ("ISO may get an acknowledgment line, not an OSS credit").
+  Decisione placement proposta all'utente col TIC evidence.
+
+### Item B — MFA claim completion (small)
+- Verifica TIC di cosa dicono oggi le security/compliance sections ×6, poi completamento col
+  terzo framework CISA ZTMM + phishing-resistant passkey — verbatim claim ratificato :329-336,
+  vincolo binding: "aligned with" MAI "certified".
+
+### Item C — KMS presentation (SE maturity ratificata)
+- Concetti inviolabili dal verbatim: norme/compliance privacy+security re KMS; integrato costo-zero
+  quasi prodotto-a-sé; reliable + cerimonioso nel recovery totale; **sempre spento grazie alla mesh**
+  (scale-to-zero, costo marginale zero vs KMS esterni always-on); best-in-class.
+- Honesty gate: cosa è implementato OGGI vs design — il claim scale-to-zero richiede verifica
+  empirica dello stato M2 prima di qualsiasi prosa (mai design-as-built senza prova).
+- Placement candidato: sezione dedicata dopo FLE (continuum security) o dentro FLE — TIC neighborhood decide.
+
+### Item D — S3 object storage (SE maturity ratificata)
+- Verbatim: "object storage integrato S3 con capabilities x/y/z". Le capabilities reali vanno censite
+  dagli artefatti T3/S4 (proxy/shield BE, scan avscan, notification rules polimorfe, public perimeter).
+- Honesty gate BLOCCANTE nota: byte-path anonimo ha blocker aperto (401 edge) — il claim pubblico
+  deve aspettare la chiusura O essere scoped a ciò che è vero oggi. Utente decide.
+
+## DOMANDE APERTE PER L'UTENTE (decidere al PROCEED)
+1. **Item C maturity**: KMS presentabile ora (precedente FLE: "tutto nel piano") o wait M3+?
+2. **Item D maturity**: S3 presentabile ora scoped-to-truth, o wait chiusura byte-path blocker?
+3. **Item A placement ISO 20275**: sezione landing vs solo thank-you acknowledgment line?
+4. Ordine: A+B prima (confermato?) — C/D subito dopo o lane dedicate?
+
+## TASK TABLE
+| # | task | stato | evidence |
+|---|---|---|---|
+| T0 | TIC census + reconciliation piani sorgente | ✅ done 2026-12-16 | 9 piani aggiornati, questo piano creato |
+| T1 | Item A+B: TIC neighborhood + spec RED ×6 + implement + GREEN + prova 9 + ledger | ⏳ | — |
+| T2 | Item C KMS (se ratificato) | ⏳ gated | — |
+| T3 | Item D S3 (se ratificato) | ⏳ gated | — |
+| T4 | Item E licensing | 🚫 hard-gated altrove | — |

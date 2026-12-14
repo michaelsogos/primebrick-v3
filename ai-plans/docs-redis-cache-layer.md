@@ -441,3 +441,10 @@ conventions rule, static content uses `.astro` — no Svelte component needed.
    "best-effort, system valid without Redis" — this is honest and
    differentiating (most cache docs pretend the cache is mandatory). Keep this
    tone, or go more aggressive ("Blazing fast with Redis")?
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**Phase 2 (website landing `enterprise` section) verificata DONE empiricamente**: `enterprise` ×31 occorrenze in `primebrick-v3-website/src/i18n/translations.ts` — la sezione esiste in produzione ×6 lingue. Le open questions §9 (placement dopo postgres, nome chiave) sono superate dall implementazione avvenuta. Chiusura ledgered senza drift.

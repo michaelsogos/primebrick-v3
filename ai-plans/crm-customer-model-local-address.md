@@ -455,3 +455,10 @@ duplicate: `MetaColumn.depends_on: { field: string }` —
 10. **Docs + website** — dev-guide (FLE, depends_on, dict), user-guide
     (GDPR/consents/erasure), landing standards section (ISO 20275,
     NIST SP 800-57) across [lang] pages.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**Docs/website commitments (:357-365) — stato empirico**: dev-guide FLE/user-guide GDPR = lane docs separate; ISO 20275 + NIST SP 800-57 su landing = NON fatto (0 occorrenze verificate 2026-12-16). Portato in `feature-website-product-story.md` item A — il commitment resta binding.

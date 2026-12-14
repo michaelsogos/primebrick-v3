@@ -1542,3 +1542,10 @@ L'update deve **sostituire/estendere** la sezione AI esistente con contenuti spe
 > 9. Fase 2.8: Estensione `list_entities` con `aggregate` + `@>` operator + `auth_events` entity registration
 > 10. Fase 2.9: Website landing page — AI section update (privacy, Qwen3, OpenAI-compatible, compliance)
 > **Decisioni ancora aperte da chiudere prima di Fase 2**: permesso `auth_events` aggregate, chunking strategy, embedding dim, markdown lib FE.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**Fase 2.9 (website AI section update) — sostanza verificata DONE empiricamente**: Qwen ×24, mistral ×12, RAG ×12, on-premise ×5 in translations.ts. DRIFT-NOTE onesta: la FORMA e cambiata — la home e stata riscritta con la narrativa E (2026-12-15) e la sezione AI e ora aiNative — ma la sostanza 2.9 (privacy on-premise, RAG, Qwen3, OpenAI-compatibile) e presente. Chiusura ledgered con drift-di-forma assorbito.
