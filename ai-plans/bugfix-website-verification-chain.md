@@ -53,7 +53,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC — documentation deep-dive + empirical toolchain probes + debt census | ✅ done | 2026-12-14 | this file; probe evidence in ledger |
-| 2 | USER DECISIONS D1-D5 ratified (see Part F) | ⏳ not done | — | blocking TOC |
+| 2 | USER DECISIONS D1-D5 ratified (see Part F) | ✅ done | 2026-12-15 | D1=6.0.3, D2=affrontare ora con analisi empirica per classi, D3=chain completa, D4=NIENTE Actions (utente: artefatti verificati nella build stessa come altri repo — solo verifica dashboard build:full), D5=si |
 | 3 | typescript pin alignment 7.0.2→6.0.3 + lockfile refresh + empirical re-verify | ⏳ not done | — | evidence-backed, per package-versioning procedure |
 | 4 | vitest testTimeout config (the 2 baseline-red files are slow-test flakes) | ⏳ not done | — | vitest.config.ts or per-file timeout |
 | 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ⏳ not done | — | see Part D — RED first, per protocol |
@@ -240,7 +240,17 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 
 ---
 
-## Part F — USER DECISIONS (blocking TOC)
+## Part F — USER DECISIONS — RESOLVED 2026-12-15
+
+RESOLUTIONS: D1=6.0.3 ratified · D2=face the debt NOW with empirical per-class
+analysis (user verbatim "affrontiamolo e approfondisci empiricamente come") —
+no blind fixing, no bulk exemption without evidence · D3=full chain ratified ·
+D4=DROPPED — user observation correct: other repos verify artifacts in the
+build itself before release; with the chain inside `pnpm run build` the
+Cloudflare production build IS the verified artifact path, Actions would be
+duplication. Residual: dashboard build-command verification only · D5=ratified.
+
+Original decision framing preserved below for the record.
 
 **D1 — typescript target version.** Recommendation: `6.0.3` (ecosystem-certified
 standard everywhere else; probe-verified). Alternative: keep 7.x and wait for
@@ -278,17 +288,29 @@ repos all have, and this repo's history proves what happens without it.
 
 ---
 
-## Part G — Execution order once decisions land
+## Part G — Execution order (ratified 2026-12-15)
+
+ORDER CONSTRAINT: chain wiring comes AFTER the type debt is fixed — wiring
+first would leave intermediate commits with a red-blocking build. The chain
+spec stays RED through the remediation and flips GREEN only at wiring.
 
 1. RED: write `specs/toolchain-chain.spec.ts` → run → RED visible (chain absent)
-2. typescript pin + pnpm install + lockfile
-3. vitest timeout config
-4. package.json chain wiring
-5. type-debt remediation per D2 (product surface first, specs, exemptions)
-6. iterate `pnpm run check` to GREEN — this is the long pole
-7. spec GREEN in session (chain spec + full vitest)
-8. negative probe (prova del 9)
-9. docs per approval
+2. typescript pin 7.0.2→6.0.3 + pnpm install + lockfile refresh
+3. vitest timeout config (testTimeout 30000)
+4. **empirical debt analysis per error class** — user directive "approfondisci
+   empiricamente come": classify every error pocket, determine the correct fix
+   strategy per class WITH evidence (never blind), THEN fix. Order:
+   a. product surface (~40-60) — mechanical, some may be real bugs: examine each
+   b. specs (~24) — test-typing mechanical
+   c. demo engines (~418 in 4 files) — deep analysis FIRST: error pattern
+      census, determine if mechanical-safe patterns exist (style=number→String,
+      null-guards) or if structural; fix with visual verification of the
+      animation pages, or escalate back to user if risk is real
+5. iterate `pnpm run check` to GREEN — the long pole
+6. package.json chain wiring (Part C shape) + verify hooks fire in output order
+7. chain spec GREEN + full vitest GREEN in session
+8. negative probe (prova del 9): planted type violation → build BLOCKS → remove → green
+9. docs per approval (D5)
 10. commit pending use-cases-developer-variants.e2e.ts spec-debt fix + push all
-11. dashboard verification with user
+11. dashboard verification with user (build command = pnpm run build:full)
 12. close: resume dev-c content wave (reorder errors-after-events RED-first)
