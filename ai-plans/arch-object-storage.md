@@ -330,6 +330,19 @@ Vault lane NON avviata in parallelo per ora — resta seeded e pronta (`arch-vau
 | servizi interni piattaforma (FLE/KMS/emailsender/US futuri) | contract interno, trust crittografico s2s | MAI |
 | client S3-compatibili esterni (aws cli, SDK, backup tool, app tenant) | SigV4 access_key+secret_key | SOLO LORO |
 
+### 2026-12-14 — P5 round 4 — semantica lifecycle credenziali RATIFICATA arch-first (user correction + analisi agente concordata)
+
+**User correction binding (verbatim-driven)**: il primo tentativo deve SEMPRE essere usare la arch; se deleted_at è troppo BOOL per l esigenza, la arch ha già la risposta — reason capture associabile a qualsiasi campo, tutto ARCH-handled: non INATTIVO e basta ma INATTIVO/SOSPESO/ELIMINATO/REVOCATO grazie al reason machinery. La semantica api_keys (is_active bool, no soft-delete) NON è il modello da copiare — è il predecessore legacy pre-machinery.
+
+**Evidence machinery (doc:line)**:  — reason-capture column bound a un watched transition field QUALUNQUE (): companion dict entities (vocabulary  di label_key tradotte + graph table destination→verdict), write-path enforcement con verdicts none/fixed/ask, wire contract  nella write envelope, purge immune per costruzione. Precedente production:  — customer ha  business field (CustomerStatus union) +  — composition completa EntityBase/Auditable/Clonable/Deletable.
+
+**Design s3_credentials RATIFICATO — composition piena, zero esclusioni**:
+1.  — row lifecycle standard, NESSUNA esclusione api_keys-style ereditata.
+2.  business lifecycle field — vocabolario chiuso:  /  (temporaneo, reversibile) /  (terminale — compromise/rotation/offboarding, nessuna transizione in uscita). Expired MAI stored: derivato da ×tempo, mai write derivata.
+3.  +  — per-destination why-vocabulary ARCH-handled: suspension ← precaution/abuse-suspected/owner-request; revocation ← compromised/rotated/unused/offboarded.
+4.  +  — row-end governance standard come customer.
+5. **Verification point spec-time (onesto)**: il doc wire enforcement canonicalmente su delete/restore/deleteMany/restoreMany; il binding su campo business () è supportato per design ma il path enforcement su transizioni update-driven va verificato nell implementazione dal in sede di spec — se serve si estende DENTRO la libreria, mai workaround consumer.
+
 ### 2026-12-14 — P5 analisi APERTA: census macchina accesso esistente (evidence file:line, mai memoria) — STORICO, chiusa in round 3 sopra
 
 **Census — le 5 famiglie di accesso esistenti oggi**:
