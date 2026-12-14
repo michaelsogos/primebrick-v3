@@ -2235,3 +2235,40 @@ Batch-1 = coppia controlled-experiment qwen3-4b-orig think/nothink. Restano batc
 
 ### Stato marathon: batch 1-2 GREEN. Restano batch 3-10.
 
+
+
+---
+
+## Part Y — marathon acceleration: KV prefix reuse (decisione utente 2026-12-14, opzione 2)
+
+### DOC RECEIPTS
+| doc:line | what it says | how it applies |
+|---|---|---|
+| quality-worker.mjs:4 | transformers.js 4.3.1 via CDN jsdelivr | probe must target exactly 4.3.1 API surface |
+| dist transformers.node.mjs `generate({inputs, generation_config, logits_processor, stopping_criteria, streamer, ...kwargs})` | kwargs flow through `_prepare_model_inputs` into the model forward — `past_key_values` can be injected | the injection door exists without forking the library |
+| ai-bench-quality.spec.ts time columns contract | ttft/total_gen_ms are measured cost metrics | prefix reuse CHANGES ttft semantics — decisione utente opzione 2 accetta la non-comparabilità costi vs batch 1-3 (qualità invariata: prefill KV è matematicamente equivalente, da provare empiricamente) |
+| bench evidence batch-2 | ttft medians 61-87s on qwen35 cells of ~90-100s total | 70-85% of marathon time is identical re-prefill of the shared megaprompt — the optimization target |
+
+### decisione ratificata
+Opzione 2: KV prefix reuse. Prefill del megaprompt condiviso una volta per (riga × arm), generazioni per-cella con past_key_values riusato. ttft diventa "warm" — ledger marca batch 1-3 come cold-metric. Qualità: invariante solo se il probe empirico dimostra coerenza (token-identical split + output coerente) — altrimenti STOP e si riporta.
+
+### TIC probe contract (C:/primebrick-bench/kv-probe/probe.mjs)
+1. T1 boundary invariant: tokenize(prefix)+tokenize(suffix) === tokenize(full) — boundary at chat-template special token `<|im_end|>
+<|im_start|>` deve essere atomica
+2. prefill forward su prefix ids → past_key_values; generate su suffix ids con kv iniettato
+3. coerenza: output warm deve essere continuazione sensata (confronto con reference full-prefill)
+4. mutation check: il kv object non deve essere mutato dal decode loop (altrimenti clone per-generation)
+5. timing: warm ttft vs cold ttft
+
+
+### TIC probe VERDICT + implementazione (2026-12-14 sera)
+
+**TIC empirico SUPERATO — evidenza bit-exact** (`C:/primebrick-bench/kv-probe/probe4.mjs`, qwen2.5-0.5B CPU, transformers.js 4.3.1 esatta del harness):
+- T1 boundary invariant TRUE: tokenize(prefix)+tokenize(suffix) === tokenize(full) al boundary user-turn (457=448+9 tokens)
+- teacher-forced logits cold vs warm: **maxAbsDiff = 0.000e+0** su vocabolario 151936 — BIT-EXACT, stessa distribuzione condizionale, mai approssimazione
+- warm generation coerente, speedup ~2.3x già su prefix corto 448 tok (megaprompt reali migliaia di token → speedup ttft molto maggiore)
+- meccanica: output ONNX flat `present.N.*` → rename `past_key_values.N.*` → `DynamicCache` (classe esportata, `get_seq_length` verificato corretto)
+
+**Implementazione committed** (FE `3bb557a9`): spec RED emendata (PREFILL_MODE warm + fixture splitPromptAtBoundary + gate per-record), battery exports, worker riscritto: cache KV condivisa una prefill per (arm×lang), generazione suffix-only, DynamicCache wrapper fresco per generazione su entries immutabili, correzioni cold, invariant tokenize-split verificato runtime per gruppo (fallimento → degradazione cold loud via spec gate), disposal VRAM per gruppo. Encode bug fixato (flat array non Tensor).
+
+**Stato marathon**: batch-3 in misura COLD col harness precedente (spec caricata al lancio, artifacts senza prefill_mode — completa sotto contratto vecchio). Batches 4-10 della chain useranno automaticamente worker+spec warm al prossimo browser reset. ttft comparability cold(1-3)/warm(4-10) rotta per scelta ratificata; quality invariant. VALIDAZIONE END-TO-END BROWSER DEL WARM PATH NON ANCORA ESEGUITA — il primo batch chain (4) è la prova del 9: il log 'shared cache ready' compare subito, fallimenti sarebbero visibili in minuti non ore, artifacts protetti da resume. Se batch-4 fallisce: classificare infra-vs-modello prima di qualsiasi fix.
