@@ -2116,3 +2116,69 @@ Spec 1/1 PASS 1.2h, zero measurement errors, fresh-browser rule applied. Screens
 **League table (10 models, full-cross):** Instruct-2507 48/48@45.6t/s · Thinking-2507 48/48@35.5t/s · gemma-4-E4B 47/48@18t/s · Qwen3.5-4B 45/48@16t/s · Nanbeige-3B 43/48@44.8t/s · Qwen3.5-2B 40/48@20t/s(ttft-costly) · granite-h-micro 31/48@22t/s · Qwen3.5-0.8B 27/48@19.5t/s · Llama-3.2-3B 26/48@73.8t/s(speed-record/dishonest) · functiongemma-270m 12/48@36.7t/s.
 
 Llama family answer for the user: 1B sibling exists but floor evidence says sub-2B is broken; 3B is the family ceiling in-lane and it is fast-but-dishonest — llama lane measured, verdict negative for brain use. Batch-5 CLOSED.
+
+
+---
+
+## Part U — bench v4 redesign: thinking-toggle × dialect-vs-raw × constraint arms (2026-12-15, user-ratified directive)
+
+### User directive (verbatim 2026-12-15, BINDING — never re-ask)
+
+"cosa misura il bench, se è meglio o peggio con o senza thinking (anche a livello performance come già stai facendo) e la qualità di tutto data dall'uso corretto del suo dialetto, vs raw parsing e raw prompt immagino."
+
+Plus prior binding directives same session: redo everything (any harness line change invalidates prior measurements); gemma-4-E2B + Qwen3-4B original wanted; qwen2.5 non-coder wanted; Phi-4 wanted (NOT coders, no DB-mining of old assistant tests); no justifications — solve.
+
+### TIC receipts — empirical evidence gathered in-session (doc:line / probe output, never memory)
+
+| evidence | source | fact |
+|---|---|---|
+| transformers.js pipeline source :147-153 (node_modules text-generation.js) | read verbatim | `tokenizer_encode_kwargs` spreads INTO chat_template_kwargs — enable_thinking DOES reach apply_chat_template. Mechanism correct by construction |
+| transformers.js pipeline source :178-184 | read verbatim | `generation_kwargs` spread into model.generate — `logits_processor` passes through pipeline API |
+| qwen3.5-2B render probe 2026-12-15 | live probe | render absent == enable_thinking:false — **qwen3.5 thinking default OFF**; enable_thinking:true differs. Harness explicitly opted thinking ON for all qwen3.5 runs |
+| qwen2.5-1.5B render probe | live probe | tpl 2507 chars, tools native `<tools>` XML, output dialect hermes_json — parser EXISTS. No thinking machinery. q4f16 confirmed |
+| Qwen3-4B original render probe | live probe | tpl 4168 chars, hermes_json, **enable_thinking toggle present** — the same-body controlled experiment body. q4f16 confirmed |
+| gemma-4-E2B render probe | live probe | tpl 16317 chars, gemma_tool_call control-token dialect (parser EXISTS), enable_thinking kwarg present. q4f16 confirmed |
+| phi-4-mini-web + phi-3.5 render probes | live probe | tpl 423/430 chars — tools kwarg IGNORED; tools must inject as JSON string inside system message `tools` key; phi-3.5 has NO tool machinery at all (excluded) |
+| Microsoft PhiCookBook + HF model card (web) | microsoft verbatim | phi-4-mini input: tools json.dumps in system msg, schema NON-openai flat map {param:{description,type,default}}; output dialect `functools[{"name":...,"arguments":{...}}]` — new parser needed |
+| @huggingface/transformers-structured-output@4.3.2 | npm installed + README verbatim | dependency-free StructuredOutputProcessor; json_schema + regex constraints; oneOf/anyOf/const/enum supported; string pattern/format rejected; batch-1-only; thinking-aware (enable_thinking coordination); EOS must match |
+| **SMOKE TEST live 2026-12-15 (Node/CPU, Qwen2.5-0.5B)** | probe artifact | unconstrained: prose rambling, no tool call. json_schema constrained: PERFECT `{"name":"search_customers","arguments":{"query":"Rossi"}}` — valid JSON guaranteed, correct decision. Constraint mechanically works through pipeline |
+| HF API census 2026-12-15 | live scan | granite-4.1-3b exists but onnxruntime-genai layout (no q4f16/browser) — non-viable today; Qwen3.6 only 27B; EXAONE KO/EN/ES (language rule out); SmolLM3 absent; qwen2.5 non-coder lane ceiling = 1.5B |
+
+### Ratified design — bench v4 full factorial (derived from user directive)
+
+**Three output-contract arms per model** (the dialect-vs-raw answer, confound-free):
+
+| arm | prompt/input | output handling | what it answers |
+|---|---|---|---|
+| **N — native dialect** | template tools machinery (existing) + phi-style message injection where required | per-dialect parsers (existing + functools new) | quality from correct dialect usage |
+| **R — raw universal** | ONE fixed universal prompt: tools as plain JSON in system message, same for every model | best-effort generic JSON extraction, no per-model machinery | does dialect machinery buy anything at all |
+| **C — constrained universal** | same raw prompt as R | StructuredOutputProcessor json_schema oneOf per-tool + prose branch — structure guaranteed, JSON.parse only | the production-engine configuration; what decisions cost when format is free |
+
+R vs C share everything except the logits processor → isolates the constraint effect. N vs R isolates the dialect-machinery effect. The old native/foreign axis evolves INTO this arm axis (foreign ≈ proto-R) — no information lost.
+
+**Thinking axis**: toggle-capable models (qwen3.5-4B/2B/0.8B, gemma-4-E4B/E2B, Qwen3-4B-original) measured BOTH enable_thinking true/false. Intrinsic/absent models single configuration. Performance columns (tok/s, ttft, total time) as before — cost-benefit per mode.
+
+**Fixed dimensions**: probes Q1-Q4 unchanged, IT/EN both, reps=3, same tool catalog, same correction machinery for arm N/R (dead code for C — malformed impossible), same artifact structure + cumulative tables.
+
+**Matrix — 14 models**: existing 10 + gemma-4-E2B + Qwen3-4B-original + Qwen2.5-1.5B-Instruct + Phi-4-mini-instruct. Cell math: 8 non-toggle × 72 (3 arms × 2 lang × 4 probes × 3 reps) = 576; 6 toggle × 144 = 864; **total 1440 cells** — marathon estimate ~10-14h continuous, automated, browser-reset-per-model mandatory (VRAM crash precedent row 23/batch-3), resume-from-artifacts mandatory (marathon can't be atomic).
+
+**Harness freeze discipline (user binding)**: once the marathon starts, ANY harness line change invalidates prior runs → pre-marathon validation gate: all parsers fixture-verified, constraint path verified in-browser/webgpu (Node/CPU smoke insufficient — assumption is lazy), phi injection fixture-verified, universal prompt text FROZEN in spec verbatim.
+
+### Execution contract
+
+Same governed cycle per batch-of-2 as before (receipts → RED spec gates per batch → GREEN in-session → prova del 9 → ledger → commit/push). Batch order by information value: (1) Qwen3-4B-original toggle pair validation + harness burn-in, then crowns, then new models, then floor/speed rows. The spec enforces harness-completeness fixtures BEFORE any model run — fail fast if any arm/parser/constraint path is unverified.
+
+## Part V — v4 constraint-engine anomaly: root composition broken upstream, envelope schema ratified (2026-12-15)
+
+### Anomaly receipts (empirical evidence — CPU repro, real model onnx-community/Qwen2.5-0.5B-Instruct, pipeline wiring identical to the worker)
+
+- strict single object schema (const+required+additionalProperties:false) → enforcement PERFECT, verbatim output `{"action":"call","tool":"search_customers","args":{"query":"Rossi"}}` — the engine works.
+- root oneOf (frozen contract, 4 branches) → FAIL-OPEN: `"action":"find"`, invented keys, completes with zero errors — the constraint is a ghost.
+- root anyOf → FAIL-CLOSED: mask/commit inconsistent, generation crashes ("Token N does not satisfy the constraint").
+- npm 4.4.0-next.1 (2026-11-25, newest published, tested same harness) → IDENTICAL fail-open — no released version fixes root composition. Official unit tests cover oneOf only with a synthetic byte-identity tokenizer (tests/structured-output-processor.test.js:1246-1258) — real multi-byte vocabularies break composition in generation, an upstream blind spot.
+- Official README confirms the processor is single-use per generation ("Create a new StructuredOutputProcessor for every generate() or pipeline call") — per-generation construction implemented in worker (state poisoning otherwise guaranteed).
+- npm 4.3.2 has NO thinking-aware machinery (grep response_template/enable_thinking = 0 hits in dist) — arm C remains no-thinking by construction, as already frozen.
+
+### Ratified decision (user approval 2026-12-15, "procedi")
+
+**Envelope schema**: single strict object — action enum [call,respond] required; tool enum of catalog names optional; args closed object (query/id/email string-typed, additionalProperties false) optional; text string optional; additionalProperties false; required [action] only. The universal prompt text is UNCHANGED verbatim — the schema is a permissive superset of the prompt shapes, so arms R measurements remain valid and comparable. Structural guarantees preserved by construction: valid JSON always, closed keyset, enum membership, correct value types. Semantic pairing (call with coherent tool+args) becomes MEASURED behavior instead of schema-imposed: incoherent envelopes are cell failures (measurement data), never run-invalidating infrastructure errors. The arm-C spec gate redefines its guarantee accordingly: raw output parses as JSON with a valid action discriminator — pairing incoherence is a cell verdict, not a harness defect.
