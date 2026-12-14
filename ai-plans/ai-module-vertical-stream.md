@@ -280,3 +280,10 @@ This placeholder is **not** the RED spec required for implementation. It becomes
 **@ref CONSTRAINT (Q3 verification)**: `@Ref` targets uuid ONLY (entity-decorators.ts:837-848; canonical crm customer_link example). cerebellum→model is natural-key composite (model_id+dtype) — drill-through lazy-link CANNOT be declared today; no natural-key ref support exists in dal. Architectural fork: (a) extend platform ref mechanism to natural keys, (b) redesign cerebellum ref topology toward uuid, (c) accept no drill-through. USER DECISION REQUIRED.
 
 **RPC CENSUS**: SSE supported under `/api/v1/actions` (sdk rpc-router.ts:13,146). Dead routes found: POST /ai/embed (in-process now), GET /ai/telemetry, GET /ai/feedback, GET /ai/health — zero consumers. Conversations = entity CRUD in disguise (should become entity decl). FEEDBACK writes are entity-shaped too (ai_feedback entity exists). Blockers: BE SSE proxy path-locked to `/api/v1/ai/*` (proxy.router.ts:29, forwards verbatim); be dead-route gate whitelist; module-assets binary streaming fits no category (carve-out needed).
+
+## TOPIC 1 RATIFICATO (user 2026-12-14): nav:false su ai_model
+
+- Meccanismo verificato empiricamente (subagent census f713ebeb): nav:false = modo corretto e unico — sopprime leaf sidebar E route entries dal census registry; URL diretto → 404 (page-resolver.ts:96-141); API CRUD intatte (makeEntityRouter indipendente). Già in produzione su ai_cerebellum.
+- Tutte e 5 le operazioni API ai_model (list/create/update/delete/restore) sono usate dalla console — nessuna soppressione API, questione faccade evaporata.
+- **RATIFICA UTENTE: nav:false su ai_model** — ELENCO MODELLI sparisce del tutto (leaf + /list + /create → 404), console unica superficie. Audit-raw-view gap: parcheggiato nel topic 7.1 (candidato metadata-driven nella console), non bloccante.
+- TOC futuro: spec RED end-user deve provare 404 su entrambe le route + assenza leaf sidebar + API ancora 200.
