@@ -1164,3 +1164,9 @@ Utente: (1) il window emitEntityEvent è internals — cosa deve fare il dev VER
 - Layout doctrine RIBADITA: copy/narrativa a sinistra, proof/artifact a destra — la caption coreografia era copy travestita da footnote nella colonna proof (violazione).
 - Storytelling: frasi vere, non frammenti compressi — fonti doc già ledgerate v4 (entity-events.mdx:69-71,83,101,145-147).
 - WOW-A v5 COMPLETATO: storytelling pieno nelle shape (frasi vere da doc, mai frammenti); bg slate-900/30-ish come le card sotto; coreografia spostata a sinistra come paragrafo narrativo (paraE — incidente duplicate-key paraD intercettato via prova del 9 e fixato, tail subscription ripristinato); caption merda rimossa dal flow; dedup bulk fact; 55/55 GREEN.
+
+### WOW-A v6 (2026-12-15, user FURIOSO — quarta violazione layout doctrine)
+- REGOLA DEFINITIVA ledgered: colonna destra = DIAGRAMMA MUTO (label minime), TUTTA la narrazione a sinistra. Mai più frasi dentro le shape.
+- Fill: ESATTAMENTE il background pagina (trasparente) — la shape è il solo bordo gradient 3px, visibility by border.
+- I fatti wire/orchestrator (validazione, bulk, retention) erano GIÀ nei bullets sinistra o vanno aggiunti lì — mai nel diagramma.
+- WOW-A v6 COMPLETATO: REGOLA DEFINITIVA — destra=diagramma muto (label minime), sinistra=tutta la narrazione; shapes fill=#020617 esattamente il body bg (lezione: trasparenza rompe il padding-box trick del gradient-border — serve fill opaco del colore pagina); fatti retention/validazione/bulk assorbiti nei bullets sinistra; spec v6 (flowText<500, zero narrative keywords nel flow, fill rgb(2,6,23) pinned); 55/55 GREEN.

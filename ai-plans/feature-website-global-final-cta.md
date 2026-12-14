@@ -41,6 +41,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-website/.devin/rules/gradient-text-antialiasing.md:14-20` | Do not use gradient text below hero sizes; solid brand colors for accents. | The CTA title remains solid white, as in the current home box. |
 | `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:21-35` | Status honesty: done means verified with evidence; stale plans are defects. | Rows are marked done only after command/commit evidence exists. |
 | `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md:102-112` | Update the task table every session and commit plan changes as work lands. | The ledger/table are updated before the final repository commit. |
+| `primebrick-workspace/ai-plans/feature-website-content-review.md:415-421` | Preview architecture: generator is source of truth, never hand-edit generated `.astro`; D is the user-chosen winning variant; A/B/C frozen; extraction expects 23 flat sections. | The implementation must not promote/demote home variants and must change preview anatomy only through `scripts/generate-preview-variants.mjs`. |
+| `primebrick-v3-website/docs/ai/commit-verification.md:5-30` | Every modification turn commits; checks plus runtime verification; plan updated before commit; typecheck alone never verifies. | Final turn cannot close until spec GREEN, browser/HTTP proof, ledger update, selective commit, and push all exist. |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -53,6 +55,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-13 23:18 UTC | user clarification via decision prompt | 🚫 superseded | Earlier interpretation incorrectly normalized the Italian title and generalized the developer-specific claim. It is retained only as audit history, never as requirements. | Do not encode this row. |
 | 2026-12-13 23:40 UTC | user correction in chat | ⏳ partial | User: `"No, sul serio, esiste?" no ti inventare ortografia`; `"Pronto a rilasciare codice, non cerimonie?"` is specific to developers; every use-case has its own claim. The use-case/copy-context part remains binding; the title spelling inferred by the agent was superseded at 00:13 UTC. | Persona/dev-variant pages keep their own bottom-CTA claim copy while gaining the shared visual shell + GitHub/Docs/Contact CTA row. |
 | 2026-12-14 00:13 UTC | user exact-copy decision via prompt | ✅ title ratified | User selected the comma variant. Exact IT title: `Hai mai visto un backoffice così? No, sul serio, esiste ?` — including `Hai` and the space before the final `?`. | Encode this byte-for-byte in the RED spec and translations. |
+| 2026-12-14 00:25 UTC | home-variant verification before TOC | ✅ home-D winner confirmed | `primebrick-workspace/ai-plans/feature-website-content-review.md:417` states `/en|it/preview/home-a..d/` — D is the winning variant chosen by the user; A/B/C frozen. Live probes: `/en/`, `/en/preview/home-a/`, `/en/preview/home-d/` all HTTP 200 and currently contain exactly one embedded final CTA plus one footer. | Do not promote home-D in this task; do not hand-edit generated previews. The global Footer shell must serve both current production home and generated preview variants through the canonical generator. |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-14 00:13 UTC / 01:13 CET
 
@@ -101,12 +104,12 @@ Italian is the semantic baseline; only the Italian title is fixed verbatim by th
 |---|---|---|---|
 | en | `Have you ever seen a backoffice like this? No, seriously — does it exist?` | existing EN `finalCta.text` | `Get in touch` |
 | it | `Hai mai visto un backoffice così? No, sul serio, esiste ?` | existing IT `finalCta.text` | `Contattaci` |
-| de | `Haben Sie schon einmal ein Backoffice wie dieses gesehen? Nein, im Ernst — existiert es?` | existing DE `finalCta.text` | `Kontakt aufnehmen` |
+| de | `Haben Sie schon einmal ein Backoffice wie dieses gesehen? Nein, im Ernst — existiert es?` | existing DE `finalCta.text` | `Kontaktiere uns` |
 | es | `¿Has visto alguna vez un backoffice así? No, en serio: ¿existe?` | existing ES `finalCta.text` | `Contáctanos` |
 | pt | `Já viste um backoffice assim? Não, a sério: existe?` | existing PT `finalCta.text` | `Contacta-nos` |
 | fr | `Avez-vous déjà vu un backoffice pareil ? Non, sérieusement : existe-t-il ?` | existing FR `finalCta.text` | `Contacte-nous` |
 
-The existing `ctaGithub` and `ctaDocs` labels remain the localized labels already present in `finalCta` unless a compile/test failure proves they are inconsistent.
+The existing `ctaGithub` and `ctaDocs` labels remain the localized labels already present in `finalCta` unless a compile/test failure proves they are inconsistent. `ctaContact` reuses the established persona-page vocabulary (`Get in touch` / `Contattaci` / `Kontaktiere uns` / `Contáctanos` / `Contacta-nos` / `Contacte-nous`) instead of inventing a parallel label set.
 
 ---
 
