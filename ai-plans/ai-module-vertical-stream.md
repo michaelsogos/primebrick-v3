@@ -384,3 +384,7 @@ Restano in coda: meta defaults (numeric type: number, no title_key, hidden harne
 - Branch ovunque `feature/nav-virtual-groups-red-specs`; commit path-scoped solo su questo piano; altre lane (bench, storage, website) dirty in parallelo — MAI staggiarle.
 - AI service su :3004 via dev-stack governed; DB ai.ai_models (181 righe/27 alive) + ai.ai_cerebellum (57 righe).
 - Doc receipts originali in cima al piano; workflow.md re-read obbligatorio ogni turno.
+
+### Anomalia ambientale #3 — 2026-12-14 23:20 (lane 7 bloccata, NON dalla lane)
+
+Run della verità tentato a stack "stabile": write-path spec fallisce al mount remoto (`remote-page-content` hidden, ZERO richieste `/svc/ai` nella coda risorse — il modulo remoto non parte nemmeno). Test discriminante: la spec base di mount `remote-sheet-ai.spec.ts:100` — GREEN in questa stessa sessione alle ~21:25 — fallisce identica. fe-v3 runtime pulito (`+page.ts` intoccato dalle 19:25). Ipotesi causale verificata per mtimes: be-v3 in editing attivo (proxy-service.ts salvato 23:05, organizations.service 22:23 — lane storage S4.3 bytepath, commit WIP d85143f); la resolution moduli passa dal BE — se `/api/v1/modules` o il proxy hop falliscono durante i restart, zero fetch `/svc/ai` vengono mai emesse. Coerente col fatto che E.10 (lifecycle API-level, no console) PASSA mentre ogni spec che monta la console remota fallisce. Decisione: stop per protocollo — la lane riparte a stack fermo con un solo comando.
