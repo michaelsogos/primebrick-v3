@@ -2694,6 +2694,47 @@ Superficie **`microservice-boot-orchestration`**, 6 casi:
 
 Cattura golden: trace array ordinato, payload register/unregister/heartbeat come visti dal BE responder, probe HTTP {status,content-type,body semantico}, flag onReady, exit code, errori exact. Volatili maskati posizionalmente: porte effimere, timestamp, iv/key material. Determinismo via fixture broker isolato 4229 — MAI dev broker.
 
+## 13.34b — W18d CHIUSURA boot-orchestration (createMicroservice)
+
+**Stato: CHIUSA.** 29ª superficie `+/+` — matrix a **347 casi**, entrambe le lingue verdi.
+
+### Evidenza governed
+- oracle TS ufficiale: **5/5** — oracle python ufficiale: **5/5**
+- compliance run completa: **29 superfici × entrambe le lingue, zero failure, zero regressioni** (tutte le 28 precedenti riverificate verdi nella stessa run)
+- suite fabric-spec: **389/389**, 7937 expects — inclusi oracle extraction/registry byte-identical
+- sdk-py: unittest **OK** + `GOVERNANCE GREEN`
+- matrix row: `| boot-orchestration | + | + |`
+
+### Contratto misurato (black-box: subprocess boot reale + probe HTTP loopback + cattura wire broker)
+1. `happy/boot-happy` — ordering trace exact `dal:init→config:findAll→auth:load→onready#1`; health 200 exact `{ok,service,version,url,checks{db,nats}}`; ping 200; register payload con endpoint_keys exact `[entities,events,health,ping]`, entities auto-dichiarate, event subject `events.bootfixture.fixture_item.>`
+2. `happy/graceful-shutdown` — exit **143**, trace cleanup completo con `dal:close` terminale, onReady esattamente 1
+3. `happy/boot-degraded-migration` — dominio walled **503 problem+json `DB_MIGRATION_FAILED`** exact, health 200 onesto, heartbeat `db_migration.ok=false` con errore exact, onReady MAI
+4. `happy/migration-remediation-unlatches-onready` — recovery heartbeat-driven, gate riaperto 200, onReady memoized esattamente 1, ordering run#2 prima di onready#1
+5. `construction/unbranded-route-handler-rejected` — errore exact composeRouteHandlers, nessuna registrazione
+
+### Finding contrattuali TIC (già emendati in RED)
+- unregister-on-shutdown lossy per costruzione (fire-and-forget vs close parallela): escluso dal contratto, liveness = heartbeat-TTL
+- boot senza vault non esiste come degraded mode: sealing fail-closed impedisce la registrazione — caso droppato
+- errore unbranded osservabile = composeRouteHandlers (composition docs-pack sempre precedente al brand-check)
+
+### Prova del 9 end-user (servizio python VIVO probeato dall'esterno)
+- `GET /health` → **200** body exact con checks db+nats
+- `GET /api/v1/actions/fixture-ping/hello-user` → **200** `{"pong":"hello-user"}`
+- degraded: ping → **503** problem+json exact, health → 200
+- remediation: gate riaperto live senza restart
+
+### Incidenti risolti in corsa (lezioni)
+1. **probe urllib bloccante in event loop asyncio** — fixture pattern: sync I/O sempre off-loop
+2. **verdict health registrar**: shape `{http_healthy, checks}` non solo checks
+3. **testee senza `process.exit(0)`**: connessione NATS aperta tiene vivo il processo, harness close-wait non risolve mai — timeout 300s deterministico in compliance. Pattern canonico dal lifecycle testee. Lezione permanente: ogni testee con risorse vive DEVE terminare esplicitamente.
+4. **brand enforcement composition**: make_openapi_handler andava brandizzato — make_entity_router eredita via make_rpc_router
+5. **recovery arming**: solo post-registrazione, altrimenti round extra vs oracle
+
+### File chiave
+- `primebrick-v3-sdk-py/src/primebrick_sdk/create_microservice.py`, `graceful_shutdown.py`, brand in `rpc_router.py`+`openapi.py`
+- `primebrick-v3-fabric-spec/tools/boot-orchestration-fixture.ts` + `tools/fixtures/boot-orchestration/` (entry TS+python, package.json identità)
+- `specs/boot-orchestration-contract.spec.ts`, `golden/boot-orchestration/vectors.json`, testee TS+py
+
 ## 13.35 — W18d STATO INTERMEDIO pre-compaction (boot-orchestration)
 
 **Lavoro verificato, NON ancora chiuso.** Branch `feature/microservice-boot-orchestration` in entrambi i repo, tutto pushato.
