@@ -2990,3 +2990,14 @@ TIC completato, decomposizione scritta, RED P1 scritta. **In attesa della decisi
 3. gitflow finish dei tre repo + merge develop + ledger chiusura
 
 **Lezione ambientale ledgered**: venv sdk-py drifted — psycopg mai installato (behavioral py surfaces rosse al rerun), openpyxl/mypy mancanti (unittest RED su develop). Riparato syncando i pin. Candidato hardening: script di venv-sync verificato dalla chain.
+
+### 13.38b-close — W20a CHIUSA (2026-12-15, seconda sessione)
+
+- write-path py 10/10 + read-path py 17/17 + migration-outcomes py 11/11 ri-verdi post venv-repair — la diagnosi conferma drift ambientale, zero regressioni reali
+- compliance completa: **30/30 superfici PASS in typescript E python nella stessa run**
+- suite fabric-spec: **399/399, 8213 expects** — oracle byte-identical incluso; conteggi viventi aggiornati (matrix rows, PY_MEASURED lists+case counts, m3 exit gate, golden-format manifest)
+- gitflow finish ×3: fabric-spec develop `ae5b747`, sdk-py `8b695ce`, core-py `7f4b303` — branch `feature/logger-format` chiusi e cancellati local+remote, audit verde, trees puliti, develop=origin
+
+**W20a — logger-format conformance: CHIUSA.** 30 superfici `+/+`, 362 casi registry.
+
+Prossima slice: **W20b** — boot wiring: create_microservice python pre-wires identità+logger, boot-stage logs identici al TS, sostituzione stderr prints, rimozione exemptions no-print (chiusura debito alla radice). Poi W20c dev-stack tooling/docs, W20d boilerplate clone-source.
