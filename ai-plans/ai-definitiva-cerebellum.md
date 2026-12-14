@@ -2210,3 +2210,28 @@ Same governed cycle per batch-of-2 as before (receipts → RED spec gates per ba
 
 Batch-1 = coppia controlled-experiment qwen3-4b-orig think/nothink. Restano batch 2-10 (18 righe: qwen35-4b/2b/0.8b ±think, gemma E4B/E2B ±think, 2507 pair, nanbeige+granite, llama+phi, qwen25+functiongemma). Zero errori infrastrutturali in batch-1 — harness v4 validato end-to-end in produzione.
 
+## Part X — BATCH-2 v4 GREEN: qwen3.5-4b controlled pair — la legge si raffina (2026-12-15)
+
+**Spec `1 passed (3.1h)` — zero measurement_error, zero correzioni in 120 celle, prova del 9 visiva confermata** (operator table: think 44/48, nothink 66/72, cross-check artifact↔tabella perfetto).
+
+### La misura — qwen3.5-4b, stesso corpo, thinking on/off
+
+| riga | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| think | N | 6/6 | 6/6 | **2/6** | 6/6 | 20/24 | 17.1 |
+| think | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 16.1 |
+| nothink | N | **4/6** | 6/6 | 6/6 | 6/6 | 22/24 | 15.6 |
+| nothink | R | 6/6 | 6/6 | 4/6 | 6/6 | 22/24 | 17.1 |
+| nothink | C | 6/6 | 6/6 | 4/6 | 6/6 | 22/24 | 18.7 |
+
+(ttft mediani brutali entrambe le righe: 61-87s — prefill megaprompt; thinking mediano 128 tok)
+
+### Le scoperte — la legge batch-1 si raffina in legge condizionale
+
+1. **Il collasso del dialetto senza thinking NON è universale — è modello-dipendente**: qwen3.5-nothink arm N regge (Q1 4/6, TOT 22/24) dove qwen3-orig-nothink era 0/6. Ma degrada comunque (4/6 ≠ 6/6) — il thinking aiuta il dialetto in entrambe le famiglie, con baseline diverse. Forma corretta della legge: *la robustezza del dialetto nativo senza thinking è una proprietà dell'allenamento del modello, mai assumibile a priori — va misurata modello per modello*.
+2. **INVERSO inatteso su qwen35-think: arm N Q3 crolla a 2/6 (`missing_clarification`) mentre arm R pensante è PERFETTO 24/24** — il pensiero dentro il megaprompt nativo produce over-eagerness (fabbrica scelte invece di chiedere); lo stesso pensiero dentro il prompt universale produce la migliore qualità misurata finora. Il miglior risultato assoluto del marathon a oggi è **qwen35-4b-think arm R: 24/24**.
+3. **Arm C pareggia R su nothink (22/24 entrambe)** — il constraint non costa nulla in qualità decisionale su un modello competente: la garanzia strutturale è gratis. Q3 resta la discriminante ovunque (`fabricated_choice_tool` domina su nothink).
+4. Struttura mai il problema: zero malformed, zero correzioni in 240 celle cumulative di marathon.
+
+### Stato marathon: batch 1-2 GREEN. Restano batch 3-10.
+
