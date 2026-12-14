@@ -2021,3 +2021,53 @@ Corrections 0/0 again — models either emit well-formed or never attempt; parse
 **Floor answer (ratified measurement)**: tool-use below ~1B is broken-to-fragile; the viable speed floor today is Nanbeige4.1-3B (43/48, 44.8 tok/s, real thinking). granite-h-micro 31/48 at 22 tok/s. Crown remains Qwen3.5-4B/gemma-4-E4B quality-wise at half the speed. Engine-relevant tradeoff triangle now measured on 6 models.
 
 Artifacts: 96 per-rep + `quality-summary-1797205807998.json` + `quality-final-1797205807998.png` under `C:/primebrick-bench/results`. q1_min_viable = Qwen3.5-0.8B only on the strength of native-en (borderline). Batch-3 CLOSED.
+
+
+## Part S — batch-4 controlled experiment (Qwen3-4B-Instruct-2507 vs Thinking-2507) — TIC receipts + contract
+
+User directive 2026-12-14: batch-4 = the 2507 pair. The cleanest isolation of the thinking variable available: same body, same hermes dialect, same size — one never thinks, one always thinks.
+
+### TIC render probes (empirical 2026-12-14, never guessed)
+
+| fact | Instruct-2507 | Thinking-2507 |
+|---|---|---|
+| template len / think refs | 2630 / **zero** | 4049 / 7 |
+| enable_thinking switch | absent — no thinking exists at all | absent — thinking ALWAYS ON, template pre-opens `<think>` unconditionally (prompt tail ends `assistant
+<think>
+`) |
+| generation prompt tail | `<\|im_start\|>assistant
+` | `<\|im_start\|>assistant
+<think>
+` |
+| vendor generation_config.json | `{temperature:0.7, top_p:0.8, top_k:20, do_sample:true}` — DIFFERENT from qwen3.5, vendor-documented | `{temperature:0.6, top_p:0.95, top_k:20, do_sample:true}` |
+| output dialect | hermes_json — `<tool_call>` serialization confirmed in render | hermes_json — identical |
+| q4f16 onnx | present | present |
+
+### Ratified batch-4 deltas
+
+1. Matrix rows: both `dialect: hermes_json`, `def_shape: openai_wrapper`, NO template_kwargs for either (no switch exists — never invent one). gen_overrides vendor-verbatim per row above. Batch-3 pair disabled — discipline.
+2. Parser: zero new work — hermes_json already implemented and fixture-verified.
+3. Expected cost: 4B-class, Thinking verbose — run est. 1.5-2h. Bench browser MUST be fresh (Part R operational rule).
+4. Measurement question (end-user visible): does thinking buy probe correctness at the cost of time? Both rows produce the answer side-by-side in the same cumulative table.
+
+
+### Part S completion — batch-4 thinking experiment CLOSED GREEN (2026-12-14 01:33 UTC, run `1797210819824`)
+
+Spec **1/1 PASS in only 20 minutes** (non-thinking speed dominates the cost curve). 96/96 records, zero measurement errors, fresh-browser rule applied. Screenshot inspected: cumulative tables show both rows done 48/48 with the time columns end-user visible.
+
+**THE CONTROLLED EXPERIMENT'S ANSWER — measurement, not opinion:**
+
+| model | pass | tok/s med | ttft med | time/cell med | thinking med | 
+|---|---:|---:|---:|---:|---:|
+| Qwen3-4B-Instruct-2507 | **48/48 PERFECT** | **45.6** | 0.8s | **1.7-1.8s** | 0 |
+| Qwen3-4B-Thinking-2507 | **48/48 PERFECT** | 35.3-35.7 | 2.8s | **10.1-10.7s** | 244.5-250 |
+
+- On this probe set thinking buys **ZERO correctness** — both perfect — and costs **~6x the latency** per cell (10.1s vs 1.7s) plus ~10 tok/s decode speed. Q3 native-en on Thinking hit 37s median (reasoning over ambiguity is the most expensive cell).
+- **Instruct-2507 is the new measurement champion**: first perfect 48/48 in bench history, at Nanbeige-class speed (45.6 tok/s) but better correctness (48 vs 43) and 10x faster cells than the crowns. Q1 3/3 in all four mode×language combinations for BOTH models.
+- Boundary honesty: the probe set is 4 probes — lookup/abstain/clarify/schema. Whether harder multi-step reasoning benefits from thinking is NOT answered by this experiment — it is the golden-set question, not this bench's.
+- Corrections 0/0 once more — both models emit perfect hermes every time. The correction loop remains fixture-verified but un-triggered in the wild: parse failures are a weak-model phenomenon, and strong models simply don't need the loop. That IS the engine-design answer for the while-loop budget: correction costs are only paid by models that shouldn't be the brain anyway.
+- Vendor temperature difference mattered none: Instruct at 0.7/0.8 sampling still perfect — the format discipline is trained in, not sampled in.
+
+**Updated league table (6+2 models measured, full-cross 48 cells each):** Instruct-2507 48/48 @45.6t/s 1.8s · Thinking-2507 48/48 @35.5t/s 10.1s · gemma-4-E4B 47/48 @18t/s · Qwen3.5-4B 45/48 @16t/s · Nanbeige-3B 43/48 @44.8t/s · granite-h-micro 31/48 @22t/s · Qwen3.5-0.8B 27/48 @19.5t/s · functiongemma-270m 12/48 @36.7t/s.
+
+Batch-4 CLOSED. Open architecture question for the user: Instruct-2507 as brain reference — the thinking-line investigation (reasoning-line UX) now has a measured cost attached.
