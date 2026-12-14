@@ -2334,3 +2334,20 @@ Fatti per il prossimo TIC: restano **traffic** (rate-limit chain, auth-public-on
 ### Design W16a — entity-crud-core surface (22ª), ~14 casi
 
 Router entity REALE montato nel makeRpcRouter REALE su server reale; service in-memory dichiara echo-behavior; meta fixture minimale-ma-reale. Casi: list+bracket echo, get, create/update envelope echo, delete versioned+reasons echo, meta assembly shape, version-required 400, reason-malformed 400, envelope-required 400, uuid-invalid 400, bracket nested/array shapes, permission-derivation route-assenza, construction×2.
+
+### §13.30.2 — W16a execution ledger: entity-crud-core completata `+`/`+` — il capstone CRUD è misurato in entrambi i linguaggi, 22 superfici
+
+**Stato: CHIUSA.** sdk-py merge `1f94d55`, fabric-spec merge `169582c` — entrambi verificati su origin/develop, audit pulito.
+
+Sequenza governata completa in sessione: oracle TS 14/14 → RED python committata (7 pass/3 fail) → port python → misura → wiring → suite green → gitflow.
+
+**Misura**: oracle TS 14/14; oracle python 14/14 (due drift corretti in sessione, vedi sotto); end-user spec green; full suite **338/338, 0 fail** (6788 expects); matrix machine-generated **22 superfici × 4 linguaggi**, `| entity-crud-core | + | + |`.
+
+**Implementazione python** (`entity_router.py`): bracket-notation query parser con semantica multi-value/nested esatta (repeated scalar→array, `filters[0][field]`→nested, `[]=`-push); envelope `{ entity }` allo **stage di validazione** (non nel handler — il 400 VALIDATION_ERROR è validation-time, contratto misurato); `require_version`/`parse_reasons`/`require_uuid_param` fedeli (uuid-invalid → detail generico `"Request validation failed"`, non un messaggio dedicato — drift corretto in sessione); registrazione route permission-derived; meta assembly con **chrome defaults semantici** (update.single→primary, duplicate.bulk→violet/copy, update.bulk→primary/pencil/confirm, export→primary/outline) e validazione della tripla risolta.
+
+**Drift trovati e root-fixed in sessione (3)**:
+1. create restituisce **201** — il handler reference scrive `writeHead(201)`+end esplicitamente bypassando il write-path normale; il port iniziale tornava 200.
+2. ACTION_COLORS include `violet` (vocabolario core esatto: neutral/primary/info/success/warning/destructive/violet) — il port iniziale aveva una lista inventata.
+3. Le route **bulk devono ESISTERE** perché la derivazione `enabled` del meta dipende dalla loro registrazione — il golden misura il factory completo; registrazioni bulk portate (validazione profonda dei body bulk = superficie W16b, mai esercitata dai vettori crud-core — scoping onesto ledgerato).
+
+**Fatto architetturale**: `ctx["query"]` flat-dict del router python basta per `require_version` (chiave singola), ma `parse_reasons` e il bracket parser richiedono le **coppie ordinate raw** — implementate su `req.query` direttamente, non sul dict collassato. La differenza multi-value è contrattuale.
