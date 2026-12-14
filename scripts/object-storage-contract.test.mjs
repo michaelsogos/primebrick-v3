@@ -152,13 +152,50 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   const mpBlock = mpTableSql.slice(0, mpTableSql.indexOf(';'));
   assert.ok(!mpBlock.includes('owner_user_uuid'), 'multipart_uploads owner_user_uuid dropped — created_by polymorphic actor covers user and credential uploads (P5 round 3)');
 
+  // ── P6 notification rules contract (ratified 2026-12-14, binding — artifacts alignment 2026-12-15) ──
+  // A notification rule is the configuration row "when X happens → notify Y on channel Z":
+  // event type × channel × polymorphic per-channel target — NEVER a hardcoded-email recipient list.
+  const notif = contract.notification_rules;
+  assert.ok(notif, 'missing notification_rules contract section (P6 alignment)');
+  assert.equal(notif.target_model, 'polymorphic_per_channel_never_hardcoded_email');
+  assert.deepEqual(notif.channels_v1.slice().sort(), ['email', 'push'].sort(), 'v1 channels: email + push on registered users + free email addresses (orticello-first P6 round 3)');
+  assert.equal(notif.channel_extension, 'additive_patch_when_integration_planes_land_no_data_migration', 'slack/teams/whatsapp/sms plug in later without redesign and without data migration');
+  for (const ev of ['quarantine_created', 'scan_error', 'quarantine_purge_imminent', 'quarantine_purged', 'asset_auto_withdrawn', 'credential_expiring', 'credential_never_used', 'multipart_stalled', 'namespace_disabled', 'object_uploaded', 'object_downloaded', 'object_deleted', 'object_purged']) {
+    assert.ok(notif.event_vocabulary.includes(ev), `event vocabulary missing ${ev} (P6 catalog + operation dimension)`);
+  }
+  assert.equal(notif.tenant_scope, 'platform_global_plus_per_org_override', 'Q4=C ratified: platform-global defaults + per-org additions/overrides');
+  assert.equal(notif.digest_batching, 'system_level_burst_aggregation', 'burst aggregated, zero spam — system behavior, not per-rule config (P6 round 1)');
+  assert.equal(notif.public_perimeter_definition, 'published_asset_perimeter_only_internet_anonymous_surface', 'public storage = the published-asset perimeter — the only internet-anonymous surface in the architecture (plan :213/:217/:681)');
+  const seedUpload = notif.seeded_defaults.find((d) => d.event_type === 'object_uploaded');
+  const seedDownload = notif.seeded_defaults.find((d) => d.event_type === 'object_downloaded');
+  assert.ok(seedUpload?.perimeter === 'public' && seedUpload?.enabled === true, 'seeded default: upload on public perimeter ACTIVE, opt-out (P6 binding)');
+  assert.ok(seedDownload?.perimeter === 'public' && seedDownload?.enabled === true, 'seeded default: download on public perimeter ACTIVE, opt-out (P6 binding)');
+  assert.ok(!notif.seeded_defaults.some((d) => d.perimeter === 'private'), 'no seeded defaults on the private perimeter — privacy by default (P6 compliance asymmetry)');
+
+  // notification_rules table shape — schema transcription of the same contract
+  const notifTableSql = schemaSql.slice(schemaSql.indexOf('CREATE TABLE IF NOT EXISTS storage.notification_rules'));
+  const notifBlock = notifTableSql.slice(0, notifTableSql.indexOf(';'));
+  assert.match(notifBlock, /event_type/, 'notification_rules.event_type required');
+  assert.match(notifBlock, /channel/, 'notification_rules.channel required');
+  assert.match(notifBlock, /target_email/, 'polymorphic target: email address column (email channel — self-contained target)');
+  assert.match(notifBlock, /target_user_uuid/, 'polymorphic target: registered user column (push channel) — never hardcoded email-only (P6)');
+  assert.match(notifBlock, /org_uuid uuid/, 'tenant scope column required (NULL = platform-global rule)');
+  assert.match(notifBlock, /namespace_uuid uuid/, 'namespace narrowing column required (optional per-disk scoping)');
+  assert.match(notifBlock, /perimeter/, 'perimeter column required — public = published-asset perimeter classification at event time');
+  assert.match(notifBlock, /enabled boolean/, 'enabled flag required — opt-out mechanism (chi vuole se lo spegne)');
+  assert.match(notifBlock, /'push'/, 'channel vocabulary must include push');
+  assert.match(notifBlock, /'object_uploaded'/, 'operation trigger events in vocabulary');
+  assert.match(notifBlock, /'quarantine_created'/, 'infected/quarantine base trigger in vocabulary (D2 reminder)');
+  assert.doesNotMatch(schemaSql, /alert_recipients/i, 'alert_recipients table superseded by notification_rules (P6) — no residue in schema');
+
   assert.equal(contract.acl_model.tenant_key, 'org_uuid', 'tenant key must be org_uuid (uuid reference to organizations.uuid), never the idp string');
   assert.equal(contract.acl_model.org_is_tenant, true, 'org is the future tenant boundary — user ratification 2026-12-13');
 
   const entityNames = contract.entities.map((e) => e.name);
-  for (const required of ['namespace', 'object', 'object_version', 'object_grant', 'access_ticket', 'scan_event', 'quarantine_case', 'public_asset', 'alert_recipient', 's3_credential', 'multipart_upload']) {
+  for (const required of ['namespace', 'object', 'object_version', 'object_grant', 'access_ticket', 'scan_event', 'quarantine_case', 'public_asset', 'notification_rule', 's3_credential', 'multipart_upload']) {
     assert.ok(entityNames.includes(required), `missing entity ${required}`);
   }
+  assert.ok(!entityNames.includes('alert_recipient'), 'alert_recipient superseded by notification_rule (P6 ratification 2026-12-14) — no residue');
   assert.equal(contract.entities.find((e) => e.name === 'object').bytes_column, false);
   assert.equal(contract.entities.find((e) => e.name === 'object_version').immutable_version_row, true);
 
@@ -183,13 +220,22 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   }
   assert.ok(rbac.access_leaves.includes('access.system.storage.objects'));
   assert.ok(rbac.access_leaves.includes('access.system.storage.quarantine_cases'));
+  assert.ok(rbac.access_leaves.includes('access.system.storage.notification_rules'), 'notification_rules nav leaf required (P6 alignment)');
+  assert.ok(!rbac.access_leaves.some((l) => l.includes('alert_recipient')), 'alert_recipients leaf superseded by notification_rules (P6)');
+  assert.ok(rbac.entities.some((e) => e.entity === 'notification_rule'), 'notification_rule canonical 14-permission set required');
+  assert.ok(!rbac.entities.some((e) => e.entity === 'alert_recipient'), 'alert_recipient permission set superseded — never reintroduced');
 
   assert.equal(alerts.fe_surface.kind, 'module_admin_pages');
   assert.equal(alerts.fe_surface.uses_host_entity_archetypes, true);
-  assert.equal(alerts.email.uses_emailsender_service, true);
-  assert.equal(alerts.email.template_code, 'storage_quarantine_alert');
-  assert.equal(alerts.email.recipient_source.entity, 'alert_recipient');
-  assert.equal(alerts.email.idempotent_per_case, true);
+  assert.ok(alerts.fe_surface.pages.some((p) => p.entity === 'notification_rule'), 'notification_rules admin page required in FE surface');
+  assert.ok(!alerts.fe_surface.pages.some((p) => p.entity === 'alert_recipient'), 'alert_recipients page superseded (P6)');
+  assert.equal(alerts.notification_resolution?.source_entity, 'notification_rule', 'recipient resolution = notification rules evaluation, never a hardcoded recipient list');
+  assert.equal(alerts.notification_resolution?.channel_senders?.email, 'emailsender.send', 'email channel rides the existing emailsender service');
+  assert.ok(alerts.notification_resolution?.channel_senders?.push, 'push channel sender declared — treated as existing per P6 ratification');
+  assert.equal(alerts.notification_resolution?.templates_owner, 'emailsender', 'templates NEVER here — rendering/templates/transport are emailsender domain (P6 binding)');
+  assert.equal(alerts.notification_resolution?.quarantine_alert?.event_type, 'quarantine_created');
+  assert.equal(alerts.notification_resolution?.quarantine_alert?.email_template_code, 'storage_quarantine_alert');
+  assert.equal(alerts.notification_resolution?.quarantine_alert?.idempotent_per_case, true);
   assert.equal(alerts.workflow.states.includes('false_positive'), true);
   assert.equal(alerts.workflow.infected_download_allowed, false);
   assert.ok(alerts.workflow.retention_config_key, 'missing quarantine retention config key');
@@ -198,7 +244,7 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   assert.doesNotMatch(schemaSql, /\bbytea\b/i, 'PostgreSQL must never store object bytes');
   assert.match(schemaSql, /org_uuid uuid/i, 'schema must carry org_uuid uuid columns (tenant doctrine)');
   assert.doesNotMatch(schemaSql, /org_idp/i, 'schema must never use the idp string as tenant key');
-  for (const table of ['namespaces', 'objects', 'object_versions', 'object_grants', 'access_tickets', 'scan_events', 'quarantine_cases', 'public_assets', 'alert_recipients', 's3_credentials', 'multipart_uploads']) {
+  for (const table of ['namespaces', 'objects', 'object_versions', 'object_grants', 'access_tickets', 'scan_events', 'quarantine_cases', 'public_assets', 'notification_rules', 's3_credentials', 'multipart_uploads']) {
     assert.match(schemaSql, new RegExp(`CREATE TABLE IF NOT EXISTS storage\\.${table}\\b`, 'i'), `missing table storage.${table}`);
   }
   assert.match(schemaSql, /scan_state.*pending/i);
@@ -343,6 +389,49 @@ FROM storage.objects o
 JOIN storage.object_versions v ON v.object_uuid = o.uuid
 JOIN storage.namespaces n ON n.uuid = o.namespace_uuid
 WHERE n.code = ${probe} AND v.scan_state = 'infected';
+
+-- notification rules: polymorphic per-channel target — happy paths (P6)
+INSERT INTO storage.notification_rules (event_type, channel, target_email, perimeter)
+VALUES ('object_uploaded', 'email', 'ops@example.com', 'public');
+INSERT INTO storage.notification_rules (event_type, channel, target_user_uuid, org_uuid, namespace_uuid, perimeter)
+SELECT 'quarantine_created', 'push', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', n.uuid, 'any'
+FROM storage.namespaces n WHERE n.code = ${probe};
+
+-- wrong target shape for the channel is structurally rejected (never hardcoded email-only)
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO storage.notification_rules (event_type, channel, target_user_uuid)
+    VALUES ('object_downloaded', 'email', '00000000-0000-0000-0000-000000000001');
+    RAISE EXCEPTION 'email channel accepted a user-uuid target';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END $$;
+
+-- push channel without a user target is structurally rejected
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO storage.notification_rules (event_type, channel, target_email)
+    VALUES ('scan_error', 'push', 'ops@example.com');
+    RAISE EXCEPTION 'push channel accepted an email target';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END $$;
+
+-- closed event vocabulary enforced
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO storage.notification_rules (event_type, channel, target_email)
+    VALUES ('something_made_up', 'email', 'ops@example.com');
+    RAISE EXCEPTION 'unknown event_type accepted';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+END $$;
 
 -- no bytea columns in the design: object bytes are never PostgreSQL data
 DO $$

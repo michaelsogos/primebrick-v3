@@ -160,22 +160,22 @@
       ]
     },
     {
-      "entity": "alert_recipient",
+      "entity": "notification_rule",
       "permissions": [
-        "storage.alert_recipient.read.all",
-        "storage.alert_recipient.read.single",
-        "storage.alert_recipient.create.single",
-        "storage.alert_recipient.create.bulk",
-        "storage.alert_recipient.update.single",
-        "storage.alert_recipient.update.bulk",
-        "storage.alert_recipient.delete.single",
-        "storage.alert_recipient.delete.bulk",
-        "storage.alert_recipient.restore.single",
-        "storage.alert_recipient.restore.bulk",
-        "storage.alert_recipient.duplicate.single",
-        "storage.alert_recipient.duplicate.bulk",
-        "storage.alert_recipient.read.audit",
-        "storage.alert_recipient.export"
+        "storage.notification_rule.read.all",
+        "storage.notification_rule.read.single",
+        "storage.notification_rule.create.single",
+        "storage.notification_rule.create.bulk",
+        "storage.notification_rule.update.single",
+        "storage.notification_rule.update.bulk",
+        "storage.notification_rule.delete.single",
+        "storage.notification_rule.delete.bulk",
+        "storage.notification_rule.restore.single",
+        "storage.notification_rule.restore.bulk",
+        "storage.notification_rule.duplicate.single",
+        "storage.notification_rule.duplicate.bulk",
+        "storage.notification_rule.read.audit",
+        "storage.notification_rule.export"
       ]
     },
     {
@@ -277,7 +277,7 @@
     "access.system.storage.namespaces",
     "access.system.storage.quarantine_cases",
     "access.system.storage.public_assets",
-    "access.system.storage.alert_recipients",
+    "access.system.storage.notification_rules",
     "access.system.storage.s3_credentials"
   ]
 }

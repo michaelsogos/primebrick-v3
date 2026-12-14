@@ -200,10 +200,21 @@ CREATE TABLE IF NOT EXISTS storage.public_assets (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS public_assets_path_live_uq ON storage.public_assets (public_path) WHERE deleted_at IS NULL;
 
-CREATE TABLE IF NOT EXISTS storage.alert_recipients (
+-- Notification rules (P6 ratified 2026-12-14, binding): the configuration row
+-- "when X happens -> notify Y on channel Z" — event type x channel x polymorphic
+-- per-channel target. Never a hardcoded-email recipient list: the target shape is
+-- per-channel (email -> the address itself, self-contained; push -> the registered
+-- user, device set resolved by the push plane). slack/teams/whatsapp/sms plug in
+-- when the integration planes exist — additive CHECK extension, no data migration.
+CREATE TABLE IF NOT EXISTS storage.notification_rules (
   uuid uuid PRIMARY KEY DEFAULT uuidv7(),
-  email varchar(320) NOT NULL,
-  event_types text[] NOT NULL,
+  event_type varchar(40) NOT NULL,
+  channel varchar(16) NOT NULL,
+  target_email varchar(320),
+  target_user_uuid uuid,
+  org_uuid uuid,
+  namespace_uuid uuid REFERENCES storage.namespaces(uuid),
+  perimeter varchar(16) NOT NULL DEFAULT 'any',
   enabled boolean NOT NULL DEFAULT true,
   label varchar(255),
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -213,10 +224,13 @@ CREATE TABLE IF NOT EXISTS storage.alert_recipients (
   version integer NOT NULL DEFAULT 1,
   deleted_at timestamptz,
   deleted_by text,
-  CHECK (email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'),
-  CHECK (array_length(event_types, 1) > 0)
+  CHECK (event_type IN ('quarantine_created','scan_error','quarantine_purge_imminent','quarantine_purged','asset_auto_withdrawn','credential_expiring','credential_never_used','multipart_stalled','namespace_disabled','object_uploaded','object_downloaded','object_deleted','object_purged')),
+  CHECK (channel IN ('email','push')),
+  CHECK ((channel = 'email' AND target_email IS NOT NULL AND target_user_uuid IS NULL) OR (channel = 'push' AND target_user_uuid IS NOT NULL AND target_email IS NULL)),
+  CHECK (target_email IS NULL OR target_email ~ '^[^\s@]+@[^\s@]+\.[^\s@]+$'),
+  CHECK (perimeter IN ('any','public','private'))
 );
-CREATE UNIQUE INDEX IF NOT EXISTS alert_recipients_email_live_uq ON storage.alert_recipients (email) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS notification_rules_match_idx ON storage.notification_rules (event_type, enabled) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   uuid uuid PRIMARY KEY DEFAULT uuidv7(),

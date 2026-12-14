@@ -118,8 +118,8 @@
       "bytes_column": false
     },
     {
-      "name": "alert_recipient",
-      "table": "alert_recipients",
+      "name": "notification_rule",
+      "table": "notification_rules",
       "admin_crud": true,
       "bytes_column": false
     },
@@ -192,6 +192,64 @@
         "failure_effect": "scan_state error stays fail-closed and retryable"
       }
     ]
+  },
+  "notification_rules": {
+    "model": "event_type_x_channel_x_polymorphic_target",
+    "target_model": "polymorphic_per_channel_never_hardcoded_email",
+    "definition": "a notification rule is the configuration row 'when X happens -> notify Y on channel Z' — never generic alert recipients (user ratification P6, 2026-12-14, binding)",
+    "channels_v1": ["email", "push"],
+    "channel_resolution": {
+      "email": "the address IS the target — self-contained, the email system is federated by nature; covers both registered users and free addresses like support@primebrick.dev",
+      "push": "resolves deterministically from the registered user profile — user -> device tokens; the push plane is treated as existing (parallel user lane)"
+    },
+    "channel_extension": "additive_patch_when_integration_planes_land_no_data_migration",
+    "channel_extension_note": "slack/teams/whatsapp/sms targets exist only inside the provider tenant and require an integrative relationship (app install, webhook registration, WhatsApp Business approval) — exactly the content of the future integration plans; the model is polymorphic per-channel from day one so they plug in without redesign and without data migration",
+    "event_vocabulary": [
+      "quarantine_created",
+      "scan_error",
+      "quarantine_purge_imminent",
+      "quarantine_purged",
+      "asset_auto_withdrawn",
+      "credential_expiring",
+      "credential_never_used",
+      "multipart_stalled",
+      "namespace_disabled",
+      "object_uploaded",
+      "object_downloaded",
+      "object_deleted",
+      "object_purged"
+    ],
+    "public_perimeter_definition": "published_asset_perimeter_only_internet_anonymous_surface",
+    "public_perimeter_note": "public storage = the published-asset perimeter — the only internet-anonymous surface in the architecture (publish is an explicit copy into the assets bucket; write never happens there). Perimeter classifies operation events at event time: operations physically inside the published-asset perimeter (publication copy, anonymous asset fetch, asset removal) are public; everything else is private",
+    "tenant_scope": "platform_global_plus_per_org_override",
+    "tenant_scope_note": "org_uuid NULL = platform-global default rule; org_uuid set = org tenant rule — org rules shadow matching global rules for their scope (resolution is consumer pipeline logic, S4.5)",
+    "namespace_narrowing": "namespace_uuid nullable — optional restriction of the rule to one disk; NULL applies to every namespace in scope",
+    "digest_batching": "system_level_burst_aggregation",
+    "digest_note": "burst aggregated, zero spam — system pipeline behavior, not per-rule config in v1",
+    "templates_owner": "emailsender",
+    "templates_note": "storage emits only the trigger event + payload; rendering/templates/transport are the emailsender domain — NEVER here",
+    "seeded_defaults": [
+      {
+        "event_type": "object_uploaded",
+        "perimeter": "public",
+        "channel": "email",
+        "target": "platform admin notification email",
+        "org_uuid": null,
+        "enabled": true,
+        "why": "data-exposure monitoring on the internet-anonymous perimeter — who publishes what; opt-out per user ratification (chi vuole se lo spegne)"
+      },
+      {
+        "event_type": "object_downloaded",
+        "perimeter": "public",
+        "channel": "email",
+        "target": "platform admin notification email",
+        "org_uuid": null,
+        "enabled": true,
+        "why": "data-exposure monitoring on the internet-anonymous perimeter — what is being downloaded; opt-out per user ratification"
+      }
+    ],
+    "seeded_defaults_note": "no seeded defaults on the private perimeter — privacy by default; the asymmetry public-default-on / private-privacy-by-default is itself compliance-coherent (GDPR art.5(1)(c) data minimisation, ISO/IEC 27001:2022 A.8.12/A.8.15/A.8.16, GDPR art.5(2) accountability — verification with sources ledgered in the plan)",
+    "audit_layer_distinction": "the audit trail is structural and always on regardless of rules; notification rules are proactive alerting — the default-on public perimeter concerns the alerting, not the audit"
   },
   "acl_model": {
     "tenant_key": "org_uuid",
