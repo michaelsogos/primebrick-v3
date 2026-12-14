@@ -12,34 +12,17 @@ Every turn, in this order, NO EXCEPTIONS:
 7. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
-# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI §13.33 POI QUESTO (aggiornato 2026-12-15)
+# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI PRIMA §13.36 (aggiornato 2026-12-15)
 
 ## Stato del programma in una riga
-**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: 23 superfici misurate `+`/`+` (344/344 spec, 7104 expects). Prossima seam: W16c export-engine — TIC su `sdk/src/export/index.ts`, poi decisione utente xlsx.**
+**WP2 COMPLETO — WP3 in corso: 24 superfici misurate `+`/`+` (352/352 spec, 7222 expects). W16c export-engine CHIUSA e mergiata su develop. Prossima seam: boot composition / service-routes, poi pilota WP3.**
 
-## Stato operativo esatto post-W7 (riprendi da qui)
-1. **W7 CHIUSA** — config-resolution è la 13ª superficie conformance: ConfigLoader (cache load-once, fail-closed vocabulary, invalidate), `config.get` governed correlation contro il responder REALE `subscribeSharedConfig` (503 no-responder e timeout-silent degradano entrambi a `{}` senza mai lanciare), broadcast `config.changed` unqueued sealed. Port python `config_loader.py` + `shared_config.py` misurati.
-2. **Commit di riferimento** — sdk-py merge `74e7c30` (implementazione `e6f30e1`); fabric-spec merge `91012d7` (oracle+testee+wiring `5683589`, RED `3d2ffcb`). Branch `feature/config-resolution-python` e `feature/config-resolution-contract` chiusi via gitflow e cancellati local+remote.
-3. **Verifiche di chiusura** — oracle TS 9/9 e python 9/9 sul broker fixture 4229; end-user spec 9/9; DX sdk-py 20/20 + governance green; full fabric suite 255/255; extraction byte-identical al fixed point; matrix machine-generated 13 superfici / 191 casi `+`/`+` su entrambe le colonne.
-4. **Debiti/gap ledgerati** — proiezione wire-truth selettiva: i valori loader in-process restano plain number (mai bigint) perché non attraversano ext-json; il tagging vale solo per valori che hanno davvero attraversato il wire. `build-compliance.ts` non ha flag `--surface`: esegue sempre la matrix completa e richiede `PRIMEBRICK_PYTHON_BIN` — invocarlo senza inquina i report py (artifact, non regressione; successo in W7 e corretto con rerun completo).
-5. **Prossima seam WP3** — route factory/http serving boot-level. Nuova decomposition + nuova RED spec prima di qualunque implementazione.
-
-## Fatti operativi che non devi riscoprire (costati ore reali)
-- **Broker fixture OBBLIGATORIO**: `docker start nats-lifecycle-spec` (se assente: `docker run -d --name nats-lifecycle-spec -p 4229:4222 nats:2.14.3 -js`). MAI il broker dev 4222 per la superficie lifecycle: i subject sono costanti fisse di piattaforma non namespaceabili e il BE reale risponde register con ack sealed fleet-generation — interferenza strutturale misurata.
-- **Invocazione harness**: `bun harness/run.ts golden/<surface>/vectors.json harness/testees/py/<testee>.py harness/out/report-<surface>-py.json` — **il terzo argomento è il path del report, NON la lingua** (errore già commesso: passare `ts` corrompe con EEXIST mkdir ".").
-- **Testee python richiedono** env `PRIMEBRICK_PYTHON_BIN=../primebrick-v3-dal-py/.venv/Scripts/python.exe` — il venv dal-py ha psycopg + nats-py==2.17.0.
-- **127.0.0.1, mai localhost** su Windows per nats.py (risolve IPv6, nessun fallback dual-stack).
-- **bigint sul wire**: ext-json revive TUTTI gli interi come bigint (anche dentro envelope/payload lifecycle) — il fixture boundary applica describeValue (tagged descriptors SONO il contratto raw); il masking volatile è runner-side, mai testee-side.
-- **MAI heredoc shell per codice con escape** — usa edit/write tool. **MAI fidarsi del silenzio fire-and-forget** — gli errori emissione sono visibili solo su stderr. **`.test()` regex con flag /g è stateful in JS.**
-- **Governance per repo**: fabric-spec `bun test` + ri-estrazione byte-identica (oracle property); sdk-py `python specs/check_governance.py` + `PYTHONPATH=src python -m unittest discover tests`; gitflow `bun ../primebrick-v3-sdk/tools/gitflow.ts finish`; **sempre verificare i file su origin/develop dopo la chiusura** (regola WP4).
-- **Workspace repo è su lane parallela** (`feature/nav-virtual-groups-red-specs`): committare SOLO `ai-plans/arch-polyglot-python-microservices.md` in modo selettivo — l'utente ha modifiche in corso su altri file, mai spazzarle dentro.
-- **Flakiness nota preesistente**: `specs/extraction-diff-check.spec.ts` corre a ~2.9s su timeout 5s — sotto carico parallelo della suite va in timeout, in isolamento sempre verde. Debito noto, non causato dal programma, da non "fixare" indebolendo.
-
-## Mappa superfici misurate (12)
-ext-json, fabric-crypto, sql-generation, http-crud, entity-meta, type-mapping, migration-outcomes, write-path, read-path, events, schema-domain, service-lifecycle — tutte `+`/`+`. Suite fabric-spec a 246/246; registry canonico a 182 casi.
-
-## Dopo W6c
-WP3 continua la decomposizione per seam (candidate rimaste: superficie config resolution/shared-config oppure route factory/http serving boot-level). La decisione si prende alla ripresa sulla catena dipendenze; il pilota brick completo resta la prova del 9 finale di WP3. Dettagli slice ledgerati in §13.15-§13.21.
+## Stato operativo esatto post-W16c
+1. **Merge ids verificati su origin/develop**: fabric-spec `c6661e6`, sdk-py `1eff731`; entrambi i branch `feature/entity-export-engine` chiusi via gitflow e cancellati local+remote; working tree puliti.
+2. **Superficie nuova**: `entity-export-engine`, 5 casi, matrix row `+`/`+`; oracle TS 5/5 e python 5/5; extraction byte-identical (`01806fc3…` prima/dopo); compliance completa 24 superfici × 4 lingue emessa da report reali.
+3. **Verifiche**: fabric-spec `bun test` 352/352 e 7222 expects; sdk-py 129/129 + governance green; prova end-user python su HTTP loopback: csv 103 bytes con quoting osservato, html 492 bytes con formato it-IT, xlsx 5643 bytes aperto da openpyxl (`Fixture Entities`, `A1:E3`) e cross-parse ExcelJS green.
+4. **Decisioni/contratti permanenti W16c**: strategia ratificata `openpyxl==3.1.5` + `et-xmlfile==2.0.0`; golden xlsx semantico, mai raw-byte; empty-string/absent cell canonizzate come blank; openpyxl absolute table rel target va normalizzato a `../tables/` per interoperabilità ExcelJS.
+5. **Prossima seam**: boot composition (`makeServiceRoutes`/custom op/openapi serving), poi pilota WP3 full-citizenship. Le lezioni operative di §13.33 restano binding; §13.36 aggiunge quelle export.
 
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
@@ -107,8 +90,9 @@ WP3 continua la decomposizione per seam (candidate rimaste: superficie config re
 | 2026-12-13 | W6b implementation + harness + matrix + suites | ✅ GREEN | `service_registrar.py`/`call_nats` implementati; oracle python lifecycle 6/6 su fixture broker 4229; end-user spec 5/5; DX sdk-py 9/9 + governance green; full fabric suite 244/244; extraction lifecycle byte-identical; matrix 12 superfici/181 casi `+`/`+`; file verificati su origin/develop sdk `6733129`, fabric `ec10591` | prossima seam WP3 da decidere — §13.19 |
 | 2026-12-13 | W6c gateway-online re-register + golden + matrix + suites | ✅ GREEN | beacon `service.gateway_online` sealed ora misurato: oracle TS 7/7 e python 7/7; end-user spec 7/7; DX sdk-py 13/13 + governance green; full fabric suite 246/246; extraction byte-identical; matrix 12 superfici/182 casi `+`/`+`; file verificati su origin/develop sdk `adb9f4a`, fabric `2a9e481` | lifecycle seam completo — prossima seam WP3 da decidere, §13.21 |
 | 2026-12-13 | W7 config-resolution oracle+port+matrix+suites | ✅ GREEN | 13ª superficie: loader/shared-config/config-changed misurati; oracle TS 9/9 e python 9/9; end-user spec 9/9; DX sdk-py 20/20 + governance green; full fabric suite 255/255; extraction byte-identical; matrix 13 superfici/191 casi `+`/`+`; file verificati su origin/develop sdk `74e7c30`, fabric `91012d7` | config seam chiuso — prossima: route factory/http boot-level, §13.22 |
+| 2026-12-15 | W16c entity-export-engine oracle+port+matrix+suites | ✅ GREEN | 24ª superficie: export csv/html/xlsx misurato end-to-end; oracle TS 5/5 e python 5/5; extraction byte-identical; compliance completa 24 superfici/315 casi `+`/`+`; fabric suite 352/352 (7222 expects); sdk-py 129/129 + governance green; merge verificati su origin/develop fabric `c6661e6`, sdk-py `1eff731` | export seam chiuso — prossima: boot composition/service-routes, §13.36 |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 23 superfici `+`/`+` (344/344 spec, 7104 expects) — prossima seam: W16c export-engine — Plan date: 2026-12-15
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 24 superfici `+`/`+` (352/352 spec, 7222 expects) — prossima seam: boot composition/service-routes — Plan date: 2026-12-15
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -123,7 +107,7 @@ WP3 continua la decomposizione per seam (candidate rimaste: superficie config re
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 23 superfici `+`/`+` misurate (ledger §13.33; entity-crud-core 14 casi + entity-extended-ops 21 casi chiuse in W16a/W16b); prossima: W16c export-engine, poi boot composition e pilota WP3 |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 24 superfici `+`/`+` misurate (ledger §13.33+§13.36; W16c export-engine chiusa e mergiata); prossima: boot composition/service-routes, poi pilota WP3 |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
@@ -2537,3 +2521,32 @@ La fixture costruisce un meta con colonne miste: string/number/datetime, una col
 5. `bun test` fabric-spec 344+ nuovi test GREEN;
 6. test runtime sdk-py + governance GREEN;
 7. prova end-user reale documentata: export via HTTP loopback dai due stack con artifact osservato (csv/html testo + xlsx aperto/parse semantico), non solo report harness.
+
+
+## §13.36 — W16c CLOSED: entity-export-engine `+`/`+`, 24 superfici totali (2026-12-15)
+
+### Esito meccanico verificato
+
+- **fabric-spec**: merge `c6661e6` su `develop`/origin; branch feature chiuso e cancellato. Nuovi artifact: `golden/entity-export-engine/vectors.json`, fixture TS, extractor, testee TS/python, spec end-user, template xlsx/html fixture.
+- **sdk-py**: merge `1eff731` su `develop`/origin; branch feature chiuso e cancellato. Implementazione in `entity_export.py:17-135`, renderer in `export_engine.py:120-353`, route in `entity_router.py:473-490`; pins in `pyproject.toml:25-29` (`openpyxl==3.1.5`, `et-xmlfile==2.0.0`).
+- **matrix**: `compliance/matrix.md:33` = `| entity-export-engine | + | + |`; manifest entry `spec/manifest.json:264-269`; dispatch/masking export in `harness/run.ts:502,554`.
+- **Suite**: fabric-spec 352/352, 7222 expects; sdk-py 129/129 + governance green. Compliance completa eseguita: tutte le 24 superfici TS e py PASS, inclusa export 5/5+5/5.
+
+### Contratto estratto effettivo
+
+1. `file_type` chiuso a csv/xlsx/html; pdf resta doc drift non contratto.
+2. Cattura response estesa con headers; filename timestamp mascherato `<export-ts-1>` runner/extraction-side.
+3. CSV: template xlsx letto anche per csv; quoting esatto; datetimes esclusi dal caso csv perché `Date.toString()` è host-local non portable contract.
+4. HTML: subset Handlebars misurato (`each`, escaped vars, standalone-line stripping); number/date formatting it-IT riprodotto per i casi contrattuali.
+5. XLSX: golden semantico — sheet/cells/table, non zip bytes; empty string e blank cell canonizzate come blank perché end-user equivalenti. Sheet `Fixture Entities`, table `A1:E3`, datetime `mm-dd-yy` sono contratto misurato.
+
+### Lezioni nuove permanenti
+
+- **openpyxl interop**: openpyxl scrive table rel target assoluto `/xl/tables/...`, legale OOXML ma non reidratato da ExcelJS; il port normalizza a `../tables/...` dopo save. Verifica empirica: prima ExcelJS falliva `table.name` undefined, dopo cross-parse green (`Fixture Entities`, 3×5, table count 1).
+- **HttpResponse python buffered**: export deve chiamare `write_head(200, headers)` prima dei bytes, altrimenti il router serializzerebbe `null` come JSON.
+- **Template style drift**: il path stream TS non preserva realmente i number format della template row; il golden misura il comportamento reale (`mm-dd-yy` solo perché ExcelJS lo assegna ai Date), non il README/intento.
+- **Heredoc shell con escape regex è pericoloso anche per Python** — confermato; per file lunghi/regex usare write/edit tool.
+
+### Prossima seam
+
+**Boot composition / service-routes**: composition custom op routes + openapi serving (`makeServiceRoutes` layer). Dopo quella: pilota WP3 brick python full-citizenship sul dev-stack reale.
