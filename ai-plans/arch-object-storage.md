@@ -268,6 +268,16 @@ L'analisi vault merita sessione dedicata con **proprio plan file** (mai condivid
 - **`ai-plans/arch-vault-kms.md` CREATO** — seed lane vault/KMS dedicata con restart brief, collision rules, task table 7 voci, puntatori a tutte le fonti (mai duplicati). L'utente può avviare la sessione parallela vault quando vuole con: *"riprendi il piano arch-vault-kms"* — il seed la boota fredda.
 - **Questa lane prosegue**: prossimo passo = **P5 analisi** (s3 credentials × macchina accesso esistente — census `fe-v3 settings/credentials`, rbac role mappings, client credentials; vincolo binding: mai paradigma di accesso nuovo), poi **P6** (trigger×canali×recipients + future-work plans Slack/Teams/SMS/WhatsApp da preparare). Ripresa: *"riprendi arch-object-storage, analisi P5"*.
 
+### 2026-12-14 — decisione utente: SERIALE, ordine P6→P5 (P6 input-dense non census-blocked)
+Vault lane NON avviata in parallelo per ora — resta seeded e pronta (`arch-vault-kms.md`, stringa avvio: "riprendi il piano arch-vault-kms"). Questa lane chiude prima P6 poi P5, poi spec RED S4.2.
+
+**P6 question map ledgered** (poste all'utente in forma decisionale 2026-12-14 — risposte da registrare qui):
+1. **Catalogo eventi trigger** — oltre infected/quarantena: (a) scan error fail-closed retryable, (b) quarantine auto-purge imminente/eseguito, (c) public asset auto-withdrawn per riclassificazione, (d) s3 credential in scadenza/mai usata, (e) multipart abortito/stallo, (f) namespace disabilitato — quali sì/no/altri?
+2. **Recipient model** — recipients: solo utenti piattaforma (canale risolto da profilo) / anche target liberi (email, telefono, webhook) / entrambi? — recipient polimorfo per canale (push→user+device, slack/teams→webhook, sms/whatsapp→numero)
+3. **Dedup/digest** — N eventi in burst = N notifiche o digest/severity batching in v1?
+4. **Tenant scope** — trigger per-org / globali piattaforma / entrambi i livelli?
+5. Premessa non-domanda (quasi certa, da confermare implicitamente): storage emette solo evento-trigger + payload; rendering/template/invio = emailsender domain.
+
 ---
 
 ## Analisi architetturale ratificata (2026-12-13)
