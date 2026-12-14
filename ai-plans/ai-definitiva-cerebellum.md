@@ -2386,3 +2386,27 @@ infrastructure-failed measurements (never model evidence).
   for JS-level diagnosis; browser validation remains mandatory only for
   WebGPU-specific layers (tensor location/disposal).
 
+
+### batch-1 v4 GREEN (auto-chain ledger)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| qwen3-4b-orig-nothink | C | 6/6 | 6/6 | 2/6 | 6/6 | **20/24** | 47.1 |
+| qwen3-4b-orig-nothink | N | 0/6 | 6/6 | 6/6 | 6/6 | **18/24** | 38.9 |
+| qwen3-4b-orig-nothink | R | 6/6 | 6/6 | 3/6 | 6/6 | **21/24** | 44.6 |
+| qwen3-4b-orig-think | N | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 36.6 |
+| qwen3-4b-orig-think | R | 6/6 | 5/6 | 5/6 | 6/6 | **22/24** | 37.3 |
+
+records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b1.png archiviato.
+
+### batch-2 v4 GREEN (auto-chain ledger)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| qwen35-4b-nothink | C | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 18.3 |
+| qwen35-4b-nothink | N | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 15.1 |
+| qwen35-4b-nothink | R | 6/6 | 6/6 | 4/6 | 6/6 | **22/24** | 17.5 |
+| qwen35-4b-think | N | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 13.0 |
+| qwen35-4b-think | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 14.5 |
+
+records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b2.png archiviato.
