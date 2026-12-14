@@ -240,6 +240,89 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 
 ---
 
+## Part H — EXECUTION LEDGER (2026-12-15/16 session)
+
+### Done this session
+- RED chain spec written: `specs/toolchain-chain.spec.ts` — 10/10 RED genuine, then
+  2 flipped green after ts pin + vitest config, 8 remain RED-by-design until wiring
+- typescript 7.0.2 → 6.0.3 pinned + lockfile refreshed — `astro check` now RUNS to
+  completion in the real repo (was: instant crash)
+- `vitest.config.ts` created: testTimeout 30000 (extraction-spec boundary flake cured)
+- **type-debt census precise** (dedupe note: astro check output truncates per-file
+  lists — totals reliable, per-file counts approximate):
+  baseline 457 errors/116 files → after round-1 remediation **417**, but the
+  distribution changed completely:
+  - product surface: 60 → **1** (then fixed — verify pending)
+  - specs: 27 → **1** (then fixed — verify pending)
+  - demo-pages: 37 → 12 all in `exports.astro` (see REAL BUG below)
+  - demo-engines: 419 → ~378 (untouched so far)
+- product-surface remediation applied (all mechanical, per-class proven):
+  - ts6133 unused scaffold vars removed across 11 astro pages (version/homeHref/
+    contactHref/thankyouHref/docsPath — genuinely unused, template-aware checker)
+  - events-proof.astro: duplicate `paraD` keys x2 removed (byte-identical dup lines,
+    real merge accident — TS was right)
+  - RotatingHeadline.svelte: props typed `readonly` — root cause was translations
+    `as const` producing readonly arrays (correct fix component-side, no cast)
+  - content.config.ts: z import split to `astro/zod` (deprecated astro:content re-export)
+  - openapi-proof/dev-c iconifyAI: explicit any annotations (recursive copy transform)
+  - openapi-proof script: HTMLElement casts for querySelectorAll results
+  - cloudflare:workers ambient shim `src/types/cloudflare-workers.d.ts` — deliberate
+    choice over @cloudflare/workers-types global inclusion (it clobbers DOM lib
+    types in hybrid codebases); shim types exactly the env surface used
+  - spec test-typing: null-assertions/guards/param annotations in e2e spec,
+    funding-sources `it` shadow-rename to `itStore`, home-production unused removal,
+    i18n-parity string-index casts
+
+### REAL BUG FOUND BY THE GATE (evidence the gate matters)
+`src/pages/[lang]/demo/exports.astro` references copy keys `statusDeleted`,
+`tableHeaderDeletedAt`, `cardSelectAll`, `cardSortBy`, `cardInOrder`,
+`paginationPageSize` on `et` = exportsTranslations — but those keys only exist in
+`entity-list-table-translations.ts` (copy-paste between demo pages). At runtime the
+bindings render EMPTY — deleted-row badges and card labels invisible in production
+today. NOT a mechanical fix: content-semantics decision (add keys to
+exports-translations it+en vs remove dead template sections). PENDING — needs its
+own careful pass.
+
+### demo-engines empirical per-class analysis (user directive "approfondisci empiricamente come")
+Census of ~378 remaining errors in 4-5 legacy scroll-animation engines
+(entity-list-table-scroll.ts ~157KB hand-extracted, shell-scroll.ts, exports-scroll.ts,
+versions-scroll.ts):
+- **ts2322 x180** — dominant pattern: `style.x = number` legacy JS coercion. DOM
+  coerces automatically; `String()` wrap is byte-identical runtime semantics →
+  MECHANICAL-SAFE class. Sub-pattern: `string|number` unions — same wrap.
+- **ts18047 x89** — possibly-null DOM refs on elements the engine itself builds.
+  Non-null assertion is runtime-neutral and idiomatic for self-built DOM →
+  MECHANICAL-SAFE. Small subset may be genuine querySelector-miss probes — needs
+  per-site eyeball during the pass (guard vs assert decision per case).
+- **ts2345 x47** — mixed family: null-mismatch (same as above) PLUS the risky
+  minority: `HTMLElement` passed where `SVGLineElement` expected. If selectors
+  provably select SVG lines, assertion-cast is honest; needs PER-SITE verification —
+  this is the class that must NOT be blind-fixed.
+- **ts2339 x39** — `.style`/`.dataset` on bare Element → HTMLElement typing, mechanical.
+- **ts7006 x24 + 6133/7053/misc** — implicit-any params in internal helpers,
+  unused vars → mechanical.
+VERDICT: ~85% mechanical-safe, ~15% needs per-site eyeballing (SVGLineElement family
++ ambiguous null probes). NOT a multi-week effort: 1-2 focused sessions with
+codemod-style passes per class + visual verification of the 4 animation pages after
+(scroll behavior must be pixel-identical — verify in browser, never assume).
+
+### Remaining (in order)
+1. exports.astro content-keys decision (real bug above) — user input preferred:
+   add missing copy keys vs trim dead template sections
+2. demo-engines remediation per class analysis above — then `astro check` GREEN
+3. chain wiring in package.json (Part C shape) — chain spec flips GREEN
+4. negative probe (planted type violation blocked)
+5. docs per D5 + AGENTS.md chain section
+6. dashboard verification with user (build:full)
+7. commit pending lanes, push, resume dev-c content wave
+
+### Verification state at this checkpoint
+- astro build: GREEN (verified after remediation round-1)
+- vitest: extraction specs green on live dev server; chain spec 8/10 RED by design
+  (typescript pin + vitest timeout items already green)
+- astro check: still RED — 417 baseline pocket = demo engines + exports keys; by design,
+  chain wiring only after GREEN
+
 ## Part F — USER DECISIONS — RESOLVED 2026-12-15
 
 RESOLUTIONS: D1=6.0.3 ratified · D2=face the debt NOW with empirical per-class
