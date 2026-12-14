@@ -2184,3 +2184,65 @@ Decisioni implementative DERIVATO assorbite:
 5. GREEN full + ledger/commit/push come da protocollo.
 
 Dipendenze esterne note: emailsender per la distribuzione share (3 mail) — verificare come altri servizi lo invocano (evidence da raccogliere); i probe wrap/unwrap servono a dimostrare la custody end-to-end pre-M3.
+
+
+### M2 — SERVICE-LAYER doc receipts + decisioni utente (turno esecutivo 2026-12-14)
+
+Raccolti in sessione prima di qualunque atto implementativo, come da workflow TOC step 1. Le evidence H.1-H.12 del ledger M2 restano valide e non si ripetono.
+
+| doc:line | fatto vincolante | conseguenza service layer |
+|---|---|---|
+| `sdk/src/http/rpc-router.ts:537-545` | makeRpcRouter fails fast at construction: rotta non-public senza permissions = boot error; auth default 'user' | le rotte KMS nascono auth 'user' + permission dichiarata — mai public per omissione |
+| `sdk/src/http/rpc-router.ts:856-892` | error mapping: ValidationError → 400 RFC7807 con internal_code nel body; errori ignoti rilanciati verso mapDalError | il fail-closed FLE_CUSTODY_UNSEALED si surfaccia come ValidationError-shaped con internal_code stabile — la live spec legge il code nel body |
+| `sdk/src/http/http-server.ts:36-48` | internalProvenance default 'enforce' — ogni richiesta non-exempt deve portare la signature proof-of-possession del funnel interno; /health sempre pubblico | chiamate dirette nude al servizio sono fisicamente impossibili in produzione — la prova end-user DEVE passare dal proxy BE come ogni consumatore reale |
+| `sdk/src/auth/verify.ts:58-71` | verifyAuthGatewayResolved: user context assente = 401 AUTH_USER_CONTEXT_MISSING | le rotte auth 'user' richiedono gli header x-user-* che solo il gateway inietta |
+| `workspace/scripts/object-storage-s4-1.test.mjs:6-9,113-127` | PRECEDENTE VINCOLANTE end-user HTTP proof: mai chiamate dirette al servizio — sempre proxy BE `/svc/<code>/api/v1/...` con attore admin effimero mintato per run + boundary check 401 anonimo | la live spec M2 viene riparata a questa forma canonica (era nata naive pre-evidence con fetch dirette) — asserzioni custody intatte, harness allineato alla piattaforma |
+| `workspace/scripts/test-auth-actor.mjs:1-30` | harness persistente dependency-free: mint ephemeral admin in Casdoor+user_profiles, login reale password grant, Bearer JWT, destroy a fine run — mai dev admin statico | riusato verbatim dalla live spec M2 riparata |
+| `sdk/src/microservice/create-microservice.ts:931` + `766-773` | http_port da `configLoader.require('http_port')` — config_entries seeded, MAI env; Redis cache bootstrap automatico via shared config BE | seed kms.config_entries con http_port 3100 (deriva ledgered: porta fixture=porta dev del servizio, nessuna collisione censita 3001-3009) |
+| `sdk/src/cache/redis-client.ts:26-43` + `redis-cache-port.ts:40-44` | raw redis client singleton `getRedisClient()` disponibile post-bootstrap; CachePort.setIfAbsent impone TTL bounded (dottrina cache) | il mesh rendezvous NON è cache — TTL lo ucciderebbe: usa raw client SET NX senza TTL tramite getRedisClient, mai CachePort |
+| `us-v3/boilerplate/src/db/dal.ts:1-33` | OWNED_SCHEMAS service-identity-as-code; initDal + wireEntityEventEmission | clone con OWNED_SCHEMAS=['kms'] |
+| `us-v3/boilerplate/db-meta/patches/20261116000000_boilerplate_infra.sql` integrale | infra patch canonica: CREATE SCHEMA + translations table hand-written (BE owns i18n writes) | kms infra patch replica la shape |
+| `us-v3/boilerplate/db-meta/patches/20261116900000_seed_boilerplate_config.sql` integrale | seed keys canonici: nats_url/service_code/http_port/service_base_url/be_base_url/shield key+secret | kms seed replica con service_code kms + porta 3100 |
+| `us-v3/emailsender/src/controllers/nats-sub/types.ts:14-85` | contratto send: NatsClient.publish('emailsender.send', {requestId, templateCode, to[], languageIso?, variables?}) — template-driven, fire-and-forget | la distribuzione share M2 pubblica sul trasporto canonico con templateCode 'kms_ceremony_share' (template catalog = M8, delivery end-to-end fuori scope M2 ledgered); fixture capture resta il canale osservabile dev |
+| `us-v3/crm/src/controllers/nats-sub/fake-event-emitter.ts:181` | precedente publish con forwardAuthHeaders | forma del publish service-side |
+| `us-v3/docs/ai/db-patches.md` integrale | mai editare patch shippati; MANIFEST Ed25519-signed + keys.json committati insieme; dev key in workspace temp/ mai nel repo | kms db-meta nasce con patches+MANIFEST+keys coerenti, firmato con temp/dev-micha-2.key |
+| piano piece 1 RATIFIED :859-861 | reseed idempotente su redis_back da copia memory; generations anti-resurrezione: **reseed solo se memory-generation > redis-generation** | CORREZIONE lettura residuo :2181 (parentesi invertita/stenografica): il ratificato comanda — RAM adotta da Redis quando redis-gen > memory-gen; RAM risemina Redis quando memory-gen > redis-gen. Entrambe le direzioni implementate, mai una sola |
+
+**Decisioni utente del turno (2026-12-14)**:
+
+1. **SCHEMA CUSTODY = `kms` owned** — root_anchor + ceremony ledger vivono nello schema posseduto dal servizio. Risolve la contraddizione ledger :2106 vs :2181 a favore della dottrina writer-is-owner e della coerenza `<schema>.crypto_keys` per-schema (piece 2/13). Il residuo :2181 'schema system' è corretto come slip — la motivazione 'censo tabelle fisiche nascoste' non regge perché secret_vault_generations è in system solo perché il writer è il BE owner di system.
+2. **AUTH SHAPE — riportata all'evidence invece che alla domanda** (rebuke utente corretto: la risposta era già nel codice): rotte auth 'user' + `Permission.AUTHENTICATED_ADMIN` provvisorio (precedente writePerms boilerplate), provenance gate SEMPRE enforce — KMS_FIXTURE non rilassa mai trasporti, gate solo l'outbox dev. Permission-shape ceremony vero = M8 (piece 11 scope).
+
+**Riparazione spec onesta pre-implementazione** (mai indebolite asserzioni custody): `fle-m2-kms-live.test.mjs` riallineata al pattern canonico S4.1 — chiamate via proxy BE con attore admin effimero + boundary 401 anonimo; porta fixture 3100 resta; scan Redis mesh-survival invariato.
+
+**Derivazioni implementative del turno (DERIVATO, correggibili)**:
+
+- custody tables: `kms.root_anchor` (generation int4 PK, wrapped_root text, created_at — append-only per generation) + `kms.ceremony_ledger` (id bigserial, kind, share_index nullable, recipient nullable, code_fingerprint nullable, created_at — append-only metadata, MAI share/code cleartext).
+- mesh runtime: RAM copy nel processo + Redis rendezvous raw client; boot = adopt-or-genesis via genesis-engine; refresh anchor flag da PG a boot e a commit.
+- ceremony initiate ritorna la passphrase nella response HTTP una tantum (VL1 copy-surface — il FE la mostra UNA volta in M8); mai persistita post-commit.
+- unwrap-probe: successo AEAD dell'unwrap È la prova di roundtrip (il ciphertext è self-authenticating) — roundtrip_ok=true sse nessuna integrity exception.
+- KMS non monta nav né entity CRUD di dominio in M2 (thin service) — config_entries entity esiste solo per ConfigLoader boot (ConfigRepositoryAdapter).
+
+Prossimo atto: riparazione spec → esecuzione RED corretta → implementazione scaffolding → adapter → routes → GREEN → prova del 9 → ledger/commit/push.
+
+### M2 — SERVICE LAYER COMPLETATO: prova del 9 GREEN (turno esecutivo 2026-12-14, sera)
+
+**SPEC GREEN 7/7 sullo stack reale** (`scripts/fle-m2-kms-live.test.mjs`): proxy boundary 401 anonimo;
+auto-genesis mesh populated gen 1 anchor non sealed; FAIL-CLOSED pre-anchor RFC7807 FLE_CUSTODY_UNSEALED;
+cerimonia initiate → VL1 → VL2×2 → committed via API reale (codici via fixture-outbox); wrap/unwrap roundtrip;
+mesh survival a morte del processo KMS. Adoption path provato al secondo boot (mesh pre-popolata).
+
+Cosa e' stato costruito (residuo eseguito tutto):
+- scaffolding `primebrick-us-v3/kms/` dal boilerplate (guard cancellato, schema owned kms, porta seed 3100, workspace wiring)
+- db-meta: 4 patch (infra/translations, config_entries, custody root_anchor+ceremony_ledger, seed config) + MANIFEST firmato dev-micha-2 — first-boot apply eseguito
+- `sdk/src/kms/redis-mesh-root-store.ts` — RAM mesh view (MeshRootStore) + export sdk dei moduli kms; sdk dist RICOSTRUITA (i servizi caricano dist, non src — lezione: dopo ogni modifica sdk serve rebuild prima del boot dei servizi)
+- `services/kms-runtime.ts` — wiring genesis/ceremony su Redis+PG reali; publish events tollerante (pull-trigger mai key material); email fire-and-forget con capture fixture PRIMA del trasporto
+- 6 route RPC + fixture-outbox (montata SOLO se KMS_FIXTURE=1 — in produzione la route non esiste proprio)
+
+Lezioni ledgered per il prossimo turno:
+1. **ext-json wire codec: gli interi arrivano come bigint** — i body validator devono accettare number|bigint e normalizzare (bug reale trovato dalla prova: share_index 1n rifiutato)
+2. first-boot gate by-design: schema mai materializzato => `bun scripts/database-patch-apply.ts --first-boot` una volta, poi mode da config
+3. sdk dist stale maschera i nuovi export a runtime anche se tsc e' green (typecheck legge src)
+4. fixture capture: ordine di inserimento = ordine share (1-based), mai regex sul formato share
+
+M2 COMPLETATA end-to-end. Residuo aperto per M3+: write-path interception repository-level; emailsender template kms_ceremony_share reale (M8); nav/permissions definitive MFA-stepup (M8).
