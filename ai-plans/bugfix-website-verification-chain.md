@@ -240,6 +240,65 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 
 ---
 
+## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-16)
+
+### Stato live esatto
+- website branch `feature/investors-rewrite-sources`, HEAD pushato `4e8afb7`
+  ("fix(toolchain): typescript 6.0.3 alignment + type-debt remediation round-1")
+- working tree website PULITO — niente di non committato
+- workspace branch `feature/nav-virtual-groups-red-specs`, piano pushato
+- typescript ora 6.0.3 (era 7.0.2 trappola): `pnpm run check` GIRA — non crasha più
+- vitest.config.ts esiste con testTimeout 30000
+- spec chain `specs/toolchain-chain.spec.ts` esiste: 2/10 verdi (ts pin + timeout),
+  8/10 RED-BY-DESIGN finché il wiring non arriva — NON è una regressione, è il contratto
+
+### Verifica rapida di riallineamento (2 min, falla sempre)
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 4e8afb7
+2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
+   (le extraction specs richiedono il dev server utente su :4321 — se non gira,
+   fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
+3. `pnpm run check` → ancora ROSSO per design: residuo = demo-engines ~378 +
+   exports.astro keys. Il wiring della chain NON è ancora avvenuto apposta.
+
+### Decisione utente PENDENTE — chiedi subito se non già data
+**exports.astro copy-keys**: la pagina demo referenzia chiavi (`statusDeleted`,
+`tableHeaderDeletedAt`, `cardSelectAll`, `cardSortBy`, `cardInOrder`,
+`paginationPageSize`) che esistono solo in `src/i18n/entity-list-table-translations.ts`
+ma non in `src/i18n/exports-translations.ts` → badge/label renderizzano VUOTI in
+produzione oggi. Raccomandazione agente: copiare le chiavi esistenti approvate
+(non è copywriting nuovo). Attesa risposta: "copia" o "rimuovi sezioni morte".
+
+### Ordine di ripresa (NON rinegoziare senza utente)
+1. fix exports.astro secondo decisione utente — poi verifica check che le 12 spariscono
+2. demo-engines remediation per classi (la strategia per-classe è in Part H del piano —
+   85% meccanico-safe, la famiglia SVGLineElement va verificata sito-per-sito).
+   Metodo: codemod-style pass per UNA classe alla volta, check run dopo ogni pass,
+   commit per classe. Dopo ogni motore: verifica VISUALE della pagina animazione nel
+   browser (scroll behavior pixel-identico — mai assumere)
+3. `pnpm run check` GREEN completo
+4. wiring chain in package.json — shape esatta in Part C del piano (predev/prebuild/
+   postbuild/test/test:static/test:e2e, build:full+deploy attraverso `pnpm run build`)
+5. chain-spec 10/10 GREEN + vitest completo GREEN in sessione
+6. prova del 9 NEGATIVA: pianta una violazione di tipo → la chain blocca la build →
+   rimuovi → verde (è la prova end-user del gate, non negoziabile)
+7. docs D5: `docs/ai/enforcement-over-verification.md` copia verbatim dagli altri repo
+   + sezione chain in AGENTS.md (proporre testo prima di scrivere — regola workspace)
+8. verifica dashboard Cloudflare con utente: build command = `pnpm run build:full`
+9. SOLO DOPO: ripresa wave dev-c (reorder errors-after-events RED-first) — il piano
+   contenuti è feature-website-content-review.md
+
+### Warning operativi
+- dev server :4321 è DELL'UTENTE — mai killare, mai riavviare; le extraction specs
+  lo usano via HTTP
+- corsi paralleli utente attivi su altri repo/lane (FLE, polyglot, module-label) —
+  non toccare MAI file fuori dal task
+- astro check output TRONCA le liste per-file oltre certe dimensioni: i totali sono
+  affidabili, i conteggi per-file vanno verificati con parsing dedupe (script in
+  temp/debt-analysis/census.py come riferimento — ricreare se temp pulito)
+- commit cadence: ogni turno che modifica sorgenti committa+pusha (regola website)
+
+---
+
 ## Part H — EXECUTION LEDGER (2026-12-15/16 session)
 
 ### Done this session
