@@ -51,9 +51,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-13 23:07 UTC | `curl http://localhost:4321/en/ \| rg "Build your next backoffice..."` | ✅ current baseline confirmed | Live home contains `Build your next backoffice with the right rules.`; source at `primebrick-v3-website/src/i18n/translations.ts:260-265`, rendered by `primebrick-v3-website/src/pages/[lang]/index.astro:1223-1246`. | Replace copy and extract/globalize the box in TOC. |
 | 2026-12-13 23:08 UTC | read-only route inventory subagent + direct grep/read probes | ✅ inventory verified | Footer usage confirmed across pages, e.g. home `src/pages/[lang]/index.astro:1245-1246`, contact `src/pages/[lang]/contact.astro:84`, persona example `src/pages/[lang]/use-cases/cto.astro:193-207`; canonical public routes are already enumerated in `specs/content-inventory.spec.ts:22-39`. | Route inclusion/exclusion matrix below is the approved scope. |
 | 2026-12-13 23:18 UTC | user clarification via decision prompt | 🚫 superseded | Earlier interpretation incorrectly normalized the Italian title and generalized the developer-specific claim. It is retained only as audit history, never as requirements. | Do not encode this row. |
-| 2026-12-13 23:40 UTC | user correction in chat | ✅ requirement corrected | User: `"No, sul serio, esiste?" no ti inventare ortografia`; `"Pronto a rilasciare codice, non cerimonie?"` is specific to developers; every use-case has its own claim. | Exact IT title is copied verbatim, including spacing/punctuation; persona/dev-variant pages keep their own bottom-CTA claim copy while gaining the shared visual shell + GitHub/Docs/Contact CTA row. |
+| 2026-12-13 23:40 UTC | user correction in chat | ⏳ partial | User: `"No, sul serio, esiste?" no ti inventare ortografia`; `"Pronto a rilasciare codice, non cerimonie?"` is specific to developers; every use-case has its own claim. The use-case/copy-context part remains binding; the title spelling inferred by the agent was superseded at 00:13 UTC. | Persona/dev-variant pages keep their own bottom-CTA claim copy while gaining the shared visual shell + GitHub/Docs/Contact CTA row. |
+| 2026-12-14 00:13 UTC | user exact-copy decision via prompt | ✅ title ratified | User selected the comma variant. Exact IT title: `Hai mai visto un backoffice così? No, sul serio, esiste ?` — including `Hai` and the space before the final `?`. | Encode this byte-for-byte in the RED spec and translations. |
 
-## Status: ⚪ TODO — Plan date: 2026-12-13 23:18 UTC / 00:18 CET
+## Status: ⚪ TODO — Plan date: 2026-12-14 00:13 UTC / 01:13 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -74,8 +75,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ### User decisions already made
 
-1. The requested Italian sentence is copied **verbatim** — no orthographic correction, no punctuation normalization:
-   - **IT title:** `A mai visto un backoffice così ! No, sul serio, esiste ?`
+1. The Italian title is the exact user-ratified string — including `Hai`, the comma after `sul serio`, and the space before the final question mark:
+   - **IT title:** `Hai mai visto un backoffice così? No, sul serio, esiste ?`
 2. The existing generic `finalCta.text` remains the subclaim under that title on generic pages. The original request changed the title only; it did not replace the existing supporting copy.
 3. `Pronto a rilasciare codice, non cerimonie?` is **developer-page-specific**. It must not become the generic subclaim and must not appear on unrelated pages.
 4. The visual shell is global; the claim copy is contextual:
@@ -99,7 +100,7 @@ Italian is the semantic baseline; only the Italian title is fixed verbatim by th
 | lang | new generic title | generic subclaim source | contact CTA |
 |---|---|---|---|
 | en | `Have you ever seen a backoffice like this? No, seriously — does it exist?` | existing EN `finalCta.text` | `Get in touch` |
-| it | `A mai visto un backoffice così ! No, sul serio, esiste ?` | existing IT `finalCta.text` | `Contattaci` |
+| it | `Hai mai visto un backoffice così? No, sul serio, esiste ?` | existing IT `finalCta.text` | `Contattaci` |
 | de | `Haben Sie schon einmal ein Backoffice wie dieses gesehen? Nein, im Ernst — existiert es?` | existing DE `finalCta.text` | `Kontakt aufnehmen` |
 | es | `¿Has visto alguna vez un backoffice así? No, en serio: ¿existe?` | existing ES `finalCta.text` | `Contáctanos` |
 | pt | `Já viste um backoffice assim? Não, a sério: existe?` | existing PT `finalCta.text` | `Contacta-nos` |
@@ -155,7 +156,7 @@ Required assertions:
    - `[data-final-cta-github]`
    - `[data-final-cta-docs]` with `href="https://docs.primebrick.dev"`
    - `[data-final-cta-contact]` with the localized contact href
-5. Home renders the exact localized generic title/subclaim/contact label for all six languages; Italian must match `A mai visto un backoffice così ! No, sul serio, esiste ?` byte-for-byte as rendered text.
+5. Home renders the exact localized generic title/subclaim/contact label for all six languages; Italian must match `Hai mai visto un backoffice così? No, sul serio, esiste ?` byte-for-byte as rendered text.
 6. Each persona use-case renders its own existing bottom-CTA claim inside the shared shell. Examples: developer contains `Ready to ship code, not ceremony?`; CTO contains `Ready to de-risk your roadmap?`; neither page contains the other persona's claim.
 7. The Italian developer page contains `Pronto a rilasciare codice, non cerimonie?`; generic Italian pages do not.
 8. Representative preview routes (`/en/preview/home-a/`, `/en/preview/home-d/`, `/en/preview/dev-a/`) also expose exactly one box immediately before footer, proving regenerated/variant pages do not drift or duplicate; the dev preview keeps its own bottom-CTA claim.
@@ -190,7 +191,7 @@ Update `src/pages/[lang]/investors/library.astro` only to pass `showFinalCta={fa
 
 Update all six `finalCta` blocks in `src/i18n/translations.ts`:
 
-- Replace `title` with the table in Part A; the Italian value is byte-for-byte `A mai visto un backoffice così ! No, sul serio, esiste ?`.
+- Replace `title` with the table in Part A; the Italian value is byte-for-byte `Hai mai visto un backoffice così? No, sul serio, esiste ?`.
 - Do **not** rewrite `text`: the existing localized generic subclaims stay as-is.
 - Add `ctaContact` with the table in Part A.
 - Keep existing `ctaGithub`/`ctaDocs` unless validation exposes inconsistency.
