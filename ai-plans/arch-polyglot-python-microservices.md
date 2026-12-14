@@ -2550,3 +2550,36 @@ La fixture costruisce un meta con colonne miste: string/number/datetime, una col
 ### Prossima seam
 
 **Boot composition / service-routes**: composition custom op routes + openapi serving (`makeServiceRoutes` layer). Dopo quella: pilota WP3 brick python full-citizenship sul dev-stack reale.
+
+
+## §13.37 — W17 TIC+RED: service-routes composition/openapi (2026-12-15)
+
+### TIC essenziale misurato
+
+`makeServiceRoutes` è la composizione boot-level che rende impossibile il drift routes↔spec: una sola dichiarazione produce entity routers, RPC routers e `/api/v1/openapi.json` (`service-routes.ts:128-337`). Gli `entity_op` RPC sono attachati a `meta.actions` e sintetizzano CTA row/bulk dentro `meta.table`; errori di composizione sono construction-time, mai runtime. `openapi.ts:59-293` deriva operationId, sicurezza, parametri, request/response e documento 3.1 dalla stessa route table.
+
+Scope onesto della seam: composizione consumer-authored su entity+RPC+custom op+openapi. Le builtin dal-pg attraversano un registry globale (`builtin-entities.ts`) ma sono provider-integration, non prerequisito del port python: la fixture usa registry vuoto in entrambi i linguaggi e la collisione builtin resta fuori da questa superficie.
+
+### RED end-user — risultato osservabile
+
+Superficie nuova **`service-routes-composition`**, 6 casi:
+
+1. `happy/composed-service-end-user-surface` — service fixture con entity CRUD (meta/list/get/create/update/delete/export), custom op row CTA e RPC documentata; probe reali su HTTP: entity meta, custom op POST, RPC GET, openapi.json.
+2. `happy/cta-authored-override-merge` — una `meta.table.row_custom_actions` authored con stesso `action_name` merge come override sul CTA sintetizzato.
+3. `construction/entity-op-unknown-entity-throws` — errore esatto boot.
+4. `construction/duplicate-custom-op-throws` — errore esatto boot.
+5. `construction/cta-without-backing-route-throws` — errore esatto boot.
+6. `construction/invalid-cta-chrome-throws` — errore esatto boot.
+
+Il body di `openapi.json` è catturato come JSON completo realmente servito. La meta entity è catturata completa perché è il risultato che il FE consuma. Nessuna assunzione sulla implementazione: TS e python devono produrre lo stesso outcome semantico sulle stesse probe.
+
+### Implementazione python attesa
+
+- estendere `RpcRoute` con metadata opzionali `entity_op` e `openapi` senza mutare il dispatch già misurato;
+- nuovo `openapi.py`: operationId/rpcSpec/entityCrudSpec/buildOpenApiSpec/makeOpenApiHandler;
+- nuovo `service_routes.py`: derivazione custom op, validation construction, sintesi/merge CTA, ordine composition entity→rpc→openapi;
+- nessuna dipendenza nuova.
+
+### Criterio GREEN
+
+oracle TS 6/6, python 6/6, suite fabric-spec e sdk-py verdi, compliance matrix 25 superfici, prova end-user reale HTTP su openapi/meta/custom route.
