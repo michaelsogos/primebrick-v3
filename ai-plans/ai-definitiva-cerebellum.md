@@ -2003,3 +2003,21 @@ Run `1797196207113` spec-GREEN 1/1 (1.2h) but prova del 9 on artifacts revealed 
 - **Spec defect owned**: the integrity floor only checked Q1 passes > 0 — a run dominated by infrastructure errors passed as GREEN. Fix ratified by user directive "rifare il test": new gate — **zero measurement_error records in the whole run, strict**. Any single one invalidates the run.
 - RED proof for the gate: applying the zero-measurement-error rule to existing artifact `quality-summary-1797196207113.json` FAILS (44 error records) — the gate catches exactly the invalid run it was written for.
 - Continuity note for post-compaction sessions: batch-3 re-run executes the SAME pair (batch discipline — user said "rifare il test", no matrix change ratified); qwen numbers re-measured with sampling variance, comparable to first run. After GREEN: full prova del 9 (artifacts + screenshot + correction column check), ledger, commit push both repos — commit must include battery/matrix/spec + this plan. Dirty non-cerebellum files stay out (en-GB-fallback, licensing artifacts, workspace pnpm-lock/object-storage files).
+
+
+### Part R completion — batch-3 floor test CLOSED GREEN (2026-12-14 01:06 UTC, run `1797205807998`)
+
+Re-run in FRESH bench browser (GPU process reset): spec **1/1 PASS 1.3h** with the strict zero-measurement-error gate green — device-loss was accumulated browser state (hours of stale multi-GB model tabs), NOT a functiongemma bug. Root cause evidence: clean browser = zero infrastructure errors across 96 cells. Operational rule ledgered: restart the bench browser between runs or close stale quality tabs —VRAM/GPU-process state accumulates.
+
+**Measured truth — the floor is real:**
+
+| model | pass | tok/s med | verdict |
+|---|---:|---:|---|
+| Qwen3.5-0.8B-ONNX | 27/48 | 19.5 | floor broken: Q1 0/3 native-it, 3/3 native-en, 1/3 both foreign — high inter-run variance (native-it 1/3→0/3 across runs) = small-model sampling instability itself is a finding |
+| functiongemma-270m-it-ONNX | 12/48 | 36.7 | floor broken hard: Q1 0/3 everywhere in BOTH dialects — genuine capability failure, not parser. Raw proof: model emits `<start_function_call>error:Error code reheating…` (hallucinated error semantics inside the dialect envelope), Italian rambling, or refusal ("not a valid identifier for a business"). It knows the token shape but not the semantics |
+
+Corrections 0/0 again — models either emit well-formed or never attempt; parse-level correction never triggers on this pair.
+
+**Floor answer (ratified measurement)**: tool-use below ~1B is broken-to-fragile; the viable speed floor today is Nanbeige4.1-3B (43/48, 44.8 tok/s, real thinking). granite-h-micro 31/48 at 22 tok/s. Crown remains Qwen3.5-4B/gemma-4-E4B quality-wise at half the speed. Engine-relevant tradeoff triangle now measured on 6 models.
+
+Artifacts: 96 per-rep + `quality-summary-1797205807998.json` + `quality-final-1797205807998.png` under `C:/primebrick-bench/results`. q1_min_viable = Qwen3.5-0.8B only on the strength of native-en (borderline). Batch-3 CLOSED.
