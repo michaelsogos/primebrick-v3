@@ -51,6 +51,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-14 00:35 UTC | AI files re-read (entities-route, both metas, cerebellum service) | ✅ unchanged | `entities-route.ts` identical to Dec-7 census; both metas still declare `title_key`; cerebellum `beforeCreate` name-uniqueness check still present | census stands verbatim; classify drift |
 | 2026-12-14 00:40 UTC | reference-module comparison (crm/jh/storage) | ✅ done | CRM: granular per-entity bulk permissions + export/duplicate on customer; JH+storage: generic writePerms for bulk ops; storage skeleton (newest) explicitly has NO title_key with doctrinal comment; JH still carries title_key drift (job.meta.ts:82) | defaults extracted, see Part E |
 | 2026-12-14 00:45 UTC | live probes: dev-stack status + ai.log tail + pg_indexes + ai.translations | ✅ done | full stack TRACKED/RUNNING (ai pid 95012, be UNTRACKED but alive); ai booted today 00:27 with current sdk — clean register, no schema-3 breakage; indexes unchanged (ai_models uq still no NULLS NOT DISTINCT); `ai.ai_models.nav` still has zero translation rows | drift classified in Part E; questions refined |
+| 2026-12-14 01:10 UTC | workflow.md fresh re-read (user directive) | ✅ done | TIC-is-empirical mandate: checkable questions MUST close in TIC, never defer to user what evidence can answer | deep-dive cerebellum consumption + field writers + data census |
+| 2026-12-14 01:15 UTC | cerebellum domain-truth census (FE sheet + chat runtime + DB rows) | ✅ Q1 CLOSED empirically | `CerebellumSheet.svelte:6-9` documents 1:1 per (assistant,model) preset, `name` NOT user-editable = assistant i18n key; `ai-chat-panel.svelte:252` reads `tunings.find(t=>t.is_default)` to pick the assistant's default MODEL — proving is_default-per-assistant is correct-by-design; live DB: guide owns ~15 rows one per model variant, exactly one `is_default:true` (Qwen2.5-Coder-3B q4f16), `name` mostly the same i18n key repeated — service `beforeCreate` name-uniqueness-within-triple check is doubly-dead legacy | Q1 answered: 1:1 is the implemented truth; the dead service check + `name` denormalization are the drift to fix |
+| 2026-12-14 01:20 UTC | power_level + harness-field writers census | ✅ Q4/Q5 closed empirically | `ai-models.service.ts:42-67` — power_level ALWAYS derived from working_set_mb when known, manual passthrough only when unknown; `ModelImportSheet.svelte:307` writes execution_config programmatically at import; test_scores/rank written by test/bench flows not by hand | field ownership evidence in E.4 update |
+| 2026-12-14 01:25 UTC | ai_models dtype-null data census (live DB) | ✅ B1 safe to fix | 26 NULL-dtype rows exist but ALL soft-deleted (0 alive); ZERO duplicate NULL-model_id even among tombstones — NULLS NOT DISTINCT migration needs no data cleanup | batch A unblocked: pure additive signed patch |
 
 > New vertical stream for “sistemare AI” after CRM/JH. Related prior open plans:
 > `ai-module-rework-future-plan.md`, `feature-ai-models-entity-plan.md` (stale/BE-era),
@@ -207,17 +211,21 @@ Per docs, use the dev-stack owner script and inspect canonical logs. Verificatio
 - B8 broken reference `docs/modules/ai-models.md` in ai_model_entity.ts header (file absent).
 - B9 `is_default` partial unique index is per-`assistant_key` GLOBALLY (one default across ALL models) — almost certainly wrong granularity if presets are per model; depends on Q1.
 
-### E.4 Refined questions for the user (numbered — answer by number)
+### E.4 Questions for the user — refined 2026-12-14 after empirical closure (evidence in ledger 01:15-01:25)
 
-1. **Cerebellum domain truth**: is a cerebellum row THE tuning of one assistant+model+dtype variant (1:1, `name` is just a label), or are there MULTIPLE named presets per variant with one default? The index says 1:1; the service/UX fields say N:1. Whichever you pick, the other side gets fixed. (Also decides B9 granularity and Q6.)
-2. **Bulk ops**: enable `bulkDelete/bulkRestore/bulkUpdate` for `ai_model`/`ai_cerebellum` with generic writePerms (JH/storage style) or keep single-row only?
-3. **Export/duplicate**: BE-era docs claim duplicate deliberately disabled for both entities — still true? Export wanted for the model catalog?
-4. **Field ownership on `ai_model`**: which of `test_scores, working_set_mb, working_set_source, working_set_detail, kv_cache_bytes_per_token, flops_per_token, execution_config, rank, power_level` are harness/system-written (→ hidden/managed/excluded from create form) vs admin-editable?
-5. **`power_level` semantics**: derived-from-`working_set_mb` when known, manual only when unknown (webllm)? If yes, meta+form must express it instead of the silent service override.
-6. **Cerebellum `display_field`**: `assistant_key` is weak — depends on Q1; candidates `name` or composite display_name template.
-7. **RPC taxonomy**: `/api/v1/ai/chat|conversations|feedback|telemetry|embed|reindex` + `/api/v1/system/docs/*` predate the `/api/v1/actions/:action` rule. Grandfathered-as-is, or migration in scope/separate plan?
-8. **Interim list page**: confirm the standard host `/system/ai/ai_models` EntityTablePage stays THE model management surface until the custom combined page (future-plan row 2, "per ultima") — or accelerate the custom page into this stream?
-9. **JSONB enforcement**: tighten DTOs to the `jsonb-contracts.ts` domain shapes + `json_schema` meta authoring — assumed yes (pure enforcement, no UX change) unless you object.
+**CLOSED empirically in TIC (no user answer needed — evidence-backed truths):**
+- ~~Q1 cerebellum domain truth~~ → **1:1 per (assistant, model, dtype) is the implemented design**: sheet documents it, chat runtime consumes `is_default` as the assistant's default-MODEL selector, live data shows one row per variant. Drift to fix: dead `beforeCreate` name-check (remove), `name` denormalized i18n key (decide managed/derived), legacy rows with junk composite names (data hygiene, optional).
+- ~~Q5 power_level~~ → **derived from working_set_mb when known, manual only when unknown** — already the service behavior; the drift is meta/form not expressing it (editable input that gets silently overridden).
+- ~~Q4 field ownership~~ → import/test/bench flows write `execution_config/test_scores/rank/working_set_*` programmatically; they are system/harness-written, not admin-editable free-form.
+
+**STILL user decisions (truly judgment calls, not evidence-checkable):**
+1. **Bulk ops**: enable `bulkDelete/bulkRestore/bulkUpdate` for `ai_model`/`ai_cerebellum` with generic writePerms (JH/storage style) or keep single-row only?
+2. **Export/duplicate**: BE-era docs claim duplicate deliberately disabled for both entities — still true? Export wanted for the model catalog?
+3. **Cerebellum `display_field`**: candidates `model_id` (what it tunes — my recommendation given 1:1 truth) or `name`; plus optional display_name template `${assistant_key} → ${model_id}`.
+4. **RPC taxonomy**: `/api/v1/ai/*` legacy paths — grandfathered, or migration in scope/separate plan?
+5. **Interim list page**: standard host EntityTablePage stays THE surface until the custom combined page (ratified "per ultima"), or accelerate the custom page into this stream?
+6. **JSONB enforcement**: tighten DTOs to `jsonb-contracts.ts` + `json_schema` meta — assumed yes unless you object.
+7. **`name` cerebellum cleanup**: make it managed/derived (assistant i18n key) instead of writable, and optionally clean the legacy junk-name rows — confirm.
 
 ### E.5 Proposed batching (suggestion only — user picks the start)
 
