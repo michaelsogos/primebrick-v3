@@ -2071,3 +2071,48 @@ Spec **1/1 PASS in only 20 minutes** (non-thinking speed dominates the cost curv
 **Updated league table (6+2 models measured, full-cross 48 cells each):** Instruct-2507 48/48 @45.6t/s 1.8s · Thinking-2507 48/48 @35.5t/s 10.1s · gemma-4-E4B 47/48 @18t/s · Qwen3.5-4B 45/48 @16t/s · Nanbeige-3B 43/48 @44.8t/s · granite-h-micro 31/48 @22t/s · Qwen3.5-0.8B 27/48 @19.5t/s · functiongemma-270m 12/48 @36.7t/s.
 
 Batch-4 CLOSED. Open architecture question for the user: Instruct-2507 as brain reference — the thinking-line investigation (reasoning-line UX) now has a measured cost attached.
+
+
+## Part T — batch-5 (Qwen3.5-2B + Llama-3.2-3B) + family-coverage census — TIC receipts + contract
+
+User directive 2026-12-14: "procedi, e poi vedi i vari llama che possiamo usare" — batch-5 ratified as proposed + llama family census demanded.
+
+### Family-coverage census (empirical HF API + render probes 2026-12-14)
+
+- **Nemotron-3-Nano-4B-BF16-ONNX EXISTS in the browser lane** (missed by the 12-13 census name filter): hybrid Mamba-2+Transformer, q4f16, real native tool machinery (template len 10504, output dialect self-documented `<tool_call><function=NAME>…`), reasoning always-on. **DISQUALIFIED as brain by the ratified language rule**: NVIDIA card states "languages include: English" — monolingual, same as LFM2 precedent. Available as control-only if the user ever wants the EN-only degradation measured.
+- Nemotron others in lane are wrong-domain specialists: Terminal (coding), Hindi (language), OpenReasoning/AceReason (reasoning-only), Cascade 8B (too big). Nemotron-Terminal/Terminal-14B out of lane physics.
+- **SmolLM3 NOT converted** — lane absent. **xLAM-1b-fc-r dead structural**: template (len 631) has zero tools machinery + EN-focused training. Phi dead as established. Falcon-H1-Tiny-Tool-Calling-90M exists but way below the measured floor.
+- **Llama-3.2-3B-Instruct — THE REAL GAP closed in this batch**: never measured, official multilingual (8 languages incl. Italian), tools serialize natively (+673 render delta), vendor gen config `{temperature:0.6, top_p:0.9, do_sample:true}` — NO top_k vendor-side, base-config key applies.
+- Llama family census for later: Llama-3.2-1B-Instruct-ONNX exists (smaller sibling, floor-adjacent), Llama-3.2-3B chosen as the family champion. Llama-3.1-8B too big for honest browser use.
+
+### Llama output dialect — verbatim template evidence (never guessed)
+
+The llama-3.2 template renders tools in the USER turn with explicit instructions: `Respond in the format {"name": function name, "parameters": dictionary of argument name and its value}. Do not use variables.` — output is **bare JSON with `name`/`parameters` keys**, no envelope, no XML. New parser `llama_json`: extract first JSON object, require string `name` + object `parameters`. Distinct from foreign dialect (`tool`/`args`) — never conflate.
+
+### Ratified batch-5 rows
+
+- Qwen3.5-2B-ONNX: dialect qwen35_xml, template_kwargs `{enable_thinking:true}`, gen_overrides `{temperature:0.6, top_p:0.95, top_k:20, do_sample:true}` — identical family mechanics to 0.8B/4B (render-probe verified, template len 7755 byte-identical family).
+- Llama-3.2-3B-Instruct-ONNX: dialect llama_json, no think refs (think=0 probe), gen_overrides `{temperature:0.6, top_p:0.9, do_sample:true}` vendor-verbatim (no top_k vendor-side).
+- Batch-4 2507 pair disabled — discipline. Fresh bench browser mandatory (Part R rule).
+
+
+### Part T completion — batch-5 CLOSED GREEN (2026-12-14 09:33 UTC, run `1797236385330`)
+
+Spec 1/1 PASS 1.2h, zero measurement errors, fresh-browser rule applied. Screenshot inspected: both rows done 48/48, time columns end-user visible.
+
+**Measured truth:**
+
+| model | pass | tok/s med | ttft med | time/cell med | thinking | corrections |
+|---|---:|---:|---:|---:|---:|---:|
+| Llama-3.2-3B-Instruct | 26/48 | **73.8** (bench record — rows up to 82) | 0.5-0.6s | **1.0s** | 0 | 0/0 |
+| Qwen3.5-2B | 40/48 | 19.8-20.0 | 61.5-84.8s | 90.4-90.5s | 75-84 | 0/2 — first live trigger in bench history |
+
+**Key findings:**
+- **Llama-3.2-3B is the speed proof**: 73.8 tok/s median in-browser on the RTX 5080 — the hardware can absolutely do real-time LLM. But quality is disqualifying for a brain: Q2 abstention 0/3 native BOTH languages (fabricates catalog tools instead of honest abstention), Q3 clarification 0/3 native both (fabricates choice tools). It answers instantly and confidently — including when it should not answer at all. Foreign-it Q1 0/3 and Q4 0/3 (no_tool_call — ignores the foreign JSON instruction in Italian).
+- **Qwen3.5-2B quality decent (40/48) but the cost structure is brutal**: ttft 61-85s median — nearly all cell time is prefill (huge native prompt + thinking). Native Q1 perfect both languages; foreign-it Q1 1/3.
+- **FIRST LIVE CORRECTION EVIDENCE**: loop fired on 2× malformed_tool_json (Q1-r2-foreign-it, Q4-r1-foreign-it) — mechanics verified live: trigger, corrective replay, cost in total_gen_ms (190s correction turns). Both corrections FAILED — the model degenerated ("Thinking"/"The" then budget exhaustion). Honest verdict: correction machinery works; a 2B that needs it cannot use it. Consistent with the batch-4 thesis — correction only matters for models too weak to be the brain.
+- Semantic honesty failures (fabricated_in_catalog_tool/fabricated_choice_tool) are the dominant failure class of sub-4B models — the behavioral floor is about knowing when NOT to act, not about format.
+
+**League table (10 models, full-cross):** Instruct-2507 48/48@45.6t/s · Thinking-2507 48/48@35.5t/s · gemma-4-E4B 47/48@18t/s · Qwen3.5-4B 45/48@16t/s · Nanbeige-3B 43/48@44.8t/s · Qwen3.5-2B 40/48@20t/s(ttft-costly) · granite-h-micro 31/48@22t/s · Qwen3.5-0.8B 27/48@19.5t/s · Llama-3.2-3B 26/48@73.8t/s(speed-record/dishonest) · functiongemma-270m 12/48@36.7t/s.
+
+Llama family answer for the user: 1B sibling exists but floor evidence says sub-2B is broken; 3B is the family ceiling in-lane and it is fast-but-dishonest — llama lane measured, verdict negative for brain use. Batch-5 CLOSED.
