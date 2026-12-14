@@ -1,0 +1,294 @@
+# Bugfix — Website verification chain: toolchain typecheck + enforcement alignment
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-fe-v3/docs/ai/enforcement-over-verification.md:1-27 | E2E/tests are the second net; enforcement = construction/lint/compile; "a skippable check is not enforcement". File sha-identical in FE/BE/US/SDK/DAL/UI/Core; MISSING in website | the whole plan exists because of this doctrine — gates must be unskippable lifecycle hooks, never optional commands |
+| primebrick-fe-v3/package.json:10,16,20,25 | FE chain: predev/prebuild/test chain typecheck+standards+lint+stringify before dev/build/test | template shape for the website chain |
+| primebrick-be-v3/package.json:10,15,17,19 | BE chain: predev/prebuild/test/prestart chained | confirms the pattern is cross-repo, not FE-specific |
+| primebrick-us-v3/crm/package.json:14,16,21,23 | US service chain: predev/prebuild/test/prestart chained | third independent confirmation |
+| website .devin/rules/package-versioning.md:24-52 | fixed versions only; upgrade procedure: pnpm view first, exact pin, install, run test suite | the typescript alignment follows this exact procedure |
+| website .devin/rules/workflow.md:38-51 | tests are deliverables — verification lands as persistent spec in canonical location | the chain-shape spec is a persistent deliverable in specs/ |
+| website docs/ai/commit-verification.md:8-27 | typecheck + runtime verification before every commit; plan updated before commit | gates must actually run — today typecheck cannot run at all |
+| website AGENTS.md commit cadence + Cloudflare section | build:full is THE Cloudflare build command; chain must live in package.json, not dashboard | build:full wiring is production-critical |
+| website .devin/rules/astro-conventions.md | Astro/static architecture conventions | no architectural change needed — toolchain only |
+| git history 4ee120f / 5c650ae | GH Actions deploy+sync workflows deliberately removed July 2026 (Cloudflare Workers Builds took over) | the CI proposal is a quality net ONLY, never a deploy duplicate |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-14 22:35 | node probe typescript@6.0.3 in temp | ✅ ts.sys + findConfigFile EXIST in TS6 | temp/ts-probe: `has sys: true, has findConfigFile: true` | — |
+| 2026-12-14 22:40 | typescript@7.0.2 same probe (prior session) | ❌ ts.sys undefined — root cause of astro-check crash | `has sys false`; crash at language-server check.js:162 `this.ts.sys.fileExists` | — |
+| 2026-12-14 22:47 | temp/website-chain-probe: full copy of real website, ONLY change typescript 7.0.2→6.0.3, `pnpm run check` | ✅ CHECK RUNS TO COMPLETION (~30s) — crash gone | output: `Result (116 files): 455 errors, 0 warnings, 87 hints` | debt census in A.4 |
+| 2026-12-14 22:48 | same probe, `pnpm run build` | ✅ build green with ts6 — no regression | `[build] Complete!` in 7.18s | — |
+| 2026-12-14 22:48 | same probe, `pnpm test` (vitest) | ❌ 2 test files FAIL at baseline — but only timeout-at-5s boundary | content-inventory.spec + nav-reorganization.spec: TestTimeoutError 5000ms | rerun with testTimeout |
+| 2026-12-14 22:49 | same 2 files with `--testTimeout=30000` | ✅ 15/15 PASS in 3.55s — slow-test boundary flakes, not broken logic | vitest output `Test Files 2 passed` | vitest config fix in chain task |
+| 2026-12-14 22:51 | probe + injected pre/postbuild echo hooks, `pnpm run build` | ✅ pnpm 9.15.9 FIRES pre/post hooks — chaining mechanism confirmed | `PREBUILD-HOOK-FIRED` before build, `POSTBUILD-HOOK-FIRED` after Complete | — |
+| 2026-12-14 22:30 | ecosystem census FE/BE/SDK/DAL/UI/Core/US | ✅ ALL pin typescript **6.0.3** — website is the ONLY repo on 7.0.2 | package.json reads of 7 repos | — |
+| 2026-12-14 22:30 | registry check | ✅ typescript latest 7.0.2, latest 5.x 5.9.3; @astrojs/check latest 0.9.12 (website pins 0.9.9) | `pnpm view` output | optional bump decision |
+| 2026-12-14 22:45 | .github inspection + git history | ✅ `.github/` exists EMPTY; deploy+sync workflows deliberately deleted July 2026; NO quality-net workflow ever existed | `ls .github` empty; git log 4ee120f/5c650ae | — |
+| 2026-12-14 22:46 | package.json chain analysis | ❌ `build:full` and `deploy` invoke `astro build` DIRECTLY — even a future prebuild hook would be bypassed in production | package.json:15-16 vs :11 | chain rewiring mandatory |
+| 2026-12-14 22:52 | Cloudflare dashboard build command | ⚠️ UNVERIFIABLE — cloudflare-api MCP not connected | 2 connection attempts failed | TOC: user confirms dashboard command is `pnpm run build:full` |
+
+## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC — documentation deep-dive + empirical toolchain probes + debt census | ✅ done | 2026-12-14 | this file; probe evidence in ledger |
+| 2 | USER DECISIONS D1-D5 ratified (see Part F) | ⏳ not done | — | blocking TOC |
+| 3 | typescript pin alignment 7.0.2→6.0.3 + lockfile refresh + empirical re-verify | ⏳ not done | — | evidence-backed, per package-versioning procedure |
+| 4 | vitest testTimeout config (the 2 baseline-red files are slow-test flakes) | ⏳ not done | — | vitest.config.ts or per-file timeout |
+| 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ⏳ not done | — | see Part D — RED first, per protocol |
+| 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ⏳ not done | — | exact shape in Part C |
+| 7 | type-debt remediation per ratified strategy D2 | ⏳ not done | — | scope depends on user decision |
+| 8 | `pnpm run check` GREEN on real repo | ⏳ not done | — | the gate itself becomes the proof |
+| 9 | prova del 9 negative probe: introduce real type violation → chain BLOCKS it → remove → green | ⏳ not done | — | end-user observable enforcement |
+| 10 | docs alignment proposals written after user approval (D5) | ⏳ not done | — | proposed texts in Part E |
+| 11 | commit pending spec-debt fix (use-cases-developer-variants.e2e.ts, 74/74 green) once gates green | ⏳ not done | — | file still uncommitted from prior session |
+| 12 | CI quality-net workflow if D4 ratified | ⏳ not done | — | quality only — never deploy duplicate |
+| 13 | Cloudflare dashboard verification: build command = `pnpm run build:full` | ⏳ not done | — | user confirms or fixes dashboard |
+| 14 | ledger + commits + push every turn | ⏳ not done | — | continuous |
+
+---
+
+## Part A — Root cause and evidence (TIC completed)
+
+### A.1 Why `astro check` crashes
+
+`@astrojs/language-server` (2.16.11 via @astrojs/check 0.9.9) calls
+`this.ts.findConfigFile(searchPath, this.ts.sys.fileExists)` at check.js:162.
+**typescript@7.0.2 does not expose `ts.sys`** — the JS compiler API surface was
+removed in the TS7 native port. The crash happens BEFORE any project file is
+analyzed: it is a toolchain incompatibility, never a code error.
+
+typescript has been pinned `7.0.2` since the scaffold commit `32702a1`
+(2026-07-12) — **the gate was born broken and nobody ever noticed because
+nothing anywhere invoked it**: no predev, no prebuild, no test chain, no CI,
+and the Cloudflare production build runs `build:full` which never included it.
+
+### A.2 The ecosystem standard is 6.0.3 — verified
+
+EVERY other Primebrick repo (FE, BE, SDK, DAL, UI, Core, US services) pins
+`typescript: 6.0.3` and their typecheck gates run green daily in dev/build/CI.
+The website is the lone outlier. TS6 exposes the full classic API (`ts.sys`,
+`findConfigFile` — empirically verified). Aligning the website to 6.0.3 is not
+a downgrade to an arbitrary older version: it is alignment to the ecosystem's
+certified standard.
+
+### A.3 Probe result — the fix works, and reveals the real debt
+
+Temp copy of the full website with ONLY `typescript 7.0.2→6.0.3` changed:
+- `astro check` **runs to completion in ~30s** (was: instant crash)
+- `astro build` still green (no regression)
+- pnpm pre/post hooks fire correctly (chain mechanism viable)
+
+But the now-living gate tells the truth: **455 errors, 0 warnings, 87 hints
+across 116 files** — type debt accumulated invisibly since July BECAUSE the
+gate never ran. This is exactly the "drift enters invisibly" scenario the
+other repos' CI nets exist to prevent.
+
+### A.4 Type-debt census (measured, not estimated)
+
+| pocket | errors | files | nature |
+|---|---|---|---|
+| `src/scripts/demo/*-scroll.ts` | ~418 | 4 files (entity-list-table 277, shell 74, versions 35, exports 32) | legacy browser animation engines hand-extracted from HTML inline IIFEs — entity-list-table-scroll.ts alone is 157KB. NOT generated, hand-written loose DOM code |
+| `src/pages/[lang]/demo/*.astro` | ~37 | 5 demo pages | demo marketing pages embedding those engines |
+| `specs/` (vitest + playwright e2e) | ~24 | spec files | typical strict-mode test-code issues: implicit-any evaluate callbacks, possibly-undefined evaluate returns |
+| product surface (pages, components, content.config) | remainder (~40-60) | content.config.ts 5, index/thank-you/contact/use-cases pages ~2-5 each, openapi-proof 12, events-proof 2, dev-c 3 | real product type errors — small, fixable |
+
+Dominant codes: ts2322×180 (type assignment — mostly `style.x = number` vs
+string), ts18047×89 (possibly null), ts6133×80 (unused vars), ts2345×51,
+ts2339×50, ts7006×31 (implicit any params).
+
+### A.5 `pnpm test` is also red at baseline — but shallowly
+
+2 test files fail ONLY because they run live re-extraction inside the test and
+hit the vitest default 5s timeout boundary. With `--testTimeout=30000` they
+pass 15/15 in 3.55s. Fix = vitest config timeout, not test rewrites.
+
+### A.6 The hidden chain break in production wiring
+
+`build:full` = `pnpm install && astro build && node scripts/check-orphans.mjs`
+invokes `astro build` **directly** — NOT `pnpm run build`. Even after adding a
+`prebuild` hook, the Cloudflare production build would bypass it entirely.
+Same for `deploy` = `astro build && wrangler deploy`. The rewiring must route
+everything through `pnpm run build` so lifecycle hooks always fire.
+
+### A.7 check-orphans is already enforcement-minded
+
+`scripts/check-orphans.mjs` header: "Post-build SEO check — enforcement, not
+verification." The repo already speaks the doctrine vocabulary for SEO — the
+same standard simply never got applied to typecheck. Natural home: `postbuild`
+hook (it needs `dist/client`, so it must run after build, as it does today).
+
+---
+
+## Part B — Scope and non-goals
+
+**IN SCOPE**: typescript alignment, vitest timeout fix, package.json chain
+wiring, type-debt remediation (size per D2), persistent chain spec, negative
+probe, docs alignment proposals, CI quality net (if ratified), commit of the
+pending spec-debt fix.
+
+**OUT OF SCOPE — explicitly NOT this task**:
+- eslint introduction (no eslint setup exists in this repo; separate evaluation)
+- check-standards profile for Astro (no fitting profile exists consumer/lib/fe; creating one is an sdk-level task)
+- sync-scripts doc drift in AGENTS.md (noticed, ledgered in Part E note — separate fix)
+- upgrading @astrojs/check 0.9.9→0.9.12 (optional — NOT needed for the fix: probe proves 0.9.9+ts6 works)
+- dev-c content waves (frozen until this closes or user ratifies exception)
+
+---
+
+## Part C — Proposed chain shape (for ratification D3)
+
+```json
+"scripts": {
+  "predev": "pnpm run check",
+  "dev": "astro dev",
+  "prebuild": "pnpm run check && pnpm run test:static",
+  "build": "astro build",
+  "postbuild": "node scripts/check-orphans.mjs",
+  "preview": "astro preview",
+  "check": "astro check",
+  "test": "pnpm run check && vitest run",
+  "test:static": "vitest run",
+  "test:e2e": "playwright test",
+  "build:full": "pnpm install && pnpm run build",
+  "deploy": "pnpm run build && wrangler deploy"
+}
+```
+
+Rationale per line:
+- `predev` — typecheck before dev server starts: the dev checkpoint, same as FE/BE/US. Cost ~30s, consistent with ecosystem doctrine (FE predev is heavier).
+- `prebuild` — typecheck + static specs before EVERY build. Since pnpm hooks fire on `pnpm run build` (verified), any path that routes through it inherits the gates.
+- `build` — unchanged: `astro build` only.
+- `postbuild` — check-orphans moves here from inside build:full: it needs dist/, and now EVERY build everywhere gets the SEO gate, not only full builds.
+- `test` — chains typecheck before vitest, exactly like BE (`test: check && standards && vitest`).
+- `test:static` — plain vitest for use inside prebuild without recursion.
+- `test:e2e` — canonical alias for playwright (today invoked ad-hoc via npx). NOT chained into build: needs live server+browser, second-net by doctrine, run per commit-verification in session.
+- `build:full` — `pnpm install && pnpm run build` — routes through the lifecycle so Cloudflare production inherits prebuild+postbuild. THE critical rewiring.
+- `deploy` — same rewiring.
+
+Enforcement logic: nobody can dev/build/test/deploy without the gates — the
+gates stop being commands you choose to run and become construction of the
+pipeline itself.
+
+---
+
+## Part D — RED spec contract (before any implementation)
+
+End-user: the developer/agent working on this repo. Observable results, not
+mechanisms. Persistent deliverable: **`specs/toolchain-chain.spec.ts`** (vitest,
+canonical location with the other static specs).
+
+The spec pins the chain as executable truth — RED now because the chain does
+not exist:
+
+1. `typescript` is pinned exactly `6.0.3` in package.json — no ranges
+2. `predev` exists and runs the typecheck gate before dev
+3. `prebuild` exists and runs typecheck + static specs before build
+4. `postbuild` runs check-orphans
+5. `build:full` routes through `pnpm run build` — never `astro build` directly
+6. `deploy` routes through `pnpm run build` — never `astro build` directly
+7. `test` chains the typecheck gate before vitest
+8. `test:e2e` alias exists for playwright
+9. a vitest config or per-file timeout covers the slow extraction specs (no 5s-boundary flake)
+
+Session-level GREEN proofs (run in TOC, evidence in ledger):
+- `pnpm run check` exits 0 on the real repo
+- `pnpm test` green
+- `pnpm run build` green and observably runs the hooks (output order visible)
+- **negative probe**: plant a deliberate type violation in a scratch product
+  file → `pnpm run build` FAILS before building → remove it → green again.
+  This is the prova del 9: enforcement the user can see, not a spec rumor.
+
+---
+
+## Part E — Docs alignment proposals (D5 — written only after approval)
+
+The website lacks the canonical doctrine doc the rest of the ecosystem shares.
+Proposals to be written ONLY after explicit user approval (docs are contract):
+
+1. **new `docs/ai/enforcement-over-verification.md`** — verbatim copy of the
+   canonical text shared by FE/BE/US/SDK/DAL/UI/Core (sha-identical file), so
+   the doctrine physically exists in this repo too.
+2. **AGENTS.md Commands table** — add `check`, `test`, `test:e2e` rows and the
+   chain note ("gates are lifecycle-chained; you never run them optionally").
+3. **AGENTS.md commit cadence** — already correct in spirit; verify wording
+   matches the now-working gates.
+4. noticed drift (NOT fixed here, ledgered): AGENTS.md "Sync scripts run in
+   GitHub Actions CI" is stale since 4ee120f moved sync into the CF build —
+   separate doc-fix proposal.
+
+---
+
+## Part F — USER DECISIONS (blocking TOC)
+
+**D1 — typescript target version.** Recommendation: `6.0.3` (ecosystem-certified
+standard everywhere else; probe-verified). Alternative: keep 7.x and wait for
+upstream language-server support — REJECTED by evidence (no compatible version
+exists today; the whole ecosystem is on 6 anyway). @astrojs/check stays 0.9.9
+(probe-verified working) unless user wants the optional 0.9.12 bump.
+
+**D2 — type-debt remediation strategy.** The 455 errors breakdown is in A.4.
+Options:
+- **A. Full strict remediation now** — fix everything including the 4 legacy
+  demo engines (~418/455). Honest but huge: blind strict-null fixes in 157KB of
+  animation code risk visual regressions; each demo page needs visual re-verify.
+  Multi-session scope expansion.
+- **B. RECOMMENDED — strict gate now, legacy pocket exempted visibly**: fix all
+  product-surface + spec errors in this task (est. ~60-80, mechanical); the 4
+  demo-scroll engines get explicit `// @ts-nocheck — legacy scroll-engine,
+  debt: <plan-ref>` headers (visible exemption, never silent exclusion);
+  demo .astro page errors fixed where small. A follow-up debt plan for the
+  demo engines is opened and linked. Gate strict everywhere else from day one.
+- **C. tsconfig exclusion of demo+specs** — NOT recommended: invisible
+  exclusion contradicts the exemption-with-reason doctrine; listed for
+  completeness only.
+
+**D3 — chain shape** as in Part C. Alternative: lighter predev (skip check in
+predev, keep it in prebuild/test only) — faster dev start, weaker enforcement.
+Recommendation: full Part C shape (ecosystem-consistent).
+
+**D4 — CI quality net.** Add `.github/workflows/ci.yml` running typecheck +
+static tests on push develop/feature + PRs (quality only — Cloudflare remains
+the sole deploy path; the July removal of deploy workflows stays correct).
+Recommendation: yes — it is the "drift never enters invisibly" net the other
+repos all have, and this repo's history proves what happens without it.
+
+**D5 — docs alignment** as in Part E. Recommendation: yes, all three.
+
+---
+
+## Part G — Execution order once decisions land
+
+1. RED: write `specs/toolchain-chain.spec.ts` → run → RED visible (chain absent)
+2. typescript pin + pnpm install + lockfile
+3. vitest timeout config
+4. package.json chain wiring
+5. type-debt remediation per D2 (product surface first, specs, exemptions)
+6. iterate `pnpm run check` to GREEN — this is the long pole
+7. spec GREEN in session (chain spec + full vitest)
+8. negative probe (prova del 9)
+9. docs per approval
+10. commit pending use-cases-developer-variants.e2e.ts spec-debt fix + push all
+11. dashboard verification with user
+12. close: resume dev-c content wave (reorder errors-after-events RED-first)
