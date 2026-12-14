@@ -359,7 +359,7 @@ Sweep sistematico del lifecycle credenziale (creation/storage/usage/lifecycle-op
 7. **Governance tenant**: admin org vede/governa le credenziali della propria org; cross-org vietato (T3 bis). Creation permission = high-trust per natura — chi la assegna via role mappings decide la sensibilità, la piattaforma non classifica.
 8. **Grants×credentials**: i subject di `object_grant` restano user/org/role/module come ratificato T3 — il row-scope delle credenziali in v1 è `namespace_uuid` scoping + org membership; nessun grant-subject nuovo inventato.
 
-**Stato P5**: CHIUSA definitivamente — in attesa solo di conferma lampo sulla derivazione 1, poi artifacts pass T3.
+**Stato P5**: ✅ CHIUSA DEFINITIVAMENTE — derivazioni 1-8 ratificate dall utente (2026-12-14, verbatim: "estremamente riassunta ma corretta" — nota ledgered: la forma chat era compressa per design, il dettaglio pieno vive qui nel piano). Anti-escalation rule binding. P5 non si riapre mai; prossimo = artifacts pass T3.
 
 ### 2026-12-14 — P5 analisi APERTA: census macchina accesso esistente (evidence file:line, mai memoria) — STORICO, chiusa in round 3 sopra
 
