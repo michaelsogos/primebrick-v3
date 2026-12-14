@@ -2298,3 +2298,21 @@ Fatti per il prossimo TIC: restano **traffic** (rate-limit chain, auth-public-on
 - Multi-probe per reward: input.probes array → outcome.responses array; reward osservato end-to-end (consume#2 dipende dal reward arrivato).
 - Casi: allowed-proceeds, 429-exact (Retry-After/detail/code/severity), failopen-port-throw, user-key-json-body, form-body-visibility, extractor-throws-ip-only, body-still-reaches-handler (re-arm), trusted-proxy-composite-key, xff-ignored-untrusted, xff-ignored-proxy-off, reward-fires, reward-suppressed, authed-never-consumes, construction×4.
 - Python port: catena traffic in rpc_router + `traffic.py` (derive_ip_key con parsing ipv4/ipv6/CIDR — stdlib `ipaddress` candidate, verifica semantica esatta) + reward + re-arm naturale (body già buffered).
+### §13.30.1 — W15 execution ledger: route-traffic-enforcement completata `+`/`+` in un turno macro — la seam più grande, zero drift
+
+**Slice completa in un turno** (TIC → design → RED → oracle TS → RED python → port → misura → wiring → verifica → chiusura → ledger) — la seam tecnicamente più grande del programma finora, chiusa senza split.
+
+**W15a** (fabric merge `a69af49`): fixture con porta traffic fixture-injected il cui verdict è **dichiarato dall'input** — la dipendenza osservabile prova extraction/ip-key senza invention; extractor dichiarati come data e materializzati; **multi-probe** per il reward (automaton: consume#2 negato salvo reward registrato — prova end-to-end che il reward arriva alla porta). Oracle TS 17/17 al primo run.
+
+**W15b** (sdk-py merge `c4d0f0f`): RED python prima (6/4), poi implementazione — oracle Python **17/17 al primo run, zero drift**:
+- `traffic.py` — `derive_traffic_ip_key` (canonicalizzazione ipv4, ipv4-mapped-v6 unwrap, zone strip, CIDR bitwise, XFF rightmost composite `socketIp:canonicalXff`, proxy-config invalida → socket + warn-once) + `read_security_rate_limit_config` strict (la validazione è contrattuale perché il throw nella catena = fail-open)
+- Catena runtime nel router: extraction con body già buffered (re-arm naturale — il contratto osservabile è che il body arriva al handler, misurato da `body-still-reaches-handler`), sentinel `_UNDEFINED` per la distinzione parse-failure-vs-null (form fallback solo su undefined, byte-specchio), extractor throw → ip-only + warn-once-per-route, porta assente → throw → fail-open (speculare al redis-uninitialized del reference), 429 con Retry-After/detail/internal_code/severity esatti
+- Reward dopo finalizzazione: `success_reward !== false` AND user_key AND 2xx AND ended, fail-open
+- **Estensioni infrastrutturali oneste**: HttpRequest `remote_addr` (peername capture nel server — input necessario della derivazione, prima assente); shared-config cache mirror (`set/get_shared_config` — il reference la legge ad ogni richiesta auth-public)
+- La validation costruttiva era già conforme da W10 — i 4 casi construction misurati verdi senza codice nuovo
+
+**Verifiche**: end-user spec 10/10, full suite **328/328**, extraction byte-identical, matrix 21 superfici `/ | route-traffic-enforcement | + | + |`, DX+governance green, entrambi i branch chiusi e verificati su origin/develop.
+
+**Lezione processo**: i pin incrociati hanno intercettato due replace silenziosi precedenti (liste ts-green m3 mai aggiornate in W14/W15a per un `if` guard instead of assert) — enforcement reale, fix alla radice con assert obbligatori.
+
+**Stato programma**: 21 superfici `+/+`. Resta solo **entity-router** — il capstone (1000 linee TS: CRUD+meta+audit+paginazione) — poi boot composition e il pilota WP3.
