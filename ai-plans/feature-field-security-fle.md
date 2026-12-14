@@ -2304,3 +2304,13 @@ M2 COMPLETATA end-to-end. Residuo aperto per M3+: write-path interception reposi
 - push repos (commits locali presenti: dal cc9a27a, sdk f1f38dd, us-v3 7895c74)
 
 **Lezioni**: sdk→dal-pg dependency aggiunta (`workspace:*`, aciclica — sdk bridge infra, mai il contrario); install pnpm SOLO alla radice workspace, mai nel repo singolo (ERR_PNPM_WORKSPACE_PKG_NOT_FOUND altrimenti).
+
+### 2026-12-16 spec-run verdict (gate-driven, onesto)
+
+Spec `fle-m3-writepath-live` eseguita sullo stack reale (crm dev-hot con dist ricostruite): **pass 2/10 — RED confermato e PROGRESSIVO**:
+
+- ✔ boundary 401 + ✔ base table senza colonne secured — i due invarianti già veri reggono
+- ✖ create fallisce 500 `column "email" does not exist` — **gap implementation trovato dalla spec**: la clausola RETURNING/proiezione base è meta-driven ed enumera TUTTE le colonne dichiarate, incluse le secured che la base fisicamente non ha. Lo split pre-INSERT funziona (email non entra nei VALUES) ma la projection deve escludere le secured allo stesso modo — fix nel prossimo turno in `buildReturningClause`/hydration path. Fisica mai violata: fail-loud SQL, mai plaintext
+- le asserzioni ext/crypto_keys falliscono perché la patch crm non è ancora generata/applicata — atteso, è il residual ledgered
+
+Commit chiusura lane: dal `052fca9` (docs extraction), sdk `7f2c368` (licensing regen — transitive tree dal-pg), workspace `c2be51e` (spec harness entity_uuid fix + lockfile). Generated docs/licensing artifacts sono rigenerazione deterministica della propria lane, mai lane parallele.
