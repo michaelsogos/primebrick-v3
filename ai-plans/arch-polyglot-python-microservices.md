@@ -2369,3 +2369,17 @@ Sequenza governata completa in sessione: oracle TS 14/14 → RED python committa
 ### Design W16b — entity-extended-ops surface (23ª), ~18 casi
 
 Stessa infrastruttura W16a (router reale + echo service esteso + admin RBAC bypass). Service echo esteso: bulkDelete/bulkRestore/bulkUpdate/duplicate/audit/auditActors/checkExists — capability presence guidata dall'input (auditActors/checkExists assenti salvo dichiarazione = prova la registration condition). Meta per-case con columns reali (uniques groups, audited/managed/immutable flags) per allowlist e check-exists. Casi: echo felici (bulk×3, duplicate, audit paged+defaults, audit-actors, check-exists available/taken) + denial esatti (items empty/bad-version/bad-uuid, set empty/non-allowlisted, uuids invalid, check-exists no-filters/bad-op/no-group-match/uid-wrong-op) + route-assenza (no auditActors capability, no uniques groups).
+
+### §13.32.1 — W16b execution ledger: entity-extended-ops completata `+`/`+` in un turno macro — 23 superfici in entrambi i linguaggi
+
+**Stato: CHIUSA.** sdk-py merge `c47e180`, fabric-spec merge `994ee93` — entrambi verificati su origin/develop, audit pulito.
+
+**Misura**: oracle TS 21/21 al primo run; oracle python 21/21 (un drift undefined-semantics, root-fixato testee-side); end-user spec 6/6 GREEN; full suite **344/344, 0 fail** (7104 expects); matrix machine-generated **23 superfici × 4 linguaggi**, `| entity-extended-ops | + | + |`.
+
+**Scope evidence-based**: export streaming deferito a W16c — `streamEntityExport` delega a `exportDataWithTemplateToStream` da `export/index.js` (engine condiviso csv/xlsx/html con template file) — boundary di modulo reale, non comodità. Custom op routes non registrate dall'entity-router (vivono in service-routes, lane boot-composition) — scope custom W16b = derivazione meta, già misurata W16a.
+
+**Implementazione python**: `parse_bulk_items` (normalizzazione versione, cardinalità 1..100, bool escluso — python bool è int, TS Number.isInteger(true)=false), `parse_bulk_update` con allowlist meta-derived (audited/managed/immutable/kind/uid/version esclusi), `default_duplicate_body`; audit defaults `page=max(1,N||1)`/`limit=min(50,max(1,N||50))`; audit-actors/check-exists con registration conditions capability-derived e ordinamento literal-before-param; validazione unique-probe fail-closed con messaggi esatti.
+
+**Drift root-fixed**: undefined-semantics — TS `JSON.stringify` omette chiavi undefined, python serializza `null`; il servizio echo testee omette le chiavi assenti a specchio del wire reference (`page_size` assente, `reasons` assente). Lezione generalizzata: **l'assenza è contratto** in entrambe le direzioni.
+
+**Anomalia processo**: matrix emessa senza la nuova riga — radice: `spec/manifest.json` dichiara le superfici per il registry canonico e la entry mancava (lezione W12a ri-emersa in forma nuova: manifest → registry → matrix è la catena di generazione; ogni anello va aggiornato deliberatamente). Riparato in sessione, ledgerato.
