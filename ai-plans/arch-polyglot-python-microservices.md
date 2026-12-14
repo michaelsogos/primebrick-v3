@@ -2179,3 +2179,16 @@ Oracle TS 13/13 su socket reali; spec end-user 6/6; full suite 279/279 0-fail; e
 ### §13.25.2 — W10b CHIUSA (2026-12-15): rpc-route-dispatch completamente +/+, 16ª superficie / 224 casi
 
 Oracle python 13/13 (2 drift corretti alla radice: error_name construction — definita classe Error fedele nel router, mai projection/masking); end-user spec 9/9; DX sdk-py green + governance green; full fabric suite 282/282 0-fail; matrix machine-generated +/+ entrambe le colonne. Commits: fabric merge `1a5690e`, sdk-py merge su origin/develop — entrambi i branch chiusi via gitflow e verificati. Fatto ledgerato: il nome della classe errore generic construction-throws è contratto misurato (error_name golden) — python definisce la controparte Error(Exception) nel modulo router perché il throw è comportamento dell implementazione, mai input construction (a differenza del crash-scenario W9 dove la classe vive nel testee). Prossima seam: route user-auth chain oppure RBAC enforce — decomposition alla ripresa.
+
+## §13.26 — W11 design: route user-auth+RBAC chain (route factory macro-area, seam 2)
+
+### Receipts (doc:line — letti prima del design)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:676-682` — catena mandatory: auth === "user" → verifyHttpRequest(req, getAuthConfig()); la auth-config cache (W8 misurata) è la sorgente, mai un parametro.
+- `rpc-router.ts:717-719` — enforceHttpRbac(user, permissions, rbacMode) gira DOPO la risoluzione identità e PRIMA del body parse — la catena auth→RBAC è inseparabile su route user: W11 le misura insieme per costruzione.
+- `verify-http.ts:24-32` — thin wrapper: gateway-resolved mode (no ports) → verifyAuthGatewayResolved — unità già misurata W8; la novità misurabile è l INTEGRAZIONE sul router.
+- `rbac-enforce.ts:33-42` — enforceHttpRbac → checkRbac, throw RbacDeniedError(missing, required) su denial; messaggio `RBAC_PERMISSION_DENIED: missing <join(", ")>`.
+- `rbac.ts:31-79` — semantica checkRbac ORDINATA: sentinel PUBLIC sempre allowed; AUTHENTICATED_USER allowed se autenticato; isAdmin bypass TOTALE; isSystem bypass TOTALE; AUTHENTICATED_ADMIN solo admin (dopo i bypass); sentinel filtrati; realPerms vuota → allowed; mode any: missing = TUTTI i realPerms; mode all: missing = solo i non-granted.
+- `verifyAuthGatewayResolved` (W8) — identità vuota → AUTH_USER_CONTEXT_MISSING 401 passthrough nel router mapping (W10 misurato).
+
+### Design W11 — route-auth-rbac surface (17ª)
+Fixture-driven + real sockets (pattern W9/W10): route `auth:"user"` con permissions reali, probe con header x-user-* costruiti via serializer (round-trip W8). Casi pianificati (~10): identity presente+permesso granted → 200 con user echo nel body (prova ctx.user popolato); identity presente senza permesso → 403 RBAC_PERMISSION_DENIED detail esatto "Insufficient permissions"; missing identity → 401 AUTH_USER_CONTEXT_MISSING; rbacMode any vs all; isAdmin bypass senza permissions; wildcard grant (es. customer.* copre customer.read); sentinel AUTHENTICATED_USER; missing-headers edge. Python: verifyAuthGatewayResolved esiste già (W8) — il port integra la catena in rpc_router.py (auth user resolution + enforceHttpRbac + checkRbac con sentinel/bypass ordering) + DX tests + testee. Wiring py solo a misura avvenuta (lezione W8a/W10a).
