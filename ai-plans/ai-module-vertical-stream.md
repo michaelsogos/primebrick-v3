@@ -218,6 +218,16 @@ Per docs, use the dev-stack owner script and inspect canonical logs. Verificatio
 - ~~Q5 power_level~~ → **derived from working_set_mb when known, manual only when unknown** — already the service behavior; the drift is meta/form not expressing it (editable input that gets silently overridden).
 - ~~Q4 field ownership~~ → import/test/bench flows write `execution_config/test_scores/rank/working_set_*` programmatically; they are system/harness-written, not admin-editable free-form.
 
+**Agent recommendations ledgered (2026-12-14, awaiting user ratification — details argued in chat):**
+1. Bulk: `bulkDelete/bulkRestore` yes both entities, `bulkUpdate` no — platform default + real catalog-churn need, no mass-edit semantics.
+2. Export yes on `ai_model` only (benchmark/catalog data is analytically valuable); duplicate NO on both (semantically meaningless: models are imported, not cloned; cerebellum rows are keyed by pair).
+3. cerebellum `display_field` → `model_id` + composite `display_name` template (`${assistant_key} · ${model_id}`) — CRM-style.
+4. RPC legacy paths: migration IN this stream as batch D (drift must not be grandfathered — workflow "never offer a drift fallback"), with cross-repo consumer census in TIC of batch D.
+5. Custom combined page stays "per ultima" — ratified 01/12 stands; building it on unfixed foundations wastes the design.
+6. JSONB enforcement yes — pure contract enforcement of already-existing domain shapes.
+7. cerebellum `name`: server-managed/derived now (drop writable), dead `beforeCreate` check removed; DROP-column decision deferred to batch F rename (one schema migration); legacy junk names become irrelevant once derived.
+8. dtype width → 20 sufficient (real values q4f16/fp16/q4 — max ~10 chars); recommend 20 for both tables.
+
 **STILL user decisions (truly judgment calls, not evidence-checkable):**
 1. **Bulk ops**: enable `bulkDelete/bulkRestore/bulkUpdate` for `ai_model`/`ai_cerebellum` with generic writePerms (JH/storage style) or keep single-row only?
 2. **Export/duplicate**: BE-era docs claim duplicate deliberately disabled for both entities — still true? Export wanted for the model catalog?
