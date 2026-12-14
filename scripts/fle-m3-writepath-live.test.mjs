@@ -142,7 +142,7 @@ test('FLE M3 end-to-end — write-path custody physics on real writes', async (t
       const extCols = pg(`SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema='crm' AND table_name='customers_pii'`);
       assert.ok(extCols.includes('email'), 'customers_pii exists with email ciphertext column');
       assert.ok(extCols.includes('tax_code'), 'customers_pii exists with tax_code ciphertext column');
-      const row = pg(`SELECT email || '|' || tax_code FROM crm.customers_pii WHERE customer_id = '${uuid}'`);
+      const row = pg(`SELECT email || '|' || tax_code FROM crm.customers_pii WHERE entity_uuid = '${uuid}'`);
       const [encEmail, encTax] = row.split('|');
       assert.match(encEmail ?? '', new RegExp(`^enc:v1:${uuid}:`), 'email ciphertext is enc:v1 bound to the row uuid subject');
       assert.match(encTax ?? '', new RegExp(`^enc:v1:${uuid}:`), 'tax_code ciphertext is enc:v1 bound to the row uuid subject');
@@ -157,7 +157,7 @@ test('FLE M3 end-to-end — write-path custody physics on real writes', async (t
     await t.test('attacker-view: plaintext appears NOWHERE in the persistence layer', async () => {
       const baseDump = pg(`SELECT * FROM crm.customers WHERE uuid = '${uuid}'`);
       assert.ok(!baseDump.includes(email), 'base row carries no plaintext email');
-      const extDump = pg(`SELECT * FROM crm.customers_pii WHERE customer_id = '${uuid}'`);
+      const extDump = pg(`SELECT * FROM crm.customers_pii WHERE entity_uuid = '${uuid}'`);
       assert.ok(!extDump.includes(email) && !extDump.includes(taxCode), 'ext row carries no plaintext');
       const keysDump = pg(`SELECT * FROM crm.crypto_keys WHERE subject_id = '${uuid}'`);
       assert.ok(!keysDump.includes(email), 'crypto_keys carries no plaintext');
@@ -165,7 +165,7 @@ test('FLE M3 end-to-end — write-path custody physics on real writes', async (t
 
     let firstCiphertext;
     await t.test('update re-seals with the SAME key but fresh ciphertext (random iv)', async () => {
-      firstCiphertext = pg(`SELECT email FROM crm.customers_pii WHERE customer_id = '${uuid}'`);
+      firstCiphertext = pg(`SELECT email FROM crm.customers_pii WHERE entity_uuid = '${uuid}'`);
       const keysBefore = pg(`SELECT count(*) FROM crm.crypto_keys WHERE subject_id = '${uuid}'`);
       // read-back for optimistic-lock version: the platform requires uuid+version on update
       const version = pg(`SELECT version FROM crm.customers WHERE uuid = '${uuid}'`);
@@ -174,7 +174,7 @@ test('FLE M3 end-to-end — write-path custody physics on real writes', async (t
         body: JSON.stringify({ entity: { uuid, version: Number(version), email: email2 } }),
       });
       assert.ok([200, 204].includes(res.status), `update responds — got ${res.status}: ${res.text.slice(0, 300)}`);
-      const secondCiphertext = pg(`SELECT email FROM crm.customers_pii WHERE customer_id = '${uuid}'`);
+      const secondCiphertext = pg(`SELECT email FROM crm.customers_pii WHERE entity_uuid = '${uuid}'`);
       assert.ok(secondCiphertext.length > 0 && secondCiphertext !== firstCiphertext, 're-seal produces fresh ciphertext — random iv, never deterministic');
       const keysAfter = pg(`SELECT count(*) FROM crm.crypto_keys WHERE subject_id = '${uuid}'`);
       assert.equal(keysAfter, keysBefore, 'SAME key per row lifetime — never a new DEK on update');
@@ -190,8 +190,8 @@ test('FLE M3 end-to-end — write-path custody physics on real writes', async (t
       assert.ok(cloneCount >= 2, 'clone row exists');
       const cloneUuid = pg(`SELECT uuid FROM crm.customers WHERE display_name LIKE '${displayName}%' AND uuid != '${uuid}' LIMIT 1`);
       assert.ok(cloneUuid.length === 36, 'clone uuid distinct');
-      const cloneCipher = pg(`SELECT email FROM crm.customers_pii WHERE customer_id = '${cloneUuid}'`);
-      const sourceCipher = pg(`SELECT email FROM crm.customers_pii WHERE customer_id = '${uuid}'`);
+      const cloneCipher = pg(`SELECT email FROM crm.customers_pii WHERE entity_uuid = '${cloneUuid}'`);
+      const sourceCipher = pg(`SELECT email FROM crm.customers_pii WHERE entity_uuid = '${uuid}'`);
       assert.match(cloneCipher, new RegExp(`^enc:v1:${cloneUuid}:`), 'clone ciphertext bound to the CLONE subject');
       assert.notEqual(cloneCipher, sourceCipher, 're-seal — never a verbatim ciphertext copy');
       const cloneKey = pg(`SELECT wrapped_dek FROM crm.crypto_keys WHERE subject_id = '${cloneUuid}'`);
