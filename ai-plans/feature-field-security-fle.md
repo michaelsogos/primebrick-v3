@@ -2078,3 +2078,42 @@ Vincoli operativi ripetuti: mai indovinare — le spec inchiodano il contratto o
 **Riparazioni spec oneste ledgered** (fixture incomplete/rigide vs contratti pre-esistenti, asserzioni FLE mai indebolite): display_field + nullability esplicita richieste da contratti identità pre-esistenti; emissione reale `CREATE TABLE IF NOT EXISTS` (dottrina patch idempotenti) vs attesa troppo stretta.
 
 **Residui noti fuori scope M1** (milestone successive): write-path interception repository-level (M2), RAM query index (M3), served meta wiring nei servizi reali (M4), crypto_keys DDL artifact `cryptoKeysDdl()` cross-check con sdk (M1 accenna, verification in M9).
+
+
+### M2 — scope dettagliato KMS microservice (receipts doc:line + derivazione dai contratti, turno eseguito)
+
+**Doc receipts vincolanti** (riletti in sessione prima di qualunque atto):
+
+| doc:line | fatto vincolante |
+|---|---|
+| piano piece 1 RATIFIED :852-882 | KmsProvider porta-prodotto; root una tantum (rigenerare = self-shredding); memory-mesh RAM+Redis rendezvous; generations anti-stale; SET NX race-safe; rotation event+pull MAI key material nel wire; copia wrapped-passphrase (anchor) in PG dalla generazione — le chiavi muoiono esattamente quando muore il dato; passphrase mostrata UNA volta poi dimenticata; FE solo non-secrets (fingerprint, date, stato mesh) |
+| piano piece 1 :882-890 | passphrase MAI persistita in chiaro ovunque — backup immunity termination point; verifica passphrase intrinseca via AEAD (unwrap sbagliato = integrity failure), zero hash/verifier stored |
+| piano piece 11 F11.3 ratificata :1790+ | auto-genesis al primo boot + fail-closed ERRxxx/RFC7807 finché anchor non sealed — flusso verbatim: write FSE → root assente/anchor non sealed → errore codificato |
+| piano piece 11 fork(a) Shamir :1840-1853 | K-of-N default 2-of-3; shares in KMS-memory MAI persistite in chiaro; 3 email a 3 recipient da config security-domain, ogni mail share completa + confirmation code corto separato (random token, NON la share); fingerprint del code in PG-metadata; VL1 copy-button-forced engagement; VL2 K=2 conferme = soglia commit; pending-generation in Redis mesh volatile abort-harmless; ordering invariante anchor-before-distribution |
+| piano piece 10 derivazioni forced :1860-1876 | blob self-describing `wrapped:v1:<gen>:<b64>` MAI colonna generation; rotation sempre cerimoniale; anchor PG generationed (tutte le generations non ritirate durante window); rewrap idempotente crash-resumable |
+| piano piece 11 evidence :1748-1758 | secret-vault PG discipline: row-per-generation, advisory lock, INSERT ON CONFLICT, hint dopo commit; windowed generations GIÀ in produzione nel fabric (`message-key-provider.ts`); degraded boot + heartbeat auto-recovery esistono in createMicroservice; Redis infra fleet-wide esiste (cache-bootstrap) |
+| `sdk/src/crypto/kms-provider.ts:1-80` | la porta `KmsProvider` (wrap/unwrap/rotateKey/healthCheck) è shaped e sopravvive — il provider interno nuovo implementa la stessa interfaccia; VaultTransit provider = frozen M1, mai resuscitare |
+| `us-v3/boilerplate/src/index.ts:1-115` | anatomia canonica nuovo servizio: clone boilerplate → rinomina → createMicroservice strict-ordered boot, dbPatches own-schema prima di ConfigLoader, service.register handshake |
+| `us-v3/boilerplate/src/service-routes.ts:1-50` | route surface = `makeServiceRoutes` una dichiarazione → routers + openapi; entities + rpc closed-set |
+| piano piece 11 F11.1 :1790-1810 | scale-to-zero waker ratificato in arch-service-tiering Parte G ma MAI implementato (tiering TODO) — **fuori scope M2**: il servizio KMS in M2 boota normale always-on in dev; wake machinery = lane tiering separata, KMS secondo consumatore quando esisterà |
+
+**Derivazioni M2** (DERIVATO — correggibili dall'utente, mai fork):
+
+1. **Schema owned `kms`** — il servizio possiede schema `kms` (dottrina schema-ownership us-v3); tabelle: `kms.root_anchor` (copia wrapped-passphrase generationed) + `kms.ceremony_state` (metadata cerimonia: recipient, fingerprint codes, delivery state — MAI share/materiali).
+2. **Due componenti distinte**: (a) `sdk/src/kms/` mesh client — root acquisition boot (Redis rendezvous → RAM), generations window, reseed event+pull, `InternalKmsProvider` wrap/unwrap LOCALE con root mesh-residente (AES-256-GCM, blob self-describing), gate fail-closed; (b) `us-v3/kms` servizio thin — solo mutazioni: genesis engine, ceremony state machine API, anchor writer. La disponibilità vive nel mesh: KMS-down mai ferma le ops.
+3. **Ordine operazioni genesis**: boot → anchor esiste? → sì: root già nel mesh (o reseed) → no: genera root una tantum → publish mesh via Redis SET NX (race-safe multi-replica) → stato pre-anchor: fail-closed attivo finché cerimonia non committa anchor. Auto-genesis NON scrive anchor (non esiste passphrase) — la cerimonia la crea.
+4. **Ceremony state machine M2**: `idle → initiated (shares in KMS-memory + pending in Redis) → vl1_acked → vl2 confirmations accumulate → K=2 reached → commit: anchor write PG + distribution + state idle`. Abort-harmless per costruzione pre-commit. Email via emailsender transport canonico — fire-and-forget per la state machine (i codes vivono SOLO nelle mail + fingerprint in PG).
+5. **Fail-closed gate shape**: `InternalKmsProvider.wrap/unwrap` + il gate consumer-side lanciano errore codificato `FLE_CUSTODY_UNSEALED` (o codice finale da registry errori) RFC7807-shaped quando attraversa HTTP — la shape end-user esatta è vincolante da F11.3.
+6. **VL2 testability**: la prova end-user completa la cerimonia via API — i confirmation codes nel dev/test sono osservabili dal canale mail di dev (emailsender capture/log) o hook esplicito; la state machine verifica code→fingerprint, mai store del code. Scelta implementativa esatta in sede di implementazione, mai invention nel contratto.
+
+**Scomposizione spec RED** (da scrivere prima di qualunque implementazione):
+
+| spec | home | cosa inchioda |
+|---|---|---|
+| mesh blob format | `sdk/src/kms/__tests__/` | `wrapped:v1:<gen>:<b64>` self-describing parse/build/validate — dottrina uniforme enc:v1 |
+| InternalKmsProvider | `sdk/src/kms/__tests__/` | roundtrip wrap/unwrap locale con root iniettata; generations window (unwrap qualunque gen in-window, wrap sempre current); fail-closed root assente/anchor unsealed; porta KmsProvider stessa interfaccia |
+| genesis engine | `us-v3/kms/src/__tests__/` | fresh state → root generata una tantum + mesh publish; second boot adotta mai rigenera (SET NX); anchor assente pre-cerimonia |
+| ceremony state machine | `us-v3/kms/src/__tests__/` | transizioni exact; Shamir split/reconstruct roundtrip 2-of-3 (qualsiasi 2 shares ricostruiscono, 1 sola mai); VL2 code fingerprint verify (giusto accetta, sbagliato rifiuta); commit scrive anchor; anchor unwrap con passphrase giusta apre, sbagliata integrity-fails |
+| live proof end-user | `workspace/scripts/fle-m2-kms-live.test.mjs` | boot reale dev stack: auto-genesis osservabile; wrap/unwrap rifiutati pre-anchor; cerimonia completata via API HTTP; wrap/unwrap rispondono; restart totale → mesh recovery root intatta |
+
+**Fuori scope M2 esplicito** (mai strisciare dentro): wake/scale-to-zero machinery (lane tiering); rotation sweep (M9); ceremony FE dialog (M8); write-path FLE adoption (M3); custody unification migration waves (M10); email delivery reale end-to-end (trasporto canonico, la state machine non dipende da consegna).
