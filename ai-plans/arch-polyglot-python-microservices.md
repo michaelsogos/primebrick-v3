@@ -2265,3 +2265,18 @@ Slice completa end-to-end in una sessione nel formato grande: TIC → design →
 - Router+server reali; route `streaming:"sse"` il cui handler esegue lo scenario dichiarato dall'input (sequenza di send/comment/setHeader/close). La probe legge la risposta raw: status, header selezionati, body byte-exact.
 - ~7 casi: wire format eventi (id/event/data), comment format, data con bigint extjson, lazy header custom prima del primo send, close no-op semantics, header set esatto, niente envelope dopo handler.
 - Python port: `sse_writer.py` + integrazione router streaming + estensione write streaming del server python se necessaria.
+### §13.29.1 — W14 execution ledger: route-sse-stream completata `+`/`+` in un turno (formato grande)
+
+**W14a** (fabric merge `18aaa24`): fixture/extractor/testee TS — route `streaming:"sse"` reale su router+server reali, script di azioni dichiarato dallo scenario (send/comment/set-header/close), bigint via tagged-descriptor materialized nel fixture. Oracle TS 7/7 al primo run. Cella py blank onesta.
+
+**W14b** (sdk-py merge `4f4e753`): RED python prima (6/3), poi implementazione:
+- `sse_writer.py` — `SSE_HEADERS` esatti, framing `id:`/`event:`/`data:` blank-line, comment `: text`, send-after-close no-op, close idempotente, data ext-json (bigint bare number, contratto golden)
+- Router: lazy writer identico al reference — writeHead al primo send/close; ctx["sse"] solo per route streaming
+- **Root fix server (drift reale)**: il server emetteva `connection: close` incondizionato — con il header `Connection: keep-alive` SSE produceva il duplicato wire-corrompendo `keep-alive, close`. Fix: l'handler che dichiara il proprio Connection header possiede la semantica di connessione — niente header duplicato, keep-alive onorato. Lezione: il wire contract degli header è surface contrattuale anche dove il server credeva di poter imporre la propria semantica
+- HttpResponse estesa con write/ended (append-semantics sicura: body sempre vuoto prima di end nei path esistenti)
+
+Due drift trovati e corretti in sessione, mai nascosti: (1) `ext_json_dumps` è un alias — l'export reale è `dumps` (import error = 500 sulle route); (2) il connection-close drift sopra. Oracle Python 7/7 dopo i fix.
+
+Verifiche: end-user spec 9/9, full suite **318/318**, extraction byte-identical, matrix 20 superfici `/ | route-sse-stream | + | + |`, pinning py-measured aggiornati in 3 punti (compliance-matrix + m3-exit-gate), DX+governance green. Entrambi i branch chiusi via gitflow, verificati su origin/develop, audit pulito.
+
+Fatti per il prossimo TIC: restano **traffic** (rate-limit chain, auth-public-only enforcement — le altre classi sono deferred nel reference) e poi **entity-router** (il capstone). Traffic è grande (343 linee modulo + chain integration + ip-key derivation + reward semantics): turno dedicato.
