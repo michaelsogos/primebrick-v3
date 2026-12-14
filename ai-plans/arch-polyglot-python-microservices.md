@@ -2694,6 +2694,53 @@ Superficie **`microservice-boot-orchestration`**, 6 casi:
 
 Cattura golden: trace array ordinato, payload register/unregister/heartbeat come visti dal BE responder, probe HTTP {status,content-type,body semantico}, flag onReady, exit code, errori exact. Volatili maskati posizionalmente: porte effimere, timestamp, iv/key material. Determinismo via fixture broker isolato 4229 — MAI dev broker.
 
+## 13.37 — W19 python enforcement chain: decisioni ratificate + RED
+
+### Contesto
+
+Direttiva utente 2026-12-15: il codice Python deve avere **tutti i check standard enforcement-over-verification come TS** — "ce ne sono parecchi in chain". La slice precede il brick pilota P1: il brick nasce enforced, mai retrofit.
+
+### TIC — doc receipts
+
+| doc:line | fatto vincolante |
+|---|---|
+| `sdk-py/docs/ai/enforcement-over-verification.md` (integrale) | dottrina: il default è enforcement a construction/lint time; test sono second net — "a skippable check is not enforcement" |
+| `primebrick-v3-sdk/tools/check-standards.ts` (2364 righe) | tool grep-rules: profili per repo, config `.devin/check-standards.json`, exemption `// standards-exempt: <id> — <reason>`, ledger known-violations |
+| `primebrick-v3-sdk/package.json:45-49` | chain TS: `test = check:standards && vitest` — il gate gira PRIMA dei test; prebuild idem |
+| `primebrick-dal-v3/package.json:53` | tool CONDIVISO cross-repo: dal invoca `bun ../primebrick-v3-sdk/tools/check-standards.ts src --profile=lib` — un solo tool per ecosistema linguistico |
+| `sdk-py/specs/check_governance.py` | stato Python reale: solo gate strutturale (docs/LF/markers) — ZERO enforcement a livello codice |
+| inventario regole TS (check-standards.ts:256-418) | classi: (1) wire doctrine ext-json/error-detail/no-fnf-publish/event-bus-ownership; (2) dal-access pg-import/pg-pool/raw-query/dal-construct/dal-member-*/findall-exposure/upsert; (3) meta column-flags; (4) no-console; (5) layering layer-repo-import; (6) FE-only (fuori scope python) |
+
+### Decisioni ratificate dall'utente (2026-12-15)
+
+1. **Pezzo A — mirror dottrinale**: `check_standards.py` riscritto per Python con le regole Primebrick adattate — il cuore della chain
+2. **Pezzo B — mypy typecheck**: verifica statica dei type hints (analogo di `tsc --noEmit`), pinned esatto
+3. **Placement**: `primebrick-v3-sdk-py/tools/check_standards.py` CONDIVISO da core-py/dal-py/sdk-py/brick — mirror esatto dell'arrangement TS. NO fabric-spec (resta puro contratto comportamentale: misura il COSA language-neutral; l'enforcement sintattico è per-linguaggio per necessità). NO repo dedicato.
+4. Pezzo C (ruff) NON ratificato — escluso per ora
+
+### Domanda utente + risposta ledgered
+
+"non dovrebbe essere gestito nella spec contratto multi-language?" — Risposta: fabric-spec misura il COMPORTAMENTO (language-neutral); l'enforcement controlla la SINTASSI di come il codice è scritto, che è intrinsecamente per-linguaggio (`json.dumps` vs `JSON.stringify` vs `JsonSerializer.Serialize`). Le REGOLE come concetti dottrinali restano nei divergence chapters fabric-spec; lo strumento vive nell'ecosistema del linguaggio — la stessa separazione che il TS già pratica.
+
+### RED — end-user contract (definitiva, prima dell'implementazione)
+
+End-user: l'agente/sviluppatore che scrive codice Python in un repo dell'ecosistema. La slice è GREEN quando TUTTI questi risultati sono osservati in sessione:
+
+1. **violazione wire colta**: un file python con `json.dumps(`/`json.loads(` raw fuori dal modulo codec → `python tools/check_standards.py src` esce 1 e stampa la violazione con rule id `ext-json`, file, riga, hint exact — su repo reale (prova positiva) e su fixture violato (prova negativa)
+2. **esenzione funzionante**: la stessa violazione marcata `# standards-exempt: ext-json — <reason>` NON viene segnalata; esenzione senza reason viene segnalata come violation di forma
+3. **config-gating**: `.devin/check-standards.json` nel repo attiva/disattiva regole e dichiara allowPaths — verificato su un caso reale
+4. **regole v1 implementate** (classi dottrinali adattate a python): `ext-json` (json.dumps/loads/raw .json() wire), `pg-driver` (import psycopg fuori da dal-py executor), `raw-query` (.execute( raw SQL fuori dalle seam), `dal-gateway` (costruzione/import del gateway fuori dall'allowlist), `no-print` (print() in library code — diagnostica via logger), `event-bus-ownership` (subscribe a subjects events.* fuori dal contesto job-handler), `ephemeral-publish` (publish fire-and-forget lossy), `error-detail-serialize` (serializzare nel detail human-text)
+5. **chain integrata**: il gate gira PRIMA dei test — comando documentato nel repo (`test` = standards && unittest, mirror esatto di `package.json:45` TS); AGENTS.md dei repo python aggiornato col comando
+6. **mypy attivo**: mypy pinned esatto installato nel venv, config baseline pragmatica nel repo, gira verde su sdk-py — eventuali violation baseline ledgered come known-violations, mai silent
+7. **adozione core-py + dal-py**: lo stesso tool invocato cross-repo gira verde su entrambi (mirror di come dal-TS invoca il tool sdk)
+8. **prova del 9**: introduco una violazione reale in un file python, il gate la blocca con output exact; la rimuovo, il gate torna verde — osservato come lo vede l'agente nel terminale
+
+**Vincoli**: zero dependenze runtime per il tool (stdlib-only come check_governance.py); mypy è dev-dependency pinned; regole FE-only fuori scope; il tool non riscrive mai codice (read-only enforcement).
+
+### Stato avanzamento
+
+TIC completato, decisioni ratificate, RED scritta. Implementazione non iniziata — prossima sessione a budget fresco: tool + regole v1 + adozione 3 repo + mypy baseline + prova del 9. Poi si riprende pilota P1 (il brick eredita la chain dal primo commit).
+
 ## 13.36 — Pilota WP3: TIC + decomposizione + RED slice P1
 
 ### TIC empirico (2026-12-15, post-W18d)
