@@ -2737,9 +2737,26 @@ End-user: l'agente/sviluppatore che scrive codice Python in un repo dell'ecosist
 
 **Vincoli**: zero dependenze runtime per il tool (stdlib-only come check_governance.py); mypy è dev-dependency pinned; regole FE-only fuori scope; il tool non riscrive mai codice (read-only enforcement).
 
-### Stato avanzamento
+### Stato avanzamento — CHIUSA (2026-12-15), GREEN eseguita in sessione
 
-TIC completato, decisioni ratificate, RED scritta. Implementazione non iniziata — prossima sessione a budget fresco: tool + regole v1 + adozione 3 repo + mypy baseline + prova del 9. Poi si riprende pilota P1 (il brick eredita la chain dal primo commit).
+Implementazione completata e mergiata. Evidenza contro RED:
+
+1. ✅ violazione wire colta exact — prova negativa su fixture: `ext-json` con file/riga/hint exact; exit 1
+2. ✅ esenzione rispettata + formless colta come `exempt-form` — prova bidirezionale
+3. ✅ config-gating verificato (allowPaths + enabled) e adottato realmente in dal-py (`.devin/check-standards.json` scope pg-driver sui due moduli driver)
+4. ✅ 8 regole v1 implementate nel tool (`tools/check_standards.py` sdk-py, stdlib-zero-deps): ext-json, pg-driver, raw-query, dal-gateway, no-print, event-bus-ownership, ephemeral-publish, error-detail-serialize — syntax di esenzione mirror TS, scan header docstring-aware
+5. ✅ chain integrata: `tools/check_chain.py` esegue standards → types → unittest con stop al primo gate RED — mirror di `test = check:standards && vitest`. **Documentazione del comando in AGENTS.md proposta all'utente in report — le regole governance vietano edit AGENTS.md senza approvazione**
+6. ✅ mypy 1.18.1 pinned in `[project.optional-dependencies] dev`; `tools/check_types.py` con baseline shrinking-only `type-baseline.json` — **21 errori pre-esistenti ledgered come debito visibile** (never silent); il gate fallisce solo su errori NUOVI o entry che non riproducono più. Prova negativa: errore piantato → RED exact; revert → GREEN
+7. ✅ adozione cross-repo: core-py GREEN nativo (3 file, zero violation); dal-py GREEN (12 file) dopo triage onesto — pg jsonb column codec esentato con la distinzione dottrinale precisa (database wire ≠ application wire ext-json), MANIFEST canonicalization, seam driver-layer file-exempted
+8. ✅ prova del 9: violazioni reali piantate in file python colte da entrambi i gate con output exact nel terminale; rimozione → GREEN — osservato come lo vede l'agente
+
+**Adozione sdk-py**: 16 violation iniziali risolte onestamente — boot-seam/lifecycle-ephemeral esentati con ragioni contrattuali; stderr diagnostics file-exempted con **debito esplicito ledgered: logger port non implementato in sdk-py** (superficie logging non misurata — candidata slice futura). unittest OK + boot-orchestration oracle 5/5 verdi post-edit, GOVERNANCE GREEN entrambi i repo.
+
+**Merge**: sdk-py develop + dal-py develop — entrambi `feature/python-standards-chain` chiusi via gitflow, audit pulito.
+
+**Debito ledgered per slice future**: (a) 21 errori mypy baseline in sdk-py da ridurre; (b) logger port python mancante — la causa radice degli exemption no-print; (c) cascata mypy su dal-py/core-py; (d) brick pilota P1 eredita la chain dal primo commit — il suo check-chain deve essere verde per costruzione.
+
+Prossima seam: **pilota P1 skeleton citizenship** secondo blueprint §13.36 — il brick nasce enforced.
 
 ## 13.36 — Pilota WP3: TIC + decomposizione + RED slice P1
 
