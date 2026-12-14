@@ -12,10 +12,10 @@ Every turn, in this order, NO EXCEPTIONS:
 7. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
-# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-13)
+# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI §13.33 POI QUESTO (aggiornato 2026-12-15)
 
 ## Stato del programma in una riga
-**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: W6a+W6b+W6c+W7 CHIUSE — config-resolution è la 13ª superficie misurata `+`/`+` (191 casi canonici totali). Prossima seam WP3: route factory/http serving boot-level.**
+**WP2 (primebrick-dal-py) COMPLETO — 11 superfici misurate in entrambi i linguaggi. WP3 in corso: 23 superfici misurate `+`/`+` (344/344 spec, 7104 expects). Prossima seam: W16c export-engine — TIC su `sdk/src/export/index.ts`, poi decisione utente xlsx.**
 
 ## Stato operativo esatto post-W7 (riprendi da qui)
 1. **W7 CHIUSA** — config-resolution è la 13ª superficie conformance: ConfigLoader (cache load-once, fail-closed vocabulary, invalidate), `config.get` governed correlation contro il responder REALE `subscribeSharedConfig` (503 no-responder e timeout-silent degradano entrambi a `{}` senza mai lanciare), broadcast `config.changed` unqueued sealed. Port python `config_loader.py` + `shared_config.py` misurati.
@@ -44,6 +44,19 @@ WP3 continua la decomposizione per seam (candidate rimaste: superficie config re
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:35-61 | doc deep-dive obbligatorio prima di TIC/TOC; docs first, code second | W16c inizia solo dopo pass documentale sdk/fabric-spec/sdk-py; il source export è prova, mai contratto autonomo |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:102-125 | TIC empirico completo; niente discovery deferita al TOC | `export/index.ts`, helpers/types/README e complessità xlsx vanno misurati ora e ledgerati prima della RED |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:142-152 | audit gitflow obbligatorio prima di branch/merge; commit pushati | audit eseguito GREEN su fabric-spec, sdk-py, workspace prima di qualunque branch/edit implementativo |
+| primebrick-v3-fabric-spec/docs/ai/commit-verification.md:8-27 | ogni modifica committa; prima controlli + runtime; piano aggiornato prima del commit | nessun commit fabric/sdk-py senza harness/spec reali; ledger piano aggiornato nello stesso turno |
+| primebrick-v3-fabric-spec/docs/ai/enforcement-over-verification.md:7-24 | enforcement a costruzione/lint, test come seconda rete | la superficie export deve essere misurata via harness/registry/manifest, non solo da una spec manually-written skippabile |
+| primebrick-v3-fabric-spec/README.md:55-63 | extraction importa il reference TS dai sibling checkout; golden mai hand-edit | W16c aggiunge vettori solo per extraction reale da `primebrick-v3-sdk`, mai golden scritti a mano |
+| primebrick-v3-sdk/docs/dev-guide/entity-router.mdx:73-85 | export meta-derived, columns da meta, labels dictResolver, stream service, template convention; construction fail senza meta | questi sono i vincoli documentali della seam; la riga 75 nomina anche pdf mentre il piano pinna csv/xlsx/html — doc drift da ledgerare, scope W16c resta il comportamento estratto dal reference |
+| primebrick-v3-sdk/src/export/README.md:7-12,211-224 | export library streaming, template-based, locale/timezone-aware, multi-format; RAM costante; template xlsx valido + almeno un loop placeholder | il TIC deve misurare se lo streaming/template contract è portabile in python stdlib e quali formati sono davvero implementati |
+| primebrick-v3-fabric-spec/harness/testee-protocol.md:1-7,11-15 | testee thin adapter: esegue e riporta; judgment solo runner; JSON-lines batch | il testee python export deve riportare output/errori raw, mai decidere/maskare/normalizzare |
+| primebrick-v3-fabric-spec/registry/divergence/timestamp-and-timezone.md:21-28,43-53 | python datetime naive/aware e millis/Z sono trappole contrattuali; TZ input non rumore | date/datetime export richiedono formatting consapevole e pinned, non default di piattaforma |
+| primebrick-v3-fabric-spec/registry/divergence/decimal-and-scale.md:21-31,52-60 | Decimal scale-preserving; mai float/normalize; convenzione dichiarata | number/currency/percentage export non passano per float se il contratto richiede scale/precision |
+| primebrick-v3-sdk-py/docs/ai/package-versioning.md:46-50 | nuove dipendenze solo pinned e preferibilmente pubblicate da 7+ giorni | la scelta xlsx stdlib-vs-dipendenza non può essere decisa dall'agente: va ratificata dall'utente dopo il TIC |
+| primebrick-v3-sdk-py/docs/ai/data-model-conventions.md:11-15,28-37 | snake_case end-to-end; niente fake defaults/config fallback | API e payload python export restano snake_case e onesti sull'assenza di valori |
 | primebrick-v3-fabric-spec/docs/ai/workflow.md:57-82 | docs first/code second; dubbi docs→user, mai guess | W6c è derivata dal contratto lifecycle già ratificato; nessuna nuova macro-decisione inventata |
 | primebrick-v3-fabric-spec/docs/ai/workflow.md:139-166 | TIC empirico completo; TOC trascrizione; persistent spec + end-user proof | il fixture TS e il publisher BE reale sono stati verificati prima del design |
 | primebrick-v3-sdk-py/docs/ai/code-guardrails.md:5-13 | max 2 retry, scope locking, atomic changes | W6c limitata al watcher gateway-online e alla sua misura |
@@ -95,7 +108,7 @@ WP3 continua la decomposizione per seam (candidate rimaste: superficie config re
 | 2026-12-13 | W6c gateway-online re-register + golden + matrix + suites | ✅ GREEN | beacon `service.gateway_online` sealed ora misurato: oracle TS 7/7 e python 7/7; end-user spec 7/7; DX sdk-py 13/13 + governance green; full fabric suite 246/246; extraction byte-identical; matrix 12 superfici/182 casi `+`/`+`; file verificati su origin/develop sdk `adb9f4a`, fabric `2a9e481` | lifecycle seam completo — prossima seam WP3 da decidere, §13.21 |
 | 2026-12-13 | W7 config-resolution oracle+port+matrix+suites | ✅ GREEN | 13ª superficie: loader/shared-config/config-changed misurati; oracle TS 9/9 e python 9/9; end-user spec 9/9; DX sdk-py 20/20 + governance green; full fabric suite 255/255; extraction byte-identical; matrix 13 superfici/191 casi `+`/`+`; file verificati su origin/develop sdk `74e7c30`, fabric `91012d7` | config seam chiuso — prossima: route factory/http boot-level, §13.22 |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: W6a+W6b+W6c+W7 chiuse (config-resolution 13ª superficie `+`/`+`, 191 casi) — prossima seam: route factory/http boot-level — Plan date: 2026-12-13
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 23 superfici `+`/`+` (344/344 spec, 7104 expects) — prossima seam: W16c export-engine — Plan date: 2026-12-15
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -110,7 +123,7 @@ WP3 continua la decomposizione per seam (candidate rimaste: superficie config re
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-13 | W6a oracle TS ✅ — W6b python service_registrar ✅ — W6c gateway-online ✅ — W7 config-resolution ✅ (13ª superficie `+`/`+`, 191 casi, ledger §13.22); prossima: route factory/http boot-level |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 23 superfici `+`/`+` misurate (ledger §13.33; entity-crud-core 14 casi + entity-extended-ops 21 casi chiuse in W16a/W16b); prossima: W16c export-engine, poi boot composition e pilota WP3 |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
@@ -2432,3 +2445,26 @@ Fatti già pinned da entity-export.ts (doc:line verificati):
 - L'utente chiede **turni macro** ma ha esplicitamente avvertito: velocità sospetta = verifica workflow. Mai chiudere su rosso, mai masking, mai assert editoriali non verificati contro il golden (incidente regex `\|`/`+` non escapati in W16b — la spec va scritta col pattern row-split della spec crud-core, non regex).
 - Le spec end-user vanno estese col blocco python RED **prima** dell'implementazione python — sequenza rispettata in TUTTE le slice W11-W16b, mai violarla.
 - Workspace ledger su branch `feature/nav-virtual-groups-red-specs` — stage SOLO il file piano, l'utente edita altri piani in parallelo.
+
+## §13.34 — W16c TIC export-engine: renderer misurato, decisione xlsx aperta (2026-12-15)
+
+### TIC receipts export-engine (doc:line / artifact evidence)
+
+- `primebrick-v3-sdk/src/export/types.ts:5` — closed union reale `ExportFileType = 'xlsx' | 'csv' | 'html'`; **pdf non esiste nel tipo**. `entity-router.ts:733-755` conferma la route `GET <base>/export` e la validation esatta `csv|xlsx|html` (`entity-router.ts:742-744`). Doc drift ledgerato: `docs/dev-guide/entity-router.mdx:75` nomina anche pdf — la conformance W16c segue il reference behavior estratto, non quella riga stale.
+- `primebrick-v3-sdk/package.json:73-74` — il renderer TS dipende da `exceljs@4.4.0` + `handlebars@4.7.10`; non è un renderer nativo piccolo.
+- `primebrick-v3-sdk/src/export/index.ts:465-470` — entrypoint unico `exportDataWithTemplateToStream(templatePath, outputStream, fileType, config)`; html dispatch separato (:481-489), xlsx branch (:561-777), csv branch (:779-865).
+- Traduzioni: `loadTranslations` legge solo bundle `en-GB`/`it-IT` e warn+empty dict se locale sconosciuta (`index.ts:54-66`); user translations vincono per spread (:481-483). Placeholder custom `{#field}`/`{?key}` convertiti in Handlebars solo per html (:38-47).
+- CSV: template di input è **sempre xlsx** anche per csv (`index.ts:779-785`); scanning sharedStrings/celle cerca `{#field}` e `{?key}` (:791-822); static rows prima della data row + data rows serializzate RFC4180-like con quote solo se contengono `"`, `,`, `\n`, `\r` (:95-110,824-865). Conseguenza decisiva: **csv-first non elimina il problema xlsx-read**.
+- HTML: usa template html + Handlebars (`index.ts:364-372`); accumula TUTTI i record in `dataRecords` prima del render (:373-442) — non streaming nonostante il README generale; context `{data, ...translations}` (:444-451). Il template reale `customer_export_template.html` usa `{{#each data}}` e placeholder custom nelle celle (`primebrick-us-v3/crm/templates/customer_export_template.html:80-86`).
+- XLSX: legge il workbook completo per preservare styles (`index.ts:561-565`), rinomina sheet con entity plural sanitizzato (:571-575), estrae+rimuove la table esistente (:577-603), sostituisce placeholder nelle celle (:605-636), scrive primo record nella template row e i successivi con `addRow` (:699-710), copia style row per deep-clone ext-json (:712-721), ricrea la table con ref calcolato e fake rows (:727-765), infine **materializza tutto il workbook in buffer** prima dello stream (:774-777). Quindi anche xlsx NON è streaming nel path HTTP reale.
+- Number formats dinamici per metadata esistono solo nel file-based `exportDataWithTemplate` (`index.ts:294-326`); nel path HTTP xlsx la formattazione arriva dal template/style copiato, mentre date/datetime vengono convertite prima (:679-690). `applyTimezone` usa `Intl` en-US e re-parse `new Date(formatted)` (`helpers.ts:93-112`) — semantica wall-clock da catturare, non “migliorare”.
+- Template xlsx reale misurato empiricamente con zipfile su `primebrick-us-v3/crm/templates/customer_export_template.xlsx`: 20 entries; `xl/sharedStrings.xml` presente; un worksheet; `xl/tables/table1.xml`; dimensione `A1:C2`; shared strings = 3 header `{?col_*}` + 3 loop `{#uuid/code/display_name}`; table con `TableStyleMedium11`, ref iniziale `A1:C3`, `headerRowCount="0"`. Anche il template più semplice richiede quindi sharedStrings + worksheet + rels + table + styles + content-types.
+- XLSX byte-raw non è golden-stable per costruzione: ExcelJS popola `created/modified` con `new Date()` se assenti (`exceljs/lib/xlsx/xlsx.js:597-600`), ma soprattutto JSZip assegna `new Date()` a ogni zip entry senza date esplicita (`jszip/lib/object.js:32-34`) e ExcelJS scrive file zip senza passare date (`exceljs/lib/utils/zip-stream.js:25-39`). Il golden export xlsx deve quindi essere una **proiezione semantica canonica** (zip entries/XML/celle/table normalizzate) o normalizzare esplicitamente metadata volatili — raw base64 byte-exact sarebbe volatile e violerebbe `spec/golden-format.md:42-46`.
+
+### Misura architetturale pre-decisione
+
+- **stdlib puro** (`zipfile` + XML): fattibile meccanicamente, ma non è “poco codice”: serve parser/scrittore OPC xlsx — content-types, workbook/rels, sharedStrings, worksheet rows/cells/types, styles/numFmt, table parts, relationships — più la semantica ExcelJS di sostituzione righe/table. Rischio drift alto proprio dove la conformance pretende comportamento osservabile.
+- **csv/html-first**: html è indipendente; csv però richiede comunque parsing xlsx-read del template. Lo scoping riduce solo la metà writer-xlsx, non il reader.
+- **dipendenza python**: `openpyxl==3.1.5` è stabile da 2024-06-28 (oltre la regola 7+ giorni) e copre read/write xlsx, styles e tables; richiede ratifica perché sdk-py è stdlib-first e la dependency chain va pinning esatto.
+
+**Domanda aperta per l'utente (bloccante prima della RED implementativa)**: scegliere strategia xlsx python: (a) port stdlib puro, (b) scoping html+csv prima e xlsx dopo come slice separata, (c) dipendenza pinned `openpyxl==3.1.5` con adattatore conformance. Nessuna scelta implicita.
