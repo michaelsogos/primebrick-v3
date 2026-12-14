@@ -2694,6 +2694,51 @@ Superficie **`microservice-boot-orchestration`**, 6 casi:
 
 Cattura golden: trace array ordinato, payload register/unregister/heartbeat come visti dal BE responder, probe HTTP {status,content-type,body semantico}, flag onReady, exit code, errori exact. Volatili maskati posizionalmente: porte effimere, timestamp, iv/key material. Determinismo via fixture broker isolato 4229 — MAI dev broker.
 
+## 13.36 — Pilota WP3: TIC + decomposizione + RED slice P1
+
+### TIC empirico (2026-12-15, post-W18d)
+
+**Direzione ratificata** (doc receipt — piano linea 86): revisione 2026-12-09 — **port nativo contract-first**, shell ibrido SUPERSEDED, WP1/WP2-shell droppati. Il brick Python è cittadino nativo: boot proprio, PG diretto via DAL port conforme, NATS proprio, migrations proprie. Le 29 superfici misurate `+/+` SONO i mattoni di questo port — il pilota li assembla in un microservizio reale.
+
+**Clone source** (doc receipts):
+- `primebrick-us-v3/boilerplate/src/index.ts:1-80` — guard anti-boot + `createMicroservice` completo: serviceName, schemas, displayName, icon, partOf `system`, events decl, envSchema, initDal/dalClose/dalPool/dbBanner, dbPatches migrations pre-config
+- `primebrick-us-v3/boilerplate/src/service-routes.ts:28-46` — **una dichiarazione** `makeServiceRoutes({schemas, info, serverUrl, tags, entities, rpc})` deriva router + openapi: impossibile drift per costruzione
+- `primebrick-us-v3/boilerplate/src/modules/test/test-items.service.ts:14-29` — `test_item` è `DomainService` audit-columned **senza** audit-trail table: il trail è opt-in via decoratore — il pilota NON inventa audit rows per test_item (governance receipt già a tabella linea 73)
+- `primebrick-us-v3/boilerplate/src/controllers/http/test-actions-route.ts:20-60` — azioni esempio: `GET /api/v1/actions/test-ping` (probe), `POST /api/v1/actions/test-echo` (echo validato), entrambe `auth:user` + `AUTHENTICATED_USER`
+- `primebrick-us-v3/boilerplate/src/events-declaration.ts` — boilerplate emette nulla; la reaction evento richiesta dal pilota va oltre il boilerplate (P4 scope, TIC dedicato a quella slice)
+
+**Perimetro pilota ratificato** (doc receipt — piano linee 443-450): brick demo Python full-citizenship = clone funzionale boilerplate (entità `test_item` + actions + reaction evento). Prova del 9 sul dev-stack reale: registry FE, pagine CRUD auto-derivate con righe vere, audit behavior identico (inclusa l'ASSENZA di trail per test_item), evento Python → job-handler, RBAC nega senza grant — osservato via browser/HTTP/DB.
+
+### Decomposizione in slice (ognuna governed col wrapper completo)
+
+| slice | scope | prova del 9 end-user |
+|---|---|---|
+| **P1 — skeleton citizenship** | brick python boota sul dev-stack reale: env preflight, vault, migrations schema proprio, registration ack, heartbeat, `/health` + `/api/v1/openapi.json` serviti | `GET` BE `/modules` (o registry endpoint) **mostra il brick python** con health verde — come lo vede la piattaforma, non i log |
+| **P2 — entity CRUD** | `test_item` entity decl + meta + CRUD surface conforme; migrazioni creano la tabella nello schema del brick | pagina FE auto-derivata lista righe vere; create/edit via browser; PG mostra le righe |
+| **P3 — actions + RBAC** | `test-ping`/`test-echo` equivalenti python; permissions enforcement via proxy BE reale | utente senza grant → 403 osservato; con grant → 200 — via browser/HTTP reale |
+| **P4 — events + audit parity** | evento emesso da write python raggiunge un reaction/job handler; audit behavior identico alla fixture TS | evento osservato sul consumer reale; PG/NATS evidence |
+
+### RED — slice P1 skeleton citizenship (definitiva, end-user)
+
+**Decisione aperta bloccante sottoposta all'utente: il nome del brick pilota** (proposta: `pybrick`, schema `pybrick`, porta HTTP 3010 — fuori dal range us 3003-3008). Fino alla ratifica la RED resta col placeholder `<pybrick>`.
+
+La slice P1 è GREEN quando TUTTI questi risultati end-user sono osservati in questa sessione:
+
+1. **boot reale**: il brick python parte con solo `DATABASE_URL` + env minime sul dev-stack reale (NATS dev, PG dev), completa env preflight → vault read → migrations own-schema → config load → registration — nessun errore in nessuno stadio
+2. **registration ack**: `service_registry` su PG dev contiene la riga del brick con `endpoints` che dichiara entities/events/health/ping exact — verificato con query SQL reale, non log
+3. **heartbeat vivo**: due heartbeat consecutivi osservati sul broker/wire o nel registry aggiornato — il brick è alive per la piattaforma
+4. **HTTP surface**: `GET http://localhost:<porta>/health` → 200 body shape contrattuale; `GET /api/v1/openapi.json` → 200 documento OpenAPI 3.x valido derivato dalla stessa dichiarazione
+5. **visibile al BE**: l'endpoint BE che la FE usa per il registry dei moduli **elenca il brick python** con displayName/icon/health — osservato via HTTP reale contro il BE dev in esecuzione
+6. **graceful shutdown**: SIGTERM → cleanup ordinato, exit code contrattuale
+
+**Vincoli di slice**: niente entity domain in P1 (P2), niente actions di dominio (P3) — la surface RPC minima è solo il ping diagnostico se serve a health. Migrations minime: solo lo schema owned + eventuale tabella tecnica minima richiesta dal boot.
+
+**Stack prerequisito**: dev-stack reale in esecuzione (BE 3001, NATS dev, PG dev) — avvio documentato nei repo docs/ai/dev-server.md; se lo stack non è avviabile in sessione, la slice si ferma e si riporta (mai simulare il dev-stack con fixture: la prova del 9 pilota È il dev-stack reale).
+
+### Stato avanzamento
+
+TIC completato, decomposizione scritta, RED P1 scritta. **In attesa della decisione utente sul nome brick** — poi implementazione.
+
 ## 13.34b — W18d CHIUSURA boot-orchestration (createMicroservice)
 
 **Stato: CHIUSA.** 29ª superficie `+/+` — matrix a **347 casi**, entrambe le lingue verdi.
