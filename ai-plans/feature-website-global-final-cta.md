@@ -59,19 +59,28 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-14 01:35 UTC | `pnpm exec playwright test specs/e2e/final-cta-global.e2e.ts` before implementation | ✅ RED as designed | 7/7 failed because `[data-final-cta]` did not exist yet. | Implement the shared shell and wiring. |
 | 2026-12-14 01:37 UTC | git inspection during implementation | ⚠️ external concurrency anomaly recorded | User-authored commit `3ba974e` landed mid-execution and included the new spec plus most implementation files, together with unrelated dev-c/events-proof work. History was not rewritten. | Continue only on the remaining working-tree delta; report the anomaly transparently in the final result. |
 | 2026-12-14 01:42 UTC | `pnpm exec playwright test specs/e2e/final-cta-global.e2e.ts` after implementation | ✅ GREEN | 7/7 passed in 15.1s against the real dev server on `http://localhost:4321`. | Finish inventory/full Vitest/build verification. |
-| 2026-12-14 01:43 UTC | `pnpm test` first run | ⏳ expected legacy-snapshot drift | New Playwright contract is green; Vitest failures are the old EN extraction baselines and the inventory live re-extraction timeout/drift caused by the intentional CTA chrome change. No persona copy regression was indicated by the new E2E spec. | Plan deviation approved by necessity: refresh the EN extraction fixtures to the new approved rendering, add an explicit inventory-test timeout if needed, rerun full Vitest. |
+| 2026-12-14 01:43 UTC | `pnpm test` first run | ⏳ expected legacy-snapshot drift | New Playwright contract is green; Vitest failures are the old EN extraction baselines and the inventory live re-extraction timeout/drift caused by the intentional CTA chrome change. No persona copy regression was indicated by the new E2E spec. | Plan deviation approved by necessity: refresh the EN extraction fixtures to the new approved rendering, rerun full Vitest. |
+| 2026-12-14 01:44 UTC | `node scripts/extract-content-inventory.mjs` + EN fixture recapture | ✅ inventory/baselines regenerated | Inventory extraction printed `INVENTORY_OK`; use-cases hub and six persona EN fixtures were recaptured from live rendering after diff evidence showed only the intentional CTA chrome change. | Run full Vitest again. |
+| 2026-12-14 01:45 UTC | `pnpm test` | ✅ GREEN | 25 passed, 1 skipped test file; 351 passed, 8 skipped tests in 6.62s. | Run build and prova del 9. |
+| 2026-12-14 01:46 UTC | `pnpm run check` and `pnpm exec astro check --tsconfig tsconfig.json` | 🚫 tooling blocked, not a source regression | Both fail inside `@astrojs/language-server`/`@volar/kit` because the repo pins `typescript@7.0.2` (`ts.sys`/`useCaseSensitiveFileNames` undefined). `tsc --noEmit` also reports broad pre-existing demo/script errors and no error in the files touched by this feature. Dependency downgrade is out of this task's approved scope. | Record as an explicit verification limitation; rely on targeted E2E, full Vitest, build, and browser proof. |
+| 2026-12-14 01:47 UTC | `pnpm run build` | ✅ GREEN | Astro/Cloudflare build completed successfully; server built in 5.66s. | Browser/HTTP prova del 9. |
+| 2026-12-14 01:48 UTC | Playwright browser proof on `/it/` and `/it/use-cases/developer/` | ✅ user-visible result confirmed | `/it/`: exactly one CTA, next sibling `FOOTER`, exact title `Hai mai visto un backoffice così? No, sul serio, esiste ?`, existing subclaim present, developer claim absent, CTAs `Inizia su GitHub®` / `Leggi l'architettura` / `Contattaci`. `/it/use-cases/developer/`: exactly one CTA before footer, title `Pronto a rilasciare codice, non cerimonie?`, no CTO claim, overflow `0`; screenshot visually confirmed the shell. | Verify investors-library exclusion with a valid gated cookie. |
+| 2026-12-14 01:55 UTC | valid-cookie probe `/en/investors/library/` | ✅ exclusion enforced after correction | Initial positive boolean prop did not reach Footer in dev SSR. Corrected contract to `hideFinalCta={true}`; valid-cookie probe then showed `cta=0 footer=1`, while `/en/` still showed `cta=1 footer=1`. | Add the exclusion as a persistent E2E assertion and rerun gates. |
+| 2026-12-14 01:56 UTC | `pnpm exec playwright test specs/e2e/final-cta-global.e2e.ts` | ✅ GREEN final | 8/8 passed in 16.1s, including the gated investors-library exclusion. | Final full verification and commit. |
+| 2026-12-14 01:57 UTC | `pnpm test` + `pnpm run build` final | ✅ GREEN | Vitest: 25 passed, 1 skipped file; 351 passed, 8 skipped tests in 6.48s. Build completed successfully; server built in 4.49s. | Selective commit/push. |
+| 2026-12-14 02:00 UTC | selective website commit + push | ✅ pushed | Website commit `7f35b89` (`feat: harden global final CTA exclusion contract`) contains only `specs/e2e/final-cta-global.e2e.ts`, `src/components/astro/Footer.astro`, and `src/pages/[lang]/investors/library.astro`; pushed to `origin/feature/investors-rewrite-sources`. Parallel dirty files (`events-proof`, developer-variant spec, test-results metadata) were not staged. | Close task table and commit this ledger selectively in the workspace. |
 
-## Status: ⚪ TODO — Plan date: 2026-12-14 00:13 UTC / 01:13 CET
+## Status: ✅ DONE — Plan date: 2026-12-14 00:13 UTC / 01:13 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC documentation deep-dive, live baseline probes, route inventory, user copy/CTA decisions | ✅ done | 2026-12-13 23:18 UTC | Evidence in ledger rows above; no source edits made. |
-| 2 | Write the persistent RED end-user Playwright spec `specs/e2e/final-cta-global.e2e.ts` before implementation and run it RED | ⏳ not done | — | First TOC action after re-reading docs. |
-| 3 | Implement the shared final CTA shell, wire it before the footer by construction, preserve page-specific claim copy through explicit overrides, and add the third contact CTA | ⏳ not done | — | Includes optional label support for `GitHubCTAButton`; exact IT title copied verbatim. |
-| 4 | Remove/merge legacy final CTA surfaces so CTAs do not duplicate while preserving each use-case's own claim; regenerate home preview variants through their canonical generator | ⏳ not done | — | Preserve persona/dev-variant bottom-CTA title+body as overrides, persona prev/next navigation, investor access form, thank-you content. |
-| 5 | Regenerate the content inventory and run GREEN validation: new Playwright spec, relevant persistent Vitest specs, `pnpm run check`, `pnpm run build` | ⏳ not done | — | Inventory is mandatory because it is a pure function of rendered public copy (`specs/content-inventory.spec.ts:74-83`). |
-| 6 | Prova del 9 on the real dev server: browser/HTTP verification of the end-user result on representative pages and locales | ⏳ not done | — | Must inspect what the user sees, not only test internals. |
-| 7 | Update this ledger/table, commit with mandated trailer, push immediately | ⏳ not done | — | Final stop-gate. |
+| 2 | Write the persistent RED end-user Playwright spec `specs/e2e/final-cta-global.e2e.ts` before implementation and run it RED | ✅ done | 2026-12-14 01:35 UTC | RED evidence in ledger: 7/7 failed because `[data-final-cta]` did not exist. |
+| 3 | Implement the shared final CTA shell, wire it before the footer by construction, preserve page-specific claim copy through explicit overrides, and add the third contact CTA | ✅ done | 2026-12-14 01:55 UTC | Includes optional label support for `GitHubCTAButton`; exact IT title copied verbatim; final exclusion prop corrected to `hideFinalCta`. |
+| 4 | Remove/merge legacy final CTA surfaces so CTAs do not duplicate while preserving each use-case's own claim; regenerate home preview variants through their canonical generator | ✅ done | 2026-12-14 01:40 UTC | Persona/dev-variant bottom-CTA title+body preserved as overrides; home previews regenerated only through `scripts/generate-preview-variants.mjs`. |
+| 5 | Regenerate the content inventory and run GREEN validation: new Playwright spec, relevant persistent Vitest specs, `pnpm run check`, `pnpm run build` | ✅ done with documented tooling exception | 2026-12-14 01:57 UTC | Inventory regenerated; Playwright 8/8 GREEN; Vitest 351/351 active tests GREEN; build GREEN. `astro check` is blocked by pre-existing TypeScript 7/Volar incompatibility, not by this diff. |
+| 6 | Prova del 9 on the real dev server: browser/HTTP verification of the end-user result on representative pages and locales | ✅ done | 2026-12-14 01:55 UTC | Browser DOM and screenshot proof on `/it/` and `/it/use-cases/developer/`; HTTP probes across home/contact/demo/preview/CTO/developer; valid-cookie library probe proves exclusion. |
+| 7 | Update this ledger/table, commit with mandated trailer, push immediately | ✅ done | 2026-12-14 02:00 UTC | Website commit `7f35b89` pushed; workspace ledger commit recorded in the workspace git log after this row is committed. |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -186,13 +195,14 @@ Update `src/components/astro/Footer.astro`:
 
 - Import `FinalCta`.
 - Add optional props:
-  - `showFinalCta?: boolean` defaulting to `true`;
+  - `hideFinalCta?: boolean` defaulting to `false`;
   - `finalCtaTitle?: string`;
   - `finalCtaText?: string`.
-- Render `<FinalCta currentLang={langCode} title={finalCtaTitle} text={finalCtaText} />` immediately before `<footer>` when enabled.
+- Render `<FinalCta currentLang={langCode} title={finalCtaTitle} text={finalCtaText} />` immediately before `<footer>` unless hidden.
 - This is construction-time enforcement: every page using Footer receives the shell by default, while pages with their own claim pass it explicitly instead of having it overwritten by the generic copy.
+- Implementation correction discovered by the prova del 9: the initially planned positive form `showFinalCta={false}` does not reach the child component in Astro dev SSR as a boolean prop. The inverse positive-exclusion form `hideFinalCta={true}` is the enforceable contract and is covered by the persistent spec.
 
-Update `src/pages/[lang]/investors/library.astro` only to pass `showFinalCta={false}`.
+Update `src/pages/[lang]/investors/library.astro` only to pass `hideFinalCta={true}`.
 
 ### 3. Copy and i18n
 
