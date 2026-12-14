@@ -204,11 +204,27 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     assert.equal(dlIssue.status, 200, `download ticket issuance must succeed, got ${dlIssue.status}: ${dlIssue.text.slice(0, 300)}`);
     const dlTicket = dlIssue.json?.ticket;
     assert.ok(dlTicket, 'download ticket must be returned');
-    const dl = await fetch(`${BE}/svc/storage/api/v1/actions/download_object?ticket=${encodeURIComponent(dlTicket)}`, { signal: AbortSignal.timeout(30000) });
-    assert.equal(dl.status, 200, `download must succeed, got ${dl.status}`);
+    // Ratified semantics (plan :385/:427/:757 — users = "login + ticket", never
+    // ticket instead of login): the byte-leg is exercised WITH the session —
+    // tickets are defense-in-depth over authentication, browser-native flows
+    // (img src, a download) carry cookies same-origin anyway. Anonymous internet
+    // sharing belongs ONLY to the published-assets perimeter (future slice).
+    const dl = await fetch(`${BE}/svc/storage/api/v1/actions/download_object?ticket=${encodeURIComponent(dlTicket)}`, {
+      headers: { cookie: `access_token=${adminToken}` },
+      signal: AbortSignal.timeout(30000),
+    });
+    assert.equal(dl.status, 200, `download with session must succeed, got ${dl.status}`);
     const dlBuf = Buffer.from(await dl.arrayBuffer());
     assert.equal(sha256hex(dlBuf), sha256hex(payload), 'downloaded bytes must be byte-exact the uploaded payload');
     assert.equal(dlBuf.length, payload.length, 'download length must match');
+
+    // G11b — ratified invariant: the anonymous byte-leg MUST be denied even with a
+    // valid ticket (the only internet-anonymous surface is the published-assets
+    // perimeter). A fresh ticket is minted because tickets are single-use.
+    const dlIssue2 = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_download_url', { object_uuid: objUuid });
+    assert.equal(dlIssue2.status, 200, 'second download ticket issuance must succeed');
+    const anonDl = await fetch(`${BE}/svc/storage/api/v1/actions/download_object?ticket=${encodeURIComponent(dlIssue2.json?.ticket)}`, { signal: AbortSignal.timeout(30000) });
+    assert.equal(anonDl.status, 401, `anonymous byte-leg must be denied at the edge even with a valid ticket (got ${anonDl.status}) — published-assets is the only anonymous perimeter`);
 
     // G12 — serving gate fail-closed: pending versions undownloadable by EVERYONE including admins (D1)
     psql(`UPDATE storage.object_versions SET scan_state = 'pending' WHERE object_uuid = '${objUuid}'`);
