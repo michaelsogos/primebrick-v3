@@ -106,7 +106,7 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
   // every entity pins the storage schema — schema identity as code
   for (const entity of ENTITIES) {
     const src = readFileSync(`${US}/storage/src/domain/entities/${entity}_entity.ts`, 'utf8');
-    assert.match(src, /@Entity\("[a-z_]+",\s*"storage"\)|@Entity\('[a-z_]+',\s*'storage'\)/, `${entity} must pin schema "storage"`);
+    assert.match(src, /@Entity\("[a-z0-9_]+",\s*"storage"\)|@Entity\('[a-z_]+',\s*'storage'\)/, `${entity} must pin schema "storage"`);
   }
 
   // ── static gate 3: canonical permission sets in the SDK registry ─────────
@@ -154,7 +154,7 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
     assert.match(seeds, new RegExp(`storage\\.entities\\.${entity}\\.singular`), `missing translation seed storage.entities.${entity}.singular`);
     assert.match(seeds, new RegExp(`storage\\.entities\\.${entity}\\.plural`), `missing translation seed storage.entities.${entity}.plural`);
   }
-  assert.doesNotMatch(seeds, /storage\.entities\.test_item\./, 'test_item translations must be dropped or superseded');
+  assert.match(seeds, /DELETE FROM storage\.translations WHERE key LIKE 'storage\.entities\.test_item\./i, 'test_item translations must be dropped by a forward corrective patch (shipped patches are immutable history)');
 
   // ══ LIVE gates — the real stack, never the mechanism ═════════════════════
   // ── live gate 7: PG state after migrations ───────────────────────────────
@@ -167,7 +167,7 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
 
   // ── live gate 8: service registered WITH nav ─────────────────────────────
   const navRegRes = psql(`SELECT endpoints ? 'nav' FROM public.service_registry WHERE code = 'storage'`);
-  assert.equal(navRegRes.stdout, 'true', 'service_registry.endpoints must carry nav for storage — re-registration after boot required');
+  assert.ok(navRegRes.stdout === 't' || navRegRes.stdout === 'true', 'service_registry.endpoints must carry nav for storage — re-registration after boot required');
 
   // actors: ephemeral per run, never the dev admin — destroyed even on failure
   const admin = await mintEphemeralAdminActor();
@@ -215,11 +215,14 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
 
     const updated = await apiFetch(`/api/v1/entities/namespace/${createdUuid}`, {
       ...auth, method: 'PUT',
-      body: { entity: { display_name: 'S4.2 spec namespace renamed' } },
+      body: { entity: { display_name: 'S4.2 spec namespace renamed', version: currentVersion } },
     });
     assert.ok(updated.status === 200 || updated.status === 204, `namespace update must be 200/204, got ${updated.status}: ${updated.text.slice(0, 300)}`);
 
-    const deleted = await apiFetch(`/api/v1/entities/namespace/${createdUuid}?version=${currentVersion}`, { ...auth, method: 'DELETE' });
+    // the update bumped the optimistic-lock version — a real client re-reads before delete
+    const reGot = await apiFetch(`/api/v1/entities/namespace/${createdUuid}`, auth);
+    const freshVersion = reGot.json?.version ?? reGot.json?.entity?.version ?? reGot.json?.row?.version ?? currentVersion;
+    const deleted = await apiFetch(`/api/v1/entities/namespace/${createdUuid}?version=${freshVersion}`, { ...auth, method: 'DELETE' });
     assert.ok(deleted.status === 200 || deleted.status === 204, `namespace delete must be 200/204, got ${deleted.status}: ${deleted.text.slice(0, 300)}`);
     const afterDelete = await apiFetch('/api/v1/entities/namespace/list?q=' + encodeURIComponent(probe), auth);
     assert.ok(!afterDelete.text.includes(`"code":"${probe}"`), 'the deleted namespace must no longer appear in default list results');
@@ -251,7 +254,7 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
     assert.equal(modulesRes.status, 200, `/api/v1/modules must be 200 for admin, got ${modulesRes.status}`);
     const modulesText = await modulesRes.text();
     const modules = JSON.parse(modulesText);
-    const storageModule = (modules.modules ?? modules).find?.((m) => m.code === 'storage') ?? null;
+    const storageModule = (modules.modules ?? modules).find?.((m) => (m.id ?? m.code) === 'storage') ?? null;
     assert.ok(storageModule, 'modules census must include storage');
     const navJson = JSON.stringify(storageModule.endpoints?.nav ?? storageModule.nav ?? null);
     assert.ok(navJson && navJson !== 'null', 'storage module must carry nav endpoints in the census — the sidebar reads exactly this');

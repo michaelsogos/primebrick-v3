@@ -21,6 +21,9 @@ const ACTOR_NAME = 'e2e_spec_admin';
 const ACTOR_DISPLAY = 'E2E Spec Admin';
 const ACTOR_EMAIL = `${ACTOR_NAME}@e2e.local`;
 const ADMIN_ROLE = 'administrators';
+// Non-admin denial actor role — customer-scoped, zero storage permissions: the
+// RBAC denial proof is real because nothing in its expansion covers storage.*.
+const USER_ROLE = 'test-role';
 
 // ── psql over the dev container (same seam the S4.1 spec already uses) ──────
 function psql(sql) {
@@ -229,6 +232,7 @@ export async function mintEphemeralUserActor() {
       emailVerified: true,
       isForbidden: false,
       signupApplication: 'primebrick-api',
+      roles: [{ name: USER_ROLE }],
     }),
   });
   if (addRes?.status !== 'ok' && addRes?.success !== true) {
@@ -242,6 +246,10 @@ export async function mintEphemeralUserActor() {
   }
   if (!casdoorUser?.id) throw new Error('[test-auth] Casdoor did not return the actor after creation');
 
+  // Link into the role's users list — the JWT roles claim is populated from
+  // role.users; without it the login itself is rejected (user_no_permission).
+  await linkUserToRole(cfg, USER_ROLE, `${cfg.org}/${name}`);
+
   const insert = psql(`INSERT INTO public.user_profiles
     (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
      idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
@@ -249,7 +257,7 @@ export async function mintEphemeralUserActor() {
      auth_method_enforcer_dismissed)
     VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(email)}, ${sqlString(display)},
      ${sqlString(cfg.org)}, ${sqlString(name)}, '#4f46e5', 'TU',
-     false, true, true, ${sqlString(cfg.endpoint)}, '[]', NOW(),
+     false, true, true, ${sqlString(cfg.endpoint)}, '["test-role"]', NOW(),
      NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
      true)`);
   if (insert.code !== 0) {
@@ -298,7 +306,8 @@ export async function destroyEphemeralActor(username) {
   const errors = [];
   try {
     const cfg = await loadIdpConfig();
-    await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`);
+    await unlinkUserFromRole(cfg, ADMIN_ROLE, `${cfg.org}/${username}`).catch(() => {});
+    await unlinkUserFromRole(cfg, USER_ROLE, `${cfg.org}/${username}`).catch(() => {});
     await deleteCasdoorUser(cfg, username);
   } catch (err) {
     errors.push(`casdoor cleanup: ${err.message}`);
