@@ -1286,42 +1286,46 @@ Regola subordinati (user 2026-12-12): se il piano diventa troppo grande, i pezzi
 
 ---
 
-## Part J — SUPER TIC COLD START (sessione vergine: leggi QUESTO per primo, poi il workflow)
+## Part J — COLD START (sessione vergine: leggi QUESTO per primo, poi il workflow)
 
 **OBBLIGO MECCANICO OGNI TURNO**: leggi `primebrick-be-v3/docs/ai/workflow.md` — integralmente, a ogni turno, mai a memoria. È una violazione di protocollo procedere senza. Poi rileggi questa Part J.
 
-### Dove siamo (stato verificato 2026-12-12)
+### Dove siamo (stato verificato 2026-12-15, aggiornato a fine turno M2)
 
-- **SUPER TIC IN CORSO** — riesame architetturale completo ordinato dall'utente dopo il rigetto della direzione M1-Vault. **Un piece per turno**, protocollo per-pezzo: (1) evidence empirica doc:line → (2) ARCH mostrata/spiegata in profondità, MAI solo tabelle → (3) opzioni con costi onesti → (4) **l'utente decide, mai l'agente** → (5) ledger nel piano + commit + push.
-- **Piece 1 (root of trust/key custody): ✅ RATIFICATO** — la forma finale completa è nella sezione "Piece 1 — RATIFIED (final shape)" di Part I. NON riaprirla, non ri-discuterla, non ri-presentare Vault come opzione. Leggila come contratto.
-- **Piece 2 — ✅ RATIFICATO (Fork C)**: chiavi per-record pure + census metadata-derived + destroy atomico tx + clone re-seal. Leggere la sezione Fork C come contratto. Vincolo scoperto e ledgered per piece 5: `@Cached` cacha righe in Redis — plaintext pii mai in cache.
-- **Piece 3 — ✅ RATIFICATO**: la forma finale completa è nella sezione "Piece 3 — RATIFIED (final shape)" di Part I (`@FieldSecured` per colonna, tier=potere-di-query non latency, hot mirror=real table tmpfs dual-write in-tx, ownership-edge decorator su colonna FK, shield affordance meccanica-IANA no-toggle, enforcement searchable/tier derivato). NON riaprirla. Vincoli binding assorbiti: no FK fisiche (lazy ref), `@Ref` mai toccato, icone header mai vicine.
-- **Piece 4 — ✅ RATIFICATO con EMENDA 2026-12-15**: la forma finale completa è nella sezione "Piece 4 — RATIFIED (final shape)" di Part I — innesto prima della costruzione SQL/params mai in `jsValueToPgParam`; uuid v7 identità applicativa totale per entity secured; intercettazione repository-level con key custody port iniettato. **EMENDA user-driven**: tmpfs/`temp_tablespaces` RITIRATO, primitive `seal/open` in dal-pg via `node:crypto` sync (formato `enc:v1` resta in core come pure data). Leggere l'emenda in testa alla sezione piece 4 + piece 6 punti 5/6 come contratto vigente. NON riaprirla.
-- **Piece 5 — ✅ RATIFICATO (read-path)**: repository = ciphertext-shape rows; decrypt trasparente role-independent nella pipeline entity-service dopo il cache boundary; Redis/cache mai plaintext; ext joins auto-injected census-driven in `buildSelectQuery`; hot tier = query-plane only; masking totalmente separato in piece 8. NON riaprirlo.
-- **Piece 6 — ✅ RATIFICATO 2026-12-15 (RAM query index)**: la forma finale completa è nella sezione "Piece 6 — RATIFIED" di Part I — un meccanismo unico per exact/LIKE/sort (array+Map+native ops, brute-force RAM misurata veloce); zero leakage, zero strutture persistenti derivate; warm lazy+boot-critical; nessuna eviction v1 (correctness constraint: indice completo o query mentiscono); coherence via events+version-stamp; decrypt nel processo owner. NON riaprirlo. Input binding per piece 7/8 ledgerati dentro.
-- **Piece 7 — PROSSIMO (wire contract)**: metà già pre-ratificato (type-matrix NO PROP + shield-lock). Restano: formato envelope `enc:v1` wire-visible, self-description `__secured` per consumer non-FE (debito additivo), export/print presentation. Oppure piece 8 (RBAC guard) — input binding già pronti: export-permission + enforcement-in-owner.
+- **SUPER TIC COMPLETATA 13/13** — tutti i pieces + type-matrix ratificati, zero fork aperte. I contratti finali sono nelle sezioni `RATIFIED` di Part I: **mai riaprirli, mai ri-discuterli** — si trascrive, non si inventa. Le sezioni di analisi conservate sotto sono STORIA, non contratto.
+- **TOC IN ESECUZIONE** — autorizzato dall'utente. La decomposizione milestone M1→M11 dependency-ordered è in **Part K** — è la fonte operativa. Ordering corretto: **M2 = KMS microservice, M3 = write-path** (la scrittura sigillata richiede chiavi, le chiavi richiedono KMS).
+- **M1 ✅ COMPLETATA** — formato `enc:v1` in core, seal/open `node:crypto` sync in dal-pg con AAD subject-binding, `@FieldSecured`/`@OwnershipEdge` + enforcement query-flag + `anonymized_at` auto-derivato, derivazione artifact schema-diff F13.1=B (ext `<table>_pii` wide 1-1 + `crypto_keys` per-schema). Tutto GREEN: suite core 354, suite dal 1051/1051, **prova del 9 end-user GREEN sul dev PG reale**. Ledger completo nella sezione `M1 — COMPLETATO` di Part K.
+- **M2 🔶 IN CORSO — library layer fatto, service layer manca**. Spec RED scritte/verificate/committate (6 file). Implementazione GREEN e committata: sdk `mesh-blob-format.ts` + `internal-kms-provider.ts` (20/20), kms `shamir.ts` (8/8), `genesis-engine.ts` (5/5), `ceremony-machine.ts` (9/9). **RESIDUO**: il servizio KMS non è ancora uno scaffold bootabile — mancano package.json/tsconfig/index.ts, adapter Redis/PG, HTTP routes, e la live proof non è mai stata eseguita. Puntatori esatti nella sezione `M2 — PROGRESS ledger` in fondo a Part K.
 - **Italiano**, sempre. L'utente vuole capire — spiegazioni profonde stile "cosa/come/perché", non riassunti.
+
+### Come ripartire (prime azioni, in ordine)
+
+1. Leggi workflow.md + questa Part J + **tutto Part K** (decomposition, M2 scope/receipts/progress — sono in fondo al piano, ~linee 1956+).
+2. Leggi le spec che pin-nano la semantica M2 residua — mai reinventarla:
+   - `primebrick-us-v3/kms/src/__tests__/shamir.test.ts` / `genesis-engine.test.ts` / `ceremony.test.ts` (GREEN, contratto behavior servizio)
+   - `primebrick-v3-sdk/src/kms/__tests__/mesh-blob-format.test.ts` / `internal-kms-provider.test.ts` (GREEN, contratto provider)
+   - `primebrick-workspace/scripts/fle-m2-kms-live.test.mjs` (**la prova end-user mai eseguita** — pin-na la superficie HTTP: `/api/v1/actions/kms-status|kms-ceremony-initiate|kms-ceremony-vl1-ack|kms-ceremony-vl2-confirm|kms-wrap-probe|kms-unwrap-probe` + `kms-fixture-outbox` dev-only dietro `KMS_FIXTURE=1`, porta fixture 3100)
+3. Riporta all'utente lo stato (M1 fatta, M2 al punto service-scaffolding) e procedi col residuo M2 nell'ordine ledgered: scaffolding da boilerplate → adapter → routes → live proof sul dev stack.
+4. Evidence ancora da raccogliere durante lo scaffolding: come i servizi esistenti invocano **emailsender** (la distribuzione share via mail è un consumer), anatomia `createMicroservice` in `primebrick-us-v3/boilerplate/` (BOILERPLATE GUARD da cancellare al clone), adapter Redis in `primebrick-v3-sdk/src/cache/`.
 
 ### Vincoli binding — violarli è catastrofe
 
-1. **MAI eseguire implementazione durante SUPER TIC** — zero codice, zero spec, zero probe nuove: solo analisi+evidence+opzioni. L'esecuzione riparte solo a SUPER TIC completa e con PROCEED esplicito.
-2. **Vault/external-KMS OFF-TABLE come dipendenza v1** — il KMS è NOSTRO integrato (piece 1 ratificato); adapter esterni = lavoro futuro, mai ri-proporli come opzione del presente.
-3. **env FORBIDDEN per key material; passphrase MAI persistita** (mostrata una volta, rotation-as-recovery); niente key material su NATS wire (event+pull only); `MESSAGE_KEY_PART_A` hardcoded = quality debt da pensionare col piece KMS.
-4. **Docker/infrastruttura: mai creare/avviare/modificare senza consenso esplicito nel turno** — la violazione originale che ha scatenato la SUPER TIC. Il container `primebrick-vault-dev` esiste ancora spento/acceso sulla macchina: chiedi all'utente cosa farne, non toccarlo.
-5. **M1 frozen**: `primebrick-v3-sdk/src/crypto/*` esiste committato (`f2a6e32`) ma NON ratificato — envelope/AES-GCM/formato `enc:v1:`/crypto-shredding sono provider-independent e probabilmente sopravvivono; il VaultTransitKmsProvider no. Ogni ri-uso va ratificato piece per piece.
-6. Sessioni parallele attive su altri file — staging SEMPRE path-scoped, mai `git add -A`.
-
-### Come ripartire (prime 3 azioni)
-
-1. Leggi workflow.md + questa Part J + i contratti ratificati piece 1/2/3/4 di Part I.
-2. Riporta all'utente: stato SUPER TIC (piece 1/2/3/4 ratificati, piece 5 in analisi) e il prossimo evidence target; chiedi conferma prima di continuare l'evidence pass.
-3. Piece 5 = analisi read-path: evidence empirica su come find/findAll/entity-meta compongono projection/join/hydration oggi + il caso `@Cached`/Redis-AOF; poi opzioni con costi onesti. Zero implementazione durante SUPER TIC.
+1. **MAI key material su NATS wire** — eventi come pull-trigger soltanto (piece 1). Passphrase MAI persistita in chiaro da nessuna parte: mostrata una volta, dimenticata per sempre; pending-ceremony vive solo nel volatile Redis mesh (abort-harmless), scrubbed al commit.
+2. **Docker/infrastruttura: mai creare/avviare/modificare senza consenso esplicito nel turno.** Il container `primebrick-vault-dev` può esistere spento/acceso sulla macchina — mai toccarlo, è relitto del prototipo rigettato. Per la live proof: verifica cosa è già avviato (`docker ps`), usa solo quello; se manca qualcosa chiedi all'utente.
+3. **Vault/external-KMS OFF-TABLE** — il KMS è nostro integrato (piece 1 ratificato). Il test `sdk/src/crypto/__tests__/field-crypto.live.test.ts` richiede Vault e **fallisce per design in assenza del container — è lane prototipo pre-SUPER-TIC, pre-esistente, NON un regression**: mai "aggiustarlo", mai trattarlo come segnale di lavoro tuo. Idem i test git-hook tools del sdk: timeout-flaky sotto carico, passano isolati.
+4. **Sessioni parallele attive su altri file** (`ai-definitiva-cerebellum.md`, object-storage, website/fabric lanes) — staging SEMPRE path-scoped, mai `git add -A`. I loro working tree sporchi non sono segnali per questa lane.
+5. **Prototipo M1-frozen `primebrick-v3-sdk/src/crypto/*`**: evidence riusabile piece-per-piece, mai importato come dipendenza.
+6. **Splice sul piano**: mai `indexOf` su marker ambigui — anchor a inizio-linea + validazione line-count/section-count PRIMA del write (lezione del troncamento 2000→700 linee, ledgered). Mai heredoc inline con backtick — script su file via write tool.
 
 ### Regole di comunicazione apprese a caro prezzo
 
 - MAI presentare conclusioni senza aver mostrato il percorso — l'utente valuta CON te.
-- MAI tabelle-checkmark al posto di spiegazioni vive (meccanica passo-passo, scenari d'attacco concreti, una giornata-tipo).
+- MAI tabelle-checkmark al posto di spiegazioni vive quando si discutono decisioni.
 - Anomalia → STOP → report. Domande aperte → utente decide. Zero guessing.
+- Commit cadence: ogni turno che modifica sorgenti FINISCE con commit+push path-scoped, preceduto da typecheck + esecuzione reale del path modificato — un typecheck verde da solo non è MAI "verificato".
+
+</antml :parameter>
+
 
 ## Piece 7/9 — evidence mixin/audit/version-history + user inputs (2026-12-15)
 
