@@ -3001,3 +3001,37 @@ TIC completato, decomposizione scritta, RED P1 scritta. **In attesa della decisi
 **W20a — logger-format conformance: CHIUSA.** 30 superfici `+/+`, 362 casi registry.
 
 Prossima slice: **W20b** — boot wiring: create_microservice python pre-wires identità+logger, boot-stage logs identici al TS, sostituzione stderr prints, rimozione exemptions no-print (chiusura debito alla radice). Poi W20c dev-stack tooling/docs, W20d boilerplate clone-source.
+
+## 13.46 — W20b boot wiring: doc receipts + RED (2026-12-15)
+
+### TIC — doc receipts (doc:line)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:430` | primo log di boot: `logger.info("Starting X microservice...", {tags:["core"]})` — sempre, prima di tutto |
+| `create-microservice.ts:626-630` | identità logger DERIVATA da package.json via detectPackageIdentity — "never override service here or the tag would flip mid-boot"; setLogOptions solo level/format da config telemetry |
+| `create-microservice.ts:494-496` | banner DB: `logModuleStartup` → done+core `PostgreSQL X connected (url-password-stripped)`; failure → warn+core "Database banner probe failed (connection up? /health will report)" |
+| `create-microservice.ts:572` | `Module configuration loaded — N keys found (schema.config_entries)` done+core; failure → error+core non-fatal |
+| `create-microservice.ts:582` | `Auth settings resolved` done+core; failure → error non-fatal |
+| `create-microservice.ts:747-750` | `Global configuration received from BE — N keys found (key1, key2)` done+core |
+| `startup-logger.ts:25-42` | `logModuleStartup` = `logger.done("<Name> <ver> connected (<url>)", {tags:["core"]})`; `logServiceStartup` = `logger.done("Listening on <url>", {tags:["core"]})`; `pgServerBanner` strips password |
+| `sdk-py/src/primebrick_sdk/create_microservice.py` (integrale, 291 righe) | boot python attuale: ZERO log — nessuna riga emessa durante l'orchestrazione |
+| inventario prints (grep sessione) | 12 print stderr in 6 file: http_server×1, rpc_router×3, service_registrar×5, shared_config×1, traffic×1, create_microservice×2 — il debito ledgered W19 |
+| `primebrick-v3-sdk/src/lifecycle/logger.ts` + golden W20a | formato/livelli/colori già contratto misurato — questa slice è WIRING non formato |
+
+### Decisioni derivate (nessuna domanda aperta — tutto deriva dalla dottrina TS)
+
+1. **Identità python**: derivata da `pyproject.toml` (`name`/`version`) walking-up dall'entry file — mirror esatto di detectPackageIdentity, stesso artifact-concetto pythonico. Override esplicito ammesso come opzione di create_microservice, mai flip mid-boot.
+2. **Sostituzione prints**: ogni print stderr diventa la chiamata logger di pari livello del corrispettivo TS — nessuna eccezione, exemptions no-print rimossi tutti.
+3. **Boot-stage logs**: le stesse righe del TS, stessi livelli, stessi tags — il boot log python deve leggersi come quello TS (direttiva utente: "lo voglio vedere quando parte").
+
+### RED — risultati END-USER che la spec finale codificherà
+
+1. boot python reale emette la sequenza: `Starting X microservice...` → `PostgreSQL X connected` → migration/config/auth lines → `Listening on url` — livelli e tags esatti (info/done/warn, `[core]`)
+2. identità `[service#version]` derivata da pyproject.toml del servizio — visibile in ogni riga, mai flippata
+3. zero `print(` residui in src/primebrick_sdk (grep vuoto) — exemptions no-print rimossi, chain GREEN senza di essi
+4. level filtering onesto: con log_level=info i debug non appaiono
+5. boot-orchestration conformance surface resta verde (la fixture osserva il boot — i log non devono rompere il contratto)
+6. prova del 9: boot del servizio python sul dev-stack — output colorato leggibile nel terminale come un servizio TS
+
+**Vincoli**: nessuna modifica al formato (contratto W20a frozen); wiring solo. Divergenze documentate solo se necessarie, mai assunte.
