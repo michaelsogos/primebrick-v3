@@ -46,3 +46,59 @@ python -c estrae blocchi lingua da src/i18n/translations.ts con regex ^  (lang):
 - BD-AND (es/pt uppercase AND): FUORI SCOPE home — la stringa vive nella sezione stack/layers di un altra pagina (use-cases?), non nella home. Ledgered come osservazione per un audit esteso futuro delle altre pagine.
 - METODO affinato: probe meccanici producono rumore (double-space falsi positivi cross-stringa). Prossima sessione: audit frase-per-frase sulle sole sezioni INIETTATE home (thesis/story/vp/aiNative/gdpr/fle) de/es/pt/fr vs oracolo en+it — estrazione chirurgica per section key, non blocco intero. Poi carried sections. Findings OBJECTIVE -> spec RED -> fix; JUDGMENT -> report utente.
 - extraction files in temp rigenerabili col comando nel restart brief.
+
+## TURN — analisi congiunta BD-AND + audit item 2 (user 2026-12-16: "analizziamo queste 2, segui workflow alla lettera")
+### Doc receipts questo turno
+- workflow.md doc deep-dive: receipts prima di agire — questo turno e ANALISI (TIC): zero edit implementativi, findings con evidenza file:section, decisioni all utente
+- oracle: en+it byte-exact user-ratified — mai toccare; de/es/pt/fr si misurano contro
+- scope BD-AND esteso oltre home: census meccanico TUTTE le occorrenze uppercase-connective (AND/OR/NOT) dentro stringhe non-en in tutto translations.ts + use-cases modules
+### Census BD-AND (filled below)
+### Audit item-2 injected-sections findings (filled below)
+
+## ANALISI COMPLETA 2026-12-16 — findings con evidenza (injected sections x4 lette integralmente vs oracolo)
+
+### BD-AND matrix (CORREZIONE scope: parent key = bricks, RENDERIZZATA in home — in scope!)
+| stringa | en | it | de | es | pt | fr |
+|---|---|---|---|---|---|---|
+| 1 tagline (PostgreSQL: your database AND…) | AND | E ✓ | UND ✓ | Y ✓ | E ✓ | ET ✓ |
+| 2 bricks /DATA card (DB server AND…) | AND | AND ✗ | UND ✓ | AND ✗ | AND ✗ | ET ✓ |
+VERDETTO: IT/ES/PT internamente inconsistenti — stessa enfasi, stessa lingua, connectivo nativo in stringa 1 e inglese in stringa 2. DE/FR correttamente nativi in entrambe. IT e ratified-oracle: il fix tocca testo ratificato = DECISIONE UTENTE esplicita richiesta. Proposta: IT E, ES Y, PT E in stringa 2 (come DE/FR gia fanno).
+
+### DE findings
+| # | evidenza | classe | proposta |
+|---|---|---|---|
+| D1 | governtierte/governten — pseudo-parola inesistente (frame KI + aiNative x3); oracolo IT usa NATIVO governata/governate | OBJECTIVE | governed verbatim tech-DE o nativo (decidere variante) |
+| D2 | gdpr-section cites dicono GDPR, fle-section cites dicono DSGVO — stessa lingua, due forme | OBJECTIVE | DSGVO ovunque in DE (cites gdpr section); en/it/es/pt restano GDPR (nativamente corretto per loro) |
+| D3 | reiten auf einem In-Memory-Index — calco letterale di ride; IT oracolo viaggiano | OBJECTIVE-ish | laufen uber / nutzen |
+| D4 | Deine Nutzer (maiuscolo meta frase) vs deine Builder — stessa frase | JUDGMENT | minuscolo uniforme |
+| D5 | heute shipped — loanword+ordine | JUDGMENT | riformulare nativo |
+| D6 | beiden Seiten der Scheibe per glass/vetro | JUDGMENT accettabile | — |
+
+### ES findings
+| # | evidenza | classe | proposta |
+|---|---|---|---|
+| E1 | GDPR ovunque — nativo ES e RGPD | JUDGMENT | uniforme almeno; decidere se RGPD |
+| E2 | accountable/compliant/lookup loanwords — ORACLE-LICENSED (IT li usa) | non-finding | — |
+| E3 | altrimenti pulito: registri consistenti, promuevelo corretto | — | — |
+
+### PT findings
+| # | evidenza | classe | proposta |
+|---|---|---|---|
+| P1 | BR-register uniforme confermato | non-finding | — |
+| P2 | GDPR vs nativo RGPD | JUDGMENT | come ES |
+| P3 | Declare (imperativo) vs Voce declara (indicativo) — variazione accettabile | JUDGMENT minor | — |
+
+### FR findings
+| # | evidenza | classe | proposta |
+|---|---|---|---|
+| F1 | RGPD in fle vs GDPR in gdpr-cites — stessa inconsistenza interna di DE | OBJECTIVE | RGPD ovunque in FR |
+| F2 | Chaque cellule drill — loanword verb non integrato | JUDGMENT | drill down / permette di raggiungere |
+| F3 | se review — pseudo-riflessivo tech-slang | JUDGMENT | se relit / se revise |
+| F4 | home-injected uniforme vous; hub use-cases usa tu — cross-page | JUDGMENT fuori home | nota per audit esteso |
+| F5 | tipografia francese corretta (spazio prima dei due punti) | non-finding | — |
+
+### Decisioni richieste (user)
+1. BD-AND: fix IT/ES/PT stringa-2 a connectivo nativo? (tocca IT ratificato — serve SI esplicito)
+2. DE D1: variante per governtiert — (a) governed verbatim, (b) nativo ristrutturato
+3. DE D2+F1: DSGVO ovunque DE, RGPD ovunque FR — e per ES/PT: RGPD o resta GDPR?
+4. fix OBJECTIVE+OBJECTIVE-ish confermati, JUDGMENT minori D4/D5/F2/F3 inclusi o rimandati al tuo occhio?
