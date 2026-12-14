@@ -15,7 +15,7 @@ Every turn, in this order, NO EXCEPTIONS:
 # 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI PRIMA §13.36 (aggiornato 2026-12-15)
 
 ## Stato del programma in una riga
-**WP2 COMPLETO — WP3 in corso: 24 superfici misurate `+`/`+` (352/352 spec, 7222 expects). W16c export-engine CHIUSA e mergiata su develop. Prossima seam: boot composition / service-routes, poi pilota WP3.**
+**WP2 COMPLETO — WP3 in corso: 25 superfici misurate `+`/`+` (359/359 spec, 7358 expects). W17 service-routes composition CHIUSA e mergiata su develop. Prossima seam: boot composition / service-routes, poi pilota WP3.**
 
 ## Stato operativo esatto post-W16c
 1. **Merge ids verificati su origin/develop**: fabric-spec `c6661e6`, sdk-py `1eff731`; entrambi i branch `feature/entity-export-engine` chiusi via gitflow e cancellati local+remote; working tree puliti.
@@ -91,8 +91,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-13 | W6c gateway-online re-register + golden + matrix + suites | ✅ GREEN | beacon `service.gateway_online` sealed ora misurato: oracle TS 7/7 e python 7/7; end-user spec 7/7; DX sdk-py 13/13 + governance green; full fabric suite 246/246; extraction byte-identical; matrix 12 superfici/182 casi `+`/`+`; file verificati su origin/develop sdk `adb9f4a`, fabric `2a9e481` | lifecycle seam completo — prossima seam WP3 da decidere, §13.21 |
 | 2026-12-13 | W7 config-resolution oracle+port+matrix+suites | ✅ GREEN | 13ª superficie: loader/shared-config/config-changed misurati; oracle TS 9/9 e python 9/9; end-user spec 9/9; DX sdk-py 20/20 + governance green; full fabric suite 255/255; extraction byte-identical; matrix 13 superfici/191 casi `+`/`+`; file verificati su origin/develop sdk `74e7c30`, fabric `91012d7` | config seam chiuso — prossima: route factory/http boot-level, §13.22 |
 | 2026-12-15 | W16c entity-export-engine oracle+port+matrix+suites | ✅ GREEN | 24ª superficie: export csv/html/xlsx misurato end-to-end; oracle TS 5/5 e python 5/5; extraction byte-identical; compliance completa 24 superfici/315 casi `+`/`+`; fabric suite 352/352 (7222 expects); sdk-py 129/129 + governance green; merge verificati su origin/develop fabric `c6661e6`, sdk-py `1eff731` | export seam chiuso — prossima: boot composition/service-routes, §13.36 |
+| 2026-12-15 | W17 service-routes-composition oracle+port+matrix+suites | ✅ GREEN | 25ª superficie: entity/meta/custom-op/RPC/openapi serviti su HTTP reale; oracle TS 6/6 e python 6/6; extraction byte-identical; matrix 25 superfici/321 casi `+`/`+`; fabric suite 359/359 (7358 expects); sdk-py 129/129 + governance green; prova end-user HTTP 200 meta+openapi (9 paths); merge verificati su origin/develop fabric `6a560f1`, sdk-py `13551ea` | service-routes chiuso — prossima: residuo boot/createMicroservice o pilota WP3, §13.38 |
 
-## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 24 superfici `+`/`+` (352/352 spec, 7222 expects) — prossima seam: boot composition/service-routes — Plan date: 2026-12-15
+## Status: 🟠 WIP — WP2 COMPLETO (11 superfici `+`/`+`) — WP3 in corso: 25 superfici `+`/`+` (359/359 spec, 7358 expects) — prossima seam: boot composition residue/createMicroservice o pilota WP3 — Plan date: 2026-12-15
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -107,7 +108,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 9 | ~~TOC WP0~~ — ASSORBITO in WS1 fabric-spec (M1-M3 chiuse 2026-12-11) | ✅ done | 2026-12-12 | §13 — spec v0.1.0 + harness + registry 129 test + matrix + divergence chapters esistono e sono verdi su TS; la prova black-box servizio intero è terreno WP4 pilota |
 | 10 | TOC WP1: primebrick-core-py — ext-json, crypto fabric, envelope, firma HTTP | ⏳ not done | — | §11.4 |
 | 11 | TOC WP2: primebrick-dal-py — write-path, audit, events, migrations engine | ✅ done | 2026-12-15 | COMPLETO — tutti gli strati (a)-(e) conformance-misurati, 11 superfici `+`/`+`, ledger §13.9-§13.15 |
-| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 24 superfici `+`/`+` misurate (ledger §13.33+§13.36; W16c export-engine chiusa e mergiata); prossima: boot composition/service-routes, poi pilota WP3 |
+| 12 | TOC WP3: primebrick-sdk-py — create_microservice, route factory, auth, openapi | ⏳ in progress | 2026-12-15 | 25 superfici `+`/`+` misurate (W16c export-engine + W17 service-routes composition chiuse e mergiate); prossima: residuo boot composition/createMicroservice oppure pilota WP3 |
 | 13 | TOC WP4: base image python + installer story + pilota + prova del 9 end-user | ⏳ not done | — | §11.4 |
 | 14 | TOC WP5: conformance CI matrix TS\|py + dottrina/docs polyglot | ⏳ not done | — | §11.4 — matrix progettata per estensione TS\|py\|cs senza redesign; divergence registry language-parameterized (§12) |
 
@@ -2583,3 +2584,12 @@ Il body di `openapi.json` è catturato come JSON completo realmente servito. La 
 ### Criterio GREEN
 
 oracle TS 6/6, python 6/6, suite fabric-spec e sdk-py verdi, compliance matrix 25 superfici, prova end-user reale HTTP su openapi/meta/custom route.
+
+
+## §13.38 — W17 CLOSED: service-routes-composition `+`/`+`, 25 superfici totali (2026-12-15)
+
+Esito meccanico: fabric-spec merge `6a560f1`, sdk-py merge `13551ea`, branch feature chiusi e cancellati. La superficie misura il risultato end-user su HTTP reale: meta entity con CTA sintetizzata, custom op POST, RPC GET pubblico e `/api/v1/openapi.json` completo. Oracle TS 6/6, python 6/6; extraction byte-identical; matrix 25 superfici/321 casi `+`/`+`; suite fabric 359/359 con 7358 expects; sdk-py 129/129 + governance green.
+
+Port python: `rpc_router.py` esteso con metadata opzionali `entity_op`/`openapi` e `compose_route_handlers`; nuovi `openapi.py` e `service_routes.py`. Scope onesto: consumer-authored composition; builtin provider registry resta integrazione futura perché il provider dal-py non esiste ancora. Prova end-user fuori harness: HTTP loopback python reale, meta 200 con CTA `review`, openapi 200 `3.1.0` con 9 paths e `get_actions_fixture_ping_code` derivato.
+
+Lezione permanente: matrix emission dipende dal registry già rigenerato — ordine obbligato extractor → registry → harness compliance → emit matrix; invertire registry/emit produce righe totali verdi ma `cases: []`, errore di ordine artifact non conformance.
