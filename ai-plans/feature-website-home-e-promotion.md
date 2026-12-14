@@ -5,15 +5,15 @@
 > CONCORRENZA: `feature-website-content-review.md` è editato attivamente dalla sessione
 > dev-c — questo piano vive in file dedicato per non collidere. MAI staggiare file altrui.
 
-## Status: 🔵 IN PROGRESS — TIC complete, awaiting PROCEED
+## Status: ✅ COMPLETE — variante E promossa in produzione ×6, preview ritirate
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC: prova mai-promozione, drift anatomia, inventario merge, fork utente | ✅ done | 2026-12-15 | Evidence below; zero source edits made. |
 | 2 | User fork decision: quale contenuto extra entra in home-E | ✅ done | 2026-12-15 | RISOLTA: dev-c non centra (errore mio averlo proposto); merge è automatico perché il lavoro recente vive nello shell condiviso + translations; banner seed già dentro home-d; claim field-security POSTICIPATO dallutente ("lo vediamo dopo") — fuori da E. |
 | 3 | RED spec end-user per home-E preview + implementazione generatore (orderE) | ✅ done | 2026-12-15 | RED genuino (404, 8 fallimenti) → orderE=orderD nel generatore + rigenerazione zero-drift (home-a/b/c/d byte-identiche, prova determinismo) → GREEN 43/43 spec file, vitest full 360 passed/8 skipped, build green. Prova del 9: screenshot live hero+strike/banner, story frames ×5, final CTA merged titolo esatto+Leggi la Documentazione argento+icone. Commit website `ffc1f56` pushato. Identità narrativa E≡D pinned byte-level (badge normalizzato). |
-| 4 | Browser validation by user of `/preview/home-e/` → ratifica | ⏳ not done | — | Pipeline ratificata: l'utente confronta prima del ×6. |
-| 5 | Promotion wrapper: spec RED byte-exact → copy ×6 translations.ts + index.astro rewrite → GREEN → prova del 9 live → preview cancellate → ledger/commit/push | ⏳ not done | — | The big final wrapper. |
+| 4 | Browser validation by user of `/preview/home-e/` → ratifica | ✅ done | 2026-12-15 | Utente: "perfetta" — variante E validata nel browser. |
+| 5 | Promotion wrapper: spec RED byte-exact → copy ×6 translations.ts + index.astro rewrite → GREEN → prova del 9 live → preview cancellate → ledger/commit/push | ✅ done | 2026-12-15 | COMPLETO. RED genuino 11/14 fail → rewrite (translations ×6 incl. SOC fix governano/osservano, index.astro orderE via extraction-mechanics, de/es/pt/fr agent-translated) → GREEN: home-production 15/15, vitest full 332 passed/8 skipped, playwright storytelling+final-cta 17/17, build green, inventory rigenerata canonica. Prova del 9: screenshot live /it/ thesis+frames e /de/ vp tedesca verificati visualmente. Preview home-a..e cancellate, spec scaffolding rimossa, storytelling retarghetata a produzione (rename), final-cta trimmata (dev-a pin sopravvive). Commit website `c323e56` pushato. File dev-c paralleli MAI staggiati. |
 
 ## User mandate (verbatim, 2026-12-15)
 
@@ -71,3 +71,24 @@
 - Sessione dev-c parallela attiva: MAI staggiare file fuori da questo task; commit sempre path-scoped.
 - `test-results/` transienti mai committati.
 - Le preview dev-a/b/c e home-a/b/c NON si toccano (frozen/reference).
+
+
+## TIC promotion wrapper (2026-12-15 — receipts empirici)
+
+| receipt | consequence |
+|---|---|
+| `translations.ts`: 6 blocchi locale (en:18, it:467, de:916, es:1365, pt:1814, fr:2263), ~450 righe cad. | copy ×6 centralizzato; le 11 sezioni esistenti di orderE sono GIÀ ×6 |
+| COPY_TS generatore: copy iniettato (thesis 2 righe, story 5 frame kicker/title/text, vp 6 card, aiNative 3 card, gdpr 4 card con citazioni) esiste SOLO en+it | bulk del lavoro: scrivere de/es/pt/fr (~38 stringhe × 4 lingue), en+it copiati byte-exact dal generatore |
+| `SchemaToProduction` usato anche da `ThankYouScroll.svelte` | il componente NON orfana quando la home lo droppa — nessuna cancellazione componente |
+| demo routes sono `[lang]` generiche | i link dei frame funzionano ×6 automaticamente |
+| spec che pinnano la home prod attuale: `content-inventory/en.json` (rigenerazione canonica), `preview-home-variants.spec.ts` (test "production unchanged" da invertire/rimuovere), forse fixture persona | la promozione include l'aggiornamento della superficie spec |
+| chiavi t.* delle sezioni droppate restano in translations.ts — possibilmente condivise con altre pagine | decisione: NON pulire (zero rischio), nota nel ledger |
+| preview home-a/b/c/d/e cancellate dopo il rewrite (pipeline ratificata); dev-* sono lane diversa — MAI toccare | spec file preview ripulito nello stesso wrapper |
+
+## Sequenza TOC promozione (dopo PROCEED)
+
+1. Spec RED produzione byte-exact (file persistente nuovo `specs/home-production.spec.ts`): ordine sezioni orderE, copy EN+IT+DE+ES+PT+FR a sonde, drops assenti, final CTA una volta, banner presente.
+2. Rewrite: chiavi nuove ×6 in translations.ts (en+it byte-exact da COPY_TS; de/es/pt/fr traduzioni agente) + index.astro riassemblato in orderE con markup iniettato wired a t.* — le sezioni esistenti restano byte-identiche, solo riordinate.
+3. GREEN spec + inversione pin preview-spec + rigenerazione inventory canonica + full vitest + build.
+4. Prova del 9 live `/it/` e `/de/` visibile all'utente.
+5. Cancellazione preview home-*, cleanup spec, ledger + commit + push.
