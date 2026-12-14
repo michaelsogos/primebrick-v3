@@ -2272,3 +2272,33 @@ Opzione 2: KV prefix reuse. Prefill del megaprompt condiviso una volta per (riga
 **Implementazione committed** (FE `3bb557a9`): spec RED emendata (PREFILL_MODE warm + fixture splitPromptAtBoundary + gate per-record), battery exports, worker riscritto: cache KV condivisa una prefill per (arm×lang), generazione suffix-only, DynamicCache wrapper fresco per generazione su entries immutabili, correzioni cold, invariant tokenize-split verificato runtime per gruppo (fallimento → degradazione cold loud via spec gate), disposal VRAM per gruppo. Encode bug fixato (flat array non Tensor).
 
 **Stato marathon**: batch-3 in misura COLD col harness precedente (spec caricata al lancio, artifacts senza prefill_mode — completa sotto contratto vecchio). Batches 4-10 della chain useranno automaticamente worker+spec warm al prossimo browser reset. ttft comparability cold(1-3)/warm(4-10) rotta per scelta ratificata; quality invariant. VALIDAZIONE END-TO-END BROWSER DEL WARM PATH NON ANCORA ESEGUITA — il primo batch chain (4) è la prova del 9: il log 'shared cache ready' compare subito, fallimenti sarebbero visibili in minuti non ore, artifacts protetti da resume. Se batch-4 fallisce: classificare infra-vs-modello prima di qualsiasi fix.
+
+### batch-3 v4 FALLITO (auto-chain ledger)
+
+exit=1
+Artifact preservati in C:/primebrick-bench/results quality-v4b3-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b3.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-4 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b4-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b4.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-5 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b5-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b5.log. Da classificare: infrastruttura vs evidenza di modello.
+
+
+### batch-4/5 root cause + fix validato browser (2026-12-15 — turno empirico)
+
+**Anomalia**: batch-3/4/5 FALLITI nella notte. Classificazione: batch-4/5 = INFRASTRUTTURA (harness warm path), non evidenza di modello. Batch-3 = da riclassificare (girava cold; failure diverso).
+
+**Root cause batch-4/5 — evidenza verbatim**:
+- errore per-cella: `invalid data location: none for input "past_key_values.0.key"` — prime celle passano, poi tutto muore
+- source transformers.js 4.3.1 `DynamicCache.update()`: `if (oldValue.location === "gpu-buffer") oldValue.dispose()` — il decode loop DISPOSE i tensori GPU rimpiazzati dalla concatenazione. Lo snapshot condiviso (stessi oggetti tensore) viene distrutto alla prima generazione.
+- **browser probe riproduzione esatta** (`C:/primebrick-bench/webgpu-probe/probe.html`, qwen2.5-0.5B WebGPU q4f16): entries `location=gpu-buffer`; GEN1 ok, GEN2 `The tensor is disposed` — meccanismo confermato 1:1.
+- scoperta collaterale: `Tensor.clone()` è CPU-only (fallisce su gpu tensors), upstream PR #1638 (2026-04-13, dentro 4.1.0+) ha il supporto ufficiale multi-turn cache — ma il nostro use-case è sibling-reuse non multi-turn, quindi snapshot manuale resta il design corretto.
+
+**FIX browser-validato**: snapshot KV convertito in tensori CPU puri (`v.ort_tensor.getData()` download + `new Tensor(type, data, dims)`). `update()` non dispone mai tensori cpu (guard `location === 'gpu-buffer'`); ORT li re-uploada internamente per generazione. Probe v4 verdetto: GEN3+GEN4 entrambe OK su cache condivisa, output coerenti identici. Costo: un download per gruppo + upload per-generazione (~7-12s/batch stimato su modelli 4B — trascurabile vs ore di prefill risparmiato). Commit FE `725a58d5`.
+
+**Decisione marathon (utente verbatim: "se batch ci poco più del tempo di farlo ripartire riavvialo col nuovo metodo")**: re-misura integrale 1-10 warm. Artifact cold (610 file batch 1-5) archiviati in `results/cold-archive/` — i ledger batch-1/2 cold restano storia nel piano. Chain riscritta per 1-10 fresh, risultato finale = matrice uniforme warm comparabile su TUTTE le colonne costo.
