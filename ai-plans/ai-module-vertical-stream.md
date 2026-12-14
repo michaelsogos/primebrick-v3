@@ -47,13 +47,17 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-07 17:45 UTC | live HTTP probes | ✅ expected auth boundaries | `GET :3004/health` = 503 because db/nats ok but LLM unavailable; `GET :3004/api/v1/openapi.json` = 401 `AUTH_SIGNATURE_MISSING`; `GET :3001/svc/ai/api/v1/entities/ai_model/meta` without session = 401 `AUTH_TOKEN_MISSING` | authenticated end-user proof belongs to TOC/browser session |
 | 2026-12-07 17:45 UTC | live DB probes | ✅ done | registry `ai` nav contains `/system/ai/ai_models` kind list entity `ai_model` plus `/create`; entities `[sequence, ai_model, ai_cerebellum]`; `ai_models` 181 rows/27 alive/154 deleted, `ai_cerebellum` 57 rows/0 deleted; `ai_models_model_id_dtype_uq` lacks `NULLS NOT DISTINCT`; cerebellum index has it | record drift and user questions |
 | 2026-12-07 17:46 UTC | `pnpm test -- src/__tests__/nav-declaration.test.ts src/__tests__/nav-derivation-enrollment.test.ts` | ✅ green | standards clean, vendor-drift clean, docs check clean, 2 files/8 tests passed | no source changes in TIC |
+| 2026-12-14 00:30 UTC | ecosystem re-orientation (git logs Dec 7→14 across us/sdk/dal) | ✅ done | AI service tree untouched since 2026-12-07 (only licensing artifact commit); dal: schema-3 entity_diff events + keyless pointers; sdk: cerebellum orphan spike + meta sidecar seam; us: storage skeleton born | re-verify AI files + compare against freshest canonical module |
+| 2026-12-14 00:35 UTC | AI files re-read (entities-route, both metas, cerebellum service) | ✅ unchanged | `entities-route.ts` identical to Dec-7 census; both metas still declare `title_key`; cerebellum `beforeCreate` name-uniqueness check still present | census stands verbatim; classify drift |
+| 2026-12-14 00:40 UTC | reference-module comparison (crm/jh/storage) | ✅ done | CRM: granular per-entity bulk permissions + export/duplicate on customer; JH+storage: generic writePerms for bulk ops; storage skeleton (newest) explicitly has NO title_key with doctrinal comment; JH still carries title_key drift (job.meta.ts:82) | defaults extracted, see Part E |
+| 2026-12-14 00:45 UTC | live probes: dev-stack status + ai.log tail + pg_indexes + ai.translations | ✅ done | full stack TRACKED/RUNNING (ai pid 95012, be UNTRACKED but alive); ai booted today 00:27 with current sdk — clean register, no schema-3 breakage; indexes unchanged (ai_models uq still no NULLS NOT DISTINCT); `ai.ai_models.nav` still has zero translation rows | drift classified in Part E; questions refined |
 
 > New vertical stream for “sistemare AI” after CRM/JH. Related prior open plans:
 > `ai-module-rework-future-plan.md`, `feature-ai-models-entity-plan.md` (stale/BE-era),
 > `feature-ai-assistant-model-config-plan.md` (historical), plus AI UX/tooling plans.
 > This plan is the governing vertical-stream plan for architecture alignment before any TOC.
 
-## Status: 🟠 WIP — Plan date: 2026-12-07 17:36 UTC / 18:36 CET
+## Status: 🟠 WIP — TIC re-census done 2026-12-14, awaiting user decisions — Plan date: 2026-12-14 00:50 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -61,7 +65,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | TIC code census: AI entity declarations (`ai_model`, `ai_cerebellum`), route/service declarations, nav declaration, meta declarations, migrations/seeds | ✅ done | 2026-12-07 | findings in Part C |
 | 3 | TIC live census: governed dev-stack status/start for BE/FE/AI; inspect AI canonical log; verify health/OpenAPI/meta/list through real HTTP; verify registry/DB shape where useful | ✅ done | 2026-12-07 | AI running detached on 3004; authenticated end-user probes deferred to TOC because unauthenticated probes correctly 401 |
 | 4 | TIC drift report: documentation-vs-code drift and architecture non-standard points for entity decl + meta decl, with file:line evidence | ✅ done | 2026-12-07 | findings in Part C; no silent fixes |
-| 5 | TIC user decisions: close open architecture questions before any TOC | ⏳ not done | — | decision list in Part D; never guess |
+| 5 | TIC user decisions: close open architecture questions before any TOC | ⏳ not done | — | refined decision list in Part E.4 (supersedes C4); never guess |
+| 5a | TIC re-census 2026-12-14: ecosystem drift since Dec 7, reference-module defaults extraction, drift classification legit/bug/decision | ✅ done | 2026-12-14 | Part E — storage skeleton is the freshest canonical reference |
 | 6 | Define final TOC end-user RED spec after user decisions, in persistent canonical locations | ⏳ not done | — | implementation cannot start before this spec exists and fails for the right reason |
 | 7 | TOC implementation (future PROCEED only) | ⏳ not done | — | zero discovery; transcription of approved design |
 | 8 | TOC GREEN spec execution + prova del 9 end-user on real stack + docs/plan ledger + commits/pushes | ⏳ not done | — | browser/HTTP/DB result as user sees it |
@@ -158,6 +163,70 @@ Per docs, use the dev-stack owner script and inspect canonical logs. Verificatio
 8. Do we migrate AI RPC paths to `/api/v1/actions/*` in this stream, or classify them as legacy/grandfathered for a separate taxonomy plan?
 9. Remove `title_key` from standard metas and repair the nav/page-title label path together, after browser proof of the actual current regression?
 10. Are conversation/feedback/telemetry domain objects meant to become standard entities in the long-term architecture, or remain RPC lifecycles?
+
+---
+
+## Part E — Re-census 2026-12-14 (one week of ecosystem drift absorbed)
+
+### E.1 What changed Dec 7 → 14 and whether it touches this stream
+
+| change | evidence | impact on AI entity migration |
+|---|---|---|
+| schema-3 `entity_diff` events + keyless entity pointers | dal `f2cae62`/sdk `b5c7f97`; crm adapted in `e377494` | NONE — `ai/src/events-declaration.ts` declares only `jobs.result.ai.*`, no keyed entity blocks; service booted clean today 00:27 with current sdk (ai.log tail) |
+| sdk `src/cerebellum/` registry spike (Brain/Skill registries) | sdk `e9d5ef5`/`d85ec2a` | OUT OF SCOPE — orphan pre-vision scaffold per ai-definitiva row 1; belongs to the engine redesign, NOT to the `ai_cerebellum` entity migration. Do not confuse the two. |
+| entity-router meta sidecar seam | sdk `d0339d9` | none — observability/extraction seam |
+| `storage` microservice skeleton born | us `ab293f7` | POSITIVE — freshest canonical reference module; confirms the target defaults (E.2) |
+| licensing / traffic-class hardening / FLE M1 | sdk+dal licensing chain | none |
+
+### E.2 The canonical defaults, extracted from reference modules (CRM/JH done, storage freshest)
+
+1. **No `title_key` in CRUD metas** — `entity-metadata.mdx:76` says CRUD metas MUST NOT declare it; storage `test-item.meta.ts` carries the explicit doctrinal comment ("No `title_key`: titles reuse the canonical `system.entities.page_title.*` templates"). Both AI metas violate this — and so does job-handler (`job.meta.ts:82`), a cross-module residual to REPORT, not fix here.
+2. **Bulk ops declared by default** — CRM/JH/storage all declare `bulkDelete/bulkRestore/bulkUpdate`; JH+storage use generic `writePerms`, CRM uses granular per-entity permissions. AI declares none.
+3. **`uid: "uuid"` explicit** — AI already conforms (both metas).
+4. **`listColumnKeys` derivation + `entityOnlyWriteBody` envelope** — AI already conforms.
+5. **Numeric columns typed `number` (+ optional `uom`)** — `entity-metadata.mdx:121`: all `type:"number"` cells render right-aligned + locale-formatted; typing them `text` loses the contract.
+6. **Audit columns never authored** — auto-derived; AI conforms (no audit columns in list-configs).
+7. **Entities constructed at module scope is fine** — DomainService ctor is I/O-free by doctrine; the AI entities-route comment claiming "constructed lazily" is stale but harmless (comment-only drift).
+
+### E.3 Drift classification — legitimate vs bug vs decision
+
+**LEGITIMATE / ratified (keep; document-only at most):**
+- L1 `nav:false` on `ai_cerebellum` — user-ratified 2026-12-01 (lives in the future custom models page; rename + nav revisit deferred to that slice).
+- L2 `aliveOnly:false` on both unique indexes — documented DAL precedent (tombstones reserve identity; revive-by-recreate must not collide silently).
+- L3 MFA step-up absent on delete — documented deferral waiting on governed `auth.mfa.consume`.
+- L4 `jobs.result.ai.*` events minimalism — schema-3 migration is a no-op for AI by construction.
+
+**BUGS (in scope for this stream once user picks the batch):**
+- B1 `ai_models_model_id_dtype_uq` lacks `NULLS NOT DISTINCT` — DAL docs cite exactly `ai_models.dtype` as the use case; today duplicate `(model_id, NULL)` rows are physically possible. Needs duplicate census + signed patch, never in-place edit.
+- B2 `dtype` width mismatch: `ai_models` varchar(20) vs `ai_cerebellum` varchar(40) — one logical identity, two widths.
+- B3 numeric columns authored `type:"text"` in both list-configs (`rank`, `temperature`, `top_p`, `max_tokens`, `repetition_penalty`, `sort_order`, sizes) — loses right-align/locale-format/numeric filters.
+- B4 `title_key` in both AI metas — violates the MUST-NOT; same drift exists in job-handler (report cross-module).
+- B5 **cerebellum uniqueness contradiction** — index `ai_cerebellum_assistant_model_dtype_uq` (NULLS NOT DISTINCT, all-rows) makes exactly ONE row per `(assistant_key, model_id, dtype)` physically possible, while `beforeCreate` checks name-uniqueness WITHIN the triple (dead logic — can never fire) and the fields `name`/`is_default` imply multiple named presets. One of the two designs is wrong; the domain truth is a user decision (E.4 Q1).
+- B6 `ai.ai_models.nav` has zero translation rows while the registry leaf carries the key — open since nav-virtual-groups; needs live browser probe (TOC) then compose-vs-reseed decision.
+- B7 stale "constructed lazily" comment in entities-route.ts (comment-only).
+- B8 broken reference `docs/modules/ai-models.md` in ai_model_entity.ts header (file absent).
+- B9 `is_default` partial unique index is per-`assistant_key` GLOBALLY (one default across ALL models) — almost certainly wrong granularity if presets are per model; depends on Q1.
+
+### E.4 Refined questions for the user (numbered — answer by number)
+
+1. **Cerebellum domain truth**: is a cerebellum row THE tuning of one assistant+model+dtype variant (1:1, `name` is just a label), or are there MULTIPLE named presets per variant with one default? The index says 1:1; the service/UX fields say N:1. Whichever you pick, the other side gets fixed. (Also decides B9 granularity and Q6.)
+2. **Bulk ops**: enable `bulkDelete/bulkRestore/bulkUpdate` for `ai_model`/`ai_cerebellum` with generic writePerms (JH/storage style) or keep single-row only?
+3. **Export/duplicate**: BE-era docs claim duplicate deliberately disabled for both entities — still true? Export wanted for the model catalog?
+4. **Field ownership on `ai_model`**: which of `test_scores, working_set_mb, working_set_source, working_set_detail, kv_cache_bytes_per_token, flops_per_token, execution_config, rank, power_level` are harness/system-written (→ hidden/managed/excluded from create form) vs admin-editable?
+5. **`power_level` semantics**: derived-from-`working_set_mb` when known, manual only when unknown (webllm)? If yes, meta+form must express it instead of the silent service override.
+6. **Cerebellum `display_field`**: `assistant_key` is weak — depends on Q1; candidates `name` or composite display_name template.
+7. **RPC taxonomy**: `/api/v1/ai/chat|conversations|feedback|telemetry|embed|reindex` + `/api/v1/system/docs/*` predate the `/api/v1/actions/:action` rule. Grandfathered-as-is, or migration in scope/separate plan?
+8. **Interim list page**: confirm the standard host `/system/ai/ai_models` EntityTablePage stays THE model management surface until the custom combined page (future-plan row 2, "per ultima") — or accelerate the custom page into this stream?
+9. **JSONB enforcement**: tighten DTOs to the `jsonb-contracts.ts` domain shapes + `json_schema` meta authoring — assumed yes (pure enforcement, no UX change) unless you object.
+
+### E.5 Proposed batching (suggestion only — user picks the start)
+
+- **Batch A (DB truth)**: B1+B2 duplicate census first, signed patch, width alignment — small, mechanical, unblocks downstream.
+- **Batch B (meta/entity defaults)**: B3+B4+B7+B8 + Q4/Q5/Q6 field classification applied (hidden/managed/types/json_schema) + DTO tightening Q9.
+- **Batch C (cerebellum domain fix)**: Q1 implemented (index+service+meta+DTO) — includes B5/B9.
+- **Batch D (route surface)**: Q2/Q3 bulk+export/duplicate declarations.
+- **Batch E (labels/nav proof)**: B6 browser probe + fix; title templates verified end-user.
+- **Batch F (taxonomy/rename/custom page)**: Q7/Q8 + cerebellum plural rename — largest, probably its own plan continuation.
 
 ---
 
