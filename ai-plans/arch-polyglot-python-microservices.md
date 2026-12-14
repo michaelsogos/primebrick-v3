@@ -2977,3 +2977,16 @@ TIC completato, decomposizione scritta, RED P1 scritta. **In attesa della decisi
 - **W20b** boot wiring: create_microservice python pre-wires identità+logger, stadi boot loggati identici al TS, tutti gli stderr print sostituiti, exemptions `no-print` rimossi (chiusura debito alla radice)
 - **W20c** dev-stack python watch-and-restart + docs dev-server
 - **W20d** boilerplate python clone-source; `py-brick-test` nasce come suo clone → P1-P4
+
+### 13.38b-append — stato sessione 2026-12-15 (compattazione, ripresa guidata)
+
+**Tutto il lavoro è protetto e pushato sui feature branch** (`feature/logger-format` in fabric-spec, sdk-py, core-py). Ripresa: completare i 3 punti sotto, poi gitflow finish ×3.
+
+**Fatto e verificato**: golden 15 casi estratto; oracoli ufficiali TS 15/15 + py 15/15; spec contratto; registry 362; matrix emessa 30 superfici; prova del 9 visiva verde; chain sdk-py GREEN. Commit fabric-spec pushato.
+
+**Aperto alla ripresa — in ordine**:
+1. `write-path`/`read-path` py re-measurement: testee non risponde al harness anche con venv+psycopg (imports verificati ok, behavioral infra UP). NOTA: sono superfici pre-W20 verdi a W18d — la loro rimisura è verifica ambientale, non scope W20a. Diagnosticare con run diretto harness+evidenza stderr.
+2. full `bun test` fabric-spec (suite completa, mai corso dopo il wiring W20a — i conteggi viventi aggiornati a 30/362 devono essere confermati)
+3. gitflow finish dei tre repo + merge develop + ledger chiusura
+
+**Lezione ambientale ledgered**: venv sdk-py drifted — psycopg mai installato (behavioral py surfaces rosse al rerun), openpyxl/mypy mancanti (unittest RED su develop). Riparato syncando i pin. Candidato hardening: script di venv-sync verificato dalla chain.
