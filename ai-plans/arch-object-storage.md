@@ -877,6 +877,12 @@ Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledge
 - **D4 org ACL v1**: org_uuid cross-org negato; grant evaluation arriva con explorer slice.
 - **D5 overwrite fisico**: ingest→private→delete-ingest anche in sync-clean path (design fidelity: ingest è sempre la zona di staging; S4.5 ci parcheggerà i pending).
 
+### Aggiornamento ripresa (fine sessione 2026-12-16 — stato REALE verificato)
+
+**DONE e verificato**: redesign DSL completato (commit `d927c4f`) — check-standards CLEAN, tsc CLEAN, migrazione APPLICATA, servizio boota e si registra. La spec raggiunge i gate live: G1 RBAC denial 403 ✅ e G2 anon 401 ✅ PASSANO.
+
+**Bug noto residuo** (spec fallisce a G3): ext-json decodifica gli interi come **bigint** — `size_bytes: expected number, received bigint`. FIX ESATTA da applicare in `storage/src/controllers/http/actions-route.ts` schema `uploadInitSchema`: sostituire `size_bytes: z.number().int().min(0)` con una validazione che accetti bigint, es. `size_bytes: z.bigint().min(0n).transform(Number)` — oppure validazione manuale nella body fn. Poi rieseguire la spec e proseguire i gate restanti (upload bytes, seaweed commit, download byte-exact, pending denial).
+
 ### Ripresa esatta
 
 1. Redesign `bytepath.ts` su DSL governato (punti 1-5 sopra) — boot lint pulito.
