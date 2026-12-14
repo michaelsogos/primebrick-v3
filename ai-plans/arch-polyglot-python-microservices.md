@@ -2593,3 +2593,22 @@ Esito meccanico: fabric-spec merge `6a560f1`, sdk-py merge `13551ea`, branch fea
 Port python: `rpc_router.py` esteso con metadata opzionali `entity_op`/`openapi` e `compose_route_handlers`; nuovi `openapi.py` e `service_routes.py`. Scope onesto: consumer-authored composition; builtin provider registry resta integrazione futura perché il provider dal-py non esiste ancora. Prova end-user fuori harness: HTTP loopback python reale, meta 200 con CTA `review`, openapi 200 `3.1.0` con 9 paths e `get_actions_fixture_ping_code` derivato.
 
 Lezione permanente: matrix emission dipende dal registry già rigenerato — ordine obbligato extractor → registry → harness compliance → emit matrix; invertire registry/emit produce righe totali verdi ma `cases: []`, errore di ordine artifact non conformance.
+
+
+## §13.39 — W18 TIC+RED: createMicroservice completo, slice W18a boot-env-preflight (2026-12-15)
+
+Decisione utente: **createMicroservice completo**, non pilota anticipato. TIC: il boot è troppo grande per una sola superficie onesta; decomposition obbligatoria per slice conformance. Prima slice **W18a `microservice-boot-env`**: preflight chiuso env/schema, eseguito prima di DAL/migrations/vault/config/NATS. È la porta del boot: se violata, il servizio non esiste.
+
+RED end-user — risultato visto da chi avvia il servizio: errore aggregato esatto oppure risoluzione deterministica di `{database_url, env, schemas}`. Casi:
+
+1. `happy/postgres-url-and-env-defaults`
+2. `happy/pg-keyword-connstring`
+3. `neg/missing-database-url`
+4. `neg/database-schema-reserved-env`
+5. `neg/dotenv-extra-key`
+6. `neg/invalid-database-url`
+7. `neg/missing-required-custom-env`
+8. `neg/empty-schema-list`
+9. `neg/malformed-schema-list`
+
+La cattura include `kind`, `error.message` completo e valori risolti; `.env` è fixture temporanea controllata, `process.env` snapshot/restore. Slice successive già visibili dal TIC: vault/message-key, boot happy path con ports fake+broker fixture, migration degraded/recovery, docs/nav registration, shutdown. Non si implementa il resto di createMicroservice prima che queste slice siano misurate.
