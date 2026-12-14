@@ -200,6 +200,66 @@ export async function mintEphemeralAdminActor() {
 }
 
 /**
+ * Mint a throwaway NON-admin actor — Casdoor account with no administrators
+ * role and a user_profiles row with idp_is_admin=false and empty roles.
+ * Exists to prove RBAC denial end-to-end: this actor authenticates fine but
+ * holds zero storage permissions. Same drop-leftover-first semantics.
+ */
+export async function mintEphemeralUserActor() {
+  const cfg = await loadIdpConfig();
+  const name = 'e2e_spec_user';
+  const display = 'E2E Spec User';
+  const email = `${name}@e2e.local`;
+  const password = `E2E-${randomBytes(12).toString('hex')}!`;
+
+  await deleteCasdoorUser(cfg, name);
+  psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${name}')`);
+  psql(`DELETE FROM public.user_profiles WHERE idp_username = '${name}'`);
+
+  const addRes = await casdoorFetch(cfg, '/add-user', {
+    method: 'POST',
+    body: JSON.stringify({
+      owner: cfg.org,
+      name,
+      displayName: display,
+      email,
+      password,
+      isAdmin: false,
+      isVerified: true,
+      emailVerified: true,
+      isForbidden: false,
+      signupApplication: 'primebrick-api',
+    }),
+  });
+  if (addRes?.status !== 'ok' && addRes?.success !== true) {
+    throw new Error(`[test-auth] Casdoor add-user failed: ${JSON.stringify(addRes)}`);
+  }
+
+  let casdoorUser = null;
+  for (let i = 0; i < 10 && !casdoorUser?.id; i++) {
+    casdoorUser = await getCasdoorUser(cfg, name);
+    if (!casdoorUser?.id) await new Promise((r) => setTimeout(r, 500));
+  }
+  if (!casdoorUser?.id) throw new Error('[test-auth] Casdoor did not return the actor after creation');
+
+  const insert = psql(`INSERT INTO public.user_profiles
+    (uuid, idp_code, email, display_name, idp_org, idp_username, avatar_color, avatar_initials,
+     idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
+     created_at, created_by, updated_at, updated_by, version,
+     auth_method_enforcer_dismissed)
+    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(email)}, ${sqlString(display)},
+     ${sqlString(cfg.org)}, ${sqlString(name)}, '#4f46e5', 'TU',
+     false, true, true, ${sqlString(cfg.endpoint)}, '[]', NOW(),
+     NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
+     true)`);
+  if (insert.code !== 0) {
+    throw new Error(`[test-auth] user_profiles insert failed: ${insert.stderr}`);
+  }
+
+  return { username: name, password };
+}
+
+/**
  * Log the actor in through the REAL public endpoint — Casdoor password grant,
 // same contract a non-browser client uses. Returns the access_token JWT string
  * suitable for `Authorization: Bearer`.
