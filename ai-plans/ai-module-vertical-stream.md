@@ -287,3 +287,67 @@ This placeholder is **not** the RED spec required for implementation. It becomes
 - Tutte e 5 le operazioni API ai_model (list/create/update/delete/restore) sono usate dalla console — nessuna soppressione API, questione faccade evaporata.
 - **RATIFICA UTENTE: nav:false su ai_model** — ELENCO MODELLI sparisce del tutto (leaf + /list + /create → 404), console unica superficie. Audit-raw-view gap: parcheggiato nel topic 7.1 (candidato metadata-driven nella console), non bloccante.
 - TOC futuro: spec RED end-user deve provare 404 su entrambe le route + assenza leaf sidebar + API ancora 200.
+
+---
+
+# 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI SOLO QUESTO (aggiornato 2026-12-14)
+
+## Il progetto in una riga
+Migrare il modulo AI all'architettura con i default giusti. **IL progetto vero (user 7.1)**: la console custom `/system/ai/console` è la prima vera custom page da portare IN arch — la sfida NON è "posso fare custom page" (già provato, esiste e funziona) ma **"quanto arch posso usare per scrivere meno logica custom, e dove deve essere custom per forza e anche fuori arch"**. Obiettivo finale: insegnare ai dev come fare custom page libere ma arch-supportate.
+
+## Metodo ratificato dall'utente
+**Un argomento alla volta, spiegato bene in chat (l'utente NON legge il piano), con TIC empirica completa prima di ogni decisione. Tutto ciò che non è validato non è assunto.** Ogni confronto deve mostrare: cosa è oggi + cosa suggerisco + giusto/sbagliato. PAGINE E NAV prima di tutto — non route API come focus.
+
+## PROSSIMO PASSO ESATTO (primo atto della sessione vergine)
+**Scrivere la spec RED end-user del bug write-path cerebellum** in `primebrick-fe-v3/src/e2e/` (canonico, estendere la spec lifecycle cerebellum esistente — quella che ha creato le righe `e2e_*` nel DB). La spec guida il browser reale: console → sheet cerebellum → salva tuning → poi asserisce sul DB la forma contratto: `model_id` bare + colonna `dtype` popolata. **Deve fallire RED** perché oggi la sheet scrive `model_id="repo#dtype"` composto e non manda mai dtype. Record fake buttati alla fine; la spec resta come regression permanente. Poi: census danni righe esistenti (composite vs pulite) → decisione fix con evidenza → capire cosa è arch (entity contract/envelope/unique triple) vs cosa è custom (la chiave composta `modelVariantKey` inventata nel FE).
+
+## Fatti empirici verificati (mai ri-verificare a memoria — file:line nel piano)
+
+### Custom page / console
+- `AiSettingsPage` = la console, GIÀ REMOTE (`component_url:/svc/ai/api/v1/module-assets/ai-pages.js`, pages.ts:21-24). Zero residui hosted in fe-v3.
+- Usa SOLO entity CRUD standard (`/api/v1/entities/ai_model|ai_cerebellum|config_entry`), delete via MFA step-up. Zero RPC nella console (RPC solo in DocsIndexPage).
+- **Zero consumo meta**: nessuna superficie FE legge /meta/display_field/display_name — tutto hand-written. Conseguenza: cambi meta NON possono toccare la console (vincolo hard utente soddisfatto per costruzione).
+- Identità modello ovunque: `name` = label primaria, `model_id` = riga secondaria mono; dtype in combo SEPARATA. Model select deduped per bare model_id.
+- Risposta utente a "sono CRUD o RPC": già CRUD classiche — giusto così.
+
+### Topic 1 RATIFICATO: nav:false su ai_model
+- Meccanismo verificato: nav:false sopprime leaf sidebar E route entries dal census (derive-entity-nav.ts:158) → URL diretto 404 (page-resolver.ts:96-141); API intatte. Già live su cerebellum.
+- Tutte 5 le op API (list/create/update/delete/restore) usate dalla console — nessuna soppressione API.
+- **RATIFICA**: nav:false su ai_model — ELENCO MODELLI muore (leaf+list+create → 404), console unica superficie. Audit-raw-view gap parcheggiato in 7.1.
+- TOC spec RED deve provare: 404 entrambe route + leaf assente + API 200.
+
+### Cerebellum dominio
+- **Verità 1:1 composite RATIFICATA user**: "figlio naturale di model, specializzato UNO e solo UNO per assistente" — identità = (assistant × variante modello). Forma storage NON decisa — la decide l'indagine RED spec.
+- **BUG VERIFICATO write-path**: CerebellumSheet posta `model_id` composite `repo#dtype` (L78,121-124), mai il campo dtype → righe nuove violano entity contract (unique triple su colonne separate). Lookup console funziona solo perché compone la stessa chiave — due bug che si compensano. Righe DB vecchie sono pulite (bare+dtype), e2e rows hanno dtype NULL (prova che la spec lifecycle esistente attraversa il bug senza vederlo).
+- `modelVariantKey` (types.ts:97-99): `dtype ? model_id#dtype : model_id` — doc dice "mai stored" ma la sheet lo store-zza.
+- Service `beforeCreate` name-check = logica morta (spiegato e capito dall'utente): indice unique DB arriva prima + name ripetuto uguale su righe diverse. Fossile design multi-preset.
+- `name` cerebellum = chiave i18n assistente denormalizzata; user: "non ha molto senso".
+
+### @ref — VERDETTO: utente aveva ragione
+Il meccanismo supporta chiavi naturali/business-key: NON via decorator `@Ref` (uuid-only) ma via **colonne meta authored** `type:"ref"` con `ref:{entity, key_field, filter_field}` — pattern produzione job.meta.ts:235; EntityRecordSheet risolve via list-filter→uid→GET. Anche audit `created_by` (text!) sono lazy refs in produzione. Caveat: su colonne fisiche @Ref gli extras vengono sovrascritti — usare pattern calculated/authored. Drill-through cerebellum→modello POSSIBILE oggi senza toccare DAL. Decisione D3 mai ratificata — da riporre all'utente insieme al fix write-path.
+
+### Display direction ratificata user
+- `ai_model` display_field candidato `name` (evidence-aligned); display_name composto `{name} {quantization} {altro?}` — "altro" da definire.
+- cerebellum display = composite child-of-model — dipende dall'esito write-path investigation.
+
+### Integrità referenziale
+- Zero guardie ovunque: delete/rename modello orfana cerebellum silenziosamente (no FK, no service check). Cache NON è tabella DB (browser-side). `@Cached(300s)` staleness. Domanda aperta utente: guardie sì/no/futuro — MAI risposta.
+
+## Ratifiche utente varie (binding)
+- Bulk ops: **NO deliberate** — domini particolari, verifica ha confermato rischio reale.
+- Export/duplicate: **NO, non serve per ora**.
+- dtype = **varchar(20)** entrambe le tabelle. NULLS NOT DISTINCT patch sicura (zero duplicati anche tra tombstone — verificato DB live).
+- `/api/v1/actions/chat` semantica SBAGLIATA (user): chat = runtime conversazionale stateful SSE, non azione — serve terza categoria taxonomy da definire CON CALMA insieme all'utente. Conversations = dati personali volatili, NON entity material (niente meta/nav/audit admin) — anch'esse terza cosa. Topic mai approfondito.
+- Route "morte" (embed/telemetry/feedback-GET/health): zero consumer nel codice MA **cancellazione non assunta** — serve verifica uso infrastrutturale (healthcheck docker/monitoring) prima.
+- JSONB enforcement: "analizza bene prima di fare cagate" — niente tightening cieco.
+- RPC PAGES/NAVS focus: la tabella prima/dopo route non era ciò che l'utente voleva — voleva pages/navs. La migrazione taxonomy RPC è CONGELATA fino a topic dedicato.
+
+## Batch A (meccanico, primo TOC candidato quando la TIC chiude)
+1. Patch firmata: NULLS NOT DISTINCT su ai_models_model_id_dtype_uq (zero cleanup necessario)
+2. dtype width 20 allineata (ai_cerebellum 40→20)
+Restano in coda: meta defaults (numeric type: number, no title_key, hidden harness fields power_level-derived), cerebellum cleanup, nav:false ai_model, poi 7.1.
+
+## Operatività
+- Branch ovunque `feature/nav-virtual-groups-red-specs`; commit path-scoped solo su questo piano; altre lane (bench, storage, website) dirty in parallelo — MAI staggiarle.
+- AI service su :3004 via dev-stack governed; DB ai.ai_models (181 righe/27 alive) + ai.ai_cerebellum (57 righe).
+- Doc receipts originali in cima al piano; workflow.md re-read obbligatorio ogni turno.
