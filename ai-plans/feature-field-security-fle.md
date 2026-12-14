@@ -1628,3 +1628,24 @@ Residuo prima della chiusura formale: nessuna fork aperta — la forma è intera
 - **Intersezione lane vault/KMS**: il KEK FLE è materiale della stessa classe del vault s2s? O è territorio KMS-endgame? — il circular-dependency argument della lane object-storage va riletto prima di proporre collocazione.
 
 **Evidence pass residuo piece 10** (prossimo turno): reader SDK A6 wiring shape, rewrap atomicity/locking (advisory lock precedent), rotation cadence triggers, KEK custody attuale piano (D1 platform-secret exception già ledgered linea ~451), NIST SP 800-57 crypto-period requirements vs threat model ratificato.
+
+**Cross-lane census ledgered (2026-12-15, utente: "riallineati e rifammi vedere il census")** — fonte `arch-object-storage.md:226-254` riletta verbatim, NON da frammenti:
+
+Il **census dei 5 candidati** (pattern che rientravano nel perimetro S3/vault con abbandono legacy):
+
+| candidato | verdetto | perché |
+|---|---|---|
+| A. `system.secret_vault_generations` (s2s) | **INFRA — resta dove è** | hot-path trust substrate; circular-dependency killer: storage non può dipendere da ciò che ospita per bootare; endgame ratificato = KMS esterno (nota `raw-v1`) |
+| B. rotating secrets engine shield | **MORTO** — demolition WP-5 | `secret-engine.ts` non esiste più; niente da migrare |
+| C. `config_entries` type secret | **VAULT — primo migration candidate** | il "piede in 2 scarpe" user-facing |
+| D. FLE `crypto_keys` | **INFRA — ma genesi riapre la persistenza** | intersezione FLE pieces 10-13; persistenza wrapped-material in object storage plausibile ed è l'intento originario della lane |
+| E. `s3_credentials` | storage-native | già nel contratto (KMS-encrypted) |
+
+**Binding genesi (2026-12-13)**: object storage è NATO dal problema KMS — passphrase, recupero chiavi, persistenza root key. **BYOK first-class**: import materiale esterno; custody semantics esplicite (usa/leggi/ruota separati); **rotation BYOK = il cliente ruota, noi accettiamo la nuova versione — mai generiamo noi**. Two-tier ratificato: VAULT browsable user-facing vs INFRA internal-only (s2s + FLE crypto_keys; MAI-CRUD; endgame KMS esterno OpenBao). **Turtle problem mai risolto** — 3 ancore root: passphrase umana (split-knowledge/passphrase-derived KEK, recovery = procedure umane) / BYOK custodia cliente (root nel KMS-HSM del cliente, noi persistiamo solo wrapped) / KMS esterno piattaforma. Object storage risolve la PERSISTENZA del materiale cifrato (immutabile, versionato, encrypted-at-rest, fuori da PG-dump), MAI l'ancora root.
+
+**Conseguenze binding per piece 10** (derivate, mai invention):
+
+1. **La rotation semantics si scompone per CLASSE DI CUSTODY, non è una sola**: KEK platform-generated ruota per machinery nostro (precedente vault: generations+window+hint/pull); KEK BYOK ruota per azione del CLIENTE — noi accettiamo la nuova versione e rewrappiamo, mai generiamo; KEK passphrase-derived ruota per cerimonia umana, mai cron. Piece 10 deve progettare la meccanica rewrap una volta sola e i tre trigger custody-specifici.
+2. **La scelta dell'ancora root per classe di chiavi è fork cross-lane ESPLICITAMENTE ledgered** (arch-object-storage fork aperto 3) — piece 10 NON decide unilateralmente: la lane FLE porta i requisiti (crypto-periods, erasure-binding, zero-downtime rewrap), la decisione di custody è congiunta.
+3. **La persistenza wrapped-material in object storage (candidato D) cambia la fisica del rewrap**: se `crypto_keys` vive in object storage immutabile/versionato invece che in PG, il rewrap è write-new-version non UPDATE-in-place — e la version-history gratis del vault diventa la rotation-history dei wrapped DEK. Da esplorare nel piece 10 — la genesi dice che è l'intento originario.
+4. **S2S resta in loco** — il vault machinery è il precedente operativo di rotation ma NON il target di migrazione: il circular-dependency argument vale solo per l'hot-path boot substrate; per crypto_keys la circolarità non si applica allo stesso modo (verbatim lane).
