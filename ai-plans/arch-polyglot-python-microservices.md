@@ -2620,3 +2620,19 @@ La cattura include `kind`, `error.message` completo e valori risolti; `.env` è 
 Decisione utente: createMicroservice completo. Decomposizione avviata; W18a chiude il preflight env/schema che precede ogni boot. Merge verificati: fabric `0c1e473`, sdk-py `8b41710`. Golden 9 casi: risoluzione postgres URL/keyword connstring/default env/dedupe schemas e violazioni esatte closed-set (`DATABASE_SCHEMA`, `.env` extra key, URL invalida, required env mancante, schema list vuota/malformed). Suite fabric 365/365, 7539 expects; sdk-py 129/129 + governance green.
 
 Lezione permanente: quando si aggiornano i pin numerici della matrix, mai fare replacement testuale cieco dentro record TypeScript — ha corrotto due volte la coppia chiave/valore; usare patch strutturale o verifica immediata `bun test` mirata. Prossima slice W18b: boot core orchestrato con ports fake, broker fixture e cattura ordering/health/register.
+
+
+## §13.41 — W18b RED: message-key-provider boot dependency (2026-12-15)
+
+Nel perimetro ratificato **createMicroservice completo**, la prossima slice non è l'orchestratore monolitico ma la sua prima dipendenza non ancora conformance-misurata: `MessageKeyProvider`. Senza readiness/key window il boot non può sigillare traffico fabric. Reader iniettabile; vault SQL/rest rotation restano slice successiva.
+
+Superficie **`message-key-provider`**, 6 casi end-user/integratore:
+
+1. `happy/boot-refresh-ready-current-key` — material gen 2 + window 1/2 → ready, current gen 2, key HMAC exact base64url.
+2. `happy/window-old-generation-openable` — gen 1 non corrente ma nella window → `keyForGeneration(1)` exact.
+3. `happy/refresh-rotation-swaps-current` — reader ruota 2→3 → refresh rende corrente 3 e nuova key exact.
+4. `neg/missing-material-not-ready` — reader null → not ready, current null.
+5. `neg/current-generation-absent-not-ready` — generations presenti ma current mancante → not ready.
+6. `neg/unknown-generation-miss` — gen sconosciuta → miss null (self-heal reattivo resta comportamento asincrono non bloccante, catturato come assenza immediata onesta).
+
+Cattura: readiness, generation, key bytes base64url, null espliciti. Nessun byte di materiale fake nel golden oltre input fixture deterministico controllato; niente segreti reali.
