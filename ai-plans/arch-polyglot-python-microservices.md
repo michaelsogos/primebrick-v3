@@ -2468,3 +2468,72 @@ Fatti già pinned da entity-export.ts (doc:line verificati):
 - **dipendenza python**: `openpyxl==3.1.5` è stabile da 2024-06-28 (oltre la regola 7+ giorni) e copre read/write xlsx, styles e tables; richiede ratifica perché sdk-py è stdlib-first e la dependency chain va pinning esatto.
 
 **Domanda aperta per l'utente (bloccante prima della RED implementativa)**: scegliere strategia xlsx python: (a) port stdlib puro, (b) scoping html+csv prima e xlsx dopo come slice separata, (c) dipendenza pinned `openpyxl==3.1.5` con adattatore conformance. Nessuna scelta implicita.
+
+## §13.35 — W16c RED end-user ratificata prima dell'implementazione (2026-12-15)
+
+### Decisione utente di record
+
+L'utente ha ratificato **openpyxl pinned** come strategia xlsx python. Conseguenza governed: `primebrick-v3-sdk-py/pyproject.toml` riceve `openpyxl==3.1.5` e il pin transitivo esplicito necessario alla riproducibilità va verificato/installato nel venv harness prima del primo run. La dipendenza è ammessa SOLO come adapter del contratto: il golden non misura openpyxl, misura il comportamento osservabile dell'export HTTP.
+
+### Branch governed
+
+- `primebrick-v3-fabric-spec`: `feature/entity-export-engine`
+- `primebrick-v3-sdk-py`: `feature/entity-export-engine`
+- workspace ledger resta su `feature/nav-virtual-groups-red-specs` e continua a stagare solo questo piano.
+
+### Superficie e casi RED
+
+Nuova superficie **`entity-export-engine`**, versione 1, extraction sempre attraverso `makeEntityRouter` + `createHttpServer` reali su HTTP loopback, admin identity fixture, mai unit-test del renderer isolato. Casi iniziali obbligatori:
+
+1. `denial/file-type-invalid` — `file_type=pdf` è rifiutato 400 con detail esatto `Query param 'file_type' must be csv|xlsx|html` (doc drift pdf ledgerato, non seguito).
+2. `shape/route-absent-without-permission` — senza permission export la route non esiste e il probe osserva il 404 canonico del server.
+3. `happy/csv-en-gb-quoting` — template xlsx reale letto dalla pipeline, header `{?col_*}` risolti via dictResolver, righe dati con stringhe/number/null e quoting RFC4180-like esatto (virgole, doppi apici, newline); cattura status, `content-type`, `content-disposition` e body testuale.
+4. `happy/html-it-it-formatting-escaping` — template html reale, `{{#each data}}` + placeholder custom, escape HTML Handlebars, formatting number/date nel locale misurato, traduzioni colonne/entità; cattura headers + body testuale.
+5. `happy/xlsx-en-gb-table-semantics` — xlsx valido prodotto dal workbook template, sheet rinominato entity plural sanitizzato, header tradotti, righe inserite nella template row + successive, tabella ricreata con ref corretta, tipi string/number/datetime preservati semanticamente.
+
+Il case count iniziale è quindi **5**. Ogni caso nasce già mascherato per-caso in extraction come le superfici W13-W16b; il runner applica la stessa regola posizionale prima del confronto.
+
+### Capture contract additive rispetto a W16b
+
+Le response capture esistenti contengono solo `status`/`body`; export richiede una forma estesa ma backward-compatible nel runner scenario:
+
+```json
+{
+  "status": 200,
+  "headers": {
+    "content-type": "text/csv",
+    "content-disposition": "attachment; filename=\"fixture_entity-export-<volatile>.csv\""
+  },
+  "body_kind": "text",
+  "body": "..."
+}
+```
+
+Per xlsx `body_kind` è **`xlsx_semantics`**, non base64 raw. La proiezione canonica contiene solo osservabili stabili: sheet names, celle per riga/colonna con tipo+valore+number_format quando rilevante, dimensione usata, tabelle con nome/ref/stile/colonne. Sono esclusi zip timestamps, core properties created/modified, ordering interno XML e altri byte non end-user. Questo è il compromesso ratificato dal TIC: raw-byte xlsx è volatile per costruzione (`jszip/lib/object.js:32-34`), quindi non è golden material valido.
+
+### Fixture template contract
+
+I template sono fixture input owned by fabric-spec, non copie runtime dei servizi CRM:
+
+- `tools/fixtures/entity-export/template.xlsx` — workbook minimo ma reale: header row con `{?col_uuid}`, `{?col_code}`, `{?col_display_name}`, `{?col_amount}`, `{?col_created_at}`; data row con `{#uuid}`, `{#code}`, `{#display_name}`, `{#amount}`, `{#created_at}`; tabella Excel reale sopra l'area header/data.
+- `tools/fixtures/entity-export/template.html` — markup html con `{{#each data}}…{{/each}}` e placeholder custom scalar/data nello stesso stile del template CRM.
+
+La fixture costruisce un meta con colonne miste: string/number/datetime, una colonna `datetime_iana_toggle` + helper field, più `version`/audit fields per verificare la derivazione delle esclusioni senza renderle colonne visibili del template. `dictResolver` è input-driven e deterministico.
+
+### Implementazione python attesa
+
+- nuovo modulo `primebrick_sdk/entity_export.py` + modulo renderer export separato se la dimensione lo impone;
+- route `GET <base>/export` aggiunta dentro `make_entity_router`, stessa posizione/permission derivation del TS;
+- response scritta con `write_head(200, headers)` prima dei bytes perché `HttpResponse` python è buffered; questo è equivalente al default 200 del `ServerResponse` TS e impedisce al router di serializzare `null`;
+- openpyxl usato per read/write xlsx; html renderer implementa il subset Handlebars osservabile (`each`, variabili escaped) senza introdurre una seconda dipendenza non ratificata;
+- formatting locale implementato per i casi misurati (`en-GB`, `it-IT`) con regole deterministiche esplicitamente conformance-driven; nessun claim di ICU generale oltre il contratto estratto.
+
+### Criterio di GREEN
+
+1. extraction TS produce `golden/entity-export-engine/vectors.json`;
+2. oracle TS passa 5/5;
+3. testee python passa 5/5 contro lo stesso golden;
+4. `spec/manifest.json`, registry, compliance matrix, exit gate/golden-format pins e dispatch harness aggiornati;
+5. `bun test` fabric-spec 344+ nuovi test GREEN;
+6. test runtime sdk-py + governance GREEN;
+7. prova end-user reale documentata: export via HTTP loopback dai due stack con artifact osservato (csv/html testo + xlsx aperto/parse semantico), non solo report harness.
