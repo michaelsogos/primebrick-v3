@@ -1649,3 +1649,15 @@ Il **census dei 5 candidati** (pattern che rientravano nel perimetro S3/vault co
 2. **La scelta dell'ancora root per classe di chiavi è fork cross-lane ESPLICITAMENTE ledgered** (arch-object-storage fork aperto 3) — piece 10 NON decide unilateralmente: la lane FLE porta i requisiti (crypto-periods, erasure-binding, zero-downtime rewrap), la decisione di custody è congiunta.
 3. **La persistenza wrapped-material in object storage (candidato D) cambia la fisica del rewrap**: se `crypto_keys` vive in object storage immutabile/versionato invece che in PG, il rewrap è write-new-version non UPDATE-in-place — e la version-history gratis del vault diventa la rotation-history dei wrapped DEK. Da esplorare nel piece 10 — la genesi dice che è l'intento originario.
 4. **S2S resta in loco** — il vault machinery è il precedente operativo di rotation ma NON il target di migrazione: il circular-dependency argument vale solo per l'hot-path boot substrate; per crypto_keys la circolarità non si applica allo stesso modo (verbatim lane).
+
+**Evidence pass residuo — round 1 (2026-12-15 sera, completato parziale)**:
+
+| doc:line | fatto | conseguenza piece 10 |
+|---|---|---|
+| `secret-vault.ts:33-45,91-103` | rotation timer PG-driven per-process (mai NATS-bound — lifecycle re-run non stacca secondo interval); provider pattern: `SecretVaultReader({pool,schema})` + `MessageKeyProvider(() => reader.readGenerations(ref))` + `provider.refresh()` con catch tollerante — reactive self-heal al primo traffico | il pattern reader+provider+refresh è la forma che il rewrap consumer eredita; boot senza plaintext-window è invariante ratificata |
+| `primebrick-v3-sdk/src/crypto/crypto-keys.ts:1-96` | **M1 ESISTE GIÀ come codice** (pre-SUPER TIC): `cryptoKeysDdl(schema)` canonical DDL artifact + `PgCryptoKeyStore` port-injected — shape verbatim canon `(subject_id text PK, wrapped_dek text NULL, created_at, destroyed_at)`; una tabella per owning schema (`crm.crypto_keys` v1); destroy = NULL+stamp mai overwrite; insert ON CONFLICT DO NOTHING | la tabella attuale NON porta né generation né scheme del KEK — il wrapped blob è opaco: **piece 10 deve risolvere come il wrapped_dek sa quale KEK-generation lo ha wrappato** (self-describing blob stessa dottrina enc:v1, o colonna) — è la crux fisica del rewrap |
+| deduzione bindings | chiavi destroyed sono escluse dal rewrap per costruzione (wrapped_dek NULL — niente da rewrappare, filtro fisico gratuito) | mai fork |
+
+**Crux centrale emersa**: rotation KEK = rewrap di tutti i wrapped_dek vivi — ma oggi lo schema non sa quale KEK ha wrappato cosa. La forma self-describing `wrapped:v1:<kek_gen>:<b64>` è la candidata coerente con la dottrina enc:v1 (formato frozen in core come pure data) — da presentare nella question map, mai deciso qui.
+
+Evidence residuo round 2 (prossimo turno): cadence trigger shape esatta della rotation function nel vault engine, D1 platform-secret custody lettura piano, NIST 800-57 crypto-period verification con fonti.
