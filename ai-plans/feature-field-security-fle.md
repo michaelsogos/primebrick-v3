@@ -135,8 +135,10 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| 2026-12-15 | piece 13 evidence pass completato: migration engine+schema-diff source read, Terraform/deploy census, CRM entity/data/audit metadata probes, vault/config-secret custody probes, job-handler architecture read | ⚠️ SUPERATO da errata | evidence raccolta shape-valid MA framing production-migration errato — vedi riga successiva | — |
-| 2026-12-15 sera | ERRATA utente: Primebrick NON è in produzione — backfill/audit-legacy/custody-migration/backup evaporano; verify audit emit-time vs reason-companions entity-synthesis (emit-sql-patch.ts:186-215, reason-companions.ts, build-entity-snapshot.ts:90-93) | 🔄 piece 13 ridotto — unica fork residua F13.1 | sezione Piece 13 riscritta: F13.2-F13.7 evaporate ledgered con ragione fisica; ordering fresh-install derivato da ratifiche piece 11; unica fork architetturale vera = dove vive la derivazione degli artifact fisici FLE (schema-diff layer vs synthetic entity pipeline) | utente decide F13.1; poi contratto finale piece 13 + chiusura SUPER TIC → decisione TOC esplicita; zero implementazione |
+| 2026-12-15 | piece 13 evidence pass completato | ⚠️ SUPERATO da errata | evidence raccolta shape-valid MA framing production-migration errato — vedi righe successive | — |
+| 2026-12-15 sera | ERRATA utente: Primebrick NON è in produzione — backfill/audit-legacy/custody-migration/backup evaporano; verify audit emit-time vs reason-companions entity-synthesis (emit-sql-patch.ts:186-215, reason-companions.ts, build-entity-snapshot.ts:90-93) | 🔄 piece 13 ridotto | F13.2-F13.7 evaporate ledgered con ragione fisica; unica fork residua F13.1 | utente decide F13.1 |
+| 2026-12-15 sera | F13.1 ratificata = B (utente verbatim: hidden entities sistema/ARCH — non si toccano/ereditano/vedono; reason = business value; tutto è una entity = claim iper-dimostrato) | ✅ PIECE 13 CHIUSO — SUPER TIC COMPLETO 13/13 | contratto finale in Part I: derivazione schema-diff layer, crypto_keys fixed-shape cryptoKeysDdl() audit-style, ext wide diffabile, ordering fresh-install derivato, verification criteria TOC vincolanti; fork A/C morte ledgered | piano trascrivibile — attesa autorizzazione TOC esplicita utente; zero implementazione |
+| 2026-12-15 sera | INCIDENT ledgered onesto: commit 953117c aveva troncato il piano 2000→700 linee — splice con indexOf matchava la menzione del marker nel cold-start invece della vera sezione in fondo; contenuto perso nel push, recuperato da 7bbf94a intatto | ✅ RIPARATO in questo commit | ricostruzione completa: base 7bbf94a + errata + ratifica reapplicate con anchor line-start validato unico + gate line-count/section-count prima del write; lezione permanente: mai splice con marker non validato unico, mai scrivere senza gate di sanità sul file risultante | — |
 | 2026-12-11 | grep encrypt/decrypt/cipher dal-v3+be-v3+us-v3+sdk src | implementation FLE = ZERO | solo: AES-256-GCM TOTP secrets (`be-v3/src/modules/auth/crypto-helpers.ts`), fabric NATS encryption + vault rotazione chiavi (`sdk/src/secrets/secret-vault.ts`), source-resealer job payloads | tutto da costruire — pre-TOC confermato |
 | 2026-12-11 | grep secured/field_security/materializ tutti i repo | zero implementazione field-security | unico hit non-test: `sdk/src/http/openapi.ts:163` (commento generico) | — |
 | 2026-12-11 | lettura crm plan + field-security-design | design canon COMPLETO e ratificato | sections citate nei receipts sopra | TIC gap analysis sotto |
@@ -183,7 +185,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2026-12-15 | piece 9 — round 3 corrections ledgered + chain-model evidence pass (workflow receipts-first) | 🔄 piece 9 — open surface raffinata O9.1-O9.4 | BINDING: permesso DERIVATO customer.anonymize service-action (rbac.mdx:229-230 verbatim + template customer.import) — fork A/B evaporata, cardinality bulk invention morta (canon:406 single record at a time); chain integrity enforced — UN check entry-root, mai permessi per-child; crm.* = arch non negoziabile. EVIDENCE TOPOLOGY REALE: persone SONO righe customer type private, customer_contacts = canali owned, customer_links = archi reference mai ownership — i due use case ratificati si riconciliano meccanicamente; ZERO purpose-classification machinery esiste (greenfield confermato). Deduzioni x4 + open surface raffinata O9.1-O9.4 ledgerate | utente decide O9.1-O9.4 o rimanda a piece dedicato; zero implementazione |
 | 2026-12-15 | piece 9 — USER CORRECTIONS round 2: question map evaporata, rebuke assorbito | 🔄 piece 9 quasi chiuso — forma finale in ratifica | BINDING: FSE per-colonna ≠ oblio per-riga dominio GDPR — Q9.1/9.3/9.4 evaporate (invention/confusione layer); ownership edge mai FK fisico, solo lazy-ref machine-readable, zero cascade sempre; Q9.2 chiusa come non-domanda — audit già dentro la tx atomica ratificata in piece 2 Fork C verbatim, mai una fork; MFA placement risposta definitiva: token opaco per il gateway (proxy-service.ts:47 verbatim "for US-side enforcement"), validazione+consume nel US via auth.mfa.consume che ESISTE già (internal-request-routes.ts:101-135) — manca solo wiring guards B9. Regola assorbita: nessuna fork senza rilettura del ratificato. Derivazioni purge×secured/permission shape/anatomia ledgerate correggibili | utente conferma derivazioni + anatomia composta → piece 9 CHIUSO → piece 10 (rotation) o 11 (KMS internals); zero implementazione |
 
-## Status: 🟠 WIP — PIECES 1-12 + type-matrix RATIFICATI E CHIUSI — PIECE 13 in decisione utente: UNICA fork residua F13.1 (derivazione DDL artifact FLE), tutto il resto evaporato/derivato dopo errata no-production — ZERO implementazione autorizzata
+## Status: ✅ SUPER TIC COMPLETO 13/13 — tutti i pieces + type-matrix ratificati, zero fork aperte (piece 13 chiuso 2026-12-15: F13.1=B hidden entities, errata no-production ledgered) — piano trascrivibile — TOC MAI automatico: serve autorizzazione esplicita utente
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -199,7 +201,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 10 | M8 — first consumer end-to-end: CRM customer-aggregate pii columns + migration plaintext esistente | ⏳ not done | — | prova del 9 definitiva qui; ATTENZIONE: `email`/`tax_code` canonici non esistono nel modello attuale — D5 decide il census reale |
 | 11 | M9 — FE contract: masked cells, locked editors, hint "insufficient field access" — un decorator condiviso, mai per-pagina | ⏳ not done | — | FE non decifra MAI — tutto precotto dal BE |
 | 12 | M10 — docs (dev-guide FLE+meccanica, user-guide GDPR explainer, honest limits) + **RETURN-TO website wave** + ledger CRM plan step 8/9/10 assorbiti | ⏳ not done | — | vedi RETURN-TO REMINDER in testa |
-| 13 | SUPER TIC piece 13 — F13.1 derivazione DDL artifact (schema-diff vs entity-pipeline) + definition of done | ⏳ partial | 2026-12-15 | errata no-production corretta e ledgered; F13.2-F13.7 evaporate; unica fork residua F13.1 in decisione utente; zero implementazione |
+| 13 | SUPER TIC piece 13 — F13.1 derivazione DDL artifact + definition of done | ✅ done | 2026-12-15 | CHIUSO: F13.1=B ratificata (hidden system/ARCH entities — non si toccano/ereditano/vedono); errata no-production ledgered; F13.2-F13.7 evaporate; contratto finale in fondo al piano |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
@@ -650,7 +652,1248 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 
 **PIECES 1-12 RATIFICATI E CHIUSI. Piece 13 APERTO** (rollout/migration waves: come si arriva in produzione, migration unification custody, ordering).
 
-**STATO SESSIONE 2026-12-15 (cold-start per sessione vergine)**: piece 13 ridotto dopo ERRATA no-production — leggere la sezione Piece 13 in fondo al piano. Stato: **in decisione utente sulla UNICA fork residua F13.1** (derivazione DDL artifact FLE: schema-diff layer vs synthetic entity pipeline). Tutto il resto (backfill, audit legacy, custody migration, backup, wake) è evaporato o derivato — NON riaprire. Dopo la decisione: scrivere contratto finale Piece 13, chiudere SUPER TIC, poi attendere autorizzazione TOC esplicita — mai partire in implementazione automaticamente.
+**STATO SESSIONE 2026-12-15 (cold-start per sessione vergine)**: **SUPER TIC COMPLETO 13/13** — tutti i pieces ratificati, zero fork aperte. Una sessione vergine legge H.1 + i contratti Part I + il contratto finale Piece 13 in fondo. Prossimo atto possibile: autorizzazione TOC esplicita dell'utente — MAI partire in implementazione automaticamente; il TOC inizia scegliendo milestone/spec RED persistenti/prova end-user secondo workflow canonico.
+
+**ATTENZIONE — il design canon (`crm-customer-model-local-address.md`) è SUPERSEDATO dove il SUPER TIC lo ha emendato**: tmpfs/RAM-tablespace RITIRATO (impossibile su managed cloud, inutile perché crypto è app-side); blind index MORTO (leakage rifiutato dall'utente); WebCrypto eliminato; `<entity_scope>.field.<column>` grammar SUPERSEDATA dal ramo `fieldsecurity.*`. Il canon resta fonte per envelope/crypto-shredding/vocabolario tre-layer, ma in caso di conflitto vincono i pieces ratificati. M1 frozen esiste in `sdk/src/crypto/` come prototipo pre-SUPER-TIC — evidence ri-usabile, non architettura finale automatica.
+
+**Alternative morte definitive — mai ripresentare come opzioni vive**: blind index/HMAC/n-gram, server-side decrypt in PG (pgcrypto no AES-GCM, estensioni C non caricabili su managed), tmpfs-tablespace, order-preserving encryption, SSE v1, plaintext hot in Redis/DB separato, EAV ext storage.
+
+### H.2 Repo coinvolti e vincoli operativi
+
+| repo | perché | vincoli |
+|---|---|---|
+| `primebrick-dal-v3` | entity-meta `@FieldSecured`, write-path interception, read-path decrypt seam, RAM index, `seal/open` (piece 6), ext storage | docs `docs/ai/*` canon — leggerle prima |
+| `primebrick-be-v3` | RBAC guard, grammar `fieldsecurity.*`, anonymize endpoint, owner-process per auth/system | AGENTS.md §RBAC closed grammar |
+| `primebrick-v3-sdk` | frozen M1 crypto in `src/crypto/` (evidence ri-usabile); formato `enc:v1` andrà in core come pure data | architectural invariants — non indebolire |
+| `primebrick-v3-core` | formato `enc:v1` come pure data (env-neutral hard invariant — mai `node:crypto` qui) | `AGENTS.md:60-62` invariante hard |
+| `primebrick-fe-v3` | shield-lock/shield-x renderers, filter/search affordance incrociata con permessi (arch esistente row menu) | FE non decifra MAI |
+| `primebrick-us-v3` | owner-process decrypt per entity owned (crm etc.), entity events ciphertext-clean | schema-ownership rule |
+
+### H.3 Regole che la sessione vergine NON deve violare
+
+1. **Risposte utente in italiano, profonde e meccaniche. L'utente decide OGNI fork** — mai indovinare, mai presentare opzioni morte come vive, mai riaprire ratificati in silenzio (surface tension esplicitamente). Ma non fare domande su ciò che è derivabile dalla dottrina — derivare e marcare DERIVATO.
+2. **Staging path-scoped SEMPRE** (`git add -- ai-plans/feature-field-security-fle.md`): il workspace contiene lavoro parallelo massiccio dell'utente su altri file — mai spazzarlo dentro i commit FLE.
+3. **MAI heredoc shell per testo con backtick** — la shell li esegue (incidente reale 2026-12-15, commit corrotto `d1b01b8` riparato in `b7e1545`). Usare edit/write tools.
+4. **Dev server MAI uccisi** — sono dell'utente. Sessioni parallele attive su altri piani (polyglot, object-storage, website) — mai toccare file fuori scope.
+5. **Evidence prima di analisi**: ogni piece si apre con evidence pass empirica (file:line) ledgerata nel piano, poi analisi, poi decisioni utente. Commit+push a ogni ledger.
+6. **Benchmark mai indovinati** — performance si misurano sul runtime target (evidence piece 6: `node:crypto` sync 4µs node/1.2µs bun vs WebCrypto 41/23µs).
+7. **Domande aperte → utente decide. Anomalia → STOP → report.**
+
+### H.4 Prime azioni della sessione vergine (in ordine)
+
+1. Leggere QUESTO blocco + la sezione `### Piece 9` in fondo al piano (input ereditati + question-map seeds).
+2. Evidence pass piece 9: step-up MFA shape reale (`sdk/src/auth/types.ts`, `be-v3/src/http/entity-router.ts`), audit write path (come si scrive una custom action ANONYMIZE), FK behavior, clone interceptor, batch ops esistenti.
+3. Costruire la question map oblio completa e presentarla all'utente in italiano — le fork vere: anatomia operazione (endpoint/permesso), FK entranti/uscenti, interazione clone, batch destroy, RAM-index eviction alla destroy, rendering post-oblio.
+4. NON implementare nulla. NON riaprire pieces 1-8 salvo tensione esplicita da surface-are all'utente.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+## Part I — SUPER TIC (2026-12-12, user-ordered full re-analysis, piece per turn)
+
+Protocollo ratificato dall'utente: un piece per turno — evidence empirica (doc:line) → ARCH mostrata → opzioni con costi onesti → **l'utente decide** → ledger. Inventario 13 pezzi ratificato in chat. Esecuzione FROZEN fino a re-ratifica di ogni piece.
+
+### Piece 1 — ROOT OF TRUST / KEY CUSTODY (in analisi — DECISIONE UTENTE PENDENTE)
+
+**Cosa è**: ogni envelope encryption, in qualunque forma, termina in UN segreto-root provisioned fuori banda. Il piece decide: chi custodisce il KEK/root, in che forma, con quale lifecycle.
+
+**Evidence empirica (receipts verificati in sessione)**:
+
+| ref | fatto |
+|---|---|
+| `sdk/src/nats/message-key-provider.ts:32` | `MESSAGE_KEY_PART_A` è un **letterale hardcoded committato nel repo** — stesso valore per ogni deployment/cliente, per sempre |
+| `message-key-provider.ts:5-6` | part_B rotante in `system.config_entries` (PG) — il dual-control protegge SOLO da backup-theft di attacker esterno senza codebase; insider/repo-leak/image-leak = compromissione totale |
+| `sdk/src/secrets/secret-vault.ts` header | machinery esistente: generationed rows `(scope,name,generation)`, rotazione serializzata PG advisory-lock, reader direct-DAL, materiale MAI su NATS, trim finestra nella stessa tx — **ma** `crypto_scheme 'raw-v1'`: nessuna encryption-at-rest del vault stesso; header anticipa esplicitamente "when external key custody lands (KMS/attestation endgame)" |
+| `be-v3/docs/ai/env-policy.md:7-10,35-46` | solo `DATABASE_URL` in env; secrets → config_entries — ma config_entries finisce nei backup PG: un root secret lì violerebbe lo scopo stesso |
+| threat asymmetry | ciphertext NATS = effimero (rotazione oraria, messaggi scadono); ciphertext FLE = **cumulativo e permanente** (ogni backup mai fatto resta decifrabile se la root leak-a in futuro) — la retroattività cambia i requisiti di custodia |
+| processo | infra docker-compose ESISTE nel repo (`infra/docker-compose.postgres.yml`, `.ai-llm.yml` precedenti committati) — la violazione ledgered non è "docker" in sé ma infra avviata/committata senza consenso esplicito nel turno |
+
+**Come funzionano le opzioni — ARCH mostrata**:
+
+```
+1A — CUSTODIA INTERNA fatta bene (zero nuova infra)
+  env ROOT secret per-deployment (classe DATABASE_URL, MAI in repo/backup)
+   → unwrap KEK generations in PG (secret-vault machinery estesa: crypto_scheme envelope)
+     → unwrap DEK per-subject in crypto_keys → dati
+  backup rubato = ciphertext + DEK wrapped + KEK wrapped = INUTILE senza root env
+  per-deployment unico: repo-leak NON compromette i clienti
+
+1B — KMS ESTERNO (Vault) — ciò che M1 ha implementato, frozen
+  env token → Vault custodisce KEK → wrap/unwrap solo via API → DEK → dati
+  compra: rotazione root senza redeploy, revoca istantanea, audit unwrap, scoping
+  costa: Vault in OGNI deployment self-hosted (seal/unseal runbook, failure domain)
+
+1C — PORTA + due provider
+  KmsProvider (interfaccia, già esistente in M1 frozen) con:
+  default InternalKmsProvider (= 1A) per tutti, self-hostable out-of-the-box
+  opzionale VaultTransitKmsProvider per clienti enterprise/NIS2
+  costa: due provider da mantenere e verificare; la spec live già scritta è provider-agnostic in larga parte
+```
+
+**Matrice onesta** (backup-theft GDPR Art.34(3)(a) = scenario titolo):
+
+| proprietà | 1A interna | 1B esterna | 1C porta |
+|---|---|---|---|
+| backup-only theft protetto | ✅ (se root env) | ✅ | ✅ |
+| insider/repo-leak protetto | ✅ root mai nel repo | ✅ | ✅ |
+| rotazione root senza redeploy | ❌ restart | ✅ | ✅ solo tier vault |
+| revoca istantanea catena | ❌ | ✅ | ✅ solo tier vault |
+| audit per-unwrap | ❌ | ✅ | ✅ solo tier vault |
+| zero nuova infra self-hosted | ✅ | ❌ MAI | ✅ default |
+| failure domain aggiuntivo | nessuno | Vault down = pii down | nessuno nel default |
+| compliance NIS2 key-lifecycle evidence | parziale | piena | piena se tier attivo |
+
+**Perché la domanda è dell'utente**: il tradeoff è prodotto/mercato, non tecnica — "quanta compliance-operations vendiamo di default vs quanta semplicità self-hosted". Nota onesta: rispetto allo status quo fabric (part_A hardcoded) anche 1A è un MIGLIORAMENTO di custodia — la root diventa per-deployment e mai committata.
+
+**DECISIONE UTENTE: PENDENTE** — 1A / 1B / 1C / altra.
+
+### Piece 1 — USER CORRECTIONS (binding) + direction under evaluation
+
+Binding corrections (2026-12-12, user verbatim-driven):
+- **1B Vault/external-KMS = OFF THE TABLE permanently** — never re-present it as an option.
+- **env provisioning FORBIDDEN** for key material — env-policy binding, no exceptions to propose.
+- Terminology: **end-user**, mai "clienti Primebrick" (quelli sono entity CRM).
+- `MESSAGE_KEY_PART_A` hardcoded = **quality defect, not pattern** — the same custody piece must fix the fabric too.
+- User proposal under evaluation: root **auto-generated una tantum at first boot** (NOT per-restart — regeneration would self-shred all ciphertext), stored in a **file outside PG** (volume-mounted in docker), rotatable + replaceable (BYOK per policy aziendale) by end-user admin via FE write-only surface; per-module keys live in PG **only wrapped** — never unwrapped (circularity arithmetic: key-in-PG + ciphertext-in-PG = backup self-decrypts). Honest caveat: protects PG-dump/backup theft, NOT whole-host/VM-snapshot capture — no in-machine design can; end-user admin accepting this is a documented posture. Multi-instance: shared volume or distribution design TBD.
+
+**DECISIONE UTENTE: in corso — user evaluating file-based root custody, open to alternatives.**
+
+### Piece 1 — SCALING ANALYSIS (centralizzazione root, evidence-driven)
+
+User question: docker scaling autogestito — 2 macchine identiche = 2 root = ingestibile. Centralizzare è l'unica. DB no (circolarità backup). Redis? Altro?
+
+**Redis — NO, evidence**: inversione di durabilità — i byte più preziosi del sistema nel store meno durevole che c'è: Redis è trattato come effimero da ogni ops (flush/restart/reset = morte totale di tutto il ciphertext, irrecuperabile); se la persistenza RDB/AOF è attiva, il dump finisce negli stessi backup da cui fuggiamo — circolarità identica a PG, solo con posture di sicurezza peggiore (spesso no-auth interno).
+
+**La legge profonda**: qualunque cosa durevole è backuppabile; qualunque cosa effimera può perdere la root. L'unica termination point dentro i vincoli utente (no KMS esterno, no env) resta il **filesystem fuori dal perimetro backup PG**. Quindi la centralizzazione non è un posto nuovo — è rendere il file UNO invece che N.
+
+**LA RIFRAME CHE RISOLVE IL PARADOSSO**: il perimetro del deployment lo definisce il PG condiviso, non la macchina. Due macchine che condividono UN PG sono UN deployment — e sono per costruzione adiacenti alla stessa infra (stessa rete del PG/NATS/Redis centrali: il deployment ha GIÀ un centro). Due macchine che NON condividono nulla (compose clonato intero) sono **due deployment separati** — e due root diverse è il comportamento CORRETTO, non un bug: non devono poter decifrare i dati l'una dell'altra.
+
+**Design centralizzato proposto**:
+- root auto-generata una tantum al primo boot nel deployment, scritta in file dentro **named volume condiviso** (docker monta lo STESSO volume named in tutte le repliche del servizio — la centralizzazione è nativa docker, non la inventiamo);
+- race first-boot: creazione atomica (`O_EXCL`) — chi perde legge il file del vincitore, zero double-generation;
+- multi-host vero (v2 concern — end-user v1 = single compose host, PG single-instance): ops che scala multi-host già opera storage condiviso oppure usa **BYOK** — l'admin end-user imposta la stessa root ovunque dal FE: la distribuzione diventa una feature di policy, non un problema tecnico;
+- distribuzione peer via fabric encrypted = NON offerta in v1 (dottrina "key material never on NATS" — flagged, mai drift silenzioso).
+
+**DECISIONE UTENTE: in corso — presented in chat, awaiting ratification.**
+
+### Piece 1 — CORRECTION + THE CONSTRAINT LATTICE (user must pick the relaxation)
+
+**User correction (binding)**: gli US sono microservizi sul PG centrale condiviso — nessun microservizio ha PG proprio. Il reframe "due deployment separati" era sbagliato: OGNI replica scala dentro lo stesso deployment e necessita la STESSA root. Lo scaling problem è reale e universale, non un edge case.
+
+**Il reticolo matematico — perché i vincoli presi insieme sono insoddisfabili per scaling full-auto**:
+la root deve vivere fuori dal backup PG (circolarità). Le termination point possibili in un deployment docker sono esaustivamente: (1) file/env per-macchina — non si replica su scaling multi-host; (2) servizio esterno — BANNED; (3) transito sul fabric NATS — viola dottrina "key material never on NATS"; (4) input umano al boot — no auto-scaling; (5) derivazione da materiale già presente. **Uno di questi vincoli deve cedere — la scelta è dell'utente, mai dell'agente.**
+
+Menu onesto delle cediture:
+- **A. Distribuzione via fabric encrypted** (request/reply in-memory, no JetStream persistence, subject ACL-scoped): scaling full-auto ovunque. COSTO: compromissione fabric = retrodecifrazione at-rest — rompe separation-of-duties; emendamento dottrinale esplicito.
+- **B. Passphrase/BYOK admin-held** wrappa root-in-PG: custody story più forte (company vault), ma scaling su macchina nuova richiede intervento umano — no full-auto. File cache locale ammortizza i reboot.
+- **C. Derivazione da DATABASE_URL entropy**: zero nuovo provisioning, distribuzione PERFETTA a esattamente le macchine giuste (chi condivide il PG ha già le credenziali — il centro del deployment esiste già come secret condiviso), scaling full-auto. Non viola la lettera env-policy (NULLA di nuovo in env — DATABASE_URL è già lì, sanzionata). COSTI onesti: leak channels del db credential (docker inspect, orchestrator UI, env dump — più larghi di un secret dedicato); entanglement rotazione (rotare la password PG richiede rewrapping prima); chi ha DATABASE_URL possiede già il database intero — il custode della chiave diventa esattamente forte quanto il custode della credenziale db, né più né meno.
+- **D. File locale + scaling solo single-host/shared-volume**: multi-host autoscaling impossibile senza ops shared storage.
+- **E. env dedicato**: forbidden dall'utente — nel reticolo per completezza; nota fattuale: DATABASE_URL è già in env per necessità, quindi "nulla in env" è già violato dal credenziale db stesso.
+
+**Convergenza notata**: la stessa scelta risistema anche `PART_A` del fabric — chicken-and-egg tra fix fabric e distribuzione FLE va risolto nel design (ledgered).
+
+**DECISIONE UTENTE: PENDENTE — quale vincolo cede: A / B / C / D / combinazione.**
+
+### Piece 1 — USER PROPOSAL: Redis-distributed volatile root (under evaluation, amended)
+
+User design (2026-12-12): servizio designato genera la root → la persiste in Redis → ogni replica al boot fa check in Redis (esiste? fetch : genera) e la tiene solo in memory → rotazione distribuita **event+pull** (evento uguale per tutti sul bus, MAI key material nel wire — ogni modulo refresha pull-ando da Redis) → volatile ma controllato, BYOK possibile.
+
+**Valutazione evidence-driven**:
+- ✅ **distribution problem RISOLTO** — Redis è già il centro condiviso del deployment, ogni replica ci arriva per costruzione; scaling full-auto senza nuova infra.
+- ✅ **event+pull è ESATTAMENTE la dottrina secret-vault esistente** (`secret_vault.rotated` hint metadata-only, re-read direct, mai materiale sul bus) — l'utente ha reinventato il pattern provato in produzione: segnale forte che la forma è quella giusta. Precedente: `sdk/src/secrets/secret-vault.ts` header.
+- ✅ volatility = feature anti-backup: Redis non finisce nei backup PG — circolarità rotta.
+- 🛑 **IL BUCO CRITICO — durability inversion**: se Redis muore catastroficamente (volume perso, flushall, disco) la root sparisce → TUTTO il ciphertext è morto per sempre. Una feature di data-protection non può avere un single-point-of-total-loss volatile. INACCETTABILE senza recovery anchor.
+- **LA CHIUSURA — recovery anchor passphrase-wrapped**: alla generazione la root viene ANCHE wrapped con una passphrase admin-held (auto-generata e mostrata UNA volta stile recovery-codes, oppure BYOK aziendale) e la copia wrapped vive in PG — inutile nel backup (passphrase mai nel sistema), disponibile per disaster recovery: admin re-inserisce → unwrap → re-seed Redis. Perdita passphrase + morte Redis = data death: tradeoff documentato onestamente, identico a qualunque self-custody.
+- ⚠️ flag onesti: Redis interno è network-readable da tutta la fleet (posture esistente) — esposizione incrementale modesta perché i servizi pii hanno comunque la root in memory, ma servizi non-pii non dovrebbero leggerla: hardening opzionale Redis ACL; il wrapped-copy in PG risponde anche al boot-o-morte race (reseed deterministico).
+
+**DECISIONE UTENTE: PENDENTE — ratifica della forma emendata (Redis volatile distribution + passphrase recovery anchor in PG + event+pull rotation).**
+
+### Piece 1 — USER REFINEMENT: memory-mesh self-healing (validated) + the total-loss arithmetic
+
+User design refinement (2026-12-12): Redis = resilienza, NON persistenza. La copia vive sharded tra Redis + RAM di OGNI servizio avviato. Redis down → servizi continuano con la memory copy (PII ops mai ferme — availability SUPERIORE al design Vault fail-closed); rotation e boot nuove repliche degradano (giustamente: no coordination point). Redis torna → evento `redis_back` → un servizio ripubblica dalla memoria, reseed idempotente come il primo boot. Race di generazione: Redis SET NX atomico = single-winner nativo.
+
+**Validated: è genuinely no-SPOF per outage parziali** — N servizi + Redis = N+1 copie; la perdita richiede morte simultanea di tutto. Rotation-consistency: rotation richiede Redis come coordination point — impossibile durante outage (degradazione accettabile, op rara); generazioni obbligatorie anti-resurrezione-stale (RDB snapshot pre-rotation non deve mai vincere: reseed solo se memory-generation > redis-generation — disciplina generations del secret-vault esistente).
+
+**La risposta a "se cade tutto" — LA LEGGE ARITMETICA del piece 1**: recovery automatico da total-loss E immunità backup-theft sono incompatibili in qualunque design senza attori esterni — qualunque cosa il sistema possa aprire da solo, la apre anche chi ruba il backup. Tre layer d'onestà:
+1. **outage parziale** (redis o alcuni servizi): self-healing mesh, zero umani — il design utente risponde qui;
+2. **restart totale con volumi intatti** (reboot, update, crash): recovery automatico SE redis persistence on — costo onesto: la root finisce nel dump RDB sull'host infra (fuori dai backup PG, ma va documentato come postura — hardening alternativo: instance redis dedicato no-persistence, deferred);
+3. **total-loss catastrofico** (volume redis distrutto + tutto giù): SOLO la passphrase recovery-anchor in PG salva — cerimonia umana BY DESIGN, e avviene esattamente quando l'admin sta già facendo disaster recovery manuale del resto (restore PG ecc.). Non è un bug: è il prezzo aritmetico dell'immunità backup.
+
+**DECISIONE UTENTE: in corso — mesh validato, awaiting final ratification of the 3-layer shape.**
+
+### Piece 1 — STEP-BACK SYNTHESIS (user 2026-12-12): product-level KMS architecture
+
+User reframing: (a) secret-vault-in-PG = insufficient as custody root — any key persisted WITH business data is deprotected; (b) serve un KMS diverso — explain Vault/docker properly (come è fatto, vantaggi, FE); (c) product-level: pluggable KMS — il nostro free/integrato di default, end-user può sostituirlo col proprio; (d) question: esistono standard KMS API? (e) scope decision: oggi il nostro KMS, altri KMS più avanti; (f) crypto-method question: pub+priv? key-splitting per ricostruibilità safe?
+
+**ANSWERS ledgered (analysis, awaiting ratification)**:
+
+1. **Standard KMS API — la verità**: frammentati. **KMIP** (OASIS) = standard formale enterprise/HSM, pesante, vendor iron. **PKCS#11** = standard hardware HSM/token (C API). Cloud APIs proprietarie (AWS KMS/Azure KeyVault/GCP KMS) — AWS API è de-facto emulata da alcuni open-source. **Vault transit API** = de-facto standard self-hosted (OpenBao compatible). Conclusione: nessuno standard unico — la porta `KmsProvider` nostra (già esistente in M1 frozen) È la risposta architetturale corretta: adapter per vendor futuri, nessun lock-in.
+2. **Crypto-method evaluation**: AES-256-GCM simmetrico resta corretto per DEK/dati (deterministico dove serve search, AEAD integrità). **Asimmetrica pub+priv**: la pubblica può stare ovunque (non è segreta) — risolve il lato wrap senza segreti, ma l'unwrap richiede comunque la privata: per servizi che leggono+scrivono il guadagno è marginale. **Key-splitting (Shamir/XOR shares)**: proprietà reale = nessun posto singolo contiene la chiave — difesa-in-depth contro theft online di UNA sola infrastructure (redis-read o pg-read da soli = mezza chiave inutile). Ma: è hardening opzionale, NON risolve il custody problem — e attenzione all'overengineering che l'utente stesso teme. NON in v1.
+3. **La sintesi architetturale — tutto il piece 1 converge**: il "nostro KMS" integrato = confine logico di custodia separato dal business data. La sua implementazione interna È il memory-mesh+Redis+passphrase-anchor validato: volatile distribution, generations, event+pull rotation, recovery anchor passphrase-wrapped. La porta KmsProvider è il plug-point prodotto: default internal (free, zero deps), adapter Vault/cloud = tier futuri. Vault resta reference design per il trust model (spiegazione in chat).
+
+**DECISIONE UTENTE: PENDENTE — ratifica sintesi product-level KMS.**
+
+### Piece 1 — FINAL SHAPE converging (user questions 2026-12-12, answers ledgered)
+
+**Q1 guaranteed persistence — THE KEY INSIGHT: keys must match the durability of the data they protect, never exceed it.** Se PG muore catastroficamente senza backup, TUTTI i dati business sono comunque persi — cifrati o no. Quindi: root persistita in PG **wrapped** (passphrase-derived) dal momento della generazione = muore esattamente quando muore il dato, mai prima → data-loss impossibile per cause custody. Attacker-destruction vector (delete redis/servizi) = worst case indisponibilità temporanea fino a passphrase ceremony, MAI perdita. Mesh volatile = layer di DISPONIBILITÀ (zero umani in ops normali), wrapped-PG = layer di DURABILITÀ, passphrase = termination point aritmetico dell'immunità backup — la stessa shape di Vault unseal, ma la cerimonia è solo-per-disastri invece che a ogni restart. Passphrase ceremony accepted by user ("visto usare passphrase per riabilitare backoffice" — recovery-codes pattern). Hardening futuro (NON v1, overengineering-flagged): Shamir 2-of-3 multi-sphere shares (PG/Redis-persist/NATS-JS) per disaster recovery automatico.
+
+**Q2 unification — YES: una sola custody boundary.** Il PG secret-vault nasceva dall'assenza di KMS — con il KMS converge: secrets di servizio (part_B fabric incluso) vivono nel KMS, non più in tabella PG separata. Precisione onesta: la tabella PG non sparisce fisicamente — diventa il persistence layer encrypted-at-rest DEL KMS stesso (material wrapped, inutile nel backup). Bootstrap auth services→KMS: gratis nel design integrato (fabric identity su NATS encrypted) — il problema AppRole/env dei KMS esterni non esiste perché il KMS è dentro il trust domain.
+
+**FE/ops answers**: FE del KMS = pagine Primebrick nostre first-class (rotate/BYOK/passphrase-ceremony — differenziale vs Vault che non ha FE end-user). KMS = microservizio leggero, replicabile xN senza SPOF — e mesh-decoupled: KMS-down NON ferma le ops pii (copie RAM), solo rotation/boot nuovi. KMS cade e si riavvia → tutto persistito (wrapped in PG), reseed automatico; total-volatile-loss → passphrase ceremony, mai data loss.
+
+**DECISIONE UTENTE: in corso — shape quasi converged, awaiting final ratification.**
+
+### ✅ Piece 1 — RATIFIED (user 2026-12-12, "meravigliosamente perfetto") — FINAL SHAPE, non ripetere
+
+**ROOT OF TRUST / KEY CUSTODY — design ratificato, ogni dettaglio:**
+
+1. **`KmsProvider` porta-prodotto** — interfaccia vendor-neutral (wrap/unwrap/rotate/health); ogni vendor esterno futuro è un adapter, mai riscrittura. Lock-in zero.
+2. **Default: Primebrick KMS integrato** (microservizio leggero nella piattaforma):
+   - root generata **una tantum** (mai per-restart — rigenerare = self-shredding);
+   - **memory-mesh** come layer di DISPONIBILITÀ: copie in RAM di ogni servizio + Redis come rendezvous/resilienza; boot race-safe via Redis `SET NX` atomico; reseed idempotente su evento `redis_back` da copia memory;
+   - **generations obbligatorie** anti-resurrezione-stale (reseed solo se memory-generation > redis-generation);
+   - **rotation event+pull** da dottrina secret-vault esistente (evento metadata-only sul bus, MAI key material nel wire — ogni servizio pulla la nuova);
+   - **copia wrapped-passphrase in PG** fin dalla generazione = layer di DURABILITÀ — legge chiave: le chiavi devono morire esattamente quando muore il dato, mai prima (PG morto = dati comunque persi); backup PG useless perché la passphrase non tocca mai il sistema;
+   - **passphrase ceremony** = termination point aritmetico dell'immunità-backup, pattern recovery-codes: auto-generata mostrata UNA volta oppure BYOK aziendale; serve SOLO dopo total-volatile-loss, quando l'admin sta già facendo disaster recovery — mai in ops normali;
+   - **BYOK/rotate/cerimonia dal FE admin** — pagine Primebrick first-class (differenziale vs Vault: FE end-user nativo);
+   - **unificazione custody**: TUTTI i secret di piattaforma convergono nel KMS (part_B fabric incluso) — il secret-vault PG diventa il persistence-layer encrypted-at-rest del KMS, non più custodia deprotetta; bootstrap auth servizi→KMS gratis via fabric identity;
+   - **lo stesso piece pensiona `PART_A` hardcoded** del fabric (`message-key-provider.ts:32` quality-debt);
+   - caveat documentati: VM-snapshot/whole-host capture non protetto (aritmetica in-machine); Redis fleet-readable — hardening ACL opzionale; multi-host scaling = shared-volume ops o BYOK.
+3. **KMS ops economics — SCALE-TO-ZERO RATIFICATO**: il KMS è control-plane ONLY. Steady state: crypto opera localmente nelle RAM dei servizi + Redis già-always-up → **il servizio KMS può stare SPENTO (0 istanze)**; si avvia on-demand/cold-start solo per generation/rotation/BYOK/ceremony/bootstrap-edge-cases → warmup automatico via mesh. Costo marginale in steady state = ZERO — vantaggio competitivo di costo imbattibile vs KMS esterni always-on.
+4. **Web scan KMS landscape (2026-12-12, fonts verificate)**:
+   - **HashiCorp Vault: NON più open source** — BUSL-1.1 dal 2023; resta lo standard de-facto API ma licenza copyleft-commerciale;
+   - **OpenBao** (Linux Foundation, MPL-2.0 vero open, API-compatible Vault) = l'adapter esterno corretto quando servirà — industry migration path già validato;
+   - **Eviden/Cosmian KMS** — Rust, KMIP-compliant, FIPS 140-3, tecnicamente il più moderno MA BUSL-1.1 con grant ≤2vCPU: licenza inutilizzabile per noi;
+   - **egide/ende** (Rust, Apache-2.0) — alpha/0.1, immaturi; **anykms** pre-1.0 non auditato;
+   - **TS/Node/Bun: non esiste nulla di maturo** — irrilevante perché il nostro KMS integrato È codice TS nostro dentro la piattaforma;
+   - **KMIP** = standard formale enterprise/HSM; **PKCS#11** = hardware; nessuno standard unico — conferma: la porta KmsProvider è l'architettura corretta.
+5. External KMS adapters (OpenBao/Vault-API prima, cloud poi) = lavoro FUTURO esplicito, non v1.
+
+**NUOVI TASK RATIFICATI (user 2026-12-12) — da eseguire dopo i milestones core:**
+- **TASK ASTRO (website)**: citare normative/compliance privacy+security re KMS e vantaggi; FSE in evidenza e come funziona; KMS integrato a costo zero quasi prodotto-a-sé, reliable, cerimonioso nel recovery totale come vantaggio legato a standard/compliance; **KMS costa zero perché sempre spento grazie alla mesh** (up solo quando serve); posizionamento best-in-class.
+- **TASK DOCS**: dev-docs — FSE+KMS completi: code examples, API, how-to. user-docs — cos'è un KMS, cosa fa, perché serve, cosa protegge, libertà BYOK (chiavi proprie come vogliono), FSE vantaggi, GDPR/compliance.
+
+### Piece 1 — Q: passphrase persistita in chiaro per mostrarla nel FE? — NO ASSOLUTO (ledgered binding)
+
+Domanda utente 2026-12-12. Risposta **binding**: MAI. La passphrase è il termination point dell'immunità-backup — persistirla in chiaro in QUALUNQUE posto raggiungibile dal backup/sistema (PG, Redis, file) collassa l'intera architettura a zero: backup = ciphertext + wrapped keys + passphrase = auto-decifrante. Peggio del non-cifrare: security theater a costo di complessità.
+
+Design consequences (ratificabili):
+- passphrase **mostrata UNA volta** alla generazione/rotation (recovery-codes pattern) poi il sistema la dimentica per sempre;
+- **passphrase persa ≠ data loss**: finché il mesh è vivo la root è in RAM — l'admin RUOTA: nuova root+nuova passphrase, re-wrap, reseed. Mai serve "recuperare" la vecchia — si sostituisce. Fatality solo se passphrase-persa E total-volatile-loss coincidono;
+- verifica passphrase alla cerimonia = intrinseca via AEAD (unwrap sbagliato = integrity failure), zero hash/verifier stored;
+- il FE può mostrare SOLO non-secrets: fingerprint della root, data ultima rotation, stato mesh, esito cerimonie — mai materiale.
+
+### Piece 2 — KEY GRANULARITY + crypto_keys (in analisi — DECISIONE UTENTE PENDENTE)
+
+**Cosa è**: quante DEK esistono sotto la root, per chi sono, e la forma della tabella che le custodisce wrapped. Questo piece decide la granularità dell'oblio: crypto-shredding = distruggere UNA chiave per uccidere tutto ciò che essa cifra — la granularità della chiave DEVE coincidere con la granularità giuridica del soggetto (GDPR: la persona fisica).
+
+**Evidence empirica (receipts verificati in sessione 2026-12-12)**:
+
+| ref | fatto |
+|---|---|
+| `us-v3/crm/src/domain/entities/customer_entity.ts` + `customer_account_entity.ts` + `customer_contact_entity.ts` + `local_address_entity.ts` | census v1 = 13 colonne su 4 tabelle; OGNI tabella pii porta `customer_uuid` FK NOT NULL → `customers.uuid` (customers stessa per display_name). La costellazione intera è ancorata alla radice aggregato |
+| `customer_link_entity.ts` `@Relation` | grafo customer↔customer: la persona fisica è un customer `type=private` collegato alle aziende via edge (employee/consultant/referent) — i dati della persona vivono sotto il SUO customer row, non sotto l'azienda. `customer` ≠ data subject in senso giuridico, ma il modello già separa le persone in rows propri |
+| `crm-customer-model-local-address.md:385-406` | canon: "DEK per data subject (customer_uuid)" — la granularità per-customer era già l'intuizione canonica; l'evidence odierna la conferma strutturale |
+| `sdk/src/crypto/field-crypto.ts` (M1 frozen) | formato `enc:v1:<subject>:<b64>` — subject embedded in chiaro nel ciphertext; `:` vietato nel subject (namespace tipo `customer:<uuid>` romperebbe la grammar — servirebbe separatore non-colon) |
+| `sdk/src/crypto/crypto-keys.ts` (M1 frozen) | `subject_id` TEXT PK (non uuid) — forward-compat subject kinds futuri; wrapped blob self-describing porta la versione/generation (idioma `vault:v4:` — il formato era giusto, è il provider ad essere morto) → nessuna colonna generation necessaria; destroy = NULL wrapped_dek + stamp `destroyed_at` idempotente, la row resta come evidence-of-destruction |
+| `dal-v3/src/repository/repository.ts:3949-4004` | `clone()` = `SELECT *` + copia verbatim colonne (skip key/unique/clone/audit) — un ciphertext copiato verbatim punterebbe al subject del SOURCE: semantica subject violata. Il clone di righe con pii esige una decisione esplicita |
+| grep `merge` in crm src | nessuna feature merge customers esiste — non-problema v1, ledgered |
+
+**Analisi presentata in chat (2026-12-12) — forma delle opzioni**:
+
+- **Per-deployment / per-tabella DEK**: COLLASSA aritmeticamente — shred di un soggetto ucciderebbe i dati di tutti; l'oblio diventerebbe re-encrypt-di-tutto-tranne-il-soggetto su scala intera. Morta, non un'opzione.
+- **Per-riga DEK**: non rompe l'oblio (multi-key destroy in una tx) ma moltiplica rows crypto_keys e unwrap ×N righe senza comprare nulla di giuridico — il blast unit legale è la persona, non la riga. Compra solo isolamento memory-scrape marginale, e le DEK vivono già solo in operation-scope RAM.
+- **Per-customer (aggregate root)**: UNICA forma che mappa il soggetto giuridico 1:1 — copre la costellazione intera perché ogni riga pii porta `customer_uuid`. Una DEK per customer, uno shred per oblio. Con la mesh piece-1 l'unwrap è LOCALE (root in RAM del servizio) — costo per chiave trascurabile, il costo vero scala col volume dati non col numero chiavi.
+- **Edge clone**: (a) re-seal pii sotto il nuovo subject (clone completo, crypto-aware clone path), (b) drop pii nel clone (l'utente re-inserisce — privacy-friendly di default), (c) copia verbatim = VIETATA (sempre, qualunque scelta). Decisione prodotto dell'utente.
+- **Caveat onesto free-text**: un label/contatto dell'azienda può contenere dati di terzi scritti a mano — protetti a rest sotto la chiave dell'azienda ma non raggiunti dall'oblio del terzo. Nessuna tecnologia può impedirlo: è disciplina di data-entry, documentata in user-guide. Direzione sempre over-inclusive, mai under-.
+- **Subject embedded in ciphertext**: zero leak aggiuntivo — la base row è già plaintext col medesimo uuid nel backup BY DESIGN (la pseudonimizzazione è il punto). Compra `[[erased]]` senza lookup + key resolution senza trial. Alternativa blind: non compra nulla, uccide il sentinel.
+- **DEK rotation**: proposta NO v1 — la fine-vita della DEK è la distruzione; rotation vive a livello root (piece 1); NIST key lifecycle soddisfatto per livello. Per-subject rotation futura = pipeline census-driven, non serve progettarla ora.
+- **Costi onesti**: 100k customers → crypto_keys ~15-20MB (irrilevante); boot rebuild costo = volume dati (misurabile M5/M8), non numero chiavi; write pii = 1 unwrap locale per subject per operation (la mesh piece-1 ha azzerato la network call che Vault avrebbe imposto).
+
+**DOC GAP trovato**: l'inventario dei 13 pezzi SUPER TIC è stato ratificato in chat ma MAI scritto nel piano — una sessione vergine non può conoscere i pezzi 3-13. Proposta in chat: ricostruzione draft da ratificare.
+
+**DECISIONI UTENTE: PENDENTI** — vedi la lista REVISED dopo la correzione binding sotto.
+
+### Piece 2 — USER CORRECTION 2026-12-12 (binding — ribattuta sull'analisi presentata)
+
+User rebuke verbatim-driven, assorbita in pieno:
+
+- **FSE è una feature GENERALE**: cifrare dati per X motivi — GDPR è solo UNO dei motivi. Quali campi sono sensibili/protetti è SEMPRE una decisione di progettazione della entity (in CRM scegliamo noi quali campi proteggere) — non una proprietà intrinseca che il crypto-core debba capire.
+- **L'oblio è un meccanismo di DOMINIO del CRM — NON una competenza super partes della piattaforma.** Il crypto-core fornisce chiavi per-record + primitive seal/open/destroy; il dominio (CRM) possiede il census e l'operazione anonymize. La cornice "customer ≠ data subject GDPR" presentata in chat era CONFUSIONE DELL'AGENTE: trattava logica di business come se fosse una domanda del crypto piece.
+- **Granularità: PER ENTITÀ RECORD — già decisa, non era una domanda aperta.** Per customer record: muore tutto di lui, ma solo di lui. Vale anche per `user_profile` e qualunque altra entity. Il crypto-core è agnostico: il subject è il record proprietario, punto.
+
+**Conseguenze sulle decisioni**:
+- D2.1 ✅ RISPOSTA DALL'UTENTE: per-entity-record. Chiusa, mai riaprire.
+- D2.2 🚫 DROPPATA — era la confusione: logica di dominio spacciata per domanda di piattaforma. Il caveat free-text resta come nota di onestà user-guide (M10), non è una decisione crypto.
+- D2.4/D2.5/D2.6 owned come derivate (non-domande — lezione "obviousness dressed as ratification" applicata): shape canonica forced by requirements; subject-in-ciphertext zero-leak arithmetic; no DEK rotation v1 perché lifecycle a livello root. Aperte a correzione, mai ri-chieste.
+- **NUOVA D2.8 — la vera domanda meccanica del pezzo**: il census copre 4 tabelle ancorate a `customers.uuid` via FK — quando si cifra `customer_contacts.value`, la chiave è del record customer (FK risalita) o del record contact (row propria)? Fork A (chiave condivisa aggregate-root: una chiave per customer, shredding atomico completo per costruzione, ma serve dichiarazione FK-subject + re-seal-on-reparent) vs Fork B (chiave per-row: write-path semplice, ma anonymize = multi-destroy census-driven fragile per drift). Presentate in chat — utente decide.
+- D2.3 clone policy (re-seal vs drop) — resta aperta, vera domanda di prodotto.
+- D2.7 inventario 13 pezzi — resta aperta (logistica piano).
+
+### Piece 2 — USER CORRECTION round 2 + THE SYNTHESIS DIRECTION (binding 2026-12-12)
+
+User verbatim-driven, su D2.8 (entrambi i fork RIGETTATI):
+
+- **"Se fai il chain non è più per entity record ma per business flow"** — risolvere il subject risalendo le FK al write-time (Fork A) sposta la proprietà della chiave da per-record a per-aggregate-business-topology: violazione del piano. E Fork B rende la completezza dell'oblio procedurale (lista mantenuta a mano): violazione uguale e contraria. I due fork sbagliavano entrambi perché ciascuno confondeva un layer diverso.
+- **L'invalidazione dei record X/Y/Z in entities diverse È business logic — user-intent driven, MAI job autonomo.** Il sistema non invalida mai da sé: l'intento è dell'utente attraverso la logica di dominio (l'op anonymize CRM con step-up). Confermato come dottrina binding.
+- **LA DIREZIONE APPREZZATA (user)**: un meccanismo che invalida un set eterogeneo di record **atomicamente e in un colpo solo**, supportando la business logic ma disponibile come ops primitive per costruzione — a condizione di trovare il "modo furbo" di sapere quali gruppi di chiavi sono correlate partendo da un root (customer): **deterministicamente rilevabile o fetchabile**.
+- **Q2/D2.3 ✅ RATIFICATA: clone = (a) re-seal** — il clone copia i campi pii ri-cifrati sotto la chiave del clone (record nuovo, chiave nuova). Clone-path crypto-aware diventa requisito del write-path piece.
+- **Q3/D2.7 — delega utente**: aggiornare il piano; creare piani subordinati se diventa troppo grande. Inventario ricostruito in draft qui sotto (correzione benvenuta, mai silenzio).
+
+### Piece 2 — FORK C: la sintesi proposta (agent, 2026-12-12 — awaiting ratification)
+
+Nata dalla direzione utente. Tre parti, una macchina:
+
+1. **Chiave per-record pura** — ogni riga con campi pii ha la SUA chiave: `subject_id` = uuid della riga stessa. Il write-path non risale NULLA: cifra i campi pii della riga con la chiave della riga, punto. Zero business flow, zero FK chaining al write-time — il principio per-entity-record dell'utente è rispettato nella sua forma più pura. La chiave nasce lazy al primo write pii della riga. `crypto_keys` resta piatta.
+2. **La correlazione si calcola a invalidation-time, derivata dai metadati — mai mantenuta a mano** — ogni entity dichiara (a) i campi pii e (b) il suo **ownership edge** (quale FK è il proprietario — nel CRM `customer_uuid`) distinto dai reference edge (`local_address_uuid`, `contact_uuid` — MAI traversati: se Acme referenzia l'indirizzo di Mario, quell'indirizzo resta di Mario). Il census del gruppo è derivato dalle dichiarazioni: una nuova tabella satellite che dichiara pii+ownership è automaticamente dentro il giorno che nasce — la completezza è strutturale, non procedurale (canon doctrine: "the SAME census feeds write-path routing … and anonymize census").
+3. **Destroy atomico in una tx** — l'op di dominio (user-intent, step-up): dato il root c1 → fetch righe owned INCLUSE le soft-deleted → UNA transazione: `UPDATE crypto_keys SET wrapped_dek=NULL, destroyed_at=now()` per ogni subject del gruppo + DELETE delle hot rows + audit. Il primitive di piattaforma (batch destroy + census machinery) supporta la business logic e quasi la sostituisce per costruzione — esattamente la direzione ratificata dall'utente.
+
+**Perché non lineage nel subject** (`c1~k1` embedded nel nome chiave — alternativa valutata e scartata): il riparenting (una riga spostata a un altro owner) renderebbe la lineage stale — lo shred del nuovo owner mancherebbe le righe spostate. Con chiave per-record + census traversal il **riparenting è un non-problema**: la chiave è della riga ovunque essa viva; il census legge la ownership CORRENTE al momento dell'oblio — semantica sempre giusta, zero re-seal.
+
+**Costo onesto**: l'ownership edge NON è derivabile — va dichiarato (UNA dichiarazione per entity, accanto a pii). È l'unico metadato nuovo che il meccanismo richiede. `user_profile` è root entity self-subject: stessa macchina, banalmente — la generalità è confermata per costruzione.
+
+**✅ FORK C RATIFICATO (user 2026-12-12, "fork C è la via!")** — piece 2 forma finale: per-record keys pure + metadata-derived census (ownership edge dichiarato, reference mai traversati) + atomic batch destroy in una tx + clone re-seal. Piece 2 CHIUSO.
+
+**Opening thread piece 3 (user question 2026-12-12)**: la dichiarazione di ownership — opzione sul decorator FSE dei campi dati vs decoration separata? Direzione agente (da evidence-pass completo in piece 3): **il campo da marchiare è un ALTRO campo — la FK, non il dato** — l'ownership edge è proprietà della colonna FK; metterla come opzione su ogni colonna pii ripete lo stesso fatto N volte per entity (8× in local_addresses) = drift surface interna. Precedenti cross-column enrichment esistono (`@IanaOf("onboarding_at")`, `@ReasonOf("deleted_at")` in customer_entity.ts). Shape esatta = cuore del piece 3.
+
+**⚠️ NUOVA INTERAZIONE EMPIRICA SCOPERTA (2026-12-12, evidence)**: `sdk/src/cache/cache-decorators.ts:38-55` — `@Cached(300_000)` sulle entity CRM fa "reads through the injected CachePort on miss": **le righe entity idratate sono cachate in Redis**. Se la read-path serves/carica plaintext pii nelle righe e quelle righe vengono cachate → plaintext in Redis → possibile violazione dell'invariante "plaintext mai su media persistente" (Redis persistence). Piece 5 (read-path) DEVE rispondere: la cache porta righe in stato ciphertext o nulla; plaintext decifrato/hot mai dentro Redis. NON un blocker piece 2 — un input vincolante per piece 5, ledgered qui per non perderlo.
+
+**Chiusura evidence-driven della questione TTL (user question 2026-12-12)**: l'utente obietta che il TTL affoga l'esposizione in una latenza breve. Verifica empirica: TTL entity = 5 minuti (`@Cached(300_000)`) — la residenza in RAM è davvero breve, meglio del timore di 1 ora. MA `primebrick-be-v3/infra/docker-compose.postgres.yml:138,147,166-167` — il Redis di produzione/dev gira con **`--appendonly yes` + named volume `primebrick_redis_data`**: AOF persistence attiva. Ogni write — incluso un eventuale plaintext cachato — viene APPESO al file AOF su disco al momento del write; il TTL scaduto non cancella retroattivamente i byte già scritti su disco; il rewrite/compaction AOF ha timing incontrollato; i backup del volume li catturano. Inoltre la dottrina canon (oblio: "volatility is the fallback, never the erasure path") si applica verbatim: TTL-expiry è esattamente la stessa classe della volatilità RAM — fallback, mai meccanismo. **Direzione candidata per piece 5 (NON ancora ratificata)**: prevention by construction — la cache non porta MAI plaintext pii (righe in stato ciphertext o nulla), costo ~zero perché hot tier + decrypt locale µs rendono il caching di plaintext inutile a prescindere. Utente informato, decisione rinviata al piece 5 come da scope.
+
+### Piece 3 — entity-meta declaration (IN ANALISI 2026-12-12 — decisione pendente)
+
+**Evidence pass completato (doc:line verificato in sessione)**:
+
+| evidence | fatto | conseguenza |
+|---|---|---|
+| `primebrick-v3-core/src/entity-meta.ts:495` | `MetaColumn` è la shape SERVED (wire contract FE): key, label_key, type, order, flag tabella (sortable/filterable/searchable/default_visible/hideable/hidden), constraint derivate (nullable/max_length/pg_type/managed/immutable/write_once), format | il served meta è il contratto FE — la dichiarazione FSE lo attraversa solo per ciò che serve al rendering |
+| `primebrick-dal-v3/src/meta/entity-decorators.ts:214` | `ColumnRegistration` è la shape REGISTRATION-side interna: `refEntity?`, `seqBound`, `ianaOf`, `reasonOf`, `writeOnce`… | l'enrichment si dichiara SULLA CLASSE entity, non nel meta file |
+| `primebrick-dal-v3/src/meta/entity-decorators.ts:403` (`touchColumn`), `846` (`@Ref` → `refEntity`), `953` (`@IanaOf`), `1000` (`@ReasonOf`) | meccanismo: ogni decorator muta la registrazione della colonna via `touchColumn`; `collectMetaChain` risolve l'ereditarietà parent-first, subclass-wins | il pattern della piattaforma è: dichiara una volta sulla classe → il machinery deriva tutto |
+| `primebrick-dal-v3/src/entity/entity-service.ts:867-870` | a resolution-time `refEntity` è consumato dal machinery di piattaforma (`lookupEntityService` del target) — la dichiarazione serve PRIMA alle macchine, poi al rendering | la dichiarazione FSE ha consumer di piattaforma (schema-gen, write/read-path, census) prima ancora del FE — forma registration-side confermata come quella coerente |
+| `primebrick-us-v3/crm/src/domain/entities/customer_contact_entity.ts:27-29` | **`customer_uuid` oggi è un `@Column({pgType:"uuid", nullable:false})` NUDO** — la FK-ness è solo un commento umano, nessuna dichiarazione machine-readable | la dichiarazione ownership è greenfield: non c'è nulla da estendere, la domanda "nuovo decorator vs estendere `@Ref`" è aperta davvero |
+| `@Ref` usage census | `@Ref` esiste ma è usato solo in `customer_link_entity.ts:43,48,53` e `job_schedule_entity` — e semanticamente dichiara REFERENCE (lookup/pivot rendering), non OWNERSHIP | ownership ≠ reference confermato empiricamente nel codice, non solo concettualmente |
+| dottrina dal `AGENTS.md` | "Declarative enrichment, never auto-generated columns — enrichment decorators attach behaviour to a column; they NEVER create one… Derivation is legitimate only at the meta/enforcement layer" | la forma del piece 3 deve essere: colonne pii dichiarate come sempre + decorator enrichment che attacca il comportamento protetto |
+
+**Scoperta architetturale centrale del piece — il divario di queryability**: il ciphertext non è cercabile, ordinabile, filtrabile in SQL — `WHERE street = '…'` su ciphertext non esiste, `ORDER BY` su ciphertext è rumore. Quindi il tier NON è una scelta di latency: **è una scelta di potere di query**. `encrypted` (cold-only) = la colonna è write-e-read-by-key, punto: niente ricerca, niente filtro, niente sort, niente join nel DB relazionale freddo. `encrypted+hot` = il mirror plaintext in RAM tmpfs restituisce TUTTO il potere query (search/sort/filter/join) perché il join avviene sul tablespace caldo. Conseguenza enforcement-grade: i flag `searchable`/`filterable`/`sortable` di MetaColumn INTERAGISCONO col tier — una colonna cold-only con `searchable:true` è una contraddizione di costruzione, e la macchina può vietarla a declaration-resolution time (enforcement over verification, la dottrina madre). Il tier quindi si decide colonna per colonna guardando l'uso di business: "questo dato serve mai in una ricerca/filtro/lista?" — display_name sì, forse lat/lng no.
+
+**I tre fatti da dichiarare** (Fork C li richiede tutti): F1 la colonna porta dati protetti (+tier); F2 il tier encrypted/encrypted+hot; F3 la colonna FK che è l'ownership edge. Consumer della dichiarazione, in ordine: schema-patch generation (vertical split `<entity>_pii`), write-path seal, read-path open/hot-mirror-boot, census builder (oblio), served meta (trattamento rendering FE).
+
+**Domande aperte per l'utente** (presentate in chat, decisione pendente): Q3.1 forma della dichiarazione protezione (decorator registration-side vs meta-authored — raccomandazione: decorator, coerente con TUTTO l'enrichment esistente); Q3.2 naming — `pii` è GDPR-flavored ma FSE è generale (protected/sensitive/encrypted?); Q3.3 granularità tier per-colonna vs per-entity; Q3.4 shape del decorator ownership-edge sulla colonna FK; Q3.5 cosa il served meta dice al FE (derivato in parte: enforcement searchable/tier; resta la questione rendering — masked? badge?).
+
+### Piece 3 — RATIFIED (final shape — contratto, mai riaprire)
+
+1. **Dichiarazione protezione: `@FieldSecured` per colonna, decorator registration-side sulla classe entity** — come tutto l'enrichment della piattaforma (dottrina "declarative enrichment, never auto-generated columns"; la forma non era mai in questione — ledgered come non-domanda ritirata). Il nome `@FieldSecured` ratificato dall'utente: specifico di QUESTA protezione, così protection future (redaction/tokenization/…) avranno nomi propri.
+2. **Tier per colonna** (GIÀ deciso nel canon, mai riaprire): `encrypted` (cold-only) vs `encrypted+hot` (mirror RAM). Il tier è una scelta di **potere di query**, non di latency: il ciphertext non è searchable/sortable/filterable in SQL; solo il mirror hot restituisce il potere query. Default sicuro = cold; hot solo dove il business cerca/filtra/ordina. **Enforcement derivato**: colonna cold-only con `searchable/filterable/sortable` truthy = contraddizione di costruzione, boot error a declaration-time (enforcement over verification).
+3. **Hot mirror = real table in tmpfs tablespace** (fisica verificata, non stile): materialized view impossibile (read-only + staleness/refresh incompatibili con read-your-writes); temp table impossibile (per-session in PG, invisibile alle altre connessioni del pool); UNLOGGED insufficiente (resta su disco). Il write-path scrive ciphertext (cold ext) + plaintext (hot mirror) **nella stessa transazione** — nessun refresh mechanism serve, coerenza per costruzione, staleness zero.
+4. **Ownership edge = decorator sulla colonna FK** (forma A ratificata): il fatto vive sulla colonna che lo incarna; entra gratis nel merge machinery parent-first/subclass-wins; supporta naturalmente entity con più ownership edge (es. `customer_links`); un solo riferimento stringly-typed (il target entity). Root self-owned (`customers`, `user_profile`) non dichiarano niente — assenza di edge = self-owned, derivato. Nome esatto del decorator = dettaglio di implementazione da fissare in fase esecutiva.
+5. **Shield affordance — SEGNALATA ratificata** (visibile, non invisibile): meccanica IANA senza toggle. Catena: `@FieldSecured` sulla colonna → derivazione class-fact emette fatto `secured`+tier sul served MetaColumn (mai authored a mano — precedenti `datetime_iana_toggle`/`reason_capture` in `primebrick-v3-core/src/entity-meta.ts:931,941`) → renderer condivisi (table cell, detail, form, card — e la futura AI dashboard che li riusa) consumano il fatto e renderizzano lo shield. Zero wiring per pagina per costruzione. **Indicatore puro**: mai controllo, mai toggle, mai per-riga — al massimo tooltip statico. **Vincolo anatomia BINDING (user)**: icone header mai vicine — la label può portare icona `?` tooltip e la posizione della IANA icon (cluster sort, `EntityListTableHeaderRow.svelte:127-151`) fu scelta per quella contesa; la posizione esatta dello shield si decide a implementation-time con la visual davanti, mai in astratto.
+6. **Fatti di piattaforma assorbiti binding**: la piattaforma NON usa FK constraint fisiche — lazy ref logici, meglio orfani che cascade-delete; `@Ref` = business/logical entity relation, non ownership, non FSE (non si estende, non si tocca).
+7. Piece 3 completa la catena dichiarativa: piece 2 (chiavi per-record + census metadata-derived) si alimenta da qui — il census DERIVA dalla dichiarazione ownership-edge+pii, mai da lista mantenuta.
+
+### Piece 4 — RATIFIED (final shape — contratto, mai riaprire)
+
+> **EMENDA 2026-12-15 (user-driven, piece 6)**: due clausole revisionate esplicitamente dall'utente durante piece 6 — (a) Q4.2-A tmpfs/`temp_tablespaces` **RITIRATO**: il crypto app-side prima dei parametri SQL impedisce che plaintext transiti in staging postgres, il problema non nasce mai; (b) "primitive pure in core via WebCrypto" **REVISED**: formato `enc:v1` resta in core come pure data, operazioni `seal/open` vivono in `dal-pg` via `node:crypto` sync (invariante env-neutral di core, benchmark 6-10×). Contratto vigente = questa sezione **meno** le due clausole emendate, **più** la sezione Piece 6 RATIFIED punti 5/6. Il resto è intatto.
+
+Ratifica utente 2026-12-13: **Q4.1=A, Q4.2=A, Q4.3=sì**.
+
+1. **Punto di innesto: dopo persistence-meta resolution + normalizzazione payload, PRIMA della costruzione `colsSql/params/values`** — mai dentro `jsValueToPgParam` (è la codec finale PG-wire: converte tipi, non decide topologia). FLE cambia DOVE il dato va (base/ext/hot), quindi lo split avviene prima che SQL e parametri nascano. Evidence: `repository.ts:2002-2080` (add), `3168-3248` (update).
+2. **Q4.1-A RATIFICATO — `uuid` v7 identità applicativa totale per entity secured**: `create`/`addMany` auto-generano uuid v7 app-side se assente; `update`/`updateMany` che toccano campi secured RICHIEDONO `uuid` nel payload identity (errore costruttivo se assente); `matchBy` alternativo resta valido solo per write che non toccano campi secured. Razionale: il subject della chiave per-record (piece 2) deve essere noto prima di cifrare — zero pre-read, zero superficie transazionale extra, enforcement-by-construction.
+3. **Q4.2-A RATIFICATO — bulk hot staging via `SET LOCAL temp_tablespaces`**: le bulk tx che toccano plaintext hot confinano temp table/index/file temporanei nel tablespace tmpfs (ufficiale PG: `temp_tablespaces` controlla il placement, `SET LOCAL` vale fino a fine tx). La TEMP TABLE strategy esistente è preservata — niente seconda macchina bulk. **Vincolo binding per piece 6**: provisioning/mount tmpfs = invariante di boot — se il tablespace RAM non è correttamente provisioned, boot/deploy FALLISCE, mai degrade silently; il warning ufficiale PG (RAM-disk tablespace può impedire l'avvio del cluster se il filesystem sparisce) è assorbito nel provisioning obbligatorio.
+4. **Q4.3 RATIFICATO — intercettazione repository-level, MAI EntityService-level**: il chokepoint `getEntityPersistenceMeta` esiste in tutti i write path (add/update/delete/addMany/updateMany/clone) e solo lì la protezione è enforcement-by-construction; EntityService resta un consumer del funnel e direct/bulk/clone non passano da lui. Forma: primitive pure `seal/open` + formato `enc:v1` in `@primebrick/core` via WebCrypto env-neutral (`globalThis.crypto.subtle` — verificato empiricamente Node v24.14.1 + Bun 1.4.2 roundtrip AES-256-GCM; Node docs stable, MDN baseline widely available); **M1 frozen NON copiabile verbatim** (`node:crypto`/`Buffer` in `sdk/src/crypto/field-crypto.ts`) — va portato a formato env-neutral. Key custody = port iniettato nel DAL/bootstrap. Transazione interna obbligatoria quando il repo è pool-bound (precedente `withSeqTx` `repository.ts:1502-1526`), inline quando tx-bound.
+5. **Ext shape = wide 1-1 canonica** (chiusa dal canon, non era fork viva): `<entity>_pii` extension table con una colonna ciphertext per colonna protetta, `<entity>_pii_hot` speculare plaintext (`crm-customer-model-local-address.md:294-300`). EAV/LONG opzione morta — mai riproporla senza riapertura esplicita del canon.
+6. **Clone = intercettatore dedicato**: clone genera già uuid app-side (`repository.ts:3990`), quindi il subject del clone è noto prima dell'insert — open ext sorgente con chiave sorgente, re-seal sotto il nuovo uuid, scrittura ext/hot clone nella stessa tx. NON è un side-effect gratis di `add` (clone costruisce INSERT manuale a `4053-4065` senza passare dal loop codec).
+7. **Null semantics derivata**: `undefined` = untouched; `null` = clear-value — nessuna chiave consumata, ext/hot portano NULL/assenza con la stessa semantica relazionale esistente.
+8. **Audit/events non vedono MAI plaintext protetto per costruzione**: lo split avviene prima della SQL base, quindi il `RETURNING` della base table non contiene colonne protette e i delta audit/event calcolati su quella riga sono puliti per costruzione. Qualunque arricchimento della risposta con valori aperti appartiene al read-path (piece 5) e non deve mai rifluire in chiaro dentro audit delta/events.
+9. **Input binding per gli altri pezzi**: piece 5 eredita che la base table non porta mai colonne protette (read-path deve join/merge ext-hot consapevolmente); piece 6 eredita il vincolo provisioning tmpfs boot-invariant incluso `temp_tablespaces`; piece 12 eredita la forma wide 1-1 per la patch generation.
+
+**Evidence sessione 1 (doc:line verificato)**:
+
+- `primebrick-dal-v3/src/repository/repository.ts:1997-2010` — ogni write method (`add`) apre con `getEntityPersistenceMeta(entity)`: il persistence-meta derivato dalla classe è già il punto dove la write interpreta la dichiarazione entity. Stessa forma per update:3152, delete:3484, addMany:4111, updateMany:5083. **Il chokepoint esiste già** — la crittografia non richiede un layer nuovo, richiede che il meta derivato porti il fatto @FieldSecured e che la pipeline write lo onori. Enforcement over verification realizzabile per costruzione: impossibile scrivere una colonna protetta in chiaro perché il path unico passa di lì.
+- `dal.transaction(txRepo => …)` è primitiva di piattaforma esistente: il dual-write cold-ext-table + hot-mirror in UNA transazione è meccanicamente disponibile senza nuove invention.
+- Bulk ops TEMP TABLE strategy: la cifratura deve avvenire app-side PRIMA che le righe entrino nella temp table — 1000 righe = 1000 seal locali (µs con mesh root in RAM, zero rete), poi bulk insert di ciphertext già pronti. Meccanicamente coerente.
+- `clone()` copia verbatim (`repository.ts:3949-4004`): il re-seal ratificato in piece 2 richiede intercettazione crypto-aware nel clone flow — open con chiave sorgente, re-seal con chiave NUOVA del clone.
+
+**QUESTION MAP aperta (analisi in corso, nessuna ancora posta all utente)**:
+
+- Q4-ext shape: ext table WIDE (una colonna ciphertext per colonna protetta, evolve con schema patch) vs LONG/EAV (row_uuid, field, ciphertext — il ciphertext è type-erased per natura quindi l argomento anti-EAV della type safety EVAPORA; niente schema evolution quando nasce un nuovo campo protetto). Fork reale, costi onesti da presentare.
+- Q4-seam: seal/open è crittografia pura (può vivere ovunque); key custody/lookup è infrastruttura. Dependency direction: dal è leaf (non può importare SDK) — dove siede il seam? Il meta-driven write path nel DAL ha bisogno di un port iniettato, la custody sta nel consumer. **USER CORRECTION binding (2026-12-13): `@primebrick/core` esiste per la super-condivisione del codice** — root del library tree, env-neutral, consumato da dal/sdk/ui/be/us/fe: le primitive crypto pure (seal/open, formato enc:v1) sono candidate a vivere in core, NON nel dal né nell'SDK. Nota per l'analisi: core è env-neutral con sole 2 dipendenze (decimal, json-bigint) — AES-256-GCM env-neutral è fattibile via `globalThis.crypto.subtle` (WebCrypto, presente in Node moderno e browser) — verificare questa pista prima di qualunque altra forma; la key custody resta port iniettato dal consumer.
+- Q4-interception: dentro il repository write path (enforcement massimo) vs domain-service — l evidence del chokepoint spinge repository-level.
+- update parziale: colonne non protette = zero crypto; colonne protette = re-seal con chiave ESISTENTE della riga (mai nuova — DEK lifetime = row lifetime, piece 2).
+- soft-delete/restore: zero crypto involvement (chiave vive, righe cifrate restano).
+
+**Evidence pass sessione 2 completato (2026-12-13 — doc receipts aggiornati prima dell'analisi)**:
+
+1. **Punto esatto di innesto `add`**: `Repository.add` risolve `getEntityPersistenceMeta` a `repository.ts:2002`, legge le chiavi payload a `2027-2029`, valida che siano colonne note a `2039-2045`, poi nel loop `2063-2080` trasforma ogni valore con `jsValueToPgParam` e lo accoda in `values`/`params`; SQL INSERT costruita a `2113-2115` ed eseguita a `2184`. Conseguenza: FLE NON può vivere dentro `jsValueToPgParam` (`column-pg-io.ts:156-185`), perché quella è la codec finale verso parametri PG. La protezione cambia la **topologia delle tabelle** (base/ext/hot), quindi l'innesto deve avvenire prima della costruzione column-list/params, subito dopo persistence-meta e normalizzazione payload.
+2. **Punto esatto di innesto `update`**: `update` risolve meta a `3168`, poi `resolveMatchConditions` a `3170-3174`; l'implementazione `2332-2377` estrae identity (`id`/`uuid`/`matchBy`) e la rimuove dai campi SET. I valori utente diventano parametri nel loop `3228-3248`; identity params sono accodati dopo a `3258-3261`; una pre-read della riga esiste solo se audit/write-once la richiede (`3280-3290`); SQL eseguita a `3418`. Conseguenza: se la chiave è per-record (`subject = row uuid`, piece 2), il write path deve conoscere `uuid` prima di cifrare.
+3. **EntityService canonical path**: `EntityService.create` inietta già sempre `uuid: prepared.uuid ?? newUuidV7()` prima di `Repository.add` (`entity-service.ts:1250-1265`); `update(uuid, body)` passa sempre `uuid` nel payload identity (`1271-1283`). Questo copre il path canonico consumer, ma non basta come enforcement perché `Repository` resta il funnel pubblico anche per bulk/clone/direct calls.
+4. **Bulk evidence**: `addMany` trasforma valori in params mentre popola la TEMP TABLE (`repository.ts:4218-4263`); `updateMany` fa lo stesso a `5197-5267`. Se la TEMP TABLE contenesse plaintext hot, violerebbe il perimetro “plaintext solo tmpfs”. Pista ufficiale PostgreSQL verificata: `temp_tablespaces` controlla tablespace di temp table/index/file e `SET LOCAL` vale fino alla fine della transazione (`postgresql.org/docs/current/runtime-config-client.html`, `sql-set.html`); quindi una bulk tx FLE può confinare staging temporaneo nel tablespace RAM, se piece 6 provisiona correttamente tmpfs. Costo: il warning ufficiale tablespaces dice che RAM-disk tablespace può compromettere avvio del cluster se il filesystem sparisce — rischio già implicito nel canon hot-tmpfs, da rendere provisioning obbligatorio in piece 6.
+5. **Clone evidence**: clone genera `newUuidV7()` app-side (`repository.ts:3988-3991`), copia verbatim tutte le colonne non escluse (`4021-4024`) e costruisce una INSERT manuale (`4053-4065`) senza passare dal loop codec di `add`. Quindi clone richiede un intercettatore dedicato: leggere/open ext sorgente, re-seal sotto il nuovo uuid, scrivere ext/hot clone nella stessa tx. Il re-seal ratificato piece 2 non è un semplice side-effect di `add`.
+6. **Ext shape**: il canon CRM chiude la pseudo-fork — `crm-customer-model-local-address.md:294-300` mostra `<entity>_pii` come **1-1 extension table** con colonne ciphertext affiancate (`email`, `tax_code`) e `_pii_hot` speculare plaintext. EAV/LONG è quindi opzione morta v1 salvo riapertura esplicita del canon; non va presentata come scelta legittima.
+7. **Core/WebCrypto verdict empirico**: `@primebrick/core` è env-neutral e deps runtime reali `@primebrick/decimal` + `json-bigint` (`core/package.json:97-100`); Node `v24.14.1` e Bun `1.4.2` hanno `globalThis.crypto.subtle` e AES-256-GCM roundtrip verificato in sessione (`cipherBytes=26` per plaintext 10 byte = 12B IV overhead logico+16B tag nel formato composto); Node docs ufficiali: WebCrypto stable, AES-GCM supportato in encrypt/decrypt; MDN: SubtleCrypto baseline widely available, secure contexts/workers. Quindi seal/open pure possono vivere in core via WebCrypto, ma **M1 frozen non è copiabile verbatim**: usa `node:crypto`/`Buffer` (`sdk/src/crypto/field-crypto.ts`) e va portato a formato env-neutral. Doc drift ledgered: `core/docs/dev-guide/overview.mdx` dice “single runtime dependency” mentre AGENTS/package dicono due; `dal/docs/ai/dal-conventions.md` dice tre sole deps mentre `dal/package.json` include già `@primebrick/core` — la seconda osservazione rafforza che core è già dentro il perimetro dependency del DAL.
+8. **Null semantics derivata (non-domanda)**: `undefined` resta untouched; `null` è clear-value e non richiede ciphertext — ext/hot rappresentano assenza come NULL/missing secondo la stessa semantica relazionale esistente. Nessuna chiave viene consumata per NULL.
+
+**Vere decisioni residue piece 4 per l'utente**:
+
+- **Q4.1 subject identity contract** — per entity con `@FieldSecured`, la piattaforma impone `uuid` v7 come identità applicativa totale? Forma raccomandata: create/addMany auto-generano uuid v7 app-side se assente; update/updateMany richiedono `uuid` nel payload quando toccano campi secured; `matchBy` alternativo resta valido solo per campi non secured. Alternativa: preservare `matchBy` ovunque e risolvere subject con pre-read/target lookup (costo extra roundtrip + più superficie transazionale).
+- **Q4.2 bulk hot staging** — usare `SET LOCAL temp_tablespaces` verso il tablespace tmpfs nelle bulk tx che toccano plaintext hot (preserva la TEMP TABLE strategy esistente) oppure vietare temp-table staging per hot e scrivere verticali batch parameterized dedicate (più codice, meno riuso, stessa atomicità tx)? Raccomandazione agente: prima opzione, se ratificata come vincolo di provisioning piece 6.
+- **Q4.3 interception ratification** — conferma che l'intercettazione è repository-level, mai EntityService-level: il chokepoint esiste in tutti i write path e solo lì la protezione è enforcement-by-construction; EntityService resta un consumer del funnel. Raccomandazione agente: sì, con port key-custody iniettato nel DAL/bootstrap e primitive pure in core.
+
+### Piece 6 — RAM tablespace provisioning (IN ANALISI 2026-12-14 — evidence pass parziale)
+
+**Evidence empirica/documentale (file:line + fonti ufficiali)**:
+
+1. **Compose postgres attuale** (`primebrick-be-v3/infra/docker-compose.postgres.yml`): immagine custom `pgvector/pgvector:0.8.5-pg18-bookworm` + pg_partman compilato, build `infra/postgres-custom/Dockerfile` — **controlliamo già l'immagine**, quindi entrypoint/init custom sono fattibili senza fork di immagini altrui. Volume named `primebrick_pg18_data:/var/lib/postgresql`; utente singolo `primebrick` superuser; `shared_preload_libraries=pg_partman_bgw`; zero tmpfs oggi.
+2. **CREATE TABLESPACE (doc ufficiale PG 19)**: la directory deve ESISTERE già (non la crea lui), vuota, owned by postgres user, path assoluto; solo superuser, ownership assegnabile a non-superuser; **non eseguibile in transaction block**; supporta override planner `seq_page_cost`/`random_page_cost` — rilevante: possiamo dichiarare al planner che la RAM è veloce.
+3. **⚠️ SCOPERTA CRITICA — doc ufficiale PG §22.6 (testuale)**: "if you lose a tablespace (file deletion, disk failure, etc.), the database cluster might become unreadable or unable to start. **Placing a tablespace on a temporary file system like a RAM disk risks the reliability of the entire cluster**" + "The location must not be on removable or transient storage, as the cluster might fail to function if the tablespace is missing or lost". Il naive design (CREATE TABLESPACE permanente su tmpfs) è **veleno per l'intero cluster**: dopo ogni wipe/reboot postgres potrebbe non partire affatto — non solo la hot table, TUTTO il database.
+4. **Evidence mailing list PG (Tom Lane, pgh.pa.us 19774)**: lo startup VERIFICA le directory tablespace — errore `could not open directory "pg_tblspc/<oid>/PG_<ver>_<catver>"` a boot se il mount non c'è ancora. Consiglio Tom Lane: "adapting your PG server start script to make sure the mounted file system is present before you allow the server to start" — la via ufficiale-endorsed è il **wrapper di avvio che prepara la struttura prima di postgres**.
+5. **Evidence postgrespro/nabble**: "mounting tablespaces on volatile filesystems is not a valid configuration since the tablespace and its contents must be present at server startup. You would never get a chance to 'create the table' since the server would not boot" — conferma che senza wrapper il boot fallisce.
+6. **Conseguenza architetturale derivata**: il boot dance obbligatorio è (a) entrypoint wrapper che fa `mkdir -p` della struttura version-dir nel tmpfs con ownership postgres PRIMA di avviare postgres → startup check passa; (b) postgres boota ma i cataloghi puntano a relfilenode inesistenti; (c) post-boot provisioning: drop + recreate + repopulate delle hot tables dal ciphertext ext (che è persistente — il rebuild è sempre possibile per costruzione piece 3/4).
+7. **QUESTIONE EMPIRICA CRITICA APERTA**: `DROP TABLE`/`DROP SCHEMA CASCADE` su relazioni i cui file sono spariti — tollera ENOENT (warning e prosegue) o abortisce in errore? La fattibilità dell'intero boot dance dipende da questa risposta. È verificabile in 5 minuti sul container dev esistente (scratch database, completamente reversibile) ma richiede consenso docker per-turn.
+
+**⚠️ USER CORRECTION binding (2026-12-14) — cloud-first constraint**: "domani avremo PG SERVER VERO a cui non possiamo modificare filesystem o altro, considera cosa fare in PG in CLOUD" — il design NON può dipendere dal controllo del filesystem. Evidence verificata:
+
+8. **AWS RDS doc ufficiale**: CREATE TABLESPACE è supportata MA il path è forzato sotto `/rdsdbdata/db/base/tablespace` — **stesso volume persistente managed di tutto il resto**. Nessun controllo sulla location, nessun accesso host OS, nessun superuser vero. tmpfs/RAM tablespace = **architetturalmente impossibile** su RDS. Azure/GCP managed: stessa classe di restrizione (nessun accesso filesystem, tablespace non controllabili). Anche il boot-wrapper è impossibile: nessun controllo entrypoint.
+9. **Conseguenza strutturale**: tmpfs-tablespace è vietato al destino — resta meccanismo possibile SOLO nella lane docker/easy-install. Ma la capability di piattaforma NON può derivare per deployment (lookup per email deve funzionare ovunque, altrimenti il prodotto è rotto su cloud) → **il meccanismo primario di query-power su campi secured deve essere cloud-compatible ovunque**; tmpfs al massimo ottimizzazione docker-lane. Stessa dottrina del service-tiering ratificata dall'utente: semantica sempre nostra, meccanismo per deployment target.
+10. **Candidati cloud-compatibili emersi in analisi** (in decisione utente):
+    - **blind index HMAC** (equality): colonna `email_bidx = HMAC(index_key, normalize(email))` indicizzata accanto al ciphertext — lookup esatto senza mai plaintext persistente. Standard industria (CipherSweet/IronCore). COPRE: login/identity lookup per email (il critical path self-subject), ricerca esatta tax_code/partita iva. NON COPRE: substring ILIKE, sort, range. Attenzione: le chiavi per-record di piece 2 non possono key-are gli indici (altrimenti niente ricerca) — serve una gerarchia separata di index-key stabili; leakage equality-pattern intrinseco (accettato industry-wide); brute-force su campi low-entropy (telefono) da valutare.
+    - **scan-decrypt-filter in RAM applicativa**: per query rare/complesse, carica ciphertext ext delle sole colonne necessarie, decifra in RAM (chiavi già lì), filtra in memoria, inietta `WHERE uuid IN`. Zero nuova infra, funziona ovunque. Costo O(N) decrypt per query — accettabile per tabelle piccole/medie, cliff su grandi.
+    - **sidecar in-memory index** (SQLite `:memory:`/engine dedicato): query-power completa ma macchinario grande + coerenza multi-istanza via events + rebuild per istanza. Costo architetturale alto.
+    - **tmpfs resta candidato docker-lane-only** se SQL-native substring/sort serve davvero lì.
+11. **LA DOMANDA PRODOTTO CHE DECIDE TUTTO** (utente): quali query servono DAVVERO sui campi secured? Solo exact-match (login, lookup) o anche substring/sort su email/telefono nelle grid? La risposta decide se blind-index basta o serve macchinario maggiore.
+
+**USER DIRECTION binding (2026-12-14)**: "io NON VOGLIO LIMITARMI IN NESSUN MODO" — nessuna compromissione di capability: decrypt a read-time, query power preservata. L'utente ricorda la promessa della VIEW con DECRYPT server-side e chiede di valutarla. Evidence verificata:
+
+12. **pgcrypto NON supporta AES-GCM** — doc ufficiale PG F.26.4: raw encrypt/decrypt solo CBC/ECB (CFB da PG18), nessuna autenticazione AEAD; `pgp_sym_encrypt` è formato OpenPGP-CFB+MDC-SHA1 — NON GCM e non implementabile in WebCrypto standard. **Il formato ratificato `enc:v1` AES-256-GCM non è decifrabile da niente di disponibile dentro un postgres managed** — la VIEW-con-DECRYPT nel nostro formato è morta su cloud.
+13. **Estensioni C custom (pg_gcm, pgcrypsi, dpdecrypt) esistono e implementano esattamente il pattern keys-as-sql-parameter** — industry precedent del disegno keyring-in-parametro. MA: managed cloud non carica estensioni C di terze parti (dichiarato out-of-scope persino dall'autore di pg_gcm) → self-managed only. Su cloud resta solo plpython3u (supportato su RDS/Azure/CloudSQL) ma performance per-row inadeguata per scan.
+14. **LA FISICA CRITTOGRAFICA (vincolo matematico, mai negoziabile — da spiegare all'utente)**: ciphertext semanticamente sicuro (IV random — il nostro) è indistinguibile da random → nessun sistema al mondo può confrontare/ordinare/cercare senza decifrare. Le uniche tre vie esistenti: (a) decrypt-scan dei candidati (costo O(N), in app o in server — stesso big-O); (b) strutture di ricerca parallele (blind index HMAC = equality veloce indicizzata; order-preserving/deterministic = crittograficamente debole, industry-rejected per PII); (c) copia plaintext hot (tmpfs — morta su cloud; sidecar memory — macchinario). SQL Server Always Encrypted, Oracle, MongoDB CSFLE vivono tutti dentro questi vincoli. MongoDB Queryable Encryption (SSE research-grade) è la frontiera per substring cifrato — non si costruisce in casa in v1.
+15. **CONSEGUENZA — la "no compromises" è CAPABILITY, non performance uniforme**: ogni query resta possibile — equality veloce via blind index; substring/sort/range possibili a costo scan-decrypt (ms-per-migliaia-di-righe in v1); display risolto (piece 5). Il prezzo per classe di query lo fissa la matematica, identico per ogni prodotto enterprise esistente. La VIEW-promessa esiste ma vive nel DAL (entity-service decrypt trasparente) — un client SQL/BI non decifra MAI: non è una limitazione, è il prodotto (se SQL potesse decifrare, il DBA potrebbe).
+16. **Blind index diventa il meccanismo centrale di piece 6** — questioni da chiudere nel design: normalization contract per campo (lowercase email, strip tax_code…); gerarchia index-key separata dalle per-record DEK; brute-force residuo su campi low-entropy (telefono ~10^10) vs tax_code high-entropy; interaction crypto-shredding: delete riga ext rimuove live, key-destroy copre backup — il residuo HMAC in un backup è brute-forcabile solo con la index-key, quindi la custody delle index-key va nel perimetro piece 1/2.
+
+**USER DECISION binding (2026-12-15)**: capability ladder accettata, ma **equality-pattern leakage RIFIUTATO** ("2 non accettato") + **LIKE deve essere perfetto** + **il risultato deve restituire esattamente QUALE riga**. Conseguenze derivate in analisi:
+
+17. **Blind index HMAC MORTO** — il leakage è il suo prezzo intrinseco, non eliminabile (HMAC deterministico condiviso = equality pattern visibile; n-gram variant per substring leak-a ancora di più; per-record keyed HMAC = non cercabile per costruzione). Rifiutato il leakage → morta l'intera famiglia, mai ripresentare.
+18. **Sintesi emersa — il vero erede della hot table tmpfs è il RAM QUERY INDEX applicativo**: struttura dati in-memory nel processo servizio (valore normalizzato → uuid, più strutture sort/search) che contiene plaintext SOLO in RAM volatile. Argomento decisivo: è lo STESSO trust domain delle chiavi (piece 1 — le DEK vivono già in RAM service-local): chi si fida del processo per le chiavi non aggiunge NESSUNA nuova esposizione at-rest con l'indice in RAM. Niente persiste da nessuna parte: backup/dump restano ciphertext puro — l'invariante plaintext-never-at-rest regge perfetto, su OGNI deployment (docker, RDS, Azure — nessun filesystem da controllare, nessuna estensione da caricare).
+19. **UN solo meccanismo per tutte le classi di query** — exact-match, substring LIKE perfetto, sort: tutti risolti nella stessa struttura RAM con semantica esatta (non approssimata): l'indice mappa → uuid, le righe finali si caricano per uuid = ridare esattamente QUALE riga, come richiesto. Niente doppie macchine, niente normalization-contracts HMAC, niente gerarchie index-key. La semplificazione è il dono del rifiuto del leakage.
+20. **Costi onesti del RAM index (da chiudere nel design piece 6)**: memory sizing (solo colonne secured queryable — email/telefono sono piccole, ~100B/riga/colonna; tmpfs aveva lo stesso costo — RAM è RAM); boot rebuild (scan+decrypt incrementale/lazy, il ciphertext ext persistente è sempre la fonte); coerenza multi-istanza (write-path aggiorna l'indice locale nella stessa tx-logica; gli altri instance si allineano via entity events → refetch+decrypt — events sono ciphertext-clean per piece 4, la refetch è obbligata); eviction/memory-pressure policy. Scan-decrypt diretto resta fallback/bootstrapping — stessa fisica, zero macchinario extra per tabelle piccole.
+21. **Ancora valido**: nessun client SQL/BI decifra mai — non è una limitazione, è il prodotto. MongoDB-style SSE resta la frontiera research ledgered, non v1.
+
+**USER INPUT binding (2026-12-15)**: "mi piace" il RAM query index. Aggiunta di prodotto: il 99% delle business query è SINGLE RECORD o PAGED MAX 250 per costruzione e design della piattaforma; SELECT ALL non dovrebbe esistere se non confinato in processi specifici (EXPORT/IMPORT). **Insight export (input binding per piece 8)**: visibilità FE ≠ esportabilità — un campo secured visibile a FE può non essere esportabile; serve un permesso aggiuntivo semanticamente corretto (l'estrazione bulk è IL threat model di FLE). **Distinzione fisica emersa in analisi (da ratificare)**:
+
+22. **Decrypt display page-bounded = sostenibile, ed è già il design**: non si decifra mai più di ciò che si mostra — pagina ≤250 righe × poche colonne secured ≈ centinaia di AES-GCM locali, ordine dei millisecondi, invisibile su response da decine di ms. Il decrypt incrementale per-display NON è una cagata: è la meccanica corretta e sufficiente per il rendering.
+23. **MA il bound-250 NON può valere per filter/sort su colonne secured — fisica, non design**: per sapere QUALI 250 righe formano la pagina devi aver già filtrato/ordinato TUTTE le righe — la paginazione è conseguenza del sort/filter, non input. Sort/filter su ciphertext è impossibile (indistinguibile da rumore). Quindi il decrypt incrementale da solo non risponde alla domanda di query power: è il motore del display, non della ricerca.
+24. **Composizione, non competizione**: RAM index = motore query (scan pagato UNA volta per colonna, lazy al primo uso, poi query memory-speed per sempre + update incrementali write-path); decrypt display = motore rendering (bounded dalla pagina). Costo totale decrypt = pagine mostrate + una scan per colonna al cold-start + write incrementali. Esenzione naturale: le query che non toccano colonne secured non pagano mai nulla (cost-isolation piece 5).
+25. **Obbligo di misura TIC (mai indovinare performance)**: prima di chiudere piece 6, benchmark empirico AES-256-GCM WebCrypto nel runtime target (Node/Bun) — ops/sec su payload ~100B — per fissare i numeri veri di scan cold-start e page-decrypt, ledgerati come evidence. Numeri stimati (NON evidence): decrypt singolo ordine 1-10µs; pagina 250×3col ≈ 750 ops ≈ 1-8ms; scan 100k righe/colonna ≈ 0.1-1s + transfer DB, una tantum.
+
+**BENCHMARK EVIDENCE (2026-12-15, misurato inline zero-file su questa macchina — payload realistico email ~32B, AES-256-GCM, chiave importata una volta come in produzione)**:
+
+| metrica | node 24.14 WebCrypto | bun 1.4.2 WebCrypto | node 24 sync crypto | bun 1.4 sync crypto |
+|---|---|---|---|---|
+| decrypt per-op sequenziale | 41.2µs | 23.0µs | **4.0µs** | **1.2µs** |
+| pagina 250 righe × 3 colonne sequenziale | 27.7ms | 17.9ms | 2.9ms | ~1ms (derivato) |
+| pagina 250×3 batched Promise.all | 10.4ms | 1.9ms | n/a (sync) | n/a |
+| scan 100k decrypt (batched/seq) | 1126ms | 276ms | **333ms** | **103ms** |
+| substring scan in-memory 100k righe | 12.5ms (7.5 pre-lowered) | 10.4ms | — | — |
+| sort in-memory 100k stringhe | 5.7ms | 18ms | — | — |
+| Map build 100k / lookup 10k | 31ms / 6.4ms | — | — | — |
+
+26. **SCOPERTA STRUTTURALE 1 — brute-force in RAM è già veloce: niente strutture esotiche**. Una volta che il plaintext è in array RAM, scan substring nativo su 100k righe costa 7-12ms, sort 6-18ms, Map lookup microsecondi. L'"indice" non è un database — è **array di valori normalizzati + operazioni native JS + Map per exact-match**. La macchinarietà temuta evapora: v1 non serve né trie né indici n-gram né SSE.
+27. **SCOPERTA STRUTTURALE 2 — TENSIONE con piece 4 ratificato (WebCrypto puro)**: l'overhead async di WebCrypto costa 6-10× il crypto stesso (41µs vs 4µs per-op in node). Sul display-path batched resta accettabile (1.9-10.4ms/pagina), ma sul mass-decrypt (scan/indice) è puro spreco. Il formato `enc:v1` è AES-256-GCM identico a prescindere dal binding — bitwise interoperabile. Fork F6.1 sottoposto all'utente: (A) WebCrypto puro ovunque (contratto piece 4 invariato, costo 6-10× su mass crypto); (B) binding runtime-adaptive dentro core — sync `node:crypto` fast-path dove disponibile, WebCrypto fallback browser/edge — stessa API, stesso formato, stessa sicurezza, env-neutralità preservata a livello di contratto non di implementazione. Nota onesta pro-B: sync crypto blocca l'event-loop (100-350ms per scan 100k) → scan va chunked con yield (2ms/chunk ≈ loop reattivo); nota onesta pro-A: nessun branch runtime, test surface unica. **Il FE non decifra mai (piece 1: chiavi service-local) quindi il mass-decrypt è server-only per costruzione.**
+28. **TIER REMAPPING (tensione esplicita col canon piece 3)**: il tier cold/hot sopravvive ma il meccanismo cambia — hot = colonna nel RAM query index (queryable), cold = decrypt display-only (mai in RAM-index, risparmio memoria). Il tmpfs-tablespace del canon è sostituito dal RAM index ovunque; `SET LOCAL temp_tablespaces` boot-invariant di piece 4 (Q4.2-A) perde il suo scopo originario — bulk write-path non produce mai plaintext staging perché il crypto avviene app-side prima dei parametri SQL. **Conseguenza: il vincolo tmpfs boot-invariant ratificato in piece 4 è SUPERATO dall'evidenza cloud — surface all'utente, mai silently revised.**
+29. **Memory sizing reale (derivato dai numeri)**: 100k righe × colonna email ~35 char ≈ 7-15MB per colonna per istanza (stringhe JS + Map overhead) — un ordine sotto la stima pessimistica iniziale. Il census limita comunque l'indice alle sole colonne hot.
+30. **CORRECTNESS CONSTRAINT scoperto**: l'indice per colonna deve essere COMPLETO o le query rispondono sbagliato (un row evictato = un match mancato silenzioso). Eviction parziale = impossibile per costruzione; eviction whole-column = re-scan al prossimo uso. v1: nessuna eviction (memoria bounded dal census), pressure-eviction = debito futuro con vincolo allegato.
+
+**TOPOLOGY EVIDENCE (2026-12-15, domanda utente "chi decrypra: US o BE final gate?")** — verificata, mai indovinata:
+
+31. **Proxy byte-transparent**: `proxy.router.ts:1-35` — BE monta `/svc/:serviceCode/*`, richiede solo `AUTHENTICATED_USER` al confine e **inoltra byte-transparent** al microservizio; commento verbatim nel codice: "The microservice enforces specific permissions via RBAC". SSE variant per `/api/v1/ai/*`. Conseguenza: il FE non raggiunge MAI un US direttamente — BE è sempre nel path — ma l'enforcement RBAC fine vive già oggi NELL'US, non nel proxy.
+32. **US self-contained per schema**: us-v3 AGENTS.md regola 13 — ogni US dichiara `DATABASE_SCHEMA` owned, l'entity guard della DAL rifiuta tabelle fuori schema; auth `"user"` è gateway-resolved (identità propagata via header dal gateway). Quindi: la ext-table ciphertext di un entity CRM vive nello schema crm → **solo il DAL del crm-US può leggerla** → il decrypt piece-5 avviene fisicamente nel processo che possiede l'entity (Bun dell'US per CRM, processo BE per auth/system/user_profile).
+33. **Risposta topologica derivata**: decrypt = nel processo OWNER dell'entity (piece 5 ratificato: pipeline entity-service dopo cache boundary, role-independent); il canale interno US→BE trasporta righe idratate plaintext (trust domain cluster interno — TLS intra-cluster è questione operativa ortogonale); masking piece-8 = decisione di design ancora aperta MA con input binding nuovo: poiché l'US enforcea già RBAC oggi e il proxy è byte-transparent (mascherare in BE richiederebbe parse+transform del payload proxato + entity-meta di ogni US nel proxy = macchinario nuovo), **la collocazione naturale del guard piece-8 è l'US/BE-owner — vicino alla ownership del dato, simmetrico all'enforcement esistente** — da ratificare in piece 8.
+34. **F6.1 chiarito per l'utente**: la scelta NON è architetturale (chi/ dove decrypta non cambia) — è solo il binding interno AES-GCM dentro il processo server: formato `enc:v1` bitwise-identico, stessa API, stessa sicurezza. L'unica ragione per cui è arrivata all'utente: piece 4 ratificò "WebCrypto puro" e il protocollo vieta revisioni silenti. Utente: "non mi pare io abbia una vera scelta" — corretto: è internals-only.
+
+**USER CHALLENGE decisivo (2026-12-15)**: "quando serve WebCrypto che c'è sempre!? abbiamo appena detto che è tutto BE/US-side! quindi non serve chissà che adattivo" — analisi onesta:
+
+35. **WebCrypto non serve MAI per FLE — l'utente ha ragione**: tutti i seal/open avvengono in processi Node/Bun (BE/US); anche CLI/tooling gira in Node/Bun; il browser non ha mai chiavi (piece 1); edge runtime non toccano mai dati FLE. Il fallback adaptive era complessità senza un consumatore — over-engineering dell'agente, corretto dalla domanda utente. Unico scenario futuro che lo richiederebbe (zero-knowledge client-side encryption) è una feature-class diversa, non FLE — YAGNI ledgered.
+36. **MA la conseguenza meccanica riapre il PIACEMENTO di piece 4 (revisione user-driven, esplicita)**: `node:crypto` in core viola l'invariante hard verificato (`core/AGENTS.md:60-62`: "Environment-neutral — no DOM, **no Node APIs**… compile identically for browser, server and CLI"). Quindi la rinuncia a WebCrypto forza la ri-locazione delle primitive:
+    - **`enc:v1` FORMAT** (tipi, encode/decode envelope, parsing — pure data, zero chiamate crypto): resta in `@primebrick/core` env-neutral, legittimo;
+    - **`seal/open` OPERATIONS** (AES-256-GCM via `node:crypto` sincrono — misurato 4.0µs node / 1.2µs bun, un solo path, zero branch, zero adaptive): si spostano in **`@primebrick/dal-pg`** — server-only per natura (dipende già da `pg`/Node), consumato sia da BE che da US, ed è il consumer primario (l'intercettazione piece 4 È repository-level nella DAL). La custody port resta iniettata come ratificato.
+37. **PIECE 4 REVISION RICHIESTA ALL'UTENTE**: la ratifica originale "primitive pure in core via WebCrypto env-neutral" si corregge in "formato in core, operazioni in dal-pg via node:crypto sync" — motivazione: la domanda utente ha falsificato l'assunto che servisse env-neutralità runtime per le operazioni. Nessuna altra clausola di piece 4 cambia.
+
+**Alternative architetturali valutate e morte (evidence-based, mai ripresentare)**: hot tables in database separato — morta, i join SQL base+hot ratificati in piece 5 richiedono stesso database; UNLOGGED in data directory — morta, i file restano su disco (viola plaintext-never-on-disk); hot in Redis — morto, Redis ha AOF attivo e comunque reimplementare la query-power SQL fuori da postgres è follia; hot fuori da PG in genere — morta, la query power DEVE essere SQL-native nel medesimo engine dei join.
+
+### Piece 5 — read-path (IN ANALISI 2026-12-13 — evidence pass completato)
+
+**Evidence empirica (file:line verificato in sessione)**:
+
+1. **Chokepoint read unico: `buildSelectQuery`** (`query-builder.ts:448-499`) — tutti i finder (`findById` `repository.ts:636-643`, `findByUUID` `666-673`, `find` `689-702`) lo attraversano. Input STRUTTURATO: `fields` (FieldProjector con FieldRef entity+key), `joins`, `filters` (FilterExpr), `sorting` — il builder renderizza projection/where/order da riferimenti di campo tipizzati, quindi **sa già esattamente quali colonne ogni query tocca**. Il cost-isolation canonico ("chi non tocca pii non legge mai ext/hot") è enforcement meccanico realizzabile qui, non disciplina.
+2. **Auto-join non esiste oggi**: `renderJoins` consuma join composte dal consumer (EntityService passa `joinsFor()` per i display actor, `entity-service.ts:1220`). Un injection census-driven di ext/hot join sarebbe machinery NUOVA — la piattaforma oggi compone join esplicitamente.
+3. **Reads sono identity-less per design**: `FindOptions` non porta `actor` né alcun security context — `actor` esiste solo nelle write options (`types.ts:155-222`). Il read-path oggi non sa CHI legge. Questo è il gap strutturale centrale per decrypt-per-granted-role.
+4. **Hydration è solo type coercion**: `hydrateEntityRows` post-query (`repository.ts:643,673,702`) — nessun hook di sicurezza, mai plaintext/ciphertext awareness.
+5. **Cache collisione diretta**: `withCache` (SDK `cached-repository.ts`) wrappa il repo root al bootstrap BE (`dal-gateway.ts:59-63` — tx-scoped repos MAI decorati, cache bypassata in tx). Solo entity `@Cached`, solo finder single-row (`findById`/`findByUUID`/`find`), righe idratate COMPLETE serializzate ext-json in Redis (`redis-cache-port.ts` extJsonStringify). Redis gira `--appendonly yes` (AOF persistente, `infra/docker-compose.postgres.yml:138`). **`user_profile` è `@Cached` oggi** ed è il self-subject root di piece 2 — la collisione non è teorica: il primo entity canonico PII è già dentro la cache persistente.
+6. **Cache key = row uuid, mai ruolo**: la cache key deriva dalla riga (`CacheKeyBuilder.forRowFromMeta`) — righe post-decrypt sarebbero role-dependent e quindi INCACHEABILI per costruzione (il key non distingue i ruoli); righe ciphertext-shape sono role-independent e cache-coerenti.
+7. **Streaming**: `findAll stream` usa cursor batch — il decrypt edge deve coprire anche lo streaming, non solo il batch-read.
+8. **Costo decrypt lista è un non-problema**: pagina 50 righe × 3 colonne secured = 150 AES-GCM open locali (~µs ciascuno via WebCrypto) → millisecondi per pagina, zero rete (chiavi in RAM service-local, piece 1).
+
+**USER CORRECTION binding (2026-12-13) — la question map originale era sbagliata**:
+
+1. **CRYPTO E RBAC NON SI UNISCONO MAI** — "non devi unire le 2 cose e fare confusione". Il decrypt è meccanica trasparente del read-path DAL come già progettato: il modello hydrated è plaintext dentro il servizio, esce e viene serializzato — nessun DTO post-DAL (extjson diretto), nessun lavoro extra quando il permesso c'è. La permission di lettura è materia di un **guard RBAC dedicato al wire/route boundary** (piece 8) con un permission set field-level dedicato da studiare — NON è il decrypt ad essere per-role.
+2. **Permesso assente → offuscamento TOTALE**: al posto del value scende `"*****"`. Type matrix aperta dichiarata dall'utente: come gestire ogni type supportato (numbers? dates? bigint?) — home naturale = piece 7 (wire contract sentinel/masked), mai risolta qui per improvisazione.
+3. **Binding piece 8: `is_admin` NON è passpartout per i permessi field-level** — a differenza degli altri permessi della piattaforma.
+4. **Cache: conferma utente della direzione ciphertext-shape** — "teniamo il dato secured in cache e lo decriptiamo prima del wire response": SÌ, è la soluzione proposta (Q5.3-A), l'utente la ricordava e la conferma.
+5. **REBUKE metodo (seconda ricorrenza — aggravante ledgered)**: le domande Q5.x erano inutili — opzioni morte ripresentate: Q5.1-A produceva plaintext in Redis (violava piece 2 ratificato = opzione morta); Q5.3-B vietava la cache ratificata di piattaforma; Q5.5-B (join espliciti consumer) era un drift fallback vietato dal workflow ("never offer a drift fallback"); Q5.4 era pseudo-domanda perché decrypt NON serve ruolo — il contesto sicurezza vive al wire guard dove la sessione utente esiste già. Regola già ledgered in piece 3 violata di nuovo: le opzioni morte non si presentano mai, nemmeno come contrasto.
+
+**Piece 5 — ✅ RATIFICATO (2026-12-13, utente: "tutto corretto" sulla forma rivista) — contratto vincolante, mai riaprire**:
+
+1. **Repository read = ciphertext-shape rows, sempre** — ext auto-join census-driven dentro `buildSelectQuery` per la projection delle colonne secured; hot join iniettato solo quando predicato/sort/join toccano colonne hot (cost-isolation enforcement-by-construction). Filter/sort programmatico su colonna cold-only = errore tipizzato fail-fast. La projection default dei finder si auto-espande alle colonne ext. Mai join manuali consumer — non era un'opzione, è l'unica forma non-drift.
+2. **Decrypt trasparente e role-independent nel pipeline DAL, posizionato DOPO il confine cache** (l'edge entity-service vive dentro dal-pg e sta strutturalmente sopra il repo decorato da `withCache`): lì il ciphertext diventa plaintext e la hydration che il consumer riceve è quella finale. Dentro il processo il dato è plaintext — il trust boundary corretto è il wire, e il processo è già trusted perché detiene le chiavi (piece 1): il decrypt per-role era complessità senza guadagno di sicurezza reale.
+3. **Cache ciphertext-shape**: Redis+AOF mai plaintext per costruzione; cache key role-independent corretta per costruzione; `user_profile` resta `@Cached` senza costo performance.
+4. **Hot = query-plane only**: filter/sort/search/join dentro il SQL; il display passa sempre dal decrypt del ciphertext ext — una sola semantica di lettura per tutti i tier, plaintext hot mai nei result-set.
+5. **Masking = piece 8, completamente separato**: guard al wire/route boundary; permesso presente = pass-through del modello hydrated (zero lavoro, extjson diretto); permesso assente = `"*****"` totale; `is_admin` non-passpartout. Piece 7 eredita la type-matrix del sentinel (`"*****"` è stringa — numbers/dates/bigint/boolean/vector/decimal: contratto wire da definire lì).
+6. **Q5.4 evaporata**: nessun security context threading nel read-path DAL — non serve, perché decrypt non è per-role.
+
+**Non-domande derivate**: EAV chiuso (piece 4); null semantics (piece 4); audit/events puliti (piece 4); soft-delete/restore zero crypto (piece 4 question map).
+
+---
+
+### TYPE-MATRIX masking — analisi richiesta dall'utente in anticipo su piece 7 (2026-12-13, IN DECISIONE UTENTE)
+
+**Evidence**:
+1. ext-json wire types (`core/src/ext-json.ts:226-244`): TUTTI i numeri interi revivono come `bigint` nativi; i float restano `number`. Il type-channel è reale e i widget FE sono type-driven per contratto.
+2. Type inventory (dal-pg static-annotation contract): `string`→text, `number`→float8, `bigint`→int8, `boolean`, `Date`→timestamptz, `UUID`→uuid, `Decimal`→numeric, `Vector`→vector, `T[]`→base[], json/jsonb.
+3. **In-band sentinel impossibile per quasi tutti i tipi**: per number/bigint/boolean/Date/Decimal/Vector qualunque valore in-band (0, -1, epoch, false) è un valore legittimo — nessun valore riservato senza collisione semantica. Solo `string` porta `"*****"` senza rompere il tipo (con collisione teorica residua: il testo legittimo `"*****"` indistinguibile dalla mask).
+4. **La mask è PER-ROW, non per-response** — fatto decisivo: il self-subject root (piece 2/3) implica che lo user vede il PROPRIO dato sensibile ma non quello altrui nella stessa lista → il permesso field-level può variare riga per riga → qualunque contratto envelope-level è morto prima di nascere.
+5. **Round-trip erase danger**: se il valore mascherato torna nel payload di update come clear, il dato viene cancellato — la write-protection è obbligatoria in OGNI opzione (piece 8), non è un costo differenziale.
+6. **`"*****"` è un rendering, non un valore** — l'insight centrale: il FE non ha mai bisogno della stringa letterale come dato; ha bisogno del FATTO che il campo è mascherato. Il rendering `"*****"` è sempre lavoro del widget/cella/export, qualunque sia l'opzione wire.
+
+**Opzioni oneste**:
+
+- **A — sentinel stringa universale**: il valore diventa letteralmente `"*****"` per ogni tipo; il contratto wire dichiara l'unione `T | "*****"`. Pro: zero metadata, la stringa è già il rendering. Contro: il type-channel si rompe — ogni widget numerico/data/booleano deve sopravvivere a un valore type-violante; sort/format/aggregazioni type-driven incontrano il sentinel nel canale valori; il sentinel-parsing si diffonde in ogni consumer invece di vivere in un punto solo.
+- **B — null + fatto esplicito per-riga**: il valore scende `null` (stato già legittimo per ogni tipo, ogni widget lo gestisce) + la riga porta il fatto mascheramento out-of-band (es. `_masked: ["email","tax_code"]`). Pro: type-channel intatto; semantica precisa (mascherato ≠ vuoto); decisione valutata UNA volta dal BE (autoritativa, enforcement-over-verification), il FE solo renderizza; per-row per costruzione. Contro: contratto wire additivo da definire; il FE deve consumare il fatto.
+- **C — null + inferenza FE dai permessi**: il BE manda `null` e basta; il FE renderizza `"*****"` perché conosce i permessi field-level dell'utente + il meta-flag `secured` della colonna. Pro: zero rumore wire. Contro: la valutazione permessi è duplicata BE+FE — drift vector (due implementazioni dello stesso giudizio che devono restare identiche per sempre); viola single-evaluation-point; FE con cache permessi stale renderizza vuoto invece che masked — degradazione silenziosa nella direzione sbagliata.
+
+**Raccomandazione agente: B** — il fatto viaggia sul wire perché il BE lo ha appena valutato e la ri-valutazione FE è drift; il type-channel resta intatto; `"*****"` vive solo nella presentation (widget, export, print). A legittima se si accetta il type-channel rotto per contratto. C la più debole ma non morta — presentata perché è la più vicina al "non devi fare niente" ed è onesto mostrarne il costo nascosto.
+
+**Questione collegata aperta (piece 8)**: il permesso field-level varia davvero per-riga (ownership) o solo per-ruolo? La forma per-row di B copre entrambi i casi senza costo — robusta a quella decisione futura.
+
+---
+
+### TYPE-MATRIX SUPERSEDED — USER SYNTHESIS binding (2026-12-13/14) — le opzioni A/B/C sopra sono archiviate, questa le sostituisce
+
+**Correzione utente (testuale, mai reinterpretare)**:
+
+1. **NO PROP — il campo oscurato non scende PROPRIO**: né null né sentinel né niente — la proprietà è ASSENTE dal payload (`undefined`). "Anche NULL può essere un valore talvolta" — null resta semantica di vuoto-legittimo, mai di mascherato. Tre stati wire perfettamente distinti: valore presente / `null` (vuoto vero) / assente (mascherato). L'assenza è per-riga per costruzione (self-subject: la tua riga mostra il dato, le altre no — stessa colonna, righe miste).
+2. **Rendering FE: shield-lock icon in WARNING COLOR**, mai `"*****"` né altro testo — funziona per TUTTI i tipi perché il gate non è il tipo ma il fatto certo: il campo è secured e la prop non c'è, cercarla è inutile perché sarebbe `undefined`. La type-matrix EVAPORA: nessun sentinel viaggia mai, l'assenza è typeless.
+3. **Fork residua 2-vs-3**: (2) contratto di response uniforme BE→FE con prop tipo `__secured` che dichiara esplicitamente i campi secured; (3) il FE auto-deriva dai metadati entity (`secured` per colonna, già ratificato input piece 12) + fatto wire (prop presente/assente).
+
+**Perché questa sintesi è superiore ad A/B/C (analisi agente, onesta)**:
+
+- **Sicurezza per costruzione**: non puoi leak-are ciò che non serializzi mai. Anche un FE buggato/malevolo che ignora le regole non ha nulla da mostrare — il fallimento peggiore è cosmetico, mai di sicurezza. Nelle mie opzioni il dato masked viaggia ancora come valore (sentinel/null) dentro il row-channel.
+- **Il write-erase danger si riduce per costruzione**: il write-path DAL già scarta le chiavi `undefined` (evidence piece 4 — key loop `undefined` drop): una riga round-trippata dal form non può cancellare il campo mascherato perché la prop semplicemente non c'è. Resta la disciplina form-level (piece 8), ma il default è safe.
+- **La differenza tra la mia C marcia e la sua opzione 3**: la mia C chiedeva al FE di RI-VALUARE i permessi (drift vector, due giudizi da tenere identici). La sua 3 NON valuta mai permessi: legge solo meta statico (`column.secured` — uguale per tutti, zero grants) + fatto wire (prop presente/assente). Regola di render deterministica: `prop presente → render valore/null`; `prop assente && column.secured → shield-lock warning icon`. Il giudizio di sicurezza resta valutato UNA volta sola, nel BE.
+- **Conseguenza typing**: i campi secured diventano opzionali nei tipi FE (`tax_code?: string | null`) — presenza non garantita per contratto.
+
+**✅ RATIFICATO — opzione 3 (utente: "confermo 3", 2026-12-14)**: nessun contratto `__secured` in response. La regola di render FE è deterministica e permission-free: `prop presente → render valore/null`; `prop assente && column.secured (da entity meta) → shield-lock icon in warning color`. Il giudizio di sicurezza è valutato UNA volta sola nel BE (prop stripping al wire guard, piece 8). Self-description per consumer non-FE (`__secured`/`__masked` response-level) resta introducibile additivamente in piece 7 senza rompere nulla — debito ledgered, non decisione. Conseguenza typing vincolante: campi secured opzionali nei tipi FE (`tax_code?: string | null`). Export/print: la presentation sceglie la forma (cella vuota/glifo) — dettaglio piece 7.
+
+**TYPE-MATRIX CHIUSA** — la domanda "come mascherare numbers/dates/bigint" è evaporata per costruzione: nessun sentinel viaggia mai, l'assenza è typeless. Il wire ha tre stati distinti nativi: valore / `null` (vuoto legittimo) / assente (mascherato).
+
+---
+
+### Piece 6 — RATIFIED (final shape — contratto, mai riaprire)
+
+Ratifica utente 2026-12-15 ("1. ok 2. ok 3. corretto" su c/d/e, dopo "mi piace" su a/b). **Il piece è cambiato di centro durante l'analisi**: nato come "RAM tablespace provisioning" è diventato "RAM query index applicativo" dopo l'evidenza cloud e il rifiuto utente del leakage. Le due revisioni a piece 4 (crypto binding, tmpfs) sono user-driven e annotato anche nella sezione piece 4.
+
+1. **RAM QUERY INDEX applicativo = il meccanismo UNICO di query power** sui campi secured — exact-match, substring LIKE perfetto, sort. È l'erede della hot table tmpfs: plaintext SOLO in RAM volatile del processo owner, **stesso trust domain delle chiavi** (piece 1 — chi si fida del processo per le chiavi non aggiunge nessuna esposizione at-rest). **Zero leakage per costruzione**: nessuna struttura derivata persistente esiste — blind index/HMAC morti per sempre perché il loro equality-pattern leakage è intrinseco e l'utente lo ha rifiutato. Backup/dump/snapshot restano ciphertext puro su OGNI deployment — docker e cloud identici, nessun filesystem da controllare, nessuna estensione PG da caricare.
+2. **Struttura = array di valori normalizzati + operazioni native JS + Map per exact-match** — benchmark evidence (2026-12-15, questa macchina): substring scan in-RAM 100k righe = 7.5-12.5ms, sort = 5.7-18ms, Map build 31ms, lookup µs. La brute-force in RAM è già veloce: niente trie, n-gram, SSE, strutture esotiche. L'indice contiene solo la forma normalizzata da match; **il display non passa MAI dall'indice** — decifra sempre il ciphertext ext fresco (piece 5, semantica unica).
+3. **Tier remapping (canon piece 3 emendato nel meccanismo, non nel decorator)**: hot = colonna nel RAM index (queryable); cold = display-only decrypt, MAI in RAM-index. Il census piece-3 decide quali colonne sono hot — memoria bounded dal census: ~7-15MB per 100k righe per colonna per istanza (misurato/derivato).
+4. **Display decrypt page-bounded**: si decifra solo ciò che si mostra — 99% business query single-record o paged ≤250 per design piattaforma (user fact binding); costo millisecondi, invisibile. **Il bound-250 NON vale per filter/sort — fisica**: per sapere QUALI righe formano la pagina devi aver già filtrato/ordinato tutte le righe; la paginazione è conseguenza del sort/filter, non input. Per quello esiste l'indice. SELECT ALL confinato a EXPORT/IMPORT (user fact); l'export è il solo processo con scan bulk legittimo.
+5. **Crypto binding — REVISIONE piece 4 (user-driven)**: `node:crypto` sync AES-256-GCM, path UNICO, zero adaptive, zero branch — benchmark: 4.0µs node / 1.2µs bun per-op vs 41/23µs WebCrypto async (overhead microtask 6-10× il crypto). Formato `enc:v1` bitwise invariato. Piazzamento REVISED: **tipi/envelope `enc:v1` in `@primebrick/core`** (pure data, env-neutral legittimo — nessuna chiamata crypto); **operazioni `seal/open` in `@primebrick/dal-pg`** (server-only per natura, consumer primario — l'intercettazione È repository-level; core non può importare `node:crypto` senza violare l'invariante hard `core/AGENTS.md:60-62`). WebCrypto eliminato: nessun consumatore reale (tutto server-side per piece 1); l'unico scenario futuro (zero-knowledge client-side) è feature-class diversa — YAGNI.
+6. **tmpfs/tablespace RITIRATO formalmente (revisione piece 4 Q4.2-A)**: il crypto avviene app-side prima dei parametri SQL → plaintext non transita MAI in staging postgres → il problema che tmpfs risolveva non nasce. TEMP TABLE strategy bulk immutata per i dati normali. Causa: evidence cloud — RDS forza i path tablespace sul volume managed (impossibile per costruzione su managed PG); il boot-dance wrapper sarebbe stato obbligatorio e fragile anche in docker.
+7. **Warm policy**: lazy per colonna al primo tocco (scan cold-start: 103-333ms crypto per 100k righe/colonna + transfer DB, una tantum) + boot-warm in background per colonne identity-critical (email di login — il primo login non deve pagare il cold scan). Scan sempre chunked con yield (~2ms/chunk): il sync crypto blocca l'event-loop, il chunking lo mantiene reattivo a costo quasi zero.
+8. **Eviction: NESSUNA in v1** — correctness constraint binding per sempre: **l'indice per colonna deve essere COMPLETO o le query mentono** (una riga evictata = un match mancato silenzioso). Eviction parziale impossibile per costruzione; se mai servirà sarà whole-column con re-scan al rientro — debito ledgered col vincolo allegato.
+9. **Coerenza multi-istanza**: write-path aggiorna l'indice locale nella stessa operazione; le altre istanze si allineano via entity events (ciphertext-clean per piece 4) → refetch + decrypt + update; le entry sono version-stamped (colonna `version` optimistic concurrency esistente) e gli update stantii fuori ordine vengono scartati per costruzione. Finestra di inconsistenza: secondi, dichiarata — e il display resta sempre corretto perché decifra ciphertext fresco dal DB, non l'indice.
+10. **Decrypt nel processo OWNER dell'entity** (topology evidence `proxy.router.ts:1-35` + us-v3 schema-ownership rule): crm-US per entity crm, BE per auth/system/user_profile. Il proxy BE `/svc/*` è byte-transparent e l'enforcement RBAC fine vive già oggi nell'US ("The microservice enforces specific permissions via RBAC" — verbatim nel codice). Il canale interno US→BE trasporta righe idratate plaintext — trust domain cluster; TLS intra-cluster è questione operativa ortogonale.
+11. **Input binding propagati**: piece 8 eredita (a) export-permission insight — visibilità FE ≠ esportabilità, serve permesso dedicato semanticamente corretto perché l'estrazione bulk È il threat model FLE; (b) enforcement-in-owner evidence — il guard masking ha la collocazione naturale nel servizio owner, non nel proxy byte-transparent. Piece 7 eredita che l'indice è query-plane only e mai appare nel wire. Piece 3 eredita il tier remapping (decorator invariato, significato meccanico nuovo). Piece 5 resta immutato — l'indice non cambia la semantica read-path, la alimenta.
+
+**Alternative morte definitive piece 6 (evidence-based, mai ripresentare)**: tmpfs-tablespace (impossibile su managed cloud, fragile ovunque); blind index HMAC e varianti n-gram (leakage intrinseco — rifiutato dall'utente); pgcrypto/OpenPGP server-side (no AES-GCM, CBC/ECB non autenticati); estensioni C custom postgres (non caricabili su managed); MV/temp-table decrypt-in-db (dead per la stessa fisica); encryption order-preserving (crittograficamente debole, industry-rejected per PII); SSE research-grade (frontiera, non v1); hot table in Redis (AOF = plaintext on disk); hot in DB separato (join impossibili); per-record keyed HMAC (non cercabile per costruzione).
+
+---
+
+### Piece 7 — RATIFIED (final shape — contratto, mai riaprire)
+
+Ratifica utente 2026-12-15 in tre round: direzione erased confermata ("mi piace ed è corretto"), meccanica decrypt-seam validata dall'utente, poi "Q-mixin: B / Q7.2 ciphertext mai sul wire / Q7.4 sì / 5. a) / Q-audit-display. A / Q-anon-action. Certo".
+
+1. **Wire states — type-matrix (pre-ratificata, confermata)**: prop presente = valore visibile; `null` = vuoto legittimo; prop assente = non-disponibile. Nessuna quarta forma, nessun sentinel tipato — `[[erased]]` del frozen M1 è morto per la stessa dottrina che uccise `"*****"`: rompe il type-channel su non-stringhe.
+2. **Erased = assente PER FISICA, mai per design**: la chiave è distrutta, il valore non esiste per nessuno — non c'è niente da spedire. Mandare `null` sarebbe fabbricazione ("vuoto legittimo" per un dato obliterato); mandare ciphertext sarebbe type-pollution. Il ciphertext erased SALE nella projection/hydration come qualunque valore ext (crypto-shredding non riscrive mai righe) e muore al **decrypt seam** — è lì che la prop diventa assente, non prima.
+3. **Le due nascite (meccanica binding, user-validated)**: erased nasce al decrypt seam (impossibilità crittografica); masked nasce al wire guard RBAC (valore esistente strappato per permesso). Al guard sono già entrambi assenti = indistinguibili — **il wire non può risolvere la distinzione a valle, per costruzione**. Pipeline order binding: projection → hydration → decrypt seam → wire guard → serialize.
+4. **La distinzione viaggia come DATO, non come segnale**: `anonymized_at` — colonna audit-class vera nel base table (system-owned, write-once, mai user-editable — stessa classe di `created_at`, precedente esatto `Clonable.cloned_at` in `dal-pg/src/entities/entity-base.ts`). Scritta una volta dall'operazione oblio di piece 9. Regola FE permission-free ratificata: prop presente → render; `assente && column.secured && row.anonymized_at` → **shield-x** (ERASED); `assente && column.secured && !anonymized_at` → **shield-lock** (LOCKED). Icona shield-x da verificare su lucide.dev a implementation time — mai assumere nomi. Proprietà degrades-safe: destroy fuori orchestrazione (non dovrebbe esistere) protegge comunque il dato; l'unico fallimento è cosmetico (shield invece di eraser) — mai nella direzione aperta.
+5. **Q-mixin → B ratificato — derivazione automatica, impossibile per costruzione**: `@FieldSecured` È la dichiarazione; la capability anonymize (`anonymized_at` + oblio operazione) è una conseguenza DERIVATA che entra in entity-meta durante collection — schema-diff/migrations la vedono come qualunque colonna, zero magia. Non esiste boot-check perché non esiste stato illegale rappresentabile: enforcement nella forma più pura (dottrina closed-set, mai un check scartabile). Razionale binding: Auditable/Deletable/Clonable sono mixin espliciti perché sono scelte vere opzionali; anonymize-on-secured non è una scelta — presentarla come composizione fingerebbe opzionalità inesistente (dishonest grammar). Zero-generation doctrine: dichiari una volta, tutto deriva.
+6. **Q7.2 ratificato — ciphertext MAI sul wire**: `enc:v1` è formato di storage; non esce mai dal perimetro servizi — non in FE, non in export, non in MCP/integrazioni, in nessuna circostanza. Il wire porta plaintext-o-assente, sempre.
+7. **Q7.3 ratificato — formato frozen `enc:v1:<subject>:<base64url(iv‖ct‖tag)>` tenuto as-is** — LA risposta architetturale (non una tra le opzioni): (a) la sicurezza del binding NON dipende dall'envelope: con chiavi per-record (piece 2), subject sbagliato → DEK sbagliato → GCM auth failure — la key separation stessa è il binding, manomissione del subject nell'envelope si auto-sconfigge; (b) il subject embedded rende ogni ciphertext self-describing in forensics/backup/transplant-evidence senza contesto esterno; (c) il costo (~40-50 char/valore) è trivial contro il beneficio; (d) è il formato già implementato e testato nel frozen M1 — zero invention. AAD-binding era l'alternativa teoricamente legittima ma non vince su nessun asse che conti. Hardening zero-cost raccomandato a implementation time: includere il subject anche nel GCM AAD (defense-in-depth gratuita — il tag dipende anche dal subject).
+8. **Typed serialization (conseguenza meccanica derivata, non fork)**: seal/open operano sul canale tipato della colonna — serializzazione canonical per `jsType` prima del seal, restore attraverso lo stesso canale tipato dell'hydration dopo open. `null` non è mai sealed (null = nessun valore, nessun ciphertext); empty-string è un valore legittimo sealabile. Roundtrip lossless per costruzione perché il tipo vive nella meta-colonna, non nel ciphertext.
+9. **Q7.4 ratificato — debito `__secured` UCCISO come non-feature**: entity-meta è già served via `/meta` a qualunque consumer; la varianza per-riga non era comunque esprimibile a response-level. Se mai un consumer reale mostrerà un bisogno scoperto, si progetterà sul caso concreto.
+10. **Q7.5 ratificato — export presentation appartiene a piece 8**: l'export è file server-generated (`/export?file_type=xlsx` blob — FE mai decide celle); la domanda vera è se la colonna secured appare proprio nell'export di chi non ha l'export-permission — strutturalmente piece 8.
+11. **Audit survival — proprietà ratificata**: delta audit dei campi secured porta ciphertext (post-seal, imposto da piece 4 mai-plaintext); lo stesso DEK per-record cifra tutte le versioni → **crypto-shredding uccide il valore in tutta la storia audit simultaneamente, senza riscrivere una riga**. Verità operativa (chi/quando/azione) sopravvive intatta per sempre — stessa dottrina già in codice per `changed_by_name` frozen attribution (CGUE C-484/24). **Q-audit-display → A ratificato**: version history mostra il FATTO del cambio per campi secured, mai valori; zero crypto nel read-path audit.
+12. **Q-anon-action ratificato**: `ANONYMIZE` nuovo membro del closed-enum audit actions (MAI UPDATE — l'oblio è evento business, non update utente); delta standard cattura gratis `anonymized_at: null→timestamp`; version-history card severità **CRITICAL** (distinta da DESTRUCTIVE — definizione visiva/semantica da progettare insieme a implementation time); translation key `system.entities.version_history.actions.anonymize`.
+13. **Propagazioni**: piece 8 eredita export-presentation + export-permission + enforcement-in-owner; piece 9 eredita anatomia oblio (colonna `anonymized_at`, operazione, step-up MFA, batch destroy, ANONYMIZE audit write); piece 3 eredita shield-x come seconda affordance dei renderer condivisi.
+
+---
+
+### Piece 7 — wire contract + ciphertext format (evidence pass 2026-12-15 — RATIFICATO sopra, sezione conservata come storia)
+
+**Evidence (doc:line verificato)**:
+
+1. **M1 frozen format** (`sdk/src/crypto/field-crypto.ts:14-95`): `enc:v1:<subject>:<base64url(iv‖ciphertext‖tag)>` — iv 12B random, tag GCM 16B, self-describing per design canonico ("after key destruction every read can render `[[erased]]` with NO update anywhere"). Già `node:crypto` nativo — la revisione piece 6 lo rende ri-usabile quasi verbatim (formato in core, operazioni dal-pg). Grammar chiuso: `subject` non può contenere `:` (uuid per costruzione). GCM authentication failure = sempre errore, mai plaintext sbagliato.
+2. **crypto_keys canonico** (`sdk/src/crypto/crypto-keys.ts:1-58`): `(subject_id text PK, wrapped_dek text NULL, created_at, destroyed_at)` — destruction NULLa il key material, la riga sopravvive come evidenza. Una tabella per owning schema (`<schema>.crypto_keys`). DDL generato da costante unica — spec e produzione mai drift.
+3. **M1 cache doctrine** (`field-crypto-service.ts:1-70`): sessioni operation-scoped, mai TTL — "maximal revocability at zero cost". Erasure detection: la read path traduce `FieldKeyDestroyedError` nel sentinel `[[erased]]` — terminal state, mai errore. **TENSIONE scoperta**: `[[erased]]` è un sentinel stringa — collide con la dottrina type-matrix ratificata (sentinel rompono il type-channel). Diventa Q7.1.
+4. **PAGE_SIZE_MAX = 250 enforcement in codice** (`core/src/list.ts:5-10`): hard ceiling su OGNI paged API — il wire REJECta oltre 250 (fail-closed ERR13/422, mai clamp silenzioso). Il "paged max 250 per costruzione" dell'utente è enforcement reale, non convenzione.
+5. **ListResponse envelope** (`core/src/list.ts:31-36`): `{rows, page, page_size, total:bigint}` — semplice, rows è il canale dove il masking opera; total è bigint (ext-json parse obbligatorio).
+6. **Export = file server-generated** (`fe/useExport.svelte.ts:82-180`): il FE chiama `GET {entity}/export?file_type=xlsx|csv&<stessi list params>` e scarica un blob — il file è generato BE-side. Conseguenza: il rendering delle celle masked/erased in export è una decisione BE, il FE non decide mai. Nessuna implementazione export trovata in BE src (grep `xlsx`/`file_type` vuoto) — la endpoint shape è definita nel contratto FE ma il rendering è greenfield design. Scope export: `selected` (filter IN su uid) o `all` con gli stessi filtri della list.
+7. **Erasure è per-ROW-uniforme, non per-field** (derivato da piece 2 Fork C): subject = row uuid → la distruzione della chiave oscura TUTTI i campi secured della riga insieme, sempre. Il fatto erased non varia campo per campo dentro la riga — semplifica il design del segnale.
+
+**QUESTION MAP piece 7**:
+
+- **Q7.1 — lo stato ERASED sul wire (LA domanda centrale del piece)**: crypto-shredding rende i campi permanentemente illeggibili per tutti — non è masked (esiste ma non per te) né empty (mai avuto). Il sentinel `[[erased]]` M1 rompe il type-channel come `"*****"` — morto per la stessa dottrina. Ma erased è irriducibilmente diverso da masked: è uno stato del DATO, uniforme per ogni viewer, non dipende da permessi. Serve una risposta wire.
+- **Q7.2 — ciphertext mai sul wire esterno?** (quasi-conferma): enc:v1 è formato storage; repository raw = ciphertext-shape ma interno; il wire FE/machine è sempre plaintext-o-assente. Ratificare come contratto chiuso: nessuna eccezione.
+- **Q7.3 — il subject embedded nel formato**: `enc:v1:<subject>:…` — self-describing (erasure evidente anche in ciphertext detonati dal contesto: backup, log), transplant-evident, M1 già testato. Costo: ~40-50 char inflazione per valore. Alternativa AAD-binding: stessa forza crypto, zero inflazione, ma perde self-description. Quasi-conferma del canon — costo onesto da pesare.
+- **Q7.4 — debito `__secured` response-level: si paga o si cancella?** Scoperta in analisi: entity-meta è già served ai consumer (`/meta` endpoints) — `__secured` in response duplicherebbe meta statico per QUALUNQUE consumer. La varianza per-riga non è esprimibile a livello response comunque. Il debito potrebbe essere una non-feature.
+- **Q7.5 — export/print presentation masked**: cella vuota vs marker. Ma attenzione: con l'export-permission di piece 8 la domanda vera è se la colonna appare proprio — la presentation-detail forse appartiene strutturalmente a piece 8.
+
+**USER INPUT binding (2026-12-15, Q7.1)**: "mi piace ed è corretto, il punto è proprio distinguere not allowed da not available". Analisi meccanica utente: la prop erased MANCA prima di arrivare al guard RBAC — il distinguo nasce a monte; null dal query-result rende il problema irrisolvibile; coalescenza a ciphertext = type pollution, rifiutata; **"il problema è tra projection e hydration io credo"**. Correzione meccanica dell'agente (evidence piece 4/5): crypto-shredding NON riscrive mai le righe — il ciphertext erased **SALE** nella projection/hydration come qualunque altro valore ext; è il **decrypt seam** (entity-service pipeline, dopo hydration, prima del wire — piece 5) dove `open()` fallisce con key-destroyed e la prop diventa assente. Quindi: il distinguo nasce esattamente al decrypt seam — masked nasce al guard, erased nasce al decrypt, due nascite diverse in due punti diversi della pipeline. Al guard erased e masked sono già entrambi assenti = indistinguibili — confermare che il wire non può risolverlo lì. **Forma risolutiva candidata**: assente-per-fisica al decrypt + colonna business vera scritta dall'operazione oblio di piece 9 (`anonymized_at` o simile — piece 9 la progetta) nel base table = projection/hydration/wire normali, zero invention di contratto. Regola FE derivata permission-free: `prop assente && column.secured && row.anonymized_at` → affordance oblio; `prop assente && column.secured && !anonymized_at` → shield-lock masked. Proprietà degrades-safe: se una destroy avvenisse fuori dall'orchestrazione oblio (uso raw del primitive piece 2 — non dovrebbe esistere in prodotto), la chiave distrutta protegge comunque il dato (direzione sicura) e l'unico fallimento è cosmetico (shield invece di eraser). Q7.2 da rispiegare all'utente in forma semplice ("non ho capito niente").
+
+### SUPER TIC — INVENTARIO DEI PEZZI (DRAFT RICOSTRUITO 2026-12-12 — da correggere/ratificare; l'originale fu ratificato in chat e mai scritto)
+
+| # | piece | stato |
+|---|---|---|
+| 1 | root of trust / key custody (KMS integrato, mesh, passphrase anchor) | ✅ RATIFICATO |
+| 2 | key granularity + crypto_keys (per-record, census correlazione, destroy atomico) | ✅ RATIFICATO 2026-12-12 — Fork C |
+| 3 | entity-meta declaration: come si dichiarano pii/tier/ownership-edge su MetaColumn — la fonte del census | ✅ RATIFICATO 2026-12-13 |
+| 4 | write-path routing: seal al write, vertical split ext/hot, dual-write flow, clone re-seal, re-seal edges | ✅ RATIFICATO 2026-12-13 |
+| 5 | read-path: hot joins, decrypt app-layer per granted, cost isolation | ✅ RATIFICATO 2026-12-13 — forma rivista post-correzione utente |
+| 6 | RAM query index applicativo: query power secured (exact/LIKE/sort), warm/eviction/coherence, crypto binding | ✅ RATIFICATO 2026-12-15 — centro spostato da tmpfs a RAM index per evidenza cloud |
+| 7 | wire contract + ciphertext format (enc:v1, sentinel, masked/absent) | ⏳ |
+| 8 | field security RBAC: permission namespace, guard placement, policy object dal boundary | ⏳ |
+| 9 | anonymize op anatomy: step-up MFA, audit, batch destroy primitive, orchestrazione dominio | ⏳ |
+| 10 | rotation mechanics: root rotation rewrap, generations, event+pull implementation | 🔄 IN ANALISI |
+| 11 | KMS service internals: microservizio, mesh protocol, FE admin surface, scale-to-zero ops | ⏳ |
+| 12 | schema/migration machinery: crypto_keys DDL distribution, ext/hot patch generation firmata | ⏳ |
+| 13 | first consumer end-to-end CRM + migrazione plaintext esistente | ⏳ |
+
+Regola subordinati (user 2026-12-12): se il piano diventa troppo grande, i pezzi/milestone grossi si estraggono in piani subordinati linkati qui — questo resta il ledger of record madre.
+
+---
+
+## Part J — SUPER TIC COLD START (sessione vergine: leggi QUESTO per primo, poi il workflow)
+
+**OBBLIGO MECCANICO OGNI TURNO**: leggi `primebrick-be-v3/docs/ai/workflow.md` — integralmente, a ogni turno, mai a memoria. È una violazione di protocollo procedere senza. Poi rileggi questa Part J.
+
+### Dove siamo (stato verificato 2026-12-12)
+
+- **SUPER TIC IN CORSO** — riesame architetturale completo ordinato dall'utente dopo il rigetto della direzione M1-Vault. **Un piece per turno**, protocollo per-pezzo: (1) evidence empirica doc:line → (2) ARCH mostrata/spiegata in profondità, MAI solo tabelle → (3) opzioni con costi onesti → (4) **l'utente decide, mai l'agente** → (5) ledger nel piano + commit + push.
+- **Piece 1 (root of trust/key custody): ✅ RATIFICATO** — la forma finale completa è nella sezione "Piece 1 — RATIFIED (final shape)" di Part I. NON riaprirla, non ri-discuterla, non ri-presentare Vault come opzione. Leggila come contratto.
+- **Piece 2 — ✅ RATIFICATO (Fork C)**: chiavi per-record pure + census metadata-derived + destroy atomico tx + clone re-seal. Leggere la sezione Fork C come contratto. Vincolo scoperto e ledgered per piece 5: `@Cached` cacha righe in Redis — plaintext pii mai in cache.
+- **Piece 3 — ✅ RATIFICATO**: la forma finale completa è nella sezione "Piece 3 — RATIFIED (final shape)" di Part I (`@FieldSecured` per colonna, tier=potere-di-query non latency, hot mirror=real table tmpfs dual-write in-tx, ownership-edge decorator su colonna FK, shield affordance meccanica-IANA no-toggle, enforcement searchable/tier derivato). NON riaprirla. Vincoli binding assorbiti: no FK fisiche (lazy ref), `@Ref` mai toccato, icone header mai vicine.
+- **Piece 4 — ✅ RATIFICATO con EMENDA 2026-12-15**: la forma finale completa è nella sezione "Piece 4 — RATIFIED (final shape)" di Part I — innesto prima della costruzione SQL/params mai in `jsValueToPgParam`; uuid v7 identità applicativa totale per entity secured; intercettazione repository-level con key custody port iniettato. **EMENDA user-driven**: tmpfs/`temp_tablespaces` RITIRATO, primitive `seal/open` in dal-pg via `node:crypto` sync (formato `enc:v1` resta in core come pure data). Leggere l'emenda in testa alla sezione piece 4 + piece 6 punti 5/6 come contratto vigente. NON riaprirla.
+- **Piece 5 — ✅ RATIFICATO (read-path)**: repository = ciphertext-shape rows; decrypt trasparente role-independent nella pipeline entity-service dopo il cache boundary; Redis/cache mai plaintext; ext joins auto-injected census-driven in `buildSelectQuery`; hot tier = query-plane only; masking totalmente separato in piece 8. NON riaprirlo.
+- **Piece 6 — ✅ RATIFICATO 2026-12-15 (RAM query index)**: la forma finale completa è nella sezione "Piece 6 — RATIFIED" di Part I — un meccanismo unico per exact/LIKE/sort (array+Map+native ops, brute-force RAM misurata veloce); zero leakage, zero strutture persistenti derivate; warm lazy+boot-critical; nessuna eviction v1 (correctness constraint: indice completo o query mentiscono); coherence via events+version-stamp; decrypt nel processo owner. NON riaprirlo. Input binding per piece 7/8 ledgerati dentro.
+- **Piece 7 — PROSSIMO (wire contract)**: metà già pre-ratificato (type-matrix NO PROP + shield-lock). Restano: formato envelope `enc:v1` wire-visible, self-description `__secured` per consumer non-FE (debito additivo), export/print presentation. Oppure piece 8 (RBAC guard) — input binding già pronti: export-permission + enforcement-in-owner.
+- **Italiano**, sempre. L'utente vuole capire — spiegazioni profonde stile "cosa/come/perché", non riassunti.
+
+### Vincoli binding — violarli è catastrofe
+
+1. **MAI eseguire implementazione durante SUPER TIC** — zero codice, zero spec, zero probe nuove: solo analisi+evidence+opzioni. L'esecuzione riparte solo a SUPER TIC completa e con PROCEED esplicito.
+2. **Vault/external-KMS OFF-TABLE come dipendenza v1** — il KMS è NOSTRO integrato (piece 1 ratificato); adapter esterni = lavoro futuro, mai ri-proporli come opzione del presente.
+3. **env FORBIDDEN per key material; passphrase MAI persistita** (mostrata una volta, rotation-as-recovery); niente key material su NATS wire (event+pull only); `MESSAGE_KEY_PART_A` hardcoded = quality debt da pensionare col piece KMS.
+4. **Docker/infrastruttura: mai creare/avviare/modificare senza consenso esplicito nel turno** — la violazione originale che ha scatenato la SUPER TIC. Il container `primebrick-vault-dev` esiste ancora spento/acceso sulla macchina: chiedi all'utente cosa farne, non toccarlo.
+5. **M1 frozen**: `primebrick-v3-sdk/src/crypto/*` esiste committato (`f2a6e32`) ma NON ratificato — envelope/AES-GCM/formato `enc:v1:`/crypto-shredding sono provider-independent e probabilmente sopravvivono; il VaultTransitKmsProvider no. Ogni ri-uso va ratificato piece per piece.
+6. Sessioni parallele attive su altri file — staging SEMPRE path-scoped, mai `git add -A`.
+
+### Come ripartire (prime 3 azioni)
+
+1. Leggi workflow.md + questa Part J + i contratti ratificati piece 1/2/3/4 di Part I.
+2. Riporta all'utente: stato SUPER TIC (piece 1/2/3/4 ratificati, piece 5 in analisi) e il prossimo evidence target; chiedi conferma prima di continuare l'evidence pass.
+3. Piece 5 = analisi read-path: evidence empirica su come find/findAll/entity-meta compongono projection/join/hydration oggi + il caso `@Cached`/Redis-AOF; poi opzioni con costi onesti. Zero implementazione durante SUPER TIC.
+
+### Regole di comunicazione apprese a caro prezzo
+
+- MAI presentare conclusioni senza aver mostrato il percorso — l'utente valuta CON te.
+- MAI tabelle-checkmark al posto di spiegazioni vive (meccanica passo-passo, scenari d'attacco concreti, una giornata-tipo).
+- Anomalia → STOP → report. Domande aperte → utente decide. Zero guessing.
+
+## Piece 7/9 — evidence mixin/audit/version-history + user inputs (2026-12-15)
+
+**User inputs ratificati come binding:**
+1. FE presentation layer unica: LOCKED → shield-lock (esistente), ERASED → **shield-x** (nuova icona — verificare esistenza su lucide.dev a implementation time, mai assumere).
+2. `anonymized_at` va trattato come campo AUDIT-class (come `created_at`): system-owned, write-once, mai user-editable.
+3. Version history: la card dell'evento oblio deve essere severità **CRITICAL**, non semplice DESTRUCTIVE — definizione visiva/semantica esatta da progettare insieme a implementation time.
+
+**Evidence (file:line verificati):**
+- `dal-pg/src/entities/entity-base.ts` — pattern mixin capability: `Auditable`/`Deletable`/`Clonable` compongono colonne decorated per-entity; **`Clonable` è il precedente esatto** per anonymize: triple write-path-owned (`cloned_from/at/by`), written once, never user-editable, decorator family `@CloneField()` dedicata. `getEntityPersistenceMeta` merge prototype-chain parent-first, subclass vince.
+- `dal-pg/src/audit/audit-log-entity.ts` — audit columns: `action` text (INSERT/UPDATE/SOFT_DELETE/HARD_DELETE/RESTORE), `delta` jsonb field-level old/new, `changed_by_name` frozen write-time attribution — **precedente già in codice della dottrina "operational signature survives, person data erasable"** (CGUE C-484/24 citata nel commento).
+- `dal-pg/src/audit/delta-calculator.ts` — delta = old/new raw values per campo, jsonb. **Conseguenza meccanica di piece 4 (audit mai plaintext)**: il delta dei campi secured deve essere computato sulla rappresentazione POST-seal → l'audit porta ciphertext old/new.
+- `fe-v3/src/lib/entity-list/sheets/version-history-title.ts` — **"Audit action vocabulary is a closed platform enum"**, chiavi lowercase, translation keys `system.entities.version_history.actions.*` servite da system; wire uppercase.
+- `fe-v3/.../VersionHistoryPanel.svelte:186-235` — mapping action→color/border/icon chiuso per azione (hard_delete/deletate/clone/create/restore/update): aggiungere ANONYMIZE = estensione closed-set, esattamente la dottrina route-factory.
+
+**Proprietà elegante scoperta (da ratificare)**: se delta audit porta ciphertext (post-seal, imposto da piece 4), lo stesso DEK per-record cifra tutte le versioni storiche → **crypto-shredding della chiave uccide il valore in TUTTA la storia audit simultaneamente, senza mai riscrivere l'audit**. Verità operativa (chi/quando/azione) sopravvive per sempre intatta; il dato personale muore con la chiave — dentro l'audit come nella ext-table. Audit rows: insert-only, retention-partitioned, mai toccate.
+
+**Fork aperte per l'utente:**
+- **Q-mixin**: A) mixin esplicito `Anonymizable(...)` nella signature + invariant construction-time: entity con colonne secured senza Anonymizable = boot refusal (enforcement, mai verifica); B) injection automatica alla prima colonna secured. Raccomandazione A — piattaforma è explicit-composition (`Deletable(Auditable(EntityBase))` si legge nella signature) e l'invariant rende l'errore impossibile, quindi il costo ergonomia è zero.
+- **Q-audit-display**: mentre la chiave è viva, il version-history POTREBBE decifrare i valori storici secured per viewer privilegiati (stesso DEK). v1 semplice: version history mostra il FATTO del cambio per campi secured senza mai valori (shield-marked) — zero crypto nel read-path audit. Alternativa: decrypt completo. Utente decide.
+- **Q-anon-action**: nuovo membro closed-enum `ANONYMIZE` (non UPDATE) — perché l'oblio non è un update utente, è l'evento business; il delta standard cattura gratis `anonymized_at: null→timestamp`; la card CRITICAL si aggancia a questa action.
+
+**User decisions (2026-12-15, secondo round piece 7/9):**
+- Q7.5 → **A**: export presentation spostata strutturalmente in piece 8 — chiuso.
+- Q-audit-display → **A ratificato**: version history mostra il FATTO del cambio per campi secured senza mai valori (shield-marked), zero crypto nel read-path audit. Decrypt storico privilegiato = eventuale enhancement additivo futuro.
+- Q-anon-action → **ratificato**: `ANONYMIZE` nuovo membro del closed-enum audit actions, con card severità CRITICAL (visual da definire insieme a implementation time).
+- Q-mixin → **ancora aperto**: utente confuso sulla meccanica di B ("come fa a essere automatico, non abbiamo detto che è enforced?") — chiarimento in corso. Punto chiave emerso: enforcement e provenance della capability sono ortogonali — B non elimina l'enforcement, rende la violazione impossibile per costruzione invece di intercettarla. Argomento scoperto a favore di B: Auditable/Deletable sono mixin espliciti perché sono CAPABILITY OPZIONALI (scelte vere); anonymize-on-secured NON è una scelta, è una conseguenza obbligata — presentarla come composizione opzionale sarebbe dishonest grammar. E la dottrina zero-generation della piattaforma è "dichiari una volta, tutto deriva": `@FieldSecured` È la dichiarazione, la capability anonymize è una conseguenza derivata. Le colonne derivate entrano nella entity-meta in fase di collection → schema-diff/migrations le vedono normalmente, nessuna magia profonda.
+
+---
+
+### Piece 8 — RATIFIED (final shape — contratto, mai riaprire)
+
+Ratifica utente 2026-12-15 in due round: direzione ramo parallelo user-authored, poi conferma FE-arch esistente. Un punto marcato DERIVATO (dottrina, non decisione esplicita — correggibile a implementation time se l'utente dissentisse, ma la derivazione è obbligata). NOTA DI INTEGRITÀ: questa sezione è stata riscritta in repair dopo che il commit `d1b01b8` l'aveva corrotta (backtick interpolati dalla shell in un heredoc — env dump nel file); contenuto identico alla forma voluta, commit onesto di riparazione.
+
+1. **Grammar — ramo parallelo `fieldsecurity.*` (user-authored, ratificato)**: forma `fieldsecurity.{entity}.{column}.{read|export}` — es. `fieldsecurity.customer.tax_code.read`. Scope multi-segment già legittimi in grammar (`modules.config`) → shape invariata, zero estensione strutturale; il rbac-convention-test registra la nuova scope family. La separazione per namespace ROOT rende fail-closed **strong by construction**: `customer.*` non matcha mai `fieldsecurity.*` perché la radice differisce — il motore wildcard resta quello esistente, ZERO special-case nel matching logic. Alternativa agente (column-as-sub-scope dentro entity namespace) morta perché avrebbe richiesto eccezioni nel wildcard matching = fail-open per dimenticanza futura.
+2. **Permessi fieldsecurity census-derived**: nascono dalla metadata (`@FieldSecured` su entity.colonna) — mai hand-registered enum. Dichiari la colonna secured una volta, i permessi derivano (zero-generation doctrine nella security registry). Assi oggi: `read` (display+query) e `export` (estrazione bulk) — estensibile per nuovi livelli futuri senza redesign.
+3. **Fail-closed dei grant**: field-permission richiedono grant ESPLICITO nel ramo; wildcard entity esistenti (`customer.*`) non coprono mai fieldsecurity per costruzione. Edge chiuso meccanicamente: bare `*` e `is_admin` bypass NON onorano fieldsecurity — il guard accetta solo grant espliciti nel ramo (ruolo tipo privacy-officer con `fieldsecurity.customer.*` o `fieldsecurity.*`).
+4. **Admin non-passpartout — boundary = namespace**: il bypass `is_admin` continua a valere per `access.*` (navs) e `{entity}.*` (CRUD/RPC) — mondo esistente intatto — ma MAI per `fieldsecurity.*`. L'enforcement non è una special-case nel guard: è il confine stesso dei namespace. Bootstrap: l'admin si concede il grant esplicito — atto consapevole e auditato, minimizzazione GDPR anche per gli admin.
+5. **Read ≠ export — assi ortogonali**: `.read` governa display+query, `.export` governa estrazione bulk (l'estrazione È il threat model). Export composition: serve `{entity}.export` AND `fieldsecurity.{entity}.{col}.export` per ogni colonna secured nel file; colonna assente dal file se manca il grant (non celle vuote — colonne assenti, indistinguibile da export intenzionalmente ristretto). Anomalia teorica export-senza-read accettata come irrilevante.
+6. **Write ortogonale, zero macchinario (derivato)**: senza field-grant la prop è assente, il form non la renderizza, il write-path non la include. Chi ha entity-update possiede già il potere maggiore (cancellare il record) → nessuna enforcement write-side dedicata, nessuna blind-write capability in v1.
+7. **Query-oracle chiusa — il query-path è permission-gated quanto il display**: ogni risposta a una domanda sul plaintext È lettura del plaintext (presenza/assenza in lista filtrata = estrazione PII per probing/enumerazione). Due livelli: **FE affordance — architettura ESISTENTE applicata** (user correction ratificata: il FE incrocia meta secured-flag con i permessi `fieldsecurity.*` dell'utente — la stessa macchina già usata per row menu/CTA entity-list, evidence meta.actions contract "subject to per-user permissions") e decide se il campo è utilizzabile nei sheet-filtri, nei search field e incluso nelle filters-expression; niente da inventare. **BE enforcement**: il query-path rifiuta filtri/sort su colonne secured senza grant. **DERIVATO (dottrina)**: rifiuto con errore esplicito, mai silent-ignore — ignorare produce risultati più ampi del richiesto = risultato che mente silenziosamente, vietato dalla dottrina; parallelo esatto dell'enforcement entity-op esistente. Stessa regola per global/cross-column search: colonne secured escluse per chi non ha grant.
+8. **Login identity lookup = infrastructure path, mai query-utente**: pre-auth, nessun contesto permesso; è il servizio owner che usa internamente i propri dati via RAM index — piano separato dall'entity API, mai confondere.
+9. **Enforcement placement (ereditato)**: il masking guard vive nel servizio OWNER dell'entity (proxy BE byte-transparent, evidence piece 6); crypto e RBAC separati (piece 5) — il guard non sa nulla di crypto, vede solo prop presenti/assenti nel modello idratato.
+
+---
+
+### Piece 8 — RBAC guard / field-level permissions (evidence pass 2026-12-15 — RATIFICATO sopra, sezione conservata come storia)
+
+**Evidence (file:line verificato):**
+
+1. `be-v3/AGENTS.md:347-400` — grammar RBAC chiusa `{scope}.{action}.{qualifier}` enforced da `rbac-convention.test.ts`: reads `{scope}.read.single|all|audit` + **qualifier-free `{scope}.export`**; writes `{create|update|delete|restore|duplicate}.{single|bulk}`; `read.bulk`/`create.all`/`export.single|bulk` invalidi. Wildcards: `customer.*`, `customer.read.*`, `*`. **is_admin=true bypassa TUTTI i check** (first-class mechanism oggi); sentinel `AUTHENTICATED_ADMIN` per ops explicitly-admin-only.
+2. `sdk/src/http/entity-router.ts:198-210,505-562,658-662` — route surface **permission-driven**: dichiarare `permissions.<op>` registra la route; `opPermissions` single source per route+meta actions; `permissions.export` richiede `meta` (export columns derivano dalla meta).
+3. `us-v3/crm/src/controllers/http/entities-route.ts:198-209` — evidence vivo: `export: [Permission.CUSTOMER_EXPORT]` — **il permesso export esiste già ed è enforced a route level**. Registry `Permission` in `sdk/src/auth/permissions.ts` single source of truth.
+4. **Nessun field-level permission esiste oggi** — la grammar è entity-op-level soltanto; masking per colonna non trovato in sdk/us-v3/be-v3 (grep `secured|masked|stripProps|field_permission` vuoto). Piece 8 progetta il field-level essenzialmente da zero, estendendo la grammar esistente.
+
+**Input bindings già ratificati (da pieces 6/7)**: enforcement nel servizio owner (proxy byte-transparent); `is_admin` NON passpartout per campi secured; visibilità ≠ esportabilità (export-permission dedicato); crypto e RBAC separati (piece 5); export presentation (colonna appare o no) vive qui.
+
+**Fork aperte per l'utente (da presentare):**
+- **Q8.1 grammar field-level**: come estendere `{scope}.{action}.{qualifier}` senza collisioni — candidato column-as-sub-scope `customer.tax_code.read` vs altre forme.
+- **Q8.2 wildcard backward-compat**: `customer.*` esistente auto-granta i campi secured? Secure-by-default dice NO — i field-scope richiedono grant esplicito, fail-closed.
+- **Q8.3 admin mechanics**: come funziona concretamente admin-senza-passpartout (bypass entity-level sì, field-level no; bootstrap via grant esplicito auditato).
+- **Q8.4 export composition**: serve `customer.export` AND field-permission? O permesso export-field separato (`customer.tax_code.export`)?
+- **Q8.5 blind-write**: può esistere write-senza-read su campo secured (data entry clerk) o write implica read?
+- **Q8.6 query-oracle — CRITICA**: filter/sort su colonna secured senza field-permission = read-oracle via RAM index (probe per substring match). Il query-path DEVE essere permission-gated tanto quanto il display. E il login identity-lookup è pre-auth infrastructure, path diverso — mai confondere.
+
+**USER DESIGN INPUT (2026-12-15, piece 8 — direction major, user-authored):**
+- **Q8.1 → ramo parallelo `fieldsecurity.*` (user proposal, superiore alla column-as-sub-scope dell'agente)**: forma `fieldsecurity.{entity}.{column}.{read|export}` — es. `fieldsecurity.customer.tax_code.read`, `fieldsecurity.customer.tax_code.export`. Motivazione strutturale scoperta: la separazione per namespace ROOT rende fail-closed STRONG BY CONSTRUCTION — i wildcard entity (`customer.*`) non matchano mai il ramo fieldsecurity perché la radice è diversa; nessuna special-case nel matching logic, nessuna eccezione fragile. La forma resta grammar-valid senza estensione strutturale: scope multi-segment sono già legittimi (`modules.config`) → scope=`fieldsecurity.customer.tax_code`, action=`read|export` (export qualifier-free già in grammar). Il convention-test va esteso per la nuova famiglia di scope, la shape no. Conseguenza meccanica derivata: i permessi fieldsecurity sono **metadata-derived dal census** (entity+colonne secured sono meta-driven, non hand-registered enum) — zero-generation doctrine applicata alla permission registry.
+- **Q8.2 → confermato fail-closed; col ramo parallelo è strutturale**. Edge da chiudere meccanicamente: bare `*` e is_admin bypass NON devono onorare fieldsecurity (il guard field usa solo grant espliciti `fieldsecurity.*` — es. privacy officer role).
+- **Q8.3 → user framing ratificato**: il passpartout admin riguarda `access.*` (navs) e `{entity}.*` (CRUD/RPC), MAI `fieldsecurity.*` — il boundary del bypass È il boundary del namespace, enforcement strutturale non special-case nel guard.
+- **Q8.4 → read ≠ export ratificato**: `fieldsecurity.customer.tax_code.read` per il display, `.export` per l'estrazione bulk — assi ortogonali indipendenti (estrazione È il threat model). Composizione export: serve `customer.export` AND `fieldsecurity.{entity}.{col}.export`; colonna assente dal file se manca il grant. Anomalia accettata: export-senza-read teoricamente possibile (ortogonalità), irrilevante in pratica.
+- **Q8.5 → derivato, chiuso**: write e field-read sono ortogonali per costruzione. Senza field-grant la prop è assente, il form non la renderizza, il write path non la include mai — nessuna macchina aggiuntiva. Chi ha entity-update può già cancellare il record intero → il field-write cieco non aggiunge potere. Niente blind-write capability in v1, niente enforcement write-side dedicato. (L'agente riconosce: era derivabile, domanda superflua.)
+- **Q8.6 → da rispiegare all'utente** — query-oracle, richiesta esplicita di re-explanation.
+
+---
+
+### Piece 9 — oblio anatomy (IN ANALISI 2026-12-15 — evidence pass COMPLETATO, question map in decisione utente)
+
+**Evidence iniziale** (sessione precedente): step-up MFA esiste già — `sdk/src/auth/types.ts`, `be-v3/src/http/entity-router.ts` lo referenziano → l'operazione oblio riusa infrastruttura esistente, non ne inventa.
+
+**Input ratificati ereditati (da pieces 2/7/8)**: `anonymized_at` colonna audit-class derivata automaticamente (piece 7 Q-mixin B); azione audit `ANONYMIZE` closed-enum + card CRITICAL; batch destroy atomico in una transazione (piece 2); step-up MFA + permesso dedicato (canon); invalidation = user-intent business logic mai cleanup autonomo (piece 2); erased = absent-per-fisica + shield-x (piece 7); census traversal ownership-derived con reference edges MAI traversati + soft-deleted INCLUSE (piece 2 Fork C verbatim); direzione over-inclusive mai under- (piece 2 caveat free-text).
+
+---
+
+#### Evidence pass completato (2026-12-15 — file:line verificati, cinque target H.4)
+
+**A. Step-up MFA — shape reale (infrastruttura COMPLETA, mai wired sulle route US)**
+
+1. `sdk/src/auth/mfa-step-up.ts:1-113` — il meccanismo intero esiste: `MfaStepUpSpec{action, target_resource}` dichiarata sulla route; token minted dal BE (`POST /api/v1/auth/mfa/step-up/initiate|verify`, router `be-v3/src/controllers/http/auth/auth-mfa.router.ts:94-177`); client invia header `x-mfa-action-authorization`; single-use enforcement in `public.mfa_action_authorizations` (BE-owned schema); il consume è delegato al BE via NATS `auth.mfa.consume` (service-lane only — il caller è un servizio, non un utente); **token user-bound** (`result.user_uuid !== user?.id` → `MFA_ACTION_TOKEN_MISMATCH` — un token valido di un'altra sessione non autorizza mai); contratto denial uniforme: 403 + `mfa_step_up_required` → il FE re-apre lo step-up dialog; transport failure ≠ denial (`MfaConsumeUnavailableError` → 503, mai 403).
+2. `sdk/src/http/entity-router.ts:244-246,691-694` — `guards?: Partial<Record<EntityAction, (ctx) => void | Promise<void>>>`: hook async per-azione invocato PRIMA del service call. Precedenti wired nel router stesso: export (`await runGuard("export", ctx)` prima di parse/service), purge, delete, restore, bulkDelete — il punto di innesto step-up è già il contratto della factory.
+3. **ZERO guard MFA wired in us-v3 oggi** (grep `assertMfaStepUp`/`guards` in `us-v3/crm+boilerplate src` vuoto) — debito noto ledgered in `fe-v3/src/e2e/entity-crud-lifecycle.spec.ts:365-368`: "MFA step-up on delete was wired on the former BE route but is intentionally NOT yet wired on the US entities route (plan item B9 — needs the governed auth.mfa.consume correlation)". **Costo onesto: l'oblio sarebbe il PRIMO consumer di `assertMfaStepUp` su route US** — il consume route `auth.mfa.consume` deve esistere e funzionare; la wiring B9 o la precede o viene assorbita.
+4. FE pronto: `fe-v3/src/lib/composables/useMfaStepUp.svelte.ts:67-110` — composable op-driven esistente: primo tentativo senza token → 403+flag → dialog TOTP → retry automatico con header; cancel-safe (nessun promise leak, `entityOpState.busy` mai appeso); integrato in `use-entity-op.svelte.ts` e coperto E2E (`marketing-capture.spec.ts:95` — "delete confirm + step-up OTP dialog"). Il FE dell'oblio riusa la macchina così com'è.
+5. `sdk/src/auth/types.ts:124-130` — `enable_mfa` config gate: MFA disabilitato globalmente → "the step-up middleware passes through". Coerenza con delete/purge — il binding MFA dell'oblio segue la stessa dottrina, mai una special-case.
+
+**B. Audit write path — come si scrive l'azione custom ANONYMIZE**
+
+1. `dal-v3/src/types/types.ts:325-339` — `AuditAction` closed enum 6 membri: INSERT/UPDATE/SOFT_DELETE/HARD_DELETE/RESTORE/**CLONE**. **CLONE è il precedente esatto**: azione business distinta dall'op CRUD generica, aggiunta per semantica version-history ("created via clone" vs "created via form"). ANONYMIZE = estensione closed-set della stessa identica natura — già ratificato piece 7.12, qui la meccanica confermata: la colonna `action` è `text` (`dal-v3/src/audit/audit-log-entity.ts:63-64`) → zero DDL, il valore nuovo è una stringa scritta; l'estensione tocca l'enum dal + il mirror BE + il vocabolario FE (già ledgered piece 7/9 evidence).
+2. **TENSIONE SCOPERTA — audit atomicity asymmetry (evidence centrale del turno)**: i single-write flows scrivono audit **fire-and-forget** — `writeAudit({...}).catch(logger.error)` mai awaited, fuori transazione (`repository.ts:2206` add, `3451` update, `3615` delete, `3779` restore, `3898` hardDelete, `4076` clone; il contratto è dichiarato nel tipo: "The DAL calls writeAudit fire-and-forget" `types/types.ts:290-292`). **Inversamente, bulk `deleteMany` scrive l'audit IN-TX**: `INSERT INTO <table>_audit ... SELECT ...` atomico dentro la transazione bulk, delta costruito in SQL (`repository.ts:4699-4722`). Due pattern coesistono. Per l'evento ANONYMIZE — che È la prova compliance GDPR art. 5(2) — la finestra fire-and-forget significa: processo muore tra commit della destroy e write dell'audit → la riga è obliterata, la prova non esiste. Fork Q9.2.
+3. `be-v3/src/db/entity-audit-port.ts:66-71` — il port BE accoppia audit insert + entity-changed markers (Redis `setChanged` 5min TTL + NATS `entity.{type}.{uuid}.changed`) ma **solo dentro un action gate chiuso**: UPDATE/SOFT_DELETE/RESTORE/HARD_DELETE. ANONYMIZE deve entrare nel gate o la propagation real-time (presence/version invalidation dei viewer) non parte per l'oblio. Estensione meccanica obbligata — DERIVATO, non fork.
+4. US services usano `dal.tableAuditPort()` (`dal-v3/src/dal/dal.ts:611-636`): injection construction-guaranteed quando l'entity porta `@AuditTrail` — audit insert plain, i markers real-time sono layer BE-specifico; `makeTableAuditPort` in `entity-service.ts:604-640`. L'audit write dell'oblio nel servizio owner è injection gratis.
+5. `AuditLogEntity.changed_by_name` — frozen write-time attribution già in codice con CGUE C-484/24 citata nel commento: la dottrina "operational signature survives, person data erasable" è già piattaforma. L'attore dell'oblio resta leggibile per sempre anche se il suo stesso profilo viene poi obliterato.
+
+**C. FK behavior — non esiste fisica, la domanda si trasforma**
+
+1. `@ForeignKey()` decorator esiste in dal meta (`entity-decorators.ts:1154-1168`, `onDelete` default `restrict`) MA **usage in produzione = ZERO** (grep `@ForeignKey` su `us-v3/src` + `be-v3/src` entities: 0 occorrenze). Conferma empirica di piece 3.6 ratificato: la piattaforma non usa FK constraint fisiche — ref logici lazy, "meglio orfani che cascade-delete".
+2. Conseguenza meccanica: nessun constraint fisico blocca o aiuta l'oblio. La riga business **sopravvive** (anonymize ≠ delete — si distruggono i valori secured, non la riga) → i ref entranti continuano a risolvere una riga esistente; i ref uscenti restano intatti. La domanda FK del seed si trasforma: non constraint handling ma **census/orchestrazione aggregato** — ed è già chiusa da piece 2 Fork C (ownership traversal metadata-derived).
+3. Fatto profondo ledgered: post-oblio le relazioni logiche sopravvivono ma puntano a un'entità anonima — la topologia resta, l'identità è morta (esattamente la pseudonimizzazione del canon: la riga è pseudonimo per costruzione, oblio = distruzione del link identificativo).
+
+**D. Clone interceptor — interazione oblio**
+
+1. `repository.ts:3949-4065` — clone copia verbatim le colonne non-escluse (skip key/unique/clone-tracking, reset audit), genera `newUuidV7()` app-side, INSERT manuale fuori dal codec loop di `add`. Piece 4.6 ratificato: interceptor dedicato open-source-ext → re-seal sotto uuid clone nella stessa tx.
+2. **Derivazione oblio (DERIVATO)**: clone di record obliterato → open con chiave distrutta → impossibile per costruzione → il clone nasce con campi secured assenti. Coerente con erased=absent-per-fisica: il valore non esiste per nessuno, nemmeno per l'operazione clone — clonare un obliterato produce il clone del mondo visibile, senza invention. Campi vivi-ma-locked: copiati sotto la nuova chiave perché il clone opera a repository-level sotto il guard RBAC (piece 8.9 — il guard non sa nulla di crypto) — zero escalation perché i permessi fieldsecurity sono per-colonna e si applicano identici al clone: chi non può leggere tax_code sul source non lo legge nemmeno sul clone.
+
+**E. Batch ops — il template meccanico del batch destroy esiste già**
+
+1. `entity-router.ts:123-138` — EntityAction closed union 14 membri: meta/list/export/create/duplicate/bulkDelete/bulkRestore/bulkUpdate/get/update/delete/purge/restore/audit. **Precedenti diretti**: `purge` = DELETE `/:uuid/purge` hard-delete con permesso `purge.single` (destructive-op come entity action); `bulkDelete` = POST `/bulk-delete` con `{uuid,version}[]` e permesso `delete.bulk` (batch anatomy completa: route, permesso qualifier bulk, input shape).
+2. `deleteMany` interno (`repository.ts:4527-4735`): temp-table strategy, version guard per riga con diagnosi stale, audit in-tx atomico, `emitBulkEntityEvents` post-commit — il template meccanico del batch destroy oblio esiste già in produzione.
+3. Construction-check precedente (`entity-router.ts:680-689`): `duplicate` configurato ma service non clonable → throw at construction ("Fail at construction, not at request time"). Stessa dottrina per anonymize: la capability deriva da `@FieldSecured` (piece 7 Q-mixin B) — l'endpoint esiste se e solo se la dichiarazione esiste, impossibile per costruzione lo stato illegale.
+
+---
+
+#### Derivazioni piece 9 (DERIVATO — dottrina obbligata, mai domande all'utente)
+
+1. **RAM-index eviction alla destroy = OBBLIGATA, non opzionale**: il RAM query index contiene plaintext normalizzato delle colonne hot (piece 6.1-6.2). Se la destroy non evicta le entry della riga, il plaintext sopravvive in RAM dopo lo shredding → oblio incompleto per costruzione. Eviction nella stessa operazione write-path locale (piece 6.9: write-path aggiorna l'indice nella stessa operazione) + propagation alle altre istanze via entity events. **NON è la eviction vietata da piece 6.8**: quella vietava eviction-per-memoria (indice incompleto = query che mentono); qui la entry muore perché il valore cessa di esistere — completezza intatta. Post-oblio una query sul valore distrutto produce correttamente zero match.
+2. **Soft-deleted incluse nel destroy set**: ratificato verbatim piece 2 Fork C — "fetch righe owned INCLUSE le soft-deleted". GDPR non distingue il nostro soft-delete.
+3. **Irreversibilità terminale**: nessuna undo/restore possibile — la chiave è distrutta, il valore non esiste più per nessuno. L'operazione è one-shot per costruzione (è il punto).
+4. **Census traversal transitivo per costruzione**: la completezza strutturale di Fork C impone la risoluzione ricorsiva della catena ownership — una satellite-di-satellite non coperta violerebbe la completezza. Reference edges MAI traversati (ratificato: "se Acme referenzia l'indirizzo di Mario, quell'indirizzo resta di Mario"). Riparenting = non-problema (piece 2: il census legge la ownership CORRENTE a invalidation-time).
+5. **Righe owned senza campi secured**: non hanno chiavi da distruggere — fuori dal destroy set per costruzione, zero handling.
+6. **Over-inclusive direction**: già ratificato piece 2 — il caveat free-text/dati-di-terzi è disciplina di data-entry documentata in user-guide, mai un problema crypto.
+7. **Destroy semantics chiave**: `UPDATE crypto_keys SET wrapped_dek=NULL, destroyed_at=now()` — la riga chiave sopravvive come evidence-of-destruction (M1 frozen già implementa verbatim, `sdk/src/crypto/crypto-keys.ts`).
+8. **Audit-atomico-come-pattern-batch**: l'oblio è intrinsecamente batch (piece 2) — il precedente in-tx di deleteMany è il suo pattern naturale (v. Q9.2).
+9. **Rendering post-oblio**: chiuso in piece 7 (shield-x, prop assenti, regola permission-free `assente && secured && anonymized_at`) — la riga business resta in grid/detail coi suoi campi non-secured. MAI riaprire.
+10. **MFA binding**: step-up attivo quando `enable_mfa` è attivo; pass-through quando disattivo — stessa dottrina delete/purge, coerenza di piattaforma, zero special-case.
+11. **Version guard sull'oblio**: il batch usa `{uuid,version}` come bulkDelete — protegge da oblio eseguito su stato stale mentre un editor lavora sulla riga. Derivato dal precedente, dettaglio implementativo.
+12. **Collisione in-flight**: write concorrente + destroy nella stessa finestra → version-stamped coherence (piece 6.9) scarta gli update stantii per costruzione; la tx atomica destroy decide l'ordine totale.
+
+---
+
+#### QUESTION MAP piece 9 — fork vere per l'utente (2026-12-15)
+
+**Q9.1 — Permission shape dell'operazione oblio.** L'oblio è per-RIGA (la destroy della chiave uccide TUTTE le colonne secured della riga insieme, row-uniform per piece 2/7) — ma la grammar ratificata piece 8 `fieldsecurity.{entity}.{column}.{read|export}` è per-colonna e non ospita un'azione row-level senza rompere la shape a 4 segmenti. Fork:
+- **A) `fieldsecurity.{entity}.anonymize`** — ramo fieldsecurity, scope multi-segment `fieldsecurity.customer` (multi-segment già legittimi: `modules.config`), action qualifier-free `anonymize` (export è già qualifier-free in grammar). Resta dentro il boundary ratificato piece 8.4: admin mai passpartout, solo grant esplicito (ruolo privacy-officer).
+- **B) `{entity}.anonymize.single` nella grammar entity standard** (parallelo a `purge.single`) — MA l'admin bypass onora `{entity}.*` → l'admin erediterebbe l'oblio gratis, violando la minimizzazione GDPR-per-admin ratificata in piece 8.4.
+Raccomandazione agente: **A** — coerenza totale col boundary ratificato; B contraddice piece 8.4 per costruzione.
+
+**Q9.2 — Audit atomicity per l'evento ANONYMIZE.** Evidence nuova di questo turno: single-write audit fire-and-forget vs bulk audit in-tx (B.2 sopra). L'evento oblio è LA prova compliance (GDPR art. 5(2) accountability — devi poter dimostrare la cancellazione). Fork:
+- **A) audit in-tx** nella stessa transazione della destroy (precedente `deleteMany:4699-4722`) — destroy + prova atomici, crash-safe per costruzione; coerente col fatto che l'oblio è intrinsecamente batch.
+- **B) fire-and-forget** come i single-write — finestra piccola ma reale in cui la destroy è committed e la prova si perde in un crash.
+Raccomandazione agente: **A, forte** — per l'evento compliance-critical per eccellenza la prova non può essere best-effort; il pattern in-tx esiste già in produzione.
+
+**Q9.3 — Superficie esposta: row-level per ogni entity secured vs solo aggregate-root di dominio.** Tensione creativa tra ratificati: piece 2 user correction ("l'oblio è meccanismo di DOMINIO, non super partes") + Fork C ("il primitive piattaforma batch destroy + census machinery quasi sostituisce la business logic") + piece 7 Q-mixin B (capability anonymize derivata automaticamente da `@FieldSecured`). Use case distinti e reali: (i) il singolo contact Mario Rossi chiede la cancellazione dei SUOI dati — il customer azienda resta vivo; (ii) il customer persona fisica chiede l'oblio dell'intero aggregato. Fork:
+- **A) doppia superficie**: op row-level derivata su ogni entity secured (anatomia entity-router tipo `purge` — construction-derived dalla presenza di `@FieldSecured`; census = la riga stessa + le sue owned transitive) + operazione dominio root-driven nel servizio owner (CRM "obliviate customer") che orchestra il census completo dell'aggregato — entrambe finiscono nello stesso batch destroy primitive.
+- **B) solo operazione dominio root-driven**: la piattaforma espone il primitive batch-destroy al servizio owner, nessuna op entity generica via router — il row-level o non esiste o è re-implementato per dominio.
+Raccomandazione agente: **A** — il caso (i) è reale e la sua anatomia è gratis perché il machinery è identico (census di una riga foglia = la riga stessa); B lascia il row-level scoperto.
+
+**Q9.4 — Scope cross-service.** La persona può avere PII in più servizi owner (customer in crm, user_profile in BE/system). "Atomico in una transazione" è possibile solo dentro UN owner (un database, una tx). Fork:
+- **A) v1 scoped per-owner-service**: ogni servizio espone la sua operazione oblio; l'erasure request completa è procedura documentata multi-servizio; orchestrazione automatica cross-service = debito ledgered da affrontare quando esiste un secondo consumer reale.
+- **B) orchestrazione event-driven cross-service in v1** — senza tx distribuita: eventually-consistent, con compensazioni da progettare.
+Raccomandazione agente: **A** — il primo consumer CRM è single-service; la orchestrazione distribuita merita un piece dedicato quando il bisogno è reale, mai progettata in astratto.
+
+---
+
+#### Piece 9 — USER CORRECTIONS 2026-12-15 round 2 (binding — question map corretta, rebuke assorbito)
+
+**Rebuke utente verbatim-driven**: domande stupide/pigre o spiegate male — rileggere doc/workflow/piano prima di formulare fork. Lezione ledgered: piece 2 Fork C conteneva già la risposta audit — l'errore fu confrontare col precedente sbagliato (single-write fire-and-forget) invece di rileggere il contratto ratificato. Regola assorbita: **nessuna fork si presenta senza aver prima riletto il testo ratificato dei pieces che la toccano** — la maggior parte delle "fork" è derivazione mascherata.
+
+**CORREZIONE BINDING 1 — FSE ≠ oblio, MAI la stessa cosa** (user verbatim-driven): FSE è una feature **PER-COLONNA**, come sempre. L'oblio è un'operazione **PER-RIGA + sotto-righe**, ed è **logica di DOMINIO GDPR**. Conseguenze meccaniche sulle fork presentate:
+
+- **Q9.1 EVAPORA** — non era una domanda reale. Il permesso anonymize NON appartiene al ramo `fieldsecurity.*`: quel ramo governa la confidenzialità del plaintext per colonna (read/export). L'oblio non espone nulla — **distrugge**, e la distruzione non è disclosure. Il boundary admin-no-passpartout di piece 8.4 protegge la minimizzazione della *lettura*; per la *distruzione* l'admin possiede già il potere più forte (purge/delete del record intero) — anonymize non aggiunge nulla. Il permesso vive nella grammar entity/dominio seguendo il precedente `purge.single` — registrato dal servizio owner dentro la closed grammar, come `CUSTOMER_EXPORT`. Admin bypass coerente per costruzione. La mia raccomandazione A era la confusione piece-2-style che si ripete: trattare logica di dominio come domanda di piattaforma.
+- **Q9.3 EVAPORA** — già risposta indirettamente (l'utente lo aveva detto). L'operazione è domain-owned (piece 2 user correction binding: "il dominio possiede il census e l'operazione anonymize"); la piattaforma fornisce il primitive batch-destroy **target-set-agnostic** + il census machinery metadata-derived. I use case row-level (il contact singolo) e aggregate-root (il customer intero) sono la STESSA invocazione con target diverso — il machinery è identico perché il census di una riga foglia è la riga stessa. Mai stata una fork.
+- **Q9.4 EVAPORA** — invention ritirata. Ogni dominio orchestra il proprio oblio dentro il proprio owner-service; non esiste un problema cross-service per la piattaforma — la erasure request multi-servizio è procedura di business, non architettura.
+
+**CORREZIONE BINDING 2 — ownership edge: MAI `@ForeignKey` fisico** (user: "te l'ho detto fin dal principio — vogliamo più REF e lazy REF che FKEY"): la dichiarazione ownership di piece 3.4 vive sulla colonna che porta il **riferimento logico** (lazy ref) — nessuna constraint fisica nasce, nessuna CASCADE esiste in nessuna direzione, mai. Il census machinery ha bisogno della *dichiarazione machine-readable*, non della constraint fisica. Delete semantics (risposta alla domanda utente "e il delete? CASCADE o cosa?"): **niente di automatico, mai** — soft-delete di un root non cascata nulla (orfani tollerati per dottrina piece 3.6), anonymize mai auto-triggerato da delete (user-intent binding piece 2: invalidation è business logic dell'utente, mai cleanup autonomo). L'oblio inoltre non cancella righe — la riga business sopravvive sempre.
+
+**Q9.2 CHIUSA come non-domanda — era già ratificato**: piece 2 Fork C verbatim (piano linea 920): "UNA transazione: `UPDATE crypto_keys SET wrapped_dek=NULL, destroyed_at=now()` per ogni subject del gruppo + DELETE delle hot rows **+ audit**". L'audit è DENTRO la transazione atomica ratificata il 2026-12-12. Il fire-and-forget dei single-write è irrilevante: la tx oblio è una transazione orchestrata di dominio — la classe dei bulk flows (audit in-tx, `deleteMany:4699-4722`), mai un single-write standard. DERIVATO dal contratto ratificato — mai una fork.
+
+**MFA validation placement — risposta meccanica definitiva (domanda utente punto 1)**:
+
+1. `be-v3/src/modules/proxy/proxy-service.ts:47` verbatim: "**x-mfa-action-authorization: MFA step-up token for US-side enforcement**" — il gateway inoltra l'header **opaco** in allowlist (`proxy-service.ts:60-84`): NON lo certifica, NON lo esplode. Diverso dall'identità utente, che il BE risolve e serializza negli header gateway (GATEWAY-RESOLVED) — il token MFA resta opaco end-to-end fino al US.
+2. **La validazione è nel servizio owner (US)**: `assertMfaStepUp` gira nel US → consume single-use delegato al BE via NATS `auth.mfa.consume` — route **esistente e implementata** (`be-v3/src/controllers/nats-sub/internal-request-routes.ts:101-135`, `serviceLaneVerify`, denials-as-data `{ok:false,code}`) su `public.mfa_action_authorizations` (schema BE-owned, solo il BE la tocca). La mia evidence precedente ("il consume deve esistere") era imprecisa: **esiste già** — manca solo il wiring dei guards sulle route US (debito B9).
+3. Perché US-side e non gateway (derivazione meccanica): la spec `{action, target_resource}` è dichiarata sulla route US — il gateway non la conosce; e il consume è **single-use atomico**: se il gateway lo consumasse, il token morirebbe prima che il US verifichi il binding azione/risorsa. Byte-transparency coerente col resto del proxy.
+4. Flusso corretto end-to-end: US risponde 403+`mfa_step_up_required` → FE apre step-up dialog (`useMfaStepUp`) → verify contro BE (mint del token) → retry della stessa chiamata con header → proxy inoltra opaco → US asserta+consuma → esecuzione. La prima richiesta senza token non consuma nulla; il token è user-bound (`MFA_ACTION_TOKEN_MISMATCH` se di un'altra sessione).
+
+**Derivazioni aggiuntive piece 9 (DERIVATO — superficie esplicita, correggibile)**:
+
+- **purge × record secured**: purge rimuove fisicamente la base row; le ext rows sono parte del record → rimosse fisicamente nella stessa operazione; la chiave di un record morto è attack surface senza valore → distrutta nella stessa tx. Effetto: purge+key-destroy estende l'erasure ai backup futuri (il ciphertext nei backup muore con la chiave). Nessuna cascata logica, solo coerenza fisica nella stessa tx.
+- **soft-delete**: reversibile per design → chiavi vive, zero crypto involvement (già ledgered piece 4: "soft-delete/restore: zero crypto involvement — chiave vive, righe cifrate restano").
+- **permission shape derivata**: `{entity}.anonymize.single` (e `.bulk` se il dominio espone batch multi-root) nella grammar entity — precedente esatto `purge.single`; registrazione del servizio owner dentro la closed grammar (precedente `CUSTOMER_EXPORT`); step-up MFA spec `{action:"anonymize", target_resource:<entity>}`.
+- **ANONYMIZE entra nel BE marker gate** (`entity-audit-port.ts:66-71`): estensione meccanica obbligata per la propagation real-time — senza, i viewer non vedrebbero la riga cambiare live.
+
+**Stato piece 9 dopo la correzione**: la question map originale è interamente risolta per evaporazione/derivazione. Resta la composizione della forma finale da ratificare — il piece si chiude quando l'utente conferma le derivazioni sopra e l'anatomia composta (prossimo messaggio in chat).
+
+---
+
+#### Piece 9 — permission standards census (evidence pass 2026-12-15, domanda utente "fammi vedere gli standard")
+
+**STANDARD 1 — canonical entity 14-set** (`sdk/src/auth/permissions.ts:55-107`, enforcement `be-v3/src/http/__tests__/rbac-convention.test.ts:30-103`): grammar chiusa `{scope}.{action}.{qualifier}` — ROPs `read.single|all|audit` + `export` qualifier-free; WOPs `{create|update|delete|restore|duplicate}.{single|bulk}` = 14 permessi canonici per entity, presenti in registry anche senza endpoint ("admin-gating is a temporary enforcement posture, not a reason to skip the permission"). Scope snake_case singolare, multi-segment legale (`crm.customer_type`, `modules.config`). Const = upper-snake meccanico del valore — enforced dal test.
+
+**STANDARD 2 — escape valve service-action** (`rbac-convention.test.ts:67-77`): `{scope}.{verb}` 2-segment legale SOLO se il verbo non è un entity-op riservato — esempio vivo `emailsender.send` (unico in produzione, su 347 entries). Pensata per azioni di servizio che non sono operazioni su record.
+
+**STANDARD 3 — custom entity ops first-class** (`sdk/src/http/rpc-router.ts:220` + `service-routes.ts:156-215`): RPC route con binding `entity_op:{entity, op, cta, crud_action?}` → sintesi automatica in `meta.actions` con CTA chrome completo (icon/color/translation_key/`visible_on` conditional visibility/confirm_key/busy_key); **boot error** se l'entity non ha decl o il CTA meta non ha backing route — enforcement at construction nei due sensi. Precedenti vivi in produzione:
+- `us-v3/job-handler/src/controllers/http/actions-route.ts:370-456` — stop/pause/resume/enable/disable su `job_schedule`: POST `/api/v1/actions/<verb>`, entity_op con chrome completo + `visible_on:{field:"status", values:[...]}`, sentinel admin (postura temporanea).
+- `be-v3/.../users.router.ts:180-197` — suspend/reactivate/change-password su users: POST `/:uuid/<verb>`, sentinel `AUTHENTICATED_ADMIN` perché ops admin-only.
+- `entity-actions.ts:80` — `routeToOp` deriva op non-standard dal path `/:uuid/<action>` automaticamente ("non-standard single-record action (e.g. change-password)").
+
+**⚠️ DRIFT ONESTO surface-ato — il precedente `purge` è esso stesso driftato**: `entity-router.ts:147` mappa `purge: "purge.single"` e la route `DELETE /:uuid/purge` esiste nella factory, MA (a) nessuna entry `*.purge.single` esiste nel registry (grep vuoto su 347 entries), (b) il convention test **rifiuterebbe** `purge` come action (non è in `WOP_ACTIONS`), (c) purge in produzione è metodo interno di servizio (`svc.purge()` in mfa.service/role.service/user-preferences) mai route permissioned. Conseguenza: anonymize NON copia purge ciecamente — la sua forma va decisa sulla grammar viva, non sul drift.
+
+**Le due forme grammar-legali per il permesso anonymize** (in decisione utente):
+
+- **Forma A — estensione WOP closed-set**: `anonymize` entra in `WOP_ACTIONS` del convention test → `{entity}.anonymize.single` / `{entity}.anonymize.bulk`. Rationale: anonymize È un lifecycle-op del record (muta `anonymized_at`, distrugge la chiave) — stessa famiglia di delete/restore; cardinality single/bulk nativa (bulk = multi-root); wildcard `customer.*` copre admin coerentemente colla correzione binding (distruzione già in potere admin); shape identica a ops che il FE già conosce. Costo: una riga nel test + entries census-derived (mai hand-registered — piece 8 doctrine estesa: entity secured è metadato, il permesso deriva).
+- **Forma B — service-action 2-segment**: `{entity}.anonymize` come `emailsender.send` — legale OGGI senza toccare la grammar. Contro: perde la cardinality single/bulk nativa; la valvola è semanticamente per azioni-di-servizio non-entity-op mentre anonymize muta il lifecycle del record — shape mismatch concettuale.
+
+Raccomandazione agente: **Forma A** — la famiglia corretta è quella dei lifecycle-ops; il costo è una riga nel test chiuso, il beneficio è cardinality nativa + coerenza totale. Utente decide.
+
+**Anatomia composta risultante (indipendente dalla forma permesso)**: il dominio owner dichiara una RPC route con `entity_op` binding (STANDARD 3) — route, permesso, CTA chrome, step-up guard viaggiano insieme; il handler invoca il primitive piattaforma (census resolution + batch destroy atomico in-tx). La capability è platform-derived (Q-mixin B), la superficie operativa è domain-owned (piece 2 correction) — `entity_op` è il punto di incontro costruito esattamente per questo.
+
+---
+
+#### Piece 9 — A/B deepened analysis (2026-12-15, user question: "vantaggi reali, no over-engineering, aderente compliances?")
+
+**Evidence nuova — scope topology reale** (`permissions.ts` census): i root aggregato sono **bare** (`customer`, `user_profile`); le satellite sono **module-prefixed** (`crm.customer_contact`, `crm.local_address`, `crm.customer_account`, `crm.customer_link`…). La valve parsing del convention test è asimmetrica (verificato simulando il parsing): `customer.anonymize` = 2 segmenti, verbo non riservato → **valida oggi, zero modifiche**; `crm.customer_contact.anonymize` = 3 segmenti, tail `customer_contact.anonymize` → action `customer_contact` non in WOP → **INVALIDA oggi**. E le satellite sono in scope v1 (user verbatim: "L'OBLIO È PER RIGA SÌ — E SOTTO RIGHE ANCHE") → il costo della Forma B NON è deferred, è immediato.
+
+**Precedente decisivo scoperto — `duplicate` è capability-conditional eppure vive nel WOP closed set**: duplicate esiste solo su entity col mixin `Clonable` (construction-check `entity-router.ts:680-689`) — esattamente come anonymize esisterebbe solo su entity `@FieldSecured`. Eppure `duplicate.single|bulk` è nel canonical 14-set per OGNI entity ("permissions exist even when no endpoint uses them"). La grammar già ammette ops capability-conditional nella famiglia WOP quando sono **record-lifecycle-class** — e anonymize È lifecycle-class (muta `anonymized_at`, termina il lifecycle dei dati secured). Il contro-precedente stop/pause/suspend è debole: quelle ops non hanno mai ricevuto scoped permission affatto (sentinel temporaneo) — non dimostrano nulla sulla forma che avrebbero.
+
+**Confronto finale onesto**:
+
+| asse | Forma A (WOP extension) | Forma B (valve 2-segment) |
+|---|---|---|
+| modifica strutturale | `anonymize` entra in `WOP_ACTIONS` — una parola riservata in un set enumerato chiuso | generalizzazione parsing valve a scope multi-segment — apre il minting di verbi arbitrari su scope arbitrari |
+| forza della chiusura | il set resta **enumerato** — la closure si diluisce di una parola vetted | la valve è **unbounded-verbs** per natura — generalizzarla allenta il recinto più di una parola enumerata (dottrina enforcement: il set chiuso enumerato è il recinto più forte) |
+| copertura scope | uniforme su tutti gli scope da subito, zero parsing touch | richiede la generalizzazione PRIMA di coprire le satellite module-prefixed (v1) |
+| cardinality | `.single|.bulk` nativa — entries unused costano zero (dottrina registry), e se mass-erasure per retention arriverà la separazione è già corretta | nessuna cardinality — bulk multi-root non separabile come potere distinto (in v1 non serve; costo futuro piccolo ma reale) |
+| compliance | **identica** — vedi prova sotto | **identica** — vedi prova sotto |
+
+**Prova di compliance-neutralità (GDPR art. 5(2)/17/32)**: le proprietà compliance vivono nella meccanica dell'operazione, mai nella stringa permesso — (1) permesso reale grantable a privacy-officer non-admin: entrambe ✓; (2) step-up MFA binding: entrambe ✓ (guard orthogonale); (3) audit ANONYMIZE in-tx con attore frozen: entrambe ✓; (4) completezza crypto-shredding census-driven: entrambe ✓; (5) minimizzazione dei grant: entrambe ✓. La forma della stringa non appare in nessun articolo — è internal architecture.
+
+**Verdetto agente rivisto (cambio da raccomandazione precedente, per evidence)**: **Forma A** — non per estetica ma per fisica della closure: aggiungere una parola vetted a un set enumerato è una modifica **più chiusa** che generalizzare una valve unbounded; `duplicate` prova che ops capability-conditional lifecycle-class stanno nel WOP set; la cardinality pair costa zero da unused e paga esattamente quando retention mass-erasure arriverà. Resta decisione utente — entrambe compliance-equivalenti, nessuna delle due è over-engineering in costo implementativo (una riga di test + entries vs una generalizzazione di parsing).
+
+---
+
+#### Piece 9 — USER CORRECTIONS round 3 (2026-12-15, binding — fork A/B interamente evaporata, terza ricorrenza confusione layer)
+
+**REBUKE BINDING — FSE ≠ GDPR, terza volta**: FSE è feature per-colonna; GDPR/oblio è logica di dominio per-riga+catena. L'agente ha di nuovo (dopo piece 2 e round 2) confuso i layer impostando il confronto permission-shape come problema di grammatica FSE. Regola assorbita definitivamente: il ramo `fieldsecurity.*` e la famiglia WOP sono il vocabolario di FSE; l'oblio è operazione di dominio che CONSUMA il census dichiarato — mai il contrario.
+
+**La fork A/B era una non-domanda — la risposta era già scritta nel doc normativo** (`primebrick-be-v3/docs/dev-guide/rbac.mdx:229-230` verbatim): *"Non-CRUD operations use the service-action form `{scope}.{verb}` (e.g. `emailsender.send`)"* — con worked example dedicato `customer.import` (rbac.mdx:238,251,263) che è il template esatto: operazione custom su entity customer, permesso service-action, wildcard `customer.*` lo copre gratis. **DERIVATO BINDING: il permesso oblio è `{entity}.anonymize`** (es. `customer.anonymize`, `user_profile.anonymize`) — forma service-action, mai estensione WOP. La cardinality `.single|.bulk` era invention pura dell'agente: il canon lo vietava già — `crm-customer-model-local-address.md:406` verbatim *"Single record at a time by design"* — batch è solo il primitive interno di key-destruction (piece 2 Fork C), mai l'input dell'operazione. Errore di pigrizia ledgered: la risposta era in doc+code, l'agente ha costruito un fork di preferenze invece di leggere.
+
+**BINDING — `crm.*` module-prefix è ARCH**: la topologia degli scope non è una variabile di decisione né un "costo" — è l'architettura. Il machinery dei permessi conforma all'architettura, mai il contrario. Se una futura root GDPR è module-prefixed, l'allineamento del valve-parsing a scope multi-segment è dettaglio implementativo (il doc dice `{scope}.{verb}` e gli scope sono multi-segment nella grammar — il test segue il doc), mai una fork di design.
+
+**BINDING — chain integrity è ENFORCED, mai semantica**: se il permesso fosse per-entity lungo la catena, grant su X ma non su Y = catena spezzata — inaccettabile e NON riparabile a livello di semantica delle stringhe. L'integrità è enforced dall'analisi della entity alimentata dal decorator ownership-edge (piece 3.4 ratificato — sulla colonna FK, indica parent entity + campo ref; nome deferito a implementation-time, ecco perché l'utente "non ricorda quale"): **UN solo permission check sull'entry entity**; le sub-entities sono spazzolate dentro l'operazione atomica — mai target permissioned indipendenti — catena spezzata impossibile per costruzione perché non esistono grant per-child da disallineare. E l'entry validity è enforcement meccanico: chi dichiara ownership-edge è owned — l'oblio non si entra lì, si entra dal parent ("se elimini child entity non lo puoi fare, devi eliminare il padre").
+
+**OPEN DESIGN SURFACE (verrà studiata — mai inventare ora)**: il machinery che "fa chain dei campi FSE dichiaratamente protetti PER GDPR e non altro" — serve la dichiarazione purpose GDPR sui campi secured (FSE protegge per molte ragioni; solo il subset GDPR-relevant entra nella catena erasure) e la derivazione completa della catena da quelle dichiarazioni. Come questa chain-topology si relaziona al census ownership-edge di piece 2 (entry contact-singolo vs entry customer-root — entrambi use case ratificati) è la domanda di studio corretta del piece 9 residuo. "Capire come è, è il punto" — il metodo è leggere il machinery esistente e dedurre, mai inventare.
+
+---
+
+#### Piece 9 — chain-model evidence pass (2026-12-15, workflow: receipts → evidence → deduzioni — zero implementazione)
+
+**Doc receipts questo turno** (doc:line, letti prima di dedurre):
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `primebrick-us-v3/crm/src/domain/entities/customer_contact_entity.ts:18-20,27-29` | `customer_contacts` = **canali** di contatto (SMS/VOICE/EMAIL) — "sub-array of the customer"; `value` porta il numero/indirizzo stesso; `customer_uuid` naked `@Column` | i contatti NON sono persone — la topology immaginata dall'agente era sbagliata |
+| `customer_entity.ts:57-63` + type vocabulary | `customers` copre private/company/pa/charity — **una persona fisica È una riga customer** (type private); `display_name` informal, può essere pseudonimo | il soggetto GDPR è sempre un root customer — mai una child entity |
+| `customer_link_entity.ts:14-32,43-53` | `customer_links` = arco di grafo diretto company→private-contact (employee/consultant/referent); `@Relation` composite; `@Ref("customer")` su entrambi gli end | la relazione persona↔azienda è un **arco reference**, mai ownership — il census (piece 2: reference mai traversati) non lo attraversa per costruzione |
+| `local_address_entity.ts:14,27-28` + `customer_consent_entity.ts:16,26-27` | entrambe satellite con `customer_uuid` naked — nessuna dichiarazione ownership esiste ancora (greenfield piece 3 confermato) | la topology ownership è tutta da dichiarare col decorator ratificato piece 3.4 |
+| `primebrick-v3-core/src/entity-meta.ts` grep purpose/classification/gdpr/pii | **ZERO occorrenze** — nessun machinery di data-classification esiste; `@ReasonOf` è change-reason capture, non correlato | la dichiarazione purpose-GDPR è genuinely greenfield — "verrà studiata" confermato empiricamente |
+| `crm-customer-model-local-address.md:394-397` | il census `pii` alimenta write-routing, decrypt, query-plan E anonymize-census — UNA sola derivazione census | la chain erasure non è un secondo machinery parallelo — è lo stesso census consumato dall'operazione |
+
+**Deduzioni chiuse (da evidence, mai inventate)**:
+
+1. **I due use case ratificati si riconciliano meccanicamente nella topology reale** — la contraddizione che l'agente temeva non esiste: Mario Rossi è un root customer (type private) col proprio aggregato (canali, indirizzi, consensi); Acme è un ALTRO root customer. Erasure di Mario spazza la catena owned di Mario — Acme mai toccata, il link-edge è reference non traversata e comunque è uuid-puro (zero PII nel row stesso). Erasure del customer-azienda spazza la SUA catena — i dipendenti/persone linked sono root separati, mai dentro il census. **Il soggetto GDPR è sempre un root** — non esiste use case reale di entry su child.
+2. **L'enforcement "se elimini child entity non lo puoi fare, devi eliminare il padre" ha quindi forma meccanica pulita**: l'operazione rifiuta entry su entity che dichiarano ownership-edge — non come limite pratico ma come impossibilità costruita. E siccome i soggetti GDPR sono sempre root, il rifiuto non è mai un blocco operativo reale — è il guard rail che impedisce catene parziali per costruzione.
+3. **La chain erasure = il census ownership FILTRATO dalle dichiarazioni purpose-GDPR dei campi**: la destruction della chiave di riga è indiscriminata sui campi secured di quella riga (piece 2 — una chiave per riga) → quindi la selettività GDPR non può essere per-campo dentro la riga, è per-RIGA dentro la catena: una riga entra nella catena erasure perché porta ≥1 campo GDPR-dichiarato; righe owned con solo campi secured non-GDPR (confidenziali-business, mai personali) restano fuori — la loro chiave sopravvive. Il census machinery è unico (canon:394-397); il filtro purpose è la dimensione che il piece 9 residuo deve studiare.
+4. **Permesso confermato nella forma derivata**: `customer.anonymize` — UN check all'entry root; le satellite non sono mai entry quindi non serve mai `crm.customer_contact.anonymize` né nessun permesso per-child — la "catena spezzata" non ha superficie dove esistere.
+
+**Open surface raffinata (le domande vere residue del piece 9)**:
+
+- **O9.1 — forma della dichiarazione purpose**: come si dichiara che un campo `@FieldSecured` è protetto PER GDPR (vs altre ragioni di protezione)? Opzione-attributo sul decorator? Vocabulary chiuso di purpose (gdpr/confidential/…)? Candidato naturale: opzione sul decorator esistente, mai secondo decorator (piece 3.2 dottrina nomi propri per protection diversa — ma qui non è una protection diversa, è la RAGIONE della stessa protection — da verificare contro la dottrina).
+- **O9.2 — semantica edge-case delle righe owned miste**: riga owned che porta SIA campi GDPR sia campi secured-business — la key-destruction le erasa entrambi (indiscriminata per costruzione). È corretto? (Probabilmente sì — la riga è del soggetto — ma è una domanda di dominio, mai da indovinare.)
+- **O9.3 — consensi e prove**: `customer_consents` porta il seal fingerprint — le prove di consenso/erasure hanno requisiti GDPR di retention propri (art. 7(1): devi DIMOSTRARE il consenso). La catena le include o le esclude? Domanda di dominio compliance — mai da indovinare.
+- **O9.4 — `anonymized_at` sulle righe swept o solo sul root?** — lo stamp audit-class è della riga root o di ogni riga della catena? (Derivabile forse: la colonna esiste per-entity secured — ma la verifica è contro piece 7, mai assunzione.)
+
+Atteso: utente decide la direzione su O9.1-O9.4 o rimanda a piece dedicato — zero implementazione, sempre.
+
+---
+
+#### Piece 9 — USER CORRECTIONS round 4 (2026-12-15, binding — O9.1 RISPOSTA dall'utente, modello layer definitivo)
+
+**REBUKE — quarta ricorrenza confusione layer, mai più**: l'agente continuava a presentare la chain come problema di machinery da studiare/dichiarare. Correzione verbatim utente: **"FSE è un meccanismo ma NON dichiariamo la chain dei campi per GDPR — BASTA un'opzione nel decorator per dire: questo è dato sensibile GDPR e quindi va via insieme a tutto. La catena si costruisce dai decorator e basta. Se lo facciamo così è pure ARCH e riutilizzabile per tutti."**
+
+**MODELLO LAYER DEFINITIVO BINDING** (mai confondere di nuovo):
+
+1. **FSE = meccanismo ortogonale per-colonna** — cifratura, decifratura, masking, permessi `fieldsecurity.*`. Non sa nulla di GDPR, non dichiara catene, non ha logica di dominio.
+2. **Oblio = OPS UTENTE di dominio** — un'operazione con permesso (`customer.anonymize` service-action, derivato) che ha **logica INTERNA** per capire quali entity sono collegate **per campo+entity** — per il record stesso e per le sub-entity. La logica vive nell'ops, non in FSE.
+3. **La dichiarazione è SOLO l'opzione sul decorator** — `@FieldSecured` porta un flag tipo `gdpr: true` (nome esatto implementation-detail): "questo è dato sensibile GDPR e va via insieme a tutto". Niente chain declaration separata, niente registry di catene, niente machinery nuovo — **la catena si costruisce dai decorator e basta** (opzione GDPR sui campi + ownership-edge piece 3.4 sulle colonne FK).
+4. **È ARCH, riutilizzabile per tutti** — perché è pura derivazione da dichiarazioni: qualunque dominio dichiara i suoi campi e la sua ownership, l'ops anonymize deriva tutto. Zero wiring per dominio.
+
+**EVAPORATE come domande di machinery (erano confusione di layer)**:
+
+- **O9.2 (righe miste) — EVAPORATA**: la chiave è per-record (piece 2) — quando la riga entra nella catena, tutto il secured della riga va via insieme, per costruzione. Non c'è selettività per-campo da inventare né da interrogare: "va via insieme a tutto" è la semantica, ed è già la fisica della per-record key.
+- **O9.3 (retention consensi) — EVAPORATA come domanda di machinery**: il machinery è dumb per design — la semantica vive nelle dichiarazioni. Se un campo non deve essere erasato, il dominio semplicemente NON lo marca GDPR (o non lo secured- marks affatto). Art. 7(1) proof-retention è una scelta di dichiarazione del dominio a implementation-time, mai un problema del meccanismo.
+- **O9.4 (anonymized_at root vs swept) — residue meccaniche implementation-time**: dettaglio derivabile da piece 7 (colonna audit-class per entity secured), non una fork di design.
+
+**PIECE 9 — forma finale completa composta** (tutto derivato/ratificato, zero invention residua):
+
+1. Ops di dominio `POST /api/v1/customers/:uuid/anonymize` — `entity_op` binding (CTA chrome, `visible_on: anonymized_at=null` gratis), permesso service-action `customer.anonymize` (rbac.mdx:229-230), step-up MFA spec `{action:"anonymize", target_resource:"customer"}` validato US-side
+2. **Logica interna dell'ops**: legge le dichiarazioni — opzione GDPR sui campi `@FieldSecured` + ownership-edge sulle colonne FK — costruisce la catena per il record + sub-entity; rifiuto meccanico se l'entry dichiara ownership-edge (mai entry su child, si entra dal padre)
+3. **UNA transazione atomica** (piece 2 Fork C): destroy keys (`wrapped_dek=NULL, destroyed_at`) di ogni riga della catena + eviction RAM-index locale + stamp `anonymized_at` + audit `ANONYMIZE` in-tx
+4. Propagation: entity events ciphertext-clean → eviction altre istanze; `ANONYMIZE` nel BE marker gate per real-time
+5. Purge di record secured distrugge la chiave nella stessa tx; soft-delete crypto-neutral; single record at a time (canon:406) — batch è solo il primitive interno multi-riga della catena, mai multi-root input
+
+Residuo prima della chiusura formale: nessuna fork aperta — la forma è interamente derivata. Utente ratifica → piece 9 CHIUSO → piece 10 (rotation) o 11 (KMS internals).
+
+**✅ PIECE 9 CLOSED 2026-12-15** — `procedi` post-presentazione forma finale senza correzioni = ratifica (convenzione sessione: ciò che è sbagliato viene corretto verbalmente, il silenzio-assenso sulla forma derivata chiude). Contratto finale = i 5 punti della forma composta sopra + layer model definitivo. NON riaprire.
+
+---
+
+### ✅ Piece 10 — RATIFIED (user 2026-12-15, fork C) — FINAL SHAPE, contratto mai riaprire
+
+**ROTATION MECHANICS — design ratificato, ogni dettaglio:**
+
+1. **Scope**: rotation della root KEK soltanto. Le DEK non ruotano mai — la loro fine-vita è la distruzione (piece 2 derivata). Chiavi destroyed escluse dal rewrap per costruzione (wrapped_dek NULL = filtro fisico gratuito).
+2. **Trigger: SEMPRE cerimonia umana** — derivazione aritmetica forced: la copia-anchor PG deve essere re-wrappata atomicamente con la rotation (altrimenti disaster recovery = restore root vecchia + dek migrati alla nuova = data death); il sistema non conosce la passphrase (dimenticata per sempre, piece 1); quindi un umano DEVE presenziare. Tre trigger possibili, tutti umani: routine compliance, emergency compromise, recovery passphrase-persa. **Rotation automatica/cron è aritmeticamente incompatibile col modello ratificato — vietata per costruzione.**
+3. **Ogni rotation minta nuova root + nuova passphrase** mostrata UNA volta (piece 1 ratificato, recovery-codes pattern); la ceremony UX completa (confirm-step, edge browser-chiuso) è eredità piece 11.
+4. **Blob self-describing** `wrapped:v1:<gen>:<b64>` — dottrina uniforme `enc:v1` (piece 7 frozen) + vault doctrine "no duplicated pointer that can diverge"; MAI colonna generation su crypto_keys.
+5. **FORK C RATIFICATA — sweep ibrido**:
+   - **KMS = coordinatore**: state machine rotation `rotating → sweeping → retired`, completion tracking per-schema in PG-metadata (metadati operativi non sensibili — mai materiale chiavi);
+   - **ogni servizio owner esegue il rewrap del proprio `<schema>.crypto_keys`** — schema sovereignty preservata, carico distribuito;
+   - **propagation event+pull** (dottrina vault/piece 1): rotation event metadata-only sul bus; servizio down perde l'evento → **boot self-heal** pulla lo stato rotation e esegue lo sweep pendente in background — mai blocking: le letture old-gen restano valide perché la window è viva;
+   - servizio down → rotation resta in `sweeping` **visibile in FE**; **retirement MAI forzato** — sarebbe data death per le chiavi non migrate;
+   - **retirement solo dopo completion totale di tutti gli schema + anchor re-wrapped confermata**.
+6. **Window generations**: mesh e anchor PG custodiscono TUTTE le generations non ritirate (anchor generationed — un disastro mid-window deve poter restaurare ogni generation viva); il retirement rimuove la generation da mesh+anchor+Redis.
+7. **Resumabilità gratis**: blob self-describing → stati misti legali; sweep idempotente e crash-resumable; mixed-generation è stato steady LEGALE durante la window, mai errore.
+8. **Nuove chiavi nascono wrappate con la nuova generazione** subito dopo il commit della rotation.
+9. **Interazione destroy×sweep safe**: destroy NULLa wrapped_dek, sweep skippa righe NULL — ogni interleaving safe per atomicità per-riga.
+10. **Costo sweep irrilevante**: µs unwrap+rewrap + una UPDATE per chiave, zero I/O business-table — 1M chiavi = minuti.
+11. **Discipline transazionale dal precedente vault**: critical section SQL-pura, mai network I/O dentro il lock, hint/evento DOPO il commit, advisory-lock pattern dove serialization serve.
+12. **NIST posture**: root = symmetric key-wrapping key (SP 800-57 Pt1r5 maggio 2020): OUP suggested ≤ 2 anni, risk-guidance mai mandate; recipient-usage collassa a ZERO post-retirement (tutto migrato); postura v1 = cerimonia manuale cadence annuale/biennale + FE evidence (data ultima rotation + stato — surface già ratificata piece 1).
+13. **Boundary piece 11** (eredità esplicita, non deciso qui): ceremony UX + confirm-step, permission shape della rotate op, mesh protocol generations-window internals, FE admin pages, reminder-policy surfacing.
+
+### Piece 10 — rotation mechanics (RATIFICATO sopra 2026-12-15 — sezione conservata come storia dell'analisi)
+
+**Doc receipts apertura** (doc:line, letti prima di dedurre):
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `primebrick-be-v3/src/modules/secrets/secret-vault.ts:8-15` | invariants ratificati vault s2s: materiale SOLO in `system.secret_vault_generations` (mai Redis/config_entries — "the audit trail would defeat forward secrecy"), MAI transita NATS mai secret.get (direct DAL read via SDK reader), rotation hourly, key window fisicamente trimmed a 7 giorni, boot self-heals | il precedent machinery rotation ESISTE ed è ratificato — piece 10 non inventa, estende il pattern |
+| `secret-vault.ts:33-45` | rotation timer PG-driven non NATS-bound (per-process), provisioning pure-PG; post-commit rotation hint fires into possibly-disconnected NATS — **tollerato by design**: il reactive self-heal in ogni consumer rende la perdita dell'hint irrilevante | event+pull è letteralmente: hint event + self-heal pull — affidabilità non affidata al singolo messaggio |
+| `secret-vault.ts:105-108` | `VAULT_SUBJECTS.ROTATED` subscription — hint `{scope,name}` → consumer refresha le generations | la propagation è per-ref granularity |
+| object-storage lane evidence (arch-object-storage.md vault census) | `secret_vault_generations(scope,name,generation,material,rotated_at,crypto_scheme)` — `crypto_scheme='raw-v1'` con nota verbatim "KMS esterno = endgame futuro, la colonna predispose la migrazione senza cambiare contratto"; pg_advisory_xact_lock serialization; MAI entity CRUD/OpenAPI/MCP/audit del materiale (vincolo ratificato) | la shape generations+scheme è il contratto esistente; KMS endgame già previsto dalla colonna scheme |
+| `crm-customer-model-local-address.md:389-391` | canon FLE: DEK per subject AES-256-GCM; **KEK wraps DEKs e vive fuori dal DB** (KMS/HSM/service secret); wrapped DEKs in `crypto_keys` | rotation riguarda il KEK (rewrap) e/o i DEK (re-encrypt) — due problemi fisicamente distinti |
+| piece 2 Fork C ratificato (questo piano) | chiavi per-record (subject=row uuid), destroy = `wrapped_dek=NULL,destroyed_at` in tx atomica | le chiavi distrutte sono escluse da qualunque rotation per costruzione — derivato, mai fork |
+
+**Prima scomposizione fisica (evidence-based, da completare)**:
+
+- **KEK rotation = REWRAP**: la data ciphertext non si tocca mai — si unwrap+rewrap solo il `wrapped_dek` di ogni riga crypto_keys viva. Costo proporzionale alle chiavi vive, zero I/O sui dati business.
+- **DEK rotation = RE-ENCRYPT**: riscrivere ogni campo secured del record — costo enorme, e piece 2 per-record keys ha già blast radius minimo (una DEK leaked = una riga). Envelope-encryption canon: si ruota il KEK, le DEK mai (o lazy). Candidato a derivazione chiusa, da verificare contro minacce residue.
+- **Generations**: il vault insegna — più generazioni coesistono nella window; il wrapped blob deve sapere QUALE generazione KEK lo ha wrappato → self-describing (stessa dottrina `enc:v1`) o colonna generation su crypto_keys.
+- **Intersezione lane vault/KMS**: il KEK FLE è materiale della stessa classe del vault s2s? O è territorio KMS-endgame? — il circular-dependency argument della lane object-storage va riletto prima di proporre collocazione.
+
+**Evidence pass residuo piece 10** (prossimo turno): reader SDK A6 wiring shape, rewrap atomicity/locking (advisory lock precedent), rotation cadence triggers, KEK custody attuale piano (D1 platform-secret exception già ledgered linea ~451), NIST SP 800-57 crypto-period requirements vs threat model ratificato.
+
+**Cross-lane census ledgered (2026-12-15, utente: "riallineati e rifammi vedere il census")** — fonte `arch-object-storage.md:226-254` riletta verbatim, NON da frammenti:
+
+Il **census dei 5 candidati** (pattern che rientravano nel perimetro S3/vault con abbandono legacy):
+
+| candidato | verdetto | perché |
+|---|---|---|
+| A. `system.secret_vault_generations` (s2s) | **INFRA — resta dove è** | hot-path trust substrate; circular-dependency killer: storage non può dipendere da ciò che ospita per bootare; endgame ratificato = KMS esterno (nota `raw-v1`) |
+| B. rotating secrets engine shield | **MORTO** — demolition WP-5 | `secret-engine.ts` non esiste più; niente da migrare |
+| C. `config_entries` type secret | **VAULT — primo migration candidate** | il "piede in 2 scarpe" user-facing |
+| D. FLE `crypto_keys` | **INFRA — ma genesi riapre la persistenza** | intersezione FLE pieces 10-13; persistenza wrapped-material in object storage plausibile ed è l'intento originario della lane |
+| E. `s3_credentials` | storage-native | già nel contratto (KMS-encrypted) |
+
+**Binding genesi (2026-12-13)**: object storage è NATO dal problema KMS — passphrase, recupero chiavi, persistenza root key. **BYOK first-class**: import materiale esterno; custody semantics esplicite (usa/leggi/ruota separati); **rotation BYOK = il cliente ruota, noi accettiamo la nuova versione — mai generiamo noi**. Two-tier ratificato: VAULT browsable user-facing vs INFRA internal-only (s2s + FLE crypto_keys; MAI-CRUD; endgame KMS esterno OpenBao). **Turtle problem mai risolto** — 3 ancore root: passphrase umana (split-knowledge/passphrase-derived KEK, recovery = procedure umane) / BYOK custodia cliente (root nel KMS-HSM del cliente, noi persistiamo solo wrapped) / KMS esterno piattaforma. Object storage risolve la PERSISTENZA del materiale cifrato (immutabile, versionato, encrypted-at-rest, fuori da PG-dump), MAI l'ancora root.
+
+**Conseguenze binding per piece 10** (derivate, mai invention):
+
+1. **La rotation semantics si scompone per CLASSE DI CUSTODY, non è una sola**: KEK platform-generated ruota per machinery nostro (precedente vault: generations+window+hint/pull); KEK BYOK ruota per azione del CLIENTE — noi accettiamo la nuova versione e rewrappiamo, mai generiamo; KEK passphrase-derived ruota per cerimonia umana, mai cron. Piece 10 deve progettare la meccanica rewrap una volta sola e i tre trigger custody-specifici.
+2. **La scelta dell'ancora root per classe di chiavi è fork cross-lane ESPLICITAMENTE ledgered** (arch-object-storage fork aperto 3) — piece 10 NON decide unilateralmente: la lane FLE porta i requisiti (crypto-periods, erasure-binding, zero-downtime rewrap), la decisione di custody è congiunta.
+3. **La persistenza wrapped-material in object storage (candidato D) cambia la fisica del rewrap**: se `crypto_keys` vive in object storage immutabile/versionato invece che in PG, il rewrap è write-new-version non UPDATE-in-place — e la version-history gratis del vault diventa la rotation-history dei wrapped DEK. Da esplorare nel piece 10 — la genesi dice che è l'intento originario.
+4. **S2S resta in loco** — il vault machinery è il precedente operativo di rotation ma NON il target di migrazione: il circular-dependency argument vale solo per l'hot-path boot substrate; per crypto_keys la circolarità non si applica allo stesso modo (verbatim lane).
+
+**Evidence pass residuo — round 1 (2026-12-15 sera, completato parziale)**:
+
+| doc:line | fatto | conseguenza piece 10 |
+|---|---|---|
+| `secret-vault.ts:33-45,91-103` | rotation timer PG-driven per-process (mai NATS-bound — lifecycle re-run non stacca secondo interval); provider pattern: `SecretVaultReader({pool,schema})` + `MessageKeyProvider(() => reader.readGenerations(ref))` + `provider.refresh()` con catch tollerante — reactive self-heal al primo traffico | il pattern reader+provider+refresh è la forma che il rewrap consumer eredita; boot senza plaintext-window è invariante ratificata |
+| `primebrick-v3-sdk/src/crypto/crypto-keys.ts:1-96` | **M1 ESISTE GIÀ come codice** (pre-SUPER TIC): `cryptoKeysDdl(schema)` canonical DDL artifact + `PgCryptoKeyStore` port-injected — shape verbatim canon `(subject_id text PK, wrapped_dek text NULL, created_at, destroyed_at)`; una tabella per owning schema (`crm.crypto_keys` v1); destroy = NULL+stamp mai overwrite; insert ON CONFLICT DO NOTHING | la tabella attuale NON porta né generation né scheme del KEK — il wrapped blob è opaco: **piece 10 deve risolvere come il wrapped_dek sa quale KEK-generation lo ha wrappato** (self-describing blob stessa dottrina enc:v1, o colonna) — è la crux fisica del rewrap |
+| deduzione bindings | chiavi destroyed sono escluse dal rewrap per costruzione (wrapped_dek NULL — niente da rewrappare, filtro fisico gratuito) | mai fork |
+
+**Crux centrale emersa**: rotation KEK = rewrap di tutti i wrapped_dek vivi — ma oggi lo schema non sa quale KEK ha wrappato cosa. La forma self-describing `wrapped:v1:<kek_gen>:<b64>` è la candidata coerente con la dottrina enc:v1 (formato frozen in core come pure data) — da presentare nella question map, mai deciso qui.
+
+Evidence residuo round 2 (prossimo turno): cadence trigger shape esatta della rotation function nel vault engine, D1 platform-secret custody lettura piano, NIST 800-57 crypto-period verification con fonti.
+
+### Piece 11 — KMS internals (APERTO 2026-12-15) — microservizio, mesh protocol, FE admin surface, scale-to-zero
+
+**Scope dall'inventario + eredità piece 10 boundary**: microservizio leggero scale-to-zero; memory-mesh protocol (generations-window internals); FE admin pages first-class (rotate/BYOK/ceremony — differenziale vs Vault); ceremony UX completa (confirm-step, edge browser-chiuso); permission shape rotate op; reminder-policy surfacing; unificazione custody secret piattaforma (piece 1 ratificato: part_B fabric incluso, secret-vault PG → persistence-layer wrapped del KMS, pensionamento PART_A hardcoded).
+
+**Evidence pass round 1 (2026-12-15 — doc:line verificati in sessione)**:
+
+| doc:line | fatto | conseguenza piece 11 |
+|---|---|---|
+| `sdk/src/nats/message-key-provider.ts:1-120` (integrale) | split-key dual control ESISTENTE: parte_A compile-time artifact + parte_B rotating in PG vault; `enc_key(gen)=HMAC-SHA256(parte_A, parte_B+":"+gen)`; **windowed generations già in produzione** — publisher sigilla solo con current, consumer apre qualunque generation in-window; reactive self-heal debounced (30s) al primo traffico su miss; posterity note: parte_A temporanea finché module certification non atterra | la window-generations machinery è GIÀ provata in produzione — il mesh KMS eredita la shape; il pensionamento PART_A (piece 1) passa per la custody unification, mai cleanup isolato |
+| `be-v3/src/modules/secrets/secret-vault.ts:47-112` + `index.ts:314-361` | wiring: BE = writer owner; provisioning PURE-PG pre-NATS → **fabric encrypted dal primo publish, zero plaintext boot window** (invariante esistente); hint subscription → provider.refresh(); tolerant refresh | boot ordering discipline è precedente vincolante: il KMS client wiring entra negli stessi boot steps strict-ordered |
+| `sdk/src/microservice/create-microservice.ts:10,330,421,514-524` | orchestrazione strict-ordered boot steps; ogni US wires SecretVaultReader+MessageKeyProvider identico al BE; **degraded boot + heartbeat auto-recovery machinery ESISTE** (deferred onReady, migration recovery, unlatch) | lo scheletro di resilienza per il mesh client esiste già — il KMS client si aggancia a questa struttura, mai reinventa |
+| `us-v3/job-handler/src/services/source-resealer.ts:1-40` | **precedente PRODUCTION del rewrap-sweep**: periodic maintenance ri-wraps frozen payload nella window prima del retirement — "the KMS ReEncrypt shape: byte-identical plaintext, fresh envelope only"; census via rollup stream read | la classe machinery sweep di piece 10 (fork C) ha un precedente operativo provato — shape ereditata, non inventata |
+| `sdk/src/nats/message-envelope.ts:136` + `message-codec.ts:100` | `rewrapEnvelope` + `peekEnvelopeGeneration` esistono — **envelope generationed self-describing è già il wire format della piattaforma** | la dottrina `wrapped:v1:<gen>:` ratificata piece 10 è la stessa del wire esistente — uniformità confermata empiricamente |
+| `sdk/src/cache/` (redis-client.ts, redis-cache-port.ts, cache-bootstrap.ts:64) | Redis infrastructure fleet-wide ESISTENTE: client factory, cache port, bootstrap via `sharedConfig.redis_url`, Redis 8.8 | il rendezvous target del mesh piece-1 è infrastructure già always-up — zero nuova infra |
+| `primebrick-be-v3/infra/` census | compose: postgres, vault dev, ai-llm, seaweedfs — servizi sempre-on; **zero machinery scale-to-zero/wake-on-demand esiste** | scale-to-zero KMS è greenfield puro — fork/design surface vera |
+| distribuzione attuale | oggi parte_B è pullata **direct-DAL da PG** (raw-v1 plaintext in tabella — giustificato da dual-control: PG compromise da solo = nulla senza parte_A artifact); il modello piece-1 per la root FLE è DIVERSO per design: mai at-rest, mesh volatile | piece 11 deve progettare la coesistenza/migrazione: la custody unification converge part_B nel KMS — la root NON può ereditare il canale direct-DAL-pull perché violerebbe il mai-at-rest |
+
+**Tensione centrale emersa (da risolvere leggendo piece 1 sections, mai inventando)**: il mesh ratificato usa Redis come rendezvous — ma Redis gira con AOF persistence (piece 2 evidence: appendonly yes + named volume). Come la root-copy in Redis non viola il mai-at-rest è questione di shape (persistenza disabilitata per quella chiave? copia avvolta in transito? volatilità accettata perché Redis è nel trust domain e il backup-immunity è il vero invariante?) — rilettura piece 1 sections :773-800 obbligatoria prima di qualunque deduzione.
+
+**Evidence residuo round 2**: piece 1 sections mesh ratificate (rilettura vincolante), FE admin surface precedenti security-ceremony (MFA management pages), docker-templates shape servizi (cosa significa deploy di un nuovo microservizio), scala-to-zero wakeup patterns (NATS-triggered? compose profiles? supervisione BE?).
+
+**Evidence pass round 2 COMPLETATO (2026-12-15) — receipts + derivazioni + fork-map**:
+
+| doc:line | fatto | conseguenza piece 11 |
+|---|---|---|
+| piano piece 1 :773-800 (rilettura vincolante) | **la tensione Redis-vs-at-rest era GIÀ RISOLTA nel ratificato**: layer-2 honesty — "restart totale con volumi intatti: recovery automatico SE redis persistence on — costo onesto: la root finisce nel dump RDB sull'host infra (fuori dai backup PG, ma va documentato come postura — hardening alternativo: instance redis dedicato no-persistence, DEFERRED)"; backup-immunity invariant = backup PG inutili, intatto; Redis = resilienza non persistenza per intent, RDB-persistence = layer-2 auto-recovery accettato | la mia "tensione centrale" del round 1 era la SESTA ricorrenza della non-rilettura — risposta già ratificata: root-copy in Redis plaintext nel trust domain è postura accettata, ACL hardening opzionale deferred |
+| `us-v3/docker-templates/Dockerfile.microservice` integrale | deploy production = immagini immutabili `oven/bun` con artifact vendored (`deploy-service.mjs`), port mapping Terraform-managed, healthcheck `/health` | il KMS service eredita la stessa forma deploy; scale-to-zero wake non ha alcun machinery esistente su cui appoggiarsi — greenfield infrastrutturale puro |
+| `fe-v3 settings tree` census | clients/configurations/credentials/migrations/modules/organizations/profile/roles/templates/translations/users — **nessuna pagina security/KMS esiste** | FE admin surface KMS = greenfield in un settings-pattern consolidato; la pagina `settings/credentials` (password/passkey/MFA) è il precedente ceremony-adjacent |
+| piece 1 ratificato :822-852 (rilettura scope) | "KMS = microservizio leggero, replicabile xN senza SPOF — mesh-decoupled: KMS-down NON ferma le ops pii (copie RAM), solo rotation/boot nuovi" + "si avvia on-demand/cold-start solo per generation/rotation/BYOK/ceremony/bootstrap-edge-cases → **warmup automatico via mesh**" | l'anatomia del servizio è thin per costruzione: la DISPONIBILITÀ vive nel mesh; il KMS serve solo mutazioni (genesis/rotation/ceremony/BYOK) + sweep coordination (fork C piece 10); la read-side FE legge PG-metadata/Redis state — mai serve KMS sveglio |
+
+**Derivazioni piece 11** (candidate — aperte a correzione, mai invention):
+
+1. **Custody chain uniforme post-unification**: passphrase → wrap root (anchor PG) → root wraps TUTTO il resto: fabric parte_B, service secrets, FLE wrapped_dek. La gerarchia envelope è unica.
+2. **Il canale direct-DAL-pull SOPRAVVIVE ma diventa wrapped-pull**: oggi parte_B è plaintext in PG (giustificato dal dual-control parte_A-artifact); post-unification parte_B è wrapped-blob in PG — il servizio pulla il blob direct-DAL e lo unwrap-za in RAM con la root mesh-resident. Stesso canale, custody chain completa. Il pensionamento PART_A diventa coerente: il dual-control artifact non serve più perché PG-compromise da solo ora yielda solo blob wrapped.
+3. **Due classi di rotation coesistono, mai confonderle**: fabric/platform-secret rotation = automatica machinery (hourly, mai passphrase — non sono root); root rotation = cerimoniale (piece 10). Lo sweep census post-unification copre crypto_keys tables + le righe wrapped-persistence del KMS stesso.
+4. **Genesis contradiction emersa e risolta per aritmetica**: il design piece-1 dice "ogni replica al boot: esiste? fetch : genera" — ma generation richiede la passphrase ceremony (umana) per l'anchor. Risoluzione candidata: al genesis il sistema è VUOTO (zero ciphertext esiste) → la durability è vacua finché non arriva il primo write secured → auto-genesis al primo boot + anchor ceremony deferred al primo admin setup è safe in pratica; MA enforcement-over-verification chiede: i write FLE si bloccano fail-closed finché l'anchor non è sealed (mai finestra aperta per dimenticanza). Forma esatta = fork sotto.
+
+**FORK-MAP piece 11** (le vere domande — da presentare all'utente):
+- **F11.1 wake mechanism scale-to-zero** — il fork grande: chi/come avvia il container KMS spento. Opzioni: (a) waker sidecar minuscolo always-on con docker-socket-proxy scoped (security tradeoff: docker socket = host root, mitigato da ACL proxy ma mai zero); (b) wake umano dentro la cerimonia stessa — ogni trigger KMS è già umano per costruzione (rotation/BYOK/passphrase), admin avvia il servizio come parte del flusso guidato FE, "warmup automatico" diventa "warmup guidato un-click"; (c) Terraform/infra-level wake fuori dal perimetro piattaforma. Tradeoff reale: sicurezza infra vs automazione — il marketing commitment "sempre spento, up solo quando serve" vale in tutte le forme.
+- **F11.2 scope v1 custody unification** — v1 = solo FLE root nel KMS (fabric parte_B e service secrets restano nel vault raw-v1 attuale, unification a ondate dopo) vs v1 = unification completa da subito (migration path incluso). Timing/waves, mai direction — la direction è ratificata.
+- **F11.3 genesis flow** — come nasce la prima root: auto-genesis al primo boot + anchor ceremony obbligatoria fail-closed prima del primo write FLE vs genesis interamente cerimoniale (sistema sealed finché admin non completa — stile Vault unseal ma una volta sola).
+
+**F11.1/F11.2/F11.3 RISOLTE (user round 2026-12-15 — decisioni binding, con verifiche empiriche)**:
+
+**Verifica docker empirica (domanda utente "mi sembra sveglio da docker, verifica!")**: `docker ps` in sessione — `primebrick-vault-dev` (hashicorp/vault:1.20.4) **UP da 2 giorni**: è il container FROZEN della direzione M1 rigettata (ledger :142 — mai fermato dal freeze). NON esiste alcun container KMS: il KMS non esiste ancora affatto. La derivazione "mai serve il KMS sveglio per leggere" riguardava il servizio futuro — confermata corretta per design, ma il residuo frozen è reale e va deciso: stop/cleanup del vault-dev è questione operativa dell'utente, mai silent-action dell'agente. Substrato osservato up: postgres-18/redis/nats/casdoor/seaweedfs — coerente col tier always-on ratificato tiering-plan.
+
+**F11.1 - CHIUSA PER RATIFICA PREESISTENTE (mai fork — ricorrenza non-rilettura cross-plan)**: il wake machinery è GIÀ progettato e ratificato ("perfetto") in `arch-service-tiering.md` Parte G (2026-12-14) + use case avscan in `arch-object-storage.md:580-625`. Il contratto completo, mai reinventare:
+- **Due strati per costruzione**: (1) lifecycle SEMANTICS product-native sempre nostra — servizi dichiarano tier/idle-policy/wake-trigger nel census, trigger emission è codice prodotto verso endpoint logico `lifecycle://wake/<service>` MAI docker API diretta, self-shutdown on idle è codice del servizio identico ovunque; (2) lifecycle MECHANISM adapter per deployment target selezionato a deploy time.
+- **Adapter `docker`** = il waker: container ~15MiB nel compose default, UNICO detentore docker.sock, espone solo `POST /wake/<service>`/subject NATS verso container hardcoded/labeled — esso stesso l'enforcement ACL: anche compromesso può solo avviare container primebrick fermi, mai crearne. Posizione: **infra transversale** — fisicamente container, logicamente sta con NATS/PG/SeaweedFS non con gli US di dominio. NON host-agent (romperebbe install easy win/mac/lnx).
+- **Adapter `cloudrun`/`containerapps`** = terraform a deploy time (min-replicas=0, wake su request path nativa) — **il waker nostro NON viene nemmeno deployato** perché docker.sock lì non esiste: non è una scelta, è impossibile; e lo scale-to-zero nativo cloud è migliore di qualunque cosa costruiremmo. Questo è il "disabilitabile se il docker engine è in cloud" che l'utente ricordava — verbatim confermato.
+- **Adapter `k8s`** = KEDA future; **`noop`** = tutto always-on per clienti a cui non interessa.
+- **Fisica onesta**: docker non ha wake-on-network primitive (moby#50526 aperta) — container spento = zero presenza di rete; tool off-the-shelf (Sablier AGPL inaccettabile come MinIO; altri immaturi) risolvono il problema più difficile del proxying ignaro — il nostro trigger è interno esplicito, il waker è trivialmente nostro. Residuo irriducibile onesto: il waker è sempre acceso — costo floor piattaforma = substrato + waker (~15MiB).
+- **Il KMS è il secondo consumatore naturale di questa machinery** (avscan = primo, già ratificato): trigger = initiation cerimonia da FE/BE -> wake -> cold-start (migrations check + service.register handshake con ack — il BE sa quando è pronto per costruzione, tiering Parte A.1) -> ceremony procede. Il lag cold-start è irrilevante nel budget: la cerimonia è un flusso umano di minuti.
+- **GAP tracciati onestamente** (zero dubbi, tutto in dettaglio): tiering plan status = TODO — TIC T1 boot-time misure mai eseguite, waker MAI implementato, T3 threat-model docker.sock survey mai fatta; default noop ON/OFF dichiarato come proposta ma ratifica formale assente in Parte G; il censimento KMS-come-consumatore va registrato nel tiering plan quando si apre esecutivamente. Tutto debito TRACCIATO, non nascosto.
+
+**F11.2 - RATIFICATA: v1 = unification COMPLETA, nessuno lasciato indietro** — il census confermato 2 volte ri-presentato e ri-confermato contro custody KMS (fonte `arch-object-storage.md:231-238` + piece 1 ratificato "TUTTI i secret convergono"):
+
+| candidato | verdict object-storage (immutato) | custody KMS v1 (unification completa) |
+|---|---|---|
+| A. `system.secret_vault_generations` (fabric parte_B s2s) | INFRA — MAI verso S3 (circular-dependency hot-path) | **CONVERGE nel KMS**: at-rest shape cambia da `raw-v1` plaintext a wrapped-by-root nel persistence-layer KMS; canale direct-DAL-pull sopravvive come wrapped-pull + unwrap in RAM con root mesh-resident; rotation hourly automatica resta automatica (non è root, mai passphrase); PART_A hardcoded pensionato come quality-debt piece 1 perché PG-compromise solo ora yielda blob inutili |
+| B. rotating secrets engine shield | MORTO (demolition WP-5) | niente da migrare — confermato |
+| C. `config_entries` type secret (user-facing) | VAULT tier browsable — primo migration candidate object-storage | **CONVERGE nel KMS custody**: il vault-tier object-storage diventa superficie prodotto/browse sopra materiale KMS-custodied — le due lane si compongono, mai si contraddicono: object-storage = surface+persistenza versionata, KMS = custody engine. Migration path incluso in v1 |
+| D. FLE `crypto_keys` | INFRA — restano in PG (piece 10 evaporazione: ciphertext sicuri-in-backup per costruzione) | **già nella chain per nascita**: wrappati dalla root KMS — nessuna migration meccanica, sono il tenant nativo |
+| E. `s3_credentials` | storage-native | **born-into-KMS per design T3 ratificato**: `secret_key_ciphertext` KMS-encrypted mai plaintext — il contratto T3 era già scritto per questa custody |
+
+**Completness check binding (user: "non si lascia indietro nessuno")**: ogni segreto di piattaforma ha una casa esplicita in v1 — root FLE+unificata (mesh+anchor), fabric parte_B (wrapped-converged), config secrets user-facing (wrapped-converged + vault surface), s3_credentials (born-in), crypto_keys (native), PART_A (pensionata), waker/infra (mai segreto — docker.sock è enforcement ACL confinato). Zero materiale secret fuori dalla chain dopo la migration v1. La migration è parte del deliverable v1, MAI debito.
+
+**F11.3 - RATIFICATA forma (a) CON enforcement end-to-end verbatim utente**: auto-genesis al primo boot (zero ceremony install — il sistema è vuoto, durability vacua) + **blocco fail-closed reale fino all'anchor sealed**, flusso esatto ratificato:
+
+```
+CREATE entity con campo FSE: utente elabora FE -> BE/US riceve -> DAL prova insert
+-> logica FSE non trova root key (anchor non sealed/root assente)
+-> ERRORE CODIFICATO ERRxxx + RFC 7807 problem detail
+-> tracciato + loggato + auditato per ARCH, propagation down-to-FE
+-> STOP OPERATIVO via HTTP — mai write parziale, mai degradazione silenziosa
+```
+
+**Invariante gemella ratificata**: entity SENZA campi FSE -> path normale zero frizione, la machinery non la tocca mai — because "è così che deve andare BY THE ARCH". Evidence error-standard: `sdk/src/errors/dal-error-mapper.ts:2-29` — RFC 7807 è lo standard errori piattaforma ESISTENTE (shared DAL-RFC7807 mapper, pure runtime-agnostic); il codice ERRxxx specifico è dettaglio implementation-time nel namespace errori esistente. La ceremony anchor diventa obbligo primo-setup: FE la surfaccia come passo guidato bloccante-per-FSE (mai bloccante-per-tutto — il resto della piattaforma vive normale).
+
+**Nota processo (user 2026-12-15)**: i tre "completamenti" presentati dall'agente erano ovvietà già nell'ARCH — lezione assorbita: mai vestire restatement da contributo. Vault-dev autorizzato per PoC analysis/TOC se serve — nessuna paura, strumento di lavoro.
+
+**Evidence round 3 (2026-12-15) + anatomy composition**:
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `be-v3/src/controllers/nats-sub/stale-detection-job.ts` esiste | watchdog heartbeat-silence marca servizi stale | **interazione reale scoperta**: un servizio scale-to-zero è INTENZIONALMENTE spento — la machinery stale/registry NON deve presentarlo come errore/crashed. Graceful shutdown unregister esiste già — ma lo stato "sleeping by design" è concetto NUOVO cross-lane: requirement per il tiering plan (avscan ha lo stesso bisogno), NON design piece 11 — tracciato, mai inventato |
+| `sdk/src/microservice/create-microservice.ts:17` boot step 7 | ServiceRegistrar register+heartbeat via NATS è step canonico di ogni servizio | il mesh client KMS entra nei boot steps strict-ordered come il fabric provider oggi — stessa posizione, stessa discipline |
+| piece 1 ratificato (vincolante) | "ogni replica al boot: esiste? fetch : genera" — race-safe Redis SET NX single-winner | **genesis NON serve il KMS**: il mesh si auto-bootstrappa — qualunque servizio primo al boot genera race-safe. Il KMS possiede le MUTAZIONI di lifecycle successive (anchor-seal, rotation, recovery, BYOK) + sweep coordination, mai la nascita |
+
+**ANATOMY KMS SERVICE — composizione derivata (mai invention, ogni elemento tracciato a una ratifica)**:
+
+1. **Il servizio è thin per costruzione**: la disponibilità vive nel mesh (RAM servizi + Redis); il KMS serve SOLO mutazioni. Zero read-path: i servizi unwrap-ano localmente con la root mesh-resident; il FE legge stato da PG-metadata/Redis — KMS spento non blocca nulla in lettura.
+2. **Operation inventory** (ognuna tracciata): `seal-anchor` ceremony (mint passphrase -> wrap root-copy -> PG -> shown-once — fino a completion: FSE fail-closed); `rotate` ceremony (piece 10: nuova root+passphrase, state machine rotating->sweeping->retired, completion per-schema PG-metadata); `passphrase-recovery` ceremony (unwrap anchor -> reseed mesh — il disaster recovery path); `byok-import` (predisposto porta, tier futuro); `migration-runner` v1 (rewrap parte_B rows raw-v1->wrapped-by-root + config secrets migration — unification completa ratificata, mai debito); `sweep-coordination` (fork C piece 10).
+3. **Mesh client — SDK-level in OGNI servizio** (come MessageKeyProvider oggi): boot -> check Redis (esiste? fetch : genera race-safe SET NX); window generations in RAM; reactive self-heal al primo traffico (dottrina esistente); reseed su `redis_back` da memory-copy se memory-generation > redis-generation (anti-stale ratificato); hint subscription metadata-only -> refresh pull, MAI materiale sul bus.
+4. **Redis layout derivazione**: stessa dottrina vault — generations come chiavi generationed, current = max(generation) mai pointer duplicato che può divergere; window = le generations presenti; retirement = delete fisico; rotation state machine vive in PG-metadata (fork C), MAI in Redis — Redis porta solo materiale vivo.
+5. **Fail-closed UNIFICATO (derivazione che chiude il cerchio)**: l'errore ERRxxx/RFC7807 di F11.3 non è solo genesis-pending — è la risposta canonica a QUALUNQUE stato root-unavailable: genesis-incomplete, volatile-loss-pre-ceremony, mesh-down. UNA sola machinery, un solo codice, un solo FE-flow — la causa è metadata nel problem-detail, la CTA guidata cambia di conseguenza (completa setup vs passphrase-recovery). Entity non-FSE mai toccate in nessuno stato.
+6. **Ceremony confirm mechanics (derivazione candidata)**: type-back verification prima del commit — il recovery-codes standard (copy+checkbox) lascia l'edge browser-chiuso aperto: rotation committata + passphrase mai salvata = root irrecuperabile dopo total-loss. Type-back costa un campo e chiude l'edge per costruzione: la rotation non committe finché la passphrase non è ri-digitata correttamente. AEAD intrinsic verification già ratificata piece 1 copre la verify — zero hash stored.
+
+**Question map residua piece 11 — onestamente quasi vuota**: dopo F11.1/2/3 tutto il resto compone per derivazione. Le micro-domande residue si chiudono in una sola volta: (a) type-back confirm — derivazione forte, ratifica-lampo; (b) permission shape ceremony ops: service-action form `kms.<verb>` da rbac.mdx:229-230 dottrina + step-up MFA obbligatorio (stessa classe anonymize, anzi più forte) — derivazione dottrinale; (c) la registry/UX dello sleeping-by-design è cross-lane tiering — requirement tracciato. Se la ratifica conferma le derivazioni, piece 11 si chiude con l'anatomy completa e si apre piece 12.
+
+**Ratifiche/correzioni user 2026-12-15 (binding)**:
+1. **(b) permission shape RATIFICATA**: service-action form — kms.rotate / kms.initialize / kms.recover / kms.import (BYOK tier futuro), step-up MFA obbligatorio su tutte. Verbatim dottrina rbac.mdx:222-232 ledgerata in chat: escape valve legale perché rotate NON è un canonical-op rinominabile — non esiste verbo CRUD per una cerimonia atomica (stessa logica ratificata piece 9 per customer.anonymize). Il "facade" ricordato dall'utente non risulta nei docs come machinery di rinomina permessi (nei piani "facade" = OpenAPI-vs-proprietary, altro contesto) — se esiste altrove va mostrato, ma non cambierebbe la conclusione.
+2. **(c) ERRATA-CORRIGE 2026-12-15 (debito cross-lane chiuso)**: la nota avscan-integrato-always-on era ERRATA — verdetto utente lane object-storage: design ratificato STA, avscan = Bun+clamd stesso container self-shutdown idle 30min, il waker SERVE (arch-object-storage.md:643 verbatim). avscan RESTA primo consumer waker, KMS secondo — sleeping-by-design ha due consumer noti. Lezione: mai correzioni cross-lane senza verifica contro il design ratificato della lane owner.
+3. **(a) type-back: meccanica richiesta dall'utente** — proposta in discussione, mai ratificata ancora.
+
+**Compliance verification — passphrase custody (web evidence 2026-12-15, verbatim)**:
+
+| fonte | verbatim | conseguenza |
+|---|---|---|
+| PCI-DSS v4.0.1 §3.6.1.2 | chiavi segrete stored SOLO come: encrypted-with-KEK-stored-separately / SCD-HSM / "at least two full-length key components or key shares, in accordance with an industry-accepted method" — shares generate per ISO 19592 o equivalente | **split-knowledge è la forma compliance-blessed** — concatenazione NON accettata, serve sharing matematico vero |
+| PCI-DSS 3.7.6 (ex 3.6.6) | manual cleartext key management: split knowledge AND dual control — nessuna persona sola può compiere l'operazione; una chiave tagliata in due NON conta | per ops manuali è MANDATE, non opzione — la ceremony umana FLE ricade esattamente in questa classe |
+| NIST SP 800-57 Pt1r5 | split-knowledge: k-1 shares danno ZERO informazione sulla chiave (information-theoretic); continuity-of-operations: keying material SHALL be backed up/archived/recoverable quando l'analisi ops lo richiede | recovery capability è uno SHALL — e la proprietà k-1 = le shares possono viaggiare su canali non-trusted perché singolarmente INUTILI per prova matematica |
+| GDPR art.32(1)(c) | ability to ensure ongoing availability and resilience — data death è compliance failure di availability | la compliance SPINGE verso escrow/backup, mai contro: sicurezza e disponibilità sono allineate qui |
+
+**Derivazione pre-decisione (utente valuta)**: la domanda utente "dove mettere le passphrase senza ledere la sicurezza" ha risposta matematica dominante — Shamir K-of-N: (1) availability: servono perdere N-K+1 shares uncorrelate per data death; (2) security: compromissione di una singola share = zero knowledge; (3) legittima il canale email/notification come TRANSPORT shares (mai la passphrase intera); (4) rotation expiry gratis: le shares morte a ogni retirement; (5) precedente industria esatto = Vault unseal keyshares (default 5/3) — lo stesso identico problema risolto allo stesso modo. Lever B indipendente: mesh-residency monitoring (quante copie vive della root esistono — allarme quando la ridondanza scende) + custody-continuity detection gratuita a ogni rotation (vecchia passphrase presentata? verifica AEAD; non presentata? rotation procede — recovery path ratificato — ma custody-break auditato).
+
+**User direction 2026-12-15 (binding)**:
+1. **PCI-DSS §3.6.1.2/3.7.6 compliance claim da aggiornare in astro website + docs** — standard super importante, la key-management logic FLE lo implementa e va comunicato. CROSS-LANE HANDOFF: website lane è parallel-owned da altra sessione — questa lane ledgers il requirement, MAI edita quel piano. Task per la lane website/docs quando riprende.
+2. **Shamir (i) piace all'utente** — modello distribuzione proposto: 3 shares 2-of-3, 3 email a 3 recipient diversi, ciascuno gestisce la propria — configurazione recipient = libertà/responsabilità del cliente ("sono cazzi del cliente" — config libera, defaults sani). Valutazione + fork commit-ordering in discussione — mai ratificato ancora.
+3. Design points emersi dall'analisi: rotation re-distribution = turnover custodian gestito gratis ogni cerimonia; custody dashboard metadata (quale share→quale recipient, delivery state, mai contenuto); canali per-share configurabili (email vs screen-print per copia fisica); visibilità admin delle shares alla cerimonia = opzione configurabile (industry standard Vault la accetta, pure-email la azzera).
+4. **FORK VERA emersa — commit ordering**: (a) commit DOPO K delivery-confirmations — anchor mai esistente senza prova che K shares hanno raggiunto mani umane, cerimonia async multi-day ma zero time-pressure (vecchia gen viva), pending state volatile abort-harmless; (b) commit immediato + tracking — più semplice ma death-edge: distribuzione silenziosamente fallita + total-loss = data death nonostante la cerimonia.
+
+## PIECE 11 RATIFIED (2026-12-15) — custody ceremony Shamir + VL1/VL2, contratto finale binding
+
+**FORK (a) RATIFICATA**: commit anchor SOLO dopo K delivery-confirmations. Il death-edge distribuzione-fallita è chiuso per costruzione. Modello utente ratificato:
+
+1. **Shamir K-of-N** (default 2-of-3, configurabile per deployment — libertà cliente, defaults sani). Shares generate in KMS-memory alla cerimonia, MAI persistite in chiaro da nessuna parte del sistema.
+2. **Distribuzione**: 3 email a 3 recipient da config security-domain (ownership modulo: config KMS/security, NON emailsender — ES è solo transport canonico piattaforma; per primebrick.dev stessa recipient default about@primebrick.dev). Ogni mail: share completa + **confirmation code corto separato** (random token — NON la share: così il codice può viaggiare/essere dettato senza mai esporre la share; fingerprint del code in PG-metadata per la verifica).
+3. **VL2 — delivery proof**: il recipient copia il code dalla mail e lo incolla nell'input dedicato (una per share). K=2 VL2 conferme = soglia commit. Chi incolla/detta è irrilevante — la prova è mailbox-access+engagement; la separation-of-custody riguarda lo STORAGE forward, mai il momento conferma.
+4. **VL1 — operator engagement + responsibility transfer** per il canale screen: share visualizzata con text-selection DISABILITATA — unico capture path = copy button (clipboard API; re-click illimitati, il primo passa VL1). Trasferimento di responsabilità esplicito: lo user è stato OBBLIGATO a prendere la share — dove la salva è sua responsabilità acked. VL1 = prova di engagement, mai pretesa di possession-proof forward (la retention umana resta procedurale — onestà ledgered).
+5. **UX requirement binding**: NON popup banale — dialog guidata completa con PrimeField/FormField + hint/tooltip/testi esplicativi: COSA deve fare, COME interagire con dialog+mail, PERCHÉ — acknowledge esplicito su cosa la sicurezza richiede. Evidenza ceremony+delivery+ack = la risposta compliance/audit ("di legale").
+6. **Derivazione elegante ledgered**: le conferme VL2 arrivano async multi-day → il KMS NON deve restare sveglio: pending-generation vive in Redis mesh (volatile, abort-harmless — total-loss mid-ceremony = cerimonia si rifà, zero danno perché nulla committato); ogni conferma VL2 scrive PG-state via BE always-on; **la K-esima conferma È il wake trigger** — waker avvia KMS che finalizza: anchor write + mesh distribution + state machine rotating. Ordering invariante anchor-before-distribution.
+7. **Rotation re-distribution = custody re-keying naturale**: turnover custodian gestito gratis a ogni cerimonia; custody dashboard (metadata share→recipient+delivery state, MAI contenuto) supervisiona; verification drill periodico = future option, mai v1-blocking.
+8. Ceremony confirm originale (type-back passphrase singola) ASSORBITO nel modello shares — la passphrase-intera-vista-dall'admin non esiste più come forma primaria.
+
+**PIECE 11 CHIUSO** — anatomy+mesh+ceremonie+unification+enforcement+wake ratificati. FE page-level UX analysis (custody dashboard, security settings pages) = implementation-time per workflow standard. Restano pieces 12 (data/model) e 13 (rollout/migration waves).
+
+**⚠️ CORREZIONE BINDING round 2 (2026-12-15, user rebuke — "ne abbiamo parlato per ore e abbiamo concluso")**: la custody root-key è GIÀ RATIFICATA nel piano stesso (piece 1, righe ledger 764-832) — l'agente ha presentato come aperto ciò che era chiuso. Quinta ricorrenza della lezione: mai fork senza rilettura del ratificato. Il modello ratificato verbatim-derivato:
+
+1. **Root keys MAI nello stesso ambiente dove viaggia il cifrato** — volatile distribution memory-mesh+Redis, mai at-rest coi dati; backup PG useless per costruzione perché la passphrase non tocca mai il sistema.
+2. **Copia wrapped-passphrase in PG fin dalla generazione** = layer di DURABILITÀ — legge chiave ratificata: **le chiavi muoiono esattamente quando muore il dato, mai prima** (PG morto catastrofico = dati comunque persi, cifrati o no).
+3. **Morte totale dello stack → passphrase ceremony umana BY DESIGN** — admin re-inserisce → unwrap → reseed; avviene esattamente quando l'admin sta già facendo disaster recovery manuale. Accettata dall'utente (recovery-codes pattern). Perdita passphrase + morte volatile = data death: tradeoff documentato onestamente, identico a qualunque self-custody.
+4. **KmsProvider port = plug-point prodotto**: default internal (free, zero deps), adapter Vault/cloud = tier futuri; mesh volatile = layer DISPONIBILITÀ (zero umani in ops normali), KMS-down NON ferma le ops pii.
+5. **Event+pull rotation + generations erano già dentro la forma emendata ratificata** (ledger :785) — piece 10 non inventa l'architettura, ne progetta la meccanica dettagliata.
+
+**EVAPORATE di conseguenza (false aperture dell'agente, mai ripresentare)**: (a) fork "persistenza crypto_keys PG vs object storage" — MORTA: wrapped DEK sono ciphertext sicuri-in-backup per costruzione, la catena custody è self-contained PG+volatile+passphrase, object storage non serve alla key chain e il circular-dependency si dissolve perché non c'è nulla da proteggere oltre ciò che wrapping+PG già danno; (b) fork "KEK custody v1" — MORTA: internal default KmsProvider è la risposta ratificata; (c) i tre trigger custody class si riducono: BYOK/passphrase non sono classi alternative inventabili — la passphrase-anchor È la custody ratificata, BYOK è tier futuro tramite la porta, mai fork v1. Shamir 2-of-3 ledgered overengineering-flagged non-v1.
+
+**Piece 10 riscopato onestamente**: ciò che resta = la MECCANICA rotation dentro l'architettura ratificata — generations shape della root nel mesh, rewrap execution dei wrapped_dek (backward-compat dimostrata in M1 frozen nella shape morta vault:v1/v2, da riprogettare nella shape self-describing nuova), re-wrap della copia-anchor in PG alla rotation, cadence/trigger, exclusion destroyed keys (già derivata). La domanda self-describing blob `wrapped:v1:<gen>:` resta la crux implementativa vera — tutto il resto era già risposto.
+
+**Evidence pass round 2 COMPLETATO (2026-12-15) — receipts finali + derivazioni forced + question map vera**:
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `sdk/src/secrets/secret-vault.ts` (lettura integrale) | meccanica rotation vault: una ROW PER GENERATION in PG, current = max(generation) — "no duplicated pointer that can diverge"; BEGIN→pg_advisory_xact_lock→RE-READ dopo lock→INSERT ON CONFLICT DO NOTHING→DELETE window expired STESSA tx→COMMIT→hint DOPO commit mai dentro la critical section; reader legge TUTTE le generations presenti (window auto-descrittiva per esistenza); consumer tollera hint-loss via refresh su cadence/boot | la disciplina transazionale è il precedente esatto del rewrap sweep; MA il vault ruota SEGRETI distribuiti (consumer usa la nuova per i nuovi messaggi) — FLE root rotation è fisicamente diversa: i wrapped_dek PERSISTONO wrappati con la vecchia generazione, quindi senza rewrap la rotation è THEATER (window infinita, niente si ritira mai) |
+| `sdk/src/crypto/crypto-keys.ts` integrale + `kms-provider.ts` porta | KmsProvider port già shaped `wrap/unwrap/rotateKey/healthCheck` — la porta sopravvive alla morte del provider Vault: rotateKey è già nel contratto | la porta è riusabile; il provider interno nuovo implementa la stessa interfaccia |
+| piano :856-857 (rilettura correzione) | "passphrase mostrata UNA volta alla generazione/**rotation**" + "l'admin RUOTA: nuova root+nuova passphrase, re-wrap, reseed" — GIÀ RATIFICATO piece 1 | **rotation è SEMPRE una cerimonia umana per aritmetica**: la copia-anchor PG deve essere re-wrappata atomicamente con la rotation o il disaster recovery rompe la catena (restore root vecchia + deks rewrappati alla nuova = data death); il sistema NON conosce la passphrase (dimenticata per sempre); quindi un umano DEVE essere presente a ogni rotation → **rotation automatica/cron è aritmeticamente incompatibile col modello ratificato — derivazione forced, la domanda "cadence machinery" evapora** |
+| NIST SP 800-57 Pt1r5 (csrc.nist.gov/pubs/sp/800/57/pt1/r5/final, maggio 2020) | symmetric key-wrapping key: OUP suggested ≤ 2 anni, recipient ≤ OUP+3 anni — ma è risk-guidance mai mandate ("longer or shorter cryptoperiods may be warranted depending on application and environment"); le 6 funzioni del cryptoperiod = limitare exposi… | la root FLE è una symmetric key-wrapping key NIST-class; post-retirement il recipient-usage collassa a ZERO (tutto migrato) — una cerimonia annuale/biennale umana è postura compliant piena; in questa architettura rotation compra: (a) cap alla vita utile di una root leak-ata silenziosamente (memory scrape) — dopo retirement la copia rubata non decifra più nulla di vivo; (b) compliance evidence; (c) recovery da passphrase compromessa (nuova mintata) |
+
+**DERIVAZIONI FORCED piece 10** (presentate come derivate — aperte a correzione, mai ri-chieste):
+
+1. **Blob self-describing** `wrapped:v1:<gen>:<b64>` — dottrina uniforme (enc:v1 frozen piece 7; M1 format "era giusto, morto il provider" :874) + vault doctrine "no duplicated pointer that can diverge" → MAI colonna generation. DERIVATO.
+2. **Rotation sempre cerimoniale** — trigger possibili: manuale routine (compliance cadence ~annuale), emergency compromise, passphrase-lost recovery. Mai cron. DERIVATO per aritmetica.
+3. **Old generation MAI ritirata prima del sweep completo totale** — retirement forzato con chiavi non rewrappate = data death; la finestra vive finché l'ultima riga è migrata. DERIVATO.
+4. **Anchor PG generationed** — durante la window l'anchor custodisce TUTTE le generations non ritirate (wrapped-passphrase), altrimenti disaster mid-window = morte delle chiavi old-gen. DERIVATO.
+5. **Rewrap idempotente/crash-resumable gratis** — il blob self-describing rende gli stati misti legali; lo sweep riprende dove era, mixed-generation è stato steady legale durante la window. DERIVATO.
+6. **Costo sweep irrilevante** — µs unwrap+rewrap + una UPDATE per chiave, zero I/O business-table; anche 1M chiavi = minuti. DERIVATO — non-decisione.
+7. **Nuove chiavi nascono wrappate con la nuova generazione** appena rotation committata. DERIVATO.
+8. **Interazione destroy×sweep sicura per costruzione** — destroy NULLa wrapped_dek, sweep skippa righe NULL: ogni interleaving è safe per atomicità per-riga. DERIVATO.
+9. **DEK rotation NO v1** — già derivata piece 2, mai riaperta.
+10. **Cadence compliance**: NIST OUP≤2y suggerito → postura v1 = cerimonia manuale + FE che mostra data ultima rotation (già ratificato piece 1) — il reminder-policy machinery è dettaglio piece 11/FE, non fork.
+
+**LA FORK VERA — unica sopravvissuta, Q10.1**: **chi esegue il rewrap sweep?**
+- **Fork A — per-service schema-sovereign**: ogni servizio owner rewrappa il proprio `<schema>.crypto_keys` (crm sweeps crm). Sovereignty pura, load distribuito; ma la machinery sweep va implementata in OGNI servizio FLE-enabled e la completion dipende da TUTTI i servizi vivi — servizio down = retirement bloccato indefinitamente.
+- **Fork B — KMS central sweep**: il servizio KMS (già sveglio per la cerimonia, scale-to-zero coerente — resta up fino a completion poi torna a zero) rewrappa tutte le tabelle crypto_keys di ogni schema. Una sola implementazione, completion tracking unico, nessuna dipendenza dai servizi business; ma il KMS scrive dentro gli schema dei domini — infrastructure crossing (mitigazione: crypto_keys è canonical-DDL platform-shaped identica ovunque, mai business data — la sovereignty dei dati business non è toccata; è la stessa classe del crossing che le migration machinery già fanno).
+- **Fork C — ibrido**: KMS coordina (state machine rotation: rotating→sweeping→retired, tracking completion per schema in PG-metadata non sensibile) e i servizi eseguono ciascuno il proprio schema; KMS rileva servizio-down e la rotation resta in `sweeping` visibile in FE.
+
+**Boundary notes piece 11** (eredità, non piece 10): ceremony UX (passphrase shown-once + confirm-step prima del commit — edge: admin chiude browser prima di salvare = root irrecuperabile dopo total death), permission shape della rotation op, mesh protocol generations-window internals, FE admin pages.
+
+### Piece 13 — FRESH-INSTALL ORDERING + DDL ARTIFACT MACHINERY (evidence pass 2026-12-15 — ERRATA corretta in serata — CHIUSO 2026-12-15: F13.1=B ratificata)
 
 **ERRATA ledgered (correzione utente 2026-12-15)**: la prima stesura di questa sezione (commit `7bbf94a`) analizzava la migrazione di dati plaintext **di produzione** — premessa falsa: **Primebrick non è in produzione**. Non esiste backfill di produzione, non esiste audit legacy plaintext, non esistono backup di produzione, non esiste `parte_B` raw-v1 da migrare: tutto ciò che era "migration wave" è in realtà *born-state* — il sistema finale nasce prima del lancio e lo stato dev è usa-e-getta. Le fork F13.2–F13.7 originali sono **evaporate**, non decise — ledger sotto con la ragione fisica di ciascuna. Lezione permanente: l'evidence dev era shape-valid, ma il framing "production migration" era invention — ennesima ricorrenza della non-rilettura del contesto; lo scope di piece 13 andava verificato contro lo stato reale della piattaforma prima di raccogliere evidence.
 
@@ -687,7 +1930,7 @@ senza il KEK. Il punto critico è **dove vive il KEK**:
 | piece 12 ratificato (questo piano) | ext = wide 1-1 per entity; ext **evolve** col census: un nuovo campo `@FieldSecured` aggiunge una colonna ciphertext all'ext table | la derivazione puramente emit-time stile audit NON basta per ext: serve presenza nello snapshot entity-intent perché il diff possa emettere `ALTER TABLE ADD COLUMN` a census cambiato; crypto_keys invece è shape-fissa come audit |
 | `primebrick-be-v3/docs/ai/db-patches.md` + `dal-v3/docs/dev-guide/migrations.mdx` | patch mai editabili, sign obbligatoria, mai hand-edit manifest/registry | qualunque opzione vinca, il prodotto finale è sempre patch firmata — la fork non cambia il contratto operativo, cambia solo DOVE vive la derivazione |
 
-#### F13.1 — UNICA FORK ARCHITETTURALE RESIDUA: dove vive la derivazione degli artifact fisici FLE
+#### F13.1 — la fork architetturale residua (come presentata all'utente)
 
 Il problema concreto: il dev dichiara `@FieldSecured` su `customer_contacts.value` → devono esistere fisicamente in PG `crm.customer_contacts_ext` (wide 1-1, una colonna ciphertext per campo secured dell'entity) e `crm.crypto_keys` (una per schema). Chi porta queste tabelle dentro lo snapshot entity-intent da cui `primebrick-db compare` genera la patch firmata?
 
@@ -695,6 +1938,15 @@ Il problema concreto: il dev dichiara `@FieldSecured` su `customer_contacts.valu
 - **B — derivazione fisica dentro schema-diff** (precedente audit tables): `buildEntitySnapshot` (o un post-step tipo `withFleArtifacts`) legge il census `@FieldSecured` dai meta entity e inietta ext/crypto_keys come entries *physical-artifact* nello snapshot — marker dedicato, mai `entityClassName`; l'emitter tratta crypto_keys come fixed-shape (audit-style) ed ext come tabella diffabile colonnare (così un nuovo campo secured in una release futura emette `ALTER TABLE ADD COLUMN` gratis); il write/read path runtime non è toccato perché legge i meta `@FieldSecured` direttamente, mai lo snapshot. Costo: machinery nuova nel diff engine; beneficio: impossibile per costruzione che gli artifact abbiano superficie dominio.
 - **C — patch scritti a mano**: MORTA — drift/provenance inaccettabili per artifact permanenti.
 
-Raccomandazione tecnica: **B**, per tre ragioni evidence-based: (1) il precedente audit tables dimostra che il diff engine è il layer dove le proiezioni fisiche non-entity già vivono; (2) A sintetizza superficie dominio che poi va soppressa — inversione di responsabilità; (3) piece 12 ratifica MAI-CRUD come invariante e B lo rende vero per costruzione, non per soppressione.
+#### F13.1 RATIFICATA = B (utente 2026-12-15)
 
-**Definition of done SUPER TIC (proposta DERIVATA)**: il SUPER TIC è completo quando F13.1 è ratificata e il contratto finale piece 13 è scritto in questa sezione senza fork aperte. A quel punto il piano è trascrivibile; il TOC **non parte automaticamente** — serve autorizzazione esplicita dell'utente, perché implementare significa scegliere milestone/spec/persistent proofs e toccare repo reali.
+Decisione utente verbatim: «B perché è una entità "nascosta" del sistema e della ARCH, non si toccano non si ereditano non si vedono, a differenza delle reason che hanno preciso valore di business — ma in fin dei conti TUTTO È UNA ENTITY, che è il nostro claim più grande, praticamente iper dimostrato».
+
+**CONTRATTO FINALE PIECE 13 — RATIFICATO**:
+
+1. **Derivazione artifact nel layer schema-diff (B)**: ext tables e `crypto_keys` nascono nello snapshot entity-intent come physical-artifact entries derivate dal census `@FieldSecured` — marker dedicato, mai `entityClassName`, mai classi sintetizzate nel registry. `crypto_keys` = fixed-shape da `cryptoKeysDdl(schema)` canonical (audit-style); ext = wide 1-1 per entity diffabile colonnare (nuovo campo secured in una release futura → `ALTER TABLE ADD COLUMN` gratis dal diff standard). La patch firmata le crea al boot prima del traffico.
+2. **Ontologia "tutto è una entity" preservata — B la rafforza, non la contraddice**: il discrimine ratificato non è entity-vs-non-entity, è *superficie*. Le reason companions sono entity **di business** — superficie dominio voluta (dict pages, CRUD, nav, RBAC) perché hanno preciso valore di business. Gli artifact FLE sono entity **nascoste** del sistema/ARCH: nascono dalla stessa machinery dichiarativa metadata-driven (mai SQL scritto a mano), vivono nel medesimo contratto di snapshot/patch firmate/drift check — ma superficie dominio zero per costruzione: **non si toccano, non si ereditano, non si vedono**. Precedente omonimo già in produzione: le audit tables — entity nascoste la cui unica superficie è purpose-built governata (audit viewer), mai il machinery generico; per ext/crypto_keys neppure quella — la custody dashboard (piece 11) legge solo metadata/counts da PG, mai key material, mai superficie generica.
+3. **Fork morte ledgered**: A (synthetic entity pipeline) — morta perché accende la superficie dominio per poi sopprimerla con machinery dedicata: inversione di responsabilità, e confonde entity-di-business con entity-nascosta; C (patch scritti a mano) — morta per drift/provenance inaccettabili su artifact permanenti.
+4. **Ordering fresh-install** (derivato da ratifiche piece 11, mai fork): genesis auto-bootstrap al primo boot → migration firmate creano artifact prima del traffico dominio → write FLE fail-closed finché anchor ceremony non committata (K conferme umane) → da quel momento ogni write secured è cifrato end-to-end. Nessuna migration wave esiste: il sistema finale è born-state, il lancio include la feature completa.
+5. **Verification criteria vincolanti per il TOC**: (a) boot fresh-install di servizio owner crea `<schema>.crypto_keys` + ext tables prima di servire traffico, drift check verde; (b) enforcement-by-construction: nessuna route/meta/nav/MCP/RBAC esiste per gli artifact — la prova è strutturale (assenza dal registry per costruzione), mai un test di negazione scavalcabile; (c) write FLE rifiutato fail-closed prima dell'anchor committato; (d) census `@FieldSecured` ↔ colonne ext allineato perché stessa derivazione single-source. Rollback: non applicabile come data-migration (evaporato con l'errata no-production); lo schema launch è born-state.
+6. **SUPER TIC COMPLETO 13/13**: tutti i pieces ratificati, zero fork aperte. Il piano è trascrivibile. **Il TOC non parte automaticamente** — serve autorizzazione esplicita dell'utente, perché implementare significa scegliere milestone/spec/persistent proofs e toccare repo reali.
