@@ -48,6 +48,12 @@ const SERVICES = [
   { name: 'webhook',     dir: resolve(ROOT, 'primebrick-us-v3/webhook'),     port: 3005 },
   { name: 'job-handler', dir: resolve(ROOT, 'primebrick-us-v3/job-handler'), port: 3006 },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
+  // python dev-watch fixture — opt-in only: `start` without names skips
+  // `optional` entries so the python demo never boots uninvited into the
+  // user's stack; named start (`start py-dev-demo`) runs it explicitly.
+  // python bricks declare their own `cmd` — the watcher is the python
+  // mirror of what bun --hot is for the TS fleet.
+  { name: 'py-dev-demo', dir: resolve(ROOT, 'primebrick-v3-sdk-py/fixtures/dev-demo'), port: 3019, cmd: 'python dev_watch.py src/main.py', optional: true },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -261,7 +267,7 @@ async function startOne(svc, procs) {
     `Set-Location '${svc.dir}'\r\n` +
     `$env:FORCE_COLOR='1'\r\n` +
     `[Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n` +
-    `cmd /c "chcp 65001 >nul & pnpm run dev 2>&1 | tee.exe ${log}"\r\n` +
+    `cmd /c "chcp 65001 >nul & ${svc.cmd ?? 'pnpm run dev'} 2>&1 | tee.exe ${log}"\r\n` +
     `Write-Host ''; Read-Host 'service exited — premi invio per chiudere'\r\n`);
   let child;
   if (isWin) {
@@ -277,14 +283,14 @@ async function startOne(svc, procs) {
     }
     if (!child) return `${pad(svc.name, 12)} FAILED — powershell -File never appeared (launcher ${launcher})`;
   } else {
-    child = spawn('sh', ['-c', `cd "${svc.dir}" && pnpm run dev > "${log}" 2>&1`],
+    child = spawn('sh', ['-c', `cd "${svc.dir}" && ${svc.cmd ?? 'pnpm run dev'} > "${log}" 2>&1`],
       { detached: true, stdio: 'ignore' });
     child.unref();
   }
 
   writeState(svc.name, {
     pid: child.pid, port: svc.port, dir: svc.dir,
-    cmd: 'pnpm run dev', started_at: new Date().toISOString(), log,
+    cmd: svc.cmd ?? 'pnpm run dev', started_at: new Date().toISOString(), log,
   });
 
   // Wait for the port (up to 30s), but never treat the port as the primary
@@ -399,7 +405,7 @@ function ownerClass(pid, procs) {
 function findZombies(procs) {
   const tracked = new Set(SERVICES.map((s) => readState(s.name)?.pid).filter(Boolean));
   const byCmd = new Set();
-  const pat = /primebrick[\\/].*(pnpm[^\n]*\bdev|dev-hot\.mjs|--hot\s|tsx[^\n]*watch|vite\b)|pnpm[^\n]*\bdev\b/i;
+  const pat = /primebrick[\\/].*(pnpm[^\n]*\bdev|dev-hot\.mjs|--hot\s|tsx[^\n]*watch|vite\b|dev_watch\.py)|pnpm[^\n]*\bdev\b|dev_watch\.py/i;
   const candidates = procs.filter((p) => pat.test(p.cmd) && !tracked.has(p.pid));
   const classified = new Map();
   for (const p of candidates) {
@@ -466,7 +472,9 @@ function ensureTee() {
 const [cmd = 'status', ...rawArgs] = process.argv.slice(2);
 const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
 const args = rawArgs.filter((a) => !a.startsWith('--'));
-const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES;
+// bare commands skip `optional` entries (opt-in services like python dev
+// fixtures/bricks) — they run only when named explicitly.
+const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional);
 if (args.length && names.length !== args.length) {
   console.error(`unknown service(s): ${args.filter((a) => !SERVICES.some((s) => s.name === a)).join(', ')}`);
   console.error(`known: ${SERVICES.map((s) => s.name).join(', ')}`);
