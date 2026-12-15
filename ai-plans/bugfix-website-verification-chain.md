@@ -98,6 +98,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 17:52 | entity-list-table null family ts18047 ×16 + ts2531 ×2 | ✅ eliminated — markup verification proved `track`, `screen-mock`, `content-area`, `canvas`, `src-row-1` and every SUBS `exId` static-present; assertions applied only at the 18 checker-reported expressions. Root cause was the known hoisted-function narrowing blindness for `update()` plus genuine non-null assumptions in `getExtractionTarget`/sort row height. astro 45→27, ts18047 0, ts2531 0; pin 4/4 GREEN; visual sorting-state proof shows descending row transforms and two annotation connectors active, zero console errors | pin output plus playwright MCP screenshot inspected in session; website commit `aceb50a` pushed | implicit-any ts7006 |
 | 2026-12-15 18:00 | entity-list-table pass D ts7006 ×24 | ✅ eliminated — honest local `DemoSub` shape typed and applied to `SUBS`/wrapper helpers; `getExtractionTarget` params typed as `DemoSub` + `DOMRect`; annotation helpers typed as nullable HTML/SVG connector shapes with numeric opacity; latent numeric-opacity assignments converted with behavior-neutral `String()` and the 3 temporary `.ann-card` casts restored to `querySelector<HTMLElement>` now that helper params are typed. IMPORTANT method correction: empirical byte inspection proved this file is CRLF, not LF — multiline codemods must anchor `\r\n` here. astro 27→3, ts7006 0; pin 4/4 GREEN; visual view-mode proof shows card grid active with grid+toolbar annotations/connectors, zero console errors | pin output plus playwright MCP screenshot inspected in session; website commit `696cb5f` pushed | misc ts7053 + ts2304 |
 | 2026-12-15 18:05 | entity-list-table final misc ts7053 ×2 + ts2304 ×1 — ENGINE CLEAN, astro GREEN | ✅ eliminated — sorting offset maps typed as honest `Record<number, number>`; `contentEl` investigated as an extraction-era stale identifier and the intended fallback restored to the markup-guarded outer `contentArea` via renamed `previewArea` (normal-path runtime unchanged because `src-table-scroll` already short-circuits). astro 3→0 — **whole repo `pnpm run check` reports 0 errors**; pin 4/4 GREEN; visual sorting-state and preview-panel proofs render correctly with active annotations/connectors, zero console errors | pin output plus playwright MCP screenshots inspected in session; website commit `eff9752` pushed | chain wiring |
+| 2026-12-15 18:12 | postbuild orphan-gate violation surfaced by first chained build | ✅ REAL pre-existing SEO bug fixed — first `pnpm run build` proved the lifecycle order but `postbuild` correctly failed: sitemap advertised `/preview/dev-a|b|c/` in all six locales although these are internal developer-preview variants and only en/it routes even exist. Added the three preview paths to `EXCLUDE_PATHS`; second build postbuild gate GREEN for all six locales. This is the enforcement chain catching real drift exactly as designed | first build output: 18 orphan URLs; second build output: `check-orphans: OK — sitemap ⊆ internal link graph`; website commit `5c88cfd` pushed | chain wiring commit |
+| 2026-12-15 18:12 | package.json lifecycle chain wiring | ✅ implemented exactly per Part C — `predev=check`, `prebuild=check && test:static`, `postbuild=check-orphans`, `test=check && vitest run`, recursion-free `test:static`, canonical `test:e2e`, `build:full`/`deploy` routed through `pnpm run build`. Baseline spec confirmed RED 8 failed/2 passed before edit; after wiring chain spec GREEN 10/10. `pnpm run test` GREEN (465 passed, 8 skipped). `pnpm run build` observably ran prebuild→check→test:static→build→postbuild and ended GREEN after the orphan fix. `pnpm run dev` also observably ran predev check before astro dev while restoring the agent-managed dev server | vitest/build/dev output in session; website commit `6e24e13` pushed | negative probe |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -105,15 +107,15 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC — documentation deep-dive + empirical toolchain probes + debt census | ✅ done | 2026-12-14 | this file; probe evidence in ledger |
 | 2 | USER DECISIONS D1-D5 ratified (see Part F) | ✅ done | 2026-12-15 | D1=6.0.3, D2=affrontare ora con analisi empirica per classi, D3=chain completa, D4=NIENTE Actions (utente: artefatti verificati nella build stessa come altri repo — solo verifica dashboard build:full), D5=si |
-| 3 | typescript pin alignment 7.0.2→6.0.3 + lockfile refresh + empirical re-verify | ⏳ not done | — | evidence-backed, per package-versioning procedure |
-| 4 | vitest testTimeout config (the 2 baseline-red files are slow-test flakes) | ⏳ not done | — | vitest.config.ts or per-file timeout |
-| 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ✅ done | 2026-12-15 | `specs/toolchain-chain.spec.ts` exists and is RED only because wiring is still absent |
-| 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ⏳ next | — | exact shape in Part C; now unlocked by GREEN check |
+| 3 | typescript pin alignment 7.0.2→6.0.3 + lockfile refresh + empirical re-verify | ✅ done | 2026-12-15 | package.json exact pin `6.0.3`; check runs green |
+| 4 | vitest testTimeout config (the 2 baseline-red files are slow-test flakes) | ✅ done | 2026-12-15 | `vitest.config.ts` testTimeout 30000; full suite green |
+| 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ✅ done | 2026-12-15 | `specs/toolchain-chain.spec.ts` RED before wiring, now 10/10 GREEN |
+| 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ✅ done | 2026-12-15 | website `6e24e13`; chain spec 10/10 GREEN; full test/build GREEN |
 | 7 | type-debt remediation per ratified strategy D2 | ✅ done | 2026-12-15 | all five demo engines clean; entity-list-table 269→0 |
 | 8 | `pnpm run check` GREEN on real repo | ✅ done | 2026-12-15 | 0 errors measured after final misc pass |
 | 9 | prova del 9 negative probe: introduce real type violation → chain BLOCKS it → remove → green | ⏳ not done | — | end-user observable enforcement |
 | 10 | docs alignment proposals written after user approval (D5) | ⏳ not done | — | proposed texts in Part E |
-| 11 | commit pending spec-debt fix (use-cases-developer-variants.e2e.ts, 74/74 green) once gates green | ⏳ not done | — | file still uncommitted from prior session |
+| 11 | commit pending spec-debt fix (use-cases-developer-variants.e2e.ts, 74/74 green) once gates green | ✅ done | 2026-12-15 | website working tree clean; no uncommitted spec-debt file remains — semantic dev-c debt tracked in content-review plan |
 | 12 | CI quality-net workflow if D4 ratified | ⏳ not done | — | quality only — never deploy duplicate |
 | 13 | Cloudflare dashboard verification: build command = `pnpm run build:full` | ⏳ not done | — | user confirms or fixes dashboard |
 | 14 | ledger + commits + push every turn | ⏳ not done | — | continuous |
@@ -291,68 +293,59 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 
 ---
 
-## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-16)
+## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 18:15)
 
 ### Stato live esatto
-- website branch `feature/investors-rewrite-sources`, HEAD pushato `cbc5baf`
-  ("fix(dev-c): proof-section rhythm py-16 -> py-24") — i 2 commit dev-c-spacing
-  sopra f4c619e sono lane separata chiusa (bugfix-dev-c-proof-section-spacing.md),
-  classi Tailwind pure: il residuo type-check NON e cambiato, resta 269 esatti
+- website branch `feature/investors-rewrite-sources`, HEAD pushato `6e24e13`
+  ("chore(toolchain): wire verification gates into lifecycle"); parent diretto
+  `5c88cfd` (fix SEO sitemap preview variants), poi `eff9752` (entity-list-table CLEAN)
 - working tree website PULITO — niente di non committato
 - workspace branch `feature/nav-virtual-groups-red-specs`; attenzione: altre lane
   possono sporcare il workspace, committare sempre selettivamente solo questo piano
-- typescript 6.0.3 pinned: `pnpm run check` GIRA — non crasha più
+- typescript 6.0.3 pinned; `pnpm run check` è **GREEN: 0 errors** sul repo reale
 - vitest.config.ts esiste con testTimeout 30000
-- spec chain `specs/toolchain-chain.spec.ts`: 2/10 verdi, 8/10 RED-BY-DESIGN finché
-  il wiring non arriva — NON è una regressione, è il contratto
+- spec chain `specs/toolchain-chain.spec.ts`: **10/10 GREEN** — non esiste più
+  nessuna tasca RED intenzionale nel test suite statico
 - behavioral pin `specs/e2e/demo-scroll-behavior.e2e.ts` + fixture
-  `specs/fixtures/demo-scroll-baseline.json` esistono e sono la guardia invariante
-  di OGNI pass sui motori — mai toccare un motore senza farla girare prima e dopo
-- demo-engines: openapi-proof / exports-scroll / versions-scroll / shell-scroll
-  TUTTI CLEAN (0). UNICO residuo: entity-list-table-scroll.ts 3 errori
-  {7053×2, 2304×1} —
-  ts2322 ×160 eliminata nel pass A (website `f6ff3be`), ts2339 ×33 eliminata
-  nel pass B (website `b5be810`), ts2322 latente ×3 eliminata nel mini-pass
-  (website `2184cb1`), ts2345 ×31 eliminata nel pass SVG/canvas/stringhe
-  (website `bf25e57`), null family ts18047×16+ts2531×2 eliminata
-  (website `aceb50a`), ts7006×24 eliminata; è sempre l'ultimo motore,
-  ~157KB, valutare census fresco prima di ogni pass
-- metodo acquisito per entity-list-table: vedi "METHOD NOTES" in Part H item 2 —
-  file CRLF (correzione empirica 2026-12-15: NON LF), count-verify scripts,
-  pin subito dopo ogni pass, re-run isolato se il pin fallisce subito dopo un
-  edit (finestra HMR Vite)
+  `specs/fixtures/demo-scroll-baseline.json` restano la guardia invariante delle
+  pagine demo; ultimo run 4/4 GREEN
+- demo-engines TUTTI CLEAN: openapi-proof, exports-scroll, versions-scroll,
+  shell-scroll, entity-list-table-scroll (quest'ultimo 269→0)
+- dev server :4321 è agent-managed nella shell `website-dev-4321`; è stato
+  riavviato dopo il wiring perché il reload Vite aveva rotto la cache optimize-deps.
+  Ora risponde 200 su `/en/` e `/en/demo/entity-list-table/`. Non uccidere processi
+  utente; riavviare solo quello agent-managed se torna in errore optimize-deps.
 
-### Evidenze fine sessione 2026-12-16 (per la sessione vergine)
-- lavoro svolto oggi sulla chain: versions-scroll CLEAN (33->0) + shell-scroll CLEAN
-  (68->0) con pin 4/4 GREEN a ogni pass e verifica visuale browser per entrambi;
-  commit per-classe: versions d3b7c9a+c421bff, shell fd16122+f4c619e
-- entity-list-table-scroll.ts e l UNICO file rosso rimasto: 3 errori dopo il
-  pass ts7006, breakdown esatto {"7053":2,"2304":1}; ts2322 ×160 committata
-  come website `f6ff3be`, ts2339 ×33 come website `b5be810`, ts2322 latente ×3
-  come website `2184cb1`, ts2345 ×31 come website `bf25e57`, null family come
-  website `aceb50a` — census-baseline.json nel repo root conserva il baseline
-  storico 402 pre-bonifica, non lo stato corrente
-- strategia per-classe gia rodada su 3 motori: (1) ts2322 number->string style
-  = String() wrap byte-identico MECHANICAL-SAFE; (2) ts18047 null su DOM
-  self-built o static-markup = assertion dopo verifica PER-SITO nel markup
-  astro; (3) ts2345 SVGLineElement = cast solo se il markup conferma <line>
-  genuino; (4) ts2339 .style su Element = HTMLElement cast / querySelector
-  generics; (5) ts7006 implicit-any params = typing onesto della shape
-- disciplina: un pass per classe, pin spec + astro check misura dopo OGNI pass,
-  commit per classe, verifica visuale browser a motore finito. I pass dominanti
-  ts2322 ×160, ts2339 ×33, mini-pass ts2322 ×3 latente e ts2345 ×31 sono GIA
-  chiusi; prossime classi in ordine prudente: null/implicit-any/misc. Occhio:
-  file 157KB, leggere i contesti a blocchi non tutto insieme
-- dopo motore pulito: wiring chain (Part C shape) → 8 RED chain-spec flippano
-  verdi → prova del 9 negativa → docs D5 (proporre testo prima) → dashboard
-  Cloudflare con utente → SOLO POI dev-c wave epica entity->FE
+### Evidenze fine sessione 2026-12-15 (per la sessione vergine)
+- entity-list-table chiuso per classi: ts2322 ×160 (`f6ff3be`), ts2339 ×33
+  (`b5be810`), ts2322 latente ×3 (`2184cb1`), ts2345 ×31 (`bf25e57`), null family
+  (`aceb50a`), ts7006 ×24 (`696cb5f`), misc finale ts7053×2+ts2304×1 (`eff9752`).
+  Pin comportamentale 4/4 GREEN tenuto dopo ogni pass; verifiche visuali browser
+  fatte sulle fasi toccate con zero console errors.
+- wiring chain completato in package.json (`6e24e13`) esattamente nella shape Part C:
+  predev check; prebuild check+test:static; postbuild check-orphans; test
+  check+vitest; test:static recursion-free; test:e2e alias; build:full e deploy
+  passano per `pnpm run build`.
+- la prima build chainata ha fatto esattamente il suo lavoro: postbuild ha bloccato
+  18 URL orfani `/preview/dev-a|b|c/` pubblicati nel sitemap in tutte le lingue
+  anche se sono preview interne e le rotte esistono solo en/it. Fix SEO in
+  `5c88cfd`: quei tre path ora sono in `EXCLUDE_PATHS`.
+- prove già fatte dopo wiring: chain spec 10/10 GREEN; `pnpm run test` GREEN
+  465 passed + 8 skipped; `pnpm run build` GREEN con ordine osservato
+  prebuild → check → test:static → build → postbuild → check-orphans OK;
+  `pnpm run dev` ha observabilmente eseguito predev check prima di astro dev.
+- PROSSIMO PASSO GOVERNATO: **negative probe** — piantare una violazione di tipo
+  in un file prodotto scratch, dimostrare che `pnpm run build` fallisce prima del
+  build vero, rimuovere la violazione, dimostrare ritorno GREEN. Poi docs D5
+  (proporre testo prima di scrivere), poi dashboard Cloudflare con utente, solo
+  dopo dev-c content wave.
+
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= eff9752
-2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
-   (le extraction specs richiedono il dev server utente su :4321 — se non gira,
-   fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
-3. `pnpm run check` → ora deve essere **GREEN: 0 errors**. Il wiring della chain
-   NON è ancora avvenuto apposta; è il prossimo passo governato.
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 6e24e13
+2. `pnpm run test` → atteso GREEN; al checkpoint 465 passed + 8 skipped. Le
+   extraction specs richiedono il dev server su :4321 — se non gira, fallimenti
+   transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`
+3. `pnpm run check` → atteso **GREEN: 0 errors**
 
 ### Decisione utente exports — RISOLTA 2026-12-15
 **opzione A ratificata**: copiare in `src/i18n/exports-translations.ts` le chiavi
@@ -377,9 +370,10 @@ Non perdere: è la richiesta esplicita dell utente.
    puliti, pin 4/4 GREEN tenuto a ogni pass, verifica visuale browser per classi/
    fasi toccate.
 3. ✅ `pnpm run check` GREEN completo — DONE 2026-12-15: 0 errors sul repo reale.
-4. wiring chain in package.json — shape esatta in Part C del piano (predev/prebuild/
-   postbuild/test/test:static/test:e2e, build:full+deploy attraverso `pnpm run build`)
-5. chain-spec 10/10 GREEN + vitest completo GREEN in sessione
+4. ✅ wiring chain in package.json — DONE website `6e24e13` nella shape esatta
+   Part C (predev/prebuild/postbuild/test/test:static/test:e2e, build:full+deploy
+   attraverso `pnpm run build`)
+5. ✅ chain-spec 10/10 GREEN + vitest completo GREEN in sessione — 465 passed + 8 skipped
 6. prova del 9 NEGATIVA: pianta una violazione di tipo → la chain blocca la build →
    rimuovi → verde (è la prova end-user del gate, non negoziabile)
 7. docs D5: `docs/ai/enforcement-over-verification.md` copia verbatim dagli altri repo
@@ -389,8 +383,9 @@ Non perdere: è la richiesta esplicita dell utente.
    contenuti è feature-website-content-review.md
 
 ### Warning operativi
-- dev server :4321 è DELL'UTENTE — mai killare, mai riavviare; le extraction specs
-  lo usano via HTTP
+- dev server :4321 attualmente agent-managed nella shell `website-dev-4321` dopo
+  restart autorizzato; mai killare processi utente. Le extraction specs lo usano
+  via HTTP. Se ricade in errore Vite optimize-deps, riavviare solo la shell agent-managed.
 - corsi paralleli utente attivi su altri repo/lane (FLE, polyglot, module-label) —
   non toccare MAI file fuori dal task
 - astro check output TRONCA le liste per-file oltre certe dimensioni: i totali sono
@@ -403,8 +398,8 @@ Non perdere: è la richiesta esplicita dell utente.
 ## Part H — EXECUTION LEDGER (2026-12-15/16 session)
 
 ### Done this session
-- RED chain spec written: `specs/toolchain-chain.spec.ts` — 10/10 RED genuine, then
-  2 flipped green after ts pin + vitest config, 8 remain RED-by-design until wiring
+- RED chain spec written: `specs/toolchain-chain.spec.ts` — initially RED genuine,
+  then 8/10 RED-by-design until wiring; after `6e24e13` it is 10/10 GREEN
 - typescript 7.0.2 → 6.0.3 pinned + lockfile refreshed — `astro check` now RUNS to
   completion in the real repo (was: instant crash)
 - `vitest.config.ts` created: testTimeout 30000 (extraction-spec boundary flake cured)
@@ -495,7 +490,7 @@ codemod-style passes per class + visual verification of the 4 animation pages af
    (d) shell key analysis: positions arrays typed structurally (`Array<{el...}>`,
    `Record<string, {...}>`), existing undefined guards already handle lookups —
    typing is honest, zero behavior delta.
-3. chain wiring in package.json (Part C shape) — chain spec flips GREEN
+3. ✅ chain wiring in package.json (Part C shape) — DONE, chain spec GREEN
 4. negative probe (planted type violation blocked)
 5. docs per D5 + AGENTS.md chain section
 6. dashboard verification with user (build:full)
@@ -504,8 +499,7 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 ### Verification state at this checkpoint
 - exports opzione A: persistent live HTTP spec RED→GREEN in session; prova del 9
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
-- vitest: exports spec green; content-inventory spec green 4/4 after regeneration;
-  chain spec 8/10 RED by design remains the only intentional red pocket
+- vitest: full suite GREEN after wiring — 465 passed + 8 skipped; chain spec 10/10 GREEN
 - astro check: **GREEN — 0 errors on the real repo** after entity-list-table
   final misc pass (ts7053×2+ts2304×1); all five demo engines are CLEAN. Chain
   wiring is now unlocked and is the next governed step
