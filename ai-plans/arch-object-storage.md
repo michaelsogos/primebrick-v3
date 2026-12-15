@@ -20,6 +20,31 @@ Every turn, in this order, NO EXCEPTIONS:
 
 # 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-15 fine sessione)
 
+## SESSIONE 2026-12-15 sera (tarda) — edge traversal + SigV4 verifier: CHIUSI ✅
+
+**Committato e verificato live**:
+1. **BE edge traversal** (be `d8a9cb8` + `…`): traffic-class self-authenticating `/svc/:serviceCode/s3*` mountata PRIMA del muro sessioned, marca la request; forwarding SignedHeaders-driven (fix successivo) — l'SDK moderno firma header SENZA prefisso x-amz- (`amz-sdk-invocation-id`, `amz-sdk-request` — evidenza catturata nella spec verifier): il client dichiara gli header firmati, il proxy forwarda esattamente quelli + host + x-amz-*. Verificato live: richiesta senza sessione raggiunge storage (404 RFC 7807 service-side), path sessioned restano 401.
+2. **SigV4 verifier** (us-v3 commit dedicato + spec workspace GREEN 1/1): `storage/src/services/sigv4-verify.ts` — inverse-signing canonico. Verificato contro firme REALI AWS SDK catturate via capture-server: positive Put/Get accettate, wrong-secret/tampered-host/garbage/missing rifiutate. Spec persistente `object-storage-sigv4-verifier.test.mjs` GREEN 1/1.
+3. **Evidenze architetturali catturate** (mai ri-analizzare):
+   - SDK endpoint con base path: firma il path COMPLETO `/svc/storage/s3/backup/x.txt` — il servizio riceve `/s3/...` stripped, ricostruzione canonica = rianteporre `/svc/storage` (deterministico, provato)
+   - query `?x-id=PutObject` è firmata — canonicalQuery la include
+   - payload-hash line = valore header x-amz-content-sha256 as-is, mai ricomputazione body
+
+**PROSSIMA SESSIONE — il lavoro restante in ordine**:
+1. XML surface + routing S3 in storage: route `/s3/{bucket}` e `/s3/{bucket}/{key*}` (wildcard `:key*` last-segment supportato), auth public + verifica SigV4 interna fail-closed (lookup credential by access_key_id via DomainService — plaintext trasparente DAL — poi verifySigV4; permission check per-operazione dal permissions jsonb della credenziale; namespace scoping enforcement)
+2. Ops: PutObject/GetObject/HeadObject/ListObjectsV2/DeleteObject — backend: ingest pipeline bytepath (estratta dal frame ticket) per put, download bytes per get
+3. Spec object-storage-s4-4 gate G4-G11+G15 devono arrivare a GREEN
+4. Multipart G12-G14 — slice propria, grande
+5. Host header reconstruction: verificare empiricamente cosa arriva (x-forwarded-host vs host forwarded — SignedHeaders include host quindi è forwarded verbatim dal fix)
+
+## RATIFICA UTENTE 2026-12-15 sera## RATIFICA UTENTE 2026-12-15 sera — security model S3 endpoint (BINDING, verbatim-driven)
+
+"S3 in PrimeBrick è prodotto ma è anche parte integrante del prodotto — un accesso da INTERNET direttamente a S3 PRIVATO è illegale; lo scopo non è dare un S3 esposto in internet con credenziali di dubbia protezione. È accessibile solo da interno, tipo VPN nella VNET."
+
+- **Internet-facing S3 privato = ILLEGALE by design.** Il perimetro è la RETE (VNET/VPN prod, dev-net dev) — deployment topology, mai le sole credenziali su internet.
+- Consumatori = macchine interne al perimetro privato (NAS sede, script VNET). SigV4 = auth applicativa DENTRO perimetro fidato — defense-in-depth.
+- Conseguenza edge: l'eccezione del muro per traffico self-authenticating s3 NON espone internet — rischio basso, meccanismo pulito. La traffic-class passa senza sessione piattaforma; la verifica firma resta fail-closed service-side.
+
 ## DOC RECEIPTS — sessione 2026-12-15 sera (risoluzione anomalia sealing)
 
 - `primebrick-dal-v3/src/crypto/field-write-path.ts:5-14` — **il dogma fisico FLE**: "secured columns NEVER enter the base INSERT column list — the base row physically cannot carry them (enforcement-by-construction)". Sealing app-side prima di qualsiasi parametro SQL; ext row + base row commit atomico nella stessa transazione.
