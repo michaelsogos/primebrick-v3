@@ -3157,3 +3157,28 @@ Questa dottrina risolve la questione placement W20d senza ulteriori decisioni ap
 3. clone procedure: copia → rename token → delete guard → il servizio boota senza altra scrittura di codice
 4. migrazioni db-meta firmate dev ed25519 — MANIFEST verificabile; schema+config seed applicabili su PG dev
 5. prova del 9: `py-brick-test` nasce come clone del boilerplate e boota contro dev-stack — visibile in service_registry su PG + log colorato in temp/logs (la citizenship completa FE/registry è P1 conclusiva)
+
+## 13.52 — W20d boilerplate: scaffold atterrato + finding critici (2026-12-15)
+
+### Atterrato (commit `07d81c8` su develop, repo `primebrick-py-boilerplate`)
+
+- scaffold completo clone-source: package `src/boilerplate/` (guard `__main__` mirror TS exact, dal gateway psycopg single-connessione con dispatch `asyncio.to_thread`, adapters config/health/auth GATEWAY, entity meta test_item+config_entry, service layer write-path governato, make_service_routes)
+- db-meta: 3 patch firmate ed25519 — MANIFEST verificato contro keyring dev `dev-python-bricks` (chiave privata generata, gitignored, mai committata — stessa dottrina autore TS). Verify round-trip: firma valida + hash per-patch OK
+- **enforcement chain verde dal primo commit**: check-standards 8 regole, allowPaths pg-driver/raw-query/dal-gateway — la dottrina enforcement è nativa nel boilerplate, non retrofit
+- dev_watch.py presente; env-policy DATABASE_URL-only
+
+### FINDING CRITICO — blocco ambientale psycopg (UTENTE)
+
+`import psycopg` fallisce con "application control policy blocked" sulla DLL libpq del venv sdk-py — **la stessa venv che stamani ha eseguito write-path conformance 10/10 verde**. Il blocco è apparso a metà sessione: politica macchina (WDAC/SmartScreen o enterprise policy push), NON codice. `Unblock-File` inefficace. Impatto: boot del boilerplate E le superfici conformance behavioral-py (write/read-path, schema-domain, migration) sono tutte bloccate finché la policy non si risolve. Azione richiesta all'utente: verificare policy application-control della macchina (event viewer → CodeIntegrity) o reinstallare psycopg-binary da fonte attendibile.
+
+### Gap ledgered
+
+1. **SDK port gap**: python `auth_config_port()` non riceve config_loader (TS lo inietta) — il boilerplate legge config_entries direttamente nel port. Candidato hardening sdk-py.
+2. guard boot proof (RED punto 2) non byte-verificabile finché il blocco psycopg persiste — l'import chain precede la guard per costruzione (come in TS); exit=1 osservato ma via ImportError, non via guard logger.
+3. test_item uuid-PK vs write-path id+uuid: shape tabelle mirror del boilerplate TS reale (uuid PK), il wiring write-path completo è verifica P2.
+
+### Ripresa (prossima sessione)
+
+1. risolvere blocco psycopg (utente) → prova guard byte-exact → boot reale contro PG dev
+2. clone procedure test: `py-brick-test` nasce come clone rinomina+cancella-guardia
+3. integrazione dev-stack SERVICES + citizenship proof su dev-stack vivo (P1)
