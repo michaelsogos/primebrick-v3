@@ -74,13 +74,14 @@ const SERVICES = [
   // The whole brick repo mounts over /app (src + db-meta together, the image
   // layout), product libraries arrive read-only at the image's own /libs
   // seam — PYTHONPATH is already image-baked for exactly these paths.
-  { name: 'py-brick-test', dir: resolve(ROOT, 'primebrick-py-brick-test'), port: 3010, optional: true,
+  { name: 'py-brick-test', dir: resolve(ROOT, 'primebrick-us-v3/py-brick-test'), port: 3010, optional: true,
     docker: {
       image: 'primebrick-py-boilerplate:dev',
       container: 'primebrick-py-brick-test',
       network: 'primebrick-infra-net',
       mounts: [
-        [resolve(ROOT, 'primebrick-py-brick-test'), '/app', 'rw'],
+        [resolve(ROOT, 'primebrick-us-v3/py-brick-test'), '/app', 'rw'],
+        [resolve(ROOT, 'primebrick-us-v3/scripts'), '/scripts', 'ro'],
         [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
         [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
         [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
@@ -90,7 +91,7 @@ const SERVICES = [
         PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
       },
       workdir: '/app',
-      cmd: 'python dev_watch.py -m py_brick_test --watch src:db-meta',
+      cmd: 'python /scripts/dev_watch.py -m py_brick_test --watch src:db-meta',
       publish: [3010, 3010],
     } },
 ];

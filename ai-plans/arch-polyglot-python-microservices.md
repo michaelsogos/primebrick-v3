@@ -3526,3 +3526,70 @@ La prima propagazione del README al brick via string-replace ha prodotto `primeb
 **IMPORTANTE — creati VUOTI** (no README, no LICENSE, no .gitignore in auto-init): entrambi i repo locali hanno già storia completa su branch `develop`; un init GitHub creerebbe storia divergente e il push richiederebbe riconciliazione. Repo vuoto → `git remote add origin` → push pulito di develop. Appena creati, l'agente esegue remote-add + push + verifica ls-remote (prova del 9).
 
 **Ratifiche utente registrate in questo turno**: D13 ok, D16 ok, D15 ok — la hardening wave è approvata in pieno. D14 spiegazione richiesta estesa — nella risposta di sessione; decisione shim vs duplicazione ancora aperta.
+
+## 13.63 — MIGRAZIONE brick di sistema in us-v3: doc receipts + RED (2026-12-15)
+
+**Direttiva utente (ratifica piena, correzione della misinterpretazione §13.50)**: i brick python DI SISTEMA (boilerplate template + test brick) stanno nel monorepo `primebrick-us-v3` esattamente come quelli TS — "POICHE SONO DI SISTEMA SONO MONOREPO! NELLA CARTELLA US! PUNTO!". Solo due scelte erano aperte (us-v3 vs us-py nuovo monorepo): ratificato **tutto in US, nessun repo in più**. I brick esterni di dev terzi restano repo propri — non nostro scope. CRM un giorno uscirà come brick vero — non scope di questa slice.
+
+**Correzione documentale onesta**: D3 ("repo indipendenti", linea 288) riguardava le LIBRERIE toolchain — conferma linea 846 "repo primebrick-core-py (indipendente, D3)". La toolchain (core/dal/sdk-py) RESTA in repo indipendenti, immutato. L'editoriale §13.50 "i brick python stanno in repo indipendenti" estendeva erroneamente D3 ai brick di sistema: la dottrina profonda era già coerente col modello utente — §13.50 primo bullet "US è un monorepo ma ogni brick è indipendente sempre" (artefatti indipendenti DENTRO il monorepo, convenienza di prodotto). La migrazione corregge il campo, non la dottrina.
+
+### TIC — evidence (misurato, non ipotizzato)
+
+| fatto | evidenza |
+|---|---|
+| us-v3 remote attivo | `github.com/michaelsogos/primebrick-v3-microservices` — la questione remote DISSOLTA: nessun repo nuovo necessario, D1/D17 chiuse per costruzione |
+| layout monorepo | servizi flat (`boilerplate/`, `crm/`, `job-handler/`...) + `scripts/` (dev-hot.mjs, deploy, version-sync) + `docker-templates/` |
+| .gitignore us-v3 | copre solo node_modules/dist/temp — python artifacts (`__pycache__`, `*.pyc`, `.venv`) NON coperti: va esteso |
+| branch corrente us-v3 | `feature/nav-virtual-groups-red-specs` con tree sporco del lavoro parallelo utente (crm docs) — commit selettivi, mai toccare file altrui |
+| TS services non girano in container in dev | dev-hot.mjs è host-side; il consumo di scripts/ condiviso da dentro un container richiede mount dedicato — shape progettata: brick dir→/app rw + `us-v3/scripts`→/scripts ro, cmd `python /scripts/dev_watch.py` con workdir /app |
+| boilerplate deve restare self-contained per i clone esterni | il clone esterno copia la directory e non ha il monorepo: dev_watch.py resta nel boilerplate come template content (per i brick esterni la copia è OWNERSHIP, non duplicazione); i brick di sistema nel monorepo consumano lo shared scripts/dev_watch.py — D14 dissolto nella sua forma finale corretta |
+
+### Decisioni di esecuzione (derivate da dottrina, ledgered — non ratifiche nuove)
+
+1. directory: `primebrick-us-v3/py-boilerplate/` + `primebrick-us-v3/py-brick-test/` — prefisso py- necessario per disambiguare dal boilerplate TS; il brick conserva il suo dash-name naturale coerente con `job-handler`
+2. storia preservata via `git subtree add` dai repo locali — la storia pilota (incluso il commit della migrazione correttiva, prova archaeologica del never-edit) non si perde
+3. i repo standalone restano sul disco finiti e non cancellati fino a conferma utente esplicita (operazione distruttiva) — dopo la verifica GREEN la cancellazione è a una parola dell'utente di distanza
+4. db-meta `.signing-key` e artifacts locali: la chiave dev resta dov'è (gitignored? da verificare — MAI committare key material, controllo pre-commit obbligatorio)
+
+### RED — risultato end-user (spec prima dell'implementazione)
+
+- **R1 contenuto migrato con storia**: `git log --follow` dentro us-v3 mostra i commit pilota del brick (incluso `bf2b3ad` identity convergence); tree del boilerplate completo di README.brick.md e db-meta firmato
+- **R2 cittadinanza invariata**: il brick boota dalla NUOVA posizione via dev-stack — registry `online`, health 200, openapi 200. La piattaforma non deve accorgersi di nulla: è la prova che il brick è davvero location-independent
+- **R3 hot reload completo**: edit in `src/` E probe in `db-meta/` dalla nuova posizione → `change detected — restarting` + health 200 dopo il ciclo
+- **R4 dev_watch condiviso**: `us-v3/scripts/dev_watch.py` unico consumato dal container del brick via mount dedicato; `us-v3/py-boilerplate` conserva la sua copia template per i clone esterni; il brick di sistema NON contiene più nessuna copia
+- **R5 gitignore python**: `__pycache__`/`*.pyc`/`.venv` coperti — `git status` del monorepo pulito di artifacts python dopo un boot
+- **R6 governance**: nessun key material committato (controllo esplicito pre-commit); us-v3 check-standards/governance se esiste passa; le verifiche python esistenti (suite libs, conformance) non regrediscono perché le libs non si muovono
+
+## 13.64 — MIGRAZIONE GREEN — brick di sistema nel monorepo us-v3 (2026-12-15)
+
+### Matrice RED — risultati misurati
+
+| RED | esito | prova |
+|---|---|---|
+| R1 contenuto+storia | ✅ GREEN | `git subtree add` ×2 — `git log --follow` su `py-brick-test/db-meta/patches/20261215160000…sql` mostra `bf2b3ad` (identity convergence): la storia pilota completa, inclusa la migrazione correttiva prova del never-edit, vive nel monorepo. `.gitattributes` (`* text=auto eol=lf`) migrato col contenuto — `git check-attr` conferma `eol: lf` attivo sui path patch: byte-fidelity del signing preservata per costruzione |
+| R2 cittadinanza invariata | ✅ GREEN | brick riavviato da `primebrick-us-v3/py-brick-test` via dev-stack: registry `py_brick_test | online | system`, health 200 con checks db+nats, openapi 200 — la piattaforma non si è accorta di nulla: location-independence dimostrata |
+| R3 hot reload | ✅ GREEN | probe in `db-meta/` E in `src/` dalla nuova posizione: baseline 2 → 3 restart trigger misurati su entrambi gli scope, health 200 dopo i cicli |
+| R4 dev_watch condiviso | ✅ GREEN | `us-v3/scripts/dev_watch.py` UNICO per i brick di sistema — mount ro `/scripts` nel container, cmd `python /scripts/dev_watch.py`; copia brick rimossa (git la registra come rename); il boilerplate conserva la sua copia come template content per i clone esterni — per loro è ownership, non duplicazione. D14 dissolto nella sua forma finale: zero copie funzionali nei brick di sistema |
+| R5 gitignore python | ✅ GREEN | `**/__pycache__/`, `**/*.pyc`, `**/.venv/`, `**/*.egg-info/`, `py-*/db-meta/.signing-key` — `git status` pulito di artifacts python dopo boot+restart cicli |
+| R6 governance | ✅ GREEN | pre-commit audit key material: `.signing-key` mai tracciato (gitignored da sempre), `keys.json` verificato contenere SOLO public keyring ed25519 — nessun materiale privato nel monorepo. Commit selettivi: i file sporchi del lavoro parallelo utente (crm/docs, storage/docs) MAI toccati — la manovra stash→subtree→pop eseguita in catena unica a zero finestra di interruzione, lavoro utente ripristinato byte-identico |
+
+### Scoperte in esecuzione (ledgered)
+
+1. **subtree + dirty tree**: git subtree rifiuta con working tree modificato — la manovra stash/pop in catena singola è il pattern safe documentato per il futuro
+2. **`.gitattributes` viaggia col subtree** — la byte-fidelity LF del signing non ha richiesto nessun intervento: enforcement ereditato per costruzione. Osservazione: il root di us-v3 non ha `.gitattributes` proprio — irrilevante per i brick python (coperti dai loro), notato per i servizi TS se mai avranno superfici byte-exact
+3. **brick Dockerfile senza dev_watch**: la COPY rimossa perché dev=mount `/scripts`, prod=mai necessario (tooling dev-only) — il boilerplate template la conserva per i clone esterni self-contained
+4. **la questione remote DISSOLTA**: nessun repo GitHub nuovo necessario — us-v3 esiste già con remote attivo. D1 e D17 chiuse per costruzione, mai più rilevanti. I due repo standalone restano sul disco come archivio fino a decisione utente esplicita sulla cancellazione (operazione distruttiva — mai eseguita senza conferma)
+
+### Commit
+
+| repo | commit | contenuto |
+|---|---|---|
+| us-v3 | subtree ×2 + `ad8e057` + `77146ab` | migrazione completa + shared dev_watch + gitignore + README monorepo-aware — pushati su `feature/nav-virtual-groups-red-specs` |
+| workspace | questa sessione | dev-stack paths/mounts/cmd + ledger §13.63/§13.64 |
+
+### Stato debito aggiornato
+
+- **D1 CHIUSA** (dissolta — monorepo, nessun remote nuovo serve)
+- **D14 CHIUSA** (dissolta alla maniera TS — shared scripts/dev_watch.py)
+- **D17 CHIUSA** (dissolta — mai più rilevante)
+- restano aperte: D2 (schema devproof — decisione utente), D15 era chiusa in §13.61, D11/D12 minori doc-debt
