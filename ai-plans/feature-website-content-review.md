@@ -1360,3 +1360,53 @@ Correzione utente verbatim: “è un problema grave … guarda qualsiasi altro r
 ## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
 
 **WAVE 2 — BLOCKER field-security RISOLTO**: il claim FLE e live ×6 (2026-12-15, override utente). La sospensione per blocker non vale piu; restano in coda dev-c: 4 spec stale, reorder sections, OTel teaser, topic maggiore ENTITY-FE derivation. Wave riapribile quando la lane riprende.
+
+---
+
+## 2026-12-15 sera — RIPRESA dev-c wave: debt → writeMode section (verification-chain COMPLETA)
+
+### Contesto
+Il blocker verification-chain è CHIUSO (piano `bugfix-website-verification-chain.md` ✅ COMPLETE: chain wiring GREEN, negative probe persistente, docs D5, dashboard Cloudflare verificato `pnpm run build:full`). La dev-c wave riprende per decisione utente con scope aggiornato.
+
+### Decisioni utente 2026-12-15 sera (ratificate via ask_user_question con evidenze)
+1. **Nuovo scope sezioni dev-c**: writeMode/object-storage — «è già arch» (arch-object-storage.md), una alla volta, sezione per sezione, anatomy canonica proof esistente — MAI layout inventati.
+2. **Il primo = writeMode** (sezione dev-c proof; object-storage come sezione successiva).
+3. **Prima il debito**: 4 spec stale + reorder errors-after-events + OTel teaser — poi writeMode.
+4. **Layout vincolante** (verbatim utente): TITOLO / CLAIM sx + DA COSÌ+code snippet dx / BULLETS sx + A COSÌ+preview dx = l'anatomy canonica proof già esistente (`caching-proof.astro` reference).
+5. **writeMode design**: placement DOPO MFA; titolo con accento gradiente su «write» e «once»/«only»; preview A COSÌ = skeleton version-history con shield non-leggibilità per «only» + form frozen field per «once».
+
+### Evidence receipts design writeMode (doc:line, censiti 2026-12-15 sera)
+| fonte | fatto vincolante |
+|---|---|
+| `arch-object-storage.md:1364-1383` | `@Column({ writeMode: "full"\|"once"\|"only" })` enum ratificato; dal+core verdi 1064/1064; proiezione read esclude `"only"`; echo cieco; audit fact-of-change senza valori; derivazione meta write_once/write_only — authored = construction error |
+| `arch-object-storage.md:1283` | illegal-state-unrepresentable: combinazioni contraddittorie irrappresentabili per costruzione |
+| `arch-object-storage.md:1233` | precedente industria OpenAPI/JSON Schema `writeOnly` |
+| `fe-v3 VersionHistoryPanel.svelte:22,358,647-664` | icona «only» GIÀ DEFINITA: `ShieldExclamationPoint` text-warning, testid `write-only-field-shield`, tooltip `write_only_field` — single-state, mai valori. Distinta da `ShieldLock` (secured FLE grant-gated) |
+| `fe-v3 node_modules/@lucide/svelte/dist/icons/` | `shield-exclamation-point.svelte` ESISTE nel pacchetto installato — verificato empirico |
+| `fe-v3 EntityFormField.svelte:131-145` | «once» FE reale: write_once frozen = disabled chrome (grey border + muted bg) in edit mode quando il valore persistito esiste; nessuna icona dedicata; validation key esistente `app.common.validation.write_once` |
+| grep entity-list write_once | VUOTO — nessuna rappresentazione ELT-specifica: la rappresentazione «once» vive solo nel form |
+| `caching-proof.astro` (website) | anatomy canonica: h2 accent-gradient inline, proof-grid 11fr/9fr, LEFT prose+proof-fact dl, RIGHT come-chip `</>` + DocChrome + pre syntax-colored / effetto-chip ✓ + visual |
+| `dev-c.astro:382-388` | composizione: DevVariantShell wrap, ordine corrente zero-gen→behaviors→caching→openapi→errors→events→MFA, locale en/it sola |
+
+### Scope locked wave corrente (ordine binding)
+1. DEBITO: fix 4 spec stale in `use-cases-developer-variants.e2e.ts` + pin anti-regressione svg escaped (item 5 del debito)
+2. reorder errors-after-events (spec ordine RED-first) — ordine target: zero-gen→behaviors→caching→openapi→events→errors→MFA
+3. OTel teaser bullet (solo accenno — evidence ammissibile: copy soc-team + Logging-Telemetry AGENTS; VIETATO inventare)
+4. writeMode proof section (dopo MFA) — spec RED e2e → implementazione anatomy canonica → GREEN → prova del 9 → ledger/commit/push
+5. Poi object-storage section (TIC dedicato a suo tempo)
+
+### Receipts turno (doc:line re-letti questa sessione)
+| doc:line | fatto vincolante | applicazione |
+|---|---|---|
+| website `.devin/rules/workflow.md:38-51` | tests are deliverables — spec persistente dal primo write | fix debito nella spec esistente, mai scratch |
+| website `.devin/rules/workflow.md:53-67` | plan-first, deviation = STOP | questa sezione scritta PRIMA di qualunque implementazione |
+| website `docs/ai/commit-verification.md:8-27` | green typecheck mai "verified" — serve runtime | prova del 9 live :4321 su ogni batch |
+| website `.devin/rules/dev-server.md:17-41` | mai uccidere PID su 4321, riusare HMR | baseline check porta prima di tutto |
+| website `.devin/rules/temp-files.md` | temp solo in D:\git\primebrick\temp, cleanup | eventuali script in temp, mai nei repo |
+
+### Ledger wave debito — 2026-12-15 sera
+| item | verdict | evidence |
+|---|---|---|
+| 4 spec stale + pin svg escaped | ✅ GIÀ CHIUSO — scoperta onesta: la lane toolchain `4e8afb7` (2026-12-14 23:29) aveva già corretto i selector `.proof-fact`, i pin titolo EDA en/it e aggiunto il pin anti-escaped-svg (test linea 1458, assertion reale `toHaveCount(2)` — mai indebolito). Debito ledgered aperto per drift documentale, non per lavoro mancante. Baseline misurata questa sessione: **74/74 GREEN** | playwright run in sessione; grep pin onesti nel file corrente |
+| reorder errors-after-events | ✅ DONE — spec ordine aggiornata RED-first al target ratificato (genuinely RED: 1 failed), swap composizione `dev-c.astro` Errors/Events, GREEN in sessione 1/1 poi full file 74/74. Prova del 9 HTTP live: ordine attributi nel served HTML events(224003)<errors(240408) PASS en+it | website commit `23e6931` pushed |
+| OTel teaser bullet | ⏳ NEXT | — |
