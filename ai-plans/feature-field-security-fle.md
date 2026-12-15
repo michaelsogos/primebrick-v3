@@ -2959,3 +2959,13 @@ Contratto vincolante: **Piece 9 forma finale 5 punti** (ratificata 2026-12-15, N
 - **G3-G8 ok; G9**: precisato — decisione già ratificata piece 7, il gap è solo implementativo.
 - **OPZIONE A confermata con premessa**: prima analisi campo-per-campo satellite — cosa proteggere vs eccesso di zelo — utente decide dopo.
 - **SCOPERTA STRUTTURALE emersa dall'analisi (in decisione utente)**: crypto-shredding erasa SOLO colonne secured — plaintext personal data sopravvive alla distruzione chiavi. `display_name` del customer ("Mario Rossi") è plaintext oggi: shredding di email+tax_code lascia il NOME nel DB = oblio sostanzialmente falso. Matrice campo-per-campo presentata, decisioni pendenti.
+
+### M7 — USER CORRECTIONS round 2 (2026-12-16, binding — D1/D2/D3 evaporate, rebuke metodo assorbito)
+
+**REBUKE 1 — display_name assumption era invention dell'agente**: display_name è Display Name, niente più niente meno — il canon stesso lo colloca nella base table non-pii (`crm-customer-model-local-address.md:294-297` vertical split: "customers: id / name / country / …" nel base, solo email/tax_code nel pii ext). EVIDENCE empirica: **zero campi first_name/last_name/given_name in tutto il modello CRM** (grep entities vuoto) — il nome anagrafico strutturato non esiste nel dominio, la "scoperta plaintext-survives" era costruita su un'assunzione mai verificata.
+
+**REBUKE 2 — performance argument era contro-evidenza ratificata**: il tier `encrypted+hot` materializza plaintext in RAM-tablespace con **indici PG reali** — EXACT full query power: UNIQUE, =, ILIKE, JOIN, sort (canon:316-334 "Final tier model"). Benchmark piece 6: substring 100k righe = 7.5-12.5ms brute-force; con extract max 250 record il deficit è irrilevante per costruzione. "Cifrare colonna X paralizza la ricerca" è falso per il tier hot — mai riproporlo.
+
+**CONSEGUENZA — D1/D2/D3 EVAPORATE come invention**: non esiste plaintext personal data strutturato nel modello → non serve overwrite machinery → la correttezza dell'oblio viene INTERAMENTE dalla selezione corretta delle colonne secured. La domanda residua vera per colonna è solo: (a) è dato personale? (rilevanza catena + correttezza oblio) (b) serve queryabilità? (tier encrypted opaque vs encrypted+hot — il costo vero è RAM footprint + friction permessi, MAI performance query).
+
+**CANON BINDING oblio riletto**: "anonymize MUST DELETE the subject's hot rows immediately — volatile-RAM-on-restart is the physical fallback, never the mechanism" (canon:331-333). La deletion delle hot rows è parte del contratto, non opzione.
