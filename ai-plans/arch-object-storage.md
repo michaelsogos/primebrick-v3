@@ -1145,3 +1145,21 @@ Decisione derivata D6: `size_bytes` ha contratto numerico bounded (cap max_uploa
 
 Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator field è `body: (raw)=>…` funzione; errori custom: classe con `status`+`internal_code` — il fallthrough http-server mappa esattamente; `body` binary arriva come Buffer solo se `route.body` presente (altrimenti mai letto).
 
+
+## Ledger — S4.4 sessione 3 (XML surface + ops, WIP onesto)
+
+**Implementato e pushato** (us-v3 `fd8eb1c`, sdk `7f1c64b`):
+- bytepath: core ingest estratto ticket-independent (`ingestBytes`) — stessa pipeline browser/macchina, mai due
+- `s3surface.ts`: lookup credenziale per access_key_id, lettura segreta FLE trasparente, verify SigV4 inverso, permission per-op + namespace scoping, ops Put/Get/Head/List/Delete
+- `s3-route.ts`: protocollo XML wire scritto a mano, vocabolario errori S3, `body_format: "binary"` sul PUT, `traffic: { ip_only: true }` su PUT/DELETE (enforcement rotte public body-capable)
+- SDK: metodo HEAD ammesso in RpcMethod (necessario per HeadObject)
+- Diagnostica mismatch al boundary via `logger.warn` (mai console.*, mai il secret — solo input di ricostruzione)
+
+**Verificato live**: la catena funziona end-to-end fino al verifier — traversal BE, routing wildcard, protocollo errori XML (l'AWS SDK parsa veri errori S3 tipizzati). tsc pulito, verifier unit spec ancora GREEN 1/1.
+
+**APERTO — signature mismatch end-to-end**: il verifier unitario passa contro firme AWS SDK catturate in locale, ma attraverso il proxy reale la firma diverge. Ipotesi ordinate per probabilità:
+1. Host header riscritto nell'hop interno BE→servizio (il client firma `127.0.0.1:3001`; l'outbound fetch del BE potrebbe riscrivere host verso `:3009`)
+2. Query canonicalization: encoding divergenti nella ricostruzione raw query
+3. Header firmati persi/alterati nell'hop (case, valori multipli)
+
+**Prossima azione esatta**: riavviare storage (il logger.warn ora è wired), rieseguire object-storage-s4-4, leggere `mismatch diagnostics` nel log — il canonicalRequest ricostruito confrontato con quello atteso rivela la divergenza esatta in un colpo solo. La diagnostica è permanente e pronta.
