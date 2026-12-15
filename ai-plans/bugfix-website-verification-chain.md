@@ -101,6 +101,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 18:12 | postbuild orphan-gate violation surfaced by first chained build | ✅ REAL pre-existing SEO bug fixed — first `pnpm run build` proved the lifecycle order but `postbuild` correctly failed: sitemap advertised `/preview/dev-a|b|c/` in all six locales although these are internal developer-preview variants and only en/it routes even exist. Added the three preview paths to `EXCLUDE_PATHS`; second build postbuild gate GREEN for all six locales. This is the enforcement chain catching real drift exactly as designed | first build output: 18 orphan URLs; second build output: `check-orphans: OK — sitemap ⊆ internal link graph`; website commit `5c88cfd` pushed | chain wiring commit |
 | 2026-12-15 18:12 | package.json lifecycle chain wiring | ✅ implemented exactly per Part C — `predev=check`, `prebuild=check && test:static`, `postbuild=check-orphans`, `test=check && vitest run`, recursion-free `test:static`, canonical `test:e2e`, `build:full`/`deploy` routed through `pnpm run build`. Baseline spec confirmed RED 8 failed/2 passed before edit; after wiring chain spec GREEN 10/10. `pnpm run test` GREEN (465 passed, 8 skipped). `pnpm run build` observably ran prebuild→check→test:static→build→postbuild and ended GREEN after the orphan fix. `pnpm run dev` also observably ran predev check before astro dev while restoring the agent-managed dev server | vitest/build/dev output in session; website commit `6e24e13` pushed | negative probe |
 | 2026-12-15 18:18 | negative probe — prova del 9 enforcement | ✅ PASS — planted deliberate `ts2322` (`negativeProbeTypeViolation: number = 'chain-must-block-this'`) in `src/pages/sitemap.xml.ts`; `pnpm run build` invoked only `prebuild/check`, failed with exactly 1 error, and never reached `build`/`postbuild`. Violation removed; working tree clean; rerun `pnpm run build` GREEN through prebuild→check→test:static (465 passed, 8 skipped)→build→postbuild, `check-orphans: OK` | blocked-build and green-build outputs inspected in session; no persistent website diff | docs D5 approval |
+| 2026-12-15 18:27 | persistent negative-probe spec retrofit | ✅ SPEC-FIRST hole closed — the probe is no longer only a deleted session mutation. Canonical `specs/toolchain-chain.spec.ts` now includes an executable temp-fixture proof that when `prebuild` fails, `pnpm run build` exits nonzero and the build script never executes (no `build-ran` marker). Combined with the static assertions binding the real repo's `prebuild` to `check && test:static`, this persistently codifies the end-user enforcement result. Chain spec 11/11 GREEN; `pnpm run check` 0 errors; `pnpm run test` GREEN 466 passed + 8 skipped | vitest output in session; website commit `82c7daf` pushed | docs D5 approval |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -110,8 +111,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | USER DECISIONS D1-D5 ratified (see Part F) | ✅ done | 2026-12-15 | D1=6.0.3, D2=affrontare ora con analisi empirica per classi, D3=chain completa, D4=NIENTE Actions (utente: artefatti verificati nella build stessa come altri repo — solo verifica dashboard build:full), D5=si |
 | 3 | typescript pin alignment 7.0.2→6.0.3 + lockfile refresh + empirical re-verify | ✅ done | 2026-12-15 | package.json exact pin `6.0.3`; check runs green |
 | 4 | vitest testTimeout config (the 2 baseline-red files are slow-test flakes) | ✅ done | 2026-12-15 | `vitest.config.ts` testTimeout 30000; full suite green |
-| 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ✅ done | 2026-12-15 | `specs/toolchain-chain.spec.ts` RED before wiring, now 10/10 GREEN |
-| 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ✅ done | 2026-12-15 | website `6e24e13`; chain spec 10/10 GREEN; full test/build GREEN |
+| 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ✅ done | 2026-12-15 | `specs/toolchain-chain.spec.ts` RED before wiring, now 11/11 GREEN including persistent negative probe |
+| 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ✅ done | 2026-12-15 | website `6e24e13`; chain spec GREEN; full test/build GREEN |
 | 7 | type-debt remediation per ratified strategy D2 | ✅ done | 2026-12-15 | all five demo engines clean; entity-list-table 269→0 |
 | 8 | `pnpm run check` GREEN on real repo | ✅ done | 2026-12-15 | 0 errors measured after final misc pass |
 | 9 | prova del 9 negative probe: introduce real type violation → chain BLOCKS it → remove → green | ✅ done | 2026-12-15 | blocked in prebuild before astro build; removal restored green build |
@@ -294,19 +295,21 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 
 ---
 
-## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 18:15)
+## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 18:28)
 
 ### Stato live esatto
-- website branch `feature/investors-rewrite-sources`, HEAD pushato `6e24e13`
-  ("chore(toolchain): wire verification gates into lifecycle"); parent diretto
-  `5c88cfd` (fix SEO sitemap preview variants), poi `eff9752` (entity-list-table CLEAN)
+- website branch `feature/investors-rewrite-sources`, HEAD pushato `82c7daf`
+  ("test(toolchain): persist negative-probe lifecycle proof"); parent `6e24e13`
+  (chain wiring), poi `5c88cfd` (fix SEO sitemap preview variants) ed `eff9752`
+  (entity-list-table CLEAN)
 - working tree website PULITO — niente di non committato
 - workspace branch `feature/nav-virtual-groups-red-specs`; attenzione: altre lane
   possono sporcare il workspace, committare sempre selettivamente solo questo piano
 - typescript 6.0.3 pinned; `pnpm run check` è **GREEN: 0 errors** sul repo reale
 - vitest.config.ts esiste con testTimeout 30000
-- spec chain `specs/toolchain-chain.spec.ts`: **10/10 GREEN** — non esiste più
-  nessuna tasca RED intenzionale nel test suite statico
+- spec chain `specs/toolchain-chain.spec.ts`: **11/11 GREEN** — include anche la
+  prova persistente negative-probe; non esiste più nessuna tasca RED intenzionale
+  nel test suite statico
 - behavioral pin `specs/e2e/demo-scroll-behavior.e2e.ts` + fixture
   `specs/fixtures/demo-scroll-baseline.json` restano la guardia invariante delle
   pagine demo; ultimo run 4/4 GREEN
@@ -337,14 +340,15 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   `pnpm run dev` ha observabilmente eseguito predev check prima di astro dev.
 - negative probe COMPLETATA: violazione `ts2322` piantata in `sitemap.xml.ts`,
   `pnpm run build` bloccato in prebuild prima di astro build; rimozione ripristinata
-  e build ritornata GREEN. Nessuna diff persistente.
+  e build ritornata GREEN. La prova ora è anche persistente nella chain spec
+  (fixture temp: `prebuild` fallisce → build mai eseguito).
 - PROSSIMO PASSO GOVERNATO: **docs D5** — proporre il testo all'utente prima di
   scrivere `docs/ai/enforcement-over-verification.md` e la sezione chain in AGENTS.md;
   poi dashboard Cloudflare con utente, solo dopo dev-c content wave.
 
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 6e24e13
-2. `pnpm run test` → atteso GREEN; al checkpoint 465 passed + 8 skipped. Le
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 82c7daf
+2. `pnpm run test` → atteso GREEN; al checkpoint 466 passed + 8 skipped. Le
    extraction specs richiedono il dev server su :4321 — se non gira, fallimenti
    transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`
 3. `pnpm run check` → atteso **GREEN: 0 errors**
@@ -375,7 +379,7 @@ Non perdere: è la richiesta esplicita dell utente.
 4. ✅ wiring chain in package.json — DONE website `6e24e13` nella shape esatta
    Part C (predev/prebuild/postbuild/test/test:static/test:e2e, build:full+deploy
    attraverso `pnpm run build`)
-5. ✅ chain-spec 10/10 GREEN + vitest completo GREEN in sessione — 465 passed + 8 skipped
+5. ✅ chain-spec 11/11 GREEN + vitest completo GREEN in sessione — 466 passed + 8 skipped
 6. ✅ prova del 9 NEGATIVA — DONE 2026-12-15: violazione ts2322 piantata, chain
    blocca in prebuild prima di astro build, rimozione → build verde
 7. docs D5: `docs/ai/enforcement-over-verification.md` copia verbatim dagli altri repo
@@ -501,7 +505,7 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 ### Verification state at this checkpoint
 - exports opzione A: persistent live HTTP spec RED→GREEN in session; prova del 9
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
-- vitest: full suite GREEN after wiring — 465 passed + 8 skipped; chain spec 10/10 GREEN
+- vitest: full suite GREEN after wiring + persistent negative probe — 466 passed + 8 skipped; chain spec 11/11 GREEN
 - astro check: **GREEN — 0 errors on the real repo** after entity-list-table
   final misc pass (ts7053×2+ts2304×1); all five demo engines are CLEAN. Chain
   wiring is now unlocked and is the next governed step
