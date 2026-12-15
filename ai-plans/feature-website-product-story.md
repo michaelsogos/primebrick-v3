@@ -295,4 +295,8 @@ Verbatim: "via la chrome codice per PG !!!! e mettici dei box sensati, UUID 7, V
 - **polish in-sessione**: rimossa la duplicazione visiva `moreDbs` nel paragrafo PostgreSQL — la frase resta una sola volta come riga evidenziata sotto il testo.
 - **verification**: spec dedicata 56/56 GREEN; lane mirata 130/130 GREEN; inventory rigenerata e 4/4 GREEN; build exit 0; full suite 451 passed / 8 failed solo toolchain-chain parallela / 8 skipped; prova del 9 browser live EN+FR superata.
 - **nota spec-tech**: la spec è stata corretta solo per normalizzare entity HTML (`' → &#39;`) nelle posizioni delle stringhe renderizzate; nessuna assertion end-user indebolita.
-- **debito ledgered non risolto**: `pnpm run check` resta rosso per debito preesistente nei demo scripts; conflitto documentale gradient home vs rule antialiasing ancora da decidere in lane separata.
+- **debito ledgered non risolto**: `pnpm run check` resta rosso per debito preesistente nei demo scripts.
+
+## GRADIENT CONFLICT CLOSEOUT 2026-12-15 — decisione utente definitiva
+
+L'utente ha ratificato (già in RESUME DECISIONS, confermato in chat 2026-12-15 con richiamo al workflow): **la home tiene i titoli gradient** — è identità visiva deliberata, spec-pinnata in `home-production.spec.ts`. Il conflitto con `.devin/rules/gradient-text-antialiasing.md` si risolve NON toccando la home ma **emendando la rule con scope exception esplicita**: la proibizione resta in vigore ovunque (use-cases, demo, ogni altro contesto sotto hero size), la home narrative è eccezione documentata con riferimento alla decisione e alla spec che la pinna. Trade-off antialiasing accettato sulla home per decisione utente — mai risolto silently, ora chiuso in entrambe le direzioni: rule emendata + questo ledger.
