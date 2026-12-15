@@ -2786,3 +2786,15 @@ Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi 
 - batch-10 è il test decisivo per qwen device-loss (browser-reset ora pulito) e per arm-C functiongemma (patch mask vendored).
 - Script chain: `C:/primebrick-bench/marathon-tail2.sh`. Mai doppia chain, mai overlap.
 - **Debiti aperti per la prossima sessione**: (1) decisione granite (archivio vs investigazione mamba-cache); (2) analisi cross-family finale quando 8/9/10 completi; (3) pulizia `C:/primebrick-bench/marathon-tail*.sh` a fine maratona; (4) verifica dimensione profilo bench (~187GB, disk pressure).
+
+### Esito finale rimisure 2026-12-15 sera — maratona 8/9/10 completata, matrice scientificamente chiusa
+
+| batch | esito | spec |
+|---|---|---|
+| 8 | nanbeige41-3b **72/72 validi GREEN**; granite-4h-micro 0/72 — fallimento deterministico mamba-graph dalla prima cella | FAIL solo per zero-tolerance su granite |
+| 9 | llama-32-3b 72/72 validi | **SPEC GREEN** — nessun failure artifact in test-results |
+| 10 | functiongemma-270m **72/72 validi GREEN** — la patch mask vendored ha sbloccato tutte le 24 celle arm-C (empiricamente validata su modello reale); qwen25-15b 3/72 — device-loss WebGPU `mapAsync` riprodotto **anche con browser-reset pulito** → incompatibilità reale stack, non contaminazione | FAIL solo per zero-tolerance su qwen25 |
+
+**Tre modelli upstream-incompatibili, tutti deterministici e riproducibili, nessuno harness**: phi-4-mini (session-create external-data), granite-4h-micro (mamba broadcast in-graph), qwen25-15b (device-loss a metà batteria). Decisioni utente pendenti identiche in struttura: archiviare come phi oppure investigare upstream. Con tutti e tre archiviati la matrice residua è interamente GREEN e l'analisi cross-family può chiudersi.
+
+**Stato operativo**: nessun processo in misura, chain2 completata. Artifact canonici in `C:/primebrick-bench/results/`. Branch tutto pushato. Prossima sessione: decisioni granite+qwen25 → eventuale rimozione righe + invarianti spec → analisi cross-family finale → pulizia `marathon-tail*.sh` e `pbprobe` residui.
