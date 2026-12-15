@@ -35,6 +35,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | website src/i18n/entity-list-table-translations.ts:71-84 | the six missing labels already exist as approved copy in the parallel six-locale table translation file | those values are the copy source for the exports translation file |
 | website src/pages/[lang]/demo/exports.astro:245-252,282-288,412 | the template binds the missing keys in card toolbar, deleted-row badges/headers, and pagination | these are the end-user holes the RED spec pins before implementation |
 | website specs/content-inventory.spec.ts:74-83 + specs/nav-reorganization.spec.ts:8-21 | canonical persistent specs already verify live rendered HTTP output through the dev server | the exports spec follows that live end-user pattern instead of a source-only rumor |
+| website .devin/rules/workflow.md:53-67 | every governed task runs under an open plan; deviations stop; ledger updated before turn end | this turn executes under this plan only; entity-list-table remediation and ledger rows stay inside the ratified rows |
+| website .devin/rules/dev-server.md:17-41 | check port 4321, identify the owning PID, never kill without explicit user instruction, never start a second instance | the corrupted user dev-server was restarted only after explicit user authorization in-session |
+| website .devin/rules/chunked-editing.md:24-29,90-98 | prefer small edits over full-file writes, especially in large files | entity-list-table-scroll.ts is ~157KB, so remediation proceeds with targeted in-place edits/codemod-style exact replacements, never whole-file rewrites |
+| website .devin/rules/temp-files.md:20-39 | temporary scripts/logs live only under workspace temp and are cleaned immediately | astro-check parsing uses workspace temp logs removed in the same command; no temp pollution inside the repo |
+| website docs/gitflow.md:148-162 | commit every modification turn, push immediately, mandatory model trailer | each engine pass ends as its own pushed commit after ledger update and verification |
+| website specs/e2e/demo-scroll-behavior.e2e.ts:1-23 | the persistent end-user spec pins visitor-visible scroll behavior across all four demo pages | for behavior-neutral type remediation this is the definitive end-user invariant; the RED state is the measured typecheck census per class |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -82,6 +88,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 15:00 | versions-scroll pass A null family ×32 | ✅ eliminated — two verified roots: hoisted function declarations cannot see top-level guard narrowing (track/canvas/mockA/mockB/activeMock); exEl conditional guard admits null ONLY for field-diff-in-panel whose ex element genuinely absent in markup AND whose branch always returns before any exEl use — every post-guard exEl use truthfully non-null. NOT blind: `ex-field-diff` absence verified in astro, field-diff branch return-exhaustiveness verified by full read | pin 4/4 GREEN; total 370→338, versions 33→1; commit `d3b7c9a` pushed | pass B |
 | 2026-12-15 15:05 | versions-scroll pass B ts2322 ×1 — ENGINE CLEAN | ✅ String wrap conclusion claim; **versions-scroll.ts 33→0**; total 338→337 | commit `c421bff` pushed | visual verification |
 | 2026-12-15 15:06 | prova del 9 VISUAL versions engine | ✅ browser 1440×900: Version History phase intact — mockB form cross-fade active, sheet sliding from right edge, both annotations with horizontal connectors, field-diff annotation (null-exEl-by-design path) correctly centered on diff row, zero console errors | playwright MCP screenshot inspected in session | shell engine next |
+| 2026-12-15 17:05 | session resume realignment | ✅ website HEAD `cbc5baf` clean; `npx vitest run` exactly 8 chain RED by design + 457 passed + 8 skipped; fresh astro census exactly 269, all in entity-list-table, codes 2322×160, 2339×33, 2345×31, 7006×24, 18047×16, 2531×2, 7053×2, 2304×1 | terminal evidence this session | dev-server anomaly isolated |
+| 2026-12-15 17:07 | dev-server anomaly / recovery | ⚠️ pre-existing user dev server PID 31068 served HTTP 500 Vite optimize-deps error on every SSR page; user explicitly authorized restart; fresh dev server on :4321 healthy, HTTP 200 on root plus four demo pages, behavioral pin baseline 4/4 GREEN before edits | playwright/HTTP evidence in session | ts2322 pass |
+| 2026-12-15 17:12 | entity-list-table pass A ts2322 ×160 | ✅ implemented as behavior-neutral `String()` wraps only on checker-reported lines — 159 `style.opacity` + 1 `textContent`; first opacity-only attempt aborted before write after discovering the textContent case, then full class map verified | diff exactly 160 insertions + 160 deletions; `git diff --check` clean | post-pass measure |
+| 2026-12-15 17:16 | post-pass verification ts2322 | ✅ astro check 269→109 and ts2322 160→0; behavioral pin 4/4 GREEN; browser 1440×900 entity-list-table top state and mid-scroll column-selector state render correctly, zero console errors | pin output plus playwright MCP screenshots inspected in session; website commit `f6ff3be` pushed | pass B ts2339 |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -293,9 +303,10 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   `specs/fixtures/demo-scroll-baseline.json` esistono e sono la guardia invariante
   di OGNI pass sui motori — mai toccare un motore senza farla girare prima e dopo
 - demo-engines: openapi-proof / exports-scroll / versions-scroll / shell-scroll
-  TUTTI CLEAN (0). UNICO residuo: entity-list-table-scroll.ts 269 errori
-  {2322×160, 2339×33, 2345×31, 7006×24, 18047×16, ...} — è l'ultimo motore,
-  ~157KB, valutare census fresco prima di iniziare
+  TUTTI CLEAN (0). UNICO residuo: entity-list-table-scroll.ts 109 errori
+  {2339×33, 2345×31, 7006×24, 18047×16, 2531×2, 7053×2, 2304×1} —
+  ts2322 ×160 eliminata nel pass A (website `f6ff3be`); è sempre l'ultimo motore,
+  ~157KB, valutare census fresco prima di ogni pass
 - metodo acquisito per entity-list-table: vedi "METHOD NOTES" in Part H item 2 —
   file LF, count-verify scripts, pin subito dopo ogni pass, re-run isolato se il
   pin fallisce subito dopo un edit (finestra HMR Vite)
@@ -304,10 +315,11 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 - lavoro svolto oggi sulla chain: versions-scroll CLEAN (33->0) + shell-scroll CLEAN
   (68->0) con pin 4/4 GREEN a ogni pass e verifica visuale browser per entrambi;
   commit per-classe: versions d3b7c9a+c421bff, shell fd16122+f4c619e
-- entity-list-table-scroll.ts e l UNICO file rosso rimasto: 269 errori,
-  breakdown esatto {"2322":160,"2339":33,"2345":31,"7006":24,"18047":16,
-  "2304":1,"2531":2,"7053":2} — census-baseline.json nel repo root ha il
-  per-file completo di tutti e 4 i motori (baseline 402 pre-bonifica)
+- entity-list-table-scroll.ts e l UNICO file rosso rimasto: 109 errori dopo il
+  pass A, breakdown esatto {"2339":33,"2345":31,"7006":24,"18047":16,
+  "2531":2,"7053":2,"2304":1}; ts2322 ×160 eliminata e committata come
+  website `f6ff3be` — census-baseline.json nel repo root conserva il baseline
+  storico 402 pre-bonifica, non lo stato corrente
 - strategia per-classe gia rodada su 3 motori: (1) ts2322 number->string style
   = String() wrap byte-identico MECHANICAL-SAFE; (2) ts18047 null su DOM
   self-built o static-markup = assertion dopo verifica PER-SITO nel markup
@@ -315,18 +327,19 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   genuino; (4) ts2339 .style su Element = HTMLElement cast / querySelector
   generics; (5) ts7006 implicit-any params = typing onesto della shape
 - disciplina: un pass per classe, pin spec + astro check misura dopo OGNI pass,
-  commit per classe, verifica visuale browser a motore finito. 160 occorrenze
-  ts2322 dominano: quel pass da solo varra ~60% del motore — ma occhio: file
-  157KB, leggere i contesti a blocchi non tutto insieme
+  commit per classe, verifica visuale browser a motore finito. Il pass dominante
+  ts2322 ×160 (~60% del motore) e GIA chiuso; prossime classi in ordine prudente:
+  ts2339 ×33, poi ts2345 ×31 con verifica SVG per-sito, poi null/implicit-any/misc.
+  Occhio: file 157KB, leggere i contesti a blocchi non tutto insieme
 - dopo motore pulito: wiring chain (Part C shape) → 8 RED chain-spec flippano
   verdi → prova del 9 negativa → docs D5 (proporre testo prima) → dashboard
   Cloudflare con utente → SOLO POI dev-c wave epica entity->FE
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= cbc5baf
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= f6ff3be
 2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
    (le extraction specs richiedono il dev server utente su :4321 — se non gira,
    fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
-3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato **269** =
+3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato **109** =
    SOLO entity-list-table-scroll.ts. Il wiring della chain NON è ancora avvenuto
    apposta.
 
@@ -454,9 +467,11 @@ codemod-style passes per class + visual verification of the 4 animation pages af
    PROGRESS 2026-12-15/16: openapi-proof CLEAN (0), exports-scroll CLEAN (30→0),
    versions-scroll CLEAN (33→0), shell-scroll CLEAN (68→0). All per-class passes
    committed separately, pin GREEN throughout, visual browser verification per
-   engine passed. LAST remaining engine: entity-list-table-scroll 269 {2322×160,
-   2339×33,2345×31,7006×24,18047×16,...}. Same method: pass per class, check run
-   after each, commit per class, visual verification at the end.
+   engine passed. LAST remaining engine: entity-list-table-scroll now 109
+   {2339×33, 2345×31, 7006×24, 18047×16, 2531×2, 7053×2, 2304×1} after pass A
+   ts2322 ×160 (website commit `f6ff3be`, pin 4/4 GREEN, astro 269→109).
+   Same method: pass per class, check run after each, commit per class, visual
+   verification at the end.
    METHOD NOTES learned on shell+versions: (a) plan-file and engine files use LF —
    multiline match scripts must use \n not \r\n; count-verify and write only on
    full match; (b) pin spec can catch Vite mid-HMR reload right after an edit —
@@ -479,9 +494,9 @@ codemod-style passes per class + visual verification of the 4 animation pages af
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
 - vitest: exports spec green; content-inventory spec green 4/4 after regeneration;
   chain spec 8/10 RED by design remains the only intentional red pocket
-- astro check: still RED by design — exact residual **269** = entity-list-table
-  ALONE (openapi-proof, exports-scroll, versions-scroll, shell-scroll all CLEAN);
-  chain wiring only after GREEN
+- astro check: still RED by design — exact residual **109** = entity-list-table
+  ALONE after pass A ts2322 ×160 (openapi-proof, exports-scroll, versions-scroll,
+  shell-scroll all CLEAN); chain wiring only after GREEN
 - demo-scroll behavioral pin: `specs/e2e/demo-scroll-behavior.e2e.ts` 4/4 GREEN —
   visitor-visible invariant held byte-identical through every pass of the three
   engines closed so far (exports, versions, shell)
