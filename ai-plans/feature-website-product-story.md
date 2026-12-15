@@ -113,11 +113,18 @@ Ordine proposto: A+B insieme (piccoli, pronti) → C → D secondo maturity deci
 |---|---|---|---|
 | T0 | TIC census + reconciliation piani sorgente | ✅ done 2026-12-16 | 9 piani aggiornati, questo piano creato |
 | T1 | Item A(reduced)+B | ✅ DONE 2026-12-16 — website 9ddfd94 | RED x2 genuino, GREEN 11/11, prova del 9 x6 live: 800-57/CISA/phishing-resistant/Optimal presenti in ogni lingua. Nota ledgered: toolchain-chain.spec 8 red = lane parallela 4e8afb7 RED-first in corso, non scope T1 |
-| T2 | Item C KMS (se ratificato) | ⏳ gated | — |
-| T3 | Item D S3 (se ratificato) | ⏳ gated | — |
+| T2 | Item C KMS sezione dedicata | ✅ DONE 2026-12-16 — website 2242766 | 6 card x6, blue/indigo, scale-to-zero+ceremony+custody+zero-hardcoded, spec-pinned |
+| T3 | Item D S3 sezione dedicata | ✅ DONE 2026-12-16 — website 2242766 | 6 card x6, teal/cyan, capabilities oneste alla sostanza provata S4.1/S4.2, spec-pinned |
 | T4 | Item E licensing | 🚫 hard-gated altrove | — |
 
 ## T1 CLOSEOUT 2026-12-16 — decisioni pendenti riproposte
 - ISO 20275: ESCLUSO per ora (utente) — riapribile quando CRM legal-forms matura
-- C KMS maturity: ANCORA DA DECIDERE — riproposta in chat al completamento T1
-- D S3 maturity: ANCORA DA DECIDERE — idem
+- C KMS maturity: RATIFICATO 2026-12-16 — "KMS e S3 meritano sezione dedicata in home, sono prodotto" — SEZIONE DEDICATA, non card dentro altre sezioni
+- D S3 maturity: RATIFICATO 2026-12-16 — idem, sezione dedicata
+- FORMA: due sezioni home nuove, anatomia vicinato (badge+gradient title+intro+card grid come gdpr/fle)
+- HONESTY GATE binding: claims = verita verificata dai piani (KMS: custody+scale-to-zero design ratificato, mesh RAM, cerimonia; S3: S4.1/S4.2 provati live — CRUD browser-verified, scan, notification rules, SeaweedFS cluster, mai blob in PG)
+
+## T2/T3 CLOSEOUT 2026-12-16
+- KMS+S3 sezioni dedicate live x6 dopo FLE — arco promise->mechanism->custody->bytes completo
+- incident ledgered: la spec parity ha pescato la MIA copy de ('governt') prima del GREEN — enforcement funziona
+- residui piano: ISO 20275 (escluso per ora), licensing (hard-gated), wave-2 dev-c (lane separata)
