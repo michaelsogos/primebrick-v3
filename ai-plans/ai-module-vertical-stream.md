@@ -710,3 +710,22 @@ Ordine di esecuzione reale: core → dal → ui vendored → us ai (pezzo fe-dis
 - Sweep breaking changes residui: typecheck fe-v3 completo, census consumers, filter panels, ogni consumer che tratta options_source come union string-only.
 - Consolidamento useAiModels-come-sugar sulla cache engine: follow-up ledgered.
 - Prova del 9 browser manuale (step 5 formale) — la spec e2e È già prova browser-reale contro stack reale; la prova visuale utente resta delegata come da tradizione.
+
+### Pezzo 4 (fe host dispatcher) — TIC di implementazione, design questions emerse (2026-12-15 notte)
+
+Ricognizione sul wiring FormFieldDispatcher per la shape entity-backed:
+
+**Fatto empirico chiave**: il modulo AI non espone NESSUNA route entity-list standard (nav-declaration.ts — solo console + docs-index custom remote). Il meta cerebellum dichiara la shape entity-backed, ma l'unica superficie è la sheet custom. **Non esiste oggi alcun consumer standard-form della shape** — il wiring dispatcher sarebbe codice mai esercitato end-to-end.
+
+**Complessità emersa nella ricognizione** (receipts FormFieldDispatcher.svelte:685-760):
+1. Il dispatcher possiede GIÀ le semantiche cascade per i ref: reset-on-pivot-change effect, depOff disabled gate — identiche di spirito a quelle dell'engine. Usare useVocabField intero nel dispatcher creerebbe DOPPIA ownership del reset con ordine di effect non deterministico (l'auto-select dell'engine potrebbe essere vanificato dal reset del dispatcher o viceversa — race semantico).
+2. Il value ownership: nei form standard il valore arriva dal record (edit prepopolato) ed è owned dal parent via bind — l'engine possiede il suo value interno. Serve una riprogettazione dell'ownership o un sync bidirezionale (loop-prone).
+3. Auto-select-single: la ratifica arch-wide era nel contesto client-vocab. Estenderla ai ref server-paged (legal_form cascade esistente) è un breaking comportamentale su form di produzione — mai ratificato esplicitamente.
+4. Il pezzo pulito estratto: la derivazione distinct+scoped è una pure function candidata condivisa engine↔dispatcher.
+
+**Sweep breaking changes residui — stato**: fe-v3 svelte-check 0 errori (le equality string-literal dei consumer census/audit/iana/roles non matchano la shape oggetto → comportamento invariato, nessun consumer rotto). Ma emerge il rischio silent-degradation: una colonna entity-backed in un form standard oggi cadrebbe nel text input di default SENZA errore — violazione della closed-posture del dispatcher.
+
+**Opzioni per il pezzo 4 — user decide**:
+- **A. Wiring completo ora**: riprogettazione ownership valore + risoluzione doppio-reset + auto-select scoped al ramo entity-backed. Verifica solo typecheck/test — NESSUNA prova end-user possibile oggi (violazione dello spirito prova-del-9).
+- **B. Fail-closed ora, wiring al primo consumer**: il dispatcher riconosce la shape e THROWS in form surface (closed-posture anti silent-degradation); il wiring completo arriva col primo consumer reale che lo rende verificabile end-to-end. Coerente con enforcement-over-verification: oggi non degrada silenziosamente, domani si implementa con la sua RED spec.
+- **C. Wiring completo + uniformità auto-select anche ai ref**: breaking comportamentale dei cascade esistenti (legal_form) — mai ratificato.
