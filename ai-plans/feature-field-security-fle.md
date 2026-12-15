@@ -2969,3 +2969,8 @@ Contratto vincolante: **Piece 9 forma finale 5 punti** (ratificata 2026-12-15, N
 **CONSEGUENZA — D1/D2/D3 EVAPORATE come invention**: non esiste plaintext personal data strutturato nel modello → non serve overwrite machinery → la correttezza dell'oblio viene INTERAMENTE dalla selezione corretta delle colonne secured. La domanda residua vera per colonna è solo: (a) è dato personale? (rilevanza catena + correttezza oblio) (b) serve queryabilità? (tier encrypted opaque vs encrypted+hot — il costo vero è RAM footprint + friction permessi, MAI performance query).
 
 **CANON BINDING oblio riletto**: "anonymize MUST DELETE the subject's hot rows immediately — volatile-RAM-on-restart is the physical fallback, never the mechanism" (canon:331-333). La deletion delle hot rows è parte del contratto, non opzione.
+
+### M7 — chiarimenti terminologici 2026-12-16 (user confusion resolve)
+
+- **"encrypted opaco" NON è un tier nuovo**: il tier model canon è DUE soli (`canon:323-330`): `encrypted` = ciphertext solo in ext, mai queryable, display via app-decrypt — il canon lo chiama "opaque"; `encrypted+hot` = ciphertext ext + mirror plaintext RAM con indici reali — queryable. "Opaco" era glossa agente del testo canon, mai terminologia nuova. Ne parlare solo coi nomi canon.
+- **Consensi: utente conferma dottrina "i consensi devono rimanere"** — la matrice riproposta deve riflettere: consensi entity fuori dalla catena E senza modifiche (ip/user_agent securing era igiene opzionale agente-invented — ritirata salvo richiesta esplicita).
