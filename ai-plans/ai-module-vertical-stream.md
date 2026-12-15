@@ -558,3 +558,84 @@ User decision: **via client** per il cascade cerebellum. Ratificata in chat dopo
   2. **Auto-select-single**: la sheet auto-seleziona il dtype quando resta una sola variante; il cascade canonico non auto-seleziona mai. Restare sheet-specifico o diventare semantica governed?
   3. **Spec-first in una lane di refactor**: il cascade oggi è comportamentalmente corretto post-lane-7 (bespoke ma corretto). La spec end-user della lane pinnerà il comportamento cascade come contratto permanente — RED possibile solo se la lane include un delta comportamentale (es. decisione auto-select). Altrimenti la spec nasce GREEN sul bespoke e deve RESTARE green sul refactor — forma spec-first da concordare per lane di pura migrazione architetturale.
 - Nota arch onesta: la lane è una migrazione architetturale, non un bugfix — il delta end-user visibile è nullo per costruzione; la prova del 9 è il cascade end-user identico con implementazione arch-shaped (la spec diventa il contratto permanente che lo garantisce).
+
+---
+
+## TIC-WITH-USER — il COME concreto dell'opzione (a): contratto core evolution full auto-wired (2026-12-15 notte)
+
+User directive binding: *"il dev dichiara nei meta e nella class E TUTTO DEVE FUNZIONARE AUTO WIRED"* — niente mezze misure. Opzione (a) NON ancora approvata: questa sezione è il disegno concreto sottoposto a ratifica. Auto-select: user asserisce che è già comportamento ComboSelect — **VERIFICATO FALSO** (evidenza sotto), la sub-decisione resta aperta.
+
+### 0. Verifica auto-select — smentita empirica (onestà TIC)
+
+- Grep `length === 1` in `combo-select.svelte`: unico hit line 966 = plural-form del testo badge summary multi-mode ("N selected"), NON selezione. Grep autoSelect/auto-select in tutta ui lib: zero hit. Nessun auto-commit su singola opzione in nessun path del componente.
+- Hit `use-ai-assistant.svelte.ts:596-603`: auto-select del TUNING per il modello attivo — logica di dominio nel composable AI, non comportamento ComboSelect.
+- Il comportamento che l'utente ricorda è probabilmente il dtype auto-select della sheet (`CerebellumSheet.svelte:79-83` — manuale) o l'auto-select tuning dell'assistente (dominio). **ComboSelect non auto-seleziona mai, oggi.** La sub-decisione resta: semantica governed nuova / sheet-specifico / drop.
+
+### 1. La separazione concettuale che sblocca il disegno
+
+Il contratto oggi CONFONDE due aspetti ortogonali in `depends_on.filter_field`:
+1. **L'edge semantico** (COSA): la colonna dipende dal pivot; le opzioni si scopano dove `filter_field` = valore pivot — verità pura, identica in entrambe le vie.
+2. **La strategia di risoluzione** (COME): `/list` server-paged filtrato server-side — implied dal type:ref-only.
+
+L'evoluzione = separare i due aspetti. `filter_field` mantiene UN significato uniforme in entrambe le forme — *"la colonna NELL'ENTITÀ SORGENTE che il valore pivot vincola"* — e cambia solo DOVE il filtro esegue (server per ref grandi, client per dizionari). La strategia diventa proprietà della SORGENTE vocabolario, non dell'edge.
+
+### 2. La forma di dichiarazione proposta (il dev experience completo)
+
+**Core contract — widening di `options_source`** (è letteralmente "da dove vengono le opzioni" — il posto giusto, non una facet nuova):
+
+```typescript
+// core entity-meta.ts — la closed union si estende con una shape entity-backed:
+options_source?:
+  | "census.emits" | "census.callables" | "audit.actors" | "system.roles" | "iana.tzones"  // esistenti
+  | { entity: string;            // sorgente: entità servita (es. "ai_model")
+      value_field: string;       // colonna i cui valori DISTINCT sono le opzioni
+      label_field?: string }     // label opzionale (default: il valore stesso — self-describing)
+```
+
+**Enforcement widening** (dal `column-constraints.ts:522`): `depends_on.filter_field` diventa legale su `type:"ref"` (forma server, esistente) **OPPURE** su colonne con `options_source` entity-backed (forma client, nuova). Tutto il resto dell'enforcement invariato (pivot fisico, no hidden pivot, ecc.). Distinct-semantics intrinseca: le opzioni sono i valori distinti di `value_field` — non un flag, è il significato della shape (un vocabolario di valori duplicati è una non-informazione).
+
+**La dichiarazione cerebellum completa — QUESTO è tutto ciò che il dev scrive:**
+
+```typescript
+// ai_cerebellum meta (list-config.ts) — due colonne, zero wiring:
+{ key: "model_id", type: "text", order: 1,
+  options_source: { entity: "ai_model", value_field: "model_id" } },
+{ key: "dtype", type: "text", order: 1.5,
+  options_source: { entity: "ai_model", value_field: "dtype" },
+  depends_on: { field: "model_id", filter_field: "model_id" } },
+```
+
+Nella **entity class** non serve nulla di nuovo: le colonne fisiche esistono già (lane 7) — `withColumnConstraints` verifica coerenza meta↔class a construction (pivot fisico, colonne esistenti). La "class" del requisito utente è già soddisfatta: la verità fisica viene dai decoratori, quella semantica dal meta, enforcement le tiene allineate — è la divisione esistente della piattaforma, non una novità.
+
+### 3. Come funziona AUTO-WIRED — i tre consumatori
+
+**(A) Form standard (host)**: `FormFieldDispatcher` legge la shape entity-backed esattamente come oggi legge `census.emits` — costruisce le opzioni via engine vocabolario, applica disabled/reset da depends_on. Il dev scrive ZERO righe di wiring. (Stesso pattern già esistente per iana.tzones — `entity-metadata.mdx:382-384`.)
+
+**(B) Custom sheet remote**: composable vendored in `@primebrick/ui` — nome di lavoro `useEntityVocab` — che:
+1. fetcha il meta dell'entità (machinery meta-fetch da portare in vendored — pezzo generico, prerequisito);
+2. legge la dichiarazione della colonna dal meta — la sheet dice solo `useEntityVocab({ entity: "ai_cerebellum", column: "dtype" })`;
+3. fetcha le righe sorgente UNA VOLTA complete (ETag-cached — stesso layer di caching di useAiModels, potenzialmente LA STESSA cache generalizzata), deriva distinct/scoped client-side;
+4. applica le semantiche depends_on portate pure (disabled-until-pivot, reset-on-pivot-change — `depends-on.ts` resolvers, unico coupling createLogger da astrarre).
+
+La sheet fa bind del valore e riceve options/disabled/reset — circa 5 righe di wiring dichiarativo contro le ~20 di logica bespoke attuale. Layout libero, logica governed.
+
+**(C) Cache condivisa — la risposta alla duplicazione**: il cuore dell'engine è una cache client-side per-entità in vendored ui (keyed by entity+deletion-mode, ETag-backed, invalidate-on-write). NON un secondo data layer: è IL layer generico di cui `useAiModels` diventa specializzazione domain-sugar (o viene assorbito). La tabella dietro la sheet e i picker leggono la STESSA cache — zero duplicazione, single source client-side.
+
+### 4. Server side: zero cambiamenti
+
+`/list` esiste già per ogni entità servita. La risoluzione è client-derived per costruzione. Write-validation server della coppia pivot/dipendente: NON in scope lane — follow-up ledgered opzionale (l'integrità row-level è già garantita dai constraint unique).
+
+### 5. I pezzi della lane (scope implementativo, per quando ratifica)
+
+1. **core**: widening `options_source` union + doc contract (`entity-meta.ts`) — construction enforcement aggiornato in dal `column-constraints.ts` (legality filter_field su entity-backed).
+2. **ui vendored**: (i) port meta-fetch client + cache; (ii) engine `useEntityVocab` — fetch-once-complete, distinct derivation, scope filtering client-side, depends_on semantics (port resolvers puri + astrazione logger); (iii) nessuna modifica a ComboSelect (neutro, §TIC-1).
+3. **fe host**: `FormFieldDispatcher` wiring della shape per i form standard.
+4. **us ai**: dichiarazione meta cerebellum (2 colonne) + rewrite wiring sheet — bespoke cascade muore.
+5. **spec end-user** + prova del 9 (forma spec-first per refactor lane già accettata: punto 3 user ok).
+
+### 6. Sub-scelte dentro il disegno (poche, precise — user decide)
+
+1. **Placement shape**: dentro `options_source` (raccomandato — è il posto semantico giusto) vs facet top-level nuova?
+2. **Label default**: valore stesso self-describing (raccomandato per natural-key — `q4f16` è la label onesta) vs display_field della riga sorgente quando esiste? (model_id: il name human-readable è più carino ma il value è già leggibile — `label_field` opt-in copre chi vuole).
+3. **Auto-select-single**: NON esiste in ComboSelect (verificato, §0). Lo introduciamo come semantica governed dell'engine vocabolario (arch-wide) / resta sheet-specifico / drop?
+4. **Nome engine/composable**: `useEntityVocab` è working-name — ratifica naming a implementazione.
