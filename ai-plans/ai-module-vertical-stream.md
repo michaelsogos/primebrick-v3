@@ -639,3 +639,16 @@ La sheet fa bind del valore e riceve options/disabled/reset — circa 5 righe di
 2. **Label default**: valore stesso self-describing (raccomandato per natural-key — `q4f16` è la label onesta) vs display_field della riga sorgente quando esiste? (model_id: il name human-readable è più carino ma il value è già leggibile — `label_field` opt-in copre chi vuole).
 3. **Auto-select-single**: NON esiste in ComboSelect (verificato, §0). Lo introduciamo come semantica governed dell'engine vocabolario (arch-wide) / resta sheet-specifico / drop?
 4. **Nome engine/composable**: `useEntityVocab` è working-name — ratifica naming a implementazione.
+
+---
+
+## RATIFICHE UTENTE BINDING — lane cascade client auto-wired (2026-12-15 notte)
+
+1. **Placement**: dentro options_source — APPROVATO.
+2. **Label default**: valore self-describing, label_field opt-in — APPROVATO.
+3. **Auto-select-single**: SEMANTICA GOVERNED ARCH-WIDE — la piattaforma auto-seleziona quando lo scoping lascia esattamente una opzione. Non sheet-specifico.
+4. **Naming**: delegato a implementazione.
+5. **Breaking changes**: AMMESSI esplicitamente — ma TUTTI fixati prima di dichiarare FINITO (nessun consumer rotto lasciato indietro).
+6. Spec-first refactor form (punto 3 turno precedente): ok ratificato.
+
+Lane status: PREPARAZIONE — spec end-user prima di qualsiasi implementazione.
