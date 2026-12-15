@@ -2773,3 +2773,16 @@ Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi 
 8. User `procedi` 2026-12-15 → maratona riparte da batch-8 (rimisura completa) poi batch-10 (resume). Phi resta bloccato in attesa di decisione esplicita A/B/C; batch-9 llama già 72/72 validi preservati.
 
 9. **User decision `ok salta phi` (2026-12-15)** → opzione B ratificata: phi-4-mini archiviato senza evidenza misurata, riga rimossa da `matrix.mjs`. Batch-9 diventa llama-only (72 celle, già tutte valide — la spec scorre in resume-verify). L'esclusione va dichiarata nell'analisi cross-family finale: nessuna evidenza di qualità phi, solo evidenza di incompatibilità upstream ORT/protobuf con transformers 4.3.1.
+
+### Rimisura batch-8 con infra pulita (2026-12-15, definitiva)
+
+- **nanbeige41-3b: FULL GREEN — 72/72 celle valide**, Q1 3/3 su tutti gli arm compreso C (constraint). Prima evidenza batch-8 mai ottenuta: il fallimento originale era pura infra (porta random + watchdog + browser reset), come ipotizzato.
+- **granite-4h-micro: fallimento deterministico upstream dalla primissima cella** — `OrtRun If node /model/layers.0/mamba/If → Mul masked_input broadcast dim1 {1,12,2048} vs {1,446,1}`. Ibrido mamba: shape mismatch interno al grafo, riproducibile a freddo, non contaminazione né cache-progressiva. NON classificato: resta aperta la questione se è incompatibilità del modello-export o del generation-path harness con stati mamba (DynamicCache). **Decisione utente richiesta** — stessa struttura del caso phi: zero-tolerance measurement_error rende batch-8 non-GREEN finché granite è nella matrice.
+- Defect latente display risolto: error-row ora visibili nella detail table operatore (spec contract), invarianti spec aggiornati a matrice 19-row post-phi (`8dd73fea`).
+
+### Stato maratona al 2026-12-15T16:31Z — handoff operativo
+
+- chain2 attiva: batch-9 (llama-only, resume-verify veloce) → batch-10 (resume qwen25 1/72 + functiongemma 48/72 validi).
+- batch-10 è il test decisivo per qwen device-loss (browser-reset ora pulito) e per arm-C functiongemma (patch mask vendored).
+- Script chain: `C:/primebrick-bench/marathon-tail2.sh`. Mai doppia chain, mai overlap.
+- **Debiti aperti per la prossima sessione**: (1) decisione granite (archivio vs investigazione mamba-cache); (2) analisi cross-family finale quando 8/9/10 completi; (3) pulizia `C:/primebrick-bench/marathon-tail*.sh` a fine maratona; (4) verifica dimensione profilo bench (~187GB, disk pressure).
