@@ -220,6 +220,11 @@ esiste qualcosa di già fatto").
 | primebrick-fe-v3/docs/gitflow.md:6-11,34-56,155-167,181-190 (re-read 2026-12-13) | audit before touching; commit⇒push; agent commits carry model trailer | audits for FE and workspace ran clean apart from pre-existing unrelated dirty files; final commits are scoped and pushed immediately |
 | primebrick-fe-v3/docs/ai/enforcement-over-verification.md:1-27 (re-read 2026-12-13) | enforcement belongs at construction/lint time; tests are second net | v3 static spec gates are fail-fast measurement-integrity construction; bench standards debt is closed instead of bypassed |
 | primebrick-fe-v3/docs/ai/temp-files.md:7-42 + file-operations.md:14-42 (re-read 2026-12-13) | temporary files outside repos and cleaned; verify file state empirically | no scratch probe/spec files are created; analysis uses in-memory commands and persistent artifacts only |
+| primebrick-fe-v3/docs/ai/workflow.md:9-15,17-33,102-150,202-253 (re-read 2026-12-15 infra-resume turn) | fresh doc read; `procedi` unlocks execution; TIC evidence already closed; anomalies STOP; plan ledger mandatory | user `procedi` authorizes the recommended measurement-infrastructure slice after the corrected batch 8/9/10 diagnosis |
+| ai-plans/ai-definitiva-cerebellum.md:2129,2163-2169,2605-2668 (re-read 2026-12-15) | harness freeze says line changes invalidate prior measurements; Part AC requires diagnosis before resume and preserves valid cells | user-facing decision recorded: this slice is strictly measurement-semantics-preserving orchestration/compatibility repair; prompt, dialects, schema, generation and evaluation stay frozen |
+| primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-38,78-105 (re-read 2026-12-15) | headed visible browser; final persistent specs only; declared long-polling phases; evidence waits | `ai-bench-quality.spec.ts` remains the canonical spec; bench runs stay headed on CDP 9334; model download budgets are explicit, never hidden sleeps |
+| primebrick-fe-v3/docs/ai/commit-verification.md:8-33 + docs/gitflow.md:6-56 (re-read 2026-12-15) | plan before commit; typecheck plus runtime proof; commit implies immediate push | closeout requires spec GREEN in-session, artifact/screenshot proof, ledger update, scoped commit+push, unrelated dirty files untouched |
+| primebrick-be-v3/docs/ai/dev-server.md:7-38,98-119 (re-read 2026-12-15) | agent owns dev-server lifecycle; detached dev-stack; inspect logs; stack survives the turn | BE/FE health already 200; BE state-file drift is evidence to preserve/triage, not a silent kill |
 | primebrick-fe-v3/docs/ai/workflow.md:9-15,35-61,102-150,153-176,202-253 (re-read 2026-12-13 operator-table turn) | fresh doc read every turn; docs before TIC/TOC; TIC closes checkable design; final specs only; gitflow audit and plan-table updates mandatory | this user-directed bench-output correction starts with receipts and a strengthened persistent spec before implementation |
 | primebrick-fe-v3/docs/ai/e2e-browser-session.md:12-50,78-92 (re-read 2026-12-13 operator-table turn) | headed browser always; first spec is final; browser sessions reused; evidence waits, declared long-poll only | the all-models table is proven inside the canonical headed quality-battery spec, never in a scratch probe |
 | primebrick-fe-v3/docs/ai/e2e-testid-convention.md:11-58 (re-read 2026-12-13 operator-table turn) | locators are purpose-based, never cosmetic text/classes | cumulative operator rows/machine readout use purpose-named `data-quality-*` attributes already owned by the bench harness |
@@ -2685,3 +2690,63 @@ browser reset → run → 1 retry resume → ledger nel piano → commit+push au
 - be stability: il dev-stack è caduto due volte in 12h per cause lane-parallele — valutare watchdog o healthcheck pre-batch nella chain (miglioria infrastrutturale, non urgente)
 - batch-9/10 error artifact: dopo diagnosi, archiviare gli error-shell in `results/error-archive/` per non inquinare i conteggi futuri
 - la spec gate detail-table per batch multi-famiglia va verificata anche se la causa primaria risulta modello — difetto latente possibile
+
+---
+
+## Part AD — measurement-infrastructure resume slice (2026-12-15, user `procedi`)
+
+### Decisione utente e confine scientifico
+
+User `procedi` dopo la diagnosi corretta autorizza una slice infrastrutturale
+stretta **measurement-semantics-preserving**. Restano frozen: prompt, tool
+catalog, constraint schema, dialect parser, arm semantics, generation config,
+probe, reps, quality evaluation. Le modifiche coprono solo orchestrazione /
+cache delivery / compatibilità meccanica del constraint. Per questo i batch
+1-7 GREEN restano validi: nessuna variabile misurata cambia; la patch arm-C è
+no-op per i tokenizer già misurati e abilita solo il caso functiongemma prima
+impossibile.
+
+### Diagnosi corretta rispetto a Part AC
+
+| batch | verdict empirico | conseguenza |
+|---|---|---|
+| 8 | non solo BE: gli error-shell nascono come `page evaluate failed`; il retry poi fallisce globalSetup per BE down. Il primo log è stato sovrascritto, root primaria non recuperabile. Zero dati validi resta il fatto operativo | rimisura completa dopo stabilizzazione |
+| 9 phi | ipotesi tools-in-system falsificata: modello mai `ready`, `dtype/load_ms=null`; screenshot mostra download in corso. Watchdog reale 6min invece dei 25min dichiarati perché progress iniziale `0` veniva contato come progresso; porta random impedisce reuse Cache API | fix watchdog + porta bench stabile, poi resume |
+| 10 functiongemma | ipotesi prefill falsificata: 48 record N/R validi e `prefill_mode=warm`; arm-C muore per mismatch tokenizer/logits (`vocab_size` modello 262144, special token tokenizer fino a 262145 ⇒ 8193 words richieste vs 8192 fornite dai logits). Anche npm 4.4.0-next.1 ha lo stesso limite | patch vendored processor measurement-compatibile, poi resume |
+| 10 qwen25 | una cella valida poi `[Device] is lost` anche al retry; root ancora aperta | diagnosticare dopo slice infra con retry controllato |
+
+### RED spec eseguita prima dell'implementazione
+
+`BENCH_BATCH=9 npx playwright test src/e2e/ai-bench-quality.spec.ts --reporter=line`
+è fallita in ~4s prima di qualunque modello sul gate:
+
+`bench server uses a stable declared port so Cache API survives retries — Expected "number", Received "undefined"`.
+
+La stessa spec canonica ora codifica anche:
+- `qualityWatchdogBudgetMs(0)=25min` e `(1)=6min`;
+- porta server stabile dichiarata e bind reale;
+- fixture browser constraint con tokenizer 33 token / logits 32 token: nessun
+  errore, token schema-valid `{` permesso, token schema-invalid mascherato.
+
+### Implementazione autorizzata (TOC)
+
+1. `serve.mjs`: `BENCH_SERVER_PORT=49334`, bind fisso (nessun fallback random).
+2. `quality-runner.mjs`: exported `qualityWatchdogBudgetMs(progress)`; progress
+   zero usa il first-load budget, progress positivi il per-cell budget.
+3. vendored `transformers-structured-output-4.3.2.mjs`: maschera constraint
+   tollera token oltre logits width (special token non generabili semplicemente
+   fuori maschera) e applica la maschera al vocabolario effettivo dei logits.
+4. `ai-bench-quality.spec.ts`: reset enforcement del processo browser dedicato
+   prima di ogni batch invocation. Anomalia empirica 2026-12-15: il profilo
+   bench conteneva ancora pagina+worker `v4b10` sulla vecchia porta random;
+   la prima run di validazione è stata fermata prima della misura phi come
+   contaminata e rilanciata dopo kill/reset. Il profilo su disco (cache modelli)
+   sopravvive; pagine/worker/GPU state no.
+
+### Stato esecuzione
+
+- `pnpm check`: GREEN (`svelte-check` 0 errori, stringify clean, wait-budget clean).
+- spec batch-9 avviata sullo stack reale 2026-12-15 12:45 UTC; static gates passati, resume llama riconosciuto 72/72.
+- run pulita 12:53 UTC dopo browser reset enforcement: static gates GREEN, porta 49334 attiva, unica pagina/worker corrente. La prova runtime della slice è quindi positiva fino al confine modello.
+- nuova diagnosi phi empirica dal log operatore: `onnx/model_q4f16.onnx_data` e `_1` raggiungono 100%/cached, poi ONNX Runtime fallisce sessione WebGPU con `Tensor external data path could not be canonicalized: No such file or directory`; fallback dtype q4 riparte. Il modello non è ancora arrivato a `model ready`, quindi il dialect/tools-in-system resta non misurato. File esterni verificati esistenti su HF (`onnx_data` 1,993,777,152 bytes; `_1` 1,419,417,600 bytes) e riferimenti ONNX esatti (`model_q4f16.onnx_data`, `model_q4f16.onnx_data_1`). Classificazione aggiornata: incompatibilità loader/onnxruntime/transformers external-data, non evidenza di incapacità modello.
+- la run resta in osservazione; non scrivere conclusioni scientifiche phi finché non esiste `model ready` o errore terminale classificato.
