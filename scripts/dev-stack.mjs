@@ -90,7 +90,7 @@ const SERVICES = [
         PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
       },
       workdir: '/app',
-      cmd: 'python dev_watch.py -m py_brick_test --watch src',
+      cmd: 'python dev_watch.py -m py_brick_test --watch src:db-meta',
       publish: [3010, 3010],
     } },
 ];

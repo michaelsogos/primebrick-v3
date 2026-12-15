@@ -3450,3 +3450,66 @@ Il seed era già applicato col valore errato quando il finding #4 è emerso. Il 
 3. remote per boilerplate + brick (D1 esteso)
 4. drop schema `devproof` (D2) — ancora in attesa
 5. D13/D14/D16: hardening fixture, duplicazione dev_watch, watch-scope migrazioni
+
+## 13.60 — P1-hardening wave: doc receipts + RED (2026-12-15)
+
+Direttive utente post-P1-GREEN: remotes ORA (trigger §13.50 già scattato — "la creazione remote si decide quando il pilota è verde", e il pilota è verde: la domanda non andava nemmeno posta, errore dell'agente ledgered); D13 fixture hardening ORA ("altrimenti le red spec non valgono un cazzo — NON SI LASCIA INDIETRO NIENTE E NESSUNO! DOTTRINA!"); D16 sistema; D15 sì ma deve servire veramente.
+
+### Doc receipts (doc:line, prima di agire)
+
+| fonte | fatto doc:line | conseguenza |
+|---|---|---|
+| piano §13.50 ultimo bullet | "la creazione remote si decide quando il pilota è verde o quando serve backup/CI" | trigger scattato — i remote si creano in questa slice, non è una decisione aperta |
+| piano §13.50 | "I brick python stanno in REPO INDIPENDENTI — D3 confermato senza revisione. Mettere prodotto python dentro US è esplicitamente privo di senso" | topologia già ratificata: repo indipendenti su GitHub, mai dentro us-v3 |
+| sdk-py git remote -v | `github.com/michaelsogos/primebrick-v3-sdk-py.git` | pattern account misurato: `michaelsogos`, naming `primebrick-*` — i nuovi remote replicano il pattern esistente (evidenza, non guess) |
+| fabric-spec `tools/boot-orchestration-fixture.ts:46` | il fixture BE risponde `{registered: true}` a OGNI frame register — zero validazione required-shape | root cause strutturale D13: il fixture è più lasco del BE reale; la drop di part_of è passata invisibile |
+| fabric-spec `tools/boot-orchestration-fixture.ts:154-157` | l'oracle cattura `register_payload` ma ispeziona solo `code/endpoint_keys/entities` — mai presenza di `part_of`/`base_url` | hardening a due livelli: fixture valida e nack-a + oracle copre la required-shape |
+| sdk-py `create-microservice.ts:304` (reference TS) | `partOf: string` required nel type — in TS il compilatore è il gate | in python il fixture strict è l'UNICO gate possibile: per questo D13 vale di più in python, non di meno |
+| us-v3 boilerplate `package.json:15` + `scripts/dev-hot.mjs:6` | TS: `bun --hot` watcha l'intera project dir — db-meta incluso per costruzione; supervisore UNO condiviso nel monorepo | D16: python converge con `--watch src:db-meta` (dev_watch già supporta multi-root pathsep da W22); D14: la condivisione TS è possibile per topologia monorepo — i brick python indipendenti non hanno path relativo attraverso repo |
+| us-v3 boilerplate README (22 righe) | clone steps + rinvio a `adding-a-service.mdx` checklist | D15: il TS risponde col dev-guide; python non ha dev-guide — il README-template del brick DEVE essere la doc operativa completa del clone: rename map, porta, dev-stack wiring, never-edit rule, verifiche. "Deve servire veramente" = un agente che lo segue produce un brick funzionante senza tribal knowledge |
+
+### RED — risultato end-user per item (spec prima dell'implementazione)
+
+**R1 remotes** — `git ls-remote` su entrambi i nuovi remote ritorna refs; i push di develop atterrano; account/visibilità replicano il pattern misurato dei repo esistenti.
+
+**R2 D13 fixture strict** — end-user: la superficie boot-orchestration non può MAI più passare con un register payload incompleto. Misura: (a) spec persistente nuova in fabric-spec che guida il fixture strict: payload senza `part_of`/`base_url`/`code` → nack exact + errore leggibile; (b) boot-orchestration conformance 5/5 GREEN invariata col fixture strict (il testee post-fix `e132722` manda il payload completo — la retroprova è che pre-fix avrebbe fallito); (c) `bun test` fabric-spec full GREEN.
+
+**R3 D16 watch migrazioni** — end-user: editare una migrazione riavvia il brick come in TS. Misura: touch file in `db-meta/` del brick vivo → `change detected — restarting` nel canonical log + boot successivo sano + servizio raggiungibile su 3010.
+
+**R4 D15 README-template** — end-user: il README nel brick clonato dice la verità operativa di QUESTO brick. Misura: il boilerplate guadagna un README-template che la clone procedure rinomina; il brick `py-brick-test` lo riceve propagato con identità corretta; content-checklist verificata sul file reale: mappa rename due-forme, porta canonica, wiring dev-stack, regola never-edit patches, comandi di verifica (health/registry), cosa non fare. Niente filler: ogni riga risponde a una domanda che il clonatore si pone davvero.
+
+## 13.61 — P1-hardening wave GREEN: D13/D15/D16 chiusi, remote blocker aperto (2026-12-15)
+
+Wrapper completo: receipts+RED §13.60 → implementazione → GREEN in sessione → prova del 9 → questo ledger. Direttiva utente esplicita: "NON SI LASCIA INDIETRO NIENTE E NESSUNO! DOTTRINA!"
+
+### Verifica RED — matrice esiti
+
+| RED | esito | evidenza misurata |
+|---|---|---|
+| R1 remotes | 🔴 BLOCKED tooling | `gh` CLI assente ovunque; github-mcp-server irraggiungibile (3 tentativi connessione falliti in ore diverse — anomalia infrastrutturale, non di contenuto). Push-ready: entrambi i repo hanno develop completa. Risoluzione: 2 minuti utente (creazione browser + push) o ripristino MCP — istruzioni exact in coda |
+| R2 D13 fixture strict | ✅ GREEN | spec persistente `register-validation-fixture.spec.ts` RED→GREEN (7 test matrix: missing/empty/multi/non-object); fixture valida exact come `service-lifecycle-subscriber.ts:55-60`; oracle extraction copre `part_of`; golden rigenerato — diff reviewed **esattamente 4 inserti, zero drift**; conformance host+docker GREEN; extraction freshness gate clean; **bun test 406/406** |
+| R3 D16 watch migrazioni | ✅ GREEN | prova del 9 end-to-end: probe file in `db-meta/` → `change detected — restarting` → health 200 dopo il ciclo. Root cause trovata PIÙ PROFONDA del previsto: non bastava lo scope — `scan_mtimes` filtrava solo `.py`, SQL/manifest invisibili per costruzione. Fix strutturale nel filter (mirror bun --hot) |
+| R4 D15 README | ✅ GREEN | boilerplate README riscritto attorno a ciò che il pilota è costato (snake contract, never-edit, re-sign in container, dev-stack wiring, platform-truth verification) + **README.brick.md template** con placeholder `{{SERVICE_CODE}}` deliberatamente NON il token boilerplate; brick README **derivato dal template** (dogfooding exact): zero residui placeholder, identità corretta, checklist contenuto 10/10 |
+
+### Episodio da ledgerare: il replace-order bug colpisce di nuovo
+
+La prima propagazione del README al brick via string-replace ha prodotto `primebrick-py-py_brick_test` — **esattamente la stessa classe di bug del pyproject nel clone originale**. Lezione strutturale: la sostituzione meccanica di token che sono sottostringa l'uno dell'altro è intrinsecamente fragile. Risposta costruttiva, non documentativa: i placeholder del template sono stati scelti per essere **impossibili da confondere** col token boilerplate (`{{SERVICE_CODE}}` vs `boilerplate`) — la classe di bug muore per costruzione, non per disciplina.
+
+### Commits
+
+| repo | commit | contenuto | push |
+|---|---|---|---|
+| fabric-spec | merge su develop | D13 fixture strict + spec + golden rigenerato | ✅ `c25b09d` |
+| sdk-py | merge su develop | dev_watch all-files filter | ✅ `c9ac06f` |
+| boilerplate | merge su develop | README rewrite + README.brick template + dev_watch filter | ⛔ no remote |
+| brick | `194c8ef`+merge | README operativo + dev_watch filter | ⛔ no remote |
+| workspace | questa sessione | dev-stack watch scope src:db-meta + questo ledger | ✅ |
+
+### Registro debito — aggiornamento
+
+- **D13 CHIUSO** — fixture strict + spec persistente + oracle coverage: la superficie non può più passare con payload incompleti
+- **D15 CHIUSO** — README.brick template + clone step dedicato; il brick pilota ha il README operativo derivato
+- **D16 CHIUSO** — watch `src:db-meta` + filtro all-files: migrazioni hot-reloadano misurato
+- **D14 ancora aperto** — la propagazione manuale ×3 si è ripetuta ANCHE in questa slice (dev_watch filter): seconda evidenza consecutiva del costo. La spiegazione per l'utente è nel report di sessione; decisione ancora dovuta
+- **D17 NUOVO** — github-mcp-server irraggiungibile + gh assente: il canale automazione GitHub ha un single-point-of-failure. Trigger chiusura: MCP ripristinato o gh installato — i remote boilerplate+brick sono il primo task bloccato
+- **D1 ancora aperto ma ora bloccato da D17** — i push sono pronti, manca solo la creazione remote
