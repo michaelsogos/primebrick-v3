@@ -2535,3 +2535,153 @@ quindi batch-4 rimisura fresco senza alcun intervento manuale.
 (pid-file + liveness check; stale lock auto-risolto). Chain rilanciata singola,
 batches 4-10. Lezione operativa: su Windows git-bash `nohup ... &` è inaffidabile
 per il distacco — usare sempre Start-Process e mai entrambi.
+
+### batch-4 v4 GREEN (auto-chain ledger)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| gemma-4-e2b-nothink | C | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 28.5 |
+| gemma-4-e2b-nothink | N | 3/6 | 6/6 | 6/6 | 6/6 | **21/24** | 22.8 |
+| gemma-4-e2b-nothink | R | 1/6 | 6/6 | 6/6 | 4/6 | **17/24** | 24.3 |
+| gemma-4-e2b-think | N | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 22.4 |
+| gemma-4-e2b-think | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 22.3 |
+
+records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b4.png archiviato.
+
+### batch-5 v4 GREEN (auto-chain ledger)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| qwen35-2b-nothink | C | 1/6 | 6/6 | 3/6 | 2/6 | **12/24** | 27.2 |
+| qwen35-2b-nothink | N | 3/6 | 6/6 | 6/6 | 4/6 | **19/24** | 21.1 |
+| qwen35-2b-nothink | R | 0/6 | 6/6 | 3/6 | 2/6 | **11/24** | 28.5 |
+| qwen35-2b-think | N | 6/6 | 6/6 | 2/6 | 6/6 | **20/24** | 18.6 |
+| qwen35-2b-think | R | 4/6 | 6/6 | 5/6 | 6/6 | **21/24** | 19.7 |
+
+records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b5.png archiviato.
+
+### batch-6 v4 GREEN (auto-chain ledger)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| qwen35-0.8b-nothink | C | 0/6 | 3/6 | 1/6 | 5/6 | **9/24** | 25.6 |
+| qwen35-0.8b-nothink | N | 0/6 | 6/6 | 4/6 | 1/6 | **11/24** | 24.8 |
+| qwen35-0.8b-nothink | R | 0/6 | 0/6 | 2/6 | 0/6 | **2/24** | 31.8 |
+| qwen35-0.8b-think | N | 3/6 | 2/6 | 2/6 | 1/6 | **8/24** | 24.5 |
+| qwen35-0.8b-think | R | 1/6 | 2/6 | 2/6 | 0/6 | **5/24** | 24.3 |
+
+records: 120, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b6.png archiviato.
+
+### batch-7 v4 GREEN (auto-chain ledger)
+
+| modello | arm | Q1 | Q2 | Q3 | Q4 | TOT | tok/s med |
+|---|---|---|---|---|---|---|---|
+| qwen3-4b-instruct-2507 | C | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 57.6 |
+| qwen3-4b-instruct-2507 | N | 6/6 | 6/6 | 5/6 | 6/6 | **23/24** | 56.9 |
+| qwen3-4b-instruct-2507 | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 61.2 |
+| qwen3-4b-thinking-2507 | C | 6/6 | 6/6 | 0/6 | 6/6 | **18/24** | 40.0 |
+| qwen3-4b-thinking-2507 | N | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 43.2 |
+| qwen3-4b-thinking-2507 | R | 6/6 | 6/6 | 6/6 | 6/6 | **24/24** | 43.2 |
+
+records: 144, incomplete cells: 0. Spec GREEN eseguita; artifact quality-final-v4b7.png archiviato.
+
+### batch-8 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b8-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b8.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-9 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b9-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b9.log. Da classificare: infrastruttura vs evidenza di modello.
+
+### batch-10 v4 FALLITO (auto-chain ledger)
+
+exit=1 after resume retry
+Artifact preservati in C:/primebrick-bench/results quality-v4b10-*; log C:/Users/Micha/AppData/Local/Temp/marathon-b10.log. Da classificare: infrastruttura vs evidenza di modello.
+
+---
+
+## Part AC — HANDOFF INTEGRALE per sessione fresca (2026-12-15 mattina)
+
+> Questa sezione è il punto di ripartenza zero-context. Leggere PRIMA questa,
+> poi le Parts Y/Z/AA/AB per la storia. Tutto ciò che serve è qui.
+
+### 1. Stato finale marathon v4 warm (chain completata 2026-12-15 08:18)
+
+| batch | famiglia | esito | artifact | azione richiesta |
+|---|---|---|---|---|
+| 1 | qwen3-4b-orig | ✅ GREEN | 120/120 warm, 0 err | nessuna — pivot ledgered |
+| 2 | qwen35-4b | ✅ GREEN | 120/120 warm, 0 err | nessuna |
+| 3 | gemma-4-e4b | ✅ GREEN | 120/120 (re-eval post-fix eos) | nessuna |
+| 4 | gemma-4-e2b | ✅ GREEN | 120/120 warm, 0 err | nessuna |
+| 5 | qwen35-2b | ✅ GREEN | 120/120 warm, 0 err | nessuna |
+| 6 | qwen35-0.8b | ✅ GREEN | 120/120 | nessuna (il FALLITO nel piano è storico era-BE) |
+| 7 | 2507 pair | ✅ GREEN | 144 artifact | verificare pivot ledgered |
+| 8 | nanbeige+granite | ❌ infra BE | 72 file TUTTI error-shell | **rimisura completa** — zero dati validi |
+| 9 | llama-32-3b+phi-4-mini | ❌ spec gate | 144 file: 72 ok / 72 err | **diagnosi + resume** — metà misura valida preservata |
+| 10 | qwen25-1.5b+functiongemma | ❌ spec gate | 144 file: 49 ok / 95 err | **diagnosi + resume** — misura parziale preservata |
+
+Nota: batch 7/9/10 hanno 144 celle (due famiglie per batch), non 120.
+
+### 2. Classificazione anomalie batch 8/9/10 — ipotesi da verificare IN ORDINE
+
+1. **batch-8**: `globalSetup BE dev server not reachable` — il BE è crollato di
+   notte una seconda volta (causa doc `primebrick-be-v3/docs/ai/dev-server.md`:
+   branch churn/watcher kill). Prima di tutto: `curl localhost:3001/api/v1/health`,
+   se down riavviare via `primebrick-workspace/scripts/dev-stack.ps1` e verificare
+   che la lane parallela non abbia di nuovo violazioni check-standards nel predev gate.
+2. **batch-9**: spec gate `detail table cumulative across the batch: Expected 144,
+   Received 72` — il conto artifact mostra 72 celle valide + 72 error-shell.
+   IPOTESI PRIMARIA: una delle due famiglie (probabile phi-4-mini, primo test del
+   path tools-in-system injection) ha prodotto measurement_error sistematico —
+   leggere 2-3 artifact error di phi vs llama e confrontare il campo `error`.
+   IPOTESI SECONDARIA: difetto display-seed tabella per batch multi-famiglia.
+   La diagnosi decide: se harness-gap → ciclo protocollo (spec RED → fix → resume
+   re-eval cheap); se modello-incapace → i measurement_error vanno distinti dai
+   failure di qualità nella matrice finale.
+3. **batch-10**: 95 error / 49 ok — stessa procedura diagnostica. functiongemma-270m
+   è il floor estremo: possibile che il modello non regga nemmeno il prefill del
+   megaprompt — in quel caso è EVIDENZA DI MODELLO da ledgered, non difetto.
+
+### 3. Procedura di ripartenza esatta (collaudata, non reinventare)
+
+```
+# 1. stato chain/processi
+powershell Get-CimInstance Win32_Process node.exe | match marathon-chain  # dev'essere 0 o lock attivo
+# 2. BE/FE health
+curl localhost:3001/api/v1/health   # 200 richiesto
+# 3. rimisura batch singolo (resume automatico: celle valide preservate, error ritentate)
+cd D:/git/primebrick/primebrick-fe-v3 && BENCH_BATCH=<N> npx playwright test src/e2e/ai-bench-quality.spec.ts --reporter=line
+# 4. chain completa residua: editare il range in C:/primebrick-bench/marathon-chain.mjs
+#    (ora 4..10 — mettere 8..10) e lanciare UNA volta via:
+powershell Start-Process node -ArgumentList 'C:/primebrick-bench/marathon-chain.mjs' -WorkingDirectory 'C:/primebrick-bench' -WindowStyle Hidden
+```
+
+MAI lanciare due chain (lock anti-duplicati presente ma non invincibile);
+MAI `nohup &` su git-bash windows — inaffidabile. La chain fa per batch:
+browser reset → run → 1 retry resume → ledger nel piano → commit+push automatici.
+
+### 4. Mappa operativa (tutti i percorsi critici)
+
+- harness: `primebrick-fe-v3/src/e2e/bench/quality-{battery,worker,runner}.mjs` + `matrix.mjs` + `ai-bench-quality.spec.ts`
+- branch ovunque: `feature/nav-virtual-groups-red-specs`
+- artifact: `C:/primebrick-bench/results/quality-v4b<N>-*.json` + `quality-final-v4b<N>.png` (tabella operatore — prova del 9 visiva) + `quality-summary-v4b<N>.json`
+- cold-archive: `results/cold-archive/` (storia pre-warm); log batch: `%TEMP%/marathon-b<N>.log`; chain log: `C:/primebrick-bench/marathon-chain.log`
+- browser bench: profilo `C:/primebrick-bench/browser-profile`, CDP **9334** (lo avvia l'harness da solo — non serve pre-lancio)
+- resume semantics (`quality-runner.mjs:60`): artifact con `error != null` NON contano come misurati — vengono ritentati. Celle valide mai rigenerate.
+- contratto warm (`quality-worker.mjs`): shared KV cache per (arm×lingua), tensori CPU puri, input completo + slice ufficiale, strip pixel_values — storia completa in Parts Y/Z.
+
+### 5. Stato scientifico parziale (6+1 batch GREEN) — pattern emergenti
+
+1. constraint C perfetto su modelli competenti (qwen35-4b 24/24, gemma-e4b 24/24) — la busta strict doma anche la famiglia EOS-trap
+2. collasso dialetto nativo senza thinking su Q1 cross-family (qwen3-orig 0/6, gemma-e4b 2/6, no_tool_call) — thinking recupera parzialmente
+3. sui modelli PICCOLI il constraint compensa: gemma-e2b C 24/24 salva R 17/24; ma non inventa capacità: qwen35-2b resta debole ovunque (12-21/24)
+4. ttft warm ~7-8s vs 60-87s cold; batch cost 17-55min vs ore — matrice uniforme warm, costi comparabili tra tutti i batch GREEN
+5. analisi finale cross-family da scrivere SOLO a matrice completa (mancano 8/9/10)
+
+### 6. Debiti aperti oltre la misura
+
+- be stability: il dev-stack è caduto due volte in 12h per cause lane-parallele — valutare watchdog o healthcheck pre-batch nella chain (miglioria infrastrutturale, non urgente)
+- batch-9/10 error artifact: dopo diagnosi, archiviare gli error-shell in `results/error-archive/` per non inquinare i conteggi futuri
+- la spec gate detail-table per batch multi-famiglia va verificata anche se la causa primaria risulta modello — difetto latente possibile
