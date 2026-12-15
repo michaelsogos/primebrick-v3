@@ -1,3 +1,43 @@
+
+
+# ============================================================
+# RESTART BRIEF — LEGGERE PER PRIMO (aggiornato 2026-12-16 fine sessione)
+# ============================================================
+
+## Lane discipline
+- website repo: primebrick-v3-website, branch feature/investors-rewrite-sources
+- dev server :4321 e dell'utente — mai killare, HMR attivo, prova del 9 sempre HTTP live
+- MAI toccare: specs/toolchain-chain.spec.ts (8 fail = lane parallela RED-first), specs/e2e/use-cases-developer-variants.e2e.ts (lane dev-c)
+- script temp solo in D:/git/primebrick/temp via write tool — MAI regex/backtick inline in bash (lezione reincarnata 3 volte)
+- workflow: receipts -> spec RED -> implement -> GREEN -> prova del 9 live -> ledger+commit+push; domande aperte = utente decide
+
+## PRIORITÀ ORDINATA (utente 2026-12-16)
+
+### P0 — VISIBILITÀ: le sezioni enterprise e postgres devono ESISTERE in home
+Utente: 'non le vedo'. Fatto TIC: le chiavi enterprise.* e postgres.* esistono in translations.ts x6 ma NON sono
+renderizzate in index.astro (grep t.enterprise=0, t.postgres=0). Sono PRODOTTO (redis enterprise, postgres story).
+TASK: rendere le due sezioni in home con anatomia standard (badge chip + gradient + sticky + card/copia esistente).
+Verificare prima QUALI chiavi esistono (enterprise.cards? postgres.cards?) — la copy x6 c'e' gia', e solo markup astro da scrivere.
+Placement candidato: postgres vicino a s3/kms (arco infrastruttura), enterprise/redis nel cluster infrastruttura — proposta all'utente prima di implementare.
+ATTENZIONE: la copy replaceability redis/PG ora vive in multicloud.text — se le sezioni tornano, valutare rilocazione inversa.
+
+### P1 — V4 replaceability invisibile
+Utente: 'no lo vedo'. E rendered ma sepolta nei paragraph. DOMANDA APERTA forma visiva (riga BYO / mini-card) — utente decide.
+Se P0 rende enterprise+postgres, le righe replaceability trovano casa naturale nelle loro sezioni.
+
+### P2 — visual defects V1-V3 (receipts completi nella sezione VISUAL DEFECTS BATCH sotto)
+V1 badge chip mancanti multicloud+modularity (copy x6 da scrivere)
+V2 2 pill collaboration -> card descrittive x6
+V3 icone fingerprint/triangle-alert = path lucide VERBATIM da lucide.dev (i miei erano troncati — mai inventare path)
+
+### P3 — bricks title: utente deve scegliere A/B/C/D
+A 'Ogni brick, un infrastruttura intera.' / B 'Le fondamenta sono gia costruite.' / C 'Un brick per ogni cosa che non vuoi costruire.' / D tieni attuale
+
+## Stato suite al momento del handoff
+361 passed / 8 failed (toolchain-chain = lane parallela, NON nostri) / 8 skipped di 377.
+specs di questa lane tutte verdi: home-polish-batch 32/32, i18n-parity 13/13, home-production 29/29, inventory INVENTORY_OK.
+Ultimi commit: website 7776e9a, workspace a04d50f (+questo).
+
 # Feature Plan: product-story surface — presentare la sostanza matura della piattaforma su primebrick.dev
 
 > Status: TIC COMPLETA — awaiting user approval (keyword `PROCEED`)
