@@ -2314,3 +2314,46 @@ Spec `fle-m3-writepath-live` eseguita sullo stack reale (crm dev-hot con dist ri
 - le asserzioni ext/crypto_keys falliscono perché la patch crm non è ancora generata/applicata — atteso, è il residual ledgered
 
 Commit chiusura lane: dal `052fca9` (docs extraction), sdk `7f2c368` (licensing regen — transitive tree dal-pg), workspace `c2be51e` (spec harness entity_uuid fix + lockfile). Generated docs/licensing artifacts sono rigenerazione deterministica della propria lane, mai lane parallele.
+
+---
+
+## LEDGER — M3 write-path PROVA DEL 9 GREEN (2026-12-15, continuation session)
+
+**Verdict: M3 write-path end-to-end GREEN — live spec 10/10 sullo stack reale.**
+
+```
+✔ proxy boundary: anonymous writes rejected 401
+✔ create with secured fields succeeds end-user
+✔ base table physically carries NO secured columns
+✔ ext table carries enc:v1 ciphertext bound to the row subject
+✔ crypto_keys carries the wrapped DEK for the row subject
+✔ plaintext appears NOWHERE in the persistence layer
+✔ update re-seals with the SAME key but fresh ciphertext (random iv)
+✔ duplicate re-seals under a NEW key — never ciphertext copy
+✔ audit history carries ciphertext representation, never plaintext
+```
+
+dal write-path integration tests 6/6 GREEN (fixture `FleTestEntity` + fake custody port su PG reale).
+
+### I tre bug veri trovati dalla prova — tutti risolti, tutti ledgered
+
+1. **zod strip silenzioso — IL bug centrale della sessione.** `CustomerBaseSchema`
+   non dichiarava `email`/`tax_code`: zod `.object()` strip-va le chiavi secured
+   PRIMA del service — create 200, base row persisted, zero ext, zero errori.
+   Il fallimento più insidioso possibile: silenzioso, data-loss shaped, con la
+   fisica dal perfetta (provata 6/6 a livello repository). Fix: campi secured
+   dichiarati in `customers/dto.ts` con commento dottrinale. **Lezione:
+   ogni colonna greenfield DEVE essere aggiunta al wire schema dell'entity —
+   una colonna secured non dichiarata muore silenziosamente al boundary.**
+2. **Dal constructor config drop.** `this.config` veniva assemblata chiave-per-chiave
+   e `fieldKeyCustody` non era copiato — il port non raggiungeva mai i repo. Fix
+   in `dal.ts` constructor.
+3. **`anonymized_at` jsType** + **proiezione `projectAllExceptSurrogateId`** —
+   già ledgered in sessione precedente, confermati necessari dalla prova.
+
+### Residual M3 onesto (mai leak, fail-loud)
+
+- bulk paths (`addMany`/`updateMany`) FLE-aware: oggi errore SQL loud — mai plaintext.
+  Scope residuo ledgered, non in catena critica della prova single-row.
+- sealed-propagation mesh consumer: il sync runtime funziona (spec green lo prova);
+  la forma contrattuale definitiva del flag nel rendezvous resta da ratificare piece-level.

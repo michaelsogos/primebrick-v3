@@ -170,7 +170,7 @@ test('FLE M3 end-to-end — write-path custody physics on real writes', async (t
       // read-back for optimistic-lock version: the platform requires uuid+version on update
       const version = pg(`SELECT version FROM crm.customers WHERE uuid = '${uuid}'`);
       const res = await api(`/api/v1/entities/customer/${uuid}`, {
-        method: 'PATCH',
+        method: 'PUT',
         body: JSON.stringify({ entity: { uuid, version: Number(version), email: email2 } }),
       });
       assert.ok([200, 204].includes(res.status), `update responds — got ${res.status}: ${res.text.slice(0, 300)}`);
