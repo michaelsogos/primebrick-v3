@@ -652,3 +652,30 @@ La sheet fa bind del valore e riceve options/disabled/reset — circa 5 righe di
 6. Spec-first refactor form (punto 3 turno precedente): ok ratificato.
 
 Lane status: PREPARAZIONE — spec end-user prima di qualsiasi implementazione.
+
+---
+
+## LANE 8 PREP — cerebellum cascade client auto-wired (spec-first, 2026-12-15 notte)
+
+### Doc receipts lane-specifici (doc:line, verificati questo turno)
+
+- `primebrick-us-v3/ai/fe/src/CerebellumSheet.svelte:233` — `{#if model_id && dtypeOptions.length > 0}` — il picker dtype bespoke NON RENDERIZZA finché il pivot è vuoto. Delta end-user REALE vs semantica canonica: l'arch vuole il controllo VISIBILE-ma-DISABILITATO (entity-metadata.mdx:179 *"Control disabled until the pivot has a value"* — discoverability: l'utente vede che il campo esiste e capisce che dipende dal pivot). **La spec end-user ha quindi un RED genuino, non solo ordering-form** — la lane non è un refactor puro: c'è un alignment comportamentale vero.
+- `CerebellumSheet.svelte:79-83` — bespoke auto-select single dtype + reset manuale (confermato presente).
+- `entity-crud-lifecycle.spec.ts:497-503` — commento spec write-path: *"dtype is a DELIBERATE user selection… No silent auto-population"*. Lettura coerente: nessuna auto-popolazione ARBITRARIA tra più opzioni; l'auto-select-single ratificato arch-wide è il caso degenerate a scelta-nulla (una sola opzione possibile) — NON in contraddizione, il caso multi-opzione resta scelta deliberata. Ledgered per evitare ri-letture errate.
+- Catalogo dev reale (query PG 2026-12-15): multi-dtype `onnx-community/Llama-3.2-3B-Instruct-ONNX` (fp16,q4f16), `Qwen2.5-Coder-3B-Instruct` (q4,q4f16), `Qwen3-4B-ONNX` (fp16,q4f16); single-dtype `granite-4.0-h-micro-ONNX`, `Qwen2.5-Coder-1.5B-Instruct`, `Qwen3-4B-instruct-2507-ONNX` (solo q4f16). La spec scopre i modelli a runtime via API (robusta a data-drift), mai hard-coded.
+- ComboSelect disabled surface: prop `disabled` → `aria-disabled` + pointer-events-none (combo-select.svelte:866-872) — l'asserzione end-user è visible + aria-disabled.
+
+### La spec definitiva (da scrivere ORA, prima di qualsiasi implementazione)
+
+File: `primebrick-fe-v3/src/e2e/ai-cerebellum-cascade.spec.ts` — contratto end-user cascade:
+1. sheet aperta → dtype trigger VISIBILE + disabilitato prima del pick modello (RED genuino sul bespoke: non renderizza affatto)
+2. pick modello multi-dtype → trigger abilitato
+3. popover dtype → le opzioni sono ESATTAMENTE i dtype delle righe di quel modello (né una di più né una di meno)
+4. pick dtype → trigger mostra il valore
+5. cambio modello → dtype resettato (trigger torna a placeholder, valore precedente assente)
+6. pick modello single-dtype → dtype AUTO-SELEZIONATO senza aprire il popover (semantica arch-wide ratificata)
+
+### Verità di verifica ledgered onestamente
+
+- Il dispatcher-standard-form wiring (pezzo fe host) non ha superficie end-user in cerebellum (nav:false, console-only) — la sua verifica end-user attende il primo consumer standard; in lane è copertura arch-completeness. Ledgered, non nascosto.
+- Cache condivisione useAiModels↔engine: in lane l'engine ha la sua cache vendored (ETag layer condiviso a HTTP-level evita traffico doppio); consolidamento useAiModels-come-sugar è follow-up ledgered, non lane.
