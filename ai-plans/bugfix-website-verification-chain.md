@@ -103,6 +103,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 18:18 | negative probe — prova del 9 enforcement | ✅ PASS — planted deliberate `ts2322` (`negativeProbeTypeViolation: number = 'chain-must-block-this'`) in `src/pages/sitemap.xml.ts`; `pnpm run build` invoked only `prebuild/check`, failed with exactly 1 error, and never reached `build`/`postbuild`. Violation removed; working tree clean; rerun `pnpm run build` GREEN through prebuild→check→test:static (465 passed, 8 skipped)→build→postbuild, `check-orphans: OK` | blocked-build and green-build outputs inspected in session; no persistent website diff | docs D5 approval |
 | 2026-12-15 18:27 | persistent negative-probe spec retrofit | ✅ SPEC-FIRST hole closed — the probe is no longer only a deleted session mutation. Canonical `specs/toolchain-chain.spec.ts` now includes an executable temp-fixture proof that when `prebuild` fails, `pnpm run build` exits nonzero and the build script never executes (no `build-ran` marker). Combined with the static assertions binding the real repo's `prebuild` to `check && test:static`, this persistently codifies the end-user enforcement result. Chain spec 11/11 GREEN; `pnpm run check` 0 errors; `pnpm run test` GREEN 466 passed + 8 skipped | vitest output in session; website commit `82c7daf` pushed | docs D5 approval |
 | 2026-12-15 20:06 | docs D5 alignment — enforcement doctrine + lifecycle documentation | ✅ DONE under full wrapper — doc receipts recorded before acting; user approval (`procedi`) followed exact proposed text; docs-contract spec written first and confirmed RED 4 failed/11 passed; implementation copied `docs/ai/enforcement-over-verification.md` byte-identical from canonical (raw sha256 `8bb029…868f`, LF-normalized digest pinned in spec) and updated AGENTS Commands/deploy/lifecycle-chain/Cloudflare `build:full` text exactly as approved. Spec GREEN 15/15 in session; end-user proof is direct doc surface inspection: `cmp` byte-identical plus AGENTS output shows gate rows and lifecycle section exactly as a developer reads them. No browser/HTTP surface exists for repo-local docs and no runtime path changed. Final `pnpm run test` GREEN — check 0 errors, 470 passed + 8 skipped | vitest/check/cmp/sed outputs in session; website commit `7d919db` pushed | Cloudflare dashboard verification |
+| 2026-12-15 20:12 | Cloudflare dashboard verification attempt | ⏳ BLOCKED — no dashboard truth observed. cloudflare-api MCP disconnected twice; wrangler OAuth token is present but cannot enumerate accounts (`GET /accounts` 200 empty) and `wrangler deployments list` refuses non-interactive execution without account id, reporting missing `account:read`; Browser-tab automation unavailable (`workspace ... is not on screen`). Per protocol this is an authentication/access anomaly → STOP, user decision required before any dashboard mutation or dev-c resume | wrangler whoami/deployments output; MCP failure output; browser-tab error in session | user chooses dashboard/manual proof, wrangler re-login, or account-id path |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -316,7 +317,7 @@ D5 end-user contract before implementation: a developer/agent reading this repo 
 
 ---
 
-## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 20:07)
+## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 20:13)
 
 ### Stato live esatto
 - website branch `feature/investors-rewrite-sources`, HEAD pushato `7d919db`
@@ -368,7 +369,9 @@ D5 end-user contract before implementation: a developer/agent reading this repo 
   contratto persistente nella chain spec.
 - PROSSIMO PASSO GOVERNATO: **verifica dashboard Cloudflare con utente** —
   controllare insieme che build command sia `pnpm run build:full`; solo dopo
-  riprendere la dev-c content wave.
+  riprendere la dev-c content wave. Tentativo API/bloccante ledgered: OAuth
+  wrangler senza account id/scope `account:read`, MCP cloudflare disconnesso,
+  browser automation non disponibile. Serve decisione/azione utente.
 
 ### Verifica rapida di riallineamento (2 min, falla sempre)
 1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 7d919db
