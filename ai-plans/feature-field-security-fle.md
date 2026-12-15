@@ -2951,3 +2951,11 @@ Contratto vincolante: **Piece 9 forma finale 5 punti** (ratificata 2026-12-15, N
 ### Domanda aperta per l'utente (UNA sola — scope dominio)
 
 **Q9S — scope dichiarazioni satellite v1**: dichiariamo gdpr+ownership su almeno un satellite (es. `customer_contact` con una colonna secured gdpr) per provare la chain multi-riga end-to-end, oppure v1 = machinery + customer root soltanto (chain degenera, prova multi-riga rimandata)? Raccomandazione: dichiarare almeno `customer_contact` — altrimenti la metà ARCH del contratto (sub-entity derivation) resta non provata e il pezzo più pericoloso (correlazione cross-entity) è esattamente quello che resterebbe scoperto.
+
+### M7 — Q9S risposta parziale + user directions 2026-12-16
+
+- **G1 naming RISPOSTA**: opzione generica `personal_data` (non gdpr-specific — CCPA-proof; nomina COSA il dato è, non la regolazione). Ratificata forma snake_case per convenzione.
+- **G2 spiegazione accettata**: ownership-edge = distinzione cancella-i-tuoi vs cancella-quelli-di-terzi.
+- **G3-G8 ok; G9**: precisato — decisione già ratificata piece 7, il gap è solo implementativo.
+- **OPZIONE A confermata con premessa**: prima analisi campo-per-campo satellite — cosa proteggere vs eccesso di zelo — utente decide dopo.
+- **SCOPERTA STRUTTURALE emersa dall'analisi (in decisione utente)**: crypto-shredding erasa SOLO colonne secured — plaintext personal data sopravvive alla distruzione chiavi. `display_name` del customer ("Mario Rossi") è plaintext oggi: shredding di email+tax_code lascia il NOME nel DB = oblio sostanzialmente falso. Matrice campo-per-campo presentata, decisioni pendenti.
