@@ -3128,3 +3128,32 @@ sdk-py develop `ba1a9b3` — branch feature/logger-boot-wiring chiuso e cancella
 - **Remote GitHub**: non serve per le slice del pilota — git locale; la creazione remote si decide quando il pilota è verde o quando serve backup/CI.
 
 Questa dottrina risolve la questione placement W20d senza ulteriori decisioni aperte.
+
+## 13.51 — W20d boilerplate python: doc receipts + RED (2026-12-15)
+
+### TIC — doc receipts (doc:line)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-us-v3/boilerplate/src/index.ts:23-47` | BOILERPLATE GUARD: boot reale impossibile finché il blocco non è cancellato dopo rename — il clone-source non deve mai registrare un modulo fantasma; `--emit-docs` passa perché è side-effect-free |
+| `boilerplate/src/index.ts:48-135` | createMicroservice completo: serviceName/schemas/displayName/icon/partOf `system`, events decl, envSchema, initDal/dalClose/dalPool/dbBanner, dbPatches migrations pre-config |
+| `boilerplate` tree | struttura: adapters/ (config-repo, health, auth), controllers/, db/dal.ts+entity-repo, domain/entities/ (decl+registry), modules/ (test_items DomainService), service-routes.ts una-dichiarazione, events-declaration.ts, db-meta/ con MANIFEST ed25519 + keys.json dev trust + patches sql |
+| `sdk-py/src/primebrick_sdk/service_routes.py` | make_service_routes python esiste a piena fedeltà (W17 `+/+`) — entity routers+rpc+openapi da una dichiarazione |
+| `sdk-py` moduli | entity_router, rbac, nats_events, service, auth_* — tutti port conformance-misurati |
+| `dal-py/src/primebrick_dal/` | entity.py, executor.py, migrations/engine.py+manifest.py+patch_registry.py, typemap, schema_domain — write-path/entity-crud conformance-misurati su PG reale |
+| `boilerplate keys.json` | dev trust keys esistenti (dev-micha ecc.) — firma ed25519 dev accettata fuori produzione; **chiave privata di firma da localizzare** (blocker potenziale — ledger) |
+| §13.50 dottrina PRODOTTO≠BRICK | boilerplate = repo indipendente `primebrick-py-boilerplate` |
+
+### Decisioni derivate
+
+1. **Rename token**: `boilerplate` ovunque — package python `brick_boilerplate`→`brick_<code>` hmm NO: mirror TS esatto, il token è `boilerplate` — package `boilerplate_service`? Decisione pragmatica: package directory `boilerplate` (rename target unico, grep-able), service_name `"boilerplate"`, schema `boilerplate`, porta seed 3020.
+2. **Struttura mirror** della TS: `src/boilerplate/` con main.py (guard+create_microservice), dal.py, adapters.py, entities.py (test_item decl+registry), service_routes.py, events_declaration.py, services/test_items.py; `db-meta/` con patches+MANIFEST+keys; `dev_watch.py` clone-owned; `.devin/check-standards.json`; `pyproject.toml` path-deps ai tre lib python.
+3. **P1-scope**: skeleton citizenship — boot+registry+health+test_item CRUD minimo. Audit/events/RBAC-actions crescono con P2-P4 come da decomposizione pilota.
+
+### RED — risultati END-USER
+
+1. `primebrick-py-boilerplate` repo indipendente gitflowed — struttura completa, enforcement chain wired e verde dal primo commit
+2. boot diretto del boilerplate → guard error exact + exit 1 (mai modulo fantasma), mirror del comportamento TS
+3. clone procedure: copia → rename token → delete guard → il servizio boota senza altra scrittura di codice
+4. migrazioni db-meta firmate dev ed25519 — MANIFEST verificabile; schema+config seed applicabili su PG dev
+5. prova del 9: `py-brick-test` nasce come clone del boilerplate e boota contro dev-stack — visibile in service_registry su PG + log colorato in temp/logs (la citizenship completa FE/registry è P1 conclusiva)
