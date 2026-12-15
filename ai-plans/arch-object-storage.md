@@ -1489,3 +1489,15 @@ Oggi issuance è API-only, zero FE. La macchina esiste: row_custom_actions + dia
 | `nav-declaration.ts` S3_CREDENTIAL_FORM | il form create oggi dichiara secret_key_ciphertext digitabile — convivenza da decidere |
 
 **Verdetto costruttività**: rotazione row-op (no input) = 100% nativo MA la response porta il nuovo secret una volta → serve display result → bespoke anche lei. Issuance = parametrica + result display → bespoke. L'UNICO pezzo non coperto da macchina nativa è: input form parametrico + display secret-once. Precedente sanzionato esistente: dialog bespoke host-side (sequence_set).
+
+### TIC 6c — generalizzazione ops parametriche: NON è lane a parte (user correction, approfondimento eseguito)
+
+| Fonte | Fatto |
+|---|---|
+| `entity-meta.ts` EntityAction + ActionsOverrides | estensioni additive già praticate (cta chrome, confirm_key, busy_key) — il contratto azioni è nato per crescere |
+| `SequenceSetDialog.svelte` (357 righe) | bespoke per NATURA DOMINIO (analisi max-in-use, slot partizioni da pattern, date) — non è il template della generalizzazione, è il residuo legittimo dopo di essa |
+| `use-entity-op.svelte.ts` runEntityOp | invoker governed: confirm gate + step-up MFA + RFC7807 — riusabile da QUALUNQUE dialog, già generico |
+| insight strutturale | gli input di issuance (label/permissions/namespace/expiry) SONO colonne dell'entity stessa — widget/tipi/validazioni/i18n esistono già in meta.columns: un op parametrico può dichiarare QUALI colonne raccoglie, zero nuova form-machinery |
+| dottrina binding (FLE plan:995) | "zero wiring per pagina" — la via host-hardcoded contraddice la dottrina ratificata per ogni altro meccanismo piattaforma |
+
+**Verdetto TIC**: la generalizzazione è un incremento ARCH contenuto dentro QUESTA lane — entity_op dichiara input colonne-entity + result display, FE sintetizza il dialog dai widget esistenti. Non una feature a parte: è il completamento che rende writeOnly usabile in prodotto. Residuo bespoke legittimo: solo op con logica dominio profonda (sequence_analyze).
