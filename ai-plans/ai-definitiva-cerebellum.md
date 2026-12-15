@@ -2798,3 +2798,9 @@ Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi 
 **Tre modelli upstream-incompatibili, tutti deterministici e riproducibili, nessuno harness**: phi-4-mini (session-create external-data), granite-4h-micro (mamba broadcast in-graph), qwen25-15b (device-loss a metà batteria). Decisioni utente pendenti identiche in struttura: archiviare come phi oppure investigare upstream. Con tutti e tre archiviati la matrice residua è interamente GREEN e l'analisi cross-family può chiudersi.
 
 **Stato operativo**: nessun processo in misura, chain2 completata. Artifact canonici in `C:/primebrick-bench/results/`. Branch tutto pushato. Prossima sessione: decisioni granite+qwen25 → eventuale rimozione righe + invarianti spec → analisi cross-family finale → pulizia `marathon-tail*.sh` e `pbprobe` residui.
+
+### User decision `riprova con 2 e 3, dovrebbero funzionare, io li ho visti andare` (2026-12-15 sera)
+
+- Utente NON archivia granite/qwen25: richiesta rimisura integrale. Retry-chain lanciata (`C:/primebrick-bench/marathon-retry.sh`, log `results/retry-chain.log`): batch-8 → batch-10 sequenziali. Error artifacts non contano come misurati → granite e qwen25 ritentati da zero; nanbeige/llama/functiongemma validi preservati in resume.
+- Ipotesi da verificare a rimisura: se i fallimenti si riproducono identici (deterministici), la credenza "visti andare" si riferisce a contesto diverso (prod SmartRegex usa granite-4.0-micro non-hybrid, NON 4h-micro; qwen3 non qwen25) — la matrice misura varianti diverse. Se invece passano: la causa era residuo-infra nonostante browser-reset.
+- Prossima sessione: leggere `retry-chain.log` + artifact freschi → classificare → analisi cross-family → cleanup chain scripts.
