@@ -1406,3 +1406,31 @@ Entity CRUD read su `s3_credentials` restituisce il secret in PLAINTEXT a chiunq
 - prova del 9 browser: version-history shield reale in UI
 - doc sweep SUPER FEATURE (dev-guide dal decorators + entities.mdx + pipeline + storage guide + user-guide)
 - gap documentale trovato: raw-query rule falso positivo su `.query(` senza type-param (la forma tipizzata CRM è il workaround canonico — da documentare o raffinare la regola, questione per l'utente)
+
+## Ledger — sessione 5j: prova del 9 browser COMPLETA + doc sweep SUPER FEATURE + chiusura lane
+
+### Prova del 9 — browser reale, utente efimero, evidence visuale
+
+- tabella s3_credentials live: nessun valore secret in nessuna riga (colonne label/access_key/status soltanto)
+- **Storico Versioni** aperto da row-actions su `redaction-sr24bec1e28d`: dettaglio INSERT espanso — tutti i campi mostrano valori normali (access_key_id plaintext, permissions json), la voce `secret_key_ciphertext` renderizza **`write-only-field-shield`** (shield-exclamation-point ambra) senza alcun valore — verificato nel DOM via testid e in screenshot (`temp/vh-proof-shield2.png`)
+- audit at-rest DB-proof (sessione 5i): delta INSERT porta la chiave con shape `{}` — mai valori, mai ciphertext
+- attore efimero distrutto dopo la prova; probe zz-* rimossi
+
+### Doc sweep SUPER FEATURE — committed
+
+- **dal entities.mdx**: sezione canonica `@Column({ writeMode })` — tabella full/once/only, enforcement once, never-read per costruzione, escape code-authored, composizione secured+writeOnly, nota hard-cut @WriteOnce
+- **dal entity-service.mdx**: semantica proiezioni find/query — default esclude, Project.field esplicito è l'unico escape (OWASP automated-delivery seam)
+- **dal audit-trail.mdx**: semantica delta secured (ciphertext) vs writeOnly (fact-of-change, mai valori)
+- **storage dev-guide**: RISCRITTA — era stale dal boilerplate era (descriveva storage come clone-template!): identità servizio reale, entities, modello sicurezza credenziali, byte path
+- **gap trovato e fixato live**: nav quarantine usava alias `shield-alert` → canonico `shield-exclamation-point` — verificato empirico nel service_registry live (icon_fixed=t, alias_still=f)
+
+### Questionari aperti per l'utente (non bloccanti, lane chiusa)
+
+1. **UX tabella/form**: la colonna writeOnly è derivata nella meta servita — appare come colonna tabellare sempre vuota e voce form sempre vuota. Nasconderla dalle viste tabellari/form (tenendola per l'audit shield) è una decisione di prodotto — per ora non fatto.
+2. **raw-query rule falso positivo**: `.query(` senza type-param matcha la regola anche su codice sanzionato preesistente — la forma tipizzata CRM `query<T>` è il workaround; raffinare la regola o documentare?
+3. **user-guide generated**: il secret non è più nei required del create (rigenerazione automatica) — il contratto "shown once" andrebbe narrato nella UX di issuance, superficie prodotto.
+
+### Commits finali lane
+
+- dal `8ea8fe8` docs writeMode doctrine · us-v3 `903a8eb` storage docs+icon fix · us-v3 `4d3b457` crm residue
+- verticalizzazione `06e047d` · fe shield `79e5ac17` · be i18n `1037905` · dal core `508ce12` · sdk census `a6c38b3` · core meta `aa6b8fb` · spec rewrite `43596e3`
