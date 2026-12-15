@@ -128,3 +128,39 @@ Ordine proposto: A+B insieme (piccoli, pronti) → C → D secondo maturity deci
 - KMS+S3 sezioni dedicate live x6 dopo FLE — arco promise->mechanism->custody->bytes completo
 - incident ledgered: la spec parity ha pescato la MIA copy de ('governt') prima del GREEN — enforcement funziona
 - residui piano: ISO 20275 (escluso per ora), licensing (hard-gated), wave-2 dev-c (lane separata)
+
+## HOME POLISH BATCH — direttiva utente 2026-12-16 (TIC empirica eseguita)
+
+Receipts (index.astro + translations.ts census):
+1. bricks title alternativa — DOMANDA APERTA: proposte in report finale, utente sceglie (mai indovinare gusto)
+2. badge/gradient mismatch VERIFICATO: security amber-badge vs red/rose-gradient, posture red-badge vs yellow/amber,
+   compliance violet/purple, modularity sky vs cyan/teal ecc. — fix meccanico: badge hue = primo hue gradiente, script
+2b. sticky: solo alcune sezioni (258,281,302,353,593) — fix: uniform sticky su tutte le card-grid sections
+3. chips-in-card: gdpr/fle/kms/s3 — fix markup-only: cite resta come small-text sobrio (niente chip UI), norme preservate — FLAG utente
+4. security/posture/compliance cards SENZA icone (bricks le hanno) — fix: icon map per card
+5. compliance title violet/purple — utente vuole rosso SECOPS/AUTH — fix: red-500/rose-500
+6. replaceability honesty framing per componente:
+   - KMS: porta KmsProvider DESIGNED per esterni (Azure Key Vault, Google Cloud KMS) — adapters future, mai claim implemented
+   - S3: superficie standard S3 API — exit/interop trivial, mai lockin
+   - Redis: optional layer, qualsiasi Redis-compatible (Valkey, Azure Cache, ElastiCache)
+   - Casdoor: federation upstream OIDC vera oggi (Entra, Keycloak) — Casdoor feature reale
+   - PG: qualsiasi PostgreSQL managed (Azure/RDS/CloudSQL) o self-hosted — vero oggi
+   + dettaglio in sezione multicloud
+7. openSource: +link thank-you page con cuoricino x6
+| # | task | stato |
+|---|---|---|
+| H1 | spec RED polish batch | ✅ 26/26 RED genuine |
+| H2 | DONE website 624fa14 — fix badge-alignment + sticky + icons + gradient compliance (astro markup) | ⏳ |
+| H3 | DONE website 624fa14 — chips-in-card removal (markup-only) | ⏳ |
+| H4 | DONE website 624fa14 — copy replaceability x6 + heart link x6 | ⏳ |
+| H5 | DONE website 624fa14 — GREEN + prova 9 + ledger/commit per turno | ⏳ |
+
+## POLISH BATCH CLOSEOUT 2026-12-16 — website 624fa14
+- badge/gradient alignment meccanico x11 sezioni; sticky uniforme x9 header; icone security/posture/compliance
+- compliance gradient red-500/rose-500 (SECOPS/AUTH) come da direttiva
+- chips-in-card rimossi gdpr/fle/kms/s3 — norme preservate come cite sobria inline (card-cite)
+- replaceability honesty x6 RENDERED: KMS(Key Vault/Cloud KMS) auth(Entra/Keycloak/OIDC) s3(AWS interop no-lockin framing)
+- ANOMALIA ledgered: enterprise+postgres NON renderizzati in home — copy rilocata in multicloud.text (sede reale)
+- S3 framing onesto: interop/no-lockin — il backend-swap diretto AWS NON e verificato, mai claimato. DOMANDA APERTA utente
+- heart link thank-you x6 live; spec home-polish-batch.spec.ts 26/26; inventory INVENTORY_OK
+- DOMANDA APERTA: bricks title alternativa — proposte in report, utente sceglie
