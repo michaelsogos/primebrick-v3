@@ -3212,3 +3212,52 @@ Questa dottrina risolve la questione placement W20d senza ulteriori decisioni ap
 5. hot reload in container: edit sorgente montato → restart visibile nei log entro secondi (dev_watch polling attraverso il mount).
 6. re-pin 3.13 applicato ai 4 pyproject (floor librerie) + testi AGENTS.md proposti.
 7. enforcement chain verde sul boilerplate invariata; nessuna regressione repo python.
+
+## 13.54 — W21 GREEN: esiti misurati end-user (2026-12-15)
+
+Esecuzione spec §13.53 completata in sessione. Evidenze verbatim, non parafrasi.
+
+### 1. Build + interprete + psycopg ✅
+
+- `docker build --target dev` verde — immagine `primebrick-py-boilerplate:dev` (multi-stage: `runtime` baseline prod su `python:3.13-slim`, `dev` = layer additivo con git + dev_watch entry).
+- In container: **Python 3.13.18** — re-pin fisico, non disciplina.
+- `import psycopg` → **3.3.9 OK in container** — il blocco SAC Windows-host è bypassato per architettura (mai disabilitato, mai aggirato sull'host: semplicemente non esiste nel mondo del brick).
+
+### 2. Guard in container ✅
+
+`python -m boilerplate` senza clone → log error colored exact + exit 1:
+`[boilerplate] This is the boilerplate microservice — it must not run as-is. Clone the repo, rename <boilerplate> everywhere, then delete the guard block...`
+Chain import completa provata in-container (sdk+dal+core via mount `/libs/*/src:ro`).
+
+### 3. Clone-simulation in container — LA PROVA MADRE ✅
+
+Procedura exact del team che clona, eseguita dentro il container (`temp/clone-sim.sh`): copy → rename token `boilerplate`→`devproof` → delete guard → re-sign manifest (chiave iniettata runtime via mount, mai baked) → boot reale su network `primebrick-infra-net`. Boot log verbatim:
+
+```
+[core] Starting devproof microservice...
+[core] PostgreSQL 18.4 connected
+[core] Module configuration loaded — 6 keys found (devproof.config_entries)
+[core] Auth settings resolved
+[core] Global configuration received from BE — 2 keys found (redis_url, telemetry)
+[core] Listening on http://localhost:3020
+```
+
+- **HEALTH 200**: `{"ok":true,"service":"devproof","checks":{"db":{"ok":true},"nats":{"ok":true}}}`
+- **PG proof** (query diretta sul dev PG): schema `devproof` con 4 tabelle (`config_entries`, `primebrick_database_patches`, `test_items`, `translations`); patch registry 3/3 `applied` — migrazioni firmate applicate end-to-end; config seed 6 keys exact.
+- **Il BE vivo ha risposto**: global config ricevuta via NATS — cittadinanza fabric reale, non simulata.
+- Deviazione ledgered onestamente: probe health eseguita in-container, non da host su porta pubblicata (la sim non pubblicava porte). La sostanza end-user — endpoint che serve check reali db+nats — è provata; port publishing è meccanica docker nativa.
+
+### 4. Hot reload attraverso il mount Windows ✅
+
+Container con `/app/src` montato rw + `dev_watch` attivo: due edit successivi su host → entrambi `dev-watch: change detected — restarting` + restart child visibile nei log. mtime propaga attraverso il bind mount Windows→Docker (misurato: 1797338617 → 1797338658). Il design polling-stdlib regge per costruzione, come previsto in TIC.
+
+### 5. Finding pilota — ledgered, scope P1 ⚠️
+
+`service.register rejected by BE — service.register requires non-empty code, base_url and part_of — retrying in 5s` — il boot resta vivo (health ok, retry loop) ma la registrazione non parte: payload del registrar python con campi vuoti. Esattamente la categoria di gap che il pilota P1 esiste per surface-are. NON un blocco W21 (registration mai nel suo perimetro).
+
+### 6. Note operative emerse
+
+- Git bash MSYS riscrive i path posix-like negli argomenti `-v` di docker (`/libs/...` → `C:/Program Files/Git/libs/...`): workaround `MSYS_NO_PATHCONV=1` — da fissare nella doc operativa dev-container quando si scrive.
+- File `.sh` creati da tooling Windows nascono CRLF — convertire LF prima dell'uso in container (coerente con `.gitattributes` LF enforcement).
+- Re-pin 3.13 applicato ai 4 pyproject (core/dal/sdk floor, boilerplate esatto) — commit cadence separata per repo.
+
