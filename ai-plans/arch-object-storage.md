@@ -129,6 +129,21 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-us-v3/storage/src/services/bytepath.ts` | client SigV4 seaweed outbound verificato byte-exact (S4.3) — riusabile per PUT/GET/DELETE object fisici; scan gates L1/L2 + commit version già implementati |
 | storage-contract.json lifecycle_enforcement note | ReasonOf enforcement su delete/restore verificato in dal; status-transition enforcement = requirement implementativo della slice (library extension o service-layer guarded ops — mai workaround consumer) |
 
+
+### S4.4 stato 2026-12-15 — spec RED committata (`7cf37c5`), implementazione NON iniziata per budget — handoff esatto
+
+**Deliverable della sessione**: spec persistente `scripts/object-storage-s4-4.test.mjs` RED-first committata — 15 gate end-user con AWS SDK reale (`@aws-sdk/client-s3@3.936.0` aggiunto al workspace). RED verificato: setup passa (namespace via envelope entity), primo gate fallisce esatto su `issue_s3_credential` 404.
+
+**Scoperte architetturali TIC per la prossima sessione (mai ri-analizzare)**:
+
+1. **Path forwarding verbatim** (`proxy-service.ts:5`): `/svc/storage/s3/bucket/key` → storage riceve `/s3/bucket/key`. Il client SigV4 firma il path ORIGINALE `/svc/storage/s3/...` — la verifica server-side DEVE ricostruire il canonical request anteponendo il prefisso fisso `/svc/storage` al path ricevuto. Prefisso noto e fisso — fattibile, ma va implementato esatto.
+2. **Host header question APERTA — da verificare empiricamente**: SigV4 firma Host (`localhost:3001`); il proxy inoltra a `localhost:3009` — se l'header Host cambia in transito la ricostruzione deve usare l'host originale. Verificare cosa proxyRequest fa dell'header Host (lo inoltra? lo riscrive? c'e' x-forwarded-host?) PRIMA di scrivere il verifier. Test empirico dentro la spec o TIC probe.
+3. **FLE mai consumato prima**: `FieldCryptoService` esportato dall'SDK ma NESSUN consumer business esiste — storage sarebbe il primo. `createMicroservice` NON lo cabla: va costruito manualmente con KmsProvider+PgCryptoKeyStore. `VaultTransitKmsProvider` esiste e `primebrick-vault-dev` e' in compose — ma transit engine va abilitato + key `primebrick-fle-kek` creata (setup dev da scriptare). `InternalKmsProvider` fail-closed pre-anchor — KMS ceremony immatura, NON usarla.
+4. **Secret format**: access_key_id/secret_key generati server-side (AWS-style: 20 chars upper-alnum / 40 chars base64url-ish), secret mostrato UNA VOLTA nella response di issuance, ciphertext via FLE seal con subject = access_key_id.
+5. **Permission model**: credenziale porta `storage.*` permissions — enforcement nel verifier S3 per-operazione (PutObject→storage.upload, GetObject→storage.download, DeleteObject→storage.delete permission — censire il mapping esatto nel contratto actions, alcune permission entity-style vanno mappate); creation_grant_rule: creator grants solo permessi che possiede (admin exempt).
+6. **Ordine implementazione prescritto**: (a) vault transit dev-setup + FLE wiring nel servizio storage; (b) action `issue_s3_credential` + `suspend_s3_credential` (G1-G3+G15 della spec); (c) SigV4 verifier service (inverse-signing, secret via FLE open, canonical reconstruction col prefisso); (d) XML protocol surface — route wildcard `:key*` dentro factory pattern, raw responses via ctx.res (precedente download ticket), XML hand-rolled emission (shape flat semplici) + fast-xml-parser solo per parsing CompleteMultipartUpload/DeleteObjects request bodies — dependency da aggiungere pinned 7+gg; (e) single-object ops glue su bytepath esistente; (f) multipart orchestration (la parte grande — entity multipart_uploads gia' pronta).
+7. **Region**: AWS SDK client usa us-east-1 — il verifier accetta quella region (stessa del client outbound bytepath).
+
 ## Gap-fix session 2026-12-15 — TIC doc receipts (dev-stack storage + ext-json debt)
 
 | doc:line | fatto vincolante |
