@@ -69,6 +69,30 @@ const SERVICES = [
       cmd: 'python fixtures/dev-demo/dev_watch.py fixtures/dev-demo/src/main.py --watch fixtures/dev-demo/src:src',
       publish: [3019, 3019],
     } },
+  // py-brick-test — the WP3 pilot brick (arch-polyglot-python-microservices
+  // §13.36/§13.58): first real consumer of the boilerplate clone procedure.
+  // The whole brick repo mounts over /app (src + db-meta together, the image
+  // layout), product libraries arrive read-only at the image's own /libs
+  // seam — PYTHONPATH is already image-baked for exactly these paths.
+  { name: 'py-brick-test', dir: resolve(ROOT, 'primebrick-py-brick-test'), port: 3010, optional: true,
+    docker: {
+      image: 'primebrick-py-boilerplate:dev',
+      container: 'primebrick-py-brick-test',
+      network: 'primebrick-infra-net',
+      mounts: [
+        [resolve(ROOT, 'primebrick-py-brick-test'), '/app', 'rw'],
+        [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
+      ],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+        PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
+      },
+      workdir: '/app',
+      cmd: 'python dev_watch.py -m py_brick_test --watch src',
+      publish: [3010, 3010],
+    } },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -3385,3 +3385,68 @@ Il contract boot-orchestration misura `register_payload.code/endpoint_keys/entit
 
 Boot reale → registry row via SQL → heartbeat vivo → `/health` + `/api/v1/openapi.json` 200 → **visibile al BE** (endpoint modules/registry lo elenca) → graceful shutdown. Constraint: niente entities/actions; prerequisito dev-stack vivo (mai fixture — la prova del 9 È il dev-stack reale). Aggiunta execution-shaped: il boot avviene in container governed da dev-stack — la SOSTANZA end-user (HTTP/SQL/BE-visibility) è identica.
 
+## 13.59 — P1 pilota GREEN: skeleton citizenship misurata sul dev-stack reale (2026-12-15)
+
+Wrapper completo: receipts §13.58 → RED §13.36 immutata → implementazione → GREEN in sessione. Primo brick python della storia della piattaforma che boota come cittadino in container governed.
+
+### Verifica RED — matrice esiti misurati
+
+| # | RED | esito | evidenza misurata |
+|---|---|---|---|
+| 1 | boot reale + env preflight + vault + migrazioni | ✅ GREEN | boot log: PG 18.4 connected, 6 config keys loaded da `py_brick_test.config_entries`, auth resolved, global config da BE vivo (`redis_url`, `telemetry`); patch registry: 4/4 `applied` inclusa la migrazione correttiva |
+| 2 | registrazione exact nel BE reale | ✅ GREEN | riga `public.service_registry`: `code=py_brick_test`, `part_of=system`, `status=online`, `base_url=http://localhost:3010`, endpoints exact `{"entities":["test_item"],"health":"/health","events":{"emits":[{"subject":"events.py_brick_test.test_item.>"}]}}` — scritta dal BE stesso via NATS sealed |
+| 3 | heartbeat vivo | ✅ GREEN | `last_health_check_at` avanza su cicli consecutivi (16:04:40 → 16:05:10, 30s cadence) |
+| 4 | `/health` + `/api/v1/openapi.json` 200 | ✅ GREEN | health payload coerente `{"ok":true,"service":"py_brick_test", checks db+nats ok}`, openapi 200 |
+| 5 | visibilità BE endpoint modules (HTTP auth) | 🟡 PARTIAL | l'endpoint `/api/v1/modules` richiede auth utente (401 exact RFC7807 — comportamento corretto); evidenza forte sostitutiva: la riga registry è scritta dal BE stesso attraverso il consumo sealed NATS. **Prova del 9 visiva delegata all'utente**: aprire il version panel / pagina moduli nella propria sessione browser autenticata |
+| 6 | graceful shutdown SIGTERM | ✅ GREEN | misura end-to-end sulla verità di piattaforma: `docker stop` → watcher forwarding → child exit **143 exact** → unregister consegnato → registry row transiziona a `offline` |
+
+### Finding pilota emersi — la tesi "ci accorgiamo senza cercarlo" dimostrata 4 volte in una slice
+
+| # | finding | root cause | fix | commit |
+|---|---|---|---|---|
+| 3 | brick irraggiungibile per costruzione | Dockerfile python senza `NODE_ENV=production` image-level — binding loopback dentro il container = buco nero attraverso il port-publishing (TS baseline ce l'ha) | boilerplate Dockerfile | boilerplate `25c2e2f` |
+| 4 | `service.register` rejected: `service code "py-brick-test" is invalid — must match ^[a-z][a-z0-9_]*$` | il nome ratificato in §13.36 (dash form) viola il contratto piattaforma — registry ground truth: zero dash in tutti i servizi, job-handler registra come `job` | identità converged a `py_brick_test` snake ovunque — **la two-shape dance collassa in un solo token** (più semplice della ratifica originale) | brick `bf2b3ad` |
+| 5 | `docker stop` uccideva senza cleanup — unregister mai partito, righe registry in decay | dev_watch (PID 1 container) non inoltrava SIGTERM al child — python default disposition kill istantaneo | SIGTERM handler → break loop → kill_tree posix (terminate+wait) dà la finestra graceful | sdk-py `bb75c05` + boilerplate `25c2e2f` + brick `bf2b3ad` (stesso file byte-exact in tre case) |
+| (chiuso) | **D3 register payload vuoto** | `create_microservice` accettava `part_of` ma lo dropava dal config dict del registrar — TS lo dichiara required | una riga nel repo di appartenenza | sdk-py `e132722` |
+
+### Episodio dottrinale misurato: never-edit-shipped-patches enforcement dal vivo
+
+Il seed era già applicato col valore errato quando il finding #4 è emerso. Il primo istinto (editare la patch applicata) è stato **rifiutato dal machinery stesso**: `db-migration: ... is registered as applied with a different sha256 — immutable patch changed, refusing` — boot bloccato fail-closed, enforcement che funziona come progettato. Path production-shaped eseguito: restore byte-exact della patch as-applied **da git** (la fonte di verità di cosa è stato applicato) + **migrazione correttiva** `20261215160000_fix_service_code_snake_contract` — applicata verde al boot successivo. L'immutabilità delle migrazioni non è più un principio documentato: è un fatto misurato sul campo.
+
+### Decisioni prese in esecuzione (derivate, da ratifica utente implicita nel procedi)
+
+1. **service code `py_brick_test`** sostituisce il ratificato `py-brick-test` — il contratto piattaforma rende il dash form impossibile; snake ovunque collassa la two-shape dance. **Da ratificare esplicitamente** (è una revisione di una ratifica precedente)
+2. repo/directory name resta `primebrick-py-brick-test` (dash) — i nomi repo non sono service code
+3. cosmetic comment `Boilerplate infra` nella patch infra **resta per sempre** — la patch è applied, never-edit vince sul cosmetic. È la dottrina che si auto-documenta
+4. distribuzione pyproject `primebrick-py-brick-test` (family pattern); porta canonica 3010 in EXPOSE/healthcheck
+5. RED 5 partial delegato all'utente come prova del 9 visiva — l'automazione dell'auth e2e per una verifica manuale è sproporzionata; la riga registry BE-scritta è evidenza forte
+
+### Commit slice
+
+| repo | commit | contenuto |
+|---|---|---|
+| sdk-py | `e132722` | D3 root fix — part_of nel registrar config (pushato) |
+| sdk-py | `bb75c05` | dev_watch SIGTERM forwarding — fixture (pushato) |
+| boilerplate | `25c2e2f` | NODE_ENV baseline + SIGTERM forwarding (locale — D1) |
+| brick | `494a58c` + `bf2b3ad` | clone iniziale + identity convergence (locale — estende D1) |
+| workspace | questa sessione | dev-stack entry `py-brick-test` + questo ledger |
+
+### Registro debito — aggiornamento post-P1
+
+- **D3 CHIUSO** — root cause fixed sdk-py `e132722`, provato end-to-end: registrazione online sul BE reale
+- **D6 CHIUSO per P1** — nessun fallback string-literal introdotto nel clone; audit completo resta buona pratica ma non blocca
+- **D10 avanzato** — la clone procedure reale è stata eseguita e misurata; la doc end-user completa resta da scrivere (owner: prossima slice pilot hardening)
+- **D1 esteso** — anche `primebrick-py-brick-test` è locale-only (no remote): stessa decisione utente
+- **D13 NUOVO** — conformance fixture BE non valida il required-shape del register payload (`part_of` passava invisibile attraverso 29 superfici verdi): hardening fabric-spec candidato. Decisione utente: in-slice hardening o post-pilota
+- **D14 NUOVO** — `dev_watch.py` esiste byte-identico in TRE repo (boilerplate + ogni clone + fixture sdk-py): duplicazione copy-nel-clone è per design dei boilerplate, ma il fix di oggi ha richiesto propagazione manuale ×3. Opzioni: accettare (è il costo dei template), publish come parte di sdk-py consumata dal boilerplate, clone-time symlink. Da decidere prima del 2° clone
+- **D15 NUOVO** — README del clone eredita le istruzioni di clonazione del boilerplate (obsoleti nel clone stesso): il template dovrebbe avere un README-brick sostitutivo o la procedura dovrebbe riscriverlo
+- **D16 NUOVO** — `--watch src` non copre `db-meta/` — edit a migrazioni/manifest non triggerano hot reload (scoperto live: fix applicate ma servizio mai ripartito). Domanda di design: i brick devono hot-reloadare su cambio migrazioni? Probabilmente sì — ma va ratificato
+- **D7 ancora aperto** — le decisioni multi-istanza aspettano il 2° container parallelo
+
+### Domande aperte per l'utente (non bloccano P1 GREEN)
+
+1. ratifica esplicita `py_brick_test` come service code (revisione della ratifica §13.36)
+2. prova del 9 visiva RED 5: version panel / pagina moduli nella tua sessione — il brick c'è?
+3. remote per boilerplate + brick (D1 esteso)
+4. drop schema `devproof` (D2) — ancora in attesa
+5. D13/D14/D16: hardening fixture, duplicazione dev_watch, watch-scope migrazioni
