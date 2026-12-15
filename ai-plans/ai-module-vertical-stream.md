@@ -396,3 +396,33 @@ Verifica a stack fermo (be-v3 pulito, zero edit da 100+ min): mount remoto morto
 ### Anomalia #3 — meccanismo risalito fino all'ultimo anello (2026-12-15 01:10)
 
 Catena resolution letta tutta: `+page.svelte` resolve() OK → `RemotePageMount` si monta → il div `remote-page-content` esiste nel DOM. Probe autenticata decisiva (poi rimossa): modules 200, `/svc/ai/.../ai-pages.sha256` 200, **chunk js 200 valido text/javascript integro** — PROXY ESAUTORATO (la lane storage non c'entra: le fetch autenticate viaggiano sane). Prova del 9 nel browser: **la console AI renderizza davvero nel DOM** (host_children=1, html catalogo presente). Il bug è il gate di visibilità: `RemotePageMount` rimuove `hidden` solo quando `phase='mounted'`, e phase si setta DOPO `await mod.mountPage!(el,ctx)` — la promise restituita da mountPage **non settle mai**: contenuto renderizzato ma invisibile, zero error panel, zero console error — firma esatta osservata in tutti i run. Il chunk è statico e vendor immutato dal GREEN delle 21:25: ciò che è cambiato è nel RUNTIME delle chiamate che mountPage awaita durante l'init (catalogo/servizi) — candidato primario il meccanismo documentato in +page.ts: una 401 intercettata dal session-expired flow viene ACCODATA e la promise non settle mai senza che il dialog appaia. Da verificare a budget fresco: quali chiamate fa mountPage durante l'init e quale di esse resta pending per l'attore e2e effimero (org-resolution su utenti appena mintati è il sospetto forte: resolveByOrgName su organizations.idp_name per org inesistente — comportamento non verificato a runtime dalla lane storage per utenti senza org match).
+
+---
+
+## RESTART HANDOFF — sessione vergine (scritto 2026-12-15 01:20, fine budget sessione precedente)
+
+### Dove si è — stato lane in una riga
+Lane 6b overlay CHIUSA GREEN (ui `e800da0`); lane 7 full-arch cerebellum storage APERTA: spec write-path pronta e committata (`8a9df704` fe), implementazione analizzata, ma **bloccata da anomalia mount remoto** il cui meccanismo è stato risalito fino all'ultimo anello — manca una sola verifica.
+
+### Il blocker — catena PROVATA (non ipotesi)
+1. Shell/login/nav/discovery tutti sani; `/api/v1/modules` 200 autenticato.
+2. `/svc/ai/api/v1/module-assets/ai-pages.sha256` e `ai-pages.js` 200 autenticati, chunk integro valido — **proxy be-v3 ESONERATO** (probe empirica, non speculation).
+3. Il chunk **esegue e renderizza**: `remote-page-content` ha figli DOM col catalogo console.
+4. MA `phase` in `RemotePageMount.svelte` non arriva mai a `'mounted'` → il div resta `class:hidden` → invisibile, zero error panel, zero console error, retry infiniti identici.
+5. Causa meccanica certa (lettura codice): `phase='mounted'` si setta solo DOPO `await mod.mountPage!(el, ctx)` (`RemotePageMount.svelte` ~line 160-180). Il contenuto renderizza ma la promise di mountPage non settle mai → qualcosa dentro l'init del chunk resta pending per sempre.
+6. Sospetto primario documentato in `src/routes/(app)/[...path]/+page.ts` header: *"a 401 with no session is enqueued by the session-expired flow — the returned promise only settles after re-login"*. Se UNA chiamata dell'init remoto riceve 401 per l'attore e2e effimero, la promise resta accodata eterna e il dialog non appare — firma esatta osservata.
+7. Contesto temporale: tutto GREEN fino alle ~21:25 del 2026-12-14, morto in tutti i run successivi. In mezzo: commit be-v3 `d85143f` (21:38) + `abbd026` (23:07) lane storage S4.3 — org_uuid resolution `resolveByOrgName` nel proxy autenticato, **committati con "runtime verification PENDING" autodichiarato**. Le fetch probe manuali però rispondono 200 — quindi se c'entra, è per un path specifico (es. entity list/catalogo) o per utenti senza org match (gli e2e effimeri mintati fresco a ogni run).
+
+### La VERIFICA MANCANTE — primo atto della nuova sessione
+Rispondere a UNA domanda: **quale chiamata dell'init di mountPage resta pending**. Metodo rapido: probe playwright temporanea — login, goto `/system/ai/console`, poi `page.evaluate` che intercetta `window.fetch`/`apiFetch` oppure leggi nel chunk sorgente cosa mountPage awaita durante init (il sorgente è in `primebrick-us-v3/ai/fe/`, mountPage export in ai-pages). Candidati: catalogo modelli, lista cerebellum, i18n. Confronta status per e2e_test_admin (effimero) vs utente dev stabile — se l'effimero prende 401 dove lo stabile prende 200, la org-resolution storage lane è confermata colpevole e va fixata da loro; altrimenti il bug è nel session-expired enqueue che non mostra il dialog (lane fe).
+
+### Dopo lo sblocco — la lane 7 in 3 atti (tutto già analizzato, zero redesign)
+1. Rerun `npx playwright test src/e2e/entity-crud-lifecycle.spec.ts --grep "write-path"` → atteso: save raggiunto, RED storage vero in DB (`model_id` composite invece di bare).
+2. Fix sheet in `primebrick-us-v3/ai/fe/` CerebellumSheet.svelte: save() scrive `model_id` bare + `dtype` colonna separata; lookup `existing`/`selectedModel`/rec-badge matchano su (model_id bare, dtype) invece di composite. Diff piccolo già analizzato. Meta `ai/src/modules/ai-cerebellum/ai_cerebellum.meta.ts` + entity `ai/src/domain/entities/ai_cerebellum_entity.ts` già corretti (contratto arch ratificato).
+3. GREEN + prova del 9 + commit. Follow-up ledgered: platform-contract lane per `depends_on.filter_field` su plain-string columns (decisione design utente richiesta); reminder row 6c: valutare feature-finish di `feature/tables-dictionary-icon` col branch owner.
+
+### Lezioni ambientali (non riscoprirle di nuovo)
+- Login NON è mai rotta: fallimenti transient = vite recompile churn, mai classificare come auth rotta.
+- Vendor-plane rebuild da sessioni parallele rompe il mount dei chunk remoti compilati contro il piano precedente — successo 2 volte (19:15, 21:21). Verificare sempre mtime `static/vendor/primebrick-ui.js` prima di diagnosticare.
+- Le probe temporanee vanno rimosse a fine uso (fatto: `__probe-auth-svc.spec.ts`, `__probe-dtype.spec.ts` entrambe cancellate).
+- DB: `postgres://primebrick:primebrick_dev@127.0.0.1:5432/primebrick`, tabella `ai.ai_models` (plurale), 57 righe ai_cerebellum già clean shape.
