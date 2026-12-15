@@ -112,6 +112,23 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-15 | S4.3 COMPLETAMENTO — wrapper corretto dopo audit metodo: TIC fresco → risoluzione design → spec emendata RED-first → GREEN → prova del 9 | ✅ S4.3 CHIUSO | **risoluzione design**: la semantica ticket era già ratificata nel piano stesso (:385 "login + ticket" mai ticket-invece-di-login; :427/:757 unico perimetro anonimo = published-assets) — direttiva utente "approfondisci leggendo il piano" corretta, la domanda non andava nemmeno posta. Conseguenza liberatoria: il muro BE /svc è CORRETTO by design, nessuna chirurgia edge; l'unico bug era il gate anonimo della MIA spec. Spec emendata: download con sessione byte-exact + nuovo gate G11b invariante ratificata (byte-leg anonimo negato 401 anche con ticket valido). **Spec GREEN 1/1 in sessione** (tutti i gate: statici, RBAC, upload byte-exact+org, scan events, single-use, MZ/L2, L1-hash, G10 org, G11 download, G11b anonimo-negato, G12 pending-negato-anche-ad-admin). **Prova del 9 reale**: favicon-512.png reale (10305 byte) upload→download sha256 identico (a956738c956c0c99…), riuso ticket 403, anonimo-con-ticket-valido 401. Nessuna modifica implementativa necessaria in questa sessione — l'implementazione committata era già corretta per il design ratificato | S4.4 prossima — explorer UI o altra slice per decomposition; gap aperti ledgered: dev-stack non gestisce storage, violazioni ext-json foreign bloccano predev BE |
 
+## S4.4 — TIC doc receipts (S3 compat v1) — sessione 2026-12-15
+
+| doc:line | fatto vincolante |
+|---|---|
+| `storage-contract.json` s3_compatibility | endpoint `/svc/storage/s3`, path_style obbligatorio, bucket names = namespace codes (bucket fisici mai esposti), 12 operations v1 censite, write_semantics = stessa pipeline L1/L2 di PutObject — mai passthrough raw seaweed |
+| `storage-contract.json` multipart_semantics | CreateMultipartUpload apre riga state initiated bound namespace+key+org; UploadPart per-part sha256; Complete concatena server-side + gate L1/L2 sui bytes assemblati → commit object_version scan_state=pending; nessuna riga metadata esiste prima del Complete — bypass strutturalmente impossibile |
+| `storage-contract.json` credential_governance | attore M2M puro (la credenziale È l'attore, mai impersonazione), secret shown-once mai rileggibile via UI, recovery = rotation only, permessi vocabolario `storage.*` chiuso, lifecycle active/suspended/revoked (revoked terminale), expired MAI stored — derivato da expires_at |
+| `ai-plans/arch-object-storage.md:405-407` (P5 r3 ratificato) | s3_credentials consumatore UNICO = client S3 esterni; famiglia unica credenziali macchina con api_keys; secret SigV4 non hashable per costruzione — server deve rileggerlo per verificare firme |
+| `primebrick-us-v3/storage/src/domain/entities/s3_credential_entity.ts` | entity GIÀ trascritta S4.1: Deletable(Auditable(EntityBase)), @ReasonOf("status")+@ReasonOf("deleted_at"), secret_key_ciphertext, access_key_id, org_uuid/namespace_uuid scope |
+| `primebrick-us-v3/storage/src/domain/entities/multipart_upload_entity.ts` | entity GIÀ trascritta: state initiated/, parts jsonb, namespace+key binding |
+| `primebrick-v3-sdk/src/crypto/field-crypto-service.ts` | FLE governato ESISTE: FieldCryptoService session-scoped seal/open via KmsProvider+PgCryptoKeyStore — il meccanismo canonical per secret_key_ciphertext (mai plaintext at rest) |
+| `primebrick-v3-sdk/src/http/rpc-router.ts:343-354` | compilePath supporta trailing wildcard `:key*` — path-style S3 keys (slash annidati) instradabili dentro il factory pattern |
+| `primebrick-v3-sdk/src/http/rpc-router.ts:183-187` | body_format "binary" byte-exact — PutObject/UploadPart coperti; rawBody per XML testuale |
+| `primebrick-us-v3/storage/src/controllers/http/actions-route.ts:114-119` | precedente raw response: handler scrive diretto su ctx.res (writeHead/end) — XML response emission possibile DENTRO il factory pattern, nessuna violazione rule 11 |
+| `primebrick-us-v3/storage/src/services/bytepath.ts` | client SigV4 seaweed outbound verificato byte-exact (S4.3) — riusabile per PUT/GET/DELETE object fisici; scan gates L1/L2 + commit version già implementati |
+| storage-contract.json lifecycle_enforcement note | ReasonOf enforcement su delete/restore verificato in dal; status-transition enforcement = requirement implementativo della slice (library extension o service-layer guarded ops — mai workaround consumer) |
+
 ## Gap-fix session 2026-12-15 — TIC doc receipts (dev-stack storage + ext-json debt)
 
 | doc:line | fatto vincolante |
