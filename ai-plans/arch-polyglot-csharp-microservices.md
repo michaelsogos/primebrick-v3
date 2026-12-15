@@ -1,4 +1,4 @@
-# Polyglot microservices — C#/.NET come cittadino legale della fabric Primebrick
+# Polyglot microservices — C#/.NET conformance-first come secondo consumer della fabric Primebrick
 
 # ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
 
@@ -8,498 +8,863 @@ Every turn, in this order, NO EXCEPTIONS:
 3. State of the world = VERIFICATION LEDGER, never your memory.
 4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
 5. Output waits ≤30s. Beyond that = anomaly, not "still running".
-6. Before closing: write verdict + ledger + next step into the plan.
-7. Prova del 9: every state claim carries `file:line` — if you cannot
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| primebrick-us-v3/docs/ai/workflow.md:96-100 | TIC crea il piano e ferma l'esecuzione fino a PROCEED | questo turno produce il piano C# e non modifica sorgenti di prodotto |
-| primebrick-us-v3/docs/ai/workflow.md:102-125 | TIC è empirico: censimenti, pseudo-code e probe appartengono al piano | il piano contiene census contratto, probe .NET/Npgsql/NATS/System.Text.Json e decisioni motivate |
-| primebrick-us-v3/docs/ai/workflow.md:160-168 | nessun TOC senza piano; il piano è il ledger of record | il piano nasce prima di qualunque implementazione .NET |
-| primebrick-us-v3/AGENTS.md:78-90 | microservizi TS legali: createMicroservice, factory routes, MVC boundary, NATS queue, env chiuso, schema owned | è la superficie di legalità che il runtime C# deve riprodurre contrattualmente |
-| primebrick-us-v3/docs/ai/api-path-conventions.md:26-60 | path `/api/v1/entities/:entity`, meta con actions derivate; operazioni non supportate assenti/disabilitate | definisce la shape HTTP che il C# deve rendere indistinguibile |
-| primebrick-us-v3/docs/ai/api-path-conventions.md:124-130 | OpenAPI elenca tutte le route, operationId snake_case derivato, summary/description obbligatorie | vieta OpenAPI hand-written o generata per convenzione ASP.NET |
-| primebrick-v3-sdk/docs/dev-guide/microservice-anatomy.mdx:9-25 | boot in ~12 stadi, env/DAL/migrations/config/auth/NATS/registration/http/shutdown | il `PrimeBrickMicroservice.CreateAsync` deve orchestrare lo stesso ordine causale |
-| primebrick-v3-sdk/docs/dev-guide/microservice-anatomy.mdx:50-59 | L1 provenance proof-of-possession; L2 user/RBAC; sealed envelope validato prima degli handler | separa crypto fabric da autorizzazione utente anche in C# |
-| primebrick-v3-sdk/docs/dev-guide/service-registration.mdx:33-48 | register request/reply con retry 5s fino ad ack, heartbeat 30s, unregister, re-register su gateway_online broadcast | contratto NATS obbligatorio del registrar C# |
-| primebrick-v3-sdk/docs/dev-guide/entity-router.mdx:15-39 | route CRUD esistono iff permission dichiarata; `meta.actions` deriva dal vocabolario canonico | il router C# non può esporre route hand-written né meta duplicata |
-| primebrick-v3-sdk/docs/dev-guide/error-mapping.mdx:15-30 | errori RFC7807 Ext-JSON con `internal_code` stabile | il boundary C# mappa `DalError` a Problem Details identici |
-| primebrick-v3-sdk/docs/dev-guide/error-mapping.mdx:45-57 | census ERR01…ERR13 e status HTTP | tabella minima iniziale da congelare nei golden errori |
-| primebrick-dal-v3/docs/dev-guide/connections.mdx:47-53 | schemas domain, search_path, statement_timeout, application_name | la connessione Npgsql deve applicare gli stessi setting su ogni connessione |
-| primebrick-dal-v3/docs/dev-guide/connections.mdx:76-98 | parser INT8→bigint, NUMERIC→string, DATE→string; onConnect configura ogni connessione | i type parser C# sono contratto, non dettaglio del driver |
-| primebrick-dal-v3/docs/dev-guide/connections.mdx:206-213 | INT8 preserva precisione, NUMERIC lossless, DATE `"YYYY-MM-DD"` | impedisce mapping C# convenzionale sbagliato (`DateTime` a mezzanotte, double, ecc.) |
-| primebrick-dal-v3/docs/dev-guide/entities.mdx:8-20 | entità plain decorate, snake_case ovunque; colonne sempre dichiarate, mai auto-generate dal mixin | la declaration C# resta root/source of truth, senza DSL né colonne implicite |
-| primebrick-dal-v3/docs/dev-guide/entities.mdx:59-70 | `@Entity` mappa classe tabella/schema; naming table plural snake_case | lo stesso modello chiuso schema/table vale per attributi C# |
-| primebrick-dal-v3/docs/dev-guide/entities.mdx:200-218 | `@Column` serve per vincoli/override, non per rinominare ogni colonna | conferma la scelta utente: niente `[Column(Name=...)]` di massa |
-| primebrick-dal-v3/docs/dev-guide/migrations.mdx:8-23 | patch per schema + MANIFEST ed25519 + registry; boot prima del traffico; patch immutabili | il formato migrazioni si riusa byte-compatible; vietato EF Migrations |
-| primebrick-dal-v3/docs/dev-guide/migrations.mdx:51-67 | seed devono scrivere audit rows; enforcement pre-SQL/lint | il port C# deve includere audit-aware migration semantics, non solo apply SQL |
-| primebrick-v3-core/src/ext-json.ts:4-18 | wire Ext-JSON: bigint come JSON number token; parser strict; tutti gli integer-valued numbers diventano bigint | corregge lo spunto: niente marker stringa per long oltre 2^53 |
-| primebrick-v3-core/src/ext-json.ts:30-34 | serializzazione bigint come bare JSON number | il codec C# deve emettere numeri interi non quotati |
-| primebrick-v3-sdk/src/nats/message-envelope.ts:8-18 | envelope `{enc,gen,iv,data}` AES-256-GCM; plaintext ext-json `{p,h}`; failure mai consegna agli handler | crypto wire da implementare byte-compatibile |
-| primebrick-v3-sdk/src/nats/message-key-provider.ts:1-13 | `enc_key(gen)=HMAC-SHA256(parte_A, parte_B_gen+":"+gen)`; parte_B solo via PG direct | il vault reader C# non passa mai da NATS e non trasporta segreti |
-| primebrick-v3-sdk/src/auth/http-signing.ts:1-27 | signing/sealing key derivate per HMAC; header x-pb-*; identità sensibile sealed | il client/server HTTP interno C# deve provare provenance senza segreti in chiaro |
-| primebrick-v3-sdk/src/auth/http-signing.ts:213-221 | canonical signature + HMAC hex | la canonicalizzazione byte-exact è golden-vector material |
-| primebrick-v3-sdk/src/auth/http-signing.ts:287-303 | verify ordina missing/stale/replay/keygen/signature con errori distinti | l'ordine dei controlli è comportamento osservabile e va replicato |
-| primebrick-us-v3/boilerplate/src/domain/entities/test_item_entity.ts:27-42 | `test_item` usa `@Entity("test_items","boilerplate")`, `@Key uuid` uuidv7, `@Unique name`, `note`, `enabled` | il boilerplate reale non ha `id` numerico né `uuid` genericamente unique: il pilota deve copiare la shape vera |
-| primebrick-dal-v3/src/entities/entity-base.ts:35-60 | `EntityBase` è vuoto; `Auditable` dichiara created/updated/version; `version!: bigint` | C# deve modellare capability esplicitamente; la dualità bigint annotation/int4 storage va congelata nei golden |
-| primebrick-dal-v3/src/entities/entity-base.ts:65-75 | `Deletable` dichiara deleted_at/deleted_by | la composizione capability non può essere imitata alla cieca con ereditarietà multipla inesistente in C# |
-| primebrick-us-v3/boilerplate/db-meta/patches/20261116162221_create_boilerplate_config_entries_boilerplate_test_items.sql:30-43 | storage reale: `version int4`, PK `uuid`, nessuna colonna `id` | prova che il boilerplate commento “id identity column” è stale e che i golden devono derivare da patch+catalogo, non commenti |
-| primebrick-us-v3/boilerplate/src/modules/test/test-items.service.ts:4-10 | `test_item` è audit-columned ma senza audit-trail table; `@AuditTrail` è opt-in | la spec end-user non può pretendere `<table>_audit` per test_item salvo fixture esplicita; audit trail va testato separatamente |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:96-100 | TIC crea il piano e si ferma fino a PROCEED; niente modifiche sorgente | questa riscrittura produce solo il piano C# e termina in attesa di PROCEED |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:102-125 | TIC è empirico; censimenti, pseudo-code e probe stanno nel piano; zero discovery in TOC | il piano contiene stato misurato, design harness/pipeline/dev-container e admissions esplicite |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:142-168 | gitflow audit obbligatorio, commit pushati, piano ledger of record | audit workspace eseguito prima della modifica; il piano stesso è il ledger |
+| primebrick-workspace/ai-plans/arch-polyglot-root.md:341-371 | DR-1…DR-8: root governa, commons prima, harness centrale, repos indipendenti, matrix CI-generated, spec semver | il piano C# è WS3 esecutivo e non ridefinisce la governance root |
+| primebrick-workspace/ai-plans/arch-polyglot-root.md:847-941 | pipeline ratificata: ts-morph parse → IR → skeleton deterministico → bodies T1/T2/T3 → compiler+oracle gates; LLM mai struttura | C# è il primo consumer operativo della pipeline; il design qui la rende eseguibile senza violare DR-9/10/11 |
+| primebrick-v3-fabric-spec/README.md:23-39 | una nuova lingua parte da matrix, registry, divergence chapters, testee protocol | il piano C# parte dalla spec finita, non da una spec parallela |
+| primebrick-v3-fabric-spec/compliance/matrix.md:8-43 | 30 righe surface; ts e py sono `+`, cs/rs blank; blank è onestà | il lavoro C# è misurato surface per surface fino a riempire cs senza mai assumere verde |
+| primebrick-v3-fabric-spec/harness/testee-protocol.md:3-15 | il testee è thin adapter; judgment solo runner-side | il testee C# non normalizza e non decide mai |
+| primebrick-v3-fabric-spec/harness/testee-protocol.md:49-70 | tagged descriptors bigint/decimal/instant/vector/bytea, object order significant | i tipi C# del testee devono materializzare esattamente questi casi |
+| primebrick-v3-fabric-spec/harness/testee-protocol.md:126-146 | recording-client contract: seam più basso condiviso, canned results per query shape | il DAL C# deve avere una seam driver unica sotto tutti i path |
+| primebrick-v3-fabric-spec/harness/run.ts:55-73 | l'estensione file sceglie l'interprete; `.py` python, altro bun; judgment language-neutral | l'integrazione C# deve essere additiva, mai un fork del runner |
+| primebrick-v3-fabric-spec/tools/build-compliance.ts:57-63 | testee nativi registrati additivamente; celle piene solo da esecuzioni reali | il piano registra `CS_TESTEES` surface per surface, mai in blocco |
+| primebrick-v3-fabric-spec/registry/divergence/integers-and-bigint.md:45-77 | C# non ha bigint nella numeric tower; serve BigInteger/custom converter; bare JSON number | D-CS13 fissa rappresentazione e narrowing checked |
+| primebrick-v3-fabric-spec/registry/divergence/decimal-and-scale.md:33-60 | `decimal` CLR è 128-bit/28-29 cifre, non PG numeric arbitrary precision | serve `PrimeBrick.Decimal` custom BigInteger+scale |
+| primebrick-v3-fabric-spec/registry/divergence/object-key-order.md:33-60 | Dictionary non garantisce ordine; serve rappresentazione order-preserving | il codec C# usa una rappresentazione ordinata esplicita |
+| primebrick-v3-fabric-spec/registry/divergence/crypto-primitives.md:34-58 | AES-GCM native; ed25519 non first-class; dependency choice esplicita | AES-GCM/HMAC in BCL; ed25519 via BouncyCastle approvata |
+| primebrick-v3-fabric-spec/registry/divergence/pg-driver-error-text.md:28-53 | Npgsql decora `Message`; contratto vuole bare server `MessageText` | il type-mapping/migration engine estrae solo il testo server nudo |
+| primebrick-v3-fabric-spec/registry/divergence/timestamp-and-timezone.md:30-53 | DateTime/DateTimeOffset kind confusion; formato UTC millisecondi `Z` esplicito | instants C# sono UTC-aware end-to-end con formatting invariant |
+| primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md:586-639 | direzione ratificata: port nativo contract-first; WP0 shared multi-language | il piano C# è il secondo consumer della stessa spec, non una torre separata |
+| primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md:2739-2780 | enforcement chain Python: standards → types → unittest, regole grep condivise, brick nasce enforced | il piano C# definisce la chain analoga prima del primo codice prodotto |
+| primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md:3287-3348 | dev-container doctrine: servizi containerizzati, layout `/ws`, harness target docker, env forwarding curata | il piano C# adotta la stessa dottrina con immagini .NET pinned |
+| primebrick-workspace/scripts/dev-stack.mjs:55-97 | entries docker per servizi python: image/network/mount/env/workdir/cmd/publish | il brick C# userà entries additive della stessa forma |
+| primebrick-v3-sdk-py/pyproject.toml:16-38 | deps ammesse per superficie: nats-py, cryptography, openpyxl, mypy dev-only, tutte exact-pinned | il piano C# copia il modello per-slice; niente approval blanket |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| 2026-12-09 | node structural spec probe before writing | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-csharp-microservices.md` | creare il piano e rieseguire la stessa spec strutturale |
-| 2026-12-09 | read Python sibling plan | ✅ verified | `arch-polyglot-python-microservices.md` — direzione nativa contract-first ratificata in §11; WP0 condiviso è infrastruttura di prodotto | questo piano è il secondo consumatore della stessa spec, non una spec parallela |
-| 2026-12-09 | compare user advisory vs wire facts | ⚠️ correction recorded | Ext-JSON emette bigint come bare JSON number (`primebrick-v3-core/src/ext-json.ts:30-34`), non stringhe con marker; Decimal usa convenzione `"N.Nd"` (`primebrick-dal-v3/src/meta/entity-decorators.ts:183`) | divergence registry WP0 deve correggere questi punti prima del port |
-| 2026-12-09 | inspect entity action implementation | ⚠️ doc drift found | `primebrick-v3-sdk/src/http/entity-router.ts:123-154` includes `bulkUpdate`; `service-routes.ts:101-109` orders it and maps `bulk_update`; dev-guide title still says “12 actions” | WP0 must freeze the canonical census from current implementation and reconcile stale docs before any language port |
-| 2026-12-09 | inspect boilerplate template | ✅ verified | `primebrick-us-v3/boilerplate/src/index.ts` boots `createMicroservice`; `test_item` is the intentionally minimal entity-owner template | boilerplate chosen as pilot reference; emailsender is later hardening, not the first target |
-| 2026-12-09 | inspect boilerplate entity + patch + audit note | ⚠️ advisory/example corrected | real shape: `@Key uuid`/`uuidv7`, `version int4` storage with `bigint` TS annotation, no `id` column in SQL, audit columns without audit-trail table unless `@AuditTrail` opt-in; boilerplate comment “id identity column” is stale | §1/§3/§5/§6 corrected; WP0 must reconcile stale comments/docs before freezing golden artifacts |
-| 2026-12-09 | user clarification on entity declaration/naming | ✅ ratified in chat | stessa convenzione; classi/proprietà/funzioni sono superfici diverse; entity decl è root/source of truth e meta è l'aggregatore unico; no over-engineering | §4 decisions encode native declaration, no neutral DSL, snake_case persisted/wire properties |
-| 2026-12-09 | `dotnet --info` | ⚠️ environment gap | SDK installed: 9.0.321; runtime 10.0.15 present; no .NET 10 SDK installed on this machine | WP execution prerequisite: install/pin .NET 10 SDK |
-| 2026-12-09 | official .NET lifecycle lookup | ✅ verified | Microsoft lifecycle: .NET 10 is LTS (2025-11-11 → 2028-11-14); .NET 9 support ended 2026-11-10 | target v1 = .NET 10 LTS |
-| 2026-12-09 | official library capability lookup | ✅ verified | NATS.Net current client supports JetStream/headers; Npgsql maps bigint→long, numeric→decimal/BigInteger, date→DateOnly; System.Text.Json has SnakeCaseLower since .NET 8 | capabilities exist, but PrimeBrick codecs/parsers must override defaults where contract requires |
-| 2026-12-09 | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean except pre-existing dirty file | current branch `feature/nav-virtual-groups-red-specs`; unrelated modification in `ai-plans/feature-website-investors-page.md` | commit only the two polyglot plan files; do not touch unrelated dirty file |
-| 2026-12-09 | structural verification script + `git diff --check` | ✅ GREEN | 36/36 structural checks passed; diff check exit 0 | documental spec GREEN; product spec remains RED until WP execution |
-| 2026-12-09 | end-user document proof — re-read the artifact as the consumer | ✅ verified | C# end-user spec at §1 line 85, native entity decision line 193, shared WP0 line 332, synergy line 425, acceptance line 476; Python shared WP0 line 574, synergy line 700 | awaiting PROCEED; commit only the two polyglot plan files |
-| 2026-12-09 | ROOT plan creato — programma polyglot governato gerarchicamente | ✅ re-homed | nasce `arch-polyglot-root.md`: WP0-SHARED è ora WS1-COMMONS di proprietà del root (DR-2: si parte da commons); questo piano resta il WS3 esecutivo .NET e eredita DR-1…DR-8; harness = central runner + testee nativi (modello protobuf/Temporal); ricerca industria Stripe/OTel/Temporal/Smithy/GAPIC/gRPC/Pulumi/protobuf in root §2 | nessun cambio di scope WP-CS; ownership spec/golden/matrix al root — §7 |
+| 2026-12-09 | node structural spec probe before writing original plan | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-csharp-microservices.md` nel ledger precedente | piano creato; ora riscritto alla dottrina evoluta |
+| 2026-12-09 | user clarification entity declaration/naming | ✅ ratified in chat | entity declaration nativa root/source of truth; no DSL; snake_case persisted/wire | conservato in D-CS5/D-CS6 |
+| 2026-12-09 | `dotnet --info` | ⚠️ environment gap | SDK 9.0.321; runtime 10.0.15 presente; nessun SDK .NET 10 | chiuso architetturalmente dal dev-container pinned, non installando sull'host |
+| 2026-12-15 | chat user | ✅ ratified | “i repository li faccio io e me lo chiedi quando ti serve … niente codice o test o poc senza” | CS-W00 chiede i repo prima di qualunque scaffold |
+| 2026-12-15 | chat user | ✅ ratified | “qualunque libreria … prima passa da me … (tranne le core di dotnet ovviamente)” | dependency admission per-slice in §8.4; mai blanket approval |
+| 2026-12-15 | chat user | ✅ ratified | .NET 10 LTS confermato; BouncyCastle approvato per ed25519; xunit.v3 approvato dev-only; ts-morph approvato dev-only pipeline | baseline in §4/§8 |
+| 2026-12-15 | `dotnet --info` | ⚠️ still gap, now irrelevant by design | host: SDK solo 9.0.321; runtime Microsoft.NETCore.App/ASP.NET 10.0.16 | canonical build/run resta container SDK pinned; host SDK opzionale |
+| 2026-12-15 | python analysis of `compliance/matrix.json` | ✅ verified empirically | 30 surfaces, 362 cases totali; ts 362/362 `+`, py 362/362 `+`, cs 0; per-surface counts copiati in §10.2 | C# plug-in alla harness finita, surface per surface |
+| 2026-12-15 | read `registry/failure-lists/cs.json` | ✅ verified | file esiste già con `"failures": []` e contratto shrinking-only | non serve seeding; va solo mantenuto shrinking-only |
+| 2026-12-15 | npm metadata probe ts-morph | ✅ verified + supply-chain caveat resolved | `ts-morph@28.0.0` → `@ts-morph/common ~0.29.0`; `common@0.29.1` usa `minimatch ^11.0.1`; advisory GHSA-g3hv-75wg-m249 fixed in minimatch 11.0.1 | lockfile converter deve fissare transitive patched; vedi §6.8 |
+| 2026-12-15 | NuGet registration API probe | ✅ available at probe time | `primebrick.core`, `primebrick.sdk`, `primebrick.dal.pg` registration URLs rispondono 404 → IDs attualmente non occupati | IDs proposti in §5; pubblicazione molto dopo conformance |
+| 2026-12-15 | node ephemeral port probe | ✅ free at probe time | porta 3011 libera sulla macchina in quel momento | pilota `cs_brick_test` propone 3011; conflitto recheck obbligatorio in TOC |
+| 2026-12-15 | `bun ../primebrick-v3-sdk/tools/gitflow.ts audit` in workspace | ✅ clean | current branch `feature/nav-virtual-groups-red-specs`; audit clean | commit solo di questo piano, zero file paralleli |
+| 2026-12-15 | full rewrite authored in this file | ✅ TIC document complete | sezioni §1-§14, task table, receipts e design eseguibile | verifica strutturale + commit; poi HALT awaiting PROCEED |
+| 2026-12-15 | batch citation spot-check (sed line ranges) | ✅ all accurate | workflow.md:96-125/142-168, root:341/847, fabric README:23, matrix.md:8, testee-protocol:3/49/126, run.ts:55-73, build-compliance:57-63, 6 divergence chapters, python plan:586/2739/3287, dev-stack.mjs:55, pyproject.toml:16 — tutte le righe citate contengono il claim attribuito | commit |
+| 2026-12-15 | branch resolution probe | ✅ resolved empirically | il file NON esiste su develop (git cat-file missing); intera lineage polyglot (3b6c207, 4ca8bff, python P2 94d3642) vive solo su feature/nav-virtual-groups-red-specs; unico uncommitted change = questo file | commit qui è l'unica scelta coerente; nessun branch nuovo avrebbe base sensata |
+| 2026-12-15 | structural check | ✅ green | 871 righe, 16 sezioni ##, template header/receipts/ledger/status/task-table/footer conformi a _template.md; autocrlf=true normalizza LF in repo come gli altri piani | commit + push + HALT awaiting PROCEED |
 
-## Status: 🟠 WIP — Plan date: 2026-12-09 / TIC complete — awaiting PROCEED
+## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC: leggere piano Python, dottrina workspace e contratti canonici TS | ✅ done | 2026-12-09 | doc receipts + census §2 |
-| 2 | TIC: confrontare advisory C# con il contratto reale e registrare correzioni | ✅ done | 2026-12-09 | §3 — Ext-JSON/Decimal/action-count/pilot corretti |
-| 3 | TIC: raccogliere decisioni utente su pilot/naming/entity-declaration | ✅ done | 2026-12-09 | §4 — niente DSL neutra; boilerplate pilot; convenzioni esistenti |
-| 4 | TIC: probe ecosistema .NET/Npgsql/NATS/System.Text.Json e ambiente locale | ✅ done | 2026-12-09 | §6 — target net10; SDK locale da aggiornare |
-| 5 | TIC: definire packaging mirror, divergence registry e WP allineati al piano Python | ✅ done | 2026-12-09 | §5-§8 |
-| 6 | TOC WP0-SHARED: completare/raffinare Fabric Contract Specification + golden files + conformance testkit | ⏳ not done | — | shared con piano Python; nessuna duplicazione C# |
-| 7 | TOC WP1-CS: `PrimeBrick.Core` — contratti, Ext-JSON, Decimal, crypto primitives pure | ⏳ not done | — | post-PROCEED |
-| 8 | TOC WP2-CS: `PrimeBrick.Dal.Pg` — Npgsql, entity meta, write-path, audit, transactions, migrations | ⏳ not done | — | post-PROCEED |
-| 9 | TOC WP3-CS: `PrimeBrick.Sdk` — boot, HTTP factory chiusa, auth, NATS, config, cache, telemetry | ⏳ not done | — | post-PROCEED |
-| 10 | TOC WP4-CS: template/tooling `dotnet new primebrick-brick`, CLI migrazioni/signing, base image `primebrick/dotnet-brick-runtime` | ⏳ not done | — | post-PROCEED |
-| 11 | TOC WP5-CS: pilota clone funzionale boilerplate C# deployato e prova end-user reale | ⏳ not done | — | post-PROCEED |
-| 12 | TOC WP6-CS: conformance CI matrix TS|py|cs, divergence registry aggiornato, compliance scanner C# | ⏳ not done | — | condiviso col piano Python per la parte matrix/spec |
+| 1 | TIC: leggere root/python/fabric-spec, verificare harness, divergence chapters, ecosistema .NET | ✅ done | 2026-12-15 | receipts + ledger |
+| 2 | TIC: ottenere ratifiche utente su runtime, crypto, test, parser, repo, dependency doctrine | ✅ done | 2026-12-15 | .NET 10 LTS, BouncyCastle, xunit.v3, ts-morph, repos utente, admission per-slice |
+| 3 | TIC: riscrivere questo piano in forma conformance-first/pipeline/dev-container | ✅ done | 2026-12-15 | questa revisione |
+| 4 | TOC CS-W00: activation gate — repos creati dall'utente, scaffold baseline, enforcement chain, converter skeleton, immagine SDK pinned | ⏳ not done | — | primo passo post-PROCEED; zero implementation prima dei repo corretti |
+| 5 | TOC CS-W01 ext-json: converter vertical slice + core codec + testee cs + harness dispatch + matrix cs | ⏳ not done | — | 45 casi |
+| 6 | TOC CS-W02 fabric-crypto | ⏳ not done | — | 16 casi |
+| 7 | TOC CS-W03 type-mapping | ⏳ not done | — | 37 casi; dependency admission Npgsql |
+| 8 | TOC CS-W04 sql-generation | ⏳ not done | — | 8 casi; recording seam |
+| 9 | TOC CS-W05 http-crud | ⏳ not done | — | 11 casi |
+| 10 | TOC CS-W06 migration-outcomes | ⏳ not done | — | 11 casi; BouncyCastle ed25519 |
+| 11 | TOC CS-W07 write-path | ⏳ not done | — | 10 casi |
+| 12 | TOC CS-W08 read-path | ⏳ not done | — | 17 casi |
+| 13 | TOC CS-W09 events | ⏳ not done | — | 6 casi; dependency admission NATS.Net |
+| 14 | TOC CS-W10 schema-domain | ⏳ not done | — | 13 casi |
+| 15 | TOC CS-W11 service-lifecycle | ⏳ not done | — | 7 casi |
+| 16 | TOC CS-W12 entity-meta | ⏳ not done | — | 1 caso |
+| 17 | TOC CS-W13 config-resolution | ⏳ not done | — | 9 casi |
+| 18 | TOC CS-W14 auth-gateway-identity | ⏳ not done | — | 9 casi |
+| 19 | TOC CS-W15 http-server-boot | ⏳ not done | — | 11 casi |
+| 20 | TOC CS-W16 rpc-route-dispatch | ⏳ not done | — | 13 casi |
+| 21 | TOC CS-W17 route-auth-rbac | ⏳ not done | — | 9 casi |
+| 22 | TOC CS-W18 route-apikey-auth | ⏳ not done | — | 10 casi |
+| 23 | TOC CS-W19 route-mfa-stepup | ⏳ not done | — | 8 casi |
+| 24 | TOC CS-W20 route-sse-stream | ⏳ not done | — | 7 casi |
+| 25 | TOC CS-W21 route-traffic-enforcement | ⏳ not done | — | 17 casi |
+| 26 | TOC CS-W22 entity-crud-core | ⏳ not done | — | 14 casi |
+| 27 | TOC CS-W23 entity-extended-ops | ⏳ not done | — | 21 casi |
+| 28 | TOC CS-W24 entity-export-engine | ⏳ not done | — | 5 casi; dependency admission OpenXML |
+| 29 | TOC CS-W25 service-routes-composition | ⏳ not done | — | 6 casi |
+| 30 | TOC CS-W26 microservice-boot-env | ⏳ not done | — | 9 casi |
+| 31 | TOC CS-W27 message-key-provider | ⏳ not done | — | 6 casi |
+| 32 | TOC CS-W28 secret-vault-reader | ⏳ not done | — | 6 casi |
+| 33 | TOC CS-W29 boot-orchestration | ⏳ not done | — | 5 casi |
+| 34 | TOC CS-W30 logger-format | ⏳ not done | — | 15 casi; matrix cs completa 362/362 |
+| 35 | TOC CS-W31: cs-boilerplate template + dev/prod Dockerfile + migration signing CLI minima + dev-stack wiring | ⏳ not done | — | system brick template in `primebrick-us-v3/cs-boilerplate` |
+| 36 | TOC CS-P1: pilota skeleton citizenship `cs_brick_test` sul dev-stack reale | ⏳ not done | — | porta proposta 3011; nessun workaround nel brick |
+| 37 | TOC CS-P2: pilota entity CRUD/migrations/meta/PG reale | ⏳ not done | — | prova FE/BE indistinguibile |
+| 38 | TOC CS-P3: pilota actions/RBAC/errori/config hot reload | ⏳ not done | — | behavior contract reale |
+| 39 | TOC CS-P4: pilota events/audit/audit-trail/shutdown | ⏳ not done | — | chiude cittadinanza completa |
+| 40 | TOC CS-HARDENING: NuGet publish story, schema-diff CLI, compliance scanner C#, docs polyglot, cache/telemetry gaps | ⏳ not done | — | solo dopo evidenza pilota |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
 
 ---
 
 ## 1. End-user outcome — definitive spec
 
-Questa è la spec end-user che oggi è RED perché nessun artefatto C# esiste. Non è una descrizione aspirazionale: è il comportamento osservabile che deve diventare vero.
+Questa è la spec osservabile che oggi è RED perché non esiste ancora alcuna implementazione C#. Non è aspirazionale: è ciò che il sistema reale deve rendere vero.
 
 Un team esterno .NET deve poter:
 
-1. creare un brick repo indipendente con `dotnet new primebrick-brick`;
-2. aggiungere solo package NuGet `PrimeBrick.Core`, `PrimeBrick.Dal.Pg`, `PrimeBrick.Sdk` più le proprie dipendenze business;
-3. dichiarare entità C# native con attributi PrimeBrick, senza TypeScript, senza EF Core, senza controller ASP.NET, senza una DSL neutra;
-4. avviare il brick in un container `primebrick/dotnet-brick-runtime` contenente runtime .NET + librerie PrimeBrick + codice brick;
-5. vedere il servizio registrarsi nel dev-stack reale, comparire nel registry FE, servire OpenAPI/meta/pagine CRUD auto-derivate, applicare migrazioni firmate, scrivere righe con audit columns/version/entity events e audit trail quando dichiarato, rispettare RBAC e RFC7807;
-6. essere indistinguibile da un brick TS equivalente per BE, FE, NATS, PostgreSQL, audit, compliance scanner e conformance suite.
+1. creare un brick indipendente con un template `dotnet new primebrick-brick` usando solo toolchain .NET + NuGet + Docker;
+2. referenziare i package `PrimeBrick.Core`, `PrimeBrick.Dal.Pg`, `PrimeBrick.Sdk` a versioni exact-pinned, senza Node/Bun/TypeScript nel suo ciclo di vita;
+3. dichiarare entità in C# nativo con attributi PrimeBrick — niente DSL neutra, niente EF Core, niente controller ASP.NET hand-written, niente DTO di rinomina;
+4. avviare il brick in un container runtime .NET pinned; in dev lo stesso brick gira containerizzato su `primebrick-infra-net` con hot restart da bind mount Windows;
+5. vedere registrazione, heartbeat, OpenAPI/meta, CRUD pages auto-derivate, migrazioni firmate, audit columns/version/entity events, RBAC e RFC7807 indistinguibili da un brick TypeScript;
+6. non richiedere alcun branch o feature flag in FE/BE per linguaggio. Se FE o BE devono sapere che il brick è C#, il port ha fallito.
 
-Spec osservabile minima della prima prova end-user (pilot boilerplate):
+Prima prova end-user del pilota di sistema:
 
-- `GET /svc/<code>/api/v1/entities/test_item/meta` via BE proxy risponde byte-compatible al golden meta della fixture TS equivalente, includendo `actions` derivate.
-- `POST /svc/<code>/api/v1/entities/test_item` con body `{ "entity": { ... } }` crea una riga PG con `uuid` v7 come PK, colonne audit stampate (`created_at/by`, `updated_at/by`), `version=1` e marker/evento entity changed secondo contratto. Una riga `<table>_audit` è richiesta solo per una fixture/entity che dichiara `@AuditTrail`; il boilerplate `test_item` è audit-columned ma non trail-enabled, quindi la conformance copia quel comportamento esatto invece di inventare audit rows.
-- Update con versione stale produce RFC7807 `internal_code=ERR01`, status 409; write senza versione produce ERR02; body con chiave extra a top level produce lo stesso 400 del TS.
-- Lista/get/delete/restore/purge/audit rispettano gli stessi status, shape, query param e permessi della fixture TS.
-- NATS mostra register ack, heartbeat, unregister, re-register su `service.gateway_online`; payload iscritti dal BE senza adattatori.
-- Migration boot applica `db-meta/patches/` + `MANIFEST.json` firmato e entra in degraded mode esattamente come TS se una patch fallisce.
-- La FE esistente, senza feature flag né branch per linguaggio, mostra list/create/detail del brick C# e il comportamento audit esattamente equivalente alla fixture TS (inclusa assenza di trail se non dichiarato).
-
-RED iniziale della parte documentale è stato eseguito in questa sessione: il file piano mancava e la spec strutturale è fallita (ledger prima riga). La stessa spec strutturale deve passare GREEN dopo la scrittura; la spec di prodotto resterà RED fino ai WP TOC.
+- directory `primebrick-us-v3/cs-brick-test`, service code `cs_brick_test` (snake perché il registry platform rifiuta dash), porta proposta `3011`;
+- `GET /svc/cs_brick_test/api/v1/entities/test_item/meta` via BE proxy risponde conforme al golden/meta contract;
+- create/update/delete/restore rispettano shape, status, errori, version guard, audit columns e migrazioni esattamente come la fixture TS;
+- update stale → RFC7807 `internal_code=ERR01`, status 409; missing version → ERR02; chiavi extra top-level → stesso 400 TS;
+- NATS mostra register ack, heartbeat, unregister graceful, re-register su `service.gateway_online`;
+- FE esistente mostra list/create/detail senza modifiche;
+- audit trail appare solo dove la capability è dichiarata: audit columns e audit trail non sono la stessa cosa.
 
 ---
 
-## 2. Census del contratto — cosa deve essere identico davvero
+## 2. Stato del mondo verificato — la differenza rispetto al piano originale
 
-Il principio ratificato è **parità di contratto, non parità di codice**. Ma “contratto” qui non significa solo HTTP JSON: comprende boot-order, SQL, type mapping, errori, crypto, meta, migrazioni, NATS e osservabilità.
+### 2.1 La harness è finita e misura già due linguaggi
+
+Verifica empirica 2026-12-15 su `compliance/matrix.json`:
+
+- **30 superfici**;
+- **362 casi totali**;
+- TypeScript: **362/362 pass**;
+- Python: **362/362 pass**;
+- C#: 0 misurati, colonna blank ovunque;
+- Rust: 0 misurati.
+
+`compliance/matrix.md:8-39` mostra la stessa verità pubblica. Questo cambia completamente il piano C# rispetto alla versione 2026-12-09: non serve più un WP0 spec/golden. WS1-COMMONS è già realtà. C# entra come consumer in una macchina di misura finita.
+
+### 2.2 Il percorso corretto è conformance-first, non layer-first
+
+La vecchia struttura WP1 Core → WP2 DAL → WP3 SDK era coerente come architettura, ma troppo grossolana come esecuzione: avrebbe permesso grandi quantità di codice non misurate. La dottrina Python evoluta è diversa: una surface conformance alla volta, chiusura misurata, matrix aggiornata, merge verificato. Questo piano la adotta interamente.
+
+### 2.3 Python e C# non hanno la stessa origine implementativa
+
+Fatto onesto: il port Python è stato scritto nativamente a mano, surface per surface, contro i golden. Non ha usato una pipeline AST. Per C# invece il root plan ratifica la pipeline AST-skeleton + fragment synthesis (`arch-polyglot-root.md:847-941`). Quindi questo piano non copia il metodo Python di produzione del codice; copia la sua **disciplina di misura** e aggiunge la pipeline ratificata per la classe A.
+
+### 2.4 La conformance è necessaria, non sufficiente
+
+362/362 sulla matrix non significa ancora “brick vendibile”. Mancano volutamente: template/clone experience, produzione/NuGet, schema-diff CLI completa, compliance scanner C#, cache/telemetry gaps, docs end-user. Per questo dopo CS-W30 ci sono CS-W31, il pilota P1-P4 e CS-HARDENING. Mai dichiarare vittoria a matrix verde senza pilota reale.
+
+---
+
+## 3. Eredità del piano precedente — cosa resta, cosa è superseded
+
+Resta valido e viene conservato:
+
+- census contratto L0-L4 (§9 qui);
+- correzione Ext-JSON: bigint bare number, mai marker stringa;
+- problema Decimal: `decimal` CLR insufficiente per PG numeric arbitrary precision;
+- distinzione `version` logical bigint vs storage int4;
+- distinzione audit columns vs audit trail opt-in;
+- no EF Core, no Dapper, no ASP.NET MVC controllers, no appsettings-as-business-config, no Newtonsoft, no OpenAPI-from-reflection;
+- reflection cached v1, source generators solo ottimizzazioni successive;
+- boilerplate come forma pilota, ma aggiornato alla dottrina finale Python: system bricks nel monorepo `primebrick-us-v3`.
+
+Superseded:
+
+- WP1-6 monolitici per layer;
+- qualunque sequenza che implementa grandi layer prima della misura;
+- repo naming `*-dotnet`: la realtà Python è `primebrick-v3-*-py`, quindi la proposta C# è mirror `primebrick-v3-*-cs`;
+- l'idea di scaffoldare/POC prima dei repo: la regola utente è assoluta — prima il repo/cartella corretto, poi codice;
+- domande blanket sulle librerie: ogni dipendenza entra nella slice in cui serve con admission motivata.
+
+---
+
+## 4. Decisioni ratificate e decisioni di design derivate
+
+### D-CS1 — Runtime: .NET 10 LTS, target `net10.0`, C# 14
+
+.NET 10 LTS è ratificato. La baseline iniziale è:
+
+- SDK **10.0.404** / runtime **10.0.15** per immagini pinned, perché la coppia 10.0.405/10.0.16 è stata pubblicata come immagine il 2026-12-14 e non supera ancora prudentemente la regola dei 7 giorni alla data di scrittura;
+- `global.json` con `"sdk": {"version":"10.0.404","rollForward":"disable"}` e `"test":{"runner":"Microsoft.Testing.Platform"}`;
+- upgrade patch/minor è una modifica deliberate documentata, mai effetto collaterale di floating tags.
+
+Il gap host (solo SDK 9.0.321) non è un blocco: il mondo canonico è containerizzato. Installare .NET 10 sull'host è opzionale e mai richiesto al brick author.
+
+### D-CS2 — Repos creati dall'utente, mai scaffold fuori posto
+
+Verbatim utente: “i repository li faccio io e me lo chiedi quando ti serve … niente codice o test o poc senza”. Conseguenza operativa: CS-W00 inizia chiedendo la creazione dei repos/cartelle elencati in §5. Se manca anche uno dei repos richiesti per la slice, la slice si ferma. Nessun workaround temporaneo.
+
+### D-CS3 — Dependency admission per-slice, mai blanket
+
+Modello Python: una libreria entra quando la surface la richiede, con scopo, alternative, rischio, placement e pin exact. Core .NET/BCL/ASP.NET shared framework sono esenti perché “core dotnet”; tutto il resto passa dall'utente.
+
+Baseline già approvata:
+
+- **BouncyCastle.Cryptography 2.7.0** — solo ed25519/manifest signing; stable pubblicata 2026-07-30, managed, compatibile `net6.0`/`netstandard2.0` quindi `net10.0`;
+- **xunit.v3 4.0.4** — solo test interni dev-time; .NET 8+ quindi compatibile net10; pubblicata 2026-12-04, >7 giorni;
+- **ts-morph 28.0.0** — solo conversion tooling TypeScript→C#, mai nel brick/runtime; supporta TypeScript 6.0 e decoratori/typechecker.
+
+Non pre-approvati: Npgsql, NATS.Net, DocumentFormat.OpenXml, StackExchange.Redis, OpenTelemetry, Microsoft.CodeAnalysis, `@types/node`, qualunque altro package.
+
+### D-CS4 — Entity declaration native, nessuna DSL
+
+Le entità sono classi C# native con attributi PrimeBrick. I golden non sono authoring input; sono output vectors. La metadata projection deve essere byte-conforme, ma il meccanismo è nativo.
+
+### D-CS5 — Naming e shape
+
+- entity class: PascalCase singular (`TestItemEntity`);
+- table: snake_case plural (`test_items`), schema esplicito (`[Entity("test_items", "boilerplate")]`);
+- proprietà persistenti/wire: snake_case esatto (`created_at`, `version`); niente rename/DTO;
+- metodi libreria: PascalCase idiomatico;
+- parametri/campi wire: snake_case;
+- `.editorconfig` delle repo/template disattiva solo le convenzioni Microsoft di naming per le proprietà persistenti/wire, non a tappeto.
+
+### D-CS6 — Tre classi di codice, mai confuse
+
+| classe | definizione | come nasce |
+|---|---|---|
+| A — logica pura portabile | ext-json, decimal, SQL generation, delta/audit semantics, validation/coercion, error mapping, canonical crypto payload, meta/openapi pure projection | rigenerata dalla pipeline TS→C#; mai hand-edited |
+| B — shell nativa thin | Kestrel, Npgsql, NATS.Net, filesystem, process lifecycle, reflection loader, transactions/driver seam | hand-written C# nativa, thin, senza business logic |
+| C — declarations | entity/capability/config/action declarations dei brick e fixture | hand-written native C# attributes, input del metadata seam |
+
+### D-CS7 — DR-9/10/11 operative
+
+- DR-9: codice generato mai editato a mano; fix nel TS source, nella regola o nel fragment ledger.
+- DR-10: shell B thin; se serve logica condivisa, risale in classe A.
+- DR-11: LLM mai struttura; solo body fragments dentro skeleton deterministico.
+
+### D-CS8 — Reflection v1, source generators solo hardening
+
+v1 usa reflection cached a startup per metadata. Source generator può arrivare dopo conformance come ottimizzazione, ma deve consumare la stessa projection e passare gli stessi golden; mai seconda fonte di verità.
+
+### D-CS9 — Kestrel chiuso, non ASP.NET libero
+
+`PrimeBrick.Sdk` usa Kestrel/ASP.NET Core come runtime interno tramite framework reference `Microsoft.AspNetCore.App` (core .NET, non dependency admission). Il brick author non riceve `WebApplicationBuilder`. La superficie HTTP è una pipeline PrimeBrick chiusa: route table immutabile prodotta dalle factory, dispatch in un unico middleware terminale, validation/RBAC/RFC7807 contract-driven. Niente controllers, niente minimal API esposta, niente endpoint scan come enforcement principale: l'impossibilità di aggiungere endpoint è costruzione, non ricerca a posteriori.
+
+### D-CS10 — Npgsql diretto quando ammesso, mai EF Core
+
+DAL v1 userà Npgsql diretto dopo admission esplicita nella slice type-mapping. Niente EF Core/Migrations/change tracking/Dapper/generic repository Microsoft. La seam di persistenza più bassa è una porta interna unica; production adapter Npgsql e recording adapter harness stanno sotto lo stesso contratto.
+
+### D-CS11 — System bricks nel monorepo us-v3
+
+Lezione Python finalmente ratificata: boilerplate e brick pilota di sistema stanno in `primebrick-us-v3` perché sono di sistema. Quindi:
+
+- template/system clone source: `primebrick-us-v3/cs-boilerplate`;
+- pilot: `primebrick-us-v3/cs-brick-test`;
+- external brick authors: repos propri fuori scope qui.
+
+### D-CS12 — Dev-container doctrine
+
+Il runtime/build canonico è container. Host Windows resta editor/mount/orchestrazione. `dotnet watch --no-hot-reload` è il meccanismo dev perché la parità col mondo Python richiede restart deterministico, non hot patch parziale; `DOTNET_USE_POLLING_FILE_WATCHER=1` perché Microsoft documenta che serve per Docker mounted volumes/network shares.
+
+### D-CS13 — Rappresentazioni contrattuali C#
+
+| contratto | rappresentazione C# vincolata |
+|---|---|
+| bigint arbitrary precision | `System.Numerics.BigInteger` nel codec/domain layer; narrowing checked a `long` solo dove il contratto PG int8 lo richiede |
+| decimal/numeric | `PrimeBrick.Decimal` immutable value object BigInteger+scale; wire `"12.3400d"`; PG wire plain scale-preserving string; mai `decimal` CLR come rappresentazione universale |
+| object JSON | rappresentazione order-preserving esplicita (`ExtJsonObject` o equivalente lista ordinata); mai Dictionary come contract shape |
+| missing vs null | presence tracking (`Optional<T>`/shape equivalente) dove il contratto distingue assenza da null; `null` C# da solo non basta |
+| timestamptz | `DateTimeOffset` UTC end-to-end; formato esplicito invariant `yyyy-MM-dd'T'HH:mm:ss.fffZ` |
+| DATE | public shape stringa `YYYY-MM-DD`; `DateOnly` solo helper interno convertito al boundary |
+| UUID | `Guid` interno; wire lowercase hyphenated formato `D` |
+| bytea | `byte[]`; tagged descriptor base64 |
+| vector | componenti double nell'ordine contrattuale |
+
+### D-CS14 — `version` e audit restano distinti
+
+- `version`: shape logica `long` perché la declaration TS è bigint; storage boilerplate reale è `int4`; conversione PG esplicita range-checked. Mai scegliere `int` solo perché la colonna è int4.
+- audit columns (`created_at/by`, `updated_at/by`, `version`) ≠ audit trail (`<table>_audit`): il trail esiste solo con capability dichiarata. La conformance copia questa distinzione.
+
+---
+
+## 5. Repository/package topology — proposte esecutive, creazione utente
+
+### 5.1 Repos da creare in CS-W00
+
+| repo proposto | package/output | perché esiste | creato da |
+|---|---|---|---|
+| `primebrick-polyglot-converter` | tooling interno TS/Node, nessun package runtime | pipeline TS→C# condivisa del programma polyglot | utente |
+| `primebrick-v3-core-cs` | `PrimeBrick.Core` | contratti puri, ext-json, decimal, errori, crypto primitives pure | utente |
+| `primebrick-v3-dal-cs` | `PrimeBrick.Dal.Pg` | metadata, SQL generation, write/read path, migrations | utente |
+| `primebrick-v3-sdk-cs` | `PrimeBrick.Sdk` | boot, HTTP chiuso, auth, NATS, config, lifecycle | utente |
+
+Il primo passo TOC chiede questi quattro repos insieme perché non sono speculativi: la stratificazione è già ratificata e l'enforcement tool condiviso deve nascere nella repo sdk-cs, come in Python. Nessun codice viene scritto altrove “in attesa”.
+
+### 5.2 Locations che non richiedono nuovi repos
+
+| path | ruolo |
+|---|---|
+| `primebrick-v3-fabric-spec/harness/testees/cs/` | thin adapters harness, mai implementation |
+| `primebrick-us-v3/cs-boilerplate` | boilerplate C# di sistema/clone source |
+| `primebrick-us-v3/cs-brick-test` | pilota C# di sistema |
+| `primebrick-workspace/scripts/dev-stack.mjs` | entries lifecycle additive |
+
+`fabric-spec` resta senza implementation code: gli adapter sono harness infrastructure, esattamente come i testee TS/Python.
+
+### 5.3 NuGet IDs
+
+Probe 2026-12-15: le registration API NuGet per `primebrick.core`, `primebrick.sdk`, `primebrick.dal.pg` rispondono 404, quindi gli IDs risultano disponibili in quel momento. Questa è una fotografia, non una reservation. La pubblicazione resta lontana e subordinata a matrix+pilota; se al momento della pubblicazione un ID è occupato, il naming torna all'utente prima di qualsiasi release.
+
+### 5.4 Dependency graph
+
+```
+PrimeBrick.Core       zero I/O, zero framework, zero external runtime deps idealmente
+  ↑
+PrimeBrick.Dal.Pg     + Npgsql (pending) + BouncyCastle (approved, ed25519)
+  ↑
+PrimeBrick.Sdk        + framework reference Microsoft.AspNetCore.App + NATS.Net/OpenXML/ecc. per admission
+```
+
+Mai dipendenze inverse. `PrimeBrick.Core` non conosce ASP.NET/Npgsql/NATS. `PrimeBrick.Dal.Pg` non conosce HTTP/NATS. `PrimeBrick.Sdk` non reimplementa codec/crypto/SQL.
+
+---
+
+## 6. Conversion pipeline TS→C# — design esecutivo
+
+### 6.1 Perché esiste e cosa non è
+
+La pipeline non è un transpiler generalista e non promette “pieno porting automatico”. È il meccanismo ratificato per spostare la sincronizzazione della classe A dalla disciplina a posteriori alla rigenerazione a monte. Non gira nel brick, non finisce nel runtime, non è richiesta al brick author. Vive in `primebrick-polyglot-converter` come tooling interno dei maintainer Primebrick.
+
+### 6.2 Input/output
+
+Input:
+
+- sorgenti TS reference dei repos sibling (`primebrick-v3-core`, `primebrick-decimal`, `primebrick-dal-v3`, `primebrick-v3-sdk`);
+- `conversion/cs-map.json` versionato nel converter: elenco esplicito dei simboli/moduli conversion-target;
+- fragment ledger versionato: frammenti T3 accettati, keyed by structural hash.
+
+Output:
+
+- file C# sotto `Generated/` nei repos `primebrick-v3-*-cs`;
+- coverage report machine-readable: ogni exported symbol è `converted`, `shell-native`, `excluded`, oppure `unresolved`;
+- regeneration lock/hash report usato dal verify gate.
+
+Layout prodotto:
+
+```
+primebrick-v3-core-cs/
+  src/PrimeBrick.Core/
+    Generated/          # pipeline-owned, mai editare
+    Native/             # shell hand-written thin, se serve
+primebrick-v3-dal-cs/
+  src/PrimeBrick.Dal.Pg/
+    Generated/
+    Native/
+primebrick-v3-sdk-cs/
+  src/PrimeBrick.Sdk/
+    Generated/
+    Native/
+```
+
+`Generated/` è interamente rigenerabile. Nessun file hand-written dentro. Ogni file ha header `<auto-generated>` + pipeline version + source fingerprint.
+
+### 6.3 Stages vincolati
+
+```
+PARSE     ts-morph Project sui tsconfig reali; decoratori e typechecker disponibili
+IR        moduli, classi, funzioni, type refs, unions, generics, decoratori, imports
+SKELETON  emissione deterministica C#: namespace, types, signatures, attributes,
+          properties, generated union shells, partial seams — mai LLM
+BODIES    T1 strict isomorphism → T2 idiomi Primebrick → T3 LLM fragments residui
+GATES     conversion coverage → dotnet build → xunit interni → harness oracle →
+          regeneration byte-identical → human-reviewed diff
+```
+
+### 6.4 Mapping type system — decisioni precise
+
+| TypeScript | C# target | nota |
+|---|---|---|
+| `string` | `string` | invariant culture alle serialization boundaries |
+| `number` | `double` | solo dove il contratto è floating; mai per integer semantic |
+| `bigint` | `System.Numerics.BigInteger` | narrowing checked solo ai boundary int8 |
+| `boolean` | `bool` | — |
+| object wire unordered interno | ordered contract type/generated records | object key order è valore |
+| array | `IReadOnlyList<T>` o immutable array wrapper | ordine significativo |
+| `null` | `null` | — |
+| `undefined`/assenza | `Optional<T>`/presence flag | necessario per contratto, non optional design |
+| union chiusa | abstract record + sealed nested cases generato deterministicamente | niente dependency OneOf |
+| branded snake-case contract fields | proprietà snake_case persistenti/wire | convenzione PrimeBrick vince |
+| funzioni pure exported | static methods PascalCase in classi statiche deterministiche | es. `extJsonParse` → `ExtJson.Parse` solo se il mapping manifest lo dichiara |
+
+### 6.5 T1/T2/T3 — confini non negoziabili
+
+- **T1 strict isomorphism**: trasformazioni AST→AST note e totalmente deterministiche. Esempi: operatori aritmetici, equality strict dove semantica coincide, template literals semplici → interpolated strings, control flow if/for/while structuralmente equivalente.
+- **T2 idiomi Primebrick**: regole custom esplicite per pattern ricorrenti: error shape, ext-json calls, metadata reads, decimal ops, canonical column order, parameterized result tuples.
+- **T3 fragments**: solo residui piccoli e ben delimitati. Il prompt contiene IR strutturale + contratto del metodo, mai “converti il file”. Il fragment viene woven nel body. Non può aggiungere classi, metodi, imports o cambiare signature. Se prova a farlo, il weave fallisce.
+
+T3 è shrinking: ogni fragment accettato entra nel ledger e diventa deterministico alle run successive. Un cambio di TS source o pipeline che invalida l'hash produce `unresolved`; la pipeline si ferma, non improvvisa silently.
+
+### 6.6 Human review senza teatro
+
+Il diff del generato è committevole e reviewabile. La chiusura di una slice che introduce nuovi fragment T3 deve riportare nel piano: quanti fragment nuovi, hash, file, motivo per cui T1/T2 non bastano. L'utente ratifica la slice-review come avviene per ogni chiusura governata. Questo non significa chiedere approvazione riga-per-riga a metà loop: l'oracle blocca il comportamento sbagliato e il review gate impedisce che fragment non esaminati diventino baseline silently.
+
+### 6.7 Conversion verify gate
+
+`primebrick-polyglot-converter` espone due comandi distinti:
+
+```
+node src/cli.ts generate --lang cs
+node src/cli.ts verify --lang cs
+```
+
+`verify` rigenera in una temporary out-tree e byte-compara con `Generated/` dei repos. Qualunque differenza è RED: o il source TS è cambiato, o la pipeline è cambiata, o qualcuno ha hand-editato il generato. Non esiste quarto caso. Il gate entra nella enforcement chain cross-repo e in CI matrix quando esiste.
+
+### 6.8 Supply-chain del converter
+
+- runtime tooling: Node 24 (`engines.node = "24"`), package manager `pnpm@9.15.9` come repos TS esistenti;
+- `ts-morph==28.0.0` approvato;
+- `@types/node==24.19.4` proposto dev-only per typings Node 24 — **dependency admission CS-W00**, non ancora approvato;
+- `typescript==6.0.3` è il compiler già usato dal monorepo TS e richiesto per typecheck del converter; resta dev-tooling, mai runtime;
+- niente test framework npm: Node built-in `node:test` basta per il tooling;
+- lockfile esatto e audit supply-chain. Nota verificata: `ts-morph@28.0.0` dichiara `@ts-morph/common ~0.29.0`; la risoluzione corrente `0.29.1` usa `minimatch ^11.0.1`, versione patched rispetto a GHSA-g3hv-75wg-m249. Il lockfile deve fissare questa closure patched e `pnpm audit` resta gate.
+
+### 6.9 Cosa la pipeline non converte
+
+- Kestrel/ASP.NET wiring;
+- Npgsql connection/transaction/data source;
+- NATS.Net client lifecycle;
+- Docker/process/signals;
+- reflection loader;
+- filesystem/migrations I/O;
+- qualunque codice che richiede semantics runtime native.
+
+Queste sono shell B hand-written thin. Se in shell B compare business logic, è violation DR-10.
+
+---
+
+## 7. Harness integration C# — design esecutivo
+
+### 7.1 Composite testee project, non 30 file-based apps
+
+.NET 10 introduce file-based apps, ma `dotnet run file.cs` può emettere build noise e la documentazione segnala cache contention; soprattutto 30 virtual projects renderebbero restore/build fragile. Scelta: **un unico composite harness project** in `primebrick-v3-fabric-spec/harness/testees/cs/`:
+
+```
+harness/testees/cs/
+  PrimeBrick.FabricSpec.Testees.csproj
+  Program.cs
+  ext-json.cs
+  crypto.cs
+  ... aggiunti surface per surface
+```
+
+Il progetto referencea i progetti sibling `primebrick-v3-*-cs` per source, mirror della dottrina “implementation is the input, never a copy”. Gli adapter condividono solo transport/tagged descriptor plumbing; la logica sotto test resta nelle librerie.
+
+`Program.cs` riceve l'adapter id come primo argomento (`ext-json`, `fabric-crypto`, …), instanzia l'adapter e implementa JSON Lines stdin/stdout. System.Text.Json è ammesso solo nel trasporto protocollo harness con exemption esplicita, come Python usa stdlib `json`: non è implementation under test.
+
+### 7.2 Dispatch additivo in `harness/run.ts`
+
+Regole:
+
+1. se il testee path termina `.cs`, il runner entra in dispatch C# senza cambiare comparison/masking/judgment;
+2. adapter id = basename senza estensione (`ext-json.cs` → `ext-json`);
+3. prima dello spawn esegue build incrementale:
+
+```
+dotnet build harness/testees/cs/PrimeBrick.FabricSpec.Testees.csproj \
+  --configuration Release \
+  --artifacts-path harness/out/cs-artifacts \
+  --nologo --verbosity quiet
+```
+
+4. spawna la DLL compilata:
+
+```
+dotnet harness/out/cs-artifacts/bin/PrimeBrick.FabricSpec.Testees/release_net10.0/PrimeBrick.FabricSpec.Testees.dll <adapter-id>
+```
+
+Il path pivot esatto viene verificato una volta in CS-W01 e poi fissato in una helper function; mai concatenato in più punti.
+
+### 7.3 Docker target canonico
+
+`PRIMEBRICK_CS_TARGET=docker` è il default operativo del programma perché la macchina host non ha SDK 10 e la riproducibilità è il prodotto. `PRIMEBRICK_CS_TARGET=host` resta opt-in solo se il `global.json` pinned risolve exact SDK.
+
+Docker command shape:
+
+```
+docker run --rm -i --network host \
+  -v <root>/primebrick-v3-fabric-spec:/ws/primebrick-v3-fabric-spec:ro \
+  -v <root>/primebrick-v3-core-cs:/ws/primebrick-v3-core-cs:ro \
+  -v <root>/primebrick-v3-dal-cs:/ws/primebrick-v3-dal-cs:ro \
+  -v <root>/primebrick-v3-sdk-cs:/ws/primebrick-v3-sdk-cs:ro \
+  -v <root>/primebrick-v3-fabric-spec/harness/out:/ws/primebrick-v3-fabric-spec/harness/out:rw \
+  -e DATABASE_URL=... \
+  mcr.microsoft.com/dotnet/sdk:10.0.404-noble ...
+```
+
+Build e run avvengono dentro la stessa immagine pinned. `--network host` replica la dottrina Python per i batch testee; env forwarding resta curated `_URL/_HOST/_PORT`. Se Docker Desktop host networking non è disponibile, la slice si ferma e la limitazione è reportata — niente rewrite nascosta dei testee.
+
+### 7.4 Matrix registration
+
+`tools/build-compliance.ts` guadagna `CS_TESTEES` additivo, esattamente come `PY_TESTEES`. Una riga entra solo quando:
+
+- esiste il testee file reale;
+- il composite compila;
+- la surface è stata eseguita e il report scritto;
+- la failure list cs resta rispettata.
+
+`registry/failure-lists/cs.json` esiste già vuoto. Non va seedato; è shrinking-only per DR-3. Aggiungere failure entries richiede decisione root esplicita.
+
+### 7.5 Matrix emission e commenti stale
+
+Il commento in build-compliance che parla di “six harness runs” è già stale rispetto alle 30 surfaces; quando il file viene toccato in CS-W01 il commento viene corretto nello stesso diff. Non è doc editing separata: è manutenzione della macchina che si sta modificando.
+
+---
+
+## 8. Dev container, enforcement chain, supply chain
+
+### 8.1 Immagini e versioni
+
+- harness/library build image iniziale: `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`;
+- production runtime baseline successiva: `mcr.microsoft.com/dotnet/aspnet:10.0.15-noble`;
+- `primebrick-cs-boilerplate:dev` in CS-W31 eredita la SDK pinned per dev e produce baseline runtime pinned per prod;
+- niente floating `10.0` in files di progetto o Dockerfile finali. Gli update sono commit deliberati.
+
+### 8.2 .NET project baseline
+
+Ogni repo libreria parte con:
+
+- `TargetFramework=net10.0`, `Nullable=enable`, `ImplicitUsings=disable`, `TreatWarningsAsErrors=true`;
+- `EnableNETAnalyzers=true`, analysis level latest supported dall'SDK pinned;
+- Central Package Management `Directory.Packages.props`;
+- `RestorePackagesWithLockFile=true` + `RestoreLockedMode=true` in CI/enforcement;
+- `NuGetAudit=true`;
+- `.gitattributes` LF enforcement;
+- `global.json` SDK exact + MTP runner come in D-CS1.
+
+### 8.3 Enforcement chain C#
+
+Mirror Python/TS, adattato al fatto che il compiler è una gate reale:
+
+```
+1. primebrick standards tool (C# console in primebrick-v3-sdk-cs/tools)
+2. dotnet build --no-restore (warnings as errors = type gate)
+3. dotnet test (xunit.v3 internal tests)
+4. harness conformance della surface toccata, quando esiste
+```
+
+Il primo failing gate ferma la chain. Regole v1 dello standards tool:
+
+| rule | vieta |
+|---|---|
+| `ext-json` | `JsonSerializer`/JSON ad hoc fuori dal codec o dal protocol harness esentato; Newtonsoft ovunque |
+| `pg-driver` | import/reference Npgsql fuori dalla seam DAL consentita |
+| `raw-query` | SQL raw fuori dalla generated SQL seam o exemptions motivate |
+| `dal-gateway` | costruzione gateway/connessioni fuori composition root consentita |
+| `no-console` | `Console.Write*` in library code fuori da CLI/testee/logging shell |
+| `event-bus-ownership` | subscribe/publish subjects non owned dal modulo |
+| `ephemeral-publish` | publish lossy fire-and-forget dove il contratto richiede ack/durability |
+| `error-detail-serialize` | human text serializzato in detail/extra non contractuale |
+| `generated-output` | modifiche manuali a `Generated/` (integrata col converter verify) |
+
+Roslyn analyzers custom sono hardening opzionale, non prerequisito. Se serviranno, `Microsoft.CodeAnalysis` passa da dependency admission dedicata.
+
+### 8.4 Dependency admission register
+
+| package | stato | slice che lo richiede | placement | motivo |
+|---|---|---|---|---|
+| BouncyCastle.Cryptography 2.7.0 | ✅ approvato | CS-W06 migration-outcomes | `PrimeBrick.Dal.Pg` internals | ed25519 manifest verify managed |
+| xunit.v3 4.0.4 | ✅ approvato dev-only | CS-W00/ogni repo | test projects | unit test interni, mai conformance judgment |
+| ts-morph 28.0.0 | ✅ approvato dev-only | CS-W00 converter | converter repo | parse TypeScript AST/decorators/typechecker |
+| `@types/node` 24.19.4 | ⏳ admission in CS-W00 | CS-W00 converter | devDependency | typings Node 24; nessun runtime artifact |
+| Npgsql | ⏳ pending | CS-W03 type-mapping | `PrimeBrick.Dal.Pg` | driver PostgreSQL diretto |
+| NATS.Net | ⏳ pending | CS-W09 events | `PrimeBrick.Sdk` | messaging fabric |
+| DocumentFormat.OpenXml | ⏳ pending | CS-W24 entity-export-engine | `PrimeBrick.Sdk` export adapter | xlsx template conformance |
+| StackExchange.Redis | ⏳ pending solo se una surface/pilota cache lo richiede | hardening | `PrimeBrick.Sdk` | cache/presence contract |
+| Microsoft.CodeAnalysis | ⏳ pending solo per analyzer custom | hardening | tooling dev-only | enforcement compile-time avanzata |
+
+Format obbligatorio della domanda quando la slice arriva: scopo exact, perché BCL non basta, alternative, licenza, release date/7-day rule, transitive risk, placement, cosa resta bloccato senza approvazione. Una sola domanda contestuale alla volta.
+
+---
+
+## 9. Census del contratto — cosa deve restare identico
 
 ### L0 — wire/data encoding/crypto
 
-| superficie | contratto da congelare | note C# |
+| superficie | contratto | chiusura C# |
 |---|---|---|
-| Ext-JSON strict | JSON standard; integer-valued numbers semanticamente bigint; bigint serializzati come bare JSON number; duplicate key/trailing comma rifiutate; RFC7807 `status` resta HTTP-number nel shape problem-details | implementare tokenizer/codec custom in `PrimeBrick.Core`; `System.Text.Json` da solo non basta. Generic integer token = `BigInteger`; narrowing checked a `long` solo per colonne int8 |
-| Decimal | PG numeric lossless; wire/hydration usa convenzione `"N.Nd"` e tipo arbitrary-precision | `decimal` CLR ha solo 28-29 cifre: non basta. Serve `PrimeBrick.Decimal` basato su `BigInteger`+scale, con conversione esatta |
-| date/time | timestamptz secondo contratto TS; DATE = stringa `YYYY-MM-DD` | `DateTimeOffset` solo per timestamptz con converter ISO esatto; la shape pubblica DATE resta `string` `YYYY-MM-DD` (`DateOnly` al massimo helper interno convertito al boundary), mai `DateTime` a mezzanotte |
-| UUID | string lowercase hyphenated sul wire | `Guid` interno va bene, ma serializer deve fissare formato lowercase con trattini |
-| NATS envelope | `{enc,gen,iv,data}` AES-256-GCM, plaintext ext-json `{p,h}`, base64url, tag 16 byte | .NET `AesGcm` è adatto; byte order e concatenazione ciphertext+tag devono essere golden-tested |
-| key derivation | `enc_key=HMAC-SHA256(parte_A, parte_B+":"+gen)`; parte_B letta direct PG, mai NATS | `HMACSHA256` + reader port; nessun segreto in config NATS o appsettings |
-| HTTP provenance | x-pb-service/keygen/timestamp/nonce/signature/sealed; canonical string method+path+timestamp+nonce+bodyHash+sealedHash; verify order e auth codes | implementare golden vectors cross-language; `CryptographicOperations.FixedTimeEquals` per compare |
+| Ext-JSON strict | integer-valued tokens arbitrary precision; bigint bare number; duplicate key/trailing comma rifiutate; RFC7807 status exception | codec class A rigenerato + BigInteger + ordered object + lexical discrimination propria |
+| Decimal | PG numeric lossless e scale-preserving; wire `"N.Nd"` | `PrimeBrick.Decimal` custom BigInteger+scale |
+| object order | ordine chiavi significativo in parse/serialize/meta compare | rappresentazione ordered end-to-end |
+| date/time | timestamptz UTC ms `Z`; DATE `YYYY-MM-DD` | DateTimeOffset UTC explicit/invariant; DATE string boundary |
+| UUID | lowercase hyphenated | Guid formato `D` al boundary |
+| NATS envelope | `{enc,gen,iv,data}` AES-256-GCM, plaintext ext-json `{p,h}`, iv base64url unpadded, tag 16 byte | AesGcm BCL + envelope logic class A + golden vectors |
+| key derivation | HMAC-SHA256(parte_A, parte_B_gen+":"+gen); parte_B solo direct PG | HMACSHA256 BCL; mai segreti in NATS/appsettings |
+| HTTP provenance | canonical string, HMAC hex, verify order, sealed headers | class A canonical/signing logic + B shell HTTP |
+| ed25519 manifest | verify fail-closed su MANIFEST/patches | BouncyCastle approved, encoding exact |
 
 ### L1 — lifecycle/config/fabric
 
-- boot orchestration negli stessi stadi causali del TS: env chiuso → DAL → migrations → config → auth/NATS → shared config → telemetry/cache → registration → HTTP → shutdown hooks.
-- env bootstrap limitato a database/schema; tutto il resto in `config_entries` + hot reload su `config.changed`.
-- register request/reply con retry 5s fino ad ack `{registered:true}`, heartbeat 30s, unregister graceful, re-register su broadcast `service.gateway_online`.
-- payload register/heartbeat con `code`, `base_url`, `endpoints`, `health`, `metadata`, `capabilities` nella stessa shape; nav declaration validata dal BE senza sapere il linguaggio.
-- telemetry OTel e structured logging compatibili; trace context propagato su HTTP/NATS.
+- boot stages nello stesso ordine causale TS: env chiuso → DAL → migrations → config → auth/NATS → shared config → telemetry/cache → registration → HTTP → shutdown hooks;
+- register retry 5s fino ack, heartbeat 30s, unregister graceful, re-register su `service.gateway_online`;
+- payload register/heartbeat stessa shape;
+- config business solo `config_entries` + hot reload; appsettings solo bootstrap tecnico minimo mai business truth;
+- graceful shutdown deve ricevere/inoltrare SIGTERM in container correttamente.
 
 ### L2 — HTTP/API surface
 
-- mai public HTTP diretto: il FE passa dal BE `/svc/:code/*`.
-- entity CRUD sotto `/api/v1/entities/:entity/...`; business action sotto `/api/v1/actions/:action`.
-- route chiuse generate da factory, non endpoint ASP.NET liberi. ASP.NET Core Minimal API può essere il motore interno, ma non il modello esposto al brick author.
-- write envelope `{entity:{...}}`; translations/extra top-level rifiutate come nel TS.
-- permessi obbligatori su route non-public; RBAC fail-closed.
-- RFC7807 Problem Details con `internal_code` stabile; DAL mai dipendente da ASP.NET o HTTP.
-- OpenAPI generata dalla stessa route declaration; mai handwritten e mai derivata incidentalmente da reflection ASP.NET.
+- mai public HTTP diretto: FE passa da BE `/svc/:code/*`;
+- entity CRUD `/api/v1/entities/:entity/...`; business actions `/api/v1/actions/:action`;
+- route chiuse generate da factory; write envelope `{entity:{...}}`; top-level extra rifiutate;
+- RBAC fail-closed; RFC7807 internal codes stabili;
+- OpenAPI/meta/validation nascono dalla stessa declaration; mai reflection ASP.NET come source.
 
 ### L3 — entity/data governance
 
-- entity declaration è root/source of truth per persistenza, meta, validation, OpenAPI entity block, schema-diff e write-path. Non esiste una seconda fonte manuale.
-- table snake_case plural; entity class PascalCase singular; schema ownership chiuso; `SchemaDomainViolation` fuori dominio.
-- colonne sempre dichiarate (capability mixin/base classes possono dichiararle una volta; consumer può ri-dichiarare/enrichire secondo la stessa dottrina, mai colonne magiche implicite).
-- `search_path`, `statement_timeout`, `application_name` su ogni connessione.
-- type parser INT8/NUMERIC/DATE lossless secondo contratto.
-- SQL deterministically generated: stesse shape/parametri per finder/write/version guard/audit; golden SQL pinned.
-- actor obbligatorio; optimistic lock; audit rows + delta; soft-delete/restore/purge; sequences/partitions/bulk semantics secondo priorità di conformance.
-- transactions tx-scoped: consumer riceve un repository transazionale, mai una `NpgsqlConnection` raw.
-- migration engine byte-compatible nel formato e semanticamente compatibile in registry/advisory lock/degraded boot/seed-audit enforcement.
+- entity declaration è root/source of truth;
+- colonne sempre dichiarate; base capability dichiara una volta, niente colonne magiche;
+- schema ownership chiuso + `search_path`, `statement_timeout`, `application_name`;
+- SQL deterministico byte-contract; recording seam sotto tutti i query path;
+- actor obbligatorio propagato con `AsyncLocal`/scoped accessor; mai `ThreadStatic` attraverso await;
+- transactions tx-scoped; consumer mai `NpgsqlConnection` raw;
+- migration engine formato byte-compatible, registry/advisory lock/degraded mode semanticamente compatibile.
 
-### L4 — module surface/FE/docs
+### L4 — module surface/FE/docs/compliance
 
-- FE non viene riscritta: meta + nav + OpenAPI devono bastare.
-- docs-pack/OpenAPI devono emergere dalla stessa declaration.
-- compliance scanner deve estrarre attributi C# (`[Entity]`, `[Rbac]`, `[Auditable]`, ecc.) nella stessa mappa controllo→evidenza file:line.
+- FE non riscritta; meta+nav+OpenAPI devono bastare;
+- compliance scanner deve estrarre attributi C# con evidence file:line equivalenti ai decorators TS;
+- generated code non deve impoverire la leggibilità dell'entity authoring C#: declarations restano hand-written native.
 
 ---
 
-## 3. Valutazione critica dell'advisory C# — cosa si accetta, cosa si corregge
+## 10. Execution plan — W-slices conformance-first
 
-L'advisory è architetturalmente corretta nella tesi centrale: mirror package contract-first, Npgsql diretto, no EF Core, no MVC controllers, no appsettings come config business, no serializer misti, migration format riusato. Questi punti sono ratificati qui.
+### 10.1 Gate invariante di ogni slice
 
-Sei correzioni obbligatorie emergono dalla prova del codice/contratto:
+Una slice C# è chiusa solo quando tutti questi punti sono verdi nella stessa sessione o ledgered esplicitamente se dipendono da merge esterni:
 
-1. **Ext-JSON: niente string-marker per long.** Il contratto reale serializza bigint come bare JSON number (`42`), non come stringa marcata. Il parser strict ricostruisce gli integer tokens. Serializzare `long` oltre 2^53 come stringa romperebbe TS/FE. In C# serve codec custom con `BigInteger` generale e narrowing checked a `long` per int8.
-2. **`decimal` CLR non basta.** PG `numeric` è arbitrary precision e PrimeBrick ha già una semantica Decimal exact (`"N.Nd"`). C# `decimal` è exact ma limitato; va bene solo come caso compatibile, non come rappresentazione universale. Serve `PrimeBrick.Decimal` custom.
-3. **“12 azioni” è una documentazione stale.** Il codice corrente include anche `bulkUpdate` e route derivate condizionali (`audit-actors`, `check-exists`). WP0 deve congelare il census dal codice corrente e poi riallineare le docs; non si può implementare C# contro un numero obsoleto.
-4. **Pilot: boilerplate, non emailsender.** L'advisory propone emailsender come reference, ma l'utente non ne riconosce la pertinenza e il repo contiene già `boilerplate/` come clone-source intenzionale. Boilerplate è il pilota v1; emailsender diventa hardening successivo per subscriber, webhook, provider e template reali.
-5. **La shape d'esempio `id bigint + uuid unique` non è il boilerplate reale.** Il boilerplate usa `uuid` come `@Key` con default `uuidv7()` e non ha colonna `id` nel SQL corrente; `name` è unique. Inoltre `version` è annotation TS `bigint` ma storage `int4`: il port deve replicare la conversione esplicita, non inventare un modello “più pulito”. Il commento boilerplate che cita `id identity column` è stale e va trattato come doc drift.
-6. **Audit columns non equivalgono ad audit trail.** `test_item` ha colonne audit/version ma non dichiara `@AuditTrail`; quindi non esiste automaticamente `<table>_audit` per quella entity. Il port deve distinguere stamping colonne, optimistic lock, entity events e trail opt-in. La conformance boilerplate copia il comportamento reale; il trail completo si prova su fixture/entity che lo dichiara.
+1. converter `verify --lang cs` byte-identical per i target toccati;
+2. enforcement chain verde nei repos toccati;
+3. `dotnet test` verde;
+4. harness surface eseguita contro la **real implementation** C#, mai mock;
+5. report harness scritto e matrix rigenerata solo da `build-compliance.ts`;
+6. failure list cs non cresce;
+7. full fabric-spec suite/extraction gate senza regressioni;
+8. commit pushati e merge verificati su `origin/develop` per ogni repo toccato;
+9. ledger+task table aggiornati prima della fine turno.
 
-Inoltre `/ws/:serviceCode/*` è stato rinominato `/svc/:code/*`: il piano usa la forma corrente.
+### 10.2 Ordine e mapping delle 30 surfaces
+
+Ordine = manifest order verificato. Cambiarlo richiede evidenza e modifica piano prima dell'esecuzione.
+
+| ordine | surface | casi | repo dominante | classi codice | dependency gate / note |
+|---|---:|---|---|---|---|
+| 1 | ext-json | 45 | core-cs | A + thin testee | prima vertical pipeline; zero deps esterne runtime |
+| 2 | fabric-crypto | 16 | core-cs | A + BCL crypto | AES-GCM/HMAC core .NET; niente Bouncy qui |
+| 3 | type-mapping | 37 | dal-cs | A typemap + B driver seam | **Npgsql admission** |
+| 4 | sql-generation | 8 | dal-cs | A query builder + B recording seam | seam unica sotto tutti i path |
+| 5 | http-crud | 11 | sdk/dal | A router/validation + B recording/HTTP shell | ASP.NET core framework reference only |
+| 6 | migration-outcomes | 11 | dal-cs | A engine semantics + B fs/PG | BouncyCastle approved ed25519 |
+| 7 | write-path | 10 | dal-cs | A repository semantics + B tx/driver | actor AsyncLocal, audit/delta/version |
+| 8 | read-path | 17 | dal-cs | A hydration/query + B driver | deletedRecords/filter/paging exact |
+| 9 | events | 6 | sdk/dal | A payload/envelope + B NATS | **NATS.Net admission** |
+| 10 | schema-domain | 13 | dal-cs | A validators + B driver | schema ownership closed |
+| 11 | service-lifecycle | 7 | sdk-cs | A payloads + B NATS lifecycle | register/heartbeat/re-register |
+| 12 | entity-meta | 1 | dal/core | C declarations + A projection + B reflection | meta byte-conforme |
+| 13 | config-resolution | 9 | sdk-cs | A coercion + B PG/NATS | config_entries/hot reload |
+| 14 | auth-gateway-identity | 9 | sdk-cs | A verification + B middleware | provenance/RBAC input |
+| 15 | http-server-boot | 11 | sdk-cs | B Kestrel + A lifecycle | single closed pipeline |
+| 16 | rpc-route-dispatch | 13 | sdk-cs | A router + B middleware | closed route table |
+| 17 | route-auth-rbac | 9 | sdk-cs | A RBAC | fail-closed |
+| 18 | route-apikey-auth | 10 | sdk-cs | A api-key verification | caching solo se contratto lo richiede |
+| 19 | route-mfa-stepup | 8 | sdk-cs | A MFA rules | — |
+| 20 | route-sse-stream | 7 | sdk-cs | A event encoding + B streaming | cancellation/backpressure exact |
+| 21 | route-traffic-enforcement | 17 | sdk-cs | A traffic rules + B middleware | enforcement before handler |
+| 22 | entity-crud-core | 14 | sdk/dal | A CRUD semantics | core entity operations |
+| 23 | entity-extended-ops | 21 | sdk/dal | A extended ops | bulk/audit/restore/purge ecc. |
+| 24 | entity-export-engine | 5 | sdk-cs | A export pipeline + B format adapter | **OpenXML admission** |
+| 25 | service-routes-composition | 6 | sdk-cs | A composition | una declaration → router+OpenAPI+meta |
+| 26 | microservice-boot-env | 9 | sdk-cs | B env + A validation | closed env |
+| 27 | message-key-provider | 6 | sdk/dal | A derivation + B PG | parte_B direct PG only |
+| 28 | secret-vault-reader | 6 | sdk/dal | A parser/semantics + B PG | no secret leakage |
+| 29 | boot-orchestration | 5 | sdk-cs | B orchestrator thin + A stage logic | same causal order |
+| 30 | logger-format | 15 | core/sdk | A formatter + B console sink | exact bytes/colors/tags |
+
+### 10.3 CS-W00 — activation gate (nessuna conformance claim)
+
+Scopo: creare solo la macchina minima che rende possibile CS-W01 senza improvvisazione.
+
+Sequenza vincolata:
+
+1. chiedere all'utente i quattro repos §5.1; STOP finché non esistono;
+2. scaffold baseline in ogni repo: gitflow docs minime, AGENTS/README, `.gitattributes`, `global.json`, `Directory.Packages.props`, solution/projects vuoti compilabili, test projects xunit;
+3. dependency admission `@types/node` per il converter, con motivazione in italiano semplice;
+4. converter skeleton: parse ts-morph minimo, IR model iniziale, manifest schema, coverage report vuoto ma valido, `generate`/`verify` fail-closed se il mapping manca;
+5. enforcement chain C# operativa anche se il ruleset iniziale copre solo baseline generated/ext-json/no-console; le altre regole entrano appena il dominio esiste;
+6. pull/verifica immagine `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`; `dotnet --info` dentro container è la prova;
+7. nessun testee conformance ancora: la prima misura è CS-W01.
+
+Exit RED/VERDE end-user: un maintainer può eseguire in ogni repo il comando chain e vede standards → build → tests verdi su codice vuoto/baseline; il converter risponde fail-closed “no conversion targets” finché il manifest non viene popolato in CS-W01.
+
+### 10.4 CS-W01 ext-json — vertical slice fondativa
+
+Questa slice è volutamente la più importante: se la pipeline non regge ext-json, il programma C# si ferma qui invece di accumulare debito.
+
+Sequenza:
+
+1. conversion manifest per `primebrick-v3-core/src/ext-json.ts` e gli helper puri strettamente richiesti;
+2. IR minimo sufficiente: functions, closures ristrutturate, interfaces locali, arrays, regex-like literals/token tables secondo idiomi T2;
+3. skeleton deterministico C# dei tipi pubblici/ext-json surface;
+4. bodies T1/T2; T3 solo per body fragments residui, registrati nel ledger;
+5. `PrimeBrick.Core` compila; internal xunit solo per edge invariant implementation-specific, mai duplicato dei golden;
+6. testee `harness/testees/cs/ext-json.cs` thin;
+7. dispatch `.cs` + composite build + docker target in `harness/run.ts`;
+8. `CS_TESTEES["ext-json"]` in build-compliance;
+9. harness run docker: atteso inizialmente RED quanto basta per guidare il loop, ma chiusura solo a 45/45;
+10. matrix rigenerata: cella cs ext-json `+`;
+11. verify regeneration byte-identical + chain green + merges verified.
+
+Exit exact: **45/45 ext-json cs pass**, zero failure-list entries, generated output non hand-edited, coverage report senza `unresolved` per ext-json.
+
+### 10.5 Regola di avanzamento W02…W30
+
+Ogni riga §10.2 è una slice separata. Non si apre la successiva se la precedente non è chiusa secondo §10.1. Quando una surface richiede una dependency admission, la slice inizia con quella domanda contestuale e si ferma se non approvata. Quando una surface rivela ambiguità contrattuale, il fix va prima in fabric-spec/reference implementation secondo root governance; il C# non inventa la risposta.
 
 ---
 
-## 4. Decisioni di design ratificate in TIC
+## 11. Post-conformance — boilerplate, pilota, hardening
 
-### D-CS1 — Target platform: .NET 10 LTS
+### 11.1 CS-W31 — boilerplate e toolchain brick
 
-Target v1: `net10.0`, C# corrente del SDK .NET 10. Motivo: .NET 10 è LTS; .NET 9 è fuori supporto a novembre 2026. Prerequisito operativo: la macchina locale ha runtime 10.0.15 ma SDK 9.0.321; prima del TOC va installato/pinnato .NET 10 SDK (`global.json` nei repo .NET).
+Dopo matrix cs completa:
 
-### D-CS2 — Pilot reference: boilerplate
+1. `primebrick-us-v3/cs-boilerplate` come clone source self-contained per esterni e template consumabile dai system bricks;
+2. Dockerfile multi-stage:
+   - stage runtime/prod da `mcr.microsoft.com/dotnet/aspnet:10.0.15-noble`;
+   - stage dev da `mcr.microsoft.com/dotnet/sdk:10.0.404-noble` con `DOTNET_USE_POLLING_FILE_WATCHER=1`;
+3. comando dev `dotnet watch --no-hot-reload run` con restart deterministico;
+4. conditional dev-source references espliciti:
 
-Il primo pilota è il clone funzionale di `primebrick-us-v3/boilerplate`: perimetro minimo ma reale (entity owner `test_item`, config entries, actions/reactions, boot completo). Emailsender resta una fixture di hardening successiva, non la base del primo port.
-
-### D-CS3 — Entity declaration native, nessuna DSL neutra
-
-Non si introduce YAML/JSON authoring per entità. L'entity declaration nel linguaggio del brick resta la root/source of truth e il meta servito è derivato solo da essa. Golden files/spec sono **output vectors**, non input authoring. Questo evita over-engineering e preserva DX nativa.
-
-Conseguenza: conformance non confronta “la stessa declaration file”, confronta output osservabili di declaration semanticamente equivalenti scritte nativamente in TS/Python/C#.
-
-### D-CS4 — Naming: stessa convenzione di contratto, distinta per superficie
-
-- entity class: PascalCase singular (`TestItemEntity`);
-- table: snake_case plural (`test_items`), schema chiuso dichiarato nella stessa entity attribute (`[Entity("test_items", "boilerplate")]`);
-- proprietà persistenti/wire: snake_case esatto (`created_at`, `updated_by`, `version`), così non serve rename per colonna né DTO;
-- metodi/funzioni delle librerie .NET: PascalCase idiomatico (`FindByUuidAsync`) perché non sono né colonne DB né campi wire;
-- parametri/campi dati che attraversano il wire restano snake_case.
-
-Le template .NET includono `.editorconfig`/analyzer suppression mirata per entity properties snake_case: la convenzione PrimeBrick vince sullo style Microsoft perché il contratto PG/wire è portabile.
-
-### D-CS5 — Reflection prima, source generator dopo
-
-v1 usa reflection cached a startup per derivare entity metadata dagli attributi. Source Generator è un'ottimizzazione successiva opzionale: può ridurre startup cost e abilitare trimming/AOT, ma non cambia contratto e non deve diventare una seconda fonte di meta.
-
-### D-CS6 — Repo/package indipendenti
-
-Coerente con D3 del piano Python:
-
-| repo proposto | NuGet package | ruolo |
-|---|---|---|
-| `primebrick-core-dotnet` | `PrimeBrick.Core` | contratti puri, Ext-JSON, Decimal, errori, crypto primitives pure; zero I/O/framework |
-| `primebrick-dal-pg-dotnet` | `PrimeBrick.Dal.Pg` | Npgsql diretto, entity meta, SQL builder, write-path, migrations engine |
-| `primebrick-sdk-dotnet` | `PrimeBrick.Sdk` | boot orchestration, ASP.NET Core Minimal API interno, NATS, Redis, config, auth, OpenAPI, telemetry |
-| `primebrick-brick-dotnet-templates` | `PrimeBrick.Brick.Templates` + tool | `dotnet new`, generatori scaffold, CLI signing/migrations dev-time |
-| brick repos indipendenti | n/a | codice business dell'author esterno |
-
-Le versioni NuGet devono essere pinned/lockate secondo la stessa disciplina supply-chain Primebrick; niente floating `latest` in template/CI.
-
----
-
-## 5. Mirror packaging e forma delle API C#
-
-### 5.1 `PrimeBrick.Core` — contratti puri, zero I/O
-
-Contiene:
-
-- Ext-JSON codec strict: tokenizer/validator, duplicate-key rejection, integer semantics `BigInteger`, float distinction, RFC7807 status exception, canonical serializer.
-- `PrimeBrick.Decimal`: arbitrary precision base-10 (`BigInteger` value + scale), parsing/serializzazione `"N.Nd"`, conversione PG numeric lossless.
-- contratti dati: entity meta shapes, action vocabulary, RFC7807/internal codes, envelope shape, register payload shapes, list query/filter/sort shapes.
-- crypto pure primitives: seal/open envelope, key derivation, canonical signing string, constant-time compare — senza leggere PG/env/NATS.
-- unico `JsonSerializerOptions` interno alla implementazione codec; mai Newtonsoft altrove.
-
-Dipendenze ammesse idealmente zero o quasi; in particolare niente ASP.NET, Npgsql, NATS, Redis.
-
-### 5.2 `PrimeBrick.Dal.Pg` — Npgsql diretto, mai EF Core
-
-Contiene:
-
-- attributi PrimeBrick: `[Entity]`, `[Column]`, `[Key]`, `[Unique]`, `[UniqueIndex]`, `[AuditableField]`, `[DeletableField]`, `[AuditTrail]`, `[SequenceField]`, `[WriteOnce]`, `[Ref]`, ecc. secondo subset WP progressivo.
-- base classes/capability types senza colonne magiche: C# non ha mixin multipli stile TS; v1 copre `EntityBase`, `AuditableEntityBase`, `DeletableAuditableEntityBase`. Per combinazioni capability più rare il consumer dichiara esplicitamente colonne + attributi, come già richiede la dottrina.
-- metadata reflection cache: una sola proiezione entity→table/columns/types/constraints; consumata da SQL builder, validation, meta, schema-diff.
-- `Dal` gateway con `NpgsqlDataSource`, on-connect equivalente, schema domain enforcement, statement timeout, graceful shutdown.
-- `Repository` tx-scoped, read/query DSL subset, write-path completo, audit/delta, optimistic locking, soft delete, bulk operations, entity events emission port.
-- migrations engine `runMigrations` equivalente + schema diff/CLI support nei WP successivi.
-
-Non importa `Microsoft.AspNetCore.*`, non conosce NATS/HTTP, lancia solo `DalError(code, message, extra)` o errori tipizzati mappabili.
-
-Esempio shape entità v1:
-
-```csharp
-[Entity("test_items", "boilerplate")]
-public sealed class TestItemEntity : DeletableAuditableEntityBase
-{
-    [Key]
-    [Column(PgType = "uuid")]
-    public Guid uuid { get; set; }
-
-    [Unique]
-    [Column(Length = 120, Nullable = false)]
-    public string name { get; set; } = null!;
-
-    [Column(Nullable = true)]
-    public string? note { get; set; }
-
-    [Column(PgType = "boolean", Nullable = false)]
-    public bool enabled { get; set; }
-}
+```xml
+<ItemGroup Condition="'$(PrimeBrickUseSource)' == 'true'">
+  <ProjectReference Include="/libs/core-cs/src/PrimeBrick.Core/PrimeBrick.Core.csproj" />
+  <ProjectReference Include="/libs/dal-cs/src/PrimeBrick.Dal.Pg/PrimeBrick.Dal.Pg.csproj" />
+  <ProjectReference Include="/libs/sdk-cs/src/PrimeBrick.Sdk/PrimeBrick.Sdk.csproj" />
+</ItemGroup>
+<ItemGroup Condition="'$(PrimeBrickUseSource)' != 'true'">
+  <PackageReference Include="PrimeBrick.Core" />
+  <PackageReference Include="PrimeBrick.Dal.Pg" />
+  <PackageReference Include="PrimeBrick.Sdk" />
+</ItemGroup>
 ```
 
-`created_at`, `created_by`, `updated_at`, `updated_by`, `version`, `deleted_at`, `deleted_by` sono dichiarate nella base capability corrispondente, non generate dal nulla. `version` usa shape logica `long` in C# perché la declaration TS è `bigint`; lo storage reale del boilerplate è `int4`, quindi la conversione PG deve essere esplicita e range-checked. Non si sceglie `int` “perché int4”: il contratto entity/wire viene prima del tipo fisico, e il dualismo annotation/storage viene congelato nei golden WP0. La meta risultante è confrontata byte-per-byte con il golden TS equivalente.
+Questa dualità è esplicita perché .NET è compiled: il dev interno usa source project references per hot restart transitive; l'external author usa NuGet exact pins. Non è drift se il template la dichiara e la enforcement la controlla; è la traduzione fedele del source-mount Python in un ecosistema compilato.
 
-### 5.3 `PrimeBrick.Sdk` — fabric runtime, non un web framework libero
+5. migration signing CLI minima (`primebrick-db` o nome equivalente first-party) capace di `sign`/`verify`/`apply` prima del clone pilota; ed25519 via BouncyCastle;
+6. dev-stack entries additive `cs-dev-demo` opzionale se serve fixture e `cs-brick-test` solo al pilota, mai boot uninvited.
 
-Contiene:
+### 11.2 Pilota P1 — skeleton citizenship
 
-- `PrimeBrickMicroservice.CreateAsync(MicroserviceOptions)` con boot orchestration equivalente ai 12 stadi TS.
-- ASP.NET Core Minimal API come motore interno. Il brick author non riceve un `WebApplicationBuilder` libero; la factory compone endpoint marcati e a boot il runtime enumera/verifica che ogni endpoint sia factory-produced.
-- `PrimeBrickRoutes.MakeEntityRouter<TEntity>(...)`, `MakeRpcRouter(...)`, `MakeServiceRoutes(...)`/equivalente: una declaration produce router + OpenAPI + meta, come `makeServiceRoutes` TS.
-- auth GATEWAY-RESOLVED: verifica provenance/gateway secret, unseal sensitive headers, deserialize `AuthUser`; RBAC permissions con default deny.
-- validation contract-driven: body/query validation deriva dalla stessa declaration/schema che alimenta OpenAPI. DataAnnotations sparse (`[Required]`, `[MaxLength]`) sono vietate come seconda fonte; FluentValidation è ammessa solo se alimentata dalla stessa schema declaration, mai handwritten parallela.
-- NATS.Net v2 integration con serializer Ext-JSON/envelope, queue groups, callNats equivalente, lifecycle registrar, JetStream consumer wiring.
-- ConfigLoader tipizzato su `config_entries` con coercion identica. Le config key sono dati di contratto e restano snake_case esatte anche nei typed accessor generati/dichiarati; niente mapping camel/PascalCase implicito. Cache Redis via `StackExchange.Redis` diretto, non `IMemoryCache` con semantica diversa.
-- health endpoint, telemetry OpenTelemetry, graceful shutdown, degraded state.
+- clone reale `cs-boilerplate` → `primebrick-us-v3/cs-brick-test`;
+- identity service code `cs_brick_test` snake ovunque; directory/repo dash-name;
+- porta `3011` (libera al probe TIC, richeck in TOC);
+- DATABASE_URL container-shaped come Python;
+- boot reale: health/db/nats checks, register payload completo, ack, heartbeat, unregister su docker stop, re-register su gateway online;
+- OpenAPI/minimal routes presenti;
+- nessun workaround nel brick: gap trovato → fix in core/dal/sdk o fabric-spec secondo ownership.
 
-La catena HTTP obbligatoria resta: auth → RBAC → validation → una service call → RFC7807. Il controller C# equivalente è un transport adapter sottile; business logic in classi service testabili senza HTTP.
+### 11.3 Pilota P2 — entity CRUD/migrations/meta
 
-### 5.4 Tooling/template
+- `test_item` semanticamente equivalente al boilerplate TS;
+- migrazioni firmate applicate in schema `cs_brick_test`;
+- meta byte-conforme e FE pages auto-derivate;
+- CRUD reale attraverso BE proxy su PG dev;
+- version/audit columns/optimistic locking/errori conformi.
 
-- `dotnet new primebrick-brick` genera repo con struttura cartelle, `.editorconfig`, `global.json`, entity/config boilerplate, `db-meta/`, test conformance hook, Dockerfile basato su `primebrick/dotnet-brick-runtime`.
-- `dotnet primebrick migrate diff|sign|apply` o nome equivalente: dev-time CLI .NET per schema diff e firma ed25519, così l'author .NET non installa Node/Bun/TS.
-- il generator CRUD non inventa route: genera declaration/service nel formato chiuso consumato dalle factory. Se una shape non è esprimibile, si estende la factory, non si apre escape hatch.
+### 11.4 Pilota P3 — actions/RBAC/errori/config
+
+- custom actions e RPC composition;
+- RBAC allow/deny osservato via utenti/ruoli reali del dev-stack;
+- RFC7807 exact;
+- config entries + hot reload senza restart;
+- traffic enforcement dove pertinente.
+
+### 11.5 Pilota P4 — events/audit/shutdown
+
+- entity events pubblicati/consumati con envelope exact;
+- audit columns vs audit trail verificati sulle due shape appropriate;
+- graceful shutdown su `docker stop` con unregister visibile;
+- degraded migration behavior su fixture fault controllata.
+
+### 11.6 CS-HARDENING — solo dopo evidenza pilota
+
+Ordine orientativo, ogni elemento con propria mini-slice:
+
+1. NuGet packaging/versioning/release gates (nessuna release se matrix rossa);
+2. schema-diff CLI completa (diff/emit/sign/apply) senza toolchain TS;
+3. compliance scanner language-aware per attributi C#;
+4. dev-guide polyglot authoring .NET + README-template che risponde davvero al clonatore;
+5. cache Redis/presence e telemetry OTel se richiesti dal contratto prodotto, con dependency admission dedicate;
+6. trimming/AOT/source generator solo come ottimizzazioni misurate, mai prerequisiti.
 
 ---
 
-## 6. Divergence points C# e chiusure obbligatorie
+## 12. Rischi e mitigazioni aggiornati
 
-| # | punto | rischio | chiusura |
+| # | rischio | probabilità/impatto | mitigazione |
 |---|---|---|---|
-| CS-D1 | nullable reference types | senza NRT la validation nullable diverge | `<Nullable>enable</Nullable>` obbligatorio; validation deriva da metadata/schema, mai DataAnnotations sparse |
-| CS-D2 | async context | `ThreadStatic` perde actor dopo await | solo `AsyncLocal<T>`/accessor scoped nel SDK; actor obbligatorio propagato nel write-path |
-| CS-D3 | transazioni | consumer apre connessione/tx parallela | repository tx-scoped; nessuna `NpgsqlConnection` raw pubblica nei path governed |
-| CS-D4 | EF Core | SQL/change tracking/migrations diversi | vietato nel DAL; Npgsql diretto + SQL builder deterministico |
-| CS-D5 | ASP.NET MVC/controllers | route hand-written e OpenAPI divergente | Minimal API interna + factory chiuse + endpoint brand scan |
-| CS-D6 | JSON defaults | camelCase/enum/numbers diversi | unico codec Ext-JSON PrimeBrick; niente Newtonsoft; niente serializer ad hoc |
-| CS-D7 | integer >2^53 | precisione JS/wire | `BigInteger` nel codec; bare number; narrowing checked a long solo su int8 |
-| CS-D8 | numeric arbitrary precision | perdita precisione | `PrimeBrick.Decimal` BigInteger+scale; conversione PG lossless; wire `"N.Nd"` |
-| CS-D9 | DATE/timestamptz | mezzanotte/timezone errati | DATE string/DateOnly ISO date; timestamptz `DateTimeOffset` UTC con converter esatto |
-| CS-D10 | Guid formatting | varianti senza trattini/uppercase | lowercase hyphenated fisso |
-| CS-D11 | migrations | tentazione EF Migrations | stesso `db-meta/patches/` + signed `MANIFEST.json` + engine semantics |
-| CS-D12 | config | appsettings/IOptions come seconda verità | bootstrap env chiuso; business config solo `config_entries` + ConfigLoader/hot reload |
-| CS-D13 | cache | cache locale/TTL divergenti | Redis con stesse key/TTL/invalidazione DB-first; no memory cache per entità shared |
-| CS-D14 | validation | schema duplicato rispetto a OpenAPI/meta | una sola schema declaration consumata da validator+OpenAPI+meta |
-| CS-D15 | compliance scanner | attributi C# invisibili ai report | scanner language-aware con stessa evidence map controllo→file:line |
-| CS-D16 | source generators | meta generata diverge da reflection | SG solo ottimizzazione; deve consumare/emettere la stessa metadata projection e passare gli stessi golden meta |
-| CS-D17 | OpenAPI .NET | Microsoft.AspNetCore.OpenApi deriva shape non PrimeBrick | vietato come source; spec composta dalla route declaration PrimeBrick |
-| CS-D18 | naming analyzer | team “corregge” snake_case in PascalCase | template `.editorconfig` + regole repo: snake_case obbligatorio per proprietà persistenti/wire |
-| CS-D19 | `version` bigint annotation vs int4 storage | scegliere `int` solo perché PG usa int4 rompe la shape entity/wire; usare sempre int64 senza checked conversion può rompere PG | shape logica `long`; conversione PG esplicita range-checked; golden WP0 pinning di wire/DB/bulk normalization |
-| CS-D20 | audit columns vs audit trail | confondere stamping/optimistic lock con `<table>_audit` crea test e API falsi | metadata distingue `@Auditable` columns da `@AuditTrail` opt-in; conformance boilerplate replica l'assenza di trail, fixture trail separata prova il trail |
+| R-CS1 | pipeline AST più costosa del port manuale | alto/alto | vertical slice ext-json prima di tutto; stop-loss onesto se skeleton+fragments non producono codice mantenibile; mai fallback silently |
+| R-CS2 | fragment T3 non shrinking o qualità instabile | medio/alto | ledger hash, oracle obbligatorio, coverage report, review diff, T1/T2 promossi appena pattern ricorre |
+| R-CS3 | rappresentazione undefined/null o object order sbagliata | medio/alto | decisioni D-CS13 + ext-json come prima surface + negative vectors |
+| R-CS4 | Npgsql type mapping/error text diverge | medio/alto | admission con probe finalizzato alla slice; explicit mappings; `MessageText` bare server; mai default accettati per fiducia |
+| R-CS5 | huge `repository.ts` conversione troppo complessa | alto/alto | decomposition per surfaces già esistente; converter matura prima di write/read-path; niente big bang |
+| R-CS6 | shell B accumula business logic | medio/alto | DR-10 + standards rules + review per classe codice; ogni logica condivisa risale in A |
+| R-CS7 | Kestrel/ASP.NET behavior introduce shape diverse | medio/medio | single middleware chiuso; conformità misurata da http surfaces; niente framework conventions esposte |
+| R-CS8 | NATS.Net semantic gaps | medio/medio | admission probe su capabilities contract-critical prima di events; adapter isolato in shell B |
+| R-CS9 | build harness lenta per 30 surfaces | medio/basso | composite project + incremental build + artifacts cache; ottimizzare solo dopo misura reale |
+| R-CS10 | Docker Desktop `--network host` non disponibile | basso/medio | constraint esplicito come Python; se fallisce la slice si ferma e si risolve ambiente, mai rewrite nascosta |
+| R-CS11 | conditional source/package refs nel template creano doppia verità | medio/medio | default external = NuGet exact; source mode solo dev interno esplicito; enforcement controlla la forma |
+| R-CS12 | supply-chain transitive npm/NuGet | medio/alto | exact pins + lockfiles + audit + 7-day rule; nota minimatch documentata e patched closure |
+| R-CS13 | NuGet IDs occupati prima della pubblicazione | basso/medio | probe già fatto, ma re-probe prima di publish; naming torna all'utente se collisione |
+| R-CS14 | doc drift/commenti stale guidano implementazione | medio/medio | census-from-code/golden come unica verità; commenti corretti quando i file sono toccati |
+| R-CS15 | utente diventa bottleneck review fragments | medio/medio | report compatti per slice; oracle e ledger riducono review al diff significativo; niente richieste fuori contesto |
+| R-CS16 | performance/allocazioni BigInteger/ordered objects degradano hot path | medio/medio | ottimizzare solo dopo conformance verde con benchmark mirati; mai sacrificare contratto per micro-performance |
 
 ---
 
-## 7. WP esecutivi — allineati al piano Python, non duplicati
+## 13. Acceptance criteria finali
 
-### WP0-SHARED — Fabric Contract Specification + conformance testkit
-
-Questo WP è **lo stesso WP0 del piano Python**, non un WP0 C# separato — e dal 2026-12-09 è formalmente il **WS1-COMMONS del ROOT plan** (`arch-polyglot-root.md`, DR-2: si parte da commons). La spec deve essere language-neutral e versionata; C# contribuisce come secondo consumatore che rivela ambiguità. Questo piano esegue WS3 e eredita DR-1…DR-8 dal root senza ripeterle.
-
-Contenuti minimi aggiornati per sinergia C#:
-
-- golden Ext-JSON: bigint oltre 2^53, integer-valued floats (`1e3`, `1.0`), duplicate keys, unicode, RFC7807 status exception, Decimal `"N.Nd"`;
-- golden crypto: envelope seal/open, wrong key/tag, key generation rotation, HTTP signing canonical vectors, replay/stale ordering;
-- golden SQL per find/list/create/update/version guard/delete/restore/bulk/audit/delta;
-- golden HTTP per il census CRUD corrente ricavato dal codice (incluso `bulkUpdate` e conditional derived routes), non dalla stale doc “12 azioni”;
-- golden `/meta` byte-comparison per fixture entity semanticamente equivalenti;
-- divergence registry con capitoli per linguaggio, ma invarianti condivisi in testo unico.
-
-Fixture strategy condivisa: `webhook` copre lifecycle/edge/fabric smoke perché è la superficie minima; `boilerplate` copre entity/data governance (`test_item`, config entries, actions/reactions, migrations). Emailsender non è baseline: diventa hardening realistico successivo per subscriber, provider e template.
-
-Exit condiviso: testkit black-box verde su entrambe le fixture TS; ambiguità rilevate dal consumer C# vengono corrette nella spec prima di implementare il comportamento.
-
-### WP1-CS — `PrimeBrick.Core`
-
-Strati:
-
-1. solution/repo bootstrap net10, pinning, analyzers, test infrastructure;
-2. Ext-JSON codec strict;
-3. Decimal arbitrary precision;
-4. contracts/errors/action vocabulary;
-5. crypto primitives envelope+signing.
-
-Exit: fuzz/golden Ext-JSON e crypto round-trip TS↔C# verdi in entrambe le direzioni; nessuna dependency ASP.NET/Npgsql/NATS nel package.
-
-### WP2-CS — `PrimeBrick.Dal.Pg`
-
-Strati in ordine, ciascuno con exit verde:
-
-1. connection/pool/search_path/schema domain/timeout/application_name;
-2. entity metadata attributes + reflection cache + naming doctrine;
-3. type conversion/hydration int8/numeric/date/uuid/json;
-4. read-path/query DSL subset golden SQL;
-5. write-path insert/update/delete/restore/purge con actor/audit/version/delta;
-6. transactions tx-scoped e bulk semantics;
-7. entity events emission port/payload;
-8. migrations apply engine + degraded mode;
-9. schema diff/sign CLI integration.
-
-Exit: golden SQL e write-path conformance verdi contro PG reale; audit rows/delta/version indistinguibili da TS.
-
-### WP3-CS — `PrimeBrick.Sdk`
-
-Strati:
-
-1. boot orchestration/config loader/hot reload;
-2. HTTP server + problem details + validation pipeline;
-3. closed route factories + meta/OpenAPI derivation;
-4. GATEWAY-RESOLVED auth/RBAC/provenance verification;
-5. NATS client/registrar/heartbeat/re-register/queue groups/callables;
-6. cache Redis + presence/entity markers;
-7. telemetry/logging/health/graceful shutdown/degraded surface.
-
-Exit: boot conformance e HTTP/NATS conformance verdi via proxy BE reale.
-
-### WP4-CS — template, tooling, base image
-
-- `primebrick/dotnet-brick-runtime` image: .NET runtime + PrimeBrick NuGet libs + brick code, zero TS artifacts;
-- template `dotnet new primebrick-brick` con authoring nativo;
-- CLI .NET per patch diff/sign/apply;
-- installer story allineata al deploy model ratificato nel piano Python.
-
-Exit: un brick scaffoldato compila, boota e applica migrazioni usando solo toolchain .NET.
-
-### WP5-CS — pilot boilerplate clone + prova end-user
-
-Clone funzionale boilerplate C# con stessa semantic declaration della fixture TS. Prova sul dev-stack reale:
-
-- registry FE e nav/module surface;
-- CRUD pages auto-derivate con righe reali;
-- audit UI/trail behavior identico alla fixture TS (inclusa l'assenza di trail per `test_item` se non dichiara `@AuditTrail`, e trail visibile sulla fixture che lo dichiara);
-- RBAC allow/deny;
-- OpenAPI aggregata BE;
-- NATS registration/heartbeat/event reaction;
-- migration success/failure degraded behavior.
-
-Exit: “indistinguishable from TS” osservato, non dichiarato.
-
-### WP6-CS — matrix, scanner, docs
-
-- CI conformance matrix TS|py|cs quando Python è disponibile; nel frattempo TS|cs;
-- nessuna release delle librerie di linguaggio se la matrix conformance è rossa;
-- compliance scanner language-aware per attributi C#;
-- dev-guide polyglot authoring .NET;
-- capitolo C# del divergence registry pubblicato;
-- stima Rust aggiornata come terzo consumer della stessa spec.
+1. **Matrix completa**: tutte le 30 surfaces hanno cella cs `+` generata dalla macchina, 362/362 casi pass, failure list cs vuota.
+2. **Pipeline vera**: `converter verify --lang cs` byte-identical; coverage senza `unresolved`; nessun file `Generated/` hand-edited; fragment ledger shrinking misurabile.
+3. **Repos indipendenti**: core/dal/sdk compilano e testano ciascuno nel proprio repo con enforcement chain verde.
+4. **Docker canonico**: conformance e brick dev girano in container pinned; host SDK non richiesto.
+5. **Pilota reale**: `cs_brick_test` è indistinguibile da un brick TS per FE/BE/NATS/PG/audit/RBAC/migrations/shutdown secondo P1-P4.
+6. **External author story**: un brick scaffoldato usa solo .NET+NuGet+Docker; zero Node/Bun/TypeScript; migrazioni firmabili/applicabili con CLI .NET.
+7. **Docs/compliance**: dev-guide polyglot e scanner C# producono evidence equivalenti al TS.
+8. **Nessuna release prima della verità**: nessun package NuGet pubblico esce se matrix o pilota non sono verdi.
 
 ---
 
-## 8. Sinergia processo/prodotto con il piano Python
+## 14. NON-goals espliciti
 
-Il piano C# non crea una seconda torre. La struttura comune diventa:
-
-```
-Fabric Contract Specification + golden/testkit   ← una sola volta, language-neutral
-        ├── TS implementation (reference)
-        ├── primebrick-*-py                     ← piano Python
-        └── primebrick-*-dotnet                 ← questo piano
-```
-
-Miglioramenti di processo applicabili a entrambi i piani:
-
-1. **WP0 unico e versionato.** Python non possiede la spec; la implementa per primo. C# è il secondo consumer e la indurisce. Rust eredita il costo marginalmente.
-2. **Stessa tassonomia WP.** Core → Dal → Sdk → Tooling/BaseImage → Pilot → Matrix/Docs. Così stato/rischi/acceptance criteria sono comparabili.
-3. **Golden files come output, non authoring.** Le entity declaration restano native in ogni linguaggio; i golden sono expected output. Questo evita la falsa scelta “DSL unica vs drift”.
-4. **Drift registry language-parameterized.** Ogni divergenza ha invariante comune + capitolo Python/C#; niente soluzioni copiate per linguaggio.
-5. **Second-language hardening.** Ogni ambiguità trovata implementando C# torna nella spec e nei test Python/TS; la matrix è un meccanismo di feedback, non solo un gate finale.
-6. **Packaging coerente ma nativo.** pip per Python, NuGet per .NET, base images separate; la forma del prodotto è la stessa, la supply-chain resta idiomatica.
-7. **Compliance scanner condiviso.** Language-aware parser, stessa evidence map. Non si accettano report più poveri per C# o Python.
-8. **Documentazione autore unica.** Un dev-guide “polyglot brick authoring” con capitoli linguaggio; evita manuali divergenti.
-
-Miglioramenti specifici che il piano Python deve assorbire:
-
-- citare questo piano come sibling e indicare che WP0 è shared multi-language fin da subito;
-- correggere “12 azioni” in census da ricavare dal codice corrente;
-- chiarire che golden artifacts sono output vectors, mai una entity DSL neutra;
-- chiarire che la conformance matrix iniziale TS|py è progettata per estendersi a TS|py|cs senza redesign;
-- registrare Ext-JSON/Decimal exact semantics come invarianti language-neutral non Python-specifici.
-
----
-
-## 9. Rischi e mitigazioni
-
-| # | rischio | probabilità/impatto | mitigazione | WP |
-|---|---|---|---|---|
-| R-CS1 | drift semantico write-path | alto/alto | golden SQL/DB/audit/eventi + matrix release gate | WP0/2/6 |
-| R-CS2 | tentazione EF Core/MVC idiomatica Microsoft | medio/alto | package design impedisce accesso diretto; template/review/docs; endpoint brand scan | WP2/3/4 |
-| R-CS3 | codec Ext-JSON/Decimal errato | medio/alto | fuzz vectors + round-trip TS↔C# prima di qualunque DAL | WP0/1 |
-| R-CS4 | Npgsql type mapping non controllabile abbastanza | medio/alto | probe dedicato nel primo strato WP2; custom type handlers/cast espliciti; mai accettare default driver se divergono | WP2 |
-| R-CS5 | reflection meta non byte-identica | medio/alto | `/meta` byte comparison fin dal primo entity fixture; source generator solo dopo golden verdi | WP2 |
-| R-CS6 | ASP.NET/OpenAPI genera shape .NET non PrimeBrick | medio/medio | OpenAPI composta dalla declaration, non dal framework | WP3 |
-| R-CS7 | migration engine costo sottostimato | medio/alto | stratificare apply/degraded/schema-diff/sign; mai promesse a calendario | WP2/4 |
-| R-CS8 | NATS.Net semantic gaps (headers, request/reply, JetStream behavior) | medio/medio | probe WP0/WP3 sul dev-stack reale; adapter isolato nel SDK | WP0/3 |
-| R-CS9 | key material fleet-wide in codice author esterno | medio/alto | stesso rischio già registrato nel piano Python; certification/attestation resta debito piattaforma dedicato | — |
-| R-CS10 | SDK .NET 10 non presente sui runner/dev machine | basso/medio | `global.json`, setup documentato, CI container image pinned | WP1/4 |
-| R-CS11 | doc drift (“12 azioni”, `/ws` vs `/svc`) guida implementazioni sbagliate | alto/medio | WP0 census-from-code + riallineamento docs prima del port | WP0 |
-| R-CS12 | due implementazioni Python/C# evolvono la spec in divergenza | medio/alto | spec versionata unica, PR obbligatorio su spec+golden per ogni cambio contratto | WP0/6 |
-
----
-
-## 10. Acceptance criteria finali
-
-1. WP0 shared: spec versionata, golden files e testkit verdi sulle fixture TS webhook+boilerplate; il census CRUD corrente è corretto e le docs stale sono riallineate.
-2. WP1: codec Ext-JSON C# passa tutti i fuzz/golden vectors; envelope/firma HTTP round-trip TS↔C# verdi in entrambe le direzioni.
-3. WP2: write-path C# produce su PG reale righe, audit rows, delta, versions, errori DAL e migration outcomes indistinguibili dalla fixture TS.
-4. WP3: brick C# boota nel dev-stack reale, si registra con ack, heartbeata, ri-registra su gateway_online, serve HTTP/OpenAPI/meta conformi via BE proxy.
-5. WP4: un author .NET crea/builda/deploya il brick con solo toolchain .NET + NuGet + Docker base image, zero toolchain TS runtime/dev-time obbligatoria.
-6. WP5: boilerplate C# è indistinguibile dal boilerplate TS per FE/BE/NATS/PG/audit/RBAC secondo la spec end-user §1.
-7. WP6: conformance matrix verde; compliance scanner emette le stesse evidence per attributi C#; dev-guide polyglot aggiornato.
-
----
-
-## 11. NON-goals espliciti
-
-- nessun wrapper C# che chiama un servizio TS via HTTP “per riusare logica”;
-- niente EF Core, EF Migrations, Dapper o generic repository Microsoft dentro il DAL governed;
-- niente ASP.NET MVC controllers/hand-written endpoints come superficie brick;
-- niente appsettings.json/IOptions come sostituto di `config_entries` per business config;
+- nessun wrapper C# che chiama TS per riusare logica;
+- nessun POC/test/codice fuori dai repos/cartelle corretti;
+- niente EF Core, EF Migrations, Dapper o generic repository Microsoft nel DAL governed;
+- niente ASP.NET MVC controllers/minimal API hand-written come superficie brick;
+- niente appsettings.json/IOptions come sostituto di `config_entries` business;
 - niente Newtonsoft.Json in alcun punto del wire path;
 - niente OpenAPI generata da reflection ASP.NET come source of truth;
-- niente DSL YAML/JSON per scrivere/dichiarare entità in v1;
-- niente rewrite FE/BE per supportare C#: se serve un branch per linguaggio, il port ha fallito;
-- niente interpretazione “light” del write-path: cache/audit/version/events/transazioni sono contratto, non ottimizzazioni opzionali;
-- niente rilascio di package C# se conformance matrix è rossa.
+- niente DSL YAML/JSON per dichiarare entità;
+- niente rewrite FE/BE per supportare C#;
+- niente editing manuale di file `Generated/`;
+- niente uso runtime di ts-morph/Node/TypeScript nel brick C#;
+- niente approvazione blanket di librerie;
+- niente package pubblico se conformance matrix o pilota sono rossi.
 
 ---
 
