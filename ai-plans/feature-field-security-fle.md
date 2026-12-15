@@ -194,7 +194,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 3 | M1 — envelope crypto core: DEK/KEK machinery, `crypto_keys` table+patch, key cache in-memory, self-describing format `enc:v1:<subject>:<b64>`, `[[erased]]` sentinel render | ✅ done | 2026-12-12 | sdk `src/crypto/` (kms-provider/field-crypto/crypto-keys/field-crypto-service) + spec live persistente 11/11 GREEN + prova del 9 eseguita; be-v3 `infra/docker-compose.vault.yml` dev Vault; canonical DDL pronta per la patch firmata crm in M8 (NIENTE tabella in crm ora — anti-drift migration machinery) |
 | 4 | M2 — entity-meta `pii` tier declaration su MetaColumn + census builder + schema-diff generazione patch ext/hot tables | ⏳ not done | — | vertical split canon |
 | 5 | M3 — DAL write-path routing: ciphertext→ext, plaintext→hot dual-write in un flow; strip/403 write su campi non granted | ✅ done | 2026-12-15 | single-row GREEN 10/10 live spec + bulk interception GREEN 9/9 dal tests (atomicità base+ext+keys provata); strip/403 write-permission è scope M4 RBAC. Residual onesti: bulk audit delta non porta ciphertext representation (mai leak — stripped by construction, solo assenza); prova bulk-via-API end-user pendente (dal-level provata) |
-| 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ⏳ 🟡 partial — read-path decrypt + wire guard GREEN 8/8 live; FE shield-lock + audit-surface pass open | — | cost isolation è il trick performance |
+| 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ⏳ 🟡 partial — read-path decrypt + wire guard GREEN 8/8 live; slice 2 census registration GREEN; slice 3 FE shield-lock GREEN 2/2 + visual proof; audit-surface/readback/custom-endpoints pass open | 2026-12-15 | cost isolation è il trick performance |
 | 7 | M5 — RAM tablespace provisioning (tmpfs nel container PG docker) + boot rebuild da ciphertext + resilience derived-only + dedicated PG role | ⏳ not done | — | D2 probe PASS: `/dev/shm` works in docker PG; design must size/mount it deliberately (default 64M insufficient) |
 | 8 | M6 — field-security RBAC guard pre-response: permission namespace field-level nella closed grammar; masked/absent wire contract; `x_field_secured` in meta | ⏳ not done | — | D3 closed: `<entity_scope>.field.<column>.read.single`; direttiva utente: namespace, NON array separato |
 | 9 | M7 — anonymize op: step-up MFA + permission + audit, destroy DEK + DELETE hot rows immediato, `[[erased]]` ovunque incl. backup | ⏳ not done | — | NIST SP 800-57 cryptographic sanitization |
@@ -2604,3 +2604,118 @@ Stop-gate: nessun edit implementativo prima che i file spec sopra esistano e sia
 Contratto gia' ratificato: prop assente + `column.secured` → shield-lock warning icon, deterministico permission-free, mai null/blank ambiguo. Superficie fe-v3 list/detail. Prima di implementare: receipts + spec browser-level persistente RED.
 
 Debito M4 ancora aperto prima di dichiarare milestone completa: audit surfaces (`read.audit`), duplicate/clone readback, endpoint custom CRM.
+
+---
+
+## M4 slice 3 TIC CLOSE — FE shield-lock rendering, evidence + spec shape (2026-12-16)
+
+### Contratto binding citato per linea (zero decisioni aperte nel perimetro slice)
+
+- **Render rule** (piano:1188-1196, user synthesis binding 2026-12-13/14): tre stati wire distinti — valore presente / `null` vuoto legittimo / **assente = masked**. Regola deterministica permission-free: `prop presente → render valore/null`; `prop assente && column.secured` (da entity meta) **→ shield-lock icon in warning color**, mai `"*****"`, mai testo. L'assenza è typeless — la type-matrix evapora. Il FE NON valuta mai permessi: legge solo meta statico + fatto wire (piano:1196).
+- **Meta fact** (piece 3.5, piano:995): `@FieldSecured` → derivazione class-fact emette `secured`+`secured_tier` sul served MetaColumn, mai authored — renderer condivisi consumano il fatto, zero wiring per pagina.
+- Slice boundary testuale dal resumption point (piano:2528 area): "Superficie: fe-v3 entity rendering (list/detail). Spec: browser-level — cella masked mostra shield-lock icona warning in list + detail."
+
+### Evidence raccolta in questa sessione (empirica, su stack live + codice)
+
+1. **Served meta REALE** (probe live `GET /svc/crm/api/v1/entities/customer/meta` via gateway, 200): 25 colonne; `email` e `tax_code` presenti con `secured:true`, `default_visible:false`; `anonymized_at` presente (colonna erasure piece 9 già nello schema, sempre null finché l'anonymize pipeline non esiste). Le colonne secured sono abilitabili dal column picker della lista — la list surface è reale, non teorica.
+2. **Tipi già pronti**: `secured`/`secured_tier` in `primebrick-v3-core/src/entity-meta.ts:523-527`, shippato in dist; FE consuma via `@primebrick/ui` re-export (`primebrick-fe-v3/src/lib/entity-list/types.ts` — `MetaColumn` aliased da core). Zero lavoro tipi.
+3. **Icona verificata empiricamente**: `shield-lock` ESISTE in `@lucide/svelte@1.70.0` (`dist/icons/shield-lock.svelte` presente in node_modules); import obbligatorio da `@primebrick/ui/vendor/lucide` (icon-conventions.md punto 5 — eslint vendor-plane). Warning color: classe `text-warning` è la convenzione in uso (`CardViewRenderer.svelte:133` TriangleAlert precedent).
+4. **Seam list** — `primebrick-fe-v3/src/lib/components/entity-list-table/table/TableCell.svelte`: catena if/else per tipo/formato; contratto null universale in coda (`TableCell.svelte:619-622` — ogni cella senza valore rende `-`). Oggi un campo masked rende `-` indistinguibile da vuoto — il bug di prodotto che slice 3 uccide. Lo shield branch deve essere valutato PRIMA di ogni branch tipizzato (l'assenza è typeless) e prima del `cellSnippet` custom (un override cosmetico non può reinventare il valore che non c'è).
+5. **Seam card** — `CardFieldRenderer.svelte`: delega a `TableCell` MA solo nel branch non-empty; `isCardFieldEmpty` (`utils/cell-formatting.ts:31`) classifica prop assente come empty → renderizza l'affordance Ban "empty field" al posto del valore. Fix: il check masked deve precedere l'empty classification — un campo masked NON è empty.
+6. **Seam detail** — il record sheet (`EntityRecordSheet.svelte`) monta `EntityFormSurface` (stesso engine delle form page) in readonly di default; i campi renderizzano via `EntityFormField.svelte` → `FormFieldDispatcher.svelte` come widget disabilitati. `EntityFormField` riceve `served_record` (la persisted truth) — il check `column.secured && served_record && !(column.key in served_record)` distingue masked da assente-per-create (in create `served_record` è undefined → mai shield, corretto: nulla è masked in un form di creazione).
+7. **Access-axis gating** (evidence da `access-filtering.spec.ts`): direct URL a pagina gated → deny+redirect. `e2e_test_user` ha `customer.read.*` ma NON `access.crm.*` — inutilizzabile per questo spec senza mutare una role condivisa (vietato: access-filtering.spec.ts asserisce proprio quella negazione). Serve attore dedicato.
+8. **JWT vs permissions**: il JWT congela i ROLE LINK all'emissione; i permessi si risolvono server-side per-request da `public.role_mappings` (cache Redis `be:role_mappings:all` 5min, busted via DEL — meccanismo esistente in `test-users.ts` `invalidateRoleMappingsCache`). Quindi: mutare i PERMESSI di una role già linkata NON richiede re-login — solo cache bust. Mutare i LINK richiede re-login.
+9. **i18n**: TUTTE le traduzioni sono BE-owned (i18n-translation-sources.md:43-46 — fallback FE solo `app.*`); chiavi nuove via NUOVA patch db-meta (mai editare patch shipped), 7 lingue (en-GB/en-US/it-IT/fr-FR/es-ES/de-DE/pt-PT), manifest re-sign `primebrick-db sign`. Il tooltip dello shield è copy user-facing → serve patch BE in questa slice.
+10. **testid**: obbligatorio su ogni nuovo elemento interattivo (e2e-testid-convention.md:48); locator `page.getByTestId` primario (:57).
+11. **Spec persistente mai probe** (e2e-browser-session.md:25-30): la prima spec scritta è quella finale in `src/e2e/`, headed sempre (:13-14).
+
+### Decisioni di scope registrate (documentate, non indovinate)
+
+- **Edit mode fuori scope**: lo shield renderizza nella presentazione non-editabile (list, card, detail readonly). In edit mode (pencil on) il comportamento resta quello attuale — la disciplina form-level è piece 8 debt esplicito (piano:1195 la cita già). Il write-path è comunque safe per costruzione (undefined-drop DAL).
+- **Header shield indicator NON in questa slice**: il boundary testuale della slice è la render rule type-matrix (masked→shield in list/detail). L'indicatore statico column-level di piece 3.5 (piano:995 — placement vincolato a decisione visiva implementation-time) è un refinement candidato separato, ledgered qui perché non si perda.
+- **Shield-x erased NON in scope**: `anonymized_at` esiste nello schema ma la pipeline anonymize non esiste — la distinzione shield-lock/shield-x (piece 7) si implementerà con piece 9. Il render rule va però scritto fin da ora permission-free e degrades-safe come ratificato.
+- **createE2eUserActor pattern** riusato: nuovo helper spec-scoped in `test-users.ts` (mint dedicato, mai attore condiviso, mai riuso nome tra grant-set diversi — dottrina slice 2).
+
+### Forma esatta della spec RED persistente
+
+**File**: `primebrick-fe-v3/src/e2e/crm-customer-fieldsecurity.spec.ts` — finale fin dalla prima scrittura, headed Edge CDP.
+
+**Infra nuova in `helpers/test-users.ts`**: `createE2eFleActor()` / `destroyE2eFleActor()` — attore `e2e_fle_user` + role Casdoor dedicata `e2e_fle` + role_mapping con permessi esatti: `access.crm.*`, `customer.read.all`, `customer.read.single`, `customer.create` (serve a seedare il dato via API reale — mai SQL su colonne encrypted: plaintext in colonna encrypted sarebbe fake custody, vietato). Export di `updateRolePermissions(idpRole, permissions)` (SQL write + cache bust) per la mutazione mid-spec.
+
+**Test flow** (serial, un file):
+
+1. `beforeAll`: mint attore; crea customer via API autenticata (`POST /svc/crm/api/v1/entities/customer/create.single` o path create canonico — da verificare a scrittura spec) con `email` + `tax_code` valorizzati → il write-path reale cifra a riposo.
+2. **TEST A — list masked**: login as fle actor; `/crm/customers`; abilita colonna email dal column picker; la cella email della riga seedata mostra lo shield (`data-testid="secured-field-shield"` + `data-field-key="email"`), NON `-` né vuoto; il tooltip è presente.
+3. **TEST B — detail masked**: apri record sheet della riga; i campi email/tax_code nella form readonly mostrano shield-lock al posto del widget; nessun input editabile vuoto.
+4. **TEST C — grant ortogonale**: `updateRolePermissions` aggiunge `fieldsecurity.customer.email.read`; reload (no re-login — permessi server-side); detail: email in PLAINTEXT, tax_code ANCORA shield — ortogonalità grant end-user visibile. List: cella email plaintext.
+5. **TEST D — null legittimo distinto**: customer con email valorizzata poi... (valutare a scrittura: se seminabile, una seconda riga con email assente-per-null vs masked — copertura del tre-stati wire; se non seminabile pulito, la distinzione resta coperta dalla unit suite M3/M4 e si ledgera).
+6. `afterAll`: destroy attore + role + mapping + customer di test (hard delete via API se permission lo consente, altrimenti cleanup SQL controllato su chiave uuid nota — mai fake custody).
+
+**RED atteso oggi**: TEST A fallisce perché nessun `data-testid="secured-field-shield"` esiste (la cella masked rende `-`); TEST B idem (input vuoto/disabilitato); il fallimento deve essere quello corretto, non un errore di infra.
+
+### Verification gates della slice
+
+- RED eseguito e fallimento corretto conseguito PRIMA di implementare.
+- Implementazione FE: `TableCell.svelte` branch masked-first; `CardFieldRenderer` masked-before-empty; `EntityFormField` shield in presentazione readonly/detail; `ShieldLock` icon import vendor-plane; `data-testid` + tooltip `$t(...)`.
+- Patch BE db-meta: chiave tooltip `system.entities.list.secured_field` (nome finale a scrittura) in 7 lingue + re-sign manifest.
+- GREEN: spec in sessione + `pnpm check` + `check:standards` FE; BE `db:migrate` applica la patch sul dev db.
+- Prova del 9: screenshot browser reale dei tre stati (masked list, masked detail, granted plaintext + tax_code ancora shielded).
+- make-docs skill FE + BE dove applicabile; ledger; commit/push per repo.
+
+## M4 slice 3 SESSION CLOSE — FE shield-lock rendering GREEN (2026-12-15)
+
+### Verdetto: GREEN — contratto ratificato implementato esattamente, zero scope expansion
+
+La render rule permission-free `prop assente && column.secured → shield-lock warning icon` è live su tutte le superfici di presentazione (list cell, card field, detail/form readonly). La spec browser-level persistente è verde 2/2 in sessione sullo stack reale; la prova del 9 visuale è catturata in 4 screenshot coerenti su un solo customer end-to-end.
+
+### Verde misurato (rieseguito in sessione, mai assunto)
+
+- **RED corretto conseguito prima dell'implementazione**: spec fallita esattamente su `[data-testid="secured-field-shield"]` non trovato, dopo aver verde-ificato create-flow UI reale + custody proof `enc:v1:` nel sidecar + column picker. Custody query corretta durante RED: il ciphertext vive in `crm.customers_pii` (join via `entity_uuid`), MAI colonne fisiche su `crm.customers` — la prima bozza della spec interrogava la tabella sbagliata, falso schema mentale corretto empiricamente.
+- **GREEN finale**: `npx playwright test crm-customer-fieldsecurity` — **2/2 passed** (12.6s + 11.3s, headed Chromium, stack reale FE:5173/BE:3001/CRM): no-grant shields list+detail+mai plaintext+mai input fantasma; grant orthogonality email plaintext/tax_code shield.
+- **Verification chain fe-v3**: svelte-check 0 errori/0 warning + tsc clean + check-stringify clean [297 files] + check-e2e-wait-budget clean [126 spec] + check:standards exit 0 (dopo debit-fix, vedi sotto).
+- **vitest**: 788/790 — i 2 failure sono in `resumable-fetch.test.ts` che importa `@primebrick/ui/ai` e zero file toccati dallo slice; fallimento deterministico preesistente sul branch (debito ui-lib recente `7e64f63`/`e800da0`, orthogonal — ledgered, NON fixato per scope).
+- **Regression proof del debit-fix**: `auth-config-cache` test 2 (quello che esercita il blocco ristrutturato ext-json) GREEN; test 4 fallisce deterministico su `waitForResponse` PUT config_entry — zero overlap col fix (toccato solo setup test 2), preesistente sul branch, ledgered NON fixato.
+- **BE**: patch `20270103140000_i18n_secured_field_shield.sql` applicata sul dev db (`1 applied, 0 failed`); MANIFEST re-signed `dev-micha-3` (115 patch). Chiave finale: `system.entities.list.secured_field`, 7 lingue, una patch sola (mai phase 2).
+
+### Prova del 9 visuale (screenshot, browser reale, attore efimero admin distrutto dopo)
+
+4 frame coerenti su UN customer (`Visual FleSec …820912`) creato via form UI reale:
+1. **list no-grant**: shield-lock warning color nelle colonne email+tax_code di OGNI riga — l'attore è ADMIN e vede comunque shield: **prova visuale anti-passpartout** (bare `*` filtrato dal wire guard); `-` su Onboarded At vuoto = distinzione tre-stati visibile in un frame.
+2. **detail no-grant**: shield al posto del widget per email/tax_code, label visibile (il campo ESISTE, il valore mai); `anonymized_at` renderizza widget normale (non-secured) — controllo incrociato corretto.
+3. **list granted**: email plaintext ovunque + tax_code ancora shield — ortogonalità per-colonna in un frame.
+4. **detail granted**: email plaintext readonly con copy CTA, tax_code shield.
+Screenshot in `primebrick-workspace/temp/fle-proof-*.png` (temp efimero — la spec persistente resta la prova durevole); customer+custody+attore+grants ripuliti, verificato 0 residui.
+
+### Scoperte hard-won (ledgered perché non si ripaghi)
+
+- **JWT congela role LINK, espansione permessi è per-request**: `grantFieldsecurity` LINKA una nuova role Casdoor → nel proof visuale serviva pre-link a permessi vuoti PRIMA del login; la spec persistente invece muta i PERMESSI della role già linkata (`updateE2eRolePermissions`) → basta reload. Due meccanismi diversi, non intercambiabili.
+- **Attori efimeri ereditano la browser locale**: il combobox status renderizzava `Attivo/Inattivo` (it-IT da locale browser) e la ricerca dell'opzione `Active` falliva — le spec e2e girano in contesto en-GB; qualunque proof manuale/scripted deve fissare `locale` nel context.
+- **Enforcer dialog post-login** ("Secure your account") intercetta pointer events — il dismiss è obbligatorio in qualunque flusso browser scripted (stesso seam degli helper e2e).
+- **`elt-toolbar-column-selector`**: il bottone colonne della toolbar non aveva testid (violazione convenzione preesistente) — aggiunto durante RED come fix legittimo minimo; distinto da `elt-column-selector` della header-row, nessun conflitto.
+- **i18n copy finale**: `Protected field — you don't have permission to view this value.` + 6 traduzioni — tono non-tecnico, spiega cosa vede l'utente, mai il meccanismo (copy-tone-of-voice rule).
+
+### Scope NON espanso (debito ledgered, fuori slice)
+
+- **TEST D (null legittimo su colonna secured) non implementato**: la distinzione masked-vs-null su colonna SECURED resta coperta solo a unit-level M3/M4 — la via seminabile pulita via UI non è ovvia (serve valorizzare poi svuotare un campo encrypted, write-path null semantics da verificare). Escape hatch del TIC invocato consapevolmente.
+- **resumable-fetch vitest 2 failure** — debito ui-lib preesistente, orthogonal.
+- **auth-config-cache test 4** — deterministic failure preesistente, orthogonal al debit-fix.
+- **`py_brick_test` translation module 404 warning toast** — rumore ambiente dev preesistente, osservato negli screenshot, non investigato.
+- **CRM field label raw keys** (`crm.entities.customer.fields.email` visibile raw in header/detail): traduzioni service-owned delle label campo mancanti nel dev db — preesistente, fuori slice, da verificare se gap di seed o di shipment CRM.
+- **entity-list-table.mdx sezione "Built-in cell drifts" è VUOTA** (header + una riga, zero contenuto) — difetto doc preesistente, riportato non fixato.
+- Header shield indicator column-level (piece 3.5) e shield-x erased (piece 7/9) restano fuori come da TIC.
+- extraction `components.json` NON rigenerata: il file era già dirty di churn preesistente non-mio; rigenerare avrebbe mescolato diff estranei nel commit dello slice. Nessuna API di componente cambiata (zero prop nuove) — extraction skip giustificato.
+
+### Debit-fix standards compiuto in-passing (commit separato)
+
+7 violazioni `[ext-json]` preesistenti committate sul branch in spec e2e (`ai-bench-quality` ×2, `auth-config-cache` ×2, `entity-crud-lifecycle` ×3) bloccavano il gate `check:standards`. Fix meccanico zero-design: `extJsonParse/extJsonStringify` da `@primebrick/core/ext-json`; in `auth-config-cache` il blocco `page.evaluate` è stato ristrutturato come round-trip node-side (il mirror localStorage è scritto dall'app con extJsonStringify — il codec deve combaciare; dentro evaluate gira il JS del browser, mai import node). Gate verde dopo il fix.
+
+### File toccati per repo
+
+- **fe-v3** (slice): `TableCell.svelte` (branch masked-first prima di tutto, cellSnippet incluso), `EntityFormField.svelte` (shield al posto del dispatcher quando masked, mai in create — `served_record` undefined), `utils/cell-formatting.ts` (`isCardFieldEmpty`: masked ≠ empty), `EntityListToolbar.svelte` (testid), `e2e/crm-customer-fieldsecurity.spec.ts` (nuova, persistente), `e2e/helpers/admin-login.ts` + `test-users.ts` (attore `e2e_fle_user` + `loginAsFleUser` + `updateE2eRolePermissions`), `docs/dev-guide/components/entity-list-table.mdx` + `entity-record-sheet.mdx` (addizioni chirurgiche).
+- **fe-v3** (debit-fix separato): `auth-config-cache.spec.ts`, `ai-bench-quality.spec.ts`, `entity-crud-lifecycle.spec.ts`.
+- **be-v3**: patch i18n nuova + MANIFEST re-signed. Zero TS.
+- **us-v3/core/sdk/dal/ui**: zero tocchi — la derivazione `secured` esisteva già (slice 1/2).
+
+### Prossimo step M4 (debito prima di milestone-done)
+
+Audit surfaces (`read.audit` mai verificato end-to-end), duplicate/clone readback, custom CRM endpoints — la due diligence dell'exit criterion "ciphertext MAI sul wire in nessuna circostanza". Poi M5+ da task table.
