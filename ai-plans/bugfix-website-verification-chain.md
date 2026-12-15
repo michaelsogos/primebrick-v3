@@ -100,6 +100,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 18:05 | entity-list-table final misc ts7053 ×2 + ts2304 ×1 — ENGINE CLEAN, astro GREEN | ✅ eliminated — sorting offset maps typed as honest `Record<number, number>`; `contentEl` investigated as an extraction-era stale identifier and the intended fallback restored to the markup-guarded outer `contentArea` via renamed `previewArea` (normal-path runtime unchanged because `src-table-scroll` already short-circuits). astro 3→0 — **whole repo `pnpm run check` reports 0 errors**; pin 4/4 GREEN; visual sorting-state and preview-panel proofs render correctly with active annotations/connectors, zero console errors | pin output plus playwright MCP screenshots inspected in session; website commit `eff9752` pushed | chain wiring |
 | 2026-12-15 18:12 | postbuild orphan-gate violation surfaced by first chained build | ✅ REAL pre-existing SEO bug fixed — first `pnpm run build` proved the lifecycle order but `postbuild` correctly failed: sitemap advertised `/preview/dev-a|b|c/` in all six locales although these are internal developer-preview variants and only en/it routes even exist. Added the three preview paths to `EXCLUDE_PATHS`; second build postbuild gate GREEN for all six locales. This is the enforcement chain catching real drift exactly as designed | first build output: 18 orphan URLs; second build output: `check-orphans: OK — sitemap ⊆ internal link graph`; website commit `5c88cfd` pushed | chain wiring commit |
 | 2026-12-15 18:12 | package.json lifecycle chain wiring | ✅ implemented exactly per Part C — `predev=check`, `prebuild=check && test:static`, `postbuild=check-orphans`, `test=check && vitest run`, recursion-free `test:static`, canonical `test:e2e`, `build:full`/`deploy` routed through `pnpm run build`. Baseline spec confirmed RED 8 failed/2 passed before edit; after wiring chain spec GREEN 10/10. `pnpm run test` GREEN (465 passed, 8 skipped). `pnpm run build` observably ran prebuild→check→test:static→build→postbuild and ended GREEN after the orphan fix. `pnpm run dev` also observably ran predev check before astro dev while restoring the agent-managed dev server | vitest/build/dev output in session; website commit `6e24e13` pushed | negative probe |
+| 2026-12-15 18:18 | negative probe — prova del 9 enforcement | ✅ PASS — planted deliberate `ts2322` (`negativeProbeTypeViolation: number = 'chain-must-block-this'`) in `src/pages/sitemap.xml.ts`; `pnpm run build` invoked only `prebuild/check`, failed with exactly 1 error, and never reached `build`/`postbuild`. Violation removed; working tree clean; rerun `pnpm run build` GREEN through prebuild→check→test:static (465 passed, 8 skipped)→build→postbuild, `check-orphans: OK` | blocked-build and green-build outputs inspected in session; no persistent website diff | docs D5 approval |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -113,7 +114,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ✅ done | 2026-12-15 | website `6e24e13`; chain spec 10/10 GREEN; full test/build GREEN |
 | 7 | type-debt remediation per ratified strategy D2 | ✅ done | 2026-12-15 | all five demo engines clean; entity-list-table 269→0 |
 | 8 | `pnpm run check` GREEN on real repo | ✅ done | 2026-12-15 | 0 errors measured after final misc pass |
-| 9 | prova del 9 negative probe: introduce real type violation → chain BLOCKS it → remove → green | ⏳ not done | — | end-user observable enforcement |
+| 9 | prova del 9 negative probe: introduce real type violation → chain BLOCKS it → remove → green | ✅ done | 2026-12-15 | blocked in prebuild before astro build; removal restored green build |
 | 10 | docs alignment proposals written after user approval (D5) | ⏳ not done | — | proposed texts in Part E |
 | 11 | commit pending spec-debt fix (use-cases-developer-variants.e2e.ts, 74/74 green) once gates green | ✅ done | 2026-12-15 | website working tree clean; no uncommitted spec-debt file remains — semantic dev-c debt tracked in content-review plan |
 | 12 | CI quality-net workflow if D4 ratified | ⏳ not done | — | quality only — never deploy duplicate |
@@ -334,11 +335,12 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   465 passed + 8 skipped; `pnpm run build` GREEN con ordine osservato
   prebuild → check → test:static → build → postbuild → check-orphans OK;
   `pnpm run dev` ha observabilmente eseguito predev check prima di astro dev.
-- PROSSIMO PASSO GOVERNATO: **negative probe** — piantare una violazione di tipo
-  in un file prodotto scratch, dimostrare che `pnpm run build` fallisce prima del
-  build vero, rimuovere la violazione, dimostrare ritorno GREEN. Poi docs D5
-  (proporre testo prima di scrivere), poi dashboard Cloudflare con utente, solo
-  dopo dev-c content wave.
+- negative probe COMPLETATA: violazione `ts2322` piantata in `sitemap.xml.ts`,
+  `pnpm run build` bloccato in prebuild prima di astro build; rimozione ripristinata
+  e build ritornata GREEN. Nessuna diff persistente.
+- PROSSIMO PASSO GOVERNATO: **docs D5** — proporre il testo all'utente prima di
+  scrivere `docs/ai/enforcement-over-verification.md` e la sezione chain in AGENTS.md;
+  poi dashboard Cloudflare con utente, solo dopo dev-c content wave.
 
 ### Verifica rapida di riallineamento (2 min, falla sempre)
 1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 6e24e13
@@ -374,8 +376,8 @@ Non perdere: è la richiesta esplicita dell utente.
    Part C (predev/prebuild/postbuild/test/test:static/test:e2e, build:full+deploy
    attraverso `pnpm run build`)
 5. ✅ chain-spec 10/10 GREEN + vitest completo GREEN in sessione — 465 passed + 8 skipped
-6. prova del 9 NEGATIVA: pianta una violazione di tipo → la chain blocca la build →
-   rimuovi → verde (è la prova end-user del gate, non negoziabile)
+6. ✅ prova del 9 NEGATIVA — DONE 2026-12-15: violazione ts2322 piantata, chain
+   blocca in prebuild prima di astro build, rimozione → build verde
 7. docs D5: `docs/ai/enforcement-over-verification.md` copia verbatim dagli altri repo
    + sezione chain in AGENTS.md (proporre testo prima di scrivere — regola workspace)
 8. verifica dashboard Cloudflare con utente: build command = `pnpm run build:full`
@@ -491,7 +493,7 @@ codemod-style passes per class + visual verification of the 4 animation pages af
    `Record<string, {...}>`), existing undefined guards already handle lookups —
    typing is honest, zero behavior delta.
 3. ✅ chain wiring in package.json (Part C shape) — DONE, chain spec GREEN
-4. negative probe (planted type violation blocked)
+4. ✅ negative probe (planted type violation blocked) — DONE
 5. docs per D5 + AGENTS.md chain section
 6. dashboard verification with user (build:full)
 7. commit pending lanes, push, resume dev-c content wave
