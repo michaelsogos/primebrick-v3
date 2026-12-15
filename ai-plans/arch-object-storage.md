@@ -1244,6 +1244,31 @@ INTERAZIONI pulite verificate: hidden (UI concern) ortogonale e complementare; c
 - domanda audit delta aperta (hardening 3)
 - dopo ratifica: spec RED end-user + implementazione + doc (utente: "poi doc su tutto questo")
 
+
+## TIC round 4 (sessione 5f) — ratifiche utente + verifiche chiuse
+
+### RATIFICHE UTENTE binding
+1. audit: censored trattato come FSE secured nel DISPLAY (fact-of-change, icona, mai valori) ma logiche DISTINTE mai affogate; meta espone il fatto censored derivato (come secured); icona shield-exclamation-point
+2. nome: writeOnly — verifica confusione richiesta e fatta (sotto)
+
+### Verifiche empiriche chiuse (doc:line)
+- ColumnOptions completo censito (entity-decorators.ts:266-291): sqlName/pgType/length/precision/scale/nullable/defaultSql/default/jsType/castInJoin — ZERO opzioni read/write-lifecycle dentro @Column: writeOnly non crea confusione interna
+- ADIACENZA onesta: @WriteOnce esiste come decorator standalone (entity-decorators.ts:1025-1038, registrazione :232 — "empty, frozen once set, forever") — asse write-frequency. writeOnly = asse read-permission. NON collisione: coppia simmetrica ortogonale (write_once/write_only in meta snake_case, writeOnly in decorator camelCase come sqlName/pgType — convenzione verificata)
+- FE shield machinery (TableCell.svelte:281-297): masked render PRIMA di ogni type branch (absence typeless), ShieldLock warning color, tooltip i18n system.entities.list.secured_field, data-testid secured-field-shield — la macchina esatta dove write_only si innesta in parallelo (icona/testid/tooltip distinti)
+- lucide: shield-alert ESISTE nel pacchetto installato (node_modules/@lucide/svelte/dist/icons/shield-alert.js verificato) — zero submission upstream necessaria; vendor surface unica @primebrick/ui/vendor/lucide (primebrick-v3-ui/src/lib/vendor/lucide.ts re-export)
+
+### Derivato fisico da ratificare (presentato in chat, mai nascosto)
+Regola persistenza audit delta per censored: (a) censored+secured → il write-path FLE sigilla comunque → ciphertext nel delta, harmless perché mai displayabile; (b) censored-only → plaintext MAI nel delta o l'audit diventa il leak channel e writeOnly è carta straccia. Proposta enforcement-grade: il funnel audit esclude i VALORI censored at-rest per entrambe (delta key presente = fact-of-change, valori assenti) — più stretto di secured dove il ciphertext resta per i viewer granted legittimi; per censored NESSUN viewer è mai legittimo, preservare la storia-valori (anche sealed) non ha giustificazione funzionale e ha rischio non-zero. Conseguenza display: censored in audit = singolo stato (sempre shield-alert per chiunque), più semplice del tri-stato secured — niente grant può mai esistere.
+
+### Design writeOnly — forma finale per la spec RED (post-ratifica derivato)
+- @Column({ writeOnly: true }) — fisica IO concern nel decorator, ColumnRegistration fact
+- read-path: projectRead() esclude — PG non restituisce mai; echo create/update escludono; stream/export escluso per costruzione
+- escape interno: svc.query code-authored esplicito (porta sanzionata esistente) — il verifier migra da svc.get
+- meta: write_only derivato mai authored (stessa dottrina secured — piece 3.5); colonna presente in meta per audit/affordance, default_visible:false sensato per il table default
+- census fieldsecurity: skip censored (permesso read meaningless per costruzione)
+- audit: funnel esclude valori at-rest (derivato sopra), display fact-of-change + shield-alert single-state
+- FE: render rule parallela — col.write_only → shield-alert sempre, prima di ogni type branch, testid/tooltip distinti
+
 ## Doc receipts — sessione 5b (TIC fonti esterne: industria + standard sul retrieval dei secret)
 
 INDUSTRIA (fonti primarie):
