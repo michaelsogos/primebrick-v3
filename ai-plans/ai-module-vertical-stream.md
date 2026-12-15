@@ -679,3 +679,10 @@ File: `primebrick-fe-v3/src/e2e/ai-cerebellum-cascade.spec.ts` — contratto end
 
 - Il dispatcher-standard-form wiring (pezzo fe host) non ha superficie end-user in cerebellum (nav:false, console-only) — la sua verifica end-user attende il primo consumer standard; in lane è copertura arch-completeness. Ledgered, non nascosto.
 - Cache condivisione useAiModels↔engine: in lane l'engine ha la sua cache vendored (ETag layer condiviso a HTTP-level evita traffico doppio); consolidamento useAiModels-come-sugar è follow-up ledgered, non lane.
+
+### Lane 8 spec RED establisced (2026-12-15 21:25)
+
+- Spec definitiva scritta: `primebrick-fe-v3/src/e2e/ai-cerebellum-cascade.spec.ts` — contratto end-user: disabled-visible-until-pivot, scoped options exact, reset-on-pivot-change, auto-select-single. Discovery catalogo runtime via API.
+- Anomalia ambientale risolta in corso: il blocker mount remoto era ricomparso — causa vendor-plane drift (ui-dist rebuildata 12-14 23:35, vendor plane fe fermo al 21:21, chunk ai-pages rebuildato 13:41 contro piano intermedio). Riallineato con vendor-ensure (input changed confermato — rebuild eseguita) + rebuild chunk ai-pages. Mount tornato sano.
+- RED genuino eseguito in sessione: fallimento ESATTO al punto predetto — `ai-cerebellum-dtype` non trovato nel DOM prima del pivot pick (bespoke {`#if model_id`} lo nasconde, l arch lo vuole visibile-disabilitato). Spec-first gate soddisfatto: RED prima dell implementazione.
+- Prossimi atti: implementazione nei 5 pezzi ledgered (core widening → dal enforcement → ui vendored engine → fe dispatcher wiring → us ai meta+sheet), poi GREEN + prova del 9.
