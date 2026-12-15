@@ -278,8 +278,10 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 ## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-16)
 
 ### Stato live esatto
-- website branch `feature/investors-rewrite-sources`, HEAD pushato `f4c619e`
-  ("refactor(demo): shell-scroll passes C+D — engine CLEAN (68 -> 0)")
+- website branch `feature/investors-rewrite-sources`, HEAD pushato `cbc5baf`
+  ("fix(dev-c): proof-section rhythm py-16 -> py-24") — i 2 commit dev-c-spacing
+  sopra f4c619e sono lane separata chiusa (bugfix-dev-c-proof-section-spacing.md),
+  classi Tailwind pure: il residuo type-check NON e cambiato, resta 269 esatti
 - working tree website PULITO — niente di non committato
 - workspace branch `feature/nav-virtual-groups-red-specs`; attenzione: altre lane
   possono sporcare il workspace, committare sempre selettivamente solo questo piano
@@ -298,8 +300,29 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   file LF, count-verify scripts, pin subito dopo ogni pass, re-run isolato se il
   pin fallisce subito dopo un edit (finestra HMR Vite)
 
+### Evidenze fine sessione 2026-12-16 (per la sessione vergine)
+- lavoro svolto oggi sulla chain: versions-scroll CLEAN (33->0) + shell-scroll CLEAN
+  (68->0) con pin 4/4 GREEN a ogni pass e verifica visuale browser per entrambi;
+  commit per-classe: versions d3b7c9a+c421bff, shell fd16122+f4c619e
+- entity-list-table-scroll.ts e l UNICO file rosso rimasto: 269 errori,
+  breakdown esatto {"2322":160,"2339":33,"2345":31,"7006":24,"18047":16,
+  "2304":1,"2531":2,"7053":2} — census-baseline.json nel repo root ha il
+  per-file completo di tutti e 4 i motori (baseline 402 pre-bonifica)
+- strategia per-classe gia rodada su 3 motori: (1) ts2322 number->string style
+  = String() wrap byte-identico MECHANICAL-SAFE; (2) ts18047 null su DOM
+  self-built o static-markup = assertion dopo verifica PER-SITO nel markup
+  astro; (3) ts2345 SVGLineElement = cast solo se il markup conferma <line>
+  genuino; (4) ts2339 .style su Element = HTMLElement cast / querySelector
+  generics; (5) ts7006 implicit-any params = typing onesto della shape
+- disciplina: un pass per classe, pin spec + astro check misura dopo OGNI pass,
+  commit per classe, verifica visuale browser a motore finito. 160 occorrenze
+  ts2322 dominano: quel pass da solo varra ~60% del motore — ma occhio: file
+  157KB, leggere i contesti a blocchi non tutto insieme
+- dopo motore pulito: wiring chain (Part C shape) → 8 RED chain-spec flippano
+  verdi → prova del 9 negativa → docs D5 (proporre testo prima) → dashboard
+  Cloudflare con utente → SOLO POI dev-c wave epica entity->FE
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= f4c619e
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= cbc5baf
 2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
    (le extraction specs richiedono il dev server utente su :4321 — se non gira,
    fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
