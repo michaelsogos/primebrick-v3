@@ -3597,3 +3597,90 @@ Pre-deletion audit eseguito e ledgered: (1) git status pulito in entrambi i repo
 - **D14 CHIUSA** (dissolta alla maniera TS — shared scripts/dev_watch.py)
 - **D17 CHIUSA** (dissolta — mai più rilevante)
 - restano aperte: D2 (schema devproof — decisione utente), D15 era chiusa in §13.61, D11/D12 minori doc-debt
+
+## 13.65 — P2 TIC: ELT-via-NAV + custom page RPC — census empirico e design (2026-12-16)
+
+Trigger utente: "l'obiettivo finale è avere un test E2E che carica dal NAV una pagina del BRICK HOSTED come le ELT per verificare le base CRUD in PY, e una custom page per verificare le RPC in PY — fase TIC". Turno TIC puro: zero implementazione, censimenti eseguiti ORA.
+
+### Doc receipts (doc:line, prima di agire)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| arch-polyglot-root.md:121-139 | missione: brick nel linguaggio del team esterno indistinguibile da TS per BE/FE/NATS/PG/audit/compliance | P2 è la prova del 9 della missione: l'indistinguibilità diventa fatto visibile browser |
+| arch-polyglot-root.md:344-352 (DR-2) | Python primo consumer non-TS dopo il gate M3 | il gate è passato da giorni — P2 è il primo consumo reale end-user |
+| sdk entity-router.ts:585-601 | opPermissions: la route si registra IFF la permission per-op è dichiarata (false=soppresso, undefined→parent fallback→niente) | spiega il finding F1: il brick dichiara solo `prefix` → zero route |
+| crm entities-route.ts:198-213 | shape reale permissions TS: meta/list/export/create/duplicate/bulkDelete/bulkRestore/bulkUpdate/get/update/delete/restore/audit per-op | la forma che il brick python deve replicare |
+| derive-entity-nav.ts:127-260 | nav entity DERIVATA, mai hand-written; authored = cosmetic-only; list leaf sempre, create leaf iff permissions.create; routes kind list/create/dict HOST-OWNED (no component_url) | la catena NAV per le entity page non richiede asset JS — il renderer ELT è generico in fe-v3 |
+| ai nav-declaration.ts:30-48 | custom pages = chunk ESM remoti `component_url` + `component_format: esm-mount`, montati via RemotePageMount | la custom page RPC richiede un asset JS servito dal brick |
+| RemotePageMount.svelte:150-162 | contratto esm-mount: il chunk espone `mountPage(el, ctx)` (o default svelte export); ctx plain-values ModulePageHost | vanilla JS hand-authored che esporta mountPage è implementazione legale — zero toolchain JS nel brick python |
+| service-lifecycle-subscriber.ts:87-89 | `validateNavDeclaration(code, nav, part_of)` gira all'ENROLLMENT — nav invalida = registration rifiutata | la nav python deve soddisfare il validatore BE dal primo boot |
+| crm nav-declaration.ts:1-40 | shape nav: route_prefixes/access/nav tree/routes; access namespace derivato `access.<code>`; leaf keys derivate da route | il template exact della dichiarazione |
+| fe-v3 languages.ts:6 | 7 UiLang: en-GB/en-US/it-IT/fr-FR/es-ES/de-DE/pt-PT | le seeds translations coprono tutte e 7 |
+
+### Census empirico — stato misurato ORA (mai memoria)
+
+**F1 — il brick non serve NULLA oggi**: openapi live `:3010` ha `paths: []` vuoto; list/meta/create tutti 404. Root cause misurata nel codice: `op_permissions` (entity_router.py:315-330) registra la route IFF `permissions[action]` è dichiarato; il brick dichiara solo `{"prefix": "py_brick_test.test_item"}` — shape inesistente nel contratto — quindi OGNI op risolve None → **zero route registrate per costruzione**. Il pilota ha dimostrato cittadinanza (boot/registry/lifecycle), mai la superficie entity.
+
+**F2 — il machinery sdk-py esiste ed è sostanzioso**: entity_router.py 629 righe (meta/list/export/audit/get/create/update/delete/restore/bulk + custom ops + bracket query parsing), service_routes.py 172 righe (make_service_routes completo con spec synthesis), rpc_router.py con compose_route_handlers. Il port del router è fedele al TS (opPermissions identica semantica, verificato riga per riga contro entity-router.ts:585-601).
+
+**F3 — l'entity service python è primitivo**: test_items.py `list_items` ritorna `{rows, count}` — il contratto ELT è `{rows, page, page_size, total}` (entity-service.ts:1293-1298). Nessuna paginazione, nessun sorting wiring, nessun total count. dal-py executor: `execute_find` single-row con limit=1 hardcoded (executor.py:772-779), `execute_find_all` multi-row senza limit/offset/total (782-783). Write path esiste (execute_add/update/delete/restore) ma le shape di risposta non sono il contratto wire.
+
+**F4 — nav derivation assente in python**: zero hit `nav` in create_microservice.py oltre a un title di errore. MA il passthrough `endpoints` dict esiste (create_microservice.py:234) — la nav può cavalcare il payload di registrazione. TS: deriveEntityNav wired dentro createMicroservice legge le STESSE entity declarations e deriva leaves+routes; authored nav = cosmetic-only overrides.
+
+**F5 — entity pages sono HOST-OWNED**: routes kind `list`/`create`/`dict` NON portano component_url (derive-entity-nav.ts:224-240) — il FE ha renderer generici keyed by entity. **Il brick python non serve nessun asset JS per la ELT** — solo meta+data API contrattuali.
+
+**F6 — custom page = chunk ESM servito dal brick**: `/svc/<svc>/api/v1/module-assets/<file>.js` con `mountPage(el, ctx)` export. Per la probe page vanilla JS hand-authored è legale e zero-toolchain — i brick esterni useranno la loro toolchain, il pilota prova il CANALE.
+
+**F7 — translations table esiste ma è vuota**: schema `py_brick_test` ha la tabella `translations` (infra patch) con **0 righe**. Le label nav/entity/field si risolvono BE-side al census (dottrina module-label-timing completata): senza seeds il launcher mostra chiavi raw. 7 lingue richieste.
+
+**F8 — enrollment validation è real-time**: `validateNavDeclaration` gira alla registrazione — una nav malformata viene rifiutata al boot, non scoperta dopo. Fail-fast per costruzione.
+
+**F9 — part_of=system ⇒ prefix due-segmenti**: il brick si registra con part_of `system` ≠ code → la nav prefix è `/system/py_brick_test` (stessa regola di `/system/job`). Placement onesto per un brick di sistema di test.
+
+### Gap analysis — il lavoro vero, dimensionato su evidenza
+
+| # | gap | dove vive la fix | sizing evidence |
+|---|---|---|---|
+| G1 | permissions declaration shape | brick service_routes.py | trivial — la forma TS è nota (entities-route.ts:198-213) |
+| G2 | entity service layer contract-shaped (pagination/total/sorting/wire shapes) | **dal-py nuovo modulo** (mirror di entity-service.ts in dal-v3) | il grosso della slice — sqlgen golden-frozen: LIMIT/OFFSET è superficie SQL nuova → conformità ai golden da chiarire in TOC |
+| G3 | nav derivation port + wiring registrazione | sdk-py (port derive-entity-nav) + create_microservice | logica pura ~130 righe TS; subset standard-entity con fail-closed su facet non supportati (dict/relation/bridge non esistono ancora in python — fail loud, mai mis-derivazione silenziosa) |
+| G4 | translations seeds 7 lingue | brick db-meta patch seed | ~15 chiavi × 7 lingue, INSERT shaped come 0003_crm_translations.sql |
+| G5 | RPC demo routes + module-assets serving + custom page declaration | brick service_routes.py + asset statico | rpc machinery esiste in sdk-py; serving asset = route GET content-type JS |
+| G6 | meta completa per ELT (colonne, form fields create) | brick entity decl meta | createFormFields deriva da meta.columns — il decl ne ha già 3 primitive |
+
+### Design proposto — decisioni risolte da evidenza (mai domande all'utente se l'evidenza basta)
+
+**D-A — nav derivation: port subset fail-closed.** Il pilota ha UNA entità standard operativa; dict/bridge/relation facet non esistono in python. Il port implementa il path standard completo e RAISE esplicito su facet non supportati — onestà fail-closed, mai derivazione parziale silenziosa. Evidenza: derive-entity-nav.ts:160-167 già throwa su tableName mancante — la dottrina è loud-failure by design.
+
+**D-B — entity service in dal-py** (mirror architetturale di dal-v3/entity-service.ts): orchestrazione list/get/create/update/delete con paginazione+total+sorting. L'executor resta il layer SQL; il service layer compone. Evidenza: la separazione TS è identica.
+
+**D-C — custom page vanilla JS hand-authored**: il contratto `mountPage(el, ctx)` non richiede framework; il pilota prova il canale RPC end-to-end senza importare una toolchain JS nel brick. I brick esterni useranno la propria toolchain — non è un vincolo del contratto, è una scelta del pilota. La pagina: bottoni che invocano le RPC python e renderizzano risultati/errori nel DOM — inclusa una RPC che fallisce apposta per provare la superficie errori.
+
+**D-D — RPC demo oneste** (mai mock): (a) `server-info` — timestamp+versione brick (roundtrip puro); (b) `test-items-stats` — count/min/max aggregati reali sul DB (prova che RPC tocca il dato); (c) `guarded-error` — errore intenzionale RFC7807-shaped (superficie errori). Permessi dichiarati per-op come da contratto.
+
+**D-E — entità pilota: `test_item` invariata** — 3 colonne bastano per base CRUD; aggiungere complessità (relations) è scope creep fuori slice.
+
+**D-F — posizionamento nav**: `/system/py_brick_test` due-segmenti per part_of=system — placement onesto di un brick di sistema di test.
+
+### RED design — la spec E2E end-user (da scrivere in TOC prima dell'implementazione)
+
+Spec persistente `primebrick-fe-v3/src/e2e/py-brick-test-crud-rpc.spec.ts`, playwright seriale:
+
+1. **nav visibility** — login → launcher aperto → il modulo py_brick_test appare con label tradotta (mai chiave raw) → leaf test_items visibile
+2. **ELT list** — click leaf → la list page carica → meta-driven columns renderizzate (name/note/enabled) → rows presenti o empty-state onesto
+3. **create** — nav leaf create o CTA → form con i 3 campi → submit → redirect/return alla list → la riga nuova appare con i valori scritti
+4. **update** — apertura detail della riga → edit campo → save → valore aggiornato visibile in list
+5. **delete** — delete della riga → scompare dalla list
+6. **custom page RPC** — nav leaf custom page → il chunk remoto monta (mai error panel) → click server-info → timestamp renderizzato → click stats → numeri reali → click guarded-error → superficie errore localizzata, mai crash
+7. **cross-proof indistinguibilità** — le chiamate wire passano `/svc/py_brick_test/api/v1/...` esattamente come `/svc/crm/api/v1/...` (stesso proxy path shape, stesso auth, stessa forma errori)
+
+### Rischi/emersioni note in anticipo
+
+- **R1 — pagination SQL**: LIMIT/OFFSET/total-count sono superficie SQL non coperta dai golden vectors correnti (8 cases: add/update/delete/find/bulk — nessuna paginata). In TOC: verificare come TS genera la list paginata e se serve extraction di nuovi vettori — la conformità python si misura su quello.
+- **R2 — audit read**: la ELT chrome può mostrare version-history; base CRUD non la richiede ma il pannello potrebbe apparire vuoto/assente — decidere in TOC se in-scope o deferred (audit read-path in python è superficie ulteriore).
+- **R3 — schemas validation**: TS usa zod per-op; python validators sono callables opzionali nel router. Il write-path dal-py valida i tipi — per il pilota può bastare; forma exact in TOC.
+- **R4 — version guard optimistic concurrency**: la update ELT manda version — il write path python deve implementare il guard o la update fallisce. Verifica in TOC.
+
+### Prossimo passo
+
+Utente ratifica/corregge il design → TOC: RED spec → implementazione nei 4 repo (dal-py, sdk-py, brick, fe-v3 spec) → GREEN → prova del 9 browser → ledger.
