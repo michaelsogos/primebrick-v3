@@ -544,3 +544,17 @@ CONCLUSION 2: the arch ALREADY has the client-side-vocabulary precedent (census 
 7. **Dedupe-by-value** — needed for via server pivot; in via client the domain derivation dedupes naturally. Retained as via-server completeness note.
 8. **Self-describing labels** — same: via-server-only completion.
 9. **Vendored logger coupling** — `depends-on.ts` imports `createLogger` from `$lib/observability` — the one host coupling to abstract in ANY vendored port of the semantics (both vie).
+
+---
+
+## DECISIONE DIREZIONALE RATIFICATA — VIA CLIENT (2026-12-15 notte, user ratifica esplicita)
+
+User decision: **via client** per il cascade cerebellum. Ratificata in chat dopo la TIC approfondita §6. Conseguenze ledgered:
+
+- I completamenti via-server-only (dedupe-by-value in ref options, self-describing labels, ensureSelectedLabels scope-collision) **escono dallo scope della lane** — restano nel ledger come nota storica via-server, non come lavoro pendente.
+- La lane cascade diventa: semantiche governed vendored + derivazione dominio client-side + wiring nella sheet. Contratto storage invariato (lane 7 chiusa). Meta cerebellum invariata nei tipi (model_id/dtype restano `type:"text"`).
+- Sub-decisioni ancora aperte (user decide, mai indovinare):
+  1. **Contratto meta**: evoluzione core per dichiarare l'edge su vocabolari client (filter_field widening / nuova facet depends_on) vs nessuna dichiarazione meta (semantica composable-encoded)? — open point 2/3 della TIC.
+  2. **Auto-select-single**: la sheet auto-seleziona il dtype quando resta una sola variante; il cascade canonico non auto-seleziona mai. Restare sheet-specifico o diventare semantica governed?
+  3. **Spec-first in una lane di refactor**: il cascade oggi è comportamentalmente corretto post-lane-7 (bespoke ma corretto). La spec end-user della lane pinnerà il comportamento cascade come contratto permanente — RED possibile solo se la lane include un delta comportamentale (es. decisione auto-select). Altrimenti la spec nasce GREEN sul bespoke e deve RESTARE green sul refactor — forma spec-first da concordare per lane di pura migrazione architetturale.
+- Nota arch onesta: la lane è una migrazione architetturale, non un bugfix — il delta end-user visibile è nullo per costruzione; la prova del 9 è il cascade end-user identico con implementazione arch-shaped (la spec diventa il contratto permanente che lo garantisce).
