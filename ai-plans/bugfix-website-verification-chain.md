@@ -104,8 +104,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 18:27 | persistent negative-probe spec retrofit | ✅ SPEC-FIRST hole closed — the probe is no longer only a deleted session mutation. Canonical `specs/toolchain-chain.spec.ts` now includes an executable temp-fixture proof that when `prebuild` fails, `pnpm run build` exits nonzero and the build script never executes (no `build-ran` marker). Combined with the static assertions binding the real repo's `prebuild` to `check && test:static`, this persistently codifies the end-user enforcement result. Chain spec 11/11 GREEN; `pnpm run check` 0 errors; `pnpm run test` GREEN 466 passed + 8 skipped | vitest output in session; website commit `82c7daf` pushed | docs D5 approval |
 | 2026-12-15 20:06 | docs D5 alignment — enforcement doctrine + lifecycle documentation | ✅ DONE under full wrapper — doc receipts recorded before acting; user approval (`procedi`) followed exact proposed text; docs-contract spec written first and confirmed RED 4 failed/11 passed; implementation copied `docs/ai/enforcement-over-verification.md` byte-identical from canonical (raw sha256 `8bb029…868f`, LF-normalized digest pinned in spec) and updated AGENTS Commands/deploy/lifecycle-chain/Cloudflare `build:full` text exactly as approved. Spec GREEN 15/15 in session; end-user proof is direct doc surface inspection: `cmp` byte-identical plus AGENTS output shows gate rows and lifecycle section exactly as a developer reads them. No browser/HTTP surface exists for repo-local docs and no runtime path changed. Final `pnpm run test` GREEN — check 0 errors, 470 passed + 8 skipped | vitest/check/cmp/sed outputs in session; website commit `7d919db` pushed | Cloudflare dashboard verification |
 | 2026-12-15 20:12 | Cloudflare dashboard verification attempt | ⏳ BLOCKED — no dashboard build-command truth observed. OAuth consent flow completed on user instruction; `wrangler whoami` now shows account `8697ecb810b2dddbca4ac0612ed9137d` with `account:read`; scripts-search reads worker `primebrick-v3-website` id `a493dc6da5c448519f955b7d383ec8ce`. But `GET /builds/workers/{id}` returns 403 because it requires granular `Workers CI Read/Write`, and Cloudflare authorization docs state `wrangler login` OAuth does not currently support granular authorization. Browser-tab automation is unavailable (`workspace ... is not on screen`). Per protocol this remains an access anomaly → STOP, user decision required before any dashboard mutation or dev-c resume | wrangler whoami/scripts-search/403 outputs; Cloudflare authorization docs in session | user chooses dashboard/manual proof or creates a Workers-CI-read API token |
+| 2026-12-15 22:57 | Cloudflare dashboard verification — task 13 CLOSED | ✅ DONE — end-user dashboard proof of record: the user read Settings → Build/Builds on the live Cloudflare dashboard (agent opened the exact documented URL for account `8697ecb810b2dddbca4ac0612ed9137d`, worker `primebrick-v3-website`) and confirmed verbatim the Build command is exactly `pnpm run build:full`. No dashboard mutation needed or performed — the value was already correct. The API path stays impossible by Cloudflare design (wrangler OAuth cannot carry granular `Workers CI Read`; 403 proven and documented), so the governed browser-dashboard proof with the user per the doc receipts below is the verification of record. Consequence: Cloudflare production builds route through `pnpm install && pnpm run build`, so prebuild typecheck + static tests + postbuild orphan-gate are enforced on the production artifact path exactly as designed in Part C | user answer verbatim "pnpm run build:full" in session; dashboard settings URL opened in user browser | chain scope complete — dev-c wave resumes in feature-website-content-review.md per ratified order |
 
-## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
+## Status: ✅ COMPLETE — all governed tasks closed 2026-12-15 — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -120,9 +121,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 9 | prova del 9 negative probe: introduce real type violation → chain BLOCKS it → remove → green | ✅ done | 2026-12-15 | blocked in prebuild before astro build; removal restored green build |
 | 10 | docs alignment proposals written after user approval (D5) | ✅ done | 2026-12-15 | doctrine doc byte-identical; AGENTS lifecycle section + Commands rows; docs spec 15/15 GREEN |
 | 11 | commit pending spec-debt fix (use-cases-developer-variants.e2e.ts, 74/74 green) once gates green | ✅ done | 2026-12-15 | website working tree clean; no uncommitted spec-debt file remains — semantic dev-c debt tracked in content-review plan |
-| 12 | CI quality-net workflow if D4 ratified | ⏳ not done | — | quality only — never deploy duplicate |
-| 13 | Cloudflare dashboard verification: build command = `pnpm run build:full` | ⏳ not done | — | user confirms or fixes dashboard |
-| 14 | ledger + commits + push every turn | ⏳ not done | — | continuous |
+| 12 | CI quality-net workflow if D4 ratified | ⏭️ void — D4 never ratified | — | row 2 user decision: NIENTE Actions — Cloudflare build itself is the verified artifact path |
+| 13 | Cloudflare dashboard verification: build command = `pnpm run build:full` | ✅ done | 2026-12-15 | user-confirmed live dashboard proof: Build command is exactly `pnpm run build:full`; no mutation needed |
+| 14 | ledger + commits + push every turn | ✅ done | 2026-12-15 | honored every turn of the plan, including this closure |
 
 ---
 
@@ -317,7 +318,7 @@ D5 end-user contract before implementation: a developer/agent reading this repo 
 
 ---
 
-## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 20:14)
+## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 22:57 — PIANO COMPLETO, ripresa dev-c in feature-website-content-review.md)
 
 ### Stato live esatto
 - website branch `feature/investors-rewrite-sources`, HEAD pushato `7d919db`
@@ -367,12 +368,18 @@ D5 end-user contract before implementation: a developer/agent reading this repo 
 - docs D5 COMPLETATA in `7d919db`: doctrine doc copiato byte-identico, AGENTS.md
   aggiornato con Commands rows + Verification lifecycle chain + build:full corretto;
   contratto persistente nella chain spec.
-- PROSSIMO PASSO GOVERNATO: **verifica dashboard Cloudflare con utente** —
-  controllare insieme che build command sia `pnpm run build:full`; solo dopo
-  riprendere la dev-c content wave. OAuth consent COMPLETATO e account id noto,
-  ma la Builds API risponde 403: serve granular `Workers CI Read` non coperto da
-  wrangler OAuth; browser automation non disponibile. Serve dashboard manuale
-  utente oppure API token Workers CI Read.
+- PIANO COMPLETO 2026-12-15 22:57: verifica dashboard Cloudflare CHIUSA — l'utente
+  ha letto Settings → Build/Builds sul dashboard live e confermato che il build
+  command è esattamente `pnpm run build:full`; nessuna mutazione necessaria.
+  Tutti i task governati sono chiusi (task 12 void perché D4 mai ratificato —
+  decisione utente NIENTE Actions). NOTA LANE: nel frattempo la lane parallela
+  product-story ha avanzato HEAD website a `8967c1f` sopra `7d919db` — chain
+  work intatto come antenato, working tree website pulito.
+- PROSSIMO PASSO GOVERNATO: nessuno in questo piano — la dev-c content wave
+  riprende nel piano `feature-website-content-review.md` secondo l'ordine
+  ratificato. Debito verbatim aperto lì: 4 spec stale in
+  use-cases-developer-variants.e2e.ts, reorder errors-after-events, OTel teaser
+  bullet, spec-pin hotfix svg escaped; epica entity→FE alle righe 1242/1279.
 
 ### Verifica rapida di riallineamento (2 min, falla sempre)
 1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 7d919db
@@ -412,9 +419,11 @@ Non perdere: è la richiesta esplicita dell utente.
    blocca in prebuild prima di astro build, rimozione → build verde
 7. ✅ docs D5 — DONE website `7d919db`: `docs/ai/enforcement-over-verification.md`
    copia verbatim + sezione chain/Commands rows in AGENTS.md, spec docs GREEN
-8. verifica dashboard Cloudflare con utente: build command = `pnpm run build:full`
-9. SOLO DOPO: ripresa wave dev-c (reorder errors-after-events RED-first) — il piano
-   contenuti è feature-website-content-review.md
+8. ✅ verifica dashboard Cloudflare — DONE 2026-12-15: utente conferma build
+   command esattamente `pnpm run build:full` sul dashboard live; piano
+   verification-chain COMPLETO
+9. PROSSIMO GOVERNATO: ripresa wave dev-c (reorder errors-after-events RED-first) —
+   il piano contenuti è feature-website-content-review.md
 
 ### Warning operativi
 - dev server :4321 attualmente agent-managed nella shell `website-dev-4321` dopo
