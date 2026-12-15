@@ -3088,3 +3088,29 @@ sdk-py develop `ba1a9b3` — branch feature/logger-boot-wiring chiuso e cancella
 4. boot log del servizio python nel file temp/logs/<name>.log — stesso artifact colorato/leggibile dei log TS (crm.log)
 5. docs/ai/dev-server.md in sdk-py — la variante python del contratto, verificata contro il comportamento reale
 6. prova del 9: ciclo completo start → edit → auto-restart → HTTP answer cambiata → stop pulito, tutto osservato dall'esterno
+
+## 13.49 — W20c CHIUSA: dev-stack python watch-and-restart (2026-12-15)
+
+### Evidenza closeout — 6/6 RED verdi
+
+1. ✅ `node dev-stack.mjs start py-dev-demo` — state file, porta 3019, log canonico temp/logs/py-dev-demo.log
+2. ✅ edit sorgente → auto-restart ~1-4s — probe HTTP prima `{"pong":"v1"}` dopo `{"pong":"v2"}`, due boot sequences nel log
+3. ✅ status TRACKED (python.exe cmdline visibile), start idempotente (`already running` — mai duplicati), stop tree-kill pulito (porta giù, zero orfani verificati su process table)
+4. ✅ boot log colorato nel file canonico — stesso artifact dei log TS
+5. ✅ `sdk-py/docs/ai/dev-server.md` — variante python del contratto (era copia generica library)
+6. ✅ ciclo completo osservato dall'esterno: start → probe → edit → restart → probe cambiata → stop
+
+### Artefatti
+
+- `sdk-py/tools/dev_watch.py` — watcher stdlib-zero-dep (polling 500ms, quiet-period 300ms, tree-kill Windows/posix): il mirror python di `bun --hot`
+- `sdk-py/fixtures/dev-demo/` — servizio fixture vivo (pyproject identity propria, clone-owned dev_watch copy — la prova del pattern boilerplate)
+- dev-stack.mjs: campo `cmd` opzionale (default pnpm invariato), flag `optional` (bare-start salta, named-start esegue — promozione brick decisione utente), detection zombies estesa a dev_watch.py
+- merges: sdk-py develop `d7338a2`, workspace tooling pushato
+
+### Incidenti risolti
+
+- fixture sys.path miscount (parents[4]→parents[3]) — smoke iniziale falsato da PYTHONPATH esplicito; lezione: mai verificare con env che il target non avrà
+
+### Prossima slice
+
+**W20d** — boilerplate python clone-source (`primebrick-py-boilerplate`): create_microservice wiring completo, logger pre-wired, db-meta firmabile, dev_watch clone-owned, enforcement chain dal primo commit. Poi pilota P1 `py-brick-test` come suo clone.
