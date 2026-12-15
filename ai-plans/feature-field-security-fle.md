@@ -2830,3 +2830,23 @@ Derivazione vincolante da piece 8 punto 6 (piano:1368): "Write ortogonale, zero 
 5. **Census custom endpoints (F4)**: assert strutturale openapi CRM.
 
 **ZERO fork aperte — export question CLOSED da user binding (sezione sopra): simmetria read/export, decide il permesso, appendix census-derived.** Slice 4 può partire intero con `procedi` — spec RED persistente end-user su: audit tri-stato wire+UI, export per-viewer column presence, clone re-seal proof, census custom endpoints.
+
+#### Slice 4 — TOC RED evidence ledgered (2026-12-15 sera, spec persistente `primebrick-fe-v3/src/e2e/crm-customer-fieldsecurity-audit.spec.ts`)
+
+Spec end-user persistente scritta ed eseguita — 7 test seriali, attore dedicato `e2e_fle_audit` (isolato per `fullyParallel`, zero leaf fieldsecurity iniziali, permessi base customer read/create/update/duplicate/read.audit + azione export). Esiti misurati:
+
+| test | esito | significato empirico |
+|---|---|---|
+| 1 seed (create+update custodia reale) | ✅ PASS | setup onesto — mai plaintext seminato in DB diretto |
+| 2 audit wire non-granted | ❌ **RED corretto** | `enc:v1:` testuale nel payload audit (INSERT+UPDATE delta, email+tax_code) — F1 leak catturato permanentemente |
+| 3 audit wire granted | ❌ **RED corretto** | ciphertext identico anche per il granted — zero decrypt seam oggi |
+| 4 version-history UI | ❌ **RED corretto** | il pannello renderizza VERBATIM `email changed from enc:v1:… to enc:v1:…` — leak visivo end-user in screenshot |
+| 5 export per-viewer | ❌ **RED corretto** | leaf `.export` ammesso ma colonna assente comunque (template pre-FLE) — 5a trivialmente verde (niente leak, ma per assenza non per guardia) |
+| 6 clone re-seal proof | ✅ **PASS oggi** | ciphertext clone ≠ source (re-seal reale, non copia verbatim), granted decifra stesso plaintext, non-granted assente — **F3 chiude SAFE**, prima prova end-to-end mai fatta |
+| 7 census custom endpoints | ✅ **PASS** | zero path custom CRM fuori dal fabric guarded — **F4 chiude SAFE** |
+
+**Evidence testuale catturata (test 4)**: il version-history mostra `crm.entities.customer.fields.email changed from enc:v1:01a27b9d-… to enc:v1:01a27b9d-…` — l'utente vede ciphertext grezzo in UI oggi.
+
+**Correzioni di calibrazione spec durante RED** (bug della spec, non findings): (a) scoping pane invertito — version-history monta nel `sheet-primary-pane`, il record sheet scivola nel secondary (anatomia SheetHost verificata); (b) whitelist census — `/api/v1/actions/` è il namespace RPC governed blessed (es. `sequence-set` dal built-in, mai row-bearing), escluso dagli offender con commento.
+
+**Scope implementazione risultante, empiricamente preciso**: SOLO audit read-path (decrypt seam + strip RBAC), FE version-history tri-state renderer, export verb-swap + appendix census-derived. Clone e census NON richiedono implementazione — la spec li inchioda come regression-proof permanente.
