@@ -42,4 +42,13 @@ il ritmo finale (prova del 9 = screenshot prima/dopo).
 - [x] prova del 9 — screenshot browser reale boundary zero-gen→behaviors: aria visibile raddoppiata, ritmo uniforme alle sezioni shell. NOTA onesta sui gate: astro check NON rieseguito perché il diff è classi Tailwind pure in template (zero superficie TS) — il gate tipo non ha nulla da validare su questo diff e resta RED-by-design preesistente (269 residui entity-list-table, lane verification-chain); la verifica rilevante per questo diff è quella runtime, fatta nel browser
 - [x] commit + push — website pending hash
 
-CLOSED 2026-12-16 ✅ — se il ritmo visivo finale non convince, riaprire con la misura desiderata
+ITERAZIONE 2 (2026-12-16) — utente: "più gap ancora"
+- [x] spec aggiornata prima: soglia 120→180px (py-24 = 192 nominali), RED genuino 1 failed
+- [x] implementazione: py-16 → py-24 sui 7 proof (regex count-verified x7)
+- [x] spec GREEN in sessione 1 passed
+- [x] prova del 9 screenshot boundary zero-gen→behaviors: fascia d'aria ~200px,
+  chiaramente più ampia della iterazione 1
+- [x] commit + push
+
+CLOSED 2026-12-16 ✅ ritmo finale py-24 (192px contenuto→contenuto). Se serve
+ancora diverso, riaprire con la misura desiderata
