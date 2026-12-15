@@ -2742,13 +2742,13 @@ Audit surfaces (`read.audit` mai verificato end-to-end), duplicate/clone readbac
 
 **F1 — LEAK REALE, severità alta**: il ciphertext viaggia sul wire OGGI. Catena completa provata staticamente: write-path sigilla → audit storage porta `enc:v1:` (corretto, ratificato) → read chain audit ritorna delta grezzo → router passa raw alla response → FE version history renderizza le stringhe ciphertext nell'UI. Violazione diretta di due ratifiche: "ciphertext MAI sul wire in nessuna circostanza" + "zero crypto nel read-path audit". NOTA: non è leak di plaintext (il plaintext non c'è mai nel delta), ma ciphertext-on-wire è violazione dell'exit criterion di per sé — e a shredding avvenuto quel ciphertext è inutile a chiunque, quindi non ha nemmeno giustificazione funzionale.
 
-**F2 — verbo `.export` morto**: censito governed nel catalogo permessi ma mai valutato. La route export filtra le colonne per `.read` — chi ha read-only su una colonna la esfiltra in bulk CSV/XLSX/HTML. La separazione read/export ratificata in piece 8 non è enforcementata.
+**F2 — verbo `.export` morto + filtro col verbo sbagliato (difetto oggi LATENTE)**: il leaf `.export` è censito governed ma mai valutato; la route export filtra per `.read`. CORREZIONE di precisione (TIC round 2): l'esfiltrazione NON è attiva oggi perché le colonne secured non sono nei template export — nessuno le esporta, né granted né no. Il difetto è latente ma doppio: verbo sbagliato nel filtro + leaf funzionalmente inutile. La separazione read/export ratificata in piece 8 non è enforcementata.
 
 **F3 — clone: implementato, mai provato end-to-end**: il re-seal esiste nel DAL ma nessuna spec prova che leggendo il clone i valori secured si decifrino correttamente (granted) e restino masked (non-granted). Rischio silenzioso: ciphertext sealed per il subject SBAGLIATO renderebbe i valori illeggibili per sempre (errore nella direzione sicura, ma data-loss funzionale).
 
 **F4 — custom endpoints CRM: superficie pulita** per costruzione (solo asset statici). La verifica si riduce al censimento live dell'openapi CRM.
 
-### FORK REALI per l'utente (mai decidere da solo)
+### FORK presentate e RITIRATE INTEGRALMENTE (storia — vedere CORRECTION sotto: erano già ratificate, mai fork)
 
 **Q-s4.1 — forma wire del "fatto del cambio" in audit delta.**
 Il ratificato vincola il RISULTATO visibile (fact-of-change shield-marked, mai valori) ma non la forma wire del delta entry per campi secured. Opzioni:
@@ -2767,18 +2767,20 @@ Oggi: il clone copia i valori secured server-side (crypto re-seal) a prescindere
 - B: clone strip dei campi secured non granted — la copia nasce senza quei valori. Più restrittivo ma è una perdita dati silenziosa a opera di chi magari è autorizzato a duplicare in buona fede; e il valore resta comunque nel source.
 - C: clone vietato se esistono colonne secured non granted — più conservativo, ma trasforma un permission di lettura in un blocco operativo di scrittura, confusione di layer.
 
-### Forma della spec RED persistente (dopo ratifica fork)
+### Forma della spec RED persistente — FINAL SEMANTICS (riscritta 2026-12-15 sera post-consolidamento coerenza — questa è la forma operativa, mai le bozze sopra)
 
-File unico `primebrick-fe-v3/src/e2e/crm-customer-fieldsecurity-audit.spec.ts` (o estensione della spec esistente — da decidere a scrittura, serial):
-1. seed customer con email/tax_code via UI reale (attore fle esistente riusabile);
-2. modifica email via UI update (genera UPDATE audit entry);
-3. **audit wire contract**: GET `/:uuid/audit` come attore con grant pieni — assert nessuna stringa `enc:v1` in NESSUNA posizione del payload; assert il fatto-del-cambio presente nella forma ratificata (Q-s4.1);
-4. **version history end-user**: apertura pannello version history nella UI — assert nessun ciphertext visibile, shield-mark presente per i campi secured;
-5. **export verb**: attore con solo `.read` → export CSV non contiene la colonna; con `.export` (forma ratificata Q-s4.2) → la colonna c'è in plaintext;
-6. **clone correctness**: duplica il customer via UI → leggi il clone: granted vede plaintext corretto (stesso valore del source — prova re-seal corretto), non-granted vede shield;
-7. **custom-endpoint census**: GET `/svc/crm/api/v1/openapi.json` — ogni path entity-shaped passa dal fabric guarded (assert strutturale sul census).
+File unico `primebrick-fe-v3/src/e2e/crm-customer-fieldsecurity-audit.spec.ts` (serial, riusa infra attore fle esistente):
+1. seed customer con email/tax_code via UI reale, poi update email via UI (genera entry INSERT + UPDATE in audit);
+2. **audit wire — tri-stato**:
+   - attore NON-granted → GET `/:uuid/audit`: zero stringhe `enc:v1` ovunque nel payload; chiavi delta secured PRESENTI (fatto-per-campo) con valori ASSENTI (mai null-sentinel, mai ciphertext);
+   - attore con `fieldsecurity.customer.email.read` → stessa GET: valori old/new di email PRESENTI in PLAINTEXT (prova decrypt seam audit), zero `enc:v1` comunque; tax_code senza grant → valori assenti nella STESSA response (ortogonalità per-colonna);
+   - stato erased: NON coperto E2E in v1 — l'oblio è piece 9 non implementato, non esiste path end-user per produrlo; copertura demandata a unit-level del decrypt seam (fallimento open → assenza). Nota onesta, mai nascosta.
+3. **version history end-user**: pannello version history UI — attore granted vede i valori plaintext nelle entry; attore non-granted vede icona locked + fatto del cambio, mai valori; in NESSUN caso una stringa `enc:v1` visibile nel pannello;
+4. **export per-viewer (csv+xlsx+html dove meccanicamente distinti)**: attore con `customer.export` (azione) ma SENZA leaf → file export senza colonne secured (mai header, mai cella); con leaf `fieldsecurity.customer.email.export` → colonna email PRESENTE con valori plaintext; attore con solo `.read` (no `.export`) → colonna ASSENTE (prova ortogonalità: read non basta mai per export);
+5. **clone correctness**: duplica via UI → lettura clone: granted vede gli STESSI valori plaintext del source (prova re-seal subject corretto — un re-seal sul subject sbagliato renderebbe i valori illeggibili); non-granted vede assente/shield;
+6. **custom-endpoint census**: GET `/svc/crm/api/v1/openapi.json` — assert strutturale: nessun path custom serializza entity rows fuori dal fabric guarded.
 
-RED atteso oggi: punto 3 fallisce (ciphertext presente), punto 4 fallisce (ciphertext visibile), punto 5 fallisce (colonna presente con solo read), punto 6 INCERTO (mai provato — la spec è la prova), punto 7 verde atteso.
+RED attesi oggi: punto 2 fallisce (ciphertext presente + mai plaintext per granted), punto 3 fallisce (ciphertext visibile nel pannello), punto 4 fallisce (colonna mai presente nemmeno con leaf — appendix manca), punto 5 INCERTO (mai provato — la spec è la prima prova), punto 6 verde atteso.
 
 ### CORRECTION — le "fork" Q-s4.1/4.2/4.3 erano già RATIFICATE (rebuke utente 2026-12-15 sera, assorbito)
 
@@ -2792,7 +2794,7 @@ SEMANTICA — il leaf `fieldsecurity.{entity}.{col}.export` è **ACCESSO AL DATO
 
 MECCANICA — evidence empirica raccolta sul codice e sul template reale (mai assunzioni): (1) template `customer_export_template.xlsx` ispezionato binary-level: layout fisso 3 colonne — riga 1 header `{?col_uuid}/{?col_code}/{?col_display_name}`, riga 2 loop `{#uuid}/{#code}/{#display_name}` — email/tax_code NON ci sono; (2) la generazione è template-driven per TUTTI i formati, anche CSV (export/index.ts:460); (3) Phase 1 parsing (export/index.ts:158-197): `colMapping` posizione→campo nasce SOLO dai tag `{#field}` del template — zero filtri contro fieldMapping, zero macchinario dinamico: nessun column-drop, nessuno shift, nessun append per-viewer esiste oggi; (4) data injection (export/index.ts:252-290): `record[field]` undefined → cella vuota stringa; header `{?col_x}` renderizzato staticamente sempre — se una colonna secured fosse nel template, il non-granted riceverebbe celle vuote sotto header renderizzato = violazione letterale "colonne assenti, MAI celle vuote" (piece 8.5); (5) quindi oggi: leak impossibile (le secured non sono nel template) MA il leaf `.export` è funzionalmente inutile — granting non cambia nulla per nessuno.
 
-**DOMANDA MECCANICA APERTA (non semantica — la semantica è binding sopra)**: con quale meccanismo l'engine produce colonne dinamiche per-viewer rispettando "colonne assenti mai celle vuote", dato che il template è layout fisso? Candidati da analizzare in TIC prima di proporre — mai presentare fork senza evidence completa: (a) appendix posizionale post-template per colonne secured grant-passate; (b) column-drop con shift posizionale su colonne template dichiarate-secured; (c) composizione template multi-blocco. La verifica di cosa è fisicamente possibile in xlsx-posizionale/csv/handlebars-loop è parte del TIC — non è ancora stata fatta.
+**DOMANDA MECCANICA — CHIUSA (2026-12-15 sera)**: (b) column-drop morto per fisica posizionale in TIC round 2; la questione candidati era una non-domanda (simmetria read/export — user binding); contratto finale nella sezione EXPORT QUESTION CLOSED sotto. Blocco conservato come storia.
 
 ### TIC round 2 — evidence empirica completata (2026-12-15 sera, post user-rebuke "empirico e approfondito")
 
@@ -2807,7 +2809,7 @@ MECCANICA — evidence empirica raccolta sul codice e sul template reale (mai as
 
 **Costo decrypt audit onesto**: pagina 25 entry × poche colonne secured × 2 valori (old+new) = decine di op AES-GCM sync (~4µs/op misurato piece 6) — irrilevante, non serve batching speciale.
 
-**Meccanica export — verifica fisica formati (completa il TIC della domanda meccanica)**: xlsx/csv — la scrittura è posizionale pura (`rowData[colNumber]`, export/index.ts:252-330): appendere colonne oltre la larghezza template è fisicamente banale nel writer streaming; il column-drop con shift è invece impossibile senza riscrivere il layout (posizioni hard-coded nel template, stili per-posizione). html — Handlebars a colonne fisse: nessun append possibile dentro la struttura table hand-authored; una composizione dinamica richiederebbe template che iterano sulle colonne (evoluzione del formato template, non dell'engine). Conseguenza fisica derivata: il candidato (b) column-drop/shift è **morto per fisica** — non va nemmeno proposto; la forma coerente coi vincoli è appendix post-template (xlsx/csv banale, html richiede decisione sul formato tabella) — ma la proposta all'utente attende il completamento TIC della questione census-vs-template (chi dichiara QUALI secured sono esportabili: il censo meta-derived suggerirebbe tutte-le-secured-grant-passate, il template hand-authored è artefatto di layout pre-FLE che le secured non conosce).
+**Meccanica export — verifica fisica formati (completa il TIC della domanda meccanica)**: xlsx/csv — la scrittura è posizionale pura (`rowData[colNumber]`, export/index.ts:252-330): appendere colonne oltre la larghezza template è fisicamente banale nel writer streaming; il column-drop con shift è invece impossibile senza riscrivere il layout (posizioni hard-coded nel template, stili per-posizione). html — Handlebars a colonne fisse: nessun append possibile dentro la struttura table hand-authored; una composizione dinamica richiederebbe template che iterano sulle colonne (evoluzione del formato template, non dell'engine). Conseguenza fisica derivata: il candidato (b) column-drop/shift è **morto per fisica** — non va nemmeno proposto; la forma coerente coi vincoli è appendix post-template (xlsx/csv banale, html richiede decisione sul formato tabella). NOTA — la "questione census-vs-template" qui citata era una NON-DOMANDA (chiusa dalla simmetria read/export, user binding — sezione EXPORT QUESTION CLOSED): nessuno dichiara candidati in nessun canale, il permesso decide.
 
 ### EXPORT QUESTION CLOSED — user binding 2026-12-15 sera: "quello che vale per uno vale per l'altro, decide il permesso"
 
@@ -2821,8 +2823,8 @@ Derivazione vincolante da piece 8 punto 6 (piano:1368): "Write ortogonale, zero 
 
 ### Slice 4 — scope finale post-correction (revisionato 2026-12-15 sera dopo emenda utente audit-display)
 
-1. **Fix F1 audit read-path — contratto tri-stato uniforme (emendato)**: il read-path audit applica la dottrina uniforme: decrypt seam proprio nella audit read chain per viewer granted (valori storici plaintext sul wire); valori assenti per non-granted (chiave resta, fatto-per-campo); valori assenti per erased per chiunque (fisica). Mai ciphertext sul wire in nessun caso. Posizione candidata: entity-service.ts:1488-1514 (owner-enforcement piece 8.9) — da decidere a implementation-time.
-2. **Fix F2 export — due layer**: (a) verb-swap `.read`→`.export` nel filtro entity-router (trascrizione lettera piece 8.5 — difetto oggi latente); (b) la FORK VERA template×secured (sezione Q-s4.2 sopra — utente decide A/B/C) — senza quella decisione il leaf `.export` resta inutile e il ratificato "colonne assenti mai celle vuote" non è implementabile.
+1. **Fix F1 audit read-path — contratto tri-stato uniforme (pipeline piece-5-shape)**: decrypt seam nella audit read chain **role-independent** (dottrina piece 5 — decrypt mai condizionale al grant, è il wire guard che discrimina); strip RBAC per-viewer al boundary (non-granted → chiave resta, valori assenti); erased → assenza fisica al seam per chiunque. Mai ciphertext sul wire in nessun caso. Posizione candidata: entity-service.ts:1488-1514 + guard router-level — collocazione canonica a implementation-time.
+2. **Fix F2 export — due layer (fork CHIUSA, contratto finale ledgered in EXPORT QUESTION CLOSED)**: (a) verb-swap `.read`→`.export` nel filtro entity-router; (b) appendix census-derived post-template per le secured grant-passate (ordine/label/formato meta-derived) + enforcement-grade: secured mai nei template (tag `{#secured_col}` = errore esplicito). Contratto end-user identico nei tre formati.
 3. **FE version-history**: renderer applica la regola permission-free uniforme — chiave delta su colonna secured + valori presenti → render valori normali; valori assenti + riga non erased → icona locked; valori assenti + erased → icona erased. Mai stringa raw, mai blank, mai "undefined→undefined". La distinzione erased/locked segue la stessa fonte della list (`anonymized_at`) — forma esatta a implementation time con la visual davanti.
 4. **Prova clone (F3)**: end-to-end via UI — granted legge plaintext corretto sul clone, non-granted shield.
 5. **Census custom endpoints (F4)**: assert strutturale openapi CRM.
