@@ -3261,3 +3261,56 @@ Container con `/app/src` montato rw + `dev_watch` attivo: due edit successivi su
 - File `.sh` creati da tooling Windows nascono CRLF — convertire LF prima dell'uso in container (coerente con `.gitattributes` LF enforcement).
 - Re-pin 3.13 applicato ai 4 pyproject (core/dal/sdk floor, boilerplate esatto) — commit cadence separata per repo.
 
+## 13.55 — Registro debito (ledgered a richiesta utente, 2026-12-15)
+
+Debito aperto lasciato indietro consapevolmente — ogni voce ha owner decisionale e trigger di chiusura. Nessuna è dimenticata.
+
+| # | debito | owner decisione | trigger chiusura |
+|---|---|---|---|
+| D1 | **boilerplate senza remote** — commit `07d81c8`/`0ee13c6`/`ce44493` esistono solo in locale; nessuna copia fuori dalla macchina utente | utente (nome/visibilità/account GitHub del remote) | creazione remote + push |
+| D2 | **schema `devproof` nel dev PG** — residuo della clone-sim W21 (4 tabelle + registry); ispezionabile come evidenza ma è sporco | utente (drop = distruttivo, serve conferma) | conferma drop o decisione di tenerlo |
+| D3 | **`service.register` payload vuoto** — registrar python manda code/base_url/part_of empty, BE rifiuta, boot resta vivo in retry (finding W21) | programma — è il primo oggetto del pilota P1 | pilota P1 |
+| D4 | **deviazione health probe W21** — probe eseguita in-container, non da host su porta pubblicata | W22 la chiude per costruzione: il dev-stack container backend pubblica porte e la prova del 9 è HTTP da host | W22 (questa slice) |
+| D5 | **doc operativa dev-container mancante** — MSYS_NO_PATHCONV=1 per i `-v` da Git bash, CRLF nei file .sh creati da tooling Windows: workaround noti, non ancora scritti in nessuna doc | proposta doc da ratificare (governance = approvazione utente) | prima dev-container doc revision |
+| D6 | **fallback string-literal in boilerplate** — audit-data-model-conventions non ancora verificato sul boilerplate python come i repo TS | pilota P1 (la sua entità è il banco) | pilota P1 |
+| D7 | **decisioni differite multi-istanza** — failover ECONNREFUSED + probe demand-driven; shadow/primary coi 3 paletti; pin-header sessione | utente, quando il 2° container parallelo esiste davvero | parallel-container dev reale |
+| D8 | **SDK gap `auth_config_port`** — python non riceve config_loader a differenza di TS `authConfigPort(configLoader)`; workaround nel boilerplate adapter | SDK hardening slice | quando un brick reale consuma auth config |
+| D9 | **SAC host irrisolto** — psycopg DLL bloccato su Windows host resta chiuso; la via architetturale (container) lo rende irrilevante ma il venv host resta inutilizzabile per DB work | utente (installazione lib certificate è scelta sua, detta da lui) | mai obbligatorio — container è la risposta |
+| D10 | **`requires-python` floor nel boilerplate clone-docs** — README sezione docker scritta in W21 ma la clone procedure end-user completa (doc) non esiste ancora | pilota P1 la scrive usando la procedura reale | pilota P1 |
+
+## 13.56 — W22 dev-stack container backend + harness interpreter: doc receipts + RED (2026-12-15)
+
+### TIC — doc receipts (doc:line)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-workspace/scripts/dev-stack.mjs:43-58` | SERVICES array: name/dir/port/cmd — python entries già previste con `cmd` custom e flag `optional` (py-dev-demo :3019, opt-in mai boot inaspettato) |
+| `dev-stack.mjs:266-290` | launcher Windows: .ps1 per-service + `cmd /c chcp 65001 & <cmd> 2>&1 | tee.exe log` — headed window + canonical log in un colpo solo; posix: sh detached redirect |
+| `dev-stack.mjs:326-334` | stopOne = killTree(pid) via taskkill /T — **modello process-centric: non ucciderebbe un container** (il docker CLI client muore, il container resta) — da qui nasce il backend abstraction |
+| `dev-stack.mjs:292-295` | state file: pid+port+dir+cmd+started_at+log — l'unità di tracking è il pid; per docker deve portare anche il container name |
+| `harness/run.ts:60-65` | `PRIMEBRICK_PYTHON_BIN ?? "python"` — l'astrazione interprete esistente è solo il binario host; `.py` testee = subprocess python, judgment language-neutral nel runner |
+| `harness/run.ts:74-86` | `pythonSubprocessEnv()` — DATABASE_URL plumbed da `primebrick-dal-v3/.env` (contract golden-format §6.7), mai loggato; env intero passato al subprocess |
+| `harness/run.ts:88-105` | drive(): stdio pipe jsonl — request lines in stdin, response lines da stdout; `proc.on("close")` chiude la prova |
+| `harness/testees/py/secret-vault-reader-testee.py:7-9` | `ROOT = Path(__file__).resolve().parents[4]` + sys.path.insert di `ROOT/primebrick-v3-sdk-py/src` e core-py — **i testee si auto-montano per layout relativo**: riprodurre il layout in container li rende invariati |
+| `sdk-py/fixtures/dev-demo/src/main.py:1-30` | fixture lifecycle: HTTP `/ping` → `{"pong":"v1"}` RESPONSE_VERSION, parents[3]/src per sdk — long-running, probe-able, edit-visible |
+| `dev_watch.py` usage line | `python dev_watch.py <entry> [--watch src] [-- <child args>]` — target script arbitrario, PYTHONPATH caller's concern |
+| W21 §13.54 | immagine `primebrick-py-boilerplate:dev` esiste e provata; MSYS_NO_PATHCONV=1 necessario per -v da Git bash (host-side spawn) |
+
+### RED — risultati END-USER W22
+
+**Parte A — dev-stack container backend** (`dev-stack.mjs` impara `backend: 'docker'`):
+
+1. `py-dev-demo` convertito a backend docker: `node dev-stack.mjs start py-dev-demo` → container su `primebrick-infra-net` con mount layout + porta pubblicata 3019; state file registra backend+container; log canonico `temp/logs/py-dev-demo.log` riceve il boot via tee come ogni altro servizio
+2. idempotenza exact come i processi: secondo `start` → "already running", mai duplicati; `status` mostra TRACKED; `stop` → container rm -f, porta libera, state cleared
+3. **prova del 9 hot-reload E2E**: con servizio su, edit host di `RESPONSE_VERSION` → `curl http://localhost:3019/ping` dall'host risponde prima `v1` poi `v2` entro secondi — il risultato come lo vede l'utente, HTTP reale da host reale (chiude D4 per costruzione)
+4. nessuna regressione: `start` senza nomi non tocca servizi optional; reap non classifica container come zombie process
+
+**Parte B — harness interpreter target docker** (`harness/run.ts`):
+
+5. `PRIMEBRICK_PYTHON_TARGET=docker` → i testee `.py` girano dentro `primebrick-py-boilerplate:dev` via `docker run --rm -i` con layout `/ws/<repo>` riprodotto dai mount (fabric-spec+sdk+dal+core read-only) — testee invariati per costruzione (parents[4] math risolve)
+6. almeno una superficie conformance reale eseguita in target docker GREEN byte-exact in questa sessione (scelta: una che oggi è bloccata su host o una zero-dep come controllo — evidenza onesta di quale)
+7. default invariato: senza la var, tutto resta host python — zero regressioni sul flusso esistente
+8. DATABASE_URL plumbed arriva al testee container (docker `-e`), coerente col contract §6.7
+
+**Non-scope ledgered**: clone-at-start con feature branch dedicato (visione utente) è W23+ — W22 porta solo il backend lifecycle, non il self-provisioning.
+
