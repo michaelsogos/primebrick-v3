@@ -203,6 +203,36 @@ La lane FLE parallela ha committato SULLA STESSA BRANCH il pattern canonico di a
 6. **Ordine implementazione prescritto**: (a) vault transit dev-setup + FLE wiring nel servizio storage; (b) action `issue_s3_credential` + `suspend_s3_credential` (G1-G3+G15 della spec); (c) SigV4 verifier service (inverse-signing, secret via FLE open, canonical reconstruction col prefisso); (d) XML protocol surface — route wildcard `:key*` dentro factory pattern, raw responses via ctx.res (precedente download ticket), XML hand-rolled emission (shape flat semplici) + fast-xml-parser solo per parsing CompleteMultipartUpload/DeleteObjects request bodies — dependency da aggiungere pinned 7+gg; (e) single-object ops glue su bytepath esistente; (f) multipart orchestration (la parte grande — entity multipart_uploads gia' pronta).
 7. **Region**: AWS SDK client usa us-east-1 — il verifier accetta quella region (stessa del client outbound bytepath).
 
+## Org-resolution runtime-debt closure — TIC doc receipts (2026-12-15, cross-lane AI mount regression)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-be-v3/src/modules/proxy/proxy-service.ts:194-204` | org resolution è DENTRO try/catch con warn-log — throw impossibile propagare; zero match → `resolveByOrgName` null → org_uuid resta null → proxy continua. Staticamente NESSUN hang possibile in questo blocco |
+| `primebrick-be-v3/src/modules/auth/services/organizations.service.ts:96-102` | resolveByOrgName = svc.list filtro idp_name, ritorna null su zero righe — nessuna logica sospendibile |
+| `ai-plans/ai-module-vertical-stream.md:404` (lane AI, 01:10) | **proxy ESONERATO dalle loro probe autenticate**: modules 200, sha256 200, chunk js 200 valido. Il contenuto RENDERIZZA nel DOM (host_children=1). Bug osservato: promise di mountPage non settle mai → hidden mai rimosso. Candidato primario LORO: session-expired flow in +page.ts che accoda 401 senza far apparire il dialog. Org-resolution miss = loro ipotesi residua non verificata |
+| `scripts/test-auth-actor.mjs:56-69` | attori effimeri mintati in `idp_organization` config = acme — che HA riga organizations (match!). **Nessun test di nessuna lane esercita il miss-path** — la premessa org-less della lane AI potrebbe non valere neppure |
+| sospetto secondario censito in TIC | SDK optional-auth hydration su rotte public (mia, runtime-unverified oltre storage): header edge invalidi → reject mai downgrade — se verification rompe su header legittimi, rotte public rispondono 401 — compatibile col sintomo 401-accodata della lane AI |
+| verdetto TIC | analisi statica chiusa: nessun hang possibile nel path org-resolution. Il probe empirico dentro spec persistente misura la realtà: ogni chiamata proxied autenticata di un attore effimero DEVE completare entro bound con status definitivo — qualunque sia il colpevole, la spec lo nomina |
+
+### Esito verifica runtime 2026-12-15 — DEBITO CHIUSO, lane storage esonerata con evidenza empirica
+
+**Spec persistente `scripts/proxy-authenticated-completion.test.mjs` GREEN 1/1 in sessione** sullo stack reale (BE user-started che già serve `abbd026` — catena org verificata live ieri):
+
+| gate | esito |
+|---|---|
+| G1 evidence org | attore effimero in org `acme` — **organizations match rows: 1 = MATCH path** — la premessa org-less della lane AI non si applica alla famiglia di attori e2e (entrambe le lane mintano in acme via idp_organization config) |
+| G2 modules discovery | 200 bounded, mai hang |
+| G3 openapi ai+storage via proxy | 200 bounded entrambi |
+| G4 module-assets sha256 + chunk js | 200 bounded — la famiglia esatta di risorse del remote mount |
+| G5 entity list (org-resolution+serialization su data route) | status definitivo bounded |
+| G6 POST body leg byte-transparency | status definitivo bounded |
+| G7 repetition stability 3× | mai degradazione in stall |
+
+**Verdetto per la lane AI**: il proxy autenticato NON è la causa della mount regression — ogni chiamata del flow montaggio completa con status definitivo entro bound. La loro candidata primaria documentata (session-expired flow in +page.ts che accoda 401 senza far apparire il dialog, promise mai settled) resta la spiegazione coerente col sintomo osservato (contenuto renderizzato nel DOM ma hidden mai rimosso). Il runtime-verification debt di `d85143f`/`abbd026` è CHIUSO — la spec resta regression net permanente del proxy hop.
+
+**Nota onesta residua**: il miss-path org-less (utente in org casdoor senza riga organizations) non è esercitabile live senza estendere l'harness a org casdoor arbitrarie — la prova statica è airtight (null → skip → continue, catch interno) e nessun attore della piattaforma percorre quel path oggi. Se un domani esistono utenti org-less reali, la spec va estesa allora.
+
+
 ## Gap-fix session 2026-12-15 — TIC doc receipts (dev-stack storage + ext-json debt)
 
 | doc:line | fatto vincolante |
