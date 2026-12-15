@@ -169,3 +169,15 @@ Receipts (index.astro + translations.ts census):
 receipts: translations.ts thankyou.title='Thank You'/'Grazie' — pagina = Primebrick ringrazia l'ecosistema OSS.
 Slug thank-you CORRETTO, niente rename. Fix solo label x6: direzione noi->open-source esplicita.
 HEARTLINK DONE — website commit; label x6: en Our thanks to open source / it Il nostro grazie all'open source / de/es/pt/fr; spec 32/32 pinned; prova live x6.
+
+## VISUAL DEFECTS BATCH — TIC 2026-12-16 (restart-proof, budget esaurito prima del fix)
+
+### Receipts empirici (rendered /it/ localhost:4321)
+| # | difetto utente | evidenza TIC | fix prescritto |
+|---|---|---|---|
+| V1 | multicloud + modularity sticky nudi | sticky presente ma ZERO badge chip — uniche 2 sezioni senza | aggiungere badge key x6 + markup standard chip; hues: multicloud=cyan (gradient cyan/teal), modularity=verificare gradient |
+| V2 | chips-in-content ancora visibili | ESATTAMENTE 2 pill nel render, entrambe in collaboration bottom (Stack real-time + decorator) | convertire in 2 card descrittive nella grid — copy x6 necessaria; direttiva originale era piu ampia dei soli cite-chips (errore mio di scoping, ledgered) |
+| V3 | icone fingerprint/triangle rotte | path PRESENTI in html (7.778/18.944/M12 10a2 yes) ma rendering visivo rotto — fingerprint = path lucide TRONCATO a mano (mia colpa), triangle = da censire dove vive | PRIMA MOSSA prossima sessione: ispezione browser visiva; sostituire fingerprint con path lucide VERBATIM da lucide.dev; triangle-exclamation = lucide triangle-alert verbatim |
+| V4 | replaceability invisibile | E RENDERED (Key Vault/Entra/Valkey yes in html) ma sepolta nei paragraph text — salienza visiva zero | DOMANDA UTENTE: vuole elemento visivo distinto (es. riga BYO piccola sotto intro o mini-card)? non indovinare |
+
+### stato wrapper: TIC fatta, spec RED NON ancora scritta — ripartire da spec RED (step 2) su V1-V3, V4 dopo decisione utente
