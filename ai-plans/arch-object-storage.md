@@ -1150,7 +1150,9 @@ Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator 
 
 
 
-## TIC design — secret redaction wire-never (sessione 5c, evidence-based)
+## TIC design — secret redaction (sessione 5c) — SUPERSEDED da TIC REFATTO 5d sotto, conservato come storia dellerrore
+
+> ⚠️ il design wire:never qui sotto e RETRATTATO: invenzione agente mai ratificata, confluiva assi ortogonali. Vale la sezione 5d.
 
 ### Prova empirica del leak condizionale (eseguita live, stack reale)
 - SENZA grant: la colonna `secret_key_ciphertext` è ASSENTE dal wire list/detail — la fabric fieldsecurity spoglia di default (sonda temporanea temp/leak-probe2)
@@ -1179,6 +1181,36 @@ Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator 
 - shape reale censita: `public.service_registry.code` + `endpoints->'fieldsecurity'` — census storage OGGI include secret_key_ciphertext (prova DB), census crm ha customer email/tax_code
 - RED ora reale: fail 1 su G1 (census) — G2/G3/G4/G5 dietro di lei; entrambe le famiglie di fallimento attese sono presenti nel sistema oggi
 - prossimo passo TOC: implementazione profilo wire:never — decorator dal-v3 → census sdk esclude → strip incondizionato router → meta FE senza colonna → storage entity decorata → GREEN spec + regression s4-4
+
+
+## TIC REFATTO (sessione 5d) — retrattazione dell'analisi pigra, evidence-based
+
+### Rebuke utente binding (verbatim nel merito)
+1. "non abbiamo detto che scendono decifrate sul wire" — la dottrina FLE RATIFICATA (piece 7/8, type-matrix user synthesis): col grant read il plaintext SCENDE sul wire by design ("se posso vedere il dato lo voglio vedere" — utente, fle plan :1239). Il mio framing wire:never su FSE contraddiceva la dottrina invece di integrarla.
+2. "nelle meta entity possiamo fare tutti gli opt-out che vogliamo" — VERO, evidence sotto.
+3. "perché wire su FSE e non su @column" — la custodia cifratura (FSE) e l'esposizione wire sono ASSI ORTOGONALI: la mia proposta li confliggeva. wire:never MAI esistito — retrattato come nome e come concetto, era invenzione non presentata.
+
+### Evidence chain empirica (file:line verificati in sessione)
+- `primebrick-v3-core/src/entity-meta.ts:536-541` — MetaColumn.hidden: "Author-asserted total suppression: the column is dropped from the served meta entirely (never reaches the table, picker, filters or forms) AND blocks auto-derivation from the entity class. This is the ONLY opt-out"
+- `primebrick-dal-v3/src/meta/column-constraints.ts:900-948` — auto-derivazione: OGNI colonna fisica della classe entra nella meta servita (default_visible:false, order 1000+) SALVO declared o hidden — è così che secret_key_ciphertext (MAI authored in metas.ts) arriva nel census: injectDerived aggiunge secured/secured_tier dai fatti di classe (@FieldSecured)
+- `primebrick-us-v3/storage/src/modules/catalog/metas.ts:193-206` — la meta authored di s3_credential NON dichiara la colonna secret: il census la contiene solo per auto-derivazione
+- `primebrick-us-v3/job-handler/src/modules/jobs/job.meta.ts:297-300` — TRAPPOLA documentata in produzione: "hidden drops it from served meta while the physical field KEEPS TRAVELLING in the wire row" — hidden è soppressione META-ONLY by design: le righe wire continuano a portare il valore (serve ai pivot depends_on record-reading, anchor interni)
+- `primebrick-v3-sdk/src/http/entity-router.ts:517-543` — stripSecuredForUser legge i flag secured dalla META servita (config.meta), non dai fatti di classe
+
+### La trappola scoperta (evidence-based, mai ipotizzata)
+hidden:true su una colonna secured OGGI sarebbe PEGGIO del leak: la colonna sparisce dalla meta → il census non genera più il permesso (bene) → MA stripSecuredForUser diventa cieco (non vede più la colonna come secured) → le righe wire continuano a portarla (hidden è meta-only) → PLAINTEXT A TUTTI senza nemmeno bisogno del grant. La combinazione hidden+secured è un buco, non una pezza — e nessuna colonna oggi la usa, quindi il buco è latente mai attivo.
+
+### La domanda di design CORRETTA (finalmente)
+Serve un fatto column-level (utente: "su @column", mai su FSE) con semantica più forte di hidden: la colonna NON fa parte del contratto wire dell'entity — né meta né righe — restando colonna fisica leggibile dal canale interno svc. Le 4 tappe pipeline da rendere coerenti: (1) derivazione meta (esclusione, ~hidden), (2) census fieldsecurity (esclusione automatica se meta-derived), (3) serializzazione righe al wire boundary (strip incondizionato — ORTODOGONALE ai grant: nessun permesso esiste), (4) export idem. Il canale interno svc.get del verifier non attraversa mai il wire boundary — invariato per costruzione.
+
+### Fork aperta per l'utente — FORMA della dichiarazione
+- A) authored meta prop nuovo (famiglia hidden ma semantica wire-strong) — visibility/exposure è storicamente territorio authored-meta
+- B) class-fact decorator sulla colonna (derivato, mai authored) — i fatti di SICUREZZA sono class facts per dottrina piece 3.5; e la colonna resta dichiarata una sola volta sulla classe
+- tensione dottrinale onesta: never-wire è fatto di sicurezza (→B) ma l'esposizione meta è authored (→A); anche @IsNotColumn (esclusione persistenza) è decorator — precedente forma B per esclusioni strutturali
+- il NOME della cosa lo decide l'utente, mai l'agente
+
+### Nota sul protocollo piano (rebuke utente 5d)
+Il piano è memoria dell'agente, non canale verso l'utente: ogni decisione/sorpresa/concetto nuovo va in CHAT. Piano letto+aggiornato+committato OGNI turno — binding permanente.
 
 ## Doc receipts — sessione 5b (TIC fonti esterne: industria + standard sul retrieval dei secret)
 
