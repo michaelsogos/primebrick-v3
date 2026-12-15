@@ -238,12 +238,12 @@ CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   org_uuid uuid,
   namespace_uuid uuid REFERENCES storage.namespaces(uuid),
   access_key_id varchar(80) NOT NULL,
-  secret_key_ciphertext text NOT NULL,
   permissions jsonb NOT NULL DEFAULT '[]'::jsonb,
   status varchar(32) NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','revoked')),
   expires_at timestamptz,
   last_used_at timestamptz,
   status_reason varchar(200),
+  anonymized_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   created_by text NOT NULL DEFAULT 'system',
   updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
@@ -254,6 +254,14 @@ CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   deleted_at_reason varchar(200),
   CHECK (access_key_id ~ '^[A-Z0-9]{16,80}$')
 );
+
+-- FLE ext table (dal field-write-path doctrine): the sealed ciphertext lives
+-- here, never in the base row. Row-key binding entity_uuid; null = clear-value.
+CREATE TABLE IF NOT EXISTS storage.s3_credentials_pii (
+  entity_uuid uuid PRIMARY KEY REFERENCES storage.s3_credentials(uuid) ON DELETE CASCADE,
+  secret_key_ciphertext text
+);
+
 CREATE UNIQUE INDEX IF NOT EXISTS s3_credentials_access_key_live_uq ON storage.s3_credentials (access_key_id) WHERE deleted_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS storage.multipart_uploads (

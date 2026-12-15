@@ -149,6 +149,15 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   assert.match(credBlock, /'suspended'/, 'lifecycle vocabulary must include suspended');
   assert.match(credBlock, /'revoked'/, 'lifecycle vocabulary must include revoked');
   assert.match(credBlock, /permissions\s+jsonb/, 'missing permissions jsonb column — the M2M family precedent api_keys carries permissions[] jsonb on the credential row itself (plan :656, ratified P5 round 3: same machine-identity family); credential permissions must be attached to the row, never implicit');
+  // FLE physical doctrine (dal field-write-path.ts:5-14, ratified): secured
+  // columns NEVER live in the base table — the ext table <table>_pii carries
+  // the sealed ciphertext. CRM live precedent: crm.customers_pii.
+  assert.ok(!/secret_key_ciphertext/.test(credBlock), 's3_credentials base table must NOT carry secret_key_ciphertext — FLE secured columns live only in the ext table (enforcement-by-construction, never in the base row)');
+  assert.ok(schemaSql.includes('CREATE TABLE IF NOT EXISTS storage.s3_credentials_pii'), 'missing storage.s3_credentials_pii ext table — the sealed ciphertext physical home per FLE doctrine');
+  const piiBlock = schemaSql.slice(schemaSql.indexOf('CREATE TABLE IF NOT EXISTS storage.s3_credentials_pii'));
+  assert.match(piiBlock.slice(0, piiBlock.indexOf(';')), /entity_uuid\s+uuid/, 'ext table key must be entity_uuid — the row-key binding');
+  assert.match(piiBlock.slice(0, piiBlock.indexOf(';')), /secret_key_ciphertext\s+text/, 'ext table must carry secret_key_ciphertext text — the sealed payload column');
+  assert.match(credBlock, /anonymized_at\s+timestamptz/, 'missing anonymized_at — FLE doctrine auto-derives the system write-once column for every @FieldSecured entity; migrations must materialize it');
   const mpTableSql = schemaSql.slice(schemaSql.indexOf('CREATE TABLE IF NOT EXISTS storage.multipart_uploads'));
   const mpBlock = mpTableSql.slice(0, mpTableSql.indexOf(';'));
   assert.ok(!mpBlock.includes('owner_user_uuid'), 'multipart_uploads owner_user_uuid dropped — created_by polymorphic actor covers user and credential uploads (P5 round 3)');

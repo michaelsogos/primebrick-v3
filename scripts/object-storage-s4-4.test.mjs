@@ -62,14 +62,20 @@ test('S4.4 S3-compat v1: AWS SDK reale end-to-end contro /svc/storage/s3', async
     label: `s44-spec-${nsCode}`, namespace_code: nsCode,
     permissions: ['storage.upload', 'storage.download'],
   });
-  assert.equal(issue.status, 201, `credential issuance must return 201, got ${issue.status}: ${issue.text.slice(0, 250)}`);
+  assert.equal(issue.status, 200, `credential issuance must succeed (canonical action factory returns 200), got ${issue.status}: ${issue.text.slice(0, 250)}`);
   assert.ok(issue.json?.access_key_id, 'issuance must return access_key_id');
   assert.ok(issue.json?.secret_key, 'issuance must return secret_key — shown once, never again');
   const cred = { accessKeyId: issue.json.access_key_id, secretAccessKey: issue.json.secret_key };
 
-  // G2 — il secret NON e' MAI plaintext at rest (kms encrypted per contratto)
-  const cipherRow = psql(`select secret_key_ciphertext from storage.s3_credentials where access_key_id = '${cred.accessKeyId}'`);
-  assert.ok(cipherRow.length > 0, 'credential row must exist');
+  // G2 — il secret NON e' MAI plaintext at rest (FLE physical doctrine: il
+  // ciphertext vive SOLO nella ext table <table>_pii, mai nella base row)
+  const baseColCount = psql(`select count(*) from information_schema.columns where table_schema='storage' and table_name='s3_credentials' and column_name='secret_key_ciphertext'`);
+  assert.equal(baseColCount.trim(), '0', 'base table must NOT carry the ciphertext column — FLE enforcement-by-construction');
+  const credUuid = psql(`select uuid from storage.s3_credentials where access_key_id = '${cred.accessKeyId}'`).trim();
+  assert.ok(credUuid.length > 0, 'credential base row must exist');
+  const cipherRow = psql(`select secret_key_ciphertext from storage.s3_credentials_pii where entity_uuid = '${credUuid}'`);
+  assert.ok(cipherRow.length > 0, 'ext row must carry the sealed ciphertext');
+  assert.ok(cipherRow.startsWith('enc:v1:'), 'ciphertext must be FLE-enveloped (enc:v1:<subject>:…) — never raw');
   assert.ok(!cipherRow.includes(cred.secretAccessKey), 'secret must NEVER be stored plaintext');
   assert.notEqual(cipherRow, cred.secretAccessKey, 'ciphertext differs from secret');
 

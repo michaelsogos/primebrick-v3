@@ -20,13 +20,23 @@ Every turn, in this order, NO EXCEPTIONS:
 
 # 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-15 fine sessione)
 
-## SESSIONE 2026-12-15 pomeriggio — S4.4 passo (a) FLE credential issuance: PARZIALE onesto
+## DOC RECEIPTS — sessione 2026-12-15 sera (risoluzione anomalia sealing)
+
+- `primebrick-dal-v3/src/crypto/field-write-path.ts:5-14` — **il dogma fisico FLE**: "secured columns NEVER enter the base INSERT column list — the base row physically cannot carry them (enforcement-by-construction)". Sealing app-side prima di qualsiasi parametro SQL; ext row + base row commit atomico nella stessa transazione.
+- `field-write-path.ts:121` — ext table pattern: **`<schema>.<table>_pii` (entity_uuid, <secured cols…>)** — upsert per row-key.
+- `entity-service.ts:685-689` — invariante di projection: colonne @FieldSecured filtrate dalla base projection "impossible by construction".
+- Prova fisica live: `crm.customers_pii` (entity_uuid PK, email text, tax_code text) ESISTE; `crm.customers` base NON ha colonne email/tax_code. Il precedente CRM conferma il modello.
+- `field-write-path.ts:18-22` — null semantics ratificata: null = clear-value (ext column NULL), undefined = untouched.
+- Schema artefatto storage pre-data dottrina FLE: `secret_key_ciphertext text NOT NULL` nella base table CONTRADDICE il dogma fisico → emendamento canonico necessario: base senza la colonna + ext table `storage.s3_credentials_pii`.
+- Drift live scoperto in sessione: CHECK status live `('active','revoked')` — manca `'suspended'` ratificato P5 round 4 → migration patch forward-only.
+
+## SESSIONE 2026-12-15 pomeriggio## SESSIONE 2026-12-15 pomeriggio — S4.4 passo (a) FLE credential issuance: PARZIALE onesto
 
 **Stato**: spec RED-first ancora RED — implementazione issuance avanzata ma NON verde. Committato come stato intermedio onesto.
 
 **Fatto** (verificato): 1) contraddizione artefatto permissions risolta DA PIANO `:656` — precedente api_keys ratificato `permissions[] jsonb` sulla riga; artefatto emendato via gate canonico (spec contratto RED-first → schema +colonna → GREEN 1/1). 2) issuance scritta: entity +@FieldSecured/permissions, services/credentials.ts (issue+suspend, vocabolari chiusi, creation-grant-rule, shown-once), credentials-route.ts registrate, dal.ts custody CRM-precedent, index.ts syncStorageMesh boot. tsc 0 err, check-standards clean. 3) migration patches firmati (dev-micha-3): +permissions jsonb, +anonymized_at (dottrina FLE: ogni entity @FieldSecured eredita colonna system write-once auto-derived — entity-decorators.js:1044-1066). 4) enforcement discovery: standards-exempt inline NON sopprime raw-query — exemptions governance SOLO in `.devin/check-standards.json` allowPaths; esteso storage per db/dal.ts. **CROSS-LANE: CRM ha la STESSA violazione raw-query irrisolta in dal.ts:68 — lane FLE enforcement-dirty, check-standards crm fallisce.**
 
-**ANOMALIA APERTA — handoff esatto**: mesh sync boot OK (`adopted` gen 1, anchor_sealed true — custody LIVE) ma write plaintext su secret_key_ciphertext via svcFor().add() produce **null ciphertext** → not-null violation 500 su G1. Ipotesi: (a) sealing write-path richiede this.svc proprietario non svcFor; (b) sealing non wired in add(); (c) field contract attende plaintext altrove. **Leggere entity-service.ts write-path sealing (mirror del read-path 976-1012) PRIMA di tutto.** Riproduzione: `node --test scripts/object-storage-s4-4.test.mjs` → G1 500 null-constraint.
+**ANOMALIA RISOLTA 2026-12-15 sera** — root cause trovata: NON era il write-path service-level. Era il **layout fisico pre-dottrina**: il dogma FLE (field-write-path.ts:5-14) vieta ciphertext nella base row — la colonna stava nella base per artefatto pre-FLE e il write-path la escludeva correttamente dall'insert → null. Fix: artefatto emendato via gate canonico (spec contratto RED-first con nuovi gate fisici → schema base senza ciphertext + ext table `s3_credentials_pii` → GREEN 1/1) + migration patches (drop base col, ext table, crypto_keys DEK custody, CHECK drift suspended). **VERIFICATO LIVE: issuance 200 con credenziale reale shown-once; ext row `enc:v1:<subject>:…` enveloped; base table fisicamente senza la colonna. G1/G2/G3 spec PASSANO — la spec fallisce ora esattamente alla superficie S3 non implementata (XML vs JSON), com'è corretto.** Note: la spec G2 è stata emendata al layout fisico (ext table) e G1 al canon factory 200.
 
 ## Stato slice — evidenze e commit (mai fidarsi della memoria, questi sono i fatti)
 
