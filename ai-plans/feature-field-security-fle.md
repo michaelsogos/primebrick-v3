@@ -2475,3 +2475,132 @@ Contratto già ratificato, zero decisioni aperte: type-matrix opzione 3 (piano:1
 - **export column selection**: colonne greenfield secured non entrano nel set export nemmeno per grantati (visibility-flag derivation — invariante leak regge, refinement aperto, non blocca M4).
 - **audit surfaces** (`read.audit`), readback duplicate/clone, endpoint custom CRM: mai verificate per il contratto strip/decrypt — la due diligence dell'exit criterion "ciphertext MAI sul wire in nessuna circostanza" va chiusa dentro M4 prima di dichiarare la milestone done. Verifica = grep delle superfici + probe mirati, cheap.
 
+
+---
+
+## M4 slice 2 TOC — census-derived registration `fieldsecurity.*` (2026-12-16)
+
+### Doc receipts sessione (doc:line verificati prima di agire)
+
+| doc:line | fatto verificato | conseguenza vincolante |
+|---|---|---|
+| `primebrick-be-v3/docs/ai/workflow.md:35-61` | doc deep-dive obbligatorio prima di TOC; conflitto doc/plan ferma l'esecuzione | questa sezione e le spec RED precedono qualunque implementazione |
+| `primebrick-be-v3/docs/ai/workflow.md:102-166` | TIC empirico, spec persistenti dal primo write, TOC trascrizione | forma tecnica e spec chiuse qui; nessuna discovery in implementazione |
+| `primebrick-be-v3/AGENTS.md:347-375` | registry `Permission` statico e grammatica chiusa per permessi entity-op | la grammatica statica resta intatta; `fieldsecurity` non entra come elenco manuale nell'enum |
+| `primebrick-be-v3/docs/dev-guide/rbac.mdx:66-99` | SDK possiede registry/checkRbac/wildcards; `listNonSentinelPermissions()` alimenta la UI role-management | il catalogo role editor deve essere arricchito senza rompere la sorgente statica esistente |
+| `primebrick-v3-sdk/docs/dev-guide/service-registration.mdx:29-49` | `service.register` e' il handshake governed che ri-ingesta identity/endpoints/capabilities a ogni boot/restart | la propagazione census owner-service -> BE usa questo canale, mai una query runtime ai servizi |
+| `primebrick-v3-sdk/docs/dev-guide/service-registration.mdx:109-155` | `endpoints.nav` e' validato at enrollment e rifiutato se malformato | il nuovo asse `endpoints.fieldsecurity` segue lo stesso enrollment-gate pattern |
+| `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx:67-91` | `makeServiceRoutes` deriva route e spec da una sola dichiarazione entity | il census secured deve derivare dagli stessi `entityDecls`, mai da una seconda lista |
+| `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx:103-125` | boot registration pubblica endpoints/capabilities nel registry BE | il census viaggia come fatto di servizio dentro `service.register` |
+| `primebrick-v3-core/src/entity-meta.ts:495-531` | `MetaColumn.secured`/`secured_tier` sono class-fact derivati e serviti nel meta | il census machine-readable esiste gia' nella shape meta; non serve leggere decoratori o classi nel BE |
+| `primebrick-v3-sdk/src/http/service-routes.ts:62-73` | `ServiceRoutesHandler.entityDecls` alimenta `endpoints.entities` | stesso branded carrier alimenta anche `endpoints.fieldsecurity` |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:849-856` | `endpoints.entities` e' derivato da `entityDecls` in registration | il punto di wiring e' il medesimo blocco registrar endpoints |
+| `primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:108-135` | events/callables/entities sono validati at enrollment prima della persistenza | aggiungere qui il gate `validateFieldsecurityDeclaration` |
+| `primebrick-be-v3/src/modules/system/system.service.ts:63-85` | `/api/v1/system/permissions` raggruppa solo `listNonSentinelPermissions()` | il catalogo finale deve concatenare inventory dinamico fieldsecurity ai permessi statici |
+| `primebrick-be-v3/src/modules/system/access-inventory.ts:1-31` | `access.*` e' un inventory derivato dal census reale, mai enum statico | precedente architetturale adottato per la famiglia fieldsecurity |
+| `primebrick-be-v3/src/http/__tests__/rbac-convention.test.ts:53-117` | convention audit inchioda grammatica dell'enum statico | la nuova famiglia dinamica va testata come shape di namespace, non come lista compile-time |
+| `primebrick-us-v3/crm/src/domain/entities/customer_entity.ts:114-127` + `crm/src/modules/customers/customer.meta.ts:23-37` | `email`/`tax_code` sono `@FieldSecured`; `withColumnConstraints` deriva il fatto meta | la live proof deve vedere esattamente queste due colonne customer nel catalogo |
+| `primebrick-fe-v3/src/lib/composables/usePermissionsCatalog.svelte.ts:1-52` + `src/routes/(app)/system/settings/roles/create/+page.svelte:225-260` | il role editor legge `/api/v1/system/permissions` e renderizza checkbox generiche per modulo/permesso | nessuna modifica FE e' richiesta per lo slice: la superficie end-user e' gia' data-driven |
+
+### Fork compile-time vs registration-time — chiusa per derivazione, non invention
+
+La fork dichiarata nel resumption point si chiude senza nuova decisione di prodotto: un catalogo compile-time centralizzato non puo' essere census-derived per costruzione, perche' il census appartiene ai servizi owner e il BE non puo' importare le loro entity class senza invertire ownership/dependency. L'unica forma non-drift e' **construction-derived owner-side + registration-time propagation + BE inventory data-driven**. Questa non e' una nuova architettura inventata: e' la composizione di due contratti gia' esistenti (`makeServiceRoutes` one-declaration e `service.register` endpoints census) e replica il precedente `access.*`.
+
+### Scope vincolante dello slice
+
+IN:
+1. `endpoints.fieldsecurity` come census facts: `{ entities: [{ entity, secured_columns[] }] }`.
+2. Derivazione dai soli `meta.columns[].secured === true` degli `entityDecls` branded.
+3. Enrollment validation nel BE prima di `service_registry`.
+4. Inventory BE che deriva foglie `fieldsecurity.{entity}.{column}.{read|export}`.
+5. `/api/v1/system/permissions` include modulo `fieldsecurity` con le foglie reali.
+6. Convention test inchioda la shape della famiglia dinamica.
+7. Live end-user proof sul catalogo e grant funzionante.
+
+OUT (mai inventare dentro questo slice):
+- write-side rejection dei grant inesistenti: non ratificata nel contratto piece 8 e non necessaria alla prova catalogo; resta improvement candidato separato.
+- traduzioni/label UX dinamiche: il role editor usa il contratto label_key esistente; lo slice non riprogetta i18n.
+- modifiche FE: il role editor e' gia' genericamente data-driven.
+
+### Spec RED persistenti definitive — scrivere prima dell'implementazione
+
+1. `primebrick-v3-sdk/src/service/__tests__/fieldsecurity-declaration.test.ts` — derivation/validator/permission leaves:
+   - `makeServiceRoutes` espone `fieldsecurity` derivato dai meta secured;
+   - colonne non secured escluse, entity senza colonne secured assente, assenza totale -> `undefined`;
+   - validator accetta la shape governed e rifiuta malformed/duplicates/unknown keys;
+   - derivazione foglie produce read+export per ogni colonna.
+2. `primebrick-be-v3/src/controllers/nats-sub/__tests__/service-register-fieldsecurity-gate.test.ts` — il vero handler enrollment catturato rifiuta payload malformed prima di persistence e persiste verbatim payload valido.
+3. `primebrick-be-v3/src/modules/system/__tests__/fieldsecurity-inventory.test.ts` — inventory deriva foglie solo da servizi enabled e declaration valide; catalogo `SystemService` aggrega static+dynamic sotto modulo `fieldsecurity`.
+4. `primebrick-be-v3/src/http/__tests__/rbac-convention.test.ts` — nuovo blocco RED che riconosce shape legale `fieldsecurity.{entity}.{column}.{read|export}` e rifiuta root/axis malformed (senza pretendere enum entries statiche).
+5. `primebrick-workspace/scripts/fle-m4-fieldsecurity-catalog-live.test.mjs` — end-user live proof:
+   - `GET /api/v1/system/permissions` autenticata contiene modulo `fieldsecurity` con le quattro foglie customer email/tax_code read/export;
+   - role mapping reale con grant `fieldsecurity.customer.email.read` creato/aggiustato tramite harness continua a leggere plaintext email via API;
+   - attore senza grant vede la prop assente; nessun ciphertext sul wire.
+
+### Implementazione transcritta (pseudo-code vincolante)
+
+- SDK `service/fieldsecurity-declaration.ts` nuovo modulo pure-wire:
+  - type `FieldsecurityDeclaration`;
+  - `deriveFieldsecurityDeclaration(entityDecls)`;
+  - `validateFieldsecurityDeclaration(code, decl)`;
+  - `fieldsecurityPermissionsForDeclaration(decl)`.
+- SDK `service-routes.ts`: il branded handler porta `fieldsecurity` derivato dagli stessi `entityDecls`.
+- SDK `create-microservice.ts`: se presente, `registrarEndpoints.fieldsecurity = branded.fieldsecurity`.
+- BE lifecycle subscriber: gate enrollment come entities/events/callables.
+- BE `modules/system/fieldsecurity-inventory.ts`: read `service_registry`, filtra enabled, valida declaration, deriva foglie read/export.
+- BE `SystemService.listPermissionsCatalog()` diventa async e concatena inventory dinamico; router await.
+- Nessuna modifica us-v3 attesa: CRM gia' dichiara il census via `customerMeta`; il dev-hot respawn carica SDK src.
+
+Stop-gate: nessun edit implementativo prima che i file spec sopra esistano e siano eseguiti RED.
+
+
+
+---
+
+## M4 slice 2 SESSION CLOSE — census-derived registration GREEN (2026-12-16)
+
+### Esito
+
+`fieldsecurity.*` e' ora una famiglia RBAC governed census-derived end-to-end:
+
+```text
+@FieldSecured owner-side
+→ meta.columns[].secured negli stessi entityDecls che producono le route
+→ endpoints.fieldsecurity in service.register
+→ enrollment validation BE prima di service_registry
+→ inventory dai servizi enabled
+→ /api/v1/system/permissions
+→ role editor data-driven
+```
+
+### Commit e push verificati
+
+- sdk `7157a18` — census derivation/publishing + grammar helper + validator + docs (`feature/nav-virtual-groups-red-specs`, pushed)
+- be-v3 `cf684b5` — enrollment gate + registry inventory + catalog aggregation + docs (`feature/nav-virtual-groups-red-specs`, pushed)
+- workspace questo ledger + live spec (commit nella stessa chiusura)
+
+### Verde misurato in questa sessione
+
+- RED iniziale corretto: sdk spec missing module; BE inventory/helper missing + malformed census accepted; live catalog senza modulo `fieldsecurity`.
+- sdk `pnpm test`: **947 passed / 11 skipped / 0 failed**; `pnpm run build` green; `check:standards` clean.
+- be-v3 targeted suites (`nats-sub`, `modules/system`, `rbac-convention`): **143/143 passed**; `npx tsc --noEmit` green; `check:standards` clean.
+- live end-user `node --test scripts/fle-m4-fieldsecurity-catalog-live.test.mjs`: **4/4 passed**, eseguito due volte dopo l'implementazione:
+  - `/api/v1/system/permissions` contiene modulo `fieldsecurity`;
+  - foglie presenti: `fieldsecurity.customer.email.read/export`, `fieldsecurity.customer.tax_code.read/export`;
+  - grant `fieldsecurity.customer.email.read` legge plaintext email;
+  - `tax_code` senza grant resta assente;
+  - nessuna stringa `enc:v1:`/`wrapped:v1:` sul wire.
+- DB live `service_registry.endpoints` CRM contiene gia' l'asse `fieldsecurity` dopo re-registration dev-hot.
+
+### Decisioni chiuse / scope non espanso
+
+- Compile-time central enum scartato per derivazione: non puo' essere census-derived senza invertire ownership servizio→BE.
+- Write-side rejection di grant inesistenti NON implementata: improvement candidato separato, non necessario al catalogo governed.
+- Label i18n dinamiche NON riprogettate: il role editor mantiene il contratto label_key esistente; la famiglia e' comunque selezionabile e funzionante.
+- Nessuna modifica FE e nessuna modifica us-v3 necessaria: CRM ha re-registrato il census tramite SDK.
+
+### Prossimo task esatto — M4 slice 3 FE shield-lock
+
+Contratto gia' ratificato: prop assente + `column.secured` → shield-lock warning icon, deterministico permission-free, mai null/blank ambiguo. Superficie fe-v3 list/detail. Prima di implementare: receipts + spec browser-level persistente RED.
+
+Debito M4 ancora aperto prima di dichiarare milestone completa: audit surfaces (`read.audit`), duplicate/clone readback, endpoint custom CRM.
