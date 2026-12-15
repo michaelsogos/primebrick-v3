@@ -2892,3 +2892,62 @@ Spec end-user persistente scritta ed eseguita — 7 test seriali, attore dedicat
 **Spec 7/7 GREEN misurata in sessione** (2026-12-15 22:03, playwright run reale sullo stack dev): seed 11.3s ✅, audit wire non-granted ✅, audit wire granted ✅, version-history UI ✅, export per-viewer ✅, clone re-seal ✅, census ✅ — 1.6m totale. I test 2/3/4/5 erano RED in TOC, ora verdi: la classe di leak `enc:v1:` sul wire è morta per costruzione.
 
 **Prova del 9 xlsx binary** (delegata dalla spec — zip/deflate non greppabile nel test): export reale `file_type=xlsx` con attore leaf-granted, binary ispezionato via zipfile — plaintext anchor email (`fsec-catalog-3d4a37a7@example.test`, cross-proof dal canale JSON read) presente in `xl/sharedStrings.xml`, zero `enc:v1` nel binary. I tre formati condividono lo stesso positional rowData — la coerenza è strutturale, non per-canale.
+
+---
+
+## M7/piece 9 — anonymize (oblio GDPR) — TIC evidence pass 2026-12-16
+
+Contratto vincolante: **Piece 9 forma finale 5 punti** (ratificata 2026-12-15, NON riaprire) + layer model definitivo (FSE meccanismo ortogonale / oblio ops dominio / dichiarazioni = opzione gdpr + ownership-edge, chain derivata mai dichiarata / ARCH riutilizzabile).
+
+### Doc receipts (doc:line — letti prima di proporre, evidence empirica questo turno)
+
+**ESISTE — infrastruttura prepagata:**
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `primebrick-v3-sdk/src/crypto/field-crypto-service.ts:71` | `destroySubjectKey(subject)` implementato — mai chiamato da nessuno | la primitiva custody è pronta; il wire-up è il lavoro |
+| `primebrick-v3-sdk/src/crypto/crypto-keys.ts:96-97` + `:27-28` | destroy SQL = `wrapped_dek=NULL, destroyed_at=now() WHERE destroyed_at IS NULL` idempotente; la riga SOPRAVVIVE come evidenza della distruzione | semantics crypto-shredding già corretta a custody-level |
+| `primebrick-v3-sdk/src/crypto/field-crypto-service.ts:33-38` | error class "DEK for subject X was destroyed" — il read-path erased esiste (slice 4: collassa ad assenza al seam) | la metà erased del tri-state è già onorata ovunque — manca solo un modo di PRODURLA |
+| `primebrick-dal-v3/src/meta/entity-decorators.ts:1785-1792` | `anonymized_at` auto-sintetizzato in meta+schema per OGNI entity con colonne secured — mai hand-declared | lo stamp column esiste già su customer, gratis |
+| `primebrick-dal-v3/src/types/types.ts:325-334` | AuditAction closed enum INSERT/UPDATE/SOFT_DELETE/HARD_DELETE/RESTORE/CLONE — CLONE porta il precedent "perché membro distinto" | ANONYMIZE entra come membro enum con stessa dottrina |
+| `primebrick-v3-sdk/src/http/entity-router.ts:182-200` | `EntityCustomOp` + binding `RpcRoute.entity_op` → meta.actions derivato automaticamente con CTA chrome (label/icon/confirm/busy keys) | la dichiarazione op di dominio ha la casa esatta |
+| `primebrick-v3-sdk/src/http/entity-router.ts` guards field (~:244) | `guards?: Partial<Record<EntityAction, …>>` — commento verbatim: **"the US replacement for Express action middlewares (MFA step-up, B9)"** | il seam MFA è stato prepagato architetturalmente per QUESTO slice |
+| `primebrick-be-v3/src/controllers/nats-sub/internal-request-routes.ts:101-135` | route NATS `auth.mfa.consume`: single-use consume token+action+target_resource → `{ok,user_uuid}`; commento verbatim "US routes call this before honoring x-mfa-action-authorization" | la metà BE del consume esiste; manca solo il consumer US (B9) |
+| `primebrick-be-v3/src/controllers/http/auth/auth-mfa.router.ts:98-119` + `mfa-challenge-token.ts:9` | step-up initiate/verify HTTP completi, challenge token `step_up_challenge` | challenge flow completo lato BE |
+| `primebrick-fe-v3/src/lib/components/auth/MfaStepUpDialog.svelte:61-114` | dialog step-up FE COMPLETO (initiate→verify→token) | la metà FE del challenge esiste — manca il wiring action→dialog→retry |
+| `primebrick-fe-v3/src/lib/entity-list/use-entity-op.svelte.ts:5` + `action-endpoints.ts:38-45` | invocation machinery entity_op + visible_on row-gating esistono | chrome CTA gratis una volta dichiarato l'op |
+| `primebrick-be-v3/docs/dev-guide/rbac.mdx:243,251` | service-action form `{scope}.{verb}` (precedent `customer.import`) | `crm.customer.anonymize` nella stessa forma — derivato |
+| `primebrick-dal-v3/src/entity/entity-service.ts:333` + `repository.ts:528-540` | `svc.transaction` governed surface + staging eventi entity in-tx con drain post-COMMIT | la tx atomica destroy+stamp+audit+event è composta da pezzi esistenti |
+| `primebrick-dal-v3/src/entity/entity-service.ts:984-1001` | decrypt edge DOPO il cache boundary — Redis custodisce righe SEALED, mai plaintext per costruzione | post-shredding le cached rows diventano undecryptable naturalmente — zero eviction crypto-speciale richiesta (da confermare a implementation-time) |
+
+**MANCA — il lavoro vero (greenfield confermato):**
+
+| gap | evidence |
+|---|---|
+| opzione gdpr su `@FieldSecured` | `entity-decorators.ts:1064` — decorator oggi accetta solo `{tier, unique}` |
+| ownership-edge decorator sulla colonna FK (piece 3.4 ratificato forma A) | 4 satellite naked: `customer_contact_entity.ts:29`, `customer_consent_entity.ts:27`, `local_address_entity.ts:28`, `customer_account_entity.ts:30` — zero dichiarazioni ownership in produzione |
+| chain-derivation machinery generica | census ownership+gdpr mai costruito — grep zero |
+| `AuditAction.ANONYMIZE` | enum chiuso senza il membro |
+| l'ops `customer.anonymize` + guard MFA wired + FE retry flow | nessun consumer B9 esiste — sarebbe il primo |
+| purge-path key destruction | contract: "purge di record secured distrugge la chiave nella stessa tx" — delete/hard-delete oggi non tocca crypto_keys (da verificare a implementation-time il seam esatto) |
+| shield-x erased rendering FE (terzo stato tri-state) | `VersionHistoryPanel`/TableCell renderizzano locked ma erased non è distinguibile — hook piece 9 ledgered in slice 3/4 |
+| entry-validity meccanica (rifiuto anonymize su entity che dichiara ownership-edge — si entra dal padre) | da costruire nella derivation |
+| `visible_on` tipo `(string\|number\|boolean)[]` senza null (`entity-meta.ts:1127`) | supporto null meccanico da verificare/estendere per il gating `anonymized_at=null` |
+
+### Fatto topologico determinante (evidence, NON fork)
+
+**Oggi solo `customer` porta colonne secured** (`customer_entity.ts:116-124`: email+tax_code, `encrypted+hot`). I 4 satellite hanno ZERO colonne secured — la chain live v1 degenera al solo root. Le colonne PII-plaintext dei satellite (canali contatto, indirizzi) sono fuori dal perimetro FLE per dichiarazione corrente. Per il layer model binding: la semantica vive nelle dichiarazioni del dominio — ma **senza almeno un satellite dichiarato gdpr+ownership, la machinery multi-riga della chain è dead code non provabile**. → domanda di scope per l'utente (vedi sotto).
+
+### Derivazioni chiuse in anticipo (non-domande, da ratificati)
+
+- soft-deleted incluse nella chain (ledger piece 9 derivati ×12) — il census spazza anche righe soft-deleted del soggetto
+- RAM-index eviction: RAM index non implementato (grep zero stamane) → hook no-op in v1, la forma eviction ritorna col piece-6 slice
+- batch: single record at a time (canon:406) — mai multi-root input
+- irreversibilità terminale: nessun path undo — destroyed_at è one-way per costruzione SQL (`WHERE destroyed_at IS NULL`)
+- clone×oblio: erased propaga al clone come assente (già derivato piece 9) — la spec clone slice-4 copre regression
+- audit delta ANONYMIZE: fact-of-erasure senza valori (non esiste nulla da portare — destruction)
+- cache Redis: nessuna eviction speciale — sealed rows diventano undecryptable naturalmente; l'invalidazione standard entity-event copre lo staleness dello stamp
+
+### Domanda aperta per l'utente (UNA sola — scope dominio)
+
+**Q9S — scope dichiarazioni satellite v1**: dichiariamo gdpr+ownership su almeno un satellite (es. `customer_contact` con una colonna secured gdpr) per provare la chain multi-riga end-to-end, oppure v1 = machinery + customer root soltanto (chain degenera, prova multi-riga rimandata)? Raccomandazione: dichiarare almeno `customer_contact` — altrimenti la metà ARCH del contratto (sub-entity derivation) resta non provata e il pezzo più pericoloso (correlazione cross-entity) è esattamente quello che resterebbe scoperto.
