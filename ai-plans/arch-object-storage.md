@@ -1473,3 +1473,19 @@ Domande aperte dalla chiusura lane 5j → utente ha risposto: (1) ELT = shield c
 ### Issuance UX — lo stato reale e la macchina disponibile
 
 Oggi issuance è API-only, zero FE. La macchina esiste: row_custom_actions + dialog dedicati (precedente ChangePasswordDialog). Shape candidata: CTA issuance (form input: label/namespace/permissions/expiry) → response porta secret UNA volta → dialog risultato con copy-once + warning. Rotazione = row custom action. USER DECIDE shape + dove vive la CTA (page-level vs row).
+
+### TIC 6b — constructibility audit issuance UX (doc ui/arch lette, matrix nativo-vs-bespoke)
+
+| Fonte | Fatto |
+|---|---|
+| `entity-metadata.mdx:257` | row_custom_actions SINTETIZZATI da RpcRoute.entity_op — authored entries solo override chrome (icon/color/confirm_key/visible_on) |
+| `entity-metadata.mdx` type table | widget `secret` (masked input) esiste come format nativo forms |
+| `useRowActions.svelte.ts:248-296` | runEndpointAction generico: endpoint da meta.actions, row_key binding, confirm_key/DELETE → anatomy dialog, step-up wrap, RFC7807 mapping — TUTTO nativo |
+| `useRowActions.svelte.ts:298-319` | customActionHandlers — hook pagina per op PARAMETRICHE che il dispatch generico non può produrre |
+| `BuiltinEntityListPage.svelte:1-60` | precedente sanzionato sequence_set: op parametrica → customActionHandlers + SequenceSetDialog bespoke via extraDialogs, hardcoded `entity === 'sequence'` nel host |
+| `useBulkActions.svelte.ts:330-353` | bulk_custom_actions requires_selection:false = CTA page-level toolbar senza righe — ma dispatch diretto endpoint, NO hook parametrico |
+| `page-resolver.ts:110-119` | s3_credentials list risolve archetype entity_list → BuiltinEntityListPage (stesso host del sequence precedent) |
+| `credentials-route.ts:37-56` | issue response: `{uuid, access_key_id, secret_key, expires_at}` — secret una volta; rotate endpoint NON ESISTE; zero entity_op in storage oggi |
+| `nav-declaration.ts` S3_CREDENTIAL_FORM | il form create oggi dichiara secret_key_ciphertext digitabile — convivenza da decidere |
+
+**Verdetto costruttività**: rotazione row-op (no input) = 100% nativo MA la response porta il nuovo secret una volta → serve display result → bespoke anche lei. Issuance = parametrica + result display → bespoke. L'UNICO pezzo non coperto da macchina nativa è: input form parametrico + display secret-once. Precedente sanzionato esistente: dialog bespoke host-side (sequence_set).
