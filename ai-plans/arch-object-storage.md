@@ -1146,6 +1146,12 @@ Decisione derivata D6: `size_bytes` ha contratto numerico bounded (cap max_uploa
 Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator field è `body: (raw)=>…` funzione; errori custom: classe con `status`+`internal_code` — il fallthrough http-server mappa esattamente; `body` binary arriva come Buffer solo se `route.body` presente (altrimenti mai letto).
 
 
+
+## Doc receipts — sessione 4 (divergenza firma e2e)
+
+- sigv4-verify.ts:10-16 — invarianti ricostruzione: raw path, payload hash header value as-is, self-consistent inverse
+- piano :1165 — azione esatta handoff: restart + spec + lettura diagnostica canonicalRequest
+
 ## Ledger — S4.4 sessione 3 (XML surface + ops, WIP onesto)
 
 **Implementato e pushato** (us-v3 `fd8eb1c`, sdk `7f1c64b`):
@@ -1163,3 +1169,26 @@ Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator 
 3. Header firmati persi/alterati nell'hop (case, valori multipli)
 
 **Prossima azione esatta**: riavviare storage (il logger.warn ora è wired), rieseguire object-storage-s4-4, leggere `mismatch diagnostics` nel log — il canonicalRequest ricostruito confrontato con quello atteso rivela la divergenza esatta in un colpo solo. La diagnostica è permanente e pronta.
+
+## Ledger — S4.4 sessione 4: SPEC GREEN 1/1 ✅ — superficie S3 v1 operativa
+
+**Spec `object-storage-s4-4.test.mjs` pass 1 / fail 0 / todo 1** — AWS SDK reale end-to-end attraverso il BE: emissione credenziale, PutObject firmato, byte gated nella pipeline, GetObject byte-exact, HeadObject ContentLength esatto, ListObjectsV2, negative SigV4 (secret sbagliato 403, no-delete-permission 403, bucket sconosciuto). Multipart separato nel suo test `todo` esplicito — slice propria ratificata, mai nascosta.
+
+### Le cinque root cause trovate SOLO empiricamente (mai a memoria)
+
+1. **content-type duplicato nell'hop** — chiavi case-variant (`Content-Type`+`content-type`) nello stesso oggetto header BE → entrambe sul filo → node concatena con virgola. Fix: normalizzazione lowercase alla fine del build.
+2. **host forbidden header** — undici/fetch scarta `host` outbound by design spec Fetch. Fix: trasporto in `x-forwarded-host` (raw, porta inclusa) + ricostruzione proxy-aware nel verifier — soundness: la verifica resta self-consistent, lo substitution è trasporto non trust.
+3. **SEALED-CIPHERTEXT-USED-AS-KEY** — la prova del secolo: `svc.find` è repo pass-through e NON attraversa il decrypt edge (entity-service:1239/1275 — solo list/get). Il verifier firmava HMAC col ciphertext come chiave. Fix: lookup per access_key via find, plaintext via `svc.get(uuid)`.
+4. **tenant pinning nel frame sbagliato** — viveva nel ticket-mint, ma il flusso macchina S3 non minta ticket. La decisione tenant del namespace è transport-independent → spostato nel core `ingestBytes` condiviso.
+5. **ListObjectsV2 trailing slash** — l'SDK chiama `/s3/{bucket}/` (slash finale), la route anchored non matchava e cadeva nella object-route con key vuota. Fix canonico: dispatch bucket-level dentro la object-route (semantica routing S3 reale).
+
+Bonus — **express `res.send` riscrive Content-Length incondizionatamente** (response.js:198): per HEAD (body vuoto) stampava 0. Fix architetturale: `res.end` raw — un proxy trasparente non deve mai second-guessing.
+
+### Questione di governance APERTA (da decidere, non indovinata)
+
+Entity CRUD read su `s3_credentials` restituisce il secret in PLAINTEXT a chiunque abbia read permission — il decrypt edge è role-independent per design piattaforma. La dottrina shown-once suggerirebbe redaction a livello DTO/risposta. Serve decisione: redact nel serializer dell'entity? permesso dedicato? L'emissione action resta l'unico momento in cui il secret deve uscire.
+
+### Stato commit
+- us-v3: superficie completa + fix decrypt read + pinning core + list dispatch
+- be: proxy content-length/case-normalization/x-forwarded-host/res.end
+- workspace: spec split v1/multipart + ledger

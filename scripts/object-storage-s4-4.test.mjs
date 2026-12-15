@@ -142,6 +142,27 @@ test('S4.4 S3-compat v1: AWS SDK reale end-to-end contro /svc/storage/s3', async
     },
   );
 
+});
+
+// ============ SLICE SEPARATA — multipart (piano arch-object-storage: slice
+// dedicata, mai nascosta dentro v1). Todo esplicito: si attiva quando la slice
+// multipart inizia; il setup replica v1 perché i gate girano standalone. ============
+test('S4.4 multipart slice — CreateUpload/UploadPart/Complete gated (DEFERRED slice)', { todo: 'multipart è la propria slice ratificata nel piano — si attiva là' }, async (t) => {
+  const actor = await mintEphemeralAdminActor();
+  const token = await loginActor(actor);
+  const nsCode = `s4mp${randomBytes(4).toString('hex')}`;
+  const ns = await apiJson(token, 'POST', '/svc/storage/api/v1/entities/namespace', {
+    entity: { code: nsCode, display_name: `S4.4 mp spec ${nsCode}`, visibility: 'private', description: 's4.4 multipart spec namespace' },
+  });
+  assert.equal(ns.status, 201, 'namespace create must succeed');
+  const issue = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/issue_s3_credential', {
+    label: `s44mp-${nsCode}`, namespace_code: nsCode,
+    permissions: ['storage.upload', 'storage.download'],
+  });
+  assert.equal(issue.status, 200, 'credential issuance must succeed');
+  const cred = { accessKeyId: issue.json.access_key_id, secretAccessKey: issue.json.secret_key };
+  const s3 = new S3Client({ endpoint: `${BE}/svc/storage/s3`, forcePathStyle: true, region: 'us-east-1', credentials: cred });
+
   // G12 — multipart end-to-end: Create → 2 parti → Complete → byte-exact
   const mpKey = `mp/assembled-${randomBytes(4).toString('hex')}.bin`;
   const partA = randomBytes(5 * 1024 * 1024); // 5 MiB — min part size tranne l'ultima
