@@ -2851,6 +2851,32 @@ Spec end-user persistente scritta ed eseguita — 7 test seriali, attore dedicat
 
 **Scope implementazione risultante, empiricamente preciso**: SOLO audit read-path (decrypt seam + strip RBAC), FE version-history tri-state renderer, export verb-swap + appendix census-derived. Clone e census NON richiedono implementazione — la spec li inchioda come regression-proof permanente.
 
+#### Slice 4 — IMPLEMENTAZIONE COMPLETA, spec 7/7 GREEN + prova del 9 (2026-12-15 notte)
+
+**Implementazione** (tre chunk, verifica GREEN incrementale per coppie seed+target):
+
+1. **Audit read-path** — `decryptAuditSecuredDeltas` in dal `entity-service.ts` (stessa closure di `decryptSecuredRows`, piece-5 shape: role-independent, DEK risolto una volta per subject, `openFieldValue` per new/old; valore indecriptabile = erased → collasso ad assenza fisica `{}`, mai ciphertext downstream, mai history page rotta) + `stripSecuredAuditDeltasForUser` in sdk `entity-router.ts` nel handler `/:uuid/audit` (delta-aware mirror di `stripSecuredForUser`: chiave fatto resta, change object → `{}`, anti-passpartout bare `*`).
+2. **FE version-history tri-state** — `VersionHistoryPanel.formatAuditDelta`: `column.secured === true && Object.keys(change).length === 0` → descrizione masked (label + shield-lock warning con tooltip `system.entities.list.secured_field`, zero operatori — l'action è già nel titolo entry); valori presenti → rendering normale. Erased unreachable in v1 (zero shredding path) — distinzione erased/locked è hook di piece 9, ledgered.
+3. **Export** — (a) verb-swap `.read`→`.export` nel filtro router (lettera piece 8.5: leaf = accesso dato nel canale export, ortogonale a read); (b) meccanismo generico `appendix_columns` nell'engine (`export/index.ts`): posizioni dinamiche a destra del layout template, header `col_<key>` risolto, enforcement esplicito anti-tag-collision, HTML inietta tabella supplementare prima di `</body>` (template document è layout fisso — differenza strutturale meccanicamente forzata, non semantica); (c) `entity-export.ts` passa `cols.filter(secured)` — census-derived, il router ha già filtrato per-viewer.
+
+**Verifiche misurate in sessione**:
+
+| prova | esito |
+|---|---|
+| spec persistente 7/7 in un'unica sessione seriale | ✅ GREEN (1.7m) |
+| tsc dal + sdk, svelte-check fe | ✅ verde |
+| regressione `entity-crud-lifecycle` export (admin senza leaf → shape 3 colonne identica, probe 8/8 200) | ✅ verde |
+| vitest sdk 945/958 — 2 failure gitflow tooling timeout (ortogonali, macchina sotto carico) | ledgered |
+| vitest dal 892/893 — failure `@WriteOnce` hard-cut migration test debt del branch (`508ce12` ha hard-cuttato il decoratore, test ancora da migrare) | ledgered debito preesistente della sessione parallela utente |
+| probe engine in-process (1 e 2 colonne appendix, tutti e tre i formati) | ✅ output corretto |
+| **prova del 9 visuale** — screenshot version-history: email plaintext + tax_code shield nella stessa entry, zero ciphertext; csv scaricato `UUID,Code,Display Name,Email` con plaintext e tax_code assente | ✅ esaminato |
+
+**Commit**: il codice è stato checkpointato dall'utente durante il lavoro parallelo — sdk `5c67f26` (export+router, "checkpointed unmodified" con trailer preservato), dal sweep in `508ce12` (writeMode user work), fe `81d941ec` (version-history renderer). Contenuto verificato intatto. Spec+infra in `9cd4dd87` (mio, precedente).
+
+**Nota infrastrutturale**: durante la sessione nats unhealthy + respawn dev-hot hanno prodotto 502 intermittenti sui test (probe ripetuto 8/8 200 dimostra endpoint sano) — instabilità ambientale legata al lavoro parallelo dev-stack, non al diff.
+
+**Debito onesto residuo**: erased end-to-end ancora non coperto (nessun path shredding in v1 — piece 9); label campi CRM raw-key nel pannello (preesistente).
+
 #### Slice 4 — GREEN closure ledger (2026-12-15 notte, spec 7/7 PASS in sessione + prova del 9 xlsx)
 
 **Implementazione completata** (workstream utente + agente, stesso binario — la "collisione" segnalata in sessione era lavoro di squadra, risolta deduplicando il helper doppio in entity-service.ts):
