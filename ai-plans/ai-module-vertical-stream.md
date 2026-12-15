@@ -471,3 +471,76 @@ The contract can already express the edge: `dtype` as `type:"ref"` `{entity:"ai_
 3. **Self-describing key labels** — ref options label by target `display_field` (the model NAME). For the dtype picker the truthful label is the stored value itself (`q4f16`). With label=value the unscoped `ensureSelectedLabels` cross-model collision becomes irrelevant (no row lookup needed). Precedent vocabulary exists: `label_field` in `MetaColumnOptionsSource` api_url shape (core `entity-meta.ts:346`). Missing for ref options today.
 
 Open micro-verifications NOT yet collected (TIC honesty): whether the canonical cascade auto-selects a single filtered option (legal_form behavior — open since 2026-12-14); whether `ensureSelectedLabels` scope-handling needs a scoped variant for cascade dependents (design micro-question, evidence first).
+
+---
+
+## TIC APPROFONDITA — ComboSelect dualità client/server, separazione colonne, potenziale reale (2026-12-15 notte, user-mandated deep TIC)
+
+User challenges: (1) ComboSelect is dual client/server and the cerebellum data should already be all client-side — understand BOTH vie before concluding; (2) the entity was deliberately moved from name-parse composite to separate columns — does it help?; (3) read the ComboSelect doc and understand its real potential before claiming anything. TIC-only phase, zero implementation. Every claim below carries its doc/code receipt.
+
+### 1. ComboSelect deep read — ONE mode-agnostic component (doc receipts)
+
+- `primebrick-v3-ui/src/lib/components/combo-select/combo-select.svelte:215-218` — `onSearchInput` prop: *"Lets the parent drive a remote/async options source — **standard ComboSelect stays the same component, only `options` is refilled by the delegate**"*. The client/server duality is NOT two components and NOT two modes of the component: **the component never fetches anything itself**. Client-complete is the native default; server-paging is opt-in parent wiring via three delegates.
+- The server-paging delegates (`combo-select.svelte:219-232`): `onSearchInput` (parent refills options per keystroke), `onLoadMore`+`loadingMore` (infinite scroll, parent appends pages), `totalCount`+`paginationNoun` — documented with *"Omit entirely for client-complete vocabularies"*.
+- Internal client filter is exact and complete when options are client-complete: cmdk-based filtering over label+value+keywords (`ui-components.mdx:63-71` — the union-search contract).
+- **Cascade-relevant features: NONE.** Grep for depends/pivot/cascade/scope in the component: zero hits. There is no pivot-scoping feature inside ComboSelect — scoping is ALWAYS the parent's job (the parent refills/filters `options`). The component offers `filterBadges` (imposed user-visible vocabulary constraints) and `defaultSearch` (seeded prefilter) — both are search-term mechanisms, not pivot semantics.
+- Rich unrelated potential confirmed (icons, flags, badges, detailed templates, disabled-reason lines, allowCreate, multi-anatomy) — none of it implements dependent-pick semantics.
+
+CONCLUSION 1: "renderlo server-side o client-side" is not a ComboSelect question at all — the component is neutral. The real question is **who refills the options and where the scoping semantics live**. User point 1 verified TRUE in substance.
+
+### 2. The arch has TWO option-vocabulary families — the precedent nobody ledgered
+
+- **Server-driven refs**: `type:"ref"` columns → `useEntityRefOptions` (fe host) — `/list` paged fetches, server `search` param, `ensureSelectedLabels` IN-lookups, and `depends_on.filter_field` scope filters wire-encoded into the list request (`depends-on.ts` `depOptionsFilter`: produces `[{field, op:'=', value:pivot}]` appended to the dependent's `/list` fetch). This is the ONLY cascade-capable path in arch today — and its semantics are inherently server-list-shaped (*"the TARGET column the options `/list` filters on"* — entity-metadata.mdx:179).
+- **Client-side vocabularies**: `options_source` columns — `census.emits`/`census.callables` derive options **client-side from the already-loaded module census** (`use-census-subject-options.svelte.ts:1-20`: *"the ONE derivation of census subject vocabularies from the module census"* — zero server round-trips, the census is already in memory); `iana.tzones` is a closed client-side list; `audit.actors` auto-injected. These are PLAIN columns whose combo options are client derivations — **and none of them can participate in `depends_on`** (filter_field is ref-only by construction enforcement, dal `column-constraints.ts:486-540`).
+- **The server machinery itself converges to client-side for small vocabularies**: `use-entity-ref-options.svelte.ts:131-137` `vocabularyComplete` — *"TRUE when the complete unfiltered vocabulary is client-side… The combo's own filter over the complete set is exact — the refetch is skipped entirely"* (set at line 196, honored at line 255). Even the ref engine treats client-complete as the desirable end state for dict-sized vocabularies.
+
+CONCLUSION 2: the arch ALREADY has the client-side-vocabulary precedent (census vocabularies are exactly "derive options client-side from data already loaded") — but it has NO cascade semantics for that family. The cascade exists only inside the server-shaped family. That is the precise arch topology the decision must reckon with.
+
+### 3. The cerebellum data reality — client-side BY PLATFORM DESIGN (user point 1 verified TRUE)
+
+- The vendored ui package ALREADY hosts the AI data layer as deliberate client-side singletons: `primebrick-v3-ui/src/lib/composables/useAiModels.svelte.ts` (module-level `$state` singleton, ETag cache layer, `invalidate()` after writes, shared across all callers — header lines 1-25) and `useAiCerebellum.svelte.ts` (per-assistant_key singleton cache). These live IN `@primebrick/ui` vendored — consumable by remote bundles by construction.
+- The sheet receives the catalog via sheet props (`CerebellumSheet.svelte:34` `ctx.sheet.props['models']`) — the full catalog is already client-side when the sheet opens; the model management table behind the sheet shows the same rows.
+- Catalog size: variant-grained rows, ~27 in dev — a dict-sized vocabulary, squarely in the `vocabularyComplete` class.
+- Cerebellum meta today: `model_id` and `dtype` are both `type:"text"` plain columns (`primebrick-us-v3/ai/src/modules/ai-cerebellum/list-config.ts`).
+- THEREFORE: a server-driven ref cascade would re-fetch server-side, per picker interaction, a dict-sized vocabulary the platform deliberately designed as a client-side singleton — duplicate data flow, popover loading states for data already visible in the table behind the sheet. ETag makes it cheap, never free, and the architectural contradiction (two competing data layers for the same catalog) stands regardless of cost.
+
+### 4. Entity separation — YES, the decisive enabler (user point 2 verified TRUE)
+
+- `depends_on` pivots must be PHYSICAL sibling columns (construction enforcement) and pivot values are read as clean scalars (`depends-on.ts` `depPivotValue` reads `record[dep.field]`; scalar contract in entity-metadata.mdx:186-190).
+- Both `model_id` and `dtype` are now physical scalar columns (lane 7 storage contract). Under the old composite name-parse shape (`<model_id>#<dtype>` packed in one string) the pivot value would be embedded in a parse-requiring composite — `depends_on` would be **inexpressible, full stop**. The separation is not a convenience: it is the precondition for ANY meta-declared cascade.
+- Bonus: reset-on-pivot-change and dirty-checking operate on scalar equality — clean for both columns.
+
+### 5. Canonical cascade does NOT auto-select — verified ABSENT
+
+- Grep for auto-select/single-option auto-pick in `use-entity-ref-options.svelte.ts` and `FormFieldDispatcher.svelte`: zero hits. The canonical cascade semantics are exactly disabled-until-pivot + reset-on-pivot-change — the user picks explicitly even when one option remains.
+- The sheet today auto-selects dtype when exactly one variant remains (`CerebellumSheet.svelte:79-83` `$effect`) — EXTRA bespoke behavior beyond canonical semantics. Open design question (see open points).
+
+### 6. LE DUE VIE — complete honest comparison
+
+**VIA SERVER — meta-driven ref cascade** (`dtype` as `type:"ref"` `{entity:"ai_model", value_field:"dtype", route:"none"}` + `depends_on:{field:"model_id", filter_field:"model_id"}`):
+- Contract: expressible TODAY, zero core changes for dtype. Pivot `model_id` as ref needs dedupe-by-value completion (missing).
+- Data flow: each picker `/list`-fetches scoped pages — duplicates the deliberate client-side singleton (§3 contradiction); semantics of filter_field are server-list-shaped BY DEFINITION (*"the options `/list` filters on"*).
+- Machinery cost: vendored port of the server-paged engine — the heaviest host coupling in the family (fetchEntityMeta cache, list connector, apiFetch, bigint codec) — PLUS dedupe-by-value completion PLUS self-describing label completion (both missing, ledgered).
+- Meta truth: full — edge declared once, any standard surface inherits.
+- Behavior: popover refetch per pivot change (a spinner over data already on screen behind the sheet).
+
+**VIA CLIENT — client-vocabulary cascade** (options derived client-side from the already-cached catalog, census-vocabulary precedent):
+- Contract: BLOCKED today — `depends_on.filter_field` is ref-only; a plain/vocabulary column cannot declare a scoping edge. A core contract evolution is required (either widening filter_field semantics beyond server-list shape, or a new depends_on facet for client-scoped vocabularies) — user-ratification territory, core `entity-meta.ts` change.
+- Data flow: ZERO duplication — consumes the vendored singleton catalog already designed for exactly this. No popover latency, no competing data layer.
+- Machinery cost: small — the pure resolvers in `depends-on.ts` are nearly host-free (single coupling: `createLogger` from `$lib/observability`); a vendored cascade composable applies the governed semantics (disabled-until-pivot, reset-on-pivot-change, scoped derivation) over client-side option lists. The option derivation itself is AI-domain logic — and vendored ui ALREADY hosts AI-domain composables (useAiModels family), so the placement precedent exists.
+- Meta truth: depends on the contract evolution — IF the edge becomes declarable for client vocabularies, full meta truth with zero server machinery; if not, the edge stays composable-encoded domain logic (weaker truth, still governed semantics).
+- Behavior: instant scoped options, disabled-until-pivot, reset-on-pivot-change — identical end-user semantics to canonical cascade.
+
+**Honest delta summary**: via server buys full meta-truth TODAY at the price of contradicting the deliberate client-side data design and porting heavy machinery; via client matches the data reality exactly at the price of a core contract evolution (or accepting composable-encoded truth). Neither requires ComboSelect changes — the component is neutral (§1).
+
+### 7. Open points — EXTENDED (what remains open after deep TIC)
+
+1. **THE directional decision** — server vs client cascade: evidence complete, user decision. (Both vie documented §6.)
+2. **IF client: the contract evolution shape** — widen `filter_field` to client vocabularies / new depends_on facet / no meta declaration at all (composable-encoded semantics). Sub-decision, core contract territory.
+3. **IF client: what is the declarable vocabulary shape for entity-backed client dictionaries** — today `options_source` is a closed union of census/iana/audit sources; an entity-backed client catalog is not expressible. Is one needed, or is the AI catalog purely domain-composable territory?
+4. **Auto-select-single** — sheet auto-picks the only remaining dtype; canonical cascade never auto-selects. Governed semantic candidate (arch-wide) or sheet-specific behavior? Open since legal_form question of 2026-12-14, now verified absent in canonical engine.
+5. **Remote meta consumption** — the sheet consumes ZERO meta today; any meta-declared edge (either via) implies remote sheets fetching/reading entity meta — vendored meta-fetch machinery does not exist (fetchEntityMeta is host fe). Open arch piece independent of direction.
+6. **ensureSelectedLabels scope-collision** — open micro-question from previous TIC: EVAPORATES in via client (labels are values, no resolution) — retained only as via-server completeness note.
+7. **Dedupe-by-value** — needed for via server pivot; in via client the domain derivation dedupes naturally. Retained as via-server completeness note.
+8. **Self-describing labels** — same: via-server-only completion.
+9. **Vendored logger coupling** — `depends-on.ts` imports `createLogger` from `$lib/observability` — the one host coupling to abstract in ANY vendored port of the semantics (both vie).
