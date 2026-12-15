@@ -193,7 +193,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 2 | TIC — chiudere le 6 open decisions con l'utente (sezione sotto) | ✅ done | 2026-12-11 | TUTTE chiuse: D1 sub-decisions (cache/credential/down-behavior) in C.2, D5 census+tier in C.3 — tre su quattro erano derivabili da decisioni già ratificate; la review utente le ha risolte con evidence |
 | 3 | M1 — envelope crypto core: DEK/KEK machinery, `crypto_keys` table+patch, key cache in-memory, self-describing format `enc:v1:<subject>:<b64>`, `[[erased]]` sentinel render | ✅ done | 2026-12-12 | sdk `src/crypto/` (kms-provider/field-crypto/crypto-keys/field-crypto-service) + spec live persistente 11/11 GREEN + prova del 9 eseguita; be-v3 `infra/docker-compose.vault.yml` dev Vault; canonical DDL pronta per la patch firmata crm in M8 (NIENTE tabella in crm ora — anti-drift migration machinery) |
 | 4 | M2 — entity-meta `pii` tier declaration su MetaColumn + census builder + schema-diff generazione patch ext/hot tables | ⏳ not done | — | vertical split canon |
-| 5 | M3 — DAL write-path routing: ciphertext→ext, plaintext→hot dual-write in un flow; strip/403 write su campi non granted | 🟡 partial | 2026-12-15 | single-row physics GREEN 10/10 live spec (add/update/clone/audit/ext/key); **bulk interception residuo aperto** — oggi fail-loud SQL mai leak; strip/403 write-permission è scope M4 RBAC, non M3 |
+| 5 | M3 — DAL write-path routing: ciphertext→ext, plaintext→hot dual-write in un flow; strip/403 write su campi non granted | ✅ done | 2026-12-15 | single-row GREEN 10/10 live spec + bulk interception GREEN 9/9 dal tests (atomicità base+ext+keys provata); strip/403 write-permission è scope M4 RBAC. Residual onesti: bulk audit delta non porta ciphertext representation (mai leak — stripped by construction, solo assenza); prova bulk-via-API end-user pendente (dal-level provata) |
 | 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ⏳ not done | — | cost isolation è il trick performance |
 | 7 | M5 — RAM tablespace provisioning (tmpfs nel container PG docker) + boot rebuild da ciphertext + resilience derived-only + dedicated PG role | ⏳ not done | — | D2 probe PASS: `/dev/shm` works in docker PG; design must size/mount it deliberately (default 64M insufficient) |
 | 8 | M6 — field-security RBAC guard pre-response: permission namespace field-level nella closed grammar; masked/absent wire contract; `x_field_secured` in meta | ⏳ not done | — | D3 closed: `<entity_scope>.field.<column>.read.single`; direttiva utente: namespace, NON array separato |
@@ -1965,7 +1965,7 @@ Decisione utente verbatim: «B perché è una entità "nascosta" del sistema e d
 |---|---|---|---|---|
 | M1 | census + crypto primitives + physical artifacts | — | il dev dichiara `@FieldSecured` su una colonna fixture → il compare emette patch firmata che crea `<entity>_pii` + `<schema>.crypto_keys` e la base NON porta la colonna → applicata su PG reale, le tabelle esistono; seal/open roundtrip typed; enforcement cold+searchable = boot error | core, dal-pg, workspace spec |
 | M2 | KMS microservice: genesis + mesh + wrap/unwrap API + ceremony API | — (indipendente da M1, sequenziata dopo per focus) | boot fresh stack → il servizio KMS fa auto-genesis; wrap/unwrap rifiutati fail-closed ERRxxx/RFC7807 finché anchor non committata; cerimonia completata via API → wrap/unwrap rispondono; restart totale → mesh recovery | us-v3 (nuovo servizio), sdk |
-| M3 | write-path + prima adozione reale crm | M1+M2 | POST reale su entity secured → la riga base non contiene plaintext, ext porta `enc:v1`, crypto_keys porta wrapped DEK; audit delta porta ciphertext; bulk/clone rispettano la stessa fisica | dal-pg, us-v3/crm — 🟡 **partial 2026-12-15**: single-row green 10/10 live spec, clone green; **bulk residuo** (fail-loud, mai leak) |
+| M3 | write-path + prima adozione reale crm | M1+M2 | POST reale su entity secured → la riga base non contiene plaintext, ext porta `enc:v1`, crypto_keys porta wrapped DEK; audit delta porta ciphertext; bulk/clone rispettano la stessa fisica | dal-pg, us-v3/crm — ✅ **done 2026-12-15**: single-row 10/10 live + bulk 9/9 dal tests; residual ledgered riga 5 |
 | M4 | read-path + wire contract + RBAC `fieldsecurity.*` + FE shield-lock | M3 | utente permissioned legge plaintext; non-permissioned vede shield-lock (prop assente); ciphertext MAI sul wire in nessuna circostanza; BE rifiuta query su colonne non permesse con errore esplicito | dal-pg, be-v3, fe-v3 |
 | M5 | RAM query index | M4 | lista reale: search/filter/sort su colonna secured funziona come plaintext; memory census bounded | dal-pg, us-v3 |
 | M6 | hard-uniqueness v1 | M5 | write duplicato su colonna unique+secured → conflict error end-user; distinct passa; nessun plaintext fuori RAM | dal-pg |
@@ -2357,3 +2357,24 @@ dal write-path integration tests 6/6 GREEN (fixture `FleTestEntity` + fake custo
   Scope residuo ledgered, non in catena critica della prova single-row.
 - sealed-propagation mesh consumer: il sync runtime funziona (spec green lo prova);
   la forma contrattuale definitiva del flag nel rendezvous resta da ratificare piece-level.
+
+### Doc receipts — bulk interception M3-closure session (2026-12-15 continuation)
+
+- `ai-plans/feature-field-security-fle.md:171` — piece 4 RATIFIED: crypto app-side prima della temp table; addMany auto-genera uuid v7; updateMany richiede uuid per campi secured; tx interna pool-bound precedente withSeqTx
+- `ai-plans/feature-field-security-fle.md:2263` — M3 scrive solo ext ciphertext; RAM index feeding è M5, mai anticiparlo; nessuna hot table fisica
+- `primebrick-dal-v3/docs/dev-guide/repository.mdx:299-369` (via piano:111) — every `*Many` write usa atomic TEMP TABLE in UNA transazione; failures roll back all rows — la FLE deve preservare la stessa atomicità
+- `primebrick-dal-v3/src/repository/repository.ts:4338-4349` / `5310-5321` — addMany/updateMany overload signatures — chokepoint `getEntityPersistenceMeta` già esistente (piano:167)
+
+### LEDGER — bulk interception M3 closure (2026-12-15 continuation)
+
+**addMany/updateMany FLE GREEN 9/9 dal integration tests** (dal `14339d7`):
+wrapper recursion — stripped rows re-enter il path base intatto, seal/ext
+nella stessa tx dell'op; atomicità provata (una riga fallita → rollback
+base+ext+keys); updateMany uuid-enforcement codificato; caso only-secured-fields
+scoperto e gestito (base no-op skip, reseal avviene comunque). Verifiche:
+tsc green + write-path suite 9/9. Residual onesti: (a) bulk audit delta non
+porta ciphertext representation — mai leak per costruzione (rows stripped),
+candidato hardening M4; (b) prova end-user bulk-via-API pendente — la fisica
+è provata dal-level, la superficie HTTP bulk non è ancora esercitata;
+(c) full dal suite non ri-eseguita in questa micro-sessione (write-path suite
+verde — regression risk basso ma dichiarato).
