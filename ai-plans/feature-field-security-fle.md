@@ -194,7 +194,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 3 | M1 — envelope crypto core: DEK/KEK machinery, `crypto_keys` table+patch, key cache in-memory, self-describing format `enc:v1:<subject>:<b64>`, `[[erased]]` sentinel render | ✅ done | 2026-12-12 | sdk `src/crypto/` (kms-provider/field-crypto/crypto-keys/field-crypto-service) + spec live persistente 11/11 GREEN + prova del 9 eseguita; be-v3 `infra/docker-compose.vault.yml` dev Vault; canonical DDL pronta per la patch firmata crm in M8 (NIENTE tabella in crm ora — anti-drift migration machinery) |
 | 4 | M2 — entity-meta `pii` tier declaration su MetaColumn + census builder + schema-diff generazione patch ext/hot tables | ⏳ not done | — | vertical split canon |
 | 5 | M3 — DAL write-path routing: ciphertext→ext, plaintext→hot dual-write in un flow; strip/403 write su campi non granted | ✅ done | 2026-12-15 | single-row GREEN 10/10 live spec + bulk interception GREEN 9/9 dal tests (atomicità base+ext+keys provata); strip/403 write-permission è scope M4 RBAC. Residual onesti: bulk audit delta non porta ciphertext representation (mai leak — stripped by construction, solo assenza); prova bulk-via-API end-user pendente (dal-level provata) |
-| 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ⏳ not done | — | cost isolation è il trick performance |
+| 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ⏳ 🟡 partial — read-path decrypt + wire guard GREEN 8/8 live; FE shield-lock + audit-surface pass open | — | cost isolation è il trick performance |
 | 7 | M5 — RAM tablespace provisioning (tmpfs nel container PG docker) + boot rebuild da ciphertext + resilience derived-only + dedicated PG role | ⏳ not done | — | D2 probe PASS: `/dev/shm` works in docker PG; design must size/mount it deliberately (default 64M insufficient) |
 | 8 | M6 — field-security RBAC guard pre-response: permission namespace field-level nella closed grammar; masked/absent wire contract; `x_field_secured` in meta | ⏳ not done | — | D3 closed: `<entity_scope>.field.<column>.read.single`; direttiva utente: namespace, NON array separato |
 | 9 | M7 — anonymize op: step-up MFA + permission + audit, destroy DEK + DELETE hot rows immediato, `[[erased]]` ovunque incl. backup | ⏳ not done | — | NIST SP 800-57 cryptographic sanitization |
@@ -2378,3 +2378,59 @@ candidato hardening M4; (b) prova end-user bulk-via-API pendente — la fisica
 è provata dal-level, la superficie HTTP bulk non è ancora esercitata;
 (c) full dal suite non ri-eseguita in questa micro-sessione (write-path suite
 verde — regression risk basso ma dichiarato).
+
+---
+
+## Doc receipts — M4 read-path session 1 (2026-12-15 continuation)
+
+Contratti binding letti prima di qualsiasi azione:
+
+- `ai-plans/feature-field-security-fle.md:1149-1161` — **piece 5 RATIFICATO**: (1) repository read = ciphertext-shape rows sempre, ext auto-join census-driven dentro `buildSelectQuery`, projection auto-espande a colonne ext, mai join manuali consumer; (2) decrypt trasparente role-independent nel pipeline DAL DOPO il confine cache (edge entity-service dentro dal-pg, sopra il repo decorato withCache); (3) cache ciphertext-shape — Redis+AOF mai plaintext per costruzione; (4) hot = query-plane only (M5); (5) masking = piece 8 al wire boundary; (6) nessun security-context threading nel DAL
+- `ai-plans/feature-field-security-fle.md:1177-1195` — **type-matrix SUPERSEDED user synthesis RATIFICATA opzione 3**: NO PROP — il campo mascherato è ASSENTE dal payload (mai null, mai sentinel); tre stati wire distinti valore/null/assente; FE render deterministico permission-free: prop presente → render, prop assente && column.secured → shield-lock warning icon; giudizio sicurezza valutato UNA volta nel BE; campi secured opzionali nei tipi FE
+- `ai-plans/feature-field-security-fle.md:1359-1373` — **piece 8 RATIFICATO**: grammar ramo parallelo `fieldsecurity.{entity}.{column}.{read|export}` fail-closed strong-by-construction (radice diversa = wildcard entity mai matchano); permessi census-derived mai hand-registered; admin/is_admin MAI passpartout su fieldsecurity (boundary = namespace, bootstrap = grant esplicito auditato); read≠export assi ortogonali; write ortogonale zero macchinario v1; query-oracle chiusa — BE rifiuta filtri/sort su colonne secured senza grant con errore esplicito MAI silent-ignore; enforcement nel servizio OWNER (proxy byte-transparent); guard non sa nulla di crypto — vede solo prop presenti/assenti
+- `ai-plans/feature-field-security-fle.md:965-967` — vincolo cache: `@Cached` cacha righe idratate in Redis AOF — la cache DEVE portare righe ciphertext-shape, plaintext mai in Redis per costruzione; TTL-expiry è volatility = fallback mai meccanismo (dottrina oblio)
+- exit criterion M4 (piano:1969): permissioned legge plaintext; non-permissioned vede shield-lock (prop assente); ciphertext MAI sul wire in nessuna circostanza; BE rifiuta query su colonne non permesse con errore esplicito
+
+**Decomposizione sessione (derivata, dependency-order)**:
+- slice 1 — dal-pg read-path: ext auto-join + decrypt trasparente post-cache (fondazione di tutto)
+- slice 2 — RBAC census + wire guard stripping/query-reject nel servizio owner
+- slice 3 — FE shield-lock rendering
+
+---
+
+## Ledger 2026-12-15 — M4 read-path + wire guard: live spec 8/8 GREEN
+
+**Spec**: `scripts/fle-m4-readpath-live.test.mjs` — 8/8 green on the real stack
+(BE proxy → crm:3007 → PG + Redis + Casdoor + ephemeral actors).
+
+Proven invariants:
+- read single/list return PLAINTEXT secured values for the granted actor
+  (piece 5 decrypt edge at the entity-service boundary — post-cache, the ONE
+  plaintext transition; Redis+AOF never carry plaintext by construction)
+- ciphertext NEVER on the wire in any response shape
+- actor WITHOUT `fieldsecurity.customer.{col}.read` sees props ABSENT — never
+  null, never sentinel (piece 8 NO-PROP contract); the negative actor is
+  itself an admin — the is_admin bypass verifiably does NOT cover the
+  fieldsecurity namespace, and the bare `*` wildcard is excluded from
+  evaluation inside the guard (piece 8.3)
+- filter on secured column rejected explicitly (400/403, typed
+  FleSecuredQueryError at the SQL plane — never silent-ignore)
+- export path: column-level guard (piece 8.5) — denied secured columns absent
+  ENTIRELY (never a header, never a cell); stream path now shares the decrypt
+  edge so granted exports can never leak ciphertext either
+- grant bootstrap harness: ephemeral Casdoor role + role_mapping row +
+  cache flush + full cleanup — ordering load-bearing (JWT roles claim freezes
+  at issuance; grant must precede login)
+
+Honest residuals (never hidden):
+- export column SELECTION: greenfield secured columns currently don't enter
+  the export column set even for granted users (visibility-flag derivation,
+  not a leak — invariant holds; correctness refinement candidate)
+- audit-view surfaces (`read.audit`), duplicate/clone readbacks, custom CRM
+  endpoints: not yet audited for the strip/decrypt contract — M4 audit pass
+  still open before milestone closure
+- census-derived permission REGISTRATION (piece 8.2 catalog side): grants in
+  the proof are data-driven via role_mapping rows — the rbac-convention-test
+  catalog family registration is not yet implemented
+- FE shield-lock: untouched — backend green alone is NOT milestone completion
+

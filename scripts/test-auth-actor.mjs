@@ -134,20 +134,68 @@ async function unlinkUserFromRole(cfg, roleName, userKey) {
 
 // ── public harness API ───────────────────────────────────────────────────────
 
+const FLE_GRANT_ROLE = 'e2e_fle_granter';
+
+/**
+ * Grant fieldsecurity permissions to an ephemeral actor through a dedicated
+ * throwaway role — never by mutating the shared administrators mapping.
+ * Chain: ephemeral Casdoor role + role_mapping row (data-driven expansion)
+ * + user link + role-cache flush (the BE caches mappings 5min in Redis).
+ * revokeFieldsecurityGrants removes every trace.
+ */
+export async function grantFieldsecurity(username, permissions) {
+  const cfg = await loadIdpConfig();
+  // 1. ensure the Casdoor role exists (update-role upserts by id)
+  const existing = await getRole(cfg, FLE_GRANT_ROLE);
+  if (!existing) {
+    const addRes = await casdoorFetch(cfg, '/add-role', {
+      method: 'POST',
+      body: JSON.stringify({
+        owner: cfg.org,
+        name: FLE_GRANT_ROLE,
+        displayName: 'E2E FLE granter',
+        users: [],
+        roles: [],
+        domains: [],
+        isEnabled: true,
+      }),
+    });
+    if (addRes?.status !== 'ok' && addRes?.success !== true) {
+      throw new Error(`[test-auth] Casdoor add-role(${FLE_GRANT_ROLE}) failed: ${JSON.stringify(addRes)}`);
+    }
+  }
+  // 2. upsert the role_mapping row — the data-driven expansion source
+  psql(`
+    INSERT INTO public.role_mappings (idp_role, permissions, is_admin, idp_org)
+    VALUES ('${FLE_GRANT_ROLE}', '${JSON.stringify(permissions)}'::jsonb, false, '${cfg.org}')
+    ON CONFLICT (idp_role) DO UPDATE SET permissions = '${JSON.stringify(permissions)}'::jsonb
+  `);
+  // 3. link the actor to the granter role
+  await linkUserToRole(cfg, FLE_GRANT_ROLE, `${cfg.org}/${username}`);
+  // 4. flush the BE role-mapping cache so the expansion sees the new row now
+  spawnSync('docker', ['exec', 'primebrick-redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+}
+
+/** Remove every trace of the granter role (mapping row + Casdoor role users). */
+export async function revokeFieldsecurityGrants() {
+  psql(`DELETE FROM public.role_mappings WHERE idp_role = '${FLE_GRANT_ROLE}'`);
+  spawnSync('docker', ['exec', 'primebrick-redis', 'redis-cli', 'del', 'be:role_mappings:all'], { encoding: 'utf8', timeout: 10000 });
+}
+
 /**
  * Mint a throwaway admin actor (Casdoor `administrators` role + user_profiles
  * idp_is_admin). Fixed name with drop-leftover-first semantics, mirroring the
  * platform pattern; destroyEphemeralActor removes it after the run.
  * Returns { username, password } — random password per mint.
  */
-export async function mintEphemeralAdminActor() {
+export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
   const cfg = await loadIdpConfig();
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
   // 1. Drop leftovers from a previous crashed run (Casdoor + profile + MFA).
-  await deleteCasdoorUser(cfg, ACTOR_NAME);
-  psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${ACTOR_NAME}')`);
-  psql(`DELETE FROM public.user_profiles WHERE idp_username = '${ACTOR_NAME}'`);
+  await deleteCasdoorUser(cfg, actorName);
+  psql(`DELETE FROM public.user_mfa_factors WHERE user_profile_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username = '${actorName}')`);
+  psql(`DELETE FROM public.user_profiles WHERE idp_username = '${actorName}'`);
 
   // 2. Create in Casdoor — enabled, verified. NOTE: do NOT pass `?id=` — with
   // machine client creds Casdoor answers "Unauthorized operation" when id is
@@ -156,9 +204,9 @@ export async function mintEphemeralAdminActor() {
     method: 'POST',
     body: JSON.stringify({
       owner: cfg.org,
-      name: ACTOR_NAME,
-      displayName: ACTOR_DISPLAY,
-      email: ACTOR_EMAIL,
+      name: actorName,
+      displayName: `E2E ${actorName}`,
+      email: `${actorName}@e2e.local`,
       password,
       isAdmin: true,
       isVerified: true,
@@ -175,14 +223,14 @@ export async function mintEphemeralAdminActor() {
   // get-user is eventually consistent right after creation → retry briefly.
   let casdoorUser = null;
   for (let i = 0; i < 10 && !casdoorUser?.id; i++) {
-    casdoorUser = await getCasdoorUser(cfg, ACTOR_NAME);
+    casdoorUser = await getCasdoorUser(cfg, actorName);
     if (!casdoorUser?.id) await new Promise((r) => setTimeout(r, 500));
   }
   if (!casdoorUser?.id) throw new Error('[test-auth] Casdoor did not return the actor after creation');
 
   // 3. Link into the role's users list — the JWT roles claim is populated from
   // role.users; the add-user body roles field alone is ignored.
-  await linkUserToRole(cfg, ADMIN_ROLE, `${cfg.org}/${ACTOR_NAME}`);
+  await linkUserToRole(cfg, ADMIN_ROLE, `${cfg.org}/${actorName}`);
 
   // 4. Mirror into public.user_profiles (idp_is_admin → admin bypass).
   const insert = psql(`INSERT INTO public.user_profiles
@@ -191,7 +239,7 @@ export async function mintEphemeralAdminActor() {
      created_at, created_by, updated_at, updated_by, version,
      auth_method_enforcer_dismissed)
     VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(ACTOR_EMAIL)}, ${sqlString(ACTOR_DISPLAY)},
-     ${sqlString(cfg.org)}, ${sqlString(ACTOR_NAME)}, '#4f46e5', 'TA',
+     ${sqlString(cfg.org)}, ${sqlString(actorName)}, '#4f46e5', 'TA',
      true, true, true, ${sqlString(cfg.endpoint)}, '["administrators"]', NOW(),
      NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
      true)`);
@@ -199,7 +247,7 @@ export async function mintEphemeralAdminActor() {
     throw new Error(`[test-auth] user_profiles insert failed: ${insert.stderr}`);
   }
 
-  return { username: ACTOR_NAME, password };
+  return { username: actorName, password };
 }
 
 /**
