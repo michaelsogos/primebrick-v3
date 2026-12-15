@@ -300,3 +300,45 @@ Verbatim: "via la chrome codice per PG !!!! e mettici dei box sensati, UUID 7, V
 ## GRADIENT CONFLICT CLOSEOUT 2026-12-15 — decisione utente definitiva
 
 L'utente ha ratificato (già in RESUME DECISIONS, confermato in chat 2026-12-15 con richiamo al workflow): **la home tiene i titoli gradient** — è identità visiva deliberata, spec-pinnata in `home-production.spec.ts`. Il conflitto con `.devin/rules/gradient-text-antialiasing.md` si risolve NON toccando la home ma **emendando la rule con scope exception esplicita**: la proibizione resta in vigore ovunque (use-cases, demo, ogni altro contesto sotto hero size), la home narrative è eccezione documentata con riferimento alla decisione e alla spec che la pinna. Trade-off antialiasing accettato sulla home per decisione utente — mai risolto silently, ora chiuso in entrambe le direzioni: rule emendata + questo ledger.
+
+## KMS-SECRETS-STANDARDS BATCH — direttiva utente 2026-12-15 sera
+
+Verbatim: "Ma non rompere il cazzo, è vero tra pochi giorni" — la sostanza secrets-mai-retrievable atterra in questi giorni nella lane parallela FLE slice 4 (`feature-field-security-fle.md`: audit wire tri-stato, ciphertext mai sul wire, export leaf enforcement — RED spec già eseguita in quella lane). La copy sito va live ORA con framing assertivo, per decisione utente esplicita. Il sito cita norme come giustificazione di design reale — stessa dottrina dei cite esistenti.
+
+Contesto dalla sessione analysis riportata dall'utente: la piattaforma separa per design chi amministra i segreti da chi li consuma; i servizi consumano via automated delivery; l'accesso umano diretto è ristretto/auditato; la gestione (rotate/revoke/expire) non richiede mai rivelazione. Questo è esattamente il perimetro delle quattro norme da citare.
+
+### doc/code receipts (doc:line)
+| fonte | fatto vincolante |
+|---|---|
+| `primebrick-v3-website/src/i18n/translations.ts:313-348` | anatomia sezione KMS EN: badge/title/text + 6 cards {title,cite,text} — array plain |
+| `primebrick-v3-website/src/i18n/translations.ts:306` | precedente cite multi-ref: `Art. 17 GDPR · NIST SP 800-57 key management · NIST SP 800-88 cryptographic erase` — il separatore `·` multi-norma è grammatica esistente |
+| `primebrick-v3-website/src/pages/[lang]/index.astro:51` | `kmsCards = t.kms.cards` renderizzato genericamente — aggiungere una card all'array non richiede alcuna modifica di markup astro |
+| census grep 2026-12-15 | assenze verificate su tutto translations.ts: `27002 5.17`=0 come controllo citato (A.8.x presenti), `800-53`=0, OWASP Secrets Management=0, GDPR art. 5(2)=0 — le quattro referenze della sessione analysis non sono sul sito |
+| `feature-field-security-fle.md` slice 4 (lane parallela IN CORSO) | la sostanza: ciphertext mai sul wire, valori assenti per non-granted, decrypt seam role-independent, export leaf enforcement — RED spec `crm-customer-fieldsecurity-audit.spec.ts` già eseguita in quella lane (7 test, F1/F2 leak catturati) |
+| decisione utente 2026-12-15 sera | framing assertivo ratificato — la verità di prodotto atterra a giorni, la copy non aspetta |
+
+### Le quattro referenze da portare in superficie (verbatim dalla sessione analysis utente)
+1. **ISO/IEC 27002:2022 controllo 5.17** — authentication information incluse cryptographic keys: allocation controllata, trasmissione protetta, record eventi significativi; la rivelazione non è mai richiesta dalla gestione
+2. **NIST SP 800-53r5 IA-5(g)** — protecting authenticator content from unauthorized disclosure: gestione (revoke/rotate/expire) separata dal contenuto (protetto sempre)
+3. **OWASP Secrets Management** — separazione ruoli admin-piattaforma vs consumer; accesso umano diretto ristretto e auditato, preferenza automated delivery
+4. **GDPR art. 32 + 5(2)** — misure tecniche appropriate al rischio + accountability: secret mai retrievable = blast radius minimizzato dimostrabile
+
+### Forma vincolante
+- **una nuova card nella sezione KMS** (casa naturale — la custody story), array append: titolo story-first end-user, cite multi-ref con la grammatica `·` esistente, testo che racconta la proprietà prodotto (mai elenco di norme)
+- copy ×6 lingue, norme mai tradotte (nomi standard restano verbatim), tono coerente col registro delle card esistenti
+- spec RED prima: estensione `home-infrastructure-story.spec.ts` — card presente ×6, le quattro referenze renderizzate ×6, zero regressione sulle 62 assertion esistenti
+
+### TASK TABLE batch
+| # | task | stato |
+|---|---|---|
+| KS1 | spec RED: card secrets-standards presente x6 + 4 referenze visibili x6 | ✅ 12/74 RED genuini (2 test x6) |
+| KS2 | implementazione translations x6 (array append KMS card) | ✅ card x6 in locale corretta, positional verify OK |
+| KS3 | GREEN + inventory + build + lane + prova del 9 live :4321 | ✅ evidence sotto |
+| KS4 | ledger + commit + push | ✅ questo closeout |
+
+### KMS-SECRETS CLOSEOUT 2026-12-15 sera
+- **risultato end-user**: la sezione KMS chiude con una 7a card "Never retrievable. Not even by admins." x6 — cite `ISO/IEC 27002:2022 5.17 · NIST SP 800-53 IA-5 · OWASP Secrets Management · Art. 32 + 5(2) GDPR` (GDPR→DSGVO de, RGPD es/pt/fr, nomi standard mai tradotti). Il testo racconta la separazione admin/consumer come storia prodotto, mai elenco di norme — contract pinnato dalla spec stessa (testo senza codici standard).
+- **verification**: spec dedicata RED 12/74 → GREEN 74/74 in sessione; i18n-parity contract aggiornato 6→7 card RAFFORZATO (nuove assertion pinnano le tre referenze per x6, mai indebolimento silenzioso) 13/13 GREEN; inventory rigenerata; build chainata completa GREEN (check 0 errors, 482 passed + 8 skipped, postbuild orphans OK).
+- **prova del 9 live :4321**: HTTP probe en/it/fr PASS (titolo+4 referenze renderizzate); screenshot browser ispezionato — card visibile nella sezione KMS prima di S3, cite completa leggibile, anatomia card coerente coi sibling.
+- **nota visiva onesta**: con 7 card la grid KMS ha l'ultima riga con 1 sola card (prima 6/2col o 3x2 piena). Non un difetto bloccante — conseguenza naturale del count dispari; se l'utente vuole ribilanciare la grid è una decisione estetica separata.
+- **honesty framing**: copy assertiva ratificata dall'utente ("è vero tra pochi giorni") — la sostanza atterra nella lane parallela FLE slice 4 IN CORSO (audit wire tri-stato, export leaf enforcement; RED spec `crm-customer-fieldsecurity-audit.spec.ts` già eseguita in quella lane).
