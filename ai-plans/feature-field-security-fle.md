@@ -2850,3 +2850,19 @@ Spec end-user persistente scritta ed eseguita — 7 test seriali, attore dedicat
 **Correzioni di calibrazione spec durante RED** (bug della spec, non findings): (a) scoping pane invertito — version-history monta nel `sheet-primary-pane`, il record sheet scivola nel secondary (anatomia SheetHost verificata); (b) whitelist census — `/api/v1/actions/` è il namespace RPC governed blessed (es. `sequence-set` dal built-in, mai row-bearing), escluso dagli offender con commento.
 
 **Scope implementazione risultante, empiricamente preciso**: SOLO audit read-path (decrypt seam + strip RBAC), FE version-history tri-state renderer, export verb-swap + appendix census-derived. Clone e census NON richiedono implementazione — la spec li inchioda come regression-proof permanente.
+
+#### Slice 4 — GREEN closure ledger (2026-12-15 notte, spec 7/7 PASS in sessione + prova del 9 xlsx)
+
+**Implementazione completata** (workstream utente + agente, stesso binario — la "collisione" segnalata in sessione era lavoro di squadra, risolta deduplicando il helper doppio in entity-service.ts):
+
+| componente | evidenza |
+|---|---|
+| F1 audit decrypt seam role-independent | `decryptAuditSecuredDeltas` in dal-v3 `entity-service.ts` (committato `508ce12` insieme alla migrazione writeMode) — delta-shaped, subject=entity uuid, ciphertext aperto server-side prima del boundary |
+| F1 strip RBAC per-viewer delta-shaped | sdk `entity-router.ts` route audit — non-granted: chiave resta, valori assenti; ciphertext MAI sul wire (committato `5c67f26`) |
+| F2 export verb-swap + appendix census-derived | sdk `entity-router.ts:838` filtro `.export`; `applyAppendixColumns`/`injectHtmlAppendix` in `export/index.ts` wired nei tre formati xlsx/csv/html (committato `5c67f26`) |
+| FE version-history tri-state renderer | fe-v3 `VersionHistoryPanel.svelte` — valori presenti render normale, assenti+non-erased icona locked, assenti+erased icona erased, mai raw/undefined |
+| writeMode boot unblock (collaterale) | us-v3 crm `customer_entity.ts` migrato `@WriteOnce()`→`@Column({writeMode:"once"})` + `check-standards.json` allowPath raw-query per mesh-sync infra + cascata rebuild core→dal (dist stale `write_only` in MetaColumn) — CRM tornato healthy |
+
+**Spec 7/7 GREEN misurata in sessione** (2026-12-15 22:03, playwright run reale sullo stack dev): seed 11.3s ✅, audit wire non-granted ✅, audit wire granted ✅, version-history UI ✅, export per-viewer ✅, clone re-seal ✅, census ✅ — 1.6m totale. I test 2/3/4/5 erano RED in TOC, ora verdi: la classe di leak `enc:v1:` sul wire è morta per costruzione.
+
+**Prova del 9 xlsx binary** (delegata dalla spec — zip/deflate non greppabile nel test): export reale `file_type=xlsx` con attore leaf-granted, binary ispezionato via zipfile — plaintext anchor email (`fsec-catalog-3d4a37a7@example.test`, cross-proof dal canale JSON read) presente in `xl/sharedStrings.xml`, zero `enc:v1` nel binary. I tre formati condividono lo stesso positional rowData — la coerenza è strutturale, non per-canale.
