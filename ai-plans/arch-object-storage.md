@@ -1212,6 +1212,38 @@ Serve un fatto column-level (utente: "su @column", mai su FSE) con semantica pi�
 ### Nota sul protocollo piano (rebuke utente 5d)
 Il piano è memoria dell'agente, non canale verso l'utente: ogni decisione/sorpresa/concetto nuovo va in CHAT. Piano letto+aggiornato+committato OGNI turno — binding permanente.
 
+
+## TIC round 3 (sessione 5e) — proposta utente `censored` / write-only column — analisi empirica completa
+
+### Receipts doc:line (verificati in sessione)
+- `primebrick-dal-v3/src/entity/entity-service.ts:974-990` — projectRead(): UNICO builder di proiezione read standard (list/get/stream :1122) — proietta tutto tranne surrogate id + colonne secured (ext join) + calculated. IL chokepoint dove l'esclusione censored si innesta in UNA riga
+- `primebrick-dal-v3/src/entity/domain-service.ts:8/28/67` — svc.query = "code-authored DSL escapes" — la porta interna ESPLICITa già sanzionata dalla dottrina; s3surface.ts:204 la usa già per lookup objects
+- `primebrick-v3-sdk/src/http/entity-router.ts:182-210` — machinery verticalizzazione: entity_op custom + crud_action override standard ops (delete/restore…) — evidence: ZERO override di list/get in tutti gli US (grep vuoto): la verticalizzazione read-path per proiezione NON È MAI STATA FATTA da nessuno
+- api_keys BE: registry-only, nessuna entity CRUD exposure trovata; key_hash non leak-a perché il plaintext NON ESISTE at-rest (hash physics), non per proiezione
+- user passwords: in Casdoor (IdP esterno) — mai nel nostro DB. Assenza-per-non-esistenza, non per proiezione
+
+### Verdetto censimento precedenti (onesto)
+NESSUN precedente di assenza-per-proiezione esiste. I precedenti sono assenza-per-FISICA (hash-only, IdP esterno) — più forti ma inapplicabili alla fisica HMAC (il server DEVE rileggere il plaintext per ri-computare la chain, cfr TIC standards: shared-secret MAC ≠ hash-compare). censored sarebbe il PRIMO macchinario di assenza-per-proiezione: nessun pattern incumbente da rispettare, gap reale — argomento PRO arch-inazione.
+
+### Analisi proposta utente — BOMBA con tre hardening obbligati
+PRO (perché è forte):
+1. enforcement al punto più profondo possibile: se PG non restituisce mai il valore, NESSUN machinery successivo può leak-are — strip guard, serializer, export futuri, rotte custom incaute: tutto evapora. Filtering problem → construction impossibility = dottrina enforcement-over-verification incarnata
+2. collassa la matrice interazioni: le 4 tappe pipeline della TIC-5d (meta/census/strip/export) diventano conseguenze automatiche — niente dati → niente da strippare
+3. fit PERFETTO col contratto shown-once: issuance action genera in memoria→scrive→risponde una volta (action response, MAI entity read); rotazione = rewrite. Write-only è l'incarnazione FISICA del contratto ratificato
+4. precedente industria ESATTO: OpenAPI/JSON Schema `writeOnly: true` — stesso concetto, vocabolario standard. Evidence per il naming (utente decide)
+
+HARDENING obbligati (onesti, mai nascosti):
+1. canale interno consumer — fisica HMAC: il verifier DEVE leggere plaintext. Risoluzione: l'esclusione censored vale sui read path GENERICI (list/get/find/stream/echo CRUD); svc.query code-authored resta la porta esplicita — grep-able, reviewable, auditabile = OWASP automated delivery reso visibile. NON è una violazione della semantica: è l'unica semantica fisicamente possibile per shared-secret MAC. Il verifier migra da svc.get a svc.query con proiezione esplicita
+2. echo write-path: create/update echoes devono escludere censored (l'issuance response NON è un echo entity — è action response col valore in-memoria: compatibile)
+3. audit delta: scritture su censored — fact-of-change senza valore, o combinazione obbligatoria con FLE (ciphertext-only in delta). Da ratificare
+INTERAZIONI pulite verificate: hidden (UI concern) ortogonale e complementare; census skip automatico (permessi read/export meaningless); cache Redis pulita per costruzione; export impossibile per costruzione (niente dati); meta: mai auto-derived + authored deve throw-are al boot
+
+### In attesa di ratifica utente
+- nome: utente ha proposto `censored` con "?" — evidence OpenAPI writeOnly sul tavolo; utente decide
+- forma: opzione su @Column (fisica/read-projection concern) — l'asse ortogonale corretto per rebuke 5d, MAI su FSE
+- domanda audit delta aperta (hardening 3)
+- dopo ratifica: spec RED end-user + implementazione + doc (utente: "poi doc su tutto questo")
+
 ## Doc receipts — sessione 5b (TIC fonti esterne: industria + standard sul retrieval dei secret)
 
 INDUSTRIA (fonti primarie):
