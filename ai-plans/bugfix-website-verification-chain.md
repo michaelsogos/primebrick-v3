@@ -93,6 +93,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 17:12 | entity-list-table pass A ts2322 ×160 | ✅ implemented as behavior-neutral `String()` wraps only on checker-reported lines — 159 `style.opacity` + 1 `textContent`; first opacity-only attempt aborted before write after discovering the textContent case, then full class map verified | diff exactly 160 insertions + 160 deletions; `git diff --check` clean | post-pass measure |
 | 2026-12-15 17:16 | post-pass verification ts2322 | ✅ astro check 269→109 and ts2322 160→0; behavioral pin 4/4 GREEN; browser 1440×900 entity-list-table top state and mid-scroll column-selector state render correctly, zero console errors | pin output plus playwright MCP screenshots inspected in session; website commit `f6ff3be` pushed | pass B ts2339 |
 | 2026-12-15 17:27 | entity-list-table pass B ts2339 ×33 | ✅ eliminated — `querySelector<HTMLElement>` generics on markup-verified `.ann-card` and datetime HTML nodes; three untyped-helper sites use contextual HTMLElement-or-null casts to avoid dragging SVG/helper typing families out of order; astro 109→79, ts2339 0, ts2347 0; latent ts2322 ×3 surfaced in datetime badges and queued as mop-up; pin 4/4 GREEN; visual datetime browser-mode proof zero console errors | pin output plus playwright MCP screenshot inspected in session; website commit `b5be810` pushed | latent ts2322 ×3 mop-up |
+| 2026-12-15 17:35 | entity-list-table latent ts2322 ×3 mop-up | ✅ eliminated — three behavior-neutral `String()` wraps in datetime timezone badge opacity assignments; astro 79→76, ts2322 remains 0; pin 4/4 GREEN | exact diff 3+3; website commit `2184cb1` pushed | pass C ts2345 |
+| 2026-12-15 17:44 | entity-list-table pass C ts2345 ×31 | ✅ eliminated — markup verification proved every `line-*` lookup maps to genuine `<line>` and every `dot-*` lookup to genuine `<circle>` (34/34 literal IDs plus all dynamic SUBS connector IDs); applied SVG casts only after that proof, plus `canvas` casts at the two wrapper calls verified against static `#canvas` markup and `String()` wraps for SVG width/height attributes. First scripted pass left 3 residual dynamic `info.lineId`/`info.dotId` cases; root-caused as object-property lookups in advfilter/colsel loops, then completed intra-class. astro 76→45, ts2345 0; pin 4/4 GREEN; visual datetime browser-mode proof shows annotation + connector active, zero console errors | pin output plus playwright MCP screenshot inspected in session; website commit `bf25e57` pushed | null family ts18047 |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -304,10 +306,11 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   `specs/fixtures/demo-scroll-baseline.json` esistono e sono la guardia invariante
   di OGNI pass sui motori — mai toccare un motore senza farla girare prima e dopo
 - demo-engines: openapi-proof / exports-scroll / versions-scroll / shell-scroll
-  TUTTI CLEAN (0). UNICO residuo: entity-list-table-scroll.ts 76 errori
-  {2345×31, 7006×24, 18047×16, 2531×2, 7053×2, 2304×1} —
+  TUTTI CLEAN (0). UNICO residuo: entity-list-table-scroll.ts 45 errori
+  {7006×24, 18047×16, 2531×2, 7053×2, 2304×1} —
   ts2322 ×160 eliminata nel pass A (website `f6ff3be`), ts2339 ×33 eliminata
-  nel pass B (website `b5be810`), ts2322 latente ×3 eliminata nel mini-pass;
+  nel pass B (website `b5be810`), ts2322 latente ×3 eliminata nel mini-pass
+  (website `2184cb1`), ts2345 ×31 eliminata nel pass SVG/canvas/stringhe;
   è sempre l'ultimo motore, ~157KB, valutare census fresco prima di ogni pass
 - metodo acquisito per entity-list-table: vedi "METHOD NOTES" in Part H item 2 —
   file LF, count-verify scripts, pin subito dopo ogni pass, re-run isolato se il
@@ -317,11 +320,12 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 - lavoro svolto oggi sulla chain: versions-scroll CLEAN (33->0) + shell-scroll CLEAN
   (68->0) con pin 4/4 GREEN a ogni pass e verifica visuale browser per entrambi;
   commit per-classe: versions d3b7c9a+c421bff, shell fd16122+f4c619e
-- entity-list-table-scroll.ts e l UNICO file rosso rimasto: 76 errori dopo il
-  mini-pass ts2322 latente, breakdown esatto {"2345":31,"7006":24,"18047":16,
-  "2531":2,"7053":2,"2304":1}; ts2322 ×160 committata come website `f6ff3be`,
-  ts2339 ×33 committata come website `b5be810` — census-baseline.json nel repo
-  root conserva il baseline storico 402 pre-bonifica, non lo stato corrente
+- entity-list-table-scroll.ts e l UNICO file rosso rimasto: 45 errori dopo il
+  pass ts2345, breakdown esatto {"7006":24,"18047":16,"2531":2,"7053":2,
+  "2304":1}; ts2322 ×160 committata come website `f6ff3be`, ts2339 ×33 come
+  website `b5be810`, ts2322 latente ×3 come website `2184cb1` —
+  census-baseline.json nel repo root conserva il baseline storico 402
+  pre-bonifica, non lo stato corrente
 - strategia per-classe gia rodada su 3 motori: (1) ts2322 number->string style
   = String() wrap byte-identico MECHANICAL-SAFE; (2) ts18047 null su DOM
   self-built o static-markup = assertion dopo verifica PER-SITO nel markup
@@ -330,19 +334,18 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   generics; (5) ts7006 implicit-any params = typing onesto della shape
 - disciplina: un pass per classe, pin spec + astro check misura dopo OGNI pass,
   commit per classe, verifica visuale browser a motore finito. I pass dominanti
-  ts2322 ×160 e ts2339 ×33 e il mini-pass ts2322 ×3 latente sono GIA chiusi;
-  prossime classi in ordine prudente: ts2345 ×31 con verifica SVG per-sito,
-  poi null/implicit-any/misc. Occhio: file 157KB, leggere i contesti a blocchi
-  non tutto insieme
+  ts2322 ×160, ts2339 ×33, mini-pass ts2322 ×3 latente e ts2345 ×31 sono GIA
+  chiusi; prossime classi in ordine prudente: null/implicit-any/misc. Occhio:
+  file 157KB, leggere i contesti a blocchi non tutto insieme
 - dopo motore pulito: wiring chain (Part C shape) → 8 RED chain-spec flippano
   verdi → prova del 9 negativa → docs D5 (proporre testo prima) → dashboard
   Cloudflare con utente → SOLO POI dev-c wave epica entity->FE
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= b5be810
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= bf25e57
 2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
    (le extraction specs richiedono il dev server utente su :4321 — se non gira,
    fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
-3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato **76** =
+3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato **45** =
    SOLO entity-list-table-scroll.ts. Il wiring della chain NON è ancora avvenuto
    apposta.
 
@@ -470,12 +473,13 @@ codemod-style passes per class + visual verification of the 4 animation pages af
    PROGRESS 2026-12-15/16: openapi-proof CLEAN (0), exports-scroll CLEAN (30→0),
    versions-scroll CLEAN (33→0), shell-scroll CLEAN (68→0). All per-class passes
    committed separately, pin GREEN throughout, visual browser verification per
-   engine passed. LAST remaining engine: entity-list-table-scroll now 76
-   {2345×31, 7006×24, 18047×16, 2531×2, 7053×2, 2304×1} after pass A
-   ts2322 ×160 (website commit `f6ff3be`, astro 269→109), pass B ts2339 ×33
-   (website commit `b5be810`, astro 109→79), and latent-ts2322 mini-pass ×3
-   (astro 79→76). Pin stayed 4/4 GREEN throughout. Same method: pass per class,
-   check run after each, commit per class, visual verification at the end.
+   engine passed. LAST remaining engine: entity-list-table-scroll now 45
+   {7006×24, 18047×16, 2531×2, 7053×2, 2304×1} after pass A ts2322 ×160
+   (website commit `f6ff3be`, astro 269→109), pass B ts2339 ×33 (website commit
+   `b5be810`, astro 109→79), latent-ts2322 mini-pass ×3 (website commit
+   `2184cb1`, astro 79→76), and pass ts2345 ×31 (astro 76→45). Pin stayed 4/4
+   GREEN throughout. Same method: pass per class, check run after each, commit
+   per class, visual verification at the end.
    METHOD NOTES learned on shell+versions: (a) plan-file and engine files use LF —
    multiline match scripts must use \n not \r\n; count-verify and write only on
    full match; (b) pin spec can catch Vite mid-HMR reload right after an edit —
@@ -498,10 +502,10 @@ codemod-style passes per class + visual verification of the 4 animation pages af
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
 - vitest: exports spec green; content-inventory spec green 4/4 after regeneration;
   chain spec 8/10 RED by design remains the only intentional red pocket
-- astro check: still RED by design — exact residual **76** = entity-list-table
-  ALONE after pass A ts2322 ×160, pass B ts2339 ×33, and latent-ts2322 mini-pass
-  ×3 (openapi-proof, exports-scroll, versions-scroll, shell-scroll all CLEAN);
-  chain wiring only after GREEN
+- astro check: still RED by design — exact residual **45** = entity-list-table
+  ALONE after pass A ts2322 ×160, pass B ts2339 ×33, latent-ts2322 mini-pass ×3,
+  and pass ts2345 ×31 (openapi-proof, exports-scroll, versions-scroll,
+  shell-scroll all CLEAN); chain wiring only after GREEN
 - demo-scroll behavioral pin: `specs/e2e/demo-scroll-behavior.e2e.ts` 4/4 GREEN —
   visitor-visible invariant held byte-identical through every pass of the three
   engines closed so far (exports, versions, shell)
