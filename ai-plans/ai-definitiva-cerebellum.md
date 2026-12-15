@@ -2763,3 +2763,11 @@ La stessa spec canonica ora codifica anche:
 6. Diagnosi qwen25 batch-10 completata: r1 valida warm, r2 stesso cache-group muore con `mapAsync status 4` device-lost in BufferManager::Download — pattern device-death alla prima transizione post-cella; la rimisura con browser reset pulito classificherà se era contaminazione o incompatibilità reale.
 
 Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi per sanzione piano riga 1875 e completamento matrice, (C) ulteriore investigazione upstream.
+
+### Chiusura investigazione phi — esperimenti finali (2026-12-15)
+
+4. Test `+esm` (jsdelivr rewrites bare imports → onnxruntime-web come modulo reale, strutturalmente identico a prod/vite): **fallimento identico**. Ultima differenza packaging possibile eliminata.
+5. Confronto protobuf qwen-vs-phi: qwen referenzia `_data_1` 123 volte e carica; phi 234 e fallisce — multi-file references non sono il discriminante. Resta un'interazione upstream ORT/protobuf phi-specifica non risolvibile in harness.
+6. Verdetto finale: con transformers 4.3.1 + ORT 1.31.0-dev.20260914 phi-4-mini non carica in NESSUNA configurazione loader/packaging — incluso l'identico stack prod. La credenza "phi risolto in prod" non trova riscontro empirico né nel codice.
+7. Import CDN revertato al bare bundle per consistenza scientifica con batch 1-7 (misurati su quel bundle); +esm non ha mostrato benefici.
+8. User `procedi` 2026-12-15 → maratona riparte da batch-8 (rimisura completa) poi batch-10 (resume). Phi resta bloccato in attesa di decisione esplicita A/B/C; batch-9 llama già 72/72 validi preservati.
