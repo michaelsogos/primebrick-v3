@@ -1147,6 +1147,63 @@ Attenzione trappole note: `ctx.query` è URLSearchParams (`.get`); il validator 
 
 
 
+
+
+
+## TIC design — secret redaction wire-never (sessione 5c, evidence-based)
+
+### Prova empirica del leak condizionale (eseguita live, stack reale)
+- SENZA grant: la colonna `secret_key_ciphertext` è ASSENTE dal wire list/detail — la fabric fieldsecurity spoglia di default (sonda temporanea temp/leak-probe2)
+- CON grant `fieldsecurity.s3_credential.secret_key_ciphertext.read` forzato in role_mappings: **PLAINTEXT len 40 sul wire** — la violazione del contratto `never_retrievable_via_ui` è reale e condizionale (temp/leak-probe3)
+
+### Macchina esistente censita (mai reinventare)
+- `primebrick-v3-sdk/src/service/fieldsecurity-declaration.ts:36-50` — census secured_columns derivato da entity meta → BE deriva la famiglia permessi `fieldsecurity.{entity}.{col}.{read|export}`
+- `primebrick-v3-sdk/src/http/entity-router.ts:511-531` — strip wire per colonna secured salvo grant read esplicito; :793-808 export valuta `.read` (bug ortogonalità ledgered dalla lane FLE, non nostro)
+- il decrypt edge (svc.get) è INTERNO e separato dal wire — il verifier S3 non passa mai dal serializer wire: la redazione non lo cieca per costruzione
+
+### Design ratificabile (dottrina + industria + standard, receipts 5/5b)
+1. `@FieldSecured` guadagna il profilo hard `wire: "never"` in dal-v3: secret material HMAC che NESSUNO può mai leggere via wire, indipendentemente dai grant — diverso dal profilo PII corrente (CRM email/tax_code: lettura legittima gated da grant, resta com'è)
+2. Conseguenze del profilo: (a) il census fieldsecurity ESCLUDE la colonna — il permesso non esiste nel vocabolario chiuso, non si può grantare ciò che non esiste; (b) strip incondizionato al wire anche se una riga grant legacy esiste in role_mappings (difesa in profondità); (c) meta entity servita al FE non porta la colonna (la list UI credenziali non ha senso con una colonna sempre vuota)
+3. canale interno svc.get invariato — il verifier resta il solo consumer, pattern OWASP automated delivery
+
+### Spec RED end-user (object-storage-secret-redaction.test.mjs)
+- G1 census: la colonna secret NON appare nel census fieldsecurity di storage (service_registry/DB truth)
+- G2 grant forzato in role_mappings (simula grant legacy/malevolo): il wire list+detail NON porta mai plaintext né ciphertext — colonna assente
+- G3 meta: `/entities/s3_credential/meta` non espone la colonna secret
+- G4 regression canale interno: issuance + PutObject firmato AWS SDK funziona ancora (verifier non ciecato)
+- G5 PII fabric intatta: customer CRM colonne secured RESTANO nel census (il profilo gated esistente non si rompe)
+
+
+### RED verificato (sessione 5c) — spec affilata, mai vacua
+- prima stesura: G1 passava VACUAMENTE (colonna service_code inesistente → query in errore → stringa vuota → includes falso) — gate rotto scoperto e corretto prima del commit, mai un green falso
+- shape reale censita: `public.service_registry.code` + `endpoints->'fieldsecurity'` — census storage OGGI include secret_key_ciphertext (prova DB), census crm ha customer email/tax_code
+- RED ora reale: fail 1 su G1 (census) — G2/G3/G4/G5 dietro di lei; entrambe le famiglie di fallimento attese sono presenti nel sistema oggi
+- prossimo passo TOC: implementazione profilo wire:never — decorator dal-v3 → census sdk esclude → strip incondizionato router → meta FE senza colonna → storage entity decorata → GREEN spec + regression s4-4
+
+## Doc receipts — sessione 5b (TIC fonti esterne: industria + standard sul retrieval dei secret)
+
+INDUSTRIA (fonti primarie):
+- AWS IAM docs (docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html): "The secret access key can be retrieved only at the time you create it. If you lose your secret access key, you must delete the access key and create a new one" — NESSUNO può rileggerlo, né admin né AWS stessa
+- MinIO user management docs: "This secret key will only be displayed once here, make sure you copy it" — stessa dottrina
+- Cloudflare R2 docs (developers.cloudflare.com/r2/api/tokens): "You will not be able to access your Secret Access Key again after this step"
+- Backblaze B2 docs: "the applicationKey is only shown once when the key is created"
+- CONTRO-ESEMPIO Azure storage account keys: listKeys API restituisce key1/key2 in chiaro — MA è il modello legacy master-key account-wide (full permission, coppia di rotazione), Microsoft stessa raccomanda di abbandonarlo per Entra ID/Key Vault, e anche lì il retrieval è gated da un'azione RBAC dedicata separata (listkeys/action)
+
+STANDARD (per il nostro caso: credenziali macchina HMAC che proteggono object storage multi-tenant con dati potenzialmente personali):
+- ISO/IEC 27002:2022 controllo 5.17 (Authentication information): allocation via processo controllato, trasmissione su canale protetto, mai cleartext, record degli eventi — i secret machine sono "authentication information" a tutti gli effetti (include cryptographic keys esplicitamente)
+- NIST SP 800-53r5 IA-5 (Authenticator Management) punto g: "Protecting authenticator content from unauthorized disclosure" — authenticators includono passwords e cryptographic devices/keys
+- OWASP Secrets Management Cheat Sheet: "Separate administrative roles managing the secrets platform from consumer roles reading credentials. Restrict and audit direct human access to production secrets, preferring automated delivery" — la separazione tra chi AMMINISTRA e chi LEGGE è esplicita
+- OWASP Key Management Cheat Sheet: "Keys should never be stored in plaintext format" — at rest noi siamo compliant via FLE enc:v1
+- GDPR art.32: gli oggetti storage possono contenere dati personali — la credenziale è la chiave di accesso totale; misura appropriata = minimizzare chi può materialmente ottenerla (art.5(2) accountability + minimizzazione)
+
+## Doc receipts — sessione 5 (analisi redaction credenziali — "dipende da QUALI credenziali")
+
+- piano `:584` — famiglia unica M2M ratificata: api_keys e s3_credentials stesso modello; "materiale diverso solo per fisica di protocollo (bearer hashable vs coppia SigV4 encrypted-retrievable KMS). Il secret SigV4 non è hashabile per costruzione"
+- `primebrick-be-v3/src/modules/auth/api_key_entity.ts:30-34` — api_keys fisicamente NON reversibile: `key_hash` SHA-256 + `key_prefix` display — il plaintext non esiste at rest, la questione redaction non si pone per costruzione
+- `storage-contract.json` s3_compatibility.credential_governance.secret_display = **"shown_once_at_creation_never_retrievable_via_ui"** — il contratto ratificato VIETA la retrievability via UI: la read CRUD plaintext è una violazione di contratto, non una questione aperta
+- `storage-contract.json` credential_secret_storage = "kms_encrypted_never_plaintext" — at rest mai plaintext (FLE ok), ma la read-path apre per costruzione
+- census: nessun meccanismo redaction esiste in dal-v3/sdk — territorio di design genuinamente nuovo, solo il meccanismo è da decidere
+
 ## Doc receipts — sessione 4 (divergenza firma e2e)
 
 - sigv4-verify.ts:10-16 — invarianti ricostruzione: raw path, payload hash header value as-is, self-consistent inverse
