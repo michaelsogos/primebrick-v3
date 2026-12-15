@@ -97,6 +97,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 17:44 | entity-list-table pass C ts2345 ×31 | ✅ eliminated — markup verification proved every `line-*` lookup maps to genuine `<line>` and every `dot-*` lookup to genuine `<circle>` (34/34 literal IDs plus all dynamic SUBS connector IDs); applied SVG casts only after that proof, plus `canvas` casts at the two wrapper calls verified against static `#canvas` markup and `String()` wraps for SVG width/height attributes. First scripted pass left 3 residual dynamic `info.lineId`/`info.dotId` cases; root-caused as object-property lookups in advfilter/colsel loops, then completed intra-class. astro 76→45, ts2345 0; pin 4/4 GREEN; visual datetime browser-mode proof shows annotation + connector active, zero console errors | pin output plus playwright MCP screenshot inspected in session; website commit `bf25e57` pushed | null family ts18047 |
 | 2026-12-15 17:52 | entity-list-table null family ts18047 ×16 + ts2531 ×2 | ✅ eliminated — markup verification proved `track`, `screen-mock`, `content-area`, `canvas`, `src-row-1` and every SUBS `exId` static-present; assertions applied only at the 18 checker-reported expressions. Root cause was the known hoisted-function narrowing blindness for `update()` plus genuine non-null assumptions in `getExtractionTarget`/sort row height. astro 45→27, ts18047 0, ts2531 0; pin 4/4 GREEN; visual sorting-state proof shows descending row transforms and two annotation connectors active, zero console errors | pin output plus playwright MCP screenshot inspected in session; website commit `aceb50a` pushed | implicit-any ts7006 |
 | 2026-12-15 18:00 | entity-list-table pass D ts7006 ×24 | ✅ eliminated — honest local `DemoSub` shape typed and applied to `SUBS`/wrapper helpers; `getExtractionTarget` params typed as `DemoSub` + `DOMRect`; annotation helpers typed as nullable HTML/SVG connector shapes with numeric opacity; latent numeric-opacity assignments converted with behavior-neutral `String()` and the 3 temporary `.ann-card` casts restored to `querySelector<HTMLElement>` now that helper params are typed. IMPORTANT method correction: empirical byte inspection proved this file is CRLF, not LF — multiline codemods must anchor `\r\n` here. astro 27→3, ts7006 0; pin 4/4 GREEN; visual view-mode proof shows card grid active with grid+toolbar annotations/connectors, zero console errors | pin output plus playwright MCP screenshot inspected in session; website commit `696cb5f` pushed | misc ts7053 + ts2304 |
+| 2026-12-15 18:05 | entity-list-table final misc ts7053 ×2 + ts2304 ×1 — ENGINE CLEAN, astro GREEN | ✅ eliminated — sorting offset maps typed as honest `Record<number, number>`; `contentEl` investigated as an extraction-era stale identifier and the intended fallback restored to the markup-guarded outer `contentArea` via renamed `previewArea` (normal-path runtime unchanged because `src-table-scroll` already short-circuits). astro 3→0 — **whole repo `pnpm run check` reports 0 errors**; pin 4/4 GREEN; visual sorting-state and preview-panel proofs render correctly with active annotations/connectors, zero console errors | pin output plus playwright MCP screenshots inspected in session; website commit `eff9752` pushed | chain wiring |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -106,10 +107,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | USER DECISIONS D1-D5 ratified (see Part F) | ✅ done | 2026-12-15 | D1=6.0.3, D2=affrontare ora con analisi empirica per classi, D3=chain completa, D4=NIENTE Actions (utente: artefatti verificati nella build stessa come altri repo — solo verifica dashboard build:full), D5=si |
 | 3 | typescript pin alignment 7.0.2→6.0.3 + lockfile refresh + empirical re-verify | ⏳ not done | — | evidence-backed, per package-versioning procedure |
 | 4 | vitest testTimeout config (the 2 baseline-red files are slow-test flakes) | ⏳ not done | — | vitest.config.ts or per-file timeout |
-| 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ⏳ not done | — | see Part D — RED first, per protocol |
-| 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ⏳ not done | — | exact shape in Part C |
-| 7 | type-debt remediation per ratified strategy D2 | ⏳ not done | — | scope depends on user decision |
-| 8 | `pnpm run check` GREEN on real repo | ⏳ not done | — | the gate itself becomes the proof |
+| 5 | RED spec: persistent chain-shape spec in specs/ before implementation | ✅ done | 2026-12-15 | `specs/toolchain-chain.spec.ts` exists and is RED only because wiring is still absent |
+| 6 | package.json chain wiring: predev/prebuild/postbuild/test/build:full/deploy + test:e2e alias | ⏳ next | — | exact shape in Part C; now unlocked by GREEN check |
+| 7 | type-debt remediation per ratified strategy D2 | ✅ done | 2026-12-15 | all five demo engines clean; entity-list-table 269→0 |
+| 8 | `pnpm run check` GREEN on real repo | ✅ done | 2026-12-15 | 0 errors measured after final misc pass |
 | 9 | prova del 9 negative probe: introduce real type violation → chain BLOCKS it → remove → green | ⏳ not done | — | end-user observable enforcement |
 | 10 | docs alignment proposals written after user approval (D5) | ⏳ not done | — | proposed texts in Part E |
 | 11 | commit pending spec-debt fix (use-cases-developer-variants.e2e.ts, 74/74 green) once gates green | ⏳ not done | — | file still uncommitted from prior session |
@@ -346,13 +347,12 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
   verdi → prova del 9 negativa → docs D5 (proporre testo prima) → dashboard
   Cloudflare con utente → SOLO POI dev-c wave epica entity->FE
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 696cb5f
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= eff9752
 2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
    (le extraction specs richiedono il dev server utente su :4321 — se non gira,
    fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
-3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato **3** =
-   SOLO entity-list-table-scroll.ts. Il wiring della chain NON è ancora avvenuto
-   apposta.
+3. `pnpm run check` → ora deve essere **GREEN: 0 errors**. Il wiring della chain
+   NON è ancora avvenuto apposta; è il prossimo passo governato.
 
 ### Decisione utente exports — RISOLTA 2026-12-15
 **opzione A ratificata**: copiare in `src/i18n/exports-translations.ts` le chiavi
@@ -373,12 +373,10 @@ reorder errors-after-events, OTel teaser bullet, spec-pin hotfix svg escaped.
 Non perdere: è la richiesta esplicita dell utente.
 1. ✅ fix exports.astro secondo opzione A — DONE, committed+pushed website `e19759a`:
    spec live RED→GREEN ×6, `exports_astro_errors 0`, prova HTTP ×6 PASS.
-2. demo-engines remediation per classi (la strategia per-classe è in Part H del piano —
-   85% meccanico-safe, la famiglia SVGLineElement va verificata sito-per-sito).
-   Metodo: codemod-style pass per UNA classe alla volta, check run dopo ogni pass,
-   commit per classe. Dopo ogni motore: verifica VISUALE della pagina animazione nel
-   browser (scroll behavior pixel-identico — mai assumere)
-3. `pnpm run check` GREEN completo
+2. ✅ demo-engines remediation per classi — DONE 2026-12-15: tutti e 5 i motori
+   puliti, pin 4/4 GREEN tenuto a ogni pass, verifica visuale browser per classi/
+   fasi toccate.
+3. ✅ `pnpm run check` GREEN completo — DONE 2026-12-15: 0 errors sul repo reale.
 4. wiring chain in package.json — shape esatta in Part C del piano (predev/prebuild/
    postbuild/test/test:static/test:e2e, build:full+deploy attraverso `pnpm run build`)
 5. chain-spec 10/10 GREEN + vitest completo GREEN in sessione
@@ -474,19 +472,17 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 ### Remaining (in order)
 1. ✅ RESOLVED 2026-12-15: inventory regenerated via official script — captured both
    the heartlink drift AND the latent exports-labels drift; spec GREEN 4/4
-2. demo-engines remediation per class analysis above — then `astro check` GREEN.
-   PROGRESS 2026-12-15/16: openapi-proof CLEAN (0), exports-scroll CLEAN (30→0),
-   versions-scroll CLEAN (33→0), shell-scroll CLEAN (68→0). All per-class passes
-   committed separately, pin GREEN throughout, visual browser verification per
-   engine passed. LAST remaining engine: entity-list-table-scroll now 3
-   {7053×2, 2304×1} after pass A ts2322 ×160 (website commit `f6ff3be`,
-   astro 269→109), pass B ts2339 ×33 (website commit `b5be810`, astro 109→79),
-   latent-ts2322 mini-pass ×3 (website commit `2184cb1`, astro 79→76), pass
-   ts2345 ×31 (website commit `bf25e57`, astro 76→45), null family
-   ts18047×16+ts2531×2 (website commit `aceb50a`, astro 45→27), and pass
-   ts7006 ×24 (astro 27→3). Pin stayed 4/4 GREEN throughout. Same method: pass
-   per class, check run after each, commit per class, visual verification at
-   the end.
+2. ✅ demo-engines remediation — DONE 2026-12-15, `astro check` GREEN.
+   openapi-proof CLEAN (0), exports-scroll CLEAN (30→0), versions-scroll CLEAN
+   (33→0), shell-scroll CLEAN (68→0), entity-list-table-scroll CLEAN (269→0).
+   All per-class passes committed separately, pin GREEN throughout, visual
+   browser verification per engine passed. entity-list-table passes: ts2322 ×160
+   (`f6ff3be`, 269→109), ts2339 ×33 (`b5be810`, 109→79), latent ts2322 ×3
+   (`2184cb1`, 79→76), ts2345 ×31 (`bf25e57`, 76→45), null family
+   ts18047×16+ts2531×2 (`aceb50a`, 45→27), ts7006 ×24 (`696cb5f`, 27→3), final
+   misc ts7053×2+ts2304×1 (`eff9752`, 3→0). Pin stayed 4/4 GREEN throughout. Same method:
+   pass per class, check run after each, commit per class, visual verification
+   at the end.
    METHOD NOTES learned on shell+versions+entity-list-table: (a) do NOT assume
    line endings — inspect bytes first. entity-list-table-scroll.ts is CRLF on
    this checkout, so multiline match scripts must anchor \r\n there; count-verify
@@ -510,14 +506,12 @@ codemod-style passes per class + visual verification of the 4 animation pages af
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
 - vitest: exports spec green; content-inventory spec green 4/4 after regeneration;
   chain spec 8/10 RED by design remains the only intentional red pocket
-- astro check: still RED by design — exact residual **3** = entity-list-table
-  ALONE after pass A ts2322 ×160, pass B ts2339 ×33, latent-ts2322 mini-pass ×3,
-  pass ts2345 ×31, null family ts18047×16+ts2531×2, and pass ts7006 ×24
-  (openapi-proof, exports-scroll, versions-scroll, shell-scroll all CLEAN);
-  chain wiring only after GREEN
+- astro check: **GREEN — 0 errors on the real repo** after entity-list-table
+  final misc pass (ts7053×2+ts2304×1); all five demo engines are CLEAN. Chain
+  wiring is now unlocked and is the next governed step
 - demo-scroll behavioral pin: `specs/e2e/demo-scroll-behavior.e2e.ts` 4/4 GREEN —
-  visitor-visible invariant held byte-identical through every pass of the three
-  engines closed so far (exports, versions, shell)
+  visitor-visible invariant held byte-identical through every pass of all pinned
+  demo pages (entity-list-table, shell, versions, exports)
 
 ## Part F — USER DECISIONS — RESOLVED 2026-12-15
 
