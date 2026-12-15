@@ -1434,3 +1434,42 @@ Entity CRUD read su `s3_credentials` restituisce il secret in PLAINTEXT a chiunq
 
 - dal `8ea8fe8` docs writeMode doctrine · us-v3 `903a8eb` storage docs+icon fix · us-v3 `4d3b457` crm residue
 - verticalizzazione `06e047d` · fe shield `79e5ac17` · be i18n `1037905` · dal core `508ce12` · sdk census `a6c38b3` · core meta `aa6b8fb` · spec rewrite `43596e3`
+
+## TIC — sessione 6a: approfondimento dedicato writeOnly UX (ELT/form/issuance) — receipts
+
+Domande aperte dalla chiusura lane 5j → utente ha risposto: (1) ELT = shield come secured, la risposta era già nei piani; forms writeOnly = SCRIVIBILE per definizione; (2) raw-query: RETRATTATA — non era una domanda, la doc risponde già; (3) issuance UX: capire prima, poi decidere.
+
+### Doc receipts (doc:line, letti prima di agire)
+
+| Fonte | Fatto vincolante |
+|---|---|
+| `feature-field-security-fle.md:1239` | DOTTRINA GIÀ RATIFICATA: version history applica la STESSA dottrina uniforme di ogni altra superficie, **ELT table cell compresa** — comportamento identico ovunque |
+| `feature-field-security-fle.md:995` | meccanica IANA senza toggle: class-fact derivato su served meta → renderer condivisi consumano, zero wiring per pagina; indicatore puro mai controllo |
+| `feature-field-security-fle.md:1199` | regola render permission-free deterministica: meta statico + fatto wire; il giudizio sicurezza valutato UNA volta nel BE |
+| `feature-field-security-fle.md:166` | vincolo anatomia header BINDING: icone header mai vicine (cluster sort, icona ?, iana toggle) — placement a implementation-time con visual davanti |
+| `primebrick-us-v3/docs/ai/dal-usage.md:60-100` | svc.find/svc.query = porte code-authored sanzionate; raw SQL banned outright (no "legitimate infra SQL"); verifier già compliant — punto 2 EVAPORA, nessuna questione aperta |
+| `TableCell.svelte:55,283-302` | masked = `column.secured && !(key in row)` — shield-lock warning + tooltip, valutato PRIMA di ogni type branch, mai "-" mai "*****" |
+| `EntityFormField.svelte:131-160` | forms: masked secured in presentazione non-editabile → shield-lock al posto dell'input vuoto (mai impersonare blank); write_once frozen logic esistente |
+| `EntityFormSurface.svelte:276-283` | write boundary: write_once frozen non attraversa l'update boundary |
+| `credentials-route.ts:37` | issuance oggi API-only (`POST /api/v1/actions/issue_s3_credential`) — ZERO superficie FE |
+| `entity-meta.ts:1100-1139` | row_custom_actions machinery: action_name + translation_key + icon + row_key binding, dispatch via meta.actions |
+| `ChangePasswordDialog.svelte` | precedente esatto: custom action + dialog dedicato nel FE |
+
+### Analisi TIC — le tre shield e la collisione trovata
+
+**Tre shield distinte, mai confondibili** (user: "ce ne sono già tre definite"):
+- shield-lock = LOCKED/masked — "tu non puoi vederlo" (qualcuno col grant sì)
+- shield-x = ERASED — "distrutto per sempre" (fisica, nessuno mai più)
+- shield-exclamation-point = WRITE-ONLY — "nessuno potrà mai vederlo" (contratto)
+
+**ELT writeOnly — più semplice di secured**: la prop è SEMPRE assente per fisica (mai sul wire) → la regola non ha nemmeno bisogno del wire fact: `column.write_only` da solo determina shield-exclamation-point sempre, stessa anatomia (icona warning + tooltip i18n + testid), PRIMA di ogni type branch — pure indicator, permission-free.
+
+**Collisione trovata nei form** (evidence, non opinioni): la colonna s3 secret è writeOnly+secured. In EntityFormField la regola masked-secured (`column.secured && key assente`) scattarebbe SEMPRE (la prop non arriva mai) → shield-lock bloccherebbe l'input che invece deve restare SCRIVIBILE (user: writeOnly = si può scrivere!). Il branch writeOnly deve vincere sul branch secured-mask nei form: input scrivibile, sempre vuoto in edit (il valore non arriva mai), scrivere = rotazione. Il write_once analogo esiste già come lifecycle-form wiring.
+
+**Dettaglio aperto forms**: serve un indicatore writeOnly nel form? L'input vuoto in edit è ambiguo ("nessun valore" vs "valore esistente invisibile"). Candidato: shield-exclamation decorativa accanto/placeholder con tooltip "valore non visualizzabile — digitare per sostituire". USER DECIDE.
+
+**Detail view non-editabile**: come ELT — shield, mai blank.
+
+### Issuance UX — lo stato reale e la macchina disponibile
+
+Oggi issuance è API-only, zero FE. La macchina esiste: row_custom_actions + dialog dedicati (precedente ChangePasswordDialog). Shape candidata: CTA issuance (form input: label/namespace/permissions/expiry) → response porta secret UNA volta → dialog risultato con copy-once + warning. Rotazione = row custom action. USER DECIDE shape + dove vive la CTA (page-level vs row).
