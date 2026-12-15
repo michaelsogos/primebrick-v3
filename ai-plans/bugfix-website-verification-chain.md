@@ -67,6 +67,18 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 13:09 | `npx vitest run specs/content-inventory.spec.ts` after regeneration | ✅ GREEN 4/4 in session | vitest output: `Test Files 1 passed`, `Tests 4 passed` | prova del 9 HTTP |
 | 2026-12-15 13:09 | prova del 9 HTTP live | ✅ end-user proof — live HTML `/en/` contains rendered link `Our thanks to open source &rarr;`; `/en/demo/exports/` renders `Page size` + `Select all`; all status 200 | urllib/node fetch probe PASS ×3 | ledger + selective commits |
 | 2026-12-15 13:12 | website selective commit+push | ✅ inventory regeneration landed as `05f8143` on `feature/investors-rewrite-sources` | commit `test(content-inventory): regenerate snapshot`, pushed origin | workspace ledger commit |
+| 2026-12-15 13:55 | user mandate demo-engines start | ✅ “prossimo procedi” — resume plan order item 2: demo-engines remediation per classi | chat user | doc receipts + spec pin first |
+| 2026-12-15 13:56 | fresh census parse (dedupe) | exact baseline 402 = entity-list-table 269 {2322×160,2339×33,2345×31,7006×24,18047×16,...} + shell 68 {18047×39,...} + versions 33 {18047×28} + exports 30 {2322×7,2339×4,2345×7,18047×6,18048×6} + openapi-proof 2 — saved `temp/census-baseline.json` | astro check run piped + parsed in session | behavioral pin spec |
+| 2026-12-15 13:58 | doc receipts spec pattern | playwright `playwright.config.ts` testDir `specs/e2e` testMatch `*.e2e.ts` viewport pinned 1440×900; fixtures pattern `specs/fixtures/*-baseline.json` precedent (persona baselines); content-inventory regeneration-contract precedent mirrored | files read in session | write pin spec |
+| 2026-12-15 14:05 | `specs/e2e/demo-scroll-behavior.e2e.ts` + fixture | ✅ end-user behavioral pin written FIRST — 4 demo pages × 5 scroll fractions × 7 observable signals (phase narrative text, rail px, mock opacity+transform, hint fade, visible annotations, dots); baseline captured from live; assert mode 4/4 GREEN twice consecutively = deterministic | playwright runs in session | remediation passes may start |
+| 2026-12-15 14:05 | RED-first mapping note for type remediation | the governed end-user invariant for behavior-neutral remediation is UNCHANGED visitor behavior — pinned by the new spec; the RED state is the typecheck census measured per pass; the permanent typecheck gate encoding already exists RED-by-design in `toolchain-chain.spec.ts` wiring items | method continuity with ratified plan Part H | pass A exports |
+| 2026-12-15 14:10 | pin spec committed standalone | ✅ `73b12b9` — spec+fixture landed BEFORE any engine edit | pushed origin | engine passes |
+| 2026-12-15 14:15 | UNIT openapi-proof.astro | ✅ CLEAN — honest widening `activate(key: string \| undefined)`, zero runtime delta by construction; astro check 402→400; prova del 9 live `/en/preview/dev-c/` 200 widget present | commit `771d54b` pushed | exports engine |
+| 2026-12-15 14:25 | exports-scroll pass A ts2322 ×7 | ✅ eliminated — String()/quote wraps byte-identical; pin 4/4 GREEN; exports 30→23, total 400→393 | commit `6ecb917` pushed | pass B |
+| 2026-12-15 14:35 | exports-scroll pass B null-family ×12 | ✅ eliminated — per-site verified erased assertions: canvas declared non-null (static markup id), track/screenMock/contentArea inside hoisted update() (guard cannot narrow into function declarations), iconR ternary result (dock+preselected icon verified in astro markup); pin 4/4 GREEN; exports 23→9, total 393→379 | commit `b1df2d3` pushed | pass C |
+| 2026-12-15 14:40 | exports-scroll pass C ts2339 ×4 | ✅ eliminated — querySelector\<HTMLElement\> generics, no assertions; pin 4/4 GREEN; exports 9→5, total 379→375 | commit `82ae883` pushed | pass D |
+| 2026-12-15 14:50 | exports-scroll pass D SVG family ×5 — ENGINE CLEAN | ✅ eliminated — honest casts per-site verified: every connector id IS a genuine `<line>`/`<circle>` in astro markup lines 632-641; aligned to the file's own correct precedent (lines 95-96, 797-798); pin 4/4 GREEN; **exports-scroll.ts 30→0**, total 375→370 | commit `e4d4c77` pushed | visual verification |
+| 2026-12-15 14:52 | prova del 9 VISUAL exports engine | ✅ browser 1440×900: export-dialog phase choreography intact (modal+extracted toolbar+claim+rail+dots), preview-modes annotation positioned above dock exactly in the iconR code path, vertical SVG connector visibly drawn annotation→selected dock icon, zero console errors | playwright MCP screenshots inspected in session | versions engine next |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -395,7 +407,13 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 ### Remaining (in order)
 1. ✅ RESOLVED 2026-12-15: inventory regenerated via official script — captured both
    the heartlink drift AND the latent exports-labels drift; spec GREEN 4/4
-2. demo-engines remediation per class analysis above — then `astro check` GREEN
+2. demo-engines remediation per class analysis above — then `astro check` GREEN.
+   PROGRESS 2026-12-15: openapi-proof CLEAN (0), exports-scroll CLEAN (30→0, 4
+   per-class passes, pin GREEN throughout, visual browser verification passed).
+   Remaining engines: versions-scroll 33 {18047×28,2345×4,2322×1} → shell-scroll 68
+   {18047×39,2322×12,7053×5,2345×5,7005×4,...} → entity-list-table 269 {2322×160,
+   2339×33,2345×31,7006×24,18047×16,...}. Same method: pass per class, check run
+   after each, commit per class, visual verification per engine.
 3. chain wiring in package.json (Part C shape) — chain spec flips GREEN
 4. negative probe (planted type violation blocked)
 5. docs per D5 + AGENTS.md chain section
@@ -407,8 +425,11 @@ codemod-style passes per class + visual verification of the 4 animation pages af
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
 - vitest: exports spec green; content-inventory spec green 4/4 after regeneration;
   chain spec 8/10 RED by design remains the only intentional red pocket
-- astro check: still RED by design — exact residual 402 = 400 demo-engines + 2
-  openapi-proof; chain wiring only after GREEN
+- astro check: still RED by design — exact residual **370** = versions 33 + shell 68
+  + entity-list-table 269 (openapi-proof and exports-scroll now CLEAN); chain wiring
+  only after GREEN
+- demo-scroll behavioral pin: `specs/e2e/demo-scroll-behavior.e2e.ts` 4/4 GREEN —
+  visitor-visible invariant held byte-identical through all 4 exports passes
 
 ## Part F — USER DECISIONS — RESOLVED 2026-12-15
 
