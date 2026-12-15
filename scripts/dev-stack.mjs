@@ -48,6 +48,7 @@ const SERVICES = [
   { name: 'webhook',     dir: resolve(ROOT, 'primebrick-us-v3/webhook'),     port: 3005 },
   { name: 'job-handler', dir: resolve(ROOT, 'primebrick-us-v3/job-handler'), port: 3006 },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
+  { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
   // python dev-watch fixture — opt-in only: `start` without names skips
   // `optional` entries so the python demo never boots uninvited into the
   // user's stack; named start (`start py-dev-demo`) runs it explicitly.

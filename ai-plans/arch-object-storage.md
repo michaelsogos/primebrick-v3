@@ -112,6 +112,27 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-15 | S4.3 COMPLETAMENTO — wrapper corretto dopo audit metodo: TIC fresco → risoluzione design → spec emendata RED-first → GREEN → prova del 9 | ✅ S4.3 CHIUSO | **risoluzione design**: la semantica ticket era già ratificata nel piano stesso (:385 "login + ticket" mai ticket-invece-di-login; :427/:757 unico perimetro anonimo = published-assets) — direttiva utente "approfondisci leggendo il piano" corretta, la domanda non andava nemmeno posta. Conseguenza liberatoria: il muro BE /svc è CORRETTO by design, nessuna chirurgia edge; l'unico bug era il gate anonimo della MIA spec. Spec emendata: download con sessione byte-exact + nuovo gate G11b invariante ratificata (byte-leg anonimo negato 401 anche con ticket valido). **Spec GREEN 1/1 in sessione** (tutti i gate: statici, RBAC, upload byte-exact+org, scan events, single-use, MZ/L2, L1-hash, G10 org, G11 download, G11b anonimo-negato, G12 pending-negato-anche-ad-admin). **Prova del 9 reale**: favicon-512.png reale (10305 byte) upload→download sha256 identico (a956738c956c0c99…), riuso ticket 403, anonimo-con-ticket-valido 401. Nessuna modifica implementativa necessaria in questa sessione — l'implementazione committata era già corretta per il design ratificato | S4.4 prossima — explorer UI o altra slice per decomposition; gap aperti ledgered: dev-stack non gestisce storage, violazioni ext-json foreign bloccano predev BE |
 
+## Gap-fix session 2026-12-15 — TIC doc receipts (dev-stack storage + ext-json debt)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-workspace/scripts/dev-stack.mjs:43-57` | SERVICES array dichiara be/fe/emailsender/ai/webhook/job-handler/crm + py-dev-demo opt-in; storage (3009) ASSENTE — la registrazione è puramente dichiarativa `{name,dir,port}` |
+| `primebrick-workspace/scripts/dev-stack.mjs:270,286,293` | boot default `pnpm run dev` per servizi TS (cmd override solo python) — storage boota esattamente così: zero custom wiring |
+| `primebrick-workspace/scripts/dev-stack.mjs:51-56` | precedente `optional: true` per fixture opt-in — storage NON è opzionale: servizio reale registrato da S4.1, entra nel default set |
+| `git diff scripts/dev-stack.mjs` (empirico TIC) | modifiche foreign segnalate da git status = solo line-ending/stat, ZERO diff contenuto — edit sicuro |
+| `primebrick-v3-sdk/tools/check-standards.ts:6` | regola ext-json: `JSON.stringify`/`JSON.parse` → `extJsonStringify`/`extJsonParse` (BigInt/Date-safe); fetch `res.json()` → `extJsonParse(await res.text())` |
+| gitflow audit BE 2026-12-15 | ✓ clean — develop+main+un solo work branch aperto |
+| enforcement-over-verification doctrine | per debito lint l'enforcement È la spec: check-standards RED=45 violazioni ora → GREEN=0 dopo fix; la prova del 9 è il boot canonico `pnpm dev` che passa predev |
+
+
+### Esito gap-fix 2026-12-15 — entrambi chiusi, spec GREEN in sessione
+
+**Gap 1 — dev-stack storage ✅ chiuso.** Fix dichiarativo: `dev-stack.mjs` SERVICES ora include `{name:'storage', dir:primebrick-us-v3/storage, port:3009}` — boot via contratto standard `pnpm run dev`, non opzionale (servizio reale da S4.1). Spec persistente `scripts/dev-stack-storage.test.mjs` RED→GREEN 1/1 in sessione: dichiara registrazione/porta/contratto standard + prova end-user `dev-stack status` mostra la riga storage:3009. Timeout spec calibrato a 120s (status walks WMI chains — lento by design, non un difetto).
+
+**Gap 2 — ext-json debt BE ✅ chiuso `7e6ec8f`.** 45 violazioni in 3 file test foreign della lane security migrate a extJsonStringify/extJsonParse. Verifiche in sessione: check-standards clean, tsc 0 errori, **pnpm predev exit 0** (il gate che bloccava il boot canonico repo-wide). Semantica wire verificata empiricamente: extJsonStringify byte-IDENTICO a JSON.stringify su dati piani (plain + pretty-print space2) — chiamate casdoor invariate.
+
+**Scoperta semantica non-meccanica ledgered**: extJsonParse decodifica OGNI intero come bigint (anche piccoli) — float restano number. Due asserzioni `typeof === "number"` migrate a `"bigint"` (verità di piattaforma — il valore protettivo anti-stringa è preservato); un caso nested WebAuthn tipizzato col contratto che il test verifica; narrowing `if (!pk) throw` dopo expect (pattern standard). Precedente in-lane: oauth-authorization-security.spec.ts (già migrato dalla security lane, solo typeof-string — immuni). NOTA ONESTA: le suite vitest live (casdoor) non rieseguite in questa sessione — cadence della security lane; la migrazione è typing+codec, i payload di test sono stringhe/piccoli int dove il codec è byte-identico in emissione.
+
 ## S4.3bis — TIC muro /svc anonimo: doc receipts + questione aperta (2026-12-15)
 
 ### Doc receipts (lettura fresca questa sessione, mai memoria)
