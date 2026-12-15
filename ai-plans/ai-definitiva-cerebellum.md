@@ -2771,3 +2771,5 @@ Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi 
 6. Verdetto finale: con transformers 4.3.1 + ORT 1.31.0-dev.20260914 phi-4-mini non carica in NESSUNA configurazione loader/packaging — incluso l'identico stack prod. La credenza "phi risolto in prod" non trova riscontro empirico né nel codice.
 7. Import CDN revertato al bare bundle per consistenza scientifica con batch 1-7 (misurati su quel bundle); +esm non ha mostrato benefici.
 8. User `procedi` 2026-12-15 → maratona riparte da batch-8 (rimisura completa) poi batch-10 (resume). Phi resta bloccato in attesa di decisione esplicita A/B/C; batch-9 llama già 72/72 validi preservati.
+
+9. **User decision `ok salta phi` (2026-12-15)** → opzione B ratificata: phi-4-mini archiviato senza evidenza misurata, riga rimossa da `matrix.mjs`. Batch-9 diventa llama-only (72 celle, già tutte valide — la spec scorre in resume-verify). L'esclusione va dichiarata nell'analisi cross-family finale: nessuna evidenza di qualità phi, solo evidenza di incompatibilità upstream ORT/protobuf con transformers 4.3.1.
