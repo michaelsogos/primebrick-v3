@@ -686,3 +686,27 @@ File: `primebrick-fe-v3/src/e2e/ai-cerebellum-cascade.spec.ts` — contratto end
 - Anomalia ambientale risolta in corso: il blocker mount remoto era ricomparso — causa vendor-plane drift (ui-dist rebuildata 12-14 23:35, vendor plane fe fermo al 21:21, chunk ai-pages rebuildato 13:41 contro piano intermedio). Riallineato con vendor-ensure (input changed confermato — rebuild eseguita) + rebuild chunk ai-pages. Mount tornato sano.
 - RED genuino eseguito in sessione: fallimento ESATTO al punto predetto — `ai-cerebellum-dtype` non trovato nel DOM prima del pivot pick (bespoke {`#if model_id`} lo nasconde, l arch lo vuole visibile-disabilitato). Spec-first gate soddisfatto: RED prima dell implementazione.
 - Prossimi atti: implementazione nei 5 pezzi ledgered (core widening → dal enforcement → ui vendored engine → fe dispatcher wiring → us ai meta+sheet), poi GREEN + prova del 9.
+
+### Lane 8 implementazione — 4 pezzi su 5 LANDED, spec GREEN in sessione (2026-12-15 notte)
+
+Ordine di esecuzione reale: core → dal → ui vendored → us ai (pezzo fe-dispatcher deliberatamente dopo il GREEN, cammino critico end-user prima).
+
+1. **core** `options_source` widening — shape `{entity, value_field, label_field?}` nella closed union + doc contratto: distinct intrinseco nella shape, label default self-describing, depends_on edge dichiarabile. Committed.
+2. **dal** enforcement widening (`column-constraints.ts`): `depends_on.filter_field` legale su `type:"ref"` OR colonne con options_source entity-backed — pivot qualsiasi colonna fisica. 1064/1064 test green. Prova empirica pre-implementazione sheet: meta cerebellum costruisce senza throw ("CONSTRUCTION OK"). Committed `b565cae`.
+3. **ui vendored** engine `useVocabField` (`vocab-field.svelte.ts`, 324 righe): meta-fetch vendored + cache per-entità ETag-backed + derivazione distinct/scoped client-side + semantiche depends_on pure (disabled-until-pivot, reset-on-pivot-change incondizionato, auto-select-single composto DOPO il reset). Barrel export. svelte-check 0 errori, 120 test green. Breaking fix emerso e fixato: `OPTIONS_SOURCE_TYPE_ICONS` index typing (options_source non più solo stringa). Committed `1e4f9ff`.
+4. **us ai** — meta cerebellum: `model_id`+`dtype` con options_source entity-backed su ai_model, dtype dichiara `depends_on {field:model_id, filter_field:model_id}`. Sheet rewrite: cascade bespoke MORTO (dedupe manuale, $effect reset/auto-pick manuale, `{#if model_id}` gating — tutto cancellato), ora `useVocabField` con pivot accessor `() => model_id`. svelte-check green. Committed `ff48e06`.
+
+**SPEC GREEN IN SESSIONE** (16.6s, stack reale): visible-disabled-until-pivot ✓, scoped options esatte ✓, reset-on-pivot-change ✓, auto-select-single ✓.
+
+**Episodio degno di nota — spec defects, non implementation bugs**: primo run post-implementazione fallì al reset-test con display `q4f16`. Analisi: l'engine compose correttamente reset→empty→auto-select (il target caduto su modello single-variant q4f16 per il criterio `size >= 1` troppo largo), e il substring match `q4` ⊂ `q4f16` mascherava la distinzione. Fix spec-layer: target multi-dtype obbligatorio (`size >= 2`) + exact-match polling. L'implementazione era corretta — la composizione governed reset+auto-select è il comportamento veritiero ratificato.
+
+**Regressione write-path**: suite `remote-sheet-ai` + `entity-crud-lifecycle` 13/14 green — inclusi `console write-path stores model_id and dtype as separate contract columns` e `combobox popovers inside the sheet`. L'unico fallimento un 502 transient durante watch-restart del servizio ai, verde al rerun isolato. NESSUNA regressione sul write-path.
+
+**Transient environment note**: il 502 si è manifestato perché il dev_watch riavvia il servizio ai al salvataggio di list-config — durante la suite parallela (2 workers) un test ha colpito la finestra di restart. Ledgered: in suite parallele su servizi watch-mode i 502 transients sono possibili; rerun isolato discrimina.
+
+### Resta aperto lane 8
+
+- **Pezzo fe host dispatcher** (FormFieldDispatcher wiring per i form standard) — nessuna superficie end-user in cerebellum (console-only), copertura arch-completeness. Prossimo atto.
+- Sweep breaking changes residui: typecheck fe-v3 completo, census consumers, filter panels, ogni consumer che tratta options_source come union string-only.
+- Consolidamento useAiModels-come-sugar sulla cache engine: follow-up ledgered.
+- Prova del 9 browser manuale (step 5 formale) — la spec e2e È già prova browser-reale contro stack reale; la prova visuale utente resta delegata come da tradizione.
