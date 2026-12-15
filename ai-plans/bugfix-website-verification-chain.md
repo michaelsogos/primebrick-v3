@@ -278,26 +278,34 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 ## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-16)
 
 ### Stato live esatto
-- website branch `feature/investors-rewrite-sources`, HEAD pushato `624fa14`
-  ("feat(home): polish batch — coherent badges, uniform sticky, card icons, chip-free cites, replaceability story")
-  — il restart precedente citava `4e8afb7`, ma lane product-story/home-polish parallele
-  sono state chiuse e pushate sopra quel commit
+- website branch `feature/investors-rewrite-sources`, HEAD pushato `f4c619e`
+  ("refactor(demo): shell-scroll passes C+D — engine CLEAN (68 -> 0)")
 - working tree website PULITO — niente di non committato
 - workspace branch `feature/nav-virtual-groups-red-specs`; attenzione: altre lane
   possono sporcare il workspace, committare sempre selettivamente solo questo piano
-- typescript ora 6.0.3 (era 7.0.2 trappola): `pnpm run check` GIRA — non crasha più
+- typescript 6.0.3 pinned: `pnpm run check` GIRA — non crasha più
 - vitest.config.ts esiste con testTimeout 30000
-- spec chain `specs/toolchain-chain.spec.ts` esiste: 2/10 verdi (ts pin + timeout),
-  8/10 RED-BY-DESIGN finché il wiring non arriva — NON è una regressione, è il contratto
+- spec chain `specs/toolchain-chain.spec.ts`: 2/10 verdi, 8/10 RED-BY-DESIGN finché
+  il wiring non arriva — NON è una regressione, è il contratto
+- behavioral pin `specs/e2e/demo-scroll-behavior.e2e.ts` + fixture
+  `specs/fixtures/demo-scroll-baseline.json` esistono e sono la guardia invariante
+  di OGNI pass sui motori — mai toccare un motore senza farla girare prima e dopo
+- demo-engines: openapi-proof / exports-scroll / versions-scroll / shell-scroll
+  TUTTI CLEAN (0). UNICO residuo: entity-list-table-scroll.ts 269 errori
+  {2322×160, 2339×33, 2345×31, 7006×24, 18047×16, ...} — è l'ultimo motore,
+  ~157KB, valutare census fresco prima di iniziare
+- metodo acquisito per entity-list-table: vedi "METHOD NOTES" in Part H item 2 —
+  file LF, count-verify scripts, pin subito dopo ogni pass, re-run isolato se il
+  pin fallisce subito dopo un edit (finestra HMR Vite)
 
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 624fa14
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= f4c619e
 2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
    (le extraction specs richiedono il dev server utente su :4321 — se non gira,
    fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
-3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato 414 =
-   demo-engines 400 + exports.astro 12 + openapi-proof 2. Il wiring della chain NON è
-   ancora avvenuto apposta.
+3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato **269** =
+   SOLO entity-list-table-scroll.ts. Il wiring della chain NON è ancora avvenuto
+   apposta.
 
 ### Decisione utente exports — RISOLTA 2026-12-15
 **opzione A ratificata**: copiare in `src/i18n/exports-translations.ts` le chiavi
@@ -411,12 +419,23 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 1. ✅ RESOLVED 2026-12-15: inventory regenerated via official script — captured both
    the heartlink drift AND the latent exports-labels drift; spec GREEN 4/4
 2. demo-engines remediation per class analysis above — then `astro check` GREEN.
-   PROGRESS 2026-12-15: openapi-proof CLEAN (0), exports-scroll CLEAN (30→0, 4
-   per-class passes, pin GREEN throughout, visual browser verification passed).
-   Remaining engines: versions-scroll 33 {18047×28,2345×4,2322×1} → shell-scroll 68
-   {18047×39,2322×12,7053×5,2345×5,7005×4,...} → entity-list-table 269 {2322×160,
+   PROGRESS 2026-12-15/16: openapi-proof CLEAN (0), exports-scroll CLEAN (30→0),
+   versions-scroll CLEAN (33→0), shell-scroll CLEAN (68→0). All per-class passes
+   committed separately, pin GREEN throughout, visual browser verification per
+   engine passed. LAST remaining engine: entity-list-table-scroll 269 {2322×160,
    2339×33,2345×31,7006×24,18047×16,...}. Same method: pass per class, check run
-   after each, commit per class, visual verification per engine.
+   after each, commit per class, visual verification at the end.
+   METHOD NOTES learned on shell+versions: (a) plan-file and engine files use LF —
+   multiline match scripts must use \n not \r\n; count-verify and write only on
+   full match; (b) pin spec can catch Vite mid-HMR reload right after an edit —
+   re-run isolated before concluding regression (observed once: spurious 3-passed
+   then 4/4 GREEN isolated); (c) versions key analysis: `ex-field-diff` element
+   does NOT exist in markup by design (that sub annotates the version panel
+   directly) and the field-diff branch always terminates with return — therefore
+   ALL post-guard exEl uses are truthfully non-null, assertions honest not blind;
+   (d) shell key analysis: positions arrays typed structurally (`Array<{el...}>`,
+   `Record<string, {...}>`), existing undefined guards already handle lookups —
+   typing is honest, zero behavior delta.
 3. chain wiring in package.json (Part C shape) — chain spec flips GREEN
 4. negative probe (planted type violation blocked)
 5. docs per D5 + AGENTS.md chain section
@@ -428,11 +447,12 @@ codemod-style passes per class + visual verification of the 4 animation pages af
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
 - vitest: exports spec green; content-inventory spec green 4/4 after regeneration;
   chain spec 8/10 RED by design remains the only intentional red pocket
-- astro check: still RED by design — exact residual **370** = versions 33 + shell 68
-  + entity-list-table 269 (openapi-proof and exports-scroll now CLEAN); chain wiring
-  only after GREEN
+- astro check: still RED by design — exact residual **269** = entity-list-table
+  ALONE (openapi-proof, exports-scroll, versions-scroll, shell-scroll all CLEAN);
+  chain wiring only after GREEN
 - demo-scroll behavioral pin: `specs/e2e/demo-scroll-behavior.e2e.ts` 4/4 GREEN —
-  visitor-visible invariant held byte-identical through all 4 exports passes
+  visitor-visible invariant held byte-identical through every pass of the three
+  engines closed so far (exports, versions, shell)
 
 ## Part F — USER DECISIONS — RESOLVED 2026-12-15
 
