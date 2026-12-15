@@ -259,6 +259,33 @@ Decisioni binding:
 
 Scope batch esecutivo ordinato: P0+P1 prima; poi V1/V2/V3; poi P3 se il batch resta verde. Ogni modifica resta governata dalla stessa spec RED end-user persistente prima dell'implementazione.
 
+## PG-BOXES BATCH — direttiva utente 2026-12-15
+
+Verbatim: "via la chrome codice per PG !!!! e mettici dei box sensati, UUID 7, VECTOR, e tutte le figate che incontri, lascialo BYO ma come box sibling degli altri".
+
+### doc/code receipts (doc:line)
+| fonte | fatto vincolante |
+|---|---|
+| `primebrick-dal-v3/src/types/uuid.ts:1-30` | UUID branded type con version nibble 7 — uuidv7 generato nativamente dalla piattaforma, mapping automatico a colonna `uuid` |
+| `primebrick-dal-v3/src/types/vector.ts:1-16` | classe `Vector` runtime-identifiable → colonne pgvector `vector(N)`, binding letterale `[v1,v2,…]` |
+| `primebrick-dal-v3/src/types/pg-column-type.ts:1-32` | vocabolario chiuso `PgColumnType`: jsonb, tsvector, citext, inet/cidr, array `T[]`→base[], enforce compile-time |
+| decisione utente | copy feature boxes delegata all'agente ("tutte le figate che incontri") — grounded SOLO su evidenza code receipts |
+| forma vincolante | BYO resta invariato ma diventa box SIBLING nella stessa grid delle feature — niente chrome/terminale codice |
+
+### TASK TABLE batch
+| # | task | stato |
+|---|---|---|
+| PG1 | spec RED: no terminal, 5 feature boxes x6, BYO sibling in grid | ✅ 12/62 RED genuini (2 test x6) |
+| PG2 | implementazione translations x6 + markup astro | ✅ terminal rimosso, grid data-pg-grid 6 card (5 feature + BYO sibling) |
+| PG3 | GREEN + inventory + build + prova del 9 + ledger/commit/push | ✅ evidence sotto |
+
+### PG-BOXES CLOSEOUT 2026-12-15
+- **risultato end-user**: chrome/terminale SQL eliminato dalla sezione PostgreSQL; al suo posto grid 3-col con 5 feature box grounded su code receipts dal (`UUIDv7 keys`, `pgvector inside`, `JSONB documents`, `Full-text search`, `The full type vocabulary` x6 lingue) + BYO PostgreSQL come 6° box sibling nella stessa grid, copy BYO invariata come da direttiva.
+- **copy keys rimosse**: `postgres.codeTitle`/`codeLines` x6 eliminate (dead copy); aggiunta `postgres.features` x6 (5 items).
+- **verification**: spec dedicata 62/62 GREEN; lane mirata+inventory 78/78 GREEN; build exit 0; full suite 457 passed / 8 failed solo toolchain-chain parallela / 8 skipped di 473.
+- **prova del 9 browser live :4321 EN**: `terminalGone=true`, gridChildren=6, `byoInGrid=true`, titoli renderizzati esatti — screenshot ispezionato, artifact sessione rimossi.
+- **nota spec-tech**: probe anti-terminal corretto da `'embedding'` (falso positivo sul testo pgvector) a `'embedding <=>'` — nessuna assertion end-user indebolita, la parola embedding resta legittima nella copy.
+
 ## PRODUCT-STORY BATCH CLOSEOUT 2026-12-15
 
 - **P0 done**: `PostgreSQL` e `Enterprise/Redis` sono sezioni prodotto renderizzate in home dopo S3 e prima di openSource, con anatomia sticky/badge/gradient coerente con la home e ordine spec-pinnato x6.
