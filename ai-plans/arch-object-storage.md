@@ -1382,3 +1382,27 @@ Entity CRUD read su `s3_credentials` restituisce il secret in PLAINTEXT a chiunq
 - storage: `writeMode:"only"` su secret_key_ciphertext + verifier svc.get→svc.query proiezione esplicita
 - CRM hard-cut 2 colonne; be openapi doc-string; FE shield-exclamation-point audit
 - GREEN spec + regression s4-4 + prova del 9 + doc sweep SUPER FEATURE
+
+## Ledger — sessione 5i: writeMode GREEN 1/1 + regressione intatta + FE/verticale chiusi
+
+**Decisione architetturale ratificata dall'utente**: il decrypt nel canale escape NON è ARCH — è verticalizzazione (caso raro, consumer interno, forma variabile; il caso PII non conta perché per quello esiste il grant). Implementato come composizione verticale: `openSecuredFieldForService` in db/dal.ts (file sanzionato allowlist) + verifier con proiezione esplicita svc.find.
+
+### Prova empirica completa (wrapper passi 4-5)
+
+- **spec GREEN 1/1** — tutti e 7 i gate live: census sparito per costruzione, wire cieco anche con grant forzato (list+detail, no plaintext no ciphertext), meta porta write_only derivato, verifier intatto (PutObject AWS SDK reale), fabric PII CRM intatta, echo cieco, freeze once intatto
+- **regressione s4-4**: pass 1/fail 0/todo 1 — identica al baseline sessione 4
+- **check-standards storage clean** — l'enforcement ha beccato la prima composizione (getPool/raw-query fuori allowlist): la forma corretta è emersa DALL'enforcement, plumbing nel file sanzionato
+- **bug spec trovati empiricamente**: query digest encode() su tipo char (mai esercitata — RED si fermava a G1), payload customer senza coppia IanaOf atomica
+
+### Fatto in questo blocco
+
+- storage: entity writeMode:"only" + verifier verticale + openSecuredFieldForService — committed
+- FE: VersionHistoryPanel write_only single-state — ShieldExclamationPoint prima di secured (vince il lifecycle più forte), testid write-only-field-shield
+- be: patch i18n write_only_field 7 lingue applicata (manifest firmato devin-agent)
+- crm: hard-cut verificato live (G7 freeze funziona)
+
+### Aperto
+
+- prova del 9 browser: version-history shield reale in UI
+- doc sweep SUPER FEATURE (dev-guide dal decorators + entities.mdx + pipeline + storage guide + user-guide)
+- gap documentale trovato: raw-query rule falso positivo su `.query(` senza type-param (la forma tipizzata CRM è il workaround canonico — da documentare o raffinare la regola, questione per l'utente)
