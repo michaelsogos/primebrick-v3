@@ -2804,3 +2804,10 @@ Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi 
 - Utente NON archivia granite/qwen25: richiesta rimisura integrale. Retry-chain lanciata (`C:/primebrick-bench/marathon-retry.sh`, log `results/retry-chain.log`): batch-8 → batch-10 sequenziali. Error artifacts non contano come misurati → granite e qwen25 ritentati da zero; nanbeige/llama/functiongemma validi preservati in resume.
 - Ipotesi da verificare a rimisura: se i fallimenti si riproducono identici (deterministici), la credenza "visti andare" si riferisce a contesto diverso (prod SmartRegex usa granite-4.0-micro non-hybrid, NON 4h-micro; qwen3 non qwen25) — la matrice misura varianti diverse. Se invece passano: la causa era residuo-infra nonostante browser-reset.
 - Prossima sessione: leggere `retry-chain.log` + artifact freschi → classificare → analisi cross-family → cleanup chain scripts.
+
+### User decision `a` (2026-12-15 tarda sera) — granite+qwen25 archiviati
+
+- Esito retry-chain (19:10): granite 0/72 identico deterministico, qwen25 4/72 stesso device-loss — la rimisura NON conferma "visti andare" in questo stack. Ipotesi ledgered: prod granite-4.0-micro non-hybrid ≠ 4h-micro ibrido; qwen3 ≠ qwen25.
+- Utente ratifica opzione A: entrambi archiviati come phi. Righe rimosse da matrix.mjs, invarianti spec aggiornati a matrice **17 righe** (batch 8/9/10 single-model). FE pushato.
+- final-chain lanciata (`results/final-chain.log`): batch-8 e batch-10 resume-verify per GREEN formale spec — nanbeige e functiongemma già 72/72 validi, atteso veloce.
+- Prossima sessione: leggere final-chain.log → se entrambi GREEN la matrice è interamente chiusa → **analisi cross-family finale** su 17 modelli (esclusioni phi/granite-h/qwen25 dichiarate) → cleanup `marathon-*.sh` + verifica disk profilo bench.
