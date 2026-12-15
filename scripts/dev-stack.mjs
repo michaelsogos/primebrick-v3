@@ -52,9 +52,23 @@ const SERVICES = [
   // python dev-watch fixture — opt-in only: `start` without names skips
   // `optional` entries so the python demo never boots uninvited into the
   // user's stack; named start (`start py-dev-demo`) runs it explicitly.
-  // python bricks declare their own `cmd` — the watcher is the python
-  // mirror of what bun --hot is for the TS fleet.
-  { name: 'py-dev-demo', dir: resolve(ROOT, 'primebrick-v3-sdk-py/fixtures/dev-demo'), port: 3019, cmd: 'python dev_watch.py src/main.py', optional: true },
+  // W22 dev-container doctrine: python services run CONTAINERIZED on the
+  // dev image — same machine as production by construction, host SAC and
+  // native-dep drift are outside the brick's world. The container joins
+  // primebrick-infra-net like every real deployment; sources arrive as
+  // bind mounts reproducing the workspace layout under /ws so relative-path
+  // self-mounting (parents[N] math) resolves unchanged inside.
+  { name: 'py-dev-demo', dir: resolve(ROOT, 'primebrick-v3-sdk-py'), port: 3019, optional: true,
+    docker: {
+      image: 'primebrick-py-boilerplate:dev',
+      container: 'primebrick-py-dev-demo',
+      network: 'primebrick-infra-net',
+      mounts: [[resolve(ROOT, 'primebrick-v3-sdk-py'), '/ws/primebrick-v3-sdk-py', 'rw']],
+      env: { BIND_HOST: '0.0.0.0', PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '1', FORCE_COLOR: '1' },
+      workdir: '/ws/primebrick-v3-sdk-py',
+      cmd: 'python fixtures/dev-demo/dev_watch.py fixtures/dev-demo/src/main.py --watch fixtures/dev-demo/src:src',
+      publish: [3019, 3019],
+    } },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -193,6 +207,42 @@ function killTree(pid) {
   } catch { return false; }
 }
 
+// ── docker backend (W22 dev-container doctrine) ──────────────────────────
+// A docker-backed service is tracked by BOTH the launcher pid (the headed
+// window teeing `docker run` output into the canonical log, exactly like
+// process services) AND the container name — the truth of "alive" is the
+// container state, because a killed client never stops the container and a
+// dead container leaves the window hanging on Read-Host.
+function dockerReady() {
+  try { execFileSync('docker', ['version', '--format', '{{.Server.Version}}'], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
+function dockerImageExists(image) {
+  try { execFileSync('docker', ['image', 'inspect', image], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
+function dockerContainerRunning(name) {
+  try {
+    return execFileSync('docker', ['inspect', '-f', '{{.State.Running}}', name],
+      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }).trim() === 'true';
+  } catch { return false; }
+}
+function dockerRmForce(name) {
+  try { execFileSync('docker', ['rm', '-f', name], { stdio: 'pipe', timeout: 15000, windowsHide: true }); return true; } catch { return false; }
+}
+/** The `docker run` command line for a docker-backed service entry. */
+function dockerRunCommand(svc) {
+  const d = svc.docker;
+  const toPosix = (p) => p.replace(/\\/g, '/');
+  const parts = ['docker', 'run', '--rm', '--name', d.container];
+  if (d.network) parts.push('--network', d.network);
+  if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
+  for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
+  for (const [k, v] of Object.entries(d.env ?? {})) parts.push('-e', `${k}=${v}`);
+  if (d.workdir) parts.push('-w', d.workdir);
+  parts.push(d.image);
+  if (d.cmd) parts.push(d.cmd);
+  return parts.join(' ');
+}
+
 /** Serialized section — stale locks (dead holder) are stolen. */
 async function withLock(fn) {
   mkdirSync(STATE_DIR, { recursive: true });
@@ -220,7 +270,21 @@ async function withLock(fn) {
 /** One tracked service start — assumes lock held. Returns a status line. */
 async function startOne(svc, procs) {
   const st = readState(svc.name);
-  if (st && pidAlive(st.pid, procs)) {
+  if (svc.docker) {
+    // docker backend: the container is the truth of "alive", never the
+    // launcher window. Prechecks fail honestly before any window opens.
+    if (!dockerReady()) {
+      return `${pad(svc.name, 12)} FAILED — docker CLI/daemon unreachable (is Docker Desktop running?)`;
+    }
+    if (!dockerImageExists(svc.docker.image)) {
+      return `${pad(svc.name, 12)} FAILED — image '${svc.docker.image}' missing — build it first (dev-container doctrine: one Dockerfile, dev target)`;
+    }
+    if (dockerContainerRunning(svc.docker.container)) {
+      return `${pad(svc.name, 12)} already running (container ${svc.docker.container}, :${svc.port})`;
+    }
+    dockerRmForce(svc.docker.container); // stopped leftover — never trust --rm alone
+    if (st && pidAlive(st.pid, procs)) killTree(st.pid); // zombie window of a dead container
+  } else if (st && pidAlive(st.pid, procs)) {
     return `${pad(svc.name, 12)} already running (pid ${st.pid}, :${svc.port})`;
   }
   if (st) clearState(svc.name); // stale record — dead pid
@@ -263,12 +327,16 @@ async function startOne(svc, procs) {
   //   codepage is 850/1252 → UTF-8 output mojibakes (ÔÇö for —).
   // - FORCE_COLOR keeps ANSI on through the pipe.
   // - UTF-8 BOM above: PS 5.1 reads BOM-less .ps1 as ANSI.
+  // docker backend: the exact same headed-window + tee recipe carries the
+  // attached `docker run` output — node spawns docker.exe directly so no
+  // MSYS path translation ever enters the picture (unlike Git bash -v usage).
+  const runCmd = svc.docker ? dockerRunCommand(svc) : (svc.cmd ?? 'pnpm run dev');
   writeFileSync(launcher,
     `﻿$host.ui.RawUI.WindowTitle='${svc.name.toUpperCase()} — primebrick'\r\n` +
     `Set-Location '${svc.dir}'\r\n` +
     `$env:FORCE_COLOR='1'\r\n` +
     `[Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n` +
-    `cmd /c "chcp 65001 >nul & ${svc.cmd ?? 'pnpm run dev'} 2>&1 | tee.exe ${log}"\r\n` +
+    `cmd /c "chcp 65001 >nul & ${runCmd} 2>&1 | tee.exe ${log}"\r\n` +
     `Write-Host ''; Read-Host 'service exited — premi invio per chiudere'\r\n`);
   let child;
   if (isWin) {
@@ -284,14 +352,15 @@ async function startOne(svc, procs) {
     }
     if (!child) return `${pad(svc.name, 12)} FAILED — powershell -File never appeared (launcher ${launcher})`;
   } else {
-    child = spawn('sh', ['-c', `cd "${svc.dir}" && ${svc.cmd ?? 'pnpm run dev'} > "${log}" 2>&1`],
+    child = spawn('sh', ['-c', `cd "${svc.dir}" && ${runCmd} > "${log}" 2>&1`],
       { detached: true, stdio: 'ignore' });
     child.unref();
   }
 
   writeState(svc.name, {
     pid: child.pid, port: svc.port, dir: svc.dir,
-    cmd: svc.cmd ?? 'pnpm run dev', started_at: new Date().toISOString(), log,
+    cmd: runCmd, started_at: new Date().toISOString(), log,
+    ...(svc.docker ? { backend: 'docker', container: svc.docker.container } : {}),
   });
 
   // Wait for the port (up to 30s), but never treat the port as the primary
@@ -325,6 +394,18 @@ async function startOne(svc, procs) {
 
 async function stopOne(svc) {
   const st = readState(svc.name);
+  if (svc.docker) {
+    // docker backend: killing the launcher tree alone never stops the
+    // container — the rm -f is the real stop, the tree-kill only closes
+    // the headed window. Works even with no state file (leftover container).
+    const removed = dockerRmForce(svc.docker.container);
+    const hadPid = st && pidAlive(st.pid);
+    if (hadPid) killTree(st.pid);
+    clearState(svc.name);
+    for (let i = 0; i < 20 && await portOpen(svc.port); i++) await sleep(300);
+    if (!removed && !hadPid) return `${pad(svc.name, 12)} nothing to stop — no container, no launcher`;
+    return `${pad(svc.name, 12)} stopped (container ${svc.docker.container} ${removed ? 'removed' : 'was absent'}${hadPid ? ' + launcher tree killed' : ''})`;
+  }
   if (!st) return `${pad(svc.name, 12)} no state — not managed (nothing to stop)`;
   if (!pidAlive(st.pid)) { clearState(svc.name); return `${pad(svc.name, 12)} pid ${st.pid} already dead — state cleared`; }
   killTree(st.pid);
@@ -370,9 +451,11 @@ async function cmdStatus() {
     const alive = st && pidAlive(st.pid, procs);
     const owner = portOwner(s.port);
     const ownerP = owner ? procs.find((p) => p.pid === owner) : null;
-    const tag = st && alive ? `TRACKED pid ${st.pid}` : st ? 'STALE state' : owner ? `UNTRACKED pid ${owner}` : 'down';
+    const tag = s.docker
+      ? dockerContainerRunning(s.docker.container) ? `TRACKED ctr ${s.docker.container}` : st || owner ? `UNTRACKED${owner ? ` pid ${owner}` : ' container'}` : 'down'
+      : st && alive ? `TRACKED pid ${st.pid}` : st ? 'STALE state' : owner ? `UNTRACKED pid ${owner}` : 'down';
     const who = ownerP ? ` (${ownerP.name}: ${ownerP.cmd.slice(0, 60)})` : '';
-    console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 22)}${who}`);
+    console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 34)}${who}`);
   }
 }
 

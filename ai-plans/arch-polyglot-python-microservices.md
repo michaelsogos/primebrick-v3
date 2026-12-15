@@ -3314,3 +3314,35 @@ Debito aperto lasciato indietro consapevolmente — ogni voce ha owner decisiona
 
 **Non-scope ledgered**: clone-at-start con feature branch dedicato (visione utente) è W23+ — W22 porta solo il backend lifecycle, non il self-provisioning.
 
+## 13.57 — W22 GREEN: esiti misurati end-user (2026-12-15)
+
+Esecuzione spec §13.56 completata in sessione. Evidenze verbatim.
+
+### Parte A — dev-stack container backend ✅ tutti i punti RED
+
+1. `node dev-stack.mjs start py-dev-demo` → `started pid 22544 — :3019 UP` — container `primebrick-py-dev-demo` su primebrick-infra-net, state file con backend+container, log canonico tee'd con ANSI colors: `dev-watch: starting /usr/local/bin/python -u fixtures/dev-demo/src/main.py — watching ['fixtures/dev-demo/src', 'src']` + `Listening on http://0.0.0.0:3019`.
+2. Idempotenza exact: secondo start → `already running (container primebrick-py-dev-demo, :3019)` — mai duplicati. `stop` → `stopped (container primebrick-py-dev-demo removed + launcher tree killed)`; porta chiusa (curl rifiuta), `docker ps` vuoto, state cleared.
+3. **PROVA DEL 9 hot-reload E2E**: `curl http://localhost:3019/ping` da host → `{"pong":"v1"}`; edit host RESPONSE_VERSION v1→v2 → **t+2s: `{"pong":"v2"}`** — il risultato come lo vede l'utente, HTTP reale da host reale, attraverso il bind mount Windows. **D4 chiuso per costruzione** (probe da host su porta pubblicata — la deviazione W21 sanata).
+4. Nessuna regressione: `status` gira sullo stack vivo utente senza interferenze; `reap --dry` non classifica alcun processo docker come zombie (gli sh.exe zombie presenti sono pre-esistenti non correlati — rumore noto della macchina).
+5. Adapter need trovato in TIC e risolto dottrinale: il fixture binda `127.0.0.1` — in container irraggiungibile per costruzione. Soluzione: `BIND_HOST` env-driven (default loopback host-side, `0.0.0.0` settato dal container a livello docker — mai fork di file di progetto).
+
+### Parte B — harness interpreter target docker ✅ tutti i punti RED
+
+6. `PRIMEBRICK_PYTHON_TARGET=docker` implementato in `harness/run.ts`: `docker run --rm -i --network host` + layout `/ws/<repo>` riprodotto con mount ro (fabric-spec/sdk/dal/core) + overlay rw layered su `tools/fixtures` (write-semantics exact dei runtime artifacts gitignored). **Testee zero modifiche** — parents[4] math risolve invariato per costruzione.
+7. **ext-json 45/45 PASS in container** — control zero-dep; confronto col report host: **0 case field diffs**, unica diff il `started_at` volatile. Byte-exact dove conta.
+8. **boot-orchestration 5/5 PASS in container** — la superficie che il blocco SAC aveva impedito su host la stessa mattina: dal init, migrazioni, config, auth, NATS lifecycle fixture :4229, health probes — tutto eseguito nel container, 0 case field diffs vs report host.
+9. Default invariato: senza la var tutto resta host python (nessuna regressione — `bun test` 399/399 pass, 0 fail su 51 file).
+10. DATABASE_URL plumbed arriva al container via `-e` curata — regola ledgered: solo chiavi service-coordinate (suffissi `_URL`/`_HOST`/`_PORT`) attraversano il confine; wholesale forwarding rifiutato per due motivi (command-length limits + mai scrivere segreti host su disk via --env-file).
+
+### Decisioni di design emerse in esecuzione (ledgered)
+
+- **`--network host` invece di loopback-rewrite**: i testee hanno default loopback hardcoded (NATS fixture :4229); host networking rende loopback = host dentro il container, byte-identico senza toccare nulla. Verificato empiricamente su Docker Desktop 29.8 (feat >=4.29ish); su Linux docker è nativo. **Constraint ledgered del docker target** — la rewrite machinery scritta e poi rimossa in-sessione, la semplicità ha vinto sull'evidenza.
+- dev-stack zombie-safety docker: la chain-walk del reap copre docker.exe perché discendente del launcher tracciato; container senza launcher restano visibili a `status` (UNTRACKED) e rimovibili con `stop` anche senza state file.
+- nats-lifecycle-spec fixture era già running sulla macchina (43h, published 0.0.0.0:4229) — prerequisito documentato in service-lifecycle-fixture.ts:25 confermato.
+
+### Debito aggiornato
+
+- **D4 CHIUSO** (prova del 9 da host su porta pubblicata — parte A punto 3).
+- Nuovo D11: `--network host` richiede Docker Desktop recente — documentare nella dev-container doc (con D5).
+- Nuovo D12: harness docker forwarding copre solo `_URL/_HOST/_PORT` — se un testee futuro necessita coordinate fuori regola (es. vault token), la regola cresce deliberately + mechanism --env-file curato.
+
