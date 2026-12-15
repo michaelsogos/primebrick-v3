@@ -62,12 +62,34 @@ Every turn, in this order, NO EXCEPTIONS:
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| <fill at activation> | | |
+| `primebrick-v3-website/AGENTS.md:3-10` | docs are the contract; code is only the proof | P0 parte da doc/piano, poi verifica empirica di markup/copy |
+| `primebrick-v3-website/AGENTS.md:19-30` | ogni turno con modifiche finisce commit+push; piano aggiornato prima del commit | chiusura solo con ledger+commit+push allineati |
+| `primebrick-v3-website/AGENTS.md:121-124` | dev server Astro porta 4321, mai seconda istanza | riuso del server utente già live; niente kill/restart |
+| `.devin/rules/workflow.md:10-29` | documentation deep-dive obbligatoria prima di TIC/TOC | receipts documentali ricaricati in questa sessione prima di qualunque implementazione |
+| `.devin/rules/workflow.md:38-51` | le verifiche comportamentali sono spec persistenti fin dal primo write | P0 avrà spec end-user persistente in `specs/`, mai probe usa-e-getta |
+| `.devin/rules/workflow.md:53-67` | plan-first: il piano è ledger of record; deviation = STOP | scope corrente = righe P0/P1/P2/P3 del restart brief; domande aperte all'utente |
+| `.devin/rules/dev-server.md:17-26` | controllare PID su 4321 e riusare il dev server esistente via HMR | PID 131404 verificato come `astro dev` di questo repo; lo riuso |
+| `docs/ai/commit-verification.md:12-22` | typecheck/test non bastano: serve runtime verification del path modificato | prova del 9 solo HTTP/browser live su `:4321` |
+| `docs/ai/commit-verification.md:23-27` | piano aggiornato prima di ogni commit | ledger del piano prima del commit website |
+| `docs/gitflow.md:5-10` | ogni commit deve essere pushato immediatamente | commit website seguito subito da push sul branch corrente |
+| `docs/gitflow.md:156-162` | trailer modello obbligatorio nei commit agent | commit finale con trailer Devin/SWE-2.1 Max |
+| `.devin/rules/astro-conventions.md:9-14` | Astro per contenuto statico, Svelte solo per interattività | le sezioni enterprise/postgres sono markup Astro statico |
+| `.devin/rules/astro-conventions.md:26-34` | Tailwind CSS 4, niente CSS-in-JS | markup con classi Tailwind esistenti, niente nuovi runtime |
+| `.devin/rules/gradient-text-antialiasing.md:15-20` | mai `bg-clip-text`/`text-transparent` sotto hero size | vincolo vincolante da verificare prima del markup: niente gradient-text vietato nei titoli di sezione |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-16 | TIC census ~287 piani | ✅ completata | sonde grep + letture mirate + conteggi empirici su translations.ts — tabella census sotto | utente decide maturity gates C/D, poi PROCEED |
+| 2026-12-15 | `pnpm exec vitest run specs/home-infrastructure-story.spec.ts` | ✅ RED genuino prima dell'implementazione | 56/56 failed: sezioni P0 assenti, BYO assenti/sepolti, V1/V2/V3 aperti, bricks title ancora attuale | implementare P0/P1/P2/P3 secondo decisioni utente |
+| 2026-12-15 | implementazione P0/P1/P2/P3 + dedupe `moreDbs` | ✅ completata | sezioni PostgreSQL/Enterprise dopo S3; BYO rows salienti; multicloud badge; collaboration 6 card; icone Lucide verbatim; bricks title B x6 | GREEN/prova del 9 |
+| 2026-12-15 | `pnpm exec vitest run specs/home-infrastructure-story.spec.ts` | ✅ GREEN | 56/56 passed — x6 locale, ordine S3→PostgreSQL→Enterprise→openSource, SQL vector proof, BYO labels/text, V1/V2/V3, bricks B | baseline mirata |
+| 2026-12-15 | `home-infrastructure-story` + `home-production` + `home-polish-batch` + `i18n-parity` | ✅ GREEN | 130/130 passed dopo dedupe copy PostgreSQL | inventory regeneration |
+| 2026-12-15 | `node scripts/extract-content-inventory.mjs` + `specs/content-inventory.spec.ts` | ✅ GREEN | inventory live regenerated: `/en/` 364 fragments; spec 4/4 passed | full suite/build |
+| 2026-12-15 | `pnpm run build` | ✅ GREEN | `BUILD_EXIT:0` dopo la modifica finale | full suite |
+| 2026-12-15 | `pnpm test` | ⚠️ lane-parallela sola residua | 451 passed / 8 failed / 8 skipped di 467; gli 8 fail sono esclusivamente `specs/toolchain-chain.spec.ts` (lane parallela RED-first, mai toccata); nessun fail website/product-story | prova del 9 live |
+| 2026-12-15 | `pnpm run check` | ⚠️ debito preesistente, non regressione | astro check resta rosso per debito demo (`versions-scroll` ecc.): 370 errors su 123 file contro baseline 402 su 121; zero errori nei file toccati (`index.astro`, `translations.ts`, spec) | ledgered, non scope product-story |
+| 2026-12-15 | prova del 9 browser live `:4321` | ✅ GREEN | EN e FR renderizzati in browser reale: sezioni presenti, ordine corretto, SQL visibile, BYO x-section, 4 card enterprise, collaboration 6 card; screenshot ispezionati; artifact Playwright creati dalla sessione rimossi | ledger+commit+push |
 
 ---
 
@@ -221,3 +243,29 @@ HEARTLINK DONE — website commit; label x6: en Our thanks to open source / it I
 | V4 | replaceability invisibile | E RENDERED (Key Vault/Entra/Valkey yes in html) ma sepolta nei paragraph text — salienza visiva zero | DOMANDA UTENTE: vuole elemento visivo distinto (es. riga BYO piccola sotto intro o mini-card)? non indovinare |
 
 ### stato wrapper: TIC fatta, spec RED NON ancora scritta — ripartire da spec RED (step 2) su V1-V3, V4 dopo decisione utente
+
+## RESUME DECISIONS — utente 2026-12-15 (raccolte via ask_user_question)
+
+TIC empirica di riattivazione:
+- `/it/` live `:4321` status 200; `enterpriseRendered=false`, `postgresRendered=false`, `multicloudReplaceability=true`
+- baseline mirata prima del batch: `home-production` + `home-polish-batch` + `i18n-parity` = 74/74 passed
+- copy x6 confermata: `postgres` = badge/title/text/codeTitle/codeLines/moreDbs; `enterprise` = badge/title/text/4 cards
+
+Decisioni binding:
+1. **P0 placement = B — dopo S3 esistente**: `GDPR → FLE → KMS → S3 → PostgreSQL → Enterprise/Redis → openSource`.
+2. **Title style = Gradient home**: per questo batch le nuove sezioni seguono l'anatomia home corrente e la spec persistente esistente; il conflitto con `.devin/rules/gradient-text-antialiasing.md` resta ledgered come debito documentale/decisione separata, non risolto silently.
+3. **P3 bricks title = B**: “Le fondamenta sono già costruite.” (copy da localizzare x6, non solo IT).
+4. **P1 forma delegata all'agente**: replaceability come riga/mini-card “Bring your own” visivamente saliente dentro PostgreSQL ed Enterprise/Redis, riposizionando la copy Redis/PG oggi sepolta in `multicloud.text`.
+
+Scope batch esecutivo ordinato: P0+P1 prima; poi V1/V2/V3; poi P3 se il batch resta verde. Ogni modifica resta governata dalla stessa spec RED end-user persistente prima dell'implementazione.
+
+## PRODUCT-STORY BATCH CLOSEOUT 2026-12-15
+
+- **P0 done**: `PostgreSQL` e `Enterprise/Redis` sono sezioni prodotto renderizzate in home dopo S3 e prima di openSource, con anatomia sticky/badge/gradient coerente con la home e ordine spec-pinnato x6.
+- **P1 done**: replaceability spostata fuori dal paragrafo multicloud e resa saliente come mini-card BYO dentro le due sezioni: `Bring your own PostgreSQL/cache` x6, con copy Redis/Valkey/ElastiCache e PostgreSQL/Azure/RDS/Cloud SQL preservata. Multicloud conserva solo il framing generale “ogni pezzo è sostituibile” e riceve badge chip cyan x6.
+- **P2 done**: collaboration ha 6 card descrittive (le due pill bottom sono state convertite e rimosse); fingerprint usa il set Lucide completo a 9 path; triangle alert usa il path Lucide verbatim.
+- **P3 done**: bricks title opzione B x6.
+- **polish in-sessione**: rimossa la duplicazione visiva `moreDbs` nel paragrafo PostgreSQL — la frase resta una sola volta come riga evidenziata sotto il testo.
+- **verification**: spec dedicata 56/56 GREEN; lane mirata 130/130 GREEN; inventory rigenerata e 4/4 GREEN; build exit 0; full suite 451 passed / 8 failed solo toolchain-chain parallela / 8 skipped; prova del 9 browser live EN+FR superata.
+- **nota spec-tech**: la spec è stata corretta solo per normalizzare entity HTML (`' → &#39;`) nelle posizioni delle stringhe renderizzate; nessuna assertion end-user indebolita.
+- **debito ledgered non risolto**: `pnpm run check` resta rosso per debito preesistente nei demo scripts; conflitto documentale gradient home vs rule antialiasing ancora da decidere in lane separata.
