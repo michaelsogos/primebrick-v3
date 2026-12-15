@@ -148,6 +148,7 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   assert.match(credBlock, /deleted_at_reason/, 'missing deleted_at_reason column — ReasonOf("deleted_at") binding (P5 round 4)');
   assert.match(credBlock, /'suspended'/, 'lifecycle vocabulary must include suspended');
   assert.match(credBlock, /'revoked'/, 'lifecycle vocabulary must include revoked');
+  assert.match(credBlock, /permissions\s+jsonb/, 'missing permissions jsonb column — the M2M family precedent api_keys carries permissions[] jsonb on the credential row itself (plan :656, ratified P5 round 3: same machine-identity family); credential permissions must be attached to the row, never implicit');
   const mpTableSql = schemaSql.slice(schemaSql.indexOf('CREATE TABLE IF NOT EXISTS storage.multipart_uploads'));
   const mpBlock = mpTableSql.slice(0, mpTableSql.indexOf(';'));
   assert.ok(!mpBlock.includes('owner_user_uuid'), 'multipart_uploads owner_user_uuid dropped — created_by polymorphic actor covers user and credential uploads (P5 round 3)');

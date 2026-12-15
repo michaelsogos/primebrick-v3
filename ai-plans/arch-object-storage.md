@@ -20,6 +20,14 @@ Every turn, in this order, NO EXCEPTIONS:
 
 # 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-15 fine sessione)
 
+## SESSIONE 2026-12-15 pomeriggio — S4.4 passo (a) FLE credential issuance: PARZIALE onesto
+
+**Stato**: spec RED-first ancora RED — implementazione issuance avanzata ma NON verde. Committato come stato intermedio onesto.
+
+**Fatto** (verificato): 1) contraddizione artefatto permissions risolta DA PIANO `:656` — precedente api_keys ratificato `permissions[] jsonb` sulla riga; artefatto emendato via gate canonico (spec contratto RED-first → schema +colonna → GREEN 1/1). 2) issuance scritta: entity +@FieldSecured/permissions, services/credentials.ts (issue+suspend, vocabolari chiusi, creation-grant-rule, shown-once), credentials-route.ts registrate, dal.ts custody CRM-precedent, index.ts syncStorageMesh boot. tsc 0 err, check-standards clean. 3) migration patches firmati (dev-micha-3): +permissions jsonb, +anonymized_at (dottrina FLE: ogni entity @FieldSecured eredita colonna system write-once auto-derived — entity-decorators.js:1044-1066). 4) enforcement discovery: standards-exempt inline NON sopprime raw-query — exemptions governance SOLO in `.devin/check-standards.json` allowPaths; esteso storage per db/dal.ts. **CROSS-LANE: CRM ha la STESSA violazione raw-query irrisolta in dal.ts:68 — lane FLE enforcement-dirty, check-standards crm fallisce.**
+
+**ANOMALIA APERTA — handoff esatto**: mesh sync boot OK (`adopted` gen 1, anchor_sealed true — custody LIVE) ma write plaintext su secret_key_ciphertext via svcFor().add() produce **null ciphertext** → not-null violation 500 su G1. Ipotesi: (a) sealing write-path richiede this.svc proprietario non svcFor; (b) sealing non wired in add(); (c) field contract attende plaintext altrove. **Leggere entity-service.ts write-path sealing (mirror del read-path 976-1012) PRIMA di tutto.** Riproduzione: `node --test scripts/object-storage-s4-4.test.mjs` → G1 500 null-constraint.
+
 ## Stato slice — evidenze e commit (mai fidarsi della memoria, questi sono i fatti)
 
 | slice | stato | evidenza | commit chiave |
@@ -202,6 +210,19 @@ La lane FLE parallela ha committato SULLA STESSA BRANCH il pattern canonico di a
 5. **Permission model**: credenziale porta `storage.*` permissions — enforcement nel verifier S3 per-operazione (PutObject→storage.upload, GetObject→storage.download, DeleteObject→storage.delete permission — censire il mapping esatto nel contratto actions, alcune permission entity-style vanno mappate); creation_grant_rule: creator grants solo permessi che possiede (admin exempt).
 6. **Ordine implementazione prescritto**: (a) vault transit dev-setup + FLE wiring nel servizio storage; (b) action `issue_s3_credential` + `suspend_s3_credential` (G1-G3+G15 della spec); (c) SigV4 verifier service (inverse-signing, secret via FLE open, canonical reconstruction col prefisso); (d) XML protocol surface — route wildcard `:key*` dentro factory pattern, raw responses via ctx.res (precedente download ticket), XML hand-rolled emission (shape flat semplici) + fast-xml-parser solo per parsing CompleteMultipartUpload/DeleteObjects request bodies — dependency da aggiungere pinned 7+gg; (e) single-object ops glue su bytepath esistente; (f) multipart orchestration (la parte grande — entity multipart_uploads gia' pronta).
 7. **Region**: AWS SDK client usa us-east-1 — il verifier accetta quella region (stessa del client outbound bytepath).
+
+## S4.4 step (a)+(b) — TIC receipts implementazione credentials (2026-12-15)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-us-v3/crm/src/db/dal.ts` initDal | precedent esatto: `meshStore = new RedisMeshRootStore()` + `fieldKeyCustody: new MeshDekCustody(meshStore)` nel getDal config — costruito I/O-free, fail-closed finché sync non riesce |
+| `primebrick-us-v3/crm/src/db/dal.ts` syncCrmMesh | `syncMeshFromInfra(meshStore, {redisGet, anchorExists})` in try/catch con warn mai silenzioso; chiamato in onReady dopo boot factory |
+| redis `kms:mesh:root` (probe empirico 2026-12-15) | generation 1 + root material presente — **mesh SEALED in dev, precondizione chiusa**; kms.root_anchor 1 riga |
+| `primebrick-dal-v3/src/meta/entity-decorators.ts:1047` | `@FieldSecured({tier})` — per secret_key_ciphertext tier "encrypted" (no hot index: lookup per access_key_id) |
+| `primebrick-dal-v3/src/entity/entity-service.ts:976-1012` | read-path decryption trasparente — il verifier legge plaintext via DomainService gratis |
+| contract credential_governance lifecycle_enforcement | dal enforcement copre delete/restore; status-transition = service-layer guarded ops (opzione ratificata nel contratto stesso) — suspend action valida reason contro vocabolario chiuso e scrive status+status_reason atomicamente |
+| suspension_reasons vocabolario | precaution / abuse_suspected / owner_request — closed set dal contratto |
+| spec G1 shape | response 201 `{access_key_id, secret_key}` — secret mostrato una sola volta |
 
 ## Org-resolution runtime-debt closure — TIC doc receipts (2026-12-15, cross-lane AI mount regression)
 

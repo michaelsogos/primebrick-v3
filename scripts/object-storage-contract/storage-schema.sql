@@ -239,6 +239,7 @@ CREATE TABLE IF NOT EXISTS storage.s3_credentials (
   namespace_uuid uuid REFERENCES storage.namespaces(uuid),
   access_key_id varchar(80) NOT NULL,
   secret_key_ciphertext text NOT NULL,
+  permissions jsonb NOT NULL DEFAULT '[]'::jsonb,
   status varchar(32) NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended','revoked')),
   expires_at timestamptz,
   last_used_at timestamptz,
