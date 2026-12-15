@@ -1269,6 +1269,26 @@ Regola persistenza audit delta per censored: (a) censored+secured → il write-p
 - audit: funnel esclude valori at-rest (derivato sopra), display fact-of-change + shield-alert single-state
 - FE: render rule parallela — col.write_only → shield-alert sempre, prima di ogni type branch, testid/tooltip distinti
 
+
+## TIC round 5 AVANZATA (sessione 5g) — writeOptions unification + icona corretta
+
+### Icona — CORREZIONE: utente aveva ragione
+shield-alert.js in @lucide/svelte v1.70.0 è solo un ALIAS: `export { default } from "./shield-exclamation-point.svelte"` — il nome canonico installato è **shield-exclamation-point**, esattamente come detto dall'utente. Verificato binary-level nel pacchetto installato. Errore agente (avevo presentato l'alias come canonico) — ledgered.
+
+### TIC avanzata writeOptions: full|once|only — evidence chain completa (certezza empirica non-distruzione ARCH)
+1. **forma fungibile verificata**: l'enforcement write-path legge i FATTI di registrazione mai la forma dichiarativa — repository.ts:3480-3499 freeze check legge meta.columns[].writeOnce contro oldRecord; boot positive-form enforcement (entity-decorators.ts:1726-1746: write-once su key/audit/partition/etc = boot error) idem. Decorator vs column-option è solo come il fatto entra in ColumnRegistration — zero impatto enforcement
+2. **footprint migrazione minuscolo verificato**: ESATTAMENTE 2 colonne produzione (crm customer_entity.ts:88/94 — la coppia IanaOf, freeze atomico di coppia preserved perché fact-based), 1 commento dto.ts:34, 1 doc-string openapi.ts:850. Niente DDL impact (lifecycle app-level, mai in patch)
+3. **wire contract preservabile**: meta write_once boolean consumato da FE (EntityFormField.svelte:145 frozen-in-edit, EntityFormSurface.svelte:279) — la derivazione può emettere write_once dall'enum once INVARIATO: zero breakage FE; write_only è nuovo meta prop comunque additivo
+4. **precedente enum-options in piattaforma**: @FieldSecured({ tier: "encrypted"|"encrypted+hot" }) — i fatti colonna tiered sono GIÀ enum-options, non booleani moltiplicati. writeOptions segue la forma canonica esistente
+5. **illegal-state-unrepresentable**: due booleani indipendenti (writeOnce+writeOnly) renderebbero rappresentabile la combinazione contraddittoria/indefinita — l'enum la rende IRRAPPRESENTABILE per costruzione = enforcement doctrine incarnata
+6. **estensione additiva precedente**: MetaColumnFormat doc — "New formats are additive literals (never breaking)": se mai emergesse il caso write-once+never-read (angolo mancante della griglia 2x2), il quarto valore enum è additivo non-breaking
+
+### Verdetto: NESSUNA distruzione ARCH — unificazione coerente e migration-safe
+L'unico caveat onesto: la griglia 2x2 (write-frequency × read-permission) perde l'angolo (once+never-read) — nessun use case reale identificato oggi, extension path additivo aperto. Deprecation strategy da decidere: hard-cut (2 usi, trivial, zero dual-approach residuo) vs alias deprecato. Naming: writeOptions plurale suggerisce bag-of-options ma è discriminatore singolo — nota onesta, utente decide.
+
+### Mandato documentazione binding (utente 5g)
+SUPER FEATURE — documentazione perfetta ed esaustiva OVUNQUE serva: dal decorators dev-guide, entities.mdx, entity-crud pipeline, storage dev-guide, user-guide admin credentials, dottrina FLE cross-ref. Parte del wrapper implementativo, non afterthought.
+
 ## Doc receipts — sessione 5b (TIC fonti esterne: industria + standard sul retrieval dei secret)
 
 INDUSTRIA (fonti primarie):
