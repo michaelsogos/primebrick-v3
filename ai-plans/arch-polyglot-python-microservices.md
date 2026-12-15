@@ -3346,3 +3346,42 @@ Esecuzione spec §13.56 completata in sessione. Evidenze verbatim.
 - Nuovo D11: `--network host` richiede Docker Desktop recente — documentare nella dev-container doc (con D5).
 - Nuovo D12: harness docker forwarding copre solo `_URL/_HOST/_PORT` — se un testee futuro necessita coordinate fuori regola (es. vault token), la regola cresce deliberately + mechanism --env-file curato.
 
+## 13.58 — P1 pilota: receipts addendum post-W20d/W21/W22 + root cause D3 (2026-12-15)
+
+RED P1 ratificata in §13.36 resta la spec vincolante — immutata nella sostanza end-user. Questo addendum registra i delta di mondo intervenuti (boilerplate esiste, dev-container doctrine, dev-stack docker backend) e la root cause del finding D3, PRIMA dell'implementazione.
+
+### Delta di mondo (doc:line receipts)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `primebrick-py-boilerplate` repo (commit `0ee13c6`) | il boilerplate python ESISTE — il pilota è il **primo consumatore reale della clone procedure**, mai uno scaffold da zero. Clone-sim W21 §13.54 ha già provato la meccanica (rename/guard/re-sign/boot) |
+| `boilerplate/Dockerfile:78` | dev stage CMD `python dev_watch.py -m boilerplate --watch src` — PYTHONPATH `/app/src:/libs/*/src` (linea 49): il clone mounta il repo intero su `/app` (src+db-meta insieme), libs via mount `/libs` |
+| `dev-stack.mjs` docker backend (§13.57) | il pilota boota **in container** come entry dev-stack governed — la forma dev dei brick python per dottrina ratificata, mai processo host |
+| `service_registry_entity.ts` + proxy receipts §13.53 | registration avviene VIA BE (NATS sealed), non scrittura diretta — la riga registry la scrive il BE; la query SQL di RED punto 2 verifica l'effetto |
+| NATS container aliases `primebrick-nats`/`nats` su primebrick-infra-net (docker inspect) | il seed `nats_url` container-shaped sarà `nats://primebrick-nats:4222` — variance di CONFIG seed per ambiente, non fork di codice (config_entries esiste per questo) |
+| platform dev db = `primebrick` (be/crm/boilerplate .env concordi) | brick in container: `DATABASE_URL=postgres://primebrick:primebrick_dev@postgres:5432/primebrick` a livello docker env |
+| clone-sim §13.54 boot log | `service.register rejected — requires non-empty code, base_url and part_of` — finding D3 |
+
+### Root cause D3 — CONFERMATA doc:line (fix in-slice nel repo di appartenenza, sdk-py)
+
+- `sdk-py/src/primebrick_sdk/create_microservice.py:57` — `part_of` è parametro formale della firma
+- `create_microservice.py:239-253` — il config dict passato a `ServiceRegistrar` NON include `part_of` (presenti service_code/name/description/base_url/version/icon/gateway_url/endpoints — part_of **dropato**)
+- `service_registrar.py:209` — `_register_payload` legge `cfg.get("part_of")` → `None` → BE rifiuta (blanket message "non-empty code, base_url and part_of")
+- TS contract `sdk/src/microservice/create-microservice.ts:297-305` — `partOf` required, nessun default: *"ROOT LEVEL this module is part of (`service_registry.part_of`)… the BE rejects registration whose declared route_prefixes/nav/routes live outside it"*
+- **Fix = una riga** nel config dict. Misura di regressione: boot-orchestration conformance python in target docker + pilota end-to-end.
+
+### Blind spot conformance ledgered (finding pilota #2)
+
+Il contract boot-orchestration misura `register_payload.code/endpoint_keys/entities` ma NON `part_of` — il fixture BE è più lasco del BE reale, quindi la drop è passata invisibile attraverso 29 superfici verdi. Stessa classe del finding #1 (vault coordinates). Hardening candidato ledgered: il fixture BE deve validare il payload required-shape come il BE reale — **decisione utente richiesta**: hardening in-slice P1 (costo piccolo, fabric-spec+oracle rerun) o debito D13 post-pilota? L'end-to-end del pilota è comunque la verifica definitiva.
+
+### Decisioni di esecuzione (derivate, non ratifiche nuove)
+
+1. clone procedure reale: copy tree boilerplate → `D:\git\primebrick\primebrick-py-brick-test` (git init fresco — prodotto nuovo, non fork) → rename a due forme: token python-legal `boilerplate`→`py_brick_test` + identity literals service_name/service_code/display `py-brick-test` (dash) dove la piattaforma li legge → guard delete → seed adaptation (porta 3010, base_url `http://localhost:3010` — il proxy BE gira host-side e raggiunge la porta pubblicata; nats infra-net) → re-sign MANIFEST con chiave dev `dev-python-bricks` (risposta già data da W20d, runtime-injected mai committata)
+2. `service_base_url=http://localhost:3010` corretto per il proxy host-side; il bind container è docker-level (dev-stack entry) — stessa lezione BIND_HOST del fixture
+3. repo remote: stessa domanda aperta di D1 — la slice si completa in locale, remote è debito parallelo (estende D1 al nuovo repo)
+4. dev-stack entry `py-brick-test` backend docker: mount repo→`/app` rw + libs ro, network infra-net, publish 3010:3010, env DATABASE_URL container-shaped — RED punto 1-6 eseguiti contro questa forma
+
+### RED P1 — conferma perimetro (da §13.36, immutata)
+
+Boot reale → registry row via SQL → heartbeat vivo → `/health` + `/api/v1/openapi.json` 200 → **visibile al BE** (endpoint modules/registry lo elenca) → graceful shutdown. Constraint: niente entities/actions; prerequisito dev-stack vivo (mai fixture — la prova del 9 È il dev-stack reale). Aggiunta execution-shaped: il boot avviene in container governed da dev-stack — la SOSTANZA end-user (HTTP/SQL/BE-visibility) è identica.
+
