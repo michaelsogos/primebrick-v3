@@ -164,3 +164,8 @@ Receipts (index.astro + translations.ts census):
 - S3 framing onesto: interop/no-lockin — il backend-swap diretto AWS NON e verificato, mai claimato. DOMANDA APERTA utente
 - heart link thank-you x6 live; spec home-polish-batch.spec.ts 26/26; inventory INVENTORY_OK
 - DOMANDA APERTA: bricks title alternativa — proposte in report, utente sceglie
+
+## HEARTLINK LABEL FIX — decisione utente: opzione C (ibrido esplicito)
+receipts: translations.ts thankyou.title='Thank You'/'Grazie' — pagina = Primebrick ringrazia l'ecosistema OSS.
+Slug thank-you CORRETTO, niente rename. Fix solo label x6: direzione noi->open-source esplicita.
+HEARTLINK DONE — website commit; label x6: en Our thanks to open source / it Il nostro grazie all'open source / de/es/pt/fr; spec 32/32 pinned; prova live x6.
