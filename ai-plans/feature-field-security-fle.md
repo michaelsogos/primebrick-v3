@@ -2434,3 +2434,44 @@ Honest residuals (never hidden):
   catalog family registration is not yet implemented
 - FE shield-lock: untouched — backend green alone is NOT milestone completion
 
+---
+
+## RESUMPTION POINT — sessione vergine riparte da qui (2026-12-15 fine sessione)
+
+### Stato committato e pushato (verificato, mai assumere — `git log` conferma)
+
+- dal `43e6790` — read-path decrypt (ext auto-join + decrypt edge post-cache + stream) + `FleSecuredQueryError`
+- sdk `11fe72f` — wire guard fieldsecurity (strip row-level get/list, column-level export, bare-`*` escluso, is_admin mai consultato)
+- workspace `a4e4453` — spec M4 live + harness grant + questo ledger
+- M3 completa: dal `e311948`/`14339d7`, sdk `a79d35f`, us-v3 `58c0848`/`de239f9`
+
+### Verde misurato sullo stato finale
+
+dal vitest 1060/1060 · sdk vitest 950/950 · `scripts/fle-m3-writepath-live.test.mjs` 10/10 · `scripts/fle-m4-readpath-live.test.mjs` 8/8.
+
+### Prossimo task — M4 slice 2 completion: census-derived registration `fieldsecurity.*`
+
+Il wire guard valuta `fieldsecurity.{entity}.{column}.read` ma la famiglia NON è registrata nel catalogo chiuso: piece 8.2 ratificato impone permessi **census-derived mai hand-registered**. Evidence da raccogliere in apertura:
+
+- `primebrick-v3-sdk/src/auth/permissions.ts` — registry `Permission` const + `expandPermissions`/`isPermissionGranted` (wildcards grant-side supportati); la grammatica chiusa `{scope}.{action}.{cardinality}` e il commento "permissions exist in the registry even when no endpoint uses them yet"
+- rbac-convention-test — cercare il test che valida la famiglia/grammatica (`grep -rn rbac-convention` nei repo): è il punto dove la famiglia `fieldsecurity` va censita per-costruzione
+- come il census `@FieldSecured` si materializza: `primebrick-dal-v3/src/meta/entity-decorators.ts` (decorator) — la registration deve derivare da entity+colonna secured, mai lista a mano
+- expansione ruolo→permessi è data-driven: tabella `public.role_mappings` (colonna `permissions` jsonb), cache BE `be:role_mappings:all` TTL 5min flushabile via redis-cli (precedente harness)
+- valutare se la registration è compile-time (catalogo derivato dal census importato) o boot-time: NON decidere da soli se emerge fork reale — utente decide
+
+Spec RED end-user da scrivere PRIMA: un attore con grant `fieldsecurity.customer.email.read` in role_mapping DEVE poter leggere (già verde oggi via harness data-driven) — la novità è che la famiglia esista nel catalogo governed: la spec codifica che il rbac-convention-test/seed machinery riconosce la famiglia census-derived. Forma esatta della prova end-user da definire nei receipts della sessione.
+
+### Poi — M4 slice 3: FE shield-lock (ultimo pezzo milestone)
+
+Contratto già ratificato, zero decisioni aperte: type-matrix opzione 3 (piano:1177-1195) — prop assente && `column.secured` → shield-lock warning icon, render deterministico permission-free, campi secured opzionali nei tipi FE. Superficie: fe-v3 entity rendering (list/detail). La spec end-user è browser-level (playwright): utente senza grant vede shield-lock, mai crash, mai vuoto ambiguo, mai "null".
+
+### Conoscenza operativa acquisita — leggere prima di agire
+
+- **Harness attori**: `scripts/test-auth-actor.mjs` — `mintEphemeralAdminActor(name?)` (nome parametrizzato — MAI riusare il nome fisso per attori con grant diversi: il re-mint eredita i link ai ruoli, falso negativo strutturale), `grantFieldsecurity(username, perms)` + `revokeFieldsecurityGrants()`. **Ordering load-bearing: grant PRIMA di login** — il JWT congela i ruoli all'emissione.
+- **zod strip silenzioso**: ogni colonna secured greenfield DEVE essere dichiarata nel wire schema del modulo (crm `customers/dto.ts` precedente) — chiave non dichiarata muore in silenzio al boundary, nessun errore.
+- **dev-hot respawn**: i servizi US respawnano su edit delle lib watched (sdk/dal src); un child ucciso esternamente NON riparte finché non c'è un edit — touch di una lib è il trigger designed. PID che cambia da solo = respawn normale, mai prova di staleness.
+- **probe inquinanti**: mai scrivere righe fake-custody nel dev db — `wrapped:v1:1:fake` avvelena le list reads (`WrappedBlobFormatError`). Se riappare, cercare artifact prima di assumere regressione.
+- **spec flake note**: primo run dopo edit lib può fallire fast (respawn in corso) — rieseguire a servizio stable prima di diagnosticare.
+- **export column selection**: colonne greenfield secured non entrano nel set export nemmeno per grantati (visibility-flag derivation — invariante leak regge, refinement aperto, non blocca M4).
+- **audit surfaces** (`read.audit`), readback duplicate/clone, endpoint custom CRM: mai verificate per il contratto strip/decrypt — la due diligence dell'exit criterion "ciphertext MAI sul wire in nessuna circostanza" va chiusa dentro M4 prima di dichiarare la milestone done. Verifica = grep delle superfici + probe mirati, cheap.
+
