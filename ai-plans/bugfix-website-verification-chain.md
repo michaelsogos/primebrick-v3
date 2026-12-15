@@ -31,6 +31,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | website AGENTS.md commit cadence + Cloudflare section | build:full is THE Cloudflare build command; chain must live in package.json, not dashboard | build:full wiring is production-critical |
 | website .devin/rules/astro-conventions.md | Astro/static architecture conventions | no architectural change needed — toolchain only |
 | git history 4ee120f / 5c650ae | GH Actions deploy+sync workflows deliberately removed July 2026 (Cloudflare Workers Builds took over) | the CI proposal is a quality net ONLY, never a deploy duplicate |
+| website src/i18n/exports-translations.ts:130-154 | the file already carries a deliberate “Missing mock keys (from entity-list-table screen-mock)” block | opzione A completes that existing pattern; no new copywriting and no new cross-demo coupling |
+| website src/i18n/entity-list-table-translations.ts:71-84 | the six missing labels already exist as approved copy in the parallel six-locale table translation file | those values are the copy source for the exports translation file |
+| website src/pages/[lang]/demo/exports.astro:245-252,282-288,412 | the template binds the missing keys in card toolbar, deleted-row badges/headers, and pagination | these are the end-user holes the RED spec pins before implementation |
+| website specs/content-inventory.spec.ts:74-83 + specs/nav-reorganization.spec.ts:8-21 | canonical persistent specs already verify live rendered HTTP output through the dev server | the exports spec follows that live end-user pattern instead of a source-only rumor |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -47,6 +51,15 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-14 22:45 | .github inspection + git history | ✅ `.github/` exists EMPTY; deploy+sync workflows deliberately deleted July 2026; NO quality-net workflow ever existed | `ls .github` empty; git log 4ee120f/5c650ae | — |
 | 2026-12-14 22:46 | package.json chain analysis | ❌ `build:full` and `deploy` invoke `astro build` DIRECTLY — even a future prebuild hook would be bypassed in production | package.json:15-16 vs :11 | chain rewiring mandatory |
 | 2026-12-14 22:52 | Cloudflare dashboard build command | ⚠️ UNVERIFIABLE — cloudflare-api MCP not connected | 2 connection attempts failed | TOC: user confirms dashboard command is `pnpm run build:full` |
+| 2026-12-15 11:57 | post-parallel realignment: git status/log + `npx vitest run` + `pnpm run check` | ✅ website HEAD advanced to `624fa14` clean; vitest exactly 8 chain-spec RED / 359 passed / 8 skipped; check runs to completion with 414 errors = 400 demo-engines + 12 exports.astro + 2 openapi-proof | terminal evidence this session | execute exports decision before demo-engine classes |
+| 2026-12-15 12:02 | user decision exports.astro | ✅ opzione A ratified — copy the existing approved keys into `exports-translations.ts` | chat user: “opzione A” | persistent RED spec first, implementation after |
+| 2026-12-15 12:07 | `npx vitest run specs/exports-demo-labels.spec.ts` before implementation | ✅ genuine RED 2/2 — live `/en/demo/exports/` missed `>Select all<`, `>Deleted At<` and the other pinned labels | vitest output: `Tests 2 failed (2)` | implement opzione A |
+| 2026-12-15 12:10 | copy-keys implementation matrix probe | ✅ all six keys copied byte-identically from `entity-list-table-translations` into `exports-translations` for en/it/de/es/pt/fr | probe result `exact_copy True` | run GREEN spec |
+| 2026-12-15 12:10 | `npx vitest run specs/exports-demo-labels.spec.ts` after implementation | ✅ GREEN 2/2 in session | vitest output: `Test Files 1 passed`, `Tests 2 passed` | typecheck + prova del 9 |
+| 2026-12-15 12:11 | `pnpm run check` after implementation | ✅ exports pocket eliminated; overall still RED by design 402 = 400 demo-engines + 2 openapi-proof | parsed astro-check output: `exports_astro_errors 0`; total 402 vs 414 before | demo-engines remediation next |
+| 2026-12-15 12:13 | prova del 9 HTTP live `/[lang]/demo/exports/` ×6 | ✅ end-user labels render in every locale; en pagination snippet shows `<span>Page size</span>` | urllib probe: en/it/de/es/pt/fr `PASS` | ledger + selective commits |
+| 2026-12-15 12:12 | full `npx vitest run` after implementation | ⚠️ ANOMALY outside scope — expected 8 chain RED plus unrelated `content-inventory` drift on `/en/` (`Say thanks` committed inventory vs live `Our thanks to open source` after home-polish lane); exports spec itself green | vitest output: `9 failed | 394 passed`; failing non-chain diff only `/en/` inventory | STOP for user decision on inventory regen/owner lane |
+| 2026-12-15 12:20 | website selective commit+push | ✅ exports fix landed as `e19759a` on `feature/investors-rewrite-sources` | commit `fix(demo-exports): complete shared mock labels x6`, pushed origin | workspace ledger commit next |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -243,33 +256,37 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 ## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-16)
 
 ### Stato live esatto
-- website branch `feature/investors-rewrite-sources`, HEAD pushato `4e8afb7`
-  ("fix(toolchain): typescript 6.0.3 alignment + type-debt remediation round-1")
+- website branch `feature/investors-rewrite-sources`, HEAD pushato `624fa14`
+  ("feat(home): polish batch — coherent badges, uniform sticky, card icons, chip-free cites, replaceability story")
+  — il restart precedente citava `4e8afb7`, ma lane product-story/home-polish parallele
+  sono state chiuse e pushate sopra quel commit
 - working tree website PULITO — niente di non committato
-- workspace branch `feature/nav-virtual-groups-red-specs`, piano pushato
+- workspace branch `feature/nav-virtual-groups-red-specs`; attenzione: altre lane
+  possono sporcare il workspace, committare sempre selettivamente solo questo piano
 - typescript ora 6.0.3 (era 7.0.2 trappola): `pnpm run check` GIRA — non crasha più
 - vitest.config.ts esiste con testTimeout 30000
 - spec chain `specs/toolchain-chain.spec.ts` esiste: 2/10 verdi (ts pin + timeout),
   8/10 RED-BY-DESIGN finché il wiring non arriva — NON è una regressione, è il contratto
 
 ### Verifica rapida di riallineamento (2 min, falla sempre)
-1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 4e8afb7
+1. `cd primebrick-v3-website && git log -1 --oneline` → deve essere >= 624fa14
 2. `npx vitest run` → atteso: solo toolchain-chain.spec 8 failed, tutto il resto verde
    (le extraction specs richiedono il dev server utente su :4321 — se non gira,
    fallimenti transitori NON sono regressioni; verifica `netstat -ano | findstr :4321`)
-3. `pnpm run check` → ancora ROSSO per design: residuo = demo-engines ~378 +
-   exports.astro keys. Il wiring della chain NON è ancora avvenuto apposta.
+3. `pnpm run check` → ancora ROSSO per design: residuo esatto misurato 414 =
+   demo-engines 400 + exports.astro 12 + openapi-proof 2. Il wiring della chain NON è
+   ancora avvenuto apposta.
 
-### Decisione utente PENDENTE — chiedi subito se non già data
-**exports.astro copy-keys**: la pagina demo referenzia chiavi (`statusDeleted`,
+### Decisione utente exports — RISOLTA 2026-12-15
+**opzione A ratificata**: copiare in `src/i18n/exports-translations.ts` le chiavi
+già approvate in `src/i18n/entity-list-table-translations.ts` (`statusDeleted`,
 `tableHeaderDeletedAt`, `cardSelectAll`, `cardSortBy`, `cardInOrder`,
-`paginationPageSize`) che esistono solo in `src/i18n/entity-list-table-translations.ts`
-ma non in `src/i18n/exports-translations.ts` → badge/label renderizzano VUOTI in
-produzione oggi. Raccomandazione agente: copiare le chiavi esistenti approvate
-(non è copywriting nuovo). Attesa risposta: "copia" o "rimuovi sezioni morte".
+`paginationPageSize`) in tutte le sei lingue. Non è copywriting nuovo; completa il
+blocco “Missing mock keys” già esistente nel file exports.
 
 ### Ordine di ripresa (NON rinegoziare senza utente)
-1. fix exports.astro secondo decisione utente — poi verifica check che le 12 spariscono
+1. ✅ fix exports.astro secondo opzione A — DONE, committed+pushed website `e19759a`:
+   spec live RED→GREEN ×6, `exports_astro_errors 0`, prova HTTP ×6 PASS.
 2. demo-engines remediation per classi (la strategia per-classe è in Part H del piano —
    85% meccanico-safe, la famiglia SVGLineElement va verificata sito-per-sito).
    Metodo: codemod-style pass per UNA classe alla volta, check run dopo ogni pass,
@@ -339,8 +356,11 @@ produzione oggi. Raccomandazione agente: copiare le chiavi esistenti approvate
 `entity-list-table-translations.ts` (copy-paste between demo pages). At runtime the
 bindings render EMPTY — deleted-row badges and card labels invisible in production
 today. NOT a mechanical fix: content-semantics decision (add keys to
-exports-translations it+en vs remove dead template sections). PENDING — needs its
-own careful pass.
+exports-translations it+en vs remove dead template sections). RESOLVED 2026-12-15
+with user ratified opzione A: the six existing approved keys were copied into
+`exports-translations.ts` in all six locales; persistent live HTTP spec
+`specs/exports-demo-labels.spec.ts` went RED→GREEN in session and astro check
+reports zero residual exports.astro errors.
 
 ### demo-engines empirical per-class analysis (user directive "approfondisci empiricamente come")
 Census of ~378 remaining errors in 4-5 legacy scroll-animation engines
@@ -366,8 +386,9 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 (scroll behavior must be pixel-identical — verify in browser, never assume).
 
 ### Remaining (in order)
-1. exports.astro content-keys decision (real bug above) — user input preferred:
-   add missing copy keys vs trim dead template sections
+1. ANOMALY outside scope: `/en/` content-inventory drift (`Say thanks` vs live
+   `Our thanks to open source`) entered by the home-polish lane — user decides
+   regenerate inventory here or leave to that lane owner
 2. demo-engines remediation per class analysis above — then `astro check` GREEN
 3. chain wiring in package.json (Part C shape) — chain spec flips GREEN
 4. negative probe (planted type violation blocked)
@@ -376,11 +397,12 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 7. commit pending lanes, push, resume dev-c content wave
 
 ### Verification state at this checkpoint
-- astro build: GREEN (verified after remediation round-1)
-- vitest: extraction specs green on live dev server; chain spec 8/10 RED by design
-  (typescript pin + vitest timeout items already green)
-- astro check: still RED — 417 baseline pocket = demo engines + exports keys; by design,
-  chain wiring only after GREEN
+- exports opzione A: persistent live HTTP spec RED→GREEN in session; prova del 9
+  HTTP ×6 PASS; astro check exports.astro errors 12 → 0
+- vitest: exports spec green; chain spec 8/10 RED by design; full suite additionally
+  RED only for the unrelated `/en/` content-inventory drift above
+- astro check: still RED by design — exact residual 402 = 400 demo-engines + 2
+  openapi-proof; chain wiring only after GREEN
 
 ## Part F — USER DECISIONS — RESOLVED 2026-12-15
 
