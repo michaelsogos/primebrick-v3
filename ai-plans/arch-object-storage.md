@@ -1358,3 +1358,27 @@ Entity CRUD read su `s3_credentials` restituisce il secret in PLAINTEXT a chiunq
 - us-v3: superficie completa + fix decrypt read + pinning core + list dispatch
 - be: proxy content-length/case-normalization/x-forwarded-host/res.end
 - workspace: spec split v1/multipart + ledger
+
+## Ledger — sessione 5h: writeMode IMPLEMENTATION in corso — dal+core verdi, downstream aperto
+
+**La questione di governance aperta della sessione 4 si chiude con `writeMode`** — la redazione secret diventa primitiva ARCH ratificata: `@Column({ writeMode: "full"|"once"|"only" })` — enum unificato write-path lifecycle, `@WriteOnce` hard-cut (throwing signpost), 2 colonne CRM migrate in lane.
+
+### Fatto finora (verificato empirico)
+
+1. **core** `entity-meta.ts`: prop servita `write_only` documentata e compilata (dist rebuilt)
+2. **dal-v3** compila pulito + suite **1064/1064 verde** dopo migrazione test:
+   - `ColumnOptions.writeMode` ammesso (full = default assente, narrow at storage)
+   - boot-enforcement writeMode su facet (key/audit/partition/…) migrato
+   - `anonymized_at` system column → `writeMode: "once"`
+   - derivazione meta servita: `write_once` da `"once"` + `write_only` da `"only"`; authored = construction error; immutable+"once" contraddittorio boot-error
+   - **proiezione read**: `projectAllExceptSurrogateId` esclude `"only"` (copre read E echo — shared builder); re-add secured loop in projectRead salta `"only"` (never-read vince sul re-add FLE)
+   - **echo write**: `buildReturningClause` default branch esclude `"only"`
+   - **audit funnel** `applyWriteOnlyAuditDelta`: fact-of-change sola chiave, valori MAI at-rest (nemmeno ciphertext) — wired su INSERT/UPDATE/HARD_DELETE/CLONE
+3. **spec RED** `object-storage-secret-redaction.test.mjs` verificata RED su G1 (census include la colonna oggi)
+
+### Aperto downstream (ordine di attacco)
+
+- sdk: census `deriveFieldsecurityDeclaration` esclude write_only
+- storage: `writeMode:"only"` su secret_key_ciphertext + verifier svc.get→svc.query proiezione esplicita
+- CRM hard-cut 2 colonne; be openapi doc-string; FE shield-exclamation-point audit
+- GREEN spec + regression s4-4 + prova del 9 + doc sweep SUPER FEATURE
