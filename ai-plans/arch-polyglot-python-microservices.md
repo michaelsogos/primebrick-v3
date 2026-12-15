@@ -3182,3 +3182,33 @@ Questa dottrina risolve la questione placement W20d senza ulteriori decisioni ap
 1. risolvere blocco psycopg (utente) → prova guard byte-exact → boot reale contro PG dev
 2. clone procedure test: `py-brick-test` nasce come clone rinomina+cancella-guardia
 3. integrazione dev-stack SERVICES + citizenship proof su dev-stack vivo (P1)
+
+## 13.53 — W21 dev-container doctrine: doc receipts + RED (2026-12-15)
+
+### Decisioni ratificate in conversazione (questo giro)
+
+1. **Re-pin interprete: base 3.13** — prodotti pinnano esatto (fatto fisico dell'immagine), librerie floor `requires-python >= "3.13"` (brick esterni su 3.14 non bloccati). SUPERSEDES il floor 3.11 ratificato in origine. Motivazioni utente: 3.11 EOL ott-2027 (~10 mesi), feature 3.14 irrilevanti per carico I/O-bound async, reputazione ruote cp313 massima.
+2. **Dev-container doctrine**: UN solo Dockerfile multi-stage — baseline = produzione, dev = layer additivo attivato a livello docker (target/ENV), MAI file di progetto. File magico mandatorio nel boilerplate. PY prima, prova TS dopo.
+3. **Credenziali git**: runtime-only injection (ssh-agent forward o token runtime), MAI bake-in nei layer.
+4. **Visione utente ratificata come direzione**: container clone-at-start con feature branch dedicato per plan/agente, cache globali in volumi condivisi, parallelismi che esercitano reliability per effetto collaterale.
+5. **Decisioni differite ledgered** (non ratificate, non dimenticate): failover proxy su ECONNREFUSED + probe demand-driven; pin-header istanza; shadow/primary coi 3 paletti enforcement (primary default assoluto, shadow rifiutato al confine prod, canary futuro come scelta deliberata). Feature isolation GREENFIELD confermato (zero tracce in piani/code).
+6. **Correzione factbase**: registry multi-istanza ESISTE (unique composta code+base_url, is_behind_scaler — service_registry_entity.ts:39-45); round-robin proxy ESISTE (proxy-service.ts:179-183, online-only :141); queue group NATS per service-code ESISTE (nats-routes.ts:16-19 + dedupedSubscribe); stale-detection engine ESISTE (stale-detection-job.ts: decay 90s/1h, sweep 30s, mai delete). Lezione ledgered: inventario gap prodotto da inferenza senza lettura — violazione doc-first.
+
+### TIC — doc receipts (doc:line)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `us-v3/boilerplate/Dockerfile:1-40` | TS prod shape: runtime su artifact deploato (deploy-service.mjs), zero build in image, NODE_ENV a livello image, EXPOSE da config table, healthcheck |
+| docker inspect primebrick-postgres-18 | network `primebrick-infra-net`, DNS alias `postgres` + `primebrick-postgres-18`; NATS `primebrick-nats` |
+| `dev_watch.py:1-15` | polling mtime 500ms stdlib — mount-compatible per costruzione; tree-kill win32 vs terminate posix |
+| AGENTS.md py repos | `requires-python = ">=3.11"` — da emendare a 3.13 (testi proposti in chiusura) |
+
+### RED — risultati END-USER W21
+
+1. `primebrick-py-boilerplate/Dockerfile` multi-stage: stage `runtime` (baseline prod, python:3.13-slim) + stage `dev` (git + dev entry, attivazione docker-level). `.dockerignore`. Clone docs aggiornate.
+2. `docker build --target dev` verde; nel container `python --version` = 3.13.x e `import psycopg` funziona — SAC bypassato per architettura, mai disabilitato.
+3. boot del boilerplate in container → guard error colored exact + exit 1 (prova chain import completa in-container).
+4. clone-simulation in container (copy+rename+delete-guard, la procedura del RED §13.51): boot reale → migrazioni firmate applicate su PG dev via network, sequenza colored visible, `/health` probe 200 dal host sulla porta pubblicata.
+5. hot reload in container: edit sorgente montato → restart visibile nei log entro secondi (dev_watch polling attraverso il mount).
+6. re-pin 3.13 applicato ai 4 pyproject (floor librerie) + testi AGENTS.md proposti.
+7. enforcement chain verde sul boilerplate invariata; nessuna regressione repo python.
