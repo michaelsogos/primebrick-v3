@@ -3587,6 +3587,10 @@ La prima propagazione del README al brick via string-replace ha prodotto `primeb
 | us-v3 | subtree ×2 + `ad8e057` + `77146ab` | migrazione completa + shared dev_watch + gitignore + README monorepo-aware — pushati su `feature/nav-virtual-groups-red-specs` |
 | workspace | questa sessione | dev-stack paths/mounts/cmd + ledger §13.63/§13.64 |
 
+### Cleanup standalone — ESEGUITO (2026-12-15, conferma utente esplicita "cancella")
+
+Pre-deletion audit eseguito e ledgered: (1) git status pulito in entrambi i repo — zero lavoro non committato; (2) storia+contenuto verificati presenti e pushati nel monorepo (subtree commits su remote); (3) **i file gitignored NON migrano col subtree** — `.env` ×2 e `db-meta/.signing-key` boilerplate copiati nelle posizioni monorepo corrispondenti PRIMA della cancellazione (scoperta operativa critica: il subtree porta solo il tracked, la dottrina futura è "prima copia i local-dev secrets, poi cancella"); (4) il brick non ha mai avuto un `.signing-key` proprio — la chiave privata dev è unica e condivisa (keyring `dev-python-bricks`), vive nel boilerplate: conferma che nulla di valore andava perso. `rm -rf` eseguito su entrambi, cancellazione verificata, monorepo copies integre. Prova del 9 post-deletion: brick health 200 + registry online — il sistema non ha mai saputo che i standalone esistessero.
+
 ### Stato debito aggiornato
 
 - **D1 CHIUSA** (dissolta — monorepo, nessun remote nuovo serve)
