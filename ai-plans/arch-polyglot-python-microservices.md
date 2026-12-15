@@ -3114,3 +3114,17 @@ sdk-py develop `ba1a9b3` — branch feature/logger-boot-wiring chiuso e cancella
 ### Prossima slice
 
 **W20d** — boilerplate python clone-source (`primebrick-py-boilerplate`): create_microservice wiring completo, logger pre-wired, db-meta firmabile, dev_watch clone-owned, enforcement chain dal primo commit. Poi pilota P1 `py-brick-test` come suo clone.
+
+## 13.50 — DOTTRINA PRODOTTO≠BRICK ratificata (direttiva utente 2026-12-15, chiarisce D3)
+
+> "CONFONDI PRODOTTO CON BRICK FATTI DA ALTRI. US è un monorepo ma ogni brick è indipendente sempre. Quello che stai facendo tu è prodotto quindi segue le nostre regole."
+
+**Distinzione dottrinale vincolante**:
+
+- **US (primebrick-us-v3)** è il monorepo dei microservizi TypeScript first-party — ma OGNI brick dentro è un artefatto indipendente deployabile. Il monorepo è convenienza di prodotto TS, non una regola architetturale.
+- **Il programma python (sdk-py, dal-py, core-py, boilerplate, brick pilota) è PRODOTTO Primebrick** — segue le regole Primebrick piene (governance, enforcement chain, gitflow, contract conformance).
+- **I brick python stanno in REPO INDIPENDENTI** — D3 confermato senza revisione. Mettere prodotto python dentro US è esplicitamente privo di senso: US non è un contenitore per la toolchain python.
+- **Boilerplate python = repo indipendente `primebrick-py-boilerplate`** — il clone-source è esso stesso la dimostrazione della forma di un brick reale; clonarlo = copiare il repo, esattamente il flusso di un team esterno.
+- **Remote GitHub**: non serve per le slice del pilota — git locale; la creazione remote si decide quando il pilota è verde o quando serve backup/CI.
+
+Questa dottrina risolve la questione placement W20d senza ulteriori decisioni aperte.
