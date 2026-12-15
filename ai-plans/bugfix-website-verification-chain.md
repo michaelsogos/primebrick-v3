@@ -306,6 +306,14 @@ Proposals to be written ONLY after explicit user approval (docs are contract):
 
 D5 end-user contract before implementation: a developer/agent reading this repo can find the enforcement doctrine locally and can read accurate, non-optional lifecycle commands in AGENTS.md. The persistent RED spec is added to `specs/toolchain-chain.spec.ts` before any docs write.
 
+### Cloudflare verification doc receipts (2026-12-15 — read before dashboard proof)
+
+- `primebrick-v3-website/AGENTS.md:86-98` — the dashboard build command must be exactly `pnpm run build:full`; the concatenated chain must stay in `package.json`, never in the dashboard.
+- `primebrick-v3-website/AGENTS.md:100-105` — push to `main` is documented as triggering Cloudflare® Worker CI auto-deployment through the GitFlow release path.
+- `primebrick-workspace/ai-plans/bugfix-website-verification-chain.md` task row 13 — remaining governed proof: user confirms or fixes the dashboard build command.
+- Cloudflare Workers Builds documentation, `Configuration` (`https://developers.cloudflare.com/workers/ci-cd/builds/configuration/`) — build command is a Workers Builds configuration value; deploy command may invoke a package.json script.
+- Cloudflare API spec read in session — `GET /accounts/{account_id}/builds/workers/{script_tag}` is the read endpoint for Worker build configuration; API access is currently blocked locally by missing account id/scope, so browser-dashboard proof with the user is the governed path.
+
 ---
 
 ## RIPARTENZA SESSIONE VERGINE — leggi solo questo blocco (aggiornato 2026-12-15 20:07)
