@@ -60,6 +60,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 12:13 | prova del 9 HTTP live `/[lang]/demo/exports/` ×6 | ✅ end-user labels render in every locale; en pagination snippet shows `<span>Page size</span>` | urllib probe: en/it/de/es/pt/fr `PASS` | ledger + selective commits |
 | 2026-12-15 12:12 | full `npx vitest run` after implementation | ⚠️ ANOMALY outside scope — expected 8 chain RED plus unrelated `content-inventory` drift on `/en/` (`Say thanks` committed inventory vs live `Our thanks to open source` after home-polish lane); exports spec itself green | vitest output: `9 failed | 394 passed`; failing non-chain diff only `/en/` inventory | STOP for user decision on inventory regen/owner lane |
 | 2026-12-15 12:20 | website selective commit+push | ✅ exports fix landed as `e19759a` on `feature/investors-rewrite-sources` | commit `fix(demo-exports): complete shared mock labels x6`, pushed origin | workspace ledger commit next |
+| 2026-12-15 13:05 | user decision inventory drift | ✅ regenerate ratified — update the inventory in this lane | chat answer “Sì, aggiorna la fotografia” | doc receipts then RED-first |
+| 2026-12-15 13:06 | doc receipt inventory mechanism | `specs/content-inventory.spec.ts` header lines 4-13: inventory is a pure function of copy, drift = re-capture missing, “Regenerate with: node scripts/extract-content-inventory.mjs”; extraction script `scripts/extract-content-inventory.mjs` verified byte-true to that contract | header + script read in session | targeted RED run |
+| 2026-12-15 13:07 | `npx vitest run specs/content-inventory.spec.ts` before regeneration | ✅ genuine RED 1/4 — `/en/` fragment `Say thanks &rarr;` committed vs live `Our thanks to open source &rarr;`; fail-fast on first route masked everything downstream | vitest output: `Tests 1 failed \| 3 passed` | run official regeneration script |
+| 2026-12-15 13:08 | `node scripts/extract-content-inventory.mjs` | ✅ INVENTORY_OK — all 16 routes status 200; diff fully explained, zero unexpected fragments: (a) heartlink label from parallel lane commit `7776e9a`; (b) `/en/demo/exports/` 411→423 fragments = the six labels of MY exports fix `e19759a` now rendering visible text — latent drift masked by fail-fast, gate catching my own incomplete closeout exactly as designed | git diff: only heartlink fragment + exports label fragments | GREEN spec run |
+| 2026-12-15 13:09 | `npx vitest run specs/content-inventory.spec.ts` after regeneration | ✅ GREEN 4/4 in session | vitest output: `Test Files 1 passed`, `Tests 4 passed` | prova del 9 HTTP |
+| 2026-12-15 13:09 | prova del 9 HTTP live | ✅ end-user proof — live HTML `/en/` contains rendered link `Our thanks to open source &rarr;`; `/en/demo/exports/` renders `Page size` + `Select all`; all status 200 | urllib/node fetch probe PASS ×3 | ledger + selective commits |
+| 2026-12-15 13:12 | website selective commit+push | ✅ inventory regeneration landed as `05f8143` on `feature/investors-rewrite-sources` | commit `test(content-inventory): regenerate snapshot`, pushed origin | workspace ledger commit |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
@@ -386,9 +393,8 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 (scroll behavior must be pixel-identical — verify in browser, never assume).
 
 ### Remaining (in order)
-1. ANOMALY outside scope: `/en/` content-inventory drift (`Say thanks` vs live
-   `Our thanks to open source`) entered by the home-polish lane — user decides
-   regenerate inventory here or leave to that lane owner
+1. ✅ RESOLVED 2026-12-15: inventory regenerated via official script — captured both
+   the heartlink drift AND the latent exports-labels drift; spec GREEN 4/4
 2. demo-engines remediation per class analysis above — then `astro check` GREEN
 3. chain wiring in package.json (Part C shape) — chain spec flips GREEN
 4. negative probe (planted type violation blocked)
@@ -399,8 +405,8 @@ codemod-style passes per class + visual verification of the 4 animation pages af
 ### Verification state at this checkpoint
 - exports opzione A: persistent live HTTP spec RED→GREEN in session; prova del 9
   HTTP ×6 PASS; astro check exports.astro errors 12 → 0
-- vitest: exports spec green; chain spec 8/10 RED by design; full suite additionally
-  RED only for the unrelated `/en/` content-inventory drift above
+- vitest: exports spec green; content-inventory spec green 4/4 after regeneration;
+  chain spec 8/10 RED by design remains the only intentional red pocket
 - astro check: still RED by design — exact residual 402 = 400 demo-engines + 2
   openapi-proof; chain wiring only after GREEN
 
