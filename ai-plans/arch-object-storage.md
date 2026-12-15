@@ -18,6 +18,59 @@ Every turn, in this order, NO EXCEPTIONS:
 8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
+# 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-15 fine sessione)
+
+## Stato slice — evidenze e commit (mai fidarsi della memoria, questi sono i fatti)
+
+| slice | stato | evidenza | commit chiave |
+|---|---|---|---|
+| T1 probe SeaweedFS | ✅ CHIUSA | shape A all-in-one 74 MiB, byte-exact, object lock AWS-esatto | artifacts in `ai-plans/artifacts/object-storage-probe/` |
+| T3 design artefatti | ✅ CHIUSA | contract spec GREEN transazionale PG | `scripts/object-storage-contract/` 4 artefatti |
+| S4.1 walking skeleton | ✅ CHIUSA | spec 7/7 GREEN + prova del 9 browser png archiviata | us-v3 storage service boot/heartbeat |
+| S4.2 entities+RBAC+nav | ✅ CHIUSA | spec 14/14 GREEN live; prova del 9 parziale (list OK, create/detail blocked su architettura remote-chunk — fork utente aperto) | us-v3 `9cf7c2c`, sdk `b9844aa` |
+| S4.3 byte-path core | ✅ CHIUSA | spec 1/1 GREEN (12 gate in un test); prova del 9 PNG reale 10305 byte sha256-identico, ticket reuse 403, anonimo 401 | us-v3 `c7e3f6f`, BE `abbd026`, sdk binary+org_uuid+optional-auth |
+| gap dev-stack storage | ✅ CHIUSO | spec `dev-stack-storage.test.mjs` GREEN 1/1 — storage in SERVICES port 3009 | workspace `7924fa2` |
+| gap ext-json BE predev | ✅ CHIUSO | check-standards clean, tsc 0, `pnpm predev` exit 0 repo-wide sbloccato | BE `7e6ec8f` |
+| **S4.4 S3-compat v1** | 🔴 **SPEC RED committata — implementazione da zero** | spec `object-storage-s4-4.test.mjs` 15 gate, RED verificato corretto (fallisce su `issue_s3_credential` 404) | workspace `7cf37c5` spec+receipts, `f3757bb` handoff |
+
+## Prossima azione esatta = S4.4 implementazione, ordine prescritto (handoff dettagliato nella sezione S4.4 sotto)
+
+(a) FLE wiring secret credenziali — **ATTENZIONE: il quadro FLE è cambiato rispetto al TIC** (vedi sotto)
+(b) actions `issue_s3_credential` + `suspend_s3_credential` → spec gate G1-G3+G15
+(c) SigV4 verifier — ricostruzione canonica con prefisso `/svc/storage` + verifica empirica Host-header question
+(d) XML protocol surface — wildcard `:key*` in factory pattern, raw responses via ctx.res
+(e) single-object ops glue su bytepath esistente
+(f) multipart orchestration — la parte grande
+
+## ⚡ FLE — scoperta di fine sessione che CAMBIA il passo (a) del handoff
+
+La lane FLE parallela ha committato SULLA STESSA BRANCH il pattern canonico di adoption (us-v3 `58c0848`, `de239f9`, `7895c74`; sdk `11fe72f`):
+- `MeshDekCustody` wired nella dal config — ogni repository porta la custody port
+- CRM adoption: born-secured fields (email/tax_code customer), consumer mesh sync at boot, fieldsecurity wire guard nello SDK
+**Conseguenza**: il passo (a) NON va più implementato col wiring manuale VaultTransitKmsProvider prescritto nel primo handoff — la prossima sessione deve leggere il precedent CRM (`primebrick-us-v3/crm` adoption + `MeshDekCustody`) e seguire il pattern canonico della lane FLE per seal/open del secret_key_ciphertext. Verificare se la custody mesh è sealed in dev prima di scrivere codice (fail-closed pre-anchor).
+
+## Operational facts — stack e harness (verificati, mai riscoprire)
+
+- branch ovunque: `feature/nav-virtual-groups-red-specs`; staging strictly path-scoped (lane parallele dirty)
+- porte: FE 5173, BE 3001, storage 3009; BE attuale spesso user-started — MAI killarlo; dev-stack ora gestisce storage
+- psql: `docker exec -i primebrick-postgres-18 psql -U primebrick -d primebrick`
+- db patches forward-only, firma `primebrick-db sign` key `primebrick-workspace/temp/dev-micha-3.key` key-id `dev-micha-3`
+- auth harness spec: `primebrick-workspace/scripts/test-auth-actor.mjs` (mintEphemeralAdminActor/loginActor/destroyEphemeralActor)
+- entity create envelope: `{entity: {...}}` — namespace fields: `code/display_name/visibility/description`
+- dev-mode BE/US risolvono SDK/DAL da sibling `src/` (development condition) — rebuild dist irrilevante in dev
+- AWS SDK client per spec S4.4: `@aws-sdk/client-s3@3.936.0` già nel workspace, region `us-east-1`, forcePathStyle
+
+## Landmines — mai ripetere (ognuna è costata ore)
+
+1. **ext-json decodifica OGNI intero come bigint** (anche piccoli) — zod `z.number()` li rigetta; pattern doc: `z.preprocess(v => typeof v === 'bigint' ? Number(v) : v, z.number())`; optimistic-lock version crossing: `BigInt(row.version)`
+2. **org resolution**: user `idp_org='acme'` (flat) vs organizations `idp_code='admin/acme'` (composite) — risolvere via `idp_name` flat (casdoor correspondence documentata); JWT claim `owner` = flat org name
+3. **mai avviare servizi fuori dev-stack** — generazioni dev-hot orfane competono sulla porta servendo codice stantio (causa di un'ora di debugging fantasma S4.3)
+4. **mai throwaway probe/diag-file** — verifiche dentro la spec persistente; osservabilità via logger governed + dev-stack logs
+5. **catch silenziosi vietati** — un `catch {}` ha nascosto la causa org per un'intera sessione
+6. **ticket S4.3 sono session-bound** (login + ticket, mai ticket-invece-di-login) — il muro BE /svc è corretto by design; unico perimetro anonimo = published-assets; non riaprire
+7. **bytepath bytes sempre attraverso il servizio** — mai presigned direct-to-seaweed; write path S3 = stessa pipeline L1/L2 gated
+8. **Repo topology mismatch onesto**: la sessione S4.1 ha scritto patch in una clone topology diversa — verificare sempre il repo reale prima di patchare
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
@@ -138,7 +191,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 1. **Path forwarding verbatim** (`proxy-service.ts:5`): `/svc/storage/s3/bucket/key` → storage riceve `/s3/bucket/key`. Il client SigV4 firma il path ORIGINALE `/svc/storage/s3/...` — la verifica server-side DEVE ricostruire il canonical request anteponendo il prefisso fisso `/svc/storage` al path ricevuto. Prefisso noto e fisso — fattibile, ma va implementato esatto.
 2. **Host header question APERTA — da verificare empiricamente**: SigV4 firma Host (`localhost:3001`); il proxy inoltra a `localhost:3009` — se l'header Host cambia in transito la ricostruzione deve usare l'host originale. Verificare cosa proxyRequest fa dell'header Host (lo inoltra? lo riscrive? c'e' x-forwarded-host?) PRIMA di scrivere il verifier. Test empirico dentro la spec o TIC probe.
-3. **FLE mai consumato prima**: `FieldCryptoService` esportato dall'SDK ma NESSUN consumer business esiste — storage sarebbe il primo. `createMicroservice` NON lo cabla: va costruito manualmente con KmsProvider+PgCryptoKeyStore. `VaultTransitKmsProvider` esiste e `primebrick-vault-dev` e' in compose — ma transit engine va abilitato + key `primebrick-fle-kek` creata (setup dev da scriptare). `InternalKmsProvider` fail-closed pre-anchor — KMS ceremony immatura, NON usarla.
+3. **FLE — SUPERATO da evidenza successiva (2026-12-15 fine sessione)**: quando scritto, nessun consumer business esisteva; ORA la lane FLE ha committato l'adoption canonica CRM (us-v3 `58c0848`/`de239f9`/`7895c74`, sdk `11fe72f` — MeshDekCustody wired in dal config, born-secured fields, mesh sync at boot). **Il passo (a) deve seguire il precedent CRM, non il wiring manuale qui sotto** — leggere RESUME SNAPSHOT in testa al piano. Testo originale TIC (storico): `FieldCryptoService` esportato dall'SDK; `createMicroservice` NON lo cabla. `createMicroservice` NON lo cabla: va costruito manualmente con KmsProvider+PgCryptoKeyStore. `VaultTransitKmsProvider` esiste e `primebrick-vault-dev` e' in compose — ma transit engine va abilitato + key `primebrick-fle-kek` creata (setup dev da scriptare). `InternalKmsProvider` fail-closed pre-anchor — KMS ceremony immatura, NON usarla.
 4. **Secret format**: access_key_id/secret_key generati server-side (AWS-style: 20 chars upper-alnum / 40 chars base64url-ish), secret mostrato UNA VOLTA nella response di issuance, ciphertext via FLE seal con subject = access_key_id.
 5. **Permission model**: credenziale porta `storage.*` permissions — enforcement nel verifier S3 per-operazione (PutObject→storage.upload, GetObject→storage.download, DeleteObject→storage.delete permission — censire il mapping esatto nel contratto actions, alcune permission entity-style vanno mappate); creation_grant_rule: creator grants solo permessi che possiede (admin exempt).
 6. **Ordine implementazione prescritto**: (a) vault transit dev-setup + FLE wiring nel servizio storage; (b) action `issue_s3_credential` + `suspend_s3_credential` (G1-G3+G15 della spec); (c) SigV4 verifier service (inverse-signing, secret via FLE open, canonical reconstruction col prefisso); (d) XML protocol surface — route wildcard `:key*` dentro factory pattern, raw responses via ctx.res (precedente download ticket), XML hand-rolled emission (shape flat semplici) + fast-xml-parser solo per parsing CompleteMultipartUpload/DeleteObjects request bodies — dependency da aggiungere pinned 7+gg; (e) single-object ops glue su bytepath esistente; (f) multipart orchestration (la parte grande — entity multipart_uploads gia' pronta).
@@ -929,7 +982,7 @@ Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledge
 | 2 | Ratifica utente default storage + architettura microservizio/modulo + scope FE v1 | ✅ done | 2026-12-13 | SeaweedFS sì; shape A default (1 container) + B profilo HA (da validare T1.c); US dedicato; FE scope b admin page; versioning+retention+scan in v1 — scan = pipeline applicativa, mai capability S3 |
 | 2.b | TIC virus scan engine (affrontata 2026-12-14 per direttiva utente) | ✅ evidence done | 2026-12-14 | pagella in T1.d: nessuna alternativa lightweight seria a ClamAV; architettura a strati cheap-first; heavy = compose profile opzionale. D1/D2/D3 ratificate 2026-12-14 — sezione dedicata |
 | 3 | Design contratto Primebrick Storage + metadata schema PG + RBAC model | ✅ done | 2026-12-13 | spec/artefatti in `scripts/object-storage-contract*`; GREEN live PG proof; include scan states, quarantena/alerts, ACL/RBAC, S3 credential model |
-| 4 | Implementazione v1 (slices con wrapper) | ⏳ in progress — **S4.1 ✅ 2026-12-13, S4.2 ✅ 2026-12-15, S4.3 ✅ 2026-12-15** (spec GREEN in sessione + prova del 9 byte-exact PNG reale); next = S4.4 — legacy S4.1 note: — UX analysis: P1/P2/P3/P4/P6 chiusi, **P5 prossima**, poi spec RED | 2026-12-14 | S4.1 chiuso con harness auth persistente `scripts/test-auth-actor.mjs`; S4.2 = strip scaffold + 11 entity DAL + permissions SDK + nav host-rendered; P6 notification rules ✅ chiusa 2026-12-14 (orticello-first ratificato) |
+| 4 | Implementazione v1 (slices con wrapper) | ⏳ in progress — **S4.1 ✅ S4.2 ✅ S4.3 ✅ + 2 gap ops ✅ chiusi 2026-12-15**; **S4.4 spec RED committata `7cf37c5` — implementazione da zero, resume snapshot in testa al piano** — legacy S4.1 note: — UX analysis: P1/P2/P3/P4/P6 chiusi, **P5 prossima**, poi spec RED | 2026-12-14 | S4.1 chiuso con harness auth persistente `scripts/test-auth-actor.mjs`; S4.2 = strip scaffold + 11 entity DAL + permissions SDK + nav host-rendered; P6 notification rules ✅ chiusa 2026-12-14 (orticello-first ratificato) |
 | 5 | Docs: dev-guide esempi S3 + user-guide interfaccia + astro capabilities | ⏳ not done | — | direttiva utente esplicita |
 | 6 | D-LOGO email assets sul nuovo plane → sbloccare lane user-locked | ⏳ not done | — | assets.primebrick.dev o equivalente |
 
