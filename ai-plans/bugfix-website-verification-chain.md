@@ -315,6 +315,15 @@ già approvate in `src/i18n/entity-list-table-translations.ts` (`statusDeleted`,
 blocco “Missing mock keys” già esistente nel file exports.
 
 ### Ordine di ripresa (NON rinegoziare senza utente)
+
+**DECISIONE UTENTE 2026-12-16 (ratifica priorità, opzione A)**: la chain si
+chiude PRIMA, la dev-c content wave con l epica entity→FE resta in coda DOPO —
+confermato binding. Attenzione: l epica FE è verbatim in
+feature-website-content-review.md:1242/1279 (IANA, REFERENCE LINK/@ref, PAGES
+KIND, NAVS, ELT, DICT, FORM, CASCADE FACILE, FSE/SECURED) — alla ripresa della
+wave dev-c il debito aperto è: 4 spec stale in use-cases-developer-variants.e2e.ts,
+reorder errors-after-events, OTel teaser bullet, spec-pin hotfix svg escaped.
+Non perdere: è la richiesta esplicita dell utente.
 1. ✅ fix exports.astro secondo opzione A — DONE, committed+pushed website `e19759a`:
    spec live RED→GREEN ×6, `exports_astro_errors 0`, prova HTTP ×6 PASS.
 2. demo-engines remediation per classi (la strategia per-classe è in Part H del piano —
