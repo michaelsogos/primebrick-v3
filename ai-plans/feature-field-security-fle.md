@@ -3235,6 +3235,10 @@ Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM
 4. `stream()` con sort secured fallisce LOUD in SQL (colonna fisicamente assente) — fail-closed direction, edge export+secured-sort non coperto da spec v1.
 5. Bug di harness trovati e corretti nella spec stessa: update è PUT (non PATCH), delete richiede `?version` + `reasons[deleted_at]` vocabulary-bound — l'implementazione era corretta, la spec no.
 
+## M5.2 — spec RED scritta ed eseguita (2026-12-16 — wrapper step 2 ✅)
+
+`scripts/fle-m52-hard-uniqueness-live.test.mjs` — RED stabile **7 pass / 5 fail** per le ragioni giuste. I fail (l'evidenza del problema): meta non porta il fact unique; duplicato tax_code in create scrive felice (verificato anche fisicamente: la riga ext duplicata atterra); update cross-row verso valore altrui passa; riuso del tax_code di una riga soft-deleted passa. I 7 pass sono la baseline regressione: create/update/null-coexist/email-duplicabili funzionano oggi e non devono rompersi. Struttura: 11 sezioni end-user dal milestone verbatim ("conflict error end-user; distinct passa; nessun plaintext fuori RAM").
+
 ## M5.2 — hard uniqueness — doc receipts (2026-12-16 — wrapper step 1 ✅)
 
 | fonte | evidenza | conseguenza |
