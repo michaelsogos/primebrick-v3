@@ -18,7 +18,20 @@ Every turn, in this order, NO EXCEPTIONS:
 8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
-# 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-15 fine sessione)
+# 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-16 — multipart CHIUSA)
+
+## ⚡ STATO ATTUALE 2026-12-16 — la superficie S3 v1 è COMPLETA
+
+**Tutte chiuse e verdi sullo stack reale**: XML surface + routing, single-object ops (G1-G11+G15), SigV4, credential issuance/rotation UX display-once (browser proof), **multipart G12-G14+G16 incluso parallel-parts** (spec `object-storage-s4-4.test.mjs` GREEN 3/3 — lanciare dalla workspace root, mai da dentro scripts/: path relativi al cwd). Regressioni sorelle tutte 1/1.
+
+**PROSSIMO LAVORO in ordine**:
+1. **S4.5 scan pipeline L3 ClamAV async** — config `scan_l3_clamav_enabled=false` in dev attende; la scan architettura a strati è ratificata T1.d (cheap-first, heavy = compose profile opzionale); scan_state pending/quarantine semantics già nello schema
+2. TTL reaper per multipart uploads stalled (state expired — la tabella e l'indice parziale esistono, il reaper no; notification rule `multipart_stalled` già nel vocabolario eventi)
+3. Task 5 docs (dev-guide esempi S3 + user-guide) + task 6 D-LOGO email assets
+
+*Le sezioni storiche sotto restano come evidenza — mai ri-analizzare.*
+
+## SESSIONE 2026-12-15 sera (tarda) — edge traversal + SigV4 verifier: CHIUSI ✅
 
 ## SESSIONE 2026-12-15 sera (tarda) — edge traversal + SigV4 verifier: CHIUSI ✅
 
