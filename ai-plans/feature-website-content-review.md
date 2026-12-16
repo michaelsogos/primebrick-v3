@@ -1623,3 +1623,43 @@ Validazione visiva utente aperta: gradiente fuchsia #e879f9 -> #c026d3 (delegato
 Prossime sezioni epica (ordine ratificato): @ref dedicata → cascade autonoma →
 data protection dedicata → IANA ultima (rispiegare all'utente prima).
 
+---
+
+## UMBRELLA preview v2 — tabella significativa + create sheet (user feedback 2026-12-16)
+
+Direttiva utente verbatim: "la preview della tabella ELT potevi farla significativa e a dx
+mettere una skeleton sheet per fare la create, no?" — la tabella a barre grigie non dimostra
+niente; la create va vista come sheet.
+
+### Doc receipts (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| fe `entity-form/EntityFormSurface.svelte:9-10` | ONE surface consumata identicamente da EntityFormPage (rotte census kind create/detail) E dallo sheet entity.record — `meta.create.surface:"sheet"`. La create-come-sheet e' una superficie REALE, la preview e' onesta |
+| fe `entity-form/EntityFormSurface.svelte:30-31` | `@container` grid: page wide -> declared cols; sheet xs -> single-column collapse. SAME decl, width decides |
+| fe `docs/ai/entity-list-pages.md:88-89` | righe list aprono update sheet view->pencil; sheet sono il meccanismo record canonico |
+| fe `entity-form/EntityFormPage.svelte:126-127` | `result_sheet` su create.single — la reveal sheet si apre sopra la lista |
+
+### Design ratificato implicitamente dalla direttiva (zero domande aperte)
+- tabella con dati significativi: CUST-00042 Acme Corporation / CUST-00043 Globex SPA /
+  CUST-00044 Initech SRL, pill status con TESTO (attivo/active, in attesa/pending)
+- sheet create ancorato a destra che overlappa la lista (come nella realta') con backdrop:
+  header Nuovo customer/New customer + X, campi display_name (filled Stark Industries),
+  onboarding_at vuoto, onboarding_time_zone combobox Europe/Rome (evidence @IanaOf),
+  footer Annulla/Salva — Cancel/Save
+
+### UMBRELLA preview v2 — CLOSED ✅ (2026-12-16)
+
+Wrapper completo: receipts sopra → spec RED genuino (1 failed: elementi v2 assenti) →
+implementazione → GREEN targeted → full file 79/79 → prova del 9 VISUALE en+it.
+Anomalia pescata dalla prova visuale (invisibile agli assert — toBeVisible non rileva
+occlusione): il chip dict era coperto dallo sheet; fix chips-wrap nella striscia visibile.
+Riconfermata la lezione ledgered: per layout compositi lo screenshot ispezionato e'
+obbligatorio, gli assert strutturali non bastano MAI.
+
+Design finale preview: tabella significativa (CUST-00042/43/44 + Acme Corporation/Globex
+SPA/Initech SRL + pill attivo/active/bozza/draft con testo), sheet create ancorato a destra
+con backdrop (Nuovo customer/New customer, display_name Stark Industries, onboarding_at
+vuoto + icona calendario, onboarding_time_zone Europe/Rome combobox — evidence @IanaOf —
+footer Annulla/Salva), evidence-onesta da EntityFormSurface.svelte:9-10 (sheet surface
+reale della piattaforma, non invenzione).
+
