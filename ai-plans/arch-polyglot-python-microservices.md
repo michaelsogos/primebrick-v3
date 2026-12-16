@@ -3752,3 +3752,39 @@ Confronto diretto universo-vs-golden cases (entity-crud-core vectors: 14 cases):
 | meta assembly | ✅ meta-assembly case | — |
 
 T2 costruisce la matrix completa e definitiva su tutte le 16 route × 14 metodi × 30 superfici.
+
+### T2 — coverage matrix definitiva (2026-12-16, turno 2 completato)
+
+**Correzione onesta preliminare**: il census preliminare T1 dichiarava "zero casi paginazione in read-path" — **FALSO per truncazione**: la lista completa (17 cases) include `find-by-page/happy-window-total` e `find-by-page/invalid-page-validation`. La paginazione È estratta, misurata, e python la passa. `execute_find_by_page` esiste in dal-py (executor.py:786) con window total `COUNT(*) OVER() AS "_total_records"` (executor.py:695-696). Stessa classe d'errore del FleSecuredQueryError nella lane FLE: mai derivare failure-mode da output troncato — ledgered.
+
+#### Matrix definitiva: cosa la conformance misura vs l'universo-contratto (16 route × 14 metodi)
+
+| zona | copertura | esito python | evidenza |
+|---|---|---|---|
+| router wire shapes: list/get/create/update/delete/audit/bulk×3/duplicate/meta | ✅ entity-crud-core 14 + extended-ops 21 cases (echo service) | PASS | golden entity-crud-core/vectors.json |
+| denials: version-required, envelope, uuid, bulk-validation, check-exists semantics | ✅ inclusi nelle stesse superfici | PASS | denial/* cases |
+| conditional registration: audit-actors, check-exists | ✅ shape/*-route-absent cases | PASS | extended-ops shape cases |
+| dal read ops: find/find-all/find-by-page/exists con sorting+filters+window total | ✅ read-path 17 cases | PASS | executor.py:786 conferma implementazione |
+| dal write ops: add/update/delete/restore con version guard | ✅ write-path 10 cases | PASS | — |
+| SQL generation byte-exact | ✅ sql 8 cases | PASS | — |
+| write-side service + event emission | ✅ EntityService (entity_events.py:130) esiste e compone write+eventi | PASS | events 6/6 |
+| export engine xlsx/csv/html | ✅ entity-export-engine 5 cases | PASS | — |
+| service-routes composition + CTA merge | ✅ 6 cases | PASS | — |
+
+#### I blind spot DEFINITIVI — cosa il tribunale non sa misurare
+
+**BLIND-A — il read-side service composition layer (LA metà mancante del DomainService).** In TS `entity-service.ts` è uno strato spesso che compone: list (parsing paginazione + traduzione filtri wire→dal + derivazione sorting + shaping `{rows,page,page_size,total}`), get hydration, audit composition, stream, duplicate/bulk orchestration. In python esiste SOLO la metà write (EntityService events) — la metà read/composition **non è mai stata estratta come superficie né implementata**. Conseguenza causale misurata: il boilerplate non aveva niente da estendere → ha scritto a mano `{rows, count}` (shape sbagliata) — il "bug del template" è il SINTOMO, la mancanza dello strato è la MALATTIA. Questo è il blind spot strutturale centrale: è esattamente lo strato che trasforma le operazioni dal (misurate) in shape di contratto wire (misurate solo con echo-service finto).
+
+**BLIND-B — nav derivation**: zero superficie, zero implementazione python (già censito in §13.65 F4).
+
+**BLIND-C — translations/census labels**: zero superficie — la catena module-label-resolution BE-side è contratto di cittadinanza mai estratto.
+
+**BLIND-D (minore) — purge**: zero cases espliciti in extended-ops; stream: copertura indiretta via export-engine, da verificare in T3 se sufficiente.
+
+#### La domanda di architettura-contratto che T2 pone (risolta da evidenza, non gusto)
+
+Il service composition layer è contratto di piattaforma o business del brick? Evidenza TS: `DomainService` è dal-provided — il brick author scrive `class CustomersService extends DomainService` e riceve tutto; nessun brick TS compone a mano la list. Se python richiedesse hand-composition, la parità DX collasserebbe e ogni brick divergerebbe — **la composition layer È contratto di piattaforma** per la stessa dottrina "legal by construction" che governa tutto il resto. Deve essere estratta come superficie e implementata in dal-py/sdk-py, mai lasciata ai brick.
+
+#### T2 — implicazione per il sequenziamento slice (proposta)
+
+La slice P2 si ridisegna sopra questa matrix: l'estrazione della superficie BLIND-A viene PRIMA di tutto il resto (è il grosso), BLIND-B/C sono superfici di cittadinanza più piccole, il boilerplate si riscrive sopra il service layer vero (diventa thin per costruzione). T3/T4 dettagliano i requisiti di estrazione.
