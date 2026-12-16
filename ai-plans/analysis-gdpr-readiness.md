@@ -185,4 +185,46 @@ Stato attuale: **RED — nessuna prova passa oggi**.
 
 ---
 
+
+## ⚠️ RESCOPE BINDING 2026-12-16 round 2 (decisioni utente — SOSTITUISCE roadmap/RED originarie dove in conflitto)
+
+1. **MISSIONE — PrimeBrick è piattaforma abilitante.** Primitive di piattaforma senza le quali un brick non può essere conforme — è **non chiudersi mercati**, non entrarci. **Fuori scope permanente**: artifact organizzativi/legali.
+2. **NON SIAMO IN PRODUZIONE — zero utenti oggi.** Docs = CONTRATTO target; gap = code-vs-contract da chiudere prima del lancio. **Non si va in produzione finché non è tutto chiuso**.
+3. **DIVIETO ASSOLUTO: non toccare docs né website**. Task che li modificavano: **VOID**.
+4. Fasi/RED-spec originarie con artifact organizzativi o modifiche docs/website: **SUPERSEDED**.
+
+### GDPR rescope — CORREZIONE FRAMING COMPLETA
+
+Il framing originario di questo piano ("claim falsi", "inganniamo i clienti", "rischio enforcement attivo") era **sbagliato nel contesto reale**: zero produzione, zero utenti, docs = contratto target non ancora tutto implementato. Registrato come correzione binding. I gap restano gap reali code-vs-contract — ma sono **lavoro di chiusura prima del lancio**, non emergenza legale. Void: correzione docs/website, privacy notice sito, DPO/counsel, marketing claims — non prodotto/non scope.
+
+I comportamenti descritti nelle docs ma non ancora implementati diventano **target di chiusura** tracciati qui — è esattamente lo scopo di questo piano: individuare cosa c'è e cosa manca.
+
+### GDPR — roadmap primitives-only (sostituisce Fasi 0-6)
+
+| # | Primitiva piattaforma | Perché GDPR la richiede (per l'operatore) | Stato |
+|---|---|---|---|
+| D1 | **DSR machinery core** (intake/verify/orchestrate/track) — condivisa con CCPA | Arts. 15-22, risposta 1 mese | assente |
+| D2 | **Erasure orchestration** — OwnershipEdge consumer (decorator esiste mai usato: `entity-decorators.ts:1076-1081`), crypto-shredding operativo, `anonymized_at` writer | Art. 17 — soft-delete non basta | primitive esistono inutilizzate |
+| D3 | **Consent machinery completion** — flow scrivente, prova Art. 7, revoca facile | Arts. 6-7 | entity-seme esiste, zero flow |
+| D4 | **Restriction/object flags** su entities con enforcement read/write | Arts. 18/21 | assente |
+| D5 | **Retention minimization machinery** — matrice uniforme auth_events/telemetry/sender_log | Art. 5 storage limitation | incoerente |
+| D6 | **Data-inventory machinery** — catalogo data-category/entity/campi (rende producibile il RoPA dell'operatore; il RoPA stesso è dell'operatore) | Art. 30 enablement | assente |
+| D7 | Encryption/audit-integrity/tenant/backup | Art. 32 | privacy-core |
+| D8 | **AI-module safeguards hook** — human-in-the-loop pattern per decisioni automatizzate | Art. 22 | da progettare |
+
+### GDPR — RED spec primitives-only
+
+| # | Prova end-user | Canale |
+|---|---|---|
+| 1 | access request → export completo machine-readable cross-store entro workflow tracciato | HTTP+DB |
+| 2 | erasure → nessun plaintext residuo verificato live; chiavi destroyed; evidence popolata | DB |
+| 3 | consenso registrato da flow con seal/timestamp/doc_version; revoca immediata | browser+DB |
+| 4 | restriction flag → read/write bloccate come da Art. 18, verificato su rotta reale | HTTP |
+| 5 | retention matrix: auth_events/telemetry/sender_log purgati secondo policy, verificato live | DB |
+| 6 | inventory machinery → query elenca data categories per entity | HTTP/DB |
+
+---
+
+---
+
 > **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. PADRE: `analysis-privacy-compliance-us-regulations.md`.

@@ -163,4 +163,39 @@ Stato attuale: **RED — nessuna prova passa oggi**.
 
 ---
 
+
+## ⚠️ RESCOPE BINDING 2026-12-16 round 2 (decisioni utente — SOSTITUISCE roadmap/RED originarie dove in conflitto)
+
+1. **MISSIONE — PrimeBrick è piattaforma abilitante.** Primitive di piattaforma senza le quali un brick non può essere conforme — è **non chiudersi mercati**, non entrarci. **Fuori scope permanente**: artifact organizzativi/legali.
+2. **NON SIAMO IN PRODUZIONE — zero utenti oggi.** Docs = CONTRATTO target; gap = code-vs-contract da chiudere prima del lancio. **Non si va in produzione finché non è tutto chiuso**.
+3. **DIVIETO ASSOLUTO: non toccare docs né website**. Task che li modificavano: **VOID**.
+4. Fasi/RED-spec originarie con artifact organizzativi o modifiche docs/website: **SUPERSEDED**.
+
+### CPRA rescope — deltas primitives-only
+
+| # | Primitiva piattaforma | Perché CPRA la richiede | Stato |
+|---|---|---|---|
+| P1 | **SPI classification machinery** — flag sensitive-PI nel data model (estensione del marker `personal_data`) | §1798.121 right to limit SPI | assente |
+| P2 | **GPC signal middleware** — lettura segnale + propagation come opt-out valido | enforcement reale (Sephora) | assente, zero middleware GPC censiti |
+| P3 | **Correction workflow primitive** — update consumer-initiated propagato cross-store + log | §1798.106 | assente |
+| P4 | **Communications protection** — encryption/retention/minimization su AI messages + sender_log (le "private communications" sono la SPI più esposta della piattaforma) | SPI contents of communications | AI conversations + email payload plaintext oggi |
+| P5 | Retention disclosure machinery — dichiarazione per categoria coerente con enforcement reale | §1798.100(c) minimization/storage limitation | retention incoerente |
+| P6 | Limit-SPI enforcement hook nella DSR core | §1798.121 | con C1-C6 sibling CCPA |
+
+Void: cybersecurity audit annuale, risk assessment register — organizzativo operatore. Decisione scanner rinviata (fuori scope per divieto docs).
+
+### CPRA — RED spec primitives-only
+
+| # | Prova end-user | Canale |
+|---|---|---|
+| 1 | colonna marcata SPI → queryable nell'inventario data-category | DB |
+| 2 | request con header GPC → opt-out registrato/propagato, verificabile | HTTP+DB |
+| 3 | correction request → dato corretto cross-store con log | HTTP+DB |
+| 4 | AI conversation con SPI → ciphertext/retention secondo policy, verificato live | DB |
+| 5 | sender_log senza payload plaintext oltre retention dichiarata | DB |
+
+---
+
+---
+
 > **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. PADRE: `analysis-privacy-compliance-us-regulations.md`.

@@ -165,4 +165,59 @@ Stato attuale: **RED — nessuna prova passa oggi**.
 
 ---
 
+
+## ⚠️ RESCOPE BINDING 2026-12-16 round 2 (decisioni utente — SOSTITUISCE roadmap/RED originarie dove in conflitto)
+
+1. **MISSIONE — PrimeBrick è piattaforma abilitante.** Il lavoro compliance è costruire **primitive di piattaforma** senza le quali un brick non può essere conforme. Non è "entrare in un mercato": è **non chiuderselo** — se chi riceve il prodotto non riesce a fare conformità perché il prodotto non glielo consente, il prodotto ha fallito. **Fuori scope permanente**: artifact organizzativi/legali — appartengono a chi opera il deployment, non sono prodotto.
+2. **NON SIAMO IN PRODUZIONE — zero utenti oggi.** Le docs sono il **CONTRATTO** (target behavior); i gap sono code-vs-contract da chiudere prima del lancio, non "false claims". **Non si va in produzione finché non è tutto chiuso**.
+3. **DIVIETO ASSOLUTO: non toccare docs né website** in questo programma. Ogni task originario che li modificava è **VOID**.
+4. Fasi/RED-spec originarie con artifact organizzativi o modifiche docs/website: **SUPERSEDED**.
+
+### GLBA rescope — risposta alla domanda MFA dell'utente (con evidenza raccolta 2026-12-16)
+
+**Domanda**: basta che rendere MFA obbligatorio sia un'operazione admin, o serve un meccanismo che non possa sfuggire nemmeno ad admin?
+
+**Risposta: admin-only NON basta — e la dottrina della piattaforma stessa (enforcement over verification) lo impone.** Evidenza:
+
+| Fatto verificato | Evidenza |
+|---|---|
+| Step-up MFA esiste ma è **hand-wired per singola rotta** (opt-in dello sviluppatore) | usage pattern `router.delete(..., requireMfaStepUp("delete","organizations"), handler)` nel docblock di `mfa-step-up.middleware.ts` — chi scrive la rotta deve ricordarsi di applicarlo |
+| Nessuna enforcement session-level "questa sessione ha MFA" | grep `amr`/`acr` nel codice auth: zero risultati — il JWT/sessione non viene mai verificato per assurance MFA a monte delle rotte |
+| RBAC invece è già declaration-first e fail-closed | rotte senza permission declaration → 403 (`protected-router.ts`) — il modello giusto esiste già in casa |
+
+**Design proposto — security profile dichiarativo (stessa dottrina del RBAC)**:
+
+1. Il **brick dichiara** nel modulo/manifest il security floor: `requires_mfa: true` (o `security_profile`), a declaration-time, nel codice del brick — non a runtime.
+2. L'enforcement layer (protected-router/session middleware) **nega le sessioni senza assurance MFA** su ogni rotta/entity sotto quel profilo — automatico, nessuno deve ricordarsi nulla.
+3. **Il floor del brick non è abbassabile a runtime**: l'admin può solo *alzare* la soglia (es. MFA obbligatorio platform-wide via policy/onboarding — il meccanismo citato dall'utente, utile come complemento deployment-level). Abbassare il floor = modificare la dichiarazione del brick = code change reviewato e tracciato in git. Così non può sfuggire nemmeno ad admin.
+4. Dettaglio da verificare in TIC esecutiva: quale segnale di assurance usare (claim JWT Casdoor amr/acr vs stato MFA in user_profile/session record) — verifica empirica prima dell'implementazione, mai assumption.
+
+### GLBA — roadmap primitives-only (sostituisce Fasi 0-5)
+
+| # | Primitiva piattaforma | Perché GLBA la richiede | Stato |
+|---|---|---|---|
+| G1 | **MFA-assurance enforcement dichiarativo** (design sopra) | §314.4(c)(5) MFA per chiunque acceda a customer information | step-up esiste ma opt-in per rotta; nessun floor |
+| G2 | **Disposal enforcement** — retention dichiarativa per data category con purge misurabile | §314.4(c)(6) disposal 2 anni | retention partition solo audit/AI; erasure orchestration zero |
+| G3 | Data-inventory machinery — catalogo data-category/entity/campi queryabile | §314.4(c)(2) inventory | assente |
+| G4 | Monitoring/alerting accessi anomali (oltre il log) | §314.4(c)(8) | audit esiste, alerting no |
+| G5 | Encryption completion + secret hygiene (`api_key` emailsender plaintext — bug concreto) | §314.4(c)(3) | parziale |
+| G6 | Tenant isolation | leakage cross-FI = evento reportable | privacy-core |
+| G7 | Audit integrity | monitoring attendibile | privacy-core |
+
+Void: Qualified Individual, board report, IR plan, FTC notification, vendor oversight, training — organizzativo dell'operatore/FI.
+
+### GLBA — RED spec primitives-only
+
+| # | Prova end-user | Canale |
+|---|---|---|
+| 1 | brick con `requires_mfa` dichiarato → sessione senza MFA riceve 403 su ogni rotta del profilo, anche se admin | HTTP |
+| 2 | nessuna superficie runtime permette di abbassare il floor | HTTP/config |
+| 3 | dato oltre il disposal-window → purgato automaticamente, prova nel ledger retention | DB |
+| 4 | inventory machinery → query elenca dove risiede ogni data category | HTTP/DB |
+| 5 | `api_key` emailsender ciphertext nel DB | DB |
+
+---
+
+---
+
 > **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. PADRE: `analysis-privacy-compliance-us-regulations.md`.

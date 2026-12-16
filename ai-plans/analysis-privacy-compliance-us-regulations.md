@@ -62,10 +62,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 00:40 UTC | presentazione in chat + chiusura wrapper TIC | ✅ completata | analisi presentata all'utente con tabelle complete; piano commit-tato e pushato; nessuna remediation eseguita (attesa `PROCEED`) | utente decide scope remediation |
 | 2026-12-16 01:05 UTC | decisioni utente post-presentazione | ✅ registrate | COPPA fuori scope; FCRA rivalutato (sezione I3); piani figli dedicati per HIPAA/GLBA/FERPA/CCPA/CPRA/GDPR; dottrina commit-ogni-turno binding scritta in tutti i piani | creazione piani figli |
 | 2026-12-16 01:05 UTC | analisi scope brick-terze-parti FCRA | ✅ completata | FCRA resta verticale possibile per brick di terze parti ma fuori scope piattaforma: nessun piano dedicato, trigger di rivalutazione documentato in Parte I | nessuno fino a trigger |
+| 2026-12-16 10:20 UTC | verifica empirica MFA assurance + session timeout | ✅ completata | step-up MFA esiste ma hand-wired per rotta (`mfa-step-up.middleware.ts` usage docblock); zero claim `amr`/`acr` nel codice auth; access cookie = `expires_in`, refresh 24h, nessun idle-timeout (`auth-session.service.ts:538-546`) | risposte GLBA/HIPAA evidence-based |
+| 2026-12-16 10:25 UTC | rescope binding round 2 su tutti i piani | ✅ completata | missione = primitive abilitanti; no-produzione; docs=contratto; divieto docs/website; artifact organizzativi fuori scope — Parte J | piani figli allineati, pronto per priorità slice |
 
 > Continuation standalone — analisi TIC nuova, nessun piano padre.
 
-## Status: 🟠 WIP — PADRE di 6 piani figli (HIPAA/GLBA/FERPA/CCPA/CPRA/GDPR); decisioni utente registrate; in attesa di scelta priorità — Plan date: aggiornato 2026-12-16 01:05 UTC
+## Status: 🟠 WIP — PADRE rescoped round 2 (primitive abilitanti, no-produzione, docs=contratto); privacy-core confermato come prima slice; in attesa di `PROCEED` — Plan date: aggiornato 2026-12-16 10:30 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -439,6 +441,40 @@ La priorità non è aggiungere nuovi badge o nuovi framework allo scanner. È pr
 3. **HIPAA/GLBA/FERPA** come brick-enablement: la maggior parte del lavoro è lo stesso privacy-core + capacità piattaforma specifiche.
 
 Osservazione strutturale: **~70% della remediation è condivisa** (DSR, erasure, retention, tenant isolation, audit integrity, backup, artifact contrattuali). Conviene estrarre il privacy-core come iniziativa trasversale invece di implementarlo sei volte.
+
+---
+
+---
+
+## Parte J — RESCOPE BINDING round 2 (decisioni utente 2026-12-16 — vince su tutto ciò che confligge sopra)
+
+### J1. Cos'è PrimeBrick nel mondo (missione binding)
+
+PrimeBrick è la **piattaforma abilitante** su cui si costruiscono brick (applicazioni verticali, nostre o di terzi). Il bisogno che risolve: chi costruisce software business non deve ricostruire identità, permessi, audit, encryption, lifecycle dati e plumbing compliance ogni volta — la piattaforma li fornisce come primitive governate e il brick le eredita per costruzione. **Il lavoro compliance è quindi prodotto: se la piattaforma non ha le primitive, chi riceve il prodotto non può essere conforme e interi verticali (sanità, finanza, educazione, consumer) sono strutturalmente chiusi a ogni brick.** Non è entrare in mercati: è non chiuderseli.
+
+### J2. Realtà operativa binding
+
+1. **NON SIAMO IN PRODUZIONE — zero utenti oggi.** Non esiste enforcement risk attivo né inganno verso clienti.
+2. **Le docs sono il CONTRATTO** — descrivono il target behavior. Dove il codice non le implementa ancora, il gap è lavoro di chiusura prima del lancio, non "false claims". Il framing originario di Parte D ("overclaim/ingannevole") è **corretto e ritirato**: restano i fatti tecnici (cosa è implementato e cosa no), cambia la lettura — i comportamenti documentati non implementati sono **target di chiusura**, ed è esattamente lo scopo di questo programma individuarli.
+3. **Non si va in produzione finché non è tutto chiuso** — questa è la deadline vera.
+4. **DIVIETO ASSOLUTO: non toccare docs né website** in questo programma. Tutti i task P0/P1 originari che li modificavano (correzione claims, privacy notice sito, marketing) sono **VOID**.
+5. **Fuori scope permanente**: artifact organizzativi/legali (BAA, DPA, risk analysis, board report, policy, training) — sono di chi opera il deployment. Reports e workflow verticali (patient access, AoD report, disclosure reporting) sono **prodotto del brick**: la piattaforma fornisce solo le primitive dati/enforcement che li rendono possibili.
+
+### J3. Decisioni framework binding round 2
+
+| Framework | Decisione |
+|---|---|
+| HIPAA | primitive-only: idle-logoff, break-glass, purpose-tagged disclosure log, retention configurabile + shared core. Reports/artifacts = brick o operatore, confermato |
+| GLBA | **MFA: admin-only non basta** — serve security-profile dichiarativo del brick (floor non abbassabile a runtime), stessa dottrina enforcement-over-verification del RBAC. Design nel piano figlio, con evidenza (step-up oggi opt-in per rotta, zero amr/acr check) |
+| FERPA/CCPA/CPRA/GDPR | primitive-only, roadmap riscritte nei piani figli |
+| COPPA/FCRA | confermato: fuori scope / nessun piano dedicato |
+
+### J4. Priority order confermato
+
+1. **Privacy-core primitives trasversale** (slice unica condivisa: tenant isolation, erasure orchestration, retention matrix, audit integrity, DSR machinery, data-inventory, secret hygiene) — serve a tutti i framework.
+2. **GDPR-deltas** (consent completion, restriction flags, AI safeguards).
+3. **CCPA/CPRA-deltas** (GPC, SPI classification, correction propagation).
+4. **HIPAA/GLBA/FERPA-deltas** (MFA assurance enforcement, idle-logoff, break-glass, disclosure purpose log, disposal enforcement).
 
 ---
 

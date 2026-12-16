@@ -158,4 +158,39 @@ Stato attuale: **RED — nessuna prova passa oggi**.
 
 ---
 
+
+## ⚠️ RESCOPE BINDING 2026-12-16 round 2 (decisioni utente — SOSTITUISCE roadmap/RED originarie dove in conflitto)
+
+1. **MISSIONE — PrimeBrick è piattaforma abilitante.** Il lavoro compliance è costruire **primitive di piattaforma** senza le quali un brick non può essere conforme. Non è "entrare in un mercato": è **non chiuderselo**. **Fuori scope permanente**: artifact organizzativi/legali — appartengono a chi opera il deployment, non sono prodotto.
+2. **NON SIAMO IN PRODUZIONE — zero utenti oggi.** Le docs sono il **CONTRATTO** (target behavior); i gap sono code-vs-contract da chiudere prima del lancio. **Non si va in produzione finché non è tutto chiuso**.
+3. **DIVIETO ASSOLUTO: non toccare docs né website**. Ogni task originario che li modificava è **VOID**.
+4. Fasi/RED-spec originarie con artifact organizzativi o modifiche docs/website: **SUPERSEDED**.
+
+### FERPA — roadmap primitives-only (sostituisce Fasi 0-5)
+
+| # | Primitiva piattaforma | Perché FERPA la richiede | Stato |
+|---|---|---|---|
+| F1 | **Tenant isolation** — invariante cross-school testata in CI | leakage tra distretti = violazione grave | privacy-core, bloccante |
+| F2 | **Disclosure recordkeeping primitive** — party + legitimate interest + data categories, retention legata alla vita del record | §99.32 — requisito tecnico più distintivo | audit CRUD senza scopo/parte; retention 12 mesi ≪ vita del record |
+| F3 | **Consent machinery completion** — flow scrivente su consents, verifica seal, revoca (il seme migliore già nel codebase) | §99.30 consent for disclosure | entity esiste con seal sha256, zero flow scriventi (`entities-route.ts:585-596` read-only) |
+| F4 | Export con flag/metadata anti-redisclosure | §99.33 | assente |
+| F5 | Erasure/return-certification primitive — evidence firmata di cosa è stato distrutto (crypto-shredding operativo) | direct-control prevede return/destruction | crypto-shredding mai invocato (0/99 keys live); `@OwnershipEdge` decorator esiste inutilizzato (`entity-decorators.ts:1076-1081`) |
+| F6 | Encryption/audit-integrity/retention configurabile | shared | privacy-core |
+
+Void: template direct-control agreement, annual-notification support, state-law guidance — organizzativo scuola/distretto.
+
+### FERPA — RED spec primitives-only
+
+| # | Prova end-user | Canale |
+|---|---|---|
+| 1 | school-A non legge school-B su nessuna rotta — invariante CI | HTTP test |
+| 2 | disclosure registrata con party/scopo/interesse, queryabile per studente, retention vita-record | DB |
+| 3 | consenso scritto da flow → riga con seal verificabile; revoca → `revoked_at` senza perdere storia | DB |
+| 4 | export verso terzi porta flag anti-redisclosure | HTTP |
+| 5 | distruzione certificata: chiavi destroyed, evidence | DB |
+
+---
+
+---
+
 > **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. PADRE: `analysis-privacy-compliance-us-regulations.md`.

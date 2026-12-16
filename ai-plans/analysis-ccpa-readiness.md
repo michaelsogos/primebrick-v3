@@ -174,4 +174,43 @@ Stato attuale: **RED — nessuna prova passa oggi**.
 
 ---
 
+
+## ⚠️ RESCOPE BINDING 2026-12-16 round 2 (decisioni utente — SOSTITUISCE roadmap/RED originarie dove in conflitto)
+
+1. **MISSIONE — PrimeBrick è piattaforma abilitante.** Il lavoro compliance è costruire **primitive di piattaforma** senza le quali un brick non può essere conforme. Non è "entrare in un mercato": è **non chiuderselo**. **Fuori scope permanente**: artifact organizzativi/legali — appartengono a chi opera il deployment, non sono prodotto.
+2. **NON SIAMO IN PRODUZIONE — zero utenti oggi.** Le docs sono il **CONTRATTO** (target behavior); i gap sono code-vs-contract da chiudere prima del lancio. **Non si va in produzione finché non è tutto chiuso**.
+3. **DIVIETO ASSOLUTO: non toccare docs né website**. Ogni task originario che li modificava è **VOID**.
+4. Fasi/RED-spec originarie con artifact organizzativi o modifiche docs/website: **SUPERSEDED**.
+
+### CCPA rescope — da compliance-aziendale a primitive per brick operator
+
+La lettura corretta in assenza di produzione: PrimeBrick oggi non ha consumer né raccolta attiva — il lavoro prodotto è costruire le **primitive che rendono un brick operator capace di rispondere ai consumer** (intake/verify/export/delete/registry). Website notice/privacy-policy/marketing corrections/contratti §7051: **VOID** (divieto docs/website; non c'è produzione; i contratti sono dell'operatore).
+
+### CCPA — roadmap primitives-only (sostituisce Fasi 0-5)
+
+| # | Primitiva piattaforma | Perché CCPA la richiede (per l'operatore del brick) | Stato |
+|---|---|---|---|
+| C1 | **DSR intake primitive** — endpoint con tipo richiesta (access/delete/correct), identità, stato | 2+ metodi submission, timeline 45gg | assente |
+| C2 | **Verification workflow** proporzionato | regs §7060-7065 | assente |
+| C3 | **Cross-store subject export** — aggregatore profile/CRM/AI/storage/audit machine-readable | right to access specific pieces | export generico esiste, non subject-oriented |
+| C4 | **Orchestrated deletion** con eccezioni dichiarate + evidence | right to delete | soft-delete only; erasure zero |
+| C5 | **Request registry** con SLA tracking 45gg + retention 24 mesi | regs §7101 | assente |
+| C6 | Opt-out plumbing — hook brick per sale/share + propagation | §1798.120 | assente (GPC nel piano CPRA) |
+| C7 | Tenant isolation come enforcement tecnico no-combine | §7051 service-provider | privacy-core |
+| C8 | Secret hygiene + no-PII-in-logs enforcement | reasonable security / §1798.150 private action | `api_key` plaintext, log export PII |
+
+### CCPA — RED spec primitives-only
+
+| # | Prova end-user | Canale |
+|---|---|---|
+| 1 | richiesta access via intake → ticket-id + stato queryabile | HTTP |
+| 2 | access verificato → export aggregato cross-store machine-readable | HTTP |
+| 3 | delete → dati eliminati/anonimizzati in tutti gli store, evidence nel registry | DB |
+| 4 | registry mostra timeline/SLA 45gg; retention 24 mesi configurata | HTTP+DB |
+| 5 | hook opt-out: brick può registrare e propagare opt-out consumer | HTTP |
+
+---
+
+---
+
 > **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. PADRE: `analysis-privacy-compliance-us-regulations.md`.

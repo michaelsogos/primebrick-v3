@@ -191,4 +191,53 @@ Stato attuale della spec: **RED — nessuna delle 10 prove passa oggi** (la magg
 
 ---
 
+
+## ⚠️ RESCOPE BINDING 2026-12-16 round 2 (decisioni utente — SOSTITUISCE roadmap/RED originarie dove in conflitto)
+
+1. **MISSIONE — PrimeBrick è piattaforma abilitante.** Il lavoro compliance è costruire **primitive di piattaforma** senza le quali un brick non può essere conforme. Non è "entrare in un mercato": è **non chiuderselo** — se chi riceve il prodotto non riesce a fare conformità perché il prodotto non glielo consente, il prodotto ha fallito. **Fuori scope permanente**: artifact organizzativi/legali (BAA, risk analysis, board report, policy template, DPA, vendor assessment pack) — appartengono a chi opera il deployment, non sono prodotto. Reports e workflow verticali (es. patient access UX, accounting-of-disclosures report) sono **prodotto del brick**, non della piattaforma: la piattaforma fornisce solo la primitiva dati/enforcement che li rende possibili.
+2. **NON SIAMO IN PRODUZIONE — zero utenti oggi.** Non esiste rischio enforcement attivo né inganno verso clienti. Le docs sono il **CONTRATTO** che descrive il target behavior; i gap rilevati sono gap code-vs-contract da chiudere prima del lancio, non "false claims". **Non si va in produzione finché non è tutto chiuso** — questa è la deadline vera.
+3. **DIVIETO ASSOLUTO: non toccare docs né website** in questo programma. Ogni task originario che li modificava è **VOID**.
+4. Fasi/RED-spec originarie che includevano artifact organizzativi o modifiche docs/website: **SUPERSEDED** — vale la roadmap primitives-only qui sotto.
+
+### HIPAA rescope — cos'è davvero la conformità (risposta alla domanda utente)
+
+La conformità HIPAA di un deployment con ePHI si scompone in tre categorie — solo la prima è prodotto piattaforma:
+
+| Categoria | Esempi | Di chi è |
+|---|---|---|
+| **Technical machinery** (ciò che il software può enforced) | encryption at-rest/in-transit, access control, audit controls, automatic logoff, emergency access, integrity, transmission security | **piattaforma = primitive** + brick che le usa correttamente |
+| **Workflow machinery** (diritti paziente) | patient access copy, amendment, accounting-of-disclosures **report** | **prodotto del brick** — la piattaforma fornisce solo la primitiva dati (disclosure/access-purpose log, export, amendment tracking) che li rende possibili |
+| **Organizational/legal** | risk analysis, BAA, training, sanction policy, security official, evaluation | **chi opera il deployment** — non è software, nessuno può "implementarlo" in codice. Fuori scope prodotto. |
+
+Quindi sì: **reports e artifacts NON sono piattaforma** — confermata la lettura dell'utente. La piattaforma deve solo rendere possibile costruirli.
+
+### HIPAA — roadmap primitives-only (sostituisce Fasi 0-5 originarie)
+
+| # | Primitiva piattaforma | Perché HIPAA la richiede | Stato/evidenza |
+|---|---|---|---|
+| H1 | **Idle-timeout automatic logoff** configurabile per brick profilo | §164.312(a)(2)(iii) automatic logoff | verificato assente: access cookie maxAge = `expires_in` token, refresh 24h (`auth-session.service.ts:538-546`), nessun inactivity logout trovato |
+| H2 | **Break-glass emergency access** — step-up + reason obbligatorio + audit dedicato + auto-expiry | §164.312(a)(2)(ii) emergency access procedure (**Required**) | assente; step-up primitive esiste (`mfa-step-up.middleware.ts`) come base |
+| H3 | **Purpose-tagged access/disclosure log** — evento con chi/cosa/scopo/destinatario | foundation dati per AoD §164.528 — il report è del brick, la primitiva è nostra | audit CRUD esiste ma senza purpose/recipient; retention 12 mesi ≪ 6 anni |
+| H4 | Retention configurabile per brick profilo (fino a 6+ anni dove serve) | AoD/documentazione HIPAA | retention audit oggi fissa 12 mesi |
+| H5 | Encryption completion — object-body encryption, FLE adoption pattern | §164.312(a)(2)(iv) | condiviso privacy-core |
+| H6 | Audit integrity tamper-evident | §164.312(b)/(c) | condiviso privacy-core |
+| H7 | Tenant isolation | precondizione multi-clinic | condiviso privacy-core |
+| H8 | Backup/restore machinery verificabile | §164.308(a)(7) contingency — **Required** | assente nei repo |
+
+Void: template BAA, risk analysis artifact, security policy pack, HIPAA deployment checklist, vendor assessment pack, demo-brick reporting come deliverable piattaforma.
+
+### HIPAA — RED spec primitives-only (sostituisce le 10 prove originarie)
+
+| # | Prova end-user della primitiva | Canale |
+|---|---|---|
+| 1 | sessione inattiva oltre il timeout configurato del brick profilo → invalidata | browser |
+| 2 | break-glass: accesso emergency richiede motivazione, scade, audit event dedicato | browser+DB |
+| 3 | accesso a record classificato → evento con purpose/recipient queryabile | DB |
+| 4 | retention configurata 6 anni su schema brick → partizioni non purgate prima | DB |
+| 5-8 | encryption/audit-integrity/tenant/backup: prove shared nel privacy-core | vari |
+
+---
+
+---
+
 > **Lifecycle rules**: plans live here; only fully-done plans move to `COMPLETED/`. PADRE: `analysis-privacy-compliance-us-regulations.md`.
