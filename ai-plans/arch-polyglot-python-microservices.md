@@ -4098,3 +4098,16 @@ Commit: fabric-spec `a2e1626` (list extraction), `6171329` (merge extraction) �
 **Stato matrix finale**: TS 30/30 · python tutto verde TRANNE le 2 RED-designed W1 (list 0/39, merge 0/5 — tribunale corretto, implementazione W1.3).
 
 **DEBT LEDGERED — oracle tests matrix-expectation (5 fail)**: codificano verde universale preesistente. La parte export/migration torna verde da sola; resta la questione governance vera: come codificare onestamente le RED-designed durante l'implementazione. Direzione design: per-surface expectation dichiarata nella registry build-compliance (la matrix verifica contro la verità governance dichiarata, evolve wave per wave — una RED non prevista fallisce, una RED designed no). Da implementare in apertura W1.3 o lane dedicata.
+
+## Ledger — W1.3 passo zero: oracle governance chiuso (sessione corrente)
+
+**Debt ripagato dentro W1.3 come ratificato.** La suite oracle ora distingue RED-designed da RED-drift:
+
+- `registry/python-expectations.json` — nuovo file canonico: per-surface declared verdict (`green` vs `designed-red` con nota wave). Le due superfici W1 (list-composition, meta-merge) portano designed-red — il tribunale le condanna pubblicamente con cella `-` in matrix.md (measured-and-failing, mai blank).
+- `compliance-matrix.spec.ts` riscritto: derivazione da fonti canoniche (manifest + registry + expectations), mai hardcoding. Asserzioni bidirezionali: green→red FAILS (drift alarm), designed-red→green FAILS (il flip dell'expectation è il record di governance dell'atterraggio wave). Prova negativa eseguita: sabotare il verdict fa fallire 3 test all'istante.
+- `m3-exit-gate.spec.ts` + `golden-format.spec.ts` — stesse semantiche, superfici derivate dal manifest.
+- **Censimento canonico**: `registry/test-cases.json` è la fonte logica (408 casi; crypto open-roundtrip replay incluso = 16, snapshot = 1). Scoperto e corretto il conflation errato col counts block del manifest (metadato fisico delle bande golden — semantica diversa).
+- Drift preesistente corretto durante la riparazione: report export-spec legati a file stale handwritten → ora leggono `harness/out/compliance/` (unica fonte di verità, sempre fresca).
+- **Risultato: 406/406 PASS** — la suite è verde sulla verità dichiarata, cieca solo dove deve esserlo per design.
+
+**⚠️ SCOPERTA PRODOTTO da investigare (fuori scope W1, ledgered per decisione utente)**: il measurement multi-TZ rivela comportamento sospetto dell'export xlsx reference TS — il seed `2026-06-15T10:00:00Z` roundtrippa a **12:00 sotto TZ=UTC**, 10:00 sotto Europe/Rome, 16:00 sotto America/New_York. Un istante UTC dovrebbe roundtrippare a se stesso sotto UTC — il +2h sotto UTC suggerisce doppia conversione tz nella catena ExcelJS write/read. Python matcha byte-exact (conformance corretta), ma il comportamento prodotto stesso puzza di bug latente nella reference. Da decidere: lane investigazione sul reference TS o accettazione come comportamento contrattuale.
