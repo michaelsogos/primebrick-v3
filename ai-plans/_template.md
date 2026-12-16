@@ -17,6 +17,11 @@ Every turn, in this order, NO EXCEPTIONS:
 7. Before closing: write verdict + ledger + next step into the plan.
 8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
 
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |

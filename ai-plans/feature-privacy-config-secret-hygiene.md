@@ -42,7 +42,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 12:05 UTC | census live secret keys | ✅ | system: idp_client_secret, mfa_challenge_signing_secret, notification_alert_secret, oidc_client_secret; ai: llm_api_key; job: gateway_public_secret(+header); kms/boilerplate/storage: service_client_shield_secret(+header); storage: seaweedfs_secret_key | tutte in scope |
 | 2026-12-16 12:06 UTC | shape probe valori | ✅ **plaintext provato** | substring probes: hex/raw leggibili (`52725530…`, `primebri…` literal, `not-requ…`, `__ROTATE…`) — zero envelope enc:v1 | migration expand-migrate-contract necessaria |
 | 2026-12-16 12:07 UTC | type system probe | ✅ | nessun ConfigType secret — validation rules 32-256 chars su string plain | design nuovo marker |
-| 2026-12-16 12:08 UTC | KMS capability probe | ✅ | kms service: 6 action routes mesh-root only; root_anchor 1 row generation 1; ceremony_ledger 14 rows | Option A (FLE in-place) favorita — nessuna surface nuova |
+| 2026-12-16 12:08 UTC | KMS capability probe | ✅ parziale — **superficiale, corretta dopo challenge utente** | kms service: 6 action routes mesh-root only; root_anchor 1 row; ceremony Shamir K-of-N con distribution EMAIL (mai S3, mai PG shares) | vedere correzione sotto |
+| 2026-12-16 12:30 UTC | **vault deep-probe dopo challenge utente** | ✅ **CORREZIONE BINDING** | (1) `SecretVault` ESISTE: `system.secret_vault_generations` PG-backed, SDK engine con policies/refs/rotation generico — oggi istanziato SOLO per fabric message-key material (WP-A5, rotation oraria, window 7gg, forward secrecy); mai su S3 — PG system schema. (2) `VaultTransitKmsProvider` HashiCorp ESISTE come adapter validato (container vault-dev live, test rotations ieri) ma NON è il custody path wired. (3) custody live = mesh interno: wrapped_dek `wrapped:v1:1:` + root_anchor `anchorseal:v1:` — formato provato su righe reali. (4) Nessuna evidenza S3 in nessun path vault/custody. | Option space B1.5 si allarga: SecretVault è machinery GENERICA riusabile |
 
 ## Status: 🟠 WIP — TIC-1 quasi completa, manca probe consumo per-service + decisioni utente — Plan date: 2026-12-16 12:10 UTC
 
@@ -93,6 +94,7 @@ consumers leggono dalla cache — plaintext necessario in-process
 | Wire exposure | chiusa con write-only semantics sul write/read config API | chiusa |
 | Disponibilità | nessun nuovo coupling (DEK in-schema) | coupling runtime su kms service per ogni avvio |
 | Migrazione | expand-migrate-contract collaudato in B1 | move+rewire molto più invasiva |
+| Nota post-challenge | — | **il SecretVault ESISTE già** (`secret-vault.ts` sdk, engine generico policies+rotation, PG system schema) — oggi solo per fabric message-keys. NON è su S3 (verificato: nessun path S3/storage in vault/custody). Opzione B rivista: estendere policies del vault esistente, non costruirne uno nuovo |
 | Scrittura | write path config API sigilla prima del write | vault write API |
 
 **Conclusione TIC-1: Option A fortemente favorita** — è il pattern B1 generalizzato sul chokepoint config loader. Size stimata M.
@@ -108,6 +110,7 @@ consumers leggono dalla cache — plaintext necessario in-process
 1. **Wire semantics**: i config secret diventano write-only (mai più leggibili via API, nemmeno admin — rotation=rewrite, dottrina B1) o read-displayable per admin? Oggi l'admin li legge in chiaro — breaking change sulla config UI.
 2. **Scope keys**: tutte le 10+ incluse le `service_client_shield` inter-service? (nota: shield serve a parlare coi servizi — aperta a boot in-process, funziona, ma è il caso più delicato)
 3. **Tipo/marker**: nuovo ConfigType `secret` (dichiarativo, FE widget write-only automatico) — o marker in type_config? La via typed è enforcement-over-verification.
+4. **Vault riusato?** (nuova, post-challenge): il SecretVault esistente è machinery generica — i config secret potrebbero diventare vault entries con policy dedicate invece di FLE-in-place? Trade-off riaperto: vault = PG centralizzato + reader pattern già wired vs FLE = chokepoint loader invariato. Serve TIC comparativa prima di decidere — NON assumere.
 
 ## Parte 3 — Spec/TOC: da scrivere dopo le decisioni (TIC-2)
 
