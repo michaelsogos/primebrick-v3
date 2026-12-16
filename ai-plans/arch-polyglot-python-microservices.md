@@ -3684,3 +3684,71 @@ Spec persistente `primebrick-fe-v3/src/e2e/py-brick-test-crud-rpc.spec.ts`, play
 ### Prossimo passo
 
 Utente ratifica/corregge il design → TOC: RED spec → implementazione nei 4 repo (dal-py, sdk-py, brick, fe-v3 spec) → GREEN → prova del 9 browser → ledger.
+
+## 13.66 — P2 TIC riorganizzata a turni: coverage census empirico (2026-12-16, user directive "organizza a turni, ogni turno leggi workflow, aggiorna piano e committi — DOTTRINA")
+
+### La correzione di frame ratificata dal challenge utente
+
+Il primo framing TIC (§13.65) era sbagliato in modo strutturale: presentava il lavoro come "gap da implementare" (frame feature) invece che "superfici di contratto mancanti dalla copertura conformance" (frame programma polyglot). Evidenza che lo dimostra:
+
+| fatto misurato | evidenza |
+|---|---|
+| python passa 30/30 superfici conformance | compliance/matrix.json — entity-crud-core 14/14, extended-ops 21/21, write-path 10/10, read-path 17/17, export 5/5, service-routes-composition 6/6 (misurate 2026-12-14) |
+| eppure il brick serve 404 su tutto | probe live: openapi `paths: []` — nessuna route registrata |
+| la contraddizione si spiega: la coverage ha blind spot interi | zero casi paginazione in read-path E sql-generation goldens; zero superficie nav-derivation; zero superficie translations |
+| la classe era già nota | finding D13 pilota (register payload invisibile attraverso 29 superfici verdi) — questa è la stessa classe a scala superficie-intera |
+
+**Frame corretto della slice** (drastico, ordinato): (1) census copertura contratto-vs-misurato; (2) estrazione golden superfici blind dalla reference TS; (3) conformance RED onesto python; (4) implementazione → GREEN; (5) fix boilerplate wiring; (6) spec E2E browser. Mai più "implementa e spera".
+
+### Organizzazione a turni — ogni turno: workflow letto → census empirico → piano aggiornato → commit
+
+| turno | oggetto del census | stato |
+|---|---|---|
+| **T1** | inventario universo-contratto entity-service TS (route/metodi/shapes) — la baseline | ✅ QUESTO TURNO |
+| T2 | coverage matrix — universo × 30 superfici: misurato/blind con evidenza golden-cases | ⏳ |
+| T3 | deep-dive paginazione list: SQL shapes TS exact + requisiti estrazione | ⏳ |
+| T4 | deep-dive nav derivation + registration chain anatomy | ⏳ |
+| T5 | chains residue P2: translations seeding, module-assets serving, esm-mount detail, E2E nav infrastructure | ⏳ |
+| T6 | boilerplate audit (permissions shape) + sintesi: slice design corretta finale | ⏳ |
+
+### T1 — universo-contratto entity-service TS (census completato, file:line evidence)
+
+**Le 16 route registrabili** (entity-router.ts, base=`/api/v1/entities/:entity`, registration permission-derived via opPermissions:585-601):
+
+| # | op | method | path | source line | condizione registrazione |
+|---|---|---|---|---|---|
+| 1 | meta | GET | `/meta` | :798 | permissions.meta |
+| 2 | list | GET | `/list` | :805 | permissions.list |
+| 3 | export | GET | `/export` | :824 | permissions.export (+meta richiesto :424) |
+| 4 | create | POST | `/` (base) | :868 | permissions.create |
+| 5 | duplicate | POST | `/duplicate` | :899 | permissions.duplicate + service clonable |
+| 6 | bulkDelete | POST | `/bulk-delete` | :912 | permissions.bulkDelete |
+| 7 | bulkRestore | POST | `/bulk-restore` | :922 | permissions.bulkRestore |
+| 8 | bulkUpdate | POST | `/bulk-update` | :943 | permissions.bulkUpdate |
+| 9 | get | GET | `/:uuid` | :1010 | permissions.get |
+| 10 | update | PUT | `/:uuid` | :1020 | permissions.update |
+| 11 | purge | DELETE | `/:uuid/purge` | :1046 | permissions.purge |
+| 12 | delete | DELETE | `/:uuid` | :1056 | permissions.delete |
+| 13 | restore | POST | `/:uuid/restore` | :1066 | permissions.restore |
+| 14 | audit | GET | `/:uuid/audit` | :1076 | permissions.audit |
+| 15 | audit-actors | GET | `/audit-actors` | header comment :26 | list permission + service implementa auditActors |
+| 16 | check-exists | GET | `/check-exists` | header comment :100 | list permission + meta uniques + service implementa |
+
+**I 14 metodi del service contract** (entity-service.ts interface:273-360): list, get, checkExists, create, update, delete, restore, purge, duplicate, bulkDelete, bulkRestore, bulkUpdate, audit, stream.
+
+**Le wire shapes chiave** (già misurate in §13.65 F3): list response `{rows, page, page_size, total}` (entity-service.ts:1293-1298); create/update body envelope `{entity: {...}}`; errori RFC7807-shaped.
+
+### T1 — primo census di copertura preliminare (orientamento per T2, non verdict)
+
+Confronto diretto universo-vs-golden cases (entity-crud-core vectors: 14 cases):
+
+| zona universo | copertura golden | blind preliminare |
+|---|---|---|
+| route wire shapes (list/get/create/update/delete/audit/bulk/duplicate) | ✅ entity-crud-core happy/* + entity-extended-ops happy/* — echo-service | nessuna qui |
+| service-level list ORCHESTRATION (paginazione/total/sorting composition su SQL reale) | ❌ zero casi — read-path copre find/find-all ma MAI paginated list con total | **BLIND-1** |
+| purge | ❌ zero casi in extended-ops | blind candidato T2 |
+| audit-actors/check-exists | 🟡 check-exists 2 cases in extended-ops; audit-actors 1 case | da verificare in T2 |
+| nav derivation | ❌ zero superficie | **BLIND-2** |
+| meta assembly | ✅ meta-assembly case | — |
+
+T2 costruisce la matrix completa e definitiva su tutte le 16 route × 14 metodi × 30 superfici.
