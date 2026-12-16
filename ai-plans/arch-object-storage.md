@@ -1554,3 +1554,21 @@ User frame: create/rotate NON sono azioni particolari — sono le CRUD create/up
 | KMS disaster recovery | INPUT segreto (admin re-inserisce) | form input masked — widget `secret` esiste nativo |
 
 **Conseguenza architetturale**: la macchina after-save→remote-content costruita per S3 in questa lane non è one-off — è la prima implementazione del pattern recovery-codes che TUTTA la piattaforma userà (KMS piece 11 incluso). Il widget input `secret` masked esiste già come format nativo forms.
+
+### Journal — COMPARAZIONE user journal S3-creds vs KMS-passphrase (la domanda vera dell'utente, 2026-12-16)
+
+User correction: la domanda non era "documenta la passphrase" — era VALUTARE i due user journal a confronto perché **sono la stessa iterazione logica a 2 step**. "Come lo facciamo di là se di qua lo facciamo tutto sheet?"
+
+**I due journal a specchio:**
+
+| step | S3 create creds | KMS passphrase generation/rotation |
+|---|---|---|
+| trigger | admin clicca Nuova credenziale | admin avvia la cerimonia rotation (SEMPRE umana — cron aritmeticamente vietato) |
+| **step 1** — input | sheet: form label/permissions/expiry | sheet: conferma cerimonia + step-up MFA + opzioni (auto-generata vs BYOK aziendale) |
+| server | genera coppia, risponde una volta | genera root+wrap, risponde una volta |
+| **step 2** — display-once | reload sheet content remote: secret da copiare | reload sheet content remote: passphrase da copiare |
+| fine | copia, chiudi — mai più visibile | copia, chiudi — mai più visibile |
+
+**Identiche. E la disaster recovery KMS è l'iterazione inversa**: step 1 = input masked passphrase (widget `secret` nativo), step 2 = esito cerimonia (no display segreto).
+
+**Conseguenza binding per il design**: la presentazione DEVE essere la stessa nei due mondi — se S3 è tutto-sheet, anche la cerimonia KMS è tutto-sheet (non "pagine admin" nel senso di surface dedicate statiche: le pagine KMS restano per status/evidence, ma la cerimonia è la stessa iterazione sheet a 2 step). La macchina after-success→reload-remote-content è quindi ARCH-generale per costruzione: due consumer indipendenti già noti (S3 ora, KMS piece 11 dopo) — NON è più una questione aperta, è la conferma che il pattern è piattaforma.
