@@ -1963,11 +1963,11 @@ Decisione utente verbatim: «B perché è una entità "nascosta" del sistema e d
 
 | # | milestone | dipende da | risultato END-USER (la prova, mai il meccanismo) | repo |
 |---|---|---|---|---|
-| M1 | census + crypto primitives + physical artifacts | — | il dev dichiara `@FieldSecured` su una colonna fixture → il compare emette patch firmata che crea `<entity>_pii` + `<schema>.crypto_keys` e la base NON porta la colonna → applicata su PG reale, le tabelle esistono; seal/open roundtrip typed; enforcement cold+searchable = boot error | core, dal-pg, workspace spec |
-| M2 | KMS microservice: genesis + mesh + wrap/unwrap API + ceremony API | — (indipendente da M1, sequenziata dopo per focus) | boot fresh stack → il servizio KMS fa auto-genesis; wrap/unwrap rifiutati fail-closed ERRxxx/RFC7807 finché anchor non committata; cerimonia completata via API → wrap/unwrap rispondono; restart totale → mesh recovery | us-v3 (nuovo servizio), sdk |
+| M1 | census + crypto primitives + physical artifacts | — | il dev dichiara `@FieldSecured` su una colonna fixture → il compare emette patch firmata che crea `<entity>_pii` + `<schema>.crypto_keys` e la base NON porta la colonna → applicata su PG reale, le tabelle esistono; seal/open roundtrip typed; enforcement cold+searchable = boot error | core, dal-pg, workspace spec — ✅ **done 2026-12-12**: spec live 11/11 GREEN + prova del 9 attacker-view (dettagli riga 194/1297) |
+| M2 | KMS microservice: genesis + mesh + wrap/unwrap API + ceremony API | — (indipendente da M1, sequenziata dopo per focus) | boot fresh stack → il servizio KMS fa auto-genesis; wrap/unwrap rifiutati fail-closed ERRxxx/RFC7807 finché anchor non committata; cerimonia completata via API → wrap/unwrap rispondono; restart totale → mesh recovery | us-v3, sdk — ✅ **done 2026-12-14**: live proof GREEN 7/7 stack reale (ledger riga 2228) |
 | M3 | write-path + prima adozione reale crm | M1+M2 | POST reale su entity secured → la riga base non contiene plaintext, ext porta `enc:v1`, crypto_keys porta wrapped DEK; audit delta porta ciphertext; bulk/clone rispettano la stessa fisica | dal-pg, us-v3/crm — ✅ **done 2026-12-15**: single-row 10/10 live + bulk 9/9 dal tests; residual ledgered riga 5 |
-| M4 | read-path + wire contract + RBAC `fieldsecurity.*` + FE shield-lock | M3 | utente permissioned legge plaintext; non-permissioned vede shield-lock (prop assente); ciphertext MAI sul wire in nessuna circostanza; BE rifiuta query su colonne non permesse con errore esplicito | dal-pg, be-v3, fe-v3 |
-| M5 | RAM query index | M4 | lista reale: search/filter/sort su colonna secured funziona come plaintext; memory census bounded | dal-pg, us-v3 |
+| M4 | read-path + wire contract + RBAC `fieldsecurity.*` + FE shield-lock | M3 | utente permissioned legge plaintext; non-permissioned vede shield-lock (prop assente); ciphertext MAI sul wire in nessuna circostanza; BE rifiuta query su colonne non permesse con errore esplicito | dal-pg, be-v3, fe-v3 — ✅ **done 2026-12-15**: readpath 8/8 + census registration + shield-lock 2/2 + audit tri-state/export/clone 7/7 (dettagli riga 197) |
+| M5 | RAM query index | M4 | lista reale: search/filter/sort su colonna secured funziona come plaintext; memory census bounded | dal-pg, us-v3 — ✅ **done 2026-12-16** (M5.1): GREEN 14/14 live + version-stamping + events coherence + boot-warm (ledger sezione M5.1) |
 | M6 | hard-uniqueness v1 | M5 | write duplicato su colonna unique+secured → conflict error end-user; distinct passa; nessun plaintext fuori RAM | dal-pg — ✅ **done 2026-12-16** (M5.2): GREEN 12/12 live + regressioni M5.1 14/14, M5.0 18/18, M4 8/8 |
 | M7 | oblio `customer.anonymize` + FE shield-x | M4+M5 | anonymize da UI reale → record reso ERASED ovunque (shield-x), dati fisicamente assenti inclusa storia audit illeggibile, `anonymized_at` stampato, audit ANONYMIZE CRITICAL | be/us, dal-pg, fe-v3 |
 | M8 | KMS ceremony FE UX + custody dashboard | M2 | admin completa la cerimonia genesis dal browser reale (dialog guidata, VL1 copy-forced, VL2 conferme, Shamir 2-of-3); dashboard custody mostra stato senza mai materiale | fe-v3 |
@@ -3304,3 +3304,43 @@ Come in M5.1: update = PUT non PATCH; DELETE richiede `?version` + reason dal vo
 
 - **FE availability-probe**: la route derivata da uniques per il probe di disponibilità valore (form-time) non può funzionare plaintext-style su colonna secured — il probe dovrebbe passare dal RAM index. Non ratificato esplicitamente in piece 12; da decidere in M7 o piece dedicato se il FE lo richiede. Il conflict 409 end-user resta la garantita.
 - multi-colonna unique+secured sulla stessa write: ordering deterministico implementato, census CRM ha una sola colonna — path multi-colonna non coperto da spec (nessuna entity lo esercita oggi).
+
+## M5.2b — check-exists probe su colonne secured — doc receipts (2026-12-16 — wrapper step 1, utente: "non si lascia indietro nessuno")
+
+Il debito availability-probe NON è deferred — si chiude ora. La catena empirica completa (tutto verificato live, mai assunzioni):
+
+| doc:line / evidence | fatto | conseguenza |
+|---|---|---|
+| sdk `http/check-exists.ts` (whole) | la route derivata `GET check-exists` valida strict: filtri `=` esatti su un unique group + solo `uuid !=` extra; esiste SOLO se il meta serve uniques e il service implementa checkExists — derivazione, mai dichiarazione | il contratto probe è già ratificato e generico — niente da riprogettare |
+| fe `EntityFormSurface.svelte:495-510` | ogni uniques group spara UN probe debounced mentre l'utente digita; verdict `taken` → errore sul campo + submit bloccato; **`error` (transport) → NEVER a verdict, never blocks** — il constraint BE resta la rete | il FE è già fail-open per design: il 500 NON rompe il form — il degrado è la sola UX proattiva mancante |
+| dal `entity-service.ts:1660-1672` | `checkExists` traduce i filtri con `translateFilterConditions` DIRETTO e chiama `repo.exists` — **bypassa il planner RAM-index di M5.1** | la radice esatta del debito: il probe non passa dal solo query plane possibile per secured |
+| dal `query-builder.ts:530-540` | la SELECT EXISTS early-return avviene PRIMA di `fleAssertNoSecuredQueryRefs` — il guard query-oracle è bypassato sul path exists | buco di enforcement secondario trovato in analisi: il fail-fast typed non copre exists — la prova live mostra il raw SQL error |
+| PROVA LIVE 2026-12-16 | probe wire-identico al browser: `tax_code` → **500 "column customers.tax_code does not exist"** (raw SQL error, non typed!); controllo `code` plaintext → **200 {"available":true}** | l'evidenza end-user: nessun feedback live sul tax_code duplicato; su code funziona perfettamente |
+| piano piece 6 (ratificato) | il RAM index è "the only query plane" per secured — verbatim nel guard stesso | la decisione architetturale è GIÀ presa: checkExists è una query su secured → DEVE passare dall'indice. Zero design da inventare |
+| probe semantics | i filtri member sono tutti `=` congiuntivi + self-exclusion `uuid !=` — la composizione è AND pura per contratto | nessuna macchina OR da riusare: intersezione degli uuid set + composizione sintetica uuid-IN, identica al planner list |
+
+**Semantica oracle**: il probe risponde solo available:true/false — la stessa informazione che il 409 al submit rivelerebbe comunque. Nessun oracle nuovo introdotto — l'uniqueness non è silenziabile per natura.
+
+## M5.2b — probe check-exists CHIUSO + regression-net dal riparata (2026-12-16 — wrapper steps 2-6 ✅)
+
+**Spec 18/18 GREEN** (`fle-m52-hard-uniqueness-live.test.mjs` estesa con 6 sezioni probe); regressioni M5.1 14/14, M5.0 18/18, M4 8/8; **dal unit suite 1065/1065 GREEN** (62/62 file).
+
+### Implementazione (piece 6 applicato: l'indice RAM è l'unico query plane — la decisione era già ratificata, zero design inventato)
+
+1. **`checkExists` routato attraverso il planner** (`entity-service.ts`): condizioni secured valutate nel RAM index (`evaluate` esatto-match), intersezione congiuntiva (semantica probe per contratto), composizione sintetica `uuid IN` identica al planner list — gruppi misti secured+plaintext esatti per costruzione. Intersezione vuota → `false` onesto, mai SQL su ciphertext.
+2. **Buco del guard query-oracle chiuso** (`query-builder.ts`): la early-return SELECT EXISTS precedeva `fleAssertNoSecuredQueryRefs` — un raw SQL error ("column customers.tax_code does not exist") scappava invece del refusal tipizzato. Enforcement ora precede OGNI shape SQL. Trovato in analisi, provato live prima del fix.
+3. **Nessuna modifica FE né SDK** — il contratto check-exists era già generico e il FE già fail-open per design; la riparazione è interamente nel piano di esecuzione del dal.
+
+### Bug di harness trovati (non implementazione) — terza volta in tre slice, stesso copione
+
+Le sezioni probe RED iniziali assumevano alpha ancora su `taxOf('001')` — ma la sezione 7 lo sposta a `'003'`: la risposta `available:true` era CORRETTA. Trasformato in test più forte: il valore rilasciato dall'update torna disponibile — prova la write-through update-coherence attraverso la superficie probe (zero ghost entries).
+
+### DEBITI TROVATI E CHIUSI in questo turno (dottrina "non si lascia indietro nessuno")
+
+1. **il debito probe stesso** — chiuso, vedi sopra.
+2. **suite unit dal rossa in silenzio**: `field-secured-meta.test.ts` (4 test) testava il contratto PRE-RESHAPE morto (`{tier, unique}`, `securedTier`, `secured_tier`) — rossa da M5.0, nessuno la correva. Riplasmata sul contratto vivo preservando TUTTA la dottrina piece 3.2/3.5 + aggiunto il test cold+unique boot-error (piece 12.3 enforcement a livello unit). 7→12 test nel file, suite totale 1064→1065.
+3. **task table stale**: righe M1/M2/M4/M5 mai marcate done nonostante il lavoro chiuso e verificato — corrette con date evidenza (M1 2026-12-12, M2 2026-12-14, M4 2026-12-15, M5 2026-12-16).
+
+### Prova del 9 end-user (wire-identica al browser, stack reale)
+
+holder creato (201) → probe while-typing sul valore preso → `200 {"available":false}` (il form renderizza "già in uso", submit bloccato); probe su valore fresco → `200 {"available":true}` (validazione silenziosa). Identico al comportamento plaintext su `code` — parità UX raggiunta.

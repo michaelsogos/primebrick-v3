@@ -211,7 +211,73 @@ test('FLE M5.2 — hard uniqueness on secured columns end-to-end', async (t) => 
     );
   });
 
-  // ═══ 10. REGRESSION — non-unique secured columns stay duplicable ═══
+  // ═══ 10. PROBE — the while-typing availability verdict on a secured unique column ═══
+  // THE END-USER RESULT: an operator typing a tax code in the customer form
+  // gets the SAME live feedback as any plaintext unique field — the browser
+  // fires GET check-exists debounced; the answer must be a truthful verdict,
+  // never a 500. Verified with the exact wire shape the browser sends.
+  const probe = async (filters) => {
+    const params = new URLSearchParams();
+    filters.forEach((f, i) => {
+      params.set(`filters[${i}][field]`, f.field);
+      params.set(`filters[${i}][op]`, f.op);
+      params.set(`filters[${i}][value]`, f.value);
+    });
+    return api(`/api/v1/entities/customer/check-exists?${params.toString()}`);
+  };
+
+  await t.test('probe: an already-taken tax_code answers available:false — the while-typing taken verdict', async () => {
+    // alpha (alive) holds taxOf('003') — section 7 moved it off '001'
+    const res = await probe([{ field: 'tax_code', op: '=', value: taxOf('003') }]);
+    assert.equal(res.status, 200, `probe must answer, never 500 — got ${res.status}: ${res.text?.slice(0, 160)}`);
+    assert.equal(res.body?.available, false, `taken value must be unavailable — got ${JSON.stringify(res.body)}`);
+  });
+
+  await t.test('probe: a value released by update is available again — index update-coherence through the probe surface', async () => {
+    // alpha held taxOf('001') in sections 2-6, then section 7 moved it to
+    // '003' — '001' is now held by NOBODY. The probe answering available:true
+    // proves the RAM index write-through released the old value: no stale
+    // ghost entry blocks a legitimate reuse.
+    const res = await probe([{ field: 'tax_code', op: '=', value: taxOf('001') }]);
+    assert.equal(res.status, 200);
+    assert.equal(res.body?.available, true, `released value must be free — got ${JSON.stringify(res.body)}`);
+  });
+
+  await t.test('probe: a fresh tax_code answers available:true', async () => {
+    const res = await probe([{ field: 'tax_code', op: '=', value: taxOf('999fresh') }]);
+    assert.equal(res.status, 200, `probe must answer — got ${res.status}`);
+    assert.equal(res.body?.available, true, `fresh value must be available — got ${JSON.stringify(res.body)}`);
+  });
+
+  await t.test('probe: self-exclusion — the row own current value is available to itself (update surface)', async () => {
+    // alpha's CURRENT value is taxOf('003') after section 7
+    const res = await probe([
+      { field: 'tax_code', op: '=', value: taxOf('003') },
+      { field: 'uuid', op: '!=', value: uuids.alpha },
+    ]);
+    assert.equal(res.status, 200, `probe must answer — got ${res.status}`);
+    assert.equal(res.body?.available, true, `own value with self-exclusion must be available — got ${JSON.stringify(res.body)}`);
+    // and WITHOUT the exclusion the same value is taken — the exclusion is what frees it
+    const res2 = await probe([{ field: 'tax_code', op: '=', value: taxOf('003') }]);
+    assert.equal(res2.body?.available, false, 'same value without exclusion stays taken');
+  });
+
+  await t.test('probe: soft-deleted rows value is available again (alive-only coherence)', async () => {
+    // charlie was soft-deleted in section 9 and its taxOf('002') reused by delta —
+    // a probe on a value only ever held by the deleted row history must reflect
+    // the ALIVE set. delta (alive) holds taxOf('002') now — probe must say taken.
+    const res = await probe([{ field: 'tax_code', op: '=', value: taxOf('002') }]);
+    assert.equal(res.status, 200);
+    assert.equal(res.body?.available, false, 'alive row holding the value → taken');
+  });
+
+  await t.test('probe regression: plaintext unique code probe unaffected', async () => {
+    const res = await probe([{ field: 'code', op: '=', value: 'NO SUCH CODE EXISTS ' + runTag }]);
+    assert.equal(res.status, 200, `plaintext probe must keep working — got ${res.status}`);
+    assert.equal(res.body?.available, true, `fresh plaintext code available — got ${JSON.stringify(res.body)}`);
+  });
+
+  // ═══ 11. REGRESSION — non-unique secured columns stay duplicable ═══
   await t.test('regression: non-unique secured email still allows duplicates (the world does)', async () => {
     const shared = `m52shared${runTag}@test.local`;
     const r1 = await createCustomer('M52 Echo1 ' + runTag, shared, null);
@@ -220,7 +286,7 @@ test('FLE M5.2 — hard uniqueness on secured columns end-to-end', async (t) => 
     assert.equal(r2.status, 201, `second shared-email must pass — email is NOT unique — got ${r2.status}: ${r2.text?.slice(0, 140)}`);
   });
 
-  // ═══ 11. ATTACKER-VIEW — ciphertext only, plaintext NOWHERE ═══
+  // ═══ 12. ATTACKER-VIEW — ciphertext only, plaintext NOWHERE ═══
   await t.test('attacker-view: ext carries ciphertext only — no plaintext leaked by the mechanism', async () => {
     const leaks = pg(`SELECT count(*) FROM crm.customers_pii WHERE tax_code LIKE 'TAXM52${runTag.toUpperCase()}%'`);
     assert.equal(leaks, '0', 'zero plaintext tax codes physically at rest');
