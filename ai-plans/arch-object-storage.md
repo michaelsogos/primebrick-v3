@@ -1746,3 +1746,9 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 - **Q5 — boot reconciliation sweep**: a ogni boot avscan interroga anche PG per pending orfani oltre a drainare la coda — costo una query, copre wake/publish persi. Dentro?
 
 **Comunicazione — ordine utente 2026-12-16 (dottrina globale scritta in `c:\Users\Micha\.codeium\windsurf\memories\global_rules.md`)**: l'utente NON legge i file piano — ogni spiegazione/proposta/domanda va in chat, self-contained, in italiano piano, zero contesto assunto. Le 4 domande S4.5 sono state poste la prima volta in forma troppo compressa/jargon — respinte dall'utente. Rispiegate in chat con contesto completo, in attesa di decisione. Stato: TIC chiuso, design ratificato esistente, spec RED bloccata sulle decisioni utente Q1/Q2/Q3/Q4-Q5.
+
+**Decisioni utente ratificate 2026-12-16 (in chat, spiegate in italiano piano)**:
+- **Q1 = tutto insieme** — scanner + waker in una tranche; il ciclo dormi/svegliati/auto-spegnimento è la feature e va testato vero in dev
+- **Q2 = notifiche DOPO** — questa tranche fa detection+quarantena+writeback; il motore notifiche a regole (oggi inesistente in piattaforma) sarà tranche dedicata S4.6 con suo design
+- **Q3 = EICAR sì** — test vector standard industria innocuo per la prova end-to-end del path infected
+- Q4/Q5 pending — rispiegate in chat con storia concreta (prima formulazione incomprensibile all'utente)
