@@ -3020,3 +3020,13 @@ Utente non aveva chiara la differenza encrypted vs encrypted+hot — spiegata co
 **Stato verificato del resto (fiducia evidence-based):** M1 crypto = vero (11/11 live + traffico quotidiano); M3 write = vero (`crm.customers_pii` ciphertext reale ispezionato oggi); M4 read/RBAC/audit/export = vero (7/7 end-user + prova visuale); index = mai esistito, assenza USER-VISIBLE oggi: filtrare per email in lista è impossibile silentemente.
 
 **CORREZIONE TIC (errore mio)**: `@OwnershipEdge(entity)` ESISTE già implementato (`entity-decorators.ts:1076-1081`, piece 3.4) — mai applicato a nessuna entity produzione. Non è greenfield: è machinery costruita inutilizzata. Anche `securedUnique` esiste come meta property (piece 12 binding) — consumer enforcement da verificare.
+
+### M7 — USER CORRECTIONS binding 2026-12-16 round 3 (deviazioni implementative da sanare)
+
+**C1 — tier enum è debito, `hot: boolean` è la forma onesta**: è SEMPRE encrypted — l'unica variabile è hot sì/no. L'enum `"encrypted"|"encrypted+hot"` finge una scelta sull'encryption che non esiste e concatena stringhe brutte. Dottrina honest-grammar violata dall'implementazione. REVISIONE utente: `@FieldSecured({ hot?: boolean })` — reshape binding. Migrazione trivia: 2 sole colonne produzione (customer email/tax_code). Il terzo tier canonico db_decrypt era speculation documentata mai v1 — YAGNI, non si paga.
+
+**C2 — unique dentro @FieldSecured è deviazione dalla ratifica piece 12**: la ratifica 2026-12-15 dice "dichiarazione unique nel decorator **composable**" — la forma arch corretta è COMPOSIZIONE dei decorator esistenti: `@Unique()` + `@FieldSecured()` sulla stessa colonna → la derivazione intercetta (niente indice PG sul ciphertext — impossibile per random-nonce) e applica il trick ratificato piece 12.3 (advisory lock + delta-scan in-lock + decrypt-compare RAM). L'opzione parallela `unique`/`securedUnique` inventata nell'implementazione è vocabolario duplicato — debito tecnico da hard-cut, stessa classe di errore già sanata col writeMode.
+
+**C3 — sequencing NON era una fork: il piano lo decideva già** — M5 precede M7 nella milestone table; la ri-trascrizione onesta di M5 = "RAM query index applicativo implementation" (testo tmpfs morto sostituito) e si esegue PRIMA dell'oblio. Le opzioni A/B/C presentate dall'agente erano invention — mai ripresentare fork per ciò che il piano già ordina.
+
+**CONSEGUENZA — piano di costruzione corretto**: M5 (RAM query index) è il prossimo task, con pre-slice di sanitation decorator (hot bool + unique composition hard-cut) — poi M7 oblio sopra fondamenta vere.
