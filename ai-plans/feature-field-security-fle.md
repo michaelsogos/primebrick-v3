@@ -3197,3 +3197,21 @@ Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM
 **Spec finale 18/18 GREEN in sessione**: meta facts (4 entità), physical split attacker-view, wire round-trip lat/lng esatti, RBAC strip ungranted, audit ciphertext shape, clone lineage display composition, consents cold facts, audit legacy zero-plaintext census. Regressione M4 readpath 8/8 verde. Fix spec: noperm actor identity collision (nome distinto come pattern M4) + regex escaping `[+]39`.
 
 **Residui aperti per M5.1+**: RAM query index (hot query power), hard uniqueness, oblio. Debito cross-lane preesistente invariato: raw-query violation `crm/src/db/dal.ts:68`.
+
+## M5.1 — TIC evidence pass RAM query index (2026-12-16, wrapper step 1 — pre-spec)
+
+### M5.1 receipts (doc:line — verificati questo turno)
+
+| doc:line | fatto | conseguenza per il design |
+|---|---|---|
+| piano Part I "Piece 6 — RATIFIED" punti 1-11 | contratto binding: RAM index unico meccanismo query power; array+Map+operazioni native (niente trie/n-gram); hot=indicizzato/cold=display-only; display MAI dall'indice; lazy warm+boot-warm; eviction NESSUNA (indice completo o query mentono); coerenza write-through locale + entity events cross-istanza version-stamped; decrypt nel processo owner | trascrizione, zero design nuovo |
+| `query-builder.ts:48-71` | `fleAssertNoSecuredQueryRefs` — il guard fail-closed gira su filters+sorting dentro il chokepoint `buildSelectQuery`; lancia `FleSecuredQueryError` per OGNI colonna secured oggi | punto di innesto trovato: post-M5.1 hot passa all'index-first execution, cold continua a rifiutare (display-only per contratto) |
+| `entity-service.ts` `list()`: page/page_size coerce → `buildListFilters` → `repo.findByPage(entity,page,page_size,fields,findOptions)` | la paginazione avviene in SQL oggi — `total` viene dalla query | index-first: l'index risponde gli uuid matchanti ordinati, SQL serve la pagina — il count deriva dall'index per la parte secured |
+| `entity-service.ts` `buildListFilters` search path | search globale compone OR-group ILIKE su `searchableScope` + name-join keys; hot columns passano la derivazione searchable ma il guard le uccide in SQL | la search su hot deve instradare all'index per le colonne secured, restare SQL per le normali — composizione OR cross-plane è LA complessità del pezzo |
+| `sdk/nats/entity-events.ts` + `create-microservice.ts:474` | entity events su NATS con stream ensure; emission tx-staged post-commit già wireata | il canale coerenza cross-istanza esiste — dev è single-instance quindi la spec prova write-through locale; cross-instance è la stessa dottrina della cache |
+| `fe/lib/api.ts:873` + `entity-links.ts:82` | wire filters: `filters[i][field|op|value]` query params | formato wire spec confermato |
+| benchmark ledgered piece 6 | substring scan in-RAM 100k = 7.5-12.5ms; sort 5.7-18ms; cold-start scan decrypt 103-333ms/100k una tantum | budget performance end-user generosi ma reali |
+
+### Failure mode attuale (probe 2026-12-16, già ledgered): filtro/search/sort su secured = HTTP 500 `FleSecuredQueryError` esplicito — onesto ma rotto. M5.1 sostituisce il rifiuto con la risposta vera.
+
+### Osservazione ledgered (NON una fork — da portare a piece 8 review): il query-oracle — un attore senza grant read può filtrare per frammento email e osservare quante righe matchano (valori mascherati ma esistenza rivelata). La query power hot è funzione business operatori; l'eventuale permesso di query è materia piece 8, mai improvisata qui.
