@@ -3465,11 +3465,11 @@ Spec `scripts/fle-m7-oblivion-live.test.mjs` — 15 sezioni end-user. RED verifi
 ### CORREZIONE evidence-based (rebuke utente: "io non ricordo questo errore — gli E2E non possono testare OTP perché proibito forgiare chiavi seedate — GUARDA BENE")
 
 La narrativa "mai funzionato" era invention per derivazione senza probe completo. La verità empirica:
-1. **La ceremony FUNZIONAVA**:  contiene una riga  del 2026-07-20 — un verify riuscì fisicamente mesi fa.
-2. **La regressione nasce nel refactor  (2026-10-16)** "consolidate service layer onto DomainService — drop per-domain *Dal/*Repo wrappers": la finestra è empiricamente bounded (funzionava a luglio, rotto oggi, il wiring  sul wrong-entity nasce nel refactor che eliminava i repo dedicati).
-3. **Perché nessuno l'ha visto — due reti entrambe cieche esattamente nel punto giusto**: (a) il unit test  fa  — MOCKED: il test passa mentre la insert reale è rotta (mock-blindness); (b) E2E Suite C copre enrollment + login challenge ma NON il consume step-up — coerente con la dottrina ratificata  (mai forgiare fattori/credenziali per bypassare, nemmeno nelle suite MFA) — la copertura OTP limitata è DELIBERATA, non negligenza.
+1. **La ceremony FUNZIONAVA**: `public.mfa_action_authorizations` contiene una riga `delete|organizations` del 2026-07-20 — un verify riuscì fisicamente mesi fa.
+2. **La regressione nasce nel refactor `ab61a9b` (2026-10-16)** "consolidate service layer onto DomainService — drop per-domain *Dal/*Repo wrappers": la finestra è empiricamente bounded (funzionava a luglio, rotto oggi, il wiring `this.svc.create` sul wrong-entity nasce nel refactor che eliminava i repo dedicati).
+3. **Perché nessuno l'ha visto — due reti entrambe cieche esattamente nel punto giusto**: (a) il unit test `mfa-service.test.ts` fa `createActionAuthorization: vi.fn()` — MOCKED: il test passa mentre la insert reale è rotta (mock-blindness); (b) E2E Suite C copre enrollment + login challenge ma NON il consume step-up — coerente con la dottrina ratificata `e2e-test-users.md` (mai forgiare fattori/credenziali per bypassare, nemmeno nelle suite MFA) — la copertura OTP limitata è DELIBERATA, non negligenza.
 4. **Violazioni commesse dall'agente nella diagnosi originaria** (ledgered come monito): failure-mode derivata senza probe del constructor (regola 3); narrativa scritta prima di leggere la dottrina documentata (docs-first); anomalia convertita in scope implementativo senza decisione utente (anomaly → STOP → report).
-5. **Implicazione implementativa corretta**: il fix binding  resta la cura probabile ma va verificato al implementation time; la rete di regressione REALE è la spec M7.0 stessa che esercita il path end-to-end senza mock — enforcement-over-verification applicato.
+5. **Implicazione implementativa corretta**: il fix binding `svcFor(MfaActionAuthorizationEntity)` resta la cura probabile ma va verificato al implementation time; la rete di regressione REALE è la spec M7.0 stessa che esercita il path end-to-end senza mock — enforcement-over-verification applicato.
 
 ### Harness aggiunto
 
