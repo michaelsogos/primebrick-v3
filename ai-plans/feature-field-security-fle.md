@@ -3065,3 +3065,17 @@ Contratto vincolante: **Piece 6 RATIFIED 11 punti** (mai riaprire) + piece 12.3 
 - **M5.0 — sanitation + dichiarazioni**: reshape decorator (`hot: boolean` hard-cut tier enum; `unique` rimosso → composizione `@Unique`+`@FieldSecured` derivata); opzione `personal_data` aggiunta; applicazione matrice v3 al modello CRM (4 satellite: OwnershipEdge + secured+hot+personal_data sulle colonne ratificate); migration plaintext→ext per dati dev esistenti; `anonymized_at` si auto-deriva sui satellite gratis. Spec RED: served meta corretto, boot-error su contradiction, migration verificata.
 - **M5.1 — RAM query index core + query integration**: struttura index per-hot-column completa (piece 6.2/8), warm lazy+boot (6.7), write-through locale (6.9), cross-instance via entity events (6.9), index-first execution per query che toccano hot (filter/search/sort composizione con predicati SQL normali). Spec RED end-user: filtro email per frammento trova il customer; sort per email ordina correttamente; search cross-column funziona; regression su filtri normali intatta; after-write coherence (creo customer → subito cercabile).
 - **M5.2 — hard-uniqueness** (piece 12.3): advisory lock + delta-scan + decrypt-compare; write duplicato su email → conflict end-user. Spec RED: duplicato rifiutato, distinct passa.
+
+### M5 — CORREZIONE EMPIRICA failure mode (2026-12-16 — probe live eseguito, derivazione errata corretta)
+
+**La mia derivazione "filtro silenziosamente vuoto" era FALSA** — il probe live end-user (attore efimero admin, customer creato col suo frammento email unico) ha misurato la verità:
+
+- filtro `email ILIKE frammento` → **HTTP 500 `FleSecuredQueryError`**: *"filter references secured column 'email' — secured columns are never SQL-queryable (the RAM query index is the only query plane); refusing the query instead of silently lying"*
+- search globale → stesso 500; sort per email → stesso 500
+- controllo incrociato filtro `display_name` → 200 con 1 riga — la pipeline normale è sana
+
+**Lezione processo**: la derivazione da codice aveva trascurato l'esistenza di un guard fail-closed — il probe empirico l'ha catturata in 2 minuti. Esattamente perché il wrapper esige prova empirica. Mai più failure-mode per derivazione senza probe.
+
+**Conseguenza positiva per M5.1**: il guard fail-closed ESISTE già e nomina il RAM query index come "the only query plane" — l'architettura rifiuta onestamente invece di mentire. Il lavoro M5.1 non è aggiungere onestà: è **sostituire il rifiuto con la risposta vera** — l'index-first execution dietro lo stesso chokepoint. Il guard è il punto esatto di innesto, già trovato.
+
+**Failure mode end-user corretta ledgered**: oggi qualunque filtro/search/sort su colonna secured = errore 500 esplicito all'utente (toast), non dati sbagliati. Brutto ma onesto — zero silent-lying.
