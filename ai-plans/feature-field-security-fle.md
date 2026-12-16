@@ -2974,3 +2974,7 @@ Contratto vincolante: **Piece 9 forma finale 5 punti** (ratificata 2026-12-15, N
 
 - **"encrypted opaco" NON è un tier nuovo**: il tier model canon è DUE soli (`canon:323-330`): `encrypted` = ciphertext solo in ext, mai queryable, display via app-decrypt — il canon lo chiama "opaque"; `encrypted+hot` = ciphertext ext + mirror plaintext RAM con indici reali — queryable. "Opaco" era glossa agente del testo canon, mai terminologia nuova. Ne parlare solo coi nomi canon.
 - **Consensi: utente conferma dottrina "i consensi devono rimanere"** — la matrice riproposta deve riflettere: consensi entity fuori dalla catena E senza modifiche (ip/user_agent securing era igiene opzionale agente-invented — ritirata salvo richiesta esplicita).
+
+### M7 — tier explain utente 2026-12-16
+
+Utente non aveva chiara la differenza encrypted vs encrypted+hot — spiegata con esempio concreto: entrambi cifrano a riposo; la differenza è SOLO la cercabilità. encrypted = plaintext mai da nessuna parte persistente, display-only, zero filtro possibile. encrypted+hot = copia plaintext in tabella RAM-only (muore con la macchina, mai backup) con indici veri → filtro/search/sort esatti. La scelta per colonna = "gli utenti devono cercare/filtrare per questa colonna?"
