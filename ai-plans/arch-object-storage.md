@@ -1796,3 +1796,58 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 **Migrazione richiesta (forward-only, una patch)**: rilasso trigger + colonna `case_type` con default 'infected' per righe esistenti + re-sign MANIFEST.
 
 **SPEC RED S4.5 scritta ed eseguita (2026-12-16) — wrapper passo 2 completo**: `scripts/object-storage-s4-5.test.mjs` — 11 gate end-user (G1 upload async pending; G2 pending inscaricabile; G3 auto-start scanner via waker; G4 verdict clean + download byte-exact + evidenza scan_events l3 engine/signature/scanned_at; G5 EICAR infected + quarantena case_type=infected + blocco permanente; G6 errore scan — 2 tentativi esatti poi scan_state=error + caso scan_error + dettaglio errore persistito; G7 console quarantena payload con entrambi i case_type; G8 idle self-shutdown; G9 re-wake dopo spegnimento + scan completa; G10 multipart stesso gate + download byte-exact; G11 trigger strutturale — caso su clean impossibile). **Esito RED verificato in sessione**: G1+G2 PASSANO già (risoluzione pending + serving gate esistono), fallimento esatto a **G3 — TIMEOUT scanner container auto-start 120s**: niente waker, niente scanner, come atteso. Cleanup verificato: config entries ripristinati zero residui, nessun container. Fix harness durante il RED: config_entries richiede type+reserved; rimodulato StreamMaxLength dev knob a 10M (5M rendeva impossibile qualunque multipart pulito — il multipart minimo è 5MiB+1).
+
+---
+
+## S4.5 IMPLEMENTATION COMPLETE + GREEN — ledger 2026-12-16 (sessione 2)
+
+### Esito: SPEC GREEN 1/1 in sessione (57.5s, 11/11 gate) — regressioni lane 7/7
+
+**Passo 3 implementazione — tutti i sotto-passi chiusi e verificati empiricamente:**
+
+1. **(a) patch DB** `20261216140000_s45_scan_error_quarantine.sql` — applicata+firmata sessione prec.
+2. **(b) storage publish+wake** — bytepath hook post-commit su pending; stream AVSCAN workqueue.
+3. **(c) waker** — servizio infra-transversale live: docker.sock holder, allowlist hardcoded
+   `avscan→primebrick-avscan`, NATS core `system.wake.*`. Misurato live: **7.66 MiB RAM**
+   (stima ratificata ~15MiB — meglio del previsto). Immagine `primebrick-waker:dev` = bundle
+   bun single-file (bun install in-container fragile — doctrine: bundle host-side, zero
+   node_modules nell'immagine).
+4. **(d) avscan** — servizio scanner completo (typecheck pulito + LIVE):
+   - consumer durable `avscan-worker` su AVSCAN, maxDeliver 2 (= tentativi ratificati)
+   - client clamd INSTREAM zero-deps su unix socket (`avscan/src/clamd.ts`)
+   - L1/L2 re-run defense-in-depth; writeback CAS su `scan_state='pending'`; quarantine case
+     con ordering corretto (update versione PRIMA del case — il trigger legge scan_state)
+   - fabric crypto slim wiring: SecretVaultReader+MessageKeyProvider su vault PG — verificato
+     live "fabric message-key material loaded"
+   - idle self-shutdown con config riletta live ogni 5s
+   - **TRAP SDK scoperta**: `msg.info.redeliveryCount` trasporta in realtà `deliveryCount`
+     (1-based) — nats-client.ts:856. attempt = quel valore AS-IS, nessun +1.
+   - dedupe Redis assente per design (servizio efimero) — idempotenza garantita dal CAS.
+5. **(e) immagini+provisioning** — `primebrick-avscan:dev` = oven/bun:1.4.2-alpine + clamav
+   1.4.3 alpine, freshclam+clamd+worker un container, volume `primebrick-clamav-db` per le
+   firme (~300MB, download one-time), StreamMaxLength dev 10M. `scripts/provision-avscan.mjs`
+   idempotente: immagini, volume, container avscan **created-never-started** (`--restart no` —
+   il lifecycle è del design, mai del daemon), waker `unless-stopped` sempre attivo.
+   CRLF trap Windows: entrypoint shell richiede LF (`.gitattributes` pinnato).
+6. **(f) console quarantena** — `case_type` in entity+meta; list endpoint `/entities/quarantine_case/list`.
+
+### Evidenze empiriche (tutte riproducibili)
+- smoke ticketed path: clean verdict 213ms, EICAR infected+quarantine infected|open 218ms
+- lifecycle smoke L1-L4: wake da stopped (verdict 16s cold-ish), error path **esattamente 2
+  tentativi** → scan_state error + case scan_error reason="INSTREAM size limit exceeded.
+  ERROR" persistita completa, idle self-shutdown 22s, re-wake verdict 11s
+- spec GREEN completa su path S3 credenzializzato (FLE lane sbloccata nel frattempo)
+- **RAM scanner attivo: 982.9 MiB** — la prova del PERCHÉ il design efimero; **a riposo: 0**
+- regressioni: s4-4 3/3, credential-ux, redaction, s4-3, sigv4 — tutte verdi
+
+### Anomalie incontrate e risolte
+- storage zombie EADDRINUSE (dev-hot untracked) — kill chirurgico tree + dev-stack restart
+- check-standards: events-declaration uuid format mancante — fixato
+- spec list endpoint shape: `/entities/quarantine_case/list` non query-string sulla root
+- spec resa deterministica: provisioning self-contained + scanner stoppato in setup (scanner
+  caldo scansiona in ~100ms — i gate pending sarebbero una race)
+
+### RESTA (fuori da S4.5, tranche future)
+- S4.6: notification firing engine (non esiste in piattaforma) — email admin su infected
+- retry_scan action admin (permesso già seedato) — re-queue manuale da console
+- TTL reaper multipart stalled; drift tabelle FLE lane parallela (non nostro)

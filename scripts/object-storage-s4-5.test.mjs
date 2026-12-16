@@ -27,6 +27,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { createHash, randomBytes } from 'node:crypto';
 import { S3Client, PutObjectCommand, GetObjectCommand, CreateMultipartUploadCommand, UploadPartCommand, CompleteMultipartUploadCommand } from '@aws-sdk/client-s3';
 import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
@@ -106,6 +107,20 @@ test('S4.5 scan pipeline L3: lifecycle effimero + verdict end-to-end sullo stack
   assert.equal(issue.status, 200, `credential issuance must succeed: ${issue.text.slice(0, 250)}`);
   const cred = { accessKeyId: issue.json.access_key_id, secretAccessKey: issue.json.secret_key };
   const s3 = new S3Client({ endpoint: `${BE}/svc/storage/s3`, forcePathStyle: true, region: 'us-east-1', credentials: cred });
+
+  // ---------- G0b — substrate provisioning + deterministic cold start -------
+  // The spec is self-provisioning: images/volume/containers are ensured
+  // idempotently. Then the scanner is stopped if running — the lifecycle
+  // under test is wake-from-rest, and a warm scanner would race the pending
+  // gates (small-file scans complete in ~100ms, empirically verified).
+  const provisionScript = fileURLToPath(new URL('../../primebrick-us-v3/scripts/provision-avscan.mjs', import.meta.url));
+  execSync(`node "${provisionScript}"`, { stdio: 'inherit' });
+  try {
+    const running = dockerContainerState(AVSCAN_CONTAINER);
+    if (running === 'true') {
+      execSync('docker stop primebrick-avscan', { stdio: 'pipe' });
+    }
+  } catch { /* absent container is fine — provisioning just created it stopped */ }
 
   // Config flip — L3 ON + idle timeout accelerato. Il finally ripristina SEMPRE:
   // col flag restato on senza scanner ogni upload dev resterebbe pending per sempre.
@@ -217,7 +232,7 @@ test('S4.5 scan pipeline L3: lifecycle effimero + verdict end-to-end sullo stack
     assert.ok(errorDenied, 'scan-error object stays download-blocked — unverifiable is never served');
 
     // ---------- G7 — console quarantena: il payload end-user espone il raggruppamento ----------
-    const qlist = await apiJson(token, 'GET', '/svc/storage/api/v1/entities/quarantine_case?limit=50');
+    const qlist = await apiJson(token, 'GET', '/svc/storage/api/v1/entities/quarantine_case/list?limit=50');
     assert.equal(qlist.status, 200, `quarantine console list must load; got ${qlist.status}`);
     const rowsText = JSON.stringify(qlist.json);
     assert.ok(rowsText.includes('scan_error'), 'the console payload must expose scan_error cases (fail con errore grouping)');
