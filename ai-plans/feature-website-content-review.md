@@ -1458,3 +1458,30 @@ anatomia canonica proof dev-c FISSA (TITOLO / CLAIM | DA COSÌ+snippet / BULLETS
 | commit | website `ba23c8d` pushed |
 | note aperte per validazione visiva utente | colore teal #2dd4bf→#0d9488 (scelto agente per delega, unico hue libero); accento titolo "Write once. Write only." (inglese in entrambe le lingue perché enum literals — valutare) |
 
+---
+
+## object-storage proof section — TIC evidence pass 2026-12-16 (ZERO implementazione, in attesa approvazione utente)
+
+### Doc receipts (doc:line — verificati in sessione)
+| fonte | fatto vincolante |
+|---|---|
+| arch-object-storage.md:23-31 | superficie S3 v1 COMPLETA: XML surface+routing, single-object ops G1-G11+G15, SigV4, credential UX display-once browser-proven, multipart G12-G14+G16 parallel-parts — spec GREEN 3/3 sullo stack reale |
+| arch-object-storage.md:53-58 | security model BINDING: internet-facing private S3 = ILLEGALE by design; perimetro = rete (VNET/VPN), SigV4 = defense-in-depth dentro perimetro fidato |
+| arch-object-storage.md:405-416 | missione binding: storage plane first-class integrato free; MAI blob in PG (PG=metadata/ACL/ownership, store=bytes); clusterizzato fin da subito; SeaweedFS Apache-2.0 candidate (MinIO/Garage AGPL scartati per prodotto commerciale) |
+| arch-object-storage.md:408 (direttiva 1) | "Astro/website: evidenziare che Primebrick ha un object storage integrato S3 con capabilities x/y/z (marketing)" — directive verbatim già ratificata |
+| object-storage-s4-4.test.mjs:88-93 | snippet AWS SDK verbatim: `new S3Client({ endpoint, forcePathStyle: true, region, credentials })` — standard non modificato, funziona end-to-end |
+| object-storage-s4-4.test.mjs:10/101-109 | scan gate strutturalmente impossibile da bypassare: nessuna metadata row esiste prima del Complete gated; download byte-exact sha256 verificato |
+| object-storage-s4-4.test.mjs:170-190/239 | multipart reale: Create→parts→Complete byte-exact; scan gate attraversato anche da multipart; 5 parti in parallelo senza contesa |
+| translations.ts:355-363/943-945 | home ha GIÀ sezione product-story s3: badge "Integrated Object Storage", cards "Speaks S3 really" ecc. — lane parallela shipped |
+| spec object-storage G1/G9 | credenziali shown-once (writeMode:only — cross-ref sezione writeMode), negative SigV4 403 wrong-secret |
+| s3surface.ts (lane) | multipart funnel: assembled bytes passano gli STESSI ingest gate di PutObject — per-op permission mapping, namespace scoping |
+
+### Fatto onesto su scan L3: ClamAV async è APERTO (config disabled in dev) — la scan architettura cheap-first è ratificata e scan_state pending/quarantine è nello schema, ma la copy NON deve claimare antivirus completo: claimare il GATE strutturale, non il layer non implementato.
+
+### Design proposal (da ratificare — domande in chat)
+- placement candidato: dev-c dopo writeMode (precedente ratificato); alternativa: evoluzione sezione home esistente
+- DA COSÌ candidato: snippet AWS SDK verbatim — "l'SDK standard, non modificato"
+- A COSÌ candidato: flow byte-journey attraverso le gates (SDK → SigV4 verify → per-op permission → scan gate → versioned object, PG metadata/bytes split) — grammatica flow come caching/events
+- facts candidati (max 6): SDK standard verbatim / scan gate non bypassabile per costruzione / bytes mai in PG / credenziali shown-once+writeOnly / multipart reale parallel / private-perimeter doctrine / SeaweedFS Apache-2.0 license honesty
+- accento titolo candidato: "S3"; colore candidato: indigo #818cf8→#4f46e5 o lime #a3e635→#65a30d (teal/violet/amber/blue/red/emerald presi, cyan brand-banned)
+
