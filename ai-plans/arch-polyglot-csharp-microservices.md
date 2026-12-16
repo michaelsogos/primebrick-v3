@@ -74,6 +74,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | user correction decisione 4 | ✅ corrected | “lo sviluppo docker è per i microservizi” — docker-default per la harness era over-engineering inventato invece di chiedere; harness cs gira su host come TS/Python | piano corretto §7.3/D-CS1/D-CS12/§8.1/acceptance/R-CS10 |
 | 2026-12-16 | `dotnet --list-sdks` | ✅ verified | 9.0.321 + **10.0.404** installati; `dotnet --version` risolve 10.0.404 — exact match col pin ratificato | gap host chiuso empiricamente; decisione 5 next: composite testee |
 | 2026-12-16 | user review decisione 5 (testee shape) | ✅ ratified | composite project prebuilt — file-based apps scartati per stdout contamination + cache contention documentati | decisione 6 next: rappresentazioni D-CS13 |
+| 2026-12-16 | user review decisione 6a (bigint) | ✅ ratified | arbitrary precision contract kept — C# BigInteger BCL; int64 cap rifiutato dopo analisi: risparmio zero, regressione contratto cross-language | decimal ancora in discussione: utente chiede se esiste lib arbitrary precision in .NET |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
