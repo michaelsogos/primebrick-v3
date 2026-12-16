@@ -68,13 +68,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | physical layout resolution | ✅ DERIVAZIONE RATIFICATA utente | ciphertext in PG nelle righe VaultStorage — piece-10 argument: ciphertext sicuro-in-backup per costruzione; MAI byte-store per secret (piccoli, già cifrati, piattaforma-written); circolarità seaweedfs inesistente per costruzione; external-S3-backend futuro coperto gratis | — |
 | 2026-12-16 | boot order + mesh ordering probe | ✅ | vedi receipts — VaultSecretLoader fattibile allo slot post-mesh-sync | consumer census |
 | 2026-12-16 | external surface verifica | ✅ MAI CONTEMPLATA | zero hit piani; "no public asset enforced" seed task 6; s3_credentials consumer unico = client esterni file-only | — |
+| 2026-12-16 | **consumer census per-service completato** | ✅ | DUE pattern di consumo distinti provati: (1) **ConfigLoader cache** — auth-ports-adapter di ogni microservizio legge `service_client_shield_secret`/`gateway_public_secret` via configLoader.get (boot-cache); (2) **direct per-op DB read** — casdoor.service.ts:57 legge `idp_client_secret` via `svc.findByKey` lazy al primo init, MAI attraverso il cache loader. Consumers mappati: oidc/idp secrets→be-v3 auth/casdoor; mfa_challenge→be-v3 crypto-helpers (**auto-generated if empty** — classe platform-generated, non operator-provided!); shield→ogni US auth-ports-adapter; llm_api_key→ai llm-provider; seaweedfs→storage boot+bytepath per-op. Conseguenza migration: il chokepoint unico NON esiste — il VaultSecretLoader deve servire entrambi i pattern o i lazy reader vanno ricablati | migration-shape analysis |
 | 2026-12-16 | naming binding utente | ✅ | **VaultStorage** (secret) + **FileStorage** (file) — figli delineati dell'ombrello storage/S3; `SecretVault` sdk fabric perde il nome che mente (assorbito in convergence) | spec RED |
 
 ## Status: 🟠 TIC quasi completa — migration-shape + consumer census finale residui — Plan date: 2026-12-16 (attivazione)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | TIC census empirico candidati: secret_vault_generations, config_entries secrets, crypto_keys shape, s3_credentials | 🟠 parziale | 2026-12-16 | config entries COMPLETO (ledger sopra); resta consumer-per-service dettagliato |
+| 1 | TIC census empirico candidati: secret_vault_generations, config_entries secrets, crypto_keys shape, s3_credentials | ✅ done | 2026-12-16 | consumer census completo: due pattern consumo + classe platform-generated scoperta — ledger |
 | 2 | Analisi perimetro vault: classificazione per-candidato | ✅ sostanzialmente chiuso | 2026-12-16 | F11.2 FLE ha ratificato unification completa — census 5-candidati con case assegnate; boundary entity-secrets ratificato utente (domain secrets restano FLE-in-entity, vault = config-class) |
 | 3 | Root anchor analysis: turtle problem | ✅ chiuso per ratifica FLE | — | piece 1+11 FLE: mesh volatile + anchor PG wrapped + Shamir 2-of-3 email; mai riaprire |
 | 4 | BYOK custody model | ⏳ not done | — | scope lane, NON della slice M10 corrente — futuro |
@@ -97,7 +98,11 @@ Come i secret esistenti migrano da config_entries plaintext alla custody:
 - **(a) piena**: le chiavi secret spariscono del tutto da config_entries — il vault ha il suo registry, i servizi le risolvono solo via VaultSecretLoader
 - **(b) vault_ref**: in config_entries resta un puntatore/placeholder (`vault://<key>`) per discovery/bootstrap — il valore vero solo nel vault
 
-Implicazioni da evidence: chiave-per-chiave consumer census (chi legge cosa, boot vs runtime — es. bytepath rilegge seaweedfs per-op non solo boot), rotte admin config oggi mostrano plaintext (write-only breaking change), ordering migration vs deploy multi-servizio.
+Implicazioni da evidence (consumer census 2026-12-16):
+- **due pattern consumo**: configLoader-cache (shield keys, ogni US) + direct per-op lazy read (casdoor idp) — la migrazione deve coprire entrambi
+- **key names sono hardcoded nel codice consumer** (`svc.findByKey("idp_client_secret")`) — la riga config NON è discovery per il servizio; il vault registry è discovery sufficiente per l'admin via VaultStorage UX
+- **classe platform-generated scoperta**: `mfa_challenge_signing_secret` auto-generato se vuoto — la migration machinery deve gestire seed/generate, non solo copy
+- **derivazione forte fork**: la direttiva utente binding ("i secret non stanno in CONFIG cazzo") È la forma (a) piena — vault_ref sopravvive solo se serve un puntatore-non-secret per bootstrapping, ma i key names sono già in codice e la UX admin è VaultStorage: il puntatore non aggiunge nulla né ai servizi né agli admin. **Candidato: (a) piena per derivazione della direttiva stessa** — ratifica lampo utente richiesta perché la fork era ereditata aperta.
 
 ## PROSSIME MOSSE (ordine)
 1. Consumer census completo per-service (chi legge cosa, boot/runtime, required vs optional)
