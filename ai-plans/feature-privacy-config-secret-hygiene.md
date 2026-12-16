@@ -45,6 +45,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 12:08 UTC | KMS capability probe | ✅ parziale — **superficiale, corretta dopo challenge utente** | kms service: 6 action routes mesh-root only; root_anchor 1 row; ceremony Shamir K-of-N con distribution EMAIL (mai S3, mai PG shares) | vedere correzione sotto |
 | 2026-12-16 13:00 UTC | **REBUKED — binding decision scoperta che la mia analisi violava** | 🔴→✅ correzione strutturale | `arch-object-storage.md` linea ~461: **decisione binding 2026-12-13 — i secret a PG MUOIONO, object storage diventa l'UNICO vault** ("non ha senso tenere un piede in 2 scarpe"); genesi correzione: object storage NATO dal problema KMS; BYOK first-class; classificazione two-tier per-candidato APPROVATA ma MAI eseguita. La mia "Option A FLE-in-place in config_entries" contraddiceva una decisione ratificata — TIC superficiale, documentato come defect signal | riscrittura piano attorno al vault binding |
 | 2026-12-16 13:05 UTC | probe physical shape vault | ✅ | object bytes oggi NESSUNA encryption at-rest in bytepath/s3surface (B7 pendente) — ma per secret la composizione è diversa: payload FLE-envelope cifrato PRIMA del byte path, object store tiene solo ciphertext indipendentemente da B7. result_sheet display-once channel esiste già (`entity-router.ts:186-211`) — la primitiva UX esatta per reveal-once. DictPage password/secured widget esiste in fe-v3 (utente: "abbiamo già fatto qualcosa, estendibile") | composizione KMS-FLE+S3 validata come territorio |
+| 2026-12-16 14:00 UTC | **DEEP-READ pieces FLE 1/10/11 dopo secondo rebuke utente — LA RISPOSTA ERA GIÀ RATIFICATA** | ✅ architettura estratta | F11.2 RATIFICATA 2026-12-15 (feature-field-security-fle.md:~1783): config secrets (candidato C) **convergono in KMS custody** — "il vault-tier object-storage diventa superficie prodotto/browse sopra materiale KMS-custodied — le due lane si compongono, mai si contraddicono: object-storage = surface+persistenza versionata, KMS = custody engine. Migration path incluso in v1". Root key: MAI dove viaggia cifrato — mesh volatile (RAM+Redis) + anchor passphrase-wrapped in PG + Shamir shares umani. **T1 era falso problema**: il mesh root non dipende da seaweedfs (solo Redis+PG) → seaweedfs_secret_key PUÒ essere KMS-custodied senza circolarità. T3 evaporata: vault entries non sono file upload (utente). **B1.5 = la fetta config-secrets del milestone M10 FLE** (`config secrets converge` verbatim in M10, linea ~1975) — lavoro già scopato nella lane FLE, non invenzione nuova | riscrittura analisi finale |
 | 2026-12-16 13:08 UTC | turtle-problem census | ✅ | (1) storage legge `seaweedfs_secret_key` da config a boot — non può vivere nel vault che esso stesso serve; (2) mesh root key vive in redis+RAM, anchor in PG `kms.root_anchor` — persistenza KMS-in-object-storage "è plausibile ed è esattamente il territorio della genesi" (arch-object-storage) ma deep-analysis pendente; (3) scan gate per secret-bytes: fit da verificare — vault entries non sono file untrusted | classificazione two-tier |
 | 2026-12-16 12:30 UTC | **vault deep-probe dopo challenge utente** | ✅ **CORREZIONE BINDING** | (1) `SecretVault` ESISTE: `system.secret_vault_generations` PG-backed, SDK engine con policies/refs/rotation generico — oggi istanziato SOLO per fabric message-key material (WP-A5, rotation oraria, window 7gg, forward secrecy); mai su S3 — PG system schema. (2) `VaultTransitKmsProvider` HashiCorp ESISTE come adapter validato (container vault-dev live, test rotations ieri) ma NON è il custody path wired. (3) custody live = mesh interno: wrapped_dek `wrapped:v1:1:` + root_anchor `anchorseal:v1:` — formato provato su righe reali. (4) Nessuna evidenza S3 in nessun path vault/custody. | Option space B1.5 si allarga: SecretVault è machinery GENERICA riusabile |
 
@@ -108,53 +109,54 @@ consumers leggono dalla cache — plaintext necessario in-process
 2. `service_client_shield` chicken-and-egg: il caricamento dello shield secret stesso a boot — ordine mesh-sync vs config load (mesh sync needs pg+redis only — NO circularità, da confermare nel boot flow be).
 3. mfa_challenge_signing_secret derivazione TOTP: la migrazione byte-identica non tocca il valore — nessun impatto enrollment (confermare reading il consumer).
 
-## Parte 2 — TIC vault slice: la composizione binding e la classificazione per-candidato
+## Parte 2 — L'ARCHITETTURA RATIFICATA (fonte: FLE pieces 1/10/11 + F11.2 — binding, mai riaprire)
 
-### 2.1 La composizione fisica (evidenza, non ipotesi)
+### 2.1 La catena di custodia — dove vive cosa
 
 ```
-secret value ──FLE-envelope (mesh KMS custody, DEK per-secret)──▶ ciphertext
-     │                                                            │
-     ▼                                                            ▼
-object bytes in SeaweedFS                              metadata+governance in PG
-(perimetro scan-gated, bytes mai in PG)                (object rows: ownership, audit, permissions)
-     │                                                            │
-     └──── consumer: fetch bytepath interno + open in-process ◀───┘
-           plaintext MAI at-rest, MAI on wire — come B1 ma il ciphertext non è in PG
+SECRET OPERATIVI (oidc, llm, brevo, seaweedfs…)          ROOT KEY (il turtle)
+        │                                                      │
+        ▼ cifratura envelope dalla root KMS                    ▼ MAI dove viaggia il cifrato
+   ciphertext KMS-custodied                          RAM servizi + Redis = DISPONIBILITÀ
+        │                                                      │
+        ▼ persistenza                                          ▼ copia passphrase-wrapped in PG
+   object-storage vault tier                           = DURABILITÀ (muore quando muore il dato)
+   = superficie prodotto browsable                                       │
+     + persistenza versionata                                            ▼ Shamir 2-of-3 shares via email
+                                                             = RECOVERY umano (ceremony)
 ```
 
-Primitive già esistenti verificate: `result_sheet` display-once channel (`entity-router.ts:186-211`), DictPage password/secured widget (fe-v3, utente: "estendibile"), write-only credential machinery (s3_credentials, B1-proven), scan gate non-bypassabile, mesh custody operativa.
+**Composizione ratificata verbatim** (F11.2, candidato C): "il vault-tier object-storage diventa superficie prodotto/browse sopra materiale KMS-custodied — le due lane si compongono, mai si contraddicono: **object-storage = surface+persistenza versionata, KMS = custody engine**. Migration path incluso in v1."
 
-### 2.2 Turtle problems censiti empiricamente
+### 2.2 Il census unification completo (F11.2 ratificato — zero materiale fuori dalla chain dopo v1)
 
-| # | Problema | Evidenza |
-|---|---|---|
-| T1 | `seaweedfs_secret_key` — il backend credential del vault stesso: non può vivere nel vault che serve. Consumato a boot (`storage/src/index.ts:94`) E runtime per-op (`bytepath.ts` configValue) | circularità strutturale |
-| T2 | mesh root key — oggi redis+RAM+PG `root_anchor` (anchorseal passphrased). La genesi dice: persistenza KMS-in-object-storage plausibile, "territorio della genesi" — ma circolare se il vault stesso è FLE-cifrato | deep-analysis pendente, intersezione FLE pieces 10-13 |
-| T3 | scan gate per secret-bytes: i payload vault non sono file untrusted — il fit scan/quarantine va deciso (classe machine vs user-content) | design aperto |
+| candidato | casa ratificata |
+|---|---|
+| fabric s2s keys | CONVERGE KMS — wrapped-by-root in persistence KMS, pull+unwrap in RAM |
+| config secrets user-facing | **CONVERGE KMS custody + object-storage vault surface** — migration in v1 |
+| FLE crypto_keys (DEK) | nativi — wrapped by root, in PG (ciphertext sicuri-in-backup per costruzione) |
+| s3_credentials | born-into-KMS — `secret_key_ciphertext` mai plaintext per design T3 |
+| root FLE unificata | mesh volatile + anchor PG wrapped + Shamir umano |
+| PART_A hardcoded | pensionata (quality-debt piece 1) |
 
-### 2.3 Classificazione two-tier per-candidato (il deliverable ratificato 2026-12-13)
+### 2.3 Falsi problemi evaporati (mai ripresentare)
 
-| Candidato | Evidenza consumo | Classificazione proposta (da ratificare) |
-|---|---|---|
-| fabric message keys (`secret_vault_generations`) | rotation oraria hot-path, substrate encryption NATS | **internal-only hidden** — circularità+hot-path, mai superficie utente (vincolo già ratificato: mai entity CRUD del materiale) |
-| `seaweedfs_secret_key` | substrate del vault stesso (T1) | **internal-only hidden** — per forza |
-| mesh root/anchor KMS | il turtle stesso (T2) | **internal-only** — deep-analysis genesi pendente |
-| `oidc_client_secret`/`idp_client_secret` | boot-time be-v3, cold-path | **vault-migratable** — caso pulito |
-| `mfa_challenge_signing_secret` | boot-time, deriva TOTP encryption | vault-migratable — ma è key material esso stesso: verifica fit |
-| `notification_alert_secret`, `gateway_public_secret` | inter-service/webhook auth | vault-migratable vs internal — boundary case da evidenza consumo |
-| `llm_api_key` | ai service, cold | vault-migratable |
-| emailsender provider keys (post-B1 in providers_pii) | human-operated secret MA già FLE ciphertext PG | **boundary vero**: la decisione vault è 2026-12-13, FLE adoption è posteriore — serve decisione utente: entity-secrets FLE restano o migrano? |
-| TOTP user secrets (derivati) | già cifrati con chiave derivata | boundary — personal data più che operational secret |
+1. **T1 seaweedfs circolarità — EVAPORATA**: il mesh root dipende solo da Redis+PG, MAI da seaweedfs. Lo storage service a boot: connect PG/Redis → fetch mesh root → unwrap seaweedfs key → parla a seaweedfs. Nessun ciclo.
+2. **T2 inversione ruoli — EVAPORATA**: non è "secret in KMS vs secret in S3". La composizione è ratificata: KMS cifra tutto, object-storage è la superficie/persistenza della classe user-facing. Le root non stanno in nessuno dei due: mesh+PG-anchor+mani umane.
+3. **T3 scan gate — EVAPORATA** (utente): vault entries non sono file upload — superficie separata, mai pipeline file.
+4. **fork crypto_keys PG-vs-objectstorage** — MORTA in piece 10: ciphertext sicuri-in-backup per costruzione.
 
-### 2.4 Domande REALI per l'utente (riformulate dopo la correzione)
+### 2.4 Il posizionamento di B1.5 nel programma
 
-1. **Entity-secrets boundary**: i secret human-operated dentro entità verticali (provider api_key post-B1) migrano al vault o FLE-in-entity resta la forma per secret di dominio mentre il vault serve i secret di piattaforma?
-2. **config_entries future**: le chiavi secret muoiono del tutto (nessuna traccia in config) o resta un reference/pointer (`vault://<name>`) per bootstrapping/discovery?
-3. **Scan gate per vault payloads**: classe machine scan-exempt o pipeline standard?
-4. **Rotating secrets** (domanda aperta già TUA 2026-12-13, mai risposta): le chiavi rotanti come si fanno nel vault-world?
+**B1.5 = la fetta config-secrets del milestone M10 della lane FLE** (`custody unification: parte_B wrapped-pull, config secrets converge, PART_A retired, s3 born-into` — dipendenza M2). Non è invenzione nuova: è esecuzione di lavoro già scopato e ratificato. Il piano privacy CONSUME la lane FLE, mai la ridisegna.
 
-## Parte 3 — Spec/TOC: dopo classificazione ratificata + decisioni
+**Dettagli implementation-time (non domande aperte — meccanica da TIC quando M10 si esegue)**: shape fisica del ciphertext config (oggetto versionato object-storage vs wrapped-in-place), boot consumption path del config-loader verso la custody, forma del puntatore in config_entries, UX della vault surface (lane object-storage, P2 vault leaf con DictPage password widget).
+
+### 2.5 Domande residue oneste per l'utente
+
+1. **Timing**: B1.5-as-M10-slice si esegue ORA dentro il programma privacy (consumendo la custody mesh già operativa post-B1), o resta alla lane FLE quando raggiunge M10 in sequenza? Rischio doppio: collisione col tuo lavoro parallelo FLE (M5.1 in corso) vs duplicazione se aspettiamo.
+2. **Boundary entity-secrets** (resta vera): secret di dominio nelle entità verticali (Brevo provider key) = FLE-secured columns (già fatto in B1/M5) — confermi che questa classe NON migra al vault surface e resta FLE-in-entity? Il vault surface serve i secret di piattaforma (config), non i secret di dominio tenant?
+: dopo classificazione ratificata + decisioni
 
 ---
 
