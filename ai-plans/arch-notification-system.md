@@ -1,0 +1,192 @@
+# Arch — Notification System: Herald brick (ex-emailsender) + rules engine + event wiring
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## ⚠️ COLLISION RULES (binding — sessioni parallele attive)
+
+- Questo file è di QUESTA lane sola — nessun'altra sessione lo edita.
+- Lane parallele attive note (2026-12-16): vault/KMS (`arch-vault-kms.md` — implementazione V1 in corso, gitflow-blocked), FLE M7 oblio (spec RED scritta), export-tz, bugfix-module-label-timing, ai-agentic-page (modifiche non commesse in us-v3 `ai/` — MAI stageare, staging sempre path-scoped).
+- La lane storage (`arch-object-storage.md`) è sospesa in attesa di questa — le emissioni eventi storage sono slice S4 di QUESTO piano.
+- `arch-object-storage.md` tiene solo il rimando a questo piano per S4.6 — la verità del sistema di notifica vive QUI.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-us-v3/docs/ai/workflow.md` §re-read obligation | il file VA riletto OGNI turno analisi/piano/codice | riletto all'apertura di questo turno — questa riga è la prova |
+| `primebrick-us-v3/docs/ai/workflow.md` §TIC is empirical | censuses/probes/pseudo-code in TIC; zero discovery in TOC | il census scaffold qui sotto è completato in TIC con file:line |
+| `primebrick-us-v3/emailsender/db-meta/patches/0001_emailsender_schema.sql:6` | `CREATE SCHEMA IF NOT EXISTS` nella prima patch — lo schema si auto-provisiona alla boot migration | herald bootstrappa `herald` schema dalla sua patch chain, zero provisioning esterno |
+| `primebrick-workspace/scripts/dev-stack.mjs:46-51` | dev services censiti come `{name, dir, port}` — emailsender:3003 … storage:3009 | herald entra nella lista con porta 3008 (libera — census live: 3003/3004/3005/3006/3007/3009/3100 occupate) |
+| `primebrick-v3-sdk/src/auth/permissions.ts:450` | `EMAILSENDER_SEND: "emailsender.send"` — 33 riferimenti emailsender nel file | la famiglia permessi herald va aggiunta in SDK in coexistence (la famiglia emailsender muore solo alla dismissione) |
+| `ai-plans/emailsender-to-comm-engine-rename.md` (intero) | census ~90 file cross-repo + migration map + 8 decisioni aperte | resta la fonte del census dettagliato; la forma esecutiva è SUPERSEDED dalla ratifica parallel-copy (Q2); D1-D8 ritrascritte nel design qui |
+| `ai-plans/feature-user-locked-event-transactional-email.md:532-715` | emissione+census+template completati; residuo = riga trigger user-created + E2E finale | slice S3 di questo piano — zero redesign, solo esecuzione del residuo |
+| `primebrick-us-v3/job-handler/src/services/system-triggers.ts:48-100` | materialize: dichiarazioni system-job in codice, reconcile delta-only, user-owned mai toccati, soft-delete mai resuscitato | il meccanismo delle product-default rules+trigger (direttiva Q5) usa questa forma — mai patch statiche |
+| `primebrick-v3-core/src/payload-map.ts:280-290,338-409` | payload_map copia const/path/inject, scalar→array; MAI lookup DB/regex/trasformazioni | la resolution dinamica delle rules non può vivere in payload_map — è il callable `herald.rules.evaluate` (Q4 forma B ratificata) |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-16 | TIC deep sistemico (in lane storage) | ✅ completato — riframing totale | ledger completo in `arch-object-storage.md` §S4.6 TIC-DEEP; piani user_locked+rename scoperti e letti alla fonte | creazione questo piano |
+| 2026-12-16 | piano transversale creato | ✅ questo file | ratifiche Q1-Q6 + Herald naming trascritte binding | TIC completion scaffold → spec RED S1 |
+
+## Status: 🟠 TIC — piano creato, spec RED S1 prossima — Plan date: 2026-12-16
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | S1 — brick Herald: copia parallela emailsender→herald, rename integrale, schema proprio, coesistenza zero-rewire | ⏳ not done | — | spec RED prima — porta 3008, schema `herald`, subjects `herald.send.email` |
+| 2 | S2 — motore notification rules nel brick Herald (callable `herald.rules.evaluate` + entity rules + product-default materialize) | ⏳ not done | — | design dopo S1 GREEN |
+| 3 | S3 — chiusura cerchio USER_LOCKED: riga trigger + E2E finale live | ⏳ not done | — | residuo piano user_locked — zero redesign |
+| 4 | S4 — emissione eventi storage (avscan writeback + bytepath) + wiring rules quarantena | ⏳ not done | — | rientro lane storage |
+| 5 | S5 — dismissione emailsender: rewire consumatori, migrazione dati, drop vecchio brick | ⏳ not done | — | solo dopo S1-S4 verdi, post commit pushed |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
+
+---
+
+## Part A — Genesi e decisioni binding (ratificate — mai riaprire senza contro-decisione utente)
+
+### A.1 Perché questo sistema esiste — lo spettro dei casi d'uso (evidence-based)
+
+1. **user_locked** — mail sicurezza all'utente bloccato (primo caso, piano dedicato quasi completo: emissione+census+template+dedupe implementati, manca la riga trigger + E2E)
+2. **shares Shamir KMS** — quote passphrase root a custodi umani via email (`arch-vault-kms.md` — ceremony progettata, "3 mail share+code separato")
+3. **quarantena/scan events** — alerting sicurezza storage agli admin (genesi P6 storage)
+4. **upload/download perimetro pubblico** — alerting proattivo compliance ISO 27001 A.8.12/15/16
+5. **brute-force detection** — security alerting futuro (Fase 2b bruteforce plan)
+6. futuro: inbox in-app con ring bell in top bar + sheet (direttiva Q6 — sheet da disegnare, scope futuro)
+
+### A.2 Ratifiche utente 2026-12-16 (verbatim-driven, binding)
+
+- **Q1 NOME — ✅ "Herald", codice `herald`** (ratifica entusiasta: "Herald, benvenuto!!!!"). Semantica: l'araldo annuncia fatti e porta messaggi sigillati tra le corti — non decide cosa annunciare (eventi dai domini), porta il messaggio nella forma propria di ciascun canale, riceve notizia della consegna (webhook). Zero collisioni interne/esterne verificate. Display name: "Herald".
+- **Q2 forma esecutiva — ✅ nuova cartella + servizio parallelo**: copia esatta del codice emailsender, sistemata dove serve per diventare NG; evolutive senza spaccare niente fino al rewire completo; il vecchio ES resta vivo e testabile (E2E comparativi possibili); dismissione solo post-commit pushed. SUPERSEDES la forma rename-atomico del piano rename (che resta fonte census/migration-map).
+- **Q3 home motore rules — ✅ nel brick Herald stesso** ("tanto senza il brick delle comm trans non si possono fare RULES" — più atomico; BE decaduto). Nav: brick di sistema, forma nav da precisare in design (raccomandazione agente: sotto /system finché admin-only, root propria quando arriva la dimensione user-facing — decisione prodotto dell'utente in sede design S2).
+- **Q4 composizione rules↔triggers — ✅ forma B**: un trigger di trasporto per event_type → callable `herald.rules.evaluate`; il trigger è solo trasporto durable (job-handler machinery), il cervello è il callable nel brick.
+- **Q5 ordine — ✅ brick → motore testato → USER_LOCKED → tutti gli altri**. **Direttiva prodotto binding**: le rules+trigger delle mail in progettazione devono ESISTERE da prodotto out-of-box; admin le governa via FE (disattiva/rituna). Meccanismo = materialize pattern (dichiarazioni in codice + reconcile a boot) — mai patch statiche; l'intuizione utente "service registry per armare il trigger" corrisponde al machinery jobs.ctl.triggers.materialize già esistente e operativo.
+- **Q6 — ring bell top bar + sheet notifiche = destinazione push futura** — non esiste oggi, sheet da disegnare. Conseguenza architetturale: esiste un terzo canale interno (in-app inbox) oltre email/push — la taxonomy canali non deve chiudergli la porta.
+
+### A.3 Terminologia binding
+
+- **il brick** = Herald, codice `herald` — MAI più "emailsender" nel nuovo codice
+- **notification rules** o **notification triggers** — MAI "trigger rule" (ratifica P6 storage)
+- **trigger** (solo) = la riga job_triggers di trasporto in job-handler
+- **rule** (solo) = la riga notification_rules di prodotto nel brick Herald
+- i due concetti NON si confondono mai nella scrittura
+
+---
+
+## Part B — TIC evidence census (tutto verificato file:line/live in sessione 2026-12-16)
+
+### B.1 Il cerchio user_locked è aperto per un solo anello — prova
+
+- emissione: `primebrick-be-v3/src/modules/auth/services/auth-session.service.ts:116` → `emitUserLockedForLoginFailure` (onset-gate Redis SET NX PX at-most-once)
+- subject: `events.api.user_profile.on.locked` — censito live in service_registry con schema payload (entity snapshot + notification.user_locale opzionale + lockout facts)
+- template `user_locked` seedato en+it in emailsender, design v4 ratificato utente
+- **zero subscriber** del subject in tutta la piattaforma (grep verificato); zero righe trigger che lo legano (41 righe live: solo sequence_revive/partition_maintenance + fixture crm)
+- conseguenza: la mail user_locked non parte MAI oggi — il cerchio si chiude con una riga trigger user-created (D-AUTHOR ratificata nel piano dedicato)
+
+### B.2 Machinery trigger production-grade (job-handler) — esistente, non si ricostruisce
+
+- triggers-engine: event+schedule/event-only/schedule-only; filtri chiusi (eq/neq/exists/contains/gt/lt); run_as originator/author/system con lane identity; trampoline JetStream durable + due-forwarder; hot-reload `jobs.ctl.triggers.changed`
+- write-path validation: `target_subject` deve risolvere a callable censito; payload_map validato contro schema emit+callable
+- UI shell `/system/job/job_triggers` census-driven esistente
+- materialize system jobs: `jobs.ctl.triggers.materialize` — reconcile delta-only, user-owned fields mai toccati dopo insert, soft-deleted mai resuscitato
+
+### B.3 Emailsender — lo stato da cui si copia (census riassuntivo, dettaglio ~90 file nel piano rename)
+
+- servizio `primebrick-emailsender@3.6.6`, porta 3003, schema PG `emailsender` (config_entries/email_template_sections/email_templates/providers/providers_pii/sender_log/sequence_counters/…)
+- subjects: `emailsender.send` (durable work-item, queue, RBAC emailsender.send), `emailsender.response.<requestId>` (esito async), `webhook.emailsender.received` (delivery status brevo)
+- callable contract: templateCode+variables+to/cc/bcc+languageIso+entityTable/entityUuid — **camelCase wire (violazione standards censita nel piano rename — herald la corregge in snake_case di nascita)**
+- templates machinery: MJML composition con sections header/footer, fallback lingua user→config default→en-US, write-path validation
+- SDK permissions.ts: 33 riferimenti emailsender (30 Permission members)
+- FE shell: `/system/emailsender` providers+templates, chunk remote `emailsender-pages.js`
+- live: 9 provider rows, templates seed operativi, sender_log popolato
+
+### B.4 Porte/dev wiring
+
+- occupate: 3003 emailsender, 3004 ai, 3005 webhook, 3006 job, 3007 crm, 3009 storage, 3100 kms
+- **herald = 3008** (prima libera nel range documentato)
+- dev-stack.mjs:46-51 = la lista servizi dove herald entra
+
+---
+
+## Part C — Architettura target
+
+```
+domini (auth, storage, kms, crm…)           job-handler              HERALD brick
+─────────────────────                       ───────────              ─────────────────
+evento semantico governato ──publish──▶ trigger trasporto ──due──▶ herald.rules.evaluate
+  events.<svc>.<entity>.on.<fatto>       (event-only, durable)         cervello: valuta rules,
+                                                                            risolve destinatari,
+                                                                            org/narrowing, opt-out
+                                                                                │
+                                                                                ▼ publish
+                                                                      herald.send.<channel>
+                                                                                │
+                                                                                ▼ durable consumer
+                                                                      render template → driver → send
+                                                                                │
+                                                                                ▼
+                                                                      sender_log + herald.response.*
+```
+
+- canali v1: `email` operativo; `push` dichiarato nella taxonomy ma senza driver (rules push → skip onesto loggato finché il piano push non esiste — decisione da confermare in design S2)
+- canali futuri: sms/whatsapp/slack/teams — la taxonomy è chiusa in codice e si estende per aggiunta, mai redesign
+- in-app inbox (Q6): terzo canale interno futuro — la taxonomy non gli chiude la porta
+
+---
+
+## Part D — Slice S1 design: il brick Herald nasce (spec RED la codifica)
+
+### D.1 Forma della copia — direttiva utente + correzioni di nascita
+
+Copia esatta del codice emailsender, **sistemata dove serve per diventare NG**. Le "sistemazioni" di nascita (invariants che il nuovo brick rispetta dal primo commit — sono correzioni del peccato originale, non redesign):
+
+1. **naming integrale**: dir `primebrick-us-v3/herald`, package `primebrick-herald`, serviceName `herald`, schema `herald`, UA `primebrick-herald/<v>`, chunk FE `herald-pages.js`, i18n ns `herald.*`, nav `/system/herald`, access ns `access.system.herald`
+2. **subjects per-channel fin dalla nascita**: `herald.send.email` (mai `herald.send` — la taxonomy per-canale è il senso del brick; estensione = aggiunta, mai breaking). Response lane `herald.response.*` (un livello wildcard come oggi)
+3. **snake_case wire contract** di nascita (correzione violazione censita: `request_id, template_code, language_iso, initiated_by, entity_table, entity_uuid`) — nessun consumatore esiste ancora, la finestra è gratis ORA e mai più
+4. **permessi nuova famiglia** `herald.*` in SDK permissions.ts in COESISTENZA — la famiglia `emailsender.*` resta viva finché ES vive; i permessi herald si seedano normalmente
+5. **webhook inbound**: `webhook.herald.received` nuovo durable (il vecchio resta di ES)
+6. **config seeds propri**: `http_port=3008`, `service_code=herald`, `service_base_url=http://localhost:3008`
+
+### D.2 Coesistenza — le regole del periodo parallelo
+
+- **ZERO rewire**: nessun consumatore esistente (BE email-sender.ts, trigger rows, FE e2e) viene toccato in S1 — tutto continua a puntare `emailsender.*` e funziona identico
+- **schema sovereignty**: herald possiede `herald`, emailsender possiede `emailsender` — mai cross-read
+- **dati**: herald nasce fresh-seeded dalle sue patch (i template che contano — user_locked, otp, invitation — sono seed data, non user data). La migrazione dei dati utente (template custom, sender_log storico, providers configurati) è scope S5 (dismissione) e sarà progettata lì — in dev è irrilevante, in produzione la piattaforma non è ancora deployata
+- **entrambi i moduli visibili in shell** durante la convivenza — è la prova che il vecchio è ancora il solo wired
+
+### D.3 End-user results di S1 (la spec RED li codifica — mai il meccanismo)
+
+1. Herald appare nella shell admin come modulo system con le sue leaf (providers/templates) e le pagine renderizzano
+2. `herald.send.email` è censito come callable (lo vede il form trigger census-driven)
+3. un invio via herald end-to-end produce riga in `herald.sender_log` (template renderizzato, destinatario corretto) — provato con il provider dev reale
+4. emailsender continua a funzionare identico (regressione: OTP/invitation flows intatti — la rete esistente FE e2e è la prova)
+5. lo schema `herald` contiene tutte le tabelle + seed template user_locked en+it
+6. i permessi herald sono assegnabili e enforced (denial reale senza grant)
+
+### D.4 Note implementative censite (per TOC, mai discovery)
+
+- la copia è meccanica + rename: copia dir poi pass sistematico — il census dei punti da toccare è il piano rename §A.1+A.4
+- dev-stack.mjs riceve la riga herald; il boot è dev-hot come i siblings
+- le patch db-meta si riscrivono con schema `herald` e si firmano (`primebrick-db sign --db-meta db-meta --key @D:/git/primebrick/temp/dev-micha-2.key --key-id dev-micha-2` — precedente documentato nel piano user_locked)
+- il fe/ chunk si ribuilda con il nome nuovo; le route nav si derivano con entityPaths come oggi
+- standards check deve passare pulito sul nuovo brick (il copiato eredita violazioni note: camelCase wire — corretta di nascita; entity-repo.ts/adapters — audit in S1, fold o keep con motivazione)
