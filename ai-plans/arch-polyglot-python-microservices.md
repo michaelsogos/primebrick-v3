@@ -4051,3 +4051,20 @@ Sette turni ledgered. Ogni domanda empirica risposta in TIC con evidenza file:li
 - compliance:update full-run in corso per rigenerare matrix committata con le nuove righe RED.
 
 Commit: fabric-spec `a2e1626` (list extraction), `6171329` (merge extraction) — wiring in commit successivo a gate verde.
+
+### TOC-W1.2 — stato finale di sessione + anomalia ambientale ledgered (2026-12-16)
+
+**Completato e pushato** (fabric-spec branch `feature/entity-composition-w1`):
+- `a2e1626` list extraction 39 casi · `6171329` merge extraction 5 casi · `f84a6ae` wiring+testee+RED
+- Calibrazione TS misurata in sessione: **list 39/39 PASS, merge 5/5 PASS**
+- Python RED misurato in sessione: **0/39 e 0/5 — il tribunale condanna esattamente ciò che deve**
+
+**ANOMALIA PREESISTENTE — STOP→report, non assorbita**: la rigenerazione matrix in QUESTO ambiente mostra due superfici python fuori scope fallire per cause ambientali/preesistenti:
+1. `service-lifecycle [py]` — il testee emette byte non-JSON su stdout (inquinamento protocollo batch; riproduce anche con `PRIMEBRICK_PYTHON_TARGET=docker`; il testee risponde correttamente a input malformati, quindi il crash è nel path di esecuzione scenari — sospetto asyncio/NATS su Windows, mai indagato prima perché la matrix verde veniva rigenerata in ambiente diverso?)
+2. `boot-orchestration [py]` — drift register-payload: `part_of` assente nel payload python dove il golden lo attende. Possibile drift reale sdk-py O golden stale — da investigare in lane dedicata.
+
+**Decisione ledgered**: matrix.json/md ripristinati a HEAD e NON rigenerati in questo ambiente — committare l'emissione corrotta avrebbe codificato una bugia ambientale nello strumento di governance (e 6 test di matrix-expectation lo confermano: codificano il verde python preesistente). La rigenerazione corretta avverrà quando l'ambiente conformance sarà investigato — lane separata, probabile candidato W22-docker-target debugging.
+
+**Nota operativa acquisita**: la conformance python live-PG richiede `PRIMEBRICK_PYTHON_BIN` puntato al venv (sdk-py/.venv ha psycopg; dal-py/.venv NO — verificare perché) oppure il target docker. Il plain `python` di sistema fallisce silenziosamente TUTTE le superfici behavioral — trappola ambientale da documentare.
+
+**Prossimo passo W1.3** (sessione fresca): implementazione dal-py composition module + merge machinery + Column growth fino a GREEN. I testee sono pronti: quando i moduli esistono, il GREEN è immediato e misurato.
