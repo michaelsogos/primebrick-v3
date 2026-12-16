@@ -2945,3 +2945,101 @@ Evidenze chiave (dettaglio nel report):
 **Cleanup**: marathon-*.sh + chain scripts in `C:/primebrick-bench/marathon-scripts-archive/` (6 file, spostati mai cancellati). **DISCO CRITICO: C: 12GB liberi su 953GB (99%)**. Profilo bench 192GB di cui 191GB in `Default/Service Worker` (Cache API dei modelli — riscaricabili on-demand, zero perdita dati: gli artifact sono il dato). Decisione reclaim rimandata all'utente.
 
 **PIANO COMPLETO**: matrice 17 righe interamente SPEC-GREEN, deliverable scientifico consegnato, harness congelato e validato end-to-end.
+
+---
+
+## Part AE — SUPER TIC: il layout definitivo della pagina agentica (2026-12-16, user-directed)
+
+**Mandate utente verbatim (binding, mai riaprire senza contro-decisione)**:
+*"visto che serve decisamente spazio e non è mai stata la sheet il destinatario finale — andiamo direttamente al progetto finale e strutturiamo il layout definitivo. SUPER TIC. […] la shell rimane (app top bar, app sidebar, breadcrumb e page title) e come sempre il nostro spazio è la CONTENT AREA dove montano le pagine. la pagina funziona come una classica shell agentica: a sx la lista conversazioni/sessioni, a dx tutto CHAT CONVERSAZIONALE […] fin tanto che l'agente chiacchiera rimane così, ma se dobbiamo disegnare: la lista conversazioni collassa come fosse una sidebar lei stessa, la chat a destra si riduce quasi come fosse una sheet (non è una sheet, è solo per darti l'idea) e dal centro nasce la lavagna AI dove disegna componenti in base alle necessità, ribaltando il layout: a SX piccola barra sidebar collassata o niente, al centro (70%) la lavagna e a dx la chat (30%), le percentuali sono solo esempi. quindi di fatto la pagina intera è un sistema di conversazione agentica avanzata."*
+E: *"Da qualche parte troverai che abbiamo anche un AI Dashboard da sviluppare, non ora, ma dobbiamo considerarla per lo spazio che occuperà nel layout."*
+
+### AE.1 — DOC RECEIPTS / input verificati empiricamente (doc:line, mai memoria)
+
+| fonte | fatto verificato | conseguenza di design |
+|---|---|---|
+| questo piano V3.2/V4.2 (righe ~88-110, ~703) | AI Dashboard = lavagna con flex grid 12/24 colonne dove l'engine posiziona widget; MAI ricreare form entità (leaf nav esistenti, navigate/prefill invece); rendering = tecniche metadata-driven (table-cell/form-field), NON una nuova widget library | la lavagna della pagina agentica e l'AI Dashboard sono LA STESSA superficie concettuale — la canvas è un componente riusabile, la dashboard la sua evoluzione full-page persistente |
+| questo piano riga 1063 | `render_widget`/`render_control` = il canale output lavagna già concettualizzato nel toolset engine | il flip di layout è guidato dallo stream: parts `data-render` (pin E11.1) |
+| questo piano E11.1 | stream dialect = UIMessagePart; superfici custom = DataUIPart variants (`data-render`, `data-navigate`, `data-confirm`, `data-ask_user`) | il contratto stream è già pinned — la pagina consuma parts, mai wire grezzo |
+| questo piano D2 (Part J) | resurrection IN come primitiva di design — event-sourcing fatto bene IS resume | lo stato lavagna di una conversazione è parte della sessione durevole: riaprire una sessione ripristina ANCHE la sua lavagna. Chiuso per dottrina, non una decisione aperta |
+| `arch-object-storage.md` P2.2 (binding) | pattern explorer: sidebar-tree INTERNA alla pagina come filter-controller + vista principale — "alla Windows Explorer" | la lista sessioni segue lo stesso pattern piattaforma: pannello interno sinistro + superficie principale — coerenza cross-feature |
+| `us-v3/ai/src/nav-declaration.ts` | il modulo ai è un remote module completo: dichiara leaf nav (`/system/ai/console` default, `/system/ai/docs-index`), pagine come chunk ESM remoti montati dall'host nella content area, sheet remote namespaced `ai.*`; fe/ bundle proprio | l'architettura di placement per una nuova pagina del dominio AI ESISTE già ed è la via canonica — niente da inventare |
+| `us-v3/ai/fe/src/` | la console attuale = admin/tuning (AiSettingsPage, ModelCache, cerebellum) | la pagina agentica è una leaf NUOVA, non un'evoluzione della console admin — superfici diverse (utente finale vs admin) |
+| verifica empirica 2026-12-16 | `@primebrick/ui` NON ha primitive split/resizable pane; `paneforge` (MIT, 665 star) esiste ma push fermo a 2025-08 | la macchina di layout a pannelli ridimensionabili/collassabili è DA COSTRUIRE come primitiva owned nella ui lib — gap censito |
+| verifica empirica 2026-12-16 (richiesta utente) | `ai_conversations`/`ai_message` entities: NESSUN `@FieldSecured`/pii; il census FLE copre il CRM, mai le tabelle AI | **le conversazioni AI oggi NON sono cifrate** — il ricordo utente non corrisponde a lavoro esistente. Punto privacy reale: il contenuto delle chat è sensibile per costruzione (domande utente + dati entità nelle risposte) — ledgered come debito aperto, mai silenziato |
+
+### AE.2 — La macchina di layout: due stati, tre superfici, un flip
+
+```
+STATO A — CONVERSAZIONALE (default: l'agente chiacchiera)
+┌──────────────────────────────────────────────────────────────┐
+│ shell chrome: topbar · sidebar · breadcrumb · page title     │
+├───────────────┬──────────────────────────────────────────────┤
+│ SESSIONS      │  CHAT CONVERSAZIONALE                        │
+│ panel         │  (superficie dominante)                      │
+│ (interno alla │                                              │
+│  pagina,      │  AI Elements chrome                          │
+│  ~30% esempio)│                                              │
+└───────────────┴──────────────────────────────────────────────┘
+
+STATO B — LAVAGNA (l'agente disegna: flip ribaltato)
+┌──────────────────────────────────────────────────────────────┐
+│ shell chrome                                                 │
+├──┬────────────────────────────────────────┬──────────────────┤
+│▸│  LAVAGNA AI                            │  CHAT            │
+││  (centro, ~70% esempio)                 │  compressa       │
+││  canvas 12/24 grid — renderers          │  (~30% esempio)  │
+││  metadata-driven                        │                  │
+││                                         │  mai muta:       │
+││                                         │  narra ciò che   │
+││                                         │  disegna         │
+└──┴────────────────────────────────────────┴──────────────────┘
+(▸ = slim bar collassata o niente — CTA UX per riaprire le sessioni: decisione aperta AE-D4)
+```
+
+**Il flip è stream-driven**: l'engine emette parts `data-render` → la pagina entra in stato B; la lavagna è per-conversation (dottrina resurrection D2: riaprire la sessione ripristina anche la sua lavagna — event-sourced). La chat in stato B resta viva e narrante: è il filo conduttore di ciò che la lavagna mostra ("ho preparato tutto sulla lavagna" — riga 1255, evoluzione ibrida già prevista).
+
+**Percentuali**: i numeri utente sono esempi espliciti — la risposta onesta è pannelli **user-resizable con default sensati**, mai numeri magici hardcoded. Le proporzioni scelte dall'utente persistono (preferenza, non config).
+
+### AE.3 — Relazioni di superficie (chiuso per analisi, salvo contro-decisione)
+
+| superficie | destino |
+|---|---|
+| sheet `shell.aiChat` | NON è il destinatario finale (verbatim utente). Il rebuild Fase 5R è **rifocalizzato**: il chrome vendored (AI Elements) è placement-agnostic per costruzione — la stessa composizione renderizza nella pagina. La sheet legacy resta com'è finché la pagina esiste, poi il suo destino (morte vs quick-access) è decisione utente al momento — mai debito silenzioso |
+| pagina agentica | il destinatario finale — NUOVA leaf, superficie utente-finale (distinta dalla console admin esistente) |
+| AI Dashboard | sviluppo futuro separato MA la lavagna della pagina è la stessa superficie concettuale: il componente canvas+grid+renderer-positioning si costruisce UNA VOLTA, riusato da entrambe — la dashboard è l'evoluzione full-page persistente della lavagna (considerata nello spazio per il mandate utente) |
+
+### AE.4 — Census dei mattoni: cosa esiste, cosa manca
+
+| mattone | stato | azione |
+|---|---|---|
+| shell content area + remote page mounting | ✅ esiste (nav-declaration, ESM chunks, host mount) | niente — la pagina è una leaf dichiarata |
+| AI Elements chrome (conversation/message/prompt-input/reasoning/tool/sources/confirmation/shimmer) | ❌ da vendorare — set scoped già definito in Fase 5R | slice invariata, target cambia: pagina, non sheet |
+| composable normalizzazione wire → parts | ❌ da scrivere (Fase 5R S2) | invariato — placement-agnostic per costruzione |
+| primitiva split-pane resizable/collapsible | ❌ gap censito — niente in ui lib; paneforge fermo a 2025-08 | da costruire owned in `@primebrick/ui` (piccola, core della macchina, deve essere Primebrick-exact) — alternativa copy-in paneforge valutata a implementazione |
+| sessions list panel | ❌ nuovo — pattern explorer P2.2 come riferimento piattaforma | composizione su primitive standard; sorgente dati `GET /api/v1/ai/conversations` esistente |
+| lavagna canvas (grid 12/24 + renderer-positioning) | ❌ da costruire — census riga 1039: primitive esistono sparse, la libreria è genuinely to build; i renderers sono le tecniche metadata-driven esistenti (table-cell/form-field), MAI una nuova widget library | slice dedicata — dipende dall'engine che emette `data-render`; la griglia vuota può nascere prima (scheletro) |
+| stato flip + persistenza layout | ❌ nuovo — piccolo composable di pagina | preferenze resize persistite; flip = derivato dallo stream |
+| wire contract `POST /api/v1/ai/chat` SSE | ✅ esiste, INVARIATO in questa fase | il brain L1 arriva con le slice engine P1 — la pagina è pronta per costruzione placement-agnostic |
+
+### AE.5 — Scomposizione del lavoro proposta (ogni slice RED-first, ordine da ratificare)
+
+- **L0 — la pagina scheletro**: leaf dichiarata nel modulo ai + macchina di layout a due stati con contenuto placeholder + primitiva split-pane owned. Prova del 9: la pagina monta nella content area reale, i pannelli si ridimensionano/collassano, il flip scatta (trigger manuale di test). **È la slice che rende visibile la visione senza dipendere da nient'altro.**
+- **L1 — chrome conversazionale nella pagina**: vendoring AI Elements + composable normalizzazione + chat reale nel pannello destro (wire esistente invariato). La pagina diventa conversazionale vera.
+- **L2 — sessions list reale**: pannello sinistro databound, new/switch/rename/delete secondo contratto conversazioni esistente.
+- **L3 — lavagna scheletro + flip stream-driven**: canvas vuoto posizionabile + flip guidato da `data-render` parts (fixture), persistenza layout. La forma finale visibile prima dell'engine.
+- **L4+ — lavagna viva**: renderer-positioning metadata-driven (dipende engine P1/P4 cerebellum — fuori da questo piano di layout).
+
+### AE.6 — Decisioni aperte per l'utente (spiegate in chat, mai indovinate)
+
+- **AE-D1 — placement della route**: (a) leaf nel modulo ai (`/system/ai/…`) — ownership coerente col dominio, la via canonica esistente [raccomandata]; il path esatto si chiude a implementazione; (b) route più prominente fuori namespace system — romperebbe la coerenza module-ownership per un beneficio solo cosmetico di URL.
+- **AE-D2 — la CTA sparkles in topbar**: (a) naviga alla pagina agentica [coerente col mandate "la sheet non è il destinatario finale"]; (b) quick-access sheet leggera + pagina come superficie piena — due superfici da mantenere; (c) decide dopo, quando la pagina esiste.
+- **AE-D3 — privacy delle conversazioni**: verificato che NON sono cifrate oggi. Il contenuto è sensibile per costruzione. (a) ledgerare come debito FLE futuro — lane separata, mai in questa [raccomandata: la lane FLE è in volo e ha il suo perimetro]; (b) includere la sicurezza conversazioni nel perimetro corrente — scope explosion.
+- **AE-D4 — la sessions list in stato B**: slim bar collassata con rail-CTA vs scomparsa totale con rientro via CTA nella chat? Dettaglio UX chiudibile anche al primo visuale — non blocca L0.
+
+### AE.7 — Non-goals espliciti di questo TIC
+
+- niente engine/brain rewiring (slice P1 cerebellum, altro governed scope)
+- niente AI Dashboard implementazione (futuro — solo considerazione dello spazio)
+- niente migrazione smart-ai/SmartRegexInput (intoccabile per mandate)
+- niente mistral.rs/L2

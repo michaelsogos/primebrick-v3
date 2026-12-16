@@ -492,6 +492,18 @@ Risultati empirici (vedi §8 per dettagli):
 
 ### Fase 5R — FE rebuild su AI Elements (governed, aggiunta 2026-12-16)
 
+> **PIVOT 2026-12-16 (user-directed, binding)**: la sheet NON è il destinatario
+> finale — *"per adesso fallo nella sheet per fare le prove"* è superato:
+> si va **direttamente al progetto finale**, la pagina agentica intera nella
+> content area (shell agentica a due stati: conversazionale ⇄ lavagna).
+> Il SUPER TIC del layout definitivo vive in `ai-definitiva-cerebellum.md`
+> **Part AE** — è lui il documento governing del lavoro di superficie.
+> Il contenuto di questa Fase 5R resta valido come fondamenta riusabile:
+> vendoring AI Elements + normalizzazione wire→parts sono placement-agnostic
+> per costruzione e vengono consumati dalla pagina (slices L0-L3 di Part AE).
+> La sheet legacy resta com'è finché la pagina esiste; il suo destino finale
+> (morte vs quick-access) è decisione utente aperta (AE-D2).
+
 **DOC RECEIPTS di fase** (letti e citati prima di agire):
 
 | doc:line | cosa dice | come si applica |
