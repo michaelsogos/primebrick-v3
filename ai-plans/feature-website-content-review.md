@@ -1485,3 +1485,15 @@ anatomia canonica proof dev-c FISSA (TITOLO / CLAIM | DA COSÌ+snippet / BULLETS
 - facts candidati (max 6): SDK standard verbatim / scan gate non bypassabile per costruzione / bytes mai in PG / credenziali shown-once+writeOnly / multipart reale parallel / private-perimeter doctrine / SeaweedFS Apache-2.0 license honesty
 - accento titolo candidato: "S3"; colore candidato: indigo #818cf8→#4f46e5 o lime #a3e635→#65a30d (teal/violet/amber/blue/red/emerald presi, cyan brand-banned)
 
+### Ledger object-storage section — 2026-12-16 ✅ DONE
+| step | evidence |
+|---|---|
+| TIC + receipts | blocco sopra, doc:line verificati; SeaweedFS verificato live (storage/src/index.ts:92-94); scan-honesty constraint ledgered (gate sì, ClamAV L3 mai claimato) |
+| decisioni utente (TOC approval) | placement dev-c dopo writeMode; preview explorer skeleton; accento "S3 object storage"; colore delegato → **lime #a3e635→#65a30d** (max hue distance) |
+| spec RED genuino | 2 failed (order pin esteso + content spec) prima dell'implementazione |
+| implementazione | `s3-proof.astro` anatomia canonica + composizione dev-c.astro dopo writeMode |
+| GREEN in sessione | 2/2 targeted, poi **full file 77/77** |
+| prova del 9 | browser visual pass (titolo/facts/snippet/explorer leggibili, zero overlap); spec en+it end-user live |
+| commit | website `5cd96c6` pushed |
+| nota metodo | rebuke utente assorbito: la home product-story NON c'entra con le proof dev-c — mai più menzionarla in questo lavoro |
+
