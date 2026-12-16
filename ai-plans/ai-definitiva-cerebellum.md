@@ -3151,6 +3151,6 @@ NON in keep-list. Conclusione: niente nella cache era riusabile as-is, neanche v
 
 Nota onesta ledgerata: la variante qwen3-4b-THINKING (arm della stessa famiglia, presente in cache)
 NON e' stata estratta — keep-list stretta rispettata; come tutto il resto resta riscaricabile da HF.
-Nessun dato scientifico perso: gli artifact di misura vivono in C:\primebrick-benchesults (27MB)
+Nessun dato scientifico perso: gli artifact di misura vivono in C:\primebrick-bench/results (27MB)
 e nel report finale — mai dipendenti dalla cache.
 
