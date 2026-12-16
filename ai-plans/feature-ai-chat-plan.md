@@ -1,9 +1,10 @@
 # Primebrick AI Chat — Piano Architetturale v1
 
-> Documento vivente. Versione: 1.2 (2026-07-26). Stato: piano consolidato con
-> verifiche empiriche complete (template microservizio, SDK abstraction, KB
-> analysis, PG compatibility, version panel). In attesa di approvazione per
-> implementazione.
+> Documento vivente. Versione: 1.3 (2026-12-16). Stato: fasi 1-4 implementate
+> (evidenza empirica in §5.0), Fase 5 implementata ma FUORI STANDARD — in corso
+> di riallineamento governed tramite Fase 5R (rebuild chrome su shadcn-svelte
+> AI Elements, mandate E11 cerebellum binding). L2 (mistral.rs/docker) differito.
+> v1.2 (2026-07-26): piano consolidato con verifiche empiriche complete.
 >
 > Scope: aggiungere nella app topbar una CTA che apre un pannello di destra dedicato
 > a una chat con AI. L'AI risponde a due macro-temi: (1) "come funziona X" con
@@ -213,6 +214,27 @@ CREATE INDEX ON auth_events (attempted_username, event_at DESC);
 ```
 
 ## 5. Piano di implementazione (fasi)
+
+### 5.0 — Stato empirico delle fasi (riconciliazione 2026-12-16, evidence-based)
+
+I checkbox `- [ ]` storici delle fasi NON sono stati mantenuti durante
+l'implementazione (deriva ledger). Questa tabella è lo stato reale verificato
+empiricamente — fa fede lei, non i checkbox:
+
+| Fase | Stato reale | Evidenza (file:line / artifact) |
+|---|---|---|
+| **Fase 1** — verifiche tecniche | ✅ done | marcata nel piano, mai riaperta |
+| **Fase 2** — microservizio fondamenta | ✅ done eccetto 2.4 | `primebrick-us-v3/ai/src/` scaffold completo (controllers/modules/services/domain/db); schema `ai` con `ai_conversations`/`ai_messages` in `primebrick-us-v3/ai/db-meta/patches/0001_ai_schema.sql` (+ evoluzioni uuid-v7 0004-0006); embedding pipeline e docs-KB dichiarati in `service-routes.ts:29`. **Fase 2.4 LLM Docker: NON fatta — L2, differita per decisione utente 2026-12-16** (nessun compose mistral in `primebrick-workspace/infra/`) |
+| **Fase 3** — orchestrazione AI | ✅ done | `primebrick-us-v3/ai/src/services/orchestrator.ts` esiste; route chat/conversations/feedback/telemetry dichiarate in `service-routes.ts:29-34`; microservizio vivo su :3004 (health degraded solo perché il brain mistral.rs è assente — L2) |
+| **Fase 4** — BE integrazione | ✅ done | `proxyRequestSse` implementato in `primebrick-be-v3/src/modules/proxy/proxy-service.ts:440` (pipe byte-exact senza buffer, `Accept: text/event-stream` :480); wildcard `/api/v1/ai/*` in `proxy.router.ts:48` |
+| **Fase 5** — FE | ⚠️ implementata ma FUORI STANDARD | `AiChatPanel.svelte` (356 righe), `use-ai-chat.svelte.ts` (650 righe), `client-tool-registry.ts`, registrazione sheet completa (`sheet-manager.svelte.ts:17,67`, `SheetHost.svelte:52`), CTA in `AppTopbar.svelte:~95`. Funzionante ma viola lo standard sheet e il mandate E11 — census violazioni in §5R.2. **Il lavoro corrente è Fase 5R** |
+| **Fase 6** — affinamento | ⏳ parziale in anticipo | feedback thumbs + citations GIÀ implementati nel panel/composable (in anticipo sul piano); re-index automatico, telemetria, eval suite non verificati come done |
+| **Fase 7** — futuro | ⏳ non iniziata | — |
+
+**Governance note (binding)**: il rebuild FE NON è un piano nuovo — è la
+**Fase 5R** di questo piano, sotto. Il mandate architetturale vive in
+`ai-definitiva-cerebellum.md` E11/E11.1 (binding, 2026-12-12); questo piano
+ne è l'esecuzione sulla superficie `shell.aiChat`.
 
 ### Fase 1 — Verifiche tecniche ✅ COMPLETATA
 
@@ -467,6 +489,117 @@ Risultati empirici (vedi §8 per dettagli):
   - Applicare in `bootstrapCustomersList()` (customers riga 541) e `init()` (users riga 354) — chiamare `useUrlFiltersSync({ filterValues, advancedFilters, columns })` prima del restore da sessionStorage.
   - Generalizzare per tutte le list pages.
 - [ ] **Stato `useAiChat()`** (`src/lib/shell/ai-chat/use-ai-chat.svelte.ts`): composable Svelte 5 runes, pattern DeepReadonly (come `userProfileStore`, `shellNav`). Stato: `conversations`, `currentConversation`, `messages`, `isStreaming`, `pendingToolCall`.
+
+### Fase 5R — FE rebuild su AI Elements (governed, aggiunta 2026-12-16)
+
+**DOC RECEIPTS di fase** (letti e citati prima di agire):
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| `ai-definitiva-cerebellum.md` E11 (~riga 1261) | chat UX/UI ricostruita su shadcn-svelte AI Elements; i componenti scritti a mano muoiono; si tiene solo l'aspetto generale del layout | mandate binding di tutta la fase |
+| `ai-definitiva-cerebellum.md` E11.1 | Trace è foundation-level (sequenza comandi visibile); dialetto stream = UIMessagePart, superfici custom = varianti DataUIPart | il composable normalizza wire → parts; il chrome renderizza parts |
+| `fe-v3/docs/ai/sheets.md` | anatomia canonica HEAD/TOOLBAR/CONTENT/FOOT, un solo host, SheetPanelLayout, icona HEAD = icona CTA, solo CONTENT scrolla, larghezza posseduta centralmente | lo standard che la sheet deve soddisfare |
+| `fe-v3/AGENTS.md` composable state exposure pattern | `_state` consolidato + `get state(): DeepReadonly` + mutazioni solo via funzioni | contratto del refactor di use-ai-chat |
+| `fe-v3/docs/ai/e2e-testid-convention.md` | ogni elemento interattivo porta testid purpose-derived | census testid del pannello |
+
+#### 5R.1 — Scope boundaries (binding, utente 2026-12-16)
+
+- superficie: SOLO la sheet globale `shell.aiChat` aperta dalla CTA sparkles in topbar
+- `smart-ai/` e tutto l'ecosistema SmartRegexInput: **INTOCCABILE** — non refactorato, non "preparato", non rinominato
+- mistral.rs/docker = L2 — escluso; siamo a L1
+- nessuna modifica server (orchestratore, MCP, proxy, microservizio); nessuna patch DB
+- il wire contract `POST /api/v1/ai/chat` SSE resta invariato; il rewiring al brain L1 è slice cerebellum P1.a/P1.d, altro scope governed
+- la migrazione della shared chrome `smart-ai/ai-chat-panel.svelte` sullo stesso chrome (end-state "one chrome one code path" di E11) è incrementale e NON in questa fase
+
+#### 5R.2 — Census violazioni (empirico, verificato 2026-12-16)
+
+| # | violazione | evidenza |
+|---|---|---|
+| V1 | icona HEAD `MessageSquare`; lo standard impone icona = CTA (`AiIcon`) + prefisso assistant + qualificatore topic | `AiChatPanel.svelte` HEAD; `AppTopbar.svelte:~95` apre con AiIcon |
+| V2 | composable espone getter individuali invece di `_state` consolidato + `get state(): DeepReadonly` | `use-ai-chat.svelte.ts` superficie di ritorno |
+| V3 | solo 3 `data-testid` in tutto il pannello; textarea, send/stop, new-conversation, item lista senza | `grep -c data-testid` → 3 |
+| V4 | sidebar conversazioni compressa nella strip 384px (~190px utili ai messaggi) | `AiChatPanel.svelte` blocco sidebar |
+| V5 | scroll invertito: il thread scrolla in un div annidato invece di essere il CONTENT | `AiChatPanel.svelte` container thread |
+| V6 | ogni elemento visivo è chrome bespoke scritto a mano (bolle gradient-ring, avatar chrome, renderer streaming, citation chips, confirm card) — ciò che E11 impone di eliminare | `AiChatPanel.svelte` 356 righe, import `chat-avatar-chrome` |
+
+#### 5R.3 — Architettura di fase
+
+```
+upstream SikandarJODD/ai-elements (MIT, copy-in, repo attivo verificato)
+   src/lib/components/ai-elements/*
+        │  vendored + tematizzato Primebrick (workspace:* — niente publish)
+        ▼
+@primebrick/ui  src/lib/components/ai-chat/   ← il chrome UNICO
+        ▼
+fe-v3  AiChatPanel.svelte  — solo composizione, zero bolle hand-written
+        ▼
+fe-v3  use-ai-chat.svelte.ts — owner dello stato; normalizza wire →
+       message-parts view model (dialetto UIMessagePart, pin E11.1)
+        │  wire contract INVARIATO
+        ▼
+POST /api/v1/ai/chat SSE (orchestratore server esistente, fuori scope)
+```
+
+Set elementi scoped (ciò che serve ORA — niente di più): `conversation`
+(thread auto-scroll + scroll-to-bottom), `message` (unità turno + azioni),
+`prompt-input` (composer), `reasoning` (render-if-present — thinking first-class
+quando il brain L1 li emette), `tool` (visibilità tool-call: navigate,
+search_docs), `sources` + `inline-citation` (sostituisce citation chips
+hand-written), `confirmation` (card conferma navigate), `shimmer` (stati
+loading/streaming). **Esclusi** (elementi engine-phase, governed cerebellum):
+context, checkpoint, plan, task, queue, model-selector, suggestion, web-preview,
+image, open-in-chat, chain-of-thought — vendored quando l'engine emette ciò che
+renderizzano, non prima.
+
+#### 5R.4 — Slice contract (ognuna RED-first)
+
+- **S1** — vendor set elementi in `@primebrick/ui` (`src/lib/components/ai-chat/`),
+  export root + subpath `@primebrick/ui/ai` (convenzione dual-realm esistente).
+  Audit dipendenze per-elemento: oltre bits-ui/tailwind-variants/shiki/lucide
+  ogni dep nuova è pinned exact e giustificata nel commit. RED: contract test
+  di import che fallisce su export mancanti.
+- **S2** — refactor `use-ai-chat.svelte.ts`: `_state` consolidato + DeepReadonly
+  + mutatori; layer di normalizzazione wire SSE/righe persistite → message-parts
+  view model (parts custom riservate per E11.1: `data-navigate`, future
+  `data-confirm`/`data-ask_user`). Comportamento preservato: stesse rotte,
+  stesso wire. RED: unit test vitest sul layer di normalizzazione + shape test
+  dell'esposizione stato.
+- **S3** — rebuild `AiChatPanel.svelte`: anatomia canonica SheetPanelLayout;
+  HEAD icona AiIcon + titolo assistant; CONTENT = scroller Conversation (niente
+  inversione); FOOT = composizione Prompt Input; muoiono tutte le bolle/chrome
+  hand-written; census testid completo; empty/error/loading first-class; i18n
+  chiavi `app.ai_chat.*` esistenti riusate, nuove snake_case BE-owned.
+  RED: la spec chrome S4 scritta PRIMA gira sul pannello attuale e fallisce
+  sulle violazioni (evidenza non-vacuità).
+- **S4** — spec E2E chrome `src/e2e/ai-chat-sheet.spec.ts` + prova del 9 visuale.
+  Copre: rendering streaming progressivo, visibilità tool-call, conferma
+  navigate approve/deny, citazioni, scroll-pinning durante streaming, empty
+  state, error state, navigazione lista conversazioni (per D1).
+
+#### 5R.5 — Decisioni utente (stato)
+
+- **D1 — UX lista conversazioni nella strip 384px**: APERTA — opzioni:
+  (a) drill-in (azione HEAD → CONTENT mostra la lista → selezione/back torna al thread) *[raccomandata]*;
+  (b) overlay in-sheet sopra il thread;
+  (c) two-pane compresso status-quo, solo re-theming.
+- **D2 — ambiente di verifica**: RISPOSTA UTENTE 2026-12-16: *"riverifica altrimenti attendi"*.
+  Riverifica eseguita: il commit `9477cd93` "unbreak e2e helpers" è del
+  **2026-11-24** — pre-FLE, non correlato. Il fixture `src/e2e/helpers/db.ts:103-174`
+  legge/scrive ancora `api_key` plaintext — colonna droppata dalla migrazione
+  FLE del 2026-12-16. **E2E normale ancora environmentalmente rotto → si ATTENDE
+  la riparazione della lane privacy.** Conseguenza: le slice S1-S3 procedono con
+  verifica unit + typecheck + prova del 9 visuale sul browser reale; la spec E2E
+  S4 resta scritta RED ma il suo GREEN definitivo attende la guarigione
+  dell'ambiente — il task non si chiude finché S4 non è GREEN eseguita in sessione.
+
+#### 5R.6 — Rischi
+
+| rischio | mitigazione |
+|---|---|
+| elementi upstream assumono shape `@ai-sdk/svelte` che il wire non emette ancora | il layer di normalizzazione possiede il mapping; il chrome non legge mai il wire direttamente — verificato negli unit test S2 |
+| elementi vendored trascinano dep transitive | audit import per-elemento in S1; oltre bits-ui/tailwind-variants/shiki/lucide ogni cosa è giustificata o reimplementata su primitive esistenti |
+| strip 384px stretta per espansioni tool/trace | regola collapse cerebellum H.8: aperto solo mentre latest artifact, re-expand effimero — applicato alle righe tool |
+| regressione visuale mentre la chrome smart-ai coesiste | disciplina di scope: smart-ai intoccata; le due chrome coesistono temporaneamente per design |
 
 ### Fase 6 — Affinamento
 
