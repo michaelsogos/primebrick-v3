@@ -2928,3 +2928,20 @@ Catena di evidenza empirica (ogni anello verificato, mai assunto):
 **GREEN batch-8 (13:43, zero GPU)**: spec PASS in 47.1s — `QUALITY RESUME 72/72 skipping regeneration`, `q1_min_viable=nanbeige41-3b` (Q1 3/3 su tutte le 6 combinazioni arm×lang). Typecheck FE GREEN. Commit FE pushato.
 
 **Stato matrice a questo punto**: tutte le righe misurabili sono SPEC-GREEN. Esclusioni dichiarate upstream-deterministiche: phi-4-mini, granite-4h-micro, qwen25-15b (mai dati di qualità — incompatibilità tecniche documentate). Prossimo passo: analisi cross-family finale sui modelli misurati — il deliverable scientifico.
+
+## Analisi cross-family finale + cleanup — sessione 2026-12-16 (chiusura piano)
+
+**Deliverable scientifico scritto**: `C:/primebrick-bench/results/cross-family-final-report.md` — ranking 17 righe, evidenze 3.1-3.7, raccomandazione produzione, riproducibilità. Aggregati macchina: `cross-family-aggregate.json` + `cross-family-deep.json`. Generatori persistiti in bench root (`cross_family_analysis.py`, `cross_family_deep.py`, `build_final_report.py`).
+
+Evidenze chiave (dettaglio nel report):
+1. Collasso dialetto nativo senza thinking reale (qwen3-orig-nothink arm-N Q1 0% vs arm-C 100% sullo stesso corpo); unica inversione llama (N 100% > C 50%).
+2. Thinking mai negativo, delta fino a +23 — ma zero effetto sotto il floor dimensionale.
+3. Floor misurato: functiongemma-270m zero-pass genuino (parse 100%, semantica assente); qwen35-0.8b sotto floor; floor operativo tra 0.8B e 2B.
+4. Gap linguistico IT si chiude solo sopra il floor (fino a -28 punti sui piccoli, zero su gemma-e2b-think/qwen35-4b-think).
+5. **46 correction tentate nella matrice, 0 riuscite** — self-correction empiricamente inutile cross-family, in produzione è costo puro.
+6. Raccomandazione: qwen3-4b-instruct-2507 riferimento (99%, arm-C 100%, ttft 338ms); gemma-4-e2b candidato leggero; qwen35-4b escluso per ttft 7-8s patologico nonostante qualità top; nanbeige escluso da shortlist per rischio non-terminazione sotto constraint.
+7. Esclusioni dichiarate upstream-deterministiche: phi-4-mini, granite-4h-micro, qwen25-15b — mai dati di qualità.
+
+**Cleanup**: marathon-*.sh + chain scripts in `C:/primebrick-bench/marathon-scripts-archive/` (6 file, spostati mai cancellati). **DISCO CRITICO: C: 12GB liberi su 953GB (99%)**. Profilo bench 192GB di cui 191GB in `Default/Service Worker` (Cache API dei modelli — riscaricabili on-demand, zero perdita dati: gli artifact sono il dato). Decisione reclaim rimandata all'utente.
+
+**PIANO COMPLETO**: matrice 17 righe interamente SPEC-GREEN, deliverable scientifico consegnato, harness congelato e validato end-to-end.
