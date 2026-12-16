@@ -68,10 +68,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | physical layout resolution | ✅ DERIVAZIONE RATIFICATA utente | ciphertext in PG nelle righe VaultStorage — piece-10 argument: ciphertext sicuro-in-backup per costruzione; MAI byte-store per secret (piccoli, già cifrati, piattaforma-written); circolarità seaweedfs inesistente per costruzione; external-S3-backend futuro coperto gratis | — |
 | 2026-12-16 | boot order + mesh ordering probe | ✅ | vedi receipts — VaultSecretLoader fattibile allo slot post-mesh-sync | consumer census |
 | 2026-12-16 | external surface verifica | ✅ MAI CONTEMPLATA | zero hit piani; "no public asset enforced" seed task 6; s3_credentials consumer unico = client esterni file-only | — |
+| 2026-12-16 | **migration shape PIENA ratificata + TIC CHIUSA + design implementation-grade + SPEC RED scritta ed eseguita** | ✅ RED verificato | ratifica utente via "procedi" al fork presentation; binding #7 (piena) + #8 (boot-slot post-cache-init per fatto fisico redis_url-via-NATS); design completo in sezione dedicata; spec `scripts/vault-m10-config-secrets.test.mjs` 9 gate end-user — esito RED esatto: **G1/G2/G3/G5/G6 FAIL** (plaintext vivo censito, vault_entries inesistente, loader inesistente, superficie 404), G4 PASSA già (è il regression-net consumo — deve restare verde attraverso tutta la migrazione), G7/G8/G9 vacui pre-state | implementazione V1 next session — mai prima della spec, ora la spec c'è |
 | 2026-12-16 | **consumer census per-service completato** | ✅ | DUE pattern di consumo distinti provati: (1) **ConfigLoader cache** — auth-ports-adapter di ogni microservizio legge `service_client_shield_secret`/`gateway_public_secret` via configLoader.get (boot-cache); (2) **direct per-op DB read** — casdoor.service.ts:57 legge `idp_client_secret` via `svc.findByKey` lazy al primo init, MAI attraverso il cache loader. Consumers mappati: oidc/idp secrets→be-v3 auth/casdoor; mfa_challenge→be-v3 crypto-helpers (**auto-generated if empty** — classe platform-generated, non operator-provided!); shield→ogni US auth-ports-adapter; llm_api_key→ai llm-provider; seaweedfs→storage boot+bytepath per-op. Conseguenza migration: il chokepoint unico NON esiste — il VaultSecretLoader deve servire entrambi i pattern o i lazy reader vanno ricablati | migration-shape analysis |
 | 2026-12-16 | naming binding utente | ✅ | **VaultStorage** (secret) + **FileStorage** (file) — figli delineati dell'ombrello storage/S3; `SecretVault` sdk fabric perde il nome che mente (assorbito in convergence) | spec RED |
 
-## Status: 🟠 TIC quasi completa — migration-shape + consumer census finale residui — Plan date: 2026-12-16 (attivazione)
+## Status: 🟠 TIC CHIUSA — spec RED verificato, implementazione V1 prossima — Plan date: 2026-12-16 (attivazione)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -81,7 +82,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | BYOK custody model | ⏳ not done | — | scope lane, NON della slice M10 corrente — futuro |
 | 5 | Fork ereditati: config migration shape (piena vs vault_ref); scan secret-class; circular-dependency boundary | 🟠 2/3 risolti | 2026-12-16 | scan EVAPORATO (utente: vault non è upload file); circular-dependency RISOLTO (ciphertext-in-PG, mai byte-store); **migration shape = la crux residua** |
 | 6 | Vault entity/UX design: flat UX, dict page, versioning=rotation, display-once | ⏳ not done | — | primitive verificate: result_sheet display-once channel entity-router.ts:186-211; DictPage password widget fe-v3; dopo spec |
-| 7 | Slice plan implementation-grade + spec RED end-user + wrapper completo | 🟠 in corso | — | prossima mossa dopo migration-shape + consumer census |
+| 7 | Slice plan implementation-grade + spec RED end-user + wrapper completo | 🟠 spec RED ✅ — implementazione pending | 2026-12-16 | design+spec in file; RED esatto 5-gate-fail; V1 custody core next |
 
 ## DECISIONI BINDING (ratificate — mai riaprire senza contro-decisione utente)
 
@@ -91,6 +92,8 @@ Every turn, in this order, NO EXCEPTIONS:
 4. **Naming** (2026-12-16): VaultStorage + FileStorage figli delineati dell'ombrello S3; fabric `SecretVault` perde il nome in convergence M10.
 5. **VaultSecretLoader** (2026-12-16, raccomandazione agente delegata "dimmelo tu" — salvo contro-decisione): **SEPARATO dal ConfigLoader, stesso slot di boot post-mesh-sync**. 5 ragioni: visibilità=enforcement (greppabile, config-dump sicuro per costruzione — la classe del leak B1), fail-semantics diverse (vault fail-closed required-key, config tollerante), separazione fisica già ratificata (due store distinti), lifecycle rotation diverso, condivisione del pattern load-once/cache/get-zero-DB.
 6. **External surface** (2026-12-16): v1 internal-only — MAI contemplata in nessun piano, verificato.
+7. **Migration shape: (a) PIENA** (2026-12-16, ratifica utente via "procedi" alla presentazione fork): le chiavi secret spariscono del tutto da config_entries — zero puntatori zombie; consumer ricablati sul VaultSecretLoader; UX admin solo VaultStorage. Costi accettati: ordering migration (just-in-time boot migration, fabric-precedent self-heal), traslazione mfa auto-generation, cutover superficie admin be-v3.
+8. **Boot-slot raffinato dall'evidenza** (2026-12-16, emendamento al #5 per fatto fisico scoperto): il loader NON può sedere accanto al ConfigLoader (step 3) perché il mesh root richiede Redis, e `redis_url` arriva via shared-config post-NATS-connect (step 6b, create-microservice.ts:739-774). Slot finale ratificato: **post-cache-init → mesh sync → VaultSecretLoader → onReady**. Conseguenza: mesh sync ENTRA nella factory create-microservice (è SDK-level in ogni servizio per piece 11 — il posto giusto è la factory, non onReady per-servizio); i sync per-servizio in onReady restano re-sync innocui in transizione. I consumer che risolvono secret negli step 4-5 (auth wiring shield) si ricablano lazy + `invalidateAuthConfig()` post-vault-load.
 
 ## LA CRUX RESIDUA — migration shape (fork ereditato #5, testo in arch-object-storage §S4.2)
 
@@ -120,3 +123,75 @@ Implicazioni da evidence (consumer census 2026-12-16):
 - **FLE machinery**: `feature-field-security-fle.md` pieces 1-13 ratificati + `sdk/src/crypto/` + `sdk/src/kms/`.
 - **Object storage contract T3**: `primebrick-workspace/scripts/object-storage-contract/`.
 - **Evidenza pre-attivazione completa**: `feature-privacy-config-secret-hygiene.md` (superseded — memoria storica del percorso TIC con rebuke e correzioni, mai cancellare: è la provenance).
+
+---
+
+## VAULT M10-SLICE — IMPLEMENTATION-GRADE DESIGN (TIC chiusa 2026-12-16, spec RED written)
+
+### Architettura fisica finale
+
+```
+scrittura (admin surface / boot self-heal migration)
+  → FieldCryptoService.session().seal("vault:<scope>:<key>", plaintext)
+  → ciphertext enc:v1:… in storage.vault_entries (UNA RIGA PER VERSIONE,
+    fabric-precedent: PK (scope,key,version), corrente = max(version),
+    mai pointer duplicato che diverge)
+  → DEK-per-secret wrappato in storage.crypto_keys (subject "vault:<scope>:<key>")
+  → audit entity governed: l'audit copia CIPHERTEXT (sicuro per costruzione) —
+    l'obiezione fabric "plaintext in audit" NON si applica: qui il plaintext
+    non esiste mai a rest
+
+lettura (ogni servizio a boot — MAI NATS, direct-DAL fabric-precedent)
+  mesh sync (Redis rendezvous + anchor-exists PG) → VaultSecretLoader.load()
+  → SELECT ciphertext + unwrap DEK locale (mesh root in RAM) → open in-process
+  → cache in-memory → get()/require() zero-DB hot path — STESSO pattern
+    ConfigLoader, store fisico separato
+```
+
+### Placement e ownership
+
+- **Righe fisiche: `storage` schema** — VaultStorage possiede righe + superficie (naming binding #4). Cross-schema read al boot da ogni servizio via il proprio pool — precedente esatto: `system.secret_vault_generations` letto da tutti (create-microservice.ts:516).
+- **`vault_entries` è governed entity** (audit who/when su write/rotation — governance secret la vuole) MA mai CRUD plaintext: il value in ingresso viene sigillato PRIMA di toccare il DAL; l'audit trasporta ciphertext.
+- **Tabella NON `_pii`**: non è personal data, è operational secret — shape entity plain.
+
+### Boot slot definitivo (binding #8)
+
+```
+2.5 migrations → 2.6 fabric keys → 3 ConfigLoader → 4-5 auth wiring
+6 NATS connect → 6b shared-config+Redis cache init
+→ 6c MESH SYNC entra in factory (era onReady per-servizio — piece 11 dice
+  SDK-level in ogni servizio: il posto corretto è la factory)
+→ 6d VaultSecretLoader.load() — fail-closed su requiredSecrets mancanti
+  (pena il servizio non parte — regola utente); just-in-time migration
+  inline: chiave assente in vault ma plaintext in config → seal+delete
+  config row (fabric precedent: boot self-heals; ON CONFLICT race-proof)
+→ invalidateAuthConfig() — i consumer lazy riprendono valori vault-backed
+→ onReady (init service-specifico trova tutto pronto)
+```
+
+### Consumer rewiring map (census 2026-12-16)
+
+| secret | consumer oggi | rewire |
+|---|---|---|
+| `llm_api_key` | ai llm-provider (cold) | vault loader — **vertical proof V1** (singolo consumer, low blast) |
+| `service_client_shield_secret` + header, `gateway_public_secret` + header | auth-ports-adapter di OGNI us service (cache-config) | vault holder `getVaultSecrets()` sdk — lazy + invalidate post-load |
+| `seaweedfs_s3_endpoint/access_key/secret_key` | storage boot + bytepath per-op | vault loader cache (hot zero-DB identico) |
+| `oidc_client_secret`, `idp_client_id/secret` | be-v3 casdoor lazy per-op | **V2** — be-v3 ha bootstrap proprio, wiring manuale stesso modulo sdk |
+| `mfa_challenge_signing_secret` | be-v3 + auto-generate-if-empty | **V2** — generate-and-seal just-in-time, la logica trasloca da config-entries |
+| `notification_alert_secret`, `gateway` job | be-v3/job | **V2** |
+
+### Classi di migrazione (entrambe just-in-time al boot)
+
+- **copy** (operator-provided): plaintext config row → seal → delete row. Idempotente, race-proof ON CONFLICT.
+- **generate** (platform-generated, mfa): assente ovunque → genera+seal. La logica esce da config-entries.service.
+
+### Phasing (slice multi-sessione come S4.5 — RED una sessione, GREEN le successive)
+
+- **V1 — custody core + vertical us-v3**: sdk `src/vault/` (loader+writer+holder), patch `storage.vault_entries`, factory boot slot 6c/6d, vertical `llm_api_key` + shield rewiring us-wide + seaweedfs. Plaintext muore negli schemi us/storage/ai/job/boilerplate/kms.
+- **V2 — be-v3 convergence**: bootstrap be-v3 wiring + oidc/idp/mfa/notification/gateway + traslazione auto-generate.
+- **V3 — write surface**: `vault_entry` entity UX in storage — versioning=rotation surface, write-only/display-once via result_sheet (precedente credentials-route.ts:61), browse metadata flat. Pre-V3 le scritture avvengono solo via migration/boot-seal (rotation è rara, interim accettabile).
+- **FUORI SCOPE**: fabric parte_B convergence + PART_A retirement = resto di M10, lane FLE. BYOK = task 4 lane, futuro.
+
+### Rotazione — propagazione
+
+hint NATS metadata-only `vault.rotated` (scope/key/version — MAI materiale, fabric-precedent dedicato) post-commit → loader re-pull. Gate end-user: dopo rotation i servizi convergono al nuovo valore senza flush manuale (restart o hint — implementazione libera, il risultato è vincolato).
