@@ -48,8 +48,10 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-16 | TIC deep sistemico (in lane storage) | ✅ completato — riframing totale | ledger completo in `arch-object-storage.md` §S4.6 TIC-DEEP; piani user_locked+rename scoperti e letti alla fonte | creazione questo piano |
 | 2026-12-16 | piano transversale creato | ✅ questo file | ratifiche Q1-Q6 + Herald naming trascritte binding | TIC completion scaffold → spec RED S1 |
+| 2026-12-16 | TIC completion scaffold S1 (porte, schema bootstrap, dev wiring, payload-map DSL, @at syntax, provider FLE sealing, entity API shape, auth harness) | ✅ tutto verificato file:line/live — receipts in piano | provider write DEVE passare da governed entity API (post-FLE seal service-side — raw sql impossibile by design); fake-brevo pattern canonico censito; mintEphemeralUserActor esiste per denial proof | spec RED S1 |
+| 2026-12-16 | spec RED S1 `scripts/herald-s1.test.mjs` scritta ed eseguita | ✅ RED non-vacuo: G1-G5 fail su capability mancanti esatte, G6 regression baseline già verde (sentinella coexistence — deve restare verde) | run output: 5 fail/1 pass — failure messages citano esattamente le assenze (no herald row, no schema, no callable, 404 entity surface) | implementazione brick Herald (TOC) |
 
-## Status: 🟠 TIC — piano creato, spec RED S1 prossima — Plan date: 2026-12-16
+## Status: 🟠 TIC completo — spec RED S1 eseguita RED (5/6 fail attesi, sentinella verde) — prossimo: TOC implementazione brick — Plan date: 2026-12-16
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -166,6 +168,7 @@ Copia esatta del codice emailsender, **sistemata dove serve per diventare NG**. 
 4. **permessi nuova famiglia** `herald.*` in SDK permissions.ts in COESISTENZA — la famiglia `emailsender.*` resta viva finché ES vive; i permessi herald si seedano normalmente
 5. **webhook inbound**: `webhook.herald.received` nuovo durable (il vecchio resta di ES)
 6. **config seeds propri**: `http_port=3008`, `service_code=herald`, `service_base_url=http://localhost:3008`
+7. **data model di nascita = email-shaped, INVARIATO dalla copia** (decisione design, razionale): il channel discriminator nel subject (`herald.send.email`) è il punto dove la taxonomy vive di nascita; il data model (email_templates/providers/sender_log) resta quello copiato perché esiste UN solo canale operativo e la sua shape È email. La ristrutturazione multi-canale del data model (D3/D4 del piano rename — mai ratificate) NON è scope di nascita: arriva col primo canale non-email reale, con design dedicato. Coerente con la direttiva "la logica non cambia, si estenderà".
 
 ### D.2 Coesistenza — le regole del periodo parallelo
 
