@@ -3179,3 +3179,7 @@ Vincolo meccanico scoperto: `customer_contacts.value` è `nullable:false` — il
 Blast radius verificato: **nessun @Ref punta ai satellite** — i consumer reali sono clone-lineage e rendering generico riga (delete-confirm ecc.).
 
 Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM index (M5.1) — la composizione display app-side diventa quasi gratis DOPO l'index. Opzioni in presentazione all'utente.
+
+### DOTTRINA BINDING AGGIUNTIVA (user directive 2026-12-16, mai dimenticare)
+
+**L'UTENTE NON LEGGE I PIANI.** Il piano è la memoria dell'agente e la provenance del lavoro — ma NON è mai il canale di comunicazione. Ogni cosa che l'utente deve sapere o decidere va **spiegata bene in chat, per esteso, con esempi concreti** — mai riassunti telegrafici, mai "è nel piano", mai rimandi. La spiegazione in chat è il deliverable; il piano è solo la registrazione.
