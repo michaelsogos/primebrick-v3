@@ -311,7 +311,7 @@ test('FLE M5.0 — satellite secured declarations end-to-end', async (t) => {
 
     // ═══ RBAC — piece 8.4: no grant, no plaintext ═══
     await t.test('rbac: actor WITHOUT satellite self-grants never sees plaintext on the wire', async () => {
-      const noPermActor = await mintEphemeralAdminActor();
+      const noPermActor = await mintEphemeralAdminActor('e2e_m50_noperm');
       try {
         const noPermToken = await loginActor(noPermActor);
         const read = await api(`/api/v1/entities/customer_contact/${contactUuid}`, {}, noPermToken);
