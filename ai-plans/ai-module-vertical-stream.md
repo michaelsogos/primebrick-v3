@@ -783,3 +783,24 @@ Ricognizione sul wiring FormFieldDispatcher per la shape entity-backed:
 - Lane A non ha consumer produzione oggi (ricevuto e accettato da utente nella scelta A) — la verifica end-user piena arriverà col primo consumer naturale; la forma massimale oggi è vitest component-level con interazioni utente simulate sul componente reale.
 - Auto-select vs clear deliberato: la semantica ratificata converge SEMPRE quando resta una opzione — un utente che svuota manualmente un dipendente con una sola opzione possibile vedrà il valore riconvergere. Ledgered come comportamento voluto-per-ratifica; se emergerà il caso d'uso "nullable dependent" sarà una facet dedicata, non un'eccezione ad hoc.
 - Filter surface inclusa in lane A: stesso building blocks, costo marginale piccolo, evita il secondo silent-degrade (filter panel su list pages).
+
+### Lane A+C — IMPLEMENTAZIONE COMPLETA, verifiche green, UN BLOCCO infra esterno (2026-12-16 pomeriggio)
+
+**Lane A — entity-backed nel dispatcher standard — GREEN 5/5**:
+- ui `71efef1`: estratta `deriveVocabOptions` pure condivisa (engine refactorizzato a comportamento identico) + `fetchVocabRows` apiOverride (l'host usa il proprio apiFetch — gli slot service sono bindati solo per pochi servizi al boot; cache key invariata: host e remote condividono la STESSA row set globale)
+- fe `9e3ed618`: wiring completo dispatcher — ramo `entity_vocab` (form) + `entity_vocab_multi` (filter), rows lazy-fetch via cache vendored, opzioni derivate client-side. Reset+disabled GRATIS dalla machinery depends_on esistente — zero doppia ownership per costruzione
+- spec vitest `form-dispatcher-entity-vocab.test.ts`: RED confermato al punto predetto (degrade silenzioso a text input) → GREEN 5/5 dopo wiring. Regression: svelte-check 0 errori, vitest fe 793/795 (2 failure resumable-fetch PREESISTENTI ortogonali — file novembre, fallisce isolato, ledgered)
+
+**Lane C — auto-select-single arch-wide — implementata, vitest GREEN 8/8**:
+- fe `51935bee`: effect auto-select nel dispatcher — uniforme entity_vocab (opzioni derivate) + entity_ref (converge quando scoped /list risolve a total===1). Guard: pivot vuoto mai converge; multi-option resta deliberato; ordering post-reset compone wipe→converge in un flush
+- spec vitest estesa: 2 RED auto-select pre-implementazione → 8/8 GREEN — incluse composizione reset+autoselect e negative test multi-option
+- **spec e2e `crm-cascade-auto-select.spec.ts` SCRITTA** contro il cascade produzione customer_account country→legal_form_uuid (catalog facts runtime-verified: AG=1 legal form "International Business Corporation", TO=2) — MA ESECUZIONE BLOCCATA
+
+**BLOCCO INFRA ESTERNO — utente informato, azione richiesta**: il lavoro parallelo FLE ha migrato `emailsender.providers.api_key` alla secured ext table `providers_pii` (ciphertext). Il globalSetup playwright (`src/e2e/helpers/db.ts:110` snapshotBrevoProvider) legge ancora dalla vecchia posizione → **TUTTE le spec e2e repo-wide sono rotte** (error: column api_key does not exist). Il fix non è banale — api_key ora è ciphertext FLE: plaintext non più leggibile via SQL, la scrittura fixture deve passare per il seal. Perimetro FLE lane utente — NON toccato. La spec e2e lane C e la regression cerebellum si eseguono a stack riparato.
+
+**Verità ledgered onestamente**:
+- lane A verifica = vitest component-level sul dispatcher REALE (nessun consumer produzione entity-backed in form standard oggi — accettato nella scelta A). La machinery condivisa è provata end-user dalla spec cerebellum (stesso engine vendored)
+- auto-select caveat search: per entity_ref l'auto-select scatta su total===1 — include il caso search-ridotto-a-1 (l'utente che digita nel picker). Ledgered come accettabile-in-pratica (il valore convergerebbe comunque; la convergenza è la semantica ratificata) — raffinabile se emerge fastidio reale
+- clear deliberato: il valore riconverge sempre — semantica ratificata; il caso "nullable dependent" sarà facet dedicata se mai emerge
+
+**Stato lane cascade complessivo**: core+dal+ui+us-ai+dispatcher+autoselect TUTTI landed e verificati nella forma massimale possibile oggi. Restano: (1) esecuzione e2e lane C a stack riparato, (2) regression cerebellum e2e a stack riparato, (3) prova del 9 visuale utente su console cerebellum (sempre delegata).
