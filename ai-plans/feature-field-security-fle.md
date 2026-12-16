@@ -2978,3 +2978,18 @@ Contratto vincolante: **Piece 9 forma finale 5 punti** (ratificata 2026-12-15, N
 ### M7 — tier explain utente 2026-12-16
 
 Utente non aveva chiara la differenza encrypted vs encrypted+hot — spiegata con esempio concreto: entrambi cifrano a riposo; la differenza è SOLO la cercabilità. encrypted = plaintext mai da nessuna parte persistente, display-only, zero filtro possibile. encrypted+hot = copia plaintext in tabella RAM-only (muore con la macchina, mai backup) con indici veri → filtro/search/sort esatti. La scelta per colonna = "gli utenti devono cercare/filtrare per questa colonna?"
+
+### M7 — risposte tier + retraction 2026-12-16 (evidence empirica verificata)
+
+**Q "come si ottiene encrypted senza hot" — RISPOSTA evidence**: è il DEFAULT. `@FieldSecured()` nudo = cold (`entity-decorators.ts:1514` "encrypted cold (default)"); hot solo dichiarando esplicitamente `tier:"encrypted+hot"`. Fisicamente (`repository.ts:2119-2125`): colonne secured MAI nella base INSERT → ciphertext solo in ext table — stop, questo è encrypted-cold. Hot sarebbe il mirror plaintext addizionale nel RAM query index.
+
+**DISCLOSURE ONESTA CRITICA — il RAM query index NON ESISTE ancora**: grep zero mirror/query_index in tutto il dal write-path (verificato 2× oggi). Nemmeno email/tax_code dichiarate `encrypted+hot` sono cercabili oggi — la dichiarazione è forward-declaration in attesa del piece-6 implementation. Il tier hot attualmente degrada a cold per assenza di machinery. Conseguenza scope: la scelta tier nelle colonne satellite è dichiarazione d'intenti che si attiva quando piece 6 atterra; il costo RAM si misurerà lì.
+
+**RETRACTION — "nessuno cerca per street"**: invention agente, stessa classe dello sbaglio display_name. Ritirata. Direzione utente: tutto cercabile. MATRICE FINALE UNIFORME: tutte le colonne personali dei satellite = `encrypted+hot` + `personal_data` — RAM footprint irrilevante per stringhe corte, exposure window stessa classe di email/tax_code oggi. Verification point implementation-time: lat/lng sono float8 — secured numerici mai esercitati prima (solo stringhe oggi) — verificare type-matrix support o dichiarare a implementation-time.
+
+**MATRICE FINALE v3 (in attesa conferma utente)**:
+- customer_contacts: value, label → encrypted+hot + personal_data
+- local_addresses: street, street2, postal_code, city, province, country, lat, lng → encrypted+hot + personal_data; poi_name plaintext
+- customer_accounts: untouched (plaintext business)
+- customer_consents: untouched (prova legale, fuori catena)
+- customers: email/tax_code già hot — + marker personal_data
