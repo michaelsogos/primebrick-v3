@@ -3005,3 +3005,18 @@ Utente non aveva chiara la differenza encrypted vs encrypted+hot — spiegata co
 **Fatto 4 — cosa ERA stato testato (precisazione onesta)**: piece 6 benchmark brute-force RAM (7.5-12.5ms/100k — fattibilità misurata del design); M3 atomicità write 10/10+9/9. Il benchmark prova che l'index SARÀ veloce — non che esiste. La confusione nasce da qui: performance testata ≠ machinery implementata.
 
 **CONSEGUENZA per M7**: oggi filtrare per email/tax_code è impossibile (ciphertext random-nonced, zero index) — le dichiarazioni `encrypted+hot` sono forward-declarations. La hot-row deletion del contratto oblio è hook no-op finché piece 6 non atterra. DECISIONE UTENTE RICHIESTA: il RAM query index entra in scope M7 come prerequisito, resta slice separato, o le dichiarazioni tier restano forward-declared?
+
+### M7 — FORENSICA R2-b: come il RAM query index si è perso (2026-12-16, evidence-based)
+
+**Il machinery fu progettato COMPLETAMENTE** — piece 6 RATIFIED contract, 11 punti: struttura (array normalizzati + Map exact-match), tier remapping, warm policy lazy+boot-warm, vincolo eviction-nessuna-v1 (completezza o le query mentono), coerenza multi-istanza via entity events version-stamped, crypto binding node:crypto, memory bounds ~7-15MB/100k/colonna/istanza. Design ratificato 2026-12-15, mai riapribile.
+
+**Meccanismo della perdita — ricostruzione evidence:**
+1. M-table pre-SUPER-TIC aveva M5 = "RAM tablespace provisioning (tmpfs)" — il design poi UCCISO da piece 6 (evidenza cloud RDS)
+2. Piece 6 redesign 2026-12-15 (stesso giorno di M3 completion) — la M-table NON fu mai aggiornata: M5 dice ancora tmpfs verbatim oggi (prova vivente della non-registrazione)
+3. M4 originale includeva "query-plan join hot" assumendo la hot table tmpfs — il redesign applicativo non fu raccolto da nessuno slice
+4. M4 si è decomposto in slices 1-4 (read/decrypt/RBAC/FE/audit/export) — mai query. SUPER TIC è proseguito sui design pieces 7-13
+5. **Verdetto: l'index non fu saltato in esecuzione — non fu mai TRASCRITTO in un task di costruzione.** Fallimento di processo: redesign architetturale senza ri-trascrizione dei milestone. Nessuna spec RED ha mai preteso la ricerca perché nessun milestone la possedeva — il wrapper non ha potuto intercettarlo.
+
+**Stato verificato del resto (fiducia evidence-based):** M1 crypto = vero (11/11 live + traffico quotidiano); M3 write = vero (`crm.customers_pii` ciphertext reale ispezionato oggi); M4 read/RBAC/audit/export = vero (7/7 end-user + prova visuale); index = mai esistito, assenza USER-VISIBLE oggi: filtrare per email in lista è impossibile silentemente.
+
+**CORREZIONE TIC (errore mio)**: `@OwnershipEdge(entity)` ESISTE già implementato (`entity-decorators.ts:1076-1081`, piece 3.4) — mai applicato a nessuna entity produzione. Non è greenfield: è machinery costruita inutilizzata. Anche `securedUnique` esiste come meta property (piece 12 binding) — consumer enforcement da verificare.
