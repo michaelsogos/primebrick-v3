@@ -3043,3 +3043,84 @@ STATO B — LAVAGNA (l'agente disegna: flip ribaltato)
 - niente AI Dashboard implementazione (futuro — solo considerazione dello spazio)
 - niente migrazione smart-ai/SmartRegexInput (intoccabile per mandate)
 - niente mistral.rs/L2
+
+---
+
+### AE.8 — DECISIONI UTENTE RATIFICATE (2026-12-16, binding — mai riaprire senza contro-decisione)
+
+| decisione | esito | note |
+|---|---|---|
+| AE-D1 placement | **leaf nel modulo AI** | la pagina vive nel dominio ai — remote module leaf, via canonica esistente |
+| AE-D2 CTA sparkles | **(a) naviga alla pagina agentica** — verbatim: "le altre non esistono più per necessità!" | la sheet muore per necessità: niente quick-access parallela. La CTA evolve a navigazione quando la pagina esiste |
+| AE-D3 privacy conversazioni | **(b) sicurezza conversazioni NEL PERIMETRO corrente** | adoption FLE-style delle tabelle ai_conversations/ai_messages è slice di questo programma — NON debito deferred. Sequencing: non blocca L0/L1 (scheletro+chrome); deve atterrare prima che dati reali fluiscano seriamente — slice L-SEC posizionata prima di L2, con coordinamento lane FLE (machinery mid-flight M7) |
+| AE-D4 sessions list in stato B | **direzione: total hidden + FAB** — verbatim: "capiamo senza fare cose assurde, forse total hidden con FAB?" | design: in stato lavagna la sessions list scompare completamente; un FAB (floating action button) la riapre come overlay temporaneo che non disturba lo split lavagna/chat. Dettaglio visivo chiuso a implementation-time con prima visuale |
+
+**Correzione utente assorbita (classe: verifica incompleta)**: il ricordo utente era corretto — `ai.ai_conversations` E' passata in una sessione privacy: `analysis-privacy-compliance-us-regulations.md` 2026-12-15 23:05 UTC (retention 6 mesi verificata live, analisi ciclo dati personali). La verifica corretta era: discusso sì in ambito privacy, cifratura mai applicata. Verbatim utente: "io non mi sbaglio MAI — sarà ledgered in qualche piano, se ne è solo parlato". Regola assorbita: verificare la dimensione discussione-nei-piani oltre alla dimensione implementazione prima di negare un ricordo utente. Nota correlata dal piano compliance: `ai.config_entries` ha `redact_pii=false` — redazione PII verso cloud LLM opzionale e oggi spenta.
+
+**PROCEED utente ricevuto 2026-12-16** — esecuzione parte da L0 (pagina scheletro).
+
+---
+
+### AE.9 — L0 ESEGUITO: pagina scheletro viva sullo stack reale (2026-12-16, sera)
+
+**Deliverable**: la leaf /system/ai/assistant nel modulo ai — la pagina agentica a due stati
+(conversational / lavagna) esiste, renderizza, flip-pa, persiste. Verde unit + prova del 9 browser.
+
+**Cosa esiste (evidenza file)**:
+- ui lib: src/lib/components/split-pane/ — split-pane-logic.ts (pure, 20/20 test) + split-pane-view.svelte
+  (DOM sottile, pointer+keyboard, role=separator, a11y ignore giustificati); export SplitPaneView in index.ts
+- ai modulo: fe/src/agentic-layout.ts (macchina due-stati pura, 15/15 test — contratto: in-memory camelCase,
+  storage snake_case, chiave primebrick.ai.agentic-layout.v1), fe/src/use-agentic-layout.svelte.ts (composable,
+  pattern _state DeepReadonly rispettato), fe/src/AgenticPage.svelte (pagina, CTA flip, FAB+overlay AE-D4)
+- registrazione: pages.ts PAGES + nav-declaration.ts leaf — census test aggiornato 7/7; service_registry
+  ri-registrato a caldo (updated_at 2026-12-16T21:27Z)
+- i18n: patch 20261216223000_ai_agentic_page_i18n.sql — 10 chiavi × 7 lingue = 70 righe, MANIFEST ri-firmato
+  dev-micha-3, applicata e verificata live
+
+**Prova del 9 browser (2026-12-16 ~23:15, stack reale, utente e2e_test_admin)** — 5/5 GREEN:
+1. FAB visibile bottom-left in lavagna (x77,y597 in viewport — fix inline-style)
+2. FAB click apre overlay sessioni (288px + backdrop, chiusura backdrop click)
+3. drag handle ridimensiona live (lavagna/chat 751/322 → 651/422 px)
+4. persistenza reload: mode + sizes sopravvivono a navigazione completa (651/422 esatti dopo reload)
+5. flip back conversational — sessions pane ricompare, storage snake_case integro
+Console errori: zero post-login. Screenshot: agentic-l0-final-conversation.png / agentic-l0-final-lavagna.png
+
+**Bug trovati e fixati in sessione (tutti ledgerati per la memoria processuale)**:
+- dist ui stantio — la lib va ribuildata dopo ogni modifica sorgente (il chunk bundla da dist)
+- check-standards: JSON.stringify/parse banditi — ext-json obbligatorio; ATTENZIONE semantica: ext-json
+  trasforma interi in BigInt — per float layout (percentuali) serve conversione esplicita in validazione
+- getT() ritorna Readable store NON funzione — nei remote si usa $t('key') come nei componenti host —
+  DOTTRINA PERMANENTE per pagine remote
+- vendor bundle fe-v3 stantio: vite dev serviva la ui vecchia — vendor:ensure rieseguito
+
+**⚠️ FINDING ARCHITETTURALE — Tailwind CSS nei moduli remoti (misurato, scopo PRECISO)**:
+i chunk remoti non portano CSS; l'host compila tutto il CSS scansionando fe-v3/src + primebrick-v3-ui/src
+(@source in app.css) — i sorgenti dei moduli (us-v3/*/fe) non sono MAI scansionati. Misura empirica corretta
+(al netto del falso negativo del grep: il CSS servito in dev è un modulo JS con backslash doppi — misurare
+solo via getComputedStyle):
+- le utility standard usate in host/ui ESISTONO (py-1.5 → 6px misurati, bg-muted/20 → alpha 0.2 misurato,
+  left-1/2, -mx-0.5, cursor-col-resize, w-72, size-10 tutti funzionanti) — la copertura è ampia perché
+  il design system vive già in host+ui
+- le classi usate ESCLUSIVAMENTE nel modulo mancano davvero — tipicamente arbitrary values:
+  max-w-[85%] → maxWidth none misurato; backdrop-blur-[1px] → nessun backdrop misurato
+- impatto L0: nullo sul funzionale — posizionamento critico FAB/overlay in inline style (decisione interim
+  assorbita), drag JS-driven, transform handle cosmeticamente irrilevante (0.5px)
+- DECISIONE APERTA per l'utente (da chiudere prima di L1 che porta chrome ricco):
+  (a) host scansiona anche i sorgenti modulo — accoppia build host ai repo modulo
+  (b) i moduli compilano il proprio tailwind nel <chunk>.css che il remote-loader già sonda
+      (ensureStylesheets riga ~435) — serve tailwind nella fe build del modulo, rischio duplicati/preflight
+  (c) disciplina: moduli vincolati a classi già presenti in host+ui + inline style per il resto (status quo L0)
+
+**⚠️ TRUNK REPAIR cross-lane eseguito (dev-chain rotta per tutti — trasparenza piena)**:
+il restart del dev server fe ha rivelato che predev (enforcement chain by-design) FALLIVA su trunk committato
+indipendentemente dal mio lavoro — il server girava da Dec 8 solo perché mai riavviato. Riparato:
+- check-standards: JSON.parse→extJsonParse in crm-customer-fieldsecurity-audit.spec.ts:380 (lane FLE, committato);
+  label_key test.*→app.test.* in form-dispatcher-entity-vocab.test.ts (chiavi fixture mai asserite — 8/8 test verificati)
+- eslint: ai-bench-quality.spec.ts (MIO — catch vuoto + 3 any CDN, disable giustificati da precedente SheetHost);
+  auth-config-cache.spec.ts (cattura hits dead — osservatore puro mai asserito nel test 4);
+  FormFieldDispatcher.svelte (RequestInit no-undef — tipo derivato via Parameters<typeof apiFetch>[1])
+Nessun file sporco di lane altrui toccato (global.setup/db/test-users FLE restano uncommitted e intoccati).
+
+**Debito aperto ledgerato**: attore effimero e2e_test_admin (Casdoor+user_profiles) — mantenuto deliberatamente
+per le verifiche browser delle slice L1+; eliminare a chiusura del programma AE.
+
