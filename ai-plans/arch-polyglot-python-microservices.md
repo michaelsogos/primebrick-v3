@@ -3912,3 +3912,66 @@ La superficie entity-meta oggi misura un dato costante: è **verde-per-costruzio
 #### Prossimo turno
 
 T6 — sintesi finale: sequenza onde ratificabile, perimeter della slice P2 ridisegnato (estrazione → conformance RED → implementazione → boilerplate thin → E2E), la spec E2E riscritta sopra la verità misurata, sizing onesto.
+
+### T6 — sintesi finale TIC: la slice P2 ridisegnata sulla verità misurata (2026-12-16, turno 6 completato)
+
+#### Precisione finale sulla circolarità (verifica T6)
+
+Il caso `happy/meta-assembly` in entity-crud-core è **onesto**: alimenta meta come INPUT echo e misura l'assembly del router (display_name resolution, collaboration defaults, actions derivation) — è il seam contrattuale corretto del router. La circolarità è confinata esattamente alla superficie `entity-meta` (test_item.json): lì il testee python serve la costante trascritta, misurando dato-con-se-stesso. **BLIND-E precise: la derivazione wire-meta DA entity declaration non è misurata in nessuna superficie, in nessuna lingua** — in TS è machinery dal-pg (`getEntityPersistenceMeta` dai decoratori), in python non esiste proprio.
+
+#### La sequenza onde proposta — dependency-driven, mai per comodità
+
+```
+W1 — LE DUE SUPERFICI CHE LA ELT RESPIRA (estrazione → RED → implementazione → GREEN)
+  ├─ BLIND-E: declaration model python cresce (Column guadagna order/hidden/
+  │   managed/kind/label/validations) + estrazione superficie wire-meta-derivation
+  │   (input: declaration fixture; output: wire meta byte-exact) — chiude la circolarità
+  └─ BLIND-A core: estrazione list-composition (paginazione+coercion+errori,
+      sorting+default+rejection, filters translation, search scoping fail-closed,
+      deleted_records, out-of-range probe, shaping {rows,page,page_size,total})
+      + implementazione service python con facets (tableName — prerequisite nav)
+W2 — IL BRICK DIVENTA VISIBILE E VERO
+  ├─ BLIND-B: port nav derivation (subset standard-entities, fail-loud su facet ignoti)
+  │   + valutazione tree algebra come golden candidate
+  ├─ boilerplate thin rewrite: permissions per-op shape corretta, service come
+  │   composizione platform-provided, nav derivation wired, seeds translations
+  │   (BLIND-C = task dati qui), asset serving statico + custom page vanilla
+  └─ il brick serve davvero: openapi paths popolati, nav nel launcher
+W3 — LA PROVA DEL 9 END-USER
+  └─ spec E2E browser (7 test seriali — design invariato da §13.65, ora fondato)
+ONDE FUTURE (fuori P2): audit/stream/purge depth, bulk/duplicate orchestration,
+  display-joins/@Ref, dict/relation facets, FLE-python
+```
+
+Perché W1 fonde E+A: la ELT renderizza solo se ha ENTRAMBI meta e list — estrarle separatamente produce due wave ciascuna non-verificabile end-user. Perché W2 dipende da W1: la nav derivation legge `svc.tableName` dal service (T4); il boilerplate thin esiste solo se il service platform-provided esiste (T3).
+
+#### Risposte evidence-based alle domande aperte di §13.65 (tutte chiuse tranne una)
+
+| domanda | risposta misurata |
+|---|---|
+| permissions shape | il contratto è per-op (`list/create/update/delete/...`); il `"prefix"` del boilerplate è shape inventata — fix in W2 boilerplate rewrite |
+| dove vive composition | dal-py (mirror DomainService TS) — non era una scelta aperta |
+| custom page | vanilla hand-authored, asset serving statico transport-only (precedente crm 117 righe) |
+| RPC demo | 3 oneste: server-info, test-items-stats (aggregati DB reali), guarded-error |
+| entità pilota | test_item 3 colonne — SUFFICIENTE: il meta golden mostra che searchable/order/flags sono già nel contratto colonne; non serve arricchire per provare la chain |
+| nav placement | `/system/py_brick_test` (part_of=system, two-segment per contratto) |
+
+#### L'unica domanda che richiede ratifica utente
+
+**La superficie entity-meta circolare si ri-estrae in W1 o si ledgera come debt separato?** Raccomandazione: dentro W1 — è piccola (la machinery di derivazione è il cuore, lo scenario fixture è uno) e lasciarla fuori significa che la matrix continua a mostrare un verde che non prova ciò che sembra. Ma è governance di programma: la decisione è tua.
+
+#### Sizing onesto per componente (struttura, mai stime temporali)
+
+| componente | peso strutturale |
+|---|---|
+| estrazione list-composition (fixture + scenario vectors + runner ops) | la più grande della slice — paragonabile a W16a per ampiezza semantica (search scoping, probe out-of-range, coercion errors: ~10-15 scenario) |
+| implementazione list-composition python | ~250 righe port fedele (buildListShape/Filters/coercion/probe) — il dal sotto è già verde |
+| declaration model + wire-meta derivation | medio — dal-py Column cresce, extractor TS nuovo, machinery python ~150 righe |
+| nav derivation port | ~250 righe logica pura + tree algebra |
+| boilerplate thin rewrite | piccolo — perché il grosso è nelle lib (è il punto) |
+| custom page + RPC + asset serving | piccolo — machinery esiste, serving è statico |
+| spec E2E 7 test | medio — pattern esistenti, la novità è solo il target python |
+
+#### Stato TIC: COMPLETO
+
+Sei turni, cinque blind spot censiti di cui uno circolare, zero "verify in TOC" residui. La slice è pronta per la ratifica: le onde sono dependency-ordered, ogni pezzo ha evidenza file:line nel piano, la spec E2E finale è invariante ma ora fondata sulla verità. **In attesa di PROCEED — e di risposta sulla domanda entity-meta.**
