@@ -4145,3 +4145,19 @@ Il serial scritto dipende dal tz di processo (step-2 reparse pollution): il comp
 - **Flake scoperto**: test che eseguono estrazione in parallelo (extraction-diff gate + meta calibration) competono sui golden condivisi — 3 fail transitori in una run, verdi isolati e in re-run. Race preesistente, ledgered non fixato (fuori scope).
 - **vitest sdk live-infra**: test Redis/NATS/git-hook falliscono su questa macchina per cause ambientali non correlate — nessun failure export-area.
 - **⚠️ ANOMALIA scoperta da decidere (fuori lane)**: la colonna `created_at` rende VUOTA nel csv export (righe golden terminano con virgola — il valore non raggiunge mai il writer csv). Pre-esistente, non investigato. Un export csv con la colonna data vuota è probabilmente un secondo bug prodotto nella stessa machinery. UTENTE DECIDE: lane investigazione o debt.
+
+## Investigazione csv-datetime (2026-12-16) — esito: falso allarme sulla premessa, ma scoperta peggiore
+
+**La premessa era sbagliata**: le righe del caso `happy/csv-en-gb-quoting` non portano `created_at` affatto — il vuoto in colonna è corretto-per-input, nessun bug. Il caso csv misura solo quoting RFC4180.
+
+**Ma la verifica empirica (riga CON created_at attraverso il path csv reale) ha rivelato il vero stato** — datetime-in-csv è rotto su tre assi e mai misurato:
+
+
+
+1. **Formato mai progettato**: `convertToCsvRow` chiama `.toString()` sul Date — output JS raw locale-verboso, illeggibile per qualunque consumer machine (csv è formato di scambio!)
+2. **Process-tz dipendente anche DOPO il fix xlsx**: applyTimezone ora ancora il wall target come UTC, poi toString ri-proietta nel process tz — 12:00 corretto sotto UTC, 14:00 sotto Rome (doppio shift). Meccanismo diverso dal bug xlsx, stessa classe
+3. **OS-locale dipendente**: il nome tz nel rendering è localizzato dal sistema operativo ("Tempo coordinato universale" in italiano!) — i byte csv variano per lingua dell'OS
+
+**Coverage gap governance**: NESSUN caso csv porta datetime — la superficie non misura affatto questo comportamento, qualunque esso sia.
+
+**Decisione utente richiesta (product-level, mai indovinare)**: quale formato per datetime in csv? Opzioni: (a) ISO 8601 target-zone wall (machine-readable, deterministico — scelta engineering standard per csv); (b) locale-formatted come html (consistente col claim README 'locale-aware'); (c) debt — documentare il non-supporto e vietare datetime in csv. Qualunque sia la scelta, va aggiunta copertura golden con caso csv datetime-bearing multi-TZ.
