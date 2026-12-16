@@ -4068,3 +4068,23 @@ Commit: fabric-spec `a2e1626` (list extraction), `6171329` (merge extraction) �
 **Nota operativa acquisita**: la conformance python live-PG richiede `PRIMEBRICK_PYTHON_BIN` puntato al venv (sdk-py/.venv ha psycopg; dal-py/.venv NO — verificare perché) oppure il target docker. Il plain `python` di sistema fallisce silenziosamente TUTTE le superfici behavioral — trappola ambientale da documentare.
 
 **Prossimo passo W1.3** (sessione fresca): implementazione dal-py composition module + merge machinery + Column growth fino a GREEN. I testee sono pronti: quando i moduli esistono, il GREEN è immediato e misurato.
+
+### LANE ANOMALIE+ENFORCEMENT — riparazione completa e docker-only imposto (2026-12-16 pomeriggio)
+
+**Mandato utente**: mai host python — solo docker, imposto e spiegato per qualsiasi agente; riparare tutto, mai lasciare indietro niente.
+
+**Cinque findings, tre riparati, due in decisione utente** (evidenza empirica completa):
+
+1. **service-lifecycle [py] 0/7 → 7/7 RIPARATO** — root cause: il logger sdk-py scriveva info su stdout inquinando il protocollo JSON-lines. Fix contract-faithful specchio del reference TS (documentata nel testee TS stesso): `set_log_options({level:error})` — error/warn vanno a stderr per costruzione. Zero modifiche di libreria.
+2. **boot-orchestration [py] 1/5 → 5/5 RIPARATO** — root cause: bug di port fidelity nel testee python — la proiezione register_payload ometteva `part_of` (presente nel TS fixture line 184 e nella libreria sdk-py). Una riga.
+3. **logger-format [py] 0/15 → 15/15 RIPARATO** — root cause grossolana: path host Windows HARDCODED nel testee (`D:\git\primebrick\...`) — rotto in docker e su qualsiasi altra macchina. Fix: self-mounting pathlib math canonica (`parents[4]`) come tutti gli altri testee.
+4. **migration-outcomes [py] 10/11 — DECISIONE UTENTE** — caso tamper/manifest-missing: il golden (estratto su host Windows) contiene il separatore `\` nel testo errore; python-in-docker produce `/`. Il separatore è nel path già mascherato `<dbmeta-dir>` ma il mask non lo ingloba. Opzioni: (a) evoluzione mask + ri-estrazione golden (minima, raccomandata); (b) accettare variance — sconsigliata.
+5. **entity-export-engine [py] 4/5 — DECISIONE UTENTE** — caso xlsx-en-gb: date cell roundtrip TZ-sensibile. PROVA DECISIVA: il reference TS fallisce IDENTICO sotto TZ=UTC — non è drift python, la superficie è ambiente-sensibile per design e il golden codifica Europe/Rome. Opzioni: (a) pinnare TZ nel runner (host+container) preservando il golden; (b) ri-estrarre golden sotto TZ=UTC pinnato ovunque — canonico ma cambia i byte golden.
+
+**Enforcement docker-only imposto meccanicamente** (docs/ai/conformance-environment.md canonico, indexato, referenziato in AGENTS.md commands):
+- run.ts: docker è il DEFAULT senza env vars; host solo via `PRIMEBRICK_PYTHON_TARGET=host` esplicito (escape hatch documentato come mai-legittimo per evidenza)
+- preflight `docker image inspect` — exit 1 loud con remediation (VERIFICATO: exit code 1 + messaggio actionable)
+- build-compliance: report python mancante = hard failure, mai più cella blank silenziosa
+- matrix rigenerata interamente in docker zero-env-vars: 30 superfici × 4 linguaggi
+
+**Stato matrix finale della lane**: TS 30/30 verde · python tutto verde TRANNE le 2 RED-designed W1 (0/39, 0/5 — il tribunale condanna correttamente) e i 2 casi piattaforma in decisione. 5 oracle test di matrix-expectation falliscono perché codificano il verde universale preesistente — la loro evoluzione (come codificare RED-designed e i casi piattaforma) è governance e va decisa col punto 4/5.
