@@ -31,6 +31,12 @@ Every turn, in this order, NO EXCEPTIONS:
 - **SIBLING**: `analysis-hipaa-readiness.md`, `analysis-glba-readiness.md`, `analysis-ccpa-readiness.md`, `analysis-cpra-readiness.md`, `analysis-gdpr-readiness.md`.
 - **Dipendenza trasversale**: privacy-core consumata come prerequisito.
 
+
+## 📌 STATO DI QUESTO FILE: REFERENCE CONGELATO — non un execution ledger
+
+Questo piano è la **gap analysis di riferimento** del framework: baseline normativo, gap matrix, roadmap primitive, RED spec target. **Non si legge linearmente e non cresce più turno per turno** — il lavoro esecutivo vive nei piani-per-blocco (`feature-privacy-*.md`) tracciati nella Parte K del padre. Questo file si aggiorna solo quando un blocco chiuso chiude gap che lo riguardano. Padre/indice: `analysis-privacy-compliance-us-regulations.md` Parte K.
+
+---
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|

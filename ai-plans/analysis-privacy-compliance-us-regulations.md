@@ -26,6 +26,27 @@ Every turn, in this order, NO EXCEPTIONS:
 3. Stop-gate meccanico alla chiusura: spec RED mancante → stop; spec non eseguita GREEN → stop; prova end-user mancante → stop; ledger non aggiornato → stop; commit mancante → stop.
 4. Domande aperte → l'utente decide, mai indovinare. Anomalia → STOP → report (max 2 retry).
 
+
+## 🧭 COME LEGGERE QUESTO FILE (non leggerlo tutto — è un indice, non un report)
+
+Questo file è il **program ledger** del programma compliance. NON si legge linearmente:
+
+| Se vuoi... | Leggi SOLO |
+|---|---|
+| sapere dove siamo e qual è il prossimo blocco | **Parte K** (tabella blocchi + stato) |
+| le decisioni binding dell'utente | **Parte J** |
+| la regola padre↔figli e la mappa dei piani | **Parte I** |
+| l'evidenza tecnica dettagliata (data inventory, controlli, live DB) | Parti B/D — **appendice di consultazione, si cerca con grep, non si legge** |
+| la baseline normativa per framework | i piani figli `analysis-*-readiness.md` — reference congelati |
+
+**Metodo di lavoro ratificato (utente 2026-12-16)**: il programma procede **a blocchi atomici incrementali**. Per OGNI blocco, in sequenza stretta:
+1. **TIC-1 approfondimento empirico** — probe, query live, letture codice mirate SOLO sul perimetro del blocco. Niente super-analisi anticipata su blocchi futuri (si perde).
+2. **TIC-2 specifiche esaustive dettagliatissime** — la spec RED end-user completa del blocco, scritta fino a esaurimento: TOC deve essere pura trascrizione, zero analisi. Una domanda aperta in TOC = piano difettoso, si torna in TIC.
+3. **TOC** — implementazione + spec GREEN + prova del 9 end-user + ledger + commit.
+4. **Prossimo blocco** — mai due blocchi in volo contemporaneamente.
+
+Ogni blocco ha il **suo piano dedicato** (`feature-privacy-*.md` o `arch-*.md`) creato all'apertura della sua TIC-1 — i piani restano corti perché vivono una sola slice. I piani framework (`analysis-*-readiness.md`) sono **reference congelati**: si aggiornano solo quando un blocco chiude gap che li riguarda.
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
@@ -64,10 +85,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 01:05 UTC | analisi scope brick-terze-parti FCRA | ✅ completata | FCRA resta verticale possibile per brick di terze parti ma fuori scope piattaforma: nessun piano dedicato, trigger di rivalutazione documentato in Parte I | nessuno fino a trigger |
 | 2026-12-16 10:20 UTC | verifica empirica MFA assurance + session timeout | ✅ completata | step-up MFA esiste ma hand-wired per rotta (`mfa-step-up.middleware.ts` usage docblock); zero claim `amr`/`acr` nel codice auth; access cookie = `expires_in`, refresh 24h, nessun idle-timeout (`auth-session.service.ts:538-546`) | risposte GLBA/HIPAA evidence-based |
 | 2026-12-16 10:25 UTC | rescope binding round 2 su tutti i piani | ✅ completata | missione = primitive abilitanti; no-produzione; docs=contratto; divieto docs/website; artifact organizzativi fuori scope — Parte J | piani figli allineati, pronto per priorità slice |
+| 2026-12-16 11:00 UTC | riorganizzazione programma a blocchi atomici | ✅ completata | metodo ratificato utente: per blocco TIC-1 empirica → TIC-2 spec esaustive → TOC → prossimo; padre = indice (Parte K); framework = reference congelati; niente super-analisi persa | utente ratifica ordine blocchi → apertura B1 |
 
 > Continuation standalone — analisi TIC nuova, nessun piano padre.
 
-## Status: 🟠 WIP — PADRE rescoped round 2 (primitive abilitanti, no-produzione, docs=contratto); privacy-core confermato come prima slice; in attesa di `PROCEED` — Plan date: aggiornato 2026-12-16 10:30 UTC
+## Status: 🟠 WIP — PROGRAMMA A BLOCCHI attivo (Parte K); in attesa di ratifica ordine/`PROCEED` su B1 secret-hygiene — Plan date: aggiornato 2026-12-16 11:00 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -478,6 +500,47 @@ PrimeBrick è la **piattaforma abilitante** su cui si costruiscono brick (applic
 
 ---
 
+---
+
+## Parte K — PROGRAMMA A BLOCCHI (la tabella che conta — aggiornata ogni turno)
+
+### K1. Decomposizione blocchi privacy-core (proposta ordine — utente ratifica)
+
+| # | Blocco | Scope | Size | Dipendenze | Stato | Piano dedicato |
+|---|---|---|---|---|---|---|
+| B1 | **Secret hygiene** | `api_key` emailsender → FLE write-only (modello S3); sweep plaintext secrets; rimozione/redazione log PII export (`export/index.ts:789`) | S | nessuna | ⏳ proposto | da creare |
+| B2 | **Retention matrix machinery** | retention dichiarativa su `auth_events`/`ai_telemetry`/`sender_log`/object metadata; enforcement via partman esistente | M | partman esiste già | ⏳ proposto | da creare |
+| B3 | **Data inventory machinery** | catalogo data-category queryabile; sweep marcatura `personal_data`; foundation per DSR targeting | M | nessuna | ⏳ proposto | da creare |
+| B4 | **Erasure orchestration** | `@OwnershipEdge` applicato (decorator esiste inutilizzato), crypto-shredding operativo, `anonymized_at` writers, hard-delete cross-store | L | **allineare con FLE M7 (lavoro parallelo attivo — non duplicare!)** | ⏳ proposto | da creare |
+| B5 | **DSR machinery core** | intake/verifica/orchestrazione export+delete/registry+SLA — il cuore GDPR/CCPA | XL | B3, B4 | ⏳ proposto | da creare |
+| B6 | **Audit integrity** | tamper-evidence, fix fire-and-forget | M | nessuna | ⏳ proposto | da creare |
+| B7 | **Object-body encryption** | bytes storage cifrati at-rest | L | KMS esiste | ⏳ proposto | da creare |
+| B8 | **Session/security primitives** | idle-timeout automatic logoff; MFA-assurance floor dichiarativo (design piano GLBA); break-glass | M | nessuna | ⏳ proposto | da creare |
+| B9 | **Tenant isolation** | org-scoping invariant piattaforma — il gigante architetturale | XL | arch TIC dedicata profonda | ⏳ proposto | da creare |
+
+### K2. Blocchi framework-delta (dopo il core — reference nei piani figli)
+
+| # | Blocco | Framework | Contenuto |
+|---|---|---|---|
+| D1 | consent completion | GDPR/FERPA/CCPA | flow scrivente consents, seal, revoca |
+| D2 | restriction/object flags | GDPR | enforcement Art. 18/21 |
+| D3 | AI safeguards hook | GDPR Art. 22 | human-in-the-loop pattern |
+| D4 | GPC middleware | CPRA | segnale opt-out automatico |
+| D5 | SPI classification + limit hook | CPRA | flag sensitive-PI nel data model |
+| D6 | correction propagation | CPRA/GDPR | update consumer cross-store |
+| D7 | disclosure purpose log | HIPAA/FERPA | access events con scopo/destinatario |
+| D8 | disposal enforcement 2yr | GLBA | retention enforcement per data category |
+| D9 | communications protection | CPRA/HIPAA | encryption/retention AI messages + sender_log |
+
+### K3. Regole del programma (binding)
+
+1. **Un blocco alla volta** — TIC-1 → TIC-2 → TOC completi prima di aprire il successivo.
+2. **Nessuna super-analisi anticipata** su blocchi futuri: l'evidenza si raccoglie just-in-time nella TIC-1 del blocco, altrimenti si perde.
+3. **Coordinamento FLE**: il piano `feature-field-security-fle.md` (M5/M7 attivi) è lavoro parallelo dell'utente — B4 erasure lo **consuma come dipendenza**, mai duplicare il design dell'oblio.
+4. Ogni blocco chiuso aggiorna: il suo piano (COMPLETED), questa tabella K, e i piani framework reference che impatta.
+5. L'ordine dei blocchi è proposta dell'agente — **l'utente può riordinare con una parola** prima del PROCEED sul primo.
+
+---
 > **Lifecycle rules**: plans live here; only fully-done plans move to
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before

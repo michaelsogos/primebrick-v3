@@ -31,6 +31,12 @@ Every turn, in this order, NO EXCEPTIONS:
 - **SIBLING**: HIPAA/GLBA/FERPA/CCPA/CPRA readiness.
 - **Perché questo piano è speciale**: GDPR è l'unico framework dei sette **direttamente applicabile a Primebrick oggi** (società EU, clienti EU, sito che raccoglie dati personali) ed è l'unico per cui esistono **già claim pubblici di compliance — in parte falsi**. Il rischio non è solo tecnico: è enforcement + inganno verso i clienti (direttiva pratiche commerciali sleali, oltre al GDPR stesso).
 
+
+## 📌 STATO DI QUESTO FILE: REFERENCE CONGELATO — non un execution ledger
+
+Questo piano è la **gap analysis di riferimento** del framework: baseline normativo, gap matrix, roadmap primitive, RED spec target. **Non si legge linearmente e non cresce più turno per turno** — il lavoro esecutivo vive nei piani-per-blocco (`feature-privacy-*.md`) tracciati nella Parte K del padre. Questo file si aggiorna solo quando un blocco chiuso chiude gap che lo riguardano. Padre/indice: `analysis-privacy-compliance-us-regulations.md` Parte K.
+
+---
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|

@@ -31,6 +31,12 @@ Every turn, in this order, NO EXCEPTIONS:
 - **SIBLING CRITICO**: `analysis-ccpa-readiness.md` — **dipendenza strutturale**. Decisione architetturale ratificata nel padre (Parte I1): CPRA è l'emendamento del CCPA (Proposition 24, 2020 — in vigore 2023), non uno statuto separato. Per evitare duplicazione incoerente, il piano CCPA copre la machinery baseline; **questo piano copre solo i deltas CPRA**. La legge effettivamente in vigore è sempre il CCPA-as-amended: le due roadmap si eseguono insieme. Se l'utente preferisce un piano unico merged, basta dirlo.
 - **ALTRI SIBLING**: HIPAA/GLBA/FERPA/GDPR readiness.
 
+
+## 📌 STATO DI QUESTO FILE: REFERENCE CONGELATO — non un execution ledger
+
+Questo piano è la **gap analysis di riferimento** del framework: baseline normativo, gap matrix, roadmap primitive, RED spec target. **Non si legge linearmente e non cresce più turno per turno** — il lavoro esecutivo vive nei piani-per-blocco (`feature-privacy-*.md`) tracciati nella Parte K del padre. Questo file si aggiorna solo quando un blocco chiuso chiude gap che lo riguardano. Padre/indice: `analysis-privacy-compliance-us-regulations.md` Parte K.
+
+---
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|

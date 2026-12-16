@@ -32,6 +32,12 @@ Every turn, in this order, NO EXCEPTIONS:
 - **ALTRI SIBLING**: HIPAA/GLBA/FERPA/GDPR readiness.
 - **Sinergia maggiore**: la machinery DSR è condivisa al ~90% con GDPR — costruita una volta serve entrambi.
 
+
+## 📌 STATO DI QUESTO FILE: REFERENCE CONGELATO — non un execution ledger
+
+Questo piano è la **gap analysis di riferimento** del framework: baseline normativo, gap matrix, roadmap primitive, RED spec target. **Non si legge linearmente e non cresce più turno per turno** — il lavoro esecutivo vive nei piani-per-blocco (`feature-privacy-*.md`) tracciati nella Parte K del padre. Questo file si aggiorna solo quando un blocco chiuso chiude gap che lo riguardano. Padre/indice: `analysis-privacy-compliance-us-regulations.md` Parte K.
+
+---
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
