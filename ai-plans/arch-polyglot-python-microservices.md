@@ -4036,3 +4036,18 @@ Sette turni ledgered. Ogni domanda empirica risposta in TIC con evidenza file:li
 **Conseguenza sul disegno della superficie B**: non è "declaration → meta" ma **"(frammento authored, entity declaration) → merged wire meta"**. Il port python è `with_column_constraints` equivalente + la crescita del declaration model dal-py. La circolarità da chiudere resta identica: python oggi serve la trascrizione dell'output merged finale — senza merge machinery il brick author python dovrebbe calcolare a mano ciò che TS deriva. Il verdetto T5 regge, la meccanica si corregge.
 
 **Architettura estrazione acquisita** (precedente read-path): fixture entity + arrangement deterministico (uuid/timestamp fissi) → esecuzione REAL chain su PG live → masking posizionale volatile condiviso → golden vectors. Coppia fixture+extractor per superficie, driver dedicato in harness/run.ts, testee python thin-adapter che importa implementation source mai copia.
+
+### TOC-W1.1+W1.2 completati — estrazione e RED proof in sessione (2026-12-16)
+
+**W1.1 estrazione — entrambe le superfici create, misurate, pushate**:
+- `entity-list-composition`: 39 scenari (paginazione×11, sorting×5, search×11, filters×6, deleted×5, shaping×1+) estratti dalla chain reale Dal gateway → makeEntityService su PG live. Evidenze contrattuali emergenti già visibili: `total` bigint nel wire, rows con display-join audit automatici (`*_name`, `*_ref_entity`, `*_ref_key`), vocabulary filtri SQL-ish (`=,!=,ILIKE,IN,IS NULL…` — non eq), sortable universe all-column, search allowlist solo searchable+ref+uuid, PageSizeExceededError a 250, probe out-of-range con messaggio exact.
+- `entity-meta-merge`: 5 scenari della merge — canonical audit family (3 authored → 11 merged, bande order 2100-2900 auto-derivate), authored-default override, hidden opt-out, unknown-key fail-closed (errore con nome classe entità), order rearrangement.
+- Bug architetturale intercettato e corretto in-costruzione: la fixture mascherava internamente — violazione protocollo (masking runner-side); refactor a fixture-raw + masking extractor-side, regen byte-identica (oracle property confermata).
+
+**W1.2 RED proof — il tribunale condanna, in camera**:
+- calibrazione TS: list-composition **39/39 PASS**, meta-merge **5/5 PASS** — le superfici misurano la reference correttamente
+- python: **RED totale su entrambe** — testee fatal exit 2 per modulo composizione/merge inesistente, tutti i casi FAIL. La conformance ora VEDE i blind spot: il circuito di governance è chiuso.
+- wiring: runner dispatch (2 driver lines), registry build-compliance ts+py, 4 testee scritti (TS calibrazione + python completi contro API pianificata `make_entity_service(conn, schema, actor)` / `with_column_constraints(authored, entity_decl)`).
+- compliance:update full-run in corso per rigenerare matrix committata con le nuove righe RED.
+
+Commit: fabric-spec `a2e1626` (list extraction), `6171329` (merge extraction) — wiring in commit successivo a gate verde.
