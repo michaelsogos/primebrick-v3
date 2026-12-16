@@ -3344,3 +3344,27 @@ Le sezioni probe RED iniziali assumevano alpha ancora su `taxOf('001')` — ma l
 ### Prova del 9 end-user (wire-identica al browser, stack reale)
 
 holder creato (201) → probe while-typing sul valore preso → `200 {"available":false}` (il form renderizza "già in uso", submit bloccato); probe su valore fresco → `200 {"available":true}` (validazione silenziosa). Identico al comportamento plaintext su `code` — parità UX raggiunta.
+
+## M7 — TIC evidence pass + riallineamento (2026-12-16 — pre-decisioni utente)
+
+### Contratti ratificati riletti alla fonte (mai riassunti a memoria)
+
+| doc:line | cosa dice | conseguenza M7 |
+|---|---|---|
+| piano piece 9 CLOSED (riga 1630-1640) | forma finale 5 punti: ops dominio con entity_op binding + permesso `customer.anonymize` + step-up MFA `{action:"anonymize", target_resource:"customer"}`; logica interna legge dichiarazioni (flag GDPR su campi + ownership-edge su FK) e costruisce la catena; UNA tx atomica destroy+eviction+stamp+audit; propagation events ciphertext-clean + ANONYMIZE nel BE marker gate; purge distrugge la chiave in-tx; single record at a time | il contratto è chiuso — M7 è execution, non design |
+| piano piece 7 RATIFIED (riga 1225-1243) | erased = assente PER FISICA al decrypt seam (mai sentinel `[[erased]]` — morto per type-pollution); distinzione viaggia come DATO `anonymized_at`; regola FE permission-free a tre stati (presente / assente+anonymized_at→shield-x / assente+secured→shield-lock); ANONYMIZE closed-enum audit + card CRITICAL; version history stessa dottrina uniforme (granted+chiave viva vede plaintext storico; shredded→erased icon per chiunque; no-grant→locked) | il decrypt seam oggi NON assorbe key-destroyed — da costruire; shield-x estende i renderer M4 esistenti |
+| piano riga 159 (user correction binding) | "oblio = meccanismo di DOMINIO CRM non piattaforma"; granularità customer record; piattaforma fornisce primitive batch-destroy target-set-agnostic + census machinery | l'op vive in CRM; la piattaforma fornisce primitive |
+| piano riga 955 | destroy atomico: fetch righe owned INCLUSE le soft-deleted | ratificato — le tombstoned entrano nella catena |
+| piano riga 1451 | RAM-index eviction alla destroy OBBLIGATA (plaintext normalizzato in RAM — senza eviction l'oblio è incompleto per costruzione) + propagation altre istanze; NON è la eviction-per-memoria vietata | eviction per-riga da costruire nell'indice + wiring events |
+
+### Censimento empirico — cosa esiste vs cosa manca (tutto verificato live/codice)
+
+**ESISTE già**: `anonymized_at` fisicamente presente su tutte e 4 le tabelle (M1 auto-derivazione consegnata — verificato information_schema); ownership-edge dichiarato su contacts+addresses (`@OwnershipEdge("customer")`); destroy primitive `destroySubjectKey` in sdk crypto (idempotente, wrapped_dek=NULL+destroyed_at); step-up MFA machinery completo (`x-mfa-action-authorization`, consume NATS, 403 mfa_step_up_required); entity_op binding con CTA chrome + visible_on (precedente reale job-handler actions-route.ts:370); visible_on row-gated in core (`{field, values}`); shield-lock renderer M4 nei 4 file FE noti; marker gate BE entity-audit-port.ts (UPDATE/SOFT_DELETE/RESTORE/HARD_DELETE — ANONYMIZE da aggiungere); events coherence M5.1 (canale per eviction cross-istanza); migration machinery provata (M5.0); display composition app-side per display field secured (M5.0 piece-5).
+
+**MANCA (scope M7)**: chain resolution metadata-derived (zero riferimenti ownershipEdge fuori dai decorator — mai costruita); decrypt-seam absorption key-destroyed → prop assente (zero handling erased nel read path oggi — legge: eccezione); op `anonymize` in CRM (zero consumatori destroySubjectKey nel dal); ANONYMIZE nel closed-enum audit + BE marker gate + vocabolario FE; RAM-index eviction per-riga; purge→destroy chiave in-tx; shield-x FE; step-up wiring sulla route; CRITICAL card severity.
+
+### RIALLINEAMENTO — gap censimento contro il ratificato (fatto grande, verificato)
+
+Il census v1 ratificato (D5, riga 251) assegnava `customers.display_name` + `customer_accounts.company_name` a encrypted+hot. **Oggi**: `display_name` PLAINTEXT su 585/585 righe customers; `company_name` PLAINTEXT su customer_accounts (35 righe — entity in uso); customer_account NON dichiara ownership-edge; customer_consents NON dichiara ownership-edge (DELIBERATO in M5.0: zero personal_data, le righe consenso sono prova legale — coerente con O9.3 evaporata). Le colonne nate born-secured (email/tax_code) erano NUOVE — il dato personale preesistente del root non è mai stato migrato. Senza risoluzione, l'oblio distrugge email/tax_code/telefoni/indirizzi ma il NOME della persona resta leggibile in chiaro per sempre — oblio cosmeticamente incompleto.
+
+Consensi: censimento 0 righe in dev. Chain derivata oggi = customer + contacts + addresses (consenti fuori per dichiarazione — legalmente corretto: art. 7(1) prova del consenso).
