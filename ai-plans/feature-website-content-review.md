@@ -1560,3 +1560,19 @@ Evidence: fe `[...path]/+page.svelte:1-18,104-121`; sdk `derive-entity-nav.ts:1-
 - dignity rule: bullet che merita → sezione dedicata — la scelta di accorpamento NON la decide l agente
 - CASCADE valutare se con @ref o autonomo — NON la decide l agente
 
+### COMPOSIZIONE EPICA RATIFICATA (user 2026-12-16 — binding)
+1. **UMBRELLA entity→FE** — la catena automatica; page kinds (list/detail/create/dict) DENTRO
+   la umbrella come narrativa — ELT/FORM/DICT sono le dimostrazioni della stessa macchina,
+   mai sezioni separate (user verbatim: "nella umbrella si metti le varie page kind")
+2. **@ref reference link** — sezione dedicata (proposta agente, nessuna obiezione utente alla tabella)
+3. **cascade** — sezione dedicata autonoma (ratificato nel round grouping)
+4. **data protection** — sezione dedicata OBBLIGATORIA (user verbatim: "deve avere sezione
+   dedicata!"); vocabolario chiarito con evidence: FSE = solo layer RBAC-gate; la storia è la
+   pipeline tre-layer (encryption-at-rest + RBAC gate + anonymize shred) — naming finale
+   "data protection" da confermare in TOC sezione
+5. **IANA** — ULTIMA, rispiegata all'utente prima (user verbatim: "tienila per ultima e me la
+   rispieghi dopo")
+
+Ordine esecuzione: umbrella prima, poi le dedicate. Ogni sezione: TOC presentato + approvazione
+utente + wrapper completo, come writeMode/s3.
+
