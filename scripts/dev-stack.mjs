@@ -44,6 +44,7 @@ const SERVICES = [
   { name: 'be',          dir: resolve(ROOT, 'primebrick-be-v3'),             port: 3001 },
   { name: 'fe',          dir: resolve(ROOT, 'primebrick-fe-v3'),             port: 5173 },
   { name: 'emailsender', dir: resolve(ROOT, 'primebrick-us-v3/emailsender'), port: 3003 },
+  { name: 'herald',      dir: resolve(ROOT, 'primebrick-us-v3/herald'),      port: 3008 },
   { name: 'ai',          dir: resolve(ROOT, 'primebrick-us-v3/ai'),          port: 3004 },
   { name: 'webhook',     dir: resolve(ROOT, 'primebrick-us-v3/webhook'),     port: 3005 },
   { name: 'job-handler', dir: resolve(ROOT, 'primebrick-us-v3/job-handler'), port: 3006 },

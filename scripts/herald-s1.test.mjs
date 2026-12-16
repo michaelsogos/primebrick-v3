@@ -122,10 +122,10 @@ let userUsername;
 before(async () => {
   const admin = await mintEphemeralAdminActor(ADMIN);
   adminUsername = admin.username;
-  adminToken = (await loginActor({ username: admin.username, password: admin.password })).token;
+  adminToken = await loginActor({ username: admin.username, password: admin.password });
   const user = await mintEphemeralUserActor();
   userUsername = user.username;
-  userToken = (await loginActor({ username: user.username, password: user.password })).token;
+  userToken = await loginActor({ username: user.username, password: user.password });
 });
 
 after(async () => {
@@ -222,8 +222,11 @@ test('G5: provider configured via governed API → trigger fire → mail sent �
     triggerUuid = triggerWrite.json?.uuid ?? triggerWrite.json?.entity?.uuid ?? triggerWrite.json?.row?.uuid;
 
     // 4. the mail lands: sender_log row carries recipient + rendered probe token.
-    const logRow = await waitFor('herald sender_log row', () => {
-      const out = psqlMaybe(`SELECT status || '|' || coalesce(recipients::text,'') || '|' || coalesce(substring(interpolated_sent_message from 1 for 200),'') FROM herald.sender_log WHERE recipients::text LIKE '%${recipient}%' ORDER BY sent_at DESC NULLS LAST LIMIT 1`);
+    // taken-charge is asynchronous by contract: the row first appears in
+    // 'sending' (persisted, not yet executed) — the gate waits the TERMINAL
+    // state, never the first appearance.
+    const logRow = await waitFor('herald sender_log row terminal state', () => {
+      const out = psqlMaybe(`SELECT status || '|' || coalesce(recipients::text,'') || '|' || coalesce(substring(interpolated_sent_message from 1 for 200),'') FROM herald.sender_log WHERE recipients::text LIKE '%${recipient}%' AND status <> 'sending' ORDER BY sent_at DESC NULLS LAST LIMIT 1`);
       return out.ok && out.out ? out.out : undefined;
     }, 120000);
     assert.match(logRow, new RegExp(recipient.replace(/[.@]/g, '\\$&')), `sender_log recipients must carry the probe recipient — got: ${logRow}`);
