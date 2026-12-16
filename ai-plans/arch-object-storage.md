@@ -1501,3 +1501,21 @@ Oggi issuance è API-only, zero FE. La macchina esiste: row_custom_actions + dia
 | dottrina binding (FLE plan:995) | "zero wiring per pagina" — la via host-hardcoded contraddice la dottrina ratificata per ogni altro meccanismo piattaforma |
 
 **Verdetto TIC**: la generalizzazione è un incremento ARCH contenuto dentro QUESTA lane — entity_op dichiara input colonne-entity + result display, FE sintetizza il dialog dai widget esistenti. Non una feature a parte: è il completamento che rende writeOnly usabile in prodotto. Residuo bespoke legittimo: solo op con logica dominio profonda (sequence_analyze).
+
+### TIC 6d — la visione utente verificata: quasi tutto esiste già (evidence)
+
+User frame: create/rotate NON sono azioni particolari — sono le CRUD create/update (rotate ≈ clone). Journal: click create → sheet driven by META PAGINA → save → QUALCOSA intercetta il SAVE SUCCESS → scatta la dialog/sheet custom coi valori da copiare. Custom ⇒ remote ⇒ host-rendered.
+
+| Fonte | Fatto verificato |
+|---|---|
+| `page-route.ts:106` | `presentation:"sheet"` sulla route — le CTA standard aprono lo STESSO contenuto archetipo dentro la sheet host (la route resta navigabile) — "sheet guidata da meta pagina" ESISTE |
+| `page-route.ts:161-173` | FormPageDecl — page_props.form placements, closed-set validato — meta pagina guida i campi |
+| `entity-meta.ts:1246-1257` | alternativa: `meta.create.surface:"sheet"` senza route — ma ALLORA niente meta-pagina esiste: la strada route+presentation è quella della visione utente |
+| `entity-router.ts:184-192,621-623` | `crud_action` — una RPC route dichiara di ESSERE un op standard: issuance può ESSERE create.single (merge nella entry standard) |
+| `EntityFormSurface.svelte:16,343,393-397` | dispatch create legge `endpoint` dalle actions (crud_action override compreso) → response `body?.entity ?? body` passa CRUDA a `onsaved` — secret_key ARRIVEREBBE all'interception point |
+| `EntityRecordSheet.svelte:229-238` | onsaved oggi: chiude e basta — il punto di innesto esiste ma non è dichiarativo |
+| `page-route.ts:201-218` | remote sheets `nav.sheets[]` — key `<module>.<name>`, component_url chunk `mountSheet`, host owns ENGINE service owns CONTENT |
+| `ai/src/controllers/http/module-assets-route.ts` | precedente PRODUZIONE chunk remote: ai + job li usano già — pipeline reale non disegno |
+| `sheet-manager.svelte.ts:10-13` | openSheet risolve host keys prima, poi remote declarations via module discovery — chiunque abbia la key può aprire |
+
+**GAP UNICO verificato**: non esiste il canale dichiarativo che collega save-success → open custom sheet. È il pezzo da costruire. Domanda arch-vs-pagina: la dichiarazione vive in page_props della route create (meta pagina — user instinct) ed è consumata genericamente dall'archetipo — la MECCANICA è generale (qualsiasi create che restituisce un segreto/reveal una tantum), il CONTENUTO dello sheet è custom remote.
