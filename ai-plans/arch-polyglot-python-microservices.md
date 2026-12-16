@@ -3975,3 +3975,52 @@ Perché W1 fonde E+A: la ELT renderizza solo se ha ENTRAMBI meta e list — estr
 #### Stato TIC: COMPLETO
 
 Sei turni, cinque blind spot censiti di cui uno circolare, zero "verify in TOC" residui. La slice è pronta per la ratifica: le onde sono dependency-ordered, ogni pezzo ha evidenza file:line nel piano, la spec E2E finale è invariante ma ora fondata sulla verità. **In attesa di PROCEED — e di risposta sulla domanda entity-meta.**
+
+### T7 — ratifica utente + piano W1 transcription-ready (2026-12-16, turno 7 completato — TIC CHIUSO)
+
+#### Ratifica ledgered
+
+**Decisione utente 2026-12-16: la ri-estrazione della superficie entity-meta circolare entra DENTRO W1.** Il test truffa muore nella stessa wave che costruisce la machinery — nessun verde finto residuo nella matrix.
+
+#### W1 — execution detail transcription-ready
+
+**W1.1 — estrazione (la "spec RED" della wave, in termini conformance)**
+
+*Superficie A — `entity-list-composition`*: scenario-golden estratti dal TS reference `makeEntityService` reale istanziato in-process contro PG live con fixture schema+arrangement seeded (precedente architetturale: read-fixture.ts). Enumerazione scenario censita dal codice (entity-service.ts:1244-1300, coercion :1215-1243, buildListFilters :1083+, buildIlikeNeedle):
+
+| gruppo | scenari |
+|---|---|
+| paginazione | defaults impliciti (page=1,size=25) / espliciti / page invalida→400 `Invalid page "…" — must be a positive integer` / page_size invalida→400 / page_size>250→400 PageSizeExceededError `maximum is 250` / out-of-range→probe→400 PageOutOfRangeError con last_page+total / empty-filter-legittimo→200 senza probe |
+| sorting | default updated_at desc / esplicito asc / sort_key fuori inventario→rejection / colonna non-sortable (version ha sortable:false) |
+| search | needle base ILIKE / wildcard utente `*`→`%` e `?`→`_` / escaped `\*`→letterale / search_in valido / search_in fuori allowlist→400 fail-closed ValidationError / forme csv+bracket+repeated normalizzate / uuid sempre ammesso nello scope |
+| filters | filters[i][field/op/value] tradotti / field fuori inventario→rejection |
+| deleted_records | default EXCLUDED / INCLUDED / ONLY / valore invalido→400 `must be one of: EXCLUDED, INCLUDED, ONLY` |
+| shaping | rows tipizzati (decimal/date/jsonb revival) / total window exact / echo page+page_size nella risposta |
+
+*Superficie B — `entity-meta-derivation`*: input = fatti dichiarativi dell'entità fixture (colonnelle con flags), output = wire meta byte-exact — il golden test_item.json esistente diventa l'OUTPUT della nuova superficie; input nuovo = la declaration fixture. 2-3 fixture entities: minimale (test_item-shape) + arricchita (uniques/min_length/max_length/searchable-false/db_default/ref audit) per coprire la derivazione dei defaults.
+
+**W1.2 — conformance RED proof**: testee python wired per entrambe le superfici → matrix RED dimostrata (il tribunale condanna). Questo è il gate "spec RED prima dell'implementazione" per lavoro di libreria — eseguito e osservato in sessione prima di scrivere una riga di implementazione.
+
+**W1.3 — implementazione**:
+- dal-py: `Column` cresce (order/hidden/managed/kind/label/validations) + nuovo modulo composition (port fedele ~250 righe: coercion+probe+filters+search+sorting+shaping) — il executor sotto resta invariato (già verde)
+- sdk-py: machinery wire-meta derivation sostituisce la costante truffa — `TEST_ITEM_META` letterale muore, nasce `derive_entity_meta(decl)`; entity_router consuma il derivato
+
+**W1.4 — GREEN + prova del 9**: matrix verde sulle due superfici eseguita in sessione + prova stack-reale DB-level: servizio python composition contro PG fixture reale, output ispezionato (rows tipizzati, total exact, errori shape-corretti). La prova HTTP/browser resta W2/W3 per scope — ledgered onestamente.
+
+#### Repo-touch census exact
+
+| repo | cosa |
+|---|---|
+| primebrick-v3-fabric-spec | 2 golden surfaces nuove + extractors tools/ + testees py + spec chapters + matrix registry |
+| primebrick-v3-dal-py | entity.py Column growth + composition module nuovo |
+| primebrick-v3-sdk-py | entity_meta.py rewrite (machinery), entity_router wiring |
+
+Zero modifiche al brick in W1 — boilerplate thin rewrite è W2. Zero modifiche TS reference — l'estrazione legge, mai scrive.
+
+#### Boundary espliciti
+
+NON in W1: nav derivation, boilerplate, seeds, custom page, spec E2E browser (W2/W3). Se W1 scopre dipendenza non censita → STOP → report, mai assorbire.
+
+#### TIC formalmente CHIUSO
+
+Sette turni ledgered. Ogni domanda empirica risposta in TIC con evidenza file:line. L'unica decisione utente ratificata. TOC = trascrizione di quanto sopra — in attesa di PROCEED esplicito per W1.
