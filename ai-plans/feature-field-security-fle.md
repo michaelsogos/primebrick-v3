@@ -1968,7 +1968,7 @@ Decisione utente verbatim: «B perché è una entità "nascosta" del sistema e d
 | M3 | write-path + prima adozione reale crm | M1+M2 | POST reale su entity secured → la riga base non contiene plaintext, ext porta `enc:v1`, crypto_keys porta wrapped DEK; audit delta porta ciphertext; bulk/clone rispettano la stessa fisica | dal-pg, us-v3/crm — ✅ **done 2026-12-15**: single-row 10/10 live + bulk 9/9 dal tests; residual ledgered riga 5 |
 | M4 | read-path + wire contract + RBAC `fieldsecurity.*` + FE shield-lock | M3 | utente permissioned legge plaintext; non-permissioned vede shield-lock (prop assente); ciphertext MAI sul wire in nessuna circostanza; BE rifiuta query su colonne non permesse con errore esplicito | dal-pg, be-v3, fe-v3 |
 | M5 | RAM query index | M4 | lista reale: search/filter/sort su colonna secured funziona come plaintext; memory census bounded | dal-pg, us-v3 |
-| M6 | hard-uniqueness v1 | M5 | write duplicato su colonna unique+secured → conflict error end-user; distinct passa; nessun plaintext fuori RAM | dal-pg |
+| M6 | hard-uniqueness v1 | M5 | write duplicato su colonna unique+secured → conflict error end-user; distinct passa; nessun plaintext fuori RAM | dal-pg — ✅ **done 2026-12-16** (M5.2): GREEN 12/12 live + regressioni M5.1 14/14, M5.0 18/18, M4 8/8 |
 | M7 | oblio `customer.anonymize` + FE shield-x | M4+M5 | anonymize da UI reale → record reso ERASED ovunque (shield-x), dati fisicamente assenti inclusa storia audit illeggibile, `anonymized_at` stampato, audit ANONYMIZE CRITICAL | be/us, dal-pg, fe-v3 |
 | M8 | KMS ceremony FE UX + custody dashboard | M2 | admin completa la cerimonia genesis dal browser reale (dialog guidata, VL1 copy-forced, VL2 conferme, Shamir 2-of-3); dashboard custody mostra stato senza mai materiale | fe-v3 |
 | M9 | rotation sweep machinery | M2+M3 | cerimonia rotation → sweep state machine rotating→sweeping→retired; dati leggibili durante tutto il ciclo; retirement solo a sweep completo | kms service, dal-pg |
@@ -3273,3 +3273,34 @@ Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM
 **Lezioni spec catturate**: (1) list endpoint è `/api/v1/entities/<entity>/list` — il bare path è 405 (evidenza M4:141); (2) fixture order alpha/bravo/charlie deliberatamente diverso da creation order — il sort test significa qualcosa; (3) il cold guard test è immune al passaggio di tempo perché il contratto cold non cambia mai.
 
 **Prossimo turno — implementazione M5.1**: index-first execution dietro il chokepoint esistente. Receipts già ledgered: guard in `query-builder.ts:48-71`, list flow in `entity-service.list()`, events channel NATS esistente. Contratto: Piece 6 RATIFIED 11 punti — trascrizione, zero design.
+
+## M5.2 — IMPLEMENTAZIONE COMPLETATA — GREEN 12/12 in sessione (2026-12-16 — wrapper steps 3-5 ✅)
+
+Hard uniqueness su colonne secured esiste e funziona end-to-end. Spec: `scripts/fle-m52-hard-uniqueness-live.test.mjs` — **12/12 PASS**; regressioni tutte verdi: M5.1 14/14, M5.0 18/18, M4 8/8.
+
+### Cosa è stato costruito (piece 12.3 verbatim, nessuna deviazione)
+
+1. **Dichiarazione = composizione pura** — `@Unique()` + `@FieldSecured()` sulla stessa colonna (`customer.tax_code`). Nessuna opzione nuova nel decorator secured: la ratifica piece 12.3 è implementata alla lettera. Docstring `@Unique` già la prescriveva — ora è reale.
+2. **DDL suppression** (`build-entity-snapshot.ts`) — nessun indice unique fisico emesso su colonne secured: il ciphertext random-nonce rende l'indice PG matematicamente inutile (ogni ciphertext distinto anche per plaintext uguali). L'uniqueness è interamente app-side — mai un artefatto fisico fasullo.
+3. **Validazione costruzione** (`entity-decorators.ts`) — `@Unique` su colonna cold = errore di boot: cold non ha RAM index, il check sarebbe impossibile, lo stato illegale è irrapresentabile. Unique+secured implica hot per costruzione.
+4. **Check module** (`src/query/secured-uniqueness.ts`, 163 righe) — per ogni colonna unique+secured toccata dalla write: `pg_advisory_xact_lock` su namespace dedicato (diverso dal vault 920001 — collisione impossibile per costruzione) keyed su (entity,column) → equality check nel RAM index (hash lookup O(1), mai plaintext fuori RAM) → conflitto = `DuplicateRecordError` ERR04 RFC7807. Alive-only semantics — la dottrina fisica piattaforma ratificata empiricamente su `customers_code_uq` (`WHERE deleted_at IS NULL`): righe soft-deleted non partecipano, il riuso di un valore tombstoned è legittimo, coerente col plaintext.
+5. **Insert path** — check dentro la tx write esistente (`withSeqTx`), dopo l'assert uuid-v7, prima dell'INSERT: lock transaction-scoped rilasciato al commit, cross-replica serialization garantita.
+6. **Update path** — stesso check dentro la stessa tx; **self-exclusion robusta**: la riga che riscrive il proprio valore invariato passa sempre (uuid dal payload, fallback matchConds; assenti entrambi degenera nella direzione sicura: phantom conflict, mai duplicato mancato — la failure-direction ratificata).
+7. **Served meta** — `projectUniqueGroups` proietta `solo:tax_code` nel wire meta: il FE conosce il vincolo come per qualunque colonna plaintext.
+
+### Prove empiriche (tutte live)
+
+- duplicato create → **409** `urn:primebrick:err04` "Record already exists" — copy pulita, zero meccanismo esposto (detail mechanism-free per copy doctrine)
+- duplicato update cross-row → 409; rewrite stesso valore sulla stessa riga → passa (self-exclusion)
+- null coexiste con null (tri-state SQL fedele); email non-unique continua a duplicarsi felice (regressione baseline)
+- riuso tax_code di riga soft-deleted → passa (alive-only, coerente con plaintext)
+- census plaintext: nessun plaintext esce dalla RAM del processo — verificato nella spec (sezione dedicata)
+
+### Bug di harness trovati e corretti (non implementazione)
+
+Come in M5.1: update = PUT non PATCH; DELETE richiede `?version` + reason dal vocabolario. La spec RED iniziale falliva per questo — corretta prima di leggere l'evidenza.
+
+### Debito noto ledgered
+
+- **FE availability-probe**: la route derivata da uniques per il probe di disponibilità valore (form-time) non può funzionare plaintext-style su colonna secured — il probe dovrebbe passare dal RAM index. Non ratificato esplicitamente in piece 12; da decidere in M7 o piece dedicato se il FE lo richiede. Il conflict 409 end-user resta la garantita.
+- multi-colonna unique+secured sulla stessa write: ordering deterministico implementato, census CRM ha una sola colonna — path multi-colonna non coperto da spec (nessuna entity lo esercita oggi).

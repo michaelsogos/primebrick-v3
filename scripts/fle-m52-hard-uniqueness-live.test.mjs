@@ -17,7 +17,7 @@
  *   6. update: re-writing the SAME value on the same row → success (self-exclusion)
  *   7. update: fresh distinct value → success
  *   8. null semantics: multiple rows with null tax_code coexist (SQL tri-state)
- *   9. absolute uniqueness: a soft-deleted row's tax code still collides
+ *   9. alive-only uniqueness: soft-deleted reusable, live duplicate still conflicts
  *  10. regression: non-unique secured columns stay duplicable (email — the world allows it)
  *  11. attacker-view: after every write above, ext carries ciphertext only — plaintext NOWHERE
  *
@@ -97,7 +97,11 @@ test('FLE M5.2 — hard uniqueness on secured columns end-to-end', async (t) => 
     const arr = Array.isArray(cols) ? cols : Object.values(cols);
     const tax = arr.find((c) => c.key === 'tax_code');
     assert.ok(tax, 'tax_code column present in meta');
-    assert.equal(tax.unique, true, `tax_code must carry unique:true — got ${JSON.stringify({ unique: tax.unique })}`);
+    const uniques = tax.uniques ?? [];
+    assert.ok(
+      uniques.includes('solo:tax_code'),
+      `tax_code must carry the solo uniqueness group — got ${JSON.stringify({ uniques })}`,
+    );
   });
 
   // ═══ 2. CREATE — first customer with a tax code ═══
@@ -182,9 +186,13 @@ test('FLE M5.2 — hard uniqueness on secured columns end-to-end', async (t) => 
     assert.equal(r2.status, 201, `second null must also pass (SQL tri-state) — got ${r2.status}: ${r2.text?.slice(0, 140)}`);
   });
 
-  // ═══ 9. ABSOLUTE uniqueness — soft-deleted row still collides ═══
-  await t.test('absolute uniqueness: a soft-deleted rows tax code still collides', async () => {
-    // charlie holds taxOf('002') — soft-delete charlie, then try reusing it
+  // ═══ 9. ALIVE-ONLY uniqueness — same semantics as the plaintext platform contract ═══
+  // Evidence: the plaintext unique index on customers.code is partial —
+  // `WHERE (deleted_at IS NULL)` (pg_indexes verified). Secured uniqueness
+  // must behave exactly like any other column: a soft-deleted row's value
+  // does NOT collide — consistency with the physical platform doctrine.
+  await t.test('alive-only uniqueness: a soft-deleted rows tax code can be reused (plaintext-consistent)', async () => {
+    // charlie holds taxOf('002') — soft-delete charlie, then reuse it
     const version = readVersion(uuids.charlie);
     const reasonKey = pg(`SELECT label_key FROM crm.customers_deleted_at_reasons WHERE deleted_at IS NULL ORDER BY sort LIMIT 1`);
     const del = await api(`/api/v1/entities/customer/${uuids.charlie}?version=${version}&reasons[deleted_at]=${encodeURIComponent(reasonKey)}`, { method: 'DELETE' });
@@ -192,9 +200,14 @@ test('FLE M5.2 — hard uniqueness on secured columns end-to-end', async (t) => 
     const email = `m52d${runTag}@test.local`;
     createdEmails.push(email);
     const res = await createCustomer('M52 Delta ' + runTag, email, taxOf('002'));
+    assert.equal(res.status, 201, `reuse after soft-delete must pass (alive-only, plaintext-consistent) — got ${res.status}: ${res.text?.slice(0, 160)}`);
+    // and a LIVE duplicate of the same value still conflicts — the alive set is enforced
+    const email2 = `m52e${runTag}@test.local`;
+    createdEmails.push(email2);
+    const res2 = await createCustomer('M52 Echo ' + runTag, email2, taxOf('002'));
     assert.ok(
-      [400, 409].includes(res.status),
-      `a deleted rows tax code is never reusable (absolute uniqueness doctrine) — got ${res.status}: ${res.text?.slice(0, 160)}`,
+      [400, 409].includes(res2.status),
+      `live duplicate must still conflict — got ${res2.status}: ${res2.text?.slice(0, 160)}`,
     );
   });
 
