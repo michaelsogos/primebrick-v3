@@ -3788,3 +3788,43 @@ Il service composition layer è contratto di piattaforma o business del brick? E
 #### T2 — implicazione per il sequenziamento slice (proposta)
 
 La slice P2 si ridisegna sopra questa matrix: l'estrazione della superficie BLIND-A viene PRIMA di tutto il resto (è il grosso), BLIND-B/C sono superfici di cittadinanza più piccole, il boilerplate si riscrive sopra il service layer vero (diventa thin per costruzione). T3/T4 dettagliano i requisiti di estrazione.
+
+### T3 — deep-dive BLIND-A: anatomia composition layer + design estrazione (2026-12-16, turno 3 completato)
+
+#### Anatomia misurata dello strato (entity-service.ts, 1623 righe — conteggi exact per metodo)
+
+| metodo | righe | composizione vera |
+|---|---|---|
+| **list** | ~100 | il mostro: coercion paginazione (default page=1/page_size=25, validation errori), sort key validation fail-closed + default `updated_at desc`, risoluzione sort su alias join display, search ILIKE con needle escaping + scope `search_in` **fail-closed** (scope key fuori allowlist = ValidationError, mai silent-drop), `extraFilters` hook, deleted_records coercion, **page-out-of-range probe** (COUNT window non distingue empty-filter da out-of-range → probe page-1 → PageOutOfRangeError con last_page/total), shaping `{rows,page,page_size,total}` |
+| create/update/delete/restore/purge | 14-21 | THIN — l'executor fa il lavoro (audit stamp, version guard); il service aggiunge glue envelope, audit-port resolution per-write, event opts, actor |
+| duplicate | ~28 | orchestrazione read-source→recreate |
+| bulkDelete/bulkUpdate | 34-45 | orchestrazione per-item, merged-set validation |
+| audit | ~32 | composizione paged audit + delta enrichment |
+| auditActors | ~43 | composizione actors con search |
+| machinery supporto | ~400 | buildListShape (:1171), buildListFilters (:1083), nameJoinsFor (:938), display-joins, hydration, decryptSecuredRows (FLE) |
+
+#### Verdetto architetturale T3 — la superficie di estrazione si scompone per onde
+
+**Il write-side è già coperto**: write-path 10 cases + events 6/6 + executor thin-glue — il lavoro residuo python lì è wiring, non estrazione. **Il mostro è list**: ~100 righe di logica di composizione pura che nessun golden misura. Proposta onde (dottrina RP4 — la spec cresce per capitoli verdi, mai big-bang):
+
+- **ondata 1 — list-composition** (P2-critical: la ELT non respira senza): paginazione+coercion+errori, sorting+default+rejection, filters translation, search scoping fail-closed, deleted_records, out-of-range probe, response shaping
+- **ondata 2 — get/audit/stream**: hydration shaping single-row, audit composition, stream pagination loop
+- **ondata 3 — bulk/duplicate orchestration**: per-item outcomes, merged-set, clone semantics
+
+#### Architettura di misura (evidence dal precedente read-path)
+
+Pattern estrazione identico a read-path, verificato fattibile: `makeEntityService(cfg)` è instantiabile in-process (entity-service.ts:756 — deps: entity fixture + repo; throw esplicito se repo manca :759-763). Golden vectors = scenario ops: fixture schema live PG (mirror `tools/read-fixture.ts` contractuale) + seed rows → drive `list(query)` con input golden → capture response exact/error shape; volatile masking (uuid/timestamp) runner-side positional come da protocollo testee esistente. Il testee python risponde alle stesse scenario contro la propria implementazione. **Nessuna invenzione di harness**: la macchina è quella già provata da 30 superfici.
+
+#### Esclusioni di scope documentate (onestà di perimetro)
+
+- **FLE/decrypt**: `decryptSecuredRows` è no-op per entità senza colonne secured — le fixture estrazione NON portano secured; FLE-python è wave futura separata del programma, mai scope P2
+- **display-name joins**: `@Ref` join machinery è superficie grossa a sé — il pilota test_item non ha ref; proposta: wave successiva, con fail-closed python se una entity dichiara ref non supportati
+- **purge**: inclusione in ondata 2 (copertura sottile BLIND-D si chiude dentro la stessa estrazione)
+
+#### Il boilerplate dopo BLIND-A — la forma che prende
+
+`test_items.py` diventa thin per costruzione: il service python (mirror DomainService) compone list/get/write; il brick dichiara solo meta+permissions+eventuali hook — esattamente come `CustomersService extends DomainService` in TS. La shape sbagliata `{rows, count}` diventa impossibile perché nessuno scrive più la composizione a mano.
+
+#### Prossimo turno
+
+T4 — nav derivation + registration chain anatomy: cosa serve esattamente perché il leaf compaia nel launcher (derivation port scope exact, validateNavDeclaration requirements, access keys).
