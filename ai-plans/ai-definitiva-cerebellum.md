@@ -2911,3 +2911,20 @@ Catena di evidenza empirica (ogni anello verificato, mai assunto):
 **GREEN batch-10 (12:55, in-session, zero GPU)**: spec PASS in 27.7s — `QUALITY RESUME 72/72 skipping regeneration`, fixture statici verdi, floor ricalibrato accetta zero-pass semantico come DATO (`q1_min_viable=none` onesto). Non-vacuità: stessi artifact che in final-chain2 fallivano col vecchio gate; fixture negativi statici dimostrano che il floor scatta ancora su forme infra-suspect (17/24 parse e 0/24 parse → fire). Typecheck FE GREEN (svelte-check 0 errori, stringify clean).
 
 **Rimisura batch-8 avviata**: 72 artifact cold nanbeige spostati in `results/archived-d1-cold/` (mai cancellati — audit trail della strictness-era preservato, fuori dal resume path e dal glob dell'analisi). Rimisura warm completa — il prefill gate esistente è la spec RED vivente: fallisce se una cella non-errore non è warm.
+
+## Rimisura batch-8 GREEN + D3 — sessione 2026-12-16 (chiusura nanbeige)
+
+**Rimisura batch-8 completata (12:58→13:09, ~11 minuti contro le ore dell'era cold)**:
+- 72/72 `prefill_mode: warm` — il fix D1 funziona ovunque, empiricamente.
+- ttft mediano 0.4s (era 0.8-2.4s cold); median 47 tok/s; 53/72 pass complessivi.
+- Confronto cold/warm sulle stesse celle: esiti semantici IDENTICI (warm non altera il comportamento — la cache è corretta, non solo veloce). Cold aveva 2 parse-fail arm-C (Q2-r1it, Q2-r2it), warm ne ha 1 (Q2-r2it).
+
+**Prima spec RED (13:09)**: fallimento gate strutturale arm-C su Q2-r2-C-it — output `{"action":"respond","text":"...` mai chiuso. Anatomia completa: 615 token su 900 (NON troncamento budget), il modello degenera in centinaia di newline dentro la stringa libera; EOS correttamente mascherato dal vincolo dentro stringa aperta; generazione uccisa dal timeout cella a 20s. Causa: l'anti-spam whitespace del motore vendored è morto dentro le stringhe per costruzione (`consecutiveWhitespace` conta solo transizioni a stato identico — dentro stringhe lo stato cambia a ogni byte). Limite upstream congelato, non fixabile in freeze.
+
+**D3 — decisione utente ratificata 2026-12-16: "il gate deve dare errore del modello, il modello degenera, kick-out" → chiarito e ratificato: CELLA ESPULSA, MODELLO RESTA.** La degenerazione è errore DEL MODELLO registrato onestamente nella cella (parse_ok false, malformed_tool_json, pass false); nanbeige resta nella matrice con 72/72 dati onesti (53/72 pass — modello mid-tier valido); la degenerazione sarà nota negativa rilevante per la selezione produzione nell'analisi finale.
+
+**Implementazione D3 (RED→GREEN)**: `constrainedOutputIntegrity(text)` in quality-battery.mjs — scanner leniente JSON-prefisso che accetta esattamente gli output constraint-consistenti (completi o tronchi ovunque) e rifiuta ciò che il vincolo rende impossibile (prosa intorno al JSON, chiavi sconosciute, violazioni enum anche troncate, struttura rotta, garbage dopo la chiusura, oggetto completo senza action). Vocabolario derivato dal frozen CONSTRAINT_SCHEMA — i fixture non possono driftare dal contratto. RED dimostrato (export missing in sezione statica). 15 fixture case verdi. Controllo empirico retroattivo: nanbeige arm-C 24/24 validi (inclusa la cella degenerata accettata come prefisso valido), llama batch-9 arm-C 24/24 — zero effetto retroattivo.
+
+**GREEN batch-8 (13:43, zero GPU)**: spec PASS in 47.1s — `QUALITY RESUME 72/72 skipping regeneration`, `q1_min_viable=nanbeige41-3b` (Q1 3/3 su tutte le 6 combinazioni arm×lang). Typecheck FE GREEN. Commit FE pushato.
+
+**Stato matrice a questo punto**: tutte le righe misurabili sono SPEC-GREEN. Esclusioni dichiarate upstream-deterministiche: phi-4-mini, granite-4h-micro, qwen25-15b (mai dati di qualità — incompatibilità tecniche documentate). Prossimo passo: analisi cross-family finale sui modelli misurati — il deliverable scientifico.
