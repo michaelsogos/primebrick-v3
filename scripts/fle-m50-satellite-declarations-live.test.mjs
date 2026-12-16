@@ -333,6 +333,53 @@ test('FLE M5.0 — satellite secured declarations end-to-end', async (t) => {
       assert.ok(!auditDump.includes(contactValue) && !auditDump.includes(contactLabel), 'audit NEVER carries secured plaintext');
       assert.match(auditDump, /enc:v1:/, 'audit carries the ciphertext representation');
     });
+    // ═══ CONSENTS — matrix v3: secured opaque/cold, legal-proof rows ═══
+    await t.test('meta: customer_consent ip+user_agent carry secured, never hot, never personal_data', async () => {
+      const meta = await metaOf('customer_consent');
+      for (const key of ['ip', 'user_agent']) {
+        const col = colOf(meta, key);
+        assert.ok(col, `customer_consent meta carries column ${key}`);
+        assert.equal(col.secured, true, `${key} carries secured:true`);
+        assert.notEqual(col.hot, true, `${key} is cold — never hot (matrix v3: opaque proof context)`);
+        assert.equal(col.personal_data, undefined, `${key} carries NO personal_data — consent rows are the legal proof itself`);
+      }
+    });
+
+    await t.test('attacker-view: customer_consents base physically carries NO ip/user_agent columns', async () => {
+      const cols = pg(`SELECT column_name FROM information_schema.columns WHERE table_schema='crm' AND table_name='customer_consents' AND column_name IN ('ip','user_agent')`);
+      assert.equal(cols, '', `plaintext columns must not exist in base — found: ${cols}`);
+    });
+
+    // ═══ CLONE LINEAGE — piece-5 display composition for secured display fields ═══
+    await t.test('clone lineage: cloned_from_name composes the source display plaintext app-side', async () => {
+      assert.ok(contactUuid, 'contact fixture exists');
+      const dup = await api('/api/v1/entities/customer_contact/duplicate', {
+        method: 'POST',
+        body: JSON.stringify({ uuids: [contactUuid] }),
+      });
+      assert.ok([200, 201].includes(dup.status), `duplicate op — got ${dup.status}: ${dup.text?.slice(0, 160)}`);
+      const cloneUuid = pg(`SELECT uuid FROM crm.customer_contacts WHERE cloned_from = '${contactUuid}' LIMIT 1`);
+      assert.ok(cloneUuid, 'clone row exists with cloned_from bound');
+      const read = await api(`/api/v1/entities/customer_contact/${cloneUuid}`);
+      assert.equal(read.status, 200, `clone read — got ${read.status}`);
+      const row = read.body?.entity ?? read.body;
+      assert.equal(
+        row.cloned_from_name, contactValue,
+        `cloned_from_name composes the source phone plaintext (piece-5 app-side display), never the uuid — got ${JSON.stringify(row.cloned_from_name)}`,
+      );
+    });
+
+    // ═══ AUDIT LEGACY CENSUS — plaintext at rest nowhere in satellite audit ═══
+    await t.test('attacker-view: satellite audit tables carry ZERO plaintext legacy values', async () => {
+      const contactPlain = pg(`SELECT count(*) FROM crm.customer_contacts_audit WHERE delta::text ~ '[+]39'`);
+      assert.equal(contactPlain, '0', `customer_contacts_audit plaintext census — found ${contactPlain} rows still carrying phone plaintext`);
+      const addrSample = pg(`SELECT count(*) FROM crm.local_addresses_audit WHERE delta::text ~* 'via |corso |piazza ' AND delta->'street'->>'new' NOT LIKE 'enc:v1:%'`);
+      assert.equal(addrSample, '0', `local_addresses_audit plaintext census — found ${addrSample} rows still carrying street plaintext`);
+      // shape invariant: every secured-key change either carries ciphertext or collapsed-empty
+      const badShape = pg(`SELECT count(*) FROM crm.customer_contacts_audit WHERE delta ? 'value' AND delta->'value' <> '{}'::jsonb AND (delta->'value'->>'new' IS NOT NULL AND delta->'value'->>'new' NOT LIKE 'enc:v1:%')`);
+      assert.equal(badShape, '0', `every non-collapsed value change must be ciphertext-shaped — found ${badShape} violators`);
+    });
+
   } finally {
     await revokeFieldsecurityGrants();
     await destroyEphemeralActor(actor.username);
