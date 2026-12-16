@@ -2852,3 +2852,62 @@ Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi 
 6. Lancia misure secondo esito D1 — sempre via script chain sequenziale in `C:/primebrick-bench/` con log in `results/`, mai overlap.
 7. A matrice interamente GREEN: **analisi cross-family finale su 17 modelli** — il deliverable scientifico dell'intero piano. Le esclusioni phi/granite-h/qwen25 vanno dichiarate come incompatibilità upstream deterministiche (mai come dati di qualità). Poi cleanup `C:/primebrick-bench/marathon-*.sh` e verifica disk profilo bench (~187GB).
 8. Ledger ogni passo in questo piano + commit + push a ogni turno.
+
+# ============================================================
+# SESSIONE 2026-12-16 (ripartenza da sezione vergine) — ledger
+# ============================================================
+
+## DOC RECEIPTS (letti prima di agire, questa sessione)
+
+| doc:line | fatto vincolante | applicazione qui |
+|---|---|---|
+| `primebrick-fe-v3/docs/ai/workflow.md:9-15` | re-read obbligatorio a ogni turno che analizza/pianifica/codifica — "I already read it" non è compliance | receipts freschi di questa sessione, non memoria della precedente |
+| `primebrick-fe-v3/docs/ai/workflow.md:66-81` | doubt protocol: docs prima, utente secondo, mai indovinare | anomalie bench → STOP → report, mai assorbite |
+| `primebrick-fe-v3/docs/ai/workflow.md:153-178` | wrapper meccanico: receipts → spec RED → implementazione → GREEN in sessione → prova del 9 con non-vacuità → ledger+commit+push; stop-gate su 2/4/6 | ordine di lavoro di D1/D2 in questa sessione |
+| `primebrick-fe-v3/docs/ai/workflow.md:194-201` | spec in `src/e2e/` richiedono re-read di `e2e-browser-session.md` + `e2e-testid-convention.md`; budget 5s non negoziabile | obbligo prima di toccare `ai-bench-quality.spec.ts` per D2 |
+| `primebrick-fe-v3/docs/ai/workflow.md:263-273` | gitflow gate: audit prima di operazioni branch, commit pushato subito | audit gitflow prima di edit sul branch bench |
+| `primebrick-fe-v3/docs/ai/commit-verification.md:8-11` | commit a ogni turno di modifica, cadence autorizzata standing | ledger+commit+push a fine turno senza chiedere permesso |
+| `primebrick-fe-v3/docs/ai/commit-verification.md:18-26` | non-vacuità obbligatoria; type check verde MAI "verified" da solo | prova del 9 su artifact/spec reali, non su compile |
+| `primebrick-fe-v3/docs/ai/commit-verification.md:27-31` | piano aggiornato PRIMA di ogni commit | questa sezione ledger tenuta allineata passo-passo |
+| `primebrick-fe-v3/docs/ai/dev-server.md:9-30` | stack detached via dev-stack.ps1, mai uccidere processi user-started, mai duplicare porte | il bench usa browser dedicato CDP 9334/porta 49334 — separato dallo stack dev |
+| `primebrick-fe-v3/docs/ai/dev-server.md:200-207` | spec playwright si connettono a stack già avviato, niente webServer | la spec bench gestisce il proprio harness dedicato |
+
+## Verifica stato reale (empirica, 2026-12-16 sessione corrente)
+
+- git FE `36f54cc4` pushato su `feature/nav-virtual-groups-red-specs`; workspace `96ec740` pushato (un file modified non mio: `feature-privacy-config-secret-hygiene.md` — lane parallela, non toccare).
+- Zero processi bench attivi (verifica Win32_Process su cmdline `ai-bench-quality`: solo la query stessa).
+- Artifact count per modello: 14 modelli a 72 file, 6 varianti think a 48 file (arm-C assente per design think — da verificare nel contratto matrice in analisi cross-family). NOTA: il count include error-artifact — phi/granite/qwen25 hanno file ma le celle valide sono ~zero per incompatibilità upstream documentata.
+
+## D1 — DIAGNOSI COMPLETATA (2026-12-16, zero GPU, evidence bit-level)
+
+**Verdetto: cold nanbeige = strictness eccessiva della invariant harness, NON proprietà del modello. Warm reuse per nanbeige è corretto. Rimisura batch-8 necessaria (i cold tok/s non sono comparabili).**
+
+Catena di evidenza empirica (ogni anello verificato, mai assunto):
+
+1. **prefill_mode scan su tutti gli artifact** (`C:/primebrick-bench/results/quality-v4b*`): 16/17 modelli 100% warm inclusi functiongemma (misurato 15/12 16:37, stessa epoca harness del rewrite) e le 4 celle valide qwen25. nanbeige: 72/72 cold, `shared_prefill_ms: 0` — la shared cache non è mai stata costruita in nessun gruppo.
+2. **Probe protobuf read-only** (`kv-probe/onnx-io-probe.mjs` — parser wire-format minimale, solo grafo 318KB, zero pesi): layout cache nanbeige q4f16 PERFETTAMENTE standard — input `past_key_values.0-31.key/value`, output `present.N.key/value` ×32 layer + logits. Ipotesi cache-layout non standard: SMENTITA.
+3. **config.json nanbeige**: `LlamaForCausalLM` — la stessa architettura di llama-32-3b che nella matrice è 72/72 warm GREEN. Il slicing path della libreria per questa classe è validato empiricamente dentro la matrice stessa.
+4. **Probe tokenizer split-invariant** (`kv-probe/nanbeige-split-probe.mjs`, importa la battery REALE — zero trascrizione): invariant stretto `tokenize(prefix)++tokenize(suffix)===tokenize(full)` ROTTO in tutti i 6 gruppi (arm×lang) per nanbeige; controllo qwen2.5 (stesse probe, stesso template) VALIDO ovunque. Divergenza SEMPRE al primo token del suffisso (es. idx 422 = esattamente fine prefisso), MAI dentro il prefisso.
+5. **Probe di correttezza warm** (`kv-probe/nanbeige-prefix-correctness-probe.mjs`): il requisito reale del warm-path — i token del prefisso tokenizzato solo devono essere prefisso verbatim della tokenizzazione completa, perché la generazione usa SEMPRE gli id del prompt completo e la libreria slicea — vale bit-per-bit per TUTTE le 4 probe × 6 gruppi (24/24 prefix_ok=true).
+
+**Meccanismo del difetto**: la invariant strict (nata nel probe TIC validato solo su qwen2.5, linea piano 2263-2279) testa anche la metà-suffisso — tokenizzazione standalone del suffisso == suffisso in contesto. Ma l'harness non usa MAI la tokenizzazione standalone del suffisso: `measureCell` feeda `encode(rendered)` completo + cache, e `prepare_inputs_for_generation` slicea. Con attenzione causale il KV dei token prefisso è indipendente dal contesto destro → la cache è corretta, la metà-suffisso della invariant non protegge nessun uso reale. Il tokenizer nanbeige (vocab 166144, non qwen-family pur con template qwen-style) segmenta il primo token del contenuto utente diversamente in contesto — unico modello della matrice con questa proprietà, per questo solo lui degrada.
+
+**Conseguenza scientifica**: le misure cold batch-8 sono artifact della strictness, non capacità del modello — in produzione (questo stack, questo meccanismo) nanbeige riusarebbe la cache correttamente. Comparabilità matrice: il fix è bitwise-inerte per gli altri 16 modelli (passano già la strict → passano anche la rilassata, comportamento identico); per nanbeige sostituisce dati invalidi con dati validi. Freeze rule preservata in spirito e lettera.
+
+**Fix mirato sanzionato**: invariant ridotta al solo requisito di correttezza (prefisso-alone = prefisso di full), verificato PER PROBE nel gruppo (i contenuti utente differiscono — effetti right-context del pre-tokenizer possibili a priori). RED spec: fixture invariant + gate prefill_mode esistente che già ferma batch-8 (final-chain2 RED dimostrato: `Error: nanbeige41-3b Q1 prefill_mode recorded`).
+
+## Esecuzione D1+D2 — sessione 2026-12-16 (in corso)
+
+**Anomalia esterna classificata (STOP→report→ripresa)**: il primo lancio RED della spec è morto in globalSetup — `column "api_key" does not exist` su `emailsender.providers`. Causa: lane privacy/FLE in volo — patch `20261216111518` (tabelle PII+crypto keys) e `20261216112200` (drop api_key) applicate al dev-DB oggi tra le 11:15 e le 11:22, DOPO il lancio di final-chain2 (11:09). Non è un incidente né un difetto della mia lane. Rimedio implementato nella sola lane bench: globalSetup/globalTeardown saltano ogni dev-DB precondition quando `BENCH_BATCH` è settato (contratto di invocazione marathon) — il bench è self-contained per costruzione (browser 9334, server 49334, no auth), la dipendenza era incidentale. Infra-harness, non measurement-semantics. Effetto collaterale positivo: il teardown bench non può più interferire con attori di lane parallele.
+
+**RED eseguito (12:53)**: spec batch-10 fallisce in sezione statica su `cache-prefix invariant export missing` in 18s, zero misure — esattamente il RED progettato. Setup-skip verificato funzionante in entrambe le direzioni (log setup+teardown).
+
+**Implementazione (post-RED, mai prima)**:
+1. `cachePrefixInvariantOk(ids_pre, ids_full)` in quality-battery.mjs — il solo requisito di correttezza warm: prefisso-alone = prefisso verbatim di full. Strict suffix-half rimossa (non protegge nessun uso reale).
+2. `harnessIntegrityFloorHolds({q1_passes, armc_parse_ok, armc_total})` in quality-battery.mjs — floor ricalibrato D2: zero-pass semantico con parse arm-C ≥75% = DATO; senza evidenza machine-enforced = fire conservativo.
+3. Worker `buildSharedCache`: invariant strict sostituita con verifica cachePrefixInvariantOk PER PROBE nel gruppo (contenuti utente diversi → effetti right-context possibili a priori).
+4. Spec: fixture statici entrambe le funzioni (inclusa la forma-nanbeige: suffisso divergente + prefisso intatto → ACCEPT) + runtime floor gate consuma harnessIntegrityFloorHolds sui record reali.
+
+**GREEN batch-10 (12:55, in-session, zero GPU)**: spec PASS in 27.7s — `QUALITY RESUME 72/72 skipping regeneration`, fixture statici verdi, floor ricalibrato accetta zero-pass semantico come DATO (`q1_min_viable=none` onesto). Non-vacuità: stessi artifact che in final-chain2 fallivano col vecchio gate; fixture negativi statici dimostrano che il floor scatta ancora su forme infra-suspect (17/24 parse e 0/24 parse → fire). Typecheck FE GREEN (svelte-check 0 errori, stringify clean).
+
+**Rimisura batch-8 avviata**: 72 artifact cold nanbeige spostati in `results/archived-d1-cold/` (mai cancellati — audit trail della strictness-era preservato, fuori dal resume path e dal glob dell'analisi). Rimisura warm completa — il prefill gate esistente è la spec RED vivente: fallisce se una cella non-errore non è warm.
