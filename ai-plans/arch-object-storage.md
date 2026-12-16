@@ -1587,3 +1587,9 @@ User correction: la domanda non era "documenta la passphrase" — era VALUTARE i
 5. rotate: stessa iterazione (row op → response una-tantum → stesso sheet)
 6. ELT: write_only → shield-exclamation-point sempre; form: input scrivibile mai precompilato + shield + hint ratificato; detail: shield
 7. piece 11 KMS consumer #2 della stessa macchina — pattern piattaforma recovery-codes
+
+### Journal — SPEC RED confermata (2026-12-16, wrapper passo 2)
+
+Spec `scripts/object-storage-credential-ux.test.mjs` scritta ed eseguita RED sullo stack reale: **G1 fallisce** come atteso — `create.single` in served meta non porta endpoint (`got none`), ossia l'issuance non ha ancora claimed il CRUD op. Verifica sharpness della spec: shape reale actions CRUD standard = `{op, permissions, enabled}` senza endpoint; la macchina `crud_action` (`primebrick-v3-sdk/src/http/entity-router.ts:621-637`) merge `endpoint:{method,path}` + chrome sulla entry standard quando una custom_op dichiara `crud_action === op` — la spec asserisce esattamente quella shape. Gate della spec: G1 create.single IS issuance, G2 route declaration (presentation sheet + form placements senza secret + after-create → remote sheet), G3 remote sheet serve bytes reali via module-assets, G4 rotate recovery vera (old secret rifiutato su PutObject firmato reale, new secret accettato), G5 regressione writeMode intatta.
+
+**Implementation order ratificato**: recon → core page_props canale → FE consumo generico → storage pipeline chunk + sheet + routes → GREEN → prova del 9.
