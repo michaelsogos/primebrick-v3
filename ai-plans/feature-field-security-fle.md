@@ -3030,3 +3030,38 @@ Utente non aveva chiara la differenza encrypted vs encrypted+hot — spiegata co
 **C3 — sequencing NON era una fork: il piano lo decideva già** — M5 precede M7 nella milestone table; la ri-trascrizione onesta di M5 = "RAM query index applicativo implementation" (testo tmpfs morto sostituito) e si esegue PRIMA dell'oblio. Le opzioni A/B/C presentate dall'agente erano invention — mai ripresentare fork per ciò che il piano già ordina.
 
 **CONSEGUENZA — piano di costruzione corretto**: M5 (RAM query index) è il prossimo task, con pre-slice di sanitation decorator (hot bool + unique composition hard-cut) — poi M7 oblio sopra fondamenta vere.
+
+---
+
+## M5 — RAM query index implementation — TIC evidence pass 2026-12-16
+
+Contratto vincolante: **Piece 6 RATIFIED 11 punti** (mai riaprire) + piece 12.3 uniqueness trick + corrections C1/C2 (hot bool, unique composition). TIC = receipts empirici pipeline query attuale, zero implementazione.
+
+### Doc receipts (doc:line — verificati questo turno)
+
+**La failure mode di oggi — evidence esatta:**
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `primebrick-dal-v3/src/entity/entity-service.ts:982-991` | read projection include colonne secured — "the query-builder routes them to the ext join alias automatically" — righe ciphertext-shaped, decrypt al seam | la proiezione ext join esiste e funziona per il DISPLAY |
+| `entity-service.ts:1151-1159` + `query/list-filters.ts:127-160` | filter pipeline: `translateFilterConditions` → FilterExpr con `field(entity, prop)` — lo STESSO routing ext-alias si applica al WHERE | **un filtro su email oggi genera `WHERE ext.email ILIKE '%x%'` sul CIPHERTEXT** — random-nonced, mai match: filtro restituisce sempre vuoto silenziosamente. Sort su secured = ORDER BY ciphertext = ordine casuale. FAILURE MODE user-visible confermata per derivazione codice (la spec RED la catturerà end-user) |
+| DB live `\d crm.customers` + `\d crm.customers_pii` | base table senza email/tax_code; ext = entity_uuid PK + email/tax_code text ciphertext | vertical split fisico reale — il plaintext non esiste in nessuna tabella |
+| `entity-service.ts:716-747,799-810` | derivedFilterable/derivedSearchable da meta flags; cold columns forced-off per costruzione (`column-constraints.ts:818-828` boot-error) | hot columns PASSANO la derivazione — sono dichiarate queryable ma nulla risponde: la contraddizione esatta che l'index deve colmare |
+| `entity-service.ts:995-1020` | decryptSecuredRows — edge piece-5, role-independent, post-cache | il display non passa MAI dall'indice (piece 6.2) — il decrypt seam resta l'unico |
+| `repository.ts:94,528-540` + `sdk/cache/cached-repository.ts` | entity events machinery: tx-staged drafts drain post-COMMIT + consumer invalidation pattern esistente | il canale coerenza cross-istanza per l'index (piece 6.9) è la stessa dottrina già implementata per la cache |
+
+**M5.0 additions evidence:**
+
+| doc:line | fatto |
+|---|---|
+| `entity-decorators.ts:1064-1072` | decorator attuale: `tier` enum + `unique` flag — reshape target C1/C2 |
+| `entity-decorators.ts:21,159-163` | `@Unique()` esiste con membership named composite — la composizione è la forma ratificata |
+| `entity-decorators.ts:1076-1081` | `@OwnershipEdge(entity)` già implementato — mai applicato |
+| piano:646/650 | piece 12.3 ratificato: advisory-lock + delta-scan + decrypt-compare, unique COMPOSABLE |
+| matrice v3 ledgerata | colonne satellite da secured+hot+personal_data — con migration plaintext esistente (dev data) da risolvere nella patch |
+
+### Decomposizione slice M5 (proposta per ratifica)
+
+- **M5.0 — sanitation + dichiarazioni**: reshape decorator (`hot: boolean` hard-cut tier enum; `unique` rimosso → composizione `@Unique`+`@FieldSecured` derivata); opzione `personal_data` aggiunta; applicazione matrice v3 al modello CRM (4 satellite: OwnershipEdge + secured+hot+personal_data sulle colonne ratificate); migration plaintext→ext per dati dev esistenti; `anonymized_at` si auto-deriva sui satellite gratis. Spec RED: served meta corretto, boot-error su contradiction, migration verificata.
+- **M5.1 — RAM query index core + query integration**: struttura index per-hot-column completa (piece 6.2/8), warm lazy+boot (6.7), write-through locale (6.9), cross-instance via entity events (6.9), index-first execution per query che toccano hot (filter/search/sort composizione con predicati SQL normali). Spec RED end-user: filtro email per frammento trova il customer; sort per email ordina correttamente; search cross-column funziona; regression su filtri normali intatta; after-write coherence (creo customer → subito cercabile).
+- **M5.2 — hard-uniqueness** (piece 12.3): advisory lock + delta-scan + decrypt-compare; write duplicato su email → conflict end-user. Spec RED: duplicato rifiutato, distinct passa.
