@@ -66,6 +66,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 | branch resolution probe | ✅ resolved empirically | il file NON esiste su develop (git cat-file missing); intera lineage polyglot (3b6c207, 4ca8bff, python P2 94d3642) vive solo su feature/nav-virtual-groups-red-specs; unico uncommitted change = questo file | commit qui è l'unica scelta coerente; nessun branch nuovo avrebbe base sensata |
 | 2026-12-15 | structural check | ✅ green | 871 righe, 16 sezioni ##, template header/receipts/ledger/status/task-table/footer conformi a _template.md; autocrlf=true normalizza LF in repo come gli altri piani | commit + push + HALT awaiting PROCEED |
 | 2026-12-15 | commit + push | ✅ done | commit `ba0cb6a` su feature/nav-virtual-groups-red-specs, pushed origin; working tree clean | HALT — awaiting explicit PROCEED; zero implementation started |
+| 2026-12-16 | user review decisione 1 (naming) | ✅ ratified | naming `-cs` mirror ratificato; `PrimeBrick.Dal.Pg` ratificato; utente crea i 4 repo SUBITO su istruzione diretta — non al PROCEED — perche il lavoro deve nascere nella cartella repo giusta, mai POC | istruzione creazione data in chat; squatting NuGet da rispiegare; poi decisione 2 (pin SDK) |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
