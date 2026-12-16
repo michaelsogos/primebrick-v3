@@ -368,3 +368,86 @@ export async function destroyEphemeralActor(username) {
     console.warn(`[test-auth] destroyEphemeralActor(${username}) partial cleanup: ${errors.join('; ')}`);
   }
 }
+
+// ── Step-up MFA harness — walks the REAL ceremony surface the FE uses ──────
+// enroll/begin → enroll/finish (TOTP enrollment, once per actor) →
+// step-up/initiate → step-up/verify → action_authorization_token. Never a
+// backdoor: the token comes out of the same endpoints a browser drives.
+
+import { createHmac } from 'node:crypto';
+
+function base32Decode(str) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = String(str).replace(/=+$/, '').toUpperCase().replace(/[^A-Z2-7]/g, '');
+  let bits = 0, value = 0;
+  const out = [];
+  for (const ch of clean) {
+    value = (value << 5) | alphabet.indexOf(ch);
+    bits += 5;
+    if (bits >= 8) { out.push((value >>> (bits - 8)) & 0xff); bits -= 8; }
+  }
+  return Buffer.from(out);
+}
+
+function totpNow(secret, step = 30, digits = 6) {
+  const key = base32Decode(secret);
+  const counter = Math.floor(Date.now() / 1000 / step);
+  const buf = Buffer.alloc(8);
+  buf.writeBigUInt64BE(BigInt(counter));
+  const hmac = createHmac('sha1', key).update(buf).digest();
+  const offset = hmac[hmac.length - 1] & 0xf;
+  const code = ((hmac[offset] & 0x7f) << 24) | (hmac[offset + 1] << 16) | (hmac[offset + 2] << 8) | hmac[offset + 3];
+  return String(code % 10 ** digits).padStart(digits, '0');
+}
+
+// enrollment is once-per-actor (the platform refuses a second TOTP factor) —
+// cache the enrolled secret per bearer token for the process lifetime.
+const enrolledSecrets = new Map();
+
+async function ensureTotpEnrolled(token) {
+  if (enrolledSecrets.has(token)) return enrolledSecrets.get(token);
+  const authHeaders = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+  const begin = await fetch(`${BE_BASE}/api/v1/auth/mfa/enroll/begin`, { method: 'POST', headers: authHeaders, body: '{}' });
+  const beginBody = await begin.json().catch(() => null);
+  if (!begin.ok) throw new Error(`[test-auth] enroll/begin failed ${begin.status}: ${JSON.stringify(beginBody)?.slice(0, 200)}`);
+  const secret = beginBody.secret;
+  if (!secret) throw new Error('[test-auth] enroll/begin response carries no secret — contract drift');
+  const finish = await fetch(`${BE_BASE}/api/v1/auth/mfa/enroll/finish`, {
+    method: 'POST', headers: authHeaders,
+    body: JSON.stringify({ enrollment_token: beginBody.enrollment_token, passcode: totpNow(secret), label: 'spec-harness' }),
+  });
+  if (!finish.ok) {
+    const body = await finish.text().catch(() => '');
+    throw new Error(`[test-auth] enroll/finish failed ${finish.status}: ${body.slice(0, 200)}`);
+  }
+  enrolledSecrets.set(token, secret);
+  return secret;
+}
+
+/**
+ * Mint a step-up action-authorization token through the real ceremony:
+ * TOTP enrollment (once per actor) → step-up/initiate → step-up/verify with
+ * a fresh RFC 6238 code. Returns the single-use token the op endpoints expect
+ * in the x-mfa-action-authorization header.
+ */
+export async function mintStepUpToken(token, { action, target_resource }) {
+  const secret = await ensureTotpEnrolled(token);
+  const authHeaders = { 'content-type': 'application/json', authorization: `Bearer ${token}` };
+  const initiate = await fetch(`${BE_BASE}/api/v1/auth/mfa/step-up/initiate`, {
+    method: 'POST', headers: authHeaders,
+    body: JSON.stringify({ action, target_resource }),
+  });
+  const initBody = await initiate.json().catch(() => null);
+  if (!initiate.ok) throw new Error(`[test-auth] step-up/initiate failed ${initiate.status}: ${JSON.stringify(initBody)?.slice(0, 200)}`);
+  const factor = (initBody.available_factors ?? [])[0];
+  const factorId = factor?.uuid ?? factor?.id ?? factor?.factor_id;
+  if (!factorId) throw new Error(`[test-auth] step-up/initiate returned no usable factor: ${JSON.stringify(initBody)?.slice(0, 200)}`);
+  const verify = await fetch(`${BE_BASE}/api/v1/auth/mfa/step-up/verify`, {
+    method: 'POST', headers: authHeaders,
+    body: JSON.stringify({ mfa_challenge_token: initBody.mfa_challenge_token, factor_id: factorId, code: totpNow(secret) }),
+  });
+  const verifyBody = await verify.json().catch(() => null);
+  if (!verify.ok) throw new Error(`[test-auth] step-up/verify failed ${verify.status}: ${JSON.stringify(verifyBody)?.slice(0, 200)}`);
+  if (!verifyBody.action_authorization_token) throw new Error('[test-auth] step-up/verify carried no action_authorization_token — contract drift');
+  return verifyBody.action_authorization_token;
+}

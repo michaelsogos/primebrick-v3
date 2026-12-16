@@ -197,7 +197,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ✅ done (wire/read surfaces) — read-path decrypt + wire guard GREEN 8/8 live; slice 2 census registration GREEN; slice 3 FE shield-lock GREEN 2/2 + visual proof; slice 4 audit tri-state + export per-viewer + clone proof + census GREEN 7/7 + visual proof | 2026-12-15 | RESIDUO esplicito: filter/search su colonne secured = piece-6 RAM query index, non implementato (grep conferma zero `ramIndex` in dal) — scope del prossimo slice, non di M4 wire |
 | 7 | M5 — RAM tablespace provisioning (tmpfs nel container PG docker) + boot rebuild da ciphertext + resilience derived-only + dedicated PG role | ⏳ not done | — | D2 probe PASS: `/dev/shm` works in docker PG; design must size/mount it deliberately (default 64M insufficient) |
 | 8 | M6 — field-security RBAC guard pre-response: permission namespace field-level nella closed grammar; masked/absent wire contract; `x_field_secured` in meta | ⏳ not done | — | D3 closed: `<entity_scope>.field.<column>.read.single`; direttiva utente: namespace, NON array separato |
-| 9 | M7 — anonymize op: step-up MFA + permission + audit, destroy DEK + DELETE hot rows immediato, `[[erased]]` ovunque incl. backup | ⏳ not done | — | NIST SP 800-57 cryptographic sanitization |
+| 9 | M7 — oblio: M7.0 backend op end-to-end + M7.1 FE shield-x/CTA/CRITICAL card | 🟠 spec RED in corso | — | scomposizione sotto; pre-flight ratifiche consolidate = fonte autorevole; testo originario riga (hot rows/sentinel) era pre-reshape — design attuale: RAM-index eviction + assenza al seam |
 | 10 | M8 — first consumer end-to-end: CRM customer-aggregate pii columns + migration plaintext esistente | ⏳ not done | — | prova del 9 definitiva qui; ATTENZIONE: `email`/`tax_code` canonici non esistono nel modello attuale — D5 decide il census reale |
 | 11 | M9 — FE contract: masked cells, locked editors, hint "insufficient field access" — un decorator condiviso, mai per-pagina | ⏳ not done | — | FE non decifra MAI — tutto precotto dal BE |
 | 12 | M10 — docs (dev-guide FLE+meccanica, user-guide GDPR explainer, honest limits) + **RETURN-TO website wave** + ledger CRM plan step 8/9/10 assorbiti | ⏳ not done | — | vedi RETURN-TO REMINDER in testa |
@@ -3435,3 +3435,33 @@ Il paragrafo "RIALLINEAMENTO" è invention riciclata, già rebuked verbatim in q
 2. Dettagli implementativi puri (tx-joining del destroy, eviction wiring, harness step-up in spec) — sono lavoro dell'agente, mai domande utente.
 
 **Tutto il resto è ratificato. Chi presenta una fork su quanto sopra viola la regola 4/6.**
+
+## M7 — scomposizione slice ratificata-per-esecuzione (2026-12-16 sera, "procedi" sul pre-flight consolidato)
+
+- **M7.0 — backend oblio end-to-end**: decrypt-seam absorption (chiave distrutta → proprietà assente ovunque: row reads, lists, version history) + op `anonymize` in CRM (chain resolution dai decorator, tx atomica destroy+evict+stamp+audit, step-up wiring, propagation) + purge-in-tx key destruction. Prova: HTTP/DB come lo vede l'operatore via API.
+- **M7.1 — FE chrome**: shield-x nei renderer (tabella/form/sub-array), regola a tre stati, CTA anonymize nel form actions con visible_on, card CRITICAL in version history (design visivo progettato insieme a implementation time — piece 7.12). Prova: browser.
+
+### M7.0 receipts meccanici (doc:line — evidence pass 2026-12-16 sera)
+
+| doc:line | fatto | conseguenza implementativa |
+|---|---|---|
+| `sdk/src/crypto/field-crypto-service.ts` `loadOrCreateDek` | chiave distrutta → `throw new FieldKeyDestroyedError(subject)` — OGNI read che tocca una riga shredded oggi propaga l'eccezione → 500 | absorption al seam è il cuore del slice: catch typed + delete prop, mai reso 500 |
+| `dal/src/crypto/field-read-path.ts:39` `openRowsSecuredInPlace` | per-row loop: `custody.resolveDek` per subject uuid poi `openFieldValue` per prop — il seam UNICO ratificato piece 5 | absorption vive qui: destroy-error per-row → `delete row[key]` per ogni prop secured; la riga sopravvive come shell |
+| `dal/src/crypto/field-read-path.ts` deserialize comment | "Still-ciphertext values (shredded keys…) never parse" — il design ANTICIPA già valori irrisolvibili post-seam | la direzione absorption è coerente col design originario — non un'invenzione |
+| `dal/src/query/ram-index.ts:204` `dropRow(uuid)` + `:450` `ramIndexDropRow` | primitive eviction per-riga ESISTE già, con docstring "hard delete / future oblio paths" | M7 lo usa nel tx-path oblio; verificare wiring callers purge esistente |
+| `us-v3/job-handler/src/controllers/http/actions-route.ts` | shape op: `POST /api/v1/actions/<kebab-action>` + `entity_op:{entity, op, cta:{icon, color, row_key, translation_key, visible_on}}` + permissions + openapi — machinery completa | la rotta CRM è `POST /api/v1/actions/anonymize-customer` — zero machinery nuova |
+| `sdk/src/auth/mfa-step-up.ts` | step-up: header `x-mfa-action-authorization` + consume single-use via NATS `auth.mfa.consume` | enforcement 403 step-up-required è la prova end-user critica dello spec |
+| `dal/src/entity/entity-service.ts:1094` `decryptSecuredRows` | il seam UNICO — fail-closed se ciphertext senza custody port | absorption nel seam copre list+detail+stream+audit-read in un punto solo |
+| audit delta purge path `dal/src/repository/repository.ts` | HARD_DELETE scrive delta old→null per ogni colonna — i VALORI restano nel delta (ciphertext per secured) | dopo key-destroy i valori delta diventano irrisolvibili per fisica — la storia racconta i fatti mai i valori |
+
+## M7.0 — spec RED catturato (2026-12-16 sera, wrapper step 2 completo)
+
+Spec `scripts/fle-m7-oblivion-live.test.mjs` — 15 sezioni end-user. RED verificato in sessione: **pass 2 / fail 13** — il fixture è verde (harness sano dopo correzione di due bug di harness: tabella `crm.contact_types` non `customer_contact_types`; delete-reason come query-param `label_key` M5.2-proven, contacts senza vocabolario reason). I 13 fail sono assenza di implementazione nella direzione corretta: enforcement test fallisce con 404 (rotta inesistente — quando esisterà, no-step-up deve rifiutare 401/403).
+
+### Scoperta di piattaforma — bug preesistente nella ceremony step-up (scope implementazione M7.0)
+
+`be-v3 mfa.service.ts` `createActionAuthorization` usa **`this.svc.create(...)`** — l'entity di default del service (il factor MFA) — invece di `this.svcFor(MfaActionAuthorizationEntity).create(...)`: il payload `{jti,…}` va sulla tabella sbagliata → `add: unknown column/property jti` dal dal. Evidenza empirica via ceremony reale: enroll/begin 200 + secret, enroll/finish ok, step-up/initiate ok, **step-up/verify 400 sempre**. Conseguenza: la ceremony step-up non ha MAI funzionato end-to-end — nessun consumer la esercitava prima di M7 (la piattaforma la costruì ma restò non esercitata). Il fix è una riga, ma è la chiave che sblocca tutto il contratto step-up — va nel primo batch implementativo M7.0, con la spec come rete.
+
+### Harness aggiunto
+
+`test-auth-actor.mjs` `mintStepUpToken(token, {action, target_resource})` — percorre la ceremony REALE (enroll TOTP once-per-actor + initiate + verify, RFC 6238 implementato pure-node, zero dipendenze) — mai backdoor: stesso canale del browser. `enable_mfa=true` verificato in dev.
