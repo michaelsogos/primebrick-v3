@@ -3103,3 +3103,44 @@ Contratto vincolante: **Piece 6 RATIFIED 11 punti** (mai riaprire) + piece 12.3 
 | conversion diff (base→ext per colonna esistente) | mai esercitato — piece 12 machinery greenfield su questo caso | worst case patch hand-signed; meccanico non design |
 
 **Open question piccola per utente (una sola)**: i dati dev esistenti nelle colonne satellite plaintext (contatti/indirizzi creati a mano in dev) — migration app-side one-off (dump pre-patch → re-insert post-patch via API che sigilla) oppure loss accettata (spec ricreano tutto, dev data disposable)? Influenza solo la procedura, non il design.
+
+## M5.0 — spec RED scritta ed eseguita (2026-12-16 — wrapper step 2 ✅)
+
+**Spec**: `primebrick-workspace/scripts/fle-m50-satellite-declarations-live.test.mjs` — 14 sezioni end-user (meta facts, wire round-trip, attacker-view fisico, RBAC piece-8.4, audit, regressione).
+
+### Contratti di design fissati dalla spec stessa
+
+- meta facts post-reshape: `secured:true` + `hot:true|false` + `personal_data:true` flat additivi — `secured_tier` **sparito** (hard-cut verificato per assenza)
+- ownership edge come column fact: `ownership_edge: "customer"` su `customer_uuid` dei satellite
+- ext tables: `customer_contacts_pii`, `local_addresses_pii` — ciphertext `enc:v1:<rowuuid>:` come customers
+- lat/lng float8: round-trip esatto numerico (serialization fidelity è assert di spec, non verifica a posteriori)
+
+### Evidenza RED catturata — 11 fail / 3 pass
+
+| sezione | esito RED | evidenza |
+|---|---|---|
+| meta contact value+label secured facts | ✖ | nessun fact secured oggi — colonne plaintext nude |
+| meta address 8 colonne | ✖ | idem |
+| meta customer personal_data | ✖ | fact inesistente |
+| ownership_edge facts | ✖ | mai applicato |
+| attacker-view base contacts/addresses | ✖ | value/label/street/city… **tutte colonne base plaintext oggi** |
+| ext ciphertext | ✖ | ext tables inesistenti |
+| **RBAC ungranted** | ✖ **KILLER** | **attore senza grant vede il telefono in chiaro `+39 333 …` sul wire OGGI** — il dato personale è plaintext in base, nessuna protezione esiste da strippare |
+| audit | ✖ | righe audit portano plaintext telefono/indirizzo oggi |
+| wire round-trips ×3 | ✔ pass | plaintext columns funzionano — baseline regressione corretta |
+
+**L'evidenza RBAC è la dimostrazione empirica del perché M5.0 esiste**: il telefono dei contatti è oggi leggibile da chiunque abbia accesso CRM, in chiaro, audit incluso.
+
+### Census migrazione dati dev (vincolo scoperto — NON evapora)
+
+- `crm.customer_contacts`: **268 righe** plaintext
+- `crm.local_addresses`: **142 righe** plaintext
+- `crm.customers`: 418 righe (già secured — non toccate)
+
+**Procedura obbligata** (la perdita è distruzione non autorizzata — mai un'opzione): expand-migrate-contract in due patch:
+1. **patch A expand**: crea ext tables — nessuna dichiarazione cambia ancora, gli scritti restano plaintext in base
+2. **migration script app-side**: legge plaintext base → sigilla col crypto machinery → scrive ciphertext ext (mai plaintext su file — flusso memory-to-memory)
+3. **declaration flip + patch B contract**: entity secured → drop colonne base
+4. boot nuovo codice — tutto secured, zero perdita
+
+Vincolo meccanico scoperto: `customer_contacts.value` è `nullable:false` — il flip dichiarazione e il drop base devono essere atomici, o gli insert fallirebbero nel mezzo.
