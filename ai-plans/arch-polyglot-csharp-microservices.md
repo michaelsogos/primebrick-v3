@@ -67,6 +67,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 | structural check | ✅ green | 871 righe, 16 sezioni ##, template header/receipts/ledger/status/task-table/footer conformi a _template.md; autocrlf=true normalizza LF in repo come gli altri piani | commit + push + HALT awaiting PROCEED |
 | 2026-12-15 | commit + push | ✅ done | commit `ba0cb6a` su feature/nav-virtual-groups-red-specs, pushed origin; working tree clean | HALT — awaiting explicit PROCEED; zero implementation started |
 | 2026-12-16 | user review decisione 1 (naming) | ✅ ratified | naming `-cs` mirror ratificato; `PrimeBrick.Dal.Pg` ratificato; utente crea i 4 repo SUBITO su istruzione diretta — non al PROCEED — perche il lavoro deve nascere nella cartella repo giusta, mai POC | istruzione creazione data in chat; squatting NuGet da rispiegare; poi decisione 2 (pin SDK) |
+| 2026-12-16 | repo creation verification | ✅ all 4 present | core-cs/dal-cs/sdk-cs/v3-polyglot-converter: clonati in D:\git\primebrick, solo LICENSE, branch main, folder name = repo name; emendamento utente: converter creato come `primebrick-v3-polyglot-converter` (col v3) — piano riallineato, nome piu coerente col pattern ecosystem | repos pronti per CS-W00 scaffold post-PROCEED |
+| 2026-12-16 | user decision NuGet squatting | ✅ ratified B | occupare subito i 3 IDs con placeholder 0.0.1 — utente accetta il costo del pacchetto visibile in cambio della garanzia permanente del nome | nuovo task CS-W00b: publish placeholder NuGet — richiede account/API key utente; decisione 2 next |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
@@ -76,42 +78,43 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | TIC: ottenere ratifiche utente su runtime, crypto, test, parser, repo, dependency doctrine | ✅ done | 2026-12-15 | .NET 10 LTS, BouncyCastle, xunit.v3, ts-morph, repos utente, admission per-slice |
 | 3 | TIC: riscrivere questo piano in forma conformance-first/pipeline/dev-container | ✅ done | 2026-12-15 | questa revisione |
 | 4 | TOC CS-W00: activation gate — repos creati dall'utente, scaffold baseline, enforcement chain, converter skeleton, immagine SDK pinned | ⏳ not done | — | primo passo post-PROCEED; zero implementation prima dei repo corretti |
-| 5 | TOC CS-W01 ext-json: converter vertical slice + core codec + testee cs + harness dispatch + matrix cs | ⏳ not done | — | 45 casi |
-| 6 | TOC CS-W02 fabric-crypto | ⏳ not done | — | 16 casi |
-| 7 | TOC CS-W03 type-mapping | ⏳ not done | — | 37 casi; dependency admission Npgsql |
-| 8 | TOC CS-W04 sql-generation | ⏳ not done | — | 8 casi; recording seam |
-| 9 | TOC CS-W05 http-crud | ⏳ not done | — | 11 casi |
-| 10 | TOC CS-W06 migration-outcomes | ⏳ not done | — | 11 casi; BouncyCastle ed25519 |
-| 11 | TOC CS-W07 write-path | ⏳ not done | — | 10 casi |
-| 12 | TOC CS-W08 read-path | ⏳ not done | — | 17 casi |
-| 13 | TOC CS-W09 events | ⏳ not done | — | 6 casi; dependency admission NATS.Net |
-| 14 | TOC CS-W10 schema-domain | ⏳ not done | — | 13 casi |
-| 15 | TOC CS-W11 service-lifecycle | ⏳ not done | — | 7 casi |
-| 16 | TOC CS-W12 entity-meta | ⏳ not done | — | 1 caso |
-| 17 | TOC CS-W13 config-resolution | ⏳ not done | — | 9 casi |
-| 18 | TOC CS-W14 auth-gateway-identity | ⏳ not done | — | 9 casi |
-| 19 | TOC CS-W15 http-server-boot | ⏳ not done | — | 11 casi |
-| 20 | TOC CS-W16 rpc-route-dispatch | ⏳ not done | — | 13 casi |
-| 21 | TOC CS-W17 route-auth-rbac | ⏳ not done | — | 9 casi |
-| 22 | TOC CS-W18 route-apikey-auth | ⏳ not done | — | 10 casi |
-| 23 | TOC CS-W19 route-mfa-stepup | ⏳ not done | — | 8 casi |
-| 24 | TOC CS-W20 route-sse-stream | ⏳ not done | — | 7 casi |
-| 25 | TOC CS-W21 route-traffic-enforcement | ⏳ not done | — | 17 casi |
-| 26 | TOC CS-W22 entity-crud-core | ⏳ not done | — | 14 casi |
-| 27 | TOC CS-W23 entity-extended-ops | ⏳ not done | — | 21 casi |
-| 28 | TOC CS-W24 entity-export-engine | ⏳ not done | — | 5 casi; dependency admission OpenXML |
-| 29 | TOC CS-W25 service-routes-composition | ⏳ not done | — | 6 casi |
-| 30 | TOC CS-W26 microservice-boot-env | ⏳ not done | — | 9 casi |
-| 31 | TOC CS-W27 message-key-provider | ⏳ not done | — | 6 casi |
-| 32 | TOC CS-W28 secret-vault-reader | ⏳ not done | — | 6 casi |
-| 33 | TOC CS-W29 boot-orchestration | ⏳ not done | — | 5 casi |
-| 34 | TOC CS-W30 logger-format | ⏳ not done | — | 15 casi; matrix cs completa 362/362 |
-| 35 | TOC CS-W31: cs-boilerplate template + dev/prod Dockerfile + migration signing CLI minima + dev-stack wiring | ⏳ not done | — | system brick template in `primebrick-us-v3/cs-boilerplate` |
-| 36 | TOC CS-P1: pilota skeleton citizenship `cs_brick_test` sul dev-stack reale | ⏳ not done | — | porta proposta 3011; nessun workaround nel brick |
-| 37 | TOC CS-P2: pilota entity CRUD/migrations/meta/PG reale | ⏳ not done | — | prova FE/BE indistinguibile |
-| 38 | TOC CS-P3: pilota actions/RBAC/errori/config hot reload | ⏳ not done | — | behavior contract reale |
-| 39 | TOC CS-P4: pilota events/audit/audit-trail/shutdown | ⏳ not done | — | chiude cittadinanza completa |
-| 40 | TOC CS-HARDENING: NuGet publish story, schema-diff CLI, compliance scanner C#, docs polyglot, cache/telemetry gaps | ⏳ not done | — | solo dopo evidenza pilota |
+| 5 | TOC CS-W00b: pubblicazione placeholder NuGet 0.0.1 per occupare PrimeBrick.Core/Dal.Pg/Sdk (decisione utente B) | ⏳ not done | — | richiede account NuGet.org + API key utente; indipendente da scaffold, puo precedere |
+| 6 | TOC CS-W01 ext-json: converter vertical slice + core codec + testee cs + harness dispatch + matrix cs | ⏳ not done | — | 45 casi |
+| 7 | TOC CS-W02 fabric-crypto | ⏳ not done | — | 16 casi |
+| 8 | TOC CS-W03 type-mapping | ⏳ not done | — | 37 casi; dependency admission Npgsql |
+| 9 | TOC CS-W04 sql-generation | ⏳ not done | — | 8 casi; recording seam |
+| 10 | TOC CS-W05 http-crud | ⏳ not done | — | 11 casi |
+| 11 | TOC CS-W06 migration-outcomes | ⏳ not done | — | 11 casi; BouncyCastle ed25519 |
+| 12 | TOC CS-W07 write-path | ⏳ not done | — | 10 casi |
+| 13 | TOC CS-W08 read-path | ⏳ not done | — | 17 casi |
+| 14 | TOC CS-W09 events | ⏳ not done | — | 6 casi; dependency admission NATS.Net |
+| 15 | TOC CS-W10 schema-domain | ⏳ not done | — | 13 casi |
+| 16 | TOC CS-W11 service-lifecycle | ⏳ not done | — | 7 casi |
+| 17 | TOC CS-W12 entity-meta | ⏳ not done | — | 1 caso |
+| 18 | TOC CS-W13 config-resolution | ⏳ not done | — | 9 casi |
+| 19 | TOC CS-W14 auth-gateway-identity | ⏳ not done | — | 9 casi |
+| 20 | TOC CS-W15 http-server-boot | ⏳ not done | — | 11 casi |
+| 21 | TOC CS-W16 rpc-route-dispatch | ⏳ not done | — | 13 casi |
+| 22 | TOC CS-W17 route-auth-rbac | ⏳ not done | — | 9 casi |
+| 23 | TOC CS-W18 route-apikey-auth | ⏳ not done | — | 10 casi |
+| 24 | TOC CS-W19 route-mfa-stepup | ⏳ not done | — | 8 casi |
+| 25 | TOC CS-W20 route-sse-stream | ⏳ not done | — | 7 casi |
+| 26 | TOC CS-W21 route-traffic-enforcement | ⏳ not done | — | 17 casi |
+| 27 | TOC CS-W22 entity-crud-core | ⏳ not done | — | 14 casi |
+| 28 | TOC CS-W23 entity-extended-ops | ⏳ not done | — | 21 casi |
+| 29 | TOC CS-W24 entity-export-engine | ⏳ not done | — | 5 casi; dependency admission OpenXML |
+| 30 | TOC CS-W25 service-routes-composition | ⏳ not done | — | 6 casi |
+| 31 | TOC CS-W26 microservice-boot-env | ⏳ not done | — | 9 casi |
+| 32 | TOC CS-W27 message-key-provider | ⏳ not done | — | 6 casi |
+| 33 | TOC CS-W28 secret-vault-reader | ⏳ not done | — | 6 casi |
+| 34 | TOC CS-W29 boot-orchestration | ⏳ not done | — | 5 casi |
+| 35 | TOC CS-W30 logger-format | ⏳ not done | — | 15 casi; matrix cs completa 362/362 |
+| 36 | TOC CS-W31: cs-boilerplate template + dev/prod Dockerfile + migration signing CLI minima + dev-stack wiring | ⏳ not done | — | system brick template in `primebrick-us-v3/cs-boilerplate` |
+| 37 | TOC CS-P1: pilota skeleton citizenship `cs_brick_test` sul dev-stack reale | ⏳ not done | — | porta proposta 3011; nessun workaround nel brick |
+| 38 | TOC CS-P2: pilota entity CRUD/migrations/meta/PG reale | ⏳ not done | — | prova FE/BE indistinguibile |
+| 39 | TOC CS-P3: pilota actions/RBAC/errori/config hot reload | ⏳ not done | — | behavior contract reale |
+| 40 | TOC CS-P4: pilota events/audit/audit-trail/shutdown | ⏳ not done | — | chiude cittadinanza completa |
+| 41 | TOC CS-HARDENING: NuGet publish story, schema-diff CLI, compliance scanner C#, docs polyglot, cache/telemetry gaps | ⏳ not done | — | solo dopo evidenza pilota |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -301,7 +304,7 @@ Il runtime/build canonico è container. Host Windows resta editor/mount/orchestr
 
 | repo proposto | package/output | perché esiste | creato da |
 |---|---|---|---|
-| `primebrick-polyglot-converter` | tooling interno TS/Node, nessun package runtime | pipeline TS→C# condivisa del programma polyglot | utente |
+| `primebrick-v3-polyglot-converter` | tooling interno TS/Node, nessun package runtime | pipeline TS→C# condivisa del programma polyglot | utente |
 | `primebrick-v3-core-cs` | `PrimeBrick.Core` | contratti puri, ext-json, decimal, errori, crypto primitives pure | utente |
 | `primebrick-v3-dal-cs` | `PrimeBrick.Dal.Pg` | metadata, SQL generation, write/read path, migrations | utente |
 | `primebrick-v3-sdk-cs` | `PrimeBrick.Sdk` | boot, HTTP chiuso, auth, NATS, config, lifecycle | utente |
@@ -341,7 +344,7 @@ Mai dipendenze inverse. `PrimeBrick.Core` non conosce ASP.NET/Npgsql/NATS. `Prim
 
 ### 6.1 Perché esiste e cosa non è
 
-La pipeline non è un transpiler generalista e non promette “pieno porting automatico”. È il meccanismo ratificato per spostare la sincronizzazione della classe A dalla disciplina a posteriori alla rigenerazione a monte. Non gira nel brick, non finisce nel runtime, non è richiesta al brick author. Vive in `primebrick-polyglot-converter` come tooling interno dei maintainer Primebrick.
+La pipeline non è un transpiler generalista e non promette “pieno porting automatico”. È il meccanismo ratificato per spostare la sincronizzazione della classe A dalla disciplina a posteriori alla rigenerazione a monte. Non gira nel brick, non finisce nel runtime, non è richiesta al brick author. Vive in `primebrick-v3-polyglot-converter` come tooling interno dei maintainer Primebrick.
 
 ### 6.2 Input/output
 
@@ -418,7 +421,7 @@ Il diff del generato è committevole e reviewabile. La chiusura di una slice che
 
 ### 6.7 Conversion verify gate
 
-`primebrick-polyglot-converter` espone due comandi distinti:
+`primebrick-v3-polyglot-converter` espone due comandi distinti:
 
 ```
 node src/cli.ts generate --lang cs
