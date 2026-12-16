@@ -3154,3 +3154,40 @@ NON e' stata estratta — keep-list stretta rispettata; come tutto il resto rest
 Nessun dato scientifico perso: gli artifact di misura vivono in C:\primebrick-bench/results (27MB)
 e nel report finale — mai dipendenti dalla cache.
 
+---
+
+## Part AE — L1: chrome conversazionale AI Elements (governed, apertura 2026-12-16 ~24:00)
+
+**Mandate utente del turno**: PROCEED + vincolo operativo binding — *"a ogni turno in cui posso
+vedere qualcosa, anche solo un bordo, ti fermi e mi dai tempo di vedere"*. Conseguenza di slicing:
+incrementi piccoli con traguardo visibile a fine turno, mai big-bang.
+
+**DOC RECEIPTS** (letti prima di agire, doc:line):
+
+| receipt | cosa dice | come si applica |
+|---|---|---|
+| feature-ai-chat-plan.md §5R.3 (righe ~509-540) | architettura vendoring: upstream SikandarJODD/ai-elements MIT copy-in → @primebrick/ui src/lib/components/ai-chat/ → consumo placement-agnostic | la pagina agentica consuma lo stesso chrome — placement cambia, fondamenta no |
+| feature-ai-chat-plan.md §5R.1 | scope boundaries: SmartRegexInput/smart-ai INTOCCABILE, niente server, niente patch DB, wire contract SSE invariato | L1 tocca solo ui lib + fe del modulo ai |
+| ai-definitiva-cerebellum.md E11/E11.1 | componenti hand-written muoiono, dialetto stream = UIMessagePart | chrome vendored, normalizzazione wire→parts nel composable |
+| primebrick-v3-ui/AGENTS.md | Svelte 5 runes only, no app-coupled imports, host-context via props, snake_case, fixed dep versions | adaptation dei componenti vendored: niente mode-watcher (theming host-owned, dual-theme shiki via CSS vars), cn da utils interna |
+| .windsurfrules package-version protocol | versioni verificate via pnpm view, mai web search | streamdown-svelte 3.0.6, @shikijs/themes 4.6.1 verificate empiricamente |
+
+**Inventario upstream empirico** (clone depth-1 in temp, repo attivo):
+elementi scoped presenti tutti. Scala: conversation 422 righe/6 file, message 698/17,
+response 37/2 (wrapper Streamdown+shiki), prompt-input 1498/22 (il mostro — attachments,
+branching, context, controls), shimmer 62/3, loader 92/3. Deps upstream: bits-ui ^2.16
+(ui lib ha 2.19.5 — compatibile), shiki (ui lib ha già 4.5.0), streamdown-svelte,
+@shikijs/themes, mode-watcher (NON adottato — sostituito da dual-theme CSS, host-independent).
+
+**Slicing L1 per il vincolo visibile**:
+- L1.a (questo turno): vendor core visibile — conversation, message, response, prompt-input,
+  shimmer/loader — export @primebrick/ui + mount nella chat pane della pagina con empty state
+  reale e composer vivo. TRAGUARDO VISIBILE: la pagina mostra il chrome vero.
+- L1.b: composer collegato al wire client esistente (se il server puo' rispondere in dev —
+  verificare comportamento orchestrator degraded) + normalization wire→parts (RED unit).
+- L1.c: elementi wire-driven (reasoning, tool, sources, confirmation) — vendored quando il
+  wire emette cio' che renderizzano; invisibili finche' il brain non parla.
+
+**RED contract di L1.a**: test di import/export del set vendored in ui lib (fallisce prima
+del vendoring) + typecheck build lib + prova del 9 browser: il chrome renderizza nella pagina.
+
