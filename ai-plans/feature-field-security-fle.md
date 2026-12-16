@@ -3460,7 +3460,16 @@ Spec `scripts/fle-m7-oblivion-live.test.mjs` — 15 sezioni end-user. RED verifi
 
 ### Scoperta di piattaforma — bug preesistente nella ceremony step-up (scope implementazione M7.0)
 
-`be-v3 mfa.service.ts` `createActionAuthorization` usa **`this.svc.create(...)`** — l'entity di default del service (il factor MFA) — invece di `this.svcFor(MfaActionAuthorizationEntity).create(...)`: il payload `{jti,…}` va sulla tabella sbagliata → `add: unknown column/property jti` dal dal. Evidenza empirica via ceremony reale: enroll/begin 200 + secret, enroll/finish ok, step-up/initiate ok, **step-up/verify 400 sempre**. Conseguenza: la ceremony step-up non ha MAI funzionato end-to-end — nessun consumer la esercitava prima di M7 (la piattaforma la costruì ma restò non esercitata). Il fix è una riga, ma è la chiave che sblocca tutto il contratto step-up — va nel primo batch implementativo M7.0, con la spec come rete.
+`be-v3 mfa.service.ts` `createActionAuthorization` usa **`this.svc.create(...)`** — l'entity di default del service (il factor MFA) — invece di `this.svcFor(MfaActionAuthorizationEntity).create(...)`: il payload `{jti,…}` va sulla tabella sbagliata → `add: unknown column/property jti` dal dal. Evidenza empirica via ceremony reale: enroll/begin 200 + secret, enroll/finish ok, step-up/initiate ok, **step-up/verify 400 sempre**. Conseguenza prima versione — FALSA, CORRETTA sotto (2026-12-16 sera, dopo rebuke utente + evidence pass regola-3-compliant).
+
+### CORREZIONE evidence-based (rebuke utente: "io non ricordo questo errore — gli E2E non possono testare OTP perché proibito forgiare chiavi seedate — GUARDA BENE")
+
+La narrativa "mai funzionato" era invention per derivazione senza probe completo. La verità empirica:
+1. **La ceremony FUNZIONAVA**:  contiene una riga  del 2026-07-20 — un verify riuscì fisicamente mesi fa.
+2. **La regressione nasce nel refactor  (2026-10-16)** "consolidate service layer onto DomainService — drop per-domain *Dal/*Repo wrappers": la finestra è empiricamente bounded (funzionava a luglio, rotto oggi, il wiring  sul wrong-entity nasce nel refactor che eliminava i repo dedicati).
+3. **Perché nessuno l'ha visto — due reti entrambe cieche esattamente nel punto giusto**: (a) il unit test  fa  — MOCKED: il test passa mentre la insert reale è rotta (mock-blindness); (b) E2E Suite C copre enrollment + login challenge ma NON il consume step-up — coerente con la dottrina ratificata  (mai forgiare fattori/credenziali per bypassare, nemmeno nelle suite MFA) — la copertura OTP limitata è DELIBERATA, non negligenza.
+4. **Violazioni commesse dall'agente nella diagnosi originaria** (ledgered come monito): failure-mode derivata senza probe del constructor (regola 3); narrativa scritta prima di leggere la dottrina documentata (docs-first); anomalia convertita in scope implementativo senza decisione utente (anomaly → STOP → report).
+5. **Implicazione implementativa corretta**: il fix binding  resta la cura probabile ma va verificato al implementation time; la rete di regressione REALE è la spec M7.0 stessa che esercita il path end-to-end senza mock — enforcement-over-verification applicato.
 
 ### Harness aggiunto
 
