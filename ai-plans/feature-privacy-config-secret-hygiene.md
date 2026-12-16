@@ -45,6 +45,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 12:08 UTC | KMS capability probe | ✅ parziale — **superficiale, corretta dopo challenge utente** | kms service: 6 action routes mesh-root only; root_anchor 1 row; ceremony Shamir K-of-N con distribution EMAIL (mai S3, mai PG shares) | vedere correzione sotto |
 | 2026-12-16 13:00 UTC | **REBUKED — binding decision scoperta che la mia analisi violava** | 🔴→✅ correzione strutturale | `arch-object-storage.md` linea ~461: **decisione binding 2026-12-13 — i secret a PG MUOIONO, object storage diventa l'UNICO vault** ("non ha senso tenere un piede in 2 scarpe"); genesi correzione: object storage NATO dal problema KMS; BYOK first-class; classificazione two-tier per-candidato APPROVATA ma MAI eseguita. La mia "Option A FLE-in-place in config_entries" contraddiceva una decisione ratificata — TIC superficiale, documentato come defect signal | riscrittura piano attorno al vault binding |
 | 2026-12-16 13:05 UTC | probe physical shape vault | ✅ | object bytes oggi NESSUNA encryption at-rest in bytepath/s3surface (B7 pendente) — ma per secret la composizione è diversa: payload FLE-envelope cifrato PRIMA del byte path, object store tiene solo ciphertext indipendentemente da B7. result_sheet display-once channel esiste già (`entity-router.ts:186-211`) — la primitiva UX esatta per reveal-once. DictPage password/secured widget esiste in fe-v3 (utente: "abbiamo già fatto qualcosa, estendibile") | composizione KMS-FLE+S3 validata come territorio |
+| 2026-12-16 17:00 UTC | **TIC bootstrap+surface — evidence complete + raccomandazioni agente** | ✅ | boot sequence verificata (create-microservice.ts): 2.5 migrations → 2.6 fabric key provider (direct-DAL, mai NATS — NATS non ancora up) → 3 ConfigLoader (cache in-memory, nats_url require → exit(1) downstream = effettivamente mandatory) → 6 NATS fatal. Mesh sync oggi POST-boot (emailsender index.ts:92) — spostabile pre-loader perché syncMeshFromInfra usa solo Redis+PG. **Raccomandazione merge-vs-separate: SEPARATO** — 5 ragioni ledgerate in Parte 2.7. External surface vault: ZERO hit nei piani — mai contemplata, lane seed task 6 dice "no public asset enforced"; s3_credentials consumer unico = client esterni file-storage. **SCOPERTA STRUTTURALE: `arch-vault-kms.md` esiste — lane dedicata vault seedata 2026-12-14, MAI iniziata, task table 7 voci che copre esattamente questo perimetro** (incluso fork config migration shape piena-vs-vault_ref). Collision rules: file owned dalla lane vault — read-coordination sola | utente decide assorbimento lane; spec RED dopo |
 | 2026-12-16 16:00 UTC | **NAMING binding utente — VaultStorage/FileStorage figli di S3** | ✅ ratifica | utente: "visto che sarà S3 vorrei fosse composto VaultStorage e FileStorage, in modo che siano ben delineati e differenziati ma anche che sono storage, figli di S3". Conseguenze: (1) il vault prodotto si chiama **VaultStorage** — superficie del servizio storage, mai byte-path; (2) la superficie file esistente diventa **FileStorage** — stessa famiglia, delineazione esplicita; (3) ombrello = il servizio storage/S3 stesso; (4) `SecretVault` sdk fabric perde il nome che mente — assorbito in M10 convergence; (5) accessor sdk per i servizi nasce col nome della famiglia vault | consumer census + migration mechanics TIC |
 | 2026-12-16 15:00 UTC | **DECISIONI UTENTE binding — M10 stolen + boundary ratificato** | ✅ ratifica | (1) **timing: il programma privacy RUBA M10** — config-secrets-converge si esegue ORA in questa lane (utente: "non possiamo anticipare e rubargli M10 e fare tutto noi?"); (2) **boundary entity-secrets RATIFICATO**: provider emailsender = business entity — FieldSecurity+permessi, NON vault/config; custody indiretta via DEK+root key, ciphertext in PG ext; vault surface = config-class mai dominio tenant; (3) `_pii` naming verificato canon ratificato (crm-customer-model-local-address.md:294-300) + live PG — ciò che fu debellato è il fact `secured_tier` | TIC M10-config-slice aperta |
 | 2026-12-16 14:00 UTC | **DEEP-READ pieces FLE 1/10/11 dopo secondo rebuke utente — LA RISPOSTA ERA GIÀ RATIFICATA** | ✅ architettura estratta | F11.2 RATIFICATA 2026-12-15 (feature-field-security-fle.md:~1783): config secrets (candidato C) **convergono in KMS custody** — "il vault-tier object-storage diventa superficie prodotto/browse sopra materiale KMS-custodied — le due lane si compongono, mai si contraddicono: object-storage = surface+persistenza versionata, KMS = custody engine. Migration path incluso in v1". Root key: MAI dove viaggia cifrato — mesh volatile (RAM+Redis) + anchor passphrase-wrapped in PG + Shamir shares umani. **T1 era falso problema**: il mesh root non dipende da seaweedfs (solo Redis+PG) → seaweedfs_secret_key PUÒ essere KMS-custodied senza circolarità. T3 evaporata: vault entries non sono file upload (utente). **B1.5 = la fetta config-secrets del milestone M10 FLE** (`config secrets converge` verbatim in M10, linea ~1975) — lavoro già scopato nella lane FLE, non invenzione nuova | riscrittura analisi finale |
@@ -168,6 +169,37 @@ SECRET OPERATIVI (oidc, llm, brevo, seaweedfs…)          ROOT KEY (il turtle)
 | T2 | consumer census per-service: chi legge cosa a boot vs runtime (bytepath rilegge seaweedfs per-op — verificato) | da censire |
 | T3 | boot consumption path: config-loader convergenza — fetch+unwrap vs cache shape | da progettare su evidenza |
 | T4 | migration mechanics: expand-migrate-contract shape per config_entries | da progettare |
+
+### 2.7 VaultSecretLoader — evidence boot + raccomandazione agente (2026-12-16)
+
+**Boot sequence verificata** (`sdk/src/microservice/create-microservice.ts`):
+
+```
+2.5 migrations          — prima di QUALUNQUE table read
+2.6 fabric key provider — direct-DAL vault read, MAI NATS (non ancora up),
+                          boot tollerante + self-heal reattivo
+3.   ConfigLoader       — load-all → cache in-memory → get() zero-DB hot-path;
+                          failure "tolerated" MA nats_url require → exit(1)
+                          downstream = mandatory di fatto
+4-5. auth config        — legge da configLoader
+6.   NATS connect       — failure = process.exit(1), FATAL
+```
+
+Mesh sync oggi: POST-boot in emailsender/crm (`after the factory boot wired`) — ma `syncMeshFromInfra` usa solo Redis+PG → **spostabile prima del loader senza violare ordering**.
+
+**Raccomandazione agente (richiesta dall'utente): VaultSecretLoader SEPARATO dal ConfigLoader, stesso slot di boot.** Cinque ragioni evidence-based:
+
+1. **Visibilità = enforcement**: `vaultSecrets.get("oidc_client_secret")` è greppabile e insegna — il dev SA che maneggia materiale sensibile; la risoluzione trasparente nel config cache nasconderebbe il boundary (esattamente la classe di bug del leak B1: un dump/log del config cache leakerebbe tutto — cache separata = config dump sicuro per costruzione)
+2. **Fail semantics diverse**: ConfigLoader tollera tabella vuota; il vault loader deve essere fail-closed su chiavi required — la regola utente "pena il servizio non parte" vale per i secret, non per tutto il config
+3. **Separazione fisica già ratificata**: i secret NON stanno in config_entries (decisione utente binding) — due store fisicamente distinti non possono essere un loader solo; una facade sopra due store aggiungerebbe solo confusione
+4. **Lifecycle rotation diverso**: i secret ruotano via VaultStorage con hint events; il config ha cadence diversa — invalidation channels separati
+5. **Cosa condividono** (uniformità operativa dove serve): stesso slot di boot (dopo mesh sync, prima degli init service-specific), stesso pattern load-once/cache-in-memory/get-hot-path-zero-DB
+
+**External S3 surface per vault — verifica approfondita completata**: ZERO evidenza in tutti i piani. Mai contemplata. `arch-vault-kms.md` task 6: "no public asset enforced". `arch-object-storage.md` S4.4: s3_credentials consumatore UNICO = client S3 esterni file-storage — il vault non è mai nel perimetro esterno. Risposta: **v1 internal-only, e non era previsto altrimenti in nessun design**.
+
+### 2.8 Scoperta strutturale — la lane vault esiste (dormiente)
+
+`ai-plans/arch-vault-kms.md` — seedata 2026-12-14, MAI iniziata (status ⚪). Task table 7 voci copre esattamente questo perimetro: (1) TIC census candidati, (2) perimetro vault, (3) root anchor, (4) BYOK, (5) **fork config migration shape piena-vs-vault_ref**, (6) vault entity/UX, (7) slice plan. Collision rules del seed: file owned dalla lane, read-coordination sola. **Questa lane B1.5 sta di fatto eseguendo i task 1/2/5 del seed** — decisione utente pendente: assorbimento formale o coordinazione.
 
 ## Parte 3 — Spec/TOC: dopo TIC-1 evidence completa (T1-T4)
 
