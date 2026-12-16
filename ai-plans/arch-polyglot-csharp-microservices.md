@@ -41,7 +41,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-v3-fabric-spec/registry/divergence/timestamp-and-timezone.md:30-53 | DateTime/DateTimeOffset kind confusion; formato UTC millisecondi `Z` esplicito | instants C# sono UTC-aware end-to-end con formatting invariant |
 | primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md:586-639 | direzione ratificata: port nativo contract-first; WP0 shared multi-language | il piano C# è il secondo consumer della stessa spec, non una torre separata |
 | primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md:2739-2780 | enforcement chain Python: standards → types → unittest, regole grep condivise, brick nasce enforced | il piano C# definisce la chain analoga prima del primo codice prodotto |
-| primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md:3287-3348 | dev-container doctrine: servizi containerizzati, layout `/ws`, harness target docker, env forwarding curata | il piano C# adotta la stessa dottrina con immagini .NET pinned |
+| primebrick-workspace/ai-plans/arch-polyglot-python-microservices.md:3287-3348 | dev-container doctrine: servizi containerizzati, layout `/ws`, env forwarding curata | il piano C# adotta la dottrina per i **microservizi**; la harness resta tooling host (correzione utente 2026-12-16) |
 | primebrick-workspace/scripts/dev-stack.mjs:55-97 | entries docker per servizi python: image/network/mount/env/workdir/cmd/publish | il brick C# userà entries additive della stessa forma |
 | primebrick-v3-sdk-py/pyproject.toml:16-38 | deps ammesse per superficie: nats-py, cryptography, openpyxl, mypy dev-only, tutte exact-pinned | il piano C# copia il modello per-slice; niente approval blanket |
 
@@ -71,6 +71,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | user decision NuGet squatting | ✅ ratified B | occupare subito i 3 IDs con placeholder 0.0.1 — utente accetta il costo del pacchetto visibile in cambio della garanzia permanente del nome | nuovo task CS-W00b: publish placeholder NuGet — richiede account/API key utente; decisione 2 next |
 | 2026-12-16 | user review decisione 2 (SDK pin) | ✅ ratified | 10.0.404-noble / runtime 10.0.15 confermato come pin iniziale — upgrade 405 come commit deliberato quando matura | decisione 3 next: @types/node admission |
 | 2026-12-16 | user review decisione 3 (@types/node) | ✅ ratified | ammesso 24.19.4 dev-only converter — zero runtime artifact; registro admission aggiornato | decisione 4 next: docker default vs host harness cs |
+| 2026-12-16 | user correction decisione 4 | ✅ corrected | “lo sviluppo docker è per i microservizi” — docker-default per la harness era over-engineering inventato invece di chiedere; harness cs gira su host come TS/Python | piano corretto §7.3/D-CS1/D-CS12/§8.1/acceptance/R-CS10 |
+| 2026-12-16 | `dotnet --list-sdks` | ✅ verified | 9.0.321 + **10.0.404** installati; `dotnet --version` risolve 10.0.404 — exact match col pin ratificato | gap host chiuso empiricamente; decisione 5 next: composite testee |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
@@ -210,7 +212,7 @@ Superseded:
 - `global.json` con `"sdk": {"version":"10.0.404","rollForward":"disable"}` e `"test":{"runner":"Microsoft.Testing.Platform"}`;
 - upgrade patch/minor è una modifica deliberate documentata, mai effetto collaterale di floating tags.
 
-Il gap host (solo SDK 9.0.321) non è un blocco: il mondo canonico è containerizzato. Installare .NET 10 sull'host è opzionale e mai richiesto al brick author.
+L'host porta **SDK 10.0.404 exact-pin installato e verificato** (2026-12-16): conformance e build delle librerie girano su host come nei mondi TS/Python. Le immagini container pinned riguardano il runtime dei microservizi (brick dev/prod), mai il tooling.
 
 ### D-CS2 — Repos creati dall'utente, mai scaffold fuori posto
 
@@ -277,7 +279,7 @@ Lezione Python finalmente ratificata: boilerplate e brick pilota di sistema stan
 
 ### D-CS12 — Dev-container doctrine
 
-Il runtime/build canonico è container. Host Windows resta editor/mount/orchestrazione. `dotnet watch --no-hot-reload` è il meccanismo dev perché la parità col mondo Python richiede restart deterministico, non hot patch parziale; `DOTNET_USE_POLLING_FILE_WATCHER=1` perché Microsoft documenta che serve per Docker mounted volumes/network shares.
+I **microservizi** (brick) girano containerizzati su `primebrick-infra-net` — questa dottrina riguarda loro, non la conformance harness né le build di libreria, che restano su host. Host Windows è editor/mount/orchestrazione per i brick e runtime pieno per il tooling. `dotnet watch --no-hot-reload` è il meccanismo dev dei brick containerizzati perché la parità col mondo Python richiede restart deterministico, non hot patch parziale; `DOTNET_USE_POLLING_FILE_WATCHER=1` perché Microsoft documenta che serve per Docker mounted volumes/network shares.
 
 ### D-CS13 — Rappresentazioni contrattuali C#
 
@@ -497,24 +499,15 @@ dotnet harness/out/cs-artifacts/bin/PrimeBrick.FabricSpec.Testees/release_net10.
 
 Il path pivot esatto viene verificato una volta in CS-W01 e poi fissato in una helper function; mai concatenato in più punti.
 
-### 7.3 Docker target canonico
+### 7.3 Host target — la conformance è tooling, non un microservizio
 
-`PRIMEBRICK_CS_TARGET=docker` è il default operativo del programma perché la macchina host non ha SDK 10 e la riproducibilità è il prodotto. `PRIMEBRICK_CS_TARGET=host` resta opt-in solo se il `global.json` pinned risolve exact SDK.
+La harness C# gira **su host**, esattamente come il reference TS e il default Python: è dev tooling, non un servizio. La dottrina container del programma riguarda i microservizi (brick dev/prod), mai la macchina di misura. Correzione utente 2026-12-16: il design iniziale docker-default era over-engineering inventato per coprire un gap SDK che si risolveva semplicemente installando l'SDK — infatti l'host porta ora **10.0.404 exact-pin installato e verificato**.
 
-Docker command shape:
+La riproducibilità su host è garantita dal pin, non dal container:
 
-```
-docker run --rm -i --network host \
-  -v <root>/primebrick-v3-fabric-spec:/ws/primebrick-v3-fabric-spec:ro \
-  -v <root>/primebrick-v3-core-cs:/ws/primebrick-v3-core-cs:ro \
-  -v <root>/primebrick-v3-dal-cs:/ws/primebrick-v3-dal-cs:ro \
-  -v <root>/primebrick-v3-sdk-cs:/ws/primebrick-v3-sdk-cs:ro \
-  -v <root>/primebrick-v3-fabric-spec/harness/out:/ws/primebrick-v3-fabric-spec/harness/out:rw \
-  -e DATABASE_URL=... \
-  mcr.microsoft.com/dotnet/sdk:10.0.404-noble ...
-```
-
-Build e run avvengono dentro la stessa immagine pinned. `--network host` replica la dottrina Python per i batch testee; env forwarding resta curated `_URL/_HOST/_PORT`. Se Docker Desktop host networking non è disponibile, la slice si ferma e la limitazione è reportata — niente rewrite nascosta dei testee.
+- `global.json` con `"sdk": {"version":"10.0.404","rollForward":"disable"}` in ogni repo cs — SDK mancante o diverso è **fail-closed con errore chiaro**, mai drift silenzioso;
+- `dotnet build` del composite gira su host con artifacts cache incrementale — iterazione veloce, zero overhead container per run;
+- le variabili d'ambiente (`DATABASE_URL` ecc.) arrivano al subprocess testee con la stessa env plumbing già esistente per TS/Python — niente reinvenzione.
 
 ### 7.4 Matrix registration
 
@@ -537,7 +530,7 @@ Il commento in build-compliance che parla di “six harness runs” è già stal
 
 ### 8.1 Immagini e versioni
 
-- harness/library build image iniziale: `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`;
+- brick dev build image (CS-W31, microservizi): `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`; la conformance harness NON usa immagini — gira su host pinned SDK;
 - production runtime baseline successiva: `mcr.microsoft.com/dotnet/aspnet:10.0.15-noble`;
 - `primebrick-cs-boilerplate:dev` in CS-W31 eredita la SDK pinned per dev e produce baseline runtime pinned per prod;
 - niente floating `10.0` in files di progetto o Dockerfile finali. Gli update sono commit deliberati.
@@ -730,9 +723,9 @@ Sequenza:
 4. bodies T1/T2; T3 solo per body fragments residui, registrati nel ledger;
 5. `PrimeBrick.Core` compila; internal xunit solo per edge invariant implementation-specific, mai duplicato dei golden;
 6. testee `harness/testees/cs/ext-json.cs` thin;
-7. dispatch `.cs` + composite build + docker target in `harness/run.ts`;
+7. dispatch `.cs` + composite build host in `harness/run.ts`;
 8. `CS_TESTEES["ext-json"]` in build-compliance;
-9. harness run docker: atteso inizialmente RED quanto basta per guidare il loop, ma chiusura solo a 45/45;
+9. harness run host: atteso inizialmente RED quanto basta per guidare il loop, ma chiusura solo a 45/45;
 10. matrix rigenerata: cella cs ext-json `+`;
 11. verify regeneration byte-identical + chain green + merges verified.
 
@@ -834,7 +827,7 @@ Ordine orientativo, ogni elemento con propria mini-slice:
 | R-CS7 | Kestrel/ASP.NET behavior introduce shape diverse | medio/medio | single middleware chiuso; conformità misurata da http surfaces; niente framework conventions esposte |
 | R-CS8 | NATS.Net semantic gaps | medio/medio | admission probe su capabilities contract-critical prima di events; adapter isolato in shell B |
 | R-CS9 | build harness lenta per 30 surfaces | medio/basso | composite project + incremental build + artifacts cache; ottimizzare solo dopo misura reale |
-| R-CS10 | Docker Desktop `--network host` non disponibile | basso/medio | constraint esplicito come Python; se fallisce la slice si ferma e si risolve ambiente, mai rewrite nascosta |
+| R-CS10 | SDK host assente/diverso su una macchina dev o CI | medio/basso | `global.json` rollForward disable = fail-closed con errore esplicito al primo comando; niente drift silenzioso, installare il pin esatto è la risposta |
 | R-CS11 | conditional source/package refs nel template creano doppia verità | medio/medio | default external = NuGet exact; source mode solo dev interno esplicito; enforcement controlla la forma |
 | R-CS12 | supply-chain transitive npm/NuGet | medio/alto | exact pins + lockfiles + audit + 7-day rule; nota minimatch documentata e patched closure |
 | R-CS13 | NuGet IDs occupati prima della pubblicazione | basso/medio | probe già fatto, ma re-probe prima di publish; naming torna all'utente se collisione |
@@ -849,7 +842,7 @@ Ordine orientativo, ogni elemento con propria mini-slice:
 1. **Matrix completa**: tutte le 30 surfaces hanno cella cs `+` generata dalla macchina, 362/362 casi pass, failure list cs vuota.
 2. **Pipeline vera**: `converter verify --lang cs` byte-identical; coverage senza `unresolved`; nessun file `Generated/` hand-edited; fragment ledger shrinking misurabile.
 3. **Repos indipendenti**: core/dal/sdk compilano e testano ciascuno nel proprio repo con enforcement chain verde.
-4. **Docker canonico**: conformance e brick dev girano in container pinned; host SDK non richiesto.
+4. **Host pinned + brick containerizzati**: conformance e build librerie girano su host con SDK 10.0.404 exact-pin; i brick microservizi girano in container pinned sul dev-stack.
 5. **Pilota reale**: `cs_brick_test` è indistinguibile da un brick TS per FE/BE/NATS/PG/audit/RBAC/migrations/shutdown secondo P1-P4.
 6. **External author story**: un brick scaffoldato usa solo .NET+NuGet+Docker; zero Node/Bun/TypeScript; migrazioni firmabili/applicabili con CLI .NET.
 7. **Docs/compliance**: dev-guide polyglot e scanner C# producono evidence equivalenti al TS.
