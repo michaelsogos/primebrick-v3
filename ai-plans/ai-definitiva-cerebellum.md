@@ -2811,3 +2811,44 @@ Decisione utente richiesta: (A) puntatore alla prova prod phi, (B) archivio phi 
 - Utente ratifica opzione A: entrambi archiviati come phi. Righe rimosse da matrix.mjs, invarianti spec aggiornati a matrice **17 righe** (batch 8/9/10 single-model). FE pushato.
 - final-chain lanciata (`results/final-chain.log`): batch-8 e batch-10 resume-verify per GREEN formale spec — nanbeige e functiongemma già 72/72 validi, atteso veloce.
 - Prossima sessione: leggere final-chain.log → se entrambi GREEN la matrice è interamente chiusa → **analisi cross-family finale** su 17 modelli (esclusioni phi/granite-h/qwen25 dichiarate) → cleanup `marathon-*.sh` + verifica disk profilo bench.
+
+
+# ============================================================
+# RIPARTENZA SESSIONE VERGINE — LEGGI SOLO QUESTO (2026-12-16, definitivo)
+# ============================================================
+
+## DOTTRINA OPERATIVA (mai violare, pena invalidità scientifica)
+
+1. **Wrapper governed**: doc receipts → spec RED end-user → implementazione → spec GREEN in sessione → prova del 9 sullo stack reale → ledger+commit+push. Stop-gate su 2/4/6.
+2. **Freeze rule**: la baseline di misura è transformers 4.3.1 + onnxruntime-web 1.31.0-dev.20260914 + bare CDN bundle (quello dei batch 1-7 GREEN). Qualunque cambio a runtime/prompt/dialetti/schema/generazione invalida la comparabilità. Harness infra (porta, watchdog, browser-reset, display) non è measurement-semantics.
+3. **Resume semantics**: artifact validi mai rigenerati; error artifacts MAI contano come misurati — vengono ritentati gratis. Mai cancellare artifact validi.
+4. **Mai overlap**: un solo bench run alla volta (browser dedicato `C:/primebrick-bench/browser-profile`, CDP 9334, porta bench stabile 49334). Mai doppia chain. Prima di lanciare: verifica zero processi node con `ai-bench-quality` nella cmdline.
+5. **Error artifacts sono diagnosi, non evidenza scientifica** — la classificazione finale avviene solo su fallimenti deterministici riprodotti con browser pulito.
+6. Verifica empirica sempre, mai memoria: artifact in `C:/primebrick-bench/results/`, chain log lì stesso.
+
+## STATO REALE AL 2026-12-16 (verificato, non ricordato)
+
+- Matrice: **17 righe** (phi-4-mini, granite-4h-micro, qwen25-15b archiviati per decisione utente — incompatibilità upstream deterministiche documentate in questo piano).
+- Batch 1-7: GREEN storici. Batch 9 (llama-32-3b): **SPEC GREEN** 72/72. Batch 8: nanbeige 72/72 validi MA prefill cold (vedi D1). Batch 10: functiongemma 72/72 validi MA zero-pass arm-C Q1 (vedi D2).
+- Spec invariants allineati a 17 righe; gate `progress_rows` reso dinamico (commit FE `fix progress-rows invariant for single-model batches`).
+- final-chain2 (2026-12-16 11:09) fallita solo sui due finding D1/D2 sotto — nessun problema infra. Nessun processo residuo.
+- Typecheck FE GREEN. Tutto pushato su `feature/nav-virtual-groups-red-specs` (FE + workspace).
+
+## DECISIONI VINCOLANTI PRESE (utente: "decidi non per pigrizia") — NON RIAPRIRE
+
+**D1 — nanbeige prefill cold: diagnosi PRIMA di qualunque rimisura.** Razionale: mai rimisurare 72 celle (ore) prima di sapere se lo strumento era rotto. I cold/warm tok/s non sono comparabili — se il warm-path era rotto, le misure batch-8 sono invalide. Procedura diagnostica economica in ordine:
+   1. leggi `prefill_mode` degli artifact FRESCHE della retry-chain (qwen25 e functiongemma arm-C misurati col nuovo harness): se qwen/fresh-cells portano `warm` → il warm-path funziona nel nuovo harness e nanbeige-cold è modello-specifico (architettura Nanbeige non standard?); se portano `cold` → regressione del mio rewrite loader/harness, diff `git log -p src/e2e/bench/quality-worker.mjs` contro la versione pre-modifiche.
+   2. causa candidata modello-specifica: verifica se nanbeige ha cache-layout non standard nel suo ONNX (probe read-only del protobuf).
+   3. SOLO DOPO la diagnosi: fix mirato + rimisura batch-8 nanbeige se necessario. Se invece nanbeige non supporta KV-cache reuse per architettura → è evidenza scientifica legittima e il gate warm va annotato come non-applicabile per questa riga (decisione scientifica da ledgerare).
+**D2 — functiongemma zero-pass arm-C: il floor va ricalibrato, NON il modello escluso.** Razionale: escludere un risultato scomodo è disonestà scientifica — la matrice esiste per trovare il floor dimensionale. Evidenza positiva che l'harness funziona: `parse_ok: true` sulle celle arm-C (constraint mechanics validata), altri modelli passano. La ricalibrazione: il gate harness-floor zero-pass deve scattare solo su segnali infra (errori di misura, parse-fail sistemico indipendente dal contenuto), mai su zero-pass semantico con parse_ok alto — il zero-pass semantico di un 270M È il dato scientifico. Implementazione: leggere il gate in ai-bench-quality.spec.ts ("harness integrity floor"), raffinarlo per distinguere failure-mode infra vs contenuto, mantenere protezione anti-regressione harness. Non retroattivo su batch 1-7 (tutti passano il floor comunque) → comparabilità intatta.
+
+## PROCEDURA DI RIPARTENZA (in ordine, ~30 min prima delle ore di misura)
+
+1. Leggi questa sezione + la sezione "Esito finale rimisure" e "Chiusura investigazione phi" sopra — tutto il contesto necessario è qui, non serve altro.
+2. Receipts nel piano delle doc canoniche: `primebrick-fe-v3/docs/ai/workflow.md`, `docs/ai/commit-verification.md`, `docs/ai/dev-server.md`.
+3. Verifica stato reale: `git log --oneline -3` in primebrick-fe-v3 e workspace (devono essere pushati, branch `feature/nav-virtual-groups-red-specs`); zero processi bench; artifact count per modello (`C:/primebrick-bench/results/quality-v4b*-*.json`).
+4. Esegui diagnosi D1 step 1 (lettura artifact, 5 minuti, zero GPU) — decide il branch del lavoro.
+5. Implementa ricalibrazione D2 del floor gate nella spec.
+6. Lancia misure secondo esito D1 — sempre via script chain sequenziale in `C:/primebrick-bench/` con log in `results/`, mai overlap.
+7. A matrice interamente GREEN: **analisi cross-family finale su 17 modelli** — il deliverable scientifico dell'intero piano. Le esclusioni phi/granite-h/qwen25 vanno dichiarate come incompatibilità upstream deterministiche (mai come dati di qualità). Poi cleanup `C:/primebrick-bench/marathon-*.sh` e verifica disk profilo bench (~187GB).
+8. Ledger ogni passo in questo piano + commit + push a ogni turno.
