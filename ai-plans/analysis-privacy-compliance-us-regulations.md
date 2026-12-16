@@ -18,6 +18,14 @@ Every turn, in this order, NO EXCEPTIONS:
 8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
 
+
+## ⚠️ DOTTRINA BINDING — PIANO AGGIORNATO + COMMIT/PUSH OGNI TURNO (decisione utente 2026-12-16, vincolante)
+
+1. **Ogni turno governed — TIC o TOC — aggiorna QUESTO piano prima di chiudere**: task table, verification ledger, decisioni prese. Nessuna eccezione.
+2. **Ogni turno governed — TIC o TOC — termina con commit + push** dei file prodotti, piano incluso, SEMPRE. Il commit del piano in TIC non è "execution": è la persistenza del ledger of record. Lo halt TIC vieta SOLO modifiche implementative ai repo di prodotto, mai il commit del piano.
+3. Stop-gate meccanico alla chiusura: spec RED mancante → stop; spec non eseguita GREEN → stop; prova end-user mancante → stop; ledger non aggiornato → stop; commit mancante → stop.
+4. Domande aperte → l'utente decide, mai indovinare. Anomalia → STOP → report (max 2 retry).
+
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
@@ -52,10 +60,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 23:18 UTC | lettura export SDK | ✅ verificato | `logger.info('Row data:', ... rowData)` logga righe export potenzialmente PII (`primebrick-v3-sdk/src/export/index.ts:756-790`) | gap logging PII registrato |
 | 2026-12-15 23:20 UTC | lettura emailsender | ✅ verificato | provider `api_key` plaintext (`primebrick-us-v3/emailsender/src/domain/entities/provider_entity.ts:23-24`); sender log contiene payload/recipients/message, non auditable né retention (`sender_log_entity.ts:4-38`) | gap secret/log retention registrato |
 | 2026-12-16 00:40 UTC | presentazione in chat + chiusura wrapper TIC | ✅ completata | analisi presentata all'utente con tabelle complete; piano commit-tato e pushato; nessuna remediation eseguita (attesa `PROCEED`) | utente decide scope remediation |
+| 2026-12-16 01:05 UTC | decisioni utente post-presentazione | ✅ registrate | COPPA fuori scope; FCRA rivalutato (sezione I3); piani figli dedicati per HIPAA/GLBA/FERPA/CCPA/CPRA/GDPR; dottrina commit-ogni-turno binding scritta in tutti i piani | creazione piani figli |
+| 2026-12-16 01:05 UTC | analisi scope brick-terze-parti FCRA | ✅ completata | FCRA resta verticale possibile per brick di terze parti ma fuori scope piattaforma: nessun piano dedicato, trigger di rivalutazione documentato in Parte I | nessuno fino a trigger |
 
 > Continuation standalone — analisi TIC nuova, nessun piano padre.
 
-## Status: 🟠 WIP — TIC completata, in attesa di review/`PROCEED` per qualsiasi remediation — Plan date: 2026-12-15 23:28 UTC / 00:28 CET
+## Status: 🟠 WIP — PADRE di 6 piani figli (HIPAA/GLBA/FERPA/CCPA/CPRA/GDPR); decisioni utente registrate; in attesa di scelta priorità — Plan date: aggiornato 2026-12-16 01:05 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -66,6 +76,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | 5 | Produrre matrice di conformità a tre lenti (direct, service-provider, customer-enablement) | ✅ done | 2026-12-15 | Parte C/D |
 | 6 | Registrare divergenze documentali/marketing e gap prioritari con remediation proposta | ✅ done | 2026-12-15 | Parte E/F |
 | 7 | Implementare remediation o modificare docs/codice | ⏳ not done | — | vietato in TIC; richiede scelta scope + `PROCEED` esplicito |
+| 8 | Registrare decisioni utente e rivalutazione FCRA nel padre | ✅ done | 2026-12-16 | Parte I |
+| 9 | Piano figlio HIPAA brick-readiness | ✅ done | 2026-12-16 | `analysis-hipaa-readiness.md` |
+| 10 | Piano figlio GLBA brick-readiness | ✅ done | 2026-12-16 | `analysis-glba-readiness.md` |
+| 11 | Piano figlio FERPA brick-readiness | ✅ done | 2026-12-16 | `analysis-ferpa-readiness.md` |
+| 12 | Piano figlio CCPA | ✅ done | 2026-12-16 | `analysis-ccpa-readiness.md` |
+| 13 | Piano figlio CPRA (deltas sopra baseline CCPA) | ✅ done | 2026-12-16 | `analysis-cpra-readiness.md` |
+| 14 | Piano figlio GDPR | ✅ done | 2026-12-16 | `analysis-gdpr-readiness.md` |
 
 ---
 
@@ -378,6 +395,50 @@ La presente analisi è accettabile solo se:
 **Lo stato più onesto è: fondamenta tecniche promettenti, compliance regolamentare non dimostrata e per alcuni claim pubblici attualmente sovradichiarata.**
 
 La priorità non è aggiungere nuovi badge o nuovi framework allo scanner. È prima allineare verità pubblica → inventario dati → lifecycle/erasure → retention/audit integrity → contratti/processi. Solo dopo ha senso lavorare ai pack HIPAA/GLBA/FERPA/CCPA-CPRA.
+
+---
+
+---
+
+## Parte I — Decisioni utente 2026-12-16 e architettura piani figli
+
+### I1. Decisioni binding dell'utente
+
+| Framework | Decisione utente | Conseguenza operativa |
+|---|---|---|
+| HIPAA | brick futuri potranno contenere ePHI → serve readiness | piano figlio `analysis-hipaa-readiness.md` |
+| GLBA | brick futuri potranno servire financial institutions → serve readiness | piano figlio `analysis-glba-readiness.md` |
+| FERPA | brick futuri potranno servire scuole → serve readiness | piano figlio `analysis-ferpa-readiness.md` |
+| CCPA | "questo lo voglio" — compliance piattaforma | piano figlio `analysis-ccpa-readiness.md` |
+| CPRA | "questo lo voglio" | piano figlio `analysis-cpra-readiness.md` — strutturato come **deltas sopra il baseline CCPA** (CPRA è l'emendamento dello stesso corpus: duplicare il baseline in due piani sarebbe incoerente; decisione architetturale segnalata, correggibile) |
+| GDPR | aggiunto dall'utente: "non è detto che siamo full compliant" | piano figlio `analysis-gdpr-readiness.md` — **il framework più direttamente applicabile oggi** (società EU, clienti EU) |
+| COPPA | **fuori scope** — decisione esplicita | nessun piano; resta raccomandata esclusione contrattuale uso child-directed |
+| FCRA | rivalutare se possibile in brick **non nostro** | vedi I3 — nessun piano dedicato |
+
+### I2. Regola di correlazione padre↔figli
+
+- Il PADRE resta la fonte per: evidence census condiviso (data inventory, controlli, gap trasversali P0/P1), live DB ledger, analisi scanner/marketing.
+- I FIGLI ereditano le evidenze condivise citando il padre e aggiungono solo: baseline normativo del framework, gap matrix framework-specifica, remediation roadmap, RED spec end-state.
+- La remediation trasversale (privacy core: DSR/erasure/retention/tenant/audit-integrity/backup) è tracciata nel padre come dipendenza condivisa — i figli la consumano, non la duplicano.
+- **Dottrina binding in tutti i piani**: ogni turno (TIC o TOC) aggiorna il piano e termina con commit+push. Sempre.
+
+### I3. Rivalutazione FCRA — brick di terze parti (risposta alla domanda utente)
+
+**Domanda**: FCRA potrebbe applicarsi a un futuro brick NON costruito da noi (terza parte sulla piattaforma)?
+
+**Analisi**: sì, è possibile. FCRA colpisce le "consumer reporting agencies" — chi assembla/valuta informazioni su consumatori per credit, employment, insurance, tenant screening. Un brick di terze parti (es. tenant-screening, lending-decision, background-check) potrebbe rendere il **suo operatore** una CRA. Gli obblighi (permissible purpose, accuracy, dispute reinvestigation 30gg, adverse action notice, limiti obsolescenza 7 anni, consumer file disclosure) cadrebbero sull'**operatore del brick**, non su Primebrick come infrastruttura: un infrastructure provider puro non diventa CRA per il solo hosting.
+
+**Cosa servirebbe dalla piattaforma** se quel mercato si aprisse: le stesse primitive privacy-core già in roadmap (audit completo, disclosure logging, retention/disposal enforcement, DSR machinery) — più workflow verticali app-level che sono responsabilità del brick (dispute, adverse action, permissible-purpose gating).
+
+**Verdetto**: 🔴 nessun piano dedicato FCRA. Registrato come verticale possibile ma fuori scope piattaforma. **Trigger di rivalutazione**: richiesta concreta di un cliente/partner, o decisione di entrare nel mercato consumer-data. Nota opzionale ToS: uso consumer-reporting richiede compliance dell'operatore del brick.
+
+### I4. Priorità suggerita (non decisione — utente decide)
+
+1. **GDPR prima di tutto**: direttamente applicabile ORA (società italiana/EU), claim pubblici già falsi, enforcement attivo.
+2. **CCPA+CPRA** come secondo blocco: condividono la stessa machinery DSR del GDPR — costruita una volta serve entrambi.
+3. **HIPAA/GLBA/FERPA** come brick-enablement: la maggior parte del lavoro è lo stesso privacy-core + capacità piattaforma specifiche.
+
+Osservazione strutturale: **~70% della remediation è condivisa** (DSR, erasure, retention, tenant isolation, audit integrity, backup, artifact contrattuali). Conviene estrarre il privacy-core come iniziativa trasversale invece di implementarlo sei volte.
 
 ---
 
