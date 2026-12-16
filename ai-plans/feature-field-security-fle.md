@@ -3216,6 +3216,25 @@ Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM
 
 ### Osservazione ledgered (NON una fork — da portare a piece 8 review): il query-oracle — un attore senza grant read può filtrare per frammento email e osservare quante righe matchano (valori mascherati ma esistenza rivelata). La query power hot è funzione business operatori; l'eventuale permesso di query è materia piece 8, mai improvisata qui.
 
+## M5.1 — IMPLEMENTAZIONE COMPLETATA — GREEN 14/14 in sessione (2026-12-16 — wrapper steps 3-5 ✅)
+
+**Spec finale: 14/14 PASS** — regressioni M5.0 18/18 e M4 readpath 8/8 verdi, zero rotture. Implementazione piece 6 completa di contratto:
+
+**Query plane (dal `query/ram-index.ts`)**: indice RAM volatile per-processo — array scan + Map exact-match, warm lazy chunked (2000 righe/chunk, setImmediate yield — il sync crypto non blocca l'event-loop), SQL-operator fidelity completa (ILIKE `%`/`_` pattern semantics con escape backslash, tri-state NULL mai matcha, `=` byte-exact, `!=` tri-state-fedele, IN/NOT IN/IS/IS NOT, ordinamento type-driven numerico vs stringa). Zero persistenza derivata — backup/dump restano ciphertext puro.
+
+**Planner (entity-service `list()`)**: due piani composti nel chokepoint unico — le condizioni secured dei `q.filters` valutano in RAM e rientrano come UNA condizione sintetica `uuid IN` dentro la traduzione stessa (composizione AND/OR esatta per costruzione, mai regrouping); la search globale/scopata estrae i rami secured dall'OR-group SQL, valuta in RAM col medesimo needle (wildcards utente incluse — semantica IDENTICA al piano SQL) e rientra come un ramo `uuid IN` dentro lo stesso OR. Sort su colonna secured: SQL restringe senza paginazione, l'indice ordina i sopravvissuti, la pagina affetta in memoria, decrypt resta page-bounded (piece 5). Total esatti sempre. Empty-set secured = risposta vuota onesta (`1=0`), mai match-all.
+
+**Write-through (repository create+update)**: il plaintext è già in mano al seal time — zero decrypt extra, stessa operazione (piece 6.9). Eager per design: entry fantasma da rollback mai emergono (le righe finali passano sempre da SQL), entry mancanti farebbero mentire le query — rischio asimmetrico risolto nella direzione sicura. Race warm/write-through chiusa con buffer pendingWrites replayed al completamento dello scan.
+
+**Version-stamping + events coherence (piece 6.9)**: entry stampate con la `version` optimistic-concurrency — update stantii fuori ordine scartati per costruzione. Coerenza cross-istanza via entity events: `Dal.ramIndexEventHandler` port strutturale (direzione dipendenze dal→sdk preservata — pattern eventPort, zero service-code); `wireEntityEventEmission` sottoscrive `events.<service>.>` broadcast SENZA queue group (la classe sanzionata verbatim dal doc NatsClient: "cache invalidation" — ogni replica deve ricevere ogni evento); eventi ciphertext-clean → ogni istanza refetcha + riapre nel proprio trust domain. Boot-warm in background: colonne hot scansionate all'avvio, mai bloccante — la prima query secured non paga il cold-scan.
+
+**Osservazioni oneste ledgered**:
+1. La tensione dottrinale "JH-only consumer" è risolta dalla sanzione esplicita nel doc NatsClient (broadcast unqueued per cache-invalidation class) — la coherence inter-instance è infrastructural wiring platform-level, mai consumer code.
+2. Boot-warm implementato per TUTTE le colonne hot dell'entity (superset del ratificato "identity-critical") — non esiste dichiarazione di criticality nel decorator; warming tutto è memory-bounded dal census e soddisfa la latenza interamente. Se mai servirà discriminare, la dichiarazione è additiva.
+3. Cross-instance non è testabile end-to-end in dev single-instance — la spec prova il write-through locale; la catena events è la stessa dottrina della cache (ledgered nei receipts).
+4. `stream()` con sort secured fallisce LOUD in SQL (colonna fisicamente assente) — fail-closed direction, edge export+secured-sort non coperto da spec v1.
+5. Bug di harness trovati e corretti nella spec stessa: update è PUT (non PATCH), delete richiede `?version` + `reasons[deleted_at]` vocabulary-bound — l'implementazione era corretta, la spec no.
+
 ## M5.1 — spec RED scritta ed eseguita (2026-12-16 — wrapper step 2 ✅)
 
 **Spec**: `primebrick-workspace/scripts/fle-m51-ram-query-index-live.test.mjs` — 13 sezioni end-user.
