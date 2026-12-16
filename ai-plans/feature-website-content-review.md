@@ -1576,3 +1576,50 @@ Evidence: fe `[...path]/+page.svelte:1-18,104-121`; sdk `derive-entity-nav.ts:1-
 Ordine esecuzione: umbrella prima, poi le dedicate. Ogni sezione: TOC presentato + approvazione
 utente + wrapper completo, come writeMode/s3.
 
+---
+
+## UMBRELLA section entity-FE — receipts + design ratificato (2026-12-16, wrapper step 1)
+
+Chiarimento lessicale: la TIC dell'epica era il census gia ledgerato (commit 4c3263b) — la
+design presentation era stata mislabeled "TOC"; design ora ratificato dall'utente: placement (a)
+subito dopo zero-gen, titolo/colore/facts "proviamo".
+
+### Doc receipts per-sezione (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| fe `[...path]/+page.svelte:1-18,104-121` | catch-all: ARCHETYPE pages host-rendered (`EntityFormPage`/`EntityDictPage`/`BuiltinEntityListPage`) + REMOTE chunks — zero FE nel modulo |
+| sdk `derive-entity-nav.ts:1-43` | nav deriva dalla STESSA dichiarazione delle rotte; derivazione TOTALE — mai served-but-invisible; authored leaf = cosmetica soltanto |
+| sdk `nav-declaration.ts:41,56-63,8-33` | `PAGE_ROUTE_KINDS` closed set list/detail/create/page/dict; `entityPaths()` unico costruttore; R1-R5 enforcement a enrollment |
+| sdk `nav-declaration.ts:88-100` | `page_props.form` closed-set placement — host risolve contro meta.columns, fail on drift |
+| fe `entity-list-pages.md:12-36` | EntityTablePage ~50 righe props; useEntityList porta search/sort/filters/pagination/persistence/sync/RFC7807 |
+| fe `remote-loader.ts:11-19` | error model remoto: integrity sha256 + vendor manifest — escape hatch custom |
+| dal `dict-entity-base.ts:14-49` | `extends DictEntityBase` una riga — uuid/code/sort + @Dict facet → leaf settings/enumerators + inline editing |
+| us-v3 `crm/src/domain/entities/customer_entity.ts:36-93` | SNIPPET VERBATIM sorgente: `@Entity("customers")`/`@AuditTrail()`/`@Cached(300_000)`/`@SequenceField({pattern:"CUST-{seq:5}"`/`@IanaOf("onboarding_at")`/`writeMode:"once"` |
+| piano TIC epica (commit 4c3263b) | census completo per-topic — la base evidence dell'intera epica |
+
+### Design ratificato
+- titolo EN "One class. The whole app." / IT "Una classe. Tutta l'app." — accento gradiente
+  fuchsia #e879f9 -> #c026d3 (delegato, validazione visiva utente a fine)
+- 6 facts evidence-bound; DA COSI snippet verbatim customer entity; A COSI preview = skeleton
+  composite host app: sidebar nav leaf + list archetype + kind chips create/detail/dict
+- placement: subito dopo zero-gen — ordine target zeroGen/entityFe/behaviors/caching/openapi/
+  events/errors/mfa/writeMode/s3
+
+### UMBRELLA entity-FE — CLOSED ✅ (2026-12-16, website commit 0690b85)
+
+Wrapper completo: receipts step 1 sopra → spec RED genuino x2 (order pin + content) →
+implementazione entity-fe-proof.astro anatomia canonica → GREEN 2/2 → full file 79/79 →
+prova del 9 HTTP en+it + browser visual (MCP playwright). Anomalie trovate e risolte in
+sessione: (1) copia IT conteneva "drift" — vietato dalla spec drift-words, corretto in
+"disallineata" (vocabolario ratificato); (2) prova VISUALE ha pescato due difetti che gli
+assert non vedevano: badge zero-lines overlappava la toolbar e winNote inline troncato al
+bordo — fix: status bar bottom dedicata + nota su riga commento propria; (3) apostrofo
+tipografico nel titolo IT allineato alla convenzione. Lezione ledgered: per sezioni visuali
+la prova del 9 DEVE includere screenshot ispezionato — gli assert strutturali non vedono
+overlap e clipping.
+
+Validazione visiva utente aperta: gradiente fuchsia #e879f9 -> #c026d3 (delegato).
+
+Prossime sezioni epica (ordine ratificato): @ref dedicata → cascade autonoma →
+data protection dedicata → IANA ultima (rispiegare all'utente prima).
+
