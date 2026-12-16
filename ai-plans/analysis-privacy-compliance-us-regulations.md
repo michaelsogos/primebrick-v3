@@ -89,7 +89,7 @@ Ogni blocco ha il **suo piano dedicato** (`feature-privacy-*.md` o `arch-*.md`) 
 
 > Continuation standalone — analisi TIC nuova, nessun piano padre.
 
-## Status: 🟠 WIP — PROGRAMMA A BLOCCHI attivo (Parte K); in attesa di ratifica ordine/`PROCEED` su B1 secret-hygiene — Plan date: aggiornato 2026-12-16 11:00 UTC
+## Status: 🟠 WIP — PROGRAMMA A BLOCCHI attivo (Parte K); **B1 secret-hygiene COMPLETATO** (2026-12-16, spec 9/9 GREEN); in attesa di `PROCEED` su B2 retention-matrix — Plan date: aggiornato 2026-12-16 11:55 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -508,7 +508,8 @@ PrimeBrick è la **piattaforma abilitante** su cui si costruiscono brick (applic
 
 | # | Blocco | Scope | Size | Dipendenze | Stato | Piano dedicato |
 |---|---|---|---|---|---|---|
-| B1 | **Secret hygiene** | `api_key` emailsender → FLE write-only (modello S3); sweep plaintext secrets; rimozione/redazione log PII export (`export/index.ts:789`) | S | nessuna | ⏳ proposto | da creare |
+| B1 | **Secret hygiene** | `api_key` emailsender → FLE write-only (modello S3); sweep plaintext secrets; rimozione/redazione log PII export (`export/index.ts:789`) | S | nessuna | ✅ **COMPLETATO** 2026-12-16 — spec 9/9 GREEN, migrazione zero-loss (open-fidelity sha256 MATCH ×2), export leak soppresso (195→0) | `feature-privacy-secret-hygiene.md` |
+| B1.5 | **Config-secret hygiene (be-v3)** — candidato emerso dallo sweep B1 | `oidc_client_secret`/`idp_client_secret`/`mfa_challenge_signing_secret` in `config_entries` plaintext presunto: macchinario diverso da entity-FLE (config loader, molti lettori), serve design a sé | M | B1 | ⏳ proposto | da creare |
 | B2 | **Retention matrix machinery** | retention dichiarativa su `auth_events`/`ai_telemetry`/`sender_log`/object metadata; enforcement via partman esistente | M | partman esiste già | ⏳ proposto | da creare |
 | B3 | **Data inventory machinery** | catalogo data-category queryabile; sweep marcatura `personal_data`; foundation per DSR targeting | M | nessuna | ⏳ proposto | da creare |
 | B4 | **Erasure orchestration** | `@OwnershipEdge` applicato (decorator esiste inutilizzato), crypto-shredding operativo, `anonymized_at` writers, hard-delete cross-store | L | **allineare con FLE M7 (lavoro parallelo attivo — non duplicare!)** | ⏳ proposto | da creare |
