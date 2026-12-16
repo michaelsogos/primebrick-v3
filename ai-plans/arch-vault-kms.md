@@ -26,40 +26,92 @@ Every turn, in this order, NO EXCEPTIONS:
 - Staging sempre path-scoped su QUESTO file solo: `git add ai-plans/arch-vault-kms.md` — mai `git add ai-plans/` intero (incidente reale 2026-12-14: commit cff00a5 di lane website ha inglobato modifiche object-storage).
 - Workspace ledger rule binding (da arch-polyglot §13.24.0): commit sul branch correntemente aperto, qualunque esso sia — mai chiedere, mai secondo branch.
 
+## 🔗 INTERCONNECTION MAP — la ragnatela dei piani (direttiva utente 2026-12-16: mai perdere traccia ovunque la cerchi)
+
+| Piano | Relazione con questa lane | Direzione del link |
+|---|---|---|
+| `analysis-privacy-compliance-us-regulations.md` | padre programma privacy — blocco B1.5 punta QUI come veicolo esecutivo | parent → qui (B1.5 row) |
+| `feature-privacy-config-secret-hygiene.md` | **SUPERSEDED** — tutto il lavoro migrato qui 2026-12-16; resta come memoria storica con banner di rimando | qui → lì (fonte evidence); lì → qui (banner) |
+| `feature-field-security-fle.md` | fonte delle ratifiche custody (pieces 1/10/11, F11.2 unification, M10 milestone) — read-coordination sola, MAI editare | qui → lì (receipts); il link inverso lo appone la lane FLE |
+| `arch-object-storage.md` | genesi vault (S3 nato da KMS), decisione vault-unico 2026-12-13, census candidati, S4.2 UX state | bidirezionale dichiarata, edit solo qui |
+| `arch-nats-durability-campaign.md` | SecretVault fabric design ratificato (A5/P1) | qui → lì |
+| `arch-internal-trust-and-transports.md` | per-service signing keys derivate dal vault material | qui → lì |
+
 ## RESTART BRIEF — leggere per primo in sessione vergine
 
-> Lane nata 2026-12-14 come spin-off dedicato della analisi vault di arch-object-storage.
-> **CONTESTO COMPLETO CONSOLIDATO in `arch-object-storage.md` sezione "📦 S4.2 UX DESIGN STATE"** — leggerla INTERAMENTE prima di qualsiasi lavoro: contiene genesi (S3 nato da KMS), two-tier classification ratificata, candidati A-E evidence-cited, turtle problem, BYOK binding, fork aperti.
-> Fase corrente: **analisi pura — zero implementazione autorizzata**. Deliverable della lane: design ratificato dal utente di (1) perimetro migrazione secret user-facing al vault, (2) root anchor strategy per classe di chiavi, (3) BYOK custody model, (4) relazione con KMS FLE/OpenBao endgame, poi slice plan implementation-grade.
+> Lane seedata 2026-12-14 come spin-off della analisi vault di arch-object-storage, MAI partita.
+> **ATTIVATA 2026-12-16 per direttiva utente**: "portiamo M10 e tutte le nostre evidenze di là, e seguiamo quel piano, si riparte". Il programma privacy RUBA il milestone M10 della lane FLE (custody unification — la fetta config-secrets) e lo esegue QUI. Tutta l'evidenza TIC raccolta in `feature-privacy-config-secret-hygiene.md` (ora superseded) è trasferita in questo file — mai rileggere quello per lavorare, la fonte è qui.
+>
+> **Fase corrente: TIC quasi completa — restano migration-shape + consumer census finale, poi spec RED.**
+>
+> La catena di custodia ratificata in una riga: secret operativi cifrati dalla root KMS → ciphertext in PG nelle righe della superficie VaultStorage (MAI byte-path SeaweedFS) → root in mesh volatile (RAM+Redis) + anchor passphrase-wrapped in PG + shares Shamir 2-of-3 in mani umane via email.
 
 ## DOC RECEIPTS (fill before acting)
 | doc:line | what it says | how it applies this turn |
 |---|---|---|
-| — | lane mai iniziata — primo TIC riempie | |
+| `arch-object-storage.md:~461` | decisione binding 2026-12-13: secret a PG muoiono, object storage unico vault; genesi: S3 nato dal problema KMS; BYOK first-class | perimetro lane — mai riaprire |
+| `feature-field-security-fle.md:~1783` (F11.2 RATIFICATA) | "il vault-tier object-storage diventa superficie prodotto/browse sopra materiale KMS-custodied — object-storage = surface+persistenza versionata, KMS = custody engine. Migration path incluso in v1" | la composizione binding — mai riaprire |
+| `feature-field-security-fle.md:~1975` (M10) | "custody unification (parte_B wrapped-pull, config secrets converge, PART_A retired, s3 born-into) \| M2" | scope esatto della slice eseguita qui |
+| `feature-field-security-fle.md` piece 1 ratificato | root MAI dove viaggia cifrato; copia wrapped in PG = durabilità; passphrase ceremony = recovery; unificazione custody | vincoli custody |
+| `sdk/src/microservice/create-microservice.ts:495-615` | boot order: 2.5 migrations → 2.6 fabric key provider (direct-DAL mai NATS) → 3 ConfigLoader (cache, mandatory di fatto) → 6 NATS fatal | il VaultSecretLoader entra dopo mesh-sync, stesso slot pattern |
+| `emailsender/src/index.ts:92` | mesh sync oggi post-boot — ma `syncMeshFromInfra` usa solo Redis+PG → spostabile pre-loader | ordering fattibile verificato |
+| `crm-customer-model-local-address.md:294-300` | canon ext `<entity>_pii` ratificato | naming verificato — non una violazione |
+| `arch-object-storage.md` lane seed task 6 | "no public asset enforced" + zero hit external vault access in tutti i piani | vault external surface MAI contemplata — v1 internal-only, non serve decisione |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| 2026-12-14 | seed lane creato da lane object-storage per raccomandazione agente approvata con "procedi" | ⚪ seed | tutto il contesto consolidato in arch-object-storage.md §S4.2 UX DESIGN STATE — mai duplicarlo qui, citarlo | primo TIC: census empirico per-candidato approfondito |
+| 2026-12-14 | seed lane creato | ⚪ seed | contesto in arch-object-storage.md §S4.2 | — |
+| 2026-12-16 | **lane ATTIVATA — trasferimento completo da feature-privacy-config-secret-hygiene.md** | ✅ | direttiva utente verbatim in chat; tutta l'evidenza migrata qui; piano privacy superseded con banner | task table refresh |
+| 2026-12-16 | census config secrets live (shape-probe substring, mai valori interi) | ✅ **plaintext provato** | 10+ keys in 5 schemi: system `oidc_client_secret`/`idp_client_secret`/`mfa_challenge_signing_secret`/`notification_alert_secret`; storage `seaweedfs_secret_key`/`service_client_shield_secret`; ai `llm_api_key`; job `gateway_public_secret`; kms/boilerplate shield keys — zero envelope enc:v1 | migration mechanics |
+| 2026-12-16 | `config-entries.meta.ts` be-v3 audit | ✅ | ZERO masking — admin legge secret in chiaro via API oggi | la scoperta che chiude il caso write-only |
+| 2026-12-16 | physical layout resolution | ✅ DERIVAZIONE RATIFICATA utente | ciphertext in PG nelle righe VaultStorage — piece-10 argument: ciphertext sicuro-in-backup per costruzione; MAI byte-store per secret (piccoli, già cifrati, piattaforma-written); circolarità seaweedfs inesistente per costruzione; external-S3-backend futuro coperto gratis | — |
+| 2026-12-16 | boot order + mesh ordering probe | ✅ | vedi receipts — VaultSecretLoader fattibile allo slot post-mesh-sync | consumer census |
+| 2026-12-16 | external surface verifica | ✅ MAI CONTEMPLATA | zero hit piani; "no public asset enforced" seed task 6; s3_credentials consumer unico = client esterni file-only | — |
+| 2026-12-16 | naming binding utente | ✅ | **VaultStorage** (secret) + **FileStorage** (file) — figli delineati dell'ombrello storage/S3; `SecretVault` sdk fabric perde il nome che mente (assorbito in convergence) | spec RED |
 
-## Status: ⚪ TODO — analisi mai iniziata — Plan date: 2026-12-14
+## Status: 🟠 TIC quasi completa — migration-shape + consumer census finale residui — Plan date: 2026-12-16 (attivazione)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | TIC census empirico candidati: `system.secret_vault_generations` usage reale (chi legge/scrive, hot-path esatto), `config_entries` type secret (usage census: quali entry, quali consumer, boot-path), FLE `crypto_keys` shape + kms-provider interface, s3_credentials | ⏳ not done | — | evidence file:line, mai memoria |
-| 2 | Analisi perimetro vault: classificazione finale per-candidato vault-vs-infra con utente (baseline two-tier già approvata in arch-object-storage — qui si raffina il perimetro migrazione) | ⏳ not done | — | |
-| 3 | Root anchor analysis: turtle problem — passphrase/split-knowledge vs BYOK custodia cliente vs KMS esterno; quale ancora per quale classe di chiavi; recovery machinery | ⏳ not done | — | intersezione FLE pieces 10-13 — coordination, mai decisioni unilaterali |
-| 4 | BYOK custody model: import path, use/read/rotate semantics, rotation acceptance (cliente ruota, noi accettiamo versione), export mai possibile per costruzione | ⏳ not done | — | |
-| 5 | Fork ereditati da object-storage lane: config_entries migration shape (piena vs vault_ref); scan su file secret-class; circular-dependency boundary preciso | ⏳ not done | — | testo verbatim in arch-object-storage §S4.2 |
-| 6 | Vault entity/UX design: secret-class namespace pipeline ridotta (no public asset enforced; scan fork-2 dipendente), dict-flat UX, versioning=rotation | ⏳ not done | — | |
-| 7 | Slice plan implementation-grade + spec RED end-user + wrapper completo | ⏳ not done | — | solo dopo ratifica design completa |
+| 1 | TIC census empirico candidati: secret_vault_generations, config_entries secrets, crypto_keys shape, s3_credentials | 🟠 parziale | 2026-12-16 | config entries COMPLETO (ledger sopra); resta consumer-per-service dettagliato |
+| 2 | Analisi perimetro vault: classificazione per-candidato | ✅ sostanzialmente chiuso | 2026-12-16 | F11.2 FLE ha ratificato unification completa — census 5-candidati con case assegnate; boundary entity-secrets ratificato utente (domain secrets restano FLE-in-entity, vault = config-class) |
+| 3 | Root anchor analysis: turtle problem | ✅ chiuso per ratifica FLE | — | piece 1+11 FLE: mesh volatile + anchor PG wrapped + Shamir 2-of-3 email; mai riaprire |
+| 4 | BYOK custody model | ⏳ not done | — | scope lane, NON della slice M10 corrente — futuro |
+| 5 | Fork ereditati: config migration shape (piena vs vault_ref); scan secret-class; circular-dependency boundary | 🟠 2/3 risolti | 2026-12-16 | scan EVAPORATO (utente: vault non è upload file); circular-dependency RISOLTO (ciphertext-in-PG, mai byte-store); **migration shape = la crux residua** |
+| 6 | Vault entity/UX design: flat UX, dict page, versioning=rotation, display-once | ⏳ not done | — | primitive verificate: result_sheet display-once channel entity-router.ts:186-211; DictPage password widget fe-v3; dopo spec |
+| 7 | Slice plan implementation-grade + spec RED end-user + wrapper completo | 🟠 in corso | — | prossima mossa dopo migration-shape + consumer census |
+
+## DECISIONI BINDING (ratificate — mai riaprire senza contro-decisione utente)
+
+1. **Timing** (2026-12-16): il programma privacy RUBA M10 — la config-secrets-slice si esegue ORA in questa lane. Coordinamento parallelo: utente attivo su dal-v3 entity-service (M5.x FLE) — superficie nostra sdk config-loader/kms + be-v3 config-entries + us-v3, collisione zero.
+2. **Boundary entity-secrets** (2026-12-16): secret di dominio tenant in business entities (Brevo provider key) = FieldSecurity + permessi, ciphertext PG ext — NON migrano al vault; ci finiscono indirettamente via DEK/root chain. Vault surface = config-class platform secrets.
+3. **Physical layout** (2026-12-16, derivazione ratificata): vault entries = ciphertext inline PG versionato/auditato dalla macchina VaultStorage — MAI byte-path SeaweedFS. Scan gate mai applicato (non è upload file — utente T3).
+4. **Naming** (2026-12-16): VaultStorage + FileStorage figli delineati dell'ombrello S3; fabric `SecretVault` perde il nome in convergence M10.
+5. **VaultSecretLoader** (2026-12-16, raccomandazione agente delegata "dimmelo tu" — salvo contro-decisione): **SEPARATO dal ConfigLoader, stesso slot di boot post-mesh-sync**. 5 ragioni: visibilità=enforcement (greppabile, config-dump sicuro per costruzione — la classe del leak B1), fail-semantics diverse (vault fail-closed required-key, config tollerante), separazione fisica già ratificata (due store distinti), lifecycle rotation diverso, condivisione del pattern load-once/cache/get-zero-DB.
+6. **External surface** (2026-12-16): v1 internal-only — MAI contemplata in nessun piano, verificato.
+
+## LA CRUX RESIDUA — migration shape (fork ereditato #5, testo in arch-object-storage §S4.2)
+
+Come i secret esistenti migrano da config_entries plaintext alla custody:
+- **(a) piena**: le chiavi secret spariscono del tutto da config_entries — il vault ha il suo registry, i servizi le risolvono solo via VaultSecretLoader
+- **(b) vault_ref**: in config_entries resta un puntatore/placeholder (`vault://<key>`) per discovery/bootstrap — il valore vero solo nel vault
+
+Implicazioni da evidence: chiave-per-chiave consumer census (chi legge cosa, boot vs runtime — es. bytepath rilegge seaweedfs per-op non solo boot), rotte admin config oggi mostrano plaintext (write-only breaking change), ordering migration vs deploy multi-servizio.
+
+## PROSSIME MOSSE (ordine)
+1. Consumer census completo per-service (chi legge cosa, boot/runtime, required vs optional)
+2. Migration-shape analysis con evidence → presentazione fork all'utente
+3. Spec RED end-user persistente (wrapper step 2) — MAI implementazione prima
+4. TOC: implementazione → GREEN → prova del 9 → ledger+commit
 
 ---
 
 ## Contesto puntatore (NON duplicare — leggere la fonte)
 
-- **Fonte consolidata**: `arch-object-storage.md` §"📦 S4.2 UX DESIGN STATE" — genesi, two-tier, candidati, turtle anchors, BYOK, fork aperti. Citare come `arch-object-storage.md:<line>` nei receipts.
-- **SecretVault design ratificato**: `arch-nats-durability-campaign.md` A5/P1 (~:775-810) — `system.secret_vault_generations` shape, MAI-CRUD vincolo, crypto_scheme 'raw-v1' con nota KMS-endgame.
-- **Internal trust/vault HMAC derivation**: `arch-internal-trust-and-transports.md` — per-service signing keys derivate dal vault material; demolition WP-5 (shield morto).
-- **FLE machinery**: `feature-field-security-fle.md` pieces 1-9 ratificati + `sdk/src/crypto/` (kms-provider.ts, crypto-keys.ts, field-crypto.ts, field-crypto-service.ts) + OpenBao candidato adapter esterno.
-- **Object storage contract T3**: `primebrick-workspace/scripts/object-storage-contract/` — schema/contract/rbac/alerts artifacts; s3_credentials KMS-encrypted binding.
+- **Fonte consolidata**: `arch-object-storage.md` §"📦 S4.2 UX DESIGN STATE" — genesi, two-tier, candidati, turtle anchors, BYOK, fork aperti.
+- **SecretVault design ratificato**: `arch-nats-durability-campaign.md` A5/P1 (~:775-810).
+- **Internal trust/vault HMAC derivation**: `arch-internal-trust-and-transports.md`.
+- **FLE machinery**: `feature-field-security-fle.md` pieces 1-13 ratificati + `sdk/src/crypto/` + `sdk/src/kms/`.
+- **Object storage contract T3**: `primebrick-workspace/scripts/object-storage-contract/`.
+- **Evidenza pre-attivazione completa**: `feature-privacy-config-secret-hygiene.md` (superseded — memoria storica del percorso TIC con rebuke e correzioni, mai cancellare: è la provenance).
