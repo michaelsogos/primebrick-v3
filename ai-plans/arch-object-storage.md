@@ -1605,3 +1605,35 @@ Implementazione backend completata e verificata live: SDK `entity_op.result_shee
 FE consumption implementato (commit fe `322d71e4`): EntityRecordSheet.onsaved swap same-sheet via replaceSheet col response verbatim; EntityFormPage navigate+openSheet per direct-visit; EntityTablePage presentation:sheet consumption (due assi dichiarativi, una chrome); runEntityOp parse success body + openSheet per op con result_sheet; badge_multi form derivation (badge+jsonb); TableCell multi-badge array rendering. svelte-check 0/0 su FE e chunk storage; svelte-autofixer pulito sullo sheet component. Core `EntityAction.result_sheet` wire type (commit core `93d2b00`). i18n patch `20261216110000` applicata+firmata: 13 chiavi × 7 lingue — sheet copy (warning ratificato verbatim it-IT), rotate chrome, permissions vocabulary. Verifiche live: create.single endpoint+result_sheet merged nella meta servita; rotate op completa (confirm_key/busy_key/result_sheet); census sheets+module-assets registrati; namespace mismatch risolto (uuid wins, code script-convenience).
 
 **Prossimo passo**: prova del 9 browser end-user — create → display-once → copy/close → secret mai più visibile + rotate. POI chiusura lane con ledger finale.
+
+### Journal — PROVA DEL 9 COMPLETA (2026-12-16) — browser end-to-end, entrambi i flussi ✅
+
+Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), TUTTI i passaggi del journal ratificato verificati empiricamente:
+
+**Flusso issuance — COMPLETO**:
+1. Lista credenziali → CTA create → si apre la SHEET (zero navigazione — URL invariata, consumption `presentation:"sheet"` provato)
+2. Sheet form = SOLO i campi dichiarati in page_props.form (label/permissions/namespace/expires) — niente secret digitabile, niente campi server-generated. Fix necessario e applicato: EntityRecordSheet create-mode risolveva i campi dal form DETAIL invece che CREATE (fe commit `7bb0e860`)
+3. Permissions = combo multi-selezione con vocabolario italiano live (upload/download/delete tradotti); fix necessari: FormFieldDispatcher resolution-order (badge vince su fallback jsonb — commit fe `7bb0e860`), field-validation array-valued badge condiviso wire/form (core commit `20def3b`), zod binding badge+jsonb → array (ui commit `f5e65f1` — vedi nota branch sotto)
+4. Save → la STESSA sheet swappa al contenuto remote display-once: testid `storage-credential-secret-sheet` montato, chunk remoto caricato via module-assets, copy italiana completa, warning verbatim ratificato. Screenshot `temp/credential-ux-proof-issuance.png`
+5. Close → dettaglio credenziale: secret MAI più visibile (`secret_leaked_anywhere: false`, campo vuoto) — provato navigando il dettaglio
+6. Tabella: permissions renderizzate multi-badge in italiano
+
+**Flusso rotate — COMPLETO**:
+1. Row action "Ruota il secret" tradotta (fix translation_key entity-scoped — il fallback modulo-wide `storage.actions.rotate` colliderebbe alla seconda entity che ruota qualcosa)
+2. Confirm dialog italiano corretto con marks posizionali {entity}/{name} in ordine canonico (fix copy — il componente splitta sui mark, l'ordine è contratto)
+3. Confirm → la display-once sheet ri-apre col NUOVO secret `apDkgyUt4CKY95NriiSdz4-jqyLo4fGvT9jLQtc_` e lo STESSO access key `XOUAQ1G49LRQ498RPW18` — result_sheet consumption delle row op provato (runEntityOp). Screenshot `temp/credential-ux-proof-rotate.png`
+4. Vecchio secret morto — prova crittografica spec G4 (PutObject firmato reale rifiutato)
+5. Copy refinement applicato: preposizione per/for/pour/für/para ("di la credenziale" non è grammatica — la forma definita porta l'articolo)
+
+**Spec finali — TUTTE GREEN sullo stack reale**: credential-ux 1/1, secret-redaction 1/1, s4-4 1/1.
+
+**⚠️ ANOMALIA branch ui — decisione utente richiesta**: primebrick-v3-ui era sul branch `feature/tables-dictionary-icon` (lane diversa) con lavoro dirty non mio nel tree (vocab-field.svelte.ts type refinement). Il mio commit `f5e65f1` (field-spec-to-zod badge+jsonb) è finito LOCALMENTE su quel branch, NON pushato. Opzioni: (a) cherry-pick su feature/nav-virtual-groups-red-specs creato da develop in ui; (b) push sul branch corrente miscelando le lane; (c) lascia all'owner della lane tables-dictionary. Il dirty work altrui è rimasto untouched nel tree.
+
+**Commits della lane (tutti pushati salvo ui)**:
+- sdk `6dc3341` entity_op.result_sheet wire + merge + test pinning 15/15
+- core `93d2b00` EntityAction.result_sheet wire type; core `20def3b` array-valued badge validation
+- us-v3 `3917d7b` rotate translation_key + copy patches + MANIFEST 23 patches
+- fe `322d71e4` consumption generico result_sheet; fe `7bb0e860` create-form resolution + badge precedence + multi-badge cells
+- workspace: spec + questo ledger
+
+**Lane status: implementation + browser proof COMPLETI.** Restano: decisione branch ui, cleanup attore effimero, chiusura formale lane.
