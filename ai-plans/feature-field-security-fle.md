@@ -3215,3 +3215,17 @@ Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM
 ### Failure mode attuale (probe 2026-12-16, già ledgered): filtro/search/sort su secured = HTTP 500 `FleSecuredQueryError` esplicito — onesto ma rotto. M5.1 sostituisce il rifiuto con la risposta vera.
 
 ### Osservazione ledgered (NON una fork — da portare a piece 8 review): il query-oracle — un attore senza grant read può filtrare per frammento email e osservare quante righe matchano (valori mascherati ma esistenza rivelata). La query power hot è funzione business operatori; l'eventuale permesso di query è materia piece 8, mai improvisata qui.
+
+## M5.1 — spec RED scritta ed eseguita (2026-12-16 — wrapper step 2 ✅)
+
+**Spec**: `primebrick-workspace/scripts/fle-m51-ram-query-index-live.test.mjs` — 13 sezioni end-user.
+
+**Risultato RED: 12 fail / 2 pass** — fallimenti tutti per la ragione corretta (HTTP 500 `FleSecuredQueryError` misurato), i 2 pass codificano il comportamento corretto di oggi che non deve regredire:
+
+- ✅ regression plaintext display_name filter + pagination shape — sano oggi, deve restare tale
+- ✅ cold guard (consent ip mai risponde) — passa trivially oggi (tutto è rifiutato), deve continuare post-M5.1 perché cold resta display-only per contratto
+- ✖ filter ILIKE/exact su email, sort alfabetico vero, search globale/scoped, satellite value, write-through, update/delete coherence, composition mixed-plane, total correctness — tutti 500 oggi
+
+**Lezioni spec catturate**: (1) list endpoint è `/api/v1/entities/<entity>/list` — il bare path è 405 (evidenza M4:141); (2) fixture order alpha/bravo/charlie deliberatamente diverso da creation order — il sort test significa qualcosa; (3) il cold guard test è immune al passaggio di tempo perché il contratto cold non cambia mai.
+
+**Prossimo turno — implementazione M5.1**: index-first execution dietro il chokepoint esistente. Receipts già ledgered: guard in `query-builder.ts:48-71`, list flow in `entity-service.list()`, events channel NATS esistente. Contratto: Piece 6 RATIFIED 11 punti — trascrizione, zero design.
