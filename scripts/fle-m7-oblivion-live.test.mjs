@@ -249,7 +249,7 @@ test('FLE M7.0 — oblio backend end-to-end', async (t) => {
   await t.test('audit: ANONYMIZE action present with actor; historical values unreadable', async () => {
     const audit = record(await api(`/api/v1/entities/customer/${customerUuid}/audit`));
     assert.equal(audit.status, 200, `audit feed readable: ${audit.text?.slice(0, 150)}`);
-    const entries = audit.body?.rows ?? audit.body?.entries ?? audit.body ?? [];
+    const entries = audit.body?.data ?? audit.body?.rows ?? audit.body?.entries ?? audit.body ?? [];
     const arr = Array.isArray(entries) ? entries : [];
     const anon = arr.find((e) => String(e.action).toUpperCase() === 'ANONYMIZE');
     assert.ok(anon, `an ANONYMIZE audit action must exist — got actions: ${arr.map((e) => e.action).join(',')}`);
