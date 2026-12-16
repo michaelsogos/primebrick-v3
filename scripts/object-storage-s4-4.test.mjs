@@ -149,7 +149,7 @@ test('S4.4 S3-compat v1: AWS SDK reale end-to-end contro /svc/storage/s3', async
 // ============ SLICE SEPARATA — multipart (piano arch-object-storage: slice
 // dedicata, mai nascosta dentro v1). Todo esplicito: si attiva quando la slice
 // multipart inizia; il setup replica v1 perché i gate girano standalone. ============
-test('S4.4 multipart slice — CreateUpload/UploadPart/Complete gated (DEFERRED slice)', { todo: 'multipart è la propria slice ratificata nel piano — si attiva là' }, async (t) => {
+test('S4.4 multipart slice — CreateUpload/UploadPart/Complete gated', async (t) => {
   const actor = await mintEphemeralAdminActor();
   const token = await loginActor(actor);
   const nsCode = `s4mp${randomBytes(4).toString('hex')}`;
@@ -202,7 +202,7 @@ test('S4.4 multipart slice — CreateUpload/UploadPart/Complete gated (DEFERRED 
   const suspend = await apiJson(token, 'POST', `/svc/storage/api/v1/actions/suspend_s3_credential`, { uuid: credRowUuid, reason: 'precaution' });
   assert.ok([200, 201].includes(suspend.status), `suspend must succeed, got ${suspend.status}: ${suspend.text.slice(0, 150)}`);
   await assert.rejects(
-    s3.send(new GetObjectCommand({ Bucket: nsCode, Key: key })),
+    s3.send(new GetObjectCommand({ Bucket: nsCode, Key: mpKey })),
     (err) => {
       assert.equal(err.$metadata?.httpStatusCode, 403, `suspended credential must yield 403, got ${err.$metadata?.httpStatusCode}`);
       return true;
