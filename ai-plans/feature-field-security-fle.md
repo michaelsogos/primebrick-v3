@@ -3079,3 +3079,27 @@ Contratto vincolante: **Piece 6 RATIFIED 11 punti** (mai riaprire) + piece 12.3 
 **Conseguenza positiva per M5.1**: il guard fail-closed ESISTE già e nomina il RAM query index come "the only query plane" — l'architettura rifiuta onestamente invece di mentire. Il lavoro M5.1 non è aggiungere onestà: è **sostituire il rifiuto con la risposta vera** — l'index-first execution dietro lo stesso chokepoint. Il guard è il punto esatto di innesto, già trovato.
 
 **Failure mode end-user corretta ledgered**: oggi qualunque filtro/search/sort su colonna secured = errore 500 esplicito all'utente (toast), non dati sbagliati. Brutto ma onesto — zero silent-lying.
+
+---
+
+## M5 execution — REGOLE DI LAVORO BINDING (user directive 2026-12-16, mai dimenticare)
+
+1. **OGNI TURNO finisce con piano aggiornato + commit + push** — nessuna eccezione, anche a metà lavoro: lo stato nel piano è la memoria tra turni.
+2. **Wrapper per ogni slice**: receipts → spec RED end-user → implementazione → GREEN in sessione → prova del 9 → ledger+commit.
+3. **Mai failure-mode per derivazione senza probe empirico** — la derivazione da codice ha già sbagliato una volta (guard fail-closed mancato).
+4. **Mai fork/opzioni per ciò che il piano già ordina** — le decisioni ratificate si trascrive, non si ripresentano.
+5. Turni corti e verificabili > turni lunghi — il lavoro si spezza per slice, ogni slice chiude col wrapper completo prima della prossima.
+
+## M5.0 — TIC evidence pass sanitation (2026-12-16, pre-spec)
+
+### M5.0 receipts (doc:line — evidence pass completato)
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `crm/db-meta/patches/20261214235209_create_crm_customers_pii_crm_crypto_keys.sql` | patch machine-generated esistente: ext table + crypto_keys + anonymized_at ALTER — il machinery schema-diff FLE **esiste e funziona** per born-secured | la generazione patch per i satellite riusa lo stesso canale |
+| customer email/tax_code "born-secured" | mai esistite plaintext in base — zero migration fu necessaria | il caso satellite è DIVERSO: colonne plaintext con dati esistono oggi |
+| `s3_credential_entity.ts:36` | **terza usage** `@FieldSecured({tier:"encrypted"})` cold — il reshape hot-bool tocca 3 colonne non 2 (storage secret del lavoro parallelo utente) | migration reshape: customer ×2 hot, s3_credential ×1 cold |
+| `customer_entity.ts:51` `config_entry_entity.ts:19` | `@Unique()` usage pattern reale esistente | composizione già praticata nel codebase |
+| conversion diff (base→ext per colonna esistente) | mai esercitato — piece 12 machinery greenfield su questo caso | worst case patch hand-signed; meccanico non design |
+
+**Open question piccola per utente (una sola)**: i dati dev esistenti nelle colonne satellite plaintext (contatti/indirizzi creati a mano in dev) — migration app-side one-off (dump pre-patch → re-insert post-patch via API che sigilla) oppure loss accettata (spec ricreano tutto, dev data disposable)? Influenza solo la procedura, non il design.
