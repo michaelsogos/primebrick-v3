@@ -60,6 +60,26 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | D-W03 accounting finale | ✅ ledgered | 90 totali: **71 green** (+25: arithmetic 16, scaleops 4, comparison 3, operatori unary-minus+comparison 2) / **19 red** — division 11 + pg-parity-div 6 + operator-composite (`%`) 1 + division-operator 1, tutti NotImplemented verificato. Zero failure semantici | prossima: D-W04 division engine — ultima slice core |
 | 2026-12-16 | D-W04 division engine | ✅ verified in session | port fedele con trappola risolta esplicitamente: TS `Math.floor` vs C# division truncation su dividendi negativi — `FloorDiv4` helper corretto (stima mai più alta del peso vero, il loop climb-by-comparison resta esatto). QuotientAtLeast cross-multiplication bigint exact, QuotientWeight base-10000, PgDivScale = max(16−4qweight, scale a, scale b), Div con k positive/negative branch (k = b.Scale + scale − a.Scale), Mod truncated-remainder common-scale | BigDecimal.Division.cs — partial separato, la parte delicata isolata |
 | 2026-12-16 | **MILESTONE parità funzionale** | ✅ **90/90 GREEN in sessione** | tutta la battle-test matrix TS verde: parse/wire/arithmetic/division/comparison/scaleops/pg-parity/operatori/cultura. I 6 golden PG18 digit-for-digit passano — `1/3`→`0.33333333333333333333` periodic=true, `10/4`→`2.5000000000000000` periodic=false, `1.00/8` scala 20, `100/3`→`33.3333333333333333`. La feature unica al mondo esiste: l'operatore `/` è PostgreSQL | prossima: D-W05 live PG parity harness — la rete ultima contro PG18 reale |
+| 2026-12-16 | D-W05 harness costruito + eseguito in sessione | ⚠️ harness VIVO, **26/699 divergenze reali esposte** — fork aperto all'utente | harness funziona: 763/789 green, 26 RED tutti division-scale. **SCOPERTA MAGGIORE**: il riferimento TS stesso NON è PG-fedele — usa exact quotient-weight climbing, PG18 usa l'ESTIMATE euristica base-10000 verbatim (select_div_scale sorgente PG18 verificato). Zero-dividend shortcut TS divergente sempre. Fork: fix CS contro-riferimento-TS + cosa fare del TS production | feature/dw05-pg-live-harness aperto, NON merged — develop resta verde in attesa decisione |
+
+
+## DOC RECEIPTS — D-W05 live PG parity harness (2026-12-16)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| primebrick-decimal-cs/AGENTS.md — hard invariants | "PG parity over convenience — division applies PostgreSQL select_div_scale semantics; scale is part of the value" | l'oracolo del harness è PG18 reale, mai goldens congelati né assunzioni derivate |
+| primebrick-decimal-cs/AGENTS.md — zero runtime dependencies | "BCL only — must stay clean forever" | Npgsql 10.0.4 è dipendenza TEST-ONLY: il package libreria resta zero-deps per costruzione |
+| questo piano, task 7 | "live PG parity harness — xunit contro PostgreSQL reale, stessi casi della probe TIC + matrix estesa; prova del 9 contro PG18, non contro memoria" | la spec RED codifica il risultato end-user: test run green contro PG vivo |
+| probe empiriche sessione (psql PG18.4) | `-0.0`::numeric::text → `0.0` — PG stesso collassa negative zero: bigint representation è parità TOTALE, nessuna divergenza documentata necessaria | nessun caso speciale negative-zero nel harness |
+| probe empiriche sessione | `0/3`→scala 20, `0/1000000`→scala 24, `1/0.0001`→scala 16 — casi dove la weight-estimation PG e il dividend-zero shortcut TS potrebbero divergere | il harness interroga PG come oracolo diretto: le divergenze emergono come FATTI RED/GREEN, mai come mie derivazioni analitiche |
+
+### Design harness ratificato in questa sessione
+
+- **oracolo diretto**: per ogni caso `(a, op, b)` la query è `SELECT (a::numeric OP b::numeric)::text` — cast a text in SQL: nessun parsing numeric lato Npgsql, confronto stringa-esatta con `BigDecimal.ToString()`
+- **matrix estesa**: 13×10 operandi cross-product × 5 ops (add/sub/mul/div/mod) = 650 confronti + batteria round(x,s) — include zero dividend, weight-tricky (`1/0.0001`), huge-scale, mixed-sign
+- **fail-closed**: env var `PBD_PG_CONNECTION` assente → test FAIL con istruzioni, mai skip silenzioso
+- **PG dedicato throwaway** `postgres:18` — lo stesso shape della CI; indipendente dal dev-stack, riproducibile da qualunque contributor, zero credenziali committate
+
 
 ## Status: 🟠 WIP — Plan date: 2026-12-16 00:45 UTC / 01:45 CET — TIC completa, awaiting PROCEED
 
