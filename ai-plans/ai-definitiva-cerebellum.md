@@ -3124,3 +3124,33 @@ Nessun file sporco di lane altrui toccato (global.setup/db/test-users FLE restan
 **Debito aperto ledgerato**: attore effimero e2e_test_admin (Casdoor+user_profiles) — mantenuto deliberatamente
 per le verifiche browser delle slice L1+; eliminare a chiusura del programma AE.
 
+---
+
+### CLEANUP DISCO ESEGUITO (2026-12-16, ~23:45) — debito disk-pressure CHIUSO
+
+Il debito ledgerato in coda alla maratona (profilo bench ~187GB, C: in pressione) e' chiuso.
+Stato iniziale verificato: C: 9GB liberi su 953 — critico. Stato finale: **194GB liberi**.
+
+**Scoperta strutturale decisiva**: la cache modelli (CacheStorage del profilo bench, 205GB in 55 bucket)
+era organizzata per ORIGINE — e il bench ha storicamente servito su porte effimere: 54 bucket su 55
+appartenevano a origini `127.0.0.1:<porta-casuale>` morte per sempre, irraggiungibili per costruzione
+dalla stessa cache che le ospitava (Cache API e' origin-scoped). Solo il harness attuale usa la porta
+fissa 49334 (bench/serve.mjs BENCH_SERVER_PORT) — e quell'unico bucket riusabile conteneva solo modelli
+NON in keep-list. Conclusione: niente nella cache era riusabile as-is, neanche volendo.
+
+**Esecuzione**:
+1. cancellati 48 bucket senza contenuto keep-list — 184.4GB liberati subito
+2. i due modelli keep-list (decisione utente: riusabili per i giri di test) sono stati ESTRATTI dal
+   formato simple-cache di Chrome come file puliti in layout HuggingFace, validazione byte-exact contro
+   content-length HF (X-Linked-Size) + parse JSON + probe protobuf ONNX:
+   - `C:\primebrick-bench\model-files\gemma-4-E2B-it-ONNX\` — 8 file, ~3.1GB
+   - `C:\primebrick-bench\model-files\Qwen3-4B-Instruct-2507-ONNX\` — 7 file, ~2.9GB
+   15/15 file integri. transformers.js puo' caricare da path locali — i giri di test futuri possono
+   servire questi file senza riscaricare (integrazione da fare quando serve, non ora)
+3. cancellati i 7 bucket residui — altri 20.5GB. CacheStorage vuoto.
+
+Nota onesta ledgerata: la variante qwen3-4b-THINKING (arm della stessa famiglia, presente in cache)
+NON e' stata estratta — keep-list stretta rispettata; come tutto il resto resta riscaricabile da HF.
+Nessun dato scientifico perso: gli artifact di misura vivono in C:\primebrick-benchesults (27MB)
+e nel report finale — mai dipendenti dalla cache.
+
