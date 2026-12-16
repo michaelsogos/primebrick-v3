@@ -41,6 +41,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | web research third-party | ✅ verified | PeterO.Numbers EDecimal: public domain, zero-dep, ma ultima release 2021-07, single-author, semantica floating non PG-parity | scartato come dependency — vedi §5 D-DEC2 |
 | 2026-12-16 | TS repo conventions probe | ✅ verified | primebrick-decimal è pubblico MIT v3.1.4, gitflow develop/main, CI + check-standards workflows, docs ai/dev-guide | il mirror CS nasce con la stessa forma — §7 |
 | 2026-12-16 | piano dedicato authored | ✅ TIC complete | questo documento | PROCEED gate |
+| 2026-12-16 | user decision naming tipo | ✅ ratified | `BigDecimal` — risposta utente verbatim; D-DEC1 chiuso | awaiting PROCEED per D-W00 |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-16 00:45 UTC / 01:45 CET — TIC completa, awaiting PROCEED
 
@@ -184,7 +185,7 @@ TS non può avere operatori né interfaces — il linguaggio non li supporta. Il
 - `struct` perché i numeri in .NET sono value types (int, decimal, DateTime, Guid): niente null, copia economica, `default(BigDecimal)` è uno zero valido (v=0/scale=0) — coerente e utile;
 - `readonly` enforce immutabilità a compile-time — equivalente del freeze TS;
 - `BigInteger` di System.Numerics è a sua volta struct — il layout è interamente value-type;
-- nome **`BigDecimal`**: `decimal` è keyword C#, `Decimal` colliderebbe concettualmente con `System.Decimal`; `BigDecimal` è il nome che Java/Kotlin/Scala usano da vent'anni — ogni dev del mondo capisce cosa è al primo sguardo. **Questa è la proposta: se preferisci altro nome, decidi prima di D-W02 perché dopo resta.**
+- nome **`BigDecimal`**: `decimal` è keyword C#, `Decimal` colliderebbe concettualmente con `System.Decimal`; `BigDecimal` è il nome che Java/Kotlin/Scala usano da vent'anni — ogni dev del mondo capisce cosa è al primo sguardo. **Ratificato dall'utente 2026-12-16: il tipo si chiama `BigDecimal`.**
 
 ### D-DEC2 — Zero dependencies, BCL only
 
