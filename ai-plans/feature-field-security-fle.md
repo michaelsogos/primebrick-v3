@@ -2993,3 +2993,15 @@ Utente non aveva chiara la differenza encrypted vs encrypted+hot — spiegata co
 - customer_accounts: untouched (plaintext business)
 - customer_consents: untouched (prova legale, fuori catena)
 - customers: email/tax_code già hot — + marker personal_data
+
+### M7 — EVIDENCE CLASH resolution 2026-12-16 (user challenge R1/R2 — verifica empirica completa)
+
+**Fatto 1 — il tier si dichiara così (esempio reale nel codice)**: `customer_entity.ts:116` — `@FieldSecured({ tier: "encrypted+hot" })` su email. Il default nudo `@FieldSecured()` = cold (`entity-decorators.ts:1514`). La dichiarazione esiste ed è vera.
+
+**Fatto 2 — piano:1107 TIER REMAPPING (piece 6, ratificato)**: "il tier cold/hot sopravvive ma il meccanismo cambia — hot = colonna nel RAM query index (queryable)... Il tmpfs-tablespace del canon è SOSTITUITO dal RAM index ovunque; il vincolo tmpfs boot-invariant di piece 4 è SUPERATO dall'evidenza cloud". Il design hot-mirror-su-tmpfs è morto per decisione ratificata — sostituito dal RAM query index applicativo.
+
+**Fatto 3 — stato implementazione verificato empiricamente (2026-12-16)**: (a) dev DB ha `crm.customers_pii` + `crm.crypto_keys` ma NESSUNA tabella hot (`\dt crm.*` completo); (b) zero write hot/mirror/index in `repository.ts` e tutto il dal; (c) milestone table: M1 crypto ✅, M3 write-path ✅ (atomicità base+ext+keys — le note non menzionano hot), M4 read-path ✅ — nessun milestone per il RAM query index; M5 tmpfs provisioning = not done E superato da piece 6. **Il RAM query index è design ratificato mai implementato.**
+
+**Fatto 4 — cosa ERA stato testato (precisazione onesta)**: piece 6 benchmark brute-force RAM (7.5-12.5ms/100k — fattibilità misurata del design); M3 atomicità write 10/10+9/9. Il benchmark prova che l'index SARÀ veloce — non che esiste. La confusione nasce da qui: performance testata ≠ machinery implementata.
+
+**CONSEGUENZA per M7**: oggi filtrare per email/tax_code è impossibile (ciphertext random-nonced, zero index) — le dichiarazioni `encrypted+hot` sono forward-declarations. La hot-row deletion del contratto oblio è hook no-op finché piece 6 non atterra. DECISIONE UTENTE RICHIESTA: il RAM query index entra in scope M7 come prerequisito, resta slice separato, o le dichiarazioni tier restano forward-declared?
