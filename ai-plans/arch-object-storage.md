@@ -1851,3 +1851,33 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 - S4.6: notification firing engine (non esiste in piattaforma) — email admin su infected
 - retry_scan action admin (permesso già seedato) — re-queue manuale da console
 - TTL reaper multipart stalled; drift tabelle FLE lane parallela (non nostro)
+
+---
+
+## S4.6 TIC — notification firing engine — evidence empirica 2026-12-16 (pre-decisioni utente)
+
+### Contratti ratificati riletti alla fonte (doc:line, mai a memoria)
+
+| doc:line | cosa dice | conseguenza S4.6 |
+|---|---|---|
+| `storage-alerts.json` notification_resolution (artefatto machine-checkable, spec contract GREEN) | modello binding: all'evento si valutano le regole per event_type, narrow per org scope (**org rules shadow platform-global**), namespace narrowing opzionale, perimeter classification at event time; channel_senders email=`emailsender.send`, push=push plane; templates owner=emailsender ("storage emits only trigger event plus payload; rendering mai qui"); digest=system-level burst aggregation zero-spam, NOT per-rule config in v1 | il modello di resolution è chiuso — resta da decidere DOVE gira il motore e come gli eventi arrivano |
+| `storage-alerts.json` quarantine_alert | template `storage_quarantine_alert`, entity_table quarantine_cases, **idempotent_per_case**, idempotency key `case.uuid + scan_completed_event_uuid`, 13 variabili censite, failure policy: channel failure non cambia mai scan state, notification_error in admin list | il caso quarantena è il path disegnato in dettaglio — è il riferimento implementativo |
+| `storage-alerts.json` events | soggetti ratificati: `events.storage.quarantine_case.created`, `.updated`, `events.storage.object.scan_completed` | il trasporto eventi è NATS publish dai write path — resta il buco publish-loss da decidere |
+| piano :663 alert_recipients→notification_rules migration | colonne quarantine_cases notification_requested_at/sent_at/error RESTANO — tracking operativo per-case, idempotenza per-case nel contratto | la shape tabella è già pronta per il tracking — nessuna migration strutturale |
+| piano :516 P6 round 3 | canali v1 = email+push su utenti registrati + email libere; polimorfismo per-canale; push trattata come esistente nel design CRUD | push NON ESISTE in piattaforma (verificato: zero servizio, zero piano, zero webpush nel BE) — il firing push non può inviare nulla oggi |
+| patch 20261216000000 (live DB) | vocabulary chiuso 13 eventi + CHECK canale/target polimorfo + perimeter any/public/private + indice (event_type, enabled) | vincoli già enforced DB-side |
+
+### Censimento empirico — cosa esiste vs cosa manca (tutto verificato live/codice)
+
+**ESISTE già**: tabella notification_rules + audit (0 righe — seed defaults dell'artefatto MAI scritti); CRUD admin completo con zod boundary; `emailsender.send` durable JetStream work-item con RBAC EMAILSENDER_SEND, taken-charge ack + outcome async su `emailsender.response.<requestId>`; contratto send template-based (templateCode + variables + to/cc/bcc + languageIso + entityTable/Uuid traceability); templates machinery emailsender completo (MJML composition, per-language rows, sections); sender_log come evidenza osservabile delle spedizioni; write path noti per tutti gli eventi sincroni (avscan writeback per quarantine_created/scan_error — MIO lane, bytepath per uploaded/downloaded).
+
+**MANCA (scope candidato)**: nessun publish di eventi di dominio storage (zero `events.storage.*` oggi); nessun consumer/motore di resolution; template `storage_quarantine_alert` inesistente nel catalogo emailsender; seed defaults artifact-ratificati assenti; push plane inesistente; detection per eventi time-based (credential_expiring, multipart_stalled, purge_imminent — mancano i reaper); `asset_auto_withdrawn` scatta dentro un trigger PG — nessun listener lo osserva.
+
+### Fork strutturali emersi (candidati domande utente)
+
+- **A — dove vive il motore**: dentro storage service (rules+eventi tutti storage-domain) vs microservizio dedicato (prematuro?)
+- **B — trasporto eventi**: publish post-commit (buco publish-loss come S4.5) vs sweep backstop sulle colonne notification_* (solo per quarantine — uploaded/downloaded non hanno colonne) vs ibrido
+- **C — scope eventi v1**: 5-6 sincroni rilevabili ora vs investire anche in sweep time-based
+- **D — push channel firing**: non inviabile oggi — skip onesto loggato vs errore vs email-only v1
+- **E — seed defaults**: artifact ratificati ma mai scritti — il target polymorphic dei default non è specificato nell'artefatto (support_email config?)
+- **F — digest zero-spam**: cosa significa concretamente in v1 (per-event send vs soglia aggregazione)
