@@ -1676,3 +1676,20 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 6. XML response shapes: InitiateMultipartUploadResult / CompleteMultipartUploadResult / error vocabulary S3 — mai JSON envelope
 
 **Prossimo passo wrapper**: attivazione spec (rimozione todo + fix mpKey) → verifica RED corretta (fallisce a G12 CreateMultipartUpload 404/403) → report + attesa PROCEED per implementazione.
+
+### Journal — SLICE MULTIPART CHIUSA ✅ (2026-12-16) — spec GREEN 3/3 + prova del 9 parallel-parts
+
+**Wrapper completo eseguito in sessione**: TIC receipts ledgered sopra → spec attivata RED corretto (CreateMultipartUpload non esisteva — deserialization error lato SDK) → implementazione → GREEN 3/3 in sessione → prova del 9 end-user reale → ledger.
+
+**Implementazione** (us-v3 `2bf85d1`): semantica contratto verbatim — Create/UploadPart/Complete/Abort/ListParts; POST surface + disambiguazione query wire-shape esattamente come S3 reale; CAS retry loop bounded per parti parallele; funnel ingestBytes invariato (scan gate strutturalmente non bypassabile); bytepath writePhysicalBytes/deletePhysicalBytes seams per staging transiente.
+
+**Spec GREEN 3/3 sullo stack reale** (`object-storage-s4-4.test.mjs`):
+1. v1 regression G1-G11+G15 ✔ intatta
+2. multipart sequenziale G12 byte-exact (5MiB+1234B sha256-identico), G13 object row solo post-Complete gated (fix spec: scan_state vive su object_versions — join corretto), G14 abort zero object rows, G15 suspended 403
+3. **G16 parallel parts** — aggiunto come terzo test persistente: 5 parti (4×5MiB+4KiB) uploadate TUTTE IN PARALLELO via Promise.all — zero errori di contesa, Complete, GET byte-exact 20,975,616 bytes sha256-identico. È il caso d'uso reale (ogni SDK high-level parallelizza) e il regression guard del CAS retry loop — promosso a spec invece di restare temp script, per dottrina enforcement-over-verification
+
+**Regressioni verificate in sessione**: credential-ux 1/1 ✔, secret-redaction 1/1 ✔, s4-3 1/1 ✔ (attenzione: le spec risolvono path relativi al cwd — vanno lanciate dalla workspace root, mai da dentro scripts/), sigv4-verifier 1/1 ✔. tsc 0 err, check-standards clean.
+
+**Falsi allarmi risolti in TIC/sessione**: (1) bug latente spec parcheggiata — `key` fuori scope in G15, fixato a `mpKey`; (2) bug latente spec — G13 selezionava scan_state da objects invece del join object_versions.
+
+**Resta nella lane S4.x**: S4.5 scan pipeline L3 ClamAV async (config `scan_l3_clamav_enabled=false` in dev attesa), poi task 5 docs + task 6 D-LOGO. Snapshot in testa al piano da riallineare: multipart non più "slice propria da fare" — CHIUSA.

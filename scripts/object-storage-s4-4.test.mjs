@@ -187,7 +187,7 @@ test('S4.4 multipart slice — CreateUpload/UploadPart/Complete gated', async (t
   assert.equal(sha256hex(mpBytes), sha256hex(assembled), 'multipart assembled bytes must be byte-exact concatenation');
 
   // G13 — scan gate attraversato anche da multipart: riga objects esiste solo dopo Complete gated
-  const mpRow = psql(`select scan_state from storage.objects o join storage.namespaces n on n.uuid=o.namespace_uuid where n.code='${nsCode}' and o.key='${mpKey}'`);
+  const mpRow = psql(`select ov.scan_state from storage.objects o join storage.namespaces n on n.uuid=o.namespace_uuid join storage.object_versions ov on ov.uuid=o.current_version_uuid where n.code='${nsCode}' and o.key='${mpKey}'`);
   assert.ok(mpRow.length > 0, 'multipart object row must exist only AFTER gated Complete');
 
   // G14 — AbortMultipartUpload: upload abortita non lascia oggetti
@@ -209,6 +209,55 @@ test('S4.4 multipart slice — CreateUpload/UploadPart/Complete gated', async (t
     },
     'suspended credential must be rejected everywhere',
   );
+
+  // teardown best-effort
+  await destroyEphemeralActor(actor).catch(() => {});
+});
+
+// ============ parallel parts — il caso d'uso REALE (ogni SDK high-level
+// parallelizza le parti). Stressa il CAS retry loop sul parts jsonb: la race
+// è strutturale, il cliente non deve mai vedere un artefatto di concorrenza.
+// End-user outcome pinned: byte-exact, zero contention errors. ============
+test('S4.4 multipart parallel parts — real-world SDK usage shape', async (t) => {
+  const actor = await mintEphemeralAdminActor();
+  const token = await loginActor(actor);
+  const nsCode = `s4pp${randomBytes(4).toString('hex')}`;
+  const ns = await apiJson(token, 'POST', '/svc/storage/api/v1/entities/namespace', {
+    entity: { code: nsCode, display_name: `S4.4 pp spec ${nsCode}`, visibility: 'private', description: 's4.4 parallel parts spec namespace' },
+  });
+  assert.equal(ns.status, 201, 'namespace create must succeed');
+  const issue = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/issue_s3_credential', {
+    entity: {
+      label: `s44pp-${nsCode}`, namespace_code: nsCode,
+      permissions: ['storage.upload', 'storage.download'],
+    },
+  });
+  assert.equal(issue.status, 200, 'credential issuance must succeed');
+  const cred = { accessKeyId: issue.json.access_key_id, secretAccessKey: issue.json.secret_key };
+  const s3 = new S3Client({ endpoint: `${BE}/svc/storage/s3`, forcePathStyle: true, region: 'us-east-1', credentials: cred });
+
+  // G16 — 5 parti TUTTE IN PARALLELO: nessuna contesa visibile, byte-exact
+  const ppKey = `parallel/assembled-${randomBytes(4).toString('hex')}.bin`;
+  const ppParts = [randomBytes(5 * 1024 * 1024), randomBytes(5 * 1024 * 1024), randomBytes(5 * 1024 * 1024), randomBytes(5 * 1024 * 1024), randomBytes(4096)];
+  const mp = await s3.send(new CreateMultipartUploadCommand({ Bucket: nsCode, Key: ppKey }));
+  assert.ok(mp.UploadId, 'CreateMultipartUpload must return UploadId');
+  const uploaded = await Promise.all(
+    ppParts.map((body, i) =>
+      s3.send(new UploadPartCommand({ Bucket: nsCode, Key: ppKey, UploadId: mp.UploadId, PartNumber: i + 1, Body: body }))
+        .then((r) => ({ PartNumber: i + 1, ETag: r.ETag })),
+    ),
+  );
+  assert.equal(uploaded.length, 5, 'all parallel parts must succeed — zero contention surfaced');
+  for (const u of uploaded) assert.ok(u.ETag, `part ${u.PartNumber} must carry its ETag`);
+  await s3.send(new CompleteMultipartUploadCommand({
+    Bucket: nsCode, Key: ppKey, UploadId: mp.UploadId,
+    MultipartUpload: { Parts: uploaded.sort((a, b) => a.PartNumber - b.PartNumber) },
+  }));
+  const ppGet = await s3.send(new GetObjectCommand({ Bucket: nsCode, Key: ppKey }));
+  const ppBytes = Buffer.from(await ppGet.Body.transformToByteArray());
+  const ppAssembled = Buffer.concat(ppParts);
+  assert.equal(ppBytes.length, ppAssembled.length, 'parallel-assembled size must match');
+  assert.equal(sha256hex(ppBytes), sha256hex(ppAssembled), 'parallel-assembled bytes must be byte-exact');
 
   // teardown best-effort
   await destroyEphemeralActor(actor).catch(() => {});
