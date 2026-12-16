@@ -1706,3 +1706,41 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 **Falsi allarmi risolti in TIC/sessione**: (1) bug latente spec parcheggiata — `key` fuori scope in G15, fixato a `mpKey`; (2) bug latente spec — G13 selezionava scan_state da objects invece del join object_versions.
 
 **Resta nella lane S4.x**: S4.5 scan pipeline L3 ClamAV async (config `scan_l3_clamav_enabled=false` in dev attesa), poi task 5 docs + task 6 D-LOGO. Snapshot in testa al piano da riallineare: multipart non più "slice propria da fare" — CHIUSA.
+
+### Journal — S4.5 TIC evidence pass COMPLETO (2026-12-16) — scan pipeline L3 async, zero implementazione
+
+**Doc/artifact receipts (verificati questo turno, doc:line):**
+
+| doc:line | fatto vincolante |
+|---|---|
+| `ai-plans/arch-object-storage.md` T1.e-bis P2 (sezione "Configurazione scanner risultante") | flusso RATIFICATO verbatim: upload → bytes bucket finale + row pending + job JetStream durable + wake fire-and-forget → waker docker start (idempotente) → avscan boot freshclam+clamd child+socket wait → drain: cheap layers + INSTREAM → verdict PG+audit → coda vuota → idle 30min → self-shutdown; restart policy docker `no`; race morte/arrivo coperta dal wake successivo |
+| T1.e-bis P1 | waker = il waker del tiering, ~10-20MiB always-on, UN endpoint `POST /wake/<svc>` o subject NATS, docker.sock confinato SOLO lì, hardcoded/labeled containers — È l'enforcement ACL; docker non ha wake-on-network nativo (moby#50526 aperta) — il bridge minuscolo è irriducibile onesto |
+| T1.e verdetto 5 correzioni + D1/D2/D3 | D1 serving fail-closed finché non clean (GIÀ implementato nei read path ticket+S3); D2 quarantena retention+audit+alert; D3 L1/L2 sync pre-upload (fatto) + L3 async + cheap re-execution scanner come defense-in-depth; triage VIRTUALE mai fisico — bytes mai mossi, stati metadata |
+| `arch-service-tiering.md:170` Parte G RATIFICATA | docker adapter = il waker container nel compose default; cloud adapter = terraform scale-to-zero nativo (waker nemmeno deployato); avscan = primo consumatore |
+| `primebrick-v3-sdk/src/nats/nats-client.ts:436-520` | `publish()` è THE publish primitive piattaforma — JetStream-durable by construction; `jetstreamSubscribe` durable pull consumer completo: ack explicit, ackWait/maxDeliver/maxAckPending tuning, isTerminal predicate per poison messages, delivery-budget terminal |
+| `primebrick-v3-sdk/src/nats/entity-events.ts` + job-contract | stream ENTITY_EVENTS durable esiste ma "Job Handler is the ONLY sanctioned consumer" — avscan NON consuma entity events; la via ratificata è publish diretto su subject proprio con stream avscan-owned |
+| dev-stack.mjs:55-90 W22 doctrine | docker-backed services in dev GIÀ esistenti (py-dev-demo/py-brick-test): container su primebrick-infra-net, bind mounts sorgenti, dev_watch — la shape dev di avscan ha precedente risolto |
+| live NATS container | gira con `-js` — JetStream abilitato nel substrate dev/prod |
+| live PG triggers | `storage_public_assets_require_clean`, `storage_quarantine_cases_require_infected`, `object_versions_withdraw_assets_on_non_clean`, `object_versions_immutable_identity` — enforcement fisico GIÀ live |
+| `storage-schema.sql:67,154-178` | scan_state chiuso pending/clean/infected/error; quarantine_cases stati open/acknowledged/false_positive/confirmed_infected/purged/expired — vocabolari completi, nessuna migration nuova per gli stati |
+| clamd protocol docs ufficiali | INSTREAM: `zINSTREAM\0` + chunk 4-byte BE length + zero-length terminator; risposte `stream: OK` / `stream: <name> FOUND` / `<err> ERROR`; StreamMaxLength default 25-100MB — da configurare ≥ max_upload_bytes (64MiB dev); implementazione TS trivial zero-dipendenze |
+| docs.clamav.net Docker + entrypoint | `clamav/clamav:<ver>` preloaded signatures vs `<ver>_base` + volume `/var/lib/clamav` persistente (best practice ratificabile: base+volume = no re-download); env-driven config CLAMD_CONF_*/FRESHCLAM_CONF_*; entrypoint attende `/run/clamav/clamd.sock` — unix socket in-container è la via (stesso container, zero TCP) |
+| `storage/src/events-declaration.ts` | storage oggi emette NULLA — il subject scan va dichiarato qui (`storage.scan.requested` o simile) |
+| `storage/src/services/bucket-provisioning.ts` | bucket fisico quarantena GIÀ provisioned al boot |
+
+**Gap analysis — cosa non esiste (candidati scope slice):**
+1. publish scan job in ingestBytes (oggi pending = limbo eterno, nessun consumatore)
+2. avscan microservice Bun intero: clamd client, durable consumer, writeback verdict, cheap re-execution, quarantine case creation, scan_event rows, idle self-shutdown
+3. immagine container custom: clamav base + Bun + supervisore 2-processi
+4. **il WAKER — prima implementazione tiering Parte G** (infrastruttura, non solo questa lane)
+5. dev-stack wiring (precedente W22) + compose shape prod
+6. **notification firing engine — NON ESISTE IN PIATTAFORMA**: notification_rule è solo data CRUD, niente valuta/fire le regole da nessuna parte (verificato: zero firing engine in storage e job-handler)
+7. retry/error semantics: budget redelivery (maxDeliver) → scan_state=error terminale; azione `storage.retry_scan` già nel registry RBAC
+8. scansione boot-reconciliation: sweep pending orfani a boot scanner (difesa contro wake/publish persi — AGGIUNTA proposta oltre il testo ratificato, da ratificare)
+
+**Domande aperte per l'utente — MAI indovinate (decide lui):**
+- **Q1 — decomposition**: (a) tutta la slice in un colpo (publish+avscan+clamd+waker+dev wiring); (b) S4.5a scan core senza waker (avscan manuale/always-on in dev) poi S4.5b waker+lifecycle vero; (c) altra divisione. La raccomandazione agente: (a) — il lifecycle effimero È la feature, testarlo in dev è il punto; il waker è piccolo.
+- **Q2 — notification firing engine in scope?** D2 reminder binding vuole email admin su infected/quarantena ma l'engine non esiste in piattaforma — costruirlo è lavoro significativo a sé. In S4.5 o slice dedicata S4.6 dopo?
+- **Q3 — EICAR**: uso del test vector standard industria (stringa EICAR harmless) per provare il path infected end-to-end nella spec — confermi?
+- **Q4 — error semantics**: proposta agente — maxDeliver 5 poi scan_state=error terminale + retry_scan action esistente per retry umano; scan error resta fail-closed retryable (catalogo eventi ratificato). OK?
+- **Q5 — boot reconciliation sweep**: a ogni boot avscan interroga anche PG per pending orfani oltre a drainare la coda — costo una query, copre wake/publish persi. Dentro?
