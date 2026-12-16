@@ -70,6 +70,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | repo creation verification | ✅ all 4 present | core-cs/dal-cs/sdk-cs/v3-polyglot-converter: clonati in D:\git\primebrick, solo LICENSE, branch main, folder name = repo name; emendamento utente: converter creato come `primebrick-v3-polyglot-converter` (col v3) — piano riallineato, nome piu coerente col pattern ecosystem | repos pronti per CS-W00 scaffold post-PROCEED |
 | 2026-12-16 | user decision NuGet squatting | ✅ ratified B | occupare subito i 3 IDs con placeholder 0.0.1 — utente accetta il costo del pacchetto visibile in cambio della garanzia permanente del nome | nuovo task CS-W00b: publish placeholder NuGet — richiede account/API key utente; decisione 2 next |
 | 2026-12-16 | user review decisione 2 (SDK pin) | ✅ ratified | 10.0.404-noble / runtime 10.0.15 confermato come pin iniziale — upgrade 405 come commit deliberato quando matura | decisione 3 next: @types/node admission |
+| 2026-12-16 | user review decisione 3 (@types/node) | ✅ ratified | ammesso 24.19.4 dev-only converter — zero runtime artifact; registro admission aggiornato | decisione 4 next: docker default vs host harness cs |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
@@ -587,7 +588,7 @@ Roslyn analyzers custom sono hardening opzionale, non prerequisito. Se servirann
 | BouncyCastle.Cryptography 2.7.0 | ✅ approvato | CS-W06 migration-outcomes | `PrimeBrick.Dal.Pg` internals | ed25519 manifest verify managed |
 | xunit.v3 4.0.4 | ✅ approvato dev-only | CS-W00/ogni repo | test projects | unit test interni, mai conformance judgment |
 | ts-morph 28.0.0 | ✅ approvato dev-only | CS-W00 converter | converter repo | parse TypeScript AST/decorators/typechecker |
-| `@types/node` 24.19.4 | ⏳ admission in CS-W00 | CS-W00 converter | devDependency | typings Node 24; nessun runtime artifact |
+| `@types/node` 24.19.4 | ✅ approvato 2026-12-16 | CS-W00 converter | devDependency | typings Node 24; nessun runtime artifact |
 | Npgsql | ⏳ pending | CS-W03 type-mapping | `PrimeBrick.Dal.Pg` | driver PostgreSQL diretto |
 | NATS.Net | ⏳ pending | CS-W09 events | `PrimeBrick.Sdk` | messaging fabric |
 | DocumentFormat.OpenXml | ⏳ pending | CS-W24 entity-export-engine | `PrimeBrick.Sdk` export adapter | xlsx template conformance |
