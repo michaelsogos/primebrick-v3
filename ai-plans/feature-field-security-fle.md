@@ -3474,3 +3474,30 @@ La narrativa "mai funzionato" era invention per derivazione senza probe completo
 ### Harness aggiunto
 
 `test-auth-actor.mjs` `mintStepUpToken(token, {action, target_resource})` — percorre la ceremony REALE (enroll TOTP once-per-actor + initiate + verify, RFC 6238 implementato pure-node, zero dipendenze) — mai backdoor: stesso canale del browser. `enable_mfa=true` verificato in dev.
+
+## M7.0 — GREEN 15/15 in sessione + prova del 9 PASSED (2026-12-17 notte)
+
+**Spec GREEN 15/15** (`fle-m7-oblivion-live.test.mjs`) — da RED 2/13 a verde completo in sessione, mai dichiarato prima dell'evidenza. **Prova del 9 PASSED 15/15** (`scripts/fle-m7-prova-del-9.mjs`) — la storia operatore indipendente: Mario Rossi creato con grant pieno, email visibile pre-oblio (permesso), oblio con ceremony MFA reale, poi assenza **con lo stesso grant** — la distinzione fisica/permesso provata empiricamente, non rivendicata. Tombstone fisica verificata nel DB, ciphertext matematicamente morto, audit racconta il fatto senza valori, tax_code riusabile, idempotenza calma.
+
+### Cosa è stato costruito (la slice completa)
+
+1. **dal — `obliviateRows` primitive piece-9** (`repository.ts`): entity-class targets, destroy chiavi + stamp `anonymized_at` + eventi entity automatici nel machinery standard (buffered in tx, drained post-commit). Il drain della transaction ora alimenta il RAM-index handler locale **sincronamente** — il plaintext di una riga shredded non sopravvive un istante più delle chiavi nel processo che committa (echo NATS idempotente a seguire).
+2. **dal — decrypt-seam absorption + purge-in-tx** (checkpoint precedente) + fix cast `uuid::text` nel CTE shred (subject_id è text — il primo purge reale lo ha scoperto).
+3. **crm — op `anonymize`** come metodo `CustomersService` (architettura consumer-profile: this.svc/this.svcFor, mai getDal nei moduli): chain resolution metadata-derived dentro la tx (snapshot consistente, soft-deleted incluse), tx atomica destroy+stamp+audit ANONYMIZE, idempotenza. Rotta `POST /api/v1/actions/anonymize-customer` con step-up dichiarativo e permesso closed-grammar.
+4. **sdk** — `customer.anonymize.single` + `customer.purge.single` nel grammar chiuso; ANONYMIZE nelle marker actions (propagation real-time FE).
+5. **be — DUE regressioni ceremony step-up riparate** (classe wiring refactor `ab61a9b`): `createActionAuthorization` (verify) e `markActionAuthorizationUsed` (consume) — entrambe su binding entity sbagliato. Trovate dalla spec che esercita il path non-mockato per la prima volta — enforcement-over-verification applicato, esattamente il buco strutturale che la dottrina prescrive di chiudere con una rete reale.
+
+### INCIDENTE ledgered — perdita lavoro uncommitted (rebuke-grade, mai ripetere)
+
+Le modifiche sdk (permessi + marker gate) sono state **perse** in sessione: mai committate, una lane parallela ha lavorato il repo e il working tree è transitato altrove. Scoperta empirica al boot-crash del CRM (`p.startsWith` undefined — i permessi risolvevano da dist ma non da src). Riapplicate e committate immediatamente (`b3b2bc3`). **Causa strutturale: accumulo cross-repo di lavoro uncommitted oltre il turno — la commit-cadence esiste esattamente per questo.** Regola operativa conseguente: ogni repo toccato viene committato prima di passare al repo successivo, mai alla fine del batch.
+
+### Evidenze empiriche cardine della sessione di debugging
+
+- `used_at` mai settato + riga valida + firma verificata localmente + hash corrispondente → il consume moriva DENTRO il servizio, dopo tutte le validazioni → l'update su tabella sbagliata. Bisect per eliminazione empirica, mai per derivazione.
+- `check-standards` ha ucciso il boot del CRM tre volte insegnando l'architettura corretta: `.query(` lint-collide con la porta DSL, `findAll` exposure-gated con allowlist deliberata, `getDal()` confinato. Il gate ha ragione — l'op finale è architetturalmente più pulita della prima bozza.
+- L'audit endpoint serve `{data, pagination}` — la spec leggeva `rows` (harness bug, corretto; il dirty-RED doctrine vale simmetricamente).
+
+### Stato milestone
+
+- **M7.0 — COMPLETO E PROVATO** (spec 15/15 + prova del 9 indipendente). L'oblio esiste, è fisico, è operator-true.
+- **M7.1 — FE chrome**: shield-x, CTA, card CRITICAL — il prossimo slice. Punto di attenzione lasciato consapevole: `visible_on` della CTA nel route usa `anonymized_at` con semantics da verificare a implementation time M7.1 (la CTA deve sparire dopo l'oblio — la shape esatta del visible_on per valori null va letta nel machinery FE).
