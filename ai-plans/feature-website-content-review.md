@@ -1497,3 +1497,33 @@ anatomia canonica proof dev-c FISSA (TITOLO / CLAIM | DA COSÌ+snippet / BULLETS
 | commit | website `5cd96c6` pushed |
 | nota metodo | rebuke utente assorbito: la home product-story NON c'entra con le proof dev-c — mai più menzionarla in questo lavoro |
 
+---
+
+## Trademark compliance fix — dev-c proofs (governed, user directive 2026-12-16)
+
+User rebuke: menzioni di terze parti senza marchi — violazione convenzione sito.
+Decisioni utente: scope = TUTTE le proof dev-c; NO footer legend, solo marchi prima menzione.
+
+### Doc receipts (fonti ufficiali verificate 2026-12-16)
+| nome | marchio | fonte |
+|---|---|---|
+| OpenTelemetry | registered | linuxfoundation.org/legal/trademarks + USPTO reg. 8152141 (Linux Foundation) |
+| OpenAPI | in-use non registered | linuxfoundation.org/legal/trademarks "registrations pending or trademarks in use" |
+| NATS | in-use non registered | stessa lista LF (home gia conforme) |
+| PostgreSQL | registered | convenzione sito + trademark policy PGDG |
+| Redis / Cloudflare / MinIO / GitHub | registered | convenzione sito + legal pages owners |
+| AWS / S3 | safe-choice TM | Amazon non pubblica simbolo obbligatorio per nominative use; TM mai false-marking |
+| JetStream / SeaweedFS / JSON Schema | bare | nessun marchio claimato dai rispettivi owner |
+
+Regole: marchio SOLO prima menzione reading order (titolo -> para -> facts -> caption) per
+lingua — convenzione home; MAI nei code snippet/window comments (identificatori tecnici,
+prassi industria). Census occorrenze per-linea verificato in sessione.
+### Ledger — trademark compliance fix COMPLETATO (2026-12-16)
+- wrapper completo: receipts sopra -> spec RED genuino (1 failed) -> implementazione ->
+  GREEN targeted + full file 78/78 -> prova del 9 HTTP live en+it PASS (8/8 check/lingua
+  + OpenAPI x3 attestato) -> commit
+- website commit: **f3178c0** pushed (feature/investors-rewrite-sources)
+- scope eseguito: TUTTE le proof dev-c (writemode, s3, events, zero-gen, openapi, caching)
+- marchi applicati solo prima menzione reading order per lingua; mai nei code snippet;
+  JetStream/SeaweedFS/JSON Schema correttamente bare (nessun marchio claimato dagli owner)
+
