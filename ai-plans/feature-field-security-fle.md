@@ -3163,3 +3163,19 @@ Vincolo meccanico scoperto: `customer_contacts.value` è `nullable:false` — il
 - writeMode `"full"|"once"|"only"` = asse write-frequency ortogonale — implementato GREEN in lane parallela, le 2 colonne CRM migrate sono `onboarding_at`/`onboarding_tz` (customer_entity.ts:87/92) — **disjoint dal reshape hot-bool**
 - `s3_credential.secret_key_ciphertext` = **composto** `@FieldSecured` cold + `writeMode:"only"` — è nella census reshape (3 usage); il composition va preservato (entity-service.ts:987: "writeMode:only wins over the secured re-add")
 - **DEBT cross-lane scoperto**: CRM enforcement-dirty — raw-query `getPool()` in `crm/src/db/dal.ts:68` usa standards-exempt inline che NON sopprime raw-query (solo `.devin/check-standards.json` allowPaths vale) — check-standards crm fallisce; preesistente, da sanare in lane
+
+### M5.0 implementazione — stato intermedio (2026-12-16 — spec 10/14, anomalia display-template STOP-REPORT)
+
+**Completato e verificato**:
+1. reshape decorator hard-cut: `@FieldSecured({ hot, personal_data })` — tier enum e flag unique morti; `@OwnershipEdge` applicato ai 2 satellite; derivazione facts hot/personal_data/ownership_edge; enforcement cold+queryable ri-keyed; contratto core aggiornato — zero consumer rotti (FE mai lesse secured_tier)
+2. typed scalars ratified-in-code: stringhe raw (v1 immutato), numeri/booleani ext-json serialization write-side + type-driven deserialization read-side (mai value-sniffing)
+3. migration expand-migrate-contract ESEGUITA: patch expand firmata+applicata → 268 contatti + 142 indirizzi reinserted via write-path reale (zero fail) → **verifica pre-drop: coverage ext 100% + 23 righe live × tutte le colonne zero mismatch, lat/lng esatti** → contract drop applicato → dump plaintext cancellato. Soft-deleted rows migrati correttamente (cestino preservato — il 404 su deleted è by-design, falso allarme iniziale)
+4. spec 10/14: meta facts×4 ✔ attacker-view×4 ✔ audit ✔ fixture ✔
+
+**ANOMALIA STOP-REPORT — display template × secured, territorio non ratificato**:
+
+`column clone_src.value does not exist` — i display template dei satellite (`display_field: "value"`/`"street"`) si renderizzano in SQL sulla base table per clone-lineage (`cloned_from_name`) e ref-join. Le colonne non esistono più in base → 500 sui read single-row (le join sono nella read projection sempre). Physica ratificata: plaintext mai in SQL, ciphertext è rumore — il template di una colonna secured **non può** SQL-renderizzare, stessa fisica del blind index. La composizione app-side è forzata dalla fisica, ma è machinery non ratificata (piece mai coperto display×secured).
+
+Blast radius verificato: **nessun @Ref punta ai satellite** — i consumer reali sono clone-lineage e rendering generico riga (delete-confirm ecc.).
+
+Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM index (M5.1) — la composizione display app-side diventa quasi gratis DOPO l'index. Opzioni in presentazione all'utente.
