@@ -3828,3 +3828,49 @@ Pattern estrazione identico a read-path, verificato fattibile: `makeEntityServic
 #### Prossimo turno
 
 T4 — nav derivation + registration chain anatomy: cosa serve esattamente perché il leaf compaia nel launcher (derivation port scope exact, validateNavDeclaration requirements, access keys).
+
+### T4 — nav derivation + registration chain anatomy (2026-12-16, turno 4 completato)
+
+#### Il flusso boot TS misurato (create-microservice.ts:650-673)
+
+```
+entity decls (brand sul route handler — le STESSE che costruiscono le route)
+  → deriveEntityNav(decls, options.nav, {module_code, suppress_entities})
+  → mergeBuiltinNav (contributi builtin; collisione authored = boot error)
+  → endpoints.nav nel payload service.register (shape {route_prefixes, nav, routes})
+  → BE enrollment: validateNavDeclaration (service-lifecycle-subscriber.ts:88)
+```
+
+#### Anatomia `deriveEntityNav` (derive-entity-nav.ts, 249 righe — contratto in docstring :1-43)
+
+- **Riconoscimento strutturale, mai import-based**: i facet sono getter sull'istanza service — `relationFacet` (mai leaf), `dictFacet` (leaf sotto settings/enumerators), `tableName` (obbligatorio — se assente **throw esplicito** :167-172, con opt-out `nav:false` come unica via di fuga), `reasonCompanionFacet` (path verticale per companion `@ReasonOf`)
+- **Derivazione TOTALE e incondizionata** (ratificato 2026-11-27): leaf authored = solo cosmetici (label/icon/order/default) merged per href; MAI soppressione dell'autowire, MAI cambio route o page kind
+- **Placement precedence** (:34-42): leaf authored stesso href vince → `EntityMeta.navigation.group_path` → derivazione strutturale (dict → settings/enumerators; standard → `default_operational_group` oppure `operational_area` per self-rooted, oppure tree root per shared-system)
+- **create leaf**: esiste ⟺ `permissions.create` dichiarata — sidebar:false derived, mai authored-overridable; `createFormFields` (:105-125) deriva i campi form da meta.columns filtrando audited/managed/kind/hidden/uid/version, ordinati per `order`
+- **label_key canonica** `<module>.<table>.nav` — la label appartiene all'entità, mai al placement
+
+#### Il validatore è server-side, language-neutral — NOTIZIA ARCHITETTURALE
+
+`validateNavDeclaration` (sdk nav-declaration.ts, 582 righe) gira al **BE enrollment** — il brick python NON deve portarlo: deve solo emettere output valido-per-costruzione. Regole: R1 leaf list plurale (pluralize — solo VALIDAZIONE, mai costruzione: la leaf nasce dal tableName già plurale; python non porta pluralize), R2 href inerente, R3 create/detail shape, R4 bare prefix namespace mai pagina, R5 esattamente un default leaf. **Access liberation** (:30-33): `access` NON è dichiarabile affatto — ogni access key è DERIVATA dal route lato BE (`accessLeafKey`); nav/routes/sheets con `access:` sono RIGETTATI. Il port python non gestisce permissions nella nav — punto.
+
+#### Lo stato python misurato (create_microservice.py:230-252)
+
+`endpoints` param esiste strutturalmente; il registrar compone health/entities/events — **nav completamente assente, zero derivation, zero facets**. Il modulo è invisibile per costruzione.
+
+#### Il port python — scomposizione exact per l'estrazione
+
+| pezzo | casa TS | righe | verdetto port |
+|---|---|---|---|
+| deriveEntityNav logica | sdk derive-entity-nav.ts | 249 | port in sdk-py — subset iniziale: solo entità standard + fail-closed loud su dict/relation/companion facets (che python non ha ancora) |
+| tree algebra upsertNavLeaf | core nav-tree.ts | 336 | dipendenza del derivation — superficie pura, va valutata come golden-extraction candidate (struttura ricorsiva, merge policy) |
+| facets (tableName/dictFacet/relationFacet) | dal-pg DomainService getters | — | vivono sul FUTURO entity-service python (BLIND-A dependency!) — la nav derivation consuma ciò che il service espone |
+| validateNavDeclaration | sdk, gira BE-side | 582 | **NON si porta** — enforcement centralizzato, language-neutral |
+| createFormFields | dentro derive-entity-nav | ~20 | richiede meta.columns completo — python meta esiste (entity-meta 1/1), verifica shape columns in T5 |
+
+#### Dipendenza strutturale scoperta — BLIND-A precede BLIND-B
+
+La nav derivation consuma facets che vivono sul service (`svc.tableName` etc.) — quindi **l'ordine delle onde non è opzionale**: il service composition layer (BLIND-A ondata 1) deve esistere prima che la derivation abbia qualcosa da leggere. Sequenza riveduta: ondata 1 list-composition + service base con facets → ondata 2 nav derivation → ondata 3 superfici restanti.
+
+#### Prossimo turno
+
+T5 — chains residue: translations/census labels anatomy (BLIND-C — come le label nav si risolvono end-to-end), meta.columns shape python vs TS, ES-module asset serving + RPC page chain verification.
