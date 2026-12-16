@@ -1519,3 +1519,17 @@ User frame: create/rotate NON sono azioni particolari — sono le CRUD create/up
 | `sheet-manager.svelte.ts:10-13` | openSheet risolve host keys prima, poi remote declarations via module discovery — chiunque abbia la key può aprire |
 
 **GAP UNICO verificato**: non esiste il canale dichiarativo che collega save-success → open custom sheet. È il pezzo da costruire. Domanda arch-vs-pagina: la dichiarazione vive in page_props della route create (meta pagina — user instinct) ed è consumata genericamente dall'archetipo — la MECCANICA è generale (qualsiasi create che restituisce un segreto/reveal una tantum), il CONTENUTO dello sheet è custom remote.
+
+## Journal — issuance UX (sessione 6, in decisione utente)
+
+| Data | Tema | Stato | Evidenza / decisione | Prossimo passo |
+|------|------|-------|----------------------|----------------|
+| 2026-12-16 | writeOnly UX ELT/form | 🔄 in design | RATIFICATO: ELT = shield-exclamation-point sempre (fatto meta write_only, permission-free); form = input SCRIVIBILE mai precompilato + shield decorativa + hint "il valore attuale non può essere visualizzato, ma può essere modificato"; detail non-edit = shield | spec RED → implementazione |
+| 2026-12-16 | issuance flow visione utente | 🔄 in decisione | VERIFICATA vera in quasi tutto: (1) route kind:create + page_props.form + presentation:"sheet" = sheet guidata da meta pagina ESISTE (`page-route.ts:106`); (2) crud_action = issuance può ESSERE create.single (`entity-router.ts:621`); (3) onsaved passa response cruda a successo (`EntityFormSurface.svelte:393`); (4) remote sheets nav.sheets[] con host engine ESISTONO in produzione (ai/job); (5) BroadcastChannel child→parent ESISTE (`primebrick_<entity>_sync`) ma porta solo ping "refresh", zero payload — verifica richiesta dall'utente eseguita | utente decide le 3 questioni sotto → spec RED |
+
+### Domande aperte per l'utente (formulate plain)
+
+1. **DOVE appare il secret dopo il save**: (a) la stessa sheet del form si trasforma in schermata "copia il secret" — admin non deve capire che si è aperta una cosa nuova; (b) si apre una seconda sheet/pannello sopra la prima. Utente nel journal ha descritto (b) — confermare o preferire (a).
+2. **Il canale dichiarativo**: la proprietà in meta pagina che dice "dopo save-success, mostra la response nello sheet X" — forma proposta `after_create`/`on_success` in page_props. Il BroadcastChannel esiste ma porta solo ping: il secret non deve viaggiare in broadcast multi-tab se evitabile — in sheet presentation tutto è same-context e serve zero broadcast. Conferma strada same-context.
+3. **Chi costruisce il contenuto del foglio secret**: è custom del servizio → storage adotta la pipeline chunk remote (primo suo componente FE, come ai/job già fanno) — conferma scope. Alternativa non-dottrinale: pannello hardcoded host — sconsigliata.
+4. Ratifica implicita da confermare: il campo secret digitabile a mano esce dal form create (il secret nasce solo server-side).
