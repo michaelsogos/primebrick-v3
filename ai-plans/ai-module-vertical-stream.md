@@ -729,3 +729,57 @@ Ricognizione sul wiring FormFieldDispatcher per la shape entity-backed:
 - **A. Wiring completo ora**: riprogettazione ownership valore + risoluzione doppio-reset + auto-select scoped al ramo entity-backed. Verifica solo typecheck/test — NESSUNA prova end-user possibile oggi (violazione dello spirito prova-del-9).
 - **B. Fail-closed ora, wiring al primo consumer**: il dispatcher riconosce la shape e THROWS in form surface (closed-posture anti silent-degradation); il wiring completo arriva col primo consumer reale che lo rende verificabile end-to-end. Coerente con enforcement-over-verification: oggi non degrada silenziosamente, domani si implementa con la sua RED spec.
 - **C. Wiring completo + uniformità auto-select anche ai ref**: breaking comportamentale dei cascade esistenti (legal_form) — mai ratificato.
+
+---
+
+## LANE A+C RATIFICATE — wiring form standard completo, poi auto-select ai ref (user 2026-12-16)
+
+**Decisione utente**: "A e poi C" — lane A wiring completo FormFieldDispatcher per la shape entity-backed; lane C auto-select-single esteso ai ref server-shaped (uniformità arch-wide ratificata). Opzione B (fail-closed) scartata: la piattaforma non lascia il buco aperto in attesa — si implementa.
+
+### Doc receipts lane A+C (doc:line — verificati questo turno)
+
+| receipt | fatto vincolante |
+|---|---|
+| `FormFieldDispatcher.svelte:689-693` | `dep`/`pivotRow` wiring già esistente per depends_on — surface form only |
+| `FormFieldDispatcher.svelte:733-749` | **reset-on-pivot-change effect GIÀ ESISTENTE** — scatta per QUALUNQUE colonna con `depResetsOnPivotChange(dep)` (filter_field/control_prop), scrive `value = undefined`. Si applica automaticamente anche a colonne entity-backed: zero lavoro, zero doppia ownership SE l'engine completo non viene usato nel dispatcher |
+| `depends-on.ts:60-76` | `depOptionsFilter` — lo scope filter server-side per ref (`filters[0][field]=value`) |
+| `depends-on.ts:78-105` | `depDisabled` — `filter_field`/`control_prop` ⇒ disabled-until-pivot-value, già uniforme, si applica a entity-backed gratis |
+| `FormFieldDispatcher.svelte:328-376` | il BUCO: `resolveFilterControl`/`deriveControl` matchano options_source per string-literal equality (`=== 'audit.actors'` ecc.) — la shape oggetto non matcha NULLA e casca nel fallback text silenzioso. Violazione closed-posture misurata |
+| `FormFieldDispatcher.svelte:1486-1510` | template branch `entity_ref` — il modello anatomico per il nuovo branch (ComboSelect, stringValue/arrayValue, effectiveLocked, controlProps) |
+| `vocab-field.svelte.ts:262-279` | derivazione scopedRows+distinct-options dentro l'engine — la logica da estrarre in pure function condivisa |
+| `use-entity-ref-options.svelte.ts:1-40` | il delegate ref server-paged — `ensureSelectedLabels` ignora deliberatamente i filter di scope (uno stale selection risolve comunque la label). Auto-select lane C si applicherà sulle `state.options` scoped |
+| `crm-depends-on-hint.spec.ts` | spec e2e cascade CRM esistente — il consumer reale per la verifica lane C (country→legal_form) |
+| `combo-select-multi-chrome.test.ts` | pattern component-testing vitest+testing-library ESISTENTE in fe-v3 — la forma massimale di verifica per lane A (nessun consumer produzione entity-backed in form standard oggi) |
+| `page-resolver.ts:104-127` | le pagine entity-list/form standard sono nav-dichiarate (`kind:"list"`/`dict`/`form` archetype) — cerebellum non ne dichiara: confermato definitivamente NESSUN consumer standard-form produzione per la shape oggi |
+
+### Il disegno architetturale — come i 3 conflitti si risolvono
+
+**Decisione strutturale chiave**: nel dispatcher NON si usa `useVocabField` intero. Si usano i building block condivisi vendored:
+
+1. **`fetchVocabRows(service, entity)`** — cache globalThis vendored: davvero condivisa cross-realm (globalThis è lo stesso window per host e remote bundle). Il dispatcher fetcha le righe sorgente lazy (solo se la colonna è entity-backed) — stessa cache della sheet cerebellum.
+2. **Estrazione pure function `deriveVocabOptions(rows, source, pivotValue?)`** in ui vendored — scoped-filter + distinct-by-value. Refactor interno di useVocabField per usarla (comportamento identico — la spec cerebellum è la regression net), importata direttamente dal dispatcher. Zero duplicazione.
+3. **Reset + disabled**: il dispatcher LI HA GIÀ per depends_on (receipts sopra) — si applicano a entity-backed automaticamente. Il conflitto doppia-ownership EVAPORA per costruzione: l'engine completo non entra nel dispatcher.
+4. **Value ownership**: resta la pipeline dispatcher/parent esistente (stringValue bind) — il conflitto prepopolato EVAPORA: il valore del record scorre nel controllo come per ogni altro campo.
+5. **Auto-select-single (lane C)**: implementato UNA VOLTA nel dispatcher come semantica uniforme dei campi dipendenti — vale per entity-backed E per entity_ref (server-paged: scatta quando le scoped options si risolvono a length===1). La sheet custom cerebellum resta sull'engine vendored — stessa semantica ratificata, due ownership coerenti per superficie.
+
+### Sequenza esecuzione lane A
+
+1. ui: estrarre `deriveVocabOptions` pure + refactor engine + test ui green
+2. regression: spec cerebellum cascade DEVE restare verde (l'engine refactorizzato è identico)
+3. spec RED lane A (vitest component FormFieldDispatcher: meta con colonna entity-backed → RED perché oggi degrada a text input)
+4. fe: wiring dispatcher (deriveControl ramo + FORM_CONTROLS + template branch + lazy rows fetch + filter surface multi)
+5. spec GREEN + svelte-check + regression suite
+6. prova del 9 onesta: component-spec è il massimale senza consumer — ledgered apertamente; la machinery condivisa è provata end-user dalla spec cerebellum (stesso engine) e dalla spec lane C (stesso dispatcher)
+
+### Sequenza lane C
+
+1. spec RED e2e CRM: country→legal_form, country con UNA sola legal form possibile → oggi nessun auto-select (RED genuino end-user)
+2. fe: effect auto-select nel dispatcher (dep.filter_field + scoped options length===1 + value vuoto → converge)
+3. GREEN + regression (attenzione: form esistenti in produzione — il comportamento nuovo è visibile, breaking ratificato)
+4. prova del 9 browser sul cascade CRM reale
+
+### Verità ledgered onestamente
+
+- Lane A non ha consumer produzione oggi (ricevuto e accettato da utente nella scelta A) — la verifica end-user piena arriverà col primo consumer naturale; la forma massimale oggi è vitest component-level con interazioni utente simulate sul componente reale.
+- Auto-select vs clear deliberato: la semantica ratificata converge SEMPRE quando resta una opzione — un utente che svuota manualmente un dipendente con una sola opzione possibile vedrà il valore riconvergere. Ledgered come comportamento voluto-per-ratifica; se emergerà il caso d'uso "nullable dependent" sarà una facet dedicata, non un'eccezione ad hoc.
+- Filter surface inclusa in lane A: stesso building blocks, costo marginale piccolo, evita il secondo silent-degrade (filter panel su list pages).
