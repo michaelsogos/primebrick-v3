@@ -1881,3 +1881,38 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 - **D — push channel firing**: non inviabile oggi — skip onesto loggato vs errore vs email-only v1
 - **E — seed defaults**: artifact ratificati ma mai scritti — il target polymorphic dei default non è specificato nell'artefatto (support_email config?)
 - **F — digest zero-spam**: cosa significa concretamente in v1 (per-event send vs soglia aggregazione)
+
+---
+
+## S4.6 TIC-DEEP — riframing sistemico dopo correzione utente 2026-12-16 (evidence, non opinioni)
+
+**Correzione utente verbatim**: "troppo veloce, la colla di tutto non è JH, e non c'è già nei piani il motore delle mail transazionali per inviare la semplice mail USER LOCKED (la prima del genere)? e non è forse vero che i template stanno in mail, e che basta emettere un evento e impostare un trigger per chiudere il cerchio? è multi disciplinare, la regola di notifica non sono di S3 sono di sistema, il sistema di ALERTING e NOTIFICATION che ha già un suo spazio nella shell, quindi ti direi BE ma capiamo bene. [...] S3 non è solamente un consumer di un unico sistema di notifica multi canale? [...] emailsender è il gateway delle notifiche transazionali tutte — il nome non va più bene, deve essere NotificationGateway or CommunicatorGateway or Sender o Deliverer — consiglio nuova cartella con copia esatta del codice ES sistemata per diventare NG; quando pronto e funzionante buttiamo via il vecchio post commit pushed".
+
+### I piani esistono già — verificati alla fonte (errore mio non averli trovati prima)
+
+| piano | stato verificato | contenuto |
+|---|---|---|
+| `feature-user-locked-event-transactional-email.md` (715 righe) | quasi completo | emissione semantica `events.api.user_profile.on.locked` IMPLEMENTATA e censita live in service_registry; template user_locked seedato en+it e provato; design mail v4 ratificato ("perfetto"); dedupe onset Redis implementato; language chain ratificata; **residuo: la riga trigger (user-created da admin, D-AUTHOR chiusa) + E2E finale mai eseguita** |
+| `emailsender-to-comm-engine-rename.md` (297 righe) | analisi completa, zero implementazione, 8 decisioni aperte | rename emailsender→comm engine multi-canale (email→sms→push→whatsapp); census ~90 file cross-repo; proposta codice `comm`, subjects per-canale `comm.send.<channel>`, ALTER SCHEMA RENAME, migration map completa; D1-D8 MAI ratificate |
+
+### Evidence censite in questa sessione (tutto file:line/live)
+
+1. **Il cerchio user_locked è APERTO per un solo anello**: evento emesso (auth-session.service.ts:116 → emitUserLockedForLoginFailure, onset-gate Redis SET NX PX), template pronto nel catalogo, callable `emailsender.send` censito con schema validato — ma **zero subscriber** del subject (grep verificato) e **zero righe trigger** che lo legano (live DB: 41 trigger rows, solo sequence_revive/partition_maintenance system + crm fake-event test fixtures).
+2. **Il machinery trigger è production-grade**: job-handler triggers-engine — event+schedule/event-only/schedule-only, filter chiusi, payload_map dichiarativo con write-path conformance validation contro schema emit+callable, run_as originator/author/system con lane identity, trampoline JetStream durable + due-forwarder, hot-reload `jobs.ctl.triggers.changed`, UI shell `/system/job/job_triggers` con form census-driven. System jobs materialize da dichiarazioni modulo con reconcile delta-only.
+3. **payload_map NON fa lookup DB né regex né trasformazioni** (core payload-map.ts:280-290,338-409 — verdetto già ledgerato nel piano user_locked): copia const/path/inject, scalar→array. Conseguenza architetturale binding: la risoluzione dinamica di persone/org delle notification rules NON è esprimibile in payload_map — serve un cervello a valle.
+4. **Modules live censiti**: ai, api, crm, emailsender, job, kms, py_brick_test, settings, storage, webhook — nessun modulo notification/alerting dedicato; lo spazio shell esistente del dominio è `/system/emailsender` (providers+templates) + `/system/job` (triggers/schedules/runs).
+5. **notification_alert_secret** = signing secret HMAC per link inviti (invitation.service.ts:286) — irrilevante per l'architettura notifiche.
+6. **Il caso passphrase confermato**: Shamir 2-of-3 shares "in mani umane via email" (arch-vault-kms.md:52) — ceremony KMS con `ceremony_state(recipient, fingerprint codes, delivery state)` e "3 mail share+code separato" — use case transazionale già progettato nel piano vault/FLE.
+7. **BE ha già machinery NATS subscription** (ServiceLifecycleSubscriber, StaleDetectionJob, service-events-bus, collaboration listeners) — il consumo eventi in BE è tecnicamente già praticato.
+
+### Risposte evidence-based alla domanda utente "cosa stiamo notificando"
+
+Spettro completo ricostruito dai piani: (a) **user_locked** — security alerting all'utente (primo caso, quasi chiuso); (b) **shares Shamir KMS** ai custodian umani via email (il caso passphrase); (c) **quarantena/scan events** — alerting sicurezza storage agli admin (genesi P6 di questa lane); (d) **upload/download su perimetro pubblico** — alerting proattivo compliance-driven (ISO 27001 A.8.12/15/16, privacy-by-default sul privato); (e) futuro: security detection brute-force (Fase 2b bruteforce plan, "canale da decidere").
+
+### Fork strutturali per decisione utente (da presentare in report)
+
+- naming gateway: `comm` (proposta piano esistente) vs NotificationGateway/CommunicatorGateway/Sender/Deliverer (proposte utente oggi)
+- esecuzione rename: copia-parallela nuova cartella (direttiva utente oggi) vs rename-in-place+ALTER SCHEMA atomic cutover (piano esistente)
+- home delle notification rules: BE (lean utente) vs US service — con la tensione che la tabella storage.notification_rules esiste già storage-scoped
+- relazione rules ↔ triggers: compile-into-triggers vs resolution engine dedicato vs trigger-per-evento che invoca callable di resolution
+- scope di questa tranche e ownership del piano (transversale — forse merita piano proprio)
