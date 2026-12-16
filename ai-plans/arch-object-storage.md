@@ -1529,7 +1529,28 @@ User frame: create/rotate NON sono azioni particolari — sono le CRUD create/up
 
 ### Domande aperte per l'utente (formulate plain)
 
-1. **DOVE appare il secret dopo il save**: (a) la stessa sheet del form si trasforma in schermata "copia il secret" — admin non deve capire che si è aperta una cosa nuova; (b) si apre una seconda sheet/pannello sopra la prima. Utente nel journal ha descritto (b) — confermare o preferire (a).
+1. **DOVE appare il secret dopo il save**: ✅ RATIFICATO — (a) morph same-sheet oppure (c) dialog, MAI (b) due sheet stack (confonderebbe). Precisione utente vincolante: il contenuto dopo-save è un RELOAD della sheet content servito dal REMOTE — "una form con i campi che servono" (non un pannello statico host): il chunk remote è il contenuto post-save dentro la stessa chrome.
 2. **Il canale dichiarativo**: la proprietà in meta pagina che dice "dopo save-success, mostra la response nello sheet X" — forma proposta `after_create`/`on_success` in page_props. Il BroadcastChannel esiste ma porta solo ping: il secret non deve viaggiare in broadcast multi-tab se evitabile — in sheet presentation tutto è same-context e serve zero broadcast. Conferma strada same-context.
 3. **Chi costruisce il contenuto del foglio secret**: è custom del servizio → storage adotta la pipeline chunk remote (primo suo componente FE, come ai/job già fanno) — conferma scope. Alternativa non-dottrinale: pannello hardcoded host — sconsigliata.
 4. Ratifica implicita da confermare: il campo secret digitabile a mano esce dal form create (il secret nasce solo server-side).
+
+### Journal — alignment recovery root key passphrase (analisi richiesta utente 2026-12-16)
+
+**Dottrina passphrase già RATIFICATA in FLE piece 1** (feature-field-security-fle.md:811-889, 1649):
+
+- passphrase = recovery anchor, wrapped copy della root in PG — legge aritmetica: le chiavi muoiono esattamente quando muore il dato, mai prima
+- **mostrata UNA volta** alla generazione/rotation (recovery-codes pattern) poi il sistema la dimentica PER SEMPRE — persistirla in chiaro ovunque = collasso immunità backup (binding, ledgered)
+- passphrase persa ≠ data loss: mesh vivo → si RUOTA (nuova root+passphrase, re-wrap) — mai "recuperare", si sostituisce
+- rotation SEMPRE cerimonia umana — cron aritmeticamente incompatibile (rewrap anchor richiede passphrase che il sistema non conosce)
+- disaster recovery = admin RE-INSERISCE la passphrase → unwrap → reseed — cerimonia umana by design
+- piece 11 scope futuro: microservizio KMS + ceremony UX + FE admin pages first-class — NON implementato oggi
+
+**Allineamento emerso — le due superfici sono la stessa shape**:
+
+| superficie | shape | macchina comune |
+|---|---|---|
+| S3 secret issuance/rotation | display-once dopo save-success | after-save → remote content sheet (questa lane) |
+| KMS passphrase generation/rotation | display-once alla cerimonia | STESSA macchina — il KMS diventa consumer #2 |
+| KMS disaster recovery | INPUT segreto (admin re-inserisce) | form input masked — widget `secret` esiste nativo |
+
+**Conseguenza architetturale**: la macchina after-save→remote-content costruita per S3 in questa lane non è one-off — è la prima implementazione del pattern recovery-codes che TUTTA la piattaforma userà (KMS piece 11 incluso). Il widget input `secret` masked esiste già come format nativo forms.
