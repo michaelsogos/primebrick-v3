@@ -75,6 +75,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | `dotnet --list-sdks` | ✅ verified | 9.0.321 + **10.0.404** installati; `dotnet --version` risolve 10.0.404 — exact match col pin ratificato | gap host chiuso empiricamente; decisione 5 next: composite testee |
 | 2026-12-16 | user review decisione 5 (testee shape) | ✅ ratified | composite project prebuilt — file-based apps scartati per stdout contamination + cache contention documentati | decisione 6 next: rappresentazioni D-CS13 |
 | 2026-12-16 | user review decisione 6a (bigint) | ✅ ratified | arbitrary precision contract kept — C# BigInteger BCL; int64 cap rifiutato dopo analisi: risparmio zero, regressione contratto cross-language | decimal ancora in discussione: utente chiede se esiste lib arbitrary precision in .NET |
+| 2026-12-16 | web research .NET decimal gap | ✅ verified | BCL non ha arbitrary precision decimal: Microsoft ha chiuso not-planned #83907/#118134/#20681; #131221 solo exchange-type senza aritmetica; unica lib credibile PeterO.Numbers ma ferma 2021-07, single-author, semantica floating non PG-parity | analisi presentata, decisione utente |
+| 2026-12-16 | user decision 6b (decimal) | ✅ ratified con emendamento | port custom MA: **repo dedicato `primebrick-decimal-cs` + piano dedicato** — capability comparison TS↔CS↔PG, qualita open-source “per tutti i devs del mondo”; `PrimeBrick.Decimal` NuGet probe 404=libero e va occupato nella stessa decisione B | utente crea il 5° repo; TIC piano dedicato decimal prima dell'esecuzione |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
@@ -84,7 +86,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | TIC: ottenere ratifiche utente su runtime, crypto, test, parser, repo, dependency doctrine | ✅ done | 2026-12-15 | .NET 10 LTS, BouncyCastle, xunit.v3, ts-morph, repos utente, admission per-slice |
 | 3 | TIC: riscrivere questo piano in forma conformance-first/pipeline/dev-container | ✅ done | 2026-12-15 | questa revisione |
 | 4 | TOC CS-W00: activation gate — repos creati dall'utente, scaffold baseline, enforcement chain, converter skeleton, immagine SDK pinned | ⏳ not done | — | primo passo post-PROCEED; zero implementation prima dei repo corretti |
-| 5 | TOC CS-W00b: pubblicazione placeholder NuGet 0.0.1 per occupare PrimeBrick.Core/Dal.Pg/Sdk (decisione utente B) | ⏳ not done | — | richiede account NuGet.org + API key utente; indipendente da scaffold, puo precedere |
+| 5 | TOC CS-W00b: pubblicazione placeholder NuGet 0.0.1 per occupare PrimeBrick.Core/Dal.Pg/Sdk/**Decimal** (decisione utente B) | ⏳ not done | — | richiede account NuGet.org + API key utente; indipendente da scaffold, puo precedere |
+| 5b | TIC+TOC CS-DECIMAL: piano dedicato `primebrick-decimal-cs` — capability census TS/PG, port, conformance, package pubblico | ⏳ not done | — | piano sibling dedicato; prerequisite representation per W01 ext-json, completo per W03 type-mapping |
 | 6 | TOC CS-W01 ext-json: converter vertical slice + core codec + testee cs + harness dispatch + matrix cs | ⏳ not done | — | 45 casi |
 | 7 | TOC CS-W02 fabric-crypto | ⏳ not done | — | 16 casi |
 | 8 | TOC CS-W03 type-mapping | ⏳ not done | — | 37 casi; dependency admission Npgsql |
@@ -288,7 +291,7 @@ I **microservizi** (brick) girano containerizzati su `primebrick-infra-net` — 
 | contratto | rappresentazione C# vincolata |
 |---|---|
 | bigint arbitrary precision | `System.Numerics.BigInteger` nel codec/domain layer; narrowing checked a `long` solo dove il contratto PG int8 lo richiede |
-| decimal/numeric | `PrimeBrick.Decimal` immutable value object BigInteger+scale; wire `"12.3400d"`; PG wire plain scale-preserving string; mai `decimal` CLR come rappresentazione universale |
+| decimal/numeric | package dedicato `PrimeBrick.Decimal` (repo `primebrick-decimal-cs`, **piano dedicato sibling**): immutable value object BigInteger+scale, port di @primebrick/decimal con capability parity TS↔CS↔PG misurata; wire `"12.3400d"`; PG wire plain scale-preserving string; mai `decimal` CLR come rappresentazione universale |
 | object JSON | rappresentazione order-preserving esplicita (`ExtJsonObject` o equivalente lista ordinata); mai Dictionary come contract shape |
 | missing vs null | presence tracking (`Optional<T>`/shape equivalente) dove il contratto distingue assenza da null; `null` C# da solo non basta |
 | timestamptz | `DateTimeOffset` UTC end-to-end; formato esplicito invariant `yyyy-MM-dd'T'HH:mm:ss.fffZ` |
@@ -311,11 +314,12 @@ I **microservizi** (brick) girano containerizzati su `primebrick-infra-net` — 
 | repo proposto | package/output | perché esiste | creato da |
 |---|---|---|---|
 | `primebrick-v3-polyglot-converter` | tooling interno TS/Node, nessun package runtime | pipeline TS→C# condivisa del programma polyglot | utente |
+| `primebrick-decimal-cs` | `PrimeBrick.Decimal` | port dedicato di @primebrick/decimal — leaf zero-dep standalone, mirror di primebrick-decimal TS; **piano dedicato** separato (decisione utente 2026-12-16) | utente |
 | `primebrick-v3-core-cs` | `PrimeBrick.Core` | contratti puri, ext-json, decimal, errori, crypto primitives pure | utente |
 | `primebrick-v3-dal-cs` | `PrimeBrick.Dal.Pg` | metadata, SQL generation, write/read path, migrations | utente |
 | `primebrick-v3-sdk-cs` | `PrimeBrick.Sdk` | boot, HTTP chiuso, auth, NATS, config, lifecycle | utente |
 
-Il primo passo TOC chiede questi quattro repos insieme perché non sono speculativi: la stratificazione è già ratificata e l'enforcement tool condiviso deve nascere nella repo sdk-cs, come in Python. Nessun codice viene scritto altrove “in attesa”.
+Il primo passo TOC chiede questi repos insieme perché non sono speculativi: la stratificazione è già ratificata e l'enforcement tool condiviso deve nascere nella repo sdk-cs, come in Python. Nessun codice viene scritto altrove “in attesa”.
 
 ### 5.2 Locations che non richiedono nuovi repos
 
@@ -335,7 +339,9 @@ Probe 2026-12-15: le registration API NuGet per `primebrick.core`, `primebrick.s
 ### 5.4 Dependency graph
 
 ```
-PrimeBrick.Core       zero I/O, zero framework, zero external runtime deps idealmente
+PrimeBrick.Decimal    leaf zero-dep — piano dedicato, mirror di @primebrick/decimal
+  ↑
+PrimeBrick.Core       zero I/O, zero framework, zero external runtime deps oltre Decimal
   ↑
 PrimeBrick.Dal.Pg     + Npgsql (pending) + BouncyCastle (approved, ed25519)
   ↑
