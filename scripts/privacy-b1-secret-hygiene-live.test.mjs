@@ -52,7 +52,7 @@ import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './te
 
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 const ES_PORT = 3003;
-const LOG_DIR = resolve(import.meta.dirname, '..', 'temp', 'logs');
+const LOG_DIR = resolve(import.meta.dirname, '..', '..', 'temp', 'logs');
 
 const pg = (sql) => {
   const res = spawnSync('docker', [
@@ -96,6 +96,18 @@ test('PRIVACY B1 — secret hygiene end-to-end', async (t) => {
     let body = null;
     try { body = JSON.parse(text); } catch { /* non-json */ }
     return { status: res.status, body, text };
+  };
+
+  // Auditable optimistic locking: every PUT carries the current version,
+  // re-read immediately before the write.
+  const putEntity = async (uuid, fields) => {
+    const cur = await api(`/api/v1/entities/provider/${uuid}`);
+    const version = cur.body?.version ?? cur.body?.entity?.version ?? null;
+    if (version === null) throw new Error(`version unreadable on ${uuid}: ${cur.text.slice(0, 150)}`);
+    return api(`/api/v1/entities/provider/${uuid}`, {
+      method: 'PUT',
+      body: JSON.stringify({ entity: { uuid, version, ...fields } }),
+    });
   };
 
   const probeProvider = `probe-b1-${randomBytes(4).toString('hex')}`;
@@ -153,17 +165,12 @@ test('PRIVACY B1 — secret hygiene end-to-end', async (t) => {
       assert.ok(probeUuid, 'S1 must have created the probe');
       const before = pg(`SELECT api_key FROM emailsender.providers_pii WHERE entity_uuid='${probeUuid}'`);
       // PUT without api_key → unchanged (keep semantics)
-      await api(`/api/v1/entities/provider/${probeUuid}`, {
-        method: 'PUT',
-        body: JSON.stringify({ entity: { from_name: 'Probe Keep' } }),
-      });
+      const keepRes = await putEntity(probeUuid, { from_name: 'Probe Keep' });
+      assert.ok(keepRes.status === 200 || keepRes.status === 204, `keep PUT status ${keepRes.status}: ${keepRes.text.slice(0, 200)}`);
       const afterKeep = pg(`SELECT api_key FROM emailsender.providers_pii WHERE entity_uuid='${probeUuid}'`);
       assert.equal(afterKeep, before, 'blank edit keeps the stored key (pre-existing FE contract)');
       // PUT with replacement → ciphertext changes
-      const res = await api(`/api/v1/entities/provider/${probeUuid}`, {
-        method: 'PUT',
-        body: JSON.stringify({ entity: { api_key: rotationKey } }),
-      });
+      const res = await putEntity(probeUuid, { api_key: rotationKey });
       assert.ok(res.status === 200 || res.status === 204, `rotation status ${res.status}: ${res.text.slice(0, 200)}`);
       const afterRotate = pg(`SELECT api_key FROM emailsender.providers_pii WHERE entity_uuid='${probeUuid}'`);
       assert.ok(afterRotate.startsWith('enc:v1:'), 'rotated value still ciphertext');
@@ -189,10 +196,8 @@ test('PRIVACY B1 — secret hygiene end-to-end', async (t) => {
       assert.ok(!ciphertext.includes(rotationKey) && !ciphertext.includes(sentinelKey), 'no plaintext of either generation inside the ciphertext');
       // random-nonce proof: sealing the same value twice never repeats — re-put the rotation key and compare
       const before = ciphertext;
-      await api(`/api/v1/entities/provider/${probeUuid}`, {
-        method: 'PUT',
-        body: JSON.stringify({ entity: { api_key: rotationKey } }),
-      });
+      const resealRes = await putEntity(probeUuid, { api_key: rotationKey });
+      assert.ok(resealRes.status === 200 || resealRes.status === 204, `reseal PUT status ${resealRes.status}`);
       const resealed = pg(`SELECT api_key FROM emailsender.providers_pii WHERE entity_uuid='${probeUuid}'`);
       assert.notEqual(resealed, before, 'random-nonced reseal — same plaintext never repeats ciphertext');
     });
@@ -207,29 +212,44 @@ test('PRIVACY B1 — secret hygiene end-to-end', async (t) => {
 
     // ── S8: export log hygiene ──
     await t.test('S8 export — sentinel row values never reach the service logs', async () => {
+      // The export row-loop is SHARED sdk machinery — any entity exercising
+      // it proves the hygiene. emailsender entities intentionally declare no
+      // export surface, so the probe runs through crm customer export (same
+      // sdk source-linked machinery, same process model). The sentinel is a
+      // customer display_name — a value the export legitimately carries.
       const exportSentinel = `xrowsentinel-${randomBytes(8).toString('hex')}`;
-      // plant the sentinel in a provider field that exports would carry
-      const plant = await api(`/api/v1/entities/provider/${probeUuid}`, {
-        method: 'PUT',
-        body: JSON.stringify({ entity: { from_name: exportSentinel } }),
-      });
-      assert.ok(plant.status === 200 || plant.status === 204, `plant status ${plant.status}`);
-      // trigger an export of the provider entity (xlsx or csv — whatever the route offers)
-      const exp = await api('/api/v1/entities/provider/export', {
+      const createRes = await fetch(`${BE_BASE}/svc/crm/api/v1/entities/customer`, {
         method: 'POST',
-        body: JSON.stringify({ format: 'xlsx', columns: ['provider', 'from_name', 'from_email'] }),
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ entity: { display_name: exportSentinel, status: 'ACTIVE' } }),
       });
-      // export may be async or direct — accept any non-error outcome; the assertion is on the logs
-      assert.ok(exp.status < 500, `export trigger status ${exp.status}`);
+      assert.ok(createRes.status === 200 || createRes.status === 201, `sentinel customer create status ${createRes.status}`);
+      const created = await createRes.json().catch(() => null);
+      const customerUuid = created?.uuid ?? created?.entity?.uuid ?? created?.data?.uuid ?? null;
+
+      const exp = await fetch(`${BE_BASE}/svc/crm/api/v1/entities/customer/export?file_type=csv`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      assert.ok(exp.status === 200, `export trigger status ${exp.status}`);
+      const csvText = await exp.text();
+      assert.ok(csvText.includes(exportSentinel), 'precondition: the export actually carries the sentinel row');
+
       await new Promise((r) => setTimeout(r, 2500));
-      const logFile = resolve(LOG_DIR, 'emailsender.log');
-      const beLogFile = resolve(LOG_DIR, 'be.log');
       let logText = '';
-      for (const f of [logFile, beLogFile]) {
-        if (existsSync(f)) logText += readFileSync(f, 'utf8');
+      for (const f of ['crm.log', 'be.log', 'emailsender.log']) {
+        const fp = resolve(LOG_DIR, f);
+        if (existsSync(fp)) logText += readFileSync(fp, 'utf8');
       }
       assert.ok(logText.length > 0, 'log files readable for the hygiene probe');
       assert.ok(!logText.includes(exportSentinel), 'sentinel row value never appears in any service log');
+
+      // cleanup the sentinel customer — best effort
+      if (customerUuid) {
+        await fetch(`${BE_BASE}/svc/crm/api/v1/entities/customer/${customerUuid}`, {
+          method: 'DELETE',
+          headers: { authorization: `Bearer ${token}` },
+        }).catch(() => {});
+      }
     });
 
   } finally {

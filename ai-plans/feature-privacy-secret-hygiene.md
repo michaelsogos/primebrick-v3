@@ -55,17 +55,25 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 11:32 UTC | TIC-1 secret sweep entità | ✅ completata | sweep entity files tutti i microservizi: UNICO plaintext secret di entità = emailsender api_key; s3_credential già secured | scope confermato |
 | 2026-12-16 11:35 UTC | TIC-1 sweep config secrets be-v3 | ✅ completata | `oidc_client_secret` (`sdk-auth-ports.ts:54`), `idp_client_secret` (`casdoor.service.ts:57`), `mfa_challenge_signing_secret` in config_entries public schema — plaintext presunto in DB | **fuori scope B1** (macchinario diverso, molti lettori) — registrato come candidato blocco futuro in Parte K padre |
 | 2026-12-16 11:36 UTC | TIC-1 sweep ai module | ✅ completata | zero api_key/secret in ai config entity (dev usa LLM locale) | nessun item |
+| 2026-12-16 11:15 UTC | TOC machine compare | ✅ | `primebrick-db compare` emette patch expand esatta (providers_pii + crypto_keys + anonymized_at) e — safety doctrine — NON dropa la colonna base: contract resta manuale come ratificato | sign devin-agent |
+| 2026-12-16 11:18 UTC | TOC patch A applied | ✅ | boot log: `applied 20261216111518_create_...sql`; ext tables count=2; mesh sync green `{"action":"adopted","anchor_sealed":true}` | sigillatura |
+| 2026-12-16 11:20 UTC | TOC migration sealing | ✅ | write path governato: 2/2 righe sigillate `enc:v1`; sha256(pre) identici al pre-capture | fidelity proof |
+| 2026-12-16 11:20 UTC | **TOC open-fidelity** | ✅ **PROOF** | `fle-verify-open.ts`: sha256(open) MATCH su entrambe le righe — plaintext byte-identico attraverso seal+open, zero-loss dimostrato | patch B |
+| 2026-12-16 11:21 UTC | TOC patch B contract | ✅ | boot log: `applied 20261216112200_drop_...sql`; base column count=0; drift residuo = solo noise ext-tables identico a CRM (quirk noto diff-engine, pre-esistente) | spec |
+| 2026-12-16 11:35 UTC | spec RED→GREEN iterations | ✅ | 3 fix di spec (version optimistic-locking, export=GET non POST + solo crm dichiara export, customer status required) — nessun fix di implementation | finale |
+| 2026-12-16 11:45 UTC | **SPEC GREEN 9/9** | ✅ **PROVA DEL 9** | `node --test scripts/privacy-b1-secret-hygiene-live.test.mjs` — pass 9 fail 0 in sessione sullo stack reale | commit |
+| 2026-12-16 11:45 UTC | non-vacuità S8 | ✅ | `Row data` occurrences: 195 in crm.prev.log (pre-fix, 2026-12-15), 0 in crm.log corrente — leak reale soppresso, prova genuina | — |
 
-## Status: 🟠 WIP — TIC-1 completa, TIC-2 spec scritta, TOC in corso — Plan date: 2026-12-16 11:40 UTC
+## Status: 🟢 GREEN — spec 9/9 eseguita in sessione, migrazione zero-loss dimostrata, in commit — Plan date: 2026-12-16 11:50 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC-1 evidence pass perimetro B1 | ✅ done | 2026-12-16 | receipts + ledger sopra |
 | 2 | TIC-2 spec RED esaustiva end-user | ✅ done | 2026-12-16 | Parte 2 — file spec scritto prima dell'implementazione |
-| 3 | TOC-A emailsender FLE: entity flip + custody wiring + boot sync + dispatch redesign | ⏳ not done | — | Parte 3.1 |
-| 4 | TOC-B migration expand-migrate-contract (2 righe, zero loss) | ⏳ not done | — | Parte 3.2 |
-| 5 | TOC-C export log PII removal | ⏳ not done | — | Parte 3.3 |
-| 6 | Spec GREEN eseguita in sessione + prova del 9 end-user | ⏳ not done | — | Parte 4 |
+| 3 | TOC-A emailsender FLE: entity flip + custody wiring + boot sync + dispatch redesign | ✅ done | 2026-12-16 | typecheck green entrambi i repo |
+| 4 | TOC-B migration expand-migrate-contract (2 righe, zero loss) | ✅ done | 2026-12-16 | open-fidelity byte-identica, hash MATCH ×2 |
+| 5 | TOC-C export log PII removal | ✅ done | 2026-12-16 | sdk export/index.ts — riga rimossa; S8 green + non-vacuità 195→0 |
+| 6 | Spec GREEN eseguita in sessione + prova del 9 end-user | ✅ done | 2026-12-16 | 9/9 GREEN sullo stack reale |
 | 7 | Ledger + commit + push | ⏳ not done | — | fine turno |
 
 ---
