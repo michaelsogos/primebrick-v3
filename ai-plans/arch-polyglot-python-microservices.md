@@ -4024,3 +4024,15 @@ NON in W1: nav derivation, boilerplate, seeds, custom page, spec E2E browser (W2
 #### TIC formalmente CHIUSO
 
 Sette turni ledgered. Ogni domanda empirica risposta in TIC con evidenza file:line. L'unica decisione utente ratificata. TOC = trascrizione di quanto sopra — in attesa di PROCEED esplicito per W1.
+
+### TOC-W1 — correzione empirica in ingresso (2026-12-16, pre-estrazione)
+
+**Studio machinery completato (W1.1a) — e la verità raffina la framing T5**: in TS il meta NON è derivazione pura. L'architettura exact (evidenza boilerplate test-item.meta.ts + dal column-constraints.ts):
+
+1. il brick author SCRIVE il frammento UX: `{key, label_key, type, order}` delle sole colonne dominio (3 righe per test_item) + table defaults
+2. `withColumnConstraints(meta, EntityClass)` — la machinery di MERGE: legge persistence meta dai decoratori della classe e inietta per colonna nullable/pg_type/default/constraints/uniques; **auto-deriva le colonne infrastruttura** (audit band order 2100+, uuid, version — mai dichiarate dall'autore: "updated_at is NOT declared — auto-derived like every other entity"); applica hidden opt-out; deriva facet iana/reason
+3. il wire meta = frammento authored + fatti machinery-derived
+
+**Conseguenza sul disegno della superficie B**: non è "declaration → meta" ma **"(frammento authored, entity declaration) → merged wire meta"**. Il port python è `with_column_constraints` equivalente + la crescita del declaration model dal-py. La circolarità da chiudere resta identica: python oggi serve la trascrizione dell'output merged finale — senza merge machinery il brick author python dovrebbe calcolare a mano ciò che TS deriva. Il verdetto T5 regge, la meccanica si corregge.
+
+**Architettura estrazione acquisita** (precedente read-path): fixture entity + arrangement deterministico (uuid/timestamp fissi) → esecuzione REAL chain su PG live → masking posizionale volatile condiviso → golden vectors. Coppia fixture+extractor per superficie, driver dedicato in harness/run.ts, testee python thin-adapter che importa implementation source mai copia.
