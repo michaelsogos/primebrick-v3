@@ -1,0 +1,348 @@
+# PrimeBrick.Decimal per .NET — il BigDecimal che manca, PG-esatto, per tutti i devs del mondo
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:96-100 | TIC crea il piano e si ferma fino a PROCEED; niente modifiche sorgente | questo piano è il prodotto della TIC decimal; esecuzione solo dopo PROCEED |
+| primebrick-v3-fabric-spec/docs/ai/workflow.md:102-125 | TIC è empirico: censimenti e probe stanno nel piano | censimento TS completo §4, probe PG live §3.2, analisi .NET gap §2.2 |
+| primebrick-decimal/src/decimal.ts:1-17 | decimal.ts header: representation `v × 10^-scale`, frozen value object, periodic provenance flag | è il contratto semantico del port — §4.1 |
+| primebrick-decimal/src/ops.ts:1-15 | rounding modes Java BigDecimal/SQL; HALF_UP = PostgreSQL round() | §4.3 capability inventory |
+| primebrick-decimal/test/decimal.test.ts:1-260 | battle-test matrix — la spec comportamentale completa | portata 1:1 in xunit come spec RED definitiva, §6.1 |
+| primebrick-decimal/AGENTS.md | zero-dep leaf, functional API, PG parity div ≥16 sig digits, HALF_UP default, mai perdere precisione silentemente, wire `"12.34d"` | gli invarianti del sibling TS valgono identici per il port |
+| primebrick-workspace/ai-plans/arch-polyglot-csharp-microservices.md §5/§6 | dependency graph: PrimeBrick.Decimal è leaf zero-dep; repos creati dall'utente; decisione dedicata 2026-12-16 | questo piano è il sibling dedicato citato dal piano principale come task 5b |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-16 | repo physical verification | ✅ exists empty | `primebrick-decimal-cs`: LICENSE only, branch main, remote github.com/michaelsogos/primebrick-decimal-cs | scaffold in D-W00 post-PROCEED |
+| 2026-12-16 | TS source census | ✅ complete | 4 file, 475 righe: decimal.ts 160, ops.ts 290, errors.ts 15, index.ts 10 — inventario completo in §4 | spec RED = port test matrix |
+| 2026-12-16 | TS test read | ✅ complete | decimal.test.ts 260 righe: parse/coercion/wire/arithmetic/div/mod/comparison/scale/PG-parity matrices | è la spec da portare 1:1 |
+| 2026-12-16 | live PG18 probe division | ✅ matches TS exactly | `1/3`→`0.33333333333333333333`, `10/4`→`2.5000000000000000`, `1.00/8`→`0.12500000000000000000`, `2/1`→`2.0000000000000000`, `1/7`→`0.14285714285714285714`, `100/3`→`33.3333333333333333` | golden PG parity verified — nessuna assunzione |
+| 2026-12-16 | live PG18 probe mod/round/scale | ✅ matches TS exactly | `mod(10,3)`=1, `mod(10.5,3)`=1.5, `mod(-10,3)`=-1, `mod(7.5,2.5)`=0.0; `round(2.5)`=3, `round(-2.5)`=-3; `12.3400`→`12.3400`, `0.10`→`0.10`; `99999999999999999999²`→40 cifre esatte | HALF_UP away-from-zero e scale preservation confermati contro PG18 live |
+| 2026-12-16 | web research .NET gap | ✅ verified | BCL non ha BigDecimal: #83907/#118134/#20681 closed not-planned; #131221 exchange-only no arithmetic; Decimal128 IEEE è fixed-precision, non arbitrary | il gap è reale e permanente — la libreria riempie un vuoto vero |
+| 2026-12-16 | web research third-party | ✅ verified | PeterO.Numbers EDecimal: public domain, zero-dep, ma ultima release 2021-07, single-author, semantica floating non PG-parity | scartato come dependency — vedi §5 D-DEC2 |
+| 2026-12-16 | TS repo conventions probe | ✅ verified | primebrick-decimal è pubblico MIT v3.1.4, gitflow develop/main, CI + check-standards workflows, docs ai/dev-guide | il mirror CS nasce con la stessa forma — §7 |
+| 2026-12-16 | piano dedicato authored | ✅ TIC complete | questo documento | PROCEED gate |
+
+## Status: 🟠 WIP — Plan date: 2026-12-16 00:45 UTC / 01:45 CET — TIC completa, awaiting PROCEED
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC: censimento TS + verifica PG live + .NET gap research + design | ✅ done | 2026-12-16 | questo documento |
+| 2 | TOC D-W00: activation — gitflow, baseline scaffold, enforcement chain, CI skeleton | ⏳ not done | — | primo passo post-PROCEED; repo già esistente e vuoto |
+| 3 | TOC D-W01: spec RED — xunit test project con la battle-test matrix TS portata 1:1, compile-RED | ⏳ not done | — | la spec definitiva prima dell'implementazione |
+| 4 | TOC D-W02: core type — BigDecimal readonly struct, parse/format, scale preservation | ⏳ not done | — | parse/serialize matrix GREEN |
+| 5 | TOC D-W03: arithmetic — add/sub/mul/neg/abs/cmp + rounding modes + rescale family | ⏳ not done | — | arithmetic+scale+comparison matrices GREEN |
+| 6 | TOC D-W04: division engine — divRound, pgDivScale/quotientWeight, mod, periodic propagation | ⏳ not done | — | div/mod matrices GREEN |
+| 7 | TOC D-W05: live PG parity harness — xunit contro PostgreSQL reale, stessi casi della probe TIC + matrix estesa | ⏳ not done | — | prova del 9 contro PG18, non contro memoria |
+| 8 | TOC D-W06: idiomatic surface — operators, IComparable/IEquatable/IParsable, STJ converter, XML docs completa | ⏳ not done | — | la superficie che i devs del mondo si aspettano |
+| 9 | TOC D-W07: package hardening — NuGet metadata, README mondiale, CI green, firming/provenance story | ⏳ not done | — | niente publish senza evidenza; publish stesso è gated dall'utente |
+| 10 | TOC D-W08: integration contract — consumo da PrimeBrick.Core ext-json codec + type-mapping vectors fabric-spec | ⏳ not done | — | si chiude nel piano principale quando type-mapping arriva |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
+
+---
+
+## 1. End-user outcome — definitive spec
+
+Uno sviluppatore .NET qualsiasi, che non sa niente di Primebrick:
+
+```
+dotnet add package PrimeBrick.Decimal
+```
+
+```csharp
+using PrimeBrick.Decimal;
+
+var third = BigDecimal.Parse("1") / BigDecimal.Parse("3");
+third.ToString();        // "0.33333333333333333333" — identico a PostgreSQL
+third.IsPeriodic;        // true — la divisione non termina, e lo SA
+
+var price = BigDecimal.Parse("12.3400");
+price.Scale;             // 4 — la scala è parte del valore, come in PG
+(price * 3).ToString();  // "37.0200" — esatto, scale-preserving
+
+BigDecimal big = BigDecimal.Parse("123456789012345678901234567890.123456789");
+// nessun overflow, nessuna approssimazione — quello che PG numeric tiene, noi teniamo
+```
+
+Il risultato osservabile, misurato in questa sessione alla fine:
+
+1. ogni riga della battle-test matrix TS passa in xunit identica — stessi input, stessi output attesi;
+2. la stessa query division/mod/round viene eseguita su PostgreSQL reale e sulla libreria: risultati **digit-for-digit identici**;
+3. `dotnet pack` produce `PrimeBrick.Decimal` zero-dependency `netstandard2.0`+`net10.0`, XML docs completa, README che un dev esterno capisce senza noi;
+4. il valore `12.3400` in ingresso esce `12.3400` — mai `12.34`, mai un float, mai un'eccezione silenziosa.
+
+---
+
+## 2. Perché questa libreria — il gap è reale, misurato, permanente
+
+### 2.1 .NET non ha BigDecimal — e Microsoft ha deciso che non l'avrà
+
+Evidenza verificata in TIC:
+
+- `dotnet/runtime#83907` — API proposal BigDecimal: **closed not_planned** (2025);
+- `dotnet/runtime#118134` — "SQL Server DECIMAL(38) non leggibile da .NET": closed senza soluzione;
+- `dotnet/runtime#20681` — chiuso;
+- `dotnet/runtime#131221` (2026) — proposta `BigNumber` ma **exchange-type only, aritmetica esplicitamente fuori scope**;
+- `Decimal128` IEEE-754 in arrivo è **fixed-precision** — non arbitrary precision, non risolve.
+
+SQL Server supporta `decimal(38,18)` e .NET non lo legge interamente. PostgreSQL `numeric` arriva a 131072 cifre. Il CLR `decimal` si ferma a 28-29 cifre. Il gap è strutturale e nessuno lo riempie — l'unica libreria third-party credibile (`PeterO.Numbers`) è ferma al 2021 e ha semantica floating non PG-parity.
+
+### 2.2 Il sibling TS esiste, è provato, è piccolo
+
+`@primebrick/decimal` v3.1.4: 475 righe di sorgente, zero dipendenze, pubblico MIT, battle-tested con golden verificati contro PG live. Il port non è ricerca: è trasposizione fedele di una semantica già dimostrata corretta, più la superficie idiomatica che C# permette e TS no.
+
+---
+
+## 3. Ground truth — cosa comanda PostgreSQL (verificato live, mai assunto)
+
+### 3.1 La semantica che il DB impone a entrambe le implementazioni
+
+| regola | evidenza live PG18 |
+|---|---|
+| numeric è arbitrary precision: fino a 131072 cifre prima del punto, 16383 dopo | documentazione ufficiale PG §8.1.2 + probe |
+| **scala è parte del valore**: `12.3400` resta `12.3400` sulla wire | probe: `select 12.3400::numeric` → `12.3400` |
+| divisione auto-scale: minimo 16 cifre significative, mai sotto le scale degli operandi | `1/3`→scale 20, `10/4`→16, `1.00/8`→20, `2/1`→16, `100/3`→16 |
+| `round()` = half away from zero | `round(2.5)`=3, `round(-2.5)`=-3 |
+| mod su truncated division alla scala comune | `mod(10.5,3)`=1.5, `mod(-10,3)`=-1, `mod(7.5,2.5)`=0.0 |
+| add/sub/mul esatte, scale-preserving | `0.10` resta `0.10`; `99999999999999999999²`→40 cifre esatte |
+
+### 3.2 La regola divisione in dettaglio (il cuore algoritmico)
+
+PostgreSQL `select_div_scale`: `rscale = max(NUMERIC_MIN_SIG_DIGITS - 4×qweight, scale1, scale2)` dove `qweight` è il peso in digit-groups base-10000 della prima cifra significativa del quoziente. La lib TS lo implementa con stima digit-count + raffinamento per confronto bigint esatto (`quotientWeight`, ops.ts:163-172). Casi verificati live in TIC: `1/3`→20, `10/4`→16, `1.00/8`→20, `2/1`→16, `1/7`→20, `100/3`→16.
+
+Questo è l'unico algoritmo non banale della libreria — tutto il resto è ALU bigint + scale bookkeeping.
+
+---
+
+## 4. Censimento capability — TS ↔ PG ↔ CS (la comparazione richiesta)
+
+### 4.1 Inventario completo del sibling TS (verbatim dalla lettura integrale)
+
+**Tipo `Decimal`**: `v: bigint` unscaled, `scale: int ≥ 0`, `periodic: bool` provenance flag — frozen, `toString()` canonico scale-preserving, `toJSON()` wire `"N.Nd"`, `toNumber()` lossy documentato.
+
+**Parsing/coercion**: `parseDecimal` (regex: accetta `.5`/`5.`/`1.5e3`/`1E-3`, rifiuta NaN/Infinity/hex/garbage; scala preservata come scritta; esponenti espansi), `dec()` universal coercion (passthrough/bigint/number-shortest-roundtrip/string con tolleranza suffisso `d`), alias `fromPG`/`fromWire`/`fromString`/`fromNumber`/`fromBigInt`, `isDecimal`/`isPeriodic`/`toPG`/`toWire`/`pow10` (cache lazy).
+
+**Ops scala**: `rescale` (grow esatto, shrink con rounding mode), `normalize` (strip trailing zeros), `round`/`trunc`/`floor`/`ceil`, alias `setScale`.
+
+**Aritmetica**: `add`/`sub` (scala comune max), `mul` (scale somma), `neg`/`abs`, `div` (auto pgDivScale o esplicita, 7 rounding modes, periodic flag), `mod` (truncated alla scala comune), `cmp`/`eq` scale-blind, `strictEq` strutturale, `signum`/`min`/`max`.
+
+**Rounding modes**: UP, DOWN, CEILING, FLOOR, HALF_UP, HALF_DOWN, HALF_EVEN.
+
+**Errori**: `DecimalError` con codes INVALID_INPUT/NON_FINITE/DIVISION_BY_ZERO/INVALID_SCALE/INVALID_ROUNDING.
+
+**Costanti**: ZERO/ONE/TEN, NUMERIC_MIN_SIG_DIGITS=16.
+
+### 4.2 La tabella comparativa a tre vie
+
+| capability | PG numeric | TS @primebrick/decimal | CS PrimeBrick.Decimal (questo piano) |
+|---|---|---|---|
+| representation | dscale+weight base-10000 | bigint+scale+periodic | **identica a TS** (BigInteger+int+bool) |
+| parse text | input function | parseDecimal regex | **Parse/TryParse** idiomatici, stessa grammatica |
+| scale preservation | nativa | toString canonico | **identica** — mai normalizzare silenziosamente |
+| + − × | esatte | pure ALU bigint | **operatori** `+ - *` + metodi statici |
+| ÷ auto-scale | select_div_scale | pgDivScale mirror | **operatore `/` = semantica PG** + Div() esplicita con scale/rounding |
+| mod | truncated common-scale | identica | **operatore `%`** + Mod() |
+| rounding | round()=HALF_UP | 7 modes | **enum RoundingMode** 7 valori identici |
+| confronto | scale-blind | cmp/eq/strictEq | **`==` scale-blind**, StrictEquals esplicito, operatori `<` `>` `<=` `>=` |
+| periodic awareness | no (PG non sa di essere periodico) | flag provenance propagato | **identico a TS** — è il nostro valore aggiunto su PG |
+| NaN/Infinity | ammessi in unconstrained | rifiutati (DecimalError) | **identico a TS** — dominio escluso dal contratto |
+| wire format | text plain | plain + `"N.Nd"` self-describing | **entrambe** — STJ converter in-box |
+| coercion da floating | n/a | shortest-roundtrip onesto | **explicit operator da double** — mai implicito, mai silenzioso |
+| functional API | n/a | add(a,b) | metodi statici + **operatori** (ciò che TS non può avere) |
+
+### 4.3 Cosa il CS ha in più (e perché non è drift)
+
+TS non può avere operatori né interfaces — il linguaggio non li supporta. Il port fedele copre la **semantica**; la superficie idiomatica è aggiunta deliberata, non drift: `IComparable<BigDecimal>`, `IEquatable<BigDecimal>`, `IParsable<BigDecimal>`, operatori, `readonly struct`. Ogni aggiunta rispetta la stessa semantica misurata dalla matrix — mai un comportamento diverso "più comodo".
+
+---
+
+## 5. Design decisions
+
+### D-DEC1 — Tipo: `readonly struct BigDecimal` in namespace `PrimeBrick.Decimal`
+
+- `struct` perché i numeri in .NET sono value types (int, decimal, DateTime, Guid): niente null, copia economica, `default(BigDecimal)` è uno zero valido (v=0/scale=0) — coerente e utile;
+- `readonly` enforce immutabilità a compile-time — equivalente del freeze TS;
+- `BigInteger` di System.Numerics è a sua volta struct — il layout è interamente value-type;
+- nome **`BigDecimal`**: `decimal` è keyword C#, `Decimal` colliderebbe concettualmente con `System.Decimal`; `BigDecimal` è il nome che Java/Kotlin/Scala usano da vent'anni — ogni dev del mondo capisce cosa è al primo sguardo. **Questa è la proposta: se preferisci altro nome, decidi prima di D-W02 perché dopo resta.**
+
+### D-DEC2 — Zero dependencies, BCL only
+
+Niente PeterO.Numbers né altro: la matematica grezza su `BigInteger` BCL è la parte facile e il controllo totale della semantica PG-parity è il prodotto. Il package sarà dependency-foundation di PrimeBrick.Core: deve essere pulito come il sibling TS.
+
+### D-DEC3 — Divisione: operatore `/` = semantica PostgreSQL
+
+La scelta che rende la libreria unica al mondo: la divisione di default applica `select_div_scale` (minimo 16 cifre significative, mai sotto le scale degli operandi) e **flagga `IsPeriodic`** quando l'espansione non termina. Java BigDecimal lancia eccezione sul non-terminating; noi diamo il risultato PG-esatto e diciamo la verità sull'approssimazione. Controllo esplicito via `Div(a, b, scale, rounding)`.
+
+### D-DEC4 — Equality: `==` scale-blind, strictness esplicita
+
+`1.0 == 1.00` è `true` (come CLR decimal, come `eq()` TS). Uguaglianza strutturale valore+scala solo via `StrictEquals`/`strictEq` — perché il confronto naturale tra numeri è numerico. `GetHashCode` coerente: normalizza prima di hashare.
+
+### D-DEC5 — Cultura: invariant sempre, mai culture-sensitive
+
+`ToString()`/`Parse` usano sempre il punto decimale invariant — un tipo numerico da wire/storage non deve mai dipendere dalla culture della macchina. È il bug classico .NET da prevenire in costruzione, non in review.
+
+### D-DEC6 — Hand-crafted, non pipeline-generated
+
+La libreria è **scritta a mano** con la matrix TS come spec. Ragione onesta: la superficie idiomatica (operatori, struct, interfaces) non esiste in TS — la pipeline non avrebbe niente da convertire per metà del valore. Il core aritmetico è piccolo e la conversione TS→C# via pipeline sarà validata DOPO usando questa libreria come oracle — il port perfetto per misurare se la pipeline funziona. Questa libreria diventa la prova del nove della pipeline, non il suo primo prodotto.
+
+### D-DEC7 — Target frameworks: `netstandard2.0` + `net10.0`
+
+`netstandard2.0` per la massima compatibilità mondiale (perfino .NET Framework legacy), `net10.0` per le ottimizzazioni moderne (IParsable static abstract, span overloads). BigInteger esiste in netstandard2.0 via System.Runtime.Numerics — verifica in D-W02, fallback netstandard2.1 se serve.
+
+### D-DEC8 — Wire format JSON: `"…d"` di default, plain opt-in
+
+Il converter System.Text.Json in-box emette `"12.34d"` (self-describing, PrimeBrick-compatible) di default; opzione plain string per chi non è nel mondo Primebrick. Mai bare JSON number — perderebbe precisione nel 99% dei parser del mondo, che è esattamente il bug che la libreria esiste per prevenire.
+
+---
+
+## 6. Conformance strategy — come si misura la verità
+
+### 6.1 Spec RED: la battle-test matrix TS portata 1:1
+
+Il file `test/decimal.test.ts` (260 righe) è la spec comportamentale completa. D-W01 lo porta in xunit **caso per caso identico**:
+
+- PARSE_CASES: 18 righe input → (v, scale, string);
+- rejection cases: NaN/Infinity/abc/empty/hex/`1.2.3`/`--5`/`e5`/`1e`/`.`/`-`;
+- coercion matrix: 0.1→"0.1", 1e21→espanso, `0.1+0.2`→"0.30000000000000004" onesto;
+- ADD/SUB/MUL tables incluse le moltiplicazioni a 20 e 40 cifre;
+- division: PG-cases, rounding modes completi, periodic propagation;
+- mod table, comparison/scale/normalize/trunc/floor/ceil tables.
+
+In .NET la RED spec è compile-RED: i test non compilano finché l'API non esiste — la forma del RED è fisica, non teatrale. Prima l'API surface come tipi vuoti/stub che compilano con `throw new NotImplementedException`, test RED eseguiti e ledgered, poi implementazione fino al GREEN. Questo è il wrapper operativo applicato alla lettera.
+
+### 6.2 Live PG parity harness
+
+xunit collection dedicata che esegue **le stesse espressioni su PostgreSQL reale e sulla libreria** e confronta digit-for-digit:
+
+- connessione via env var `PRIMEBRICK_DECIMAL_TEST_PG` — se assente, i test PG-live sono skipped con messaggio esplicito (mai silent pass);
+- in CI GitHub Actions: service container `postgres:18` — stessa forma del dev-stack;
+- casi: la probe TIC §3.1 estesa a matrix — divisioni, mod, round a scale variate, boundary a precisioni estreme (30/100/1000 cifre), scale preservation round-trip `toPG`→PG→re-parse.
+
+### 6.3 Cosa NON serve
+
+- niente integrazione fabric-spec in questo repo: la libreria è standalone per il mondo; il consumo contract Primebrick (ext-json tagged descriptors, type-mapping surface) è misurato lì nel piano principale (D-W08);
+- niente benchmark come gate v1 — la correttezza comanda, le performance si misurano dopo con dati, mai prima.
+
+---
+
+## 7. Activation design — "git, docs e tutto quello che serve" (D-W00)
+
+Il repo esiste già (LICENSE only). D-W00 produce:
+
+```
+primebrick-decimal-cs/
+  .gitattributes             # LF enforcement, come tutto l'ecosistema
+  .gitignore                 # dotnet standard
+  global.json                # sdk 10.0.404 exact-pin, rollForward disable, MTP runner
+  Directory.Packages.props   # central package management — anche se v1 ha zero deps esterne
+  PrimeBrick.Decimal.slnx    # solution moderna .NET 10
+  src/PrimeBrick.Decimal/    # la libreria
+  test/PrimeBrick.Decimal.Tests/  # xunit.v3 4.0.4 (già approvato dev-only)
+  docs/ai/ + docs/dev-guide/ # struttura docs mirror dell'ecosistema
+  .github/workflows/ci.yml   # mirror del sibling TS: build+test+standards+pg-service
+  AGENTS.md                  # governance mirror — docs are the contract
+  README.md                  # facciata pubblica — ultimo, quando la superficie è vera
+```
+
+- **gitflow**: branch `develop` creato da `main`, lavoro su `feature/*`, audit con il tool standard dell'ecosistema;
+- **enforcement**: standards tool — per questo repo la chain minima è dotnet build warnings-as-errors + analizzatori + xunit; regole custom (no float literals in math paths, invariant culture) entrano quando il codice esiste;
+- **docs lingua inglese** — libreria pubblica per il mondo;
+- **CI**: build matrix netstandard2.0+net10.0, test, PG service container per la parity suite;
+- niente README mondiale finto in anticipo: si scrive in D-W07 quando la superficie è quella vera.
+
+---
+
+## 8. Execution slices
+
+### D-W00 — activation (nessuna conformance claim)
+scaffold §7, repo verde vuoto: `dotnet build` + `dotnet test` girano e passano su skeleton. Exit: CI verde su commit zero-product.
+
+### D-W01 — spec RED
+xunit matrix completa portata dal TS + API surface come stub. Exit: solution compila, **tutti i test della matrix falliscono** (RED ledgered con count), nessuna implementazione.
+
+### D-W02 — core type
+`BigDecimal` struct, campi, validazione scala, `Parse`/`TryParse` (grammatica identica a `parseDecimal` incluse le forme `.5`/`5.`/esponenti/rejections), `ToString` canonico scale-preserving, coercion constructors/factories. Exit: **parse/serialize/coercion/rejection matrices GREEN** — il resto ancora RED, ledgered.
+
+### D-W03 — arithmetic core
+`add/sub/mul/neg/abs`, rounding engine `divRound` con i 7 modes, `rescale/normalize/round/trunc/floor/ceil`, comparison family, hashcode/equals. Exit: arithmetic+scale+comparison matrices GREEN.
+
+### D-W04 — division engine
+`quotientWeight` base-10000 + `pgDivScale` + `div` auto/esplicita + `mod` + periodic propagation. La parte algoritmicamente delicata: port fedele della logica TS verificata PG-live. Exit: div/mod/periodic matrices GREEN — **tutta la matrix TS verde** (milestone: parity funzionale).
+
+### D-W05 — live PG parity
+harness §6.2 contro PG18 reale. Exit: ogni espressione produce digit-for-digit lo stesso risultato su PG e sulla libreria, ledgered con gli output. Prova del 9 end-user: uno screenshot/output di psql e del test runner fianco a fianco sugli stessi numeri.
+
+### D-W06 — idiomatic surface
+operatori, conversioni explicit/implicit sicure, interfaces, STJ converter con opzioni wire, XML doc comments completi su ogni membro pubblico (è la documentazione che apparirà in IntelliSense ai devs del mondo), analizzatori verdi. Exit: surface tests verdi, zero warning docs.
+
+### D-W07 — package hardening
+NuGet metadata completi (license MIT expression, readme, repository link, deterministic build, symbols), README mondiale scritto sulla superficie vera, CI matrix completa verde, SBOM/licensing notices mirror del sibling TS se applicabile. Exit: `dotnet pack` artifact ispezionato a mano — nupkg aperto, contenuto verificato. **Publish reale: decisione utente separata, mai automatica.**
+
+### D-W08 — integration contract (nel piano principale)
+consumo da `PrimeBrick.Core` ext-json: tagged descriptor `decimal` materializza `BigDecimal`; type-mapping fabric-spec surface lo misura end-to-end. Questo è il momento in cui la libreria diventa infrastruttura Primebrick — ma il suo valore standalone è già completo in D-W07.
+
+---
+
+## 9. Rischi
+
+| # | rischio | mitigazione |
+|---|---|---|
+| R-DEC1 | `pgDivScale`/`quotientWeight` portato male — l'unico algoritmo non banale | la matrix TS copre tutti i casi + live PG harness è la rete ultima; port linea-per-linea con la fonte TS aperta |
+| R-DEC2 | struct con campi mutable accidentalmente (readonly dimenticato) | `readonly struct` + analizzatori; test di immutabilità |
+| R-DEC3 | cultura: `.` vs `,` in parse/tostring su macchine europee | invariant hard-coded + test con culture modificata esplicitamente |
+| R-DEC4 | `default(BigDecimal)` zero-implicito confonde (`default` è valido!) | documentato come feature: zero valido, coerente con numerici .NET |
+| R-DEC5 | scope creep verso generic math INumber<T> | esplicitamente fuori scope v1 — candidato v2 dopo feedback |
+| R-DEC6 | naming: `BigDecimal` non piace all'utente | decisione richiesta prima di D-W02 — vedi D-DEC1 |
+| R-DEC7 | netstandard2.0 manca API moderne (span parse) | multi-target: netstandard2.0 baseline + net10.0 con surface moderna, testati entrambi in CI |
+| R-DEC8 | performance BigInteger non misurata | corretta prima; benchmark informativi post-v1, mai gate |
+
+---
+
+## 10. Acceptance criteria finali
+
+1. matrix TS portata 1:1 verde in xunit — stessi input/output, zero casi saltati silently;
+2. live PG parity verde contro PG18 — digit-for-digit, output ledgered;
+3. zero runtime dependencies; target netstandard2.0+net10.0 entrambi verdi in CI;
+4. XML docs su ogni membro pubblico; README mondiale vero;
+5. `dotnet pack` ispezionato; publish mai automatico — gated dall'utente;
+6. la libreria diventa l'oracle designato per validare la pipeline AST in futuro (registrazione nel piano principale).
+
+---
+
+## 11. NON-goals espliciti
+
+- niente generic math `INumber<T>` in v1;
+- niente supporto NaN/Infinity — dominio escluso dal contratto come nel TS;
+- niente conversioni implicite da `double`/`float` — sempre explicit, mai silent precision channel;
+- niente pipeline AST per questa libreria — hand-crafted per design, vedi D-DEC6;
+- niente publish NuGet senza decisione utente separata;
+- niente integrazione fabric-spec in questo repo — il contract consumption è nel piano principale;
+- niente ottimizzazioni SIMD/unsafe — la libreria è managed pure, la correttezza comanda.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.

@@ -77,6 +77,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | user review decisione 6a (bigint) | ✅ ratified | arbitrary precision contract kept — C# BigInteger BCL; int64 cap rifiutato dopo analisi: risparmio zero, regressione contratto cross-language | decimal ancora in discussione: utente chiede se esiste lib arbitrary precision in .NET |
 | 2026-12-16 | web research .NET decimal gap | ✅ verified | BCL non ha arbitrary precision decimal: Microsoft ha chiuso not-planned #83907/#118134/#20681; #131221 solo exchange-type senza aritmetica; unica lib credibile PeterO.Numbers ma ferma 2021-07, single-author, semantica floating non PG-parity | analisi presentata, decisione utente |
 | 2026-12-16 | user decision 6b (decimal) | ✅ ratified con emendamento | port custom MA: **repo dedicato `primebrick-decimal-cs` + piano dedicato** — capability comparison TS↔CS↔PG, qualita open-source “per tutti i devs del mondo”; `PrimeBrick.Decimal` NuGet probe 404=libero e va occupato nella stessa decisione B | utente crea il 5° repo; TIC piano dedicato decimal prima dell'esecuzione |
+| 2026-12-16 | TIC piano dedicato decimal | ✅ complete | `arch-polyglot-csharp-decimal.md` scritto: censimento TS verbatim, probe PG18 live (div/mod/round/scale tutti confermati), design readonly struct BigDecimal zero-dep hand-crafted, PG auto-scale come operatore / — 8 execution slices D-W00..D-W08 | attesa creazione conferma + PROCEED; decisione aperta naming tipo (D-DEC1 propone BigDecimal) |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
