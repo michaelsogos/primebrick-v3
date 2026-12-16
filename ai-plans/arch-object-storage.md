@@ -1637,3 +1637,15 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 - workspace: spec + questo ledger
 
 **Lane status: implementation + browser proof COMPLETI.** Restano: decisione branch ui, cleanup attore effimero, chiusura formale lane.
+
+### Journal — ui branch RISOLTA (2026-12-16) — la doc gitflow era la risposta, non un'anomalia
+
+**Correzione al ledger precedente**: la questione branch ui NON era un'anomalia da sottoporre all'utente — era coperta dalla doc `primebrick-v3-ui/docs/gitflow.md` che non avevo letto (violazione: le regole gitflow vanno lette PRIMA di ogni operazione git, `.windsurfrules` GITFLOW ENFORCEMENT PROTOCOL). La doc prescrive:
+
+- **UN solo work branch aperto LOCALMENTE per repo** — enforced fisicamente dal pre-commit hook condiviso. Il branch `feature/tables-dictionary-icon` in ui è L'UNICO branch di lavoro legittimo di quel repo: il commit `f5e65f1` vi appartiene per costruzione. Creare `feature/nav-virtual-groups-red-specs` in ui sarebbe stata la VIOLAZIONE (due work branch locali → hook rifiuta ogni commit). Le lane branch sono per-repo indipendenti — non esiste il concetto di "branch sbagliato" se è l'unico branch di lavoro aperto.
+- **COMMIT ⇒ PUSH** — il push è parte del commit, non una decisione separata. L'audit governato (`gitflow.ts audit`) ha confermato: branch legittimo non-orfano, e ha rilevato il mio commit non pushato come violazione.
+- **Dirty work nel tree** (vocab-field.svelte.ts) = WIP della STESSA lane tables-dictionary (useVocabField è esattamente il suo oggetto) — legittimo, non mio, lasciato untouched.
+
+**Azione**: push di `f5e65f1` su `feature/tables-dictionary-icon` eseguito. Audit finale TUTTI i repo della lane (core/sdk/fe/us/dal/workspace): ✓ clean ovunque — zero commit non pushati, zero violazioni.
+
+**Lezione permanente**: `gitflow audit` va eseguito ad OGNI inizio sessione in ogni repo toccato — la doc lo prescrive testualmente. L'avevo saltato.
