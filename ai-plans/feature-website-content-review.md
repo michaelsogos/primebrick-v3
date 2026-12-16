@@ -1527,3 +1527,36 @@ prassi industria). Census occorrenze per-linea verificato in sessione.
 - marchi applicati solo prima menzione reading order per lingua; mai nei code snippet;
   JetStream/SeaweedFS/JSON Schema correttamente bare (nessun marchio claimato dagli owner)
 
+---
+
+## TIC EPICA entity→FE — census evidence doc:line COMPLETATO (2026-12-16)
+
+Metodo ratificato eseguito: analisi doc+codice+piani ultimi 3 giorni, zero implementazione.
+Lavoro in corso dato per fatto (FLE lane, FormFieldDispatcher rewrite, nav-virtual-groups branch).
+
+### Receipts per-topic (file:line verificati in sessione)
+
+**La meta-storia (umbrella)**: entity class declaration → service.register census (routes+nav
+derivati e validati a enrollment) → catch-all host `[...path]` risolve → ARCHETYPE pages
+host-rendered (`EntityFormPage`/`EntityDictPage`/`BuiltinEntityListPage`) da /meta servita —
+ZERO codice FE nel modulo; remote chunks solo per custom page (escape hatch).
+Evidence: fe `[...path]/+page.svelte:1-18,104-121`; sdk `derive-entity-nav.ts:1-43`.
+
+| topic | evidence chiave |
+|---|---|
+| IANA datetime-zone | `@IanaOf` pairing colonna companion → derivazione emette `datetime_iana_toggle{record_iana_field}` sul served meta della colonna principale — class fact mai authored (`dal column-constraints.ts:124-130,195-200`); renderer condivisi trattano ovunque gratis (precedente pattern shield, FLE plan 2026-12-13) |
+| i18n entity labels | `translation_key`+`entities_ns` root meta → chiavi composte `{ns}.entities.<key>.{singular|plural|fields.*}` (`fe entity-metadata.mdx:76-77`); ALL translations BE-owned, FE fallback solo `app.*` (`fe docs/ai/i18n.md:7-33`); mai hardcode `$t()` ovunque |
+| REFERENCE LINK / @ref | `@Ref("entity")` enrichment sulla colonna → served `type:"ref", ref:{entity}` class fact (`dal column-constraints.ts:172-184`); list query auto-LEFT-JOIN display template del target proiettando `{key}_name` — la cella mostra il nome mai uuid raw (`dal entity-service.ts:929-997`); ref irrisolto cross-domain = fallback uuid + drill-through endpoint target; actor refs polimorfici lazy `user_profile|service_registry|NULL` |
+| PAGES KIND | closed set `list/detail/create/page/dict` (`sdk nav-declaration.ts:41`); `entityPaths()` UNICO costruttore path — modules compute never write literals (`:56-63`); R1-R5 validati a enrollment: plural list leaf, create mai /new, bare prefix namespace, un solo default, access DERIVED mai authored (`:8-33`) |
+| NAVS | derivazione TOTALE e incondizionata — entity mai served-but-invisible (`sdk derive-entity-nav.ts:25-29`); recognition strutturale `relationFacet/dictFacet/tableName`; relation → mai leaf; dict → settings/enumerators; standard → operational placement; authored leaf = cosmetic override carrier soltanto; recursive virtual-group tree (branch nav-virtual-groups in corso) |
+| ELT automatiche | `EntityTablePage` ~50 righe props+snippets, zero fetch logic — `useEntityList` porta meta loading, search gate+debounce, sorting, pagination, filters, deletion mode, persistence, abort, sync channels, RFC7807 (`fe entity-list-pages.md:12-70`); `BuiltinEntityListPage` host-archetype nel catch-all |
+| DICT automatiche | `DictEntityBase` = uuid+code+sort + `@Dict` marker — il facet e il kind:"dict" derivano da UNA declaration point (`dal dict-entity-base.ts:14-49`); leaf auto-piazzata settings/enumerators; `EntityDictPage` inline-editing vocabulary archetype con reorder CTAs |
+| FORM automatiche | `page_props.form` closed-set placement (`key/col/span/row/section/default_value/placeholder_key/required`), validators cross-field host-implemented, host risolve contro meta.columns e FAIL on drift (`sdk nav-declaration.ts:88-100`); `EntityFormPage` host-rendered archetype; FormFieldDispatcher rewrite in lane parallela (dato per fatto) |
+| CASCADE FACILE | USER FACT binding (FLE plan 2026-12-12): la piattaforma NON usa FK constraint fisiche — lazy ref logical-only, meglio orfani che cascade-delete; `@Ref` = business relation non ownership; cascade vero = `@OwnershipEdge` su colonna FK (`dal entity-decorators.ts:255`) → erasure-chain derivation metadata-derived drift-proof (piece 2 Fork C ratificato) + `@PartitionChildOf` atomic delete units (`entities.mdx:612-619`); `@ForeignKey(onDelete:cascade)` esiste nel vocabolario ma NON è la via piattaforma |
+| FSE | `@FieldSecured` → served `secured/hot/personal_data` class facts (`dal column-constraints.ts:201-213`); shield affordance renderer condivisi (pattern IANA); writeMode:only/once gia raccontato in dev-c; piano feature-field-security-fle.md in corso — GDPR erasure chain crypto-shredding |
+
+### Vincoli binding raccolti
+- PERSONAS: dev-c = developer zero-code voice; overlap con soc-team ok ma voci diverse
+- dignity rule: bullet che merita → sezione dedicata — la scelta di accorpamento NON la decide l agente
+- CASCADE valutare se con @ref o autonomo — NON la decide l agente
+
