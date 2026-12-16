@@ -62,6 +62,21 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | **MILESTONE parità funzionale** | ✅ **90/90 GREEN in sessione** | tutta la battle-test matrix TS verde: parse/wire/arithmetic/division/comparison/scaleops/pg-parity/operatori/cultura. I 6 golden PG18 digit-for-digit passano — `1/3`→`0.33333333333333333333` periodic=true, `10/4`→`2.5000000000000000` periodic=false, `1.00/8` scala 20, `100/3`→`33.3333333333333333`. La feature unica al mondo esiste: l'operatore `/` è PostgreSQL | prossima: D-W05 live PG parity harness — la rete ultima contro PG18 reale |
 | 2026-12-16 | D-W05 harness costruito + eseguito in sessione | ⚠️ harness VIVO, **26/699 divergenze reali esposte** — fork aperto all'utente | harness funziona: 763/789 green, 26 RED tutti division-scale. **SCOPERTA MAGGIORE**: il riferimento TS stesso NON è PG-fedele — usa exact quotient-weight climbing, PG18 usa l'ESTIMATE euristica base-10000 verbatim (select_div_scale sorgente PG18 verificato). Zero-dividend shortcut TS divergente sempre. Fork: fix CS contro-riferimento-TS + cosa fare del TS production | feature/dw05-pg-live-harness aperto, NON merged — develop resta verde in attesa decisione |
 
+| 2026-12-16 | D-W05 chiusura — two-semantics world implementato | ✅ **806/806 GREEN** in sessione, zero skipped | wrapper completo: compile-RED spec (DivisionSemantics inesistente) → implementazione verbatim select_div_scale PG18 (Base10000Head: msdPos/weight floor4/firstdigit estrazione esatta — floor trap gestita da FloorDiv4) → GREEN. PG-mode byte-exact contro oracolo live su TUTTA la matrix 699 casi; exact-mode numericamente identico ovunque, scala mai superiore a PG (proprietà trailing-zeros-only verificata empiricamente su tutto il cross-product, non solo dimostrata) | TS production MAI toccato — decisione utente rispettata alla lettera |
+| 2026-12-16 | CI oracle wiring | ✅ | postgres:18.4 service container pinned in ci.yml + PBD_PG_CONNECTION nel test step — l'harness fail-closed avrebbe rotto la CI senza oracolo; AGENTS.md documenta il flusso throwaway-container canonico per contributor | prossima: D-W06 idiomatic surface — ultima slice pre-package |
+
+
+
+## DECISIONE RATIFICATA utente 2026-12-16 — division semantics fork
+
+**Il fork dei 26 RED si risolve per design, non per correzione**: la libreria TIENE la semantica exact (quoziente esatto, identica al TS — zero impatto produzione, nessuna lane TS) e aggiunge il PG-mode come opt-in esplicito:
+
+- **forma ratificata: A — enum parametro**: `BigDecimal.Divide(a, b, DivisionSemantics.PostgreSql)`; default `Exact` quando omesso; l'operatore `/` resta exact coerente col default di libreria. NESSUN metodo `DividePg` separato (scelta letterale "a" — non A+B).
+- `toPG()` come conversione post-hoc **rifiutata con prova matematica** (ledgered): la scala PG dipende dagli operandi — distrutti al momento del calcolo; `3/3` (+4 zeri) vs `2/1` (+0) producono valori indistinguibili ex-post. Inoltre `toPG()` è già il serializzatore wire nel vocabolario cross-language TS.
+- impatto reale documentato all'utente: divergenza solo in zeri finali trailing (mai cifre significative — proprietà dimostrabile: la stima PG può solo aggiungere zeri), valori numericamente identici, `Equals` scale-blind concorde, read-path da PG sempre esatto in entrambe le semantiche.
+- PG-mode = verbatim `select_div_scale` PG18 (sorgente verificato): weight/firstdigit del primo gruppo base-10000 nonzero, `qweight = w1−w2`, decremento se `fd1 <= fd2`, `rscale = max(16 − 4·qweight, dscale1, dscale2)` — NESSUN exact climbing, NESSUN zero shortcut (i fallback zero di PG: w=0 fd=0 emergono naturalmente).
+- estrazione base-10000 da BigInteger+scala: msdPos = len(digits) − scale − 1, weight = floor(msdPos/4) (floor vera, non truncation), firstdigit = le 4 cifre decimali del gruppo [4w, 4w+3].
+- `PgDivScale` pubblico passa a significare la VERA scala PG (estimation); la scala exact resta machinery interna. Breaking accettabile: libreria pre-release.
 
 ## DOC RECEIPTS — D-W05 live PG parity harness (2026-12-16)
 
@@ -91,7 +106,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | TOC D-W02: core type — BigDecimal struct, Parse/ToString/coercion, matrice parse verde | ✅ done | **46/90 green** — parse 40+wire 2+cultura 1+pg-roundtrip 3; 44 RED residui tutti NotImplemented nei gruppi stub | feature/dw02-core-type |
 | 5 | TOC D-W03: arithmetic core — add/sub/mul/neg/abs, rounding engine, rescale/normalize/round/trunc/floor/ceil, comparison family | ✅ done | **71/90 green** — arithmetic+scaleops+comparison matrix verdi, 19 RED residui tutti division-family NotImplemented | feature/dw03-arithmetic-core |
 | 6 | TOC D-W04: division engine — quotientWeight/pgDivScale/div/mod/periodic | ✅ done | **90/90 GREEN — milestone parità funzionale**: tutta la matrix TS verde inclusi golden PG | feature/dw04-division-engine |
-| 7 | TOC D-W05: live PG parity harness — xunit contro PostgreSQL reale, stessi casi della probe TIC + matrix estesa | ⏳ not done | — | prova del 9 contro PG18, non contro memoria |
+| 7 | TOC D-W05: live PG parity harness + two-semantics division world | ✅ done | **806/806 GREEN in sessione**: 699 casi live PG18 (PG-mode byte-exact, exact-mode numeric-equality+never-more-scale), 17 unit PG-mode, 90 matrix — zero skipped | feature/dw05-pg-live-harness |
 | 8 | TOC D-W06: idiomatic surface — operators, IComparable/IEquatable/IParsable, STJ converter, XML docs completa | ⏳ not done | — | la superficie che i devs del mondo si aspettano |
 | 9 | TOC D-W07: package hardening — NuGet metadata, README mondiale, CI green, firming/provenance story | ⏳ not done | — | niente publish senza evidenza; publish stesso è gated dall'utente |
 | 10 | TOC D-W08: integration contract — consumo da PrimeBrick.Core ext-json codec + type-mapping vectors fabric-spec | ⏳ not done | — | si chiude nel piano principale quando type-mapping arriva |
