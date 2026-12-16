@@ -20,3 +20,9 @@ packages:
   - "../primebrick-v3-core-py"
   - "../primebrick-v3-dal-py"
   - "../primebrick-v3-sdk-py"
+  - "../primebrick-v3-polyglot-converter"
+  - "../primebrick-v3-dal-cs"
+  - "../primebrick-v3-core-cs"
+  - "../primebrick-v3-sdk-cs"
+
+  
