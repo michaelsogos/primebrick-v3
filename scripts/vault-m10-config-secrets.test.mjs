@@ -157,7 +157,7 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
       const row = psqlSafe(`select ciphertext from storage.vault_entries where key='${key}' order by version desc limit 1`);
       assert.ok(row.ok && row.out.length > 0, `vault row for '${key}' must exist after migration`);
       assert.ok(row.out.startsWith('enc:v1:'), `vault ciphertext for '${key}' must be enc:v1 envelope-shaped (got: ${row.out.slice(0, 20)}…)`);
-      const dek = psqlSafe(`select count(*) from storage.crypto_keys where subject='vault:global:${key}' and wrapped_dek is not null`);
+      const dek = psqlSafe(`select count(*) from storage.crypto_keys where subject_id='vault-global-${key}' and wrapped_dek is not null`);
       if (dek.ok) {
         assert.equal(dek.out, '1', `wrapped DEK must exist for subject vault:global:${key}`);
       }
