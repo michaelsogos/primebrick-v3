@@ -1410,3 +1410,40 @@ Il blocker verification-chain è CHIUSO (piano `bugfix-website-verification-chai
 | 4 spec stale + pin svg escaped | ✅ GIÀ CHIUSO — scoperta onesta: la lane toolchain `4e8afb7` (2026-12-14 23:29) aveva già corretto i selector `.proof-fact`, i pin titolo EDA en/it e aggiunto il pin anti-escaped-svg (test linea 1458, assertion reale `toHaveCount(2)` — mai indebolito). Debito ledgered aperto per drift documentale, non per lavoro mancante. Baseline misurata questa sessione: **74/74 GREEN** | playwright run in sessione; grep pin onesti nel file corrente |
 | reorder errors-after-events | ✅ DONE — spec ordine aggiornata RED-first al target ratificato (genuinely RED: 1 failed), swap composizione `dev-c.astro` Errors/Events, GREEN in sessione 1/1 poi full file 74/74. Prova del 9 HTTP live: ordine attributi nel served HTML events(224003)<errors(240408) PASS en+it | website commit `23e6931` pushed |
 | OTel teaser bullet | ✅ DONE — un fact evidence-bound in events-proof (en+it): 'one trace ID / un solo trace ID' — propagazione OpenTelemetry automatica su HTTP+NATS, no log stitching. Grounding: soc-team.ts:75/97 + sdk AGENTS telemetry. Spec RED-first genuino (1 failed → GREEN), full file 75/75, prova del 9 HTTP live PASS en+it | website commit `5db4d33` pushed |
+
+---
+
+## writeMode proof section — dev-c (TIC completata, TOC in corso) — sessione 2026-12-16
+
+Task governed dal binding user directive 2026-12-15/16: sezioni writeMode/object-storage una alla volta,
+anatomia canonica proof dev-c FISSA (TITOLO / CLAIM | DA COSÌ+snippet / BULLETS | A COSÌ+preview), mai inventare layout.
+
+### Decisioni utente ratificate (binding, mai riaprire)
+- posizionamento: **dopo MFA** in dev-c.astro
+- accento titolo: le parole "write" + "once"/"only"
+- preview A COSÌ: version-history skeleton con shield censored per "only" (icona GIÀ definita: ShieldExclamationPoint) + form frozen field per "once" (chrome disabled esistente)
+- colore gradiente: delegato all'agente con validazione visiva utente — scelto **teal #2dd4bf→#0d9488** (unico hue libero: emerald/violet/amber/blue/red già presi; cyan/sky vietati come brand-adjacent)
+
+### Doc receipts (doc:line — verificati empiricamente 2026-12-16)
+| fonte | fatto vincolante |
+|---|---|
+| arch-object-storage.md:1377 | `@Column({ writeMode: "full"|"once"|"only" })` enum unificato ratificato, @WriteOnce hard-cut |
+| arch-object-storage.md:1296 | illegal-state-unrepresentable: combinazioni contraddittorie IRRAPPRESENTABILI per costruzione |
+| arch-object-storage.md:1386 | derivazione meta: write_once/write_only derivati, authored = construction error; immutable+once = boot-error |
+| arch-object-storage.md:1388 | audit funnel: fact-of-change sola chiave, valori MAI at-rest (nemmeno ciphertext) |
+| arch-object-storage.md:1246 | precedente industria ESATTO: OpenAPI/JSON Schema writeOnly |
+| arch-object-storage.md:1316-1320 | AWS IAM/MinIO/Cloudflare R2/Backblaze: secret shown once at creation, never retrievable |
+| arch-object-storage.md:1399-1414 | **lane GREEN 1/1**: tutti i 7 gate live, FE VersionHistoryPanel write_only single-state shipped, docs scritti — la sostanza è LIVE, copy assertivo onesto |
+| crm customer_entity.ts:87,92 | verbatim: `@Column({ nullable: true, jsType: "instant", writeMode: "once" })` onboarding_at + `@Column({ length: 100, nullable: true, writeMode: "once" })` onboarding_time_zone |
+| storage s3_credential_entity.ts:36-38 | verbatim: `@FieldSecured() @Column({ nullable: true, writeMode: "only" })` secret_key_ciphertext |
+| VersionHistoryPanel.svelte:647-664 | write-only single-state: ShieldExclamationPoint text-warning, testid write-only-field-shield, tooltip write_only_field — mai valori per nessuno |
+| EntityFormField.svelte:132-145 | write_once frozen: `writeOnceFrozen` su persisted value + disabled chrome (grey border + muted bg) |
+| caching-proof.astro | anatomia canonica: h2 accent gradient inline, proof-grid 11fr/9fr, facts .proof-fact border-left sky, DA COSÌ chip `</>` + DocChrome window, A COSÌ chip ✓ + visual |
+| dev-c.astro:381-389 | composizione: sezioni in DevVariantShell, writeMode dopo MfaStepupProof (linea 388) |
+| lucide shield-exclamation-point | icona canonica installata (verifica binary-level sessione 5g arch lane) |
+
+### Implementazione pianificata
+- nuovo componente `src/components/preview/writemode-proof.astro` — anatomia canonica esatta, copy inline en/it
+- composizione in dev-c.astro dopo `<MfaStepupProof>`
+- spec RED-first in use-cases-developer-variants.e2e.ts: sezione esiste dopo mfa, titolo accento teal, facts chiave (enum verbatim, never-read, audit fact-of-change), snippet DA COSÌ contiene writeMode verbatim, preview contiene shield + frozen field — en+it
+
