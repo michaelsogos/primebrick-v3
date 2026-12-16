@@ -3089,6 +3089,8 @@ Contratto vincolante: **Piece 6 RATIFIED 11 punti** (mai riaprire) + piece 12.3 
 3. **Mai failure-mode per derivazione senza probe empirico** — la derivazione da codice ha già sbagliato una volta (guard fail-closed mancato).
 4. **Mai fork/opzioni per ciò che il piano già ordina** — le decisioni ratificate si trascrive, non si ripresentano.
 5. Turni corti e verificabili > turni lunghi — il lavoro si spezza per slice, ogni slice chiude col wrapper completo prima della prossima.
+6. **ANTI-TRAPPOLA (binding 2026-12-16 sera, utente: "aggiorna bene il piano per non cadere in trappola di nuovo")**: il piano è CRONOLOGICO — le correzioni successive override-analisi precedenti. Prima di qualunque TIC/analisi/spec su un milestone o piece: **grep dell'intero file per il nome del milestone/piece E lettura di OGNI sezione "USER CORRECTIONS"/rebuke/round che lo menziona** — mai scrivere analisi prima di aver verificato che nessun rebuke la copre già. Prima di presentare una "scoperta": controllare la BLACKLIST delle invention rebuked nella sezione pre-flight del milestone — ripresentare un'invention rebuked è la classe d'errore peggiore (display_name: due ricorrenze in un giorno).
+7. **Pre-flight consolidato obbligatorio**: ogni milestone ha la sua sezione "PRE-FLIGHT RATIFICHE CONSOLIDATE" — è l'unica fonte autorevole da leggere prima di agire su quel milestone; se manca, la prima azione del TIC è scriverla (raccogliendo le ratifiche sparse) e sottoporla.
 
 ## M5.0 — TIC evidence pass sanitation (2026-12-16, pre-spec)
 
@@ -3379,3 +3381,57 @@ Il paragrafo "RIALLINEAMENTO" è invention riciclata, già rebuked verbatim in q
 4. **C3 binding (round 3, mai più violare)**: "Le opzioni A/B/C presentate dall'agente erano invention — mai ripresentare fork per ciò che il piano già ordina." La Q1 con opzioni A/B/C presentata in chat era la SECONDA violazione della stessa dottrina. Le "domande aperte" erano già tutte ratificate: oblio correttezza viene INTERAMENTE dalla selezione corretta delle colonne secured (già completata in M5.0) — non esiste plaintext personal data strutturato nel modello, non serve overwrite machinery.
 
 **CONSEGUENZA — M7 scope corretto e finale**: pura execution del contratto piece 9 chiuso — op anonymize CRM + chain resolution + tx atomica destroy/eviction/stamp/audit + propagation + purge-in-tx + shield-x FE + ANONYMIZE enum/marker/vocabulary + CRITICAL card. Zero decisioni di prodotto pendenti. Le uniche derivazioni implementation-time: stamp anonymized_at su ogni riga della catena (derivato da piece 7 shield-x uniforme); design visivo CRITICAL card (ratificato come da-progettare-insieme a implementation time).
+
+## M7 — PRE-FLIGHT RATIFICHE CONSOLIDATE (leggere TUTTO prima di qualunque analisi/spec/codice — sezione autorevole unica)
+
+> Questa sezione consolida TUTTE le ratifiche M7 sparse nel piano cronologico. Se una contraddizione apparente emerge tra questa sezione e testo narrativo precedente, **questa sezione vince** perché incorpora i correction rounds finali. Aggiornarla a ogni nuova ratifica.
+
+### Il census secured è COMPLETO — mai riaprire la selezione colonne
+
+| superficie | stato ratificato finale | perché |
+|---|---|---|
+| customers email/tax_code | hot + personal_data | nati born-secured; tax_code anche @Unique (M5.2) |
+| contacts value/label | hot + personal_data | il valore contatto È il dato personale; label free-text stessa classe |
+| addresses street/street2/postal_code/city/province/country/lat/lng | hot + personal_data | l'indirizzo come unità identifica; lat/lng geolocalizzano l'edificio |
+| addresses poi_name | **plaintext per matrice** | punto di interesse pubblico, non della persona |
+| customers display_name | **plaintext per design — NON dato sensibile** | è Display Name, niente più niente meno: può essere pseudonimo; il canon lo colloca nella base non-pii (`crm-customer-model-local-address.md:294-297`); **zero first_name/last_name/given_name in tutto il modello CRM** — il nome anagrafico strutturato non esiste nel dominio, vive altrove |
+| customer_accounts tutto (company_name incluso) | **untouched plaintext business** | company name = ragione sociale, dato business — non è una persona, non GDPR-personal |
+| customer_consents ip/user_agent | secured **cold**, mai hot, **zero personal_data** | "i consensi devono rimanere" — prova legale art. 7(1); securing cold fatto in M5.0 e assentito; entity **fuori dalla catena** (nessun ownership-edge, deliberato) |
+| code/uuid | plaintext | identificatori pseudonimi per costruzione — la pseudonimizzazione È il punto (GDPR Art. 32(1)(a)) |
+
+### BLACKLIST — invention rebuked, MAI ripresentare (ognuna già corretta almeno una volta)
+
+1. ~~"display_name è plaintext personal data / l'oblio è falso se resta"~~ — rebuked 2× in un giorno (round 2 riga 2965 + TIC serale). È una label.
+2. ~~"cifrare colonna X paralizza la ricerca"~~ — REBUKE 2 round 2: hot = full query power nel RAM index (piece 6 implementato M5.1); il performance argument è contro-evidenza ratificata.
+3. ~~"nessuno cerca per street"~~ — invention ritirata: direzione utente è tutto cercabile.
+4. ~~overwrite machinery per plaintext personal data~~ — evaporata: non esiste plaintext personal data strutturato nel modello.
+5. ~~fork/opzioni A/B/C per ciò che il piano già ordina~~ — C3 binding round 3 (violata una seconda volta nel TIC serale — la classe è ricorrente, vigilare).
+6. ~~"encrypted opaco" come tier nuovo / tier enum~~ — il modello è `hot: boolean` (reshape C1 completato M5.0); "opaco" era glossa mai terminologia.
+7. ~~opzione `unique`/`securedUnique` dentro @FieldSecured~~ — C2: la forma è composizione `@Unique()`+`@FieldSecured()` (implementato M5.2).
+8. ~~sentinel `[[erased]]`/`__secured`/`"*****"`~~ — piece 7: morti per type-pollution; erased = proprietà ASSENTE al decrypt seam.
+9. ~~catena dichiarata separatamente / registry di catene / machinery GDPR in FSE~~ — il modello layer binding: FSE meccanismo ortogonale, la catena si costruisce dai decorator e basta (`personal_data` sui campi + ownership-edge sulle FK).
+
+### Semantica distruzione — ratificata
+
+- **Ops di dominio** in CRM (piece 2 user correction: "oblio = meccanismo di DOMINIO, non super partes"); la piattaforma fornisce il primitive batch-destroy target-set-agnostic.
+- Catena = ownership-edge traversal: customers root + contacts + addresses. Consensi e accounts FUORI (vedi census).
+- Distruzione **indiscriminata per riga** (O9.2): la chiave è per-record — quando la riga entra nella catena tutto il suo secured evapora insieme, per costruzione.
+- Righe **soft-deleted incluse** nella catena (ratificato verbatim riga 955) — il cestino non è oblio.
+- **UNA transazione atomica**: destroy keys (`wrapped_dek=NULL, destroyed_at`) + eviction RAM-index locale + stamp `anonymized_at` su OGNI riga della catena + audit ANONYMIZE in-tx. (Stamp per-riga derivato da piece 7: shield-x legge `anonymized_at` della riga renderizzata, satellite inclusi.)
+- Propagation: entity events ciphertext-clean → eviction altre istanze; ANONYMIZE nel BE marker gate per real-time.
+- Purge di record secured distrugge la chiave nella stessa tx; soft-delete crypto-neutral; single record at a time (mai batch multi-root).
+- `anonymized_at` si stampa su ogni riga della catena — è il DATO che distingue erased da locked ovunque.
+
+### Wire/UX — ratificata (piece 7)
+
+- Erased = assente PER FISICA al decrypt seam: il ciphertext sale nella projection e muore al seam — la prop non esiste nel JSON, per chiunque, anche admin full-grant (è fisica, mai permesso).
+- Regola FE permission-free a tre stati: prop presente → render; assente && secured && `anonymized_at` → **shield-x**; assente && secured && !`anonymized_at` → **shield-lock**. Stessa dottrina uniforme nella version history: granted+chiave viva vede plaintext storico; shredded → erased icon per chiunque; no-grant → locked.
+- ANONYMIZE = nuovo membro closed-enum audit (MAI UPDATE); delta standard cattura gratis `anonymized_at: null→timestamp`; card severità **CRITICAL** distinta da DESTRUCTIVE; translation key `system.entities.version_history.actions.anonymize`.
+- Op surface: entity_op binding (precedente job-handler stop op), permesso `customer.anonymize`, step-up MFA `{action:"anonymize", target_resource:"customer"}` validato US-side, `visible_on` su anonymized_at-null (verificare la shape null di visible_on a implementation time — il tipo oggi è `(string|number|boolean)[]`).
+
+### Uniche cose legittimamente aperte
+
+1. Design visivo/semantico della card CRITICAL in version history — da progettare INSIEME a implementation time (piece 7.12 lo ratifica come tale).
+2. Dettagli implementativi puri (tx-joining del destroy, eviction wiring, harness step-up in spec) — sono lavoro dell'agente, mai domande utente.
+
+**Tutto il resto è ratificato. Chi presenta una fork su quanto sopra viola la regola 4/6.**
