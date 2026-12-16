@@ -804,3 +804,22 @@ Ricognizione sul wiring FormFieldDispatcher per la shape entity-backed:
 - clear deliberato: il valore riconverge sempre — semantica ratificata; il caso "nullable dependent" sarà facet dedicata se mai emerge
 
 **Stato lane cascade complessivo**: core+dal+ui+us-ai+dispatcher+autoselect TUTTI landed e verificati nella forma massimale possibile oggi. Restano: (1) esecuzione e2e lane C a stack riparato, (2) regression cerebellum e2e a stack riparato, (3) prova del 9 visuale utente su console cerebellum (sempre delegata).
+
+### Postscript 2026-12-16 sera — E2E riparate, TUTTE le prove end-user pendenti GREEN
+
+Il blocco infra e2e (api_key FLE migration) è stato riparato in `e2e-fle-fixture-repair.md`
+(fixture through the governed write path, fe `afa35c8d`). Le verifiche pendenti di questa lane
+sono ora TUTTE VERDI sullo stack reale, eseguite in sessione:
+
+- **`crm-cascade-auto-select.spec.ts` — 1 passed (10.3s)**: auto-select-single sul cascade
+  produzione country→legal_form_uuid provato nel browser reale: AG auto-compila
+  "International Business Corporation" zero popover, TO resetta e resta deliberato,
+  pick manuale multi-option invariato — lane C prova del 9 COMPLETA
+- **`ai-cerebellum-cascade.spec.ts` — 1 passed (13.7s)**: regression cerebellum verde
+- `auth-password` 4/4 verde come regression collaterale
+
+**Lane A+C del dispatcher possono ora essere considerate end-user-proved**: la lane C ha la
+sua spec e2e verde; la lane A condivide la stessa machinery dispatcher+engine (la prova
+end-user cerebellum copre l'engine vendored, la copertura vitest copre il ramo dispatcher).
+Residuo onesto ledgered nel piano repair: la delivery-chain email è rotta downstream nel
+perimetro FLE parallelo (publish sano, accept mai scritto) — non blocca questa lane.
