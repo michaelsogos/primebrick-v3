@@ -59,8 +59,10 @@ test('S4.4 S3-compat v1: AWS SDK reale end-to-end contro /svc/storage/s3', async
 
   // G1 — issuance: server generates the pair, secret shown ONCE in the response
   const issue = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/issue_s3_credential', {
-    label: `s44-spec-${nsCode}`, namespace_code: nsCode,
-    permissions: ['storage.upload', 'storage.download'],
+    entity: {  
+      label: `s44-spec-${nsCode}`, namespace_code: nsCode,
+      permissions: ['storage.upload', 'storage.download'],
+    },
   });
   assert.equal(issue.status, 200, `credential issuance must succeed (canonical action factory returns 200), got ${issue.status}: ${issue.text.slice(0, 250)}`);
   assert.ok(issue.json?.access_key_id, 'issuance must return access_key_id');
@@ -156,8 +158,10 @@ test('S4.4 multipart slice — CreateUpload/UploadPart/Complete gated (DEFERRED 
   });
   assert.equal(ns.status, 201, 'namespace create must succeed');
   const issue = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/issue_s3_credential', {
-    label: `s44mp-${nsCode}`, namespace_code: nsCode,
-    permissions: ['storage.upload', 'storage.download'],
+    entity: {  
+      label: `s44mp-${nsCode}`, namespace_code: nsCode,
+      permissions: ['storage.upload', 'storage.download'],
+    },
   });
   assert.equal(issue.status, 200, 'credential issuance must succeed');
   const cred = { accessKeyId: issue.json.access_key_id, secretAccessKey: issue.json.secret_key };

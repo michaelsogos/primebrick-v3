@@ -111,8 +111,10 @@ test('credential issuance UX — the recovery-codes journal end-to-end', async (
 
   // G4 — rotation is real end-user recovery.
   const issue = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/issue_s3_credential', {
-    label: `rotateme-${nsCode}`, namespace_code: nsCode,
-    permissions: ['storage.upload', 'storage.download'],
+    entity: {  
+      label: `rotateme-${nsCode}`, namespace_code: nsCode,
+      permissions: ['storage.upload', 'storage.download'],
+    },
   });
   assert.equal(issue.status, 200, `issuance: ${issue.status} ${issue.text.slice(0, 200)}`);
   const oldKey = issue.json.access_key_id;

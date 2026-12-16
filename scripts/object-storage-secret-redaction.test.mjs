@@ -67,8 +67,10 @@ test('writeMode:"only" — il secret non viaggia MAI sulle read-path generiche, 
   });
   assert.equal(ns.status, 201, `namespace create: ${ns.status} ${ns.text.slice(0, 150)}`);
   const issue = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/issue_s3_credential', {
-    label: `redaction-${nsCode}`, namespace_code: nsCode,
-    permissions: ['storage.upload', 'storage.download'],
+    entity: {  
+      label: `redaction-${nsCode}`, namespace_code: nsCode,
+      permissions: ['storage.upload', 'storage.download'],
+    },
   });
   assert.equal(issue.status, 200, `issuance: ${issue.status} ${issue.text.slice(0, 200)}`);
   const accessKeyId = issue.json.access_key_id;
