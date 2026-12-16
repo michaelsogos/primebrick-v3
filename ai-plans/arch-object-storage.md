@@ -1649,3 +1649,30 @@ Prova end-user sullo stack reale (playwright, attore effimero e2e_spec_admin), T
 **Azione**: push di `f5e65f1` su `feature/tables-dictionary-icon` eseguito. Audit finale TUTTI i repo della lane (core/sdk/fe/us/dal/workspace): ✓ clean ovunque — zero commit non pushati, zero violazioni.
 
 **Lezione permanente**: `gitflow audit` va eseguito ad OGNI inizio sessione in ogni repo toccato — la doc lo prescrive testualmente. L'avevo saltato.
+
+### Journal — SLICE MULTIPART (G12-G14) TIC evidence pass (2026-12-16) — mai implementare prima di PROCEED
+
+**Doc/artifact receipts (verificati questo turno, doc:line):**
+
+| doc:line | fatto vincolante |
+|---|---|
+| `scripts/object-storage-contract/storage-contract.json:422` | multipart_semantics RATIFICATA verbatim: Create apre riga state=initiated bound namespace+key+org; UploadPart streama ogni parte nel SAME ingest staging con sha256 per-parte registrato; Complete concatena server-side in ingest bucket, gira i gate L1/L2 sui bytes assemblati ESATTAMENTE come PutObject, committa UNA object_version — parti cancellate; Abort cancella parti staged e chiude la riga; TTL config per incomplete. **Scan gate strutturalmente non bypassabile: nessuna metadata row esiste prima di Complete gated** |
+| `storage-contract.json:410-413` | operations_v1 include anche ListParts oltre le 4 core multipart |
+| `storage-schema.sql:267-288` + live `\d storage.multipart_uploads` | tabella ESISTE live e matcha l'artefatto: upload_id varchar(120) unique, state CHECK initiated/completed/aborted/expired, parts jsonb default [], expires_at, completed_object_uuid FK, key CHECK no-traversal |
+| `storage/src/domain/entities/multipart_upload_entity.ts` | entity domain ESISTE completa e allineata allo schema live — zero migration necessarie |
+| `storage/src/services/sigv4-verify.ts:57-66` | canonicalQuery: parametri senza valore diventano `name=` — la forma canonica AWS esatta per `?uploads`; sorting byte-wise corretto per partNumber+uploadId |
+| `primebrick-be-v3/src/controllers/http/proxy.router.ts:27` | edge `router.all` method-agnostic sulla traffic class s3 — POST passa senza lavoro edge |
+| `storage/src/services/bytepath.ts:ingestBytes` | la pipeline gated è transport-independent già condivisa (ticket+S3): Complete la consuma — nessun gate duplicato |
+| `storage/src/services/seaweed-client.ts` | s3PutObject/s3GetObject/s3DeleteObject — staging parti riusa questi con physical key `mp/<upload_id>/<part>` |
+
+**Spec evidence**: G12-G14 già scritte RED-first nella spec (`object-storage-s4-4.test.mjs:152-211`) ma parcheggiate `{todo}`. **Bug latente trovato in TIC**: la G15 nel secondo test referenzia `key` — variabile del PRIMO test, fuori scope → ReferenceError all'attivazione; fix obbligato `key`→`mpKey` nella stessa attivazione.
+
+**Design slice (derivato dal contratto, zero invention):**
+1. `OP_PERMISSION` multipart: Create/UploadPart/Complete/Abort → `storage.upload` (spec G12 gira con sole upload+download — vincolo empirico); ListParts → `storage.upload` (workflow upload, come s3:PutObject reale)
+2. Dispatch per query-string (semantica S3 reale): POST `?uploads` (valueless) = CreateMultipartUpload; POST `?uploadId` = Complete (body XML da parsare); PUT `?partNumber&uploadId` = UploadPart (disambiguazione nella route PUT esistente, altrimenti PutObject); DELETE `?uploadId` = Abort (idem nella DELETE esistente); GET `?uploadId` = ListParts
+3. UploadPart: bytes → staging Seaweed ingest bucket key `mp/<upload_id>/<partNumber>`; sha256 per-parte = ETag (hex, nessun escaping XML); parts jsonb read-modify-write con optimistic-lock **retry loop bounded** su ERR01 (parti parallele SDK reale — la race è strutturale, il CAS vince ma il perdente ritenta internamente)
+4. Complete: validazione parti richieste vs registrate (InvalidPart/InvalidPartOrder vocabolario S3) → lettura parti in ordine ascending da staging → concat (cap 64MiB dev rende memoria sicura — il cap ingestBytes si applica all'assemblato, stessa pipeline) → ingestBytes FUNNEL → delete parti staged → riga state=completed + completed_object_uuid
+5. Abort: delete parti staged → state=aborted; G14 prova zero object rows
+6. XML response shapes: InitiateMultipartUploadResult / CompleteMultipartUploadResult / error vocabulary S3 — mai JSON envelope
+
+**Prossimo passo wrapper**: attivazione spec (rimozione todo + fix mpKey) → verifica RED corretta (fallisce a G12 CreateMultipartUpload 404/403) → report + attesa PROCEED per implementazione.
