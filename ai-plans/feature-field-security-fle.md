@@ -3235,6 +3235,27 @@ Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM
 4. `stream()` con sort secured fallisce LOUD in SQL (colonna fisicamente assente) — fail-closed direction, edge export+secured-sort non coperto da spec v1.
 5. Bug di harness trovati e corretti nella spec stessa: update è PUT (non PATCH), delete richiede `?version` + `reasons[deleted_at]` vocabulary-bound — l'implementazione era corretta, la spec no.
 
+## M5.2 — hard uniqueness — doc receipts (2026-12-16 — wrapper step 1 ✅)
+
+| fonte | evidenza | conseguenza |
+|---|---|---|
+| piano Part I piece 12.3 RATIFICATO | "advisory lock pg su (entity,column) + delta-scan authoritative in-lock + decrypt-compare RAM; plaintext mai fuori RAM, erasure-integrity intatta; failure-direction sicura; unique dichiarato nel decorator composable" | la forma è binding, mai riaprire |
+| piano :644 forma corretta | "pg_advisory_xact_lock su (entity,column) + delta-scan authoritative IN-LOCK (watermark: writers serializzati => scan cattura tutto, mai stale) + decrypt-compare in RAM pura; lock-ordering deterministico anti-deadlock" | il lock serializza gli scrittori cross-replica via PG stesso; dentro il lock lo scan vede tutto il committed (READ COMMITTED per-statement snapshot) |
+| piano :646 cost model | "equality check = hash lookup O(1) steady-state, il delta-scan copre solo le righe dal watermark (write-rate); ceiling serializzazione centinaia/migliaia write/sec vs domanda human-scale" | implementazione: fast-path index lookup + delta-scan delle sole righe che l'indice NON copre (`entity_uuid <> ALL(indexed-uuids)` — watermark definizionale esatto, zero buchi timestamp/clock-skew, failure-direction sicura per costruzione — DERIVATO, marca qui) |
+| piano :1971 milestone end-user | "write duplicato su colonna unique+secured → conflict error end-user; distinct passa; nessun plaintext fuori RAM" | il risultato END-USER che la spec codifica |
+| piano :3170 reshape M5.0 | "reshape decorator hard-cut: `@FieldSecured({hot, personal_data})` — tier enum e flag unique morti" | il flag unique va REINTRODOTTO composable in M5.2 — la ratifica piece 12 non è mai stata sospesa, il reshape non lo copriva perché pre-esistente non implementato |
+| `repository.ts:2080-2082` | `if (touchesSecured && this.poolBound()) return this.withSeqTx(...)` — le write secured girano GIÀ in tx dedicata BEGIN→COMMIT su client pool-bound | la busta transazionale per il xact_lock ESISTE — il check vive dentro quella tx prima dell'INSERT/UPDATE |
+| `repository.ts:1563-1590` `withSeqTx` | BEGIN → fn(txRepo) → COMMIT, event-drain post-commit — recursion re-entra tx-bound | l'innesto del check è nel path tx-bound, esegue una volta sola |
+| `secret-vault.ts:197-215` | precedente ratificato verbatim: "BEGIN → pg_advisory_xact_lock → RE-READ state → ... COMMIT → hint broadcast AFTER commit"; lock transaction-scoped auto-rilasciato | la disciplina transazionale è copiata dal precedente — RE-READ dopo il lock, mai prima |
+| `repository.ts:1026,1085` | `updated_at = now()` — clock DB singola | (informazione di supporto — il meccanismo scelto NON dipende da timestamp: watermark = coverage dell'indice stesso) |
+| `errors.ts:168` | `DuplicateRecordError` ERR04 esiste | il conflict error tipizzato esiste già |
+| `entity-decorators.ts` FieldSecured attuale | `opts?: { hot?: boolean; personal_data?: boolean }` | aggiungere `unique?: boolean` composable → `col.securedUnique` |
+| `customer_entity.ts:46-52` | `@Unique()` plaintext su `code` — "absolutely unique (a deleted row's code is never reusable; restore must never collide)" | dottrina piattaforma: uniqueness assoluta include i soft-deleted — DERIVATO per secured: il check include deleted_at rows (M7 oblio shredde fisicamente — il cancellato-per-oblio non colliderà perché non esiste più, coerente col diritto di re-registrazione) |
+
+**Census uniqueness applicativa (DERIVATO — mondo fisico, mai restrizione inventata)**: `customers.tax_code` = unique (identificativo fiscale — unico per legge). `customers.email` NON unique (due aziende possono condividere una email generica — il mondo non lo vieta). `customer_contacts.value` NON unique (il centralino di un ufficio è contatto di più clienti). `local_addresses` NON unique (stesso indirizzo, più clienti). Se la derivazione non convince, l'utente corregge — la machinery è dichiarazione-driven, il census è una riga per colonna.
+
+**Edge cases derivati**: (a) self-exclusion — l'update che non cambia il valore trova se stesso: la riga stessa va esclusa dal confronto; (b) NULL mai duplicato (tri-state SQL — multipli null ammessi); (c) bulk: lock re-entrant nella stessa tx, check per-riga dentro la batch tx; (d) lock-ordering deterministico: colonne multiple processate in ordine alfabetico di sqlName — anti-deadlock per costruzione; (e) index cold al momento della write → warm forzato prima del lock (completeness obbligatoria piece 6.8).
+
 ## M5.1 — spec RED scritta ed eseguita (2026-12-16 — wrapper step 2 ✅)
 
 **Spec**: `primebrick-workspace/scripts/fle-m51-ram-query-index-live.test.mjs` — 13 sezioni end-user.
