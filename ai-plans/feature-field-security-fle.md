@@ -3183,3 +3183,17 @@ Insight chiave per la decisione: per colonne HOT il plaintext sarà già nel RAM
 ### DOTTRINA BINDING AGGIUNTIVA (user directive 2026-12-16, mai dimenticare)
 
 **L'UTENTE NON LEGGE I PIANI.** Il piano è la memoria dell'agente e la provenance del lavoro — ma NON è mai il canale di comunicazione. Ogni cosa che l'utente deve sapere o decidere va **spiegata bene in chat, per esteso, con esempi concreti** — mai riassunti telegrafici, mai "è nel piano", mai rimandi. La spiegazione in chat è il deliverable; il piano è solo la registrazione.
+
+### M5.0 CHIUSO — GREEN 18/18 in sessione (2026-12-16) — piece-5 display resolution + consents + audit scrub
+
+**User correction binding (2026-12-16)**: il display×secured NON era territorio non ratificato — il piece 5 punto 4 lo aveva già risolto in design: *"il display passa sempre dal decrypt del ciphertext ext — una sola semantica di lettura per tutti i tier"*. L'anomalia STOP-REPORT precedente era fallimento di analisi dell'agente (rebuke metodo ledgered: presentare come "non ratificato" ciò che era ratificato — cercare sempre nei piani prima di dichiarare territorio aperto). Conseguenza: nessuna decisione A+B/C necessaria — implementazione diretta del contratto piece 5.
+
+**Implementazione display-name composition** (`entity-service.ts`, commit dal): clone lineage + ref joins il cui display template referenzia colonne secured non SQL-renderizzano mai (ciphertext è rumore per SQL — fisica, non scelta): il join viene dropped a costruzione e il display compone app-side — batch-fetch IN-query per pagina (soft-deleted inclusi, precedente `audit-delta-refs`/`materializeDisplay` generalizzato in `materializeDisplayTemplate` — il gemello JS di `renderDisplayTemplate`), decrypt al ONE edge, materialize in memoria. Fallback parity col COALESCE SQL: riferimento non risolto → raw key. Terminologia binding utente: **display name** è il concetto di prodotto basato su `display_field`; "display template" è solo il nome interno del machinery di rendering — usare display name.
+
+**Consents gap chiuso**: `customer_consent.ip`/`user_agent` `@FieldSecured()` cold (mai hot — opaque proof context), NO personal_data (le righe consenso sono la prova legale stessa — l'oblio non cascata mai qui). Zero righe in dev → nessuna data migration; expand+contract applicate, base fisicamente pulita.
+
+**Audit legacy scrub**: i delta audit pre-flip portavano plaintext a riposo (prova empirica: `{"new":"+39 326 0000006"}`). Scrub one-shot eseguito memory-to-memory: **1008 valori re-sigillati** (276 contacts + 732 addresses) col DEK subject-bound identico al write path — la version history decifra trasparente per il granted (prova end-to-end su INSERT pre-perimetro 2026-11-07: plaintext corretto sul wire). Census post-scrub: zero plaintext. Script temp cancellato — la guardia persistente è il census assertion nella spec.
+
+**Spec finale 18/18 GREEN in sessione**: meta facts (4 entità), physical split attacker-view, wire round-trip lat/lng esatti, RBAC strip ungranted, audit ciphertext shape, clone lineage display composition, consents cold facts, audit legacy zero-plaintext census. Regressione M4 readpath 8/8 verde. Fix spec: noperm actor identity collision (nome distinto come pattern M4) + regex escaping `[+]39`.
+
+**Residui aperti per M5.1+**: RAM query index (hot query power), hard uniqueness, oblio. Debito cross-lane preesistente invariato: raw-query violation `crm/src/db/dal.ts:68`.
