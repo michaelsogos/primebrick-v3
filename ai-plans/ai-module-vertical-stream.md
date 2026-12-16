@@ -823,3 +823,76 @@ sua spec e2e verde; la lane A condivide la stessa machinery dispatcher+engine (l
 end-user cerebellum copre l'engine vendored, la copertura vitest copre il ramo dispatcher).
 Residuo onesto ledgered nel piano repair: la delivery-chain email è rotta downstream nel
 perimetro FLE parallelo (publish sano, accept mai scritto) — non blocca questa lane.
+
+---
+
+## BATCH A LANE — storage contract alignment (aperta 2026-12-17, user: "procedi" sul progetto)
+
+Scope ratificato dal piano (Batch A meccanico): (1) NULLS NOT DISTINCT su
+`ai_models_model_id_dtype_uq`; (2) dtype width cerebellum 40→20 allineata al catalogo.
+Zero decisioni aperte — validazione TIC già ledgered (zero righe NULL-dtype alive 2026-12-14).
+
+### Doc receipts lane-specifici (doc:line — verificati questo turno)
+
+| receipt | fatto vincolante |
+|---|---|
+| `primebrick-dal-v3/docs/dev-guide/migrations.mdx` §patch semantics | patch immutabili, filename-ordered, mai editare una shipped — la lane produce UNA nuova patch firmata |
+| `migrations.mdx` §primebrick-db CLI | flusso canonico: compare → sign (dev key locale) → apply via stessa code path del boot; `pnpm db:migrate` = `scripts/database-patch-apply.ts` |
+| `migrations.mdx` §fire-and-forget retired | one-off SQL vive in workspace temp/ mai committato — la patch è l'unico SQL che shippara |
+| `primebrick-dal-v3/docs/dev-guide/entities.mdx:150-181` | `nullsNotDistinct` = opzione dichiarabile di @UniqueIndex (PG15+ NULL members conflict); `aliveOnly:false` già presente su entrambe le identity composite |
+| `ai_model_entity.ts:34` | `@UniqueIndex({name:"ai_models_model_id_dtype_uq", aliveOnly:false})` — manca nullsNotDistinct (il drift) |
+| `ai_cerebellum_entity.ts:40` | cerebellum index GIÀ `nullsNotDistinct:true` — il precedente in-repo della dichiarazione corretta |
+| `ai_model_entity.ts:54` vs `ai_cerebellum_entity.ts:69` | dtype width 20 nel catalogo vs 40 in cerebellum — l'incoerenza da allineare |
+| `schema-diff/build-database-snapshot.ts:150-167` | **GAP MACHINERY VERIFICATO**: la query pg_index seleziona `indisunique` ma NON `indnullsnotdistinct` — lo snapshot DB non cattura il flag |
+| `schema-diff/schema-snapshot.ts:236-245` | `equivIndex` compara isUnique/using/keys/order/where/with — **nullsNotDistinct MAI comparato**: il drift gate è strutturalmente cieco a NND (preesistente, perimetro dal) |
+| `schema-diff/emit-sql-patch.ts:77` | l'emitter conosce la sintassi `NULLS NOT DISTINCT` — la generazione automatica esiste ma non scatta senza diff detection |
+| live `pg_indexes` (probe 2026-12-17) | target syntax confermata dal live cerebellum: `... USING btree (cols) NULLS NOT DISTINCT` — la clausola segue la column list |
+| live data probe | `max(length(dtype))=5` in ai_cerebellum — shrink 40→20 zero-risk, zero data cleanup |
+| `entity-crud-lifecycle.spec.ts:278` | E.10 = il contenitore canonico API-level per le spec storage ai — la spec Batch A vive nello stesso file |
+| `migrations.mdx` §seed audit | nessun seed in questa patch — solo DDL, la regola audit non si applica |
+
+### Decisione di scope ledgered
+
+Il gap schema-diff (compare cieco a NND) NON viene fixato in questa lane: perimetro
+`primebrick-dal-v3` in migrazione FLE attiva dell'utente (dirty tree). La lane consegna
+la patch hand-authored + dichiarazioni allineate + prova comportamentale end-user (la
+write path reale è enforcement PG-level, indipendente dal gate). Il gap viene riportato
+all'utente come anomaly report — possibile lane futura o già coperto dal lavoro FLE M5+.
+
+### Sequenza (wrapper)
+
+1. spec RED in `entity-crud-lifecycle.spec.ts`: duplicato variant NULL-dtype oggi accettato (201) — deve essere rejected (4xx) dopo la patch
+2. esecuzione RED in sessione — non-vacuity: la prova che oggi il duplicato ENTRA
+3. implementazione: entity declarations (nullsNotDistinct + width 20) → compare (width DDL + snapshot refresh) → patch hand-augmented (index recreation NND) → sign dev key → apply via db:migrate
+4. GREEN in sessione sulla stessa spec
+5. prova del 9: pg_indexes NND live + information_schema width 20 + db:check gate verde + spec verde
+6. ledger + commit path-scoped + push (MAI staggiare herald/crm/ai-fe paralleli)
+
+### Batch A — esecuzione 2026-12-16 sera: implementazione COMPLETA, verifiche storage GREEN, spec formale bloccata da lane parallela
+
+| ts | evidence | verdict |
+|---|---|---|
+| RED truth (SQL probe, in-session) | `INSERT 0 1` + `INSERT 0 1` — entrambi i duplicati NULL-dtype `(e2e/nnd-probe, NULL)` entrati: 2 righe identità identica. Violazione presente, non-vacuity soddisfatta. Cleanup DELETE 2 | ✅ RED empirico |
+| implementazione | `ai_model_entity.ts` +nullsNotDistinct; `ai_cerebellum_entity.ts` dtype 40→20; patch hand-authored `20270104180000_batch_a_variant_identity_storage_contract.sql`; manifest re-signed dev-micha-3 (29 patch); `db:migrate` applied in 40ms | ✅ done |
+| GREEN storage probe | primo insert OK, duplicato → `ERROR: duplicate key value violates unique constraint "ai_models_model_id_dtype_uq" — Key (model_id, dtype)=(e2e/nnd-probe, null) already exists`. DELETE 1 = una sola riga mai entrata | ✅ GREEN comportamentale |
+| catalogo live | pg_indexes: `... USING btree (model_id, dtype) NULLS NOT DISTINCT`; information_schema cerebellum dtype width = 20 | ✅ prova del 9 DB-level |
+| drift gate | `pnpm db:check` → snapshot-check: clean; boot migration drift clean ai restart 22:59:20 con entrambe le dichiarazioni nuove | ✅ enforcement gate |
+| typecheck | `npx tsc --noEmit` ai pulito | ✅ |
+| spec persistente | `entity-crud-lifecycle.spec.ts:382` scritta, parse-verificata (`--list` 8 tests). **Esecuzione formale BLOCCATA**: emailsender non boota — il codice mesh FLE mid-migration dell'utente (`db/dal.ts`) ha 3 violazioni check-standards; custody `FleCustodyUnsealedError` al fixture write. Perimetro lane parallela, mai toccato | ⏳ pending stack healing |
+
+**Deviazione wrapper ledgered apertamente**: la spec persistente esiste ed è il contratto
+finale, ma la sua esecuzione RED/GREEN formale attende la guarigione dello stack e2e
+(custody FLE in migrazione attiva — `kms:mesh:root` esiste in redis ma i servizi non
+riescono a bootarlo). La verifica comportamentale è stata eseguita al livello storage —
+il soggetto esatto della lane — con evidenza verbatim in sessione. Chiusura formale:
+`npx playwright test entity-crud-lifecycle --grep "NULL-dtype"` a stack risanato.
+
+**ANOMALY REPORT per l'utente — gap machinery schema-diff (perimetro dal, NON fixato)**:
+1. `build-database-snapshot.ts` non seleziona `pg_index.indnullsnotdistinct` e
+   `equivIndex` non compara mai nullsNotDistinct — il drift gate è strutturalmente
+   cieco a NND (la cerebellum passa solo perché nessuna delle due parti diffa il flag)
+2. `comparablePgType` normalizza `varchar(N)` → `varchar` — le width non sono mai
+   diffate: il gate non enforcementa la lunghezza delle colonne
+Conseguenza: dichiarazioni `@UniqueIndex(nullsNotDistinct)` e `@Column(length)` sono
+advisory-only oggi — nessun gate le enforcementa contro il catalogo. Decisione utente
+richiesta: lane schema-diff completion o già coperto dal lavoro FLE M5+ in corso.
