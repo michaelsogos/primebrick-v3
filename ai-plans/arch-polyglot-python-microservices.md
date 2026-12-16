@@ -4111,3 +4111,37 @@ Commit: fabric-spec `a2e1626` (list extraction), `6171329` (merge extraction) �
 - **Risultato: 406/406 PASS** — la suite è verde sulla verità dichiarata, cieca solo dove deve esserlo per design.
 
 **⚠️ SCOPERTA PRODOTTO da investigare (fuori scope W1, ledgered per decisione utente)**: il measurement multi-TZ rivela comportamento sospetto dell'export xlsx reference TS — il seed `2026-06-15T10:00:00Z` roundtrippa a **12:00 sotto TZ=UTC**, 10:00 sotto Europe/Rome, 16:00 sotto America/New_York. Un istante UTC dovrebbe roundtrippare a se stesso sotto UTC — il +2h sotto UTC suggerisce doppia conversione tz nella catena ExcelJS write/read. Python matcha byte-exact (conformance corretta), ma il comportamento prodotto stesso puzza di bug latente nella reference. Da decidere: lane investigazione sul reference TS o accettazione come comportamento contrattuale.
+
+## Lane xlsx-tz — investigazione reference TS (2026-12-16, utente: opzione a — investiga ora)
+
+### Doc receipts (doc:line, wrapper passo 1)
+
+| doc:line | fatto |
+|---|---|
+| sdk/src/export/README.md:8 | dichiara "Timezone support: IANA timezone handling for date/datetime fields" — la tz è feature contrattuale |
+| sdk/src/export/README.md:44 | config `defaultTimezone: 'Europe/Rome'` esemplare — esiste un default di pipeline |
+| sdk/src/http/entity-export.ts:161 | `defaultTimezone: query.timezone || 'Europe/Rome'` — il default è Rome, mai UTC |
+| sdk/src/http/entity-export.ts:84-87 | datetime senza timezoneField → `{type:'datetime'}`; con datetime_iana_toggle → type date + timezoneField |
+| sdk/src/export/helpers.ts:93-112 | **applyTimezone: formatta l'istante nella target zone come stringa en-US, poi riparza con `new Date(string)` che interpreta nel tz di PROCESSO** — double-conversion suspect |
+| sdk/src/export/helpers.ts:123-148 | formatHtmlDate: Intl con timeZone esplicito, nessun reparse — html/csv path corretto per costruzione |
+| xlsx format | serial date è tz-naive per formato: la conversione istante→wall-clock è intrinsecamente una scelta di design, mai neutra |
+
+### Ipotesi da provare empiricamente
+Il serial scritto dipende dal tz di processo (step-2 reparse pollution): il comportamento atteso corretto sarebbe serial = wall-clock della target zone COSTANTE a prescindere dal processo. Misura controllata: stesso istante, pin TZ variato, serial grezzo confrontato.
+
+## Lane xlsx-tz CHIUSA — wrapper completo (2026-12-16)
+
+**Passo 2 spec RED**: `entity-export-engine-contract.spec.ts` — le tre varianti pinned devono portare lo stesso valore target-wall (12:00 Rome per il seed 10:00Z). RED verificato prima del fix (rome=10:00, ny=16:00).
+
+**Passo 3 implementazione**: `applyTimezone` riscritto in sdk (feature/export-tz-determinism, commit 33f4568) — formatToParts con timeZone esplicito + ricostruzione UTC-anchored, mai reparse di stringhe locale. Port sdk-py aggiornato byte-exact (commit 4ddb139). dist ricostruito via tsc — la fixture importa dist, non src (trappola trovata: la prima ri-estrazione non cambiava nulla perché dist era stale).
+
+**Passo 4 spec GREEN**: 9/9 — la convergenza byte-identica delle tre varianti È la prova di determinismo. Conformance docker: TS 7/7, python 7/7 (il tribunale ha condannato il port stale nel frattempo — il programma funziona come progettato). Suite fabric-spec 407/407. Check-standards sdk clean.
+
+**Passo 5 prova del 9 end-user**: serial grezzi decodificati con decoder indipendente (python zipfile, epoca 1899-12-30 — ciò che Excel mostra letteralmente) attraverso la pipeline completa fixture HTTP → 12:00 Rome wall identico sotto UTC/Rome/NY in tre processi separati. Produzione UTC: output byte-identico al comportamento accidentale precedente — zero impatto. Macchine non-UTC: convergono al corretto.
+
+**Passo 6**: ledger + commit pushati — sdk 33f4568 (feature/export-tz-determinism), sdk-py 4ddb139, fabric-spec bdd8e48, workspace questo ledger.
+
+### Note di lane
+- **Flake scoperto**: test che eseguono estrazione in parallelo (extraction-diff gate + meta calibration) competono sui golden condivisi — 3 fail transitori in una run, verdi isolati e in re-run. Race preesistente, ledgered non fixato (fuori scope).
+- **vitest sdk live-infra**: test Redis/NATS/git-hook falliscono su questa macchina per cause ambientali non correlate — nessun failure export-area.
+- **⚠️ ANOMALIA scoperta da decidere (fuori lane)**: la colonna `created_at` rende VUOTA nel csv export (righe golden terminano con virgola — il valore non raggiunge mai il writer csv). Pre-esistente, non investigato. Un export csv con la colonna data vuota è probabilmente un secondo bug prodotto nella stessa machinery. UTENTE DECIDE: lane investigazione o debt.
