@@ -1447,3 +1447,14 @@ anatomia canonica proof dev-c FISSA (TITOLO / CLAIM | DA COSÌ+snippet / BULLETS
 - composizione in dev-c.astro dopo `<MfaStepupProof>`
 - spec RED-first in use-cases-developer-variants.e2e.ts: sezione esiste dopo mfa, titolo accento teal, facts chiave (enum verbatim, never-read, audit fact-of-change), snippet DA COSÌ contiene writeMode verbatim, preview contiene shield + frozen field — en+it
 
+### Ledger writeMode section — 2026-12-16 ✅ DONE
+| step | evidence |
+|---|---|
+| receipts | blocco sopra, doc:line verificati in sessione |
+| spec RED genuino | 2 failed (order pin esteso + content spec) prima dell'implementazione |
+| implementazione | `writemode-proof.astro` nuovo componente anatomia canonica + composizione dev-c.astro dopo MFA |
+| GREEN in sessione | 2/2 targeted, poi **full file 76/76** |
+| prova del 9 | HTTP live en+it: 6/6 check (verbatim once/only, shield svg, frozen field, teal accent, after-mfa) + **browser visual pass** (screenshot ispezionato: titolo/facts/snippet/skeleton leggibili, zero overlap) |
+| commit | website `ba23c8d` pushed |
+| note aperte per validazione visiva utente | colore teal #2dd4bf→#0d9488 (scelto agente per delega, unico hue libero); accento titolo "Write once. Write only." (inglese in entrambe le lingue perché enum literals — valutare) |
+
