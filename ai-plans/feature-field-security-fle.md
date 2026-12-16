@@ -3144,3 +3144,22 @@ Contratto vincolante: **Piece 6 RATIFIED 11 punti** (mai riaprire) + piece 12.3 
 4. boot nuovo codice — tutto secured, zero perdita
 
 Vincolo meccanico scoperto: `customer_contacts.value` è `nullable:false` — il flip dichiarazione e il drop base devono essere atomici, o gli insert fallirebbero nel mezzo.
+
+### M5.0 — riconciliazione cross-lane writeMode/shield (2026-12-16 — challenge utente, verifica empirica completa)
+
+**Challenge**: "c'è tutto il machinery writeonce-only e le icone shield-* che non fanno vedere i dati — mi sembra strano [che l'ungranted veda il telefono plaintext]". Verifica empirica anello per anello, TUTTO verbatim:
+
+| anello | evidenza verbatim | fonte |
+|---|---|---|
+| meta contact.value | `{ key:"value", type:"text", … }` — **zero fact secured/write_only** | probe live meta endpoint |
+| strip BE | `securedPropKeys = Object.values(meta.columns)` filtrato su secured — entity-service.ts:1004 | codice dal |
+| shield FE | `const masked = $derived(column.secured === true && !(column.key in row))` — TableCell.svelte:55 | codice fe |
+| wire ungranted | `+39 333 4778a521` plaintext nella response | spec RED eseguita live |
+
+**Conclusione meccanica**: lo shield FE richiede `column.secured === true` come PRIMA condizione — per contact.value non può MAI renderizzare perché il fact non esiste. Il machinery writeMode/shield **funziona esattamente dove dichiarato** (customer email: ungranted non vede nulla, provato M4; s3 secret: writeMode-only mai leggibile) — ma i satellite CRM non sono mai stati dichiarati. Il telefono plaintext non è un fallimento del machinery: è la prova empirica che quei dati sono **fuori dal perimetro** — esattamente ciò che M5.0 corregge.
+
+**Census cross-lane (archi-object-storage.md) — zero conflitti, un debt**:
+
+- writeMode `"full"|"once"|"only"` = asse write-frequency ortogonale — implementato GREEN in lane parallela, le 2 colonne CRM migrate sono `onboarding_at`/`onboarding_tz` (customer_entity.ts:87/92) — **disjoint dal reshape hot-bool**
+- `s3_credential.secret_key_ciphertext` = **composto** `@FieldSecured` cold + `writeMode:"only"` — è nella census reshape (3 usage); il composition va preservato (entity-service.ts:987: "writeMode:only wins over the secured re-add")
+- **DEBT cross-lane scoperto**: CRM enforcement-dirty — raw-query `getPool()` in `crm/src/db/dal.ts:68` usa standards-exempt inline che NON sopprime raw-query (solo `.devin/check-standards.json` allowPaths vale) — check-standards crm fallisce; preesistente, da sanare in lane
