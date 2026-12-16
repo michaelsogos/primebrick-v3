@@ -4088,3 +4088,13 @@ Commit: fabric-spec `a2e1626` (list extraction), `6171329` (merge extraction) �
 - matrix rigenerata interamente in docker zero-env-vars: 30 superfici × 4 linguaggi
 
 **Stato matrix finale della lane**: TS 30/30 verde · python tutto verde TRANNE le 2 RED-designed W1 (0/39, 0/5 — il tribunale condanna correttamente) e i 2 casi piattaforma in decisione. 5 oracle test di matrix-expectation falliscono perché codificano il verde universale preesistente — la loro evoluzione (come codificare RED-designed e i casi piattaforma) è governance e va decisa col punto 4/5.
+
+### LANE ANOMALIE — CHIUSURA decisioni utente 1+2 (2026-12-16 sera)
+
+**Decisione 1 (path separator) — CHIUSA**: mask evolution in migrations-fixture.ts — il separatore trailing entra nel token `<dbmeta-dir>` normalizzato POSIX (path volatile, mai semantica). Ri-estrazione golden: diff chirurgico di una riga exact. migration-outcomes **11/11 TS + 11/11 python-docker**.
+
+**Decisione 2 (multi-TZ) — CHIUSA**: architettura per-case TZ pinning — meccanismo verificato empiricamente su entrambi i runtime (bun process.env.TZ runtime mutation funziona anche su Windows host; python os.environ+tzset in container). Fixture TS pinna input.tz (default UTC) con restore; testee python specchio exact. Il caso xlsx-en-gb si espande in 3 varianti (@utc, @europe-rome, @america-new_york — zero/positive-DST/negative-DST). Golden: 5→7 casi, diff scoping verificato (solo contenuto xlsx). entity-export-engine **7/7 TS + 7/7 python-docker** — python byte-exact sul reference sotto tre timezone pinned.
+
+**Stato matrix finale**: TS 30/30 · python tutto verde TRANNE le 2 RED-designed W1 (list 0/39, merge 0/5 — tribunale corretto, implementazione W1.3).
+
+**DEBT LEDGERED — oracle tests matrix-expectation (5 fail)**: codificano verde universale preesistente. La parte export/migration torna verde da sola; resta la questione governance vera: come codificare onestamente le RED-designed durante l'implementazione. Direzione design: per-surface expectation dichiarata nella registry build-compliance (la matrix verifica contro la verità governance dichiarata, evolve wave per wave — una RED non prevista fallisce, una RED designed no). Da implementare in apertura W1.3 o lane dedicata.
