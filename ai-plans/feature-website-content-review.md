@@ -1663,3 +1663,47 @@ vuoto + icona calendario, onboarding_time_zone Europe/Rome combobox — evidence
 footer Annulla/Salva), evidence-onesta da EntityFormSurface.svelte:9-10 (sheet surface
 reale della piattaforma, non invenzione).
 
+---
+
+## REF section dedicata — receipts + design ratificato (2026-12-16, wrapper step 1)
+
+Epica entity-FE sezione 2. Titolo ratificato specchio delle parole utente: IT "La relazione
+lazy che collega due entità — e riporta sempre il display name." / EN mirror; accento su
+"riporta sempre il display name" / "always carries the display name". Direttiva utente
+binding: niente frasi a effetto — il contenuto e' l'effetto WOW. Colore orange
+#fb923c -> #ea580c (delegato, validazione visiva aperta). Placement: dopo entity-fe umbrella.
+
+### Doc receipts (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| dal `entity/entity-service.ts:955-993` | ogni colonna refEntity auto-LEFT-JOIN il target nella list query e proietta `${col}_name` renderizzato dal display template target — la join non la scrive nessuno |
+| dal `query/display-template.ts:14-17,43-47` | chiavi template validate a RENDER time (costruzione servizio) — chiave ignota = ValidationError, mai runtime 42703 |
+| dal `meta/column-constraints.ts:349,786` | il contratto ref deriva dalla entity class (@Ref/cloned_from) — served type "ref" MAI dichiarato a mano |
+| fe `entity-list/entity-links.ts:135-153,157-177` | cella ref = link detail/list filtrata; ref_count inverso padre→figli filtrati |
+| dal `entity/entity-service.ts:966` | foreign-domain skip join — fallback raw key per costruzione, mai crash |
+| dal `entity/entity-service.ts:973-984` + `display-template.ts:64-77` | display secured MAI SQL-rendered — composizione app-side all'unico bordo decrypt |
+| dal `entities/entity-base.ts:15` | `system:<code>` actor risolve via ServiceRegistryRefEntity — attori polimorfici |
+| us-v3 `crm/.../customer_link_entity.ts:17-55` | SNIPPET VERBATIM: `@Entity("customer_links")`/`@AuditTrail()`/`@Cached`/`@Relation` + 3x `@Ref`; docstring: directed graph edge holding→subsidiary→leaf, employee/consultant/referent |
+
+### Design ratificato
+- DA COSI: verbatim condensato customer_link_entity; A COSI: list fragment relazionale —
+  colonne parent/child/type con NOMI linkati sky sottolineati (Acme Corporation → Globex
+  SPA · subsidiary), punchline "0 join scritte / 0 joins written"
+- 6 facts evidence-bound; gradiente orange; placement dopo umbrella
+
+### REF section — CLOSED ✅ (2026-12-16, website commit e6fdb5d)
+
+Wrapper completo: receipts step 1 sopra → spec RED genuino x2 → implementazione ref-proof.astro
+→ GREEN 2/2 → full file 80/80 post-fix → prova del 9 VISUALE en+it + misura empirica clipping
+(0 righe clipped dopo fix). Anomalia in sessione: la riga extends compressa in una riga sola
+clippava — fix ripristinando la forma verbatim a due righe del sorgente produzione (piu'
+onesta E senza clipping). Colpo visivo della preview: gli header delle colonne portano i nomi
+raw parent_customer_uuid/child_customer_uuid/type_uuid mentre le celle mostrano NOMI linkati
+sky — la storia intera in un colpo d'occhio. Vocabolario type verbatim da docstring entity
+(subsidiary/employee). Punchline "0 join scritte/0 joins written" in status bar orange.
+Titolo = specchio parole utente, direttiva binding: niente frasi a effetto, il contenuto e'
+l'effetto WOW — valido per TUTTE le sezioni future dell'epica.
+
+Validazione visiva utente aperta: gradiente orange #fb923c -> #ea580c.
+Prossima sezione epica: cascade autonoma.
+
