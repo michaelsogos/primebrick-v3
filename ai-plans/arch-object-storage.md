@@ -1572,3 +1572,18 @@ User correction: la domanda non era "documenta la passphrase" — era VALUTARE i
 **Identiche. E la disaster recovery KMS è l'iterazione inversa**: step 1 = input masked passphrase (widget `secret` nativo), step 2 = esito cerimonia (no display segreto).
 
 **Conseguenza binding per il design**: la presentazione DEVE essere la stessa nei due mondi — se S3 è tutto-sheet, anche la cerimonia KMS è tutto-sheet (non "pagine admin" nel senso di surface dedicate statiche: le pagine KMS restano per status/evidence, ma la cerimonia è la stessa iterazione sheet a 2 step). La macchina after-success→reload-remote-content è quindi ARCH-generale per costruzione: due consumer indipendenti già noti (S3 ora, KMS piece 11 dopo) — NON è più una questione aperta, è la conferma che il pattern è piattaforma.
+
+### Journal — DESIGN CHIUSO (2026-12-16) — D1/D2 risolte
+
+**D1 — RATIFICATO col modello utente confermato dall'evidenza**: il chunk remote NON è "un nuovo componente" — è una **composizione authored di componenti `@primebrick/ui` esistenti** (SheetPanelLayout, Button, input, badge — verbatim da CerebellumSheet.svelte del servizio ai). Il vendor plane lo IMPONE per costruzione: vite lib-mode lascia i bare import allowlistati (svelte, @primebrick/ui, lucide) irrisolti nel chunk → runtime risolve via host import-map → UNA sola istanza condivisa; un import fuori allowlist è BUILD ERROR. Zero invenzione componentistica possibile per costruzione. La pipeline: fe/ vite build nel servizio → dist chunk → module-assets route serve → host handshakes vendor-manifest → mount. Precedente produzione: ai (sheets+pages entries), job.
+
+**D2 — chiusa per aritmetica ARCH**: la forma della dichiarazione è quella che l'ARCH rende obbligata — nessuna scelta libera rilevante.
+
+**DESIGN FINALE RATIFICATO — la catena completa**:
+1. route kind:create s3_credential: `presentation:"sheet"` + `page_props.form` placements (label/permissions/namespace/expiry — MAI secret digitabile) + dichiarazione after-create-success → sheet remote `storage.credential_secret`
+2. issuance endpoint claims `create.single` via crud_action — generazione server-side, response una-tantum col secret
+3. archetipo consuma la dichiarazione: onsaved success → apri lo sheet remote passando la response; fail = error surface normale (MAI la remote)
+4. `storage.credential_secret` — chunk remote composizione UI esistente: secret in chiaro + copy + warning recovery-codes
+5. rotate: stessa iterazione (row op → response una-tantum → stesso sheet)
+6. ELT: write_only → shield-exclamation-point sempre; form: input scrivibile mai precompilato + shield + hint ratificato; detail: shield
+7. piece 11 KMS consumer #2 della stessa macchina — pattern piattaforma recovery-codes
