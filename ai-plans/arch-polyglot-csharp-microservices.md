@@ -69,6 +69,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | user review decisione 1 (naming) | ✅ ratified | naming `-cs` mirror ratificato; `PrimeBrick.Dal.Pg` ratificato; utente crea i 4 repo SUBITO su istruzione diretta — non al PROCEED — perche il lavoro deve nascere nella cartella repo giusta, mai POC | istruzione creazione data in chat; squatting NuGet da rispiegare; poi decisione 2 (pin SDK) |
 | 2026-12-16 | repo creation verification | ✅ all 4 present | core-cs/dal-cs/sdk-cs/v3-polyglot-converter: clonati in D:\git\primebrick, solo LICENSE, branch main, folder name = repo name; emendamento utente: converter creato come `primebrick-v3-polyglot-converter` (col v3) — piano riallineato, nome piu coerente col pattern ecosystem | repos pronti per CS-W00 scaffold post-PROCEED |
 | 2026-12-16 | user decision NuGet squatting | ✅ ratified B | occupare subito i 3 IDs con placeholder 0.0.1 — utente accetta il costo del pacchetto visibile in cambio della garanzia permanente del nome | nuovo task CS-W00b: publish placeholder NuGet — richiede account/API key utente; decisione 2 next |
+| 2026-12-16 | user review decisione 2 (SDK pin) | ✅ ratified | 10.0.404-noble / runtime 10.0.15 confermato come pin iniziale — upgrade 405 come commit deliberato quando matura | decisione 3 next: @types/node admission |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-15 22:50 UTC / 23:50 CET — TIC completa, awaiting PROCEED
 
