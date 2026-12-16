@@ -3874,3 +3874,41 @@ La nav derivation consuma facets che vivono sul service (`svc.tableName` etc.) �
 #### Prossimo turno
 
 T5 — chains residue: translations/census labels anatomy (BLIND-C — come le label nav si risolvono end-to-end), meta.columns shape python vs TS, ES-module asset serving + RPC page chain verification.
+
+### T5 — chains residue + il finding della meta circolare (2026-12-16, turno 5 completato)
+
+#### T5-a — translations chain: BLIND-C evapora come lavoro wire
+
+Architettura misurata (translations.service.ts docstring :1-20): il BE è il **gateway CRUD centralizzato** di TUTTE le translation schemas — `public/system/custom` + **`<service>.translations` scoperte da service_registry**, lette direttamente dal PG condiviso via getDal(). Il FE consuma dict flat `/api/v1/system/translations/<module>/<lang>` con cache Redis+ETag. **Verdetto**: nessuna superficie wire da estrarre — la chain è cittadinanza DB pura. Il brick python HA già la tabella translations (vuota): il lavoro residuo è **seeds nei patch di migrazione** (macchinario migrations già verde), più il vincolo shape-contrattuale della tabella (già garantito dal boilerplate patch che la crea identica). BLIND-C si riduce a task dati, non a superficie.
+
+#### T5-b — il finding della meta circolare: BLIND-E (nuovo blind spot, il più insidioso)
+
+Evidenza exact: `entity_meta.py:9` in sdk-py è `TEST_ITEM_META = {...}` — **un letterale di ~3000 caratteri trascritto a mano**: colonne con label_key/type/order/audited/pg_type, table defaults, actions. Il golden `entity-meta/test_item.json` fu estratto dalla chain REALE TS (`generated_by`: boilerplateEntityDecls → makeEntityRouter → entityMeta sidecar). Il testee python serve la costante verbatim — **la conformance misura l'uguaglianza di un dato con se stesso, non una trasformazione**.
+
+Nuance onesta (ledger W16a, piano :2348): la machinery di assembly **actions/chrome ESISTE** in entity_router.py (`resolve_display_template` :72, `validate_action_chrome` :59, derivazione actions da ops registrate) — quella parte è reale e verde. Il buco è a monte: **la derivazione wire-meta dalle entity declarations** — in TS `getEntityPersistenceMeta(class)` legge i decoratori e produce l'inventario colonne completo (audit group auto-derivato, uuid, version, order, label_keys per convenzione); in python il brick author dovrebbe **trascrivere a mano** quel dict per ogni entità. Non è parità: è lavoro di trascrizione drift-prone. E la prova che è insostenibile: il brick vero (`py-brick-test/entities.py`) dichiara solo `WriteEntityMeta` dal-level — il wire meta non esiste affatto nel brick, infatti `/meta` live risponde 404.
+
+Conseguenza misurabile: dal-py `Column` è executor-facing minimo (name/pg_type/key/unique/nullable/audit) — mancano `hidden/managed/kind/order/label_key/validazioni` che TS porta nei decoratori. **BLIND-E = il declaration model python deve crescere + la machinery di derivazione wire-meta va estratta come superficie** (input: declaration; output: wire meta byte-exact). Senza questo, la ELT non può renderizzare e ogni brick python hand-copia 3KB di JSON per entità.
+
+#### T5-c — module-assets + RPC: tutto già verde o trivial
+
+- `rpc-route-dispatch` è superficie golden misurata — python PASS. Il canale RPC è conforme oggi.
+- module-assets serving: **brick-authored per design anche in TS** (crm module-assets-route.ts, 117 righe transport-only: static file streaming + content-type + cache policy + traversal protection). Nessun lavoro lib — il brick python serve file statici con stdlib, shape identica. Il contratto `component_url` validato BE-side (nav-declaration.ts:487).
+- mountPage(el, ctx) — contratto ESM già verificato in §13.65: vanilla JS hand-authored legale per il pilota.
+
+#### Census blind spot finale dopo T5 (evoluzione della matrix T2)
+
+| blind | contenuto | ondata |
+|---|---|---|
+| BLIND-A | read-side service composition (list/get/audit composition) | 1 — sblocca tutto |
+| BLIND-E | declaration model + wire-meta derivation machinery (meta circolare oggi) | 1 — parallela, stessa wave: la ELT consuma ENTRAMBI |
+| BLIND-B | nav derivation port (consuma facets del service — dipende da A) | 2 |
+| BLIND-D | purge/stream thin coverage | 2 (dentro estrazione A) |
+| BLIND-C | translations seeds | 3 — task dati del brick, non lib |
+
+#### La conformità meta va ri-progettata — nota di governance
+
+La superficie entity-meta oggi misura un dato costante: è **verde-per-costruzione**, non per machinery. La ri-estrazione corretta: golden input = entity declaration fixture, golden output = wire meta; il testee python esegue la derivazione. Fino ad allora la riga "entity-meta 1/1" nella matrix è un verde che non prova ciò che sembra — stessa classe del finding D13 del pilota, ledgered onestamente.
+
+#### Prossimo turno
+
+T6 — sintesi finale: sequenza onde ratificabile, perimeter della slice P2 ridisegnato (estrazione → conformance RED → implementazione → boilerplate thin → E2E), la spec E2E riscritta sopra la verità misurata, sizing onesto.
