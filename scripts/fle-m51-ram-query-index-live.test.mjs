@@ -219,7 +219,7 @@ test('FLE M5.1 — RAM query index end-to-end', async (t) => {
       const row = pg(`SELECT uuid, version FROM crm.customers WHERE uuid = '${uuids.charlie}'`);
       const version = row.split('|')[1];
       const upd = await api(`/api/v1/entities/customer/${uuids.charlie}`, {
-        method: 'PATCH',
+        method: 'PUT',
         body: JSON.stringify({ entity: { email: movedEmail, version: Number(version) } }),
       });
       assert.ok([200, 204].includes(upd.status), `update — got ${upd.status}: ${upd.text?.slice(0, 160)}`);
@@ -233,8 +233,10 @@ test('FLE M5.1 — RAM query index end-to-end', async (t) => {
 
     // ═══ 9. DELETE COHERENCE — soft-deleted stops matching ═══
     await t.test('delete coherence: soft-deleted customer no longer matches the email filter', async () => {
-      const del = await api(`/api/v1/entities/customer/${uuids.bravo}`, { method: 'DELETE' });
-      assert.ok([200, 204].includes(del.status), `delete — got ${del.status}`);
+      const brow = pg(`SELECT version FROM crm.customers WHERE uuid = '${uuids.bravo}'`);
+      const reasonKey = pg(`SELECT label_key FROM crm.customers_deleted_at_reasons WHERE deleted_at IS NULL ORDER BY sort LIMIT 1`);
+      const del = await api(`/api/v1/entities/customer/${uuids.bravo}?version=${brow}&reasons[deleted_at]=${encodeURIComponent(reasonKey)}`, { method: 'DELETE' });
+      assert.ok([200, 204].includes(del.status), `delete — got ${del.status}: ${del.text?.slice(0, 140)}`);
       const res = await listFiltered('customer', [{ field: 'email', op: '=', value: emails.bravo }]);
       assert.equal(res.status, 200);
       assert.equal(rowsOf(res).filter((r) => r.uuid === uuids.bravo).length, 0, 'deleted row absent from matches');
