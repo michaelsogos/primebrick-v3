@@ -42,13 +42,19 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | TS repo conventions probe | ✅ verified | primebrick-decimal è pubblico MIT v3.1.4, gitflow develop/main, CI + check-standards workflows, docs ai/dev-guide | il mirror CS nasce con la stessa forma — §7 |
 | 2026-12-16 | piano dedicato authored | ✅ TIC complete | questo documento | PROCEED gate |
 | 2026-12-16 | user decision naming tipo | ✅ ratified | `BigDecimal` — risposta utente verbatim; D-DEC1 chiuso | awaiting PROCEED per D-W00 |
+| 2026-12-16 | PROCEED ricevuto → D-W00 RED probe | ✅ RED confermato | `dotnet build`/`dotnet test` su repo vuoto: MSB1003 — risultato end-user rosso | scaffolding started |
+| 2026-12-16 | D-W00 gitflow activation | ✅ operational | hooks installati, develop+feature/activation create e pushate, audit clean | — |
+| 2026-12-16 | D-W00 scaffold baseline | ✅ complete | .gitattributes/.gitignore/global.json(10.0.404+MTP)/Directory.Build.props/CPM(xunit.v3 4.0.4)/slnx/netstandard2.0+net10.0 lib/test xunit.v3/lockfiles/AGENTS.md/docs/ai/CI — zero product code (ActivationAnchor placeholder) | — |
+| 2026-12-16 | anomaly: SourceLink vs sha256 | ✅ diagnosed+workaround | repos creati sha256 (GitHub public preview 2026-12-03 — scelta deliberata utente); SDK 10.0.404 SourceLink git-probe valida hash SHA-1 40char e fallisce su 64char. Workaround documentato: `EnableSourceControlManagerQueries=false` in Directory.Build.props, da riabilitare quando Microsoft fixa | costo noto della scelta sha256 |
+| 2026-12-16 | anomaly CRITICA: Smart App Control | ⏳ USER DECISION PENDING | SAC enforcement ON su host Windows (verificato: SmartAppControlState=On, CI policy enforced) — blocca DLL unsigned compilate localmente (0x800711C7), nessuna esenzione dev esiste. Dev loop host .NET impossibile finché attivo. Opzioni: A) utente disattiva SAC in Windows Security (toggle senza reinstall da 26220.7070+); B) dev loop in container. GREEN di D-W00 provato in container SDK pinned | bloccante per TUTTO il lavoro cs host |
+| 2026-12-16 | D-W00 GREEN verification | ✅ verified in session | container `mcr.microsoft.com/dotnet/sdk:10.0.404-noble`: dotnet test → 2/2 passed (runtime pin + project wiring). Prova del 9 end-user: output test runner GREEN nell'ambiente identico alla CI | D-W00 closed |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-16 00:45 UTC / 01:45 CET — TIC completa, awaiting PROCEED
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC: censimento TS + verifica PG live + .NET gap research + design | ✅ done | 2026-12-16 | questo documento |
-| 2 | TOC D-W00: activation — gitflow, baseline scaffold, enforcement chain, CI skeleton | ⏳ not done | — | primo passo post-PROCEED; repo già esistente e vuoto |
+| 2 | TOC D-W00: activation — gitflow, baseline scaffold, enforcement chain, CI skeleton | ✅ done | build+test GREEN 2/2 nel container SDK 10.0.404-noble (prova del 9 in sessione); SAC bloccante su host — vedi ledger | feature/activation closed via gitflow finish |
 | 3 | TOC D-W01: spec RED — xunit test project con la battle-test matrix TS portata 1:1, compile-RED | ⏳ not done | — | la spec definitiva prima dell'implementazione |
 | 4 | TOC D-W02: core type — BigDecimal readonly struct, parse/format, scale preservation | ⏳ not done | — | parse/serialize matrix GREEN |
 | 5 | TOC D-W03: arithmetic — add/sub/mul/neg/abs/cmp + rounding modes + rescale family | ⏳ not done | — | arithmetic+scale+comparison matrices GREEN |
