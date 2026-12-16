@@ -17,6 +17,11 @@ Every turn, in this order, NO EXCEPTIONS:
 7. Before closing: write verdict + ledger + next step into the plan.
 8. Prova del 9: every state claim carries `file:line` — if you cannot
    cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
 
 ## ⚠️ COLLISION RULES (binding — sessioni parallele attive)
 
@@ -57,6 +62,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | `emailsender/src/index.ts:92` | mesh sync oggi post-boot — ma `syncMeshFromInfra` usa solo Redis+PG → spostabile pre-loader | ordering fattibile verificato |
 | `crm-customer-model-local-address.md:294-300` | canon ext `<entity>_pii` ratificato | naming verificato — non una violazione |
 | `arch-object-storage.md` lane seed task 6 | "no public asset enforced" + zero hit external vault access in tutti i piani | vault external surface MAI contemplata — v1 internal-only, non serve decisione |
+| `primebrick-v3-sdk/docs/ai/db-patches.md:12-45` | migration engine runMigrations at boot per-service; patch in db-meta/patches del servizio owner, MANIFEST Ed25519-signed, MAI editare patch shipped; workflow db:meta:compare → sign → commit insieme | la patch `storage.vault_entries` vive in primebrick-us-v3/storage/db-meta — firmata, mai in workspace |
+| `primebrick-v3-sdk/docs/ai/data-model-conventions.md:12,28-31` | snake_case ovunque; no DTO renaming; no fallback defaults read-path — mandatory throw, mai default finti | vault_entry entity + loader.require already aligned — nessun `?? ""` ammesso nel consumption path |
+| `primebrick-us-v3/docs/ai/api-path-conventions.md:26-35` | entity CRUD `/api/v1/entities/:entity/...` snake_case singular; MCP dispatch dipende dal template | `vault_entry` compliant — la superficie usa il category-1 pattern, mai route custom fuori prefix |
+| `primebrick-be-v3/AGENTS.md:298,315` | config_entry list: "secrets masked to null" — il masking ESISTE già come dottrina+implementazione (maskSecretValue) | CORREZIONE census: il problema non è assenza di masking in flight — è plaintext at-rest in DB/backup che il masking non copre. Ledger corretto sotto |
+| `primebrick-v3-sdk/docs/ai/docs-dev-guide.md:10` | dev-guide audience = external developers — le docs sono deliverable dell'implementazione | V1/V2/V3 chiudono con update dev-guide sdk+us, non solo codice |
+| `primebrick-workspace/ai-plans/PLAN-CONVENTIONS.md` | status vocabulary honesty; ✅ solo con evidenza linkata; lo Status header riflette la tabella — stale plans are defects | applicato a questo file ogni turno |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -64,10 +75,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-14 | seed lane creato | ⚪ seed | contesto in arch-object-storage.md §S4.2 | — |
 | 2026-12-16 | **lane ATTIVATA — trasferimento completo da feature-privacy-config-secret-hygiene.md** | ✅ | direttiva utente verbatim in chat; tutta l'evidenza migrata qui; piano privacy superseded con banner | task table refresh |
 | 2026-12-16 | census config secrets live (shape-probe substring, mai valori interi) | ✅ **plaintext provato** | 10+ keys in 5 schemi: system `oidc_client_secret`/`idp_client_secret`/`mfa_challenge_signing_secret`/`notification_alert_secret`; storage `seaweedfs_secret_key`/`service_client_shield_secret`; ai `llm_api_key`; job `gateway_public_secret`; kms/boilerplate shield keys — zero envelope enc:v1 | migration mechanics |
-| 2026-12-16 | `config-entries.meta.ts` be-v3 audit | ✅ | ZERO masking — admin legge secret in chiaro via API oggi | la scoperta che chiude il caso write-only |
+| 2026-12-16 | `config-entries.meta.ts` be-v3 audit | ✅ **CORRETTO 2026-12-16** | masking ESISTE (be-v3 AGENTS.md:315 dottrina + maskSecretValue impl) — il mio claim "ZERO masking" era SBAGLIATO: leggevo il meta non il service DTO. Il problema vero è plaintext at-rest in DB/backup/dump che il masking in-flight non copre — la morte del plaintext resta il deliverable, la motivazione corretta | — |
 | 2026-12-16 | physical layout resolution | ✅ DERIVAZIONE RATIFICATA utente | ciphertext in PG nelle righe VaultStorage — piece-10 argument: ciphertext sicuro-in-backup per costruzione; MAI byte-store per secret (piccoli, già cifrati, piattaforma-written); circolarità seaweedfs inesistente per costruzione; external-S3-backend futuro coperto gratis | — |
 | 2026-12-16 | boot order + mesh ordering probe | ✅ | vedi receipts — VaultSecretLoader fattibile allo slot post-mesh-sync | consumer census |
 | 2026-12-16 | external surface verifica | ✅ MAI CONTEMPLATA | zero hit piani; "no public asset enforced" seed task 6; s3_credentials consumer unico = client esterni file-only | — |
+| 2026-12-16 | **DOC DEEP-DIVE GATE recuperato — rebuke utente fondato** | ✅ fix applicato | il gate mandatorio pre-TIC/pre-TOC (workflow canonico: leggere docs/ai+dev-guide di OGNI repo toccato, citare nel piano) era stato SALTATO — TIC eseguita su codice invece che su dottrina, l'inversione originaria ripetuta. Fix: receipt dottrinali veri con file:line, template points 9-10 ripristinati (li avevo persi nella riscrittura), census masking corretto, patch-ownership+docs-deliverable emendati nel design. PLAN-CONVENTIONS.md letto — mai più piano senza | implementazione V1 sbloccata solo dopo questo fix |
 | 2026-12-16 | **migration shape PIENA ratificata + TIC CHIUSA + design implementation-grade + SPEC RED scritta ed eseguita** | ✅ RED verificato | ratifica utente via "procedi" al fork presentation; binding #7 (piena) + #8 (boot-slot post-cache-init per fatto fisico redis_url-via-NATS); design completo in sezione dedicata; spec `scripts/vault-m10-config-secrets.test.mjs` 9 gate end-user — esito RED esatto: **G1/G2/G3/G5/G6 FAIL** (plaintext vivo censito, vault_entries inesistente, loader inesistente, superficie 404), G4 PASSA già (è il regression-net consumo — deve restare verde attraverso tutta la migrazione), G7/G8/G9 vacui pre-state | implementazione V1 next session — mai prima della spec, ora la spec c'è |
 | 2026-12-16 | **consumer census per-service completato** | ✅ | DUE pattern di consumo distinti provati: (1) **ConfigLoader cache** — auth-ports-adapter di ogni microservizio legge `service_client_shield_secret`/`gateway_public_secret` via configLoader.get (boot-cache); (2) **direct per-op DB read** — casdoor.service.ts:57 legge `idp_client_secret` via `svc.findByKey` lazy al primo init, MAI attraverso il cache loader. Consumers mappati: oidc/idp secrets→be-v3 auth/casdoor; mfa_challenge→be-v3 crypto-helpers (**auto-generated if empty** — classe platform-generated, non operator-provided!); shield→ogni US auth-ports-adapter; llm_api_key→ai llm-provider; seaweedfs→storage boot+bytepath per-op. Conseguenza migration: il chokepoint unico NON esiste — il VaultSecretLoader deve servire entrambi i pattern o i lazy reader vanno ricablati | migration-shape analysis |
 | 2026-12-16 | naming binding utente | ✅ | **VaultStorage** (secret) + **FileStorage** (file) — figli delineati dell'ombrello storage/S3; `SecretVault` sdk fabric perde il nome che mente (assorbito in convergence) | spec RED |
@@ -187,7 +199,7 @@ lettura (ogni servizio a boot — MAI NATS, direct-DAL fabric-precedent)
 
 ### Phasing (slice multi-sessione come S4.5 — RED una sessione, GREEN le successive)
 
-- **V1 — custody core + vertical us-v3**: sdk `src/vault/` (loader+writer+holder), patch `storage.vault_entries`, factory boot slot 6c/6d, vertical `llm_api_key` + shield rewiring us-wide + seaweedfs. Plaintext muore negli schemi us/storage/ai/job/boilerplate/kms.
+- **V1 — custody core + vertical us-v3**: sdk `src/vault/` (loader+writer+holder), patch `storage.vault_entries` **in primebrick-us-v3/storage/db-meta/patches firmata MANIFEST (db-patches.md:28-45 — mai patch non firmate, mai edit shipped)**, factory boot slot 6c/6d, vertical `llm_api_key` + shield rewiring us-wide + seaweedfs. Plaintext muore negli schemi us/storage/ai/job/boilerplate/kms. **Deliverable include dev-guide docs update (docs-dev-guide.md:10)** + verifica lint/typecheck/E2E per commit-verification canonica di ogni repo toccato.
 - **V2 — be-v3 convergence**: bootstrap be-v3 wiring + oidc/idp/mfa/notification/gateway + traslazione auto-generate.
 - **V3 — write surface**: `vault_entry` entity UX in storage — versioning=rotation surface, write-only/display-once via result_sheet (precedente credentials-route.ts:61), browse metadata flat. Pre-V3 le scritture avvengono solo via migration/boot-seal (rotation è rara, interim accettabile).
 - **FUORI SCOPE**: fabric parte_B convergence + PART_A retirement = resto di M10, lane FLE. BYOK = task 4 lane, futuro.
