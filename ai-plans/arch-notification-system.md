@@ -699,3 +699,25 @@ Run playwright lanciato in sessione (auth-password + job-chain-live — le spec 
 **Debito di verifica confessato e mai chiuso**: la E2E vera — *test user reale, lockout reale, mail nella inbox reale dell'utente, conferma umana* — **non è mai stata fatta**. La spec 6/6 green provava il meccanismo dentro il dev-capture fake-brevo: prova del meccanismo, non del risultato come lo vive l'utente finale. La prova del 9 autentica richiede: provider brevo REALE, indirizzo inbox reale, ricezione umana confermata.
 
 **Ordine di marcia ratificato**: (1) chiudere il cerchio originale con la prova inbox reale → (2) S4 eventi storage orientata allo stesso obiettivo-madre (le notifiche arrivano all'umano, non al log).
+
+## 2026-12-17 notte (2) — DESIGN prova inbox reale + doc receipts (pre-implementazione)
+
+**Design esecutivo** (ratificato implicitamente dalla consegna della key ruotata — opzione (c) paste-in-chat):
+1. persistenza key in `temp/.brevo-key.validated` (gitignored, mode 600) — mai echo, mai in patch, fire-and-forget sul DB live via governed entity API
+2. validazione live: `GET https://api.brevo.com/v3/account` + census senders — il sender è vincolo empirico, mai indovinato
+3. wiring provider REALE attraverso la governed entity API (PUT sulla row brevo esistente) — il provider resta reale dopo la prova (fire-and-forget: il dev diventa genuinamente capace di mandare mail reali, come da ordine utente)
+4. vittima: `mintEphemeralUserActor` esteso con email override → `about@primebrick.dev` (recipient ratificato utente), `ui_locale` it-IT — la mail arriva in italiano
+5. lockout vero: password sbagliate sul login pubblico reale (meccanica herald-s3 G2 verbatim)
+6. prova del 9 macchina: `sender_log` terminale `sent` con `provider_message_id` brevo reale + best-effort brevo events API
+7. prova del 9 UMANA: l'utente conferma l'inbox — il gate finale è umano, come deve essere
+8. cleanup: vittima distrutta, key file rimosso, ledger chiuso
+
+**Doc receipts**:
+- `primebrick-fe-v3/src/e2e/helpers/db.ts:238-268` — upsertFakeBrevoProvider: write path governed entity API, writeMode:"only" FLE (la api_key si scrive SOLO via surface, si sigilla service-side in providers_pii)
+- `primebrick-workspace/scripts/herald-s3.test.mjs:224-257` — produceRealLockout: meccanica lockout reale (rate limiter 5pts/300s per-username → username random per run)
+- `primebrick-workspace/scripts/test-auth-actor.mjs:269-335` — mintEphemeralUserActor harness (estensione email override additiva, zero rischio caller esistenti)
+- `primebrick-us-v3/herald/src/services/email-service.ts:125` — dispatch: openProviderApiKey service-side, BrevoClient(apiKey, endpoint ?? v3) — plaintext mai in log/response
+- `primebrick-us-v3/herald/src/providers/brevo.ts:27,33` — contratto reale verificato sul web: `POST {endpoint}/smtp/email` base `https://api.brevo.com/v3` (fix commit `c9157a3`)
+- censimento live account brevo 2026-12-17: key VALID, org GuruStudioWeb, piano free/sendLimit, UN sender verificato attivo: `noreply@primebrick.dev` → from_email vincolato empiricamente
+
+**Spec end-user**: `scripts/herald-inbox-proof.test.mjs` — RED atteso pre-wiring (provider su porta morta → dispatch failed → inbox mai raggiunta), GREEN post-wiring. Gate finale: conferma umana inbox.
