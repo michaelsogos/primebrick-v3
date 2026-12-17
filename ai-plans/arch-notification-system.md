@@ -291,6 +291,34 @@ HERALD RULES → JH TRIGGER → JH LISTENER → JH DISPATCHER → HERALD PROCESS
 4. **SystemJobDecl.payload_map esiste** (`Record<string,string>` path→template — system-jobs.ts:45) — l'arming può trasportare la mappa variabili fin dalla dichiarazione.
 5. **nessun precedente di scrittura entity cross-service service-to-service** in piattaforma (grep verificato): l'unico path governed verso righe altrui è jobs.ctl.materialize — mai inventarne uno parallelo.
 
+
+### Design implementation-grade S2 — chiuso 2026-12-17 (post-ratifiche F1/F2/F3)
+
+**Data model — `herald.notification_rule` (entity governed, schema herald):**
+- `event_subject` text — binding all'evento censito (vocabulary census-driven dalla service_registry, mai CHECK chiuso hardcoded)
+- `filter` jsonb — narrowing dichiarativo, stessa grammatica chiusa dei trigger (eq/neq/exists/contains/gt/lt) — valutato da JH a fire-time nel trigger stesso (è code-owned field del trigger!)
+- `channel` text — v1 `email`; shape aperta per push/in-app futuri (mai taxonomy chiusa — ratifica Q6)
+- `template_code` text — esplicito, FK logica al catalogo `herald.templates` (stessa casa)
+- `language_mode` text — `fixed` | `actor`; `language` text null — la lingua fissa quando mode=fixed; default EN
+- `recipients` jsonb — array 1..N di indirizzi email (v1: self-contained, zero resolution — user_uuid lega al futuro push)
+- `variables_map` jsonb — la mappa payload_map-authored delle variabili template (path/meta/const contro l'evento)
+- NO colonna enabled — dottrina: "enable fields are a design error" (job_trigger_entity.ts:145); lifecycle = row lifecycle
+- Deletable+Auditable standard; soft-delete = disabilitazione
+
+**Arming cascade (hook server-side della entity rule, nel servizio herald):**
+- insert/restore rule → materialize ctl `jobs.ctl.triggers.materialize` con key `herald.rule.<uuid>`, target `herald.notify`, run_as `system`, event_subject/filter/payload_map tradotti dalla rule (payload_map compone: recipients come list di const, template_code const, lingua const-o-meta actor_locale, variables dalla variables_map)
+- update rule → re-materialize → reconcile delta-only aggiorna i code-owned fields (funziona OGGI, zero modifiche job-handler)
+- delete rule → cascata: soft-delete del trigger keyed `herald.rule.<uuid>` — **GAP MECCANICO VERIFICATO: il ctl-plane non ha verbo retract/restore** (system-triggers.ts è upsert-only, mai delete; l'unica route ctl è materialize). Design decision pinned (veto possibile): **completare il ctl-plane `jobs.ctl.triggers` con i verbi simmetrici retract/rearm keyed-by-system_key, stessa namespace-enforcement di materialize** — è completamento della superficie di controllo cross-service sanctioned, NON estensione del firing machinery (listener/dispatcher/engine mai toccati — onora "mai estendere il sistema trigger")
+
+**Intake — `herald.notify` callable:**
+- lane custom-verify (provenance service-lane sealed, permissions vuote) → trigger `run_as:"system"` coerente per costruzione (assertLaneCoherence jobs.service.ts:74-116)
+- stessa pipeline taken-charge del send umano in-process: render template (lingua ortogonale) → dispatch per-recipient → sender_log
+- `herald.send.email` resta la porta umana invariata
+
+**Proving chain spec:** evento REALE piattaforma — `events.api.user_profile.on.locked` (emesso da BE su lock utente, template user_locked già seed in herald it+en): admin crea la rule manualmente → lock utente → notifica arriva. Product-defaults reconcile (rules out-of-box, ratifica Q5) è slice successivo — prima il motore testato, poi USER_LOCKED default, poi gli altri (ordering ratificato).
+
+**FE:** leaf rules in herald module (CRUD governed), form con template picker + **preview template** + language mode picker + recipients editor + event picker census-driven + variables mapper (il widget payload_map-editor ESISTE GIÀ in job module — job.meta.ts:123 "the payload-map editor is a writer" — riusare, mai riscrivere).
+
 ### Design S2 vincolato dai probe — le forme oneste residue
 
 **VINCOLATO (mai fork):**
@@ -307,5 +335,8 @@ HERALD RULES → JH TRIGGER → JH LISTENER → JH DISPATCHER → HERALD PROCESS
   - **re-enable** → restore a cascata: il never-resurrect del materialize NON morde perché quello guardia blocca la resurrezione CODE-DRIVEN (una ri-dichiarazione automatica che annullerebbe la disabilitazione utente) — il restore qui è l'azione utente esplicita inversa, esattamente il path sanzionato che il guard stesso indica: "restore it or drop the declaration" (system-triggers.ts:106). La disabilitazione utente resta suprema perché SOLO l'utente la inverte
   - osservabilità per-regola gratis: suspension/failure-budget/job_runs per riga trigger nel job UI esistente
   - plumbing della cascata: il canale governato cross-service è il ctl-plane `jobs.ctl.triggers.*` — il retract/restore va materializzato lì se il verbo manca (estensione del control plane esistente, mai canale parallelo — "never offer a drift fallback"); da verificare in TOC la copertura esatta dei verbi
-- **F2 — template selection**: (a) colonna `template_code` esplicita sulla rule (admin vede esattamente cosa parte; catalogo herald-owned, tutto in casa) vs (b) convenzione template_code==event_type (zero config, rigido). Raccomandazione: **(a)** con default per convenzione quando esiste
-- **F3 — variables mapping**: passthrough integrale del payload evento in `variables` (payload_map copia tutto — i template si scrivono contro le shape documentate degli eventi censiti) vs mapping per-regola dichiarativo (config utente pesante, duplica payload_map). Raccomandazione: **passthrough integrale** — zero config, il censimento eventi è già la documentazione delle shape
+- **F2 — template+lingua: ✅ RATIFICATO utente 2026-12-17** — "che cazzo di domanda è": il template è sulla rule, admin lo cambia dalla form rules, e nella form ci sarà anche **preview del template**. Template e lingua sono **2 proprietà ortogonali** che la rule conosce:
+  - `template_code`: esplicito sulla rule, admin-changeable, catalogo herald-owned
+  - lingua: default **EN** (mai current-user implicito); la rule può fissare una lingua precisa OPPURE dinamica = lingua dell'utente che ha generato l'evento — supportata nativamente dal payload_map: meta **`actor_locale`** esiste nel vocabolario chiuso (`{type:"string", format:"lang"}` — payload-map.ts PAYLOAD_MAP_META_KINDS)
+  - recipients **1..N sulla rule** — "di fatto è il suo scopo"
+- **F3 — variables: ✅ RATIFICATO utente 2026-12-17** — la domanda era stupida perché il meccanismo ESISTE GIÀ: il **payload_map DSL** è la risposta — la rule arma il trigger CON la mappa che traduce payload evento → input callable (vocabolario chiuso const/path/meta/inject/list/map + fallback chains — payload-map.ts:1-20; `map` costruisce oggetti chiave-per-chiave = template variables; `list` costruisce array elemento-per-elemento = recipients). Nessun meccanismo nuovo per le variables
