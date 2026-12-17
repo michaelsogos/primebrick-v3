@@ -1795,7 +1795,7 @@ relazioni") / EN mirror. Colore rose #fb7185 -> #e11d48 (delegato). Placement do
 - FK cascade fisica: gia' in relatability — non ripetere
 - oblio GDPR (crypto-shredding ownership chain): data-protection layer shred — non qui
 
-### CASCADE combobox — CLOSED ✅ (2026-12-17, website commit TBD)
+### CASCADE combobox — CLOSED ✅ (2026-12-17, website 5659193)
 
 Wrapper completo: receipts sopra → spec RED x2 → cascade-proof.astro → GREEN 2/2 → full file
 82/82 → prova del 9 VISUALE en+it, misura empirica clipping 0. Correzione utente incarnata:
