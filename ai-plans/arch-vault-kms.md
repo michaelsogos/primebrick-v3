@@ -149,6 +149,9 @@ UPDATE system.config_entries_audit SET delta = jsonb_set(delta, '{value}', '"<va
 
 | 2026-12-17 | **ERRATA V2.1 — service_client_shield_key EVAPORATO: era già stato fatto (utente, verifica empirica conferma)** | ✅ correzione ledger + commento-trappola rimosso | il "candidato V2.1" ledgerato nella riga V2 era un FALSO POSITIVO: verifica empirica completa — (1) zero letture reali della chiave in tutto be-v3 e us-v3: l'UNICA occorrenza nel codebase era il COMMENTO proxy-service.ts:103 ("cached at startup by initBackendIdentity") — il codice vero di initBackendIdentity (backend-identity.ts) non legge NESSUNA config key, stampa solo User-Agent observability; (2) la macchina fu demolita da arch-internal-trust-and-transports WP-5 il 2026-11-26 — ledger di quella lane verbatim: "backend-identity UA-only", debito item 4 "config entries service_client_shield_key orfane nei DB — cleanup opportunistico"; (3) census dev: zero righe in system.config_entries, zero vault entries, mai seedata (solo label i18n orfane nei seed translations); (4) la mia stessa TIC slice-3 (riga 104) aveva GIÀ censito "entrambi orfani" — il commento stale mi ha fatto contraddire la mia evidenza precedente. LEZIONE: un commento stale è disinformazione attiva — costò un residuo fantasma e una decisione utente sprecata. Rimosso in be-v3 (proxy-service.ts) e sostituito col contratto vero (proof-of-possession, mai key material on wire). V2.1 non esiste — nessun perimetro residuo shield-key | residui reali immutati: mfa ceremony probe end-user, fresh-install pre-ceremony ordering = install-runbook lane |
 
+| 2026-12-17 | **ANOMALIA setup-casdoor (passkey_required=true, 17:07) — indagine forense + finding strutturale V3** | ✅ risolta — NON l'agente (transcript-proof), run manuale di lane parallela | footprint DB: passkey_required=true + enable_mfa/webauthn/idp_client_id/oidc_client_id scritti da setup-casdoor alle 17:07 (script manuale, mai auto-invocato — grep boot zero hit; passkey_required hardcoded setup-casdoor.ts:355). Mondo NON rotto: script secret-preserving su app esistenti (setup-casdoor.ts:71-75 — preserva secret non-placeholder), vault oidc/idp intatti rev=1, probe login live 401 AUTH_FAILED corretto. **FINDING STRUTTURALE lane vault**: setup-casdoor post-V2 è una macchina resurrezione-e-distruzione plaintext — scrive i secret in config (transitory birth path, corretto pre-cerimonia) ma su installazione esistente il boot-sweep incondizionato li DISTRUGGE SENZA MIGRARLI (migration salta chiavi già in vault, sweep no) — in dev innocuo per fortuna (secret casdoor-side preservato = stesso valore vault), ma con placeholder vecchio sarebbe stata rottura totale login (casdoor rigenerato random vs vault stale). Il path di nascita deve diventare vault-aware — candidato scope V3, domanda utente |
+| 2026-12-17 | **TIC V3 COMPLETA — write-only surface + rotation convergence** (pre-flight eseguito: re-read canonico workflow.md, audit repo, receipts) | ✅ evidence empiriche file:line — design implementation-grade sotto | SCOPERTA CHE RIDUCE LO SCOPE: **la convergenza rotation è GIÀ COMPLETA fleet-wide** — wireRotationHint (vault-boot.ts:302-314) sottoscrive vault.rotated in OGNI servizio (factory sdk + be-v3 manuale): reload+invalidateAuthConfig+loadAuthConfig; be-v3 config-vault.ts:66-80 wire anche resetCasdoorClient su idp rotation. Consumer census convergenza TUTTI verdi: seaweedfs bytepath per-op (bytepath.ts:119,127,133,400,496 — s3Config rilegge vault cache ogni op); llm self-invalidating (llm-provider.ts:38-47 — configKey include apiKey, cache-miss naturale); mfa/notification per-op require; oidc via auth-config reload. **L'UNICO PEZZO MANCANTE: nessuno PUBBLICA vault.rotated — perché non esiste superficie di scrittura**. IL GAP end-user (non-vacuity provata per costruzione): oggi un operatore NON PUÒ ruotare nessun secret — config write path accetta qualunque chiave (config-entries.service.ts prepareCreate zero guard) → plaintext resurrection window + distruzione silenziosa unmigrated al prossimo boot. Macchinari piattaforma TUTTI esistenti: writeMode:"only" (entity-meta.ts:686-698 — esclusione dalla proiezione SQL stessa + audit fact-of-change-only, ortogonale a FieldSecured verificato entity-service.ts:695); result_sheet display-once (EntityFormPage.svelte:116-126 già implementato); action-claimed create.single (s3_credential precedent — naked create fisicamente unregistered); EntityDictPage archetype; storage nav-declaration pattern; custody access point getFieldKeyCustody (storage dal.ts:27); sdk write primitive VaultSecrets.write race-proof + reload. DOMANDE UTENTE in presentazione | attesa ratifiche, poi spec RED |
+
 ## Status: 🟢 V1+V2 COMPLETAMENTE CHIUSE — spec GREEN 8/8 perimetro unificato, purificazione nascita ratificata e firmata — prossimo: V3 superficie write-only + rotation convergence (G6/G7 skipped la attendono) — Plan date: 2026-12-16 (attivazione)
 
 | # | Task | Status | When | Notes |
@@ -277,3 +280,53 @@ lettura (ogni servizio a boot — MAI NATS, direct-DAL fabric-precedent)
 ### Rotazione — propagazione
 
 hint NATS metadata-only `vault.rotated` (scope/key/version — MAI materiale, fabric-precedent dedicato) post-commit → loader re-pull. Gate end-user: dopo rotation i servizi convergono al nuovo valore senza flush manuale (restart o hint — implementazione libera, il risultato è vincolato).
+
+---
+
+## DESIGN V3 — write-only surface + rotation convergence (TIC 2026-12-17, implementation-grade)
+
+### La derivazione che restringe lo scope
+
+La convergenza rotation è **già costruita** — subscribers vault.rotated in ogni servizio + tutti i consumer convergono (census in ledger TIC). V3 è quindi: **la superficie di scrittura** (che pubblica l'hint post-commit) + **la UX operatore** + **la chiusura del resurrection-hole config**. Zero invention: ogni macchinario esiste già nella piattaforma.
+
+### D-V3-1 — La superficie: UN action di scrittura, versioning IS rotation
+
+`POST /svc/storage/api/v1/actions/write_vault_entry` — s3_credential precedent (credentials-route.ts:50-89):
+
+- body zod strict: `{ key, scope?, value? , generate_bytes? }` — XOR value/generate (mai entrambi, mai nessuno); key/scope alla grammatica vault (KEY_RE/SCOPE_RE sdk)
+- **claims `create.single`** su vault_entry entity_op — il naked entity create resta fisicamente unregistered (no `create` permission sulla decl): la nascita di un secret passa SOLO dalla superficie governed — enforcement-by-construction, non convenzione
+- handler: seal service-layer (`sealFieldValue` + `getFieldKeyCustody().resolveDek` — vaultSubject(scope,key), stessa envelope dei boot-write) → allocazione revisione → **insert via governed entity path** (VaultEntryService estende DomainService — audit @AuditTrail scatta gratis, created_by = operatore reale via actor session) → **publish vault.rotated post-commit** (metadata-only: scope/key/revision — il subscriber fleet-wide esiste già)
+- response: metadata row (+ plaintext SOLO se generate richiesto — display-once result_sheet `storage.vault_secret`, il channel EntityFormPage già implementato)
+- rotate = la STESSA action con key esistente — versioning IS rotation, mai update-in-place; la UX esplode il CTA rotate ma il wire è uno
+
+### D-V3-2 — igiene colonna: ciphertext writeMode:"only"
+
+`vault_entry_entity.ciphertext` guadagna `writeMode:"only"` — escluso dalla proiezione SQL stessa (mai su wire list/get), audit delta fact-of-change-only (mai neanche ciphertext — più stretto del piano originale "audit trasporta ciphertext", la macchina ratificata FLE è migliore). Ortogonale a @FieldSecured (verificato entity-service.ts:695: filtri indipendenti) — NO @FieldSecured qui: il sealing è vault-envelope service-layer, non FLE per-row. Meta-level, zero DDL. La browse UX mostra solo metadati (key/scope/revision/timestamps/actor) — il ciphertext non serve mai a nessuno.
+
+### D-V3-3 — resurrection-hole: guard config write-path
+
+`config-entries.service` be-v3 (prepareCreate/prepareUpdate): le chiavi vault-declared (oidc/idp/mfa/notification/shield/gateway family) sono RIFIUTATE con errore esplicito che nomina la superficie vault — enforcement-over-verification: il resurrection hole si chiude alla costruzione, non a audit. Setup-casdoor scrive via SQL diretto — il guard è API-layer, il transitory birth path pre-cerimonia resta intatto per design.
+
+### D-V3-4 — ritenzione revisioni: retain-all (derivata)
+
+Vecchie revisioni MAI cancellate in V3 — righe ~200 byte, history immutabile append-only che È l'audit nativo; cleanup policy = decisione futura se mai servirà. I consumer leggono solo max(revision) — le vecchie sono pura storia.
+
+### D-V3-5 — UX: flat page, s3-credential-shaped
+
+- browse: entity list page vault_entries — metadati flat (la shape è dict-like: una riga per key, niente navigazione nested)
+- write/rotate: form sheet con password-input writeable-blank + affordance generate
+- display-once sheet per il valore generato (rotazioni coordinate: l'operatore copia e incolla in Casdoor/sistema esterno)
+- placement modulo = DOMANDA UTENTE Q1
+
+### D-V3-6 — spec (estensione harness esistente — G6/G7 si attivano + gate nuovi)
+
+- **G6 attivato**: write via action → plaintext mai leggibile indietro in nessuna shape API (list/get/export) → resta ciphertext enc:v1 nel DB → scratch cleanup
+- **G7 attivato**: due write stessa key → revision count 2 → **convergenza negativo-positiva reale**: rotate seaweedfs_secret_key a valore ERRATO → bytepath si ROMPE (prova che i consumer convergono al nuovo valore — la rottura È la prova) → rotate back al valore corretto → bytepath byte-exact di nuovo — mai destructive: la finestra broken è secondi in dev
+- **G10 nuovo — resurrection-hole chiuso**: POST config_entries con key vault-declared → 400/422 esplicito; la chiave non nasce
+- **G11 nuovo — audit surface writes**: righe audit per le scritture di superficie con fact-of-change, zero materiale (l'upgrade G8 promesso nel skip-note)
+- **prova del 9**: l'operatore ruota un secret dalla UX browser e la piattaforma continua a funzionare senza restart — il risultato come lo vive l'utente
+
+### Domande utente (presentazione a seguire)
+
+- **Q1 — placement UX**: modulo storage (owner fisico della tabella) vs modulo system/settings (mental model operatore: oidc è "impostazione di sistema")
+- **Q2 — setup-casdoor vault-aware in scope V3?** l'anomalia passkey ha dimostrato il morso oggi — raccomandazione: sì
