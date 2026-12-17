@@ -1141,8 +1141,33 @@ Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
 - is_default: esattamente 1 per assistant reale — la granularità dell'indice è corretta per il semantico documentato (default MODEL per assistant); il commento-header "no per-cerebellum default" contraddice lo schema — stale doc da correggere in lane
 - DTO oggi: `name` REQUIRED in create (z.string().min(1).max(80)); default sort della list-config per `name`
 
-### Domande per l'utente (presentate in chat, attesa risposta)
+### RATIFICHE UTENTE 2026-12-17 (binding)
 
-1. junk rows: cleanup nella stessa patch (update alla chiave canonica + delete residui e2e) o no — la visible-change su console/footer è la conseguenza ratificabile?
-2. display_field/display_name: scope di questa lane o deferito a 7.1/batch F dato zero consumer esistenti?
+1. **D1 — "sistemale come dovrebbe essere!"**: normalizzazione completa nella stessa patch — le 4 righe reali aggiornate alla chiave canonica (`app.smart.{assistant_key}.ai.cerebellum_name`), i 2 residui e2e cancellati (riga `e2e-gpt2-strict` su regex/gpt2 + riga assistant `e2e_1790803871065`). La visible-change junk→nome corretto è la conseguenza ratificata della riparazione.
+2. **D2 — deferito**: display_field/display_name NON in questa lane — zero consumer esistenti, si disegna su evidenza quando un consumer reale esisterà (7.1/batch F).
+
+**Scope lane meccanico**: server-derivation `name` a write-time (create+update, client input ignorato); `name` esce dal DTO scrivibile; FE sheet smette di mandarlo; `beforeCreate` vacuo rimosso; commenti stale corretti (entity header contradictions incluse); `name` immutable nel list-config (ownership truth, stessa logica Batch B); patch firmata con UPDATE×4+DELETE×2.
+
+### ANOMALIA TIC + risoluzione ratificata (2026-12-17 ~15:45) — receipts post-anomalia
+
+**Scoperta**: la derivazione meccanica `app.smart.{assistant_key}...` è FALSA per json_config — il census esatto (non il pattern approssimativo) conta **17 righe non-canoniche**, non 6: le 11 json_config portano `app.smart.json.ai.cerebellum_name` (namespace `json` ≠ key `json_config`) che è la chiave FUNZIONANTE oggi ("JSON Configurator" nel fallback FE) + le 6 junk già note.
+
+| Prova | file:line |
+|---|---|
+| split architetturale assistant_key vs i18n_ns — due props distinte | `primebrick-fe-v3/src/lib/components/ui/smart-ai/ai-chat-panel.svelte:94-99` |
+| json panel: `i18n_ns="app.smart.json.ai"` hardcoded | `primebrick-fe-v3/src/lib/components/ui/smart-json-config/json-config-ai-chat-panel.svelte:329,356,368` |
+| chiave funzionante json: `app.smart.json.ai.cerebellum_name` = "JSON Configurator" — vive SOLO qui | `primebrick-fe-v3/src/lib/i18n/messages/en-GB-fallback.json:773` |
+| consumer RAW aggiuntivo: `{tuning.name}` senza $t nel picker | `primebrick-fe-v3/src/lib/components/ui/smart-ai/ai-chat-panel.svelte:100` |
+| hooks vocabulary: `beforeUpdate(uuid, body, ctx)` esiste | `primebrick-dal-v3/src/entity/entity-service.ts:254,1733` |
+| census consumer completo name: AiSettingsPage ×3 (129/145/355), CerebellumSheet ×2 (61/123-129), selector (47), chat-panel (100), ai-settings tuning display (216) | verificati tutti — nessun altro consumer |
+| soft-deleted non-canoniche: **zero** — tutte le 17 sono alive | probe DB 2026-12-17 |
+| migration engine: signed MANIFEST + boot-apply, data patch = SQL patch ordinaria | `primebrick-dal-v3/docs/dev-guide/migrations.mdx` |
+
+**RATIFICA UTENTE — opzione B "canonicalizzazione completa"** (spiegata e accettata in chat): una sola regola meccanica senza eccezioni. Meccanica ratificata: (1) rename `app.smart.json.ai.cerebellum_name` → `app.smart.json_config.ai.cerebellum_name` nel fallback (una riga, un file — testo identico); (2) patch firmata UPDATE×17 + DELETE×2 residui e2e; (3) server-derivation beforeCreate/beforeUpdate; (4) name esce dal DTO scrivibile; (5) FE sheet smette di mandarlo + immutable in list-config; (6) commenti stale entity corretti.
+
+### RED ledger (2026-12-17)
+
+- **DB-level catturato verbatim** (probe esatti della spec): 17 non-canoniche (atteso GREEN 0), 2 residui e2e (atteso 0), translation default porta `default` (atteso canonico)
+- **write-path**: spec eseguibile ma harness bloccato infra-wide per lane vault utente mid-migration (`idp config missing` — BE health degraded; violazione `config-vault.ts:51` nel predev). Static proof: `dto.ts:24` name required oggi. Formal run appena lo stack sana — ledgered onestamente.
+
 
