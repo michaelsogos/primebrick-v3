@@ -1898,3 +1898,9 @@ della classe (toggle derivato mai authored), date civili mai istanti.
 - L'EPICA E' COMPLETA: umbrella -> relatability -> display -> cascade -> data-protection -> iana (6 sezioni)
 - APERTO (validazioni visuali utente): gradienti indigo (relatability), rose (cascade), purple (data-protection), zinc/slate (iana)
 
+### IANA palette fix (2026-12-17) — ✅ zinc/slate RESPINTO in validazione visiva utente
+- user: "il gradiente non va bene, userei un tendente a ambra" — verifica empirica: ambra vero #fbbf24 gia' preso da caching/events/writemode/s3 (collisione)
+- ratificato yellow-gold #facc15 -> #eab308: famiglia calda, zero collisioni; fact borders + punchline allineati
+- spec-pin anti-regressione hex nel title accent; RED genuino -> GREEN -> full file 84/84; prova visuale IT
+- APERTO residuo: validazioni indigo (relatability), rose (cascade), purple (data-protection)
+
