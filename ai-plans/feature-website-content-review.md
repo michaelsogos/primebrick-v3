@@ -1995,3 +1995,43 @@ the pipeline fix is independent, attributable, and unblocks everything else.
    sitemap exclusion dropped, e2e rewired, baselines regenerated — full gate;
 4. prova del 9 end-user: /en/use-cases/developer/ + 5 lang variants verified
    live locally (anatomy markers ×6), then release + production verification.
+
+### 2026-12-17 late — CANONIZZAZIONE dev-c ESEGUITA (slice 1+3 meccanica) — checkpoint committed su feature/devc-canonization
+
+**Trigger**: user fury "PERCHÉ LA USE CASE DEV È ANCORA VECCHIA" — il passo ratificato
+e mai eseguito della pipeline varianti è stato chiuso in sessione unica.
+
+**Eseguito**:
+- baseline byte-exact dev-c catturata pre-touch (1463 frammenti ×2 lingue) → fixture committate
+- spec canonizzazione RED ×9 genuino → GREEN 9/9
+- 15 proof components + shell + doc-chrome rilocati preview/ → use-cases/dev/ (nessun consumer esterno)
+- copy dev-c estratto nel modulo canonico developer.ts (en/it) con correzioni deliberate:
+  badge scaffolding ("Preview C / proof pilot") → convenzione famiglia ("Persona 01 / 06" / "Profilo 01 / 06"),
+  metaTitle → pattern famiglia
+- pagina canonica riscritta: DevVariantShell + 15 proof + copy modulo (incl. iconifyAI type-preserving)
+- verifica chirurgica: 1463/1463 frammenti ×2 lingue, esattamente 2 diff per lingua = solo
+  le correzioni deliberate, zero drift — baseline poi canonizzate ai nuovi valori
+- preview dev-a/b/c CANCELLATE, sitemap EXCLUDE_PATHS pulito, prewarm harness ripulito
+- collaterali spec statiche sistemati: personas-it probe, personas-extraction (developer esce
+  dal loop invarianza — contratto ora owned dalla canonization spec), content-inventory rigenerato
+- e2e: variants spec (2063 righe, scopo selezione varianti — morto) riscritta come
+  use-cases-developer-canonical.e2e.ts snella (fabbricazione-zero + real-API + workflow reale +
+  no-invented-quotes) — 4/4 verdi in browser reale contro effimero; spacing retarget + env var
+  normalizzata (PREVIEW_BASE_URL era un fork silenzioso — root cause del falso fallimento);
+  final-cta: 3 pin aggiornati al copy canonico — verdi
+- astro check 0 errori (fix tipo: dayInLife/comparison/capabilities required nel modulo,
+  iconifyAI generico type-preserving)
+- full static suite: 505 passed | 0 failed (forced-ephemeral)
+
+**Ancora aperto (onestà completa)**:
+- traduzioni de/es/pt/fr MANCANTI — la spec ×4 passa su tecnicità (fallback en porta i
+  marker anatomici; la chrome tradotta rende i frammenti diversi da en). Le 4 lingue servono
+  copy pagina + copy componenti proof: volume ore. La spec va affilata post-traduzione con
+  probe positivi per lingua. REGRESSIONE INTERINA ACCETTATA NEL PIANO? NO — da risolvere prima
+  della release: de/es/pt/fr attualmente mostrano la nuova anatomia in inglese (fallback pickLang).
+- debito scoperto preesistente: final-cta home pt — spec pinna 'teus', copy ha 'seus' (registro
+  formale/informale — decisione copy dell'utente, fuori scope canonizzazione)
+- prova del 9 ×6 + release 3.17.0 dopo traduzioni
+
+Ledger token: dev-server utente su :4321 di nuovo corrotto (vite deps cache — stessa classe
+di stamane); MAI toccato — tutta la verifica via harness effimero, per design.
