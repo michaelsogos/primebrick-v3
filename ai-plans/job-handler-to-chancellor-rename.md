@@ -1,0 +1,387 @@
+# Job Handler → Chancellor rename
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-us-v3/docs/ai/workflow.md:96-100` | TIC does not modify source; create the plan; then stop for explicit `PROCEED`. | This file is the TIC deliverable. No product source is edited before approval. |
+| `primebrick-us-v3/docs/ai/workflow.md:102-125` | Every checkable question is answered in TIC and the evidence is recorded here. | The census, live DB/NATS probes, migration-engine probe, and transformation decisions are embedded below. |
+| `primebrick-us-v3/docs/ai/workflow.md:153-178` | Wrapper order: doc receipts → RED spec → implementation → GREEN in-session → end-user proof → ledger/commit/push. | No implementation row may start before its persistent RED spec exists. |
+| `primebrick-us-v3/docs/ai/workflow.md:187-200` | Behavioral verification is a final persistent spec, never a throwaway probe. | The first verification artifact in TOC is `primebrick-workspace/scripts/chancellor-s1.test.mjs`; the final one is `chancellor-baptism.test.mjs`. |
+| `primebrick-us-v3/docs/ai/workflow.md:202-212` | Run gitflow audit before touching a repo; commit and push every commit; close only through `gitflow finish`. | Lane state is treated as audited state; no raw merge/delete is allowed. |
+| `primebrick-us-v3/docs/ai/commit-verification.md:8-17` | Every modification turn ends in commit after typecheck plus runtime verification. | Each TOC slice ends with the verification listed in its row before commit. |
+| `primebrick-us-v3/docs/ai/commit-verification.md:18-31` | Non-vacuity is mandatory and the plan is updated before commit. | The final baptism spec must contain before/after evidence, not merely green assertions. |
+| `primebrick-us-v3/docs/ai/enforcement-over-verification.md:7-24` | Prefer construction/registration-time enforcement; tests are the second net. | The rename uses enrollment validators, schema namespace checks, migration signing, and registry-derived discovery; tests prove those gates rather than replacing them. |
+| `primebrick-us-v3/docs/ai/db-patches.md:16-24` | Patches are ordered, signed, and registered per schema. | Chancellor receives a new signed `chancellor` db-meta chain; the old `job` chain is never edited. |
+| `primebrick-us-v3/docs/ai/db-patches.md:28-32` | Never edit a shipped patch. | The broken historical `job` chain is not repaired in place; Chancellor gets a clean new baseline. |
+| `primebrick-us-v3/docs/ai/dev-server.md:18-30` | The dev stack must survive the turn and services are managed detached through `dev-stack`. | Cutover and verification use `dev-stack.mjs`; the stack is left running. |
+| `primebrick-us-v3/docs/ai/dev-server.md:107-128` | Startup evidence comes from canonical logs; fatal output is a STOP anomaly. | Every Chancellor boot verification inspects the dev-stack log, not just the port. |
+| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:39-51` | A module owns `/{part_of}/{code}` and the declaration is validated at enrollment. | Chancellor must declare `/system/chancellor`; `/system/job` must disappear because the registry entry is disabled/absent, not because FE routes are hand-edited. |
+| `primebrick-be-v3/docs/dev-guide/module-navigation.mdx:94-105` | The module label is a translation key in the module namespace. | `labelKey` becomes `chancellor.module.name`; its value is `Chancellor` in all seven languages. |
+| `primebrick-be-v3/docs/dev-guide/service-registry.mdx:18-23` | Registration, heartbeat, unregister drive the live registry and proxy. | Cutover is single-active: old `job` unregisters/stops before `chancellor` registers. |
+| `primebrick-be-v3/docs/dev-guide/proxy.mdx:21-25` | `/svc/:code` is registry-driven and forwards verbatim. | No BE route table is needed; `/svc/chancellor` appears through registration and `/svc/job` closes when the old row is disabled/offline. |
+| `primebrick-be-v3/docs/dev-guide/translations.mdx:119-122` | Every key is seeded in all seven languages at birth. | The Chancellor translation baseline carries the full final key corpus in seven languages, with no partial English placeholder. |
+| `primebrick-v3-sdk/docs/dev-guide/entity-events.mdx:18-22` | Domain events use `events.<service_code>...`. | Chancellor entity events become `events.chancellor.job_trigger...`; the entity noun `job_trigger` remains unchanged. |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-17 21:25 UTC | workspace-wide occurrence/name probes during TIC | ✅ verified | `chancellor`, `Chancellor`, `primebrick-chancellor` had zero first-party occurrences; `job-handler` had hundreds of mostly generated/doc/test occurrences; runtime coupling outside the brick is small. | Encode transformation map in Part C. |
+| 2026-12-17 21:25 UTC | live PostgreSQL census of schema `job` | ✅ verified | ~32 relations, 88 indexes, 1 sequence family; `job_triggers` 49 live/373 total; `job_schedules` 35 rows/15 armed; `job_runs` 3753; translations 299 distinct keys/2083 live rows; config entries 8 live rows. All 34 user triggers trace to E2E fixtures. | Data is ratified disposable; no row migration. |
+| 2026-12-17 21:25 UTC | live `service_registry` query | ✅ verified | `job` = online/enabled, name `Process Management`, base URL `http://localhost:3006`, label key `job.module.name`; `emailsender` remains offline/disabled as Herald precedent; `herald` is online/enabled. | Chancellor reuses port 3006 after single-active stop. |
+| 2026-12-17 21:25 UTC | live RBAC query | ✅ verified | zero rows in `public.role_mappings` whose permissions contain `access.system.job`. | No production grant migration; only test fixtures/docs. |
+| 2026-12-17 21:25 UTC | live JOBS stream probe via `@nats-io/jetstream` | ✅ verified | stream `JOBS`: 485733 messages, 321373164 bytes, first seq 38, last seq 541276, unlimited retention; durable consumers include `job-results-recorder`, `job-due-forwarder-user`, `job-due-forwarder-system`, fossil `job-rules-reloader`, fossil `job-triggers-reloader`. | Cutover must not create naive fresh durable consumers against this history. |
+| 2026-12-17 21:25 UTC | SDK `NatsClient.jetstreamSubscribe` inspection | ✅ verified | `primebrick-v3-sdk/src/nats/nats-client.ts:540-553` creates missing durables without a deliver-policy override; `:481-487` says delete/recreate replays stream history and is forbidden. | New consumer names are safe only after controlled stream purge or explicit deliver-new precreation. |
+| 2026-12-17 21:25 UTC | fresh-database probe applying the existing `job` patch chain | ✅ verified defect | In a temporary database, the signed chain applied `0001`–`0004` then failed at `0005_uuid_pk_swap`: `constraint "job_triggers_uuid_uq" of relation "job_triggers" does not exist`. Probe DB was dropped immediately. | Copying the 55-patch chain verbatim is impossible; consolidated genesis is mandatory. |
+| 2026-12-17 21:25 UTC | entity drift gate against live schema `job` | ✅ verified | `bun node_modules/@primebrick/dal-pg/dist/cli/primebrick-db.js check --registry src/domain/entities/registry.ts --url <env> --schema job` from `job-handler` printed `drift-check: clean`. | Entity metadata is a reliable source for a consolidated structural baseline. |
+| 2026-12-17 21:26 UTC | `primebrick-db compare --schema chancellor` probe against absent schema | ✅ verified | Generated 7340 chars of DDL: tables `config_entries`, `job_schedules`, `job_runs`, `job_triggers`, `job_triggers_audit`, `sequences`, `sequences_audit`, `sequence_counters`; partition parents `chancellor.job_triggers_audit`, `chancellor.sequences_audit`; zero `job.` schema references. It does not create `pg_partman`, `translations`, or three DB-only indexes. | Genesis = generated DDL + explicit handwritten supplement listed in Part D. |
+| 2026-12-17 21:25 UTC | FE concrete-route check | ✅ verified | `primebrick-fe-v3/src/routes/(app)/system/job` does not exist; `/system/job` is purely registry/dynamic-route driven. | No orphaned FE filesystem route removal needed. |
+| 2026-12-17 21:25 UTC | gitflow audit in `primebrick-workspace` | ⚠️ lane state recorded | Current branch `feature/nav-virtual-groups-red-specs`; one commit ahead of origin and unrelated dirty files exist. Gitflow docs authorize commits on the existing branch; no new branch is created while this lane is open. | Commit this plan alone on the existing workspace branch and push, without staging unrelated dirty files. |
+
+> Related plans: `arch-notification-system.md` (Herald birth/baptism precedent), `emailsender-to-comm-engine-rename.md` (original census method). This is not a continuation of either; it is a new governed workstream.
+
+## Status: ⚪ TODO — Plan date: 2026-12-17 21:25 UTC
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC: Herald precedent, Job Handler census, user decisions, DB/NATS probes, migration strategy, transformation map, acceptance criteria | ✅ done | 2026-12-17 | This file is the TIC artifact. User ratified Q1–Q4 in chat: full internal rename; name `Chancellor`; existing data disposable; `.job.` owner segment in scheduling subjects renamed. |
+| 2 | Commit this plan on the current workspace lane and push; no product-code edit | ⏳ not done | — | Must stage only `ai-plans/job-handler-to-chancellor-rename.md`; unrelated dirty files stay untouched. |
+| 3 | Write persistent RED spec `primebrick-workspace/scripts/chancellor-s1.test.mjs` before implementation | ⏳ not done | — | RED must fail now because `/svc/chancellor`, schema `chancellor`, and the brick do not exist. It is the birth/cutover spec, not a throwaway probe. |
+| 4 | Implement Chancellor brick copy/transformation in `primebrick-us-v3/chancellor` | ⏳ not done | — | No activation yet. Includes package, service identity, schema, nav, translations namespace, subject owner segment, actors, tests, FE remote sheet wiring. |
+| 5 | Create consolidated signed `chancellor` db-meta baseline and seed corpus | ⏳ not done | — | Generated entity DDL + handwritten translations/index supplement + extracted final config/i18n seeds; sign manifest with dev key. |
+| 6 | Offline proof: build, standards, unit tests, migration first-boot in an isolated disposable database, drift check clean | ⏳ not done | — | Isolated DB is created by the test/probe and dropped by it; no production state. |
+| 7 | Cutover: stop old `job-handler`, controlled JOBS-stream/consumer cleanup after explicit destructive-operation confirmation, start `chancellor`, restart service ecosystem so system jobs rematerialize | ⏳ not done | — | Single-active only. Never run old `job` and new `chancellor` simultaneously. |
+| 8 | Update external runtime-neutral surfaces: FE E2E helpers/specs, BE tests/comments, SDK/core comments/docs, dev-stack service entry, user/dev docs via docs machinery | ⏳ not done | — | Generated docs are regenerated, never hand-edited. |
+| 9 | Run `chancellor-s1` GREEN in-session plus focused existing E2E regression specs; repair implementation or spec explicitly and ledger every fix kind | ⏳ not done | — | Includes trigger creation → dispatch → callable execution → run recording in `chancellor.job_runs`. |
+| 10 | Write final RED baptism spec `primebrick-workspace/scripts/chancellor-baptism.test.mjs` before decommissioning the old brick | ⏳ not done | — | Must encode end-user truth and non-vacuity against the pre-rename state. |
+| 11 | Decommission after explicit confirmation: delete `primebrick-us-v3/job-handler`, drop schema `job`, remove dead dev-stack entry/old registry activation, run baptism GREEN + browser/HTTP/DB prova del 9 | ⏳ not done | — | Destructive actions are separate checkpoints. Registry row may remain offline/disabled as historical operational truth, matching Herald precedent. |
+| 12 | Closeout: update plan ledger, docs sync/extraction, commit and push every touched repo | ⏳ not done | — | No archive until every row is resolved or re-homed per `PLAN-CONVENTIONS.md`. |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
+
+---
+
+## Part A — Ratified decisions, never to be re-asked
+
+1. **Scope**: full internal rename, not a visible-label-only change.
+2. **Name**: `Chancellor`; service code `chancellor`; package `primebrick-chancellor`; folder `primebrick-us-v3/chancellor`; schema `chancellor`; visible module label exactly `Chancellor` in all seven languages.
+3. **Data posture**: no real production deployment/data exists to preserve. Current schema `job` content is disposable; user triggers are E2E fixtures. There is no row-level data migration.
+4. **Subject boundary**: the service-owner segment is renamed, while the platform/domain vocabulary stays unchanged:
+   - `jobs.schedule.job.<uuid>` → `jobs.schedule.chancellor.<uuid>`
+   - `jobs.due.<lane>.job.forward.<uuid>` → `jobs.due.<lane>.chancellor.forward.<uuid>`
+   - by the same owner-segment rule: `jobs.payload.job.<uuid>` → `jobs.payload.chancellor.<uuid>`
+   - derived cancellation subjects become `jobs.cancel.chancellor.<uuid>` because cancellation derives from the schedule subject
+   - unchanged: root `jobs.*`, control plane `jobs.ctl.*`, domain entities `job_trigger`, `job_schedule`, `job_run`, and user-facing domain words such as trigger/schedule/run.
+5. **Runtime posture**: unlike Herald, there is no active-active coexistence window. Chancellor code may be prepared in parallel, but only one scheduling control-plane service may be alive: stop `job`, then start `chancellor`.
+6. **Port**: reuse `3006`. Herald needed a new port because old and new were active together; Chancellor is single-active, so a new port would be needless operational drift.
+7. **Package version**: start `primebrick-chancellor` at `1.0.0`, matching the Herald naming/birth precedent.
+8. **Sheet key/asset naming**: sheet key becomes `chancellor.runDetail`; the asset filename remains `jobs-page.js` because it renders job-domain content, not the service identity. Its URL becomes `/svc/chancellor/api/v1/module-assets/jobs-page.js`.
+
+## Part B — Why active-active is impossible here
+
+Herald could coexist with `emailsender` because the two services listened to distinct application subjects and did not own the same control plane.
+
+Job Handler is the sole writer/owner of the scheduling control plane. The SDK request-route helper defaults the queue group to the service code (`primebrick-v3-sdk/src/nats/nats-routes.ts`). If old `job` and new `chancellor` both mount `jobs.ctl.triggers.materialize`, they form two distinct queue groups on the same subject. NATS delivers one copy to each queue group, not one copy total. Both services would reconcile triggers into different PostgreSQL schemas and arm divergent schedules. JetStream durable consumers add the same hazard on the data lanes. Therefore coexistence is duplication, not load balancing.
+
+Operational consequence:
+
+```text
+prepare Chancellor offline  →  stop job  →  clean/controlled cutover  →  start chancellor
+```
+
+At no point may both processes be healthy together.
+
+## Part C — Identity and lexical transformation map
+
+### C.1 Rename as service identity
+
+| Surface | From | To |
+|---|---|---|
+| folder | `primebrick-us-v3/job-handler` | `primebrick-us-v3/chancellor` |
+| package | `primebrick-job` | `primebrick-chancellor` |
+| service code | `job` | `chancellor` |
+| service display name | `Process Management` | `Chancellor` |
+| owned PG schema | `job` | `chancellor` |
+| application name | `primebrick-job` | `primebrick-chancellor` |
+| user-agent | `primebrick-job/<version>` | `primebrick-chancellor/<version>` |
+| port/base URL | `3006`, `http://localhost:3006` | unchanged |
+| route prefix | `/system/job` | `/system/chancellor` |
+| proxy prefix | `/svc/job` | `/svc/chancellor` |
+| access namespace | `access.system.job` | `access.system.chancellor` |
+| label key | `job.module.name` | `chancellor.module.name` |
+| i18n namespace | `job.*` | `chancellor.*` |
+| `entities_ns` | `job` | `chancellor` |
+| sheet key | `job.runDetail` | `chancellor.runDetail` |
+| system actor | `system:job` | `system:chancellor` |
+| queue group for core trigger work subjects | `job` | `chancellor` |
+| entity event service segment | `events.job.job_trigger...` | `events.chancellor.job_trigger...` |
+
+### C.2 Preserve as platform/domain vocabulary
+
+| Surface | Decision | Reason |
+|---|---|---|
+| `jobs.*` root | keep | Platform scheduling vocabulary, not a service label. |
+| `jobs.ctl.triggers.materialize` and sibling control routes | keep | Shared SDK contract used by every service. |
+| `job_trigger`, `job_schedule`, `job_run` | keep | Domain nouns. Chancellor administers jobs; it is not a rename of the concept “job”. |
+| `x-job-run-id`, `x-job-trigger-id`, `x-job-schedule-subject` | keep | Wire correlation vocabulary consumed by SDK middleware. |
+| translation values that use the word “job” as a domain noun | keep | Only the module name becomes `Chancellor`; job/trigger/schedule/run remain domain terms. |
+| `jobs-page.js` asset filename | keep | It names job-domain content; only the `/svc/chancellor` owner prefix changes. |
+
+### C.3 Internal subject mapping
+
+```text
+TRIGGER_SCHEDULE_SUBJECT_PREFIX
+  "jobs.schedule.job."           → "jobs.schedule.chancellor."
+
+trampolineSubject(lane, uuid)
+  jobs.due.<lane>.job.forward.<uuid>
+                                 → jobs.due.<lane>.chancellor.forward.<uuid>
+
+payload source subject
+  jobs.payload.job.<uuid>        → jobs.payload.chancellor.<uuid>
+
+derived cancel subject
+  jobs.cancel.job.<uuid>         → jobs.cancel.chancellor.<uuid>
+```
+
+`jobs.result.<...>` has no independent rename: the transport derives it from the consumed target subject, so the `job.forward` segment naturally becomes `chancellor.forward` for new fires.
+
+### C.4 Durable-consumer treatment
+
+The JOBS stream is unlimited and currently carries 485733 messages / 321373164 bytes. A newly created durable with default deliver policy replays all matching history. Therefore:
+
+1. New Chancellor consumers are named:
+   - `chancellor-results-recorder`
+   - `chancellor-due-forwarder-user`
+   - `chancellor-due-forwarder-system`
+2. They may be created only after the controlled cutover cleanup:
+   - stop old `job-handler`;
+   - explicitly confirm the destructive cleanup at execution time;
+   - purge the disposable JOBS stream history and delete only the old `job-*` consumer fossils/cursors;
+   - never touch executor consumers such as `exec-ai-partition-maintenance`.
+3. `job-rules-reloader` and `job-triggers-reloader` are fossils: current code uses core pub/sub for `jobs.ctl.*`; they are not recreated.
+4. Dynamic ENTITY_EVENTS durable names keep the `jh-` prefix in Chancellor. These are cursor identities over a shared platform stream that cannot be purged; renaming them would create fresh cursors and replay up to 72 hours of events. This is operational continuity, not a user-facing service label. The scheduling-service-owned JOBS consumers are clean because their stream is disposable by ratification.
+
+If the user refuses the JOBS purge at the execution checkpoint, the turn stops and returns to TIC; we do not silently fall back to replay-prone consumers.
+
+## Part D — Database birth design
+
+### D.1 Why the historical patch chain cannot be copied
+
+The empirical fresh-database probe proved the existing `job` chain is not fresh-install deterministic:
+
+```text
+applied 0001_job_schema.sql
+applied 0002_seed_config.sql
+applied 0003_job_translations.sql
+applied 0004_uuidv7_defaults.sql
+0005_uuid_pk_swap.sql failed:
+constraint "job_triggers_uuid_uq" of relation "job_triggers" does not exist
+```
+
+The failure is not a Chancellor transformation defect; it is a defect in the current historical chain when replayed from nothing. Copying it would instantiate debt and then require further corrective patches. Since all data is disposable, there is no reason to replay history.
+
+### D.2 Consolidated genesis shape
+
+`0001_chancellor_schema.sql` is assembled from two parts:
+
+1. **Generated structural DDL** through the canonical `primebrick-db compare` path using the copied Chancellor entity registry. TIC probe output:
+   - tables: `config_entries`, `job_schedules`, `job_runs`, `job_triggers`, `job_triggers_audit`, `sequences`, `sequences_audit`, `sequence_counters`
+   - partition parents: `chancellor.job_triggers_audit`, `chancellor.sequences_audit`
+   - generated indexes: `config_entries_key_uq`, `job_schedules_schedule_subject_uq`, `job_runs_created_idx`, `job_triggers_name_uq`, `job_triggers_system_key_uq`, audit/sequence indexes
+   - zero `job.` schema references
+2. **Handwritten supplement**:
+   - `CREATE SCHEMA IF NOT EXISTS "partman"` and `CREATE EXTENSION IF NOT EXISTS "pg_partman" SCHEMA "partman"` preamble, because the generator assumes the platform extension already exists
+   - `chancellor.translations` table, sequence, constraints and indexes
+   - key-shape constraint `^chancellor(\.[a-z0-9_]+)+$`
+   - DB-only indexes absent from entity decorators:
+     - `job_runs_schedule_idx` on `job_runs(schedule_subject)`
+     - `job_runs_status_idx` on `job_runs(status)`
+     - `job_schedules_status_idx` on `job_schedules(status)`
+
+### D.3 Seed patches
+
+`0002_seed_config.sql` carries exactly the current final config shape, transformed:
+
+| key | Chancellor value |
+|---|---|
+| `nats_url` | `nats://127.0.0.1:4222` |
+| `service_code` | `chancellor` |
+| `http_port` | `3006` |
+| `service_base_url` | `http://localhost:3006` |
+| `be_base_url` | `http://localhost:3001` |
+| `auth_mode` | `GATEWAY` |
+| `auth_roles_path` | `roles` |
+| `reconcile_interval_ms` | `300000` |
+
+The label/description keys are rewritten from `job.settings.config...` to `chancellor.settings.config...`. Obsolete shield-secret seed rows are not copied: the live final corpus contains none.
+
+`0003_chancellor_translations.sql` carries the live final corpus:
+
+- 299 distinct keys
+- 2083 live rows across the seven supported languages
+- every key prefix rewritten `job.` → `chancellor.`
+- `chancellor.module.name` = `Chancellor` in every language
+- all other values preserved verbatim, including legitimate domain uses of the word “job”
+
+The extraction/generation script is an implementation deliverable inside the Chancellor brick or workspace spec harness, not an ad-hoc manual SQL edit. Generated SQL escapes values deterministically and orders rows by `(key, language)`.
+
+### D.4 Signing and first boot
+
+After the three baseline patches are generated:
+
+1. run `primebrick-db sign --db-meta db-meta --key @<workspace-temp-dev-key> --key-id <id>`;
+2. prove first boot in an isolated disposable database using the same `runMigrations` engine path as service boot;
+3. run entity drift check against that database: must be clean;
+4. inspect that partman template names derive from `chancellor` parent names and no `template_job_*` artifact is created.
+
+## Part E — Implementation transformation design
+
+### E.1 Copy then transform, never hand-edit ad hoc
+
+Implementation copies `job-handler` to `chancellor`, then applies a deterministic codemod plus manual review of the small number of semantic exceptions. No global blind replacement of the word `job`.
+
+Minimum executable transformations inside the copied tree:
+
+| File family | Required transformation |
+|---|---|
+| `src/index.ts` | `serviceName`, `labelKey`, tags/comments; display name `Chancellor` |
+| `src/db/dal.ts` | `OWNED_SCHEMAS`, `applicationName`, `wireEntityEventEmission(..., "chancellor")` |
+| `src/nav-declaration.ts` | `/system/chancellor`, `access.system.chancellor`, `job.*` label keys → `chancellor.*`, sheet key, component URL |
+| `src/events-declaration.ts` | event label/description keys → `chancellor.*`; subject unchanged |
+| `src/controllers/http/config-route.ts` | `module: "chancellor"` |
+| `src/controllers/http/actions-route.ts` | translation keys → `chancellor.*`; entities unchanged |
+| `src/controllers/nats-sub/system-trigger-request.ts` | `{ serviceCode: "chancellor" }` |
+| `src/domain/entities/*` | calculated SQL schema qualifiers `job.job_*` → `chancellor.job_*`; schedule/payload/trampoline subject owner segment mapping |
+| `src/modules/jobs/job.meta.ts` | `entities_ns: "chancellor"` and every key prefix |
+| `src/services/due-forwarder.ts` | forward filters `.job.forward` → `.chancellor.forward`; durable names; `system:chancellor` actor |
+| `src/services/run-recorder.ts` | forward-target regex; durable name; actor and fallback service code |
+| `src/services/schedule-service.ts` | actor strings and comments; schedule grammar remains domain-owned |
+| `src/services/source-resealer.ts` | payload census/publish prefix `jobs.payload.chancellor.>` |
+| `src/services/triggers-engine.ts` | work queue `chancellor`; subject constants via entity helpers; ENTITY_EVENTS durable prefix intentionally remains `jh-` |
+| `fe/src/*.svelte/ts` | key prefixes `job.entities...` → `chancellor.entities...`; sheet key comments; API base is host-derived |
+| `src/__tests__/*` | expectations updated to the renamed grammar; domain nouns stay |
+
+### E.2 Residual identity audit
+
+The copied tree must be scanned for forbidden executable remnants. A persistent spec or script in the S1 verification scans for these classes:
+
+- exact service identity strings: `serviceName: "job"`, `OWNED_SCHEMAS = ["job"]`, `primebrick-job`, `system:job`
+- routing identity: `/system/job`, `/svc/job`, `access.system.job`
+- owner segments: `jobs.schedule.job.`, `.job.forward.`, `jobs.payload.job.`
+- translation namespace keys beginning `job.` in executable strings
+- registry metadata `entities_ns: "job"`, `module: "job"`
+
+Allowed residuals are explicitly domain vocabulary: `job_trigger`, `job_schedule`, `job_run`, `jobs.ctl.*`, `jobs.result.*`, `jobs.due.<lane>` without the `.job.forward` owner segment, `x-job-*` headers, English/domain use of the word job in copy/comments.
+
+### E.3 External surfaces
+
+Runtime topology is registry-driven; there is no hardcoded production BE proxy map. External edits are therefore mostly tests, examples, generated docs, and comments:
+
+- FE E2E helper `src/e2e/helpers/job-chain.ts`: API base `/svc/chancellor/api/v1`, DB schema `chancellor`, schedule prefixes.
+- FE E2E specs: replace the service-owned route/access/assertion surface; preserve job-domain vocabulary.
+- FE `remote-sheet.spec.ts`: open `chancellor.runDetail`.
+- BE `module-discovery.service.test.ts`: fixture and expected sheet keys/URLs.
+- SDK/core comments/docs mentioning `primebrick-job` as the scheduler owner become `primebrick-chancellor`; generated docs are regenerated through the docs machinery.
+- dev-stack entry renames `job-handler` → `chancellor`, same port 3006.
+- no concrete FE filesystem route under `src/routes/(app)/system/job` exists; verified absent.
+
+## Part F — Cutover procedure
+
+1. Complete offline S1 proof first: build/typecheck/unit tests/first-boot migration/drift.
+2. Ensure the whole stack is healthy through `dev-stack`.
+3. Stop only `job-handler` through `dev-stack.mjs stop job-handler` and inspect the canonical log/process state.
+4. **Destructive checkpoint** — ask for explicit confirmation immediately before executing:
+   - purge the disposable JOBS stream history;
+   - delete old `job-results-recorder`, `job-due-forwarder-user`, `job-due-forwarder-system`, `job-rules-reloader`, `job-triggers-reloader` consumers;
+   - do not delete `exec-*` executor consumers.
+5. Start `chancellor` on port 3006 through dev-stack and inspect logs. First reconcile sees an empty Chancellor schedule registry and purges any leftover orphan schedule declarations still present in NATS.
+6. Restart the BE and all active US services. This is required because SDK system-job declarers stop retrying after their first successful materialization (`armed=true`); a restart resets that process-local guard and materializes into Chancellor. Do not bypass ownership by writing trigger rows directly.
+7. Wait for system jobs such as `api.partition_maintenance`, `herald.sequence_revive`, and the Herald notification-rule trigger to appear in `chancellor.job_triggers`; schedules must use `jobs.schedule.chancellor.<uuid>`.
+8. Verify `/svc/chancellor` serves, `/svc/job` fails closed, `/system/chancellor` appears in module metadata, `/system/job` disappears.
+
+Rollback posture before destructive deletion of the old folder/schema: stop Chancellor, restart `job-handler`. Because data is disposable, rollback is operational continuity only, not data restoration.
+
+## Part G — Specs and acceptance criteria
+
+### G.1 S1 spec — `primebrick-workspace/scripts/chancellor-s1.test.mjs`
+
+Written before implementation. RED now because Chancellor does not exist. GREEN required after cutover.
+
+Minimum assertions:
+
+1. `public.service_registry` has `chancellor` enabled/online and `job` not enabled/online.
+2. `/svc/chancellor/api/v1/openapi.json` answers 200; `/svc/job/api/v1/openapi.json` does not serve.
+3. schema `chancellor` exists and owns the expected tables; schema `job` may still exist before final decommission but receives no new rows.
+4. `chancellor.config_entries` contains the exact eight seed keys and values listed in D.3.
+5. `chancellor.translations` contains 299 keys × 7 languages = 2083 live rows; `chancellor.module.name` is `Chancellor` in every language.
+6. system triggers rematerialize in `chancellor.job_triggers`; their schedule mirrors use `jobs.schedule.chancellor.<uuid>`.
+7. a trigger created through the real `/svc/chancellor` entity API executes a real callable and writes a terminal row in `chancellor.job_runs`; no corresponding row is written in `job.job_runs` while the old schema still exists.
+8. module metadata exposes `/system/chancellor` and no enabled `/system/job` ownership.
+9. durable consumer names on JOBS are `chancellor-*`; old `job-*` consumers are absent after the confirmed cleanup.
+10. old and new process health is mutually exclusive: port 3006 serves Chancellor identity, never `primebrick-job`.
+
+### G.2 Final baptism spec — `primebrick-workspace/scripts/chancellor-baptism.test.mjs`
+
+Written before decommissioning. It must mirror the Herald baptism doctrine and prove end-user truth:
+
+1. a real admin creates a real trigger through the real API/UI path;
+2. the trigger executes through a real callable (preferably the existing Herald/fake-Brevo chain or a simpler real callable if the S1 harness establishes one);
+3. the terminal run is in `chancellor.job_runs` and never in `job.job_runs` — after schema drop, the failed query itself is the strongest divergence witness;
+4. registry contains enabled `chancellor` and no enabled `job`;
+5. `primebrick-us-v3/job-handler/src` no longer exists;
+6. schema `job` no longer exists;
+7. `/system/chancellor` serves module metadata/UI and `/system/job` no longer resolves;
+8. the old process is dead and Chancellor answers on port 3006.
+
+### G.3 Non-vacuity evidence
+
+The final proof must include the pre-rename evidence already gathered in TIC:
+
+- before: registry `job` online/enabled on port 3006;
+- before: schema `job` exists with live triggers/schedules/runs;
+- before: `/svc/job` and `/system/job` are the served surfaces;
+- before: subjects contain `.job.` owner segments and JOBS consumers are `job-*`;
+- after: all corresponding truths point to Chancellor and old surfaces are closed/absent.
+
+## Part F.5 — Existing defect noticed, not silently absorbed
+
+The source resealer creates ephemeral consumers over `jobs.payload...` and the live stream currently shows random ephemeral consumer names. This may be normal short-lived behavior or a leak depending on inactive-threshold cleanup; it was not root-caused because it is outside the rename. It is recorded here as an observation only. Do not expand scope unless it blocks Chancellor correctness; if it must be fixed, create/re-home a dedicated bug plan.
+
+## Part H — Commit/lane execution posture
+
+- The workspace plan commit happens on the currently open workspace branch because Gitflow authorizes commits on the existing branch and forbids parallel local lanes.
+- Unrelated dirty files are never staged into Chancellor commits.
+- Each repository is committed separately and pushed immediately.
+- No product-code implementation begins until the user explicitly writes `PROCEED`.
+- The required user-facing halt message after saving this plan is: `Planning complete. I have created the plan file inside your ai-plans folder. Awaiting approval.`
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
