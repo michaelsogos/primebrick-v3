@@ -3386,6 +3386,21 @@ riduzione del costo-per-file svelte (nessuna leva disponibile).
 Contratto end-user (la spec lo codifica): **un utente che arriva a warmup completato monta la prima
 pagina entro il budget percettivo (5s)** — e il warmup completa entro una finestra bounded dal boot.
 
+### Evoluzione del contratto — lezione empirica della sessione (2026-12-17 pomeriggio)
+
+1. **RED dimostrato**: stato attuale, la pagina assistant non montava nemmeno entro 45s a freddo.
+2. **Primo tentativo GREEN**: warmup esteso applicato → mount 12,3s (da 45+) ma oltre budget — e soprattutto
+   il rilevamento "silenzio del log transform" si rivelò un FALSO POSITIVO (quiet a 6,1s per un file pesante
+   che blocca la pipeline): il silenzio è inferenza, la verità è misura. Riprogettato con **sentinelle**
+   (fetch cronometrato di moduli spanti nel grafo — convergenza self-correcting).
+3. **Controllo decisivo**: il server principale CALDO montava in 19s sotto il carico parallelo della macchina
+   (lane utente attive, 39 processi node, ingestion embedding) — un budget assoluto è rumore non misurabile.
+   Contratto riprogettato **auto-normalizzato**: due bracci sulla stessa macchina (primo mount post-warmup
+   vs reload warm-by-definition) — il rumore cancella per costruzione; più G1a deterministico: conteggio
+   transform durante il primo mount (indipendente dalla velocità della macchina).
+4. Spec: `primebrick-workspace/scripts/fe-cold-mount-perf.test.mjs` — probe = vite CLI reale su porta 5199,
+   config identica, freddo per costruzione (transform cache in-memory per processo).
+
 **DEBITO CHIUSO**: spec E2E della pagina assistant ora esiste ed è la rete permanente — qualsiasi
 regressione di mount/RBAC/chrome viene intercettata in CI, non dal utente la mattina.
 
