@@ -3272,6 +3272,74 @@ host-dev. Il vendor dir statico (116MB) è per lo più chunk lazy grammars — N
 shiki-core invece sì (3.2MB chunk eager). Da affrontare prima che il chrome si arricchisca di
 reasoning/tool (più superficie, più costo).
 
+
+## L1.NAMING — la pagina assistant: un solo nome, derivato dalla nav (2026-12-17)
+
+Segnalazione utente in sessione: il titolo della pagina assistant non deriva dalla nav come il
+resto della piattaforma — la nav diceva "Assistente", l'H1 "Assistente AI". Decreto utente:
+**il suo nome è "Assistente Agentico"** — un solo nome ovunque l'utente lo vede.
+
+### Doc receipts (letti prima di agire)
+
+| doc | linee | cosa prescrive |
+|---|---|---|
+| primebrick-fe-v3/docs/dev-guide/app-shell.mdx | 43-57 | PageHeader è il chrome canonico reso una volta dall'AppShell; l'H1 si risolve via useRouteDecl dal census: `decl.label_key` → **nav-link label (fallback per href)** → entityPageTitle |
+| primebrick-fe-v3/docs/dev-guide/app-shell.mdx | 65-66 | l'unico opt-out è `chrome:'remote'` — le nostre pagine non lo portano, il chrome host vale |
+| primebrick-us-v3/docs/dev-guide/adding-a-service.mdx | 108-123 | la nav è self-declared dal servizio in endpoints.nav, validata a enrollment |
+| primebrick-v3-sdk/src/service/nav-declaration.ts | 216-265 (validateRouteEntry) | `label_key` sulle routes è OPZIONALE (mai richiesto dal validatore) — ometterlo è contract-valid |
+| primebrick-fe-v3/src/lib/components/page-header/PageHeader.svelte | 60-77 | la catena di risoluzione del titolo: decl.label_key → leaf nav per href → template entity (prova del meccanismo nel codice) |
+
+### Verità empirica del drift (DB ai.translations, 2026-12-17)
+
+| chiave | it-IT | ruolo |
+|---|---|---|
+| ai.nav.assistant | "Assistente" | la foglia nav in sidebar |
+| ai.assistant.title | "Assistente AI" | l'override sul route decl → H1/tab |
+| ai.nav | "Gestione Modelli AI" | foglia console — ANCHE LEI driftata da ai.console.title "Impostazioni AI" (pre-esistente, non mia lane) |
+| ai.nav.docs_index | "Indicizzazione dei Documenti" | foglia docs — driftata da ai.docs.title "Indice della documentazione" (pre-esistente) |
+
+** causa radice**: nel nav-declaration dell'assistant ho autoriale `label_key` esplicito sulla route —
+un secondo source of truth che ha scavalcato la derivazione canonica e driftato. La piattaforma
+ha il meccanismo di derivazione; io l'ho violato in authoring. Le stesse derive su console/docs
+pre-esistono la mia lane — SEGNALATE, non toccate (scope discipline; l'utente decide se estendere).
+
+### Contratto della slice
+
+1. route `/system/ai/assistant`: RIMOSSO `label_key` — l'H1/tab derivano dalla foglia nav per href
+   (meccanismo canonico, drift impossibile per costruzione). `description_key` resta (asse pagina,
+   non ha controparte nav).
+2. `ai.nav.assistant` = "Assistente Agentico" in it-IT + 6 lingue (en Agentic Assistant,
+   fr Assistant agentique, de Agentischer Assistent, es Asistente agéntico, pt Assistente agêntico).
+3. chiave orfana `ai.assistant.title`: DELETE nella stessa patch — i dead key sono drift-bait.
+4. spec RED estesa in agentic-assistant.spec.ts: foglia nav ≡ H1 ≡ tab ≡ "Assistente Agentico".
+
+### L1.NAMING ESECUZIONE (2026-12-17) — chiusa, 7/7 GREEN + prova browser
+
+| passo | esito |
+|---|---|
+| RED spec | ✅ test naming fallisce (per il motivo giusto dopo warmup — il primo RED era inquinato dalla latenza cold, diagnosticata separatamente) |
+| implementazione | ✅ label_key rimosso dalla route assistant (nav-declaration.ts) — derivazione canonica; patch `20261217120000_agentic_assistant_naming.sql` (UPDATE x7 + DELETE chiave orfana, firmata dev-micha-3, applicata 1/0 failed); test contratto nav aggiornato (8/8) |
+| scoperta in verifica | il generatore docs NON conosceva il fallback nav-leaf — il titolo del doc generato degradava a "Assistant" (humanized path). Io sono il primo consumatore di una route senza label_key. Fix sdk enforcement-by-design: render.ts replica la catena PageHeader (decl → leaf → path), emit.ts plumbing flattenNavLeaves — RED prima, 11/11 GREEN docs-gen, tsc pulito |
+| GREEN spec | ✅ 7/7 in sessione (incluso test naming: nav ≡ H1 ≡ tab ≡ "Agentic Assistant" en-US) |
+| prova del 9 | ✅ browser reale it-IT: H1 "Assistente Agentico", breadcrumb "Agentic Assistant", doc generato `title: Agentic Assistant` — screenshot agentic-naming-prova.png |
+
+**Incidenti di sessione ledgerati**:
+1. servizio ai trovato MORTO a metà sessione (pid tracked ma processo assente — causa ignota, riavviato);
+   al riavvio check-standards bloccava per formato errato della suppression reason nel MIO AgenticPage
+   (em-dash invece di ` -- `) — riparato, il servizio è UP.
+2. latenza cold-mount misurata con precisione chirurgica: probe dedicato → mount completo a 20.9s freddo,
+   6.8s caldo. Il waterfall mostra un buco di 11.7s nel caricamento del grafo moduli host via vite-transform.
+   NON è un deadlock: è il debito performance ledgerato — e' la causa sia dell'incidente utente sia della
+   flakiness e2e. RESTA IL DEBITO PRIORITARIO.
+3. contesa browser condiviso: l'utente usa lo stesso browser MCP per il sito marketing — sonde spostate
+   su istanza playwright dedicata (probe-mount.mjs, temp, distrutta dopo uso + attori probe distrutti).
+4. l'utente committa in parallelo nelle sue lane — HEAD del manifest db-meta referenziava la mia patch
+   senza il file sql (commit sweep con -a non raccoglie untracked): riparato committando il file SUBITO.
+
+**Scope disciplina**: le derive naming console ("Gestione Modelli AI" nav vs "Impostazioni AI" titolo) e
+docs-index ("Indicizzazione dei Documenti" vs "Indice della documentazione") sono pre-esistenti alla mia
+lane — SEGNALATE all'utente per decisione, non toccate.
+
 **DEBITO CHIUSO**: spec E2E della pagina assistant ora esiste ed è la rete permanente — qualsiasi
 regressione di mount/RBAC/chrome viene intercettata in CI, non dal utente la mattina.
 
