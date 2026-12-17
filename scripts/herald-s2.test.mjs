@@ -150,9 +150,9 @@ test('G1: notification_rule entity surface and herald.notify callable are census
 
 // ── G2 — RBAC on the rules surface ──────────────────────────────────────────
 test('G2: rules surface enforces permissions — denial actor denied, admin allowed', async () => {
-  const denied = await apiJson(userToken, 'GET', '/svc/herald/api/v1/entities/notification_rule');
+  const denied = await apiJson(userToken, 'GET', '/svc/herald/api/v1/entities/notification_rule/list');
   assert.ok(denied.status === 401 || denied.status === 403, `the denial actor must be rejected — got ${denied.status}`);
-  const allowed = await apiJson(adminToken, 'GET', '/svc/herald/api/v1/entities/notification_rule');
+  const allowed = await apiJson(adminToken, 'GET', '/svc/herald/api/v1/entities/notification_rule/list');
   assert.equal(allowed.status, 200, `the admin must read the rules surface — got ${allowed.status}: ${allowed.text.slice(0, 200)}`);
 });
 
@@ -187,13 +187,13 @@ async function setupChainFixture() {
     ['en-US', `EN ${probeToken} {{customer_name}}`, `EN ${probeToken} {{customer_name}}`],
     ['it-IT', `IT ${probeToken} {{customer_name}}`, `IT ${probeToken} {{customer_name}}`],
   ]) {
-    psql(`INSERT INTO herald.email_templates (uuid, code, language_iso, subject, body_html, body_text, created_by, updated_by, version)
-          VALUES ('${uuidV7()}', '${templateCode}', '${lang}', '${subject}', '<p>${bodyText}</p>', '${bodyText}', 's2-e2e-spec', 's2-e2e-spec', 1)`);
+    psql(`INSERT INTO herald.email_templates (uuid, code, language_iso, subject, body_html, body_text, created_by, updated_by, version) VALUES ('${uuidV7()}', '${templateCode}', '${lang}', '${subject}', '<p>${bodyText}</p>', '${bodyText}', 's2-e2e-spec', 's2-e2e-spec', 1)`);
   }
 
   // 3. THE object under test — the rule write through the governed entity API.
   //    Recipients 1..N mixing a static const address and a dynamic path into
-  //    the event payload (the fake customer's email) — the ratified payload_map
+  //    the event payload (the fake customer's email — nested under entity.after
+  //    per the crm semantic-event wire shape) — the ratified payload_map
   //    mechanism. Variables map the event payload onto the template namespace.
   const ruleWrite = await apiJson(adminToken, 'POST', '/svc/herald/api/v1/entities/notification_rule', {
     entity: {
@@ -204,10 +204,10 @@ async function setupChainFixture() {
       language: 'it-IT',
       recipients: [
         { kind: 'const', value: staticRecipient },
-        { kind: 'path', path: 'entity.email' },
+        { kind: 'path', path: '$.entity.after.email' },
       ],
       variables_map: {
-        customer_name: { kind: 'path', path: 'entity.display_name' },
+        customer_name: { kind: 'path', path: '$.entity.after.display_name' },
       },
     },
   });
@@ -239,12 +239,28 @@ async function fireHighValueEvent() {
   return uuid;
 }
 
+
+async function ruleVersion(ruleUuid) {
+  const list = await apiJson(adminToken, 'GET', `/svc/herald/api/v1/entities/notification_rule/list?deleted_records=INCLUDED&limit=100`);
+  const rows = list.json?.items ?? list.json?.rows ?? [];
+  const row = rows.find((r) => r.uuid === ruleUuid);
+  return row?.version;
+}
+
 async function cleanupFireTrigger(uuid) {
-  if (uuid) await apiJson(adminToken, 'DELETE', `/svc/job/api/v1/entities/job_trigger/${uuid}`).catch(() => {});
+  if (!uuid) return;
+  try {
+    const list = await apiJson(adminToken, 'GET', `/svc/job/api/v1/entities/job_trigger/list?deleted_records=INCLUDED&limit=100`);
+    const rows = list.json?.items ?? list.json?.rows ?? [];
+    const v = rows.find((r) => r.uuid === uuid)?.version;
+    if (v !== undefined) await apiJson(adminToken, 'DELETE', `/svc/job/api/v1/entities/job_trigger/${uuid}?version=${v}`).catch(() => {});
+  } catch {
+    // cleanup is best-effort — a spent one-shot trigger is inert residue anyway.
+  }
 }
 
 async function activeHeraldTriggers() {
-  const list = await apiJson(adminToken, 'GET', '/svc/job/api/v1/entities/job_trigger?limit=100');
+  const list = await apiJson(adminToken, 'GET', '/svc/job/api/v1/entities/job_trigger/list?limit=100');
   if (list.status !== 200) return [];
   const rows = list.json?.rows ?? list.json?.items ?? list.json?.data ?? [];
   return rows.filter((r) => r.target_subject === 'herald.notify');
@@ -300,7 +316,7 @@ test('G5: deleting the rule soft-deletes the trigger — the refired event lands
   await setupChainFixture();
   assert.ok(ruleUuid, 'the chain fixture must have produced a rule');
 
-  const del = await apiJson(adminToken, 'DELETE', `/svc/herald/api/v1/entities/notification_rule/${ruleUuid}`);
+  const del = await apiJson(adminToken, 'DELETE', `/svc/herald/api/v1/entities/notification_rule/${ruleUuid}?version=${await ruleVersion(ruleUuid)}`);
   assert.ok(del.status === 200 || del.status === 204, `rule delete must succeed — got ${del.status}: ${del.text.slice(0, 200)}`);
 
   await waitFor('the armed trigger soft-deleted by the cascade', async () => {
@@ -327,7 +343,7 @@ test('G6: restoring the rule re-arms the trigger — the chain delivers again', 
   await setupChainFixture();
   assert.ok(ruleUuid, 'the chain fixture must have produced a rule');
 
-  const restore = await apiJson(adminToken, 'POST', `/svc/herald/api/v1/entities/notification_rule/${ruleUuid}/restore`);
+  const restore = await apiJson(adminToken, 'POST', `/svc/herald/api/v1/entities/notification_rule/${ruleUuid}/restore?version=${await ruleVersion(ruleUuid)}`);
   assert.ok(restore.status === 200 || restore.status === 204, `rule restore must succeed — got ${restore.status}: ${restore.text.slice(0, 250)}`);
 
   await waitFor('the trigger re-armed by the restore cascade', async () => {
@@ -357,7 +373,10 @@ test('G7: regressions — herald.send.email human door censused, emailsender int
 // ── residue-free teardown ────────────────────────────────────────────────────
 test.after(async () => {
   try {
-    if (ruleUuid) await apiJson(adminToken, 'DELETE', `/svc/herald/api/v1/entities/notification_rule/${ruleUuid}`).catch(() => {});
+    if (ruleUuid) {
+      const v = await ruleVersion(ruleUuid).catch(() => undefined);
+      if (v !== undefined) await apiJson(adminToken, 'DELETE', `/svc/herald/api/v1/entities/notification_rule/${ruleUuid}?version=${v}`).catch(() => {});
+    }
     psqlMaybe(`DELETE FROM job.job_triggers WHERE system_key LIKE 'herald.rule.%'`);
     psqlMaybe(`DELETE FROM herald.notification_rules WHERE template_code='${templateCode}'`);
     psqlMaybe(`DELETE FROM herald.providers_pii WHERE entity_uuid IN (SELECT uuid FROM herald.providers WHERE from_email='s2-e2e@primebrick.local')`);

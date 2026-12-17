@@ -352,3 +352,28 @@ Harness onesto: rule write SOLO via governed entity API (la cascata vive lì —
   - lingua: default **EN** (mai current-user implicito); la rule può fissare una lingua precisa OPPURE dinamica = lingua dell'utente che ha generato l'evento — supportata nativamente dal payload_map: meta **`actor_locale`** esiste nel vocabolario chiuso (`{type:"string", format:"lang"}` — payload-map.ts PAYLOAD_MAP_META_KINDS)
   - recipients **1..N sulla rule** — "di fatto è il suo scopo"
 - **F3 — variables: ✅ RATIFICATO utente 2026-12-17** — la domanda era stupida perché il meccanismo ESISTE GIÀ: il **payload_map DSL** è la risposta — la rule arma il trigger CON la mappa che traduce payload evento → input callable (vocabolario chiuso const/path/meta/inject/list/map + fallback chains — payload-map.ts:1-20; `map` costruisce oggetti chiave-per-chiave = template variables; `list` costruisce array elemento-per-elemento = recipients). Nessun meccanismo nuovo per le variables
+
+---
+
+## 2026-12-17 — S2 TOC: motore implementato, spec GREEN 7/7 in-sessione (due volte)
+
+**Stato: motore notification-rules COMPLETO e verificato end-to-end. Backend committato; resta il form FE bespoke + prova del 9 browser.**
+
+### Implementato (commit us-v3 + sdk)
+
+- **SDK** (`feature/export-tz-determinism` — branch corrente del repo): famiglia permessi `herald.notification_rule.*` + helper ctl `retractSystemJobs`/`rearmSystemJobs` simmetrici a `declareSystemJobs` — il ciclo dinamico row-driven è la cascata della regola; il never-resurrect blocca solo la resurrezione code-driven, mai l'azione utente inversa esplicita
+- **job-handler**: ctl-plane `jobs.ctl.triggers.retract|rearm` — verbi keyed e namespace-enforced; materialize resta l'unico canale di scrittura
+- **herald**: entity `notification_rule` + surface governed; cascade di arming nel write-path (create/update → materialize keyed `herald.rule.<uuid>`, run_as system, target herald.notify; delete → retract di entrambe nella stessa action; restore → rearm + converge); intake `herald.notify` custom-verify service-lane che riusa la pipeline taken-charge in-process; leaf nav rules; seed traduzioni en/it
+- **db-meta**: patch genesis + **patch correttiva forward-only** shape-align (la genesis era nata in stile pre-0006: surrogate id PK + now(); il drift checker ha flaggato l'asimmetria — convergenza alla shape canonica post-0006: uuid PK, clock_timestamp, niente id, niente default DB sulle colonne dominio). Drift notification_rules: **zero**. Residuo drift pre-esistente NON di lane: `providers_pii`/`crypto_keys`/`config_entries.reserved` — rumore ereditato già triagiato in S1
+
+### Spec GREEN — `scripts/herald-s2.test.mjs` 7/7 due volte in-sessione
+
+Run definitivo (~2 min): G1 census ✔ G2 RBAC ✔ G3 arming visibile ✔ G4 catena completa — fire coreografato produzione (one-shot trigger → crm.emit_fake_event → evento censito) → capture fake-brevo con ENTRAMBI i recipients (const statico + path dinamico `$.entity.after.email`), render it-IT fisso, `{{customer_name}}` dal payload, sender_log terminale ✔ G5 cascata delete → silenzio (prova negativa 90s) ✔ G6 restore → re-arm → consegna riprende ✔ G7 regressioni ✔
+
+Harness fix emersi durante il GREEN (tutti harness, mai spec indebolita): path JSONPath richiedono prefisso `$.`; write ops entity richiedono `?version=` (fetch via list `deleted_records=INCLUDED`); route table `/list` non bare path; SQL fixture single-line (cmd.exe).
+
+### Resta per chiusura S2
+
+1. **Form FE bespoke rules** — template picker (catalogo herald) + preview, language mode fixed/actor, recipients editor 1..N, event combo census-driven (`GET /api/v1/modules` via hostApi), variables/filter editor — il machinery host job_trigger (RuleFilterEditor, rule-schema-completions, payloadMapConformance) è il riferimento di idiomi; il form è remote chunk come Provider/TemplateFormPage
+2. Prova del 9 browser — catena vista dall'admin
+3. Artifact docs SDK rigenerati (api.json/api-reference.mdx) lasciati fuori dal commit per lane-mixing (contengono effetti delle lane parallele non committate) — rigenerare a lane consolidate
