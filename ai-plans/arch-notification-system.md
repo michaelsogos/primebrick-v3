@@ -552,3 +552,47 @@ Estensione di G2 in `herald-s3.test.mjs` (la spec del cerchio — "facts interpo
 > "Account temporaneamente bloccato, E2E Spec User — Abbiamo rilevato troppi tentativi di accesso falliti sul tuo account Primebrick. Per proteggere i tuoi dati, l'account è stato bloccato per **15 minuti**. Se sei stato tu, attendi la fine del blocco e accedi di nuovo — non serve altro. Se non sei stato tu, qualcuno potrebbe stare cercando di accedere al tuo account. Contatta subito il supporto…"
 
 Gli "spazi prima delle virgole" erano artefatti della mia estrazione testo-da-html (tag `<strong>` sostituiti con spazio) — il copy seed è corretto, nessun bug copy esisteva. **Fork aperto riportato all'utente**: copy hardening condizionale handlebars (`{{#if locked_minutes}}`) per il degradation path machine-API-down — implica questione sovereignty sui template user-tunable, non eseguito senza ratifica.
+
+## 2026-12-17 sera — S5 BATTESIMO HERALD: dismissione emailsender — TIC + design execution-grade
+
+**Direttiva utente verbatim**: "obiettivo chiudere herald e buttare via ES per sempre, ormai dovrebbe essere superato! OBIETTIVO ORA È BATTEZZARE HERALD" — con monito: 4 sessioni parallele attive, lane discipline assoluta.
+
+### Dove siamo — l'orientamento chiesto (census empirico live, file:line)
+
+**Il contratto diverge — fatto fondativo**:
+- `emailsender.send` accetta wire **camelCase** (`requestId/templateCode/languageIso` — `emailsender/src/controllers/nats-sub/types.ts:5-30`)
+- `herald.send.email` accetta wire **snake_case** (`request_id/template_code/language_iso` — `herald/src/controllers/nats-sub/types.ts:5-30`) — la violazione corretta di nascita in S1
+
+**I consumatori vivi di emailsender — census completo**:
+| consumatore | cosa fa | rewire |
+|---|---|---|
+| `be-v3/src/modules/auth/services/email-sender.ts` | L'UNICO wrapper be — pubblica camelCase. Caller: invitation.service ×4 (invitation_welcome/otp/password_changed/admin_unauthorized_alert), user.service ×2 (password_changed), webauthn.service ×1 (passkey) | il flip è centralizzato nel wrapper — i caller non cambiano |
+| `kms/src/services/kms-runtime.ts` | pubblica **snake_case** su emailsender.send — **ROTTO OGGI**: la validation zod camelCase fallisce, le mail ceremony non sono mai partite dal transport reale (la fixture capture è il dev truth channel — per questo nessuno se n'è accorto) | già herald-native nella shape — basta il subject. FILE NELLA LANE ATTIVA DELL'UTENTE — coordinamento |
+| `fe-v3/src/e2e/helpers/{db,otp,fake-brevo}.ts` + global.setup + auth-password/job-chain specs | leggono `emailsender.sender_log` per estrazione OTP, scrivono `emailsender.providers` per il fixture fake-brevo | retarget schema herald — la rete E2E auth resta la prova regressione |
+| job-handler test files | `emailsender.send` come example in test/doc | hygiene, non bloccante |
+| SDK `permissions.ts` | 33 refs — famiglia `emailsender.*` (30 members) | rimozione famiglia a dismissione |
+| `system.client_shield_registry` | 6 UA prefixes `primebrick-emailsender/*` | cleanup |
+| `public.service_registry` | riga emailsender enabled | disable/drop |
+| FE shell `/system/emailsender` + remote chunk `emailsender-pages.js` | superficie admin legacy | herald ha già la sua — retire |
+| be db-meta patches + translations seeds `emailsender.*` | seed keys storicizzate | legacy patches mai editabili — restano nel passato; solo lo stato vivo conta |
+| trigger rows `target_subject=emailsender.send` ×5 | tutte già soft-deleted (verificato live) | niente da fare — tombstone storiche |
+| response lane `emailsender.response.*` | **nessun listener in tutto il codebase** — fire-and-forget ovunque | zero lavoro |
+| webhook brevo delivery | nessun wiring in webhook service | zero lavoro in dev |
+
+**Herald readiness — verificato**: template family in parity completa (otp_verification, invitation_welcome, password_changed, passkey_activated/removed, admin_unauthorized_alert — seeds presenti in entrambi), response lane `herald.response` esiste, human door censused, rules cascade operativa (S2/S3/S5-facts green). **GAP UNICO: `kms_ceremony_share` esiste solo in emailsender (2 righe en+it)** — va seedato in herald.
+
+**Dati utente**: migrazione irrilevante — piattaforma mai deployata in produzione (ratifica S1 ledgerata). Sender_log storico dev = zero valore. Providers = fake dev ricreati dalle fixture.
+
+### Design esecuzione — sequenza binding
+
+1. **seed kms_ceremony_share in herald** (patch firmata, en+it copiati verbatim da emailsender — verificare content prima)
+2. **rewire be email-sender.ts**: subject `herald.send.email` + wire snake_case — permesso invio `herald.send` lane system (verificare come l'RBAC human-door tratta il synthetic is_system — probe precritico)
+3. **retarget FE e2e** helpers+fixtures+specs a herald schema — la rete auth OTP/invitation è la regressione end-user
+4. **spec battesimo RED-first** `herald-baptism.test.mjs`: OTP reale via login MFA → riga herald.sender_log renderizzata; invitation → idem; emailsender.send senza consumer (nessun listener bootstrapped); directory emailsender assente dal tree; service registry pulita
+5. **kill step**: dev-stack row removal, service_registry disable, client_shield cleanup, permissions family removal (SDK), nav surface retire, directory `emailsender/` deleted, schema `emailsender` dropped in dev
+6. **KMS rewire** — subject-only change — COORDINAMENTO UTENTE (file nella sua lane attiva, edit in corso in quella regione)
+7. traduzioni/nav residue + docs alignment + ledger finale
+
+### Domande aperte per l'utente — prima dell'esecuzione
+- **Q-KMS**: il rewire kms-runtime (una riga) lo faccio io ora chirurgico sapendo che stai editando quel file, o lo lascio a te con la riga esatta?
+- **Q-DROP**: schema `emailsender` in dev — drop immediato col directory kill, o keep-dormant per N giorni come paracadute? (in produzione non esiste nulla — il paracadute serve solo in dev)
