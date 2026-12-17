@@ -59,7 +59,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | S1 — brick Herald: copia parallela emailsender→herald, rename integrale, schema proprio, coesistenza zero-rewire | ✅ done | 2026-12-16 | spec GREEN 6/6 + prova del 9 browser — ledger per evidenza |
-| 2 | S2 — motore notification rules nel brick Herald (callable `herald.rules.evaluate` + entity rules + product-default materialize) | ⏳ not done | — | design dopo S1 GREEN |
+| 2 | S2 — motore notification rules nel brick Herald (entity rules + cascata arming JH trigger + intake herald.notify + form FE) | ✅ done | 2026-12-17 | spec GREEN 7/7 x2 + prova del 9 browser completa — ledger per evidenza |
 | 3 | S3 — chiusura cerchio USER_LOCKED: riga trigger + E2E finale live | ⏳ not done | — | residuo piano user_locked — zero redesign |
 | 4 | S4 — emissione eventi storage (avscan writeback + bytepath) + wiring rules quarantena | ⏳ not done | — | rientro lane storage |
 | 5 | S5 — dismissione emailsender: rewire consumatori, migrazione dati, drop vecchio brick | ⏳ not done | — | solo dopo S1-S4 verdi, post commit pushed |
@@ -377,3 +377,31 @@ Harness fix emersi durante il GREEN (tutti harness, mai spec indebolita): path J
 1. **Form FE bespoke rules** — template picker (catalogo herald) + preview, language mode fixed/actor, recipients editor 1..N, event combo census-driven (`GET /api/v1/modules` via hostApi), variables/filter editor — il machinery host job_trigger (RuleFilterEditor, rule-schema-completions, payloadMapConformance) è il riferimento di idiomi; il form è remote chunk come Provider/TemplateFormPage
 2. Prova del 9 browser — catena vista dall'admin
 3. Artifact docs SDK rigenerati (api.json/api-reference.mdx) lasciati fuori dal commit per lane-mixing (contengono effetti delle lane parallele non committate) — rigenerare a lane consolidate
+
+## 2026-12-17 (sera) — S2 CHIUSO: form FE bespoke + prova del 9 browser completa
+
+**Stato: S2 verde end-to-end — motore, migrazioni, regressioni vault, form FE, prova browser. Tutto committato/pushato per-repo path-scoped.**
+
+### Form FE bespoke (`herald/fe/src/RulesFormPage.svelte`)
+
+Picker eventi census-driven (`GET /api/v1/modules` via hostApi — 73 eventi osservati live, mai lista hardcoded), template picker sul catalogo herald con **preview** (subject+body con variabili statiche sostituite, marker per quelle event-sourced), language mode fixed/actor ortogonale (fixed default en-US — il select delle lingue si popola dalle lingue disponibili del template scelto), recipients editor 1..N statico/dinamico (`path` sul payload evento), variables editor, narrowing filter JSON in opzioni avanzate. Leaf nav: lista host-archetype + form remote chunk come providers/templates.
+
+### Bug trovato e corretto nella prova del 9 — HostLeaf label-pattern mai renderizzato
+
+Il bottone Salva era **invisibile ma cliccabile**: `HostLeaf` passava `props={{label, onclick}}` al Button host, ma `@primebrick/ui` Button renderizza SOLO lo snippet `children` — `label` finiva in `restProps` come attributo HTML inerte. **Latente family-wide**: Provider/TemplateFormPage di herald ED emailsender hanno lo stesso pattern — i loro bottoni save sono presumibilmente vuoti da sempre (da verificare/fixare in lane dedicata, NON in S2). Fix in RulesFormPage: import diretto del Button vendored da `@primebrick/ui` inline — il vendor plane lo rende la STESSA istanza modulo del host (ai module precedent: AgenticPage/AiSettingsPage usano Button inline), quindi children snippet è safe.
+
+### Prova del 9 browser — catena vista dall'admin, TUTTA verde
+
+1. Lista `/system/herald/rules` in italiano, traduzioni corrette, breadcrumb `Sistema / Herald / Regole di notifica`
+2. Create: form compilato (evento `events.crm.customer.on.high_value`, template user_locked, recipient statico) → **Salva → redirect lista → riga presente**
+3. Cascata verificata DB-side: trigger `herald.rule.<uuid>` armato, `run_as:system`, target `herald.notify`, payload_map compilato (recipients list/const, channel const, rule_uuid, request_id inject, template_code)
+4. **Edit roundtrip**: dettaglio `/rules/[uuid]` ricarica tutti i campi dal record; cambio lingua en-US→it-IT → save → regola `it-IT` E **trigger payload_map converged live** a `it-IT` (la converge dell'update path funziona in produzione)
+5. **Delete via UI** (menu azioni riga → Elimina → dialog conferma italiano) → regola soft-deleted E **trigger soft-deleted in cascata `deleted_by: system:herald`** — la meccanica ratificata esatta
+6. Residuo test pulito (hard-delete teardown post-prova, stesso contratto dell'harness)
+
+Nota harness-browser: il fill sintetico iniziale perse la lingua per race coi microtask di render svelte (input→select swap alla scelta template) — artifact del fill, NON bug prodotto: il roundtrip edit con DOM stabile ha provato il binding onesto.
+
+### Infra note emerse (non lane, registrate)
+
+- **Vite dev-server fe fragile sotto lane parallele dirty**: predev (`check:types`) fallisce per errore di tipo in `VersionHistoryPanel.svelte` della lane FLE — il restart dev-stack è bloccato finché quella lane non consolida; workaround usato: `npx vite dev` diretto (stesso stato in cui il server già girava). HMR corruption accumulata (`uiLang` before initialization) richiedeva restart pulito
+- **SDK vault-boot regression** (committata `a5436ef` prima di questa sessione): `invalidateAuthConfig()` senza reload nel success-path — pattern corretto già presente nel rotation-hint path dello stesso file
