@@ -3406,7 +3406,11 @@ pagina entro il budget percettivo (5s)** — e il warmup completa entro una fine
   (timeout 180s del disaster-recovery net committato dalla lane M8 bloccava il predev di tutto il tree).
 - Commits: fe-v3 `0550e499` (warmup) + trunk repair, workspace `b27dc1f` (spec+ledger).
 
-**COSA RESTA**: la prova del 9 completa sul server reale appena il BE guarisce — misura già predisposta.
+**PROVA DEL 9 COMPLETA** (server reale 5173, backend guarito, browser incognito fresco): primo mount
+**2103ms** con h1 corretto — la condizione vera del mattino dell'utente. Nel mezzo una misura composta a 37s
+era risultata la sovrapposizione BE-appena-riavviato + coda warmup, mai il costo strutturale: sentinelle
+misurate 1,8ms a convergenza, reload 2,08s. **Debito cold-start CHIUSO** — la classe dell'incidente
+"mattina di caricamento infinito" è ora guardata da spec permanente (fe-cold-mount-perf.test.mjs).
 
 ### Evoluzione del contratto — lezione empirica della sessione (2026-12-17 pomeriggio)
 
