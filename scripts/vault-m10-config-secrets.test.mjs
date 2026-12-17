@@ -118,9 +118,33 @@ const DELETED_DEAD_KEYS = [
   { schema: 'job', key: 'gateway_public_secret' },
   { schema: 'job', key: 'gateway_public_secret_header' },
 ];
-// V2 pending — documented perimeter, asserted when slice V2 lands:
-// system: oidc_client_secret, idp_client_secret, mfa_challenge_signing_secret, notification_alert_secret
-const MIGRATED_SECRET_KEYS = VAULT_MIGRATED_KEYS_V1;
+/**
+ * V2 keys (system schema, be-v3) — ASSERTED since slice V2 entered execution
+ * (user-ratified decision B 2026-12-17: migration + birth purification).
+ * oidc/idp are operator-copy class; mfa/notification are generate-and-seed
+ * PURE (never copy — the seeded values are well-known from git, they deserve
+ * death, not migration).
+ */
+const VAULT_MIGRATED_KEYS_V2 = [
+  { schema: 'system', key: 'oidc_client_secret' },
+  { schema: 'system', key: 'idp_client_secret' },
+  { schema: 'system', key: 'mfa_challenge_signing_secret' },
+  { schema: 'system', key: 'notification_alert_secret' },
+];
+/**
+ * Conditional-live keys — GATEWAY-deployment client-edge shield secrets
+ * (authentication.mdx:161 — GATEWAY is a live documented deployment shape).
+ * Copy-if-present migration, required=false: absent in STANDALONE dev, so
+ * G1 death assertions apply (vacuous-pass when absent) but G3 existence
+ * assertions skip them — no row exists where nothing was configured.
+ */
+const CONDITIONAL_KEYS_V2 = [
+  { schema: 'system', key: 'service_client_shield_secret' },
+  { schema: 'system', key: 'service_client_shield_secret_header' },
+  { schema: 'system', key: 'gateway_public_secret' },
+  { schema: 'system', key: 'gateway_public_secret_header' },
+];
+const MIGRATED_SECRET_KEYS = [...VAULT_MIGRATED_KEYS_V1, ...VAULT_MIGRATED_KEYS_V2];
 
 /**
  * Decrypt live vault ciphertexts through the REAL custody chain — a spawned
@@ -184,10 +208,21 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
   t.after(async () => { try { await destroyEphemeralActor(actor.username); } catch { /* best effort */ } });
 
   await t.test('G1 config_entries amputation — zero righe secret in ogni schema, zero zombie', async () => {
-    for (const { schema, key } of [...MIGRATED_SECRET_KEYS, ...DELETED_DEAD_KEYS]) {
+    for (const { schema, key } of [...MIGRATED_SECRET_KEYS, ...DELETED_DEAD_KEYS, ...CONDITIONAL_KEYS_V2]) {
       const count = psqlSafe(`select count(*) from ${schema}.config_entries where key='${key}'`);
       assert.ok(count.ok, `probe ${schema}.config_entries must work: ${count.err ?? ''}`);
       assert.equal(count.out, '0', `secret key '${key}' must be GONE from ${schema}.config_entries — migration shape PIENA / dead-config cleanup, no zombie pointer`);
+    }
+    // plaintext death is incomplete while audit deltas retain secret material
+    // (empirical 2026-12-17: system schema HAS a partitioned audit twin — 4 rows
+    // carried plaintext deltas pre-V2; us-v3 schemas had none). The scrub is
+    // redact-in-place: the audit EVENT survives, the secret VALUE dies. Zero
+    // rows may carry an unredacted value for any migrated key.
+    for (const { key } of [...VAULT_MIGRATED_KEYS_V2, ...CONDITIONAL_KEYS_V2]) {
+      const auditHit = psqlSafe(`select count(*) from system.config_entries_audit where delta->>'key'='${key}' and coalesce(delta->>'value','') not in ('', '<vault-migrated>')`);
+      if (auditHit.ok) {
+        assert.equal(auditHit.out, '0', `audit delta for '${key}' must be redacted — the event survives, the secret dies`);
+      }
     }
     // la superficie admin non le trasporta più in nessuna forma
     const list = await apiJson(token, 'GET', '/api/v1/entities/config_entry/list?limit=500');
@@ -206,7 +241,7 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     // strongest proof available post-hoc: DECRYPT the live vault ciphertexts
     // through the real custody chain, then probe the whole database for the
     // recovered plaintext — it must exist NOWHERE readable.
-    const decrypted = await decryptVaultValuesThroughCustody(VAULT_MIGRATED_KEYS_V1.map((k) => k.key));
+    const decrypted = await decryptVaultValuesThroughCustody(MIGRATED_SECRET_KEYS.map((k) => k.key));
     assert.ok(decrypted.size > 0, 'custody decryption must recover at least one live value — the chain is provably functional');
     for (const [key, value] of decrypted) {
       if (!value || value.length < 12) continue;
@@ -222,6 +257,9 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
       }
       const vaultHit = psqlSafe(`select count(*) from storage.vault_entries where position('${frag}' in coalesce(ciphertext,'')) > 0`);
       if (vaultHit.ok) assert.equal(vaultHit.out, '0', `decrypted plaintext of ${key} must NEVER appear inside vault ciphertext rows`);
+      // the audit twin is a plaintext trap too (system schema — V2 finding)
+      const auditHit = psqlSafe(`select count(*) from system.config_entries_audit where position('${frag}' in coalesce(delta->>'value','')) > 0`);
+      if (auditHit.ok) assert.equal(auditHit.out, '0', `decrypted plaintext of ${key} must be dead in audit deltas too — redacted at migration`);
     }
     // the pre-capture path still guards FUTURE migrations (V2 keys): any
     // value captured pre-migration must die identically when its slice lands.
@@ -302,6 +340,32 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     // be-v3 alive post-migration
     const health = await call('GET', '/api/v1/entities/config_entry/list?limit=1');
     assert.ok(health.status === 200 || health.status === 403, `be-v3 must be alive post-migration (got ${health.status})`);
+
+    // ── V2 consumption truth (slice V2, ratified B 2026-12-17) ──
+    // oidc_client_secret: the token powering THIS spec run is itself the proof —
+    // loginActor rides the full OAuth grant chain; a wrong oidc secret kills
+    // every gate upstream. Made explicit, never implicit.
+    assert.ok(typeof token === 'string' && token.length > 20, 'the spec token exists — the OAuth grant chain consumed oidc_client_secret correctly');
+    // idp machine client + notification_alert_secret: the admin user-onboarding
+    // lifecycle rides BOTH — machine-API user creation in the IdP (idp) and the
+    // invitation token signing (notification, send_invitation:true). Create then
+    // delete a scratch user: the real end-user shape, self-cleaning (the delete
+    // disables the IdP user fail-closed-first, users.router contract).
+    // Harness-fix ledgered: the first RED probe guessed /api/v1/auth/invitations
+    // (404 — creation lives on /auth/users; invitations router only revokes/resends).
+    const scratchName = `vault-spec-${randomBytes(4).toString('hex')}`;
+    const invite = await call('POST', '/api/v1/auth/users', {
+      username: scratchName,
+      display_name: 'Vault Spec Scratch',
+      email: `${scratchName}@example.invalid`,
+      send_invitation: true,
+    });
+    assert.ok(invite.status === 200 || invite.status === 201, `user creation with invitation must succeed — idp machine client + notification signing consumed correctly (got ${invite.status}: ${invite.text.slice(0, 150)})`);
+    const userUuid = invite.json?.profile?.uuid ?? invite.json?.uuid;
+    if (userUuid) {
+      const remove = await call('DELETE', `/api/v1/auth/users/${userUuid}?version=1`);
+      assert.ok(remove.status === 200 || remove.status === 204, `scratch user delete must succeed (got ${remove.status})`);
+    }
   });
 
   await t.test('G5 fail-closed — chiave required mancante = rifiuto codificato che la nomina', async () => {
