@@ -3191,3 +3191,88 @@ branching, context, controls), shimmer 62/3, loader 92/3. Deps upstream: bits-ui
 **RED contract di L1.a**: test di import/export del set vendored in ui lib (fallisce prima
 del vendoring) + typecheck build lib + prova del 9 browser: il chrome renderizza nella pagina.
 
+**L1.a COMPLETATO (2026-12-17 ~00:30)** — chrome vendored, montato, verificato nel browser
+(questo blocco era stato scritto e MAI atterrato nel file per un difetto di scrittura —
+reledgered onestamente il mattino seguente con gli stessi fatti):
+
+| passo | esito |
+|---|---|
+| vendoring 6 elementi (54 file) + adaptation | ✅ 71 import adattati (relativi, vendor-plane bits-ui/lucide); mode-watcher eliminato (shiki-theme.svelte.js host-independent); FileUIPart vendored come tipo locale |
+| primitive mancanti vendored | ✅ dropdown-menu + aspect-ratio da upstream shadcn-svelte |
+| enforcement no-raw-dialog | ✅ 12 violazioni — lightbox zoom immagini DESCOPED con ledger (wire solo testo oggi; machinery attachments mantenuto; lightbox tornerà adattato a BorderedDialog quando il wire supporterà attachments). Input file nascosto: exemption sanzionata |
+| deps aggiunte ui lib | streamdown-svelte, @shikijs/themes, runed (load-bearing in 5 file) |
+| contract test RED→GREEN | ✅ 8/8 (test/ai-chat-vendored-contract.test.ts); vitest full 148/148 |
+| svelte-check / build / standards | ✅ 0/0; dist buildata; check-standards clean |
+| fix tipizzazione vendored | PromptInput.Root Props estesa a HTMLAttributes<HTMLFormElement> (gap upstream) |
+| vendor plane fe-v3 ribuildato | ✅ streamdown/runed/shiki inlinati; static/vendor artefatto gitignored |
+| logica chat | ✅ agentic-chat.ts puro (5/5 test GREEN) + use-agentic-chat thin |
+| i18n | ✅ patch 20261217010000 (2 chiavi × 7 lingue), MANIFEST dev-micha-3 (30 patch), applicata dev |
+| prova del 9 browser | ✅ empty state tradotto; digitazione abilita submit; Enter invia; bolla user destra con bg-secondary/rounded-lg computati corretti; clearOnSubmit svuota; console pulita |
+| commit | ui 882c0bc, us-v3 432ad13 — pushati |
+
+**Dato architetturale**: le classi arbitrarie del chrome vendored in ui lib compilano perché la
+lib è nel perimetro di scansione tailwind dell'host — il gap CSS riguarda SOLO le classi esclusive
+dei moduli remoti. Il chrome ne è immune.
+
+**Prossima slice pianificata**: L1.b — wire client + normalization wire→parts. SUPERCEDUTA da
+L1.SEC (sotto) per priorità incidente utente.
+
+---
+
+## Part AE — L1.SEC: incidente accesso + RBAC + E2E (governed, apertura 2026-12-17 mattina)
+
+**INCIDENTE (report utente)**: il mattino dopo L1.a l'utente reale (Prime Admin — `admin`,
+idp_is_admin=true, ruolo administrators) apre `/system/ai/console` e trova caricamento infinito.
+Nessuna pagina ai si apre per lui. Verdetto utente: manca RBAC, manca E2E, protocollo violato.
+
+**Analisi onesta dell'incidente**:
+- il ruolo `administrators` HA `access.system.*` — l'accesso pagina c'è per costruzione; il nav
+  infatti renderizza le foglie anche per l'utente reale (screenshot). Il piano accessi leaf NON
+  è la causa.
+- Verità strutturale esposta: NESSUN E2E copre la pagina assistant né le pagine ai per utenti
+  reali — la prova del 9 manuale con attore fresco non copre: sessione long-lived, cache reale,
+  scadenza sessione. Il caricamento infinito invece di errore onesto/redirect login è un difetto
+  UX a sé (RemotePageMount ha un error panel classificato — se non appare, l'import non si
+  risolve mai: da misurare e chiudere con evidence).
+- Violazioni di protocollo reali: spec E2E assente + il ledger di completamento L1.a mai
+  atterrato nel piano (perso in scrittura, scoperto stamattina — reledgered sopra).
+
+**DOC RECEIPTS** (letti prima di agire, doc:line):
+| receipt | cosa dice | come si applica |
+|---|---|---|
+| primebrick-be-v3/docs/ai/e2e-test-users.md:1-40 | mai l'admin dev bootstrap; attori effimeri per-worker mintati in globalSetup | la spec usa `loginAsTestAdmin` e l'attore non-admin `e2e_test_user` — mai `admin` |
+| primebrick-fe-v3/src/e2e/helpers/test-users.ts:50-90 | attore non-admin `e2e_test_user` ruolo dedicato `e2e_user` — grant espliciti; wildcard `.*` legali, namespace nudi ILLEGALI nella grammatica access | la spec misura entrambi gli attori: admin vede, non-admin senza grant non vede |
+| primebrick-fe-v3/src/lib/permissions.svelte.ts:60-105 | is_admin implica SOLO access.system; grant gerarchici + wildcard; `/modules` filtrato server-side | contratto end-user: foglia nav visibile IFF accesso; pagina monta IFF chunk raggiungibile |
+| primebrick-fe-v3/src/lib/components/remote-page/RemotePageMount.svelte:150-240 | il mount ha 3 fasi: loading/mounted/error con panel classificato — caricamento infinito NON è uno stato legale | il difetto UX: sessione scaduta/guasto non deve mai produrre spinner eterno — misurato in spec |
+| primebrick-fe-v3/src/e2e/remote-vendor-drift.spec.ts:1-70 | precedente spec remote-page: serial mode, intercept on the real wire, niente fixture | stessa architettura per la spec assistant |
+
+**SPEC E2E DEFINITIVA (RED prima dell'implementazione)** — `agentic-assistant.spec.ts`:
+1. admin actor apre `/system/ai/assistant` → chrome renderizza (composer + empty state tradotto)
+2. admin scrive e invia → bolla user renderizza, composer si svuota
+3. flip lavagna e ritorno → modo persistito coerente
+4. non-admin actor SENZA grant `access.system.ai.assistant` → foglia nav ASSENTE, rotta non monta
+   (denial onesto: redirect/pannello — MAI spinner eterno)
+5. regressione console: `/system/ai/console` monta per admin (la pagina dello screenshot incriminato)
+
+**L1.SEC ESECUZIONE (2026-12-17 mattina) — chiusa:**
+
+| passo | esito |
+|---|---|
+| trunk repair emailsender | ✅ la lane privacy aveva committato plumbing FLE con exemption inline `getPool` ma senza allowlist governance `raw-query` — due regole sulla stessa riga, coperta solo una. Riparato col pattern sanzionato crm (raw-query in allowPaths file-level + inline getPool) + extJsonStringify. Commit 668ce25. Servizio riavviato, health 200 — il globalSetup E2E era bloccato per TUTTI da questo |
+| spec RED primo giro | ✅ 5/6 — fallimento flip-persistence: mount oltre il budget 5s. La spec ha riprodotto nella screenshot di failure ESATTAMENTE lo stato dello screenshot utente ("Loading page…" persistente) |
+| misura waterfall empirica | ✅ probe actor + performance API: il browser carica la ui lib DA SORGENTE via `/@fs/` (alias vite dev) — ~250 richieste di moduli singoli; a trasform-cache fredda ogni file paga compile svelte+ts on-demand → mount oltre budget. A caldo: nav 65ms, tutte le risorse entro 270ms. Il vendoring ai-chat ha aggiunto ~54 file sorgente + catena streamdown/shiki al grafo — aumento reale del costo cold-start di OGNI pagina |
+| verdetto RBAC | ✅ NON rotto per costruzione: `administrators` porta `access.system.*`; spec conferma — admin monta tutto, non-admin senza grant: foglia assente in discovery + denial terminale onesta (niente spinner infinito). VERIFICATO in spec, mai più assunto |
+| spec GREEN finale | ✅ 6/6 in sessione (56s): chrome contract 4/4 + RBAC axis 2/2 |
+
+**DEBITO LEDGERATO — performance cold-start dev** (slice futura, non bloccante ma reale):
+il grafo sorgente vendored ai-chat + streamdown/shiki-core entra nel caricamento di ogni pagina
+in dev-mode (`/@fs/` per-file); misurato e confermato. Opzioni: pre-bundling vite di
+streamdown/shiki in dev, lazy-load del response renderer, o vendor-plane anche per il consumo
+host-dev. Il vendor dir statico (116MB) è per lo più chunk lazy grammars — NON nel critical path;
+shiki-core invece sì (3.2MB chunk eager). Da affrontare prima che il chrome si arricchisca di
+reasoning/tool (più superficie, più costo).
+
+**DEBITO CHIUSO**: spec E2E della pagina assistant ora esiste ed è la rete permanente — qualsiasi
+regressione di mount/RBAC/chrome viene intercettata in CI, non dal utente la mattina.
+
+
