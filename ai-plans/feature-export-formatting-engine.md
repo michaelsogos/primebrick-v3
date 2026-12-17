@@ -76,7 +76,61 @@ Every turn, in this order, NO EXCEPTIONS:
 - precision: scale da pg_type numeric(p,s) vince; currency default 2 allineato a scale tipico; number default 2 come il consumo attuale.
 - valid_at nei casi xlsx attuali è blank ovunque — il toggle-firing in xlsx/html diventa esercitato per la prima volta con la fixture estesa.
 
-## Status: 🟢 FASE 1 CHIUSA — csv serializer canonico GREEN entrambe lingue, prova del 9 superata — prossimo: Fase 2 TOC — Plan date: 2026-12-17
+## RATIFICA F5 (2026-12-17) — standard precisione numerica, evidence-based
+
+### Receipts (doc:line verificati in TIC prima della decisione)
+
+- `primebrick-fe-v3/src/lib/currency/currency-helpers.ts:66` — `currencyDecimals(code)`: la piattaforma DERIVA GIÀ i decimali money dalle minor units ISO 4217 del currency code (JPY 0, EUR 2, KWD 3), fallback 2. Lo standard money esisteva — il facet è la valuta stessa.
+- `primebrick-v3-core/src/entity-meta.ts:430-455` — uom taxonomy: percent display-transform documentato; currency sibling field mandatory.
+- grep entity-list/entity-form FE: NESSUN NumberFormat — i numeri semplici non hanno mai avuto uno standard display in piattaforma; il default-2 dell'export era l'unico, pre-meta, inventato.
+- Intl currency style: se min/max fractionDigits non sono passati, ICU usa automaticamente le minor units della valuta — il dato fiscale è dentro ICU/CLDR, mai da reimplementare.
+
+### Direttiva utente verbatim + micro-ratifiche
+
+> "non va bene il default è 5 cifre decimali minimo, se è money (dipende dal facet credo allora può essere 2), 2 è perdita di qualità del numero sempre. solo fiscalmente ha valore."
+
+- **Q1 → (i)**: plain numbers FINO A 5 decimali, NO padding — la qualità si preserva, il rumore mai. int cade naturalmente a zero decimali. Cap effettivo max(5, pg_scale) — mai troncare qualità fisicamente immagazzinata.
+- **Q2 → max**: money precision = max(minor units ISO 4217 per-row, pg_type scale) — mai sotto il fiscale, mai sotto lo scale industriale. Padding SOLO money (fiscale).
+- percent: stessa regola plain numbers (la frazione è un numero).
+- csv: invariato — raw-machine canonico sempre.
+- Conseguenza: la derivazione precision per plain numbers SI SEMPLIFICA — sotto no-padding lo scale è irrilevante per il display tranne che come estensione del cap oltre 5.
+
+## RATIFICA GROUP (2026-12-17) — grouping-always, evidence-based
+
+### Evidence empirica (probe misurati, non opinioni)
+
+- node v24.14.1 ICU full: it-IT `1000=1000,00` `10000=10.000,00` — grouping parte solo da 5 cifre (CLDR minimumGroupingDigits=2 per italiano); en-GB raggruppa sempre.
+- **browser reale Chrome/Edge 158 (playwright, evaluated in-page)**: IDENTICO — `1234=1234,00` in it-IT. La divergenza node-vs-browser NON esiste: entrambi CLDR-strict.
+- `useGrouping:"always"` esplicito in Intl: `1234` it-IT → `1.234` — il knob esiste ed è uniforme.
+- babel 2.19.0 NON implementa minimumGroupingDigits (`2.500,00` dove node dà `2500,00`) — dimostrabilmente byte-divergente dal reference: eliminata come candidata.
+- xlsx numFmt `#,##0` raggruppa SEMPRE in Excel per costruzione del formato — grouping-always era già la realtà xlsx: la ratifica uniforma html a xlsx, non inventa una deviazione.
+- Contesto mercato: Excel/documenti fiscali italiani raggruppano sempre — l'aspettativa utente è grouping-always (lo stesso utente esperto si aspettava `1.000,00`).
+
+### Ratifica utente verbatim: "ii" → grouping-always
+
+`useGrouping:"always"` in TUTTA la formattazione numerica export (number/currency/percent, html). xlsx invariato (già always per formato). Conseguenza: la regola è uniforme per-costruzione — sempre raggruppa col separatore del locale — e il port python hand-rolled si semplifica (niente tabella minimumGroupingDigits). Lo standard nasce in export e vale come riferimento di piattaforma per il futuro number-display FE.
+
+## VERIFICATION LEDGER — Fase 2 closure (2026-12-17)
+
+| evidenza | esito |
+|---|---|
+| spec RED non-vacuo pre-implementazione | xlsx/html derivation FAIL sui fatti giusti, commit `c7cfc33` — csv PASS-by-design (serializer value-driven), ledgered come sentinella |
+| spec GREEN in sessione | 13/13 export contract + suite completa **411 pass / 0 fail** |
+| conformance TS oracle | 10/10 byte-exact |
+| conformance python | **10/10 byte-exact al primo run del port** — formattatori byte-verificati in probe pre-scrittura |
+| prova del 9 end-user | byte ispezionati nel golden: `1.234,5` grouping-always+no-padding · `999,99 €` fiscal · `2.500,00 USD` per-row · `<td>20%</td>` percent no-padding · `<td>true/false` canonici · `15/06/2026` dateonly mai shiftata · xlsx numFmt `"€"#,##0.00` / `0.#####%` / `#,##0.#####` |
+| multi-tz xlsx | birthday face-value byte-identico sotto UTC/Rome/NewYork — never-shifted dimostrato |
+| governance sdk-py | GREEN; unittest host-env: 3 errori preesistenti (`nats` assente) identici al pre-change, non miei |
+| mypy | zero errori nuovi nelle superfici toccate; 21 baseline entries "no longer reproduces" — **drift preesistente del baseline in file mai toccati dalla lane** (openapi/nats_events ecc.), segnalato: la rigenerazione del ledger mypy è governance repo-wide, fuori scope lane |
+
+### Scoperte architetturali chiuse in corsa (tutte evidence-backed)
+
+1. **streaming xlsx non applicava MAI numFmt** — il path di produzione era scoperto; `mm-dd-yy` nel golden era il default exceljs. Chiuso: il consumo della derivazione ora è identico nei due path.
+2. **babel eliminata per prova byte** — minimumGroupingDigits non implementato (`2.500,00` vs reference `2500,00` pre-GROUP). Port python: tabelle locale probe-derived conformance-enforced — la strada che il contratto già percorreva.
+3. **node/browser parità grouping misurata in Chrome reale** — nessuna divergenza CLDR; la ratifica grouping-always è uniforme per costruzione e semplifica il port.
+4. `useGrouping: true` ≡ `'always'` in ECMA-402 — verificato byte-identico; la forma booleana è typecheck-clean su TS lib corrente.
+
+## Status: 🟢 FASE 1 CHIUSA — 🟢 FASE 2 CHIUSA (derivazione meta completa, entrambe le lingue byte-exact) — csv serializer canonico GREEN entrambe lingue, prova del 9 superata — prossimo: Fase 2 TOC — Plan date: 2026-12-17
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
