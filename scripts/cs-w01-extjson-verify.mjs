@@ -25,7 +25,9 @@ import assert from "node:assert/strict";
 const WS = "D:/git/primebrick";
 const CORE_CS = `${WS}/primebrick-v3-core-cs`;
 const CONVERTER = `${WS}/primebrick-v3-polyglot-converter`;
-const FABRIC = `${WS}/primebrick-v3-fabric-spec`;
+// lane-aware: lane worktrees carry the in-flight harness work; the default
+// stays the main checkout — the post-merge reality the spec ultimately judges.
+const FABRIC = process.env.PRIMEBRICK_FABRIC_SPEC_DIR ?? `${WS}/primebrick-v3-fabric-spec`;
 const REPORT = "harness/out/compliance/ext-json.cs.json";
 
 let failures = 0;
@@ -73,16 +75,23 @@ check("coverage report: ext-json target present, zero unresolved symbols", () =>
   assert.ok((target.symbols ?? []).length > 0, "ext-json target carries zero symbols — vacuous coverage");
 });
 
-console.log("\n[composite testee — host pinned build]");
-check("dotnet build harness/testees/cs composite succeeds on host", () => {
+console.log("\n[composite testee — pinned-container build]");
+check("dotnet build harness/testees/cs composite succeeds in the pinned dev container", () => {
+  // doctrine (decimal-cs canon, CS-W01 SAC evidence): compiled .NET lives in
+  // the container — host execution of unsigned assemblies is SAC-blocked by
+  // construction. The build gate therefore measures the container world.
   const proj = `${FABRIC}/harness/testees/cs/PrimeBrick.FabricSpec.Testees.csproj`;
   assert.ok(existsSync(proj), "composite testee project does not exist");
-  const r = spawnSync("dotnet", [
-    "build", proj, "--configuration", "Release",
-    "--artifacts-path", `${FABRIC}/harness/out/cs-artifacts`,
-    "--nologo", "--verbosity", "quiet",
-  ], { encoding: "utf8", timeout: 300000, shell: true });
-  assert.equal(r.status, 0, `composite build failed — ${(r.stderr ?? r.stdout ?? "").split("\n").filter((l) => /error/i.test(l))[0] ?? "see output"}`);
+  const repo = FABRIC.split("/").pop();
+  const script = `dotnet build /ws/${repo}/harness/testees/cs/PrimeBrick.FabricSpec.Testees.csproj --configuration Release --artifacts-path /ws/${repo}/harness/out/cs-artifacts --nologo --verbosity quiet`;
+  const r = spawnSync("docker", [
+    "run", "--rm", "-v", `${FABRIC}:/ws/${repo}:ro`,
+    "-v", `${FABRIC}/harness/out:/ws/${repo}/harness/out:rw`,
+    "-v", `${WS}/primebrick-v3-core-cs:/ws/primebrick-v3-core-cs:ro`,
+    "-v", "primebrick-nuget-cache:/nuget-cache",
+    "primebrick-v3-core-cs:dev", "bash", "-c", script,
+  ], { encoding: "utf8", timeout: 300000 });
+  assert.equal(r.status, 0, `composite container build failed — ${(r.stderr ?? r.stdout ?? "").split("\n").filter((l) => /error/i.test(l))[0] ?? "see output"}`);
 });
 
 console.log("\n[harness conformance — the exit exact]");
