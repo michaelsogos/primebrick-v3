@@ -2035,3 +2035,31 @@ e mai eseguito della pipeline varianti è stato chiuso in sessione unica.
 
 Ledger token: dev-server utente su :4321 di nuovo corrotto (vite deps cache — stessa classe
 di stamane); MAI toccato — tutta la verifica via harness effimero, per design.
+
+### 2026-12-17 notte — TRADUZIONI de/es/pt/fr COMPLETE — tutti i 15 proof components ×6
+
+**Chiuso il gap aperto del pomeriggio** — la regressione interina (de/es/pt/fr in inglese
+di fallback) è risolta. Lavoro meccanico per componente: ristrutturazione ternario it/en →
+mappa COPY type-enforced (`type CopyShape = typeof enCopy` — una chiave mancante in qualsiasi
+lingua è errore di compilazione, mai fallback silenzioso non dichiarato) + traduzioni complete
+de/es/pt/fr con registro verificato sui sibling (de informale "du", fr elisioni con boundary
+awareness — microfix entity-fe "l'entità" vs spacing template).
+
+**Componenti tradotti** (ordine di esecuzione): zero-gen, entity-fe, relatability, ref,
+cascade, data-protection, iana, behaviors, caching, openapi, events, errors, mfa-stepup,
+s3, writemode — 15/15. Copy pagina dal modulo developer.ts già ×6. Shell prop-driven
+(zero copy inline — verificato: nessun ternary `it` residuo, census pulito). doc-chrome
+copy-free per costruzione. Cleanup: `const it` inutilizzati rimossi dai 10 componenti
+ristrutturati (astro check hints 58→52).
+
+**Prova del 9 affilata** — la canonization spec ora porta probe positivi a livello
+COMPONENTE per lingua (non solo tagline hero): 6 marker per lingua ×4 lingue, uno per
+proof chiave (s3/writemode/events/errors/openapi/mfa-stepup). RED genuino intermedio:
+il primo probe events puntava a trigCaption — chiave copy MORTA (mai referenziata dal
+template, dead copy preesistente in dev-c, non rimossa per byte-exactness). Probe spostato
+sui fact leads che renderizzano davvero. GREEN 9/9 su effimero.
+
+**Verifiche**: canonization spec 9/9 (byte-exact en/it 1463 frammenti ×2 + probe positivi
+×4 lingue), astro check 0 errori, full static suite in corso → commit batch 3.
+
+**Resta**: release path — merge feature → develop, release 3.17.0, deploy produzione.
