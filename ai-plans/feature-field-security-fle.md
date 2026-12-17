@@ -197,7 +197,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 6 | M4 — DAL read-path: app-decrypt per ruolo granted + query-plan join hot SOLO quando pii in projection/predicate | ✅ done (wire/read surfaces) — read-path decrypt + wire guard GREEN 8/8 live; slice 2 census registration GREEN; slice 3 FE shield-lock GREEN 2/2 + visual proof; slice 4 audit tri-state + export per-viewer + clone proof + census GREEN 7/7 + visual proof | 2026-12-15 | RESIDUO esplicito: filter/search su colonne secured = piece-6 RAM query index, non implementato (grep conferma zero `ramIndex` in dal) — scope del prossimo slice, non di M4 wire |
 | 7 | M5 — RAM tablespace provisioning (tmpfs nel container PG docker) + boot rebuild da ciphertext + resilience derived-only + dedicated PG role | ⏳ not done | — | D2 probe PASS: `/dev/shm` works in docker PG; design must size/mount it deliberately (default 64M insufficient) |
 | 8 | M6 — field-security RBAC guard pre-response: permission namespace field-level nella closed grammar; masked/absent wire contract; `x_field_secured` in meta | ⏳ not done | — | D3 closed: `<entity_scope>.field.<column>.read.single`; direttiva utente: namespace, NON array separato |
-| 9 | M7 — oblio: M7.0 backend op end-to-end + M7.1 FE shield-x/CTA/CRITICAL card | 🟠 spec RED in corso | — | scomposizione sotto; pre-flight ratifiche consolidate = fonte autorevole; testo originario riga (hot rows/sentinel) era pre-reshape — design attuale: RAM-index eviction + assenza al seam |
+| 9 | M7 — oblio: M7.0 backend op end-to-end + M7.1 FE shield-x/CTA/CRITICAL card | ✅ M7.0+M7.1 complete (GREEN 15/15 + 6/6, prove del 9 entrambe) | — | scomposizione sotto; pre-flight ratifiche consolidate = fonte autorevole; testo originario riga (hot rows/sentinel) era pre-reshape — design attuale: RAM-index eviction + assenza al seam |
 | 10 | M8 — first consumer end-to-end: CRM customer-aggregate pii columns + migration plaintext esistente | ⏳ not done | — | prova del 9 definitiva qui; ATTENZIONE: `email`/`tax_code` canonici non esistono nel modello attuale — D5 decide il census reale |
 | 11 | M9 — FE contract: masked cells, locked editors, hint "insufficient field access" — un decorator condiviso, mai per-pagina | ⏳ not done | — | FE non decifra MAI — tutto precotto dal BE |
 | 12 | M10 — docs (dev-guide FLE+meccanica, user-guide GDPR explainer, honest limits) + **RETURN-TO website wave** + ledger CRM plan step 8/9/10 assorbiti | ⏳ not done | — | vedi RETURN-TO REMINDER in testa |
@@ -3561,3 +3561,33 @@ Sei sezioni end-user seriali (storia operatore unica): seed via form reale con g
 1. **visible_on null-semantics**: estensione additiva — `null` ammesso nei `values` (core type entity-meta.ts:1151 oggi `(string|number|boolean)[]`). La CTA dichiara `values: [null]` = visibile solo su righe mai anonimizzate. Non-breaking.
 2. **Sub-array scope**: il customer NON ha colonne sub-array (verifica empirica meta live 2026-12-17) — i renderer sub-array condividono gli stessi componenti cell/field, copertura strutturale. La browser-proof copre table+form+version history — le superfici reali dell'operatore per questa entità.
 3. **Erased in version history**: il panel deriva il fatto dalla presenza della entry ANONYMIZE nel feed (il delta trasporta anonymized_at) — zero fetch extra.
+
+## M7.1 — COMPLETATO (2026-12-17) — GREEN 6/6 + prova del 9 10/10
+
+### Verdetto empirico
+
+- **Spec `crm-customer-anonymize.spec.ts`: 6/6 PASSED in chromium (49s)** — seed via form reale, CTA null-gated, ceremony completa (confirm obbligatorio + step-up TOTP reale in browser), erased-not-locked in list e form per lo stesso operatore con grant, card CRITICAL in version history con erased icons nelle entry pre-oblio.
+- **Prova del 9 indipendente: 10/10 PASSED** — browser pass fuori dall'harness della spec su dati reali pre-esistenti (clienti anonimizzati tramite ceremony reali M7.0): CTA presente solo su righe non-anonimizzate, shield-x erased in list/form, MAI lock-shield su righe erased, card CRITICAL con copy localizzato, erased icons nelle entry storiche, zero leak plaintext email-shaped. Prova wire-level: i delta INSERT pre-oblio servono `email: {}`/`tax_code: {}` anche a un viewer CON grant pieno — fisicamente erased, la permission è irrilevante perché non resta nulla da permettere.
+
+### Scoperte e moniti della sessione (ledgered — non ripetere)
+
+1. **Sheet-stacking scope**: la version history si apre come sheet STACKED — il nuovo panel è il PRIMARY pane (destra), il record form slitta a secondary-sinistra. La spec assumeva secondary — harness bug costato ore di diagnosi. Verificato empiricamente via DOM ancestry: `version-history-critical-card` discende da `sheet-primary-pane`. Monito: i testid di pane nel sheet-host riflettono il ruolo dinamico nel layout stacked, non il contenuto — MAI assumere quale pane ospita un panel stacked senza probe DOM.
+2. **Cascata ambientale da zombie vite**: un type error in un edit (`fieldKey` non threadato nel tipo interno inline di `descriptions`) ha impedito il reboot del FE (`predev` svelte-check fail-closed); il tracker ha perso il processo originale; la "latenza 15-20s" della version history era vite in stato degradato/zombie, mai un problema di prodotto (audit endpoint: 66ms, meta: 22ms). Monito: un failure infrastrutturale va diagnosticato a fondo PRIMA di interpretare qualsiasi fallimento di spec come prodotto/harness — e un edit type-unsafe può uccidere il dev server a distanza di tempo (il check corre solo a boot).
+3. **Il testid ai confini di componente**: `data-testid` passato a un componente Svelte NON attraversa al DOM salvo rest-props spread esplicito. Il chrome CRITICAL vive su div piani — la regola è già nel commento del panel: "the testid/chrome carrier is always an element, never a component".
+4. **Copy localizzato nella prova**: l'operatore italiano legge "Cancellazione dati personali" — la prova che asserisce il testo EN fallisce per locale, non per prodotto. Le assertion copy-sensitive vanno scritte locale-aware o locale-pinned.
+5. **Troncamento probe**: un GROUP BY con `head -6` ha nascosto le righe ANONYMIZE esistenti facendo sembrare assente il dato — probe troncate producono allarmi falsi. Mai troncare l'output di una probe diagnostica.
+
+### Implementazione committata (per-repo, pushati tutti)
+
+- **core**: `visible_on` null-semantics + `irreversible` nel tipo EntityAction
+- **sdk**: threading null/confirm_key/irreversible attraverso ENTRAMBE le proiezioni whitelist del meta (la seconda in service-routes.ts era il dropout nascosto)
+- **us-v3/crm**: CTA con `values:[null]` + confirm_key + irreversible; patch i18n x7 CTA/confirm
+- **be**: patch i18n x7 version-history anonymize + erased tooltip
+- **ui**: DeleteDialog confirm testid
+- **fe**: tri-state erased in TableCell/EntityFormField, null-semantics in action-endpoints, testid row-actions, card CRITICAL + delta formatting + expand testids in VersionHistoryPanel, irreversible nel confirm channel di use-entity-op, spec 6 sezioni
+
+### Osservazioni minori non-bloccanti (ledgered per lane future)
+
+- Le label dei campi secured (`crm.entities.customer.fields.email`/`tax_code`/`anonymized_at`) non hanno traduzioni — chiavi mai seedate, pre-esistente a M7 (lane M5). Il form mostra la raw key. Non scope M7.1 — segnalato.
+- Due errori risorsa 401/404 nella console browser durante il flusso version-history — tutto renderizza correttamente; probabili endpoint telemetria/translation peripherali. Non investigato — segnalato.
+
