@@ -590,4 +590,70 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
       psqlSafe(`delete from storage.vault_entries where key='${scratchKey}'`);
     }
   });
+
+  await t.test('G12 write latency — la rotazione è operator-grade, il publish ack mai in timeout', async () => {
+    // RETROACTIVE-HONEST gate (ledger errata 2026-12-17): written AFTER the
+    // stream-ensure fix, never TDD — the RED exists as forensic evidence
+    // (storage.prev.log 20:10:29/36: TimeoutError on every vault.rotated
+    // publish, writes paying 2-5s of inline timeout latency). End-user
+    // result: an operator rotating a secret through the surface never waits
+    // seconds for the write — the JetStream stream exists, the PubAck is
+    // immediate, convergence is the fast path the platform contract promises
+    // (nats-client.ts:437-439 — durable-by-construction, ack before return).
+    const scratchKey = `spec_latency_${randomBytes(4).toString('hex')}`;
+    try {
+      const t0 = Date.now();
+      const write = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
+        entity: { key: scratchKey, ciphertext: `latency-${randomBytes(4).toString('hex')}` },
+      });
+      const latencyMs = Date.now() - t0;
+      assert.ok(write.status === 200 || write.status === 201, `write must succeed (got ${write.status})`);
+      assert.ok(
+        latencyMs < 1000,
+        `the write must be operator-grade — got ${latencyMs}ms. A multi-second write is the publish-ack timeout signature: the VAULT stream missing, every rotation paying the timeout inline (the pre-fix world)`,
+      );
+      // second write same key — the rotation path itself, not just the birth
+      const t1 = Date.now();
+      const rotate = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
+        entity: { key: scratchKey, ciphertext: `latency-rotated-${randomBytes(4).toString('hex')}` },
+      });
+      const rotateLatencyMs = Date.now() - t1;
+      assert.ok(rotate.status === 200 || rotate.status === 201, `rotation write must succeed (got ${rotate.status})`);
+      assert.ok(rotateLatencyMs < 1000, `rotation write must be operator-grade too — got ${rotateLatencyMs}ms`);
+    } finally {
+      const uuids = psqlSafe(`select coalesce(string_agg(||uuid||, ','), 'null') from storage.vault_entries where key='${scratchKey}'`).out;
+      psqlSafe(`delete from storage.vault_entries_audit where entity_uuid in (${uuids})`);
+      psqlSafe(`delete from storage.vault_entries where key='${scratchKey}'`);
+    }
+  });
+
+  await t.test('G13 explorer i18n — le label vault risolvono in en-GB e it-IT, mai chiavi raw', async () => {
+    // RETROACTIVE-HONEST gate (ledger errata 2026-12-17): written AFTER the
+    // translations patches — the RED was the browser proof at 20:05 rendering
+    // `storage.nav.vault_entries` raw in the operator's Italian session (no
+    // cross-language fallback exists on the translation read path, so en-GB
+    // alone can never cover an Italian operator). End-user result: the
+    // operator sees words, never wire keys — in BOTH languages the platform
+    // ships.
+    const keys = [
+      'storage.nav.vault_entries',
+      'storage.entities.vault_entry.singular',
+      'storage.entities.vault_entry.plural',
+      'storage.entities.vault_entry.write',
+      'storage.entities.vault_entry.fields.scope',
+      'storage.entities.vault_entry.fields.key',
+      'storage.entities.vault_entry.fields.ciphertext',
+      'storage.entities.vault_entry.fields.revision',
+    ];
+    for (const language of ['en-GB', 'it-IT']) {
+      const missing = psqlSafe(
+        `select count(*) from (values ${keys.map((k) => `('${k}')`).join(',')}) as wanted(key) where not exists (select 1 from storage.translations t where t.key = wanted.key and t.language = '${language}' and t.deleted_at is null)`,
+      );
+      assert.equal(missing.out, '0', `every vault explorer label must resolve in ${language} — missing rows mean raw keys in the operator's face`);
+    }
+    // copy doctrine probe — the ciphertext field label is operator copy,
+    // never wire-format jargon: it must not leak the word "ciphertext".
+    const cipherLabel = psqlSafe(`select value from storage.translations where key='storage.entities.vault_entry.fields.ciphertext' and language='en-GB'`);
+    assert.ok(cipherLabel.out.length > 0 && !/ciphertext/i.test(cipherLabel.out), `the secret-value field label must be operator copy, never wire jargon (got '${cipherLabel.out}')`);
+  });
 });
