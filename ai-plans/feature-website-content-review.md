@@ -1707,3 +1707,29 @@ l'effetto WOW — valido per TUTTE le sezioni future dell'epica.
 Validazione visiva utente aperta: gradiente orange #fb923c -> #ea580c.
 Prossima sezione epica: cascade autonoma.
 
+---
+
+## REF facts v2 — dottrina lazy/physical constraints (user directive 2026-12-16)
+
+Direttiva utente verbatim: "le ref possono essere lazy (default voluto) e fisico (FKEY SQL
+CON CONSTRAINTS), noi crediamo che la constraint sia una regola di business e non un modo
+per fare gli schemi relazionali perfetti che non considerano le implicazioni di CASCADE!"
+Posizione ratificata: PRIMA dei facts display-name (primo fact della lista).
+
+### Doc receipts (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| dal `meta/entity-decorators.ts:1218-1235` | `@ForeignKey(() => CustomerEntity)` esiste — physical FK path; zero-option default = `ON DELETE RESTRICT / ON UPDATE NO ACTION` — "the zero-option path is the safest behavior" |
+| dal `schema-diff/emit-sql-patch.ts:129,312-313` | la constraint fisica e' emessa nelle patch SQL — meccanismo reale, non teoria |
+| piano FLE `feature-field-security-fle.md:996` | USER FACT binding: la piattaforma NON usa FK constraint fisiche — lazy ref logical-only, meglio orfani che cascade-delete |
+| piano FLE `feature-field-security-fle.md:1500` | "vogliamo più REF e lazy REF che FKEY" — nessuna CASCADE esiste in nessuna direzione, mai |
+| grep us-v3 entities | zero `@ForeignKey` in produzione — il default lazy e' de-facto totale |
+
+### REF facts v2 — CLOSED ✅ (2026-12-16)
+
+Wrapper: receipts sopra → spec RED (facts 7 + dottrina in prima posizione) → implementazione
+copia en+it → GREEN → full file 80/80 → prova del 9 HTTP en+it (dottrina prima in reading
+order, token @ForeignKey/RESTRICT/CASCADE/lazy). Il fact zero-option di @ForeignKey
+(ON DELETE RESTRICT — "the safest behavior", decorator docstring verbatim) e' diventato
+parte della copy: anche quando vai fisico, la cascade non e' mai accidentale.
+
