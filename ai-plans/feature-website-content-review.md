@@ -2063,3 +2063,18 @@ sui fact leads che renderizzano davvero. GREEN 9/9 su effimero.
 ×4 lingue), astro check 0 errori, full static suite in corso → commit batch 3.
 
 **Resta**: release path — merge feature → develop, release 3.17.0, deploy produzione.
+
+### 2026-12-18 00:05 — RELEASE 3.17.0 SU MAIN — la canonizzazione dev-c va in produzione
+
+**Prova del 9 pre-release eseguita sulla catena CI esatta** (lezione 3.16.2/3 — CI
+falliva dove locale non provava): astro check 0 errori + test:static 505/505 effimero +
+**astro build produzione verde** — tutte e 6 le pagine developer prerenderizzate,
+dist/client/*/preview ASSENTE (morte preview nei byte buildati), probe traduzioni
+verificati direttamente nei byte buildati ×6 lingue (de/fr/es/pt/en/it — il probe en
+ad-hoc iniziale era sbagliato io, 'Write a class' vs reale 'Write one class' — la
+byte-exactness spec restava la prova corretta, en intatto per costruzione).
+
+**Release path governed**: feature/devc-canonization chiusa via gitflow finish (merge
+--no-ff → develop, pushed, deleted local+remote) → release/3.17.0 con version bump →
+gitflow finish (merge main, tag 3.17.0, back-merge develop, deleted). Audit finale pulito:
+develop + main soli. Build CI Cloudflare in corso — watcher footer produzione attivo.
