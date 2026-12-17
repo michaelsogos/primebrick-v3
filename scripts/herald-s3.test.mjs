@@ -75,6 +75,25 @@ async function apiJson(token, method, path, body) {
   try { json = JSON.parse(text); } catch { json = undefined; }
   return { status: res.status, json, text };
 }
+// ── spec oracle: the REAL lockout duration from the live IDP ────────────────
+// Reads failedSigninFrozenTime off the primebrick-api Casdoor application via
+// the machine API — the same source the emission fact chain must honor. The
+// spec never hardcodes the number: it asserts the fact chain against the
+// environment's own truth.
+async function readCasdoorFrozenMinutes() {
+  const { readVaultSecretsThroughCustody } = await import('./vault-custody-read.mjs');
+  const endpoint = psql(`SELECT value FROM system.config_entries WHERE key='idp_endpoint'`);
+  const clientId = psql(`SELECT value FROM system.config_entries WHERE key='idp_client_id'`);
+  let secret = psql(`SELECT value FROM system.config_entries WHERE key='idp_client_secret'`);
+  if (!secret) {
+    secret = (await readVaultSecretsThroughCustody(['idp_client_secret'])).get('idp_client_secret');
+  }
+  const url = `${endpoint}/api/get-application?id=${encodeURIComponent('admin/primebrick-api')}&clientId=${clientId}&clientSecret=${secret}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
+  const json = await res.json().catch(() => null);
+  return Number(json?.data?.failedSigninFrozenTime ?? 0);
+}
+
 async function startFakeBrevo() {
   const received = [];
   const server = createServer((req, res) => {
@@ -276,10 +295,16 @@ test('G2: real lockout delivers the user_locked security mail — Italian, right
     /E2E Spec User/,
     `the display_name variable must interpolate from the event payload — got: ${message.slice(0, 300)}`,
   );
+  // THE facts proof (S5): the lockout duration must be the REAL one — read
+  // from the IDP application config live, never a hardcoded constant. The
+  // mail must carry exactly that number next to "minuti" — the fact chain
+  // idp-application-config → emission payload → compiled variables → render.
+  const expectedMinutes = await readCasdoorFrozenMinutes();
+  assert.ok(expectedMinutes > 0, `the spec oracle itself must read failedSigninFrozenTime from the live IDP — got ${expectedMinutes}`);
   assert.match(
     message,
-    /minuti/,
-    `the lockout duration must interpolate in the Italian copy — got: ${message.slice(0, 300)}`,
+    new RegExp(`${expectedMinutes}\\s*minuti`),
+    `the mail must carry the REAL lockout duration (${expectedMinutes} minutes per the live IDP application config) — the fact chain end-to-end — got: ${message.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 260)}`,
   );
   assert.match(
     message,

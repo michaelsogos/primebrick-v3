@@ -539,3 +539,16 @@ Commit: us-v3 (materialize+reconcile+entity+arming+form+patches firmate), be-v3 
 ### Spec RED — codifica il risultato END-USER prima dell'implementazione
 
 Estensione di G2 in `herald-s3.test.mjs` (la spec del cerchio — "facts interpolated" è nel suo charter): l'asserzione minuti si rafforza da "la parola minuti nel copy" a **il numero reale letto dalla application Casdoor live appare nel render** — la spec legge essa stessa frozenTime via machine API e asserisce quel numero + "minuti" nel messaggio. RED atteso: il numero non c'è (emissione senza minutes oggi). Nessuna nuova spec — il cerchio è uno solo.
+
+### S5 CHIUSO — facts chain user_locked: "bloccato per 15 minuti" — 2026-12-17 sera
+
+**RED non-vacuo**: G2 falliva esattamente sull'asserzione rafforzata — "the mail must carry the REAL lockout duration (15 minutes per the live IDP application config)" — l'oracle spec legge frozenTime live dalla machine API, mai costanti hardcoded.
+
+**Implementazione** (D-S5-1): dep opzionale `find_locked_minutes` in `emitUserLockedForLoginFailure` — message-parse vince se presente, config-channel come fallback, solo valori positivi (freeze-forever semantics ignota, mai fabbricare), failure del canale mai blocca l'emissione security. Wiring nel login flow via `this.casdoor.getClient() → getApplication("primebrick-api", "admin")` — la app dei token grant, mai la machine (casdoor-integration.md). Unit test 14/14 (+4 nuovi: config-channel, precedenza message, non-positivi, failure tolerance).
+
+**GREEN 6/6 in sessione** (run 69s) — G2 rafforzato verde: il numero reale appare nel render.
+
+**Prova del 9 — la mail come la vede l'utente**:
+> "Account temporaneamente bloccato, E2E Spec User — Abbiamo rilevato troppi tentativi di accesso falliti sul tuo account Primebrick. Per proteggere i tuoi dati, l'account è stato bloccato per **15 minuti**. Se sei stato tu, attendi la fine del blocco e accedi di nuovo — non serve altro. Se non sei stato tu, qualcuno potrebbe stare cercando di accedere al tuo account. Contatta subito il supporto…"
+
+Gli "spazi prima delle virgole" erano artefatti della mia estrazione testo-da-html (tag `<strong>` sostituiti con spazio) — il copy seed è corretto, nessun bug copy esisteva. **Fork aperto riportato all'utente**: copy hardening condizionale handlebars (`{{#if locked_minutes}}`) per il degradation path machine-API-down — implica questione sovereignty sui template user-tunable, non eseguito senza ratifica.
