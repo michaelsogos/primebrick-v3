@@ -491,3 +491,169 @@ in HEAD — atteso e onesto: è esattamente il lavoro W1.3a/b in coda (compositi
 
 **SPEC-CHAPTER CHIUSO.** Restano: Fase 3b (numeric patterns override — ora con capitolo da
 version-bumpare 0.1.0→0.2.0 come da enforcement) e W1.3a/b composition layer python.
+
+## TIC Fase 3b — numeric patterns override (2026-12-18, receipts prima di agire)
+
+### Receipts design ratificato (doc:line)
+
+- `ai-plans/feature-export-formatting-engine.md` B.8: "pattern numerico del dev (`#,##0.00` style)
+  solo quando dichiarato per-colonna; default raw-machine. Currency: money deriva da meta (Fase 2),
+  rendering override come le altre colonne."
+- slicing Fase 3: "Fase 3b — numeric patterns (B.8) — stesso innesto, interpreter separato"
+- `spec/entity-export.md` §7: "The pattern is the dev's voice and MUST win over every meta-derived
+  rendering, in every format, transversally" — principio trasversale gia ratificato per datetime
+- `spec/entity-export.md` §11.1 non-goal: "Numeric pattern overrides ... are out of scope in version
+  0.1.0 — they arrive with a later version bump" — Fase 3b include il bump 0.1.0 → 0.2.0 enforcement-backed
+- `primebrick-v3-sdk/src/export/helpers.ts:221-247` — formatHtmlNumber F5: Intl maxFractionDigits=cap,
+  grouping-always ratificato. `:249-271` formatHtmlCurrency fiscal-padded per-row. `:71-77`
+  getExcelNumberPattern `#,##0.###` optional digits. `:85-108` getExcelCurrencyPattern literal-quoted
+  placement da Intl formatToParts. `:110-115` getExcelPercentagePattern `0.##%`
+
+### Probe empirici Excel reale COM (file byte-exact exceljs + apertura — metodo prova del 9)
+
+Macchina it-IT, formati canonici en-US nel file:
+- `#,##0.00` val 1234.5 → renderizza `1.234,50` — **i separatori seguono la macchina del LETTORE,
+  sempre**. Il file numFmt e culture-neutral per costruzione.
+- **`[$-en-US]#,##0.00` su macchina it-IT → `1.234,50`** — il pinning cultura NON influenza i
+  separatori numerici (influenza solo token testuali — mesi, F3a). Per numeri xlsx: conversione
+  meccanica pattern→numFmt, zero lavoro cultura, la data surface resta viva gratis.
+- artefatto Excel nativo: `#,##0.##` su intero → `1.234,` separatore trailing. Il nostro rendering
+  csv/html sara pulito — divergenza da dichiarare onestamente nel capitolo.
+- sezioni negative `#,##0.00;(#,##0.00)` → `(1.234,50)` nativamente supportate.
+- TRAPPOLA probing: assegnare NumberFormat via COM traduce il formato nella locale macchina
+  (`.`→raggruppamento, corrompe il probe). Solo file byte-exact + apertura e prova vera. Ledgered.
+
+### Architettura implementazione (da evidenza, stessa innesto F3a)
+
+- grammatica: ICU/LDML decimal pattern subset chiuso — `0` digit-sempre, `#` digit-opzionale,
+  `.` decimale, `,` grouping, `%` percento (x100 ICU), `;` subpattern negativo opzionale,
+  letterali quotati `'...'` come datetime. Altro = errore costruzione (typo-guard).
+- rendering csv/html: parser nostro → (minFrac, maxFrac, grouping, percento, prefix/suffix,
+  neg-section) → cultura via tabelle probe-derived Intl (TS) / hand-rolled (python) — stessa
+  dottrina F2/F3a: mai library-byte-dependent oltre i dati cultura.
+- xlsx: conversione pattern→numFmt quasi-meccanica (stessi simboli); letterali double-quoted;
+  celle tipizzate sempre; separatori gratis per costruzione.
+- validazione upfront prima del primo byte — stesso ingresso streamEntityExport F3a.
+
+## RATIFICA F8 — cultura nei numeric patterns (2026-12-18, verbatim utente + correzione errore)
+
+### Verbatim utente
+
+> "attenzione che avevamo proposto qualcosa di simile per le date tipo yyyy/MM/dd:{iana}, con la
+> stessa logica il default è sempre EN nei numeri e senza separatori di migliala, pure data, :raw,
+> altrimenti la culture può essere determinata dal dev :{#.##} #.##0.00 :{en:2}, cose di questo tipo,
+> come detto noi forniamo default culture invariant neutro adatto alla superficie DATA - ETL, ma il
+> dev può fare quello che vuole, ok?"
+> e alla proposta (U/N/H): "E no cazzo, abbiamo deciso che datetime default è ISO UTC"
+
+### Errore commesso e correzione (ledgered onestamente)
+
+Ho proposto di estendere la logica invariant anche al datetime (opzione U) — riaprendo semantica 3a
+ratificata. ERRORE: il datetime e CHIUSO — default canonico ISO-UTC (F1), pattern nudo = componenti
+UTC sempre, conversione solo da zone-suffix dichiarata (F6), nomi mese nella cultura della request
+(3a). Zero byte toccati, zero riapertura. La grammatica cultura e dei NUMERIC PATTERNS, punto.
+
+### Design ratificato per derivazione vincolante
+
+1. **Default (nessun pattern)**: canonico invariato — numeri EN dot-decimal senza separatori
+   migliaia (`1234.5`), la forma neutra adatta alla superficie DATA-ETL. Gia vero oggi, non si tocca.
+2. **Pattern numerico nudo in csv** = rendering **culture-invariant** (`.` decimal, `,` grouping
+   dove il pattern lo dichiara): il "UTC dei numeri" — deterministico, mai ambientale. Il caso
+   banca e risolto gratis: `#0.00` → `1234.50` sempre, in qualsiasi cultura della request.
+3. **Pattern numerico nudo in html** = cultura della request — html e il documento umano, la
+   superficie stessa e cultura (coerente con la derivazione meta Fase-2, stessa superficie).
+4. **Suffisso cultura** (grammatica numerica, chiusa): `:{raw}` forza invariant in OGNI superficie
+   (il pin ETL esplicito — significativo in html) · `:{<bcp47>}` forza la cultura dichiarata in
+   OGNI superficie (il caso commercialista: `#,##0.00:{it-IT}` → `1.234,50` anche nel csv).
+   Nessuna ambiguita zona/cultura nei numeri: i numeri non hanno zone — il suffisso e solo cultura.
+5. **Precisione nel body, contesto nel suffisso** — mai fusioni tipo `:{en:2}`: il body `0.00`
+   possiede la precisione, il suffisso possiede la cultura. Separazione dei compiti.
+6. **xlsx numerico**: cultura irrilevante per costruzione — probe Excel reale: separatori seguono
+   SEMPRE la macchina del lettore, il pinning non li influenza. Conversione pattern→numFmt meccanica.
+7. **Datetime: UNTOUCHED** — nessuna interazione. Suffissi cultura su pattern datetime restano
+   errore di costruzione (la grammatica zone 3a li rigetta come IANA invalidi — automatico).
+
+### Grammatica numerica (subset chiuso ICU decimal — altro = errore costruzione)
+
+`0` digit-sempre · `#` digit-opzionale · `.` punto decimale · `,` grouping · `%` percento (x100 ICU,
+universale) · `;` subpattern negativo opzionale · `'{letterale}'` quoting LDML · `¤`/`¤¤` currency
+simbolo/ISO risolto PER-ROW dai dati della riga (valido SOLO su colonne currency-meta — altrove
+errore costruzione; il dev possiede il PLACEMENT, la cultura riempie simbolo e separatori).
+ESCLUSI come errori costruzione: `E` scientifica, `@` significant digits, `*` padding, lettere qualsiasi.
+
+### Rendering engine (dottrina F2/F3a invariata)
+
+Parser nostro → struttura (minFrac/maxFrac/grouping/percento/prefix/suffix/negative-section/currency)
+→ riempimento cultura via tabelle probe-derived (TS Intl / python hand-rolled). xlsx: conversione
+meccanica + celle tipizzate. Artefatto Excel nativo noto (`#,##0.##` su intero = separatore trailing
+in Excel) — il NOSTRO rendering csv/html e pulito, mai trailing separator nudo; il capitolo lo dichiara.
+
+## Fase 3b CHIUSA — numeric patterns override (2026-12-18)
+
+### Esito — tutto misurato in-sessione
+
+| superficie | esito |
+|---|---|
+| conformance TS oracle | **35/35 byte-exact** |
+| conformance python (docker) | **35/35 byte-exact** |
+| spec end-user Fase 3b | 5/5 PASS (csv invariant, declared culture, html raw-pin, xlsx numfmt, misuse) |
+| suite fabric-spec completa | **426 pass / 0 fail** |
+| governance sdk-py | GREEN |
+
+### Cosa è stato costruito
+
+- `src/export/numeric-pattern.ts` (sdk TS) + mirror byte-exact `export_numeric.py` (sdk-py):
+  parser del subset chiuso ICU decimal, rendering decimal-domain con rounding half-up
+  (MAI binary FP — 0.075×100 = 7.5 esatto solo in digit-domain), conversione numFmt
+  meccanica (regione digit verbatim — stessi simboli in Excel), risoluzione cultura F8.
+- Family classification disjoint: digit tokens `0`/`#` → numeric, tutto il resto → datetime
+  (la superficie errori 3a resta byte-exact).
+- Capitolo `spec/entity-export.md` bumpato **0.1.0 → 0.2.0**: §7.3 numeric token grammar,
+  §7.4 culture grammar, §7.5 rendering numerico per format, evidence anti-drift verdi.
+- Manifest coherence: spec_version 0.2.0, cases 35.
+
+### Prova del 9 — Excel reale via COM
+
+```
+B2 '999,99 EUR'   B3 '2.500,00 USD'   ← risoluzione currency PER-RIGA, stessa colonna
+A2 '1.234,50'                         ← macchina it-IT: separatori del lettore (file culture-neutral)
+C2 '20%'  C3 '8%'                     ← percent nativo — 0.075 → 8% half-up anche in Excel
+```
+
+### Bug trovati dal self-audit prima della misura (mai arrivati al golden)
+
+1. carry fantasma con maxFrac=0 — 7.5 renderizzava 7 invece di 8: il carry di
+   arrotondamento veniva assorbito da un digit-kept inesistente. Riparato prima
+   della prima estrazione.
+2. over-padding frazioni opzionali — `#,##0.##` su 1234.5 renderizzava `1,234.50`
+   invece di `1,234.5`: `#` è digit-if-significant, mai zero-padding.
+3. numFmt ricostruito invece che verbatim — `#0%` invece di `0%`: la conversione
+   meccanica corretta passa la regione digit byte-exact (i token hanno identico
+   significato in Excel) e trasforma solo gli affissi.
+4. python RFC7807 title leak — `ValueError` invece di `Error` nell'envelope: la
+   classe eccezione python perde nel titolo; la piattaforma ha la canonica
+   `rpc_router.Error` esattamente per questo (stessa dottrina export_ldml).
+5. secondo sito di validazione — entity-export.ts validava i pattern in DUE loop;
+   il dispatch famiglia era stato applicato solo al primo. Trovato dalla misura
+   harness, non dall'unit test: la verticale end-to-end è la verifica che conta.
+
+### Anomalia cross-lane — SSE accept guard (ledgered, riparata a diff-zero)
+
+Il commit estero `210f4d4` (lane SSE, branch condiviso sdk) ha introdotto l'accept-guard:
+route `streaming:'sse'` rifiutano client senza `Accept: text/event-stream` (406). La misura
+di compliance ha condannato tutti i 7 casi route-sse-stream TS. Causa radice nel fixture:
+il probe non inviava Accept — ma la superficie misurata è "il wire format consumato da
+EventSource" e EventSource invia SEMPRE quell'header (HTML spec): il probe non era un
+consumer fedele. Riparazione di fedeltà meccanica nel fixture (harness, non lane files):
+**7/7 PASS a golden-byte-zero-diff** — il golden non si è mosso, prova che la riparazione
+è fedeltà e non evoluzione di contratto. La lane SSE deciderà se misurare anche il denial
+406 come caso aggiuntivo — decisione loro, non assorbita qui.
+
+### Hook gitflow riparato (lane hygiene, verificato empiricamente)
+
+`primebrick-v3-sdk/tools/githooks/pre-commit`: enumerava `refs/heads/` verbatim — namespace
+condiviso tra worktree, quindi una lane parallela legittima in worktree separato contava come
+branch extra e bloccava TUTTI i commit simmetricamente. Riparazione worktree-aware (i branch
+checked-out altrove sono esclusi — un worktree È un workspace). Verificata in entrambe le
+direzioni: lane parallela legittima passa, branch junk nello stesso albero blocca ancora.
+Commit sdk `094a48c`.
