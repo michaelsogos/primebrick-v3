@@ -1773,3 +1773,36 @@ sezioni si leggono in sequenza come l'utente le ha concepite: le relazioni si di
 Validazione visiva utente aperta: gradiente indigo #818cf8 -> #6366f1 (+ palette epica quasi
 esaurita — strategia colori per cascade/data-protection/IANA da decidere con l'utente).
 
+---
+
+## CASCADE section (combobox cascade — FE enabler) — receipts + design ratificato (2026-12-17)
+
+CORREZIONE UTENTE importante: "cascade" NON e' la cascade FK/oblio (quella fisica e' gia'
+raccontata in relatability; l'oblio GDPR e' data-protection) — e' la **cascata dei combobox**,
+altro abilitatore FE che passa per @ref. Titolo ratificato con correzione utente verbatim:
+IT "La cascata dei combobox si eredita dalle relazioni." (accento su "eredita dalle
+relazioni") / EN mirror. Colore rose #fb7185 -> #e11d48 (delegato). Placement dopo display.
+
+### Doc receipts (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| us-v3 `crm/modules/customer_accounts/list-config.ts:20-30` | verbatim produzione: `depends_on: { field: "country", filter_field: "country" }` su legal_form_uuid — options scoped `filters[country]=<account.country>`, "disabled until a country is picked, value resets when it changes"; anche local_address_uuid/contact_uuid con pivot customer_uuid |
+| us-v3 `ai/modules/ai-cerebellum/list-config.ts:25-29` | verbatim: "disabled-until-pivot, reset-on-pivot-change, auto-select-single are the governed semantics every surface inherits" — variante options_source DISTINCT dtype |
+| fe-v3 `e2e/crm-cascade-auto-select.spec.ts:1-60` | contratto end-user: AG (una legal form) auto-seleziona zero popover; TO (due) resetta e mai auto-seleziona; gate disabled pre-pivot |
+| fe-v3 `lib/entity-form/depends-on.ts` + consumatori | la semantica vive in UN modulo condiviso — EntityFormField/FormFieldDispatcher/EntityDictPage/inline editing la ereditano, mai riscritta per campo |
+
+### Boundary ratificato
+- FK cascade fisica: gia' in relatability — non ripetere
+- oblio GDPR (crypto-shredding ownership chain): data-protection layer shred — non qui
+
+### CASCADE combobox — CLOSED ✅ (2026-12-17, website commit TBD)
+
+Wrapper completo: receipts sopra → spec RED x2 → cascade-proof.astro → GREEN 2/2 → full file
+82/82 → prova del 9 VISUALE en+it, misura empirica clipping 0. Correzione utente incarnata:
+cascade = combobox a cascata (abilitatore FE via @ref), NON cascade FK ne' oblio GDPR.
+Titolo verbatim utente: "La cascata dei combobox si eredita dalle relazioni." Le tre
+semantiche governate verbatim (disabled-until-pivot/reset-on-pivot-change/auto-select-single)
+sono i lead mono dei facts — il contenuto e' l'effetto WOW. Arco epica ora completo nel suo
+asse portante: umbrella -> relatability -> display -> cascade. Restano data-protection e
+IANA. Validazione visiva utente aperta: rose #fb7185 -> #e11d48.
+
