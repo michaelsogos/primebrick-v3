@@ -266,7 +266,7 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
  * Exists to prove RBAC denial end-to-end: this actor authenticates fine but
  * holds zero storage permissions. Same drop-leftover-first semantics.
  */
-export async function mintEphemeralUserActor(actorName) {
+export async function mintEphemeralUserActor(actorName, opts = {}) {
   const cfg = await loadIdpConfig();
   // the username is parameterizable because the be login rate limiter keys on
   // it (user_points per window) — a lockout spec that reuses a fixed name is
@@ -275,7 +275,11 @@ export async function mintEphemeralUserActor(actorName) {
   // it in the interpolated mail content.
   const name = actorName ?? `e2e_spec_user_${randomBytes(3).toString('hex')}`;
   const display = 'E2E Spec User';
-  const email = `${name}@e2e.local`;
+  // opts.email — real-inbox override for delivery proofs that must reach a
+  // human mailbox (herald inbox-proof: the recipient IS the end-user result,
+  // so the fixture user carries the operator's real address). Default stays
+  // the hermetic e2e.local identity.
+  const email = opts.email ?? `${name}@e2e.local`;
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
 
   await deleteCasdoorUser(cfg, name);

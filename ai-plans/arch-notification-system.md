@@ -721,3 +721,21 @@ Run playwright lanciato in sessione (auth-password + job-chain-live — le spec 
 - censimento live account brevo 2026-12-17: key VALID, org GuruStudioWeb, piano free/sendLimit, UN sender verificato attivo: `noreply@primebrick.dev` → from_email vincolato empiricamente
 
 **Spec end-user**: `scripts/herald-inbox-proof.test.mjs` — RED atteso pre-wiring (provider su porta morta → dispatch failed → inbox mai raggiunta), GREEN post-wiring. Gate finale: conferma umana inbox.
+
+## 2026-12-17 notte (3) — ★ IL CERCHIO DEL 10 DICEMBRE È CHIUSO: la mail user_locked arriva nella inbox reale
+
+**GREEN 3/3 in 13.5s — `scripts/herald-inbox-proof.test.mjs` eseguita in questa sessione**:
+
+- **RED onesto prima** (`INBOX_PROOF_NO_WIRE=1`): lockout reale → catena completa in 7.9s → dispatch `failed` contro la porta morta del fixture — la non-vacuità storica resa eseguibile
+- **T1** ✔ lockout reale vittima (email about@primebrick.dev) → `sender_log` terminale **sent** con `provider_message_id` brevo reale `<202612172313.72827663072@smtp-relay.mailin.fr>`
+- **T2** ✔ mail in ITALIANO ("Account temporaneamente bloccato"), display_name interpolato, minuti reali Casdoor, sender `noreply@primebrick.dev` (l'unico verificato nel account — vincolo empirico, non indovinato)
+- **T3** ✔ prova provider-side INDIPENDENTE dal nostro DB: event log brevo per about@primebrick.dev — `requests, delivered, delivered` (e perfino `opened`) — la testimonianza del provider stesso
+
+**Bugs trovati e riparati nel percorso**:
+1. herald BrevoClient chiamava `/smtp/emails` plurale su base v1 — la realtà è `/v3/smtp/email` singolare (commit `c9157a3` — il fake-brevo copiava il client invece della realtà: stessa classe di mascheramento del caso camelCase)
+2. harness bug MIO confessato: recipient fisso (l'inbox operatore, diversamente da S3 random-per-run) rendeva le righe stale cross-run — early-break del loop lockout scattava sulle righe del RED, vittima mai bloccata. Fix: pulizia righe recipient nel before/after
+3. key nel `.dev.vars` del website era dummy hermetico — quella reale recuperabile in NESSUN punto della macchina (2110 transcript setacciati, unica candidata revocata 401) — rotata e consegnata dall'utente
+
+**Stato finale fire-and-forget (ordine utente)**: provider brevo REALE persiste in herald (v156: endpoint `https://api.brevo.com/v3`, sender `noreply@primebrick.dev`, key sigillata FLE in providers_pii — write-only, mai in patch, mai in file). Il dev è ora genuinamente capace di mandare mail reali. ⚠️ collisione nota: le spec kms-herald-wire/herald-s3 ripuntano il provider al loro fake durante i propri run — il re-wiring richiede la key (file temp eliminato per igiene; la key vive nel ciphertext FLE e nel transcript utente).
+
+**Residuo — il gate UMANO**: l'operatore conferma la ricezione nella inbox (attese: 2 mail "probe — ignore" delle probe di validazione + LA mail "Account temporaneamente bloccato" italiana delle 23:13). La conferma umana chiude il debito di verifica confessato nel framing.
