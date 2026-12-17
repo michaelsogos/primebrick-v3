@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- clean consumer probe — restore-only, no code: the end-user act under test
+       is `dotnet restore` resolving all three placeholders from PUBLIC nuget.org -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="PrimeBrick.Core" Version="0.0.1" />
+    <PackageReference Include="PrimeBrick.Dal.Pg" Version="0.0.1" />
+    <PackageReference Include="PrimeBrick.Sdk" Version="0.0.1" />
+  </ItemGroup>
+</Project>
