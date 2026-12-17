@@ -1098,4 +1098,20 @@ resta contract-truth per MCP/docs/console 7.1.
 5. B7/B8 commenti stale + broken doc-reference (trivial)
 6. verifica: /meta contract, docs regenerate, MCP, drift gate, suite modulo
 
-Stato: in attesa di PROCEED per il wrapper completo (spec RED → implementazione).
+Stato: **ESEGUITO E VERIFICATO GREEN 3/3** (2026-12-17) — chiusura lane completa.
+
+### Execution ledger Batch B (2026-12-17)
+
+**RED provato non-vacuo** (pre-implementazione): 3/3 fallimenti esatti — pagine esistenti, `title_key` sul wire in entrambi i meta. Implementazione: `nav:false` su ai_model (entities-route.ts), immutable uniforme harness+power_level, `type:"number"` su 8 colonne ai_model + 4 tuning cerebellum, `title_key` rimosso da entrambi i meta, B7/B8 commenti corretti.
+
+**Scoperta dottrinale mid-lane (ledgered, premessa spec corretta)**: la piattaforma non HA il 404 letterale per path module-owned — `nav:false` sopprime la leaf, l'access-axis (access-guard.ts, design deliberato: "denial never leaks whether the page exists at all") trova zero leaf/route → denial indistinguibile da non-esistenza + redirect alla safe page. La spec è stata reshaped sulla verità end-user: unreachable+redirected, mai rendering del CRUD standard. Non-vacua per costruzione: pre-fix nessun redirect (waitForURL timeout) + leaf presente.
+
+**GREEN 3/3 verbatim** (`ai-meta-contract.spec.ts`): (1) pagine standard morte — redirect fuori da `/system/ai/ai_models*`, zero `elt-reload-strip`, zero leaf sidebar, API meta+list 200; (2) ai_model meta: no title_key, 8 colonne number, 9 campi immutable presenti nel contratto; (3) cerebellum meta: no title_key, 4 tuning numerici.
+
+**Prova del 9**: vitest 42/42; drift gate clean; **docs auto-rigenerate al boot — `ai_models.mdx`+`ai_models-create.mdx` cancellati dalla user-guide** (nav-driven generation: la doc che mentiva non esiste più, `_order.json` aggiornato); servizio boot pulito con enforcement `withColumnConstraints` attivo (ha intercettato flag ridondanti durante la lane — corretti per narrowing-truthful).
+
+**Incidenti di lane (risolti)**: (a) mia spec aveva 2 violazioni ext-json (`res.json()`) che bloccavano predev FE — fixate; (b) 1 violazione analoga nel file committato dell'utente (agentic-assistant.spec.ts:144) teneva giù il dev server — l'utente l'ha corretta live durante la sessione; (c) vite deps corruption post-EPERM (Windows) — sanata con restart self-managed.
+
+**Trivia residua aperta**: label_keys dei nuovi harness columns (working_set_mb/source/detail, kv_cache, flops, execution_config) non hanno righe translation — mai user-facing oggi (default_visible:false + tabella morta), ma una patch translations di seeding resta debito cosmetico minore da valutare.
+
+Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
