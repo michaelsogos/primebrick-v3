@@ -326,7 +326,8 @@ Vecchie revisioni MAI cancellate in V3 — righe ~200 byte, history immutabile a
 - **G11 nuovo — audit surface writes**: righe audit per le scritture di superficie con fact-of-change, zero materiale (l'upgrade G8 promesso nel skip-note)
 - **prova del 9**: l'operatore ruota un secret dalla UX browser e la piattaforma continua a funzionare senza restart — il risultato come lo vive l'utente
 
-### Domande utente (presentazione a seguire)
+### Domande utente — ENTRAMBE EVAPORATE (2026-12-17, rebuke utente fondato)
 
-- **Q1 — placement UX**: modulo storage (owner fisico della tabella) vs modulo system/settings (mental model operatore: oidc è "impostazione di sistema")
-- **Q2 — setup-casdoor vault-aware in scope V3?** l'anomalia passkey ha dimostrato il morso oggi — raccomandazione: sì
+- **Q1 — placement UX**: ERA GIÀ DECISO — task 6 di questo stesso piano ratifica "flat UX, dict page" e il phasing V3 verbatim "vault_entry entity UX in storage": il vault explorer vive nel modulo storage accanto ai file explorer privato/pubblico. La domanda era rumore — non avevo riletto la ratifica del mio piano pur citandola nella TIC. Errore di processo, zero sostanza.
+- **Q2 — setup-casdoor vault-aware**: EVAPORATA DOPPIAMENTE — (1) non è lane vault: lo script è dell'install/auth lane; (2) IL FIX ESISTEVA GIÀ — lane FLE 2026-12-17 sera ("INCIDENT REMEDIATION setup-casdoor idempotency"): posture keys rimosse dalla consolidation (setup-casdoor.ts:350-355) E vault-custody awareness implementata (:365-374 — riga secret assente = healthy end-state, mirror-write skippata). Ho proposto come finding ciò che era già costruito — non avevo riletto lo script dopo il rebuke, violando la mia stessa regola empirical-first. L'incidente passkey stesso era della lane FLE (riesecuzione runbook per riparazione cascata purification) — mistero risolto dall'owner.
+- Conseguenza per V3: lo scope è PURO — superficie write-only + UX + resurrection-hole guard + spec. Zero aperto: TIC chiusa.
