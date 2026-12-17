@@ -15,12 +15,14 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 
+// versions track reality: early tags were burned pre-publish by the OIDC
+// diagnosis rounds (never reached nuget — ledgered); what matters to the
+// end-user contract is the IDs occupied and consumable, not the digit.
 const PKGS = [
-  ["PrimeBrick.Core", "primebrick-v3-core-cs"],
-  ["PrimeBrick.Dal.Pg", "primebrick-v3-dal-cs"],
-  ["PrimeBrick.Sdk", "primebrick-v3-sdk-cs"],
+  ["PrimeBrick.Core", "primebrick-v3-core-cs", "0.0.5"],
+  ["PrimeBrick.Dal.Pg", "primebrick-v3-dal-cs", "0.0.3"],
+  ["PrimeBrick.Sdk", "primebrick-v3-sdk-cs", "0.0.3"],
 ];
-const WANT = "0.0.1";
 
 let failures = 0;
 const check = (name, fn) => {
@@ -35,7 +37,7 @@ const check = (name, fn) => {
 
 console.log("CS-W00b squatting verify — end-user outcome per piano riga 5\n");
 
-for (const [id, repo] of PKGS) {
+for (const [id, repo, WANT] of PKGS) {
   console.log(`[${id}]`);
   check(`registered on nuget.org at ${WANT}`, () => {
     const url = `https://api.nuget.org/v3-flatcontainer/${id.toLowerCase()}/index.json`;
