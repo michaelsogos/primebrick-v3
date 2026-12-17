@@ -45,9 +45,25 @@ Every turn, in this order, NO EXCEPTIONS:
 | primebrick-workspace/scripts/dev-stack.mjs:55-97 | entries docker per servizi python: image/network/mount/env/workdir/cmd/publish | il brick C# userà entries additive della stessa forma |
 | primebrick-v3-sdk-py/pyproject.toml:16-38 | deps ammesse per superficie: nats-py, cryptography, openpyxl, mypy dev-only, tutte exact-pinned | il piano C# copia il modello per-slice; niente approval blanket |
 
+## DOC RECEIPTS — turno CS-W00 execution (2026-12-17) — PROCEED delegato: "guidi tu, io rispondo alle domande, tu segui dottrina"
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| piano §10.3:707-721 | CS-W00 sequenza vincolata 7 punti; exit end-user: maintainer esegue chain in ogni repo, verde su baseline; converter fail-closed | questa slice implementa esattamente quella sequenza, niente di più |
+| piano §8.2:547-557 | baseline progetto: net10.0, nullable enable, implicitusings disable, warnings-as-errors, analyzers, CPM, lockfile, NuGetAudit, .gitattributes LF, global.json exact+MTP | scaffold dei 3 repo libreria verbatim |
+| piano §8.3:559-584 | chain: standards tool (sdk-cs/tools) → build --no-restore → test → harness quando esiste; regole v1 | lo standards tool implementa il subset baseline ratificato in §10.3.5 (generated/ext-json/no-console) |
+| piano §8.4:586-602 | dependency admission register: ts-morph 28.0.0 + @types/node 24.19.4 + xunit.v3 4.0.4 già approvati | nessuna nuova admission questa slice — zero domande utente necessarie |
+| piano D-CS1:213-221 | SDK 10.0.404 exact pin, rollForward disable, MTP runner; host pinned verified | global.json identico in ogni repo C# |
+| piano D-CS2:223-225 | repos creati dall'utente — mai scaffold fuori posto | verificato in sessione: i 4 repo esistono LICENSE-only su main, remote corretti — il gate §10.3.1 è già soddisfatto |
+| piano §5.1:313-323 | topologia: sdk-cs ospita enforcement tool condiviso; converter repo = tooling TS | ordine implementazione sdk-cs-first deriva da qui |
+| primebrick-decimal-cs/AGENTS.md (canoni container) | compiled .NET vive nel container pinned su host Windows+SAC; MSYS_NO_PATHCONV | probe sessione: host build passa ma dotnet test su slnx fallisce MSB1009 — la dottrina container resta il canone copiato nei 3 repo |
+| decimal-cs CI sha256 fix (ledger ieri) | actions/checkout@v6 obbligatorio su repo sha256 | i workflow CI dei 4 repo nascono direttamente @v6 — l'anomalia non si ripete mai |
+| gitflow polyglot (SDK develop 14351df) | version-extraction polyglot; feature finish non tocca version enforcement | finish feature-only questa slice — il tool main-checkout basta; nessun tag |
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-17 | **CS-W00 activation COMPLETATA** (PROCEED delegato utente: "guidi tu, io rispondo alle domande, tu segui dottrina") | ✅ GREEN end-to-end | spec end-user `primebrick-workspace/scripts/cs-w00-activation-verify.mjs` RED 16-fail pre-scaffold → **GREEN 16/16** in sessione. Scaffold 3 lib repo: baseline §8.2 verbatim (pin 10.0.404+MTP, CPM, lockfile committati, warnings-as-errors, LF, sha256-probe-disabled), Dockerfile dev doctrine W21, chain.sh standards→build→test. Standards tool v1 in sdk-cs/tools: 3 regole baseline (generated-output/ext-json/no-console), escape-exact construction anti-self-violation (dottrina fabric-spec). Converter skeleton: ts-morph parse minimo (functions/interfaces→IR, resto→unsupported misurato), manifest schema hand-validated exact zero-dep, generate/verify fail-closed contract phrase verbatim, coverage empty-valid; 14/14 test interni; node:test scelto per zero-admission (@types/node copre, niente bun-types da chiedere). Prova del 9 rete enforcement: probe violante beccato `src/Lib/Y.cs:2 no-console` file:line. Governed close ×4 feature/activation finish textbook. CI: sdk-cs green al primo colpo, core/dal FAILURE al primo run — **difetto design reale beccato dalla rete**: sibling checkout defaultava a main (LICENSE-only, scaffold solo su develop) — fix ref:develop, re-run SUCCESS entrambi. Prova del 9 CI guardata stavolta (lezione decimal-cs). Frizione ricorrente ledgered: finish muore su debris bin/obj visibili nel base-branch senza gitignore (3ª occorrenza) — recovery idempotente nota, fix strutturale tool candidato (cleanOrDie tracked-only?) — decisione utente separata | prossima: CS-W00b squatting NuGet Core/Dal.Pg/Sdk (trusted-publishing template decimal rodato) oppure CS-W01 ext-json — utente decide priorità |
 | 2026-12-09 | node structural spec probe before writing original plan | ✅ RED as expected | `MISSING ai-plans/arch-polyglot-csharp-microservices.md` nel ledger precedente | piano creato; ora riscritto alla dottrina evoluta |
 | 2026-12-09 | user clarification entity declaration/naming | ✅ ratified in chat | entity declaration nativa root/source of truth; no DSL; snake_case persisted/wire | conservato in D-CS5/D-CS6 |
 | 2026-12-09 | `dotnet --info` | ⚠️ environment gap | SDK 9.0.321; runtime 10.0.15 presente; nessun SDK .NET 10 | chiuso architetturalmente dal dev-container pinned, non installando sull'host |
@@ -86,7 +102,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 1 | TIC: leggere root/python/fabric-spec, verificare harness, divergence chapters, ecosistema .NET | ✅ done | 2026-12-15 | receipts + ledger |
 | 2 | TIC: ottenere ratifiche utente su runtime, crypto, test, parser, repo, dependency doctrine | ✅ done | 2026-12-15 | .NET 10 LTS, BouncyCastle, xunit.v3, ts-morph, repos utente, admission per-slice |
 | 3 | TIC: riscrivere questo piano in forma conformance-first/pipeline/dev-container | ✅ done | 2026-12-15 | questa revisione |
-| 4 | TOC CS-W00: activation gate — repos creati dall'utente, scaffold baseline, enforcement chain, converter skeleton, immagine SDK pinned | ⏳ not done | — | primo passo post-PROCEED; zero implementation prima dei repo corretti |
+| 4 | TOC CS-W00: activation gate — repos creati dall'utente, scaffold baseline, enforcement chain, converter skeleton, immagine SDK pinned | ✅ done | 2026-12-17 | verify 16/16 GREEN, CI green ×3 repo + converter — ledger row dedicata |
 | 5 | TOC CS-W00b: pubblicazione placeholder NuGet 0.0.1 per occupare PrimeBrick.Core/Dal.Pg/Sdk/**Decimal** (decisione utente B) | ⏳ not done | — | richiede account NuGet.org + API key utente; indipendente da scaffold, puo precedere |
 | 5b | TIC+TOC CS-DECIMAL: piano dedicato `primebrick-decimal-cs` — capability census TS/PG, port, conformance, package pubblico | ⏳ not done | — | piano sibling dedicato; prerequisite representation per W01 ext-json, completo per W03 type-mapping |
 | 6 | TOC CS-W01 ext-json: converter vertical slice + core codec + testee cs + harness dispatch + matrix cs | ⏳ not done | — | 45 casi |
