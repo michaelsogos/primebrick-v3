@@ -515,3 +515,27 @@ Edge onesti confermati nel render reale (ledgered in RED, non scope S3): "blocca
 **Blocchi superati in sessione**: lane vault KMS mid-flight (login 500 per ~1h) — la spec è stata fixata e instrumentata durante il blocco, rieseguita a consolidamento avvenuto. Harness auth ora legge idp_client_secret via vault-custody-read (custody consumer legittimo — fornito dalla lane vault).
 
 Commit: us-v3 (materialize+reconcile+entity+arming+form+patches firmate), be-v3 8ad37b5 (detection fix + test), workspace (spec + ledger). Tutto pushato.
+
+## 2026-12-17 sera — S5 TIC: lane copy/facts user_locked — il minuto mancante
+
+### Probe TIC S5 — evidence file:line fresche
+
+| fonte | evidence | conseguenza |
+|---|---|---|
+| auth_events live + probe machine API | il messaggio frozen Casdoor è `...you have 0 remaining chances` — MAI durata nel messaggio | il parser message-based resta cieco per design |
+| probe machine API live `get-applications?owner=admin` | `admin/primebrick-api` porta `failedSigninFrozenTime: 15` (minuti — coerente con la freeze window osservata) | **il fatto esiste ed è leggibile alla fonte** — il contratto evento `locked_minutes` "when the IDP reports it" è onorabile: l'IDP lo riporta, solo non nel messaggio di login |
+| `casdoor-api-client.ts:493-520` | `getApplication(name, owner)` esiste già — machinery raw pronta, zero nuovi client | riuso puro |
+| `casdoor.service.ts:90-110` | `CasdoorService.getClient()` lazy-init, già vault-aware post-migrazione (peekVaultSecrets prima, config fallback) | il punto di accesso sanctioned esiste — il login flow importa già CasdoorService (`auth-session.service.ts:28`) |
+| `organizations.service.ts:193,243` | `const casdoorApp = "primebrick-api"` — hardcoded con due precedenti | la costante app è convenzione di repo esistente, non invenzione |
+| `render-pipeline.ts:91-97` | interpolazione Handlebars completa — condizionali supportati | la copy degradation è tecnicamente possibile MA resta fork aperto (vedi sotto) |
+| prova del 9 S3 | copy seed `<strong>Se non sei stato tu</strong>,` — la "spazio prima della virgola" era artefatto della mia estrazione testo | **nessun bug copy** — resta solo il gap minuti |
+
+### Derivazioni design S5 vincolate
+
+**D-S5-1 — il fatto si legge alla fonte a emission-time, onset-gated.** `emitUserLockedForLoginFailure` guadagna dep opzionale `find_locked_minutes`; il caller (auth-session.service.ts) la wire via `CasdoorService.getClient() → getApplication("primebrick-api") → failedSigninFrozenTime`. Frequenza: una lettura per onset per utente per finestra — carico nullo, sempre fresco. Failure mode onesto: machine API giù/fallo → dep undefined → minuti assenti come oggi — mai bloccare l'emissione security per un fatto cosmetico. Solo valori positivi passano (0/negativo = semantica freeze-forever ignota — non fabbricare).
+
+**D-S5-2 — copy hardening condizionale è FORK APERTO all'utente, fuori scope esecuzione.** Handlebars supporta `{{#if}}` ma i template sono contenuto user-tunable: aggiornare righe seedate pone la stessa questione sovereignty delle rules. Col fatto fornito il path degrado non si esercita in pratica. Domanda riportata nel report finale.
+
+### Spec RED — codifica il risultato END-USER prima dell'implementazione
+
+Estensione di G2 in `herald-s3.test.mjs` (la spec del cerchio — "facts interpolated" è nel suo charter): l'asserzione minuti si rafforza da "la parola minuti nel copy" a **il numero reale letto dalla application Casdoor live appare nel render** — la spec legge essa stessa frozenTime via machine API e asserisce quel numero + "minuti" nel messaggio. RED atteso: il numero non c'è (emissione senza minutes oggi). Nessuna nuova spec — il cerchio è uno solo.
