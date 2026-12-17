@@ -3505,3 +3505,66 @@ regressione di mount/RBAC/chrome viene intercettata in CI, non dal utente la mat
 - **Il servizio ai è morto due volte in sessione senza causa provata** — entrambe in finestre di intensa attività parallela. Il path abort è scagionato; ipotesi residua: carico macchina/attività lane vault. Da tenere d'occhio — se ricorre, investigazione dedicata.
 - **La flotta e2e resta bloccata dal passkey-enforcer per le spec che non installano l'authenticator virtuale** — la riparazione harness di questa slice è il pattern da replicare (o da centralizzare in loginAsTestAdmin): decisione utente richiesta, non è della slice.
 - L1.c+ (tool-call events, reasoning, confirmations, sessions databinding L2) restano scope futuro — il normalization layer li ignora trasparentemente per costruzione.
+
+## L1.c — elementi wire-driven (tool + confirmation) — TIC empirico (2026-12-17 notte)
+
+**Mandate utente**: "certo che b!" — L1.c ratificata. Esplicitamente NEGATA la riparazione flotta passkey ("non è roba tua") — lane boundary rispettato, la harness della mia spec resta locale alla spec.
+
+### DOC RECEIPTS (letti prima di agire, doc:line)
+
+| receipt | cosa dice | come si applica |
+|---|---|---|
+| ai-definitiva-cerebellum.md:3188-3189 | L1.c = elementi wire-driven (reasoning, tool, sources, confirmation) — vendored QUANDO il wire emette ciò che renderizzano; invisibili finché il brain non parla | la regola di scope è del piano stesso: si vendora/renderizza SOLO ciò che il wire può emettere oggi |
+| ai-definitiva-cerebellum.md:1263 (E11 mandate) | chat UX/UI su AI Elements, in-chat confirm RATIFIED, componenti hand-written muoiono | confirmation in-chat è la placement ratificata — mai un dialog separato |
+| composite-route.ts:229-236 | il dialetto wire ESATTO: text-delta, tool-call {tool,args}, tool-result {tool,result}, client-tool-call {tool_call_id,tool,args}, finish, error | il normalization layer estende ESATTAMENTE questi tre eventi tool — niente di inventato |
+| composite-route.ts:118 | il loop è caller-driven: il caller passa `tools` (defs), riceve client-tool-call, esegue, risottomette con `tool_results` + history aggiornata | il composable wire implementa il loop completo — è nel contratto wire, non un'aggiunta |
+| orchestrator.ts:155 | clientToolNames = navigate + callerTools — i caller tools NON hanno execute server-side; la chiamata chiude lo step | il brain può solo CHIEDERE — l'esecuzione è sempre caller-side per i tool della pagina |
+| orchestrator.ts:129-134 | CallerToolDef = {name, description, input_schema} — createCallerTool wrappa in tool senza execute | la pagina dichiara i suoi tool in questo shape nel POST body |
+| use-ai-chat.svelte.ts:353-380 (shell reference) | read-only server tools auto-execute via /system/mcp/call; write tools + local client tools GATED dietro conferma utente; MAX_LOOP_STEPS budget | la semantica di riferimento — la pagina agentica la eredita |
+| use-ai-chat.svelte.ts:552-600 | confirmToolCall: esegue, alimenta il loop, drena la coda; dismissToolCall: risultato {declined:true} così il loop chiude gracefully | confirm/dismiss sono entrambi first-class — il dismiss non è un errore, è una risposta |
+| TIC live: GET /system/mcp/tools (probe autenticato 2026-12-17) | **ZERO tool MCP in dev** — nessun server tool registrato | il path auto-exec server-side NON è esercitabile in dev — la prova end-to-end passa solo per caller-declared local tools |
+| TIC code: wire dialect per reasoning/sources | **NON ESISTE evento reasoning né sources nel dialetto** — il writer non li emette, il brain dev non li produce | per la regola del piano (vendored quando il wire emette): reasoning e sources sono FUORI da L1.c — scope onesto = tool + confirmation |
+| svelte-ai-elements upstream (SikandarJODD/ai-elements, registry svelte-ai-elements.vercel.app/r/) | Confirmation = alert-based approve/reject di tool execution; Tool = visualizzazione chiamata+risultato | la fonte del vendoring — stessa di L1.a |
+| use-agentic-wire.svelte.ts (L1.b as-built) | il composable ha già: status machine, transcript reattivo, wire round trip, retry | L1.c estende, mai riscrive — il loop tool è continuazione del round trip esistente |
+| AgenticPage/layout (L1.a as-built) | la pagina HA già il canvas pane (layout.sections, open/close canvas) | open_canvas è il tool naturale della pagina — azione UI reale, visibile, onestamente provabile |
+
+### TIC — evidenze empiriche raccolte
+
+1. **Il wire tool-emette già oggi** — il writer SSE ha i tre eventi tool cablati dall'orchestrator; serve solo un brain che chieda tool. Lo stub brain della harness L1.b (OpenAI-compatible) può emettere tool_calls in formato OpenAI → l'orchestrator REALE processa → il wire emette per davvero. La prova end-to-end non richiede il brain vero.
+2. **Zero server tools in dev** — /system/mcp/tools restituisce lista vuota. La classe read-only-auto-exec della shell non ha nulla da eseguire in dev: quella semantica si implementa per parità ma la PROVA è sui caller-declared tools.
+3. **open_canvas è il tool di prova naturale**: azione UI locale della pagina, effetto visibile misurabile (il canvas pane si apre), zero effetti collaterali — la classe perfetta per la confirmation gate: l'utente approva, il canvas si apre, il risultato torna al brain, il brain chiude il turno con testo.
+4. **La semantica conferma della shell è chiara**: TUTTI i client tools sono gated (anche navigate) — uniformità: l'assistente non compie MAI azioni senza approvazione esplicita. La pagina agentica eredita.
+5. **loop budget**: MAX_LOOP_STEPS nella shell — il composable pagina adotta lo stesso tetto (drenaggio infinito impossibile per costruzione).
+
+### Design L1.c (derivato dalle evidenze — nessuna invenzione)
+
+- **D1 scope elementi**: vendoring di `tool` + `confirmation` da upstream — SOLI questi due, per la regola del piano. reasoning/sources aspettano che il wire li emetta.
+- **D2 normalization**: agentic-wire.ts esteso — tool-call/tool-result/client-tool-call riducono in parts del transcript (tool part con stato input→output; client-tool-call pending → confirmation part).
+- **D3 loop caller-driven nel composable**: pending confirmation → confirm esegue localmente + risottomette con tool_results e history aggiornata (caller-owned per contratto B3); dismiss alimenta {declined:true}. Budget MAX_LOOP_STEPS come la shell.
+- **D4 tool della pagina**: `open_canvas` dichiarato nel POST tools — input_schema minimo onesto; l'esecuzione locale apre il canvas pane via layout composable.
+- **D5 spec RED**: stub brain esteso — scripted tool_call flow: brain chiede open_canvas → wire → elemento tool+confirmation renderizzati → confirm → canvas SI APRE DAVVERO (end-user truth) → risottomissione → brain risponde testo finale. Più il gate dismiss. Zero server-touch della fixture — stessa tecnica porta-naturale di L1.b.
+- **D6 i18n**: copy confirmation ×7 lingue via patch firmata — tone-of-voice: cosa l'assistente vuole fare, in linguaggio utente.
+
+**Stato**: TIC completo — prossimo passo spec RED definitiva.
+
+### L1.c — ESECUZIONE E CHIUSURA (2026-12-17 notte, stessa sessione) — 3/3 GREEN + prova del 9 visiva
+
+**Verdetto: CHIUSO E PROVATO.** Spec `agentic-assistant-tools.spec.ts` 3/3 verde in 23s sullo stack reale; regressione L1.b 2/2 verde; unit 17/17; typecheck pulito. Prova del 9 visiva catturata: confirmation element in-transcript con il tool element pending sopra; dopo approve canvas aperto, tool completed, risposta finale in transcript.
+
+**Cosa è stato costruito (in ordine di layer)**:
+1. **Vendoring ui lib** (`primebrick-v3-ui`): tool + confirmation elements upstream (SikandarJODD/ai-elements, MIT, copy-in) con adattamenti ledgerati in-file — json-code-block nativo invece dell'elemento code shiki upstream (valori strutturati diretti), primitive collapsible/alert hand-written nel pattern bits-ui vendored, lucide named imports via barrel. svelte-check pulito, 233 componenti estratti.
+2. **Normalizzazione** (`agentic-wire.ts`): i tre eventi tool-era riducono in parti ordinate — server tool-call/result si risolvono in place, client-tool-call CONVERTE la parte pendente invece di duplicarla; orphan result inerte; eventi futuri trasparenti. 17/17 unit.
+3. **Loop caller-driven** (`use-agentic-wire.svelte.ts`): la pagina dichiara i tool client su ogni POST; client-tool-call diventa pending confirmation e MAI si auto-esegue; confirm/dismiss registrano la risoluzione nella coda loop in shape AI SDK (assistant tool-call + tool result) e risottomettono con tool_results; budget loop 8 per costruzione.
+4. **Layout machine**: openLavagnaMode idempotente — chiedere una canvas già aperta è no-op truth, mai flip-back.
+5. **Pagina**: dichiara open_canvas, renderizza tool parts in-transcript dentro la bolla assistant + la confirmation vendored; copy i18n ×7 lingue (patch firmata, 28 chiavi).
+
+**Correzioni di design in esecuzione (onestà completa)**:
+- La bolla assistant si apre al primo testo **o alla prima tool part** — un turno solo-tool non ha testo e deve comunque renderizzare (scoperto in implementazione).
+- Il mancato mount del chunk NON era un errore runtime: il vendor bundle (`static/vendor/primebrick-ui.js`, importmap della app) era stale — la cache che conta per i chunk remoti è QUELLA, non la vite deps cache. vendor-ensure la ribuilda all'avvio del server: la riparazione è stata il riavvio completo, lezione ledgerata.
+
+**Incidenti cross-lane della sessione (classe ricorrente — terza volta oggi)**:
+- Il file batch_c della lane cerebellum (presente-ma-non-firmato mentre io ri-firmavo il manifest per la mia patch) ha avvelenato il migration engine fail-closed: il servizio ai flapava offline ogni heartbeat. Risolto ri-firmando CON il file presente dopo che la lane ha committato — la root cause era la mia firma parziale, ledgerata.
+- Trunk bloccato per tutti da violazioni committate della lane custody (7+2): riparate col meccanismo sanzionato (allowPaths dove le sorelle erano già esenti) + typo fix `app.common.cancel` + escape LIKE che sopravvive al layer JS + keyed each. Ogni riparazione meccanica o sanzionata, niente design lane-owned toccato.
+- Le spec corrette in parallelo si cancellano gli artifact a vicenda (test-results wiped a ogni run): le regression vanno corse in isolamento — l'unico "fallimento" L1.b era interferenza, la corsa isolata è 2/2 verde.
+
+**Boundary rispettato**: L1.c è la slice client/wire-driven — il cerebellum/tool engine completo (esecuzione tool server-side, approval flow persistente, durable history reload) resta roadmap futura del piano, non questa lane.
