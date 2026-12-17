@@ -18,7 +18,7 @@
 import { spawn } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from "./test-auth-actor.mjs";
+import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor, mintStepUpToken } from "./test-auth-actor.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const KMS_DIR = join(ROOT, "primebrick-us-v3", "kms");
@@ -85,15 +85,33 @@ export async function repairCustody({ keepKmsAlive = false } = {}) {
         return { repaired: false };
       }
 
-      // initiate — when a browser ceremony is already pending the machine
-      // refuses; that is fine: the pending one is completed instead.
+      // Mid-pending is unrecoverable BY CONSTRUCTION in the step-up world:
+      // the confirmation codes live only in the dead instance's outbox (or
+      // an ephemeral fake-brevo long gone). The honest recovery is the
+      // ratified abort-harmless path: scrub the volatile pending, then run
+      // a FRESH ceremony whose codes land in THIS instance's outbox.
+      if (status.body?.ceremony) {
+        const ab = await api(token, "/api/v1/actions/kms-ceremony-abort", { method: "POST", body: "{}" });
+        console.log(`repair: pending ceremony aborted → ${ab.status}`);
+      }
+
+      // initiate is step-up MFA gated (the ratified kms.initialize protection)
+      // — the repair completes the REAL ceremony: TOTP enrollment + step-up
+      // verify through the auth API, then the single-use authorization token
+      // rides the header exactly like the browser dialog does.
+      const stepUpToken = await mintStepUpToken(token, { action: "initialize", target_resource: "kms_anchor" });
       const init = await api(token, "/api/v1/actions/kms-ceremony-initiate", {
         method: "POST",
+        headers: { "x-mfa-action-authorization": stepUpToken },
         body: JSON.stringify({ recipients: ["repair-1@dev.local", "repair-2@dev.local", "repair-3@dev.local"] }),
       });
-      console.log(`repair: initiate → ${init.status} (${init.status === 200 ? "fresh ceremony" : "pending ceremony resumed"})`);
+      if (init.status !== 200) {
+        throw new Error(`repair: initiate failed → ${init.status}: ${(init.text ?? "").slice(0, 200)}`);
+      }
+      console.log("repair: initiate → 200 (fresh ceremony, real step-up)");
 
-      // VL1 ack — harmless if already acked (state error caught and ignored).
+      // VL1 ack — the copy-driven engagement the browser performs; here the
+      // repair IS the operator's capture proof.
       await api(token, "/api/v1/actions/kms-ceremony-vl1-ack", { method: "POST", body: "{}" });
 
       // brute-force the fixture outbox codes against share indexes — mismatches
