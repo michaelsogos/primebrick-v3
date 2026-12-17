@@ -7,6 +7,7 @@ packages:
   - "../primebrick-us-v3/webhook"
   - "../primebrick-us-v3/ai"
   - "../primebrick-us-v3/job-handler"
+  - "../primebrick-us-v3/chancellor"
   - "../primebrick-us-v3/crm"
   - "../primebrick-us-v3/boilerplate"
   - "../primebrick-us-v3/storage"
