@@ -1733,3 +1733,43 @@ order, token @ForeignKey/RESTRICT/CASCADE/lazy). Il fact zero-option di @Foreign
 (ON DELETE RESTRICT — "the safest behavior", decorator docstring verbatim) e' diventato
 parte della copy: anche quando vai fisico, la cascade non e' mai accidentale.
 
+---
+
+## RELATABILITY section (cappello @ref+@ForeignKey) — receipts + design ratificato (2026-12-17)
+
+Ristrutturazione epica ratificata dall'utente ("corretto" 2026-12-16/17): la relazionabilita'
+e' il CAPPELLO delle due sezioni display e cascade — arco in tre atti: relatability ->
+display -> cascade. La separazione @Ref/@ForeignKey incarna la dottrina: constraint = regola
+di business. Titolo ratificato content-forward: IT "Relazioni lazy per default. Constraint
+fisiche per decisione di business." / EN mirror; accento sulla seconda frase. Colore indigo
+#818cf8 -> #6366f1 (delegato — palette quasi esaurita, validazione visiva utente aperta).
+La sezione display perde il fact dottrinale (migra qui, mai duplicato — confermato).
+
+### Doc receipts (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| dal `meta/entity-decorators.ts:1218-1235` | `@ForeignKey(target, opts)` — lazy thunk circular-safe; zero-option = ON DELETE RESTRICT / ON UPDATE NO ACTION "the safest behavior"; partitioned parent non puo' ospitare FK plain — meta validation throw -> @PartitionChildOf |
+| dal `schema-diff/emit-sql-patch.ts:126-131` | verbatim emit shape: `CONSTRAINT "n" FOREIGN KEY ("c") REFERENCES "s"."t" ("rc") ON DELETE X ON UPDATE Y` inline su tabelle nuove |
+| dal `schema-diff/emit-sql-patch.ts:308-317,326` | FK nuove su tabelle esistenti -> `-- REVIEW`; FK DB-only -> `-- WARN not dropped` — il fisico e' governato, mai silenzio |
+| piano FLE :996/:1500 | USER FACT binding: lazy ref logical-only, meglio orfani che cascade-delete; "vogliamo piu' REF e lazy REF che FKEY" |
+| grep us-v3 entities 2026-12-16 | zero @ForeignKey in produzione — default lazy de-facto totale |
+
+### Design ratificato
+- DA COSI: i due decoratori a confronto sulla stessa colonna + SQL emesso verbatim
+- A COSI: due mini-pannelli lazy(dashed, nothing in PG)/physical(solid, CONSTRAINT RESTRICT)
+- placement: tra umbrella e display; ordine target zeroGen/entityFe/relatability/ref/...
+
+### RELATABILITY cappello — CLOSED ✅ (2026-12-17, website commit TBD)
+
+Wrapper completo: receipts sopra → spec RED genuino x3 (ordine + content + display downgrade)
+→ implementazione (dottrina migrata fuori da display mai duplicata + relatability-proof.astro)
+→ GREEN 3/3 → full file 81/81 post-fix → prova del 9 VISUALE en+it con misura empirica clipping.
+Anomalie in sessione: (1) riga CONSTRAINT clippata — fix wrapping SQL naturale 3 righe,
+contenuto verbatim intatto; (2) spazio verticale eccessivo nella preview — compattata 190→148px.
+Arco epica ora: umbrella -> relatability (cappello) -> display -> [cascade next]. Le due
+sezioni si leggono in sequenza come l'utente le ha concepite: le relazioni si dichiarano
+(relatability), viaggiano coi nomi (display), moriranno con le regole giuste (cascade).
+
+Validazione visiva utente aperta: gradiente indigo #818cf8 -> #6366f1 (+ palette epica quasi
+esaurita — strategia colori per cascade/data-protection/IANA da decidere con l'utente).
+
