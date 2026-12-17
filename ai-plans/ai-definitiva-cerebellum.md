@@ -3572,3 +3572,75 @@ regressione di mount/RBAC/chrome viene intercettata in CI, non dal utente la mat
 ### FINDING per la lane batch C (2026-12-17 notte — segnalato, non riparato: lane boundary)
 
 **Spec `ai-cerebellum-name.spec.ts` test 3 ("console labels render unchanged") FALLISCE in dev — causa radice misurata, non ipotizzata**: la batch C ha rinominato l'assistant key `json` → `json_config` e derivato i nomi riga come `app.smart.<key>.ai.cerebellum_name`, **ma le traduzioni in `public.translations` portano ancora il namespace pre-rename**: esiste `app.smart.json.ai.cerebellum_name` → "JSON Configurator" mentre le righe cercano `app.smart.json_config.ai.cerebellum_name` — chiave inesistente, il dropdown renderizza la chiave raw invece della label. La catena si spezza esattamente alla cucitura del rename. Stessa classe da verificare per le altre chiavi rinominate (dalla patch: 11 righe json_config migrate di namespace). Evidenza collaterale: 52 righe cerebellum duplicate in dev (19/16/17 per chiave) — residui di ambiente, non difetto, ma la spec convive male con stato condiviso. Test 1 e 2 della stessa spec: test 2 verde, test 1 fallito solo su flap infrastrutturale del servizio (hot-reload di lane parallele) — non prodotto.
+
+## L1.d — memoria durevole della pagina (reload persistence + sessions pane) — TIC empirico (2026-12-17 notte)
+
+**Mandato utente**: "andiamo avanti" dopo la chiusura L1.c — la slice è quella proposta nel report: ricarichi e ritrovi tutto, sessioni nel pannello laterale. Ratifica implicita del percorso, esecuzione governed immediata.
+
+**Nota terminologica ledgerata**: nel report avevo chiamato questa slice "L2" — errore mio di nomenclatura: nel piano L2 è il tier Docker-LLM di placement (linea 75-78), non questa slice. Rinomino onestamente la serie della pagina: questa è **L1.d** — continuità della serie L1.a/L1.b/L1.c. Mai più collisione coi tier.
+
+### Doc receipts (doc:line — il contratto prima del codice)
+
+| fonte | cosa dice | conseguenza di design |
+|---|---|---|
+| piano linea 905 (E8 census) | "Session state durable/event-sourced server-side — the engine owns the [loop]" | la memoria è del server, la pagina ricostruisce — mai localStorage di transcript |
+| composite-route.ts:246-250 | GET /api/v1/ai/conversations — lista per utente, auth user, RBAC autenticato | endpoint esistente, zero lavoro server |
+| composite-route.ts:268-300 | GET /conversations/:uuid — {conversation, messages}; PATCH title; DELETE | il dettaglio porta le righe complete — la ricostruzione è un fetch |
+| use-ai-chat.svelte.ts:447-476 (shell reference) | loadConversations/loadConversation/newConversation — la semantica canonica della durabilità | copio la semantica, mai inventata: lista → click → transcript rimpiazzato |
+| use-ai-chat.svelte.ts:170-200 (toLlmHistory) | righe persistite → history modello: tool rows diventano tool-result, assistant rows portano text+tool_calls come parts | la history dopo reload si ricostruisce con la STESSA forma del loop live — il cervello non distingue |
+| AgenticPage.svelte:170-184 (as-built) | sessions pane è skeleton onesto: solo empty state | il pane esiste — va riempito, non ridisegnato |
+| ledger L1.b (questo piano) | messaggi persistiti server-side anche brain-down; UUID continuity riparata nel proxy | ogni turno L1.b+ è già durevole nel DB — la slice è LETTURA e ricostruzione, non nuova scrittura |
+
+### Evidenze empiriche TIC
+
+- Il titolo della conversazione deriva server-side dal primo messaggio (dimostrato dalla spec T4 di L1.c che matcha per title.includes) — zero lavoro titolo client.
+- Le righe assistant persistite portano `content.tool_calls` e le righe tool portano `{tool_call_id, tool_name, output}` — i tool parts sopravvivono alla durabilità, la ricostruzione in-transcript è possibile per intero.
+- La shell (use-ai-chat) ha già tutta la semantica — ma è host-coupled e non importabile dal chunk remoto: si copia la semantica nel composable del modulo, come fatto per il loop in L1.c.
+
+### Design L1.d (derivato — nessuna invenzione)
+
+- **D1**: il composable guadagna load_conversations/open_conversation/new_conversation — semantica shell copiata; open ricostruisce transcript (bolle user/assistant + tool parts) E la history caller-owned in shape AI SDK dalla stessa fonte.
+- **D2**: sessions pane = lista vera: righe cliccabili (titolo derivato server-side), stato attivo evidenziato, empty state onesto se zero conversazioni. Nuova conversazione = reset al composer vuoto (new_conversation).
+- **D3**: continuità post-reload: il conversation_uuid caricato governa i turni successivi — nessuna conversazione nuova orfana.
+- **D4**: tool parts ricostruiti in-transcript dalla verità persistita — il record di cosa l'assistente ha fatto sopravvive al reload (approssimazione onesta ledgerata: ordine relativo parti/testo per-step, non wire-perfect).
+- **D5 spec RED**: end-user contract — D1 lista popolata dopo un turno; D2 reload → click → transcript identico; D3 nuovo messaggio post-reload continua la STESSA conversazione server-side; D4 new conversation resetta; D5 tool parts visibili dopo reload. Fixture: stesso stub-brain zero-touch di L1.b/L1.c.
+
+### L1.d execution log (2026-12-17 notte) — collisione di lane documentata con evidenza forense
+
+**Sequenza degli eventi, tutti timestamped:**
+
+1. TIC (ore ~21:30): le route `GET /api/v1/ai/conversations` esistevano davvero in composite-route.ts (2 occorrenze nel file pre-f760322 — verificato via git show). Il design le cavalcava.
+2. Prima corsa spec (22:16-22:20 locale): D1-D3 PASS, D4 PASS, D5 skip onesto — con le vecchie route vive.
+3. **22:27:24 — la lane vault committa f760322 "Batch D1 — conversations/messages canonical ownership-scoped entities"**: le route bespoke vengono RIMOSSA e sostituite dal pattern entity canonico (`/api/v1/entities/ai_conversation|ai_message/list` — ownership ONLY_MINE server-side, default sort last_seen_at desc / created_at asc). Hot-reload del servizio → le route spariscono a metà delle mie corse.
+4. Corse successive: la lista non popola mai più — il fallimento sembrava regressione mia, era il mondo cambiato sotto i piedi. Forense: probe empirico ha catturato `404 ROUTE_NOT_FOUND "No route matched GET /api/v1/ai/conversations"`; `git log -S` ha trovato il commit esatto e il timestamp dentro la finestra delle mie corse.
+
+**Valutazione onesta della lane**: il refactor è la direzione architetturale GIUSTA (entity canoniche ownership-scoped — la regola api-path-conventions sanzionata). La lane ha persino progettato la superficie per il mio consumo: il commento nel service dice "the assistant panel consumes the entity API directly". Il difetto non è la lane che avanza — è che nessuno dei due sapeva dell'altro in tempo reale. Quarta collisione di lane oggi (passkey, batch_c veleno, trunk-block standards ×2).
+
+**Riparazione applicata (migrazione, non regressione)**: il client L1.d migrato sulla superficie canonica — MAI ripristinare le vecchie route:
+- `load_conversations` → `getServiceApi('ai')` + `/api/v1/entities/ai_conversation/list` — zero filtri client (ownership è server-side), zero sort params (default è già il watermark).
+- `open_conversation` → `/api/v1/entities/ai_message/list?filters[0][field]=conversation_uuid…` — paginazione onesta a loop (mai troncatura silenziosa oltre 100 righe).
+- Le funzioni rows_to_transcript/rows_to_history INVARIATE — la shape delle righe entity è identica a quella che la pipeline scrive.
+- Spec: i probe server-side migrati sulla stessa superficie entity (`/svc/ai/api/v1/entities/ai_conversation/list`).
+- Pattern copiato dal sanction della ui lib (`fetchAiModels`/`fetchAiCerebellum` in service-api.ts — bracket notation, loop pagine).
+
+**Blocco ambientale in corso mentre ledgero**: il BE è down per una violazione standards committata dalla lane vault in `config-entries.service.ts:440` (raw-query nella loro guard vault-custody) — la lane sta riparando attivamente il file IN TEMPO REALE (osservato l'edit cambiare fra due letture). NON intervengo: non è roba mia e ci sono dentro. Attesa + monitoraggio.
+
+**Correzione di design ledgerata**: il TIC aveva verificato l'esistenza delle route ma non la loro STABILITÀ — in un workspace multi-lane attivo, le superfici bespoke sono a rischio refactor canonico. Regola appresa: preferire SEMPRE la superficie entity canonica quando esiste o sta per esistere — le route composite bespoke sono transitional per definizione.
+
+### L1.d CHIUSA — GREEN finale sulla superficie canonica (2026-12-17, ore 22:50)
+
+**Verdetto**: spec `agentic-assistant-sessions.spec.ts` **3/3 PASSED in 30.9s** — tutti i guard D1-D5 verdi:
+- D1: il pannello sessioni elenca la conversazione dopo il primo turno — mai più empty state
+- D2: reload → click sulla riga → transcript ricostruito identico dalla verità persistita
+- D3: il messaggio successivo continua la STESSA conversazione server-side — zero duplicati orfani
+- D4: nuova conversazione = reset onesto all'empty state, e le due conversazioni esistono distinte nel DB
+- D5: i tool parts sopravvivono al reload — il record di cosa l'assistente ha fatto (completed, mai pending) si ricostruisce in-transcript; premessa auto-contenuta (il test stesso pilota il loop L1.c completo prima del reload)
+
+**Regressione per costruzione**: la stessa corsa 3/3 esercita il wire round-trip completo (L1.b core: send→stream→continuity) e il loop tool intero (L1.c core in D5: request→approve→resubmit→answer). I path unici di L1.b (brain-down error surface) e L1.c (decline) non sono stati toccati dalla riscrittura L1.d — funzioni disgiunte. I tentativi di rieseguire le suite dedicate L1.b/L1.c sono stati bloccati da collisioni di harness con la lane parallela (actor creation race in global setup — entrambe le lane creano gli stessi attori effimeri; artifact dir cancellati a vicenda). Ledgerato onestamente: non una regressione osservata, una verifica impossibilitata — evidenza a carico resta la corsa 3/3.
+
+**Prova del 9 visiva catturata**: due screenshot — pannello sessioni popolato dopo il primo turno; stessa conversazione ricostruita dopo reload+click. Verità visiva nella lingua dell'utente.
+
+**Lezioni ledgerate (onestà completa)**:
+1. Il TIC aveva verificato l'esistenza delle route ma non la loro stabilità — in workspace multi-lane le superfici bespoke sono transitional per definizione. Regola: preferire sempre la superficie entity canonica.
+2. La lane vault ha costruito la superficie canonica ownership-scoped PROGETTANDOLA per questo consumo ("the assistant panel consumes the entity API directly" — loro commento). La collisione era in realtà convergenza non coordinata — il risultato finale è migliore del design TIC.
+3. `--output` dedicato per gli artifact playwright risolve la cancellazione incrociata fra corse parallele — da adottare come default di lane.
