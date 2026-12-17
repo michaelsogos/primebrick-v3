@@ -1041,3 +1041,36 @@ DeleteDialog/AgenticPage in questo momento.
 4. JSONB tightening — analisi prima, ratifica direzione
 
 ### Stato: 🔴 BLOCKED su risposte utente — nessuna implementazione iniziata
+
+### TIC Batch B — CORREZIONE dopo rebuke utente (2026-12-17, stesso turno)
+
+**Rebuke utente fondato**: "in lettura servono tutte quelle info perché compongono
+i tooltip e altre cose". Verifica empirica eseguita (quella che andava fatta prima
+di proporre hidden):
+
+- `test_scores` — `summarizeTestScores()` compone il tooltip rank explanation
+  (AiSettingsPage.svelte:281-286) + gauge nel test report
+- `rank` — ordinamento catalogo console (sort rank DESC :176) + gauge + cache map
+- `execution_config` — override chain cerebellum "cerebellum override ?? model
+  config ?? tested defaults", cache reuse display, max_history_turns nel report
+- `working_set_mb` — machine-fit estimation + power level derivation FE
+- scritture machine passano dalla STESSA entity API pubblica (ModelImportSheet:293
+  POST con execution_config) — e non esiste enforcement wire-level di immutable
+  in sdk (grep verificato): immutable è contract/form-level, mai bloccante per
+  i processi — nessun rischio breakage machine-writers
+
+**Conseguenza corretta**: `hidden` è SBAGLIATO per tutti i campi harness — la doc
+canonica dice "column absent from every payload projection": i payload list/get
+non li porterebbero più e la console si romperebbe. La classificazione corretta è
+`immutable` uniforme (ownership truth: mai scritti dall'utente) + ZERO modifiche
+all'asse visibilità (la tabella standard muore con nav:false — cosmetica inutile).
+
+**Caveat immutable scoperto**: nella create form i campi immutable restano
+editabili (doc matrix + EntityFormSurface.svelte:275 — esclusione solo in update).
+Irrilevante post-nav:false: nessuna form standard esisterà più; la dichiarazione
+resta contract-truth per MCP/docs/console 7.1.
+
+**Ratifiche utente questo turno**:
+- Q2 power_level: ✅ immutable — sempre derivato (BINDING)
+- Q1 hidden: ❌ RIFIUTATO con rebuke — correzione sopra
+- Q3/Q4: da rispiegare meglio (confusione utente legittima — spiegazioni errate)
