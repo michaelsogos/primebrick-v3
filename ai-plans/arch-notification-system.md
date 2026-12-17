@@ -630,3 +630,32 @@ Nav truth: `GET /api/v1/modules` (200, admin reale) — **herald presente, email
 - be translations/mcp docs con riferimenti emailsender storicizzati — hygiene documentale
 - fe e2e net retargettata: compile + SQL validati, run playwright completo residuo come seconda rete alla prossima sessione e2e
 - client_shield_registry: la tabella non esiste più nello schema corrente — nulla da pulire (il census del piano rename era storicizzato)
+
+## 2026-12-17 sera (3) — chiusure dottrinali post-battesimo (ruling utente) + ERRATA KMS
+
+### ERRATA riga KMS-residuo (correzione evidence-based, mai rewrite)
+La riga residuo sopra ("snake_case — già herald-shaped") è **STALE** — probe 2026-12-17 sera sul file live: la lane KMS ha **evoluto** `kms-runtime.ts` adattando le chiavi a **camelCase** per matchare la validation legacy rotta di emailsender (commento in-file :149-157 documenta esattamente questo ragionamento — la lane aveva diagnosticato lo stesso bug indipendentemente). Il fix corretto NON è una riga ma subject + 3 chiavi:
+```
+"emailsender.send"  → "herald.send.email"
+requestId           → request_id
+templateCode        → template_code
+initiatedBy         → initiated_by
+```
+**Verifica cross-plan richiesta dall'utente**: `arch-vault-kms.md` grep herald/sendShare/distribut/ceremony_share = **ZERO menzione del retarget** — la lane KMS non lo ha mai pianificato né ledgerato. Il fix è orfano cross-lane: questo piano (owner della mail fabric) è l'unico posto dove è documentato. Ownership dell'esecuzione: file nella lane vault/KMS attiva — attesa ruling utente.
+
+### Ruling utente 1 — sdk branch: la risposta è SEMPRE (a), per costruzione gitflow
+Receipt `primebrick-v3-sdk/docs/gitflow.md` §"Governed branch lifecycle": UN solo work branch aperto per repo localmente, chiusura solo via `gitflow finish` con merge `--no-ff` nella base. **Non esiste cultura cherry-pick nella dottrina** — le lane convergono al merge per costruzione. Il commit `c081a21` viaggia con export-tz-determinism e arriva a destinazione al finish: end-state corretto by construction. La domanda stessa era rumore — il doc la rispondeva già. Lezione: mai domande all'utente che il canonico risponde — leggerlo prima (rebuke fondato).
+
+### Ruling utente 2 — fork copy-hardening EVAPORATO per architettura (non per costo-beneficio)
+Il fork copy-hardening condizionale (`{{#if locked_minutes}}` sovereignty) è **chiuso per sempre** — non serviva la mia analisi costi/benefici perché la premessa era architetturalmente impossibile: **l'emissione è passiva, ingaggiata DALL'EVENTO lockout** — l'evento esiste solo perché Casdoor ha risposto con l'errore frozen nel login flow. Casdoor-up è la PRECONDIZIONE dell'esistenza stessa dell'evento: se Casdoor non risponde, il lock non accade e nessuna mail parte mai. Il degradation path "machine API giù al momento del lockout" è una finestra di millisecondi tra la risposta login e la lettura config sulla stessa infrastruttura appena dimostratasi viva — non un caso da copy engineering. Zero hardening, zero questione sovereignty, mai più riaprire.
+
+### Ruling utente 3 — la rete e2e retargettata è debito MIO: eseguire senza chiedere
+Run playwright lanciato in sessione (auth-password + job-chain-live — le spec mail-critical che esercitano il retarget herald: OTP sender_log read, provider fake-brevo upsert, subject/API surface). Esito ledgered sotto a run completato.
+
+### Esito rete e2e (2026-12-17 19:24 — secondo run, il primo è collisione cross-lane)
+**Run 1 (19:19) ANNULLATO per collisione**: durante il run il be era irraggiungibile (ECONNREFUSED proxy vite su /api/v1/auth/config + health — evidenza nei log fe: `ApiUnreachableError` su login) — restart window cross-lane mentre la lane vault eseguiva la propria spec (riga mail vault-spec 19:15 in sender_log). Fallimento ambientale, mai nel retarget.
+
+**Run 2 (19:24) — RETARGET VALIDATO end-user**:
+- **auth-password.spec.ts 4/4 GREEN** — la spec mail-critical per intero: creazione utente invitato (mail invito via herald), onboarding verify-token→OTP→set-password (OTP letto da `herald.sender_log` con la query riscritta — incluso il fix del bug pre-esistente `ORDER BY id`), login username+password. Il retarget è empiricamente validato: mail dispacciata da herald, capture fake-brevo, upsert provider attraverso la entity API governed post-FLE (`providers_pii`).
+- **job-chain-live phase 0 ROSSO — debito pre-esistente NON mio**: `client_registry create failed 404` — l'entità CRUD non esiste più nel be (sopravvive solo in `module-nav-meta.ts:104-106` come dichiarazione nav) — la macchina shield fu demolita dalla lane internal-trust WP-5 del 2026-11-26 (ledger vault-lo conferma: "backend-identity UA-only"). La spec è stale da allora, indipendente dal battesimo — il retarget herald nel file è corretto (righe 9/57/141/216-217 verificate). Ownership: lane job-handler/internal-trust, non questa.
+- **Collisione fixture cross-lane documentata**: global.setup ripunta il provider brevo alla porta effimera del fake-brevo del run — chi esegue mail fuori da un run attivo trova la porta morta ("Unable to connect" — le righe failed delle 19:15 della lane vault sono esattamente questo). Teardown ora ripristina la config precedente ("Previous Brevo provider configuration restored") — ma la finestra di collisione tra sessioni parallele resta strutturale.
