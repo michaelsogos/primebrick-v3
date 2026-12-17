@@ -45,6 +45,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-17 | audit librerie empirico (installate e testate in $TEMP/csv-lib-audit) | vedi Part A — matrice completa | test matrix eseguiti su input identico | ratificato: TS csv-stringify, PY stdlib csv |
 | 2026-12-17 | inventario template reali crm | `customer_export_template.xlsx` = solo placeholder layout `{#field}`/`{?key}`, zero numFmt custom, zero meta sidecar | zipfile probe byte-level | Fase 3 (override surface) |
 | 2026-12-17 | inventario MetaColumn | format:money/uom/pg_type/boolean/date-vs-datetime esistono nel meta, mai derivati in export | entity-meta.ts probe | Fase 2 |
+| 2026-12-17 | Fase 1 implementazione chiusa | TS csv-serializer.ts + wiring entrambi i path (raw record, mai row tz-shifted); catch naive-datetime: JS li legge process-local — fix naive-as-UTC in entrambe le lingue; quoted_match additivo per bare-LF (l'engine non la triggera di default — verificato); canonical_js_number ECMAScript-exact in python (repr shortest-digits + regole formato, digit-exact vs node su 0.1+0.2/1e±edges) | conformance 10/10 TS+PY; probe byte: BOM EFBBBF, CRLF, ISO .000Z, LF nudo solo embedded quotato (RFC-corretto) | Fase 1 GREEN |
+| 2026-12-17 | fixture template esteso a 7 colonne (valid_at/valid_tz) | necessario per testare toggle-non-firing in csv; builder script riproducibile build-template.ts (la tabella ExportTable è superficie — ricreata); census fixture esplicito — valid_tz first-class, altrimenti header col_valid_tz non risolve (derivazione esclude iana-helper dal census default — comportamento piattaforma corretto, il census esplicito è il meccanismo deputato) | golden ri-estratti mai hand-edited; suite fabric-spec 408/408 | harness scope |
 
 > Lane spin-off di `arch-polyglot-python-microservices.md` — nasce dall'anomalia
 > csv-datetime scoperta durante la lane xlsx-tz (chiusa lì, commit sdk 33f4568).
@@ -52,11 +54,11 @@ Every turn, in this order, NO EXCEPTIONS:
 > python è il task ratificato sospeso. Cross-ref bidirezionale: il piano padre
 > porta il ledger di questo spin-off.
 
-## Status: 🟠 TIC COMPLETA — design ratificato in ogni fork — prossimo: Fase 1 TOC + spec RED — Plan date: 2026-12-17
+## Status: 🟢 FASE 1 CHIUSA — csv serializer canonico GREEN entrambe lingue, prova del 9 superata — prossimo: Fase 2 TOC — Plan date: 2026-12-17
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | **Fase 1 — csv serializer canonico**: codec per-tipo raw-machine (ISO-UTC/raw-numbers/bool/iana-verbatim/null-empty) + dialetto config esplicito (comma/quote/CRLF/BOM-on) + adozione csv-stringify (TS) e stdlib csv (PY) + rimozione applyTimezone dal path csv + golden csv datetime-bearing multi-TZ + conformance entrambe lingue | ⏳ not done | — | chiude il bug originale; spec RED prima |
+| 1 | **Fase 1 — csv serializer canonico**: codec per-tipo raw-machine (ISO-UTC/raw-numbers/bool/iana-verbatim/null-empty) + dialetto config esplicito (comma/quote/CRLF/BOM-on) + adozione csv-stringify (TS) e stdlib csv (PY) + rimozione applyTimezone dal path csv + golden csv datetime-bearing multi-TZ + conformance entrambe lingue | ✅ done | 2026-12-17 | sdk 21b220e / sdk-py 8667638 / fabric-spec b979952 — conformance 10/10 entrambe lingue, suite 408/408, prova del 9 byte-level superata |
 | 2 | **Fase 2 — derivazione meta completa**: exportFieldMetadata allineato al wired-by-design — money→currency+currencyField, boolean→bool, precision da pg_type numeric(p,s), date-vs-datetime distinti, time | ⏳ not done | — | "se il meta lo sa, l'export non lo chiede mai" |
 | 3 | **Fase 3 — override surface dev**: `formats.fields.<col>.pattern` per-colonna (F1 ratificato per-colonna ONLY), grammatica LDML subset controllato (~15 token, implementato in entrambe le lingue — mai date-fns/babel come motori), trasversale xlsx/csv/html (innesto comune) | ⏳ not done | — | il dev definisce il SUO exporter |
 
