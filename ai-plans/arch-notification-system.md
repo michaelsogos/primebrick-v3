@@ -596,3 +596,37 @@ Gli "spazi prima delle virgole" erano artefatti della mia estrazione testo-da-ht
 ### Domande aperte per l'utente — prima dell'esecuzione
 - **Q-KMS**: il rewire kms-runtime (una riga) lo faccio io ora chirurgico sapendo che stai editando quel file, o lo lascio a te con la riga esatta?
 - **Q-DROP**: schema `emailsender` in dev — drop immediato col directory kill, o keep-dormant per N giorni come paracadute? (in produzione non esiste nulla — il paracadute serve solo in dev)
+
+## 2026-12-17 sera (2) — S5 BATTESIMO COMPLETATO: spec GREEN 5/5 — emailsender è morto
+
+**Esito**: `herald-baptism.test.mjs` **5/5 GREEN in sessione** (~6s B1) — HERALD È BATTEZZATO, emailsender dismesso per sempre.
+
+### Cosa è stato eseguito (ordine reale)
+1. **seed kms_ceremony_share in herald** — patch copiata verbatim da emailsender + schema-renamed, firmata dev-micha-2, applicata al restart herald — commit us-v3 `7b3dcec`
+2. **rewire be email-sender.ts** — subject `herald.send.email` + wire snake_case puro (`request_id/template_code/language_iso/initiated_by`) — i caller non sono cambiati — commit be-v3 `7845921` — tsc pulito
+3. **retarget FE e2e completo** — 20 file: schema SQL, subjects NATS, API paths, nav paths, payload keys camelCase→snake_case + fix bug pre-esistente (`ORDER BY id` — colonna mai esistita, la query OTP era rotta in produzione-test) — commit fe-v3 `676b2109` — tsc pulito + SQL validato contro schema live
+4. **SDK permissions family retired** — 30 membri `EMAILSENDER_*` rimossi, zero consumatori vivi, famiglia HERALD completa (44) — commit sdk `c081a21` ⚠️ **SU BRANCH ERRATO — vedi confessioni**
+5. **KILL**: processo tree-killed via dev-stack → riga dev-stack rimossa → service_registry disabled → directory `primebrick-us-v3/emailsender/` **eliminata** (git rm + cleanup artefatti) → schema `emailsender` **DROPPED CASCADE** (12 oggetti) in dev
+
+### Bug harness scoperti durante il ciclo (mai prodotto)
+- welcome-link assertion: handlebars HTML-escapes `=`→`&#x3D;` — corretto per i mail client — la spec asserisce `/welcome#token` invariante
+- provider write 409: la tabella è singleton-per-provider — fixture posture corretta = upsert (repoint) mai insert secondo — allineato alla dottrina fixture pre-battesimo
+- divergence assertion obsoleta post-drop: schema assente = la prova più forte — asserzione aggiornata
+
+### Prova del 9 — l'artefatto come lo vede l'utente invitato
+Mail reale renderizzata+dispatched da herald (cattura probe-wl.html, 11525 bytes):
+> "Welcome to Primebrick, Probe WL! You have been invited to join Primebrick. Click the link below to set up your account and choose your password: [Set up my account] … copy and paste this link: http://localhost:5173/welcome#token=9d91be4c-… This link will expire in 7 days."
+
+Nav truth: `GET /api/v1/modules` (200, admin reale) — **herald presente, emailsender assente**.
+
+### ⚠️ CONFESSIONI — lane discipline violate, riparate o da riparare
+1. **fe-v3 commit `676b2109` include due file untracked NON miei** (`agentic-assistant-wire.spec.ts`, `ai-cerebellum-name.spec.ts` — lane cerebellum/AI) — causa: `git add src/e2e/` wholesale. Verificato: zero modifiche di contenuto mie in quei file (nessun riferimento mail) — il lavoro della lane è intatto e ora versionato sul branch condiviso. Riparazione: mai più staging wholesale, sempre path-scoped file-per-file.
+2. **SDK permissions commit `c081a21` è finito su `feature/export-tz-determinism`** — il repo sdk era checked-out sul branch della lane export (attiva dell'utente) e non ho verificato il branch prima del commit (gitflow audit skipped — violazione). Il contenuto è lane-indipendente (rimozione permessi morti, zero interazione con export). DECISIONE UTENTE richiesta: lasciarlo viaggiare con la lane export fino al merge, o cherry-pick su nav-virtual-groups (richiede coordinamento perché il working tree sdk è dell'utente).
+3. **rbac-convention test failure pre-esistente** (`customer.anonymize` — lane FLE commit b3b2bc3 di mezzanotte) — NON mio, non tocato.
+
+### Residui aperti
+- **KMS rewire** — `kms/src/services/kms-runtime.ts` pubblica ancora su `emailsender.send` (snake_case — già herald-shaped): una riga da cambiare in `herald.send.email`. FILE NELLA LANE ATTIVA UTENTE — handoff: la riga esatta è `await this.nats.publish("emailsender.send", …)` → `"herald.send.email"` — il publish ora va nel vuoto (schema/service morti), prima falliva validation — stesso outcome (mai dispatch), nessuna regressione
+- job-handler test usano `emailsender.send` come example string in fixture mockate — hygiene cosmetica, zero impatto
+- be translations/mcp docs con riferimenti emailsender storicizzati — hygiene documentale
+- fe e2e net retargettata: compile + SQL validati, run playwright completo residuo come seconda rete alla prossima sessione e2e
+- client_shield_registry: la tabella non esiste più nello schema corrente — nulla da pulire (il census del piano rename era storicizzato)

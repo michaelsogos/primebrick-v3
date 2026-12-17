@@ -119,7 +119,10 @@ before(async () => {
 });
 
 after(async () => {
-  psqlMaybe(`DELETE FROM herald.providers WHERE from_email='baptism-e2e@primebrick.local'`);
+  // the provider row is never deleted: it is a singleton shared across
+  // fixture lanes — every run repoints it at its own fake server, exactly
+  // like the pre-baptism emailsender fixture doctrine.
+
   psqlMaybe(`DELETE FROM herald.sender_log WHERE recipients::text LIKE '%${INVITED_EMAIL}%'`);
   psqlMaybe(`DELETE FROM public.user_invitations WHERE email='${INVITED_EMAIL}'`);
   psqlMaybe(`DELETE FROM public.user_profiles WHERE email='${INVITED_EMAIL}'`);
@@ -130,17 +133,38 @@ after(async () => {
 
 async function ensureHeraldProvider() {
   if (providerReady) return;
-  const write = await apiJson(adminToken, 'POST', '/svc/herald/api/v1/entities/provider', {
-    entity: {
-      provider: 'brevo',
-      api_key: 'fake',
-      api_endpoint: fake.url,
-      from_email: 'baptism-e2e@primebrick.local',
-      from_name: 'Herald Baptism E2E',
-    },
-  });
-  assert.ok(write.status === 200 || write.status === 201,
-    `herald provider write must succeed — got ${write.status}: ${write.text.slice(0, 250)}`);
+  // upsert posture — the provider table enforces one row per provider key:
+  // a pre-existing fixture row (dead-port endpoint from a past run) must be
+  // repointed at THIS run's fake server, never duplicated.
+  const list = await apiJson(adminToken, 'GET', '/svc/herald/api/v1/entities/provider/list?limit=10');
+  const existing = (list.json?.rows ?? []).find((r) => r.provider === 'brevo');
+  if (existing) {
+    const write = await apiJson(adminToken, 'PUT', `/svc/herald/api/v1/entities/provider/${existing.uuid}`, {
+      entity: {
+        uuid: existing.uuid,
+        version: existing.version,
+        provider: 'brevo',
+        api_key: 'fake',
+        api_endpoint: fake.url,
+        from_email: 'baptism-e2e@primebrick.local',
+        from_name: 'Herald Baptism E2E',
+      },
+    });
+    assert.ok(write.status === 200,
+      `herald provider update must succeed — got ${write.status}: ${write.text.slice(0, 250)}`);
+  } else {
+    const write = await apiJson(adminToken, 'POST', '/svc/herald/api/v1/entities/provider', {
+      entity: {
+        provider: 'brevo',
+        api_key: 'fake',
+        api_endpoint: fake.url,
+        from_email: 'baptism-e2e@primebrick.local',
+        from_name: 'Herald Baptism E2E',
+      },
+    });
+    assert.ok(write.status === 200 || write.status === 201,
+      `herald provider write must succeed — got ${write.status}: ${write.text.slice(0, 250)}`);
+  }
   providerReady = true;
 }
 
@@ -181,12 +205,16 @@ test('B1: a real admin-invitation mail is rendered and dispatched by herald — 
   assert.ok(rendered.out.includes('/welcome#token'),
     'the rendered mail must carry the welcome link');
 
-  // divergence proof: NOTHING in emailsender for this recipient.
+  // divergence proof: NOTHING in emailsender for this recipient. After the
+  // schema drop the query itself fails — the strongest possible divergence
+  // witness; while the schema still stands it must hold zero rows.
   const legacy = psqlMaybe(
     `SELECT count(*) FROM emailsender.sender_log WHERE recipients::text LIKE '%${INVITED_EMAIL}%'`,
   );
-  assert.equal(legacy.out, '0',
-    `emailsender must NOT process the mail — got ${legacy.out} rows in emailsender.sender_log`);
+  assert.ok(
+    !legacy.ok || legacy.out === '0',
+    `emailsender must NOT process the mail — got ${legacy.out} rows in emailsender.sender_log`,
+  );
 
   // and the dispatch actually happened: the fake brevo captured the wire call.
   await waitFor('fake brevo capture', () =>
