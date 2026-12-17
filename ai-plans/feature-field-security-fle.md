@@ -3591,3 +3591,71 @@ Sei sezioni end-user seriali (storia operatore unica): seed via form reale con g
 - Le label dei campi secured (`crm.entities.customer.fields.email`/`tax_code`/`anonymized_at`) non hanno traduzioni — chiavi mai seedate, pre-esistente a M7 (lane M5). Il form mostra la raw key. Non scope M7.1 — segnalato.
 - Due errori risorsa 401/404 nella console browser durante il flusso version-history — tutto renderizza correttamente; probabili endpoint telemetria/translation peripherali. Non investigato — segnalato.
 
+## M8 — TIC evidence pass (2026-12-17, pre-flight M7 letto + piece 11 riletto integralmente — regola 6)
+
+### M8 receipts meccanici (doc:line — verificati questo turno, mai derivazioni)
+
+| doc:line | fatto verificato | conseguenza implementativa |
+|---|---|---|
+| `us-v3/kms/src/controllers/http/kms-actions-route.ts:58-253` | superficie HTTP COMPLETA già esistente: `GET kms-status` (mesh_root_present/anchor_sealed/generation), `POST kms-ceremony-initiate` (recipients[] min 2, threshold 2, ritorna passphrase UNA volta), `POST kms-ceremony-vl1-ack`, `POST kms-ceremony-vl2-confirm` (share_index+code), probes wrap/unwrap, fixture-outbox dev-only dietro `KMS_FIXTURE=1` — tutto dietro `Permission.AUTHENTICATED_ADMIN` | il backend cerimonia è CHIUSO da M2 — M8 è superficie FE + i gap elencati sotto, mai re-implementazione |
+| `us-v3/kms/src/services/ceremony-machine.ts:99-228` | state machine idle→initiated→vl1_acked→committed in-memory; share wire self-describing (index byte prepended); code 4-byte hex "dictatable, never custody material"; fingerprint-only in PG ledger (`kms.ceremony_ledger`); volatile pending in Redis abort-harmless; K conferme → commit anchor-before-distribution + scrub passphrase | la macchina implementa già piece 11 fedelmente — la FE dialog guida esattamente questi stati |
+| `kms-runtime.ts:170-176` writeAnchor | `INSERT ... ON CONFLICT (generation) DO NOTHING` — **l'anchor è write-once per generation: una seconda cerimonia completa MA la passphrase distribuita NON corrisponderebbe all'anchor stored** — fatto fisico vincolante per la fork harness | la fork F1 (stato pre-genesis per la prova end-to-end) è obbligata, non stilistica |
+| `kms-actions-route.ts` — status surface | `kms-status` espone SOLO mesh/anchor/generation — **zero stato cerimonia pendente** (recipients, consegne VL2, fase) | gap implementazione M8: la dashboard e la dialog richiedono lo stato cerimonia — estensione status derivabile |
+| piece 11 RATIFIED piano:1844-1856 | TUTTO il design UX è già ratificato: VL1 = text-selection disabilitata + copy-button unico capture path + responsibility transfer ack; VL2 = un input per share, chi incolla/detta irrilevante (prova = mailbox-access+engagement); dialog guidata completa con PrimeField/FormField + hint/testi esplicativi COSA/COME/PERCHÉ (MAI popup banale); dashboard = metadata share→recipient+delivery state MAI contenuto + data ultima rotation | zero fork UX — la forma è chiudere i gap meccanici e costruire la superficie ratificata |
+| `fe-v3/src/routes/(app)/system/settings/` | admin pages first-class: clients/configurations/credentials/migrations/modules/organizations/roles/templates/translations/users — anatomia `AppPageScaffold` + cards | la custody page vive in questa famiglia — placement derivabile |
+| `kms_ceremony_share` email template | **non esiste** in emailsender.templates — il runtime pubblica su NATS con template_code mai seedato (fixture outbox cattura prima, quindi le prove M2 passavano comunque) | gap implementazione M8: template + copy x7 nella patch flow |
+| dev-stack.mjs | KMS non registrato nel dev-stack — coerente con scale-to-zero ratificato MA in dev deve essere bootabile-on-demand per la cerimonia (piece 11: "always-on in dev" per genesis ownership) | wiring dev-stack kms va aggiunto — altrimenti la cerimonia browser non ha backend |
+| `kms.*` permission namespace | piece 11 ratifica `kms.rotate/initialize/recover/import` + step-up MFA — oggi gli endpoint usano AUTHENTICATED_ADMIN | in scope M8 la permission dedicata della cerimonia (initialize) + step-up — la rotate resta M9 |
+
+### Fatti di stato verificati empiricamente questo turno
+
+- `kms.root_anchor` contiene una riga generation-1 del 2026-12-14 — dev è post-genesis; la distribuzione passphrase di quella cerimonia è ignota/persa (di fatto dev non è disaster-recoverable oggi).
+- `kms:mesh:root` esiste in Redis — mesh viva; CRM decifra (probe 200ms).
+- Il servizio KMS è SPENTO ora (porta 3100 rifiuta) — coerente con scale-to-zero ratificato: ops pii non dipendono da lui.
+- Zero superficie KMS nel FE (grep completo — greenfield).
+
+### M8 receipts round 2 (meccanica harness+FE — verificati questo turno)
+
+| doc:line | fatto verificato | conseguenza |
+|---|---|---|
+| `workspace/scripts/fle-m2-kms-live.test.mjs` integrale | la proof M2 spawna il servizio KMS reale (`bun src/index.ts`, `KMS_FIXTURE=1`, porta 3100), attende `/health`, attore effimero admin, tutto il traffico via proxy BE `/svc/kms/api/v1/...`, proxy-ready polled mai timer; anonimo = 401 | il pattern harness M8 è identico — la spec browser riusa spawn+attesa+proxy, mai dev-stack coupling |
+| `kms/src/services/genesis-engine.ts` integrale | boot che trova mesh popolata ADOTTA, mai ri-genera — auto-shredding impossibile per costruzione; auto-genesis NON scrive mai anchor | il reset ratificato (delete anchor row + volatile Redis, MAI il mesh root) è fisicamente sicuro: la cerimonia re-wraps la STESSA root, zero rischio per i ciphertext esistenti |
+| `kms-runtime.ts:30-47,138-142` | fixture capture è ADDITIVA ("captured BEFORE the transport attempt") — `KMS_FIXTURE=1` NON short-circuita il send reale: le email partono comunque via NATS/emailsender | la spec browser può leggere i codici dalle capture fake-brevo (la mailbox end-user vera) — il fixture outbox resta canale debug; **BUG ledgered**: `share_index: fixtureOutbox.length + 1` usa la lunghezza dell'outbox invece dello share index reale — si rompe a re-initiate, fix in scope M8 |
+| `kms-actions-route.ts:80-92` | `kms-status` serve stato RAM dello store (`store.anchorSealed()`), mai re-read PG | il reset harness richiede boot KMS DOPO il delete — ordinamento obbligato, onestamente identico al fresh-boot pre-cerimonia |
+| `sdk/src/auth/rbac.ts:46-58` | `user.isAdmin` bypassa TUTTI i permission checks; sentinels pubblico/user/admin gestiti dal middleware | la permission `kms.initialize` è corretta per operatori non-admin e gratis per admin — nessun seeding grant necessario per la spec |
+| `sdk/src/auth/permissions.ts` shape | action-permissions a due segmenti esistono: `emailsender.send`, `storage.upload/download/publish_asset` — la grammatica chiusa accoglie la famiglia `kms.*` ratificata | `kms.initialize/rotate/recover/import` additive nel vocabolario sdk |
+| `sdk/src/http/rpc-router.ts:195-200` | RpcRoute dichiara `mfa?: MfaStepUpSpec` — enforcement governed via `auth.mfa.consume`, missing → 403 `extra.mfa_step_up_required` — machinery identica a quella entity-op di M7 | step-up sulla ceremony è dichiarazione di route, zero machinery nuova |
+| `fe-v3/src/lib/composables/useMfaStepUp.svelte.ts` integrale | composable riusabile FUORI dagli entity-op: `executeWithToken(requestFn, {action, target_resource})` + `MfaStepUpDialog` — 403→dialog→retry con header `X-MFA-Action-Authorization`, cancel settle 499 mai hang | la ceremony dialog FE consuma il composable as-is |
+| `ui/src/lib/components/copy-button/copy-button.svelte` | CopyButton esiste: prop `text` + callback `onCopy(status)` — clipboard API interna | VL1 copy-forced = CopyButton + onCopy→vl1-ack; text-selection disabilitata via CSS `user-select:none` sul container passphrase |
+| `fe-v3/vite.config.ts:23-26` | `/svc` proxied al BE dal dev server vite — FE raggiunge i servizi con path relativo `/svc/kms/api/v1/...` | zero configurazione nuova |
+| `be-v3/src/modules/module-nav-meta.ts` integrale | nav settings è BE-owned static registry: entry nav + census routes + access leaf derivation automatica `access.system.settings.<leaf>` — visibility grant-driven server-side | la pagina custody = 1 nav entry + 1 route census + traduzioni tab x7 — pattern identico a migrations (`/system/settings/migrations`, kind page) |
+| `emailsender/db-meta/patches/0003_seed_email_templates.sql` | template shape: `emailsender.email_templates` code/language_iso/subject/body_html/body_text/variables JSON, handlebars `{{var}}` — tutti i seed esistenti en-US | `kms_ceremony_share` seeded nello stesso formato con variables `{share, code}` — patch firmata nel flow canonico |
+| `fe-v3/src/lib/navigation/access-guard.ts` | census server-side filtrato per access key; admin coperto dalla stessa machinery delle altre pagine settings | zero wiring access-specifico per custody |
+| `workspace/scripts/dev-stack.mjs:43-60` | registrazione servizi = entry SERVICES array; pattern `optional: true` per servizi che non devono bootare uninvited | KMS registrato optional — bootabile `start kms` per uso interattivo, mai nel default set (scale-to-zero coerente) |
+
+### M8 derivazioni (forced — aperte a correzione, mai ri-chieste)
+
+1. **Harness spec**: la spec spawna KMS come M2 (self-contained, `KMS_FIXTURE=1`, porta 3100); reset = `DELETE FROM kms.root_anchor` + delete Redis `kms:ceremony:pending` PRIMA dello spawn; mesh root MAI toccato — la cerimonia re-wraps la stessa root. DERIVATO da genesis-engine adoption + RAM-cached status.
+2. **Codici VL2 letti da fake-brevo** (`GET /__captures`) — la mailbox end-user vera nel dev substrate; questo prova anche l'esistenza/rendering del template `kms_ceremony_share` (scope M8). DERIVATO dalla dottrina end-user (mai il meccanismo quando la superficie vera è disponibile).
+3. **Step-up solo su initiate** — vl1/vl2 sono continuazione di una cerimonia già autorizzata; i codici stessi sono la prova. DERIVATO.
+4. **Permission family completa nel vocabolario** (`initialize/rotate/recover/import`) anche se solo initialize è consumata — dottrina canonica "permissions exist even when no endpoint uses them yet". DERIVATO.
+5. **Recipients input nella dialog** — piece 11 lascia la page-level UX a implementation-time e non esiste config security-domain infrastructure; la dialog spiega PERCHÉ servono 3 custodi. DERIVATO.
+6. **Pagina `/system/settings/custody`** — il dominio è la custodia delle chiavi. DERIVATO (esposto all'utente, nessuna obiezione).
+7. **Estensione `kms-status` additiva** con ceremony-state (fase, recipients metadata, conferme) per la dashboard — mai breaking. DERIVATO.
+8. **KMS optional in dev-stack** per uso interattivo; la spec self-spawna e non dipende da esso. DERIVATO da scale-to-zero ratificato.
+
+### M8 — CORREZIONE DOTTRINALE unwrap-gate (derivazione evidence-backed, aperta a rebuke — scoperta empirica 2026-12-17 durante il primo boot pre-anchor della storia della piattaforma)
+
+**Il fatto empirico**: il reset fork-A (ratificato dall'utente questo turno) ha creato per la prima volta lo stato ibrido ciphertext-esistente+anchor-assente. In questo stato il servizio KMS **non boota**: `bootVaultSecrets` → `vault.load()` → `unwrap` → `FleCustodyUnsealedError` — circular dependency: la cerimonia richiede KMS vivo, KMS non vive pre-anchor. Il gate è in `sdk/src/kms/internal-kms-provider.ts requireSealedRoot` condiviso da wrap E unwrap, con commento implementativo "fail-closed is uniform, never conditional on operation direction".
+
+**Il verdetto dottrinale — OVERREACH implementativo, mai design ratificato. Tre ratifiche indipendenti convergenti**:
+1. piano :1789-1796 (F11.3 verbatim): il flusso fail-closed ratificato è interamente write-path — "CREATE entity con campo FSE → DAL prova insert → ERRORE" — "STOP OPERATIVO via HTTP — **mai write parziale**";
+2. piano :1798 (invariante gemella verbatim): la ceremony è "bloccante-per-FSE (**mai bloccante-per-tutto — il resto della piattaforma vive normale**)" — con il gate su unwrap la piattaforma pre-anchor è totalmente morta (ogni boot di servizio muore in vault-load): violazione letterale;
+3. piano anatomy KMS :1810 verbatim: "Zero read-path: i servizi unwrap-ano localmente con la root mesh-resident ... **KMS spento non blocca nulla in lettura**" — l'unwrap è operazione steady-state locale sulla chiave viva; l'anchor è artefatto di durability, irrilevante alla correttezza della lettura.
+
+**La legge ratificata** (piece 1): "le chiavi muoiono esattamente quando muore il dato, mai prima" — leggere ciphertext esistente con chiavi vive non viola nulla; scriverlo sì (nascerebbe indurabile). Il gate corretto quindi: **wrap = root+anchor richiesti (immutato); unwrap = solo root presence nella window** (senza root la lettura è fisicamente impossibile comunque — il gate anchor non aggiunge protezione, solo morte). Bonus disaster-posture derivato: anchor-loss operatore (dr/corruzione) con read-gate = morte totale piattaforma pur con chiavi vive in Redis; senza = piattaforma degradata-onesta (write refuse, business vivo) mentre l'operatore ri-cerimonia — esattamente il profilo fork-A promesso all'utente.
+
+**Conseguenza implementativa**: fix sdk `requireSealedRoot` splittato — `requireRoot` (presence) per unwrap, `requireSealedRoot` (root+anchor) immutato per wrap. Il commento implementativo originale ("servicing a read pre-anchor would mean the illegal write window existed") è falso nello stato ibrido disaster/reset — la state machine non lo vieta perché il disastro non è una transizione.
+
+**Seconda scoperta collegata (ledgered, hardening in scope M8)**: la ceremony machine tiene `state` e `confirmedShares` solo in RAM — restart mid-ceremony = vl1_acked perso (mai persistito da nessuna parte) e conferme dimenticate (pure in ledger ma mai rilette) → la cerimonia diventa incompletable se non abort+redo. Collisione diretta con la forma ratificata multi-day scale-to-zero (piece 11: "conferme VL2 arrivano async multi-day → il KMS NON deve restare sveglio"). Hardening derivato: boot-time state rebuild da Redis-pending+ledger + vl1-ack persistito come ledger row — la stessa derivazione store-based che la custody dashboard richiede per essere onesta.
+

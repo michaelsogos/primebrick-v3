@@ -3340,6 +3340,52 @@ pre-esistono la mia lane — SEGNALATE, non toccate (scope discipline; l'utente 
 docs-index ("Indicizzazione dei Documenti" vs "Indice della documentazione") sono pre-esistenti alla mia
 lane — SEGNALATE all'utente per decisione, non toccate.
 
+
+## L1.PERF — il debito cold-start diventa slice (decisione utente 2026-12-17: opzione A)
+
+### TIC — doc receipts (letti prima di agire)
+
+| doc | linee | cosa prescrive |
+|---|---|---|
+| primebrick-fe-v3/vite.config.ts | 36-45 | design deliberato: le lib workspace si consumano da SORGENTE per HMR senza rebuild — non si tocca |
+| primebrick-fe-v3/vite.config.ts | 95-115 | optimizeDeps curato — shiki/runed già pre-bundled; ui/core escluse di proposito |
+| primebrick-fe-v3/vite.config.ts | 122-131 | server.warmup ESISTE per la catena login — misurato non-fix per la contesa parallel-e2e ma utile al first-paint umano |
+| primebrick-fe-v3/src/e2e/login-module-budget.spec.ts | 1-20 | la classe del problema è nota: barrel import = tutta la libreria per pagina; la login chain è già narrow-enforced staticamente |
+| primebrick-fe-v3/docs/ai/dev-server.md | golden rules | lifecycle dell'agente, mai duplicare server sulla stessa porta, stack deve sopravvivere al turno |
+| vite/dist/node/chunks/node.js | 26733-26736 | `preTransformRequests`: durante la transform di ogni file, ogni static import locale viene warmupRequest-ato — la cascata ricorsiva ESISTE nel meccanismo |
+| vite/dist/node/chunks/node.js | 36856-36880 + 37043-37054 | clientFiles supporta glob; warmupFile trasforma una voce per file; la ricorsione avviene via preTransformRequests |
+
+### TIC — misura dell'attribuzione (probe instance isolata porta 5199, config identica, 2026-12-17)
+
+Cold truth: mount della pagina assistant a freddo pieno = **49,5 secondi** dalla navigazione (era 20,9s nella
+misura mattutina su macchina meno carica). Transform log vite:transform analizzato per intero:
+
+| area | n. file | somma transform CPU |
+|---|---|---|
+| fe app src | 1089 | 223 s |
+| ui-lib (no ai-chat) | 643 | 202 s |
+| ui AI-CHAT vendored | 46 | 14 s |
+| core | 50 | 10 s |
+| deps/altro | 5829 | 34 s |
+
+3315 transform svelte = 287s del lavoro — la compilazione svelte è il collo di bottiglia, non le dipendenze.
+**Scoperta correttiva importante**: il vendoring ai-chat NON è il costo dominante (46 file/14s) — il problema
+è strutturale e pre-esistente: OGNI pagina paga l'intero grafo app+libreria per via del barrel e della shell
+monolitica. Il mio vendoring ha solo peggiorato un problema grande che c'era già.
+
+### Design scelto sulle evidenze (ratifica implicita utente col PROCEED su opzione A)
+
+**Estensione server.warmup all'intero grafo route-reachable.** Meccanica: clientFiles seed →
+preTransformRequests crawla ricorsivamente gli static import → transform cache calda PRIMA che l'utente
+arrivi. Il server dev è long-lived (giorni) e il boot avviene a macchina idle — il costo totale CPU è
+invariante, ma si paga quando nessuno aspetta. ZERO impatto su HMR (invalidazione per-file invariata),
+zero impatto sul design source-consumption. Alternative scartate con motivo: pre-bundling della ui lib
+(viola il design HMR documentato), narrow imports app-wide (refactoring enorme multi-lane, fuori slice),
+riduzione del costo-per-file svelte (nessuna leva disponibile).
+
+Contratto end-user (la spec lo codifica): **un utente che arriva a warmup completato monta la prima
+pagina entro il budget percettivo (5s)** — e il warmup completa entro una finestra bounded dal boot.
+
 **DEBITO CHIUSO**: spec E2E della pagina assistant ora esiste ed è la rete permanente — qualsiasi
 regressione di mount/RBAC/chrome viene intercettata in CI, non dal utente la mattina.
 

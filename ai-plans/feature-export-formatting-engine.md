@@ -47,12 +47,34 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-17 | inventario MetaColumn | format:money/uom/pg_type/boolean/date-vs-datetime esistono nel meta, mai derivati in export | entity-meta.ts probe | Fase 2 |
 | 2026-12-17 | Fase 1 implementazione chiusa | TS csv-serializer.ts + wiring entrambi i path (raw record, mai row tz-shifted); catch naive-datetime: JS li legge process-local — fix naive-as-UTC in entrambe le lingue; quoted_match additivo per bare-LF (l'engine non la triggera di default — verificato); canonical_js_number ECMAScript-exact in python (repr shortest-digits + regole formato, digit-exact vs node su 0.1+0.2/1e±edges) | conformance 10/10 TS+PY; probe byte: BOM EFBBBF, CRLF, ISO .000Z, LF nudo solo embedded quotato (RFC-corretto) | Fase 1 GREEN |
 | 2026-12-17 | fixture template esteso a 7 colonne (valid_at/valid_tz) | necessario per testare toggle-non-firing in csv; builder script riproducibile build-template.ts (la tabella ExportTable è superficie — ricreata); census fixture esplicito — valid_tz first-class, altrimenti header col_valid_tz non risolve (derivazione esclude iana-helper dal census default — comportamento piattaforma corretto, il census esplicito è il meccanismo deputato) | golden ri-estratti mai hand-edited; suite fabric-spec 408/408 | harness scope |
+| 2026-12-17 | TIC Fase 2 — derivazione attuale TS | `exportFieldMetadata` mappa solo datetime/number, tutto il resto → string: boolean/date/time/money MAI derivati | sdk src/http/entity-export.ts:78-91 | Fase 2 |
+| 2026-12-17 | TIC Fase 2 — derivazione attuale PY | identica forma speculare: datetime/number, resto string | sdk-py src/primebrick_sdk/entity_export.py:38-46 | Fase 2 |
+| 2026-12-17 | TIC Fase 2 — vocabolario meta reale | MetaColumnType: text/badge/boolean/color/date/datetime/number/sparkline/ref/ref_count/avatar — boolean e date sono tipi di prima classe | core src/entity-meta.ts:259-270 | Fase 2 |
+| 2026-12-17 | TIC Fase 2 — money semantic | il linkage valuta NON è format:money — è `uom:{kind:'currency', field}` sulla colonna numerica: il sibling field porta il currency code per-row; taxonomy completa incl. percent | core src/entity-meta.ts:440-466 | Fase 2 |
+| 2026-12-17 | TIC Fase 2 — pg_type | physical PG type derivato da withColumnConstraints, authors MUST NOT set — numeric(p,s) parseabile per scale | core src/entity-meta.ts:641-643 | Fase 2 |
+| 2026-12-17 | TIC Fase 2 — consumo TS esiste | xlsx numFmt per currency/percentage/number(precision)/date/datetime GIÀ implementato; html formatHtml* idem — la machinery di consumo c'è, manca solo la derivazione | sdk src/export/index.ts:386-405; types.ts:7-12 vocabolario ExportFieldMetadata | Fase 2 scope TS = solo derivazione |
+| 2026-12-17 | TIC Fase 2 — consumo PY ASSENTE | python export_engine: zero currency/percentage/number-precision/boolean — solo datetime mm-dd-yy hardcoded + apply_timezone; html: formatHtml date/number soltanto | grep sdk-py export_engine.py — zero hit currency/percentage/boolean | Fase 2 scope PY = derivazione + consumo |
+| 2026-12-17 | TIC Fase 2 — consumer reali census | boolean: 3+ meta reali (test-item.enabled, job is_system/live); money/currency-uom: ZERO in produzione; type:date puro: ZERO; time-of-day: ZERO — solo uom kind:time durata ms (job duration_ms) | grep us-v3 *.meta.ts | forward-looking contract, fixture = superficie di esercizio |
 
 > Lane spin-off di `arch-polyglot-python-microservices.md` — nasce dall'anomalia
 > csv-datetime scoperta durante la lane xlsx-tz (chiusa lì, commit sdk 33f4568).
 > Al completamento delle fasi si TORNA al piano padre: W1.3 composition layer
 > python è il task ratificato sospeso. Cross-ref bidirezionale: il piano padre
 > porta il ledger di questo spin-off.
+
+## RATIFICHE Fase 2 (2026-12-17, decisioni utente verbatim dopo spiegazione completa dei fork)
+
+- **F1-a**: boolean in html = `true`/`false` canonico lowercase — mai localizzato. html è documento tecnico anche per i booleani; xlsx porta la cella booleana tipizzata (Excel localizza da sé); csv già ratificato in Fase 1.
+- **F2-a**: date-only in csv = `YYYY-MM-DD` — la forma data-di-calendario onesta, coerente con PG/wire. Una data civile non è un istante: mai zone-shift in NESSUN formato per costruzione semantica.
+- **F3**: time-of-day DEFERITO — zero consumer, persistenza non evidenziata. Si progetta quando nasce il primo consumer reale. Vincolo utente: **commento nel codice** ai punti di derivazione che lo dichiara scope-exclusion consapevole.
+- **F4**: percentage DENTRO — verifica empirica completata senza domande residue: canonical fraction (0.2 = 20%) documentata core entity-meta.ts:430-431, allineata a Excel % numFmt, Intl percent style e csv raw. uom.kind:percent → export percentage.
+
+### Design facts derivati in TIC (semantica forzata, non fork)
+
+- export type `date` PRE-ESISTENTE significa "datetime reso date-only nel wall della zona" (includeTime=false / numFmt date-only) — vocabulary overlap col date-only puro. Risoluzione: tipo additivo interno `dateonly` — never-converted per costruzione. Il tipo legacy resta invariato (consumo mai esercitato in golden prima di ora — la copertura toggle xlsx arriva con la fixture estesa).
+- boolean in html era divergente latente PRE-ESISTENTE (python str(True)='True' vs JS 'true') — la derivazione la chiude per costruzione col tipo dedicato.
+- precision: scale da pg_type numeric(p,s) vince; currency default 2 allineato a scale tipico; number default 2 come il consumo attuale.
+- valid_at nei casi xlsx attuali è blank ovunque — il toggle-firing in xlsx/html diventa esercitato per la prima volta con la fixture estesa.
 
 ## Status: 🟢 FASE 1 CHIUSA — csv serializer canonico GREEN entrambe lingue, prova del 9 superata — prossimo: Fase 2 TOC — Plan date: 2026-12-17
 

@@ -1836,3 +1836,27 @@ alla superficie REALE della piattaforma (controlli veri, stati veri), non a una 
 skeleton inventata — lo skeleton vale per contenuti tabellari/nav, i CONTROLLI devono
 essere i controlli.
 
+---
+
+## DATA-PROTECTION section — receipts + design ratificato (2026-12-17)
+
+Vocabolario tre-layer ratificato nei piani FLE (crm-customer-model :367-374): pii=encryption
+at rest, field-security=gate ruolo->campo, anonymize=shred — UNA pipeline. Titolo ratificato
+opzione A: IT "La protezione dati è una pipeline sola: cifratura per record, gate per ruolo,
+oblio per distruzione della chiave." / EN mirror — accento sulla clausola sostantiva.
+REBUKE UTENTE ledgered: mai accentuare intensificatori retorici ("Mai"!) — l'accento va solo
+su clausole sostantive; il titolo e' una constatazione meccanica, non una struttura a effetto.
+Colore purple light #c084fc -> #a855f7 (delegato, validazione visiva aperta). Placement dopo
+cascade. L'oblio vive QUI (correzione utente cascade) — la catena ownership si cita, non si
+ripete. Boundary writeMode: il write-path write-once/write-only e' gia' raccontato — cross-
+link mai duplicazione.
+
+### Doc receipts (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| us-v3 `crm/domain/entities/customer_entity.ts:112-132` | verbatim: `@FieldSecured({ hot: true, personal_data: true })` email/tax_code — "the value NEVER lives in the base table; sealed per-record into customers_pii with the row-uuid key"; `@Unique()` piece 12.3 app-side in-lock, "never by physical index (impossible on ciphertext)" |
+| dal `meta/entity-decorators.ts:1071-1079` | `@FieldSecured({hot, personal_data})` — i due flag opzionali derivano i fatti serviti |
+| dal `dal/dal.ts:177-184,708-716` + `entity/entity-service.ts:882-884` | RamQueryIndex reale e wired — coherence sincrona post-commit; hot mirroring per fragment search su cifrati (M5.1 in volo — per metodo il lavoro in corso si da' per fatto) |
+| us-v3 `crm/modules/customers/customers.service.ts:63-101` | oblio crypto-shredding UNA tx atomica — key destruction evapora ogni valore secured della riga; audit ANONYMIZE terminale; backup+history illeggibili nello stesso istante |
+| fe-v3 M7.1 COMPLETATO 2026-12-17 (lane utente) | superficie produzione reale: shield-x erased in list/form/history per TUTTI ("nothing left to permit"), card CRITICAL ANONYMIZE, CTA null-gated |
+
