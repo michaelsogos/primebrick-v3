@@ -50,6 +50,11 @@ const SERVICES = [
   { name: 'job-handler', dir: resolve(ROOT, 'primebrick-us-v3/job-handler'), port: 3006 },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
   { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
+  // kms — memory-mesh key custody (feature-field-security-fle M8): always-on
+  // in dev so the custody dashboard/ceremony surface is live; scale-to-zero
+  // is a production topology concern, never a dev one. KMS_FIXTURE=1 enables
+  // the dev outbox capture (the mailbox stand-in) — never a production mode.
+  { name: 'kms',         dir: resolve(ROOT, 'primebrick-us-v3/kms'),         port: 3100, env: { KMS_FIXTURE: '1' } },
   // python dev-watch fixture — opt-in only: `start` without names skips
   // `optional` entries so the python demo never boots uninvited into the
   // user's stack; named start (`start py-dev-demo`) runs it explicitly.
@@ -361,6 +366,9 @@ async function startOne(svc, procs) {
     `﻿$host.ui.RawUI.WindowTitle='${svc.name.toUpperCase()} — primebrick'\r\n` +
     `Set-Location '${svc.dir}'\r\n` +
     `$env:FORCE_COLOR='1'\r\n` +
+    // per-service env (non-docker services) — harness-mode variables like
+    // KMS_FIXTURE belong to the dev harness, never to the service .env.
+    Object.entries(svc.env ?? {}).map(([k, v]) => `$env:${k}='${String(v).replace(/'/g, "''")}'\r\n`).join('') +
     `[Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n` +
     `cmd /c "chcp 65001 >nul & ${runCmd} 2>&1 | tee.exe ${log}"\r\n` +
     `Write-Host ''; Read-Host 'service exited — premi invio per chiudere'\r\n`);
@@ -378,7 +386,8 @@ async function startOne(svc, procs) {
     }
     if (!child) return `${pad(svc.name, 12)} FAILED — powershell -File never appeared (launcher ${launcher})`;
   } else {
-    child = spawn('sh', ['-c', `cd "${svc.dir}" && ${runCmd} > "${log}" 2>&1`],
+    const envPrefix = Object.entries(svc.env ?? {}).map(([k, v]) => `${k}='${String(v).replace(/'/g, "'\\''")}'`).join(' ');
+    child = spawn('sh', ['-c', `cd "${svc.dir}" && ${envPrefix ? envPrefix + ' ' : ''}${runCmd} > "${log}" 2>&1`],
       { detached: true, stdio: 'ignore' });
     child.unref();
   }
