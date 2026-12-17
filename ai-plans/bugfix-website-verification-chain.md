@@ -106,7 +106,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-15 20:12 | Cloudflare dashboard verification attempt | ⏳ BLOCKED — no dashboard build-command truth observed. OAuth consent flow completed on user instruction; `wrangler whoami` now shows account `8697ecb810b2dddbca4ac0612ed9137d` with `account:read`; scripts-search reads worker `primebrick-v3-website` id `a493dc6da5c448519f955b7d383ec8ce`. But `GET /builds/workers/{id}` returns 403 because it requires granular `Workers CI Read/Write`, and Cloudflare authorization docs state `wrangler login` OAuth does not currently support granular authorization. Browser-tab automation is unavailable (`workspace ... is not on screen`). Per protocol this remains an access anomaly → STOP, user decision required before any dashboard mutation or dev-c resume | wrangler whoami/scripts-search/403 outputs; Cloudflare authorization docs in session | user chooses dashboard/manual proof or creates a Workers-CI-read API token |
 | 2026-12-15 22:57 | Cloudflare dashboard verification — task 13 CLOSED | ✅ DONE — end-user dashboard proof of record: the user read Settings → Build/Builds on the live Cloudflare dashboard (agent opened the exact documented URL for account `8697ecb810b2dddbca4ac0612ed9137d`, worker `primebrick-v3-website`) and confirmed verbatim the Build command is exactly `pnpm run build:full`. No dashboard mutation needed or performed — the value was already correct. The API path stays impossible by Cloudflare design (wrangler OAuth cannot carry granular `Workers CI Read`; 403 proven and documented), so the governed browser-dashboard proof with the user per the doc receipts below is the verification of record. Consequence: Cloudflare production builds route through `pnpm install && pnpm run build`, so prebuild typecheck + static tests + postbuild orphan-gate are enforced on the production artifact path exactly as designed in Part C | user answer verbatim "pnpm run build:full" in session; dashboard settings URL opened in user browser | chain scope complete — dev-c wave resumes in feature-website-content-review.md per ratified order |
 
-## Status: ✅ COMPLETE — all governed tasks closed 2026-12-15 — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
+## Status: ⏳ REOPENED 2026-12-17 — CI-hermeticity defect (Part I below); original scope stays complete — Plan date: 2026-12-14 22:55 UTC / 23:55 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -625,3 +625,83 @@ spec stays RED through the remediation and flips GREEN only at wiring.
 10. commit pending use-cases-developer-variants.e2e.ts spec-debt fix + push all
 11. dashboard verification with user (build command = pnpm run build:full)
 12. close: resume dev-c content wave (reorder errors-after-events RED-first)
+
+
+---
+
+## Part I — CI-HERMETICITY DEFECT (reopened 2026-12-17 — release 3.16.1 blocked)
+
+### Evidence (TIC — all verified this session)
+
+The release/3.16.1 Cloudflare build FAILED at `test:static` — first time the
+ratified chain ever ran in a clean environment (3.16.0 predates the prebuild
+gate: `git show 3.16.0:package.json` has NO prebuild — verified). 209/490
+tests failed, in three environment-coupling classes:
+
+- **Class A — live-server specs** (the majority): fetch `localhost:4321` —
+  `ECONNREFUSED` in CI. Locally they pass only because the user dev server is
+  up. The suite is a workspace artifact, not a repo artifact. CI log verbatim:
+  `connect ECONNREFUSED 127.0.0.1:4321` across ~20 spec files.
+- **Class B — workspace-cross spec**: `specs/brand-canon.spec.ts:27` reads
+  `D:/git/primebrick/primebrick-fe-v3/static/logo-full-dark.svg` — an absolute
+  path hardcoded to the user machine. Cannot pass in CI BY CONSTRUCTION, and
+  cannot pass on any other machine either. It is a workspace-consistency
+  invariant (website assets byte-identical to the FE product canon), never a
+  repo-local invariant.
+- **Class C — API endpoint specs** (investors-access/verify/download,
+  turnstile): hit `/api/*` — they need the astro server with platformProxy
+  but no real secrets (negative-path tests). Same coupling as Class A,
+  fixed by the same cure; risk on KV emulation verified empirically in TOC.
+
+Root cause: the chain was designed for enforcement (correct) but its test
+surface was authored against the live workspace and never once validated in
+a clean environment — a latent defect of THIS plan's original scope, exposed
+by the first real CI run. D4 (no GitHub Actions) is untouched: the Cloudflare
+build remains the verified artifact path — which is exactly why the artifact
+path itself must be able to pass.
+
+### Ratified-shape constraints
+
+- The negative-probe contract (`specs/toolchain-chain.spec.ts`: prebuild
+  failure blocks the build) is NOT renegotiated — the gate stays exactly as
+  ratified. Moving tests post-build or skipping them in CI would weaken the
+  gate = forbidden by doctrine. The fix makes the SPECS hermetic, never the
+  gate weaker.
+- Dev-server rule (`.devin/rules/dev-server.md`): never kill/disturb the
+  user dev server on 4321 — the harness REUSES it when present.
+
+### Design (for user ratification)
+
+- **D1 — hermetic server harness**: vitest boot infrastructure ensures a
+  server before any spec runs: (a) `BASE_URL` explicitly set → use as-is;
+  (b) something already listening on 4321 → reuse, never disturb;
+  (c) nothing there → boot `astro dev` on an ephemeral port, wait for
+  ready, inject the base URL into the spec workers, tear down at suite end.
+  Uniform behavior locally and in CI — no CI-env-var special casing.
+  Cost note: cold astro dev compiles routes on demand — acceptable in CI
+  (measurable, est. +1-2min), zero cost locally when dev server already up.
+- **D2 — brand-canon environment-gated**: sibling path resolved RELATIVE to
+  the website repo (`../primebrick-fe-v3/static`), `describe.skipIf` when the
+  sibling checkout is absent. Honest: it is a workspace invariant — where the
+  workspace exists it enforces, in CI there is nothing to enforce against.
+- **D3 — env propagation mechanism**: first TOC step is an empirical probe
+  of how the ephemeral base URL reaches spec workers (vitest config-time vs
+  globalSetup mutation) — mechanism decision by probe, not assumption.
+
+### Execution order (TOC)
+
+1. probe env propagation mechanism (D3) — smallest proof
+2. implement harness (D1) + rewire spec base-URL resolution where needed
+3. brand-canon gate (D2)
+4. GREEN locally ×2 modes: dev-server-reuse AND forced-ephemeral simulation
+5. prova del 9 on the real artifact path: commit → push → hotfix release
+   3.16.2 → watch the Cloudflare build log go GREEN end-to-end
+6. production verification: dev-c 200 + the 3.16.x markers live
+
+### Ledger
+
+| ts | what | verdict |
+|---|---|---|
+| 2026-12-17 | release 3.16.1 CF build FAILED — user pasted log | 209/490 fail, 3 environment-coupling classes diagnosed; root cause = suite authored against live workspace, never validated clean; 3.16.0 predates prebuild gate (git-verified) |
+| 2026-12-17 | TIC analysis + design D1-D3 written | awaiting user PROCEED |
+| 2026-12-17 | TOC executed — harness + masks + gates implemented | ✅ GREEN 487/487 ephemeral full-suite in session | D3 probe: globalSetup env mutations reach workers (vitest-env-probe empirical). Harness: programmatic dev() API bypassing CLI lock by design (probe: coexists with user dev server, /en/ 200, api 405-correct, clean stop — never touches .astro/dev.json). Pre-warm 96 routes = readiness completion (cold parallel compile races empirically 500 under 31 workers, 200 in isolation — artifact not site defect). Version mask v{version} = date-symmetric cure for release-volatile footer (PROCESS ERROR LEDGERED: the 3.16.1 bump never re-ran the suite — bump = content change, always re-verify). brand-canon relative+skipIf. nav-language-switch rewired. Escape-exact self-match trap hit twice (python heredoc escaping — regex written single-backslashed; lesson re-confirmed: write tool for scripts). website feature/ci-hermetic-specs committed+pushed |
