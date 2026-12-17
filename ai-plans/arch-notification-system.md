@@ -691,3 +691,11 @@ Run playwright lanciato in sessione (auth-password + job-chain-live — le spec 
 **Residuo onesto**:
 1. full GREEN self-contained della spec — alla prima finestra senza lane in run (il contratto è già provato forense; il run chiude la formalità harness)
 2. dev-stack kms boot impossibile per violazioni check-standards nella slice in-flight della lane — ownership loro, si risolve alla loro chiusura piece-10
+
+## 2026-12-17 notte — FRAMING UTENTE BINDING: la china di ritorno + la prova del 9 VERA mai fatta
+
+**Framing ratificato dall'utente (binding, mai perdere)**: la catena intera nasce da UN obiettivo — *fare una mail quando un utente viene bloccato*. Nel mezzo ci è finita tutta l'architettura mancante (primitiva eventi schema:3, brick Herald, motore rules, durabilità trasporto, dismissione emailsender). Quell'architettura era il MEZZO, mai il fine. **Ora siamo sulla china di ritorno a ritroso**: ogni cosa che si fa deve restare orientata all'obiettivo finale, non all'architettura per sé.
+
+**Debito di verifica confessato e mai chiuso**: la E2E vera — *test user reale, lockout reale, mail nella inbox reale dell'utente, conferma umana* — **non è mai stata fatta**. La spec 6/6 green provava il meccanismo dentro il dev-capture fake-brevo: prova del meccanismo, non del risultato come lo vive l'utente finale. La prova del 9 autentica richiede: provider brevo REALE, indirizzo inbox reale, ricezione umana confermata.
+
+**Ordine di marcia ratificato**: (1) chiudere il cerchio originale con la prova inbox reale → (2) S4 eventi storage orientata allo stesso obiettivo-madre (le notifiche arrivano all'umano, non al log).
