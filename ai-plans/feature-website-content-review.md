@@ -2078,3 +2078,27 @@ byte-exactness spec restava la prova corretta, en intatto per costruzione).
 --no-ff → develop, pushed, deleted local+remote) → release/3.17.0 con version bump →
 gitflow finish (merge main, tag 3.17.0, back-merge develop, deleted). Audit finale pulito:
 develop + main soli. Build CI Cloudflare in corso — watcher footer produzione attivo.
+
+### 2026-12-18 00:03 — DEPLOYED v3.17.0 — CANONIZZAZIONE dev-c IN PRODUZIONE ✅ LANE CHIUSA
+
+Build CI Cloudflare verde end-to-end in ~3 minuti (catena completa: check + test:static +
+build + deploy). Verifica end-user sullo stack reale di produzione:
+
+- `/use-cases/developer/` ×6 lingue → 200 con copy tradotto live:
+  en 'Write one class. Everything else derives' · it 'Scrivi una classe. Tutto il resto deriva' ·
+  de 'Schreib eine Klasse' + 'Der Perimeter, den deine Bytes nie umgehen' ·
+  es 'Escribe una clase' + 'El perímetro que tus bytes nunca eluden' ·
+  pt 'Escreve uma classe' + 'O perímetro que os teus bytes nunca contornam' ·
+  fr 'Écris une classe' + 'Le périmètre que tes bytes ne contournent jamais'
+- vecchio copy developer ASSENTE ovunque
+- `/en/preview/dev-c/` e `/it/preview/dev-a/` → 404 — preview morte in produzione
+- footer v3.17.0
+
+**La deviazione ratificata-e-mai-eseguita dal 15/12 è chiusa**: la pagina developer di
+produzione È la dev-c approvata, ×6 lingue, previews cancellate, contratto pinned dalla
+canonization spec (byte-exact en/it + probe positivi componente ×4 lingue — la regressione
+fallback è impossibile senza CI rosso).
+
+Debito residuo noto (decisioni utente, fuori lane): pt home final CTA 'seus/teus' registro;
+/api/contact secret-resolution class (zero spec lo coprono); dev server utente :4321
+corrotto (vite cache) — mai toccato per dottrina, riavvio manuale con cache wipe quando serve.
