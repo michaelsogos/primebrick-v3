@@ -1118,6 +1118,49 @@ Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
 
 ---
 
+## Lane Batch D — RPC taxonomy migration (TIC 2026-12-17 ~21:00, ratifica utente "D")
+
+### Doc receipts Batch D (doc:line — letti questo turno)
+
+| Documento | Contenuto verificato |
+|---|---|
+| piano stesso:276 | **Export/duplicate: NO, non serve per ora — CLOSED ratificato** — lo shorthand "Q2/Q3 bulk+export/duplicate declarations" del batching è SUPERATO dalle ratifiche binding: Batch D NON dichiara export/duplicate |
+| piano stesso:275 | **Bulk ops: NO deliberato** — con sfida empirica pendente ("magari hai ragione tu" → verification report dovuto in questa lane) |
+| piano stesso:277 | **RPC migration: before/after mapping table obbligatoria** — eyeball utente PRIMA di implementare ("to eyeball for ugly spots") |
+| `primebrick-us-v3/docs/ai/api-path-conventions.md` (regola) | entity CRUD → `/api/v1/entities/:entity`; azioni non-CRUD → `/api/v1/actions/:action`; `makeServiceRoutes` unica superficie |
+| `primebrick-be-v3/src/controllers/http/proxy.router.ts:47-51` | SSE proxy path-locked verbatim: `router.all("/api/v1/ai/*", rbac, proxyRequestSse)` — hardcoded 'ai', ogni path sotto `/api/v1/ai/` passa dal pipe SSE |
+| `primebrick-be-v3/src/modules/proxy/proxy-service.ts:77,340` | proxy generico `/svc/:code/*` BUFFERIZZA (`res.end(bodyBuf)` dopo lettura completa) — non streama SSE; ma la allowlist header include già `x-conversation-uuid` — la migrazione era anticipata dal design |
+
+### TIC empirica fresca (2026-12-17 sera — mai fidarsi del censimento di 3 giorni fa)
+
+**Wire surface attuale (composite-route.ts, 13 endpoint + docs-search 3 + module-assets 1):**
+
+| Endpoint | Consumer verificati | Verdetto |
+|---|---|---|
+| `POST /api/v1/ai/chat` | use-ai-chat.svelte.ts:247 (shell) + use-agentic-wire.svelte.ts:37 (remote, lane agentic ATTIVO) — SSE | VIVO — azione vera |
+| `GET /api/v1/ai/conversations` | use-ai-chat:449 + agentic e2e ×2 | VIVO — entity-shaped |
+| `POST /api/v1/ai/conversations` | **zero** — creazione implicita nel wire chat | MORTO (o entity-create gratis) |
+| `GET /api/v1/ai/conversations/:uuid` | use-ai-chat:461 + e2e — **ritorna conversazione CON messaggi (composite read)** | VIVO — entity-shaped CON SCOPO COMPOSITO |
+| `PATCH /api/v1/ai/conversations/:uuid` | **zero** — nessuna UI rename | MORTO |
+| `DELETE /api/v1/ai/conversations/:uuid` | use-ai-chat:612 | VIVO — entity-shaped |
+| `POST /api/v1/ai/feedback` | use-ai-chat:633 — thumbs up/down | VIVO — entity-shaped-ish |
+| `GET /api/v1/ai/feedback` | **zero** — superficie admin mai costruita | MORTO |
+| `GET /api/v1/ai/telemetry` | **zero** | MORTO |
+| `POST /api/v1/ai/embed` | **zero — anche il consumer interno rimosso** (docs-search-service.ts:5-7 verbatim "used to call... both removed: in-process") | MORTO |
+| `GET /api/v1/ai/health` | **zero** — mesh heartbeat copre | MORTO |
+| `GET /api/v1/ai/docs/index-status` | DocsIndexPage.svelte:14 via `/svc/ai/...` | VIVO — action-read |
+| `POST /api/v1/ai/reindex` | DocsIndexPage.svelte:15 | VIVO — azione vera |
+| `GET /api/v1/system/docs/search|document|index` | fe lib/api.ts + guide e2e | VIVO — famiglia separata (system) |
+| `GET /api/v1/module-assets/:file*` | remote mounting — vitale | VIVO — binary streaming, carve-out |
+
+**Fatti architetturali verificati:**
+- Entità dominio esistono già: `ai_conversation_entity`, `ai_message_entity`, `ai_feedback_entity`, `ai_telemetry_entity` — la entity-shapedness è confermata strutturalmente
+- Conversations ownership = `created_by` (conversations.service.ts:52,84 — DAL-stamped, già filterableKey) — la migrazione a entity CRUD generico ha il nodo OWNERSHIP: il CRUD generico è permission-oriented, non filtra per proprietario — esporre list/get bare **leakkerebbe conversazioni altrui**
+- Composite read: GET conversation ritorna anche i messaggi — entity-get nudo non lo fa; servono 2 call entity o list ai_message filtrata
+- Collisione lane agentic: la loro superficie è SOLO `POST /api/v1/ai/chat` (commit d63f016 oggi) — migrazione chat va coordinata ma non bloccata (loro consumer via WIRE_URL unico)
+
+**Nodi/fork per eyeball utente — vedere tabella in chat.**
+
 ## Lane Batch C — cerebellum cleanup (TIC 2026-12-17 ~15:30)
 
 ### Doc receipts (doc:line — letti prima di agire)
@@ -1196,3 +1239,72 @@ Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
 **Passkey incident (context ledger)**: `passkey_required` flippato false→true alle 17:07 da riesecuzione setup-casdoor (riga incondizionata del 18-luglio, mai eseguita prima) — suite e2e click-heavy rotta by-design (enforcer mandatory ignora dismiss) — utente ha ripristinato false alle 18:35 — questione strutturale (setup-casdoor riscrive la postura + harness non vive nella postura prod) deferita, NON risolta in questa lane.
 
 
+
+### BATCH D — ratification matrix (2026-12-17/18 user decisions)
+
+| nodo | decisione utente |
+|---|---|
+| sezioni 1/2/3 (dead routes, actions migration, entity declarations) | ✅ ratificate |
+| N1 SSE | ✅ route-DECLARED sse: guard Accept + response stream handler per costruzione — NON content-type-driven contract; separati by construction senza perdere arch. Doc + dev use case website richiesti |
+| N2 ownership | ✅ ONLY_MINE SI COSTRUISCE ORA — "il momento giusto", spiegazione design richiesta |
+| N3 composite read | ✅ ricerca standard industriale — verdetto: collection dietro URL propria, references by default, mai embed unbounded (JSON:API include / OData $expand / apiguide.dev consensus) — due call standard = la risposta boring-correct |
+| N4 system/docs family | ✅ inclusa nella lane |
+| N5 bulk | ✅ report chiuso: NO confermato per prove (zero FK fisiche, legame cerebellum→model logico, orfani silenti su bulk-delete model; zero hazard su cerebellum ma zero use case) — cascade-guard debito registrato |
+
+### BATCH D — decomposizione in outcome (2026-12-18, wrapper per-piece)
+
+| piece | outcome end-user | dipendenze |
+|---|---|---|
+| **D1** ONLY_MINE + conversations canonical | utente A non vede MAI le conversazioni di B — né in lista né per uuid diretto — attraverso l'entity surface canonica; mechanism piattaforma `.own` + ownership declaration nati qui | nessuna — prima lane |
+| **D2** SSE architecture + chat action | la chat streamma end-to-end attraverso `/svc/ai/api/v1/actions/ai-chat` — proxy speciale `/api/v1/ai/*` morto | D1 (consumer migration ordine) |
+| **D3** actions residue + cleanup | reindex/index-status canonici, dead routes 404, system/docs family migrata, module-assets carve-out onesto | D2 |
+| **D4** docs + dev use case | dev-guide SSE/ownership sincronizzata + use case website | D2/D3 |
+
+### design receipts (empirical, 2026-12-18)
+
+| fonte | fatto |
+|---|---|
+| `primebrick-be-v3/AGENTS.md:371-397` | grammatica chiusa verbatim — reads `single\|all\|audit`, enforced by rbac-convention.test.ts; scope singular snake_case multi-segment |
+| `primebrick-v3-sdk/src/http/entity-router.ts:223` | `permissions.<action>` presente = route registrata — la dichiarazione permesso È la registrazione |
+| `primebrick-v3-sdk/src/http/entity-router.ts:590-613` | `opPermissions` single source per route registration E meta.actions derivation — default-on model, bulk twin eredita il single |
+| web research (JSON:API include, OData $expand, apiguide.dev/providia) | consenso industriale: collection MAI embedded nel parent — "collections belong behind their own paginated URL"; expansion opt-in whitelistata solo per to-one — due call standard è la risposta boring-correct, include-engine sarebbe la cazzata inventata |
+| `primebrick-be-v3/src/modules/proxy/proxy-service.ts:443-468` | SSE proxy speciale: hardcoded 'ai', forwards Authorization verbatim (MCP tool chain), manca GAP-1 tenant resolution — inferiore al generico |
+| `primebrick-be-v3/src/modules/proxy/proxy-service.ts:85-99,121-123` | proxy generico forwarda già authorization byte-transparent — la parity esiste |
+
+### D1 — design ratificato (TIC 2026-12-18, receipts freschi)
+
+**Scoperte TIC che modellano il design**:
+- `ai.ai_conversations` è PARTITIONED (pg_partman monthly su `last_seen_at`) — nessun FK fisico possibile, cascade applicativa in tx (`conversations.service.ts` doc verbatim); NO soft-delete columns — hard-delete è il lifecycle design (retention purga partizioni)
+- `ai_messages` è `@PartitionChildOf` — `created_by` dei messaggi = il proprietario (assistant replies scritte dentro la request dell'utente — verbatim entity doc) → ownership binding funziona DIRETTO anche su messages, niente parent-join
+- write path messages/feedback accoppiato a watermark `last_seen_at` parent in tx — MAI generic CRUD; i write restano dentro la chat action (design esistente corretto)
+- entity decls canonicali già esistenti in casa: `aiEntityDecls` (entities-route.ts:55) — cerebellum/models già serviti così, conversations è la prima ownership-scoped
+- gate attuale: `Permission.AUTHENTICATED_USER` sentinel — il "troppo largo" verbatim del user; ownership oggi solo hand-written nei metodi service
+- microservice entities permission scope è module-prefixed: `herald.provider.read.all` (permissions.ts:424) → scope canonico `ai.ai_conversation`
+- OR-semantics nelle permission array (permissions.ts doc) — route può richiedere `[.own, .all]`
+- rbac middleware espande roles→permissions service-side per request — il router sa i permessi effettivi dell'attore
+- session ALS NON porta permissions oggi (session-context.ts) — enforcement al router layer dove l'espansione già vive
+
+**Design ONLY_MINE ratificato**:
+1. grammatica: qualificatore `own` valido per read/update/delete; scope module-prefixed `ai.ai_conversation` / `ai.ai_message`
+2. entity decl guadagna `ownership: { field: "created_by" }` — dichiarativo, mai codice custom
+3. enforcement: attore con `.all` (o admin/system bypass) → nessun filtro; altrimenti filtro forzato `created_by = attore` in AND a OGNI operazione — list, get, update, delete; 404 (non 403) su righe altrui — non leakare esistenza
+4. il client non può allargare: filtro esplicito `created_by=altro` nella query ANDa col forced — risultato vuoto onesto
+5. gate route conversations: AUTHENTICATED_USER resta (ogni utente può usare la chat — realtà prodotto); `.own` esiste nella grammatica per entity future con gate esplicito; escalation `.all` per supporto/admin
+6. composite read: due call standard (verdetto N3) — `entities/ai_conversation/:uuid` + `entities/ai_message/list?conversation_uuid=` — FE migrato
+7. delete canonical = cascade service logic (hard-delete 3-entity tx) dietro la op standard `delete.single`
+8. POST/PATCH legacy: zero consumer verificati — muoiono senza replacement (creation implicita nel chat wire; rename mai costruito)
+9. legacy `/api/v1/ai/conversations*` endpoints rimossi in D1 — consumer migration è nella stessa piece
+
+**Spec subject**: `primebrick-fe-v3/src/e2e/ai-conversations-ownership.spec.ts` — attori effimeri A/B plain + escalation actor con grant `.all` via updateE2eRolePermissions harness
+
+### D1 — RED catturato (2026-12-17 21:03Z)
+
+Spec `primebrick-fe-v3/src/e2e/ai-conversations-ownership.spec.ts` — 12 test end-user.
+RED verbatim sul primo: `404 ROUTE_NOT_FOUND — No route matched GET /api/v1/entities/ai_conversation/list`
+— la superficie canonica non esiste; wire path proxy→service verificato corretto. Catena harness
+(2 attori ownership a permessi VUOTI, login, seeding partizionato) interamente operativa: il RED è
+sul fatto giusto, mai su infrastruttura. Serial mode: i restanti 11 skip dopo il primo fallimento
+(per design playwright) — il GREEN finale li esegue tutti in ordine.
+
+Harness esteso: `createE2eOwnershipActorA/B` in test-users.ts — ruoli dedicati `e2e_ownership_a/b`,
+permessi base vuoti per design (la protezione deve venire dalla ownership, mai dai grant).
