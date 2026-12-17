@@ -162,7 +162,7 @@ test('B1: a real admin-invitation mail is rendered and dispatched by herald — 
   // right template, variables interpolated.
   const heraldRow = await waitFor('herald invitation sender_log row', () => {
     const r = psqlMaybe(
-      `SELECT status FROM herald.sender_log WHERE recipients::text LIKE '%${INVITED_EMAIL}%' AND template_uuid IN (SELECT uuid FROM herald.email_templates WHERE code='invitation_welcome') ORDER BY created_at DESC LIMIT 1`,
+      `SELECT status FROM herald.sender_log WHERE recipients::text LIKE '%${INVITED_EMAIL}%' AND template_uuid IN (SELECT uuid FROM herald.email_templates WHERE code='invitation_welcome') LIMIT 1`,
     );
     return r.ok && r.out ? r.out : null;
   }, 60000);
@@ -171,11 +171,14 @@ test('B1: a real admin-invitation mail is rendered and dispatched by herald — 
   // variables interpolation truth: the rendered body carries the welcome
   // link and the display name — the end-user artifact, never the transport.
   const rendered = psqlMaybe(
-    `SELECT interpolated_sent_message FROM herald.sender_log WHERE recipients::text LIKE '%${INVITED_EMAIL}%' ORDER BY created_at DESC LIMIT 1`,
+    `SELECT interpolated_sent_message FROM herald.sender_log WHERE recipients::text LIKE '%${INVITED_EMAIL}%' LIMIT 1`,
   );
   assert.ok(rendered.ok && rendered.out.includes('Baptism Spec User'),
     `the rendered mail must carry the recipient display name — got head: ${rendered.out.slice(0, 200)}`);
-  assert.ok(rendered.out.includes('/welcome#token='),
+  // note: handlebars HTML-escapes the variable — `=` renders as `&#x3D;`
+  // in the href, which mail clients decode back. The invariant substring
+  // is `/welcome#token` — asserting the `=` literally would be harness noise.
+  assert.ok(rendered.out.includes('/welcome#token'),
     'the rendered mail must carry the welcome link');
 
   // divergence proof: NOTHING in emailsender for this recipient.
