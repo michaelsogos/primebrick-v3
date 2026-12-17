@@ -59,13 +59,23 @@ async function loadIdpConfig() {
     const idx = line.indexOf('|');
     return [line.slice(0, idx), line.slice(idx + 1)];
   }));
-  for (const key of ['idp_endpoint', 'idp_client_id', 'idp_client_secret', 'idp_organization']) {
+  for (const key of ['idp_endpoint', 'idp_client_id', 'idp_organization']) {
     if (!map[key]) throw new Error(`[test-auth] missing ${key} in system.config_entries`);
   }
+  // idp_client_secret post-migration (arch-vault-kms V2): the config row is
+  // DEAD — the harness acts as the operator and reads through the custody
+  // chain like every legitimate consumer. Config fallback only serves
+  // pre-migration environments.
+  let clientSecret = map.idp_client_secret;
+  if (!clientSecret) {
+    const { readVaultSecretsThroughCustody } = await import('./vault-custody-read.mjs');
+    clientSecret = (await readVaultSecretsThroughCustody(['idp_client_secret'])).get('idp_client_secret');
+  }
+  if (!clientSecret) throw new Error('[test-auth] idp_client_secret unavailable in config AND vault custody');
   return {
     endpoint: String(map.idp_endpoint).replace(/\/$/, ''),
     clientId: map.idp_client_id,
-    clientSecret: map.idp_client_secret,
+    clientSecret,
     org: map.idp_organization,
   };
 }
@@ -256,9 +266,14 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
  * Exists to prove RBAC denial end-to-end: this actor authenticates fine but
  * holds zero storage permissions. Same drop-leftover-first semantics.
  */
-export async function mintEphemeralUserActor() {
+export async function mintEphemeralUserActor(actorName) {
   const cfg = await loadIdpConfig();
-  const name = 'e2e_spec_user';
+  // the username is parameterizable because the be login rate limiter keys on
+  // it (user_points per window) — a lockout spec that reuses a fixed name is
+  // non-rerunnable inside the block window. Random suffixes keep every run a
+  // fresh rate-limit identity. The display name stays FIXED — specs assert on
+  // it in the interpolated mail content.
+  const name = actorName ?? `e2e_spec_user_${randomBytes(3).toString('hex')}`;
   const display = 'E2E Spec User';
   const email = `${name}@e2e.local`;
   const password = `E2E-${randomBytes(12).toString('hex')}!`;
@@ -312,7 +327,7 @@ export async function mintEphemeralUserActor() {
     throw new Error(`[test-auth] user_profiles insert failed: ${insert.stderr}`);
   }
 
-  return { username: name, password };
+  return { username: name, password, email, display_name: display };
 }
 
 /**

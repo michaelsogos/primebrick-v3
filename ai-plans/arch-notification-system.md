@@ -410,3 +410,89 @@ Nota harness-browser: il fill sintetico iniziale perse la lingua per race coi mi
 
 - Fix chirurgico ratificato (fork b utente): `agentic-assistant.spec.ts:144` ext-json wire read — ultima violazione che teneva il predev fail-closed rosso per tutte le lane. Gate verde verificato, restart dev-stack governed, stack serving (200 in 5ms, boot pulito, processo dentro finestra tracked — sopravvive al turno). Commit fe-v3 path-scoped ecd37312 con ratifica citata.
 - **Confessione ledgered**: il bypass vite-effimero della sessione era violazione dottrinale tripla (dev-server.md golden rule 4 ephemeral-shell ban + stop-anomaly doctrine sul gate + owner-classification mai eseguita) — commessa senza mai leggere il canonical doc prima di agire. Monito permanente: il gate che fallisce è STOP, mai ostacolo da aggirare; verifica sempre con evidenza fresca (lo stato cambiava MENTRE verificavo: 3 violazioni → 1 per convergenza autonoma della lane AI).
+
+
+---
+
+## 2026-12-18 — S3 TIC chiuso: chiusura cerchio USER_LOCKED — design implementation-grade
+
+**Scope ratificato** (linea 63 questo piano): riga trigger prodotto + E2E finale live — residuo del piano user_locked, zero redesign, solo esecuzione. Ordering ratificato (linea 330): prima il motore testato (S2 ✅), poi USER_LOCKED default, poi gli altri. Q5 ratificato: product-defaults via materialize pattern (dichiarazioni in codice + reconcile a boot) — MAI patch statiche.
+
+### Probe TIC S3 — evidence file:line fresche (2026-12-18)
+
+- **Emissione ESISTE production-grade**: `primebrick-be-v3/src/modules/auth/services/user-locked-events.ts` — subject `events.api.user_profile.on.locked` (D-N1), onset gate Redis SET NX PX (D-DED1), payload shape verificata: `entity: {uuid, email?, display_name?, idp_username?, idp_org?}`, `notification?: {user_locale?}` OPZIONALE (raw preference — "EmailSender owns any notification fallback/default resolution" verbatim dallo schema), `lockout: {attempted_username, locked_minutes?, event_at}`. Emissione filtrata su `/too many times/i` nel failure_reason Casdoor; minuti parsati da `/locked for (\d+) minutes?/i`
+- **Template user_locked seedato live** en-US + it-IT in herald, variabili: `display_name`, `support_email`, `locked_minutes` (query live 2026-12-18)
+- **D-C1 wiring ESISTE**: `herald/src/services/email-service.ts:341-344` — dispatch merge `support_email` da `herald.config_entries` come default, caller variables vincono (la chiave è seedata, patch 20270102120000)
+- **Catena lingua ratificata ESISTE in composition**: `template-composition.ts:40-63` — language_iso ASSENTE → config `default_transactional_communication_language_iso` → en-US, con fallback per-riga template. Il contratto send lo dichiara verbatim (`nats-sub/types.ts:36-42`): "Leave unmapped when the source does not know it — the sender uses its configured default transactional communication language"
+- **payload_map semantica path non risolvibile**: `primebrick-v3-core/src/payload-map.ts` `applyPayloadMap` — path assente → undefined → la chiave sparisce dalla serializzazione wire → zod `.optional()` passa → herald applica la sua catena default. Vettore onesto e sicuro
+- **Sovereignty materialize già dottrina**: `job-handler/src/services/system-triggers.ts:12-20` — row absent → insert; soft-deleted → SKIP mai resurrect; drift code-owned → delta update; user-owned → mai toccato. Ancoraggio via `system_key` con lookup che INCLUDE le righe cancellate (tombstone naturale)
+- **Hook boot herald**: `herald/src/index.ts:92` `onReady` dopo `syncHeraldMesh()` — punto esatto del reconcile
+- **Write-path rules**: `NotificationRulesService.create/update/delete/restore` (`rules.service.ts:45-78`) — la cascata vive li; reconcile in-process cavalcando create() eredita l'arming gratis
+- **Fixture machinery**: `primebrick-workspace/scripts/test-auth-actor.mjs` — mint user Casdoor + mirror user_profiles via machine API idp — riusabile per il fixture lockout
+- **sender_log observability completa**: colonne `interpolated_sent_message`, `recipients`, `template_uuid`, `status`, `request_id`, `request_payload` — tutto il necessario per le asserzioni end-user
+- **Render missing-var**: handlebars (`render-pipeline.ts:97`) — variabile assente renderizza vuoto, mai errore — `locked_minutes` opzionale è safe
+- **Login endpoint**: `POST /api/v1/auth/login` body `{username, password}` (`be-v3 dto.ts:23-27`) — pubblico, reale, lo stesso del browser
+- **Dev users esistenti** ma senza ui_locale: la fixture preference va creata — nessuna catena lingua sarebbe provata altrimenti
+
+### Derivazioni design S3 vincolate (NON fork — conseguenze delle ratifiche)
+
+**D-S3-1 — reconcile product-default è creation-only puro.** Q5 dice "admin le governa via FE (disattiva/rituna)": OGNI campo di una rule è user-tunable, quindi la semantica drift-update del materialize jobs NON si applica — per le rules non esiste campo code-owned dopo la creazione. Semantica: rule assente del tutto (per system_key, incluse le righe soft-deleted) → create via write-path governed (cascada arm gratis); presente in QUALUNQUE stato → skip totale — mai resurrect, mai overwrite del tuning admin. Tombstone naturale = la riga soft-deleted persistita.
+
+**D-S3-2 — ancora reconcile: colonna `system_key` nullable unique su notification_rules** — stesso vocabolario piattaforma del triggers table (coerenza lessicale ratificata di fatto). Scritta solo dal reconcile, mai editabile FE (x_not_editable). Patch additiva — meccanismo migrazioni sanctioned.
+
+**D-S3-3 — language_mode terzo valore `event`** — FORZATA da F2+D-L2: la mail user_locked DEVE uscire nella lingua dell'utente (D-L2 ratificato), il payload la porta raw opzionale in `notification.user_locale`, actor_locale meta è vuoto per costruzione in lane run_as:system, fixed sarebbe sbagliato per una mail security user-facing. Compilazione: `language_iso: {kind:'path', path:'$.notification.user_locale'}` — la convenzione v1 degli eventi semantici recipient-aware (precedente parallelo: blocco `account_manager` negli eventi CRM, "explicitly designed for rule targets" verbatim arch-semantic-domain-event-emission). Failure mode onesto: path assente → herald chain org-default → en-US. Nessun CHECK constraint sulla colonna (varchar(20)) — zero migrazione per il valore. FE form: terza opzione nel picker lingua.
+
+**D-S3-4 — la dichiarazione prodotto user_locked**:
+```
+system_key:    'herald.default.user_locked'
+event_subject: 'events.api.user_profile.on.locked'
+template_code: 'user_locked'   channel: 'email'
+language_mode: 'event'
+recipients:    [{kind:'path', path:'$.entity.email'}]
+variables_map: display_name   ← $.entity.display_name
+               locked_minutes ← $.lockout.locked_minutes
+               support_email  NON mappato — config herald lo fornisce (D-C1)
+created_by:    'system:herald'
+```
+
+### Spec RED end-user — `scripts/herald-s3.test.mjs` (da eseguire RED prima di implementare)
+
+- **G1 materialize**: boot herald → rule `system_key=herald.default.user_locked` presente + trigger armato `herald.rule.<uuid>` con payload_map esatto (language path $.notification.user_locale, recipient path $.entity.email, template const, request_id inject, rule_uuid)
+- **G2 catena completa live**: fixture user minted (Casdoor+mirror+display_name+email) con ui_locale `it-IT` → wrong-password loop sul vero login endpoint fino al marker lockout → UNA emissione onset → job_run dispatched→succeeded correlato al trigger → sender_log terminal: template user_locked, recipient fixture email, contenuto interpolato in ITALIANO (prova la catena lingua end-to-end) con display_name/minuti/mailto support
+- **G3 anti-enumeration**: la risposta login wrong-password vs locked è uniforme (status+body shape) — nessun leak dello stato lockout al chiamante
+- **G4 dedupe onset**: ulteriori tentativi dentro la finestra lockout → ancora UNA sola emissione/sender_log row (gate Redis NX)
+- **G5 sovereignty creation-only**: rename rule via governed update → re-reconcile → tuning preservato; delete rule → re-reconcile → NON resuscitata; restore governato → trigger riarmato (stato finale pulito)
+- **G6 regressione**: herald.send.email human-lane intatto + servizio emailsender mai toccato
+
+Teardown: fixture user eliminato, onset key Redis flushata (spec rieseguibile), righe test pulite.
+
+### RED eseguito RED — 2026-12-17 (non-vacuo, sentinella verde) + scoperta critica emissione
+
+Esito: G1-G5 ✖ RED, G6 ✔ (sentinella regressione — herald.send.email censito, emailsender intatto). G2 ha guidato il loop lockout LIVE: 6+ AUTH_FAILED nel be log, threshold Casdoor verificato (`failedSigninLimit=5`, `failedSigninFrozenTime=15` — application admin/primebrick-api). Bug harness corretti in corso: jsonb literal ui_locale, ordering sender_log su status_changed_at.
+
+**SCOPERTA CRITICA pre-esistente — il filtro emissione è cieco a questo Casdoor**:
+- evidence auth_events live: Casdoor risponde `invalid username or password: password or code is incorrect, you have N remaining chances` — countdown 4→3→2→1→**0**, e resta "0 remaining chances" durante TUTTA la finestra freeze (righe multiple consistenti)
+- il gate emissione `/too many times/i` (user-locked-events.ts) **non matcha MAI** — l'emissione non scatta: zero onset key Redis osservate dopo 6+ tentativi reali
+- il parser minuti `/locked for (\d+) minutes?/i` è cieco uguale — i minuti non sono nel messaggio di questo Casdoor: restano onestamente assenti (payload opzionale, handlebars rende vuoto)
+- derivazione vincolata (non fork — la catena ratificata PRESUPPONE detection funzionante): il gate detection va allineato al contratto reale — `/you have 0 remaining chances/i` = stato frozen (zero chances PERSISTENTE attraverso i tentativi nella freeze window — verified), mantenendo `/too many times/i` per compat forward/backward. Zero redesign, la lane è questa (residuo user_locked ratificato)
+- edge onesto ledgered: onset TTL con minuti ignoti = 1min fallback vs freeze 15min — dedupe finestra corta (nel reale: script che martella oltre 1min ri-emetterebbe). Non peggiora il ratificato, lo annota — opzioni per il follow-up, non scope S3
+- edge copy: minuti assenti → "bloccato per  minuti" — handlebars empty. Idem: annotato, non scope S3 (G2 asserisce la parola "minuti" del copy seedato, che resta)
+
+**Raffinamento G3 onesto**: la difformità osservata era il rate-limiter be (429 rate_limited dopo N failure) NON un leak enumeration — la risposta 401 è byte-uniforme. G3 riscritto: (a) tutte le 401 byte-identiche, (b) NESSUNA risposta (qualsiasi status) contiene /lock|frozen|chances|too many/i — il leak test è negative-content, non byte-identity cross-rate-limit.
+
+### S3 implementazione + primo GREEN iteration — 2026-12-17 pomeriggio
+
+Implementato (committato us-v3/be-v3 in lane precedenti, harness workspace 72f6981):
+- migration `system_key` nullable-unique su notification_rules + entity x_not_editable + `findBySystemKey` canonico DSL
+- `product-defaults.ts` — dichiarazione USER_LOCKED + reconcile creation-only boot-time (lookup deleted-rows-included, mai resuscitare, mai sovrascrivere tuning)
+- arming compiler `language_mode: 'event'` → path `$.notification.user_locale`
+- fix detection emissione: `/you have 0 remaining chances/i` additivo (contratto Casdoor reale verificato in auth_events) — 10/10 unit test be verdi
+- FE form regole: terza opzione lingua "dall'evento" + traduzioni
+
+**Risultati run** (green.log/green2.log): G1 ✔ materialize verificato live (regola + trigger armato con payload_map compilato esatto), G3 ✔ anti-enumeration, G4 ✔ onset dedupe Redis (prova anche che il fix detection scatta in produzione), G6 ✔ — G2/G5 ✖ analizzati:
+
+**G2 — bug harness trovato e fixato (commit 72f6981)**: il packing probe `status || '|' || html` veniva spacchettato con destructuring `split('|')` — troncamento al primo pipe DENTRO l'html renderizzato (posizione ~2321 in render mjml stock, verificato su righe residue: pipe@2321, body@2112, len 10974) — il contenuto italiano non sopravviveva mai al parse. PROVA INDIPENDENTE che la catena prodotto funziona: probe manuale controllata (fixture+provider+5 tentativi) → request_payload sender_log con `language_iso: "it-IT"` risolto dal trigger E subject renderizzato "Account temporaneamente bloccato, E2E Spec User" — la catena lingua end-to-end è corretta nel prodotto; la spec mentiva.
+
+**G5 — irrisolto staticamente, strumentato**: list probe post-mortem con admin fresco → 200, regola visibile, deleted_at null. Token spec escluso (ensureProvider asserisce e la catena mail funzionava). Candidato residuo: transiente cross-lane (restart herald/servizi delle lane parallele durante il run). Assert ora riporta status/rows/keys/body in-band — il prossimo run parla.
+
+**BLOCKER AMBIENTALE in corso — lane KMS/vault mid-flight (NON questa lane)**: da ~15:44 local login 500 per tutti — `idp_client_secret` hard-deleted da config_entries (vault migration) e be in crash-loop `VaultSecretLoader: no Redis client — mesh root unreachable`. La spec non può girare finché la lane vault non consolida. Ripresa: rilanciare herald-s3.test.mjs appena login torna 401-su-wrong-password.
