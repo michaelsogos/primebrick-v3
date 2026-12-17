@@ -228,3 +228,35 @@ emailsender tree aveva le stesse 3 violazioni standards (mesh FLE in db/dal.ts) 
 ### Stato milestone S1 — CHIUSA
 
 Herald vive: brick parallelo completo, standard-compliant, genesis integro, spec GREEN, end-user provato. Prossimo slice S2 (motore rules) attende priorità utente.
+
+
+---
+
+## TIC S2 — motore notification rules (2026-12-17) — evidence censite, mai assunzioni
+
+### Doc receipts del turno (doc:line, letti prima di agire)
+
+| doc:line | fatto vincolante |
+|---|---|
+| `sdk/docs/dev-guide/entity-events.mdx:8-11` | "the Job Handler is the ONLY sanctioned consumer — cross-service reactions are declared as job_triggers rows, **never as direct subscriptions in service code**" — un motore rules che sottoscrive eventi direttamente viola la dottrina: il cervello DEVE essere un callable invocato via trigger (Q4-b non è solo preferenza: è l'unica forma dottrinale) |
+| `entity-events.mdx` subject grammar | `events.<svc>.<entity>.<uuid>` lifecycle (action in payload, vocabulary single/bulk disjoint) + `events.<svc>.<entity>.on.<name>` semantic (snapshot diretto, zod-validated obbligatorio) + wildcard `.>` vincolante il subtree |
+| `entity-events.mdx` payload contract | envelope schema 3: event + entity_diff{before/after/delta}; bulk = thin events per uuid con entities.batch/uuids |
+| `us-v3/docs/dev-guide/job-failure-budget.mdx` | 5 failure consecutivi → sospensione trigger system-imposed; classi transient/job_fault/platform_crypto/identity_config; restore automatico a re-registration o manuale |
+| `job-handler job_trigger_entity.ts:19-21,116-118` | run_as ∈ originator/author/system — explicit opt-in, never inferred |
+| `herald/src/index.ts:62-67` | materialize pattern live: SDK mounta partition_maintenance/sequence_revive come system jobs dichiarati in codice — il precedente per product-default rules+triggers esiste |
+| `job.meta.ts` payload_map schema | DSL const/path/meta/inject + items/entries/fallback — composizione strutturale ma **zero lookup DB, zero risoluzione identità** (confermato alla fonte) |
+| herald service_registry endpoints | callable shape censita: `{kind:"pub", subject, permissions[], payload_schema}` — herald è callable provider governed per costruzione |
+
+### Census empirici live (2026-12-17, query sullo stack reale)
+
+1. **storage.notification_rules ESISTE ma è vuota** (0 righe — mai sparato nulla, costo migrazione zero). Shape: uuid/event_type/channel/target_email/target_user_uuid/org_uuid/namespace_uuid/perimeter/enabled/label + audit. CHECK constraints: channel ∈ {email,push}; target polimorfo exactly-one-per-channel (email→indirizzo libero, push→user registrato); event_type ∈ vocabolario CHIUSO 13 eventi storage (quarantine_created…object_purged); perimeter ∈ {any,public,private}
+2. **storage emette ZERO eventi semantici** — il vocabolario 13-eventi delle regole non ha NESSUN evento corrispondente nel mondo: avscan/bytepath/object lifecycle non emettono. Le regole storage sono un contratto senza fatti
+3. **72 emits censiti piattaforma**; semantic `.on.` esistenti oggi solo 4: `events.api.user_profile.on.locked`, `events.crm.customer.on.changed/high_value/payout`. Servizi che emettono: ai/api/crm/emailsender/herald/job/kms — storage assente
+4. **BE (`api`) espone ZERO callable** — `endpoints.callables` vuoto in service_registry. Il machinery trigger non può targettare BE oggi: renderlo callable-provider è machinery nuova (modesta: BE parla già NATS ed è censito come emittente)
+5. **Identità in public schema (BE-owned)**: user_profiles(uuid,email,display_name,roles,idp_org,suspended_at…) + organizations — la risoluzione recipients è fisica di BE. NESSUNA colonna preferenze/opt-out — il machinery non esiste in piattaforma
+6. **nessun piano push notification esiste** in ai-plans — il "piano in sessione parallela" citato da P6 non si è mai materializzato in file: push oggi non esiste né come canale né come piano
+7. **FE esistente**: storage ha già CRUD UI delle sue rules (nav leaf `/system/storage`, S4.2) — il redesign piattaforma deve deciderne il destino
+
+### Domande aperte per l'utente — vedere sezione chat del turno (mai indovinare)
+
+Risposte pendenti: Q-S2-1 placement motore (BE vs herald), Q-S2-2 ownership tabella rules + destino storage.notification_rules, Q-S2-3 data model piattaforma (narrowing generale, opt-out), Q-S2-4 risoluzione template (P6 vietò templates nelle rules), Q-S2-5 scope minimo/proving chain, Q-S2-6 push nel perimetro o solo email.
