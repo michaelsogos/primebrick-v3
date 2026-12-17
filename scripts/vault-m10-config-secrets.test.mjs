@@ -374,37 +374,120 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     assert.equal(probe.status, 0, `fail-closed enforcement must hold: ${probe.stdout} ${probe.stderr}`.slice(0, 400));
   });
 
-  await t.test('G6 write surface write-only — plaintext mai leggibile indietro in nessuna shape', { skip: 'V3 scope — the write-only HTTP surface lands in slice V3 (arch-vault-kms phasing). V1 has NO vault_entry HTTP surface by construction: entities exposure is explicit (storageEntityDecls) and vault_entry is deliberately absent — no unsealed write path can exist.' }, async () => {
+  await t.test('G6 write surface write-only — plaintext mai leggibile indietro in nessuna shape', async () => {
+    // End-user result (design D-V3-1): the operator writes a secret through
+    // the ONE governed action surface — never naked entity CRUD, which stays
+    // physically unregistered — and the plaintext is never readable back
+    // through any API shape, never echoes in the write response, never rests
+    // as plaintext in the database.
     const scratchKey = `spec_scratch_${randomBytes(4).toString('hex')}`;
     const scratchValue = `spec-value-${randomBytes(8).toString('hex')}`;
-    const write = await apiJson(token, 'POST', '/svc/storage/api/v1/entities/vault_entry', {
-      entity: { key: scratchKey, scope: 'global', value: scratchValue },
-    });
-    assert.ok(write.status === 201 || write.status === 200, `vault write must succeed (got ${write.status}: ${write.text.slice(0, 200)})`);
-    const read = await apiJson(token, 'GET', '/svc/storage/api/v1/entities/vault_entry/list?limit=200');
-    if (read.status === 200) {
+    try {
+      const write = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
+        key: scratchKey, value: scratchValue,
+      });
+      assert.ok(write.status === 200 || write.status === 201, `vault write through the governed surface must succeed (got ${write.status}: ${write.text.slice(0, 200)})`);
+      assert.ok(!write.text.includes(scratchValue), 'the write response must never echo the plaintext back');
+
+      // the write-only read contract: browse metadata exists, the plaintext rides NOTHING
+      const read = await apiJson(token, 'GET', '/svc/storage/api/v1/entities/vault_entry/list?limit=200');
+      assert.equal(read.status, 200, `vault browse must exist for the operator (got ${read.status})`);
       assert.ok(!JSON.stringify(read.json).includes(scratchValue), 'plaintext must NEVER be readable back through any API shape');
-    }
-    const dbRow = psqlSafe(`select ciphertext from storage.vault_entries where key='${scratchKey}' order by revision desc limit 1`);
-    if (dbRow.ok && dbRow.out.length > 0) {
-      assert.ok(dbRow.out.startsWith('enc:v1:'), 'scratch value must rest as envelope ciphertext');
+      assert.ok(!JSON.stringify(read.json).includes('enc:v1:'), 'ciphertext rides no read projection either — writeMode:only excludes it from the SQL projection itself');
+
+      // naked entity write must be physically impossible — enforcement by construction
+      const naked = await apiJson(token, 'POST', '/svc/storage/api/v1/entities/vault_entry', {
+        entity: { key: `spec_naked_${randomBytes(3).toString('hex')}`, scope: 'global' },
+      });
+      assert.ok(naked.status === 403 || naked.status === 404 || naked.status === 405, `naked entity create must be physically closed (got ${naked.status}) — secret birth rides only the governed action`);
+
+      // rest shape: envelope ciphertext, never plaintext
+      const dbRow = psqlSafe(`select ciphertext from storage.vault_entries where key='${scratchKey}' order by revision desc limit 1`);
+      assert.ok(dbRow.ok && dbRow.out.startsWith('enc:v1:'), `scratch value must rest as envelope ciphertext (got: ${dbRow.out.slice(0, 30)})`);
       assert.ok(!dbRow.out.includes(scratchValue), 'plaintext never at rest');
+    } finally {
+      psqlSafe(`delete from storage.vault_entries where key='${scratchKey}'`);
     }
-    // cleanup scratch — hard delete della riga di prova
-    psqlSafe(`delete from storage.vault_entries where key='${scratchKey}'`);
   });
 
-  await t.test('G7 rotation — versioning IS rotation; servizi convergono senza flush manuale', { skip: 'V3 scope — rotation through the write surface + NATS vault.rotated convergence lands with the surface in slice V3. The rotation primitive itself (new revision row) is unit-proven in the sdk suite (vault-secrets.test.ts).' }, async () => {
-    const scratchKey = `spec_rotate_${randomBytes(4).toString('hex')}`;
-    const v1 = `rot-one-${randomBytes(6).toString('hex')}`;
-    const v2 = `rot-two-${randomBytes(6).toString('hex')}`;
-    await apiJson(token, 'POST', '/svc/storage/api/v1/entities/vault_entry', { entity: { key: scratchKey, scope: 'global', value: v1 } });
-    await apiJson(token, 'POST', '/svc/storage/api/v1/entities/vault_entry', { entity: { key: scratchKey, scope: 'global', value: v2 } });
-    const versions = psqlSafe(`select count(*) from storage.vault_entries where key='${scratchKey}'`);
-    if (versions.ok) {
-      assert.ok(Number(versions.out) >= 2, `rotation must create a new version row (versioning IS rotation) — got ${versions.out}`);
+  await t.test('G7 rotation — versioning IS rotation; servizi convergono senza flush manuale', async () => {
+    // End-user result (design D-V3-1/D-V3-6): rotating a live secret through
+    // the surface makes every consumer converge to the new value WITHOUT any
+    // restart or manual flush — and the proof is the negative-positive shape:
+    // rotate seaweedfs_secret_key to a WRONG value → the bytepath must BREAK
+    // (the breakage IS the convergence proof: consumers picked up the new
+    // value); rotate back to the correct one → byte-path byte-exact again.
+    // Presigned-url anatomy: minting always succeeds (HMAC signs with any
+    // key) — seaweedfs rejects the signed request when the key is wrong
+    // (403), so the wire transfer is the oracle, never the mint.
+    const custody = await readVaultSecretsThroughCustody(['seaweedfs_secret_key']);
+    const correct = custody.get('seaweedfs_secret_key');
+    assert.ok(correct && correct.length > 0, 'the live seaweedfs secret must be readable through custody — the harness is a legitimate custody consumer');
+
+    const nsList = await apiJson(token, 'GET', '/svc/storage/api/v1/entities/namespace/list?limit=1');
+    const nsUuid = nsList.json?.rows?.[0]?.uuid;
+    assert.ok(nsUuid, 'a namespace must exist for the rotation probes');
+
+    const probeRoundTrip = async () => {
+      const payload = randomBytes(32);
+      const key = `vault-spec/${randomBytes(6).toString('hex')}.bin`;
+      const init = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/create_presigned_upload_url', {
+        namespace_uuid: nsUuid, key, mime: 'application/octet-stream', size_bytes: payload.length,
+      });
+      if (init.status !== 200) return { ok: false, stage: 'mint', status: init.status };
+      const up = await apiJson(token, 'PUT', init.json.upload_url, undefined, payload);
+      if (up.status !== 200) return { ok: false, stage: 'put', status: up.status };
+      return { ok: true };
+    };
+
+    // control probe — the bytepath works BEFORE the rotation (non-vacuity:
+    // the breakage below is caused by the rotation, never by the environment)
+    const control = await probeRoundTrip();
+    assert.ok(control.ok, `control round-trip must succeed before rotation (stage ${control.stage} status ${control.status}) — otherwise the breakage proof is vacuous`);
+
+    const revBefore = Number(psqlSafe(`select count(*) from storage.vault_entries where key='seaweedfs_secret_key'`).out || '0');
+    const wrongValue = `rotated-wrong-${randomBytes(8).toString('hex')}`;
+    let breakageProven = false;
+    try {
+      const rotateWrong = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
+        key: 'seaweedfs_secret_key', value: wrongValue,
+      });
+      assert.ok(rotateWrong.status === 200 || rotateWrong.status === 201, `rotation write must succeed (got ${rotateWrong.status})`);
+      const revAfterWrong = Number(psqlSafe(`select count(*) from storage.vault_entries where key='seaweedfs_secret_key'`).out || '0');
+      assert.equal(revAfterWrong, revBefore + 1, `rotation must allocate exactly one new revision — versioning IS rotation (${revBefore} → ${revAfterWrong})`);
+
+      // convergence window — poll for the breakage: once the wrong value is
+      // live in the storage consumer, the bytepath MUST break. No restart,
+      // no flush: the vault.rotated hint does the whole propagation.
+      const deadline = Date.now() + 20000;
+      let lastProbe = { stage: '?', status: 0 };
+      while (Date.now() < deadline && !breakageProven) {
+        const probe = await probeRoundTrip();
+        lastProbe = probe;
+        if (!probe.ok && probe.stage === 'put' && probe.status === 403) breakageProven = true;
+        else await new Promise((r) => setTimeout(r, 1200));
+      }
+      assert.ok(breakageProven, `the wrong credential must CONVERGE — the bytepath breakage (403 signature rejection) IS the proof the fleet reloaded without any restart (last probe: stage ${lastProbe.stage} status ${lastProbe.status})`);
+    } finally {
+      // healing rotation — restore the correct value even when assertions throw:
+      // the dev world must never be left broken by a spec run.
+      await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
+        key: 'seaweedfs_secret_key', value: correct,
+      });
     }
-    psqlSafe(`delete from storage.vault_entries where key='${scratchKey}'`);
+
+    // positive convergence — the correct value converges the same way and the
+    // bytepath heals without any restart.
+    let healed = false;
+    const healDeadline = Date.now() + 20000;
+    while (Date.now() < healDeadline && !healed) {
+      const probe = await probeRoundTrip();
+      if (probe.ok) healed = true;
+      else await new Promise((r) => setTimeout(r, 1200));
+    }
+    assert.ok(healed, 'the correct credential must converge the same way — bytepath byte-exact again with zero restarts');
+    const revFinal = Number(psqlSafe(`select count(*) from storage.vault_entries where key='seaweedfs_secret_key'`).out || '0');
+    assert.ok(revFinal >= revBefore + 2, `both rotations retained as revisions — retain-all policy (${revBefore} → ${revFinal})`);
   });
 
   await t.test('G8 audit governance — audit infrastructure presente, in-row provenance sulle scritture vive', async () => {
@@ -432,6 +515,66 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     const rootInVault = psqlSafe(`select count(*) from storage.vault_entries where key ilike '%root%'`);
     if (rootInVault.ok) {
       assert.equal(rootInVault.out, '0', 'root key material must NEVER be a vault entry — il turtle non si morde');
+    }
+  });
+
+  await t.test('G10 resurrection-hole — il write path config RIFIUTA le chiavi vault-declared', async () => {
+    // End-user result (design D-V3-3): an operator trying to write a
+    // vault-custodied secret through the settings surface — the natural
+    // pre-V3 habit — is REFUSED at construction with an error naming the
+    // right surface. Before V3 this write was accepted into a trap: the
+    // plaintext sat resurrected in config until the next boot sweep
+    // destroyed it unmigrated. Non-vacuity balance: an ordinary config key
+    // still writes fine — the guard is surgical, never a blanket lockout.
+    try {
+      const resurrection = await apiJson(token, 'POST', '/api/v1/entities/config_entry', {
+        entity: { key: 'oidc_client_secret', value: 'resurrection-probe-value', type: 'string' },
+      });
+      assert.ok(resurrection.status === 400 || resurrection.status === 422, `vault-declared key write through config must be refused (got ${resurrection.status}: ${resurrection.text.slice(0, 200)})`);
+      assert.ok(/vault/i.test(resurrection.text), `the refusal must NAME the vault surface so the operator learns the right path — got: ${resurrection.text.slice(0, 200)}`);
+      const resurrectedRow = psqlSafe(`select count(*) from system.config_entries where key='oidc_client_secret'`);
+      assert.equal(resurrectedRow.out, '0', 'no resurrection row may exist after the refusal');
+    } finally {
+      // RED-state self-cleaning: while the guard does not exist the probe write
+      // lands a real resurrection row — exactly the plaintext the vault lane
+      // killed; the harness removes it like the boot sweep would.
+      psqlSafe(`delete from system.config_entries where key='oidc_client_secret'`);
+    }
+
+    // non-vacuity balance — a legitimate config key passes the same surface
+    const scratchConfigKey = `spec_cfg_${randomBytes(4).toString('hex')}`;
+    const legitimate = await apiJson(token, 'POST', '/api/v1/entities/config_entry', {
+      entity: { key: scratchConfigKey, value: 'ordinary-value', type: 'string' },
+    });
+    assert.ok(legitimate.status === 200 || legitimate.status === 201, `ordinary config writes must keep working — the guard is surgical (got ${legitimate.status}: ${legitimate.text.slice(0, 150)})`);
+    psqlSafe(`delete from system.config_entries where key='${scratchConfigKey}'`);
+  });
+
+  await t.test('G11 audit governance — le scritture di superficie producono audit fact-of-change, mai materiale', async () => {
+    // End-user result (design D-V3-2 + the G8 activation note): writes through
+    // the governed surface ride @AuditTrail — an audit row exists carrying
+    // WHO/WHEN — but writeMode:"only" semantics mean the delta carries only
+    // the fact-of-change: never the plaintext, never even the ciphertext.
+    const scratchKey = `spec_audit_${randomBytes(4).toString('hex')}`;
+    const scratchValue = `spec-audit-${randomBytes(8).toString('hex')}`;
+    try {
+      const write = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
+        key: scratchKey, value: scratchValue,
+      });
+      assert.ok(write.status === 200 || write.status === 201, `surface write must succeed (got ${write.status})`);
+      const auditRows = psqlSafe(
+        `select count(*) from storage.vault_entries_audit a join storage.vault_entries v on a.entity_uuid = v.uuid where v.key='${scratchKey}'`,
+      );
+      assert.ok(auditRows.ok && Number(auditRows.out) > 0, `the surface write must ride the governed audit — rows found: ${auditRows.out}`);
+      const deltas = psqlSafe(
+        `select coalesce(string_agg(a.delta::text, ' '), '') from storage.vault_entries_audit a join storage.vault_entries v on a.entity_uuid = v.uuid where v.key='${scratchKey}'`,
+      );
+      assert.ok(!deltas.out.includes(scratchValue), 'the audit delta must NEVER carry the plaintext');
+      assert.ok(!deltas.out.includes('enc:v1:'), 'the audit delta must never even carry the ciphertext — writeMode:only fact-of-change semantics');
+    } finally {
+      const uuids = psqlSafe(`select coalesce(string_agg(''''||uuid||'''', ','), 'null') from storage.vault_entries where key='${scratchKey}'`).out;
+      psqlSafe(`delete from storage.vault_entries_audit where entity_uuid in (${uuids})`);
+      psqlSafe(`delete from storage.vault_entries where key='${scratchKey}'`);
     }
   });
 });
