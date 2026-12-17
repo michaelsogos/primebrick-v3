@@ -1115,3 +1115,34 @@ Stato: **ESEGUITO E VERIFICATO GREEN 3/3** (2026-12-17) — chiusura lane comple
 **Trivia residua aperta**: label_keys dei nuovi harness columns (working_set_mb/source/detail, kv_cache, flops, execution_config) non hanno righe translation — mai user-facing oggi (default_visible:false + tabella morta), ma una patch translations di seeding resta debito cosmetico minore da valutare.
 
 Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
+
+---
+
+## Lane Batch C — cerebellum cleanup (TIC 2026-12-17 ~15:30)
+
+### Doc receipts (doc:line — letti prima di agire)
+
+| Documento | Contenuto verificato |
+|---|---|
+| `primebrick-us-v3/ai/src/domain/entities/ai_cerebellum_entity.ts:67-69` | `name` varchar(80) NOT NULL — commento stale "Tuning name shown in the footer dropdown (default/precise)" — la narrativa multi-tuning-per-pair è morta: la triple (assistant,model,dtype) è UNIQUE |
+| `primebrick-us-v3/ai/src/modules/ai-cerebellum/ai-cerebellum.service.ts:34-58` | `beforeCreate` check unicità-nome-nella-triple — **vacuo per costruzione**: la triple è già DB-unique, e i nomi derivati da assistant_key sono identici per assistant — il check non può mai scattare sensatamente |
+| `primebrick-us-v3/ai/fe/src/CerebellumSheet.svelte:8-9,123-129` | `name` NON user-editable; derivazione CLIENT-side: `assistants[].name ?? app.smart.{key}.ai.cerebellum_name` inviata in payload — il server accetta qualsiasi cosa |
+| `primebrick-us-v3/ai/fe/src/AiSettingsPage.svelte:122-130` | il dropdown assistant della console deriva da `row.name` (first-row-wins per chiave — nondeterministico sulle righe junk); `recommendationsFor` mostra `t(r.name)` |
+| `primebrick-fe-v3/src/lib/components/ui/smart-ai/ai-cerebellum-selector.svelte:39-47` | il footer degli smart assistant renderizza `$t(selectedTuning.name)` — fallback alla stringa raw per non-chiavi: **le righe junk mostrano testo spazzatura agli end-user oggi** |
+| `primebrick-fe-v3/src/lib/i18n/messages/en-GB-fallback.json:732,773,882` | le chiavi vivono nel fallback FE: guide="User Guide", json="JSON Configurator", regex="Regex Configurator" — `name` è di fatto **il display-name dell'assistant**, non del tuning |
+| ratifica utente 2026-12-14 item 7 (questo piano) | name per sé ha poco senso; display_field → model NAME; display_name composto candidato; **HARD CONSTRAINT: niente nella console può cambiare comportamento — se cambia, STOP e discuti** |
+| raccomandazione ledgered item 7 | server-managed/derived ora, beforeCreate morto rimosso, DROP-column deferita a batch F, junk rows "irrilevanti una volta derivato" |
+
+### Evidenza empirica DB (probe 2026-12-17)
+
+- 55 righe alive; 49/55 già pattern canonico `app.smart.{assistant}.ai.cerebellum_name`
+- 6 junk: `e2e-gpt2-strict` (regex, residuo e2e 09-26), `default` ×2 (e2e-assistant + **translation is_default=TRUE** — la riga default di translation porta nome junk), 3 composite `#dtype` dell'era morta (guide, 10-06)
+- `translation` assistant: nessuna translation key esiste nemmeno nel fallback FE — anche il pattern canonico renderizza raw key (fatto cosmetico preesistente)
+- is_default: esattamente 1 per assistant reale — la granularità dell'indice è corretta per il semantico documentato (default MODEL per assistant); il commento-header "no per-cerebellum default" contraddice lo schema — stale doc da correggere in lane
+- DTO oggi: `name` REQUIRED in create (z.string().min(1).max(80)); default sort della list-config per `name`
+
+### Domande per l'utente (presentate in chat, attesa risposta)
+
+1. junk rows: cleanup nella stessa patch (update alla chiave canonica + delete residui e2e) o no — la visible-change su console/footer è la conseguenza ratificabile?
+2. display_field/display_name: scope di questa lane o deferito a 7.1/batch F dato zero consumer esistenti?
+
