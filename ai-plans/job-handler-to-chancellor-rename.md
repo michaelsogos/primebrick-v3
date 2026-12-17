@@ -60,6 +60,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-17 21:25 UTC | FE concrete-route check | ✅ verified | `primebrick-fe-v3/src/routes/(app)/system/job` does not exist; `/system/job` is purely registry/dynamic-route driven. | No orphaned FE filesystem route removal needed. |
 | 2026-12-17 21:25 UTC | gitflow audit in `primebrick-workspace` | ⚠️ lane state recorded | Current branch `feature/nav-virtual-groups-red-specs`; unrelated dirty files exist. Gitflow docs authorize commits on the existing branch; no new branch is created while this lane is open. | Commit this plan alone on the existing workspace branch and push, without staging unrelated dirty files. |
 | 2026-12-17 21:30 UTC | `git commit` + `git push` of the plan only | ✅ verified | Commit `6b97a8a` (`plan(chancellor): TIC for job-handler rename`) pushed to `origin/feature/nav-virtual-groups-red-specs`; unrelated dirty files were not staged. | Await explicit `PROCEED`; no product-code edit. |
+| 2026-12-17 21:55 UTC | pre-spec empirical probes on the live stack | ✅ verified | Offline service through the proxy = `502 service-offline`; unregistered service = `404 service-not-found`; `/health` on :3006 is public and answers `{"service":"job"}`; modules census lists module objects with `id/route_prefixes/label_key/enabled`; SDK auto-declares `<svc>.partition_maintenance`/`<svc>.sequence_revive` per service code (`primebrick-v3-sdk/src/microservice/partition-maintenance-job.ts:1-39`); translation corpus arithmetic = 289 keys × 7 + 10 keys × 6 = 2083 rows (plan §G.1 assertion corrected before spec transcription). | Spec assertions written against real response shapes, never guessed. |
+| 2026-12-17 22:00 UTC | `node --test scripts/chancellor-s1.test.mjs` | ✅ RED as designed | **10 tests / 0 pass / 10 fail**, duration ~6.2s. Every assertion fails for the right reason: no chancellor row in service_registry; `/svc/chancellor` absent; schema absent; no system triggers; modules ids = `settings,py_brick_test,job,herald,kms,storage,crm,webhook,ai,api`; JOBS consumers = `exec-ai-partition-maintenance,job-due-forwarder-system,job-due-forwarder-user,job-results-recorder,job-rules-reloader,job-triggers-reloader` (zero chancellor-*); `:3006/health` answers `service=job`. Non-vacuity evidence captured — the spec CAN fail and does. | RED spec committed; implementation may begin (task 4). |
 
 > Related plans: `arch-notification-system.md` (Herald birth/baptism precedent), `emailsender-to-comm-engine-rename.md` (original census method). This is not a continuation of either; it is a new governed workstream.
 
@@ -69,7 +71,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC: Herald precedent, Job Handler census, user decisions, DB/NATS probes, migration strategy, transformation map, acceptance criteria | ✅ done | 2026-12-17 | This file is the TIC artifact. User ratified Q1–Q4 in chat: full internal rename; name `Chancellor`; existing data disposable; `.job.` owner segment in scheduling subjects renamed. |
 | 2 | Commit this plan on the current workspace lane and push; no product-code edit | ✅ done | 2026-12-17 | Commit `6b97a8a` pushed to `origin/feature/nav-virtual-groups-red-specs`; only the plan file was staged, unrelated dirty files stayed untouched. |
-| 3 | Write persistent RED spec `primebrick-workspace/scripts/chancellor-s1.test.mjs` before implementation | ⏳ not done | — | RED must fail now because `/svc/chancellor`, schema `chancellor`, and the brick do not exist. It is the birth/cutover spec, not a throwaway probe. |
+| 3 | Write persistent RED spec `primebrick-workspace/scripts/chancellor-s1.test.mjs` before implementation | ✅ done | 2026-12-17 | RED executed in-session: 10 tests / 0 pass / 10 fail, every failure for the designed reason (see ledger 22:00 UTC). Spec encodes all 10 end-user truths of plan §G.1. |
 | 4 | Implement Chancellor brick copy/transformation in `primebrick-us-v3/chancellor` | ⏳ not done | — | No activation yet. Includes package, service identity, schema, nav, translations namespace, subject owner segment, actors, tests, FE remote sheet wiring. |
 | 5 | Create consolidated signed `chancellor` db-meta baseline and seed corpus | ⏳ not done | — | Generated entity DDL + handwritten translations/index supplement + extracted final config/i18n seeds; sign manifest with dev key. |
 | 6 | Offline proof: build, standards, unit tests, migration first-boot in an isolated disposable database, drift check clean | ⏳ not done | — | Isolated DB is created by the test/probe and dropped by it; no production state. |
@@ -242,8 +244,7 @@ The label/description keys are rewritten from `job.settings.config...` to `chanc
 
 `0003_chancellor_translations.sql` carries the live final corpus:
 
-- 299 distinct keys
-- 2083 live rows across the seven supported languages
+- 299 distinct keys, 2083 live rows (289 keys complete in 7 languages, 10 keys present in 6 — pre-existing live drift copied verbatim)
 - every key prefix rewritten `job.` → `chancellor.`
 - `chancellor.module.name` = `Chancellor` in every language
 - all other values preserved verbatim, including legitimate domain uses of the word “job”
@@ -338,7 +339,7 @@ Minimum assertions:
 2. `/svc/chancellor/api/v1/openapi.json` answers 200; `/svc/job/api/v1/openapi.json` does not serve.
 3. schema `chancellor` exists and owns the expected tables; schema `job` may still exist before final decommission but receives no new rows.
 4. `chancellor.config_entries` contains the exact eight seed keys and values listed in D.3.
-5. `chancellor.translations` contains 299 keys × 7 languages = 2083 live rows; `chancellor.module.name` is `Chancellor` in every language.
+5. `chancellor.translations` carries the live corpus verbatim: 299 distinct keys, 2083 live rows (empirical census: 289 keys × 7 languages + 10 keys × 6 — the 10 partial keys are pre-existing live drift, copied as-is, neither fixed nor worsened); `chancellor.module.name` is `Chancellor` in every language.
 6. system triggers rematerialize in `chancellor.job_triggers`; their schedule mirrors use `jobs.schedule.chancellor.<uuid>`.
 7. a trigger created through the real `/svc/chancellor` entity API executes a real callable and writes a terminal row in `chancellor.job_runs`; no corresponding row is written in `job.job_runs` while the old schema still exists.
 8. module metadata exposes `/system/chancellor` and no enabled `/system/job` ownership.
