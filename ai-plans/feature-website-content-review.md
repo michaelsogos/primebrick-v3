@@ -1821,3 +1821,18 @@ lucchetto, ↳ customer_uuid). Spec v2 RED-first (CUSTOMER_ACCOUNT_RAW_COLUMNS/k
 customer_uuid nel pre; local_address_uuid/company_name/pivot-annotation nella preview) ->
 implementazione -> full file 82/82 -> prova visuale en+it.
 
+### CASCADE v3 — combobox vere CLOSED ✅ (2026-12-17)
+
+Secondo rebuke utente (caps): "DEVONO SEMBRARE DELLE COMBOSELECT CASCADE" — la v2 mostrava
+righe di form astratte, non combobox riconoscibili. Fix v3: trigger combobox realistici
+(chevron down/up, focus ring sky sul trigger aperto), campi riordinati per COPPIE
+pivot->dipendente (customer_uuid/local_address in attesa sopra, country/legal_form attiva
+sotto), e soprattutto il POPOVER APERTO — la cascata resa visibile: search row, singola
+opzione emerald col check + badge auto-selezionato, e la caption wire `filters[country]="AG"
+· 1 risultato` — il filtro server-side mostrato come fatto visibile. Spec v3 RED-first
+(popover visible + filters[country] nel testo + exactly-1 option) -> implementazione ->
+GREEN -> full file 82/82 -> visuale en+it. Lezione ledgered: la preview deve assomigliare
+alla superficie REALE della piattaforma (controlli veri, stati veri), non a una notazione
+skeleton inventata — lo skeleton vale per contenuti tabellari/nav, i CONTROLLI devono
+essere i controlli.
+
