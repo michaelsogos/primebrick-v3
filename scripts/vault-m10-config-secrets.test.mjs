@@ -50,6 +50,7 @@ import { test } from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
+import { readVaultSecretsThroughCustody } from './vault-custody-read.mjs';
 
 const BE = 'http://localhost:3001';
 
@@ -155,36 +156,6 @@ const MIGRATED_SECRET_KEYS = [...VAULT_MIGRATED_KEYS_V1, ...VAULT_MIGRATED_KEYS_
  * never assumptions. Runs with cwd inside the storage service so the
  * workspace-linked sdk resolves exactly as in production wiring.
  */
-async function decryptVaultValuesThroughCustody(keys) {
-  const probeBody = [
-    "import { VaultSecrets, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, createRedisClient } from '@primebrick/sdk';",
-    "import pg from 'pg';",
-    "const pool = new pg.Pool({ connectionString: 'postgres://primebrick:primebrick_dev@localhost:5432/primebrick' });",
-    "const execute = async (sql, params) => { const r = await pool.query(sql, params); return { rows: r.rows }; };",
-    "const redis = await createRedisClient('redis://localhost:6379');",
-    "const mesh = new RedisMeshRootStore();",
-    "await syncMeshFromInfra(mesh, { redisGet: async (k) => redis.get(k), anchorExists: () => anchorExistsPg(execute) });",
-    "const custody = new MeshDekCustody(mesh);",
-    "const vault = new VaultSecrets({ execute, resolveDek: (input) => custody.resolveDek(input) });",
-    "await vault.load();",
-    `const keys = ${JSON.stringify(keys)};`,
-    "const out = {};",
-    "for (const k of keys) { const v = vault.get(k); if (v !== null) out[k] = v; }",
-    "console.log(JSON.stringify(out));",
-    "process.exit(0);",
-  ].join('\n');
-  const probe = spawnSync('bun', ['-e', probeBody], {
-    encoding: 'utf8',
-    timeout: 45000,
-    cwd: new URL('../../primebrick-us-v3/storage', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
-  });
-  if (probe.status !== 0) return new Map();
-  try {
-    const line = probe.stdout.trim().split('\n').pop() ?? '{}';
-    return new Map(Object.entries(JSON.parse(line)));
-  } catch { return new Map(); }
-}
-
 /** Substring probe — mai il valore intero nello script né nei log:
  *  i primi 12 caratteri bastano a provare presenza/assenza con certezza. */
 function plaintextProbe(value, sql) {
@@ -219,7 +190,7 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     // redact-in-place: the audit EVENT survives, the secret VALUE dies. Zero
     // rows may carry an unredacted value for any migrated key.
     for (const { key } of [...VAULT_MIGRATED_KEYS_V2, ...CONDITIONAL_KEYS_V2]) {
-      const auditHit = psqlSafe(`select count(*) from system.config_entries_audit where delta->>'key'='${key}' and coalesce(delta->>'value','') not in ('', '<vault-migrated>')`);
+      const auditHit = psqlSafe(`select count(*) from system.config_entries_audit where delta->'key'->>'new'='${key}' and coalesce(delta->'value'->>'new','') not in ('', '<vault-migrated>')`);
       if (auditHit.ok) {
         assert.equal(auditHit.out, '0', `audit delta for '${key}' must be redacted — the event survives, the secret dies`);
       }
@@ -241,7 +212,7 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     // strongest proof available post-hoc: DECRYPT the live vault ciphertexts
     // through the real custody chain, then probe the whole database for the
     // recovered plaintext — it must exist NOWHERE readable.
-    const decrypted = await decryptVaultValuesThroughCustody(MIGRATED_SECRET_KEYS.map((k) => k.key));
+    const decrypted = await readVaultSecretsThroughCustody(MIGRATED_SECRET_KEYS.map((k) => k.key));
     assert.ok(decrypted.size > 0, 'custody decryption must recover at least one live value — the chain is provably functional');
     for (const [key, value] of decrypted) {
       if (!value || value.length < 12) continue;
