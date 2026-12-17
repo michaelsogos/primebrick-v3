@@ -1904,3 +1904,11 @@ della classe (toggle derivato mai authored), date civili mai istanti.
 - spec-pin anti-regressione hex nel title accent; RED genuino -> GREEN -> full file 84/84; prova visuale IT
 - APERTO residuo: validazioni indigo (relatability), rose (cascade), purple (data-protection)
 
+
+## ✅ RELEASE 3.16.1 — dev-c shipped to production (2026-12-17)
+
+- Flake fix governato: `html-text.mjs` extractor maschera `Generated <date>` volatile su entrambi i lati (rigenerazione+live condividono l'estrattore per costruzione) — judgment call surfaced all'utente dopo doppio "?", opzione raccomandata e reversibile. Inventory rigenerato. Website commit `293e41e`.
+- Gate pre-release GREEN: build 0 errori + orphans ×6 + e2e **84/84** + static 481/482 (1 skipped).
+- Gitflow canonico: feature `investors-rewrite-sources` finito → develop (171 commit); `release/3.16.1` → bump version → finish → main merge `edbd8e0`, tag `3.16.1`, back-merge develop, branches deleted, audit clean.
+- **Scoperta evidence**: le preview `/en/preview/*` raggiungono main per la PRIMA volta in 3.16.1 (mai deployate prima — ls-tree walk: 3.15.1/3.16.0 = 0 preview files). Il 404 produzione pre-deploy era comportamento corretto, non anomalia. Lezione: `git show rev:path` con glob `[lang]` è FALSE POSITIVE — esce 0 su wildcard senza match; usare sempre `git ls-tree -r | grep` per existence checks su path con bracket.
+- ⏳ Prova del 9 produzione in attesa: deploy Cloudflare non ancora atterrato 25min dopo push (prod ancora 3.16.0 — marker "Artificial Analysis" assente). Verifica dashboard Workers CI necessaria.
