@@ -65,6 +65,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-16 | D-W05 chiusura — two-semantics world implementato | ✅ **806/806 GREEN** in sessione, zero skipped | wrapper completo: compile-RED spec (DivisionSemantics inesistente) → implementazione verbatim select_div_scale PG18 (Base10000Head: msdPos/weight floor4/firstdigit estrazione esatta — floor trap gestita da FloorDiv4) → GREEN. PG-mode byte-exact contro oracolo live su TUTTA la matrix 699 casi; exact-mode numericamente identico ovunque, scala mai superiore a PG (proprietà trailing-zeros-only verificata empiricamente su tutto il cross-product, non solo dimostrata) | TS production MAI toccato — decisione utente rispettata alla lettera |
 | 2026-12-16 | CI oracle wiring | ✅ | postgres:18.4 service container pinned in ci.yml + PBD_PG_CONNECTION nel test step — l'harness fail-closed avrebbe rotto la CI senza oracolo; AGENTS.md documenta il flusso throwaway-container canonico per contributor | prossima: D-W06 idiomatic surface — ultima slice pre-package |
 
+| 2026-12-17 | D-W06 idiomatic surface | ✅ verified — 821/821 GREEN, zero skipped | compile-RED spec → implementation → GREEN in sessione. IComparable legacy (null last, wrong-type ArgumentException per convenzione .NET); IParsable/ISpanParsable net7+-condizionali — provider ignorato PER CONTRATTO documentato nel parametro; span materialized una volta (exactness first, allocation honesty); TryParse null-safe mai-throwing; STJ converter tagged-wire strict — numeri JSON rifiutati come implicit-float-path, untagged rifiutato come malformed wire; attribute sullo struct = auto-wire zero registration; netstandard2.0 escluso PER DESIGN (STJ non è BCL lì — zero-deps invariant non negoziabile, documentato nel converter stesso) | CS0419 cref ambiguity fix — Parse(string) qualified |
+| 2026-12-17 | prova del 9 end-user D-W06 | ✅ PASSED in sessione | consumer demo reale eseguito in container: `{"Amount":"1234.50d"}` auto-serializzato, roundtrip scale-preserving 2/2, sort scale-blind, generic-math parse, pg-mode vs exact side-by-side, periodic flag vivo. Output verbatim nel report utente | prossima: D-W07 package hardening — ultima slice prima del publish-gate utente |
+
 
 
 ## DECISIONE RATIFICATA utente 2026-12-16 — division semantics fork
@@ -77,6 +80,17 @@ Every turn, in this order, NO EXCEPTIONS:
 - PG-mode = verbatim `select_div_scale` PG18 (sorgente verificato): weight/firstdigit del primo gruppo base-10000 nonzero, `qweight = w1−w2`, decremento se `fd1 <= fd2`, `rscale = max(16 − 4·qweight, dscale1, dscale2)` — NESSUN exact climbing, NESSUN zero shortcut (i fallback zero di PG: w=0 fd=0 emergono naturalmente).
 - estrazione base-10000 da BigInteger+scala: msdPos = len(digits) − scale − 1, weight = floor(msdPos/4) (floor vera, non truncation), firstdigit = le 4 cifre decimali del gruppo [4w, 4w+3].
 - `PgDivScale` pubblico passa a significare la VERA scala PG (estimation); la scala exact resta machinery interna. Breaking accettabile: libreria pre-release.
+
+## DOC RECEIPTS — D-W06 idiomatic surface (2026-12-17)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| piano task 8 | "operators, IComparable/IEquatable/IParsable, STJ converter, XML docs completa — la superficie che i devs del mondo si aspettano" | scope exact della slice; operators già consegnati anticipatamente in D-W02/03 |
+| primebrick-decimal/src/decimal.ts:56 | `toJSON(): string { return `${this.toString()}d` }` — il wire contract TS è tagged string, mai numero JSON | STJ converter emette `"12.3400d"` — il formato wire cross-language; numeri JSON plain rifiutati (mai percorsi silent-loss) |
+| primebrick-decimal-cs AGENTS.md — zero runtime dependencies | "BCL only — must stay clean forever" | STJ converter = **net10.0-only condizionale**: su netstandard2.0 STJ è un package NuGet esterno — ammetterlo violerebbe l'invariante; i consumer legacy non perdono nulla (la libreria resta completa, manca solo l'integrazione STJ automatica) |
+| .NET IParsable&lt;T&gt; contract | `Parse(string, IFormatProvider?)` + `TryParse(string?, IFormatProvider?, out T)` statici — esiste solo net7+ | implementazione condizionale `#if NET7_0_OR_GREATER`; provider ignorato PER CONTRATTO (invariant culture è hard invariant, documentato nel parametro) |
+| verifica empirica surface | struct già dichiara `IEquatable<T>`/`IComparable<T>`, Parse/TryParse/FromWire/ToWire esistenti da D-W02 | slice additiva: IComparable non-generico, IParsable/ISpanParsable, STJ, CS1591 docs gate |
+| wire periodic flag | TS toJSON non trasporta `periodic` — il flag è metadata computazionale, non contratto wire | round-trip STJ perde IsPeriodic per fedeltà cross-language — documentato, non "fixato" (il contratto wire è frozen) |
 
 ## DOC RECEIPTS — D-W05 live PG parity harness (2026-12-16)
 
@@ -107,7 +121,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 5 | TOC D-W03: arithmetic core — add/sub/mul/neg/abs, rounding engine, rescale/normalize/round/trunc/floor/ceil, comparison family | ✅ done | **71/90 green** — arithmetic+scaleops+comparison matrix verdi, 19 RED residui tutti division-family NotImplemented | feature/dw03-arithmetic-core |
 | 6 | TOC D-W04: division engine — quotientWeight/pgDivScale/div/mod/periodic | ✅ done | **90/90 GREEN — milestone parità funzionale**: tutta la matrix TS verde inclusi golden PG | feature/dw04-division-engine |
 | 7 | TOC D-W05: live PG parity harness + two-semantics division world | ✅ done | **806/806 GREEN in sessione**: 699 casi live PG18 (PG-mode byte-exact, exact-mode numeric-equality+never-more-scale), 17 unit PG-mode, 90 matrix — zero skipped | feature/dw05-pg-live-harness |
-| 8 | TOC D-W06: idiomatic surface — operators, IComparable/IEquatable/IParsable, STJ converter, XML docs completa | ⏳ not done | — | la superficie che i devs del mondo si aspettano |
+| 8 | TOC D-W06: idiomatic surface — operators, IComparable/IEquatable/IParsable, STJ converter, XML docs completa | ✅ done | **821/821 GREEN** + prova del 9 end-user reale (consumer demo: STJ auto-wire, sort, generic-math, two-semantics) | feature/dw06-idiomatic-surface |
 | 9 | TOC D-W07: package hardening — NuGet metadata, README mondiale, CI green, firming/provenance story | ⏳ not done | — | niente publish senza evidenza; publish stesso è gated dall'utente |
 | 10 | TOC D-W08: integration contract — consumo da PrimeBrick.Core ext-json codec + type-mapping vectors fabric-spec | ⏳ not done | — | si chiude nel piano principale quando type-mapping arriva |
 
