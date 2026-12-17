@@ -338,3 +338,34 @@ Vecchie revisioni MAI cancellate in V3 — righe ~200 byte, history immutabile a
 - **Q1 — placement UX**: ERA GIÀ DECISO — task 6 di questo stesso piano ratifica "flat UX, dict page" e il phasing V3 verbatim "vault_entry entity UX in storage": il vault explorer vive nel modulo storage accanto ai file explorer privato/pubblico. La domanda era rumore — non avevo riletto la ratifica del mio piano pur citandola nella TIC. Errore di processo, zero sostanza.
 - **Q2 — setup-casdoor vault-aware**: EVAPORATA DOPPIAMENTE — (1) non è lane vault: lo script è dell'install/auth lane; (2) IL FIX ESISTEVA GIÀ — lane FLE 2026-12-17 sera ("INCIDENT REMEDIATION setup-casdoor idempotency"): posture keys rimosse dalla consolidation (setup-casdoor.ts:350-355) E vault-custody awareness implementata (:365-374 — riga secret assente = healthy end-state, mirror-write skippata). Ho proposto come finding ciò che era già costruito — non avevo riletto lo script dopo il rebuke, violando la mia stessa regola empirical-first. L'incidente passkey stesso era della lane FLE (riesecuzione runbook per riparazione cascata purification) — mistero risolto dall'owner.
 - Conseguenza per V3: lo scope è PURO — superficie write-only + UX + resurrection-hole guard + spec. Zero aperto: TIC chiusa.
+
+## V3 — esecuzione (2026-12-17 sera)
+
+### Prova del 9 — SUPERATA (browser reale, attore effimero admin)
+
+Catena end-user completa verificata in browser guidato (non simulato):
+1. login operatore → nav storage → **vault entries explorer** — dict page viva, tabella flat key/scope/revision, zero ciphertext in ogni shape
+2. write form sheet — scope/key/ciphertext writable-blank — submit "Crea" → **riga appare rev 1** — at-rest `enc:v1:` sigillato, created_by operatore
+3. rotazione via stesso form (stessa chiave, nuovo valore) → **rev 2 appare** — entrambe le revisioni visibili (retention chain = la storia)
+4. round-trip custody: il vault serve il valore RUOTATO (current = max revision) — seal/open corretto
+5. plaintext MAI visibile: né in pagina, né at-rest (probe negativo esplicito)
+6. audit: righe INSERT con `E2E Spec Admin` in changed_by_name — governance chi/quando senza materiale
+
+### Defect trovato dalla spec e chiuso in corsa — vault.rotated stream mancante
+
+**Il gate G7 ha fatto il suo lavoro**: al rerun serale il healing non convergeva nella finestra. La forense:
+- `vault.rotated publish failed — TimeoutError` su OGNI publish (storage.prev.log)
+- causa radice: il publish primitive della piattaforma è JetStream-durable, ma **nessuno aveva mai ensured uno stream per il subject** — publish senza stream = PubAck mai ricevuto = timeout su ogni rotazione
+- la convergenza breakage passava solo per la core-delivery best-effort sottostante — il publish errored ma il messaggio core arrivava comunque; il healing era più lento della finestra per la latenza del timeout inline (~2-5s per write) + un restart hot-reload in corsa
+- **fix sdk**: `ensureStream(VAULT, [vault.rotated], limits, 1h)` nel wireRotationHint di vault-boot — ogni boot di ogni servizio, idempotente; retention 1h perché gli hint sono effimeri per natura (chi è down ricarica al boot)
+- verifica empirica post-fix: write latency **95ms** (era 2-5s di timeout), zero publish error nel log
+
+**Lezione ledgerata**: il publish primitive JetStream-durable della piattaforma esige lo stream ensured — il subject nuovo di una lane DEVE nascere con il suo stream ensure, altrimenti il primo publish è un timeout silenzioso-degradante. Il messaggio d'errore che avevo scritto ("convergence deferred to next boot") era falso comfort: non esiste nessuna deferral queue — se la core delivery fallisce la rotazione non si propaga mai.
+
+### Residuo onesto — write-only masking nel form
+
+Il campo ciphertext del write form renderizza come text input nudo (no password-mask): il machinery write-only writable-blank FE NON esiste ancora — è lavoro in-flight della lane FLE (M8 custody UI, loro perimetro). Il contratto write-only è server-side completo (mai leggibile indietro); il masking è shoulder-surfing protection — lane FLE owner, non duplicare.
+
+### Residuo traduzioni — it-IT seeded
+
+L'esperienza italiana mostrava le chiavi raw (storage.nav.vault_entries ecc.) perché il fallback cross-language non esiste nel read path — patch it-IT aggiunta (copy: "Segreti del vault" / "Valore del segreto" — mai jargon wire-format). Preesistente per altre nav storage — non scope mio.
