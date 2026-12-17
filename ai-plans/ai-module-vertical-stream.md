@@ -896,3 +896,121 @@ il soggetto esatto della lane — con evidenza verbatim in sessione. Chiusura fo
 Conseguenza: dichiarazioni `@UniqueIndex(nullsNotDistinct)` e `@Column(length)` sono
 advisory-only oggi — nessun gate le enforcementa contro il catalogo. Decisione utente
 richiesta: lane schema-diff completion o già coperto dal lavoro FLE M5+ in corso.
+
+---
+
+## ⚠️ CORREZIONE BATCH A — user rebuke 2026-12-17: target sbagliato, mondo morto patchato
+
+**User verbatim**: "dtype non può essere null e non può essere affogato nel name —
+STAI GUARDANDO I VECCHI MODELLI". La rebuke è CORRETTA e la lane Batch A eseguita
+ieri sera ha risolto un problema legacy inesistente:
+
+### Verità empirica live (probe 2026-12-17 — quello che andava fatto PRIMA)
+
+- ai_models alive: 27 righe, **100% onnx, ZERO webllm, ZERO dtype NULL** — il
+  catalogo vivo è interamente dtype-esplicito (fp16/fp32/q4/q4f16)
+- i 26 NULL-dtype sono tutti tombstone dell'era webllm (`gemma3-1b-it-q4f16_1-MLC`
+  — dtype letteralmente affogato nel nome, il design morto)
+- cerebellum: le uniche 2 righe NULL-dtype alive sono **residuo e2e** del 2026-10-19
+  (`e2e_1792442632150`/`e2e_1792442666036`) — spazzatura di test, mai dati reali
+- write path reale già dtype-esplicito: ModelImportSheet lavora per varianti dtype
+  sempre presenti; cerebellum sheet post lane-7/8 richiede dtype deliberato
+
+### L'errore — root cause onesta
+
+Ho letto i commenti entity ("NULL for WebLLM models — quantization encoded in
+model_id") come contratto vigente. Erano **documentazione stale di un'era morta**:
+la piattaforma è migrata a onnx+dtype-esplicito e i commenti non sono mai stati
+aggiornati. La dottrina "docs are the contract" fallisce quando la doc mente per
+staleness — la prova del 9 sul dominio vivo andava fatta PRIMA del disegno, non
+solo sul meccanismo. NND su un mondo dtype-NOTNULL è una non-operazione.
+
+### Cosa resta valido vs cosa muore della Batch A eseguita
+
+- ✅ valido: dtype width 40→20 (coerenza fisica, indipendente dalla questione NULL)
+- ⚪ moot ma harmless: l'indice ricreato con NULLS NOT DISTINCT — con dtype NOT NULL
+  il flag è inerte per costruzione, zero churn per rimuoverlo
+- 🔄 da riformare: la spec `entity-crud-lifecycle.spec.ts:382` — premessa NULL-dtype
+  impossibile nel contratto corretto; la si riscrive come (a) rejection di create
+  senza dtype + (b) duplicate variant rejection con dtype esplicito
+- 🔄 la dichiarazione `nullsNotDistinct` su ai_models diventa rumore — da rimuovere
+  nella lane correttiva (dtype NOT NULL la rende morta)
+
+### BATCH A2 — la lane correttiva (target ratificato dalla rebuke utente)
+
+Contratto corretto: **dtype è NOT NULL, sempre esplicito, mai nel nome** — in
+ai_models E ai_cerebellum. Doc receipts e design nella sezione che segue.
+
+### Doc receipts Batch A2 (doc:line — verificati questo turno)
+
+| receipt | fatto vincolante |
+|---|---|
+| live census 2026-12-17 | ai_models alive 27/27 onnx dtype-esplicito; 26 tombstone NULL-dtype = 100% webllm (condizione utente verificata esatta); zero webllm alive; cerebellum NULL-dtype = solo le 2 righe e2e-residue |
+| user ratifica 2026-12-17 | "se sono webllm si, via tutto, deprecato" (purge tombstone) + "webllm morto — rimuovi" (enum engine_type) |
+| `ai_cerebellum_entity.ts:6-10` | NULL = inherit SOLO per i campi tuning (enable_thinking/temperature/top_p) — semantica corretta da PRESERVARE nei commenti; dtype è identità di variante, mai override |
+| `ai-models/dto.ts:26,29` | write validation stale: dtype optional, default engine webllm, transform `#`-split legacy composite-era |
+| `ai-cerebellum/dto.ts:23` | cerebellum dto `dtype: z.string().max(40).nullish()` — optional E width stale 40 |
+| `controllers/http/entities-route.ts:36` | la write path entity CRUD consuma questi DTO — il tightening qui è enforcement reale (400 prima del PG) |
+| information_schema live | `engine_type` column default `'webllm'::character varying` — la patch deve alterare il DEFAULT a 'onnx' |
+| `ai_model_entity.ts:59` | `defaultSql: "'webllm'"` dichiarato — va allineato onnx + commenti narrativa webllm corretti (doc-truth) |
+| `migrations.mdx` §immutability | la patch Batch A shipped resta com'è — la correzione va AVANTI con una nuova patch, mai retroediting |
+
+### Sequenza Batch A2 (wrapper)
+
+1. spec reshaped RED: create ai_model senza dtype → deve essere 4xx (oggi 201);
+   duplicate variant dtype-esplicito → 4xx (regression, già vera oggi via indice);
+   create cerebellum senza dtype → 4xx (oggi 201 — lo provano le 2 righe e2e)
+2. RED truth in-session (storage-level probe, harness bloccato come ledgered)
+3. implementazione: purge 26 tombstone webllm + hygiene 2 righe e2e → patch
+   (dtype NOT NULL x2 + engine_type DEFAULT onnx) → entity declarations
+   (nullable:false, defaultSql onnx, -nullsNotDistinct moot, commenti corretti)
+   → DTO tightening (dtype required x2, enum onnx-only, max 20 cerebellum)
+   → spec reshape + E.10 dtype esplicito
+4. GREEN + prova del 9 DB-level
+5. ledger + commit path-scoped + push
+
+### Batch A2 — esecuzione e verifica (2026-12-17)
+
+**RED catturato in-sessione (verbatim)**: `RED-1 ai_model NULL-dtype INSERT accepted`
+e `RED-2 cerebellum NULL-dtype INSERT accepted` — entrambe le violazioni esistevano.
+
+**Implementazione**: patch `20270105090000_batch_a2_dtype_mandatory_webllm_removal.sql`
+(firmata dev-micha-2, applicata — registry row presente):
+- purge webllm rows (26 tombstone era — ratifica utente "via tutto, deprecato";
+  audit rows intoccati, storia preservata — verificato: audit orfani sopravvivono)
+- delete cerebellum NULL-dtype rows (2 residui e2e — corrotti per contratto)
+- dtype SET NOT NULL su entrambe le tabelle
+- engine_type DEFAULT 'webllm' → 'onnx'
+
+**Dichiarazioni/DTO allineati**: dtype nullable:false + required sui create-schema,
+`z.enum(["onnx"])`, transform `#`-split composite-era rimosso, nullsNotDistinct moot
+rimosso dalla dichiarazione (il flag live resta inerte — nota nel patch comment),
+badge webllm rimosso da list-config, commenti stale corretti (entity + settings page),
+DetailRow types resi truthy (dtype/engine_type non-optional).
+
+**GREEN verbatim (storage-level, in-sessione)**:
+- `null value in column "dtype" of relation "ai_models" violates not-null constraint`
+- `null value in column "dtype" of relation "ai_cerebellum" violates not-null constraint`
+- esplicito q4f16 entra una volta, duplicato muore: `Key (model_id, dtype)=(e2e/a2-green, q4f16) already exists`
+
+**Prova del 9 live DB**: dtype NOT NULL entrambe le tabelle, engine_type default onnx,
+zero webllm rows, zero NULL-dtype cerebellum; drift gate exit=0 post compare-refresh;
+servizio ai :3006 health 200; tsc exit 0.
+
+**Prova del 9 end-user — SPEC FORMALE GREEN in sessione (2026-12-17 ~10:20)**:
+- `ai_model dtype storage contract (Batch A2)` — **1 passed (3.7-8.4s, due run)**:
+  create senza dtype → 4xx pulito dal validation layer (mai PG 500), cerebellum
+  senza dtype → 4xx, variante q4f16 esplicita entra (201), duplicato esplicito → 4xx
+- `E.10 ai_model + ai_cerebellum lifecycle` — **1 passed (8.7s)** con dtype esplicito
+- vitest unit 41/41 verdi; integration config file inesistente nel modulo — gap
+  preesistente ortogonale (script package.json senza config), ledgered non fixato
+
+**Incidenti ambientali risolti in sessione**: uno zombie del 14/12 squattava la
+porta ai — kill + restart governed; scoperta la mappa porte reale (ai=:3004, job
+=:3006 — la memoria di sessione :3006 era stale); mesh sano post-restart utente 09:55.
+
+**Rumore parallelo osservato (perimetri utente, non toccati)**: customer purge ora
+risponde 200 non 404 (il lane anonymize utente lo sta costruendo — spec customer
+da aggiornare a lane chiusa); cerebellum console spec bloccata da mount failure
+ambientale — FE dev server in churn attivo con 500 ripetuti su / e edit live su
+DeleteDialog/AgenticPage in questo momento.
