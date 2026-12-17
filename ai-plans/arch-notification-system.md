@@ -257,6 +257,35 @@ Herald vive: brick parallelo completo, standard-compliant, genesis integro, spec
 6. **nessun piano push notification esiste** in ai-plans — il "piano in sessione parallela" citato da P6 non si è mai materializzato in file: push oggi non esiste né come canale né come piano
 7. **FE esistente**: storage ha già CRUD UI delle sue rules (nav leaf `/system/storage`, S4.2) — il redesign piattaforma deve deciderne il destino
 
-### Domande aperte per l'utente — vedere sezione chat del turno (mai indovinare)
+### ⚠️ CORREZIONE LEDGERED 2026-12-17 — analisi sbagliata, rebuke utente fondato
 
-Risposte pendenti: Q-S2-1 placement motore (BE vs herald), Q-S2-2 ownership tabella rules + destino storage.notification_rules, Q-S2-3 data model piattaforma (narrowing generale, opt-out), Q-S2-4 risoluzione template (P6 vietò templates nelle rules), Q-S2-5 scope minimo/proving chain, Q-S2-6 push nel perimetro o solo email.
+**L'errore**: ho posto all'utente domande GIÀ RATIFICATE in questo stesso piano (§A.2) — placement motore (Q3 ratificato: herald, BE decaduto), push v1 (Part C: dichiarato senza driver), composizione (Q4 forma B). Violazione dottrina grave: ho letto docs+code ma NON il piano governante — il piano è ledger of record e viene PRIMA. Doppiamente grave perché le ratifiche le avevo trascritte io stesso il giorno prima.
+
+**La correzione utente (verbatim-driven, binding)**: "NON ESISTE IL CERVELLO" — la catena è lineare, mai un componente da posizionare:
+
+```
+HERALD RULES → JH TRIGGER → JH LISTENER → JH DISPATCHER → HERALD PROCESSOR
+```
+
+1. i domini emettono eventi AGNOSTICI — non sanno chi li riceve; il contratto è censito in service registry perché serve a JH (write-path validation + form census-driven)
+2. le notification rules sono **di Herald** (suo dominio — ratifica Q3) e sono **solo settings per ARMARE trigger JH**: quando una rule è enabled, di fatto è armato un job_trigger
+3. JH ascolta gli eventi e fa **passthrough verso herald, sempre verso herald** — le notifiche le gestisce lui (è il motivo per cui Herald esiste: non è più solo email, ma è sempre lo stesso servizio gateway)
+4. herald processa: rendering, canali, send, log
+
+**Perché il "cervello" evapora — verificato contro il data model censito**: i target delle rules sono ESPLICITI e puntuali (target_email libero / target_user_uuid singolo — CHECK exactly-one per riga nel precursore storage); il narrowing filtra gli EVENTI, non espande persone; in v1 email-only nemmeno serve risoluzione uuid→email (target_email è self-contained). La "resolution engine" che avevo architettato era invention — org-expansion e opt-out machinery non sono nel modello ratificato, punto.
+
+### Derivazioni design vincolate (NON fork — conseguenze della catena ratificata)
+
+- **la rule è herald-owned entity** in schema herald — sovereignty perfetta: herald legge/le scrive in casa propria; la shell le edita sotto la nav herald
+- **arm/disarm = lifecycle del trigger**: enable rule → trigger materializzato/armato; disable/delete rule → trigger disarmato. Il canale sanctioned cross-service è `jobs.ctl.triggers.materialize` (L1 client shield, caller-namespace check `herald.*`, target validation contro census callables — system-trigger-request.ts:4-15) — MAI write cross-schema diretta in job.job_triggers
+- **SystemJobDecl porta già payload_map+filter+event_subject+run_as** (system-triggers.ts:69-79) — la shape dell'arming esiste, non si inventa machinery
+- **herald send auth è two-layer** (email-send.ts:12-17): provenance sealed-envelope (service lane) + user layer RBAC HERALD_SEND_EMAIL — "service identity never authorizes a user-context operation". Il run_as del trigger armato DEVE quindi risolvere un user context con il grant — vincolo fisico sul design dell'arming (empiricamente da chiudere in TIC: come passa l'attore system/autore)
+- **multi-target = multi-row** (una riga = un target per CHECK exactly-one): il fanout è strutturale, non machinery
+- **storage.notification_rules precursore**: tabella vuota (0 righe), vocabolario chiuso storage-scoped, sostituita dal modello piattaforma herald — destino (drop/assorbimento) da designare in S2/S4, costo zero
+
+### Probe TIC ancora aperti (empirici, mai domande all'utente se la risposta è verificabile)
+
+- [ ] semantica reconcile materialize per trigger DINAMICI (user-authored, non system-keyed boot declarations): keying per rule uuid, disable→soft-delete→never-resurrect vs re-enable — come si concilia (system-triggers.ts:14-17: "row soft-deleted → SKIP, never resurrect — user disablement is supreme")
+- [ ] trattamento attore `system:` vs `author` nel user-layer RBAC herald — empirico
+- [ ] forma passthrough payload: variables template = event payload copiato dal payload_map (il DSL const/path/inject basta — va provato contro un evento reale censito)
+- [ ] template selection: la rule referencea template_code del catalogo herald (tutto in casa — templates entity è già herald-owned) — da confermare in design review utente
