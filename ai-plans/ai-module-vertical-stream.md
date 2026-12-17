@@ -1074,3 +1074,28 @@ resta contract-truth per MCP/docs/console 7.1.
 - Q2 power_level: ✅ immutable — sempre derivato (BINDING)
 - Q1 hidden: ❌ RIFIUTATO con rebuke — correzione sopra
 - Q3/Q4: da rispiegare meglio (confusione utente legittima — spiegazioni errate)
+
+### ✅ RATIFICHE BATCH B — BINDING (user 2026-12-17, TIC chiusa)
+
+1. **Harness fields: immutable uniforme** — test_scores, rank, execution_config,
+   working_set_*, kv_cache_bytes_per_token, flops_per_token: TUTTI immutable.
+   Zero hidden (rebuke fondato: compongono tooltip/console — hidden avrebbe
+   rotto i payload). Zero modifiche visibilità (tabella standard morente).
+2. **power_level: immutable** — sempre derivato, mai input utente.
+3. **nav:false su ai_model SUBITO** — prima mossa della lane, non alla fine.
+   Verifica meta tuning su endpoint/docs/MCP (la pagina standard muore prima).
+4. **JSONB resta libero** — user verbatim: "SONO TUTTE SHAPE DIVERSE E CON LA
+   NUOVA AI AGENTICA ANCORA DI PIÙ" — le shape sono eterogenee per natura del
+   dominio, nessuna shape fissa ha senso. z.record resta. Implicazione ledgered:
+   jsonb-contracts.ts è documentazione di shape correnti, mai materiale da
+   enforcement.
+
+**Scope lane Batch B consolidato** (ordine esecuzione):
+1. nav:false su ai_model + spec RED end-user (404 entrambe route, leaf assente, API 200)
+2. immutable su harness+power_level nei list-config (ownership axis)
+3. numeric columns → type:"number" (entrambi i list-config — contratto canonico)
+4. title_key rimosso da entrambi i meta (MUST-NOT canonico)
+5. B7/B8 commenti stale + broken doc-reference (trivial)
+6. verifica: /meta contract, docs regenerate, MCP, drift gate, suite modulo
+
+Stato: in attesa di PROCEED per il wrapper completo (spec RED → implementazione).
