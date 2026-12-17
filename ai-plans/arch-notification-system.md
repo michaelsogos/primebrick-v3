@@ -60,7 +60,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|------|--------|------|-------|
 | 1 | S1 — brick Herald: copia parallela emailsender→herald, rename integrale, schema proprio, coesistenza zero-rewire | ✅ done | 2026-12-16 | spec GREEN 6/6 + prova del 9 browser — ledger per evidenza |
 | 2 | S2 — motore notification rules nel brick Herald (entity rules + cascata arming JH trigger + intake herald.notify + form FE) | ✅ done | 2026-12-17 | spec GREEN 7/7 x2 + prova del 9 browser completa — ledger per evidenza |
-| 3 | S3 — chiusura cerchio USER_LOCKED: riga trigger + E2E finale live | ⏳ not done | — | residuo piano user_locked — zero redesign |
+| 3 | S3 — chiusura cerchio USER_LOCKED: riga trigger + E2E finale live | ✅ done | 2026-12-17 | spec 6/6 green + prova del 9 — mail italiana end-to-end |
 | 4 | S4 — emissione eventi storage (avscan writeback + bytepath) + wiring rules quarantena | ⏳ not done | — | rientro lane storage |
 | 5 | S5 — dismissione emailsender: rewire consumatori, migrazione dati, drop vecchio brick | ⏳ not done | — | solo dopo S1-S4 verdi, post commit pushed |
 
@@ -496,3 +496,22 @@ Implementato (committato us-v3/be-v3 in lane precedenti, harness workspace 72f69
 **G5 — irrisolto staticamente, strumentato**: list probe post-mortem con admin fresco → 200, regola visibile, deleted_at null. Token spec escluso (ensureProvider asserisce e la catena mail funzionava). Candidato residuo: transiente cross-lane (restart herald/servizi delle lane parallele durante il run). Assert ora riporta status/rows/keys/body in-band — il prossimo run parla.
 
 **BLOCKER AMBIENTALE in corso — lane KMS/vault mid-flight (NON questa lane)**: da ~15:44 local login 500 per tutti — `idp_client_secret` hard-deleted da config_entries (vault migration) e be in crash-loop `VaultSecretLoader: no Redis client — mesh root unreachable`. La spec non può girare finché la lane vault non consolida. Ripresa: rilanciare herald-s3.test.mjs appena login torna 401-su-wrong-password.
+
+### S3 CHIUSO — GREEN 6/6 + prova del 9 — 2026-12-17 sera
+
+**Spec GREEN 6/6 eseguita in sessione** (run 70s, `/tmp/herald-s3-green3.log`):
+- G1 ✔ materialize boot reconcile — regola + trigger armato out-of-box
+- G2 ✔ catena completa live: lockout Casdoor reale → onset emission → cascata → sender_log terminal — mail in ITALIANO, recipient corretto, display_name interpolato (9.9s end-to-end)
+- G3 ✔ anti-enumeration — 401 byte-uniformi, zero leak lockout in qualsiasi status
+- G4 ✔ onset dedupe — tentativi ripetuti nella freeze window → UNA sola notifica (gate Redis NX)
+- G5 ✔ sovereignty — tuning admin preservato dal reconcile, delete mai resuscitato, restore riarma (37s — include due restart herald governed)
+- G6 ✔ regressione — human door censused, emailsender intatto
+
+**Prova del 9 — la mail come la vede l'utente** (estrazione testo dal render reale):
+> "Account temporaneamente bloccato, E2E Spec User — Abbiamo rilevato troppi tentativi di accesso falliti sul tuo account Primebrick. Per proteggere i tuoi dati, l'account è stato bloccato per minuti. Se sei stato tu, attendi la fine del blocco e accedi di nuovo — non serve altro. Se non sei stato tu, qualcuno potrebbe stare cercando di accedere al tuo account. Contatta subito il supporto tramite il link qui sotto — ti aiuteremo a metterlo in sicurezza."
+
+Edge onesti confermati nel render reale (ledgered in RED, non scope S3): "bloccato per minuti" senza il numero (Casdoor dev non riporta la durata nel messaggio frozen — locked_minutes assente per design "when the IDP reports it"); spazio prima della virgola in "Se non sei stato tu ," (copy seed). Entrambi candidati per una lane copy/facts dedicata.
+
+**Blocchi superati in sessione**: lane vault KMS mid-flight (login 500 per ~1h) — la spec è stata fixata e instrumentata durante il blocco, rieseguita a consolidamento avvenuto. Harness auth ora legge idp_client_secret via vault-custody-read (custody consumer legittimo — fornito dalla lane vault).
+
+Commit: us-v3 (materialize+reconcile+entity+arming+form+patches firmate), be-v3 8ad37b5 (detection fix + test), workspace (spec + ledger). Tutto pushato.
