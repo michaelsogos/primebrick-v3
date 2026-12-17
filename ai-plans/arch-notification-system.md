@@ -292,6 +292,18 @@ HERALD RULES → JH TRIGGER → JH LISTENER → JH DISPATCHER → HERALD PROCESS
 5. **nessun precedente di scrittura entity cross-service service-to-service** in piattaforma (grep verificato): l'unico path governed verso righe altrui è jobs.ctl.materialize — mai inventarne uno parallelo.
 
 
+
+## S2 — spec RED eseguita RED (2026-12-17)
+
+`primebrick-workspace/scripts/herald-s2.test.mjs` — 7 gate end-user, esecuzione RED non-vacua in ~5s:
+- ✖ G1 rules domain censused (entity notification_rule + callable herald.notify)
+- ✖ G2 RBAC rules surface · ✖ G3 arming visibile nel job surface (run_as system, key herald.rule.<uuid>)
+- ✖ G4 chain end-to-end (fire coreografato produzione → capture entrambi i recipients const+path, render lingua fissa it-IT, variabile da payload, sender_log terminal)
+- ✖ G5 disable = cascata (trigger soft-deleted, refire in silenzio) · ✖ G6 re-enable = cascata inversa
+- ✔ G7 regressione VERDE in RED — herald.send.email censito + emailsender intatto (sentinella continua)
+
+Harness onesto: rule write SOLO via governed entity API (la cascata vive lì — SQL sarebbe backdoor); fire path = coreografia di produzione (one-shot trigger → crm.emit_fake_event governed PoC → evento); fake brevo capture wire-level. Bug harness corretti pre-RED: uuidV7 pure-JS (no SQL fn), is_enabled colonna corretta, fake-server singleton in before() (server multipli mai chiusi tenevano il processo vivo).
+
 ### Design implementation-grade S2 — chiuso 2026-12-17 (post-ratifiche F1/F2/F3)
 
 **Data model — `herald.notification_rule` (entity governed, schema herald):**
