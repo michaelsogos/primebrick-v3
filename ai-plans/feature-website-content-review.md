@@ -1860,3 +1860,12 @@ link mai duplicazione.
 | us-v3 `crm/modules/customers/customers.service.ts:63-101` | oblio crypto-shredding UNA tx atomica — key destruction evapora ogni valore secured della riga; audit ANONYMIZE terminale; backup+history illeggibili nello stesso istante |
 | fe-v3 M7.1 COMPLETATO 2026-12-17 (lane utente) | superficie produzione reale: shield-x erased in list/form/history per TUTTI ("nothing left to permit"), card CRITICAL ANONYMIZE, CTA null-gated |
 
+### DATA-PROTECTION ledger (2026-12-17) — ✅ COMPLETA, wrapper intero
+- spec RED genuino x2 (content + order pin) -> implementazione -> GREEN 2/2 -> full file 83/83
+- prova del 9: visuale en+it (accento purple sulla clausola sostantiva, shell/erased/ANONYMIZE leggibili), misura empirica clipping 0, fix compattamento altezza 300->232 post-visual
+- commit website **2a34a8b** pushed; receipts in testata sezione sopra
+- REBUKE UTENTE ledgered (titoli): mai accentuare intensificatori retorici ("Mai"!) — accento SOLO su clausole sostantive; titolo = constatazione meccanica, il contenuto e' l'effetto
+- lezione ereditata applicata: preview = superficie REALE M7.1 (shield-x erased, card CRITICAL ANONYMIZE) — passa il test "uno sviluppatore capisce cosa sta guardando senza leggere i facts" al primo colpo
+- APERTO: validazione visiva gradiente purple (#c084fc->#a855f7) — e indigo/rose delle sezioni precedenti ancora da validare
+- RESTA: sezione IANA (ultima dell'epica), poi validazioni palette aperte
+
