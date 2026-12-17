@@ -65,6 +65,28 @@ Every turn, in this order, NO EXCEPTIONS:
 | probe sessione: _lanes/primebrick-v3-sdk | develop clean, fix polyglot presente in pre-push+gitflow | lane hooks usabili per i close governed |
 | probe sessione: csproj dei 3 repo | PackageId corretti, Version 0.0.1 placeholder gia presente dallo scaffold W00 | W00b e solo metadata+workflow+close: niente reshaping progetti |
 
+## DOC RECEIPTS — turno CS-W01 TIC (2026-12-17) — la slice fondativa che decide se la pipeline regge
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| piano §10.4:754-772 | sequenza vincolata 11 punti; exit exact **45/45 ext-json cs pass**, zero failure-list, generated mai hand-edited, coverage senza `unresolved` per ext-json | la slice e esattamente questa — il design sotto scompone i punti 1-4 (pipeline) da 5-11 (integrazione) |
+| piano §10.2:707 | ext-json: 45 casi, core-cs, "A + thin testee — prima vertical pipeline; zero deps esterne runtime" | nessuna dependency admission questa slice — System.Text.Json verificato in-box (probe: presente in Microsoft.NETCore.App 10.0.15 shared framework, zero PackageReference) |
+| piano §6.3:426-436 | stages vincolati PARSE→IR→SKELETON→BODIES(T1→T2→T3)→GATES | il converter skeleton ha PARSE v0 + IR v0 (functions/interfaces + bodyText blob); la slice costruisce IR statement/expression + SKELETON emitter + BODIES per est-json |
+| piano §6.4:438-452 | mapping type system: bigint→System.Numerics.BigInteger, object wire→ordered contract, undefined→Optional, union chiusa→abstract record sealed, snake_case wire persiste | il value model del parse tree C# e la decisione API pubblica della slice — Q1 utente |
+| piano §6.5:454-460 | T1 strict isomorphism AST→AST; T2 idiomi Primebrick espliciti; T3 solo residui piccoli delimitati, woven, mai classi/metodi/imports nuovi; T3 shrinking hash-ledgered | il tokenizer validateStrict (closure su stato mutabile) rientra in "closures ristrutturate" gia ratificato in §10.4 step 2 — restructuring nested-closures→classe con campi e T2 esplicito |
+| piano §6.6:462-464 | ogni fragment T3 nuovo riportato in chiusura slice: quanti, hash, file, motivo — ratifica utente come ogni close governed | la slice chiude con fragment ledger + coverage report come evidenza |
+| piano §6.7:466-477 | verify rigenera in temp-tree e byte-compara col Generated/ committato — drift = RED sempre, mai quarto caso | il verify gate esiste come comando fail-closed; la slice lo rende operativo sul primo target reale |
+| piano §7.1:502-517 | composite testee project unico in harness/testees/cs/ + Program.cs adapter-id dispatch JSON Lines; System.Text.Json ammesso SOLO trasporto protocollo con exemption esplicita | layout testee cs mirror; exemption gia ratificata — nessuna domanda |
+| piano §7.2:519-540 | dispatch additivo: .cs → build incrementale Release artifacts-path + spawn dll adapter-id; comparison/masking/judgment MAI per-language | run.ts guadagna il branch .cs senza toccare la logica di giudizio |
+| piano §7.3:542-550 | conformance tooling su HOST (mai container — correzione utente 2026-12-16), pin global.json = riproducibilita | il composite build gira host dotnet 10.0.404 — verificato installato in W00 |
+| piano §7.4:552-560 | CS_TESTEES additivo mirror PY_TESTEES; riga entra solo con testee reale + composite che compila + report scritto | build-compliance registration alla fine, mai prima della prova |
+| fabric-spec/spec/ext-json.md (0.2.0) | il contratto: integer→bigint sempre (anche 1e3/1.0 entro safe domain), duplicate-key rejection con `@N` posizione contrattuale, key-order preservation entrambe le direzioni, RFC7807 status unica eccezione shape-scoped, ser byte-exact, des structural, neg dal marker `ext-json:` | e la spec di comportamento del port — 20 ser + 15 des + 10 neg verificati empiricamente nel golden (45 totale) |
+| fabric-spec/harness/testee-protocol.md | JSON Lines batch; testee mai giudice — esegue e riporta verbatim; descriptor codec thin | il testee cs replica la shape del py/ts senza logica reimplementata |
+| primebrick-v3-core/src/ext-json.ts:1-273 | reference: DES 3-stage (validateStrict tokenizer closure-based + JSON.parse + bigintWalk mutation), SER rawJSON/json-bigint engine-binding | analisi conversione: validateStrict+bigintWalk = bulk T1/T2-convertible (tokenizer→classe, typeof→pattern matching); extJsonStringify = engine-binding JS-specifico (rawJSON feature-detection non esiste in C#) — il candidato T3/override onesto |
+| harness/testees/py/ext-json-testee.py | python solution: int arbitrario nativo + RFC7807StatusInt marker per l'eccezione; adapter thin senza giudizio | in C# la distinzione e nativa (double vs BigInteger) — nessun marker class necessario, piu pulito del python |
+| harness/run.ts:56-75 + build-compliance.ts:64-90 | dispatch per estensione file, comparison centralizzata; PY_TESTEES registration pattern | mirror esatto per .cs — additivita verificata nel codice, non inventata |
+| probe sessione: golden/ext-json/vectors.json | struttura ser/des/neg families (non flat cases); neg error_prefix include `SyntaxError:` ma il runner compara dal marker | il testee cs riporta error text verbatim — il judgment resta runner-side per costruzione |
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
