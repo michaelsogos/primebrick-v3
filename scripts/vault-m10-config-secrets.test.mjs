@@ -384,7 +384,7 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     const scratchValue = `spec-value-${randomBytes(8).toString('hex')}`;
     try {
       const write = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
-        key: scratchKey, value: scratchValue,
+        entity: { key: scratchKey, ciphertext: scratchValue },
       });
       assert.ok(write.status === 200 || write.status === 201, `vault write through the governed surface must succeed (got ${write.status}: ${write.text.slice(0, 200)})`);
       assert.ok(!write.text.includes(scratchValue), 'the write response must never echo the plaintext back');
@@ -450,29 +450,35 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     let breakageProven = false;
     try {
       const rotateWrong = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
-        key: 'seaweedfs_secret_key', value: wrongValue,
+        entity: { key: 'seaweedfs_secret_key', ciphertext: wrongValue },
       });
       assert.ok(rotateWrong.status === 200 || rotateWrong.status === 201, `rotation write must succeed (got ${rotateWrong.status})`);
       const revAfterWrong = Number(psqlSafe(`select count(*) from storage.vault_entries where key='seaweedfs_secret_key'`).out || '0');
       assert.equal(revAfterWrong, revBefore + 1, `rotation must allocate exactly one new revision — versioning IS rotation (${revBefore} → ${revAfterWrong})`);
 
-      // convergence window — poll for the breakage: once the wrong value is
+        // convergence window — poll for the breakage: once the wrong value is
       // live in the storage consumer, the bytepath MUST break. No restart,
       // no flush: the vault.rotated hint does the whole propagation.
+      // End-user oracle shape (empirically pinned 2026-12-17): the bytepath
+      // rides the ticket endpoint through the service, so seaweedfs's 403
+      // signature rejection surfaces as 502 OBJECT_STORE_WRITE_FAILED —
+      // the user-visible contract is "the write fails", the exact status
+      // chain is mechanism. The causal chain is the proof: works before,
+      // breaks after rotation, heals after restore.
       const deadline = Date.now() + 20000;
       let lastProbe = { stage: '?', status: 0 };
       while (Date.now() < deadline && !breakageProven) {
         const probe = await probeRoundTrip();
         lastProbe = probe;
-        if (!probe.ok && probe.stage === 'put' && probe.status === 403) breakageProven = true;
+        if (!probe.ok && probe.stage === 'put') breakageProven = true;
         else await new Promise((r) => setTimeout(r, 1200));
       }
-      assert.ok(breakageProven, `the wrong credential must CONVERGE — the bytepath breakage (403 signature rejection) IS the proof the fleet reloaded without any restart (last probe: stage ${lastProbe.stage} status ${lastProbe.status})`);
+      assert.ok(breakageProven, `the wrong credential must CONVERGE — the bytepath breakage IS the proof the fleet reloaded without any restart (last probe: stage ${lastProbe.stage} status ${lastProbe.status})`);
     } finally {
       // healing rotation — restore the correct value even when assertions throw:
       // the dev world must never be left broken by a spec run.
       await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
-        key: 'seaweedfs_secret_key', value: correct,
+        entity: { key: 'seaweedfs_secret_key', ciphertext: correct },
       });
     }
 
@@ -559,13 +565,20 @@ test('VAULT M10 — config secrets in custody KMS: morte del plaintext, consumo,
     const scratchValue = `spec-audit-${randomBytes(8).toString('hex')}`;
     try {
       const write = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/write_vault_entry', {
-        key: scratchKey, value: scratchValue,
+        entity: { key: scratchKey, ciphertext: scratchValue },
       });
       assert.ok(write.status === 200 || write.status === 201, `surface write must succeed (got ${write.status})`);
-      const auditRows = psqlSafe(
-        `select count(*) from storage.vault_entries_audit a join storage.vault_entries v on a.entity_uuid = v.uuid where v.key='${scratchKey}'`,
-      );
-      assert.ok(auditRows.ok && Number(auditRows.out) > 0, `the surface write must ride the governed audit — rows found: ${auditRows.out}`);
+      // the audit write rides the governed fire-and-forget channel (repository
+      // writeAudit is deliberately not on the commit path) — poll briefly.
+      let auditCount = 0;
+      for (let attempt = 0; attempt < 10 && auditCount === 0; attempt++) {
+        const auditRows = psqlSafe(
+          `select count(*) from storage.vault_entries_audit a join storage.vault_entries v on a.entity_uuid = v.uuid where v.key='${scratchKey}'`,
+        );
+        auditCount = Number(auditRows.out ?? '0');
+        if (auditCount === 0) await new Promise((r) => setTimeout(r, 500));
+      }
+      assert.ok(auditCount > 0, 'the surface write must ride the governed audit — rows found: 0 after polling');
       const deltas = psqlSafe(
         `select coalesce(string_agg(a.delta::text, ' '), '') from storage.vault_entries_audit a join storage.vault_entries v on a.entity_uuid = v.uuid where v.key='${scratchKey}'`,
       );
