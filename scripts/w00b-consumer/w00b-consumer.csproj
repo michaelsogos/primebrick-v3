@@ -5,8 +5,8 @@
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="PrimeBrick.Core" Version="0.0.5" />
-    <PackageReference Include="PrimeBrick.Dal.Pg" Version="0.0.3" />
-    <PackageReference Include="PrimeBrick.Sdk" Version="0.0.3" />
+    <PackageReference Include="PrimeBrick.Core" Version="1.0.0" />
+    <PackageReference Include="PrimeBrick.Dal.Pg" Version="1.0.0" />
+    <PackageReference Include="PrimeBrick.Sdk" Version="1.0.0" />
   </ItemGroup>
 </Project>

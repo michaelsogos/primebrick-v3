@@ -19,9 +19,9 @@ import assert from "node:assert/strict";
 // diagnosis rounds (never reached nuget — ledgered); what matters to the
 // end-user contract is the IDs occupied and consumable, not the digit.
 const PKGS = [
-  ["PrimeBrick.Core", "primebrick-v3-core-cs", "0.0.5"],
-  ["PrimeBrick.Dal.Pg", "primebrick-v3-dal-cs", "0.0.3"],
-  ["PrimeBrick.Sdk", "primebrick-v3-sdk-cs", "0.0.3"],
+  ["PrimeBrick.Core", "primebrick-v3-core-cs", "1.0.0"],
+  ["PrimeBrick.Dal.Pg", "primebrick-v3-dal-cs", "1.0.0"],
+  ["PrimeBrick.Sdk", "primebrick-v3-sdk-cs", "1.0.0"],
 ];
 
 let failures = 0;
