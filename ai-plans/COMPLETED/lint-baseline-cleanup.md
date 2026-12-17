@@ -6,6 +6,8 @@
 
 ## Status: 🟢 DONE (see notes — two rows resolved differently) — Plan date: 2026-10-29 01:40 UTC / 02:40 CET
 
+> **📦 ARCHIVED 2026-12-17** — moved to `COMPLETED/` with its sibling cleanup plans. Lint is now a blocking gate (`--max-warnings=0` in `predev`/`prebuild`); repo-wide `pnpm lint` verified green on 2026-12-17.
+
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Snapshot baseline into `tools/lint-baseline.json` (per-file, per-rule) + `pnpm lint:baseline` script that diffs current vs baseline | ✅ | 2026-10-29 | Resolved differently: reached 0 errors in-session, so the gate IS `eslint src/routes` = 0 — a baseline file for an empty set is dead weight |

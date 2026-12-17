@@ -1,5 +1,16 @@
 # Plan: Phased ESLint/Svelte Cleanup in `primebrick-fe-v3`
 
+> **⚠️ SUPERSEDED — ARCHIVED 2026-12-17.** This plan (dated 2026-07-23, baseline 641 problems)
+> was fully executed and closed through two successor plans: `lint-baseline-cleanup.md` (routes:
+> 97 errors → 0, 2026-10-29) and `COMPLETED/lint-src-lib-cleanup.md` (src/lib: 581 problems → 0,
+> 2026-10-28). Closure declared in commit `e371f5f3` (2026-11-04) "chore(lint): zero-error eslint
+> baseline + svelte-check clean". Verified empirically on 2026-12-17: `pnpm lint` exits **0** with
+> `--max-warnings=0` repo-wide, enforced as a blocking gate in `predev`/`prebuild`
+> (`primebrick-fe-v3/package.json`). The eslint config has since evolved far beyond this plan's
+> scope (vendor-plane / sheet / switch / chrome / raw-HTML / ext-json governance bans).
+> **Do not execute — kept for historical reference only.**
+
+
 ## 1. Empirical baseline (what was measured)
 
 All numbers below come from **actual** commands run on the repository in its current state.
