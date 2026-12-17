@@ -72,6 +72,10 @@ for (const repo of CS_REPOS) {
 console.log(`\n[${CONVERTER}]`);
 const cdir = path.join(WS, CONVERTER);
 check("converter typecheck + tests green", () => {
+  // reproducible from clean state: a fresh clone has no node_modules —
+  // the maintainer install step is part of the contract, never assumed.
+  const ins = run("bun", ["install", "--frozen-lockfile"], { cwd: cdir });
+  assert(ins.status === 0, `bun install failed: ${(ins.stdout + ins.stderr).slice(-200)}`);
   const tc = run("bun", ["run", "typecheck"], { cwd: cdir });
   assert(tc.status === 0, `typecheck failed: ${(tc.stdout + tc.stderr).slice(-200)}`);
   const t = run("bun", ["test"], { cwd: cdir });
