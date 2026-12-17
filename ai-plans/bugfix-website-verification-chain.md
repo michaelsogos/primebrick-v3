@@ -755,3 +755,63 @@ The end user is whoever runs the suite — CI or a developer:
 in forced-ephemeral mode every fetched byte comes from the ephemeral server,
 never from the dev default — even when a healthy dev server is listening on
 4321 serving identical content.
+
+## Part I-ter — INVESTORS SECRET NON-HERMETICITY (3.16.3 CI log, 2026-12-17 notte)
+
+### Evidence — user's pasted 3.16.3 CI failures (timestamps 20:42:53)
+
+The endpoint handoff WORKED — the suite ran against the ephemeral server in
+CI for the first time ever — and surfaced 9 real failures, all in
+investors-verify-library.spec.ts: verify redirects to `/en/investors/` instead
+of the library; valid-cookie library requests render the investors LANDING
+page. Byte-exact match with the secret-absent code path in
+src/pages/api/investors/verify.ts:44-53 (`env.INVESTORS_HMAC_SECRET` undefined
+→ console.error + redirect to the landing) and library.astro:26-35 (granted
+stays false → bounce).
+
+### Root cause chain — every link verified empirically
+
+1. endpoints resolve the HMAC secret ONLY from `cloudflare:workers` env —
+   populated in dev exclusively by `.dev.vars`;
+2. `.dev.vars` is GITIGNORED (.gitignore:26-27) — machine-local by design,
+   never present in CI; verified untracked via git ls-files;
+3. the spec signs tokens with the documented dummy fallback
+   `local-dev-only-hmac-secret-not-for-production-use-32bytes` — which matches
+   the server ONLY because the user's `.dev.vars` contains exactly that dummy
+   (verified: the file on this machine carries it);
+4. these specs NEVER ran in CI before: the prebuild static-test gate itself
+   is a product of this lane — "never had problems" is locally true and
+   structurally unprovable in CI until now;
+5. local reproduction of the CI condition is impossible without touching the
+   user's `.dev.vars` (probe executed: INVESTORS_HMAC_SECRET= empty does NOT
+   suppress .dev.vars loading — 9/9 still green, probe outcome ledgered as
+   negative evidence) — and the user's file is never touched by doctrine.
+
+### Design decision — the dev dummy becomes construction, not environment
+
+D1-D3 of Part I stand; this is the same hermeticity class one level down:
+behavior must not depend on machine-local files.
+
+- ONE resolver in the token module: `resolveInvestorsHmacSecret(envValue, isDev)`
+  — env value first (production + real overrides), then the documented dummy
+  ONLY when isDev, else undefined (production fail-closed unchanged);
+- the dummy constant exported from the same module — the spec imports it
+  instead of carrying its own literal: single source of truth, drift
+  impossible by construction;
+- all four resolution sites rewired (verify.ts, library.astro,
+  access-request.ts, download/[key].ts);
+- SECURITY REVIEW: the dummy is already committed in the spec file — public
+  by design, documented never-a-production-value. The fallback engages only
+  when `import.meta.env.DEV` is true (vite compile-time constant: dev server
+  only, never the production worker build). Production behavior byte-identical:
+  missing env → error path exactly as today. No new exposure, no weakening.
+
+### Verification design (honest about what proves what)
+
+- unit spec of the resolver matrix (undefined+dev→dummy, undefined+prod→
+  undefined, real+any→real) — the exact logic that failed, executed locally;
+- structural pin: endpoints resolve through the single resolver, zero direct
+  `env.INVESTORS_HMAC_SECRET` reads outside it;
+- behavioral 9/9 green locally in both modes (necessary, not sufficient);
+- DEFINITIVE end-user proof: the CI re-execution — the exact environment that
+  failed — green suite + deploy. Same shape as the endpoint-handoff proof.
