@@ -67,6 +67,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-17 | D-W06 idiomatic surface | ✅ verified — 821/821 GREEN, zero skipped | compile-RED spec → implementation → GREEN in sessione. IComparable legacy (null last, wrong-type ArgumentException per convenzione .NET); IParsable/ISpanParsable net7+-condizionali — provider ignorato PER CONTRATTO documentato nel parametro; span materialized una volta (exactness first, allocation honesty); TryParse null-safe mai-throwing; STJ converter tagged-wire strict — numeri JSON rifiutati come implicit-float-path, untagged rifiutato come malformed wire; attribute sullo struct = auto-wire zero registration; netstandard2.0 escluso PER DESIGN (STJ non è BCL lì — zero-deps invariant non negoziabile, documentato nel converter stesso) | CS0419 cref ambiguity fix — Parse(string) qualified |
 | 2026-12-17 | prova del 9 end-user D-W06 | ✅ PASSED in sessione | consumer demo reale eseguito in container: `{"Amount":"1234.50d"}` auto-serializzato, roundtrip scale-preserving 2/2, sort scale-blind, generic-math parse, pg-mode vs exact side-by-side, periodic flag vivo. Output verbatim nel report utente | prossima: D-W07 package hardening — ultima slice prima del publish-gate utente |
+| 2026-12-17 | D-W07 package hardening | ✅ GREEN in sessione | verify-package.sh byte-level contract GREEN (`PrimeBrick.Decimal.0.1.0.nupkg`): metadata completi (version placeholder 0.1.0 — la decisione 1.0.0-vs-0.x resta al publish-gate utente), tags discoverability, README.md mondiale packed, ZERO dependency entries enforced nel nuspec, lib netstandard2.0+net10.0 con XML docs, snupkg con PDB embed-sources (provenance sha256-safe: EmbedAllSources — debugger mai dipendente da SourceLink). Prova del 9 end-user: consumer reale installa il package da NuGet folder source (NON ProjectReference) — divide exact+pg, periodic flag, STJ auto-tagged `"1234.50d"`, scala-20 readback — tutto vivo. CI wired: verify-package step + artifact upload. Spec-bug corretto onestamente in sessione: i PDB vivono nel .snupkg non nel .nupkg (contratto NuGet). Dockerfile dev layer +unzip (additive, W21). 821/821 GREEN Release finale | prossima: D-W08 integration contract — poi il piano è chiuso, publish resta user-gated |
 
 
 
@@ -80,6 +81,16 @@ Every turn, in this order, NO EXCEPTIONS:
 - PG-mode = verbatim `select_div_scale` PG18 (sorgente verificato): weight/firstdigit del primo gruppo base-10000 nonzero, `qweight = w1−w2`, decremento se `fd1 <= fd2`, `rscale = max(16 − 4·qweight, dscale1, dscale2)` — NESSUN exact climbing, NESSUN zero shortcut (i fallback zero di PG: w=0 fd=0 emergono naturalmente).
 - estrazione base-10000 da BigInteger+scala: msdPos = len(digits) − scale − 1, weight = floor(msdPos/4) (floor vera, non truncation), firstdigit = le 4 cifre decimali del gruppo [4w, 4w+3].
 - `PgDivScale` pubblico passa a significare la VERA scala PG (estimation); la scala exact resta machinery interna. Breaking accettabile: libreria pre-release.
+
+## DOC RECEIPTS — D-W07 package hardening (2026-12-17)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| piano task 9 | "NuGet metadata, README mondiale, CI green, firming/provenance story — niente publish senza evidenza; publish stesso è gated dall'utente" | la slice produce il package verificato end-to-end LOCALMENTE; mai publish su nuget.org in questa slice |
+| primebrick-decimal-cs AGENTS.md — hard invariants | zero runtime dependencies | la verifica meccanica del nuspec: ZERO `<dependency>` entries in entrambi i TFM — enforcement, non speranza |
+| csproj census corrente | metadata base presenti ma: NESSUN `<Version>`, nessun readme packed, nessun symbols config, nessun tag discoverability | tutto additive — nessun breaking |
+| lezione D-W00 sha256+SourceLink | il probe git di SourceLink è incompatibile con repo sha256 (workaround `EnableSourceControlManagerQueries=false` già in Directory.Build.props) | provenance story onesta: `EmbedAllSources` nel PDB + deterministic build + snupkg — debugging experience indipendente da SourceLink, immune al problema sha256, reversibile quando Microsoft fixa |
+| decisione versione iniziale | APERTA — rimandata al publish-gate utente | placeholder `0.1.0` per la verifica; la scelta 1.0.0-vs-0.x è del momento publish e resta all'utente |
 
 ## DOC RECEIPTS — D-W06 idiomatic surface (2026-12-17)
 
