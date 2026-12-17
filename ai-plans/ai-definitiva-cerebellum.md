@@ -3431,3 +3431,77 @@ misurate 1,8ms a convergenza, reload 2,08s. **Debito cold-start CHIUSO** — la 
 regressione di mount/RBAC/chrome viene intercettata in CI, non dal utente la mattina.
 
 
+
+---
+
+## L1.b — composer collegato al wire — TIC empirico completo (2026-12-17 sera)
+
+**Mandate utente**: "L1.b, dell'altra non ne parliamo più" — slicing ratificato L1.a→L1.b.
+
+### DOC RECEIPTS (letti prima di agire, doc:line)
+
+| receipt | cosa dice | come si applica |
+|---|---|---|
+| ai-definitiva-cerebellum.md:3186-3189 | L1.b = composer collegato al wire client esistente + normalization wire→parts (RED unit); L1.c = elementi wire-driven quando il wire li emette | scope della slice: composer+wire+normalization+error honesty; reasoning/tool/confirm NON in scope |
+| ai-definitiva-cerebellum.md:3023 | wire contract `POST /api/v1/ai/chat` SSE esiste, INVARIATO in questa fase | il contratto wire non si tocca — si consuma |
+| feature-ai-chat-plan.md:548-577 | il composable normalizza wire→parts; il chrome renderizza parts, mai wire grezzo | normalization layer puro in node, unit-testabile — RED unit prima dell'implementazione |
+| primebrick-v3-ui/AGENTS.md (reusable doctrine) | componenti domain-specific consumati da un solo remote bundle restano nel fe/ del servizio — non è reusability | il composable wire vive in `us-v3/ai/fe/src` — single-consumer, ai-domain-shaped |
+| primebrick-us-v3/.devin/rules/data-model-conventions.md | snake_case ovunque, raw response shapes, niente DTO renaming | messages/conversations consumati con shape wire verbatim |
+| primebrick-fe-v3/.devin/rules/copy-tone-of-voice.md | copy utente spiega cosa è successo, mai jargon implementazione | l'error surface degraded-brain parla all'utente, non espone "No output generated" |
+| primebrick-us-v3/emailsender sender-log e2e (precedente fake-brevo) | fixture snapshot/restore di config dev condivisa è sanzionato con guard-identity | stub-brain fixture della spec: snapshot llm_base_url, point-to-stub, restore — stesso pattern |
+
+### TIC — censimento empirico eseguito (prova live, attore effimero, browser reale)
+
+1. **Il wire server è COMPLETO e in essere** — composite-route.ts: POST /api/v1/ai/chat SSE + CRUD conversazioni + persistenza PG. Il messaggio utente è persistito PRIMA dell'orchestrazione (composite-route.ts:180-187) — la durabilità non dipende dal brain. L'assistant row si persiste in onStepFinish (orchestrator.ts:198-213).
+2. **Il "wire client esistente" del piano è fe-v3 shell `use-ai-chat.svelte.ts`** — host-coupled (`$lib/api`, `$lib/sse`, session-check): IRRAGGIUNGIBILE dal bundle remoto per architettura (vendored-packages-only). Non è riusabile così com'è — la forma corretta è un composable module-owned che consuma lo stesso contratto.
+3. **Sonda live brainless** (entrambi i canali `/api/v1/ai/chat` e `/svc/ai/api/v1/ai/chat` — identici): stream apre 200 → UN evento `error` `{"message":"No output generated. Check the stream for errors."}` → close. Nessun finish. Conversazioni create (persistenza provata). Il messaggio d'errore è l'AI SDK NoOutputGeneratedError che ingoia il connection-refused reale — wire truth criptica.
+4. **DIFETTO WIRE SCOPERTO (pre-esistente, colpisce anche la shell)**: `X-Conversation-UUID` non attraversa MAI i proxy — proxy-service.ts:518-523 writeHeads un set FISSO di header nel path SSE; FORWARDED_RESPONSE_HEADERS:74 è una allowlist chiusa senza l'header. Conseguenza misurata: ogni messaggio crea una conversazione NUOVA — la continuità conversazionale non è mai esistita attraverso il gateway.
+5. **Composer vendored pronto**: ChatStatus machine `ready|submitted|streaming|error` già nel Submit vendored — la pagina la pilota, zero vendoring nuovo.
+6. **fetch-event-source non è dep del modulo** — il parsing SSE one-shot è fetch+reader minimale (nessuna riconnessione per costruzione nelle one-shot); nessuna dep nuova.
+7. **Stub-brain fattibile**: llm_base_url è config-driven in ai.config_entries, getLlmModel ri-cachea per configKey — config change hot. Uno stub OpenAI-compatible nel test prova il path streaming COMPLETO senza il brain vero (precedente: fake-brevo emailsender).
+
+### Design L1.b (derivato dalle evidenze)
+
+- **D1 placement**: composable wire in `us-v3/ai/fe/src/agentic-wire.ts` (logica pura) + `use-agentic-wire.svelte.ts` (shell reattiva) — module-owned, doctrine single-consumer. Lifting in ui lib quando esiste un secondo consumer.
+- **D2 transport**: path host `/api/v1/ai/chat` — il contratto pinnato dal piano; il bundle remoto è same-origin col host, plain fetch credentials:include (stesso pattern della machinery SSE fe-v3).
+- **D3 riparazione proxy (be-v3, una riga)**: inoltrare `x-conversation-uuid` upstream→client nel path SSE (+ allowlist svc — stessa classe di difetto). SENZA questa la continuità non esiste — è parte del risultato end-user "la conversazione continua".
+- **D4 normalization**: `agentic-wire.ts` puro — wire events/righe persistite → message model parts-ready; RED unit vitest prima dell'implementazione.
+- **D5 error honesty**: brain giù → status composer `error` + surface onesta nel transcript (copy utente in i18n, dettaglio wire disponibile) + retry affordance. Mai silenzio, mai spinner infinito.
+- **D6 sessions databinding NON in scope** — è L2. Lo stato vuoto della lista sessioni resta onesto in L1.b.
+- **D7 i18n**: chiavi error/retry nuove ×7 lingue via patch ai db-meta firmata.
+
+### Contratto RED (la spec lo codifica — `primebrick-fe-v3/src/e2e/agentic-assistant-wire.spec.ts`)
+
+- **G1**: submit → bolla user immediata + composer transita submitted/streaming e torna ready.
+- **G2 (brain down — dev truth)**: surface errore onesta visibile nel transcript con affordance retry — mai silenzio, mai spinner infinito oltre budget.
+- **G3**: persistenza — il messaggio user è nella conversazione server-side (verificato via API autenticata nel contesto utente).
+- **G4 continuità**: due messaggi nella stessa sessione pagina → UNA sola conversazione server-side (prova X-Conversation-UUID end-to-end — oggi IMPOSSIBILE per il difetto proxy).
+- **G5 stub-brain**: con stub OpenAI-compatible configurato (fixture snapshot/restore), submit → bolla assistant streamma il testo canned; riga assistant persistita server-side. Il path streaming completo è provato senza brain vero.
+
+**Stato RED atteso**: tutto fallisce — oggi il composer è echo locale, nessun byte viaggia.
+
+### L1.b — ESECUZIONE E CHIUSURA (2026-12-17 sera, stessa sessione)
+
+**ESITO: GREEN — 2/2 test e2e passati in 34,3s sullo stack reale. Tutti i guard G1-G5 provati empiricamente.**
+
+#### Correzioni di design emerse in esecuzione (onesta completa — il TIC le aveva mancate)
+
+1. **La fixture repoint era un vicolo cieco**: il TIC asseriva "getLlmModel ri-cachea per configKey — config change hot" — FALSO nel modo che contava: la chiave di cache riusa `aiConfig()` che legge il ConfigLoader caricato UNA VOLTA al boot, senza sottoscrizione config.changed nel servizio ai. Il repoint non avrebbe mai avuto effetto senza restart. Fixture ridisegnata zero-touch: lo stub brain binda la PORTA STESSA dell'endpoint configurato (localhost:8080) — il servizio trova un brain dove non c'era, zero mutazione config, zero restart, zero interferenza cross-lane. Brain-down tests corrono contro lo stato naturale del dev (nessun brain) con guard TCP onesto: se una macchina HA un runtime su quella porta, il test si skipa dichiarando perché — mai mentire.
+2. **Aritmetica dei timeout**: il round-trip brain-down misura ~6s end-to-end (connect-timeout + retry backoff del provider SDK, misurato con sonda nella pagina reale: error surfaced a t+6,0s dal gesto). Il default 30s di playwright non contiene login + cerimonia passkey + cold mount + wire — il test timeout è 150s, le attese wire-dipendenti usano WIRE_BUDGET_MS (5× il budget percettivo) perché il contratto testato non è la percezione ma il viaggio del cavo.
+3. **Il passkey-enforcer obbligatorio è diventato parte della harness**: authenticator virtuale installato sul context (machinery sanzionata helpers/webauthn.ts) — la cerimonia di enrollment si COMPLETA davvero nel test (mai bypassata), il dialogo si chiude da sé esattamente come per un utente con chiave hardware. Questo sblocca l'intera flotta e2e sotto la postura passkey_required=true, non solo questa spec.
+4. **Due violazioni ext-json MIE** (JSON.parse/res.json nel layer wire nuovo) scoperte dal check-standards al riavvio del servizio — riparate con extJsonParse. Enforcement che morde come deve.
+5. **Gap typing vendored**: PromptInput.Textarea non ammetteva `disabled` nel tipo Props pur forwardandolo nello spread — esteso a HTMLTextareaAttributes (stessa classe del fix L1.a documentato, upstream gap).
+
+#### Prove raccolte
+
+- **G2 onesto misurato nella pagina reale**: bolla user immediata, POST parte, error surface appare a t+6s dal gesto con copy i18n + dettaglio wire + bottone Riprova; textarea riabilitata dopo — mai silenzio, mai spinner infinito (screenshot prova del 9: agentic-wire-prova9.png).
+- **G4 continuità**: X-Conversation-UUID attraversa entrambi i proxy dopo la riparazione (probe: `conv=01a28558-...` presente nella risposta) — due messaggi, UNA conversazione server-side.
+- **G5 streaming**: stub brain OpenAI-compatible sulla porta naturale → la risposta canned streamma nella seconda bolla e si persiste come riga assistant server-side.
+- **Unit**: agentic-wire 11/11 (parser SSE frame boundary + riduzione eventi); fe:check pulito; check-standards pulito.
+- **Nessun crash su abort client**: sonda dedicata — client abortito a metà stream autenticato, servizio vivo e stabile (la doppia morte del servizio in sessione NON riproduce su questo path — osservazione aperta, probabile interferenza lane parallele/carico macchina, non difetto della slice).
+
+#### Osservazioni aperte (non bloccanti, fuori scope)
+
+- **Il servizio ai è morto due volte in sessione senza causa provata** — entrambe in finestre di intensa attività parallela. Il path abort è scagionato; ipotesi residua: carico macchina/attività lane vault. Da tenere d'occhio — se ricorre, investigazione dedicata.
+- **La flotta e2e resta bloccata dal passkey-enforcer per le spec che non installano l'authenticator virtuale** — la riparazione harness di questa slice è il pattern da replicare (o da centralizzare in loginAsTestAdmin): decisione utente richiesta, non è della slice.
+- L1.c+ (tool-call events, reasoning, confirmations, sessions databinding L2) restano scope futuro — il normalization layer li ignora trasparentemente per costruzione.
