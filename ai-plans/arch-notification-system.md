@@ -283,9 +283,27 @@ HERALD RULES → JH TRIGGER → JH LISTENER → JH DISPATCHER → HERALD PROCESS
 - **multi-target = multi-row** (una riga = un target per CHECK exactly-one): il fanout è strutturale, non machinery
 - **storage.notification_rules precursore**: tabella vuota (0 righe), vocabolario chiuso storage-scoped, sostituita dal modello piattaforma herald — destino (drop/assorbimento) da designare in S2/S4, costo zero
 
-### Probe TIC ancora aperti (empirici, mai domande all'utente se la risposta è verificabile)
+### Probe TIC CHIUSI empiricamente (2026-12-17 — evidence file:line)
 
-- [ ] semantica reconcile materialize per trigger DINAMICI (user-authored, non system-keyed boot declarations): keying per rule uuid, disable→soft-delete→never-resurrect vs re-enable — come si concilia (system-triggers.ts:14-17: "row soft-deleted → SKIP, never resurrect — user disablement is supreme")
-- [ ] trattamento attore `system:` vs `author` nel user-layer RBAC herald — empirico
-- [ ] forma passthrough payload: variables template = event payload copiato dal payload_map (il DSL const/path/inject basta — va provato contro un evento reale censito)
-- [ ] template selection: la rule referencea template_code del catalogo herald (tutto in casa — templates entity è già herald-owned) — da confermare in design review utente
+1. **lane coherence è enforced in write-path** (job-handler jobs.service.ts:74-116 `assertLaneCoherence`): `run_as:"system"` × callable con permissions non-vuote = write RIFIUTATA ("dead on arrival — the system lane carries no user context"); callable con permissions vuote (custom-verify lane) = **system-friendly by declaration**. Conseguenza vincolante: l'intake notifiche di herald va dichiarato custom-verify (provenance service-lane, zero grant utente) e i trigger armati `run_as:"system"` — stabile per sempre, mai dipendente dai grant di un admin umano; la degradazione author/originator (grant revocato → failure budget → sospensione) sparisce per costruzione.
+2. **herald.send.email resta la porta UMANA** (two-layer, user-context obbligatorio — email-send.ts:12-17) — admin che testa/invia manualmente. La porta MACCHINA è l'intake nuovo: processa in-process (stessa taken-charge pipeline del send — il dispatch è già machine-lane sweeper-backed oggi), mai roundtrip NATS verso se stesso.
+3. **materialize = il solo canale cross-service sanctioned verso job_triggers** (system-jobs.ts:1-20): dichiarazioni keyed `<svc>.`, code-owned contract (event_subject/target_subject/run_as/payload_map/filter) riconciliato delta-only, user-owned (name/schedule_spec) mai riscritti, **soft-deleted MAI resuscitato** — "user disablement is supreme". NESSUN verbo di retract/delete: il canale nasce per system-jobs codice-dichiarati, non per righe dinamiche user-authored.
+4. **SystemJobDecl.payload_map esiste** (`Record<string,string>` path→template — system-jobs.ts:45) — l'arming può trasportare la mappa variabili fin dalla dichiarazione.
+5. **nessun precedente di scrittura entity cross-service service-to-service** in piattaforma (grep verificato): l'unico path governed verso righe altrui è jobs.ctl.materialize — mai inventarne uno parallelo.
+
+### Design S2 vincolato dai probe — le forme oneste residue
+
+**VINCOLATO (mai fork):**
+- intake `herald.notify` custom-verify system-friendly + trigger `run_as:"system"` — unica lane coerente col contract verificato
+- rules entity in schema herald — sovereignty, lettura live a fire-time in casa propria
+- target email-canale self-contained (v1: zero resolution — user_uuid lega al futuro push)
+- product-default rules: reconcile in-codice sulla PROPRIA tabella herald (materialize-pattern applicato in casa — sovereignty ok) — mai patch statiche (ratifica Q5)
+
+**FORK RESIDUI per l'utente (entrambe le letture difendibili — decide lui):**
+
+- **F1 — cardinalità arming**:
+  - (a) **per-rule**: una riga trigger per regola abilitata — osservabilità diretta nel job UI (sospensione/failure-budget/run per regola); MA il ciclo disable→re-enable collide col never-resurrect del materialize: serve estendere il ctl-plane job-handler con un verbo retract/riarmo governato (lavoro nuovo, piccolo ma cross-brick)
+  - (b) **per-event-type condiviso**: un trigger per tipo evento armato alla prima regola abilitata su quel tipo, disarmato all'ultima disabilitata; l'intake herald rilegge TUTTE le rules enabled su quel tipo a fire-time — narrowing/recipients/template sono dati live herald, edit delle regole MAI re-arming, il never-resurrect non morde quasi mai. L'osservabilità per-rule si sposta onestamente nel sender_log/dispatch herald (già esistente come superficie). Più semplice, più coerente col "la colla non è JH" — ma il job UI non mostra una riga per regola
+  - raccomandazione agente: **(b)** — meccanicamente più pulita, nessuna estensione ctl-plane, semantica enable/edit delle regole sempre live. La (a) ha valore UX nel job UI ma costa machinery nuova e casi limite resurrection
+- **F2 — template selection**: (a) colonna `template_code` esplicita sulla rule (admin vede esattamente cosa parte; catalogo herald-owned, tutto in casa) vs (b) convenzione template_code==event_type (zero config, rigido). Raccomandazione: **(a)** con default per convenzione quando esiste
+- **F3 — variables mapping**: passthrough integrale del payload evento in `variables` (payload_map copia tutto — i template si scrivono contro le shape documentate degli eventi censiti) vs mapping per-regola dichiarativo (config utente pesante, duplica payload_map). Raccomandazione: **passthrough integrale** — zero config, il censimento eventi è già la documentazione delle shape
