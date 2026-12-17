@@ -706,3 +706,51 @@ path itself must be able to pass.
 | 2026-12-17 | TIC analysis + design D1-D3 written | awaiting user PROCEED |
 | 2026-12-17 | TOC executed — harness + masks + gates implemented | ✅ GREEN 487/487 ephemeral full-suite in session | D3 probe: globalSetup env mutations reach workers (vitest-env-probe empirical). Harness: programmatic dev() API bypassing CLI lock by design (probe: coexists with user dev server, /en/ 200, api 405-correct, clean stop — never touches .astro/dev.json). Pre-warm 96 routes = readiness completion (cold parallel compile races empirically 500 under 31 workers, 200 in isolation — artifact not site defect). Version mask v{version} = date-symmetric cure for release-volatile footer (PROCESS ERROR LEDGERED: the 3.16.1 bump never re-ran the suite — bump = content change, always re-verify). brand-canon relative+skipIf. nav-language-switch rewired. Escape-exact self-match trap hit twice (python heredoc escaping — regex written single-backslashed; lesson re-confirmed: write tool for scripts). website feature/ci-hermetic-specs committed+pushed |
 | 2026-12-17 | Harness hardening + release 3.16.2 shipped | ✅ 488/488 green, release merged to main, tag 3.16.2 pushed | LOCAL build-gate evidence refined the design: astro check re-optimized deps (vite config change) corrupting the LIVE user dev server — vite optimize-deps cache is shared per project root across ALL vite processes; re-optimization invalidates hashed dep files the running server holds → blanket 500s. Two hardenings, both pinned structurally + proven live: (1) reuse probe requires 200 on /en/ — corrupted server falls through to ephemeral automatically (proven: full suite green with corrupted server still on :4321, no force flag); (2) ephemeral boots with isolated vite cacheDir in tmp — can never invalidate user server deps. USER DEV SERVER NEEDS MANUAL RESTART (rule: never kill user PIDs). Release flow: release/3.16.2 from develop → finish → main merge 31bae96, tag 3.16.2. LESSON LEDGERED: running astro check/build while a dev server lives can corrupt that server — episodic, triggered by re-optimization; the harness is immune, interactive use is not |
+
+## Part I-bis — INJECTION DOES NOT REACH WORKERS (3.16.2 CI log, 2026-12-17 sera)
+
+### Evidence — the user's pasted Cloudflare log of the 3.16.2 build
+
+- `[server-harness] booting astro dev on :46753` / `pre-warmed 96 routes in 2.9s`
+  / `ephemeral server serving — BASE_URL injected` — **the harness itself
+  worked perfectly in CI**: boot, prewarm, injection log line, teardown.
+- Yet **205/496 tests failed with `ECONNREFUSED 127.0.0.1:4321` (+ `::1:4321`)** —
+  the fallback default, proving `process.env.BASE_URL` never materialized
+  inside the spec workers. Even `server-harness.spec.ts`'s own liveness test
+  failed — it resolved the fallback too.
+- **The false-positive confession, ledgered permanently**: the local green
+  runs (487/488 x3) were STRUCTURALLY unable to distinguish injection-success
+  from fallback-success — the user dev server on :4321 served the same
+  working-tree content, so fallback hits passed identically. The original
+  probe (PROBE_GLOBALSETUP) verified propagation in ONE spec file, never
+  across the real 31-worker suite. Verification design lesson: a probe must
+  be able to FAIL in the world where the mechanism is broken — fallback and
+  injection serving identical content made the two worlds indistinguishable.
+
+### Design decision — mechanism-independent handoff (never debug vitest internals)
+
+D1 stands; the injection MECHANISM is replaced, not the contract:
+
+- **file handoff**: on ephemeral boot the harness writes the endpoint
+  (base+pid+timestamp) to `os.tmpdir()/primebrick-specs-endpoint-<hash(cwd)>.json`
+  — per-checkout unique, outside the repo, deleted at teardown AND at any
+  reuse-mode setup (stale-file suppression).
+- **centralized resolution**: ONE helper `specs/support/base-url.mjs`
+  `resolveBase()`: explicit BASE_URL env honored first (override path),
+  then a valid endpoint file, then the dev default 4321. The 21 copy-pasted
+  resolution lines rewire to the single helper — the resolution logic exists
+  exactly once, the harness spec pins it structurally.
+- WHY NOT debug vitest worker env semantics: enforcement-over-verification —
+  depending on undocumented pool/fork/env timing is fragile BY DESIGN; the
+  file is deterministic under every pool/isolate/worker configuration,
+  provable locally in a way that DISTINGUISHES the worlds (forced-ephemeral
+  while a healthy dev server occupies 4321: specs must hit the ephemeral
+  port — assertable because resolution no longer admits the fallback when
+  the file exists).
+
+### End-user contract (RED spec target)
+
+The end user is whoever runs the suite — CI or a developer:
+in forced-ephemeral mode every fetched byte comes from the ephemeral server,
+never from the dev default — even when a healthy dev server is listening on
+4321 serving identical content.
