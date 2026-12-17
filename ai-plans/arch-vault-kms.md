@@ -130,7 +130,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 7 | Slice plan implementation-grade + spec RED end-user + wrapper completo | ✅ done | 2026-12-17 | design+spec in file; RED esatto storico; spec GREEN 8/8+2skip onesti V3 — ledger |
 | 7b | V1 custody core + vertical us-v3 (sdk module, factory boot, patch tabella, consumer rewiring, migration live) | ✅ done | 2026-12-17 | commit sdk 5d9efb8+e4657ce+2dd791f, us-v3 d96183c+79791e3; migrazione auto-eseguita al boot; spec GREEN |
 | 7c | Patch firmate deletion plaintext/shield per propagazione produzione (le deletion dev furono SQL diretto) | ⏳ not done | — | debito ledgerato — db-patches.md:28-45 workflow, owner-schema per schema |
-| 7d | Dev-guide docs update vault custody (sdk + us-v3) — deliverable V1 per docs-dev-guide.md:10 | 🟠 in corso | 2026-12-17 | ultimo miglio V1 |
+| 7d | Dev-guide docs update vault custody (sdk + us-v3) — deliverable V1 per docs-dev-guide.md:10 | ✅ done | 2026-12-17 | sdk c283b42 (vault-secrets page + anatomy boot slot + config-tables fix), us-v3 d46fa7a (adding-a-service: stop seeding shield — riproduceva dead config). Extraction api.json NON committata: entangled con drift lane parallela utente, owned dal suo branch-close flow |
 
 ## DECISIONI BINDING (ratificate — mai riaprire senza contro-decisione utente)
 
