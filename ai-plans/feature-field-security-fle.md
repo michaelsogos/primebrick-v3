@@ -3501,3 +3501,63 @@ Le modifiche sdk (permessi + marker gate) sono state **perse** in sessione: mai 
 
 - **M7.0 — COMPLETO E PROVATO** (spec 15/15 + prova del 9 indipendente). L'oblio esiste, è fisico, è operator-true.
 - **M7.1 — FE chrome**: shield-x, CTA, card CRITICAL — il prossimo slice. Punto di attenzione lasciato consapevole: `visible_on` della CTA nel route usa `anonymized_at` con semantics da verificare a implementation time M7.1 (la CTA deve sparire dopo l'oblio — la shape esatta del visible_on per valori null va letta nel machinery FE).
+
+## M7.1 — TIC evidence pass FE (2026-12-17, pre-flight letto per intero regola-6-compliant)
+
+### M7.1 receipts meccanici (doc:line — il contratto prima del codice)
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `fe/src/lib/components/entity-list-table/table/TableCell.svelte:55` | `masked = column.secured === true && !(column.key in row)` — derivazione a DUE stati | la regola tre-stati ratificata si innesta qui: `erased = masked && row.anonymized_at` → shield-x; `locked = masked && !anonymized_at` → shield-lock |
+| `TableCell.svelte:286-300` | render shield-lock + tooltip `system.entities.list.secured_field` + `data-testid="secured-field-shield"` | shield-x stessa anatomia, icona ShieldX, colore distinto, testid proprio — la spec li aggancia |
+| `fe/src/lib/entity-form/EntityFormField.svelte:157-165,240-249` | stessa dottrina a due stati nel form field | stessa estensione tri-state — sub-array inclusi perché riusano gli stessi renderer |
+| `VersionHistoryPanel.svelte:187-203` | `getAuditActionColorClass` per action — hard_delete/delete/clone/create/restore/update — NESSUN anonymize, NESSUNA severity CRITICAL | la card CRITICAL si costruisce qui — action `anonymize` con trattamento distinto da destructive |
+| `VersionHistoryPanel.svelte:340-370` | tri-state PARZIALE già implementato: `write_only` masked unconditional + `secured && empty-change-object` → locked; commento verbatim "The erased state is physically unreachable until piece-9 shredding exists" | piece-9 ORA ESISTE (M7.0) — il commento è scaduto e lo stato erased va implementato; la distinzione erased/locked si deriva con `anonymized_at` |
+| probe empirica 2026-12-17 (audit feed customer anonimizzato) | il delta wire post-shredding porta `email => {}` — empty object **identico** al permission-strip: erased e locked sono wire-indistinguibili senza il fatto `anonymized_at` | la derivazione erased richiede `anonymized_at` della riga — ottenibile dal feed stesso (la entry ANONYMIZE lo porta nel delta) o dal record contesto; mai invention wire nuove senza evidenza |
+| `fe/src/lib/entity-list/action-endpoints.ts:45` | `visible_on`: `(cond.values).includes(row[cond.field])` — IN-set strict | la CTA "visibile quando NON anonimizzato" non è esprimibile con `anonymized_at` null — il tipo non ammette null né negazione |
+| `core/src/entity-meta.ts:1151` | `visible_on?: { field: string; values: (string | number|boolean)[] }` — null fuori tipo | gap machinery reale — la soluzione è implementation detail mio (estensione minima del contratto visible_on — es. supporto `null` nei values, additive non-breaking), non fork utente |
+| `fe/src/lib/entity-list/use-entity-op.svelte.ts:411-417` | `stepUp.executeWithToken(token => request(token), {action: args.mfaAction ?? STANDARD_MFA_ACTION[op] ?? op, target_resource: entity})` — step-up completo con dialog e retry automatico nel dispatch core | la CTA anonymize eredita la ceremony gratis: action default "anonymize" + target "customer" — match esatto col route contract per costruzione, zero wiring nuovo |
+| `fe/src/lib/components/auth/MfaStepUpDialog.svelte` + `useMfaStepUp.svelte` | il dialog e il composable esistono e sono in produzione (config-entry delete il precedente) | zero machinery step-up da costruire |
+| `ui/node_modules/@lucide/svelte/dist/icons/shield-x.svelte` | l'icona **esiste** (verifica empirica sul package vendored, mai assunta) + `shield-lock` già in uso | ShieldX importabile da `@primebrick/ui/vendor/lucide` come ShieldLock |
+| `crm actions-route.ts` entity_op | `visible_on: { field: "anonymized_at", values: [] }` — IN-set vuoto = MAI visibile | la dichiarazione rotta va corretta insieme alla soluzione visible_on — fa parte dello slice |
+| piece 7.12 ratificato | translation key `system.entities.version_history.actions.anonymize` | la label della card non si inventa |
+| `fe/src/e2e/crm-customer-fieldsecurity.spec.ts` | precedente browser-proof: actor FLE effimero, grant espliciti, browser reale | la spec M7.1 riusa la stessa infrastruttura e2e |
+| `SheetHost.svelte:57` | version history si apre come sheet `entity.versionHistory` con props `entity/rowUuid/columns` — NESSUN record riga | `anonymized_at` va derivato dal feed audit stesso (la entry ANONYMIZE lo trasporta) — scelta implementativa ledgered, zero fetch extra |
+
+### Derivazioni implementative vincolate (NON fork — il contratto ratificato le determina)
+
+1. **Erased in version history**: il panel deriva `anonymized_at` dalla presenza della entry ANONYMIZE nel feed (il delta la trasporta). Empty-object secured + feed con ANONYMIZE → erased icon; empty-object secured senza → locked. Coerente con la dottrina uniforme: shredded è fisica, vale per chiunque.
+2. **visible_on null**: estensione additiva del contratto — `null` ammesso nei `values` (IN-set può contenere null). La CTA dichiara `values: [null]` = visibile solo su righe mai anonimizzate. Non-breaking: nessun consumer esistente cambia semantica.
+3. **CTA surface**: entity_op row action nella list table + form actions — il dispatch esistente governa confirm dialog + step-up + retry.
+
+## M7.1 — design card CRITICAL ratificato dall'utente + spec RED catturato (2026-12-17)
+
+### Decisioni utente (vincolanti — mai ripresentare alternative)
+
+1. **Card CRITICAL = opzione B + icona**: sfondo pieno critico tenue (oltre a bordo/label) — la card domina visivamente la timeline — CON icona shield-x, perché la verifica empirica ha confermato che TUTTE le card esistenti portano un'icona d'azione (`getAuditActionIcon` in VersionHistoryPanel:223-239 — CircleX hard_delete, AlertCircle delete, Copy clone, CircleCheckBig create, TriangleAlert restore, Info update). La condizione dell'utente era "icona se anche le altre card ce l'hanno" — ce l'hanno, quindi icona.
+2. **Copy azione ratificato**: IT "Cancellazione dati personali" / EN "Personal data erasure" — chiave `system.entities.version_history.actions.anonymize` (già ratificata piece 7.12).
+
+### La domanda aperta era legittima — processo corretto seguito
+
+Il design visivo era l'UNICO punto aperto legittimo del contratto (piece 7.12: "da progettare INSIEME a implementation time"). Prima presentazione in forma quiz senza contesto — REBUKED dall'utente ("se hai domande ti fermi e mi spieghi bene"): la dottrina richiede spiegazione completa in prosa PRIMA della decisione, mai opzioni bare. Monito permanente: le domande all'utente si presentano con il quadro fattuale completo — cosa esiste oggi, cosa è ratificato, cosa cambia — e solo dopo le opzioni.
+
+### Spec RED — `primebrick-fe-v3/src/e2e/crm-customer-anonymize.spec.ts`
+
+Sei sezioni end-user seriali (storia operatore unica): seed via form reale con grant-attested plaintext → CTA visibile pre-oblio → ceremony completa in browser (CTA → confirm gate obbligatorio → step-up dialog con TOTP reale) → erased-not-locked in list per lo STESSO operatore con grant (fisica, non permesso) + CTA assente post-oblio → erased nel record form → version history (card CRITICAL + copy + shield-x + erased icons nelle entry pre-oblio, mai plaintext, mai locked).
+
+**RED verificato 2026-12-17**: seed PASSA (harness sano — login con challenge MFA reale, enrollment TOTP via ceremony reale in fixture). Le sezioni implementazione falliscono per assenza: `row-action-anonymize` non esiste/non visibile (visible_on IN-set vuoto + testid mancante). RED pulito nella direzione corretta.
+
+### Anchors di contratto definiti dalla spec (l'implementazione si conforma)
+
+- `secured-field-shield-erased` + `data-field-key` — stato ERASED (locked resta `secured-field-shield`, back-compat con due suite esistenti)
+- `row-action-anonymize` — la CTA nel menu row actions (testid da aggiungere ai custom action items, convenzione data-testid MANDATORY)
+- `entity-op-confirm-submit` — il bottone del confirm gate (confirm_key obbligatorio per severità CRITICAL — derivazione ledgered: oblio irreversibile mai one-click)
+- `version-history-critical-card` + `version-history-critical-icon` — la card CRITICAL
+- `vh-field-shield-erased` + `data-field-key` — erased icons nelle entry version history
+- `mfa-stepup-code-input` — esistente, il campo OTP dello step-up dialog
+
+### Derivazioni implementative ledgered (non fork — vincolate dal contratto)
+
+1. **visible_on null-semantics**: estensione additiva — `null` ammesso nei `values` (core type entity-meta.ts:1151 oggi `(string|number|boolean)[]`). La CTA dichiara `values: [null]` = visibile solo su righe mai anonimizzate. Non-breaking.
+2. **Sub-array scope**: il customer NON ha colonne sub-array (verifica empirica meta live 2026-12-17) — i renderer sub-array condividono gli stessi componenti cell/field, copertura strutturale. La browser-proof copre table+form+version history — le superfici reali dell'operatore per questa entità.
+3. **Erased in version history**: il panel deriva il fatto dalla presenza della entry ANONYMIZE nel feed (il delta trasporta anonymized_at) — zero fetch extra.
