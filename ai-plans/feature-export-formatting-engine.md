@@ -389,3 +389,105 @@ mese testuale renderizza nella lingua pinnata per OGNI lettore.
 
 **Fase 3a CHIUSA.** Restano: Fase 3b (numeric patterns override — stesso
 innesto, interpreter separato) → poi rientro al piano padre W1.3a/b.
+
+## TASK SPEC-CHAPTER (2026-12-17) — capitolo prosa language-neutral per entity-export-engine
+
+Contesto: domanda utente "tutto questo è derivabile dalle spec per C# e gli altri?" — risposta
+verificata: sì per architettura, con il gap che `spec_chapter: null` nel manifest — la grammatica
+completa vive solo nel reference TS e nel piano. Questo task chiude il gap: la specifica in prosa
+RFC2119 che rende C# implementabile senza leggere TypeScript.
+
+### Receipts TIC (doc:line — tutti verificati prima di agire)
+
+- `spec/ext-json.md:1-10` — il modello maturo: version header (`Specification version: 0.2.0`),
+  status, dichiarazione RFC2119; sezioni numerate Scope/Terminology/contracts/Error/Conformance/Non-Goals
+- `spec/ext-json.md` passim — **Evidence citations**: ogni claim normativo cita `Evidence: <case-id>` —
+  l'anti-drift è il meccanismo che lega prosa e golden
+- `specs/golden-format.spec.ts:80-82` — enforcement manifest: `spec_chapter` non-null → il file deve esistere
+- `specs/golden-format.spec.ts:94-100` — coherence test ext-json (hardcoded): manifest spec_version == versione nel capitolo
+- `specs/golden-format.spec.ts:140-151` — anti-drift citations: ogni id backticked citato in golden-format.md deve esistere nei golden (prefissi ser/des/neg/derive/seal — hardcoded per quelle superfici)
+- `spec/manifest.json` surfaces[25] — entity-export-engine: `spec_chapter: null, spec_version: null` — il gap da chiudere
+
+### Census coverage-gap (misurato sul golden corrente, 20 casi)
+
+Pattern esercitati: `dd MMM yyyy`, `dd/mm/yyyy`, `yyyy-MM-dd HH:mm`, `dd/MM/yyyy HH:mm:{+02:00}`, `:{iana}`.
+Implementato in ENTRAMBE le lingue ma NON golden-misurato (census onesto):
+quoted literals `'...'` + escape `''` · year2 `yy` · offset negativo · MMMM long-month ·
+denial invalid-IANA · denial pattern-on-wrong-type · denial no-tokens · denial zone-on-dateonly ·
+unparseable passthrough.
+
+### Design decisioni (da evidenza, mai arbitrarie)
+
+- scope capitolo: tutta la superficie ESISTENTE (csv canonico F1 + derivazione F2 + override F3a).
+  Numeric patterns (3b) saranno un version bump del capitolo, non questo task.
+- struttura: mirror ext-json.md — Scope/Terminology/surface doctrines/csv contract/derivation/pattern+zone grammar/error contract/conformance/non-goals
+- coverage extension: ~7 nuovi casi golden (3 happy token-forms + 4 denial) — ogni claim del capitolo
+  diventa enforcement-backed; python deve passare byte-exact (eventuali divergenze emergono e si riparano — è il punto)
+- versione capitolo 0.1.0; anti-drift export-specifico nel contract spec (i prefissi happy/denial sono il namespace export)
+- coherence test export-specifico nel contract spec — additivo, mai modifica del test ext-json hardcoded
+
+## LEDGER SPEC-CHAPTER — CHIUSO ✅ (2026-12-18, wrapper completo in-sessione)
+
+Il gap `spec_chapter: null` è chiuso: entity-export-engine ha ora il capitolo di prosa
+language-neutral che rende C# implementabile senza leggere il reference TypeScript.
+
+### RED committato come evidenza — `89c74dc`
+
+5 test end-user (implementer-persona) falliti sui fatti giusti prima dell'implementazione:
+chapter exists/versioned/RFC2119 · manifest wiring + version coherence · mandatory sections ·
+anti-drift citations · grammar coverage. Verificato non-vacuo, zero collateral.
+
+### Cosa è stato costruito
+
+- `spec/entity-export.md` — 260 righe, versione 0.1.0, RFC2119. 11 sezioni: Scope, Terminology,
+  Surface Doctrines, Canonical csv, Meta-Derived Typing, Culture Tables, Pattern Override
+  (token grammar/type applicability/rendering per format), Zone Grammar, Error Contract,
+  Conformance Vectors, Non-Goals. Ogni claim normativo cita `Evidence: <case-id>` golden.
+- manifest wiring: `spec_chapter` + `spec_version: 0.1.0` + count 20→27 — coherence enforced.
+- golden coverage estesa 20→27 casi: quoted literals + escape `''`, year2 `yy`, MMMM long-month,
+  offset fisso negativo, 4 denial nuovi (invalid-IANA, pattern-on-string, no-tokens, zone-on-dateonly).
+
+### 🐛 Bug trovato DAL TRIBUNALE — il punto di tutto il disegno
+
+L'estensione del corpus ha condannato entrambe le implementazioni identicamente:
+`'o''clock'` renderizzava `oclock` — l'escape `''` veniva consumato come terminatore di quote
+invece di emettere l'apostrofo letterale (semantica ICU: dentro E fuori le quote). Bug fedelmente
+specchiato dal port python — la prova che il mirror era accurato E la prova che solo il golden
+esteso poteva scoprirlo. Parser riscritti con scansione incrementale in entrambe le lingue;
+fix committati separatamente e onestamente: sdk TS `fca5dbc`, sdk-py `1ff71c6`.
+
+### Prova del 9 implementer-persona — audit sistematico claim-per-claim
+
+Tre imprecisioni reali trovate e corrette nella prosa prima del commit:
+1. la struttura delle sezioni era malformata (7.3 fisicamente dentro la sezione 8 dopo la promozione
+   di Zone Grammar a top-level) — riordinata
+2. la parola "positional" nel mapping numFmt suggeriva logica di conversione che il reference NON ha:
+   verità più semplice — LDML `MM` e `mm` mappano entrambi a Excel `mm` ed Excel stesso disambigua
+   mese-vs-minuto per posizione al rendering (misurato via COM la sessione precedente)
+3. il set di punteggiatura verbatim dei letterali non era specificato ma i byte numFmt sono contratto —
+   ora la classe esatta `/ . : -` + whitespace è in prosa
+Verificato anche content-wise (non solo existence): il caso token-forms porta input `formats` e byte
+output nello stesso vettore — l'implementer vede dichiarazione e risultato insieme.
+
+### Numeri finali — tutto misurato in-sessione
+
+| superficie | esito |
+|---|---|
+| conformance TS | 27/27 byte-exact |
+| conformance python (docker) | 27/27 byte-exact |
+| suite fabric-spec completa | **421 pass / 0 fail** |
+| governance sdk-py | GREEN |
+
+### Commit pushati
+
+- fabric-spec `824eb21` — capitolo + spec test + golden 27 + extractor + manifest + matrix/registry
+- sdk TS `fca5dbc` — apostrophe fix (solo quel file, mai swept i file delle lane parallele)
+- sdk-py `1ff71c6` — apostrophe fix mirror
+
+### Nota onesta preesistente (non di questa lane)
+
+`entity-list-composition [py]` e `entity-meta-merge [py]` sono measured-red nella matrix committata
+in HEAD — atteso e onesto: è esattamente il lavoro W1.3a/b in coda (composition layer python).
+
+**SPEC-CHAPTER CHIUSO.** Restano: Fase 3b (numeric patterns override — ora con capitolo da
+version-bumpare 0.1.0→0.2.0 come da enforcement) e W1.3a/b composition layer python.
