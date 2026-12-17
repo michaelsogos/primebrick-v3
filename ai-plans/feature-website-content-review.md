@@ -1869,3 +1869,32 @@ link mai duplicazione.
 - APERTO: validazione visiva gradiente purple (#c084fc->#a855f7) — e indigo/rose delle sezioni precedenti ancora da validare
 - RESTA: sezione IANA (ultima dell'epica), poi validazioni palette aperte
 
+---
+
+## IANA section — receipts + design ratificato (2026-12-17)
+
+Titolo ratificato: IT "Il fuso orario è un dato del record, non del browser: istante UTC e
+zona IANA viaggiano in coppia." / EN mirror. Colore zinc/slate #e2e8f0 -> #94a3b8 (delegato,
+UTC come meridiano neutro — validazione visiva aperta). Placement dopo data-protection —
+ULTIMA sezione dell'epica entity->FE. Preview: mini list dove OGNI RIGA porta il suo fuso
+(badge IANA per-row, zone diverse) + wire truth UTC+zone. Facts: coppia atomica un widget,
+rendering zona-record+badge, browser/record solo display, writeMode once compone, binding
+della classe (toggle derivato mai authored), date civili mai istanti.
+
+### Doc receipts (doc:line verificati questa sessione)
+| doc:line | fatto |
+|---|---|
+| dal `meta/entity-decorators.ts:962-978` | verbatim `@IanaOf` docstring: ONE widget (datetime wheel picker), la write porta ENTRAMBE le colonne atomicamente — UTC instant + zone id; "A datetime column WITHOUT an IANA partner is simply UTC on the wire — never browser-zone"; hand-authoring del toggle = construction error |
+| us-v3 `crm/domain/entities/customer_entity.ts:84-94` | verbatim produzione: `@IanaOf("onboarding_at")` + `writeMode:"once"` sulla coppia — "stored as timestamptz (UTC in PostgreSQL)... format in the creator IANA zone (incl. DST)" |
+| dal `meta/column-constraints.ts:125-134,199,713-721` | `datetime_iana_toggle` deriva sul served meta dalla class binding map — authored = boot error |
+| fe-v3 `lib/entity-list/format-datetime-iana-cell.ts:1-71` | mode toggle browser/record reale: record mode renderizza nella zona del record + badge IANA visibile; browser mode = preferenza del viewer, il dato non si muove |
+| sdk export lane 2026-12-17 (helpers.ts `parseCivilDate` + types.ts) | date civili MAI istanti: csv YYYY-MM-DD verbatim, xlsx face-value midnight, html locale — mai zone-shifted |
+
+### IANA ledger (2026-12-17) — ✅ COMPLETA, wrapper intero — EPICA ENTITY->FE COMPLETA
+- spec RED genuino x2 -> implementazione -> GREEN 2/2 -> full file 84/84
+- prova del 9: visuale en+it (12h AM/PM corretto per locale in EN), clipping 0 misurato, fix compattamento 252->198 post-visual
+- commit website **d0b3fa9** pushed
+- scoperta che ha arricchito il design: mode toggle browser/record REALE (format-datetime-iana-cell.ts) con badge IANA in record mode — la preview la incarna per-row
+- L'EPICA E' COMPLETA: umbrella -> relatability -> display -> cascade -> data-protection -> iana (6 sezioni)
+- APERTO (validazioni visuali utente): gradienti indigo (relatability), rose (cascade), purple (data-protection), zinc/slate (iana)
+
