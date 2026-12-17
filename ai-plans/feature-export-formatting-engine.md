@@ -246,6 +246,75 @@ mai template per-lingua, mai entrambi.
 solo quando dichiarato per-colonna; default raw-machine. Currency: money deriva
 da meta (Fase 2), rendering override come le altre colonne.
 
+## RATIFICHE Fase 3 — F6/F7 (2026-12-18, decisioni utente verbatim)
+
+### Receipts TIC Fase 3 (doc:line + probe empirici, tutti verificati prima delle decisioni)
+
+- B.6-note chiuso: python NON risolve nomi mese/giorno localizzati oggi — i formati attuali sono tutti numerici, il problema non si era mai posto. Le tabelle nascono probe-derived da Intl (reference TS): it-IT MMMM gennaio…dicembre / MMM gen…dic, en-GB January…December / Jan…**Sept** (trappola byte: settembre en-GB e 4 caratteri, non Sep).
+- `primebrick-v3-sdk/src/http/entity-export.ts:43` — EntityExportConfig (templates/columns) e il punto di innesto di `formats` — layer-2 dev voice accanto a columns/templates.
+- Probe Excel REALE via COM su macchina it-IT (prova del 9 ante litteram): il prefisso numFmt `[$-it-IT]dd mmmm yyyy` e onorato da Excel — mese testuale renderizzato nella cultura PINNED indipendentemente dalla macchina del lettore: `[$-en-US]mmmm dd, yyyy` produce `June 15, 2026` su Excel italiano; `[$-de-DE]` produce `15 Juni 2026`. Unpinned segue la macchina. exceljs passa il prefisso byte-exact nel styles.xml (verificato: `<numFmt formatCode="[$-it-IT]dd mmm yyyy"/>`). Excel normalizza on-read in LCID hex (`[$-410]`) e token-lingua macchina — cosmetico, i bytes scritti restano i nostri.
+
+### F6 — verbatim utente
+
+> "se iana non c'e chi ti da il diritto di cambiare il valore ogni volta che lo esporti? deve essere nel formatting dd/MM/yyyy e UTC ma se aggiungiamo chesso ':{iana specificato tipo Europe/Rome}|+xx:xx' allora faremo la conversione e poi estraiamo la data, nessuna scelta arbitraria e giusta tranne il default UTC! se invece abbiamo il campo ianaof() allora rimangono le stesse opzioni sopra e 'Source Iana' ovvero usare lo iana persistito, ma il default e sempre UTC"
+
+Derivazione vincolante:
+- **pattern nudo = componenti UTC, SEMPRE** — mai culture-ambientale, mai request-timezone: nessuna scelta arbitraria. La conversione esiste solo se il dev la dichiara NEL pattern.
+- **grammatica zone-suffix**: `<ldml>:{<zone>}` dove `<zone>` = nome IANA (`{Europe/Rome}`) · offset fisso (`{+02:00}`/`{-05:00}`) · keyword `iana` = source-iana per-riga, valido SOLO se la colonna porta il timezoneField derivato da meta (uso senza sibling = errore di costruzione, mai silent).
+- scope: la grammatica e dell'OVERRIDE — il default xlsx/html meta-derivato di Fase 2 (toggle iana automatico da meta) resta ratificato e invariato; il pattern dev vince su tutto quando dichiarato. (Lettura esplicita presentata all'utente — veto possibile prima dell'implementazione.)
+
+### F7 — verbatim utente + soluzione empiricamente provata
+
+> "non possiamo usare il tipo DATE PERSONALIZZATO e dare noi un pattern che rientri nella lingua di excel?"
+
+SI — misurato su Excel reale (probe sopra): **conversione LDML→numFmt con culture-pinning `[$-<locale>]`**. Cella tipizzata preservata (sort/filtri/ri-formatting vivi), cultura esatta per ogni lettore, il dev controlla la struttura. Il fork typedness-vs-exactness e dissolto: entrambe le proprieta insieme.
+- Conversione meccanica LDML→numFmt con disambiguazione posizionale mm-mese/mm-minuto; token non convertibili = errore di costruzione esplicito, mai silent degradation.
+- csv/html: il pattern LDML e renderizzato da noi byte-exact nella cultura della request (tabelle Intl probe-derived in entrambe le lingue).
+
+## DESIGN Fase 3a (2026-12-18) — slicing ratificato per esecuzione + semantica completa TIC-verified
+
+### Slicing esecutivo (trasparenza, non cambio design)
+
+- **Fase 3a** — datetime LDML patterns + zone grammar, trasversale csv/xlsx/html, entrambe le lingue. QUESTA slice.
+- **Fase 3b** — numeric patterns (B.8) — slice successiva, stesso innesto, interpreter separato.
+Motivazione: il driving use case e sempre stato datetime ("Mon 16 June"); numeric e un interpreter indipendente che merita la sua RED dedicata.
+
+### Evidence empirica aggiuntiva (probe Excel reale COM, macchina it-IT)
+
+- `hh:mm:ss` numFmt renderizza `14:30:45` — **hh senza AM/PM e 24h**: LDML `HH` → excel `hh` diretto, corretto.
+- Disambiguazione mm posizionale confermata: `mm/yyyy` → `06/2026` (mese); mm adiacente a hh = minuto.
+- Letterali quotati `"` nel numFmt funzionano (`hh" ore "mm` → `14 ore 30`).
+- LDML case-sensitive: `MM` mese, `mm` minuto — il converter mappa per-token e la posizione risultante e corretta per costruzione nei pattern realistici.
+
+### Token subset implementato (esatto, chiuso — altro = errore di costruzione)
+
+`yyyy yy` anno · `MMMM MMM MM` mese (testuale lungo/corto, numerico padded) · `dd` giorno · `HH` ora 24h padded · `mm` minuto padded · `ss` secondo padded · letterali: punteggiatura/spazi passano verbatim, lettere non-token = ERRORE costruzione (anti-typo, mai silent). Letterali quotati LDML `'` supportati.
+
+### Semantica per tipo colonna
+
+- `datetime`: tutti i token validi. Sorgente istante UTC; conversione zona SOLO da zone-suffix (F6).
+- `dateonly`: token anno/mese/giorno validi sulla data civile; token orari = errore costruzione (la data civile non ha ore — fail-closed).
+- altri tipi: pattern = errore costruzione in Fase 3a (numeric arriva in 3b).
+
+### Zone resolution (F6 ratificato)
+
+`<ldml>` nudo → UTC · `:{Europe/Rome}` IANA → conversione dichiarata · `:{+02:00}` offset fisso · `:{iana}` → per-row dal timezoneField meta-derivato, errore costruzione se la colonna non lo porta. Iana invalido nei dati = errore loud (come il toggle esistente — stessa semantica).
+
+### Cultura per formato
+
+- csv/html: rendering byte-exact nella locale della request (tabelle Intl probe-derived; python hand-rolled come Fase 2).
+- xlsx: conversione LDML→numFmt + culture-pinning `[$-<locale>]` prefix — F7 ratificato e probe-proven su Excel reale. Cella tipizzata sempre.
+
+### Injection (plumbing verificato file:line)
+
+- `EntityExportConfig.formats.fields.<col>.pattern` (entity-export.ts:43) → overlay su `ExportFieldMetadata.pattern` dopo la derivazione in streamEntityExport → consumption layers csv/xlsx/html: `if field.pattern` vince su tutto il derivato, altrimenti default invariato.
+- Validazione patterns upfront in streamEntityExport — errore prima del primo byte, mai mid-stream.
+- ExportFieldMetadata.pattern: la forma contract che entrambe le lingue implementano.
+
+### Fixture/case design — ADDITIVO, zero coverage loss
+
+I casi portano rows+export config per-scenario (architettura esistente verificata). Nuovi casi pattern senza toccare la famiglia canonica/toggle esistente. Righe per-case con tz variabili per la prova per-row.
+
 ## Part C — Fasi (turni separati, ciascuna wrapper-completa)
 
 Ogni fase: doc receipts → spec RED end-user → implementazione → spec GREEN
@@ -267,3 +336,56 @@ export con pattern per-colonna `dd/MM/yyyy HH:mm` produce il formato dev in
 csv/xlsx/html; default non overridden resta canonico.
 
 **Poi si TORNA al piano padre** — W1.3 composition layer python.
+
+## LEDGER Fase 3a — CHIUSA ✅ (2026-12-17, wrapper completo eseguito in-sessione)
+
+### Verifica — numeri misurati, mai assunti
+
+| superficie | esito in-sessione |
+|---|---|
+| spec RED pre-implementazione | commit `4af59e7` — 5 asserzioni pattern rosse sui fatti giusti, non-vacuo |
+| spec entity-export GREEN | 18/18 test pass — incluse le 5 asserzioni pattern end-user |
+| conformance TS oracle | **PASS 20/20 byte-exact** (harness/run.ts governed) |
+| conformance python | **PASS 20/20 byte-exact al primo run del port** (container governed) |
+| suite fabric-spec completa | **416 pass / 0 fail** |
+| governance sdk-py | GREEN — host unittest: 3 errori preesistenti `nats` host-env (drift ledgered, mai introdotto qui) |
+
+### Prova del 9 — Excel REALE via COM (macchina it-IT), i byte che l'utente vede
+
+```
+created_at  '2026-06-15 14:30'   ← pattern nudo = UTC sempre (F6): zero conversione arbitraria
+valid_at    '15/06/2026 16:30'   ← :{iana} per-riga Rome — conversione SOLO dove dichiarata
+birthday    '15 set 2026'        ← [$-410] pinning — mese testuale italiano, cella DATE tipizzata
+```
+
+Excel normalizza `[$-it-IT]` → `[$-410]` (LCID hex) e italianizza i token numFmt
+in UI (`aaaa-mm-gg`) — la cultura pinnata sopravvive byte-exact nel file e il
+mese testuale renderizza nella lingua pinnata per OGNI lettore.
+
+### Anomalie emerse e chiuse in corsa — evidenza onesta
+
+1. **commit-gap Fase 2 riparato**: il lavoro F5/GROUP (displayDecimalCap,
+   currencyDecimalWidth, grouping-always) era verificato green ma mai entrato
+   in git nella chiusura della sessione precedente — scoperto in questa
+   sessione, STOP→report eseguito, riparato con commit trasparente unificato
+   `f0485e1` (il messaggio dichiara il residuo). Nessun lavoro perso: il
+   working tree lo portava intatto e la conformance 20/20 lo ri-prova.
+2. **fixture rows incomplete**: le righe pattern non portavano price_currency —
+   la derivazione valuta lanciava mid-export. Riparate come righe realistiche
+   complete (mai frammenti minimali).
+3. **flaky ambientale estraneo**: write-path/boot-orchestration ts=False per
+   deriva porta effimera durante il rebuild matrix — superfici a zero codice
+   condiviso con la lane. Rimisurate green in-sessione (write-path TS 10/10,
+   boot TS 5/5, entrambe py verdi). Evidenza onesta: la porta effimera è un
+   rischio-flakiness noto di quelle superfici, non di questa lane.
+
+### Commit pushati
+
+- sdk TS `f0485e1` (feature/export-tz-determinism) — engine Fase-3a + residuo Fase-2 trasparente
+- sdk-py `a621dd0` (feature/entity-composition-w1) — port python byte-exact
+- fabric-spec `764d548` + `53fd578` — golden GREEN, matrix/manifest/registry, plumbing testee
+
+### Stato lane
+
+**Fase 3a CHIUSA.** Restano: Fase 3b (numeric patterns override — stesso
+innesto, interpreter separato) → poi rientro al piano padre W1.3a/b.
