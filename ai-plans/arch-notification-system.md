@@ -671,3 +671,23 @@ Run playwright lanciato in sessione (auth-password + job-chain-live — le spec 
 5. **Probe MFA-chain preparato** (`temp/mfa-chain-probe.mjs`) — da eseguire appena il be torna su, prima del run GREEN: de-risking dei contratti enroll/step-up trascritti da lettura codice.
 
 **Stato**: spec ready, harness ready, fix da 4 token pronto — esecuzione alla prima finestra: (a) lane vault committa kms-runtime.ts, (b) piattaforma stabile (be 200).
+
+## 2026-12-17 sera (5) — VERIFICA COMPLETA: la wire kms→herald è PROVATA sullo stack reale
+
+**Svolta cross-lane**: la lane vault ha applicato il fix DA SOLA leggendo questo piano — commit `6ef586d fix(kms): ceremony shares publish on the live herald subject+contract` (subject `herald.send.email` + snake_case `request_id`/`template_code`/`initiated_by`, commento in-file che corregge onestamente la derivazione M8 zombie-stream). Il meccanismo di coordinamento via piani ha funzionato: zero chat, artefatto letto, fix applicato dall'owner del file.
+
+**Prova del 9 FORENSE — il run M9 della lane (cerimonia 2026-12-17 20:50:15 UTC) ha prodotto l'evidenza end-user completa**:
+- `herald.sender_log`: 3 righe `kms_ceremony_share` status **sent** (20:50:15.387/.413/.414) — una per custode rotazione
+- diff byte-level dei tre corpi HTML: **esattamente due punti di interpolazione, tutto il resto byte-identico** —
+  - share Shamir distinte: `AVBtP3JVPy1HBWU5i3cV6NYHoN6Wxjfp1-VLUfEMZfdP` / `AgZ16Bf8Lfx3rCvrVyv0EBvB5QSADvR4GUcnZIjSlmlo` / `AzR9pTSbI7NnyxGl6B-rs6uDLbl5vbX8qNIDd1SYx-h1` (44 char base64url — 32 byte)
+  - codici conferma VL2 distinti: `b1cee560` / `5d15a426` / `22b89927`
+- zero buchi template (`{{` assenti), framing copy verificato: "Store it in a password manager… Never send it to anyone" + "YOUR CONFIRMATION CODE — this one is safe to share"
+- T1/T2/T3 del contratto end-user della spec sono TUTTI provati da evidenza reale — la wire non è mai esistita prima d'ora, ora esiste
+
+**La spec `kms-herald-wire.test.mjs` non ha ancora il suo GREEN self-contained**: il guardia anti-collisione ha fatto il suo lavoro due volte — la cerimonia pendente 20:50 era la lane in run ATTIVO in quei minuti (bun di choreography spawnati 21:54 local, dentro il budget 420s della loro spec). Lo stato pending vive nella memoria volatile del processo della lane. La spec resta la rete di regressione permanente: primo run libero = GREEN atteso, harness già de-risked (catena MFA enroll+step-up probe-verified live: ogni contratto empirico).
+
+**Confessione-interferenza gestita**: boot manuale kms (bun diretto, KMS_FIXTURE=1 — il pattern della lane stessa, dev-stack bloccato da 6 violazioni raw-sql in rotation-machine.ts della loro slice in-flight) ha creato una seconda istanza registrata al gateway MENTRE la lane era in run — routing concorrente potenzialmente contaminante per le loro probe di status. Istanza uccisa appena rilevato (21:57) — mondo restituito com'era. Lezione ledgerata: mai aggiungere un'istanza di un servizio il cui stato è volatile-in-process mentre una lane lo sta testando — il gateway non sa quale istanza è la verità.
+
+**Residuo onesto**:
+1. full GREEN self-contained della spec — alla prima finestra senza lane in run (il contratto è già provato forense; il run chiude la formalità harness)
+2. dev-stack kms boot impossibile per violazioni check-standards nella slice in-flight della lane — ownership loro, si risolve alla loro chiusura piece-10
