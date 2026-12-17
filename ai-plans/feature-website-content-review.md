@@ -1806,3 +1806,18 @@ sono i lead mono dei facts — il contenuto e' l'effetto WOW. Arco epica ora com
 asse portante: umbrella -> relatability -> display -> cascade. Restano data-protection e
 IANA. Validazione visiva utente aperta: rose #fb7185 -> #e11d48.
 
+### CASCADE v2 — user rebuke fix CLOSED ✅ (2026-12-17)
+
+Rebuke utente fondato: "la preview non dice niente" + "il code manca di contesto come negli
+altri casi, perche' degeneri?". Degenerazione onesta: snippet compresso a frammento senza
+contesto + tre righe scollegate invece di una form vera. Lezione ledgered: ogni sezione deve
+rispondere a "uno sviluppatore capisce cosa sta guardando senza leggere i facts?" — DA COSI
+col contesto del suo contenitore (l'array columns del modulo, i sibling, il pivot come
+colonna sorella), A COSI con la causalita' visibile. Fix: DA COSI ripristinato nel contesto
+array+sibling+seconda cascata; A COSI = create form reale "Nuovo customer account" — la
+cascata ATTIVA (country AG -> legal_form auto-selezionata, annotazione rose ↳ country) in
+contrasto con quella IN ATTESA (customer_uuid vuoto -> local_address disabilitato con
+lucchetto, ↳ customer_uuid). Spec v2 RED-first (CUSTOMER_ACCOUNT_RAW_COLUMNS/kind_uuid/
+customer_uuid nel pre; local_address_uuid/company_name/pivot-annotation nella preview) ->
+implementazione -> full file 82/82 -> prova visuale en+it.
+
