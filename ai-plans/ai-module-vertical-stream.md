@@ -1168,6 +1168,31 @@ Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
 ### RED ledger (2026-12-17)
 
 - **DB-level catturato verbatim** (probe esatti della spec): 17 non-canoniche (atteso GREEN 0), 2 residui e2e (atteso 0), translation default porta `default` (atteso canonico)
-- **write-path**: spec eseguibile ma harness bloccato infra-wide per lane vault utente mid-migration (`idp config missing` — BE health degraded; violazione `config-vault.ts:51` nel predev). Static proof: `dto.ts:24` name required oggi. Formal run appena lo stack sana — ledgered onestamente.
+- **write-path RED formale**: create senza `name` → 400 `entity.name: Invalid input: expected string, received undefined` (DTO zod required) — run harness reale, spec rigata sul RED atteso
+- **regression guard validato pre-fix**: test 3 PASSA pre-fix in 12.9s (dopo fix readiness protocollo canonico cascade — assertions identiche, solo attese corrette) — guard valido
+
+### IMPLEMENTAZIONE + GREEN ledger (2026-12-17 ~20:20) — LANE COMPLETA
+
+**Deviazione ledgered dal piano ratificato**: il piano diceva `immutable` in list-config — l'implementazione ha rivelato che è il vocabolario SBAGLIATO: (a) la spec ratificata esige bogus-input tollerato-ma-sovrascritto (201/200, mai 400) mentre `immutable` rende update-con-name un 400 contract violation; (b) il gate meta-completeness (`assertDerivedEntityFields` in entity-router.ts:890 — gira sul raw wire entity anche con hand schema) richiede ogni colonna non-null assente in create, e `immutable` NON è tra gli escape. Il vocabolario piattaforma corretto è `audited` — convenzione authored documentata per colonne server-owned mai-client-input (precedenti verbatim: `last_synced_at` organizations.meta.ts:25, `suspended_at/by` user-profiles.meta.ts:42-43, `fired_at` job.meta.ts:321; sequences.mdx:22-23 «server-derived... audited»). `audited` è escape managed in checkEntityFields (field-validation.ts:792) + out-of-forms by construction. Nessuna estensione di vocabolario necessaria.
+
+**Pezzi implementati**:
+1. `ai-cerebellum.service.ts` — beforeCreate/beforeUpdate derivano `name = app.smart.{assistant_key}.ai.cerebellum_name` sempre (overwrite); check unicità-nome vacuo rimosso; `deriveCerebellumName` esportata
+2. `dto.ts` — `name` fuori dagli schemi scrivibili (resta in detail read); commento di contratto
+3. `list-config.ts` — `audited: true` su name (NON immutable — vedi deviazione); tipo rilassato a `Omit<MetaColumn,"sticky">` con motivazione
+4. `ai_cerebellum_entity.ts` — header corretto: triple identity, name server-owned
+5. `CerebellumSheet.svelte` — derivazione client rimossa, payload senza name
+6. `en-GB-fallback.json` — rename `app.smart.json.ai.cerebellum_name` → `app.smart.json_config.ai.cerebellum_name` (testo identico); commento selector aggiornato
+7. patch firmata `20270106090000_batch_c_cerebellum_name_server_derived.sql` (dev-micha-3, 34 patch) — DELETE×2 residui + UPDATE normalizzazione idempotente — applicata al boot 19:03, drift check clean
+
+**Verifica empirica**:
+- spec 3/3 GREEN in 20.2s (write-path + data-truth + hard constraint)
+- cascade spec GREEN 14.2s (nessuna regressione governed dropdown)
+- DB verbatim: 0 non-canoniche, 0 residui; json_config ora al namespace canonico
+- bundle fe/dist ricostruito post-edit (mtime 20:02 — zero trace derivazione client)
+- tsc pulito (service) + svelte-check pulito (fe)
+
+**Incidenti di lane ledgered**: (a) servizio ai trovato morto dalle 18:58 — crash mai respawnato (dev-hot respawna solo su lib edits, non su service src una volta morto bun --hot) — riavviato detached per dottrina dev-server; (b) boot bloccato ~19:59 da violazioni check-standards del lane agentic parallelo mid-edit (`agentic-wire.ts:104`, `use-agentic-wire.svelte.ts:101` — file loro, mani off — il lane si è auto-sistemato); (c) **il lane agentic ha rifirmato MANIFEST.json da copia stale alle 19:08 (commit d63f016) cancellando la mia entry unsigned** — fail-closed al boot successivo — entry ri-aggiunta + rifirmato dev-micha-3 + servizio riavviato 19:17 — lezione: la firma manifest è un punto di collisione cross-lane, chi firma deve sempre partire dal working tree corrente; (d) bug di authoring della mia spec: `version` mandato top-level invece che dentro entity (contratto canonico entity-crud-lifecycle) — corretto.
+
+**Passkey incident (context ledger)**: `passkey_required` flippato false→true alle 17:07 da riesecuzione setup-casdoor (riga incondizionata del 18-luglio, mai eseguita prima) — suite e2e click-heavy rotta by-design (enforcer mandatory ignora dismiss) — utente ha ripristinato false alle 18:35 — questione strutturale (setup-casdoor riscrive la postura + harness non vive nella postura prod) deferita, NON risolta in questa lane.
 
 
