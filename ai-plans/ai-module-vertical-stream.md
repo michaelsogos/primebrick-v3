@@ -1340,3 +1340,62 @@ permessi base vuoti per design (la protezione deve venire dalla ownership, mai d
 4. APERTA — decisione utente richiesta: il lane agentic consuma i legacy endpoints conversazioni (rimossi in D1 per ratifica) in `use-agentic-wire.svelte.ts:59` + 3 spec. File dirty del lane, non toccati.
 
 **Lezioni registrate**: (a) mai hand-editare artefatti generati — la fonte DB è l'unica verità; (b) gli artefatti rigenerati devono far parte della definition-of-done di qualsiasi rename di chiavi i18n; (c) il timing cold-compile vite va considerato nei budget e2e remote-mount.
+
+---
+
+## Batch D2 — SSE architecture + chat action migration — TIC (2026-12-17 23:20Z)
+
+### Doc receipts (letti verbatim questa sessione)
+- `primebrick-v3-sdk/docs/dev-guide/sse-standard.mdx:14` — **DOTTRINA CONFLITTUALE verbatim**: "SSE endpoints exist only on the BE — microservices do NOT expose SSE. The BE is the sole public attack surface." D2 è un cambio di dottrina ratificato dall'utente — il doc va aggiornato NELLA STESSA lane (docs-are-contract).
+- `primebrick-v3-sdk/docs/dev-guide/rpc-router.mdx:38-43` — il design ratificato è GIÀ documentato verbatim: `streaming: "sse"` + `sse.send/close` — implementazione sdk presente.
+- `primebrick-be-v3/docs/dev-guide/proxy.mdx` — intero doc descrive solo il mondo buffered: va esteso con la verità streaming (D2 implementation piece).
+
+### Facts empirici (tutti verificati in sessione)
+1. **sdk rpc-router**: `streaming: "sse"` + lazy SseWriter GIÀ implementati (`rpc-router.ts:191,818-833`); OpenAPI emette già `text/event-stream` (`openapi.ts:129-130`); **GAP: nessun Accept guard 406** — il ratificato "wrong/missing Accept → rifiutato onestamente" non esiste.
+2. **BE proxy generico** (`proxy-service.ts:302-303`): bufferizza tutto via `response.arrayBuffer()` — la migrazione chat morirebbe lì. `FORWARDED_RESPONSE_HEADERS` include già `x-conversation-uuid` (design anticipato). Nessun abort-propagation.
+3. **BE proxy speciale** (`proxyRequestSse`): hardcoded `ai`, montato su `/api/v1/ai/*` in `proxy.router.ts:46-50` — pipe chunks, abort-on-disconnect, X-Accel-Buffering — ma auth inferiore (no tenant resolution completa) e piglia TUTTE le rotte ai-namespace (reindex/index-status/feedback incluse — D3!). Morte sua richiede migrazione consumer dei non-streaming su /svc generico.
+4. **Chat route service**: `composite-route.ts:91` `POST /api/v1/ai/chat` con `streaming: "sse"` già dichiarato — la migrazione è path-move a `/api/v1/actions/ai-chat`.
+5. **Consumer**: `use-ai-chat.svelte.ts:249` url costante; `use-agentic-wire` WIRE_URL (lane attivo — migrazione loro o una riga riportata); feedback/reindex/index-status consumer su legacy namespace (DocsIndexPage).
+6. **Client Accept**: `@microsoft/fetch-event-source` imposta `Accept: text/event-stream` di default — i consumer reali GIÀ mandano l'Accept corretto → il 406 strict non rompe nulla.
+7. **Brain**: harness `startScriptedBrain` (agentic-assistant-sessions.spec.ts:90) — stub OpenAI-compatible che streama word-by-word con delay 4ms — la prova incrementale end-user è possibile senza LLM reale; skip onesto se un brain vero occupa la porta.
+8. **Proxy generico path-forwarding**: verbatim — `/svc/ai/api/v1/actions/ai-chat` → `{ai}/api/v1/actions/ai-chat` — zero rewriting.
+
+### Design D2 (derivato dai facts, ratifica utente N1 già acquisita)
+1. **sdk**: Accept guard strict — `streaming: "sse"` + Accept senza token esplicito `text/event-stream` → 406 RFC7807 prima del body-parse. `*/*` NON basta: il punto è honesty a construction — un client che non sa cos'è SSE non può consumare la risposta.
+2. **BE proxy generico**: decisione streaming per response content-type — upstream risponde `text/event-stream` → pipe chunk-per-chunk (mai buffer); in streaming: forward content-type/cache-control/x-conversation-uuid + set X-Accel-Buffering:no + AbortController che abortisce upstream on client disconnect. Buffered path invariato per tutto il resto. Il proxy resta dumb plumbing — solo rotte dichiarate sse possono mai emettere quel content-type.
+3. **ai service**: chat route `/api/v1/ai/chat` → `/api/v1/actions/ai-chat` — stesso handler, stesso streaming.
+4. **BE special proxy**: morte completa — MA richiede prima lo spostamento dei consumer non-streaming legacy (reindex/index-status/feedback) su `/svc/ai/...` verbatim-path (il service continua a servirle — path rename è D3). Così il proxy speciale muore in D2 senza rompere D3.
+5. **FE**: use-ai-chat + WIRE_URL → `/svc/ai/api/v1/actions/ai-chat`.
+6. **Docs**: sse-standard.mdx aggiornato alla nuova dottrina (microservices espongono SSE tramite rotte dichiarate; il fanout BE-only resta per gli event hub) + proxy.mdx streaming truth.
+
+### Spec RED (end-user results, scripted-brain powered)
+1. transport truth: POST `/svc/ai/api/v1/actions/ai-chat` streama SSE **incrementalmente** (timestamp per-chunk, spread reale — mai un blob unico) attraverso il proxy generico
+2. Accept guard: stesso POST senza `Accept: text/event-stream` → 406
+3. legacy death: `/api/v1/ai/chat` → 404 attraverso il BE
+4. browser end-user: il pannello assistente streama la risposta visibilmente (testo che appare a pezzi) — con scripted brain
+5. regression: reindex/index-status/feedback consumers funzionano via /svc dopo la morte del proxy speciale
+
+### D2 — RED catturato (2026-12-17 23:35Z) — verbatim pre-fix
+- transport truth: **404** — la canonical action surface non esiste
+- accept guard: 404 (la rotta manca — il guard diventa testabile post-esistenza)
+- legacy death: **200 — il path legacy streama OGGI** attraverso il proxy hardcoded — la prova verbatim del mondo pre-fix
+- survivors: verde pre-esistente — feedback/index-status già ride /svc verbatim-path (guardrail anti-regressione)
+- spec: `primebrick-fe-v3/src/e2e/ai-chat-sse-transport.spec.ts` — scripted brain cadence-parameterized, porta 8080 libera verificata
+
+### D2 — GREEN COMPLETO (2026-12-17 23:55Z) — SSE è piattaforma, non eccezione
+
+**Spec 5/5 GREEN in 31.2s** — evidence per-layer:
+- transport truth: streaming INCREMENTALE attraverso il proxy generico — eventi distribuiti su multiple network reads, mai un blob ✓
+- accept guard strict: `application/json` e `*/*` → 406 prima di qualsiasi lavoro ✓
+- legacy death: `/api/v1/ai/chat` 404 — il proxy speciale hardcoded è morto ✓
+- browser end-user: l'utente GUARDA la risposta crescere — stati intermedi distinti renderizzati ✓
+- survivors: feedback/index-status verdi via /svc generico ✓
+- regressione D1: ownership spec 12/12 intatta dopo tutto il churn ✓
+
+**Implementazione consegnata**:
+- **sdk**: Accept guard strict in rpc-router (`streaming: "sse"` rifiuta senza token esplicito `text/event-stream` — `*/*` non basta per ratifica: honesty means knowing what you ask); dottrina sse-standard.mdx aggiornata (due sole forme governate: event-hub BE via NATS fanout + streaming actions su microservices dichiarate — morta la regola "microservices never stream" e morti i proxy bespoke)
+- **be**: proxy generico content-type-driven — upstream `text/event-stream` → pipe chunk-per-chunk + X-Accel-Buffering:no + upstream cancel on client disconnect; **`accept` aggiunto alla request allowlist** — il bug vero beccato dal guard stesso: il proxy droppava l'Accept del client e l'upstream vedeva sempre `*/*` (content-negotiation è dichiarazione del client, un proxy trasparente non la indovina); proxyRequestSse + mount `/api/v1/ai/*` rimossi — un solo proxy, dumb plumbing; proxy.mdx streaming truth
+- **ai**: chat route `/api/v1/ai/chat` → `/api/v1/actions/ai-chat` — il contratto canonico actions
+- **fe**: use-ai-chat chat+feedback migrati; **cross-lane touch riportato**: WIRE_URL una costante in use-agentic-wire (file clean del lane, loro design intatto) — riportato qui e nel report utente
+
+**Lezione ledgered**: il 406 guard ha pagato immediatamente — ha beccato il drop dell'Accept nel proxy al primo giro. Construction-time honesty trova bug che runtime-detection non trova mai.
