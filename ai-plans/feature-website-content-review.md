@@ -1912,3 +1912,86 @@ della classe (toggle derivato mai authored), date civili mai istanti.
 - Gitflow canonico: feature `investors-rewrite-sources` finito → develop (171 commit); `release/3.16.1` → bump version → finish → main merge `edbd8e0`, tag `3.16.1`, back-merge develop, branches deleted, audit clean.
 - **Scoperta evidence**: le preview `/en/preview/*` raggiungono main per la PRIMA volta in 3.16.1 (mai deployate prima — ls-tree walk: 3.15.1/3.16.0 = 0 preview files). Il 404 produzione pre-deploy era comportamento corretto, non anomalia. Lezione: `git show rev:path` con glob `[lang]` è FALSE POSITIVE — esce 0 su wildcard senza match; usare sempre `git ls-tree -r | grep` per existence checks su path con bracket.
 - ⏳ Prova del 9 produzione in attesa: deploy Cloudflare non ancora atterrato 25min dopo push (prod ancora 3.16.0 — marker "Artificial Analysis" assente). Verifica dashboard Workers CI necessaria.
+
+## DEV-C CANONIZATION — the never-executed final step (TIC 2026-12-17 sera)
+
+### The violation, ledgered permanently
+
+The ratified pipeline (every iteration ledger: "vincitore = copy mandate →
+rewrite canonico ×6 → preview cancellate") was never completed: dev-c became
+the de facto winner and absorbed ALL subsequent refinement inside the preview
+scaffolding (writeMode, s3, entity-fe, gradients, section reorder), while
+`/[lang]/use-cases/developer/` kept serving the pre-variants copy. The 3.16.x
+releases then carried the preview scaffolding itself toward production.
+User-visible consequence reported 2026-12-17: ":4321 has dev-c and the real
+developer use case is not conforme to the C I approved". The deviation was
+process, not taste: a governed step skipped because each iteration ended at
+the comparison stage and never crossed into canonization.
+
+### Census (empirical, 2026-12-17 sera)
+
+- dev-c anatomy: 405-line page, ~27k chars of inline en/it COPY + 15 proof
+  components (2.7k–444 lines each, copy inline per component en/it) +
+  dev-variant-shell (320 lines) + doc-chrome; zero copy coverage for
+  de/es/pt/fr anywhere in the dev-c surface (falls back to en).
+- production developer page: 195-line .astro consuming
+  src/i18n/use-cases/pages/developer.ts (927 lines, extraction architecture)
+  — a wholly different, older anatomy (changes/dayInLife/faq…).
+- previews occupy src/pages/[lang]/preview/dev-{a,b,c}.astro; sitemap already
+  excludes them (EXCLUDE_PATHS opt-out, line 20 sitemap.xml.ts) — exposure
+  after deploy is direct-URL only, never indexed/linked.
+- spec surface impacted: specs/e2e/use-cases-developer-variants.e2e.ts
+  (targets the preview URL — rewires to the canonical page), the personas
+  extraction spec + baselines (regenerate — anatomy changes wholesale),
+  use-cases-i18n parity (enforces ×6 — the existing gate that will drive
+  the translation completeness), use-cases-personas-* language specs.
+- sibling personas (soc-team, tech-leader/cto…) unaffected — only the
+  developer persona canonizes now; their pipelines remain preview-pending
+  by design.
+
+### Design decisions (doctrine-resolved, no open user questions)
+
+D1 — copy architecture: ALL canonized copy (page + every proof component +
+shell) extracts into the module tree under src/i18n/use-cases/pages/developer*
+following the existing personas-extraction doctrine (copy lives in modules,
+never hardcoded in templates). The inline-copy pattern was preview scaffolding
+tolerance, not production architecture.
+
+D2 — component relocation: proof components + shell + doc-chrome move out of
+components/preview/ into the production component tree (components/use-cases/dev/)
+— they stop being scaffolding the moment they serve the canonical page.
+dev-a/dev-b specific parts die with the previews.
+
+D3 — translation: de/es/pt/fr for the entire canonized copy via the R3
+machinery precedent (spine mandate subagents, never machine-translated drift);
+en/it copy carries over verbatim — it is the approved mandate, translation is
+not a rewrite opportunity.
+
+D4 — replacement is wholesale: the old developer.ts anatomy dies; dev-c IS
+the redesign (copy mandate ratified). Nothing is cherry-picked.
+
+D5 — sitemap EXCLUDE_PATHS drops the three preview entries when the pages die;
+the canonical developer page was never excluded and stays included.
+
+D6 — the variants e2e spec does not die: it rewires to the canonical URL and
+becomes the regression net of the canonized anatomy (the sections, the order,
+the proof markers it pinned ARE the approved design).
+
+### Sequencing constraint (surfaced, resolved)
+
+3.16.x releases already carry the preview scaffolding; the first successful
+deploy publishes it at direct URLs. Accepted interim state BECAUSE: sitemap
+excluded, unlinked, and the canonization release follows immediately. The
+alternative — holding the CI fix hostage to the canonization — was rejected:
+the pipeline fix is independent, attributable, and unblocks everything else.
+
+### TOC slice plan
+
+1. extraction restructure: module tree for canonized copy ×2 (en/it mandate),
+   components relocated, canonical page rewired, previews still alive (no user-
+   visible change yet) — green gate both modes;
+2. translation ×4 via spine subagents — i18n parity gate green;
+3. canonization swap: canonical page becomes the dev-c anatomy, previews die,
+   sitemap exclusion dropped, e2e rewired, baselines regenerated — full gate;
+4. prova del 9 end-user: /en/use-cases/developer/ + 5 lang variants verified
+   live locally (anatomy markers ×6), then release + production verification.
