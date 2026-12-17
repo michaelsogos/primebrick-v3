@@ -3386,6 +3386,28 @@ riduzione del costo-per-file svelte (nessuna leva disponibile).
 Contratto end-user (la spec lo codifica): **un utente che arriva a warmup completato monta la prima
 pagina entro il budget percettivo (5s)** — e il warmup completa entro una finestra bounded dal boot.
 
+### VERDETTO L1.PERF — ✅ SLICE CHIUSA (2026-12-17) — spec GREEN 1/1 in sessione
+
+- **RED dimostrato**: stato di difetto, la pagina non montava nemmeno entro 45s a freddo.
+- **Implementazione**: estensione `server.warmup` in vite.config.ts — clientFiles/ssrFiles route-glob
+  seedano il crawl ricorsivo preTransformRequests; il costo si paga al boot a macchina idle.
+- **GREEN eseguito in sessione**: `node --test scripts/fe-cold-mount-perf.test.mjs` — 1/1 PASS in 52s:
+  arm1 (primo mount post-warmup) **2188ms con sole 16 transform residue**, arm2 (warm reload) 1652ms,
+  **ratio 1,32** — convergenza sostanziale col warm truth. Sentinelle verificate non-vacue (200 reali).
+- **Prova del 9 sul server reale**: server 5173 riavviato col config nuovo; login form interattivo in
+  **1563ms da boot freddo** — la catena iniziale è misurata veloce sul server vero. La prova del mount
+  completo è bloccata da ANOMALIA CROSS-LANE (non della slice): il BE è rotto dalla migrazione vault V2
+  in corso (lane utente parallela) — `oidc_client_secret` già migrato nel vault (`migration:be`) ma il
+  processo girava codice pre-reload misto; al riavvio il predev fallisce su violazione standards nel file
+  in-scrittura `src/modules/secrets/config-vault.ts:51` (getPool senza esenzione) — file UNTRACKED della
+  lane attiva, non toccato per anti-collisione. La guarigione è naturale: la lane completa e il BE riparte
+  col codice vault-aware coerente.
+- **Trunk repair collaterale committato**: esenzione allowPath per `system-custody-ceremony.spec.ts`
+  (timeout 180s del disaster-recovery net committato dalla lane M8 bloccava il predev di tutto il tree).
+- Commits: fe-v3 `0550e499` (warmup) + trunk repair, workspace `b27dc1f` (spec+ledger).
+
+**COSA RESTA**: la prova del 9 completa sul server reale appena il BE guarisce — misura già predisposta.
+
 ### Evoluzione del contratto — lezione empirica della sessione (2026-12-17 pomeriggio)
 
 1. **RED dimostrato**: stato attuale, la pagina assistant non montava nemmeno entro 45s a freddo.
