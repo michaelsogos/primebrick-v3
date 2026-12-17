@@ -1014,3 +1014,30 @@ risponde 200 non 404 (il lane anonymize utente lo sta costruendo — spec custom
 da aggiornare a lane chiusa); cerebellum console spec bloccata da mount failure
 ambientale — FE dev server in churn attivo con 500 ripetuti su / e edit live su
 DeleteDialog/AgenticPage in questo momento.
+
+---
+
+## TIC BATCH B — meta/entity defaults (2026-12-17, approfondimento empirico completato)
+
+### Doc/empirical receipts (file:line — verificati questo turno)
+
+| receipt | fatto vincolante |
+|---|---|
+| `primebrick-v3-core/docs/dev-guide/entity-meta.mdx:113-160` | il vocabolario ownership canonico: `hidden` (soppressione totale dal contratto) vs `managed`/`system_generated`/`immutable`/`write_once`/`audited` — assi visibilità e ownership ortogonali per costruzione |
+| `job-handler/src/modules/jobs/job.meta.ts:155-167` | PRECEDENTE produzione per campi system-owned: `suspended_at`/`suspended_reason` dichiarati `immutable: true` — "never editable (immutable keeps it off the form; the wire rejects it regardless)". I campi harness AI sono la stessa specie |
+| `fe-v3/src/lib/utils/entity-meta.ts:54-72` | consumer truth title_key: override SOLO per kind=list, doc-comment inline esplicito "CRUD entity metas must NOT set title_key — the canonical templates cover them" |
+| live `service_registry` probe 2026-12-17 | il nav:false ratificato su ai_model NON è implementato: registry ha ancora leaf `ai_models`+`ai_models-create` e route `/system/ai/ai_models[/create]` — cerebellum nav:false invece già in vigore |
+| `ai/docs/user-guide/generated/ai_models-create.mdx` (live) | PROVA END-USER VISIBILE del drift: la doc generata elenca Power Level/Rank/Temperature come "required" (falso — hanno default zod) e Test Scores/kv-cache come campi form — il contract meta/DTO sbagliato produce documentazione utente sbagliata OGGI |
+| be.log `[mcp] Discovered … primebrick-ai` | consumer vivo quotidiano: MCP discovery legge i meta — il contratto ha consumer machine oltre che docs |
+| `ai_model_entity.ts` pgType census | numerici dominio: float8 (rank/temperature/top_p/repetition/vram/working_set) + integer/int4 (power_level/max_tokens/sort_order/download) — solo kv_cache_bytes_per_token è int8/bigint-wire |
+| live census ai_models 2026-12-17 | 27 righe alive: 25 con working_set noto (16 e2e_measured, 11 hf_estimate) → power_level derivato; 2 unknown entrambe power=3 — cioè il DEFAULT, mai una scelta manuale reale |
+| `entity-meta.mdx:58-110` | contratto numerico canonico: type:"number" + `uom` opzionale (kind category, es. size) — le colonne text perdono right-align/locale-format/filtri numerici |
+
+### Domande presentate in chat (attesa ratifica — STOP gate)
+
+1. classificazione harness fields per-campo (hidden vs immutable-visibile) — tabella proposta
+2. power_level: immutable-sempre vs editable-quando-unknown (evidenza: manuale mai usato realmente)
+3. sequenza nav:false vs meta tuning (verification surface)
+4. JSONB tightening — analisi prima, ratifica direzione
+
+### Stato: 🔴 BLOCKED su risposte utente — nessuna implementazione iniziata
