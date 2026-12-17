@@ -1,0 +1,191 @@
+# Export formatting engine — csv serializer canonico, derivazione meta completa, override dev
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| primebrick-v3-sdk/src/export/README.md:1-15 | "Locale-aware: Dynamic date/number/currency formatting based on locale" + "Timezone support: IANA timezone handling" — la cultura è design dichiarato | la lane completa il claim per csv, non lo inventa |
+| primebrick-v3-sdk/src/export/index.ts:170-181 | `convertToCsvRow` — quoting RFC 4180 corretto, ma `.toString()` cieco è TUTTA la serializzazione esistente | il punto di innesto del serializer: prima del writer, mai dentro il quoting |
+| primebrick-v3-sdk/src/export/index.ts:931-961 | costruzione righe streaming csv — switch per tipo esiste ma serve xlsx; csv non ha step di serializzazione testuale | dove il serializer si applica nel path streaming |
+| primebrick-v3-sdk/src/http/entity-export.ts:80-96 | `exportFieldMetadata` — derivazione meta→export OGGI: datetime→date+timezoneField (iana toggle), number, fallback string | la funzione da completare in Fase 2 (money/boolean/precision) |
+| primebrick-v3-sdk/src/http/entity-export.ts:1-30 | template resolution `templates/<entity>_export_template.<ext>` — UN template, culture per-request | conferma: design language-passed già scelto, mai per-lingua |
+| primebrick-v3-core/src/entity-meta.ts:259-282 | `MetaColumnType` chiuso: text/badge/boolean/color/date/datetime/number/sparkline/ref/ref_count/avatar | vocabolario tipi per la derivazione completa |
+| primebrick-v3-core/src/entity-meta.ts:282-336 | `MetaColumnFormat` chiuso — include `money`, `date`, `datetime`, `time` | la semantica money/time esiste nel meta: derivare, mai chiedere |
+| primebrick-v3-core/src/entity-meta.ts — interface MetaColumn | campi: `pg_type`, `secured`, `personal_data`, `format`, `uom`, `label_key`, `order` | precision da pg_type numeric(p,s); appendix da secured |
+| primebrick-v3-sdk/src/export/helpers.ts:93-112 | `applyTimezone` POST-FIX (lane export-tz-determinism): formatToParts+UTC-anchored — corretto per xlsx/html | csv NON lo usa: ISO-UTC diretto per design ratificato |
+| primebrick-v3-fabric-spec/harness — entity-export-engine | superficie conformance byte-exact multi-TZ (caso xlsx espanso utc/rome/ny) | la misura esiste: si estende con caso csv datetime-bearing |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-17 | probe pipeline csv reale con created_at | datetime → JS garbage `Mon Jun 15 2026 12:00:00 GMT+0000 (Tempo coordinato universale)` — TZ-processo dipendente ANCHE dopo fix xlsx (doppio shift), OS-lingua dipendente | output probe in sessione | Fase 1 |
+| 2026-12-17 | audit superficie correttezza csv | quoting ✓ / CRLF assente (`\n`) / BOM assente / injection nessuna / delimiter hardcoded `,` | grep sdk/src/export/index.ts — zero hit FEFF/injection/delimiter | Fase 1 |
+| 2026-12-17 | audit librerie empirico (installate e testate in $TEMP/csv-lib-audit) | vedi Part A — matrice completa | test matrix eseguiti su input identico | ratificato: TS csv-stringify, PY stdlib csv |
+| 2026-12-17 | inventario template reali crm | `customer_export_template.xlsx` = solo placeholder layout `{#field}`/`{?key}`, zero numFmt custom, zero meta sidecar | zipfile probe byte-level | Fase 3 (override surface) |
+| 2026-12-17 | inventario MetaColumn | format:money/uom/pg_type/boolean/date-vs-datetime esistono nel meta, mai derivati in export | entity-meta.ts probe | Fase 2 |
+
+> Lane spin-off di `arch-polyglot-python-microservices.md` — nasce dall'anomalia
+> csv-datetime scoperta durante la lane xlsx-tz (chiusa lì, commit sdk 33f4568).
+> Al completamento delle fasi si TORNA al piano padre: W1.3 composition layer
+> python è il task ratificato sospeso. Cross-ref bidirezionale: il piano padre
+> porta il ledger di questo spin-off.
+
+## Status: 🟠 TIC COMPLETA — design ratificato in ogni fork — prossimo: Fase 1 TOC + spec RED — Plan date: 2026-12-17
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | **Fase 1 — csv serializer canonico**: codec per-tipo raw-machine (ISO-UTC/raw-numbers/bool/iana-verbatim/null-empty) + dialetto config esplicito (comma/quote/CRLF/BOM-on) + adozione csv-stringify (TS) e stdlib csv (PY) + rimozione applyTimezone dal path csv + golden csv datetime-bearing multi-TZ + conformance entrambe lingue | ⏳ not done | — | chiude il bug originale; spec RED prima |
+| 2 | **Fase 2 — derivazione meta completa**: exportFieldMetadata allineato al wired-by-design — money→currency+currencyField, boolean→bool, precision da pg_type numeric(p,s), date-vs-datetime distinti, time | ⏳ not done | — | "se il meta lo sa, l'export non lo chiede mai" |
+| 3 | **Fase 3 — override surface dev**: `formats.fields.<col>.pattern` per-colonna (F1 ratificato per-colonna ONLY), grammatica LDML subset controllato (~15 token, implementato in entrambe le lingue — mai date-fns/babel come motori), trasversale xlsx/csv/html (innesto comune) | ⏳ not done | — | il dev definisce il SUO exporter |
+
+---
+
+## Part A — Evidenze TIC (tutto verificato empiricamente, mai derivato)
+
+### A.1 Il bug originale e la sua catena causale
+
+Input `2026-06-15T10:00:00Z` attraverso il path csv REALE (streaming):
+`applyTimezone` (post-fix corretto) produce il Date UTC-anchored → `convertToCsvRow`
+chiama `.toString()` → bytes JS-locale: `Mon Jun 15 2026 12:00:00 GMT+0000
+(Tempo coordinato universale)` — process-tz dipendente (12:00 UTC / **14:00**
+Rome — doppio shift anche dopo il fix xlsx), OS-lingua dipendente (nome tz
+localizzato!). Il caso golden `happy/csv-en-gb-quoting` non porta datetime:
+la superficie non ha MAI misurato questo comportamento.
+
+### A.2 Matrice audit librerie — installate e testate su input identico
+
+TS (node_modules reali, $TEMP/csv-lib-audit):
+
+| | csv-stringify 6.6.0 | fast-csv 5.0.5 | papaparse 5.5.3 |
+|---|---|---|---|
+| Date default | epoch millis (deterministico, criptico) | **JS garbage TZ-dipendente — la stessa nostra** | ISO-UTC deterministico |
+| BOM | nativo `bom:true` | opzione | assente |
+| line ending | `\n` (CRLF configurabile) | `\n` | `\r\n` RFC default |
+| type-cast hook | **`cast:{date,boolean,...}` nativo — verificato custom funzionante** | transform row-level | nessuno |
+| streaming | ✓ | ✓ | ✗ string-based memory-bound |
+| bool default | `1`/`0` | `true` | `true` |
+
+PY (venv reale): stdlib csv (CRLF default, datetime str() deterministico tz-aware,
+bool `True` capitalize-mismatch, zero-dep) / pandas 3.1.2 (~50MB non-starter) /
+tablib 3.10.0 (thin wrapper stdlib) / **polars 2.2.0** (datetime ISO-T+offset,
+bool `true` lowercase matcha JS, include_bom/separator/line_terminator/datetime_format
+nativi, 10.3MB — MA colonnare: attrito strutturale con streaming row-by-row,
+e il serializer nostro normalizza comunque tutto a stringhe a monte del writer).
+
+**csv-parse 6.1.0 verificato: PARSER — zero capacità di scrittura** (exports:
+parse/Parser/CsvError). Valida l'org node-csv (stesso autore di csv-stringify).
+
+**Injection: ZERO lib su sei proteggono** — `=HYPERLINK` passa raw ovunque.
+**Nessuna combinazione cross-linguaggio è byte-identica out-of-the-box** —
+la parità è configurazione esplicita verificata dal golden harness in ogni scenario.
+
+### A.3 Fatti prodotto decisivi
+
+- csv è superficie end-user: `ExportDialog.svelte` FE offre csv come formato download
+- il csv export è già template-driven (stesso xlsx template di xlsx/html — scan
+  condiviso); layout/colonne già voce del dev oggi
+- ExportConfig oggi: zero knob csv-specifici — dialetto hardcoded
+- numeri in csv: raw deterministici già oggi (`1234.5` identico in ogni locale/tz)
+
+## Part B — Il design RATIFICATO (ogni fork chiuso dall'utente 2026-12-17)
+
+**B.0 framing vincolante**: csv e xlsx sono ENTRAMBI data surface — il rendering
+"Mon 16 June" non è human-vs-data, è la necessità specifica di QUELLA export.
+**Il dev deve sempre poter definire il suo exporter** — una piattaforma con csv
+opinionated non-overridabili non serve a nessuno dal day-1.
+
+**B.1 Librerie**: TS `csv-stringify` (streaming, cast nativo = innesto serializer,
+BOM nativo) — PY stdlib `csv` (zero-dep, fit streaming naturale). Sopra entrambe:
+il serializer per-tipo nostro — UNA spec, due port byte-allineati.
+
+**B.2 Serializzazione canonica default (raw-machine)** — il dev non dichiara nulla:
+
+- datetime/date → **ISO-UTC** (`2026-06-15T10:00:00.000Z`) — la forma piattaforma
+  uniforme (PG/wire/redis/FE-transport); **applyTimezone NON gira nel path csv**;
+  il determinismo è per costruzione, non per sforzo
+- campi IANA → verbatim (consumer ha istante+zona, converte da sé)
+- numeri → raw canonico (`1234.5` — mai locale nel default)
+- boolean → `true`/`false` lowercase
+- null/undefined → cella vuota
+- tutto il resto dipende dalla DEFINITION del dev, mai dal default
+
+**B.3 Dialetto csv** — definito esplicitamente in config (mai hardcoded sepolto):
+default comma + `"` quoting + **CRLF** (RFC 4180 §2.1) + **BOM UTF-8 sì**
+(ratificato — senza BOM Excel-IT mostra mojibake sugli accenti).
+
+**B.4 Injection: NESSUN mangling** — il contro-esempio decisivo: un base64 che
+inizia per `==` verrebbe corrotto dal prefix `'`. In un data layer i bytes sono
+il dato; il rischio formula-injection è responsabilità del consumer che apre in
+Excel. RATIFICATO: mai mangling.
+
+**B.5 Architettura tre layer**:
+
+```
+LAYER 1 META-derived (automatico): colonne/ordine/label/tipi/timezoneField/
+                                   currency/precision/boolean/appendix
+LAYER 2 DEV export config (verticale, tutto opzionale):
+  formats.fields.<col>.pattern  — PER-COLONNA ONLY (F1 ratificato)
+  csv: { delimiter, bom, line_ending }  — dialetto, default espliciti
+  columns/templates — esistono oggi
+LAYER 3 REQUEST culture (sempre): locale+timezone query param — riempie le
+  parti localizzate (nomi mesi/giorni); pattern dev vince sulla derivazione
+  locale, culture riempie ciò che il pattern lascia aperto
+```
+
+**B.6 Grammatica pattern**: Unicode LDML subset controllato (~15 token: yyyy yy
+MM MMM MMMM dd HH mm ss + letterali) — implementato DA NOI in entrambe le lingue
+sopra Intl/CLDR (mai date-fns/babel come motori: controllo byte = contratto
+conformance). NOTA TOC Fase 3: verificare come export_helpers.py risolve OGGI
+i nomi localizzati per html (conformance passa — la soluzione esiste).
+
+**B.7 Culture**: sempre presente per-request — il design language-passed è già
+in produzione (UN template + locale query param + traduzioni statiche via {?key});
+mai template per-lingua, mai entrambi.
+
+**B.8 Numeri/currency in override**: pattern numerico del dev (`#,##0.00` style)
+solo quando dichiarato per-colonna; default raw-machine. Currency: money deriva
+da meta (Fase 2), rendering override come le altre colonne.
+
+## Part C — Fasi (turni separati, ciascuna wrapper-completa)
+
+Ogni fase: doc receipts → spec RED end-user → implementazione → spec GREEN
+in-sessione → prova del 9 sui byte reali → ledger+commit+push. Commits chirurgici
+(alberi sporchi da lane parallele — lezione ledgerata nel piano padre).
+
+**Fase 1 — csv serializer canonico** (il bug originale muore):
+spec RED = golden `happy/csv-...-datetime` multi-TZ pinned: datetime ISO-UTC
+identico nelle tre zone + BOM + CRLF + bool/number/null canonici. TS+PY.
+Prova del 9: bytes csv reali decodificati indipendentemente (hexdump/decoder
+indipendente — mai il meccanismo), cross-TZ identici.
+
+**Fase 2 — derivazione meta completa**: exportFieldMetadata esteso; spec RED =
+entity con colonna money+boolean+numeric(p,s): export csv/xlsx portano currency/
+bool/precision senza alcuna dichiarazione dev.
+
+**Fase 3 — override surface**: formats.fields pattern LDML subset; spec RED =
+export con pattern per-colonna `dd/MM/yyyy HH:mm` produce il formato dev in
+csv/xlsx/html; default non overridden resta canonico.
+
+**Poi si TORNA al piano padre** — W1.3 composition layer python.

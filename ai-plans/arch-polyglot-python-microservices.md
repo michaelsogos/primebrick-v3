@@ -4161,3 +4161,12 @@ Il serial scritto dipende dal tz di processo (step-2 reparse pollution): il comp
 **Coverage gap governance**: NESSUN caso csv porta datetime — la superficie non misura affatto questo comportamento, qualunque esso sia.
 
 **Decisione utente richiesta (product-level, mai indovinare)**: quale formato per datetime in csv? Opzioni: (a) ISO 8601 target-zone wall (machine-readable, deterministico — scelta engineering standard per csv); (b) locale-formatted come html (consistente col claim README 'locale-aware'); (c) debt — documentare il non-supporto e vietare datetime in csv. Qualunque sia la scelta, va aggiunta copertura golden con caso csv datetime-bearing multi-TZ.
+
+
+## TIC csv-formatting CHIUSA — spin-off in piano parallelo dedicato (2026-12-17)
+
+La decisione prodotto è arrivata e il design è ratificato in OGNI fork — ma il scope è cresciuto oltre il csv: allineamento completo dell export-formatting al wired-by-design (serializer canonico + derivazione meta + override dev). Per dottrina la lane vive in un piano parallelo dedicato: **`ai-plans/feature-export-formatting-engine.md`** — con tutte le evidenze (audit librerie empirico 6 candidate testate, inventario meta/template, matrice correttezza), il design ratificato verbatim, le tre fasi wrapper-complete.
+
+**Ratifiche chiave trascritte (il piano parallelo è la fonte completa)**: librerie TS csv-stringify + PY stdlib csv; default raw-machine ISO-UTC/raw-numbers/bool/iana-verbatim (applyTimezone fuori dal path csv — determinismo per costruzione); BOM sì + CRLF + comma/quote default espliciti in config; MAI injection mangling (contro-esempio base64 == decisivo); override formatting per-colonna ONLY con LDML subset controllato implementato in-house entrambe le lingue; architettura tre layer meta-derived → dev config → request culture.
+
+**Ritorno qui**: chiuse le tre fasi del piano parallelo, si riprende W1.3 composition layer python — il task ratificato sospeso.
