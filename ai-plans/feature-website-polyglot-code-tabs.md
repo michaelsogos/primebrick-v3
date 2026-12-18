@@ -55,13 +55,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:432-460` | `streaming == "sse"` inserisce `ctx["sse"]` lazy | sse-proof Python è producibile con semantics reali |
 | `primebrick-v3-sdk-py/src/primebrick_sdk/sse_writer.py:24-49` | `SseWriter.send/comment/close` exact wire contract | evidence del writer usato dall'esempio SSE |
 | `primebrick-v3-sdk-py/src/primebrick_sdk/create_microservice.py:1-8` | cache wiring è esplicitamente fuori dalla measured surface Python | caching-proof Python non è producibile oggi |
-| `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:532-540` | ownership/hooks/events fanout/audit-trail writes/bulk/duplicate restano unported | behaviors/events/mfa-entity-hook non sono producibili in forma identica oggi |
+| `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:532-540` | il commento dichiara ownership/hooks/events fanout/bulk/duplicate unported; la menzione "audit-trail writes" è imprecisa perché `write_audit_row` esiste già nell'executor | behaviors/events/mfa-entity-hook restano gap; la correzione empirica dettagliata vive in `evidence-polyglot-python-website-gaps.md` |
 | `ai-plans/arch-polyglot-python-microservices.md:4627-4631` | boundary esplicito W3: NON dict/relation/companion facets, audit read depth, bulk/duplicate, FLE, display-joins | la lane Python attiva non copre gran parte dei vocabolari avanzati necessari agli esempi |
 | `ai-plans/arch-polyglot-csharp-microservices.md:221-228` | outcome futuro C#: attributi PrimeBrick nativi, brick containerizzato, OpenAPI/meta/CRUD/events/RBAC/RFC7807 indistinguibili | è una roadmap RED, non uno stato presente; non può essere venduta come sintassi esistente |
 | `primebrick-v3-sdk-cs/src/PrimeBrick.Sdk/Marker.cs:3-7` | `Marker` è il baseline compilable unit dello scaffold; la real surface arriva surface-per-surface | C# authoring/API HTTP/entity oggi assente |
 | `primebrick-v3-sdk-cs/src/PrimeBrick.Sdk/Generated/MessageEnvelope.cs:1-4` e `primebrick-v3-core-cs/src/PrimeBrick.Core/Generated/ExtJson.cs:1-4` | esistono generated low-level ext-json/envelope | il progresso C# è reale ma limitato a primitive infrastrutturali |
 | `primebrick-v3-dal-cs/src/PrimeBrick.Dal.Pg/Generated/Repository.cs:1-4` | repository conversion mid-flight pipeline-owned | anche il DAL C# è in conversione, non una superficie authoring utilizzabile |
 | `ai-plans/PLAN-CONVENTIONS.md:102-112` | task table aggiornata ogni sessione; commit plan changes | questo file è ledger operativo e va committato path-scoped |
+| `ai-plans/evidence-polyglot-python-website-gaps.md` | evidence pack empirico 2026-12-18 dedicato alla sessione Python; corregge falsi missing point e misura i gap file:line | per la verità Python aggiornata questo documento è il riferimento operativo; la matrice qui sotto rimane la vista lane-madre |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -69,6 +70,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 16:37 UTC | lettura cross-repo website/sdk-py/dal-py/us-v3/core-cs/dal-cs/sdk-cs + grep vocabolari authoring + census `<pre>` | ✅ TIC empirica chiusa | il piano contiene census e matrice con file:line; nessuna modifica sorgente fatta | strict parity già ratificata; nessuna implementazione prima delle dependency |
 | 2026-12-18 16:49 UTC | `git status`, `git add -- ai-plans/feature-website-polyglot-code-tabs.md`, `git commit`, `git push`, `git ls-remote` | ✅ piano presente su origin | anomalia concorrenza: il contenuto completo è entrato in `6d7bf2b` da una lane parallela che ha sweepato il file untracked; `afed289` corregge solo trailing whitespace e il remote `feature/nav-virtual-groups-red-specs` punta ad `afed2896d4624b137474a0c24420a9ad29aa15ef` | nessuna riscrittura storia |
 | 2026-12-18 18:41 UTC | revisione self-critica dopo report utente | ✅ correzione applicata | la pseudo-decisione A/B/C/D è stata rimossa: la direttiva originale già fissa strict full parity; il blocco è tecnico (API PY/C# mancanti), non una scelta utente | coordinare/monitorare le lane polyglot; TOC website solo dopo gate authoring |
+| 2026-12-18 | evidence pack Python dedicato creato, self-review file:line e reference checker in-memory | ✅ done | `ai-plans/evidence-polyglot-python-website-gaps.md`; correzioni chiave: `depends_on` è presente come pass-through+filter path ma non misurato; audit-trail write esiste mentre audit read manca; events esistono come primitive ma non wiring/config; hero/zero-gen hanno anomalia sorgente TS su `@AuditTrail`; 101 riferimenti `repo/path:line` controllati senza range fuori file | usare il pack come input della sessione Python; la lane website resta bloccata e deve anche correggere l'anomalia sorgente prima della traduzione hero/zero-gen |
 
 > Continuation of `feature-polyglot-tabbed-examples.md` — il vecchio piano era un evidence pack parcheggiato. Questo piano lo assorbe, aggiorna la fattibilità al 2026-12-18 e diventa la lane operativa/madre del requisito website. Il vecchio file resta evidenza storica, non fonte di lavoro futura.
 
@@ -78,7 +80,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Recupero TIC: leggere evidence pack precedente, censire preview realmente renderizzate, riverificare superfici PY/C# file:line | ✅ done | 2026-12-18 | risultato: full parity impossibile oggi; vedi Parti A-C |
 | 2 | Fissare il requisito vincolante senza trasformarlo in domanda aperta: strict full parity TS/PY/C#, esempi reali, mai inventati | ✅ done | 2026-12-18 | la risposta è già nella direttiva originale; alternative B/C/D sono possibili solo come futuro descope esplicito dell'utente, non come interpretazione |
-| 3 | Registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ not done | — | la lane website non può assorbire arch-polyglot-python/csharp senza collisione |
+| 3 | Registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ partial | 2026-12-18 | evidence pack Python creato (`evidence-polyglot-python-website-gaps.md`); restano handoff/validazione Python e matrix C#; la lane website non può assorbire arch-polyglot-python/csharp senza collisione |
 | 4 | Pre-implementation gate: per ogni blocco tabbato, tutti i simboli PY/C# devono esistere in repo implementati e conformance/cittadinanza sufficiente; altrimenti STOP | ⏳ not done | — | gate binario, mai placeholder |
 | 5 | Scrivere la spec definitiva RED end-user + provenance spec prima di qualsiasi edit implementativo website | ⏳ not done | — | il risultato end-user è già fissato; la spec si scrive quando si apre il TOC website, prima degli edit |
 | 6 | Creare/aggiornare branch website isolato e implementare componente tab + esempi TS/PY/C# nei blocchi approvati | ⏳ not done | — | branch `feature/polyglot-code-tabs`; worktree separato se il checkout resta occupato da soc-deep-treatment |
@@ -120,43 +122,49 @@ Nota di interpretazione: le righe 12-13 sono output YAML/markdown identici qualu
 
 ## Parte B — Stato reale delle superfici PY/C# al 2026-12-18
 
-### B.1 Python — cosa è vero oggi
+### B.1 Python — cosa è vero oggi (raffinato dall'evidence pack dedicato)
 
-Python è molto più reale di quanto il vecchio evidence pack ricordasse, ma la sua verità è per superficie:
+Python è molto più reale di quanto il vecchio evidence pack ricordasse, ma la sua verità è per superficie. Il dettaglio implementation-grade vive in `ai-plans/evidence-polyglot-python-website-gaps.md`; qui resta la vista lane-madre:
 
 - entity declaration reale: `EntityDecl`/`Column` (`primebrick-v3-dal-py/src/primebrick_dal/entity.py:36-52`, `102-118`), usata nel boilerplate (`primebrick-us-v3/py-boilerplate/src/boilerplate/entities.py:28-50`);
 - service composition reale: `make_service_routes` con entity permissions e RPC (`primebrick-us-v3/py-boilerplate/src/boilerplate/service_routes.py:37-82`; `primebrick-v3-sdk-py/src/primebrick_sdk/service_routes.py:91-97`);
 - error taxonomy reale: `ValidationError(message, internal_code, extra)` (`primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:53-57`);
 - SSE route reale: `streaming="sse"` + `ctx["sse"]` (`rpc_router.py:140-172`, `432-460`; writer `sse_writer.py:24-49`).
 
-Quindi questi blocchi hanno un equivalente Python concreto e non inventato:
+Classificazione corretta dei blocchi "facili":
 
-- hero entity — sì, ma in forma data-explicit, non decorator/mixin syntax;
-- zero-gen — sì;
-- OpenAPI source — sì;
-- SSE — sì;
-- typed errors — sì.
+- OpenAPI source, SSE e typed errors hanno un equivalente Python concreto e non inventato.
+- Hero e zero-gen hanno l'equivalente Python per entity/CRUD/OpenAPI/meta/admin UI, ma il loro testo website vende audit trail mentre lo snippet TS non dichiara `@AuditTrail()`: questa è prima di tutto un'anomalia della sorgente TS, non un errore da copiare in Python.
+- Cascade `depends_on` non è assente: il merge Python preserva il fatto meta e il list-service filtra la colonna pivot; manca una superficie di conformance dedicata che lo protegga prima dell'uso pubblico.
 
 ### B.2 Python — cosa NON è vero oggi
 
-Queste lacune sono evidence, non opinioni:
+Queste lacune sono evidence, non opinioni; il probe completo è nel pack figlio:
 
 - cache wiring è fuori dalla measured surface (`create_microservice.py:1-8`);
-- hooks, events fanout, audit-trail writes, bulk/duplicate restano unported (`entity_service.py:532-540`);
-- la wave attiva esclude esplicitamente dict/relation/companion facets, bulk/duplicate, FLE e display-joins (`arch-polyglot-python-microservices.md:4627-4631`);
-- grep mirato 2026-12-18 su `primebrick-v3-sdk-py/src` + `primebrick-v3-dal-py/src`: zero hit authoring per `depends_on`, `write_mode`/`writeMode`, `field_secured`, `foreign_key`, `cache_key`, `sequence_field`; `iana` compare solo nel consumo export (`entity_export.py`/`export_ldml.py`), non come authoring declaration.
+- `writeMode`, `@IanaOf`, `@SequenceField`, `@FieldSecured`, `@ForeignKey` e cache authoring non esistono nel modello Python;
+- display-join generici per `@Ref` non esistono: Python joina solo gli audit actor, non le ref di dominio;
+- `@Relation` ha solo pass-through served/nav, non enforcement meta/schema;
+- audit-trail write esiste, ma audit-trail read ritorna sempre pagina vuota;
+- `Clonable`/duplicate/bulk non hanno backing DAL anche se il router ha già la shell delle route;
+- entity events esistono come emissione primitiva e porta NATS, ma non esistono config `@Entity(events)`, wiring brick né vocabolario completo purge/duplicate/bulk;
+- MFA esiste a livello di route custom, ma non come hook sulle azioni entity generate; inoltre la consume di default è ancora unavailable perché la correlation lane non è portata;
+- la validazione server-side meta-derived (`checkEntityFields` equivalente) non esiste;
+- la pipeline schema-diff che trasforma dichiarazioni in patch SQL non esiste: esiste solo l'engine che applica migration già scritte.
 
-Conseguenza: questi blocchi NON hanno un esempio Python identico in significato alla versione TS:
+Conseguenza: questi blocchi NON hanno oggi un esempio Python completo identico in significato alla versione TS:
 
 - entity→FE umbrella completo;
-- relatability/display/cascade;
+- relatability/display;
 - data-protection;
 - IANA/writeMode;
 - behaviors completo (in particolare `Clonable`/duplicate);
 - caching;
 - events opt-out/except;
-- MFA entity delete hook (esiste MFA route-level, non lo stesso wiring entity);
+- MFA entity delete hook;
 - writeMode.
+
+`depends_on`/cascade è l'eccezione corretta: non serve inventare API, serve misurare e ufficializzare ciò che già passa.
 
 ### B.3 C# — cosa è vero oggi
 
@@ -182,29 +190,31 @@ Questo blocco può quindi essere tabbato completo anche oggi, ma è un caso spec
 
 ## Parte C — Matrice fattibilità corrente per blocco
 
+La fonte implementation-grade è `ai-plans/evidence-polyglot-python-website-gaps.md`. Questa tabella è la vista sintetica lane-madre, aggiornata dopo la self-review empirica:
+
 | blocco | PY oggi | C# oggi | verdict lane |
 |---|---|---|---|
-| hero entity | ✅ reale (EntityDecl/Column) | ❌ assente | full tabs impossibili |
-| zero-gen | ✅ reale | ❌ assente | full tabs impossibili |
-| entity→FE umbrella | ❌ mancano cache/sequence/writeMode/IANA/nav completa | ❌ | blocked |
-| relatability | ❌ ref parziale/meta, display-join e FK non presenti | ❌ | blocked |
-| ref/display | ❌ display-join/relation plane assente | ❌ | blocked |
-| cascade | ❌ `depends_on` zero hit | ❌ | blocked |
-| data-protection | ❌ FLE/field-security esplicitamente fuori wave | ❌ | blocked |
-| IANA/write-once | ❌ solo consumo export, non authoring | ❌ | blocked |
-| behaviors | ❌ audit/deletable fisici sì, ma Clonable/duplicate non ported | ❌ | blocked |
+| hero entity | ⚠️ entity/CRUD/OpenAPI/meta reali; audit-trail claim bloccato da anomalia sorgente TS (`@AuditTrail` assente nello snippet) | ❌ assente | full tabs impossibili |
+| zero-gen | ⚠️ CRUD/OpenAPI/meta reali; stessa anomalia audit-trail del hero | ❌ assente | full tabs impossibili |
+| entity→FE umbrella | ❌ mancano cache/sequence/writeMode/IANA/Clonable; nav non è più un gap | ❌ | blocked |
+| relatability | ⚠️ `@Ref` meta reale, ma display-join generici/FK/schema-diff mancanti | ❌ | blocked |
+| ref/display | ⚠️ `ref.entity` e relation facet pass-through reali; display-join/enforcement/cache mancanti | ❌ | blocked |
+| cascade | ⚠️ semanticamente presente (`depends_on` preservato + filter path) ma non ancora conformance-testato | ❌ | blocked finché non misurato; poi resta bloccato da C# |
+| data-protection | ❌ FLE/field-security assente | ❌ | blocked |
+| IANA/write-once | ❌ solo consumo export, non authoring/validation/write lifecycle | ❌ | blocked |
+| behaviors | ⚠️ audit/deletable/soft-delete reali, ma Clonable/duplicate/bulk backing assente | ❌ | blocked |
 | caching | ❌ cache wiring fuori surface | ❌ | blocked |
 | OpenAPI source | ✅ reale | ❌ | full tabs impossibili |
 | OpenAPI YAML output | artifact language-neutral | artifact language-neutral | decisione UX, non parity |
 | markdown docs output | artifact language-neutral | artifact language-neutral | decisione UX, non parity |
-| events opt-out/except | ❌ fanout/hook e configurazione eventi non ported | ❌ | blocked |
+| events opt-out/except | ⚠️ emissione primitive+NATS reali; config/wiring/vocabolario completo mancanti | ❌ | blocked |
 | SSE route | ✅ reale | ❌ | full tabs impossibili |
 | typed errors | ✅ reale | ❌ | full tabs impossibili |
-| MFA entity delete hook | ❌ route-level MFA sì, entity hook no | ❌ | blocked |
-| writeMode | ❌ zero authoring | ❌ | blocked |
+| MFA entity delete hook | ⚠️ route-level MFA strutturale, ma hook entity e consume operativa mancanti | ❌ | blocked |
+| writeMode | ❌ zero authoring/enforcement | ❌ | blocked |
 | S3 client | ✅ `boto3` reale | ✅ `AWSSDK.S3` reale | unico full-three candidato immediato |
 
-Sintesi: dei 17 authoring/consumer target logici, solo 5 hanno Python reale e solo 1 ha anche C# reale — e quel 1 non è una API Primebrick. Il requisito "tutte le preview con tutte e tre le lingue reali" è quindi **bloccato dallo stato dei linguaggi**, non dal lavoro website.
+Sintesi: Python è pienamente reale senza caveat su 4 blocchi authoring/consumer (OpenAPI source, SSE, typed errors, S3); cascade è semanticamente presente ma deve essere misurato; hero/zero-gen sono reali sul meccanismo principale ma esposti a un'anomalia della sorgente TS su audit trail. Solo S3 ha anche C# reale — e non è una API Primebrick. Il requisito "tutte le preview con tutte e tre le lingue reali" resta quindi **bloccato dallo stato dei linguaggi e da una correzione sorgente website**, non dal solo lavoro di tab UI.
 
 ## Parte D — Requisito vincolante e blocco tecnico
 
@@ -232,19 +242,25 @@ La lane website non implementa queste superfici: sono territorio delle lane poly
 
 ### Python — prerequisiti mancanti per i blocchi website
 
-| capability richiesta | blocchi sbloccati | stato/gate |
+| capability richiesta | blocchi sbloccati | stato/gate aggiornato |
 |---|---|---|
-| display-joins/general `@Ref` equivalente + relation facets | relatability, ref, entity→FE | esplicitamente fuori W3 (`arch-polyglot-python-microservices.md:4631`) |
-| physical FK declaration + migration emission | relatability | assente |
-| `depends_on` list/meta authoring | cascade | zero hit |
-| FLE/field-security authoring + runtime | data-protection | esplicitamente fuori W3 |
-| `writeMode` once/only enforcement + served meta | iana, writemode, entity→FE | zero hit |
-| `@IanaOf`/datetime zone authoring | iana, entity→FE | solo export consumption |
+| conformance/ufficializzazione `depends_on` cascade | cascade | non è un port semantico: il fatto passa già in meta+filter path, ma va misurato prima dell'uso pubblico |
+| display-joins generici `@Ref` + registry/display template | relatability, ref, entity→FE | assenti; Python joina solo audit actor |
+| physical FK declaration + schema-diff/migration emission slice | relatability | assente |
+| relation facet first-class + enforcement immutable/unique index | ref/display | served/nav pass-through esiste, enforcement assente |
+| audit-trail read plane | entity→FE e hero/zero-gen se `@AuditTrail` entra nel contratto corretto | write trail esiste; read ritorna sempre vuoto |
+| FLE/field-security authoring + runtime | data-protection | assente macro-wave |
+| `writeMode` once/only enforcement + served meta | iana, writemode, entity→FE | assente |
+| server-side meta-derived entity validation (`checkEntityFields` equivalente) | iana/writeMode e robustezza write | assente |
+| `@IanaOf`/datetime zone authoring + pair atomicity | iana, entity→FE | solo export consumption |
 | cache entity declaration + repository/server wiring | caching, entity→FE, ref | cache fuori measured surface |
-| sequence field authoring | entity→FE | zero hit |
-| Clonable/duplicate/bulk write plane | behaviors | unported (`entity_service.py:537-540`) |
-| entity events config/except + fanout | events | unported |
-| entity action middleware/hook MFA | mfa-stepup | route-level MFA non sufficiente |
+| sequence field authoring + counter atomici | entity→FE | assente |
+| Clonable/duplicate/bulk write plane | behaviors | router shell esiste, backing DAL assente |
+| entity events config/except + wiring + full action vocabulary | events | emissione primitive/NATS reali; config/wiring/vocabolario mancanti |
+| entity action middleware/hook MFA + consume operativa | mfa-stepup | route-level MFA strutturale non sufficiente; default consume unavailable |
+| schema-diff/migration generation Python | cross-cutting per FK/sequence/FLE/clone e claim "generated schema" | esiste solo migration apply engine, non derivation |
+
+Prerequisito website-side emerso nel 2026-12-18 evidence pack: hero/zero-gen devono prima essere resi coerenti in TS. O si aggiunge `@AuditTrail()` agli snippet (e allora Python deve chiudere anche audit read), oppure si corregge il copy rimuovendo la promessa di audit trail. Non si può tradurre in Python una contraddizione già presente nella sorgente TS.
 
 ### C# — prerequisiti mancanti
 
