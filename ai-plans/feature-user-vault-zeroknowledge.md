@@ -116,7 +116,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | conferma utente "ok, procediamo" — comprensione fisica zero-knowledge + forme Q8 ratificate nel blocco | ✅ TIC round 2 CHIUSO definitivamente | tutte le 8 decisioni chiuse; Q8 forma finale: zip-password browser-side, JSON-nostro+CSV dentro, Herald-ciphertext solo evoluzione futura, XLSX report-extra mai interscambio; import CSV+Bitwarden-JSON+nativo | round 3 spina |
 | 2026-12-18 | **TIC round 3 parte A**: census riuso (vault operativo + ceremony machine KMS letti interi) + probe exceljs browser + design gerarchia chiavi + data model brick | ✅ design scritto sez 3.1-3.4 | scoperte vincolanti: writeMode-only NON applicabile al vault utente (client è il decifratore — envelope serviti); salt Argon2 random non-email; zero auth surface nuova (server mai verifica password, AEAD-unwrap è il test); confine crypto per-SPAZIO non per-entry (ACL hidden server-side, industry standard); exceljs browser bundle esiste (`browser:` field in pkg) | round 3B: recovery ceremony detail + UX + spec RED |
 
-## Status: 🟠 TIC ROUND 3 in corso — spina architetturale (gerarchia chiavi + data model) progettata; prossimo: cerimonia recovery dettagliata + UX + spec RED — Plan date: 2026-12-18 UTC
+| 2026-12-18 | **TIC round 3B**: calibrazione Argon2 misurata + recovery flow Bitwarden esatto mappato + ceremony nostro design | ✅ done | Argon2 64MiB/3/4 = 265.4ms su hw riferimento (default industry adottato come proposta); flow recovery: fingerprint-trust enrollment, admin-browser decrypt, temp password via Send link (convergenza machinery); VERITÀ escrow esplicitata: org può leggere vault personale — enrollment opt-in informato obbligatorio; DIRETTIVA vincolante: lib+FE UX passano da utente prima di ratifica | round 3C: UX decision points preparati per coinvolgimento utente + edge cases PRF + spec RED |
+
+## Status: 🟠 TIC ROUND 3 — spina + recovery ceremony progettati, Argon2 calibrato; prossimo: UX decision points per l'utente (direttiva coinvolgimento) + spec RED slice 1 — Plan date: 2026-12-18 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -294,3 +296,53 @@ Audit: `@AuditTrail` governed ovunque — ciphertext in audit sicuro DAVVERO qui
 3. Parametri Argon2 calibrati con probe su hw di riferimento (target ~500-1000ms)
 4. Passkey-PRF enrollment flow edge cases (creation-time vs auth-time PRF)
 5. Spec RED architetturale slice 1 (spina crypto)
+
+## TIC ROUND 3B — RECOVERY CEREMONY + CALIBRAZIONE ARGON2 (2026-12-18)
+
+**DIRETTIVA VINCOLANTE registrata (user verbatim): "quando arriviamo ad altre lib o FE UX voglio essere coinvolto!"** — nessuna scelta libraria o UX-design viene ratificata senza presentazione in chat e coinvolgimento utente. La UX design del vault NON viene prodotta unilateralmente: si preparano i punti decisione con evidenza e si presentano.
+
+### 3.6 Calibrazione Argon2id — MISURATA su hw di riferimento (hash-wasm 4.13 reale, Chrome 158, secure context)
+
+| parametri | contesto | ms misurati |
+|---|---|---|
+| m=19MiB t=2 p=1 | minimo OWASP | 53.6 |
+| m=32MiB t=3 p=1 | intermedio | 125.8 |
+| m=64MiB t=2 p=1 | — | 172.0 |
+| **m=64MiB t=3 p=4** | **default Bitwarden industry-validated** | **265.4** |
+
+**Decisione design-grade proposta**: adottare il default industry m=64MiB/t=3/p=4 — 265ms una-volta-per-unlock è impercettibile, la memory-hardness è massima tra i candidati, i parametri sono quelli validati dal settore. Parametri memorizzati versionati in `user_keys` per migrazione futura (probe su hardware più lento va fatto in prova del 9 — su mobile debole 64MiB può pesare: la versione-parametri in riga permette downgrade per-device futuro senza migration). Nota probe: hash-wasm caricato da CDN nel browser — produzione = bundle nel FE, mai CDN runtime.
+
+### 3.7 Il flusso recovery Bitwarden ESATTO — mappato dalla documentazione ufficiale + SDK rust docs
+
+1. **Enrollment**: il membro si iscrive DA SOLO — client-side: fetch org RSA pubkey → **viene mostrato il FINGERPRINT della chiave e il membro la conferma manualmente** (trust ceremony anti-sostituzione: senza, un server malevolo potrebbe sostituire la pubkey org con una propria e catturare l'escrow) → UK wrappata con org pubkey → escrow envelope al server.
+2. **Recovery**: admin con permesso (vincoli gerarchia: solo owner recupera owner, ecc.) → **il browser dell'ADMIN** decifra org RSA privkey via la propria OVK-membership → decifra l'escrow envelope → la UK del membro esiste in chiaro SOLO nella RAM del browser admin, mai transita server → admin genera password temporanea forte → wrappa la UK con essa → upload nuovo password-envelope → comunica la temporanea al membro **via Send** (convergenza machinery!) → sessioni membro revocate → membro sblocca con temporanea e ruota subito con la propria.
+3. **Edge case operativo critico**: se la UK ruota, l'escrow diventa stale — apre un vault che non esiste più. Soluzione nostra (più pulita di Bitwarden che richiede intervento admin manuale): alla rotazione UK il client dell'utente ri-wraps automaticamente la nuova UK per la org pubkey — zero ceremony, inline nell'operazione.
+
+### 3.8 La verità onesta dell'escrow che il design DEVE raccontare — decisione informata richiesta implicita nel Q3 ratificato
+
+L'escrow wrappa la USER KEY — la stessa chiave che decifra sia lo spazio personale sia (via RSA privkey) l'accesso org. Conseguenza inevitabile e non aggirabile: **l'organizzazione che può recuperare l'account può anche leggere il vault personale del membro** — non è un effetto collaterale, è esattamente il contratto enterprise (Bitwarden whitepaper lo dice esplicito: serve anche per riprendere possesso quando il rapporto di lavoro finisce). Implicazioni UX binding registrate per il design:
+- l'enrollment DEVE essere opt-in informato con linguaggio chiaro ("la tua organizzazione potrà accedere al tuo vault in caso di recovery") — mai silenzioso;
+- la fingerprint-trust ceremony del enrollment si riusa come forma (è il pattern della ceremony KMS: conferme esplicite, mai click-through);
+- audit governato dell'enrollment e di OGNI recovery con notifica Herald obbligatoria al membro — il recovery non è mai invisibile;
+- vincolo gerarchia ruoli chi-recupera-chi mirrorato dal modello Bitwarden (owner→owner solo, ecc.) dentro RBAC nostro.
+
+### 3.9 Recovery ceremony design nostro — la sequenza implementation-grade
+
+```
+ENROLLMENT (client membro, una tantum, opt-in o policy org):
+  fetch org pubkey → fingerprint ceremony (conferma manuale)
+  → wrap UK con org pubkey → POST escrow_envelope → audit+ledger
+
+RECOVERY (browser admin, zero plaintext server):
+  admin: unlock proprio vault → decifra org privkey (via OVK membership)
+  → fetch escrow envelope membro → decifra → UK membro in RAM admin
+  → genera temp password forte (generator machinery riusata)
+  → Argon2(temp) → wrap UK → POST nuovo password-envelope + revocation sessioni membro
+  → crea Send link con la temp password → consegna al membro (Herald o canale umano)
+  → ledger forense: chi/quando/su chi — MAI materiale
+MEMBRO: login piattaforma normale → unlock vault con temp → ROTAZIONE FORZATA
+  (nuova master password + opzione rotazione UK completa — raccomandata post-recovery
+  perché UK è stata momentaneamente in mani admin: costo re-wrap CEK misurato trascurabile)
+```
+
+Cosa si riusa VERBATIM dal census KMS ceremony-machine: stato volatile abort-harmless pre-commit, ledger append-only fingerprint-only, distribuzione via mail, scrub RAM post-operazione, ordinamento commit. Cosa è diverso: niente Shamir (escrow è RSA-wrap non split), la ceremony vive nei browser di due attori non in un solo operatore.
