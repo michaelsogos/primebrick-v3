@@ -739,3 +739,41 @@ Run playwright lanciato in sessione (auth-password + job-chain-live — le spec 
 **Stato finale fire-and-forget (ordine utente)**: provider brevo REALE persiste in herald (v156: endpoint `https://api.brevo.com/v3`, sender `noreply@primebrick.dev`, key sigillata FLE in providers_pii — write-only, mai in patch, mai in file). Il dev è ora genuinamente capace di mandare mail reali. ⚠️ collisione nota: le spec kms-herald-wire/herald-s3 ripuntano il provider al loro fake durante i propri run — il re-wiring richiede la key (file temp eliminato per igiene; la key vive nel ciphertext FLE e nel transcript utente).
 
 **Residuo — il gate UMANO**: l'operatore conferma la ricezione nella inbox (attese: 2 mail "probe — ignore" delle probe di validazione + LA mail "Account temporaneamente bloccato" italiana delle 23:13). La conferma umana chiude il debito di verifica confessato nel framing.
+
+## 2026-12-18 — CORRETTIVO BINDING: il template user_locked deve ESSERE la v4 ratificata, non uno stub
+
+**Anomalia confessata dall'utente (inbox reale)**: la mail arrivata è testo corretto (copy ratificata) ma forma sparita — la struttura visiva v4 ("perfetto" 12/12) non è MAI stata portata nel seed. Peggio: `https://primebrick.dev/logo-mail.png` (nell'header ratificato) risponde **404** — logo rotto in cima. Il piano feature-user-locked diceva testualmente "copiare la struttura nel template seedato quando si implementa" — mai fatto da nessuno.
+
+**Doc receipts (verificati in investigation, mai memoria)**:
+- `temp/mailpreview/render-v4.ts:22-42` — la fonte di verità del design: ATTRS zero-padding, STYLE gradiente `.pb-band` rose-400→red-600→rose-400 flat-fallback #dc2626, BAND width-identica-al-testo, shieldTitleRow colonne 12/88 shield PNG flush-left
+- `primebrick-us-v3/herald/src/modules/templates/render-pipeline.ts:59-62` — **FATTO ARCHITETTURALE BLOCCANTE**: `composeEmailDocument` produce `<mjml><mj-body>` — mj-head NON ESISTE nel pipeline produzione. Il v4 è inimplementabile senza estenderlo
+- `primebrick-us-v3/herald/src/modules/templates/template-composition.ts` — resolveComposition: compositionStore.configValue esiste già (usato per support_email e lingua)
+- `herald/db-meta/patches/20261211000000_template_sections_model.sql:32` — kind CHECK `'header','footer'` — estendere lo schema per kind 'head' scartato: il brand head è configurazione piattaforma, va in config_entries (zero schema change, operator-sovereign)
+- `temp/mailpreview/rasterize.cjs` — pipeline asset esistente: logo-full-dark.svg→PNG 3x (playwright), shield lucide→shield-red.png 2x
+- `primebrick-v3-website/wrangler.jsonc` — deploy Cloudflare static assets da dist/client; `public/` è la root statica (logo-full-dark.svg già lì)
+- patch seed user_locked mai editare (shipped): nuovo patch additivo correttivo
+
+**Design implementativo** (zero decisioni nuove — tutto già ratificato nella v4):
+1. render-pipeline: `EmailSections.head?` opzionale → `<mjml><mj-head>${head}</mj-head><mj-body>` — additivo backwards-compatible
+2. resolveComposition: legge config opzionale `email_html_head` via compositionStore.configValue esistente → head. Brand head globale come config governed (operator-tunable)
+3. nuovo patch herald: (a) insert config `email_html_head` = ATTRS+STYLE verbatim da render-v4.ts:22-23; (b) UPDATE user_locked entrambe lingue: content_mjml = BAND+shieldTitleRow+body verbatim (copy INVARIATA — ratificata); shield URL produzione `https://primebrick.dev/shield-red.png`
+4. asset: re-run rasterize.cjs → publish `logo-mail.png` (=logo-pb rinominato come l'URL ratificato) + `shield-red.png` in website `public/` + deploy primebrick.dev
+5. spec estesa: T2 asserzioni strutturali v4 + probe HTTP 200 degli asset — RED prima, GREEN dopo
+6. re-run inbox-proof completo → l'utente riceve la mail v4 VERA → conferma umana finale
+
+## 2026-12-18 (2) — v4 DESIGN PORT COMPLETATO: la mail user_locked ora È la "perfetto" ratificata — GREEN 3/3
+
+**Wrapper completo in sessione**: RED catturato (T2 falliva sul gradiente — "currently ABSENT because the pipeline has no mj-head") → implementazione → **GREEN 3/3 in 16s** → prova del 9 live.
+
+**Implementazione**:
+- render-pipeline: `EmailSections.head` opzionale — il pipeline non aveva mj-head di sorta (il v4 era letteralmente inimplementabile prima)
+- composition: legge config governed `email_html_head` (brand design-system globale, operator-tunable) — zero schema change
+- patch firmato `20261218090000_user_locked_v4_design_port.sql`: config head (ATTRS zero-padding + STYLE gradiente `.pb-band` verbatim render-v4.ts) + content v4 entrambe lingue (BAND + shieldTitleRow 12/88 + copy INVARIATA) — applicato al boot herald, verificato nel DB live
+- asset: rasterize.cjs re-run → `logo-mail.png` 11325b + `shield-red.png` 5273b pubblicati in website public/ → branch feature/mail-template-assets → merge develop `bd27451` → `pnpm deploy` wrangler — **live 200 byte-exact su primebrick.dev** (superata trappola cache edge: 404 cachato pre-deploy, cache-buster probe + revalidate)
+- pre-flight render probe: entrambe le lingue compilano strict con gradiente+shield+logo+fallback #dc2626 PRIMA di toccare lo stack
+
+**GREEN 3/3** (`<202612180832.60771985939@smtp-relay.mailin.fr>`): T1 sent reale, T2 con TUTTE le asserzioni strutturali (gradiente compilato, shield referenziato, logo referenziato, asset HTTP 200 content-type image — probe live dentro la spec), T3 eventi brevo delivered. Copertura regressione: typecheck pulito, 14/14 test suite template herald.
+
+**Incidente cross-lane nel percorso**: tabella `herald.providers` trovata completamente svuotata (0 righe, nemmeno tombstone) — un fixture e2e di un'altra lane l'ha wipeata dopo il wiring di ieri. Re-wired dalla spec (key re-materializzata). **La postura fire-and-forget del provider reale è in guerra coi fixture che trattano la tabella come stato di test** — substrato-collisione, candidato design (persistent fake-brevo come servizio dev-stack invece che repointing, ledgered nel framing).
+
+**Residuo — gate umano finale**: l'utente conferma che la mail delle 08:32 è VISIVAMENTE la v4 ratificata (banda rossa gradiente, shield accanto al titolo, logo intatto, bordi allineati). Quella è la chiusura vera.

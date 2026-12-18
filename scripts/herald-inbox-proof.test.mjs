@@ -215,6 +215,36 @@ test('T2: the dispatched mail renders in Italian with the real lockout facts and
     senders.includes(VERIFIED_SENDER),
     `the sender must be the verified identity ${VERIFIED_SENDER} — got ${senders.slice(0, 200)}`,
   );
+
+  // ── the v4 STRUCTURE — the ratified "perfetto" design, never the bare copy.
+  // Every assertion pins one element of the ratified v4 (render-v4.ts is the
+  // source of truth — the plan ledger 2026-12-18 carries the receipts).
+  assert.match(
+    message,
+    /linear-gradient\(90deg,\s*#fb7185/i,
+    'the destructive gradient band must compile into the mail — the v4 pb-band (rose-400→red-600→rose-400), currently ABSENT because the pipeline has no mj-head',
+  );
+  assert.match(
+    message,
+    /shield-red\.png/,
+    'the shield-lock icon must render — the v4 shieldTitleRow flush-left, currently ABSENT (never ported into the seed)',
+  );
+  assert.match(
+    message,
+    /logo-mail\.png/,
+    'the real logo header must reference the production asset URL',
+  );
+  // the assets must actually EXIST at the referenced URLs — the operator's
+  // inbox showed a broken image because primebrick.dev/logo-mail.png is 404.
+  for (const asset of ['https://primebrick.dev/logo-mail.png', 'https://primebrick.dev/shield-red.png']) {
+    const probe = await fetch(asset, { signal: AbortSignal.timeout(10000) }).catch(() => null);
+    assert.ok(
+      probe && probe.status === 200,
+      `the asset must be publicly reachable (the operator saw a broken image) — ${asset} answered ${probe?.status ?? 'unreachable'}`,
+    );
+    const type = probe.headers.get('content-type') ?? '';
+    assert.ok(type.includes('image'), `the asset must serve as an image — got ${type} from ${asset}`);
+  }
 });
 
 // ── T3 — provider-side truth: brevo accepted the message for the real inbox ──
