@@ -66,20 +66,21 @@ Every turn, in this order, NO EXCEPTIONS:
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| 2026-12-18 16:37 UTC | lettura cross-repo website/sdk-py/dal-py/us-v3/core-cs/dal-cs/sdk-cs + grep vocabolari authoring + census `<pre>` | ✅ TIC empirica chiusa | il piano contiene census e matrice con file:line; nessuna modifica sorgente fatta | decisione utente sulla strategia; nessuna implementazione prima di `PROCEED` |
-| 2026-12-18 16:49 UTC | `git status`, `git add -- ai-plans/feature-website-polyglot-code-tabs.md`, `git commit`, `git push`, `git ls-remote` | ✅ piano presente su origin | anomalia concorrenza: il contenuto completo è entrato in `6d7bf2b` da una lane parallela che ha sweepato il file untracked; `afed289` corregge solo trailing whitespace e il remote `feature/nav-virtual-groups-red-specs` punta ad `afed2896d4624b137474a0c24420a9ad29aa15ef` | attesa decisione utente; nessuna riscrittura storia |
+| 2026-12-18 16:37 UTC | lettura cross-repo website/sdk-py/dal-py/us-v3/core-cs/dal-cs/sdk-cs + grep vocabolari authoring + census `<pre>` | ✅ TIC empirica chiusa | il piano contiene census e matrice con file:line; nessuna modifica sorgente fatta | strict parity già ratificata; nessuna implementazione prima delle dependency |
+| 2026-12-18 16:49 UTC | `git status`, `git add -- ai-plans/feature-website-polyglot-code-tabs.md`, `git commit`, `git push`, `git ls-remote` | ✅ piano presente su origin | anomalia concorrenza: il contenuto completo è entrato in `6d7bf2b` da una lane parallela che ha sweepato il file untracked; `afed289` corregge solo trailing whitespace e il remote `feature/nav-virtual-groups-red-specs` punta ad `afed2896d4624b137474a0c24420a9ad29aa15ef` | nessuna riscrittura storia |
+| 2026-12-18 18:41 UTC | revisione self-critica dopo report utente | ✅ correzione applicata | la pseudo-decisione A/B/C/D è stata rimossa: la direttiva originale già fissa strict full parity; il blocco è tecnico (API PY/C# mancanti), non una scelta utente | coordinare/monitorare le lane polyglot; TOC website solo dopo gate authoring |
 
 > Continuation of `feature-polyglot-tabbed-examples.md` — il vecchio piano era un evidence pack parcheggiato. Questo piano lo assorbe, aggiorna la fattibilità al 2026-12-18 e diventa la lane operativa/madre del requisito website. Il vecchio file resta evidenza storica, non fonte di lavoro futura.
 
-## Status: 🔴 BLOCKED — TIC completata; il risultato completo è oggi impossibile senza violare il vincolo "non inventare". In attesa di decisione utente sulla strategia — Plan date: 2026-12-18 16:37 UTC
+## Status: 🔴 BLOCKED — TIC completata; il requisito strict parity è già ratificato dalla direttiva originale, ma oggi è impossibile senza inventare API PY/C#. Blocco tecnico: authoring parity cross-language — Plan date: 2026-12-18 16:37 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Recupero TIC: leggere evidence pack precedente, censire preview realmente renderizzate, riverificare superfici PY/C# file:line | ✅ done | 2026-12-18 | risultato: full parity impossibile oggi; vedi Parti A-C |
-| 2 | Decisione utente vincolante sulla strategia di verità/scope (Parte D): parity-first raccomandata vs alternative esplicite | ⏳ not done | — | nessuna risposta è già nei doc: la direttiva chiede esempi reali ovunque, ma lo stato dei linguaggi non li consente |
-| 3 | Se strategia parity-first: registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ not done | — | la lane website non può assorbire arch-polyglot-python/csharp senza collisione |
+| 2 | Fissare il requisito vincolante senza trasformarlo in domanda aperta: strict full parity TS/PY/C#, esempi reali, mai inventati | ✅ done | 2026-12-18 | la risposta è già nella direttiva originale; alternative B/C/D sono possibili solo come futuro descope esplicito dell'utente, non come interpretazione |
+| 3 | Registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ not done | — | la lane website non può assorbire arch-polyglot-python/csharp senza collisione |
 | 4 | Pre-implementation gate: per ogni blocco tabbato, tutti i simboli PY/C# devono esistere in repo implementati e conformance/cittadinanza sufficiente; altrimenti STOP | ⏳ not done | — | gate binario, mai placeholder |
-| 5 | Scrivere la spec definitiva RED end-user + provenance spec prima di qualsiasi edit implementativo website | ⏳ not done | — | design in Parte F; esecuzione solo dopo strategia ratificata |
+| 5 | Scrivere la spec definitiva RED end-user + provenance spec prima di qualsiasi edit implementativo website | ⏳ not done | — | il risultato end-user è già fissato; la spec si scrive quando si apre il TOC website, prima degli edit |
 | 6 | Creare/aggiornare branch website isolato e implementare componente tab + esempi TS/PY/C# nei blocchi approvati | ⏳ not done | — | branch `feature/polyglot-code-tabs`; worktree separato se il checkout resta occupato da soc-deep-treatment |
 | 7 | Eseguire spec GREEN in sessione, `pnpm run check`, `pnpm run test:static`, browser E2E e prova del 9 visiva/HTTP sul server harness | ⏳ not done | — | lifecycle docs website; mai solo typecheck |
 | 8 | Aggiornare baseline canonization deliberatamente, ledger piano, commit path-scoped e push | ⏳ not done | — | baseline update è una decisione di contenuto, non rigenerazione cieca |
@@ -115,7 +116,7 @@ La pagina canonica renderizza `DevVariantShell` + 16 proof component (`src/pages
 | 18 | writeMode | `writemode-proof.astro:218` | authoring write lifecycle | `writeMode:"only"` / `"once"` |
 | 19 | S3 client | `s3-proof.astro:206` | consumer esterno standard AWS | `@aws-sdk/client-s3` contro endpoint S3-compatible Primebrick |
 
-Nota di interpretazione: le righe 12-13 sono output YAML/markdown identici qualunque sia il linguaggio del servizio. Sono "code preview" visibili, ma non esiste una versione Python o C# semanticamente diversa. La Parte D chiude la scelta UX: tab identiche duplicate oppure label esplicita "output language-neutral". Nessuna delle due cambia il vincolo sui blocchi authoring.
+Nota di interpretazione: le righe 12-13 sono output YAML/markdown identici qualunque sia il linguaggio del servizio. Anche queste finestre ricevono le tre tab per coerenza della richiesta; i pannelli PY/C# mostrano lo stesso artifact perché quella è la verità tecnica, non una duplicazione fittizia. Il vincolo sugli esempi authoring resta invariato.
 
 ## Parte B — Stato reale delle superfici PY/C# al 2026-12-18
 
@@ -205,35 +206,25 @@ Questo blocco può quindi essere tabbato completo anche oggi, ma è un caso spec
 
 Sintesi: dei 17 authoring/consumer target logici, solo 5 hanno Python reale e solo 1 ha anche C# reale — e quel 1 non è una API Primebrick. Il requisito "tutte le preview con tutte e tre le lingue reali" è quindi **bloccato dallo stato dei linguaggi**, non dal lavoro website.
 
-## Parte D — Decisione utente richiesta, spiegata in pratica
+## Parte D — Requisito vincolante e blocco tecnico
 
-Il vincolo utente originale è: esempi concreti, corretti, reali, mai inventati. Questo vincolo è più forte della richiesta estetica delle tab. Quindi serve una decisione esplicita fra strade reali:
+Il requisito non è ambiguo e non va trasformato in una domanda aperta: **ogni code preview deve avere TS default, poi PY, poi C#, con esempi concreti e reali semanticamente identici; mai inventare sintassi**. Questo è il contratto end-user della lane.
 
-### Opzione A — parity-first (raccomandata)
+La conseguenza tecnica è strict parity-first:
 
-Prima si completano le superfici Python/C# mancanti nelle lane polyglot proprietarie, poi il website implementa tutte le tab in una sola release coerente.
+1. prima devono esistere, nei repo Python/C# proprietari, le API citate dagli esempi;
+2. poi il website può mostrarle come verità di prodotto;
+3. finché quelle API non esistono, implementare le tab complete significherebbe necessariamente scrivere pseudo-codice o roadmap travestita da codice — esattamente la violazione vietata dalla direttiva.
 
-In pratica per l'utente: oggi non cambia nulla sulla pagina; quando le tab arrivano, ogni pannello è vendibile davvero perché un brick Python/C# può scrivere quella cosa. Costo: il risultato website attende il programma polyglot; non è un ritardo arbitrario, è la conseguenza fisica del "non inventare".
+Non ci sono quindi alternative accettabili dentro il requisito corrente. Le deviazioni possibili esistono solo come **descope esplicito dell'utente**, mai come interpretazione dell'agente:
 
-### Opzione B — tab visivamente complete ma con stato onesto nei pannelli mancanti
+- mostrare pannelli "non ancora implementato" al posto del codice;
+- avere tab asimmetriche solo dove la superficie esiste già;
+- sostituire l'authoring Primebrick con consumer HTTP generici.
 
-Ogni code preview riceve subito TS/PY/C#. Dove un linguaggio non ha la superficie, il pannello non mostra codice inventato ma una spiegazione di stato ("non ancora implementato").
+Nessuna di queste forme soddisfa il requisito originale. Se l'utente le vorrà, dovrà ratificare una modifica di scope che verrà scritta qui. In assenza di quel descope, la lane resta bloccata sulle dependency della Parte E.
 
-In pratica: la pagina diventa subito coerente visivamente, ma non soddisfa la richiesta letterale "esempi concreti e reali identici" su molti pannelli. È una scelta di marketing/trasparenza, non una parity tecnica.
-
-### Opzione C — tab asimmetriche solo dove la verità esiste
-
-Si implementano subito tutte e tre le tab solo su S3; PY+TS senza C# oppure solo TS/PY su hero/zero-gen/OpenAPI/SSE/errors; il resto resta TS-only.
-
-In pratica: niente menzogne, ma la pagina diventa incoerente: alcune finestre hanno tre tab, alcune due, alcune una. Il requisito "tutte le preview" non è soddisfatto.
-
-### Opzione D — reinterpretare gli esempi come consumo REST language-neutral
-
-Per C#/Python si mostrano client HTTP che consumano le API piattaforma invece delle declaration Primebrick native.
-
-In pratica: tutto è tecnicamente reale, ma cambia il significato della pagina: non dimostra più che puoi scrivere microservizi Primebrick in quel linguaggio. È semanticamente diverso dal TS e quindi non raccomandata.
-
-**Default proposto se l'utente conferma senza scegliere diversamente: Opzione A.** Qualunque altra scelta deve essere scritta qui prima del TOC.
+Il blocco S3 è l'unico caso full-three immediatamente possibile perché usa SDK AWS reali in tutte e tre le lingue. Anche implementarlo da solo non chiude la feature: la richiesta è su **tutte** le preview. Per questo il piano non lo trasforma in una vittoria parziale spacciata per completamento.
 
 ## Parte E — Dependency matrix authoring da chiudere prima della parity-first
 
@@ -298,10 +289,7 @@ Il piano C# corrente punta a conformance e pilota base; anche dopo il primo pilo
 
 ### F.3 Output YAML/markdown language-neutral
 
-Due trattamenti possibili, da chiudere con la decisione utente:
-
-1. **label esplicita** nel pannello: "output identico in TS/PY/C#" — raccomandata perché non duplica contenuto senza informazione;
-2. **tab con contenuto identico** — letterale ma rumorosa.
+Anche gli output YAML/markdown ricevono le tre tab, per coerenza della richiesta. Il contenuto dei tre pannelli è identico perché l'artifact è language-neutral: questa non è una finzione né una duplicazione inventata, è la verità tecnica del contratto. La window può dichiarare in caption che l'output è identico in tutte le lingue supportate, ma senza rimuovere le tab.
 
 Il blocco S3 invece ha tre esempi realmente diversi perché è consumer-side nei tre SDK AWS.
 
@@ -326,7 +314,7 @@ Questa spec non è il meccanismo primario di enforcement: il meccanismo primario
 
 ## Parte G — Spec RED end-user definitiva
 
-Da scrivere prima degli edit implementativi. Non si scrive ora perché la strategia (A/B/C/D) cambia ciò che è conforme; scriverla prima della decisione sarebbe falsa precisione.
+Da scrivere prima degli edit implementativi. Il risultato end-user è già fissato dal requisito strict parity; non ci sono fork di scope da risolvere. La spec non è stata ancora materializzata in questo turno perché la richiesta operativa immediata era la creazione del piano e il TOC website resta bloccato dalle dependency linguistiche: quando la lane si apre, questa sezione diventa spec eseguibile RED prima di qualunque modifica ai componenti.
 
 ### G.1 Static spec — `specs/polyglot-code-tabs.spec.ts`
 
@@ -337,7 +325,7 @@ End-user truths:
 3. ogni window ha `data-polyglot-example="<slug>"` stabile;
 4. ogni pannello attivabile ha `data-example-lang` e semantic markers attesi;
 5. nessun placeholder/pseudo-sintassi presente;
-6. gli output language-neutral seguono il trattamento deciso in F.3;
+6. gli output language-neutral hanno tre tab con contenuto identico e caption che dichiara la language-neutrality;
 7. le stringhe copy nuove visibili sono tradotte in tutte e sei le lingue; niente fallback inglese silenzioso.
 
 ### G.2 Browser E2E — `specs/e2e/polyglot-code-tabs.e2e.ts`
