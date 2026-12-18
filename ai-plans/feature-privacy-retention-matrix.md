@@ -288,3 +288,12 @@ The astro compliance-pages stream (`feature-website-compliance-pages.md`) is the
 - **(B)** Spec verifies api-side via the reschedule-existing-trigger operator path; census gap ledgered as its own debt block.
 - **(C)** Other direction.
 
+
+### Addendum — option-B viability VERIFIED by design (2026-12-18, pre-decision)
+
+User asked for the decision explained well — final verification round on the write path:
+
+- `SYSTEM_TRIGGER_FROZEN_FIELDS = [event_subject, target_subject, run_as, payload_map, filter]` (jobs.service.ts:244) — **`schedule_spec` is deliberately NOT frozen**. The design comment is verbatim: *"the user governs cadence and display, the code owns the inter-service contract"*. Editing a system trigger's schedule is a SANCTIONED product feature, not a workaround — the reconcile preserves user cadence by the same compare.
+- `beforeUpdate` runs `assertCallableTarget(body)` on the RAW patch body — a schedule-only patch carries no `target_subject`, so the census validation is skipped by construction (jobs.service.ts:360, 45-47).
+- Consequence: the operator chain "edit cadence → fire → restore cadence" is viable TODAY for `api.partition_maintenance` with zero fixes. Option B is not a hack — it is the platform's own intended cadence-governance surface.
+
