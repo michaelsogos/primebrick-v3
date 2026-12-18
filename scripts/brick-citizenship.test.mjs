@@ -20,12 +20,19 @@
  *        with audit columns stamped (created_by/updated_by populated)
  *   C6 — graceful shutdown: docker stop → the registry row transitions
  *        offline (the unregister frame lands — never a silent death)
+ *   C7 — labels RESOLVE through the real read path the launcher uses:
+ *        GET /api/v1/system/translations/<module>/<lang> on the BE with a
+ *        real authenticated actor returns every brick key in every seeded
+ *        language — never a raw key echoed back. Absent seeds = the brick
+ *        is visible in shape but unreadable to a human — a citizenship
+ *        failure (arch-polyglot W3.2).
  *
  * The spec never seeds platform state beyond the brick's own entity rows it
  * creates (and cleans up after itself through the delete step).
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => {
@@ -36,6 +43,8 @@ const CODE = opt('code', 'boilerplate');
 const PORT = Number(opt('port', '3020'));
 const CONTAINER = opt('container', `primebrick-${CODE.replace(/_/g, '-')}`);
 const ENTITY = opt('entity', 'test_item');
+// table plural drives the nav keys — never naive pluralization on clone
+const TABLE = opt('table', `${ENTITY}s`);
 const BASE = `http://localhost:${PORT}`;
 
 const results = [];
@@ -183,6 +192,61 @@ await step('C5', 'CRUD roundtrip over HTTP — create/list/get/update/delete + a
   const del = await http(`/api/v1/entities/${ENTITY}/${uuid}?version=${v2}`, { method: 'DELETE' });
   assert.ok([200, 204].includes(del.status), `delete status ${del.status}: ${del.text.slice(0, 200)}`);
   return `uuid ${uuid.slice(0, 8)}… full roundtrip`;
+});
+
+// C7 — translations resolve through the real launcher read path. The spec
+// mints an ephemeral actor, logs in through the REAL Casdoor password grant
+// (never a forged header — the BE is STANDALONE JWT) and reads the flat
+// i18n dict exactly like the FE does. Presence alone is not enough: a dict
+// that echoes the raw key is the failure mode this block exists to catch,
+// so every language carries one byte-exact anchor on the nav label — the
+// key whose values are distinct across all seven languages.
+await step('C7', 'labels resolve via BE translations endpoint — all keys, all languages, never raw', async () => {
+  const KEYS = [
+    `${CODE}.${TABLE}.nav`,
+    `${CODE}.${TABLE}.nav.create`,
+    `${CODE}.entities.${ENTITY}.singular`,
+    `${CODE}.entities.${ENTITY}.plural`,
+    `${CODE}.entities.${ENTITY}.fields.name`,
+    `${CODE}.entities.${ENTITY}.fields.note`,
+    `${CODE}.entities.${ENTITY}.fields.enabled`,
+    `${CODE}.entities.${ENTITY}.fields.updated_at`,
+  ];
+  // byte-exact anchors on the nav list label — distinct in every language,
+  // so a fallback bug serving one language for all can never pass silently.
+  const NAV_ANCHORS = {
+    'de-DE': 'Testeinträge',
+    'en-GB': 'Test items',
+    'en-US': 'Test items',
+    'es-ES': 'Elementos de prueba',
+    'fr-FR': 'Éléments de test',
+    'it-IT': 'Elementi di test',
+    'pt-PT': 'Itens de teste',
+  };
+  const actor = await mintEphemeralAdminActor(`c7probe${Date.now()}`);
+  try {
+    const token = await loginActor(actor);
+    const beBase = process.env.BE_BASE_URL ?? 'http://localhost:3001';
+    const missing = [];
+    for (const [lang, anchor] of Object.entries(NAV_ANCHORS)) {
+      const res = await fetch(`${beBase}/api/v1/system/translations/${CODE}/${lang}`, {
+        headers: { authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(8000),
+      });
+      const body = await res.text();
+      assert.equal(res.status, 200, `translations ${lang} status ${res.status}: ${body.slice(0, 200)}`);
+      const dict = JSON.parse(body);
+      for (const key of KEYS) {
+        const value = dict[key];
+        if (value == null || value === '' || value === key) missing.push(`${lang}:${key}`);
+      }
+      assert.equal(dict[`${CODE}.${TABLE}.nav`], anchor, `${lang} nav anchor — got '${dict[`${CODE}.${TABLE}.nav`]}', expected '${anchor}'`);
+    }
+    assert.equal(missing.length, 0, `unresolved keys: ${missing.join(', ')}`);
+    return `${KEYS.length} keys × ${Object.keys(NAV_ANCHORS).length} languages resolved`;
+  } finally {
+    await destroyEphemeralActor(actor.username).catch(() => {});
+  }
 });
 
 // C6 — graceful shutdown (only with --shutdown: it kills the brick under

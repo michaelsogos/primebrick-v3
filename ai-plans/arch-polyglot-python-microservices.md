@@ -4672,3 +4672,38 @@ I messaggi d'errore della derivation referenziano machinery TS (`service.tableNa
 ### Prova del 9 end-user definitiva di W3.1
 
 NON ancora eseguita nella forma finale: il launcher FE che mostra il brick è la prova browser — vive in W3.4 (spec E2E) perché richiede le translations seeds (W3.2: senza seeds il launcher mostrerebbe chiavi raw, non label) — la visibilità vera end-user si misura allora, mai prima. La prova di questo turno è la verità meccanica completa: registry popolato + enrollment accettato + citizenship verde.
+
+## 13.78 W3.2 GREEN — translations seeds 7 lingue + schemas register frame — citizenship 6/6 con C7 (2026-12-18, continuazione)
+
+### Scope eseguito
+
+BLIND-C chiuso: i semi delle traduzioni del brick esistono e il launcher li risolve. Scope cresciuto durante la misura per un secondo difetto emerso dal RED — documentato sotto, mai silenzioso.
+
+### Catena di prova — ogni anello misurato in questa sessione
+
+1. **Spec estesa prima del seeds** (dottrina coverage-first): citizenship-spec C7 — menta un attore effimero admin, login REALE via Casdoor password grant (mai header forgiati: il BE è STANDALONE JWT), legge `GET /api/v1/system/translations/<module>/<lang>` esattamente come il FE. Asserzioni: tutte le 8 chiavi presenti in tutte le 7 lingue, valori mai vuoti mai echo della chiave, più un'ancora byte-exact per lingua sulla label nav (`Testeinträge`/`Test items`/`Elementos de prueba`/`Éléments de test`/`Elementi di test`/`Itens de teste` — distinte in ogni lingua, così un fallback che serva una lingua per tutte non può mai passare silenzioso).
+2. **RED genuino doppio, misurato**: C7 FAIL con `404 Unknown translation module: 'boilerplate'` — il BE non scopriva nemmeno il modulo. Controprova decisiva nello stesso processo BE: crm 200 (362 chiavi), herald 200 (217 chiavi), boilerplate 404.
+3. **Root cause 1 — gap di portatura python**: il BE scopre i moduli translations solo per servizi il cui registry row dichiara `schemas` non vuoto (`discoverServiceEntities` salta `(s.schemas?.length ?? 0) === 0`). Evidenza DB: boilerplate registrava `schemas={}` contro `{crm}`/`{herald}` dei brick TS. Il gap: `create_microservice` python riceve `schemas` ma non lo inoltrava mai alla config del registrar (il passthrough nel registrar esisteva già — `payload["schemas"] = cfg.get(...) or []` — ma la config non lo conteneva mai). Riparato in sdk-py: `"schemas": list(schemas)` nella config, mirror esatto del reference TS (`schemas: this.config.schemas ?? []`). La conformance boot-orchestration resta 9/9 (la fixture non dichiara schemas — entrambi i lati emettono `[]`, immutato).
+4. **Root cause 2 — seeds assenti**: patch `20261215910000_seed_boilerplate_translations.sql` — 8 chiavi × 7 lingue = 56 righe, shape mirror del boilerplate TS (INSERT semplice ON CONFLICT DO NOTHING, created_by 'system' — il dump consolidato crm con OVERRIDING SYSTEM VALUE è artefatto di produzione migrata, mai shape per un brick nuovo). Le famiglie di chiavi censite dai golden vector nav-derivation + test_item_meta, mai stimate: `<code>.<table>.nav[.create]` (emesse dalla derivation) + `<code>.entities.<entity>.{singular|plural|fields.<col>}` (namespace entities_ns). Manifest ri-firmato col tool governed `primebrick-db sign` (4 patches) — il boot fail-closed su patch non firmata ha protetto la chain esattamente come progettato (il brick è morto mid-measurement quando il watcher ha visto la patch non ancora firmata: comportamento voluto, non incidente).
+5. **Migrazione applicata live**: restart → 56 righe in `boilerplate.translations`, registry `schemas={boilerplate}` online.
+6. **Prova del 9**: probe diretto autenticato — `it-IT` serve "Elementi di test"/"Nuovo elemento di test"/"Elemento di test"/"Nome". GREEN ufficiale: **citizenship 6/6 — C7 PASS "8 keys × 7 languages resolved"**. sdk-py 129/129 + governance green, boot-orchestration conformance 9/9 preservata.
+
+### Difetto di piattaforma BE scoperto — PARCHEGGIATO per la lane BE (fuori scope python, prova acclusa)
+
+`TranslationsService.serviceEntities` è memoized per-istanza e l'istanza è singleton di processo (`new TranslationsService()` in `translationsRouter()` chiamato una volta). La discovery gira UNA VOLTA nella vita del processo e non si ripopola MAI — un servizio che registra `schemas` dopo la prima discovery resta 404 fino al restart del BE. Il commento sul codice promette "a service that registers after the first discovery is picked up on the next unknown-module resolve" ma il codice non lo implementa (`this.serviceEntities ?? discover()` — mai refresh su miss). In produzione: ogni brick deployato indipendentemente richiede un restart del BE per diventare traducibile. Riparazione candidata (lane BE): su miss in `resolveEntity`, re-run discovery una volta prima di arrendersi al 404. La misura di W3.2 ha richiesto un restart governed del BE dev (`dev-stack.mjs restart be`) — atto operativo, non riparazione. **Decisione utente richiesta a fine wave: aprire item sulla lane BE o accettare la caratteristica.**
+
+### Fatti operativi imparati (vincolanti per i clone e le wave future)
+
+- **Le migrazioni seeds non invalidano la cache Redis delle traduzioni** — invalidation-on-write copre solo le scritture via BE CRUD; INSERT diretti da migrazione restano serviti stale fino al TTL di 6 ore (`translations:i18n:<schema>:<lang>`, TTL safety-net documentato). Per il dev la flush manuale è l'atto operatore onesto; per la produzione la caratteristica è accettata dal design TTL. Nessuna flush è stata necessaria in questa misura perché il modulo non era mai stato servito (404 precedenti non cachano).
+- **Clone-procedure eredità**: i seeds translations viaggiano col clone nella sua db-meta — la rinominazione del clone deve coprire il prefisso chiavi `boilerplate.` → `<nuovo>.` nelle VALUES della patch, oltre ai nomi file. Da documentare nella clone-procedure alla chiusura della wave.
+- Il watcher dev osserva solo `src/` del brick — modifiche alle libs montate (sdk-py/core-py/dal-py) richiedono restart esplicito del container per essere caricate.
+
+### Commit della wave
+
+- sdk-py `feature/vault-rotation-hint`: schemas forwarding fix in create_microservice — 129/129 unittest + governance + boot-orchestration 9/9
+- us-v3 (branch integration utente): patch seed translations + MANIFEST ri-firmato
+- workspace: citizenship-spec C7 (import test-auth-actor, opzione --table per la pluralizzazione mai naive)
+
+### Prova del 9 end-user definitiva di W3.2
+
+Meccanica completa misurata: l'endpoint che il launcher consuma serve le label risolte in tutte le 7 lingue. La prova browser finale — un utente che VEDE le voci tradotte nel launcher — resta W3.4 (spec E2E), perché è lì che il launcher intero viene esercitato come lo vede un umano.
