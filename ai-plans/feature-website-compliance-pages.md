@@ -68,24 +68,26 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 10:22 UTC | risposta framework USA ricevuta | ✅ done | utente: “tutte queste… troviamo evidenze empiriche nei piani e nel codice… dividi la ricerca in micro task… servono tutti secondo me!” | SOC 2/NIST CSF/CISA ZTMM/PCI DSS tutti in scope; ricerca profonda obbligatoria prima della proposta di aggregazione |
 | 2026-12-18 10:42 UTC | R2-A/R2-B/R2-C evidence pass interrotto per richiesta stato utente | 🟠 interim | evidenze raccolte su SOC2/NIST/CISA/PCI, ISO family, GDPR/CCPA/CPRA readiness; nessuna implementazione website toccata | risultati parziali transcritti in Part I prima di rispondere; ricerca continua dopo chiarimento stato |
 | 2026-12-18 10:55 UTC | R2-D AI/accessibility + fresh perimeter census | ✅ done | evidenze trascritte in Part I6/I7/I8; matrice consolidata in Part J; nessuna implementazione website toccata | spiegare la matrice in chat e fare UNA sola domanda di perimetro prima delle aggregazioni |
+| 2026-12-18 11:20 UTC | round decisions user 2026-12-18 (settori, framing abilitatore, dottrina verità, perimetro A, 4 piani dedicati) | ✅ done | decisioni verbatim trascritte in Part K; draft creati: `feature-privacy-hyper-compliance.md`, `feature-ai-governance-compliance.md`, `feature-accessibility-conformance.md`, `analysis-compliance-perimeter-expansion.md` | commit path-scoped 5 file + prossima singola domanda: sector map R2-E |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — evidence matrix consolidated; awaiting one user perimeter decision before aggregation proposals — Plan date: 2026-12-18 10:55 UTC / 11:55 CET
+## Status: 🟠 TIC ROUND 2 — perimeter/truth/sector-axis decisions ratified (Part K), 4 delta plans spawned; next single question: sector map aggregation — Plan date: 2026-12-18 11:20 UTC / 12:20 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Documentation deep-dive website + workspace + compliance plans before TIC | ✅ done | 2026-12-18 | receipts and ledger above |
 | 2 | Seed plan created in `primebrick-workspace/ai-plans/` | ✅ done | 2026-12-18 | this file; commit in this same turn |
 | 3 | TIC round 1 — governance/truthfulness/product framing questions to user | ✅ done | 2026-12-18 | user answers transcribed in Part E; website lane explicitly authorized |
-| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ⏳ partial | 2026-12-18 | evidence matrix consolidated in Part J; one perimeter question open before aggregation proposals |
+| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ⏳ partial | 2026-12-18 | evidence matrix Part J consolidated; sector axis + framing + truth doctrine + perimeter A ratified in Part K; next single question: sector map |
 | 5 | TIC round 3 — page anatomy, copy source-of-truth, preview/evidence assets, language rollout | ⏳ not done | — | starts only after round 2 answers |
 | 6 | TIC round 4 — implementation architecture + final exhaustive RED spec design | ⏳ not done | — | must end with zero open questions before PROCEED |
 | 7 | Create website feature branch before first tracked product edit | ⏳ not done | — | proposed slug: `feature/compliance-pages` |
 | 8 | Write final persistent spec and execute it RED before implementation | ⏳ not done | — | spec must encode end-user visible result, not mechanism |
 | 9 | TOC implementation in `primebrick-v3-website` | ⏳ not done | — | only after explicit PROCEED and complete TIC |
 | 10 | Execute spec GREEN in-session + browser/HTTP prova del 9 on real dev stack | ⏳ not done | — | browser-visible result, never assumptions |
-| 11 | Update ledger/task table + path-scoped commits + pushes every turn | ⏳ partial | 2026-12-18 | seed/interim/R1/process/perimeter/evidence-census commits pushed through `da9ee37`; evidence-matrix commit follows in this same turn |
+| 11 | Update ledger/task table + path-scoped commits + pushes every turn | ⏳ partial | 2026-12-18 | commits pushed through `3e3ef44`; Part K decisions + 4 spawned-plan drafts commit follows in this same turn |
+| 12 | Spawn delta-closure plans for privacy/AI/accessibility/emerging-frameworks so gaps become "in roadmap → assumed true" | ✅ done | 2026-12-18 | `feature-privacy-hyper-compliance.md`, `feature-ai-governance-compliance.md`, `feature-accessibility-conformance.md`, `analysis-compliance-perimeter-expansion.md` — detailed virgin-session drafts per user order |
 
 ---
 
@@ -462,6 +464,101 @@ Legend: **Strong** = implementation evidence exists and can be demonstrated; **P
 | COPPA/FCRA | US child privacy / consumer reporting laws | **Absent by design** | Already excluded in privacy program; inclusion would be an exclusion/not-supported statement, not a support page. | Probably excluded unless user wants explicit “not supported” scope page. |
 | FedRAMP/StateRAMP | US government cloud procurement authorization paths | **Absent** | Relevant only if targeting government cloud offerings; very heavy organizational/evidence process. | Probably excluded unless go-to-market says public sector. |
 | Global privacy laws beyond EU/California | LGPD, PIPEDA, UK GDPR, Swiss FADP, APPI, ePrivacy etc. | **Not inventoried deeply** | “Full spectrum” cannot literally mean every national law without scope explosion. | Requires explicit user perimeter decision. |
+
+---
+
+## Part K — Round 2 user decisions (2026-12-18 ~12:00 CET — BINDING, never reopen)
+
+### K1. Taxonomy axis — SECTORS, not geography (verbatim user decision)
+
+> "siamo sicuri che li vogliamo mettere insieme perché sono americani? io
+> preferivo più per settore (Health, FinTech, Sec IT, etc.), come il primo
+> punto, quello è un settore a tutti gli effetti, che sia americano o eu o
+> altro."
+
+Binding consequences:
+- Hub/pages are grouped by **sector/domain**, never by jurisdiction. Privacy
+  & data protection is itself a full sector, transversal across EU/US/any law.
+- Candidate sector map (NOT yet ratified — this is the next single question):
+  **Privacy & Data Protection** (GDPR, CCPA+CPRA, ISO 27701/27018/29100/27555,
+  EU Data Act candidate) · **Sec IT / Security Governance** (ISO 27001/27002/
+  27017, SOC 2, NIST CSF, CISA ZTMM, NIS2, OWASP, CRA candidate) · **Health**
+  (HIPAA) · **FinTech** (GLBA, PCI DSS, DORA) · **Education** (FERPA) ·
+  **AI Governance** (EU AI Act, ISO 42001/23894/42005, NIST AI RMF) ·
+  **Accessibility** (WCAG, VPAT, Section 508, EN 301 549, EAA legal context).
+- Each acronym still gets its own page dignity per the original user story;
+  sectors organize the hub, they do not erase per-acronym pages. Natural
+  clusters (CCPA+CPRA one page; WCAG/VPAT/508/EN301549 evidence chain) are
+  aggregation questions still open in R2-E.
+
+### K2. Enabler framing — deepened verbatim (BINDING copy/design principle)
+
+> "non siamo la compliance né la promessa, siamo l'abilitatore, noi dobbiamo
+> contenere tutti i meccanismi ma certe cose sono fuori dal nostro contesto!
+> i backup non li facciamo noi ma ci assicuriamo che siano compliant per
+> costruzione !!! @fieldsecurity()"
+>
+> "PrimeBrick abilita non promette certificazioni, noi supportiamo cose che
+> altrimenti renderebbero il prodotto non certificabile !! che è peggio!"
+
+Operational consequences for ALL page copy:
+- Pages present **mechanisms the platform contains** — without which the
+  deployer's product could not even be certifiable/conformable.
+- Out-of-context items (backup infrastructure, org policies, contracts,
+  roles) are never promised; instead we show how our construction makes
+  them conformable. Canonical example ratified: backups are the deployer's
+  job, but `@FieldSecured` guarantees backups physically contain only
+  ciphertext — compliance-by-construction, not operational promises.
+- The worst positioning is being the reason a product is **not certifiable**;
+  the mission is removing exactly those blockers.
+
+### K3. Truth doctrine — verbatim ratified, consistent with soc-deep-treatment lane
+
+> "SE C'È UN PIANO O UN CODICE ALLORA È IN ROADMAP E QUINDI ASSUNTO PER VERO!!!
+> NON È VERO QUANDO NON ESISTE PROPRIO O È BUCATO E NON C'È UN PIANO O UNA
+> REMEDIATION IN ATTO, QUELLO SOLO È KO!"
+
+Matrix: exists+works → TRUE · plan-or-code exists → in roadmap → ASSUMED TRUE ·
+doesn't exist → KO fabrication · broken+no plan → KO · broken+active
+plan/remediation → in roadmap → TRUE.
+
+User applied it explicitly in this round: AI governance and accessibility are
+treated as true on the website **because dedicated plans now exist** ("noi qui
+lo daremo per scontato come true, se c'è un piano = a breve si farà!").
+Consequence: claims may narrate the roadmap as direction-truth, but must
+still be mechanism-true — never invent mechanisms not in any plan/code.
+
+### K4. Perimeter — option A ratified verbatim
+
+> "A - spettro completo prodotto, se nel mentre altre normative/compliances
+> rientrano allora le citeremo in modo opportuno, se non rientrano oggi amen!"
+>
+> "voglio tutto! tutto! approfondimento con piano dedicato"
+
+Binding: full product-relevant spectrum INCLUDING CRA, DORA, EU Data Act,
+EAA and the deepening of AI/accessibility — with dedicated plans (K5).
+Country-by-country privacy expansion, FedRAMP/StateRAMP, COPPA/FCRA stay on
+the watch-list: cited opportunistically if they naturally re-enter scope,
+never force-included.
+
+### K5. Spawned dedicated plans (this turn — the user asked for drafts a virgin session can adopt)
+
+| Plan | Covers | Key content |
+|---|---|---|
+| `feature-privacy-hyper-compliance.md` | Privacy circle end-to-end: blocks B3–B9 + D1–D9 of the parent program, ISO/IEC 27555 reference; user closes it with a parallel session | cold-start reading order, existing evidence file:line, per-block delta, TIC question map, acceptance criteria |
+| `feature-ai-governance-compliance.md` | EU AI Act applicability + ISO 42001/23894/42005 + NIST AI RMF; AI governance machinery delta | strong existing seeds file:line, applicability questions, machinery candidates, coordination constraints |
+| `feature-accessibility-conformance.md` | Curative: fresh audit, pipeline truthfulness, remediation, manual-eval workflow, component-level eval; absorbs parked `lighthouse-a11y-vpat-plan.md` | verified current state, false public claims ledgered, open decisions inherited |
+| `analysis-compliance-perimeter-expansion.md` | CRA, DORA, EU Data Act, EAA applicability analysis + watch-list | per-framework TIC questions, FOSS/commercial CRA analysis, output = verdict matrix + feature spawn |
+
+Redistribution ratified by structure: ISO/IEC 27555 lives in the privacy plan
+(it is PII deletion guidance), ISO/IEC 42005 lives in the AI governance plan
+(it is AI impact assessment). The expansion plan references both delegations.
+
+### K6. Consequence for R2-E
+
+The aggregation proposal must now be presented as a **sector map** — the next
+single question to the user, one at a time, after these decisions are
+explained in chat.
 
 ---
 
