@@ -79,10 +79,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 15:00 UTC | visual self-explanation doctrine ratificata (user verbatim su artefatto soc-deep) + coverage depth DERIVATA da verbatim ratificati — domanda A/B/C ritirata, mai posta | ✅ done | Part M4: preview deve spiegare da sola visivamente, pill morte, testi mai veicolo della spiegazione; Part M5: copertura corpus rilevante completa — niente omesso silenziosamente, combinazioni licenziate, framing abilitatore copre obblighi deployer, scope honesty per capitoli non-prodotto | round 3 sostanzialmente chiuso → prossima: domanda pilota + apertura round 4 |
 | 2026-12-18 15:40 UTC | utente: "quando inizio a vedere qualcosa????" — round 4 compresso, pilota GDPR, esecuzione preview-first | ✅ decisione trascritta | Part N: worktree isolato `primebrick-v3-website-compliance` su `feature/compliance-pages` da develop (main tree occupato dalla lane soc-deep); pattern preview mirrorato da soc-deep; iteration 1 = hero + coverage skeleton + Art.32 flagship FLE + Art.17 compatto | spec RED → implementazione → GREEN → prova del 9 in questo turno |
 | 2026-12-18 16:05 UTC | GDPR preview iteration 1 SHIPPED — spec 11/11 GREEN, astro check 0 errori, prova del 9 superata | ✅ done | RED confermato (8 fail) prima di scrivere riga di implementazione; visual verificato con screenshot reale (browser, 1440px, en); HTTP: en/it 200, de 404; website commit pushato su `feature/compliance-pages`; dev server worktree live su :4322 per valutazione utente — MAI sulla 4321 | **valutazione utente del template** — iterare su correzioni o ratificare; poi template scale-out sulle 28 pagine restanti |
+| 2026-12-18 16:30 UTC | PROTOCOL CORRECTION #3 — user: "tutto astro live e non cazzate fake! abbiamo HMR e cmq lavori su pagine separate!" — architettura serving corretta | ✅ done | N5 ratificata: preview nel MAIN TREE servita dal dev server reale :4321 con HMR, mai proxy mai porte inventate; isolamento lane = solo git path-scoped; file copiati nel main tree, HMR 200 al primo hit, spec 11/11 GREEN contro il server reale :4321 riusato dall'harness, en/it 200 de 404, soc-deep intoccato e co-vivo; commit path-scoped su feature/soc-deep-treatment pushato (solo i 6 file compliance); server :4322 spento, worktree dormiente | **valutazione utente del template su :4321** — iterazioni future editano direttamente nel main tree |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟢 ITERATION 1 VISIBLE — GDPR preview live on :4322 awaiting user evaluation; spec 11/11 green, astro check clean, prova del 9 passed — Plan date: 2026-12-18 16:05 UTC / 17:05 CET
+## Status: 🟢 ITERATION 1 LIVE ON :4321 — GDPR preview served by the real dev server alongside soc-deep (architecture corrected per user directive, Part N5); awaiting user template evaluation — Plan date: 2026-12-18 16:30 UTC / 17:30 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -957,6 +958,33 @@ downhill.
 Truth discipline: every claim verified against the Part I/J evidence matrix
 — FLE/crypto-erasure/audit are TRUE-today; DSR machinery is roadmap-truth
 and phrased as such per the truth doctrine.
+
+---
+
+### N5. PROTOCOL CORRECTION #3 — serving architecture (user verbatim 2026-12-18,
+binding, never reopen)
+
+User verbatim: "tutto astro live e non cazzate fake! abbiamo HMR e cmq lavori
+su pagine separate!" — the worktree+separate-port architecture was
+over-engineering. THE RATIFIED SERVING ARCHITECTURE for website preview lanes:
+
+- preview files live in the MAIN TREE (`primebrick-v3-website`), served by
+  the real dev server on **:4321** with HMR — never proxies, never invented
+  ports, never separate trees for serving;
+- lane isolation is a GIT-level concern only (path-scoped commits, disjoint
+  filesets) — NOT a filesystem/serving concern. The lanes' preview pages are
+  disjoint files by construction (`preview/soc-deep` vs
+  `preview/compliance-gdpr` + disjoint component dirs + disjoint specs) —
+  they coexist in one tree with zero interference, and HMR picks new files
+  up live (verified: 200 on first hit);
+- the only shared-file touch is `sitemap.xml.ts` EXCLUDE_PATHS — one-line
+  array, entries coexist;
+- iteration happens editing files in the MAIN TREE directly; spec runs
+  reuse the healthy :4321 server (no SPECS_FORCE_EPHEMERAL — the spec
+  verifies the exact surface the user looks at, the strongest prova del 9);
+- the worktree `primebrick-v3-website-compliance` + branch
+  `feature/compliance-pages` are DORMANT artifacts of the superseded
+  architecture — never edit there again; cleanup candidate.
 
 ---
 
