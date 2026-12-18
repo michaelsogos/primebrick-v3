@@ -34,9 +34,16 @@ Every turn, in this order, NO EXCEPTIONS:
 > amici. Con gestione quote per i drives e accessi di lettura/scrittura/hidden
 > per le vault ben studiati."
 >
-> **Fase corrente: SEED + inventario evidenze COMPLETO — in attesa delle
-> decisioni utente sui 7 fork architetturali (sezione F). Nessuna
-> implementazione è autorizzata prima delle contro-decisioni.**
+> **Fase corrente: PROGRAMMA RADICE — fork DECISI dall'utente 2026-12-18
+> (sezione F aggiornata con verbatim). Questo piano è la radice di
+> coordinamento; il lavoro esecutivo vive nei piani figli:**
+> - `feature-drive-file-explorer.md` — il drive prodotto (UX explorer
+>   kind:"page" UI-component-based, quote, cartelle simulate, share-by-link)
+> - `feature-user-vault-zeroknowledge.md` — il vault prodotto
+>   (zero-knowledge F1-B, ACL hidden, UX)
+>
+> **Nessuna implementazione è autorizzata: i figli partono con la loro
+> TIC quando l'utente li attiva.**
 >
 > Relazione con le lane sorelle (read-coordination, MAI editarle da qui):
 > - `arch-object-storage.md` — il byte-plane esiste ed è quasi completo;
@@ -82,16 +89,20 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | census org/user model | ✅ completato | `organization_entity.ts`/`user_profile_entity.ts`: mirror Casdoor, uuid interni, idp_org correlation; objects portano già org_uuid+owner_user_uuid | tenant boundary primitives esistono |
 | 2026-12-18 | web research SeaweedFS quota/WebDAV, Bitwarden crypto, MS Graph authz | ✅ completato | fonti in receipts | fork architetturali sezione F |
 | 2026-12-18 | gitflow audit workspace | ✅ clean | un solo work branch, dirty foreign non toccati | commit path-scoped questo file |
+| 2026-12-18 | **CORREZIONI + DECISIONI UTENTE verbatim — binding, mai riaprire senza contro-decisione** | ✅ ratificato | tutte le risposte in sezione F; correzioni factual: (1) "Antivirus L3 ClamAV — integrata che vuoi di più, possiamo estendere certo, ma ce molto se non tutto!" — VERIFICATO: aveva ragione, `avscan` servizio completo committato (us-v3 `b518d0d` "pipeline live-verified"), effimero via waker, bytepath pubblica `avscan.scan.requested`+wake (`bytepath.ts:416-432`), MAX_ATTEMPTS 2 ratificato — il mio "dipendenza aperta" era stale-reading del piano object-storage; (2) "Le cartelle — sono però simulate !!! attenzione !!!" + F5: la decisione cartelle simulate/key-prefix era GIÀ presa nella lane object-storage e ha guidato persino il persist degli asset email — il mio F5 che riapriva la scelta era errore di framing, non una vera opzione; (3) "NOI NON OFFRIAMO TUTTE LE SOLUZIONI, DOVE MONTANO I DISCHI E COME FANNO I BACKUP NON E AFFARE NOSTRO" — backup/DR fuori scope prodotto, cancellato da Parte D; (4) F4: "domanda stupida fuori arch pericolosa la tua" — le quote le imposta CHI HA IL PERMESSO RBAC + accesso nav impostazioni, mai un meccanismo fuori dal sistema permessi | piani figli seedati |
+| 2026-12-18 | verifica explorer file esistente/pianificato (richiesta utente) | ✅ zero ovunque | grep ui-repo/fe-v3/piani: nessun file explorer esiste né pianificato; la machinery che lo ospita esiste: nav `PAGE_ROUTE_KINDS = list/detail/create/page/dict` (`sdk/src/service/nav-declaration.ts`), kind `page` + `component_url` remote-chunk verificato in browser dal 2026-10-19 (metadata-driven-page-system) | seed piano figlio explorer |
+| 2026-12-18 | verifica passkey/WebAuthn per riuso F1-B | ✅ censito | `webauthn.service.ts` + `user_passkey_entity` + PasskeyEnrollment UX esistono; PRF extension MAI usata (grep vuoto) — la derivazione chiavi vault da passkey è machinery browser nuova ma la cerimonia WebAuthn esiste già | seed piano figlio vault |
 
-## Status: 🟠 WIP — SEED+evidenze completi, ATTESA DECISIONI UTENTE (7 fork sezione F) — Plan date: 2026-12-18 UTC
+## Status: 🟠 WIP — PROGRAMMA RADICE attivo, fork DECISI, piani figli seedati in attesa di attivazione utente — Plan date: 2026-12-18 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
-| 1 | Seed piano + inventario evidenze esistenti/mancanti + fork architetturali | ✅ done | 2026-12-18 | questo documento |
-| 2 | Decisioni utente sui 7 fork (F1-F7) | ⏳ not done | — | BLOCCANTE — nessuna TIC di dettaglio prima |
-| 3 | TIC implementation-grade post-decisioni (per slice, una alla volta) | ⏳ not done | — | ordine slice in sezione G |
-| 4 | Spec RED prima slice | ⏳ not done | — | — |
-| 5 | Implementazione slices con wrapper | ⏳ not done | — | piano esecutivo eventualmente splittato |
+| 1 | Seed piano + inventario evidenze + fork architetturali | ✅ done | 2026-12-18 | questo documento |
+| 2 | Decisioni utente sui 7 fork (F1-F7) | ✅ done | 2026-12-18 | sezione F — verbatim binding |
+| 3 | Seed piano figlio `feature-drive-file-explorer.md` | ✅ done | 2026-12-18 | kind:"page" UI-component, quote, cartelle simulate, share-by-link |
+| 4 | Seed piano figlio `feature-user-vault-zeroknowledge.md` | ✅ done | 2026-12-18 | F1-B zero-knowledge, ACL hidden |
+| 5 | Attivazione figli + TIC implementation-grade (una lane alla volta, utente attiva) | ⏳ not done | — | in attesa di direttiva utente su quale figlio parte |
+| 6 | Coordinamento dipendenze cross-lane (object-lifecycle cestino — spiegata in chat 2026-12-18, mai avviata senza attivazione) | ⏳ not done | — | il cestino resta lane propria seeded, il drive la consuma |
 
 ---
 
@@ -125,9 +136,9 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|
 | **B1 Drive UX end-user** (explorer file: albero, upload drag-drop, preview, download, rename/move, trash UI, share dialog) | GRANDE — greenfield FE | byte-path esistente | oggi zero widget upload nel FE (solo stub); archetype host-rendered copre CRUD admin, il drive vuole una superficie custom dichiarata via nav (component_url remote sheet precedente esiste) |
 | **B2 Motore quote** | MEDIA — servizio storage | nessuna | accounting = SUM(size_bytes) su object_versions per namespace/owner/org; enforcement al mint del ticket upload (chokepoint per costruzione — nessun byte entra senza ticket); staged-but-uncommitted bytes contano fino a expiry (TTL reaper dipendenza); SeaweedFS native quota INUTILIZZABILE (bucket fissi multi-tenant, accounting per-collection) |
-| **B3 Scan L3 ClamAV** | lane object-storage (già schedulato) | — | BLOCCANTE per aprire upload agli utenti: senza L3 il gate serving resta fail-closed corretto ma il prodotto serve file "pending" incerti |
-| **B4 Trash/undelete** | lane arch-object-lifecycle (seeded) | — | gli utenti si aspettano il cestino; il lifecycle purge-after-delete è già progetto separato avviato |
-| **B5 Semantica cartelle** | PICCOLA-MEDIA (decisione + implementazione) | fork F5 | oggi key flat; opzioni: prefissi virtuali (S3-style) vs entità folder reale — vedi F5 |
+| **B3 Scan L3 ClamAV** | ✅ INTEGRATA (correzione utente verificata) | — | avscan servizio effimero completo, pipeline live-verified (`us-v3 b518d0d`): waker lo avvia quando c'è lavoro, drena AVSCAN stream durable, scrive verdicti in storage schema, esce da solo dopo idle timeout — costo a riposo zero. Estendibile, ma la machinery c'è "molto se non tutto" (verbatim utente) |
+| **B4 Trash/undelete** | lane arch-object-lifecycle (seeded) | — | gli utenti si aspettano il cestino; il lifecycle purge-after-delete è già progetto separato avviato — spiegazione meccanica consegnata in chat 2026-12-18 |
+| **B5 Semantica cartelle** | DECISA — simulate (F5 ratificato) | — | cartelle SIMULATE = prefissi nella key, nessuna entità folder: la decisione era già presa nella lane object-storage (key flat, bucket fissi — la stessa che guidò il persist degli asset email in public). Il drive UX renderizza l'albero cartelle come VISTA sui prefissi — la UX vede cartelle, il catalogo vede key |
 | **B6 Sharing UX** | MEDIA | object_grants esistono server-side | grant a utenti/ruoli/org interni = superficie su object_grant esistente; share-by-link anonimo = fork F4 |
 | **B7 Connettori esterni enterprise** | GRANDE — nuovo sottosistema | fork F2, vault per token custody | vedi Parte E |
 | **B8 Network drive (WebDAV/mount)** | FUTURO — esplicitamente NON v1 | gateway proprio da costruire | `weed webdav` nativo senza auth e bypass scan = illegale per dottrina byte-path |
@@ -152,43 +163,42 @@ Il macchinario custody esiste MA è shaped per segreti operativi piattaforma (sc
 2. **Il costo reale è il DISCO**: file utente = capacità volumi SeaweedFS. Le quote applicative sono anche lo strumento di capacity planning per-org (il deployer vende/assegna GB). Nessun costo RAM/CPU nuovo strutturale.
 3. **avscan**: già progettato on-demand/ephemeral (ClamAV 3-4 GiB RAM quando attivo) — il costo antivirus è già contabilizzato nella lane object-storage, non si duplica.
 4. **Connettori esterni**: sync schedulata = job + servizio on-demand tier-2 (waker pattern ratificato) — costo quasi zero a riposo; token custody nel vault esistente. Rate-limit API provider è il vincolo reale, non il costo macchina.
-5. **Backup/DR**: il byte-store diventa dati utente business-critical → la storia backup SeaweedFS (volume replication shape-B o backup esterno) diventa requisito prodotto, oggi è solo dev — da censire nella TIC esecutiva.
-6. **Zero-knowledge (se F1-b)**: costo infra IDENTICO — la crittografia si sposta tutta nel browser dell'utente (CPU del client, non nostra).
+5. ~~Backup/DR~~ — **FUORI SCOPE per decisione utente 2026-12-18 (verbatim: "NOI NON OFFRIAMO TUTTE LE SOLUZIONI, DOVE MONTANO I DISCHI E COME FANNO I BACKUP NON E AFFARE NOSTRO CREDO !!")**: dove il deployer monta i dischi e come fa backup è affare del deployer, mai requisito prodotto. Coerente con F2: se lo storage non siamo noi, ancora meno.
+6. **Zero-knowledge (F1-b ratificato)**: costo infra IDENTICO — la crittografia si sposta tutta nel browser dell'utente (CPU del client, non nostra).
 
-## Parte E — Connettori drive esterni enterprise (evidenza web research 2026-12-18)
+## Parte E — Integrazione enterprise: SOSTITUZIONE S3, non connettori (F2 ratificato 2026-12-18)
 
-Tre provider target citati dall'utente + pattern industria:
+> **DECISIONE UTENTE verbatim: "nessuna delle 2, integrazione è a livello S3,
+> non a livello feature, se non siamo noi lo storage sono cazzi loro,
+> l'integrazione è capire in che modo rientra come sostituto di S3, ma è da
+> capire!"**
 
-| provider | modello delegated | modello app-only/daemon | note enterprise |
-|---|---|---|---|
-| Microsoft (OneDrive/SharePoint) | user sign-in, Files.ReadWrite.All, refresh token scade ~90gg idle | admin consent tenant, Sites.Selected narrow per-site — raccomandato per sync unattended | le aziende enterprise sono quasi sempre shop Microsoft: priorità naturale |
-| Google Drive | OAuth user, refresh token | service account + domain-wide delegation (admin workspace) | — |
-| Dropbox | OAuth user | Dropbox Business team-admin app | — |
+Il modello connettori sync-copy/federated-browse è MORTO, mai costruirlo.
+L'estendibilità enterprise vive a livello del byte-plane: il cliente enterprise
+può sostituire il backend S3 con il proprio storage S3-compatible. Evidenza
+chiave: il byte-path storage già legge endpoint+credenziali SeaweedFS da
+config/vault a runtime (`bytepath.ts` vault-first post-M10) — la seam di
+sostituzione esiste già come punto configurabile, il resto è DA CAPIRE (TIC
+dedicata nel piano figlio drive quando attivato): cosa si rompe se il backend
+non è SeaweedFS (object lock? versioning semantics? quota accounting? scan
+pipeline byte access?), e cosa significa operativamente per il deployer.
 
-**Fatto architetturale comune**: i token OAuth dei connettori sono segreti a tutti gli effetti → custody nel vault piattaforma esistente (convergenza gratuita: il vault nasce già giusto). **Due shape possibili** (fork F2):
-- **(a) sync-copy**: il connettore copia i file nel byte-plane Primebrick (diventano first-class: scan/quote/versioning/trash/ACL nostri) — costo: storage doppio, sync engine conflitti
-- **(b) federated browse**: il drive UX monta il provider esterno come vista live (i bytes restano là, passano attraverso il nostro proxy in lettura/scrittura) — costo: latenza, rate-limit, niente scan/quote/versioning nostri su quei file, ma zero duplicazione
-- **(c) ibrido per-mount**: l'admin decide per connessione
+## Parte F — I 7 fork: DECISI dall'utente 2026-12-18 (verbatim binding, mai riaprire senza contro-decisione)
 
-## Parte F — I 7 fork architetturali (DECISIONE UTENTE richiesta — spiegazione completa in chat)
+- **F1 — trust model vault → (B) ZERO-KNOWLEDGE E2E** — verbatim: "F1 - B, ma guarda attentamente quello che già facciamo e non inventiamo machinery nuove dove non serve!" — il riuso censito vive nel piano figlio vault (passkey/WebAuthn ceremonies esistenti, step-up MFA, audit machinery, revision machinery, Herald)
+- **F2 — integrazione enterprise → a livello S3, mai feature-level** — verbatim: "nessuna delle 2, integrazione è a livello S3, non a livello feature, se non siamo noi lo storage sono cazzi loro, l'integrazione è capire in che modo rientra come sostituto di S3, ma è da capire!" — connettori OneDrive/Google/Dropbox MORTI come concetto; vedi Parte E
+- **F3 — share-by-link → SÌ ma fatto bene** — verbatim: "si ma fatta bene! tramite email nostro engine, burn-at-first, expire at, etc." — link condivisone via Herald email engine, burn-after-first-read opzionale, expires_at, semantica forte
+- **F4 — quote → HARD con avvisi graduali, gestione via RBAC** — verbatim: "Le imposta che ha il permesso di farlo! e ha accesso.* alla nav di impostazione, domanda stupida fuori arch pericolosa la tua! sono dure ma l'avviso arriva a 10% 5% 1% -> BLOCCO IMMINENTE, e tranne l'ultima le altre possono essere impostate!" — chi le imposta: chi ha il permesso RBAC e accesso alla nav impostazioni, mai meccanismo extra-permission (la mia domanda era fuori architettura, corretta); enforcement HARD; soglie avviso 10%/5%/1% spazio residuo → poi BLOCCO; le soglie di avviso sono configurabili, il blocco finale no
+- **F5 — cartelle → SIMULATE** — verbatim: "sono però simulate !!! attenzione !!!" + "mi hai detto tu che seaweed non fa' cartelle, è la decisione che hai preso tu e che ha guidato il persist dei asset per le mail in public !!?!?" — la decisione era già nella dottrina object-storage: key flat, nessuna entità folder; il mio fork era mal posto (riapriva un ratificato); l'albero cartelle è una VISTA sui prefissi delle key
+- **F6 — browser extension → NO** — verbatim: "no"
+- **F7 — topologia → brick separati** — verbatim: "si, è sua dignità e dominio!" — drive e vault sono brick propri con schema proprio, non dentro il servizio storage: il byte-plane resta infrastruttura, i prodotti sono domini con dignità propria
 
-- **F1 — trust model vault**: (a) platform-custody server-side (riuso FLE/vault esistente) · (b) zero-knowledge E2E browser (Bitwarden-model) · (c) ibrido
-- **F2 — connettori esterni**: (a) sync-copy · (b) federated browse · (c) ibrido per-mount · (d) posticipare i connettori a fase 2 (drive nativo prima)
-- **F3 — share-by-link anonimo** (link pubblico senza login, stile Dropbox): sì/no per v1 — impatta perimetro sicurezza (precedente public_assets esiste ma è per asset pubblicati, non per file privati)
-- **F4 — quote**: enforcement hard-stop vs soft-warning+report; chi le imposta (deployer globale, admin org, entrambi a cascata); bytes logici vs fisici
-- **F5 — cartelle**: prefissi virtuali nella key (S3-style, cheap) vs entità folder reale (rename/move atomici, permessi per cartella, costo metadata)
-- **F6 — browser extension autofill**: in scope prodotto o no (costo: un artefatto software intero per browser ×3 motori)
-- **F7 — topologia servizi**: tutto nel brick storage esistente vs brick separati (drive service, vault service) — impatta tiering e ownership schema
+## Parte G — Coordinamento programma (il dettaglio vive nei piani figli)
 
-## Parte G — Ordine slice proposto (post-decisioni, mai prima)
-
-1. Slice quote engine + cartelle (fondamenta data-model drive) — dipende F4/F5
-2. Slice drive UX v1 (explorer + upload/download + trash) — dipende B3/B4 lane sorelle
-3. Slice vault data model + ACL hidden + UX — dipende F1/C1
-4. Slice sharing interno drive+vault (grant UX, inviti Herald)
-5. Slice connettori esterni (provider alla volta, Microsoft prima se enterprise) — dipende F2
-6. Slice share-by-link — dipende F3
-7. Browser extension — dipende F6, progetto a sé
+1. Il drive prodotto vive in `feature-drive-file-explorer.md` — data model quote+cartelle simulate+share-by-link dentro il brick drive proprio (F7)
+2. Il vault prodotto vive in `feature-user-vault-zeroknowledge.md` — zero-knowledge browser crypto, ACL hidden, brick proprio (F7)
+3. Dipendenze lane sorelle dichiarate (mai duplicate qui): cestino/lifecycle = `arch-object-lifecycle.md` (seeded); byte-plane = `arch-object-storage.md` (quasi completo); custody operativa = `arch-vault-kms.md` (GREEN)
+4. La TIC sulla sostituzione S3 esterna (F2 "da capire") vive nel piano figlio drive come task dedicato
 
 > **Lifecycle rules**: plans live here; only fully-done plans move to
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
