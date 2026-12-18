@@ -4309,3 +4309,28 @@ Log brick-test: `service.gateway_online frame rejected: MESSAGE_KEY_GENERATION_U
 - identità: `boilerplate` self-named — rinominarlo per il pilota reintrodurrebbe la deriva che B elimina
 - test_item: resta contenuto demo permanente — serve alla prova CRUD end-user, già era l'esempio del template
 - TS boilerplate: dottrina invariata, lane diversa, mai scope
+
+## 13.68 — Diagnosi anomalia key-rotation (2026-12-18, read-only — utente: "procedi ma non fare fix")
+
+### Verdetto: DUE issue separate, nessuna delle due è un brick mezzo-morto
+
+**Issue 1 — rotation-hint subscription MANCANTE in sdk-py (conformance gap, lane polyglot)**:
+- meccanismo TS (`create-microservice.ts:729-740`): subscription NATS `vault.rotated` — broadcast metadata-only pubblicato dal BE RotatingSecretEngine a ogni rotation; ogni servizio fa `messageKeyProvider.refresh()` immediato, PRIMA che arrivino frame sigillati colla nuova generazione
+- sdk-py: **zero occorrenze di `rotated` in tutto il package** — la subscription non è mai stata portata. Il reactive self-heal debounced (30s) esiste ed è fedele (`message_key_provider.py`), ma è la rete di emergenza, non il meccanismo primario
+- evidenza empirica dev-stack: brick python = **esattamente 1 frame perso per rotation** (27 errori, 27 generazioni diverse 275→311, uno al confine esatto di ciascuna — poi silenzio: il self-heal funziona). Servizi TS (crm/herald/chancellor/storage/ai): **ZERO errori** — mai perso un frame
+- impatto reale: a ogni rotation oraria il brick perde il primo frame sigillato colla nuova generation + finestra fino a 30s di decryption rotta. Per gateway_online è rumore; per un brick che serve traffico utente sarebbe **perdita di messaggi** a cadenza oraria
+- superficie conformance: CIEGA — mai estratta né misurata (W18b misurò la rotation a livello provider, non la subscription boot-wiring). Coverage-first: estrazione superficie boot-vault-hint → RED → port → GREEN, poi il pilota la eredita per costruzione
+- **ownership: questa lane (polyglot)** — non è colpa della lane FLE/KMS (la rotation machinery pubblica correttamente l'hint; i consumatori TS lo gestiscono da sempre) né del brick (il wiring vive in create_microservice, livello sdk)
+
+**Issue 2 — healthcheck docker image punta alla porta sbagliata (infrastruttura template)**:
+- il healthcheck baked nell'immagine `primebrick-py-boilerplate:dev` probe `localhost:3020/health` — porta del seed BOILERPLATE. py-brick-test serve su 3010 → **5190 failure consecutivi**, container permanentemente "unhealthy" mentre il servizio è sano (`curl :3010/health` → 200)
+- sotto B si dissolve per il pilota (il boilerplate serve proprio 3020), ma il difetto template resta per i cloni: chi cambia porta nei seeds rompe il proprio healthcheck senza saperlo — il clone-procedure o il Dockerfile devono renderlo coerente (design W2)
+- **ownership: questa lane (polyglot WP4 base-image)** — nessuna lane estera coinvolta
+
+### Rotazioni osservate — cadenza oraria
+
+`system.secret_vault_generations`: 308 (2026-12-17 21:41) → 309 (07:42) → 310 (08:57:36) → 311 (09:57:36). Il BE ruota il materiale ~ogni ora: i consumatori DEVONO refreshare entro la finestra o muoiono — la subscription è l'unico meccanismo che lo garantisce senza perdita.
+
+### Decisione utente attesa
+
+Nessun fix eseguito (directive esplicita). La riparazione entra nella sequenza W2 come superficie conformance nuova (estrazione boot-vault-hint) — da ratificare col RED.
