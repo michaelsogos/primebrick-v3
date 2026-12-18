@@ -190,3 +190,13 @@ Mandato utente: "andiamo dritti sul nuovo" — il modello scelto dalla scienza d
 **Implementazione**: composable espone brain_model_id, pagina lo rende attributo + testo. Config → `onnx-community/Qwen3-4B-instruct-2507-ONNX#q4f16`; registry gen params allineati alla scienza (0.7/0.8, max_tokens 1024). Download primo avvio ~2.5GB nel profilo persistente (5689 MiB totali, una-tantum).
 
 **Insight fisico prima corsa GREEN**: B0 PASSATO subito, il modello ha risposto correttamente "Parigi" in una parola — e la misura streaming è fallita perché 7 caratteri completano dentro UN singolo render commit su GPU veloce. La sonda one-word era un bug di design della spec: fisicamente incompatibile con la misura dello streaming. Riparato: paragrafo verificabile — lungo abbastanza per crescere E contenente la verità checkable.
+
+## Ledger TOC-7 — GREEN col vincitore, prova del 9 completa (2026-12-18 12:50)
+
+**1 passed (1.3m)** — la spec completa B0-B7 verde con `qwen3-4b-instruct-2507` q4f16 in produzione dev. Cache calda: il boot del vincitore costa secondi, non minuti.
+
+**Anti-vacuità DB**: conversazione brain-1797593844970 — la risposta è italiano fluente vero: "La capitale della Francia, Parigi, è una delle città più iconiche e visitate del mondo, famosa per i…" e la continuazione post-reload "Di notte, Parigi trasforma il proprio splendore in uno scenario magico…" — zero eco del marker (il coder lo rimasticava meccanicamente), memoria contestuale corretta. Il salto qualità è esattamente quello misurato dalla batteria.
+
+**Prova del 9 visiva**: screenshot del browser reale — il paragrafo su Parigi completo e corretto, la continuazione notturna evocativa e fluente, il pannello sessioni col titolo, e in basso la superficie: "Pronto — l'assistente gira su questo computer — Qwen3-4B-instruct-2507-ONNX". L'utente legge quale cervello risponde. data-model machine-checkable verificato live: onnx-community/Qwen3-4B-instruct-2507-ONNX.
+
+**Debito annotato per le prossime slice**: top_k 20 vendor non passato dal composable (gen params coprono temperature/top_p/repetition_penalty — effetto marginale, da valutare); il config update è stato SQL diretto sul dev — la via operatoria canonica resta la pagina Settings; i vecchi artifact del coder restano nel profilo cache (spazio recuperabile, mai urgente).
