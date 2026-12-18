@@ -2,8 +2,11 @@
 // as the conformance program measures it, per the macro-group amendment
 // (user directive 2026-12-18, plan ledger). Four surfaces, one governed cycle:
 //
-//   fabric-crypto 16/16, type-mapping 37/37, sql-generation 8/8,
-//   schema-domain 13/13 — 74/74 total, zero failure-list entries,
+//   fabric-crypto 16/16, type-mapping 37/37, schema-domain 13/13 —
+//   66/66 total, zero failure-list entries,
+//   (composition amended 2026-12-18, user 'a e poi B': sql-generation moved
+//   to the MG2 repository group — async/decorators/6032-LOC conversion
+//   investment amortizes across sql+write+read+entity-meta there)
 //   generated never hand-edited, zero unresolved, matrix cs cells `+`.
 //
 // Layers mirror the CS-W01 spec shape (proven), generalized per-surface:
@@ -24,9 +27,10 @@ const FABRIC = process.env.PRIMEBRICK_FABRIC_SPEC_DIR ?? `${WS}/primebrick-v3-fa
 const OUT = "harness/out/compliance";
 
 const SURFACES = [
-  { surface: "fabric-crypto", cases: 16, repo: "primebrick-v3-core-cs", golden: "golden/fabric-crypto/vectors.json" },
+  // golden dirs are the real layout — fabric-crypto vectors live in
+  // golden/crypto (the extraction-time naming), never renamed for spec comfort.
+  { surface: "fabric-crypto", cases: 16, repo: "primebrick-v3-sdk-cs", golden: "golden/crypto/vectors.json" },
   { surface: "type-mapping", cases: 37, repo: "primebrick-v3-dal-cs", golden: "golden/type-mapping/vectors.json" },
-  { surface: "sql-generation", cases: 8, repo: "primebrick-v3-dal-cs", golden: "golden/sql-generation/vectors.json" },
   { surface: "schema-domain", cases: 13, repo: "primebrick-v3-dal-cs", golden: "golden/schema-domain/vectors.json" },
 ];
 
@@ -71,16 +75,26 @@ check("verify exits 0 across all registered targets", () => {
 });
 
 console.log("\n[coverage — zero unresolved across MG1 targets]");
-check("coverage report: all four targets present, zero unresolved symbols", () => {
+check("coverage report: all MG1 targets present, zero unresolved symbols", () => {
   const reportPath = `${CONVERTER}/coverage-report.json`;
   assert.ok(existsSync(reportPath), "coverage-report.json absent");
   const report = JSON.parse(readFileSync(reportPath, "utf8"));
+  // surface → reference-source mapping (the report keys by source, never by
+  // surface): fabric-crypto is the two-file conversion composite.
+  const SURFACE_SOURCES = {
+    "fabric-crypto": ["src/nats/message-envelope.ts", "src/nats/message-key-provider.ts"],
+    "type-mapping": ["src/meta/column-pg-io.ts", "src/types/vector.ts"],
+    "schema-domain": ["src/meta/schema-domain.ts"],
+  };
   for (const { surface } of SURFACES) {
-    const target = (report.targets ?? []).find((t) => (t.surface ?? t.source ?? "").includes(surface));
-    assert.ok(target, `no ${surface} target in coverage report — not even declared`);
-    const unresolved = (target.symbols ?? []).filter((sym) => sym.status === "unresolved");
-    assert.equal(unresolved.length, 0, `${surface} unresolved: ${unresolved.map((u) => u.name).join(", ")}`);
-    assert.ok((target.symbols ?? []).length > 0, `${surface} vacuous coverage`);
+    const sources = SURFACE_SOURCES[surface] ?? [];
+    for (const src of sources) {
+      const target = (report.targets ?? []).find((t) => t.source === src);
+      assert.ok(target, `no coverage target for ${surface} source ${src} — not even declared`);
+      const unresolved = (target.symbols ?? []).filter((sym) => sym.status === "unresolved");
+      assert.equal(unresolved.length, 0, `${surface}/${src} unresolved: ${unresolved.map((u) => u.name).join(", ")}`);
+      assert.ok((target.symbols ?? []).length > 0, `${surface}/${src} vacuous coverage`);
+    }
   }
 });
 
@@ -92,6 +106,7 @@ check("composite builds in the pinned dev container with all MG1 adapters", () =
     "run", "--rm", "-v", `${FABRIC}:/ws/${repo}:ro`,
     "-v", `${FABRIC}/harness/out:/ws/${repo}/harness/out:rw`,
     "-v", `${WS}/primebrick-v3-core-cs:/ws/primebrick-v3-core-cs:ro`,
+    "-v", `${WS}/primebrick-v3-sdk-cs:/ws/primebrick-v3-sdk-cs:ro`,
     "-v", `${WS}/primebrick-v3-dal-cs:/ws/primebrick-v3-dal-cs:ro`,
     "-v", "primebrick-nuget-cache:/nuget-cache",
     "primebrick-v3-core-cs:dev", "bash", "-c", script,
@@ -115,7 +130,7 @@ for (const { surface, cases, golden } of SURFACES) {
 }
 
 console.log("\n[compliance matrix — cells filled from real executions]");
-check("matrix cs cells + on all four surfaces", () => {
+check("matrix cs cells + on all MG1 surfaces", () => {
   const matrix = readFileSync(`${FABRIC}/compliance/matrix.md`, "utf8");
   const lines = matrix.split("\n");
   const header = lines.find((l) => l.startsWith("| surface"));
