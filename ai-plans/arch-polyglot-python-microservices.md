@@ -4334,3 +4334,53 @@ Log brick-test: `service.gateway_online frame rejected: MESSAGE_KEY_GENERATION_U
 ### Decisione utente attesa
 
 Nessun fix eseguito (directive esplicita). La riparazione entra nella sequenza W2 come superficie conformance nuova (estrazione boot-vault-hint) — da ratificare col RED.
+
+## 13.69 — W2.1 vault-rotation-hint: TIC + RED design (2026-12-18)
+
+### Doc receipts (empirici, questa sessione)
+
+| doc:line | fatto | conseguenza design |
+|---|---|---|
+| `sdk/src/microservice/create-microservice.ts:735-740` | subscription consumer: `NatsClient.subscribe(VAULT_SUBJECTS.ROTATED, …)` — filtro `hint.scope === REF.scope && hint.name === REF.name` → `await messageKeyProvider.refresh()` | il contratto misurato: hint matching → re-read vault; foreign → ignorato |
+| `sdk/src/secrets/secret-vault.ts:118-120` | `VAULT_SUBJECTS.ROTATED = "secret_vault.rotated"` — DISTINCTO da `vault.rotated` (entries, vault-boot.ts:47) | subject byte-esatto del contratto: `secret_vault.rotated` |
+| `sdk/src/secrets/secret-vault.ts:184-189` | publisher shape `{scope, name, generation, rotated_at}` via `publishEphemeralLossy` — metadata-only, ephemeral unqueued broadcast | payload fixture byte-esatto; loss-hint irrilevante per costruzione (self-heal reattivo esiste già in python) |
+| `sdk/src/microservice/vault-boot.ts:326-335` | SECONDA subscription `vault.rotated` (entries) — reload secrets servizio + invalidateAuthConfig | superficie separata, lane vault-secrets — fuori scope W2.1, ledgered |
+| `sdk-py/service_registrar.py:259-271` | precedente subscription python: `self._nc.subscribe(subject, cb=handler)` + flush — pattern gateway watcher | la subscribe machinery ESISTE in python — implementazione piccola, zero nuova infrastruttura |
+| `sdk-py/create_microservice.py` intero | ZERO occorrenze `rotated` — la subscription non fu mai portata | il RED python è garantito non-vacuo |
+| `fabric-spec/tools/service-lifecycle-fixture.ts:142-160` | modello misura broadcast: publish beacon → waitForFrames effetto osservabile → outcome booleano deterministico | stesso modello: publish hint → effetto misurato con budget generoso |
+| `fabric-spec/tools/fixtures/boot-orchestration/boot-entry.ts:67-87` | scripted vault pool: `secret_vault_generations` query → risposta scriptata in-process | **la seam di misura decisiva**: il pool scripted è il port del fixture — contare le read di vault È la misura del contract (hint → re-read), zero contaminazione timing |
+| `sdk/src/nats/message-key-provider.ts:108-113` | `keyForGeneration` miss → refreshReactive NON awaited → ritorna null durante refresh in-flight | probe `keyForGeneration(2) !== null` è non-vacua per costruzione: vera solo se la chiave era già presente PRIMA del probe |
+| gitflow audit entrambi i repo | composition wave chiusa governed (develop mergiato, branch deletati); nuovo branch `feature/vault-rotation-hint` aperto su entrambi | hygiene fix incluso: pycache mai tracked (fabric-spec) |
+
+### Contratto estratto (reference TS)
+
+1. dopo il NATS connect il servizio sottoscrive `secret_vault.rotated` (unqueued broadcast)
+2. hint con `scope="global" AND name="service_message_key_material"` → `provider.refresh()` — re-read direct-DAL del vault
+3. hint foreign (scope o name diversi) → nessuna azione
+4. senza hint nessuna convergenza proattiva esiste — il servizio sigillerebbe gen-stale fino a traffico inbound gen-nuovo o restart (è la prova di non-vacuità del punto 2)
+
+### RED design — superficie `vault-rotation-hint`, estensione fixture boot-orchestration
+
+Scenari nuovi nel fixture esistente (scripted vault pool già presente). Timeline per scenario:
+boot (vault gen1) → flip scripted pool a gen2 (la rotation, verità direct-DAL) → publish hint fisso `{scope, name, generation: 2, rotated_at: "2026-01-02T03:04:05.000Z"}` → attesa bounded sul **contatore read del pool scripted** (sincronizzazione deterministica — il contatore È l'effetto misurato) → probe finale: entry pubblica probe-frame su `probe.vault-hint` attraverso il wiring del servizio stesso; il driver cattura raw envelope e legge il tag `gen` sul filo.
+
+| caso | hint | outcome contrattuale |
+|---|---|---|
+| `hint-matching-refresh` | scope+name esatti | vault re-read (counter++), probe `key_for_gen2: true`, probe-frame wire `gen: 2` |
+| `hint-foreign-scope-ignored` | scope diverso | zero re-read, `key_for_gen2: false`, wire `gen: 1` |
+| `hint-foreign-name-ignored` | name diverso | idem |
+| `hint-loss-stays-stale` | nessun hint | zero re-read, wire `gen: 1` — non-vacuità: senza subscription il 1° caso è impossibile |
+
+**Misura triplice** (ognuna indipendente, tutte wire/state-truth): contatore read pool (mechanism), keyForGeneration-first-call (state), gen-tag envelope sul filo (wire). Determinismo: timestamp/numeri fissi, booleani e contatori — extraction riproducibile.
+
+### Spec end-user RED (la verità utente che codifica)
+
+*"Un brick python sulla piattaforma non perde mai un frame per rotation delle chiavi: quando il BE ruota il materiale, il brick ricarica la finestra chiavi prima che arrivi il primo frame sigillato con la nuova generazione — esattamente come i servizi TS (zero errori MESSAGE_KEY_GENERATION_UNKNOWN nei log TS vs uno per rotation nei log python, census dev-stack 2026-12-18)."*
+
+### Sequenza
+
+1. estrazione golden TS (la verità esiste già nel reference — mai modificare il reference)
+2. misura python RED non-vacua (subscription assente → 1 caso passa al massimo per accidente, gli altri condannano)
+3. implementazione sdk-py: subscription in create_microservice mirroring TS
+4. GREEN docker entrambe le lingue + fabric suite + registry flip
+5. prova del 9: brick live dev-stack — attesa rotation oraria naturale o trigger controllato, zero frame persi
