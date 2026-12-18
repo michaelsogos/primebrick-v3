@@ -44,6 +44,8 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-website/specs/e2e/use-cases-developer-canonical.e2e.ts:1-20,28-43` | la pagina developer canonica vieta meccanismi inventati e claim fabbricati nel browser | le nuove pagine compliance ereditano lo stesso principio end-user: mai vendere meccanismi non reali |
 | `primebrick-v3-website/src/i18n/translations.ts:1-15` | il sito serve sei lingue: en/it/de/es/pt/fr | ogni decisione di copy architecture deve coprire sei lingue o definire fallback espliciti |
 | `primebrick-v3-website/src/pages/sitemap.xml.ts:22-35` | la sitemap deriva automaticamente le route `.astro` sotto `src/pages/[lang]` | nuove pagine statiche entrano in sitemap per costruzione; esclusioni devono essere deliberate |
+| `primebrick-workspace/ai-plans/feature-website-soc-deep-treatment.md:126-128` | VINCOLO PERSONAS binding: al SOC non frega niente del codice — mai snippet di codice come protagonisti (al massimo marginalia); i protagonisti sono i meccanismi di prova | dottrina cross-lane che risponde alla domanda preview-slot senza doverla chiedere: il medium di evidenza è l'artefatto operativo, non il codice |
+| `primebrick-workspace/ai-plans/feature-website-soc-deep-treatment.md:86` | user verbatim iter 5: "il codice che cazzo c'entra? se metti codice allora devi dire cosa fa il DEV non cosa ottiene" — census del machinery reale, poi ricostruzione stereotipata onesta del flusso reale, mai screenshot | metodo vincolante per le preview compliance: census del meccanismo reale → recreation fedele dei formati reali con valori stereotipati, onestamente etichettata |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -73,10 +75,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 12:10 UTC | megamenu + per-acronym ratification (user verbatim, chiude la domanda aggregazione come violazione di protocollo) | ✅ done | Part K8: megamenu "Compliances & Regulations", ogni acronimo pagina propria sempre, catene MAI fuse; lezione di processo trascritta | verificare struttura URL/megamenu Use Cases nel website e proporre la singola domanda successiva |
 | 2026-12-18 12:40 UTC | IA = specchio Use Case esatto ratificato (user verbatim, quarta volta) + anatomia pagina use-case estratta | ✅ done | Part K10: round 2 CHIUSO, flat megamenu + index catalogo, niente hub settore; correzione protocollo #2; Part L: sequenza sezioni verificata da soc-team.astro, modello contenuto per-articolo | prossima singola domanda round 3: contenuto dello slot PREVIEW — simulazione vs artefatto reale |
 | 2026-12-18 13:20 UTC | megamenu content model ratificato con screenshot (user verbatim) | ✅ done | Part K11: megamenu 1:1 — prima voce overview "Tutte le compliances" (specchio "Tutti i Casi d'Uso"), poi una voce per pagina acronimo con icona+nome+tagline; MIEI "visual group headers" corretti e uccisi; settori = tassonomia per catalogo/ordinamento, non righe header | singola domanda ancora aperta: contenuto slot PREVIEW (non risposta dall'utente in questo turno) |
+| 2026-12-18 14:00 UTC | preview-slot doctrine adottata da correzione cross-lane ratificata (soc-deep iter 5) — domanda NON posta per protocollo | ✅ done | Part M: codice mai medium di evidenza; census machinery reale → ricostruzione stereotipata onesta mai screenshot; artefatti pubblici reali (VPAT) come prova terminale; simulazione editoriale disconnessa morta | prossima singola domanda round 3: coverage depth — quali obblighi diventano sezioni |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 3 — megamenu 1:1 + overview entry ratified with screenshot evidence (K11); anatomy verified (Part L); open single question: preview-slot content — Plan date: 2026-12-18 13:20 UTC / 14:20 CET
+## Status: 🟠 TIC ROUND 3 — preview doctrine adopted cross-lane (Part M); next single question: content coverage depth per page — Plan date: 2026-12-18 14:00 UTC / 15:00 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -771,6 +774,52 @@ the section CONTENT model is per-article.
   samples, scanner output, passkey ceremonies). Simulation vs real artifact
   vs real-artifact-in-mock-frame is a genuine user decision with truth
   implications — the next single question.
+
+---
+
+## Part M — Round 3: preview-slot doctrine — ADOPTED from cross-lane ratified correction (2026-12-18)
+
+The preview-slot question (simulation vs real artifact vs hybrid) is ANSWERED
+without asking, per protocol — the user ratified the doctrine in the parallel
+soc-deep lane hours ago. Sources: `feature-website-soc-deep-treatment.md:86`
+(user verbatim iteration 5) and `:126-128` (personas constraint binding from
+content-review).
+
+### M1. User verbatim (soc-deep iteration 5, 2026-12-18)
+
+> "il codice che cazzo c'entra? se metti codice allora devi dire cosa fa il
+> DEV non cosa ottiene!!! la preview non doveva essere la cerimonia e le
+> passphrases?!?!"
+
+### M2. Binding doctrine for compliance-page previews
+
+1. **Code is NEVER the evidence medium** for this audience — code is the
+   developer's language. Buyers/auditors/SOC readers verify through
+   operational artifacts. At most marginalia, never protagonists.
+2. **Method**: census the REAL machinery first (doc receipt, file:line) —
+   then build a **stereotyped recreation of the real flow/artifacts**: real
+   formats, real sequence, real operational truths, stereotyped values.
+3. **Honesty label always**: "Ricostruzione stereotipata — il flusso reale,
+   mai uno screenshot" / "Stereotyped recreation — the real flow, never a
+   screenshot". Never fake screenshots, never unlabeled invention.
+4. **Disconnected editorial simulation is dead** (former option B): a mock
+   invented without census of the real mechanism violates the doctrine.
+5. Where a real publishable artifact exists (the VPAT PDF is already a
+   public downloadable document; scanner output is published in docs), the
+   page may surface the REAL artifact access (download/viewer link) as the
+   terminal proof — consistent with "Evidenze, non promesse". The recreation
+   inside the preview frame illustrates; the real artifact access proves.
+6. Secrets-adjacent flows (key ceremonies, passphrases, ciphertext samples)
+   are ALWAYS recreated with stereotyped values — never real material,
+   obviously; the recreation uses the REAL formats verified in the census
+   (lengths, alphabets, structures) so a technical reader recognizes them.
+
+### M3. Round-3 status after this adoption
+
+- anatomy ✅ verified (Part L) · copy architecture ✅ mirror · languages ✅
+  mirror · docs relationship ✅ mirror · preview doctrine ✅ this part.
+- Next single question: **content coverage depth** — which obligations of
+  each framework become sections (the genuine open round-3 item).
 
 ---
 
