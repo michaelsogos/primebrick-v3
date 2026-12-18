@@ -40,6 +40,23 @@ const LOG_DIR = resolve(ROOT, 'temp', 'logs');
 const LOCK = resolve(STATE_DIR, 'dev-stack.lock');
 const isWin = process.platform === 'win32';
 
+// virtiofs internal mount path for the workspace tree — Docker Desktop
+// exposes the host filesystem inside the VM at /mnt/host/<drive-letter>/<path>
+// and TRANSLATES Windows junctions into symlinks pointing at that same
+// prefix. Mounting the tree at exactly this path makes every node_modules
+// junction resolve inside the container byte-identically to the host
+// (probe-ledgered, chancellor-docker-dev Parte B.2). On linux/mac clones
+// symlinks are native-posix — the correct mount target is the path itself,
+// which is exactly what this derivation returns. Clone-aware by construction:
+// ROOT moves with the clone, never a hardcoded string.
+function virtiofsRoot(hostPath) {
+  const posix = hostPath.replace(/\\/g, '/');
+  const m = posix.match(/^([A-Za-z]):(.*)/);
+  if (!m) return posix;
+  return `/mnt/host/${m[1].toLowerCase()}${m[2]}`;
+}
+const VIRTIOFS_ROOT = virtiofsRoot(ROOT);
+
 const SERVICES = [
   { name: 'be',          dir: resolve(ROOT, 'primebrick-be-v3'),             port: 3001 },
   { name: 'fe',          dir: resolve(ROOT, 'primebrick-fe-v3'),             port: 5173 },
@@ -52,11 +69,29 @@ const SERVICES = [
   { name: 'chancellor',  dir: resolve(ROOT, 'primebrick-us-v3/chancellor'),  port: 3006 },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
   { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
-  // kms — memory-mesh key custody (feature-field-security-fle M8): always-on
-  // in dev so the custody dashboard/ceremony surface is live; scale-to-zero
-  // is a production topology concern, never a dev one. KMS_FIXTURE=1 enables
-  // the dev outbox capture (the mailbox stand-in) — never a production mode.
-  { name: 'kms',         dir: resolve(ROOT, 'primebrick-us-v3/kms'),         port: 3100, env: { KMS_FIXTURE: '1' } },
+  // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
+  // standard (feature-field-security-fle T1, user directive 2026-12-18: the
+  // container is the ONLY way of working — host-process dev does not exist).
+  // One bind mount of the whole tree at the virtiofs path — node_modules
+  // junctions resolve byte-identically (probe-ledgered). persist: the
+  // container survives its own idle exit — scale-to-zero needs a stopped
+  // container the waker can start, never a vanished one. KMS_FIXTURE=1 is
+  // the dev outbox capture (mailbox stand-in) — never a production mode.
+  { name: 'kms',         dir: resolve(ROOT, 'primebrick-us-v3/kms'),         port: 3100,
+    docker: {
+      image: 'primebrick-kms:dev',
+      container: 'primebrick-kms',
+      network: 'primebrick-infra-net',
+      persist: true,
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+        KMS_FIXTURE: '1',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/kms`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/kms --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3100, 3100],
+    } },
   // python dev-watch fixture — opt-in only: `start` without names skips
   // `optional` entries so the python demo never boots uninvited into the
   // user's stack; named start (`start py-dev-demo`) runs it explicitly.
@@ -79,8 +114,8 @@ const SERVICES = [
     } },
   // boilerplate — the python clone-source template turned permanent citizen
   // (option B, user decision 2026-12-18, arch-polyglot-python-microservices
-  // §13.67): what you clone IS what runs. Same container shape as
-  // The brick mounts over /app, libraries read-only at /libs (the py-brick-test shape, now the canonical python-citizen shape).
+  // §13.67): what you clone IS what runs. The canonical python-citizen
+  // container shape: the brick mounts over /app rw, libraries read-only at /libs.
   { name: 'boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
     docker: {
       image: 'primebrick-py-boilerplate:dev',
@@ -264,7 +299,11 @@ function dockerRmForce(name) {
 function dockerRunCommand(svc) {
   const d = svc.docker;
   const toPosix = (p) => p.replace(/\\/g, '/');
-  const parts = ['docker', 'run', '--rm', '--name', d.container];
+  // persist entries keep their container after exit — scale-to-zero services
+  // must exist in the stopped state or the waker has nothing to start.
+  const parts = d.persist
+    ? ['docker', 'run', '--name', d.container]
+    : ['docker', 'run', '--rm', '--name', d.container];
   if (d.network) parts.push('--network', d.network);
   if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
   for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
