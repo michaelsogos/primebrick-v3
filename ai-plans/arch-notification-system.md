@@ -777,3 +777,33 @@ Run playwright lanciato in sessione (auth-password + job-chain-live — le spec 
 **Incidente cross-lane nel percorso**: tabella `herald.providers` trovata completamente svuotata (0 righe, nemmeno tombstone) — un fixture e2e di un'altra lane l'ha wipeata dopo il wiring di ieri. Re-wired dalla spec (key re-materializzata). **La postura fire-and-forget del provider reale è in guerra coi fixture che trattano la tabella come stato di test** — substrato-collisione, candidato design (persistent fake-brevo come servizio dev-stack invece che repointing, ledgered nel framing).
 
 **Residuo — gate umano finale**: l'utente conferma che la mail delle 08:32 è VISIVAMENTE la v4 ratificata (banda rossa gradiente, shield accanto al titolo, logo intatto, bordi allineati). Quella è la chiusura vera.
+
+## 2026-12-18 (3) — REFINEMENT v4 ratificato utente su inbox reale: icona alta 2 line-height del titolo
+
+**Feedback visivo utente (screenshot inbox reale)**: la mail arriva ed è per lo più corretta, MA il titolo va a capo su due righe e l'icona resta piccola (40px) — ratifica binding: *lo scudo deve coprire 2 line-height del titolo, il testo parte alla destra dell'icona e va a capo con flow normale dentro la sua colonna*. Meccanismo: le colonne 12/88 già danno il flow — il fix è dimensionale: icona 40→**56px** (20px font × ~1.4 lh × 2 righe), vertical-align middle (copertura esatta a 1 e 2 righe). Patch additivo nuovo (il port è shipped — mai editare). Spec: asserzione dimensionale RED prima.
+
+## 2026-12-18 — v4 dimensional refinement CLOSED: shield at two title line-heights (56px) — GREEN 3/3 real inbox proof
+
+User feedback on the delivered v4 mail (screenshot): the title wrapped badly —
+the shield must visually cover ~2 line-heights of the title text, title flowing
+to its right. Geometry decision: title 20px × ~1.4 line-height × 2 = **56px**,
+vertical-align middle; existing 192×192 PNG covers >3x retina, no re-rasterization.
+
+- RED first: dimensional assertion `/width="56"/` failed (was 40px) — captured.
+- Patch `herald/db-meta/patches/20261218100000_user_locked_shield_two_line_heights.sql`
+  signed+applied (both en-US/it-IT verified in DB), composition/pipeline untouched.
+- **GREEN 3/3 in 13.2s** — victim cb1f28 locked 09:11:18Z, real mail delivered by
+  Brevo at 09:11:31Z (13 seconds end-to-end), T2 verified the width="56" marker in
+  the dispatched HTML, T3 provider events include delivered+opened.
+
+### Cross-lane turbulence evidence (chronic — substrate design candidates)
+During the proof window the dev stack was concurrently mutated by other lanes:
+- herald.providers table **fully wiped twice** by foreign e2e fixtures mid-run
+  (spec self-heals by re-wiring, but races remain).
+- NATS restarted 08:45 (streams survive — persistent volume), job-handler
+  restarted 08:52, chancellor cutover in flight; trigger fires after 08:55 do not
+  materialize under the original trigger uuid — re-materialization suspected.
+- foreign herald template probes ("probe" template) noise in sender_log.
+Debt candidates ledgered: provider-vs-fixture ownership; onset-key-before-publish
+poisoning pattern in `user-locked-events.ts` (key burned if emit throws — retries
+deduped silently); spec cleanup deleting forensic evidence mid-investigation.

@@ -229,6 +229,14 @@ test('T2: the dispatched mail renders in Italian with the real lockout facts and
     /shield-red\.png/,
     'the shield-lock icon must render — the v4 shieldTitleRow flush-left, currently ABSENT (never ported into the seed)',
   );
+  // user-ratified refinement on the real inbox (2026-12-18): the icon spans
+  // TWO title line-heights — 20px font × ~1.4lh × 2 = 56px display size,
+  // so the wrapped two-line title stays visually covered by the shield.
+  assert.match(
+    message,
+    /width="56"/,
+    'the shield must render at 56px display size — two title line-heights (ratified on the real inbox screenshot); currently 40px',
+  );
   assert.match(
     message,
     /logo-mail\.png/,
