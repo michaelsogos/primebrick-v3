@@ -66,10 +66,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 10:13 UTC | risposta perimetro massimo ricevuta | ✅ done | utente: “A - spettro completo, ma alcune cose le aggreghiamo…” | decisione transcritta in Part H; ricerca ufficiale avviata prima della prossima domanda |
 | 2026-12-18 10:16 UTC | web research fonti ufficiali standard candidati | ✅ done | ISO official pages: 27001/27002/27017/27018/27701/29100/42001/23894; EU: NIS2 ha sostituito NIS1 dal 18-10-2024, AI Act esiste; US/candidate: SOC 2, NIST CSF 2.0, CISA ZTMM 2.0; PCI DSS v4.0 | prossima singola domanda: identificare “quella americana” senza indovinare |
 | 2026-12-18 10:22 UTC | risposta framework USA ricevuta | ✅ done | utente: “tutte queste… troviamo evidenze empiriche nei piani e nel codice… dividi la ricerca in micro task… servono tutti secondo me!” | SOC 2/NIST CSF/CISA ZTMM/PCI DSS tutti in scope; ricerca profonda obbligatoria prima della proposta di aggregazione |
+| 2026-12-18 10:42 UTC | R2-A/R2-B/R2-C evidence pass interrotto per richiesta stato utente | 🟠 interim | evidenze raccolte su SOC2/NIST/CISA/PCI, ISO family, GDPR/CCPA/CPRA readiness; nessuna implementazione website toccata | risultati parziali transcritti in Part I prima di rispondere; ricerca continua dopo chiarimento stato |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — full-spectrum + all-US-frameworks scope ratified; deep evidence microtasks running — Plan date: 2026-12-18 10:32 UTC / 11:32 CET
+## Status: 🟠 TIC ROUND 2 — deep evidence microtasks running; interim findings recorded, aggregation not yet proposed — Plan date: 2026-12-18 10:44 UTC / 11:44 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -282,6 +283,81 @@ Microtasks:
 - **R2-E**: consolidate an evidence matrix per candidate family, then present aggregation proposal in chat as the next single question.
 
 Required matrix columns per acronym/framework: legal nature; applicable actor; existing claim/evidence location; implementation proof today; organizational/external requirement; overclaim risk; candidate aggregation.
+
+## Part I — Interim deep-evidence findings (WIP, not yet a taxonomy proposal)
+
+These findings are empirical notes collected after the user's “servono tutti” decision. They are **not** final grouping decisions and not yet a verdict on every article.
+
+### I1. Compliance scanner reality
+
+- Scanner source: `primebrick-v3-docs/scripts/compliance-scan.mjs`.
+- It scans regex/keyword patterns in five cloned repos and maps them only to **ISO 27001, NIS2, GDPR, CCPA, OWASP** (`compliance-scan.mjs:43-341`, framework list at `:597`).
+- A control becomes `compliant` with only **3 positive textual matches** (`:419-425`). This is useful as code-evidence indexing, but it is not a legal/compliance assessment and not proof that organizational measures are covered.
+- It does **not** scan/map SOC 2, NIST CSF, CISA ZTMM, PCI DSS, ISO 27017/27018/27701/42001/23894, HIPAA, GLBA, or FERPA.
+- Docs CI does run the scanner and PDF generation (`primebrick-v3-docs/package.json:20`; workflow `:55-59`). AGENTS text says it scans `pages/**` (`AGENTS.md:101`) while the actual script scans cloned product repos — documentation drift.
+- Existing generated report in repo is stale/local (`public/compliance/compliance-report.json`, scanDate `2026-10-28T05:35:26Z`) and cannot be treated as current proof without regeneration/live verification.
+
+### I2. Current public claims that must not be reused uncritically
+
+Current website copy still contains high-risk broad claims:
+- “All 10 mandatory security measures covered” for NIS2 (`primebrick-v3-website/src/i18n/translations.ts:272`). A regex scanner cannot prove organizational measures such as incident management/business continuity end-to-end.
+- “Primebrick implements GDPR and CCPA requirements at the code level” (`translations.ts:281`). Readiness plans show DSR/rights machinery is absent; this cannot be reused as-is.
+- GDPR docs say audit trails are retained indefinitely (`primebrick-v3-docs/pages/getting-started/gdpr-data-protection.mdx:30`), while the canonical DAL audit doc says monthly partitioned audit tables are retained 12 months and physically dropped (`primebrick-dal-v3/docs/dev-guide/audit-trail.mdx:70-78`).
+- GDPR docs say every query is automatically scoped to the user's organization (`gdpr-data-protection.mdx:50-53`). Empirical code search found tenant pinning in the storage module (`primebrick-us-v3/storage/src/services/bytepath.ts` around tenant pinning/ACL), but **no universal DAL-level org scoping**. This claim is not reusable as a universal product fact.
+- ISO/SOC2/NIST docs page (`primebrick-v3-docs/pages/getting-started/iso-27001-security-standards.mdx`) contains manual alignment tables, including SOC 2 and NIST CSF (`:68-88`), but those mappings are not generated by the compliance scanner and are not evidence of a SOC 2 report or CSF assessment.
+
+### I3. Strong implementation evidence already verified
+
+Authentication / Zero-Trust-adjacent:
+- WebAuthn/passkey service exists with anti-enumeration fake ceremonies and Redis-backed session relay (`primebrick-be-v3/src/modules/auth/services/webauthn.service.ts:1-34`, `:154-214`); persistent tests exist in `src/modules/auth/__tests__/webauthn-passkeys.test.ts`.
+- TOTP MFA exists with encrypted factor mirror and login challenge stash (`src/modules/auth/services/mfa.service.ts:1-23`, `:56-98`, `:185-238`).
+- Step-up action authorization is single-use and route-targeted (`src/modules/auth/mfa-step-up.middleware.ts:1-22`, `:40-69`); persistent tests exist in `mfa-step-up-middleware.test.ts`.
+- SDK step-up consumer contract documented at `primebrick-v3-sdk/docs/dev-guide/authentication.mdx:267-277`.
+
+RBAC / access control:
+- SDK RBAC has explicit deny-by-default evaluation with admin/system bypasses (`primebrick-v3-sdk/src/auth/rbac.ts:31-82`) and HTTP/NATS enforcement wrappers (`rbac-enforce.ts`).
+- RPC route construction fails closed when non-public routes lack permissions (`primebrick-v3-sdk/src/http/rpc-router.ts:547-559`).
+
+Field-level encryption / privacy engineering:
+- AES-256-GCM field sealing exists with subject-bound AAD and authentication failure rejection (`primebrick-dal-v3/src/crypto/field-seal.ts:1-21`, `:54-94`).
+- Per-record DEK custody is transactional and plaintext DEKs never persist; shredded keys are terminal (`primebrick-v3-sdk/src/kms/dek-custody.ts:1-25`, `:52-96`).
+- Mesh root custody uses RAM+Redis, root never at rest with data, write path fail-closed until anchor ceremony (`primebrick-v3-sdk/src/kms/internal-kms-provider.ts:1-18`, `:63-75`).
+- KMS ceremony routes implement genesis/rotation initiation with MFA step-up metadata (`primebrick-us-v3/kms/src/controllers/http/kms-actions-route.ts:98-150`).
+- FLE is actually used on CRM personal data fields: customer email/tax code (`primebrick-us-v3/crm/src/domain/entities/customer_entity.ts:118-130`), local address fields (`local_address_entity.ts:42-80`), contact value/label (`customer_contact_entity.ts:42-52`), consent IP/user-agent (`customer_consent_entity.ts:53-58`), plus write-only provider/S3 secrets.
+- FLE wire guard strips secured fields unless explicit `fieldsecurity.{entity}.{column}.read` grant; bare `*` and admin do not bypass it (`primebrick-v3-sdk/src/http/entity-router.ts:523-554`). Audit values are value-stripped per viewer (`:556-587`) and exports require separate `.export` leaf (`:840-858`).
+
+Audit / retention:
+- DAL audit writes field-level deltas for write ops and stores ciphertext for secured fields, never plaintext (`primebrick-dal-v3/docs/dev-guide/audit-trail.mdx:280-315`).
+- Frozen write-time actor display name is intentional privacy design (`audit-trail.mdx:26-44`).
+- Audit retention is 12 months by default and physically dropped by partition maintenance (`audit-trail.mdx:70-78`). This contradicts older public docs saying indefinite retention.
+
+OpenAPI / availability / integrity:
+- OpenAPI spec is generated from the same route tables serving traffic (`primebrick-v3-sdk/docs/dev-guide/openapi-generation.mdx:6-19`), and `makeServiceRoutes` derives routes+spec from one declaration (`primebrick-v3-sdk/src/http/service-routes.ts:1-4`, `:126-130`).
+- SDK exports health-check and service-registry machinery (`primebrick-v3-sdk/src/index.ts` exports around `:194-200`, `:410-417`); scanner detects these only textually, so deeper proof per service is still needed.
+
+### I4. Framework-specific interim classification
+
+| Framework | Interim evidence verdict |
+|---|---|
+| SOC 2 | No SOC 2 audit/report and no scanner mapping. Some technical controls supporting SOC 2 criteria exist (RBAC, MFA, audit, health/OpenAPI/encryption), but current docs table is manual alignment, not audit evidence. Public framing must be “supports evidence/control implementation”, never “SOC 2 compliant/certified”. |
+| NIST CSF 2.0 | Manual docs mapping exists, no scanner mapping and no systematic CSF profile/assessment. Good candidate for explanatory mapping, not proof of certification (CSF is voluntary guidance anyway). |
+| CISA ZTMM 2.0 | Narrow strong evidence exists for phishing-resistant passkeys + MFA step-up. It does not prove whole-platform Zero Trust maturity. Use only scoped claims about identity/authentication controls unless broader assessment is built. |
+| PCI DSS | Strong relevant evidence for key management/access control/FLE exists, but PCI DSS applies only when cardholder data is in scope. No evidence of full PCI DSS applicability or assessment. Treat as payment-sector technical alignment, not general compliance. |
+| ISO/IEC 27001/27002 | Strongest existing public/security family. Real implementation evidence exists for several controls; scanner indexes them textually. But ISO 27001 certifies an organization's ISMS, not a software product by itself. Must frame as “supports/maps/implements technical controls”, never “ISO-certified product” absent audit. |
+| ISO/IEC 27017 | No existing references found in website/docs/code beyond this plan. Candidate for cloud-security grouping because platform is cloud-native/deployable, but no evidence mapping exists today. |
+| ISO/IEC 27018 | No existing references found. Strong potential mapping to FLE/PII-in-cloud, but no explicit evidence mapping exists today. |
+| ISO/IEC 27701 | Only a reference link in GDPR docs (`gdpr-data-protection.mdx:90-93`); no implementation mapping. Strong conceptual fit with FLE/audit/privacy engineering, but organizational PIMS processes remain outside software. |
+| ISO/IEC 29100 | No existing references found. Treat as supporting vocabulary/framework, probably not a standalone public page unless user decides otherwise. |
+
+### I5. Privacy-law readiness state from existing plans
+
+Read so far: GDPR, CCPA, CPRA readiness plans.
+- **GDPR**: strong architectural primitives exist (FLE, RBAC, audit retention/frozen attribution), but rights machinery is absent: DSR intake/access/erasure orchestration/restriction/object flags/data inventory/retention minimization (`analysis-gdpr-readiness.md:208-230`). Soft-delete is not erasure; crypto-shredding machinery exists but is not yet orchestrated as a rights lifecycle.
+- **CCPA**: same DSR core is absent; 45-day SLA registry, verification, cross-store export, deletion evidence, opt-out plumbing are all missing (`analysis-ccpa-readiness.md:195-216`).
+- **CPRA**: baseline CCPA plus deltas. Sensitive-private-communications exposure is significant because AI conversations/email payloads are plaintext in current analysis; SPI classification, GPC middleware, correction workflow, communications protection, retention disclosure are missing (`analysis-cpra-readiness.md:180-201`).
+- These readiness files were rescoped to **platform primitives only** and explicitly forbade website/docs work inside that program. This website lane is separately authorized, but it must not pretend those primitives are already implemented.
+
+HIPAA/GLBA/FERPA and AI/accessibility inventories are not yet read in this pass.
 
 ---
 
