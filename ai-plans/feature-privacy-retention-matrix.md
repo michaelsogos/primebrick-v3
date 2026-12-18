@@ -69,7 +69,38 @@ Every turn, in this order, NO EXCEPTIONS:
 - tutte le `*_audit`: 12 mesi live, enforcement provato da 17 run × 5 servizi
 - `ai_conversations`: 6 mesi live — l'unica applicazione `@Retention` esistente
 
-## DOMANDE APERTE — decisione utente richiesta (domande chiare)
+## DECISIONI UTENTE RATIFICARE (2026-12-18 — binding, mai riaprire senza contro-decisione)
+
+- **Q1**: periodi ratificati come proposti (auth_events 12mo, ai_telemetry 12mo, sender_log 3mo) — E **l'override deployer è un REQUISITO, non un debito: si fa tutto subito in B2**. La piattaforma dichiara default compliance-informed; il deployer overridà per la propria policy. In più: **JSDoc nel codice che spiega il PERCHÉ dei default** + documentazione dev-guide + documentazione USER (repo da determinare in TOC — verifica quale repo ospita la user docs di queste superfici).
+- **Q2**: object lifecycle fuori da B2 — **piano dedicato da preparare subito** (`arch-object-lifecycle.md`), affrontato DOPO B2.
+- **Q3**: la conformity surface È PRODOTTO, non thin slice — va fatta bene: dashboard KPI/chart, data table con drill-down a detail page che listano i log, security posture, download reports/allegati, workflow eventi con stati PRESO IN CARICO/NON APPLICABILE/RISOLTO, massimo comun denominatore delle compliance. Framing binding: **non siamo noi a certificare — abilitiamo la certificazione che altrimenti sarebbe difficile/impossibile**. Include: DR status, stato chiavi/rotazioni (countdown), integrità dati, privacy posture, RTO/RPO, procedure+reminder test DR, antivirus/quarantena. Asset esistenti da censire nella sua TIC: compliance scanner (docs repo), VPAT download, licensing-compliance-engine (J5 pending). **Piano dedicato** (`arch-conformity-center.md`) — la sua TIC si apre dopo B2 per la regola un-blocco-alla-volta.
+- **Q4**: analisi approfondita eseguita — verdict nella sezione dedicata sotto. Decisione: **sweep ora; la risposta di scala è la CONVENZIONE partition-at-birth per tabelle high-volume nuove, non conversioni reattive**; l'archive-tier (detach→object storage) è il futuro blocco evidence-class.
+
+## Q4 — ANALISI APPROFONDITA (ratificata 2026-12-18)
+
+### Cosa possiamo fare OGGI con arch+retention — inventario verificato
+1. **Sweep row-level**: una riga di decorator — enforcement immediato, zero surgery (mai esercitato finora — la spec B2 è la prima prova)
+2. **Partition-drop**: audit/conversations live — costo zero, provato in anger (17 run × 5 servizi)
+3. **DETACH-ARCHIVE — la scoperta**: `keepTable?: boolean` esiste GIÀ nel meta (`entities.mdx:601` — `retention_keep_table`: false=DROP default, true=detach). Una partizione scaduta con keepTable=true **non viene droppata: viene staccata e diventa una tabella standalone ordinaria** — il primitive di archiviazione è già costruito, mai usato
+4. **part_config wins**: per partizionate la retention effettiva vive in partman e l'operatore DB può già cambiarla — override fisico esistente ma non governato né visibile
+
+### Cosa fanno gli altri — industry research (fonti: Percona, AWS Database Blog, Crunchy Data, ACM paper compliance-databases)
+1. **Il pattern dominante**: hot data partizionato → partizioni obsolete **detached** → esportate su object storage cold tier (AWS mostra pg_partman+S3: `query_export_to_s3`, poi drop) → il ciclo archivio vive fuori dal DB transazionale. Crunchy: auto-archiving con pg_partman stessa forma
+2. **Perché mai bulk-DELETE a scala**: ogni riga cancellata scrive WAL + lascia dead tuples per vacuum + bloat indici — il drop/detach di partizione è una catalog-change istantanea (Postgres docs verbatim via Percona)
+3. **La distinzione di classe che tutti fanno**: **privacy-class data → disposal** (cancellare è il punto — archiviare PII scaduta contraddice GDPR storage limitation); **evidence-class data → retention-preserving** (audit/documentation: la compliance chiede di CONSERVARE — HIPAA 6yr — eventualmente in cold tier)
+4. ACM paper: naive compliance implementations costano prohibitively su backup/restore — la retention va progettata nel core, non bolted-on (la nostra risposta: decorator-at-birth, enforcement-by-construction — già la forma giusta)
+
+### Cosa è giusto fare per noi — il modello a due classi
+| classe | esempi | destino a scadenza | meccanismo |
+|---|---|---|---|
+| **privacy/operational-class** | auth_events, telemetry, sender_log, chat content | **disposal** — cancellare è il compliance goal | sweep ora; partition-at-birth per le nate grandi |
+| **evidence-class** | audit trails, security documentation, disclosure logs | **preserve** per il periodo framework — poi disposal | audit 12mo live oggi; archive-tier (detach→object storage) come blocco futuro — il primitive `keepTable` attende solo il consumer |
+
+**Conseguenze per B2**: le tre tabelle sono tutte privacy/operational-class → disposal via sweep è la risposta giusta oggi. La conversione a partizioni NON si fa: la risposta di scala è **convenzione partition-at-birth per le tabelle high-volume NUOVE** (da scrivere nelle docs), non surgery reattiva. L'archive-tier evidence-class è candidato blocco futuro — peraltro coerente con l'object storage che la piattaforma già possiede (seaweedfs): l'archivio cold potrebbe vivere nel nostro stesso byte-store.
+
+---
+
+## DOMANDE APERTE — decisione utente richiesta (domande chiare) [STORICO — ratificate sopra]
 
 ### Q1 — i periodi di retention per tabella
 
@@ -126,15 +157,22 @@ La raccomandazione: sweep ora (zero chirurgia, enforcement immediato), partizion
 - (b) conversione partizioni per auth_events (il più voluminoso) — retention cheap a scala, ma surgery live + migration patch complessa
 - (c) ibrido: sweep ora, conversione come blocco futuro opt-in se la scala lo chiede
 
-## DESIGN (post-ratifica Q1-Q4 — da completare in TIC-2 finale)
+## DESIGN (post-ratifica — TIC-2 finale)
 
-### Perimetro implementativo (size S-M come stimato dal master)
-1. `auth_event_entity.ts` — `@Retention("<Q1>")` su `event_at` — nodo: entity in be-v3 (`public` schema, service code `api` — maintenance già armata, sweep parte al prossimo run)
-2. `ai_telemetry_entity.ts` — `@Retention("<Q1>")` su `created_at`
-3. `sender_log_entity.ts` — `@Retention("<Q1>")` su `status_changed_at` — **nodo nullable**: righe mai spedite restano con sent_at NULL; status_changed_at ha default clock_timestamp quindi popolato sempre dalla nascita herald — verifica empirica in TOC prima della scelta finale; se righe NULL esistono, la retention va sulla colonna che le copre o la shape va corretta
-4. herald si auto-arma: `needed` diventa true → trigger materializzato al prossimo boot — zero wiring (verifica spec)
-5. [se Q3(a)] vista/entity catalogo `retention_matrix` — design in TIC-2 finale
-6. [se Q2(b)] purge-after-delete objects — design in TIC-2 finale
+### Perimetro implementativo
+1. **dal-pg — override machinery** (il requisito Q1): in `runPartitionMaintenance`, per ogni sweep target la durata effettiva si risolve così:
+   - lettura `<schema>.config_entries` chiave `retention_override_{table}` (snake_case flat, coerente con la convenzione config platform — es. `retention_override_auth_events`);
+   - **precedenza: config override VINCE sul meta default**; assente → meta `@Retention`;
+   - override presente ma interval non parsabile da Postgres → **fail-loud**: sweep di quella tabella skippato, errore esplicito nel run report, mai enforcement silenzioso né cancellazione errata — una policy malformata non deve né perdere dati né fingere compliance;
+   - scope B2: override copre il path SWEEP; per le partizionate il path fisico esistente (part_config wins) resta — uniformazione documentata come raffinamento futuro.
+2. **be-v3** `auth_event_entity.ts` — `@Retention("12 months")` su `event_at` + **JSDoc che spiega il PERCHÉ del default** (precedente audit-trail interno, GLBA 2yr bound, intrusion-lookback — ratifica utente: il perché vive nel codice).
+3. **us-v3/ai** `ai_telemetry_entity.ts` — `@Retention("12 months")` su `created_at` + JSDoc why.
+4. **us-v3/herald** `sender_log_entity.ts` — `@Retention("3 months")` su `status_changed_at` + JSDoc why — **nodo nullable**: verifica empirica in TOC (righe NULL esistenti?) prima della scelta finale della colonna; se la shape non copre, si corregge la shape non la policy.
+5. **docs** — dev-guide: `primebrick-dal-v3/docs/dev-guide/partitioning.mdx` (o nuova pagina retention — verifica struttura esistente in TOC) documenta il contratto completo: `@Retention` default + override + precedenza + fail-loud + convenzione partition-at-birth per high-volume nuove (Q4). User docs: verifica in TOC quale repo ospita la documentazione operatore di queste superfici (candidato `primebrick-v3-docs` — mai indovinare).
+6. herald si auto-arma: `needed` diventa true → trigger materializzato al boot — zero wiring (verifica G4).
+
+### Nascita/morte — boot-sweep coerente
+Nessuna migration patch necessaria per gli sweep: la dichiarazione vive in entity meta, l'enforcement è runtime. La nascita della retention è il deploy stesso — primo maintenance run post-boot applica. **Nessun dato viene toccato prima del primo sweep legittimo** — e il primo sweep cancella: la spec DEVE provare la cancellazione su righe sintetiche invecchiate, mai su dati reali pre-esistenti senza backup di evidenza.
 
 ### Nascita/morte — boot-sweep coerente
 Nessuna migration patch necessaria per gli sweep: la dichiarazione vive in entity meta, l'enforcement è runtime. La nascita della retention è il deploy stesso — primo maintenance run post-boot applica. **Nessun dato viene toccato prima del primo sweep legittimo** — e il primo sweep cancella: la spec DEVE provare la cancellazione su righe sintetiche invecchiate, mai su dati reali pre-esistenti senza backup di evidenza.
@@ -156,6 +194,11 @@ Persistent spec — eseguita RED pre-implementazione (prove: retention assente),
 - **G8**: audit tables 12 mesi intatte — part_config count invariato post-boot
 - **G9**: maintenance run completa senza errori su tutti i servizi armati — nessuna regressione dei 17-run services
 
+### Override gates (il requisito Q1 — end-user truth: il deployer governa la propria policy)
+- **G10 override wins**: dichiarato un override `retention_override_auth_events` più corto del meta → maintenance → la riga coperta solo dall'override è sparita. End-user truth: la policy del deployer comanda, il default platform cede
+- **G11 fail-loud malformed**: override malformata (`retention_override_auth_events` = "pippo") → maintenance → la riga scaduta resta INTATTA (mai cancellazione errata) e il report porta l'errore esplicito della policy malformata — mai enforcement silenzioso
+- **G12 default fallback**: rimosso l'override → il meta default torna effettivo — il sistema non resta mai senza policy
+
 ### Forma della spec
 - Harness: `node --test` come `vault-m10-config-secrets.test.mjs` — self-cleaning, righe sintetiche con uuid marcati, cleanup in finally
 - Il maintenance run viene invocato direttamente sul callable del servizio (NATS request o run interno) — mai attesa dello schedule reale
@@ -167,12 +210,13 @@ Persistent spec — eseguita RED pre-implementazione (prove: retention assente),
 3. Parte K del master aggiornata (B2 ✅), reference framework allineati
 4. Ledger + commit + push per repo toccati
 
-## Status: 🟠 TIC-1 COMPLETA — in attesa di risposte Q1-Q4 e PROCEED — Plan date: 2026-12-18 00:30 UTC
+## Status: 🟠 TIC COMPLETA — design finale post-ratifica scritto, spec G1-G12 disegnata — in attesa di PROCEED per il TOC (spec RED → implementazione) — Plan date: 2026-12-18 09:20 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC-1 empirica: censimento partman/entity/volumi/trigger/test-coverage/framework | ✅ done | 2026-12-18 | ledger sopra — machinery completa, gap applicativo, sweep mai esercitato |
-| 2 | Domande chiare Q1-Q4 all'utente | ⏳ attesa risposta | — | periodi, scope objects, catalogo matrice, sweep-vs-partizione |
-| 3 | TIC-2 finale: design completato post-ratifica + spec file RED eseguita | ⏳ not done | — | spec transcribed verbatim da questo piano |
-| 4 | TOC: implementazione + GREEN in sessione + prova del 9 | ⏳ not done | — | entity declarations + [catalogo] + verifiche |
-| 5 | Closeout: master K-table, framework reference, ledger+commit+push | ⏳ not done | — | B2 ✅ nel padre |
+| 2 | Domande chiare Q1-Q4 all'utente | ✅ done | 2026-12-18 | ratifiche binding in cima al piano; Q2/Q3 spun out in piani dedicati (`arch-object-lifecycle.md`, `arch-conformity-center.md`); Q4 analisi approfondita con industry research |
+| 3 | TIC-2 finale: design completato post-ratifica (override machinery, JSDoc why, docs) + spec G1-G12 disegnata | ✅ done | 2026-12-18 | design + spec verbatim sopra |
+| 4 | spec file `retention-matrix.test.mjs` scritta ed eseguita RED in sessione | ⏳ not done | — | primo atto del TOC — RED atteso: sweep non cancella nulla (retention assente), override inesistente |
+| 5 | TOC: implementazione + GREEN in sessione + prova del 9 | ⏳ not done | — | dal override + 3 entity declarations + JSDoc + docs dev/user |
+| 6 | Closeout: master K-table, framework reference, ledger+commit+push | ⏳ not done | — | B2 ✅ nel padre |
