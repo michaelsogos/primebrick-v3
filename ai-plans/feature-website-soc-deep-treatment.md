@@ -78,6 +78,8 @@ per ciò che non esiste o è abbandonato-rotto.
 | 2026-12-18 11:35 | lettura piani vault-kms/FLE/ceremony machine | ✅ contratti acquisiti | doc receipts sopra | census evidence |
 | 2026-12-18 11:40 | web research key ceremony standards | ✅ verificato fonti primarie | vedere Part B — ISO 11568:2023 §4.1.2, PCI PIN Req 5/6, PCI HSM v4, PCI KMO, NIST SP 800-22/57 | bozza piano |
 | 2026-12-18 11:45 | grep evidence code (audit/lockout/MFA/OTel/scanner) | ✅ census parziale acquisito — da completare in T0.5 | Part C | bozza piano |
+| 2026-12-18 12:30 | decisioni utente round bozza (verbatim in Part H) | ✅ ratificato | A=ceremony pubblica SI; B=quote inventate KO via dottrina verita; C=SOC 2 citato come mappatura, stessa dignita di ogni standard; D=tutto lo scope, a turni; editorial boundary: pagina SOC-team, NON catalogo compliance | T0.5 census + preview anatomy |
+
 
 > Standalone plan. Nasce dal debito wave-2 di `feature-website-content-review.md` (soc-team mai
 > trattato in profondità — developer è l'UNICA pagina canonizzata) e dal mandato utente 2026-12-18:
@@ -85,7 +87,7 @@ per ciò che non esiste o è abbandonato-rotto.
 > fondo nei piani/codice/doc, tanti task micro-obiettivi, c'è troppa roba". Pattern di riferimento:
 > la canonizzazione dev-c (15 proof components ×6 lingue, canonization spec byte-exact).
 
-## Status: 🟠 TIC — bozza completa in discussione utente — Plan date: 2026-12-18 11:50 UTC / 12:50 CET
+## Status: 🟢 TIC CHIUSA — decisioni ratificate, TOC aperto — Plan date: 2026-12-18 12:30 UTC / 13:30 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -249,3 +251,33 @@ La narrativa GDPR unificata (T6) è il FILO, non una sezione: ogni proof porta i
    onesta "non esiste nulla da rubare" è già difesa, ma la decisione è tua)
 5. Il compliance scanner PDF: il report reale è artefatto CI interno — proof ricreata statica
    o campione reale scaricabile come asset? (dev-c usava ricreazioni fedeli, mai file reali)
+
+## Part H — Decisioni utente ratificate (2026-12-18 12:30, verbatim)
+
+> "A. si — B. ok — C. assolutamente si e SOC ha la stessa dignità di tutti gli altri,
+> nessuna differenza! — D. tanto andiamo a turni che ti frega, facciamo tutto.
+> Questa pagina è la più importante di tutte, non è non dire la verità la verità è
+> che se non è oggi è domani, siamo pronti a breve nei fatti su tutto! il fatto è
+> proprio di non tralasciare niente che sia nei meriti di SOC, il resto borderline
+> diamogli la giusta casa, non è la pagina delle compliances ma del SOC TEAM,
+> giusto perché so che il confine è sottile."
+
+Interpretazione ledgered onestamente (l'utente corregge se sbaglio):
+
+1. **A — ceremony pubblica SI**: la storia Shamir/ceremony si racconta con orgoglio,
+   principio Kerckhoffs (la segretezza sta nelle chiavi, mai nel design).
+2. **B — quote inventate**: la dottrina verità risponde da sé — una persona inventata
+   "non esiste proprio" → KO. Le quote finte escono da TUTTE le persona (trasversale,
+   non solo SOC — ma l'esecuzione sulle altre pagine è lane separata, qui si applica
+   a SOC). Se una quote reggeva peso narrativo, il contenuto sopravvive come voce
+   prodotto non attribuita.
+3. **C — SOC 2 citato** come mappatura controlli con la STESSA dignità di ISO/NIST/
+   PCI/GDPR — nessuna gerarchia tra standard, mai "siamo certificati".
+4. **D — scope completo**: tutte le proof sections, a turni.
+5. **Editorial boundary (vincolante)**: questa è la pagina del SOC TEAM — verità
+   operativa, evidenza, audit, monitoring, cerimonie. NON il catalogo compliance
+   (quello è la lane compliance-pages parallela). Le norme si citano quando servono
+   la narrativa operativa; il contenuto borderline trova casa nelle compliance pages.
+6. **Truth standard rafforzato**: "se non è oggi è domani, siamo pronti a breve nei
+   fatti su tutto" — la roadmap è verità; il vincolo è non TRALASCIARE niente che
+   sia nei meriti del SOC.
