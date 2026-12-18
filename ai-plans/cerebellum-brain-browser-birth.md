@@ -144,3 +144,19 @@ La sequenza di corse contro Edge reale ha prodotto una catena di verità empiric
 **La catena causale del verde, per onestà di audit**: worker 404 riparato (build chain canonica), BigInt boundary riparato (Number() al confine ext-json), config shape canonica, route snake_case, data-streaming DOM-truth, measurement MutationObserver, content jsonb asserito come oggetto, strict-mode first(), behavioral session recovery, enforcer dismissal, login retry. Ogni riparazione è nata da evidenza di corsa, zero da teoria.
 
 **Fisica osservata**: VRAM 5,6GB allocata durante il load (il modello è davvero sulla GPU), cache 3,1GB nel profilo persistente (download una-tantum), adattatore nvidia blackwell rilevato dalla sonda. Il modello configurato è Qwen2.5-Coder-3B#q4 — la spec cavalca il configurato per contratto, mai lo muta.
+
+## Ledger TOC-4 — la convivenza dei placement e la regressione risolta (2026-12-18 12:00)
+
+**Scoperta che ribalta un'assunzione della spec**: la sonda originale `navigator.gpu` girava su `about:blank` — NON un secure context — e misurava `gpu:false` come artefatto. Su localhost (secure context) il chromium headed della suite ha WebGPU attivo con adattatore reale: **il cervello browser si avvia in OGNI browser dell'harness**, non solo in Edge. La premessa "le spec server-path cadono naturalmente nel placement server" era falsa — misura invalida, non fisica.
+
+**Conseguenza onesta**: la mia slice ha invalidato le spec server-path per costruzione — il loro browser avvia fisicamente il cervello e le asserzioni sulla fixture scripted non trovano più il testo atteso. NON è una regressione del prodotto (la sonda fisica decide, dottrina VRAM rispettata): è il contratto di test che non controllava più il suo ambiente.
+
+**Riparazioni applicate, ciascuna con evidenza**:
+
+1. **Fixture `simulateMachineWithoutWebGPU`** (`src/e2e/helpers/webgpu-absent.ts`): shadowing di `navigator.gpu` via `context.addInitScript` prima di ogni script di pagina. Le spec che misurano il contratto SERVER (wire, tools, sessions, chrome) simulano onestamente una macchina senza WebGPU — fixture dell'ambiente hardware, MAI gate di prodotto: il codice di prodotto resta la sonda fisica pura, zero flag, zero override. La brain spec sola usa Edge reale con GPU vera.
+
+2. **Accept header SSE**: il guard enforcement-by-construction dell'sdk (commit Michael 210f4d4, ieri 23:35) 406a richieste SSE senza `Accept: text/event-stream` esplicito. Il client del wire non lo dichiarava — riparato in `post_wire`. Errore mio intermedio documentato: il primo replace colpì la persistenza `ai_chat_turn` (POST JSON dove l'header era una bugia) — corretto con verifica del chunk compilato, mai fidandosi della sola fonte.
+
+3. **Migrazione probe server-truth**: wire e tools spec usavano ancora le route bespoke `/api/v1/ai/conversations*` ritirate dal batch D1 — migrate alla superficie entity canonica ownership-scoped come già fatto in sessions.
+
+**Risultati**: sessions 3/3 (42s) — wire 2/2 (54s) — tools 3/3 (33s) — tutto verde sullo stack reale, in finestre stabili. Il churn della lane parallela resta rumore documentato (ApiUnreachableError, compile vite invalidati): le finestre verdi sono state osservate con stack verificato su, mai attribuite a fortuna.
