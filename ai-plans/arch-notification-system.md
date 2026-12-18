@@ -1083,3 +1083,33 @@ event design, push channel bridge.
 - uploader-notification richiederebbe resolution uuid→email cross-schema (public.user_profiles è BE-owned) — invention in v1, segnalato come follow-up
 - recipients security-admin non risolvibili da evento né da config esistente — domanda aperta reale
 
+## 2026-12-18 — RATIFICHE UTENTE design S4-quarantena (vincolanti)
+
+| 2026-12-18 18:30 UTC | S4-T2 RED capture: quarantine-notify spec prima run — RED onesto strutturale | RED catturato | SPEC scripts/storage-quarantine-notify.test.mjs (6 gate): T1 denormalizzazione caso via pipeline reale, T2 evento entity automatico sul caso, T3 mail infetta end-to-end catturata fake-brevo col nome file logico, T4 scan_error via file 11MB over StreamMaxLength clamd 10M, T5 regressione clean zero mail, T6 canon 2x7 template render strict via motore herald senza invii. RED: T1 fail su colonne object_key/namespace_code/sha256/size_bytes inesistenti (3.5s strutturale); T4 timeout regola scan_error inesistente MA upload 11MB viaggiato bytepath reale (harness provato); T6 zero righe; T5 vacuous pass documentato. Harness corretto in corsa: provider brevo e UNIQUE (resolveProvider find singolare) — re-point endpoint esistente + restore, mai seconda riga; sender_log join via template_uuid (no colonna template_code), status sent su sent_at. Verifiche schema censite: notification_rules(system_key/template_code/filter/language_mode/recipients/variables_map), job_triggers(event_subject/target_subject/payload_map), email_templates(code/language_iso/content_mjml/sections). Implementazione: migrazione storage + writeback denorm + seed herald + product-defaults + render seam | implementazione migrazione+writeback |
+| 2026-12-18 19:20 UTC | S4-T2 GREEN 6/6 + prova del 9 parziale: quarantine notification chain viva end-to-end | GREEN in sessione | IMPLEMENTAZIONE: (1) migrazione storage 20261218190000 — 4 colonne denormalizzate quarantine_cases (object_key text, namespace_code varchar80, sha256 char64, size_bytes bigint — types mirror sorgente, nullable zero backfill); (2) writeback denormalizzato — reads objects/namespaces fuori tx (pattern versionRow), insert arricchito, zero authored emission; (3) herald seed patch 20261218193000 — 14 righe template (2 codici x 7 canon langs, struttura generata una volta come funzione del copy tradotto, design language user_locked v4: pb-band red + real-table shield row) + config sec_it_email seedata con translations 7lang; (4) product-defaults: 2 decl quarantine con filter bare-dot (event.action=create + entity_diff.after.case_type) — marker decl-only config_ref risolto a const literal al materialize (D2: valore persistito nella regola, firing path zero resolution); (5) render seam herald/scripts/render-quarantine-templates.ts. GREEN 6/6 exit 0 secondo run (primo run contaminato da herald instabile — dev-hot morto silenzioso post-boot, restart manuale): T1 caso denormalizzato via pipeline reale, T2 evento automatico ENTITY_EVENTS, T3 mail catturata 4.9s dal caso col nome file logico reale, T4 scan_error 11MB→caso→mail distinta (StreamMaxLength clamd 10M rifiuta subito — 9s), T5 clean zero mail, T6 14/14 render strict zero invii. ENFORCEMENT: findall-exposure allowPath giustificato boot-config closed-circuit in herald/.devin. PROVA DEL 9 PARZIALE: render verification completa — 14 html reali serviti browser (temp/qn-renders, porta 18099) + mail reale interpolata in sender_log verificata (titolo+nome file+sha256+namespace); invio singolo reale 7+7 BLOCCATO su input utente: nessuna chiave brevo reale esiste in dev (provider=fake endpoint morto, vault senza brevo, BE admin_contact_email vuoto) — attesa chiave+destinatario. LESSON: predev check-standards findall-exposure matcha il CALL SITE findall anche filtrato — allowlist boot-config e il path sanzionato dal rule doc | ledger+commit, poi attesa input brevo utente |
+**D1 — fonte evento: AUTOMATICA via denormalizzazione estesa (confermata con "procedi")**.
+Correzione utente fondata: gli eventi CRUD automatici sono super-dettagliati
+(before/after riga intera, verificato repository.ts:155-161 — solo conversione
+bigint, zero stripping). Nessun machinery di decorazione esiste nel dal
+(verificato). MA la tabella quarantine_cases GIÀ denormalizza fatti di scan
+(engine/signature_version/reason copiati al case-open) — il case è snapshot
+dei fatti-at-opening per design esistente. Estensione ratificata: colonne
+object_key + namespace_code + sha256 + size_bytes, popolate dal writeback
+consumer nella stessa transazione (lettura objects/namespaces in-schema).
+Risultato: evento automatico events.storage.quarantine_case.<uuid> action=create
+mail-ready — ZERO emissione authored, zero invention. Trigger binding:
+events.storage.quarantine_case.> filtrato action=create + case_type.
+**Mai reinventare arch quando il pattern esiste già nella tabella.**
+
+**D2 — recipients: config entries attori predeterminati** (support, sec-it, …)
+persistiti nella rule come letterali al seeding — "una config che permane poi
+sulla rules, anche fosse una VALIDA EMAIL esterna". Utenti di sistema devono
+avere email. Precedente già live: support_email da herald.config_entries
+merge dispatch-level (email-service.ts:341-344, seed 20270102120000).
+
+**D3 — infected e scan_error coperti SEPARATAMENTE** — due rules, due template.
+
+**D4 — 7 lingue canon** (de/en-GB/en-US/es/fr/it/pt). DISCIPLINA ANTI-SPAM
+vincolante: template verificati renderizzando localmente via motore MJML
+herald (zero invii); UN SOLO giro invio finale: 7 mail per tipo (una per
+lingua), mai raffiche.
