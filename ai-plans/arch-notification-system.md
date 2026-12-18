@@ -928,3 +928,9 @@ piattaforma):
 **Prova del 9**: driver temp/inbox-proof-7lang-driver.mjs — 7 vittime
 effimere, una per ui_locale, lockout reale ciascuna, una mail per lingua
 nell'inbox operatore. Gate finale: occhio umano.
+
+**Gate umano CHIUSO** — 2026-12-18 sera, utente verbatim: "perfette!".
+Le 7 mail (una per lingua) arrivate e ratificate a occhio nell'inbox reale.
+Il task multilingua è completo end-to-end: spec, implementazione, prova
+macchina, prova umana. La fila user_locked è chiusa in ogni sua parte —
+mail vera, inbox vera, template v4 vero, geometria email-proof, 7 lingue.
