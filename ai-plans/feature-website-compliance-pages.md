@@ -84,7 +84,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟢 ITERATION 2 LIVE ON :4321 — family catalog + GDPR page interconnected; user approved page quality ('è bellissima') but flagged orphan problem — fixed. Awaiting family-structure evaluation — Plan date: 2026-12-18 17:00 UTC / 18:00 CET
+## Status: 🟠 RESTRUCTURING — user ratified 2-level IA (Part O): sectors are pages, acronyms are inner-page sections with anchors; megamenu/overview tiles → sector anchors. Rebuilding now — Plan date: 2026-12-18 17:45 UTC / 18:45 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -986,6 +986,45 @@ over-engineering. THE RATIFIED SERVING ARCHITECTURE for website preview lanes:
 - the worktree `primebrick-v3-website-compliance` + branch
   `feature/compliance-pages` are DORMANT artifacts of the superseded
   architecture — never edit there again; cleanup candidate.
+
+---
+
+---
+
+## Part O — STRUCTURAL CORRECTION: 2 levels, acronyms are inner-page SECTIONS (ratified verbatim 2026-12-18, SUPERSEDES K8 one-page-per-acronym)
+
+User verbatim: "ci deve essere stato un fraintendimento, è a 2 livelli, come
+use case! il megamenu e 'all compliances' sono la stessa natura in viste
+diverse, tutte portano a L2 (Privacy e protezione dei dati, Sicurezza e
+cyber resilienza, etc.), e quelle che tu hai fatto come L3 dividendole in
+ACRONIMI mi piace un sacco e mantienila come la vedo in all compliances, ma
+non sono pagine sono SEZIONI DELLA PAGINA e quindi portano a un punto
+preciso della pagina — la pagina è 'Privacy e protezione dei dati'."
+
+THE RATIFIED STRUCTURE (never reopen):
+- **L1**: megamenu + `/compliance/` overview — same nature, two views.
+  Both lead to L2.
+- **L2**: the 7 SECTOR pages — `/compliance/privacy/` etc. THE PAGE IS THE
+  SECTOR. Mirrors use-cases persona pages (6 personas ↔ 7 sectors).
+- **L3**: acronyms are SECTIONS inside the sector page — megamenu/overview
+  tiles link to ANCHORS (`/compliance/privacy/#gdpr`). Never routes.
+- tiles are live where the sector page exists, inert elsewhere — honest
+  state discipline unchanged.
+- sector page anatomy (user verbatim): super-hero at top (sector-level,
+  design open — user invites proposals), then "una serie di HEROS WOW che
+  URLANO" — each acronym section carries the GDPR-page-style hero (badge,
+  big acronym, colored tagline, intro) the user loves; deep content inside
+  the sections that have it.
+- the GDPR preview content is STUPENDA per user verdict and becomes the
+  GDPR section of the privacy page verbatim; its former hero is actually
+  section-level — the sector needs its own super-hero.
+- user verdicts on record: overview page "mi piace molto", GDPR page
+  "LA TROVO STUPENDA", section-heroes series "mi piace".
+
+Historical note: K8's "strict one-page-per-acronym" is superseded — the
+user's intent all along was acronym UNITS, and the unit turned out to be
+the inner-page section, not the route. The CCPA+CPRA exception dissolves
+into the model (it is a section, as are all acronyms).
 
 ---
 
