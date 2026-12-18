@@ -1,0 +1,251 @@
+# Feature: SOC Team use case — deep treatment (proof components, truth-anchored, dev-c pattern)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## ⚠️ DOTTRINA VERITÀ — BINDING, verbatim utente 2026-12-18 (mai riaprire)
+
+> "tutto quello che abbiamo fatto è vero, TU DEVI SMETTERLA DI ROMPERE IL
+> CAZZO, SE C'È UN PIANO O UN CODICE ALLORA È IN ROADMAP E QUINDI ASSUNTO
+> PER VERO!!! NON È VERO QUANDO NON ESISTE PROPRIO O È BUCATO E NON C'È UN
+> PIANO O UNA REMEDIATION IN ATTO, QUELLO SOLO È KO!"
+
+Matrice dei verdicti — sostituisce il criterio stretto "shipped-or-false"
+usato nella wave 2 (era SBAGLIATO, rettificato dall'utente):
+
+| stato reale | verdict |
+|---|---|
+| esiste e funziona | VERO |
+| esiste un piano o il codice (anche incompleto) | **in roadmap → ASSUNTO PER VERO** |
+| non esiste proprio | KO — fabrication |
+| esiste ma è bucato E non c'è piano né remediation in atto | KO — fabrication |
+| esiste ma è bucato MA c'è piano/remediation attivo | in roadmap → VERO |
+
+Conseguenza operativa per la copy: i claim possono raccontare la roadmap
+pianificata come verità di direzione — la distinzione shipped/roadmap è una
+scelta editoriale di trasparenza, non una condanna. La condanna resta solo
+per ciò che non esiste o è abbandonato-rotto.
+
+## ⚠️ COLLISION RULES (binding — sessioni parallele attive)
+
+- `primebrick-v3-website` è territorio di questa lane per `soc-team` e i suoi componenti.
+- `primebrick-fe-v3/src/lib/components/ui/smart-ai/ai-chat-panel.svelte` è file caldo della
+  lane agentic (spec edits stamattina) — l'icon task T0 lo tocca: eseguire in finestra
+  tranquilla, commit atomico isolato, mai sweep di file altrui.
+- Le lane compliance-pages / FLE / chancellor / retention-matrix sono attive in parallelo:
+  i loro piani sono FONTI da citare, mai territorio da editare.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| feature-website-content-review.md:540-562 | tabella verdicti claim-per-claim soc-team (wave 2) — metodo claim-per-claim verificato | i verdicti shipped sono acquisiti; i verdicti fabrication già rimossi; la tabella si rilegge SOLO sotto la nuova dottrina verità |
+| feature-website-content-review.md:576-577 | findings F-SOC1..6 + M-SOC1..2 + 3 domande aperte residue | i debiti aperti entrano nella task table qui — mai rinegoziare ciò che è ratificato |
+| feature-field-security-fle.md:497-590 (Part F) | compliance ammunition verificata fonte-per-fonte — mai citare a memoria | fonte canonica delle citazioni normative privacy/security |
+| arch-vault-kms.md:62 | catena di custodia ratificata in una riga (root KMS → PG ciphertext → mesh volatile + anchor wrapped + Shamir 2-of-3 umani via email) | la spina dorsale della ceremony story |
+| kms/src/services/ceremony-machine.ts:1-16 | contratto ceremony: passphrase Shamir-split K-of-N, fingerprint-only in PG, VL1→VL2, anchor-before-distribution, abort-harmless, post-commit scrub | anatomia proof ceremony |
+| kms/src/services/shamir.ts:1-8 | Shamir GF(2^8) information-theoretic — fewer than K shares = impossibile, non "harder" | claim preciso, mai esagerato |
+| kms/src/services/rotation-machine.ts:1-10 | rotating → sweeping → retired, completion by ground-truth inspection, schema sovereignty | anatomia proof rotation |
+| kms/src/services/genesis-engine.ts:1-8 | root born ONE TIME, adopt-never-remint, self-shredding proibito, race-safe Redis SET NX | anatomia proof genesis |
+| primebrick-v3-docs/scripts/compliance-scan.mjs:46-310 | 15 controlli mappati ISO/NIS2/GDPR/CCPA con evidenza file:line, PDF per build | prova scanner reale esistente |
+| feature-website-fle-section.md (DONE rounds 1-3) | FLE section home ×6 live, norme integrate (ISO 27002 A.8.27/A.8.24/A.8.3, NIST 800-88, FIPS 197/800-38D, PCI-DSS Req. 7) | il framing onesto ratificato ("rispettiamo standard, non diciamo compliant") si eredita |
+| dev-server rule (.devin/rules/dev-server.md) + release chain (docs/gitflow.md) | canonizzati ieri — verifica via harness effimero, release chain merged≠deployed≠verified | governa ogni verifica e il release path |
+| feature-use-cases-page-plan.md:81,92 | anatomia originale promessa per SOC: audit log + live security signals + compliance report card + incident workflow + RBAC review | il debito costruttivo mai onorato — la forma promessa |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-18 11:30 | grep book-open website+fe+ui | ✅ census completo | zero in website/ui; fe-v3: AppTopbar:14+175 e DocsPanel:33+362 GIÀ BookOpenText; stragglier: ai-chat-panel.svelte:64+540 e docs/[...path]/+page.svelte:23+144 usano BookOpen; book-open-text esiste in lucide (verificato node_modules) + vendored barrel lo espone già (AppTopbar lo importa) | task T0 |
+| 2026-12-18 11:35 | lettura piani vault-kms/FLE/ceremony machine | ✅ contratti acquisiti | doc receipts sopra | census evidence |
+| 2026-12-18 11:40 | web research key ceremony standards | ✅ verificato fonti primarie | vedere Part B — ISO 11568:2023 §4.1.2, PCI PIN Req 5/6, PCI HSM v4, PCI KMO, NIST SP 800-22/57 | bozza piano |
+| 2026-12-18 11:45 | grep evidence code (audit/lockout/MFA/OTel/scanner) | ✅ census parziale acquisito — da completare in T0.5 | Part C | bozza piano |
+
+> Standalone plan. Nasce dal debito wave-2 di `feature-website-content-review.md` (soc-team mai
+> trattato in profondità — developer è l'UNICA pagina canonizzata) e dal mandato utente 2026-12-18:
+> "crea un nuovo piano dedicato, dettaglialo, censimento normative sicurezza+cerimonie, guarda a
+> fondo nei piani/codice/doc, tanti task micro-obiettivi, c'è troppa roba". Pattern di riferimento:
+> la canonizzazione dev-c (15 proof components ×6 lingue, canonization spec byte-exact).
+
+## Status: 🟠 TIC — bozza completa in discussione utente — Plan date: 2026-12-18 11:50 UTC / 12:50 CET
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| T0 | Icon fix book-open → book-open-text nei 2 stragglier fe-v3 (ai-chat-panel.svelte:64+540, docs/[...path]/+page.svelte:23+144) — commit atomico isolato, finestra tranquilla lane agentic | ⏳ | primo slot libero | census completo in ledger; AppTopbar/DocsPanel già corretti |
+| T0.5 | Census evidence completamento: audit partitioning file:line, retention auto-enforce, frozen attribution, brute-force lockout meccanica esatta, MFA step-up endpoints, passkey/webauthn, session management, OTel single-trace, erasure/anonymize path | ⏳ | TIC round 2 | ogni prova da ricreare richiede evidenza file:line — mai ricreare da memoria |
+| T1 | Design preview anatomy: quante proof sections, quali, ordine — presentazione candidati all'utente (come dev-c: preview usa-e-getta, mai in prod) | ⏳ | post T0.5 | decisione utente vincolante — vedi Part E candidati |
+| T2 | Decisione quote inventate F5-trust (trasversale tutte le persona — bloccante copy) | ⏳ | utente | F-SOC6: "SOC lead, regulated fintech" è inventata — tenere/togliere/rimpiazzare è decisione trasversale mai presa |
+| T3 | Preview soc-deep v1: scaffolding `/[lang]/preview/soc-deep/` con le prime proof sections ratificate — copy inline en+it, mai translations.ts | ⏳ | post T1+T2 | regola preview: usa-e-getta, zero link nav prod |
+| T4 | Iterazioni preview → ratifica utente forma finale | ⏳ | — | come dev-c: itera fino a "questa è" |
+| T5 | Canonizzazione: proof components ×6 lingue type-enforced (mappa COPY — chiave mancante = compile error), relocation in `components/use-cases/soc/`, morte preview, spec canonizzazione byte-exact en/it + probe positivi ×4 | ⏳ | — | pattern dev-c collaudato — trascrizione, non reinvenzione |
+| T6 | Narrativa GDPR unificata 4 pezzi (frozen attribution + retention auto-enforced + FLE/crypto-shredding + audit append-per-costruzione) — filo conduttore della pagina | ⏳ | dentro T3-T5 | la storia più forte e vera: "protezione proprietà strutturale del dato, non promessa operativa" |
+| T7 | Release path governed: pre-release gate catena CI esatta → release X.Y.Z → deploy watch → prova del 9 produzione ×6 → ledger closure | ⏳ | — | docs/gitflow.md release verification chain — canonico da ieri |
+| T8 | Wave-4 coherence check cross-page: la storia security/GDPR raccontata qui vs home FLE section vs soc-team copy attuale — zero contraddizioni | ⏳ | pre-T7 | coherence matrix, mai silenzio su drift |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped -->
+
+---
+
+## Part A — Perché questa lane esiste
+
+La pagina soc-team è oggi **copy-only** (`src/components/use-cases/` contiene solo `dev/` —
+verificato 2026-12-18): le prove dei claim sono card di testo, non evidenza ricreata. Il copy
+è stato truth-consolidato l'11/12 (fabrication rimosse), ma la pagina non ha mai ricevuto il
+trattamento profondo che developer ha avuto con dev-c. Nel frattempo la piattaforma è cresciuta
+enormemente: KMS con cerimonie Shamir, rotation machine, FLE live con 3 rotation, compliance
+scanner reale — il divario tra ciò che la pagina racconta e ciò che il sistema SA FARE è il
+più grande di tutte le pagine persona. Il vantaggio strategico: quando soc-team fu auditata
+metà dei claim erano aspirazionali; oggi sono realtà verificabile file:line.
+
+VINCOLO PERSONAS (binding, content-review:1246): al SOC Team del code non frega niente —
+overlap sicuro nei contenuti con dev ma personas diverse, toni diversi, voci diverse. Il SOC
+compra **fiducia verificabile**: audit, controlli, norme, cerimonie, evidenza da portare al
+proprio auditor. Mai snippet di codice come protagonisti (al massimo come marginalia) — i
+protagonisti sono i meccanismi di prova.
+
+## Part B — Census normative sicurezza + cerimonie (verificato 2026-12-18, fonti primarie)
+
+### B.1 Key ceremony / key management — il cuore della richiesta
+
+| riferimento | cosa dice | mapping sul sistema reale | livello verifica |
+|---|---|---|---|
+| **ISO 11568:2023** (Financial services — Key management retail) — §4.1.2 letteralmente "Dual control and split knowledge of secret or private keys" | copre tutte le fasi del ciclo di vita delle chiavi: generazione, distribuzione, uso, archivio, sostituzione, distruzione + logging/auditing degli eventi di key management | la ceremony machine implementa esattamente dual control+split knowledge: Shamir K-of-N in mani umane, nessun singolo attore ha mai la chiave; rotation machine copre sostituzione+distruzione; ogni transizione è loggata | ✅ fonte primaria (iso.org/standard/73993 + ANSI preview TOC) |
+| **PCI PIN Security Requirements** — Req 6: "Compromise of the key-generation process must not be possible without collusion between at least two trusted individuals"; Req 6-1.2: "no point in the process where a single individual has the ability to determine, obtain, or ascertain any part of a clear-text key or all the components" | la dottrina delle cerimonie nel mondo payments: nessun individuo singolo, mai | genesis: la root nasce in memoria, mai persisted in cleartext; la passphrase esiste solo Shamir-split — NESSUNO, nemmeno l'operatore che avvia la cerimonia, vede mai il materiale intero. Mappa 1:1 | ✅ fonte primaria (PCI PIN v2 pdf) |
+| **PCI HSM Security Requirements v4** — "The device will not output any clear-text key except under dual control" | gli HSM hardware non fanno uscire chiavi in chiaro se non sotto controllo duale | il nostro KMS software va OLTRE: la root non esce MAI in chiaro, sotto nessun controllo — esiste solo nel mesh volatile e wrapped. Onestà: non siamo un HSM FIPS-validated — ma il principio è ereditato e indurito | ✅ fonte primaria (PCI HSM v4 pdf) |
+| **PCI KMO (Key Management and Operations)** — standard PCI per l'intero ciclo vita chiavi incluse implementazioni remote/as-a-service | il riconoscimento che la key management moderna è anche software/cloud | il KMS è un servizio mesh — il framing PCI KMO legittima la key custody distribuita software | ✅ fonte primaria (pcisecuritystandards.org/kmo) |
+| **NIST SP 800-57** (key management, parts 1-3) | il riferimento base del ciclo di vita chiavi — già canon nel design FLE | envelope encryption DEK/KEK, rotation, crypto-period | ✅ già verificato in FLE Part F.4 |
+| **NIST SP 800-22** — randomness certification per key generation | la qualità del random è il requisito PCI PIN Req 5 | la root nasce da `randomBytes` node:crypto (CSPRNG del sistema) — il claim onesto è CSPRNG, mai "certified" | ✅ fonte primaria citata in PCI PIN |
+| **Shamir, "How to share a secret" (1979)** — il paper accademico | K-of-N threshold: meno di K share = zero informazione (information-theoretic, non computazionale) | shamir.ts lo implementa verbatim su GF(2^8) — il claim "impossibile, non più difficile" è matematicamente esatto | ✅ contratto nel codice (shamir.ts:1-8) |
+| **ANSI X9.24 / ISO 11568 key blocks** | formati di chiave wrapped per il trasporto sicuro | l'anchor seal è un envelope wrapped con AEAD intrinseco — stessa famiglia concettuale, implementazione propria (mai claimare conformità X9) | ⚠️ da trattare come famiglia concettuale, mai citazione diretta |
+
+### B.2 Sicurezza/privacy — già verificata in FLE Part F (fonte canonica, mai ri-verificare)
+
+GDPR Art. 32(1)(a)/34(3)(a)/25/17/5(1)(f)/35/Recital 83 + CGUE C-484/24 · NIS2 Art.
+21(2)(h/i/j/c) + Implementing Reg. 2024/2690 + ENISA crypto guidance giu 2025 cap. 9
+(key management completo: generazione/storage/distribuzione/rotazione/distruzione — mappa
+1:1 sul ciclo DEK/KEK+vault) · ISO 27002:2022 A.8.24/A.8.11/A.8.10/A.8.12/A.8.13/A.5.15/
+A.8.2/A.8.3/A.8.15/A.8.16 (tre NUOVI 2022 — gli auditor li cercano attivamente) · OWASP
+A02:2021 · NIST 800-88/800-63B/800-38D · FIPS 197 · PCI-DSS Req. 7.
+
+### B.3 Sicurezza aggiuntiva — il lato audit/monitoring della storia SOC
+
+| riferimento | pertinenza | livello verifica |
+|---|---|---|
+| **OWASP Top 10 A09:2021 — Security Logging and Monitoring Failures** | la categoria canonica: audit insufficiente = failure. L'audit append-per-costruzione + partizionato + retention risponde esattamente | ⚠️ da verificare verbatim in T0.5 (mai citato prima) |
+| **ISO 27002 A.8.15/A.8.16** (logging/monitoring) | già in F.3 — audit trail + monitoring signals | ✅ Part F |
+| **NIST SP 800-92** (Guide to Computer Security Log Management) | il riferimento classico log management/SIEM | ⚠️ da verificare in T0.5 — valutare se citare o no |
+| **SOC 2 Trust Services CC7.x** (monitoring) | il framework US più riconosciuto in procurement SaaS | ⚠️ pertinente ma attenzione framing: mai "siamo SOC2" — al massimo "i controlli che SOC2 auditano" |
+| **GDPR Art. 30** (records of processing) | l'audit come evidenza di accountability | ⚠️ da verificare in T0.5 |
+| **NIS2 Art. 21(2)(b)** — incident handling | la storia incident-response workflow | ✅ scanner già lo mappa (compliance-scan.mjs:48) |
+
+### B.4 Framing vincolante ereditato (ratificato, mai deviare)
+
+"rispettiamo uno standard, non diciamo di essere compliant" (FLE round 3, utente). Le norme
+si citano come **mappatura di controllo** ("il controllo X dello standard Y è implementato
+così"), mai come certificazione posseduta. PCI-DSS entrò per Req. 7 con questa esatta formula.
+
+## Part C — Census evidenze reali ricreabili (probe 2026-12-18 — da completare in T0.5)
+
+### C.1 KMS/ceremony family — le prove più forti, mai raccontate
+
+| meccanismo | evidenza reale | forma di proof candidata |
+|---|---|---|
+| **Genesis** — root born ONCE, adopt-never-remint, self-shredding impossibile, race-safe | genesis-engine.ts contratto + Redis SET NX | "the key is born once — and even we can't read it" visual |
+| **Anchor ceremony** — passphrase Shamir 2-of-3, VL1→VL2 threshold, fingerprint-only, anchor-before-distribution, abort-harmless, post-commit system-forgets | ceremony-machine.ts:1-16 contratto completo + wedge fix di stamane (state machine idle-only) | ricreazione della timeline cerimoniale: shares distribuite → conferme umane → il sistema dimentica |
+| **Shamir information-theoretic** — fewer than K = impossibile, matematica non marketing | shamir.ts GF(2^8) | visual split: 3 share, 2 aprono, 1 non dice NULLA |
+| **Rotation machine** — rotating→sweeping→retired, ground-truth completion, schema sovereignty, 3 rotation già eseguite live (gen 4/5/6 rewrap, census FLE di stamane) | rotation-machine.ts + kms.rotation rows reali | timeline rotation reale: il dato at-rest sopravvive alla morte delle chiavi vecchie |
+| **Anchor seal AEAD** — verifica intrinseca, zero hash/verifier della passphrase ovunque | anchor-seal.ts:1-8 | micro-proof: "non esiste nulla da rubare per verificare la passphrase" |
+| **Crypto-shredding** — la chiave muore = il dato muore ovunque (backup inclusi) | FLE pieces + rotation retirement | il paradosso backup-vs-oblio risolto — la storia Art. 17 |
+
+### C.2 Audit/monitoring family
+
+| meccanismo | evidenza | proof candidata |
+|---|---|---|
+| audit append-per-costruzione, partizionato, retention auto-enforced (pg_partman 12mo) | da completare T0.5 file:line | audit log panel reale ricreato (entry UPDATE/RBAC/MFA) |
+| frozen attribution — audit senza sorveglianza (CGUE C-484/24) | canon gdpr-lifecycle | la storia privacy-positive |
+| OTel traces end-to-end single trace ID HTTP/NATS/DB | sdk/telemetry/otel.ts + copy soc-team già censito | trace waterfall ricreata |
+| compliance scanner REALE — 15 controlli × ISO/NIS2/GDPR/CCPA con evidenza file:line, PDF ogni build | compliance-scan.mjs:46-310 (15 controlli censiti) | compliance report card — il deliverable che il SOC porta all'auditor |
+| health checks/monitoring fleet | scanner control 14 + service registry | signal panel |
+
+### C.3 Access-security family
+
+| meccanismo | evidenza | proof candidata |
+|---|---|---|
+| brute-force/lockout con evento user_locked seedato | auth-credentialed.routes.ts + auth_event_entity.ts | timeline attacco→lockout reale |
+| MFA step-up su operazioni sensibili (anonymize inclusa) | auth mfa routers + FLE canon | step-up challenge visual |
+| passkeys/WebAuthn shipped | auth-webauthn router | — |
+| RBAC field-level + masking wire contract | FLE live — customer email masked ×3 rotation | masked/absent cell visual (già provato in FLE M4 shield-lock) |
+| erasure/anonymize orchestration | da verificare T0.5 stato reale | la storia Art. 17 completa |
+
+### C.4 Vincolo evidence (binding)
+
+Ogni proof ricrea SOLO ciò che esiste file:line — la regola dev-c: verbatim dalle fonti reali,
+mai inventato, elisioni oneste con `…`. Il compliance ammunition si cita da Part F FLE /
+Part B qui — mai a memoria.
+
+## Part D — Stato pagina attuale + debiti ereditati
+
+- copy ×6 truth-consolidato (11/12) — base narrativa sana, non si riscrive da zero: si ARRICCHISCE
+- zero proof components — il gap centrale
+- debito quote inventata (T2 — trasversale)
+- domanda placement field-security RISOLTA dai fatti (FLE section home live ×6 — resta il
+  rimando incrociato soc↔home da curare in T8 coherence)
+- anatomy promessa originale (use-cases-page-plan:81,92): audit panel + live signals +
+  compliance card + incident workflow + RBAC review — la checklist di copertura
+
+## Part E — Candidati proof sections (ipotesi per T1 — l'utente decide selezione/ordine)
+
+1. **The ceremony** — la storia mai raccontata: la chiave nasce una volta, si spezza in mani
+   umane, il sistema la dimentica. Nessun singolo essere umano — nemmeno noi — può mai leggerla.
+   (C.1 completo — il differenziatore assoluto: nessuna piattaforma della classe racconta questo)
+2. **Keys die, data dies** — rotation reale + crypto-shredding + Art. 17 backup paradox
+3. **The audit that can't lie** — append-per-costruzione + frozen attribution + retention
+   auto-enforced (con A09:2021 come framing)
+4. **Compliance evidence every build** — lo scanner reale: 15 controlli, file:line, PDF —
+   "the report you hand your auditor"
+5. **Attack timeline** — brute-force → lockout reale + step-up MFA sulle operazioni sensibili
+6. **One trace, whole truth** — OTel single trace HTTP/NATS/DB (teaser: il racconto profondo
+   è dev, qui il taglio SOC = evidenza forense)
+7. **RBAC down to the field** — masking wire contract live + PCI Req. 7 need-to-know
+
+La narrativa GDPR unificata (T6) è il FILO, non una sezione: ogni proof porta il suo pezzo.
+
+## Part F — Metodo vincolante
+
+1. Preview scaffolding usa-e-getta come dev-c — mai copy in translations.ts durante iterazione
+2. Spec RED end-user prima di OGNI implementazione; prova del 9 browser/HTTP reale
+3. Canonizzazione ×6 type-enforced — pattern dev-c trascrizione pura
+4. Una proof section alla volta — micro-obiettivi, commit cadence per turno
+5. Release solo con chain completa (gitflow.md release verification chain)
+6. Citazioni normative SOLO da Part B qui / Part F FLE — verificate, mai memoria
+7. Dottrina verità in cima al file — i verdicti si danno sulla matrice ratificata
+
+## Part G — Domande aperte per l'utente (discussione bozza)
+
+1. Selezione/ordine delle proof candidate (Part E) — tutte? subset? priorità?
+2. Quote inventate F5-trust: decisione trasversale finalmente? (blocca il copy definitivo)
+3. SOC 2 come riferimento: citarlo come framework-o-nota-o-niente? (US procurement lo riconosce,
+   ma il framing deve restare onesto: nessuna certificazione posseduta)
+4. La ceremony story rivela dettagli operativi (Shamir 2-of-3 via email): è un claim da
+   raccontare pubblicamente con orgoglio o troppa superficie operativa esposta? (la risposta
+   onesta "non esiste nulla da rubare" è già difesa, ma la decisione è tua)
+5. Il compliance scanner PDF: il report reale è artefatto CI interno — proof ricreata statica
+   o campione reale scaricabile come asset? (dev-c usava ricreazioni fedeli, mai file reali)
