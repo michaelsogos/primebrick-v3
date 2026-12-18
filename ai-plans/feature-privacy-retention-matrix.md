@@ -72,27 +72,56 @@ Every turn, in this order, NO EXCEPTIONS:
 ## DOMANDE APERTE — decisione utente richiesta (domande chiare)
 
 ### Q1 — i periodi di retention per tabella
-I periodi sono policy del deployer, ma la piattaforma deve dichiarare default sensati. Proposta dell'agente, da ratificare o modificare:
 
+**Da dove arrivano le proposte** — non sono numeri inventati, ognuno ha una fonte:
+- **12 mesi per auth_events/ai_telemetry** = lo standard che la piattaforma SI È GIÀ DATA: tutte le 43 tabelle audit vivono a 12 mesi da sempre (partman live). È il precedente interno, non un numero nuovo. In più GLBA §314.4(c)(6) impone disposal entro 2 anni dall'ultimo uso: 12 mesi sta dentro quel bound con margine. auth_events serve per intrusion-lookback: indagini security realistiche guardano mesi indietro, non anni.
+- **3 mesi per sender_log** = GDPR minimization applicata alla categoria più pesante: corpi email interpolati con dati personali dei destinatari, in plaintext. La retention operativa legittima è la reconciliation webhook (giorni, al più settimane) — oltre non serve a niente e resta solo rischio. 3 mesi è già generoso.
+
+**La domanda dell'utente — override deployer**: "possono essere impostate in override dal dev, mentre noi definiamo gli standard di compliance e prodotto?"
+VERIFICA EMPIRICA (2026-12-18): **oggi NO** — il periodo è hardcoded nel decorator nell'entity source, nessun meccanismo di override esiste. Unica eccezione parziale: per le tabelle PARTIZIONATE, `partman.part_config` vince a runtime (`partition-maintenance.ts:38` — "effective retention actually applied (part_config wins)") — quindi un operatore DB può cambiarla lì, ma è un override fisico non governato, invisibile al codice e alla matrice.
+L'architettura che l'utente descrive — la piattaforma dichiara **default compliance-informed**, il deployer può **overridare** per la propria policy — è coerente con la missione "primitive abilitanti": GDPR impone al controller di dichiarare i PROPRI periodi. Se la piattaforma hardcoda senza override, il deployer non può essere compliant sulla propria policy.
+**Q1b — sub-domanda aperta**: il meccanismo di override entra in scope B2 o no?
+- **(a) thin slice in B2**: l'executor legge un override governato (config_entries per tabella) prima del meta default — piccolo, chiude il cerchio compliance-policy ← **raccomandazione agente se il costo resta thin — verifica in TOC**
+- (b) solo default platform in B2; override machinery come blocco separato col catalogo (Q3)
+- (c) mai override — i periodi sono standard di prodotto, il deployer non li tocca (posizione forte: li dichiara la piattaforma e basta)
+
+Proposta periodi (invariata):
 | tabella | proposta | razionale |
 |---|---|---|
-| `public.auth_events` | **12 mesi** | security log: allineato all'audit trail; GLBA disposal bound 2yr rispettato con margine; intrusion-lookback realistico |
+| `public.auth_events` | **12 mesi** | precedente interno audit-trail; dentro GLBA 2yr; intrusion-lookback realistico |
 | `ai.ai_telemetry` | **12 mesi** | metriche pseudonime; allineamento matrice; volume irrisorio |
 | `herald.sender_log` | **3 mesi** | la categoria più pesante: corpi email interpolati plaintext — GDPR minimization spinge corto; webhook reconciliation vive in giorni, non mesi |
 
 ### Q2 — object metadata (storage.objects/object_versions): dentro o fuori B2?
-Semanticamente diverso: sono `Deletable` — il lifecycle è **purge-after-delete** (quanto resta una riga soft-deleted prima dell'hard-delete), non age-expiry. E si intreccia col destino dei BYTES in seaweedfs. Opzioni:
+
+**Spiegazione semplice** — i file nello storage hanno due lifecycle diversi da quelli dei log:
+1. I **log operativi** (auth_events, telemetry, sender_log) sono righe che nascono, invecchiano e devono sparire **per età**: "tutto ciò che ha più di X mesi non deve più esistere". Questo è age-expiry — quello che `@Retention` fa.
+2. I **file** invece vivono finché l'utente non li cancella. Quando li cancelli, la riga non sparisce: viene **marcata come cancellata** (soft-delete — serve per restore/undelete). La domanda di retention qui è diversa: "**dopo quanto tempo il cestino si svuota davvero?**" — cioè dopo quanto una riga marcata-cancellata viene eliminata fisicamente. È purge-after-delete, non age-expiry.
+In più c'è un intreccio fisico: il file vero (i bytes) vive in seaweedfs, la riga nel DB è solo il suo metadata. Cancellare la riga senza cancellare i bytes lascia spazzatura fisica; cancellare i bytes è irreversibile. Il design di questo ciclo di vita è un progetto a sé.
+
+Opzioni:
 - **(a) fuori da B2** — la lane la affronta col design del ciclo di vita object-store (B7-adjacente); B2 resta chirurgico sui log operativi ← **raccomandazione agente**
 - (b) dentro con scope limitato al solo metadata (purge righe deleted dopo X), bytes lifecycle rimandato
 
 ### Q3 — la matrice visibile: catalogo queryable in B2?
-CPRA impone retention disclosure per categoria. Oggi la verità è spezzata: partman.part_config (partizionate) + entity meta (sweep). Opzioni:
+
+**Spiegazione semplice** — oggi, se un auditor o un cliente chiede "in questa piattaforma, ogni tipo di dato quanto vive?", **nessuno può rispondere da un posto solo**. La verità è spezzata in due posti diversi:
+- per le tabelle partizionate (audit, conversations) il periodo sta scritto dentro Postgres, nella tabella di controllo di partman — devi sapere SQL e sapere che esiste;
+- per le tabelle sweep (quelle che B2 aggiunge) il periodo sta scritto **solo nel codice sorgente**, nel decorator dell'entity — devi leggere TypeScript.
+Un operatore, un DPO, un auditor non possono interrogare il sistema e avere la matrice. E CPRA §1798.100(c) impone per legge la **retention disclosure per categoria** — il deployer deve poter dichiarare quanto vive ogni categoria di dati, e per dichiararla deve prima poterla vedere.
+Il catalogo è una vista/entity queryable (`retention_matrix`) che risponde in una sola query: tabella → periodo → fonte (default piattaforma o override deployer). È la base di ogni disclosure futura.
+
+Opzioni:
 - **(a) thin slice in B2**: una vista/entity `retention_matrix` derivata che unifica le due fonti — queryable, base della disclosure ← **raccomandazione agente**
 - (b) rimandata a B3 data inventory (il catalogo nasce lì)
 - (c) niente machinery — la matrice è le entity meta stesse, documentate
 
 ### Q4 — sweep row-level vs conversione a partizioni
-Le tre tabelle sono nate non-partizionate. Convertirle richiede rebuild chirurgico delle tabelle live (pg non converte in-place). Opzioni:
+
+**Spiegazione semplice** — ci sono due modi fisici di cancellare i dati scaduti:
+1. **Row-sweep**: ogni notte il maintenance gira una `DELETE FROM tabella WHERE data < now() - retention` — cancella le righe vecchie una batch alla volta. Semplice, funziona sulle tabelle esistenti così come sono, **zero modifiche fisiche**. Il costo: su tabelle enormi il DELETE consuma risorse — ma fino a milioni di righe è una non-questione (auth_events fa 13k righe in 5 mesi).
+2. **Partizione**: la tabella viene fisicamente divisa in fette mensili (gennaio, febbraio…) — quando una fetta scade, si butta via **la fetta intera** in un istante, costo quasi zero a qualsiasi scala. È il meccanismo che già usano audit e conversations. Il problema: **Postgres non può convertire una tabella esistente in partizionata** — bisogna costruire la tabella nuova partizionata, copiarci i dati dentro a caldo, scambiare i nomi — chirurgia live su una tabella in uso, con una migration patch complessa e rischiosa.
+La raccomandazione: sweep ora (zero chirurgia, enforcement immediato), partizione solo se in futuro la scala la rendesse necessaria — e a quel punto sarebbe un blocco dedicato.
 - **(a) row-level sweep everywhere** — zero chirurgia, enforcement immediato, volumi dev irrisori; a scala produzione il DELETE batch gira nightly senza dolore fino a milioni di righe ← **raccomandazione agente**
 - (b) conversione partizioni per auth_events (il più voluminoso) — retention cheap a scala, ma surgery live + migration patch complessa
 - (c) ibrido: sweep ora, conversione come blocco futuro opt-in se la scala lo chiede
