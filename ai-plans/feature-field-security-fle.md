@@ -3844,3 +3844,20 @@ La probe run delle 08:2x È il RED verbatim (lo stesso harness della spec formal
 | M10 — docs dev-guide/user-guide + website wave | **APERTO — il residuo vero** | mai partito: la documentazione FLE non esiste, il claim website attende il RETURN-TO |
 
 **Verdetto census**: la task table mentiva in massa — il lavoro era avvenuto sotto nomi/forme diversi da quelli immaginati al TIC. I residui VERI sono: (1) M10 docs+website, (2) verifica end-to-end della search su campi secured (piece 6 wiring), (3) i residui M9 ledgered sopra. La table andrebbe riscritta onesta — la riscrittura è un edit del piano, non implementazione.
+
+---
+
+## PIECE 6 — prova del 9 end-user browser (2026-12-18) + ERRATA census
+
+**ERRATA sul census di questa mattina**: avevo ledgerato "incerto se la search end-to-end su campi secured è wired" — FALSO, e la verifica empirica lo ha dimostrato: piece 6 era GIÀ completamente implementato e GREEN 14/14 dal 2026-12-16 (piano linea 3226: planner, RAM index con SQL-operator fidelity completa, write-through, version-stamping, events coherence, boot-warm). Il census superficiale aveva guardato i file senza leggere il piano. Lezione ribadita: il piano È la documentazione — mai censire dal codice senza aver letto il contratto.
+
+**Prova del 9 end-user (browser, stack reale) — la verità come la vive l'operatore**: `crm-customer-secured-search.spec.ts` **1 passed in sessione** — customer nato via write path reale (email `frq…@example.com` sigillata in customers_pii al write), operatore role-granted login MFA reale, fragment dell'email CIFRATA digitato nella search box della lista: **esattamente 1 riga su 393 (`1-1 / 1` in paginazione), la riga giusta**. Controllo negativo: frammento vuoto = zero righe oneste. Screenshot `temp/m9-evidence/prova9-secured-search-hit.png`. Il ciphertext in PG è fisicamente unsearchable — solo il RAM query index può rispondere: la prova è non-vacua per costruzione.
+
+**Canonizzata come enforcement permanente** — è l'unica prova browser-level della search piece 6; le 14/14 esistenti sono API-level.
+
+**Mistero risolto durante la prova**: il `-` nella quarta cella era la colonna *Onboarded At* (vuota per costruzione — mai impostata alla create), NON l'email — l'email non è nel visible-column-set di default della lista, nessun difetto display.
+
+**Anomalie trovate nel percorso (riportate, mai assorbite)**:
+1. **herald predev gate rotto** — `modules/rules/rules.service.ts:60` raw-query violation: herald NON boota via dev-stack (ELIFECYCLE). Territorio notification-system lane. Il runtime è sano (boot diretto registrato+healthy) — per la prova herald è stato avviato manualmente, la violazione resta viva e visibile.
+2. **herald drift** — `onlyInEntityTables: herald.providers_pii, herald.crypto_keys` (dichiarate, mancanti fisicamente) + defaultMismatch reserved su config_entries. Classe diversa dal drift KMS riparato oggi — territory herald lane.
+3. **warning toast "Unknown translation module: py_brick_test"** nella shell operatore — lane python-brick, rumorosità cross-modulo visibile all'utente finale.
