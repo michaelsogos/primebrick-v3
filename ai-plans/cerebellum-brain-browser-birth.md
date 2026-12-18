@@ -178,3 +178,15 @@ La sequenza di corse contro Edge reale ha prodotto una catena di verità empiric
 **Nota di onestà sulla chrome spec**: i suoi test non mandano mai messaggi (mount, naming, flip, denial) — macchinario ortogonale alla slice. I fallimenti oscillano 5f/2p → 7f → 3f a parità di codice: varianza da ambiente, non causalità. Documentata, non nascosta.
 
 **File di debug rimossi** (debug-gpu-probe, debug-brain-proof, debug-brain-mount, sonde scratch) — mai committati, cancellati a fine indagine per la dottrina temp-files.
+
+## Ledger TOC-6 — il vincitore entra in produzione (2026-12-18 12:45)
+
+Mandato utente: "andiamo dritti sul nuovo" — il modello scelto dalla scienza della batteria sostituisce il coder in dev.
+
+**Fatti TIC empirici**: registry row `onnx-community/Qwen3-4B-instruct-2507-ONNX` (lowercase, exact-match lookup + single_select value_field obbligano il casing registry); HF capital-Instruct canonico (307 su lowercase, redirect seguito — funziona comunque); repo ha `onnx/model_q4f16.onnx` — la variante misurata dalla batteria (TUTTA la matrice correva q4f16); gen params vendor verbatim temp 0.7/top_p 0.8/top_k 20 vs registry seed temp 0/top_p 0.95 — la riga seed non era la configurazione misurata.
+
+**Contratto RED esteso**: B0 identità — la superficie nomina il cervello (data-model verbatim + famiglia visibile, i nomi modello sono dati mai copy i18n); sonda qualità Parigi — instruction-following italiano verificabile. RED dimostrato in 51s: data-model null, fallimento esatto progettato.
+
+**Implementazione**: composable espone brain_model_id, pagina lo rende attributo + testo. Config → `onnx-community/Qwen3-4B-instruct-2507-ONNX#q4f16`; registry gen params allineati alla scienza (0.7/0.8, max_tokens 1024). Download primo avvio ~2.5GB nel profilo persistente (5689 MiB totali, una-tantum).
+
+**Insight fisico prima corsa GREEN**: B0 PASSATO subito, il modello ha risposto correttamente "Parigi" in una parola — e la misura streaming è fallita perché 7 caratteri completano dentro UN singolo render commit su GPU veloce. La sonda one-word era un bug di design della spec: fisicamente incompatibile con la misura dello streaming. Riparato: paragrafo verificabile — lungo abbastanza per crescere E contenente la verità checkable.
