@@ -34,10 +34,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 14:30 | mesh census probe | ⚠️ encrypted payloads | service.registry.get replies are fabric-encrypted (enc/gen/iv envelope) — census content verified through governed surfaces instead | spec rides the operator API surface |
 | 2026-12-18 14:35 | psql fossil check | ✅ no pollution risk | is_reserved=true exactly {api, settings}, both base_url empty — widening the filter to reserved rows cannot leak fossils | design derived, no user fork needed |
 | 2026-12-18 14:40 | duplicate chancellor rows | ⚠️ environmental debris | two chancellor rows: one online, one stale (rename-lane turbulence) — not this block's scope, ledgered here for visibility | foreign lanes' reap machinery owns it |
+| 2026-12-18 17:15 | browser prova del 9 pixel finale (playwright snapshot r2 + census-pixel-final.png) | ✅ PIXEL CLOSED | chancellor tornato up (container corsia docker-dev, 200) — lista /system/chancellor/job_triggers in italiano: api-sequence-revive renderizza **Rinnovo sequenze**, api-partition-maintenance renderizza **Manutenzione partizioni**; sparkline sequence_revive 12-18: **7 Riuscita 0 Fallita**, ultima esecuzione reale 16:26:11 — il primo giorno della storia con zero fallimenti | blocco chiuso in ogni pixel |
 
 > Continuation of `feature-privacy-retention-matrix.md` — the census gap was discovered inside B2, ratified as its own block (decision 1C). The full forensic history lives there; this plan carries the receipts forward. Renamed world: job-handler decommissioned, chancellor owns the scheduling surface.
 
-## Status: 🟢 GREEN — spec 8/8 in sessione, fix pushati, i18n chiuso — completato 2026-12-18 16:45 CET
+## Status: 🟢 GREEN — spec 8/8 in sessione, fix pushati, i18n chiuso + pixel browser chiuso — completato 2026-12-18 17:15 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
