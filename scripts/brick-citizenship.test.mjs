@@ -57,8 +57,26 @@ function psql(sql) {
   return (r.stdout ?? '').trim();
 }
 
+// gateway identity headers — the spec plays the BE gateway role exactly
+// like the conformance fixtures do: a fully resolved admin user serialized
+// onto the wire contract headers (x-user-*, booleans as "true"/"false",
+// lists comma-joined). Entity routes are auth:"user" behind sentinel
+// permissions — without identity every call dies 401 before reaching the
+// machinery under test.
+const GATEWAY_USER_HEADERS = {
+  'x-user-id': 'citizenship-probe-user',
+  'x-user-email': 'citizenship@primebrick.local',
+  'x-user-name': 'Citizenship Probe',
+  'x-user-roles': 'admin',
+  'x-user-idp-code': 'loc',
+  'x-user-permissions': '',
+  'x-user-is-admin': 'true',
+  'x-user-is-system': 'false',
+};
+
 async function http(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, { ...options, signal: AbortSignal.timeout(8000) });
+  const headers = { ...GATEWAY_USER_HEADERS, ...(options.headers || {}) };
+  const res = await fetch(`${BASE}${path}`, { ...options, headers, signal: AbortSignal.timeout(8000) });
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* html/binary */ }
