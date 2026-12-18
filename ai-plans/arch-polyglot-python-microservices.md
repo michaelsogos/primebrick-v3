@@ -4546,3 +4546,23 @@ DROP SCHEMA boilerplate CASCADE autorizzato esplicitamente (residuo esperimenti 
 - morte py-brick-test (checkpoint distruttivi espliciti: container/schema py_brick_test/registry row/directory — già enumerati in TIC)
 - cleanup try/except hint-handler (micro-divergenza W2.1 ledgered)
 - clone-procedure doc rewrite (lo step guard-removal non esiste più)
+
+## 13.74 — Morte di py-brick-test eseguita + scoperta lifecycle launcher dev-stack (2026-12-18)
+
+### Checkpoint utente: TUTTI gli atti autorizzati esplicitamente
+
+| atto | esito |
+|---|---|
+| 1. container stop+rm `primebrick-py-brick-test` | il container era GIÀ sparito prima dell'atto — `--rm` attached al launcher, la finestra era morta autonomamente (vedi scoperta sotto); stato finale coincidente |
+| 2. rimozione entry dev-stack.mjs | eseguita — solo il boilerplate resta il cittadino python wired |
+| 3. `git rm -r py-brick-test/` | eseguita — recuperabile da storia in qualunque momento |
+| 4. DROP SCHEMA py_brick_test CASCADE | eseguita — cascade su 4 oggetti (test_items 0 righe, config 6 seed rows, translations, patch ledger) — zero dati utente |
+| 5. DELETE riga service_registry | DELETE 1 — verificato count 0 |
+
+### Scoperta operativa — il lifecycle reale dei brick containerizzati (anomalia investigata in-session)
+
+Durante gli atti il boilerplate stesso è crollato (health 000, registry stale) — anomalia investigata, mai assorbita: `dev-stack.mjs` lancia i container python con `docker run --rm` in FOREGROUND attaccato a una finestra console headed PowerShell (scelta UX ratificata: finestre visibili). **Il container vive quanto la finestra launcher** — quando il mio start era finito in una shell background ri-pulita, la finestra è morta e il container si è auto-rimosso. Stessa causa per la morte spontanea di py-brick-test (era up da 3 ore sulla finestra di un'altra sessione, poi la finestra è morta). NESSUNA azione correttiva richiesta: è il design dev intenzionale — lo start durevole è sempre `node dev-stack.mjs start <name>` che apre la finestra visible. Rilancio eseguito: boilerplate healthy, health 200, registry stale→online automatico al primo heartbeat (prova che il ciclo register/heartbeat si auto-cura senza intervento).
+
+### W2.2 — stato finale
+
+**CHIUSA salvo coda documentale**: la clone-procedure doc perde lo step guard-removal (il guard non esiste più) — rewrite doc separato. py-brick-test è morto; il boilerplate è l'unico cittadino python del dev-stack, clone-source e portatore delle proprie spec. Lane position: W2 completata nel corpo — restano le wave W3+ del piano (pilota P2-P4 slices) e la chiusura/merge dei branch wave (feature/entity-composition-w1 dal-py, feature/vault-rotation-hint sdk-py+fabric-spec) secondo gitflow governed.
