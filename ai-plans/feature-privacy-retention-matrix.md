@@ -297,3 +297,25 @@ User asked for the decision explained well — final verification round on the w
 - `beforeUpdate` runs `assertCallableTarget(body)` on the RAW patch body — a schedule-only patch carries no `target_subject`, so the census validation is skipped by construction (jobs.service.ts:360, 45-47).
 - Consequence: the operator chain "edit cadence → fire → restore cadence" is viable TODAY for `api.partition_maintenance` with zero fixes. Option B is not a hack — it is the platform's own intended cadence-governance surface.
 
+
+### Census empirico completo delle superfici NATS be-v3 (2026-12-18 — risposta alla domanda utente "quali sono i JOB previsti in BE?")
+
+User hypothesis tested: "BE non ha job di nessun tipo, nemmeno retention". **Verdict: empirically FALSE** — census below.
+
+**Schedulable system jobs (sdk-mounted, payload_schema declared → belong in census):**
+
+| subject | trigger materialized | run history (old world, job.job_runs) | verdict |
+|---|---|---|---|
+| `api.partition_maintenance` | ✅ `0 3 * * *` present in chancellor.job_triggers TODAY (mount → needed=true proven by construction) | **succeeded ×13** through 2026-12-17, failed ×3, lost ×1 | ALIVE, working — THIS IS THE RETENTION EXECUTOR B2 needs |
+| `api.sequence_revive` | ✅ materialized | **failed ×7, lost ×1, ZERO succeeded** — `HANDLER_ERROR: could not determine data type of parameter $1` | EXISTS but NEVER worked — SQL param-typing bug in the executor — SEPARATE DEBT, foreign perimeter, ledgered here |
+
+**Service-lane req/reply utilities (NO payload_schema — correctly invisible to the scheduling census by construction):**
+`auth.apikey.byHash`, `auth.ctl.resolve_user`, `service.registry.get`, `system.dict.get`, `system.translations.find`, `config.get` — these are mesh utilities, not jobs; they must NEVER appear in the scheduling catalog.
+
+**Subscribe-only / publish-only (never callables by construction):**
+ServiceLifecycleSubscriber, wireEntityEventEmission, service.gateway_online publishing.
+
+**The true core of the user's intuition**: the enrollment (`enrollApiGatewayRow`) is events-era code — born when the census question was about EVENTS emissions — and was never extended when the sdk job machinery later mounted real callables inside be-v3. Historical accretion, not design exclusion.
+
+**Consequence-sharpening for the decision**: both api jobs are SYSTEM jobs — self-materialized, self-owned. The operator never NEEDS to create triggers for them in production; cadence governance is already sanctioned (schedule_spec unfrozen). The census gap's practical blast radius TODAY is therefore thin: it blocks ad-hoc operator firing (compliance-demo "run the purge NOW") and any FUTURE operator-schedulable api callable — not any existing production capability. This reweighs the options honestly: the gap is real debt, but not urgent breakage.
+
