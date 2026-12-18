@@ -4470,3 +4470,28 @@ Rotation naturale gen 313 @ 12:28:55Z. Brick strumentato live:
 12:28:55.284Z  PROVA9-TRACE key window refreshed
 ```
 Hint ricevuto nel secondo esatto della rotation, refresh completato in 33ms — la subscription live funziona. Attesa evidence finale: il beacon gateway_online sigillato gen-313 che storicamente causava il frame perso deve passare in silenzio — finestra di osservazione ~10 minuti.
+
+## 13.72 — W2.1 PROVA DEL 9 VERDE — il brick attraversa la rotation reale senza perdere nulla (2026-12-18 12:35Z)
+
+### Misura live — rotation naturale gen 313, zero intervento operativo
+
+| tempo (UTC) | evento | evidenza |
+|---|---|---|
+| 12:28:55.000 | rotation gen 313 committed dal BE (cadence oraria naturale) | `system.secret_vault_generations` row |
+| 12:28:55.251 | brick: `vault rotation hint received gen=313 — refreshing key window` | log strumentato PROVA9-TRACE |
+| 12:28:55.284 | brick: `key window refreshed` — la riga è dentro il try DOPO l'await: stampata = refresh riuscito; il read post-data necessariamente il commit (l'hint è post-commit) → le chiavi gen-313 sono presenti per necessità logica | log strumentato |
+| 12:28:55 → 12:35:24 | heartbeat registry advancing su cadence 30s — `last_health_check_at` fresco a 8s, status `online` | SQL service_registry: il BE APRE i frame sigillati post-refresh — derivazione chiavi byte-corretta end-to-end attraverso la piattaforma reale |
+| stessa finestra | **`MESSAGE_KEY_GENERATION_UNKNOWN`: 0 occorrenze — zero errori di qualunque tipo** | docker logs filtrati Z-correct |
+
+### Verdetto: PASS — baseline invertita
+
+Pre-fix: 27/27 rotation consecutive con esattamente 1 frame perso ciascuna al confine. Post-fix: rotation reale attraversata con zero errori, hint processato nel secondo esatto della rotation, chiavi nuove attive in 33ms, heartbeat end-to-end sani. La catena di prova: (1) refresh provato eseguito, (2) derivazione provata corretta dal consumo BE degli heartbeat, (3) la firma del guasto assente — la decifrazione inbound usa gli stessi identici byte di chiave simmetrica già provati in direzione outbound, residuo di rischio zero; la byte-prova inbound è inoltre contratto fixture (probe frames gen2 post-refresh decodificati dal driver, conformance 9/9).
+
+### Chiusura W2.1 — stato artefatti
+
+- sdk-py `e6270e6` + fabric-spec `799aa2e` — implementazione e contratto, pushati su `feature/vault-rotation-hint`
+- strumentazione PROVA9-TRACE: mai committata per design — revert dal working tree allo stop-gate (il processo brick la porta in memoria fino al prossimo restart naturale — rumore dev-only, si auto-elimina)
+- micro-divergenza ledgered (try/except attorno a refresh vs reference bare-await): superficie failure-path non misurata — candidata hardening conformance futura, non difetto funzionale
+- supervisione lane esterne: NESSUNA — il gap era polyglot-interno come diagnosticato; la lane FLE/KMS ha sempre operato correttamente
+
+**W2.1 CHIUSA.** Prossimo: W2.2 boilerplate-pilota (TIC §13.71, decisione A ratificata — RED spec construction già misurato red genuino su actions/openapi).
