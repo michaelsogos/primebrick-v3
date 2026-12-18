@@ -220,3 +220,37 @@ Persistent spec — eseguita RED pre-implementazione (prove: retention assente),
 | 4 | spec file `retention-matrix.test.mjs` scritta ed eseguita RED in sessione | ⏳ not done | — | primo atto del TOC — RED atteso: sweep non cancella nulla (retention assente), override inesistente |
 | 5 | TOC: implementazione + GREEN in sessione + prova del 9 | ⏳ not done | — | dal override + 3 entity declarations + JSDoc + docs dev/user |
 | 6 | Closeout: master K-table, framework reference, ledger+commit+push | ⏳ not done | — | B2 ✅ nel padre |
+
+
+## TOC ledger — 2026-12-17 late evening — spec written, RED executed, FORENSIC ANOMALY surfaced
+
+### Spec harness — `primebrick-workspace/scripts/retention-matrix.test.mjs` (NEW, persistent deliverable)
+
+Gates G1-G12 implemented verbatim from this plan. Harness bring-up fixes (mechanical, semantics unchanged): loginActor object-signature (matches the shared helper's real contract), config_entries `type` NN column in the override fixture, G5 rewritten as the universal comprehensive-oracle (zero rows beyond cutoff anywhere, contrasted with the seeded pre-state).
+
+### RED execution in session — the verdicts
+
+| gate | verdict | reading |
+|---|---|---|
+| G1/G2/G3/G9 | ✖ | expired rows survive — no `@Retention` declarations exist, nothing sweeps — the RED the block exists to close |
+| G4 | ✖ | `herald.partition_maintenance` absent from triggers AND census — correct RED: herald has no retention surface today |
+| G5 | ✖ | rows beyond cutoff exist — same RED root |
+| G7/G8 | ✔ | regression net green even pre-fix — the partition world is intact, exactly as designed |
+| G10/G11/G12 | ✖ | override machinery nonexistent — correct RED |
+
+### FORENSIC ANOMALY — the operator chain is broken for `api.*` callables (PRE-EXISTING, platform-level)
+
+Surfaced by the spec's honest-path probe, verified empirically end to end:
+
+1. Writing a one-shot trigger targeting `ai.partition_maintenance` through the governed chancellor entity API: **201 ACCEPTED** — the census knows it.
+2. Same write targeting `api.partition_maintenance`: **400 rejected** — "not a declared callable".
+3. Census truth (`public.service_registry`): `api` row carries **zero callables**; every microservice registers its own (ai: partition_maintenance+sequence_revive; herald: send.email+notify+sequence_revive — herald correctly LACKS partition_maintenance, having no surface — the self-arming design works for microservices).
+4. Root cause (structural, by design comment): **"the BE never sends `service.register` — it owns the registry"** (be-v3/src/index.ts:391) — be-v3 boots manually and never populates `endpoints.callables` in its own registry row. The daily `api.partition_maintenance` system trigger EXISTS only because materialization exempts caller-namespace subjects from census validation.
+5. Consequence: **no operator can EVER write or edit a trigger targeting ANY api callable through the governed API** — the operator scheduling surface is broken for the platform's own core service. This blocks B2's honest end-user chain for auth_events (be-v3-owned) — and it is exactly the fixer mandate: c'è tutto (the machinery, the daily trigger, the executor) ma non è come dovrebbe (the governed surface rejects the target).
+
+### Decision point carried to the user — options
+
+- **(A)** Fix be-v3 callable self-registration inside B2 — be-v3 populates its own registry row's callables at boot (it owns the registry DB; no wire registration needed). Scope expansion but philosophically core: the retention operator chain cannot exist without it.
+- **(B)** Ledger as separate debt block; B2's spec verifies api-side maintenance through the reschedule-existing-system-trigger operator path (update only `schedule_spec` — validation re-proves the target only when the write carries it) — honest but workaround-shaped.
+- **(C)** Other direction the user sees.
+
