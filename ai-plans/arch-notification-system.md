@@ -986,3 +986,80 @@ node scripts/dev-hot.mjs (ciò che dev lancia dopo i pre-check — enforcement
 CI intatto, nessun codice straniero toccato). herald risalito, health ok.
 La riparazione della violazione resta PINNED per decisione utente — ma il
 rischio ora è misurato: ogni restart dev-stack di herald fallirà.
+
+## 2026-12-18 sera (3) — S4 storage events APERTA come banco di prova multi-canale
+
+**Direttiva utente verbatim**: "procedi, e ricorda che alcune cose sono EMAIL
+altre PUSH NOTIFICATION che dovevamo progettare!!!!! ma partiamo da qui per
+costruire il banco di prova, ok??"
+
+**Interpretazione binding**: S4 non è solo wiring storage→herald — è il banco
+di prova del sistema di notifica dove la dimensione CANALE (email vs push)
+entra nel design fin da ora. Push oggi non esiste (taxonomy dichiarata senza
+driver, zero piano materializzato — piano §linea 257): la progettazione del
+canale push avviene DENTRO questa slice, non altrove. La slice mantiene
+l'obiettivo-madre: le notifiche arrivano all'umano, nella forma giusta per
+la classe di evento.
+
+**Fatto piano pre-esistente rilevante** (mai riaprire): taxonomy per-canale
+ratificata in nascita herald (`herald.send.<channel>`, Q6 ring-bell/sheet
+come destinazione in-app futura, data model email-shaped finché non nasce il
+primo canale non-email reale — che è esattamente ciò che questa slice porta).
+
+
+| 2026-12-18 15:10 UTC | S4 TIC census — CORREZIONE ARCHITETTURALE MAGGIORE (user) | census completato | FATTI VERIFICATI: (1) entity CRUD events sono AUTOMATICI opt-out — dal-pg emitEntityEvent su ogni write (create/update/delete/restore/purge/duplicate/bulk), wire events.<service>.<entity>.<uuid>, stream ENTITY_EVENTS, chancellor unico consumer sanctioned; (2) eventi semantici sono opt-in authored (makeDomainEventEmitter) — solo user_locked esiste platform-wide; (3) trasporto SSE realtime ESISTE documentato (sse-standard, client FE con backoff) — usato da service-status/AI-chat/collaboration; manca il bridge eventi→stream utente + superficie inbox (ring bell/sheet Q6) + driver herald push; (4) ceremony ledger kms = RAW SQL diretto (ceremony-machine.ts kind markers) — MAI entity repository → cerimonie NON coperte da CRUD automatico, vanno authored semanticamente se servono eventi; (5) download flow = create_presigned_download_url mint ticket single-use dopo gate ACL+scan_state — il punto evento accesso e il ticket mint, non il byte serving; (6) visibility su namespaces+objects, public_asset unico perimetro pubblico piattaforma. CORREZIONE USER accettata: avevo dichiarato push inesistente — falso, il trasporto esiste, manca il consumatore notification | presentazione design S4 corretta in chat |
+
+
+| 2026-12-18 16:05 UTC | S4-T1 APERTO: writeback avscan governed rework + enforcement wiring — doc receipts + design ratificato interno | receipts ledgered | RECEIPTS: (1) arch-object-storage.md:1109 — bytepath riscritto governed dopo 25 violazioni raw-sql, boot negato: dottrina vieta consumer raw SQL, avscan nato DOPO senza wiring (commit unico b518d0d, mai decisione — enforcement escape); (2) avscan/src/store.ts — writeback surface completa: object_versions CAS update su pending + scan_events evidence rows + quarantine_cases insert (ordine vincolante: version PRIMA del case, trigger legge scan_state a insert) + reads config_entries/threat_intel/object_versions; (3) avscan/src/index.ts:31,81 — MAX_ATTEMPTS=2 costante user-ratified, maxDeliver Nats-native, nessun config read per attempts; (4) storage/src/index.ts:117 — stream AVSCAN workqueue copre avscan.scan.> (nessuna riconfig necessaria), producer-owned perche avscan effimero; (5) storage entities censite: object_version/scan_event/quarantine_case/threat_intel_hash ESISTONO tutte — writeback governabile oggi; (6) check-standards sdk/tools — regole raw-query/raw-sql/pg-import, avscan zero predev zero config zero CI matrix (emailsender fossil presente, herald/storage/kms/avscan assenti); (7) kms/.devin — allowlist raw-sql kms-runtime+rotation-machine (debito KMS entity, task S4-T3). DESIGN BINDING: avscan diventa PURO (bytes in verdict out, zero PG — envelope arricchito physical_bucket/key, credenziali seaweed env-only); L1 threat-intel re-check SI SPOSTA storage-side al writeback (correttezza identica — verdict override infected anche in caso scan_error; costo: scan dei noti, benefit: zero superfici nuove); storage consumer scan-writeback durable su AVSCAN, transazione governed entity-service (CAS-equivalent via scan_state check + version concurrency); evidence attempt-failure via subject avscan.scan.attempt_failed pubblicato prima del throw. EVENTI ENTITY AUTOMATICI gratis → substrato notifiche quarantena | spec RED writeback |
+
+## 2026-12-18 — S4-T1 scan writeback governed: GREEN 4/4 + prova del 9
+
+**RED evidence (onesta, pre-implementazione)**: T1 mai eseguibile contro il
+vecchio codice via harness (environment failures) — la prova forense è in git
+history (store.ts con pool.query raw UPDATE/INSERT su storage.object_versions)
++ empirica nel DB: righe scan_state=clean con version=1 (il raw write non
+incrementa MAI; il dal optimistic concurrency sì). T3 impossibile per
+costruzione: raw SQL fuori dal write path non emette mai entity events.
+
+**Implementazione**:
+- avscan riscritto puro: bytes in (seaweed S3, credenziali env-injected dal
+  provisioning lette da be-v3/infra/seaweedfs-conf/s3-config.json — la sola
+  fonte di verità, mai copie DB), verdict out (NATS publish), ZERO write SQL,
+  zero schema storage. Unico pg residuo: crypto seam SecretVaultReader in
+  index.ts (system schema key material — vincolato da T1).
+- storage/src/services/scan-writeback.ts NUOVO: consumer durevoli
+  storage-scan-verdicts + storage-scan-attempt-evidence su AVSCAN stream;
+  writeback via svc.transaction governed con actor esplicito.
+- bytepath.ts: envelope scan request esteso con physical_bucket/physical_key.
+- check-standards.json avscan ripulito dal cruft boilerplate: resta solo
+  pg-import su index.ts (crypto seam reale, verificata empiricamente).
+- provision-avscan.mjs: credenziali da s3-config.json (mai config_entries —
+  quelle righe non esistono più, migrate al vault).
+
+**GREEN 4/4 (exit 0)** — storage-scan-writeback.test.mjs:
+- T1 purity+wiring: PASS (2.0s)
+- T2 EICAR real pipeline: PASS — infected, evidence, quarantine open,
+  version=2 INCREMENTED (882ms col container caldo!)
+- T3 entity event: PASS — events.storage.object_version.<uuid> sulla stream
+  ENTITY_EVENTS, busta FLE-sealed {enc,gen,iv,data} (forma contrattuale
+  universale dello stream, verificata empiricamente su 4 subject diversi).
+  NOTA GRAMMATICALE: il subject usa il nome entity SINGOLARE (object_version),
+  mai la tabella (object_versions).
+- T4 clean regression: PASS — nessun quarantine case.
+
+**Prova del 9 indipendente** (query fuori harness):
+infected | v=2 | updated_by=avscan | engine=ClamAV 1.4.3/28215 — quarantine
+case open|infected — scan_events layer l3_clamav con sha256 detail reale.
+
+**Scoperte empiriche ledgered**:
+- ENTITY_EVENTS è FLE-sealed at-rest universalmente: il delta plaintext è il
+  contratto post-decryption di chancellor (consumer sanctioned). La prova
+  plaintext end-to-end arriva con il wiring notifiche S4.
+- Upload bytepath via gateway BE: il client reale è sempre autenticato; il
+  ticket resta la capability, ma il gateway mura traffico /svc/ anonimo.
+- avscan container effimero: boot ~20s con signature DB in volume (caldo).
+
+**Resta**: CI matrix de-fossilization, S4 wiring notifiche (ora quasi gratis:
+trigger filter su delta scan_state), KMS ceremony ledger entity, download
+event design, push channel bridge.
+
