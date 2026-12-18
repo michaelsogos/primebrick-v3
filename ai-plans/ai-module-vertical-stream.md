@@ -1486,3 +1486,69 @@ permessi base vuoti per design (la protezione deve venire dalla ownership, mai d
 | **E-final** | dev-guide "come si costruisce una custom page" — il deliverable didattico | ⏳ |
 
 ### E0 TIC — doc receipts (si riempiono prima di ogni census, mai memoria)
+
+| doc:line | fatto usato |
+|---|---|
+| `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx:134-147` | kind:list = host-rendered archetype senza codice modulo; ogni altra route porta component_url+esm-mount; il chunk vive in `<svc>/fe/` e lo serve il brick — l'host non legge mai i sorgenti fe del servizio |
+| `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx:113-131` | nav/routes census dichiarati dal servizio in endpoints.nav — route namespace derivato `/{partOf}/{code}`, mai libero |
+| `primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:170-183` | depends_on: UNA edge dichiarata verso sibling pivot, condivisa dai form; `filter_field`/`control_prop` resettano il valore al cambio pivot — stale dependent = silent integrity leak |
+| `primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:176` | **`filter_field` è `type:"ref"` only** — il gap piattaforma verbatim: dtype (stringa) non può usare il contratto canonico → E1 |
+| `primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:185-190` | pivot scalar contract: string/number/boolean/bigint supportati — la stringa È un pivot legittimo per il contratto scalare, il blocco è solo sul filter_field ref-only |
+| confine lane (verificato) | AgenticPage + use-agentic-* = lane agentic ATTIVA — esclusa dallo scope E0/E2; console scope = AiSettingsPage + sheets management + DocsIndexPage |
+
+
+### E0 TIC — radiografia empirica (censimento 2026-12-18, tutto verificato sul codice)
+
+#### LA FAULT LINE STRUTTURALE — il finding centrale di E0
+
+Il machinery **composto** metadata-driven vive nel repo HOST (`fe-v3/src/lib/`), fisicamente irraggiungibile dai chunk remoti: i moduli consumano solo `@primebrick/ui` via vendor handshake. Censimento verbatim:
+
+| machinery | dove vive | raggiungibile dal modulo? |
+|---|---|---|
+| `EntityFormPage` / `EntityFormSurface` / `FormFieldDispatcher` — il renderer di form metadata-driven | `fe-v3/src/lib/entity-form/` | **NO** |
+| `depends-on.ts` — l'engine canonico cascade dei form | `fe-v3/src/lib/entity-form/depends-on.ts` | **NO** |
+| `use-entity-ref-options` + varianti census/audit | `fe-v3/src/lib/entity-form/` | **NO** |
+| entity-list composition: `meta-cache`, `page-envelope`, `search-gate`, `list-filter-params`, `EntityOpConfirmHost` | `fe-v3/src/lib/entity-list/` | **NO** |
+| `ConfigList` + config-builder — il machinery canonico config key/value | `fe-v3/src/lib/components/config-list/`, `config-builder/` | **NO** |
+| atomi form (`form-field`, `form-label`, prime-field) | ui-lib `components/forms/` | SÌ |
+| deletion machinery (`DeleteDialog`, `DeletionFilterToggle`, `EntityConfirmQuestion`) | ui-lib `components/entity-list/` | SÌ |
+| **`useVocabField`** — engine vocab entity-backed con cascade depends_on client-side, cache condivise, fail-closed | ui-lib `entity-form/vocab-field.svelte.ts` | SÌ (lane 8, ratifica semantica 2026-12-15) |
+| `fieldSpecToZod` | ui-lib `entity-form/field-spec-to-zod.ts` | SÌ |
+
+**Verdetto F2 (reachability gap)**: i moduli ricevono gli atomi ma non l'organismo composto. Il renderer form/list metadata-driven — ciò che rende una pagina "architetturale" — non esiste nel layer condiviso. Lane 8 ha già pagato questo gap una volta portando `useVocabField` come frammento. Questa è la ragione strutturale per cui la console è scritta a mano: non pigrizia — impossibilità meccanica.
+
+**Verdetto F1 (doc drift parziale)**: `entity-metadata.mdx:176` dichiara filter_field ref-only, ma `useVocabField` shippato implementa depends_on.filter_field per vocab entity-backed su colonne text (`ai_cerebellum.dtype` → pivot `model_id`, list-config.ts:32). Realtà e doc sono disallineate — da riconciliare in E1 (probabilmente: il contratto si estende ai vocab entity-backed, il doc si aggiorna; il ref-only resta per il form-engine host finché non convergono).
+
+#### Tabella console — parte per parte (AiSettingsPage 710 righe + 3 sheet + DocsIndexPage)
+
+| # | parte console | oggi | sorgente architetturale | classificazione |
+|---|---|---|---|---|
+| 1 | page chrome (breadcrumb/titolo/star) | host-owned | `app-shell.mdx` — dichiarazione route | **già architetturale** |
+| 2 | sheet open/mount (3 sheet) | `getOpenSheet()` module-declared | adding-a-service.mdx — sheets module-namespaced | **già architetturale** |
+| 3 | delete/restore con MFA step-up | manuale ma via entity API canonica + `mfaStepUp` bridge + retry X-MFA-Action-Authorization | meccanismo arch, assembly a mano; `EntityOpConfirmHost` esiste ma host-only | **migrazione candidata** (E2) |
+| 4 | cascata cerebellum model→dtype | **`useVocabField` meta-driven — lane 8 GIÀ auto-wired** | ui-lib, dichiarata in list-config columns → servita in /meta | **già architetturale** (resta doc drift F1) |
+| 5 | toolbar + deletion filter toggle | componenti ui-lib `Toolbar`/`DeletionFilterToggle` | arch components, assembly a mano | **già architetturale** (assembly è il custom legittimo) |
+| 6 | config entries (default assistant model) | fetch/update hand-rolled via ctx.api helpers | `ConfigList` machinery ESISTE ma host-only → irraggiungibile | **bloccato da F2** — migrazione candidata dopo E-reachability |
+| 7 | catalogo modelli a card + gauges rank/power/speed + popover spiegazioni | anatomia bespoke | nessuna — visualizzazione dominio | **custom di diritto** |
+| 8 | machine capabilities + model cache + fit-filter | bespoke domain (hardware probing) | nessuna | **custom di diritto** |
+| 9 | CerebellumSheet form body | input hand-built; prepopulation edit-mode su triple-key (assistant,model,dtype) + eredità default dal modello — logica dominio | EntityFormSurface esiste ma host-only; la derivazione triple-key è dominio vero | **parziale** — form engine dopo F2, derivazione resta custom |
+| 10 | ModelImportSheet (565 righe) | pipeline HuggingFace search/enrich/multi-dtype — workflow esterno | nessuna | **custom di diritto** |
+| 11 | data wiring modelli/cerebellum (`useAiModels`, fetch liste) | hand-rolled fetch + cache | entity-list composition host-only | **bloccato da F2** |
+| 12 | i18n | `$t` ovunque | arch | **già architetturale** |
+| 13 | DocsIndexPage (313 righe) | pagina ops admin — actions canonici ai_docs_* già migrati in D3 | assembly custom legittimo | **custom di diritto** (già canonica nel wiring) |
+
+#### Fatti strutturali acquisiti
+
+- la dichiarazione colonne in `list-config.ts` È l'authoring della meta servita (`aiCerebellumMeta.columns = AI_CEREBELLUM_LIST_COLUMNS`) — flusso pulito, single source
+- `useVocabField` legge `/api/v1/entities/ai_cerebellum/meta` una volta per service+entity — cache globalThis, in-flight dedup, rejection non avvelena
+- semantica cascade ratificata 2026-12-15: disabled-until-pivot, reset-on-pivot-change, auto-select-single
+- ModelImportSheet scrive via `ctx.api('/api/v1/entities/ai_model', POST)` — entity API canonica già in uso ovunque nei write path
+
+#### Display drift (da verificare empiricamente, NON ancora sentenziato)
+
+- `display_field: "assistant_key"` in ai_cerebellum meta vs ratifica 7 "nome modello/composito" — **VERIFICATO empiricamente 2026-12-18: drift LATENTE, zero consumer end-user nel perimetro console**. Unico consumer host = TranslationEditorPanel; nessuna ref-chip cerebellum renderizzata nelle superfici in scope. Non è un behavior-change visibile oggi — diventa visibile solo se/d quando una superficie entity-link renderizzerà cerebellum. Classificato debito minore: la correzione (display composito) va schedulata quando esiste un consumer, non ora — zero drift end-user al presente
+
+#### Decisioni utente pendenti (una alla volta — dottrina)
+
+1. **D-E0.1 — strategia reachability (F2)**: come il machinery composto diventa raggiungibile dai moduli — fork architetturale epocale, prima domanda
+
