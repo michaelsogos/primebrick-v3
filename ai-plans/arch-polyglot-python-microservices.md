@@ -4495,3 +4495,9 @@ Pre-fix: 27/27 rotation consecutive con esattamente 1 frame perso ciascuna al co
 - supervisione lane esterne: NESSUNA — il gap era polyglot-interno come diagnosticato; la lane FLE/KMS ha sempre operato correttamente
 
 **W2.1 CHIUSA.** Prossimo: W2.2 boilerplate-pilota (TIC §13.71, decisione A ratificata — RED spec construction già misurato red genuino su actions/openapi).
+
+### 13.71c — W2.2 RED specs misurato (2026-12-18)
+
+**Construction-spec** (`py-boilerplate/tests/test_boilerplate.py` — mirror delle 5 proprietà TS, decisione A actions inclusa). Misura RED in dev container: 3/5 pass (registry/io-free/fragment — proprietà preesistenti), **FAIL genuino ×2**: (a) azioni assenti — modulo test_actions inesistente; (b) openapi `paths` VUOTO — zero path entity. Root cause indagata doc:line: `op_permissions` (entity_router.py:314-328) legge `cfg["permissions"][action]` PER-ACTION come il reference TS (`entities-route.ts:52-57` dichiara `meta/list/get/create/update/delete/restore/audit/bulk*` espliciti) — il brick python dichiara invece `permissions: {"prefix": ...}` invenzione locale mai compresa dall'sdk → ogni action lookup None → zero ops → zero paths. **Difetto del brick, non dell'sdk** — la thin rewrite lo ripara per costruzione.
+
+**Citizenship-spec** (`primebrick-workspace/scripts/brick-citizenship.test.mjs` — parametrica code/port, matrice C1-C6: health/openapi/registry/heartbeat/CRUD+audit/shutdown). Misura RED sul target: **boilerplate 0/5** — connection refused ovunque (il guard impedisce il boot, nessuna riga registry). Controllo non-vacuità su py-brick-test vivo in corso — atteso: skeleton parzialmente verde, CRUD-contract rivela il gap del service hand-written.
