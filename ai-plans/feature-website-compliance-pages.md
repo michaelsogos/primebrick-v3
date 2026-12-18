@@ -86,7 +86,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-18 | RESTRUCTURING 2-level IA completed — megamenu + overview + privacy sector page definitive ×6 | ✅ spec compliance-ia 42/42 GREEN on live :4321; astro check 0 errors; visual prova del 9 (super-hero, GDPR section, megamenu open) | website `225f24c` pushed; previews canonized+deleted; super-hero design: sector thesis + visual section index | user evaluation live |
 
-## Status: 🟢 2-LEVEL IA LIVE ON :4321 — megamenu + overview + privacy sector page definitive ×6, spec 42/42 GREEN; super-hero design proposal implemented (sector thesis + visual section index). Awaiting user evaluation — Plan date: 2026-12-18 19:55 UTC / 20:55 CET
+## Status: 🔴 TIC REDO — user rejected the megamenu shape (29 acronym tiles = double violation); Part P transcribes the complete verbatim doctrine, AWAITING USER VALIDATION before any TOC — Plan date: 2026-12-18 21:05 UTC / 22:05 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -1027,6 +1027,61 @@ Historical note: K8's "strict one-page-per-acronym" is superseded — the
 user's intent all along was acronym UNITS, and the unit turned out to be
 the inner-page section, not the route. The CCPA+CPRA exception dissolves
 into the model (it is a section, as are all acronyms).
+
+---
+
+---
+
+## Part P — TIC REDO: THE COMPLETE RATIFIED DOCTRINE (2026-12-18, user order verbatim: "FASE TIC, DOTTRINA, TUTTO DA RIFARE — DOVE SONO LE COSE CHE TI HO DETTO IO")
+
+This part supersedes every contradicting interpretation in earlier parts wherever they conflict. It is transcribed from the user's verbatim directives only — no agent inventions. User validation pending in chat before any TOC.
+
+### P1 — The megamenu is the USE CASES megamenu mirror. PERIOD. (verbatim: "NO HO DETTO CHE LA VOGLIO COME USE CASE MEGA MENU, GIA DETTO!")
+
+The megamenu "Compliances & Regulations" is the exact structural mirror of the Use Cases megamenu:
+- first entry: **"Tutte le compliances"** with the home icon → the overview page (mirror of "Tutti i Casi d'Uso");
+- then **exactly 7 tiles — one per sector page** — flat, small, compact. Verbatim: "sarà molto più piccola e vedrò solo le 7 cazzo di pagine";
+- **NO acronym tiles in the megamenu. NEVER.** Acronyms are not pages — they are inner-page sections — therefore they have no place in the megamenu. Verbatim: "le altre (gdpr, l3) non sono pagine ma sezioni";
+- NO sector-group furniture either — the tiles ARE the sectors; there is nothing to group. The 29-tile grouped panel I built was a double violation: wrong content (acronyms) AND wrong shape (a wall of text instead of the compact mirror).
+
+### P2 — Two levels. PERIOD. (verbatim: "CHE LA VOGLIO A 2 LIVELLI, GIA DETTO!")
+
+- **L1** — the overview page `/compliance/` ("Tutte le compliances"): the full family catalog.
+- **L2** — the 7 sector pages: Privacy e protezione dei dati, Sicurezza e cyber resilienza, Sanità, FinTech, Istruzione, Governance dell'AI, Accessibilità.
+- **There is no L3 as pages.** Acronyms (~29) are inner-page SECTIONS of sector pages. Verbatim: "2 livelli, il terzo è sezione inner page".
+
+### P3 — The megamenu and the overview are the same nature in two views (verbatim: "il megamenu e 'all compliances' sono la stessa natura in viste diverse, tutte portano a L2")
+
+- megamenu = the compact view: 7 tiles → the 7 sector pages.
+- overview = the detailed view: the 7 sectors WITH their acronym tiles inside — the user loves this shape verbatim: "quelle che tu hai fatto come L3 dividendole in ACRONIMI mi piace un sacco e mantienila come la vedo in all compliances". Acronym tiles in the overview link to the SECTION ANCHORS inside the sector pages (`/compliance/privacy/#gdpr`).
+- both lead to L2 — the megamenu to the page top, the overview tiles to precise sections. Everything is navigation into the same 7 pages.
+
+### P4 — Navigation is complete. Nothing is ever dead (verbatim: "Se non riesco a navigare perfettamente come voglio le pagine io non ti faccio andare avanti")
+
+- **ALL 7 sector pages exist** — therefore every megamenu tile is live and every overview tile is live.
+- **The inert/dimmed tile treatment dies** — it was an agent invention, never requested. No dead tiles anywhere, ever. A sector page with hero-only sections is a complete page: sections carry their full hero (acronym, tagline, description) — real content — and deep content canonizes section by section over time. Depth grows; navigation is never incomplete.
+
+### P5 — Sector page anatomy (verbatim: "una serie di HEROS WOW che URLANO")
+
+- super-hero at top, sector-level (implemented proposal awaiting user verdict);
+- then the series of acronym SECTION heroes — each in the shape the user already judged stupenda on GDPR: big acronym, regulation badge where applicable, colored tagline, intro;
+- deep content inside sections that have it — GDPR keeps its canonized content (coverage map, Art. 32 FLE visual, Art. 17 crypto-erasure) verbatim as the GDPR section of the privacy page.
+
+### P6 — Doctrines still binding from before (unchanged)
+
+- enabler doctrine: never certification promises, "gli obblighi sono tuoi, i meccanismi sono dentro";
+- coverage: nothing relevant silently omitted; scope notes honest;
+- visual self-explanation: visuals explain without words, zero narration furniture inside frames;
+- truth: no invented personas/quotes; roadmap-truth always phrased as roadmap;
+- all artifacts definitive ×6 languages from the first write — no previews for new pages.
+
+### P7 — What the implementation owes (TOC checklist, only after user validation of this doctrine)
+
+1. Megamenu rewrite: 7 sector tiles + all-entry — SMALL, mirror of use cases. The 29-tile grouped panel is DEAD.
+2. Build the 6 missing sector pages (sec-it, health, fintech, education, ai-governance, accessibility) — super-hero + complete series of section heroes, ×6 languages.
+3. Overview stays as built (user loves it) — tiles already anchor-linked; verify all live.
+4. Privacy page stays as built pending user verdict on the super-hero.
+5. Spec update: megamenu smallness pinned (7 tiles, no acronym tiles, no dead tiles), complete navigation pinned (every tile live everywhere).
 
 ---
 
