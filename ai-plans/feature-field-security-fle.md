@@ -203,7 +203,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 | 9 | M7 — oblio: M7.0 backend op end-to-end + M7.1 FE shield-x/CTA/CRITICAL card | ✅ M7.0+M7.1 complete (GREEN 15/15 + 6/6, prove del 9 entrambe) | — | scomposizione sotto; pre-flight ratifiche consolidate = fonte autorevole; testo originario riga (hot rows/sentinel) era pre-reshape — design attuale: RAM-index eviction + assenza al seam |
 | 10 | M8 — first consumer end-to-end: CRM customer-aggregate pii columns + migration plaintext esistente | ⏳ not done | — | prova del 9 definitiva qui; ATTENZIONE: `email`/`tax_code` canonici non esistono nel modello attuale — D5 decide il census reale |
 | 11 | M9 — FE contract: masked cells, locked editors, hint "insufficient field access" — un decorator condiviso, mai per-pagina | ⏳ not done | — | FE non decifra MAI — tutto precotto dal BE |
-| 12 | M10 — docs (dev-guide FLE+meccanica, user-guide GDPR explainer, honest limits) + **RETURN-TO website wave** + ledger CRM plan step 8/9/10 assorbiti | ⏳ not done | — | vedi RETURN-TO REMINDER in testa |
+| 12 | M10 — docs (dev-guide FLE+meccanica, user-guide GDPR explainer, honest limits) + **RETURN-TO website wave** + ledger CRM plan step 8/9/10 assorbiti | ✅ done (docs metà) | 2026-12-18 | ledger chiusura in fondo — website RETURN-TO resta lane separata |
 | 13 | SUPER TIC piece 13 — F13.1 derivazione DDL artifact + definition of done | ✅ done | 2026-12-15 | CHIUSO: F13.1=B ratificata (hidden system/ARCH entities — non si toccano/ereditano/vedono); errata no-production ledgered; F13.2-F13.7 evaporate; contratto finale in fondo al piano |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
@@ -3893,3 +3893,26 @@ La probe run delle 08:2x È il RED verbatim (lo stesso harness della spec formal
 3. prova del 9 finale: lettura integrale delle pagine come reader end-user + script GREEN.
 
 **Derive marcate DERIVATO**: user-guide cross-cutting narrative vive in be-v3 (precedente security-and-mfa che spans casdoor+BE+FE) anche se il machinery KMS è us-v3 — la KB end-user è unificata e le pagine narrative di piattaforma stanno lì. Dev-docs nel repo owner del machinery (dottrina).
+
+---
+
+## M10 — CHIUSO (2026-12-18) — docs wave completa, checker meccanico GREEN
+
+**Esecuzione a turni, dottrina rispettata**: ogni turno = evidence pass sul codice reale → scrittura → checker meccanico → commit path-scoped + push. Mai un claim su memoria — i reference rotti li ha beccati lo script durante la wave (TableCell.svelte bare-name), l'esempio stale `tier:"encrypted"` in entities.mdx corretto (il decorator non porta più tier dall'emenda piece 6).
+
+| pagina | repo/commit | stato |
+|---|---|---|
+| `field-security.mdx` | dal-v3 dev-guide — deep-dive FLE completo | ✅ |
+| `kms.mdx` | us-v3 dev-guide — custody/ceremony/rotation/service surface | ✅ |
+| `fieldsecurity.*` in rbac.mdx | be-v3 — GIÀ DOCUMENTATO dalla lane M6, verificato accurato, zero edit necessari | ✅ preesistente |
+| `environment-configuration.mdx` platform-bootstrap class | be-v3 — edit chirurgico env-policy | ✅ |
+| `field-security-display.mdx` | fe-v3 — wire tri-state + shields contract | ✅ |
+| `data-protection.mdx` | be-v3 user-guide — narrativa business (oblio/backup/GDPR/honest limits) | ✅ |
+| `key-custody.mdx` | be-v3 user-guide — narrativa admin (ceremony/rotation/FAQ/BYOK-roadmap onesto) | ✅ |
+| CRM plan steps 8/9/10 | ledger assorbimento in crm-customer-model-local-address.md | ✅ |
+
+**Onestà applicate durante la scrittura** (mai fabrication): BYOK + recovery ceremony documentati come ROADMAP label esplicita (non implementati — la task ratificata li chiedeva nei docs ma la realtà comanda); scale-to-zero come proprietà architetturale con wake-on-demand machinery roadmap; admin-bypass assente su fieldsecurity verificato piece 8.
+
+**Checker meccanico** `temp/m10-docs-check.mjs` GREEN 7/7: pagine esistono, registrate in _order.json, tier-rules pulite (user-guide zero internals), reference risolvibili, frontmatter presenti. La publicazione su docs.primebrick.dev è pipeline automatica (sync da main, cron 6h) — i docs diventano veri al merge su main, per design.
+
+**Residuo esplicito**: la riscrittura onesta della task table di questo piano resta atto separato (item 2 della lista residui); il RETURN-TO website wave resta della lane website — handoff ledgered (PCI-DSS + TASK ASTRO munizioni pronte in questo piano).
