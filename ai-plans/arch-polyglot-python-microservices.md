@@ -15,7 +15,7 @@ Every turn, in this order, NO EXCEPTIONS:
 # 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI PRIMA §13.36 (aggiornato 2026-12-15)
 
 ## Stato del programma in una riga
-**WP2 COMPLETO — WP3 conformance COMPLETA: 29 superfici misurate `+`/`+` (389/389 spec, 7937 expects, 347 casi matrix). W18d boot-orchestration CHIUSA e mergiata (fabric `b52e191`, sdk-py `f5e237a`). Prossima seam: pilota WP3 — brick Python full-citizenship sul dev-stack reale.**
+**W1.3 composition layer CHIUSA: entity-list-composition 39/39 + entity-meta-merge 5/5 verdi in docker entrambe le lingue, TEST_ITEM_META derivato byte-exact (letterale morto), prova del 9 DB-level eseguita — matrix a 32 superfici `+`/`+`. Prossima seam: pilota WP3 — brick Python full-citizenship sul dev-stack reale (W2 boilerplate thin rewrite).**
 
 ## Stato operativo esatto post-W16c
 1. **Merge ids verificati su origin/develop**: fabric-spec `c6661e6`, sdk-py `1eff731`; entrambi i branch `feature/entity-export-engine` chiusi via gitflow e cancellati local+remote; working tree puliti.
