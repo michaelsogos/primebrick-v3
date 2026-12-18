@@ -56,8 +56,8 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|------|--------|------|-------|
 | 1 | TIC: censimento macchinario bench/prodotto, receipts, stato registry modelli | ✅ done | 2026-12-17 | ledger sopra — fatti empirici verificati live |
 | 2 | Domande utente — ratifiche ricevute in chat, due rimproveri assorbiti | ✅ done | 2026-12-17 | vedi Part C — decisioni vincolanti |
-| 3 | Spec RED end-user — il contratto del cervello vero | 🟠 in corso | 2026-12-18 | harness: Edge reale persistente via CDP (WebGPU lo esige — playwright chromium ne è privo); placement resolution derivata: WebGPU presente → cervello browser, assente → wire server (le spec L1.b/c/d restano verdi perché playwright chromium è fisicamente senza WebGPU — non è un trucco, è il contratto fisico onesto) |
-| 4 | Implementazione | ⏳ not done | — | |
+| 3 | Spec RED end-user — il contratto del cervello vero | ✅ done | 2026-12-18 | `agentic-assistant-brain.spec.ts` — RED dimostrato in sessione: login reale Edge completato, pagina caricata, fallimento ESATTO su `agentic-brain-status` assente (non-vacuità perfetta); commit fe-v3 a1a15925 |
+| 4 | Implementazione — worker promotion ui lib, wiring pagina, persistence endpoint | 🟠 in corso | 2026-12-18 | tre pezzi: port worker vendored-consumable, placement resolution nel composable, write path server per la memoria browser-inferred |
 | 5 | Spec GREEN in sessione + prova del 9 browser | ⏳ not done | — | |
 | 6 | Ledger + commit + push | ⏳ not done | — | ogni turno, TIC incluso |
 
