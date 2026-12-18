@@ -76,10 +76,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 12:40 UTC | IA = specchio Use Case esatto ratificato (user verbatim, quarta volta) + anatomia pagina use-case estratta | ✅ done | Part K10: round 2 CHIUSO, flat megamenu + index catalogo, niente hub settore; correzione protocollo #2; Part L: sequenza sezioni verificata da soc-team.astro, modello contenuto per-articolo | prossima singola domanda round 3: contenuto dello slot PREVIEW — simulazione vs artefatto reale |
 | 2026-12-18 13:20 UTC | megamenu content model ratificato con screenshot (user verbatim) | ✅ done | Part K11: megamenu 1:1 — prima voce overview "Tutte le compliances" (specchio "Tutti i Casi d'Uso"), poi una voce per pagina acronimo con icona+nome+tagline; MIEI "visual group headers" corretti e uccisi; settori = tassonomia per catalogo/ordinamento, non righe header | singola domanda ancora aperta: contenuto slot PREVIEW (non risposta dall'utente in questo turno) |
 | 2026-12-18 14:00 UTC | preview-slot doctrine adottata da correzione cross-lane ratificata (soc-deep iter 5) — domanda NON posta per protocollo | ✅ done | Part M: codice mai medium di evidenza; census machinery reale → ricostruzione stereotipata onesta mai screenshot; artefatti pubblici reali (VPAT) come prova terminale; simulazione editoriale disconnessa morta | prossima singola domanda round 3: coverage depth — quali obblighi diventano sezioni |
+| 2026-12-18 15:00 UTC | visual self-explanation doctrine ratificata (user verbatim su artefatto soc-deep) + coverage depth DERIVATA da verbatim ratificati — domanda A/B/C ritirata, mai posta | ✅ done | Part M4: preview deve spiegare da sola visivamente, pill morte, testi mai veicolo della spiegazione; Part M5: copertura corpus rilevante completa — niente omesso silenziosamente, combinazioni licenziate, framing abilitatore copre obblighi deployer, scope honesty per capitoli non-prodotto | round 3 sostanzialmente chiuso → prossima: domanda pilota + apertura round 4 |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 3 — preview doctrine adopted cross-lane (Part M); next single question: content coverage depth per page — Plan date: 2026-12-18 14:00 UTC / 15:00 CET
+## Status: 🟠 TIC ROUND 3 CLOSED in substance — visual doctrine ratified (M4), coverage derived (M5); next: pilot-page question then round 4 — Plan date: 2026-12-18 15:00 UTC / 16:00 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -87,7 +88,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2 | Seed plan created in `primebrick-workspace/ai-plans/` | ✅ done | 2026-12-18 | this file; commit in this same turn |
 | 3 | TIC round 1 — governance/truthfulness/product framing questions to user | ✅ done | 2026-12-18 | user answers transcribed in Part E; website lane explicitly authorized |
 | 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ✅ done | 2026-12-18 | closed in K10: inventory ✅ perimeter ✅ sectors ✅ megamenu ✅ per-acronym ✅ IA flat mirror ✅ |
-| 5 | TIC round 3 — page anatomy, copy source-of-truth, preview/evidence assets, language rollout | ⏳ partial | 2026-12-18 | anatomy+copy+languages answered by mirror (Part L); preview-slot content question open |
+| 5 | TIC round 3 — page anatomy, copy source-of-truth, preview/evidence assets, language rollout | ✅ done | 2026-12-18 | anatomy Part L; copy/languages mirror; preview doctrine Part M (M1-M4); coverage derived M5 |
 | 6 | TIC round 4 — implementation architecture + final exhaustive RED spec design | ⏳ not done | — | must end with zero open questions before PROCEED |
 | 7 | Create website feature branch before first tracked product edit | ⏳ not done | — | proposed slug: `feature/compliance-pages` |
 | 8 | Write final persistent spec and execute it RED before implementation | ⏳ not done | — | spec must encode end-user visible result, not mechanism |
@@ -814,12 +815,80 @@ content-review).
    obviously; the recreation uses the REAL formats verified in the census
    (lengths, alphabets, structures) so a technical reader recognizes them.
 
+
+### M4. Visual self-explanation doctrine — RATIFIED 2026-12-18 verbatim (never reopen)
+
+(Note: M4/M5 precede M3 physically because this file is a ledger in
+ratification order — read M3 first for the round-3 status snapshot.)
+
+> "la preview fa' piuttosto cagare e togli anche la pill, se la preview non
+> spiega senza fare testi allora è una merda !"
+
+Binding consequences for every compliance-page preview:
+1. **The preview must explain BY ITSELF, visually.** If understanding it
+   requires reading texts, the preview has failed — "se non spiega senza
+   fare testi allora è una merda". The visual composition IS the
+   explanation: objects, positions, states, flows, presence/absence,
+   before/after. Words inside the frame are at most one-two-word anchors
+   on the objects themselves, never narration.
+2. **No pill/chip labels** that narrate what the visual should be showing.
+   The recreation-label chip ("✓ Ricostruzione stereotipata…") is dead as a
+   pill — a label that explains what you are looking at is proof the visual
+   is not explaining. Honesty about the recreation is carried by the page
+   context/caption outside the evidence frame, never by furniture inside it.
+3. Text columns beside the preview do NOT rescue a weak visual — the facts
+   list and paragraphs exist for depth, but the preview must stand alone:
+   a visitor who reads NOTHING must still come away understanding the
+   mechanism.
+4. Quality bar verbatim: "fa' piuttosto cagare" on the iteration-5 state —
+   the recreation of record (text-labeled acts, chip rows) does NOT meet
+   the bar. The bar is: visual self-explanation, artifact-real formats,
+   zero narration furniture.
+5. This doctrine constrains the soc-deep artifact too, but that artifact is
+   the parallel lane's territory — this plan never edits it; the doctrine
+   binding HERE governs the compliance pages from their first draft.
+
+### M5. Coverage depth — DERIVED from ratified user verbatim, not asked (2026-12-18)
+
+The A/B/C coverage question is closed by derivation, because the answer was
+already in ratified user words — asking it would have been protocol
+violation #3:
+- Original story: "nelle pagine le sezioni sono ogni singolo art. di legge
+  o combinazione di cose che può produrre un preciso risultato" — sections
+  ARE the obligations, individually or in combinations producing one
+  precise result.
+- User ambition verbatim: "voglio ESSERE IPER COMPLIANT!" + "voglio tutto!
+  tutto!"
+
+Binding coverage doctrine:
+1. **Nothing relevant is silently omitted** — every obligation of the
+   framework that touches the product/deployer relationship gets covered.
+   Cherry-picking only mechanism-backed obligations is dead (former
+   option A dead by derivation).
+2. **Combinations are licensed**: obligations that together produce one
+   precise result may share a section — coverage is full, but section count
+   is driven by results, not by article arithmetic.
+3. **Enabler framing covers non-mechanism obligations**: where the
+   obligation is a deployer process (e.g. GDPR art. 33 breach notification
+   in 72h), the section shows what the obligation means and what the
+   platform hands the deployer to satisfy it — never omitted because "it's
+   not ours".
+4. **Scope honesty for non-product chapters**: framework parts that do not
+   touch the product relationship at all (supervisory authorities,
+   penalties, member-state procedural law) are declared out-of-scope in a
+   short honest note — never silently skipped, never essayed.
+5. Depth varies naturally: mechanism-backed sections get the full
+   WHAT|HOW+PREVIEW treatment; the rest get compact honest coverage. This
+   is not a "hybrid option" — it is the consequence of the truth doctrine.
+
+---
+
 ### M3. Round-3 status after this adoption
 
 - anatomy ✅ verified (Part L) · copy architecture ✅ mirror · languages ✅
   mirror · docs relationship ✅ mirror · preview doctrine ✅ this part.
-- Next single question: **content coverage depth** — which obligations of
-  each framework become sections (the genuine open round-3 item).
+- Coverage depth: CLOSED by derivation in M5 (written after this note —
+  ordering here is ratification order, not logic order).
 
 ---
 
