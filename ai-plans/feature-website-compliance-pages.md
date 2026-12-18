@@ -56,6 +56,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 09:12 UTC | verifica content collection marketing | ✅ done + anomaly | `src/content.config.ts:5-12` definisce collection marketing minima; `src/content/marketing/` esiste ma è vuota; la regola cita `src/content/config.ts` mentre il file reale è `src/content.config.ts` | doc drift registrato; non correggere docs senza approvazione |
 | 2026-12-18 09:14 UTC | lettura piani compliance aperti | ✅ done | master privacy Parte J/K; seed Conformity Center; B2 retention matrix | conflitto potenziale “non toccare website” isolato come domanda bloccante |
 | 2026-12-18 09:17 UTC | scrittura piano seed TIC | ✅ done | questo file | commit path-scoped del piano, poi round 1 domande |
+| 2026-12-18 09:23 UTC | commit+push piano seed | ✅ done | `967d66d plan(website-compliance): seed TIC for compliance pages` pushed su `feature/nav-virtual-groups-red-specs` | ledger row 11 allineata; round 1 in chat |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
@@ -73,7 +74,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 8 | Write final persistent spec and execute it RED before implementation | ⏳ not done | — | spec must encode end-user visible result, not mechanism |
 | 9 | TOC implementation in `primebrick-v3-website` | ⏳ not done | — | only after explicit PROCEED and complete TIC |
 | 10 | Execute spec GREEN in-session + browser/HTTP prova del 9 on real dev stack | ⏳ not done | — | browser-visible result, never assumptions |
-| 11 | Update ledger/task table + path-scoped commits + pushes every turn | ⏳ partial | 2026-12-18 | first plan commit pending at seed time |
+| 11 | Update ledger/task table + path-scoped commits + pushes every turn | ⏳ partial | 2026-12-18 | seed plan committed+pushed `967d66d`; ledger alignment commit follows in this same round |
 
 ---
 
