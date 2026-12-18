@@ -4173,3 +4173,88 @@ La decisione prodotto è arrivata e il design è ratificato in OGNI fork — ma 
 
 **Progressi piano parallelo** (ledger sintetico, la fonte completa è lì):
 - 2026-12-17 — **Fase 1 csv serializer canonico CHIUSA ✅**: codec per-tipo ISO-UTC/raw/bool + dialetto BOM/CRLF/comma + csv-stringify (TS) e stdlib csv (PY) + applyTimezone fuori dal path csv. Conformance entity-export-engine 10/10 in ENTRAMBE le lingue byte-exact, suite fabric-spec 408/408, prova del 9 byte-level superata (BOM EFBBBF/CRLF/ISO-UTC/verbatim-iana/tre process-tz byte-identici). Commit: sdk 21b220e, sdk-py 8667638, fabric-spec b979952. Catch chiusi in corsa: naive-datetime JS process-local (fix naive-as-UTC bilatero), quoted_match additivo bare-LF, canonical_js_number ECMAScript-exact in python.
+
+## W1.3 — TIC implementativa (2026-12-18, sessione ripresa post-export-engine)
+
+### Doc receipts (doc:line — mai memoria)
+
+| doc:line | fatto vincolante |
+|---|---|
+| piano §W1.3 (line 4004-4070) | scope ratificato: dal-py Column growth + composition module + merge machinery; sdk-py TEST_ITEM_META muore; testee già pronti — GREEN immediato quando i moduli esistono |
+| testees/py/entity-list-composition-testee.py:122-127 | API pianificata `make_entity_service(conn, schema=…, actor=…)` — MA vedi scoperta F-signature sotto |
+| golden entity-list-composition `search/search-in-nonsearchable-active` | errore byte-exact embeds `ListItemEntity` + allowlist meta-derivata (`active` escluso per searchable:false) → il servizio python DEVE ricevere entity+meta: il testee va emendato (harness fidelity, golden mai toccato — precedente probe SSE) |
+| harness/run.ts:39-50 | deepEqual ORDER-SENSITIVE sulle chiavi oggetto — l'ordine di inserimento nei dict python è contratto byte |
+| harness/run.ts:577-582 + write-fixture.ts:190-211 | masking posizionale runner-side `<uuid-N>`/`<ts-N>` — testee riporta raw, mai maska |
+| dal-v3 entity-service.ts:1621-1723 | list path: coercion → sort assert → buildListShape → buildListFilters → findByPage → probe out-of-range → toDto |
+| entity-service.ts:1572-1613 | coercePositiveInt byte-exact `Invalid page "x" — must be a positive integer`; PAGE_SIZE_MAX 250 → PageSizeExceededError `…— maximum is 250`; deleted_records uppercased, invalido → `must be one of: EXCLUDED, INCLUDED, ONLY` |
+| entity-service.ts:1376-1520 | buildListFilters: needle `#`-escapes (`%`→`#%`,`_`→`#_`,`#`→`##`; `\*`→literal `%`); search_in csv-split; fail-closed pre-needle; trueChars≥3 o escaped≥1 altrimenti `1=0`; uuid exact-match se uuid-shaped; joined-name COALESCE search; filters→translateFilterConditions |
+| query/list-filters.ts:127-232 | ops vocab 16 chiuso; IS NULL→IS+null; LIKE wrap `%v%`; BETWEEN {start,end}; typed-value validation per pgType (int/numeric/bool/temporal/uuid — errori byte-exact `Invalid filter value …`); field rejection byte-exact |
+| query-builder.ts:300-345 | SQL semantics: IN espande params; ILIKE sempre `ESCAPE '#'`; `!=`/`>` null-inclusive `(x IS NULL OR x != …)`; IS/IS NOT NULL/TRUE/FALSE letterali |
+| query-builder.ts:194-219 | display projection `COALESCE(<expr>, <base col>::text) AS "<key>_name"` — il fallback raw è qui; verdict projections verbatim (NULL mai coalesced) |
+| query-builder.ts:222-280 | audit user join cast text→text: `base.col::text = alias.uuid::text` — mai regex guardrail (quello è solo per cast uuid); svc join `CASE WHEN col LIKE 'system:%' THEN split_part(col,':',2) END = svc.code` |
+| audit/auditable-joins.ts:79-160 | per colonna actor: user join (display `COALESCE(user.display_name, svc.name)`) + svc join + verdict `ref_entity` CASE user/svc/NULL + `ref_key` CASE self col / svc code |
+| repository.ts:966-1005 | findByPage: `COUNT(*) OVER() AS "_total_records"`, LIMIT/OFFSET, hydration, strip `_total_records` dalle rows; probe: `probe.total_records > 0n` → PageOutOfRangeError byte-exact `Invalid page N — T record(s) fit L page(s)` |
+| column-pg-io.ts:199-210 | hydration: `@AuditableField(VERSION)` → bigint SEMPRE (int4 storage, bigint representation — per questo golden version è bigint-tagged); `*_AT` → Date; numerics → Decimal |
+| entity-service.ts:701-707 | toDto: Date → toISOString() (millis+Z) — le righe wire portano ISO stringhe, maskate `<ts-N>` runner-side |
+| entity-service.ts:1131-1165 | sortable universe: colonne fisiche (no surrogate id salvo uid) — `id` MAI sortable/proiettato; errore byte-exact `Invalid sort_key "x" for Cls — must be one of: …sorted` |
+| entity-service.ts:748-780 | deriveListWireSets: searchable = meta colonne searchable≠false ∩ textlike-pg; filterable = meta filterable ∩ resolvable; wireAlwaysFilterable = uid + created_by/updated_by/deleted_by |
+| entities/user-profile-ref-entity.ts + service-registry-ref-entity.ts | join targets `public.user_profiles`(uuid,display_name) + `public.service_registry`(code,name) — esistono nel PG dev (estrazione vi è corsa) |
+| meta/column-constraints.ts:109-1419 intero | merge machinery: injectDerived + auto-derivation + uid contract + pin display_field + write-contract min_length 5/max_length 255 + audit band ranks |
+| column-constraints.ts:1330-1341 | AUDIT_ORDER_BASE 2000; ranks created_by 100/at 110/updated_by 120/at 130/deleted_by 140/at 150/version 900 |
+| golden meta-merge outcomes | chiavi present-with-null vs absent SONO contratto (describeValue undefined→null ma chiavi assenti non escono): derived colonne portano sempre sticky/audited/searchable/sortable/options_source come chiavi (null se undefined); authored colonne no |
+| golden merge/unknown-column-key | errore byte-exact `Error: withColumnConstraints[MergeItemEntity]: meta column "ghost" has no matching column on the entity class — declare it on the class, or mark the column kind:"calculated" (@Calculated prop) / kind:"virtual" (decorate)` — classe plain `Error` |
+| golden merge uuid pg_type "text" | l'inference TS `@Unique() uuid: UUID` risolve text (design:type String) — la declaration python mirror dichiara il tipo RISOLTO, non il fisico |
+| sdk-py entity_meta.py:9 | TEST_ITEM_META letterale = la costante truffa da uccidere; serve già la surface entity-meta VERDE — la machinery deve riprodurla byte-identica (verifica end-to-end gratis) |
+
+### Scoperta F-signature (decisione meccanica, non fork)
+
+Il testee list python invoca `make_entity_service(conn, schema, actor)` senza entity/meta — ma i byte golden (errore search_in con nome classe + allowlist derivata) rendono **impossibile** qualsiasi implementazione meta-less. Emendo il testee: la fixture entity+meta vive nel testee in vocabolario python (stesso pattern del meta-merge testee `fixture_entity()`), passata a `make_entity_service(conn, entity=…, meta=…, actor=…)`. I golden non cambiano di un byte — il contratto è il golden, il testee è harness fidelity. Stesso genere di riparazione del probe SSE Accept (ledgered, diff-zero).
+
+### Boundary di port (evidence-based)
+
+Il reference entity-service.ts è 2077 righe ma il golden esercita SOLO: coercion/sort/search/filters/deleted/probe/shaping su entità canonica. NON porto: secured/FLE, ownership, hooks, aggregates, calculated, clone, refs dominio, audit trail writes, bulk/get/create/update/delete — fuori dalla superficie misurata (il resto è W-successive). La struttura resta fedele per crescere.
+
+### Piano implementativo
+
+1. dal-py `entity.py` Column growth: audit_type discriminato, length, default_sql, nullable esplicito, pg_type risolto — vocabolario che porta i fatti del TS
+2. dal-py `query_plane.py` nuovo: SELECT builder semantico (joins/projection/filters/sort/page/window) — behavioral, SQL text libero
+3. dal-py `entity_service.py` nuovo: make_entity_service list path byte-faithful
+4. dal-py `meta_merge.py` nuovo: with_column_constraints fedele sui path misurati
+5. testee amendments: list testee entity+meta mirror + bigint column-knowledge tagging; merge testee fixture enrichment
+6. sdk-py: derive_entity_meta machinery + entity_router consuma derivato, TEST_ITEM_META muore — la surface entity-meta verde resta verde (prova byte)
+
+### TOC-W1.3 — implementazione completata, GREEN misurato, prova del 9 eseguita (2026-12-18, sessione unica)
+
+**W1.3 implementazione — tutto misurato in sessione, mai assunto**:
+
+| superficie | RED (pre) | GREEN (post) | prova non-vacuità |
+|---|---|---|---|
+| entity-list-composition [py] | 0/39 | **39/39 PASS docker** | sabotaggio sort_dir → 8 FAIL localizzati, restore → green |
+| entity-meta-merge [py] | 0/5 | **5/5 PASS docker** | sabotaggio audit-rank → 4 FAIL, restore → green |
+| entity-meta [py] derivation | — | byte-identica (DIFFS: 0, ordine chiavi incluso) | probe derivato-vs-letterale pre-conformance |
+| suite fabric-spec | — | **426 pass / 0 fail** | compliance:update 32 superfici × 2 lingue tutte verdi |
+
+**Moduli implementati** (dal-py): `entity_service.py` (541 righe — coercion/probe/filters/search/sorting/shaping), `meta_merge.py` (merge machinery — key-insertion-order fedele, present-with-null semantics, ref plane lazy/static), `query_plane.py`, `errors.py` (vocabolario tipizzato — il nome classe È contratto), `entity.py` Column growth (length/audit-discrimination/default_sql pins/ref_entity/uuidv7 pin). sdk-py: `entity_meta.py` rewrite — TEST_ITEM_META letterale MORTO, catena authored→merge→assemble→strip-undefined; `entity_router.py` sentinel ordering (spread reference) + export import lazy.
+
+**Fatti byte scoperti in implementazione** (non in TIC — ledgered onestamente):
+- wildcard semantics: non-escaped `*`/`?` LETTERALI, escaped `\*`/`\?` → `%`/`_` reali — smentita l'ipotesi di spec-table TIC, provato dai golden rows
+- served meta stripping: la serializzazione JSON elimina le chiavi undefined — il merge output le porta present-with-null (proiezione describeValue), il serving le strip; python mirror: strip-None ricorsivo, esatto sul vocabolario misurato (nessun null genuino)
+- colonne test_item ordinate per decorator-REGISTRATION order della mixin chain (Auditable→Deletable→body), non class-body order — uuid in coda al merged
+- uuid boilerplate pg_type "uuid" + db_default via pin uuidv7() vs merge-fixture pg_type "text" risolto — la declaration python porta il tipo RISOLTO
+- derive_actions sentinel ordering: reference spread op→permissions→sentinel→enabled; il port python preesistente appendeva dopo enabled — fixato, zero regressioni misurate
+
+**Prova del 9 eseguita** (W1.4 shape, DB-level, fuori dall'harness): servizio python composition contro PG reale `primebrick-postgres-18`, schema fixture seminato deterministico (3 attivi + 1 soft-deleted + 1 nome letterale `item-*`):
+- paginazione default: rows tipizzati, uuid reali, ts ISO, triplette audit-join (fallback raw actor, ref_entity null)
+- `search 'item-*'` non-escaped → total=1 (solo la riga letterale) · `search 'item-\*'` → total=4 — semantica wildcard provata live
+- filtro ILIKE auto-wrap + sort esplicito ASC: 3 righe ordinate · `deleted_records ONLY` → esattamente la riga soft-deleted
+- error shapes live: `ValidationError [VALIDATION] Invalid page "0"…`, `PageSizeExceededError [ERR13] …maximum is 250`, `Invalid sort_key "hacker" for ListItemEntity — must be one of: …`, `PageOutOfRangeError [PAGE_OUT_OF_RANGE]` con detail `{page, last_page, total}`
+- nota architetturale onesta: python `version`/`total` escono int semplici dal servizio — il tagging bigint è proiezione wire (ext-json), non dominio servizio; la conformance lo misura al livello corretto
+
+**Commit pushati** (branch `feature/entity-composition-w1` ovunque):
+- dal-py `13c8ff9` composition+merge implementation · `806e3f3` ref plane · `6dc6ce6` docstring hygiene
+- fabric-spec `87acc12` GREEN + registry flip + testee fidelity
+- sdk-py `eb8b891` derivation chain — TEST_ITEM_META computato
+
+**Resta fuori scope (ledgered, mai assorbito)**: boilerplate thin rewrite python (W2 — il brick composerà sdk+dal come in TS); spec E2E browser/HTTP (W2/W3); superfici entity-service non misurate (secured/ownership/hooks/bulk/write-ops — crescita per wave successive). La prova HTTP/browser resta W2/W3 per scope ratificato.
+
+**Matrix stato finale**: `entity-list-composition` e `entity-meta-merge` portano `+` in entrambe le colonne ts+py — zero rosso onesto residuo nelle superfici W1.
