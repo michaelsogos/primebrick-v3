@@ -67,24 +67,25 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 10:16 UTC | web research fonti ufficiali standard candidati | ✅ done | ISO official pages: 27001/27002/27017/27018/27701/29100/42001/23894; EU: NIS2 ha sostituito NIS1 dal 18-10-2024, AI Act esiste; US/candidate: SOC 2, NIST CSF 2.0, CISA ZTMM 2.0; PCI DSS v4.0 | prossima singola domanda: identificare “quella americana” senza indovinare |
 | 2026-12-18 10:22 UTC | risposta framework USA ricevuta | ✅ done | utente: “tutte queste… troviamo evidenze empiriche nei piani e nel codice… dividi la ricerca in micro task… servono tutti secondo me!” | SOC 2/NIST CSF/CISA ZTMM/PCI DSS tutti in scope; ricerca profonda obbligatoria prima della proposta di aggregazione |
 | 2026-12-18 10:42 UTC | R2-A/R2-B/R2-C evidence pass interrotto per richiesta stato utente | 🟠 interim | evidenze raccolte su SOC2/NIST/CISA/PCI, ISO family, GDPR/CCPA/CPRA readiness; nessuna implementazione website toccata | risultati parziali transcritti in Part I prima di rispondere; ricerca continua dopo chiarimento stato |
+| 2026-12-18 10:55 UTC | R2-D AI/accessibility + fresh perimeter census | ✅ done | evidenze trascritte in Part I6/I7/I8; matrice consolidata in Part J; nessuna implementazione website toccata | spiegare la matrice in chat e fare UNA sola domanda di perimetro prima delle aggregazioni |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — deep evidence microtasks running; interim findings recorded, aggregation not yet proposed — Plan date: 2026-12-18 10:44 UTC / 11:44 CET
+## Status: 🟠 TIC ROUND 2 — evidence matrix consolidated; awaiting one user perimeter decision before aggregation proposals — Plan date: 2026-12-18 10:55 UTC / 11:55 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Documentation deep-dive website + workspace + compliance plans before TIC | ✅ done | 2026-12-18 | receipts and ledger above |
 | 2 | Seed plan created in `primebrick-workspace/ai-plans/` | ✅ done | 2026-12-18 | this file; commit in this same turn |
 | 3 | TIC round 1 — governance/truthfulness/product framing questions to user | ✅ done | 2026-12-18 | user answers transcribed in Part E; website lane explicitly authorized |
-| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ⏳ partial | 2026-12-18 | empirical inventory started; questions round 2 next |
+| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ⏳ partial | 2026-12-18 | evidence matrix consolidated in Part J; one perimeter question open before aggregation proposals |
 | 5 | TIC round 3 — page anatomy, copy source-of-truth, preview/evidence assets, language rollout | ⏳ not done | — | starts only after round 2 answers |
 | 6 | TIC round 4 — implementation architecture + final exhaustive RED spec design | ⏳ not done | — | must end with zero open questions before PROCEED |
 | 7 | Create website feature branch before first tracked product edit | ⏳ not done | — | proposed slug: `feature/compliance-pages` |
 | 8 | Write final persistent spec and execute it RED before implementation | ⏳ not done | — | spec must encode end-user visible result, not mechanism |
 | 9 | TOC implementation in `primebrick-v3-website` | ⏳ not done | — | only after explicit PROCEED and complete TIC |
 | 10 | Execute spec GREEN in-session + browser/HTTP prova del 9 on real dev stack | ⏳ not done | — | browser-visible result, never assumptions |
-| 11 | Update ledger/task table + path-scoped commits + pushes every turn | ⏳ partial | 2026-12-18 | seed plan committed+pushed `967d66d`; ledger alignment commit follows in this same round |
+| 11 | Update ledger/task table + path-scoped commits + pushes every turn | ⏳ partial | 2026-12-18 | seed/interim/R1/process/perimeter/evidence-census commits pushed through `da9ee37`; evidence-matrix commit follows in this same turn |
 
 ---
 
@@ -351,13 +352,116 @@ OpenAPI / availability / integrity:
 
 ### I5. Privacy-law readiness state from existing plans
 
-Read so far: GDPR, CCPA, CPRA readiness plans.
-- **GDPR**: strong architectural primitives exist (FLE, RBAC, audit retention/frozen attribution), but rights machinery is absent: DSR intake/access/erasure orchestration/restriction/object flags/data inventory/retention minimization (`analysis-gdpr-readiness.md:208-230`). Soft-delete is not erasure; crypto-shredding machinery exists but is not yet orchestrated as a rights lifecycle.
+- **GDPR**: strong architectural primitives exist (FLE, RBAC, audit retention/frozen attribution), but rights machinery is absent: DSR intake/access/erasure orchestration/restriction/object flags/data inventory/retention minimization (`analysis-gdpr-readiness.md:208-230`). Soft-delete is not erasure. The FLE lane has since made the *mechanism* of crypto-erasure real for declared secured fields (M7 GREEN in `feature-field-security-fle.md`), but that is still not a GDPR rights workflow: intake, verification, cross-store erasure orchestration, deadline tracking and evidence registry remain absent.
 - **CCPA**: same DSR core is absent; 45-day SLA registry, verification, cross-store export, deletion evidence, opt-out plumbing are all missing (`analysis-ccpa-readiness.md:195-216`).
 - **CPRA**: baseline CCPA plus deltas. Sensitive-private-communications exposure is significant because AI conversations/email payloads are plaintext in current analysis; SPI classification, GPC middleware, correction workflow, communications protection, retention disclosure are missing (`analysis-cpra-readiness.md:180-201`).
+- **HIPAA**: strong identity/authentication exists, but HIPAA-required platform primitives are missing or partial: idle-timeout automatic logoff, break-glass emergency access, purpose-tagged disclosure logging, 6-year configurable retention, object-body encryption, tamper-evident audit, tenant isolation, backup/restore machinery (`analysis-hipaa-readiness.md:220-243`). Public framing can only be “technical controls that can help a brick/deployment”, never HIPAA-ready.
+- **GLBA**: MFA exists, but the plan verifies it is opt-in per route and there is no MFA-assurance floor. Missing: declarative MFA enforcement, disposal enforcement ≤2 years, inventory machinery, anomaly monitoring, tenant isolation, complete encryption/secret hygiene (`analysis-glba-readiness.md:201-224`). GLBA is a financial-institution/service-provider framework, not a general badge.
+- **FERPA**: tenant isolation is the top blocker; disclosure recordkeeping for the life of the record, consent writing flows, anti-redisclosure export metadata and certified return/destruction are absent (`analysis-ferpa-readiness.md:175-197`). FERPA cannot be presented as supported today.
 - These readiness files were rescoped to **platform primitives only** and explicitly forbade website/docs work inside that program. This website lane is separately authorized, but it must not pretend those primitives are already implemented.
 
-HIPAA/GLBA/FERPA and AI/accessibility inventories are not yet read in this pass.
+### I6. AI-governance inventory (R2-D)
+
+No existing first-party website/docs/code references found to **EU AI Act**, **ISO/IEC 42001**, **ISO/IEC 23894**, **ISO/IEC 42005**, or **NIST AI RMF** outside this plan. There is therefore no existing AI-governance mapping to reuse.
+
+Strong implementation evidence that can support honest AI-governance content:
+
+- The AI service is inference-only: it does **not** execute application tools itself; the caller drives the tool loop (`primebrick-us-v3/ai/docs/dev-guide/index.mdx:13-17`, architecture at `:57-77`).
+- Write/action tools are user-gated: `client-tool-call` events become pending confirmations, “the action never executes itself”; a bounded 8-step loop prevents runaway continuations (`primebrick-us-v3/ai/fe/src/use-agentic-wire.svelte.ts:18-27`, `:65-68`, `:617-628`). Confirmation executes locally; decline is a first-class result (`:687-718`).
+- There is a persistent browser E2E contract proving confirmation gates actions (`primebrick-fe-v3/src/e2e/agentic-assistant-tools.spec.ts:27-44`, `:188-242`).
+- Conversations are ownership-scoped: `created_by` is the owner and every operation reaches only the actor's rows unless an escalation grant exists (`primebrick-us-v3/ai/src/services/conversations.service.ts:77-96`). Delete physically cascades messages + conversation in one transaction (`:191-210`).
+- The assistant's user-facing contract states that write actions are confirmed, audited like user actions, and bounded by the user's permissions (`primebrick-us-v3/ai/docs/user-guide/index.mdx:26-47`).
+- RAG is grounded in product documentation through pgvector/HNSW and a local `search_docs` tool (`dev-guide/index.mdx:43-77`).
+- The default LLM is local/self-hosted (mistral.rs container, Qwen3-4B-Instruct) but any OpenAI-compatible endpoint can be configured (`dev-guide/index.mdx:314-322`). This is important sovereignty evidence, not proof of legal compliance.
+- Optional PII redaction exists for cloud LLMs: emails/phones/cards replaced before the LLM call (`primebrick-us-v3/ai/src/services/redaction.ts:1-18`, `:31-33`, `:47-87`). Live config census in the parent privacy analysis found `redact_pii=false` (`analysis-privacy-compliance-us-regulations.md` ledger 2026-12-15 23:09), so it is an available control, not an enforced default.
+- Per-request telemetry exists for model, token counts, tool steps, RAG hits, latency and errors (`dev-guide/index.mdx:219-235`), and feedback rows exist (`:237-247`). However `ai_telemetry` currently has no retention enforcement; B2 retention-matrix analysis confirms zero partition/retention governance for it before B2 implementation (`feature-privacy-retention-matrix.md:43-49`, `:60-65`).
+- Rate limiting exists per user, optionally distributed through Redis (`dev-guide/index.mdx:143-156`).
+
+AI-governance gaps / truth constraints:
+
+- No AI Act applicability analysis, no provider/deployer role analysis, no risk classification, no Article 50 transparency audit/copy review, no high-risk determination, no FRIA/impact assessment, no model inventory/change governance artifact, no dataset/provenance governance, no AI incident process, no bias/robustness/evaluation program, no formal human-oversight policy.
+- The confirmation architecture is strong technical evidence for human control over consequential actions, but it is not by itself “human oversight compliance”: the law/standards also require role assignment, competence, procedures, logging, risk assessment and deployment context.
+- EU AI Act legal baseline refreshed empirically on 2026-12-18: Regulation (EU) 2024/1689 is in force; EUR-Lex shows a consolidated version dated 2026-07-27 after Regulation (EU) 2026/1744. This means any future article-level page must use the **current consolidated text**, not the original 2024 text alone. Article 50 transparency obligations for systems interacting directly with natural persons are especially relevant to the assistant, but exact amended scope/application dates must be read in the consolidated text before copywriting.
+- ISO/IEC 42001:2023 is an organizational AI management-system standard; ISO/IEC 23894:2023 is AI risk-management guidance; ISO/IEC 42005:2025 is AI-system impact-assessment guidance; NIST AI RMF 1.0 is a voluntary, non-sector-specific framework for trustworthy AI. None is a product certification automatically conferred by code.
+
+### I7. Accessibility inventory (R2-D)
+
+Legal/standard nature verified from official sources on 2026-12-18:
+
+- **WCAG 2.2** is a W3C Recommendation/web standard with testable success criteria at A/AA/AAA; it is not itself a law.
+- **Section 508** is a US federal ICT accessibility requirement for federal agencies/procurement; the revised standards incorporate WCAG 2.0 Level A/AA, not WCAG 2.2.
+- **EN 301 549 v3.2.1** is a harmonised European accessibility standard for ICT products/services, important in procurement; it references WCAG 2.1 A/AA for web parts.
+- **VPAT** is a reporting template/document format, not a certification and not a standard.
+- **European Accessibility Act (Directive (EU) 2019/882)** is a real law, but applies to specified consumer products/services after 28 June 2025 (including operating systems and e-commerce elements). It is not automatically applicable to every B2B admin framework; applicability must be assessed before using it as a headline.
+
+Implementation/evidence reality:
+
+- The FE repo has a real axe-core audit script (`primebrick-fe-v3/scripts/axe-audit.mjs`). It scans a curated list of **18 routes** (`:43-64`) using cumulative WCAG 2.0/2.1/2.2 A/AA/AAA plus Section 508 and EN 301 549 tags (`:66-83`) and writes `public/vpat/vpat-data.json` (`:202-207`).
+- The audit is **manual**, not build-enforced: `test:a11y` exists (`primebrick-fe-v3/package.json:32-33`) but is not in `prebuild`, `build`, `test`, or `check` (`package.json:9-37`). The script intentionally exits 0 even with violations (`axe-audit.mjs:219-223`).
+- The current committed audit data in both FE and docs is stale: audit date `2026-09-27T23:07:39.220Z`, axe `4.12.1`, 18 routes, **73 violations**, 676 passes, 29 incomplete (`primebrick-fe-v3/public/vpat/vpat-data.json`; same content in docs). The package now uses axe-core `4.14.0`, so the artifact is not current.
+- The docs VPAT page is honest and useful: it states the data is generated from automated axe scans, provides PDF download, marks criteria without automated coverage as “Not Evaluated”, and documents the ~50/86 WCAG 2.2 automated coverage limitation (`primebrick-v3-docs/pages/getting-started/vpat-2.5-int.mdx:8-19`; `primebrick-v3-docs/src/components/VpatReport.tsx:386-423`).
+- The docs build copies the FE audit JSON and generates the PDF (`primebrick-v3-docs/scripts/sync-vpat-data.mjs:20-36`; `generate-vpat-pdf.mjs:28-40`), but it does not rerun the accessibility audit.
+- Website home claims “automated axe-core scans on every route, every build” in all languages (`primebrick-v3-website/src/i18n/translations.ts:232-242` and translations). This is **not true today**: the scan covers a curated 18-route list and is not chained into the FE build.
+- CTO use-case copy says “the compliance scanner checks common accessibility issues” (`src/i18n/use-cases/pages/cto.ts:211-213`). This is **not true today**: the compliance scanner framework list has no WCAG/accessibility framework (`primebrick-v3-docs/scripts/compliance-scan.mjs:597`).
+
+Accessibility aggregation consequence: this is the best candidate for a tightly aggregated family because WCAG, VPAT, Section 508 and EN 301 549 naturally form one evidence chain: testable standard → automated scan → conformance report → procurement/legal frameworks. But the page must say “evidence pipeline exists; current report is dated and contains violations”, never “WCAG compliant”.
+
+### I8. Expanded perimeter discovered in fresh research (not yet scope-ratified)
+
+The following relevant frameworks were **not** in the first candidate list and have zero or near-zero first-party coverage today. They must be consciously included or excluded; silently omitting them would make “full spectrum” ambiguous.
+
+- **EU Cyber Resilience Act — Regulation (EU) 2024/2847**: horizontal cybersecurity requirements for products with digital elements, explicitly including software products. This is potentially a **direct product/manufacturer law**, unlike NIS2 (which primarily obliges operators/entities). EUR-Lex Article 1-2 verified. FOSS nuance matters: applicability depends on making available in the course of commercial activity; recitals/guidance discuss monetisation, paid support, data-use conditions and donations. This is highly relevant because Primebrick is MIT-licensed but may also be commercially supported/distributed. No existing repo mapping found.
+- **DORA — Regulation (EU) 2022/2554**: EU digital operational resilience for financial entities and ICT third-party risk/contract arrangements. It is vertical finance, previously discarded in the FLE website lane as “vertical” (`feature-website-fle-section.md:32`), but the user's current “full spectrum” instruction reopens it consciously. No readiness plan exists.
+- **EU Data Act — Regulation (EU) 2023/2854**: fair access/use of data, connected-product data access, cloud/data-processing-service switching and interoperability. Potentially relevant to data portability/export and self-hosting/no-lock-in positioning. No existing mapping found.
+- **ISO/IEC 27555:2021** — guidelines on PII deletion. Highly relevant to erasure architecture/FLE. Official ISO page notes edition 2 is in FDIS as of 2026-11-06, so content must mention revision state if used. No existing mapping found.
+- **ISO/IEC 42005:2025** — AI system impact assessment. Missing from the first ISO candidate list; naturally belongs with ISO 42001/23894 in AI governance.
+- **European Accessibility Act — Directive (EU) 2019/882**: belongs in accessibility inventory but requires narrow applicability analysis; it is not interchangeable with EN 301 549.
+- **Geographic privacy expansion candidates** (not deeply inventoried yet): UK GDPR/DPA 2018, Swiss FADP, Canada PIPEDA/PIPA, Brazil LGPD, Japan APPI, ePrivacy/cookie rules. “Full spectrum” cannot mean literally every privacy law on earth without exploding the hub; the perimeter needs a user decision.
+- **US government/cloud procurement candidates** (not deeply inventoried): FedRAMP/StateRAMP. Narrow but important if the go-to-market includes public-sector SaaS. No evidence mapping exists.
+- **COPPA/FCRA**: already consciously excluded from the platform privacy program (`analysis-privacy-compliance-us-regulations.md` Part I3/J3). They should not silently re-enter the catalog; if included, the honest page would be “not supported/out of scope unless vertically built”, which may or may not be desirable marketing.
+
+---
+
+## Part J — Consolidated evidence matrix (candidate family × truth today — NOT yet an aggregation decision)
+
+Legend: **Strong** = implementation evidence exists and can be demonstrated; **Partial** = useful primitives exist but important gaps remain; **Mapping-only** = text/manual alignment exists but weak/no implementation verification; **Absent** = no current product/docs evidence found. “Org external” means the requirement is inherently organizational/deployment/legal and software can only enable it.
+
+| Candidate | Legal/standard nature | Product evidence today | Truth constraint / risk | Candidate aggregation hypothesis (not ratified) |
+|---|---|---|---|---|
+| GDPR | EU privacy law; controller/processor/deployer obligations | **Partial/Strong for primitives**: FLE, RBAC, audit, retention machinery, ownership-scoped AI conversations, erasure mechanism for secured fields | DSR/erasure orchestration/data inventory/restriction/objection/consent flows absent; tenant isolation absent. Cannot say “GDPR compliant”. | Privacy & data protection, likely lead page/family. |
+| CCPA+CPRA | California privacy law; CPRA is amendment, not separate statute | **Partial**: same security/data primitives; export/delete generic mechanisms exist | DSR registry/verification/45-day SLA/GPC/SPI/correction/limit-use absent. Must be one page/family, not two separate cards. | Same privacy family; paired with GDPR as rights machinery comparison. |
+| ISO/IEC 27701 | Privacy information management system standard; organizational | **Mapping-only/Partial technical** — only one docs reference; privacy primitives exist | PIMS is organizational; software cannot itself be “certified” as the customer's PIMS. 2025 edition is standalone per ISO. | Supporting standard inside privacy family, not standalone law page. |
+| ISO/IEC 27018 | Public-cloud PII processor guidance | **Absent as mapping**; strong potential fit with FLE/audit/self-hosting | No explicit implementation mapping today. 2025 edition verified. | Privacy/cloud privacy controls section. |
+| ISO/IEC 29100 | Privacy framework/terminology | **Absent** | Useful vocabulary, weak commercial recognition. | Supporting reference, probably not card. |
+| ISO/IEC 27555 | PII deletion guidelines | **Strong conceptual fit** because crypto-erasure/FLE exists | No explicit mapping; edition 2 in FDIS as of 2026-11-06. | Strong supporting section in erasure/privacy content. |
+| HIPAA | US healthcare law; covered entities/business associates | **Partial**: identity/MFA/audit/FLE primitives | Missing break-glass, idle logoff, purpose-disclosure log, 6y retention, backup/restore, object encryption, tenant isolation. Not ePHI-ready. | Sectoral/regulated-data family. |
+| GLBA | US financial safeguards law | **Partial**: MFA/RBAC/audit/FLE primitives | Missing MFA-assurance floor, disposal enforcement, inventory, monitoring, tenant isolation. | Sectoral/regulated-data family. |
+| FERPA | US education-records law | **Partial/weak**: audit/consent seed/RBAC | Tenant isolation and disclosure recordkeeping absent; consent write flow absent. | Sectoral/regulated-data family. |
+| PCI DSS | Payment-card industry standard, contractual/industry scope | **Partial**: FLE/key custody/RBAC/MFA evidence relevant to some requirements | Only applies if cardholder data in scope; no full PCI assessment. Must not imply general PCI compliance. | Sectoral/payment section; may stay separate from HIPAA/GLBA/FERPA if user wants precision. |
+| ISO/IEC 27001 | ISMS certification standard for organizations | **Partial/Strong technical**: RBAC, MFA, audit, encryption, secure SDLC evidence; scanner/manual mappings exist | Certifies an organization's ISMS, not a software product. Current docs overstate some controls (multi-tenant isolation/immutable audit). | Security governance lead standard. |
+| ISO/IEC 27002 | Control catalogue companion to 27001 | **Strong technical** in several controls, especially FLE citations already public | Control guidance, not a certificate. | Same ISO security governance family as 27001. |
+| ISO/IEC 27017 | Cloud security controls guidance | **Absent as mapping** | No explicit mapping; 2026 edition verified. | Cloud-security section within security governance/privacy-cloud family. |
+| SOC 2 | AICPA attestation report criteria, US market assurance | **Partial technical**: security/availability/processing-integrity/confidentiality/privacy support evidence | No audit/report. Docs table is manual alignment. Never “SOC 2 compliant/certified”. | US security assurance section inside security governance. |
+| NIST CSF 2.0 | Voluntary US cybersecurity-risk framework | **Mapping-only/Partial** manual table + real controls | No formal CSF profile/current-state assessment. Not a certification. | Same US security assurance section as SOC 2/CISA. |
+| CISA ZTMM 2.0 | US Zero Trust maturity model | **Strong but narrow**: passkeys/WebAuthn + MFA step-up | Does not prove whole-platform Zero Trust maturity across all five pillars. | Same US security assurance section, scoped to identity pillar unless broader proof exists. |
+| NIS2 | EU cybersecurity directive for essential/important entities | **Partial**: scanner maps Article 21(2) textually; real controls exist | Scanner cannot prove incident process, continuity, supply-chain governance. “All 10 covered” public claim is unsafe. | EU cyber-resilience family. |
+| OWASP Top 10/ASVS | Engineering security standards/frameworks | **Strong-ish technical**: validation, RBAC, parameterized access, auth, tests; scanner mapping exists | Not law and not certification; useful proof of engineering discipline. | Engineering-control baseline inside security governance. |
+| EU Cyber Resilience Act | EU product cybersecurity regulation for products with digital elements | **Absent as explicit mapping**; secure development/audit/update primitives may be relevant | Potentially direct manufacturer obligations depending commercial FOSS analysis. Must be consciously scoped before inclusion. | Product-cybersecurity law, possibly separate from NIS2 despite both being “cyber”. |
+| DORA | EU financial digital operational resilience law | **Absent** | Vertical finance/ICT third-party risk; no readiness plan. | Sectoral/regulated-data or regulated-operational-resilience family. |
+| EU Data Act | EU data access/use/cloud switching/interoperability law | **Absent as mapping**; export/self-host/no-lock-in positioning may fit | Requires legal applicability analysis; no product mapping today. | Data governance/portability candidate. |
+| EU AI Act | EU AI regulation; risk-based provider/deployer obligations | **Partial/Strong technical seeds**: human confirmation, ownership isolation, audit, local model default, redaction option, telemetry/feedback | No applicability/risk/transparency/governance mapping. Current consolidated 2026 text must be used. | AI governance lead law. |
+| ISO/IEC 42001 | AI management-system organizational standard | **Absent as mapping**; technical seeds exist | Organizational management system, not a software feature. | AI governance supporting standard. |
+| ISO/IEC 23894 | AI risk-management guidance | **Absent** | Guidance/framework, not certification. | AI governance supporting standard. |
+| ISO/IEC 42005 | AI system impact assessment guidance | **Absent** | 2025 standard; no assessment machinery/artifacts. | AI governance supporting standard. |
+| NIST AI RMF | Voluntary US AI risk framework | **Absent** | Useful trustworthy-AI vocabulary (valid/reliable, safe, secure, transparent, explainable, privacy-enhanced, fair). | AI governance supporting reference. |
+| WCAG 2.x | W3C web accessibility standard | **Partial/Strong pipeline**: real axe audit machinery + VPAT rendering | Current artifact is stale and has 73 violations; scan not build-enforced; manual review required. Cannot claim conformance. | Accessibility family, one aggregated page. |
+| VPAT 2.5 INT | Accessibility conformance report template | **Strong artifact pipeline**: JSON + HTML + PDF generation exists | Template is not certification; current report is dated. | Same accessibility page as WCAG. |
+| Section 508 | US federal ICT accessibility procurement requirement | **Partial via VPAT mapping** | Uses WCAG 2.0 A/AA, not 2.2; Chapters 4-6 manual. | Same accessibility page. |
+| EN 301 549 | EU harmonised ICT accessibility standard/procurement reference | **Partial via VPAT mapping** | Many clauses manual; not same as European Accessibility Act. | Same accessibility page. |
+| European Accessibility Act | EU accessibility law for specified consumer products/services | **Absent as applicability mapping** | Narrow applicability; do not use as generic proof. | Accessibility page legal-context section if included. |
+| COPPA/FCRA | US child privacy / consumer reporting laws | **Absent by design** | Already excluded in privacy program; inclusion would be an exclusion/not-supported statement, not a support page. | Probably excluded unless user wants explicit “not supported” scope page. |
+| FedRAMP/StateRAMP | US government cloud procurement authorization paths | **Absent** | Relevant only if targeting government cloud offerings; very heavy organizational/evidence process. | Probably excluded unless go-to-market says public sector. |
+| Global privacy laws beyond EU/California | LGPD, PIPEDA, UK GDPR, Swiss FADP, APPI, ePrivacy etc. | **Not inventoried deeply** | “Full spectrum” cannot literally mean every national law without scope explosion. | Requires explicit user perimeter decision. |
 
 ---
 
