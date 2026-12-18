@@ -1664,6 +1664,8 @@ La console hand-rolla esattamente ciò che `use-entity-op` canonizza (`AiSetting
 
 **DECISIONE UTENTE D-E2.2 (2026-12-18, verbatim: "butta via le righe, se sono corrotte non le usiamo da tempo! sbaglio? altrimenti ripara!") — RIPARA (opzione a)**: verifica empirica pre-decisione: le 5 righe produzione NON sono corrotte né morte — il path inferenza chat matcha correttamente raw `model_id` (`useAiCerebellum.svelte.ts:87` tollera entrambe le forme) e applica davvero i parametri via `resolveEffectiveParams` → le righe modulano la generazione oggi; cancellarle sarebbe data loss senza beneficio. Il marcio è solo nel layer gestione console (display+delete). Riparazione ratificata: `tuningFor` compara `r.model_id === model.model_id && (r.dtype ?? null) === (model.dtype ?? null)` — la stessa semantica della CerebellumSheet. RED evidence già catturata: la spec ai-console-entity-ops test 1 fallisce pre-fix esattamente alla visibilità del CTA (non-vacuity onesta).
 
+**DECISIONE UTENTE D-E2.3 (2026-12-18, verbatim: "HO GIA RISPOSTO, COME FA ARCH CON DIALOG!") — restore migra col gate canonico**: la RestoreDialog di piattaforma sul restore console è ratificata come parte del rientro in architettura — stessa classe delle delta D-E2.1. Fatti collaterali verificati in TIC: l'MFA step-up console è cerimonia morta simmetrica (server ai non enforcement — `entities-route.ts:17-19` "intentionally NOT wired yet", mai dialogo né prima né dopo → zero delta sull'asse MFA). La spec ai-console-entity-ops test 5 va aggiornata: il restore passa per la confirm dialog canonica.
+
 **E2 DESIGN definitivo (post-TIC, tutto verificato)**:
 
 MOVE scope (fe-v3 → `primebrick-v3-ui/src/lib/entity-op/`):
