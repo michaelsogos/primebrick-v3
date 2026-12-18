@@ -212,3 +212,44 @@ Mandato utente: "andiamo dritti sul nuovo" — il modello scelto dalla scienza d
 **Risoluzione scelta dall'utente — strada B (trapianto crittografico)**: script `C:/primebrick-bench/mfa-transplant.mjs` — catena mesh root gen6 (redis `kms:mesh:root`) → unwrap DEK `wrapped:v1:6:` → decrypt vault ciphertext `enc:v1:` → nuovo signing secret; poi per ogni enrollment: decrypt con il seed vecchio → re-encrypt con il secret nuovo (formato mfa crypto-helpers hex) → UPDATE → verifica post-scrittura per riga. Backup pre-chirurgia in `C:/primebrick-bench/mfa-backup-20261218.txt` (solo ciphertext, sicuro). DRY-run pulito poi EXECUTE: **3/3 trapiantati e verificati**. Nessun plaintext mai stampato. Il BE non serve restart: il secret caricato al boot è lo stesso ciphertext che ho usato — cache coerente per costruzione.
 
 **Nota sicurezza**: il seed vecchio resta valore pubblico committato in git — usato solo in lettura per aprire i ciphertext legacy; nessuna reintroduzione del valore debole in produzione (la nuova chiave vault resta quella fresca randomica — la postura di sicurezza della migrazione è preservata, l'enrollment utente è salvato: il meglio dei due mondi).
+
+## Ledger TOC-9 — slice L1-brain-tools: implementazione completa, spec GREEN in corso (2026-12-18 15:10)
+
+**La motivazione utente verbatim**: "siamo ancora a livello grezzo sia per UX che per UI e per intelligenza, al momento è stupido, sa solo salutare". La slice che trasforma l'assistente da "parla bene" ad "agisce davvero".
+
+**RED dimostrato** (già committato): il cervello ha risposto per tre minuti interi alla richiesta "apri la lavagna" e la conferma non è mai apparsa — poteva solo parlare, esattamente il difetto progettato.
+
+**Implementazione in 4 passi, tutti verificati offline**:
+
+1. **StructuredOutputProcessor promosso nella ui lib** — vendorizzato dalla fonte della batteria (Apache-2.0, attribuzione intatta nell'header). L'import è riscritto al transformers vendored sibling: UNA sola istanza runtime per dottrina. La classe È già una LogitsProcessorList — innesto diretto nel parametro `logits_processor` di transformers.js 4.3.1 (verificato nel package: `generation/parameters.js` dichiara il tipo). Gap governance licenze annotato: il manifest generator scansiona solo deps npm, nessun meccanismo per copie vendorizzate — proposta da fare, non risolta unilateralmente.
+
+2. **Macchina di estrazione streaming incrementale** (`brain-stream-extract.ts`, modulo puro): scanner JSON truncation-tolerant che solleva il contenuto del campo text man mano che arriva — escape decodificati, unicode split mai renderizzato come garbage per un frame. **14/14 unit test verdi**, inclusi avversariali (la parola "action" dentro il contenuto, graffe nel testo).
+
+3. **Integrazione worker**: `constraint_schema` nel generation payload → processor single-use per generazione (stateful, mai riusato); warmup al load (il costo delle tabelle tokenizer si paga nel budget di load, mai nel primo turno); streaming SEMANTICO — il canale stream porta solo il testo visibile decodificato, mai la macchina JSON; completamento: parsing finale, `tool_call` postato solo se l'oggetto è completo e parseabile — output troncato degrada onestamente a respond, MAI eseguire mezza chiamata. Trade-off documentato: la history ri-renderizza il testo visibile invece del JSON raw — la stem-comparison KV invalida e ogni turno è prefill pieno; accettato per v1, la fisica si misura dopo.
+
+4. **Loop composable**: builder puri nel modulo testabile (**13/13 unit test**) — system prompt italiano dinamico dalla scienza batteria (catalogo = esattamente gli strumenti dichiarati, contratto un-oggetto letterale, envelope feedback promesso nelle stesse parole in cui il loop lo consegna); schema strict single-object (root composition rotta upstream); enum tool = catalogo — un nome strumento allucinato è FISICAMENTE non-generabile. `brain_loop`: generazione constrained → call commessa = conferma pendente (crypto.randomUUID locale) — mai self-executing; il risultato rientra come envelope user-role promesso; persistenza derivata dallo slice wire_history del turno — righe assistant snake_case con tool_calls, righe tool col risultato — UNA trasformazione alla scrittura, zero doppia contabilità.
+
+**Incidenti di percorso onesti**: il trasporto heredoc di questa macchina collassa i backslash in modo incoerente — due file scritti corrotti prima di adottare la dottrina zero-backslash (template literal con newline reali, placeholder @@BS@@, mai un backslash in transito). svelte-check beccò il narrowing rotto e l'edit perso dall'uscita anticipata di uno script — la verifica incrementale funziona.
+
+**Stato**: ui lib committata (2 commit), us-v3 committato, bundle worker ricostruito (constraint presente nel chunk, 18 occorrenze), typecheck 0 errori ovunque. Spec GREEN lanciata — budget 25 min.
+
+## Ledger TOC-10 — diagnosi GREEN-failure: radice trovata e curata, tre bug veri (2026-12-18 15:20)
+
+**Il fallimento della prima corsa GREEN non era nel cervello — era nel piano di distribuzione del codice.** Catena forense completa, ogni anello provato:
+
+1. **Sonda CDP** (spec temporanea `brain-probe.spec.ts`, da cancellare a fine slice): il `gen_done` del worker mostra `raw_text: {"action":"call","tool":"open_canvas","args":{}}` — **il modello produce la chiamata perfetta, il constraint funziona**. Nessun debug `constrained_outcome` → il worker ha preso il ramo `tool_call` e postato il messaggio correttamente.
+2. **DB forense**: il turno persisteva la sola riga utente — fisicamente impossibile nel ramo conferma (che non persiste finché non si chiude): la prova che il loop prendeva il ramo di chiusura con `result.tool_call` undefined.
+3. **Radice — il vendor bundle stantio**: la importmap di `app.html` risolve `@primebrick/ui` a `/vendor/primebrick-ui.js` → `shared-primebrick-ui-HASH.js` — artefatto statico costruito da `vendor/vite.vendor.config.ts` alle **10:07**, PRIMA delle modifiche al brain-client. Il client vecchio non ha `case 'tool_call'` nello switch: il messaggio del worker cadeva silenziosamente, la resolution arrivava senza tool_call. **Lezione build-graph documentata**: `vendor-ensure.mjs` controlla le impronte del dist ui solo all'avvio del dev server — un server long-running NON ri-vendora mai. Dopo ogni modifica alla ui lib: `pnpm vendor:build` nel fe, oppure restart del dev server. Il bundle è gitignored (artefatto locale) — la cura si propaga naturalmente al prossimo avvio di chiunque.
+
+**Cura 1 — rebuild vendor**: sonda verde in 55 secondi, CONFIRMATION APPEARED.
+
+**Cura 2 — T5 memory gap (bug di prodotto vero)**: la prima corsa verde (T1-T4 passati) fallì a T5 — dopo reload la conversazione spariva dalla vista pur essendo durevole nel DB. Il composable non riapriva mai la conversazione attiva al boot. Implementato: chiave `primebrick.agentic.active-conversation` in localStorage — scritta al primo persist, alla riapertura manuale e nel percorso server; letta al boot con `void open_conversation(remembered)`; rimossa su new_conversation; guardia anti-ghost (righe vuote = conversazione morta, mai attivarla). Più indurimento `keepalive: true` sul POST di persistenza: la scrittura sopravvive al teardown della pagina — un reload veloce non orfana il turno (la corsa T4-rows persa lo dimostrava).
+
+**Cura 3 — contaminazione harness (falso positivo istruttivo)**: la quarta corsa fallì con `data-mode before approval is 'lavagna'` — sembrava auto-esecuzione, era la PROVA che la persistenza del layout funziona: la corsa precedente aveva approvato e il profilo persistente conservava la lavagna aperta in localStorage. L'harness puliva i cookie ma non la terza partizione: aggiunto `localStorage.clear()` al boot — ogni corsa parte da utente genuinamente fresco (la model cache sta in Cache-API/IDB, partizioni disgiunte mai toccate).
+
+**Evidenza DB del loop completo** (corsa 2): user → assistant con `tool_calls` snake_case esatti → tool row `{opened: true}` linkata per tool_call_id → assistant finale *"Ho aperto la lavagna. Ora puoi vedere o modificare direttamente l'area di lavoro visiva."* — italiano pulito, zero grammatica tecnica, scrittura atomica.
+
+**Debito licensing completamento annotato**: il vendored `transformers-structured-output-4.3.2.mjs` (Apache-2.0, attribuzione nell'header) non è coperto dal generatore licenze dell'SDK — che scansiona solo deps npm e vendor-map per specifier, non copie file-level. Serve una decisione della lane licensing: meccanismo per artifact vendorizzati manuali (scan directory o entries-file). Non risolto unilateralmente per non invadere la lane.
+
+**Stato**: corsa GREEN completa in corso con tutte e tre le cure.
+
