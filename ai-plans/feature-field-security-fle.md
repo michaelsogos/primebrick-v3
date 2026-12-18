@@ -3973,3 +3973,12 @@ Implementazione eseguita e provata in sessione. Verdetto spec: **G1 ✔ (5.2s) G
 **Collisione lane gestita**: la lane chancellor ha riscritto dev-watch.mjs in parallelo (design `chancellor-docker-dev.md` Parte C = contratto binding identico) — adottata la loro versione invece di frammentare.
 
 Typecheck: sdk tsc clean, kms tsc clean. Prossimo: slice 2 — idle self-shutdown nel KMS (mirror avscan: nessuna rotation in-flight, nessuno sweep in corso, nessuna attività HTTP nella finestra idle; le cerimonie pending NON bloccano il sonno — stato durable in PG) → gate G4.
+
+### Decisione naming arturiana ratificata (2026-12-18 sera, utente in chat)
+
+- **KMS → `galahad`** — proposta utente, validata: il cavaliere puro, l'unico degno del Graal = il custode incorruttibile degli oggetti sacri. Semantica esatta del servizio (l'unico componente fidato delle chiavi master, fail-loud, zero compromesso). Risonanza bonus: i custodian della soglia Shamir K-of-N sono letteralmente i cavalieri degni della Tavola. Zero collisioni nel codebase (grep galahad/avalon: vuoto su us-v3 + sdk)
+- **S3/storage → `avalon`** — proposta utente, validata con precisione semantica corretta in chat: Avalon non è "custode di segreti" — è l'isola nascosta nella nebbia dove le cose sacre RIPOSANO preservate (Excalibur forgiata lì, Artù dormiente). Calza sullo storage come luogo-di-riposo dei byte, non sulla custodia attiva delle chiavi
+- **Timing deciso dall'agente per delega utente ("dimmelo tu, come è giusto")**: KMS→galahad ORA come task T5 inserito PRIMA di slice 2 — il punto di taglio post-slice-1 è il costo minimo che esisterà mai (dev-only, zero produzione, e ogni slice scale-to-zero aggiungerebbe superfici col vecchio nome: wake subject, waker allowlist, proxy). S3→avalon NON ora: lane separata schedulata quando la lane storage è quieta — storage è vecchio con molti consumatori (bytepath, contratti, FE) e il suo costo di rename non ha spike questa settimana. La finestra di urgenza esiste solo per KMS perché ci stiamo costruendo sopra attivamente
+- Nimue (AI), Herald, Chancellor confermati come naming convention arturiana di piattaforma — questo ledger è l'ancora della convenzione per le lane future
+
+**Wave di chiusura aggiornata**: T5 rename kms→galahad (spec RED propria, governed) → slice 2 idle self-shutdown → slice 3 waker → slice 4 read-side → slice 5 proxy wake-through → T2/T3/T4 invariati
