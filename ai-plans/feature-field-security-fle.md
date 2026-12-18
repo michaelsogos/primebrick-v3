@@ -4012,3 +4012,16 @@ Typecheck: sdk tsc clean, kms tsc clean. Prossimo: slice 2 — idle self-shutdow
 **FATTORE DI RISCHIO RIDOTTO dal censimento**: ZERO consumatori code cross-servizio dei soggetti `kms.*` fuori dal brick (solo docs generate chancellor) — la distribuzione chiavi avviene via redis rendezvous + PG anchor, i soggetti NATS sono superficie osservabilità/trigger. La migrazione wire è quindi: brick-internal + schema + registry + FE paths + permission grants + docker/dev-stack. Probe residue per il design turn: righe dati job_triggers/notification rules referenzianti kms (censimento colonne corretto), webhook registrations, herald template bindings runtime.
 
 Prossimo passo: spec RED end-user T5 (la verità finale: il servizio risponde come galahad attraverso il gateway, schema/permission/docker rinominati, zero residui wire `kms` nei consumatori) → implementazione migrazione.
+
+### T5 spec RED catturato in sessione (2026-12-18) — `scripts/galahad-rename.test.mjs`, 7/7 fail
+
+Spec end-user scritta PRIMA dell'implementazione (wrapper passo 2). Verdetto RED onesto e non-vacuo:
+- **R1 FAIL** (timeout 125s) — `/svc/galahad` non risponde: il servizio non esiste ancora sotto il nuovo nome
+- **R2 FAIL con non-vacuità piena** — `/svc/kms/api/v1/actions/kms-status` risponde **200**: il gate può fallire, quindi il suo GREEN futuro varrà come prova della morte dell'identità vecchia
+- **R3/R5/R6 FAIL** — nessuno schema/container/riga registry galahad; kms presente ovunque
+- **R4 FAIL** — nessuna superficie galahad su cui essere ammessi
+- **R7 FAIL** (2ms) — i consumatori FE puntano ancora al path morto
+
+Decisione di scope ledgered in scrittura spec: gli action names (`kms-status` ecc.) restano — sono verbi del dominio key-management sulla superficie del servizio, non identità-wire (come `kms:mesh:root`); il rename tocca solo il segmento service-code del path. Monitoring NATS 8222 verificato non rispondente in dev — gate stream introspection scartato perché meccanismo-non-verità; la prova comportamentale (boot verde + jobs materialized) copre la verità.
+
+Prossimo passo: implementazione migrazione — ordine meccanico: (1) rename brick directory+package+nome service_code+soggetti+stream dentro il brick; (2) patch ALTER SCHEMA + bootstrap keys (service_code config row); (3) sdk permission family galahad.* + migrazione grants dev; (4) FE paths ×2 + e2e specs; (5) dev-stack/docker/spec kms-docker-dev; (6) cleanup registry ghost row + container rebuild; (7) GREEN + prova del 9 browser.
