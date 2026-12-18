@@ -47,7 +47,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC: censimento macchinario bench/prodotto, receipts, stato registry modelli | ✅ done | 2026-12-17 | ledger sopra — fatti empirici verificati live |
-| 2 | Domande utente (distribuzione modello, fallback no-WebGPU, scope slice) — spiegate in chat | 🟠 in corso | — | decisioni vincolanti prima della spec RED |
+| 2 | Domande utente — ratifiche ricevute in chat, due rimproveri assorbiti | ✅ done | 2026-12-17 | vedi Part C — decisioni vincolanti |
 | 3 | Spec RED end-user — il contratto del cervello vero | ⏳ not done | — | dopo ratifiche |
 | 4 | Implementazione | ⏳ not done | — | |
 | 5 | Spec GREEN in sessione + prova del 9 browser | ⏳ not done | — | |
@@ -67,7 +67,21 @@ La pagina agentica è completa e provata end-to-end (L1.a-d verdi): wire, tool l
 4. **machine-capabilities-section**: detection GPU + budget power-level nel prodotto.
 5. **La pagina agentica possiede già il loop** (caller-driven L1.c): la sorgente completion è il punto di innesto — server-SSE oggi, browser-inference domani, stesso loop.
 
-## Part C — Le decisioni aperte (da presentare in chat, spiegate)
+## Part C — DECISIONI VINCOLANTI (ratificate in chat 2026-12-17 23:50 — mai riaprire senza contro-decisione)
 
-Vedi la presentazione in chat del turno TIC — ogni opzione con conseguenze pratiche. Mai indovinare.
+**C.1 — Distribuzione**: i browser scaricano da HuggingFace direttamente. Verbatim utente: "è già così da sempre, che me lo chiedi a fare" — la domanda era una non-domanda: il bench ha sempre lavorato così, il prodotto eredita. Rimprovero assorbito: mai chiedere ciò che il sistema già è.
+
+**C.2 — Vincolo hardware — la dottrina della misura (verbatim utente, vincolante)**: "non è una regola, non ci sono constraints se non dati dalla FREE VRAM". Espansione del primo giro: "abbiamo un misuratore di potenza della macchina! miglioriamo quello con altre misurazioni (t, tk/s, etc.) se serve ma potenza macchina e potenza modello sono ortogonali, nella teoria un modello 4 va su una macchina 5 ma non il contrario". Sintesi operativa vincolante:
+- **NESSUN gate artificioso**: mai "serve una GPU di classe X", mai power-level come blocco, mai feature-detection come rifiuto.
+- **L'UNICO vincolo duro è fisico**: la VRAM libera. Se il modello ci sta, gira — magari lento, ma gira, e la lentezza è un dato misurato mostrato all'utente, non un divieto.
+- **La potenza si MISURA, non si presume**: ttft, tok/s — il misuratore di macchina esistente (machine-capabilities) va migliorato con misurazioni reali se serve. La misura informa l'utente, non lo esclude.
+- Conseguenza di design: il caricamento deve provare onestamente — se l'allocazione fallisce per memoria, l'errore onesto dice quello ("il modello non entra nella memoria video libera"), mai una pre-esclusione a priori.
+
+**C.3 — Scope**: "si lavora comunque a turni" — la scomposizione in turni è il metodo, non una decisione. Rimprovero assorbito: lo scope non si chiede, si esegue a turni governed.
+
+## Part C.bis — Implicazioni di design derivate (dalle ratifiche, mai inventate)
+
+1. Il worker prodotto tenta il caricamento del modello scelto SENZA pre-gate; il fallimento di allocazione è la sola esclusione onesta, surfaced all'utente con la causa fisica.
+2. La misura di potenza (ttft/tok-s reali) è parte dell'esperienza: l'utente vede quanto è veloce il suo cervello sulla sua macchina — informazione, non giudizio.
+3. WebGPU assente del tutto (browser senza API): non è un "computer lento", è l'impossibilità fisica della classe — il messaggio onesto è diverso ("il browser non supporta WebGPU") e resta degradazione senza fallback (L2 deferred per ratifica root).
 
