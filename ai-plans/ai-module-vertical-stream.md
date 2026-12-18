@@ -1399,3 +1399,17 @@ permessi base vuoti per design (la protezione deve venire dalla ownership, mai d
 - **fe**: use-ai-chat chat+feedback migrati; **cross-lane touch riportato**: WIRE_URL una costante in use-agentic-wire (file clean del lane, loro design intatto) — riportato qui e nel report utente
 
 **Lezione ledgered**: il 406 guard ha pagato immediatamente — ha beccato il drop dell'Accept nel proxy al primo giro. Construction-time honesty trova bug che runtime-detection non trova mai.
+
+### D2-doc-website — SSE nel dev use case astro (ratifica utente 2026-12-18)
+
+**Ratifica verbatim**: "sse deve essere in doc e astro dev pages" — la documentazione dev-guide è già consegnata (sse-standard.mdx + proxy.mdx, D2). Resta il dev use case sul website astro: nuovo proof component `sse-proof.astro` nella pagina developer, pattern caching-proof (copy co-located 6 lingue, DocChrome → /sdk/dev/sse-standard).
+
+**Doc receipts (doc:line — mai memoria)**:
+- claim verificati sul codice reale prima del copy: `streaming: "sse"` verbatim composite-route.ts:96; `ctx.sse` writer composite-route.ts:125; 406 guard rpc-router.ts:763-765; OpenAPI `text/event-stream` openapi.ts:130; proxy chunk-per-chunk proxy-service.ts (D2)
+- pattern proof: caching-proof.astro (layout come/effetto, facts dl, flow visual); DocChrome ratifica 2026-12-15: la chrome referenzia docs, mai fake-mac
+- lingue obbligatorie: en/it/de/es/pt/fr (translations.ts:7-12)
+- website AGENTS.md: commit cadence ogni turno + check/build + live verification prima di "verified"
+
+**D2-doc-website CONSEGNATA (2026-12-18 09:05Z)**: `sse-proof.astro` creato (276 righe, copy co-located 6 lingue en/it/de/es/pt/fr), registrato in developer.astro dopo EventsProof. Prova del 9 live: HTTP 200 + content verificato en/it/fr (marker verbatim per lingua), screenshot browser — layout/titolo/facts/window/flow-fanout corretti, DocChrome → docs.primebrick.dev/sdk/dev/sse-standard. astro check 0 errori. Ogni claim nel copy verificato file:line prima di scriverlo (doc receipts sopra) — mai inventato.
+
+**D2-doc-website CHIUSA E PUSHATA (2026-12-18 09:20Z)**: commit `37d1aa3` su feature/sse-developer-proof → governed finish (gitflow.ts) — merge --no-ff in develop, pushato, branch eliminato, audit pulito. Catena completa verde: astro check 0 errori, test:static **505/505**, astro build + orphans OK, prova del 9 browser screenshot + HTTP ×3 lingue. Canonization machinery: baseline byte-exact ri-catturati consapevolmente (script persistente `capture-devc-baseline.mjs` ora deliverable), probe SSE de/es/pt/fr aggiunti alla spec, inventory rigenerato pulito. Incidente gestito: vite `.vite` corruption da due astro dev concorrenti (mio dev server + harness effimero) — procedura corretta ledgered: mai extraction con harness in corsa, uccidere il dev server prima di test:static.
