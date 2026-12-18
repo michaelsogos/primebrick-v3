@@ -857,3 +857,74 @@ giocare con CSS".
   before the boot gate failed, and herald reads template rows fresh per
   dispatch, so the proof completed; but any future herald restart fails until
   that lane repairs the violation. Not absorbed here — foreign territory.
+
+## 2026-12-18 — user_locked goes 7-language + title pattern embeds the display name (ratified)
+
+User directives (verbatim): "PERFETTA — modifica solo il pattern title in tutte
+le lingue 'Account {x} temporaneamente bloccato', nella corretta forma
+grammaticale (vedi DE)" + "mandami tutte le lingue una volta" + PROCEED on the
+presented 7-language forms table.
+
+**Discrepancy surfaced before acting**: template existed only in en-US/it-IT;
+the platform speaks 7 UI languages (fe languages.ts: en-GB, en-US, it-IT,
+fr-FR, es-ES, de-DE, pt-PT). Scope ratified by user's proceed on the evidence
+table: create the 5 missing rows with faithful translation of the ratified
+copy; title pattern per grammar:
+
+| lang | title | grammar note |
+|---|---|---|
+| it-IT | `Account {x} temporaneamente bloccato` | user-verbatim apposition |
+| en-US/en-GB | `Account {x} temporarily locked` | headline apposition |
+| de-DE | `Konto von {x} vorübergehend gesperrt` | von-construction — bare apposition unnatural in German |
+| fr-FR | `Compte de {x} temporairement bloqué` | de-construction; compte masc → bloqué |
+| es-ES | `Cuenta de {x} temporalmente bloqueada` | cuenta fem → bloqueada |
+| pt-PT | `Conta de {x} temporariamente bloqueada` | conta fem → bloqueada |
+
+**Spec evolution**: T2 title assertions move to the new interpolated pattern;
+new T4 — German victim (grammar-critical + language-resolution end-user truth)
++ all-7-rows presence. One-time 7-language inbox send = the visual prova del 9.
+
+## 2026-12-18 sera — user_locked multilingua 7x + pattern titolo con nome embedded
+
+**Task ratificato** (direttiva utente verbatim): "Modifica solo il pattern
+title in tutte le lingue 'Account {x} temporaneamente bloccato', nella corretta
+forma grammaticale (vedi DE)" + "mandami tutte le lingue una volta".
+
+**Doc receipts** (letti prima di agire):
+- fe languages canon: primebrick-fe-v3/src/lib/i18n/languages.ts — 7 lingue UI
+  (en-GB, en-US, it-IT, fr-FR, es-ES, de-DE, pt-PT)
+- seed originale shape: herald/db-meta/patches/20261211020000 (colonne, variables)
+- forma grammaticale ratificata per lingua: tabella proposta in chat e
+  approvata con "procedi" (DE von-costruzione, FR/ES/PT de-costruzione con
+  participio genus-accordato, IT/EN apposizione con nome in mezzo)
+
+**RED catturato**: T2 falliva sul titolo vecchio (trailing-vocative) e T4 sul
+census `en-US,it-IT` — 5 lingue mancanti.
+
+**Implementazione**: patch firmato 20261218120000_user_locked_multilang_titles
+— 2 UPDATE titoli (it/en) + 5 INSERT righe (en-GB mirror en-US, de/fr/es/pt
+traduzione fedele della copy ratificata, struttura byte-derivata dallo
+scheletro it v4 reale-tabella). Validato in transazione prima della firma
+(census 7/7, titoli corretti, zero residui). Applicato via primebrick-db apply
+diretto — herald legge i template fresco a ogni dispatch, nessun restart
+necessario (e il restart resta minato dalla violazione check-standards
+straniera rules.service.ts:60).
+
+**GREEN 4/4** in sessione (exit 0): T1 consegna reale, T2 italiano nuovo
+pattern + stessa-tr, T3 evidenza provider, T4 vittima tedesca → mail tedesca
+con von-costruzione + interpolazione Minuten + census 7 righe.
+
+**Bug di harness trovati e fixati nel percorso** (tutti nella spec, mai nella
+piattaforma):
+1. Casdoor impone unicità email — più vittime con lo stesso inbox operatore
+   collidono ("Email already exists"). Fix: teardown seriale della vittima
+   precedente prima del mint successivo + sweep per pattern nel before()
+   (residui di run uccisi tengono l'email prigioniera).
+2. Trap delle righe stale reintrodotto col multi-vittima: il loop di lockout
+   contava le righe dell'italiano e usciva al primo tentativo. Fix: baseline
+   count pre-tentativi, break solo su righe NUOVE.
+3. Regex T2 stantia dopo il cambio pattern (nome in mezzo alla frase).
+
+**Prova del 9**: driver temp/inbox-proof-7lang-driver.mjs — 7 vittime
+effimere, una per ui_locale, lockout reale ciascuna, una mail per lingua
+nell'inbox operatore. Gate finale: occhio umano.

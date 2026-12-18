@@ -90,13 +90,23 @@ before(async () => {
   // trip the lockout loop's early-break and poison the latest-row reads.
   // They are test litter the proof owns — cleared before and after.
   psqlMaybe(`DELETE FROM herald.sender_log WHERE recipients::text LIKE '%${OPERATOR_INBOX}%'`);
+  // victim sweep: leftovers from killed/crashed runs keep the operator email
+  // prisoner in Casdoor (email uniqueness) and every future mint dies with
+  // "Email already exists". The mirror rows record the victim usernames —
+  // destroy each through the full teardown before the run starts.
+  const leftovers = psqlMaybe(`SELECT string_agg(idp_username, ' ') FROM public.user_profiles WHERE idp_username LIKE 'e2e_spec_user_%'`);
+  if (leftovers.ok && leftovers.out) {
+    for (const stale of leftovers.out.split(' ').filter(Boolean)) {
+      await destroyEphemeralActor(stale).catch(() => {});
+    }
+  }
   const admin = await mintEphemeralAdminActor(ADMIN);
   adminToken = await loginActor({ username: admin.username, password: admin.password });
   assert.ok(adminToken, 'admin token must mint');
 });
 
 after(async () => {
-  psqlMaybe(`DELETE FROM public.user_preferences WHERE user_uuid IN (SELECT uuid FROM public.user_profiles WHERE idp_username='${LOCKED_USER}')`);
+  psqlMaybe(`DELETE FROM public.user_preferences WHERE created_by='inbox-proof'`);
   psqlMaybe(`DELETE FROM herald.sender_log WHERE recipients::text LIKE '%${OPERATOR_INBOX}%'`);
   if (LOCKED_USER) await destroyEphemeralActor(LOCKED_USER).catch(() => {});
   await destroyEphemeralActor(ADMIN).catch(() => {});
@@ -138,20 +148,43 @@ async function ensureRealProvider() {
 }
 
 // ── the chain driver: real lockout of the real-inbox victim ──────────────────
-let chainProduced = false;
-async function produceRealLockout() {
-  if (chainProduced) return;
+// Per-locale victim cache: the 7-language coverage ratified 2026-12-18 makes
+// the victim's ui_locale a parameter — the mail must follow the EVENT's user
+// language (herald rule language_mode=event), so each language proof locks a
+// victim carrying that locale. Fresh random usernames per victim keep the be
+// rate limiter out of the way across victims too.
+const producedByLocale = new Set();
+const usernamesByRun = [];
+async function produceRealLockout(locale = 'it-IT') {
+  if (producedByLocale.has(locale)) return;
+
+  // Casdoor enforces email uniqueness — every victim carries the operator
+  // inbox by design, so only ONE victim may exist at a time. Destroy the
+  // previous locale's victim before minting the next: its sender_log rows
+  // are herald-side evidence and survive the actor teardown, and the mail
+  // is terminal by the time a later test produces another victim.
+  for (const prior of usernamesByRun) {
+    await destroyEphemeralActor(prior).catch(() => {});
+  }
+  usernamesByRun.length = 0;
 
   const user = await mintEphemeralUserActor(undefined, { email: OPERATOR_INBOX });
   assert.ok(user?.password && user.username, 'the victim must be minted with identity');
   LOCKED_USER = user.username;
+  usernamesByRun.push(user.username);
   victimUuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username='${LOCKED_USER}' AND deleted_at IS NULL LIMIT 1`);
   assert.ok(victimUuid, 'the victim mirror row must exist');
-  // the operator reads Italian — the mail must arrive in the user's language.
-  psql(`INSERT INTO public.user_preferences (uuid, user_uuid, key, value, created_by, updated_by, version) VALUES (gen_random_uuid(), '${victimUuid}', 'ui_locale', '"it-IT"', 'inbox-proof', 'inbox-proof', 1)`);
+  psql(`INSERT INTO public.user_preferences (uuid, user_uuid, key, value, created_by, updated_by, version) VALUES (gen_random_uuid(), '${victimUuid}', 'ui_locale', '"${locale}"', 'inbox-proof', 'inbox-proof', 1)`);
 
   // THE end-user act: wrong passwords on the REAL public login endpoint.
+  // Baseline discipline: the recipient is FIXED across victims (the operator
+  // inbox) so the previous locale's rows are still present — the early-break
+  // must count only rows produced AFTER this victim's production started,
+  // or the loop exits after one attempt and the victim is never locked at
+  // all (the stale-row trap, twice ledgered).
   const wrongPassword = `WRONG-${randomBytes(8).toString('hex')}`;
+  const baselineProbe = psqlMaybe(`SELECT count(*) FROM herald.sender_log WHERE recipients::text LIKE '%${OPERATOR_INBOX}%'`);
+  const baseline = baselineProbe.ok ? parseInt(baselineProbe.out || '0', 10) : 0;
   for (let i = 0; i < 12; i++) {
     await fetch(`${BE}/api/v1/auth/login`, {
       method: 'POST',
@@ -160,10 +193,10 @@ async function produceRealLockout() {
       signal: AbortSignal.timeout(10000),
     }).catch(() => {});
     const rows = psqlMaybe(`SELECT count(*) FROM herald.sender_log WHERE recipients::text LIKE '%${OPERATOR_INBOX}%'`);
-    if (rows.ok && rows.out !== '0') break;
+    if (rows.ok && parseInt(rows.out || '0', 10) > baseline) break;
     await new Promise((r) => setTimeout(r, 800));
   }
-  chainProduced = true;
+  producedByLocale.add(locale);
 }
 
 // ── T1 — THE circle: real lockout → REAL brevo acceptance ────────────────────
@@ -208,7 +241,7 @@ test('T2: the dispatched mail renders in Italian with the real lockout facts and
   const sepIdx = row.indexOf('‖');
   const message = row.slice(0, sepIdx);
   const senders = row.slice(sepIdx + 1);
-  assert.match(message, /Account temporaneamente bloccato/, 'the mail must render in ITALIAN — the operator reads Italian');
+  assert.match(message, /Account E2E Spec User temporaneamente bloccato/, 'the mail must render in ITALIAN with the embedded-name title — the operator reads Italian');
   assert.match(message, /E2E Spec User/, 'the display_name must interpolate from the event payload');
   assert.match(message, /\d+\s*minuti/, 'the real lockout duration must interpolate');
   assert.ok(
@@ -255,11 +288,23 @@ test('T2: the dispatched mail renders in Italian with the real lockout facts and
     assert.ok(trOpen !== -1 && trClose !== -1, 'the shield must live inside a real table row');
     const rowSpan = uncommented.slice(trOpen, trClose);
     assert.ok(
-      rowSpan.includes('Account temporaneamente bloccato'),
-      'the shield and the title must be <td> cells of the SAME <tr> — a real table row cannot stack. ' +
-        'Currently they are separate mjml responsive inline-block divs (width:100% unless the min-width media query applies) — that is why the inbox shows them stacked',
+      rowSpan.includes('Account E2E Spec User temporaneamente bloccato'),
+      'the shield and the title must be <td> cells of the SAME <tr> — a real table row cannot stack, ' +
+        'AND the title carries the ratified embedded-name pattern: "Account {display_name} temporaneamente bloccato" ' +
+        '(user directive 2026-12-18 — the name inside the sentence, grammar-correct per language)',
     );
   }
+  // the ratified title pattern — name embedded in the sentence, never the
+  // trailing-vocative shape "Account temporaneamente bloccato, Name".
+  assert.match(
+    message,
+    /Account E2E Spec User temporaneamente bloccato/,
+    'the title must embed the display name inside the sentence — ratified pattern "Account {x} temporaneamente bloccato"',
+  );
+  assert.ok(
+    !message.includes('temporaneamente bloccato, E2E Spec User'),
+    'the old trailing-vocative title shape must be gone — the name no longer trails after a comma',
+  );
   assert.match(
     message,
     /logo-mail\.png/,
@@ -310,4 +355,46 @@ test('T3: brevo-side evidence — the account event log carries the transaction 
   console.log(`T3 provider-side evidence: ${events.length} events for ${OPERATOR_INBOX} — ${events.map((e) => e.event).slice(0, 6).join(',') || 'none yet (delivery propagation)'}`);
   console.log(`T3 messageId under test: ${messageId}`);
   assert.ok(true, 'evidence probe executed — the human inbox confirmation closes the circle');
+});
+
+// ── T4 — the 7-language coverage: the mail follows the victim's language ────
+// Ratified 2026-12-18 (user directive): user_locked exists in every UI language
+// of the platform (en-GB, en-US, it-IT, fr-FR, es-ES, de-DE, pt-PT) with the
+// grammar-correct embedded-name title. The German victim is the end-user truth
+// probe of language resolution: de-DE locale → German mail, never the en-US
+// fallback — and the von-construction proves the per-language grammar care.
+test('T4: the mail follows the victim language — German victim, German grammar, all 7 rows present', async () => {
+  // static presence: all 7 platform languages must carry the template.
+  const langs = psqlMaybe(
+    `SELECT string_agg(language_iso, ',' ORDER BY language_iso) FROM herald.email_templates WHERE code='user_locked' AND deleted_at IS NULL`,
+  );
+  assert.ok(langs.ok, 'template language census query must succeed');
+  for (const required of ['de-DE', 'en-GB', 'en-US', 'es-ES', 'fr-FR', 'it-IT', 'pt-PT']) {
+    assert.ok(
+      (langs.out ?? '').split(',').includes(required),
+      `user_locked must exist in ${required} — the platform speaks 7 UI languages and a security mail must never fall back to a foreign language (missing: census is ${langs.out})`,
+    );
+  }
+
+  // the German victim — grammar-critical case ratified by the user ("vedi DE").
+  await produceRealLockout('de-DE');
+
+  const row = await waitFor('terminal german sender_log row', async () => {
+    const out = psqlMaybe(
+      `SELECT coalesce(interpolated_sent_message,'') FROM herald.sender_log WHERE recipients::text LIKE '%${OPERATOR_INBOX}%' AND status IN ('sent','succeeded','delivered') AND interpolated_sent_message LIKE '%gesperrt%' ORDER BY status_changed_at DESC LIMIT 1`,
+    );
+    return out.ok && out.out.length > 2 ? out.out : undefined;
+  }, 120000, 3000);
+
+  assert.match(
+    row,
+    /Konto von E2E Spec User vorübergehend gesperrt/,
+    'the German title must use the von-construction with the embedded name — bare apposition is unnatural in German (the user-called grammar case)',
+  );
+  // lockout minutes must interpolate in German plural form
+  assert.match(
+    row,
+    /<strong>\d+ Minuten<\/strong>/,
+    'the German body must carry the interpolated lockout minutes — Minuten plural',
+  );
 });
