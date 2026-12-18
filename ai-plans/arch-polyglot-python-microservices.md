@@ -4384,3 +4384,34 @@ boot (vault gen1) → flip scripted pool a gen2 (la rotation, verità direct-DAL
 3. implementazione sdk-py: subscription in create_microservice mirroring TS
 4. GREEN docker entrambe le lingue + fabric suite + registry flip
 5. prova del 9: brick live dev-stack — attesa rotation oraria naturale o trigger controllato, zero frame persi
+
+## 13.70 — W2.1 vault-rotation-hint: RED→GREEN misurato, implementazione live (2026-12-18)
+
+### Esecuzione — tutti i numeri misurati in sessione
+
+| passo | esito |
+|---|---|
+| estensione fixture (driver TS+py, entries ts+py, estrazione) | 4 scenari `vault-hint-*` — pool vault stateful (contatore re-read + flip generazione), cattura raw envelope gen driver-side |
+| estrazione golden TS | 9 casi totali (5 preesistenti byte-identici, zero churn — verificato: solo aggiunte) |
+| contratto TS misurato | matching → `vault_reads_after_rotation:1` + probe wire `gen:2` · foreign-scope/name/loss → `vault_reads:0` + wire `gen:1` |
+| python RED pre-implementazione | `PASS 8 FAIL 1` — FAIL matching: `vault_reads expected 1, got 0` — non-vacuo: condanna esattamente il gap |
+| implementazione sdk-py `e6270e6` | subscription `secret_vault.rotated` in create_microservice — mirror TS: filter scope+name, direct-DAL refresh, frame malformed = no-op |
+| python GREEN | `PASS 9 FAIL 0` in dev container |
+| oracolo TS | `PASS 9 FAIL 0` — oracle property holds |
+| fabric suite | **426/0** dopo fix manifest count 5→9 (dichiarazione manutentuta, edit chirurgico) |
+| compliance build governed | **32 superfici × entrambe le lingue tutte verdi** — `boot-orchestration [py]` 9/9 |
+| commit | sdk-py `e6270e6` + fabric-spec `799aa2e`, entrambi pushati su `feature/vault-rotation-hint` |
+
+### Fatti byte scoperti in implementazione (non erano in TIC — ledgered onestamente)
+
+1. **`keyForGeneration` è SINCRONO** — il frame che incontra una generazione sconosciuta è perso per sempre; il self-heal reattivo (`refreshReactive`, debounce 30s) ricarica in background ma non riprova il frame. La subscription proattiva è l'UNICO meccanismo che impedisce la perdita — esattamente il gap python.
+2. **L'hint è sigillato colla chiave corrente del publisher** (`publishEphemeralLossy` del BE — provider non ancora refreshato al momento della publish): i consumatori lo aprono sempre colla generazione pre-rotation. Nessun paradosso uovo/gallina. La fixture misura il flusso di produzione corretto (hint pubblicato sigillato gen1).
+3. **Divergenza minima residua da ripulire**: il reference non ha try/catch attorno a `refresh()` nella callback; l'implementazione python committata sì. Superficie non misurata in failure-path — rimozione ledgered insieme alla strumentazione prova9 (entrambe mai committate / follow-up).
+4. **Trappola timezone docker logs**: `--since` naive è interpretato in ora LOCALE, i log sono UTC — uso corretto richiede suffisso `Z`. Falso allarme sessione: errore 11:13Z apparso filtrando `--since 11:40` naive (=10:40Z).
+
+### Prova del 9 — in corso (attesa rotation naturale)
+
+- brick riavviato 11:50Z con codice fixato + strumentazione temporanea PROVA9-TRACE (working-tree only, MAI committata — rende il refresh osservabile nei log)
+- baseline ferrea: pre-fix 27/27 rotation → esattamente 1 frame perso ciascuna
+- criterio PASS: alla prossima rotation naturale (gen 313, attesa entro ~30 min): log mostra hint ricevuto + refresh eseguito + zero `GENERATION_UNKNOWN` sul brick
+- rotation corrente al momento del riavvio: gen 312 @ 11:10:36Z
