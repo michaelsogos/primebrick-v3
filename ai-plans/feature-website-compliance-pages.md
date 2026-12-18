@@ -60,10 +60,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 09:24 UTC | commit+push ledger seed | ✅ done | `4b05a7d plan(website-compliance): ledger seed commit evidence` pushed | round 1 questions asked in chat |
 | 2026-12-18 09:41 UTC | round 1 user answers received | ✅ done | lane autorizzata esplicitamente; truth standard = analisi empirica per-claim, non assunzione; audience = misto con risultato legale/operativo prima e prova tecnica dopo; home non toccata, nuovo menu + nuovo set pagine | trascrizione in Part E; errore domanda ridondante home registrato |
 | 2026-12-18 09:43 UTC | inventario empirico framework candidate | ✅ done | readiness plans esistenti per GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA; sito già cita ISO 27001/NIS2/OWASP/WCAG/VPAT/Section 508/EN 301 549; docs live verificate 200 con browser UA per compliance-assessment, VPAT, GDPR data protection | round 2 può chiedere scope reale senza partire da memoria |
+| 2026-12-18 09:47 UTC | commit+push round 1 decisions | ✅ done | `94758f1 plan(website-compliance): ratify round 1 framing` pushed | round 2 aperto |
+| 2026-12-18 10:05 UTC | round 2 batch respinto dall'utente | 🔴 process error | le quattro domande batch non hanno prodotto risposte substantive; utente: “se domande me le fai bene e una alla volta” | dottrina corretta in D0: una domanda per turno; si riparte dalla sola prima domanda |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — inventory/information-architecture questions open — Plan date: 2026-12-18 09:45 UTC / 10:45 CET
+## Status: 🟠 TIC ROUND 2 — one-question-at-a-time correction applied; first-wave scope question open — Plan date: 2026-12-18 10:05 UTC / 11:05 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -113,11 +115,19 @@ The compliance program and Conformity Center seed converge on one framing:
 - PrimeBrick must not present itself as the certifier of the customer’s legal compliance.
 - Public wording should say what the platform supports, maps, enforces, or evidences — never imply legal certification or universal compliance unless there is end-to-end proof.
 
-This is not yet applied to the website lane because the privacy program contains an explicit “do not touch website/docs” prohibition scoped to that program. The user’s new request probably creates a separate website project, but this must be ratified rather than assumed.
+This frame is now explicitly applicable to the website lane because the user authorized this project in round 1. The older prohibition remains scoped to the compliance-primitives program, not to this user-requested public proof surface.
 
 ## Part D — TIC question rounds (logical order)
 
-### Round 1 — governance, truthfulness, and purpose (ask now)
+### D0. Interaction doctrine — user correction 2026-12-18 10:05 UTC
+
+User correction, verbatim: **“fase tic, se domande me le fai bene e una alla volta. LA DOTTRINA !!! ???”**
+
+Binding process rule from now on: **one question per turn**. Every question must be self-contained, technically precise, and necessary — never a batch, never redundant with what the user already said. After each answer: transcribe decision → update this plan → commit+push → only then ask the next single question.
+
+The first round-2 batch of four questions is therefore void: it produced no substantive answers and must not be treated as user input on inventory, taxonomy, route, or docs relation.
+
+### Round 1 — governance, truthfulness, and purpose (done)
 
 Goal: close the frame before any inventory or design. Questions in chat, self-contained.
 
