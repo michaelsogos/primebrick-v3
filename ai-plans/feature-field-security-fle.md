@@ -3861,3 +3861,35 @@ La probe run delle 08:2x È il RED verbatim (lo stesso harness della spec formal
 1. **herald predev gate rotto** — `modules/rules/rules.service.ts:60` raw-query violation: herald NON boota via dev-stack (ELIFECYCLE). Territorio notification-system lane. Il runtime è sano (boot diretto registrato+healthy) — per la prova herald è stato avviato manualmente, la violazione resta viva e visibile.
 2. **herald drift** — `onlyInEntityTables: herald.providers_pii, herald.crypto_keys` (dichiarate, mancanti fisicamente) + defaultMismatch reserved su config_entries. Classe diversa dal drift KMS riparato oggi — territory herald lane.
 3. **warning toast "Unknown translation module: py_brick_test"** nella shell operatore — lane python-brick, rumorosità cross-modulo visibile all'utente finale.
+
+---
+
+## M10 — ANATOMIA RATIFICATA + CONTRATTO PER-PAGINA (2026-12-18 — la spec della docs wave)
+
+**Decisioni utente**: D1 = DUE pagine user-guide (privacy/oblio vs KMS/custodia — pubblico business separato da admin tecnico). D2 = wave unica esecuzione agente, divisa a turni, dottrina alla lettera.
+
+**Doc receipts machinery (letti prima di scrivere, mai su memoria)**:
+- `be-v3/docs/ai/docs-audience.md` — 3 tier: user-guide = end-user, ingerita nella KB del prodotto via docs-pack (ogni claim è verbatim che l'assistente citerà agli utenti — accuratezza è produzione); dev-guide = developer, mai nella KB; knowledge vive in UN posto — link, mai duplicare.
+- `be-v3/docs/ai/docs-user-pages.md` — pattern user page: frontmatter → opening narrative 2a persona → UN visual model (Mermaid/table) → meccanica per-utente (mai internals) → worked example/FAQ → where-next. VIETATO: code blocks, endpoints, SQL, file paths, env vars, invented behavior.
+- `be-v3/docs/ai/docs-dev-guide.md` — dev pages: tono tecnico diretto, esempi codice COMPLETI e runnable, `<Mermaid chart={...}/>` mai fence, H2, next-steps links, English, edit minimali.
+- `be-v3/docs/ai/docs-order.md` — pagine nuove in `_order.json` in posizione logica di lettura.
+- `be-v3/docs/ai/docs-pipeline.md` — sync al sito solo da `main` (feature/develop invisibili by design); MDX safety: mai `{` `}` `<` `>` raw in prosa/tabelle fuori backtick — build crash.
+
+**Inventario pagine + contratto contenuto (la spec end-user della wave)**:
+
+| # | pagina | tier/repo | contratto contenuto — cosa DEVE rispondere il reader |
+|---|---|---|---|
+| 1 | `field-security.mdx` | dal-v3 dev-guide | come dichiaro un campo secured (decorator, tier), cosa succede al write/read, come funziona la search su ciphertext (RAM index), uniqueness, shape fisica ext/crypto_keys, erased semantics — esempi completi |
+| 2 | `kms.mdx` | us-v3 dev-guide | architettura custody/mesh, ceremony machine, rotation lifecycle, wake-on-demand, BYOK how-to, failure semantics |
+| 3 | rbac extension | be-v3 dev-guide `rbac.mdx` | ramo `fieldsecurity.{entity}.{column}.{read\|export}` nel vocabolario chiuso, fail-closed, query-oracle |
+| 4 | shield renderers | fe-v3 dev-guide | shield-lock/shield-x, wire contract (assente/null/valore), mai decifrare |
+| 5 | env-policy edit | be-v3 dev-guide `environment-configuration.mdx` | classe narrow platform-bootstrap-secret — edit chirurgico |
+| 6 | `data-protection.mdx` | be-v3 user-guide | PUBBLICO BUSINESS: cosa è protetto e perché, cosa fa anonymize (la storia oblio/backup in parole umane), GDPR cosa significa per loro, honest limits |
+| 7 | `key-custody.mdx` | be-v3 user-guide | PUBBLICO ADMIN TECNICO: cos'è un KMS, la dashboard custody, la cerimonia rotation guidata, i custodi e le share, BYOK, costo zero scale-to-zero, honest limits |
+
+**Prova end-user della wave (definita ORA, mai dopo)**:
+1. `temp/m10-docs-check.mjs` — spec meccanica: per ogni pagina (a) esiste, (b) registrata in _order.json, (c) zero pattern vietati per tier (user: no code fence/file path/SQL; entrambi: no ```mermaid fence, no placeholder TODO), (d) ogni riferimento `path:line` in backtick risolve contro il filesystem reale — RED finché le pagine non esistono.
+2. evidence-based authoring: ogni claim tecnico verificato contro il codice DURANTE la scrittura (file aperto accanto, mai memoria).
+3. prova del 9 finale: lettura integrale delle pagine come reader end-user + script GREEN.
+
+**Derive marcate DERIVATO**: user-guide cross-cutting narrative vive in be-v3 (precedente security-and-mfa che spans casdoor+BE+FE) anche se il machinery KMS è us-v3 — la KB end-user è unificata e le pagine narrative di piattaforma stanno lì. Dev-docs nel repo owner del machinery (dottrina).
