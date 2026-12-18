@@ -1257,7 +1257,7 @@ Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
 |---|---|---|
 | **D1** ONLY_MINE + conversations canonical | utente A non vede MAI le conversazioni di B — né in lista né per uuid diretto — attraverso l'entity surface canonica; mechanism piattaforma `.own` + ownership declaration nati qui | nessuna — prima lane |
 | **D2** SSE architecture + chat action | la chat streamma end-to-end attraverso `/svc/ai/api/v1/actions/ai-chat` — proxy speciale `/api/v1/ai/*` morto | D1 (consumer migration ordine) |
-| **D3** actions residue + cleanup | reindex/index-status canonici, dead routes 404, system/docs family migrata, module-assets carve-out onesto | D2 |
+| ✅ **D3** actions residue + cleanup | reindex/index-status canonici, dead routes 404, system/docs family migrata, module-assets carve-out onesto — **18/18 GREEN**, feedback cancellato interamente (N2 ratifica), snake ovunque | D2 |
 | **D4** docs + dev use case | dev-guide SSE/ownership sincronizzata + use case website | D2/D3 |
 
 ### design receipts (empirical, 2026-12-18)
@@ -1413,3 +1413,54 @@ permessi base vuoti per design (la protezione deve venire dalla ownership, mai d
 **D2-doc-website CONSEGNATA (2026-12-18 09:05Z)**: `sse-proof.astro` creato (276 righe, copy co-located 6 lingue en/it/de/es/pt/fr), registrato in developer.astro dopo EventsProof. Prova del 9 live: HTTP 200 + content verificato en/it/fr (marker verbatim per lingua), screenshot browser — layout/titolo/facts/window/flow-fanout corretti, DocChrome → docs.primebrick.dev/sdk/dev/sse-standard. astro check 0 errori. Ogni claim nel copy verificato file:line prima di scriverlo (doc receipts sopra) — mai inventato.
 
 **D2-doc-website CHIUSA E PUSHATA (2026-12-18 09:20Z)**: commit `37d1aa3` su feature/sse-developer-proof → governed finish (gitflow.ts) — merge --no-ff in develop, pushato, branch eliminato, audit pulito. Catena completa verde: astro check 0 errori, test:static **505/505**, astro build + orphans OK, prova del 9 browser screenshot + HTTP ×3 lingue. Canonization machinery: baseline byte-exact ri-catturati consapevolmente (script persistente `capture-devc-baseline.mjs` ora deliverable), probe SSE de/es/pt/fr aggiunti alla spec, inventory rigenerato pulito. Incidente gestito: vite `.vite` corruption da due astro dev concorrenti (mio dev server + harness effimero) — procedura corretta ledgered: mai extraction con harness in corsa, uccidere il dev server prima di test:static.
+
+### D3 TIC — censimento fresco (2026-12-18 09:30Z) — mai memoria
+
+**Superficie reale residua del servizio ai** (grep `path: "` su tutti i controllers/http):
+- legacy morte confermate zero-consumer: `/api/v1/ai/health`, `/api/v1/ai/telemetry`, `/api/v1/ai/embed`, `GET /api/v1/ai/feedback` (grep consumer cross-repo vuoto)
+- `POST /api/v1/ai/feedback` — consumer VIVO: use-ai-chat.svelte.ts:649 via `/svc/ai/api/v1/ai/feedback`. D2 migrò solo il trasporto, non la shape: `ai_feedback_entity.ts` esiste in domain ma NON è wired negli entity decls
+- `/api/v1/ai/docs/index-status` + `/api/v1/ai/reindex` — consumer VIVO DocsIndexPage (già su /svc generico, path legacy)
+- `/api/v1/system/docs/search|document|index` — namespace system DENTRO il servizio ai (doppio errore tassonomico), consumer vivi api.ts:607/634/650 + spec guide-loop/quality
+- `/api/v1/module-assets/:file*` — static asset serving per module federation, né entity né action: la carve-out decision
+- BE `/api/v1/system/docs/pack` — mesh capability infrastructure (docs_pack pull cross-service), consumer = il reindexer interno, mai il FE
+
+**Naming precedent azioni** (grep cross-repo): MISTO — kebab (`ai-chat`, `anonymize-customer`, `disable-schedule`) e snake (`create_presigned_upload_url`) convivono. `ai-chat` ratificato utente in D2 è kebab.
+
+### D3 DESIGN RATIFICATO (2026-12-18 10:00Z)
+
+**Ratifiche utente verbatim**:
+- N1: "una sola dottrina per tutti, se l'eccezione serve altrimenti è illegale" + "N1 - ok" alla proposta snake — **snake_case ovunque, kebab illegale**: ai-chat → ai_chat inclusa (consumer migrati in lane). Debito ledgered: action kebab di kms/job/crm sono lane parallele, non toccate in D3
+- N2: "a" — **CANCELLAZIONE TOTALE feedback**: rotte POST+GET, feedback.service.ts, ai_feedback_entity.ts, UI thumbs, tabella via patch firmata. Industry research ledgered: i thumbs dei vendor servono RLHF/training del vendor (scavalcano opt-out, retention 3-5 anni) — struttura assente da noi (non addestriamo, confine dato nel deployer, nessun consumer mai esistito, mai requisito)
+- N3: nessuna scelta — ritirata come malformata. module-assets/health/openapi/docs-pack sono infra routes necessarie per costruzione: zero cambiamenti comportamentali, solo documentazione onesta del kind. Verifiche meccaniche ledgered: vendor handshake impone UI libs della shell (deps.json/vendor_requires), il JS È la pagina svelte compilata servita dal brick proprietario (vertical slice), mount dinamico con sha256
+
+**Fatti TIC verificati**:
+- docs routes tutte POST con body JSON (docs-search-route.ts:40-77) — migrazione path pura, shape invariata
+- mesh health è `/health` sdk built-in root — INDIPENDENTE da `/api/v1/ai/health`: morte sicura
+- consumer api.ts:607/634/650 — tre funzioni, solo URL cambia
+- agentic lane cross-note: usa WIRE_URL ai-chat (una costante — ritocco cross-lane documentato come in D2); sta scrivendo `ai-chat-turn` kebab nei commenti — VIOLA N1, riportato all'utente, lane avvisata via report
+
+**Mappa finale**:
+1. morte 404: `/api/v1/ai/health|telemetry|embed|feedback` (GET+POST), `/api/v1/system/docs/search|document|index`, `/api/v1/ai/docs/index-status`, `/api/v1/ai/reindex`, `/api/v1/actions/ai-chat` (kebab)
+2. nascite snake: `ai_chat` (SSE invariata), `ai_docs_reindex`, `ai_docs_index_status`, `ai_docs_search`, `ai_docs_document`, `ai_docs_index`
+3. feedback deletion completa + patch drop table
+4. spec D2 survivors aggiornata: probe feedback sostituita (la morte è il nuovo contratto)
+
+### D3 EXECUTION LEDGER (2026-12-18 10:40Z) — ✅ COMPLETATO
+
+**RED onesto catturato pre-fix** (spec `ai-routes-canonization.spec.ts`, 18 test): snake surface 404, kebab `ai-chat` vivo e streaming (200 — l'eccezione illegale verbatim), `ai_feedback` table presente (1), legacy routes vive. Spec committata come evidenza prima dell'implementazione.
+
+**Implementazione**:
+- composite-route.ts: 4 sole actions canoniche (`ai_chat` SSE, `ai_chat_turn`, `ai_docs_index_status`, `ai_docs_reindex`); morte health/telemetry/embed/feedback×2; header comment rewrite sulla tassonomia governata; `createSseWriter` dead import rimosso
+- **bug vero beccato dal probe**: `ai_docs_reindex` non validava `mode` — un valore bogus eseguiva la fs pipeline reale (200). Validation enforcement-first aggiunta: `mode ∈ {packs,fs}` o 400. Il probe 400-or-422 ora discrimina onestamente
+- docs-search-route.ts: 3 path → `ai_docs_search|ai_docs_document|ai_docs_index`
+- feedback erasure completa: feedback.service.ts + ai_feedback_entity.ts cancellati, registry + cascade ripuliti (2-entity ora), patch firmata `20270108090000_batch_d3_feedback_erasure.sql` applicata — tabella verificata morta nel DB (0)
+- FE: use-ai-chat (URL snake + submitFeedback/feedback field rimossi), AiChatPanel (thumbs UI + imports rimossi — 1717 chars), api.ts 3 URL canonici, ui service-api 2 URL, agentic wire WIRE_URL + commento (completamento della LORO migrazione snake già iniziata a linea 457 — trasporto, non design)
+- spec D2 survivors migrata ai path canonici; guide specs intercept matchers migrati
+
+**GREEN in-session**: 18/18 in 1.1m — snake births (SSE streaming + validation), accept guard 406 survives rename, kebab 404, 10 legacy deaths 404, thumbs gone (UI), table gone (DB), browser streaming 4+ growth states, module-assets intatto
+**Regressioni**: D2 sse-transport 5/5 (26.6s), D1 ownership 12/12 (8.9s), svelte-check 0/0, tsc pulito ovunque
+
+**Cross-lane note**:
+- lane agentic: a metà della propria migrazione snake (ai_chat_turn già snake in runtime, WIRE_URL ancora kebab) — completata la costante di trasporto nella loro direzione dichiarata, allineato e documentato
+- lane manifest: la patch unsigned `20261217220000_ai_agentic_sessions_new_i18n.sql` era già siglata nel MANIFEST a HEAD (stato interim loro) — la mia firma ha aggiunto SOLO la mia patch (diff verificato: added 1, changed 0)
+- spec agentic rotte (tools/wire consumano `/api/v1/ai/conversations` morte in D1): restano lane loro, già segnalato
