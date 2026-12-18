@@ -883,3 +883,23 @@ config surgery. Operational procedure (unchanged): kill dev server → delete
 
 **Cleanup verified**: :59899 experiment server self-stopped, astro.config.mjs stock
 (git-diff clean), deps_ssr_bak restored, main server :4321 healthy 200 post-experiments.
+
+---
+
+## 2026-12-18 ~11:00 — docs canonization: dev corruption cure + release verification chain (user-approved text)
+
+Le lezioni verificate di questa settimana erano intrappolate nei ledger dei piani — ora sono
+contratto canonico (testo proposto in chat, approvato verbatim dall'utente con "ok"):
+
+1. **`.devin/rules/dev-server.md`** — nuova sezione "Vite cache corruption — signature and
+   cure": firma zombie (error overlay deps_ssr, mai self-heal), causa upstream onesta
+   (vite#22432 cold-start race × Windows locking — astro build/check/harness INNOCENTI),
+   cura operativa (kill → wipe `.vite` → restart), disciplina agente (verifica SEMPRE via
+   harness effimero, mai wipe sotto server sano).
+2. **`docs/gitflow.md`** — nuova sezione "Release verification chain (merged ≠ deployed ≠
+   verified)": gate locale = catena CI esatta pre-release, version coherence, governed close
+   only, deploy watch sul footer, prova del 9 end-user produzione (HTTP + byte probes ×lingue),
+   ledger closure con evidence.
+
+Branch: `feature/docs-dev-release-procedures` (docs-only, nessuna release necessaria —
+i md repo non sono contenuto deployato).
