@@ -1655,6 +1655,40 @@ La console hand-rolla esattamente ciò che `use-entity-op` canonizza (`AiSetting
 
 → decisione utente richiesta (D-E2.1): le due delta sono la console che **raggiunge la convenzione piattaforma** — ratificare come miglioramento intenzionale, o esigere byte-identical stretto?
 
+**D-E2.1 RATIFICATA 2026-12-18** — verbatim: "Delta 1 - meglio cazzo, è proprio questo riportarla in arch !!! Delta 2 - ok. procedi". Entrambe le delta diventano comportamento NUOVO ATTESO ratificato: success toast presente, failure scope RFC7807-corretto. La spec RED le codifica come attese, non come regressioni.
+
+**E2 DESIGN definitivo (post-TIC, tutto verificato)**:
+
+MOVE scope (fe-v3 → `primebrick-v3-ui/src/lib/entity-op/`):
+1. `use-entity-op.svelte.ts` (547 righe) — l'invoker + `entityOpState` + settle/teardown
+2. `action-endpoints.ts` + i types minimi che consuma
+3. `interpolateTemplate` (helper puro)
+
+Amputation mapping definitivo (coupling → soluzione, tutti i bridge verificati esistere):
+
+| coupling host | soluzione nel move | prova |
+|---|---|---|
+| `get(t)` da `$lib/i18n` | `get(getT())` — il bridge i18n è Readable<TranslateFn>, IDENTICA shape a store | bridges.ts:90-96 + host-bindings:27 |
+| `apiFetch` full-path | `getServiceApi('host')` — in host realm È apiFetch (bindServiceApi('host', apiFetch) a boot), in remote È ctx.components.hostApi (stesso apiFetch host-side). I path `/svc/x` assoluti viaggiano identici in entrambi i realm | host-bindings:30 + host-bridges:51 |
+| `entityApiBase`/`serviceApiPrefix` | la LOGICA stringa si sposta pura; la risoluzione census (`_entityService`/`_multiService` in api.ts) resta host e arriva via NUOVO slot `bindEntityOwnership({serviceOf, isMultiService})` — host lo binda a boot dai suoi map census. Remote: la console passa sempre service esplicito (dottrina requireUnambiguous), il resolver non ingaggia mai | api.ts:80-108 |
+| `extJsonParse/Stringify` da `$lib/api-ext` | repoint `@primebrick/core` diretto | vocab-field precedent |
+| `useMfaStepUp` composable | `getStepUp()` bridge uniforme in entrambi i realm. Host: NUOVO singleton module-level in host-bindings — `bindStepUp((fn,ctx) => singleton.executeWithToken(fn,ctx))`, EntityOpConfirmHost monta il dialog sullo STESSO singleton. Remote: bindRemoteCtx già lo wire da ctx.components.mfaStepUp | host-bridges.ts:49 — il pattern è già shippato verbatim |
+| `pushNotification` | `getNotify()` — host binda pushNotification stesso a boot, shape identica per costruzione | host-bindings:29 |
+| `$lib/shell/sheets/sheet-manager` dynamic import (result_sheet) | `getOpenSheet()` bridge — host binda openSheet a boot | host-bindings:28 |
+| `createLogger` observability | DEV console warn/error pattern (precedente vocab-field) — nessuna regressione diagnostica: i warn sono dev-only | vocab-field.svelte.ts doctrine |
+| `./types` EntityAction/Endpoint/EntityMeta | EntityMeta da core/ui già condiviso; action types minimi viaggiano col file | types.ts census in impl |
+
+NON si muove (anti-speculativo, zero domanda remota): EntityOpConfirmHost (resta composizione host-side — re-importa stato/invoker da @primebrick/ui), i dialoghi Restore/Bulk host-local, useMfaStepUp composable (resta host — il remote usa il bridge), MfaStepUpDialog.
+
+Blast radius host reimport: **4 file** (EntityDictPage, EntityOpConfirmHost, entity-list/index.ts barrel, BulkEditorPanel) — censito.
+
+Host-boot additions: `bindStepUp` + `bindEntityOwnership` in host-bindings.ts.
+
+Console migration: `handleDeleteClick`/`confirmDelete` muoiono → `runEntityOp({op:'delete.single', entity, row, service:'ai', meta, onDone: reload})`. Il DeleteDialog per-pagina muore — il canale è EntityOpConfirmHost host-mounted (già in layout). Meta ai_model/ai_cerebellum fetched una tantum via /meta.
+
+Byte-identical proof: le 3 spec host esistenti (`entity-op-confirm-gate`, `crm-delete-reason`, `delete-undo-warning`) devono restare verdi SENZA ritocchi — sono la regressione anatomica gratuita.
+
+
 
 **Si sposta** (da `fe-v3/src/lib/entity-list/`): `use-entity-op.svelte.ts`, `EntityOpConfirmHost.svelte`, `action-endpoints.ts` + le foglie pure che consumeranno l'amputation inventory (TIC di slice). **Blast radius**: da censire in TIC — stima su inventory: i consumer di use-entity-op sono le pagine entity host (subset dei 74 entity-list).
 
