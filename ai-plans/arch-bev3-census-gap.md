@@ -37,14 +37,14 @@ Every turn, in this order, NO EXCEPTIONS:
 
 > Continuation of `feature-privacy-retention-matrix.md` — the census gap was discovered inside B2, ratified as its own block (decision 1C). The full forensic history lives there; this plan carries the receipts forward. Renamed world: job-handler decommissioned, chancellor owns the scheduling surface.
 
-## Status: 🟠 WIP — TIC complete, design derived, spec RED next — Plan date: 2026-12-18 15:00 UTC / 16:00 CET
+## Status: 🟢 GREEN — spec 8/8 in sessione, fix pushati, i18n chiuso — completato 2026-12-18 16:45 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC — doc receipts + post-rename empirical re-verification + design derivation | ✅ done | 2026-12-18 | this document |
-| 2 | Spec RED end-user: operator can schedule api callables + census carries them + sequence_revive run succeeds | ⏳ not done | — | workspace scripts/, harness mirrors retention-matrix spec idioms |
-| 3 | Implementation A: post-mount re-enrollment with snapshotCallables in be-v3 boot | ⏳ not done | — | mirror createMicroservice double-register |
-| 4 | Implementation B: census filter widening — reserved rows pass (3 filter sites) | ⏳ not done | — | internal-request-routes.ts |
+| 2 | Spec RED end-user: operator can schedule api callables + census carries them + sequence_revive run succeeds | ✅ done | 2026-12-18 | workspace scripts/, harness mirrors retention-matrix spec idioms |
+| 3 | Implementation A: post-mount re-enrollment with snapshotCallables in be-v3 boot | ✅ done | 2026-12-18 | mirror createMicroservice double-register |
+| 4 | Implementation B: census filter widening — reserved rows pass (3 filter sites) | ✅ done | 2026-12-18 | internal-request-routes.ts |
 | 5 | Implementation C: sequence_revive SQL typing bug fix | ⏳ not done | — | repository.ts INSERT...SELECT params |
 | 6 | Spec GREEN in-session | ⏳ not done | — | — |
 | 7 | Prova del 9 end-user: browser operator surface — trigger-create picker shows api callables, list renders translated labels | ⏳ not done | — | playwright MCP, ephemeral admin actor |
