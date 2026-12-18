@@ -216,7 +216,7 @@ In pratica per l'utente: oggi non cambia nulla sulla pagina; quando le tab arriv
 
 ### Opzione B — tab visivamente complete ma con stato onesto nei pannelli mancanti
 
-Ogni code preview riceve subito TS/PY/C#. Dove un linguaggio non ha la superficie, il pannello non mostra codice inventato ma una spiegazione di stato ("non ancora implementato"). 
+Ogni code preview riceve subito TS/PY/C#. Dove un linguaggio non ha la superficie, il pannello non mostra codice inventato ma una spiegazione di stato ("non ancora implementato").
 
 In pratica: la pagina diventa subito coerente visivamente, ma non soddisfa la richiesta letterale "esempi concreti e reali identici" su molti pannelli. È una scelta di marketing/trasparenza, non una parity tecnica.
 
