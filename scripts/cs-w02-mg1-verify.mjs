@@ -81,9 +81,12 @@ check("coverage report: all MG1 targets present, zero unresolved symbols", () =>
   const report = JSON.parse(readFileSync(reportPath, "utf8"));
   // surface → reference-source mapping (the report keys by source, never by
   // surface): fabric-crypto is the two-file conversion composite.
+  // coverage applies to CONVERTED surfaces only. type-mapping is the
+  // user-ratified shell surface (2026-12-18 decision 'a'): hand-written
+  // native, nothing converted — the honesty mechanism is the oracle
+  // (37/37 in the harness layer above), never a coverage row.
   const SURFACE_SOURCES = {
     "fabric-crypto": ["src/nats/message-envelope.ts", "src/nats/message-key-provider.ts"],
-    "type-mapping": ["src/meta/column-pg-io.ts", "src/types/vector.ts"],
     "schema-domain": ["src/meta/schema-domain.ts"],
   };
   for (const { surface } of SURFACES) {
@@ -108,6 +111,7 @@ check("composite builds in the pinned dev container with all MG1 adapters", () =
     "-v", `${WS}/primebrick-v3-core-cs:/ws/primebrick-v3-core-cs:ro`,
     "-v", `${WS}/primebrick-v3-sdk-cs:/ws/primebrick-v3-sdk-cs:ro`,
     "-v", `${WS}/primebrick-v3-dal-cs:/ws/primebrick-v3-dal-cs:ro`,
+    "-v", `${WS}/primebrick-decimal-cs:/ws/primebrick-decimal-cs:ro`,
     "-v", "primebrick-nuget-cache:/nuget-cache",
     "primebrick-v3-core-cs:dev", "bash", "-c", script,
   ], { encoding: "utf8", timeout: 300000 });
