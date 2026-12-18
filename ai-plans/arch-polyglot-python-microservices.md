@@ -4635,3 +4635,40 @@ Turno TIC puro post-W2.2. Lettura obbligatoria eseguita: §13.36 (decomposizione
 - registry live interrogato: nav assente per boilerplate, presente shape-nota per crm — RED end-user già misurato di fatto
 - reference TS localizzato e misurato in dimensioni (249+336 righe pure logic)
 - seam python verificata: entity_decls sul brand del route handler esiste (W2.2) — la wiring ha dove attaccarsi
+
+## 13.77 — W3.1 CHIUSA: nav-derivation 19/19 entrambe le lingue + wiring live — il brick dichiara la propria visibilità (2026-12-18)
+
+Execution wave di W3.1 in un turno unico, protocollo completo: RED misurato → implementazione → GREEN in sessione → prova live → ledger.
+
+### La catena di evidenza (ogni anello misurato in sessione)
+
+1. **RED genuino**: `testee fatal: nav derivation machinery missing — No module named 'primebrick_sdk.nav_derivation'` exit 2 nel dev container — il tribunale condannava esattamente il modulo assente, non-vacuo per costruzione. La compliance matrix rigenerata in interregno ha incorporato il RED ufficiale: `nav-derivation [py]: PASS 0 FAIL 19` — la misura rossa è storia ufficiale della matrice, non un appunto di sessione.
+2. **Implementazione tre pezzi**: `primebrick_core/nav_tree.py` (algebra upsert_nav_leaf + guard, mirror nav-tree.ts — solo ciò che la derivation consuma, il resto dell'algebra è territorio BE/FE), `primebrick_sdk/nav_derivation.py` (derive_entity_nav + group factory + cosmetic merge + createFormFields, mirror derive-entity-nav.ts), wiring in `create_microservice` (`nav` opzione → derivazione → `endpoints.nav` nel register payload, mergeBuiltinNav vacuo-per-costruzione documentato: dal-py non ha builtin entities).
+3. **GREEN 19/19 python al primo colpo** nel dev container — e 19/19 TS calibration invariata. Non-vacuo: i casi negativi richiedono messaggi d'errore byte-esatti con em-dash verificato a livello byte (`e2 80 94` nel golden, mai artefatto console).
+4. **Matrice completa verde: 33/33 superfici × entrambe le lingue** — `compliance:update` post-port: ogni superficie python misurata PASS inclusa nav-derivation 19/19. Mai nella storia della lane la matrice era stata interamente verde su tutte le superfici censite.
+5. **Prova live end-user**: restart boilerplate → `service_registry.endpoints.nav` popolato — list leaf `/system/boilerplate/test_items` con cosmetiche authored fuse (icon `package`, `default: true` — la R5 enrollment rule richiede esattamente una default leaf e l'authored cosmetic è l'unico carrier onesto, mirror crm), create leaf `sidebar:false` derivata, routes census con `page_props.form.fields` [name,note,enabled] derivato da createFormFields. **L'enrollment BE ha accettato la dichiarazione** — validateNavDeclaration passa sul payload python.
+6. **Citizenship-spec estesa e verde**: C3 ora asserisce endpoints.nav (presenza, placement `/system/<code>`, default leaf, kind list) — la verità end-user evolve: cittadino = servito E visibile. Citizenship 6/6 live incluso graceful shutdown.
+
+### Evoluzione di scope rispetto alla TIC — documentata, mai silenziosa
+
+La TIC §13.76 boundary diceva "subset standard-only, fail-loud su facet ignoti (dict/relation/companion python non li ha)". L'estrazione ha invece misurato la superficie COMPLETA — 19 scenari inclusi dict-under-settings, reason-companion vertical path, relation-facet-never-leaf — perché la reference TS li esercita tutti e nessuna dipendenza mancante è emersa (i branch facet sono pura logica ricorsiva, zero machinery aggiuntiva). Il port python implementa la semantica completa e la conformance la misura byte-exact in entrambe le lingue. La clausola TIC anti-dogma ("se il RED risultasse non-localizzabile, split") si è risolta nella direzione opposta: full-fidelity era auto-contenuta. I facet python REALI (entità dict/relation nel brick) restano fuori scope — la derivation li sa riconoscere strutturalmente, le entity python non li dichiarano ancora: nessuna contraddizione.
+
+### Fatto di fedeltà scoperto in implementazione (vincolante per i port futuri)
+
+`deepEqual` harness è KEY-ORDER SENSITIVE (confronta `Object.keys` posizionalmente) — il port python deve inserire le chiavi dict nello stesso ordine dei literal TS. Verificato a contrario: il caso authored-cosmetic-merge passa solo se la merge produce `id,label_key,href,icon,order,default` nell'ordine spread esatto. Documentato qui perché è la regola silenziosa di ogni port strutturale futuro.
+
+### Divergenza candidata — aperta per decisione utente, MAI risolta unilateralmente
+
+I messaggi d'errore della derivation referenziano machinery TS (`service.tableName` camelCase, "the getter (dal-pg DomainService does)") — portati byte-exact per dottrina contratto, ma per un autore di brick python sono fuorvianti (il facet python è una chiave dict `table_name`, non un getter). Opzioni: (a) byte-exact per sempre — la conformità misura il reference, punto; (b) divergence chapter documentata con messaggio python adattato — il golden accetterebbe due vocabolari through expectations. Non urgente: il caso d'errore è boot-time developer-facing, mai utente finale.
+
+### Commit della wave
+
+- core-py `feature/nav-derivation` (branch nuovo): nav_tree algebra — 34/34 unittest + governance green
+- sdk-py `feature/vault-rotation-hint` (branch wave aperto): nav_derivation port + create_microservice wiring — 129/129 unittest + governance green
+- fabric-spec `feature/vault-rotation-hint`: extraction corpus (fixture+extractor+19 golden), harness wiring (testee ts/py, runner dispatch, manifest, build-compliance, expectations), matrix.json rigenerata, census spec aggiornato
+- us-v3 (branch integration utente): brick nav_declaration.py + service table_name facet + __main__ wiring
+- workspace: citizenship-spec C3 nav assertions
+
+### Prova del 9 end-user definitiva di W3.1
+
+NON ancora eseguita nella forma finale: il launcher FE che mostra il brick è la prova browser — vive in W3.4 (spec E2E) perché richiede le translations seeds (W3.2: senza seeds il launcher mostrerebbe chiavi raw, non label) — la visibilità vera end-user si misura allora, mai prima. La prova di questo turno è la verità meccanica completa: registry popolato + enrollment accettato + citizenship verde.

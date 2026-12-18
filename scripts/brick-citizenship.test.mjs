@@ -113,6 +113,17 @@ await step('C3', 'service_registry row exact — code, part_of, online, endpoint
   assert.ok(baseUrl.includes(String(PORT)), `base_url '${baseUrl}' does not carry port ${PORT}`);
   const endpoints = psql(`select endpoints::text from public.service_registry where code = '${CODE}'`);
   assert.ok(endpoints.includes(ENTITY), `endpoints do not carry entity ${ENTITY}: ${endpoints.slice(0, 200)}`);
+  // nav self-declaration (arch-polyglot W3.1): the citizen is VISIBLE by
+  // construction — endpoints.nav carries the derived entity tree: the list
+  // leaf with the module-default flag, the sidebar:false create leaf, and
+  // the derived routes census with create-form fields. Absent nav = the
+  // brick serves but can never appear in the launcher — invisible by
+  // construction, a citizenship failure.
+  const nav = psql(`select endpoints->'nav'::text from public.service_registry where code = '${CODE}'`);
+  assert.ok(nav.length > 0 && nav !== 'null', `endpoints.nav absent — the brick is invisible in the launcher`);
+  assert.ok(nav.includes(`/system/${CODE}/`), `nav leaves do not live under /system/${CODE}: ${nav.slice(0, 200)}`);
+  assert.ok(nav.includes('"default":true') || nav.includes('"default": true'), `no default leaf — enrollment R5 would reject, GOTO(module) unresolvable`);
+  assert.ok(nav.includes('"kind":"list"') || nav.includes('"kind": "list"'), `nav routes carry no list kind — derivation incomplete`);
   return row;
 });
 
