@@ -113,7 +113,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | ricerca approfondimento Q8 + modello Bitwarden Send per link pubblici | ✅ evidenza completa | export Bitwarden 3 tipi (plaintext/account-restricted/password-protected); import paesaggio frammentato senza standard; **Send: chiave nel fragment URL mai al server — convergenza con link drive F3: UNA machinery link condivisa** | — |
 | 2026-12-18 | verifica machinery export sdk + FLE hot mirror per risposte Q4/Q8 | ✅ verificato con file:line | `entity-meta.ts:570-576`: hot = mirror PLAINTEXT in RAM owner-process — possibile SOLO perché FLE è platform-custody (server possiede chiavi); `v3-sdk/src/export/index.ts`: exceljs+Handlebars+CSV serializer tutto server-side su plaintext. **Correzione tecnica vincolante esposta in chat: zero-knowledge = assenza matematica della chiave sul server, nessuna machinery server-side può decifrare — non è policy è fisica; risposta scalabilità misurata (12ms/1000 entry)** | attesa conferma comprensione utente → round 3 |
 
-## Status: 🟠 TIC ROUND 2 — tutte le decisioni raccolte MA aperta correzione fisica su Q4/Q8 (server non può decifrare: attesa conferma comprensione); poi round 3 design finale — Plan date: 2026-12-18 UTC
+| 2026-12-18 | conferma utente "ok, procediamo" — comprensione fisica zero-knowledge + forme Q8 ratificate nel blocco | ✅ TIC round 2 CHIUSO definitivamente | tutte le 8 decisioni chiuse; Q8 forma finale: zip-password browser-side, JSON-nostro+CSV dentro, Herald-ciphertext solo evoluzione futura, XLSX report-extra mai interscambio; import CSV+Bitwarden-JSON+nativo | round 3 spina |
+| 2026-12-18 | **TIC round 3 parte A**: census riuso (vault operativo + ceremony machine KMS letti interi) + probe exceljs browser + design gerarchia chiavi + data model brick | ✅ design scritto sez 3.1-3.4 | scoperte vincolanti: writeMode-only NON applicabile al vault utente (client è il decifratore — envelope serviti); salt Argon2 random non-email; zero auth surface nuova (server mai verifica password, AEAD-unwrap è il test); confine crypto per-SPAZIO non per-entry (ACL hidden server-side, industry standard); exceljs browser bundle esiste (`browser:` field in pkg) | round 3B: recovery ceremony detail + UX + spec RED |
+
+## Status: 🟠 TIC ROUND 3 in corso — spina architetturale (gerarchia chiavi + data model) progettata; prossimo: cerimonia recovery dettagliata + UX + spec RED — Plan date: 2026-12-18 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -227,3 +230,67 @@ Assunti design-grade NON posti come domande (engineering, costo zero, ratificabi
 **Export — il modello Bitwarden verificato**: tre tipi: (1) plaintext .json/.csv — pericolo puro; (2) **encrypted account-restricted** — re-importabile SOLO nello stesso account/org (usa la chiave dell'account stesso; rotare la chiave invalide l'export); (3) **encrypted password-protected** — password scelta per l'export, derivata via KDF+HKDF, importabile ovunque: è la soluzione migliore per backup personali sicuri. Solo .json include card/identity/SSH key; trash e Send mai esportati. Export org vault ristretto ad admin/owner. Verità operativa: la decifratura avviene localmente nel client prima dell'export — mai transito plaintext in rete. Nuovo standard emergente: FIDO Credential Exchange Protocol (CXP) per trasferimento diretto app-to-app su mobile — troppo precoce per v1, registrato per il futuro.
 
 **Opzioni concrete per la decisione** (da presentare in chat): import v1 = CSV generico con mapping colonne + JSON Bitwarden (copre la migrazione di massa reale — gli switcher Bitwarden sono i più probabili essendo noi zero-knowledge come loro) vs set esteso (anche KeePass XML/kdbx + 1Password); export = plaintext-con-warning vs solo-encrypted-password-protected vs entrambi con default encrypted.
+
+**Risoluzione finale Q4/Q7/Q8 (2026-12-18, utente "ok, procediamo" dopo correzione fisica esposta)**: comprensione zero-knowledge confermata — server mai decifra, tutto client-side. Q8 ratificato nella forma corretta: zip-con-password generato nel browser, dentro JSON-standard-nostro + CSV; Herald al massimo trasporta ciphertext già cifrato (evoluzione possibile, non v1); XLSX solo vista-report extra, mai veicolo interscambio. Import proposto accettato nel blocco procedi: CSV generico + JSON Bitwarden + formato nativo nostro.
+
+## TIC ROUND 3 — DESIGN SPINA ARCHITETTURALE (2026-12-18)
+
+### 3.1 Census machinery riuso — VERIFICATO file:line (direttiva Q3 "non un nuovo meccanismo")
+
+**Vault operativo** (`storage/src/domain/entities/vault_entry_entity.ts` intero letto): revision-per-row (rotazione = nuova riga, mai update), ciphertext `enc:v1:` inline, DEK wrapped in crypto_keys, `@AuditTrail` governed. **DIFFERENZA STRUTTURALE dal vault utente — va capita per non copiare ciecamente**: lì `writeMode:"only"` perché il server stesso è l'unico lettore legittimo (boot custody path). Nel vault utente i ciphertext e gli envelope DEVONO essere serviti al client — il client è il decifratore. Quindi writeMode-only NON si applica alle entry utente: la protezione è ACL server-side + inutilità del ciphertext senza chiavi, non la non-proiezione. Riuso vero: la forma revision, AuditTrail, l'envelope grammar, mai la semantica write-only.
+
+**Ceremony machine KMS** (`kms/src/services/ceremony-machine.ts` 380 righe + shamir.ts 156 letti): pattern VL1 engagement ack → VL2 delivery proofs → commit threshold; proof codes corti random solo-FINGERPRINT-in-PG; stato volatile abort-harmless pre-commit; ordinamento anchor-before-distribution; scrub post-commit; ledger forense append-only chi/quando/quale-share MAI materiale. **Cosa riusa l'escrow vault**: la forma del flusso guidato, i proof-code a fingerprint, lo stato volatile, il ledger, la distribuzione Herald. **Cosa è diverso**: l'oggetto crittografico — niente Shamir K-of-N umano (quello è per la root piattaforma); l'escrow vault è RSA-wrapping della user-key verso chiave org, con cerimonia recovery eseguita client-side nell'admin (zero-knowledge end-to-end preservato). Design dettagliato cerimonia recovery = round 3B con research pass sul flusso Bitwarden esatto.
+
+### 3.2 exceljs browser feasibility — PROVATO (non opinione)
+
+`primebrick-v3-sdk/node_modules/exceljs/package.json`: campo `"browser": "./dist/exceljs.min.js"` presente — la libreria supporta ufficialmente il browser con bundle dedicato (dist/exceljs.bare.js anche). **La stessa libreria XLSX può girare nel client**: la visione utente "riusiamo la machinery export" è parzialmente realizzabile davvero — stesso motore XLSX, template mapping riusato come concetto, esecuzione spostata nel browser dove il plaintext esiste. La parte fs/path del modulo sdk (template file, output stream) si adatta: template inline/fetch + blob download.
+
+### 3.3 LA GERARCHIA DELLE CHIAVI — design implementation-grade ratificabile
+
+```
+master password ──Argon2id(salt random per-user, mem-hard)──> MK ──┐
+                                                                    ├─wrap─> UK (User Key 256-bit)
+passkey PRF secret ──HKDF──────────────────────────────────────────┘   │ generata client-side
+                                                                       │ all'attivazione, MAI in chiaro fuori dal browser
+                                            ┌──────────────────────────┤
+                                            │                          │
+                                     wrap RSA privkey           cifra CEK entry personali
+                                            │                (content-key per entry, 48byte/entry)
+org: OVK (Org Vault Key 256-bit) — wrappata PER-MEMBER con RSA-pubkey del membro
+       │  distribuzione guidata dall'atto ACL grant (mai UX "condividi")
+       └─> cifra CEK entry organization
+send link: chiave random 128-bit per-link ─HKDF─> AES-256, ciphertext snapshot nel blob,
+            chiave nel fragment URL — MAI al server
+```
+
+Fatti vincolanti del design:
+1. **Due involucri, una chiave**: password-envelope e passkey-envelope wrappano la stessa UK — memorizzati server-side, inutili senza i rispettivi segreti. Cambio master password = re-wrap del solo password-envelope, mai re-encrypt delle entry.
+2. **Salt Argon2 random per-user** (NON email come Bitwarden — email cambiano nel nostro mondo org-managed; random immutabile memorizzato plaintext è equivalente in sicurezza e immune al cambio email). Parametri Argon2 versionati in riga per migrazione futura parametri.
+3. **RSA-4096 keypair per utente**: pubkey plaintext server-side (serve a chiunque wrappi PER te), privkey wrappata dalla UK. Keygen 1.36s una-tantum misurato all'attivazione.
+4. **Zero superficie di autenticazione nuova**: il server non verifica MAI la master password (niente hash-verifier — differenza da Bitwarden dove la password è anche credenziale di login). Da noi l'autenticazione è la sessione piattaforma/Casdoor; il vault unlock è computazione puramente client-side: fetch envelope+salt → deriva → unwrap locale → fallimento AEAD = password errata, zero roundtrip di verifica.
+5. **OVK distribuzione ACL-driven**: l'atto di grant (admin con write access) fa wrappare OVK per la pubkey del membro dal CLIENT del garante. Grant pendente se il membro non ha attivato il vault (no keypair ancora) → si completa automaticamente alla sua attivazione. Revoca forward-only + journal entry "visto da revocati → rotazione consigliata".
+6. **Confine crittografico onesto**: all'interno dello spazio org TUTTI i membri condividono la OVK — l'ACL hidden/read/write per-entry è enforcement server-side sulle righe (mai servite ai non-grantati), NON separazione crittografica. È il modello industry (Bitwarden collections identico). Il confine crypto vero è per-spazio (personale/org), quello per-entry è access-control server-side — documentato in UX onestamente, mai venduto come crypto-separation.
+7. **CEK per entry** (ratificato assunto round-2): rotazione entry = re-wrap CEK singolo; porta per-entry sempre aperta a costo zero.
+
+### 3.4 DATA MODEL brick `vault` — schema proprio (F7: "sua dignità e dominio" = servizio separato)
+
+| tabella | contenuto | note vincolanti |
+|---|---|---|
+| `vault.user_keys` | user_uuid (unique), argon2_salt+params versionati, password_envelope, passkey_envelope+credential_id nullable, rsa_pubkey plaintext, rsa_privkey_envelope, key_version, revision | UNA riga per utente — attivazione unica; envelope serviti al client owner (mai proiettati ad altri) |
+| `vault.entries` | uuid, scope (personal/org), owner_user_uuid/org_uuid, entry_type, ciphertext documento-intero, cek_envelope, revision rotazione, audit governed | ciphertext+cek_envelope SERVITI al client autorizzato — ACL filtra righe mai proiettate ai non-grantati |
+| `vault.entry_grants` | entry_uuid, grantee (user/role/org — forma object_grants ratificata), rights (read/write/delete) | hidden = ASSENZA di riga, mai flag — l'hidden è il default-deny |
+| `vault.org_keys` | org_uuid, ovk_envelope_per_member (member_user_uuid → wrapped OVK), stato grant pendente | una riga per (org, member) — la distribuzione è righe, non cerimonie UX |
+| `vault.escrow_envelopes` | user_uuid, org_uuid, envelope UK-wrapped-with-org-pubkey, status (active/recovered), revision | separata perché per-(user,org) — multi-org safe |
+| `vault.org_escrow_keys` | org_uuid, org RSA pubkey plaintext, org RSA privkey wrappata dalla OVK | l'admin recovery decifra privkey via sua OVK membership — tutto client-side |
+| `vault.send_links` | uuid, ciphertext snapshot blob, burn_at_first_read, expires_at, access_count, creator audit, optional password PBKDF2-verifier | mai link a entry vive — SNAPSHOT: il contenuto inviato è copia al momento dell'invio (verità Send) |
+| `vault.rotation_journal` | entry/org rewrap events, revoca-forward-only warnings | superficie "ruota ciò che il revocato ha visto" |
+
+Audit: `@AuditTrail` governed ovunque — ciphertext in audit sicuro DAVVERO qui (zero-knowledge: nemmeno la piattaforma lo apre). Chi-ha-rivelato-cosa si auditizza come EVENTO applicativo esplicito (reveal/copy) perché la lettura governed non distingue reveal-da-render.
+
+### 3.5 Aperto per round 3B (prossimi turni, mai anticipato oltre il necessario — decade)
+
+1. Cerimonia recovery escrow dettagliata con research flusso Bitwarden esatto (reset password senza plaintext server)
+2. UX design kind-page: unlock screen, explorer, reveal/copy auditato, generator, import wizard, lock indicator
+3. Parametri Argon2 calibrati con probe su hw di riferimento (target ~500-1000ms)
+4. Passkey-PRF enrollment flow edge cases (creation-time vs auth-time PRF)
+5. Spec RED architetturale slice 1 (spina crypto)
