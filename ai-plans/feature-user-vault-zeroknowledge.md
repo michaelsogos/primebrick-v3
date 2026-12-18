@@ -120,8 +120,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | **TIC round 3C**: edge cases PRF chiusi + escrow-scope non-bloccante + spec slice 1 forma + UX decision points preparati | ✅ done in attesa risposte UX | PRF per-credenziale (tabella figlia passkey_envelopes, max 5 come Bitwarden), stessa passkey login riusabile (zero nuovi enrollment), bifase creation/auth-time per matrix Chrome, device-bound truth raccontata; escrow scope non forka il design (stessa tabella/ceremony, default totale) | attesa U1-U7 → spec RED definitiva |
 | 2026-12-18 | decisioni UX U1-U7 utente + census recovery explorer draft (arch-object-storage:442-494) + census merge machinery | ✅ 6/7 chiuse — U5 attesa post-spiegazione | U2 no-movimento-assoluto + recupero draft ELT-as-view binding (UNA architettura explorer drive+vault, vault caso flat); U4 stati binari + unlock modale preserva-contesto; U7 merge-delta.ts esiste client-side — riuso candidato letterale, diff necessariamente browser-side in zk | risposta U5 → spec RED slice 1 |
 | 2026-12-18 | correzione tree verbatim + U5(a) ratificato + proposta TEAM census | ✅ trascritto — attesa decisione scope team | tree: foglie MAI nel tree solo cartelle, leaf nella ELT; census: grantee_type CHECK oggi user/org/role/module no-team, RBAC=user→JWT-roles→role_mappings zero nozione gruppi, Casdoor-groups mai consumati | decisione scope team → spec RED |
+| 2026-12-18 | TEAM ratificato ACL-only + SPEC RED slice 1 scritta definitiva (sez 3.15) | ✅ TIC COMPLETA — attesa ratifica spec | utente: "team acl only, procedi" — spec RED end-to-end spina crypto: gruppi A(attivazione)/B(unlock)/C(entry+prova-del-9)/D(lock)/E(isolamento), parametri pinnati, harness playwright+query DB dirette | ratifica spec → implementazione |
 
-## Status: 🟠 TIC ROUND 3 — analisi industry TEAM consegnata (scuole A/B, raccomandazione ACL-only ortogonale); ATTESA ratifica finale utente → poi spec RED slice 1 — Plan date: 2026-12-18 UTC
+## Status: 🟠 TIC ROUND 3 — TEAM ACL-only RATIFICATO — TIC COMPLETA; SPEC RED slice 1 scritta (sez 3.15) — ATTESA ratifica utente → poi implementazione spina crypto — Plan date: 2026-12-18 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -388,6 +389,78 @@ U1 unlock screen shape; U2 separazione visiva spazi + regola movimento entry tra
 2. I ruoli restano grantee valido in ACL (già ratificato nel modello storage — il ponte c'è già ed è uno solo): "Sales Manager" come ruolo può avere grant sulle entry delle commissioni vendita; "Sales Team" come team ha i propri grant sulle entry operative. Coesistono senza confondersi perché rispondono a domande diverse.
 3. Se un giorno serve l'automazione onboarding (nuovo membro team→ruolo automatico): machinery SEPARATA che assegna ruoli (processo batch/event-driven auditabile), MAI indirezione nel critical path di risoluzione permessi. La soluzione Microsoft-with-PIM è fuori scala-target nostro.
 4. Team: entità platform-level org-scoped, flat (no nesting v1), grantee_type 'team' aggiunto al vocabolario — UNA volta sola coordinato drive+vault, mai duplicato.
+
+### 3.15 SPEC RED DEFINITIVA SLICE 1 — spina crittografica end-to-end (2026-12-18, da ratifica utente "team acl only, procedi")
+
+**Perimetro slice 1** (deliberatamente piccola, de-riscka tutto il resto): spazio PERSONALE soltanto. Attivazione vault, doppio unlock (password + passkey-PRF), CRUD entry base, lock/unlock, prova del 9 ciphertext-only. FUORI perimetro (slices successive): spazio org/ACL/team, send link, import/export, escrow recovery, UX definitiva (questa slice usa scaffolding minimo — la UX ratificata U1-U7 arriva con le slice di superficie).
+
+**Parametri crittografici pinnati** (misure probe ledger 2026-12-18): Argon2id 64MiB/iterazioni 3/parallelismo 4 (265ms hw riferimento), salt random 16 byte per-utente immutabile; AES-GCM-256 per documenti entry e wrapping CEK; RSA-OAEP-4096 keypair utente; HKDF-SHA256 per PRF-secret→wrapping key; CEK 256-bit random per entry.
+
+**Le asserzioni end-user della spec** (ognuna osservabile su stack reale — browser/HTTP/DB, mai meccanismo):
+
+```
+GRUPPO A — ATTIVAZIONE (primo accesso al vault)
+A1. Utente piattaforma autenticato apre il vault per la prima volta → vede la cerimonia
+    di attivazione: creazione master password (mai le sue credenziali login riusate).
+A2. Completata la cerimonia → vault sbloccato, spazio personale vuoto visibile.
+A3. DB: in vault.user_keys esiste UNA riga per l'utente — ispezione diretta mostra:
+    salt e parametri Argon2 in chiaro (non sono segreti), due blob envelope opachi,
+    pubkey RSA in chiaro, privkey RSA come blob opaco. NESSUNA password, NESSUN hash
+    di password, NESSUNA chiave in chiaro — query SELECT * prova l'assenza.
+A4. Se il dispositivo/browser supporta PRF (Windows Hello su hw riferimento): esiste
+    anche il passkey-envelope (tabella figlia); altrimenti NULL e si completerà dopo —
+    l'attivazione non fallisce mai per assenza PRF.
+
+GRUPPO B — UNLOCK (la vita quotidiana)
+B1. Utente con vault attivato rientra (nuova sessione browser) → unlock screen.
+B2. Inserisce master password corretta → vault aperto, entry visibili. Misura: la
+    derivazione+sblocco è percepibile ma non fastidiosa (~300ms su hw riferimento).
+B3. Inserisce password ERRATA → errore locale immediato "password non valida".
+    PROVA CHIAVE: nessuna richiesta di verifica parte verso il server — il fallimento
+    è matematico locale (AEAD); il network log del browser mostra zero chiamate di
+    verifica password. Il server non è un oracle: interrogato, non possiede nulla che
+    distingua password giusta da sbagliata.
+B4. Unlock con passkey (dispositivo PRF-capace): gesto Windows Hello → vault aperto
+    senza digitare nulla. Stessa chiave utente, stesso contenuto — due involucri, una chiave.
+B5. I due metodi sono intercambiabili a scelta dell'utente a ogni sblocco — unlock
+    passkey poi lock poi unlock password: stesso vault, stesse entry.
+
+GRUPPO C — ENTRY (il contenuto)
+C1. Utente crea entry login (nome servizio + username + password + note) → appare in lista.
+C2. PROVA DEL 9 CENTRALE: SELECT sulla riga in vault.entries mostra SOLO blob ciphertext
+    opachi — il NOME del servizio non è leggibile nel DB (Q4 cifratura totale: nemmeno
+    i nomi), né username, né password, né note. Nessuna colonna plaintext di contenuto
+    esiste nello schema oltre a metadati operativi (tipo, timestamp, scope, revision).
+C3. Ricarica browser + unlock → la entry si rilegge identica: round-trip cifratura/
+    decifratura client-side esatto, ogni campo preservato.
+C4. Manomissione provocata (test modifica byte del ciphertext direttamente nel DB) →
+    alla lettura la entry è rifiutata dal client come integrità violata, MAI mostrata
+    corrotta né parzialmente decifrata. AEAD è enforcement, non detection.
+C5. Update entry (cambio password) → nuova revisione; DB continua a non mostrare mai
+    plaintext, vecchie revisioni ugualmente opache.
+C6. Delete entry → non più servita né presente.
+
+GRUPPO D — LOCK (il perimetro binario)
+D1. Lock manuale → contenuto sparisce, unlock screen. Dopo 5 minuti di inattività
+    SUL VAULT (default configurabile ratificato Q7) → stesso lock automatico.
+D2. Lock durante lavoro in corso → unlock modale sopra il contesto: sbloccando si
+    riprende esattamente dove si era (U1+U4 ratificati: stati binari, zero countdown).
+D3. L'attività fuori dal vault non impatta il timer vault e viceversa — la sessione
+    piattaforma resta viva e indipendente (Q7).
+D4. Dopo lock, la memoria del client non trattiene chiavi né plaintext utilizzabili —
+    verifica: unlock richiede nuova derivazione completa (nessun fast-path).
+
+GRUPPO E — ISOLAMENTO (zero-knowledge verso gli altri)
+E1. Utente B non vede MAI le entry di utente A — né in API né in DB-serve: la query
+    per scope personale filtra per owner, non esiste endpoint che le proietti.
+E2. Ispezione risposte HTTP reali del browser (devtools): tutto ciò che viaggia è
+    ciphertext/envelope — mai plaintext di contenuto vault in nessuna response, su
+    nessun endpoint, in nessun momento dei flussi A-D.
+```
+
+**Harness della spec**: file spec eseguibile nel repo del brick/superficie competente secondo convenzione esistente (pattern delle spec E2E piattaforma: playwright per browser end-user + query DB dirette per le prove di opacità — la query DB È osservazione end-user del dato-at-rest, non meccanismo). RED = fallisce oggi perché nulla esiste; GREEN solo con implementazione reale.
+
+**Definizione di done slice 1**: spec GREEN + prova del 9 in chat con evidenza letterale (screenshot/estratto DB mostrante blob) + ledger piano.
 
 ## DECISIONI UX UTENTE (2026-12-18 — verbatim binding)
 
