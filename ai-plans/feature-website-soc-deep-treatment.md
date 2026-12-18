@@ -79,6 +79,7 @@ per ciò che non esiste o è abbandonato-rotto.
 | 2026-12-18 11:40 | web research key ceremony standards | ✅ verificato fonti primarie | vedere Part B — ISO 11568:2023 §4.1.2, PCI PIN Req 5/6, PCI HSM v4, PCI KMO, NIST SP 800-22/57 | bozza piano |
 | 2026-12-18 11:45 | grep evidence code (audit/lockout/MFA/OTel/scanner) | ✅ census parziale acquisito — da completare in T0.5 | Part C | bozza piano |
 | 2026-12-18 12:30 | decisioni utente round bozza (verbatim in Part H) | ✅ ratificato | A=ceremony pubblica SI; B=quote inventate KO via dottrina verita; C=SOC 2 citato come mappatura, stessa dignita di ogni standard; D=tutto lo scope, a turni; editorial boundary: pagina SOC-team, NON catalogo compliance | T0.5 census + preview anatomy |
+| 2026-12-18 13:20 | T3 iteration 1 — ceremony proof implementato | ✅ RED genuino 4 fail (preview 404) → GREEN 7/7 in sessione | spec soc-deep-preview.spec.ts ×7 pass; astro check 0 errori; screenshot playwright verificato: layout recreation completo dopo fix altezza stage (82cqi) + never-strip orizzontale; EXCLUDE_PATHS pattern dev-c replicato (sitemap filesystem-glob non conosce getStaticPaths) | commit + presentazione utente |
 
 
 > Standalone plan. Nasce dal debito wave-2 di `feature-website-content-review.md` (soc-team mai
@@ -95,7 +96,7 @@ per ciò che non esiste o è abbandonato-rotto.
 | T0.5 | Census evidence completamento: audit partitioning file:line, retention auto-enforce, frozen attribution, brute-force lockout meccanica esatta, MFA step-up endpoints, passkey/webauthn, session management, OTel single-trace, erasure/anonymize path | ⏳ | TIC round 2 | ogni prova da ricreare richiede evidenza file:line — mai ricreare da memoria |
 | T1 | Design preview anatomy: quante proof sections, quali, ordine — presentazione candidati all'utente (come dev-c: preview usa-e-getta, mai in prod) | ⏳ | post T0.5 | decisione utente vincolante — vedi Part E candidati |
 | T2 | Decisione quote inventate F5-trust (trasversale tutte le persona — bloccante copy) | ⏳ | utente | F-SOC6: "SOC lead, regulated fintech" è inventata — tenere/togliere/rimpiazzare è decisione trasversale mai presa |
-| T3 | Preview soc-deep v1: scaffolding `/[lang]/preview/soc-deep/` con le prime proof sections ratificate — copy inline en+it, mai translations.ts | ⏳ | post T1+T2 | regola preview: usa-e-getta, zero link nav prod |
+| T3 | Preview soc-deep v1: scaffolding `/[lang]/preview/soc-deep/` con le prime proof sections ratificate — copy inline en+it, mai translations.ts | 🔵 iter 1 | T1+T2 fuse nella ratifica D | iteration 1 live: ceremony-proof sola; spec 7/7 GREEN; attesa feedback utente su forma/copy prima delle sezioni 2-7 |
 | T4 | Iterazioni preview → ratifica utente forma finale | ⏳ | — | come dev-c: itera fino a "questa è" |
 | T5 | Canonizzazione: proof components ×6 lingue type-enforced (mappa COPY — chiave mancante = compile error), relocation in `components/use-cases/soc/`, morte preview, spec canonizzazione byte-exact en/it + probe positivi ×4 | ⏳ | — | pattern dev-c collaudato — trascrizione, non reinvenzione |
 | T6 | Narrativa GDPR unificata 4 pezzi (frozen attribution + retention auto-enforced + FLE/crypto-shredding + audit append-per-costruzione) — filo conduttore della pagina | ⏳ | dentro T3-T5 | la storia più forte e vera: "protezione proprietà strutturale del dato, non promessa operativa" |
