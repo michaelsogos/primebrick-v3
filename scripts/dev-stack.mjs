@@ -102,6 +102,30 @@ const SERVICES = [
       cmd: 'python /scripts/dev_watch.py -m py_brick_test --watch src:db-meta',
       publish: [3010, 3010],
     } },
+  // boilerplate — the python clone-source template turned permanent citizen
+  // (option B, user decision 2026-12-18, arch-polyglot-python-microservices
+  // §13.67): what you clone IS what runs. Same container shape as
+  // py-brick-test — the brick mounts over /app, libraries read-only at /libs.
+  { name: 'boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
+    docker: {
+      image: 'primebrick-py-boilerplate:dev',
+      container: 'primebrick-py-boilerplate',
+      network: 'primebrick-infra-net',
+      mounts: [
+        [resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
+        [resolve(ROOT, 'primebrick-us-v3/scripts'), '/scripts', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
+      ],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+        PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
+      },
+      workdir: '/app',
+      cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
+      publish: [3020, 3020],
+    } },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
