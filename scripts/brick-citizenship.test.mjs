@@ -147,11 +147,16 @@ await step('C5', 'CRUD roundtrip over HTTP — create/list/get/update/delete + a
 
   const get = await http(`/api/v1/entities/${ENTITY}/${uuid}`);
   assert.equal(get.status, 200, `get status ${get.status}`);
+  // optimistic concurrency — the real client contract is read-modify-write:
+  // the update carries the OBSERVED version back, never a blind overwrite
+  // (a stale version must fail the write, dal doctrine).
+  const observed = get.json?.entity ?? get.json ?? {};
+  assert.ok(observed.version != null, `get response carries no version: ${get.text.slice(0, 200)}`);
 
   const update = await http(`/api/v1/entities/${ENTITY}/${uuid}`, {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ entity: { uuid, name: stamp, note: 'citizenship probe updated', enabled: false } }),
+    body: JSON.stringify({ entity: { uuid, name: stamp, note: 'citizenship probe updated', enabled: false, version: observed.version } }),
   });
   assert.ok([200, 204].includes(update.status), `update status ${update.status}: ${update.text.slice(0, 250)}`);
 
@@ -160,7 +165,11 @@ await step('C5', 'CRUD roundtrip over HTTP — create/list/get/update/delete + a
   assert.equal(updated.note, 'citizenship probe updated', `update did not land: ${verify.text.slice(0, 250)}`);
   assert.ok(updated.updated_by, `updated_by not stamped: ${verify.text.slice(0, 250)}`);
 
-  const del = await http(`/api/v1/entities/${ENTITY}/${uuid}`, { method: 'DELETE' });
+  // delete is version-guarded too — the version rides the query string
+  // (the router contract: service.delete(uuid, version, reasons)).
+  const afterUpdate = await http(`/api/v1/entities/${ENTITY}/${uuid}`);
+  const v2 = (afterUpdate.json?.entity ?? afterUpdate.json ?? {}).version;
+  const del = await http(`/api/v1/entities/${ENTITY}/${uuid}?version=${v2}`, { method: 'DELETE' });
   assert.ok([200, 204].includes(del.status), `delete status ${del.status}: ${del.text.slice(0, 200)}`);
   return `uuid ${uuid.slice(0, 8)}… full roundtrip`;
 });
