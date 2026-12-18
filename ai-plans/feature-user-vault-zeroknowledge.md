@@ -106,15 +106,19 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | census passkey implementation per domanda PRF | ✅ scoperta architetturale chiave | `webauthn.service.ts:1-100`: le cerimonie AUTH sono Casdoor-mediate end-to-end (challenge in sessione server Casdoor, relay cookie BE) — MA la ceremony vault-PRF non passa da Casdoor per costruzione: è affare browser↔autenticatore (`navigator.credentials.get` con estensione prf chiamato dal FE stesso sulla stessa RP origin); `user_passkeys.credential_id` inventario riutilizzabile per allowCredentials. La mediazione Casdoor è IRRILEVANTE per il vault — zero machinery server nuova per la ceremony | — |
 | 2026-12-18 | studio profondo modello Bitwarden (whitepaper + crypto-guide contributing) | ✅ mappato completo | gerarchia: User Symmetric Key = pivot di tutto (ogni metodo unlock la decifra); master password → PBKDF2/Argon2id (salt=email) → master key → HKDF stretch → wrap user key; RSA-OAEP keypair per utente; org sharing = org symmetric key wrappata per-member RSA pubkey; **account recovery enterprise = escrow**: user key wrappata con ORG RSA pubkey all'enrollment, recovery = admin decifra con org privata e ri-wraps per nuova master password — item preservati; emergency access = user key wrappata per grantee RSA pubkey con wait-time; **content-encryption-key PER ITEM** (cipher keys) per decoupling rotazione; whole-document envelope > field-level EncStrings (performance/tampering — loro deprecano EncString); passkey-PRF unlock documentato ("if the passkey is PRF-capable, use it to decrypt"); SSO trusted-devices = device-stored key per SSO-only users | round 2: tradurre in design nostro |
 | 2026-12-18 | census enforcement ACL row-level esistente | 🔴 **GAP — non esiste machinery** | `bytepath.ts:451` verbatim: "Grant evaluation lands with the explorer slice" — object_grants è tabella+modello ratificato ma l'enforcement query-level non è implementato DA NESSUNA PARTE; namespace/org scoping sì (bytepath serve solo same-org). L'enforcement hidden ACL del vault sarà machinery nuova dentro la dottrina RBAC+grants — mai reinventare il MODELLO (quello è ratificato), implementare il filtro | cross-ledger piano drive |
+| 2026-12-18 | probe round 2: TOTP RFC 6238 vector ufficiale + wrapKey simmetrico (Chrome 158 reale) | ✅ **TOTP zero-library, wrap nativo** | vector TOTP calcolato = 94287082 = atteso ufficiale — PASS esatto; 100 HMAC signs 3.7ms; wrapKey/unwrapKey AES-GCM-256 simmetrico OK, 48 byte wrapped, 1.8ms. Conteggio finale supply-chain vault: TUTTO browser-nativo eccetto l'unica decisione KDF | — |
+| 2026-12-18 | misura costo reale Argon2id wasm (npm research) | ✅ correzione stima round-1 | hash-wasm Argon2id = **11 kB gzipped** (NON ~100KiB come stimato: stima conservativa sbagliata, corretta); dist singolo modulo 29 kB; MIT single-author (supply-chain point vero); memory-hard per costruzione ~64MiB allocazione durante derivazione | — |
+| 2026-12-18 | matrice PRF cross-autenticatore (mera/corbado/yubico cross-verificate) | 🔴 **vincolo architetturale: fallback obbligatorio** | Windows 10 MAI PRF; Win11 solo post-KB5077181 feb-2026; Chrome desktop passkey-in-profilo-locale MAI; YubiKey su iOS MAI (Apple blocca dati estensione verso chiavi roaming); iCloud Keychain+Google PM+YubiKey desktop OK. Passkey-PRF non può essere mai l'unico unlock path — master password fallback strutturalmente obbligatoria in ogni scenario | la domanda utente è sul PRIMARIO, non sull'esistenza del fallback |
+| 2026-12-18 | question set finale Q1-Q8 presentato in chat | ⏳ attesa decisioni utente | sezione 2.5 — assunti design-grade (chiavi-per-entry, whole-document, tipi entry, forma revision) proposti non-come-domande perché engineering-grade costo-zero | al ritorno decisioni: design finale → round 3 UX + spec RED |
 
-## Status: 🟠 TIC ROUND 1 CHIUSO — fattibilità crypto provata empiricamente, modello riferimento mappato; round 2 = design architetturale + domande utente — Plan date: 2026-12-18 UTC
+## Status: 🟠 TIC ROUND 2 CHIUSO — domande Q1-Q8 all'utente con evidenza completa; ATTESA DECISIONI — Plan date: 2026-12-18 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | Seed + census riuso + ratifiche | ✅ done | 2026-12-18 | questo file |
 | 2 | TIC round 1: probe WebCrypto/prf reali + census passkey + studio Bitwarden + census ACL | ✅ done | 2026-12-18 | ledger sopra — fattibilità provata, zero domande aperte bloccanti |
-| 3 | TIC round 2: design architetturale implementation-grade (key hierarchy nostra, unlock policy, recovery model, data model brick, ACL hidden shape) + domande utente decision-grade | ⏳ not done | — | prossimo turno |
-| 4 | TIC round 3: UX vault design (unico kind page, reveal/copy auditato, generator, import CSV/Bitwarden/1Password/KeePass) + spec RED architetturale | ⏳ not done | — | — |
+| 3 | TIC round 2: probe TOTP/wrap + matrice PRF reale + question set decision-grade all'utente | ✅ done | 2026-12-18 | Q1-Q8 in chat — turno chiuso in attesa decisioni |
+| 4 | TIC round 3 (post-decisioni): design finale implementation-grade (key hierarchy ratificata, data model brick, ACL hidden shape) + UX vault design (unico kind page, reveal/copy auditato, generator, import) + spec RED architetturale | ⏳ not done | — | parte al ritorno delle decisioni |
 | 5 | TOC slices (alternate TIC→TOC per slice, ratifica utente pre-PROCEED) + prova del 9 browser reale | ⏳ not done | — | — |
 
 ---
@@ -151,3 +155,52 @@ L'enforcement row-level dei grants NON esiste in piattaforma (`bytepath.ts:451` 
 3. Recovery: escrow org enterprise sì/no; verità "personali senza recovery" confermata
 4. Content-encryption-key per entry (modello Bitwarden) vs chiave-vault diretta
 5. Grant per-vault vs per-entry (costo/UX/hidden enforcement)
+
+## TIC ROUND 2 — EVIDENZE COMPLETE + QUESTION SET FINALE (2026-12-18)
+
+### 2.1 Probe round 2 — zero-library confermato su tutta la superficie prodotto (Chrome 158 reale, secure context piattaforma)
+
+| probe | risultato misurato | verdetto |
+|---|---|---|
+| TOTP completo RFC 6238 (test vector ufficiale: chiave ASCII '12345678901234567890', t=59s → atteso 94287082) | **94287082 — PASS esatto**; 100 firme HMAC in 3.7ms | entry TOTP costruibili con ZERO librerie: WebCrypto HMAC-SHA1 nativo basta. Il tipo entry "login con codice 2FA integrato" non costa supply-chain |
+| wrapKey/unwrapKey simmetrico AES-GCM-256 (content-key wrappata dalla vault-key) | OK, wrapped = **48 byte**, 1.8ms | la macchina content-key-per-entry è nativa: nessuna libreria di wrapping |
+| **conteggio finale supply-chain del vault** | l'INTERA superficie crittografica è browser-nativa ECCETTO una sola decisione: il KDF | unica libreria candidata in tutto il prodotto vault = Argon2 wasm. Tutto il resto (AES, RSA, HMAC/TOTP, wrap, PRNG) è codice auditato dei browser stessi |
+
+### 2.2 Il costo reale di Argon2id — misurato piccolo, non grande
+
+Ricerca empirica (npm hash-wasm + argon2-browser): il bundle Argon2id è **11 kB gzipped** (hash-wasm 4.13, MIT, modulo singolo caricabile standalone — il dist intero è 29 kB). La stima round-1 "~100KiB" era conservativa-sbagliata: corretta in ledger. Il costo vero NON è il download: è (a) UNA dipendenza single-author nella supply-chain del componente più sensibile della piattaforma (Bitwarden compila il proprio wasm da sorgente per questo), (b) memory-hardness per costruzione richiede allocare memoria durante la derivazione (tipicamente 64MiB, ~0.5-1s su hw medio — impercettibile una volta per sessione). hash-wasm è 2-4× più veloce di argon2-browser nelle benchmark pubbliche.
+
+### 2.3 La matrice PRF reale — frammentata: il fallback master-password è STRUTTURALMENTE obbligatorio
+
+Fonte: matrice supporto autenticatori (mera.category.xyz, corbado, yubico developer guide — cross-verificate, stato metà-2025→2026):
+
+| piattaforma | PRF platform passkey | note |
+|---|---|---|
+| Windows 11 24H2/25H2 post-feb-2026 (KB5077181) | ✅ (Chrome 147+, Firefox 148+, Edge) | la macchina di riferimento probe = true coerente con questo |
+| Windows 11 pre-feb-2026 | ⚠️ solo in authentication, NON in creation (Chrome/Edge ≤146) | enrollment PRF impossibile → edge case brutto |
+| **Windows 10** | **❌ MAI** | Windows Hello non ha hmac-secret, non lo avrà mai |
+| iCloud Keychain (iOS 18+, macOS 15+) | ✅ | ecosistema Apple coperto |
+| Google Password Manager | ✅ Android + desktop signed-in | MA passkey salvate nel profilo-locale Chrome desktop: **❌ mai** |
+| YubiKey/roaming su desktop | ✅ (hmac-secret hardware) | |
+| YubiKey/roaming su iOS/iPadOS | **❌ MAI** | Apple non passa i dati estensione alle chiavi esterne — limite di piattaforma non aggirabile |
+
+**Conseguenza architetturale vincolante**: passkey-PRF non può MAI essere l'unico unlock path — utenti Windows 10, YubiKey-su-iPhone, passkey-in-profilo-Chrome sarebbero permanentemente esclusi. Master password come fallback è obbligatoria in ogni scenario; la domanda utente è solo sul PRIMARIO, non sull'esistenza del fallback. Effetto collaterale documentato (verità Bitwarden): chi sblocca sempre con PRF dimentica la master password che non digita mai → il recovery escrow diventa più importante, non meno, con PRF-first.
+
+### 2.4 Insight design — chiavi per-entry tengono le porte aperte a costo zero
+
+Se OGNI entry ha la propria content-key wrappata dalla vault-key (modello Bitwarden, costo misurato 48 byte + 1.8ms per entry — rumore), allora lo sharing per-entry e i grant per-entry diventano un problema di SOLI METADATI aggiungibile dopo, senza ri-cifrare nulla. Se invece le entry sono cifrate direttamente con la vault-key, lo sharing per-entry futuro richiede re-crittografia strutturale. **La decisione chiavi-per-entry non è una domanda per l'utente: è engineering-grade, costo zero, porta aperta — proposta come assunto di design** (ratificabile nell'insieme, non come domanda separata).
+
+### 2.5 QUESTION SET FINALE presentato all'utente (2026-12-18 — in attesa decisioni)
+
+Le domande come poste in chat, con la loro motivazione — risposte pendenti:
+
+- **Q1 KDF**: PBKDF2-600k nativo zero-deps vs Argon2id +11kB single-author memory-hard
+- **Q2 unlock primario**: passkey-PRF-first dove capace + master password fallback ovunque vs master-password uniforme sempre
+- **Q3 recovery escrow enterprise**: sì v1 / posticipato / mai — e opt-in utente vs policy org
+- **Q4 cifratura metadati entry**: tutto cifrato inclusi nomi/URL (zero-knowledge pieno, search client-side) vs nomi in chiaro (search server-side, leak superficie)
+- **Q5 sharing/grant granularity**: vault-level sola v1 (hidden/read/write sul contenitore) vs anche per-entry da subito — con la porta-per-entry già aperta dalle content-keys
+- **Q6 TOTP nelle entry**: sì/no — convenienza vs concentrazione password+2FA nello stesso posto
+- **Q7 lock policy**: timeout/scope del re-lock del vault sbloccato
+- **Q8 import/export**: formati import prioritari v1; export plaintext consentito o no
+
+Assunti design-grade NON posti come domande (engineering, costo zero, ratificabili nel blocco): chiavi-per-entry Bitwarden-style; entry = documento intero cifrato mai campo-per-campo (lezione Bitwarden EncString); envelope encryption ereditato dalla forma revision/rotazione già provata nel vault operativo; tipi entry v1 = login/card/identity/secure-note + custom fields.
