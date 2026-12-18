@@ -71,18 +71,19 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 11:20 UTC | round decisions user 2026-12-18 (settori, framing abilitatore, dottrina verità, perimetro A, 4 piani dedicati) | ✅ done | decisioni verbatim trascritte in Part K; draft creati: `feature-privacy-hyper-compliance.md`, `feature-ai-governance-compliance.md`, `feature-accessibility-conformance.md`, `analysis-compliance-perimeter-expansion.md` | commit path-scoped 5 file + prossima singola domanda: sector map R2-E |
 | 2026-12-18 11:45 UTC | sector map ratification (user: "perfetto") | ✅ done | mappa 7 settori trascritta in Part K7 con placement Data Act/CRA ratificati | prossima singola domanda: aggregazione catene di evidenza dentro i settori |
 | 2026-12-18 12:10 UTC | megamenu + per-acronym ratification (user verbatim, chiude la domanda aggregazione come violazione di protocollo) | ✅ done | Part K8: megamenu "Compliances & Regulations", ogni acronimo pagina propria sempre, catene MAI fuse; lezione di processo trascritta | verificare struttura URL/megamenu Use Cases nel website e proporre la singola domanda successiva |
+| 2026-12-18 12:40 UTC | IA = specchio Use Case esatto ratificato (user verbatim, quarta volta) + anatomia pagina use-case estratta | ✅ done | Part K10: round 2 CHIUSO, flat megamenu + index catalogo, niente hub settore; correzione protocollo #2; Part L: sequenza sezioni verificata da soc-team.astro, modello contenuto per-articolo | prossima singola domanda round 3: contenuto dello slot PREVIEW — simulazione vs artefatto reale |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — sector map + megamenu/per-acronym ratified (K7+K8); next: URL/navigation shape question — Plan date: 2026-12-18 12:10 UTC / 13:10 CET
+## Status: 🟠 TIC ROUND 3 — round 2 CLOSED (K10: IA = exact use-case mirror); anatomy verified (Part L); next single question: preview-slot content — Plan date: 2026-12-18 12:40 UTC / 13:40 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Documentation deep-dive website + workspace + compliance plans before TIC | ✅ done | 2026-12-18 | receipts and ledger above |
 | 2 | Seed plan created in `primebrick-workspace/ai-plans/` | ✅ done | 2026-12-18 | this file; commit in this same turn |
 | 3 | TIC round 1 — governance/truthfulness/product framing questions to user | ✅ done | 2026-12-18 | user answers transcribed in Part E; website lane explicitly authorized |
-| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ⏳ partial | 2026-12-18 | evidence matrix Part J consolidated; sector axis + framing + truth doctrine + perimeter A ratified in Part K; next single question: sector map |
-| 5 | TIC round 3 — page anatomy, copy source-of-truth, preview/evidence assets, language rollout | ⏳ not done | — | starts only after round 2 answers |
+| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ✅ done | 2026-12-18 | closed in K10: inventory ✅ perimeter ✅ sectors ✅ megamenu ✅ per-acronym ✅ IA flat mirror ✅ |
+| 5 | TIC round 3 — page anatomy, copy source-of-truth, preview/evidence assets, language rollout | ⏳ partial | 2026-12-18 | anatomy+copy+languages answered by mirror (Part L); preview-slot content question open |
 | 6 | TIC round 4 — implementation architecture + final exhaustive RED spec design | ⏳ not done | — | must end with zero open questions before PROCEED |
 | 7 | Create website feature branch before first tracked product edit | ⏳ not done | — | proposed slug: `feature/compliance-pages` |
 | 8 | Write final persistent spec and execute it RED before implementation | ⏳ not done | — | spec must encode end-user visible result, not mechanism |
@@ -636,6 +637,100 @@ sectors, does the megamenu link flat-directly to every page (mirroring use
 cases, sectors as visual groups only) or do sectors become intermediate hub
 pages? Not derivable from the use-case mirror because use cases have no
 sector layer — the user decides.
+
+### K10. IA = EXACT use-case mirror — RATIFIED 2026-12-18 verbatim (never reopen)
+
+> "COME USE CASES DIO CANE!!! CAZZO!!! QUARTA VOLTA CHE LO DICO!!!"
+
+Binding consequences — the information architecture is not a design space,
+it is the use-case structure applied as-is:
+- **Flat megamenu**: every entry links DIRECTLY to its acronym page. No
+  intermediate sector hub pages. The 7 sectors exist ONLY as visual groups/
+  headers inside the megamenu and the index catalog.
+- **One index catalog page** at the family root, mirroring
+  `use-cases/index.astro`.
+- **URL pattern** mirrors use cases: `/[lang]/<family-slug>/<page-slug>/`.
+  Working family slug: `/compliance/` (proposed in chat in the message the
+  user reviewed; user corrected the IA question but not the slug — adopted
+  as working decision, trivially reversible until implementation).
+- **ROUND 2 IS CLOSED.** Inventory ✅, perimeter ✅, sector taxonomy ✅,
+  megamenu form ✅, per-acronym pages ✅, IA flat mirror ✅.
+
+**PROTOCOL CORRECTION #2 recorded**: the flat-vs-sector-hub question was the
+second consecutive violation of the same rule — the answer ("structured like
+the use cases") was in the ratified story since message 1. Root cause: I keep
+treating scale differences (29 vs 6 entries) as license to reopen ratified
+structure. They are not. The mirror is binding even when the mirror is
+imperfect; implementation problems get solved inside the structure, never
+by reopening it. Before writing ANY TIC question: grep the ratified parts
+(K1–K10, original story) for the answer first — if it is there, the question
+is dead.
+
+---
+
+## Part L — Round 3 opening: use-case page anatomy, verified empirically (2026-12-18)
+
+Source: `primebrick-v3-website/src/pages/[lang]/use-cases/soc-team.astro` (205
+lines, read in full) — soc-team chosen as the most compliance-adjacent persona.
+
+### L1. Page section sequence (the mirror template)
+
+1. **Hero** — persona badge chip (icon+label), H1 persona name, colored
+   tagline, intro paragraph, two CTAs: contact (gradient) + "read the docs"
+   linking to `https://docs.primebrick.dev` (target _blank).
+2. **Preview frame** — browser-chrome mock (3 dots + window title + live
+   badge pulsing "LIVE"), containing a simulated product surface: audit-log
+   rows with mono font, signals panel, compliance evidence panel. NOTE: the
+   use-case preview is a SIMULATION of the product, not real artifacts.
+3. **"What changes"** — grid of cards (icon in colored tile + title + body html).
+4. **Workflow** — 5-step horizontal stepper cards (icon, mono label, title, body).
+5. **Compliance sample** — mono artifact block: comment header + `<pre>`
+   syntax-highlighted content. This section type already exists in the mirror.
+6. **Capabilities** — pill chips row.
+7. **Quote** — big quotation mark svg + blockquote + attribution.
+8. **FAQ** — `<details>/<summary>` accordion items.
+9. **Prev/next navigation** — two large cards linking adjacent persona pages
+   (semantic order ring).
+10. **Footer** with per-page final CTA copy.
+
+### L2. Construction facts
+
+- Copy lives in per-page i18n modules: `src/i18n/use-cases/pages/soc-team.ts`
+  + `pages/common.ts` shared (`pickLang` per language); personas hub copy in
+  `src/i18n/use-cases/personas.ts`.
+- `getStaticPaths` over LANGUAGES, `prerender = true`, `Head` with per-page
+  metaTitle/metaDescription/pagePath.
+- Accent color per persona (soc-team = rose) used consistently: badge, CTAs,
+  icon tiles, glows, prev/next hover.
+- Ambient background: fixed blurred color glows.
+- HTML injection in copy via `set:html` for rows/bodies — the copy modules
+  own rich inline formatting.
+
+### L3. Mapping to the compliance family (user story, ratified)
+
+User story verbatim: "dopo la hero le sezioni sono TITLE / WHAT|HOW+PREVIEW"
+and "nelle pagine le sezioni sono ogni singolo art. di legge o combinazione
+di cose che può produrre un preciso risultato". Interpretation binding for
+round 3: the page hero presents the acronym; each content section is keyed
+to a legal article/obligation (or a combination producing one precise
+result) with WHAT the obligation means + HOW Primebrick enables it +
+PREVIEW evidence. The use-case section sequence above is the skeleton;
+the section CONTENT model is per-article.
+
+### L4. Round-3 genuinely-open items (checked against ratified parts first)
+
+- Copy architecture: ANSWERED by mirror (per-page i18n modules + common).
+- Languages: ANSWERED by mirror (all LANGUAGES, prerendered).
+- Docs relationship: LARGELY answered by mirror — hero already links
+  docs.primebrick.dev as deep-dive; per-page deep links to specific docs
+  pages (vpat-2.5-int, compliance-assessment, gdpr-data-protection) follow
+  the same pattern.
+- PREVIEW slot content: NOT answered anywhere — the mirror uses simulated
+  product mocks, but the compliance family exists to prove "we really
+  support it" and real artifacts exist (VPAT PDF, audit rows, ciphertext
+  samples, scanner output, passkey ceremonies). Simulation vs real artifact
+  vs real-artifact-in-mock-frame is a genuine user decision with truth
+  implications — the next single question.
 
 ---
 
