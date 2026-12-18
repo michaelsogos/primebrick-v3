@@ -1657,6 +1657,11 @@ La console hand-rolla esattamente ciò che `use-entity-op` canonizza (`AiSetting
 
 **D-E2.1 RATIFICATA 2026-12-18** — verbatim: "Delta 1 - meglio cazzo, è proprio questo riportarla in arch !!! Delta 2 - ok. procedi". Entrambe le delta diventano comportamento NUOVO ATTESO ratificato: success toast presente, failure scope RFC7807-corretto. La spec RED le codifica come attese, non come regressioni.
 
+
+**⚠️ ANOMALIA PREESISTENTE scoperta dalla spec RED (2026-12-18, evidenza dura) — STOP riportato all'utente**:
+
+`tuningFor(modelVariantKey(model))` in AiSettingsPage.svelte:429 compara `r.model_id === variantKey` — ma le righe cerebellum persistono `model_id` RAW + `dtype` separato (contratto entity: composite unique `(assistant_key, model_id, dtype)`, evidenza DB verbatim: `onnx-community/Qwen3-4B-ONNX` senza `#`), mentre il catalogo ai_model ha **155/155 righe con dtype non-null** (zero righe dtype-null) → il variantKey porta SEMPRE `#<dtype>` → l'uguaglianza non può MAI valere → **con assistant selezionato `tuning` è sempre null**: il CTA delete-cerebellum non è mai renderizzato, il display tuning-aware dei parametri mai applicato. L'intero layer assistant-contestuale della console modelli è morto in produzione oggi — pre-migrazione, non causato da E2. Scoperto perché la spec RED ha provato a esercitare il flusso end-user reale. Fix candidato (una riga): `tuningFor` deve comparare `r.model_id === model.model_id && (r.dtype ?? null) === (model.dtype ?? null)`. Decisione utente richiesta: (a) riparare dentro E2 come parte del rendere il flusso reale — la feature era DESIGNED così, il codice morto prova l'intento; (b) descope cerebellum-delete dalla spec, solo model delete/restore migrano, il bug diventa debito separato.
+
 **E2 DESIGN definitivo (post-TIC, tutto verificato)**:
 
 MOVE scope (fe-v3 → `primebrick-v3-ui/src/lib/entity-op/`):
