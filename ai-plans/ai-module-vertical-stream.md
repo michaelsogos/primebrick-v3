@@ -1479,10 +1479,12 @@ permessi base vuoti per design (la protezione deve venire dalla ownership, mai d
 
 | piece | outcome end-user | stato |
 |---|---|---|
-| **E0 TIC** | radiografia console: tabella "hardcoded → sorgente architetturale esistente/assente", verifica display drift (display_field ratificato model-name vs assistant_key attuale), identificazione cosa resta custom di diritto — decisioni utente una alla volta | 🟠 in corso |
-| **E1** | contratto cascade piattaforma per campi value-typed (dtype) — depends_on generalizzato, la sheet cerebellum getta la derivazione custom client-side; l'utente vede la stessa cascata identica | ⏳ |
-| **E2+** | migrazione metadata-driven delle parti console una alla volta (da tabella E0), byte-identical end-user proof a ogni passo | ⏳ |
-| **E-cascade-guard** | debito N5: bulk-delete model non lascia orfani cerebellum silenti — design da ratificare (guard block vs cascade logico) | ⏳ |
+| **E0 TIC** | radiografia console completa — fault line F2 scoperta, tabella 13 parti, display drift verdict latente | ✅ 2026-12-18 (workspace 5046001) |
+| **E1** | riconciliazione contratto cascade: doc filter_field ref-only vs realtà vocab shippata — la verità si scrive, zero behavior change | ⏳ |
+| **E2** | MOVE ConfigList → ui-lib (blast radius 2) + migrazione wiring config console — primo move, prova il pattern end-to-end | ⏳ |
+| **E3** | MOVE entity-form → ui-lib (blast radius 12) + migrazione form body CerebellumSheet | ⏳ |
+| **E4** | MOVE entity-list composition → ui-lib (blast radius 74) + migrazione data wiring console + delete-flow assembly | ⏳ |
+| **E5** | debito cascade-guard N5: bulk-delete model non lascia orfani cerebellum silenti — design da ratificare (guard block vs cascade logico) | ⏳ |
 | **E-final** | dev-guide "come si costruisce una custom page" — il deliverable didattico | ⏳ |
 
 ### E0 TIC — doc receipts (si riempiono prima di ogni census, mai memoria)
@@ -1551,4 +1553,52 @@ Il machinery **composto** metadata-driven vive nel repo HOST (`fe-v3/src/lib/`),
 #### Decisioni utente pendenti (una alla volta — dottrina)
 
 1. **D-E0.1 — strategia reachability (F2)**: come il machinery composto diventa raggiungibile dai moduli — fork architetturale epocale, prima domanda
+
+
+### D-E0.1 RATIFICATA — strategia (a) MOVE demand-driven (2026-12-18, verbatim "ok (a). ma dettaglialo bene nel piano empiricamente e poi spiegalo bene a me")
+
+#### La strategia in una frase
+
+Il machinery composto si **SPOSTA** (mai copia) da `fe-v3/src/lib` a `@primebrick/ui` **un pezzo alla volta, guidato dalla domanda della console**: quando la console migra la parte X, il machinery di X si trasferisce in ui-lib nello stesso slice, l'host re-importa da ui-lib (diventa consumatore come ogni modulo), e il passaggio host è la prova byte-identical. Mai due implementazioni, mai big-bang, ogni passo piccolo e provato.
+
+#### Meccanica del move — fatti verificati empiricamente (mai memoria)
+
+| fatto | evidenza |
+|---|---|
+| fe-v3 e us-v3/ai consumano ui-lib via **`workspace:*`** — nessuna cadenza di publish in dev, il move è efficace immediatamente | `fe-v3/package.json:102`, `ai/package.json:59` |
+| **il chunk remoto consuma automaticamente ciò che si sposta in ui-lib**: i bare import `@primebrick/ui` restano bare nel chunk emesso e risolvono a runtime tramite l'import map dell'host — UNA istanza condivisa versionata; `deps.json` del chunk si auto-deriva dal codice emesso | `ai/fe/vite.config.ts:23-32` verbatim |
+| un specifier dentro un vendor package ma fuori allowlist è **build error** — un secondo runtime copy è impossibile per costruzione | `ai/fe/vite.config.ts` vendor-plane `resolveId` reject |
+| gli export ui-lib seguono il barrel piatto `src/lib/index.ts` (150 export oggi) — il machinery spostato si esporta lì | `ui/src/lib/index.ts` |
+| **il move NON è copy-paste: ogni pezzo porta accoppiamenti host `$lib/`** — esempio verbatim ConfigList: `$lib/api`, `$lib/api-types`, `$lib/errors/app-errors`, `$lib/i18n`, `$lib/validation/config-validation` | grep ConfigList.svelte imports |
+| la dottrina di disaccoppiamento esiste già e ha un precedente shippato: `useVocabField` — *"Environment-neutral by construction: all I/O rides the named service-api bridge slots"* | `ui/entity-form/vocab-field.svelte.ts:30-33` |
+| blast radius host per pezzo (consumer che re-importano): **config-list 2 · entity-form 12 · entity-list 74** | grep `lib/<piece>` consumers 2026-12-18 |
+
+#### Il principio wiring/render split (binding per ogni slice)
+
+Ogni migrazione console si spezza in due layer con regole diverse:
+
+- **wiring layer** (fetch/cache/write/op-confirm/cascade) — invisibile all'utente → **sempre migrabile**, la prova byte-identical è il comportamento
+- **render layer** (ciò che l'utente vede) — migrabile **solo se** il componente condiviso riproduce l'anatomia byte-identical; altrimenti la parte resta custom di diritto e il dev-guide documenta il pattern di assembly. Se un render-migration richiedesse cambio visivo → **STOP → utente** (hard constraint ratifica 7)
+
+#### Il playbook per slice (procedura ripetibile — ogni slice lo istanzia nel suo TIC)
+
+1. **amputation inventory**: grep di ogni import `$lib/` del pezzo — per ciascun coupling: (a) già bridged in ui-lib → repoint; (b) logica pura → si sposta col pezzo; (c) genuinely host-only → si estrae dietro bridge/prop injection (mai l'inverso: ui-lib non importa MAI dall'host)
+2. **move + rewrite** import interni in ui-lib, export dal barrel
+3. **host re-import**: i N consumer host passano a `@primebrick/ui` — blast radius noto a priori
+4. **prova byte-identical host**: le suite e2e host esistenti restano verdi senza ritocchi (sono la regressione anatomica gratuita)
+5. **migrazione console**: la parte console consuma il machinery spostato — spec RED end-user byte-identical prima, GREEN dopo
+6. wrapper completo: spec GREEN in sessione + prova del 9 + ledger + commit path-scoped
+
+#### Ordering demand-driven — rationale empirico
+
+- **E2 = ConfigList per primo**: blast radius minimo (2 consumer), self-contained, e la sezione config della console è il candidato migrazione più semplice — il primo slice prova il pattern end-to-end col rischio minimo
+- **E3 = entity-form (12)**: la CerebellumSheet è il consumer console naturale; FormFieldDispatcher è il beast (69KB) — TIC dedicato
+- **E4 = entity-list (74)**: il più largo — per ultimo, quando il pattern è collaudato due volte
+- E1 prima di tutti perché è solo verità documentale, zero rischio, e chiude il contratto cascade che E2/E3 useranno
+
+#### Cosa NON cambia mai (boundary binding)
+
+- le parti custom di diritto (gauges, HuggingFace pipeline, machine capabilities, derivazione triple-key) **restano custom** — diventano l'esempio didattico del dev-guide
+- AgenticPage è lane agentic attiva — mai toccata
+- la console resta byte-identical end-user a ogni passo — qualsiasi behavior change è STOP → utente
 
