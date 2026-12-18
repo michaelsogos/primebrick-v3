@@ -57,17 +57,20 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 09:14 UTC | lettura piani compliance aperti | ✅ done | master privacy Parte J/K; seed Conformity Center; B2 retention matrix | conflitto potenziale “non toccare website” isolato come domanda bloccante |
 | 2026-12-18 09:17 UTC | scrittura piano seed TIC | ✅ done | questo file | commit path-scoped del piano, poi round 1 domande |
 | 2026-12-18 09:23 UTC | commit+push piano seed | ✅ done | `967d66d plan(website-compliance): seed TIC for compliance pages` pushed su `feature/nav-virtual-groups-red-specs` | ledger row 11 allineata; round 1 in chat |
+| 2026-12-18 09:24 UTC | commit+push ledger seed | ✅ done | `4b05a7d plan(website-compliance): ledger seed commit evidence` pushed | round 1 questions asked in chat |
+| 2026-12-18 09:41 UTC | round 1 user answers received | ✅ done | lane autorizzata esplicitamente; truth standard = analisi empirica per-claim, non assunzione; audience = misto con risultato legale/operativo prima e prova tecnica dopo; home non toccata, nuovo menu + nuovo set pagine | trascrizione in Part E; errore domanda ridondante home registrato |
+| 2026-12-18 09:43 UTC | inventario empirico framework candidate | ✅ done | readiness plans esistenti per GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA; sito già cita ISO 27001/NIS2/OWASP/WCAG/VPAT/Section 508/EN 301 549; docs live verificate 200 con browser UA per compliance-assessment, VPAT, GDPR data protection | round 2 può chiedere scope reale senza partire da memoria |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 1 — waiting for user decisions — Plan date: 2026-12-18 09:17 UTC / 10:17 CET
+## Status: 🟠 TIC ROUND 2 — inventory/information-architecture questions open — Plan date: 2026-12-18 09:45 UTC / 10:45 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Documentation deep-dive website + workspace + compliance plans before TIC | ✅ done | 2026-12-18 | receipts and ledger above |
 | 2 | Seed plan created in `primebrick-workspace/ai-plans/` | ✅ done | 2026-12-18 | this file; commit in this same turn |
-| 3 | TIC round 1 — governance/truthfulness/product framing questions to user | ⏳ partial | 2026-12-18 | questions prepared; waiting for answers |
-| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ⏳ not done | — | starts only after round 1 answers |
+| 3 | TIC round 1 — governance/truthfulness/product framing questions to user | ✅ done | 2026-12-18 | user answers transcribed in Part E; website lane explicitly authorized |
+| 4 | TIC round 2 — inventory of regulations, grouping, page ordering, hub/URL/navigation | ⏳ partial | 2026-12-18 | empirical inventory started; questions round 2 next |
 | 5 | TIC round 3 — page anatomy, copy source-of-truth, preview/evidence assets, language rollout | ⏳ not done | — | starts only after round 2 answers |
 | 6 | TIC round 4 — implementation architecture + final exhaustive RED spec design | ⏳ not done | — | must end with zero open questions before PROCEED |
 | 7 | Create website feature branch before first tracked product edit | ⏳ not done | — | proposed slug: `feature/compliance-pages` |
@@ -125,8 +128,8 @@ Planned topics:
 2. Whether “regulation” and “standard/framework” are separated or all treated as compliance families.
 3. Hub route/name: `/compliance/`, `/regulations/`, `/conformity/`, or other; acronym route slugs.
 4. Ordering logic and grouping: privacy/security/sector/accessibility, or editorial priority.
-5. Navigation/footer/home integration: mega menu, footer column, home cards linking out, or standalone undiscovered pages.
-6. Relationship with existing docs links (`docs.primebrick.dev/getting-started/compliance-assessment`).
+5. Navigation shape inside the already-ratified new menu: simple hub link vs mega-menu entries; home remains untouched by user decision.
+6. Relationship with existing live docs pages (`docs.primebrick.dev/getting-started/compliance-assessment`, `vpat-2.5-int`, `gdpr-data-protection` — all HTTP 200 verified with browser user-agent).
 
 ### Round 3 — anatomy, evidence, copy, and language rollout
 
@@ -147,9 +150,31 @@ Planned topics:
 4. Live verification surface: dev server port 4321 reuse rules, browser screenshots/HTTP status, sitemap/hreflang verification.
 5. Branch slug and commit sequencing.
 
-## Part E — Round 1 decisions requested from the user
+## Part E — Round 1 user decisions (binding)
 
-The exact questions are asked in chat. This section is the ledger anchor; answers will be transcribed here verbatim/in substance after the user replies.
+### E1. Lane authority — website explicitly in scope now
+
+User answer, verbatim: **“è corretto, PERCHE SEI TU A FARLO ORA !! ESISTI PER QUESTO ! ORA TOCCA A TE !”**
+
+Binding interpretation: this is an explicitly authorized website lane, owned by the agent now. The older prohibition against touching website/docs inside the compliance-primitives program does not block this separate, user-requested website project. This does **not** authorize unrelated rewrites of docs or home copy.
+
+### E2. Truth standard — empirical per claim, never assumed
+
+User answer, verbatim: **“quanto detto è già tutto standard è già stato rettificato e quindi devi fare una anlisi empirica per esserne certo, anzi mancano delle cose ed è per questo che facciamo le compliance pages”**
+
+Binding interpretation: the agent must not assume that current public claims are false, nor assume they are true. Every legal/compliance claim used in the new pages requires fresh empirical verification against the current code/docs/live behavior. The pages exist because something is missing in how compliance support is exposed/explained; the verification work must establish precisely what can be proven today.
+
+### E3. Audience — mixed, operational/legal result first, technical proof second
+
+User selected option **c**: mixed audience where the page first explains the legal/operational result in comprehensible terms and then proves technically how Primebrick makes it possible.
+
+Binding interpretation: these are not dev docs. The HOW can be technical, but it must serve the visitor's understanding of the requirement and the evidence, not become implementation documentation.
+
+### E4. Existing home — untouched; new menu and new page family
+
+User answer, verbatim: **“a, nuovo menu e nuovo set di pagine , ho detto \"SIMILE A USE CASES\" , che domanda è ?”**
+
+Binding interpretation: do not touch the existing home copy in this lane. Build a new menu and a new set of pages, structurally similar to Use Cases. Agent error registered: this question was partly redundant because the user had already said “simile a use cases”; future rounds must not re-ask what the user already answered.
 
 ## Part F — Preliminary scope hypotheses (NOT decisions)
 
@@ -158,15 +183,15 @@ These are only options to be evaluated after answers:
 - A first-class compliance hub under `/[lang]/compliance/` with acronym pages such as `/[lang]/compliance/gdpr/` and `/[lang]/compliance/ccpa-cpra/`.
 - A shared Astro shell for compliance pages, with static content prerendered and evidence/proof components per legal requirement.
 - A persistent spec under `specs/` plus browser E2E under `specs/e2e/` encoding route availability, visible article sections, evidence/preview presence, i18n behavior, and forbidden overclaim phrases.
-- No modification of existing home copy unless explicitly ratified as part of this lane.
+- No modification of existing home copy in this lane; the user ratified a new menu and new page family instead.
 
 ## Part G — Known anomalies / conflicts already detected
 
-1. **Program-scope conflict**: `analysis-privacy-compliance-us-regulations.md` says not to touch website/docs inside that program. The new user request explicitly targets the website. This must be resolved as “separate lane” or explicit derogation.
+1. **Program-scope conflict — RESOLVED by user round 1**: this website lane is explicitly authorized now; the older prohibition remains scoped to the compliance-primitives program and does not block this project.
 2. **Documentation drift**: `.devin/rules/astro-conventions.md` references `src/content/config.ts`; actual file is `src/content.config.ts`. No silent doc fix.
 3. **Marketing collection mismatch**: rules point hand-written marketing content to `src/content/marketing/`, but existing use-case pages use TypeScript copy modules instead. Need a conscious architectural decision.
 4. **Workspace repo is dirty with unrelated files** and currently on `feature/nav-virtual-groups-red-specs`; this lane commits only its own plan path, never unrelated workspace drift.
-5. **Some existing website compliance claims are stronger than current implemented reality** when read against the compliance-program evidence. Whether this lane only adds new pages or also reconciles existing copy is a user decision.
+5. **Existing website compliance claims require fresh empirical verification before reuse**. The older compliance-program evidence cannot be treated as current truth either way: the user states rectification already happened; therefore every claim intended for the new pages must be re-proven against the current stack, not copied or rejected from memory.
 
 ---
 
