@@ -84,7 +84,9 @@ Every turn, in this order, NO EXCEPTIONS:
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 RESTRUCTURING — user ratified 2-level IA (Part O): sectors are pages, acronyms are inner-page sections with anchors; megamenu/overview tiles → sector anchors. Rebuilding now — Plan date: 2026-12-18 17:45 UTC / 18:45 CET
+| 2026-12-18 | RESTRUCTURING 2-level IA completed — megamenu + overview + privacy sector page definitive ×6 | ✅ spec compliance-ia 42/42 GREEN on live :4321; astro check 0 errors; visual prova del 9 (super-hero, GDPR section, megamenu open) | website `225f24c` pushed; previews canonized+deleted; super-hero design: sector thesis + visual section index | user evaluation live |
+
+## Status: 🟢 2-LEVEL IA LIVE ON :4321 — megamenu + overview + privacy sector page definitive ×6, spec 42/42 GREEN; super-hero design proposal implemented (sector thesis + visual section index). Awaiting user evaluation — Plan date: 2026-12-18 19:55 UTC / 20:55 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
