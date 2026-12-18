@@ -134,3 +134,13 @@ La sequenza di corse contro Edge reale ha prodotto una catena di verità empiric
 **Fisica verificata funzionante nella corsa più profonda**: boot del cervello fino a `data-state="ready"` ("Pronto — l'assistente gira su questo computer"), **5,6GB VRAM allocata** (il modello è fisicamente sulla GPU Blackwell), invio del messaggio utente, superficie errore onesta col dettaglio wire quando il turno morì sul BigInt. Il composer gating e la progress surface ("4/6 file") renderizzano correttamente in italiano.
 
 **Interferenza lane**: herald down durante un global-setup (sesta collisione della giornata) — la corsa brain non condivide nulla con le lane ma il global.setup playwright sì (attori, brevo): la fragilità è della suite condivisa, non della spec.
+
+## Ledger TOC-3 — GREEN (2026-12-18 10:20) — il cervello è nato nella pagina
+
+**`1 passed (1.1m)`** — la spec B1-B7 verde end-to-end contro Edge reale su GPU Blackwell. Il tempo stesso è la prova della fisica: 66 secondi per login + boot warm + DUE turni di inferenza + reload + continuazione.
+
+**Anti-vacuità verificata indipendentemente nel database** (mai fidarsi del solo verde): la conversazione `brain-1797589159586` (timestamp esatto della corsa verde) contiene 4 righe in una sola conversazione — la domanda, la risposta italiana del modello ("Il cielo di Brain-1797589159586 è una scena che ra…"), la continuazione post-reload "e di notte?", la seconda risposta italiana ("Nel paesaggio di Brain-1797589159586 notturno, il…"). Nessun duplicato orfano: la memoria continua la stessa riga, il contratto L1.d regge nel mondo browser-placement.
+
+**La catena causale del verde, per onestà di audit**: worker 404 riparato (build chain canonica), BigInt boundary riparato (Number() al confine ext-json), config shape canonica, route snake_case, data-streaming DOM-truth, measurement MutationObserver, content jsonb asserito come oggetto, strict-mode first(), behavioral session recovery, enforcer dismissal, login retry. Ogni riparazione è nata da evidenza di corsa, zero da teoria.
+
+**Fisica osservata**: VRAM 5,6GB allocata durante il load (il modello è davvero sulla GPU), cache 3,1GB nel profilo persistente (download una-tantum), adattatore nvidia blackwell rilevato dalla sonda. Il modello configurato è Qwen2.5-Coder-3B#q4 — la spec cavalca il configurato per contratto, mai lo muta.
