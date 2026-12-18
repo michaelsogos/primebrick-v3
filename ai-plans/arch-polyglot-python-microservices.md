@@ -4457,3 +4457,16 @@ codifica la matrice P1 come prova rieseguibile end-user sul dev-stack reale: boo
 
 1. **template parity actions**: il boilerplate TS porta 2 action di esempio (`test-ping`, `test-echo` — RPC utente-auth) come dimostrazione del pattern action; il python oggi ha `rpc: []`. Portare le stesse 2 action nel template python (parità completa, il clone eredita l'esempio) o lasciarle fuori (template minimo)? Effetto pratico: con le action, la construction-spec e la citizenship-spec possono misurare anche il path RPC end-to-end; senza, il clone-developer non ha un esempio action python da copiare.
 2. (in coda, dopo risposta 1) forma della rotation-survival nella citizenship-spec — il watcher W2.1 dirà se basta osservazione passiva o serve trigger.
+
+### 13.71a — Decisione utente 2026-12-18: template parity actions = SI (opzione A)
+
+Domanda: portare le action di esempio test-ping/test-echo nel boilerplate python come il TS, o template minimo solo-CRUD? **Utente: A** — parità completa: il clone python eredita l'esempio action; construction-spec e citizenship-spec misurano anche il path RPC end-to-end su brick vivo.
+
+### 13.71b — W2.1 PROVA DEL 9 prima evidenza (2026-12-18 12:28:55Z) — IN CORSO
+
+Rotation naturale gen 313 @ 12:28:55Z. Brick strumentato live:
+```
+12:28:55.251Z  PROVA9-TRACE vault rotation hint received gen=313 — refreshing key window
+12:28:55.284Z  PROVA9-TRACE key window refreshed
+```
+Hint ricevuto nel secondo esatto della rotation, refresh completato in 33ms — la subscription live funziona. Attesa evidence finale: il beacon gateway_online sigillato gen-313 che storicamente causava il frame perso deve passare in silenzio — finestra di osservazione ~10 minuti.
