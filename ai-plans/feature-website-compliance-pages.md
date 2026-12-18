@@ -69,10 +69,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 10:42 UTC | R2-A/R2-B/R2-C evidence pass interrotto per richiesta stato utente | 🟠 interim | evidenze raccolte su SOC2/NIST/CISA/PCI, ISO family, GDPR/CCPA/CPRA readiness; nessuna implementazione website toccata | risultati parziali transcritti in Part I prima di rispondere; ricerca continua dopo chiarimento stato |
 | 2026-12-18 10:55 UTC | R2-D AI/accessibility + fresh perimeter census | ✅ done | evidenze trascritte in Part I6/I7/I8; matrice consolidata in Part J; nessuna implementazione website toccata | spiegare la matrice in chat e fare UNA sola domanda di perimetro prima delle aggregazioni |
 | 2026-12-18 11:20 UTC | round decisions user 2026-12-18 (settori, framing abilitatore, dottrina verità, perimetro A, 4 piani dedicati) | ✅ done | decisioni verbatim trascritte in Part K; draft creati: `feature-privacy-hyper-compliance.md`, `feature-ai-governance-compliance.md`, `feature-accessibility-conformance.md`, `analysis-compliance-perimeter-expansion.md` | commit path-scoped 5 file + prossima singola domanda: sector map R2-E |
+| 2026-12-18 11:45 UTC | sector map ratification (user: "perfetto") | ✅ done | mappa 7 settori trascritta in Part K7 con placement Data Act/CRA ratificati | prossima singola domanda: aggregazione catene di evidenza dentro i settori |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — perimeter/truth/sector-axis decisions ratified (Part K), 4 delta plans spawned; next single question: sector map aggregation — Plan date: 2026-12-18 11:20 UTC / 12:20 CET
+## Status: 🟠 TIC ROUND 2 — sector map ratified (Part K7); next single question: within-sector evidence-chain aggregation — Plan date: 2026-12-18 11:45 UTC / 12:45 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -559,6 +560,27 @@ Redistribution ratified by structure: ISO/IEC 27555 lives in the privacy plan
 The aggregation proposal must now be presented as a **sector map** — the next
 single question to the user, one at a time, after these decisions are
 explained in chat.
+
+### K7. Sector map — RATIFIED 2026-12-18 (user: "perfetto", never reopen)
+
+Seven sectors, binding hub taxonomy. Each acronym keeps its own page dignity
+per the original user story; sectors organize the hub index only.
+
+| Sector | Contents | Notes |
+|---|---|---|
+| **Privacy & Data Protection** | GDPR, CCPA+CPRA, ISO/IEC 27701, ISO/IEC 27018, ISO/IEC 27555, **EU Data Act** | transversal sector; Data Act placement ratified here (anti-lock-in/portability narrative) |
+| **Sec IT — Security & Cyber Resilience** | ISO/IEC 27001, ISO/IEC 27002, ISO/IEC 27017, SOC 2, NIST CSF 2.0, CISA ZTMM 2.0, NIS2, OWASP, **Cyber Resilience Act** | CRA placement ratified here — product-security law inside the security governance sector |
+| **Health** | HIPAA | |
+| **FinTech** | GLBA, PCI DSS, DORA | |
+| **Education** | FERPA | |
+| **AI Governance** | EU AI Act, ISO/IEC 42001, ISO/IEC 23894, ISO/IEC 42005, NIST AI RMF | |
+| **Accessibility** | WCAG, VPAT, Section 508, EN 301 549 + European Accessibility Act legal context | |
+
+Still OPEN (next single questions, one at a time): within-sector aggregation
+of natural evidence chains (e.g. CCPA+CPRA already one item in the user's
+original story; WCAG/VPAT/508/EN301549 shared evidence chain; ISO 27001/27002/
+27017 family), per-sector page ordering, hub URL/menu shape. Round-2 inventory
+is closed; aggregation round continues.
 
 ---
 
