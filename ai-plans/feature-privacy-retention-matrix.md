@@ -353,3 +353,46 @@ User challenge: REQREP deprecated to HTTP-only, direct pub/sub deprecated for co
 
 Bolt #1 is directly adjacent to B2's compliance claim (retention enforcement must not be silently losable) but belongs to the durability campaign's scope (WP2 + durable-flag adoption on system-job mounts — a one-line-per-mount fix plus stream topology). The campaign plan is dormant at FASE-2-design — revival candidate as its own program block. User decision pending on: B2 path (A/B/C) AND now the bolt disposition.
 
+
+---
+
+## USER DECISIONS RATIFIED 2026-12-18 (post STOP-report) — binding
+
+**1C — B2 proceeds NOW on the cadence-edit path; the be-v3 census gap becomes the NEXT program block immediately after B2** (never dispersed in generic backlog). The cadence-edit path is a sanctioned product feature (design comment verbatim: "the user governs cadence, code owns the contract" — jobs.service.ts:244 frozen fields do NOT include schedule_spec, verified empirically).
+
+**2D3 — surgical micro-fix of the fire last-mile bolt inside B2**: `durable: true` on the system-job mounts (partition_maintenance + sequence_revive — one line each, machinery already exists and is proven by herald). Debris/orphans/coupling bolts stay with the durability campaign as a future program block.
+
+## Doc receipts (doc:line) — verified 2026-12-18 before implementation
+
+| fact | receipt |
+|---|---|
+| cadence-edit is sanctioned: frozen fields exclude schedule_spec | `primebrick-us-v3/chancellor/src/modules/jobs/jobs.service.ts:244` |
+| trigger update re-validates target on raw write body | `primebrick-us-v3/chancellor/src/modules/jobs/jobs.service.ts:360` |
+| durable route contract: "instead of lossy core pub/sub", THE default for state-carrying work items | `primebrick-v3-sdk/src/nats/nats-routes.ts:149-157` |
+| durable branch REPLACES core subscription (`continue`, no core sub) → post-fix execution implies durable transport by construction; census recordCallable preserved in both branches | `primebrick-v3-sdk/src/nats/nats-routes.ts:332-346` |
+| stream self-bootstraps at mount: `<SERVICECODE>` workqueue, union-merge subjects across batches | `primebrick-v3-sdk/src/nats/nats-routes.ts:276-290` |
+| partition mount shape: `subject = svc.partition_maintenance`, mount callable `mountPartitionMaintenanceCallable` | `primebrick-v3-sdk/src/microservice/partition-maintenance-job.ts:104-125` |
+| sequence-revive mount: same shape (`svc.sequence_revive`, makeNatsRoutes :104) | `primebrick-v3-sdk/src/microservice/sequence-revive-job.ts:95-124` |
+| entity update wire shape: `PUT /svc/<svc>/api/v1/entities/<entity>/<uuid>` body `{entity:{uuid, version, ...fields}}` | `primebrick-workspace/scripts/chancellor-s1.test.mjs:276-287` |
+| fire last mile pre-fix: `publishEphemeralLossy` | `primebrick-us-v3/chancellor/src/services/due-forwarder.ts:282` |
+
+## Spec v2 redesign (harness refinement — end-user truths unchanged, firing mechanism honest)
+
+`fireMaintenance(service)` rewritten: find the materialized system trigger for `<svc>.partition_maintenance` in `job_trigger` (via governed list API), PUT `schedule_spec` to `@at <ISO now+10s>` riding the governed chancellor entity API (the exact operator action), poll terminal run evidence, **restore `0 3 * * *` in a finally** (world-clean). No new trigger creation — no census dependency — the census validation path never sees the write because raw-body validation of PATCH/PUT only re-validates when the write transports the target subject (it doesn't — cadence-only edit).
+
+**New gate G13 — durable fire transport (D3)**: for api/ai/herald: the per-service workqueue stream exists in the mesh capturing subject `<svc>.partition_maintenance` AND a durable consumer `<svc>-<svc>_partition_maintenance` exists. PLUS by-construction truth: since the durable branch REPLACES the core subscription, any successful maintenance run post-fix IS proof of durable delivery — no core path exists. RED pre-fix: no AI/API/HERALD-capturing subjects exist today (verified mesh probe 2026-12-18).
+
+## Implementation order (TOC)
+
+1. sdk: `durable: true` on both system-job mounts (partition-maintenance-job.ts, sequence-revive-job.ts)
+2. dal-pg: retention override machinery — config-driven override `retention_override_<table>` (system.config_entries, service home schema) wins over entity declaration; malformed override → fail-loud in report, NEVER silent wrong enforcement; override removal → meta default re-applies
+3. entities: `@Retention` declarations with JSDoc-why — be-v3 auth_events (event_at, 12mo), ai ai_telemetry (created_at, 12mo), herald sender_log (status_changed_at, 3mo)
+4. docs dev+user (enforcement + override contract + why-the-defaults)
+
+## Program queue update (ratified structure)
+
+1. **B2 retention-matrix** — in flight (this plan)
+2. **NEXT: be-v3 census gap block** — callable enrollment + boot ordering + status-semantics design (needs own TIC — the active/online question is genuinely open)
+3. THEN: durability campaign revival (debris/orphans/coupling bolts — TIC5PROBE 62k, ephemeral leaks, exec fossil, census Redis read-through)
+4. B2a arch-object-lifecycle, B2b arch-conformity-center (seeds exist)
+
