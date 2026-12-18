@@ -4258,3 +4258,54 @@ Il reference entity-service.ts è 2077 righe ma il golden esercita SOLO: coercio
 **Resta fuori scope (ledgered, mai assorbito)**: boilerplate thin rewrite python (W2 — il brick composerà sdk+dal come in TS); spec E2E browser/HTTP (W2/W3); superfici entity-service non misurate (secured/ownership/hooks/bulk/write-ops — crescita per wave successive). La prova HTTP/browser resta W2/W3 per scope ratificato.
 
 **Matrix stato finale**: `entity-list-composition` e `entity-meta-merge` portano `+` in entrambe le colonne ts+py — zero rosso onesto residuo nelle superfici W1.
+
+## 13.67 — W2 TIC: decisione B ratificata — fusione boilerplate/pilota (2026-12-18)
+
+### Contesto e decisione utente
+
+Domanda utente: *"cosa diventa il microservizio di test rispetto al boilerplate? le spec di test del microservizio di test le trovo molto utili anche per il boilerplate — secondo me convergono"*. Presentate tre direzioni oneste (A: brick-test derivato dal boilerplate; B: fusione totale — il boilerplate stesso gira come pilota; C: status quo + spec nel brick). **Utente: B** — fusione totale, `py-brick-test` muore, il boilerplate è il pilota.
+
+### Doc receipts (empirici, questa sessione)
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| `py-boilerplate/src/boilerplate/__main__.py:40-55` | BOILERPLATE GUARD esistente — boot as-is vietato per dottrina (mirror TS), exit 1 | sotto B il guard muore: bootare il boilerplate diventa legittimo PER DESIGN — la dottrina "mai as-is" è incompatibile con la fusione |
+| `py-boilerplate/README.md` clone procedure step 4/5/7 | clone = rename token + delete guard + adjust seeds + replace test_item | la procedura si riscrive: niente guard deletion, i seeds restano l'unico punto di aggiustamento ambiente |
+| diff `py-brick-test/src` vs `py-boilerplate/src` | alberi byte-identici modulo rename token — py-brick-test È il boilerplate clonato | la duplicazione è reale e già divergente nei seeds (localhost vs docker-network) — la fusione elimina la deriva alla radice |
+| brick-test seed `20261215900000` vs boilerplate seed | brick-test: `nats://primebrick-nats:4222`, `host.docker.internal`, porta 3010 · boilerplate: `127.0.0.1`, porta 3020 | i seeds del boilerplate diventano docker-dev-network (cittadino dev-stack) — il clone li aggiusta come già previsto dallo step 5 |
+| `dev-stack.mjs:80-104` | py-brick-test wired in docker: mount `/app` rw, libs readonly, `dev_watch.py -m py_brick_test --watch src:db-meta`, publish 3010 | il wiring si traspone sul boilerplate — stessa meccanica, modulo `boilerplate`, porta propria |
+| `py-brick-test/__main__.py` | NESSUN guard nel clone — correttamente rimosso per procedura | conferma che il clone workflow già funziona; B lo rende inutile per il pilota |
+| boilerplate TS `src/__tests__/boilerplate.test.ts` (63 righe) | spec construction-time I/O-free dentro il template — ereditata da ogni clone | precedente di piattaforma esatto per la convergenza: le construction-spec python vivono in `py-boilerplate/tests/` |
+| `workspace/scripts` census | ZERO spec persistite del brick python — le prove P1 (boot/registration/heartbeat/HTTP/BE-visibility/shutdown) esistono solo come evidenza ledgered di sessione | **debito onesto**: le spec di cittadinanza non sono mai state materializzate — vanno scritte, e sotto B vivono nel boilerplate |
+| docker ps + logs `primebrick-py-brick-test` | container Up 2 days **unhealthy** — vedi anomalia sotto | — |
+
+### ⚠ ANOMALIA riportata (non assorbita) — blind surface key-rotation runtime
+
+Log brick-test: `service.gateway_online frame rejected: MESSAGE_KEY_GENERATION_UNKNOWN: no key for generation 310` (08:57) e `…generation 311` (10:10) — persistente oltre un'ora. HTTP/health risponde 200: il brick è **mezzo-morto**. Le rotation KMS della lane FLE (gen 4/5/6, ledger feature-field-security-fle 2026-12-18) hanno ruotato le message key fleet-wide; i servizi TS sopravvivono senza restart, il brick python no. W18b misurò la rotation a livello PROVIDER (6/6 conformance) — mai la cadenza runtime end-to-end (chi ri-legge il vault, quando, su unknown-generation). **Superficie cieca di cittadinanza**: va diagnosticata (implementazione sdk-py mancante vs wiring mancante vs semplice processo stale), estratta e misurata PRIMA che il pilota possa pretendere di passarla — dottrina coverage-first già ratificata in §13.66. La spec di cittadinanza del boilerplate includerà rotation-survival come verità end-user.
+
+### Design sotto B — cosa diventa cosa
+
+**Il boilerplate python diventa**: (1) clone-source template invariato nel ruolo, (2) cittadino permanente del dev-stack — boota, registra come service_code `boilerplate` (onesto, self-named: ciò che cloni È ciò che gira), schema proprio, test_item come contenuto demo permanente, (3) portatore delle proprie spec — construction-spec in `tests/` (ereditate dai cloni, precedente TS) + spec di cittadinanza parametriche (la definizione eseguibile di "un brick python è cittadino"), (4) oggetto della prova del 9 end-user WP3: registry FE, pagine CRUD auto-derivate, audit trail, eventi — come già ratificato per il pilota.
+
+**Muore**: `py-brick-test` — la fusione lo rende un doppione. Enumerazione distruttiva esplicita (dev-stack, dati di sola prova):
+1. container `primebrick-py-brick-test` stop+rm
+2. entry dev-stack.mjs py-brick-test → sostituita dal wiring boilerplate
+3. directory `primebrick-us-v3/py-brick-test/` — git rm (recuperabile da storia)
+4. schema PG dev `py_brick_test` DROP (dati di sola prova pilota, mai utente)
+5. riga service_registry dev del brick-test — cleanup coerente col census moduli
+
+**Conseguenze meccaniche sul boilerplate**: guard deletion; seeds docker-network (`nats://primebrick-nats:4222`, `be_base_url http://host.docker.internal:3001`) mantenendo porta propria 3020 dichiarata nel seed; db-meta re-firmato nel container (procedura esistente); README clone-procedure riscritto (step guard sparisce); `tests/` construction-spec nuovo.
+
+**Sequenza governed proposta** (coverage-first ratificata):
+1. diagnosi anomalia key-rotation (micro-indagine: implementazione sdk-py vs wiring vs stale) — decide se serve superficie conformance nuova
+2. RED spec construction-time (boilerplate wiring, mirror TS byte-fedele dove contratto)
+3. RED spec cittadinanza end-user (boot→registry→heartbeat→HTTP→BE-visibility→CRUD→audit→shutdown→rotation-survival) — materializza il debito P1 mai persistito
+4. implementazione boilerplate thin rewrite sopra il service layer vero (già conformance-misurato W1.3)
+5. GREEN in-session entrambe le spec + prova del 9 browser/HTTP/DB sul dev-stack reale
+6. morte py-brick-test come atto finale verificato (dopo che il boilerplate gira — mai prima)
+
+### Domande chiuse dall'analisi (nessuna guess)
+
+- identità: `boilerplate` self-named — rinominarlo per il pilota reintrodurrebbe la deriva che B elimina
+- test_item: resta contenuto demo permanente — serve alla prova CRUD end-user, già era l'esempio del template
+- TS boilerplate: dottrina invariata, lane diversa, mai scope
