@@ -3819,3 +3819,28 @@ La probe run delle 08:2x È il RED verbatim (lo stesso harness della spec formal
 **GREEN eseguito in sessione**: `node --test scripts/kms-ceremony-wedge.test.mjs` — **2/2 pass in 12s**: T1+T2 rotation gen-6 committata in-processo + retirement completo; T3 **secondo initiate accettato (200) nella stessa vita del processo** + abort cleanup verificato (dev resta a gen-6, zero pending).
 
 **Prova del 9 DB**: `kms.rotation` gen 4/5/6 tutte retired; `kms.root_anchor` contiene SOLO generation 6 (window replacement fisica); volatile `kms:ceremony:pending` scrubbed — la machine a riposo nella verità identica al post-restart. In-processo truth == restart truth: il wedge non esiste più.
+
+---
+
+## DRIFT config_entries — riparato (2026-12-18, utente: direzione a+b)
+
+**ERRATA onesta sul framing iniziale**: avevo raccontato il drift come "il cartello che mente" (dichiarazione sbagliata) — la verifica empirica ha ribaltato il quadro. Census cross-schema del dev: **7 schemi canonici** (ai/boilerplate/chancellor/crm/herald/job/storage) portano tutti la verità del mixin Auditable (`clock_timestamp()`, `'system'`, indice parziale `WHERE deleted_at IS NULL`); solo kms+devproof+py_brick_test divergevano con `now()`/null/indice pieno. **Il drift aveva ragione: la porta era costruita sbagliata, non il cartello** — la tabella KMS è nata fisicamente legacy, il warning la identificava correttamente dalla nascita del servizio.
+
+**Riparazione**: patch firmata dev-micha-3 `20270104090000_config_entries_auditable_alignment.sql` (us-v3 `1f9f7c6`) — ALTER default metadata-only + re-shape indice parziale canonico, zero mutazione dati. **GREEN verificato**: `checkDrift` pulito (la stessa enforcement machinery del boot), realtà fisica allineata alla famiglia canonica. Ordering nota: la patch è datata 20270104 per ordinare dopo l'anomalia di dating 20270103 preesistente — ledgered, non risolta qui.
+
+**Residuo cross-lane**: devproof e py_brick_test portano lo stesso difetto di nascita — territorio delle rispettive lane, mai assorbito qui.
+
+---
+
+## CENSUS residui FLE — lo stato vero della task table (2026-12-18, probe empirici)
+
+| riga table | verdict empirico | evidence |
+|---|---|---|
+| M2 — pii tier declaration su MetaColumn | **STALE — fatto** | `fieldSecured` esiste nei decorators dal (entity-decorators.ts:244/1075/1520), consumato fleet-wide |
+| M5 — RAM tablespace provisioning | **RESHAPED — esiste in forma evoluta** | il design originario immaginava tablespace PG tmpfs; ciò che esiste è il RAM query index in-process (`dal/src/query/ram-index.ts`) con lazy warm da ciphertext (piece 6.7), integrato in entity-service.ts:970. Incerto se la search end-to-end su campi secured è wired — da verificare con probe dedicata, mai assumere |
+| M6 — fieldsecurity RBAC guard | **STALE — fatto** | permessi `fieldsecurity.*` esistenti ed enforced — l'intera famiglia di spec FLE li esercita (grant/revoke/masking) |
+| M8-row — CRM first consumer | **STALE — fatto** | customer email secured e rewrappata attraverso TRE rotation ormai (census M9: 760 righe live gen-4) |
+| M9-row — FE contract masked cells | **STALE — fatto** | shield-lock GREEN con visual proof in M4 slice 3 |
+| M10 — docs dev-guide/user-guide + website wave | **APERTO — il residuo vero** | mai partito: la documentazione FLE non esiste, il claim website attende il RETURN-TO |
+
+**Verdetto census**: la task table mentiva in massa — il lavoro era avvenuto sotto nomi/forme diversi da quelli immaginati al TIC. I residui VERI sono: (1) M10 docs+website, (2) verifica end-to-end della search su campi secured (piece 6 wiring), (3) i residui M9 ledgered sopra. La table andrebbe riscritta onesta — la riscrittura è un edit del piano, non implementazione.
