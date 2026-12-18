@@ -117,8 +117,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | **TIC round 3 parte A**: census riuso (vault operativo + ceremony machine KMS letti interi) + probe exceljs browser + design gerarchia chiavi + data model brick | ✅ design scritto sez 3.1-3.4 | scoperte vincolanti: writeMode-only NON applicabile al vault utente (client è il decifratore — envelope serviti); salt Argon2 random non-email; zero auth surface nuova (server mai verifica password, AEAD-unwrap è il test); confine crypto per-SPAZIO non per-entry (ACL hidden server-side, industry standard); exceljs browser bundle esiste (`browser:` field in pkg) | round 3B: recovery ceremony detail + UX + spec RED |
 
 | 2026-12-18 | **TIC round 3B**: calibrazione Argon2 misurata + recovery flow Bitwarden esatto mappato + ceremony nostro design | ✅ done | Argon2 64MiB/3/4 = 265.4ms su hw riferimento (default industry adottato come proposta); flow recovery: fingerprint-trust enrollment, admin-browser decrypt, temp password via Send link (convergenza machinery); VERITÀ escrow esplicitata: org può leggere vault personale — enrollment opt-in informato obbligatorio; DIRETTIVA vincolante: lib+FE UX passano da utente prima di ratifica | round 3C: UX decision points preparati per coinvolgimento utente + edge cases PRF + spec RED |
+| 2026-12-18 | **TIC round 3C**: edge cases PRF chiusi + escrow-scope non-bloccante + spec slice 1 forma + UX decision points preparati | ✅ done in attesa risposte UX | PRF per-credenziale (tabella figlia passkey_envelopes, max 5 come Bitwarden), stessa passkey login riusabile (zero nuovi enrollment), bifase creation/auth-time per matrix Chrome, device-bound truth raccontata; escrow scope non forka il design (stessa tabella/ceremony, default totale) | attesa U1-U7 → spec RED definitiva |
 
-## Status: 🟠 TIC ROUND 3 — spina + recovery ceremony progettati, Argon2 calibrato; prossimo: UX decision points per l'utente (direttiva coinvolgimento) + spec RED slice 1 — Plan date: 2026-12-18 UTC
+## Status: 🟠 TIC ROUND 3C — edge cases PRF chiusi, UX decision points U1-U7 presentati in chat ATTESA RISPOSTE; escrow scope porta aperta non-bloccante — Plan date: 2026-12-18 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -346,3 +347,25 @@ MEMBRO: login piattaforma normale → unlock vault con temp → ROTAZIONE FORZAT
 ```
 
 Cosa si riusa VERBATIM dal census KMS ceremony-machine: stato volatile abort-harmless pre-commit, ledger append-only fingerprint-only, distribuzione via mail, scrub RAM post-operazione, ordinamento commit. Cosa è diverso: niente Shamir (escrow è RSA-wrap non split), la ceremony vive nei browser di due attori non in un solo operatore.
+
+## TIC ROUND 3C — EDGE CASES PRF CHIUSI + PREPARAZIONE UX (2026-12-18)
+
+### 3.10 Passkey-PRF edge cases — chiusi engineering-grade (non domande: sono meccanica)
+
+1. **Ogni passkey produce un PRF output DIVERSO** — il segreto PRF è per-credenziale. Conseguenza: `passkey_envelope` non è un campo singolo in user_keys ma una riga per credenziale enrolled (tabella figlia `vault.passkey_envelopes`: credential_id → envelope UK). L'utente può enrollare più passkey (Bitwarden: fino a 5 — adottiamo lo stesso bound).
+2. **La STESSA passkey del login piattaforma può sbloccare il vault** — PRF si valuta con salt per-origin ma la credenziale è la medesima (stesso RP ID = stessa origine piattaforma). L'inventario `user_passkeys` esistente è la lista candidata: al setup vault l'utente sceglie una passkey esistente O ne crea una nuova — zero cerimonie di enrollment nuove nel caso comune. Il vault non introduce credential nuove per costruzione.
+3. **Creation-time vs auth-time PRF** (matrice round 2): Chrome ≤146/Edge non espongono PRF in creation su Windows → il flow è bifase per costruzione: all'enrollment si tenta creation-time PRF; se assente, l'envelope si completa silenziosamente alla prima authentication PRF-capace. L'utente non vede mai la differenza; il design registra lo stato `pending_prf` fino a completion.
+4. **Passkey synced vs device-bound**: passkey iCloud/Google-synced funzionano ovunque col same credential; Windows Hello pre-sync è device-bound — se l'utente perde il device perde QUEL unlock method (mai il vault: resta password + altre passkey + recovery). Verità UX da raccontare in enrollment.
+5. **PRF valutata a ogni unlock = l'autenticatore deve essere presente a ogni sblocco** — è la feature stessa (possession factor). Nessun caching del PRF output oltre la sessione-sbloccata: al lock, tutto scrubbed.
+
+### 3.11 Escrow scope — porta tenuta aperta senza fork del design (utente non ha ancora scelto total vs solo-org)
+
+Il data model non cambia tra le due opzioni: escrow della UK (totale) vs escrow della sola OVK-membership (solo-org) differiscono per QUALE chiave viene wrappata, stessa tabella, stessa ceremony. Default proposto: totale (industry standard, motivazione enterprise documentata); la forma solo-org resta implementabile additiva se ratificata prima della spec RED slice escrow (slice 1 crypto-spine non tocca escrow affatto — la decisione non blocca nulla ora).
+
+### 3.12 Spec RED slice 1 — forma architetturale registrata (il testo definitivo si scrive alla chiusura UX)
+
+La slice 1 (spina crypto end-to-end) certificherà sullo stack reale: attivazione vault utente (keygen+wrap dual-envelope) → unlock con password E con passkey → creazione entry → **verifica DB che server conserva solo ciphertext illeggibile** (prova del 9 centrale: SELECT sulla riga mostra blob, mai plaintext) → re-lettura e decifratura client → lock e re-unlock → wrong-password failure AEAD. Zero UX definitiva richiesta: la slice prova la spina con UI minima scaffolding, la UX ratificata arriva nelle slice successive.
+
+### 3.13 UX decision points — presentati all'utente in chat (direttiva coinvolgimento), risposte pendenti
+
+U1 unlock screen shape; U2 separazione visiva spazi + regola movimento entry tra spazi; U3 reveal/copy interaction + clipboard; U4 lock indicator/countdown; U5 gestione grant inline vs settings; U6 generator opzioni; U7 import wizard conflitti duplicati.
