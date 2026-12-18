@@ -48,6 +48,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | self-review precisione riferimenti | ✅ done | eliminati i range approssimati; corretti refs nav/relation/bulk/audit/events/cache; matrice aggiornata | mantenere il pack come input, non come verità eterna |
 | 2026-12-18 | controllo incrociato copy website hero/zero-gen contro DAL TS | ✅ done | anomalia trovata: gli snippet non dichiarano `@AuditTrail()` ma il copy vende audit trail; `@AuditTrail` è opt-in separato nel DAL | la lane website deve correggere la sorgente TS prima di tradurre quei due blocchi |
 | 2026-12-18 | checker in-memory dei riferimenti `repo/path:line` nei due piani | ✅ done | 101 occorrenze controllate: tutti i file esistono e tutti i range sono dentro la lunghezza dei file; zero replacement char; zero righe tabella rotte | commit path-scoped del pack + aggiornamento lane-madre |
+| 2026-12-18 | `git add` path-scoped dei due piani, `git commit`, `git push origin feature/nav-virtual-groups-red-specs` | ✅ done | commit `d0c355a` pushato su `origin/feature/nav-virtual-groups-red-specs`; nessun file delle lane sporche incluso | handoff all'utente/sessione Python |
 
 > Continuation of `feature-website-polyglot-code-tabs.md` — estrae solo la
 > verità empirica Python necessaria a sbloccare la lane website. Non è un
