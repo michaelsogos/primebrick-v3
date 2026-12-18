@@ -86,7 +86,7 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | 2026-12-18 | RESTRUCTURING 2-level IA completed — megamenu + overview + privacy sector page definitive ×6 | ✅ spec compliance-ia 42/42 GREEN on live :4321; astro check 0 errors; visual prova del 9 (super-hero, GDPR section, megamenu open) | website `225f24c` pushed; previews canonized+deleted; super-hero design: sector thesis + visual section index | user evaluation live |
 
-## Status: 🔴 TIC REDO — user rejected the megamenu shape (29 acronym tiles = double violation); Part P transcribes the complete verbatim doctrine, AWAITING USER VALIDATION before any TOC — Plan date: 2026-12-18 21:05 UTC / 22:05 CET
+## Status: 🟠 TOC — doctrine VALIDATED by user (Part P8); overview+privacy frozen as aesthetic reference; building: megamenu 7-tile mirror + all 6 missing sector pages ×6 — Plan date: 2026-12-18 21:30 UTC / 22:30 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -1082,6 +1082,23 @@ The megamenu "Compliances & Regulations" is the exact structural mirror of the U
 3. Overview stays as built (user loves it) — tiles already anchor-linked; verify all live.
 4. Privacy page stays as built pending user verdict on the super-hero.
 5. Spec update: megamenu smallness pinned (7 tiles, no acronym tiles, no dead tiles), complete navigation pinned (every tile live everywhere).
+
+---
+
+### P8 — USER VALIDATION + aesthetic-reference constraint (2026-12-18, verbatim)
+
+User verbatim: "corretto, ma non toccare l'attuale OVERVIEW PAGE e la GDPR
+PAGE, sono talmente belle che le voglio tenere finché la reference estetica
+ti sia replicabile mentre fai la prima pagina".
+
+- Doctrine Part P VALIDATED — TOC authorized.
+- `/compliance/` overview and `/compliance/privacy/` (the GDPR content)
+  are FROZEN as the aesthetic reference — no restructuring, no reskinning.
+  The only permitted touch is wiring-completion the doctrine itself demands
+  (tiles flipping live as sector pages come into existence): zero aesthetic
+  change, and it is declared transparently in the report.
+- The first new sector page (sec-it) is built replicating that aesthetic —
+  it is the proof the reference is replicable.
 
 ---
 
