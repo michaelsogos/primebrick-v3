@@ -3982,3 +3982,33 @@ Typecheck: sdk tsc clean, kms tsc clean. Prossimo: slice 2 — idle self-shutdow
 - Nimue (AI), Herald, Chancellor confermati come naming convention arturiana di piattaforma — questo ledger è l'ancora della convenzione per le lane future
 
 **Wave di chiusura aggiornata**: T5 rename kms→galahad (spec RED propria, governed) → slice 2 idle self-shutdown → slice 3 waker → slice 4 read-side → slice 5 proxy wake-through → T2/T3/T4 invariati
+
+### T5 receipts — censimento superfici rename kms→galahad (2026-12-18 sera, empirico file:line + DB live)
+
+**La distinzione governante scoperta nel censimento**: esistono DUE famiglie di riferimenti "kms" — (a) l'IDENTITÀ-WIRE del servizio (routing/discovery/addressing: rinomina tutto), (b) il VOCABOLARIO DI DOMINIO key-management (industry term come "API": resta). Precedente verificato: herald servizio vs notifications dominio — e le permission herald sono `herald.provider.*` cioè il nome del brick È il namespace permission (`sdk/src/auth/permissions.ts:424-435`).
+
+**MAPPA DELLE SUPERFICI — cosa rinomina (wire identity)**:
+| superficie | da | a | evidenza |
+|---|---|---|---|
+| directory brick | `us-v3/kms/` | `us-v3/galahad/` | 25 file con self-reference nel brick |
+| package name | `primebrick-kms` | `primebrick-galahad` | dev-hot.mjs CONTAINER_MIGRATED check su pkg.name |
+| service_code (registry) | `kms` | `galahad` | DB live: `service_registry: kms\|http://localhost:3100`; re-registration boot-time, vecchia riga cleanup |
+| PG schema | `kms` | `galahad` | information_schema live: schema `kms` esiste; patch migration ALTER SCHEMA (mai edit shipped) |
+| NATS subjects owned | `kms.mesh.genesis`, `kms.anchor_committed`, `kms.rotation_committed`, `kms.rotation_retired`, `kms.sequence_revive` | `galahad.*` | `kms/src/events-declaration.ts:12-29`, `ceremony-machine.ts:344`, `genesis-engine.ts:92`, log boot |
+| JetStream stream | `KMS` | `GALAHAD` | log boot "durable, stream KMS" |
+| proxy path gateway | `/svc/kms/*` | `/svc/galahad/*` | BE wildcard registry-driven (`be/src/index.ts:74`) — segue re-registration GRATIS; consumatori hardcoded devono migrare |
+| FE hardcoded paths | `/svc/kms/api/v1/actions` ×2 | `/svc/galahad/...` | `fe/src/lib/components/kms-custody/KmsCeremonyDialog.svelte:80`, `fe/src/routes/(app)/system/settings/custody/+page.svelte:74` (+ e2e specs ×3) |
+| permission family | `kms.initialize/rotate/recover/import` | `galahad.*` | `sdk/src/auth/permissions.ts:416-421` — Category-2 verbs; grants live in dev DB (bounded migration) |
+| docker image/container | `primebrick-kms` | `primebrick-galahad` | dev-stack entry + spec kms-docker-dev |
+| dev-stack + spec workspace | entry kms, gates G1-G8 refs | galahad | `workspace/scripts/dev-stack.mjs`, `kms-docker-dev.test.mjs` |
+
+**COSA RESTA — vocabolario di dominio (decisione ledgered, utente può overridden)**:
+- `sdk/src/kms/` intero modulo (mesh-client-sync, redis-mesh-root-store, dek-custody, mesh-blob-format…) — è la machinery key-management DELLA PIATTAFORMA, non la superficie privata del brick. `kms:mesh:root` redis rendezvous key resta: si legge "la mesh key-management", vero dominio anche post-rename (come `/api/v1` non rinomina quando i servizi rinominano)
+- `KmsProvider`/`internal-kms-provider` — porta verso il BACKEND crittografico (Vault transit), vendor-neutral per contratto (`crypto/kms-provider.ts:1-20`): mai stato il nome del microservizio
+- i18n keys `kms.events.*` — identificatori interni catalogo; rinominarli = patch migrazione traduzioni BE per zero gain (shipped rows orfane). Le traduzioni user-facing che dicono "KMS" restano industry-term legittimo
+- herald `kms_ceremony_share_template` seed — contenuto dati del dominio cerimonie, non routing
+- shipped patch filenames (`*_i18n_kms_rotation.sql` ecc.) — immutabili per dottrina mai-edit-shipped
+
+**FATTORE DI RISCHIO RIDOTTO dal censimento**: ZERO consumatori code cross-servizio dei soggetti `kms.*` fuori dal brick (solo docs generate chancellor) — la distribuzione chiavi avviene via redis rendezvous + PG anchor, i soggetti NATS sono superficie osservabilità/trigger. La migrazione wire è quindi: brick-internal + schema + registry + FE paths + permission grants + docker/dev-stack. Probe residue per il design turn: righe dati job_triggers/notification rules referenzianti kms (censimento colonne corretto), webhook registrations, herald template bindings runtime.
+
+Prossimo passo: spec RED end-user T5 (la verità finale: il servizio risponde come galahad attraverso il gateway, schema/permission/docker rinominati, zero residui wire `kms` nei consumatori) → implementazione migrazione.
