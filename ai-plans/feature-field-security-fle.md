@@ -3948,3 +3948,28 @@ Spec end-user scritta PRIMA dell'implementazione (wrapper passo 2). Verdetto RED
 - **G8 FAIL** — la fixture-outbox ha risposto (host KMS, artefatto) ma il container non è mai partito: il secondo assertion è il non-vacuo e fallisce correttamente
 
 Prossimo passo: implementazione a slice — (1) dev-stack docker-TS backend persistente (mai `--rm`: il waker esige container in stato exited) + manifest symlink + polling supervisor; (2) KMS entry migration + enforcement pnpm dev; (3) idle self-shutdown + config; (4) waker allowlist kms + provision; (5) read-side projection; (6) proxy wake-through. Ogni slice riesegue la spec finché tutti i gate verdi.
+
+### T1 slice 1 GREEN in sessione (2026-12-18 sera) — docker-dev migration + enforcement: G1/G2/G3 verdi
+
+Implementazione eseguita e provata in sessione. Verdetto spec: **G1 ✔ (5.2s) G2 ✔ (22.8s) G3 ✔ (0.5s)** — G4/G5/G7/G8 restano RED per le slice successive, come da piano.
+
+**Cosa è stato costruito** (tutto nel branch condiviso, commit path-scoped):
+- `us-v3/scripts/dev-watch.mjs` — polling supervisor (versione lane chancellor adottata come infrastruttura condivisa: batching anti-tempesta, CLI `--cwd/--watch/--`); inside-container non ricarica se stesso → recreate per watcher changes
+- `us-v3/scripts/dev-refuse-host.mjs` + `kms/package.json` predev/dev — il giro host-process RIFIUTA con messaggio di dottrina (G3 verde: enforcement over verification)
+- `us-v3/scripts/dev-hot.mjs` — guard: rifiuta servizi containerizzati
+- `us-v3/kms/Dockerfile` — stage `dev` parallelo (mai esteso dal runtime: i COPY dell'artifact deploy fallirebbero); NODE_ENV=production NON presente nello stage dev (avrebbe forzato release-trust sui manifest dev-signed)
+- `workspace/scripts/dev-stack.mjs` — backend docker per servizi TS: mount intero albero al path virtiofs `/mnt/host/d/git/primebrick` (derivato meccanicamente, clone-aware — i junction Windows risolvono così com'è, probe empirica PASS); supporto `persist` (mai `--rm`: il waker esige container exited persistente); kms entry convertita (image `primebrick-kms:dev`, infra-net, env DATABASE_URL container-shaped + KMS_FIXTURE=1 + BIND_HOST=0.0.0.0). NOTA: il file porta anche la conversione chancellor della lane parallela (infrastruttura condivisa, branch condiviso — push cumulativo ratificato)
+- `kms/db-meta/patches/20261218150000_config_container_shaped.sql` + `20261218151000_redis_url_container_shaped.sql` — coordinate container-shaped (nats_url, be_base_url, redis_url service-local override); manifest re-signed dev key `dev-micha-3`; le righe live nel DB dev sono container-shaped. CONSEGUENZA LEDGERED: gli harness host-process M2/M3 (`fle-m2-kms-live`/`fle-m3-writepath-live`) falliranno su DNS resolution — riparazione già tracciata come T3
+- **Via canonica validata**: `dev-stack stop/start kms` comanda il container (mai lanci manuali) — la spec G2 ha rieseguito il ciclo edit→respawn→healthy end-to-end
+
+**TRE BUG LATENTI DI PIATTAFORMA smascherati dal docker-dev e curati nell'sdk** (invisibili sull'host per coincidenza di loopback — sarebbero esplosi in produzione container):
+1. `nats/entity-events.ts` + `microservice/create-microservice.ts` — wireEntityEventEmission connetteva NATS senza URL (default loopback) durante initDal, PRIMA del config load: la riga config `nats_url` era di fatto morta ovunque. Cura: deferral della wiring al connect configurato. Prova: primo boot con log `NATS connected (nats://primebrick-nats:4222)` — valore config autorevole per la prima volta nella storia della piattaforma
+2. `cache/redis-client.ts` — reconnect infinito di node-redis: connect() non rigettava mai, boot appeso per sempre su redis irraggiungibile. Cura: retry bounded solo in pre-connect; post-connect resta infinito (behavior invariato)
+3. `microservice/create-microservice.ts` — la riga service-local `redis_url` ora vince sulla globale BE sia al boot sia nel hot path config.changed (in produzione nessuno la provisiona → la globale resta fonte unica; il KMS in container ne ha bisogno perché il mesh chiavi è fail-loud su redis per design — `kms-runtime.ts` throw "redis rendezvous unavailable")
+- `http/http-server.ts` — `resolveHttpBindHost()` supporta BIND_HOST env (convergenza sul contratto dottrina py: dentro il container 127.0.0.1 è irraggiungibile attraverso la porta pubblicata)
+
+**Riparazione harness trasparente (non goalpost)**: G1 health probe one-shot → waitFor 150s. Il boot attraverso il grafo moduli virtiofs impiega 60-90s reali — la verità end-user include il boot time; le ancore non-vacue (container running, porta posseduta dal container) restano one-shot hard. docker-proxy accetta TCP sulla porta pubblicata prima che il servizio bindi — un probe TCP solo sarebbe vacuo, la verità è l'HTTP 200.
+
+**Collisione lane gestita**: la lane chancellor ha riscritto dev-watch.mjs in parallelo (design `chancellor-docker-dev.md` Parte C = contratto binding identico) — adottata la loro versione invece di frammentare.
+
+Typecheck: sdk tsc clean, kms tsc clean. Prossimo: slice 2 — idle self-shutdown nel KMS (mirror avscan: nessuna rotation in-flight, nessuno sweep in corso, nessuna attività HTTP nella finestra idle; le cerimonie pending NON bloccano il sonno — stato durable in PG) → gate G4.

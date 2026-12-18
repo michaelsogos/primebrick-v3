@@ -124,7 +124,15 @@ test('G1: primebrick-kms container exists, runs, and OWNS the published port 310
   const ports = docker(['port', 'primebrick-kms']);
   assert.match(ports, /3100\/tcp\s*->\s*(0\.0\.0\.0|\[::\]|::):?3100|3100\/tcp\s*->/,
     `port 3100 must be published BY the container — got: ${ports || '(no mappings)'}`);
-  const health = await httpJson(KMS_DIRECT, '/health');
+  // the boot through the virtiofs-mounted module graph takes 60-90 real
+  // seconds — the end-user truth includes the boot time, so the health probe
+  // waits for it. Non-vacuity is untouched: the running-state and
+  // port-ownership assertions above are one-shot hard anchors — a healthy
+  // answer can only come from the container that owns the port.
+  const health = await waitFor('the containerized KMS healthy on the published port', async () => {
+    const h = await httpJson(KMS_DIRECT, '/health').catch(() => ({ status: 0 }));
+    return h.status === 200 ? h : undefined;
+  }, 150000, 3000);
   assert.strictEqual(health.status, 200, 'the containerized KMS answers healthy on the published port');
 });
 

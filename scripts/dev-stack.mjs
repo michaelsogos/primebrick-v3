@@ -63,10 +63,34 @@ const SERVICES = [
   { name: 'herald',      dir: resolve(ROOT, 'primebrick-us-v3/herald'),      port: 3008 },
   { name: 'ai',          dir: resolve(ROOT, 'primebrick-us-v3/ai'),          port: 3004 },
   { name: 'webhook',     dir: resolve(ROOT, 'primebrick-us-v3/webhook'),     port: 3005 },
-  // chancellor — the job-handler successor (job-handler-to-chancellor-rename
-  // plan): cutover 2026-12-18 — inherits port 3006, job-handler removed from
-  // the stack (its folder survives until the Phase C decommission checkpoint).
-  { name: 'chancellor',  dir: resolve(ROOT, 'primebrick-us-v3/chancellor'),  port: 3006 },
+  // chancellor — jobs engine, docker-dev ONLY (chancellor-docker-dev lane,
+  // user directive 2026-12-18: the container is the ONLY way of working —
+  // the host-process path is dead, enforced in the brick's own scripts).
+  // Same converged shape as kms: one bind mount of the whole tree at the
+  // virtiofs path — node_modules junctions resolve byte-identically
+  // (probe-ledgered). Always-on in dev — never persist, never waker-managed.
+  { name: 'chancellor',  dir: resolve(ROOT, 'primebrick-us-v3/chancellor'),  port: 3006,
+    docker: {
+      image: 'primebrick-chancellor:dev',
+      container: 'primebrick-chancellor-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        // Migration-key trust is a property of the TARGET DATABASE, not of
+        // the process shape: the container is production-shaped (NODE_ENV=
+        // production — sdk 0.0.0.0 bind) yet migrates the shared dev
+        // database whose patches are dev-signed. Explicit posture — the
+        // brick's allowedTrust reads it (reference pattern for the fleet).
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        // mounts the devwatch probe route (D7 hot-reload measurement) —
+        // absent in every production shape, the surface does not exist there
+        PRIMEBRICK_DEV_CONTAINER: '1',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3006, 3006],
+    } },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
   { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
@@ -87,6 +111,10 @@ const SERVICES = [
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
         KMS_FIXTURE: '1',
+        // production socket shape without the production trust posture —
+        // the published port is unreachable on a loopback bind by
+        // construction (polyglot-platform deployment-shape variable).
+        BIND_HOST: '0.0.0.0',
       },
       workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/kms`,
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/kms --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
