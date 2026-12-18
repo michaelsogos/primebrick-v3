@@ -4570,3 +4570,68 @@ Durante gli atti il boilerplate stesso è crollato (health 000, registry stale) 
 ## 13.75 — W2.2 CHIUSA — clone-procedure doc rewrite (2026-12-18)
 
 La coda documentale di §13.74 è risolta: il clone-procedure README del boilerplate è stato riscritto sulla realtà post-guard — step guard-removal rimosso (il guard non esiste più), enforcement del rename documentato onestamente come collisione naturale (il boilerplate stesso tiene porta 3020 e codice `boilerplate` sul dev-stack: un clone non rinominato non può bootare sullo stesso stack), riferimenti al pilota morto py-brick-test sostituiti coll'entry boilerplate stessa, nuova sezione specs: construction-spec (viaggia col clone in tests/) e citizenship-spec parametrica documentate come definizione eseguibile di done. **Verifica empirica dei comandi documentati**: construction-spec lanciata col comando esatto scritto nel doc → 5/5 OK in container; dev-stack.mjs syntax check OK. W2.2 è chiusa in ogni sua parte: thin rewrite misurato, cittadinanza 6/6 live, pilota usa-e-getta morto e committato, clone-procedure coerente colla realtà. Prossima wave del programma: W3 — pilota P2-P4 slices secondo task table.
+
+## 13.76 — W3 TIC: il brick diventa visibile — nav-derivation surface + E2E browser (2026-12-18)
+
+Turno TIC puro post-W2.2. Lettura obbligatoria eseguita: §13.36 (decomposizione P1-P4), §13.65-66 (TIC P2 in sei turni — design T6/T7 ratificato), §13.67-75 (W2.x execution). La presente TIC verifica empiricamente cosa è cambiato da T6 a oggi e fissa la sequenza esecutiva — zero implementazione in questo turno.
+
+### Doc receipts (doc:line, empirici questa sessione)
+
+| doc:line | fatto vincolante | conseguenza design |
+|---|---|---|
+| live `service_registry` (query SQL reale, 2026-12-18) | TS bricks storage/herald/crm portano `endpoints.nav`; **boilerplate python NO** — chiave assente; kms/webhook senza nav (headless, corretto) | il blind spot è misurato live, non ricordato: il brick è invisibile per costruzione |
+| live `service_registry` crm `endpoints.nav` | shape reale: `{nav: {nav: [{id,kind:group,children:[{href:/crm/customers, label_key:crm.customers.nav, default:true}, {href:…/create, sidebar:false, label_key:…nav.create}]}]}}` — albero ricorsivo virtual-group, create leaf presente | il target wire exact che il golden extraction deve riprodurre |
+| `sdk/src/microservice/create-microservice.ts:674-675` | wiring TS: `mergeBuiltinNav(deriveEntityNav(brandedNav?.entityDecls ?? [], options.nav, {module_code, suppress_entities}), schemas)` — la STESSA entityDecls che costruisce le route | python ha già `entity_decls` sul brand del route handler (W2.2) — la seam esiste, manca la derivation |
+| `sdk/src/http/derive-entity-nav.ts:1-43` (docstring contratto) | riconoscimento strutturale mai import-based: `relationFacet`→mai leaf, `dictFacet`→settings/enumerators, standard→list+create; opt-out `nav:false` unica via di fuga; derivazione TOTALE — authored = cosmetic-only per href; placement precedence: authored stesso href → meta.navigation.group_path → strutturale | il contratto da estrarre — il subset pilota è standard-only, fail-loud su facet ignoti (T6 ratificato) |
+| `sdk/src/http/derive-entity-nav.ts` (249 righe) + `core/src/nav-tree.ts` (336 righe) | pura logica ricorsiva zero I/O — `upsertNavLeaf` algebra composta dalla derivation | golden-extraction candidates perfetti — stessa classe delle superfici già misurate |
+| `sdk/src/http/service-routes.ts:52-77` | EntityRouteDecl = EntityRouterConfig + spec cosmetics; ServiceRoutesHandler branda entityDecls per registrazione+docs | la shape input della extraction fixture |
+| `us-v3/boilerplate/src/index.ts` | **ZERO nav authored nel boilerplate TS** — derivazione pura; crm invece dichiara `nav: CRM_NAV` (cosmetic override) | il pilota python è il caso minimale: niente authored — tutto deriva strutturalmente |
+| §13.66 T4 (questo piano) | validateNavDeclaration gira BE-side all'enrollment — language-neutral, MAI da portare; access keys derivate BE-side, nav authored con access = rigettata | il port python non gestisce né validation né access — solo emissione valida-per-costruzione |
+| §13.66 T6/T7 (questo piano) | sequenza onde ratificata: nav derivation in W2, E2E browser in W3 (7 test seriali); BLIND-C translations = task dati brick; custom page vanilla JS legale zero-toolchain | la numerazione wave è slittata (W2.1/W2.2 erano sub-wave) — il contenuto resta ratificato: questa wave esegue il residuo |
+
+### Stato misurato vs design T6 — cosa è già chiuso, cosa resta
+
+| pezzo T6 | stato 2026-12-18 |
+|---|---|
+| BLIND-A read-side composition | ✅ CHIUSO W1.3 — entity-list-composition 39/39, service python compone, brick thin lo usa live |
+| BLIND-E meta circolare | ✅ CHIUSO W1.3 — entity-meta-merge 5/5, TEST_ITEM_META derivato byte-exact |
+| boilerplate thin rewrite + permissions per-op | ✅ CHIUSO W2.2 — citizenship 6/6 live, construction 5/5 |
+| actions test-ping/test-echo | ✅ CHIUSO W2.2 (decisione A) — implementate e servite |
+| **BLIND-B nav derivation port + wiring** | ❌ APERTO — il cuore di questa wave |
+| **BLIND-C translations seeds 7 lingue** | ❌ APERTO — task dati brick |
+| **module-assets serving + custom page vanilla** | ❌ APERTO — la prova RPC browser |
+| **spec E2E browser 7 test** | ❌ APERTO — la prova del 9 finale |
+
+### Evoluzioni di contesto da assorbire onestamente
+
+1. **Identità pilota**: il target non è più `py-brick-test` (morto §13.74) ma `boilerplate` — nav placement `/system/boilerplate` (part_of=system ≠ code, due-segmenti per contratto F9)
+2. **Albero ricorsivo virtual-group**: il contratto nav è la shape 2026-12 (parent B3 — il lane utente nav-virtual-groups): derive-entity-nav emette l'albero ricorsivo, mai il flat legacy — la extraction misura la verità corrente
+3. **Facets python**: in TS i facet sono getter sul service instance; in python la EntityDecl dal-py porta il fatto persistenziale direttamente (decl-carried) — il port legge dalla decl, structural recognition preservato nello spirito (fail-loud se una decl dichiara facet dict/relation che python non supporta ancora)
+4. **mergeBuiltinNav**: builtin contributions = entità infrastrutturali dal-pg (sequences) — python dal-py non ha builtin entities: il merge è vacuo-per-costruzione in v1, implementato come passthrough documentato, mai mock
+
+### Sequenza esecutiva — tre sub-wave + prova finale
+
+**W3.1 — nav-derivation conformance surface** (coverage-first, il grosso):
+1. estrazione golden `nav-derivation` dalla reference TS: input = entity decl fixture (standard entity, con/senza permissions.create, nav:false opt-out, authored cosmetic leaf, placement variants) → output = nav tree byte-exact (recursive shape, label keys, hrefs, sidebar flags, createFormFields nelle routes)
+2. RED python misurato (modulo inesistente — il tribunale condanna)
+3. implementazione sdk-py: port `derive_entity_nav` + tree algebra `upsert_nav_leaf` (subset standard, fail-loud su facet ignoti) + wiring in `create_microservice` → `endpoints.nav` nel register payload
+4. GREEN entrambe le lingue + suite fabric verde
+5. prova live: restart boilerplate → SQL service_registry mostra `endpoints.nav` popolato per `boilerplate` — il brick dichiara la propria visibilità
+
+**W3.2 — translations seeds** (BLIND-C, task dati): patch migrazione boilerplate con ~15 chiavi × 7 lingue shaped come il seed crm (nav labels test_item, entity/field labels) → re-sign manifest → verify: il launcher mostra label tradotte, mai chiavi raw
+
+**W3.3 — custom page + module-assets**: serving statico transport-only nel brick (shape crm module-assets-route) + custom page vanilla JS hand-authored `mountPage(el, ctx)` che invoca test-ping/test-echo + dichiarazione nav authored per la custom leaf
+
+**W3.4 — spec E2E browser** (`primebrick-fe-v3` playwright seriale, design §13.65 invariante ma fondato): nav visibility con label tradotta → ELT list meta-driven → create via form → update → delete → custom page RPC mount+invoke+error-surface → cross-proof `/svc/boilerplate/api/v1/...` identico in shape a `/svc/crm/...`
+
+### Decisioni risolte da evidenza (mai domande se l'evidenza basta)
+
+- **tree algebra dentro la superficie composta**: upsertNavLeaf non si estrae separatamente — la derivation lo esercita attraverso tutti i branch (placement precedence copre le merge policy); scenari piccoli localizzano comunque il failure. Se il RED risultasse non-localizzabile, split in wave successiva — decisione documentata, mai dogma
+- **nessuna domanda utente aperta**: T6/T7 hanno ratificato ogni fork di design; l'identità boilerplate è conseguenza della decisione B; il subset standard-only è ratificato; la custom page vanilla è ratificata (D-C)
+- **boundary espliciti**: NON in W3 — dict/relation/companion facets (python non li ha — fail-loud), audit read depth, bulk/duplicate, FLE, display-joins. Se la extraction scopre dipendenze non censite → STOP → report
+
+### Verifica pre-implementazione eseguita in questa TIC
+
+- registry live interrogato: nav assente per boilerplate, presente shape-nota per crm — RED end-user già misurato di fatto
+- reference TS localizzato e misurato in dimensioni (249+336 righe pure logic)
+- seam python verificata: entity_decls sul brand del route handler esiste (W2.2) — la wiring ha dove attaccarsi
