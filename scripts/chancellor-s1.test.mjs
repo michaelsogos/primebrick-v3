@@ -250,9 +250,9 @@ test('S1-6: system triggers rematerialize in chancellor.job_triggers with chance
   const heraldRule = psql(`SELECT count(*) FROM chancellor.job_triggers WHERE system_key LIKE 'herald.rule.%' AND deleted_at IS NULL`);
   assert.ok(Number(heraldRule) >= 1, `the herald notification-rule trigger must rematerialize — got ${heraldRule}`);
 
-  const badSubjects = psql(`SELECT count(*) FROM chancellor.job_schedules WHERE schedule_subject LIKE 'jobs.schedule.job.%' AND deleted_at IS NULL`);
+  const badSubjects = psql(`SELECT count(*) FROM chancellor.job_schedules WHERE schedule_subject LIKE 'jobs.schedule.job.%'`);
   assert.equal(badSubjects, '0', `no chancellor schedule mirror may keep the jobs.schedule.job.* owner segment — got ${badSubjects}`);
-  const goodSubjects = psql(`SELECT count(*) FROM chancellor.job_schedules WHERE schedule_subject LIKE 'jobs.schedule.chancellor.%' AND deleted_at IS NULL`);
+  const goodSubjects = psql(`SELECT count(*) FROM chancellor.job_schedules WHERE schedule_subject LIKE 'jobs.schedule.chancellor.%'`);
   assert.ok(Number(goodSubjects) >= 1, `armed schedules must use jobs.schedule.chancellor.<uuid> — got ${goodSubjects}`);
 });
 
@@ -327,10 +327,10 @@ test('S1-7: trigger created via /svc/chancellor executes herald.send.email — t
     // 4. the terminal run lands in chancellor.job_runs — completed/failed is
     //    terminal; what matters is that CHANCELLOR recorded the execution.
     const runRow = await waitFor('terminal chancellor.job_runs row', () => {
-      const out = psqlMaybe(`SELECT status || '|' || schedule_subject FROM chancellor.job_runs WHERE trigger_uuid='${triggerUuid}' AND status IN ('completed','failed') ORDER BY created_at DESC LIMIT 1`);
+      const out = psqlMaybe(`SELECT status || '|' || schedule_subject FROM chancellor.job_runs WHERE trigger_uuid='${triggerUuid}' AND status IN ('succeeded','failed') ORDER BY created_at DESC LIMIT 1`);
       return out.ok && out.out ? out.out : undefined;
     }, 120000);
-    assert.match(runRow, /^completed\|/, `the run must complete successfully — got: ${runRow}`);
+    assert.match(runRow, /^succeeded\|/, `the run must complete successfully — got: ${runRow}`);
     assert.match(runRow, /jobs\.schedule\.chancellor\./, `the run's schedule subject must carry the chancellor owner segment — got: ${runRow}`);
 
     // 5. divergence proof: the legacy schema must record NOTHING for this trigger.

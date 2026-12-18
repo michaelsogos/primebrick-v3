@@ -46,7 +46,10 @@ const SERVICES = [
   { name: 'herald',      dir: resolve(ROOT, 'primebrick-us-v3/herald'),      port: 3008 },
   { name: 'ai',          dir: resolve(ROOT, 'primebrick-us-v3/ai'),          port: 3004 },
   { name: 'webhook',     dir: resolve(ROOT, 'primebrick-us-v3/webhook'),     port: 3005 },
-  { name: 'job-handler', dir: resolve(ROOT, 'primebrick-us-v3/job-handler'), port: 3006 },
+  // chancellor — the job-handler successor (job-handler-to-chancellor-rename
+  // plan): cutover 2026-12-18 — inherits port 3006, job-handler removed from
+  // the stack (its folder survives until the Phase C decommission checkpoint).
+  { name: 'chancellor',  dir: resolve(ROOT, 'primebrick-us-v3/chancellor'),  port: 3006 },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
   { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
   // kms — memory-mesh key custody (feature-field-security-fle M8): always-on
