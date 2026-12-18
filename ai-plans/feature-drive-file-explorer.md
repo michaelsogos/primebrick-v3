@@ -69,6 +69,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | seed da radice post-ratifiche | ⚪ seed | decisioni utente trascritte sopra | TIC-1 all'attivazione |
 | 2026-12-18 | verifica explorer esistente/pianificato | ✅ zero ovunque | grep ui-repo/fe-v3/piani: nessun file explorer; machinery kind page + remote-chunk esistente | — |
 | 2026-12-18 | verifica stato avscan (correzione utente) | ✅ INTEGRATO | `avscan/src` completo (clamd/scanner/seaweed/store), commit us-v3 `b518d0d` pipeline live-verified; bytepath pubblica scan.requested+wake; lifecycle effimero waker; MAX_ATTEMPTS 2 ratificato | il drive eredita scan gratis |
+| 2026-12-18 | cross-ledger da TIC vault round 1: enforcement object_grants query-level MAI implementato (`bytepath.ts:451` "Grant evaluation lands with the explorer slice" — deferimento esplicito a QUESTA lane) | 🔴 gap owned da questo piano | il filtro grants è scope del drive explorer slice per il byte-path stesso — la domanda TIC-1 ownership grants ora include: il drive implementa l'enforcement per primo e diventa il precedente | TIC-1 all'attivazione |
 
 ## Status: ⚪ SEED — da attivare per direttiva utente — Plan date: 2026-12-18
 

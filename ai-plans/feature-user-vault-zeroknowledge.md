@@ -89,18 +89,65 @@ Every turn, in this order, NO EXCEPTIONS:
 | `storage/src/domain/entities/vault_entry_entity.ts` | revision semantics, write-once, race-guard unique — la FORMA storia segreti | transposizione forma, mai custody |
 | `scripts/object-storage-contract/storage-contract.json` acl_model | grantee user/org/role/module × rights read/write/delete/share, no implicit admin bypass | precedente ACL ratificato — hidden è l'estensione nuova |
 | `be-v3/src/modules/auth/services/webauthn.service.ts` + `user_passkey_entity.ts` | passkey enrollment/auth ceremonies esistenti e provate | riuso direttiva utente F1-B |
+| `primebrick-us-v3/docs/ai/workflow.md` (re-read TIC round 1) | doc-first prima di TIC; doubt protocol docs→user mai indovinare; RIPRENDERE≠PROCEED | questo turno è TIC pura: zero implementazione, zero file di prodotto toccati |
+| `be-v3/src/modules/auth/services/webauthn.service.ts:1-100` (TIC round 1) | cerimonie auth Casdoor-mediate: challenge server-side Casdoor, relay cookie BE, session map in-memory | la ceremony vault-PRF bypassa tutto questo per costruzione — browser↔autenticatore diretto, zero server |
+| Bitwarden whitepaper `bitwarden.com/help/bitwarden-security-white-paper/` (TIC round 1) | key hierarchy completa: user symmetric key pivot, RSA-OAEP sharing, org wrapping, escrow recovery, emergency access, passkey-PRF unlock, SSO trusted devices | reference architecture mappato — sezione TIC round 1 |
+| `contributing.bitwarden.com/architecture/cryptography/crypto-guide/` (TIC round 1) | content-encryption-key per item, whole-document envelope > field-level, EncString deprecato per nuovi usi, MasterPasswordUnlockData abstractions | lezioni design: entry come documento intero cifrato, mai campo-per-campo |
+| `primebrick-us-v3/storage/src/services/bytepath.ts:451` (TIC round 1) | "Grant evaluation lands with the explorer slice" — enforcement grants mai implementato | gap censito: il filtro ACL hidden sarà machinery nuova dentro dottrina ratificata |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-18 | seed da radice post-ratifiche | ⚪ seed | decisioni trascritte | TIC all'attivazione |
 | 2026-12-18 | census riuso machinery (direttiva "non inventare") | ✅ completato | tabella sopra con file:line — passkey PRF mai usata oggi (grep vuoto), WebCrypto native primitives da probe-are | TIC |
+| 2026-12-18 | **TIC ATTIVATA per direttiva utente** ("iniziamo fase tic a turni completa e approfondita") — lane vault prima del drive per zero dipendenze bloccanti | ✅ round 1 | proposta struttura esecuzione in chat: TIC-architettura completa → ratifica utente → slices TIC→TOC alternate (mai tutta-la-TIC poi tutto-il-TOC: l'analisi decade con lane parallele che mutano la piattaforma) | round 2 |
+| 2026-12-18 | probe WebCrypto browser REALE (playwright, Chrome 158 Windows, secure context localhost:5173) | ✅ misurato | PBKDF2-SHA256: 210k iter 39ms / 600k iter (OWASP min) 104ms — costo unlock sostenibile; AES-GCM-256: 1MiB encrypt 1.3ms decrypt 1.1ms, 100 entry×2KiB in 1.2ms — costo crypto RUMORE, non-issue; RSA-OAEP-4096: keygen 1.36s one-time, wrap 0.7ms unwrap 9.8ms; ECDH P-256/HKDF/X25519/Ed25519 nativi; Argon2 assente nativamente (confermato — serve wasm se scelto) | — |
+| 2026-12-18 | probe WebAuthn client capabilities stesso browser | ✅ **`extension:prf: true`** | `PublicKeyCredential.getClientCapabilities()`: prf TRUE, hmacCreateSecret TRUE, largeBlob TRUE, credBlob TRUE, passkeyPlatformAuthenticator TRUE (macchina Windows Hello) — PRF supportato client-side sulla piattaforma di riferimento; attenzione: la capabilities map riflette browser+piattaforma, l'autenticatore concreto va verificato alla ceremony (prova del 9 = Windows Hello reale) | round 2: support matrix cross-device |
+| 2026-12-18 | census passkey implementation per domanda PRF | ✅ scoperta architetturale chiave | `webauthn.service.ts:1-100`: le cerimonie AUTH sono Casdoor-mediate end-to-end (challenge in sessione server Casdoor, relay cookie BE) — MA la ceremony vault-PRF non passa da Casdoor per costruzione: è affare browser↔autenticatore (`navigator.credentials.get` con estensione prf chiamato dal FE stesso sulla stessa RP origin); `user_passkeys.credential_id` inventario riutilizzabile per allowCredentials. La mediazione Casdoor è IRRILEVANTE per il vault — zero machinery server nuova per la ceremony | — |
+| 2026-12-18 | studio profondo modello Bitwarden (whitepaper + crypto-guide contributing) | ✅ mappato completo | gerarchia: User Symmetric Key = pivot di tutto (ogni metodo unlock la decifra); master password → PBKDF2/Argon2id (salt=email) → master key → HKDF stretch → wrap user key; RSA-OAEP keypair per utente; org sharing = org symmetric key wrappata per-member RSA pubkey; **account recovery enterprise = escrow**: user key wrappata con ORG RSA pubkey all'enrollment, recovery = admin decifra con org privata e ri-wraps per nuova master password — item preservati; emergency access = user key wrappata per grantee RSA pubkey con wait-time; **content-encryption-key PER ITEM** (cipher keys) per decoupling rotazione; whole-document envelope > field-level EncStrings (performance/tampering — loro deprecano EncString); passkey-PRF unlock documentato ("if the passkey is PRF-capable, use it to decrypt"); SSO trusted-devices = device-stored key per SSO-only users | round 2: tradurre in design nostro |
+| 2026-12-18 | census enforcement ACL row-level esistente | 🔴 **GAP — non esiste machinery** | `bytepath.ts:451` verbatim: "Grant evaluation lands with the explorer slice" — object_grants è tabella+modello ratificato ma l'enforcement query-level non è implementato DA NESSUNA PARTE; namespace/org scoping sì (bytepath serve solo same-org). L'enforcement hidden ACL del vault sarà machinery nuova dentro la dottrina RBAC+grants — mai reinventare il MODELLO (quello è ratificato), implementare il filtro | cross-ledger piano drive |
 
-## Status: ⚪ SEED — da attivare per direttiva utente — Plan date: 2026-12-18
+## Status: 🟠 TIC ROUND 1 CHIUSO — fattibilità crypto provata empiricamente, modello riferimento mappato; round 2 = design architetturale + domande utente — Plan date: 2026-12-18 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | Seed + census riuso + ratifiche | ✅ done | 2026-12-18 | questo file |
-| 2 | TIC: key derivation probe (WebCrypto PBKDF2 nativo vs Argon2 wasm), passkey-PRF support reale browser/authenticator, studio profondo modello Bitwarden org-sharing + recovery, ACL hidden query-enforcement shape, data model brick vault | ⏳ not done | — | spec/probe persistenti mai usa-e-getta |
-| 3 | TIC-2: UX vault design (unico kind page, reveal/copy auditato, generator, import CSV/Bitwarden/1Password/KeePass) + spec RED | ⏳ not done | — | — |
-| 4 | TOC slices + prova del 9 browser reale (end-user: creo segreto, server vede solo ciphertext, condivido, hidden enforcement) | ⏳ not done | — | — |
+| 2 | TIC round 1: probe WebCrypto/prf reali + census passkey + studio Bitwarden + census ACL | ✅ done | 2026-12-18 | ledger sopra — fattibilità provata, zero domande aperte bloccanti |
+| 3 | TIC round 2: design architetturale implementation-grade (key hierarchy nostra, unlock policy, recovery model, data model brick, ACL hidden shape) + domande utente decision-grade | ⏳ not done | — | prossimo turno |
+| 4 | TIC round 3: UX vault design (unico kind page, reveal/copy auditato, generator, import CSV/Bitwarden/1Password/KeePass) + spec RED architetturale | ⏳ not done | — | — |
+| 5 | TOC slices (alternate TIC→TOC per slice, ratifica utente pre-PROCEED) + prova del 9 browser reale | ⏳ not done | — | — |
+
+---
+
+## TIC ROUND 1 — EVIDENZE COMPLETE (mai ri-probabilizzare: sono misure)
+
+### 1.1 Fattibilità crittografica — misurata, non stimata (probe live Chrome 158/Windows, secure context reale della piattaforma)
+
+| primitive | risultato | verdetto per il design |
+|---|---|---|
+| PBKDF2-HMAC-SHA256 600k iter (OWASP min 2024+) | **104ms** | costo unlock una-volta-per-sessione sostenibile; 210k = 39ms — si può salire oltre 600k se voluto |
+| AES-GCM-256 | 1MiB in 1.3ms; 100 entry tipiche (2KiB) in **1.2ms totali** | il costo crypto è rumore: TUTTO il vault si decifra in millisecondi — nessun vincolo architetturale da performance |
+| RSA-OAEP-4096 | keygen 1.36s (una tantum enrollment), wrap 0.7ms, unwrap 9.8ms | sharing per-member viabilissimo |
+| X25519/Ed25519/ECDH-P256/HKDF | nativi presenti | primitive moderne disponibili se servono (HPKE-style) — opzione, non decisione |
+| Argon2id | assente nativamente | richiede bundle wasm (~100KiB+audit) — il tradeoff KDF è decisione round 2: PBKDF2 nativo-audited-by-browser vs Argon2 memory-hard ma wasm |
+| WebAuthn `extension:prf` | **TRUE sulla macchina di riferimento** | passkey-PRF unlock è fattibile — la prova del 9 finale sarà Windows Hello reale |
+
+### 1.2 Il modello Bitwarden mappato (reference ratificato — si studia, non si copia ciecamente)
+
+La lezione architetturale centrale: **esiste UNA chiave pivot per utente (User Symmetric Key) e tutto il resto è wrapping machinery**. Ogni metodo di unlock (master password, passkey-PRF, device, recovery, emergency) non è una crittografia diversa — è un modo diverso di UNWRAPPARE la stessa chiave. Questo significa: i metodi di unlock sono ADDITIVI e indipendenti — si può partire con master-password + passkey-PRF e aggiungere dopo senza ri-cifrare nulla (si aggiunge solo un nuovo wrapping della stessa chiave).
+
+Catena: master password → KDF (salt=email utente) → master key → HKDF-stretch → wrap/unwrap User Symmetric Key → la user key cifra le chiavi per-item (content-encryption-keys) → le per-item cifrano le entry. Rotare la master password = re-wrap della sola user key, mai re-encrypt del vault. Rimuovere un membro da un vault org = re-wrap per i rimanenti (forward-only: chi è uscito ha già visto — verità documentata, mai nascosta).
+
+Recovery enterprise (il nodo che serve all'utente-enterprise): enrollment volontario nel recovery = la user key viene wrappata anche con la RSA pubkey dell'ORG e conservata come escrow. Recovery = admin org decifra escrow con la org private key (che l'admin possiede via sua membership) e re-wraps per la nuova master password dell'utente. **Vault personali senza escrow = NESSUN recovery possibile — chi perde la chiave perde tutto: è la verità zero-knowledge, va raccontata in UX onestamente.**
+
+### 1.3 Census enforcement ACL — il gap onesto
+
+L'enforcement row-level dei grants NON esiste in piattaforma (`bytepath.ts:451` lo deferisce esplicitamente all'explorer slice). Il MODELLO è ratificato (RBAC capability + grants row), l'implementazione del filtro query-level sarà nuova — condivisa come concetto tra drive e vault, mai duplicata come codice se emerge una primitiva comune (decisione round 2/3).
+
+### 1.4 Domande decision-grade che il round 2 prepara per l'utente (MAI poste ora — prima il design completo)
+
+1. KDF: PBKDF2-600k+ nativo vs Argon2id wasm (memory-hard ma bundle+audit)
+2. Unlock policy: passkey-PRF primario + master password fallback? master password primario? entrambi sempre?
+3. Recovery: escrow org enterprise sì/no; verità "personali senza recovery" confermata
+4. Content-encryption-key per entry (modello Bitwarden) vs chiave-vault diretta
+5. Grant per-vault vs per-entry (costo/UX/hidden enforcement)
