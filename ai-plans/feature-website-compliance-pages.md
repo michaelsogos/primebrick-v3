@@ -77,10 +77,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 13:20 UTC | megamenu content model ratificato con screenshot (user verbatim) | ✅ done | Part K11: megamenu 1:1 — prima voce overview "Tutte le compliances" (specchio "Tutti i Casi d'Uso"), poi una voce per pagina acronimo con icona+nome+tagline; MIEI "visual group headers" corretti e uccisi; settori = tassonomia per catalogo/ordinamento, non righe header | singola domanda ancora aperta: contenuto slot PREVIEW (non risposta dall'utente in questo turno) |
 | 2026-12-18 14:00 UTC | preview-slot doctrine adottata da correzione cross-lane ratificata (soc-deep iter 5) — domanda NON posta per protocollo | ✅ done | Part M: codice mai medium di evidenza; census machinery reale → ricostruzione stereotipata onesta mai screenshot; artefatti pubblici reali (VPAT) come prova terminale; simulazione editoriale disconnessa morta | prossima singola domanda round 3: coverage depth — quali obblighi diventano sezioni |
 | 2026-12-18 15:00 UTC | visual self-explanation doctrine ratificata (user verbatim su artefatto soc-deep) + coverage depth DERIVATA da verbatim ratificati — domanda A/B/C ritirata, mai posta | ✅ done | Part M4: preview deve spiegare da sola visivamente, pill morte, testi mai veicolo della spiegazione; Part M5: copertura corpus rilevante completa — niente omesso silenziosamente, combinazioni licenziate, framing abilitatore copre obblighi deployer, scope honesty per capitoli non-prodotto | round 3 sostanzialmente chiuso → prossima: domanda pilota + apertura round 4 |
+| 2026-12-18 15:40 UTC | utente: "quando inizio a vedere qualcosa????" — round 4 compresso, pilota GDPR, esecuzione preview-first | ✅ decisione trascritta | Part N: worktree isolato `primebrick-v3-website-compliance` su `feature/compliance-pages` da develop (main tree occupato dalla lane soc-deep); pattern preview mirrorato da soc-deep; iteration 1 = hero + coverage skeleton + Art.32 flagship FLE + Art.17 compatto | spec RED → implementazione → GREEN → prova del 9 in questo turno |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 3 CLOSED in substance — visual doctrine ratified (M4), coverage derived (M5); next: pilot-page question then round 4 — Plan date: 2026-12-18 15:00 UTC / 16:00 CET
+## Status: 🔵 EXECUTING — pilot GDPR preview iteration 1 in progress on `feature/compliance-pages` worktree; round-4 compressed per user urgency (Part N) — Plan date: 2026-12-18 15:40 UTC / 16:40 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -889,6 +890,72 @@ Binding coverage doctrine:
   mirror · docs relationship ✅ mirror · preview doctrine ✅ this part.
 - Coverage depth: CLOSED by derivation in M5 (written after this note —
   ordering here is ratification order, not logic order).
+
+---
+
+---
+
+## Part N — Round 4 compressed: pilot decision + preview-first execution architecture (2026-12-18)
+
+Context: user — "torniamo alle nostre pagine, quando inizio a vedere
+qualcosa????" The TIC rounds 1-3 are closed; the user's urgency ratifies the
+compressed execution path: the preview-iteration pattern already proven by
+the soc-deep lane IS the round-4 architecture for the validation phase.
+Canonization architecture (megamenu wiring, i18n ×6 modules, catalog,
+production URLs) is designed when the pilot preview is ratified, not before.
+
+### N1. Pilot — GDPR (working decision by the lane, correctable)
+
+The user did not pick among GDPR/PCI/WCAG — they asked for visible output
+instead. Lane decision, stated openly: GDPR, because (a) richest verified
+mechanism backing (FLE, audit, retention, crypto-erasure), (b) the privacy
+lane is closing the DSR circle in parallel — the page can cite
+roadmap-truth, (c) it is the flagship of the Privacy sector and exercises
+the hardest content case: if the template holds for GDPR, the other 28 are
+downhill.
+
+### N2. Worktree isolation — verified facts
+
+- `primebrick-v3-website` main tree is on `feature/soc-deep-treatment` with
+  the parallel lane's ACTIVE uncommitted work — same-tree branching would
+  hijack foreign state. Lane isolation: git worktree at
+  `primebrick-v3-website-compliance/` on branch `feature/compliance-pages`
+  from `develop` (60b4eee, verified up-to-date with origin).
+- Spec harness contract (`specs/support/server-setup.mjs`): reuses healthy
+  :4321 — which serves the WRONG tree for this lane. All spec runs use
+  `SPECS_FORCE_EPHEMERAL=1` so the harness boots astro dev from the
+  worktree. User visual iteration: dedicated dev server from the worktree
+  on a distinct port, never touching :4321.
+
+### N3. Preview iteration pattern (mirrored from soc-deep, verified)
+
+- Page: `src/pages/[lang]/preview/compliance-gdpr.astro` — prerendered,
+  en+it only, `noindex`, preview badge with iteration number, never linked
+  from production nav; copy inline en+it inside proof components.
+- Proof components: `src/components/preview/compliance/*.astro`.
+- Sitemap: `EXCLUDE_PATHS` extended with `preview/compliance-gdpr`
+  (filesystem-glob does not see getStaticPaths filtering — pattern
+  replicated from `preview/soc-deep`).
+- Spec: `specs/compliance-gdpr-preview.spec.ts` — fetch-based vitest
+  encoding END-USER truths (route 200, markers present, fabrication guards
+  absent), never mechanism tests.
+- Canonization ×6 deletes the preview forever — same contract as soc-deep.
+
+### N4. Iteration 1 content scope (this turn)
+
+1. Hero — GDPR badge, title, enabler-doctrine tagline, intro, CTAs.
+2. Coverage skeleton — the obligation map as page structure (permanent
+   feature, not scaffolding): chapters grouped, sections keyed to articles.
+3. Flagship section: **Art. 32 — Security of processing** with the FLE
+   backup-by-construction visual (the user's own canonical example:
+   backups are the deployer's job, but `@FieldSecured` makes them contain
+   only ciphertext). Visual doctrine M4: self-explaining composition, zero
+   narration furniture, stereotyped real-format artifacts.
+4. Art. 17 — Right to erasure, compact honest treatment (crypto-erasure).
+
+Truth discipline: every claim verified against the Part I/J evidence matrix
+— FLE/crypto-erasure/audit are TRUE-today; DSR machinery is roadmap-truth
+and phrased as such per the truth doctrine.
 
 ---
 
