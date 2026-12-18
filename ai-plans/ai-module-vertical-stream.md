@@ -1480,7 +1480,7 @@ permessi base vuoti per design (la protezione deve venire dalla ownership, mai d
 | piece | outcome end-user | stato |
 |---|---|---|
 | **E0 TIC** | radiografia console completa — fault line F2 scoperta, tabella 13 parti, display drift verdict latente | ✅ 2026-12-18 (workspace 5046001) |
-| **E1** | riconciliazione contratto cascade: doc filter_field ref-only vs realtà vocab shippata — la verità si scrive, zero behavior change | ⏳ |
+| **E1** | riconciliazione contratto cascade: doc filter_field ref-only vs realtà vocab shippata — la verità si scrive, zero behavior change | ✅ 2026-12-18 — core 3/3 + fe 4/4 GREEN, prova del 9 lettura in contesto |
 | **E2** | MOVE ConfigList → ui-lib (blast radius 2) + migrazione wiring config console — primo move, prova il pattern end-to-end | ⏳ |
 | **E3** | MOVE entity-form → ui-lib (blast radius 12) + migrazione form body CerebellumSheet | ⏳ |
 | **E4** | MOVE entity-list composition → ui-lib (blast radius 74) + migrazione data wiring console + delete-flow assembly | ⏳ |
@@ -1617,6 +1617,20 @@ La console hand-rolla esattamente ciò che `use-entity-op` canonizza (`AiSetting
 
 ##### E1 — riconciliazione contratto cascade (piccolo, zero risk)
 
+**E1 TIC doc receipts (2026-12-18)**:
+
+| doc:line | fatto |
+|---|---|
+| `primebrick-v3-core/src/entity-meta.ts:358-372` | il tipo typed È GIÀ completo: closed union con membro oggetto `{entity, value_field, label_field?}` + guard `isEntityBackedOptionsSource` — la realtà shippata è contrattuale, sono le prose a mentire |
+| `primebrick-v3-core/docs/dev-guide/api-reference.mdx:904-923` | la prosa canonica VERITIERA esiste già: entity-backed dictionary documentato con cascade client-side, zero refetch, semantiche governate verbatim — fonte del linguaggio per la riconciliazione |
+| `primebrick-v3-core/docs/dev-guide/entity-meta.mdx:243-245` | STALE: enumera solo i vocabolari stringa (manca anche `system.roles` oltre alla shape oggetto) |
+| `primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:159` | STALE: options_source documentato come closed union di sole stringhe |
+| `primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:179` | STALE: `filter_field` "`type:"ref"` only" — la menzogna verbatim da riconciliare |
+| `primebrick-fe-v3/src/lib/entity-form/depends-on.ts:44-60` | meccanismo ref: filtro server `/list?filters[0][field]=…` con refetch — specie server-filtered |
+| `primebrick-v3-ui/src/lib/entity-form/vocab-field.svelte.ts:1-37` | meccanismo vocab: derivazione client-side da vocabolario cachato, zero refetch — specie client-derived; semantiche allineate arch-wide |
+| `primebrick-fe-v3/src/lib/entity-form/FormFieldDispatcher.svelte:766` | auto-select-single è semantic governata arch-wide presente nel form-engine — le due specie condividono la semantica, differisce solo il trasporto |
+
+
 **Fatti censiti**: la stessa dichiarazione `depends_on.filter_field` guida DUE meccanismi shape-determined — (a) ref-colonne: il form-engine host applica un filtro server `/list?filters[0][field]=…` con refetch al pivot change (`depends-on.ts:44-60` verbatim); (b) vocab entity-backed: `useVocabField` deriva client-side dai row cachati, zero refetch. Le semantiche governate SONO allineate arch-wide: disabled-until-pivot, reset-on-pivot-change, auto-select-single — presente in ENTRAMBI (`FormFieldDispatcher.svelte:766` verbatim "Auto-select-single — the governed arch-wide semantic").
 
 **Contenuto slice**: `entity-metadata.mdx` impara la specie vocab — `filter_field` non è più documentato ref-only ma shape-determined (ref → server-filtered; options_source entity-backed → client-derived). Nessuna riga di codice produzione toccata. RED spec: test documentale che il vocab cascade è documentato (grep-based doc truth, stesso pattern D4). GREEN immediato. **Effort: ~1h. Files: 1 doc + 1 spec.**
@@ -1642,6 +1656,9 @@ Censimento onesto: entity-form/entity-list-composition NON hanno domanda console
 ##### E5/E-final — dev-guide "come si costruisce una custom page"
 
 Il deliverable didattico, alimentato dai fatti del batch: anatomia di una custom page governata (chrome host, sheet engine, bridges, vocab-field, runEntityOp post-E2), quando una parte è custom di diritto (CerebellumSheet come reference anatomy completa), la legge del move demand-driven. Pubblicato in us-v3 dev-guide + cross-ref fe-v3.
+
+
+**E1 EXECUTION LEDGER (2026-12-18)**: RED onesto catturato pre-fix (core 2/3 fail, fe 4/4 fail — la menzogna ref-only era verbatim presente). Implementazione chirurgica 3 punti stale: `fe entity-metadata.mdx` options_source row (+shape entity-backed, +iana.tzones che mancava anche lui) e filter_field row (shape-determined two-species, esempio ai_cerebellum canonico); `core entity-meta.mdx` options_source enumeration (+system.roles mancante, +shape oggetto con rimando api-reference). Linguaggio derivato dalla prosa canonica già veritiera `api-reference.mdx:904-923` — mai inventata. GREEN in-sessione: core 3/3, fe 4/4. Prova del 9: lettura delle sezioni nel contesto — coerenti, la nota preesistente su prop/control_prop resta vera (non riguarda filter_field). Spec persistenti: `core/src/entity-meta-docs-truth.test.ts`, `fe-v3/src/lib/__tests__/docs-truth-entity-metadata.test.ts`. Scoperta di slice ledgered: il tipo typed era già completo (`entity-meta.ts:364`) — erano solo le prose a mentire, incluso `system.roles` omesso nel core doc.
 
 **Batch E residuo onesto: E1 (~1h) → E2 (~1gg) → E3 (~½gg) → E4+E5 documentali.** Il batch si è contratto perché lane 8 e i batch precedenti avevano già fatto il grosso — questa è la prova che la migrazione procede, non un fallimento del piano.
 
