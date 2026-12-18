@@ -1,0 +1,149 @@
+# B2 — Retention matrix machinery (blocco compliance program)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   live-stack queries are MANDATORY in TIC. TOC transcribes the plan:
+   zero analysis — an open question in TOC means the plan is defective.
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+8. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+9. Stop-gate mechanical: implementation edit without pre-existing RED
+   spec / spec never executed GREEN in-session / missing commit / plan
+   not updated — each BLOCKS the turn's closure.
+
+> Blocco B2 del programma compliance — padre: `analysis-privacy-compliance-us-regulations.md` Parte K.
+> Metodo ratificato: TIC-1 empirica → TIC-2 spec esaustive → TOC → mai due blocchi in volo.
+> Missione (Parte J rescope): primitive abilitanti, no-produzione, docs=contratto.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-dal-v3/src/meta/entity-decorators.ts:1146-1166` | `@Retention(duration)` — expiry policy ortogonale a `@Partition`; su entity partizionata DEVE stare sulla partition column; su non-partizionata drivea row-level sweep nello stesso maintenance run; audit tables hanno retention propria via `@AuditTrail` | la primitiva dichiarativa ESISTE — B2 la applica, non la inventa |
+| `primebrick-dal-v3/src/dal/partition-maintenance.ts:1-27` | executor generico guidato interamente da entity metadata: children purge → default-strays → `partman.run_maintenance(parent)` per parent; sweeps row-level per `@Retention` non-partizionate; audit non-registrate cadono sullo stesso sweep — "retention never depends on physical shape" | l'enforcement è universale e già costruito — nessun machinery nuovo da scrivere nel dal |
+| `primebrick-dal-v3/src/dal/partition-maintenance.ts:99-102` | `needsPartitionMaintenance` gate: registry con `@AuditTrail`/`@Partition`/`@Retention` → il system job si arma per costruzione | aggiungere `@Retention` a un'entity arma automaticamente il servizio — zero wiring manuale |
+| `primebrick-v3-sdk/src/microservice/partition-maintenance-job.ts:1-39` | system job per-costruzione: trigger materializzato via jobs control plane, user owns schedule, code owns contract; `needed=false` → niente mount, niente trigger ("a trigger for a job that can't run is a lie") | herald senza trigger oggi è COERENTE: zero superfici retentioned nel suo registry — si arma da solo alla prima dichiarazione |
+| `primebrick-dal-v3/docs/dev-guide/audit-trail.mdx:70-78` | audit retention 12 mesi default, override via `@AuditTrail({retention})` — "a governed schema change, never a hidden database edit" | le retention sono diritto schema-governed — i periodi B2 sono dichiarazioni in entity meta, mai SQL manuali |
+| `primebrick-workspace/ai-plans/analysis-glba-readiness.md:78` | GLBA §314.4(c)(6): disposal sicuro entro **2 anni dall'ultimo uso** salvo business need | upper bound framework per i log operativi |
+| `primebrick-workspace/ai-plans/analysis-ccpa-readiness.md:203` | CCPA regs §7101: request registry retention 24 mesi | riferimento per superfici registry (D5+, non B2) |
+| `primebrick-workspace/ai-plans/analysis-cpra-readiness.md:74` | CPRA §1798.100(c): retention limitata a quanto necessario/proporzionato — **disclosure per categoria obbligatoria** | la matrice deve essere queryable/visibile, non solo enforced |
+| `primebrick-workspace/ai-plans/analysis-gdpr-readiness.md:135` | GDPR Art.5 storage limitation: "auth_events/telemetry/sender_log senza retention vs audit 12 mesi" — gap registrato | la contraddizione che B2 chiude |
+| `primebrick-workspace/ai-plans/analysis-hipaa-readiness.md:93` | HIPAA §164.316: documentazione safeguard conservata **6 anni** | documentation class — fuori scope tabelle operazionali ma vincola eventuali security-evidence exports |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-18 00:05 UTC | `SELECT parent_table, retention FROM partman.part_config` live | ✅ censito | 44 parent registrati: TUTTI `*_audit` a `12 months` + `ai.ai_conversations` a `6 months` — zero tabelle domain operative | il gap è confermato strutturalmente |
+| 2026-12-18 00:06 UTC | grep `@Retention` across us-v3/be-v3 entities | ✅ censito | **UNA sola occorrenza in tutto il corpus**: `ai_conversation_entity.ts:48` `@Retention("6 months")` | la primitiva è quasi mai stata applicata |
+| 2026-12-18 00:10 UTC | probe tabelle candidate in partman | ✅ verificato | `public.auth_events`, `ai.ai_telemetry`, `ai.ai_messages`, `herald.sender_log`, `storage.objects`, `storage.object_versions` — ZERO in part_config, zero partizionate | nessuna delle 6 è governata fisicamente |
+| 2026-12-18 00:15 UTC | volumi/età live | ✅ misurato | `auth_events` **13130 righe da 2026-07-28** (~5 mesi, IP/UA/username plaintext); `ai_telemetry` 114 da 07-27; `ai_messages` 146 da 10-12; `sender_log` 34 righe tutte di oggi (herald neonato) | auth_events è il backlog più grande — 5 mesi di security log non governati |
+| 2026-12-18 00:18 UTC | entity shapes | ✅ verificato | `auth_event_entity.ts:26` `@PublicEntity` immutable, expiry col `event_at`; `ai_telemetry_entity.ts:12` expiry col `created_at`; `sender_log_entity.ts` NON auditable, `sent_at`/`status_changed_at` entrambe nullable con default clock_timestamp; `ai_message_entity.ts:23` `@PartitionChildOf(conversations)` — **già governata a cascata dal parent** | ai_messages NON è un gap — esce dal perimetro; sender_log ha un nodo nullable-column |
+| 2026-12-18 00:20 UTC | triggers maintenance armati live | ✅ verificato | `ai/api/crm/job.partition_maintenance` ×17 run ciascuno (ultimo oggi), `storage` ×3 — **herald ASSENTE** (coerente col gate: zero superfici retentioned nel registry) | l'enforcement corre già in produzione-dev; herald si arma alla prima dichiarazione |
+| 2026-12-18 00:25 UTC | grep test partition/retention in dal-v3 | 🔴 gap critico | ZERO file test matching partition/retention/maintenance in `primebrick-dal-v3/src` — e soprattutto: **lo sweep row-level non è MAI corso su un'entity reale** (unico `@Retention` esistente è su parent partizionata) | il path sweep è machinery mai esercitata — la spec B2 è la sua prima prova empirica, non-vacuity obbligatoria |
+| 2026-12-18 00:28 UTC | storage.objects shape | ✅ verificato | `object_entity.ts:10` `Deletable(Auditable(EntityBase))` — soft-delete | object metadata lifecycle = purge-after-delete, semanticamente DIVERSO da age-expiry — questione di scope (Q2) |
+
+## TIC-1 — il quadro empirico completo
+
+### Il "c'è tutto" — machinery esistente e provata
+1. `@Retention(duration)` decorator — dichiarativo in entity meta, schema-governed
+2. Executor universale nel dal: partman drop per partizionate, row-sweep per non-partizionate, children cascade, default-strays cleanup — tutto metadata-driven
+3. System job per-costruzione in ogni microservizio sdk: armato live, 17 run per servizio, zero wiring manuale
+4. Audit retention 12 mesi: 43 tabelle governate live — il pattern funziona in anger
+
+### Il "non è come dovrebbe" — i debiti esatti
+1. **auth_events**: 13k righe/5 mesi di IP+UA+username senza expiry — security log GDPR/GLBA-critical, cresce per sempre
+2. **ai_telemetry**: usage data pseudonimo senza expiry
+3. **herald.sender_log**: PII pesante (recipients + `interpolated_sent_message` plaintext) — appena nato e già senza retention dalla nascita
+4. **lo sweep row-level non è mai stato esercitato** — machinery untested-by-reality; l'unico path provato è partition-drop
+5. **la matrice non è visibile**: partman.part_config mostra solo i parent partizionati — gli sweep non-partizionati non compaiono in NESSUN catalogo queryable. CPRA impone disclosure per categoria: oggi nessuno può rispondere "cosa vive quanto" da una sola fonte
+
+### NON-gap verificati (mai lavorarci)
+- `ai_messages`: `@PartitionChildOf` — purge a cascata dal parent, design corretto e già attivo
+- tutte le `*_audit`: 12 mesi live, enforcement provato da 17 run × 5 servizi
+- `ai_conversations`: 6 mesi live — l'unica applicazione `@Retention` esistente
+
+## DOMANDE APERTE — decisione utente richiesta (domande chiare)
+
+### Q1 — i periodi di retention per tabella
+I periodi sono policy del deployer, ma la piattaforma deve dichiarare default sensati. Proposta dell'agente, da ratificare o modificare:
+
+| tabella | proposta | razionale |
+|---|---|---|
+| `public.auth_events` | **12 mesi** | security log: allineato all'audit trail; GLBA disposal bound 2yr rispettato con margine; intrusion-lookback realistico |
+| `ai.ai_telemetry` | **12 mesi** | metriche pseudonime; allineamento matrice; volume irrisorio |
+| `herald.sender_log` | **3 mesi** | la categoria più pesante: corpi email interpolati plaintext — GDPR minimization spinge corto; webhook reconciliation vive in giorni, non mesi |
+
+### Q2 — object metadata (storage.objects/object_versions): dentro o fuori B2?
+Semanticamente diverso: sono `Deletable` — il lifecycle è **purge-after-delete** (quanto resta una riga soft-deleted prima dell'hard-delete), non age-expiry. E si intreccia col destino dei BYTES in seaweedfs. Opzioni:
+- **(a) fuori da B2** — la lane la affronta col design del ciclo di vita object-store (B7-adjacente); B2 resta chirurgico sui log operativi ← **raccomandazione agente**
+- (b) dentro con scope limitato al solo metadata (purge righe deleted dopo X), bytes lifecycle rimandato
+
+### Q3 — la matrice visibile: catalogo queryable in B2?
+CPRA impone retention disclosure per categoria. Oggi la verità è spezzata: partman.part_config (partizionate) + entity meta (sweep). Opzioni:
+- **(a) thin slice in B2**: una vista/entity `retention_matrix` derivata che unifica le due fonti — queryable, base della disclosure ← **raccomandazione agente**
+- (b) rimandata a B3 data inventory (il catalogo nasce lì)
+- (c) niente machinery — la matrice è le entity meta stesse, documentate
+
+### Q4 — sweep row-level vs conversione a partizioni
+Le tre tabelle sono nate non-partizionate. Convertirle richiede rebuild chirurgico delle tabelle live (pg non converte in-place). Opzioni:
+- **(a) row-level sweep everywhere** — zero chirurgia, enforcement immediato, volumi dev irrisori; a scala produzione il DELETE batch gira nightly senza dolore fino a milioni di righe ← **raccomandazione agente**
+- (b) conversione partizioni per auth_events (il più voluminoso) — retention cheap a scala, ma surgery live + migration patch complessa
+- (c) ibrido: sweep ora, conversione come blocco futuro opt-in se la scala lo chiede
+
+## DESIGN (post-ratifica Q1-Q4 — da completare in TIC-2 finale)
+
+### Perimetro implementativo (size S-M come stimato dal master)
+1. `auth_event_entity.ts` — `@Retention("<Q1>")` su `event_at` — nodo: entity in be-v3 (`public` schema, service code `api` — maintenance già armata, sweep parte al prossimo run)
+2. `ai_telemetry_entity.ts` — `@Retention("<Q1>")` su `created_at`
+3. `sender_log_entity.ts` — `@Retention("<Q1>")` su `status_changed_at` — **nodo nullable**: righe mai spedite restano con sent_at NULL; status_changed_at ha default clock_timestamp quindi popolato sempre dalla nascita herald — verifica empirica in TOC prima della scelta finale; se righe NULL esistono, la retention va sulla colonna che le copre o la shape va corretta
+4. herald si auto-arma: `needed` diventa true → trigger materializzato al prossimo boot — zero wiring (verifica spec)
+5. [se Q3(a)] vista/entity catalogo `retention_matrix` — design in TIC-2 finale
+6. [se Q2(b)] purge-after-delete objects — design in TIC-2 finale
+
+### Nascita/morte — boot-sweep coerente
+Nessuna migration patch necessaria per gli sweep: la dichiarazione vive in entity meta, l'enforcement è runtime. La nascita della retention è il deploy stesso — primo maintenance run post-boot applica. **Nessun dato viene toccato prima del primo sweep legittimo** — e il primo sweep cancella: la spec DEVE provare la cancellazione su righe sintetiche invecchiate, mai su dati reali pre-esistenti senza backup di evidenza.
+
+## SPEC END-USER (TIC-2 — transcribed to `primebrick-workspace/scripts/retention-matrix.test.mjs` al PROCEED)
+
+Persistent spec — eseguita RED pre-implementazione (prove: retention assente), GREEN post.
+
+### Gate di superficie (end-user truths)
+- **G1 auth_events expiry**: seminata una riga con `event_at` vecchia di (retention + 1 giorno) + una fresca → eseguito il maintenance callable → la vecchia NON ESISTE PIÙ, la fresca sopravvive. End-user truth: i security event più vecchi della policy non esistono nel sistema
+- **G2 ai_telemetry expiry**: stessa forma su `created_at`
+- **G3 sender_log expiry**: stessa forma su `status_changed_at` — inclusa prova che il corpo interpolato scompare con la riga (mai retention dei contenuti oltre policy)
+- **G4 herald self-arming**: dopo boot herald con registry retentioned, il trigger `herald.partition_maintenance` ESISTE in job.job_triggers — enforcement per costruzione, mai wiring manuale
+- **G5 sweep-path non-vacuity**: il report del maintenance run mostra `sweeps` non vuoti con `rows_deleted` coerenti — la prima esecuzione reale documentata del path mai esercitato
+- **G6 [se Q3(a)] matrice queryable**: la vista/entity catalogo risponde alla query "cosa vive quanto" includendo SIA le partizionate partman SIA gli sweep — una fonte sola
+
+### Regression net (mai rompere il provato)
+- **G7**: `ai_conversations` retention 6 mesi intatta (part_config unchanged), children cascade invariato
+- **G8**: audit tables 12 mesi intatte — part_config count invariato post-boot
+- **G9**: maintenance run completa senza errori su tutti i servizi armati — nessuna regressione dei 17-run services
+
+### Forma della spec
+- Harness: `node --test` come `vault-m10-config-secrets.test.mjs` — self-cleaning, righe sintetiche con uuid marcati, cleanup in finally
+- Il maintenance run viene invocato direttamente sul callable del servizio (NATS request o run interno) — mai attesa dello schedule reale
+- Non-vacuity: pre-implementazione i gate G1-G4 falliscono perché lo sweep non cancella nulla (retention assente) — il RED è il comportamento vero del mondo pre-fix, non un mock
+
+## ACCEPTANCE CRITERIA del blocco
+1. Spec 9/9 (o il numero finale post-Q) GREEN eseguita in sessione sullo stack reale
+2. Prova del 9 end-user: query DB — righe invecchiate sintetiche scomparse, righe fresche intatte, trigger herald presente
+3. Parte K del master aggiornata (B2 ✅), reference framework allineati
+4. Ledger + commit + push per repo toccati
+
+## Status: 🟠 TIC-1 COMPLETA — in attesa di risposte Q1-Q4 e PROCEED — Plan date: 2026-12-18 00:30 UTC
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | TIC-1 empirica: censimento partman/entity/volumi/trigger/test-coverage/framework | ✅ done | 2026-12-18 | ledger sopra — machinery completa, gap applicativo, sweep mai esercitato |
+| 2 | Domande chiare Q1-Q4 all'utente | ⏳ attesa risposta | — | periodi, scope objects, catalogo matrice, sweep-vs-partizione |
+| 3 | TIC-2 finale: design completato post-ratifica + spec file RED eseguita | ⏳ not done | — | spec transcribed verbatim da questo piano |
+| 4 | TOC: implementazione + GREEN in sessione + prova del 9 | ⏳ not done | — | entity declarations + [catalogo] + verifiche |
+| 5 | Closeout: master K-table, framework reference, ledger+commit+push | ⏳ not done | — | B2 ✅ nel padre |
