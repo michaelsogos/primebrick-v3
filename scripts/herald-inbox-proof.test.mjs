@@ -237,6 +237,29 @@ test('T2: the dispatched mail renders in Italian with the real lockout facts and
     /width="56"/,
     'the shield must render at 56px display size — two title line-heights (ratified on the real inbox screenshot); currently 40px',
   );
+  // user-ratified structural correction (2026-12-18, inbox screenshot): the
+  // shield and the title must be layout-locked side by side in a REAL table —
+  // table cells in one row cannot reflow in any client, media queries or not.
+  // mjml responsive columns compile to inline-block divs at width:100% that
+  // only side-by-side when the min-width media query applies — narrow panes
+  // and clients stripping <style> stack them ALWAYS (verified empirically on
+  // the compiled anatomy). The end-user truth: strip MSO conditional comments,
+  // then the shield img and the title text must live inside <td> cells of the
+  // SAME <tr>.
+  {
+    const uncommented = message.replace(/<!--[\s\S]*?-->/g, '');
+    const shieldIdx = uncommented.indexOf('shield-red.png');
+    assert.ok(shieldIdx !== -1, 'shield present (asserted above)');
+    const trOpen = uncommented.lastIndexOf('<tr', shieldIdx);
+    const trClose = uncommented.indexOf('</tr>', shieldIdx);
+    assert.ok(trOpen !== -1 && trClose !== -1, 'the shield must live inside a real table row');
+    const rowSpan = uncommented.slice(trOpen, trClose);
+    assert.ok(
+      rowSpan.includes('Account temporaneamente bloccato'),
+      'the shield and the title must be <td> cells of the SAME <tr> — a real table row cannot stack. ' +
+        'Currently they are separate mjml responsive inline-block divs (width:100% unless the min-width media query applies) — that is why the inbox shows them stacked',
+    );
+  }
   assert.match(
     message,
     /logo-mail\.png/,

@@ -807,3 +807,53 @@ During the proof window the dev stack was concurrently mutated by other lanes:
 Debt candidates ledgered: provider-vs-fixture ownership; onset-key-before-publish
 poisoning pattern in `user-locked-events.ts` (key burned if emit throws — retries
 deduped silently); spec cleanup deleting forensic evidence mid-investigation.
+
+## 2026-12-18 — v4 structural correction: the shield/title row must be a REAL table, never mjml responsive columns
+
+User feedback (screenshot, angry — rightfully): the delivered mail renders the
+shield ABOVE the title, not beside it. Root cause verified empirically on the
+compiled output (mjml 5.4.1 strict probe in herald): mjml columns compile to
+`<div class="mj-column-per-N" style="display:inline-block; width:100%">` —
+side-by-side ONLY when the `@media (min-width:480px)` rule applies. Clients
+stripping media queries or narrow reading panes stack them ALWAYS. Only MSO
+gets real cells (conditional comments). Responsive stacking is mjml's design,
+not a bug — the v4 ratified intent ("12/88 column layout") meant the GEOMETRY,
+never the mechanism; the mechanism choice was wrong for email reality.
+
+**Receipts**: this probe evidence (div anatomy, verbatim above); v4 geometry
+ratified 12/12 ("title beside it in the 12%/88% column layout"); user directive
+verbatim: "non basta fare una table con 2 celle? è una mail, non te la puoi
+giocare con CSS".
+
+**Design (corrective, copy untouched)**:
+- single full-width mj-column inside the existing section (single columns
+  never stack), containing a RAW html `<table role="presentation">` with one
+  `<tr>` and two `<td>`: icon cell width=66 (matches ratified 12% of 550px),
+  title cell flexible, both `valign="middle"` — table cells in one row CANNOT
+  reflow in any client, media queries or not. No CSS layout relied upon.
+- font-family must be explicit inline (raw html escapes mjml's attribute
+  cascade): mjml default `Ubuntu,Helvetica,Arial,sans-serif`.
+- spec assertion upgraded to the end-user truth: in the DISPATCHED html
+  (MSO comments stripped), the shield img and the title text live inside
+  `<td>` cells of the SAME `<tr>`. Fails today (div anatomy) → RED first.
+
+### CLOSURE — real-table correction GREEN 3/3 (2026-12-18 ~11:15)
+
+- RED captured first: T2 failed only on the same-`<tr>` assertion with the
+  verbatim diagnosis — shield and title in separate mjml responsive divs.
+- Implementation: patch `20261218110000_user_locked_shield_real_table.sql`
+  signed (41 patches) + applied — single full-width column carrying a raw
+  two-cell `<table role="presentation">` (66px icon cell = ratified 12% of
+  550px, flexible title cell, both valign middle); typography byte-identical
+  to the compiled current (Ubuntu/Helvetica/Arial stack, 20px, bold, #1a1a1a,
+  line-height:1); copy untouched. Pre-flight strict compile: 0 errors, raw
+  table verbatim, same-tr structure true.
+- **GREEN 3/3 clean in 15.8s** — T1 real Brevo send, T2 every structural
+  assertion incl. shield+title in the same `<tr>`, T3 provider events. The
+  newest mail in the operator inbox is the visual prova del 9 (human gate).
+- Cross-lane landmine documented: herald boot is currently BLOCKED by
+  `check-standards` violation `rules.service.ts:60` raw-query — introduced by
+  the chancellor lane's rearm-sweep fix (09:10 UTC). The migration applied
+  before the boot gate failed, and herald reads template rows fresh per
+  dispatch, so the proof completed; but any future herald restart fails until
+  that lane repairs the violation. Not absorbed here — foreign territory.
