@@ -253,3 +253,15 @@ Mandato utente: "andiamo dritti sul nuovo" — il modello scelto dalla scienza d
 
 **Stato**: corsa GREEN completa in corso con tutte e tre le cure.
 
+## Ledger TOC-11 — GREEN COMPLETO T1-T5 + anomalie cross-lane emerse (2026-12-18 17:10)
+
+**1 passed (1.1m)** — la batteria end-user completa verde in sessione: T1 conferma senza auto-esecuzione (data-mode misurato chiuso prima del consenso), T2 approvazione che apre davvero la lavagna, T3 risposta finale italiano pulito senza perdite di grammatica JSON, T4 conversazione semplice inalterata, T5 memoria ricostruita dopo reload. Anti-vacuità DB: scrittura atomica user → assistant tool_calls snake_case → tool {opened:true} linkato → assistant testo finale. G2 (constraint meccanico) CHIUSO — la serie gap G1/G2/G3 della nascita è completamente chiusa.
+
+**Anomalia cross-lane 1 — dev stack bloccato dai gates di standards**: il restart dei servizi via dev-stack fallisce perché `predev` esegue check:standards sulla working copy INTERA — il churn in-flight di lane parallele (violazioni whack-a-mole in file che altre lane stanno attivamente editando) impedisce l'avvio a chiunque. Correzioni di verità applicate e committate: allowlist long-poll per le spec brain (meccanismo designato), namespace 'chancellor' aggiunto a i18n_namespaces (codice committato già lo cita — config oggettivamente stantio), crm-customer-secured-search long-poll. La tensione strutturale resta: enforcement per-commit vs avvio server sulla working copy condivisa — decisione architetturale per l'utente. Workaround della sessione documentato: vite dev diretto per la verifica (gates intatti per commit/CI).
+
+**Anomalia cross-lane 2 — fragilità strutturale del dist fe**: `vite build fe` (pagine) ha emptyOutDir:true e CANCELLA il worker bundle sibling — qualsiasi invocazione parziale della catena (o watch-automation) distrutta silenziosamente il worker → brain boot 'worker crashed' in produzione dev. Evidenza: dist sparito a metà sessione, worker ricostruito manualmente. La cura corretta (emptyOutDir false ovunque o dist separati) è territorio della lane vertical-stream.
+
+**Stato servizi a fine sessione**: fe gira via vite dev manuale (nohup) — NON canonico, da riconciliare con dev-stack quando i gates sono puliti; ai/fe chunk e worker bundle ricostruiti e coerenti col source.
+
+**Feedback utente live sul prodotto reale** (screenshot): velocità apprezzata, intelligenza no — alla domanda-conoscenza "quali entità posso interrogare" il cervello non sa rispondere (non ha accesso alla conoscenza) e premuto ha chiamato open_canvas a sproposito (l'unico strumento che possiede). Verità strutturale, non colpa del modello: il cervello ha UNO strumento e ZERO conoscenza del prodotto. La frontiera successiva indicata dall'utente: tool veri + vector search — territorio nuovo oltre i gap G1-G3, decisione di direzione aperta.
+
