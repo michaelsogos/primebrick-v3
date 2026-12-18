@@ -1464,3 +1464,25 @@ permessi base vuoti per design (la protezione deve venire dalla ownership, mai d
 - lane agentic: a metà della propria migrazione snake (ai_chat_turn già snake in runtime, WIRE_URL ancora kebab) — completata la costante di trasporto nella loro direzione dichiarata, allineato e documentato
 - lane manifest: la patch unsigned `20261217220000_ai_agentic_sessions_new_i18n.sql` era già siglata nel MANIFEST a HEAD (stato interim loro) — la mia firma ha aggiunto SOLO la mia patch (diff verificato: added 1, changed 0)
 - spec agentic rotte (tools/wire consumano `/api/v1/ai/conversations` morte in D1): restano lane loro, già segnalato
+
+---
+
+## BATCH E — la custom page nell'architettura (ratificato 2026-12-18 ~11:20Z)
+
+**Ratifica utente verbatim**: "aggiungilo al batch e affrontiamo tutto uno alla volta come dottrina insegna!" — il debito cascade-guard entra nel batch; esecuzione sequenziale stretta, un pezzo alla volta.
+
+**Visione binding (ratifica 7.1 del 2026-12-14)**: capire come la custom page è costruita e portarla DENTRO l'architettura — la prima vera custom page della piattaforma. Sostituire hardcoded con metadata-driven, identificare comportamenti semi-automatici wired, produrre il dev-guide didattico. HARD CONSTRAINT: la console resta byte-identical end-user a ogni passo — se qualcosa cambia comportamento, STOP e si discute.
+
+**Vincolo opt-out binding**: mai riattivare percorsi definiti morti esplicitamente.
+
+### Decomposizione (un pezzo alla volta, wrapper completo ciascuno)
+
+| piece | outcome end-user | stato |
+|---|---|---|
+| **E0 TIC** | radiografia console: tabella "hardcoded → sorgente architetturale esistente/assente", verifica display drift (display_field ratificato model-name vs assistant_key attuale), identificazione cosa resta custom di diritto — decisioni utente una alla volta | 🟠 in corso |
+| **E1** | contratto cascade piattaforma per campi value-typed (dtype) — depends_on generalizzato, la sheet cerebellum getta la derivazione custom client-side; l'utente vede la stessa cascata identica | ⏳ |
+| **E2+** | migrazione metadata-driven delle parti console una alla volta (da tabella E0), byte-identical end-user proof a ogni passo | ⏳ |
+| **E-cascade-guard** | debito N5: bulk-delete model non lascia orfani cerebellum silenti — design da ratificare (guard block vs cascade logico) | ⏳ |
+| **E-final** | dev-guide "come si costruisce una custom page" — il deliverable didattico | ⏳ |
+
+### E0 TIC — doc receipts (si riempiono prima di ogni census, mai memoria)
