@@ -4501,3 +4501,48 @@ Pre-fix: 27/27 rotation consecutive con esattamente 1 frame perso ciascuna al co
 **Construction-spec** (`py-boilerplate/tests/test_boilerplate.py` — mirror delle 5 proprietà TS, decisione A actions inclusa). Misura RED in dev container: 3/5 pass (registry/io-free/fragment — proprietà preesistenti), **FAIL genuino ×2**: (a) azioni assenti — modulo test_actions inesistente; (b) openapi `paths` VUOTO — zero path entity. Root cause indagata doc:line: `op_permissions` (entity_router.py:314-328) legge `cfg["permissions"][action]` PER-ACTION come il reference TS (`entities-route.ts:52-57` dichiara `meta/list/get/create/update/delete/restore/audit/bulk*` espliciti) — il brick python dichiara invece `permissions: {"prefix": ...}` invenzione locale mai compresa dall'sdk → ogni action lookup None → zero ops → zero paths. **Difetto del brick, non dell'sdk** — la thin rewrite lo ripara per costruzione.
 
 **Citizenship-spec** (`primebrick-workspace/scripts/brick-citizenship.test.mjs` — parametrica code/port, matrice C1-C6: health/openapi/registry/heartbeat/CRUD+audit/shutdown). Misura RED sul target: **boilerplate 0/5** — connection refused ovunque (il guard impedisce il boot, nessuna riga registry). Controllo non-vacuità su py-brick-test vivo in corso — atteso: skeleton parzialmente verde, CRUD-contract rivela il gap del service hand-written.
+
+## 13.73 — W2.2 GREEN — il boilerplate python è cittadino: thin rewrite implementato, entrambe le spec verdi (2026-12-18)
+
+### Implementazione — cosa è stato costruito
+
+**dal-py** (branch `feature/entity-composition-w1`, commit `707be52` + `5031e3a`, pushati):
+1. `write_meta_from_decl(decl)` — la derivazione write-meta da EntityDecl: la convergenza single-declaration, lo split-brain dichiarativo muore (i ruoli write SONO le stringhe discriminanti audit/deletable per costruzione; la chiave surrogata prende `id` salvo che sia essa stessa la colonna uuid)
+2. EntityService write-plane growth — create/update/delete/restore/get/check_exists/audit come thin wiring sull'executor conformance-misurato (risoluzione actor per chiamata, plumbing uuid/version, DTO shaping). Ownership/hooks/events/bulk NON portati — crescono per wave come il reference, mai davanti a un contratto misurato
+3. **audit-trail write gating** — scoperto live dalla prima scrittura del pilota: l'executor scriveva trail row incondizionatamente, crashando su relazioni `<table>_audit` veritieramente assenti. Mirror del gating `@AuditTrail()` del reference: EntityDecl dichiara il fatto (opt-in, default False — la shape test_item), write_audit_row gates. Write-path conformance riverificata byte-exact 10/10. 82/82 unittest verdi
+
+**brick py-boilerplate** (us-v3, branch condiviso integration):
+- entities.py: UNA EntityDecl per entità, mirror della fisicità schema (uuid-keyed senza id surrogato, version int4, name varchar(120) — la scoperta physical-truth)
+- services/test_items.py: 15-line mirror del DomainService TS — composizione lazy memoized, mai riscrittura
+- service_routes.py: permissions per-action sentinel (`_authenticated_user` read / `_authenticated_admin` write), schemas snake_case, rpc wiring
+- test_actions.py NEW: test-ping/test-echo mirror TS (decisione A)
+- __main__.py: GUARD MORTO — il boilerplate boota per design (opzione B)
+- seeds docker-world (nats primebrick-nats, be host.docker.internal) + MANIFEST ri-firmato governed
+
+### Verdetto spec — entrambe verdi, misurate in sessione
+
+- **Construction-spec 5/5 PASS** in dev container (registry, io-free construction, meta fragment, openapi entity+action paths reali, actions user-auth)
+- **Citizenship-spec 6/6 PASS** sul dev-stack live: C1 health 200 / C2 openapi 11 paths / C3 registry esatta (boilerplate|system|online|:3020, endpoints entities) / C4 heartbeat 30s esatti / C5 CRUD roundtrip completo HTTP con audit stampato / C6 graceful shutdown con unregister consegnato. Controllo rottura C6: container `--rm` auto-rimuove — reboot via dev-stack pulito, cittadino risorto healthy+online
+
+### Riparazioni di spec oneste (ledgered — mai spec-cooking)
+
+1. entities_ns corretto a `"boilerplate"` (namespace ROOT — la verità TS reference, la mia spec RED aveva scritto un path profondo errato)
+2. gateway identity headers iniettate — le route sono auth:"user", una chiamata senza identità muore 401 prima di raggiungere la machinery sotto test; la spec recita il ruolo gateway-BE come le fixture conformance
+3. version al posto giusto — il contratto client reale è read-modify-write: version nel body update, `?version=` nella query delete (optimistic concurrency è piattaforma, non optional)
+
+### Scope onesto del pilota (divergenze ledgered, mai nascoste)
+
+- **actor**: stampa `system:boilerplate` (convenzione system:<code>, join risoluzione display funzionante) — il per-request user richiede il request-context propagation plane, superficie conformance futura
+- **bulk/duplicate/export/purge**: NON dichiarati — nessuna route senza implementazione backing; capability-derived registration (`audit_actors`/`check_exists`) intatta per crescita
+- **audit read**: risposta empty-page onesta — la famiglia canonica non ha trail table; il plane trail-read cresce colla prima entità trail-enabled
+- 409 conflict-error mapping: non verificato in pilota — l'error-vocabulary write-path è byte-contratto in fabbrica, la traduzione HTTP è superficie router misurata
+
+### Checkpoint distruttivo ratificato utente
+
+DROP SCHEMA boilerplate CASCADE autorizzato esplicitamente (residuo esperimenti TS novembre: config porta 3008+nats localhost, tabelle sequences abbandonate, zero test_items, zero dati di valore) → ricostruzione pulita via migration engine al boot — la dimostrazione end-user completa: da schema zero a cittadino in un solo boot.
+
+### Resta in W2.2
+
+- morte py-brick-test (checkpoint distruttivi espliciti: container/schema py_brick_test/registry row/directory — già enumerati in TIC)
+- cleanup try/except hint-handler (micro-divergenza W2.1 ledgered)
+- clone-procedure doc rewrite (lo step guard-removal non esiste più)
