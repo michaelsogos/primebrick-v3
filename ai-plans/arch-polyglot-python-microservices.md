@@ -4415,3 +4415,45 @@ boot (vault gen1) → flip scripted pool a gen2 (la rotation, verità direct-DAL
 - baseline ferrea: pre-fix 27/27 rotation → esattamente 1 frame perso ciascuna
 - criterio PASS: alla prossima rotation naturale (gen 313, attesa entro ~30 min): log mostra hint ricevuto + refresh eseguito + zero `GENERATION_UNKNOWN` sul brick
 - rotation corrente al momento del riavvio: gen 312 @ 11:10:36Z
+
+## 13.71 — W2.2 boilerplate-pilota: TIC construction-spec + cittadinanza + thin rewrite (2026-12-18)
+
+Turno TIC puro — zero implementazione. Censimenti eseguiti ORA mentre la prova del 9 W2.1 attende la rotation naturale (watcher attivo, brick strumentato in memoria — nessuna interferenza: questa TIC è read-only sul dev-stack).
+
+### Doc receipts (doc:line, empirici questa sessione)
+
+| doc:line | fatto vincolante | conseguenza design |
+|---|---|---|
+| `boilerplate/src/__tests__/boilerplate.test.ts:1-63` (TS) | spec construction-time I/O-free nel template: registry porta config_entry+test_item, service ctor I/O-free (lazy dal), meta targets entity/ns/uid con declared-columns-first, route handler porta OpenAPI spec con `/entities/test_item` + actions, action routes user-auth | la construction-spec python specchia queste 5 proprietà — stesso scopo (viaggia coi cloni), vocabolario python |
+| `boilerplate/src/modules/test/test-items.service.ts:24-38` (TS) | `TestItemsService extends DomainService` — 15 righe di pura dichiarazione: `{entity, actor, list:{meta, defaultSort}}` | il target thin: il service python compone la machinery misurata W1.3 invece di reimplementare find/ad-hoc |
+| `boilerplate/src/modules/test/test-item.meta.ts:30-45` (TS) | meta authored = frammento dichiarativo + `withColumnConstraints(fragment, TestItemEntity)` — derivazione da UNA entity class; `updated_at` NON dichiarato (auto-derivato) | il frammento python authored esiste già in service_routes.py ma il full-meta derivato richiede la catena merge (W1.3b machinery in sdk-py) |
+| `boilerplate/src/db/entity-repo.ts:12-15` (TS) | `entityActor() = requireActor()` — ALS pipeline, actor reale per svc writes | python: `actor` supplier — verificare l'equivalente requireActor in sdk-py (census implementazione) |
+| `py-boilerplate/src/boilerplate/services/test_items.py:1-40` | **stato attuale NON thin**: hand-written `execute_find/execute_add/...` diretti, nessuna paginazione/search/filtri/sorting contract — il brick reimplementa frammenti ad hoc | thin rewrite = queste funzioni muoiono, sostituite dalla composition over EntityService (machinery conformance-misurata 39/39) |
+| `py-boilerplate/src/boilerplate/entities.py` | dichiara `WriteEntityMeta` (write vocabulary) — diverso da `EntityDecl/Column` (primebrick_dal.entity) che EntityService/meta_merge consumano | **split-brain dichiarativo**: in TS UNA entity class driver write+read+merge; in python due vocabolari. Il brick deve dichiarare UNA volta |
+| `dal-py entity_service.py:529-560` | `make_entity_service(conn, entity, meta, actor)` — conn upfront, entity EntityDecl mandatory, meta mandatory | construction-laziness da progettare: il service nel decl si costruisce a module-import (pre-boot), conn non esiste ancora — serve risoluzione lazy (mirror TS getDal al primo uso) |
+| `dal-py executor.py` | write path consuma WriteEntityMeta — mai EntityDecl; zero riferimenti incrociati | **decisione architetturale**: derivazione `EntityDecl → WriteEntityMeta` come machinery nuova in dal-py, executor invariato (superficie write-path conformance-misurata — non si tocca il vocabolario di consumo) |
+| §13.59 (questo piano) | RED P1 matrice misurata: boot+preflight+vault+migrazioni · registry exact (part_of/endpoints/status) · heartbeat 30s · /health+openapi 200 · BE-visibility · shutdown SIGTERM→exit 143→unregister→offline | la citizenship-spec codifica questa matrice come spec rieseguibile — il debito onesto P1 |
+| §13.65 F4/F5 | nav derivation ASSENTE in python (zero hit `nav` in create_microservice); entity pages HOST-OWNED (zero asset JS nel brick); custom pages = chunk ESM remoti | P2 (ELT-via-NAV + custom page) resta slice separata successiva — la citizenship-spec W2.2 copre P1+CRUD, la NAV è turno successivo (coverage-first già ratificato) |
+| `dev-stack.mjs:80-104` | wiring brick in container: mount repo→/app rw + libs ro, dev_watch `-m <module> --watch src:db-meta`, publish porta | il wiring boilerplate copia la meccanica: modulo `boilerplate`, porta 3020, schema `boilerplate` |
+
+### Design — quattro pezzi in sequenza governed
+
+**Pezzo 1 — construction-spec RED** (`py-boilerplate/tests/test_boilerplate.py`, unittest stdlib):
+mirror python delle 5 proprietà TS: (a) ENTITY_REGISTRY porta test_item+config_entry; (b) service factory I/O-free a construction; (c) frammento meta authored targets test_item/ns boilerplate/declared-first; (d) build_route_handler().spec porta openapi + `/api/v1/entities/test_item` paths; (e) — python non ha action routes oggi (rpc: []): proprietà TS actions-ported è scope decision (domanda utente sotto). RED genuino: la spec fallisce oggi perché `tests/` non esiste e la shape service non è quella target.
+
+**Pezzo 2 — citizenship-spec RED** (`primebrick-workspace/scripts/brick-citizenship.test.mjs`, parametrica code/port):
+codifica la matrice P1 come prova rieseguibile end-user sul dev-stack reale: boot log sano → registry row exact via SQL → heartbeat avanza → /health + /api/v1/openapi.json 200 da HOST → CRUD roundtrip via entity API HTTP (create/list/get/update/delete su test_item — la composition layer live end-user) → audit stamping (created_by/updated_by popolati) → graceful shutdown → offline. Parametrica: è la definizione eseguibile di cittadinanza ereditata dai cloni. RED genuino oggi: il boilerplate non boota (guard) e il CRUD HTTP composition-shaped non esiste.
+
+**Pezzo 3 — thin rewrite implementazione**:
+1. entity declaration convergence: il brick dichiara `EntityDecl` UNA volta (vocabolario primebrick_dal.entity); derivazione write-meta dal decl — machinery piccola in dal-py se assente (census in TOC), executor invariato
+2. `services/test_items.py` riscritto thin: compone `make_entity_service` con conn-lazy (risoluzione al primo uso, mirror getDal TS) — le funzioni hand-written muoiono
+3. service_routes.py: il frammento authored resta (legittimo — è ciò che lo sviluppatore scrive); il full meta deriva via catena merge machinery (già in sdk-py da W1.3b)
+4. guard death + seeds docker-network + porta 3020 + schema `boilerplate` + README clone-procedure riscritto
+5. dev-stack.mjs: entry boilerplate sostituisce py-brick-test — ma il vecchio brick resta vivo fino alla verifica finale (mai morte prima del verde)
+
+**Pezzo 4 — prova del 9 + morte py-brick-test** (atto finale, checkpoint distruttivi separati già enumerati §13.67).
+
+### Domande aperte per l'utente (una alla volta, teach-then-ask in chat)
+
+1. **template parity actions**: il boilerplate TS porta 2 action di esempio (`test-ping`, `test-echo` — RPC utente-auth) come dimostrazione del pattern action; il python oggi ha `rpc: []`. Portare le stesse 2 action nel template python (parità completa, il clone eredita l'esempio) o lasciarle fuori (template minimo)? Effetto pratico: con le action, la construction-spec e la citizenship-spec possono misurare anche il path RPC end-to-end; senza, il clone-developer non ha un esempio action python da copiare.
+2. (in coda, dopo risposta 1) forma della rotation-survival nella citizenship-spec — il watcher W2.1 dirà se basta osservazione passiva o serve trigger.
