@@ -396,3 +396,12 @@ Bolt #1 is directly adjacent to B2's compliance claim (retention enforcement mus
 3. THEN: durability campaign revival (debris/orphans/coupling bolts — TIC5PROBE 62k, ephemeral leaks, exec fossil, census Redis read-through)
 4. B2a arch-object-lifecycle, B2b arch-conformity-center (seeds exist)
 
+
+## SPEC v2 RED — EXECUTED IN-SESSION 2026-12-18, verified correct
+
+Harness bring-up discovery: PUT full-row transported `target_subject` → census re-validation fired (400). Fix: the entity update validator is `partial: true` by design (entity-router.ts:1032) — the write carries ONLY `{uuid, version, schedule_spec}`, merge semantics preserve the rest, target never enters the body. This IS the operator cadence edit.
+
+RED verdicts (all correct): G1-wave ✖ (herald trigger absent — api/ai fire fine, sweeps don't delete); G4 ✖; G5 ✖; G10/G11/G12 ✖ (override machinery absent); G13 ✖ (no stream captures the subjects); **G7/G8 ✔ regression net**.
+
+Empirical proofs captured: 4 real `succeeded` runs (api ×3 + ai ×1, 11:16 UTC) through the cadence-edit path; cadences restored to `0 3 * * *` post-run; run report shape confirmed `{"sweeps": [{table, column, retention, rows_deleted}], "parents": [...]}` — the override loudness lands in this report.
+
