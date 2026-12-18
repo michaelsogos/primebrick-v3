@@ -62,10 +62,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 09:43 UTC | inventario empirico framework candidate | ✅ done | readiness plans esistenti per GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA; sito già cita ISO 27001/NIS2/OWASP/WCAG/VPAT/Section 508/EN 301 549; docs live verificate 200 con browser UA per compliance-assessment, VPAT, GDPR data protection | round 2 può chiedere scope reale senza partire da memoria |
 | 2026-12-18 09:47 UTC | commit+push round 1 decisions | ✅ done | `94758f1 plan(website-compliance): ratify round 1 framing` pushed | round 2 aperto |
 | 2026-12-18 10:05 UTC | round 2 batch respinto dall'utente | 🔴 process error | le quattro domande batch non hanno prodotto risposte substantive; utente: “se domande me le fai bene e una alla volta” | dottrina corretta in D0: una domanda per turno; si riparte dalla sola prima domanda |
+| 2026-12-18 10:09 UTC | commit+push process correction | ✅ done | `5d3f0a7 plan(website-compliance): enforce single-question TIC cadence` pushed | prima domanda singola posta |
+| 2026-12-18 10:13 UTC | risposta perimetro massimo ricevuta | ✅ done | utente: “A - spettro completo, ma alcune cose le aggreghiamo…” | decisione transcritta in Part H; ricerca ufficiale avviata prima della prossima domanda |
+| 2026-12-18 10:16 UTC | web research fonti ufficiali standard candidati | ✅ done | ISO official pages: 27001/27002/27017/27018/27701/29100/42001/23894; EU: NIS2 ha sostituito NIS1 dal 18-10-2024, AI Act esiste; US/candidate: SOC 2, NIST CSF 2.0, CISA ZTMM 2.0; PCI DSS v4.0 | prossima singola domanda: identificare “quella americana” senza indovinare |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — one-question-at-a-time correction applied; first-wave scope question open — Plan date: 2026-12-18 10:05 UTC / 11:05 CET
+## Status: 🟠 TIC ROUND 2 — full-spectrum scope ratified; aggregation design open, clarification needed on US framework — Plan date: 2026-12-18 10:17 UTC / 11:17 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -131,15 +134,17 @@ The first round-2 batch of four questions is therefore void: it produced no subs
 
 Goal: close the frame before any inventory or design. Questions in chat, self-contained.
 
-### Round 2 — inventory and information architecture
+### Round 2 — inventory and information architecture (strictly sequential)
 
-Planned topics:
-1. Which acronyms are in scope for the first wave: GDPR, CCPA+CPRA, ISO 27001, NIS2, HIPAA, GLBA, FERPA, OWASP, WCAG/Section 508/EN 301 549, others.
-2. Whether “regulation” and “standard/framework” are separated or all treated as compliance families.
-3. Hub route/name: `/compliance/`, `/regulations/`, `/conformity/`, or other; acronym route slugs.
-4. Ordering logic and grouping: privacy/security/sector/accessibility, or editorial priority.
-5. Navigation shape inside the already-ratified new menu: simple hub link vs mega-menu entries; home remains untouched by user decision.
-6. Relationship with existing live docs pages (`docs.primebrick.dev/getting-started/compliance-assessment`, `vpat-2.5-int`, `gdpr-data-protection` — all HTTP 200 verified with browser user-agent).
+Questions/topics, in logical order, one per turn:
+1. ✅ Maximum catalog scope — answered 2026-12-18: full spectrum, with aggregation.
+2. 🟠 Clarify which US framework the user meant by “quella americana” — open; candidates must be explained in chat before asking.
+3. Validate the proposed aggregation into compliance families/pages.
+4. Validate whether legal norms and technical standards appear as one catalog with badges/facets or as visually separated groups.
+5. Validate hub route/name and page slugs.
+6. Validate ordering/editorial priority.
+7. Validate navigation shape inside the already-ratified new menu.
+8. Validate relationship with existing live docs pages (`docs.primebrick.dev/getting-started/compliance-assessment`, `vpat-2.5-int`, `gdpr-data-protection` — all HTTP 200 verified with browser user-agent).
 
 ### Round 3 — anatomy, evidence, copy, and language rollout
 
@@ -202,6 +207,64 @@ These are only options to be evaluated after answers:
 3. **Marketing collection mismatch**: rules point hand-written marketing content to `src/content/marketing/`, but existing use-case pages use TypeScript copy modules instead. Need a conscious architectural decision.
 4. **Workspace repo is dirty with unrelated files** and currently on `feature/nav-virtual-groups-red-specs`; this lane commits only its own plan path, never unrelated workspace drift.
 5. **Existing website compliance claims require fresh empirical verification before reuse**. The older compliance-program evidence cannot be treated as current truth either way: the user states rectification already happened; therefore every claim intended for the new pages must be re-proven against the current stack, not copied or rejected from memory.
+
+## Part H — Round 2 scope answer + candidate taxonomy research
+
+### H1. User decision — maximum catalog scope
+
+User answer, verbatim: **“A - spettro completo, ma alcune cose le aggreghiamo (es.: io non vedo NIS, NIS2 e quella americana che non ricordo, e che possono andare inisieme a ISO 27001, secondo me ci sono almeno altre 2 o e ISO che ti sei perso ! , WCAG e VPAT possono andare insieme, etc.)”**
+
+Binding interpretation:
+- The catalog is **full spectrum**, not privacy-only.
+- The hub must aggregate related frameworks into a small number of comprehensible compliance families/pages rather than creating one isolated page for every acronym.
+- The user explicitly expects missing standards to be discovered empirically, not limited to the acronyms already named in the prompt.
+- **WCAG + VPAT** can be aggregated; accessibility standards must be treated as one family rather than unrelated badges.
+- **NIS/NIS2 + the unnamed American framework + ISO 27001** are perceived by the user as one coherent security/governance cluster. The exact American framework is not yet known and must not be guessed.
+
+### H2. Empirical research results — official sources only
+
+Officially verified candidates relevant to a full-spectrum catalog:
+
+| Candidate | What it is, officially | Relevance to Primebrick catalog |
+|---|---|---|
+| ISO/IEC 27001:2022 | Requirements for an information-security management system (ISMS) | core security-governance anchor already cited publicly |
+| ISO/IEC 27002:2022 | Control catalog/guidance used with ISO 27001 | already cited in existing product copy for concrete controls; belongs with ISO 27001, not as a standalone marketing acronym |
+| ISO/IEC 27017 | Cloud-security guidance built on ISO 27002 for cloud customers/providers | highly relevant because Primebrick deploys/runs cloud-native systems; candidate for ISO/cloud-security family |
+| ISO/IEC 27018 | Guidance for protecting PII in public clouds when acting as processor | relevant where customer personal data is processed in cloud deployment; candidate for privacy/cloud family |
+| ISO/IEC 27701:2025 | Privacy Information Management System requirements; supports accountability for PII controllers/processors | highly relevant bridge between privacy law and security governance |
+| ISO/IEC 29100:2024 | Privacy framework: terminology, actors, privacy safeguarding considerations | useful reference/background, but weaker public recognition; do not assume standalone page |
+| ISO/IEC 42001:2023 | AI management system requirements | highly relevant because Primebrick is AI-native; candidate for AI-governance family |
+| ISO/IEC 23894:2023 | Guidance on AI risk management | companion to ISO 42001 and EU AI Act; candidate inside AI-governance family |
+| NIS2 Directive (EU) 2022/2555 | EU cybersecurity legal framework; official EU page says NIS2 replaced NIS1, which it repealed from 18 October 2024 | include NIS2; do **not** create separate NIS1 page because NIS1 is superseded/repealed |
+| EU AI Act — Regulation (EU) 2024/1689 | first comprehensive EU legal framework for AI, risk-based | strong candidate for full-spectrum catalog if product AI claims/evidence can be shown honestly |
+| SOC 2 / Trust Services Criteria | AICPA attestation/reporting framework over security, availability, processing integrity, confidentiality, privacy | the most commercially recognized US counterpart often paired with ISO 27001; **possible meaning of “quella americana”** |
+| NIST Cybersecurity Framework 2.0 | US voluntary cybersecurity-risk outcomes framework | another possible US counterpart; broader framework than SOC 2, not an audit report |
+| CISA Zero Trust Maturity Model v2.0 | US zero-trust maturity roadmap; five pillars + cross-cutting capabilities | already used in Primebrick MFA/security evidence; more specific than CSF |
+| PCI DSS v4.0 | global payment-industry security standard for account data | relevant only where cardholder data is in scope; may belong to sectoral/data-protection family, not core ISO cluster |
+| NIST SP 800-53 / 800-63B / 800-88 / FIPS 197 | US technical control/crypto/identity/sanitization references already appearing in product evidence | likely supporting references inside sections, not standalone hub cards |
+
+### H3. Interpretation that must NOT be guessed
+
+The user’s phrase **“quella americana che non ricordo”** is unresolved. The strongest plausible candidates are:
+
+1. **SOC 2** — most likely in ordinary SaaS procurement language: ISO 27001 is international, SOC 2 is the US-market assurance counterpart. It is an attestation report, not a law.
+2. **NIST CSF 2.0** — the broad US cybersecurity framework. It is a framework of outcomes, not a certification/audit report.
+3. **CISA ZTMM 2.0** — US zero-trust maturity model already used in the MFA evidence chain. It is narrower and more architectural.
+4. **PCI DSS** — American-originated industry standard, but payment-specific and therefore less likely as the general ISO 27001 counterpart.
+
+Next single question must explain these in practical terms and ask the user to identify the intended one. Do not collapse this into a taxonomy decision before identification.
+
+### H4. Candidate aggregation axes (not yet user-ratified)
+
+Draft only, to be validated after the US-framework clarification:
+
+- **Privacy & data protection** — GDPR, CCPA+CPRA, ISO/IEC 27701, ISO/IEC 27018, possibly ISO/IEC 29100 as supporting reference.
+- **Security governance & cyber resilience** — ISO/IEC 27001+27002+27017, NIS2, SOC 2/NIST CSF/CISA ZTMM depending on user clarification, OWASP as engineering-control framework.
+- **AI governance** — EU AI Act, ISO/IEC 42001, ISO/IEC 23894.
+- **Accessibility** — WCAG, VPAT, Section 508, EN 301 549 in one aggregated family.
+- **Sectoral/regulated data** — HIPAA, GLBA, FERPA, PCI DSS; exact grouping must avoid implying healthcare/finance/education/payment obligations are interchangeable.
+
+These axes are hypotheses, not decisions.
 
 ---
 
