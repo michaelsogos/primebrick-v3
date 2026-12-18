@@ -1637,6 +1637,25 @@ La console hand-rolla esattamente ciò che `use-entity-op` canonizza (`AiSetting
 
 ##### E2 — MOVE use-entity-op family → ui-lib + migrazione delete/restore console (il primo move reale)
 
+**E2 TIC — fatti censiti 2026-12-18 (secondo round)**:
+
+| fatto | evidenza |
+|---|---|
+| **il confirm dialog ESISTE già nella console** — `deleteDialogOpen` + `DeleteDialog` da `@primebrick/ui` (riga 701) — l'anatomia È già quella canonica piattaforma | AiSettingsPage.svelte:198,701-709 |
+| ciò che è hand-rolled è solo il **wiring di invocazione**: stato per-pagina (l'anti-pattern esatto che use-entity-op cita: "pages can't forget the channel because they never own it"), mfaStepUp manuale, reload manuale, notify manuale | AiSettingsPage.svelte:233-259 |
+| **runEntityOp supporta GIÀ entità service-namespaced** — `serviceApiPrefix`/`entityApiBase(entity, service)` — il problema namespace è risolto nel machinery esistente | use-entity-op.svelte.ts:37,247-248 |
+| la move in ui-lib rende lo stato del canale shared cross-realm via vendor plane (precedente: cache globalThis vocab-field) — il confirm rendering resta mountato host-side in layout, le pagine remote chiamano solo `runEntityOp` | architettura vendor-plane verificata |
+| amputation inventory use-entity-op (547 righe): `$lib/i18n`→getT bridge ✓ esiste, `$lib/errors/app-errors`→getNotify bridge ✓ esiste, `useMfaStepUp`→getStepUp bridge ✓ esiste, `$lib/api`→getServiceApi/bridge host da verificare, `$lib/template-interpolate` (helper puro — si sposta), `$lib/observability/logger` (createLogger host — da risolvere), `$lib/api-ext` extJson (in core — repoint) | import list verbatim |
+| EntityOpConfirmHost couplings: RestoreDialog/Bulk dialogs in `$lib/components/entity-list-table/dialogs` (host-local), MfaStepUpDialog host-local — il rendering channel può restare composizione host-side che importa lo stato mosso (non serve muovere tutto) | EntityOpConfirmHost.svelte:18-22 |
+
+**⚠️ STOP hard-constraint — behavior delta censiti verbatim (console oggi vs canonico runEntityOp)**:
+
+1. **success toast**: la console oggi NON emette toast al successo (solo reload, righe 240-245). `runEntityOp` emette il toast di convenzione delete-success → **un toast NUOVO apparirebbe**
+2. **failure toast**: la console oggi emette `app.common.delete_failed` con scope HARDCODED `'AI Model'` anche per cancellazioni cerebellum (bug latente). `runEntityOp` deriva scope/severity da RFC7807 → **il testo del toast di errore cambierebbe**
+
+→ decisione utente richiesta (D-E2.1): le due delta sono la console che **raggiunge la convenzione piattaforma** — ratificare come miglioramento intenzionale, o esigere byte-identical stretto?
+
+
 **Si sposta** (da `fe-v3/src/lib/entity-list/`): `use-entity-op.svelte.ts`, `EntityOpConfirmHost.svelte`, `action-endpoints.ts` + le foglie pure che consumeranno l'amputation inventory (TIC di slice). **Blast radius**: da censire in TIC — stima su inventory: i consumer di use-entity-op sono le pagine entity host (subset dei 74 entity-list).
 
 **Amputation note (già visibili)**: use-entity-op usa bridge-able I/O (apiFetch, pushNotification, mfa executeWithToken, dialog channel) — il precedente vocab-field dimostra il pattern. EntityOpConfirmHost è montato in `(app)/+layout.svelte` — resta montato host-side, il componente vive in ui-lib.
