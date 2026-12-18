@@ -120,3 +120,17 @@ La pagina agentica è completa e provata end-to-end (L1.a-d verdi): wire, tool l
 **Typecheck**: crash svelte-check `forEachResolvedModule` isolato con esperimento di sottrazione — senza brain-worker-entry.ts il check è 0/0 (il wiring è type-clean); l'entry trascina i tipi @huggingface/transformers nell'incompatibilità typescript-6 × svelte-check. Risoluzione documentata: esclusione tsconfig del solo entry build-only, la build vite resta la sua verifica. Unit 17/17 intatti.
 
 **Worker bundle**: 72MB di cui 71.6 wasm ONNX embedded — self-contained fisico, zero CDN. Servito via module-assets con content-type text/javascript corretto (module worker strict).
+
+## Ledger TOC-2 — la corsa viva insegna: cinque difetti reali trovati e riparati (2026-12-18 ~10:20)
+
+La sequenza di corse contro Edge reale ha prodotto una catena di verità empiriche, ciascuna trovata per evidenza mai per teoria:
+
+1. **Worker 404 — la build main spazza il worker** (causa radice del "worker crashed"): `vite build fe` con emptyOutDir cancella `ai-brain-worker.js` prodotto dal build separato. La catena canonica `pnpm fe:build` (main + worker) esisteva già — la fragilità era l'invocazione raw durante l'iterazione. Regola ledgerata: MAI `vite build fe` nudo, sempre `pnpm fe:build`.
+2. **BigInt boundary** ("Cannot mix BigInt and other types" — surfaced onestamente nella UI dalla wire-truth): ext-json decodifica gli interi registry come BigInt; la matematica del sampler li mescola con float. Conversione Number() al boundary — l'eccezione "real type conversion" della dottrina data-model. Riga registry dev verificata: max_tokens 256 (il colpevole), temperature 0, dtype fragment `#q4` vince sul `bnb4` registry (mai usato).
+3. **Shape config_entry** (`{config_entries}`, mai `{rows}`) — già committata in TOC-1 ma la lezione va fissata: le superfici entity NON sono uniformi per costruzione, ogni consumo va verificato contro il consumer canonico esistente (fetchAiConfigEntries).
+4. **Harness Edge reale — tre fisicità**: (a) il profilo contaminato da onboarding estensioni (Grammarly) ruba il tab foreground — `--disable-extensions` è igiene load-bearing; (b) il cookie di sessione persiste nel profilo e `/login` rimbalza via — clearCookies a ogni corsa, partizione disgiunta dalla cache modello; (c) i budget 5s del login helper non assorbono il cold-start di Edge con profilo 3GB né gli stutter del backend sotto lane-churn — prewarm + retry doppio, comportamento identico all'utente vero.
+5. **data-streaming onesto**: la misura dello streaming incrementale richiede verità DOM — aggiunto l'attributo sulla bolla viva (mai artefatto solo-test: utile a screen reader e debug).
+
+**Fisica verificata funzionante nella corsa più profonda**: boot del cervello fino a `data-state="ready"` ("Pronto — l'assistente gira su questo computer"), **5,6GB VRAM allocata** (il modello è fisicamente sulla GPU Blackwell), invio del messaggio utente, superficie errore onesta col dettaglio wire quando il turno morì sul BigInt. Il composer gating e la progress surface ("4/6 file") renderizzano correttamente in italiano.
+
+**Interferenza lane**: herald down durante un global-setup (sesta collisione della giornata) — la corsa brain non condivide nulla con le lane ma il global.setup playwright sì (attori, brevo): la fragilità è della suite condivisa, non della spec.
