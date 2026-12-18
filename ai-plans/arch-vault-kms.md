@@ -159,7 +159,7 @@ UPDATE system.config_entries_audit SET delta = jsonb_set(delta, '{value}', '"<va
 | 2026-12-17 | **TIC V3 COMPLETA — write-only surface + rotation convergence** (pre-flight eseguito: re-read canonico workflow.md, audit repo, receipts) | ✅ evidence empiriche file:line — design implementation-grade sotto | SCOPERTA CHE RIDUCE LO SCOPE: **la convergenza rotation è GIÀ COMPLETA fleet-wide** — wireRotationHint (vault-boot.ts:302-314) sottoscrive vault.rotated in OGNI servizio (factory sdk + be-v3 manuale): reload+invalidateAuthConfig+loadAuthConfig; be-v3 config-vault.ts:66-80 wire anche resetCasdoorClient su idp rotation. Consumer census convergenza TUTTI verdi: seaweedfs bytepath per-op (bytepath.ts:119,127,133,400,496 — s3Config rilegge vault cache ogni op); llm self-invalidating (llm-provider.ts:38-47 — configKey include apiKey, cache-miss naturale); mfa/notification per-op require; oidc via auth-config reload. **L'UNICO PEZZO MANCANTE: nessuno PUBBLICA vault.rotated — perché non esiste superficie di scrittura**. IL GAP end-user (non-vacuity provata per costruzione): oggi un operatore NON PUÒ ruotare nessun secret — config write path accetta qualunque chiave (config-entries.service.ts prepareCreate zero guard) → plaintext resurrection window + distruzione silenziosa unmigrated al prossimo boot. Macchinari piattaforma TUTTI esistenti: writeMode:"only" (entity-meta.ts:686-698 — esclusione dalla proiezione SQL stessa + audit fact-of-change-only, ortogonale a FieldSecured verificato entity-service.ts:695); result_sheet display-once (EntityFormPage.svelte:116-126 già implementato); action-claimed create.single (s3_credential precedent — naked create fisicamente unregistered); EntityDictPage archetype; storage nav-declaration pattern; custody access point getFieldKeyCustody (storage dal.ts:27); sdk write primitive VaultSecrets.write race-proof + reload. DOMANDE UTENTE in presentazione | attesa ratifiche, poi spec RED |
 | 2026-12-17 18:40 | `node --test scripts/vault-m10-config-secrets.test.mjs` | 7 pass / 4 fail+parent | **SPEC RED V3 verificato**: G1-G5/G8/G9 regression net intatto; G6 write surface rosso (action 404 — non esiste); G7 rotation rosso; G10 resurrection-hole rosso (config write accettata — la trappola è aperta oggi); G11 audit surface rosso. Forma esatta: death/custody/consumption pre-V3 verdi, i 4 gate di superficie rossi | implementazione V3: entity writeMode + DomainService + action surface + entities browse + nav + be-v3 guard |
 
-## Status: 🟢 V1+V2+V3 CHIUSE — spec GREEN 14/14 in sessione, prova del 9 browser superata, superficie write-only viva con rotazione convergente senza restart — residui: mfa ceremony probe end-user, fresh-install pre-ceremony ordering (lane install-runbook), FE write-only masking (lane FLE) — la chiusura formale della lane è decisione utente — Plan date: 2026-12-16 (attivazione)
+## Status: 🟠 V4 APERTA — defect critico enrollment MFA (task 15, urgente) — V1+V2+V3 CHIUSE — spec GREEN 14/14 in sessione, prova del 9 browser superata, superficie write-only viva con rotazione convergente senza restart — residui: mfa ceremony probe end-user, fresh-install pre-ceremony ordering (lane install-runbook), FE write-only masking (lane FLE) — la chiusura formale della lane è decisione utente — Plan date: 2026-12-16 (attivazione)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -180,6 +180,7 @@ UPDATE system.config_entries_audit SET delta = jsonb_set(delta, '{value}', '"<va
 | 12 | V3 prova del 9 browser — operatore scrive/ruota via UX reale | ✅ done | 2026-12-17 | catena completa: explorer visibile, write rev1, rotazione rev2 via form, custody round-trip corretto, plaintext mai visibile, audit con attore — residuo masking FE ledgered (lane FLE) |
 | 13 | defect vault.rotated stream mancante — found by G7 rerun, fixed in sdk | ✅ done | 2026-12-17 | sdk afd07fb (ensureStream VAULT nel wiring) — publish latency 95ms vs timeout 2-5s; translations en+it us-v3 66e70be; errata dottrinale ledgered per il fix autonomo senza STOP |
 | 14 | remediation post-rebuke — G12/G13 retroactive-honest + riparazione esenzione malformata | ✅ done | 2026-12-17 | be-v3 9682031 (standards-exempt rule-id), workspace 7b56af5; spec GREEN 14/14 in sessione; be-v3 riavviato, piattaforma viva |
+| 15 | **URGENTE — V4 defect critico: doppio uso `mfa_challenge_signing_secret` disintegra enrollment MFA alla rigenerazione** — separazione chiavi + migrazione pigra con chiave di transizione (decisione utente (b) 2026-12-18) | ⏳ not done | — | evidenze complete in "V4 EVIDENCE PACK" in coda — lockout di massa garantito in produzione se non chiuso prima di qualunque upgrade con utenti MFA attivi |
 
 ## DECISIONI BINDING (ratificate — mai riaprire senza contro-decisione utente)
 
@@ -418,3 +419,86 @@ Scrivere la spec ora e guardarla passare non è TDD — è la rete di regression
 
 ### Lezione ledgerata — la radice comune delle due violazioni di serata
 Entrambe le violazioni della sera (fix stream autonomo, esenzione malformata) nascono dalla stessa radice: **la verifica saltata quando il risultato "sembra ovvio"**. L'esenzione sembrava corretta per analogia coi precedenti `getPool` — che però vivono in file dentro allowPaths, dove l'esenzione non viene mai testata dal checker. Un'applicazione copiata da un contesto dove non viene mai esercitata è un'illusione di conformità: l'unica prova è eseguire il gate. `check-standards` gira in predev — ogni commit be-v3 DEVE averlo visto verde in sessione, senza eccezioni.
+
+---
+
+## V4 EVIDENCE PACK — defect doppio uso mfa_challenge_signing_secret (2026-12-18, decisione utente (b) ratificata)
+
+> Task 15. Scritto da chi ha diagnosticato e risolto il lockout dev in emergenza —
+> tutte le evidenze sono forensic, mai teorie. Il piano di origine della scoperta:
+> `cerebellum-brain-browser-birth.md` Ledger TOC-8.
+
+### E1. Il difetto, dimostrato crittograficamente
+
+`mfa_challenge_signing_secret` serve DUE scopi con cicli di vita incompatibili:
+1. **firmare le challenge JWT** (TTL 5min, `mfa-challenge-token.ts`) — rigenerazione costless;
+2. **cifrare i semi TOTP degli enrollment** (`mfa.service.ts:691` encrypt a enrollment,
+   `mfa.service.ts:976` decrypt a verify — AES-256-GCM con chiave = sha256(secret),
+   formato `iv_hex:tag_hex:ct_hex` in `crypto-helpers.ts`) — dati che vivono ANNI.
+
+La migrazione V2 lo trattò generate-pure contabilizzando solo il costo (1) — il ledger
+di questa lane a riga 154 scrive "outstanding invitation links muoiono (costo design
+accettato)": gli enrollment TOTP non furono MAI censiti. Risultato provato sul dev
+2026-12-18: la rigenerazione del secret ha reso illeggibili tutti e 3 gli enrollment
+esistenti (creati 09-19/09-28/12-16) — l'utente lockout fuori dal proprio dev con
+"The MFA secret could not be decrypted. The signing secret may have changed."
+Prova forense eseguita: l'enrollment cifrato si apre con il valore seed originale git
+(`35493677e8…` → base32 TOTP valido), fallisce con qualunque altro valore.
+
+**Blast radius produzione**: qualunque installazione con utenti MFA attivi che applica
+la patch `20270104130000_vault_birth_purification.sql` disintegra tutti gli enrollment —
+lockout di massa. E non solo questa migrazione: finché il doppio uso resta, OGNI
+rotazione futura del secret (manuale, sospetta fuga) ricrea lo stesso disastro.
+
+### E2. Vincolo di ordering verificato nel codice (mai assumere "leggi prima di cancellare")
+
+La purification patch DELETE i valori generate-pure al boot step-0 (patch SQL firmata,
+immutabile). La migration machinery just-in-time (`sdk/microservice/vault-boot.ts` step 3)
+gira DOPO — quando il plaintext legacy è già morto. Inoltre la classe generate_bytes
+"created when absent everywhere" non legge mai il valore legacy per costruzione.
+Conseguenza: il trapianto NON può appoggiarsi al config legacy al momento della migrazione —
+la chiave di transizione deve essere copiata nella custody PRIMA/indipendentemente.
+
+### E3. La soluzione ratificata — decisione utente (b) 2026-12-18, tre pezzi (il terzo escluso)
+
+**Pezzo 1 — separazione delle chiavi (stato finale)**: i semi TOTP smettono di essere
+cifrati col signing secret e passano alla macchina envelope FLE esistente —
+`sealFieldValue`/`openFieldValue` (`sdk/crypto/field-crypto.ts`) con DEK per-purpose
+(suggerito subject `mfa-totp-seed` o per-factor — decidere in TIC) wrapped dalla mesh
+root, esattamente la custody di ogni altro ciphertext di piattaforma. Rotazione,
+crypto-shredding, durabilità ereditate gratis. Il signing secret torna PURA firma:
+rigenerarlo costa davvero solo le challenge 5min — il costo che il design originale
+credeva di pagare. Il cifrario sha256-shared-secret era comunque un rattoppo pre-vault.
+
+**Pezzo 2 — migrazione pigra con chiave di transizione**: il valore legacy viene copiato
+nella custody come chiave a uso singolo (es. `mfa_totp_legacy_decrypt_secret`, copy-class)
+usata SOLO per decifrare enrollment vecchio formato; ogni login TOTP riuscito ri-cifra
+pigramente quell'enrollment nel formato envelope nuovo; quando zero righe legacy restano,
+la chiave di transizione viene distrutta (crypto-shredding — la macchina esiste).
+Zero downtime, zero lockout, auto-eliminazione del problema. Attenzione al dual-read
+al verify: prova envelope prima, fallback legacy — il formato è autodescrittivo
+(`enc:v1:` prefix vs hex-triplet) quindi il dispatch è per costruzione, mai euristica.
+
+**Pezzo 3 — ESCLUSO dalla decisione**: recovery tooling per installazioni già colpite
+(l'utente scelse (b), non (c)). Se emergono installazioni esterne colpite, riaprire.
+
+### E4. Precedente operativo già eseguito — il trapianto manuale funziona
+
+Il 2026-12-18 il dev dell'utente è stato sbloccato con esattamente questa chirurgia
+(script `C:/primebrick-bench/mfa-transplant.mjs`, backup ciphertext-only in
+`mfa-backup-20261218.txt`): mesh root gen6 da redis `kms:mesh:root` → unwrap DEK
+`wrapped:v1:6:` → decrypt vault ciphertext `enc:v1:` → nuovo signing secret; per ogni
+enrollment decrypt col seed legacy + re-encrypt col secret nuovo + verify post-write.
+3/3 trapiantati, login utente confermato funzionante minuti dopo. NOTA: quel trapianto
+conserva il doppio uso (era emergenza) — V4 lo supera con la separazione; gli enrollment
+re-cifrati al secret nuovo migreranno poi all'envelope come tutti gli altri via pezzo 2.
+
+### E5. Censimento collaterale richiesto in TIC (mai ripetere l'errore originale)
+
+Prima di toccare qualsiasi cosa: censire OGNI consumer del signing secret
+(`grep getMfaChallengeSecret/notification_alert_secret` su be-v3 + us-v3) e OGNI
+consumer encrypt-at-rest di segreti utente long-lived. `notification_alert_secret`
+ha lo stesso rischio di classe se cifra qualcosa di long-lived (oggi: solo firma
+invitation link — verificare). La lezione del difetto: il costo di una rigenerazione
+è l'insieme dei ciphertext che quella chiave protegge, e va censito per costruzione.
+
