@@ -1063,3 +1063,23 @@ case open|infected — scan_events layer l3_clamav con sha256 detail reale.
 trigger filter su delta scan_state), KMS ceremony ledger entity, download
 event design, push channel bridge.
 
+## 2026-12-18 — TIC S4-wiring quarantena: doc receipts del turno
+
+| doc:line | fatto vincolante |
+|---|---|
+| `ai-plans/arch-notification-system.md` §A.2 Q4/Q5 | forma B ratificata: trigger di trasporto → callable herald; rules+trigger mail DEVONO esistere out-of-box (materialize, mai patch statiche); admin governa via FE |
+| piano §correzione-ledgered | la catena: HERALD RULES → JH TRIGGER → JH LISTENER → JH DISPATCHER → HERALD PROCESSOR; resolution engine org-wide è INVENTION tagliata — target rules espliciti e puntuali |
+| `sdk/docs/dev-guide/entity-events.mdx` payload contract | CRUD auto: event.action + entity_diff{before/after/delta.{field}.{old,new}}; semantic `.on.` zod-authored via makeDomainEventEmitter; trigger binding `events.<svc>.<entity>.>` subtree |
+| `sdk/src/nats/message-codec.ts:64-92` | decodeInboundMessage APRE le buste FLE in trasparenza nel transport — plaintext hard-rejected (A7); i filtri trigger vedono il payload decifrato per costruzione |
+| `herald/src/modules/rules/arming.ts:36-58` | compilazione rule→trigger: recipients list items **const statiche O path nell'evento**; language_mode fixed/actor/event (`$.notification.user_locale`); payload_map compone variabili da variables_map |
+| `herald/src/controllers/nats-sub/notify.ts` | herald.notify = porta MACCHINA custom-verify service-lane, riusa il send contract; run_as:system stabile per costruzione |
+| live DB census 2026-12-18 | user_locked chain ARMATA e funzionante: rule recipients `[{kind:path, path:$.entity.email}]`, language_mode event; trigger `herald.rule.<uuid>` run_as=system in chancellor.job_triggers |
+| live storage census | object_version row: physical_key OPACO content-addressed (ns/<uuid>/obj/…), NO logical filename (vive su objects.key), NO owner identity (owner_user_uuid su objects); quarantine_cases ha engine/signature_version/reason/case_type + colonne notification_* fossili precursore |
+| scan-writeback.ts:25,164 | scan-error terminale apre quarantine case scan_error con error text — entrambi i verdict non-clean producono case |
+| live herald census | ZERO config entries admin/recipient/security — nessun concetto piattaforma di "email admin sicurezza"; user_locked canon 7 lingue (de/en-GB/en-US/es/fr/it/pt) |
+
+**Derivazioni vincolate (non fork)**:
+- la mail utile ("file X in namespace Y") NON è ottenibile da soli eventi automatici: physical_key opaco, niente logical key/owner, variables_map vieta lookup DB (payload-map.ts ratificato)
+- uploader-notification richiederebbe resolution uuid→email cross-schema (public.user_profiles è BE-owned) — invention in v1, segnalato come follow-up
+- recipients security-admin non risolvibili da evento né da config esistente — domanda aperta reale
+
