@@ -70,10 +70,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 10:55 UTC | R2-D AI/accessibility + fresh perimeter census | ✅ done | evidenze trascritte in Part I6/I7/I8; matrice consolidata in Part J; nessuna implementazione website toccata | spiegare la matrice in chat e fare UNA sola domanda di perimetro prima delle aggregazioni |
 | 2026-12-18 11:20 UTC | round decisions user 2026-12-18 (settori, framing abilitatore, dottrina verità, perimetro A, 4 piani dedicati) | ✅ done | decisioni verbatim trascritte in Part K; draft creati: `feature-privacy-hyper-compliance.md`, `feature-ai-governance-compliance.md`, `feature-accessibility-conformance.md`, `analysis-compliance-perimeter-expansion.md` | commit path-scoped 5 file + prossima singola domanda: sector map R2-E |
 | 2026-12-18 11:45 UTC | sector map ratification (user: "perfetto") | ✅ done | mappa 7 settori trascritta in Part K7 con placement Data Act/CRA ratificati | prossima singola domanda: aggregazione catene di evidenza dentro i settori |
+| 2026-12-18 12:10 UTC | megamenu + per-acronym ratification (user verbatim, chiude la domanda aggregazione come violazione di protocollo) | ✅ done | Part K8: megamenu "Compliances & Regulations", ogni acronimo pagina propria sempre, catene MAI fuse; lezione di processo trascritta | verificare struttura URL/megamenu Use Cases nel website e proporre la singola domanda successiva |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — sector map ratified (Part K7); next single question: within-sector evidence-chain aggregation — Plan date: 2026-12-18 11:45 UTC / 12:45 CET
+## Status: 🟠 TIC ROUND 2 — sector map + megamenu/per-acronym ratified (K7+K8); next: URL/navigation shape question — Plan date: 2026-12-18 12:10 UTC / 13:10 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -576,11 +577,65 @@ per the original user story; sectors organize the hub index only.
 | **AI Governance** | EU AI Act, ISO/IEC 42001, ISO/IEC 23894, ISO/IEC 42005, NIST AI RMF | |
 | **Accessibility** | WCAG, VPAT, Section 508, EN 301 549 + European Accessibility Act legal context | |
 
-Still OPEN (next single questions, one at a time): within-sector aggregation
-of natural evidence chains (e.g. CCPA+CPRA already one item in the user's
-original story; WCAG/VPAT/508/EN301549 shared evidence chain; ISO 27001/27002/
-27017 family), per-sector page ordering, hub URL/menu shape. Round-2 inventory
-is closed; aggregation round continues.
+Still OPEN (next single questions, one at a time): hub URL shape, per-sector
+page ordering, relationship with existing docs-site compliance pages.
+Round-2 inventory is closed.
+
+### K8. Megamenu + per-acronym pages — RATIFIED 2026-12-18 verbatim (never reopen)
+
+> "Abbiamo deciso questa via, ognuna di loro è una pagina, tutte insieme sono
+> il megamenu 'Compliances & Regulations'? avevamo deciso questo! che cazzo
+> ti inventi ora?"
+
+Binding consequences:
+- Navigation form: a megamenu titled **"Compliances & Regulations"**.
+- **EVERY acronym = its own page. ALWAYS.** Evidence chains are NEVER merged:
+  WCAG, VPAT, Section 508 and EN 301 549 each get their own page even when
+  the underlying evidence artifact is the same scan/report; same for ISO
+  27001/27002/27017, ISO 42001/23894/42005, ISO 27701/27018/27555. Shared
+  evidence is an implementation concern (reusable content components),
+  never a reason to collapse pages.
+- CCPA+CPRA stays ONE combined page — it was a single entry in the user's
+  original story and CPRA is an amendment of CCPA, not a separate law.
+- The 7 sectors (K7) group the page entries inside the megamenu/hub.
+- Full page inventory implied: Privacy 6 (GDPR, CCPA+CPRA, ISO 27701,
+  ISO 27018, ISO 27555, EU Data Act) · Sec IT 9 (ISO 27001, ISO 27002,
+  ISO 27017, SOC 2, NIST CSF, CISA ZTMM, NIS2, OWASP, CRA) · Health 1
+  (HIPAA) · FinTech 3 (GLBA, PCI DSS, DORA) · Education 1 (FERPA) ·
+  AI Governance 5 (EU AI Act, ISO 42001, ISO 23894, ISO 42005, NIST AI RMF) ·
+  Accessibility 4+ (WCAG, VPAT, Section 508, EN 301 549 — EAA appears as
+  legal context unless the expansion analysis promotes it). ~29 pages total.
+
+**PROTOCOL CORRECTION recorded**: the within-sector aggregation question
+asked in chat violated the rule "never ask what plans/docs already answer" —
+the original user story ("per acronimo, ognuna ha una sua pagina") had
+already decided per-acronym pages. Lesson transcribed: before any TIC
+question, re-check the ratified story parts; aggregation/merging proposals
+that contradict per-acronym dignity are dead on arrival.
+
+### K9. Use-case structure — verified empirically 2026-12-18 (facts, not decisions)
+
+The model to mirror, verified in `primebrick-v3-website`:
+- URL pattern: `/[lang]/use-cases/` hub index + `/[lang]/use-cases/<slug>/`
+  per persona (6 personas: visionary-entrepreneur, cto, solution-architect,
+  tech-leader, developer, soc-team — order is semantic by descending decision
+  power, user directive).
+- Megamenu already exists as pattern: `src/components/svelte/UseCasesMegaMenu.svelte`
+  — flat list of persona entries, each with key/color/icon, presentation data
+  in-component, copy in `src/i18n/use-cases/` (dedicated i18n module family,
+  `getPersonasCopy`/`getMenuCopy`/`getHubCopy` per language).
+- Hub index `src/pages/[lang]/use-cases/index.astro` (163 lines) renders the
+  catalog with the same persona metadata.
+- `VirtualTourMegaMenu.svelte` also exists — megamenu is the established nav
+  pattern for families; multiple megamenus coordinate via a `megamenu-open`
+  window event (opening one closes the others).
+- All pages `prerender = true`, `getStaticPaths` over `LANGUAGES`.
+
+Open IA consequence (next single question): with ~29 acronym pages across 7
+sectors, does the megamenu link flat-directly to every page (mirroring use
+cases, sectors as visual groups only) or do sectors become intermediate hub
+pages? Not derivable from the use-case mirror because use cases have no
+sector layer — the user decides.
 
 ---
 
