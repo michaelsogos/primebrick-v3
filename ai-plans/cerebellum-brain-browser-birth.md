@@ -160,3 +160,21 @@ La sequenza di corse contro Edge reale ha prodotto una catena di verità empiric
 3. **Migrazione probe server-truth**: wire e tools spec usavano ancora le route bespoke `/api/v1/ai/conversations*` ritirate dal batch D1 — migrate alla superficie entity canonica ownership-scoped come già fatto in sessions.
 
 **Risultati**: sessions 3/3 (42s) — wire 2/2 (54s) — tools 3/3 (33s) — tutto verde sullo stack reale, in finestre stabili. Il churn della lane parallela resta rumore documentato (ApiUnreachableError, compile vite invalidati): le finestre verdi sono state osservate con stack verificato su, mai attribuite a fortuna.
+
+## Ledger TOC-5 — batteria completa verde, slice chiusa (2026-12-18 12:20)
+
+**Verifica finale completa, tutto eseguito in questa sessione sullo stack reale**:
+
+| Contratto | Risultato | Evidenza |
+|---|---|---|
+| Brain B1-B7 (Edge reale, GPU vera) | 1 passed (1.3m) — seconda volta, dopo la correzione header | DB: conversazione brain-1797591506907, 4 righe, risposte italiane, continuazione post-reload |
+| Sessions L1.d server-path | 3/3 (42s) | fixture webgpu-assente + probe entity canonici |
+| Wire L1.b server-path | 2/2 (54s) | brain-down onesto + persistenza + continuità + stub streaming |
+| Tools L1.c server-path | 3/3 (33s) | loop tool completo, wire truth persistita |
+| Unit agentic-wire | 17/17 | invariati |
+| Typecheck modulo ai | 0 errori 0 warning | worker entry escluso documentato |
+| Chrome L1.a | flake ambientale — PROVATA indipendente dalla slice | fallisce identica su HEAD senza fixture (3 artifact), budget 5s vs compile churn della lane; mai verde-stabile in nessuna configurazione oggi |
+
+**Nota di onestà sulla chrome spec**: i suoi test non mandano mai messaggi (mount, naming, flip, denial) — macchinario ortogonale alla slice. I fallimenti oscillano 5f/2p → 7f → 3f a parità di codice: varianza da ambiente, non causalità. Documentata, non nascosta.
+
+**File di debug rimossi** (debug-gpu-probe, debug-brain-proof, debug-brain-mount, sonde scratch) — mai committati, cancellati a fine indagine per la dottrina temp-files.
