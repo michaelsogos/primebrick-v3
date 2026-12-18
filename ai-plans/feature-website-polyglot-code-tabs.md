@@ -67,6 +67,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-18 16:37 UTC | lettura cross-repo website/sdk-py/dal-py/us-v3/core-cs/dal-cs/sdk-cs + grep vocabolari authoring + census `<pre>` | ✅ TIC empirica chiusa | il piano contiene census e matrice con file:line; nessuna modifica sorgente fatta | decisione utente sulla strategia; nessuna implementazione prima di `PROCEED` |
+| 2026-12-18 16:49 UTC | `git status`, `git add -- ai-plans/feature-website-polyglot-code-tabs.md`, `git commit`, `git push`, `git ls-remote` | ✅ piano presente su origin | anomalia concorrenza: il contenuto completo è entrato in `6d7bf2b` da una lane parallela che ha sweepato il file untracked; `afed289` corregge solo trailing whitespace e il remote `feature/nav-virtual-groups-red-specs` punta ad `afed2896d4624b137474a0c24420a9ad29aa15ef` | attesa decisione utente; nessuna riscrittura storia |
 
 > Continuation of `feature-polyglot-tabbed-examples.md` — il vecchio piano era un evidence pack parcheggiato. Questo piano lo assorbe, aggiorna la fattibilità al 2026-12-18 e diventa la lane operativa/madre del requisito website. Il vecchio file resta evidenza storica, non fonte di lavoro futura.
 
