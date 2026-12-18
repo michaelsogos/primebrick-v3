@@ -23,6 +23,11 @@
  *        without colliding with the live one.
  *   B8 — JOBS stream truth: durable consumers are `chancellor-*` — no `job-*`
  *        consumer cursor exists.
+ *   B9 — ENTITY_EVENTS stream truth: no `jh-*` durable cursor survives; every
+ *        live event-trigger binding is owned by a `chancellor-events-*`
+ *        consumer. (Added during the task-11 inventory — the engine created
+ *        its event listeners with the fossil `jh-` prefix, a rename residual
+ *        the textual codemod could never match.)
  *
  * RED-state at writing (2026-12-18): B2/B4/B5 must fail — the folder and the
  * schema still exist by design (the destructive checkpoint is task 11, after
@@ -411,5 +416,37 @@ test('B8: durable consumers on the JOBS stream are chancellor-* — zero job-* c
   assert.deepEqual(legacyConsumers, [], `no job-* consumer may survive — got: ${legacyConsumers.join(',')}`);
   for (const expected of ['chancellor-results-recorder', 'chancellor-due-forwarder-user', 'chancellor-due-forwarder-system']) {
     assert.ok(consumers.includes(expected), `durable ${expected} must exist on JOBS — got: ${consumers.join(',') || '(none)'}`);
+  }
+});
+
+// ── B9 — ENTITY_EVENTS consumer truth: the fossil prefix is gone ────────────
+test('B9: ENTITY_EVENTS durables — zero jh-* cursors; live event bindings owned by chancellor-events-*', async () => {
+  const req = createRequire('D:/git/primebrick/primebrick-be-v3/package.json');
+  const { connect } = req('@nats-io/transport-node');
+  const { jetstreamManager } = req('@nats-io/jetstream');
+  const nc = await connect({ servers: process.env.E2E_NATS_URL ?? 'nats://127.0.0.1:4222', timeout: 5000 });
+  try {
+    const jsm = await jetstreamManager(nc);
+    const names = [];
+    for await (const c of jsm.consumers.list('ENTITY_EVENTS')) names.push(c.name);
+
+    const fossils = names.filter((n) => n.startsWith('jh-'));
+    assert.deepEqual(fossils, [],
+      `no jh-* durable cursor may survive the decommission — got: ${fossils.join(',')}. ` +
+      `These are read positions of the dead service generation; the live ones must be owned by chancellor-events-*`);
+
+    // the live event-trigger bindings in chancellor.job_triggers must each
+    // have their chancellor-owned listener — the herald rule is the canonical
+    // witness (events.api.user_profile.on.locked → herald.notify).
+    const liveEventSubjects = psql(
+      `SELECT DISTINCT event_subject FROM chancellor.job_triggers WHERE deleted_at IS NULL AND event_subject IS NOT NULL AND suspended_at IS NULL`,
+    ).split('\n').filter(Boolean);
+    for (const subject of liveEventSubjects) {
+      const expected = `chancellor-${subject.replace(/[.>*]+/g, '-').replace(/-$/, '')}`;
+      assert.ok(names.includes(expected),
+        `live event binding ${subject} must be owned by durable ${expected} — got consumers: ${names.join(',') || '(none)'}`);
+    }
+  } finally {
+    await nc.drain().catch(() => {});
   }
 });
