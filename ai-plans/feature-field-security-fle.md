@@ -208,9 +208,9 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
-**Residui aperti onesti (aggiornato 2026-12-18 — mai nascosti):**
-1. **RETURN-TO website wave** — lane separata (`feature-website-product-story.md` item A + compliance-pages lane); munizioni pronte: Part F compliance ammunition verificata, TASK ASTRO ratificato, PCI-DSS handoff ledgered.
-2. **KMS scale-to-zero/wake-on-demand** — decisione architetturale aperta; documentata come roadmap nei dev-docs M10.
+**Residui aperti onesti (aggiornato 2026-12-18 sera — verifica empirica utente-driven):**
+1. ~~RETURN-TO website wave~~ — **CHIUSO, verificato**: item A (NIST SP 800-57) e item C (KMS presentation ×6 card) entrambi DONE nella lane `feature-website-product-story.md` il 2026-12-16 (T1 website `9ddfd94`, T2 website `2242766` — claims live ×6 lingue, spec-pinnati); il claim FLE base era già in produzione dal 2026-12-15. La wave compliance-pages/soc-deep in corso ora è lane separata oltre lo scope FLE.
+2. **KMS scale-to-zero — adozione mai implementata** (NON "decisione aperta": la direzione è ratificata :878 e il machinery ESISTE): waker implementato+GREEN nella slice S4.5 object-storage (`us-v3/waker` — unico holder docker.sock, ACL hardcoded, live in dev da 44h) + warmup mesh provato in M9 (boot self-heal servizio con KMS down); avscan dimostra il lifecycle completo (Exited da 44h = scale-to-zero reale). Manca solo l'adozione KMS: self-shutdown idle in `kms/src` (assente — grep vuoto) + entry `kms` nella WAKE_ALLOWLIST del waker + trigger wake su initiate cerimonia.
 3. **Anomalia threshold observation** M9 — mai root-caused, probabilmente artefatto di osservazione (non dimostrato).
 4. **`bootKms` probe flake** latente per altri consumatori della spec harness.
 5. **herald `config_entries` shape divergence** — piccolo residuo della stessa classe del drift KMS riparato; da riscopare con diff fresco, decisione utente.
