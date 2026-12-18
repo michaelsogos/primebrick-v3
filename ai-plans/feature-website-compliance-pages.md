@@ -72,10 +72,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 11:45 UTC | sector map ratification (user: "perfetto") | ✅ done | mappa 7 settori trascritta in Part K7 con placement Data Act/CRA ratificati | prossima singola domanda: aggregazione catene di evidenza dentro i settori |
 | 2026-12-18 12:10 UTC | megamenu + per-acronym ratification (user verbatim, chiude la domanda aggregazione come violazione di protocollo) | ✅ done | Part K8: megamenu "Compliances & Regulations", ogni acronimo pagina propria sempre, catene MAI fuse; lezione di processo trascritta | verificare struttura URL/megamenu Use Cases nel website e proporre la singola domanda successiva |
 | 2026-12-18 12:40 UTC | IA = specchio Use Case esatto ratificato (user verbatim, quarta volta) + anatomia pagina use-case estratta | ✅ done | Part K10: round 2 CHIUSO, flat megamenu + index catalogo, niente hub settore; correzione protocollo #2; Part L: sequenza sezioni verificata da soc-team.astro, modello contenuto per-articolo | prossima singola domanda round 3: contenuto dello slot PREVIEW — simulazione vs artefatto reale |
+| 2026-12-18 13:20 UTC | megamenu content model ratificato con screenshot (user verbatim) | ✅ done | Part K11: megamenu 1:1 — prima voce overview "Tutte le compliances" (specchio "Tutti i Casi d'Uso"), poi una voce per pagina acronimo con icona+nome+tagline; MIEI "visual group headers" corretti e uccisi; settori = tassonomia per catalogo/ordinamento, non righe header | singola domanda ancora aperta: contenuto slot PREVIEW (non risposta dall'utente in questo turno) |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 3 — round 2 CLOSED (K10: IA = exact use-case mirror); anatomy verified (Part L); next single question: preview-slot content — Plan date: 2026-12-18 12:40 UTC / 13:40 CET
+## Status: 🟠 TIC ROUND 3 — megamenu 1:1 + overview entry ratified with screenshot evidence (K11); anatomy verified (Part L); open single question: preview-slot content — Plan date: 2026-12-18 13:20 UTC / 14:20 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -645,8 +646,7 @@ sector layer — the user decides.
 Binding consequences — the information architecture is not a design space,
 it is the use-case structure applied as-is:
 - **Flat megamenu**: every entry links DIRECTLY to its acronym page. No
-  intermediate sector hub pages. The 7 sectors exist ONLY as visual groups/
-  headers inside the megamenu and the index catalog.
+  intermediate sector hub pages.
 - **One index catalog page** at the family root, mirroring
   `use-cases/index.astro`.
 - **URL pattern** mirrors use cases: `/[lang]/<family-slug>/<page-slug>/`.
@@ -655,6 +655,11 @@ it is the use-case structure applied as-is:
   as working decision, trivially reversible until implementation).
 - **ROUND 2 IS CLOSED.** Inventory ✅, perimeter ✅, sector taxonomy ✅,
   megamenu form ✅, per-acronym pages ✅, IA flat mirror ✅.
+
+CORRECTED by K11 (2026-12-18 later): the sentence "sectors exist ONLY as
+visual groups/headers inside the megamenu" was MY invention — the user never
+said it and explicitly corrected it. Dead. See K11 for the ratified megamenu
+content model.
 
 **PROTOCOL CORRECTION #2 recorded**: the flat-vs-sector-hub question was the
 second consecutive violation of the same rule — the answer ("structured like
@@ -665,6 +670,41 @@ imperfect; implementation problems get solved inside the structure, never
 by reopening it. Before writing ANY TIC question: grep the ratified parts
 (K1–K10, original story) for the answer first — if it is there, the question
 is dead.
+
+### K11. Megamenu content model — RATIFIED 2026-12-18 verbatim with screenshot evidence (never reopen)
+
+> "no non ci capiamo. il mega menu, come per use cases, è 1:1 con i punti che
+> hai elencato e a cui corrisponde una pagina, e come vedi c'è sempre una
+> overview page 'Tutti i casi d'uso' -> 'Tutte le compliances'??? ora è
+> chiaro?"
+
+The user attached a screenshot of the live use-cases megamenu: first entry
+**"Tutti i Casi d'Uso"** (home icon — the overview/catalog page link), then
+the persona entries in a 2-column grid, each entry = icon tile + name +
+one-line tagline (e.g. SOC Team: "Evidenze, non promesse.").
+
+Binding megamenu model for "Compliances & Regulations":
+1. **First entry: the overview page** — mirroring "Tutti i Casi d'Uso" →
+   ours is **"Tutte le compliances"** (per-language mirror copy). It links
+   the family index/catalog page.
+2. **Then one entry per page, 1:1** — every megamenu entry corresponds to
+   exactly one acronym page. Nothing else in the megamenu: no sector
+   headers as non-page furniture invented by me, no grouping apparatus that
+   breaks the 1:1 correspondence. The use-case megamenu is the exact visual
+   and structural mirror: icon tile + name + tagline per entry.
+3. The 7 sectors remain the ratified taxonomy (K7) — they organize the
+   catalog/overview page content and the entry ORDERING inside the megamenu
+   (the use-case megamenu itself uses semantic ordering, not visual
+   headers); they are NOT megamenu header rows and NOT intermediate pages.
+   Exact ordering/accent-color mapping is a round-4 implementation detail.
+4. Entry count = page count: ~29 entries + the overview entry. Scale is an
+   implementation problem solved INSIDE the structure (grid layout),
+   never a reason to reopen it (protocol correction #2 applies).
+
+**Misread correction recorded**: in K8/K10-era chat I had transcribed
+"sectors as visual groups/headers inside the megamenu" — my invention,
+explicitly killed by the user. The megamenu is a pure flat 1:1 entry list
+with the overview first, exactly like use cases.
 
 ---
 
