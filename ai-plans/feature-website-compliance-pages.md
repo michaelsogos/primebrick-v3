@@ -65,10 +65,11 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 10:09 UTC | commit+push process correction | ✅ done | `5d3f0a7 plan(website-compliance): enforce single-question TIC cadence` pushed | prima domanda singola posta |
 | 2026-12-18 10:13 UTC | risposta perimetro massimo ricevuta | ✅ done | utente: “A - spettro completo, ma alcune cose le aggreghiamo…” | decisione transcritta in Part H; ricerca ufficiale avviata prima della prossima domanda |
 | 2026-12-18 10:16 UTC | web research fonti ufficiali standard candidati | ✅ done | ISO official pages: 27001/27002/27017/27018/27701/29100/42001/23894; EU: NIS2 ha sostituito NIS1 dal 18-10-2024, AI Act esiste; US/candidate: SOC 2, NIST CSF 2.0, CISA ZTMM 2.0; PCI DSS v4.0 | prossima singola domanda: identificare “quella americana” senza indovinare |
+| 2026-12-18 10:22 UTC | risposta framework USA ricevuta | ✅ done | utente: “tutte queste… troviamo evidenze empiriche nei piani e nel codice… dividi la ricerca in micro task… servono tutti secondo me!” | SOC 2/NIST CSF/CISA ZTMM/PCI DSS tutti in scope; ricerca profonda obbligatoria prima della proposta di aggregazione |
 
 > Standalone plan. Related open compliance context: `analysis-privacy-compliance-us-regulations.md`, `feature-privacy-retention-matrix.md`, `arch-conformity-center.md`. This is a website/messaging lane, not the implementation lane of the compliance program.
 
-## Status: 🟠 TIC ROUND 2 — full-spectrum scope ratified; aggregation design open, clarification needed on US framework — Plan date: 2026-12-18 10:17 UTC / 11:17 CET
+## Status: 🟠 TIC ROUND 2 — full-spectrum + all-US-frameworks scope ratified; deep evidence microtasks running — Plan date: 2026-12-18 10:32 UTC / 11:32 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
@@ -243,16 +244,15 @@ Officially verified candidates relevant to a full-spectrum catalog:
 | PCI DSS v4.0 | global payment-industry security standard for account data | relevant only where cardholder data is in scope; may belong to sectoral/data-protection family, not core ISO cluster |
 | NIST SP 800-53 / 800-63B / 800-88 / FIPS 197 | US technical control/crypto/identity/sanitization references already appearing in product evidence | likely supporting references inside sections, not standalone hub cards |
 
-### H3. Interpretation that must NOT be guessed
+### H3. US-framework clarification — RESOLVED as “all of them”
 
-The user’s phrase **“quella americana che non ricordo”** is unresolved. The strongest plausible candidates are:
+User answer, verbatim: **“tutte queste io le ho viste passare sotto i miei occhi, troviamo evidenze empiriche nei piani e nel codice e andiamo affondo affondo, non pigro ne superficiale, dividi la ricerca in micro task, c'è tanta, tanto materiale con cui lavorare, servono tutti secondo me!”**
 
-1. **SOC 2** — most likely in ordinary SaaS procurement language: ISO 27001 is international, SOC 2 is the US-market assurance counterpart. It is an attestation report, not a law.
-2. **NIST CSF 2.0** — the broad US cybersecurity framework. It is a framework of outcomes, not a certification/audit report.
-3. **CISA ZTMM 2.0** — US zero-trust maturity model already used in the MFA evidence chain. It is narrower and more architectural.
-4. **PCI DSS** — American-originated industry standard, but payment-specific and therefore less likely as the general ISO 27001 counterpart.
-
-Next single question must explain these in practical terms and ask the user to identify the intended one. Do not collapse this into a taxonomy decision before identification.
+Binding interpretation:
+- **SOC 2, NIST CSF 2.0, CISA ZTMM 2.0 and PCI DSS are all in scope for the full-spectrum catalog.**
+- The next step is not a superficial acronym list: the agent must search existing plans and code deeply for empirical evidence before proposing aggregations.
+- The work must be split into microtasks and must distinguish real implemented/product evidence from mere textual references or future targets.
+- No aggregation proposal may be treated as user-ratified until this evidence matrix is built and explained in chat.
 
 ### H4. Candidate aggregation axes (not yet user-ratified)
 
@@ -265,6 +265,23 @@ Draft only, to be validated after the US-framework clarification:
 - **Sectoral/regulated data** — HIPAA, GLBA, FERPA, PCI DSS; exact grouping must avoid implying healthcare/finance/education/payment obligations are interchangeable.
 
 These axes are hypotheses, not decisions.
+
+### H5. Deep-evidence microtasks mandated by user
+
+Evidence sources to inspect before proposing aggregation:
+1. Workspace plans under `primebrick-workspace/ai-plans/` — especially readiness, security, MFA, FLE, object-storage, conformity-center, website-content-review, product-story plans.
+2. Website public copy/spec fixtures in `primebrick-v3-website` — what is already claimed publicly and what tests currently pin.
+3. Product repositories (`primebrick-be-v3`, `primebrick-fe-v3`, `primebrick-us-v3`, `primebrick-dal-v3`, `primebrick-v3-sdk`, `primebrick-v3-core`, `primebrick-v3-docs`) — implementation evidence, scanner mappings, shipped controls, docs.
+4. External official framework texts — only to define what each framework means, never as proof that Primebrick implements it.
+
+Microtasks:
+- **R2-A**: SOC 2, NIST CSF, CISA ZTMM, PCI DSS — inventory references and implementation evidence.
+- **R2-B**: ISO 27001/27002/27017/27018/27701/29100 — inventory and distinguish implemented controls from aspirational/organizational requirements.
+- **R2-C**: GDPR, CCPA/CPRA, HIPAA, GLBA, FERPA — consolidate readiness analyses and current product evidence.
+- **R2-D**: AI governance (EU AI Act, ISO 42001, ISO 23894, NIST AI RMF if present) and accessibility (WCAG/VPAT/Section 508/EN 301 549).
+- **R2-E**: consolidate an evidence matrix per candidate family, then present aggregation proposal in chat as the next single question.
+
+Required matrix columns per acronym/framework: legal nature; applicable actor; existing claim/evidence location; implementation proof today; organizational/external requirement; overclaim risk; candidate aggregation.
 
 ---
 
