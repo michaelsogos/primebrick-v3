@@ -319,3 +319,37 @@ ServiceLifecycleSubscriber, wireEntityEventEmission, service.gateway_online publ
 
 **Consequence-sharpening for the decision**: both api jobs are SYSTEM jobs — self-materialized, self-owned. The operator never NEEDS to create triggers for them in production; cadence governance is already sanctioned (schedule_spec unfrozen). The census gap's practical blast radius TODAY is therefore thin: it blocks ad-hoc operator firing (compliance-demo "run the purge NOW") and any FUTURE operator-schedulable api callable — not any existing production capability. This reweighs the options honestly: the gap is real debt, but not urgent breakage.
 
+
+## Cross-lane discovery — NATS architecture bolt census (2026-12-18, user: "ci sono dei bulloni aperti — verifica empirica approfondita")
+
+User challenge: REQREP deprecated to HTTP-only, direct pub/sub deprecated for coupling, only JetStream legal. **Deep empirical verification executed — docs first, then live mesh truth.**
+
+### The doctrine truth — what the ratified texts ACTUALLY say (user memory is partially correct)
+
+1. `docs/ai/controller-boundary.md` (canonical): sync req/reply over NATS **measured and rejected** as facade-operation transport — benchmark 2026-11-26: 1.23ms vs 0.091ms HTTP, ~13× structural cost. "NATS keeps events/jobs/durability, where its strengths are real."
+2. `arch-nats-durability-campaign.md` (the ratified refinement — FASE 1 census + FASE 2 design): NOT a wholesale ban. Four classes: **state-carrying work items → JetStream durable ALWAYS**; invalidation hints → core legit ONLY with TTL+repull; ephemeral presence → core legit; **REQREP → core legit IF timeout-governed** (audit confirmed all callNats pass explicit timeouts). The coupling deprecation the user remembers is real but scoped: it's the FASE 2 design items (Redis read-through census, TTL+repull) — never executed.
+3. Therefore the mesh reqrep utilities (`service.registry.get`, `config.get`, `auth.ctl.resolve_user`, …) are NOT per-se illegal — but `service.registry.get` IS acknowledged transitional coupling (6 fleet consumers verified: ai, chancellor ×2, job-handler fossil ×2, webhook) with its replacement (Redis read-through) designed but never born.
+
+### THE BOLTS — empirically verified in the live mesh (2026-12-18)
+
+| # | bolt | evidence | severity for compliance |
+|---|---|---|---|
+| 1 | **The job-fire last mile is STILL fire-and-forget for non-durable callables** — `due-forwarder.ts:282` republishes to the callable target with `publishEphemeralLossy`. The partition_maintenance mount (sdk) has NO `durable` flag → the retention executor's nightly fire rides lossy core delivery for EVERY service including api. If the service is down at fire time, the maintenance fire is silently LOST — a retention breach nobody ever sees. Campaign WP2 never executed. | code + zero `AI`/`API`/`CHANCELLOR` workqueue streams in mesh (only HERALD/EMAILSENDER exist — herald born-compliant) | **HIGH — retention enforcement silently losable — directly adjacent to B2's compliance claim** |
+| 2 | `service.registry.get` reqrep coupling — 6 consumers fleet-wide; Redis read-through design never born | grep census consumers | medium — coupling, boot-order fragility |
+| 3 | `TIC5PROBE` stream — **62,490 debris messages** | mesh probe | hygiene |
+| 4 | 4 ephemeral no-filter consumers on JOBS — random hex names, capture the ENTIRE stream, 14 pending each — leaked/orphaned | mesh probe | unknown — needs identification |
+| 5 | `exec-ai-partition-maintenance` consumer — created 2026-11-12, zero waiting — fossil of the superseded pre-trampoline design | mesh probe | debris |
+| 6 | emailsender stream 6 pending undelivered — dead service, doctrine working as designed but work stranded | mesh probe | foreign lane (notification) |
+| 7 | `jh-events-*` consumers on ENTITY_EVENTS — job-handler fossils | mesh probe | rename lane territory |
+| 8 | `api.sequence_revive` never succeeded (7/7 failed, SQL param typing) | job.job_runs | separate debt |
+
+### What IS conforme — the migration partially happened
+
+- Herald/email fire paths: service-owned workqueue streams + durable consumers — the doctrine's end-state working (capture is per-subject, so even the forwarder's core publish is stream-captured for THOSE subjects)
+- ENTITY_EVENTS durable; JOBS lanes durable; VAULT stream (B1.5 fix); AVSCAN workqueue exists (antivirus — relevant for the future conformity center)
+- The trampoline architecture (chancellor forward lanes) is sound design — the hole is only the final hop for non-durable-declared callables
+
+### Perimeter note for B2
+
+Bolt #1 is directly adjacent to B2's compliance claim (retention enforcement must not be silently losable) but belongs to the durability campaign's scope (WP2 + durable-flag adoption on system-job mounts — a one-line-per-mount fix plus stream topology). The campaign plan is dormant at FASE-2-design — revival candidate as its own program block. User decision pending on: B2 path (A/B/C) AND now the bolt disposition.
+
