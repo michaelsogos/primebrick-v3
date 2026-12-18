@@ -1258,7 +1258,7 @@ Prossimo in coda: cerebellum cleanup, poi progetto 7.1 (console meta-driven).
 | **D1** ONLY_MINE + conversations canonical | utente A non vede MAI le conversazioni di B — né in lista né per uuid diretto — attraverso l'entity surface canonica; mechanism piattaforma `.own` + ownership declaration nati qui | nessuna — prima lane |
 | **D2** SSE architecture + chat action | la chat streamma end-to-end attraverso `/svc/ai/api/v1/actions/ai-chat` — proxy speciale `/api/v1/ai/*` morto | D1 (consumer migration ordine) |
 | ✅ **D3** actions residue + cleanup | reindex/index-status canonici, dead routes 404, system/docs family migrata, module-assets carve-out onesto — **18/18 GREEN**, feedback cancellato interamente (N2 ratifica), snake ovunque | D2 |
-| **D4** docs + dev use case | dev-guide SSE/ownership sincronizzata + use case website | D2/D3 |
+| ✅ **D4** docs + dev use case | ownership in dal api-reference (verbatim D1), sse-standard sdk (D2), infra species in us-v3 conventions (D3), SSE use case website mergiato in develop (37d1aa3) | D2/D3 |
 
 ### design receipts (empirical, 2026-12-18)
 
