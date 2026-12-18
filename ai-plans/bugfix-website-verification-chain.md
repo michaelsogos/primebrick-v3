@@ -817,3 +817,69 @@ behavior must not depend on machine-local files.
 - behavioral 9/9 green locally in both modes (necessary, not sufficient);
 - DEFINITIVE end-user proof: the CI re-execution — the exact environment that
   failed — green suite + deploy. Same shape as the endpoint-handoff proof.
+
+---
+
+## TIC — dev/build vite-cache collision: structural fix (user approved "ok" 2026-12-18 ~00:30)
+
+**Trigger**: user dev server on :4321 dead AGAIN with `deps_ssr/thesvg_azure.js` missing —
+same corruption class ×3 in a week. User approved the structural fix offered in chat.
+
+**Doc receipts (doc:line — read this session)**:
+- `astro.config.mjs:1-19` — object-form config, vite key present (plugins+optimizeDeps),
+  NO cacheDir anywhere → both dev and build default to shared `node_modules/.vite`
+- astro types `config.d.ts:512` — `vite?: ViteUserConfig` (astro passes vite config through)
+- astro types `config.d.ts:1239-1244` — function-form precedent exists for `server` option
+  (`({ command }) => ...` with 'dev'|'preview') — but scoped to that key, not proof for vite
+- vite types `vite/dist/node/index.d.ts:3470` — `cacheDir?: string` public config surface
+- ledger cross-evidence ai-module-vertical-stream.md:1415 — OTHER lane attributes corruption
+  to concurrent dev servers; :1113 attributes an earlier instance to Windows EPERM.
+  CONFLICTING hypotheses — the build-collision hypothesis (mine) is UNPROVEN.
+
+**Open mechanism question the RED experiment must answer FIRST**: does `astro build` in the
+working tree corrupt a live dev server sharing node_modules/.vite? If NO → anomaly → STOP →
+report, the fix design changes. Never design on the unproven hypothesis.
+
+### TIC CLOSED — user decision: no structural fix, manual restart accepted (2026-12-18 ~10:15)
+
+**RED experiment results — the midnight confession was WRONG, corrected on evidence**:
+
+| hypothesis | experiment | verdict |
+|---|---|---|
+| `astro build` corrupts a live dev server | build with server alive, unchanged config | REFUTED — 200 pre/post, cache byte-intact |
+| `astro check` corrupts | full check, cache hash before/after | innocent — hash byte-identical |
+| config change + live server | vite config edit + build | server auto-restarts by design, self-heals — not the corruption |
+| deps files deleted under live server | rename deps_ssr after full lazy optimization (234 files) | innocent — server re-optimizes transparently, self-heals |
+| concurrent unisolated dev server `--force` re-optimizing | second dev server on :59899, forced re-optimization, probe main | did NOT corrupt main on demand |
+| zombie non-self-healing | after any corruption: even restoring files does NOT heal — only restart cures | CONFIRMED — matches user experience exactly |
+
+**Probe contamination lesson**: the developer page legitimately contains "does not
+exist" in copy ("Plaintext does not exist in the database") — first measurements were
+invalid; precise probe = vite error-overlay-specific markers only.
+
+**Upstream truth (verified in installed code + vite/astro issue trackers)**:
+- The exact screenshot error class (`deps_ssr/*.js?v=hash does not exist`) is astro
+  PR #17242 — spurious re-optimization on every dev-server restart with the cloudflare
+  adapter reusing its runtime. Fix merged 2026-07-01; **astro 7.0.7 (our pinned version,
+  released 2026-07-08) ALREADY CARRIES the guard** — verified at
+  `astro/dist/vite-plugin-astro/index.js:58` (`if (!conditions.includes("astro"))`).
+  That trigger is dead in our stack.
+- Residual open upstream: vite #22432 — cold-start race: server accepts connections
+  before dep chunk files finish writing; timing-window, inherently stochastic. Matches
+  the non-reproducibility (5 reproduction attempts failed on demand) and the user's
+  stochastic experience. NOT fixed upstream as of today.
+- Aggravating factor: Windows EPERM file-locking during atomic cache swap (ledger
+  :1113 documented an EPERM-triggered instance).
+
+**Honest synthesis**: no single culprit in our files. The corruption = upstream
+cold-start race × restart frequency × Windows file locking. CacheDir isolation for
+non-dev commands (the originally approved design) was motivated by the REFUTED
+build-collision premise — build/check/harness are all verified innocent, so that
+design addressed a non-proven risk. Correctly abandoned.
+
+**User decision**: manual restart when it happens — no watchdog, no prewarm, no
+config surgery. Operational procedure (unchanged): kill dev server → delete
+`node_modules/.vite` → restart.
+
+**Cleanup verified**: :59899 experiment server self-stopped, astro.config.mjs stock
+(git-diff clean), deps_ssr_bak restored, main server :4321 healthy 200 post-experiments.
