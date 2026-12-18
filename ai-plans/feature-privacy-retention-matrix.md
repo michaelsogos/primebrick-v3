@@ -254,3 +254,37 @@ Surfaced by the spec's honest-path probe, verified empirically end to end:
 - **(B)** Ledger as separate debt block; B2's spec verifies api-side maintenance through the reschedule-existing-system-trigger operator path (update only `schedule_spec` — validation re-proves the target only when the write carries it) — honest but workaround-shaped.
 - **(C)** Other direction the user sees.
 
+
+## TOC ledger — 2026-12-18 — DEEPENED forensics on user demand: the gap is TWO-layered, my first framing was wrong
+
+### ERRATA on the first forensic report
+
+First report claimed "BE never registers — it owns the registry" as deliberate design philosophy. **Wrong.** Deepened verification (user: "verifica meglio e approfonditamente") proves be-v3 DOES self-enroll every boot — `enrollServiceRegistryIdentity()` (be-v3/src/index.ts:409) is idempotent, self-correcting, and the api row's `endpoints.events` census IS populated by it (derived live from ENTITY_REGISTRY via `api-event-emissions.ts`). The gap is not philosophical — it is an incomplete census implementation with TWO distinct layers.
+
+### The two layers — evidence-verified
+
+**Layer 1 — the enrollment never carries callables.** `enrollApiGatewayRow` payload = `{events, entities}` only (service-registry.service.ts:172-194). Meanwhile the sdk machinery already collects be-v3's real callables: `recordCallable` (sdk/src/nats/callable-registry.ts) captures every `makeNatsRoutes`/`makeNatsRequestRoute` route declared with payload_schema — and `mountPartitionMaintenanceJob`/`mountSequenceReviveJob` run IN-PROCESS in be-v3 through exactly that machinery. `snapshotCallables()` would capture `api.partition_maintenance` + `api.sequence_revive` today with zero new wiring. BUT — boot ordering blocks it: enrollment runs at index.ts:361, the mounts at :374 — the snapshot would be empty. The fix must re-enroll AFTER mounts (or reorder).
+
+**Layer 2 — the status filter would exclude api anyway.** The census read path (`service.registry.get` handler, internal-request-routes.ts:69-75) filters `r.status === "online"`. Live probe: api row status is **active** — never "online", because "online" is heartbeat-driven and be-v3 never heartbeats (it owns the registry). `settings` shares the same `active` platform-row status. Even with callables enrolled, the filter would still hide them. The status semantics for host-owned platform rows are a genuine DESIGN decision (active vs online vs filter widening) — health-check machinery interactions must be understood before touching.
+
+### What is NOT broken — verified
+
+- The callable itself is ALIVE and SERVED: old-world job.job_runs shows `api.partition_maintenance` **succeeded ×13** through 2026-12-17 (plus 3 failed/1 lost in November — pre-existing operational history, not analyzed here). The executor, dispatch, and materialized system trigger all work — only the census/validation surface is blind.
+- Microservice self-arming is healthy: ai/chancellor/storage carry partition_maintenance+sequence_revive in census; herald correctly lacks partition_maintenance (no retention surface) while carrying its real callables — G4's design will green by construction when herald gains the surface.
+- NO causal interaction with the JH→chancellor rename: the enrollment mechanics are be-v3-internal and predate the rename; the rename stream owns its own fossil cleanup (`job` zombie rows) — foreign territory.
+
+### Operator-path facts verified for the decision
+
+- `run_as` vocabulary: `originator | author | system` — the spec's `author` is valid; lane-coherence validation permits system-lane for zero-permission custom-verify callables like partition_maintenance.
+- A PATCH carrying only `schedule_spec` skips the callable re-proof (`assertCallableTarget` fires only when the write carries target_subject) — the reschedule-existing-system-trigger path (option B) is validation-viable in principle; not yet exercised live.
+
+### Cross-stream linkage (user directive 2026-12-18)
+
+The astro compliance-pages stream (`feature-website-compliance-pages.md`) is the product surface that DESCRIBES conformities. **At B2 closeout, this plan contributes its evidence package there** (the retention matrix as shipped truth: tables × periods × override machinery × spec verdicts) so the website lane can narrate it — "aggiorneremo quel piano ogni volta che introduci una nuova conformità con le evidenze". Ledgered here so the handoff is never lost.
+
+### Decision point — unchanged, facts now sharper
+
+- **(A)** Fix the census chain inside B2: enrollment payload + boot ordering + status-semantics decision. Now proven small-but-platform-critical: uses existing machinery (snapshotCallables), mirrors createMicroservice exactly, but touches be-v3 boot and the online/active status semantics — a design call.
+- **(B)** Spec verifies api-side via the reschedule-existing-trigger operator path; census gap ledgered as its own debt block.
+- **(C)** Other direction.
+
