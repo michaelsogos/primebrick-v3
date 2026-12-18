@@ -135,6 +135,7 @@ questo piano (M10): la mezza verità diventa verità prima che il sito la dica.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-18 | M9 (root-KEK rotation ceremony + sweep machinery) — wrapper completo: derivazioni D9.1-D9.13 pinnate → spec RED → implementazione sdk/kms/owner-services/FE/i18n → GREEN in sessione → prova del 9 → ledger | ✅ M9 CHIUSO | spec `system-custody-rotation.spec.ts` **3/3 GREEN EXIT=0 46.5s**: cerimonia rotation browser-driven (custodian refresh libero, refusal in-flight), sweeping per-schema visibile, dati leggibili cross-cycle, write nate new-gen, boot self-heal servizio down, retirement a completion totale, aritmetica DR anchor; prova del 9 browser sullo stack reale: dashboard sealed **generation 4**, Protection active, CTA rotate presente, custodian record onesto K=2 — screenshot temp/m9-evidence/prova9-dashboard.png; verità DB finale: gen 3+4 retired, anchor solo gen-4, ogni blob vivo gen-4 (crm 760+39null-destroyed/herald 25/storage 113); **7 bug reali trovati e riparati** (subject/case publish, committed truth, inspection loop wiring, ephemeral-lossy retirement, spec self-contradiction, registration race, standards conformity illusion); residui onesti ledgered in fondo: repeat-rotation lifecycle in processo vivo (mai provato come bug), drift preesistente kms.config_entries (NON-M9 — decisione utente), bootKms probe flake, anomalia threshold mai root-caused | piece 11+ residui FLE (M2/M5/M6 table rows) — mai scope M9 |
 | 2026-12-17 sera | INCIDENT REMEDIATION — setup-casdoor idempotency (user: 'A ma idempotente') | ✅ chiuso — verificato su dev reale | incidente: la mia riesecuzione del runbook setup-casdoor (riparazione cascata vault-purification) ha silentemente flippato `passkey_required` false→true — lo script consolidava incondizionatamente un posture-set a ogni run — l'enforcer mandatory ha BLOCCATO TUTTI gli utenti dev (audit row: false dal 2026-09-10, true alle 17:07 by setup-casdoor). Sblocco immediato: governed write via API BE viva (cache reload in-process, mai SQL raw) — enforcer input verificato live false. Fix permanente user-ratificato: (1) posture keys RIMOSSE dalla consolidation — wiring-mirror keys (oidc/idp) restano sync-per-natura, posture è config-owned (seed=default, operatore=deviazioni, script mai clobbering) — la trappola muore per intera classe, non solo per passkey; (2) vault-custody awareness: righe secret assenti = healthy end-state, mirror-write skippata per design (la sweep vault le ha migrate — scriverle ricreerebbe plaintext); (3) marciume user-seeding riparato: colonne driftate (is_admin→idp_is_admin ecc.), audit shape driftata, RETURNING id inesistente, ON CONFLICT senza predicato dell'indice parziale, count colonne/valori inconsistente — il ramo insert non era MAI potuto correre in questa forma; (4) teardown closeDal+exit — il processo completava il lavoro e restava immortale (hang indistinguibile da crash in automation). VERIFICHE empiriche: due re-run consecutivi exit=0, passkey_required stabile false, skip notes vault corrette, admin profile presente, [COMPLETATO] stampato. Limite onesto: il ramo INSERT user è riparato-per-ispezione ma non esercitato empiricamente (il profilo admin esiste già in dev — conflitto-scippo provato invece dell'insert); la fresch-install path resta da provare al prossimo provisioning reale. Lezione permanente ribadita: anchor mai non-validato (il marker [COMPLETATO] nel commento del catch ha mangiato la prima patch di teardown — stessa trappola dell'incident 953117c ledgered) | M9 rotation TIC — ripresa spec RED |
 | 2026-12-17 | M8 (KMS ceremony FE UX + custody dashboard) — wrapper completo: receipts → spec RED onesto → implementazione BE/FE/i18n → GREEN in sessione → prova del 9 → ledger | ✅ M8 CHIUSO | spec `system-custody-ceremony.spec.ts` **4/4 GREEN** (26.6s): dashboard unsealed truth, cerimonia completa browser-driven (recipients/step-up TOTP reale/VL1 copy-forced `user-select:none`+clipboard/VL2 mailbox-driven), ripresa multi-sessione senza mai ri-mostrare la passphrase, threshold commit K=2, dashboard sigillata con metadata recipient e mai materiale; prova del 9: operatore role-granted efimero (mai admin) con TOTP enrolled, login MFA completo, dashboard sigillata IT catturata (`workspace/temp/m8-evidence/`) — 2 confermati + 1 in attesa (verità onesta threshold); **4 bug reali trovati dalla spec**: wire-contract camelCase, envelope is_system assente (sender_log mai scritto — fixture capture mascherava da M2), RBAC sentinel mixed-list trap sdk, OTP pin-input anatomy; **cross-lane**: cascade vault-purification riparata (health vault-first, harness legge casdoor fonte autorevole); repair net step-up-aware provata in due morti reali; dev end-state SEALED con distribuzione reale | M9 — key rotation ceremony + custodian refresh (la writeAnchor overwrite semantica vive qui) |
 | 2026-12-15 | piece 13 evidence pass completato | ⚠️ SUPERATO da errata | evidence raccolta shape-valid MA framing production-migration errato — vedi righe successive | — |
@@ -3730,3 +3731,55 @@ Sei sezioni end-user seriali (storia operatore unica): seed via form reale con g
 4. **S4 — retirement machinery** a completion totale (mesh/anchor/redis removal old gens).
 5. **S5 — FE dashboard extension + rotate ceremony dialog** + i18n 7 lingue.
 6. **S6 — permission kms.rotate enum + step-up** (forma M8).
+
+
+---
+
+## M9 — CHIUSURA: GREEN 3/3 + prova del 9 superata (2026-12-18)
+
+### GREEN eseguito in sessione
+
+`npx playwright test system-custody-rotation` — **3 passed / 0 failed / EXIT=0 in 46.5s** (run m9run11, 2026-12-17 sera). La spec completa: (1) cerimonia rotation guidata browser-driven con custodian refresh libero e refusal rotation-in-flight, (2) visibilità sweeping per-schema + leggibilità dati cross-cycle + write nate new-generation, (3) boot self-heal del servizio down, retirement a completion totale, verità finale, aritmetica DR (anchor aperta con la passphrase di cerimonia → 32 byte di root material).
+
+### Bug chain trovata e riparata nel percorso GREEN (ogni anello empiricamente provato)
+
+1. **publish subject/case errati** — KMS pubblicava `emailsender.send` snake_case; il consumatore vivo herald è `herald.send.email` camelCase con envelope sigillato + identità macchina. Il consumer legacy era zombie di un servizio morto — il GREEN M8 originale era accidentale. Fix mirror del publisher canonico BE.
+2. **`committed` truth errata** — confirmVl2 rispondeva `committed: anchorSealed()` (sempre vera dopo genesis) invece della verità della machine → completion UI prematura. Fix: la verità viene dalla machine.
+3. **inspection loop mai avviato a processo vivo** — il loop esisteva solo nel boot recovery: una rotation committata a KMS vivo non ispezionava mai, sweeping eterno. Fix: wiring al commit.
+4. **retirement publish crash** — JetStream timeout su evento pull-trigger: la dottrina è ephemeral-lossy (`publishEphemeralLossy`), mai durable request/reply. us-v3 `6ad5958`.
+5. **spec self-contradiction** — il loop VL2 attendeva il chip transitorio anche sulla conferma committante, che per design salta diretto alla completion surface. Fix nel loop.
+6. **race registration KMS** — `bootKms` dichiarava il proxy pronto su 401 (che passa sempre) → abort probe sparava prima della registrazione → silent-skip. Fix: polling autenticato reale. Diagnostica wire permanente aggiunta a loginAsOperator.
+7. **standards gate conformity illusion** — rotation-machine committato senza mai eseguire il gate; il boot dev-stack ha catturato 6 violazioni raw-sql. Fix: rotation-machine nel seam sanzionato custody-SQL (stessa classe fisica di kms-runtime) — us-v3 `7468177`. **Lezione ledgered: il gate va eseguito, mai assunto — commit-time verification che non gira è un'illusione di conformità.**
+
+### Prova del 9 end-user sullo stack reale (2026-12-18 mattina)
+
+Browser-driven come l'operatore la vive: login MFA reale → `/system/settings/custody` → **dashboard sealed, generation chip `4`, "Protection is active", CTA "Rotate the master key" presente, custodians della cerimonia rotation (2 Confirmed + 1 Awaiting — il record onesto del commit a soglia K=2), nessun falso stato pending/sweeping**. Screenshot evidence `temp/m9-evidence/prova9-dashboard.png`.
+
+**Mea culpa harness — la causa dei failure ripetuti della proof spec era MIA, zero difetto prodotto**: la spec provvisoria passava i permessi al ruolo `e2e_fle_role` mentre il ruolo reale è `e2e_fle` — la grant colpiva silenziosamente zero righe, l'operatore non aveva mai la leaf custody, il layout guard redirigeva correttamente alla landing di default. Tre iterazioni di "fix" hanno tutte preservato il typo. La guardia RBAC funzionava esattamente come progettata — il redirect ERA il comportamento corretto dato l'input errato. Spec provvisoria rimossa dopo la cattura (evidence nello screenshot).
+
+### Verità finale del dev (post-green, empirica)
+
+- rotation generations 3 e 4 entrambe `retired`; anchor table contiene solo generation 4 — la window replacement al retirement è fisica
+- census blob live: crm 760 gen-4 (+39 null), herald 25 gen-4, storage 113 gen-4 — **ogni blob vivo ispezionato è generation 4**
+- le 39 righe null crm sono chiavi **distrutte** (blob scrubbed) — igiene lifecycle corretta, mai righe sweep mancate (il filtro NULL del piece 10.1/9 verificato sul campo)
+
+### Anomalia drift KMS — investigata, NON-M9, ledgered come debito residuo
+
+Il warning boot `post-apply drift remains` è circoscritto a `kms.config_entries` (probe empirica checkDrift sul dev live): divergence di default (`clock_timestamp()` entity vs `now()` database, `'system'` vs null su created_by/updated_by) + index mismatch `config_entries_key_uq`. **Preesistente a M9**: il file entity risale allo scaffold M2 (`c0b8d73`) — la mirror della tabella config condivisa diverge dalla verità creata dalla migration chain be-v3. Le tabelle rotation custody NON partecipano al drift (infrastruttura fisica, mai entity registry). Debito di allineamento dichiarazione cross-service — territory KMS scaffold lineage, la riparazione tocca la semantica della tabella condivisa: **decisione utente, mai indovinata**.
+
+### Residui onesti (mai nascosti)
+
+1. **repeat-rotation lifecycle in un singolo processo KMS vivo** — `commit()` setta `state="committed"` senza clearare `confirmedShares`; `initiate()` rifiuta se non `idle`. Se la machine non è ricreata/resettata altrove, rotation ripetute a processo vivo potrebbero essere impossibili o ereditare share stale. La spec usa sempre un KMS fresco — non coperto. NON provato come bug, domanda aperta.
+2. **`bootKms` probe flake** — il probe 401-accepting resta latentemente fragile per altri consumatori (la spec M9 ora lo bypassa col polling autenticato).
+3. **drift config_entries** — vedi sopra.
+4. **anomalia threshold mai root-caused** — il commit apparente alla prima conferma nell'esplorazione manuale non è mai stato riprodotto; il comportamento K=2 green empirico e la normalization ext-json bigint suggeriscono artefatto di osservazione, ma resta non dimostrato.
+
+### Commit finali M9
+
+- us-v3 `7468177` — standards seam rotation-machine
+- us-v3 `6ad5958` — publishEphemeralLossy pull-trigger
+- us-v3 `172122d` — inspection loop wiring al commit
+- fe-v3 `0ef6739e` — spec VL2 loop fix + diagnostica wire login
+- fe-v3 `135ef627` — abort probe hardened
+- fe-v3 `a9cadaeb` — dashboard rotation + dialog kind-aware
+- sdk/dal/be batch M9 pushati nelle sessioni precedenti (ledger sessione)
