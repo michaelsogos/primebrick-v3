@@ -286,16 +286,48 @@ test('S1-7: trigger created via /svc/chancellor executes herald.send.email — t
       });
       assert.ok(write.status === 200, `herald provider update must succeed — got ${write.status}: ${write.text.slice(0, 250)}`);
     } else {
-      const write = await apiJson(adminToken, 'POST', '/svc/herald/api/v1/entities/provider', {
-        entity: {
-          provider: 'brevo',
-          api_key: 'fake',
-          api_endpoint: fake.url,
-          from_email: 'chancellor-s1@primebrick.local',
-          from_name: 'Chancellor S1 E2E',
-        },
-      });
-      assert.ok(write.status === 200 || write.status === 201, `herald provider write must succeed — got ${write.status}: ${write.text.slice(0, 250)}`);
+      // Convergent create — the dev lanes run foreign herald fixtures in
+      // parallel that wipe+recreate this same row mid-flight (documented
+      // cross-lane turbulence). A 409 means the row materialized between
+      // our list and our create: re-read and converge through the update
+      // path instead of dying on the race. Max 3 rounds, then honest fail.
+      let created = false;
+      let lastStatus = 0;
+      let lastText = '';
+      for (let round = 0; round < 3 && !created; round++) {
+        const write = await apiJson(adminToken, 'POST', '/svc/herald/api/v1/entities/provider', {
+          entity: {
+            provider: 'brevo',
+            api_key: 'fake',
+            api_endpoint: fake.url,
+            from_email: 'chancellor-s1@primebrick.local',
+            from_name: 'Chancellor S1 E2E',
+          },
+        });
+        lastStatus = write.status;
+        lastText = write.text;
+        if (write.status === 200 || write.status === 201) { created = true; break; }
+        if (write.status !== 409) break;
+        const relist = await apiJson(adminToken, 'GET', '/svc/herald/api/v1/entities/provider/list?limit=10');
+        const winner = (relist.json?.rows ?? []).find((r) => r.provider === 'brevo');
+        if (winner) {
+          const upd = await apiJson(adminToken, 'PUT', `/svc/herald/api/v1/entities/provider/${winner.uuid}`, {
+            entity: {
+              uuid: winner.uuid,
+              version: winner.version,
+              provider: 'brevo',
+              api_key: 'fake',
+              api_endpoint: fake.url,
+              from_email: 'chancellor-s1@primebrick.local',
+              from_name: 'Chancellor S1 E2E',
+            },
+          });
+          lastStatus = upd.status;
+          lastText = upd.text;
+          created = upd.status === 200;
+        }
+      }
+      assert.ok(created, `herald provider write must succeed — got ${lastStatus}: ${lastText.slice(0, 250)}`);
     }
 
     // 2. fixture template carrying the unique probe token.
