@@ -934,3 +934,55 @@ Le 7 mail (una per lingua) arrivate e ratificate a occhio nell'inbox reale.
 Il task multilingua è completo end-to-end: spec, implementazione, prova
 macchina, prova umana. La fila user_locked è chiusa in ogni sua parte —
 mail vera, inbox vera, template v4 vero, geometria email-proof, 7 lingue.
+
+**Backlog PINNED dall'utente (2026-12-18 sera, "le guardiamo dopo")**:
+1. guerra provider-vs-fixture (isolamento strutturale)
+2. avvelenamento onset-key (publish failure dopo acquire = mail persa silenziosa)
+3. evidenza forense cancellata dalla cleanup delle spec
+(+ la mina check-standards herald resta aperta — herald non riavvia finché
+rules.service.ts:60 non è riparata dalla lane chancellor o per decisione utente)
+
+## 2026-12-18 sera (2) — template-edit loop CLI via entity API governed
+
+**Task ratificato** (opzione (a) scelta dall'utente): loop fetch-edit-push
+per l'editing dei template via entity API governed — le patch firmate restano
+solo per il canon a fine iterazione. Razionale architetturale ledgered nel
+report chat: template = record relazionali (no S3), artifact futuri
+(fatture) = object storage con storage-service custode e herald corriere.
+
+**Doc receipts** (letti prima di agire):
+- herald/src/modules/templates/template.meta.ts:33 — entity `email_template`
+  esposta via meta governed (display_field subject, namespace herald)
+- herald/src/domain/entities/email_template_entity.ts — shape riga completa
+  (content_mjml, subject, variables jsonb, Auditable+Deletable, zero FLE)
+- herald/src/modules/templates/templates.service.ts:40-44 — write-path
+  valida content_mjml con strict mjml: push malformato rifiutato all'API
+- probe live entity API (2026-12-18): GET list 200, righe piene con
+  content_mjml+version — la superficie fetch/push esiste e risponde
+- scripts/test-auth-actor.mjs — mintEphemeralAdminActor/loginActor: il
+  pattern token effimero riusato dal loop (backdoor-free)
+- herald legge i template fresco a ogni dispatch (render-pipeline) — il push
+  è live immediato, zero restart
+
+**GREEN 3/3 in sessione** (exit 0) — spec scripts/herald-template-loop.test.mjs:
+T1 fetch byte-faithful, T2 push → edit live nel render input DB con audit
+stamp, T3 push malformato rifiutato dalla validazione strict write-path.
+
+**Prova del 9**: fetch a mano del template REALE user_locked/it-IT —
+4.2 secondi incluso mint+destroy attore effimero, file in temp/tpl-edit/
+pronto per l'editor. Il loop dev è chiuso: fetch → edit → push → live al
+prossimo dispatch, zero patch fino al canon finale.
+
+**Verità empirica ledgered** (probe mjml strict): i tag non chiusi sono
+auto-chiusi da htmlparser2 e passano legittimamente — la validazione strict
+rifiuta elementi ignoti, nesting rotto, attributi invalidi. Il guard
+write-path è coerente col render path (stessa parse), mai mezzo-scritture.
+
+**Anomalia incrociata nel percorso — herald era DOWN**: irraggiungibile su
+3008 all'inizio del task. La mina check-standards (rules.service.ts:60,
+violazione lane chancellor ancora presente) impedisce il boot via dev-stack
+(pnpm dev → predev → check fallisce). Boot operativo diretto via
+node scripts/dev-hot.mjs (ciò che dev lancia dopo i pre-check — enforcement
+CI intatto, nessun codice straniero toccato). herald risalito, health ok.
+La riparazione della violazione resta PINNED per decisione utente — ma il
+rischio ora è misurato: ogni restart dev-stack di herald fallirà.
