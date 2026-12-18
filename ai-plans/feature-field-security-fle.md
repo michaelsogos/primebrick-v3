@@ -3783,3 +3783,39 @@ Il warning boot `post-apply drift remains` è circoscritto a `kms.config_entries
 - fe-v3 `135ef627` — abort probe hardened
 - fe-v3 `a9cadaeb` — dashboard rotation + dialog kind-aware
 - sdk/dal/be batch M9 pushati nelle sessioni precedenti (ledger sessione)
+
+
+---
+
+## WEDGE FIX — ceremony machine lifecycle defect (2026-12-18, utente: ripara ora + analisi validata)
+
+### Bug confermato empiricamente prima di qualsiasi design
+
+Probe live sul KMS dev-stack (processo vivo, mai riavviato): rotation gen-5 committata in-processo → sweep+retirement completati (ambiguità in-flight eliminata) → secondo `kms-rotation-initiate` → **400 "a ceremony is already pending or committed"** — WEDGE CONFERMATO: la seconda rotation in un processo KMS vivo è impossibile senza restart. Output verbatim in temp/wedge-probe.mjs run 2026-12-18 08:2x. La M9 spec non poteva catturarlo: spawna sempre un KMS fresco.
+
+### Doc receipts / census consumatori (doc:line — validazione analisi)
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| ceremony-machine.ts:350 | `commit()` scrubba il volatile POI setta state=committed — mai reset | il wedge |
+| ceremony-machine.ts:127-167 | restart truth: volatile vuoto post-commit → machine boota idle e accetta | la divergenza in-processo vs restart è la firma del bug — il fix allinea, non inventa |
+| ceremony-machine.ts:182 | observe() check committed è DEAD — pending null cattura sempre prima | nessun consumatore dipende dallo stato persistente |
+| ceremony-machine.ts:276/356 | abort() rifiuta committed — unico consumatore vivo | il guard onesto post-fix: nessuna cerimonia in volo = niente da abortire |
+| kms-actions-route.ts:186-198 | rotation initiate: guardie indipendenti sealed-precondition + rotationInFlight() PG-truth | lo stato committed non protegge nulla di non già protetto |
+| census grep "committed" src/ | zero consumatori esterni, zero test | superficie del fix = solo ceremony-machine.ts |
+
+### Design ratificato per costruzione
+
+commit() a successo: `state=idle` + `confirmedShares.clear()` invece di committed; rimozione stato morto dal union type + dead check observe(); guard abort onesto (no-pending = rifiuto). Failure semantics intatta: il lavoro di commit precede scrub+transition, errore = volatile sopravvive vl1_acked ripetibile.
+
+### RED catturato
+
+La probe run delle 08:2x È il RED verbatim (lo stesso harness della spec formalizzata): INIT-2 400 invece di 200. Spec persistente: `scripts/kms-ceremony-wedge.test.mjs` — end-user truth: un operatore può ruotare di nuovo dopo una rotation completata nella stessa vita del processo KMS.
+
+### WEDGE FIX — GREEN + prova del 9 (2026-12-18)
+
+**Implementazione**: commit() resetta a idle + cleara confirmedShares (mai stato committed persistente); rimosso il membro morto dal union type + dead check observe() + dead guard confirmVl2(); abort onesto: nessuna cerimonia in volo = rifiuto "there is nothing to abort"; messaggio initiate corretto ("in flight", mai più "or committed"). Unit test machine 14/14 verdi.
+
+**GREEN eseguito in sessione**: `node --test scripts/kms-ceremony-wedge.test.mjs` — **2/2 pass in 12s**: T1+T2 rotation gen-6 committata in-processo + retirement completo; T3 **secondo initiate accettato (200) nella stessa vita del processo** + abort cleanup verificato (dev resta a gen-6, zero pending).
+
+**Prova del 9 DB**: `kms.rotation` gen 4/5/6 tutte retired; `kms.root_anchor` contiene SOLO generation 6 (window replacement fisica); volatile `kms:ceremony:pending` scrubbed — la machine a riposo nella verità identica al post-restart. In-processo truth == restart truth: il wedge non esiste più.
