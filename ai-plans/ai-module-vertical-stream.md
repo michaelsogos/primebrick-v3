@@ -1596,6 +1596,55 @@ Ogni migrazione console si spezza in due layer con regole diverse:
 - **E4 = entity-list (74)**: il più largo — per ultimo, quando il pattern è collaudato due volte
 - E1 prima di tutti perché è solo verità documentale, zero rischio, e chiude il contratto cascade che E2/E3 useranno
 
+
+#### Dettaglio empirico per slice (censimento 2026-12-18 — richiesto e approvato dall'utente prima dell'esecuzione)
+
+> Metodo: ogni slice è stato censito sul codice, non sull'idea astratta. Tre scoperte **ribaltano la decomposizione iniziale** — documentate verbatim perché la decisione utente si basi sui fatti.
+
+##### SCOPERTA R1 — E2-ConfigList era un accoppiamento falso ❌
+
+La config della console NON è una config-table: è il bottone "make default" dentro le card modello (`AiSettingsPage.svelte:63-76` — `setDefaultModel` scrive la riga `ai_assistant_model` di `ai.config_entries` come effetto del click sulla card). Non esiste anatomia key/value-rows nella console → **ConfigList non ha domanda console** → spostarlo sarebbe superficie speculativa, vietata dalla dottrina. ConfigList NON si muove in Batch E. Bonus verificato: `ConfigValueInput` trascina 12 accoppiamenti host-only (email/phone/url-input, currency, sheet-manager…) — costo alto per zero domanda.
+
+##### SCOPERTA R2 — la console è già ~90% architetturale ✅
+
+La CerebellumSheet consuma GIÀ: `SliderField` da ui-lib (righe 251-288), cascate `useVocabField` meta-driven (lane 8), scrittura via entity API canonica. Il residuo hand-rolled è la derivazione edit-mode triple-key (dominio vero) + assembly — entrambi custom di diritto. Il form-engine host è un **dispatcher chiuso** senza extension point per renderer custom: una migrazione full-metadata-driven del form cambierebbe il render (slider → input standard) = vietato dall'hard constraint. Verdetto: **la CerebellumSheet È già la custom page di riferimento** — il suo valore residuo è didattico, non migratorio.
+
+##### SCOPERTA R3 — la domanda vera e inedita: le entity-op (delete/restore) 🎯
+
+La console hand-rolla esattamente ciò che `use-entity-op` canonizza (`AiSettingsPage.svelte:233-239` vs `use-entity-op.svelte.ts:1-25`): confirm gate, endpoint resolution, MFA step-up con retry header, RFC7807→pushNotification, toast convenzione. `runEntityOp` esiste solo in host → **questa è la migrazione wiring reale del batch**: stessa semantica end-user, assembly manuale che muore.
+
+---
+
+##### E1 — riconciliazione contratto cascade (piccolo, zero risk)
+
+**Fatti censiti**: la stessa dichiarazione `depends_on.filter_field` guida DUE meccanismi shape-determined — (a) ref-colonne: il form-engine host applica un filtro server `/list?filters[0][field]=…` con refetch al pivot change (`depends-on.ts:44-60` verbatim); (b) vocab entity-backed: `useVocabField` deriva client-side dai row cachati, zero refetch. Le semantiche governate SONO allineate arch-wide: disabled-until-pivot, reset-on-pivot-change, auto-select-single — presente in ENTRAMBI (`FormFieldDispatcher.svelte:766` verbatim "Auto-select-single — the governed arch-wide semantic").
+
+**Contenuto slice**: `entity-metadata.mdx` impara la specie vocab — `filter_field` non è più documentato ref-only ma shape-determined (ref → server-filtered; options_source entity-backed → client-derived). Nessuna riga di codice produzione toccata. RED spec: test documentale che il vocab cascade è documentato (grep-based doc truth, stesso pattern D4). GREEN immediato. **Effort: ~1h. Files: 1 doc + 1 spec.**
+
+##### E2 — MOVE use-entity-op family → ui-lib + migrazione delete/restore console (il primo move reale)
+
+**Si sposta** (da `fe-v3/src/lib/entity-list/`): `use-entity-op.svelte.ts`, `EntityOpConfirmHost.svelte`, `action-endpoints.ts` + le foglie pure che consumeranno l'amputation inventory (TIC di slice). **Blast radius**: da censire in TIC — stima su inventory: i consumer di use-entity-op sono le pagine entity host (subset dei 74 entity-list).
+
+**Amputation note (già visibili)**: use-entity-op usa bridge-able I/O (apiFetch, pushNotification, mfa executeWithToken, dialog channel) — il precedente vocab-field dimostra il pattern. EntityOpConfirmHost è montato in `(app)/+layout.svelte` — resta montato host-side, il componente vive in ui-lib.
+
+**Migrazione console**: delete/restore dei modelli consuma `runEntityOp` invece dell'assembly manuale. **VERIFICA CRITICA di slice**: la console oggi mostra un confirm prima del delete? Se NO, runEntityOp AGGIUNGE il gate = behavior change → STOP → utente decide se il gate aggiunto è un miglioramento ratificato o la console resta custom. Se SÌ, migrazione byte-identical pura.
+
+**RED spec end-user**: utente cancella un modello dalla console → stesso dialogo, stesso step-up MFA, stesso toast, la riga sparisce; restore identico. Più: i consumer host (una pagina CRM in regression) restano verdi. **Effort: 1 giorno. Files: ~6 mossi + console + spec.**
+
+##### E3 — cascade-guard debito N5 (indipendente, design da ratificare)
+
+**Fatto**: righe cerebellum keyed su `model_id` stringa — zero FK DB, zero guard. Bulk-delete di un modello lascia orfani silenti: la tupla (assistant, model, dtype) punta a un modello inesistente e l'assistente degrada invisibilmente. **Design fork per l'utente**: (a) guard block — il delete di un modello referenziato è 409 Conflict con la lista dei cerebellum bloccanti; (b) cascade logico — il delete propaga soft-delete ai cerebellum referenzianti; (c) ibrido — block su hard-delete, cascade su soft. Dettaglio completo nel TIC di slice. **Effort: mezza giornata + spec.**
+
+##### E4 — la reachability come DOTTRINA, non come migrazione speculativa
+
+Censimento onesto: entity-form/entity-list-composition NON hanno domanda console (R1/R2). Spostarli ora = superficie speculativa vietata. Contenuto slice: la regola si scrive nel dev-guide — **"il machinery composto si sposta in ui-lib quando la prima domanda modulo reale appare, col playbook D-E0.1"** — il playbook è la legge scritta, non il cimitero dei buoni intenti: include amputation inventory, blast-radius budget, byte-identical proof. Se/quando la lane agentic (o la prossima custom page) avrà bisogno del form engine, il move avviene lì con domanda vera. **Effort: documentale.**
+
+##### E5/E-final — dev-guide "come si costruisce una custom page"
+
+Il deliverable didattico, alimentato dai fatti del batch: anatomia di una custom page governata (chrome host, sheet engine, bridges, vocab-field, runEntityOp post-E2), quando una parte è custom di diritto (CerebellumSheet come reference anatomy completa), la legge del move demand-driven. Pubblicato in us-v3 dev-guide + cross-ref fe-v3.
+
+**Batch E residuo onesto: E1 (~1h) → E2 (~1gg) → E3 (~½gg) → E4+E5 documentali.** Il batch si è contratto perché lane 8 e i batch precedenti avevano già fatto il grosso — questa è la prova che la migrazione procede, non un fallimento del piano.
+
 #### Cosa NON cambia mai (boundary binding)
 
 - le parti custom di diritto (gauges, HuggingFace pipeline, machine capabilities, derivazione triple-key) **restano custom** — diventano l'esempio didattico del dev-guide
