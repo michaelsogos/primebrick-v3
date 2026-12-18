@@ -405,3 +405,19 @@ RED verdicts (all correct): G1-wave ✖ (herald trigger absent — api/ai fire f
 
 Empirical proofs captured: 4 real `succeeded` runs (api ×3 + ai ×1, 11:16 UTC) through the cadence-edit path; cadences restored to `0 3 * * *` post-run; run report shape confirmed `{"sweeps": [{table, column, retention, rows_deleted}], "parents": [...]}` — the override loudness lands in this report.
 
+
+## BLOCK B2 CLOSED — GREEN 8/8 + prova del 9 (2026-12-18)
+
+**Spec GREEN in-session**: G1/G2/G3/G9 (wave, 39.3s), G4 enforcement-by-construction (herald trigger materialized at boot — sender_log @Retention armed the mount), G5 universal oracle, G7/G8 regression, G10 override-wins, G11 fail-loud malformed, G12 default-fallback, G13 mesh durability (AI/API/HERALD streams capture both subjects, durable consumers alive — the fire can no longer be lost silently).
+
+**Implementation shipped**: sdk durable:true on both system-job mounts (durable REPLACES core sub — execution implies durable transport by construction); dal override machinery (retention_override_<table> in home-schema config_entries, malformed → loud error in report, row survives); @Retention on be-v3 auth_events.event_at (12mo), ai ai_telemetry.created_at (12mo), herald sender_log.status_changed_at (3mo); dal regression net extended 6/6 green; docs partitioning.mdx + gdpr-data-protection.mdx (the "retained indefinitely" claim corrected).
+
+**Prova del 9 (real browser, ephemeral admin)**: operator surface /system/chancellor/job_triggers renders all 7 partition-maintenance triggers — cadence "Alle 03:00", execution counts real (api 8, ai 2, herald 1 — first herald maintenance run EVER succeeded 12:49:01), next run tomorrow. Screenshot b2-prova9-triggers.png.
+
+**i18n label debt found+fixed in-flight**: trigger list rendered raw key `herald.callable.partition_maintenance.label` — herald had 0 keys (the mount armed itself via B2's @Retention — presentation debt created by the enforcement). Fixed: herald patch 20261218130000 + storage patch 20261218131000 (7 languages × label+desc, ai-pattern shape), MANIFESTs re-signed dev-micha-3. HERALD verified rendering "Manutenzione partizioni" in browser post-restart. STORAGE: patch written+signed, migration applies at next natural service boot (dev-env restart collided with parallel-lane process churn — NOT a product defect; production deploys apply automatically). api/job raw subjects are be-v3 translations-architecture + JH-rename-fossil territory → owned by the census-gap block / rename lane respectively.
+
+**Handoff per ratified compliance-pages linkage**: evidence package for the astro compliance-pages stream — retention matrix truth shipped: auth_events 12mo, ai_telemetry 12mo, sender_log 3mo (overridable per-tenant via config); executor partition-maintenance durable-fired nightly 03:00; spec verdicts + prova del 9 screenshot. → `feature-website-compliance-pages.md`
+
+## Next block (ratified 1C): be-v3 census gap
+
+api registers ZERO callables in service_registry: enrollment payload carries {events, entities} only, enrollment runs BEFORE mounts (boot ordering inversion), and the census online-filter would hide api anyway (host-owned rows are status=active, heartbeat never runs on be-v3). Callable itself is ALIVE (13 succeeded runs pre-cutover). sequence_revive SQL typing bug (7/7 failed, never once succeeded) is inside that block's perimeter.
