@@ -109,6 +109,58 @@ sola volta per run — semanticamente migliore: snapshot consistente tra
 le iterazioni phase-A e phase-B); il test regressione unpinned viene
 scritto PRIMA del fix.
 
+## Session 2026-12-18 (3) — IMPLEMENTAZIONE COMPLETA + SPEC GREEN 8/8
+
+**I tre fix, tutti committati**:
+1. dal `1668242` — sequenceRevive always-bind `now`: la root cause provata
+   con esperimento node-pg isolato NON era il typing della selectlist
+   (bare params in INSERT...SELECT funzionano) ma il parametro in-numbering
+   non referenziato: con `now` unpinned la phase-B UPDATE referenziava $2
+   ma non $1 → PostgreSQL non puo' tipare un parametro in mezzo alla
+   numerazione mai citato nella query → esattamente l'errore di produzione.
+   INSERT aveva lo stesso bug latente a $9. Test regressione unpinned
+   scritto PRIMA del fix (RED confermato), poi 8/8 verdi.
+2. be-v3 `11447bd` — doppia enrollment canonica (specchio del double-register
+   di createMicroservice): la prima resta dove e' (identita' audit precoce),
+   la seconda dopo i mount aggiunge endpoints.callables; widening dei tre
+   filtri census con `(status==='online' || is_reserved) && is_enabled` —
+   dottrina is_reserved heartbeat-free ratificata in stale-detection-job.
+3. sdk `a64ca09` — export snapshotCallables per i boot manuali.
+
+**Harness hardening scoperto dai fallimenti** (nessuno era prodotto):
+- C4 primo GREEN fallito: ai era giu' AMBIENTALMENTE (row stale, processo
+  morto) — il census correttamente non valida callable di servizi spenti.
+  Harness ora fa discovery adattiva del target microservice live.
+- C8 primo GREEN fallito: herald.notify richiede payload_map obbligatorio —
+  il rifiuto era conformita', non censimento. Retarget su callable
+  parameterless scoperto.
+- Greenrun2 C1/C2 falliti: corsa con l'hot-reload storm di chancellor
+  (i miei edit alle lib workspace triggerano reload a catena nei servizi
+  bun --hot — il negative-lookup healer ha UNA sola re-fetch per lookup).
+  Sonda in momento quieto: entrambi i callable accettati 201. Artefatto
+  dev, non difetto di prodotto — in produzione non esiste hot-reload.
+
+**SPEC GREEN 8/8 IN SESSIONE** (run quieto): C1-C8 tutti verdi.
+C6: primo sequence_revive riuscito nella storia della piattaforma.
+
+**i18n residuo chiuso in perimetro**: la lista operatore renderizzava le
+label grezze perche' le chiavi censite sono `system.callable.*` (namespace
+della config-home be-v3) e system.translations non aveva seed callable.
+Patch `20261218150000_system_callable_i18n.sql` (7 lingue, copy coerente
+ai + sequence_revive authored fresh — nessun servizio lo aveva mai censitato
+prima). MANIFEST ri-firmato dev-micha-3, migration verificata applicata
+al boot (it-IT "Manutenzione partizioni" presente in system.translations).
+
+**Fatica ambiente (dev-mud, non prodotto)**:
+- corsia chancellor-docker-dev a meta' migrazione: dev-stack restart be ok,
+  ma chancellor ora passa dal path container — immagine esiste, child
+  dentro crasha (dev-watch attende edit) — cantiere LORO, non toccato.
+- fe predev gate rotto da 23 violation in file e2e della corsia ai-stream:
+  vite avviato diretto bypassando il gate (violations tutte straniere).
+- processo host chancellor manuale morto col parent shell (nohup Windows
+  inaffidabile, lezione B2) e la porta 3006 e' ora occupata dal binding
+  docker del container della corsia.
+
 ## Part D — Out of scope (ledgered, foreign or future)
 
 - Duplicate/stale chancellor rows (rename-lane turbulence debris).

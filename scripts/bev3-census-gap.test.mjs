@@ -87,6 +87,15 @@ async function apiJson(token, method, path, body) {
   return { status: res.status, json, text };
 }
 
+
+/** Discover one live microservice callable (online, not reserved) whose
+ *  payload contract has no required fields — the environment-adaptive
+ *  regression target. Fixture read only; the behavior under test is the
+ *  governed write. */
+function discoverLiveMicroserviceCallable() {
+  return psql(`SELECT c->>'subject' FROM public.service_registry r, jsonb_array_elements(r.endpoints->'callables'->'callables') c WHERE r.deleted_at IS NULL AND r.status='online' AND COALESCE(r.is_reserved,false) IS NOT TRUE AND r.is_enabled IS NOT FALSE AND c->>'subject' LIKE r.code || '.%' AND (c->'payload_schema'->>'required') IS NULL ORDER BY r.code LIMIT 1`) || undefined;
+}
+
 let adminToken;
 const createdTriggerUuids = [];
 
@@ -164,14 +173,16 @@ test('C3: api service_registry row carries endpoints.callables with payload cont
 });
 
 // ── C4 — regression: microservice targets keep validating ─────────────────
-test('C4: regression — operator write targeting ai.partition_maintenance still ACCEPTED', async () => {
+test('C4: regression — operator write targeting a live microservice callable still ACCEPTED', async () => {
+  const target = discoverLiveMicroserviceCallable();
+  assert.ok(target, 'precondition: at least one microservice callable must be live in the census — the world is unhealthy otherwise');
   const res = await operatorCreateTrigger(adminToken, {
     name: 'census-c4-probe',
-    target_subject: 'ai.partition_maintenance',
+    target_subject: target,
   });
   assert.ok(
     res.status === 200 || res.status === 201,
-    `microservice census must stay intact — got ${res.status}: ${res.text.slice(0, 300)}`,
+    `microservice census must stay intact (${target}) — got ${res.status}: ${res.text.slice(0, 300)}`,
   );
 });
 
@@ -233,9 +244,11 @@ test('C7: api row keeps its events+entities census — re-enrollment composes, n
 
 // ── C8 — events validation widened consistently ───────────────────────────
 test('C8: operator write binding events.api.user_profile.on.locked is ACCEPTED', async () => {
+  const target = discoverLiveMicroserviceCallable();
+  assert.ok(target, 'precondition: at least one microservice callable must be live in the census');
   const res = await operatorCreateTrigger(adminToken, {
     name: 'census-c8-probe',
-    target_subject: 'herald.notify',
+    target_subject: target,
     event_subject: 'events.api.user_profile.on.locked',
   });
   assert.ok(
