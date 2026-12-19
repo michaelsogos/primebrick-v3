@@ -51,7 +51,7 @@ async function apiJson(token, method, path, body) {
 
 async function putObject(accessKeyId, secretKey, bucket, key) {
   const client = new S3Client({
-    endpoint: 'http://127.0.0.1:3001/svc/storage/s3',
+    endpoint: 'http://127.0.0.1:3001/svc/avalon/s3',
     region: 'us-east-1',
     credentials: { accessKeyId, secretAccessKey: secretKey },
     forcePathStyle: true,
@@ -70,13 +70,13 @@ test('credential issuance UX — the recovery-codes journal end-to-end', async (
   assert.ok(token, 'admin login must succeed');
 
   const nsCode = `ux${randomBytes(5).toString('hex')}`;
-  const ns = await apiJson(token, 'POST', '/svc/storage/api/v1/entities/namespace', {
+  const ns = await apiJson(token, 'POST', '/svc/avalon/api/v1/entities/namespace', {
     entity: { code: nsCode, display_name: `cred-ux spec ${nsCode}`, visibility: 'private', description: 'credential ux spec' },
   });
   assert.equal(ns.status, 201, `namespace create: ${ns.status} ${ns.text.slice(0, 150)}`);
 
   // G1 — create.single IS issuance: served meta actions for s3_credential.
-  const meta = await apiJson(token, 'GET', '/svc/storage/api/v1/entities/s3_credential/meta');
+  const meta = await apiJson(token, 'GET', '/svc/avalon/api/v1/entities/s3_credential/meta');
   assert.equal(meta.status, 200, `meta must serve, got ${meta.status}`);
   const actions = meta.json?.actions ?? [];
   const createSingle = actions.find((a) => a.op === 'create.single');
@@ -102,7 +102,7 @@ test('credential issuance UX — the recovery-codes journal end-to-end', async (
 
   // G3 — the remote sheet exists and serves real bytes.
   assert.ok(navRow.includes('"sheets"'), 'G3 sharpness: nav.sheets must be declared');
-  const assetsProbe = await apiJson(token, 'GET', '/svc/storage/api/v1/module-assets/storage-sheets.js');
+  const assetsProbe = await apiJson(token, 'GET', '/svc/avalon/api/v1/module-assets/storage-sheets.js');
   assert.equal(assetsProbe.status, 200,
     `G3: the sheet chunk must serve real JS bytes via module-assets — a declared-but-404 chunk is a broken journal (got ${assetsProbe.status})`);
   assert.ok((assetsProbe.text ?? '').length > 500, 'G3: the chunk must be non-trivial real content');
@@ -110,7 +110,7 @@ test('credential issuance UX — the recovery-codes journal end-to-end', async (
     'G3: the chunk must export the mountSheet entry contract');
 
   // G4 — rotation is real end-user recovery.
-  const issue = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/issue_s3_credential', {
+  const issue = await apiJson(token, 'POST', '/svc/avalon/api/v1/actions/issue_s3_credential', {
     entity: {  
       label: `rotateme-${nsCode}`, namespace_code: nsCode,
       permissions: ['storage.upload', 'storage.download'],
@@ -125,7 +125,7 @@ test('credential issuance UX — the recovery-codes journal end-to-end', async (
   const before = await putObject(oldKey, oldSecret, nsCode, 'probe-before.txt');
   assert.equal(before.ok, true, `G4 sharpness: the old credential must work BEFORE rotation (got ${before.code ?? 'ok'})`);
 
-  const rotate = await apiJson(token, 'POST', '/svc/storage/api/v1/actions/rotate_s3_credential', { uuid });
+  const rotate = await apiJson(token, 'POST', '/svc/avalon/api/v1/actions/rotate_s3_credential', { uuid });
   assert.equal(rotate.status, 200,
     `G4: the rotate endpoint must exist and succeed — end-user recovery is rotation (got ${rotate.status}: ${rotate.text.slice(0, 150)})`);
   assert.ok(rotate.json?.secret_key && rotate.json.secret_key !== oldSecret,
@@ -141,7 +141,7 @@ test('credential issuance UX — the recovery-codes journal end-to-end', async (
     `G4: the NEW secret must sign real PutObjects immediately (got ${afterNew.code ?? 'fail'})`);
 
   // G5 — regression: the secret never appears on reads after the journal.
-  const detail = await apiJson(token, 'GET', `/svc/storage/api/v1/entities/s3_credential/${uuid}`);
+  const detail = await apiJson(token, 'GET', `/svc/avalon/api/v1/entities/s3_credential/${uuid}`);
   assert.equal(detail.status, 200);
   const detailRow = detail.json?.entity ?? detail.json ?? {};
   assert.equal(detailRow.secret_key_ciphertext, undefined,

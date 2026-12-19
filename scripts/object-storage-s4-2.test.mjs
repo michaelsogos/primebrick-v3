@@ -37,7 +37,7 @@ function psql(sql) {
 const US = 'D:/git/primebrick/primebrick-us-v3';
 const SDK = 'D:/git/primebrick/primebrick-v3-sdk';
 const BE_BASE = 'http://localhost:3001';
-const SVC = `${BE_BASE}/svc/storage`;
+const SVC = `${BE_BASE}/svc/avalon`;
 
 const ENTITIES = [
   'namespace', 'object', 'object_version', 'object_grant', 'access_ticket', 'scan_event',
@@ -158,14 +158,14 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
   const seedFiles = readdirSync(`${US}/storage/db-meta/patches`).filter((f) => f.includes('seed'));
   const seeds = seedFiles.map((f) => readFileSync(`${US}/storage/db-meta/patches/${f}`, 'utf8')).join('\n');
   for (const entity of ENTITIES) {
-    assert.match(seeds, new RegExp(`storage\\.entities\\.${entity}\\.singular`), `missing translation seed storage.entities.${entity}.singular`);
-    assert.match(seeds, new RegExp(`storage\\.entities\\.${entity}\\.plural`), `missing translation seed storage.entities.${entity}.plural`);
+    assert.match(seeds, new RegExp(`storage\\.entities\\.${entity}\\.singular`), `missing translation seed avalon\.entities\.${entity}.singular`);
+    assert.match(seeds, new RegExp(`storage\\.entities\\.${entity}\\.plural`), `missing translation seed avalon\.entities\.${entity}.plural`);
   }
   assert.match(seeds, /DELETE FROM storage\.translations WHERE key LIKE 'storage\.entities\.test_item\./i, 'test_item translations must be dropped by a forward corrective patch (shipped patches are immutable history)');
 
   // ══ LIVE gates — the real stack, never the mechanism ═════════════════════
   // ── live gate 7: PG state after migrations ───────────────────────────────
-  const tablesRes = psql(`SELECT string_agg(table_name, ',') FROM information_schema.tables WHERE table_schema = 'storage'`);
+  const tablesRes = psql(`SELECT string_agg(table_name, ',') FROM information_schema.tables WHERE table_schema = 'avalon'`);
   assert.equal(tablesRes.code, 0, `psql tables query failed: ${tablesRes.stderr}`);
   const present = (tablesRes.stdout || '').split(',').filter(Boolean);
   assert.ok(present.includes('notification_rules'), `live PG missing storage.notification_rules — migrations must apply (present: ${present.join(',')})`);
@@ -270,13 +270,13 @@ test('S4.2 entities+RBAC+nav: static transcription gates + live end-user proof o
     }
 
     // ── live gate 14: translations resolve ─────────────────────────────────
-    const trRes = psql(`SELECT count(*) FROM storage.translations WHERE key IN ('storage.entities.namespace.singular','storage.entities.namespace.plural') AND language = 'en-GB'`);
+    const trRes = psql(`SELECT count(*) FROM avalon.translations WHERE key IN ('avalon\.entities\.namespace.singular','avalon\.entities\.namespace.plural') AND language = 'en-GB'`);
     assert.equal(trRes.stdout, '2', `storage.translations must carry namespace singular+plural en-GB seeds, found ${trRes.stdout}`);
   } finally {
     await destroyEphemeralActor(admin.username).catch(() => {});
     await destroyEphemeralActor(user.username).catch(() => {});
     // best-effort probe cleanup — never leave spec rows behind
-    psql(`DELETE FROM storage.namespaces WHERE code LIKE 'spec-s42-%'`);
+    psql(`DELETE FROM avalon.namespaces WHERE code LIKE 'spec-s42-%'`);
     psql(`DELETE FROM storage.notification_rules WHERE target_email = 'spec-ops@example.com'`);
   }
 });

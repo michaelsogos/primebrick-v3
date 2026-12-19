@@ -29,12 +29,12 @@ function loadArtifacts() {
 
 function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   assert.equal(contract.contract_version, '1.0.0-design');
-  assert.equal(contract.service.code, 'storage');
-  assert.equal(contract.service.schema, 'storage');
+  assert.equal(contract.service.code, 'avalon');
+  assert.equal(contract.service.schema, 'avalon');
   assert.equal(contract.service.owner_repo, 'primebrick-us-v3');
   assert.equal(contract.service.object_store, 'seaweedfs');
   assert.equal(contract.service.deployment_default, 'shape_a_single_container');
-  assert.equal(contract.service.be_proxy_prefix, '/svc/storage');
+  assert.equal(contract.service.be_proxy_prefix, '/svc/avalon');
   assert.equal(contract.service.direct_object_store_exposure, 'forbidden');
   assert.equal(contract.service.postgres_stores_bytes, false);
 
@@ -105,7 +105,7 @@ function assertStaticContract({ contract, rbac, alerts, schemaSql }) {
   assert.equal(publicAsset.immutable_cache, true);
   assert.equal(publicAsset.path.includes(':object'), false, 'public asset route must never address arbitrary storage objects');
 
-  assert.equal(contract.s3_compatibility.endpoint, '/svc/storage/s3');
+  assert.equal(contract.s3_compatibility.endpoint, '/svc/avalon/s3');
   assert.equal(contract.s3_compatibility.path_style_required, true);
   assert.equal(contract.s3_compatibility.authentication, 'primebrick_issued_sigv4_credentials');
   assert.equal(contract.s3_compatibility.credential_secret_storage, 'kms_encrypted_never_plaintext');
@@ -290,14 +290,14 @@ DROP SCHEMA IF EXISTS storage CASCADE;
 ${artifacts.schemaSql}
 
 -- happy-path metadata graph
-INSERT INTO storage.namespaces (code, display_name, org_uuid, owning_module, visibility)
-VALUES (${probe}, 'T3 probe namespace', '00000000-0000-0000-0000-0000000000aa', 'storage', 'organization');
-INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
-SELECT uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', 'storage', 'organization'
-FROM storage.namespaces WHERE code = ${probe};
+INSERT INTO avalon.namespaces (code, display_name, org_uuid, owning_module, visibility)
+VALUES (${probe}, 'T3 probe namespace', '00000000-0000-0000-0000-0000000000aa', 'avalon', 'organization');
+INSERT INTO avalon.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
+SELECT uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', 'avalon', 'organization'
+FROM avalon.namespaces WHERE code = ${probe};
 INSERT INTO storage.object_versions (object_uuid, version_seq, physical_bucket, physical_key, size_bytes, sha256, mime, scan_state)
 SELECT o.uuid, 1, 'primebrick-private', 'ns/x/obj/y/v/1/' || repeat('a', 64), 123, repeat('a', 64), 'application/pdf', 'pending'
-FROM storage.objects o JOIN storage.namespaces n ON n.uuid = o.namespace_uuid WHERE n.code = ${probe};
+FROM avalon.objects o JOIN avalon.namespaces n ON n.uuid = o.namespace_uuid WHERE n.code = ${probe};
 
 -- closed scan-state vocabulary enforced
 DO $$
@@ -305,7 +305,7 @@ BEGIN
   BEGIN
     INSERT INTO storage.object_versions (object_uuid, version_seq, physical_bucket, physical_key, size_bytes, sha256, mime, scan_state)
     SELECT o.uuid, 2, 'primebrick-private', 'bad', 1, repeat('b', 64), 'text/plain', 'unknown'
-    FROM storage.objects o JOIN storage.namespaces n ON n.uuid = o.namespace_uuid WHERE n.code = ${probe};
+    FROM avalon.objects o JOIN avalon.namespaces n ON n.uuid = o.namespace_uuid WHERE n.code = ${probe};
     RAISE EXCEPTION 'invalid scan_state accepted';
   EXCEPTION WHEN check_violation THEN
     NULL;
@@ -316,9 +316,9 @@ END $$;
 DO $$
 BEGIN
   BEGIN
-    INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
-    SELECT n.uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', 'storage', 'organization'
-    FROM storage.namespaces n WHERE n.code = ${probe};
+    INSERT INTO avalon.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
+    SELECT n.uuid, 'invoices/2026/a.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', 'avalon', 'organization'
+    FROM avalon.namespaces n WHERE n.code = ${probe};
     RAISE EXCEPTION 'duplicate live logical key accepted';
   EXCEPTION WHEN unique_violation THEN
     NULL;
@@ -331,9 +331,9 @@ BEGIN
   BEGIN
     INSERT INTO storage.public_assets (object_uuid, object_version_uuid, asset_key, public_path, sha256, published_by)
     SELECT o.uuid, v.uuid, 'email/logo', 'assets/x', repeat('a', 64), '00000000-0000-0000-0000-000000000001'
-    FROM storage.objects o
+    FROM avalon.objects o
     JOIN storage.object_versions v ON v.object_uuid = o.uuid
-    JOIN storage.namespaces n ON n.uuid = o.namespace_uuid
+    JOIN avalon.namespaces n ON n.uuid = o.namespace_uuid
     WHERE n.code = ${probe} AND v.scan_state = 'pending';
     RAISE EXCEPTION 'pending asset publication accepted';
   EXCEPTION WHEN raise_exception THEN
@@ -347,9 +347,9 @@ BEGIN
   BEGIN
     INSERT INTO storage.quarantine_cases (object_uuid, object_version_uuid, status, reason, retention_until)
     SELECT o.uuid, v.uuid, 'open', 'probe', now() + interval '90 days'
-    FROM storage.objects o
+    FROM avalon.objects o
     JOIN storage.object_versions v ON v.object_uuid = o.uuid
-    JOIN storage.namespaces n ON n.uuid = o.namespace_uuid
+    JOIN avalon.namespaces n ON n.uuid = o.namespace_uuid
     WHERE n.code = ${probe} AND v.scan_state = 'pending';
     RAISE EXCEPTION 'quarantine case accepted for non-infected version';
   EXCEPTION WHEN raise_exception THEN
@@ -361,9 +361,9 @@ END $$;
 DO $$
 BEGIN
   BEGIN
-    INSERT INTO storage.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
-    SELECT n.uuid, 'tenant-escape.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000bb', 'storage', 'organization'
-    FROM storage.namespaces n WHERE n.code = ${probe};
+    INSERT INTO avalon.objects (namespace_uuid, key, owner_user_uuid, org_uuid, owning_module, visibility)
+    SELECT n.uuid, 'tenant-escape.pdf', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000bb', 'avalon', 'organization'
+    FROM avalon.namespaces n WHERE n.code = ${probe};
     RAISE EXCEPTION 'cross-tenant object placement accepted';
   EXCEPTION WHEN raise_exception THEN
     NULL;
@@ -374,16 +374,16 @@ END $$;
 -- and only then can a quarantine case be opened (D1 + D2 positive path)
 INSERT INTO storage.object_versions (object_uuid, version_seq, physical_bucket, physical_key, size_bytes, sha256, mime, scan_state)
 SELECT o.uuid, 3, 'primebrick-private', 'ns/x/obj/y/v/3/' || repeat('c', 64), 123, repeat('c', 64), 'application/pdf', 'clean'
-FROM storage.objects o JOIN storage.namespaces n ON n.uuid = o.namespace_uuid WHERE n.code = ${probe};
+FROM avalon.objects o JOIN avalon.namespaces n ON n.uuid = o.namespace_uuid WHERE n.code = ${probe};
 INSERT INTO storage.public_assets (object_uuid, object_version_uuid, asset_key, public_path, sha256, published_by)
 SELECT o.uuid, v.uuid, 'email/reclassified', 'assets/reclassified', repeat('c', 64), '00000000-0000-0000-0000-000000000001'
-FROM storage.objects o
+FROM avalon.objects o
 JOIN storage.object_versions v ON v.object_uuid = o.uuid
-JOIN storage.namespaces n ON n.uuid = o.namespace_uuid
+JOIN avalon.namespaces n ON n.uuid = o.namespace_uuid
 WHERE n.code = ${probe} AND v.scan_state = 'clean';
-UPDATE storage.object_versions v
+UPDATE avalon.object_versions v
 SET scan_state = 'infected', scanned_at = now()
-FROM storage.objects o, storage.namespaces n
+FROM avalon.objects o, storage.namespaces n
 WHERE v.object_uuid = o.uuid AND o.namespace_uuid = n.uuid AND n.code = ${probe} AND v.scan_state = 'clean';
 DO $$
 DECLARE asset_status text;
@@ -395,9 +395,9 @@ BEGIN
 END $$;
 INSERT INTO storage.quarantine_cases (object_uuid, object_version_uuid, status, reason, retention_until)
 SELECT o.uuid, v.uuid, 'open', 'probe', now() + interval '90 days'
-FROM storage.objects o
+FROM avalon.objects o
 JOIN storage.object_versions v ON v.object_uuid = o.uuid
-JOIN storage.namespaces n ON n.uuid = o.namespace_uuid
+JOIN avalon.namespaces n ON n.uuid = o.namespace_uuid
 WHERE n.code = ${probe} AND v.scan_state = 'infected';
 
 -- notification rules: polymorphic per-channel target — happy paths (P6)
@@ -405,7 +405,7 @@ INSERT INTO storage.notification_rules (event_type, channel, target_email, perim
 VALUES ('object_uploaded', 'email', 'ops@example.com', 'public');
 INSERT INTO storage.notification_rules (event_type, channel, target_user_uuid, org_uuid, namespace_uuid, perimeter)
 SELECT 'quarantine_created', 'push', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000000aa', n.uuid, 'any'
-FROM storage.namespaces n WHERE n.code = ${probe};
+FROM avalon.namespaces n WHERE n.code = ${probe};
 
 -- wrong target shape for the channel is structurally rejected (never hardcoded email-only)
 DO $$
@@ -449,7 +449,7 @@ DECLARE offending text;
 BEGIN
   SELECT table_name || '.' || column_name INTO offending
   FROM information_schema.columns
-  WHERE table_schema = 'storage' AND data_type = 'bytea'
+  WHERE table_schema = 'avalon' AND data_type = 'bytea'
   LIMIT 1;
   IF offending IS NOT NULL THEN
     RAISE EXCEPTION 'bytea column present: %', offending;

@@ -2,7 +2,7 @@
  * S4.3 byte-path core — persistent end-user spec (wrapper step 2: RED first).
  *
  * Binding contract: scripts/object-storage-contract/storage-contract.json —
- * byte_path "client → BE /svc/storage → storage service → SeaweedFS ingest →
+ * byte_path "client → BE /svc/avalon → storage service → SeaweedFS ingest →
  * private; NEVER direct object-store write"; tickets random 256-bit sha256-
  * hashed; L1/L2 sync pre-commit gates; serving fail-closed even for admins.
  *
@@ -94,7 +94,7 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
 
     // setup: namespace for uploads
     const nsCode = 's43ns' + randomBytes(3).toString('hex');
-    const nsRes = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/entities/namespace', {
+    const nsRes = await apiJson(adminToken, 'POST', '/svc/avalon/api/v1/entities/namespace', {
       entity: { code: nsCode, display_name: 'S4.3 Spec NS', visibility: 'private', status: 'active' },
     });
     assert.equal(nsRes.status, 201, `namespace setup create must succeed, got ${nsRes.status}: ${nsRes.text.slice(0, 200)}`);
@@ -102,7 +102,7 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     assert.ok(nsUuid, 'namespace uuid must be returned');
 
     // G1 — RBAC denial: user without storage.upload cannot mint upload tickets
-    const denied = await apiJson(userToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_upload_url', {
+    const denied = await apiJson(userToken, 'POST', '/svc/avalon/api/v1/actions/create_presigned_upload_url', {
       namespace_uuid: nsUuid,
       key: 'evil.bin',
       mime: 'application/octet-stream',
@@ -111,7 +111,7 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     assert.equal(denied.status, 403, `non-privileged user must be denied upload ticket issuance (got ${denied.status})`);
 
     // G2 — anonymous denial
-    const anon = await apiJson(null, 'POST', '/svc/storage/api/v1/actions/create_presigned_upload_url', {
+    const anon = await apiJson(null, 'POST', '/svc/avalon/api/v1/actions/create_presigned_upload_url', {
       namespace_uuid: nsUuid,
       key: 'x',
       mime: 'application/octet-stream',
@@ -121,7 +121,7 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
 
     // G3 — ticket issuance: shape + hash-only at rest
     const payload = Buffer.concat([randomBytes(2048), Buffer.from([0xff, 0xfe, 0x00, 0x80, 0x81, 0xc3, 0x28])]); // non-utf8 corruption canary
-    const issue = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_upload_url', {
+    const issue = await apiJson(adminToken, 'POST', '/svc/avalon/api/v1/actions/create_presigned_upload_url', {
       namespace_uuid: nsUuid,
       key: 'canary.bin',
       mime: 'application/octet-stream',
@@ -139,14 +139,14 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     assert.equal(sha256hex(Buffer.from(ticket)), tokenHash, 'stored hash must be sha256 of the raw ticket');
 
     // G4 — garbage ticket rejection
-    const badTicket = await api(adminToken, 'PUT', `/svc/storage/api/v1/actions/upload_object?ticket=${'0'.repeat(64)}`, undefined, payload);
+    const badTicket = await api(adminToken, 'PUT', `/svc/avalon/api/v1/actions/upload_object?ticket=${'0'.repeat(64)}`, undefined, payload);
     assert.ok([401, 403, 404].includes(badTicket.status), `unknown ticket must be rejected (got ${badTicket.status})`);
 
     // G5 — the upload itself: byte-exact commit through the real gateway
-    const up = await api(adminToken, 'PUT', `/svc/storage/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`, undefined, payload);
+    const up = await api(adminToken, 'PUT', `/svc/avalon/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`, undefined, payload);
     assert.ok(up.status >= 200 && up.status < 300, `upload must succeed, got ${up.status}: ${(await up.text()).slice(0, 300)}`);
     const objRow = psql(
-      `SELECT o.uuid, o.key, coalesce(o.org_uuid::text,''), ov.sha256, ov.size_bytes, ov.scan_state FROM storage.objects o JOIN storage.object_versions ov ON ov.object_uuid = o.uuid WHERE o.key = 'canary.bin' ORDER BY o.created_at DESC LIMIT 1`,
+      `SELECT o.uuid, o.key, coalesce(o.org_uuid::text,''), ov.sha256, ov.size_bytes, ov.scan_state FROM avalon.objects o JOIN storage.object_versions ov ON ov.object_uuid = o.uuid WHERE o.key = 'canary.bin' ORDER BY o.created_at DESC LIMIT 1`,
     );
     const [objUuid, objKey, objOrg, objSha, objSize, objScan] = objRow.split('|');
     assert.equal(objKey, 'canary.bin', 'object row must exist after commit');
@@ -162,36 +162,36 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     assert.ok(events.includes('l2_structural_validation'), 'L2 scan event must be recorded');
 
     // G7 — use-and-throw: the same ticket cannot upload twice
-    const reuse = await api(adminToken, 'PUT', `/svc/storage/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`, undefined, payload);
+    const reuse = await api(adminToken, 'PUT', `/svc/avalon/api/v1/actions/upload_object?ticket=${encodeURIComponent(ticket)}`, undefined, payload);
     assert.ok(reuse.status >= 400 && reuse.status < 500, `ticket reuse must be rejected (got ${reuse.status})`);
 
     // G8 — L2 structural rejection: executable magic is policy-rejected pre-commit
     const mzPayload = Buffer.concat([Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00, 0x00, 0x00]), randomBytes(512)]);
-    const mzIssue = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_upload_url', {
+    const mzIssue = await apiJson(adminToken, 'POST', '/svc/avalon/api/v1/actions/create_presigned_upload_url', {
       namespace_uuid: nsUuid,
       key: 'evil.exe',
       mime: 'application/octet-stream',
       size_bytes: mzPayload.length,
     });
     assert.equal(mzIssue.status, 200);
-    const mzUp = await api(adminToken, 'PUT', `/svc/storage/api/v1/actions/upload_object?ticket=${encodeURIComponent(mzIssue.json.ticket)}`, undefined, mzPayload);
+    const mzUp = await api(adminToken, 'PUT', `/svc/avalon/api/v1/actions/upload_object?ticket=${encodeURIComponent(mzIssue.json.ticket)}`, undefined, mzPayload);
     assert.ok(mzUp.status >= 400 && mzUp.status < 500, `executable-magic upload must be rejected by L2 (got ${mzUp.status})`);
-    assert.equal(psql(`SELECT count(*) FROM storage.objects WHERE key = 'evil.exe'`), '0', 'rejected upload must never commit metadata');
+    assert.equal(psql(`SELECT count(*) FROM avalon.objects WHERE key = 'evil.exe'`), '0', 'rejected upload must never commit metadata');
 
     // G9 — L1 hash reputation rejection: seed the threat store, upload must be refused pre-commit
     const malware = randomBytes(1024);
     const malwareHash = sha256hex(malware);
     psql(`INSERT INTO storage.threat_intel_hashes (sha256, source) VALUES ('${malwareHash}', 'spec-seed') ON CONFLICT DO NOTHING`);
-    const l1Issue = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_upload_url', {
+    const l1Issue = await apiJson(adminToken, 'POST', '/svc/avalon/api/v1/actions/create_presigned_upload_url', {
       namespace_uuid: nsUuid,
       key: 'malware.bin',
       mime: 'application/octet-stream',
       size_bytes: malware.length,
     });
     assert.equal(l1Issue.status, 200);
-    const l1Up = await api(adminToken, 'PUT', `/svc/storage/api/v1/actions/upload_object?ticket=${encodeURIComponent(l1Issue.json.ticket)}`, undefined, malware);
+    const l1Up = await api(adminToken, 'PUT', `/svc/avalon/api/v1/actions/upload_object?ticket=${encodeURIComponent(l1Issue.json.ticket)}`, undefined, malware);
     assert.ok(l1Up.status >= 400 && l1Up.status < 500, `blocklisted-hash upload must be rejected by L1 (got ${l1Up.status})`);
-    assert.equal(psql(`SELECT count(*) FROM storage.objects WHERE key = 'malware.bin'`), '0', 'L1-rejected upload must never commit metadata');
+    assert.equal(psql(`SELECT count(*) FROM avalon.objects WHERE key = 'malware.bin'`), '0', 'L1-rejected upload must never commit metadata');
 
     // G10 — org end-to-end: the object recorded the caller org_uuid (GAP-1 header propagation proof)
     const acmeOrg = psql(`SELECT uuid FROM public.organizations LIMIT 1`);
@@ -200,7 +200,7 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     }
 
     // G11 — download round-trip byte-exact
-    const dlIssue = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_download_url', { object_uuid: objUuid });
+    const dlIssue = await apiJson(adminToken, 'POST', '/svc/avalon/api/v1/actions/create_presigned_download_url', { object_uuid: objUuid });
     assert.equal(dlIssue.status, 200, `download ticket issuance must succeed, got ${dlIssue.status}: ${dlIssue.text.slice(0, 300)}`);
     const dlTicket = dlIssue.json?.ticket;
     assert.ok(dlTicket, 'download ticket must be returned');
@@ -209,7 +209,7 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     // tickets are defense-in-depth over authentication, browser-native flows
     // (img src, a download) carry cookies same-origin anyway. Anonymous internet
     // sharing belongs ONLY to the published-assets perimeter (future slice).
-    const dl = await fetch(`${BE}/svc/storage/api/v1/actions/download_object?ticket=${encodeURIComponent(dlTicket)}`, {
+    const dl = await fetch(`${BE}/svc/avalon/api/v1/actions/download_object?ticket=${encodeURIComponent(dlTicket)}`, {
       headers: { cookie: `access_token=${adminToken}` },
       signal: AbortSignal.timeout(30000),
     });
@@ -221,16 +221,16 @@ test('S4.3 byte-path core: static transcription gates + live end-user proof on r
     // G11b — ratified invariant: the anonymous byte-leg MUST be denied even with a
     // valid ticket (the only internet-anonymous surface is the published-assets
     // perimeter). A fresh ticket is minted because tickets are single-use.
-    const dlIssue2 = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_download_url', { object_uuid: objUuid });
+    const dlIssue2 = await apiJson(adminToken, 'POST', '/svc/avalon/api/v1/actions/create_presigned_download_url', { object_uuid: objUuid });
     assert.equal(dlIssue2.status, 200, 'second download ticket issuance must succeed');
-    const anonDl = await fetch(`${BE}/svc/storage/api/v1/actions/download_object?ticket=${encodeURIComponent(dlIssue2.json?.ticket)}`, { signal: AbortSignal.timeout(30000) });
+    const anonDl = await fetch(`${BE}/svc/avalon/api/v1/actions/download_object?ticket=${encodeURIComponent(dlIssue2.json?.ticket)}`, { signal: AbortSignal.timeout(30000) });
     assert.equal(anonDl.status, 401, `anonymous byte-leg must be denied at the edge even with a valid ticket (got ${anonDl.status}) — published-assets is the only anonymous perimeter`);
 
     // G12 — serving gate fail-closed: pending versions undownloadable by EVERYONE including admins (D1)
-    psql(`UPDATE storage.object_versions SET scan_state = 'pending' WHERE object_uuid = '${objUuid}'`);
-    const pendIssue = await apiJson(adminToken, 'POST', '/svc/storage/api/v1/actions/create_presigned_download_url', { object_uuid: objUuid });
+    psql(`UPDATE avalon.object_versions SET scan_state = 'pending' WHERE object_uuid = '${objUuid}'`);
+    const pendIssue = await apiJson(adminToken, 'POST', '/svc/avalon/api/v1/actions/create_presigned_download_url', { object_uuid: objUuid });
     assert.notEqual(pendIssue.status, 200, `download ticket issuance for a pending version must be denied even to admins (got ${pendIssue.status})`);
-    psql(`UPDATE storage.object_versions SET scan_state = 'clean' WHERE object_uuid = '${objUuid}'`);
+    psql(`UPDATE avalon.object_versions SET scan_state = 'clean' WHERE object_uuid = '${objUuid}'`);
   } finally {
     await destroyEphemeralActor(admin).catch(() => {});
     await destroyEphemeralActor(user).catch(() => {});

@@ -820,3 +820,69 @@ Esecuzione in QUESTA lane subito dopo kay (playbook caldo, lane storage quieta,
 brick già containerizzato — il rename include il rebuild container in una passata).
 Spec RED propria specchio di kay-rename con i gate storage-specifici (bytepath
 funzionale — upload/download di un byte reale come prova del 9).
+
+## R.18 CENSIMENTO AVALON — TIC eseguito 2026-12-19 (sessione corrente, empirico file:line/DB)
+
+### Superfici wire-identity censite (tutte verificate empiricamente)
+
+**Brick**: `primebrick-us-v3/storage/` — 45 file sorgente, 33 patch db-meta, serviceName `storage` (src/index.ts:30). Struttura: modules/catalog+config-entries, services/ (bytepath, credentials, s3surface, sigv4-verify, scan-writeback, bucket-provisioning, seaweed-client, vault-entries), controllers http/ (entities, actions, credentials, s3, module-assets, vault-write) + nats-sub/ vuoto.
+
+**PG schema `storage`**: 42 tabelle base + 99 partizioni audit. Include **la custody vault di piattaforma** (`vault_entries`, `crypto_keys`) — ALTER SCHEMA RENAME le porta con sé in un colpo solo, ledger incluso (primebrick_database_patches travels — precedente kay).
+
+**Ripple platform-wide critica — SDK vault default**: `sdk/src/vault/vault-secrets.ts:97` — `deps.schema ?? "storage"`. `vault-boot.ts:160` costruisce VaultSecrets SENZA passare schema → il default "storage" vale per OGNI brick della flotta a ogni boot. Il rename esige il flip del default a "avalon" — un riga, ma ogni brick respawna (dev-watch osserva sdk/src → propagazione automatica in dev; finestra di boot degradato di secondi, self-healing per costruzione vault-boot retry). BE ha probe SQL hardcoded `storage.vault_entries` in `modules/auth/services/config-entries.service.ts:441` (seam sanzionato con commento) — deve seguire.
+
+**Permission family `storage.*`**: 181 riferimenti in sdk/src/auth/permissions.ts (entity-templated CRUD per namespace/object/object_version/multipart_upload/s3_credential/public_asset/quarantine_case/access_ticket/notification_rule + azioni upload/download/share/publish_asset/withdraw_asset/retry_scan/bypass_governance). E — scoperta del censimento — **il vocabolario è hardcoded nella logica di dominio del brick**: `services/credentials.ts:35-36` GRANTABLE regex `/^storage\.[a-z_]+/` + NEVER_GRANTABLE {storage.bypass_governance, storage.purge_quarantine} — i permessi sono il contratto machine-identity, devono seguire il rename. Grants persistiti: 0 righe in public.role_mappings con storage.* (dev DB pulito — zero migrazione grants).
+
+**Entity-events namespace**: wire shape `events.<service_code>.<entity>.<uuid>` (sdk/src/nats/entity-events.ts:5,128) — deriva da service_code → diventa events.avalon.* automaticamente. Consumatore censito: herald — `herald/src/modules/rules/product-defaults.ts:85,107` (seed code) + **2 righe DB** herald.notification_rules con event_subject `events.storage.quarantine_case.>` (verificate nel DB).
+
+**NATS stream di sistema**: STORAGE cattura solo i job di sistema (storage.partition_maintenance, storage.sequence_revive) — auto-ricreato come AVALON post-rename; lo stream vecchio va cancellato (orphan).
+
+**i18n**: storage.translations ha **278 righe** con chiavi `storage.settings.*` — stessa meccanica kay (constraint templated per namespace, ordine drop→update→add load-bearing, lezione R.16).
+
+**Nav/access**: nav-declaration.ts dichiara path UI `/system/storage/*` e access namespace `access.system.storage` — **decisione di classificazione: VOCABOLARIO DI DOMINIO, resta** — il path UI è l'indirizzo della feature storage per l'utente (analogo a /webhook/... in kay); le access key derivano dal path, non dal service_code, quindi sono auto-consistenti. Ragionamento registrato qui per audit.
+
+**Registry/config**: 2 righe service_registry code=storage (1 online docker + 1 offline ghost host-era) — nav payload embedded con path /system/storage; config_entries service_code=storage (patch come kay).
+
+**FE**: `src/e2e/system-custody-rotation.spec.ts` (dev-stack lifecycle "storage":48,111,183-186); `BuiltinEntityListPage.svelte:48` storageKeyPrefix `pb:${service}-${entity}:list:` — chiavi browser auto-rigeneranti, re-keying innocuo, nessuna azione. BE: 8 file raw-hit ma solo config-entries.service.ts:441 è wire — resto vocabolario (localStorage dominio browser).
+
+**Superfici dominio che RESTANO** (verificate): soggetti vault `vault:<scope>:<key>`, seaweedfs endpoint/bucket, avscan.scan.* (namespace del brick avscan), path UI /system/storage + access keys, storageKeyPrefix browser, i termini bytepath/S3-compatibile della superficie pubblica.
+
+### Docker/dev-stack/workflow
+dev-stack.mjs:173-190 entry storage (image primebrick-storage:dev, container primebrick-storage-dev, port 3009); Dockerfile dev-stage già presente (migrazione fleet questa sessione). deploy-contract.test.mjs non referenzia per nome (scan directory — automatico).
+
+### Sequenza esecutiva ratificata (atomicità dev)
+1. SDK: flip default vault schema + permission family (un commit logico — i watcher propagano)
+2. Brick rename directory + internals (regex GRANTABLE inclusa)
+3. Patch nuove: move-schema (fresh-install guarded T5), config service_code, translations namespace (ordine corretto)
+4. BE probe fix; herald product-defaults fix + update 2 righe DB (patch herald nuova)
+5. FE spec custody-rotation refs
+6. Chirurgia dev manuale: ALTER SCHEMA storage RENAME TO avalon (T5-documented, bifurcation-guard la esige), cleanup registry ghosts + stream STORAGE orphan
+7. dev-stack/docker entries, build, cutover, spec GREEN, prova del 9 SigV4 byte-roundtrip
+
+### Prova del 9 design — byte truth end-to-end
+Il brick espone la superficie S3 pubblica (auth:"public" transport, fail-closed dentro via sigv4-verify). La prova end-user onesta: mint credenziale dentro il container via la service machinery del brick stesso (CredentialService con actor admin — pattern fabric-publish), poi PUT/GET di un byte reale firmato SigV4 attraverso la superficie pubblica docker — il byte deve tornare identico. Più negativo: richiesta non firmata rifiutata.
+
+## R.19 AVALON RENAME — ESECUZIONE COMPLETA, SPEC GREEN 9/9 IN SESSIONE (2026-12-19)
+
+### Esito misurato
+spec `primebrick-us-v3/scripts/avalon-rename.test.mjs` — RED 8/8 asserzioni sostantive catturate pre-implementazione, **GREEN 9/9 eseguita in sessione**. Prova del 9 (V7): un byte reale di 83 byte ha fatto il roundtrip completo — mint credenziale FLE-sealed via catena di custody ufficiale dentro il container (MeshDekCustody.resolveDek mint-on-absent + sealFieldValue, layout base+_pii identico al write-path governato), PUT firmato SigV4 sulla superficie pubblica, scan inline L1/L2 → scan_state clean, GET byte-identico. Verifica fisica indipendente: riga object_versions con physical_bucket primebrick-private, 83 byte, clean.
+
+### Scoperte architetturali dell'esecuzione (correzioni al censimento R.18)
+1. **route_prefixes è WIRE ENFORCED, non dominio**: il BE rifiuta la registrazione se endpoints.nav.route_prefixes ≠ ['/system/<service-code>'] — enforcement meccanico misurato al boot (service.register rejected). La classificazione "dominio" di R.18 per /system/storage era sbagliata: i path sono diventati /system/avalon e access.system.storage → access.system.avalon. Lezione: la distinzione wire/dominio va verificata contro gli enforcement point, non solo contro la semantica.
+2. **Il verifier SigV4 è proxy-shaped**: s3surface ricostruisce il canonical path come /svc/<code> + rawPath — il client firma il path della superficie proxy ufficiale indipendentemente da dove la richiesta atterra fisicamente. La spec firma il proxy-shape postando direct-to-brick.
+3. **Buco preesistente scoperto dalla prova del 9**: la superficie /s3 era irraggiungibile in docker-dev da PRIMA del rename — il muro internal-provenance (enforce mode, i container sono production-shaped) esige la firma service-to-service che nessun client M2M può portare. kay dichiara identityExemptPaths per /webhook, avalon non aveva l'equivalente per /s3 — fix architetturale di una riga (identityExemptPaths [/^\/s3(\/|$)/]), fail-closed dentro via SigV4 invariato. La migrazione fleet testava solo /health — il buco era invisibile senza la prova del byte.
+4. **Trigger functions**: 5 function con body schema-qualified — ALTER SCHEMA RENAME non riscrive i body. Soluzione: la move-patch ridefinisce le function INCONDITATAMENTE (CREATE OR REPLACE idempotente) — copre sia fresh-install sia chirurgia dev. Verificato: body ora FROM avalon.*.
+5. **Consumer durables sono wire**: storage-scan-* su AVSCAN rinominati avalon-scan-* — workqueue vieta overlap di filter, cleanup orfani obbligatorio (script stream-cleanup-rename.mjs, idempotente).
+6. **Risoluzione moduli nei container**: require.resolve('@primebrick/sdk') FALLISCE (exports map senza condizione "require" CJS) — import.meta.resolve + createRequire è il pattern funzionante per le dipendenze transitive (redis, @nats-io). Lezione ledgered per i prossimi harness.
+7. **il typecheck del brick legge dist dell'SDK, non src** — dopo un cambio SDK serve rebuild prima del typecheck (il runtime dev usa --conditions=development su src, divergenza solo statica).
+
+### Superfici migrate (tutte verificate GREEN)
+directory+package brick, serviceName/service_code, schema PG (141 tabelle incluse 99 partizioni + vault custody completa), OWNED_SCHEMAS, applicationName primebrick-avalon, permission family SDK (168 costanti AVALON_*), GRANTABLE regex + NEVER_GRANTABLE nella domain logic, events namespace (herald: product-defaults + patch 20261219190000 per le 2 righe esistenti — il reconcile skippa le righe presenti BY DESIGN), translations 278 chiavi, nav paths+access keys (wire-enforced), durable consumers, stream sistema AVALON, i18n sheet keys avalon.credential_secret, /svc/avalon proxy paths, dev-stack/docker/dev-hot, BE probe vault (config-entries.service.ts:441), workspace object-storage spec inventory (wire tokens; le asserzioni storiche sui patch shipped restano — la storia non si riscrive), fleet spec entry.
+
+### Artefatti harness riusabili prodotti
+avalon/scripts/avalon-mint-credential.mjs (mint FLE completo), vault-default-probe.mjs (prova continuity cross-brick), stream-probe.mjs + stream-cleanup-rename.mjs (census/cleanup JetStream).
+
+### Note di territorialità
+- ai resta rosso solo su llm (server llama.cpp host spento — preesistente ambientale, non regressione: verificato db+nats verdi).
+- il contract artifact storage-contract.json: campi wire (code/schema/proxy prefix/endpoint) aggiornati ad avalon — manutenzione dell'inventario di verifica, non redesign (artifact vivo della piattaforma).
+- gli access key/path UI cambiano per l'utente dev: il modulo object-storage ora vive sotto /system/avalon (coerente con l'enforcement di piattaforma).

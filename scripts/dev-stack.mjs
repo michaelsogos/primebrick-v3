@@ -170,10 +170,10 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/crm --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3007, 3007],
     } },
-  { name: 'storage',  dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009,
+  { name: 'avalon',  dir: resolve(ROOT, 'primebrick-us-v3/avalon'),     port: 3009,
     docker: {
-      image: 'primebrick-storage:dev',
-      container: 'primebrick-storage-dev',
+      image: 'primebrick-avalon:dev',
+      container: 'primebrick-avalon-dev',
       network: 'primebrick-infra-net',
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
       env: {
@@ -182,12 +182,12 @@ const SERVICES = [
         PRIMEBRICK_DEV_CONTAINER: '1',
         PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3009',
       },
-      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/storage`,
-      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/storage --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/avalon`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/avalon --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3009, 3009],
     } },
   // vault — zero-knowledge user vault (feature-user-vault-zeroknowledge slice 1).
-  // Host-process shape like storage/crm: the docker-dev conversion is an
+  // Host-process shape like crm: the docker-dev conversion is an
   // orthogonal lane concern — when the fleet converges, vault follows.
   { name: 'vault',       dir: resolve(ROOT, 'primebrick-us-v3/vault'),       port: 3010 },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev

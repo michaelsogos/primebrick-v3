@@ -1,13 +1,13 @@
 {
   "contract_version": "1.0.0-design",
   "service": {
-    "code": "storage",
-    "schema": "storage",
+    "code": "avalon",
+    "schema": "avalon",
     "owner_repo": "primebrick-us-v3",
     "object_store": "seaweedfs",
     "deployment_default": "shape_a_single_container",
     "ha_profile": "shape_b_embedded_filer_s3_pairs",
-    "be_proxy_prefix": "/svc/storage",
+    "be_proxy_prefix": "/svc/avalon",
     "direct_object_store_exposure": "forbidden",
     "postgres_stores_bytes": false,
     "byte_transfer": "short_lived_primebrick_ticket_urls_only"
@@ -392,7 +392,7 @@
     }
   ],
   "s3_compatibility": {
-    "endpoint": "/svc/storage/s3",
+    "endpoint": "/svc/avalon/s3",
     "path_style_required": true,
     "authentication": "primebrick_issued_sigv4_credentials",
     "credential_secret_storage": "kms_encrypted_never_plaintext",
