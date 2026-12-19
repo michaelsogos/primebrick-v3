@@ -1833,3 +1833,52 @@ governance commit `6fd4b99` stayed there; the branch was pushed with
 upstream this session. Lane discipline UNCHANGED: the parallel lane owns
 its files (soc-team*, translations.ts socLink additions, index.astro,
 use-cases pages, sitemap, soc specs) — never stage them.
+
+
+---
+
+### P26 — AI-governance hero tagline correction (2026-12-20, user verbatim — BINDING)
+
+User verbatim: «"Le leggi più giovani della Terra. La richiesta più vecchia:
+evidenza." , questa no !» — then, after being offered three register-
+correct alternatives: «non mi piace proprio, vorrei piuttosto, Anche l'AI,
+il nuovo mondo, ha già le proprie leggi. più una cosa così». And on the
+closing: «se parli della chiusura, quella può restare, ma se parli del sub
+title hero, non mi piaceeee !!!!».
+
+Binding decisions:
+1. The ai-governance hero tagline is REJECTED — factually indefensible
+   (the AI Act is not the youngest law on Earth; three of the five sections
+   are not laws at all) and purple-prose register unlike the other six
+   sector taglines.
+2. Replacement concept is the user's own words, used verbatim:
+   «Anche l'AI, il nuovo mondo, ha già le proprie leggi.» ×6 translations
+   in register.
+3. The closing block («Le leggi sono giovani. Il controllo è già
+   costruito.») REMAINS — the user explicitly confirmed it; the rejection
+   targeted only the hero subtitle. Closing spec pins unchanged.
+4. The new tagline is spec-pinned ×6 (presence of new + absence of old),
+   RED-before-implementation per protocol.
+
+
+---
+
+### P26 ledger — AI-governance tagline correction COMPLETE (2026-12-20)
+
+Status: ✅ COMPLETE — user-verbatim tagline live.
+
+- Tagline replaced ×6 in `copy-sector-heroes.ts` — user concept verbatim:
+  «Anche l'AI, il nuovo mondo, ha già le proprie leggi.» (EN: «Even AI,
+  the new world, already has its own laws.»). Closing block UNTOUCHED per
+  user decision (spec pins unchanged).
+- Verification: 6 RED pins confirmed pre-implementation (presence of new
+  + absence of rejected purple prose ×6) → **403/403 GREEN** against the
+  live dev server. Prova del 9 visual: hero rendered with the new tagline
+  verified on the real dev server (localhost:4321, user server restarted
+  this session after being found down — vite cache healthy, no corruption).
+  Test count progression: 397→403.
+- Operational note: the user dev server was found down at session start
+  (nothing on :4321); restarted by the agent per user report «è down» —
+  left running for the user. Production primebrick.dev verified healthy
+  (200) — release 3.18.0 deploy fine.
+- Commits: website __PENDING__, workspace __PENDING__.
