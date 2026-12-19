@@ -74,12 +74,28 @@ Every turn, in this order, NO EXCEPTIONS:
 
 ## INTERLOCK — vedi arch-object-storage.md sezione omonima (2026-12-19 sera)
 
-Coordinamento ratificato in chat con utente: kind:"explorer" host-rendered condiviso,
-archetype FE owned da lane object-storage, questa lane CONSUMA per drive/vault.
-Ownership e zone disjoint: leggere la sezione interlock del piano object-storage —
-la verita coordinata vive li, questo e solo il puntatore.
+Coordinamento EVOLUTO 2026-12-20: archetype explorer owned da QUESTA lane (utente: "sei stato tu il candidato"; conferma nel ledger perimetro object-storage stesso). Lei consuma per public storage quando pronto. Vedere ATTIVAZIONE LANE sopra — supersede il puntatore interlock originale.
 
-## Status: ⚪ SEED — da attivare per direttiva utente — Plan date: 2026-12-18
+## ATTIVAZIONE LANE (2026-12-20 — utente: "procediamo, qualcuno la deve fare la page explorer, sei stato tu il candidato")
+
+### Ownership archetype — correzione binding rispetto all'INTERLOCK originale
+L'INTERLOCK 2026-12-19 sera assegnava l'archetype explorer alla lane object-storage.
+EVOLUZIONE verificata: il ledger della lane object-storage stessa (`arch-object-storage.md` VERIFICATION LEDGER 2026-12-19 sera, perimetro finalizzato) posiziona "S-PUBLIC explorer public storage (consumatore archetype lane sorella, quando pronto)" — LEI consuma, QUESTA lane costruisce. Utente conferma 2026-12-20: "sei stato tu il candidato". Conseguenza zone: sdk nav-declaration kind vocabulary, fe-v3 page-resolver, ui tree primitive tornano in scope per QUESTA lane nel perimetro explorer (la lane object-storage non ci sta lavorando — e' su S-VAULT/S-ASSETS).
+
+### TIC-1 census — verdicti evidence-based (2026-12-20)
+| domanda | verdetto | evidenza |
+|---|---|---|
+| design explorer ratificato | tree+ELT, tree = filter-controller INTERNO alla pagina (non shell sidebar), ELT fully-wired = vista della cartella corrente, "alla Windows Explorer" | `arch-object-storage.md` P2.1/P2.2/P2.3 + "P2 explorer design binding consolidato" 8 punti — namespace=DISCO, toolbar comboselect+NEW NAMESPACE sheet, browse semantica = S3 ListObjectsV2 prefix+delimiter (lazy branches = stessa API a prefix piu' profondi), charset = standard S3 (no URI-encode chiavi) |
+| archetype machinery | i kind host-rendered oggi: entity_form/entity_dict/entity_list — risoluzione in `fe-v3/src/lib/navigation/page-resolver.ts:46-56` (union chiusa); mount in `components/entity-table-page/BuiltinEntityListPage.svelte`; il kind explorer = NUOVO membro della union + vocabulary sdk PAGE_ROUTE_KINDS (`sdk/src/service/nav-declaration.ts:41`) | verificato su codice |
+| consumo byte-path | actions avalon esistenti: upload_object/create_presigned_upload_url/download_object/create_presigned_download_url (`avalon/src/controllers/http/actions-route.ts`) — ticket machinery chiusa provata S4.3 | verificato su codice |
+| grants enforcement | GAP confermato owned da questa lane: `bytepath.ts:455` — ACL v1 solo org-scoped, "Grant evaluation lands with the explorer slice" — il download NON filtra per grants riga-level | verificato su codice |
+| tree component | NESSUN file-tree in shadcn-svelte registry ufficiale (MCP census 2026-12-20: zero hit); ai-elements/extras sono registry community terze parti; zero primitive tree in primebrick-v3-ui | il tree si costruisce in ui repo come primitive nostra (vendor plane controllato, dottrina) — ricorsione svelte + lazy branches, complessita' confinata per design P2.2 |
+| ELT anatomy | `components/entity-list-table/EntityListTable.svelte` + entity-table-page — la vista cartella la consuma; contract input da censire in TIC-2 implementativa | censita l'esistenza, non il contratto |
+
+### Fork topology aperta — domanda utente (MAI indovinare dopo la lezione F7)
+Il piano mission recita ancora "brick proprio drive, mai dentro storage" — glossa F7 mia, stessa radice dell'errore vault. La struttura ratificata `/avalon/files/{personal,orgs,public}` vive nel modulo avalon. Lettura del pattern vault-zk (correzione utente 2026-12-19): i prodotti files stanno dentro avalon come il vault — catalogo object gia' li', bytepath gia' li', zero nuovo deployable. Alternativa: brick drive separato che serve pagine dentro il modulo avalon via component_url cross-service — stessa topologia che ha generato il debito vault. L'utente decide con le conseguenze esposte in chat.
+
+## Status: 🟡 TIC-1 APERTA — attivata 2026-12-20 — attesa risposta topology fork + completamento TIC-2
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
