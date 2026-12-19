@@ -1555,3 +1555,66 @@ P22 EXECUTION ✅ (2026-12-19) — health sector page complete, full stamp:
   discipline held, never touched). Visual prova del 9: HIPAA section,
   scope note, wire visual and closing all verified rendered in one pass.
 - Test count progression: 253→259→289→319→325→337→349.
+
+---
+
+### P23 — Fintech sector page full-stamp directive (2026-12-19/20, user verbatim) + TRUTH FRAMES + design + receipts
+
+User verbatim: "carina, avanti il prossimo" — health ratified, next in the
+offered order is fintech (GLBA, PCI DSS, DORA — three acronyms).
+
+CRITICAL TRUTH FRAMES — receipts read this session (never memory):
+- this plan line 454: GLBA Partial — MFA/RBAC/audit/FLE primitives; missing
+  MFA-assurance floor, disposal enforcement, inventory, monitoring, tenant
+  isolation.
+- this plan line 375: GLBA — MFA exists but opt-in per route, no assurance
+  floor; missing declarative MFA enforcement, disposal <=2y, inventory
+  machinery, anomaly monitoring, tenant isolation, complete encryption/secret
+  hygiene (analysis-glba-readiness.md:201-224). Financial-institution/
+  service-provider framework, not a general badge.
+- this plan line 456: PCI DSS Partial — FLE/key custody/RBAC/MFA evidence
+  relevant to some requirements; applies ONLY when cardholder data in scope;
+  no full PCI assessment. Must not imply general PCI compliance.
+- this plan line 466: DORA ABSENT — no readiness plan; vertical finance/ICT
+  third-party risk.
+
+Design consequences (binding): same demand→mechanism stamp, answers only on
+present-tense truth. GLBA: MFA/passkey step-up chain, per-action access,
+write-once audit, FLE — scopeNote names the missing floor/disposal/inventory/
+monitoring/isolation. PCI DSS: key-custody separation, FLE cardholder fields,
+per-action access, MFA — scopeNote: applies only when cardholder data in
+scope, no assessment exists, never "PCI compliant". DORA — the hardest frame
+(absent): entries honestly describe what the law demands of financial
+entities answered by architectural facts that DO exist (no runtime dependency
+on the vendor — self-hosted; structural substitutability/exit — MIT open
+source + standard PostgreSQL; write-once audit as detection/investigation
+primitive), scopeNote: no readiness mapping exists, we claim no DORA
+alignment; DORA binds entities, not products. Refused terms pinned verbatim
+across all six languages: «GLBA compliant», «PCI compliant», «DORA compliant».
+Visuals: glba → MFA step-up chain; pci-dss → key-custody split (ciphertext in
+the database, keys in the vault — neither half alone suffices); dora → the
+substitutable stack (postgres standard / MIT source / your infra — every
+layer replaceable). Amber sector accent. Hero intro rewritten PrimeBrick-
+centric ×6 within the truth frames; honesty-before-marketing doctrine carried
+into the closing. Sector-tuned closing: different angles, one construction.
+
+P23 EXECUTION ✅ (2026-12-19) — fintech sector page complete, full stamp:
+- copy-fintech-sections.ts ×6: 9 entries (3×3) — GLBA (access control
+  §314.4(c)(1), MFA real mechanism §314.4(c)(1)(ii), encryption §314.4(c)(3)),
+  PCI DSS (PAN unreadable Req 3.4, key custody separation Req 3.5/3.6,
+  need-to-know+identity Req 7/8), DORA — the absent frame honestly carried:
+  entries answer with architectural facts only (structural exit Art. 28,
+  no runtime vendor dependency Art. 6-9, facts already sealed Art. 10-11).
+  Honest scope notes refuse the badges verbatim: «GLBA compliant»,
+  «PCI compliant», «DORA compliant» — spec-pinned in all six languages.
+- copy-fintech-visuals.ts + copy-fintech-closing.ts ×6; 3 visuals:
+  mfa-chain-proof (password alone opens nothing → step-up passkey →
+  verified), key-custody-proof (ciphertext envelopes in the database,
+  keys in the vault, dashed separation — neither half alone suffices),
+  substitutable-stack-proof (infra/postgres/primebrick substitutable,
+  vendor runtime/cloud barred absent-by-construction).
+- fintech/index.astro rewritten full-stamp (amber accent, sector gradient
+  closing); hero intro rewritten PrimeBrick-centric ×6 within truth frames.
+- Spec: 24 RED confirmed → 373/373 GREEN first try. Visual prova del 9:
+  key-custody split + substitutable stack + DORA honest note + closing all
+  verified rendered. Test count progression: 253→…→349→373.
