@@ -26,12 +26,21 @@
  *        language — never a raw key echoed back. Absent seeds = the brick
  *        is visible in shape but unreadable to a human — a citizenship
  *        failure (arch-polyglot W3.2).
+ *   C8 — the brick serves its module assets and its RPC demo channel
+ *        end-user true: the custom-page chunk answers 200 as javascript
+ *        with the mountPage export in the bytes, its sha256 sibling
+ *        matches the chunk bytes (integrity proof), traversal escapes
+ *        die 404, the demo RPCs answer (server-info roundtrip, real DB
+ *        stats, RFC7807-shaped guarded error), and the registry nav
+ *        carries the custom leaf with component_url esm-mount — the
+ *        enrollment validation accepted it (arch-polyglot W3.3).
  *
  * The spec never seeds platform state beyond the brick's own entity rows it
  * creates (and cleans up after itself through the delete step).
  */
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mintEphemeralAdminActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
 
 const args = process.argv.slice(2);
@@ -247,6 +256,70 @@ await step('C7', 'labels resolve via BE translations endpoint — all keys, all 
   } finally {
     await destroyEphemeralActor(actor.username).catch(() => {});
   }
+});
+
+// C8 — module-assets serving + RPC demo channel + custom leaf enrollment.
+// The end-user truth underneath the browser proof: the chunk the launcher
+// will mount must be served as javascript with the mountPage export in the
+// bytes; the integrity sibling must match the served bytes (the host
+// verifies before import); a path escaping the assets root must never
+// answer bytes; the demo RPCs must answer their honest shapes; and the
+// registry must carry the custom leaf with the esm-mount component_url —
+// enrollment validation is fail-fast, so a populated registry IS the
+// acceptance proof.
+await step('C8', 'module-assets served + integrity sibling + traversal dead + RPC demo + custom leaf enrolled', async () => {
+  const chunkName = `${CODE}-pages.js`;
+  const chunk = await http(`/api/v1/module-assets/${chunkName}`);
+  assert.equal(chunk.status, 200, `chunk status ${chunk.status}: ${chunk.text.slice(0, 200)}`);
+  assert.ok(
+    (chunk.json === null) && chunk.text.includes('mountPage'),
+    `chunk bytes do not carry the mountPage export (or answered json): ${chunk.text.slice(0, 150)}`,
+  );
+  const asset = await fetch(`${BASE}/api/v1/module-assets/${chunkName}`, { headers: GATEWAY_USER_HEADERS, signal: AbortSignal.timeout(8000) });
+  const contentType = asset.headers.get('content-type') ?? '';
+  assert.ok(contentType.includes('javascript'), `content-type '${contentType}' — never javascript`);
+  const cacheControl = asset.headers.get('cache-control') ?? '';
+  assert.ok(cacheControl.length > 0, 'no cache-control header — the cache policy is contractual');
+
+  // integrity sibling — the host loader verifies declared/sibling sha256
+  // against the fetched bytes BEFORE import; a mismatch is a contract error.
+  const chunkBytes = Buffer.from(await asset.arrayBuffer());
+  const digest = createHash('sha256').update(chunkBytes).digest('hex');
+  const sib = await http(`/api/v1/module-assets/${chunkName.replace(/\.js$/, '.sha256')}`);
+  assert.equal(sib.status, 200, `sha256 sibling status ${sib.status}`);
+  assert.ok(sib.text.trim().startsWith(digest), `integrity mismatch — sibling '${sib.text.trim().slice(0, 64)}' vs bytes sha256 '${digest}'`);
+
+  // traversal — an escape beyond the assets root must never serve bytes.
+  // Encoded and plain variants: the server decodes before routing, the
+  // resolver normalizes — either way the answer is never 200.
+  for (const evil of ['..%2f..%2f..%2fetc%2fpasswd', '..%2F..%2Fpackage.json', '....//....//x']) {
+    const esc = await http(`/api/v1/module-assets/${evil}`);
+    assert.notEqual(esc.status, 200, `traversal '${evil}' answered 200 — path escape serving bytes`);
+  }
+
+  // demo RPC surface — the actions the custom page invokes (TIC D-D):
+  // roundtrip with version, real DB aggregates, RFC7807 error surface.
+  const info = await http('/api/v1/actions/server-info');
+  assert.equal(info.status, 200, `server-info status ${info.status}: ${info.text.slice(0, 200)}`);
+  assert.ok(info.json?.service === CODE, `server-info service '${info.json?.service}' — expected ${CODE}`);
+  assert.ok(typeof info.json?.version === 'string' && info.json.version.length > 0, 'server-info carries no version');
+  assert.ok(typeof info.json?.at === 'string' && info.json.at.length > 0, 'server-info carries no timestamp');
+
+  const stats = await http('/api/v1/actions/test-items-stats');
+  assert.equal(stats.status, 200, `stats status ${stats.status}: ${stats.text.slice(0, 200)}`);
+  assert.ok(Number.isInteger(stats.json?.count) && stats.json.count >= 0, `stats count not a non-negative integer: ${stats.text.slice(0, 200)}`);
+
+  const guarded = await http('/api/v1/actions/guarded-error', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+  assert.ok(guarded.status >= 400 && guarded.status < 500, `guarded-error status ${guarded.status} — expected a 4xx business error, never a crash`);
+  assert.ok(guarded.json?.type && guarded.json?.title && guarded.json?.status && guarded.json?.detail,
+    `guarded-error is not RFC7807-shaped: ${guarded.text.slice(0, 200)}`);
+
+  // registry — the custom leaf enrolled with the esm-mount component_url.
+  const nav = psql(`select endpoints->'nav'::text from public.service_registry where code = '${CODE}'`);
+  assert.ok(nav.includes('rpc-demo'), `nav carries no rpc-demo leaf: ${nav.slice(0, 250)}`);
+  assert.ok(nav.includes(`/svc/${CODE}/api/v1/module-assets/${chunkName}`), `component_url missing or wrong: ${nav.slice(0, 250)}`);
+  assert.ok(nav.includes('esm-mount'), `component_format esm-mount absent: ${nav.slice(0, 250)}`);
+  return `chunk ${chunkBytes.length}B integrity-verified, RPC 3/3, leaf enrolled`;
 });
 
 // C6 — graceful shutdown (only with --shutdown: it kills the brick under

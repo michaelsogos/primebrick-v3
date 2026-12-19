@@ -1154,3 +1154,47 @@ Spec-first chain honored: spec updated to Part P truths → RED 45 failed/39 pas
 copy block (parse error, 500s) — root-caused, fixed by rewriting the it block with
 double-quoted strings; lesson: never heredoc-copy with embedded escapes, write the
 script file instead.
+
+---
+
+### P10 — Privacy page iteration directives (2026-12-19, user verbatim) + doc receipts
+
+User directives verbatim: "partiamo come prima pagina dalla compliance/privacy.
+mi piace ma è troppo larga rispetto al resto, via i sotto link alle sezioni, la
+hero si chiude con le cta CONTATTI e DOCS. le cta sono sbagliate per stile e
+forma. [intro copy] -> un po' banale, stiamo presentando PrimeBrick e la come o
+cosa protegge la privacy dei dati personali. Quindi non devi spiegare quanto è
+importante, ma quanto siano fighi noi nel farlo bene!"
+Megamenu: APPROVED ("mega menu a 2 colonne grazie!") — no further work.
+
+Parsed directives:
+1. Width: the page is too wide vs the rest of the site — align to the canon width.
+2. The visual section-index below the hero DIES — the hero closes with the CTAs.
+3. CTAs wrong in style and shape — adopt the site canon exactly.
+4. Intro copy rewritten PrimeBrick-centric: not "how important/regulated data is"
+   (banal) but how great WE are at doing it well. COPY DOCTRINE generalized:
+   sector intros present PrimeBrick excellence, never the importance of the topic.
+   Applied to privacy NOW; other sectors revisited when their pages iterate.
+
+Doc receipts (read this session, file:line):
+- src/components/use-cases/dev/dev-variant-shell.astro:106 — hero container
+  `mx-auto max-w-5xl` — THE canon content width.
+- dev-variant-shell.astro:118 — primary CTA canon: `rounded-xl bg-gradient-to-r
+  from-sky-500 to-cyan-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg
+  shadow-sky-500/20 transition-all hover:scale-105`.
+- dev-variant-shell.astro:119 — secondary CTA canon: `rounded-xl border
+  border-slate-700 bg-slate-900/50 px-5 py-2.5 text-sm font-semibold
+  text-slate-200 transition-all hover:border-sky-500 hover:text-sky-400`.
+- src/pages/[lang]/compliance/privacy/index.astro:79,107 — the two max-w-6xl
+  offenders (hero + index); sections already max-w-5xl.
+- compliance components coverage-map.astro:19, art32-fle-proof.astro:35,
+  art17-erasure-proof.astro:18 — already max-w-5xl, conformant.
+- privacy CTAs (index.astro:86-101) — rounded-lg flat blue + border: the wrong
+  shape the user flagged.
+- user ordering "CONTATTI e DOCS": Contatti primary (gradient) first, Docs
+  secondary (bordered) second.
+
+Scope: privacy page edits + copy-sector-heroes privacy intro ×6 + sector-page.astro
+template inherits the anatomy fixes (width, no index, canon CTAs) — the template
+replicates the ratified aesthetic, which is now THIS. Overview untouched (no
+feedback, still frozen-loved).

@@ -116,6 +116,31 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
 
+  // passkey infrastructure — Chromium CDP virtual authenticator, which
+  // implements the prf extension FOR REAL (playwright's own credentials
+  // injection returns empty extensions always — evidence ledgered in plan).
+  // Per-target lifetime: survives reloads and same-tab navigation — exactly
+  // the spec's ceremony surface. The final proof on real hardware stays the
+  // ratified Windows Hello prova del 9 — automation covers everything else.
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      ctap2Version: 'ctap2_1',
+      transport: 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      hasPrf: true,
+      automaticPresence: true,
+      isUserVerified: true,
+    },
+  });
+
+  // harness hygiene guarantee: the auto-lock override of group D must never
+  // leak into later runs even if the spec crashes mid-way
+  t.after(() => { psql(`UPDATE vault.config_entries SET value = '300' WHERE key = 'lock_timeout_seconds'`); });
+
   // network capture for the zero-plaintext (E2) and no-oracle (B3) proofs
   const responses = [];
   page.on('response', async (res) => {
@@ -155,6 +180,45 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   const leakScan = psql(`SELECT count(*) FROM vault.user_keys WHERE password_envelope::text LIKE '%${MASTER_PASSWORD}%' OR rsa_privkey_envelope::text LIKE '%${MASTER_PASSWORD}%'`);
   assert.equal(leakScan.stdout, '0', 'A3 — the master password string appears nowhere in stored material');
 
+  // ── A4 — passkey enrollment (PRF-capable device) ─────────────────────────
+  // the vault NEVER creates credentials — it reuses an existing passkey of
+  // the platform RP (ratified design). In the harness that credential is
+  // minted by a REAL WebAuthn creation ceremony inside the virtual
+  // authenticator — same browser, same rpId, same CTAP behavior the platform
+  // enrollment produces; the vault genuinely cannot tell the difference
+  // because it never verifies attestations BY DESIGN.
+  const credMinted = await page.evaluate(async () => {
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'primebrick-spec' },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'vault-spec-user', displayName: 'vault spec' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
+        extensions: { prf: {} },
+        timeout: 30000,
+      },
+    });
+    return !!cred;
+  });
+  assert.ok(credMinted, 'harness — virtual-authenticator credential minted by a real creation ceremony');
+
+  // enrollment is a step-up ceremony: master password re-entered, passkey
+  // gesture, envelope stored — all crypto inside the browser
+  await page.click('[data-testid="vault-passkey-enroll"]');
+  await page.waitForSelector('[data-testid="vault-passkey-enroll-form"]', { timeout: 10000 });
+  await page.fill('[data-testid="vault-passkey-stepup-password"]', MASTER_PASSWORD);
+  await page.click('[data-testid="vault-passkey-enroll-submit"]');
+  await page.waitForSelector('[data-testid="vault-passkey-enroll-form"]', { state: 'detached', timeout: 30000 });
+  const pkRows = psql(`SELECT count(*) FROM vault.passkey_envelopes WHERE user_uuid IN (SELECT user_uuid FROM vault.user_keys WHERE owner_username = '${actor.username}')`);
+  assert.equal(pkRows.stdout, '1', 'A4 — exactly one passkey envelope row after enrollment');
+  const pkShape = psql(`SELECT length(credential_id)::text || '|' || length(envelope)::text FROM vault.passkey_envelopes WHERE user_uuid IN (SELECT user_uuid FROM vault.user_keys WHERE owner_username = '${actor.username}')`);
+  const [credIdLen, pkEnvLen] = pkShape.stdout.split('|').map((s) => parseInt(s, 10));
+  assert.ok(credIdLen > 10, 'A4 — credential id stored (enrollment key, not a secret)');
+  assert.ok(pkEnvLen > 32, 'A4 — passkey envelope present as opaque blob');
+  const pkLeak = psql(`SELECT count(*) FROM vault.passkey_envelopes WHERE envelope::text LIKE '%${MASTER_PASSWORD}%'`);
+  assert.equal(pkLeak.stdout, '0', 'A4 — the master password appears nowhere in the passkey envelope');
+
   // ── GROUP C setup — create the entry while unlocked (first session) ──────
   await page.click('[data-testid="vault-entry-create"]');
   await page.fill('[data-testid="vault-entry-service"]', ENTRY.service);
@@ -173,11 +237,14 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   assert.doesNotMatch(plainCols.stdout, /service|username|secret|notes/i,
     'C2 — the schema itself carries no plaintext content columns (total encryption, Q4)');
 
-  // C3 — reload + unlock → the entry reads back identical (B1/B2 covered here)
+  // B4 + C3 — reload → unlock WITH THE PASSKEY (no typing at all) → the entry
+  // reads back identical: the passkey opens the same UK, the same vault (B1
+  // cold-entry screen covered here as well)
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-testid="vault-unlock-screen"]', { timeout: 30000 });
-  await page.fill('[data-testid="vault-unlock-password-input"]', MASTER_PASSWORD);
-  await page.click('[data-testid="vault-unlock-submit"]');
+  assert.ok(await page.locator('[data-testid="vault-unlock-passkey"]').count() >= 1,
+    'B4 — the passkey unlock gesture is offered on the unlock screen');
+  await page.click('[data-testid="vault-unlock-passkey"]');
   await page.waitForSelector(`[data-testid="vault-entry-row"]:has-text("${ENTRY.service}")`, { timeout: 30000 });
   await page.click(`[data-testid="vault-entry-row"]:has-text("${ENTRY.service}")`);
   await page.waitForSelector('[data-testid="vault-entry-detail"]', { timeout: 10000 });
@@ -213,6 +280,18 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   await page.waitForSelector('[data-testid="vault-entry-detail"]', { timeout: 15000 });
   const resumedText = await page.locator('[data-testid="vault-entry-detail"]').innerText();
   assert.ok(resumedText.includes(ENTRY.username), 'D2 — after modal re-unlock the user resumes exactly the open detail they were on');
+
+  // B5 — methods interchangeable: passkey-unlock → lock → password-unlock →
+  // same vault, same content, in both directions (the envelopes wrap ONE uk)
+  await page.click('[data-testid="vault-lock"]');
+  await page.waitForSelector('[data-testid="vault-unlock-modal"]', { timeout: 10000 });
+  await page.click('[data-testid="vault-unlock-passkey"]');
+  await page.waitForSelector(`[data-testid="vault-entry-row"]:has-text("${ENTRY.service}")`, { timeout: 30000 });
+  await page.click('[data-testid="vault-lock"]');
+  await page.waitForSelector('[data-testid="vault-unlock-modal"]', { timeout: 10000 });
+  await page.fill('[data-testid="vault-unlock-password-input"]', MASTER_PASSWORD);
+  await page.click('[data-testid="vault-unlock-submit"]');
+  await page.waitForSelector(`[data-testid="vault-entry-row"]:has-text("${ENTRY.service}")`, { timeout: 30000 });
 
   // C5 — update the secret: new revision, still zero plaintext at rest
   await page.click('[data-testid="vault-entry-edit"]');
@@ -284,4 +363,52 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
     !pageText.includes('tamper'),
     'C4 — tampered entry is rejected as integrity-violated (AEAD), never half-decrypted',
   );
+
+  // ── GROUP D — auto-lock on vault inactivity (D1/D3/D4) ───────────────────
+  // the lock delay is runtime config (never env — doctrine); the spec drives
+  // a short override through the SAME config row the product reads, served
+  // fresh inside the unlock material — no test-only backdoors anywhere.
+  psql(`UPDATE vault.config_entries SET value = '3' WHERE key = 'lock_timeout_seconds'`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('[data-testid="vault-unlock-screen"]', { timeout: 30000 });
+  // unlock with the passkey again — the methods stay interchangeable even here
+  await page.click('[data-testid="vault-unlock-passkey"]');
+  await page.waitForSelector('[data-testid="vault-unlocked-space"]', { timeout: 30000 });
+
+  // D1 — zero vault-surface activity for longer than the override → locked.
+  // (waitForTimeout produces no input events; clicks/keys inside the vault
+  // surface are the only activity that counts — ratified Q7)
+  await page.waitForTimeout(4600);
+  assert.ok(
+    (await page.locator('[data-testid="vault-unlock-modal"]').count()) > 0 ||
+    (await page.locator('[data-testid="vault-unlock-screen"]').count()) > 0,
+    'D1 — after inactivity on the vault the content is gone, the unlock surface is up',
+  );
+
+  // D3 — the platform session is untouched by the vault lock: the platform
+  // api still answers authenticated inside the same browser
+  const meStatus = await page.evaluate(async () => {
+    const res = await fetch('/api/v1/auth/me', { credentials: 'include' });
+    return res.status;
+  });
+  assert.equal(meStatus, 200, 'D3 — platform session unaffected by the vault auto-lock');
+
+  // D4 — re-unlock requires full re-derivation, no fast path: a wrong try
+  // fails exactly like at cold entry, then the right password re-opens the
+  // vault completely (entries decode — proof the derivation ran in full)
+  await page.fill('[data-testid="vault-unlock-password-input"]', WRONG_PASSWORD);
+  await page.click('[data-testid="vault-unlock-submit"]');
+  await page.waitForSelector('[data-testid="vault-unlock-error"]', { timeout: 10000 });
+  await page.fill('[data-testid="vault-unlock-password-input"]', MASTER_PASSWORD);
+  await page.click('[data-testid="vault-unlock-submit"]');
+  await page.waitForSelector('[data-testid="vault-unlocked-space"]', { timeout: 30000 });
+  assert.ok(
+    (await page.locator('[data-testid="vault-entry-row"]').count()) > 0 ||
+    (await page.locator('[data-testid="vault-entry-integrity-error"]').count()) > 0,
+    'D4 — full re-derivation after re-unlock: entries decode again (or are AEAD-rejected), no fast path existed',
+  );
+
+  // restore the product default immediately — re-read at the next mount;
+  // the t.after hook guarantees it even on crash
+  psql(`UPDATE vault.config_entries SET value = '300' WHERE key = 'lock_timeout_seconds'`);
 }, { timeout: 420000 });

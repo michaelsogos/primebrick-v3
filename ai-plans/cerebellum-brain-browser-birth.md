@@ -368,3 +368,7 @@ Misurato live dopo la cura: 12/12 strumenti, 6 read-only classificati. Committat
 - Vendor bundle fe: `vendor-ensure` rigenera solo all'avvio del dev server — un server long-running serve brain-client stantio (radice della precedente diagnosi GREEN-failure, ledger TOC-10).
 - Build pagine ai svuota dist/ — il worker deve essere ricostruito insieme o dopo, altrimenti boot crash.
 - tsconfig.dev rootDir noise in us-v3: usare `pnpm check` canonico, mai tsc diretto.
+
+## ⛔ POST-FREEZE: ripartenza solo docker-dev (2026-12-19 — direttiva utente)
+
+Come la lane vault: **la ripresa di QUESTA lane avviene esclusivamente in docker-dev, mai più machine dev** — il clone-per-feature è obbligatorio. Le istruzioni di ripresa in TOC-13 restano valide nei contenuti tecnici (ipotesi, sonde, trappole) ma la sezione "Stack" è SUPERATA nella forma: i servizi vivono in container nel mondo nuovo — leggere i doc dev-server aggiornati prima di applicare qualunque comando di questa sessione.
