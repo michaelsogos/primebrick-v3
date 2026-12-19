@@ -1221,3 +1221,45 @@ Implemented:
 Prova del 9 visual: /it/compliance/privacy/ — hero narrow canon, PrimeBrick-
 centric intro, canon CTAs closing the hero, GDPR section hero directly after —
 the index is gone, the series starts immediately.
+
+---
+
+### P12 — Iteration 2 directives (2026-12-19, user verbatim) + doc receipts
+
+User verbatim: "perfetto ma le cta sono ancora sbagliate, e ora che la HERO vera
+è definita dobbiamo renderla diversa dalle altre hero, pensavo di abbassare il
+size dei titoli di sezioni, proviamo".
+
+Parsed:
+1. CTAs STILL wrong — the inner-page persona canon was the wrong guess; the
+   canon is the HOME hero CTA pair (the site front door). Receipts read this
+   session: src/pages/[lang]/index.astro:97-107 — secondary docs CTA:
+   `inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r
+   from-neutral-100 to-neutral-400 px-7 py-3.5 text-sm font-semibold
+   text-neutral-900 hover:from-white hover:to-neutral-300 hover:scale-105` with
+   book icon inside. GitHubCTAButton.svelte:76-81 — primary anatomy:
+   linear-gradient(to right, #0ea5e9, #6366f1) [= sky-500→indigo-500], padding
+   0.875rem 1.75rem [= py-3.5 px-7], border-radius 0.75rem [= rounded-xl],
+   shadow sky. Icons inside both CTAs.
+2. Hierarchy: the super-hero is now defined, so section heroes must be visually
+   SUBORDINATE — lower the section title sizes (user proposal, experimental
+   "proviamo"). Today inverted: GDPR h2 text-5xl/6xl > page h1 text-4xl/5xl/6xl.
+   Trial: all section h2 → text-3xl sm:text-4xl uniform.
+
+### P13 — Iteration 2 execution ledger (2026-12-19, in-session)
+
+Spec-first: 84 RED pins (42 home-canon CTA + 42 hierarchy) → implementation →
+**253/253 GREEN** against the real :4321 server.
+
+Implemented:
+1. CTAs = the HOME hero canon: primary gradient sky-500→indigo-500 px-7 py-3.5
+   with mail icon (Contatti first), secondary LIGHT neutral gradient with book
+   icon (docs) — the persona-shell small variant was the wrong canon guess.
+   Privacy page + sector template both.
+2. Hero hierarchy: section h2 titles lowered to text-3xl sm:text-4xl uniform —
+   the super-hero (text-4xl/5xl/6xl) now dominates; the inversion (GDPR h2
+   bigger than the page h1) is dead. Experimental per user "proviamo" —
+   awaiting verdict.
+
+Prova del 9 visual: /it/compliance/privacy/ — CTAs carry icons and the home
+anatomy; GDPR visibly subordinate to the sector hero.
