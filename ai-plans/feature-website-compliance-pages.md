@@ -1504,3 +1504,54 @@ self-explaining (hostile input -> inert $1 parameter); closing gradient
 rose-tinted matching sector accent. Strange floating pill in screenshots
 verified NOT in page DOM — automation browser artifact, innocent.
 astro check 0 errors. Commits pending in this row.
+
+---
+
+### P22 — Health sector page full-stamp directive (2026-12-19/20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "perfetta, avanti il prossimo" — security ratified, next in
+the offered order is health (HIPAA, single-acronym sector).
+
+CRITICAL TRUTH FRAME — receipts read this session:
+- this plan position ~49903: "HIPAA: strong identity/authentication exists,
+  but HIPAA-required platform primitives are missing or partial: idle-timeout
+  automatic logoff, break-glass emergency access, purpose-tagged disclosure
+  logging, 6-year configurable retention, object-body encryption, tamper-
+  evident audit, tenant isolation, backup/restore machinery
+  (analysis-hipaa-readiness.md:220-243). Public framing can only be technical
+  controls that can help a brick/deployment, never HIPAA-ready."
+- coverage row ~64553: HIPAA Partial — identity/MFA/audit/FLE primitives;
+  missing break-glass, idle logoff, purpose-disclosure log, 6y retention,
+  backup/restore, object encryption, tenant isolation. Not ePHI-ready.
+
+Design consequences (binding): the health page uses the SAME demand→mechanism
+register BUT answers only where present-tense truth exists (access control,
+audit controls, encryption at rest, the self-hosted boundary — no vendor cloud
+in the PHI path, so no BAA chain with the platform vendor). A visible honest
+scope note enumerates what is still missing and refuses the words HIPAA-ready —
+the doctrine made visible, same honesty register as the art17 box.
+Editorial: depth concentrated — 5 entries in the single HIPAA section instead
+of the uniform 2. Visual: minimum-necessary wire — patient record rows where
+PHI fields travel as ciphertext envelopes unless the grant exists (the FLE
+wire guard made visible). Emerald sector accent. Closing sector-tuned, keeps
+the enabler doctrine loud. Hero intro rewritten PrimeBrick-centric x6 WITHIN
+the truth frame (never HIPAA-ready claims).
+
+P22 EXECUTION ✅ (2026-12-19) — health sector page complete, full stamp:
+- copy-health-sections.ts ×6: HIPAA five entries (depth concentrated —
+  access control §164.312(a)(1), audit controls §164.312(b), encryption
+  §164.312(a)(2)(iv)/(e)(2)(ii), business-associate boundary, minimum
+  necessary §164.502(b)) + the honest scopeNote refusing «HIPAA ready» —
+  doctrine made visible, names exactly what is missing (break-glass, idle
+  logoff, purpose-tagged disclosure log, configurable retention).
+- copy-health-visuals.ts + copy-health-closing.ts ×6; visual
+  minimum-necessary-proof.astro (patient record on the wire — operational
+  columns plaintext, PHI columns ciphertext envelopes).
+- health/index.astro rewritten full-stamp (emerald accent, sector gradient
+  closing); hero intro rewritten PrimeBrick-centric ×6 WITHIN the truth
+  frame (honesty-before-marketing line present in all six).
+- Spec: 12 RED confirmed → 349/349 GREEN first try; astro check 0 errors
+  (the parallel lane fixed its own spec errors in the meantime — lane
+  discipline held, never touched). Visual prova del 9: HIPAA section,
+  scope note, wire visual and closing all verified rendered in one pass.
+- Test count progression: 253→259→289→319→325→337→349.
