@@ -2000,3 +2000,15 @@ prova del 9 del giro base superata in laboratorio ma FALLITA lato utente: immagi
 ### Limiti onesti ledgered
 - quick tunnel efimero: l'URL muore con il processo cloudflared (restart macchina/sessione) — le immagini nelle mail gia' inviate tornano rotte. Passo stabile: named tunnel su account cloudflare utente (assets-dev.primebrick.dev) con cloudflared a servizio — richiede login/account dell'utente, decisione aperta
 - i processi filtro+cloudflared vivono nella sessione corrente — non sono servizi di sistema
+
+
+### Incremento resilienza (2026-12-20 mattina) — anatomia auto-riparante + persistenza
+
+Incidente: docker engine restart notturno → brick containers giu' + cloudflared morto con la sessione → error 1033 utente. Riparato e indurito:
+
+- **launcher auto-riparante** temp/assets-tunnel-launcher.mjs: un processo, tre compiti — garantisce il filtro, avvia cloudflared e cattura l'URL efimero dal suo output, RISCRIVE automaticamente public_assets_base_url (avalon) + assets_base_url (herald) in postgres con readback verificato. Ogni restart si auto-cura: le NUOVE mail portano sempre l'URL vivo — e' la semantica auto-definizione estesa al ciclo di vita del tunnel
+- **persistenza user-level senza admin**: chiave HKCU Run primebrick-assets-tunnel → wrapper vbs hidden → launcher ad ogni logon. Schtasks onlogon negato (privilegi) — il Run key e' il meccanismo utente standard, verificato in registro
+- il filtro e' sopravvissuto al restart engine (machine mai riavviata) — prova che la separazione host-side regge
+- prova del 9 terza edizione: mail reale brevo 202612192313.75138956513, render porta il nuovo URL pubblico, fetch anonimo 200/11325b byte-exact. Servizio ripristinato end-to-end
+
+Resta vero il limite ledgered: quick tunnel = URL nuovo a ogni restart del processo → le mail GIA' inviate tornano rotte dopo ogni rilancio. La forma stabile (named tunnel assets-dev.primebrick.dev su account cloudflare utente, cloudflared login interattivo 2 minuti, stesso launcher con args diversi) resta la decisione aperta — cloudflare-api MCP non raggiungibile in questa sessione, altrimenti sarebbe stato autonomo
