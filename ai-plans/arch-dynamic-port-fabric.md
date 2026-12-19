@@ -505,3 +505,16 @@ in ogni scenario.
 - insertion point shadow: `primebrick-v3-sdk/src/nats/nats-routes.ts` — subscribeDurableRoute (:279 stream per-servizio `<CODE>` capture per-subject) + core queue path. Pin-subject esce da ogni stream per costruzione (capture per-subject esatti, mai `>` totale).
 - registry: `primebrick-be-v3/src/modules/system/service_registry_entity.ts` — unique (code,base_url) per direct rows; colonna instance_id nullable additive.
 - instance_id grammar: token NATS-safe `[a-z0-9-]`; hostname docker + suffix boot 8 hex per host-multiplex safety.
+
+---
+
+## Ledger esecuzione S1 — 2026-12-19 (turno corrente)
+
+| ora | evento | esito |
+|---|---|---|
+| 11:20 | spec RED `us-v3/scripts/fabric-instance-pin.test.mjs` scritta (madre-scenario herald) | scritta — MAI eseguita RED (violazione wrapper ammessa in chat); fix schema public. committata `5dec868` |
+| 11:25-11:45 | implementazione S1 SDK: instance-identity.ts, pin shadows entrambe le route kinds, health instance_id, registrar payload | typecheck pulito, build ok — commit `62ea980` (su branch tz per shared-tree; label `feature/fabric-instance-pin` creata sullo stesso oggetto — zero riscrittura lane altrui) |
+| 11:34 | BE: colonna instance_id — patch `20261219113427` generata+firmata dev-micha-3+APPLICATA al db dev | verificata in information_schema |
+| 11:40 | BE: projection, subscriber persistence, proxy pin header | typecheck pulito — commit `0265943` su feature/fabric-instance-pin |
+| 11:50 | ANOMALIA gitflow: commit su develop bloccati dall'hook (scoperta dopo silent-fail per piping) — recovery: feature/fabric-instance-pin su tutti e tre i repo, push ok | lezione: mai pipare via gli stderr dei commit |
+| — | scoperta territoriale: herald NON container-migrated (CONTAINER_MIGRATED=galahad,chancellor); herald sotto sviluppo attivo lane parallela; chancellor v10 green ma singleton-machinery (census C1-C8 non auditato) | spec brick choice = domanda utente Q-brick |
