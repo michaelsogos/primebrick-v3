@@ -421,3 +421,60 @@ per-punto con evidenza, mai in astratto):
 
 Q-A lane-debuggability: come osservi/debugghi la TUA istanza quando i consumer sono
 condivisi per costruzione? Opzioni oneste presentate in chat.
+
+---
+
+# R.7 INSTANCE-PIN DESIGN — decisione utente 2026-12-19 (OPZ 2+3 fuse) + approfondimento meccanica
+
+## Ratifica utente (verbatim)
+"pensavo a OPZ 2 + 3 ... le SPECS di TEST devono includere qualcosa (che sia HTTP o NATS
+header non importa) che forza la deliverability al tuo brick consumer". Scenario binding:
+Herald serve i test di altri sistemi; la mia sessione avvia il SUO herald per modificarlo;
+i test della modifica devono forzare la consegna alla MIA istanza — mentre il fabric
+condiviso continua a servire tutti gli altri normalmente.
+
+## Nota TLS utente — assorbita
+"NATS viaggia su TLS al cui interno i messaggi sono shielded, non con certificati da
+authority" — corollario: essendo CA interna self-signed, il vincolo certificati-su-IP
+del futuro mTLS EVAPORA (la CA interna può emettere IP SAN liberamente) e la provenienza
+è già garantita dalla busta cifrata HMAC/AES-GCM sopra il trasporto. IP-advertise sbloccato
+in ogni scenario.
+
+## Evidenze empiriche sessione (file:line)
+- herald.send.email + herald.notify sono CORE NATS queue subscriptions (`queue: "herald"`
+  email-send.ts:36, notify.ts:44) — NON JetStream: effimeri per natura oggi, quindi il pin
+  non perde NESSUNA fedeltà su quelle superfici.
+- webhook inbound è JetStream durable (webhook-subscriber.ts:62 jetstreamSubscribe).
+- Stream capture per-pattern: `events.>`, `webhook.>`, JOB_STREAM_SUBJECTS — NESSUNA cattura
+  totale `>`: i subject pin-prefissati (`pin.<instance>....`) escono da ogni stream per
+  costruzione = effimeri, mai duplicati in durable estranei.
+- jetstreamSubscribe: durable+filterSubject broker-side — due repliche condividono il
+  durable e NATS distribuisce (queue semantics server-side).
+
+## Design meccanica pin (approfondimento in chat — sintesi ledger)
+- **Identità istanza**: os.hostname() (docker imposta HOSTNAME=container-id per default) —
+  self-known, zero config; registrata in service_registry (nuova colonna instance_id,
+  migration); dev-stack status la espone; i test la scoprono dal registry, mai la indovinano.
+- **Superficie NATS**: l'SDK auto-monta per OGNI handler su subject S una shadow-subscription
+  su `pin.<instance>.<S>` — NON-queue, effimera. Publisher: ZERO machinery nuova — callNats/
+  publish funzionano già su qualsiasi subject; il test usa la stringa pin-subject e basta.
+  Fedeltà: core-NATS = piena (era già effimero); JetStream-durable = il pin bypassa la
+  gamba durable (la logica del brick è esercitata per intero; la consegna durable è
+  infrastruttura di piattaforma coperta da altre spec).
+- **Superficie HTTP**: header pin (es. x-pb-instance-pin) onorato dal proxy BE — seleziona
+  la riga registry per instance_id invece del round-robin; pinned offline → errore esplicito,
+  MAI fallback silenzioso (un test che mente è peggio di un test rotto). Nota topologica:
+  da host Windows gli IP container NON sono raggiungibili (VM docker-desktop) — il reach
+  diretto ip:port vale solo intra-fabric; per i test su host il pin passa dal proxy.
+- **Propagazione pin nella chain trigger** (domain event → chancellor → due-forwarder →
+  callable): il pin deve viaggiare nella busta — campo opzionale nell'envelope che il
+  forwarder onora riscrivendo il subject finale. Slice dedicata, design vincolato al
+  callable census.
+- **Pin sempre attivo (raccomandazione)**: nessun rischio sicurezza (stessa provenance HMAC,
+  stesso servizio logico); utile anche in prod per probe chirurgici su singola replica.
+  Unico vincolo: stream definitions non catturano mai `pin.>` — enforcement a livello di
+  stream-config validation.
+- **Correzione framing agente**: il pin NON segrega il traffico (non è l'opzione-2 che
+  sconsigliavo) — è ADDITIVO: le semantiche condivise prod continuano identiche per tutto
+  il traffico non-pinnato; il pin è una porta in più, non un edificio diverso. La tensione
+  con R1 non esiste.
