@@ -362,6 +362,7 @@ Direttiva utente: "approfondisci leggendo il piano". Lettura completa — la sem
 4. sharing internet-anonimo resta nel perimetro published-assets (slice futura S4.5+)
 | 2026-12-15 | artifacts pass P6-alignment: drift alert_recipient (email-hardcoded, pre-P6) vs ratifica P6 notification rules intercettato in TIC pre-spec-S4.2; utente decide: ridisegnare subito via gate canonico | ✅ GREEN 1/1 in sessione (546ms) | spec `object-storage-contract.test.mjs` aggiornata PRIMA (RED verificato: `missing notification_rules contract section`), artefatti poi. `notification_rule` sostituisce `alert_recipient` ovunque: schema (tabella polimorfa target_email/target_user_uuid con CHECK exactly-one-per-channel, event vocabulary chiuso 13 eventi, channel email+push, org_uuid/namespace_uuid/perimeter/enabled), contract json (sezione notification_rules + seeded defaults upload+download perimeter=public attivi opt-out, mai default su private), rbac (14-permission set + leaf access.system.storage.notification_rules), alerts json (notification_resolution rules-driven, templates owner=emailsender). Prova live PG transazionale: happy path email+push, target shape errato rifiutato, event vocabulary enforced; dev DB verificato intonso post-run (28 tabelle). Derivazioni nella sezione dedicata sotto — pubblico = perimetro asset pubblicati (unico perimetro internet-anonimo, piano :213/:217/:681) | scrivere spec RED S4.2 end-user |
 | 2026-12-15 | S4.2 implementazione entities+RBAC+nav — wrapper completo eseguito: spec RED (commit `ae2f2cf`) → implementazione → GREEN in sessione → prova del 9 browser | ✅ spec GREEN 14/14 in sessione (30s, stack reale) — prova del 9 PARZIALE con scoperta architetturale | spec `object-storage-s4-2.test.mjs` 14/14: strip scaffold test_item (file+registry+routes+patches forward-only), 11 entity DAL trascritte dagli artefatti P5/P6-aligned (schema-pinned, jsType/pgType runtime-declared, Deletable su tickets/scan_events da artefatto), canonical 14-permission sets + 8 action permissions in SDK registry (commit sdk `b9844aa`), nav declaration `/system/storage` 6 leaf host-rendered, migration patch consolidata (drop test_items/alert_recipients, create notification_rules artifact-verbatim con CHECK, audit table partman, ALTER s3_credentials drop owner_user_uuid/add reason columns), seed translations 84 chiavi en-GB. Live: RBAC denial reale 403 non-admin (ruolo test-role customer-scoped) vs admin, CRUD namespace round-trip completo via BE proxy (create 201→list→get→update version-aware→delete), notification_rule polimorfo P6 end-to-end (push+email target rifiutato 4xx via zod boundary validation — il DB CHECK resta seconda rete), census /api/v1/modules espone leaf storage. PROVA DEL 9 browser: sidebar Storage Service con leaf visibile + pagina list namespaces host-rendered EntityTablePage funzionante ✅; create/edit ❌ BLOCCATE — scoperta architetturale: il host renderizza nativamente SOLO l'archetipo list; kind create/detail senza component_url falliscono "no static page and no remote chunk mounts it" — serve il chunk esm-mount module-owned (pattern emailsender: fe/ vite+svelte, module-assets-route). FIX harness: mintEphemeralUserActor linkava nessun ruolo Casdoor → login user_no_permission; ora test-role (non-admin, zero storage perm) — denial proof reale. Commit: us-v3 `9cf7c2c`, sdk `b9844aa` | FORK UTENTE: chunk fe minimale storage (form namespace) come completamento S4.2 vs defer alle slice explorer — vedi blocco handoff |
+| 2026-12-19 sera | CORREZIONE ARCHITETTURALE utente: avalon = secret applicativi + public storage applicativo; PRIVATE DISTRUTTO in favore dei 4 prodotti della lane sorella (files orgs/users, vault personal/orgs) | ✅ ratificata e trascritta | perimetro lane ri-scoped: public explorer + secrets-vault operativo FE + email assets plane; design P2/P4 private+public superseded; lane sorella = consumatore maggioritario kind explorer (4/5 consumatori). POSIZIONE ownership archetype: la lane sorella lo costruisce (consumatore maggioritario + gia sveglia e motivata) — questa lane consuma per public storage e co-rewiew il contract dati/ops come primo consumatore esterno; mai duplicare il tree. Attesa conferma utente | apertura TIC lane post-conferma |
 
 > Restart brief in cima: una sessione vergine legge SOLO la prima sezione.
 > Piano nato 2026-12-13 da decisione utente nella sessione user-locked-email (D-LOGO).
@@ -1087,7 +1088,27 @@ explorer private/public storage + secrets-vault operativo FE + email assets plan
 La lane sorella (feature-drive-file-explorer + feature-user-vault-zeroknowledge) possiede:
 drive org/user + vault zero-knowledge + migrazione vault→avalon in volo.
 
-### Decisioni binding interlacciate
+### CORREZIONE ARCHITETTURALE BINDING (utente, 2026-12-19 sera — SUPERSEDE lo split private/public sotto)
+
+Verbatim utente alla lane sorella: "AVALON DEVE PRIMA DI TUTTO SUPPORTARE CIO PER CUI E NATO,
+quindi I SECRET APPLICATIVI E PUBLIC STORAGE APPLICATIVO. PRIVATE VIENE DISTRUTTO IN FAVORE
+DELLA TUA LANE CHE E SUDDIVISA IN FILES ORGS - FILES USERS - VAULT PERSONAL - VAULT ORGS".
+
+Conseguenze perimetrali per QUESTA lane (mai riaprire senza contro-decisione utente):
+- **PRIVATE storage non esiste piu come concetto avalon** — i file privati sono i prodotti
+  drive della lane sorella (files orgs / files users). Il design P2/P4 "Private+Public due
+  leaf dello stesso explorer" e SUPERSEDED: resta solo la leaf PUBLIC.
+- **Perimetro avalon di questa lane = la ragion d essere del brick**: secret applicativi
+  (vault operativo ex-config-entry) + public storage applicativo (assets pubblicati,
+  perimetro anonimo internet — incluse le email assets del task 6, che sono public-asset).
+- **I consumatori explorer si ripartoriscono**: public storage explorer (questa lane, 1)
+  vs files orgs / files users / vault personal / vault orgs (lane sorella, 4) — la lane
+  sorella e il consumatore MAGGIORITARIO del kind explorer.
+- Ownership archetype explorer: in coordinamento — posizione di questa lane ledgered in
+  VERIFICATION LEDGER 2026-12-19 sera.
+
+### Decisioni binding interlacciate (parzialmente SUPERSEDED dalla correzione sopra — restano valide: zone disjoint, confine segreti, grants enforcement alla sorella)
+
 1. **kind:"explorer"** entra nel vocabolario nav (sdk nav-declaration) come archetype
    HOST-RENDERED — mai remote-chunk per consumatore. Almeno 4 consumatori previsti:
    private storage, public storage (questa lane), drive org/user, vault (lane sorella).
