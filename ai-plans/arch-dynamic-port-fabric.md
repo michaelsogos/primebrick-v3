@@ -1054,3 +1054,47 @@ precedente galahad: browser reale — /system/nimue console page renderizza dati
 - **brick->BE oggi**: host.docker.internal:3001 (container->host); BE in container renderebbe il cammino container->container piu' diretto
 - **deps rischio bun-migration**: express (funziona su bun, edge cases noti), hono (nativo), casdoor-nodejs-sdk (da verificare), openid-client+jose (pure js), pg/redis/nats (provati nei brick), MCP express/node sdks (da verificare), dotenv (inutile sotto config-driven)
 - **territorialita'**: be-v3 pulito, nessuna lane straniera sporca — il file aperto module-discovery nell'IDE e' residuo di navigazione utente, non cantiere attivo
+
+## R.26 LANCELOT copy-strategy design + L1 spec (2026-12-19 notte, direttive utente in chat)
+
+### Direttive binding aggiuntive (verbatim utente)
+1. "L1 - corretto ma devi includere anche la dismissione delle import node:x in bun, passare a bun significa anche togliersi dalle palle node per sempre. laddove esistono vincoli o anomalie si discute, e anche quando volessi decidere di aggiungere nuove libs."
+2. "il fatto di fare lancelot subito è un vantaggio perchè è un altra cartella di cui puoi fare copie e incolla e si commita con US e non più con BE che morirà !" — STRATEGIA COPY: lancelot NASCE dentro primebrick-us-v3 come nuovo servizio, il repo be-v3 muore (resta intatto come paracadute fino a chiusura capitolo). Niente rename sweep: nasce col nome giusto. Rename wire (registry code api->lancelot ecc.) e' slice dedicata successiva.
+
+### Censimento node:x (completo, grep su be-v3/src)
+- **node:fs+node:path+node:url** (readFileSync/fileURLToPath/dirname/resolve/join/readdirSync/statSync): index.ts, health.service, docs-pack.service, db-migration.service, run-module-migrations + harness test — rimpiazzo bun-native: Bun.file()/import.meta.dir/Bun.Glob
+- **node:crypto + bare crypto** (createHash/createHmac/randomBytes/randomUUID/randomInt): auth module (invitation, mfa, webauthn, email-sender, oauth-transaction) — rimpiazzo: web-standard crypto.getRandomValues/randomUUID (sync) + Bun.CryptoHasher (sync, copre hash E hmac via key param)
+- **createCipheriv/createDecipheriv AES** (crypto-helpers.ts, 3 consumer file): Web Crypto subtle.encrypt async-only — call-site async-ification, superficie piccola
+- **bare http/https request** (webauthn.service.ts): rimpiazzo fetch nativo — miglioramento netto
+- **node:http/node:net TYPE-only** (ServerResponse/IncomingMessage/Server/AddressInfo — sdk-route-adapter, cookie-serialize, mcp routes, harness): ANOMALIA STRUTTURALE — cucitura Express. @types/express tira node:http transitivamente: zero type-presenza impossibile finche' Express resta. Muore con Express nell'arco L3. DECISIONE UTENTE RICHIESTA.
+- vitest/vitest harness: i test usano node:fs ecc. — stessa cura, non urgente (test non girano in prod)
+
+### Fatti architetturali censiti (file:line)
+- OWNED_SCHEMAS = ["system","public","custom"] (src/db/owned-schemas.ts) — system primario: dal builtins + patch registry system.primebrick_database_patches; business entities su public via @PublicEntity. VERTICALE: mai un brick mono-schema.
+- port = 3001 hardcoded product constant (index.ts:91) — non config, non env. Allineamento config_entries e' questione L3.
+- BE gia' in migrazione verso factory routes: route-gate con opt-out registry censito in index.ts:60-75 — arco L3 preesistente, non di questa lane.
+- tsconfig BE: NodeNext+types:["node"]; brick shape: ESNext/bundler — adottare la brick shape.
+- naming: primebrick-lancelot (convenzione primebrick-<nome>).
+- reflect-metadata+decorators: bun transpiler supporta experimentalDecorators — verifica empirica al boot.
+- deps runtime-risk da verificare empiricamente su bun: casdoor-nodejs-sdk, openid-client, MCP sdks, express. pg/redis/nats/jose provati nei brick.
+- be-v3 importa SOLO @primebrick/sdk + @primebrick/dal-pg workspace — niente cross-repo relative imports: copia self-contained.
+
+### Slice L1 scope (ratificato utente + copy strategy)
+NASCITA di lancelot in us-v3 come servizio host-process su bun, verita' utente IDENTICA:
+1. copia verbatim src+db-meta+scripts da be-v3 -> us-v3/lancelot (sha-preserving, mai editare patch shipped)
+2. toolchain bun: dev via dev-hot/dev-stack come i brick (host-process, NON container — il container e' L2), start prod bun dist/index.js, tsconfig brick-shape
+3. purga node:x VALUE imports totale; TYPE-only node:http solo nella cucitura Express (anomalia ledgered)
+4. cutover: stop node BE, lancelot-bun su :3001, stack live switchato — be-v3 resta paracadute intatto
+NON-scope L1: container (L2), rename wire api->lancelot (L3), Express/framework migration (L3), createMicroservice adoption (L3), schema/config alignment (L3).
+
+### Spec L1 — scripts/lancelot-bun.test.mjs gates
+- B1: lancelot esiste come cittadino us-v3 (dir, package.json primebrick-lancelot, tsconfig, db-meta con 123 patch + manifest firmato intatto sha256-verified)
+- B2: zero VALUE imports node:*/bare-builtins in lancelot/src (type-only node:http escluso e censito a parte)
+- B3: il processo su :3001 e' bun che esegue lancelot (non node, non tsx, non be-v3)
+- B4: /api/v1/health risponde healthy/degraded-ma-vivo con tutte le dipendenze (db/redis/nats/casdoor) — verita' end-user
+- B5: login smoke end-to-end HTTP-level (auth surface risponde corretta — casdoor roundtrip)
+- B6: /svc/nimue proxy passa — la prova che il proxy verso i brick vive
+- B7: MCP endpoint risponde sulla sua superficie protocollo
+- B8: migration continuity — boot pulito no-op, zero patch re-applicate, zero drift su system.primebrick_database_patches
+- B9: dev-stack conosce lancelot e il vecchio be node non e' piu' la fonte del servizio
+- B10: typecheck lancelot verde + import graph risolve interamente dentro us-v3 workspace
