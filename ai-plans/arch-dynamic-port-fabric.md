@@ -1036,3 +1036,21 @@ precedente galahad: browser reale — /system/nimue console page renderizza dati
 - **accoppiamento di boot herald<-kay**: herald non completa il boot senza lo stream JetStream WEBHOOK, che solo kay crea (`[webhook] JetStream stream WEBHOOK ensured` al boot di kay — herald si e' registrato 3 secondi dopo l'avvio di kay). Herald era giu' dalle 19:30 (preesistente a questa sessione) — kay non era in esecuzione. Operazioni di stack: kay avviato, herald sbloccato
 - **pnpm-workspace.yaml fossili foreign**: entries emailsender/webhook/storage/kms puntano a directory inesistenti; kay/avalon/galahad MAI aggiunte — i sweep dei rename precedenti non includevano il workspace yaml (il template playbook va aggiornato: aggiungere la superficie workspace yaml+lockfile ai rename futuri — spetta alla prossima lane rename o al capitolo BE)
 - **legacy degli e2e brain-dependent**: ai-chat-sse-transport e affini non possono passare in container finche' le due ferite runtime non sono curate — gli skip onesti del brain-harness non coprono il caso stub-presente-ma-runtime-rotto
+
+## R.25 CAPITOLO BE -> LANCELOT — TIC censimento (2026-12-19 notte, direttiva utente in chat)
+
+### Direttiva binding (verbatim utente)
+"il BE è un attimo più complesso, vorrei rientrasse totalmente IN BUN e in ARCH tranne le parti a lui verticali dati dal suo ruolo speciale e in più lo chiamerei Lancelot" — tre dimensioni ortogonali: (1) runtime Node -> Bun, (2) processo host -> architettura docker-dev dei brick (gruppo prime-bricks), (3) rename -> Lancelot. Eccezioni ammesse SOLO per le verticali del ruolo speciale.
+
+### Censimento empirico (file:line + live, 2026-12-19)
+- **stato runtime**: `primebrick-api` v3.7.6 — dev `tsx watch` su Node (processo vivo verificato: node.exe pid su :3001), prod `node dist/index.js` dopo tsc. Fuori da Bun interamente (be-v3/package.json scripts)
+- **HTTP surface**: Express 4.22 (i brick usano SDK createHttpServer — divergenza architetturale); MA hono 4.13 gia' in deps (framework bun-native — qualcuno ha gia' iniziato un ponte); makeRpcRouter/composeRouteHandlers SDK gia' importati in index.ts:5 + sdk-route-adapter.ts esiste
+- **dimensione**: 197 file ts; moduli: auth, collaboration, docs-pack, mcp, proxy, secrets, system (be-v3/src/modules/)
+- **sdk adoption parziale gia' esistente**: NatsClient, Permission, extJson, makeRpcRouter importati — il BE non parte da zero
+- **env census sorprendentemente pulito**: solo DATABASE_URL, NODE_ENV, PORT (+CAPTURE_BASELINE test) — gia' quasi config-driven (dotenv/config.ts carica il resto da config_entries: 123 patch db-meta proprie — lineage migrations esistente)
+- **ruolo speciale confermato**: self-enroll code='api' nel registry ("The BE never..." service-registry.service.ts:169) — il BE e' l'autorita' di enrollment degli altri brick, NON si enrolla attraverso il proprio validatore
+- **registry live**: api=active (senza base_url — mai heartbeat http); fossils offline: emailsender, job (vecchio nome chancellor?), vault (morto oggi); settings=active (seconda riga propria?)
+- **FE raggiunge BE**: vite proxy /api + /svc entrambi -> localhost:3001 (vite.config.ts:16-23) — il container che pubblica 3001 sull'host rende il cammino trasparente
+- **brick->BE oggi**: host.docker.internal:3001 (container->host); BE in container renderebbe il cammino container->container piu' diretto
+- **deps rischio bun-migration**: express (funziona su bun, edge cases noti), hono (nativo), casdoor-nodejs-sdk (da verificare), openid-client+jose (pure js), pg/redis/nats (provati nei brick), MCP express/node sdks (da verificare), dotenv (inutile sotto config-driven)
+- **territorialita'**: be-v3 pulito, nessuna lane straniera sporca — il file aperto module-discovery nell'IDE e' residuo di navigazione utente, non cantiere attivo
