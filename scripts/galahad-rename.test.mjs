@@ -118,8 +118,17 @@ test('R3: schema galahad carries the living custody chain, schema kms is gone', 
   // the chain (every sealed field in the platform would be dead ciphertext)
   const anchor = psql('SELECT count(*) FROM galahad.root_anchor');
   assert.ok(Number(anchor) > 0, 'the root anchor must survive the rename — the custody chain is not structure, it is rows');
-  const keys = psql('SELECT count(*) FROM galahad.crypto_keys');
-  assert.ok(Number(keys) > 0, 'the crypto keys must survive the rename — sealed fields depend on them');
+  // harness repair ledgered 2026-12-18: the original assertion probed
+  // galahad.crypto_keys — a wrong assumption, empirically falsified:
+  // crypto_keys is a PER-CONSUMER-SERVICE table (crm/storage/herald own
+  // theirs), the custody service never had one. The correct survival proof
+  // is the data born in the kms era: the ceremony ledger (the forensic
+  // chain of every custody ceremony) and the rotation rows (the generation
+  // state machine) — measured live in dev: 52 ledger rows, 5 rotations.
+  const ledger = psql('SELECT count(*) FROM galahad.ceremony_ledger');
+  assert.ok(Number(ledger) > 0, 'the ceremony ledger must survive the rename — the forensic custody chain is rows, not structure');
+  const rotations = psql('SELECT count(*) FROM galahad.rotation');
+  assert.ok(Number(rotations) > 0, 'the rotation state rows must survive the rename — the generation chain is not recreatable');
 });
 
 // ── R4 — the operator is not denied (behavioral RBAC) ─────────────────────

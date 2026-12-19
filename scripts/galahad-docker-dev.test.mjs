@@ -47,7 +47,7 @@ import {
 const BE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 const KMS_DIRECT = process.env.KMS_BASE_URL ?? 'http://localhost:3100';
 const ADMIN = 'e2e_kmsdocker_admin';
-const KMS_REPO = 'D:/git/primebrick/primebrick-us-v3/kms';
+const KMS_REPO = 'D:/git/primebrick/primebrick-us-v3/galahad';
 
 // ── host-side probes ────────────────────────────────────────────────────────
 function docker(args, allowFail = false) {
@@ -114,14 +114,14 @@ after(async () => {
 });
 
 // ── G1 — the dev KMS is a container, never a host process ──────────────────
-test('G1: primebrick-kms container exists, runs, and OWNS the published port 3100', async () => {
-  const state = containerState('primebrick-kms');
+test('G1: primebrick-galahad container exists, runs, and OWNS the published port 3100', async () => {
+  const state = containerState('primebrick-galahad');
   assert.strictEqual(state, 'running',
-    'the dev KMS must run as docker container primebrick-kms — host-process dev is not a way of working anymore');
+    'the dev KMS must run as docker container primebrick-galahad — host-process dev is not a way of working anymore');
   // non-vacuity: the port mapping belongs to the container. A host process
   // cannot coexist on the same published port — this proves the container
   // is what serves :3100, not a leftover host boot.
-  const ports = docker(['port', 'primebrick-kms']);
+  const ports = docker(['port', 'primebrick-galahad']);
   assert.match(ports, /3100\/tcp\s*->\s*(0\.0\.0\.0|\[::\]|::):?3100|3100\/tcp\s*->/,
     `port 3100 must be published BY the container — got: ${ports || '(no mappings)'}`);
   // the boot through the virtiofs-mounted module graph takes 60-90 real
@@ -142,7 +142,7 @@ test('G2: editing a KMS source file propagates to the live container surface in 
   // harmless by construction (it never exists in production). The marker
   // travels: host edit → mount/sync → polling supervisor → process respawn
   // → the live HTTP response carries it.
-  assert.strictEqual(containerState('primebrick-kms'), 'running', 'precondition: container alive');
+  assert.strictEqual(containerState('primebrick-galahad'), 'running', 'precondition: container alive');
   const target = `${KMS_REPO}/src/services/kms-runtime.ts`;
   assert.ok(existsSync(target), `probe target must exist: ${target}`);
   const original = readFileSync(target, 'utf-8');
@@ -154,17 +154,17 @@ test('G2: editing a KMS source file propagates to the live container surface in 
   // edit. Hot reload = the process respawns — a new pid — while the container
   // itself never restarts. A health-200 check alone would pass even if the
   // edit never propagated anywhere.
-  const pidBefore = docker(['exec', 'primebrick-kms', 'sh', '-c', 'pidof bun 2>/dev/null || echo none'], true);
+  const pidBefore = docker(['exec', 'primebrick-galahad', 'sh', '-c', 'pidof bun 2>/dev/null || echo none'], true);
   assert.notStrictEqual(pidBefore, 'none', 'precondition: a bun process runs inside the container');
-  const containerStartedAt = docker(['inspect', '-f', '{{.State.StartedAt}}', 'primebrick-kms']);
+  const containerStartedAt = docker(['inspect', '-f', '{{.State.StartedAt}}', 'primebrick-galahad']);
   writeFileSync(target, original + `\nexport const ${marker} = true;\n`);
   try {
     await waitFor('the service process to respawn inside the container (pid change)', async () => {
-      const pidNow = docker(['exec', 'primebrick-kms', 'sh', '-c', 'pidof bun 2>/dev/null || echo none'], true);
+      const pidNow = docker(['exec', 'primebrick-galahad', 'sh', '-c', 'pidof bun 2>/dev/null || echo none'], true);
       return pidNow !== 'none' && pidNow !== pidBefore ? pidNow : undefined;
     }, 90000, 2000);
     // the container itself must NOT have restarted — the reload is hot, in-container
-    const containerStartedAfter = docker(['inspect', '-f', '{{.State.StartedAt}}', 'primebrick-kms']);
+    const containerStartedAfter = docker(['inspect', '-f', '{{.State.StartedAt}}', 'primebrick-galahad']);
     assert.strictEqual(containerStartedAfter, containerStartedAt,
       'hot reload must never recreate/restart the container — the process respawns inside it');
     await waitFor('service healthy after the respawn', async () => {
@@ -192,45 +192,45 @@ test('G3: pnpm dev outside a container refuses with the container doctrine messa
 
 // ── G4 — idle self-shutdown: no work → the container exits ─────────────────
 test('G4: an idle KMS container exits on its own within the idle window', async () => {
-  assert.strictEqual(containerState('primebrick-kms'), 'running', 'precondition: container alive');
+  assert.strictEqual(containerState('primebrick-galahad'), 'running', 'precondition: container alive');
   // shrink the idle window for the harness through the service config — the
   // same config seam the production tuning uses, never a test-only backdoor.
   const setIdle = psqlMaybe(
-    `INSERT INTO kms.config_entries (key, type, value, reserved, created_by, updated_by)
-     VALUES ('kms_idle_timeout_seconds', 'int', '20', false, 'e2e-docker-probe', 'e2e-docker-probe')
+    `INSERT INTO galahad.config_entries (key, type, value, reserved, created_by, updated_by)
+     VALUES ('galahad_idle_timeout_seconds', 'int', '20', false, 'e2e-docker-probe', 'e2e-docker-probe')
      ON CONFLICT (key) DO UPDATE SET value = '20'`,
   );
   assert.ok(setIdle.ok, 'idle config seed must succeed — the config surface exists or the gate is honestly red');
   try {
     await waitFor('the idle container to exit', async () => {
-      const st = containerState('primebrick-kms');
+      const st = containerState('primebrick-galahad');
       return st !== 'running' ? st : undefined;
     }, 120000, 3000);
-    const state = containerState('primebrick-kms');
+    const state = containerState('primebrick-galahad');
     assert.ok(state === 'exited' || state === 'created' || state === 'dead' || state === null || state === 'stopped',
       `an idle KMS must be OFF — got state: ${state}`);
   } finally {
-    psqlMaybe(`DELETE FROM kms.config_entries WHERE key = 'kms_idle_timeout_seconds'`);
+    psqlMaybe(`DELETE FROM galahad.config_entries WHERE key = 'galahad_idle_timeout_seconds'`);
   }
 });
 
 // ── G5 — wake: the waker owns the lifecycle ─────────────────────────────────
-test('G5: publishing system.wake.kms brings a stopped KMS back to healthy', async () => {
-  docker(['stop', 'primebrick-kms'], true);
+test('G5: publishing system.wake.galahad brings a stopped KMS back to healthy', async () => {
+  docker(['stop', 'primebrick-galahad'], true);
   await sleep(1000);
-  assert.notStrictEqual(containerState('primebrick-kms'), 'running', 'precondition: container stopped');
+  assert.notStrictEqual(containerState('primebrick-galahad'), 'running', 'precondition: container stopped');
   const req = createRequire('D:/git/primebrick/primebrick-be-v3/package.json');
   const { connect } = req('@nats-io/transport-node');
   const nc = await connect({ servers: process.env.E2E_NATS_URL ?? 'nats://127.0.0.1:4222', timeout: 5000 });
   try {
     await nc.flush();
-    nc.publish('system.wake.kms', new TextEncoder().encode(JSON.stringify({ reason: 'e2e_probe' })));
+    nc.publish('system.wake.galahad', new TextEncoder().encode(JSON.stringify({ reason: 'e2e_probe' })));
     await nc.flush();
   } finally {
     await nc.drain().catch(() => {});
   }
   await waitFor('the woken container to run', async () => {
-    return containerState('primebrick-kms') === 'running' ? true : undefined;
+    return containerState('primebrick-galahad') === 'running' ? true : undefined;
   }, 120000, 2000);
   await waitFor('the woken KMS to answer healthy', async () => {
     const h = await httpJson(KMS_DIRECT, '/health').catch(() => ({ status: 0 }));
@@ -241,10 +241,10 @@ test('G5: publishing system.wake.kms brings a stopped KMS back to healthy', asyn
 // ── G7 — read-side dormiente: custody truth while the service sleeps ───────
 test('G7: custody status is served with truth even while the KMS container is stopped', async () => {
   // stop the service — the dashboard must keep telling the truth regardless
-  docker(['stop', 'primebrick-kms'], true);
+  docker(['stop', 'primebrick-galahad'], true);
   await sleep(1000);
   try {
-    const st = containerState('primebrick-kms');
+    const st = containerState('primebrick-galahad');
     assert.notStrictEqual(st, 'running', 'precondition: the service is OFF for this gate');
     // the read as the dashboard performs it — through the BE proxy, the
     // same path the FE custody page drives
@@ -263,7 +263,7 @@ test('G7: custody status is served with truth even while the KMS container is st
     const { connect } = req('@nats-io/transport-node');
     const nc = await connect({ servers: process.env.E2E_NATS_URL ?? 'nats://127.0.0.1:4222', timeout: 5000 }).catch(() => null);
     if (nc) {
-      nc.publish('system.wake.kms', new TextEncoder().encode(JSON.stringify({ reason: 'e2e_probe_restore' })));
+      nc.publish('system.wake.galahad', new TextEncoder().encode(JSON.stringify({ reason: 'e2e_probe_restore' })));
       await nc.flush().catch(() => {});
       await nc.drain().catch(() => {});
     }
@@ -276,9 +276,9 @@ test('G7: custody status is served with truth even while the KMS container is st
 
 // ── G8 — wake-through: an operator action completes across the cold start ──
 test('G8: an operator action through the gateway completes even when the KMS was asleep', async () => {
-  docker(['stop', 'primebrick-kms'], true);
+  docker(['stop', 'primebrick-galahad'], true);
   await sleep(1000);
-  const st = containerState('primebrick-kms');
+  const st = containerState('primebrick-galahad');
   assert.notStrictEqual(st, 'running', 'precondition: service OFF');
   // the operator truth: a KMS-process-only call completes — the gateway
   // wake path carries it through the cold start. The probe seam is the
@@ -293,6 +293,6 @@ test('G8: an operator action through the gateway completes even when the KMS was
     `the operator action must complete across the cold start — wake is part of the path. Got ${res.status} ${res.error ?? ''}`);
   // and the machine is awake now — the wake really happened
   await waitFor('container running after the wake-through', async () => {
-    return containerState('primebrick-kms') === 'running' ? true : undefined;
+    return containerState('primebrick-galahad') === 'running' ? true : undefined;
   }, 60000, 2000);
 });

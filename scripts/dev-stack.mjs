@@ -101,10 +101,10 @@ const SERVICES = [
   // container survives its own idle exit — scale-to-zero needs a stopped
   // container the waker can start, never a vanished one. KMS_FIXTURE=1 is
   // the dev outbox capture (mailbox stand-in) — never a production mode.
-  { name: 'kms',         dir: resolve(ROOT, 'primebrick-us-v3/kms'),         port: 3100,
+  { name: 'galahad',     dir: resolve(ROOT, 'primebrick-us-v3/galahad'),     port: 3100,
     docker: {
-      image: 'primebrick-kms:dev',
-      container: 'primebrick-kms',
+      image: 'primebrick-galahad:dev',
+      container: 'primebrick-galahad',
       network: 'primebrick-infra-net',
       persist: true,
       mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
@@ -116,8 +116,8 @@ const SERVICES = [
         // construction (polyglot-platform deployment-shape variable).
         BIND_HOST: '0.0.0.0',
       },
-      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/kms`,
-      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/kms --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/galahad`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/galahad --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3100, 3100],
     } },
   // python dev-watch fixture — opt-in only: `start` without names skips
