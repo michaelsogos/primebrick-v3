@@ -1979,3 +1979,24 @@ Spettro completo ricostruito dai piani: (a) **user_locked** — security alertin
 
 ### S4.6 RE-HOMED (2026-12-16) — il sistema di notifica è transversale: la verità vive in `arch-notification-system.md`
 La lane storage resta sospesa sul fronte notifiche. Di pertinenza storage restano solo: emissione eventi di dominio storage (slice S4 del piano transversale) e la riconciliazione della tabella `storage.notification_rules` col sistema generale in sede di design S2 (fork censita: tabella storage-scoped vs system-owned — la decisione utente Q3 "rules nel brick Herald" implica migration del concetto fuori dallo schema storage; i dettagli narrowing namespace/perimeter si risolvono come filtri payload nella forma generalizzata — da trascrivere in design S2).
+
+
+## S-ASSETS incremento opzione-2 — esposizione pubblica HTTPS dev (2026-12-19 notte)
+
+### Causa
+prova del 9 del giro base superata in laboratorio ma FALLITA lato utente: immagini non renderizzate nel client di posta. Diagnosi con evidenza utente (link cliccato funziona, inline no): non brevo — il trasporto era integro — ma la raggiungibilita' strutturale: client moderni scaricano le immagini server-side (webmail/nuovo outlook/mobile) dove localhost e' irraggiungibile per costruzione, e parecchi client bloccano http piano inline. Lo stopgap primebrick.dev funzionava perche' pubblico https.
+
+### Implementazione (infrastruttura dev, zero codice piattaforma)
+- filtro stretto temp/assets-public-filter.mjs su 127.0.0.1:3019: inoltra SOLO GET /api/v1/actions/serve_public_asset verso avalon, tutto il resto 404 indistinguibile — la superficie admin/api di avalon non attraversa mai il confine pubblico (backlog honoring: il tunnel espone solo il serving)
+- cloudflared quick tunnel (2025.11.1, binary standalone in temp/) sopra il filtro: URL pubblico https efimero trycloudflare.com — nessun account richiesto
+- override config ratificato: UPDATE avalon.config_entries public_assets_base_url + herald.config_entries assets_base_url al prefisso tunnel — esattamente la semantica admin-override (il valore manuale vince, herald hot-reload provato dal render stesso)
+- nessuna patch shipped: i valori config sono per-deployment, il default localhost dei seed resta la verita' fresh-install
+
+### Verifica end-user
+- fetch anonimo pubblico internet: logo 200/11325b/image/png byte-exact, shield 200/5273b, fuori-perimetro 404
+- prova del 9 seconda edizione: mail reale brevo message-id 202612192227.16685867994 — render porta l'URL https pubblico, fetch anonimo di quell'URL 200 byte-exact
+- ATTESA: conferma visuale utente nel proprio client
+
+### Limiti onesti ledgered
+- quick tunnel efimero: l'URL muore con il processo cloudflared (restart macchina/sessione) — le immagini nelle mail gia' inviate tornano rotte. Passo stabile: named tunnel su account cloudflare utente (assets-dev.primebrick.dev) con cloudflared a servizio — richiede login/account dell'utente, decisione aperta
+- i processi filtro+cloudflared vivono nella sessione corrente — non sono servizi di sistema
