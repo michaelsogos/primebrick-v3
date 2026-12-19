@@ -39,6 +39,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|---|---|
 | 2026-12-19 | censimento statico porte (lettura file, mai memoria) | ✅ complete | Parte A — ogni claim ha file:line | decision round con Micha |
 | 2026-12-19 | prova non-vacuità del problema | ✅ FOUND | boilerplate seeda `http_port=3008` — la STESSA porta di herald (`boilerplate/db-meta/patches` vs `herald` seed): il template per futuri brick nasce già in collisione | il problema non è futuro: è presente |
+| 2026-12-19 | TIC committed+pushed, verifica push empirica | ✅ VERIFIED | commit `7659350` — `git merge-base --is-ancestor` contro il remote conferma presenza; stop-gate "push missing" era falso positivo da lane parallela (galahad `86e6871`) avanzata dopo il mio push sulla stessa branch condivisa | attesa ratifica Micha (Parte F) |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-19 UTC
 
