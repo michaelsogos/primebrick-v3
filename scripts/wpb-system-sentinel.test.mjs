@@ -8,10 +8,15 @@
 //        Today the isSystem double-bypass (rbac branch + `*` permissions)
 //        accepts it — proven live 2026-12-18: a system-stamped fire at
 //        herald.send.email was taken in charge (sender_log row exists).
-//   W2 — a HUMAN identity without permissions calling `config.get` (an
-//        infra service-only lane) is DENIED — service lanes are for
-//        services, not for user identities. Today serviceLaneVerify is
-//        vacuous (`async () => undefined`) and accepts anyone.
+//   W2 — POSTURE GUARD (ratified reframe 2026-12-18, user decision):
+//        the config.get boot lane stays open BY RATIFIED DESIGN — boot-time
+//        callers carry no identity and mesh auth is honor-system anyway;
+//        closing it is theater. What makes the open posture SAFE is that
+//        shared config carries no secret material BY DESIGN (secrets live
+//        in the vault, never in config_entries). This check pins exactly
+//        that property: the config.get payload must never contain
+//        secret-shaped keys. If anyone ever adds secret material to the
+//        shared config, this goes red — the guard dog of the accepted risk.
 //   W3 — regression: the operator trigger write through the governed
 //        chancellor entity API keeps validating — user-lane traffic is
 //        untouched by the block.
@@ -170,19 +175,38 @@ test('W1: system identity calling crm.emit_fake_event (user-only callable) is DE
   );
 });
 
-// ── W2 — human identity denied on an infra service-only lane ─────────────
-test('W2: human identity without permissions calling config.get (service-only lane) is DENIED', async () => {
+// ── W2 — posture guard: the open boot lane never leaks secret material ───
+test('W2: the config.get payload carries ZERO secret-shaped keys (the open-lane posture is safe)', async () => {
   const probe = meshProbe({
     mode: 'reqrep',
     identity: 'user-noperm',
     subject: 'config.get',
     payload: {},
   });
-  console.log('W2 probe verdict:', JSON.stringify(probe).slice(0, 300));
-  assert.equal(
-    probe.accepted,
-    false,
-    `infra service lanes must not answer user identities — today the verify is vacuous and accepts anyone. verdict: ${JSON.stringify(probe).slice(0, 250)}`,
+  assert.equal(probe.accepted, true, `precondition: the boot lane answers (open by ratified design). verdict: ${JSON.stringify(probe).slice(0, 250)}`);
+  assert.ok(probe.reply, 'precondition: the lane answered with a config payload');
+  const config = JSON.parse(probe.reply);
+  // Recursively scan every key path of the shared config: nothing whose
+  // name even SMELLS like secret material may be present. Secrets live in
+  // the vault by platform design — config_entries is operational config.
+  // key-name smell test — bare 'token' deliberately absent: operational
+  // config legitimately carries token TTLs/lifetimes (durations, not
+  // material). This guard pins secret MATERIAL, never operational numbers.
+  const SECRET_SHAPE = /secret|password|passwd|private_key|credential|apikey|api_key/i;
+  const offenders = [];
+  const walk = (node, path) => {
+    if (node === null || typeof node !== 'object') return;
+    for (const [k, v] of Object.entries(node)) {
+      const p = path ? `${path}.${k}` : k;
+      if (SECRET_SHAPE.test(k)) offenders.push(p);
+      walk(v, p);
+    }
+  };
+  walk(config, '');
+  assert.deepEqual(
+    offenders,
+    [],
+    `the open boot lane posture is safe ONLY while shared config carries no secrets — secret-shaped keys found: ${offenders.join(', ')}`,
   );
 });
 

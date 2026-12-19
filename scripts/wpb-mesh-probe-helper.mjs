@@ -21,9 +21,12 @@ const args = JSON.parse(process.argv[2]);
 const NATS_URL = process.env.NATS_URL ?? 'nats://localhost:4222';
 const PG_URL = process.env.DATABASE_URL ?? 'postgres://primebrick:primebrick_dev@localhost:5432/primebrick';
 
-function safePreview(value) {
+function safeSerialize(value) {
   try {
-    return JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? Number(v) : v))?.slice(0, 300);
+    // Full serialization — never truncated: the harness machine-reads this
+    // field (W2 parses it back). The bigint replacer is load-bearing:
+    // ext-json materializes integers as bigint and bare JSON.stringify dies.
+    return JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? Number(v) : v));
   } catch {
     return '<unserializable>';
   }
@@ -70,7 +73,7 @@ try {
         timeoutMs: args.timeoutMs ?? 6000,
         headers,
       });
-      out({ ok: true, accepted: true, reply_kind: typeof reply, reply: safePreview(reply) });
+      out({ ok: true, accepted: true, reply_kind: typeof reply, reply: safeSerialize(reply) });
     } catch (e) {
       out({ ok: true, accepted: false, error: String(e?.message ?? e).slice(0, 300) });
     }
