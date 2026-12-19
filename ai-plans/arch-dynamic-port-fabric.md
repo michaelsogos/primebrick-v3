@@ -910,3 +910,24 @@ Il build prod (`deploy-service.mjs`) fallisce sull'host: la catena prebuild incl
 - **MURO SUCCESSIVO (classe diversa, cross-cutting)**: i binding nativi linux mancano — node_modules installato per win32, rolldown-linux-x64-gnu assente (misurato in generate:docs). .npmrc aggiornato con supported-architectures multi-os ma pnpm install short-circuit "up-to-date" non li materializza: serve force/reinstall o install in-container — entrambi impattano l'albero condiviso LIVE (flotta dev in esecuzione, lane chancellor attiva)
 - **ANOMALIA-MONDO**: la lane chancellor ha avviato il proprio container dev (primebrick-chancellor-dev up durante il lavoro, health verde db+nats) — il bisogno originario (jobs control plane vivo) è ORA soddisfatto dalla lane stessa. Il prod-baseline resta la forma target dottrinale ma non è più urgente, e la porta 3006 è occupata
 - decisione sospesa all'utente: come materializzare i binding linux (force reinstall in finestra di quiete / altra strada) e quando completare il prod-baseline
+
+## R.21 CHIUSURA CAPITOLO MIGRAZIONE — scope verità + boilerplate template (2026-12-19 sera)
+
+### Scoperta scope (empirica, non memoria)
+- **emailsender = GHOST**: non esiste alcun brick emailsender in nessun repo (misurato: zero directory, zero dev-stack, zero package.json — solo due file requisiti testuali alla radice). Il dominio email è convergente in herald (lane notification-system: herald.send.email). L'item del registry era il fossile di un paesaggio superato.
+- **boilerplate TS**: config rows nel DB GIÀ container-shaped (nats/primebrick-nats, be/host.docker.internal, porta 3020 — migrate dal lavoro precedente "migrati ma fermi"). Mancano: dev stage nel Dockerfile (il template ha solo lo stage runtime — e EXPOSE 3008 STALE di epoca herald, cruft che avvelenerebbe i cloni), nessun guard, nessuna entry dev-stack. Il valore non è farlo girare — è che il TEMPLATE partorisca brick docker-correct.
+- avscan esplicitamente FUORI dallo scope ratificato (lista R.13 non lo include) — non lo tocco.
+- waker/chancellor/galahad/vault: lane altrui.
+
+### DOC RECEIPTS (doc:line)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-us-v3/boilerplate/Dockerfile:1-7` | solo stage runtime prod-packaging, EXPOSE 3008 stale | il template deve portare lo stage dev additivo — dottrina W21 multi-stage |
+| `arch-polyglot-python-microservices.md` §13.53 W21 | UN Dockerfile multi-stage, runtime=prod baseline, dev=layer additivo | la forma del dev stage copia il precedente convergente avalon/kay |
+| `dev-stack.mjs:244` | entry 'boilerplate' esistente = PY-boilerplate (python lane, optional) | NON la tocco — territorio python lane; il TS template non entra in fleet permanente, smoke-boot sola prova |
+
+### R.21 ledger finale — CAPITOLO MIGRAZIONE CHIUSO (2026-12-19 sera)
+- spec boilerplate-docker RED 3/3 catturata → correzione legittima B3 in implementazione: il template RIFIUTA di girare per design (guard in main() impone clone+rename — scoperta, non assunzione). B3 ridefinita sulla verità del contratto: boot in container fino al rifiuto disegnato + watcher in controllo. Non-vacuità misurata in corso: path MSYS-mangled e module-not-found NON raggiungono mai il guard (due failure mode empirici). GREEN 3/3 eseguita in sessione.
+- implementazione: dev stage additivo nel Dockerfile template (copia conforme del precedente avalon), immagine dev buildata, smoke container eseguito e rimosso. Template ora partorisce brick docker-correct. MSYS2_ARG_CONV_EXCL necessario per docker run manuali da git-bash — dev-stack immune perché node spawn non passa da MSYS.
+- scope migration wave ratificato (R.13) COMPLETO: ai✓ webhook→kay✓ crm✓ storage→avalon✓ boilerplate✓ — emailsender ghost (mai esistito come brick, dominio convergente in herald), vault lane altrui congelata. **Il capitolo migrazione fleet docker-dev è CHIUSO.**
+- restano in lane: spec e2e proxy-pin (playwright sessioni utente) + pin in job envelopes. Aperto in sospeso: reinstall multi-arch bindings in finestra di quiete (R.20), prod-baseline chancellor quando la lane molla il container dev.
