@@ -2024,3 +2024,47 @@ Verbatim utente: 'lo rendiamo agnostico e spieghiamo in documentazione come lo f
 - il quick tunnel trycloudflare resta la implementazione di riferimento perche' zero account — la TEMPORANEITA in dev e' accettata per ratifica, la questione nome-stabile e' CHIUSA per il dev mode
 
 S-ASSETS definitivamente chiusa. Prossima slice: S-VAULT (secrets applicativi FE + cerimonie rotation admin).
+
+
+## S-VAULT TIC completata (2026-12-20) — la casa admin ESISTE, i gap sono altri
+
+### Doc receipts (letti alla fonte prima di agire)
+| doc:line | verita' trovata | conseguenza |
+|---|---|---|
+| arch-vault-kms.md:329 | "browse: entity list page vault_entries — metadati flat (la shape e' dict-like: UNA RIGA PER KEY, niente navigazione nested)" | la lista flat-all-revisions odierna NON e' la forma ratificata — e' un difetto |
+| arch-vault-kms.md:325 | "Vecchie revisioni MAI cancellate — history immutabile append-only che E' l'audit nativo; i consumer leggono solo max(revision)" | drill-in storia: le revisioni restano in DB, la UX le rende navigabili |
+| arch-vault-kms.md:317 | "La browse UX mostra solo metadati (key/scope/revision/timestamps/actor) — il ciphertext non serve mai a nessuno" | sentinella zero-plaintext/ciphertext nella spec |
+| arch-vault-kms.md task 6+12 | V3 CHIUSA 2026-12-17: dict page + write IS rotation + prova del 9 browser superata ALLORA | la casa admin esiste — S-VAULT ri-scoped: non costruire la casa, ripararla e completarla |
+| arch-vault-kms.md:162 status | V4 APERTA = defect enrollment MFA — esplicitamente NON questa lane (census perimetro) | mai toccare |
+| avalon/src/controllers/http/vault-write-route.ts:48-88 | write_vault_entry esiste: permission-gated, {entity} envelope, generate:true -> display-once generated_value nella response | il backend generate e' orfano di UX — il form non lo espone |
+| avalon/src/nav-declaration.ts:74-84 + rotte | VAULT_WRITE_FORM (scope/key/ciphertext, sheet presentation) + VAULT_DETAIL_FORM read-only + rotte list/create/detail dichiarate | la superficie nav esiste — i gap sono di forma e di cerimonia |
+| sdk auth/permissions.ts:678-682 | AVALON_VAULT_ENTRY read.all/single/audit + create.single nel vocabolario | zero lavoro sdk |
+
+### Evidenze empiriche browser (screenshot tic-list/write-sheet/detail.png, attore effimero, stack reale)
+1. pagina "Segreti del vault" RENDERIZZA — titolo tradotto, ELT con dati veri (seaweedfs_secret_key rev 17, oidc/llm/mfa presenti), CTA "Scrivi o ruota un segreto" presente
+2. sheet scrittura FUNZIONA strutturalmente: Ambito/Chiave/Valore tradotti, Reset+Crea — 3 campi come da VAULT_WRITE_FORM
+3. click riga = selezione, mai navigazione — il dettaglio vive nel menu riga
+4. toast ricorrente "Unknown translation module: 'vault'" HTTP 404 a ogni caricamento pagina — ricaduta rimozione registrazione vault (lane sorella) su superficie mia
+5. breadcrumb grezzo "app.nav.roots.avalon" non tradotto; label sidebar stale "Storage Service" pre-rename
+6. lista = 26 righe flat di cui 10+ revisioni morte di una chiave sola — rumore, non la shape ratificata
+
+### Gap derivati (mai inventati) — la spec RED li codifica
+- G2 browse per-key: una riga per chiave, revisione corrente, chi/quando ultima rotazione
+- G3 drill-in storia rotazioni navigabile per chiave (revisioni, created_by, created_at)
+- G4 cerimonia ruota-da-riga: sheet con ambito+chiave prefilled bloccati, solo il valore da digitare
+- G5 generate display-once esposto nel form (completa la superficie ratificata result_sheet)
+- G6 zero rumore errori: niente toast vault-module, breadcrumb tradotto — radice investigata in implementazione, fix dove giusto (se lane sorella -> segnalazione, mai tocco)
+- G1/G7/G8 sentinelle: write surface intatta, zero plaintext/ciphertext in ogni shape, convergenza rotation
+- VINCOLO HARNESS CRITICO: mai ruotare chiavi consumate reali (seaweedfs ecc.) — la rotation romperebbe il bytepath live. Solo chiavi scratch spec_ceremony_probe; le chiavi reali solo per gate read-only
+
+
+### SPEC RED catturato (2026-12-20) — scripts/object-storage-s-vault.test.mjs
+
+esito onesto: 3 verdi / 6 rossi — la firma ESATTA predetta dalla TIC:
+- **G1/G7/G8 sentinelle GREEN**: write surface ruota (rev allocation corretta, mai echo plaintext), zero materiale su wire (neanche envelope enc:v1), custody read serve l'ultima revisione senza restart — il motore V3 e' intatto attraverso il rename
+- **G2 rosso**: lista flat-all-revisions, la chiave scratch a rev 4 appare 4 volte invece di una — shape non ratificata
+- **G3 rosso**: nessun entry point storia rotazioni dalla riga
+- **G4 rosso**: nessuna azione ruota-da-riga — si riscrive il nome chiave a memoria (splintering)
+- **G5 rosso**: nessuna opzione genera nel form — capability backend orfana
+- **G6 rosso**: toast vault translation-module + breadcrumb grezzo confermati in harness
+harness fix durante cattura (mai semantica): loginActor ritorna token stringa diretta; entity list shape /api/v1/entities/<e>/list sub-path; custody harness e' modulo readVaultSecretsThroughCustody(keys), non CLI
