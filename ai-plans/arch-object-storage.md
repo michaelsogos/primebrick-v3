@@ -1995,7 +1995,7 @@ prova del 9 del giro base superata in laboratorio ma FALLITA lato utente: immagi
 ### Verifica end-user
 - fetch anonimo pubblico internet: logo 200/11325b/image/png byte-exact, shield 200/5273b, fuori-perimetro 404
 - prova del 9 seconda edizione: mail reale brevo message-id 202612192227.16685867994 — render porta l'URL https pubblico, fetch anonimo di quell'URL 200 byte-exact
-- ATTESA: conferma visuale utente nel proprio client
+- CONFERMA VISUALE UTENTE RICEVUTA (2026-12-20, verbatim "corretto"): immagini visibili nel client — S-ASSETS formalmente chiusa anche end-user
 
 ### Limiti onesti ledgered
 - quick tunnel efimero: l'URL muore con il processo cloudflared (restart macchina/sessione) — le immagini nelle mail gia' inviate tornano rotte. Passo stabile: named tunnel su account cloudflare utente (assets-dev.primebrick.dev) con cloudflared a servizio — richiede login/account dell'utente, decisione aperta
