@@ -245,3 +245,72 @@ oppure implementato sotto un nome non rintracciabile — **domanda all'utente in
 6. Nel target clone-per-feature: le lane condividono lo stesso PG/NATS (registry unico)
    o ogni clone alza la sua infra? — cambia la forma della risposta: selezione-lane nel
    registry condiviso vs isolamento totale per clone.
+
+---
+
+## Parte H — Il meccanismo herald ritrovato + la riformulazione della dottrina (2026-12-19)
+
+### H.1 Cosa era davvero il "meccanismo" — verifica empirica
+
+Utente: "ne abbiamo parlato come herald — non sapevi se avrebbe raggiunto via nats ES o
+herald, hai fatto tutto tu". Verificato in `primebrick-workspace/scripts/herald-s1.test.mjs`
+(la spec della convivenza herald/emailsender). Il meccanismo reale NON è un forcing di
+porta/header — è **attribuzione di test a quattro gambe**:
+
+1. **subject distinti per brick** — il trigger di test punta esplicitamente
+   `target_subject: 'herald.send.email'` vs `emailsender.send` di ES: il subject NATS È
+   la selezione, ed è distinto per costruzione dalla nascita del brick (G5 step 3);
+2. **probe token crittografico nel contenuto** — `HERALD-E2E-<random>` nel subject/body
+   del template: quando il token compare in `sender_log` e nella cattura fake-brevo,
+   l'attribuzione è certa (G5 step 2,4);
+3. **endpoint fake scritto solo nello schema di herald** — ES non conosce nemmeno
+   l'indirizzo del capture server: solo herald può aver spedito lì (G5 step 1);
+4. **schemi sovrani** — `herald.sender_log` vs `emailsender.sender_log`: DOVE atterra
+   la riga prova CHI ha spedito.
+
+Verdetto onesto: **nessun debito dottrinale** — la spec è un cliente reale della
+piattaforma e l'attribuzione è corretta per il problema che risolveva (test di convivenza
+di due brick distinti con subject distinti). MA **non è un meccanismo di selezione lane
+riusabile**: funziona perché herald ed ES sono brick DIVERSI con subject DIVERSI. Nel
+problema clone-per-feature le due istanze sono lo STESSO brick con gli STESSI subject —
+la tecnica herald non si trasferisce. La memoria utente unisce due problemi diversi con
+la stessa forma superficiale.
+
+### H.2 La riformulazione — il problema porte nel mondo docker-everywhere
+
+Input binding utente: "fatta regola che i brick non si avviano più dalla macchina ma
+dalla docker" + "tutto dovrebbe andare sotto docker". Conseguenze derivate:
+
+1. **dentro i container le porte non collidono mai** (netns privata) — il bind(0) dentro
+   i container risolve un problema che non esiste;
+2. **le collisioni reali residue sono due**: (a) publishing host `-p H:C` — la porta host
+   è risorsa unica condivisa tra lane e brick; (b) nel mondo clone-per-feature con infra
+   condivisa la contaminazione non è solo porte ma schemi PG omonimi, subject NATS omonimi,
+   durable JetStream omonimi, righe registry omonime — contaminazione TOTALE che nessun
+   header può risolvere;
+3. **ne segue che la lane dev deve essere un universo isolato**: PG/NATS/rete per-clone —
+   la selezione-lane non va costruita perché la contaminazione diventa impossibile per
+   costruzione fisica, non per disciplina;
+4. **l'unica risorsa veramente condivisa resta l'host**: le porte pubblicate. Dockerd le
+   binda atomicamente (`-p 0:C` effimero + `docker port` discovery, oppure porta lane
+   derivata stabile dal path del clone) — la corsa assign-then-bind non esiste perché
+   assegnazione e bind sono un unico atto dockerd; conflitto = `docker run` fallisce
+   rumoroso, mai silenzioso;
+5. **i brick interni non pubblicano MAI porte** — pubblicare è privilegio edge
+   (FE/BE-gateway, ingresso webhook). Il traffico interno è intra-rete per costruzione;
+   l'autore di un brick terzo non può causare EADDRINUSE a nessuno perché il suo brick
+   non possiede alcuna porta host;
+6. **advertise uniforme**: con BE/everything in container sulla stessa rete della lane,
+   il base_url registrato è l'identità di rete del container — localhost sparisce dal
+   fabric; i consumer non cambiano (registry-driven come oggi);
+7. **scaling prod**: compose replicas/scale o LB-fronted (`is_behind_scaler` già
+   modellato) — il publish edge è dell'LB, non del brick; il BE che scala sta dietro
+   lo stesso edge — ortogonale risolto dalla stessa regola 5.
+
+### H.3 Domande riformulate per l'utente (presentate in chat)
+
+Q1 lane-isolation totale per-clone (PG+NATS+rete dedicati) vs infra condivisa con
+namespacing (sconsigliata: richiede namespacing di subject/schema/durable = redesign
+fabric); Q2 sapore allocazione porte edge: effimero docker+discovery vs hash-stabile
+per clone; Q3 sequenza migrazione BE/FE in docker; Q4 esecuzione host-process ancora
+target supportato o docker-only ovunque.
