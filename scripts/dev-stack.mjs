@@ -121,7 +121,25 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3006, 3006],
     } },
-  { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
+  // crm — docker-dev ONLY (fleet wave, arch-dynamic-port-fabric). Same
+  // converged shape as herald/chancellor. Host boot is dead: the config
+  // rows are container-shaped since 20261219153000.
+  { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007,
+    docker: {
+      image: 'primebrick-crm:dev',
+      container: 'primebrick-crm-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3007',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/crm`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/crm --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3007, 3007],
+    } },
   { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
   // vault — zero-knowledge user vault (feature-user-vault-zeroknowledge slice 1).
   // Host-process shape like storage/crm: the docker-dev conversion is an
