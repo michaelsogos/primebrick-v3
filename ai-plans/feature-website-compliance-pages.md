@@ -1682,7 +1682,7 @@ Status: ✅ COMPLETE — full stamp on the weakest truth frame.
   honest note («nessuno dovrebbe venderti «FERPA compliant» — noi
   inclusi») + violet closing all verified rendered. Test count
   progression: 373→385.
-- Commits: website __PENDING__, workspace __PENDING__.
+- Commits: website `5425d3c` (7 files, +662), workspace `1625237`.
 
 NEXT in ratified order: **ai-governance** (5 acronyms — ai-act, iso-42001,
 iso-23894, iso-42005, nist-ai-rmf; accent sky; real technical seeds exist:
@@ -1798,7 +1798,7 @@ Status: ✅ COMPLETE — full stamp on the partial-strong truth frame.
   confirmation gate + bounded loop + closing all verified rendered on the
   harness ephemeral server (port 4331, torn down after). Test count
   progression: 385→397.
-- Commits: website __PENDING__, workspace __PENDING__.
+- Commits: website `6fd4b99` (11 files, +1801), workspace `f30046b`.
 
 NEXT in ratified order: **accessibility** — the last sector page (4
 acronyms: wcag, vpat, section-508, en-301-549; accent cyan; the VPAT
@@ -1807,3 +1807,29 @@ I7 truth constraints bind: artifact stale 2026-09-27 with 73 violations,
 scan manual not build-enforced, home "every route, every build" claim
 UNTRUE today — the page must say "evidence pipeline exists; current report
 is dated and contains violations", never "WCAG compliant").
+
+
+---
+
+### LANE TOPOLOGY CHANGE (2026-12-20 ~00:40 CET — user decision, BINDING)
+
+Facts verified in the reflog this session:
+- The GitFlow release cycle **3.18.0 completed**: feature/soc-deep-treatment
+  merged into develop, release/3.18.0 → main + tag, main merged back into
+  develop — all pushed. `feature/soc-deep-treatment` no longer exists.
+  ALL compliance page work through education is now on main → Cloudflare
+  auto-deploy to production.
+- A new branch `feature/visionary-deep-treatment` was created from develop
+  post-release in the main checkout.
+- A dedicated compliance worktree exists at
+  `D:\git\primebrick\primebrick-v3-website-compliance` on branch
+  `feature/compliance-pages` — stale (single dead preview-pilot commit,
+  never merged, superseded by canonization).
+
+USER DECISION (2026-12-20, verbatim choice): the compliance lane lives
+**on feature/visionary-deep-treatment in the main checkout** — shared
+working branch exactly as soc-deep-treatment was before it. The ai-
+governance commit `6fd4b99` stayed there; the branch was pushed with
+upstream this session. Lane discipline UNCHANGED: the parallel lane owns
+its files (soc-team*, translations.ts socLink additions, index.astro,
+use-cases pages, sitemap, soc specs) — never stage them.
