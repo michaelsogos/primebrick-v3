@@ -17,8 +17,9 @@
  *   T6 — WITHDRAWAL: withdrawing the asset stops the serving — the admin
  *        kill-switch works, history is preserved (row survives).
  *   T7 — TEMPLATE TRUTH: herald-owned templates carry ZERO hardcoded
- *        primebrick.dev asset URLs and reference {{assets_base_url}} instead;
- *        herald config assets_base_url row exists and is non-empty.
+ *        primebrick.dev asset URLs and reference {{assets_base_url}} instead.
+ *        (The config row existence is T8's truth — derivation is lazy by
+ *        design: no row materializes until the first render needs it.)
  *   T8 — AUTO+OVERRIDE SEMANTICS: deleting the config row → next render
  *        lazily derives it from avalon's registered endpoint and rewrites the
  *        row (auto-definition, visible to the admin); a manually-set value
@@ -136,7 +137,7 @@ before(async () => {
   [objectUuid, objectVersionUuid] = row.split('|');
 
   const prior = psql(`SELECT value::text FROM herald.config_entries WHERE key = 'assets_base_url' AND deleted_at IS NULL`);
-  priorAssetsBaseUrl = prior === '' ? undefined : prior.replace(/^"|"$/g, '');
+  priorAssetsBaseUrl = prior === '' ? undefined : prior;
 });
 
 after(async () => {
@@ -149,9 +150,9 @@ after(async () => {
       psql(`UPDATE avalon.namespaces SET deleted_at = clock_timestamp() WHERE uuid = '${namespaceUuid}'`);
     }
     if (priorAssetsBaseUrl !== undefined) {
-      psql(`INSERT INTO herald.config_entries (key, value, created_at, updated_at)
-        VALUES ('assets_base_url', '"${priorAssetsBaseUrl}"'::jsonb, clock_timestamp(), clock_timestamp())
-        ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, deleted_at = NULL, updated_at = clock_timestamp()`);
+      psql(`INSERT INTO herald.config_entries (key, value, type, reserved, created_at, updated_at)
+        VALUES ('assets_base_url', '${priorAssetsBaseUrl}', 'string', false, clock_timestamp(), clock_timestamp())
+        ON CONFLICT (key) WHERE deleted_at IS NULL DO UPDATE SET value = EXCLUDED.value, updated_at = clock_timestamp()`);
     } else {
       psql(`DELETE FROM herald.config_entries WHERE key = 'assets_base_url'`);
     }
@@ -227,22 +228,26 @@ test('T6 withdrawal — withdrawn asset stops serving, history preserved', async
   assert.equal(row, 'withdrawn', 'the row must survive with status withdrawn — history, never erasure');
 });
 
-test('T7 templates — zero hardcoded primebrick.dev, variable present, config row exists', () => {
+test('T7 templates — zero hardcoded primebrick.dev, variable present', () => {
   const hardcoded = psql(`SELECT count(*) FROM herald.email_templates
     WHERE deleted_at IS NULL AND content_mjml ILIKE '%primebrick.dev%'`);
   assert.equal(hardcoded, '0', `${hardcoded} template rows still hardcode the marketing-site stopgap URL`);
+  // shared composition fragments are the same perimeter — the prova del 9
+  // caught logo-mail.png hiding in std_header after the template rows were
+  // already clean: the gate covers BOTH tables or it covers nothing.
+  const hardcodedSections = psql(`SELECT count(*) FROM herald.email_template_sections
+    WHERE deleted_at IS NULL AND mjml_source ILIKE '%primebrick.dev%'`);
+  assert.equal(hardcodedSections, '0', `${hardcodedSections} shared section rows still hardcode the stopgap URL`);
   const variabled = psql(`SELECT count(*) FROM herald.email_templates
     WHERE deleted_at IS NULL AND content_mjml ILIKE '%assets_base_url%'`);
   assert.ok(Number(variabled) >= 14, `quarantine templates must reference the assets_base_url variable — found ${variabled}`);
-  const cfg = psql(`SELECT length(value::text) FROM herald.config_entries WHERE key = 'assets_base_url' AND deleted_at IS NULL`);
-  assert.ok(cfg && Number(cfg) > 2, 'herald config assets_base_url must exist and be non-empty');
 });
 
 test('T8 derivation and override — auto-definition visible, admin correction wins', async () => {
   const override = `http://override-probe-${RUN_ID}.invalid/assets`;
-  psql(`INSERT INTO herald.config_entries (key, value, created_at, updated_at)
-    VALUES ('assets_base_url', '"${override}"'::jsonb, clock_timestamp(), clock_timestamp())
-    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, deleted_at = NULL, updated_at = clock_timestamp()`);
+  psql(`INSERT INTO herald.config_entries (key, value, type, reserved, created_at, updated_at)
+    VALUES ('assets_base_url', '${override}', 'string', false, clock_timestamp(), clock_timestamp())
+    ON CONFLICT (key) WHERE deleted_at IS NULL DO UPDATE SET value = EXCLUDED.value, updated_at = clock_timestamp()`);
   const probe = await api('POST', '/svc/herald/api/v1/actions/render_template_preview', {
     template_code: 'storage_file_quarantined', language_iso: 'en-US',
     variables: { object_key: 'probe.pdf', namespace_code: 'probe', sha256: '0'.repeat(64), scanner_name: 'probe' },
