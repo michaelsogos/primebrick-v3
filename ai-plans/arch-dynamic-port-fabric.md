@@ -186,3 +186,62 @@ dalla tabella porte: identity/readiness diventano pid-based (state file, già es
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+## Parte G — Approfondimento docker-dev (2026-12-19, correzione utente binding)
+
+**Correzione utente verbatim (binding)**: "tutto dovrebbe andare sotto docker perché in dev
+lavoriamo simulando costantemente come fosse la produzione … i brick non si avviano più
+dalla macchina ma dalla docker, e questo consente di avviare più repo feature direttamente
+dalla docker … abbiamo inserito un meccanismo per forzare nel wire quale PORT ADDRESS
+chiamare così che i test da altri brick verso il brick che stai osservando possano
+raggiungere il tuo brick, mi pare venga messo negli headers — se ne è parlato come Herald."
+
+### G.1 Evidenze verificate nel mondo docker-dev (file:line)
+
+| fatto | evidenza |
+|---|---|
+| chancellor e galahad sono docker-only in dev — il boot su host è RIFIUTATO per costruzione | `chancellor-docker-dev.md` ledger D11 (boot-level refusal su `/.dockerenv`, verificato in spec) |
+| publishing è una COPPIA FISSA host:container (`-p 3006:3006`) | `dev-stack.mjs:92,125,145,169` — `publish: [3006, 3006]` ecc. |
+| herald NON è containerizzato — gira ancora come processo host in dev-stack | `dev-stack.mjs:63` (entry senza blocco `docker`) |
+| be/fe restano processi host | `dev-stack.mjs:61-62` |
+| infra condivisa tra lane: postgres `primebrick-postgres-18` e nats su `primebrick-infra-net` — i clone condividono lo STESSO database e lo STESSO registry | `herald/docker-compose.dev.yml` networks external, `chancellor-docker-dev.md` probe reachability |
+| il proxy fa SOLO round-robin tra istanze online — NESSUNA selezione istanza via header esiste | `proxy-service.ts:9-16` (docblock step 2-5), nessun ramo instance-select nel codice |
+| vocabolario header interno completo censito | `x-pb-service/keygen/timestamp/nonce/signature/sealed` (firma HMAC provenance) + `x-primebrick-client-shield-key` (fossile) — NESSUN header di forcing indirizzo/porta |
+| unico trasporto host:port on-the-wire: `x-forwarded-host` RAW per la classe self-authenticating S3 (SigV4) | `proxy-service.ts:166-174` — serve alla verifica firma SigV4, non alla selezione lane |
+
+### G.2 Il meccanismo ricordato dall'utente NON risulta implementato
+
+Cercato in: sdk (internal-client, http-signing, service-registrar), be (proxy-service,
+service-lifecycle-subscriber, registry entity), us (chancellor/galahad/herald/crm/storage
+src + scripts), workspace scripts (dev-stack.mjs e harness), piani herald/chancellor-docker/
+FLE/polyglot-py/polyglot-cs, git log sdk dal 2026-12-15. Esito: nessun meccanismo di
+forcing porta/indirizzo via header esiste nel codice né documentato nei piani sotto
+i termini cercati. Ipotesi aperta: discusso a voce in lane herald e mai implementato,
+oppure implementato sotto un nome non rintracciabile — **domanda all'utente in chat**.
+
+### G.3 Come la topologia docker riformula il problema (analisi, da ratificare)
+
+1. **Dentro il container la collisione non esiste**: netns privata — il brick può bindare
+   la sua porta seedata senza mai collidere con altri brick o altre lane.
+2. **La collisione si sposta sul publishing host**: `-p 3006:3006` è risorsa UNICA dell'host —
+   due clone della stessa feature NON possono pubblicare la stessa porta. Nel mondo
+   clone-per-feature la porta host è il collo di bottiglia, non la porta interna del brick.
+3. **Il base_url registrato è per-costruzione ambiguo in topologia mista**: `localhost:3006`
+   è corretto per il BE-on-host ma sbagliato container-to-container (localhost di un
+   container è il container stesso); servono classi di consumatore diverse → indirizzi
+   diversi per la stessa istanza (host-published per il BE host, container-alias per
+   i sibling su infra-net).
+4. **Due lane sullo stesso DB condiviso registrano lo stesso code**: il round-robin del
+   proxy mescolerebbe il traffico tra lane diverse — serve un concetto di lane/instance
+   identity nel registry e una selezione, che è esattamente il bisogno che l'utente
+   ricorda nel meccanismo "headers".
+
+### G.4 Domande aperte aggiunte (oltre a Parte F)
+
+5. Dove vive il meccanismo ricordato (headers/forcing)? Implementato sotto quale nome,
+   o era solo discussione herald mai codificata?
+6. Nel target clone-per-feature: le lane condividono lo stesso PG/NATS (registry unico)
+   o ogni clone alza la sua infra? — cambia la forma della risposta: selezione-lane nel
+   registry condiviso vs isolamento totale per clone.
