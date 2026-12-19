@@ -5,7 +5,7 @@ packages:
   - "../primebrick-us-v3/emailsender"
   - "../primebrick-us-v3/herald"
   - "../primebrick-us-v3/webhook"
-  - "../primebrick-us-v3/ai"
+  - "../primebrick-us-v3/nimue"
   - "../primebrick-us-v3/chancellor"
   - "../primebrick-us-v3/crm"
   - "../primebrick-us-v3/boilerplate"

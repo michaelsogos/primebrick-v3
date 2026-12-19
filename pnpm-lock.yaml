@@ -396,76 +396,6 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
-  ../primebrick-us-v3/ai:
-    dependencies:
-      '@ai-sdk/openai-compatible':
-        specifier: 3.0.72
-        version: 3.0.72(zod@4.6.7)
-      '@huggingface/transformers':
-        specifier: 4.3.1
-        version: 4.3.1(@types/node@24.13.3)
-      '@nats-io/jetstream':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@nats-io/transport-node':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@primebrick/core':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-core
-      '@primebrick/dal-pg':
-        specifier: workspace:*
-        version: link:../../primebrick-dal-v3
-      '@primebrick/sdk':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-sdk
-      ai:
-        specifier: 7.0.144
-        version: 7.0.144(zod@4.6.7)
-      dotenv:
-        specifier: 18.0.8
-        version: 18.0.8
-      pg:
-        specifier: 8.23.1
-        version: 8.23.1
-      redis:
-        specifier: 6.3.0
-        version: 6.3.0(@opentelemetry/api@1.9.1)
-      reflect-metadata:
-        specifier: 0.2.2
-        version: 0.2.2
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
-    devDependencies:
-      '@primebrick/ui':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-ui
-      '@sveltejs/vite-plugin-svelte':
-        specifier: 7.3.1
-        version: 7.3.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
-      '@types/pg':
-        specifier: 8.23.1
-        version: 8.23.1
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2(@typescript-eslint/types@8.72.0)
-      svelte-check:
-        specifier: 4.3.4
-        version: 4.3.4(picomatch@4.0.7)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
-      vite:
-        specifier: 8.3.4
-        version: 8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
-      vitest:
-        specifier: 4.1.10
-        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
   ../primebrick-us-v3/avscan:
     dependencies:
       '@nats-io/jetstream':
@@ -687,20 +617,41 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
-  ../primebrick-us-v3/storage:
+  ../primebrick-us-v3/nimue:
     dependencies:
+      '@ai-sdk/openai-compatible':
+        specifier: 3.0.72
+        version: 3.0.72(zod@4.6.7)
+      '@huggingface/transformers':
+        specifier: 4.3.1
+        version: 4.3.1(@types/node@24.13.3)
+      '@nats-io/jetstream':
+        specifier: 3.4.0
+        version: 3.4.0
+      '@nats-io/transport-node':
+        specifier: 3.4.0
+        version: 3.4.0
+      '@primebrick/core':
+        specifier: workspace:*
+        version: link:../../primebrick-v3-core
       '@primebrick/dal-pg':
         specifier: workspace:*
         version: link:../../primebrick-dal-v3
       '@primebrick/sdk':
         specifier: workspace:*
         version: link:../../primebrick-v3-sdk
+      ai:
+        specifier: 7.0.144
+        version: 7.0.144(zod@4.6.7)
       dotenv:
         specifier: 18.0.8
         version: 18.0.8
       pg:
         specifier: 8.23.1
         version: 8.23.1
+      redis:
+        specifier: 6.3.0
+        version: 6.3.0(@opentelemetry/api@1.9.1)
       reflect-metadata:
         specifier: 0.2.2
         version: 0.2.2
@@ -797,46 +748,6 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
-
-  ../primebrick-us-v3/webhook:
-    dependencies:
-      '@nats-io/jetstream':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@nats-io/transport-node':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@primebrick/dal-pg':
-        specifier: workspace:*
-        version: link:../../primebrick-dal-v3
-      '@primebrick/sdk':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-sdk
-      dotenv:
-        specifier: 18.0.8
-        version: 18.0.8
-      pg:
-        specifier: 8.23.1
-        version: 8.23.1
-      reflect-metadata:
-        specifier: 0.2.2
-        version: 0.2.2
-    devDependencies:
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
-      '@types/pg':
-        specifier: 8.23.1
-        version: 8.23.1
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
-      vite:
-        specifier: 8.3.4
-        version: 8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
-      vitest:
-        specifier: 4.1.10
-        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
   ../primebrick-v3-core:
     dependencies:
