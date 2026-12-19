@@ -1618,3 +1618,74 @@ P23 EXECUTION ✅ (2026-12-19) — fintech sector page complete, full stamp:
 - Spec: 24 RED confirmed → 373/373 GREEN first try. Visual prova del 9:
   key-custody split + substitutable stack + DORA honest note + closing all
   verified rendered. Test count progression: 253→…→349→373.
+
+---
+
+### P24 — Education sector page full-stamp directive (2026-12-19/20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "perfetta" — fintech ratified, protocol re-pasted (the
+continuation signal); next in the ratified order is education (FERPA,
+single-acronym sector).
+
+CRITICAL TRUTH FRAME — receipts read this session (never memory):
+- this plan line 376: "FERPA: tenant isolation is the top blocker;
+  disclosure recordkeeping for the life of the record, consent writing
+  flows, anti-redisclosure export metadata and certified return/destruction
+  are absent (analysis-ferpa-readiness.md:175-197). FERPA cannot be
+  presented as supported today."
+- this plan line 455: FERPA Partial/weak — audit/consent seed/RBAC
+  primitives; tenant isolation and disclosure recordkeeping absent, consent
+  write flow absent.
+- this plan line 343: the consent seed is real FLE evidence — consent
+  IP/user-agent encrypted in CRM (customer_consent_entity.ts:53-58) — but
+  CRM-shaped, not records-shaped; NOT an entry.
+
+Design consequences (binding): the weakest frame produces the strongest
+honesty. Four entries (depth concentrated, single acronym), answers only on
+present-tense primitives: per-action access control on records, write-once
+audit recording, FLE encryption at rest (FERPA names no technology — the
+honest framing is the stolen-backup question), the self-hosted boundary
+(no vendor cloud in the student-record path — the school-official disclosure
+category does not arise architecturally). scopeNote opens with the binding
+verdict verbatim: FERPA cannot be presented as supported today; names every
+missing machinery piece; refuses «FERPA compliant». Visual: student-record
+wire — FERPA two-tier data model made visible (directory information rows
+plaintext-operational, education-record rows ciphertext envelopes). Violet
+sector accent. Closing captures the weakest-frame position: the machinery
+unfinished, the honesty not. Hero intro rewritten PrimeBrick-centric ×6 —
+honest primitives, never FERPA support.
+
+
+---
+
+### P24 ledger — Education page COMPLETE (2026-12-19/20)
+
+Status: ✅ COMPLETE — full stamp on the weakest truth frame.
+
+- Copy ×6: `copy-education-sections.ts` (24 voices = 4 entries × 6 langs),
+  `copy-education-visuals.ts`, `copy-education-closing.ts` (closing:
+  "Il machinery è incompiuto. L'onestà no." / "The machinery is unfinished.
+  The honesty is not." — the weakest-frame position captured).
+- Visual: `student-record-proof.astro` — FERPA two-tier data model on the
+  wire: full_name/enrollment_status plaintext "directory information",
+  grades/discipline_notes/financial_aid/ssn ciphertext envelopes.
+- Page: `src/pages/[lang]/compliance/education/index.astro` rewritten
+  full-stamp (violet accent, single ferpa member, honest scopeNote opening
+  with the binding verdict verbatim, «FERPA compliant» refused ×6 and
+  spec-pinned).
+- Hero intros rewritten PrimeBrick-centric ×6 (honest primitives, never
+  FERPA support).
+- Verification: 12 RED pins confirmed pre-code → **385/385 GREEN** first
+  try against live server. `astro check`: **0 errors, 0 warnings** (the
+  soc-deep lane's transient soc-team.ts errors resolved by that lane —
+  never touched). Prova del 9 visual: two-tier student-record visual +
+  honest note («nessuno dovrebbe venderti «FERPA compliant» — noi
+  inclusi») + violet closing all verified rendered. Test count
+  progression: 373→385.
+- Commits: website __PENDING__, workspace __PENDING__.
+
+NEXT in ratified order: **ai-governance** (5 acronyms — ai-act, iso-42001,
+iso-23894, iso-42005, nist-ai-rmf; accent sky; real technical seeds exist:
+human confirmation, ownership isolation, audit, local model default) →
+then **accessibility** (4 — wcag/vpat/section-508/en-301-549; accent cyan;
+VPAT pipeline genuinely exists and is public — strongest coverage).
