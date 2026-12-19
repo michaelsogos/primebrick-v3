@@ -59,7 +59,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mintEphemeralAdminActor, destroyEphemeralActor, loginActor } from './test-auth-actor.mjs';
+import { mintEphemeralAdminActor, destroyEphemeralActor, loginActor, grantFieldsecurity, revokeFieldsecurityGrants } from './test-auth-actor.mjs';
 
 const FE_BASE = process.env.FE_BASE_URL ?? 'http://localhost:5173';
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
@@ -94,12 +94,22 @@ async function loginAndGotoVault(page, actor, base = FE_BASE) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 }).catch(() => {});
   const dismiss = page.locator('[data-testid="auth-method-enforcer-dismiss-button"]');
   if (await dismiss.count()) await dismiss.click().catch(() => {});
-  await page.goto(`${base}/vault`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/vault/personal`, { waitUntil: 'domcontentloaded' });
 }
 
 test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the real stack', async (t) => {
   const actor = await mintEphemeralAdminActor('vault_s1');
-  t.after(async () => { try { await destroyEphemeralActor('vault_s1'); } catch { /* best effort */ } });
+  // module visibility is grant-driven: access.vault.* via the throwaway granter
+  // role (production truth: an admin assignment — default-grant provisioning for
+  // every-person surfaces is a slice-2 design question, ledgered in the plan)
+  await grantFieldsecurity(actor.username, ['access.vault.*']);
+  // harness hygiene: prior crashed/interrupted runs leave orphaned vault rows
+  // behind (the ephemeral user is destroyed but owner-keyed rows persist) —
+  // same username across runs, fresh user_uuid each time. Clean slate per run.
+  psql(`DELETE FROM vault.entries WHERE owner_user_uuid IN (SELECT user_uuid FROM vault.user_keys WHERE owner_username = '${actor.username}')`);
+  psql(`DELETE FROM vault.passkey_envelopes WHERE user_uuid IN (SELECT user_uuid FROM vault.user_keys WHERE owner_username = '${actor.username}')`);
+  psql(`DELETE FROM vault.user_keys WHERE owner_username = '${actor.username}'`);
+  t.after(async () => { try { await destroyEphemeralActor('vault_s1'); } catch { /* best effort */ } try { await revokeFieldsecurityGrants(); } catch { /* best effort */ } });
 
   const browser = await chromium.launch();
   t.after(async () => { try { await browser.close(); } catch { /* best effort */ } });
@@ -181,7 +191,9 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   // B3 — wrong password: local failure, ZERO verification traffic (the no-oracle proof)
   responses.length = 0;
   await page.click('[data-testid="vault-lock"]');
-  await page.waitForSelector('[data-testid="vault-unlock-screen"]', { timeout: 10000 });
+  // ratified U1+U4: locking with a living context (the open detail) raises the
+  // unlock MODAL over the veiled content — the full screen is for cold entry only
+  await page.waitForSelector('[data-testid="vault-unlock-modal"]', { timeout: 10000 });
   await page.fill('[data-testid="vault-unlock-password-input"]', WRONG_PASSWORD);
   await page.click('[data-testid="vault-unlock-submit"]');
   await page.waitForSelector('[data-testid="vault-unlock-error"]', { timeout: 10000 });
@@ -216,13 +228,13 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   const entryUuid = psql(`SELECT e.uuid FROM vault.entries e JOIN vault.user_keys k ON k.user_uuid = e.owner_user_uuid WHERE k.owner_username = '${actor.username}' LIMIT 1`).stdout;
   assert.ok(entryUuid.length > 30, 'test fixture — entry uuid readable for the isolation probe');
   const tokenB = await loginActor(actorB);
-  const listB = await fetch(`${BE_BASE}/svc/vault/api/v1/actions/entries-list`, {
+  const listB = await fetch(`${BE_BASE}/svc/vault/api/v1/actions/vault_entries_list`, {
     headers: { authorization: `Bearer ${tokenB}` }, signal: AbortSignal.timeout(10000),
   });
   const listBBody = await listB.json().catch(() => ({}));
   const rowsB = listBBody?.entries ?? listBBody?.rows ?? [];
   assert.equal(rowsB.length, 0, 'E1 — user B listing contains zero of user A entries');
-  const getB = await fetch(`${BE_BASE}/svc/vault/api/v1/actions/entries-get`, {
+  const getB = await fetch(`${BE_BASE}/svc/vault/api/v1/actions/vault_entries_get`, {
     method: 'POST',
     headers: { authorization: `Bearer ${tokenB}`, 'content-type': 'application/json' },
     body: JSON.stringify({ uuid: entryUuid }),
