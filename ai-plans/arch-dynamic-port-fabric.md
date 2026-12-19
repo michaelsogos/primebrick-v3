@@ -41,13 +41,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-19 | prova non-vacuità del problema | ✅ FOUND | boilerplate seeda `http_port=3008` — la STESSA porta di herald (`boilerplate/db-meta/patches` vs `herald` seed): il template per futuri brick nasce già in collisione | il problema non è futuro: è presente |
 | 2026-12-19 | TIC committed+pushed, verifica push empirica | ✅ VERIFIED | commit `7659350` — `git merge-base --is-ancestor` contro il remote conferma presenza; stop-gate "push missing" era falso positivo da lane parallela (galahad `86e6871`) avanzata dopo il mio push sulla stessa branch condivisa | attesa ratifica Micha (Parte F) |
 
-## Status: ⚪ TODO — Plan date: 2026-12-19 UTC
+## Status: 🟠 DOTTRINA RATIFICATA R1-R8 — attesa risposta Q-A (lane-debug) + scelta prima slice — Plan date: 2026-12-19 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | TIC — censimento modello porte corrente (file:line) | ✅ done | 2026-12-19 | Parte A |
 | 2 | TIC — analisi meccanismi di allocazione (bind(0) vs lease centrale vs partizione statica) | ✅ done | 2026-12-19 | Parte B — bind(0) unico meccanismo atomico |
-| 3 | Decision round con Micha su D1–D5 + domande aperte Parte F | ⏳ not done | — | attende ratifica utente |
+| 3 | Decision round con Micha | ✅ done | 2026-12-19 | D1-D5 SUPERSEDED dalla dottrina ratificata R1-R8 (sezione canonica in fondo) |
 | 4 | RED spec definitiva end-user (brick doppio sullo stesso host → entrambi online e proxati, nessun EADDRINUSE) | ⏳ not done | — | dopo ratifica, prima di ogni implementazione |
 | 5 | Implementazione SDK (createMicroservice: bind derivato + advertise host) | ⏳ not done | — | |
 | 6 | Migrazione seed first-party bricks (morte `http_port`/`service_base_url` statici) | ⏳ not done | — | |
@@ -314,3 +314,110 @@ namespacing (sconsigliata: richiede namespacing di subject/schema/durable = rede
 fabric); Q2 sapore allocazione porte edge: effimero docker+discovery vs hash-stabile
 per clone; Q3 sequenza migrazione BE/FE in docker; Q4 esecuzione host-process ancora
 target supportato o docker-only ovunque.
+
+---
+
+# ★ DOTTRINA RATIFICATA 2026-12-19 — "LA STABILITÀ È COSTRUZIONE, MAI DISCIPLINA" ★
+
+> Questa sezione è il testo canonico della lane — ratifiche utente verbatim integrate.
+> Le Parti D/F precedenti sono SUPERSEDED dove in conflitto; restano come storia del
+> percorso. Le regole qui sono BINDING per ogni slice esecutiva.
+
+## R.1 Principi ratificati (verbatim utente dove virgolettato, mai riaprire senza contro-decisione)
+
+**R1 — il dev simula la produzione SEMPRE, e la produzione è infra CONDIVISA.**
+"NO, NON STAI TESTANDO SIMULANDO LA PROD, SE LA ISOLI TESTI SOLO IL MONOLITE DISTRIBUITO!!
+ANTIPATTERN!" — l'isolamento per-clone di PG/NATS è VIETATO come forma dev. Le lane
+convivono sulla stessa infrastruttura come in produzione; le magagne della complessità
+microservizi si scoprono vivendoci dentro, mai evitandole.
+
+**R2 — obiettivo invariante: IL SISTEMA NON SI SPACCA MAI.**
+"qualsiasi cosa io faccia avviando e spegnendo i brick, IL SISTEMA NON SI SPACCA MAI,
+NON CRASH, ED È RELIABLE (JetStream durables)". Duplicazione di un brick — anche
+accidentale — è la STESSA shape dello scaling orizzontale in produzione: deve essere
+un non-evento per costruzione. Se scalare è sicuro, avviare due volte è sicuro.
+
+**R3 — la stabilità non si delega MAI all'operatore.**
+"impedire che la soluzione diventi instabile per costruzione DELEGANDO A UTENTI IGNARE
+la parte sistemistica" — enforcement-by-construction totale: nessuna disciplina manuale,
+nessuna istruzione "non avviare due volte", nessuna coordinazione umana. La macchina
+assorbe l'errore umano per design.
+
+**R4 — i brick interni non pubblicano MAI porte host.**
+Pubblicare è privilegio dei soli punti di bordo (gateway/ingresso). Un brick di terze
+parti non può causare EADDRINUSE a nessuno perché non possiede alcuna porta host —
+il traffico interno è intra-rete per costruzione. (Ratifica utente: "P2 — questa è la
+vera soluzione".)
+
+**R5 — allocazione dinamica atomica dockerd per le porte di bordo.**
+`-p 0:C` + `docker port` discovery: assegnazione e bind sono un unico atto dockerd —
+nessuna corsa possibile, conflitto = errore rumoroso mai silenzioso.
+
+**R6 — tutto in docker TRANNE il FE; il BE migra a bun.**
+"stiamo portando tutto tranne FE, FE non ha senso secondo me!!!!! e BE vorrei migrarlo
+a BUN PER SEMPRE!" — il FE resta dev server host (vite); BE containerizzato e runtime
+bun definitivo.
+
+**R7 — target prod: docker engine minimo (swarm talvolta) → on-prem K8s → cloud lontano.**
+"in PROD o si parte al minimo da un docker engine … Ma di base noi provisioniamo in
+docker, e nel cloud quello che c'è sotto mi interessa solo per la parte sistemistica.
+Ma ora il cloud è MOLTO IN LA NEL TEMPO." — il design deve essere corretto su docker
+puro oggi e non precludere swarm/k8s/cloud domani.
+
+**R8 — (correzione comportamentale agente, binding) MAI alternative-pagliaccio.**
+"P1 - CAZZATA !! vorrei avere proposte vere e non palesemente sbagliate per supportare
+l'unica che poi vuoi farmi approvare !!" — ogni fork presentata all'utente contiene solo
+opzioni onestamente difendibili, mai strawmen costruiti per incanalare la ratifica.
+
+## R.2 Risposte tecniche ratificate dal design (domande utente P2/Q2 — risposte in chat)
+
+**Nessun DNS server, nessun FQDN — nemmeno in cloud.** L'advertise del brick è il suo
+SELF-IP sulla rete fabric, letto dal socket verso NATS (la rete fabric è auto-evidente:
+è quella su cui il brick parla al broker). La discovery è il registry applicativo — già
+health-aware (heartbeat, stale-detection, filtro online) — strutturalmente superiore al
+DNS round-robin che non sa chi è sano. Docker embedded DNS (127.0.0.11) resta solo per
+il bootstrapping per-nome (alias `postgres`/`nats`). Funziona identico ovunque perché è
+solo IP routing: docker bridge, swarm overlay (task IP routabili), k8s (pod IP
+cluster-routable), cloud. Nessuna magia, nessun componente aggiuntivo.
+
+## R.3 Verifiche empiriche della sessione (file:line)
+
+| superficie | verdetto | evidenza |
+|---|---|---|
+| migrazioni concorrenti | ✅ race-safe per costruzione | `primebrick-dal-v3/src/migrations/engine.ts:13` — advisory lock session-scoped, il crash lo rilascia, zero zombie; `:65` timeout 30s; `:301` acquire |
+| scheduler/due chancellor | NATS-native JetStream — la correttezza replica dipende da durable/queue semantics (già dottrina) | `chancellor/src/services/due-forwarder.ts:1-25` — trampoline `jobs.due.<lane>` → callable; arm/disarm protocollo atomico `schedule-service.ts:11` |
+| registry multi-istanza | ✅ già corretta | righe (code,base_url), round-robin proxy, `is_behind_scaler` modellato |
+| schema-ownership duplicati | ✅ già corretta | conflict check salta righe dello stesso code (service-lifecycle-subscriber.ts:387) |
+
+## R.4 Il census replication-correctness — i punti da auditare (work items della campagna)
+
+Ogni superficie singleton-sensitive va auditata e resa sicura PER COSTRUZIONE
+(idempotenza atomica / claim SKIP LOCKED / leader election — la forma si decide
+per-punto con evidenza, mai in astratto):
+
+| # | superficie | rischio sotto duplicazione |
+|---|---|---|
+| C1 | materialize/reconcile system-triggers (chancellor) | doppia riconciliazione concorrente |
+| C2 | partition-maintenance + sequence-revive jobs (sdk mounts) | doppia esecuzione manutenzione |
+| C3 | stale-detection job (BE) | doppia emissione stale events |
+| C4 | vault/KMS sweep coordinator | doppio coordinamento sweep |
+| C5 | seed/product-default reconcile al boot | scritture concorrenti stesse righe |
+| C6 | JetStream consumer shapes di OGNI subscriber | fanout accidentale invece di queue-share |
+| C7 | proxy retry on connection-refused | istanza morta entro la finestra heartbeat-stale → errore utente evitabile |
+| C8 | FE dev host multi-lane (5173) | collisione vite tra lane (minore) |
+
+## R.5 Conseguenze sulla campagna (ordine di lavoro)
+
+1. **Advertise self-IP + morte di localhost/service_base_url nei seed** — il brick registra
+   l'identità di rete reale; consumer invariati (registry-driven).
+2. **Publishing interno abolito; edge-only dinamico** — dev-stack riformato: brick senza
+   `-p`, bordi con `-p 0:C` + `docker port` riportato in `dev-stack status`.
+3. **Census replication-correctness C1–C8** — la sostanza del "mai si spacca".
+4. **BE in docker + runtime bun; FE resta host** — sequenza da decidere in slice.
+5. **Mixed-version tolerance** — infra condivisa impone versioni miste tra lane: disciplina
+   migration forward-compat + contratti fabric-spec versionati. Curriculum voluto, non evitato.
+
+## R.6 Domande residue oneste (in chat — mai indovinate)
+
+Q-A lane-debuggability: come osservi/debugghi la TUA istanza quando i consumer sono
+condivisi per costruzione? Opzioni oneste presentate in chat.
