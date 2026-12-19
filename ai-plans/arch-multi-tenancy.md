@@ -45,6 +45,7 @@ Every turn, in this order, NO EXCEPTIONS:
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-20 03:00 | M1 prima evidenza strutturale | ✅ parziale | OWNED_SCHEMAS = [system, public, custom] closed-set immutabile in codice (be/db/owned-schemas.ts) — system primario per builtins+patch registry, business su public; il DAL delega a un layer repository (dal-v3/repository/repository.ts, 271KB) dove fluiscono le letture — MA la composizione query e distribuita tra operazioni entity, il punto-unico-per-il-filtro NON e ancora accertato: serve lettura dedicata del repository, non grep. Lezione: il linchpin del candidato 1 richiede analisi profonda, mai verdicto su frammenti | M1 continua: mappa composizione query nel repository |
 | 2026-12-20 02:00 | census stato corrente identità/dati | ✅ done | vedi Part A — tenant key esiste nell'identità, zero enforcement dati | TIC candidati modelli |
 
 ## Status: 🟠 TIC APERTA — census completato, design candidati da verificare — Plan date: 2026-12-20 02:00 UTC / 03:00 CET
