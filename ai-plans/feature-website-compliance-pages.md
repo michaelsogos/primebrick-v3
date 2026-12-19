@@ -1689,3 +1689,121 @@ iso-23894, iso-42005, nist-ai-rmf; accent sky; real technical seeds exist:
 human confirmation, ownership isolation, audit, local model default) →
 then **accessibility** (4 — wcag/vpat/section-508/en-301-549; accent cyan;
 VPAT pipeline genuinely exists and is public — strongest coverage).
+
+
+---
+
+### P25 — AI-governance sector page full-stamp directive (2026-12-20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "fallo partire" — education ratified implicitly, next in the
+ratified order is ai-governance (5 acronyms: ai-act, iso-42001, iso-23894,
+iso-42005, nist-ai-rmf; accent sky; slug /compliance/ai-governance/).
+
+CRITICAL TRUTH FRAME — receipts read this session (never memory):
+- this plan I6 (lines 379-401): strong implementation evidence — AI service
+  inference-only (the model never executes application tools itself, the
+  caller drives the tool loop; `primebrick-us-v3/ai/docs/dev-guide/index.mdx:13-17`);
+  write/action tools user-gated — client-tool-call events become pending
+  confirmations, "the action never executes itself", bounded 8-step loop
+  (`use-agentic-wire.svelte.ts:18-27`,`:65-68`,`:617-628`), decline first-class;
+  persistent browser E2E contract proves confirmation gates actions
+  (`primebrick-fe-v3/src/e2e/agentic-assistant-tools.spec.ts:27-44`);
+  conversations ownership-scoped via created_by, delete cascades physically
+  in one transaction (`conversations.service.ts:77-96`,`:191-210`); write
+  actions confirmed + audited like user actions + bounded by the user's
+  permissions (`user-guide/index.mdx:26-47`); RAG grounded in product docs
+  via pgvector/HNSW (`dev-guide/index.mdx:43-77`); default LLM local
+  self-hosted mistral.rs/Qwen3-4B (`dev-guide/index.mdx:314-322`) —
+  sovereignty evidence, not legal compliance; optional PII redaction for
+  cloud LLMs (`redaction.ts:1-18`,`:31-33`,`:47-87`) BUT live census found
+  `redact_pii=false` — available control, NOT enforced default; per-request
+  telemetry model/tokens/steps/RAG/latency/errors + feedback rows
+  (`dev-guide/index.mdx:219-247`) BUT ai_telemetry has no retention
+  enforcement; per-user rate limiting (`dev-guide/index.mdx:143-156`).
+- this plan I6 gaps: NO AI Act applicability analysis, no provider/deployer
+  role analysis, no risk classification, no Article 50 transparency audit,
+  no FRIA/impact assessment, no model inventory/change governance, no
+  dataset/provenance governance, no AI incident process, no bias/robustness
+  evaluation program, no formal human-oversight policy. Confirmation
+  architecture is strong technical evidence for human control but NOT
+  "human oversight compliance" alone.
+- this plan line 467: EU AI Act **Partial/Strong technical seeds**; lines
+  469-472: ISO 42001 absent as mapping (seeds exist), ISO 23894 absent,
+  ISO 42005 absent, NIST AI RMF absent — none is a product certification
+  automatically conferred by code.
+- this plan I6: Regulation (EU) 2024/1689 in force; consolidated version
+  dated 2026-07-27 (post Regulation (EU) 2026/1744) — article-level copy
+  must use the current consolidated text.
+
+Design consequences (binding): the frame is PARTIAL-STRONG — real seeds
+exist and are named with receipts, but no framework is presented as
+supported. 14 demand→mechanism entries, answers only on present-tense
+architecture:
+- ai-act (4 entries): human oversight Art.14 → the confirmation gate
+  (action never executes itself, decline first-class, 8-step bound, E2E
+  contract); record-keeping → per-request telemetry + write-once audit
+  (honest: no retention enforcement yet); sovereignty of inference → local
+  model default, prompts never cross into a vendor cloud unless chosen;
+  accountability → write actions audited exactly like user actions.
+  scopeNote: no applicability/risk-classification/Art-50 audit/FRIA exists;
+  roles belong to provider/deployer; refuses «AI Act compliant».
+- iso-42001 (3 entries): ownership isolation + physical cascade delete;
+  bounded operation; feedback loop. Note: certifies organizations, never
+  products — no management-system artifact can ship in a box.
+- iso-23894 (2 entries): inference-only architecture (model proposes,
+  system disposes); per-user rate limiting. Note: no risk artifacts exist.
+- iso-42005 (2 entries): telemetry as the raw material assessments are
+  written FROM; RAG grounding — knowledge with a stated source. Note: 2025
+  standard, zero assessment machinery.
+- nist-ai-rmf (3 entries): privacy-enhanced → PII redaction (HONEST:
+  opt-in, live census redact_pii=false — available not enforced); secure →
+  ownership+audit+local inference; transparent → the published user-facing
+  contract. Note: voluntary vocabulary, no formal profile.
+Visuals (one per section): human-confirmation gate (ai-act flagship),
+conversation ownership isolation, bounded 8-step loop, telemetry stream,
+local inference boundary. Sky sector accent. Closing: the laws are young,
+the control is built — support carries the honesty about what belongs to
+organizations. Hero intro rewritten PrimeBrick-centric ×6 within the
+partial-strong frame. «AI Act compliant» refused ×6 + spec-pinned.
+
+
+---
+
+### P25 ledger — AI-governance page COMPLETE (2026-12-20)
+
+Status: ✅ COMPLETE — full stamp on the partial-strong truth frame.
+
+- Copy ×6: `copy-ai-governance-sections.ts` (84 voices = 14 entries × 6
+  langs: ai-act 4, iso-42001 3, iso-23894 2, iso-42005 2, nist-ai-rmf 3),
+  `copy-ai-governance-visuals.ts` (5 visuals ×6), `copy-ai-governance-
+  closing.ts` (closing: "Le leggi sono giovani. Il controllo è già
+  costruito." — support carries the organizational honesty).
+- Visuals: `confirmation-gate-proof.astro` (ai-act flagship — the action
+  never executes itself, decline first-class, pending state pulsing),
+  `conversation-ownership-proof.astro` (alice rows visible / bob rows dimmed
+  struck), `bounded-loop-proof.astro` (steps 1-7 → the wall at step 8),
+  `telemetry-stream-proof.astro` (model/tokens/steps/latency rows),
+  `local-inference-proof.astro` (boundary box, mistral.rs local + data
+  inside, cloud LLM api outside struck-through absent-by-default).
+- Page: `src/pages/[lang]/compliance/ai-governance/index.astro` rewritten
+  full-stamp (sky accent, 5 members, honest scopeNotes — «AI Act compliant»
+  refused ×6 spec-pinned; redaction entry carries live-census honesty:
+  available control, census off, NOT enforced default).
+- Hero intros rewritten PrimeBrick-centric ×6 within the partial-strong
+  frame (facts with receipts, never compliance claims).
+- Verification: 12 RED pins confirmed pre-code → **397/397 GREEN** first
+  try on the harness ephemeral server (user dev server was down — harness
+  booted its own isolated instance per doctrine, never touched port 4321).
+  `astro check`: **0 errors, 0 warnings** (210 files). Prova del 9 visual:
+  confirmation gate + bounded loop + closing all verified rendered on the
+  harness ephemeral server (port 4331, torn down after). Test count
+  progression: 385→397.
+- Commits: website __PENDING__, workspace __PENDING__.
+
+NEXT in ratified order: **accessibility** — the last sector page (4
+acronyms: wcag, vpat, section-508, en-301-549; accent cyan; the VPAT
+pipeline genuinely exists and is public — strongest coverage, but the plan
+I7 truth constraints bind: artifact stale 2026-09-27 with 73 violations,
+scan manual not build-enforced, home "every route, every build" claim
+UNTRUE today — the page must say "evidence pipeline exists; current report
+is dated and contains violations", never "WCAG compliant").
