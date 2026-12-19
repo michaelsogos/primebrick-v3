@@ -1079,6 +1079,32 @@ Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledge
 - **GAP-1/GAP-2 chiusi in S4.3** perché il byte path end-to-end è il primo consumatore reale di entrambi — chiuderli prima sarebbe lavoro senza prova del 9 possibile.
 - **Compose seaweedfs in be-v3/infra** perché è dove vive lo stack dev; il service storage legge endpoint da config_entries seeded (env-policy: solo DATABASE_URL in env).
 
+
+## INTERLOCK — coordinamento lane explorer/vault/drive (2026-12-19 sera, ratificato in chat)
+
+Contesto: due sessioni parallele. QUESTA lane (object-storage) possiede il perimetro admin:
+explorer private/public storage + secrets-vault operativo FE + email assets plane (task 6).
+La lane sorella (feature-drive-file-explorer + feature-user-vault-zeroknowledge) possiede:
+drive org/user + vault zero-knowledge + migrazione vault→avalon in volo.
+
+### Decisioni binding interlacciate
+1. **kind:"explorer"** entra nel vocabolario nav (sdk nav-declaration) come archetype
+   HOST-RENDERED — mai remote-chunk per consumatore. Almeno 4 consumatori previsti:
+   private storage, public storage (questa lane), drive org/user, vault (lane sorella).
+   Design tree+ELT confermato da ENTRAMBE le lane (P2.1/P2.2 di questo piano = la forma).
+2. **Ownership archetype explorer FE: QUESTA lane** — tree+ELT in fe-v3/ui, page-resolver,
+   kind vocabulary sdk. La lane sorella consuma l'archetype per drive/vault, mai lo reinventa.
+3. **Zone disjoint**: questa lane NON tocca avalon/src/index.ts, entities vault-zk, drive brick;
+   la sorella non tocca sdk nav-declaration, fe page-resolver, ui tree primitive, leaf storage
+   di avalon nav. File caldo condiviso: avalon nav-declaration — la sorella integra prima
+   (migrazione in volo), questa lane aggiunge leaf explorer DOPO, edit puramente additivi.
+4. **Segreti — confine permanente**: vault zero-knowledge utente = LORO; vault operativo
+   piattaforma (ex-config-entry, api keys servizio) = QUESTA lane. Mai mescolare i due mondi.
+5. Enforcement object_grants query-level: owned dalla lane sorella (deferimento ledgered).
+   L'explorer admin funziona senza perche admin vede per capability RBAC.
+6. Registry istanze morte: osservazione consegnata alla lane fabric (instance_id assente
+   in unregister payload — righe-istanza e righe-claim schiacciate nella stessa tabella).
+
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 14:05 UTC
 
 | # | Task | Status | When | Notes |

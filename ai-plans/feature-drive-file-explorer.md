@@ -71,6 +71,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | verifica stato avscan (correzione utente) | ✅ INTEGRATO | `avscan/src` completo (clamd/scanner/seaweed/store), commit us-v3 `b518d0d` pipeline live-verified; bytepath pubblica scan.requested+wake; lifecycle effimero waker; MAX_ATTEMPTS 2 ratificato | il drive eredita scan gratis |
 | 2026-12-18 | cross-ledger da TIC vault round 1: enforcement object_grants query-level MAI implementato (`bytepath.ts:451` "Grant evaluation lands with the explorer slice" — deferimento esplicito a QUESTA lane) | 🔴 gap owned da questo piano | il filtro grants è scope del drive explorer slice per il byte-path stesso — la domanda TIC-1 ownership grants ora include: il drive implementa l'enforcement per primo e diventa il precedente | TIC-1 all'attivazione |
 
+
+## INTERLOCK — vedi arch-object-storage.md sezione omonima (2026-12-19 sera)
+
+Coordinamento ratificato in chat con utente: kind:"explorer" host-rendered condiviso,
+archetype FE owned da lane object-storage, questa lane CONSUMA per drive/vault.
+Ownership e zone disjoint: leggere la sezione interlock del piano object-storage —
+la verita coordinata vive li, questo e solo il puntatore.
+
 ## Status: ⚪ SEED — da attivare per direttiva utente — Plan date: 2026-12-18
 
 | # | Task | Status | When | Notes |
