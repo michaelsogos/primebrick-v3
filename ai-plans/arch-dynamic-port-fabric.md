@@ -591,3 +591,52 @@ ephemeral (core — unico path onesto per pin.>* che sfuggono capture per design
 `--await-response` = consumption evidence su herald.response.<request_id> (indipendente
 dal log level). Placement in herald/scripts perché la risoluzione moduli in-container
 è path-based e l'albero herald risolve pg+sdk (provato empiricamente; us-v3/scripts NO).
+
+## R.11 DECOMPOSIZIONE HTTP-PIN RATIFICATA (utente 2026-12-19, "procedi")
+
+Contesto insegnato e corretto dall'utente: BE e webhook sono le UNICHE due brick con
+superficie pubblica. Il proxy /svc/* è l'ingresso pubblico — il 401 della prima esecuzione
+era il design corretto (chiunque arrivi deve autenticarsi come utente), non un'anomalia.
+Conseguenza ratificata: il pin via proxy è TRAFFICO UTENTE e va testato nel mondo che
+possiede sessioni utente per costruzione (e2e playwright, attori mintati) — slice separata.
+La spec fabric S1 verifica invece la superficie diretta ip:port (Q-C ratificata): ogni
+istanza serve la propria /health al proprio indirizzo pubblicato, da host E intra-fabric.
+
+### Decisioni operative ratificate
+1. spec fabric: asserzioni proxy-pin SOSTITUITE da asserzioni direct-reach (host + intra-fabric)
+2. spec e2e proxy-pin = slice separata post-fleet (piccola, macchinario sessioni esiste)
+3. coherence fix: anche il platform herald deve advertise-universale
+   (PRIMEBRICK_ADVERTISE_URL=http://host.docker.internal:3008 nella docker entry) —
+   localhost:3008 intra-fabric è ambiguo per costruzione (da un altro container è il
+   container stesso). Completamento della migrazione herald, non scope creep.
+
+### Stato esecuzione precedente (misurato)
+7/10 GREEN — piano NATS completo verde + kill absorption; 3 FAIL tutti al muro auth
+proxy (mai alla logica pin). Lane row transita offline correttamente dopo il kill.
+
+## R.12 S1 GREEN — spec madre 10/10 + prova del 9 (2026-12-19, sessione corrente)
+
+### Spec GREEN eseguita in sessione — fabric-instance-pin.test.mjs 10/10
+1. entrambe le istanze online con base_url distinte ✓
+2. lane advertise = verità di deploy iniettata ✓
+3. unpinned consumato esattamente una volta sul gregge ✓
+4. pin alla lane consumato (deliverability forzata alla replica non-default) ✓
+5. pin alla platform consumato ✓
+6. pin a istanza inesistente mai consumato (no silent reroute) ✓
+7. lane /health al suo indirizzo pubblicato, host-side ✓
+8. lane raggiungibile INTRA-FABRIC allo stesso indirizzo ✓
+9. platform /health al suo indirizzo ✓
+10. kill lane: traffico unpinned ancora consumato esattamente una volta, zero errori ✓
+
+### Prova del 9 end-user (DB/HTTP come li vede l'utente)
+- `service_registry` reale: 4 righe raccontano il lifecycle completo — platform online
+  all'indirizzo universale, righe lane offline dopo i kill, e la riga fantasma del
+  container ricreato transitata online→**stale** DA SOLA: la stale-detection self-heala
+  le istanze morte senza deregistrazione pulita (misurato, non assunto).
+- curl host `http://host.docker.internal:3008/health` → 200 con instance_id vivo.
+- coherence fix applicata: platform herald advertise universale via dev-stack entry,
+  restart eseguito col comando governato (dev-stack restart herald).
+
+### S1 = DONE. Apertura S-fleet: migrazione docker-dev dei brick rimanenti
+(ai, webhook, crm, storage, vault, emailsender, boilerplate — mai FE).
+Slice e2e proxy-pin schedulata separatamente (sessioni utente playwright).

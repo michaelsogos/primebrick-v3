@@ -79,6 +79,13 @@ const SERVICES = [
         // the process shape (reference pattern: chancellor entry).
         PRIMEBRICK_MIGRATION_TRUST: 'dev',
         PRIMEBRICK_DEV_CONTAINER: '1',
+        // Advertise truth (arch-dynamic-port-fabric R.11): the brick registers
+        // the UNIVERSAL docker-dev address — reachable from the host AND from
+        // fellow containers. localhost:<port> would be host-only truth and
+        // actively wrong intra-fabric (from another container it is that
+        // container's own loopback). Boot-construction env: the host-published
+        // port mapping is unknowable from inside the container by construction.
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3008',
       },
       workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/herald`,
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/herald --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
