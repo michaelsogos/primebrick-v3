@@ -1415,3 +1415,31 @@ frame anatomy replicated):
 
 Visual prova del 9 on 4 of 5 rendered proofs (erasure-copies after fix,
 infrastructure-boundary, gpc-flow) — self-explaining, doctrine-clean.
+
+---
+
+### P20 — Closing block directive (2026-12-19, user verbatim) + design + receipts
+
+User verbatim: "facciamo il blocco finale e chiudiamo la pagina" — answering
+the agent-proposed gap analysis (page ends in the air after the last visual;
+the thesis opened in the super-hero is never collected).
+
+Canon receipts read this session: src/pages/[lang]/index.astro:132-135 — the
+home thesis closing: centered, text-3xl/4xl/5xl, gradient sky→fuchsia→sky with
+background-clip, two-line statement. CTA pair = the home canon already
+ratified for this page (P12/P14).
+
+Design: closing section after the last acronym section — centered thesis
+two-liner in the home canon ("Le leggi cambiano. / La fisica dei dati no."),
+one supporting line collecting the argument (same construction answers six
+laws; the next law asks the same physical things), then the CTA pair repeated.
+Copy module copy-privacy-closing.ts ×6 definitive.
+
+Ledger 2026-12-19 (P20 closing): RED confirmed 6/6 lang pins failing ->
+implemented copy-privacy-closing.ts + data-closing block (home thesis canon,
+centered gradient, CTA pair repeated). Incident: a mid-turn python replace
+never wrote the file back -> privacy page 500 -> 115 spec failures cascaded
+(proof the suite exercises the page for real) -> root-caused in minutes,
+fixed with direct edit. GREEN 325/325 on the real server. Prova del 9:
+closing rendered in canon, verified as LAST element in main before footer.
+astro check 0 errors. Website commit + workspace commit pending in this row.
