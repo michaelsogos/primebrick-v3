@@ -549,3 +549,45 @@ finish clone-agnostico scripted, branches-on-origin come registry vivo delle lan
 - MANCANTE: dev-stack entry docker, stop host herald, boot container, spec GREEN
 - fatto territoriale: herald host è dev-stack-tracked (temp/dev/herald.json pid 217748) —
   lifecycle agent-owned per dev-server.md, migrazione ordinata dall'utente copre lo stop
+
+## R.10 SESSIONE 2026-12-19 (pomeriggio) — boot container herald + evidence empiriche S1
+
+### Doc receipts (doc:line — lette PRIMA di agire in questa sessione)
+- `ai-plans/arch-dynamic-port-fabric.md:127` — D1 bind derivato, service_base_url derivata
+- `ai-plans/arch-dynamic-port-fabric.md:136-139` — D3 ordine di derivazione advertise_host
+- `ai-plans/arch-dynamic-port-fabric.md:103-104` — rendezvous bootstrapping NATS/PG
+- `chancellor/src/index.ts:120-127` — pattern trust migration (PRIMEBRICK_MIGRATION_TRUST, boot-construction env)
+- `sdk/src/nats/nats-routes.ts:344-388` — shadow pin montata per OGNI route (core+durable) — loose end della sessione precedente CHIUSO: la montatura è incondizionata nel loop, prima del branch durable
+- `herald/src/controllers/nats-sub/email-send.ts:36-56` — route durable, permission SYSTEM_PROCESS mista, taken-charge + response su herald.response.<request_id>
+- `sdk/src/auth/session-context.ts:156-170` — systemAuthUser: la porta macchina legittima (sentinella esplicita)
+- `be/src/modules/auth/services/email-sender.ts:51-55` — pattern produzione: buildNatsAuthHeaders(systemAuthUser()) + publish
+
+### Fatti empirici misurati sullo stack reale (mai assunzioni)
+1. **brick herald in docker BOOTA e registra instance_id**: health `{"instance_id":"5f536ddb92b2"}` = container short id; riga registry `herald|http://localhost:3008|5f536ddb92b2|online` — catena SDK→register→BE→PG verificata in information_schema.
+2. **Causa del crash-loop**: herald aveva il pattern trust PRE-chancellor (`NODE_ENV===production ? release`); il container è production-shaped per costruzione ma migra il db DEV (patch dev-signed). Fix: pattern chancellor applicato a herald/src/index.ts (commento incluso).
+3. **host Windows NON raggiunge gli IP container**: curl http://172.19.0.8:3008 → 000 (misurato). Conferma empirica del vincolo docker-desktop VM.
+4. **host.docker.internal risolve sull'host** (LAN IP 192.168.0.224) e la porta pubblicata risponde 200 — indirizzo UNIVERSALE nella topologia docker-dev: raggiungibile da host E da container.
+5. **NATS monitoring 8222 non risponde** (porta pubblicata ma server non in ascolto) — attribuzione via monitoring scartata.
+6. **logger default level=info** (sdk logger.ts:75) — `logger.debug` filtrato: la riga di ricezione herald (`Received email send request`, debug-level) è invisibile in container production-shaped. Attribuzione via logs sul livello debug IMPRATICABILE.
+7. **La shadow pin è VIVA**: denial RBAC nei log (`herald.send.email denied: No user identity`) ai timestamp esatti dei probe pin — la governance chain gira sul subject shadow.
+8. **Ciclo completo consumo pin PROVATO**: publish pin.<iid>.herald.send.email con identità sistema serializzata (buildNatsAuthHeaders(systemAuthUser)) → response-consumed count=1 su herald.response.<request_id>. La response arriva veloce anche per template inesistente (failure path emette subito).
+
+### Raffinamento dottrinale applicato (da ratificare) — advertise per-istanza
+D3 recita "config esplicita service_advertise_host se presente" — ma la riga config è
+CONDIVISA per service-code: non può per costruzione esprimere verità per-istanza. In
+docker-dev la verità di deploy (porta host pubblicata) la conosce solo chi crea il
+container. Applicato: `PRIMEBRICK_ADVERTISE_URL` env injection — boot-construction env,
+stessa classe sanzionata di DATABASE_URL/PRIMEBRICK_MIGRATION_TRUST/PRIMEBRICK_DEV_CONTAINER
+(precedenti chancellor). È la lettura coerente di D3 in mondo multi-istanza, non una
+deviazione: "advertise_host è verità di deployment". In produzione (tutto intra-fabric)
+l'ordine D3 resta; in docker-dev la verità pubblicata vince perché il pubblico è misto
+(BE-on-host in transizione + consumer intra-fabric).
+Implementazione: create-microservice.ts — `process.env.PRIMEBRICK_ADVERTISE_URL ?? configLoader.require("service_base_url")` (+12 righe con commento dottrinale).
+
+### Harness fabric-publish.mjs (herald/scripts/)
+Publisher governato in-container: vault key material via SecretVaultReader (stesso wiring
+di createMicroservice:523-533), identità sistema serializzata, publish durable (JS) o
+ephemeral (core — unico path onesto per pin.>* che sfuggono capture per design),
+`--await-response` = consumption evidence su herald.response.<request_id> (indipendente
+dal log level). Placement in herald/scripts perché la risoluzione moduli in-container
+è path-based e l'albero herald risolve pg+sdk (provato empiricamente; us-v3/scripts NO).
