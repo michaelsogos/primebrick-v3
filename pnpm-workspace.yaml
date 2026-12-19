@@ -12,6 +12,7 @@ packages:
   - "../primebrick-us-v3/waker"
   - "../primebrick-us-v3/avscan"
   - "../primebrick-us-v3/galahad"
+  - "../primebrick-us-v3/lancelot"
   - "../primebrick-dal-v3"
   - "../primebrick-decimal"
   - "../primebrick-v3-sdk"
