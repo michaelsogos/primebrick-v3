@@ -1198,3 +1198,26 @@ Scope: privacy page edits + copy-sector-heroes privacy intro ×6 + sector-page.a
 template inherits the anatomy fixes (width, no index, canon CTAs) — the template
 replicates the ratified aesthetic, which is now THIS. Overview untouched (no
 feedback, still frozen-loved).
+
+### P11 — Iteration execution ledger (2026-12-19, in-session)
+
+Spec-first chain: 127 anatomy pins RED → implementation → **211/211 GREEN**
+against the real :4321 server. One spec bug found mid-run: the width pin caught
+the compiled Tailwind css definitions inside <style> instead of markup usage —
+fixed to pin class-attribute usage (the end-user truth), never weakened.
+
+Implemented:
+1. privacy/index.astro — hero max-w-5xl canon, section index DEAD (hero closes
+   with CTAs), CTAs canon shape: Contatti primary gradient sky→cyan rounded-xl
+   hover:scale-105 first, Docs bordered-secondary second (user ordering).
+2. copy-sector-heroes privacy intro rewritten ×6 PrimeBrick-centric:
+   encrypts field-by-field by construction / access already logged / erasure
+   reaches backups / proof exists before being asked — zero importance-lecture.
+3. sector-page.astro template inherits the same anatomy fixes — the 6 sibling
+   sector pages conform automatically.
+4. Copy doctrine ledgered (P10): sector intros present PrimeBrick excellence,
+   never the topic importance — other sectors revisited at their iteration.
+
+Prova del 9 visual: /it/compliance/privacy/ — hero narrow canon, PrimeBrick-
+centric intro, canon CTAs closing the hero, GDPR section hero directly after —
+the index is gone, the series starts immediately.
