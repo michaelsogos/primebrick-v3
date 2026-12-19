@@ -1106,3 +1106,51 @@ ti sia replicabile mentre fai la prima pagina".
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+### P9 — TOC execution ledger (2026-12-19, in-session)
+
+Spec-first chain honored: spec updated to Part P truths → RED 45 failed/39 passed
+→ implementation → GREEN.
+
+**Implemented:**
+
+1. `src/i18n/compliance/copy-sector-heroes.ts` — sector super-hero copy ×7 sectors
+   ×6 languages (eyebrow/tagline/intro — the sector thesis that unites each family).
+2. `MenuCopy.sectorTaglines` — short menu taglines (3-6 words) ×7×6 in
+   copy-en-it/copy-rest; the megamenu tile descriptor asset.
+3. `src/i18n/compliance/sectors.ts` — single source of truth: SECTOR_ORDER,
+   SECTOR_SLUG (sec-it→security), SECTOR_MEMBERS, SECTOR_ACCENT, SECTOR_ICON.
+4. `src/components/svelte/ComplianceMegaMenu.svelte` — REWRITTEN small: exact
+   use-cases mirror (560px panel, all-entry + 7 flat sector tiles in 2-col grid,
+   zero acronym tiles, zero group headers, zero dead tiles). The 29-tile wall is dead.
+5. `src/components/compliance/sector-page.astro` — shared L2 template replicating
+   the frozen privacy anatomy without touching it: super-hero (eyebrow/h1/thesis
+   tagline/intro/CTAs) + visual section index + wow section-hero series with anchors;
+   accent color parametrized per sector (sec-it rose, health emerald, fintech amber,
+   education violet, ai-governance sky, accessibility cyan).
+6. Six route files: security, health, fintech, education, ai-governance,
+   accessibility — thin wrappers, `prerender = true`, ×6 languages.
+7. Overview: LIVE_SECTORS completed (the single permitted wiring touch — zero
+   aesthetic change, declared per P8): every acronym tile now live-linked to its
+   section anchor.
+
+**Verification (all in-session):**
+
+- RED before implementation: 45 failed / 39 passed (new truths pinned).
+- GREEN after: **84/84 passed** against the real dev server on :4321 (reused,
+  nothing booted) — megamenu smallness, never-acronyms, overview ×6 live anchors,
+  all 7 sector pages ×6 with sections+anchors, zero certification self-claims,
+  previews dead.
+- `astro check`: **0 errors**.
+- Prova del 9 visual (playwright MCP on the real server): megamenu open — small
+  panel, home entry + 7 tiles, Italian chrome correct; `/it/compliance/security/`
+  super-hero with rose accent + 9-tile visual index; anchor navigation
+  `/it/compliance/security/#soc-2` landing exactly on the SOC 2 section hero —
+  the wow series confirmed (SOC 2 / NIST CSF / CISA ZTMM heroes in sequence).
+
+**Incident mid-flight**: heredoc escaping ate the apostrophe escapes in the Italian
+copy block (parse error, 500s) — root-caused, fixed by rewriting the it block with
+double-quoted strings; lesson: never heredoc-copy with embedded escapes, write the
+script file instead.
