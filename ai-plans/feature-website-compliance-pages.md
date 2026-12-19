@@ -1443,3 +1443,64 @@ never wrote the file back -> privacy page 500 -> 115 spec failures cascaded
 fixed with direct edit. GREEN 325/325 on the real server. Prova del 9:
 closing rendered in canon, verified as LAST element in main before footer.
 astro check 0 errors. Website commit + workspace commit pending in this row.
+
+---
+
+### P21 — Security sector page full-stamp directive (2026-12-19, user verbatim) + design + receipts
+
+User verbatim: "perfetta, avanti il prossimo" — after ratifying the privacy
+page as closed ("perfetta"). The privacy page is the FINAL STAMP: super-hero
++ per-section (hero + demand→mechanism entries + one significant skeleton
+visual + honest scope notes) + closing thesis block. Security is the next
+sector — the biggest: 9 acronyms.
+
+Doc receipts read this session:
+- sectors.ts:23-31 — security inventory ratified: iso-27001, iso-27002,
+  iso-27017, soc-2, nist-csf, cisa-ztmm, nis2, owasp, cra
+- plan coverage rows (this file, positions ~65609-66600): per-acronym truth —
+  27001 strong technical (RBAC/MFA/audit/encryption) BUT certifies ORGANIZATIONS
+  not products (honest note mandatory); 27002 strong technical FLE public;
+  27017 no mapping — cloud = your-infra boundary argument; SOC2 partial
+  technical, attestation is an auditor report never a product property; NIST
+  CSF voluntary outcomes not certification; ZTMM strong-but-narrow identity
+  pillar (passkeys+stepup) + internal signed service identity (A7 envelope);
+  NIS2 real controls, Art.23 24h/72h reporting needs facts the audit stream
+  already carries; OWASP strong-ish engineering baseline not a cert; CRA
+  absent mapping — secure-by-default/update primitives, scope honestly.
+- section-mechanisms.astro:1-52 — the privacy entries anatomy: mono ref badge
+  + title, two-col what/how grid, optional scope note box.
+- copy-sector-heroes.ts sec-it intro — written pre-doctrine, topic-centric:
+  must be rewritten PrimeBrick-centric per the copy doctrine ratified P13.
+
+Design decisions (agent judgment, user will judge on the rendered page):
+- uniform 2 entries per section (18 total) — quality over depth-per-section;
+  the user may ask more for lead frameworks after seeing the page.
+- 1 skeleton visual per section in the art32 window-chrome anatomy, designed
+  to self-explain: grant gate (27001), FLE ciphertext (27002), your-infra
+  deployment shapes (27017), continuous-evidence stream (soc-2), five-function
+  columns IDENTIFY..RECOVER (nist-csf), signed internal envelope (ztmm),
+  24h/72h incident timeline (nis2), injection as inert data (owasp),
+  secure-by-default first boot (cra).
+- extract generic mechanism-entries.astro; privacy section-mechanisms becomes
+  a thin adapter feeding identical markup (frozen-page constraint honored —
+  rendered output unchanged).
+- security page = custom astro page mirroring privacy anatomy (rose accent),
+  replacing the thin template wrapper for this sector only.
+- closing block = same stamp as privacy, security-specific thesis copy.
+- super-hero intro rewrite PrimeBrick-centric ×6.
+
+Ledger 2026-12-19 (P21 security full stamp): RED confirmed 12/12 pins failing
+(6 langs x entries+visuals test + closing test) -> implemented:
+copy-security-sections.ts (1212 lines, 9 sections x 2 entries x 6 langs,
+honest scope notes on iso-27001/soc-2/cisa-ztmm/cra), copy-security-visuals.ts
++ copy-security-closing.ts x6, mechanism-entries.astro extracted generic
+(privacy section-mechanisms now thin adapter, rendered output unchanged —
+frozen constraint honored), 9 proof visuals in art32 anatomy, security
+index.astro custom page replacing the thin template wrapper (rose accent),
+sec-it hero intro rewritten PrimeBrick-centric x6 per P13 doctrine.
+GREEN 337/337 first shot on the real server. Prova del 9: super-hero rose
+accent + PrimeBrick-centric intro verified rendered; injection-inert visual
+self-explaining (hostile input -> inert $1 parameter); closing gradient
+rose-tinted matching sector accent. Strange floating pill in screenshots
+verified NOT in page DOM — automation browser artifact, innocent.
+astro check 0 errors. Commits pending in this row.
