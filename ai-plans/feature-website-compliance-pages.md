@@ -1298,3 +1298,59 @@ Implemented on privacy + sector template:
 
 Prova del 9 visual: /it/compliance/privacy/ — "Leggi la Documentazione" with
 the correct icon, identical anatomy to the home hero pair.
+
+---
+
+### P16 — Page completion directive (2026-12-19, user verbatim) + design + doc receipts
+
+User verbatim: "la pagina è da completare !"
+
+Evidence first (never interpretation without looking): scrolled the live page —
+after the GDPR deep section the five sections (ccpa-cpra, iso-27701, iso-27018,
+iso-27555, eu-data-act) render as bare heroes: acronym + tagline + one-line
+description, then nothing. The page visually deflates — this is what
+"incomplete" means. P4 doctrine said hero-only sections are complete pages
+with depth growing over time; the user now orders the completion NOW.
+
+THE DESIGN (derivable from doctrine, no open question):
+- register = the ratified GDPR pattern: whatLabel "What the law demands" /
+  howLabel "How the platform answers" (copy-gdpr-deep.ts:60-80) — demand→
+  mechanism pairing IS the page thesis made flesh ("i meccanismi si ripetono
+  perché una costruzione sola li serve tutti").
+- visual anatomy = art32-fle-proof.astro:30-50 minus the proof visual: mono
+  ref badge (font-mono text-sm font-semibold text-blue-400) + entry title
+  (text-2xl font-semibold) + grid lg:grid-cols-2 what/how.
+- content sources (receipts): analysis-ccpa-readiness.md:72-77 (§1798.100-130
+  baseline), analysis-cpra-readiness.md:31 (CPRA deltas: correction, SPI,
+  GPC), feature-privacy-hyper-compliance.md:170-173 (ISO 27555 Edition 2 in
+  FDIS — honest precision), Parte C/D deltas per framework.
+- truth discipline: mechanisms that exist today (FLE, crypto-erasure M7,
+  audit write-once) in present tense; machinery in roadmap per the ratified
+  truth doctrine (plan exists → assumed true, GDPR-register voice); ISO 27701
+  carries the honest scope note — it certifies ORGANIZATIONS, never products.
+- scope: privacy page first (the validation surface); the sector template
+  replicates the SHAPE after user verdict — same pattern as every iteration.
+
+### P17 — Page completion execution ledger (2026-12-19, in-session)
+
+Spec-first: 30 RED pins (5 sections × 6 languages) → **289/289 GREEN** first
+attempt against the real :4321 server.
+
+The editorial construction:
+- new i18n module copy-privacy-sections.ts — ×6 languages definitive: 15
+  mechanism entries total (4 CCPA+CPRA: §1798.110-115/105/120+.135/121; 2+note
+  ISO 27701; 3 ISO 27018; 3+note ISO 27555; 3 EU Data Act) in the ratified
+  whatLabel/howLabel register. The mechanisms repeat across sections ON
+  PURPOSE — the repetition is the page thesis made flesh ("one construction
+  serves them all"). Honest scope notes: ISO 27701 certifies organizations
+  never products; ISO 27555 edition-2-in-FDIS precision.
+- new component section-mechanisms.astro — exact art32 anatomy (mono ref
+  badge, text-2xl title, grid lg:grid-cols-2 what/how) minus the proof visual;
+  scope note as a bordered honest box.
+- privacy page wiring: each hero-only section now renders its entries.
+
+Prova del 9 visual: /it/compliance/privacy/#iso-27555 — the section no longer
+deflates: entries in the exact register, two-column demand/answer grid.
+Scope notes verified on wire it+en. Awaiting user verdict; the sector
+template replication of the SHAPE for the other 6 sector pages is the natural
+follow-up, section-by-section deep visual canonization remains the long road.
