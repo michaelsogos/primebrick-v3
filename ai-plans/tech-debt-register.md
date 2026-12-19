@@ -21,6 +21,8 @@
 | 9 | `api` module has no translations schema — BE-owned pages resolve dict-module `api` → `GET /translations/api/:lang` → 503 `TRANSLATIONS_SCHEMA_MISSING` (console spam). `api` should declare `translations_module: 'system'` in the census (or resolver special-cases it) | i18n config-keys restore investigation | ✅ done (date unknown — fixed silently in another session; verified 2026-12-09: `primebrick-be-v3/src/modules/system/module-discovery.service.ts:326` emits exactly `translations_module: "system"` for code `api`) |
 | 10 | i18n citation census blind spots — any future "orphan cleanup" patch must count (a) FE `$t(...)` literals and (b) `\w*_key` fields inside `config_entries.type_config` JSON, not only `label_key`/`description_key` columns | `20261222100000` restore patch | ⏳ not done — guard for next cleanup |
 
+| 11 | galahad wake-chain rotta in due punti: publisher emette ancora token `kms` (pre-rename) e la WAKE_ALLOWLIST del waker non contiene alcuna entry per esso — neppure col nome nuovo | lane arch-dynamic-port-fabric, scan-substrate prime-infra 2026-12-19 | ⏳ not done — lane owner: feature-field-security-fle (loro :213 ledgera l'adozione mai implementata col nome vecchio) |
+
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
 ---
@@ -59,3 +61,31 @@
 **Evidence.** `bun --hot` reloads stack duplicate handlers when a factory calls `nc.subscribe` directly — root cause of the materialize-route flapping (two subs answering the same queue group, old closure winning). Fixed for `makeNatsRequestRoute` via `dedupedSubscribe` (`sdk/src/nats/nats-routes.ts:43`). `NatsClient.subscribe` itself is registry-owned; `nc.subscribe(inbox, {max:1})` for req/reply is ephemeral by design.
 
 **Direction.** Sweep for raw `nc.subscribe`/connection-level subscribes outside `NatsClient.subscribe`/`dedupedSubscribe` across services (SSE bridge already goes through `nats.subscribe` — verify it's the wrapped client); move per-instance stragglers to the registry path, per the AGENTS.md invariant.
+
+## 11 — galahad wake-chain: token stale `kms` + allowlist senza entry (cross-lane signal)
+
+**Evidence.** 2026-12-19, waker logs during scan-substrate prime-infra work:
+`wake requested for unknown token — dropped, token: "kms"` — repeated
+2026-12-18 14:36/14:38/16:14/16:16/16:18. Two independent breaks:
+(a) something in the platform already publishes `system.wake.kms` — the
+PRE-RENAME token (brick is `galahad` since 2026-12-18, rename commit
+`f1c1638`); (b) `primebrick-us-v3/waker/src/index.ts` WAKE_ALLOWLIST carries
+exactly one entry (`avscan`) — no kms/galahad entry at all, so EVEN a
+correctly-named publish would be dropped today. Consequence measured:
+galahad container Exited 8h+ with no resurrection path — the scale-to-zero
+adoption the FLE lane ledgered as "manca solo l'adozione" (`feature-field-security-fle.md:213`)
+is currently impossible end-to-end, and their ledger still cites the OLD
+name `kms` for the allowlist entry.
+
+**Why not fixed.** waker allowlist + galahad wake-publish are the FLE lane's
+security boundary and service internals — foreign territory. The scan-
+substrate work only surfaced the evidence.
+
+**Direction for the owner lane.** Compose the rename into the adoption task:
+allowlist entry must be `galahad` (never `kms`); audit WHO publishes
+`system.wake.kms` today (evidence says the publish path already exists and
+fires the stale token — likely ceremony-initiate or warmup mesh) and rename
+the token at the source. Then the ledgered adoption (idle self-shutdown +
+wake trigger) closes the chain. Verify end-to-end: galahad exits idle →
+wake publish → waker starts it (same prova del 9 shape as avscan,
+prime-infra-scan R.22).
