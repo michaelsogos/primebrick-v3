@@ -886,3 +886,27 @@ avalon/scripts/avalon-mint-credential.mjs (mint FLE completo), vault-default-pro
 - ai resta rosso solo su llm (server llama.cpp host spento — preesistente ambientale, non regressione: verificato db+nats verdi).
 - il contract artifact storage-contract.json: campi wire (code/schema/proxy prefix/endpoint) aggiornati ad avalon — manutenzione dell'inventario di verifica, non redesign (artifact vivo della piattaforma).
 - gli access key/path UI cambiano per l'utente dev: il modulo object-storage ora vive sotto /system/avalon (coerente con l'enforcement di piattaforma).
+
+## R.20 PROD BUILD IN CONTAINER — task governed (user decision 2026-12-19, opzione 1 ratificata)
+
+### Contesto e decisione
+Il build prod (`deploy-service.mjs`) fallisce sull'host: la catena prebuild include `db:check` che boota il brick, e le righe config container-shaped (nats_url=primebrick-nats — DNS interno docker) sono irrisolvibili sull'host (misurato ENOTFOUND). Latente su TUTTI i brick migrati. Utente ha scelto opzione 1: il build gira dentro un container sulla rete infra — zero config changes, coerente con la direzione tutto-in-container. Nota empirica a margine: host.docker.internal NON è universale (risolve sull'host all'IP LAN 192.168.0.224, ma i processi host loopback-bound come il BE non rispondono lì — misurato curl 000). Serve anche per avviare chancellor prod-simile come baseline stabile (user directive: baseline prod, le lane avviano la dev shape solo del loro brick).
+
+### DOC RECEIPTS (doc:line — letti prima di agire)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `arch-polyglot-python-microservices.md` §13.53 W21 (via chancellor-docker-dev.md:16) | UN Dockerfile multi-stage, runtime=prod baseline, dev=layer additivo | chancellor prod = stage runtime default del suo Dockerfile (dist+vendor, zero bind) |
+| `primebrick-us-v3/chancellor/Dockerfile:1-7` | runtime image over pnpm-deploy artifact; build context = deployed dir | il build in container deve produrre temp/deploy-out/chancellor |
+| `primebrick-us-v3/chancellor/package.json:15-16` | prebuild chain: version-sync+standards+vendor-drift+db:check+docs+fe:build+licenses; build=tsc; db:check boots the brick | la buildbox serve node24+pnpm+bun — chain mixed toolchain |
+| `chancellor-docker-dev.md:37` | PRIMEBRICK_MIGRATION_TRUST=dev — trust è proprietà del DATABASE dev, mai della forma processo | il container prod-simile in dev porta la stessa env |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:721-728` | PRIMEBRICK_ADVERTISE_URL — orchestrator-injected deployment truth vince sulla config row | env del container: advertise http://host.docker.internal:3006 |
+| `dev-stack.mjs:44-58` | virtiofs mount path byte-identical — junctions risolvono dentro il container | la buildbox monta l'albero al path virtiofs esatto |
+
+### R.20 ledger turno 1 (2026-12-19 sera)
+- spec RED catturata: P2-P7 rosse (P1 spurious green — buildbox costruita durante la run; substantive red valido)
+- buildbox (workspace/scripts/buildbox.Dockerfile): node24-bookworm+glibc+copy bun — alpine/musl scartata per relocation glibc di bun (misurato: unsupported relocation type 37; libc6-compat insufficiente). Toolchain verificata: bun 1.1.0/pnpm 9.15.9/node24
+- deploy-service.mjs self-forwarding implementato: host → re-exec dentro buildbox con tree al virtiofs path byte-identico + npm_config_store_dir override + DATABASE_URL container-shaped (la .env dei brick è host-loopback — senza override il boot di db:check hang misurato)
+- **MURO TOPOLOGICO SUPERATO**: db:check GREEN dentro il container (snapshot-check clean) — la decisione opzione-1 è provata nel suo cuore. generate:docs boota il brick dentro la rete infra con successo
+- **MURO SUCCESSIVO (classe diversa, cross-cutting)**: i binding nativi linux mancano — node_modules installato per win32, rolldown-linux-x64-gnu assente (misurato in generate:docs). .npmrc aggiornato con supported-architectures multi-os ma pnpm install short-circuit "up-to-date" non li materializza: serve force/reinstall o install in-container — entrambi impattano l'albero condiviso LIVE (flotta dev in esecuzione, lane chancellor attiva)
+- **ANOMALIA-MONDO**: la lane chancellor ha avviato il proprio container dev (primebrick-chancellor-dev up durante il lavoro, health verde db+nats) — il bisogno originario (jobs control plane vivo) è ORA soddisfatto dalla lane stessa. Il prod-baseline resta la forma target dottrinale ma non è più urgente, e la porta 3006 è occupata
+- decisione sospesa all'utente: come materializzare i binding linux (force reinstall in finestra di quiete / altra strada) e quando completare il prod-baseline
