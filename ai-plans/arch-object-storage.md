@@ -2012,3 +2012,15 @@ Incidente: docker engine restart notturno → brick containers giu' + cloudflare
 - prova del 9 terza edizione: mail reale brevo 202612192313.75138956513, render porta il nuovo URL pubblico, fetch anonimo 200/11325b byte-exact. Servizio ripristinato end-to-end
 
 Resta vero il limite ledgered: quick tunnel = URL nuovo a ogni restart del processo → le mail GIA' inviate tornano rotte dopo ogni rilancio. La forma stabile (named tunnel assets-dev.primebrick.dev su account cloudflare utente, cloudflared login interattivo 2 minuti, stesso launcher con args diversi) resta la decisione aperta — cloudflare-api MCP non raggiungibile in questa sessione, altrimenti sarebbe stato autonomo
+
+
+### Ratifica agnosticismo dev exposure (2026-12-20, utente)
+
+Verbatim utente: 'lo rendiamo agnostico e spieghiamo in documentazione come lo facciamo e che accettiamo la TEMPORANEITA in DEV MODE, ma poi in prod deve essere definito il base path corretto'. Decisioni chiuse:
+- il named tunnel cloudflare-account NON si fa — l'esposizione dev resta account-less e vendor-intercambiabile per costruzione (un altro dev non ha CF? non gli serve)
+- tooling spostato da temp/ a primebrick-us-v3/scripts/ (committato: assets-dev-exposure-filter.mjs + assets-dev-exposure-launcher.mjs, clone-aware) — commit us-v3 e6e25b4
+- documentazione anatomia: avalon/docs/dev-guide/public-assets-dev-exposure.mdx (registrata in _order.json) — invariante filtro stretto, tunnel intercambiabile, self-heal config; prod = base path definito per deployment, mai tunnel
+- persistenza HKCU Run aggiornata ai percorsi committati; verifica live: nuovo tunnel + self-heal 6s + serving pubblico 200 byte-exact + fuori-perimetro 404
+- il quick tunnel trycloudflare resta la implementazione di riferimento perche' zero account — la TEMPORANEITA in dev e' accettata per ratifica, la questione nome-stabile e' CHIUSA per il dev mode
+
+S-ASSETS definitivamente chiusa. Prossima slice: S-VAULT (secrets applicativi FE + cerimonie rotation admin).
