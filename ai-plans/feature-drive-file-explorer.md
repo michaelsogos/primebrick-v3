@@ -92,10 +92,18 @@ EVOLUZIONE verificata: il ledger della lane object-storage stessa (`arch-object-
 | tree component | NESSUN file-tree in shadcn-svelte registry ufficiale (MCP census 2026-12-20: zero hit); ai-elements/extras sono registry community terze parti; zero primitive tree in primebrick-v3-ui | il tree si costruisce in ui repo come primitive nostra (vendor plane controllato, dottrina) — ricorsione svelte + lazy branches, complessita' confinata per design P2.2 |
 | ELT anatomy | `components/entity-list-table/EntityListTable.svelte` + entity-table-page — la vista cartella la consuma; contract input da censire in TIC-2 implementativa | censita l'esistenza, non il contratto |
 
+### Architettura RATIFICATA utente 2026-12-20 (verbatim: hosted page kind explorer, sta in FE ma le components in UI; in avalon le meta, sogno zero FE parts)
+- kind:"explorer" = NUOVO archetype HOST-RENDERED — entra in PAGE_ROUTE_KINDS (`sdk/src/service/nav-declaration.ts:41`) come sesto kind; la leaf dichiara il contratto dati (azioni RPC per tree/listing/ops), validato a enrollment come tutto il resto
+- componenti in `primebrick-v3-ui` (tree ricorsivo lazy + binding tree<->ELT — primitive nostra, zero hit in shadcn registry verificato MCP 2026-12-20)
+- resolution in `fe-v3/src/lib/navigation/page-resolver.ts` (union oggi entity_form/entity_dict/entity_list — quarto membro explorer) + mount in components/
+- avalon = SOLO backend: azioni browse (tree = prefix listing semantica S3 ListObjectsV2 ratificata P2, listing = objects filtrati prefix+owner, grants enforcement query-level OWNED da questa lane — bytepath.ts:455 gap confermato), upload/download consumati da ticket machinery esistente. ZERO fe parts per files — il sogno avalon-no-FE si realizza per i files products
+- TENSIONE ledgered: vault personal page e' remote chunk in avalon/fe (unico FE part avalon oggi) — eccezione tollerata "ma vedremo", mai toccarla in questa lane; il sogno puro resta decisione futura
+- SUPERSEDED: la fork topology brick-vs-avalon si chiude nella direzione avalon-backend — le meta vivono in avalon per ratifica; le entita' prodotto (quota/share/trash) seguono la stessa casa (lettura esposta in chat, mai silenziosa)
+
 ### Fork topology aperta — domanda utente (MAI indovinare dopo la lezione F7)
 Il piano mission recita ancora "brick proprio drive, mai dentro storage" — glossa F7 mia, stessa radice dell'errore vault. La struttura ratificata `/avalon/files/{personal,orgs,public}` vive nel modulo avalon. Lettura del pattern vault-zk (correzione utente 2026-12-19): i prodotti files stanno dentro avalon come il vault — catalogo object gia' li', bytepath gia' li', zero nuovo deployable. Alternativa: brick drive separato che serve pagine dentro il modulo avalon via component_url cross-service — stessa topologia che ha generato il debito vault. L'utente decide con le conseguenze esposte in chat.
 
-## Status: 🟡 TIC-1 APERTA — attivata 2026-12-20 — attesa risposta topology fork + completamento TIC-2
+## Status: 🟡 TIC-1 APERTA — attivata 2026-12-20 — architettura ratificata — prossimo: TIC-2 contratto dati + spec RED files-personal
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
