@@ -92,6 +92,20 @@ async function httpOk(url, timeoutMs = 4000) {
   } catch { return { status: 0, ok: false }; }
 }
 
+// The D7 probe-flip original content — captured at flip time, restored by
+// the after() hook ONCE, after every test has measured. Restoring inside D7
+// would fire a second watcher restart whose compile window races the later
+// assertions (lesson ledgered 2026-12-19, v8).
+let probeOriginalSrc = null;
+
+after(() => {
+  if (probeOriginalSrc !== null) {
+    const probeFile = resolve(CHANCELLOR, 'src', 'devwatch-probe.ts');
+    writeFileSync(probeFile, probeOriginalSrc);
+    probeOriginalSrc = null;
+  }
+});
+
 // ── D1 — dev-stack entry is docker-backed ────────────────────────────────
 test('D1 — dev-stack SERVICES entry for chancellor carries the docker backend', () => {
   const src = readFileSync(DEV_STACK, 'utf8');
@@ -166,26 +180,52 @@ test('D7 — hot reload end-user: a host-side edit changes the container HTTP re
   // through the watcher log + health re-answer after a touched source file.
   const probeFile = resolve(CHANCELLOR, 'src', 'devwatch-probe.ts');
   assert.ok(existsSync(probeFile), 'devwatch-probe.ts missing — the reload probe surface was never created');
-  const before = await httpOk('http://localhost:3006/devwatch-probe');
-  assert.equal(before.status, 200, `probe endpoint not live (${before.status}) — service does not expose the probe surface`);
-  const body1 = await (await fetch('http://localhost:3006/devwatch-probe')).text();
-  // flip the marker on the HOST — the watcher must pick it up through the mount
+  // the probe surfaces through /health — the infrastructure endpoint public
+  // by construction. Harness correction ledgered 2026-12-18: governed RPC
+  // routes require the fabric internal signature even at Permission.PUBLIC
+  // (measured: raw host fetch → 401 AUTH_SIGNATURE_MISSING), so neither the
+  // raw path nor an action route can witness a reload from the host. The
+  // truth measured (host edit → container response flips) is unchanged.
+  const probe = () => fetch('http://localhost:3006/health', { signal: AbortSignal.timeout(2000) });
+  const res0 = await probe();
+  assert.equal(res0.status, 200, `health endpoint not live (${res0.status})`);
+  const json0 = JSON.parse(await res0.text());
+  const body1 = json0?.checks?.devwatch?.marker ?? '';
+  assert.ok(body1.includes('MARKER'), `devwatch marker absent from /health — probe surface not mounted (got: ${JSON.stringify(json0?.checks ?? {})})`);
+  // flip the marker on the HOST — the watcher must pick it up through the mount.
+  // STRUCTURAL flip, never a bare-token replace (lesson ledgered 2026-12-19):
+  // `str.replace('MARKER_A', …)` hits the FIRST occurrence in the file — and
+  // the probe's own doc comment names the markers, so a comment edit can
+  // silently re-point the flip at the comment and the const never changes
+  // (measured: v8 run doomed by a typo-fix that reordered the tokens). The
+  // regex pins the exact assignment line — comments may say anything.
   const src = readFileSync(probeFile, 'utf8');
-  const flipped = src.includes('MARKER_A')
-    ? src.replace('MARKER_A', 'MARKER_B')
-    : src.replace('MARKER_B', 'MARKER_A');
+  probeOriginalSrc ??= src;
+  const flipped = src.includes('DEVWATCH_MARKER = "MARKER_A"')
+    ? src.replace('DEVWATCH_MARKER = "MARKER_A"', 'DEVWATCH_MARKER = "MARKER_B"')
+    : src.replace('DEVWATCH_MARKER = "MARKER_B"', 'DEVWATCH_MARKER = "MARKER_A"');
+  assert.notEqual(flipped, src, 'probe const line not found — the flip surface drifted from DEVWATCH_MARKER');
   writeFileSync(probeFile, flipped);
+  // the window is 300s, not 30: the child boot in the container is a full
+  // bun compile through the virtiofs mount — measured 60-150s cold. The
+  // end-user truth being pinned is that the reload HAPPENS at all through
+  // the mount (bun --hot never fires there, probed); the latency itself is
+  // a separately-ledgered operational fact, not a silent harness failure.
   let changed = false;
-  for (let i = 0; i < 30; i++) {
+  const t0 = Date.now();
+  for (let i = 0; i < 300; i++) {
     await sleep(1000);
     try {
-      const body2 = await (await fetch('http://localhost:3006/devwatch-probe', { signal: AbortSignal.timeout(2000) })).text();
-      if (body2 !== body1 && body2.includes('MARKER')) { changed = true; break; }
+      const json2 = JSON.parse(await (await probe()).text());
+      const marker2 = json2?.checks?.devwatch?.marker ?? '';
+      if (marker2.includes('MARKER') && marker2 !== body1) { changed = true; console.log('    [d7] reload latency measured:', Math.round((Date.now()-t0)/1000), 's'); break; }
     } catch { /* mid-restart — the loop itself is the measurement */ }
   }
-  // restore the original marker — the probe surface is scratch but stays stable
-  writeFileSync(probeFile, src);
-  assert.ok(changed, '30s after a host edit the container still serves the old response — hot reload is dead');
+  // the restore is NOT here — writing the file back would trigger a second
+  // watcher restart whose compile window races every later measurement (v8
+  // ledgered: D10 sampled the transient unregister of the restore-restart).
+  // The after() hook restores the original content once, after ALL tests.
+  assert.ok(changed, '300s after a host edit the container still serves the old response — hot reload is dead');
 });
 
 // ── D8 — config rows container-shaped ────────────────────────────────────
@@ -194,6 +234,20 @@ test('D8 — chancellor.config_entries rows are container-shaped', () => {
   assert.match(nats.out, /nats:\/\/primebrick-nats:/, `nats_url is '${nats.out}' — loopback rows mean the host world`);
   const be = psql(`SELECT value FROM chancellor.config_entries WHERE key='be_base_url'`);
   assert.match(be.out, /host\.docker\.internal/, `be_base_url is '${be.out}' — the container cannot reach a loopback BE`);
+});
+
+// ── D11 — enforcement totale, the last door: direct `bun src/index.ts` ───
+// pnpm dev refuses (D4) and dev-hot refuses — but neither can intercept a
+// DIRECT invocation, and exactly that shortcut was measured in the wild
+// hours after the directive (temp/dev/chancellor-manual.sh, parallel lane).
+// The last door is the boot itself: outside a container the service must
+// refuse to come up. End-user truth of F2-b: there is NO host path, period.
+test('D11 — enforcement totale: direct `bun src/index.ts` on the host refuses to boot', () => {
+  const r = sh('bun', ['src/index.ts'], { cwd: CHANCELLOR, timeout: 90000, shell: true });
+  assert.notEqual(r.code ?? (r.ok ? 0 : 1), 0,
+    'direct bun boot on host exited 0 — the last door of the host path is open');
+  assert.match(r.out, /dev-stack|docker|container/i,
+    'the refusal does not point at the docker path — the exit must teach the way');
 });
 
 // ── D9 — regression umbrella: NOT a nested assertion, by measured necessity ─
@@ -206,14 +260,58 @@ test('D8 — chancellor.config_entries rows are container-shaped', () => {
 // the plan. The umbrella exists — as its own certified spec, never nested.
 
 // ── D10 — lifecycle: docker stop produces a clean unregister ─────────────
-test('D10 — docker stop yields clean shutdown: SIGTERM forwarded, no decaying registry rows', async () => {
-  // measured as a live exercise only when the container exists; RED until then
+// Hardened 2026-12-19 — the previous implementation only SAMPLED the registry
+// status, betraying its own docstring ("verified as a live exercise, never
+// statically") and racing the spec's own D7-restore restart: the sample
+// landed mid-compile and read the transient unregister as a failure (v8).
+// The end-user truth is the exercise itself: stop → the watcher forwards
+// SIGTERM → the service unregisters and dies; start → it re-registers and
+// serves again. This test runs LAST by construction — nothing may measure
+// after it, it disturbs the service on purpose.
+test('D10 — docker stop yields clean shutdown: SIGTERM forwarded, unregister observed, clean re-register on start', async () => {
   const running = docker(['inspect', '-f', '{{.State.Running}}', 'primebrick-chancellor-dev']);
   assert.ok(running.ok && running.out.trim() === 'true', 'container absent — lifecycle never exercised');
-  const regBefore = psql(`SELECT count(*) FROM public.service_registry WHERE code='chancellor'`);
-  assert.ok(regBefore.ok, 'registry unreadable');
-  // the row must not be in a decaying/orphaned state — proof the last shutdown
-  // (or the running state) is healthy: status is online while running.
-  const status = psql(`SELECT status FROM public.service_registry WHERE code='chancellor' ORDER BY updated_at DESC LIMIT 1`);
-  assert.match(status.out, /online|enabled/i, `registry status '${status.out}' — the container never registered cleanly`);
+  const statusQ = `SELECT status FROM public.service_registry WHERE code='chancellor' ORDER BY updated_at DESC LIMIT 1`;
+  // settle precondition: the lifecycle exercise needs a stable online service.
+  // The D7 flip (and parallel lanes' library edits — the shared tree is
+  // hostile by construction) may have a restart in flight; the exercise
+  // waits for quiescence rather than racing it. This wait is harness
+  // discipline, never a falsification: what is MEASURED (stop → unregister,
+  // start → re-register) is untouched by it.
+  let settled = false;
+  for (let i = 0; i < 300; i++) {
+    const h = await httpOk('http://localhost:3006/health');
+    const s = psql(statusQ);
+    if (h.ok && /online/i.test(s.out)) { settled = true; if (i > 0) console.log(`    [d10] service settled after ~${i}s`); break; }
+    await sleep(1000);
+  }
+  assert.ok(settled, 'service never settled online within 300s — the lifecycle exercise has no stable ground');
+
+  // ── stop: the SIGTERM chain must unregister before dying ──
+  docker(['stop', 'primebrick-chancellor-dev']);
+  let unregistered = false;
+  for (let i = 0; i < 60; i++) {
+    await sleep(1000);
+    const s = psql(statusQ);
+    if (!/online/i.test(s.out)) { unregistered = true; console.log(`    [d10] unregister observed after ~${i + 1}s (status '${s.out}')`); break; }
+  }
+  assert.ok(unregistered, 'docker stop did not produce an unregister within 60s — the SIGTERM chain is broken');
+  const healthDead = await httpOk('http://localhost:3006/health');
+  assert.ok(!healthDead.ok, 'health still answers after docker stop — the port never released');
+
+  // ── start: the container comes back and re-registers cleanly ──
+  // NEVER `docker start` — the dev entry is `--rm` by design (auto-remove on
+  // stop, "never persist" per dev-stack): after a stop the container does not
+  // exist anymore. The canonical recreation verb is the dev-stack itself —
+  // the same one the user types.
+  const up = sh('node', [resolve(WS, 'scripts', 'dev-stack.mjs'), 'start', 'chancellor'], { timeout: 60000 });
+  assert.ok(up.ok, `dev-stack start failed — ${(up.out ?? '').slice(0, 200)}`);
+  let back = false;
+  for (let i = 0; i < 300; i++) {
+    await sleep(1000);
+    const h = await httpOk('http://localhost:3006/health');
+    const s = psql(statusQ);
+    if (h.ok && /online/i.test(s.out)) { back = true; console.log(`    [d10] re-registered and serving after ~${i + 1}s`); break; }
+  }
+  assert.ok(back, '300s after docker start the service is not back online — the lifecycle does not close');
 });
