@@ -4747,3 +4747,29 @@ Durante il lavoro è atterrata la dottrina **arch-dynamic-port-fabric** ratifica
 3. **Verifiche sdk-py intatte**: unittest 129/129 + governance GREEN.
 4. **Flip expectation a `green`** in `python-expectations.json` (nota wave rimossa — la superficie è sanata), matrice rigenerata: rpc-route-dispatch ora `+ | +`, totals_py 18/0.
 5. **Gate finale bun test 419/426**: i 2 allarmi designed-red della tranche si sono ribaltati verdi. Restano esattamente i 7 failure pre-esistenti del drift instance_id cross-lane (boot-orchestration, http-server-boot, service-lifecycle — tutti su celle/aggregati TS o composizioni che includono la cella TS rossa; zero relazione con il lavoro python). La decisione sulla rappresentazione contrattuale di `instance_id` (masking volatile / hook deterministico SDK / esclusione) resta PENDENTE lato utente — bloccante per la wave pin python, non per W3.3.
+## 13.80 — W3.3 implementata: C8 citizenship GREEN 7/7 + scoperta transport-edge (prova del 9) — root cause catturata sul filo (2026-12-19)
+
+### Tranche implementativa — tutto misurato in sessione
+
+RED genuino pre-implementazione: `FAIL C8 — chunk status 404 No route matched GET /api/v1/module-assets/boilerplate-pages.js`. Implementazione nel brick py-boilerplate: `module_assets.py` (mirror delle semantiche crm byte-exact: normalize+resolve+prefix containment, vite-hashed immutable / predictable no-cache, 404 RFC7807 `MODULE_ASSET_NOT_FOUND`), build di boot che materializza `fe/dist` con chunk + sibling `.sha256` + `.deps.json`, pagina custom vanilla `mountPage(el, ctx)` (zero vendor deps — insegna il pattern), tre RPC oneste (server-info, test-items-stats aggregate DB reale, guarded-error RFC7807-shaped), nav declaration con leaf `rpc-demo` + route `kind:"page"` `component_format:"esm-mount"` accettata dall'enrollment, patch seed labels ×7 lingue + MANIFEST ri-firmato (5 patch). **GREEN misurato due volte sul codice finale: `brick-citizenship — PASS 7 FAIL 0` — chunk 6082B integrity-verified, RPC 3/3, leaf enrolled.**
+
+### Porting-lesson duratura — doppio Content-Length
+
+Il server HTTP python (trasporto buffered) emette SEMPRE il proprio `content-length` computato dal body nel flush — diversamente da Node streaming dove l'handler deve dichiararlo. L'handler portato che dichiarava il proprio produceva header duplicato: **curl tollera, Node fetch/undici rigetta con `fetch failed`**. Regola per ogni port futuro di serving asset/file: in python MAI dichiarare Content-Length negli handler — il trasporto lo possiede.
+
+### 🚨 Scoperta maggiore — il gap transport-edge (prova del 9 attraverso il gateway reale)
+
+La prova del 9 end-user (attore Casdoor effimero reale, token vero, percorso launcher attraverso `/svc/boilerplate/...` sul gateway BE:3001) ha rivelato: **tutte le rotte autenticate del brick python rispondono 401 `AUTH_USER_CONTEXT_MISSING` attraverso il gateway**, mentre le rotte pubbliche (openapi, health) passano 200 e gli hit diretti col pattern forged-headers della citizenship passano.
+
+**Isolamento chirurgico** (stesso token, stesso gateway, stessa finestra): crm TS `GET entities/sequence/list` → **200**; boilerplate python `GET entities/test_item/list` → **401**. Il difetto è python-side, non piattaforma.
+
+**Root cause catturata sul filo** (probe temporaneo nell'sdk, poi rimosso e verificato pulito): gli header in arrivo al brick attraverso il gateway sono `x-pb-keygen/nonce/sealed/service/signature/timestamp` + forwarding standard — **nessun `x-user-id` in chiaro esiste sul filo reale**. L'identità dell'utente viaggia cifrata nel blob AES-GCM `x-pb-sealed` e la richiesta è firmata proof-of-possession (esattamente quanto il commento della reference TS dichiara: "nothing sensitive travels cleartext"). Il TS SDK brick-side verifica la firma all'edge, apre il blob, ricostruisce gli header plaintext e POI deserializza l'utente. **L'SDK python non possiede nessuno di questi strati**: legge header plaintext che sul filo reale non esistono.
+
+**Dimensione dello scoperto** (reference TS): `auth/http-signing.ts` (308 righe — canonical construction, HMAC, AES-GCM seal, derivazione chiavi per generazione, skew 30s), `auth/edge-verification.ts` (lato ricevente), più la catena KMS custody (`kms/dek-custody.ts`, `internal-kms-provider.ts`, `redis-mesh-root-store.ts`) che alimenta le chiavi. Consumatori: `http/http-server.ts` (l'edge verification vive nel server). Copertura contrattuale fabric-spec: esistono superfici `crypto`, `message-key-provider`, `auth-gateway-identity` — ma la composizione signing/sealing/edge-verification **non appare coperta da golden dedicati** (da verificare in extraction TIC): la wave richiederà probabilmente estrazione contrattuale nuova PRIMA del port, secondo procedura poliglotta standard.
+
+**Conseguenze oneste**:
+1. La citizenship GREEN misura un percorso dev-trust (header plaintext forgiati diretti al brick) che la produzione non usa mai — resta valida come harness di conformità funzionale, ma NON è la prova end-user
+2. Il brick python oggi accetta identità forgiate in plaintext da chiunque raggiunga la sua porta — tollerabile nel dev dietro rete docker, architetturalmente aperto
+3. **W3.4 (spec E2E browser) è impossibile finché questo strato manca** — il browser passa sempre dal gateway; niente transport-edge, niente prova del 9 finale della wave
+
+**Decisione pendente utente**: wave transport-edge (estrazione contratto + port signing/sealing/edge-verification + lato server python) come wave dedicata prima di W3.4 — oppure altra sequenza. Il lavoro W3.3 è committato a sé: implementazione completa e verde sulla sua spec, il gap è ortogonale.

@@ -316,7 +316,7 @@ await step('C8', 'module-assets served + integrity sibling + traversal dead + RP
 
   // registry — the custom leaf enrolled with the esm-mount component_url.
   const nav = psql(`select endpoints->'nav'::text from public.service_registry where code = '${CODE}'`);
-  assert.ok(nav.includes('rpc-demo'), `nav carries no rpc-demo leaf: ${nav.slice(0, 250)}`);
+  assert.ok(nav.includes('rpc_demo'), `nav carries no rpc-demo leaf: ${nav.slice(0, 250)}`);
   assert.ok(nav.includes(`/svc/${CODE}/api/v1/module-assets/${chunkName}`), `component_url missing or wrong: ${nav.slice(0, 250)}`);
   assert.ok(nav.includes('esm-mount'), `component_format esm-mount absent: ${nav.slice(0, 250)}`);
   return `chunk ${chunkBytes.length}B integrity-verified, RPC 3/3, leaf enrolled`;
