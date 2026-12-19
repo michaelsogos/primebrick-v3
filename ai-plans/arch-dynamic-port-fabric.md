@@ -478,3 +478,30 @@ in ogni scenario.
   sconsigliavo) — è ADDITIVO: le semantiche condivise prod continuano identiche per tutto
   il traffico non-pinnato; il pin è una porta in più, non un edificio diverso. La tensione
   con R1 non esiste.
+
+---
+
+# R.8 CAMPAGNA ESECUTIVA — slices ratificate 2026-12-19 ("tutto subito": Q-B sì, Q-C sì)
+
+## Decisioni finali utente
+- Q-B SÌ: pin nella catena trigger nella prima campagna.
+- Q-C SÌ: reach diretto ip:port intra-fabric = superficie ufficiale fabric-spec.
+- Velocità richiesta: lane parallele in attesa — la dottrina sblocca, il pin sblocca i test.
+
+## Slice plan (ordine binding)
+
+| slice | scope | perché prima/dopo |
+|---|---|---|
+| **S1 — instance-pin fabric** | SDK: instance identity (hostname+boot-suffix) + health endpoint porta instance_id + shadow pin-subscription automatica `pin.<instance>.<subject>` per OGNI route (core e durable — governance chain identica); BE: colonna service_registry.instance_id + registration passthrough + proxy header `x-pb-instance-pin` (selezione per instance_id, errore esplicito mai fallback); spec madre herald due istanze | è il dolore vivo delle lane: i test si rubano i messaggi OGGI. Sblocca tutti |
+| **S2 — pin nella catena trigger** | campo pin opzionale nella JobForwardEnvelope, due-forwarder riscrive il subject finale; spec dedicata | Q-B ratificato — dopo S1 perché viaggia sul grammar pin di S1 |
+| **S3 — advertise self-IP + morte localhost** | SDK: fabric-IP via UDP-connect verso NATS host; base_url derivato; morte seed service_base_url/http_port nei brick e boilerplate; brick interni smettono di pubblicare porte fisse | dipende da BE-in-fabric per coerenza indirizzi; transizione mista gestita per-classe |
+| **S4 — edge publishing dinamico** | dev-stack: `-p 0:C` + docker port discovery + status lane-aware; FE resta host | dopo S3 (i brick non pubblicano più) |
+| **S5 — reach diretto intra-fabric** | fabric-spec chapter: superficie ufficiale ip:port + pinning diretto per test in-container | Q-C ratificato — documentazione + conformità, niente machinery nuova |
+| **S6 — replication-census C1-C8** | audit + fix per-costruzione dei punti singleton-sensitive | trasversale, inizia dopo S1 |
+| **S7 — BE in docker + bun** | BE containerizzato runtime bun; FE resta host vite | R6 — chiude la topologia |
+
+## Binding tecnici S1 (da evidenze questa sessione)
+- herald è già dockerized: `primebrick-us-v3/herald/Dockerfile` + `docker-compose.dev.yml` (bun --hot, watch) — MA pubblica `"3008:3008"` fisso: il commento "no dynamic port needed in dev" è la collisione viva che la dottrina uccide (slice S3/S4).
+- insertion point shadow: `primebrick-v3-sdk/src/nats/nats-routes.ts` — subscribeDurableRoute (:279 stream per-servizio `<CODE>` capture per-subject) + core queue path. Pin-subject esce da ogni stream per costruzione (capture per-subject esatti, mai `>` totale).
+- registry: `primebrick-be-v3/src/modules/system/service_registry_entity.ts` — unique (code,base_url) per direct rows; colonna instance_id nullable additive.
+- instance_id grammar: token NATS-safe `[a-z0-9-]`; hostname docker + suffix boot 8 hex per host-multiplex safety.
