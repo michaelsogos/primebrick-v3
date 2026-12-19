@@ -265,3 +265,106 @@ Mandato utente: "andiamo dritti sul nuovo" — il modello scelto dalla scienza d
 
 **Feedback utente live sul prodotto reale** (screenshot): velocità apprezzata, intelligenza no — alla domanda-conoscenza "quali entità posso interrogare" il cervello non sa rispondere (non ha accesso alla conoscenza) e premuto ha chiamato open_canvas a sproposito (l'unico strumento che possiede). Verità strutturale, non colpa del modello: il cervello ha UNO strumento e ZERO conoscenza del prodotto. La frontiera successiva indicata dall'utente: tool veri + vector search — territorio nuovo oltre i gap G1-G3, decisione di direzione aperta.
 
+## SLICE brain-tools-entities — TIC + design (2026-12-18, direzione ratificata utente: "decidi tu" su strumenti veri prima di tutto)
+
+### TIC — doc receipts (census verificato su codice reale)
+
+- `primebrick-be-v3/src/modules/mcp/tools/generic-tools.ts:1-20` — il catalogo MCP generico ESISTE completo: 12 strumenti parametrizzati per (module, entity): list_entities, get_entity, create_entity, update_entity, delete_entity, restore_entity, get_entity_audit, list_available_entities, get_entity_meta, bulk_entity_action, manage_service, search_docs
+- `generic-tools.ts:185-192` — **READ_ONLY_TOOLS già classificato dalla piattaforma**: list_entities, get_entity, get_entity_audit, list_available_entities, get_entity_meta, search_docs — con commento verbatim "plus a read_only hint so loop drivers can auto-execute safe calls": la policy read-auto-execute è già design ratificato, non una decisione nuova
+- `primebrick-be-v3/src/controllers/http/mcp-call.router.ts:35-64` — GET /api/v1/system/mcp/tools (catalogo) + POST /api/v1/system/mcp/call (esecuzione, RBAC AUTHENTICATED_USER + checkRbac per-strumento dentro gli handler) — gli stessi endpoint che il percorso server usa
+- `generic-tools.ts:731-780` — search_docs richiede embedding 384-dim pre-calcolato dal caller — **escluso da questa slice**: il cervello browser non ha embedding model; è la materia della slice vector-search futura
+- `primebrick-us-v3/ai/fe/src/use-agentic-wire.svelte.ts:273-274` — il composable accetta già `options.tools: WireClientTool[]` con execute locale; `confirm()` esegue `tool.execute(args)` — infrastruttura generica completa
+- `agentic-wire.ts:244-268` — build_brain_system_prompt comprime il catalogo in {name, description, args:{key:type}} — la compressione per il budget contesto esiste già
+- `agentic-wire.ts:270-292` — constraint schema: enum tool = catalogo esatto, args = unione delle proprietà — già generico
+- MAX_LOOP_STEPS = 8 (use-agentic-wire:71) — catene discovery→query coperte
+- `primebrick-fe-v3/src/lib/api.ts:710-749` — helper typed listMcpTools/callMcpTool esistono in fe-v3 MA il modulo us-v3 non può importare da fe-v3 $lib (dottrina L1.a) — il modulo userà fetch diretto same-origin verso /api/v1/system/mcp/*
+
+### Design (derivato dal census — nessuna invenzione)
+
+**Catalogo slice 1** (4 strumenti MCP read-only + open_canvas esistente):
+1. `list_available_entities` — discovery moduli/entità — RISPONDE ESATTAMENTE alla domanda dell'utente "quali entità posso interrogare"
+2. `get_entity_meta` — schema campi per entità
+3. `list_entities` — query paginata con search/filter/sort
+4. `get_entity` — record singolo
+5. `open_canvas` — invariato (conferma utente sempre)
+
+**Policy esecuzione**: gli strumenti read-only auto-eseguono SENZA conferma (design piattaforma ratificato, generic-tools.ts:189-191) — la trasparenza resta totale: il tool part rende nel transcript col risultato. Le azioni che mutano (open_canvas oggi, write tools in futuro) passano SEMPRE dalla conferma — invariante intoccabile della nascita. Implementazione: flag `read_only` su WireClientTool; quando una call committata è read_only il loop la esegue subito e riparte, senza mai costruire la pending confirmation.
+
+**Catena tipica misurata**: domanda discovery → 1 call (list_available_entities) → respond. Domanda dati ("mostrami i clienti") → possibile catena discovery→list_entities→respond (2-3 iterazioni loop). Il system prompt insegna il flusso: prima discovery se non conosci (module, entity), poi la query.
+
+**Caricamento catalogo**: la pagina fetcha GET /api/v1/system/mcp/tools al boot, filtra ai 4 read-only curati, costruisce WireClientTool[] con execute = POST /api/v1/system/mcp/call (unwrap MCP text-content envelope → JSON pulito per il cervello). Il composable riceve i tools via getter reattivo (il catalogo arriva async, il constraint si applica dal turno successivo al caricamento — mai bloccare il boot della pagina sul fetch).
+
+**Budget contesto**: 4 strumenti compressi ~350-450 token di system prompt — accettabile per Qwen3-4B; la curazione per-turn (relevance filtering) è debito documentato per la slice vector-search.
+
+**Anti-allucinazione strutturale**: la risposta del cervello è misurata CONTRO la verità del catalogo reale — la spec stessa chiama list_available_entities col sessione-attore e verifica che la risposta finale citi entità realmente esistenti, mai inventate.
+
+### Spec RED — risultati end-user codificati
+
+- T1: "quali entità posso interrogare con te?" → la risposta finale cita almeno 2 nomi di entità realmente presenti nel catalogo reale — ZERO click di conferma (read auto-execute)
+- T2: il transcript rende il tool part del read eseguito (trasparenza visibile all'utente)
+- T3: regressione open_canvas — la conferma resta obbligatoria per azioni mutanti
+- T4: conversazione casuale inalterata (nessun tool, nessun vincolo forzato)
+- T5: memoria conversazione dopo reload (regressione T5 della slice precedente)
+
+## Ledger TOC-12 — RED dimostrata + riparazione piattaforma MCP (2026-12-18 19:55)
+
+**RED misurata davvero** (run3, 7.2min): il cervello non raggiunge mai `list_available_entities` — la spec è validata non-vacua, il fallimento end-user è esattamente quello vissuto dall'utente. Prima due corse morte in beforeAll senza mai misurare il prodotto — harness riparato: kill incondizionata radice-prima degli zombie Edge (Edge resuscita i figli renderer se uccidi prima loro — forensic misurato), boot spostato dentro il corpo del test (il beforeAll è cappato a 30s dalla config indipendentemente dal test.setTimeout — fisica playwright).
+
+**DIFETTO PIATTAFORMA TROVATO E RIPARATO in be-v3** — la corsa GREEN ha rivelato che `GET /api/v1/system/mcp/tools` rispondeva 200 con ZERO strumenti. Catena causale doppia, entrambe latenti e totali:
+1. `registerGenericTools` popolava le mappe condivise solo come side-effect delle richieste MCP-transport — in dev nessun client MCP si connette mai → catalogo REST vuoto sempre. Riparato: warming al boot in initMcpModule.
+2. `z.toJSONSchema` THROWS su `.transform(BigInt)` (campo version degli schema delete/update) — la registrazione moriva al tool 5 di 12 anche quando partiva, e con lei OGNI bootstrap del server MCP: rottura totale latente del server MCP stesso, non solo del catalogo REST. Riparato: `unrepresentable:'any'` — validazione e transform restano server-side, lo schema degrada onestamente a documentazione.
+Misurato live dopo la cura: 12/12 strumenti, 6 read-only classificati. Committato be-v3 d7b9097. Nota per la lane census-gap: il server MCP non poteva funzionare per nessun client — vale la pena una spec di fumo MCP-transport oltre al REST.
+
+**Bug di prodotto vero trovato nel loop brain** (fix incluso in questa slice): il filtro di brain_messages scartava le entry role 'tool' prima del rendering — il cervello non ha MAI visto i risultati degli strumenti; la chiusura verde della slice tools era plausibile ma cieca (il renderer implementava il caso tool come codice morto). La spec T1 della slice entities misura esattamente questo: citare entità reali richiede vedere il risultato.
+
+**Implementazione completata**: auto-esecuzione read-only in entrambe le placement (processore unificato per il server path, ricorsione diretta per il brain path), catalogo MCP reattivo con registrazione asincrona, executor con unwrap envelope + truncation 3000 chars, compressione prompt con descrizioni per-argomento, 28/28 unit test verdi, svelte-check pulito. GREEN in corso.
+
+
+## Ledger TOC-13 — FREEZE per migrazione docker-dev: stato completo resumable (2026-12-19)
+
+**Contesto**: l'utente ha ordinato il freeze della lane per la migrazione pesante docker-dev in corso ("salva tutto nel piano, e renditi in grado di riprenderlo dopo"). Questo ledger è la memoria completa per la ripresa — leggere PRIMA di qualunque azione.
+
+### Stato misurato della slice entities (strumenti veri per il brain)
+
+**VERDE acquisito**:
+- be-v3 d7b9097 (committato+pushato): warming catalogo MCP al boot + fix zod transform — il catalogo REST serve 12 strumenti, 6 read_only. Senza questo fix il server MCP era rotto alla radice per OGNI client.
+- Implementazione slice completa in working copy us-v3 (NON ancora committata al momento del freeze — il commit è parte di questo freeze): `mcp_tools_from_catalog` + `unwrap_mcp_result` in agentic-wire.ts (+78 righe), auto-esecuzione read-only in entrambe le placement + registrazione reattiva + fix filtro tool-results in use-agentic-wire.svelte.ts (+115), wiring catalogo in AgenticPage.svelte (+54), 28/28 unit test verdi in agentic-wire.test.ts (+87). svelte-check pulito. ext-json conformance già committata in 7e0ac53.
+- Spec RED dimostrata non-vacua (run3, 7.2min): il cervello senza strumenti non raggiunge mai la discovery.
+- Harness indurito in fe-v3 (NON committato al freeze): brain-edge.ts kill radice-prima degli zombie Edge, boot dentro il test body.
+
+**ROSSO aperto — la GREEN non è mai stata raggiunta**:
+- greenrun4: crash boot worker — RADICE IDENTIFICATA: asset `ai-brain-worker.js` servito 502 attraverso il gateway. Catena: il restart del BE (necessario per il fix MCP) ha perso le registrazioni dei servizi; il servizio ai era vivo ma il gateway non lo conosceva; il watcher dev-stack NON riavvia i figli senza modifiche ai file. NON un bug di prodotto — instabilità ambientale.
+- Correlazione provata: dopo restart manuale del servizio ai (`npx tsx src/index.ts` nella dir ai — attenzione: la migrazione docker-dev probabilmente invaliderà questa modalità!), greenrun5 ha raggiunto brain `ready` al PRIMO boot.
+- greenrun5 (ultima misura, 6.7min fallita): brain ready, ma `[data-testid="agentic-chat-tool"][data-tool="list_available_entities"]` MAI apparso in 6 minuti. Nessuna riga persistita in `ai_agentic_wire.wire_messages` nella finestra. IPOTESI ordinate per probabilità, da verificare alla ripresa IN QUEST'ORDINE:
+  1. **catalogo mai registrato nel composable** — il fetch in AgenticPage può fallire silenziosamente o arrivare dopo il primo turno; se il brain gira solo con open_canvas riproduce esattamente la deflessione osservata. VERIFICA: sonda CDP dello stato vivo — leggere i tools registrati nel composable/page prima di inviare il messaggio (il composable espone la lista reattiva); oppure loggare quanti tool il constraint schema contiene.
+  2. **testid rendering mismatch** — la sonda mid-run `{"msgs":[]}` con messaggi probabilmente già inviati suggerisce che i selettori DOM della spec (`agentic-msg*`, `agentic-chat-tool`) potrebbero non corrispondere ai testid reali del chrome. VERIFICA: leggere i data-testid effettivi nel DOM della pagina viva via CDP e confrontarli con la spec; la spec T1-T5 della slice PRECEDENTE passava usando altri selettori — controllare quali.
+  3. il modello non sceglie il tool pur avendolo (meno probabile: il prompt comprime le descrizioni e il flusso discovery-first è insegnato nelle descrizioni stesse degli strumenti).
+  4. catena auto-exec rotta (il tool viene chiamato ma l'esecuzione muore — il browser probe mostrerebbe comunque il tool part se il rendering è corretto, quindi questa ipotesi implica anche la 2).
+
+### Istruzioni di ripresa (ordine esatto)
+
+1. **Stack**: la migrazione docker-dev cambia il ciclo di vita dei servizi — leggere `primebrick-us-v3/docs/ai/dev-server.md` e `primebrick-workspace/scripts/dev-stack.mjs` AGGIORNATI, mai assumere i comandi di questa sessione. Servizi necessari alla spec: be (3001), fe (5173), ai (3004), herald (3008 per minting attori nel global setup).
+2. Verificare che `GET /svc/ai/api/v1/module-assets/ai-brain-worker.js` risponda 401/200 (non 502) PRIMA di lanciare qualunque corsa — il 502 è il killer silenzioso del boot.
+3. Verificare il catalogo: `GET /api/v1/system/mcp/tools` deve contenere 12 tools (con auth). Se zero → regressione del warming be-v3.
+4. **Rebuild del dist ai se i sorgenti sono cambiati**: `pnpm --dir primebrick-us-v3/ai run build` (pagine+worker — attenzione: la build pagine svuota dist, il worker va ricostruito dopo o insieme; il vendor bundle fe va rigenerato se ui-lib è cambiata — `vendor-ensure` controlla solo all'avvio del dev server).
+5. Kill zombie Edge col profilo `brain-spec-profile` prima di ogni corsa.
+6. Lanciare `npx playwright test agentic-assistant-brain-entities` in fe-v3. Durante la corsa, sonda CDP read-only su porta 9335 (script in C:\primebrick-bench\cdp-probe.mjs — WebSocket nativo node, zero deps) per verificare ipotesi 1 e 2 PRIMA di aspettare 6 minuti di timeout.
+7. Se ipotesi 1 confermata: il fix candidato è attendere il completamento della registrazione catalogo prima di abilitare il composer (o rifare il boot del brain quando il catalogo arriva — il constraint schema si costruisce al boot del turno).
+8. Se ipotesi 2: allineare i testid della spec ai testid reali del chrome agentic.
+
+### Stato commit al freeze
+
+- be-v3: d7b9097 pushato (fix piattaforma MCP).
+- us-v3: implementazione slice committata in questo freeze (vedi log).
+- fe-v3: spec entities + harness brain-edge committati in questo freeze.
+- workspace: questo piano committato in questo freeze.
+- primebrick-bench (scratch, non repo): sonde cdp-probe.mjs, probe-asset.mjs, log corse greenrun*.log — sopravvivono fuori git.
+
+### Trappole documentate (non reimparare)
+
+- Edge zombie: uccidere la radice dell'albero prima dei figli, altrimenti Edge resuscita i renderer.
+- WMI enumeration lenta (~4s) — non farla in loop.
+- `extJsonParse` produce BigInt per interi — mai JSON.stringify grezzo (standards gate blocca).
+- Vendor bundle fe: `vendor-ensure` rigenera solo all'avvio del dev server — un server long-running serve brain-client stantio (radice della precedente diagnosi GREEN-failure, ledger TOC-10).
+- Build pagine ai svuota dist/ — il worker deve essere ricostruito insieme o dopo, altrimenti boot crash.
+- tsconfig.dev rootDir noise in us-v3: usare `pnpm check` canonico, mai tsc diretto.
