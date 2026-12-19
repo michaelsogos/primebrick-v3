@@ -1,0 +1,283 @@
+{
+  "model": {
+    "capability_axis": "rbac",
+    "row_axis": "object_acl",
+    "implicit_admin_content_bypass": false,
+    "break_glass": "audited_explicit_object_grant",
+    "note": "RBAC never grants bytes by itself. Row access is namespace/owner/object-grant based; even platform admins need an audited grant for private content."
+  },
+  "entities": [
+    {
+      "entity": "namespace",
+      "permissions": [
+        "storage.namespace.read.all",
+        "storage.namespace.read.single",
+        "storage.namespace.create.single",
+        "storage.namespace.create.bulk",
+        "storage.namespace.update.single",
+        "storage.namespace.update.bulk",
+        "storage.namespace.delete.single",
+        "storage.namespace.delete.bulk",
+        "storage.namespace.restore.single",
+        "storage.namespace.restore.bulk",
+        "storage.namespace.duplicate.single",
+        "storage.namespace.duplicate.bulk",
+        "storage.namespace.read.audit",
+        "storage.namespace.export"
+      ]
+    },
+    {
+      "entity": "object",
+      "permissions": [
+        "storage.object.read.all",
+        "storage.object.read.single",
+        "storage.object.create.single",
+        "storage.object.create.bulk",
+        "storage.object.update.single",
+        "storage.object.update.bulk",
+        "storage.object.delete.single",
+        "storage.object.delete.bulk",
+        "storage.object.restore.single",
+        "storage.object.restore.bulk",
+        "storage.object.duplicate.single",
+        "storage.object.duplicate.bulk",
+        "storage.object.read.audit",
+        "storage.object.export"
+      ]
+    },
+    {
+      "entity": "object_version",
+      "permissions": [
+        "storage.object_version.read.all",
+        "storage.object_version.read.single",
+        "storage.object_version.create.single",
+        "storage.object_version.create.bulk",
+        "storage.object_version.update.single",
+        "storage.object_version.update.bulk",
+        "storage.object_version.delete.single",
+        "storage.object_version.delete.bulk",
+        "storage.object_version.restore.single",
+        "storage.object_version.restore.bulk",
+        "storage.object_version.duplicate.single",
+        "storage.object_version.duplicate.bulk",
+        "storage.object_version.read.audit",
+        "storage.object_version.export"
+      ]
+    },
+    {
+      "entity": "object_grant",
+      "permissions": [
+        "storage.object_grant.read.all",
+        "storage.object_grant.read.single",
+        "storage.object_grant.create.single",
+        "storage.object_grant.create.bulk",
+        "storage.object_grant.update.single",
+        "storage.object_grant.update.bulk",
+        "storage.object_grant.delete.single",
+        "storage.object_grant.delete.bulk",
+        "storage.object_grant.restore.single",
+        "storage.object_grant.restore.bulk",
+        "storage.object_grant.duplicate.single",
+        "storage.object_grant.duplicate.bulk",
+        "storage.object_grant.read.audit",
+        "storage.object_grant.export"
+      ]
+    },
+    {
+      "entity": "access_ticket",
+      "permissions": [
+        "storage.access_ticket.read.all",
+        "storage.access_ticket.read.single",
+        "storage.access_ticket.create.single",
+        "storage.access_ticket.create.bulk",
+        "storage.access_ticket.update.single",
+        "storage.access_ticket.update.bulk",
+        "storage.access_ticket.delete.single",
+        "storage.access_ticket.delete.bulk",
+        "storage.access_ticket.restore.single",
+        "storage.access_ticket.restore.bulk",
+        "storage.access_ticket.duplicate.single",
+        "storage.access_ticket.duplicate.bulk",
+        "storage.access_ticket.read.audit",
+        "storage.access_ticket.export"
+      ]
+    },
+    {
+      "entity": "scan_event",
+      "permissions": [
+        "storage.scan_event.read.all",
+        "storage.scan_event.read.single",
+        "storage.scan_event.create.single",
+        "storage.scan_event.create.bulk",
+        "storage.scan_event.update.single",
+        "storage.scan_event.update.bulk",
+        "storage.scan_event.delete.single",
+        "storage.scan_event.delete.bulk",
+        "storage.scan_event.restore.single",
+        "storage.scan_event.restore.bulk",
+        "storage.scan_event.duplicate.single",
+        "storage.scan_event.duplicate.bulk",
+        "storage.scan_event.read.audit",
+        "storage.scan_event.export"
+      ]
+    },
+    {
+      "entity": "quarantine_case",
+      "permissions": [
+        "storage.quarantine_case.read.all",
+        "storage.quarantine_case.read.single",
+        "storage.quarantine_case.create.single",
+        "storage.quarantine_case.create.bulk",
+        "storage.quarantine_case.update.single",
+        "storage.quarantine_case.update.bulk",
+        "storage.quarantine_case.delete.single",
+        "storage.quarantine_case.delete.bulk",
+        "storage.quarantine_case.restore.single",
+        "storage.quarantine_case.restore.bulk",
+        "storage.quarantine_case.duplicate.single",
+        "storage.quarantine_case.duplicate.bulk",
+        "storage.quarantine_case.read.audit",
+        "storage.quarantine_case.export"
+      ]
+    },
+    {
+      "entity": "public_asset",
+      "permissions": [
+        "storage.public_asset.read.all",
+        "storage.public_asset.read.single",
+        "storage.public_asset.create.single",
+        "storage.public_asset.create.bulk",
+        "storage.public_asset.update.single",
+        "storage.public_asset.update.bulk",
+        "storage.public_asset.delete.single",
+        "storage.public_asset.delete.bulk",
+        "storage.public_asset.restore.single",
+        "storage.public_asset.restore.bulk",
+        "storage.public_asset.duplicate.single",
+        "storage.public_asset.duplicate.bulk",
+        "storage.public_asset.read.audit",
+        "storage.public_asset.export"
+      ]
+    },
+    {
+      "entity": "notification_rule",
+      "permissions": [
+        "storage.notification_rule.read.all",
+        "storage.notification_rule.read.single",
+        "storage.notification_rule.create.single",
+        "storage.notification_rule.create.bulk",
+        "storage.notification_rule.update.single",
+        "storage.notification_rule.update.bulk",
+        "storage.notification_rule.delete.single",
+        "storage.notification_rule.delete.bulk",
+        "storage.notification_rule.restore.single",
+        "storage.notification_rule.restore.bulk",
+        "storage.notification_rule.duplicate.single",
+        "storage.notification_rule.duplicate.bulk",
+        "storage.notification_rule.read.audit",
+        "storage.notification_rule.export"
+      ]
+    },
+    {
+      "entity": "s3_credential",
+      "permissions": [
+        "storage.s3_credential.read.all",
+        "storage.s3_credential.read.single",
+        "storage.s3_credential.create.single",
+        "storage.s3_credential.create.bulk",
+        "storage.s3_credential.update.single",
+        "storage.s3_credential.update.bulk",
+        "storage.s3_credential.delete.single",
+        "storage.s3_credential.delete.bulk",
+        "storage.s3_credential.restore.single",
+        "storage.s3_credential.restore.bulk",
+        "storage.s3_credential.duplicate.single",
+        "storage.s3_credential.duplicate.bulk",
+        "storage.s3_credential.read.audit",
+        "storage.s3_credential.export"
+      ]
+    },
+    {
+      "entity": "multipart_upload",
+      "permissions": [
+        "storage.multipart_upload.read.all",
+        "storage.multipart_upload.read.single",
+        "storage.multipart_upload.create.single",
+        "storage.multipart_upload.create.bulk",
+        "storage.multipart_upload.update.single",
+        "storage.multipart_upload.update.bulk",
+        "storage.multipart_upload.delete.single",
+        "storage.multipart_upload.delete.bulk",
+        "storage.multipart_upload.restore.single",
+        "storage.multipart_upload.restore.bulk",
+        "storage.multipart_upload.duplicate.single",
+        "storage.multipart_upload.duplicate.bulk",
+        "storage.multipart_upload.read.audit",
+        "storage.multipart_upload.export"
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "permission": "storage.upload",
+      "used_by": [
+        "/api/v1/actions/create_presigned_upload_url",
+        "storage.objects.create_upload",
+        "S3 PutObject"
+      ]
+    },
+    {
+      "permission": "storage.download",
+      "used_by": [
+        "/api/v1/actions/create_presigned_download_url",
+        "storage.objects.create_download",
+        "S3 GetObject"
+      ]
+    },
+    {
+      "permission": "storage.publish_asset",
+      "used_by": [
+        "/api/v1/actions/publish_immutable_asset",
+        "storage.assets.publish"
+      ]
+    },
+    {
+      "permission": "storage.withdraw_asset",
+      "used_by": [
+        "/api/v1/actions/withdraw_public_asset"
+      ]
+    },
+    {
+      "permission": "storage.share",
+      "used_by": [
+        "/api/v1/actions/share_object"
+      ]
+    },
+    {
+      "permission": "storage.retry_scan",
+      "used_by": [
+        "/api/v1/actions/retry_scan"
+      ]
+    },
+    {
+      "permission": "storage.bypass_governance",
+      "used_by": [
+        "delete_object when governance retention allows explicit bypass"
+      ]
+    },
+    {
+      "permission": "storage.purge_quarantine",
+      "used_by": [
+        "/api/v1/actions/purge_quarantine_case"
+      ]
+    }
+  ],
+  "access_leaves": [
+    "access.system.storage.objects",
+    "access.system.storage.namespaces",
+    "access.system.storage.quarantine_cases",
+    "access.system.storage.public_assets",
+    "access.system.storage.notification_rules",
+    "access.system.storage.s3_credentials"
+  ]
+}

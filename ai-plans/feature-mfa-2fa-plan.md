@@ -1894,3 +1894,10 @@ export function mfaStepUpMiddleware(routeMeta: { requires_mfa_step_up?: boolean 
 10. Recovery codes (re-evaluate if admin reset proves insufficient in practice — see §1.2 rationale).
 11. Email OTP factor (re-evaluate if TOTP-only proves insufficient — would require resolving the Casdoor SMTP vs emailsender conflict, see §1.2).
 12. Extend step-up MFA to additional entities beyond the 6 authoritative ones.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**Marketing claim §2a.3 — PARZIALE**: NIS2 ×18 e ISO/IEC 27001 ×18 presenti in translations.ts, ma CISA ZTMM ×0 e phishing-resistant ×0 — il terzo framework ratificato e la claim passkey-optimal-tier NON sono sulla landing. Residuo portato in `feature-website-product-story.md` item B.

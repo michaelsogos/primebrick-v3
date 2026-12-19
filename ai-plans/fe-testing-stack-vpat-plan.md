@@ -1097,3 +1097,10 @@ Verify the 3 new sections render at `http://localhost:4321/en/` (and `/it/`,
 ---
 
 End of plan. Awaiting the **PROCEED** keyword before any code modification.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**Phase 4 (3 landing sections accessibility/security/security-posture) verificata DONE empiricamente**: sonde su translations.ts — WCAG ×30, VPAT ×24, securityPosture ×6, accessibility ×7. Le tre sezioni sono in produzione ×6 lingue. Chiusura ledgered senza drift.

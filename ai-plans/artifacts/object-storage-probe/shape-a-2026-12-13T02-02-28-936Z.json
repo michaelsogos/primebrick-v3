@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "status": "green",
+  "generated_at": "2026-12-13T02:02:28.936Z",
+  "shape": "A — single weed server all-in-one (master+volume+filer+S3 one process) + postgres metadata; marginal platform cost 1 container (postgres already exists)",
+  "image": {
+    "reference": "chrislusf/seaweedfs:4.56",
+    "digest": "sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d",
+    "size_bytes": 1118420689
+  },
+  "s3": {
+    "authenticated": {
+      "create_bucket": {
+        "status": 200,
+        "content_length": 0
+      },
+      "put_object": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"b15952b3036cc7ddb7d93d522937f6c6\""
+      },
+      "head_object": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"b15952b3036cc7ddb7d93d522937f6c6\""
+      },
+      "get_object": {
+        "status": 200,
+        "content_length": 4096,
+        "etag": "\"b15952b3036cc7ddb7d93d522937f6c6\""
+      },
+      "byte_exact_roundtrip": true,
+      "list_objects_v2": {
+        "status": 200,
+        "content_length": 459
+      },
+      "list_contains_key": true,
+      "presigned_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "create_versioning_bucket": {
+        "status": 200,
+        "content_length": 0
+      },
+      "put_versioning": {
+        "status": 200,
+        "content_length": 0
+      },
+      "versioning_put_first": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"2be96c2909de5e5aa442bbb2346b3e50\"",
+        "version_id": "670f522ec3671226eff7dbafc278eedb"
+      },
+      "versioning_put_second": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"0a4e1078f17e98bcefcdc094ec93e579\"",
+        "version_id": "670f522ec2d6399a017b70bfde82d389"
+      },
+      "version_ids": [
+        "670f522ec3671226eff7dbafc278eedb",
+        "670f522ec2d6399a017b70bfde82d389"
+      ],
+      "version_ids_distinct": true,
+      "multipart_complete": {
+        "status": 200,
+        "content_length": 330
+      },
+      "create_assets_bucket": {
+        "status": 200,
+        "content_length": 0
+      },
+      "put_public_asset": {
+        "status": 200,
+        "content_length": 0,
+        "etag": "\"4adabcd977b2bda7771289ee88d40afa\""
+      },
+      "put_public_asset_policy": {
+        "status": 204,
+        "content_length": 0
+      },
+      "delete_object": {
+        "status": 204,
+        "content_length": 0
+      }
+    },
+    "anonymous": {
+      "public_asset_get": {
+        "status": 200,
+        "byte_exact": true
+      },
+      "public_asset_list": {
+        "status": 403,
+        "denied": true
+      },
+      "private_put": {
+        "status": 403,
+        "denied": true
+      },
+      "private_get": {
+        "status": 403,
+        "denied": true
+      }
+    }
+  },
+  "object_lock": {
+    "create_lock_bucket": {
+      "status": 200,
+      "content_length": 0
+    },
+    "put_with_retention": {
+      "status": 500,
+      "content_length": 304,
+      "error": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Error><Code>InternalError</Code><Message>We encountered an internal error, please try again.</Message><Resource>/pb-lock-50554d/locked.bin</Resource><RequestId>18F0ADD18EFEC780C8194156</RequestId><Key>locked.bin</Key><BucketName>pb-lock-50554d</BucketName></Error>"
+    },
+    "delete_locked": {
+      "status": 204,
+      "content_length": 0,
+      "version_id": "670f522e70bbe9b624f613d2d63d89af",
+      "denied": false
+    }
+  },
+  "restart_recovery": {
+    "pre_restart_write": {
+      "status": 200,
+      "content_length": 0,
+      "etag": "\"6e696c6945f7d5518a7c6462a540738b\""
+    },
+    "recovery_ms": 13232,
+    "post_restart_read": {
+      "status": 200,
+      "content_length": 4096,
+      "etag": "\"6e696c6945f7d5518a7c6462a540738b\"",
+      "byte_exact": true
+    },
+    "post_restart_write": {
+      "status": 200,
+      "content_length": 0,
+      "etag": "\"917883fd1985f2eb29f25ab3a54bba45\""
+    }
+  },
+  "resources": {
+    "idle": {
+      "containers": [
+        {
+          "name": "pb-object-shape-a-postgres-1",
+          "memory_mib": 39.54,
+          "cpu_percent": 2.96
+        },
+        {
+          "name": "pb-object-shape-a-seaweedfs-1",
+          "memory_mib": 73.88,
+          "cpu_percent": 3.33
+        }
+      ],
+      "total_memory_mib": 113.42,
+      "total_cpu_percent": 6.29
+    },
+    "post_workload": {
+      "containers": [
+        {
+          "name": "pb-object-shape-a-postgres-1",
+          "memory_mib": 30.22,
+          "cpu_percent": 2.49
+        },
+        {
+          "name": "pb-object-shape-a-seaweedfs-1",
+          "memory_mib": 82.47,
+          "cpu_percent": 2.83
+        }
+      ],
+      "total_memory_mib": 112.69,
+      "total_cpu_percent": 5.32
+    },
+    "disk": [
+      {
+        "service": "seaweedfs",
+        "path": "/data",
+        "mib": 3
+      },
+      {
+        "service": "postgres",
+        "path": "/var/lib/postgresql/data",
+        "mib": 46
+      }
+    ]
+  },
+  "artifacts": {
+    "report_path": "ai-plans/artifacts/object-storage-probe/shape-a-2026-12-13T02-02-28-936Z.json"
+  },
+  "cleanup": {
+    "compose_down_attempted": true,
+    "compose_down_code": 0
+  },
+  "boot_to_writable_ms": 10113
+}

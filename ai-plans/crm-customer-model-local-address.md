@@ -455,3 +455,18 @@ duplicate: `MetaColumn.depends_on: { field: string }` —
 10. **Docs + website** — dev-guide (FLE, depends_on, dict), user-guide
     (GDPR/consents/erasure), landing standards section (ISO 20275,
     NIST SP 800-57) across [lang] pages.
+
+
+---
+
+## 2026-12-16 ledger-hygiene — TIC reconciliation (feature-website-product-story)
+
+**Docs/website commitments (:357-365) — stato empirico**: dev-guide FLE/user-guide GDPR = lane docs separate; ISO 20275 + NIST SP 800-57 su landing = NON fatto (0 occorrenze verificate 2026-12-16). Portato in `feature-website-product-story.md` item A — il commitment resta binding.
+
+---
+
+## 2026-12-18 ledger — execution steps 8/9/10 ASSORBITI dal piano FLE (chiusura M10)
+
+- **Step 8 (FLE/crypto-shredding infra)** — ✅ DONE nel piano `feature-field-security-fle.md` (M1-M9: write-path, read-path, RAM query index, uniqueness in-lock, crypto-shredding oblio, custody ceremony, rotation+sweep — tutto GREEN + prova del 9 browser).
+- **Step 9 (field security)** — ✅ DONE nello stesso piano: ramo `fieldsecurity.{entity}.{column}.{read|export}` census-derived, fail-closed, shield-lock/shield-x rendering.
+- **Step 10 (docs + website)** — la metà **docs è DONE oggi**: dev-guide `field-security.mdx` (dal-pg), `kms.mdx` (us-v3), `field-security-display.mdx` (fe-v3), env-policy platform-bootstrap (be-v3), user-guide `data-protection.mdx` + `key-custody.mdx` (be-v3) — tutte evidence-verified, checker meccanico GREEN. La metà **website** resta binding e vive nella lane website (`feature-website-product-story.md` item A + handoff PCI-DSS/KMS ledgered nel piano FLE) — MAI duplicata qui.

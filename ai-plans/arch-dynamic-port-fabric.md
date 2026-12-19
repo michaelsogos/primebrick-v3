@@ -1,0 +1,507 @@
+# ARCH — Dynamic Port Fabric: dottrina allocazione dinamica delle porte dei brick
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, never "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-us-v3/docs/ai/env-policy.md` (golden rule) | l'unica env var ammessa è `DATABASE_URL`; porte/URL vivono in config table | la dottrina deve essere config/code-driven, mai env-driven |
+| `primebrick-us-v3/docs/ai/dev-server.md` (default ports) | le porte sono seedate nei `db-meta/patches/*seed*config.sql`, non in package.json/.env | conferma il modello statico corrente che questa dottrina abolisce |
+| `primebrick-us-v3/docs/ai/internal-client.md` | le chiamate service-to-service HTTP passano per `internalFetch` con identità firmata | i consumer non conoscono porte: risolvono via registry — prerequisito verificato |
+| `primebrick-workspace/ai-plans/arch-internal-trust-and-transports.md` §2-3 | BE→US sync è 100% HTTP per misura benchmark (13× più veloce di NATS corr); la busta A7 è l'attribuzione | la porta HTTP di ogni brick è load-bearing: il problema porte è reale e va risolto, non eluso migrando a NATS |
+| `primebrick-workspace/ai-plans/arch-service-tiering.md` Parte A | service.register è handshake req/reply con retry; registry event-fed; servizi stateless uccidibili | lo scale-to-zero in arrivo amplifica il dinamismo: container che vanno e vengono non possono dipendere da porte fisse seedate |
+| `primebrick-v3-fabric-spec/README.md` | il contratto language-neutral: TS è reference implementation, non owner | la dottrina porte è un capitolo fabric-spec: python/C# devono implementarla identica |
+| `primebrick-workspace/ai-plans/_template.md:21-29` | formato receipts/ledger vincolante | questo piano lo segue |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-19 | censimento statico porte (lettura file, mai memoria) | ✅ complete | Parte A — ogni claim ha file:line | decision round con Micha |
+| 2026-12-19 | prova non-vacuità del problema | ✅ FOUND | boilerplate seeda `http_port=3008` — la STESSA porta di herald (`boilerplate/db-meta/patches` vs `herald` seed): il template per futuri brick nasce già in collisione | il problema non è futuro: è presente |
+| 2026-12-19 | TIC committed+pushed, verifica push empirica | ✅ VERIFIED | commit `7659350` — `git merge-base --is-ancestor` contro il remote conferma presenza; stop-gate "push missing" era falso positivo da lane parallela (galahad `86e6871`) avanzata dopo il mio push sulla stessa branch condivisa | attesa ratifica Micha (Parte F) |
+
+## Status: 🟠 DOTTRINA RATIFICATA R1-R8 — attesa risposta Q-A (lane-debug) + scelta prima slice — Plan date: 2026-12-19 UTC
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | TIC — censimento modello porte corrente (file:line) | ✅ done | 2026-12-19 | Parte A |
+| 2 | TIC — analisi meccanismi di allocazione (bind(0) vs lease centrale vs partizione statica) | ✅ done | 2026-12-19 | Parte B — bind(0) unico meccanismo atomico |
+| 3 | Decision round con Micha | ✅ done | 2026-12-19 | D1-D5 SUPERSEDED dalla dottrina ratificata R1-R8 (sezione canonica in fondo) |
+| 4 | RED spec definitiva end-user (brick doppio sullo stesso host → entrambi online e proxati, nessun EADDRINUSE) | ⏳ not done | — | dopo ratifica, prima di ogni implementazione |
+| 5 | Implementazione SDK (createMicroservice: bind derivato + advertise host) | ⏳ not done | — | |
+| 6 | Migrazione seed first-party bricks (morte `http_port`/`service_base_url` statici) | ⏳ not done | — | |
+| 7 | Adattamento dev-stack.mjs (readiness/identity senza porte fisse) | ⏳ not done | — | |
+| 8 | Capitolo fabric-spec (contratto poliglotta py/C#) | ⏳ not done | — | lane collegata arch-polyglot-* |
+| 9 | Docs: dev-server.md (us), http-server/microservice-anatomy (sdk dev-guide) | ⏳ not done | — | docs-are-the-contract: si aggiornano nella stessa lane |
+| 10 | Prova del 9 end-user su stack reale + ledger + commit/push | ⏳ not done | — | |
+
+---
+
+## Parte A — Censimento dei fatti (tutto verificato file:line, 2026-12-19)
+
+### A.1 Il modello statico corrente
+
+| fatto | evidenza |
+|---|---|
+| Ogni brick seeda `http_port` statica nella sua schema config | `primebrick-us-v3/crm/db-meta/patches/0002_seed_config.sql` — `'http_port','3007'`; identico pattern in ai `'3004'`, herald `'3008'`, webhook `'3005'`, chancellor `'3006'`, storage `'3009'`, galahad `'3100'` |
+| Ogni brick seeda `service_base_url` statica localhost | stessi seed — es. crm `'http://localhost:3007'` |
+| Il boot legge la porta da config e binda | `primebrick-v3-sdk/src/microservice/create-microservice.ts:971` — `parseInt(configLoader.require("http_port"), 10)`; `:1038` — `createHttpServer({port: httpPort})` |
+| La base_url registrata è quella seedata | `create-microservice.ts:717` — `configLoader.require("service_base_url")` → registrar |
+| La registrazione avviene DOPO il listen, handshake NATS req/reply con retry 5s fino ad ack | `create-microservice.ts:1048-1050` (commento esplicito), `service-registrar.ts` `register()` |
+| Il BE ha porta HARDCODED in codice | `primebrick-be-v3/src/index.ts:91` — `const port = 3001` — perché il bind precede il DB (commento a `:155-162`: config_entries non può alimentarlo) |
+| La registry persiste righe (code, base_url); multi-istanza = più righe stesso code | `primebrick-be-v3/src/controllers/nats-sub/service-lifecycle-subscriber.ts:506-530` |
+| Il proxy BE fa round-robin tra istanze online a ogni richiesta | `primebrick-be-v3/src/modules/proxy/proxy-service.ts` — `findAllByCode` → filter online → `rrCounters` |
+| US→US risolve via NATS `service.registry.get` → base_url → internalFetch | `primebrick-us-v3/chancellor/src/services/map-key-schemas.ts:30-38` |
+| `be_base_url` serve solo come log tag | `service-registrar.ts` commento `gatewayUrl` — la registrazione è puro NATS |
+| dev-stack orchestra su tabella porte hardcoded | `primebrick-workspace/scripts/dev-stack.mjs:61-147` — be 3001, fe 5173, herald 3008, ai 3004, webhook 3005, chancellor 3006, crm 3007, storage 3009, galahad 3100, py-dev-demo 3019, boilerplate 3020 |
+| `is_behind_scaler` = una riga per code (indirizzo dello scaler/LB) | service-lifecycle-subscriber.ts:462-500 |
+
+### A.2 Le prove che il problema è presente, non futuro
+
+1. **Il boilerplate nasce in collisione**: `primebrick-us-v3/boilerplate/db-meta/patches` seeda
+   `http_port=3008` + `service_base_url=http://localhost:3008` — identici a herald. Chiunque
+   scaffolda un brick dal template e lo avvia insieme a herald → EADDRINUSE al boot. Non serve
+   aspettare i brick di terze parti: il nostro stesso template è la prima vittima.
+2. **Scaling single-host impossibile per costruzione**: due processi dello stesso brick leggono
+   la STESSA riga config (stesso schema) → stessa porta → il secondo crasha sempre. La registry
+   è già multi-istanza e il proxy già round-robbina, ma il modello porte rende la feature
+   irraggiungibile su un host.
+3. **I seed localhost sono verità solo-dev**: in una topologia docker multi-container
+   `service_base_url=http://localhost:3007` pubblicherebbe un indirizzo irrangiungibile
+   (localhost di un container è il container stesso). L'indirizzamento prod è oggi un debito
+   scoperto — questa dottrina lo assorbe per costruzione.
+
+### A.3 Chi ha bisogno di un indirizzo stabile — e chi no
+
+**NON ne ha bisogno (verificato)**: nessun consumer interno. BE proxy e US→US risolvono
+SEMPRE via registry a runtime. La discovery totale è già la piattaforma — le porte dinamiche
+non richiedono alcun cambiamento ai consumer.
+
+**NE ha bisogno**:
+- il BE gateway: unico ingresso utente/FE — già hardcoded in codice, coerente;
+- NATS (`nats_url`) e PG (`DATABASE_URL`): i rendezvous di bootstrapping — non puoi
+  registrarti via NATS se non sai dove è NATS;
+- l'ingresso webhook/DMZ e qualunque superficie esposta a terzi esterni: la stabilità
+  è un fatto di PUBBLICAZIONE edge (reverse proxy / docker port publishing), non della
+  porta interna del brick.
+
+## Parte B — Analisi dei meccanismi (perché bind(0) è l'unica risposta)
+
+Una porta TCP è una risorsa del network namespace del singolo host. Si possiede in modo
+atomico solo BINDANDOLA. Da questo fatto derivano tre meccanismi possibili:
+
+| meccanismo | come funziona | verdetto |
+|---|---|---|
+| **bind(0) — bind effimero kernel** | il servizio ascolta sulla porta 0; il kernel assegna atomicamente una porta libera del range effimero; il processo legge la porta reale da `server.address().port` e la registra | ✅ **unico meccanismo atomico per costruzione** — la porta assegnata è garantita libera nell'istante del bind e resta posseduta dal processo. Zero coordinamento, zero collisioni, infiniti brick, infinite istanze, dev e prod |
+| lease centrale (il BE assegna) | il brick chiede una porta al BE via NATS, poi binda | ❌ TOCTOU strutturale: tra assegnazione e bind qualunque processo dell'host può prendere la porta; il BE non conosce l'occupazione locale di host remoti. Viola enforcement-over-verification: la correttezza dipenderebbe da un check aggirabile |
+| partizione statica per brick/famiglia | range assegnati per autore/modulo | ❌ non scala a un mondo di brick di terze parti: due autori indipendenti scelgono gli stessi range — la collisione che vogliamo eliminare torna per costruzione |
+
+Nota onesta su bind(0): il kernel sceglie nel range effimero (Windows: 49152+), lo stesso
+usato per le connessioni in uscita — nessuna collisione possibile perché la scelta è
+atomica nel kernel. Una porta effimera bindata è posseduta fino alla morte del processo.
+
+## Parte D — La dottrina proposta (D1–D5, da ratificare)
+
+**D1 — Il brick binda dinamico per default.** `http_port` diventa un pin OPZIONALE:
+assente/`0` → `listen(0)`, lettura della porta reale, `service_base_url` DERIVATA
+(`http://<advertise_host>:<porta_reale>`), mai seedata. La registrazione post-listen
+esiste già per design: zero cambi di protocollo.
+
+**D2 — Il pin è un contratto duro.** Dove un pin esiste (container edge-published,
+es. ingresso webhook dietro docker publishing), un conflitto EADDRINUSE crasha il boot
+rumorosamente — mai fallback silenzioso a dinamico (sarebbe drift: l'operatore ha chiesto
+QUELLA porta).
+
+**D3 — `advertise_host` è verità di deployment, derivata deterministicamente.**
+Ordine di derivazione: (1) config esplicita `service_advertise_host` se presente
+(installazioni speciali); (2) in container: identità di rete del container risolvibile
+sulla rete docker; (3) processo su host (dev/bare metal): loopback/127.0.0.1 — coerente
+col `resolveHttpBindHost` esistente (127.0.0.1 dev / 0.0.0.0 production). Questo chiude
+anche il debito preesistente dei seed localhost in docker.
+
+**D4 — Gli unici punti fissi della piattaforma sono edge e vivono in codice/deployment,
+mai nei seed dei brick**: BE gateway (già hardcoded 3001 — il modello è già coerente),
+publishing docker dell'ingresso webhook, porta FE. Lo scaling orizzontale del BE avviene
+dietro LB edge — ortogonale alle porte dei brick (registry in PG condiviso, registrazione
+via NATS indifferente all'istanza BE che la serve).
+
+**D5 — I brick first-party migrano per primi**: morte dei seed `http_port`/`service_base_url`
+in tutti i servizi us-v3 e nel boilerplate TS+py (il boilerplate è ground zero: è il
+template da cui nascono i brick di tutto il mondo). dev-stack.mjs smette di dipendere
+dalla tabella porte: identity/readiness diventano pid-based (state file, già esistenti)
++ verifica via registry BE/log.
+
+## Parte E — Blast radius censito in TIC
+
+| superficie | cosa cambia | file/ancora |
+|---|---|---|
+| SDK createMicroservice | bind derivato, advertise host, base_url derivata | `primebrick-v3-sdk/src/microservice/create-microservice.ts:717,971,1038` |
+| SDK createHttpServer | supporto porta 0 + expose porta effettiva | `primebrick-v3-sdk/src/http/` (da mappare in TOC solo come trascrizione del design) |
+| seed us-v3 ×7+ | rimozione righe `http_port`/`service_base_url`, nuova patch per servizio | `*/db-meta/patches/0002_seed_config.sql` e fratelli |
+| boilerplate TS + py-boilerplate | il template nasce dinamico | `primebrick-us-v3/boilerplate`, `primebrick-us-v3/py-boilerplate` |
+| dev-stack.mjs | tabella porte morta; readiness via pid+registry/log | `primebrick-workspace/scripts/dev-stack.mjs:61-147` |
+| fabric-spec | capitolo dottrina + comportamento atteso per py/C# | `primebrick-v3-fabric-spec/spec/` |
+| docs dev-server.md / microservice-anatomy / http-server | aggiornamento canonico | us-v3 + sdk dev-guide |
+| BE | NESSUN cambio di proxy/registry — già dinamici per costruzione | verifica-only |
+
+## Parte F — Domande aperte per Micha (mai indovinare)
+
+1. **Ratifica D1–D5** così come scritte, o aggiustamenti?
+2. **Dev ergonomics**: con porte effimere, `localhost:3007` non sarà più "crm". Il developer
+   che vuole colpire direttamente un servizio (curl/debug) leggerà la porta dal registry o
+   da `dev-stack status`. Accettabile, o serve un pin opzionale per-dev in config locale?
+   (Raccomandazione: accettabile — il pin per-dev resta possibile per scelta dell'operatore
+   scrivendo la riga config, ma non è più il default seedato.)
+3. **Ingresso webhook**: nella topologia prod target, l'ingresso webhook è pubblicato edge
+   (reverse proxy / docker -p)? Se sì, tiene pin nel deployment descriptor; se no, va
+   trattato come gli altri brick. Serve la tua visione della DMZ target.
+4. **Sequenza lane**: un'unica campagna (SDK→brick→dev-stack→spec) o SDK+boilerplate prima
+   e migrazione first-party dopo? (Raccomandazione: unica campagna a slices, perché spec RED
+   end-to-end richiede due brick live sullo stesso host.)
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+---
+
+## Parte G — Approfondimento docker-dev (2026-12-19, correzione utente binding)
+
+**Correzione utente verbatim (binding)**: "tutto dovrebbe andare sotto docker perché in dev
+lavoriamo simulando costantemente come fosse la produzione … i brick non si avviano più
+dalla macchina ma dalla docker, e questo consente di avviare più repo feature direttamente
+dalla docker … abbiamo inserito un meccanismo per forzare nel wire quale PORT ADDRESS
+chiamare così che i test da altri brick verso il brick che stai osservando possano
+raggiungere il tuo brick, mi pare venga messo negli headers — se ne è parlato come Herald."
+
+### G.1 Evidenze verificate nel mondo docker-dev (file:line)
+
+| fatto | evidenza |
+|---|---|
+| chancellor e galahad sono docker-only in dev — il boot su host è RIFIUTATO per costruzione | `chancellor-docker-dev.md` ledger D11 (boot-level refusal su `/.dockerenv`, verificato in spec) |
+| publishing è una COPPIA FISSA host:container (`-p 3006:3006`) | `dev-stack.mjs:92,125,145,169` — `publish: [3006, 3006]` ecc. |
+| herald NON è containerizzato — gira ancora come processo host in dev-stack | `dev-stack.mjs:63` (entry senza blocco `docker`) |
+| be/fe restano processi host | `dev-stack.mjs:61-62` |
+| infra condivisa tra lane: postgres `primebrick-postgres-18` e nats su `primebrick-infra-net` — i clone condividono lo STESSO database e lo STESSO registry | `herald/docker-compose.dev.yml` networks external, `chancellor-docker-dev.md` probe reachability |
+| il proxy fa SOLO round-robin tra istanze online — NESSUNA selezione istanza via header esiste | `proxy-service.ts:9-16` (docblock step 2-5), nessun ramo instance-select nel codice |
+| vocabolario header interno completo censito | `x-pb-service/keygen/timestamp/nonce/signature/sealed` (firma HMAC provenance) + `x-primebrick-client-shield-key` (fossile) — NESSUN header di forcing indirizzo/porta |
+| unico trasporto host:port on-the-wire: `x-forwarded-host` RAW per la classe self-authenticating S3 (SigV4) | `proxy-service.ts:166-174` — serve alla verifica firma SigV4, non alla selezione lane |
+
+### G.2 Il meccanismo ricordato dall'utente NON risulta implementato
+
+Cercato in: sdk (internal-client, http-signing, service-registrar), be (proxy-service,
+service-lifecycle-subscriber, registry entity), us (chancellor/galahad/herald/crm/storage
+src + scripts), workspace scripts (dev-stack.mjs e harness), piani herald/chancellor-docker/
+FLE/polyglot-py/polyglot-cs, git log sdk dal 2026-12-15. Esito: nessun meccanismo di
+forcing porta/indirizzo via header esiste nel codice né documentato nei piani sotto
+i termini cercati. Ipotesi aperta: discusso a voce in lane herald e mai implementato,
+oppure implementato sotto un nome non rintracciabile — **domanda all'utente in chat**.
+
+### G.3 Come la topologia docker riformula il problema (analisi, da ratificare)
+
+1. **Dentro il container la collisione non esiste**: netns privata — il brick può bindare
+   la sua porta seedata senza mai collidere con altri brick o altre lane.
+2. **La collisione si sposta sul publishing host**: `-p 3006:3006` è risorsa UNICA dell'host —
+   due clone della stessa feature NON possono pubblicare la stessa porta. Nel mondo
+   clone-per-feature la porta host è il collo di bottiglia, non la porta interna del brick.
+3. **Il base_url registrato è per-costruzione ambiguo in topologia mista**: `localhost:3006`
+   è corretto per il BE-on-host ma sbagliato container-to-container (localhost di un
+   container è il container stesso); servono classi di consumatore diverse → indirizzi
+   diversi per la stessa istanza (host-published per il BE host, container-alias per
+   i sibling su infra-net).
+4. **Due lane sullo stesso DB condiviso registrano lo stesso code**: il round-robin del
+   proxy mescolerebbe il traffico tra lane diverse — serve un concetto di lane/instance
+   identity nel registry e una selezione, che è esattamente il bisogno che l'utente
+   ricorda nel meccanismo "headers".
+
+### G.4 Domande aperte aggiunte (oltre a Parte F)
+
+5. Dove vive il meccanismo ricordato (headers/forcing)? Implementato sotto quale nome,
+   o era solo discussione herald mai codificata?
+6. Nel target clone-per-feature: le lane condividono lo stesso PG/NATS (registry unico)
+   o ogni clone alza la sua infra? — cambia la forma della risposta: selezione-lane nel
+   registry condiviso vs isolamento totale per clone.
+
+---
+
+## Parte H — Il meccanismo herald ritrovato + la riformulazione della dottrina (2026-12-19)
+
+### H.1 Cosa era davvero il "meccanismo" — verifica empirica
+
+Utente: "ne abbiamo parlato come herald — non sapevi se avrebbe raggiunto via nats ES o
+herald, hai fatto tutto tu". Verificato in `primebrick-workspace/scripts/herald-s1.test.mjs`
+(la spec della convivenza herald/emailsender). Il meccanismo reale NON è un forcing di
+porta/header — è **attribuzione di test a quattro gambe**:
+
+1. **subject distinti per brick** — il trigger di test punta esplicitamente
+   `target_subject: 'herald.send.email'` vs `emailsender.send` di ES: il subject NATS È
+   la selezione, ed è distinto per costruzione dalla nascita del brick (G5 step 3);
+2. **probe token crittografico nel contenuto** — `HERALD-E2E-<random>` nel subject/body
+   del template: quando il token compare in `sender_log` e nella cattura fake-brevo,
+   l'attribuzione è certa (G5 step 2,4);
+3. **endpoint fake scritto solo nello schema di herald** — ES non conosce nemmeno
+   l'indirizzo del capture server: solo herald può aver spedito lì (G5 step 1);
+4. **schemi sovrani** — `herald.sender_log` vs `emailsender.sender_log`: DOVE atterra
+   la riga prova CHI ha spedito.
+
+Verdetto onesto: **nessun debito dottrinale** — la spec è un cliente reale della
+piattaforma e l'attribuzione è corretta per il problema che risolveva (test di convivenza
+di due brick distinti con subject distinti). MA **non è un meccanismo di selezione lane
+riusabile**: funziona perché herald ed ES sono brick DIVERSI con subject DIVERSI. Nel
+problema clone-per-feature le due istanze sono lo STESSO brick con gli STESSI subject —
+la tecnica herald non si trasferisce. La memoria utente unisce due problemi diversi con
+la stessa forma superficiale.
+
+### H.2 La riformulazione — il problema porte nel mondo docker-everywhere
+
+Input binding utente: "fatta regola che i brick non si avviano più dalla macchina ma
+dalla docker" + "tutto dovrebbe andare sotto docker". Conseguenze derivate:
+
+1. **dentro i container le porte non collidono mai** (netns privata) — il bind(0) dentro
+   i container risolve un problema che non esiste;
+2. **le collisioni reali residue sono due**: (a) publishing host `-p H:C` — la porta host
+   è risorsa unica condivisa tra lane e brick; (b) nel mondo clone-per-feature con infra
+   condivisa la contaminazione non è solo porte ma schemi PG omonimi, subject NATS omonimi,
+   durable JetStream omonimi, righe registry omonime — contaminazione TOTALE che nessun
+   header può risolvere;
+3. **ne segue che la lane dev deve essere un universo isolato**: PG/NATS/rete per-clone —
+   la selezione-lane non va costruita perché la contaminazione diventa impossibile per
+   costruzione fisica, non per disciplina;
+4. **l'unica risorsa veramente condivisa resta l'host**: le porte pubblicate. Dockerd le
+   binda atomicamente (`-p 0:C` effimero + `docker port` discovery, oppure porta lane
+   derivata stabile dal path del clone) — la corsa assign-then-bind non esiste perché
+   assegnazione e bind sono un unico atto dockerd; conflitto = `docker run` fallisce
+   rumoroso, mai silenzioso;
+5. **i brick interni non pubblicano MAI porte** — pubblicare è privilegio edge
+   (FE/BE-gateway, ingresso webhook). Il traffico interno è intra-rete per costruzione;
+   l'autore di un brick terzo non può causare EADDRINUSE a nessuno perché il suo brick
+   non possiede alcuna porta host;
+6. **advertise uniforme**: con BE/everything in container sulla stessa rete della lane,
+   il base_url registrato è l'identità di rete del container — localhost sparisce dal
+   fabric; i consumer non cambiano (registry-driven come oggi);
+7. **scaling prod**: compose replicas/scale o LB-fronted (`is_behind_scaler` già
+   modellato) — il publish edge è dell'LB, non del brick; il BE che scala sta dietro
+   lo stesso edge — ortogonale risolto dalla stessa regola 5.
+
+### H.3 Domande riformulate per l'utente (presentate in chat)
+
+Q1 lane-isolation totale per-clone (PG+NATS+rete dedicati) vs infra condivisa con
+namespacing (sconsigliata: richiede namespacing di subject/schema/durable = redesign
+fabric); Q2 sapore allocazione porte edge: effimero docker+discovery vs hash-stabile
+per clone; Q3 sequenza migrazione BE/FE in docker; Q4 esecuzione host-process ancora
+target supportato o docker-only ovunque.
+
+---
+
+# ★ DOTTRINA RATIFICATA 2026-12-19 — "LA STABILITÀ È COSTRUZIONE, MAI DISCIPLINA" ★
+
+> Questa sezione è il testo canonico della lane — ratifiche utente verbatim integrate.
+> Le Parti D/F precedenti sono SUPERSEDED dove in conflitto; restano come storia del
+> percorso. Le regole qui sono BINDING per ogni slice esecutiva.
+
+## R.1 Principi ratificati (verbatim utente dove virgolettato, mai riaprire senza contro-decisione)
+
+**R1 — il dev simula la produzione SEMPRE, e la produzione è infra CONDIVISA.**
+"NO, NON STAI TESTANDO SIMULANDO LA PROD, SE LA ISOLI TESTI SOLO IL MONOLITE DISTRIBUITO!!
+ANTIPATTERN!" — l'isolamento per-clone di PG/NATS è VIETATO come forma dev. Le lane
+convivono sulla stessa infrastruttura come in produzione; le magagne della complessità
+microservizi si scoprono vivendoci dentro, mai evitandole.
+
+**R2 — obiettivo invariante: IL SISTEMA NON SI SPACCA MAI.**
+"qualsiasi cosa io faccia avviando e spegnendo i brick, IL SISTEMA NON SI SPACCA MAI,
+NON CRASH, ED È RELIABLE (JetStream durables)". Duplicazione di un brick — anche
+accidentale — è la STESSA shape dello scaling orizzontale in produzione: deve essere
+un non-evento per costruzione. Se scalare è sicuro, avviare due volte è sicuro.
+
+**R3 — la stabilità non si delega MAI all'operatore.**
+"impedire che la soluzione diventi instabile per costruzione DELEGANDO A UTENTI IGNARE
+la parte sistemistica" — enforcement-by-construction totale: nessuna disciplina manuale,
+nessuna istruzione "non avviare due volte", nessuna coordinazione umana. La macchina
+assorbe l'errore umano per design.
+
+**R4 — i brick interni non pubblicano MAI porte host.**
+Pubblicare è privilegio dei soli punti di bordo (gateway/ingresso). Un brick di terze
+parti non può causare EADDRINUSE a nessuno perché non possiede alcuna porta host —
+il traffico interno è intra-rete per costruzione. (Ratifica utente: "P2 — questa è la
+vera soluzione".)
+
+**R5 — allocazione dinamica atomica dockerd per le porte di bordo.**
+`-p 0:C` + `docker port` discovery: assegnazione e bind sono un unico atto dockerd —
+nessuna corsa possibile, conflitto = errore rumoroso mai silenzioso.
+
+**R6 — tutto in docker TRANNE il FE; il BE migra a bun.**
+"stiamo portando tutto tranne FE, FE non ha senso secondo me!!!!! e BE vorrei migrarlo
+a BUN PER SEMPRE!" — il FE resta dev server host (vite); BE containerizzato e runtime
+bun definitivo.
+
+**R7 — target prod: docker engine minimo (swarm talvolta) → on-prem K8s → cloud lontano.**
+"in PROD o si parte al minimo da un docker engine … Ma di base noi provisioniamo in
+docker, e nel cloud quello che c'è sotto mi interessa solo per la parte sistemistica.
+Ma ora il cloud è MOLTO IN LA NEL TEMPO." — il design deve essere corretto su docker
+puro oggi e non precludere swarm/k8s/cloud domani.
+
+**R8 — (correzione comportamentale agente, binding) MAI alternative-pagliaccio.**
+"P1 - CAZZATA !! vorrei avere proposte vere e non palesemente sbagliate per supportare
+l'unica che poi vuoi farmi approvare !!" — ogni fork presentata all'utente contiene solo
+opzioni onestamente difendibili, mai strawmen costruiti per incanalare la ratifica.
+
+## R.2 Risposte tecniche ratificate dal design (domande utente P2/Q2 — risposte in chat)
+
+**Nessun DNS server, nessun FQDN — nemmeno in cloud.** L'advertise del brick è il suo
+SELF-IP sulla rete fabric, letto dal socket verso NATS (la rete fabric è auto-evidente:
+è quella su cui il brick parla al broker). La discovery è il registry applicativo — già
+health-aware (heartbeat, stale-detection, filtro online) — strutturalmente superiore al
+DNS round-robin che non sa chi è sano. Docker embedded DNS (127.0.0.11) resta solo per
+il bootstrapping per-nome (alias `postgres`/`nats`). Funziona identico ovunque perché è
+solo IP routing: docker bridge, swarm overlay (task IP routabili), k8s (pod IP
+cluster-routable), cloud. Nessuna magia, nessun componente aggiuntivo.
+
+## R.3 Verifiche empiriche della sessione (file:line)
+
+| superficie | verdetto | evidenza |
+|---|---|---|
+| migrazioni concorrenti | ✅ race-safe per costruzione | `primebrick-dal-v3/src/migrations/engine.ts:13` — advisory lock session-scoped, il crash lo rilascia, zero zombie; `:65` timeout 30s; `:301` acquire |
+| scheduler/due chancellor | NATS-native JetStream — la correttezza replica dipende da durable/queue semantics (già dottrina) | `chancellor/src/services/due-forwarder.ts:1-25` — trampoline `jobs.due.<lane>` → callable; arm/disarm protocollo atomico `schedule-service.ts:11` |
+| registry multi-istanza | ✅ già corretta | righe (code,base_url), round-robin proxy, `is_behind_scaler` modellato |
+| schema-ownership duplicati | ✅ già corretta | conflict check salta righe dello stesso code (service-lifecycle-subscriber.ts:387) |
+
+## R.4 Il census replication-correctness — i punti da auditare (work items della campagna)
+
+Ogni superficie singleton-sensitive va auditata e resa sicura PER COSTRUZIONE
+(idempotenza atomica / claim SKIP LOCKED / leader election — la forma si decide
+per-punto con evidenza, mai in astratto):
+
+| # | superficie | rischio sotto duplicazione |
+|---|---|---|
+| C1 | materialize/reconcile system-triggers (chancellor) | doppia riconciliazione concorrente |
+| C2 | partition-maintenance + sequence-revive jobs (sdk mounts) | doppia esecuzione manutenzione |
+| C3 | stale-detection job (BE) | doppia emissione stale events |
+| C4 | vault/KMS sweep coordinator | doppio coordinamento sweep |
+| C5 | seed/product-default reconcile al boot | scritture concorrenti stesse righe |
+| C6 | JetStream consumer shapes di OGNI subscriber | fanout accidentale invece di queue-share |
+| C7 | proxy retry on connection-refused | istanza morta entro la finestra heartbeat-stale → errore utente evitabile |
+| C8 | FE dev host multi-lane (5173) | collisione vite tra lane (minore) |
+
+## R.5 Conseguenze sulla campagna (ordine di lavoro)
+
+1. **Advertise self-IP + morte di localhost/service_base_url nei seed** — il brick registra
+   l'identità di rete reale; consumer invariati (registry-driven).
+2. **Publishing interno abolito; edge-only dinamico** — dev-stack riformato: brick senza
+   `-p`, bordi con `-p 0:C` + `docker port` riportato in `dev-stack status`.
+3. **Census replication-correctness C1–C8** — la sostanza del "mai si spacca".
+4. **BE in docker + runtime bun; FE resta host** — sequenza da decidere in slice.
+5. **Mixed-version tolerance** — infra condivisa impone versioni miste tra lane: disciplina
+   migration forward-compat + contratti fabric-spec versionati. Curriculum voluto, non evitato.
+
+## R.6 Domande residue oneste (in chat — mai indovinate)
+
+Q-A lane-debuggability: come osservi/debugghi la TUA istanza quando i consumer sono
+condivisi per costruzione? Opzioni oneste presentate in chat.
+
+---
+
+# R.7 INSTANCE-PIN DESIGN — decisione utente 2026-12-19 (OPZ 2+3 fuse) + approfondimento meccanica
+
+## Ratifica utente (verbatim)
+"pensavo a OPZ 2 + 3 ... le SPECS di TEST devono includere qualcosa (che sia HTTP o NATS
+header non importa) che forza la deliverability al tuo brick consumer". Scenario binding:
+Herald serve i test di altri sistemi; la mia sessione avvia il SUO herald per modificarlo;
+i test della modifica devono forzare la consegna alla MIA istanza — mentre il fabric
+condiviso continua a servire tutti gli altri normalmente.
+
+## Nota TLS utente — assorbita
+"NATS viaggia su TLS al cui interno i messaggi sono shielded, non con certificati da
+authority" — corollario: essendo CA interna self-signed, il vincolo certificati-su-IP
+del futuro mTLS EVAPORA (la CA interna può emettere IP SAN liberamente) e la provenienza
+è già garantita dalla busta cifrata HMAC/AES-GCM sopra il trasporto. IP-advertise sbloccato
+in ogni scenario.
+
+## Evidenze empiriche sessione (file:line)
+- herald.send.email + herald.notify sono CORE NATS queue subscriptions (`queue: "herald"`
+  email-send.ts:36, notify.ts:44) — NON JetStream: effimeri per natura oggi, quindi il pin
+  non perde NESSUNA fedeltà su quelle superfici.
+- webhook inbound è JetStream durable (webhook-subscriber.ts:62 jetstreamSubscribe).
+- Stream capture per-pattern: `events.>`, `webhook.>`, JOB_STREAM_SUBJECTS — NESSUNA cattura
+  totale `>`: i subject pin-prefissati (`pin.<instance>....`) escono da ogni stream per
+  costruzione = effimeri, mai duplicati in durable estranei.
+- jetstreamSubscribe: durable+filterSubject broker-side — due repliche condividono il
+  durable e NATS distribuisce (queue semantics server-side).
+
+## Design meccanica pin (approfondimento in chat — sintesi ledger)
+- **Identità istanza**: os.hostname() (docker imposta HOSTNAME=container-id per default) —
+  self-known, zero config; registrata in service_registry (nuova colonna instance_id,
+  migration); dev-stack status la espone; i test la scoprono dal registry, mai la indovinano.
+- **Superficie NATS**: l'SDK auto-monta per OGNI handler su subject S una shadow-subscription
+  su `pin.<instance>.<S>` — NON-queue, effimera. Publisher: ZERO machinery nuova — callNats/
+  publish funzionano già su qualsiasi subject; il test usa la stringa pin-subject e basta.
+  Fedeltà: core-NATS = piena (era già effimero); JetStream-durable = il pin bypassa la
+  gamba durable (la logica del brick è esercitata per intero; la consegna durable è
+  infrastruttura di piattaforma coperta da altre spec).
+- **Superficie HTTP**: header pin (es. x-pb-instance-pin) onorato dal proxy BE — seleziona
+  la riga registry per instance_id invece del round-robin; pinned offline → errore esplicito,
+  MAI fallback silenzioso (un test che mente è peggio di un test rotto). Nota topologica:
+  da host Windows gli IP container NON sono raggiungibili (VM docker-desktop) — il reach
+  diretto ip:port vale solo intra-fabric; per i test su host il pin passa dal proxy.
+- **Propagazione pin nella chain trigger** (domain event → chancellor → due-forwarder →
+  callable): il pin deve viaggiare nella busta — campo opzionale nell'envelope che il
+  forwarder onora riscrivendo il subject finale. Slice dedicata, design vincolato al
+  callable census.
+- **Pin sempre attivo (raccomandazione)**: nessun rischio sicurezza (stessa provenance HMAC,
+  stesso servizio logico); utile anche in prod per probe chirurgici su singola replica.
+  Unico vincolo: stream definitions non catturano mai `pin.>` — enforcement a livello di
+  stream-config validation.
+- **Correzione framing agente**: il pin NON segrega il traffico (non è l'opzione-2 che
+  sconsigliavo) — è ADDITIVO: le semantiche condivise prod continuano identiche per tutto
+  il traffico non-pinnato; il pin è una porta in più, non un edificio diverso. La tensione
+  con R1 non esiste.
+
+---
+
+# R.8 CAMPAGNA ESECUTIVA — slices ratificate 2026-12-19 ("tutto subito": Q-B sì, Q-C sì)
+
+## Decisioni finali utente
+- Q-B SÌ: pin nella catena trigger nella prima campagna.
+- Q-C SÌ: reach diretto ip:port intra-fabric = superficie ufficiale fabric-spec.
+- Velocità richiesta: lane parallele in attesa — la dottrina sblocca, il pin sblocca i test.
+
+## Slice plan (ordine binding)
+
+| slice | scope | perché prima/dopo |
+|---|---|---|
+| **S1 — instance-pin fabric** | SDK: instance identity (hostname+boot-suffix) + health endpoint porta instance_id + shadow pin-subscription automatica `pin.<instance>.<subject>` per OGNI route (core e durable — governance chain identica); BE: colonna service_registry.instance_id + registration passthrough + proxy header `x-pb-instance-pin` (selezione per instance_id, errore esplicito mai fallback); spec madre herald due istanze | è il dolore vivo delle lane: i test si rubano i messaggi OGGI. Sblocca tutti |
+| **S2 — pin nella catena trigger** | campo pin opzionale nella JobForwardEnvelope, due-forwarder riscrive il subject finale; spec dedicata | Q-B ratificato — dopo S1 perché viaggia sul grammar pin di S1 |
+| **S3 — advertise self-IP + morte localhost** | SDK: fabric-IP via UDP-connect verso NATS host; base_url derivato; morte seed service_base_url/http_port nei brick e boilerplate; brick interni smettono di pubblicare porte fisse | dipende da BE-in-fabric per coerenza indirizzi; transizione mista gestita per-classe |
+| **S4 — edge publishing dinamico** | dev-stack: `-p 0:C` + docker port discovery + status lane-aware; FE resta host | dopo S3 (i brick non pubblicano più) |
+| **S5 — reach diretto intra-fabric** | fabric-spec chapter: superficie ufficiale ip:port + pinning diretto per test in-container | Q-C ratificato — documentazione + conformità, niente machinery nuova |
+| **S6 — replication-census C1-C8** | audit + fix per-costruzione dei punti singleton-sensitive | trasversale, inizia dopo S1 |
+| **S7 — BE in docker + bun** | BE containerizzato runtime bun; FE resta host vite | R6 — chiude la topologia |
+
+## Binding tecnici S1 (da evidenze questa sessione)
+- herald è già dockerized: `primebrick-us-v3/herald/Dockerfile` + `docker-compose.dev.yml` (bun --hot, watch) — MA pubblica `"3008:3008"` fisso: il commento "no dynamic port needed in dev" è la collisione viva che la dottrina uccide (slice S3/S4).
+- insertion point shadow: `primebrick-v3-sdk/src/nats/nats-routes.ts` — subscribeDurableRoute (:279 stream per-servizio `<CODE>` capture per-subject) + core queue path. Pin-subject esce da ogni stream per costruzione (capture per-subject esatti, mai `>` totale).
+- registry: `primebrick-be-v3/src/modules/system/service_registry_entity.ts` — unique (code,base_url) per direct rows; colonna instance_id nullable additive.
+- instance_id grammar: token NATS-safe `[a-z0-9-]`; hostname docker + suffix boot 8 hex per host-multiplex safety.

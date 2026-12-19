@@ -1,5 +1,8 @@
 # Custom `trash-arrow-up` icon (single glyph) + Lucide contribution
 
+> ⚠️ **SUPERSEDED 2026-12-09 by `lucide-contrib-upstream-remediation.md`** — historical reference only. The geometry and metadata decisions in this plan are OBSOLETE (up-arrow trash, x10.5/x13.667 dividers, pre-canonical serialization). Ratified current state lives in the remediation plan ledger: ALT-1 trash canonical, x9 table, x12 tables, curated metadata. Do not read this file for current truth.
+
+
 > Standalone. Trigger: the restore action icon was a broken 2-icon compound —
 > requested a purpose-built glyph reusing lucide conventions, candidate for
 > upstream contribution to lucide. **DECIDED: variant C** (verbatim

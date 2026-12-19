@@ -1,5 +1,8 @@
 # Custom `table-dictionary` icon (single glyph) + Lucide contribution
 
+> ⚠️ **SUPERSEDED 2026-12-09 by `lucide-contrib-upstream-remediation.md`** — historical reference only. The geometry and metadata decisions in this plan are OBSOLETE (up-arrow trash, x10.5/x13.667 dividers, pre-canonical serialization). Ratified current state lives in the remediation plan ledger: ALT-1 trash canonical, x9 table, x12 tables, curated metadata. Do not read this file for current truth.
+
+
 > Companion to `icon-trash-arrow-up-custom-glyph.md` — same mechanism
 > (`CUSTOM_ICONS` node-tuple registry in `@primebrick/ui`, `DynamicIcon`
 > custom branch, upstream contribution flow via `michaelsogos/lucide` fork).

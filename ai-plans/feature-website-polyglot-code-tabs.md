@@ -1,0 +1,407 @@
+# Feature — Website developer use-case polyglot code tabs (TS/PY/C#)
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `ai-plans/feature-polyglot-tabbed-examples.md:8-11` | direttiva utente verbatim: ogni esempio codice tabbato TS/PY/C#, "le libs ci sono", verifica se sai produrre l'esempio corretto, **ma non inventare** | questa lane recupera quella direttiva senza indebolirla; il vincolo non-invenzione è il gate centrale |
+| `ai-plans/feature-polyglot-tabbed-examples.md:51-57` | vincoli permanenti: mai inventare sintassi; ogni esempio deriva file:line dal repo della lingua; wire-level REST è language-neutral | ereditati come vincoli non negoziabili del nuovo piano |
+| `ai-plans/_template.md:11-16` | TIC deve verificare tutto ciò che è verificabile prima dell'esecuzione; "verify in TOC" è violazione | la fattibilità PY/C# è stata riverificata ora sui repo reali, non ripresa dalla memoria |
+| `primebrick-v3-website/AGENTS.md:21-30` | ogni turno che modifica file finisce con commit+push; prima check/build e verifica live; piano aggiornato prima del commit | disciplina di chiusura della lane website |
+| `primebrick-v3-website/AGENTS.md:66-84` | la catena `check`/`test:static`/build è enforcement; `test:e2e` è second net browser; mai bypassare la lifecycle | la spec RED e la prova browser useranno la catena esistente, mai comandi ad hoc |
+| `primebrick-v3-website/.devin/rules/astro-conventions.md:10-14` | pagine prerendered; Svelte per interactivity; Astro per contenuto statico | il meccanismo tab è interattivo e deve essere una island Svelte, non script sparsi |
+| `primebrick-v3-website/.devin/rules/dev-server.md:62-65` | la verifica non deve mai avviare server ad hoc; l'harness riusa :4321 se sano oppure boota ephemeral isolato | la prova end-user userà `specs/support/server-setup.mjs`, mai un secondo dev server manuale |
+| `primebrick-v3-website/docs/gitflow.md:193-201` | nuovo lavoro: branch `feature/<slug>` da `develop` aggiornato prima della prima modifica tracciata | il lavoro website non può partire dal checkout sporco `feature/soc-deep-treatment`; serve strategia separata |
+| `primebrick-v3-website/specs/use-cases-developer-canonization.spec.ts:9-14` | `/en|it/use-cases/developer/` ha baseline visible-text byte-exact; le altre lingue devono essere tradotte, mai fallback | le tab modificano contenuto servito: baseline e probe traduzioni vanno trattati come parte del risultato, non aggiornati alla cieca |
+| `primebrick-v3-website/specs/use-cases-developer-canonization.spec.ts:38-45` | la baseline en/it è confronto esatto di frammenti | ogni variazione SSR (tab label incluse) è un diff deliberato da spec |
+| `primebrick-v3-website/specs/e2e/use-cases-developer-canonical.e2e.ts:8-20` | la pagina canonica non deve mai reintrodurre meccanismi inventati; il browser è il giudice end-user | gli esempi PY/C# inventati violerebbero esattamente la dottrina che la pagina celebra |
+| `primebrick-v3-website/specs/e2e/use-cases-developer-canonical.e2e.ts:30-43` | pattern proibiti di fabbricazione (`generate-crud`, `@RBAC`, `@Field(`, multi-tenancy, ecc.) | la spec polyglot deve estendere questa difesa anche ai pannelli PY/C# attivati |
+| `primebrick-v3-website/specs/support/html-text.mjs:17-23` | `extractVisibleText` strip di script/style/tag ma non valuta CSS/visibilità | se i pannelli inattivi fossero SSR-nascosti nel markup, entrerebbero comunque in baseline; l'architettura tab deve deciderlo consapevolmente |
+| `primebrick-v3-website/specs/support/server-setup.mjs:4-16` | harness: BASE_URL esplicita, reuse :4321 sana, altrimenti ephemeral; mai disturbare il dev server | verifica in sessione già incanalata |
+| `primebrick-v3-website/src/pages/[lang]/use-cases/developer.astro:59-76` | composizione canonica: 16 proof component dentro `DevVariantShell` | census dei blocchi realmente renderizzati |
+| `primebrick-v3-website/src/components/use-cases/dev/dev-variant-shell.astro:124-147` | hero `customer.entity.ts` è il primo blocco codice visibile della pagina | è dentro scope come code preview prominente |
+| `primebrick-v3-website/src/components/use-cases/dev/dev-variant-shell.astro:153-198` | `artifacts` e `proofWall` sono blocchi opzionali | il copy canonico non li popola (`developer.ts` non contiene `artifacts`/`proofWall` effettivi): non sono preview presenti all'utente, quindi fuori dal censimento end-user finché restano dormienti |
+| `primebrick-v3-dal-py/src/primebrick_dal/entity.py:4-18` | il modello entity Python è "data, not ceremony": inventory esplicito delle facts fisiche che TS deriva dai decoratori | gli esempi Python reali non possono fingere decoratori; devono usare `EntityDecl`/`Column` reali |
+| `primebrick-v3-dal-py/src/primebrick_dal/entity.py:36-52` | `Column` supporta key/unique/nullable/audit/deletable/length/default_sql/identity/ref_entity | capacità authoring Python attuale, utile per hero/zero-gen/openapi |
+| `primebrick-v3-dal-py/src/primebrick_dal/entity.py:102-118` | `EntityDecl` porta columns/domain_columns e `audit_trail` | forma reale della declaration Python |
+| `primebrick-us-v3/py-boilerplate/src/boilerplate/entities.py:28-50` | `TEST_ITEM_DECL` produzione/pilota reale: audit+deletable+key+domain columns espliciti | prova che un esempio Python entity reale esiste già |
+| `primebrick-us-v3/py-boilerplate/src/boilerplate/service_routes.py:37-63` | entity decl servita con permissions per-action; bulk non dichiarate perché non implementate | esempio reale di composition e onestà di scope |
+| `primebrick-us-v3/py-boilerplate/src/boilerplate/service_routes.py:67-82` | `make_service_routes` deriva routers e `/api/v1/openapi.json` da una declaration | zero-gen/openapi Python sono realmente producibili |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/service_routes.py:91-97` | `make_service_routes` Python compone entity routers, RPC routers e OpenAPI handler | evidence lib della stessa capacità |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:53-57` | `ValidationError(message, internal_code, extra)` reale | errors-proof Python è producibile |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:140-172` | `RpcRoute` Python supporta `mfa`, `streaming`, `openapi` come kwargs | route-level SSE/MFA esistono; non implica entity-action hook |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:432-460` | `streaming == "sse"` inserisce `ctx["sse"]` lazy | sse-proof Python è producibile con semantics reali |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/sse_writer.py:24-49` | `SseWriter.send/comment/close` exact wire contract | evidence del writer usato dall'esempio SSE |
+| `primebrick-v3-sdk-py/src/primebrick_sdk/create_microservice.py:1-8` | cache wiring è esplicitamente fuori dalla measured surface Python | caching-proof Python non è producibile oggi |
+| `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:532-540` | il commento dichiara ownership/hooks/events fanout/bulk/duplicate unported; la menzione "audit-trail writes" è imprecisa perché `write_audit_row` esiste già nell'executor | behaviors/events/mfa-entity-hook restano gap; la correzione empirica dettagliata vive in `evidence-polyglot-python-website-gaps.md` |
+| `ai-plans/arch-polyglot-python-microservices.md:4627-4631` | boundary esplicito W3: NON dict/relation/companion facets, audit read depth, bulk/duplicate, FLE, display-joins | la lane Python attiva non copre gran parte dei vocabolari avanzati necessari agli esempi |
+| `ai-plans/arch-polyglot-csharp-microservices.md:221-228` | outcome futuro C#: attributi PrimeBrick nativi, brick containerizzato, OpenAPI/meta/CRUD/events/RBAC/RFC7807 indistinguibili | è una roadmap RED, non uno stato presente; non può essere venduta come sintassi esistente |
+| `primebrick-v3-sdk-cs/src/PrimeBrick.Sdk/Marker.cs:3-7` | `Marker` è il baseline compilable unit dello scaffold; la real surface arriva surface-per-surface | C# authoring/API HTTP/entity oggi assente |
+| `primebrick-v3-sdk-cs/src/PrimeBrick.Sdk/Generated/MessageEnvelope.cs:1-4` e `primebrick-v3-core-cs/src/PrimeBrick.Core/Generated/ExtJson.cs:1-4` | esistono generated low-level ext-json/envelope | il progresso C# è reale ma limitato a primitive infrastrutturali |
+| `primebrick-v3-dal-cs/src/PrimeBrick.Dal.Pg/Generated/Repository.cs:1-4` | repository conversion mid-flight pipeline-owned | anche il DAL C# è in conversione, non una superficie authoring utilizzabile |
+| `ai-plans/PLAN-CONVENTIONS.md:102-112` | task table aggiornata ogni sessione; commit plan changes | questo file è ledger operativo e va committato path-scoped |
+| `ai-plans/evidence-polyglot-python-website-gaps.md` | evidence pack empirico 2026-12-18 dedicato alla sessione Python; corregge falsi missing point e misura i gap file:line | per la verità Python aggiornata questo documento è il riferimento operativo; la matrice qui sotto rimane la vista lane-madre |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-18 16:37 UTC | lettura cross-repo website/sdk-py/dal-py/us-v3/core-cs/dal-cs/sdk-cs + grep vocabolari authoring + census `<pre>` | ✅ TIC empirica chiusa | il piano contiene census e matrice con file:line; nessuna modifica sorgente fatta | strict parity già ratificata; nessuna implementazione prima delle dependency |
+| 2026-12-18 16:49 UTC | `git status`, `git add -- ai-plans/feature-website-polyglot-code-tabs.md`, `git commit`, `git push`, `git ls-remote` | ✅ piano presente su origin | anomalia concorrenza: il contenuto completo è entrato in `6d7bf2b` da una lane parallela che ha sweepato il file untracked; `afed289` corregge solo trailing whitespace e il remote `feature/nav-virtual-groups-red-specs` punta ad `afed2896d4624b137474a0c24420a9ad29aa15ef` | nessuna riscrittura storia |
+| 2026-12-18 18:41 UTC | revisione self-critica dopo report utente | ✅ correzione applicata | la pseudo-decisione A/B/C/D è stata rimossa: la direttiva originale già fissa strict full parity; il blocco è tecnico (API PY/C# mancanti), non una scelta utente | coordinare/monitorare le lane polyglot; TOC website solo dopo gate authoring |
+| 2026-12-18 | evidence pack Python dedicato creato, self-review file:line e reference checker in-memory | ✅ done | `ai-plans/evidence-polyglot-python-website-gaps.md`; correzioni chiave: `depends_on` è presente come pass-through+filter path ma non misurato; audit-trail write esiste mentre audit read manca; events esistono come primitive ma non wiring/config; hero/zero-gen hanno anomalia sorgente TS su `@AuditTrail`; 101 riferimenti `repo/path:line` controllati senza range fuori file | usare il pack come input della sessione Python; la lane website resta bloccata e deve anche correggere l'anomalia sorgente prima della traduzione hero/zero-gen |
+| 2026-12-18 | commit+push path-scoped dei due piani | ✅ done | commit `d0c355a` su `origin/feature/nav-virtual-groups-red-specs`; lane sporche non toccate | prossimo passo fuori da questa lane: sessione Python valida/adotta il pack |
+
+> Continuation of `feature-polyglot-tabbed-examples.md` — il vecchio piano era un evidence pack parcheggiato. Questo piano lo assorbe, aggiorna la fattibilità al 2026-12-18 e diventa la lane operativa/madre del requisito website. Il vecchio file resta evidenza storica, non fonte di lavoro futura.
+
+## Status: 🔴 BLOCKED — TIC completata; il requisito strict parity è già ratificato dalla direttiva originale, ma oggi è impossibile senza inventare API PY/C#. Blocco tecnico: authoring parity cross-language — Plan date: 2026-12-18 16:37 UTC
+
+| # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
+|---|--------------------------------------------------------|--------|------|-------|
+| 1 | Recupero TIC: leggere evidence pack precedente, censire preview realmente renderizzate, riverificare superfici PY/C# file:line | ✅ done | 2026-12-18 | risultato: full parity impossibile oggi; vedi Parti A-C |
+| 2 | Fissare il requisito vincolante senza trasformarlo in domanda aperta: strict full parity TS/PY/C#, esempi reali, mai inventati | ✅ done | 2026-12-18 | la risposta è già nella direttiva originale; alternative B/C/D sono possibili solo come futuro descope esplicito dell'utente, non come interpretazione |
+| 3 | Registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ partial | 2026-12-18 | evidence pack Python creato (`evidence-polyglot-python-website-gaps.md`); restano handoff/validazione Python e matrix C#; la lane website non può assorbire arch-polyglot-python/csharp senza collisione |
+| 4 | Pre-implementation gate: per ogni blocco tabbato, tutti i simboli PY/C# devono esistere in repo implementati e conformance/cittadinanza sufficiente; altrimenti STOP | ⏳ not done | — | gate binario, mai placeholder |
+| 5 | Scrivere la spec definitiva RED end-user + provenance spec prima di qualsiasi edit implementativo website | ⏳ not done | — | il risultato end-user è già fissato; la spec si scrive quando si apre il TOC website, prima degli edit |
+| 6 | Creare/aggiornare branch website isolato e implementare componente tab + esempi TS/PY/C# nei blocchi approvati | ⏳ not done | — | branch `feature/polyglot-code-tabs`; worktree separato se il checkout resta occupato da soc-deep-treatment |
+| 7 | Eseguire spec GREEN in sessione, `pnpm run check`, `pnpm run test:static`, browser E2E e prova del 9 visiva/HTTP sul server harness | ⏳ not done | — | lifecycle docs website; mai solo typecheck |
+| 8 | Aggiornare baseline canonization deliberatamente, ledger piano, commit path-scoped e push | ⏳ not done | — | baseline update è una decisione di contenuto, non rigenerazione cieca |
+
+<!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
+     Update this table every session that touches the plan. -->
+
+---
+
+## Parte A — Census end-user dei code preview realmente presenti
+
+La pagina canonica renderizza `DevVariantShell` + 16 proof component (`src/pages/[lang]/use-cases/developer.astro:59-76`). I blocchi opzionali `artifacts`/`proofWall` dentro lo shell non sono popolati dal copy canonico e quindi non appaiono all'utente; non entrano nel censimento. I blocchi reali sono:
+
+| # | blocco | file:line | tipo di contenuto | significato TS attuale |
+|---|---|---|---|---|
+| 1 | hero `customer.entity.ts` | `dev-variant-shell.astro:126-143` | authoring entity | entity con `@Entity`, `@Key`, `@Column`, audit/deletable composition |
+| 2 | zero-gen | `zero-gen-proof.astro:221` | authoring entity + route composition | una entity class + `makeServiceRoutes` derivano CRUD/OpenAPI/meta |
+| 3 | entity→FE umbrella | `entity-fe-proof.astro:243` | authoring avanzato entity | `@AuditTrail`, `@Cached`, `@SequenceField`, `writeMode`, `@IanaOf`, mixins |
+| 4 | relatability | `relatability-proof.astro:211` | authoring relazioni + SQL artifact | `@Ref` lazy vs `@ForeignKey` fisico + constraint SQL |
+| 5 | ref/display | `ref-proof.astro:195` | authoring relazioni entity | `@Ref`, `@Relation`, `@Cached`, `@AuditTrail` |
+| 6 | cascade combobox | `cascade-proof.astro:224` | list/meta config | `depends_on` dentro raw columns config |
+| 7 | data protection | `data-protection-proof.astro:216` | authoring field security | `@FieldSecured`, `@Unique`, ciphertext/personal data |
+| 8 | IANA/write-once | `iana-proof.astro:230` | authoring datetime/zone | `jsType:"instant"`, `writeMode:"once"`, `@IanaOf` |
+| 9 | behaviors | `behaviors-proof.astro:223` | authoring behaviors | `Deletable`/`Auditable`/`Clonable` composition |
+| 10 | caching | `caching-proof.astro:220` | authoring cache | `@Cached`, `@CacheKey` |
+| 11 | OpenAPI source | `openapi-proof.astro:198` | authoring entity + service routes | entity + `makeServiceRoutes` |
+| 12 | OpenAPI YAML output | `openapi-proof.astro:222` | artifact language-neutral | spec OpenAPI derivata |
+| 13 | markdown docs output | `openapi-proof.astro:236` | artifact language-neutral | documentazione derivata |
+| 14 | events opt-out/except | `events-proof.astro:288` | authoring entity events | `@Entity(..., {events:false/except})` |
+| 15 | SSE route | `sse-proof.astro:224` | authoring route | `streaming:"sse"` + `ctx.sse` |
+| 16 | typed errors | `errors-proof.astro:158` | business logic error | `throw new ValidationError(message, internal_code, extra)` |
+| 17 | MFA entity delete hook | `mfa-stepup-proof.astro:310` | entity route wiring | `requireMfaStepUp("delete", "organization")` in action middleware |
+| 18 | writeMode | `writemode-proof.astro:218` | authoring write lifecycle | `writeMode:"only"` / `"once"` |
+| 19 | S3 client | `s3-proof.astro:206` | consumer esterno standard AWS | `@aws-sdk/client-s3` contro endpoint S3-compatible Primebrick |
+
+Nota di interpretazione: le righe 12-13 sono output YAML/markdown identici qualunque sia il linguaggio del servizio. Anche queste finestre ricevono le tre tab per coerenza della richiesta; i pannelli PY/C# mostrano lo stesso artifact perché quella è la verità tecnica, non una duplicazione fittizia. Il vincolo sugli esempi authoring resta invariato.
+
+## Parte B — Stato reale delle superfici PY/C# al 2026-12-18
+
+### B.1 Python — cosa è vero oggi (raffinato dall'evidence pack dedicato)
+
+Python è molto più reale di quanto il vecchio evidence pack ricordasse, ma la sua verità è per superficie. Il dettaglio implementation-grade vive in `ai-plans/evidence-polyglot-python-website-gaps.md`; qui resta la vista lane-madre:
+
+- entity declaration reale: `EntityDecl`/`Column` (`primebrick-v3-dal-py/src/primebrick_dal/entity.py:36-52`, `102-118`), usata nel boilerplate (`primebrick-us-v3/py-boilerplate/src/boilerplate/entities.py:28-50`);
+- service composition reale: `make_service_routes` con entity permissions e RPC (`primebrick-us-v3/py-boilerplate/src/boilerplate/service_routes.py:37-82`; `primebrick-v3-sdk-py/src/primebrick_sdk/service_routes.py:91-97`);
+- error taxonomy reale: `ValidationError(message, internal_code, extra)` (`primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:53-57`);
+- SSE route reale: `streaming="sse"` + `ctx["sse"]` (`rpc_router.py:140-172`, `432-460`; writer `sse_writer.py:24-49`).
+
+Classificazione corretta dei blocchi "facili":
+
+- OpenAPI source, SSE e typed errors hanno un equivalente Python concreto e non inventato.
+- Hero e zero-gen hanno l'equivalente Python per entity/CRUD/OpenAPI/meta/admin UI, ma il loro testo website vende audit trail mentre lo snippet TS non dichiara `@AuditTrail()`: questa è prima di tutto un'anomalia della sorgente TS, non un errore da copiare in Python.
+- Cascade `depends_on` non è assente: il merge Python preserva il fatto meta e il list-service filtra la colonna pivot; manca una superficie di conformance dedicata che lo protegga prima dell'uso pubblico.
+
+### B.2 Python — cosa NON è vero oggi
+
+Queste lacune sono evidence, non opinioni; il probe completo è nel pack figlio:
+
+- cache wiring è fuori dalla measured surface (`create_microservice.py:1-8`);
+- `writeMode`, `@IanaOf`, `@SequenceField`, `@FieldSecured`, `@ForeignKey` e cache authoring non esistono nel modello Python;
+- display-join generici per `@Ref` non esistono: Python joina solo gli audit actor, non le ref di dominio;
+- `@Relation` ha solo pass-through served/nav, non enforcement meta/schema;
+- audit-trail write esiste, ma audit-trail read ritorna sempre pagina vuota;
+- `Clonable`/duplicate/bulk non hanno backing DAL anche se il router ha già la shell delle route;
+- entity events esistono come emissione primitiva e porta NATS, ma non esistono config `@Entity(events)`, wiring brick né vocabolario completo purge/duplicate/bulk;
+- MFA esiste a livello di route custom, ma non come hook sulle azioni entity generate; inoltre la consume di default è ancora unavailable perché la correlation lane non è portata;
+- la validazione server-side meta-derived (`checkEntityFields` equivalente) non esiste;
+- la pipeline schema-diff che trasforma dichiarazioni in patch SQL non esiste: esiste solo l'engine che applica migration già scritte.
+
+Conseguenza: questi blocchi NON hanno oggi un esempio Python completo identico in significato alla versione TS:
+
+- entity→FE umbrella completo;
+- relatability/display;
+- data-protection;
+- IANA/writeMode;
+- behaviors completo (in particolare `Clonable`/duplicate);
+- caching;
+- events opt-out/except;
+- MFA entity delete hook;
+- writeMode.
+
+`depends_on`/cascade è l'eccezione corretta: non serve inventare API, serve misurare e ufficializzare ciò che già passa.
+
+### B.3 C# — cosa è vero oggi
+
+Il programma C# è avanzato rispetto al vecchio evidence pack, ma ancora non contiene alcuna superficie authoring microservizio/entity:
+
+- low-level generated ext-json existe (`primebrick-v3-core-cs/src/PrimeBrick.Core/Generated/ExtJson.cs:1-4`);
+- envelope/message-key generated primitives esistono (`primebrick-v3-sdk-cs/src/PrimeBrick.Sdk/Generated/MessageEnvelope.cs:1-4`);
+- `Marker.cs` dichiara ancora che la real surface arriverà surface-per-surface (`primebrick-v3-sdk-cs/src/PrimeBrick.Sdk/Marker.cs:3-7`);
+- il repository DAL è in conversione pipeline-owned (`primebrick-v3-dal-cs/src/PrimeBrick.Dal.Pg/Generated/Repository.cs:1-4`), non una superficie authoring stabile;
+- il piano stesso definisce il risultato C# come outcome futuro RED: attributi PrimeBrick nativi, OpenAPI/meta/CRUD/events/RBAC/RFC7807 indistinguibili (`arch-polyglot-csharp-microservices.md:221-228`).
+
+Conclusione non negoziabile: **nessun esempio authoring Primebrick C# può essere scritto oggi senza inventare sintassi.**
+
+### B.4 S3 è l'unica eccezione parziale
+
+Il blocco S3 non usa una libreria Primebrick: usa l'API standard S3 con SDK AWS. Esistono SDK reali in tutte e tre le lingue:
+
+- TS: `@aws-sdk/client-s3` (già mostrato);
+- Python: `boto3` con `endpoint_url` e `Config(s3={"addressing_style":"path"})` — documentazione ufficiale boto3/botocore verificata in TIC;
+- C#: `AWSSDK.S3` con `AmazonS3Config { ServiceURL = ..., ForcePathStyle = true }` e `PutObjectAsync` — documentazione ufficiale AWS SDK for .NET verificata in TIC.
+
+Questo blocco può quindi essere tabbato completo anche oggi, ma è un caso speciale: non prova nulla sulla parity Primebrick.
+
+## Parte C — Matrice fattibilità corrente per blocco
+
+La fonte implementation-grade è `ai-plans/evidence-polyglot-python-website-gaps.md`. Questa tabella è la vista sintetica lane-madre, aggiornata dopo la self-review empirica:
+
+| blocco | PY oggi | C# oggi | verdict lane |
+|---|---|---|---|
+| hero entity | ⚠️ entity/CRUD/OpenAPI/meta reali; audit-trail claim bloccato da anomalia sorgente TS (`@AuditTrail` assente nello snippet) | ❌ assente | full tabs impossibili |
+| zero-gen | ⚠️ CRUD/OpenAPI/meta reali; stessa anomalia audit-trail del hero | ❌ assente | full tabs impossibili |
+| entity→FE umbrella | ❌ mancano cache/sequence/writeMode/IANA/Clonable; nav non è più un gap | ❌ | blocked |
+| relatability | ⚠️ `@Ref` meta reale, ma display-join generici/FK/schema-diff mancanti | ❌ | blocked |
+| ref/display | ⚠️ `ref.entity` e relation facet pass-through reali; display-join/enforcement/cache mancanti | ❌ | blocked |
+| cascade | ⚠️ semanticamente presente (`depends_on` preservato + filter path) ma non ancora conformance-testato | ❌ | blocked finché non misurato; poi resta bloccato da C# |
+| data-protection | ❌ FLE/field-security assente | ❌ | blocked |
+| IANA/write-once | ❌ solo consumo export, non authoring/validation/write lifecycle | ❌ | blocked |
+| behaviors | ⚠️ audit/deletable/soft-delete reali, ma Clonable/duplicate/bulk backing assente | ❌ | blocked |
+| caching | ❌ cache wiring fuori surface | ❌ | blocked |
+| OpenAPI source | ✅ reale | ❌ | full tabs impossibili |
+| OpenAPI YAML output | artifact language-neutral | artifact language-neutral | decisione UX, non parity |
+| markdown docs output | artifact language-neutral | artifact language-neutral | decisione UX, non parity |
+| events opt-out/except | ⚠️ emissione primitive+NATS reali; config/wiring/vocabolario completo mancanti | ❌ | blocked |
+| SSE route | ✅ reale | ❌ | full tabs impossibili |
+| typed errors | ✅ reale | ❌ | full tabs impossibili |
+| MFA entity delete hook | ⚠️ route-level MFA strutturale, ma hook entity e consume operativa mancanti | ❌ | blocked |
+| writeMode | ❌ zero authoring/enforcement | ❌ | blocked |
+| S3 client | ✅ `boto3` reale | ✅ `AWSSDK.S3` reale | unico full-three candidato immediato |
+
+Sintesi: Python è pienamente reale senza caveat su 4 blocchi authoring/consumer (OpenAPI source, SSE, typed errors, S3); cascade è semanticamente presente ma deve essere misurato; hero/zero-gen sono reali sul meccanismo principale ma esposti a un'anomalia della sorgente TS su audit trail. Solo S3 ha anche C# reale — e non è una API Primebrick. Il requisito "tutte le preview con tutte e tre le lingue reali" resta quindi **bloccato dallo stato dei linguaggi e da una correzione sorgente website**, non dal solo lavoro di tab UI.
+
+## Parte D — Requisito vincolante e blocco tecnico
+
+Il requisito non è ambiguo e non va trasformato in una domanda aperta: **ogni code preview deve avere TS default, poi PY, poi C#, con esempi concreti e reali semanticamente identici; mai inventare sintassi**. Questo è il contratto end-user della lane.
+
+La conseguenza tecnica è strict parity-first:
+
+1. prima devono esistere, nei repo Python/C# proprietari, le API citate dagli esempi;
+2. poi il website può mostrarle come verità di prodotto;
+3. finché quelle API non esistono, implementare le tab complete significherebbe necessariamente scrivere pseudo-codice o roadmap travestita da codice — esattamente la violazione vietata dalla direttiva.
+
+Non ci sono quindi alternative accettabili dentro il requisito corrente. Le deviazioni possibili esistono solo come **descope esplicito dell'utente**, mai come interpretazione dell'agente:
+
+- mostrare pannelli "non ancora implementato" al posto del codice;
+- avere tab asimmetriche solo dove la superficie esiste già;
+- sostituire l'authoring Primebrick con consumer HTTP generici.
+
+Nessuna di queste forme soddisfa il requisito originale. Se l'utente le vorrà, dovrà ratificare una modifica di scope che verrà scritta qui. In assenza di quel descope, la lane resta bloccata sulle dependency della Parte E.
+
+Il blocco S3 è l'unico caso full-three immediatamente possibile perché usa SDK AWS reali in tutte e tre le lingue. Anche implementarlo da solo non chiude la feature: la richiesta è su **tutte** le preview. Per questo il piano non lo trasforma in una vittoria parziale spacciata per completamento.
+
+## Parte E — Dependency matrix authoring da chiudere prima della parity-first
+
+La lane website non implementa queste superfici: sono territorio delle lane polyglot. Qui si registra il gate preciso.
+
+### Python — prerequisiti mancanti per i blocchi website
+
+| capability richiesta | blocchi sbloccati | stato/gate aggiornato |
+|---|---|---|
+| conformance/ufficializzazione `depends_on` cascade | cascade | non è un port semantico: il fatto passa già in meta+filter path, ma va misurato prima dell'uso pubblico |
+| display-joins generici `@Ref` + registry/display template | relatability, ref, entity→FE | assenti; Python joina solo audit actor |
+| physical FK declaration + schema-diff/migration emission slice | relatability | assente |
+| relation facet first-class + enforcement immutable/unique index | ref/display | served/nav pass-through esiste, enforcement assente |
+| audit-trail read plane | entity→FE e hero/zero-gen se `@AuditTrail` entra nel contratto corretto | write trail esiste; read ritorna sempre vuoto |
+| FLE/field-security authoring + runtime | data-protection | assente macro-wave |
+| `writeMode` once/only enforcement + served meta | iana, writemode, entity→FE | assente |
+| server-side meta-derived entity validation (`checkEntityFields` equivalente) | iana/writeMode e robustezza write | assente |
+| `@IanaOf`/datetime zone authoring + pair atomicity | iana, entity→FE | solo export consumption |
+| cache entity declaration + repository/server wiring | caching, entity→FE, ref | cache fuori measured surface |
+| sequence field authoring + counter atomici | entity→FE | assente |
+| Clonable/duplicate/bulk write plane | behaviors | router shell esiste, backing DAL assente |
+| entity events config/except + wiring + full action vocabulary | events | emissione primitive/NATS reali; config/wiring/vocabolario mancanti |
+| entity action middleware/hook MFA + consume operativa | mfa-stepup | route-level MFA strutturale non sufficiente; default consume unavailable |
+| schema-diff/migration generation Python | cross-cutting per FK/sequence/FLE/clone e claim "generated schema" | esiste solo migration apply engine, non derivation |
+
+Prerequisito website-side emerso nel 2026-12-18 evidence pack: hero/zero-gen devono prima essere resi coerenti in TS. O si aggiunge `@AuditTrail()` agli snippet (e allora Python deve chiudere anche audit read), oppure si corregge il copy rimuovendo la promessa di audit trail. Non si può tradurre in Python una contraddizione già presente nella sorgente TS.
+
+### C# — prerequisiti mancanti
+
+Tutto il piano authoring è prerequisite, non solo la matrix iniziale:
+
+1. class C native attributes per entity/column/key/unique/audit/deletable/ref/relation/sequence/writeMode/IANA/cache/field-security;
+2. reflection/meta persistence derivation e migrations;
+3. DAL write/read/entity-service composition incluse display-joins, events fanout, duplicate/bulk;
+4. SDK HTTP entity router/service routes/OpenAPI/errors/SSE/RBAC/MFA;
+5. cache/FLE/write lifecycle enforcement;
+6. pilota brick reale che dimostra la superficie end-user, non solo conversione interna.
+
+Il piano C# corrente punta a conformance e pilota base; anche dopo il primo pilota alcune capability avanzate potrebbero mancare. Il gate di questa lane non è "matrix verde" in senso generico, ma **esistenza file:line dell'API usata nel singolo esempio**.
+
+## Parte F — Design tecnico website da eseguire solo dopo il gate
+
+### F.1 Architettura componente
+
+- Nuovo componente interattivo Svelte 5, nome proposto `src/components/svelte/PolyglotCodeTabs.svelte`.
+- Uso previsto dentro i proof Astro:
+
+```astro
+<PolyglotCodeTabs client:visible id="zero-gen" label={copy.languageTabsLabel}>
+  <pre slot="ts" data-example-lang="ts">…HTML evidenziato TS…</pre>
+  <pre slot="py" data-example-lang="py">…HTML evidenziato Python…</pre>
+  <pre slot="cs" data-example-lang="cs">…HTML evidenziato C#…</pre>
+</PolyglotCodeTabs>
+```
+
+- Svelte 5 userà snippet props typed (`ts`, `py`, `cs`) e `{@render ...}`. Evidenza tecnica verificata in TIC: `@astrojs/svelte` server/client converte named slots Astro in raw snippet props (`node_modules/@astrojs/svelte/dist/server.js:20-44`, `client.svelte.js:9-36`), quindi il meccanismo è supportato dalla integrazione installata.
+- SSR iniziale: TS attivo. I contenuti PY/C# sono passati negli snippet per hydration ma non vengono renderizzati come testo visibile finché l'utente non li attiva. Così il fallback senza JS è identico alla pagina attuale (TS visibile), mai una regressione.
+- Interazione: click + tastiera secondo pattern tabs (`ArrowLeft`/`ArrowRight`/`Home`/`End`), `role="tablist"`, `role="tab"`, `aria-selected`, `aria-controls`, `role="tabpanel"`, focus management. TS/PY/C# ordine fisso e labels non tradotte perché sono nomi tecnici.
+- Stile: stessa famiglia visuale del tabstrip già presente in OpenAPI, ma componente unico, niente script inline duplicati. La vecchia logica inline OpenAPI può restare fuori scope in questa lane salvo collisione diretta; non deve essere copiata come pattern.
+
+### F.2 Contenuto esempi
+
+- Ogni esempio deve essere semanticamente identico al TS: stessa entità/azione/configurazione e stesso risultato piattaforma. La sintassi segue il linguaggio reale; non si traduce mai decoratore-per-decoratore se il linguaggio usa un altro modello.
+- Python usa la forma reale data-not-ceremony (`EntityDecl`, `Column`, `make_service_routes`, `RpcRoute`), non decoratori inventati.
+- C# userà solo gli attributi/classi effettivamente implementati quando esisteranno. Prima di allora niente pannelli authoring C#.
+- I commenti dentro gli esempi seguono la localizzazione già usata dalle proof (`copy.winNote*`): se il TS ha una nota italiana/tedesca/ecc., anche PY/C# portano la stessa nota tradotta. I token tecnici restano invariati.
+- Nessun placeholder, niente "coming soon", niente pseudo-sintassi, niente roadmap mostrata come codice.
+
+### F.3 Output YAML/markdown language-neutral
+
+Anche gli output YAML/markdown ricevono le tre tab, per coerenza della richiesta. Il contenuto dei tre pannelli è identico perché l'artifact è language-neutral: questa non è una finzione né una duplicazione inventata, è la verità tecnica del contratto. La window può dichiarare in caption che l'output è identico in tutte le lingue supportate, ma senza rimuovere le tab.
+
+Il blocco S3 invece ha tre esempi realmente diversi perché è consumer-side nei tre SDK AWS.
+
+### F.4 Provenance enforcement
+
+La pagina non può diventare una nuova sorgente di fabbricazione. Prima dell'implementazione si crea un registry persistente, ad esempio `specs/fixtures/polyglot-example-provenance.json` o un modulo TS typed equivalente, con per ogni `(blocco, lingua)`:
+
+- `source_refs`: array di `repo/path:start-end` che contengono l'API citata;
+- `symbols`: simboli obbligatori presenti nel codice visualizzato;
+- `meaning_key`: chiave semantica condivisa fra le tre varianti;
+- `artifact`: `authoring | consumer | language-neutral-output`.
+
+Spec persistente di provenance:
+
+1. ogni pannello renderizzato ha una entry registry;
+2. ogni simbolo dichiarato appare nel pannello;
+3. il file citato esiste nel workspace e contiene il simbolo nell'intervallo dichiarato quando il sibling repo è presente;
+4. nessuna entry può usare status `planned`, `roadmap`, `future` per un pannello visibile;
+5. niente testo tipo `coming soon`, `in costruzione`, `not implemented`, pseudo-commenti esplicativi al posto del codice.
+
+Questa spec non è il meccanismo primario di enforcement: il meccanismo primario è che gli esempi entrano solo dopo che le API esistono. La spec è la second net contro regressioni/fabbricazioni.
+
+## Parte G — Spec RED end-user definitiva
+
+Da scrivere prima degli edit implementativi. Il risultato end-user è già fissato dal requisito strict parity; non ci sono fork di scope da risolvere. La spec non è stata ancora materializzata in questo turno perché la richiesta operativa immediata era la creazione del piano e il TOC website resta bloccato dalle dependency linguistiche: quando la lane si apre, questa sezione diventa spec eseguibile RED prima di qualunque modifica ai componenti.
+
+### G.1 Static spec — `specs/polyglot-code-tabs.spec.ts`
+
+End-user truths:
+
+1. ogni window authoring/consumer censita presenta un tablist con tre controlli nell'ordine esatto `TS`, `PY`, `C#`;
+2. SSR iniziale mostra TS e non mostra contenuti PY/C# come testo visibile;
+3. ogni window ha `data-polyglot-example="<slug>"` stabile;
+4. ogni pannello attivabile ha `data-example-lang` e semantic markers attesi;
+5. nessun placeholder/pseudo-sintassi presente;
+6. gli output language-neutral hanno tre tab con contenuto identico e caption che dichiara la language-neutrality;
+7. le stringhe copy nuove visibili sono tradotte in tutte e sei le lingue; niente fallback inglese silenzioso.
+
+### G.2 Browser E2E — `specs/e2e/polyglot-code-tabs.e2e.ts`
+
+1. per almeno `en` e `it`: click su PY e C# in ogni window, verifica dei semantic markers reali e che TS/PY/C# si scambino visibilità correttamente;
+2. keyboard navigation ArrowRight/ArrowLeft/Home/End funziona e mantiene focus sul tab corretto;
+3. nessun layout overflow introdotto: la window resta dentro il container come i proof attuali;
+4. fabrication scan esteso all'HTML dopo aver attivato tutti i pannelli, non solo al body iniziale;
+5. screenshot/video trace esaminato nella sessione come prova visuale del risultato;
+6. probe representative per `de/es/pt/fr` sulle note/commenti localizzati.
+
+### G.3 Canonization baselines
+
+Poiché SSR iniziale renderizza tab labels e TS, le baseline `devc-en/it-approved-baseline.json` cambieranno anche se PY/C# non appaiono come testo iniziale. Procedura obbligatoria:
+
+1. implementazione completata;
+2. spec statica nuova verde;
+3. diff baseline generato e letto: deve contenere solo tab labels/testi deliberati e nessuna perdita di copy esistente;
+4. baseline aggiornata come modifica contenuto approvata nella lane;
+5. probe de/es/pt/fr restano positivi e mai fallback.
+
+## Parte H — Branching/collision strategy
+
+Stato verificato 2026-12-18: `primebrick-v3-website` è su `feature/soc-deep-treatment` con modifiche tracked e untracked appartenenti ad altre lane (`soc`, `compliance`). Non si tocca quel working tree.
+
+Quando il TOC parte:
+
+1. `git fetch origin` nel repo website;
+2. creare branch `feature/polyglot-code-tabs` da `origin/develop` aggiornato;
+3. se il checkout principale resta occupato, usare un worktree dedicato `D:\git\primebrick\primebrick-v3-website-polyglot-tabs` per quel branch;
+4. installare dipendenze nel worktree (`pnpm install`) perché `node_modules` non segue il branch;
+5. tutti i commit sono path-scoped ai file di questa lane; mai sweep di file soc/compliance;
+6. nessuna modifica ai repo sdk-py/dal-py/sdk-cs/dal-cs/us-v3 in questa lane: vanno citati come evidenza, non editati. Se emerge un gap linguistico, STOP e si registra la dependency nella lane polyglot proprietaria.
+
+## Parte I — Acceptance criteria finali
+
+1. Su `/en/use-cases/developer/` ogni code preview authoring/consumer censita mostra tab TS/PY/C# con TS default.
+2. Ogni pannello mostra un esempio concreto, reale, semanticamente identico al TS, tracciato file:line alla superficie del linguaggio.
+3. Nessun pannello contiene placeholder, sintassi pianificata, API inventata o spiegazioni al posto dell'esempio.
+4. La stessa verità vale nelle altre cinque lingue UI, con note/commenti localizzati dove il TS li localizza già.
+5. Gli artifact YAML/markdown language-neutral sono trattati nella forma ratificata (label o tab identiche) senza implicare differenze inesistenti.
+6. Static spec, provenance spec e browser E2E sono GREEN in sessione; `pnpm run check` e la lifecycle build passano.
+7. La prova del 9 è visuale/end-user sul server harness: il reviewer vede TS default, clicca PY/C#, osserva gli esempi corretti senza overflow/layout regression.
+8. Baselines canonization aggiornate deliberatamente; nessun fallback inglese in de/es/pt/fr.
+9. Ledger piano aggiornato, commit path-scoped pushati, nessun file di lane soc/compliance incluso.
+
+## Parte J — Non-goals espliciti
+
+- non portare noi stessi le superfici Python/C# mancanti dentro questa lane;
+- non inventare attributi C# futuri o decoratori Python inesistenti;
+- non trasformare gli esempi in generiche chiamate REST se il blocco TS parla di authoring Primebrick;
+- non modificare la lane soc-deep/compliance o il loro working tree;
+- non riscrivere il contenuto marketing delle proof: questa lane riguarda i code preview;
+- non introdurre script inline copiati per ogni finestra quando la regola chiede interactivity Svelte;
+- non deployare in produzione direttamente: resta GitFlow feature → develop → release.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.

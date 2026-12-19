@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "status": "red",
+  "generated_at": "2026-12-13T01:59:30.181Z",
+  "shape": "A — single weed server all-in-one (master+volume+filer+S3 one process) + postgres metadata; marginal platform cost 1 container (postgres already exists)",
+  "image": {
+    "reference": "chrislusf/seaweedfs:4.56",
+    "digest": "sha256:01e431db4f26c46be5c9a038e52931e7a067066b4d1fa3cbf08f720481f8466d",
+    "size_bytes": 1118420689
+  },
+  "s3": {
+    "authenticated": {},
+    "anonymous": {}
+  },
+  "object_lock": {},
+  "restart_recovery": {},
+  "resources": {},
+  "artifacts": {
+    "report_path": "ai-plans/artifacts/object-storage-probe/shape-a-2026-12-13T01-59-30-181Z.json"
+  },
+  "cleanup": {
+    "compose_down_attempted": true,
+    "compose_down_code": 0
+  },
+  "fatal": "timeout waiting for write readiness (bucket create + PUT 200) after 90000ms",
+  "failures": [
+    {
+      "step": "wait_write_readiness",
+      "error": "timeout waiting for write readiness (bucket create + PUT 200) after 90000ms"
+    }
+  ]
+}

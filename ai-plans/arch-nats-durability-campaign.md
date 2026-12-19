@@ -978,3 +978,189 @@ riavvio, 49 linee di attività job normali, flood fermato. Suite nats 77/77.
 Lezione registrata: ogni rejection introdotta va classificata
 permanent/transient PRIMA del merge — la tassonomia d'errore decide
 term vs nak, e sbagliarla amplifica invece di contenere.
+
+
+---
+
+# SESSION RESUME 2026-12-18 — WP-B TIC completo (dopo 3 settimane di dormienza)
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `arch-nats-durability-campaign.md` Pilastro 2 (ratificato Micha 2026-11-25/26) | `_system_process` sentinel; RIMOZIONE bypass isSystem; endpoints non-dichiarati = user-only per costruzione; vincolo costruttivo trigger; api-key eredita il perimetro; isAdmin resta bypass accettato | la lettera del design ratificato — mai riaprire senza contro-decisione |
+| `arch-nats-durability-campaign.md` ordine ratificato | WP-A → WP-B → WP-C → WP-D → WP-E → WP-F..Z | WP-A chiuso (verificato: mesh cifrata live, enc/gen/iv osservato nella sessione census-gap) → WP-B è il prossimo passo ratificato |
+| `sdk/src/auth/rbac.ts:51-54` | isSystem bypass LIVE — `if (user.isSystem) return { allowed: true }` | il bypass esiste ancora — WP-B mai iniziato (grep `_system_process` = zero risultati in sdk+be) |
+| `sdk/src/auth/session-context.ts:164-177` | systemAuthUser porta `permissions: new Set(["*"])` + `isSystem: true` — doppio bypass | rimuovere solo il bypass rbac non basta: il `*` nei permissions continuerebbe a coprire tutto |
+| `sdk/src/nats/nats-routes.ts:105` | `serviceLaneVerify = async () => undefined` — VACUO, verifica NULLA | le route "service-lane" oggi sono aperte a qualunque messaggio nel mesh; la busta cifrata è l'unica protezione |
+| `sdk/src/auth/verify.ts:67-69` | AUTH_USER_CONTEXT_MISSING solo se `user.id` vuoto — un'identità sintetica con id non-vuoto PASSA | il fire system-lane oggi non stampa NULLA (nessuna identità) — muore sulle route default-chain, sopravvive solo sulle verify vacue |
+| `chancellor/src/modules/jobs/jobs.service.ts:74-117` | lane-coherence gate IC-1 ESISTE GIÀ: run_as system × target con permissions non-vuote = write rifiutata | il mondo è evoluto dopo il design WP-B: parte del buco è già coperta da una gate di scrittura — il design va raffinato, non trascritto |
+| `herald/src/controllers/nats-sub/notify.ts:9-13` | la corsia notification usa `permissions: [] + serviceLaneVerify` come pattern "system-friendly by declaration" | pattern pre-sentinel adottato da una corsia ATTIVA — la migrazione deve convergere senza rompere il loro lavoro in volo |
+| `sdk/docs/dev-guide/authentication.mdx:125,191` | la doc canonica documenta il bypass isSystem come design | docs-sync-on-close: la doc va riscritta alla chiusura di WP-B |
+
+## Re-orientation facts (verificati, mai memoria)
+
+1. Branch `arch/nats-durability` mergiate e cancellate in tutti i repo — WP-A vive nelle branch correnti (message-envelope.ts, secret-vault.ts presenti, evoluti: rewrapEnvelope KMS).
+2. WP0/WP1/WP-A COMPLETI e live: emailsender durable taken-charge, mesh cifrata end-to-end, plaintext rejection terminale.
+3. WP-B MAI iniziato: `_system_process` assente ovunque; bypass isSystem vivo; systemAuthUser con `*` vivo.
+4. Piano dormiente dal 2026-11-26 — nessuna corsia possiede attivamente questo territorio (non nella lista piani modificati 24h).
+5. Il mondo è evoluto: lane-coherence gate (dicembre), herald serviceLaneVerify pattern, chancellor rename — il design WP-B di novembre va applicato nel mondo di oggi.
+
+## Censimento identità macchina nel mesh (2026-12-18)
+
+**Due flavor di "system" oggi — incoerenti**:
+- trigger system-lane fire: NON stampa NESSUNA identità (il due-forwarder non serializza nulla per run_as system) → muore con AUTH_USER_CONTEXT_MISSING sulle route default-chain, sopravvive solo dove la verify è vacua
+- be-internal systemAuthUser: identità sintetica completa `*`+isSystem → passa OVUNQUE via doppio bypass (usata da email-sender.ts auth lane)
+
+**Superficie system-fire reale** (job_triggers live census): solo `*.sequence_revive`, `*.partition_maintenance` (sdk mounts — serviceLaneVerify) e `herald.notify` (serviceLaneVerify). I system job NON toccano mai route user-permissioned — la lane-coherence gate lo vieta già alla scrittura.
+
+**Rotte serviceLaneVerify censite** (vacue oggi — la sweep migration): infra REQREP (`config.get` shared-config.ts:125, registry/secrets simili), sdk system job mounts (partition-maintenance-job.ts:35, sequence-revive simile), herald.notify, chancellor system-trigger materialize/retract/rearm.
+
+**Scala sweep RBAC**: 38 siti permissions in be + 143 in us — ma quasi TUTTE sono route user-domain dove il sistema non deve passare MAI: la dichiarazione `_system_process` serve solo su una minoranza (emailsender.send per la auth-lane be è il caso misto archetipo).
+
+## WP-B DESIGN RAFFINATO nel mondo evoluto (2026-12-18 — la lettera ratificata applicata al presente)
+
+### B1 — semantica sentinel
+`Permission.SYSTEM_PROCESS = "_system_process"` — in checkRbac: `allowed iff user.isSystem === true`, posizionato come gli altri sentinel. OR-semantics nelle liste miste (user-perm OR sentinel — il caso emailsender.send).
+
+### B2 — morte del doppio bypass
+1. rbac.ts: rimosso il ramo `if (user.isSystem) return allowed` — RBAC sempre in gioco
+2. systemAuthUser: DROPPA `permissions: new Set(["*"])` → porta zero permissions, solo l'identità isSystem. Il `*` era il bypass nascosto che sarebbe sopravvissuto alla rimozione del ramo.
+3. verify-api-key.ts:75-77: stessa cura per le api-key system — ereditano il perimetro sentinel, la backdoor dormiente muore per costruzione.
+
+### B3 — UNA identità system coerente
+Il fire system-lane (due-forwarder) stampa systemAuthUser invece di nulla — la decisione aperta WP1 è risolta dalla dottrina ratificata: ogni messaggio mesh porta un'identità esplicita, user O system, mai il vuoto. ATTENZIONE: questo è il punto di contatto con WP-D (forwarder migration) — la stampa va implementata dove il fire nasce; se WP-B la anticipa, WP-D la eredita. INVESTIGAZIONE TOC: il forwarder vive in chancellor — verificare dove il lane stamping avviene oggi.
+
+### B4 — serviceLaneVerify converge, non muore subito
+Le route service-only migrano a `permissions: [_system_process]` (RBAC uniforme, la dichiarazione è la stessa macchina). serviceLaneVerify resta durante la migrazione ma il suo uso nuovo viene lint-bannato alla fine. Blast radius caller-side: le infra call (config.get, registry, secrets) oggi non stampano identità — con la route migrata a sentinel, il caller DEVE stampare systemAuthUser: i client infra sdk (shared-config client, registry client, secrets client, callable-registry) guadagnano la stampa. QUESTO È IL PUNTO DI MASSIMO RISCHIO DEL BLOCCO: un boot senza stampa = servizio morto. De-risking: la stampa avviene in UN punto sdk (callNats default lane), non per-callsite.
+
+### B5 — vincolo costruttivo trigger (raffinato dopo lane-coherence)
+La lettera ratificata + il mondo presente:
+- creator system → run_as SOLO system (un machine-creator non può impersonare lane umane: author/originator richiedono creatore umano risolvibile) — enforcement nel write path CRUD dei trigger
+- creator umano → qualunque lane ammessa (run_as system manuale è legittimo: è il caso dei nightly job operator-created; author/originator catturano il creatore come identità del fire)
+- la lane-coherence gate esistente (system × user-permissioned target = reject) resta e si RAFFORZA: con il sentinel, un target che dichiara `_system_process` diventa system-friendly per costruzione — la gate legge la stessa verità dal census
+
+### B6 — ciò che NON cambia
+isAdmin resta bypass (ratificato: authority esterna, audit, scadenza). Le route user-domain non toccate. REQREP timeout discipline invariata.
+
+## Spec design (spec RED prima dell'implementazione — harness scripts/wpb-system-sentinel.test.mjs)
+
+Meccanica probe: mesh-level probe script node con sdk importato (precedente WP1 probe6) — SecretVaultReader direct-DAL per le chiavi, buildNatsAuthHeaders per la stampa. Operator-level probe: la harness pattern del census-block per la user-lane.
+
+| check | verità end-user codificata | atteso RED oggi | nota |
+|---|---|---|---|
+| W1 | system identity su callable user-domain senza sentinel → DENIED | RED oggi passa (bypass) | probe mesh: systemAuthUser → herald.send.email |
+| W2 | sentinel `_system_process` esiste e apre a system / nega a user | RED il sentinel non esiste | spec sul vocabolario + probe roundtrip |
+| W3 | regression user-lane: operatore crea/fires trigger via API governata → accepted | verde resta | rete regressione — idiomi census harness |
+| W4 | regression system jobs: fire partition_maintenance via chancellor path reale → succeeded | verde resta | la catena nightly non deve morire |
+| W5 | systemAuthUser NON porta più `*` né bypassa: probe system verso route user-domain senza sentinel fallisce ANCHE con identità volutamente completa | RED oggi `*` copre tutto | variante W1 che isola il bypass-permissions dal bypass-rbac |
+| W6 | trigger constraint: materialize da service-lane con run_as author/originator → reject (machine creator non impersona umani) | RED oggi accetta | verificare prima il comportamento attuale — potrebbe essere già parzialmente coperto |
+| W7 | infra boot lane: i servizi bootano e rispondono health 200 (config.get/registry risolti) | verde resta | la regressione più pericolosa — il rischio B4 |
+| W8 | emailsender.send misto: fire auth-lane da be (system) accettato perché la route dichiara user-perm + sentinel | RED oggi accetta solo via bypass — dopo la rimozione del bypass senza dichiarazione MORIREBBE | prova che il caso misto è cucito correttamente |
+
+Non-vacuity: W1/W5/W6 devono fallire PER LA RAGIONE GIUSTA oggi (accepted/bypass) — la spec cattura il motivo del fallimento nel ledger.
+
+
+## WP-B — SPEC RED CANONICA catturata (2026-12-18 — scripts/wpb-system-sentinel.test.mjs)
+
+Run: `node --test scripts/wpb-system-sentinel.test.mjs` — 4 pass / 3 fail, forma esattamente quella predetta dal design.
+
+**Red attesi — non-vacuity provata con evidenza viva**:
+- W1 RED: system identity ACCEPTED su `crm.emit_fake_event` — la reply mostra l'evento fake customer PUBBLICATO con `emitted_by: "system"` nel mondo reale. Il doppio bypass isSystem (ramo rbac + permissions `*`) è empiricamente innegabile, provato attraverso la mesh sigillata vera (vault-derived keys, non un mock).
+- W2 RED: human-senza-permessi ACCEPTED su `config.get` — la reply porta l'intera shared config (redis_url, telemetry, rate limits) a un'identità non privilegiata. serviceLaneVerify vacuo esposto live.
+- W9 RED: nessun `_system_process` nel catalogo censimento — herald.send.email dichiara solo il permesso utente.
+
+**Reti di regressione verdi (devono restare verdi durante l'implementazione)**:
+- W3 verde: scrittura operatore via entity API governata accettata
+- W4 verde: fire reale api.sequence_revive → succeeded (13s — la catena nightly viva)
+- W7 verde: system su config.get accettato (la corsia boot — oggi via verify vacua, domani via sentinel)
+- W8 verde: fire system su herald.send.email preso in carico (sender_log row, status failed solo per Brevo-offline — irrilevante)
+
+**Lezione harness registrata**: ext-json materializza gli interi come bigint — la serializzazione delle verdict probe richiede replacer bigint-safe; il primo run ha prodotto falsi verdi su W1/W2 (errore stringify mascherato da denial) — violazione di non-vacuity intercettata perché la stessa anomalia rendeva W7 inspiegabilmente rossa. Le anomalie incrociate sui check regression sono il canarino della vacuità delle probe.
+
+**Decisione di scope ledgered**: il vincolo creatore-trigger (creator system → run_as solo system) NON sta nella spec end-user — il caller di materialize deriva da attestation transport-level che la probe non può e non deve falsificare; coperto da integration test chancellor in fase di implementazione.
+
+**Meccanica probe consolidata** (riusabile dai blocchi futuri): `scripts/wpb-mesh-probe-helper.mjs` — vault reader direct-DAL + MessageKeyProvider + NatsClient + buildNatsAuthHeaders, eseguito nel contesto resolution di be-v3 (copia runtime, cleanup in after). Prova che una probe esterna può viaggiare la mesh sigillata esattamente come un servizio — il che è ESSO STESSO evidenza del threat model: il sigillo prova fleet-membership, non identità legittima.
+
+Prossimo passo: implementazione WP-B per incrementi (B1 sentinel → B2 morte doppio bypass → B3 stampa forwarder → B4 migrazione route service-lane + stampa client infra → B5 vincolo trigger → sweep), con le reti W3/W4/W7/W8 a guardia di ogni incremento.
+
+
+## WP-B SCOPE RATIFICATO MINIMALE — decisione utente 2026-12-18 ("procedi" dopo analisi threat-model completa)
+
+### Analisi threat-model consegnata in chat e accettata (i fatti che hanno riformulato il blocco)
+
+1. **Mesh identity è auto-dichiarata** — verify-nats.ts:23-37 deserializza header e basta; nats-routes.ts:240-248 nota A7 verbatim: la busta sigillata È la prova di provenienza. RBAC-over-mesh è honor-system tra fleet member per design — nessun cambiamento application-layer può fermare un membro avversario (dichiara qualsiasi header). Il valore di WP-B è riscoperto essere: drift-catcher rumoroso + onestà architetturale + risposta compliance least-privilege. NON confine anti-attaccante.
+2. **Nessun utente finale può raggiungere il mesh** — W1/W2 sfruttabili solo da chi possiede già le chiavi vault (chi è dentro il perimetro possiede tutto comunque).
+3. **config.get serve configurazione operativa NON segreta per design** (redis_url, telemetry, rate limits — i segreti vivono nel vault) — impatto W2 ≈ zero.
+4. **SCOPERTA CHIAVE — chancellor vive già nel mondo post-WP-B**: due-forwarder.ts:19-21 verbatim: "`jobs.due.system.*` republishes without a user context (a permissioned callable will then deny it — that IS the governance)". Il forwarder system-lane NON usa systemAuthUser: ripubblica senza contesto, i job notturni passano perché i target hanno permessi vuoti (vacuous-allow per costruzione, rbac.ts:71). Il bypass serve oggi a UN solo flusso: systemAuthUser → herald.send.email (2 soli use-site: be-v3 email-sender.ts:52, kms-runtime.ts:194).
+5. **Censimento blast-radius completo**: grep flotta intera — esattamente 2 siti costruzione isSystem:true (session-context.ts:173, verify-api-key.ts:77), zero costruzioni manuali sparse. DB live: **0 chiavi API totali** — il coupling system-API-key è teorico, niente esiste da rompere.
+6. **Design intent originale già schierato**: herald email-send.ts:14-18 commento verbatim "service identity never authorizes a user-context operation" — oggi è una bugia (il bypass la smentisce), dopo il fix diventa vera.
+7. **Dettaglio implementativo critico**: isPermissionSentinel (permissions.ts:687-693) è enumerazione esplicita — il nuovo sentinel VA registrato lì o realPerms lo tratta come permesso reale e la route dichiarante nega tutti (design rotto alla nascita).
+8. Test rbac.test.ts:71-76 pinna il bypass ("system API key bypasses AUTHENTICATED_ADMIN") — va riscritto: post-fix il god-mode API-key vive nel grant `*` (verify-api-key.ts:75), mai nel flag.
+
+### Le 4 modifiche ratificate (scope esatto — nient'altro)
+
+1. permissions.ts: sentinel `SYSTEM_PROCESS = "_system_process"` + registrazione in isPermissionSentinel
+2. rbac.ts: morte del ramo `if (user.isSystem) return allowed` (riga 52); semantica sentinel: passa solo se la route dichiara `_system_process` AND user.isSystem
+3. session-context.ts:173: systemAuthUser permissions `*` → set vuoto (il `*` è il secondo bypass, morirebbe invano il primo)
+4. herald email-send.ts:45: permissions `[HERALD_SEND_EMAIL]` → `[HERALD_SEND_EMAIL, SYSTEM_PROCESS]` — unica route legittima censita
+
+### Decisioni collaterali ratificate
+
+- **W2/boot-lane**: la corsia boot NON si tocca (identità a boot = overengineering teatrale, instabilità senza beneficio — ratificato). La spec emendata converte W2 in **guardiano della postura accettata**: asserisce che la risposta config.get non contenga chiavi secret-shaped (secret|password|private|credential|token) — l'accettazione della corsia aperta è sicura PERCHÉ il payload è non-segreto; se mai qualcuno aggiunge materiale segreto alla shared config, la spec diventa rossa. Non è indebolimento: è codifica della postura di sicurezza ratificata.
+- **Chiavi API sistema**: zero esistenti in dev — non si tocca nulla. Semantica registrata: il loro god-mode vive nel grant `*` di verify-api-key.ts:75 (sopravvive alla morte del bypass per costruzione). Quando nasceranno, erediteranno il perimetro sentinel sul mesh come tutto il resto — decisione registrata, implementazione futura.
+- **NON si fa** (overengineering scartato con evidenza): sweep 180 route, plumbing identità boot-lane, inversione lane-coherence, vincolo trigger (coperto da guardie write-time esistenti), attestation transport-level.
+
+### DOC RECEIPTS (doc:line verificati in sessione)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| sdk/src/auth/rbac.ts:52 | `if (user.isSystem) return {allowed:true}` — il bypass | modifica 2 |
+| sdk/src/auth/session-context.ts:164-175 | systemAuthUser con permissions `*` | modifica 3 |
+| sdk/src/auth/permissions.ts:687-693 | isPermissionSentinel enumerazione esplicita | modifica 1 critica |
+| sdk/src/auth/rbac.ts:65-74 | vacuous-allow per liste vuote; sentinel-only list deny | semantica preservation |
+| us-v3/herald/src/controllers/nats-sub/email-send.ts:45 | `permissions: [Permission.HERALD_SEND_EMAIL]` | modifica 4 sito |
+| us-v3/chancellor/src/services/due-forwarder.ts:19-21,253-262 | system lane ripubblica senza contesto; user lane risolve via auth.ctl.resolve_user | prova blast-radius zero sul mondo trigger |
+| sdk/src/auth/verify-api-key.ts:75-77 | API key: permissions `*` + isSystem | god-mode sopravvive via `*` — decisione registrata |
+| sdk/src/nats/nats-routes.ts:240-256 | verify lane short-circuits PRIMA di RBAC; A7 provenance note | config.get mai toccato dal fix |
+| sdk/src/auth/__tests__/rbac.test.ts:71-76 | test che pinna il bypass | da riscrivere nella modifica 2 |
+
+---
+
+## WP-B EXECUTION LEDGER — 2026-12-19 (implementazione completa, spec 6/7 con outage piattaforma esterno)
+
+### Implementazione — le 4 modifiche, tutte eseguite e committate
+
+| # | file | stato | commit |
+|---|---|---|---|
+| M1 | sdk permissions.ts — sentinel SYSTEM_PROCESS + isPermissionSentinel | ✅ | carriato dalla corsia galahad in 762b70b (protocollo multi-lane ratificato, transparency note nel loro commit) |
+| M2 | sdk rbac.ts — bypass isSystem morto, semantica sentinel | ✅ | d63e049 su feature/export-tz-determinism (branch seduto, cumulative-push rule) |
+| M3 | sdk session-context.ts + verify-api-key.ts — grant vuoti | ✅ | d63e049 |
+| M4 | us-v3 herald email-send.ts — dichiara il sentinel | ✅ | 0718424 su feature/nav-virtual-groups-red-specs |
+| — | sdk rbac.test.ts — test riscritto sulla nuova semantica (18/18 verdi) | ✅ | d63e049 |
+
+### Esiti spec empirici (wpb-system-sentinel.test.mjs, run 10:29 UTC in mondo sano)
+
+- ✅ W1 sistema su crm.emit_fake_event → **DENIED: missing customer.create.single** — la prova cuore
+- ✅ W2 payload config.get zero chiavi secret-shaped (postura corsia aperta verificata sicura)
+- ✅ W3 scrittura operatore su callable microservizio → accettata (727ms)
+- ✅ W7 sistema su config.get accettato (corsia boot vive, postura ratificata)
+- ✅ W8 fire system-stamped su herald.send.email preso in carico (nota onesta: sender_log status `failed` — la presa in carico mesh è verde, la consegna SMTP in dev fallisce per motivi mailbox, fuori scope WP-B)
+- ✅ W9 catalogo dichiara il sentinel esattamente dove legittimo
+- ❌ W4 TIMEOUT — **outage piattaforma estraneo alla lane** (vedi sotto)
+
+### OUTAGE PIATTAFORMA SCOPERTO — JetStream message scheduling muto (CRITICO, non-WP-B)
+
+Evidenze raccolte 2026-12-19 mattina:
+1. **Zero job_runs dalle 2026-12-18 20:13 UTC** — nemmeno i job notturni delle 03:00/04:15 del 19 dicembre sono mai partiti. La catena fire è morta ≥14 ore fa.
+2. **Prova temporale di non-implicazione WP-B**: l'implementazione è delle ~09:59 UTC del 19 (mtime file) — la morte la precede di ore. Inoltre la catena fire non attraversa NESSUNO dei 4 file modificati: sequence_revive monta `verify: serviceLaneVerify` (vacuo), il forwarder sistema ripubblica senza contesto utente, nessun systemAuthUser nel percorso.
+3. **Probe puro server (zero codice applicativo)**: pubblicata schedule declaration `@at` su subject catturato dallo stream JOBS (allow_msg_schedules: true verificato, nats-server 2.14.3 — la versione documentata) — **il fire non arriva in nessun formato** (con/senza millisecondi). Lo scheduler server-side è muto, punto.
+4. Control plane sano: rearm cascade funziona (disarm/arm loggati a ogni edit), la declaration si immagazzina correttamente (read-back verificato), consumer forwarder esistente e in pull attivo (waiting=1, delivered=67 storici).
+5. Correlazione temporale: la morte coincide con la finestra del churn di containerizzazione chancellor della corsia docker-dev (container scomparso/ricreato più volte la sera del 18).
+
+Impatto piattaforma se non risolto: NESSUN job schedulato può partire — manutenzione notturna partizioni, sequence revive, trigger utente. Stasera alle 03:00 fallirebbe tutto di nuovo in silenzio.
+Ipotesi riparazione non testata: restart del container primebrick-nats (scheduler state wedge?) — operazione su infra condivisa, richiede approvazione utente perché la corsia docker-dev è attiva sullo stesso stack.
+
+### Note di sessione residue
+
+- Il processo chancellor HOST avviato in sessione è morto per SIGTERM — il mondo vuole chancellor in container (user directive 2026-12-18: "the container is the ONLY way of working", dev-stack.mjs:66-68). Nessuna azione: il container ora vive e registra correttamente.
+- Trigger api.sequence_revive riparato via entity API governata: schedule_spec era corrotto in `@at` passato da un primo run spec fallito — ripristinato `15 4 * * *` (version 23→25, write path 200).
+- Il test brick-citizenship/D11 della corsia docker-dev impone il rifiuto del dev host-direct: coerente, nessun conflitto con WP-B.

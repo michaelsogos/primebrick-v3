@@ -1,0 +1,70 @@
+{
+  "surface_version": "1.1.0-design-p6",
+  "fe_surface": {
+    "kind": "module_admin_pages",
+    "route_prefix": "/system/storage",
+    "access_namespace": "access.system.storage",
+    "uses_host_entity_archetypes": true,
+    "pages": [
+      { "leaf": "objects", "entity": "object", "kind": "list", "purpose": "browse metadata, scan state, ownership, retention and versions; upload/download/publish CTAs are entity-meta derived" },
+      { "leaf": "namespaces", "entity": "namespace", "kind": "list", "purpose": "manage logical tenants/module namespaces and default retention policy" },
+      { "leaf": "quarantine_cases", "entity": "quarantine_case", "kind": "list", "purpose": "triage infected objects, acknowledge, mark false positive or purge with MFA" },
+      { "leaf": "public_assets", "entity": "public_asset", "kind": "list", "purpose": "inspect immutable published assets and withdraw publication metadata" },
+      { "leaf": "notification_rules", "entity": "notification_rule", "kind": "list", "purpose": "manage notification rules — when X happens notify Y on channel Z; event type x channel x polymorphic per-channel target, platform-global defaults plus per-org overrides, opt-out via enabled flag" },
+      { "leaf": "s3_credentials", "entity": "s3_credential", "kind": "list", "purpose": "issue and revoke S3-compatible credentials" }
+    ],
+    "custom_surfaces": [
+      { "key": "storage.upload", "kind": "remote_sheet", "purpose": "select namespace/key/file, compute SHA-256 in browser, request upload ticket and stream bytes with progress" },
+      { "key": "storage.objectDetail", "kind": "remote_sheet", "purpose": "version timeline, scan events, grants and download/publish CTAs for one object" }
+    ]
+  },
+  "notification_resolution": {
+    "source_entity": "notification_rule",
+    "model": "when an event occurs, the pipeline evaluates rules matching its event_type, then narrows by org scope (org rules shadow platform-global rules), optional namespace narrowing and perimeter classification at event time",
+    "channel_senders": {
+      "email": "emailsender.send",
+      "push": "push_notification_plane"
+    },
+    "push_note": "push notification plane treated as existing per user ratification P6 round 3 (parallel user lane); targets are registered users, device sets resolved by the plane",
+    "templates_owner": "emailsender",
+    "templates_note": "storage emits only trigger event plus payload; rendering/templates/transport are the emailsender domain — never here",
+    "digest": "system-level burst aggregation, zero spam — not per-rule config in v1",
+    "quarantine_alert": {
+      "event_type": "quarantine_created",
+      "email_template_code": "storage_quarantine_alert",
+      "template_entity_table": "quarantine_cases",
+      "idempotent_per_case": true,
+      "idempotency_key": "quarantine_case.uuid + scan_completed_event_uuid",
+      "variables": [
+        "case_uuid",
+        "object_uuid",
+        "object_key",
+        "namespace_code",
+        "file_name",
+        "mime",
+        "size_bytes",
+        "sha256",
+        "engine",
+        "signature_version",
+        "detected_at",
+        "quarantine_retention_until",
+        "admin_console_url"
+      ],
+      "failure_policy": "channel failure never changes scan state; quarantine case remains open and notification_error is surfaced in the admin list"
+    }
+  },
+  "workflow": {
+    "states": ["open", "acknowledged", "false_positive", "confirmed_infected", "purged", "expired"],
+    "initial_state": "open",
+    "retention_config_key": "quarantine_retention_days",
+    "infected_download_allowed": false,
+    "false_positive_path": "admin marks false_positive; bytes stay in quarantine until a rescan or an explicit audited restore action introduced in T4; the object never becomes downloadable while scan_state is infected",
+    "purge_path": "purge_quarantine_case requires MFA step-up, deletes quarantined bytes after retention constraints and emits a domain event",
+    "audit": "every status transition is an audited entity write plus a scan_event row"
+  },
+  "events": [
+    { "subject": "events.storage.quarantine_case.created", "when": "L3 marks a version infected" },
+    { "subject": "events.storage.quarantine_case.updated", "when": "operator workflow transition" },
+    { "subject": "events.storage.object.scan_completed", "when": "any final L3 result clean/infected/error" }
+  ]
+}

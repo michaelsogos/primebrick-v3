@@ -40,14 +40,134 @@ const LOG_DIR = resolve(ROOT, 'temp', 'logs');
 const LOCK = resolve(STATE_DIR, 'dev-stack.lock');
 const isWin = process.platform === 'win32';
 
+// virtiofs internal mount path for the workspace tree — Docker Desktop
+// exposes the host filesystem inside the VM at /mnt/host/<drive-letter>/<path>
+// and TRANSLATES Windows junctions into symlinks pointing at that same
+// prefix. Mounting the tree at exactly this path makes every node_modules
+// junction resolve inside the container byte-identically to the host
+// (probe-ledgered, chancellor-docker-dev Parte B.2). On linux/mac clones
+// symlinks are native-posix — the correct mount target is the path itself,
+// which is exactly what this derivation returns. Clone-aware by construction:
+// ROOT moves with the clone, never a hardcoded string.
+function virtiofsRoot(hostPath) {
+  const posix = hostPath.replace(/\\/g, '/');
+  const m = posix.match(/^([A-Za-z]):(.*)/);
+  if (!m) return posix;
+  return `/mnt/host/${m[1].toLowerCase()}${m[2]}`;
+}
+const VIRTIOFS_ROOT = virtiofsRoot(ROOT);
+
 const SERVICES = [
   { name: 'be',          dir: resolve(ROOT, 'primebrick-be-v3'),             port: 3001 },
   { name: 'fe',          dir: resolve(ROOT, 'primebrick-fe-v3'),             port: 5173 },
-  { name: 'emailsender', dir: resolve(ROOT, 'primebrick-us-v3/emailsender'), port: 3003 },
+  { name: 'herald',      dir: resolve(ROOT, 'primebrick-us-v3/herald'),      port: 3008 },
   { name: 'ai',          dir: resolve(ROOT, 'primebrick-us-v3/ai'),          port: 3004 },
   { name: 'webhook',     dir: resolve(ROOT, 'primebrick-us-v3/webhook'),     port: 3005 },
-  { name: 'job-handler', dir: resolve(ROOT, 'primebrick-us-v3/job-handler'), port: 3006 },
+  // chancellor — jobs engine, docker-dev ONLY (chancellor-docker-dev lane,
+  // user directive 2026-12-18: the container is the ONLY way of working —
+  // the host-process path is dead, enforced in the brick's own scripts).
+  // Same converged shape as kms: one bind mount of the whole tree at the
+  // virtiofs path — node_modules junctions resolve byte-identically
+  // (probe-ledgered). Always-on in dev — never persist, never waker-managed.
+  { name: 'chancellor',  dir: resolve(ROOT, 'primebrick-us-v3/chancellor'),  port: 3006,
+    docker: {
+      image: 'primebrick-chancellor:dev',
+      container: 'primebrick-chancellor-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        // Migration-key trust is a property of the TARGET DATABASE, not of
+        // the process shape: the container is production-shaped (NODE_ENV=
+        // production — sdk 0.0.0.0 bind) yet migrates the shared dev
+        // database whose patches are dev-signed. Explicit posture — the
+        // brick's allowedTrust reads it (reference pattern for the fleet).
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        // mounts the devwatch probe route (D7 hot-reload measurement) —
+        // absent in every production shape, the surface does not exist there
+        PRIMEBRICK_DEV_CONTAINER: '1',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3006, 3006],
+    } },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
+  { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
+  // vault — zero-knowledge user vault (feature-user-vault-zeroknowledge slice 1).
+  // Host-process shape like storage/crm: the docker-dev conversion is an
+  // orthogonal lane concern — when the fleet converges, vault follows.
+  { name: 'vault',       dir: resolve(ROOT, 'primebrick-us-v3/vault'),       port: 3010 },
+  // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
+  // standard (feature-field-security-fle T1, user directive 2026-12-18: the
+  // container is the ONLY way of working — host-process dev does not exist).
+  // One bind mount of the whole tree at the virtiofs path — node_modules
+  // junctions resolve byte-identically (probe-ledgered). persist: the
+  // container survives its own idle exit — scale-to-zero needs a stopped
+  // container the waker can start, never a vanished one. KMS_FIXTURE=1 is
+  // the dev outbox capture (mailbox stand-in) — never a production mode.
+  { name: 'galahad',     dir: resolve(ROOT, 'primebrick-us-v3/galahad'),     port: 3100,
+    docker: {
+      image: 'primebrick-galahad:dev',
+      container: 'primebrick-galahad',
+      network: 'primebrick-infra-net',
+      persist: true,
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+        KMS_FIXTURE: '1',
+        // production socket shape without the production trust posture —
+        // the published port is unreachable on a loopback bind by
+        // construction (polyglot-platform deployment-shape variable).
+        BIND_HOST: '0.0.0.0',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/galahad`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/galahad --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3100, 3100],
+    } },
+  // python dev-watch fixture — opt-in only: `start` without names skips
+  // `optional` entries so the python demo never boots uninvited into the
+  // user's stack; named start (`start py-dev-demo`) runs it explicitly.
+  // W22 dev-container doctrine: python services run CONTAINERIZED on the
+  // dev image — same machine as production by construction, host SAC and
+  // native-dep drift are outside the brick's world. The container joins
+  // primebrick-infra-net like every real deployment; sources arrive as
+  // bind mounts reproducing the workspace layout under /ws so relative-path
+  // self-mounting (parents[N] math) resolves unchanged inside.
+  { name: 'py-dev-demo', dir: resolve(ROOT, 'primebrick-v3-sdk-py'), port: 3019, optional: true,
+    docker: {
+      image: 'primebrick-py-boilerplate:dev',
+      container: 'primebrick-py-dev-demo',
+      network: 'primebrick-infra-net',
+      mounts: [[resolve(ROOT, 'primebrick-v3-sdk-py'), '/ws/primebrick-v3-sdk-py', 'rw']],
+      env: { BIND_HOST: '0.0.0.0', PYTHONUNBUFFERED: '1', PYTHONDONTWRITEBYTECODE: '1', FORCE_COLOR: '1' },
+      workdir: '/ws/primebrick-v3-sdk-py',
+      cmd: 'python fixtures/dev-demo/dev_watch.py fixtures/dev-demo/src/main.py --watch fixtures/dev-demo/src:src',
+      publish: [3019, 3019],
+    } },
+  // boilerplate — the python clone-source template turned permanent citizen
+  // (option B, user decision 2026-12-18, arch-polyglot-python-microservices
+  // §13.67): what you clone IS what runs. The canonical python-citizen
+  // container shape: the brick mounts over /app rw, libraries read-only at /libs.
+  { name: 'boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
+    docker: {
+      image: 'primebrick-py-boilerplate:dev',
+      container: 'primebrick-py-boilerplate',
+      network: 'primebrick-infra-net',
+      mounts: [
+        [resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
+        [resolve(ROOT, 'primebrick-us-v3/scripts'), '/scripts', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
+        [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
+      ],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',
+        PYTHONUNBUFFERED: '1', FORCE_COLOR: '1',
+      },
+      workdir: '/app',
+      cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
+      publish: [3020, 3020],
+    } },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -66,8 +186,19 @@ function clearState(name) { try { unlinkSync(stateFile(name)); } catch {} }
 /** Whole live process table, one shot: [{pid,ppid,name,cmdline}] */
 function processTable() {
   try {
+    // Two corruption layers, both fixed inside PowerShell (verified live
+    // 2026-12-08 — MSYS2 bash.exe cmdlines carry newlines + box-drawing
+    // glyphs):
+    //  1. raw \x00-\x1f chars in real cmdlines — ConvertTo-Json emits them
+    //     verbatim (PS 5.1 never escapes control chars) → -replace strips
+    //     them at the source, while the .NET string is still exact;
+    //  2. piped stdout uses the OEM codepage (cp850/437) — glyphs like →/─
+    //     re-encode to single bytes (0x1A…) that node decodes as control
+    //     chars → OutputEncoding forced to UTF-8 so bytes match chars.
+    // Without both, JSON.parse throws and the whole table silently degraded
+    // to [] — every detection (launcher poll, pidAlive, reap) blind.
     const out = execFileSync('powershell', ['-NoProfile', '-Command',
-      `Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,CommandLine | ConvertTo-Json -Compress`],
+      `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId,Name,@{n='CommandLine';e={($_.CommandLine -replace '[\\x00-\\x1f]',' ')}} | ConvertTo-Json -Compress`],
       { encoding: 'utf8', timeout: 20000, windowsHide: true });
     const rows = JSON.parse(out || '[]');
     return (Array.isArray(rows) ? rows : [rows]).map((r) => ({
@@ -175,6 +306,46 @@ function killTree(pid) {
   } catch { return false; }
 }
 
+// ── docker backend (W22 dev-container doctrine) ──────────────────────────
+// A docker-backed service is tracked by BOTH the launcher pid (the headed
+// window teeing `docker run` output into the canonical log, exactly like
+// process services) AND the container name — the truth of "alive" is the
+// container state, because a killed client never stops the container and a
+// dead container leaves the window hanging on Read-Host.
+function dockerReady() {
+  try { execFileSync('docker', ['version', '--format', '{{.Server.Version}}'], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
+function dockerImageExists(image) {
+  try { execFileSync('docker', ['image', 'inspect', image], { stdio: 'pipe', timeout: 10000, windowsHide: true }); return true; } catch { return false; }
+}
+function dockerContainerRunning(name) {
+  try {
+    return execFileSync('docker', ['inspect', '-f', '{{.State.Running}}', name],
+      { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }).trim() === 'true';
+  } catch { return false; }
+}
+function dockerRmForce(name) {
+  try { execFileSync('docker', ['rm', '-f', name], { stdio: 'pipe', timeout: 15000, windowsHide: true }); return true; } catch { return false; }
+}
+/** The `docker run` command line for a docker-backed service entry. */
+function dockerRunCommand(svc) {
+  const d = svc.docker;
+  const toPosix = (p) => p.replace(/\\/g, '/');
+  // persist entries keep their container after exit — scale-to-zero services
+  // must exist in the stopped state or the waker has nothing to start.
+  const parts = d.persist
+    ? ['docker', 'run', '--name', d.container]
+    : ['docker', 'run', '--rm', '--name', d.container];
+  if (d.network) parts.push('--network', d.network);
+  if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
+  for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
+  for (const [k, v] of Object.entries(d.env ?? {})) parts.push('-e', `${k}=${v}`);
+  if (d.workdir) parts.push('-w', d.workdir);
+  parts.push(d.image);
+  if (d.cmd) parts.push(d.cmd);
+  return parts.join(' ');
+}
+
 /** Serialized section — stale locks (dead holder) are stolen. */
 async function withLock(fn) {
   mkdirSync(STATE_DIR, { recursive: true });
@@ -202,7 +373,21 @@ async function withLock(fn) {
 /** One tracked service start — assumes lock held. Returns a status line. */
 async function startOne(svc, procs) {
   const st = readState(svc.name);
-  if (st && pidAlive(st.pid, procs)) {
+  if (svc.docker) {
+    // docker backend: the container is the truth of "alive", never the
+    // launcher window. Prechecks fail honestly before any window opens.
+    if (!dockerReady()) {
+      return `${pad(svc.name, 12)} FAILED — docker CLI/daemon unreachable (is Docker Desktop running?)`;
+    }
+    if (!dockerImageExists(svc.docker.image)) {
+      return `${pad(svc.name, 12)} FAILED — image '${svc.docker.image}' missing — build it first (dev-container doctrine: one Dockerfile, dev target)`;
+    }
+    if (dockerContainerRunning(svc.docker.container)) {
+      return `${pad(svc.name, 12)} already running (container ${svc.docker.container}, :${svc.port})`;
+    }
+    dockerRmForce(svc.docker.container); // stopped leftover — never trust --rm alone
+    if (st && pidAlive(st.pid, procs)) killTree(st.pid); // zombie window of a dead container
+  } else if (st && pidAlive(st.pid, procs)) {
     return `${pad(svc.name, 12)} already running (pid ${st.pid}, :${svc.port})`;
   }
   if (st) clearState(svc.name); // stale record — dead pid
@@ -245,12 +430,19 @@ async function startOne(svc, procs) {
   //   codepage is 850/1252 → UTF-8 output mojibakes (ÔÇö for —).
   // - FORCE_COLOR keeps ANSI on through the pipe.
   // - UTF-8 BOM above: PS 5.1 reads BOM-less .ps1 as ANSI.
+  // docker backend: the exact same headed-window + tee recipe carries the
+  // attached `docker run` output — node spawns docker.exe directly so no
+  // MSYS path translation ever enters the picture (unlike Git bash -v usage).
+  const runCmd = svc.docker ? dockerRunCommand(svc) : (svc.cmd ?? 'pnpm run dev');
   writeFileSync(launcher,
     `﻿$host.ui.RawUI.WindowTitle='${svc.name.toUpperCase()} — primebrick'\r\n` +
     `Set-Location '${svc.dir}'\r\n` +
     `$env:FORCE_COLOR='1'\r\n` +
+    // per-service env (non-docker services) — harness-mode variables like
+    // KMS_FIXTURE belong to the dev harness, never to the service .env.
+    Object.entries(svc.env ?? {}).map(([k, v]) => `$env:${k}='${String(v).replace(/'/g, "''")}'\r\n`).join('') +
     `[Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n` +
-    `cmd /c "chcp 65001 >nul & pnpm run dev 2>&1 | tee.exe ${log}"\r\n` +
+    `cmd /c "chcp 65001 >nul & ${runCmd} 2>&1 | tee.exe ${log}"\r\n` +
     `Write-Host ''; Read-Host 'service exited — premi invio per chiudere'\r\n`);
   let child;
   if (isWin) {
@@ -266,14 +458,16 @@ async function startOne(svc, procs) {
     }
     if (!child) return `${pad(svc.name, 12)} FAILED — powershell -File never appeared (launcher ${launcher})`;
   } else {
-    child = spawn('sh', ['-c', `cd "${svc.dir}" && pnpm run dev > "${log}" 2>&1`],
+    const envPrefix = Object.entries(svc.env ?? {}).map(([k, v]) => `${k}='${String(v).replace(/'/g, "'\\''")}'`).join(' ');
+    child = spawn('sh', ['-c', `cd "${svc.dir}" && ${envPrefix ? envPrefix + ' ' : ''}${runCmd} > "${log}" 2>&1`],
       { detached: true, stdio: 'ignore' });
     child.unref();
   }
 
   writeState(svc.name, {
     pid: child.pid, port: svc.port, dir: svc.dir,
-    cmd: 'pnpm run dev', started_at: new Date().toISOString(), log,
+    cmd: runCmd, started_at: new Date().toISOString(), log,
+    ...(svc.docker ? { backend: 'docker', container: svc.docker.container } : {}),
   });
 
   // Wait for the port (up to 30s), but never treat the port as the primary
@@ -307,6 +501,18 @@ async function startOne(svc, procs) {
 
 async function stopOne(svc) {
   const st = readState(svc.name);
+  if (svc.docker) {
+    // docker backend: killing the launcher tree alone never stops the
+    // container — the rm -f is the real stop, the tree-kill only closes
+    // the headed window. Works even with no state file (leftover container).
+    const removed = dockerRmForce(svc.docker.container);
+    const hadPid = st && pidAlive(st.pid);
+    if (hadPid) killTree(st.pid);
+    clearState(svc.name);
+    for (let i = 0; i < 20 && await portOpen(svc.port); i++) await sleep(300);
+    if (!removed && !hadPid) return `${pad(svc.name, 12)} nothing to stop — no container, no launcher`;
+    return `${pad(svc.name, 12)} stopped (container ${svc.docker.container} ${removed ? 'removed' : 'was absent'}${hadPid ? ' + launcher tree killed' : ''})`;
+  }
   if (!st) return `${pad(svc.name, 12)} no state — not managed (nothing to stop)`;
   if (!pidAlive(st.pid)) { clearState(svc.name); return `${pad(svc.name, 12)} pid ${st.pid} already dead — state cleared`; }
   killTree(st.pid);
@@ -352,9 +558,11 @@ async function cmdStatus() {
     const alive = st && pidAlive(st.pid, procs);
     const owner = portOwner(s.port);
     const ownerP = owner ? procs.find((p) => p.pid === owner) : null;
-    const tag = st && alive ? `TRACKED pid ${st.pid}` : st ? 'STALE state' : owner ? `UNTRACKED pid ${owner}` : 'down';
+    const tag = s.docker
+      ? dockerContainerRunning(s.docker.container) ? `TRACKED ctr ${s.docker.container}` : st || owner ? `UNTRACKED${owner ? ` pid ${owner}` : ' container'}` : 'down'
+      : st && alive ? `TRACKED pid ${st.pid}` : st ? 'STALE state' : owner ? `UNTRACKED pid ${owner}` : 'down';
     const who = ownerP ? ` (${ownerP.name}: ${ownerP.cmd.slice(0, 60)})` : '';
-    console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 22)}${who}`);
+    console.log(`  ${pad(s.name, 12)} :${s.port}  ${pad(tag, 34)}${who}`);
   }
 }
 
@@ -388,7 +596,7 @@ function ownerClass(pid, procs) {
 function findZombies(procs) {
   const tracked = new Set(SERVICES.map((s) => readState(s.name)?.pid).filter(Boolean));
   const byCmd = new Set();
-  const pat = /primebrick[\\/].*(pnpm[^\n]*\bdev|dev-hot\.mjs|--hot\s|tsx[^\n]*watch|vite\b)|pnpm[^\n]*\bdev\b/i;
+  const pat = /primebrick[\\/].*(pnpm[^\n]*\bdev|dev-hot\.mjs|--hot\s|tsx[^\n]*watch|vite\b|dev_watch\.py)|pnpm[^\n]*\bdev\b|dev_watch\.py/i;
   const candidates = procs.filter((p) => pat.test(p.cmd) && !tracked.has(p.pid));
   const classified = new Map();
   for (const p of candidates) {
@@ -455,7 +663,9 @@ function ensureTee() {
 const [cmd = 'status', ...rawArgs] = process.argv.slice(2);
 const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
 const args = rawArgs.filter((a) => !a.startsWith('--'));
-const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES;
+// bare commands skip `optional` entries (opt-in services like python dev
+// fixtures/bricks) — they run only when named explicitly.
+const names = args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional);
 if (args.length && names.length !== args.length) {
   console.error(`unknown service(s): ${args.filter((a) => !SERVICES.some((s) => s.name === a)).join(', ')}`);
   console.error(`known: ${SERVICES.map((s) => s.name).join(', ')}`);
