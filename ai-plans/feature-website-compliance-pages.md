@@ -1263,3 +1263,38 @@ Implemented:
 
 Prova del 9 visual: /it/compliance/privacy/ — CTAs carry icons and the home
 anatomy; GDPR visibly subordinate to the sector hero.
+
+---
+
+### P14 — Iteration 3 directives (2026-12-19, user verbatim) + doc receipts
+
+User verbatim: "quasi, ma non è quella la label giusta e sopratutto avevo
+chiesto di cambiare book-open in book-open-text !!!!"
+
+Parsed with receipts:
+1. LABEL — the docs CTA label must be the canonical localized
+   `t.finalCta.ctaDocs` ("Leggi la Documentazione" ×6), NOT the literal
+   URL string I invented. Receipts: src/i18n/translations.ts:403 (en), :991
+   (it), :1579 (de), :2167 (es), :2755 (pt), :3343 (fr). Both sector pages
+   already resolve `t = translations[langCode]` — the key is in scope.
+2. ICON — book-open → book-open-text, a STANDING user directive already
+   ratified elsewhere: workspace plan feature-website-soc-deep-treatment.md:121
+   records the same fix for fe-v3 stragglers. Lucide upstream anatomy verified
+   (lucide-static 0.544.0): paths M12 7v14, M16 12h2, M16 8h2, the book body,
+   M6 12h2, M6 8h2 — the open book WITH text lines inside, vs the plain
+   book-open (two facing-page paths only).
+
+### P15 — Iteration 3 execution ledger (2026-12-19, in-session)
+
+Spec-first: 48 RED pins (42 icon anatomy + 6 localized labels) → **259/259
+GREEN** against the real :4321 server.
+
+Implemented on privacy + sector template:
+1. docs CTA label = `{t.finalCta.ctaDocs}` — the canonical localized string
+   ×6, the literal URL label dead.
+2. docs icon = book-open-text (lucide upstream anatomy, verified against
+   lucide-static 0.544.0) — the open book WITH text lines, per the standing
+   user directive already ratified for fe-v3 in the soc-deep plan.
+
+Prova del 9 visual: /it/compliance/privacy/ — "Leggi la Documentazione" with
+the correct icon, identical anatomy to the home hero pair.
