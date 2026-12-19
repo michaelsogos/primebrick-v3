@@ -640,3 +640,41 @@ proxy (mai alla logica pin). Lane row transita offline correttamente dopo il kil
 ### S1 = DONE. Apertura S-fleet: migrazione docker-dev dei brick rimanenti
 (ai, webhook, crm, storage, vault, emailsender, boilerplate — mai FE).
 Slice e2e proxy-pin schedulata separatamente (sessioni utente playwright).
+
+## R.13 S-fleet wave — stato misurato + scoperte (2026-12-19, sessione corrente)
+
+### Migrati e verificati (committed + pushed)
+- crm (3007): patch container-shaped 20261219153000+154500, Dockerfile dev, trust fix,
+  online in docker con instance_id — redis risolto via riga service-local (precedente galahad).
+- herald (3008): redis_url backfill 20261219154500 applicata (migration log 13:10:53).
+- ai (3004): migrato, db/nats verdi. llm check rosso = PREESISTENTE ambientale:
+  server llama.cpp host:8080 SPENTO (curl host stesso → 000). Non regressione.
+- dev-hot.mjs CONTAINER_MIGRATED: +herald +crm (host boot refused).
+
+### Scoperta 1 — webhook: collisione namespace PREESISTENTE (non regressione)
+- 340 crashloop identici nel log host PRE-cutover (temp/logs/webhook.prev.log) —
+  il servizio era morto in dev da tempo, nessuno se n'era accorto.
+- Meccanica: serviceCode webhook → stream eponimo WEBHOOK per i job di sistema
+  (nats-routes.ts:280-289 durable machinery) — lo stesso nome dello stream ingress
+  che cattura `webhook.>`; union-merge intra-stream di `webhook.sequence_revive`
+  dentro la cattura totale = overlap vietato dal broker, boot fatale deterministico.
+- VERDETTO UTENTE (2026-12-19): il brick è fuori architettura — la sua identità-namespace
+  collide col vocabolario di dominio. VA RIMESSO IN ARCH + RINOMINATO (convenzione
+  arturiana ratificata in feature-field-security-fle.md:3977-3984 — galahad/avalon/nimue).
+  Candidato nome: Kay (siniscalco — riceve e smista chi arriva a corte). Il rename
+  risolve la collisione PER COSTRUZIONE: job di sistema kay.* fuori da webhook.>.
+  Playbook: precedente T5 kms→galahad (censimento superfici file:line).
+- Nessuno usa webhook nel frattempo — finestra libera ratificata.
+
+### Scoperta 2 — storage: endpoint seaweed in custody vault (cross-lane)
+- Boot fatale: seaweedfs_s3_endpoint localhost:8333 irraggiungibile in-container.
+- Il valore vive in storage.vault_entries (cifrato, scope global, rev 1) — custody
+  arch-vault-kms M10 (commit 79791e3 consumer rewiring vault-first).
+- Lane feature-user-vault-zeroknowledge: CONGELATA (freeze commits 90e7e4b/62e6721).
+  NESSUNA lane sta attivamente sistemando la questione endpoint-topology.
+- seaweed pubblica 8333/8888 su host loopback → host.docker.internal:8333 universale.
+- vault-boot.ts:231 — JIT migration salta chiavi già in vault: serve migratePlaintext
+  (rotazione) o estrazione. Decisione utente pendente.
+
+### Censimento preliminare superfici webhook (dimensionamento onesto)
+- refs fuori dal brick: be 3 file, fe 6, sdk 13 — schema PG webhook: 16 tabelle.
