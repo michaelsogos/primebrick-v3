@@ -429,6 +429,11 @@ function dockerRunCommand(svc) {
   const parts = d.persist
     ? ['docker', 'run', '--name', d.container]
     : ['docker', 'run', '--rm', '--name', d.container];
+  // Docker Desktop grouping (user directive 2026-12-19): brick containers carry
+  // the compose-project label 'prime-bricks' so the dashboard groups the fleet —
+  // infra services live in the sibling group 'prime-infra' (be-v3 infra compose).
+  // The label is grouping metadata only — no compose manages these containers.
+  parts.push('--label', 'com.docker.compose.project=prime-bricks');
   if (d.network) parts.push('--network', d.network);
   if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
   for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
