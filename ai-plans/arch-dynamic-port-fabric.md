@@ -717,3 +717,106 @@ dove il problema vive.
 - valore vault revisione 2 in storage.vault_entries, scope global, actor ops:fleet-docker-migration.
 
 ### Stato fleet: 4/4 brick migrati sani. Restano: kay re-arch (webhook), vault (lane altrui).
+
+## R.15 KAY CENSUS — mappa superfici webhook→kay (TIC 2026-12-19, metodo T5)
+
+### WIRE IDENTITY — rinomina (tutto il routing/discovery/addressing)
+| superficie | da | a | evidenza |
+|---|---|---|---|
+| directory brick | us-v3/webhook/ | us-v3/kay/ | 10 file sorgente |
+| package name | primebrick-webhook | primebrick-kay | webhook/package.json |
+| service_code | webhook | kay | index.ts:21 serviceName; config_entries row service_code=webhook (live DB) |
+| PG schema | webhook (16 tabelle) | kay | patch guarded move — replaying history (T5 precedent) |
+| applicationName DAL | primebrick-webhook | primebrick-kay | db/dal.ts:25 |
+| job di sistema subjects | webhook.sequence_revive/partition_maintenance | kay.* | AUTOMATICO da serviceCode — la collisione muore qui |
+| stream eponimo job | WEBHOOK (collisione!) | KAY | nats-routes.ts:280 serviceCode-derived |
+| docker image/container | primebrick-webhook(:dev/-dev) | primebrick-kay | dev-stack.mjs:110-122 |
+| proxy path | /svc/webhook/* | /svc/kay/* | registry-driven gratis a re-registration |
+| FE consumers | module-ownership.spec.ts:71,337,355; db-migration-api.test.ts:20 | kay | esempi/test su servizio reale |
+| deploy-contract + workflow | services list webhook | kay | deploy-contract.test.mjs:9,26 |
+| i18n namespace brick | webhook.* (133 righe in webhook.translations) | kay.* | labelKey webhook.module.name index.ts:40 — namespace brick-owned |
+| dev-hot CONTAINER_MIGRATED | — | +primebrick-kay | host boot del brick muore per sempre |
+
+### VOCABOLARIO DI DOMINIO — RESTA webhook (industry term, contratto pubblico)
+- path pubblico /webhook/:service_code/:intent* — contratto con provider esterni (Brevo ecc.), MAI rinominare
+- subject namespace webhook.<code>.received + events declaration webhook.*.received — i consumatori (herald webhook-subscriber) sottoscrivono il dominio
+- stream WEBHOOK + cattura webhook.> — cattura onesta del traffico hook, corretta per un DMZ
+- traffic class "webhook" sdk rate-limit.ts:9 — classe di traffico di dominio
+- icona lucide "webhook" — display del modulo, dominio
+- commenti sdk/be che usano webhook come esempio di dominio
+
+### RE-ARCH ESSENCE (perché il rename È la ri-architetturazione)
+La collisione fatale nasceva dall'identità schiacciata sul vocabolario: serviceCode webhook
+→ job di sistema webhook.* → dentro la cattura totale webhook.> → overlap intra-stream
+vietato. Post-rename: job kay.* per costruzione FUORI da webhook.>, stream KAY separato
+da WEBHOOK, zero overlap possibile. L'ingresso tiene la cattura totale onesta — corretta
+per un router DMZ dove TUTTO il traffico hook deve essere durevole.
+
+### Stato DB live censito
+- schema webhook: sequences machinery + config_entries + translations(133) + patches — nessuna tabella registrations (routing è registry-driven)
+- registry: 2 righe ghost webhook (offline host + stale container) — cleanup incluso
+- api_keys pubbliche: tabella VUOTA — la spec minta efimera sha256-hex (api-key-hash.ts:35) e pulisce
+- precheck live: NatsApiKeyPort → BE AUTH_APIKEY_BY_HASH_SUBJECT → DomainApiKeyPort (api_keys)
+
+## R.16 KAY CHIUSO — re-arch+rename GREEN 7/7 + prova del 9 (2026-12-19)
+
+### Implementazione eseguita (ordine meccanico T5-adattato)
+1. git mv webhook→kay (stop container prima — lock virtiofs su bind mount, misurato)
+2. identità interna: serviceName/package/OWNED_SCHEMAS/applicationName/labelKey → kay;
+   identificatori di dominio RESTANO (webhookRoutes/ensureWebhookStream/SUBJECT_PREFIX/
+   WEBHOOK_STREAM/path pubblico/error codes — precedente KmsProvider: parlano il dominio)
+3. patch: move_schema guarded (fresh replay) + service_code + translations namespace —
+   quest'ultima con ORDINE load-bearing misurato due volte: drop stale constraint →
+   update chiavi → add constraint ^kay (mai altro ordine)
+4. dev-stack/dev-hot/deploy-contract/workflows ×2/FE tests ×2 — tutto rinominato
+5. dev surgery T5: ALTER SCHEMA webhook RENAME TO kay manuale una-tantum (la patch è
+   per fresh install — il bifurcation guard del motore impone il rename manuale in dev,
+   esattamente come galahad); ghost registry DELETE 2
+6. build primebrick-kay:dev + cutover — boot pulito al terzo tentativo (2 failure di
+   patch ordering corretti prima di qualsiasi commit, patch mai applicate = edit legittimo)
+
+### Spec GREEN in sessione 7/7 (kay-rename.test.mjs)
+K1 health kay green+instance_id · K2 registry 1 kay universale + zero webhook ·
+K3 schema kay/macchinario + webhook assente · K4a muro 401 vivo ·
+K4b POST autentico accettato + seq JetStream positivo · K4c routing registry-driven 404 ·
+K5 namespace traduzioni migrato (133 righe kay.*)
+Bug di spec trovati e corretti in-session: scheme canonico `Authorization: ApiKey <key>`
+(verify-api-key.ts:24-26) + permissions jsonb NOT NULL — mai bug di implementazione.
+
+### Prova del 9 end-user — la consegna fisica end-to-end OSSERVATA
+log herald reale 14:35:29: `webhook auth/rbac failed (kay-spec-probe)` — il messaggio
+del probe ha viaggiato POST esterno → ingress kay (muro superato con chiave valida) →
+JetStream webhook.herald.received → consumer durable herald → governance RBAC viva che
+nega per permessi vuoti. La negazione È la prova di consegna: il target governa, mai
+l'ingresso. Catena dottrina AGENTS.md:87 fisicamente verificata in ogni salto.
+Fleet spec estesa: 16/16 GREEN sui 5 brick (herald/crm/storage/ai/kay).
+
+## R.17 PIANO AVALON — rename storage→avalon (ratificato utente 2026-12-19 "pianifica")
+
+### Perché ora è la finestra giusta (vs "quando la lane storage è quieta" FLE:3981)
+- la lane vault/user-vault è CONGELATA — zero collisioni attive sul brick
+- la migrazione docker è fresca: artefatti container giovani, costo rename minimo
+- il playbook è caldo: kay appena eseguito, censimento T5 validato due volte
+
+### Mappa superfici anticipata (da censimento completo in esecuzione)
+- directory us-v3/storage→avalon, package, service_code, applicationName
+- PG schema storage — ATTENZIONE: è il brick più vecchio e profondo: bytepath,
+  vault_entries (custody!), crypto_keys, audit partitions — la guarded move deve
+  censire TUTTI gli oggetti inclusi tipi compositi/funzioni/partizioni
+- consumatori pesanti: bytepath è superficie di piattaforma (ogni upload), contratti
+  FE, seaweed provisioning, avscan writeback, FLE custody references in ALTRE tabelle
+  (storage.crypto_keys è referenziata per-nome in vault-boot/mesh machinery?)
+- vault_entries/custody: i subject DEK `vault-global-*` NON rinominano (dominio), ma
+  le tabelle fisiche viaggiano col schema move — verificare che nessun consumer
+  hardcoded legga storage.vault_entries per nome (sdk vault-secrets.ts table())
+- permission family storage.*→avalon.* in sdk permissions.ts + grants migration
+- stream STORAGE → AVALON + subjects storage.* — censire publisher/consumer
+  (partition_maintenance, sequence_revive automatici; altri business subjects?)
+- FE/BE/e2e references, deploy-contract+workflows, dev-stack/dev-hot/docker
+- i18n namespace storage.*→avalon.* + constraint shape ordering (lezione kay)
+
+### Sequencing proposto
+Esecuzione in QUESTA lane subito dopo kay (playbook caldo, lane storage quieta,
+brick già containerizzato — il rename include il rebuild container in una passata).
+Spec RED propria specchio di kay-rename con i gate storage-specifici (bytepath
+funzionale — upload/download di un byte reale come prova del 9).
