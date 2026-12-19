@@ -518,3 +518,34 @@ in ogni scenario.
 | 11:40 | BE: projection, subscriber persistence, proxy pin header | typecheck pulito — commit `0265943` su feature/fabric-instance-pin |
 | 11:50 | ANOMALIA gitflow: commit su develop bloccati dall'hook (scoperta dopo silent-fail per piping) — recovery: feature/fabric-instance-pin su tutti e tre i repo, push ok | lezione: mai pipare via gli stderr dei commit |
 | — | scoperta territoriale: herald NON container-migrated (CONTAINER_MIGRATED=galahad,chancellor); herald sotto sviluppo attivo lane parallela; chancellor v10 green ma singleton-machinery (census C1-C8 non auditato) | spec brick choice = domanda utente Q-brick |
+
+---
+
+## R.9 FEATURE LIFECYCLE nel mondo clone-per-feature — domanda utente 2026-12-19 (in decisione)
+
+Domanda utente verbatim: "le docker clonano e fanno la loro feature. chi chiude la feature?
+se partono 2 docker-dev per sviluppare su herald entrambe clonano ed entrambe hanno la loro
+feature, se una crasha e muore la possiamo tirare su almeno alla peggio per chiudere la
+feature con il finish?"
+
+Fatti tecnici binding per la risposta (in chat):
+- git è distribuito: il finish è un'operazione sul BRANCH, non sul clone — qualsiasi clone
+  post-fetch può eseguirla; il clone morto non è mai necessario.
+- matrice di sopravvivenza: branch pushata = sopravvive a qualunque crash; commit non
+  pushati = persi col disco; lavoro non committato = perso per costruzione (bounded dal
+  cadence); container/docker = runtime usa-e-getta, mai verità; db dev = infra condivisa,
+  sopravvive per conto suo.
+- la push-cadence è GIÀ enforcement meccanico (stop-gate PUSH MISSING) — la finestra di
+  perdita è per costruzione < 1 turno.
+Proposta costruttiva (3 pezzi, in attesa di ratifica): birth-push alla nascita della branch,
+finish clone-agnostico scripted, branches-on-origin come registry vivo delle lane.
+
+## Stato migrazione herald (in corso nel turno)
+- patch `20261219121000_config_container_shaped.sql` scritta+firmata (nats→primebrick-nats,
+  be_base_url→host.docker.internal; service_base_url resta localhost-published)
+- collisione prefisso 0004 intercettata e corretta in timestamped (0004_herald_translations esisteva già)
+- dev stage aggiunto a herald/Dockerfile (forma IDENTICA al reference chancellor — diff verificato)
+- immagine `primebrick-herald:dev` buildata
+- MANCANTE: dev-stack entry docker, stop host herald, boot container, spec GREEN
+- fatto territoriale: herald host è dev-stack-tracked (temp/dev/herald.json pid 217748) —
+  lifecycle agent-owned per dev-server.md, migrazione ordinata dall'utente copre lo stop
