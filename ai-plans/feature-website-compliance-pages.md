@@ -1354,3 +1354,64 @@ deflates: entries in the exact register, two-column demand/answer grid.
 Scope notes verified on wire it+en. Awaiting user verdict; the sector
 template replication of the SHAPE for the other 6 sector pages is the natural
 follow-up, section-by-section deep visual canonization remains the long road.
+
+---
+
+### P18 — Skeleton visual proofs directive (2026-12-19, user verbatim) + design + receipts
+
+User verbatim: "bellissima, riesci ad aggiungere almeno uno per sezione degli
+esempi skeleton significativi come hai fatto per GDPR?" ("sessioni" read as
+"sezioni" — contextual, the five non-GDPR sections).
+
+The reference anatomy (receipts read this session):
+- art32-fle-proof.astro:53-133 — THE skeleton language: window-frame cards
+  (rounded-xl border-slate-700/80 bg-slate-900/80, three-dot chrome header +
+  mono frame label), record rows (field mono text-xs w-24 + value),
+  plaintext slate-200 vs ciphertext rose-300/90 bg-rose-500/10 + lock icon,
+  rounded-full → arrow between frames, caption below. Self-explaining, zero
+  narration furniture inside frames (P6 doctrine).
+- art17-erasure-proof.astro:1-44 — text-only + honesty box: the GDPR visual
+  proofs are coverage-map + art32. The skeleton examples the user means are
+  the art32-style visuals.
+
+THE DESIGN — one meaningful skeleton visual per section, each depicting the
+section's strongest REAL mechanism, never duplicating art32/art17:
+1. ccpa-cpra → data-proof="gpc-flow": browser frame emits Sec-GPC: 1 →
+   consent record frame honors the choice automatically (sale/share denied)
+   — the §1798.120/.135 mechanism made visible.
+2. iso-27701 → data-proof="audit-stream": the write-once audit trail —
+   timestamped ACCESS/UPDATE/ANONYMIZE entries sealed at write time,
+   evidence produced continuously as byproduct.
+3. iso-27018 → data-proof="infrastructure-boundary": the deployment
+   boundary — app/database/backups/keys all INSIDE your infrastructure,
+   the third-party cloud outside and crossed: custody never leaves.
+4. iso-27555 → data-proof="erasure-copies": key shredded in the vault →
+   production/replica/backup frames all noise at once — erasure reaching
+   every copy, the section's distinctive entry.
+5. eu-data-act → data-proof="open-exit": the machine-readable export
+   bundle (boring .json/.jsonl files) flowing out through an open arrow
+   into whatever comes next — no lock anywhere.
+
+### P19 — Skeleton visuals execution ledger (2026-12-19, in-session)
+
+Spec-first: 30 RED pins (5 visuals × 6 languages) → **319/319 GREEN** against
+the real :4321 server. Layout defect caught by the visual prova del 9 (vault
+frame squeezed in the horizontal composition) — restructured vertically:
+vault on top, arrow down, three copies below — composition now self-explaining.
+
+The five skeleton proofs (copy-privacy-visuals.ts ×6 + 5 components, art32
+frame anatomy replicated):
+1. gpc-flow-proof.astro — browser emits Sec-GPC: 1 → consent record carries
+   honored/opt-out rows (CCPA+CPRA §1798.120/.135).
+2. audit-stream-proof.astro — write-once trail, timestamped ACCESS/UPDATE/
+   EXPORT/ANONYMIZE entries with seal locks (ISO 27701 continuous evidence).
+3. infrastructure-boundary-proof.astro — dashed boundary with app/database/
+   backups/keys tiles inside, third-party cloud struck through outside
+   (ISO 27018 custody).
+4. erasure-copies-proof.astro — destroyed key in the vault → same ciphertext
+   noise in production/replica/backup at once (ISO 27555 copies propagation).
+5. open-exit-proof.astro — boring machine-readable export bundle (.json/.jsonl)
+   flowing through an emerald arrow into an open dotted frame (EU Data Act).
+
+Visual prova del 9 on 4 of 5 rendered proofs (erasure-copies after fix,
+infrastructure-boundary, gpc-flow) — self-explaining, doctrine-clean.
