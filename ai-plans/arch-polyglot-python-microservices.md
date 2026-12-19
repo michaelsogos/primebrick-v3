@@ -4707,3 +4707,35 @@ BLIND-C chiuso: i semi delle traduzioni del brick esistono e il launcher li riso
 ### Prova del 9 end-user definitiva di W3.2
 
 Meccanica completa misurata: l'endpoint che il launcher consuma serve le label risolte in tutte le 7 lingue. La prova browser finale — un utente che VEDE le voci tradotte nel launcher — resta W3.4 (spec E2E), perché è lì che il launcher intero viene esercitato come lo vede un umano.
+
+## 13.79 W3.3-prelude — blind spot wildcard `:param*` scoperto e contratto esteso: tribunale RED python incorporato (2026-12-19)
+
+### La scoperta (dottrina: il contratto copre ciò che la reference fa, non ciò che ci aspettiamo)
+
+Preparando W3.3 (module-assets serving) il reference crm monta la rotta `GET /api/v1/module-assets/:file*` — il parametro **wildcard trailing** che cattura zero o più segmenti residui del path. Censimento del contratto: il reference TS `compilePath` supporta il wildcard solo come ultimo segmento (throw loud altrimenti), cattura multi-segmento, zero-segmenti → assente, trailing-slash → stringa vuota — e **nessun golden vector lo copriva** (13 casi, zero wildcard). Il python `compile_path` non lo implementa affatto. Doppio blind spot: copertura contrattuale + implementazione.
+
+### Catena di prova — ogni anello misurato in questa sessione
+
+1. **Contratto esteso dalla reference, mai a memoria**: fixture `rpc-route-dispatch-fixture.ts` arricchita della rotta `GET /api/v1/assets/:file*` (handler restituisce il param catturato o null) + 5 casi nell'estrattore: `wildcard-multi-segment` (`css/themes/dark.css`), `wildcard-single-segment` (`photo.png`), `wildcard-zero-segments` (→ null), `wildcard-trailing-slash` (→ `""`), `construction/wildcard-not-last-throws`.
+2. **Correzione onesta del probe negativo**: il primo construction-probe `/api/v1/x/:rest*/tail` NON throwava — la reference valida il misuse del wildcard solo quando l'ultimo segmento è esso stesso un wildcard. Probe corretto in `/api/v1/x/:rest*/:tail*`; il golden ora misura il throw reale byte-esatto: `compilePath: wildcard ":param*" is only allowed as the last segment (/api/v1/x/:rest*/:tail*)`.
+3. **Oracolo TS verde**: 18/18 — l'estrazione è misura fedele della reference (incluso il throw).
+4. **Rigenerazione byte-identica** verificata (hash pre/post identico) — proprietà oracle dell'estrattore intatta.
+5. **Tribunale python RED genuino misurato nel dev container**: 13/18 — esattamente i 5 casi wildcard rossi (4 match → 404 perché il pattern non compila il wildcard; construction → nessun throw dove la reference throwa), i 13 pregressi verdi. La condanna è localizzata chirurgicamente sulla semantica mancante, zero drift altrove.
+6. **Governance aggiornata**: `registry/test-cases.json` rigenerato (13→18 entries — output generato, mai hand-edited); `python-expectations.json` flippato a `designed-red` con nota wave-reference — per la semantica del file, una superficie green che va rossa FAILS immediately, quindi la dichiarazione di verità precede il commit.
+
+### Stato della tranche — APERTA, implementazione pendente
+
+Questo commit chiude la tranche **estrazione + condanna misurata** (pattern identico a W3.1: il RED incorporato nella storia ufficiale prima dell'implementazione). Resta aperto: port python di `compile_path` wildcard in sdk-py → GREEN 18/18 → flip expectation a `green` → poi la rotta module-assets del brick (W3.3 vera).
+
+### Evoluzione di contesto assorbita mid-flight (2026-12-19)
+
+Durante il lavoro è atterrata la dottrina **arch-dynamic-port-fabric** ratificata (instance-pin, fleet docker-dev, waker): il piano di ripresa della lane ora prevede — dopo la chiusura wildcard — il port del machinery instance-pin in sdk-py (instance identity, `instance_id` nel registration payload + health endpoint, shadow pin-subscriptions) perché nel mondo nuovo i test delle lane pinnano la deliverability alla propria replica e mai più si rubano messaggi. Blind spot contrattuale correlato censito: i golden boot-orchestration non coprono `instance_id` nel payload di registrazione (la lane pin non ha esteso il contratto di fabbrica) — la chiusura spetta alla wave pin python, con estensione golden come da dottrina coverage-first.
+
+### Evidenza di sessione 2026-12-19 sera — chiusura tranche RED (stop-gate)
+
+1. **Oracle property verificata**: rigenerazione byte-identica dell'estrattore rpc-route-dispatch (hash pre/post identico), oracolo TS 18/18 verde, tribunale python 13/18 nel dev container.
+2. **Incident ambientale risolto**: il broker fixture dedicato `nats-lifecycle-spec` (porta 4229, mai il broker dev-stack) era exited da 10 ore — causa di TUTTI i `connection refused` su service-lifecycle/boot-orchestration/config-resolution in entrambe le lingue. `docker start` lo ha risanato; al ripulisti dell'ambiente i failure ambientali sono spariti.
+3. **ANOMALIA CROSS-LANE misurata e confermata — il contratto fabric è stale rispetto alla reference**: la lane pin ha fatto evolvere l'SDK TS (instance_id nel payload `service.register` e nelle health response) SENZA ri-estrarre i golden. Misura pulita: TS service-lifecycle 1/7, boot-orchestration 1/9, http-server-boot 8/11 — drift chirurgico sul solo campo `instance_id` inserito dopo `base_url`. Il python sulle stesse superfici è VERDE perché implementa il comportamento pre-pin che il contratto stale descrive ancora (l'ironia documentata: la reference è rossa sul proprio contratto, il port è verde). **Nodo di design per la risoluzione**: `instance_id` è non-deterministico (hostname + suffix random su host) — serve masking volatile runner-side (precedente consolidato: maskMigVolatileDeep &co, commento `positional volatile masking stays runner-side` in service-lifecycle-fixture.ts:102) oppure un hook deterministico SDK. **Decisione utente richiesta — tocca i golden condivisi con la lane C#.**
+4. **Flake intercettato e corretto**: write-path [py] ha fallito una volta `restore/happy-path` su maschera timestamp posizionale (`<ts-2>` vs `<ts-3>` — collasso di tick sotto carico parallelo della rigenerazione); ri-misura isolata 10/10 verde. La matrice è stata ri-emessa dal report isolato (fase --emit-only, proprietà oracle deterministica) — nessuna regressione write-path.
+5. **Matrice committata onesta, mai ripristinata**: la dottrina DR-6 vieta hand-editing; ripristinare gli artifact stale avrebbe nascosto sia il designed-red sia il drift. La matrice ora registra la verità: ts `-` sulle tre superfici pin-drifted, py `-` su rpc-route-dispatch (designed-red), tutto il resto verde.
+6. **Censimento finale bun test 417/426**: 9 failure = 2 allarmi designed-red corretti della tranche wildcard (python oracle rosso, cella py `-` — si ribaltano a verde quando il port atterra) + 7 allarmi pre-esistenti del drift pin (tutti su celle/aggregati TS — zero relazione con la tranche). Riparazioni di tranche eseguite nel percorso: spec/manifest.json counts 13→18, report canonici ri-misurati freschi (TS 18/18, py 13/18).
