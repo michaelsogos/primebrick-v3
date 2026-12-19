@@ -93,6 +93,10 @@ const SERVICES = [
     } },
   { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
   { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
+  // vault — zero-knowledge user vault (feature-user-vault-zeroknowledge slice 1).
+  // Host-process shape like storage/crm: the docker-dev conversion is an
+  // orthogonal lane concern — when the fleet converges, vault follows.
+  { name: 'vault',       dir: resolve(ROOT, 'primebrick-us-v3/vault'),       port: 3010 },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
   // standard (feature-field-security-fle T1, user directive 2026-12-18: the
   // container is the ONLY way of working — host-process dev does not exist).
