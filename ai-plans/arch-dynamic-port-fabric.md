@@ -641,6 +641,20 @@ proxy (mai alla logica pin). Lane row transita offline correttamente dopo il kil
 (ai, webhook, crm, storage, vault, emailsender, boilerplate — mai FE).
 Slice e2e proxy-pin schedulata separatamente (sessioni utente playwright).
 
+## DOC RECEIPTS (sessione 2026-12-19 pomeriggio — kay+avalon+storage-unblock)
+- piano lane: R.11 decomposizione http-pin ratificata (arch-dynamic-port-fabric.md:595-640),
+  R.12 S1 GREEN 10/10 (:616-639), R.13 stato fleet+scoperte (:641+)
+- playbook rename: feature-field-security-fle.md:3986-4060 — censimento T5 kms→galahad,
+  distinzione wire-identity vs vocabolario-dominio, ordine meccanico 7 passi,
+  "replaying history mai rewriting", harness --conditions=development
+- naming arturiano ratificato: feature-field-security-fle.md:3977-3984
+- dottrina webhook ingress: primebrick-us-v3/AGENTS.md (sezione 10, registration-driven
+  router, API-key precheck, JetStream webhook.<code>.received, durable nats-sub target)
+- primitiva vault: sdk/src/vault/vault-secrets.ts:197 — write() revision-aware pubblica;
+  vault-boot.ts:231 — JIT migration salta chiavi esistenti (migratePlaintext seed-only :247)
+- direttive utente: webhook→kay re-arch+rename "nessuno lo usa nel mentre" (2026-12-19);
+  storage unblock opzione 1 rotazione; "pianifica il rename di s3 in avalon"
+
 ## R.13 S-fleet wave — stato misurato + scoperte (2026-12-19, sessione corrente)
 
 ### Migrati e verificati (committed + pushed)
@@ -678,3 +692,28 @@ Slice e2e proxy-pin schedulata separatamente (sessioni utente playwright).
 
 ### Censimento preliminare superfici webhook (dimensionamento onesto)
 - refs fuori dal brick: be 3 file, fe 6, sdk 13 — schema PG webhook: 16 tabelle.
+
+## R.14 STORAGE SBLOCCATO — rotazione vault + spec fleet GREEN 13/13 (2026-12-19)
+
+### Spec RED onesta catturata prima (fleet-docker-dev.test.mjs)
+11/13 verdi (herald/crm/ai già migrati), 2/13 rossi — entrambi storage: health
+irraggiungibile + zero righe registry online. Non-vacua: fallisce esattamente
+dove il problema vive.
+
+### Implementazione (decisione utente opzione 1 — rotazione)
+- patch 20261219163000: seaweedfs_filer_endpoint → host.docker.internal:8888 (plaintext config)
+- rotazione vault via primitiva ufficiale sdk VaultSecrets.write() — wiring identico a
+  bootVaultSecrets (mesh root redis → MeshDekCustody → resolveDek): revisione 2 di
+  seaweedfs_s3_endpoint = http://host.docker.internal:8333, readback confermato.
+  Script temp eseguito dentro il container storage e cancellato (temp-files doctrine).
+- restart governato dev-stack: boot pulito, zero fatal.
+
+### Spec GREEN in sessione: 13/13 — herald/crm/storage/ai healthy+identity+registry+container
+### Prova del 9 end-user (il risultato come lo vede la piattaforma)
+- log boot reale: "physical bucket ready: primebrick-ingest/-private/-quarantine" —
+  l'operazione che era FATAL pre-rotazione ora completa: storage in container raggiunge
+  seaweed all'indirizzo universale e provisiona i bucket fisici.
+- probe S3 diretta: 403 (auth wall viva = TCP+HTTP raggiungibili, mai connection refused).
+- valore vault revisione 2 in storage.vault_entries, scope global, actor ops:fleet-docker-migration.
+
+### Stato fleet: 4/4 brick migrati sani. Restano: kay re-arch (webhook), vault (lane altrui).
