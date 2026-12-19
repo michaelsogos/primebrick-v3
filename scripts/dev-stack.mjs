@@ -186,10 +186,6 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/avalon --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3009, 3009],
     } },
-  // vault — zero-knowledge user vault (feature-user-vault-zeroknowledge slice 1).
-  // Host-process shape like crm: the docker-dev conversion is an
-  // orthogonal lane concern — when the fleet converges, vault follows.
-  { name: 'vault',       dir: resolve(ROOT, 'primebrick-us-v3/vault'),       port: 3010 },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
   // standard (feature-field-security-fle T1, user directive 2026-12-18: the
   // container is the ONLY way of working — host-process dev does not exist).
