@@ -76,6 +76,21 @@ WORKTREE-problem rimandato a gruppo D: website-compliance (compliance-pages,
 idle dal 18/12) e fabric-spec-cs-w01 hanno branch checkout in worktree linkati —
 il finish non puo cancellare branch checked-out altrove. Decisione gruppo D.
 
+### GROUP D wave-1 (merda vera — user approved 2026-12-20) — EXECUTED ✅
+
+| item | esito verificato |
+|---|---|
+| D1 decimal-cs;C | cancellato — era vuoto (0 file verificati pre-delete) |
+| D10 node_modules root | cancellato — nessun package.json root verificato |
+| D3 pw-edge-profile 6.1GB | cancellato — temp 7.0GB → 247MB |
+| D4 deploy-out+ci-repro | cancellato |
+| D9 marketing-capture | cancellato |
+| D12+D17 export-tz-determinism (L+R), nav-virtual-groups-red-specs (R) | cancellati — lossless riverificato live: 0 commit unici vs develop. polyglot-versionfiles: gia pulito dalle lane. Nota: git branch -d rifutato per upstream-heuristic, completato -D dopo riprova dello 0-unique. sdk audit finale clean |
+
+RESTANO (decisioni utente pendenti): D11 stash degenere, D14 fabric-spec cs-w01
+(5 unici), D15 compliance-pages (1 unico), D6 investor-pack, D7 lucide-fork,
+D13 gitflow-parallel-lanes (1 unico oro), D16 reports gitignore.
+
 us-v3 residui: stash@{0} su main (gruppo D), .gitignore staged-opaque (verifica).
 
 
