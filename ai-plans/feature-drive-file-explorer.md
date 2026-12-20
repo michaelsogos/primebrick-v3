@@ -330,3 +330,17 @@ invalidazione post-migration per i seed traduzioni.
 avalon mostra Area personale/Archiviazione/Diagnostica/Impostazioni storage;
 ogni leaf dentro il suo gruppo; zero chiavi grezze ovunque; calderone
 operational_area vuoto e nascosto; payload registrato con zero leaf a root.
+
+## PINNED — questioni aperte da non perdere (utente 2026-12-20, "pinna questa lista per dopo")
+
+1. **Gap cache traduzioni Redis** — decisione piattaforma: invalidazione automatica
+   post-migrazione per i seed traduzioni; senza, ogni seed via patch puo' avvelenare
+   la cache dizionario (TTL 6h) come gia' successo (negative cache "{}" su avalon it-IT).
+2. **Entita' macchina hide/show** — access_tickets / multipart_uploads oggi visibili in
+   Diagnostica; utente disse "dopo": valutare nav:false (restano consultabili via API).
+3. **Strade di prodotto** — files orgs / evoluzione tabella-entita' / accesso default
+   per utenti normali (slice 2). Priorita' da decidere.
+
+IN CORSO ORA: l'utente vuole prima sistemare avalon — la comprensibilita' delle pagine
+Archiviazione (spazi di archiviazione / risorse pubblicate / file): cosa sono, come si
+usano, perche', chi le usa, corrispondenza col mondo Windows.
