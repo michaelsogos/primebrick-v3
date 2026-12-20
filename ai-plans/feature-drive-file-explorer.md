@@ -473,6 +473,14 @@ NON ENTRA (ledgered, slice successive): UI versioning nell'explorer (version lis
 | `bytepath.ts:initDownload` | check solo org_uuid con gap null-passing (obj org-null o actor org-null => nessun check) | HOLE CONFERMATO: chi ha il permesso RBAC scarica qualsiasi oggetto private altrui, specie org-less |
 | `bytepath.ts:initUpload` | namespace active + org pinning, NESSUN controllo ownership/write sul namespace | HOLE CONFERMATO upload-side: chi ha AVALON_UPLOAD scrive in namespace altrui indovinando uuid |
 
+### ⚠️ CORREZIONE REGISTRO 2026-12-20 — teams/roles ERA ratificato, ricerca superficiale mia
+
+ERRORE MIO riportato in chat: avevo detto "team non esiste da nessuna parte nella piattaforma". FALSO — la ratifica esiste ed e' dell'utente:
+- `feature-user-vault-zeroknowledge.md` sezione 3.14 (analisi industry Microsoft/AWS vs GitHub/Bitwarden) + sezione 3.15 header: **"da ratifica utente 'team acl only, procedi'" (2026-12-18)** — la ratifica e' avvenuta, verbatim.
+- Modello ratificato: **RBAC = capability/modulo/entita'** (user→ruoli→permissions, UN solo audit-path); **file/righe = ACL + TEAMS** (grants su user/team/role/org, l'altro audit-path) — mai intrecciati. Ruolo=raggruppamento per FUNZIONE lavorativa (capability), team=raggruppamento per STRUTTURA organizzativa — team MAI portatore di permessi RBAC.
+- Sintesi 3.14 punto 4: team = entita' platform-level org-scoped flat (no nesting v1), **grantee_type 'team' AGGIUNTO al vocabolario object_grants UNA volta sola coordinato drive+vault** — il contratto storage (user/org/role/module) e' pre-ratifica teams e va esteso.
+- Conseguenza scope slice S-GRANTS: enforcement risolvibile OGGI per owner/user/org/role; grantee 'team' entra nel vocabolario ma la risoluzione membership resta in attesa dell'entita' team (lane orgs) — non esiste ancora tabella team.
+
 ### Verita' emersa: la matrice di accesso per visibility non e' MAI stata ratificata
 Il contratto da' il vocabolario (private/organization/shared) ma non la semantica default. Decisione prodotto portata in chat 2026-12-20 — in attesa di ratifica prima della spec RED.
 
