@@ -122,3 +122,38 @@ Il piano mission recita ancora "brick proprio drive, mai dentro storage" — glo
 4. **Share-by-link**: il perimetro anonimo oggi è SOLO published-assets — il link share è un secondo perimetro anonimo: token shape (random 256-bit hash-only come access_ticket?), burn-at-first semantics esatta (invalidazione dopo primo download completato? prima visualizzazione?), chi può creare link (grant share?), audit.
 5. **Trash UX**: dipende da `arch-object-lifecycle.md` (lane seeded separata) — il drive mostra il cestino quando quella lane ha definito undelete/purge; confine da coordinare, mai duplicare.
 6. **Namespace-per-user/org provisioning**: nasce un namespace drive per ogni user + ogni org? Quando (JIT al primo accesso? provisioning a creation)? Chi possiede la nomenclatura?
+
+## LEDGER 2026-12-20 (tardo) — SPEC GREEN 9/9 — la verticale completa è viva
+
+La metà FE è atterrata e la spec end-user drive-s1-files-personal è **9/9 verde**
+sullo stack reale (browser, gateway, avalon in container, postgres).
+
+Costruito in questa sessione:
+1. **ui `fec1a57`** — tree-view vendored da shadcn-svelte-extras (copy-in, provenance
+   negli header): Root/Folder/File, open bindable. Adattamento primebrick: onclick
+   passthrough sul trigger — il gesto select-on-click del filter-controller.
+2. **fe-v3 `1d82d18e`** — l'archetype explorer è il quarto della piattaforma:
+   page-resolver resolution + ExplorerPage mount (tree lazy a sinistra, listing
+   a destra, upload/download/delete/new-folder). Typecheck 0 errori 0 warning.
+3. **us-v3 `596d039`** — fix invariante org (il marker `.folder` eredita l'org
+   del namespace — vincolo DB enforced — mai il default di sessione) + seed
+   traduzioni avalon.files.* (en-GB/it-IT), patch 47 firmata dev-micha-3.
+
+Debito ledgered onestamente (nessuno nascosto):
+- La listing slice-1 è una tabella semplice su files_list — l'integrazione ELT
+  completa (bulk ops, column config, card grid) è l'evoluzione documentata,
+  bloccata sulla semantica permessi degli endpoint entità generici (gli utenti
+  personal non hanno mai permessi admin entità).
+- Instabilità ambientale osservata durante la verifica: rate-limit check in
+  fail-open (infrastruttura traffico piattaforma, NON lane) causava timeout
+  intermittenti — la run verde finale è pulita e veloce (gruppi browser < 1s).
+- I licensing artifacts di ui (NOTICE/SBOM) hanno drift esterno accumulato —
+  esclusi dal commit di lane per disciplina path-scoped; la lane ui deciderà
+  quando rigenerare.
+- Flakiness residua spec: boot-race se avalon riavvia durante la run — atteso
+  in dev-watch, non un difetto del prodotto.
+
+Prossimi passi possibili (decisione utente): files orgs, vault orgs, files public,
+oppure l'evoluzione ELT della listing, oppure la questione grant/default-access
+della slice 2.
+

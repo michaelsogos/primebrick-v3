@@ -131,7 +131,7 @@ test('drive-s1: files personal explorer — end-to-end', { timeout: 300_000 }, a
     const row = psql(`SELECT key || '|' || visibility FROM avalon.objects WHERE key LIKE '%${FILE_NAME}' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1`);
     assert.ok(row.length > 0, `object row must exist for ${FILE_NAME}`);
     assert.match(row, /\|private$/, 'visibility must be private');
-    const ownerCheck = psql(`SELECT count(*) FROM avalon.objects o JOIN system.users u ON u.uuid = o.owner_user_uuid WHERE u.username = '${actor.username}' AND o.key LIKE '%${FILE_NAME}'`);
+    const ownerCheck = psql(`SELECT count(*) FROM avalon.objects o JOIN public.user_profiles u ON u.uuid = o.owner_user_uuid WHERE u.idp_username = '${actor.username}' AND o.key LIKE '%${FILE_NAME}'`);
     assert.equal(ownerCheck, '1', 'the object must be owned by the uploading actor');
   });
 
