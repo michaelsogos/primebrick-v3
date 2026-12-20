@@ -5320,3 +5320,49 @@ committato e bun-native per decisione dottrinale ratificata della lane R.26
 ("option A: bun-native, no shims" — header del file stesso). La migrazione
 della lane parallela rende il BE imbootabile finché il runtime resta node/tsx.
 Territorio lane parallela — segnalato all'utente, mai toccato.
+
+
+## 13.93 — PIN DI RIPARTENZA — pausa per LANCELOT, stato consolidato (2026-12-20)
+
+**Contesto**: l'utente ha ordinato stop e pulizia per la nascita di LANCELOT.
+Questo pin è il punto esatto di ripartenza del programma poliglotta.
+
+### Dove siamo — il programma è a un plateau verde completo
+
+- **il brick python boilerplate è un cittadino completo della piattaforma**:
+  cittadinanza end-to-end dal browser reale (W3 chiusa), transport-edge
+  sealed (W4), instance-pinning completo (W5 P1+P2) — si registra con
+  instance_id, espone lo stesso valore in health, il gateway lo instrada
+  pinnato come i brick TS (spec end-user 4/4)
+- **contratto di fabbrica verde al 100% in entrambe le lingue**: matrice di
+  compliance 68 celle `+` (34 superfici × ts+py), zero fallimenti misurati,
+  suite fabric-spec 426/0, oracle di estrazione byte-identico
+- **robustezza chiavi conforme**: race TS chiusa (a4548e2 swap atomico) e
+  portata in python (d4675ea, micro-wave W5w) — wipeout null-material chiuso
+  in entrambe le lingue
+- **finding cross-lane consegnati** in repair-be-crosslane-findings.md —
+  la lane poliglotta li ha dimenticati per decisione utente
+
+### Stato dei repo al pin
+
+- fabric-spec `feature/vault-rotation-hint`: in finish governed (questa pulizia)
+- sdk-py `feature/vault-rotation-hint`: in finish governed (questa pulizia)
+- core-py `feature/nav-derivation`: in finish governed (questa pulizia)
+- sdk/fe/be/dal/core `feature/fabric-instance-pin`: branch CONDIVISI con le
+  lane parallele (R.26, vault-kms) — NON chiusi in questa pulizia: la
+  migrazione è a metà (BE imbootabile su node per fs-bun, noto) e gli alberi
+  portano lavoro dirty delle lane. La loro chiusura è della coreografia lane
+- us-v3/workspace: lane drive attiva — mai toccati
+
+### Da dove ripartire
+
+1. **prova pin P3a/P3b in sospeso**: quando il BE torna avviabile, rieseguire
+   `node scripts/brick-instance-pin.test.mjs` — atteso 4/4 (era verde, il
+   wipeout-fix non tocca quel percorso, ma si misura mai si assume)
+2. **prossima wave**: da decidere leggendo il piano — le seam candidate
+   restano quelle di WP3 in avanti (allargamento superfici di conformance
+   verso i seam di servizio restanti, poi la pilota integrata)
+3. **lane C#**: esiste il branch cs-w01-extjson in fabric-spec — altra lane,
+   non nostra
+4. i finding cross-lane vivono in repair-be-crosslane-findings.md — quando le
+   lane BE/fabric li schedulano, le evidenze sono lì, complete di repliche
