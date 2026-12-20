@@ -5763,3 +5763,18 @@ Ordine utente: "procedi". Doc receipts:
 - python: measured-red reale — python _list_shape costruisce solo join audit-actor, zero registry/display-template (MP-01 documentato)
 
 **Scarti documentati:** sort/search su alias display generici (machinery list-composition — wave a sé, la sonda ha mostrato che sort_by sull'alias è validato dallo sortableUniverse e va censito nella surface list-composition); single-token template variant; FLE secured-template app-side composition (macro-wave FLE); cross-schema refs (schema-domain guard).
+
+### 13.115 — W8.2 CHIUSA: ref-display-joins censita, TS 7/7, python 0/7 (2026-12-21)
+
+**Superficie:** `ref-display-joins` — primo comportamento read-composition del piano runtime. 7 casi: linked composite list+get, null-ref propagation, orphan raw-uuid fallback, partial-null-token empty segment, unregistered-target degradation, multi-ref same row.
+
+**Misure:**
+- TS 7/7 verde al primo run (dopo correzione vocabolario golden: chiave `input` non `scenario` — il runner legge `c.input`, allineato al contratto write-modes)
+- python 0/7 — frontiera MP-01 misurata: nessuna registry, nessun display template, nessun join @Ref; il svc-get python lancia perfino ValidationError su findByUUID; drift di shaping version (bigint-tagged vs int piano) misurato come non-conformità onesta aggiuntiva
+- estrazione byte-identica su doppia esecuzione; spec RED 0/6 → GREEN 6/6
+
+**Fatti congelati (empirici, sonda + estrazione):** template composito `"${ragione_sociale} (${codice})"` → «Rossi SRL (C-100)» verbatim; null-ref → name null mai phantom; orfano → name = raw uuid text fallback; token NULL in composito → segmento vuoto «Bianchi SPA ()» (l'intera espressione è NULL solo se TUTTI i token null); target non registrato → nessun join, chiave `_name` assenta del tutto (degradazione onesta strutturale); multi-ref stessa riga risolvono indipendenti.
+
+**Prova del 9 end-user:** brick Cliente/Ordine fuori da ogni machinery — la tabella ordini mostra «Bianchi Costruzioni (CL-207)» nella cella cliente, cella vuota per l'ordine non assegnato, dettaglio coerente; l'uuid resta identità interna mai mostrata.
+
+**Scarti documentati per wave future:** sort/search su alias display generici (machinery list-composition — la sonda ha mostrato validazione sortableUniverse, va censito nella surface list-composition dedicata); FLE secured-template app-side composition (macro-wave FLE); cross-schema refs.
