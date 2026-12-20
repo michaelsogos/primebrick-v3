@@ -102,3 +102,74 @@ it may signal the stale pid, which IS the container's own init.)
 entry, boot entrypoint script, RED spec end-user contract (boot in container,
 edit→reload, no-zombie structural test), enforcement, coexistence-vs-replacement
 decision for the host dev server, then user migration.
+
+---
+
+## TOC — sostituzione secca (user decision 2026-12-21, verbatim "sostituzione secca")
+
+### Lane ownership consolidation
+`feature-website-docker-dev.md` (parallel plan, never-executed duplicate TIC,
+zero probes, several technical guesses already falsified by P1-P10) is
+ABSORBED into this plan — this is the lane of record. No competing session
+active (single website container = my probe).
+
+### DOC RECEIPTS — TOC phase
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-us-v3/chancellor/Dockerfile:40-71` | dev = additive sibling stage, same base machine, credentials runtime-only, boot chain in image CMD, WORKSPACE_ROOT_IN_CONTAINER loud-fail contract | website Dockerfile follows: base(dev-machine)+dev stages, chain in CMD, same env contract |
+| `primebrick-workspace/scripts/dev-stack.mjs:153-186` | converged entry shape: image/container/mounts/env/workdir/publish; image must be pre-built or honest failure; port held by foreign pid = refusal | the website entry mirrors this shape exactly, port 4321 published — foreign-holder refusal IS the sostituzione-secca enforcement at runtime |
+| `primebrick-us-v3/scripts/dev-refuse-host.mjs` | host dev refusal wired as dev script — loud, teaches the dev-stack way | website `pnpm run dev` becomes the refusal (host path dead per user decision) |
+| `primebrick-us-v3/scripts/fleet-docker-dev.test.mjs` | end-user fleet spec pattern: node:test, health on published ports, container owns the port | the website docker-dev spec mirrors it: scripts/docker-dev.test.mjs, pages 200, edit-reload, structural zombie-impossibility |
+| user verbatim 2026-12-21 | "sostituzione secca" | port 4321 belongs to the container; the host dev path dies — enforcement included |
+| `.devin/rules/dev-server.md` (website) | port 4321 doctrine, harness reuses :4321 when healthy | container on 4321 keeps every rule/harness valid byte-identical — harness reuses the container as-is |
+| probe ledger P1-P10 (this plan) | all measured constraints | the implementation encodes exactly the proven design, nothing else |
+
+### TOC design (from proven probe evidence)
+- **Dockerfile** `primebrick-v3-website/Dockerfile`: `base` = node:24-bookworm-slim
+  + pnpm@9.15.9 baked; `dev` = additive (env contract + EXPOSE + CMD chain).
+  No runtime stage: production IS Cloudflare Workers, no production container
+  exists — documented honestly in the file.
+- **CMD chain**: loud-fail without WORKSPACE_ROOT_IN_CONTAINER → cd website →
+  `pnpm install --frozen-lockfile` (1s warm no-op, self-heals lockfile drift) →
+  `rm -f .astro/dev.json` (stale lock, P10) → exec astro dev --host 0.0.0.0.
+- **dev-stack entry** `website`: mounts = tree rw + 3 named shadow volumes
+  (website-nm → node_modules, website-wrangler → .wrangler, website-astro →
+  .astro) + pnpm store volume; env = WORKSPACE_ROOT_IN_CONTAINER +
+  PRIMEBRICK_CONTAINER_DEV=1; publish 4321:4321. NO network needed (standalone).
+- **enforcement**: website `dev` script → refusal teaching dev-stack (host dead).
+  Harness exclusion documented: ephemeral spec servers are short-lived
+  verification infrastructure, not the dev loop — untouched.
+- **RED spec** `scripts/docker-dev.test.mjs`: dev-stack start idempotence,
+  pages 200 ×sample, edit→reload cycle, .vite never on NTFS (structural),
+  container owns the port.
+
+## TOC EXECUTION LEDGER — 2026-12-21 night (sostituzione secca shipped)
+
+| ts | action | verdict | evidence |
+|---|---|---|---|
+| 21:40 | RED spec scripts/docker-dev.test.mjs first run | 🔴 RED genuine — exit 1, nothing existed | no Dockerfile/image/entry |
+| 21:42 | Dockerfile multi-stage (base+dev, pnpm 9.15.9 baked, CMD boot chain) | ✅ built in 5s | image primebrick-website:dev |
+| 21:43 | dev-stack entry website (3 shadow volumes rw + store, publish 4321) | ✅ | dev-stack.mjs:290-320 |
+| 21:43 | enforcement: dev script → dev-refuse-host.mjs, predev killed | ✅ verified loud refusal in-session | pnpm run dev → [FATAL] teaching text |
+| 21:45 | migration: zombie PID 194084 retired (dead weight, port already free), dev-stack start website | ✅ :4321 UP | dev-stack output |
+| 21:47 | spec GREEN **6/6 in-session** (18.9s) | ✅ boot idempotent, pages 200, edit→visible 4.9s, structural volume proof, 3-cycle health, port ownership | spec-out.txt |
+| 21:49 | regression suite round 1: 2 failures — vitest sweeping scripts/ + toolchain spec pinning the dead chain | diagnosed, cured | vitest-out.txt |
+| 21:52 | contract migration: toolchain spec dev-pins → refusal contract; vitest exclude scripts/**; AGENTS.md dev row + lifecycle + dev-server section; rules/dev-server.md rewritten for the container world | ✅ | files in commit |
+| 21:56 | regression suite round 2: **1207 passed / 0 failed** | ✅ FULL GREEN | vitest-out2.txt |
+| 21:55 | prova del 9 browser (playwright MCP): /en/ title correct, /it/use-cases/tech-leader/ renders **7/7 canonical proofs in order**, zero console errors | ✅ end-user truth on the real stack | playwright session |
+| — | ANOMALY (open, honest record): the first dev-stack container died once at ~21:47 after the spec's rapid edit cycles — no trace (--rm), cause undetermined. Suspects: Docker Desktop VM memory pressure (fleet + 1.7GB container) or a vite program-reload crash race. The replacement container survived the FULL vitest suite + browser session (7+ min under load). Not blocking — watch item; if recurrent, investigate memory limits/restart policy in dev-stack entries. | ⚠️ | ledger |
+
+### Non-vacuity statement
+The problem existed before: zombie PID 194084 was literally degraded
+(process alive, zero responses) THIS EVENING on the host path — the disease
+the lane cures, live. RED→GREEN verified in-session. The structural proof is
+not behavioral luck: node_modules/.vite physically cannot be written by
+Windows because the container writes it inside a Linux-native volume.
+
+### Open items for the user / next turns
+- vite-dev-hardening branch disposition (A/B/C) — in the docker world its
+  marginal value is small; recommend closing unmerged or extracting the
+  sentinel spec. User decides.
+- Container memory/restart policy hardening IF the death anomaly recurs.
+- Docs/agents surfaces in OTHER repos still teaching host dev for the
+  website — out of this lane's scope, flag for consolidation lanes.

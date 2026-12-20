@@ -284,6 +284,37 @@ const SERVICES = [
       cmd: 'python /scripts/dev_watch.py -m boilerplate --watch src:db-meta',
       publish: [3020, 3020],
     } },
+  // website — the product site dev server, docker-dev ONLY (user decision
+  // 2026-12-21: "sostituzione secca" — port 4321 belongs to the container,
+  // the host dev path is dead). The zombie corruption (vite cache rewrite ×
+  // Windows file-locking, vitejs/vite#22432) has no physical way to exist:
+  // node_modules is a Linux-native named-volume shadow, never the NTFS tree.
+  // The three shadow volumes are structural, never optional (probe ledger
+  // infra-website-docker-dev P3/P8/P10, measured 2026-12-20):
+  //   node_modules — in-container pnpm install lands Linux binaries here;
+  //                  the host tree stays pure-Windows, never consumed
+  //   .wrangler    — workerd SQLite dies on virtiofs (SQLITE_IOERR_SHMOPEN)
+  //   .astro       — the dev.json instance lock + content caches are
+  //                  per-container: the lock records a namespaced pid
+  // No cmd: the image CMD owns the boot chain (install → lock-clean → exec
+  // astro dev), exactly like the chancellor doctrine — dev-stack injects
+  // the clone-aware root through the env contract.
+  { name: 'website',     dir: resolve(ROOT, 'primebrick-v3-website'),        port: 4321,
+    docker: {
+      image: 'primebrick-website:dev',
+      container: 'primebrick-website-dev',
+      mounts: [
+        [ROOT, VIRTIOFS_ROOT, 'rw'],
+        ['primebrick-website-nm', `${VIRTIOFS_ROOT}/primebrick-v3-website/node_modules`, 'rw'],
+        ['primebrick-website-wrangler', `${VIRTIOFS_ROOT}/primebrick-v3-website/.wrangler`, 'rw'],
+        ['primebrick-website-astro', `${VIRTIOFS_ROOT}/primebrick-v3-website/.astro`, 'rw'],
+        ['primebrick-pnpm-store', '/root/.local/share/pnpm/store', 'rw'],
+      ],
+      env: {
+        WORKSPACE_ROOT_IN_CONTAINER: VIRTIOFS_ROOT,
+      },
+      publish: [4321, 4321],
+    } },
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
