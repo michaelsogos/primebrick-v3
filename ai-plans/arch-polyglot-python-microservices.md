@@ -5795,3 +5795,22 @@ Ordine utente: "procedi". Doc receipts:
 - python: unsupported-op structural designed-red (precedente schema-ddl-generation) — la nota documenta la conseguenza comportamentale: python accetta ogni scrittura, la coppia atomica non esiste
 
 **Scoperta chiave di sonda-lessione:** presence-rule è `key in entity` — instant valorizzato + zona null è coerente (la chiave presente conta, il valore no); update partial NON esime la coppia: anche in update la coppia viaggia insieme o è rifiutata, indipendentemente dallo stato della riga — semantica dura, censita onestamente.
+
+### 13.117 — W8.3 CHIUSA: iana-pair-validation censita, TS 8/8, python 5/8 (2026-12-21)
+
+**Superficie:** `iana-pair-validation` — enforcement runtime della pair atomica datetime/zone (MP-06). 8 casi puri (nessun PG — validazione è funzione pura meta × wire entity), ogni caso misura ENTRAMBI i livelli: core checkEntityFields + http entityFieldValidator su served meta derivato dalla classe reale via withColumnConstraints.
+
+**Misure:**
+- TS 8/8 verde
+- python 5/8 — la frontiera più istruttiva mai misurata: python è corretto esattamente nei 5 casi in cui il contratto dice ACCETTA (coppia completa, nessuna delle due, entrambe null, instant+zona-null, update completa) e sbagliato in tutti e 3 i casi in cui dice RIFIUTA (instant da solo, zona da sola, update parziale monca) — accetta ogni scrittura monca perché la validation machinery non esiste affatto
+- estrazione byte-identica su doppia esecuzione; spec RED 0/5 → GREEN 5/5
+
+**Correzione in-wave:** masking extraction-side mancante nel primo estrattore (i timestamp letterali negli echo rompevano il confronto runner-side) — allineato alla regola condivisa maskWriteVolatileDeep come da dottrina.
+
+**Prova del 9 end-user — stack HTTP reale (entity router + service vero + PG vero):**
+- POST create con sola data → `400 VALIDATION_ERROR — Entity validation failed: starts_at_tz: app.common.validation.incomplete_pair` — l'integratore vede il partner mancante nominato
+- POST con data+zona → 201 creato
+- PUT update che sposta solo la data → 400 rifiutato anche in update (harsh truth stateless verificata end-to-end)
+- il database: la zona persistita «Europe/Rome», mai una scrittura monca atterrata
+
+**Contratti reali scoperti in sonda:** withColumnConstraints vieta di riaffermare `nullable` nel meta authored (derivato dalla classe — drift construction error); display_field deve dichiarare nullability esplicita; presence-rule è key-in-object (zona null con chiave presente è coerente).
