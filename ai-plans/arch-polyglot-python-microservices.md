@@ -5814,3 +5814,19 @@ Ordine utente: "procedi". Doc receipts:
 - il database: la zona persistita «Europe/Rome», mai una scrittura monca atterrata
 
 **Contratti reali scoperti in sonda:** withColumnConstraints vieta di riaffermare `nullable` nel meta authored (derivato dalla classe — drift construction error); display_field deve dichiarare nullability esplicita; presence-rule è key-in-object (zona null con chiave presente è coerente).
+
+### 13.118 — W8.4 TIC + design: superficie sequence-runtime — contatori atomici @SequenceField (2026-12-21)
+
+**Doc receipts:**
+- `primebrick-dal-v3/src/repository/repository.ts:1596-1610` — seq-bound resolution: mai literal raw, omissione su create alloca la default `<table>.<field>`, counter claim + entity write in UNA transazione (lazy mini-tx o caller tx)
+- `primebrick-dal-v3/src/repository/repository.ts:1926-1965` — sequenceAllocateOn: INSERT ON CONFLICT (sequence_uuid, period_key, partition_key) atomico, RETURNING first/last; first allocation = start, poi step incrementi
+- `primebrick-dal-v3/src/repository/repository.ts:1779-1815` — materializeSequenceRow: catalogo auto-materializzato al primo uso; **ANOMALIA: insert porta `decl.tz ?? null` in colonna NOT NULL pur avendo calcolato `tz = decl.tz ?? "UTC"` una riga sopra — tz omessa (contrattualmente legale) crasha al primo contatore. Nessun brick produzione usa ancora la feature — bug latente MAI esploso, riportato all'utente, NON fixato senza via**
+- `primebrick-v3-core/src/sequence.ts` — pattern tokens: {seq:N} min-width pad mai truncate, {yyyy}/{yy}/{MM}/{dd}/{q} date parts, {sez}/{sez2}/{sez3} partition slots
+- patch produzione `primebrick-be-v3/db-meta/patches/20261124144443` — shape reale tabelle sequences/sequence_counters
+- sonda live PG18: omissione → ORD-2026-00001/00002 incrementale; counter period_key "2026" (da {yyyy}), partition_key "\u001f\u001f" (unit separators); catalogo seq_orders.numero materializzato; literal → ValidationError esatta «seq-bound column accepts only a sequence directive — raw literals are rejected»; update mai rialloca; directive {seq:uuid} condivide la serie
+
+**Design superficie `sequence-runtime` — 9 casi, ops write-path style su PG vivo:**
+- fixture: seq_orders con DUE colonne seq-bound — numero (ORD-{seq:5}, date-free deterministico) e numero_data (FAT-{yyyy}-{seq:4}, date tokens) — più required_col per il caso atomicità
+- VOLATILITÀ STUDIO: rendering date-token dipende da wall-clock — censito deterministicamente via directive {seq:{uuid, at:fixed}}; omissione censita su pattern date-free
+- casi: first-allocation, increment, catalog-materialized, update-never-reallocates, raw-literal-refused, directive-uuid-shared-series, directive-at-fixed-date-tokens, step-start-honored (directive expr), atomicity-rollback (violazione colonna → counter non mosso)
+- python: measured-red REALE (execute_add esiste — scrive null senza allocare, mai rifiuta literal) — non unsupported: la misura dell'assenza è comportamento reale
