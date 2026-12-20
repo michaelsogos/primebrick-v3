@@ -191,6 +191,33 @@ implementata qui per scope discipline.
 - D9. battesimo chancellor (spec esistente) ancora 9/9 nel mondo container
 - D10. SIGTERM pulito: docker stop → unregister osservabile, zero row decay
 
+## CHIUSURA LANE — 2026-12-21 (cross-link finale, drift re-homed)
+
+Lane COMPLETATA: spec 10/10 GREEN in sessione pulita (2026-12-19), commit
+us-v3 `2cb4163` + workspace `62dae65`/`b9000f2`, tutto pushato. Numeri finali
+misurati: hot reload 16-18s a caldo, boot container 20-48s a caldo, stop
+pulito 1.2s con unregister completato.
+
+**Anomalia B1 CHIUSA per evidenza** (2026-12-21): il fire non dispacciato della
+sessione della lane era inquinamento cross-lane (herald in migrazione attiva
+sotto i test) — misura nel db reale: 11 job_runs succeeded in giornata, la
+catena trigger-herald-run è sana nel mondo container. I 3 run lost della
+giornata sono materiale della slice S6 (replication-census).
+
+**Drift re-homed** — tutto il non-finito di questa lane vive ora in
+`ai-plans/arch-dynamic-port-fabric.md` voce **R.29** (handoff completo con
+evidenze): slice aperte S3/S4/S5/S6 con stato misurato, verità operative della
+flotta (restart storm corretto-per-design, zombie-artifact risolto, difetto-
+classe ordering NATS nel singleton SDK), fossili registry, proposta sequenza.
+Anche la nota piattaforma sugli URL localhost-shaped del registry è assorbita
+in S3. Il tema fe-build-in-container è assorbito dal capitolo R.20 dello
+stesso piano (prod build in container).
+
+Il mondo nel frattempo è cambiato: docker-dev è dottrina fleet-wide, la flotta
+arturiana è tutta containerizzata, il BE è lancelot in docker sulla 3001
+(cutover eseguito, host entry rimossa per sempre). Questo piano è pronto per
+l'archivio COMPLETED/ quando la lane fabric conferma la presa in carico di R.29.
+
 > **Lifecycle rules**: plans live here; only fully-done plans move to
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
