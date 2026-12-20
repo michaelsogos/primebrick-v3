@@ -5134,3 +5134,235 @@ sconosciuta) è la STESSA famiglia ma nel piano di consumo messaggi: il
 reactive refresh ora non interrompe più il servizio, quindi anche quel
 sintomo è mitigato alla radice — la verifica TS del comportamento resta in
 coda come da parcheggio.
+
+
+## 13.88 — W5 execution ledger: P2 port pin python CHIUSO — wave pin completa (2026-12-20)
+
+### Implementazione (sdk-py)
+
+- **instance_identity.py** (nuovo modulo): mirror semantico byte-esatto del
+  reference `sdk/src/service/instance-identity.ts` — stessa grammatica
+  sanitize (lowercase alnum+dash, collasso non-token, strip dash ai bordi),
+  stessa detection container (`/.dockerenv` + `KUBERNETES_SERVICE_HOST`),
+  stesso suffix random 8hex solo su host (4 bytes os.urandom), cache
+  per-processo, `pin_subject_for`, `INSTANCE_PIN_HEADER`, `INSTANCE_PIN_RE`
+- **service_registrar.py**: `instance_id` in `_register_payload` e
+  `_base_payload` (heartbeat) — posizionato dopo `base_url` esattamente come
+  il golden impone (insertion-order python = wire order ext-json)
+- **http_server.py**: health nei DUE rami fedeli al reference — ramo
+  healthcheck: spread `{**payload, "instance_id"}` in coda dopo checks;
+  ramo senza healthcheck: letterale con instance_id prima di checks. La
+  divergenza posizionale tra i golden health non era incoerenza del
+  contratto ma i due siti di costruzione reali del reference — scoperto
+  misurando, corretto misurando
+- **tests/test_service_registrar_dx.py**: le due asserzioni di shape payload
+  aggiornate alla forma contrattuale pin (evoluzione contrattuale legittima,
+  il golden language-neutral è la fonte)
+
+### Misure — tutte in sessione
+
+- tribunali pin python nel dev container: service-lifecycle **7/7** (era
+  1/7), http-server-boot **11/11** (era 8/11), boot-orchestration **9/9**
+  (era 1/9) — designed-red chiuso interamente
+- suite sdk-py **129/129 OK** nel dev container + governance spec GREEN
+- spec end-user `brick-instance-pin.test.mjs` **4/4 ALL GREEN** (era RED
+  PASS 1 FAIL 3): registry porta instance_id vivo in grammatica NATS-token,
+  /health espone lo STESSO valore, pin corretto attraversa il gateway fino
+  al brick, pin a istanza morta muore 502 PIN_INSTANCE_UNAVAILABLE senza
+  reroute silenzioso — prova eseguita sul brick boilerplate reale riavviato
+  col codice nuovo (mount live, re-registration naturale)
+
+
+## 13.89 — W5 execution ledger: sanatura harness async seconda ondata — TS reference verde al 100% (2026-12-20)
+
+### Il fatto
+
+La ri-emissione della matrice di compliance a fine slice P2 ha misurato 4
+superfici TS degradate mentre python passava al 100% sulle stesse: 
+message-key-provider 3/6, secret-vault-reader 5/6, config-resolution 7/9,
+route-apikey-auth 4/10. Investigazione root-cause con esclusione empirica
+delle ipotesi (dist rebuildata dal tree committato corrente — fallimenti
+identici, quindi non staleness di build):
+
+1. **b64 custody type** (message-key-provider, secret-vault-reader): la
+   migrazione R.26 ha allargato la catena di custodia delle chiavi a
+   Uint8Array (commit lane 958b1d9, ratificato). Le fixture chiamavano
+   `key.toString("base64url")` — metodo che su Uint8Array plain ignora
+   l'encoding e produce decimali separati da virgola. Verifica byte-level:
+   il contenuto delle chiavi è IDENTICO al golden (226,37,85... = base64url
+   `4iVV...`) — deriva di solo encoding nel driving, non di comportamento.
+2. **hashApiKey async** (route-apikey-auth): la funzione è diventata async
+   nella migrazione (commento della lane stessa: digest byte-identici per
+   definizione algoritmica). La produzione la awaita correttamente
+   (verify-api-key.ts:53); la fixture costruiva la mappa di lookup senza
+   await — chiavi `"[object Promise]"`, ogni verifica missava. Per questo
+   anche i casi deny INACTIVE/EXPIRED derivavano a INVALID: la lookup non
+   raggiungeva mai il record.
+3. **decodeInboundMessage async** (config-resolution): due capture site non
+   awaitati — `.data` su Promise è undefined, serializzato null nel wire
+   report invece del payload `{}` contrattuale.
+
+### Classificazione
+
+Tutte e tre: **staleness del harness rispetto alla migrazione async
+ratificata e committata della lane** — identica classe della sanatura già
+eseguita in 8606d79, emersa ora perché queste superfici non erano state
+ri-misurate da allora. Zero difetti di produzione: python verde al 100% sulle
+stesse superfici conferma che il contratto language-neutral è intatto e la
+migrazione è contrattualmente neutra come da suo design.
+
+### Sanature (fabric-spec, harness custody)
+
+- `message-key-provider-fixture.ts` / `secret-vault-reader-fixture.ts`: b64
+  accetta `Buffer | Uint8Array` via `Buffer.from(key)` — onora entrambe le
+  custody, pre e post migrazione
+- `route-apikey-auth-fixture.ts`: `fixtureApiKeyPort`/`buildRouter` async,
+  await della hash nella costruzione della mappa
+- `config-resolution-fixture.ts`: await decodeInboundMessage nei due capture
+
+### Misure post-sanatura (in sessione)
+
+- le 4 superfici TS: **6/6, 6/6, 9/9, 10/10 — verde pieno**
+- ri-emissione matrice completa: in verifica a questo ledger-entry
+
+
+## 13.90 — Handoff finding cross-lane: piano di repair consolidato + finding 4 scoperto (2026-12-20)
+
+Decisione utente: i finding cross-lane scoperti dalle misure della lane
+poliglotta vanno consolidati in un piano di repair dedicato e DIMENTICATI
+dalla lane — le lane proprietarie li raccolgono quando schedulato.
+
+- **repair-be-crosslane-findings.md** creato: evidenze con citazioni
+  file:line riverificate oggi nel tree be-v3, passi di replica sullo stack
+  reale, root cause, direzioni di riparazione candidate, severity. Tre
+  finding cross-lane (TranslationsService discovery mai ri-popolata —
+  cache-control scartato dal proxy BE — gateway_online perso su keygen
+  sconosciuta, quest'ultimo parzialmente chiuso alla radice da a4548e2)
+- **Finding 4 scoperto durante il consolidamento**: il port python
+  `message_key_provider.py` porta il wipeout null-material pre-fix — la
+  correzione TS a4548e2 non è stata ancora conformata in python. NON è
+  cross-lane: è debito di conformità della lane poliglotta stessa. La
+  finestra di interleaving non esiste in asyncio (refill sincrono), ma il
+  wipeout deterministico sì. Candidato micro-wave python dedicata
+- cf87b46 ispezionato: difetto INDIPENDENTE (cache Redis avvelenata), il
+  finding discovery resta aperto — nessuna sovrapposizione
+
+
+## 13.91 — W5w TIC: micro-wave wipeout null-material python — conformità al reference corretto a4548e2 (2026-12-20)
+
+**Decisione utente**: opzione A ratificata — chiudere ora la micro-wave di
+conformità python al reference TS corretto. Finding 4 di
+repair-be-crosslane-findings.md, territorio lane poliglotta.
+
+### DOC RECEIPTS
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| sdk/src/nats/message-key-provider.ts:88-101 (post-fix a4548e2) | refresh(): early return su material null PRIMA di ogni mutazione; derivazione in mappa `next` temporanea; `this.keys = next` swap atomico singolo assignment; currentGeneration ricalcolato sulla nuova mappa | il reference corretto che python deve conformare — mirror semantico esatto |
+| sdk/src/nats/__tests__/message-key-provider.test.ts:144-159 | oracolo vitest deterministico: reader valido al primo read poi null; refresh; chiave presente; refresh (outage); chiave ANCORA presente + currentKey presente. Zero timing coinvolto | l'oracolo da portare — RED spec della wave |
+| sdk-py/src/primebrick_sdk/message_key_provider.py:44-58 | stato attuale python: clear() prima del refill, early return DOPO il clear — wipeout deterministico su material null | il difetto da correggere |
+| fabric-spec harness/testees/py/message-key-provider-testee.py:9-13 | vocabolario fixture: MATERIAL_12/23 shape `{generation, generations{gen: part_b}}`, PART_A stringa, debounce 60s | shape materiale per la spec — stessa del testee conformance |
+| sdk-py tests/test_config_resolution_dx.py:1-20 | convenzione test dx: unittest.TestCase + asyncio.run dentro metodi sync, sys.path insert src + core-py | convenzione della nuova spec |
+| repair-be-crosslane-findings.md Finding 4 | in asyncio NON esiste finestra di interleaving (refill sincrono post-clear); solo il wipeout deterministico si applica | la spec copre il wipeout, non la race (inesistente in python) |
+
+### Decisioni documentate
+
+- **nessuna estensione della superficie conformance**: il fix TS a4548e2
+  stesso è pinnato a livello vitest nel repo sdk, non nel contratto
+  language-neutral — precedente ratificato dalla lane stessa. Il pinning
+  unit-level in sdk-py è la conformità esatta di quel precedente. Se in
+  futuro si deciderà che la robustezza key-provider è contrattuale, la
+  superficie si estenderà per entrambe le lingue insieme
+- **controllo non-vacuità**: la spec include anche il caso rotazione vera
+  (nuovo materiale → swap avviene) — un fix degenere che non aggiorna mai le
+  chiavi passerebbe l'oracolo wipeout ma fallisce il controllo
+
+### TOC
+
+1. spec RED `tests/test_message_key_provider_dx.py` — wipeout + controllo rotazione
+2. misura RED nel dev container (wipeout FAIL pre-fix, controllo PASS)
+3. implementazione mirror TS in message_key_provider.py
+4. spec GREEN in sessione, stesso container
+5. prova del 9 end-user: brick vivo restart + spec pin 4/4 + conformance py 6/6
+6. suite sdk-py completa container + governance + ledger + commit + push
+
+
+## 13.92 — W5w execution ledger: micro-wave wipeout python CHIUSA — conformità ad a4548e2 + ANOMALIA BE lane parallela (2026-12-20)
+
+### Misure in sessione
+
+- **spec RED genuina** nel dev container: `test_transient_null_material_never_wipes_valid_keys`
+  FAIL pre-fix (`key_for_generation(2)` → None dopo la lettura nulla — wipeout
+  confermato vivo), controllo rotazione PASS — `tests/test_message_key_provider_dx.py`
+- **implementazione** mirror esatto del reference corretto: early return su
+  material null prima di ogni mutazione, derivazione in dict temporaneo,
+  `self._keys = next_keys` swap atomico in singolo assignment, current_generation
+  ricalcolato sulla nuova mappa — `message_key_provider.py:44-58`
+- **spec GREEN in sessione**: 2/2 OK nel dev container
+- **regressione conformance**: message-key-provider py **6/6** sul golden —
+  contratto intatto (missing-material-not-ready e tutti gli scenari immutati)
+- **suite sdk-py completa**: **131/131 OK** nel dev container (129 + 2 nuovi)
+  col comando governato `PYTHONPATH=src` + governance spec GREEN
+- **prova del 9 end-user parziale**: brick vivo riavviato col codice nuovo —
+  registry `instance_id=95d4ead15a5a` = health instance_id, MATCH. La
+  registrazione stessa è prova del percorso chiavi end-to-end (heartbeat
+  sigillati). P3a/P3b del percorso gateway NON misurabili — vedi anomalia
+
+### ANOMALIA cross-lane documentata (STOP → report, zero interferenza)
+
+Il BE dev (porta 3001) era MORTO prima di qualunque mio atto (ECONNREFUSED,
+pid tracked = wrapper powershell orfano). Il restart governed
+`dev-stack.mjs restart be` ha rivelato la causa: **il BE non può più avviarsi
+su node** — `ReferenceError: Bun is not defined` in
+`primebrick-v3-sdk/src/fs-bun/fs-bun.ts:26` chiamato da
+`env/db-env.ts:71 assertEnvFileClosedSet` durante il boot. Il modulo fs-bun è
+committato e bun-native per decisione dottrinale ratificata della lane R.26
+("option A: bun-native, no shims" — header del file stesso). La migrazione
+della lane parallela rende il BE imbootabile finché il runtime resta node/tsx.
+Territorio lane parallela — segnalato all'utente, mai toccato.
+
+
+## 13.93 — PIN DI RIPARTENZA — pausa per LANCELOT, stato consolidato (2026-12-20)
+
+**Contesto**: l'utente ha ordinato stop e pulizia per la nascita di LANCELOT.
+Questo pin è il punto esatto di ripartenza del programma poliglotta.
+
+### Dove siamo — il programma è a un plateau verde completo
+
+- **il brick python boilerplate è un cittadino completo della piattaforma**:
+  cittadinanza end-to-end dal browser reale (W3 chiusa), transport-edge
+  sealed (W4), instance-pinning completo (W5 P1+P2) — si registra con
+  instance_id, espone lo stesso valore in health, il gateway lo instrada
+  pinnato come i brick TS (spec end-user 4/4)
+- **contratto di fabbrica verde al 100% in entrambe le lingue**: matrice di
+  compliance 68 celle `+` (34 superfici × ts+py), zero fallimenti misurati,
+  suite fabric-spec 426/0, oracle di estrazione byte-identico
+- **robustezza chiavi conforme**: race TS chiusa (a4548e2 swap atomico) e
+  portata in python (d4675ea, micro-wave W5w) — wipeout null-material chiuso
+  in entrambe le lingue
+- **finding cross-lane consegnati** in repair-be-crosslane-findings.md —
+  la lane poliglotta li ha dimenticati per decisione utente
+
+### Stato dei repo al pin
+
+- fabric-spec `feature/vault-rotation-hint`: in finish governed (questa pulizia)
+- sdk-py `feature/vault-rotation-hint`: in finish governed (questa pulizia)
+- core-py `feature/nav-derivation`: in finish governed (questa pulizia)
+- sdk/fe/be/dal/core `feature/fabric-instance-pin`: branch CONDIVISI con le
+  lane parallele (R.26, vault-kms) — NON chiusi in questa pulizia: la
+  migrazione è a metà (BE imbootabile su node per fs-bun, noto) e gli alberi
+  portano lavoro dirty delle lane. La loro chiusura è della coreografia lane
+- us-v3/workspace: lane drive attiva — mai toccati
+
+### Da dove ripartire
+
+1. **prova pin P3a/P3b in sospeso**: quando il BE torna avviabile, rieseguire
+   `node scripts/brick-instance-pin.test.mjs` — atteso 4/4 (era verde, il
+   wipeout-fix non tocca quel percorso, ma si misura mai si assume)
+2. **prossima wave**: da decidere leggendo il piano — le seam candidate
+   restano quelle di WP3 in avanti (allargamento superfici di conformance
+   verso i seam di servizio restanti, poi la pilota integrata)
+3. **lane C#**: esiste il branch cs-w01-extjson in fabric-spec — altra lane,
+   non nostra
+4. i finding cross-lane vivono in repair-be-crosslane-findings.md — quando le
+   lane BE/fabric li schedulano, le evidenze sono lì, complete di repliche

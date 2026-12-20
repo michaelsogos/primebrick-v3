@@ -20,6 +20,21 @@ Every turn, in this order, NO EXCEPTIONS:
 
 # 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-16 — multipart CHIUSA)
 
+## INBOX evidenza ACL model SUPERSEDED — 2026-12-20 (dalla lane drive, ratifiche utente binding)
+
+Il `storage-contract.json` acl_model e' **parzialmente superato** dalle ratifiche utente del 2026-12-20 nella lane drive (S-GRANTS, ledger completo in `feature-drive-file-explorer.md`). Quando la lane riprende, il contratto va aggiornato:
+1. **grantee_types**: MAI role in ACL — vocabolario utente/org/team (team = ACL-only ortogonale, ratifica "team acl only" 2026-12-18 in vault-plan 3.14/3.15). Role resta solo in RBAC. Module resta per oggetti system-owned (T3).
+2. **visibility MORTA come meccanismo di accesso** — private/organization/shared non hanno alcun effetto accesso: tutto passa da grants espliciti additivi (NULL=assenza, mai deny). Resta inerte/ux-label. L'asimmetria public/private per i default di NOTIFICA del perimetro assets e' concern diversa e NON toccata.
+3. **rights = read/write/delete/share** (4, delete separato — confermato).
+4. **Inheritance per-prefix**: i grants possono agganciarsi a (namespace_uuid, prefix) oltre che a object_uuid — le cartelle sono virtuali (key-prefix P2), l'ereditarieta' e' risolta a tempo di accesso con unione additiva sui prefix antenati. Schema patch della lane drive estende object_grants con XOR object/prefix.
+5. L'enforcement bytepath (initDownload/initUpload) e' implementato dalla lane drive come precedente — la lane object-storage lo eredita, mai reimplementarlo.
+
+
+## INBOX evidenza drift spec — 2026-12-20 (dalla lane drive, chiusura slice versioning)
+
+`scripts/object-storage-s4-4.test.mjs` e' **rotta per deriva preesistente dell'assorbimento**, non per il versioning: muore alla prima riga con `No microservice registered with code 'storage'` (chiama `/svc/storage/...` — servizio assorbito in avalon) e le sue query DB interrogano lo schema `storage.` che non esiste piu' (tutto collassato in schema `avalon`). Conseguenza: la spec va re-pointed ad avalon (route `/svc/avalon/...` + schema `avalon.` nelle query). Inoltre attenzione semantica: la lane drive ha implementato il versioning ratificato ("Sostituisci + conserva storia") nella ingest condivisa — il PutObject S3 same-key ora produce una NUOVA VERSIONE dello stesso object invece di un overwrite cieco (superset della semantica S3: il contenuto servito e' comunque l'ultimo); se la spec s4-4 asserisce version-count 1 dopo rewrite, quella asserzione va aggiornata alla semantica ratificata.
+
+
 ## 🚨 INBOX 2026-12-20 — PAGINE AVALON INCOMPRENSIBILI: evidenze utente + census (travasate dalla lane explorer per ordine utente "questo è tutto dell'altra lane, aggiorna il suo piano con le evidenze")
 
 **L'utente ha aperto le pagine Archiviazione/Diagnostica di avalon e le ha trovate incomprensibili.** Verbatim binding (tono incluso — è la misura della frustrazione):

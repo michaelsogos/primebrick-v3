@@ -436,3 +436,71 @@ L'intuizione dell'utente e' CONFERMATA: la piattaforma ha gia' la machinery main
 **CONVERGENZA ratifiche scoperta**: la quota e' live-query (ratifica Q2) — il purge delle versioni storiche LIBERA quota automaticamente senza nessuna sincronizzazione contatori. Le due ratifiche si rinforzano a vicenda per costruzione.
 
 **Resta da disegnare a tempo di spec**: la shape della retention policy entity (default globale + override per-namespace? per-file? — decisione prodotto da portare in chat), il warning UX retention-off, la classificazione esatta del warning explorer.
+
+## S-VERSIONING — apertura slice 2026-12-20 (tarda-4) — utente: "procedi"
+
+Branch lane: `feature/drive-file-explorer` in workspace+us-v3 (forked da fabric-instance-pin HEAD — working tree invariato, zero disruption dev docker; foreign dirty files herald/vault-kms lane NON toccati).
+
+### DOC RECEIPTS slice (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `bytepath.ts:312-321` | dup guard (namespace_uuid,key) lancia 409 OBJECT_KEY_CONFLICT "versioning lands with the explorer slice" | il punto chirurgico esatto: il branch versioning sostituisce il throw |
+| `bytepath.ts:349-405` | commit tx atomica: object row + version row + pointer flip + 2 scan events; physical key = `ns/<ns>/obj/<obj>/v/<seq>/<digest>` | la chiave fisica e' per-versione per costruzione — zero collisioni possibili; la stessa tx flippa il pointer: versioning = skip object creation + seq=max+1 |
+| `bytepath.ts:407-413` | bytes: staged ingest → promoted private → ingest copy deleted (sync pipeline dev) | identico per versioni successive — nessuna variazione byte-path |
+| `bytepath.ts:471,498` | serving gate fail-closed scan_state=clean al mint E al serve (TOCTOU) | ogni versione passa il proprio gate — il re-upload infetto non avvelena mai il serving |
+| `bytepath.ts:291-307` | ingestBytes condiviso tra ticket frame e S3 machine path | il versioning vale anche per PutObject S3 — coerente con semantica overwrite S3, superset con storia |
+| `avalon.object_versions` schema | version_seq bigint per object, scan_state per versione | la tabella era gia' pronta — zero migrazioni schema per la slice core |
+| ratifica utente 2026-12-20 | "Sostituisci + conserva storia" | re-upload = nuova versione sempre, pointer sulla nuova, vecchia recuperabile |
+
+### Scope slice (onesto — cosa entra e cosa no)
+ENTRA: re-upload senza 409 (browser explorer), nuovo contenuto servito byte-exact, verita' DB (1 object row, N version rows seq ordinati, pointer sull'ultima), azioni RPC files_versions+files_download_version (recupero byte-exact vecchia versione — la capability di recupero DEVE esistere o "conserva storia" e' una bugia), versioning dentro sottocartelle, isolamento per-user, semantica delete-then-reupload (oggetto nuovo, seq riparte).
+NON ENTRA (ledgered, slice successive): UI versioning nell'explorer (version list visiva), retention sweep, quota — la capability RPC di recupero e' il minimo onesto, la superficie visiva arriva con il design UX TIC-2.
+
+### CHIUSURA slice — 2026-12-20 GREEN 9/9 prima run post-implementazione
+- RED onesta eseguita: 6/8 fallimenti misurati sui punti giusti; V2 inizialmente vacua (selettore notifica non matchava il markup reale) individuata e rafforzata con size mismatch come osservabile end-user — mai una prova che non puo' fallire.
+- Implementazione: `bytepath.ts` fork versioning nella tx di commit — dup-key live => stesso object row, next seq monotonico con `deletedRecords INCLUDED` (un seq epurato non risorge mai), flip puntatore atomico; unique DB `(object_uuid,version_seq)` e' la rete costruttiva anti-race. `initDownload` accetta `version_uuid` opzionale — il ticket era gia' version-pinned per costruzione, il che significa che un re-upload successivo non puo' mai scambiare cosa serve un ticket gia' mintato. `files-browser.ts`: `listVersions` (newest-first, owner-scoped) + `downloadVersionInit` (version risolta al suo object PRIMA dell'ownership check — 404-never-403). Routes: `files_versions` + `files_download_version` user-authenticated. Typecheck avalon 0 errori.
+- GREEN: `drive-s2-versioning.test.mjs` **9/9** — V1..V8 + parent. Regressione `drive-s1-files-personal` **9/9** in solitario. ATTENZIONE OPERATIVA ledgered: le spec browser heavyweight NON vanno mai lanciate in parallelo fra loro sullo stesso dev stack — una run concorrente s1+s4-4 e' fallita per saturazione (timeout browser ovunque), riprovata sola e' verde: interferenza di esecuzione, mai logica.
+## S-GRANTS — TIC apertura 2026-12-20 (tarda-5) — utente: "procedi"
+
+### DOC RECEIPTS slice (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `object-storage-contract/storage-contract.json` acl_model | visibility private/organization/shared; grantee_types user/org/role/module; rights read/write/delete/share; cross_org_grants forbidden_in_v1; module_owned_objects "system credentials only; end users receive access only through explicit grants"; RBAC decide capability, ACL decide quali righe | il vocabolario e' ratificato — la MATRICE semantica di default (chi puo' cosa per visibility) non e' scritta in nessun artefatto: decisione prodotto mai presa |
+| `arch-object-storage.md:406` T3 bis ratifica (1) | "no bypass admin implicito — break-glass solo via object_grant auditato" | l'enforcement grants e' dottrina ratificata, non opzione |
+| `arch-object-storage.md:1206` D4 | "org ACL v1: org_uuid cross-org negato; grant evaluation arriva con explorer slice" | deferimento esplicito a QUESTA lane confermato |
+| `object_grant_entity.ts` | object_uuid/grantee_type/grantee_id/grantee_org_uuid/rights text[] — commento entity: "the ONLY break-glass path (no implicit admin content bypass)" | tabella pronta, 0 righe — la write/read path dei grant va costruita |
+| `actions-route.ts:28-99` | superficie generica bytepath = ESATTAMENTE 4 route: create_presigned_upload_url (AVALON_UPLOAD), upload_object (ticket), create_presigned_download_url (AVALON_DOWNLOAD), download_object (public+ticket) | superficie d'attacco bounded — enforcement va in bytepath.initUpload/initDownload, i consumatori ereditano |
+| `bytepath.ts:initDownload` | check solo org_uuid con gap null-passing (obj org-null o actor org-null => nessun check) | HOLE CONFERMATO: chi ha il permesso RBAC scarica qualsiasi oggetto private altrui, specie org-less |
+| `bytepath.ts:initUpload` | namespace active + org pinning, NESSUN controllo ownership/write sul namespace | HOLE CONFERMATO upload-side: chi ha AVALON_UPLOAD scrive in namespace altrui indovinando uuid |
+
+### ⚠️ CORREZIONE REGISTRO 2026-12-20 — teams/roles ERA ratificato, ricerca superficiale mia
+
+ERRORE MIO riportato in chat: avevo detto "team non esiste da nessuna parte nella piattaforma". FALSO — la ratifica esiste ed e' dell'utente:
+- `feature-user-vault-zeroknowledge.md` sezione 3.14 (analisi industry Microsoft/AWS vs GitHub/Bitwarden) + sezione 3.15 header: **"da ratifica utente 'team acl only, procedi'" (2026-12-18)** — la ratifica e' avvenuta, verbatim.
+- Modello ratificato: **RBAC = capability/modulo/entita'** (user→ruoli→permissions, UN solo audit-path); **file/righe = ACL + TEAMS** (grants su user/team/role/org, l'altro audit-path) — mai intrecciati. Ruolo=raggruppamento per FUNZIONE lavorativa (capability), team=raggruppamento per STRUTTURA organizzativa — team MAI portatore di permessi RBAC.
+- Sintesi 3.14 punto 4: team = entita' platform-level org-scoped flat (no nesting v1), **grantee_type 'team' AGGIUNTO al vocabolario object_grants UNA volta sola coordinato drive+vault** — il contratto storage (user/org/role/module) e' pre-ratifica teams e va esteso.
+- Conseguenza scope slice S-GRANTS: enforcement risolvibile OGGI per owner/user/org/role; grantee 'team' entra nel vocabolario ma la risoluzione membership resta in attesa dell'entita' team (lane orgs) — non esiste ancora tabella team.
+
+### STATO 2026-12-20 sera — pulizia branching ordinata dall'utente, lane in attesa
+
+Utente verbatim: "perfetto aggiorna il piano io ho capito e la strada e' quella giusta [...] preparati a partire dopo la pulizia. Ora il tuo compito e' pushare e committare e chiudere tutte le feature che ti riguardano, dobbiamo fare pulizia del branching compulsivo che hai generato! e poi aspetti me!"
+- Cross-link scritti: `arch-object-storage.md` INBOX (acl_model superato — grantee/visibility/inheritance) + `feature-user-vault-zeroknowledge.md` 3.14bis (coordinamento teams, MAI role in ACL).
+- Chiusura branch `feature/drive-file-explorer` in workspace+us-v3 dentro `feature/fabric-instance-pin` (base reale di fork — divergenza 0 misurata). NOTA TOOL: `gitflow.ts finish` hard-coda feature→develop (`tools/gitflow.ts:68`) — inutilizzabile per questa topologia, trascinerebbe TUTTO fabric in develop contaminando la baseline con lavoro mid-flight di altre lane. Chiusura manuale replicando la semantica governed esatta (merge --no-ff, push base, delete local+remote, audit). Debito ledgerato: il tool deve crescere un override base per la realta' multi-lane integration-branch.
+- Spec RED S-GRANTS PRONTA A PARTIRE al via dell'utente — design completo ratificato, zero domande aperte.
+
+### RATIFICHE UTENTE 2026-12-20 (verbatim binding) — modello ACL puro + inheritance
+
+Verbatim chiave utente: "4, il mio era un esempio" / "ACL per user, org e team (NON ruolo)" / "users sono contenuti in teams e in orgs e i teams sono contenuti in orgs e contengono users" / "di base il file parte che e' mio e basta — acl USER ALL, ORGS NULL (non deny), TEAMS NULL" / "senza diritti non vede, con diritto minimo read vede" / "le cartelle fanno inheritance — se la cartella e' condivisa per orgs RW allora anche il file lo e'" / "l'ortogonalita' della visibility serve davvero?"
+
+Binding:
+1. **rights = 4**: read/write/delete/share (delete separato da write — contratto storage confermato).
+2. **grantee ACL = user/org/team — MAI role**. RICONCILIAZIONE onee con `feature-user-vault-zeroknowledge.md` U5/3.14 (che raccomandava role come ponte): la ratifica verbatim "team acl only" + la conferma esplicita di oggi prevalgono — il vocabolario object_grants si restringe a user/org/team (+ module per gli oggetti system-owned, ratifica T3 machine-plumbing ortogonale). NESSUN ponte ruolo in ACL: RBAC e ACL sono ortogonali PURI.
+3. **Modello ACL puro, additivo, senza deny**: stato base file = owner ALL, tutto il resto NULL (assenza, mai deny); senza diritti non vedi nemmeno il file, con read minimo lo vedi; condivisione = grant esplicito a user/org/team con permessi definiti.
+4. **Visibility MORTA come meccanismo di accesso** — verdetto chiesto dall'utente e confermato dall'analisi: private/organization/shared come semantica di accesso collassa interamente dentro l'ACL (org-visible = grant read a org). La colonna resta inerte/ux-label, nessun effetto accesso. Unica cautela ledgerata: l'asimmetria public/private del contratto object-storage riguardava i default di NOTIFICA del perimetro assets pubblicati — concern diversa, non confondere.
+5. **Inheritance dalle cartelle**: i file ereditano i grants delle cartelle che li contengono — implementazione obbligata PER-PREFIX (le cartelle sono virtuali, key-prefix simulate ratificate P2: non esiste entita' cartella a cui attaccare ACL). Grant percio' agganciabili a object_uuid oppure a (namespace_uuid, prefix) — risoluzione enforcement: unione additiva grants oggetto + grants dei prefix antenati (enumerazione antenati = string-split della key, banale). NULL e' assenza, mai deny → semantica puramente additiva, niente override/deny machinery.
+6. **Schema patch necessaria**: object_grants oggi ha object_uuid NOT NULL — serve XOR (object_uuid) / (namespace_uuid+prefix) con CHECK exactly-one + grantee_type vocabulary esteso 'team' (risoluzione team-membership attivabile quando la tabella teams esistera' — lane orgs — oggi enforcement risolve user/org).
+
+### Verita' emersa: la matrice di accesso per visibility non e' MAI stata ratificata
+Il contratto da' il vocabolario (private/organization/shared) ma non la semantica default. Decisione prodotto portata in chat 2026-12-20 — in attesa di ratifica prima della spec RED.
+
+- Evidenza per lane object-storage (inbox loro piano): `object-storage-s4-4.test.mjs` e' ROTTA PER DERIVA PREESISTENTE — muore alla prima riga con `No microservice registered with code 'storage'` e interroga lo schema `storage.` che non esiste piu' (post-assorbimento avalon). Zero relazione col versioning: la deriva e' dell'assorbimento, la riparazione e' lane object-storage (repoint a avalon).

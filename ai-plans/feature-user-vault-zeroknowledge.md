@@ -408,6 +408,11 @@ U1 unlock screen shape; U2 separazione visiva spazi + regola movimento entry tra
 3. Se un giorno serve l'automazione onboarding (nuovo membro team→ruolo automatico): machinery SEPARATA che assegna ruoli (processo batch/event-driven auditabile), MAI indirezione nel critical path di risoluzione permessi. La soluzione Microsoft-with-PIM è fuori scala-target nostro.
 4. Team: entità platform-level org-scoped, flat (no nesting v1), grantee_type 'team' aggiunto al vocabolario — UNA volta sola coordinato drive+vault, mai duplicato.
 
+### 3.14bis — CROSS-LANE LEDGER 2026-12-20 (drive lane, coordinamento teams ratificato punto 4 sintesi)
+
+La lane drive (`feature-drive-file-explorer.md`, slice S-GRANTS) sta implementando l'estensione grantee_type 'team' + enforcement bytepath — UNA volta sola coordinata come da sintesi 3.14 punto 4. Evoluzione ratificata utente 2026-12-20 che AFFINA la sintesi: **MAI role in ACL** — il vocabolario grantee finale e' user/org/team (+module per system-owned); il "ponte ruolo" raccomandato in 3.14 e' SUPERATO dalla lettura vincolante della ratifica "team acl only": RBAC e ACL sono ortogonali PURI, nessun grantee condiviso. La risoluzione team-membership resta in attesa dell'entita' teams (lane orgs) — enforcement drive risolve user/org oggi, team si accende senza redesign quando la tabella esiste.
+
+
 ### 3.15 SPEC RED DEFINITIVA SLICE 1 — spina crittografica end-to-end (2026-12-18, da ratifica utente "team acl only, procedi")
 
 **Perimetro slice 1** (deliberatamente piccola, de-riscka tutto il resto): spazio PERSONALE soltanto. Attivazione vault, doppio unlock (password + passkey-PRF), CRUD entry base, lock/unlock, prova del 9 ciphertext-only. FUORI perimetro (slices successive): spazio org/ACL/team, send link, import/export, escrow recovery, UX definitiva (questa slice usa scaffolding minimo — la UX ratificata U1-U7 arriva con le slice di superficie).

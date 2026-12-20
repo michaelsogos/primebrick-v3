@@ -1178,3 +1178,43 @@ only — belongs to the fs/docs batch. DAL unchanged at 15 offenders (field-seal
 censused exception A3). Next batch: fs/path/docs + misc os/net/util/url/module, then
 DAL cli/migrations/decorators.
 
+
+## R.26i — fs batch sessione 3: boot-critical cluster convertito (2026-12-20)
+
+**Done & pushed** — sdk `6af5f0b` + `78c5dcf`, be-v3 `9ed0442`, us-v3 `0341755`:
+- `service-identity.ts`, `service-registrar.ts` — sync contracts PRESERVED via bun-native ESM `require()` of JSON modules (probed: require throws = existence probe; zero ripple). Key empirical fact: require() covers JSON + text-extension modules only — `.env` parses as JS and fails, so it is NOT a universal sync escape.
+- `licensing-summary.ts` — async bun-native reads; consumer awaited.
+- `db-env.ts` `assertDbEnv` — async (only possible shape); ripple fixed in create-microservice (sdk), dal-gateway+index (be-v3), dal.ts+database-patch-apply (avalon/us-v3). All typechecks green cross-repo; bun test db-env 12/12, licensing 13/13, service-identity 9/9.
+- us-v3 commit landed on `feature/drive-file-explorer` (checked-out parallel branch — correct for the live tree; lane branch needs it at merge time).
+- Harness note: converted-module tests now run under `bun test` (Bun globals absent on vitest-node); vitest remains green where no Bun global is hit. service-registrar fake-timers retry test fails ONLY under bun test — documented R.26c friction, green on vitest.
+
+**Remaining fs/misc offenders (sdk production)**: docs-gen/* (6 files), docs-pack/build-docs-pack.ts (+last node:crypto), serve-docs-pack.ts, entity-export.ts (path), lifecycle/logger.ts (util.inspect+fs/path), microservice/create-microservice.ts (residue), service/instance-identity.ts (os.hostname+fs), licensing misc. Then DAL cli/migrations (~15 offenders, A3 field-seal excepted), lancelot B2, B10 probe fix.
+
+## R.26j — fs batch sessione 4: DOCS CLUSTER + misc convertiti — SDK produzione è exception-only (2026-12-20)
+
+**Done & pushed** — sdk `e755b44`, be-v3 `cf3623b`, us-v3 `364a811` (fleet ripple):
+- **Ripple completion FIRST**: il censimento assertDbEnv della sessione precedente era TRONCATO (head -6 — la lezione R.26h ripetuta: mai troncare i censimenti) — tutta la flotta destrutturava una Promise. Scoperto dalla sonda end-user crm --emit-docs, non dal typecheck. Sweep 19 file + 2 (chancellor source-resealer: rewrapEnvelope async residuo del batch NATS — avrebbe ripubblicato "[object Promise]" in rotation; lancelot initDal async come be-v3). Typecheck verde su 8 servizi + lancelot + be-v3.
+- **Docs cluster purgato**: docs-gen/* (collect/emit/extract-svelte/order/render/service-docs), docs-pack/build+serve — zero node:fs/path/url/module/crypto residui.
+- **Misc purgato**: entity-export (path), lifecycle/logger (util.inspect → Bun.inspect probed, package.json via require trick), service/instance-identity (os.hostname → HOSTNAME/COMPUTERNAME env — sostituzione semantica documentata: docker inietta HOSTNAME=container-id per costruzione, PROBATO dentro il devstack; /.dockerenv probe via require di file vuoto), create-microservice residui.
+- **CENSIMENTO FINALE sdk produzione: i soli value import node residui sono A1+A2 ratificate.** Type-only node:http (8 file) coperti da A1. FINE superficie purgabile sdk.
+- **Idiomi nuovi misurati**: require() di file VUOTO = modulo vuoto valido (probe esistenziale sync); Bun.resolveSync(spec, service_root)+require(abs) = createRequire bit-per-bit; Bun.pathToFileURL esiste; Bun.CryptoHasher sha256 = digest identico a node per costruzione FIPS; Bun.write(Bun.file) copia byte-exact binaria; fs-bun arricchito: readFileBytes/copyFile/copyTree/removeFile.
+- **PARITÀ END-USER PROVATA**: crm --emit-docs dentro docker devstack su DB piattaforma reale — output byte-identico su 49/50 file (solo manifest.json differisce: generated_at è rumore by design). Contratto manifest auto-consistente 23/23 sha256+bytes. Emit NON idempotente solo per il timestamp — rumore caratterizzato prima della spec.
+- **Ambiente**: l'emit end-user gira DENTRO il container (hostname primebrick-nats risolve solo nella rete docker; l'albero host è montato — stessa scrittura). 145/146 bun test — il solo fail è l'attrito fake-timers R.26c documentato.
+- **be-v3 generate-page-docs.ts**: await delle API engine async (TLA script).
+- **Trappole nuove censite**: heredoc bash collassa `\` → costruire i backslash con chr(92) nei sweep python; service-docs/emit chiamate non-awaitate erano invisibili al typecheck (return ignorato) — la caccia manuale ai siti è obbligatoria anche a typecheck verde.
+
+**Resta nella purga**: DAL cli/migrations/decorators (~15 offenders, A3 excepted), lancelot B2 test files, probe B10 timeout, harness migration vitest→bun test (ora FORZATA: i moduli convertiti non girano più su vitest-node), ripresa coda Express. Poi cutover.
+
+## R.26k — PIN di ripresa lane (2026-12-20, handoff cleanup — lane in ATTESA utente)
+
+**Stato albero**: tutti i repo della lane (sdk, be-v3, dal-v3, us-v3, fe-v3, core, workspace) a dirty=0 unpushed=0. Cleanup committato: sdk `a4f4ed8` (tsconfig bun-types + licensing + governance parallel-lanes), be-v3 `7679e39` (kms ceremony copy patch — lane vault-kms), us-v3 `f38cea2` + precedenti (herald kms patch, avalon/.env pattern-completing, docs rigenerate — solo 8 file con contenuto reale, il resto era normalizzazione CRLF), dal `5c39db2`, workspace `e833f26`, fe-v3 `fe40364`.
+**Repo lane-esterne lasciati al proprietario** (osservati, non toccati): primebrick-v3-website dirty=16 (feature/visionary-deep-treatment — refactor a metà con cancellazioni), primebrick-v3-polyglot-converter dirty=1 (coverage artifact), primebrick-v3-fabric-spec untracked reports/ (generated).
+
+**LAVORO PINNATO — la coda esatta alla ripresa della lane**:
+1. **DAL purge** (~15 offenders): cli/primebrick-db.ts, motore migrazioni, entity decorators — A3 field-seal excepted. Doc receipts: R.26g censimento corretto; la root DAL della spec B11 è `primebrick-dal-v3` (riparata).
+2. **Harness migration vitest→bun test** — ORA FORZATA: i moduli convertiti non girano su vitest-node (Bun globale assente). Attriti censuati R.26c: vi.mock x15, fake timers x4, vi.stubGlobal x3. Il test fake-timers di service-registrar fallisce SOLO sotto bun test — primo candidato.
+3. **lancelot B2** — 2 file test con node imports.
+4. **probe B10 timeout fix**.
+5. **Ripresa coda conversioni Express** (translations/system/entity-factory/proxy/MCP) → cutover porta 3001.
+6. **Debiti registrati non-miei**: rpc-router SSE content-type 406vs200 (R.26h), partition-maintenance-job queue-binding (R.26e).
+7. **Nota operativa**: emit end-user gira DENTRO il container (DNS docker); us-v3 e workspace erano su branch feature/drive-file-explorer — i commit ripple della lane sono lì, la fusione con fabric-instance-pin va gestita al merge delle lane.
