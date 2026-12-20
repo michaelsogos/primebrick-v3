@@ -5870,3 +5870,30 @@ Ordine utente: "procedi". Doc receipts:
 **Prova del 9 congiunta** su tabelle production-shape: dichiarazione senza tz → ORD-00001 creato senza crash, catalogo persiste «UTC»; retrodatazione al volo expr+at → «FAT-2024-0001» renderizzato correttamente.
 
 **Note lane:** (a) core dirty artifacts NOTICE/licensing/api.json pre-esistenti stranieri — non toccati; (b) docs dal artifacts rigenerati erano solo rumore CRLF — esclusi dal commit; (c) estensione censimento W8.4 con caso tz-omessa/expr+at possibile ma non necessaria: i fix sono inchiodati dai test dei repo proprietari.
+
+### 13.122 — W8.5 TIC + design: superficie cache-runtime — withCache su Redis vivo (2026-12-21)
+
+**Doc receipts:**
+- `primebrick-v3-sdk/src/cache/cached-repository.ts:1-37` — contratto: writes DB-first sempre, invalidazione post-write best-effort (swallow warn), reads fallthrough su QUALSIASI cache failure; solo @Cached; solo findById/findByUUID/find — mai findAll/findByPage; add NON invalida
+- `cached-repository.ts:230-258` — conflitto ERR01/ERR03 su guarded write EVICTS la chiave — self-healing per scritture out-of-band
+- `primebrick-v3-sdk/src/cache/cache-port.ts:66-110` — key format `dal:{tableName}:{value}`, risoluzione @CacheKey → row.uuid → @Key col → throw misconfigurazione → null skip silenzioso per righe non-entity-shaped
+- `primebrick-v3-sdk/src/cache/redis-cache-port.ts:20-37` — serializzazione extJsonStringify/Parse (bigint-safe canonica)
+- `primebrick-v3-sdk/src/cache/cache-decorators.ts:55-59` — @Cached(ttl?) WeakMap SDK-local, zero dipendenza DAL
+- `primebrick-be-v3/src/db/dal-gateway.ts:63` — wiring produzione: withCache(repo, lazyCachePort, logger)
+- evidence MP-08: python MISSING totale
+
+**Sonde empiriche PG18+Redis vivi (temp/probe_w85*.mjs) — fatti verificati:**
+1. key verbatim `dal:cache_items:{uuid}`, entry shape {data, etag}
+2. cache hit serve verità cached entro TTL — mutazione out-of-band invisibile fino a invalidazione/TTL
+3. **DEGRADAZIONE TIPI su hit: bigint→string, Date→string** — ext-json round-trip lossy vs tipi nativi DB; invisibile al boundary HTTP (là tutto diventa stringa comunque) ma vera per logica in-process. Da censire verbatim, sharp edge da riportare
+4. update invalida prefisso entità; read post-invalidate fresca
+5. add NON invalida — chiave primed sopravvive
+6. entità non-@Cached passa intoccata — zero chiavi
+7. redis morto: read fallthrough corretto + warn; write successo + persistita + warn invalidazione
+8. conflitto ERR01 → eviction chiave (1→0) self-healing
+
+**Design superficie `cache-runtime` — 8 casi, wiring reale withCache(Repository, RedisCachePort):**
+- fixture: cache_items @Cached(300000) con big_val bigint + plain_items non-cached; flush redis per scenario; pool search_path
+- outcome projection: {kind, result|error, warns, redis:{keys, entries}} — etag volatile sostituito da costante `<etag>` in projection (derivato da contenuto volatile); masking condiviso per uuid/ts
+- casi: miss-populates, hit-serves-cached-truth (+type degradation), non-cached-passthrough, update-invalidates, add-never-invalidates, cache-down-read-fallthrough, cache-down-write-succeeds, conflict-evicts-key
+- python: measured-real — executor scrive/legge plain, redis sempre vuoto, mai degrada; casi failure passano trivialmente (nessuna cache da cui fallire) — frontiera onesta
