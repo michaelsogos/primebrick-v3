@@ -502,3 +502,89 @@ ha lo stesso rischio di classe se cifra qualcosa di long-lived (oggi: solo firma
 invitation link — verificare). La lezione del difetto: il costo di una rigenerazione
 è l'insieme dei ciphertext che quella chiave protegge, e va censito per costruzione.
 
+
+---
+
+## V5 — CUSTODY CEREMONY UX HARDENING + REORDER (2026-12-20, direttiva utente in sessione)
+
+L'utente ha provato la cerimonia di rotazione master-key sullo stack reale e riportato 8 difetti UX + 2 direttive di design. Lane FLE dormiente — il lavoro entra in questa lane per direttiva esplicita, cross-ref arch-object-storage per la parte nav avalon.
+
+### Doc receipts TIC (doc:line — verita' trovata — conseguenza) — letti alla fonte prima di agire
+
+| doc:line | verita' trovata | conseguenza |
+|---|---|---|
+| galahad/src/services/ceremony-machine.ts:14 header | "VL1 (operator engagement ack) precedes VL2 (delivery proofs); K VL2 confirmations are the commit threshold" — ordering piece 11 ratificata FLE | **RE-RATIFICA UTENTE 2026-12-20**: l'ordine si INVERTE — email prima, passphrase ultima. Ledgered come contro-decisione esplicita |
+| ceremony-machine.ts initiate() | la passphrase e' gia' custodita nel volatile pending store per TUTTA la cerimonia (serve al commit) — exposure at-rest identica sotto il riordino | il riordino e' fisicamente fattibile e iso-sicurezza: serve un endpoint reveal, mai nuova esposizione |
+| KmsCeremonyDialog.svelte:292 | BorderedDialog tone="soft" (bordo gradient completo) | direttiva utente: primary bordered CLASSICA (striscia superiore, tone="") |
+| primebrick-v3-ui dialog-bordered.svelte:24-28 | restProps pass-through documentato: "escapeKeydownBehavior, onInteractOutside, etc. — for persistent dialogs" | la persistenza e' capability sanctioned dell'arch — solo mai applicata qui |
+| fe-v3 src/lib/api.ts:370-373 | apiFetch auto-toasta OGNI risposta RFC7807 non-ok (tranne login/refresh/webauthn) | root cause del warning toast dietro lo step-up: il 403 di controllo viene tostato prima che il dialog si apra |
+| be-v3 mfa-step-up.middleware.ts:47-62 | la risposta porta GIA' internal_code:"MFA_STEP_UP_REQUIRED" + extra.mfa_step_up_required:true — il codice dedicato che l'utente chiedeva ESISTE come contratto | cattura chirurgica possibile senza confusione con altri 403 — esenzione esatta per internal_code |
+| be-v3 module-nav-meta.ts:73 | custody leaf icon:"vault" | direttiva: shield-keyhole (esiste in @lucide/svelte vendored, verificato) |
+| custody +page.svelte:310-314 | rotation CTA variant="outline" icona Vault | direttiva: PRIMARY + rotate-ccw-key (esiste in lucide, verificato) |
+| avalon/src/index.ts:43 | serviceDisplayName:"Storage Service" — fossile pre-rename | fix avalon "Avalon" — territorio object-storage, cross-ref |
+| avalon.translations census live | en-GB completo per tutte le avalon.nav.*; it-IT presenti SOLO files_personal/vault_entries/vault_personal — il resto MAI seedato (buco del rename) | root cause nav popover grezzo: l'utente naviga it-IT — patch seed it-IT |
+| kevwpl/more-shadcn-svelte (github) | stepper MIT license, copy-paste e' l'uso inteso; anatomia compound Root/Item/Trigger/Indicator/Separator/Title + ctx Symbol; effetti = transizioni scale-x/y sui separatori + ring indicatore attivo | adozione legittima in @primebrick/ui come componente arch |
+| useMfaStepUp.svelte.ts + MfaStepUpDialog | il meccanismo step-up: prima chiamata senza token, 403 control-flow, dialog, retry con token | il lock del secondo step-up non e' pinzabile da lettura — riproduzione empirica in spec prima del fix |
+
+### Direttive utente 2026-12-20 (binding, verbatim nel report chat)
+
+1. bottoni rotazione: icona rotate-ccw-key + variante PRIMARY
+2. icona leaf custody: shield-keyhole
+3. bordered classica primary (mai la soft a tutto bordo) nei dialog della cerimonia
+4. **nuovo componente arch Stepper in @primebrick/ui** — props per definire gli steps, montaggio dei content via snippet (la ui non puo' fornire i content) — effetti di transizione del riferimento more-shadcn
+5. il 403 step-up va riconosciuto chirurgicamente (il codice dedicato esiste gia') e ASSORBITO — "fa parte della cerimonia di step-up, non e' un errore"
+6. dialog cerimonia persistente: solo ESC o X chiudono, mai click esterno accidentale
+7. **RE-ORDINE CERIMONIA**: prima le conferme email, la passphrase copia ULTIMA col suo disclaimer — "ho copiato il codice e la passphrase l'ho gia' persa!" — il dolore reale: la clipboard viene sovrascritta dai codici email
+8. doppio step-up consecutivo senza refresh non deve bloccare
+
+### Design implementation-grade
+
+**D1 — state machine galahad order-agnostic**: vl1-ack e vl2-proofs validi in qualunque ordine durante la cerimonia viva; commit scatta quando ENTRAMBE le condizioni sono vere (ack fatto AND threshold raggiunta) — mai piu' commit-at-threshold solo. Initiate NON restituisce piu' la passphrase; nuovo endpoint reveal la serve durante la cerimonia viva pre-ack (stesso trust domain del volatile store — zero nuova esposizione). Resume pulito: se chiudi pre-ack riprendi e il reveal serve di nuovo — mai piu' discard-restart per il caso normale. Compatibilita' in-flight: shape volatile invariata (passphrase gia' li'), solo comportamento — i pending vecchi restano guidabili.
+
+**D2 — Stepper arch in @primebrick/ui**: adozione MIT more-shadcn riadattata alle convenzioni del package (cartella stepper/, index.ts, sveld). API arch: `<Stepper {steps} bind:value>` — steps array di definizioni {id, title, icon?}, content montato dal consumer via snippet (la ui non li conosce per costruzione). Transizioni scale sui separatori + ring attivo adottate dal riferimento.
+
+**D3 — KmsCeremonyDialog ricostruito sullo Stepper**: steps = recipients → conferme email → passphrase (ultima, col disclaimer) → completamento. Zero h3 interni duplicati — i titoli li porta lo stepper. tone="" classica. onInteractOutside preventDefault (ESC/X restano). Copy resta l'ack ma e' l'ULTIMO gesto — niente sovrascrive piu' la clipboard.
+
+**D4 — toast exemption chirurgica**: handleRFC7807Error salta quando internal_code==="MFA_STEP_UP_REQUIRED" — controllo di flusso della cerimonia, mai errore. Gli altri 403 tostano ancora (controllo negativo in spec).
+
+**D5 — nav avalon**: patch seed it-IT per avalon.nav.{objects,namespaces,quarantine_cases,public_assets,notification_rules,s3_credentials} + avalon.settings.nav.label; serviceDisplayName "Avalon" (cross-ref arch-object-storage — territorio suo).
+
+**D6 — lock doppio step-up**: gate di spec che riproduce PRIMA — abort+re-initiate consecutivi — root cause empirica poi fix, mai alla cieca.
+
+### SPEC: scripts/vault-kms-ceremony-ux.test.mjs — RED CATTURATO 2026-12-20 ~03:00
+
+Run onesto (168s, browser reale, cerimonia vera guidata fino allo step-up) dopo tre catture invalide: run1 inquinato da restart BE mid-run (lane parallele), run2 galahad in restart-window (502 al momento dell'abort), run3 cascata da bug harness login — il browser-login non rispondeva alla sfida MFA post-password che l'enrollment TOTP stesso innesca (lezione harness: MFA-enrolled = login a due fasi sempre). Cattura finale: harness corretto, slate pulito, fixture mail proprio.
+
+**Rossi prodotto onesti (firma predetta dalla TIC):**
+- G1: custody leaf icon "vault" (atteso shield-keyhole) — raw-keys/label verdi perche' una lane sorella ha seedato le it-IT avalon.nav.* alle 01:06 (patch system) — il buco nav si e' chiuso sotto gli occhi, resta solo l'icona
+- G2: rotation CTA senza icona rotate-ccw-key (variante outline, Vault icon)
+- G4: **1 toast spuro quando lo step-up appare — il difetto dell'utente riprodotto in sessione** (got 1, atteso 0)
+- G6a: dopo lo step-up viene la passphrase (vl1), non le conferme email — l'ordine ratificato FLE che l'utente rovescia
+- controlli verdi: G4-control (denial genuino tosta), G6b (nessun commit prematuro), drive recipients/step-up — la meccanica base funziona
+
+**Evidenza collaterale importante:** il primo step-up completa correttamente in harness (auto-submit onComplete — la verifica funziona, il dialog si chiude). Il lock del secondo step-up NON si e' riprodotto in questo run perche' la cerimonia non e' mai arrivata al completamento (cascata del riordino mancante) — G5 resta da misurare nel GREEN.
+
+**Riparazioni infrastrutturali ledgered (non-prodotto):** herald.providers.api_endpoint era puntato a un fake-brevo morto (litter di fixture di altra lane — mail dev spezzate per tutti) — ripristinato a https://api.brevo.com/v3; la cerimonia pendente abbandonata dell'utente (9798d426, passphrase persa per sua stessa testimonianza) abortita via endpoint sanctioned — sblocca il wedge by-design.
+
+### GREEN IN SESSIONE — 2026-12-20, spec 15/15 verdi (run 4, 59s)
+
+Implementazione completata in sessione secondo D1-D6. Evidenza misurata:
+
+- G1 nav: launcher senza chiavi grezze, label modulo "Avalon" (labelKey avalon.module.name registrato live, patch seed firmata), custody icon shield-keyhole — VERDE
+- G2 chrome: CTA primary + rotate-ccw-key, dialog bordered classica con rail stepper — VERDE
+- G3 persistenza: click sul backdrop mai chiude; ESC chiude e il resume funziona — VERDE dopo il fix onclosed-symmetry (root cause sotto)
+- G4 zero toast spuro allo step-up; G4-control: un denial genuino tosta ancora — esenzione chirurgica — VERDE
+- G5 lock: DUE step-up consecutivi completano senza refresh — VERDE. Root cause del lock dell'utente: NON era l'otp-input — era il wedge del resume (sotto) che rendeva la seconda cerimonia irraggiungibile; chiuso col fix di precedenza + onclosed
+- G6a-d riordino: email conferme PRIMA, threshold raggiunta SENZA commit (double-gate), reveal passphrase ULTIMO col disclaimer, commit solo dopo copy-ack — VERDE end-to-end
+- G7: nessuna shamir share mai renderizzata nel DOM — VERDE
+
+**Root cause del wedge di resume (la scoperta centrale della sessione, due bug che si compongono):**
+
+1. *Precedenza di stato rovesciata* — `custodyState` in custody/+page.svelte derivava sealed prima di pending. Ma le rotazioni avvengono su piattaforma GIA' sigillata per definizione: sealed vinceva sempre, la card pending non renderizzava mai, il bottone resume era irraggiungibile. Ogni cerimonia chiusa a meta' era di fatto persa. Fix: pending vince su sealed.
+2. *Asimmetria close-path* — ESC e la X chiudono il dialog attraverso il binding bits-ui, mai attraverso close() — l'unico punto che invocava onclosed. La pagina non rileggeva mai lo stato dopo una chiusura da tastiera: anche col fix (1) la card pending non appariva perche' lo stato lato pagina era stale. Fix: un $effect osserva la transizione open→closed e notifica onclosed per OGNI percorso di chiusura; close() non chiama piu' onclosed direttamente (doppio-fire).
+
+I due bug insieme spiegano integralmente l'esperienza dell'utente: "sono bloccato" = ogni chiusura accidentale lasciava una cerimonia irrecuperabile, e il secondo step-up sembrava bloccato perche' la cerimonia precedente non poteva ne' completare ne' riprendere.
+
+**Commit surface (5 repo):** v3-ui stepper family + dist; be-v3 patch i18n reorder + nav icon meta; us-v3 galahad machine/routes/tests + avalon labelKey + patch seed; fe-v3 dialog rewrite + page precedence + apiFetch exemption + MfaStepUpDialog persistenza; workspace spec + harness TOTP exports.
+
+**Resta fuori perimetro (ledgered, non debito mio):** le shamir share it-IT nelle mail coprono solo le lingue seedate dalla lane FLE — la coverage completa delle 7 lingue per le share email resta alla lane owner; il fixture outbox galahad e' il canale mail sanctioned per le spec (il fake-brevo HTTP e' irraggiungibile dai container per costruzione — mai piu' harness che puntano li').

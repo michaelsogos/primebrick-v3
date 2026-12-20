@@ -470,3 +470,8 @@ export async function mintStepUpToken(token, { action, target_resource }) {
   if (!verifyBody.action_authorization_token) throw new Error('[test-auth] step-up/verify carried no action_authorization_token — contract drift');
   return verifyBody.action_authorization_token;
 }
+
+// additive exports for browser-driven ceremony specs: the spec types the
+// genuine TOTP into the step-up dialog — enrollment and code computation
+// must be reachable from the outside, never duplicated.
+export { ensureTotpEnrolled, totpNow };
