@@ -5439,3 +5439,37 @@ specs/logger-fix-wave.spec.ts scritta ed eseguita in sessione: 2 pass (python 15
 
 **Frontiera python residua dopo W6.1:** il piano dichiarativo entity-meta è ora censito completo a livello derivazione. Restano da inventariare: negative-scenarios fail-closed (W6.2 candidato — la derivazione throw-ante è contratto), validation MP-14 (seam withColumnConstraints, wave a sé), runtime plane MP-01/03/05/06/07/08/11/12/13 (superfici diverse, waves successive).
 
+### 13.100 — W6.2 TIC + design: censimento scenari negativi fail-closed (2026-12-20 sera)
+
+Ordine utente: "procedi" su raccomandazione W6.2. Doc receipts:
+- dal entity-decorators.ts:1609-2352 — getEntityPersistenceMeta validazione completa letta: ~40 siti di rifiuto derivation-time inventariati
+- entity-decorators.ts:1120-1160 — partition decoration semantics: nullable override VINCE (probe: NO-THROW) — partition/nullable-authored NON è un negativo, scartato con evidenza
+- fabric-spec harness/run.ts:610-680 — driveScenarioSurface: errore testee = fail automatico → il rifiuto deve vivere DENTRO il valore outcome ({thrown: msg}), cattura simmetrica nei due adapter
+- harness/run.ts:295-311 — precedente negativi crypto: outcome shape per rejection è dottrina della casa
+- probe empiriche /tmp/probe_negatives.ts + probe_neg2.ts: 16 candidati verificati THROW con messaggi esatti, 2 scartati (nullable-authored no-throw; pattern sequenza di probe invalido — token validi {seq}/{yyyy}/...)
+
+**Scope disciplinato — 16 scenari negativi, zero estensioni fixture** (tutto il vocabolario serve già):
+- partition (3): non-time-axis, multi-column, unique-missing-key
+- retention (3): off-partition-column, non-time-axis, multi-column
+- write-mode (2): on-audit-facet, on-partition-column (regola parametrizzata per facet — due assi di detection distinte: decorator-facet e column-opt)
+- sequence (2): on-facet-column, non-text-storage
+- iana-of (6): partner-missing, partner-not-instant, combined-with-sequence, double-binding, on-facet-column, non-text-storage
+
+**Deferral documentati:** calculated/also-physical e unique-index/index class-level (richiedono estensione vocabolario fixture — W6.3); foreign-key negativi (richiedono materializzazione multi-entità controllata); reason-of family e partition-child-of (non censiti nemmeno in positivo — prima il positivo); decoration-time validation (invalid pattern, zero-step, self-binding, WriteOnce signpost — W6.3 candidato).
+
+**Design outcome-shape:** wrapper deriveOutcomeFromDeclDoc — try meta / catch {thrown: String(e)}. Positivi byte-invariati (la shape meta non cambia — regressione vietata, verifica byte-identica obbligatoria). Testee python: cattura simmetrica — se non valida produce il suo meta parziale → drift misurato → designed-red onesto. Censimento superficie: 17+16=33 casi. Manifest counts 33, registry rigenerato, matrice riemessa.
+
+### 13.101 — W6.2 CHIUSO: il piano del rifiuto è contratto censito — 33 casi pubblici (2026-12-20 sera)
+
+**Implementazione:** wrapper deriveOutcomeFromDeclDoc (try meta / catch {thrown}) nella fixture — il rifiuto vive dentro il valore outcome, mai errore testee (driveScenarioSurface lo tratterebbe come fail automatico). Cattura simmetrica nei tre punti: estrattore, testee TS, testee python. 16 scenari negativi aggiunti, tutti derivation-time, zero estensioni vocabolario.
+
+**Misure formali (tutte in sessione):** TS 33/33 verde — il reference rifiuta esattamente ciò che deve, mai più mai meno. python 0/33 — e l'evidenza è netta: python ACCETTA SILENZIOSAMENTE ogni combinazione invalida (deriva meta per retention fuori partizione, doppie partizioni, unique senza chiave di partizione) — misconfigurazione silenziosa che diventerebbe comportamento di produzione. Estrazione: 17 positivi byte-identici pre/post (zero regressione verificata), 16 thrown-shape congelate. Spec w62 RED genuino (0/5) poi 5/5 GREEN.
+
+**Riparazione collaterale scoperta in wave (vacuità latente, dottrina oracolo):** la spec W6.1 leggeva il report TS da `<surface>.ts.json` — artefatto fossile che NESSUNA macchina attuale scrive (canonico: `<surface>.json`, build-compliance.ts:130). Passava per coincidenza su un fossile stale — esattamente la classe di rumore che l'oracle-repair esiste per uccidere. Spec evoluta: path canonico + censimento avanzato a 33 (stile casa). Fossili .ts.json (3 in compliance/, territorio ignorato) lasciati in place — output rigenerabile, il rischio era la spec non i file.
+
+**Notizia cross-lane positiva:** la regressione cs schema-domain (0/13 "no response" delle 19:31) è stata RIPARATA dalla lane cs entro un'ora — 13/13 verde alle 18:52 UTC. Il tribunale ha condannato, la lane ha corretto: il sistema funziona come progettato.
+
+**Stato finale suite oracolo: 439 pass / 11 fail — TUTTI migration-lane R.28 in volo** (7 hard behaviors + 4 celle/py migration-outcomes): enforcement corretto sul loro golden riscritto a metà, mai da silenziare. Zero miei, zero cs.
+
+**Frontiera residua documentata dopo W6.2:** calculated/also-physical + unique-index/index class-level + decoration-time validation (W6.3 candidato — richiede estensione vocabolario fixture); foreign-key negativi (materializzazione multi-entità); reason-of e partition-child-of family (prima il positivo); poi il piano runtime MP-01/03/05-08/11-13.
+
