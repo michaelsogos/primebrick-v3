@@ -2202,3 +2202,11 @@ GREEN in-session → prova del 9 visual → ledger + path-scoped commit.
 
 **Status: ✅ COMPLETE — the compliance family is now coherent end to end:
 the entrance matches the seven rooms.**
+
+### Cross-ref (2026-12-20): home accessibility surface — user derogates «home non toccata»
+
+User verbatim directive: accessibility gets «un blocco tutto suo» on the home,
+under the ISO 27001/NIS2 section — the explicit derogation to the round-1
+doctrine, for this one section. Execution ledgered in
+`feature-website-home-backlog.md` item 4 (same round also carries the pin
+collision repairs + ISO enrichment). The P28 truth frame binds the copy.
