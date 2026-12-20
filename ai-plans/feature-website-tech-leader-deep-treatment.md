@@ -41,14 +41,15 @@ va proposto all'utente come candidato opzionale, mai inserito di default.
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-20 | T0.5 census claim-per-claim con controprobe live su sdk/be/dal/fe/docs — incl. autocorrezione grep su path errato (audit REALE, verdict emendato) | ✅ done | Part A — ogni verdict con prova file:line o assenza-verificata | T1 anatomy candidati → utente decide |
+| 2026-12-20 | TL2 preview single-pass: spec RED 22/24 → impl 7 proof + page → GREEN 24/24 in-session → prova del 9 playwright (7/7 proof canonical order, heights 806-900px, grid 1024px, zero console errors, typecheck 0) | ✅ done | specs/tl-deep-preview.spec.ts GREEN; truth filter scoped a <main> dopo diagnosi hit megamenu (chrome onesto, fuori scope lane); scan rows allineate all'artefatto compliance reale ratificato SA (mai inventate) | utente valuta /it/preview/tl-deep/ → ratifica → TL3 merge canonico ×6 |
 
-## Status: 🟠 T0.5 COMPLETO — awaiting decisioni utente su T1 anatomy — Plan date: 2026-12-20
+## Status: 🟠 TL2 PREVIEW LIVE — awaiting valutazione utente su /it/preview/tl-deep/ — Plan date: 2026-12-20
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | TL0 | T0.5 census evidence | ✅ | 2026-12-20 | Part A |
-| TL1 | T1 anatomy candidati + decisione utente | ⏳ | post-TL0 | incl. eventuale candidato aloneware opzionale |
-| TL2 | Preview iterata /[lang]/preview/tl-deep/ ratificata | ⏳ | post-TL1 | metodo rodato ×3 |
+| TL1 | T1 anatomy candidati + decisione utente | ✅ | 2026-12-20 | ratifica utente "tutto" — 7/7 candidati incl. aloneware opzionale |
+| TL2 | Preview single-pass /[lang]/preview/tl-deep/ costruita — awaiting valutazione utente | 🟠 | 2026-12-20 | GREEN 24/24, prova del 9 ok — manca la ratifica utente sezione-per-sezione |
 | TL3 | Merge canonico ×6 type-enforced, morte preview | ⏳ | post-TL2 | mappa RESTA/MUORE |
 
 ---
