@@ -187,3 +187,63 @@ Indagine evidence-first sullo stack reale, due cause radice distinte trovate e r
 Verifica: screenshot popover prima/dopo — tutte le etichette nav in italiano,
 titolo pagina "File" tradotto. Prova del 9 end-user completata.
 
+
+## LEDGER 2026-12-20 (notte, tarda) — DOTTRINA NAV GROUPS: enforcement per costruzione — SPEC VERDE 6/6
+
+Mandato utente (verbatim): "la NAV NON PUO ESSERE MAI A 2 COLONNE, la 2° colonna
+serve a definire cartelle di navigazione, mai leaf, come e' stato possibile!" —
+opzione A ratificata (hard enforcement). CORREZIONE utente decisiva (verbatim):
+"non e' vero quello che dici, esiste un preciso default a colonna 2 che se non
+viene dichiarato finisce tutto li! calderone unico, ed e' questo che mi
+aspettavo! sibling di settings propri" — il meccanismo corretto e' ASSORBIMENTO,
+non rifiuto: il calderone operational_area esisteva gia' per le leaf
+entity-derived (precedenza A6: default_operational_group → operational_area per
+self-rooted); le leaf AUTHORED sciolte lo scavalcano — quella e' la corruzione.
+
+**Causa radice**: la pipeline nav in createMicroservice (deriveEntityNav →
+mergeBuiltinNav) non toccava mai le leaf authored a livello radice — avalon ne
+dichiarava 7-9 piatte, renderizzate sciolte in colonna 2 del launcher.
+
+**Implementazione** (sdk, 3 file):
+- `potUnassignedNavLeaves` in http/derive-entity-nav.ts — pure, stessa algebra
+  upsertNavLeaf/cosmeticNavMerge/derivedNavGroupFactory: leaf radice →
+  default_operational_group se dichiarato, altrimenti operational_area;
+  merge mai duplica; ordine/default/cosmetici preservati; gruppi authored e
+  figli nested mai toccati; moduli system-participating esenti (la owner folder
+  E' il loro container — stessa algebra della derivazione entita').
+- wiring in create-microservice.ts come PASSO FINALE della pipeline (dopo
+  mergeBuiltinNav) — impossibile-per-costruzione: nessuna authoring, derivazione
+  o contributo builtin puo' lasciare una leaf sciolta alla radice.
+- export da index.ts.
+
+**Prova protocollo** — controllo negativo onesto: stash dei 3 file + rebuild +
+reload avalon → spec RED 5/5 subtest rossi (A1/A2/A3 corruzione live misurata,
+B1 funzione assente, B2 payload corrotto); ripristino + rebuild → GREEN 6/6:
+- A1 zero leaf sciolte in colonna figli di avalon; A2 le righe sono cartelle che
+  non navigano mai; A3 "I miei file" dentro il calderone Operazioni;
+- B1 macchina: potting, precedenza default_operational_group (crm), esenzione
+  system-modules, merge senza duplicati;
+- B2 payload live registrato: zero leaf radice, files/personal dentro
+  operational_area.
+Nota onesta': il RED di B1 era parzialmente inquinato da bug harness (import
+Windows senza file://) — la famiglia A e B2 misuravano comunque la corruzione
+vera; il verde di B1 post-fix e' genuino.
+Prova visiva end-user: screenshot launcher — colonna 1 di avalon mostra SOLO
+"Operazioni" e "Impostazioni storage" (il calderone sibling di settings, esatto
+come atteso dall'utente), le foglie dentro Operazioni.
+
+**Reti di regressione**: drive-s1 explorer 9/9 verde dopo tutti i reload;
+sdk vitest 119/119 test nav verdi (7 failure ambientali preesistenti in
+git-tooling/nats/redis, non nav); crm/herald/nimue/chancellor re-registrati
+col nuovo sdk con ZERO errori boot — blast radius assorbito per costruzione
+(le loro leaf sciolte finiscono nei rispettivi calderoni senza sparire).
+
+**DEBITO EMERSO, NON MIO — amplificato dalla riparazione** (riportato alla lane
+object-storage): dentro il calderone ora si vedono molte leaf entity-derived con
+chiavi grezze (avalon.access_tickets.nav, avalon.multipart_uploads.nav,
+avalon.*.nav.create...) — la famiglia traduzioni avalon.entities.* gia'
+ledgered, ora piu' visibile. Inoltre le create-leaf derivate affiancano le
+list-leaf nel launcher (design della derivazione, non questa lane).
+OSSERVAZIONE aperta per l'utente: la sidebar di sinistra renderizza le leaf del
+modulo in forma piatta (superficie diversa dal launcher, suo design proprio) —
+se la dottrina cartelle vale anche li, serve una decisione esplicita.
