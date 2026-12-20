@@ -481,6 +481,13 @@ ERRORE MIO riportato in chat: avevo detto "team non esiste da nessuna parte nell
 - Sintesi 3.14 punto 4: team = entita' platform-level org-scoped flat (no nesting v1), **grantee_type 'team' AGGIUNTO al vocabolario object_grants UNA volta sola coordinato drive+vault** — il contratto storage (user/org/role/module) e' pre-ratifica teams e va esteso.
 - Conseguenza scope slice S-GRANTS: enforcement risolvibile OGGI per owner/user/org/role; grantee 'team' entra nel vocabolario ma la risoluzione membership resta in attesa dell'entita' team (lane orgs) — non esiste ancora tabella team.
 
+### STATO 2026-12-20 sera — pulizia branching ordinata dall'utente, lane in attesa
+
+Utente verbatim: "perfetto aggiorna il piano io ho capito e la strada e' quella giusta [...] preparati a partire dopo la pulizia. Ora il tuo compito e' pushare e committare e chiudere tutte le feature che ti riguardano, dobbiamo fare pulizia del branching compulsivo che hai generato! e poi aspetti me!"
+- Cross-link scritti: `arch-object-storage.md` INBOX (acl_model superato — grantee/visibility/inheritance) + `feature-user-vault-zeroknowledge.md` 3.14bis (coordinamento teams, MAI role in ACL).
+- Chiusura branch `feature/drive-file-explorer` in workspace+us-v3 dentro `feature/fabric-instance-pin` (base reale di fork — divergenza 0 misurata). NOTA TOOL: `gitflow.ts finish` hard-coda feature→develop (`tools/gitflow.ts:68`) — inutilizzabile per questa topologia, trascinerebbe TUTTO fabric in develop contaminando la baseline con lavoro mid-flight di altre lane. Chiusura manuale replicando la semantica governed esatta (merge --no-ff, push base, delete local+remote, audit). Debito ledgerato: il tool deve crescere un override base per la realta' multi-lane integration-branch.
+- Spec RED S-GRANTS PRONTA A PARTIRE al via dell'utente — design completo ratificato, zero domande aperte.
+
 ### RATIFICHE UTENTE 2026-12-20 (verbatim binding) — modello ACL puro + inheritance
 
 Verbatim chiave utente: "4, il mio era un esempio" / "ACL per user, org e team (NON ruolo)" / "users sono contenuti in teams e in orgs e i teams sono contenuti in orgs e contengono users" / "di base il file parte che e' mio e basta — acl USER ALL, ORGS NULL (non deny), TEAMS NULL" / "senza diritti non vede, con diritto minimo read vede" / "le cartelle fanno inheritance — se la cartella e' condivisa per orgs RW allora anche il file lo e'" / "l'ortogonalita' della visibility serve davvero?"
