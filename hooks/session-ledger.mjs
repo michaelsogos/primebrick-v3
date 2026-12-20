@@ -73,13 +73,13 @@ if (evt.tool_name === "exec") {
   const cmd = evt.tool_input?.command ?? "";
   const out = evt.tool_response?.output ?? "";
   const ok = evt.tool_response?.success !== false;
-  const mentionsTest = /playwright\s+test|vitest(\s+run)?/.test(cmd);
-  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b/.test(out);
+  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test/.test(cmd);
+  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|\d+\s+(pass|fail)\b/.test(out);
   if (mentionsTest && testEvidence) {
     ledger.test_runs.push({ command: cmd.slice(0, 200), success: ok, ts });
   }
   const mentionsCommit = /git\s+(-C\s+\S+\s+)?commit\b/.test(cmd);
-  const commitEvidence = /\[[\w\/.-]+\s+[0-9a-f]{7,}\]|\d+ files? changed/.test(out);
+  const commitEvidence = /\[[\w\/.-]+\s+[0-9a-f]{7,}\]|\d+ files? changed|\d+ insertions?\(|create mode \d+/.test(out);
   if (mentionsCommit && commitEvidence && ok) {
     ledger.commits.push({ command: cmd.slice(0, 120), ts });
   }

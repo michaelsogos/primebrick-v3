@@ -5661,3 +5661,11 @@ Ordine utente: "procedi". Doc receipts:
 **Ambientale:** partman va installato con schema dedicato esplicito (`CREATE SCHEMA partman; CREATE EXTENSION ... SCHEMA partman`) — fatto documentato per la prova.
 
 **Debiti registrati:** piano evoluzione (db-snapshot sintetico, wave a sé); indice vocab estensione sort/nulls/opclass/hnsw deferita; w65 spec totals evolution valutata in anti-fallout.
+
+### 13.110 — hook session-ledger: fix rilevamento bun test + commit evidence (2026-12-21, approvazione utente opzione 1)
+
+**Problema diagnosticato empiricamente** (sonda sintetica PRIMA del fix): lo stop-gate legge il ledger di sessione, ma il ledger non vedeva le esecuzioni `bun test` (regex solo playwright/vitest, sia comando sia formato output) né i commit il cui output sopravvive troncato alle sole righe `create mode`/`insertions(+)` — falsi blocchi "spec mai eseguita"/"commit mancante" a obblighi in realtà assolti. È la causa strutturale dell'episodio stop-gate che aveva costretto al commit dell'edit utente.
+
+**Fix (3 regex, nient'altro):** `mentionsTest` +`bun\s+test`; `testEvidence` +`\d+\s+(pass|fail)\b` (formato output bun); `commitEvidence` +`\d+ insertions?\(` e `create mode \d+`.
+
+**Prova del 9 verde:** sonda post-fix — bun test rilevato 1/1, commit rilevati 2/2, anti-rumore intatto (heredoc che menziona `bun test` NON registrato, commit fallito NON registrato — dottrina evidence-based preservata).
