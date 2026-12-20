@@ -5603,3 +5603,35 @@ Ordine utente: "procedi". Doc receipts:
 **Debito aperto registrato (decisione utente pendente):** la generazione DDL composta NON è coperta da nessuna superficie permanente — la prova è verifica di sessione. Candidata superficie schema-ddl-generation nel piano runtime.
 
 **PIANO DICHIARATIVO COMPLETO AL 100%.** Frontiera residua: il piano runtime MP-01/03/05-08/11-13 — superfici comportamentali nuove da costruire.
+
+### 13.108 — W7.1 TIC completato + design: superficie permanente schema-ddl-generation — il buco chiuso in tribunale (2026-12-21)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:110-143` — createTableSql: colonne type/default/null, PK con inclusione colonna partizione, FK inline con azioni, PARTITION BY RANGE
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:64-97` — indexDdl: rendering completo sort/nulls/opclass/using/with/where/nulls-not-distinct
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:99-108` — partitionSetupSql: partman create_parent + retention config UPDATE
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:188-220` — audit-trail artifact: tabella `_audit` PARTITION BY RANGE + partman wiring + 2 indici, shape fissa
+- `primebrick-dal-v3/src/schema-diff/build-entity-snapshot.ts:141-250` — FLE: colonne secured MAI nella base — artifact `<table>_pii` derivato
+- `primebrick-dal-v3/src/schema-diff/schema-snapshot.ts:330` — RISCONTRO CRITICO: compareSnapshots stampa generatedAt con orologio reale — volatile, normalizzazione obbligatoria in estrazione (il timestamp è rumore, non contratto)
+- `primebrick-v3-dal-py/src/primebrick_dal/` — inventario python: entity/sqlgen/migrations esistono, NESSUNA pipeline schema-diff/DDL — la frontiera sarà measured-red onesta su tutto
+
+**Design superficie:**
+- input scenario: `decls: EntityDeclDoc[]` (multi-entità — FK realistiche) + opzionale `db_snapshot` sintetico (piano evoluzione — DEFERITO documentato a wave futura)
+- outcome: il testo della patch SQL emessa dalla catena reale materializeEntityClass → buildEntitySnapshot (orologio fissato) → compareSnapshots contro db vuoto → buildSqlPatchFromMetaDiff, con header generatedAt normalizzato a costante — byte-exact deterministico
+- la stessa fixture entity-meta-derivation è il vocabolario — nessuna duplicazione: scenari DDL usano gli stessi documenti wire
+
+**Scope W7.1 — 8 scenari creation-plane:**
+1. create/plain-columns-type-inventory — inventario tipi + nullabilità
+2. create/defaults-family — uuidv7/raw/audit auto-defaults in forma DDL (il cuore W6.5)
+3. create/unique-singles-and-groups — unique singolo + named group
+4. create/indexes-class-and-column — indice colonna + class-level con where
+5. create/partition-retention-partman — PARTITION BY RANGE + wiring partman + retention
+6. create/audit-trail-artifact — tabella _audit derivata completa
+7. create/foreign-keys-inline — FK inline con azioni on-delete/update
+8. create/field-secured-pii-extension — base senza secured + artifact _pii
+
+**Piani negativi: NESSUNO by-design** — le dichiarazioni invalide sono rifiutate a monte nella derivazione (già censito in entity-meta-derivation, 41 rifiuti): il DDL non le vede mai. Documentato.
+
+**Scarti documentati:** piano evoluzione (add-column/drift/rename-heuristics — richiede vocabolario db-snapshot sintetico, wave a sé); sort/nulls/opclass/hnsw negli indici (non esprimibili nel wire vocab attuale — estensione deferita); partition-child-of non produce DDL (runtime cascade membership — piano runtime); sequence columns non producono DDL (machinery runtime); calculated mai fisiche by construction.
+
+**Prova del 9 design:** applicazione patch rappresentative su Postgres 18 live — verifica partman presence nel container (se assente: scenario partizione verificato a testo, gli altri applicati live) + information_schema.
