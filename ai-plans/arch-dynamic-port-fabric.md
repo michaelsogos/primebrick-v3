@@ -1384,3 +1384,38 @@ Prova del 9 sulla catena canonica reale: zero falsi positivi sui 93 file.
 Commit 6a93ead → merge 5a9b56b in develop, pushato. La lane harness è chiusa
 in governance completa: migrazione finita, debito zero, enforcement sia del
 rosso non ratificato sia del verde vacuo.
+
+
+## R.36 — 2026-12-20 — spec lancelot docker-era: sonde convertite, 8/12 verdi
+
+**Fatto**: `scripts/lancelot-bun.test.mjs` convertita dall'era Windows-host
+(python/powershell/cmd-npx) alle sonde docker-native. Commit us-v3 e75b559
+in develop, branch `feature/lancelot-docker-era-spec`.
+
+**Verita' misurate post-conversione**: B1 ✔ (lignaggio: contratto corretto
+a >=123 — le patch sono immutabili, conteggio gia' a 124), B3 ✔ (docker
+inspect del container — in era docker il processo E' il container), B4-B8 ✔,
+B10 ✔ typecheck verde (~2min su mount virtiofs — il timeout 30s di npx era
+SEMPRE stato il probe, mai il typecheck).
+
+**Verita' operativa importante**: editare file dentro us-v3 innesca il
+reload del dev-container lancelot — le sonde HTTP misurate durante il
+reload flakano rosse mentre il servizio e' sano. Mai misurare durante un
+edit-settle. Seconda verita': il typecheck gira in container sacrificale,
+mai in quello che serve traffico (effetto osservatore sulla CPU).
+
+**B2 — pronto per la prossima sessione** (censimento esatto dei 5 file):
+- crypto meccanica x3 (auth-uniform-responses, oauth-authorization-security,
+  oauth-success-path): `randomBytes(n).toString("hex"|"base64url")` →
+  crypto.getRandomValues + helper; `createHash` → `new Bun.CryptoHasher("sha256").update(s).digest(...)`
+  drop-in sync bun-native; `randomUUID` → `crypto.randomUUID()` web standard.
+- fs x2 (credentialed-migration, oauth-migration): fixture read/write/exists/
+  mkdir → `Bun.file().text()/exists()` + `Bun.write()` (async, ripple nei
+  test body gia' async); `join/dirname/fileURLToPath` → `import.meta.dir` +
+  template string (i path sono costanti per-file).
+- NOTA: le spec sono live contro il BE — verificarle richiede lo stack su
+  e il reload-settle (vedi sopra).
+
+**Rossi onesti restanti (non di questa sessione)**: B9 (dev-stack wiring
+lancelot — verificare se gap reale o sonda stantia), B11 (purga sdk/dal —
+arco grande), B12 (espulsione express — arco grande). La lane continua.
