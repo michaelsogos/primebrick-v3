@@ -235,3 +235,26 @@ gitflow governed: audit → finish feature → develop, release/<version> → ma
 push (Cloudflare auto-deploy su main) → back-merge develop. La feature branch
 `feature/ai-debt-narrative` porta ANCHE il merge SA oltre al TL — la finish chiude
 entrambi i lavori in una sola release, coerente con la storia del branch.
+
+---
+
+## RILASCIO 3.19.0 — procedura governed completata lato git (2026-12-20 sera)
+
+Sequenza eseguita per `docs/gitflow.md`, zero deviazioni:
+
+1. `gitflow.ts audit` — clean (2 branch aperti legali in parallel-lanes era:
+   feature/ai-debt-narrative mio + feature/compliance-pages lane parallela non mia)
+2. `gitflow.ts finish feature/ai-debt-narrative` — merged --no-ff in develop, pushed,
+   deleted local+remote. Il branch portava 9 commit: programma aloneware completo
+   (home+visionary+cto), footer compliance column, merge canonico SA, merge canonico TL
+3. `release/3.19.0` creata da develop, version bump package.json 3.18.0→3.19.0 (dcce9d7)
+4. **Pre-release local gate verde**: `pnpm run build` — check 0 errori + test:static
+   full green + astro build completa + postbuild check-orphans OK ×6 lingue
+5. `gitflow.ts finish release/3.19.0` — merged --no-ff in main, tag 3.19.0, pushed,
+   back-merge main→develop, deleted local+remote. Audit finale clean.
+6. Cloudflare CI triggered dal push main (f424d57) — deploy in corso al momento
+   della scrittura. Produzione ancora 3.18.0 alla prima probe.
+
+Resta: deploy watch footer marker → 3.19.0, prova del 9 produzione sulle pagine
+toccate (tech-leader ×6, solution-architect, home aloneware, visionary, cto),
+ledger closure con evidence produzione.
