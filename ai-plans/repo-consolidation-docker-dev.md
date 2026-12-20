@@ -37,7 +37,17 @@ tutti i tree puliti (dirty:0), tutti 0-behind develop.
 
 ## TOC execution ledger
 
-(pending — compiled per group)
+### GROUP A — 2026-12-21 — CLOSED ✅
+
+| repo | branch chiuso | esito verificato |
+|---|---|---|
+| primebrick-decimal | feature/licensing-notices | merged develop, pushed, deleted L+R — audit clean |
+| primebrick-v3-docs | feature/privacy-retention-matrix-docs | merged develop, pushed, deleted L+R — audit clean. ORFANO trovato+rimosso: chore/gitflow-cadence-docs (zero commit unici, diff vuoto — cancellazione lossless provata) |
+| primebrick-v3-core | feature/fabric-instance-pin | merged develop, pushed, deleted L+R — audit clean |
+| primebrick-v3-ui | feature/tables-dictionary-icon | merged develop (39 commit programma AI-module vendoring), pushed, deleted L+R — audit clean |
+
+Nota: merge tutti lossless — 0 behind develop, zero dirty, branch gia pushati.
+Docker-impatto: nullo per costruzione (tree content preserved by merge).
 
 ## Groups roadmap
 
