@@ -5747,3 +5747,19 @@ Ordine utente: "procedi". Doc receipts:
 **Prova del 9 end-user (temp/prova9_w81.mjs, cleanup dopo):** entità `Ordine` dichiarata come un brick la dichiarerebbe — numero_ordine write-once, note_interne write-only. Esperienza consumatore reale fuori da ogni harness: creazione con echo senza note; correzione del numero rifiutata con il messaggio testuale esatto «update: write-once column Ordine.numero_ordine already holds a value — the write-once lifecycle is absolute (no correction path)»; rotazione note legittima accettata mai echo-ata; database che persiste le note «margine riservato 18%» mentre l'audit porta `{}` — il fatto del cambiamento senza mai il valore. Cleanup completo.
 
 **Decisioni di design in corso d'opera documentate:** caso frozen-after-late-set rimosso pre-implementazione (ridondante byte-identico); spec corretta sull'asserzione volatile (la costante di arrange non è volatile).
+
+### 13.114 — W8.2 TIC + design: superficie ref-display-joins — display join generici @Ref (2026-12-21)
+
+**Doc receipts:**
+- `primebrick-dal-v3/src/entity/entity-service.ts:1040-1084` — refDisplayJoinsFor: LEFT JOIN per colonne refEntity non-audit non-clone, skip se target unregistered/display null (degradazione raw uuid by design), proiezione `<col>_name` con renderDisplayTemplate; secured template keys → app-side composition (FLE, mai SQL)
+- `primebrick-dal-v3/src/entity/entity-registry.ts:1-70` — registry process-globale name→service, auto-registrazione dentro dal.entityService, api-name PascalName→snake, unregistered degrada a raw uuid mai wrong-join
+- `primebrick-dal-v3/src/query/display-template.ts` — template `"${key} (literal)"`: token contro colonne target validati a construction (ValidationError mai 42703), composito NULL solo se TUTTI i token null, single-token bare-ref null-propagating, COALESCE fallback raw uuid su orfani
+- sonda live PG18 (temp/probe_w82.mjs): linked `"Rossi SRL (C-100)"` esatto; null-ref → name null; orfano → name = raw uuid text (fallback); get=list stessa verità; chiavi SOLO customer_uuid+customer_uuid_name (nessun _ref_entity/_ref_key — quelli sono audit-specific)
+
+**Design superficie `ref-display-joins` — 7 casi, ops svc-list/svc-get (read-only):**
+- fixture schema fabric_spec_ref: target RefCustomer (display composito) + RefCarrier (multi-ref), referrer RefOrder con customer_uuid/carrier_uuid/ghost_uuid @Ref
+- ghost_uuid punta a nome MAI registrato — la degradazione censita senza inquinare la registry process-globale
+- casi: linked composite list+get, null-ref propagation, orphan fallback raw uuid, partial-null-token rendering, unregistered degradation, multi-ref same row
+- python: measured-red reale — python _list_shape costruisce solo join audit-actor, zero registry/display-template (MP-01 documentato)
+
+**Scarti documentati:** sort/search su alias display generici (machinery list-composition — wave a sé, la sonda ha mostrato che sort_by sull'alias è validato dallo sortableUniverse e va censito nella surface list-composition); single-token template variant; FLE secured-template app-side composition (macro-wave FLE); cross-schema refs (schema-domain guard).
