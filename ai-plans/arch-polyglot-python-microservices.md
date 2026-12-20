@@ -5424,3 +5424,18 @@ specs/logger-fix-wave.spec.ts scritta ed eseguita in sessione: 2 pass (python 15
 **Escluso consapevolmente:** validation MP-14 (seam withColumnConstraints separata — wave a sé), negative-scenarios fail-closed (W6.2), runtime plane (W6.2+), cache MP-08 (service-level withCache, non decorator-plane). Escaping golden vector: candidato minore incluso se budget lo consente.
 
 **Spec RED end-user:** TS 16/16 verde, python designed-red misurato sui nuovi scenari, matrice riemessa — il censimento dichiarativo completo visibile pubblicamente.
+
+### 13.99b — W6.1 CHIUSO: censimento dichiarativo raddoppiato, frontiera pubblica 17 scenari (2026-12-20 sera)
+
+**Implementazione:** fixture estesa (ColumnDeclDoc + campi deletable/clone/ownership_edge/partition/retention + opzioni entità audit_trail/clonable/events/indexes), +9 scenari — events-config splittato in due (except-list e full-opt-out separati): totale 17, non 16. Estrazione byte-identica verificata (doppia run diff nulla).
+
+**Misure formali (tutte in sessione):** TS 17/17 verde — la reference deriva ogni fatto dichiarato. python 0/17 designed-red misurato con drift dettagliato — la condanna è pubblica: `entity-meta-derivation | + | -` sullo scoreboard. Spec w61-declaration-census.spec.ts: RED genuino pre-misura (3 fail) poi 4/4 GREEN.
+
+**Rottura oracolo scoperta e riparata in wave (debito MIO di completamento):** il registry macchina-generato non era mai stato rigenerato dopo W6.0 — la matrice enumerava 8 casi su misure da 17. Rigenerato (registra i 17) + riemissione --emit-only. Anche spec/manifest.json counts.cases 8→17 — il censimento dichiarato ora pareggia quello estratto.
+
+**Evoluzioni spec governate (verità spostata da wave successive, stile casa):** oracle-repair.spec.ts — le 2 asserzioni di inversione logger riscritte alla verità post-chiusura (ts verde 15/15) con nota EVOLUTION in header; m3-exit-gate.spec.ts — asserzione cs-blank storica evoluta: cs null solo FUORI dalle 4 superfici container-misurate ratificate (era vacuamente verde senza misura locale, rossa con — instabile, esattamente la classe di rumore che l'oracle-repair wave esiste per uccidere).
+
+**Stato finale suite oracolo: 432 pass / 13 fail — ZERO miei.** Ogni rosso residuo è enforcement corretto di debito straniero in volo: (a) lane migration R.28 bun-native — golden migrations riscritto a metà nel working tree (sporco straniero), 10 asserzioni condannano outcome-shape cambiate e py migration-outcomes 3/11; (b) REGRESSIONE CS NUOVA DI OGGI: schema-domain cs 0/13 "no response from testee" in container — era verde stamattina, golden immutato da W5: la lane cs ha rotto il suo testee in giornata (3 asserzioni). Entrambe registrate — le lane proprietarie devono chiudere; il tribunale NON deve essere silenziato.
+
+**Frontiera python residua dopo W6.1:** il piano dichiarativo entity-meta è ora censito completo a livello derivazione. Restano da inventariare: negative-scenarios fail-closed (W6.2 candidato — la derivazione throw-ante è contratto), validation MP-14 (seam withColumnConstraints, wave a sé), runtime plane MP-01/03/05/06/07/08/11/12/13 (superfici diverse, waves successive).
+
