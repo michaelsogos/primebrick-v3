@@ -5873,6 +5873,14 @@ Ordine utente: "procedi". Doc receipts:
 
 ### 13.122 — W8.5 TIC + design: superficie cache-runtime — withCache su Redis vivo (2026-12-21)
 
+W8.5 CHIUSA (2026-12-21): cache-runtime censita — finita in develop, pushata, audit pulito.
+
+**Esiti misurati:** 8 casi congelati byte-per-byte su PG+Redis vivi (db logico redis 9 dedicato alla fixture — db 0 resta al dev BE). TS 8/8 verde al primo run. Python 0/8 — frontiera profonda e onesta: assenza totale di cache machinery + la divergenza di rappresentazione int8 gia pubblica in write-modes/sequence-runtime. Estrazione byte-identica su doppio run. Spec RED 0/6 -> GREEN. Prova del 9 narrativa su stack vivo: 4 atti dimostrati (miss popola, hit serve, update invalida, cache-morta degradazione graziosa con warn).
+
+**Verita congelate censite:** key format `dal:{table}:{uuid}` verbatim; hit serve la verita cached entro TTL anche dopo mutazione out-of-band; degradazione di tipo on hit (bigint/Date arrivano stringhe — il round-trip JSON le appiattisce, censito verbatim); update invalida il prefisso entita intero; add MAI invalida (la riga nuova non era in cache, niente di esistente e cambiato); entita non-@Cached mai materializza chiavi; cache-morta: lettura corretta + warn `[cache]`, scrittura persiste comunque; conflitto ERR01 evicts la chiave — self-healing per scritture out-of-band.
+
+**Incidenti di wave:** proiezione entries oggetto-chiave sfuggiva al masking posizionale (i masking camminano i valori, non le chiavi) — ristrutturata come array allineato alle chiavi ordinate. Testee python prima stesura importava core.db.executor inesistente — riallineato al pattern primebrick_dal della casa.
+
 **Doc receipts:**
 - `primebrick-v3-sdk/src/cache/cached-repository.ts:1-37` — contratto: writes DB-first sempre, invalidazione post-write best-effort (swallow warn), reads fallthrough su QUALSIASI cache failure; solo @Cached; solo findById/findByUUID/find — mai findAll/findByPage; add NON invalida
 - `cached-repository.ts:230-258` — conflitto ERR01/ERR03 su guarded write EVICTS la chiave — self-healing per scritture out-of-band
