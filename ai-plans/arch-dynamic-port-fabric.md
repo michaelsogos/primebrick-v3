@@ -1226,3 +1226,31 @@ DAL cli/migrations/decorators.
 **STOP-GATE falso positivo documentato**: il gate ha misurato "128 unpushed commits" nell'sdk — la misura conta i commit della linea di lane non ancora su main (develop è 148 avanti a main), che è lo stato NORMALE gitflow (main avanza solo a release close). Verificato: zero unpushed reali su ogni HEAD della costellazione. Candidato raffinamento del gate: misurare contro il tracking del branch, non contro main.
 
 **Conseguenza per la ripresa della lane** (pin R.26k): il lavoro pinnato (DAL purge, harness migration, B2, B10, coda Express) vive ora su develop — alla ripresa si riparte da develop, non dal branch chiuso.
+
+## R.27 — CUTOVER DOCKER ESEGUITO (2026-12-20 sera, lane drive — disclosure incursione, direttive utente binding)
+
+**Direttive verbatim utente**: "BE MORTO; IMPERITURAM MORTEM" (il be-v3 non si resuscita, mai, neppure come stopgap) + "LA DOTTRINA! LO LANCI DA DOCKER! SEMPRE!" (lancelot in container, il processo host non esiste). Esecuzione della lane drive per ordine esplicito — territorio della lane fabric, incursione documentata qui per intero.
+
+**Contesto**: consolidamento ha ereditato develop con boot be-v3 rotto (Bun undefined sotto tsx — rottura nota accettata). Piattaforma ferma: 863+ retry di registrazione avalon nel vuoto. Verifica empirica preliminare: il codice lancelot boota perfettamente sotto bun (cascata completa) — il debito era solo di forma di esecuzione, non di codice.
+
+**Fatto** (ogni riga con evidenza):
+1. **lancelot/Dockerfile creato** — solo dev target, mirror esatto herald/chancellor (oven/bun:1.1.0-alpine, NODE_ENV=production, git+ssh, guardia WORKSPACE_ROOT_IN_CONTAINER). Lo stage produzione assente per design onesto: lancelot è mid-migration, il deploy artifact non esiste — il commento nel file lo dichiara. Immagine `primebrick-lancelot:dev` costruita. Compatibilità verificata empiricamente prima: Bun.Glob + Bun.CryptoHasher esistono su 1.1.0 (probe nel container avalon).
+2. **dev-stack.mjs**: entry `be` (primebrick-be-v3, host tsx) **rimossa** — era lo strumento di resurrezione, imperituram mortem applicata. Entry `lancelot` docker aggiunta: network primebrick-infra-net, publish 3001:3001, env DATABASE_URL container-shaped + PRIMEBRICK_MIGRATION_TRUST=dev + PRIMEBRICK_DEV_CONTAINER=1, dev-watch come i brick. Niente PRIMEBRICK_ADVERTISE_URL: lancelot self-enrolla come api senza base_url per design (è l'autorità, mai heartbeat).
+3. **Port flip** lancelot/src/index.ts: 3011→3001 — esattamente il cutover che il commento TEMP prescriveva.
+4. **system.config_entries container-shaping** (live DB): nats_url→nats://primebrick-nats:4222, redis_url→redis://primebrick-redis:6379 (il pattern brick convergente, verificato in herald/avalon/chancellor rows), idp_endpoint+oidc_issuer_url→http://primebrick-casdoor:8000. Consumo verificato prima del flip: in auth_mode STANDALONE il browser non naviga mai casdoor (grep fe-v3 produzione: zero hit) — l'endpoint è server-only; MCP oauth authorize è edge feature dev.
+5. **test-auth-actor.mjs**: traduzione host-side aggiunta in loadIdpConfig — endpoint container-shaped (primebrick-*, host.docker.internal) → 127.0.0.1 stessa porta per il tooling che gira su host. Behavior-preserving: localhost passa intonso.
+
+**Verifica — la verità misurata**:
+- health `ok:true` — db 18.4, idp casdoor v3.118.0, redis 8.8.0, nats 2.14.3 TUTTI verdi dentro il container (llm rosso solo transitorio: nimue poi online).
+- cascata registrazione completa: avalon/crm/herald/chancellor/galahad/boilerplate/nimue online nel registry — i 863 retry morti hanno trovato risposta.
+- **spec L1: 6/12** — TUTTI i gate di verità end-user verdi: B1 (cittadino+lineage), B4 (health), B5 (auth surface), B6 (/svc proxy 401 RFC7807 — transport vivo), B7 (MCP), B8 (continuità migrazioni: boot no-op pulito, zero riapplicazioni).
+- **B3/B9/B10 sono bug di MISURA della spec stessa**, non verità rotte: B3 quoting python rotto (single-quote collision nel probe powershell — la spec non è mai arrivata a eseguirlo prima); B9 git grep su path fuori repo (strutturalmente impossibile); B10 backslash JS mangiati nel path cmd (`\g`→`g`). Le stesse verità verificate empiricamente: container cmd = bun dev-watch lancelot (mai node/tsx/be-v3), dev-stack status TRACKED ctr, `npx tsc --noEmit` exit 0. **Debito per la lane fabric: riparare i tre probe.**
+- **B2/B11/B12 restano genuinamente ROSSI** — sono il debito mid-migration già ledgered dalla lane (B2 test files, DAL purge ~15 offenders, coda Express). Intoccati: coda della lane, non blocchi di runtime.
+- **PROVA DEL 9 end-user sullo stack reale**: mint utente casdoor reale → POST /api/v1/auth/login → **JWT emesso** (la catena server-side casdoor morta fino a stamattina) → POST /svc/avalon/api/v1/actions/files_tree col token → **200 con dati reali** (disco personale risolto). Attore effimero distrutto. Non-vacuità: questa prova non poteva passare prima — be-v3 crashava al boot e niente consumava service.register.
+
+**Resta alla lane fabric** (coda R.26k aggiornata):
+1. DAL purge, harness migration vitest→bun, B2 test files, probe B10 — come pinnato
+2. **Riparazione probe spec B3/B9/B10** (nuovo, da questa sessione)
+3. Coda conversioni Express (translations/system/entity-factory/proxy/MCP) — il cutover 3001 invece è FATTO, qui
+4. **Debito seed-patch**: i row system container-shaped sono flippati solo nel live DB — un rebuild fresco del database ri-seeda valori host-shaped. La cura durevole è una patch in lancelot/db-meta (mai editare le shipped) con ri-firma manifest — cerimonia della chiave = territorio della lane
+5. Rinomina wire api→lancelot (L3) intatta — self-enrollment resta code='api' per design differito
