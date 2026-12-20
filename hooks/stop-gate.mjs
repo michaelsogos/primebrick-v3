@@ -71,7 +71,7 @@ if (specEdits.length === 0) {
   violations.push(["spec-first", "SPEC-FIRST VIOLATO — implementazione modificata senza una spec definitiva scritta prima. La spec che codifica il risultato END-USER precede l'implementazione, sempre. Scrivila ora nel suo file canonico, oppure — se la modifica non è comportamentale — spiega all'utente perché e fermati davanti a lui."]);
 }
 if (specEdits.length > 0 && specRunsAfter.length === 0) {
-  violations.push(["spec-run", "SPEC MAI ESEGUITA — spec scritta/modificata in questa sessione e mai eseguita dopo l'ultima modifica. Esegui playwright/vitest ora e guarda l'esito prima di fermarti."]);
+  violations.push(["spec-run", "SPEC MAI ESEGUITA — spec scritta/modificata in questa sessione e mai eseguita dopo l'ultima modifica. Eseguila ora con il harness canonico (bun test / bun-test-runner in docker, vitest solo dove ancora vivo) e guarda l'esito prima di fermarti."]);
 }
 if (commitsAfter.length === 0) {
   violations.push(["commit", "COMMIT MANCANTE — implementazione modificata dopo l'ultimo commit di sessione (o nessun commit registrato). Il turno che tocca sorgenti finisce con commit+push. Committa ora."]);

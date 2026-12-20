@@ -73,8 +73,14 @@ if (evt.tool_name === "exec") {
   const cmd = evt.tool_input?.command ?? "";
   const out = evt.tool_response?.output ?? "";
   const ok = evt.tool_response?.success !== false;
-  const mentionsTest = /playwright\s+test|vitest(\s+run)?/.test(cmd);
-  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b/.test(out);
+  // Docker-era shapes (2026-12-21, arch-dynamic-port-fabric — user-approved):
+  // vitest is physically dead inside containers (linux native bindings never
+  // installed — measured startup crash); the canonical harness is bun test
+  // per-file in buildbox plus the isolation runner. Same doctrine: command
+  // prefilter stays cheap, the proof stays output-shaped (bun prints aligned
+  // `NN pass` / `NN fail` lines; the runner prints its machine totals).
+  const mentionsTest = /playwright\s+test|vitest(\s+run)?|bun\s+test\b|bun-test-runner\.mjs/.test(cmd);
+  const testEvidence = /Test Files\s+\d|\d+\s+(passed|failed|flaky)\b|^\s*\d+\s+pass\s*$|^totals: files=\d+/m.test(out);
   if (mentionsTest && testEvidence) {
     ledger.test_runs.push({ command: cmd.slice(0, 200), success: ok, ts });
   }
