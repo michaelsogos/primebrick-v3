@@ -258,3 +258,22 @@ Sequenza eseguita per `docs/gitflow.md`, zero deviazioni:
 Resta: deploy watch footer marker → 3.19.0, prova del 9 produzione sulle pagine
 toccate (tech-leader ×6, solution-architect, home aloneware, visionary, cto),
 ledger closure con evidence produzione.
+
+## RILASCIO 3.19.0 — DEPLOY VERIFICATO IN PRODUZIONE — LANE COMPLETA (2026-12-20 19:53)
+
+Deploy watch: footer version marker produzione → **3.19.0** in ~5 minuti dal push main.
+
+Prova del 9 produzione (byte-level probes ×6 lingue su https://primebrick.dev):
+- tech-leader ×6: enforceHttpRbac + enforceNatsRbac + @AuditTrail + docs-pack + GitClear
+  presenti; generate-crud/Day-labels/@RBAC-decorator/Public-ADRs/12+ ASSENTI — OK
+- solution-architect ×6: layer-spine proof + OpenTelemetry presenti; Helm/Bicep/
+  CloudFormation assenti — OK
+- home ×6: sezione aloneware GitClear — OK
+- visionary ×6: proof aloneware GitClear — OK
+- cto ×6: fatto quarta-via Censuswide+Appian — OK (nota: la prima probe cercava
+  GitClear per errore di chi scrive — il contenuto ratificato cto usa il framing
+  Censuswide/Appian, produzione conforme al ratificato, mai il contrario)
+- preview /en|it/preview/tl-deep/ — 404 in produzione — OK
+
+146 probe byte-level, zero failure reali. merged → deployed → verified: la catena
+è chiusa. **Lane U4 tech-leader COMPLETA E RILASCIATA.**
