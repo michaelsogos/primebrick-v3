@@ -5545,3 +5545,15 @@ Ordine utente: "procedi". Doc receipts:
 **Scarti documentati:** reason-of su facet ref/foreignKey/key/partition/retention/deletable/synchronizable/clone (la regola facet è UNA sola condanna parametrica — auditable la copre; gli altri facet aggiungono solo permutazioni); companion vocab/graph factory-synthesized (superficie factory, non derivazione dichiarativa — piano runtime); ereditarietà partitionChildOf via `inherited()` (subclassing non esprimibile nel wire vocab — la fixture materializza classi piatte).
 
 **Frontiera residua dopo W6.4:** famiglia default/defaultSql (mai censita nemmeno in positivo — unica famiglia dichiarativa residua); poi il piano runtime MP-01/03/05-08/11-13.
+
+### 13.105 — W6.4 CHIUSO: reason-of e partition-child-of censiti su entrambi i piani — 60 casi pubblici (2026-12-20 sera)
+
+**Implementazione:** 2 estensioni vocabolario fixture (col.reason_of binding class-interno; entity.partition_child_of con materializzazione parent — uuid Key + code text + asse temporale partizionato realistico, flag parent_not_entity per il negativo) + 14 scenari: 3 positivi (reason-binding realistico pattern deleted_at, child-binding default parentRef, custom-parent-ref su colonna business) + 11 negativi (reason-of: 6 resolution-time + 2 decoration-time; partition-child-of: ref-not-column, parentref-not-column, parent-not-entity). Censimento 46→60 (20 positivi + 40 negativi).
+
+**Misure formali (tutte in sessione):** TS 60/60 verde. python 0/60 — accettazione silenziosa condannata anche sulle nuove famiglie (evidenza per-caso: parent-not-entity deriva meta completo invece di rifiutare). 46 pre-esistenti byte-identici pre/post (zero regressione). Estrazione byte-identica su doppia esecuzione. Spec w64 RED genuino (5+1) poi 6/6 GREEN.
+
+**Anti-fallout presence-invariant applicato:** spec w63 evoluta al pattern ratificato (era l'owner dei totali esatti, ora superseded da w64); scoperti due residui exact-count sfuggiti all'evoluzione W6.3 in w61/w62 (`positives.length toBe(17)`) — rilassati a lower-bound con nota di dottrina. Quattro wave-spec convivono: 20/20 verdi.
+
+**Stato finale suite oracolo: 450 pass / 11 fail** — tutti stranieri migration-lane (7 hard-behaviors + 3 celle matrice py + 1 m3 §7.3, stessa causa radice R.28 in volo). Zero miei. Nessun flap byte-identical in questa finestra.
+
+**Frontiera residua dopo W6.4:** famiglia default/defaultSql — UNICA famiglia dichiarativa mai censita nemmeno in positivo; poi il piano runtime MP-01/03/05-08/11-13 — il salto grande: superfici comportamentali nuove.
