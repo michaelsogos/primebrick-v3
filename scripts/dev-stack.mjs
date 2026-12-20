@@ -167,6 +167,12 @@ const SERVICES = [
         // mounts the devwatch probe route (D7 hot-reload measurement) —
         // absent in every production shape, the surface does not exist there
         PRIMEBRICK_DEV_CONTAINER: '1',
+        // Advertise truth — same converged shape as herald/avalon/crm/nimue:
+        // since the gateway itself runs in a container (lancelot cutover
+        // 2026-12-20), a localhost base_url is unreachable from inside the
+        // gateway container. The omission pre-dates the cutover and only
+        // became fatal there — ledgered drive S4 sighting.
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3006',
       },
       workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor`,
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,

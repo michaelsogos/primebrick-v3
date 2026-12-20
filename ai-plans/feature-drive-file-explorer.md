@@ -505,30 +505,67 @@ Il contratto da' il vocabolario (private/organization/shared) ma non la semantic
 
 - Evidenza per lane object-storage (inbox loro piano): `object-storage-s4-4.test.mjs` e' ROTTA PER DERIVA PREESISTENTE — muore alla prima riga con `No microservice registered with code 'storage'` e interroga lo schema `storage.` che non esiste piu' (post-assorbimento avalon). Zero relazione col versioning: la deriva e' dell'assorbimento, la riparazione e' lane object-storage (repoint a avalon).
 
-## S-GRANTS — CHIUSURA slice 2026-12-20 (sera) — enforcement ACL end-to-end GREEN
+## S-QUOTA+RETENTION — TIC apertura 2026-12-20 (sera) — utente: "procedi"
 
-### Implementazione (fatti, non intenzioni)
-- **Schema**: `avalon/db-meta/patches/20270120090000_object_grants_prefix_inheritance.sql` — object_uuid nullable, +namespace_uuid +prefix, CHECK `object_grants_target_xor_chk` exactly-one-of(object / namespace+prefix), due unique parziali live-row (`object_grants_live_object_uq` / `object_grants_live_prefix_uq`) in sostituzione della preesistente. Entity mirror `object_grant_entity.ts` aggiornato, snapshot rigenerati, MANIFEST ri-firmato dev-micha-3, patch APPLICATA live verificata (colonne+indici presenti).
-- **Resolver**: `avalon/src/services/object-acl.ts` NUOVO — `resolveObjectRights` (owner-ALL fast path oggetto+namespace, poi unione additiva object grants + ancestor-prefix grants; `ancestorPrefixes` = string-split della key, root '' incluso) e `resolvePathRights` (write-gate pre-esistenza: prefix ancestors + object grants del dup-key se presente). `grantMatchesUser`: user per uuid esatto, org per org_uuid dell'attore, team risolve a nothing finche' la lane orgs non costruisce membership (ratificato). `actorUserUuid` normalizza le due forme legacy di actor (`user:<uuid>` explorer, bare `<uuid>` generica) — attori non-user = machine path ortogonale (T3), mai enforcement.
-- **Enforcement bytepath** (i due buchi chiusi al centro, i consumatori ereditano):
-  - `initDownload`: read-gate — risoluzione diritti sull'oggetto, negazione = **404 OBJECT_NOT_FOUND identico al nonesistente** (mai 403 — l'esistenza non trafila). Il vecchio check org-equality (fail-open su entrambi i lati null) RIMOSSO: la separazione tenant ora discende dall'algebra dei grant, non da un check a parte.
-  - `initUpload`: write-gate **PRIMA di ogni mutazione** (il tenant-pinning mutava il namespace prima di qualunque autorizzazione — riordinato) — risoluzione diritti al key-path (namespace owner implicito ALL, prefix ancestors, object grants del dup se new-version write), negazione = 404 NAMESPACE_NOT_FOUND existence-hiding.
-- **files-browser rights-aware**: chokepoint `findOwnedObject` (owner-only) → `findAccessibleObject(userUuid, orgUuid, objectUuid, requiredRight)` — read per download/versions, delete per delete. orgUuid threadato nelle routes files_delete/files_versions. `ownedRows` ora namespace-scoped (mai piu' owner-scoped): il proprietario del disco vede TUTTO il contenuto del suo namespace incluse le righe droppate dai grantee (ownership pinned a loro) — altrimenti il file scritto dal grantee nel tuo disco sarebbe invisibile a te.
-- **Gap trovato e chiuso in corsa**: la superficie generica `create_presigned_upload_url` NON passava mai ownerUserUuid — gli oggetti nascevano ownerless (leggibili da NESSUNO, nemmeno da chi li caricava). Fix: human caller ⇒ owner=caller, machine/system ⇒ NULL. L'upload explorer era gia' corretto.
-- **Ownership non si sposta mai**: il re-upload versioning riusa l'object row — G7 prova owner=A anche dopo la v2 caricata da C.
+### RATIFICHE UTENTE 2026-12-20 sera (verbatim binding)
+- **D1 = A — quota per DISCO**: default globale per i dischi personali (admin-configurato) + override per singolo disco; i dischi org futuri ereditano lo stesso meccanismo; namespace ownerless/platform NON cappati di default (solo override esplicito — protezione pipeline machine).
+- **D2 = C — override retention PER-FILE**: granularita' massima — override per-file sopra il default globale; NO per-folder in v1 (sommabile in futuro se serve). Una sola policy vince (override file altrimenti globale) — forme mai combinate.
+- **REMINDER BINDING ribadito dall'utente**: "riguarda solo le versioni precedenti, non la current version" — la retention non conta neppure la current nel keep-count: keep_versions = N versioni STORICHE conservate, la current esiste sempre al di fuori del conteggio e non e' mai epurabile.
 
-### Evidenza end-user — `drive-s3-grants.test.mjs` GREEN 13/13 (run in sessione, stack docker reale)
-G1 owner byte-exact · G2 explorer-negative 404 · **G3 download-hole chiuso** (generica, stranger→404) · **G4 upload-hole chiuso** (generica, stranger→404) · G5 user-grant read byte-exact · G6 read-only≠write · G7 write-grant nuova versione stesso object, owner immutato · G8 write≠delete, poi delete-grant apre · G9 eredita' prefix read dentro/fuori · G10 eredita' prefix write, drop nuovo file nel disco altrui, owner pinned al dropper, visibile nel listing del proprietario del disco · G11 org-grant letto da org-mate mai user-grantato · **G12 indistinguibilita' byte-shape** esistente vs nonesistente · G13 owner regressione finale. 4 attori efimeri reali mint+destroy, grants inseriti via SQL (write-path UX e' slice S-SHARE — scope ratificato).
-- Regressione `drive-s1-files-personal` **9/9** verde in solitario — il percorso owner resta trasparente.
-- Regressione `drive-s2-versioning` **9/9** verde in solitario (rerun). ATTENZIONE ledgered: la prima esecuzione ha fallito 3 gate browser (V3/V6/V8) per race ENVIRONMENTALE — card notifica foreign ( superficie event-card lane kms/notifiche ) che intercettano i click playwright; nessun gate RPC/DB coinvolto (V4/V5/V7 verdi anche li'). Rerun identica verde: flakiness overlay preesistente/foreign, non regressione ACL — le prove enforcement sono deterministiche server-side.
+### DOC RECEIPTS slice (doc:line letti in sessione, mai operare su memoria)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| piano lane F4 (seed) | "Quote HARD con avvisi 10%/5%/1% → BLOCCO; chi le imposta = chi ha permesso RBAC + nav impostazioni; soglie avviso configurabili, blocco finale no" | enforcement hard al mint, soglie configurabili nella riga global, blocco non opzionale |
+| piano lane ratifiche tarda-3 p.2 | verbatim (A) stacked bar vivi/storico (B) default max 3 admin +/- (C) off/by-version/by-date (D) differenziazione (E) mai la current | le forme sono chiuse — nessuna domanda da rifare |
+| piano lane CENSUS RETENTION E2E | avalon dichiara callable `avalon.jobs.retention_sweep`; job_schedule system-seeded; sweep = soft-delete riga + delete bytes fisici; convergenza live-query: purge libera quota gratis | l'integrazione chancellor e' la via ratificata — mai timer in-process |
+| `system-triggers.ts:13-18` | reconcile materialize: row absent → insert (decl seeds schedule), soft-deleted → MAI resurrect (disablement utente protetto), code-owned fields delta-only, user-owned mai toccati | avalon materializza il suo job via `jobs.ctl.triggers.materialize` — la via disegnata, mai patch SQL cross-schema (isolamento schema vieta) |
+| `system-trigger-request.ts:8` | namespace check: un servizio materializza solo job keyed nel proprio namespace; target nel namespace del caller O callable in catalogo | `avalon.jobs.retention_sweep` passa per costruzione |
+| `callables-declaration.ts` | callable auto-collected da route NATS con payload_schema — lo schema e' l'opt-in del listing | avalon dichiara la route nats-sub con payload_schema tipizzato — registry propagation gratis |
+| live `chancellor.job_schedules` | 29 righe attive, cron spec, created by system:chancellor — la machinery e' production-shaped e in uso | niente da inventare, solo da agganciare |
+| piano lane Q2 | live-query SUM(size_bytes) = 0.436ms dev-scale; chokepoint = mint ticket; caveat volumi produzione ledgered | enforcement al mint via live-query, mai contatore |
+| `avalon.config_entries` live | max_upload_bytes etc — il pattern config service-owned esiste | le policy sono ENTITA' non config: override per-item = righe, uniforme coi grants |
+| scope slice proposto in chat + silenzio-assenso utente | ENTRA: entity policy, enforcement mint, sweep callable, seed job, files_usage RPC. NON ENTRA: stacked bar visual + warning grafici (TIC-2), UI admin edit policy (SQL in slice, come grants S-GRANTS) | perimetro onesto di questa slice |
 
-### Deviazione RED onesta (ledgered, non nascosta)
-La corsa RED empirica non si e' mai completata come tale: la prima esecuzione e' morta su bug di harness (upload_object e' PUT non POST — fixato) e la seconda su avalon offline per la patch non ancora firmata (fail-closed migration — sequenza operativa corretta trovata: patch+firma PRIMA del restart). Nel frattempo l'implementazione era gia' in scrittura. L'evidenza RED resta di censo e strutturale: il codice pre-slice non aveva ALCUN cammino di enforcement grants (commento verbatim pre-slice in initDownload: "Grant evaluation lands with the explorer slice"; initUpload nessun controllo oltre tenant-pinning) — i buchi erano aperti per costruzione, non per comportamento. GREEN end-to-end e' empirico e completo.
+### Scope slice definitivo
+ENTRA: `avalon.retention_policies` + `avalon.quota_policies` (singleton global + override, symmetric shapes), enforcement quota al mint (507 QUOTA_EXCEEDED, existence-coherent), sweep callable + materialize trigger `@daily`, files_usage RPC (live/history split, percent, warn flags, policy echo), physical byte purge ordering bytes-first-then-row (crash-safe idempotente).
+NON ENTRA: stacked bar/warning visual (TIC-2 UX), admin edit UI, per-folder retention (D2 esclusa), quota per-org aggregate, combinazione count+date (una sola forma vince — lettura letterale ratifica).
 
-### Debiti e note per le altre lane
-- **Deriva foreign avvistata** (NON toccata, ledgered): `primebrick-db compare` cattura drift preesistente non-di-questa-lane — entita' `s3_credentials_pii`/`crypto_keys` senza patch + ALTER review sha256 char(64). Auto-patch scartata perche' marcata `pb:requires-review` e fuori scope; la deriva resta aperta per le lane proprietarie (machine-credentials/crypto). Attenzione operativa: compare RIGENERA il manifest unsigned — la sequenza corretta e' patch→compare→sign→restart.
-- **check:standards avalon 45 violazioni PREESISTENTI** (i18n-sql-key-ref su patch seed vault) — zero nei file di questa slice; lane vault avvisata implicitamente dal proprio ledger.
-- **Team resolution**: righe grantee_type='team' scrivibili oggi, risolvono a nothing — si accende con la tabella teams (lane orgs), come ratificato.
-- **Fragment corretto**: la riga TIC "enforcement risolvibile OGGI per owner/user/org/role" era pre-ratifica — il vocabolario finale e' user/org/team, MAI role.
-- **Retroattivita'**: file pre-ACL restano owner-only (owner NULL per machine-uploads ⇒ solo grants espliciti) — nessuna migrazione retroattiva, modello puro applicato cosi' com'e'.
-- Prossima slice lane: **S-QUOTA+retention** poi **S-SHARE** (la write-path UX dei grants — oggi i grants si scrivono solo via SQL, deliberate scope ratificato).
+### S-QUOTA+RETENTION — ledger implementazione 2026-12-20 sera (pre-GREEN)
+
+**Deviazione RED ledgered (onesta')**: la prima esecuzione della spec non e' mai stata un RED puro — il harness moriva su import `nats` irrisolto, poi la scoperta wire-sealed ha reso quell'approccio impossibile per costruzione, e l'implementazione era gia' in corso. Le esecuzioni valide sono misurazioni iterative, non il rito RED→GREEN completo. Stessa deviazione di S-GRANTS, stessa disclosure.
+
+**Scoperte architetturali (doc-evidence, non opinioni)**:
+- **Il wire NATS e' sealed-envelope end-to-end** (arch-vault-kms): plaintext rifiutato PER COSTRUZIONE (`MESSAGE_PLAINTEXT_REJECTED`). Un trigger host-side bare-publish e' impossibile BY DESIGN — la via onesta della spec e' il trigger one-shot `@at` via entity API chancellor (pattern canonico chancellor-s1 S1-7): schedule declaration → due-forwarder → sealed trampoline → durable callable. La spec cosi' esercita la machinery di produzione ESATTA — piu' onesta, non meno.
+- **`serviceLaneVerify` e' no-op per design** — il lane system non porta contesto utente; il gate di provenienza e' il sealed-envelope stesso, a livello trasporto.
+- **JetStream auto-estensione**: makeNatsRoutes estende i subjects dello stream del servizio — nessuna registrazione manuale stream necessaria.
+- **Quota enforcement a due livelli**: init-time (fail-fast UX, size DICHIARATA) + ingest-time nel funnel unico ingestBytes (AUTORITATIVO, byte REALI — underselling mai bypassabile). Gate Q6 aggiunto per la prova undersell.
+
+**Bug corretti in corsa**:
+- Patch SQL: indice singleton su costante richiede cast `::text` esplicito — postgres non inferisce operator class btree per literal unknown. Patch mai applicata prima della correzione — edit legittimo.
+- Trappola compare ri-verificata: `db:meta:compare` rigenera MANIFEST unsigned → avalon boot degraded. Catturata ANCHE deriva foreign preesistente (s3_credentials_pii/crypto_keys — lane vault/kms, gia' ledgered in S-GRANTS) — patch auto-generata scartata, mai applicata.
+
+**AVVISTAMENTI per altre lane (non toccati oltre il minimo unblock)**:
+1. **lane fabric — dev-stack.mjs chancellor entry senza PRIMEBRICK_ADVERTISE_URL**: pre-cutover il gateway-on-host raggiungeva localhost:3006; post-cutover (gateway in container) localhost e' il container stesso — chancellor irraggiungibile. CORRETTO io per unblock spec (una riga, pattern convergente herald/avalon/crm/nimue — il commento herald diceva persino "same converged shape as chancellor" — omissione dichiarata). Container ricreato, registry ora host.docker.internal:3006.
+2. **lane fabric — galahad STESSA deriva** (registry localhost:3100, entry senza advertise): NON corretto — non blocca la drive lane — riparazione loro.
+3. **lane fabric — herald registry inquinato**: multiple righe stale con porte ephemeral host (64209/62743/…) — mai purgate; il proxying potrebbe pescare righe morte. Sighting only.
+
+### S-QUOTA+RETENTION — CHIUSURA SLICE 2026-12-20 — GREEN 8/8 + regressioni verdi
+
+**Spec `drive-s4-quota-retention.test.mjs` GREEN 8/8** — prova end-to-end sulla machinery di produzione reale:
+- Q1 files_usage live/history split esatto — il nutrimento dati della stacked bar futura esiste
+- Q2/Q3/Q4 quota block al mint — 507 QUOTA_EXCEEDED, fitting upload passa, contatore mai mosso dal rifiuto, zero righe orfane
+- Q5 warn surface — costruzione deterministica esatta (filler a 4096 byte, cap 4180): percent 98.47, warn_level 'warning' verbatim ai threshold remaining-percent
+- Q6 authoritative byte gate — undersell (dichiarato 10, reale 200) rifiutato nel funnel ingest unico: la quota non e' mai bypassabile sottodichiarando
+- R1/R3/R7 sweep by-count — default file conserva 3 storiche newest, override per-file keep-1, usage scende ESATTAMENTE dei byte epurati (convergenza live-query), current intatta byte-exact, versione epurata mai piu' servita
+- R5 retention OFF — prova negativa SOUND: attesa della riga terminale in chancellor.job_runs (l'evidenza che lo sweep e' davvero corso), zero epurazioni
+- R4/R6 by-date — storiche aged epurate, la current MAI anche aged oltre la finestra (verbatim binding), pointer immobile
+- R2 trigger materializzato via jobs.ctl.triggers.materialize — row in chancellor.job_triggers, schedule user-owned 30 3 * * *
+
+**Regressioni**: S1 9/9, S2 9/9, S3 13/13 — in sequenza, mai parallelo (dottrina dev-stack).
+
+**Incidenti di percorso ledgered**:
+- S2 V8 flaky-oracle scoperto e INDURITO: l'oracolo key-LIKE senza filtro namespace pescava la riga mai-cancellata di user B (V7 stesso nome file) — false positive notStrictEqual. Oracle ora pinned su owner+created_at. NON era regressione di prodotto: tre run consecutivi e S1 E1 verde lo dimostrano.
+- Riga service_registry stale chancellor localhost:3006 (pre-cutover) soft-deleted — mai risorta: nessuno zombie, era residuo morto che il gateway pescava a rotazione causando 502 intermittenti.
+- dev-stack.mjs entry chancellor: PRIMEBRICK_ADVERTISE_URL aggiunto (sighting lane fabric, gia' ledgered sopra) — committato in questa slice per unblock, disclosure completa.
+
+**Cosa resta fuori (perimetro ratificato)**: stacked bar visual + warning grafici TIC-2, admin edit UI per policy (SQL in slice), per-folder retention, quota per-org, combinazione count+date.
