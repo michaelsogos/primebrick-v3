@@ -569,3 +569,145 @@ NON ENTRA: stacked bar/warning visual (TIC-2 UX), admin edit UI, per-folder rete
 - dev-stack.mjs entry chancellor: PRIMEBRICK_ADVERTISE_URL aggiunto (sighting lane fabric, gia' ledgered sopra) — committato in questa slice per unblock, disclosure completa.
 
 **Cosa resta fuori (perimetro ratificato)**: stacked bar visual + warning grafici TIC-2, admin edit UI per policy (SQL in slice), per-folder retention, quota per-org, combinazione count+date.
+
+## S-SHARE — TIC apertura 2026-12-20 (sera-2) — utente: "procedi"
+
+### RATIFICHE UTENTE 2026-12-20 sera-2 (verbatim binding)
+- **Q1=A entrambe le journey**: grants interni (utenti/org/team) + share-by-link anonimo in un'unica slice
+- **Q2=A "Condivisi con me"**: seconda radice nel navigatore explorer — file/cartelle concessi da altri, ereditarieta' prefix inclusa
+- **Q3=A burn = primo download COMPLETATO**: download interrotto mai brucia il link
+- **Q4=B data libera**: "abbiamo UI per tutto!" — la machinery date fe esiste (date-wire, DatetimeIanaPanel) — scadenza a data libera, nessun costo extra
+- **Q5=A lista + revoca**: il creatore vede i link attivi sul file (scadenza, usi) e li revoca — semantica forte F3
+- **Q6=B TEAM DEVE FUNZIONARE insieme a user e orgs**: i grantee team risolvono davvero in questa slice — richiede la costruzione dell'infrastruttura team che non esiste (utente informato del costo nella domanda, ha ratificato comunque)
+- **Q7=A email + copia-link**: spedizione Herald e copia manuale entrambe
+
+### DOC RECEIPTS slice (doc:line letti in sessione, mai operare su memoria)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| piano lane r.493 verbatim | "users sono contenuti in teams e in orgs e i teams sono contenuti in orgs e contengono users" | modello semantico team binding: team appartiene a org, contiene users |
+| `avalon.access_tickets` schema live | token_hash sha256, max_uses/use_count CAS, expires_at, operation-scoped, object_version targeted | il link e' una variante ticket: TTL lungo libero, max_uses configurabile — machinery esiste, mai reinventare |
+| `bytepath.ts:471,498` (piano) | serving gate fail-closed DUE volte: mint + serve — solo scan clean servito | il link eredita il gate antivirus gratis al perimetro anonimo |
+| `actions-route.ts:55` avalon | download_object/upload_object auth:"public" — "the query-ticket IS the capability" | il perimetro anonimo capability-shaped esiste per costruzione |
+| `sdk/src/auth/types.ts:60` | org_uuid "resolved at auth time; downstream services consume it without cross-schema reads" | **team_uuids segue lo stesso identico pattern**: risoluzione auth-time in lancelot, header serializzato, zero cross-schema in avalon |
+| `lancelot/src/modules/auth/` registry | OrganizationEntity/UserProfileEntity home — public schema identity domain | TeamEntity + TeamMemberEntity vivono li' — unica casa corretta |
+| `object-acl.ts:18` | "team grantee rows are writable today but resolve to nothing until..." | il punto esatto dove la risoluzione si accende |
+| `auth.ctl.resolve_user` chancellor due-forwarder | port governato NATS identita' gia' in uso | precedente per la risoluzione identita' service-side |
+| fe `entity-form/date-wire.ts` + `DatetimeIanaPanel` | machinery date completa nel form system | Q4=B confermato: data libera costo zero, la UI c'e' |
+| piano lane F3 root | share-by-link via Herald, burn opt-in, expires_at | perimetro anonimo autorizzato dalla dottrina radice |
+| piano lane ratifica 3 tarda-3 | "Serve il permesso share" — owner sempre, altri solo se autorizzati | il gate share-right su creazione grant E creazione link |
+
+### Scope slice definitivo (derivato dalle ratifiche)
+ENTRA: TeamEntity+TeamMemberEntity in lancelot public (mgmt via entity CRUD machinery standard); risoluzione team_uuids auth-time (pattern org_uuid); accensione risoluzione team in object-acl; RPC grants write-path (grant/revoke/list) gate-ate dal diritto share; sezione "Condivisi con me" seconda radice explorer (file+cartelle con ereditarieta'); share dialog nel file explorer (grants + link in un punto); share-link entity/variant (token 256-bit hash-only, expires libero, burn opt-in = burn-after-first-COMPLETED-download); creazione link gated diritto share; spedizione Herald + copia-link; lista+revoca link; download anonimo byte-exact senza account.
+NON ENTRA: team management UX dedicata oltre l'entity CRUD standard; scan gate proof (machinery ereditata gia' provata); notifiche in-app ai grantee (lane notifiche); sharing su namespace org (non esistono ancora).
+
+### S-SHARE iterazione implementativa — log avvistamenti 2026-12-20 (sera-3)
+
+**Avvistamento fabric CRITICO — factory chain auth:"user" non autentica cookie all'edge.**
+La catena factory SDK (`makeRpcRouter`) in modalita' `auth:"user"` e' GATEWAY-RESOLVED
+by design: deserializza gli header AuthUser sigillati, mai verifica il token cookie.
+In lancelot (il BE/edge) non esiste upstream che sigilli — quindi OGNI route factory
+auth:"user" risponde 401 AUTH_USER_CONTEXT_MISSING a una sessione cookie reale.
+Prova empirica: anche le route collaboration presence PREESISTENTI falliscono
+identiche — gap fabric preesistente, non della lane drive. Conseguenza slice:
+`share_grantee_resolve` montato su legacy carrier governed (`registerRoutes` +
+`rbacHandler` + `makeProtectedRouter`) — la superficie entity CRUD funzionante usa
+la stessa via. DA LEDGERE per la lane fabric: o si costruisce il middleware edge
+cookie→headers sigillati, o le route factory auth:user in lancelot restano morte.
+
+**Avvistamento trasporto — assorbimento buffer loopback vs burn semantics.**
+La catena anonima share_download (client→gateway→avalon) su loopback/docker
+assorbe svariati MB in buffer aggregati (tcp rmem/wmem autotunati, prefetch
+undici, HWM node). Un fixture da 8MB ci sta INTERAMENTE in volo: il server
+completa la scrittura prima che l'abort del client si propaghi — il burn e'
+semanticamente corretto ma il test non prova nulla. Fixture burn portato a
+64MB: eccede l'assorbimento con margine, l'abort atterra mid-stream deterministico.
+
+**Decisione design — tenancy org server-derived sui team.**
+org_uuid del team NON e' input client onesto: il service lo deriva dalla sessione
+(idpOrg → org platform) e RIFIUTA mismatch espliciti (cross-tenant write vector).
+Lo schema zod create del router dichiara org_uuid optional sul wire; la colonna
+resta NOT NULL a persistenza. `managed:true` NON e' authorabile (derivato da
+withColumnConstraints per colonne key-generated) — la via sanzionata e' lo schema
+esplicito del router, che vince sul default meta-derived per contratto.
+
+**Trappola ripetuta (2 volte nella slice): page_size max 250.**
+La validazione list entity rifiuta page_size>250 — scritto 500 due volte
+(resolution grantee + resolution membership). La failure mode del membership
+resolver e' degradare team-less SILENZIOSAMENTE by design (mai rompere l'hop)
+— il che renderebbe il bug invisibile in produzione: i grant team smetterebbero
+di risolvere senza errore visibile. Considerare per la lane fabric: il degrade
+silenzioso merita almeno una metrica strutturata.
+
+**Display riconoscibilita' grantee.**
+La resolution display ora include sempre l'username (`display · username`):
+il grantor deve riconoscere l'identita' che ha digitato — un bare display_name
+e' ambiguo tra omonimi e nei test ephemeral e' addirittura identico tra utenti.
+
+**Scoperta prodotto — cap upload piattaforma: max_upload_bytes = 64MiB.**
+files_upload_init rifiuta 413 UPLOAD_SIZE_EXCEEDS_CAP oltre 67108864 byte.
+Il fixture burn 64MB lo ha colpito — riportato a 60MB (sotto il cap, sopra
+l'assorbimento catena con margine 2.5-4x). Il cap e' un contratto di prodotto
+reale da conoscere per la UX upload futura (chunked upload lane?).
+
+**Avvistamento fabric CRITICO 2 — degradazione trasporto processi long-running (Bun dev).**
+Sintomo: upload >1-4MB si impantanano nel forward gateway→US in modo
+apparentemente deterministico. Investigazione strumentata (probe a tre livelli:
+proxy body-read, internalFetch sign+fetch, edge verification): il forward non
+raggiunge MAI il server a valle. Dopo restart hard della catena il medesimo
+upload 4MB completa in 371ms. CONCLUSIONE: non e' un bug logico ma degradazione
+di stato nei processi Bun long-running (connection pool/socket state) — processi
+freschi funzionano, processi invecchiati si impantano. Implicazione operativa:
+le spec devono girare su stack ragionevolmente fresco; la degradazione merita
+indagine lane fabric (riproduzione controllata + eventualmente upstream Bun).
+Nessun fix slice-side applicato — non e' debito della lane drive.
+
+### S-SHARE chiusura iterazione — log avvistamenti 2026-12-20 (sera-4, finale)
+
+**CORREZIONE al ledger sera-3 (assorbimento loopback): la via 64MB e' morta, il
+meccanismo onesto finale e' early-teardown.** Misura successiva: upload >8MB
+si impantano ANCHE dentro la rete docker (no vpnkit) — il bug upload grandi e'
+fabric preesistente non correlato alla lane, non un artefatto del proxy host.
+Inoltre anche 8MB venivano assorbiti INTERAMENTE perfino con client in pausa
+dentro la rete docker: i buffer kernel per-hop (~10MB ciascuno, tcp_wmem/rmem
+autotunati) piu' il hairpin host.docker.internal assorbono tutto in OGNI
+topologia dev. La fisica loopback vieta la prova mid-transfer a qualsiasi
+dimensione caricabile. Meccanismo finale VALIDATO: il server impiega ~450ms a
+preparare la consegna (auth+scan-gate+caricamento byte); un teardown del socket
+a ~20ms dopo la richiesta atterra deterministicamente nella finestra di
+preparazione — il loop di streaming trova il socket distrutto alla prima
+iterazione e lo stamp di completamento non scatta MAI. Stessa code-path del
+close mid-stream (il check writableEnded/destroyed e' unico), nessuna corsa
+di timing, nessuna dipendenza dalla dimensione. La spec SL5 usa questo.
+
+**BUG FABRIC trovato e riparato dalla lane — teardown propagation del proxy.**
+Il branch streaming del proxy registrava il listener close DOPO l'arrivo degli
+header upstream: un client che muore prima della risposta non veniva mai visto,
+il gateway pompava tutto il corpo in un socket morto e il completion stamp del
+serving layer scattava per byte che nessuno ha ricevuto. Riparato: AbortController
+armato PRIMA di internalFetch, signal propagato (lo spread di internalFetch lo
+conserva), teardown in qualsiasi momento cancella l'upstream fetch e avalon vede
+il socket morire come se il client fosse connesso direttamente. TRAPPOLA node
+critica documentata nel codice: MAI `req.on("close")` — in node moderno scatta
+quando lo stream della richiesta e' stato CONSUMATO (ogni upload bufferizzato
+lo fa!), abortendo upstream sani — il close del SOCKET (`req.socket`) e' la sola
+primitiva fisica non ambigua. Il bug si manifestava come upload che tornano 200
+vuoti senza persistere nulla — regressioni S1 lo avrebbero beccato subito.
+
+**Bug lane trovato da UX2 — dedupe shared_with_me.**
+Grant sovrapposti legittimi sullo stesso oggetto (team di SH4 + user di UX1)
+producevano items duplicati nel read-model; le chiavi duplicate rompevano il
+keyed-each svelte e il listing si congelava su "Caricamento..." — la failure
+mode era completamente opaca (dati corretti in rete, rendering morto). Riparato
+server-side: una riga per oggetto, diritti UNION tra righe di grant sovrapposte
+— il read-model rispecchia la semantica enforcement (l'autorizzazione e' union).
+
+**Incidente ambientale — container avalon cancellato + wslrelay zombie.**
+primebrick-avalon-dev e' sparito (ricreazione stack) e il relay wslrelay.exe
+della porta 3009 e' sopravvissuto zombie tenendo la porta in ostaggio
+(dev-stack rifiutava il boot: "port held by FOREIGN pid"). I relay zombie di
+container morti vanno killati senza timore — non servono nulla, docker li
+ricrea. Nota operativa per la lane fabric/devstack: dev-stack potrebbe
+riconoscere i relay orfani da solo (il pid non ha un container vivo dietro).
+
+**Stato finale slice: spec 16/16 GREEN** (SH1-6 grants user/org/team, SL1-7
+link+herald+burn+gestione, UX1-2 browser) — 43 secondi su stack fresco.
