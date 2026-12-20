@@ -20,6 +20,11 @@ Every turn, in this order, NO EXCEPTIONS:
 
 # 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-16 — multipart CHIUSA)
 
+## INBOX evidenza drift spec — 2026-12-20 (dalla lane drive, chiusura slice versioning)
+
+`scripts/object-storage-s4-4.test.mjs` e' **rotta per deriva preesistente dell'assorbimento**, non per il versioning: muore alla prima riga con `No microservice registered with code 'storage'` (chiama `/svc/storage/...` — servizio assorbito in avalon) e le sue query DB interrogano lo schema `storage.` che non esiste piu' (tutto collassato in schema `avalon`). Conseguenza: la spec va re-pointed ad avalon (route `/svc/avalon/...` + schema `avalon.` nelle query). Inoltre attenzione semantica: la lane drive ha implementato il versioning ratificato ("Sostituisci + conserva storia") nella ingest condivisa — il PutObject S3 same-key ora produce una NUOVA VERSIONE dello stesso object invece di un overwrite cieco (superset della semantica S3: il contenuto servito e' comunque l'ultimo); se la spec s4-4 asserisce version-count 1 dopo rewrite, quella asserzione va aggiornata alla semantica ratificata.
+
+
 ## 🚨 INBOX 2026-12-20 — PAGINE AVALON INCOMPRENSIBILI: evidenze utente + census (travasate dalla lane explorer per ordine utente "questo è tutto dell'altra lane, aggiorna il suo piano con le evidenze")
 
 **L'utente ha aperto le pagine Archiviazione/Diagnostica di avalon e le ha trovate incomprensibili.** Verbatim binding (tono incluso — è la misura della frustrazione):

@@ -436,3 +436,28 @@ L'intuizione dell'utente e' CONFERMATA: la piattaforma ha gia' la machinery main
 **CONVERGENZA ratifiche scoperta**: la quota e' live-query (ratifica Q2) — il purge delle versioni storiche LIBERA quota automaticamente senza nessuna sincronizzazione contatori. Le due ratifiche si rinforzano a vicenda per costruzione.
 
 **Resta da disegnare a tempo di spec**: la shape della retention policy entity (default globale + override per-namespace? per-file? — decisione prodotto da portare in chat), il warning UX retention-off, la classificazione esatta del warning explorer.
+
+## S-VERSIONING — apertura slice 2026-12-20 (tarda-4) — utente: "procedi"
+
+Branch lane: `feature/drive-file-explorer` in workspace+us-v3 (forked da fabric-instance-pin HEAD — working tree invariato, zero disruption dev docker; foreign dirty files herald/vault-kms lane NON toccati).
+
+### DOC RECEIPTS slice (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `bytepath.ts:312-321` | dup guard (namespace_uuid,key) lancia 409 OBJECT_KEY_CONFLICT "versioning lands with the explorer slice" | il punto chirurgico esatto: il branch versioning sostituisce il throw |
+| `bytepath.ts:349-405` | commit tx atomica: object row + version row + pointer flip + 2 scan events; physical key = `ns/<ns>/obj/<obj>/v/<seq>/<digest>` | la chiave fisica e' per-versione per costruzione — zero collisioni possibili; la stessa tx flippa il pointer: versioning = skip object creation + seq=max+1 |
+| `bytepath.ts:407-413` | bytes: staged ingest → promoted private → ingest copy deleted (sync pipeline dev) | identico per versioni successive — nessuna variazione byte-path |
+| `bytepath.ts:471,498` | serving gate fail-closed scan_state=clean al mint E al serve (TOCTOU) | ogni versione passa il proprio gate — il re-upload infetto non avvelena mai il serving |
+| `bytepath.ts:291-307` | ingestBytes condiviso tra ticket frame e S3 machine path | il versioning vale anche per PutObject S3 — coerente con semantica overwrite S3, superset con storia |
+| `avalon.object_versions` schema | version_seq bigint per object, scan_state per versione | la tabella era gia' pronta — zero migrazioni schema per la slice core |
+| ratifica utente 2026-12-20 | "Sostituisci + conserva storia" | re-upload = nuova versione sempre, pointer sulla nuova, vecchia recuperabile |
+
+### Scope slice (onesto — cosa entra e cosa no)
+ENTRA: re-upload senza 409 (browser explorer), nuovo contenuto servito byte-exact, verita' DB (1 object row, N version rows seq ordinati, pointer sull'ultima), azioni RPC files_versions+files_download_version (recupero byte-exact vecchia versione — la capability di recupero DEVE esistere o "conserva storia" e' una bugia), versioning dentro sottocartelle, isolamento per-user, semantica delete-then-reupload (oggetto nuovo, seq riparte).
+NON ENTRA (ledgered, slice successive): UI versioning nell'explorer (version list visiva), retention sweep, quota — la capability RPC di recupero e' il minimo onesto, la superficie visiva arriva con il design UX TIC-2.
+
+### CHIUSURA slice — 2026-12-20 GREEN 9/9 prima run post-implementazione
+- RED onesta eseguita: 6/8 fallimenti misurati sui punti giusti; V2 inizialmente vacua (selettore notifica non matchava il markup reale) individuata e rafforzata con size mismatch come osservabile end-user — mai una prova che non puo' fallire.
+- Implementazione: `bytepath.ts` fork versioning nella tx di commit — dup-key live => stesso object row, next seq monotonico con `deletedRecords INCLUDED` (un seq epurato non risorge mai), flip puntatore atomico; unique DB `(object_uuid,version_seq)` e' la rete costruttiva anti-race. `initDownload` accetta `version_uuid` opzionale — il ticket era gia' version-pinned per costruzione, il che significa che un re-upload successivo non puo' mai scambiare cosa serve un ticket gia' mintato. `files-browser.ts`: `listVersions` (newest-first, owner-scoped) + `downloadVersionInit` (version risolta al suo object PRIMA dell'ownership check — 404-never-403). Routes: `files_versions` + `files_download_version` user-authenticated. Typecheck avalon 0 errori.
+- GREEN: `drive-s2-versioning.test.mjs` **9/9** — V1..V8 + parent. Regressione `drive-s1-files-personal` **9/9** in solitario. ATTENZIONE OPERATIVA ledgered: le spec browser heavyweight NON vanno mai lanciate in parallelo fra loro sullo stesso dev stack — una run concorrente s1+s4-4 e' fallita per saturazione (timeout browser ovunque), riprovata sola e' verde: interferenza di esecuzione, mai logica.
+- Evidenza per lane object-storage (inbox loro piano): `object-storage-s4-4.test.mjs` e' ROTTA PER DERIVA PREESISTENTE — muore alla prima riga con `No microservice registered with code 'storage'` e interroga lo schema `storage.` che non esiste piu' (post-assorbimento avalon). Zero relazione col versioning: la deriva e' dell'assorbimento, la riparazione e' lane object-storage (repoint a avalon).
