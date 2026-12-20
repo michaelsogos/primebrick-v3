@@ -40,13 +40,14 @@ utente → preview iterata ratificata sezione-per-sezione → merge canonico ×6
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-20 | T0.5 census claim-per-claim con controprobe live su 6 repo | ✅ done | Part A — ogni verdict con prova file:line o assenza-verificata | T1 anatomy candidati → utente decide |
+| 2026-12-20 | SA1 RATIFICATA — utente: 'tutto quello che hai detto' = tutti e 7 i candidati anatomy entrano; forma F4 aloneware: proof dedicata per coerenza col pattern lane (home/visionary/cto hanno tutti sezioni visibili dedicate), ratifica finale nella preview iterata. INCIDENTI DI TURNO gestiti: (1) megamenu morti — causa radice NON copy: runtime idratazione Svelte 404 per cache vite corrotta nel restart post-crash (vitejs/vite#22432 documentato); cura ratificata applicata: kill+cache wipe+restart; prova del 9 browser: aria-expanded false→true, pannello visibile 518px (2) colonna compliance ASSENTE dal footer sitemap (8 rotte reali non crawlable — difetto SEO vero, il commento del footer stesso dichiara l'intento violato): spec footer-sitemap RED ×6 genuini → colonna consuma SECTOR_ORDER/SLUG+getComplianceCopy ×6 stessa fonte del megamenu → GREEN 12/12 → prova del 9: 5 colonne uniformi 230px, 8 link label localizzate | ✅ done | SA2 preview iterata con i 7 candidati ratificati |
 
 ## Status: 🟠 T0.5 COMPLETO — awaiting decisioni utente su T1 anatomy — Plan date: 2026-12-20
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | SA0 | T0.5 census evidence | ✅ | 2026-12-20 | Part A |
-| SA1 | T1 anatomy candidati + decisione utente (incl. forma F4 aloneware) | ⏳ | prossimo | Part B |
+| SA1 | T1 anatomy candidati + decisione utente (incl. forma F4 aloneware) | ✅ | 2026-12-20 | tutti e 7 ratificati; F4 = proof dedicata |
 | SA2 | Preview iterata /[lang]/preview/sa-deep/ ratificata | ⏳ | post-SA1 | metodo cto |
 | SA3 | Merge canonico ×6 type-enforced, morte preview | ⏳ | post-SA2 | mappa RESTA/MUORE |
 
