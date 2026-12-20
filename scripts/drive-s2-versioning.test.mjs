@@ -226,7 +226,11 @@ test('drive-s2: versioning — re-upload keeps history, recovery exists', { time
 
   // ── V8: delete-then-reupload — fresh object, fresh chain ──────────────
   await test('V8: delete then re-upload — a FRESH object is born, seq restarts at 1, the dead chain stays dead', async () => {
-    const oldUuid = psql(`SELECT uuid FROM avalon.objects WHERE key LIKE '%${FILE_NAME}' AND deleted_at IS NULL LIMIT 1`);
+    // oracle precision (2026-12-20 hardening): the same file NAME exists in
+    // user B's namespace by V7 construction — a bare key LIKE picks arbitrary
+    // rows across namespaces. The oracle must pin THE ACTOR's object, newest
+    // first, or the fresh-birth comparison measures B's never-deleted row.
+    const oldUuid = psql(`SELECT o.uuid FROM avalon.objects o JOIN public.user_profiles u ON u.uuid = o.owner_user_uuid WHERE u.idp_username = '${actor.username}' AND o.key LIKE '%${FILE_NAME}' AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 1`);
     // delete through the browser surface — the user act
     const row = page.locator(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`).first();
     await row.click();
@@ -238,7 +242,7 @@ test('drive-s2: versioning — re-upload keeps history, recovery exists', { time
     const input = page.locator('[data-testid="explorer-upload-input"]');
     await input.setInputFiles({ name: FILE_NAME, mimeType: 'text/plain', buffer: Buffer.from('terzo-ciclo-di-vita', 'utf8') });
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`, { timeout: 30_000 });
-    const newUuid = psql(`SELECT uuid FROM avalon.objects WHERE key LIKE '%${FILE_NAME}' AND deleted_at IS NULL LIMIT 1`);
+    const newUuid = psql(`SELECT o.uuid FROM avalon.objects o JOIN public.user_profiles u ON u.uuid = o.owner_user_uuid WHERE u.idp_username = '${actor.username}' AND o.key LIKE '%${FILE_NAME}' AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 1`);
     assert.notEqual(newUuid, oldUuid, 're-upload after delete must create a FRESH object — never resurrect the dead chain');
     const seqs = psql(`SELECT string_agg(version_seq::text, ',' ORDER BY version_seq) FROM avalon.object_versions ov JOIN avalon.objects o ON o.uuid = ov.object_uuid WHERE o.uuid = '${newUuid}' AND ov.deleted_at IS NULL`);
     assert.equal(seqs, '1', `the fresh chain restarts at seq 1 — got "${seqs}"`);
