@@ -2088,3 +2088,117 @@ question — never guess). State: ai-governance full stamp + tagline fix +
 accessibility full stamp + this truth correction live only on
 feature/visionary-deep-treatment, shared with the visionary lane in
 progress.
+
+---
+
+## P29 — Overview deep treatment: the family stamp (2026-12-20)
+
+### User directive (verbatim, 2026-12-20)
+
+> "no quello che fai adesso e non presentarmi una pagina così vuota dopo che
+> hai visto come abbiamo fatto le altre !"
+
+The compliance overview `/[lang]/compliance/` is the entrance of the whole
+family and today renders a flat catalog — bare hero, grid of small tiles, zero
+proof visuals, zero evidence — while the seven sector pages carry the deep
+stamp (super-hero, demand→mechanism entries, proof visuals, honest notes,
+closing gradient). The user orders the overview elevated to the same standard
+NOW. The directive supersedes the earlier frozen state (plan line 87-89: the
+restructuring-era overview was ratified when sector pages did not exist yet —
+the bar has moved).
+
+### Doc receipts (read before design, never memory)
+
+- current implementation: `src/pages/[lang]/compliance/index.astro` (172 lines —
+  mirror of use-cases index: bare hero + sector tile grids + footer)
+- spec pins on the overview: `specs/compliance-ia.spec.ts:88-126` — renders 200
+  with all 29 family members ×6, NEVER fabrication guards ×6, every tile a live
+  anchor ×6 — ALL KEEP, the round must not break them
+- ratified tile love: plan P3 — "quelle che tu hai fatto come L3 dividendole in
+  ACRONIMI mi piace un sacco e mantienila come la vedo in all compliances" —
+  the tile grid SHAPE is untouchable; tiles link to section anchors
+- sector stamp anatomy: `src/pages/[lang]/compliance/accessibility/index.astro:90-171`
+  — super-hero (eyebrow/h1/accent tagline/intro/home-canon CTAs) → sections
+  (hero + MechanismEntries + proof visual) → closing gradient + CTAs
+- generic entries renderer: `src/components/compliance/mechanism-entries.astro`
+  — entries + whatLabel/howLabel + optional scopeNote, refClass accent param
+- the reuse doctrine: `mechanism-entries.astro:1-8` — "the mechanisms repeat
+  across sections because the thesis is structural: one construction serves
+  them all" — reuse IS the thesis
+- sector hero taglines already written ×6: `copy-sector-heroes.ts` — reused
+  verbatim for the elevated sector headers, zero new copy for them
+- pillar visuals verified real and self-explaining:
+  `infrastructure-boundary-proof.astro` (custody never crosses),
+  `audit-stream-proof.astro` (write-once stream), `art32-fle-proof.astro`
+  (backup-by-construction flagship), `grant-gate-proof.astro` (per-action
+  verdicts) — all sector-copy-coupled, hence NOT reused raw in the family
+  context: the family gets its own signature visual instead
+
+### Design — the family stamp (ratified-by-construction constraints inside)
+
+1. **SUPER-HERO elevated to stamp anatomy**: eyebrow mono + h1 + tagline in
+   accent + rich intro + home-canon CTAs (contact gradient + docs neutral).
+   Family accent: blue (the institutional overview color already in use).
+2. **FAMILY PROOF SECTION "one construction"** — the page's own evidence:
+   4 pillar mechanism entries (demand→mechanism) + the signature visual
+   `four-pillars-proof.astro` — one frame, four self-explaining mini-panels
+   (the boundary / the stream / the envelope / the gate). The pillars, all
+   verified TRUE platform machinery in previous rounds:
+   P1 custody — everything self-hosted, nothing crosses to a vendor cloud;
+   P2 memory — the write-once audit stream, every action recorded;
+   P3 ciphertext — field-level encryption, the backup is unreadable;
+   P4 the gate — every action checked against the grant for THAT actor.
+   The section scopeNote IS the family honest note: no page in this catalog
+   is a certificate — certifications belong to organizations and auditors;
+   what lives here is the machinery and its evidence.
+3. **THE CATALOG, elevated, shape untouched**: the 7 sector blocks keep the
+   exact tile grid; headers elevated — sector tagline (copy-sector-heroes ×6,
+   already written) visible in the sector accent color under the sector name.
+4. **CLOSING — the family thesis lands**: gradient line1/line2 + support +
+   home-canon CTAs, data-closing attribute like the sector pages.
+
+Ordering: super-hero → family proof → catalog → closing.
+
+### Truth frame (binding)
+
+- every pillar claim was verified end-to-end in its sector round — nothing new
+  is asserted here that was not proven there; the entries cite the mechanism,
+  never a certification
+- the honest note is affirmative honesty: the catalog is machinery+evidence,
+  certificates belong to organizations — the fabrication guards spec already
+  pins the negative side
+- scanner/VPAT are sector-scoped evidence (security/accessibility) — they are
+  NOT family pillars and stay inside their sector pages
+
+### Round steps (governed)
+
+spec RED pins ×6 (super-hero, pillar entries, pillars visual, honest note,
+sector taglines, closing + ordering) → implement copy-overview-deep ×6
+(chunked pattern) + four-pillars-proof.astro + index.astro restructure →
+GREEN in-session → prova del 9 visual → ledger + path-scoped commit.
+
+### P29 ledger — round complete (2026-12-20)
+
+- spec RED confirmed BEFORE implementation: exactly 12 failures (2 new tests × 6
+  languages), all 427 pre-existing pins green — the ratified tile shape, live
+  anchors and fabrication guards never moved
+- implementation: `copy-overview-deep.ts` ×6 (tagline/family section/4 pillar
+  entries/honest scopeNote/visual labels/closing — chunked write pattern),
+  `four-pillars-proof.astro` (new signature visual — one frame, four panels:
+  boundary/stream/envelope/gate), `index.astro` restructured to the family
+  stamp (super-hero → family proof → elevated catalog → closing)
+- GREEN executed in-session against the live healthy dev server: **439/439**
+- prova del 9 visual on three surfaces: super-hero (tagline zero aggettivi in
+  blue under the title), pillars visual self-explaining with honest note above
+  and verdict below, closing gradient "Le certificazioni non si vendono. I
+  meccanismi si costruiscono."
+- typecheck: see commit message — foreign lane state at time of commit
+- files: specs/compliance-ia.spec.ts, src/pages/[lang]/compliance/index.astro,
+  src/components/compliance/four-pillars-proof.astro (new),
+  src/i18n/compliance/copy-overview-deep.ts (new)
+- lane note: the catalog tile shape is untouched per the ratified verbatim
+  love; sector headers now carry the sector taglines already written ×6 in
+  copy-sector-heroes — zero copy duplicated, the same object reused
+
+**Status: ✅ COMPLETE — the compliance family is now coherent end to end:
+the entrance matches the seven rooms.**
