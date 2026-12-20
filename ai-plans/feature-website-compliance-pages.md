@@ -1983,3 +1983,108 @@ OPEN follow-ups flagged for user decision (NOT in this round's scope):
   could be refreshed by rerunning the scan — but refreshing it would
   publish CURRENT violations; that is a product decision, not a website
   one.
+
+
+---
+
+### P28 — Home/CTO scan-truth correction directive (2026-12-20, user verbatim — BINDING) + interpretation + design
+
+User verbatim (answer to the release/untruth question):
+"diciamo la vera verità che sarà, noi oggi scansioniamo veramente il
+codice e generiamo veramente un VPAT, lo dobbiamo forse migliorare ma
+c'è per davvero, ma è auto scansione come promesso. ma facciamo scansione
+di codice terzo (finchè non diventano brick) e non facciamo supporto a
+scansioni speciali, forniamo solo una VERA e SOLIDA auto certificazione !
+ti torna ? se lo facciamo male lo risolveremo ma diciamo che lo facciamo
+perchè è quello l'intento !"
+
+INTERPRETATION (transcribed explicitly — if wrong the user corrects):
+1. The scanning substance is REAL and stays claimable in present tense:
+   the platform really scans its own code/routes with axe-core and really
+   generates the VPAT — it exists, perhaps to be improved, but real.
+2. It is SELF-scanning (auto-scansione) — the platform scans ITSELF.
+   This IS the promise, and it is kept in substance.
+3. Scope doctrine: no scanning of arbitrary third-party code — third-party
+   code enters the scan discipline when it becomes a brick (part of the
+   platform). No special/custom scan services. What we provide is one
+   true and solid SELF-certification.
+4. "se lo facciamo male lo risolveremo ma diciamo che lo facciamo perché
+   è quello l'intento" — the copy may assert the pipeline as what the
+   platform does because that is the intent; imperfections are improvement
+   work. RESOLUTION with the binding truth doctrine: the copy asserts the
+   real mechanism (self-scan over the product's own rendered routes, VPAT
+   generated from real scan data, public report) WITHOUT the false
+   literals that are not even true today: «every route», «every build»,
+   «continuously» ×6. Asserting those literals would not be "the intent"
+   — it would be a false fact. The strong true substance carries the
+   claim.
+
+Receipts re-read this session (never memory):
+- `primebrick-v3-website/src/i18n/translations.ts` accessibility block ×6
+  (en line ~232): text claims «runs on every route via axe-core»; WCAG
+  card claims «on every route, every build … tested continuously» — both
+  FALSE per I7 (manual, 18 curated routes, dated artifact).
+- `primebrick-v3-website/src/i18n/use-cases/pages/cto.ts` FAQ answer ×6:
+  «The compliance scanner checks for common accessibility issues in the
+  generated components» — FALSE per I7 (no such scanner exists).
+- SAME FILE, THIRD UNTRUTH discovered this session: posture body ×6 —
+  «ISO 27001, NIS2, OWASP and VPAT accessibility reports all update on
+  every build» — cadence FALSE for VPAT; included in this round's scope.
+- plan I7 receipts unchanged: scan machinery real
+  (`primebrick-fe-v3/scripts/axe-audit.mjs`), VPAT generated from real
+  scan data, docs page public and honest — the TRUE substance the new
+  copy asserts.
+
+Design: 4 surfaces ×6 languages — home accessibility text, home WCAG
+card, CTO FAQ answer, CTO posture body. New copy leads with «Primebrick
+scans itself» (×6), states the self-scan over the product's own rendered
+routes, the VPAT generated from real scan data, the self-certification
+frame — public, dated, honest about what it does not cover. Release
+decision stays OPEN (user did not pick a release option — the custom
+answer replaced the question).
+
+
+### P28 — LEDGER closure (2026-12-20): scan-truth correction COMPLETE + discoveries
+
+Round executed governed: 12 RED pins confirmed (427 total suite) before
+implementation; 24 exact replacements (12 translations.ts + 12 cto.ts);
+427/427 GREEN in-session against the live server; prova del 9 visual on
+the CTO FAQ accordion — the truthful answer renders, the phantom scanner
+claim is gone. Typecheck result in git notes.
+
+DISCOVERIES recorded honestly (they shaped the round):
+1. DEAD COPY: the translations.ts `accessibility` block is NOT rendered
+   anywhere — verified zero consumers in src/pages and src/components;
+   the home renders t.security/t.securityPosture/t.securityCompliance
+   but never t.accessibility. The I7 receipt «the home claims …» was
+   true of the copy file, not of the rendered home. The corrections to
+   that block are hygiene (truthful if ever resurrected) but end-user
+   vacuous today. Ratified doctrine «home non toccata» (round 1) bars
+   adding an accessibility section to the home silently — flagged as a
+   possible user decision (the user directive «diciamo che lo facciamo»
+   might want a home surface; currently the truth lives on the CTO page
+   and the accessibility sector page).
+2. SPEC-PIN CORRECTION mid-round, documented transparently: initial home
+   presence-pins were defective (asserted self-scan copy on a surface
+   that renders no accessibility copy at all). Corrected: home keeps
+   absence-only guards (they scream if the false literals ever render);
+   CTO page carries the presence pins (SELF_SCAN opens the FAQ answer
+   ×6 + SELF_CERT frame + absence of phantom scanner + absence of false
+   cadence). RED-ness evidence: the RED run proved none of the new
+   strings existed anywhere (12 failures pre-implementation).
+3. securityCompliance home block VERIFIED TRUE, no action: «an automated
+   compliance scanner reads the Primebrick source code on every build»
+   — the docs build chain (`primebrick-v3-docs/package.json` build:full)
+   really runs `compliance-scan.mjs` + `generate-compliance-pdf.mjs` on
+   every build. The scan-cadence claim for the security scan is fact.
+   (Nuance unchanged: the VPAT PDF regenerates every build but from the
+   committed — dated — scan artifact; the accessibility page already
+   says exactly this.)
+4. CTO posture body correction: dropped «all update on every build» ×6,
+   replaced with «generated from scan data — never written by hand» ×6.
+
+RELEASE DECISION still OPEN (user's custom answer replaced the release
+question — never guess). State: ai-governance full stamp + tagline fix +
+accessibility full stamp + this truth correction live only on
+feature/visionary-deep-treatment, shared with the visionary lane in
+progress.
