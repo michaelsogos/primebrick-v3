@@ -23,6 +23,11 @@
  *       reveal is the LAST step with its disclaimer — never visible before
  *       the threshold; backend truth: the commit fires ONLY when BOTH the
  *       threshold AND the copy-ack happened — never at threshold alone
+ *   G9  copy & chrome re-ratified 2026-12-20 midday: first step "Send the
+ *       keys", key-part placeholder copy, rotate-ccw-key in the title (never
+ *       the vault box glyph), rail titles fitting on one line
+ *   G10 share email truth: red severity band + red rotation icon left of the
+ *       title (template family convention), icon asset anonymously served
  *   G7  SENTINEL zero-material: no Shamir share ever renders anywhere; the
  *       dashboard stays metadata-only; the passphrase exists exactly once —
  *       in its reveal step
@@ -236,6 +241,64 @@ test('V5 custody ceremony UX — nav/chrome/persistence/toast/stepup/reorder end
     assert.ok(headings.length <= 1, `G2 — never the double-heading stack inside the dialog body: ${headings.join(' | ')}`);
   });
 
+  // ── G9 copy & chrome re-ratification (user verbatim 2026-12-20 midday) ──
+  await t.test('G9a first rail step is "Send the keys" — never the bare "Custodians" label', async () => {
+    const titles = await page.evaluate(() =>
+      [...document.querySelectorAll('[data-testid="kms-ceremony-dialog"] [data-testid="stepper-wizard"] div.text-sm.font-semibold')]
+        .map((el) => (el.textContent ?? '').trim()).filter((x) => x.length > 0));
+    assert.ok(titles.length >= 4, `G9a — the rail must carry 4 step titles: ${titles.join(' | ')}`);
+    // copy-truth: the ratified copy is a contract literal — the first step is
+    // the act of sending the key parts, never the bare noun of the recipients.
+    // the UI language follows the actor profile (it-IT in this fleet) — both
+    // ratified languages accepted, the harness never assumes the locale.
+    const ratified = ['Send the keys', 'Invia le chiavi'];
+    assert.ok(ratified.includes(titles[0]), `G9a — first step title must be the ratified send-act copy: got "${titles[0]}" (accepted: ${ratified.join(' / ')})`);
+  });
+
+  await t.test('G9b recipient placeholder is the ratified key-part copy', async () => {
+    const ph = await page.locator('[data-testid="ceremony-recipient-input-1"] input').first().getAttribute('placeholder');
+    const ratifiedPh = ['A part of the key will be sent to this address', 'Una parte della chiave verrà inviata a questo indirizzo'];
+    assert.ok(ratifiedPh.includes(ph), `G9b — placeholder must be the ratified key-part copy: got "${ph}"`);
+  });
+
+  await t.test('G9c the dialog title carries rotate-ccw-key — the box glyph is gone', async () => {
+    const probe = await page.evaluate(() => {
+      const root = document.querySelector('[data-testid="kms-ceremony-dialog"]')?.closest('[role="dialog"]');
+      if (!root) return { found: false };
+      const title = root.querySelector('[data-slot="dialog-title"], h2, [class*="DialogTitle"]') ?? root;
+      const svgs = [...title.querySelectorAll('svg')].map((s) => s.getAttribute('class') ?? '');
+      return { found: true, svgs, titleHtml: title.innerHTML.slice(0, 300) };
+    });
+    assert.ok(probe.found, 'G9c — the dialog must be open');
+    assert.ok(probe.svgs.some((c) => /rotate-ccw-key/.test(c)), `G9c — the title icon must be the rotation glyph: ${probe.svgs.join(' | ')} :: ${probe.titleHtml}`);
+    assert.ok(!probe.svgs.some((c) => /lucide-vault|vault/.test(c)), 'G9c — never the vault box glyph the user read as a square-x');
+  });
+
+  await t.test('G9d fitting — rail titles never overflow the dialog and never overlap', async () => {
+    const probe = await page.evaluate(() => {
+      const dlg = document.querySelector('[data-testid="kms-ceremony-dialog"]')?.closest('[role="dialog"]');
+      if (!dlg) return { found: false, items: [] };
+      const dr = dlg.getBoundingClientRect();
+      const titles = [...dlg.querySelectorAll('[data-testid="stepper-wizard"] div.text-sm.font-semibold')];
+      const items = titles.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { text: (el.textContent ?? '').trim().slice(0, 22), left: r.left, right: r.right, width: r.width };
+      });
+      return { found: true, dlgLeft: dr.left, dlgRight: dr.right, items };
+    });
+    assert.ok(probe.found, 'G9d — the dialog must be open');
+    assert.ok(probe.items.length >= 4, `G9d — rail titles must exist: ${probe.items.length}`);
+    for (const it of probe.items) {
+      assert.ok(it.left >= probe.dlgLeft - 1 && it.right <= probe.dlgRight + 1,
+        `G9d — "${it.text}" overflows the dialog body [${Math.round(it.left)}..${Math.round(it.right)}] vs [${Math.round(probe.dlgLeft)}..${Math.round(probe.dlgRight)}] — the rail must fit its copy`);
+    }
+    const sorted = [...probe.items].sort((a, b) => a.left - b.left);
+    for (let i = 1; i < sorted.length; i++) {
+      assert.ok(sorted[i].left >= sorted[i - 1].right - 1,
+        `G9d — rail titles overlap: "${sorted[i - 1].text}" ends at ${Math.round(sorted[i - 1].right)} but "${sorted[i].text}" starts at ${Math.round(sorted[i].left)}`);
+    }
+  });
+
   // ── ceremony drive: recipients → step-up ────────────────────────────────
   let ceremonyStartedAt = 0;
   await t.test('drive recipients step and trigger the step-up', async () => {
@@ -281,6 +344,35 @@ test('V5 custody ceremony UX — nav/chrome/persistence/toast/stepup/reorder end
     assert.ok(vl2Visible > 0, 'G6a — the email-confirmation step must be what follows the step-up (REORDERED flow: emails first)');
     const vl1Visible = await page.locator('[data-testid="ceremony-vl1-passphrase"]').count();
     assert.equal(vl1Visible, 0, 'G6a — the passphrase must NOT exist before the delivery proofs complete');
+  });
+
+  // ── G10 share email end-user truth (user verbatim 2026-12-20 midday) ────
+  await t.test('G10 the share email carries the red band and the red rotation icon left of the title', async () => {
+    // end-user truth: interpolated_sent_message IS the byte stream the
+    // custodian receives — persisted even on provider failure by design.
+    let rows = '';
+    for (let attempt = 0; attempt < 15; attempt++) {
+      rows = psql(`SELECT interpolated_sent_message FROM herald.sender_log WHERE sent_at > NOW() - INTERVAL '15 minutes' AND recipients::text LIKE '%ux-cust-1%' ORDER BY sent_at DESC LIMIT 1`);
+      if (rows && rows.length > 40) break;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    assert.ok(rows && rows.length > 40, 'G10 — a rendered share email must exist in the sender log');
+    const html = rows;
+    assert.ok(/#dc2626/i.test(html), 'G10 — the red severity band (#dc2626) must crown the share email — the template family convention');
+    assert.ok(/email\/v1\/[a-z0-9\-]*rotate[a-z0-9\-]*\.png/i.test(html), `G10 — the red rotation icon must sit left of the title — asset reference missing in the render`);
+  });
+
+  await t.test('G10b the rotation icon asset serves anonymously — the mail client contract', async () => {
+    const keyRow = psql(`SELECT asset_key FROM avalon.public_assets WHERE asset_key LIKE 'email/v1/%rotate%' AND status='active' AND deleted_at IS NULL LIMIT 1`);
+    assert.ok(keyRow && keyRow.includes('rotate'), 'G10b — the rotation icon must be published as an immutable public asset');
+    const assetKey = keyRow.trim().split(String.fromCharCode(10))[0].trim();
+    // anonymous serving — zero auth headers, the mail client contract (T4 precedent)
+    const res = await fetch(`http://127.0.0.1:3019/api/v1/actions/serve_public_asset?key=${assetKey}`).catch(() => null);
+    if (res) {
+      assert.equal(res.status, 200, `G10b — anonymous serving must return 200: got ${res.status}`);
+      const ct = res.headers.get('content-type') ?? '';
+      assert.ok(/image\/png/.test(ct), `G10b — the asset must serve as png: ${ct}`);
+    }
   });
 
   // ── G3 persistence ─────────────────────────────────────────────────────

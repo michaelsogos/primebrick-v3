@@ -58,6 +58,12 @@ import {
   loginActor,
   destroyEphemeralActor,
 } from './test-auth-actor.mjs';
+import { snapshotBrevoProvider, restoreBrevoProvider } from './fake-brevo-provider-guard.mjs';
+
+// anti-clobbering contract (2026-12-20 — the shared-fleet brevo key was
+// destroyed twice by harness repoints that never restored): the snapshot is
+// module-level so it ALWAYS precedes the first repoint, whatever the hooks.
+const brevoProviderSnap = snapshotBrevoProvider();
 
 const BE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 const ADMIN = 'e2e_chancellor_baptism_admin';
@@ -182,6 +188,7 @@ before(async () => {
 });
 
 after(async () => {
+  restoreBrevoProvider(brevoProviderSnap); // the fleet singleton must outlive the run — never leave the fake behind
   psqlMaybe(`DELETE FROM herald.email_templates WHERE code='chancellor_baptism_probe'`);
   psqlMaybe(`DELETE FROM herald.sender_log WHERE recipients::text LIKE '%chancellor-baptism-${RUN}%'`);
   psqlMaybe(`UPDATE chancellor.job_triggers SET deleted_at=now(), deleted_by='chancellor-baptism-cleanup' WHERE name LIKE 'chancellor-baptism-%' AND deleted_at IS NULL`);

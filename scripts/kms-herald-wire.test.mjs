@@ -42,6 +42,12 @@ import {
   destroyEphemeralActor,
   loginActor,
 } from './test-auth-actor.mjs';
+import { snapshotBrevoProvider, restoreBrevoProvider } from './fake-brevo-provider-guard.mjs';
+
+// anti-clobbering contract (2026-12-20 — the shared-fleet brevo key was
+// destroyed twice by harness repoints that never restored): the snapshot is
+// module-level so it ALWAYS precedes the first repoint, whatever the hooks.
+const brevoProviderSnap = snapshotBrevoProvider();
 
 const BE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 const ADMIN = 'e2e_kms_wire_admin';
@@ -154,6 +160,7 @@ before(async () => {
 });
 
 after(async () => {
+  restoreBrevoProvider(brevoProviderSnap); // the fleet singleton must outlive the run — never leave the fake behind
   // abort only what THIS spec initiated — never foreign lane state.
   if (ceremonyInitiatedBySpec) {
     await apiJson(adminToken, 'POST', '/svc/kms/api/v1/actions/kms-ceremony-abort').catch(() => {});
