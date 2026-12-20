@@ -52,7 +52,7 @@ senza perdere l'esistente → spec byte-exact. Visionary-entrepreneur canonizzat
 |---|------|--------|------|-------|
 | T0.5 | Census evidence claim-per-claim | ✅ | 2026-12-20 | Part A — verdicti con file:line |
 | T1 | Anatomy candidati proof sections + presentazione utente | ⏳ | ora | Part B — decisione utente binding |
-| T2 | Preview iterata `/[lang]/preview/cto-deep/` — ratifica per-sezione | ⏳ | post T1 | copy inline en+it, spec RED→GREEN per iterazione |
+| T2 | Preview iterata `/[lang]/preview/cto-deep/` — ratifica per-sezione | ⏳ | iterazione 1 live, attesa ratifica utente | iter1: spec RED genuina 10 fallimenti → 7 componenti + pagina → GREEN 16/16 in sessione, typecheck 0 errori, prova del 9 browser sezione-per-sezione EN + spot IT (7 data-proof, badge IN PRODUZIONE OGGI); fedeltà report corretta in corsa: il non-compliant reale è SECRETS_MANAGEMENT, MULTI_TENANT partial — verdetti verbatim dal report pubblicato (scanDate 2026-10-28, score 88.2) |
 | T3 | Merge canonico senza perdere l'esistente — copy ×6, morte preview, spec byte-exact | ⏳ | post T2 | metodo visionary rodato |
 | T4 | Release train governed | ⏳ | post T3 | con le altre pagine |
 
