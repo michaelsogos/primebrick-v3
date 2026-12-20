@@ -398,3 +398,16 @@ usano, perche', chi le usa, corrispondenza col mondo Windows.
 **Scoperta strutturale chiave**: object_versions e' gia' costruita per il versioning (seq, physical key per versione, scan per versione, current_version_uuid pointer su objects) — il "versioning lands with explorer slice" e' write-path logic soltanto, NON data model. Re-upload = nuova version_seq + pointer flip atomico attraverso la stessa scan pipeline.
 
 ### TIC-1 = CHIUSA. Prossimo passo: design data model drive (versioning/grants/quote/share) presentato in chat per ratifica — poi TIC-2 UX + spec RED.
+
+## RATIFICHE UTENTE 2026-12-20 (tarda-3) — DATA MODEL DRIVE, verbatim-driven (BINDING)
+
+1. **Versioning re-upload**: "Sostituisci + conserva storia" — nuovo upload stessa key = nuova version_seq attraverso la stessa scan pipeline, pointer flip atomico, versioni precedenti recuperabili (modello Google Drive).
+2. **Quota accounting**: "Tutte le versioni" — CON PRECISAZIONE VERBATIM BINDING: "(A) quando faremo la stacked bar che fa vedere lo spazio occupato rispetto alla quota, voglio che un colore sia dato dal file vivo e un colore simile ma diverso dello storico — voglio far vedere quanto pesa su tutto; (B) serve un meccanismo di retention con default e modificabile a mano che by default conserva max 3 versioni del file, ma l'admin puo' diminuirle, aumentarle o spegnerlo; (C) se spento la retention puo' essere SPENTA (con warning da qualche parte — idea utente per explorer) o by-version come spiegato o BY-DATE (after 1mo/1d/1y since creation date); (D) alcune cose sono conservate per X anni e altre per poco/poche versioni per autoproteggersi dagli errori involontari; (E) la retention riguarda SOLO i file versionati storici e NON i file LIVE current version — chiaro?"
+   → retention shapes: OFF(con warning)/BY-COUNT(default 3, admin +/-)/BY-DATE(1d|1mo|1y… since creation). Mai applicata alla current version. Admin-configurable.
+3. **Share link**: "Serve il permesso share" — il diritto share nel vocabolario grants e' il gate: owner sempre, altri solo se esplicitamente autorizzati.
+4. **Burn-after-first**: "Opzione alla creazione" — default link normale con scadenza, monouso opt-in per i casi sensibili.
+
+CONFINI lane ledgered: la retention-versioni e' semantica prodotto del drive (versioni storiche) — NON la purge-after-delete di arch-object-lifecycle (righe soft-deleted). Potenziale collisione di perimetro da presidiare: il lifecycle lane governa il destino dei bytes post-delete, il drive governa quante versioni vive restano visibili. Se la lifecycle lane mai parte, coordinare.
+
+PROPOSTA ORDINE SLICES (esposta in chat, utente puo' correggere):
+S-VERSIONING prima (rotto oggi per costruzione — re-upload 409; prerequisito naturale di retention+quota counting) → S-GRANTS enforcement (gap sicurezza owned) → S-QUOTA+retention → S-SHARE.
