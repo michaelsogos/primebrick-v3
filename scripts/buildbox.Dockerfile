@@ -11,7 +11,7 @@
 FROM node:24-bookworm-slim
 
 # bun — copied from the same alpine base it ships on (musl-compatible).
-COPY --from=oven/bun:1.1.0-alpine /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=oven/bun:1.4.2 /usr/local/bin/bun /usr/local/bin/bun
 
 # pnpm at the workspace-pinned version — corepack is the node-native path.
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
