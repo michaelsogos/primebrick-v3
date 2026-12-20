@@ -15,7 +15,7 @@ Every turn, in this order, NO EXCEPTIONS:
 # 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI PRIMA §13.36 (aggiornato 2026-12-15)
 
 ## Stato del programma in una riga
-**W1.3 composition layer CHIUSA: entity-list-composition 39/39 + entity-meta-merge 5/5 verdi in docker entrambe le lingue, TEST_ITEM_META derivato byte-exact (letterale morto), prova del 9 DB-level eseguita — matrix a 32 superfici `+`/`+`. Prossima seam: pilota WP3 — brick Python full-citizenship sul dev-stack reale (W2 boilerplate thin rewrite).**
+**Wave W3 CHIUSA INTERAMENTE — il brick python boilerplate è cittadino completo provato end-to-end: nav tradotta, lista/form generici, CRUD browser, custom page RPC, cross-proof TypeScript (W3.4 spec E2E 7/7 GREEN singola run headed chromium). W4 transport-edge chiusa: firma+sealing HTTP provenance, varco forgiatura morto. Prossime seam: wave pin instance_id (decisione utente pendente), wave allargamento.**
 
 ## Stato operativo esatto post-W16c
 1. **Merge ids verificati su origin/develop**: fabric-spec `c6661e6`, sdk-py `1eff731`; entrambi i branch `feature/entity-export-engine` chiusi via gitflow e cancellati local+remote; working tree puliti.
@@ -4871,3 +4871,41 @@ Il proxy BE (`proxy-service.ts` FORWARDED_RESPONSE_HEADERS) inoltra una allowlis
 ### Stato finale della wave
 
 Censimento fabric-spec invariato: 419 pass / 7 fail — i 7 sono tutta la famiglia pin-drift `instance_id` preesistente (decisione utente ancora pendente), zero riconducibili a W4. **W3.4 (spec E2E browser) è ora SBLOCCATA** — l'utente vero nel browser può essere riconosciuto dal brick python attraverso il gateway.
+
+## 13.83 — W3.4 LEDGER: spec E2E browser 7/7 GREEN — la wave W3 è chiusa, il brick python è indistinguibile per l'utente reale
+
+**Data**: 2026-12-20 (notte). **Esito**: CHIUSA — W3.4, ultimo mattone della wave W3. Commit: fe-v3 (spec + testid row-actions), workspace questa entry.
+
+### La spec — design §13.65 ratificato, mai deviato
+
+`primebrick-fe-v3/src/e2e/python-brick-citizenship.spec.ts` — 7 test seriali (seriali per costruzione: ognuno vive dello stato del precedente), browser headed chromium, attore effimero per-worker (`e2e_admin_w{n}`), locale pinnato it-IT perché la risoluzione traduzioni è assertion surface byte-exact, wait budget 5s ovunque:
+
+1. **T1 nav visibility** — leaf `/system/boilerplate/test_items` nella sidebar con label "Elementi di test" (traduzione seedata), mai la chiave grezza; leaf rpc_demo "Demo RPC" nello stesso albero
+2. **T2 ELT list** — il renderer generico meta-driven mostra righe reali dal database
+3. **T3 create via form** — form auto-derivato (`entity-form-surface`, campi name/note), submit, la riga appare in lista
+4. **T4 update** — row-actions → edit → form caricato → nota modificata visibile in lista
+5. **T5 delete** — row-actions → delete → confirm gate obbligatorio → la riga sparisce (cleanup incorporato nella prova)
+6. **T6 custom page RPC** — il chunk remoto si monta (integrity sha256 verificata dall'host prima dell'import: il mount È la prova), le tre RPC demo invocate — server-info dati onesti, stats count reale dal DB, guarded-error RFC-7807 renderizzato come contenuto; titolo risolto in italiano
+7. **T7 cross-proof** — shape API identica al reference crm TypeScript: ogni template rotta python esiste identico nel reference (niente di alieno), nucleo CRUD completo, envelope list byte-identico. Oracolo onesto per inclusione + nucleo: le rotte entità sono condizionali dalle ops abilitate — customer ha duplicate/export/purge che test_item disabilita per design; uguaglianza esatta sarebbe un oracolo falso
+
+### Correzioni di integrazione trovate dalla misura RED (il lavoro onesto della spec)
+
+- **testid mancanti sulle row-actions built-in** — Edit/Delete/Restore dei menu riga non avevano `data-testid` (violazione della convenzione E2E del repo): aggiunti in `TableRow.svelte` shared (`row-action-edit/delete/restore`). Beneficia ogni entità della piattaforma, non solo il brick python
+- **locale pin** — la risoluzione traduzioni della pagina custom segue la locale di sessione: il pin it-IT va applicato in ogni test che asserisce testo tradotto, non solo T1
+- **normalizzazione entità in T7** — il filtro loose `includes("customer")` catturava le entità sorelle customer_account/consent/contact; corretto a match esatto di segmento. Sintassi parametri openapi `{uuid}` (non `:uuid` della registrazione interna) — contratto byte-exact uniforme su entrambi i lati del confine linguistico
+
+### La misura finale
+
+**7/7 GREEN in singola run headed chromium, 42.5s** (finestra di stabilità 02:31). Ogni test verde nella stessa esecuzione seriale: nav tradotta, lista reale, CRUD completo via browser, custom page + RPC + error surface, cross-proof TypeScript. Typecheck fe-v3 pulito (svelte-check 0 errori, check-stringify clean, wait-budget clean su 148 spec — la spec rispetta la dottrina dei 5s per costruzione).
+
+### Tempesta dev-watch durante la sessione (nota ambientale)
+
+Una lane parallela attiva su primebrick-v3-sdk/dal-v3 TS ha tenuto la piattaforma dev in restart-storm continuo per tutta la sessione (ogni save SDK riavvia gateway + tutti i servizi). Le misure sono state raccolte in finestre di stabilità con retry-loop: i fallimenti intermedi erano posizionalmente casuali e sempre correlati ai riavvii, mai riproducibili a piattaforma stabile.
+
+### Finding robustezza parcheggiato — gateway_online frame perso su keygen sconosciuta
+
+Log brick python ore 01:02: `service.gateway_online frame rejected: MESSAGE_KEY_GENERATION_UNKNOWN: no key for generation 334` — l'annuncio di restart del gateway era sigillato con una generazione chiave che il brick non aveva ancora; il frame è stato scartato e **la ri-registrazione per quel restart è andata persa** (il brick si è ri-registrato solo all'annuncio successivo). Se il gateway riavvia una volta sola subito dopo una rotazione chiavi, il brick python resta non registrato fino all'evento successivo. Da verificare: come gestisce il TS lo stesso caso (refresh-on-unknown-generation reattivo?). Candidato finding per una wave robustezza futura — stessa dottrina dei finding BE parcheggiati.
+
+### Stato wave W3 — CHIUSA INTERAMENTE
+
+W3.1 nav-derivation ✓ — W3.2 translations+schemas ✓ — W3.3 assets+custom-page ✓ — W3.4 browser E2E ✓ — W4 transport-edge ✓ (interludente ma necessario). Il brick python boilerplate è un cittadino completo della piattaforma, provato end-to-end dalle API al browser reale. Restano nel programma: wave pin (instance_id — decisione utente pendente), wave di allargamento, i finding parcheggiati.
