@@ -157,3 +157,33 @@ Prossimi passi possibili (decisione utente): files orgs, vault orgs, files publi
 oppure l'evoluzione ELT della listing, oppure la questione grant/default-access
 della slice 2.
 
+## LEDGER 2026-12-20 (notte) — ANOMALIA utente riparata: popover + nav rotta
+
+Segnalazione utente: "avalon non visibile da popover e nav totalmente rotta".
+Indagine evidence-first sullo stack reale, due cause radice distinte trovate e riparate:
+
+1. **Avalon invisibile nel popover (regressione del re-root, lane MIA)**:
+   il mapping administrators garantiva solo access.system.*/access.crm.* — prima del
+   re-root avalon viveva sotto /system/* coperto da access.system.*; il re-root ha
+   cambiato il namespace in access.avalon.* e il seed non e' mai stato aggiornato.
+   Riparazione: riga role_mappings administrators aggiornata con access.avalon.*
+   (dev DB — la riga e' dato fossile initial-setup senza sorgente patch, ledgered).
+   Prova end-user: attore efimero con SOLO ruolo administrators (nessun grant
+   esplicito) vede avalon nel popover. RESTA APERTA la questione slice-2: accesso
+   default per gli utenti NON admin — decisione di design dell'utente.
+
+2. **Nav rotta = chiavi grezza al posto delle etichette**: le chiavi avalon.nav.*
+   della lane object-storage erano seedate solo en-GB — i browser italiani
+   renderizzavano la chiave grezza (design brittle-on-purpose, nessun fallback
+   per chiavi BE). Riparazione additiva DISCLOSED: seed it-IT per le 6 chiavi nav
+   object-storage (patch 20270109090000) — la lane puo' raffinare la copy, la
+   riparazione era urgente per l'utente. Piu' avalon.settings.nav.label mai seedata
+   in NESSUNA lingua (chiave derivata per convenzione dalla shell) — patch
+   20270109100000 en+it. Manifest ri-firmato (49 patch).
+   RESTA DEBITO object-storage: avalon.entities.* ha 162 seed totali ma solo 19
+   it-IT — bottoni/colonne delle tabelle entita' mostrano chiavi grezze. NON
+   assorbito: e' copy di prodotto loro, riportato.
+
+Verifica: screenshot popover prima/dopo — tutte le etichette nav in italiano,
+titolo pagina "File" tradotto. Prova del 9 end-user completata.
+
