@@ -4773,3 +4773,67 @@ La prova del 9 end-user (attore Casdoor effimero reale, token vero, percorso lau
 3. **W3.4 (spec E2E browser) è impossibile finché questo strato manca** — il browser passa sempre dal gateway; niente transport-edge, niente prova del 9 finale della wave
 
 **Decisione pendente utente**: wave transport-edge (estrazione contratto + port signing/sealing/edge-verification + lato server python) come wave dedicata prima di W3.4 — oppure altra sequenza. Il lavoro W3.3 è committato a sé: implementazione completa e verde sulla sua spec, il gap è ortogonale.
+## 13.81 — W4 TIC: transport-edge HTTP provenance — disegno wave con receipts complete (2026-12-19)
+
+Wave ratificata dall'utente (opzione A del report W3.3). Obiettivo end-user: l'attore autenticato attraverso il gateway reale riceve 200 dalle rotte python; l'iniezione plaintext forgiata riceve 401.
+
+### Doc receipts (doc:line) — lettura byte-exact del reference prima di qualsiasi implementazione
+
+- `primebrick-v3-sdk/src/auth/http-signing.ts:1-308` — il contratto completo: derivazione `signing_key(svc,gen)=HMAC(mk(gen),"http-sign:"+svc+":"+gen)`, `sealing_key(gen)=HMAC(mk(gen),"http-seal:"+gen)`; canonico `METHOD
+path
+timestamp
+nonce
+sha256hex(body)
+sha256hex(sealed)`; blob `base64url(iv12).base64url(ct+tag16)` con plaintext ext-json; wire `x-pb-service/keygen/timestamp/nonce/signature/sealed`; ordinamento verifica con codici distinti AUTH_SIGNATURE_MISSING/STALE/REPLAY_DETECTED/KEY_GENERATION_UNKNOWN/SIGNATURE_INVALID/SEALED_MALFORMED/SEALED_INTEGRITY; skew ±30s; publisher fail-closed AUTH_SIGNING_KEY_UNAVAILABLE
+- `primebrick-v3-sdk/src/auth/edge-verification.ts:1-50` — il glue ricevente: buffer body una volta → verifica → strip cleartext sensitivi (anti-iniezione) → merge unsealed; il downstream vede identità come se fosse in chiaro
+- `primebrick-v3-sdk/src/auth/nonce-cache.ts:1-69` — anti-replay: Redis `SET NX PX` o sliding window in-memory; TTL=skew+15s; fail-closed su errori cache; solo metodi write
+- `primebrick-v3-sdk/src/http/http-server.ts:154-182` — il gate: modi enforce/verify-if-present/off; non-firmato+cleartext-identity → rifiuto sempre; `/health` sempre pubblico; body re-armed dopo verifica
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:1056` — **default `enforce` per ogni US TS**; nessun brick dichiara esenzioni proprie (crm/boilerplate censiti)
+
+### Censimento fondazione python — molto più solida del previsto
+
+- `message_key_provider.py` ESISTE — port completo con derivazione per generazione, wiring boot in `create_microservice.py:132` (`read_generations("global","service_message_key_material")`) + refresh su rotation hints. Il materiale chiave FLUISCE già nel brick
+- `nats_events.py` — AES-256-GCM sealing già implementato per le envelope NATS (`seal_envelope` da `primebrick_core.fabric_crypto`): la primitiva crittografica è contrattata e verde
+- MANCA: `http_signing.py` (canonico+derivazioni+seal/open+sign/verify), `nonce_cache.py`, `edge_verification.py`, il gate nel server `http_server.py`
+
+### Copertura contrattuale — il gap da estrarre
+
+`registry/test-cases.json`: zero casi http-signing/edge — la superficie NON è contrattata. Le primitive AES-GCM envelope (`golden/crypto`) e il message-key-provider sono coperti, ma la COMPOSIZIONE http-specifica (canonico, label di derivazione, formato blob, ordinamento errori, comportamento gate) va estratta ex novo: wave extraction-first per procedura poliglotta.
+
+### Conseguenza dottrinale maggiore sulla citizenship
+
+Con il gate enforce, gli hit diretti unsigned della citizenship muoiono per costruzione (C2 openapi direct, C5 CRUD direct, C8 con x-user-* plaintext = **iniezione rifiutata** — esattamente come nel mondo TS). La spec va ri-ancorata al percorso reale: attraverso il gateway, o con firma onesta nel harness se il contratto la copre. Non è una regressione: è la morte progettata di un percorso che la produzione non usa mai.
+
+### Slice design
+
+- **W4.1** — extraction superficie `http-provenance` in fabric-spec (casella canonico/derivazioni/seal-open/verify-ordering/gate-behavior) + RED python incorporato
+- **W4.2** — port python `http_signing.py`+`nonce_cache.py`+`edge_verification.py` → tribunale GREEN nel dev container
+- **W4.3** — wiring gate enforce in `http_server.py` + ri-ancoraggio citizenship al percorso gateway + spec end-user GREEN
+- Boundary: NON in W4 — publisher client internalFetch python (nessuna chiamata outbound nel boilerplate; il sign esiste comunque nel port perché il contratto lo misura), multi-replica Redis nonce (in-memory corretto single-instance dev), rotazione reattiva oltre il boot refresh già esistente
+
+
+---
+
+## 13.81 — W4.1 LEDGER: estrazione superficie http-provenance — oracle verde, python designed-red, committata
+
+**Data**: 2026-12-19 (sera). **Esito**: CHIUSA — extraction tranche committata e pushata in fabric-spec `999dd24` su `feature/vault-rotation-hint`.
+
+### Cosa è stato costruito
+
+- **`tools/http-provenance-fixture.ts`** — fixture condiviso extractor/testee: materiale chiave fixture-fake (`FIXTURE_PART_B`), derivazione INDIPENDENTE delle chiavi (three-way pin: fixture deriva con la stessa costruzione HMAC delle reference, così un drift nella reference rompe il pin), envelope ext-json del plaintext identità
+- **`tools/extract-http-provenance.ts`** — extractor con catalogo 25 casi in 4 famiglie: `canonical/*` (costruzione canonica byte-exact: method-uppercasing, query preservation, body absent vs present, sealed absent vs present), `sign-verify/*` (roundtrip positivo + taxonomy negativa completa: missing headers, skew oltre ±30s, replay su metodo write, generazione sconosciuta, firma mismatch, sealed malformato, integrità GCM violata), `seal-open/*` (vettori cross-lingua con IV fisso per riproducibilità), `behavioral/nonce-cache` (memoria anti-replay: seconda presentazione dello stesso nonce rifiutata)
+- **`golden/http-provenance/vectors.json`** — 25 casi estratti, oracolo byte-identico verificato (riestrazione rigenera lo stesso file)
+- **Testee**: `ts/http-provenance-testee.ts` (verde 25/25) e `py/http-provenance-testee.py` (fatale-by-design: machinery assente → **0/25 misurato nel dev container**, mai host python)
+- **Wiring**: dispatch in `harness/run.ts`, enrollment manuale in `tools/build-compliance.ts` PY_TESTEES, manifest + census `registry/test-cases.json` (machine-generated), expectations python designed-red, spec di governance aggiornate col precedente W20a ("thirty-four harness-executed surfaces (W4: http-provenance joined)")
+
+### Incidente ambientale risolto in sessione (falsi rossi, mai tollerati)
+
+Il container `nats-lifecycle-spec` era morto (vittima reshuffle flotta) causando falsi rossi su boot-orchestration/config-resolution/service-lifecycle. Riavviato e ri-misurato: config-resolution ts 9/9 risanato, boot-orchestration py 9/9 risanato. I rossi residui ts (boot-orch 1/8, service-lifecycle 1/6, http-server-boot 8/3) sono il **drift pin genuino pre-esistente** — `instance_id` compare nelle risposte health ma non nei golden — identico alla baseline committata, decisione utente pendente.
+
+### Censimento finale suite: 419 pass / 7 fail — attribuzione completa
+
+Tutti e 7 i failure sono la famiglia pin-drift pre-esistente (acceptance §7.3, boot-orch matrix wires ×1, http-server-boot wires ×2, ts census count, service-lifecycle twelfth, OTel ts column). **Zero failure riconducibili alla tranche W4.1** — il designed-red della superficie nuova è wired correttamente e le spec expectations-driven passano.
+
+### Prossimo passo
+
+W4.2 — port python del lato ricevente: `http_signing.py` (canonical build, key derivation, seal/open, sign/verify con ordinamento errori esatto), `nonce_cache.py` (sliding window in-memory, fail-closed), singleton accessor in `message_key_provider.py` (manca: il provider esiste ma non ha accessor di processo). Verde atteso: tribunale 25/25 nel dev container → flip expectations → riemissione matrice.
