@@ -5669,3 +5669,32 @@ Ordine utente: "procedi". Doc receipts:
 **Fix (3 regex, nient'altro):** `mentionsTest` +`bun\s+test`; `testEvidence` +`\d+\s+(pass|fail)\b` (formato output bun); `commitEvidence` +`\d+ insertions?\(` e `create mode \d+`.
 
 **Prova del 9 verde:** sonda post-fix — bun test rilevato 1/1, commit rilevati 2/2, anti-rumore intatto (heredoc che menziona `bun test` NON registrato, commit fallito NON registrato — dottrina evidence-based preservata).
+
+### 13.111 — W8.x TIC: piano runtime — inventario comportamenti in esecuzione, copertura esistente, opzioni di sequenza (2026-12-21)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-workspace/ai-plans/evidence-polyglot-python-website-gaps.md:200-340` (Parte E) — inventario MP-01..MP-14 implementation-grade con verità TS file:line e verità python per ogni missing point
+- `primebrick-v3-fabric-spec/golden/write-path/vectors.json` — 10 casi: CRUD core solo (add/update/delete/restore happy+validation); NESSUN writeMode/sequence/FLE
+- `primebrick-v3-fabric-spec/golden/read-path/vectors.json` — 17 casi: hydration/filters/paging su entità plain; nessun display-join generico @Ref, nessuna decryption
+- `primebrick-v3-fabric-spec/golden/entity-list-composition/vectors.json` — 39 casi: paginazione/sorting/search; display-join solo audit-actor automatici
+- `primebrick-v3-fabric-spec/tools/write-fixture.ts:42-70` — fixture behavioral su classi TS reali ma PLAIN: zero writeMode/FieldSecured/@Ref/SequenceField/IanaOf/Cached (grep vuoto su tutte e tre le fixture write/read/list)
+- `primebrick-v3-fabric-spec/tools/config-resolution-fixture.ts:45` — precedente infrastrutturale redis fixture: url dedicata `redis://127.0.0.1:6399` (dottrina fixture-dedicato come il broker 4229, mai il dev redis 6379 — che esiste in docker: redis:8.8.0-trixie)
+- `primebrick-v3-sdk/src/cache/` — cache plane SDK-local: cache-decorators.ts, cached-repository.ts, cache-port.ts (withCache: DB-first writes, invalidation best-effort, read fallthrough)
+
+**Mappa di copertura — cosa è GIÀ misurato dal tribunale esistente:**
+- MP-04 audit read: COPERTO (entity-extended-ops audit-paged/actors-echo)
+- MP-09 bulk/duplicate: COPERTO (entity-extended-ops bulk-*/duplicate-echo)
+- MP-10 events emission: COPERTO parzialmente (events surface — config opt-out/except già censito sul piano dichiarativo in W6.x)
+- MP-11 MFA: COPERTO a route-level (route-mfa-stepup); hook entity-action è gap BE-router non runtime-dal
+- MP-02/MP-13 dichiarativo+DDL: COPERTO (entity-meta-derivation FK facts + W7.1 schema-ddl-generation creation-plane; il piano EVOLUZIONE diff resta deferito da W7.1)
+
+**La frontiera runtime vera — NON misurata da nessuna superficie:**
+- **MP-05 writeMode runtime** — freeze write-once su update/bulk con errore esatto, write-only escluso da read projection e write echo, audit fact-of-change senza valori
+- **MP-01 display joins generici** — @Ref user-declared: join LEFT, projection `<col>_name`, integrazione list/get/search/sort, degradazione a raw uuid se target non registrato
+- **MP-06+MP-14 iana pair runtime** — validazione atomica datetime/zone su create/update/bulk, consumption datetime_iana_toggle
+- **MP-07 sequence runtime** — counter allocation atomica nella write tx, pattern rendering, step/start/tz
+- **MP-08 cache runtime** — withCache wrapper: DB-first, invalidation on writes, read fallthrough on cache failure, key format — richiede fixture redis dedicato (precedente 6399)
+- **MP-12 FLE runtime** — MACRO-WAVE: write partition verso _pii, read decrypt join, custody crypto_keys, hot index, anonymize/oblivion
+- **W7.2 schema-diff evolution plane** — deferito da W7.1: add-column/drift/rename-heuristics contro db-snapshot sintetico (non runtime-entity ma completion del piano DDL)
+
+**Fatto architetturale chiave:** python è verde su tutte le 29+ superfici esistenti — il port python segue il censimento, non lo precede. Ogni comportamento non censito è un comportamento che python non potrà mai portare correttamente: il censimento È il prerequisito del port.
