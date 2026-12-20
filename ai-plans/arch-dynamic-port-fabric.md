@@ -1137,3 +1137,44 @@ Opzione 2 ratificata: Express esce GIA' in L1 — zero import node neppure type-
 - **distinzione difendibile delle conversioni gia' fatte**: message-envelope (1 op per messaggio rete — 41us e' rumore contro round-trip ms), kms wrap/unwrap (freddo, interface gia' async), vault-secrets (boot loop + scritture rare — 250 secrets x 41us = 10ms una tantum). NESSUNA regressione hot-path introdotta: il crypto per-campo delle entity vive nella DAL ed e' rimasto sync invariato.
 - **nota formato**: SDK field-crypto e DAL field-seal NON sono intercambiabili — il DAL lega il subject in GCM AAD (piece 7.7), l'SDK no — domini dati diversi (vault secrets vs entity fields), mai mixati.
 - **restano nella purga**: http-signing (batch AES rimasto), hash/hmac (api-key-hash/etag/message-key-provider), batch fs/path (15 file), misc os/net/util/url/module, cli/primebrick-db.ts DAL, i 2 test lancelot (B2), probe B10 timeout fix, harness migration vitest→bun test (opzionale ora: la purga non ne dipende piu' per il grosso).
+
+---
+
+## R.26h — hash/hmac batch purged (2026-12-20, session cont.) — sdk `6bfc38b`, be-v3 `66a9b4b`
+
+**Done.** Third purge batch closed: all remaining `node:crypto` hash/hmac use in the sdk
+converted to async Web Crypto, ripple fixed at every call site, byte-parity proven.
+
+- `auth/http-signing.ts` — signing/sealing key derivation, sensitive-header seal/open,
+  signature verify all async; `internal-client.ts` awaits the publisher. Wire formats
+  frozen: `iv_b64url.sealed_b64url`, ct‖tag, hex HMAC-SHA256.
+- `nats/message-key-provider.ts` — `deriveMessageKey` async (boot/rotation cold path);
+  `currentKey`/`keyForGeneration` stay sync reading the derived-byte cache.
+- `auth/api-key-hash.ts` — dual-runtime shim deleted, single web-standard path.
+- `cache/etag.ts` — `computeETag`/`wrapCacheEntry` async; ripple in `cached-repository`,
+  `translations-cache` (sdk) and `config-entries.service` (be-v3 — the only true trap
+  site: a Promise would have been serialized into the cache entry).
+- NEW `crypto/hmac-web.ts` + known-answer tests (RFC 4231, FIPS 180-4) — runtime-agnostic
+  parity proof that survives the future bun-test harness migration.
+- Permanent parity proof in `http-signing.test.ts`: frozen node-era sealed blob opens
+  byte-identically under Web Crypto.
+
+**Conversion traps censused (audit forms, both found and fixed this batch):**
+1. `Object.entries`/spread over an un-awaited Promise silently drops signing headers —
+   typecheck-invisible because Promise is an object. Found in `internal-client.ts` (fixed
+   pre-commit) and `http-server-provenance.test.ts` (401 symptom).
+2. `expect(promise).toEqual(promise)` is a FALSE GREEN (deep-equality over zero enumerable
+   props) — found in `message-key-provider.test.ts`, repaired to byte comparison.
+3. module-level key constants need top-level await (nats-routes, service-registrar,
+   licensing-summary) — a head-truncated grep hid the first of these; lesson: never
+   truncate consumer censuses.
+
+**Test surface:** 493/494 green across nats/auth/cache/http/service/crypto — the single
+failure (`rpc-router` SSE content-type, 406 vs 200) is pre-existing debt: neither the
+test nor any file in its dependency closure is in this diff. Registered, not mine.
+
+**Residual node:crypto census (sdk src, non-test):** `docs-pack/build-docs-pack.ts`
+only — belongs to the fs/docs batch. DAL unchanged at 15 offenders (field-seal is
+censused exception A3). Next batch: fs/path/docs + misc os/net/util/url/module, then
+DAL cli/migrations/decorators.
+
