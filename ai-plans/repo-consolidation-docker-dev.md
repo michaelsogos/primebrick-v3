@@ -115,6 +115,26 @@ sanctioned: aside+restore.
 Lezione debris: /dev/null su Windows scrive un file chiamato nul — mai usarlo
 come outfile nei check.
 
+### EPILOGO — ratifiche architetturali utente (2026-12-20 sera)
+
+1. **be-v3 MUORE** — "il re e morto, lunga vita al re LANCELOT": il monolito
+   backend e legacy in dismissione, NON si dockerizza. Nessun investimento
+   nuovo. La questione boot-rotto resta governata dal piano repair-be-crosslane
+   come propria storia, ma strategicamente il futuro e la fabric poliglotta.
+2. **fe-v3 + v3-ui restano host per design** — ratificato: vite/browser non
+   vanno in docker. Non e un gap, e la forma corretta.
+3. **website, docs, workspace: host per design** — ratificato.
+4. **fabric-spec** = il tribunale language-neutral del programma poliglotta
+   (contratto contro cui python/CS sono MISURATI, mai contro il TS). Host per
+   design: pilota docker, non ci vive.
+5. **polyglot-converter** = la pipeline TS->CS del programma. Tooling interno,
+   mai runtime, mai dipendenza. Host per design.
+6. Rischio rami-fossili concentrato su fe/be/ui/website — mitigato da gitflow
+   audit di routine, non da docker.
+
+CONSOLIDAMENTO: CHIUSO. 19/20 repo su develop sync; website porta la lane viva
+ai-debt-narrative del proprio programma, si allinea alla sua chiusura.
+
 us-v3 residui: stash@{0} su main (gruppo D), .gitignore staged-opaque (verifica).
 
 

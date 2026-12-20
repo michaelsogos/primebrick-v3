@@ -68,7 +68,7 @@ Evidenza preesistente nei piani (perché questa direzione non nasce dal nulla):
 | U0 | Ratifica ordinamento pagine da parte dell'utente (proposta in Part C) | ⏳ | PROCEED | l'ordine è l'unica decisione di programma aperta |
 | U1 | Lane pagina 1 (proposta: visionary-entrepreneur) — piano figlio dedicato, metodo soc | ⏳ | post-PROCEED | spawn piano `feature-website-<persona>-deep-treatment.md` |
 | U2 | Lane pagina 2 (proposta: cto) | ⏳ | dopo U1 | idem |
-| U3 | Lane pagina 3 (proposta: solution-architect) | ⏳ | dopo U2 | idem |
+| U3 | Lane pagina 3: solution-architect | 🟠 | 2026-12-20 spawn | piano figlio `feature-website-solution-architect-deep-treatment.md` — T0.5 census ✅, awaiting decisioni anatomy |
 | U4 | Lane pagina 4 (proposta: tech-leader) | ⏳ | dopo U3 | idem |
 | U5 | Release train: ogni pagina canonizzata entra nella release successiva governed (mai release dedicata per singola pagina salvo decisione) | ⏳ | continuo | gitflow canonico |
 

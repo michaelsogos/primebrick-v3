@@ -54,6 +54,7 @@ se label esplicita.
 | 2026-12-20 | F2 VISIONARY implementata — spec RED 18 fallimenti genuini → componente aloneware-proof ×6 type-enforced → GREEN 19/19 → prova del 9 HTTP | ✅ done | nuova proof canonica data-proof=alonewire in famiglia visionary, posizione ratificata: dopo backoffice-day-one prima di private-ai (speed claim → controprova onesta); copy voice entrepreneur: vibe-coded MVP = nuova trappola rebuild, diligence legge il codice; visual evidence-dossier ×3 fonti linkate (GitClear/Appian-Censuswide/DORA) in cqi fluido; pin de corretto a ordine parole tedesco reale | F3 cto |
 | 2026-12-20 | F3 CTO implementata — spec estesa cto-canonical RED 6 fallimenti genuini → fact quarto-attore ×6 in cost-structure facts → GREEN 27/27 → prova del 9 HTTP ×6 → inventory rigenerato con contabilità (38 aggiunte tutte famiglia aloneware, 0 rimozioni contenuto) → typecheck 0 errori | ✅ done | design: i tre mondi compliance ratificati RESTANO intatti — il quarto attore (AI da zero) è nel percorso di costruzione non nella postura compliance, quindi vive come fact nel copy: 71% slower-to-market + 82% spende ≥10% budget innovazione (Appian–Censuswide); pin de corretto: copy nominativo corretto 'Der vierte Weg', il pin era grammaticalmente errato | lane ai-debt-narrative CHIUSA a contenuto — resta U3 solution-architect spawn |
 | 2026-12-20 | CURA i18n de — suite completa ha intercettato violazioni mandate 2026-12-15 nel copy de F1+F2: bare AI anglicisms ×9 e pseudo-parola 'governiert' ×2 (la suite al commit F1/F2 non era stata rilanciata intera — lezione registrata) → curate: KI nativo ovunque, pattern canonico 'unter Governance'/'mit verbindlicher Governance' ripreso dal sito ratificato → 78/78 verdi sulle 4 spec coinvolte | ✅ done | F3 de era già pulito (KI nativo); inventory impatto zero (en-only) | — |
+| 2026-12-20 | U3 SPAWNATA — piano figlio `feature-website-solution-architect-deep-treatment.md` creato con census T0.5 completo: deployment matrix 6/7 righe fabbricate, ADR zero, cadenza build falsa (stessa P28), multi-tenancy FAQ inventata, bottomCta accompagnamento falso; verità reali censite: OTel completo, config-entries, redis, docker-compose infra, avscan antivirus, herald IaC docker-locale. F4 dentro la lane col dato 73% base-architetturale-condivisa per il TCO — perfetto per la voce architetto | ✅ done | F4 aloneware vive nella lane U3 come ratificato — awaiting decisioni utente su anatomy T1 | — |
 
 ## Status: 🟢 TIC RATIFICATA — decisioni utente acquisite, TOC in corso — Plan date: 2026-12-20
 
@@ -62,7 +63,7 @@ se label esplicita.
 | N0 | TIC census + evidence research | ✅ | 2026-12-20 | Part A + B |
 | N1 | Decisioni utente | ✅ | 2026-12-20 | ratificate — vedi Part D |
 | N2 | Implementazione inserimenti ratificati (spec RED → impl → GREEN → prova del 9) | ⏳ | post-N1 | dentro le lane persona e/o home |
-| N3 | Lane solution-architect (U3 del programma) — spawn piano figlio + census T0.5 | ⏳ | parallelo/prossimo | il programma la impone — mai riaprire |
+| N3 | Lane solution-architect (U3 del programma) — spawn piano figlio + census T0.5 | ✅ | 2026-12-20 | piano figlio creato, census completo, F4 dentro la lane |
 
 ---
 
