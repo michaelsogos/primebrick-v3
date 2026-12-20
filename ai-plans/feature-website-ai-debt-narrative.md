@@ -49,13 +49,18 @@ se label esplicita.
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-20 | TIC census + web research | ✅ done | Part A (census file:line) + Part B (evidence web con URL) | decisioni utente Part C → poi inserimenti |
+| 2026-12-20 | decisioni utente ratificate + verifica fonte aloneware + verifica precedente citazioni vendor | ✅ done | Part D + Part E — studio Appian-Censuswide reale (851 decisori, 8 paesi, Censuswide indipendente, pubblicato 2026-12-17); precedente confermato: Stripe/Sonar già citati come ricerca vendor-con-attribuzione | TOC: home → visionary → cto, poi U3 |
+| 2026-12-20 | F1 HOME implementata — spec RED 18 fallimenti genuini → copy ×6 + markup sezione → GREEN 19/19 → prova del 9 HTTP | ✅ done | census CORRETTO in TIC: la Legacy Tax vive su INVESTORS non home (home aveva zero contenuto debito); sezione aloneware prima di aiNative (problema→risposta), 3 card evidence (GitClear ×10 duplicazione/-70% refactoring/-74% manutenzione; Appian-Censuswide 71% slower-to-market/68% costi post-launch; DORA delivery stability) + punchline "fatto per l'AI — produttivo davvero" ×6. METR escluso dalle fonti: continuazione 2026 rumorosa mostra modesto speedup — la narrativa "AI rallenta" è morta empiricamente, resta la verità debito/valore. ANOMALIA: dev server :4321 caduto durante il turno (23 processi node attivi — probabile pressione memoria); riavviato, restaurato stato | F2 visionary |
+| 2026-12-20 | F2 VISIONARY implementata — spec RED 18 fallimenti genuini → componente aloneware-proof ×6 type-enforced → GREEN 19/19 → prova del 9 HTTP | ✅ done | nuova proof canonica data-proof=alonewire in famiglia visionary, posizione ratificata: dopo backoffice-day-one prima di private-ai (speed claim → controprova onesta); copy voice entrepreneur: vibe-coded MVP = nuova trappola rebuild, diligence legge il codice; visual evidence-dossier ×3 fonti linkate (GitClear/Appian-Censuswide/DORA) in cqi fluido; pin de corretto a ordine parole tedesco reale | F3 cto |
+| 2026-12-20 | F3 CTO implementata — spec estesa cto-canonical RED 6 fallimenti genuini → fact quarto-attore ×6 in cost-structure facts → GREEN 27/27 → prova del 9 HTTP ×6 → inventory rigenerato con contabilità (38 aggiunte tutte famiglia aloneware, 0 rimozioni contenuto) → typecheck 0 errori | ✅ done | design: i tre mondi compliance ratificati RESTANO intatti — il quarto attore (AI da zero) è nel percorso di costruzione non nella postura compliance, quindi vive come fact nel copy: 71% slower-to-market + 82% spende ≥10% budget innovazione (Appian–Censuswide); pin de corretto: copy nominativo corretto 'Der vierte Weg', il pin era grammaticalmente errato | lane ai-debt-narrative CHIUSA a contenuto — resta U3 solution-architect spawn |
+| 2026-12-20 | CURA i18n de — suite completa ha intercettato violazioni mandate 2026-12-15 nel copy de F1+F2: bare AI anglicisms ×9 e pseudo-parola 'governiert' ×2 (la suite al commit F1/F2 non era stata rilanciata intera — lezione registrata) → curate: KI nativo ovunque, pattern canonico 'unter Governance'/'mit verbindlicher Governance' ripreso dal sito ratificato → 78/78 verdi sulle 4 spec coinvolte | ✅ done | F3 de era già pulito (KI nativo); inventory impatto zero (en-only) | — |
 
-## Status: 🟠 TIC COMPLETA — awaiting decisioni utente (Part C) — Plan date: 2026-12-20
+## Status: 🟢 TIC RATIFICATA — decisioni utente acquisite, TOC in corso — Plan date: 2026-12-20
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | N0 | TIC census + evidence research | ✅ | 2026-12-20 | Part A + B |
-| N1 | Decisioni utente: numeri onesti vs x10/x20 letterale; punti di inserimento; interpretazione Appian | ⏳ | ora | Part C — binding |
+| N1 | Decisioni utente | ✅ | 2026-12-20 | ratificate — vedi Part D |
 | N2 | Implementazione inserimenti ratificati (spec RED → impl → GREEN → prova del 9) | ⏳ | post-N1 | dentro le lane persona e/o home |
 | N3 | Lane solution-architect (U3 del programma) — spawn piano figlio + census T0.5 | ⏳ | parallelo/prossimo | il programma la impone — mai riaprire |
 
@@ -147,5 +152,72 @@ minimo 100 utenti, software proprietario: la seconda applicazione riparte da zer
 Conferma o correggi.
 
 ---
+
+---
+
+## Part D — DECISIONI UTENTE RATIFICATE 2026-12-20 (binding, mai riaprire)
+
+1. **Numeri: evidence-grounded** — mai x10/x20 letterale. Numeri veri con fonte:
+   duplicazione ×10 in due anni, refactoring -70%, manutenzione -74% (GitClear);
+   percezione-vs-realtà METR; DORA delivery stability.
+2. **Inserimento: home + visionary-entrepreneur + cto + solution-architect** —
+   le prime tre sono iterazioni governed su pagine canoniche esistenti, la quarta
+   vive dentro la lane U3 (solution-architect) quando parte.
+3. **Aloneware/Appian: citare lo studio come fonte vera CON ATTRIBUZIONE** — in
+   aggiunta (non sostituzione) alla evidence GitClear/METR/DORA. Direttiva verbatim:
+   "vogliamo dire forte e chiaro: farlo da zero con AI non è più veloce, SEMBRA più
+   veloce e costa il doppio! noi siamo la risposta! fatto per l'AI ma produttivo!"
+   — la narrativa binding: aloneware = velocità illusoria + costo a valle;
+   Primebrick = fatto per l'AI E produttivo (AI dentro i contratti, non isolata).
+
+## Part E — FONTE ALONEWARE verificata 2026-12-20 (PRNewswire, release ufficiale)
+
+Studio: **Appian-Censuswide, 851 decisori senior AI/IT di grandi enterprise, 8 paesi
+(50 in Italia), pubblicato 2026-12-17**. Censuswide = research firm indipendente —
+metodologia standard industry, citabile con attribuzione onesta "ricerca commissionata
+da Appian, condotta da Censuswide". Numeri campione GLOBALE (usare questi, mai i soli
+italiani salvo label):
+
+- **71%: il software AI-built ("aloneware") è più veloce da costruire ma richiede PIÙ
+  tempo per arrivare al mercato** — la velocità illusoria, verbatim dal dato
+- 68%: costi/risorse aggiuntivi per sicurezza, governance, compliance DOPO il lancio
+- 66%: difficoltà a mantenere aggiornati codice, architettura, dipendenze, integrazioni
+- 68%: difficile trovare supporto tecnico che si assuma responsabilità delle app
+  costruite fuori piattaforma
+- 82%: almeno il 10% del budget innovazione va a test/rilascio/manutenzione/riparazione
+  di software costruito fuori piattaforma; 43% almeno il 20%; quota media 17%→22% in 2 anni
+- 73%: una base architetturale condivisa migliorerebbe il controllo del TCO;
+  71%: migliorerebbe la manutenzione del software nel tempo
+- Calkins (CEO Appian): "le aziende possono generare debito tecnologico più velocemente
+  che mai" — la narrativa verbatim del mercato stesso
+- Definizione aloneware: applicazioni create/modificate con strumenti AI al di fuori
+  di un ambiente di piattaforma approvato — accelerano la creazione iniziale ma le
+  organizzazioni faticano a comprenderle, mantenerle, renderle sicure e integrate
+
+Fonti canoniche per il copy (link verificati):
+- PRNewswire IT: prnewswire.com/news-releases/il-fenomeno-aloneware-nellai-in-italia-...302969530.html
+- Whitepaper: appian.com/resources/whitepapers/aloneware-study-what-isolated-ai-builds-cost-the-enterprise
+- GitClear: gitclear.com/the_ai_code_quality_maintainability_gap
+- METR: metr.org/blog/2026 early-2026 continuation (verificare URL esatto in TOC)
+- DORA 2024: dora.dev/research/2024/dora-report
+
+**Precedente citazioni vendor verificato (richiesta utente)**: il sito cita già ricerca
+vendor-published con attribuzione — Stripe Developer Coefficient (translations.ts:445-449)
+e Sonar 2026 survey — quindi citare Appian-Censuswide con attribuzione è coerente col
+canone. MAI presentarla come fonte indipendente neutra: l'attribuzione onesta è parte
+del copy.
+
+## Part F — PIANO INSERIMENTI TOC (ordine execution)
+
+| # | pagina | forma inserimento | stato |
+|---|---|---|---|
+| F1 | home | capitolo era-AI nella zona Legacy Tax — la tax non è più solo eredità: si genera ORA a velocità mai vista; block evidence con fonti | ✅ 2026-12-20 |
+| F2 | visionary-entrepreneur | l'arco MVP→rebuild guadagna il capitolo aloneware: l'MVP AI-built è la strada più veloce verso il debito — inserimento nel blocco narrativo esistente | ⏳ |
+| F3 | cto cost-structure | i tre mondi guadagnano il quarto attore: il fai-da-te AI isolato (aloneware) — costo apparentemente zero, TCO a valle misurato | ⏳ |
+| F4 | solution-architect | dentro la lane U3 — truth-pack canonico pronto per la sua census | ⏳ (lane U3) |
+
+Ogni inserimento: spec RED end-user prima → implementazione ×6 → GREEN in sessione →
+prova del 9 browser → ledger+commit. Il copy non duplica: ogni pagina racconta il
+capitolo nella SUA voce, la stessa evidence base.
 
 *Piano creato in TIC 2026-12-20 — sessione post-T3 cto. Ledger obbligatorio a ogni turno.*

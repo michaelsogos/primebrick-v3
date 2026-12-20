@@ -76,7 +76,78 @@ WORKTREE-problem rimandato a gruppo D: website-compliance (compliance-pages,
 idle dal 18/12) e fabric-spec-cs-w01 hanno branch checkout in worktree linkati —
 il finish non puo cancellare branch checked-out altrove. Decisione gruppo D.
 
+### GROUP D wave-1 (merda vera — user approved 2026-12-20) — EXECUTED ✅
+
+| item | esito verificato |
+|---|---|
+| D1 decimal-cs;C | cancellato — era vuoto (0 file verificati pre-delete) |
+| D10 node_modules root | cancellato — nessun package.json root verificato |
+| D3 pw-edge-profile 6.1GB | cancellato — temp 7.0GB → 247MB |
+| D4 deploy-out+ci-repro | cancellato |
+| D9 marketing-capture | cancellato |
+| D12+D17 export-tz-determinism (L+R), nav-virtual-groups-red-specs (R) | cancellati — lossless riverificato live: 0 commit unici vs develop. polyglot-versionfiles: gia pulito dalle lane. Nota: git branch -d rifutato per upstream-heuristic, completato -D dopo riprova dello 0-unique. sdk audit finale clean |
+
+RESTANO (decisioni utente pendenti): D11 stash degenere, D14 fabric-spec cs-w01
+(5 unici), D15 compliance-pages (1 unico), D6 investor-pack, D7 lucide-fork,
+D13 gitflow-parallel-lanes (1 unico oro), D16 reports gitignore.
+
+### GROUP D wave-2 (D13+D16 — user approved 2026-12-20) — EXECUTED ✅
+
+| item | esito |
+|---|---|
+| D13 gitflow-parallel-lanes | ORO RECUPERATO: la dottrina parallel-lanes canonica in docs/gitflow.md NON era in develop (il codice c era arrivato via fabric-instance-pin, la prosa no). Merge develop→feature nel worktree pulito, worktree rimosso (0 dirty lossless), finish governed — sdk develop ora porta la dottrina corretta |
+| D16 fabric-spec reports/ | micro-feature reports-artifacts-ignore → finish governed. FALSO ALLARME flipper risolto: era il tool stesso che checkouta develop per primo — su develop la gitignore non aveva reports/, i file ridiventavano visibili, cleanOrDie falliva. Risolto spostando reports/ di lato durante il finish (rigenerabili per dottrina) e ripristinando dopo |
+
+Lezione di strumento ledgered: gitflow finish verifica la pulizia DOPO il checkout
+della base — untracked visibili solo sulla base bloccano sempre. Workaround
+sanctioned: aside+restore.
+
+### GROUP D wave-3 (D11+D14+D8 — user decisions 2026-12-20) — EXECUTED ✅
+
+| item | esito |
+|---|---|
+| D11 stash us-v3 | DROPPED — era degenere (diff vuoto verificato). Zero stash residui |
+| D14 fabric-spec cs-w01-extjson | MERGE CHIRURGICO con union resolution: conflitto architetturale governance (registry-backed di develop vs hardcoded cs) risolto preservando ENTRAMBI — architettura develop + costanti/asserzioni cs; run.ts union di dockerPreflight (py) + csDockerTesteeCommand (cs). Estrazione da marker con repair di 2 opening-line mangiate. matrix.json/md da develop (rigenerabili). Merge committed+pushed dal worktree, worktree smantellato, finish governed completato. Audit finale clean. NOTA per il ritorno cs: la suite compliance-matrix rieseguita dira se la wiring union regge — utente ha ratificato "al ritorno sistemiamo" |
+| D8 temp purge | 481 entry debris eliminate — temp 7.0GB -> 126MB. Residui giustificati: investor-pack (D6 user: reference per agente), lucide-fork (D7 — PR #5215 verificata APERTA upstream, lavoro salvo su GitHub), cloudflared.exe+mailpreview+qn-renders (IN USO da processi attivi verificati — deletion impossibile e sbagliata) |
+| D15 compliance-pages | NON TOCCATO — lane attiva (user decision) |
+| D6 investor-pack | preservato — reference per il progetto (user) |
+
+Lezione debris: /dev/null su Windows scrive un file chiamato nul — mai usarlo
+come outfile nei check.
+
 us-v3 residui: stash@{0} su main (gruppo D), .gitignore staged-opaque (verifica).
+
+
+## TIC — GROUP D (orfani/merda/untracked) — receipts 2026-12-21
+
+Receipts: tech-debt-register.md:22 (orphan cleanup guard), sdk/docs/gitflow.md:41,53
+(parallel feature branches on origin legit — never violation), docker inspect facts.
+EVIDENZA CHIAVE: _lanes/ sono le POSTAZIONI ATTIVE delle lane parallele (commit
+misurati 15:22 e 14:39 di oggi) — i lane lavorano li, mai nel tree principale.
+Il tree principale D:/git/primebrick/primebrick-* e cio che docker monta ed esegue.
+
+| # | item | evidenza | valutazione tecnica |
+|---|---|---|---|
+| D1 | primebrick-decimal-cs;C/ | directory 0 byte, non-repo, nome da typo shell | MERDA pura — cancellazione a zero rischio |
+| D2 | _lanes/ (8 clone) | attivi OGGI — postazioni lane | ORO intoccabile — mai parte della cleanup |
+| D3 | temp/pw-edge-profile 6.1GB | browser cache playwright | MERDA rigenerabile — 87% del volume temp |
+| D4 | temp/deploy-out 582M + ci-repro 105M | output build/ci | MERDA rigenerabile |
+| D5 | temp/cloudflared.exe 66M | binary tool riscaricabile | merda-recuperabile |
+| D6 | temp/investor-pack 34M | materiale investor?? | INcerto — contenuto business utente, NON toccare senza parere |
+| D7 | temp/lucide-fork 28M | fork lucide (skill icons-watch lo usa?) | forse ORO — verificare skill |
+| D8 | temp/*.mts/*.py (~470 file) | script scratch sessioni | merda-debris in sede sanctioned |
+| D9 | test-results/marketing-capture 1K | artifact test | MERDA rigenerabile |
+| D10 | node_modules root 51M SENZA package.json | install scappato in dir sbagliata | MERDA pura rigenerabile |
+| D11 | us-v3 stash@{0} (3/12, main) | diff VUOTO — stash degenere | MERDA — ma drop e distruzione: utente decide |
+| D12 | sdk export-tz-determinism | 0 commit unici — fully merged | MERDA lossless provata (branch, non contenuto) |
+| D13 | sdk gitflow-parallel-lanes + worktree | 1 commit UNICO: retire single-branch era (17/12) | ORO piccolo — chiudere governed o mergiare |
+| D14 | fabric-spec cs-w01-extjson + worktree | 5 commit unici cs lane mid-programma | ORO mid-flight — chiudere = interrompere lane cs? |
+| D15 | website compliance-pages + worktree | 1 commit unico pilot idle dal 18/12 | oro embrionale — utente decide |
+| D16 | fabric-spec reports/ untracked | output tribunali rigenerabile | ignorare via .gitignore — mai committare artefatti |
+| D17 | sdk remote orphans | export-tz/nav-virtual-groups/gitflow-polyglot-versionfiles merged | MERDA lossless remote |
+
+WORKTREE-doctrine: branch checkout in worktree linkati non cancellabili dal repo
+principale — o si smantella il worktree (git worktree remove) o si finisce da dentro.
 
 ## TOC execution ledger
 
@@ -105,6 +176,21 @@ Scoperte gruppo D esposte dall audit sdk:
 - feature/export-tz-determinism: ORFANO fully-merged (zero contenuto unico), 2 commit unpushed ma gia in develop pushato — cancellazione lossless
 - feature/gitflow-parallel-lanes: attivo nel worktree sdk-gitflow-lanes, 128 behind — decisione lane
 - remote orphans: gitflow-polyglot-versionfiles (merged), nav-virtual-groups-red-specs (da valutare)
+
+### GROUP C — 2026-12-21 — CLOSED ✅
+
+| repo | esito |
+|---|---|
+| primebrick-us-v3 | chiuso con recovery untracked: lancelot/.env+nimue/.env (NASCITA LIVE osservata — dir create alle 15:20 durante il TIC) spostati di lato per il finish e ripristinati — mai committati perche i .gitignore interni dei neonati li ignorano per policy di scaffold (evidenza: check-ignore lancelot/.gitignore:3). Oro preservato fisicamente, la lane lo committera da nascita completa |
+| primebrick-v3-core-cs | finish clean |
+| primebrick-v3-sdk-cs | finish clean |
+| primebrick-v3-dal-cs | finish clean |
+| primebrick-v3-polyglot-converter | chiuso dopo flush coverage-report.json (artefatto rigenerato residuo lane) |
+| primebrick-v3-website | finish clean — compliance-pages resta in worktree (gruppo D) |
+| primebrick-workspace | finish clean — 134 commit integrazione in develop |
+
+Nota operativa: pre-commit hook merge-only verificato attivo (blocco diretto su develop) —
+i ledger post-consolidation passano da micro-feature governed, questa e la prima.
 
 ## Groups roadmap
 
