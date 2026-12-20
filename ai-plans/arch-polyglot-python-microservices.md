@@ -5557,3 +5557,35 @@ Ordine utente: "procedi". Doc receipts:
 **Stato finale suite oracolo: 450 pass / 11 fail** — tutti stranieri migration-lane (7 hard-behaviors + 3 celle matrice py + 1 m3 §7.3, stessa causa radice R.28 in volo). Zero miei. Nessun flap byte-identical in questa finestra.
 
 **Frontiera residua dopo W6.4:** famiglia default/defaultSql — UNICA famiglia dichiarativa mai censita nemmeno in positivo; poi il piano runtime MP-01/03/05-08/11-13 — il salto grande: superfici comportamentali nuove.
+
+### 13.106 — W6.5 TIC completato + design: correzione fedeltà fixture + censimento default/defaultSql + prova SQL end-to-end (2026-12-21)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:792-815` — contratto @Key: KeyOptions accetta SOLO generated/defaultSql — pgType/sqlName passati sono ignorati in silenzio
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:29-35` — AuditableFieldType enum: valori "CREATED_AT" maiuscoli, mai lowercase
+- `primebrick-dal-v3/src/entities/entity-base.ts:45-58` — uso reale produzione: AuditableField(AuditableFieldType.CREATED_AT) — enum, mai stringhe lowercase
+- `primebrick-dal-v3/src/meta/entity-ts-to-pg.ts:209-241` — cascata inferenza: explicitPgType vince primo, poi semanticPin (isKey+identity→int8), poi jsType, poi annotation
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1645-1684` — auto-derivazioni default: auditable (clock_timestamp/'system'/1), uuid key/unique → uuidv7(); esplicito vince sempre (guardia reg.defaultSql === undefined)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:662-666` — mutua esclusione default enum/defaultSql raw: decoration-time throw
+- `primebrick-dal-v3/src/schema-diff/emit-sql-patch.ts:37-39,151-156,200-205` — rendering DDL: DEFAULT verbatim, estensioni uuid, uuidv7 chiavi
+- `primebrick-dal-v3/src/schema-diff/build-entity-snapshot.ts:126-175` — snapshot consuma meta e porta defaultSql nel DDL
+
+**ANOMALIA scoperta in TIC (riportata all'utente, approvata la correzione):** due errori di fedeltà fixture presenti da W6.0 — (1) Key() ignora pgType: tutte le 60 chiavi "uuid" sono in verità int8 identity nel metadato congelato; (2) auditable wire lowercase "created_at" invece del valore enum "CREATED_AT": i default audit automatici non derivano mai. Confermato con sonde: la dichiarazione corretta Key()+Column({pgType:"uuid"}) produce inferredPgType uuid + defaultSql uuidv7() automatico. Solo la patch SQL avrebbe rivelato la divergenza — esattamente l'istinto della prova del 9 richiesta dall'utente.
+
+**Scope W6.5 (approvato: wave unica, un solo movimento di contratto):**
+
+*A. Correzione fixture (2 fix):* chiavi materializzate come Key()+Column({pgType}) due decoratori; scenario docs audit portano il valore enum canonico "CREATED_AT" ecc. Conseguenza misurata e documentata: tutti i 60 esiti positivi/negativi si muovono in byte (chiavi uuid reali con uuidv7, audit con default corretti) — CORREZIONE di contratto, non regressione; verifica caso per caso.
+
+*B. Censimento default family (6 scenari, 60→66):*
+- positivi (5): raw-sql-expression (verbatim), enum-v4-on-uuid-key (esplicito vince su auto), auditable-autoderive (set completo 5 colonne), explicit-overrides-auditable (utente vince su clock_timestamp), auto-uuidv7-key (fatto documentato esplicitamente)
+- negativi (1): mutually-exclusive (enum + raw insieme, decoration-time)
+
+*C. Estensioni vocabolario wire:* col.default_sql (raw verbatim), col.default_enum (nomi membro enum canonici), fix materializzazione chiavi, fix valori audit negli scenari esistenti.
+
+*D. Prova del 9 END-TO-END (richiesta utente):* buildEntitySnapshot su registrazione rappresentativa materializzata dalla STESSA fixture (nuovo export materializeEntityClass — la prova consuma il medesimo percorso del censimento), diff contro schema vuoto, emit-sql-patch, applicazione su Postgres 18 live docker, ispezione information_schema: colonne/tipi/default/vincoli esattamente come dichiarato. Cleanup schema di prova.
+
+**Scarti documentati:** enum-default su colonna non-uuid NON validato dalla derivazione (tolleranza raw — sonda: lands verbatim su text; drift doc-vs-comportamento registrato come finding, non scenario perché non esiste rifiuto); coerenza default-vs-tipo non validata (filosofia escape-hatch raw); defaultSql su sequence/calculated non esplorati (combinazioni marginali, la famiglia core è coperta).
+
+**Debito registrato:** la generazione DDL composta NON è coperta da nessuna superficie permanente del tribunale — schema-domain misura solo la risoluzione schema, migration-outcomes il motore applicativo. La prova end-to-end di questa wave è verifica di sessione; la copertura continuativa è decisione utente separata.
+
+**Frontiera residua dopo W6.5:** piano dichiarativo COMPLETO al 100%. Poi il piano runtime MP-01/03/05-08/11-13.
