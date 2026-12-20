@@ -481,6 +481,18 @@ ERRORE MIO riportato in chat: avevo detto "team non esiste da nessuna parte nell
 - Sintesi 3.14 punto 4: team = entita' platform-level org-scoped flat (no nesting v1), **grantee_type 'team' AGGIUNTO al vocabolario object_grants UNA volta sola coordinato drive+vault** — il contratto storage (user/org/role/module) e' pre-ratifica teams e va esteso.
 - Conseguenza scope slice S-GRANTS: enforcement risolvibile OGGI per owner/user/org/role; grantee 'team' entra nel vocabolario ma la risoluzione membership resta in attesa dell'entita' team (lane orgs) — non esiste ancora tabella team.
 
+### RATIFICHE UTENTE 2026-12-20 (verbatim binding) — modello ACL puro + inheritance
+
+Verbatim chiave utente: "4, il mio era un esempio" / "ACL per user, org e team (NON ruolo)" / "users sono contenuti in teams e in orgs e i teams sono contenuti in orgs e contengono users" / "di base il file parte che e' mio e basta — acl USER ALL, ORGS NULL (non deny), TEAMS NULL" / "senza diritti non vede, con diritto minimo read vede" / "le cartelle fanno inheritance — se la cartella e' condivisa per orgs RW allora anche il file lo e'" / "l'ortogonalita' della visibility serve davvero?"
+
+Binding:
+1. **rights = 4**: read/write/delete/share (delete separato da write — contratto storage confermato).
+2. **grantee ACL = user/org/team — MAI role**. RICONCILIAZIONE onee con `feature-user-vault-zeroknowledge.md` U5/3.14 (che raccomandava role come ponte): la ratifica verbatim "team acl only" + la conferma esplicita di oggi prevalgono — il vocabolario object_grants si restringe a user/org/team (+ module per gli oggetti system-owned, ratifica T3 machine-plumbing ortogonale). NESSUN ponte ruolo in ACL: RBAC e ACL sono ortogonali PURI.
+3. **Modello ACL puro, additivo, senza deny**: stato base file = owner ALL, tutto il resto NULL (assenza, mai deny); senza diritti non vedi nemmeno il file, con read minimo lo vedi; condivisione = grant esplicito a user/org/team con permessi definiti.
+4. **Visibility MORTA come meccanismo di accesso** — verdetto chiesto dall'utente e confermato dall'analisi: private/organization/shared come semantica di accesso collassa interamente dentro l'ACL (org-visible = grant read a org). La colonna resta inerte/ux-label, nessun effetto accesso. Unica cautela ledgerata: l'asimmetria public/private del contratto object-storage riguardava i default di NOTIFICA del perimetro assets pubblicati — concern diversa, non confondere.
+5. **Inheritance dalle cartelle**: i file ereditano i grants delle cartelle che li contengono — implementazione obbligata PER-PREFIX (le cartelle sono virtuali, key-prefix simulate ratificate P2: non esiste entita' cartella a cui attaccare ACL). Grant percio' agganciabili a object_uuid oppure a (namespace_uuid, prefix) — risoluzione enforcement: unione additiva grants oggetto + grants dei prefix antenati (enumerazione antenati = string-split della key, banale). NULL e' assenza, mai deny → semantica puramente additiva, niente override/deny machinery.
+6. **Schema patch necessaria**: object_grants oggi ha object_uuid NOT NULL — serve XOR (object_uuid) / (namespace_uuid+prefix) con CHECK exactly-one + grantee_type vocabulary esteso 'team' (risoluzione team-membership attivabile quando la tabella teams esistera' — lane orgs — oggi enforcement risolve user/org).
+
 ### Verita' emersa: la matrice di accesso per visibility non e' MAI stata ratificata
 Il contratto da' il vocabolario (private/organization/shared) ma non la semantica default. Decisione prodotto portata in chat 2026-12-20 — in attesa di ratifica prima della spec RED.
 
