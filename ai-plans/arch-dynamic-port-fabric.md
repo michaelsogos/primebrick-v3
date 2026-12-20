@@ -1328,3 +1328,44 @@ Il battesimo chancellor era 8/9 nella sessione della lane (fire mai dispacciato)
 ### F. PROPOSTA SEQUENZA per la lane fabric alla ripresa (suggerimento, la lane decide)
 
 S3 prima di S4: la derivazione self-IP rende l'advertise intra-fabric-native e il proxy smette di hairpinare per costruzione — a quel punto la pubblicazione host delle porte brick diventa superflua e S4 si riduce a edge-only (lancelot+FE) con `-p 0` dove serve. S5 costa un'ora di documentazione e va fatta mentre S3/S4 sono fresche. S6 è un audit separato, iniziabile in parallelo, con i casi reali già in mano (3 lost runs, vault generation race).
+
+
+## R.34 — 2026-12-20 — H5 chiuso: migrazione harness COMPLETA, debito zero (93/93, 1062 test)
+
+**Misura canonica finale** (buildbox 1.4.2, `--network primebrick-infra-net`):
+files=93 green=93 red=0 — pass=1062 fail=0 — **zero file vacui**: ogni spec
+live ha eseguito contro l'infra reale. Ratchet svuotato: `known_red: []`.
+
+**Le cinque verità H5**:
+1. `rpc-router` — test-rot dal 17 dicembre: il commit del SSE accept guard
+   (210f4d4) non aggiornò mai il test. Contratto ratificato: `*/*` non qualifica
+   mai; EventSource reale manda sempre `Accept: text/event-stream`. Corretto il
+   test al contratto (una riga).
+2. `traffic-rate-limit` — addressing localhost (malattia container) → alias
+   canonico `redis://redis:6379` (quello del BE), env-overridable. Skip guard
+   su sonda module-scope come le spec crypto: 21 skip visibili senza infra,
+   21 pass con. **Trappola documentata**: il probe redis richiede
+   `reconnectStrategy:false` — il client altrimenti ritenta all'infinito e la
+   sonda stessa si impalla nello scenario che esiste per rilevare. Hook a
+   livello file vivono fuori dallo skipIf del describe: vanno gated sulla
+   stessa sonda.
+3. `one-branch-enforcement` — test-rot da cambio dottrina DELIBERATO: il
+   blocco single-branch ritirato il 2026-12-17 (era lane parallele). Riscritto
+   come `pre-commit-enforcement` sul contratto ratificato, AGGIUNGENDO
+   copertura a ciò che è davvero enforced e non ne aveva: basi merge-only,
+   escape MERGE_HEAD, vocabolario chiuso. 7/7 verdi.
+4. `polyglot-versionfiles` + `release-enforcement` — guariti dalla riparazione
+   CRLF: `#!/bin/sh` è un interprete inesistente in Linux. **Il repo
+   conservava già LF** — la malattia era il checkout Windows (autocrlf=true)
+   che materializzava CRLF nel mount docker. `.gitattributes` ora forza
+   `eol=lf` per `tools/githooks/**` — permanente.
+
+**Governance aperta (per decisione utente, non bloccante)**: la misura
+canonica richiede `--network primebrick-infra-net` perché le spec live
+eseguano davvero; senza rete saltano visibilmente (skip, mai fail) ma il
+verde è parzialmente vacuo. Candidato: il runner dovrebbe segnalare file
+0p/0f come sospetti invece che verdi. Nessuna azione presa — riportata.
+
+Commit: 7c2f738 (feature/harness-bun-test) → merge 4ee1246 in develop, pushato.
+Lane harness-bun-test: **CHIUSA** — migrazione vitest→bun completata con
+debito zero, runtime flotta 1.4.2, enforcement a cricchetto operativo.
