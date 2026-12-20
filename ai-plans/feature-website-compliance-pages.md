@@ -1221,3 +1221,992 @@ Implemented:
 Prova del 9 visual: /it/compliance/privacy/ — hero narrow canon, PrimeBrick-
 centric intro, canon CTAs closing the hero, GDPR section hero directly after —
 the index is gone, the series starts immediately.
+
+---
+
+### P12 — Iteration 2 directives (2026-12-19, user verbatim) + doc receipts
+
+User verbatim: "perfetto ma le cta sono ancora sbagliate, e ora che la HERO vera
+è definita dobbiamo renderla diversa dalle altre hero, pensavo di abbassare il
+size dei titoli di sezioni, proviamo".
+
+Parsed:
+1. CTAs STILL wrong — the inner-page persona canon was the wrong guess; the
+   canon is the HOME hero CTA pair (the site front door). Receipts read this
+   session: src/pages/[lang]/index.astro:97-107 — secondary docs CTA:
+   `inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r
+   from-neutral-100 to-neutral-400 px-7 py-3.5 text-sm font-semibold
+   text-neutral-900 hover:from-white hover:to-neutral-300 hover:scale-105` with
+   book icon inside. GitHubCTAButton.svelte:76-81 — primary anatomy:
+   linear-gradient(to right, #0ea5e9, #6366f1) [= sky-500→indigo-500], padding
+   0.875rem 1.75rem [= py-3.5 px-7], border-radius 0.75rem [= rounded-xl],
+   shadow sky. Icons inside both CTAs.
+2. Hierarchy: the super-hero is now defined, so section heroes must be visually
+   SUBORDINATE — lower the section title sizes (user proposal, experimental
+   "proviamo"). Today inverted: GDPR h2 text-5xl/6xl > page h1 text-4xl/5xl/6xl.
+   Trial: all section h2 → text-3xl sm:text-4xl uniform.
+
+### P13 — Iteration 2 execution ledger (2026-12-19, in-session)
+
+Spec-first: 84 RED pins (42 home-canon CTA + 42 hierarchy) → implementation →
+**253/253 GREEN** against the real :4321 server.
+
+Implemented:
+1. CTAs = the HOME hero canon: primary gradient sky-500→indigo-500 px-7 py-3.5
+   with mail icon (Contatti first), secondary LIGHT neutral gradient with book
+   icon (docs) — the persona-shell small variant was the wrong canon guess.
+   Privacy page + sector template both.
+2. Hero hierarchy: section h2 titles lowered to text-3xl sm:text-4xl uniform —
+   the super-hero (text-4xl/5xl/6xl) now dominates; the inversion (GDPR h2
+   bigger than the page h1) is dead. Experimental per user "proviamo" —
+   awaiting verdict.
+
+Prova del 9 visual: /it/compliance/privacy/ — CTAs carry icons and the home
+anatomy; GDPR visibly subordinate to the sector hero.
+
+---
+
+### P14 — Iteration 3 directives (2026-12-19, user verbatim) + doc receipts
+
+User verbatim: "quasi, ma non è quella la label giusta e sopratutto avevo
+chiesto di cambiare book-open in book-open-text !!!!"
+
+Parsed with receipts:
+1. LABEL — the docs CTA label must be the canonical localized
+   `t.finalCta.ctaDocs` ("Leggi la Documentazione" ×6), NOT the literal
+   URL string I invented. Receipts: src/i18n/translations.ts:403 (en), :991
+   (it), :1579 (de), :2167 (es), :2755 (pt), :3343 (fr). Both sector pages
+   already resolve `t = translations[langCode]` — the key is in scope.
+2. ICON — book-open → book-open-text, a STANDING user directive already
+   ratified elsewhere: workspace plan feature-website-soc-deep-treatment.md:121
+   records the same fix for fe-v3 stragglers. Lucide upstream anatomy verified
+   (lucide-static 0.544.0): paths M12 7v14, M16 12h2, M16 8h2, the book body,
+   M6 12h2, M6 8h2 — the open book WITH text lines inside, vs the plain
+   book-open (two facing-page paths only).
+
+### P15 — Iteration 3 execution ledger (2026-12-19, in-session)
+
+Spec-first: 48 RED pins (42 icon anatomy + 6 localized labels) → **259/259
+GREEN** against the real :4321 server.
+
+Implemented on privacy + sector template:
+1. docs CTA label = `{t.finalCta.ctaDocs}` — the canonical localized string
+   ×6, the literal URL label dead.
+2. docs icon = book-open-text (lucide upstream anatomy, verified against
+   lucide-static 0.544.0) — the open book WITH text lines, per the standing
+   user directive already ratified for fe-v3 in the soc-deep plan.
+
+Prova del 9 visual: /it/compliance/privacy/ — "Leggi la Documentazione" with
+the correct icon, identical anatomy to the home hero pair.
+
+---
+
+### P16 — Page completion directive (2026-12-19, user verbatim) + design + doc receipts
+
+User verbatim: "la pagina è da completare !"
+
+Evidence first (never interpretation without looking): scrolled the live page —
+after the GDPR deep section the five sections (ccpa-cpra, iso-27701, iso-27018,
+iso-27555, eu-data-act) render as bare heroes: acronym + tagline + one-line
+description, then nothing. The page visually deflates — this is what
+"incomplete" means. P4 doctrine said hero-only sections are complete pages
+with depth growing over time; the user now orders the completion NOW.
+
+THE DESIGN (derivable from doctrine, no open question):
+- register = the ratified GDPR pattern: whatLabel "What the law demands" /
+  howLabel "How the platform answers" (copy-gdpr-deep.ts:60-80) — demand→
+  mechanism pairing IS the page thesis made flesh ("i meccanismi si ripetono
+  perché una costruzione sola li serve tutti").
+- visual anatomy = art32-fle-proof.astro:30-50 minus the proof visual: mono
+  ref badge (font-mono text-sm font-semibold text-blue-400) + entry title
+  (text-2xl font-semibold) + grid lg:grid-cols-2 what/how.
+- content sources (receipts): analysis-ccpa-readiness.md:72-77 (§1798.100-130
+  baseline), analysis-cpra-readiness.md:31 (CPRA deltas: correction, SPI,
+  GPC), feature-privacy-hyper-compliance.md:170-173 (ISO 27555 Edition 2 in
+  FDIS — honest precision), Parte C/D deltas per framework.
+- truth discipline: mechanisms that exist today (FLE, crypto-erasure M7,
+  audit write-once) in present tense; machinery in roadmap per the ratified
+  truth doctrine (plan exists → assumed true, GDPR-register voice); ISO 27701
+  carries the honest scope note — it certifies ORGANIZATIONS, never products.
+- scope: privacy page first (the validation surface); the sector template
+  replicates the SHAPE after user verdict — same pattern as every iteration.
+
+### P17 — Page completion execution ledger (2026-12-19, in-session)
+
+Spec-first: 30 RED pins (5 sections × 6 languages) → **289/289 GREEN** first
+attempt against the real :4321 server.
+
+The editorial construction:
+- new i18n module copy-privacy-sections.ts — ×6 languages definitive: 15
+  mechanism entries total (4 CCPA+CPRA: §1798.110-115/105/120+.135/121; 2+note
+  ISO 27701; 3 ISO 27018; 3+note ISO 27555; 3 EU Data Act) in the ratified
+  whatLabel/howLabel register. The mechanisms repeat across sections ON
+  PURPOSE — the repetition is the page thesis made flesh ("one construction
+  serves them all"). Honest scope notes: ISO 27701 certifies organizations
+  never products; ISO 27555 edition-2-in-FDIS precision.
+- new component section-mechanisms.astro — exact art32 anatomy (mono ref
+  badge, text-2xl title, grid lg:grid-cols-2 what/how) minus the proof visual;
+  scope note as a bordered honest box.
+- privacy page wiring: each hero-only section now renders its entries.
+
+Prova del 9 visual: /it/compliance/privacy/#iso-27555 — the section no longer
+deflates: entries in the exact register, two-column demand/answer grid.
+Scope notes verified on wire it+en. Awaiting user verdict; the sector
+template replication of the SHAPE for the other 6 sector pages is the natural
+follow-up, section-by-section deep visual canonization remains the long road.
+
+---
+
+### P18 — Skeleton visual proofs directive (2026-12-19, user verbatim) + design + receipts
+
+User verbatim: "bellissima, riesci ad aggiungere almeno uno per sezione degli
+esempi skeleton significativi come hai fatto per GDPR?" ("sessioni" read as
+"sezioni" — contextual, the five non-GDPR sections).
+
+The reference anatomy (receipts read this session):
+- art32-fle-proof.astro:53-133 — THE skeleton language: window-frame cards
+  (rounded-xl border-slate-700/80 bg-slate-900/80, three-dot chrome header +
+  mono frame label), record rows (field mono text-xs w-24 + value),
+  plaintext slate-200 vs ciphertext rose-300/90 bg-rose-500/10 + lock icon,
+  rounded-full → arrow between frames, caption below. Self-explaining, zero
+  narration furniture inside frames (P6 doctrine).
+- art17-erasure-proof.astro:1-44 — text-only + honesty box: the GDPR visual
+  proofs are coverage-map + art32. The skeleton examples the user means are
+  the art32-style visuals.
+
+THE DESIGN — one meaningful skeleton visual per section, each depicting the
+section's strongest REAL mechanism, never duplicating art32/art17:
+1. ccpa-cpra → data-proof="gpc-flow": browser frame emits Sec-GPC: 1 →
+   consent record frame honors the choice automatically (sale/share denied)
+   — the §1798.120/.135 mechanism made visible.
+2. iso-27701 → data-proof="audit-stream": the write-once audit trail —
+   timestamped ACCESS/UPDATE/ANONYMIZE entries sealed at write time,
+   evidence produced continuously as byproduct.
+3. iso-27018 → data-proof="infrastructure-boundary": the deployment
+   boundary — app/database/backups/keys all INSIDE your infrastructure,
+   the third-party cloud outside and crossed: custody never leaves.
+4. iso-27555 → data-proof="erasure-copies": key shredded in the vault →
+   production/replica/backup frames all noise at once — erasure reaching
+   every copy, the section's distinctive entry.
+5. eu-data-act → data-proof="open-exit": the machine-readable export
+   bundle (boring .json/.jsonl files) flowing out through an open arrow
+   into whatever comes next — no lock anywhere.
+
+### P19 — Skeleton visuals execution ledger (2026-12-19, in-session)
+
+Spec-first: 30 RED pins (5 visuals × 6 languages) → **319/319 GREEN** against
+the real :4321 server. Layout defect caught by the visual prova del 9 (vault
+frame squeezed in the horizontal composition) — restructured vertically:
+vault on top, arrow down, three copies below — composition now self-explaining.
+
+The five skeleton proofs (copy-privacy-visuals.ts ×6 + 5 components, art32
+frame anatomy replicated):
+1. gpc-flow-proof.astro — browser emits Sec-GPC: 1 → consent record carries
+   honored/opt-out rows (CCPA+CPRA §1798.120/.135).
+2. audit-stream-proof.astro — write-once trail, timestamped ACCESS/UPDATE/
+   EXPORT/ANONYMIZE entries with seal locks (ISO 27701 continuous evidence).
+3. infrastructure-boundary-proof.astro — dashed boundary with app/database/
+   backups/keys tiles inside, third-party cloud struck through outside
+   (ISO 27018 custody).
+4. erasure-copies-proof.astro — destroyed key in the vault → same ciphertext
+   noise in production/replica/backup at once (ISO 27555 copies propagation).
+5. open-exit-proof.astro — boring machine-readable export bundle (.json/.jsonl)
+   flowing through an emerald arrow into an open dotted frame (EU Data Act).
+
+Visual prova del 9 on 4 of 5 rendered proofs (erasure-copies after fix,
+infrastructure-boundary, gpc-flow) — self-explaining, doctrine-clean.
+
+---
+
+### P20 — Closing block directive (2026-12-19, user verbatim) + design + receipts
+
+User verbatim: "facciamo il blocco finale e chiudiamo la pagina" — answering
+the agent-proposed gap analysis (page ends in the air after the last visual;
+the thesis opened in the super-hero is never collected).
+
+Canon receipts read this session: src/pages/[lang]/index.astro:132-135 — the
+home thesis closing: centered, text-3xl/4xl/5xl, gradient sky→fuchsia→sky with
+background-clip, two-line statement. CTA pair = the home canon already
+ratified for this page (P12/P14).
+
+Design: closing section after the last acronym section — centered thesis
+two-liner in the home canon ("Le leggi cambiano. / La fisica dei dati no."),
+one supporting line collecting the argument (same construction answers six
+laws; the next law asks the same physical things), then the CTA pair repeated.
+Copy module copy-privacy-closing.ts ×6 definitive.
+
+Ledger 2026-12-19 (P20 closing): RED confirmed 6/6 lang pins failing ->
+implemented copy-privacy-closing.ts + data-closing block (home thesis canon,
+centered gradient, CTA pair repeated). Incident: a mid-turn python replace
+never wrote the file back -> privacy page 500 -> 115 spec failures cascaded
+(proof the suite exercises the page for real) -> root-caused in minutes,
+fixed with direct edit. GREEN 325/325 on the real server. Prova del 9:
+closing rendered in canon, verified as LAST element in main before footer.
+astro check 0 errors. Website commit + workspace commit pending in this row.
+
+---
+
+### P21 — Security sector page full-stamp directive (2026-12-19, user verbatim) + design + receipts
+
+User verbatim: "perfetta, avanti il prossimo" — after ratifying the privacy
+page as closed ("perfetta"). The privacy page is the FINAL STAMP: super-hero
++ per-section (hero + demand→mechanism entries + one significant skeleton
+visual + honest scope notes) + closing thesis block. Security is the next
+sector — the biggest: 9 acronyms.
+
+Doc receipts read this session:
+- sectors.ts:23-31 — security inventory ratified: iso-27001, iso-27002,
+  iso-27017, soc-2, nist-csf, cisa-ztmm, nis2, owasp, cra
+- plan coverage rows (this file, positions ~65609-66600): per-acronym truth —
+  27001 strong technical (RBAC/MFA/audit/encryption) BUT certifies ORGANIZATIONS
+  not products (honest note mandatory); 27002 strong technical FLE public;
+  27017 no mapping — cloud = your-infra boundary argument; SOC2 partial
+  technical, attestation is an auditor report never a product property; NIST
+  CSF voluntary outcomes not certification; ZTMM strong-but-narrow identity
+  pillar (passkeys+stepup) + internal signed service identity (A7 envelope);
+  NIS2 real controls, Art.23 24h/72h reporting needs facts the audit stream
+  already carries; OWASP strong-ish engineering baseline not a cert; CRA
+  absent mapping — secure-by-default/update primitives, scope honestly.
+- section-mechanisms.astro:1-52 — the privacy entries anatomy: mono ref badge
+  + title, two-col what/how grid, optional scope note box.
+- copy-sector-heroes.ts sec-it intro — written pre-doctrine, topic-centric:
+  must be rewritten PrimeBrick-centric per the copy doctrine ratified P13.
+
+Design decisions (agent judgment, user will judge on the rendered page):
+- uniform 2 entries per section (18 total) — quality over depth-per-section;
+  the user may ask more for lead frameworks after seeing the page.
+- 1 skeleton visual per section in the art32 window-chrome anatomy, designed
+  to self-explain: grant gate (27001), FLE ciphertext (27002), your-infra
+  deployment shapes (27017), continuous-evidence stream (soc-2), five-function
+  columns IDENTIFY..RECOVER (nist-csf), signed internal envelope (ztmm),
+  24h/72h incident timeline (nis2), injection as inert data (owasp),
+  secure-by-default first boot (cra).
+- extract generic mechanism-entries.astro; privacy section-mechanisms becomes
+  a thin adapter feeding identical markup (frozen-page constraint honored —
+  rendered output unchanged).
+- security page = custom astro page mirroring privacy anatomy (rose accent),
+  replacing the thin template wrapper for this sector only.
+- closing block = same stamp as privacy, security-specific thesis copy.
+- super-hero intro rewrite PrimeBrick-centric ×6.
+
+Ledger 2026-12-19 (P21 security full stamp): RED confirmed 12/12 pins failing
+(6 langs x entries+visuals test + closing test) -> implemented:
+copy-security-sections.ts (1212 lines, 9 sections x 2 entries x 6 langs,
+honest scope notes on iso-27001/soc-2/cisa-ztmm/cra), copy-security-visuals.ts
++ copy-security-closing.ts x6, mechanism-entries.astro extracted generic
+(privacy section-mechanisms now thin adapter, rendered output unchanged —
+frozen constraint honored), 9 proof visuals in art32 anatomy, security
+index.astro custom page replacing the thin template wrapper (rose accent),
+sec-it hero intro rewritten PrimeBrick-centric x6 per P13 doctrine.
+GREEN 337/337 first shot on the real server. Prova del 9: super-hero rose
+accent + PrimeBrick-centric intro verified rendered; injection-inert visual
+self-explaining (hostile input -> inert $1 parameter); closing gradient
+rose-tinted matching sector accent. Strange floating pill in screenshots
+verified NOT in page DOM — automation browser artifact, innocent.
+astro check 0 errors. Commits pending in this row.
+
+---
+
+### P22 — Health sector page full-stamp directive (2026-12-19/20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "perfetta, avanti il prossimo" — security ratified, next in
+the offered order is health (HIPAA, single-acronym sector).
+
+CRITICAL TRUTH FRAME — receipts read this session:
+- this plan position ~49903: "HIPAA: strong identity/authentication exists,
+  but HIPAA-required platform primitives are missing or partial: idle-timeout
+  automatic logoff, break-glass emergency access, purpose-tagged disclosure
+  logging, 6-year configurable retention, object-body encryption, tamper-
+  evident audit, tenant isolation, backup/restore machinery
+  (analysis-hipaa-readiness.md:220-243). Public framing can only be technical
+  controls that can help a brick/deployment, never HIPAA-ready."
+- coverage row ~64553: HIPAA Partial — identity/MFA/audit/FLE primitives;
+  missing break-glass, idle logoff, purpose-disclosure log, 6y retention,
+  backup/restore, object encryption, tenant isolation. Not ePHI-ready.
+
+Design consequences (binding): the health page uses the SAME demand→mechanism
+register BUT answers only where present-tense truth exists (access control,
+audit controls, encryption at rest, the self-hosted boundary — no vendor cloud
+in the PHI path, so no BAA chain with the platform vendor). A visible honest
+scope note enumerates what is still missing and refuses the words HIPAA-ready —
+the doctrine made visible, same honesty register as the art17 box.
+Editorial: depth concentrated — 5 entries in the single HIPAA section instead
+of the uniform 2. Visual: minimum-necessary wire — patient record rows where
+PHI fields travel as ciphertext envelopes unless the grant exists (the FLE
+wire guard made visible). Emerald sector accent. Closing sector-tuned, keeps
+the enabler doctrine loud. Hero intro rewritten PrimeBrick-centric x6 WITHIN
+the truth frame (never HIPAA-ready claims).
+
+P22 EXECUTION ✅ (2026-12-19) — health sector page complete, full stamp:
+- copy-health-sections.ts ×6: HIPAA five entries (depth concentrated —
+  access control §164.312(a)(1), audit controls §164.312(b), encryption
+  §164.312(a)(2)(iv)/(e)(2)(ii), business-associate boundary, minimum
+  necessary §164.502(b)) + the honest scopeNote refusing «HIPAA ready» —
+  doctrine made visible, names exactly what is missing (break-glass, idle
+  logoff, purpose-tagged disclosure log, configurable retention).
+- copy-health-visuals.ts + copy-health-closing.ts ×6; visual
+  minimum-necessary-proof.astro (patient record on the wire — operational
+  columns plaintext, PHI columns ciphertext envelopes).
+- health/index.astro rewritten full-stamp (emerald accent, sector gradient
+  closing); hero intro rewritten PrimeBrick-centric ×6 WITHIN the truth
+  frame (honesty-before-marketing line present in all six).
+- Spec: 12 RED confirmed → 349/349 GREEN first try; astro check 0 errors
+  (the parallel lane fixed its own spec errors in the meantime — lane
+  discipline held, never touched). Visual prova del 9: HIPAA section,
+  scope note, wire visual and closing all verified rendered in one pass.
+- Test count progression: 253→259→289→319→325→337→349.
+
+---
+
+### P23 — Fintech sector page full-stamp directive (2026-12-19/20, user verbatim) + TRUTH FRAMES + design + receipts
+
+User verbatim: "carina, avanti il prossimo" — health ratified, next in the
+offered order is fintech (GLBA, PCI DSS, DORA — three acronyms).
+
+CRITICAL TRUTH FRAMES — receipts read this session (never memory):
+- this plan line 454: GLBA Partial — MFA/RBAC/audit/FLE primitives; missing
+  MFA-assurance floor, disposal enforcement, inventory, monitoring, tenant
+  isolation.
+- this plan line 375: GLBA — MFA exists but opt-in per route, no assurance
+  floor; missing declarative MFA enforcement, disposal <=2y, inventory
+  machinery, anomaly monitoring, tenant isolation, complete encryption/secret
+  hygiene (analysis-glba-readiness.md:201-224). Financial-institution/
+  service-provider framework, not a general badge.
+- this plan line 456: PCI DSS Partial — FLE/key custody/RBAC/MFA evidence
+  relevant to some requirements; applies ONLY when cardholder data in scope;
+  no full PCI assessment. Must not imply general PCI compliance.
+- this plan line 466: DORA ABSENT — no readiness plan; vertical finance/ICT
+  third-party risk.
+
+Design consequences (binding): same demand→mechanism stamp, answers only on
+present-tense truth. GLBA: MFA/passkey step-up chain, per-action access,
+write-once audit, FLE — scopeNote names the missing floor/disposal/inventory/
+monitoring/isolation. PCI DSS: key-custody separation, FLE cardholder fields,
+per-action access, MFA — scopeNote: applies only when cardholder data in
+scope, no assessment exists, never "PCI compliant". DORA — the hardest frame
+(absent): entries honestly describe what the law demands of financial
+entities answered by architectural facts that DO exist (no runtime dependency
+on the vendor — self-hosted; structural substitutability/exit — MIT open
+source + standard PostgreSQL; write-once audit as detection/investigation
+primitive), scopeNote: no readiness mapping exists, we claim no DORA
+alignment; DORA binds entities, not products. Refused terms pinned verbatim
+across all six languages: «GLBA compliant», «PCI compliant», «DORA compliant».
+Visuals: glba → MFA step-up chain; pci-dss → key-custody split (ciphertext in
+the database, keys in the vault — neither half alone suffices); dora → the
+substitutable stack (postgres standard / MIT source / your infra — every
+layer replaceable). Amber sector accent. Hero intro rewritten PrimeBrick-
+centric ×6 within the truth frames; honesty-before-marketing doctrine carried
+into the closing. Sector-tuned closing: different angles, one construction.
+
+P23 EXECUTION ✅ (2026-12-19) — fintech sector page complete, full stamp:
+- copy-fintech-sections.ts ×6: 9 entries (3×3) — GLBA (access control
+  §314.4(c)(1), MFA real mechanism §314.4(c)(1)(ii), encryption §314.4(c)(3)),
+  PCI DSS (PAN unreadable Req 3.4, key custody separation Req 3.5/3.6,
+  need-to-know+identity Req 7/8), DORA — the absent frame honestly carried:
+  entries answer with architectural facts only (structural exit Art. 28,
+  no runtime vendor dependency Art. 6-9, facts already sealed Art. 10-11).
+  Honest scope notes refuse the badges verbatim: «GLBA compliant»,
+  «PCI compliant», «DORA compliant» — spec-pinned in all six languages.
+- copy-fintech-visuals.ts + copy-fintech-closing.ts ×6; 3 visuals:
+  mfa-chain-proof (password alone opens nothing → step-up passkey →
+  verified), key-custody-proof (ciphertext envelopes in the database,
+  keys in the vault, dashed separation — neither half alone suffices),
+  substitutable-stack-proof (infra/postgres/primebrick substitutable,
+  vendor runtime/cloud barred absent-by-construction).
+- fintech/index.astro rewritten full-stamp (amber accent, sector gradient
+  closing); hero intro rewritten PrimeBrick-centric ×6 within truth frames.
+- Spec: 24 RED confirmed → 373/373 GREEN first try. Visual prova del 9:
+  key-custody split + substitutable stack + DORA honest note + closing all
+  verified rendered. Test count progression: 253→…→349→373.
+
+---
+
+### P24 — Education sector page full-stamp directive (2026-12-19/20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "perfetta" — fintech ratified, protocol re-pasted (the
+continuation signal); next in the ratified order is education (FERPA,
+single-acronym sector).
+
+CRITICAL TRUTH FRAME — receipts read this session (never memory):
+- this plan line 376: "FERPA: tenant isolation is the top blocker;
+  disclosure recordkeeping for the life of the record, consent writing
+  flows, anti-redisclosure export metadata and certified return/destruction
+  are absent (analysis-ferpa-readiness.md:175-197). FERPA cannot be
+  presented as supported today."
+- this plan line 455: FERPA Partial/weak — audit/consent seed/RBAC
+  primitives; tenant isolation and disclosure recordkeeping absent, consent
+  write flow absent.
+- this plan line 343: the consent seed is real FLE evidence — consent
+  IP/user-agent encrypted in CRM (customer_consent_entity.ts:53-58) — but
+  CRM-shaped, not records-shaped; NOT an entry.
+
+Design consequences (binding): the weakest frame produces the strongest
+honesty. Four entries (depth concentrated, single acronym), answers only on
+present-tense primitives: per-action access control on records, write-once
+audit recording, FLE encryption at rest (FERPA names no technology — the
+honest framing is the stolen-backup question), the self-hosted boundary
+(no vendor cloud in the student-record path — the school-official disclosure
+category does not arise architecturally). scopeNote opens with the binding
+verdict verbatim: FERPA cannot be presented as supported today; names every
+missing machinery piece; refuses «FERPA compliant». Visual: student-record
+wire — FERPA two-tier data model made visible (directory information rows
+plaintext-operational, education-record rows ciphertext envelopes). Violet
+sector accent. Closing captures the weakest-frame position: the machinery
+unfinished, the honesty not. Hero intro rewritten PrimeBrick-centric ×6 —
+honest primitives, never FERPA support.
+
+
+---
+
+### P24 ledger — Education page COMPLETE (2026-12-19/20)
+
+Status: ✅ COMPLETE — full stamp on the weakest truth frame.
+
+- Copy ×6: `copy-education-sections.ts` (24 voices = 4 entries × 6 langs),
+  `copy-education-visuals.ts`, `copy-education-closing.ts` (closing:
+  "Il machinery è incompiuto. L'onestà no." / "The machinery is unfinished.
+  The honesty is not." — the weakest-frame position captured).
+- Visual: `student-record-proof.astro` — FERPA two-tier data model on the
+  wire: full_name/enrollment_status plaintext "directory information",
+  grades/discipline_notes/financial_aid/ssn ciphertext envelopes.
+- Page: `src/pages/[lang]/compliance/education/index.astro` rewritten
+  full-stamp (violet accent, single ferpa member, honest scopeNote opening
+  with the binding verdict verbatim, «FERPA compliant» refused ×6 and
+  spec-pinned).
+- Hero intros rewritten PrimeBrick-centric ×6 (honest primitives, never
+  FERPA support).
+- Verification: 12 RED pins confirmed pre-code → **385/385 GREEN** first
+  try against live server. `astro check`: **0 errors, 0 warnings** (the
+  soc-deep lane's transient soc-team.ts errors resolved by that lane —
+  never touched). Prova del 9 visual: two-tier student-record visual +
+  honest note («nessuno dovrebbe venderti «FERPA compliant» — noi
+  inclusi») + violet closing all verified rendered. Test count
+  progression: 373→385.
+- Commits: website `5425d3c` (7 files, +662), workspace `1625237`.
+
+NEXT in ratified order: **ai-governance** (5 acronyms — ai-act, iso-42001,
+iso-23894, iso-42005, nist-ai-rmf; accent sky; real technical seeds exist:
+human confirmation, ownership isolation, audit, local model default) →
+then **accessibility** (4 — wcag/vpat/section-508/en-301-549; accent cyan;
+VPAT pipeline genuinely exists and is public — strongest coverage).
+
+
+---
+
+### P25 — AI-governance sector page full-stamp directive (2026-12-20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "fallo partire" — education ratified implicitly, next in the
+ratified order is ai-governance (5 acronyms: ai-act, iso-42001, iso-23894,
+iso-42005, nist-ai-rmf; accent sky; slug /compliance/ai-governance/).
+
+CRITICAL TRUTH FRAME — receipts read this session (never memory):
+- this plan I6 (lines 379-401): strong implementation evidence — AI service
+  inference-only (the model never executes application tools itself, the
+  caller drives the tool loop; `primebrick-us-v3/ai/docs/dev-guide/index.mdx:13-17`);
+  write/action tools user-gated — client-tool-call events become pending
+  confirmations, "the action never executes itself", bounded 8-step loop
+  (`use-agentic-wire.svelte.ts:18-27`,`:65-68`,`:617-628`), decline first-class;
+  persistent browser E2E contract proves confirmation gates actions
+  (`primebrick-fe-v3/src/e2e/agentic-assistant-tools.spec.ts:27-44`);
+  conversations ownership-scoped via created_by, delete cascades physically
+  in one transaction (`conversations.service.ts:77-96`,`:191-210`); write
+  actions confirmed + audited like user actions + bounded by the user's
+  permissions (`user-guide/index.mdx:26-47`); RAG grounded in product docs
+  via pgvector/HNSW (`dev-guide/index.mdx:43-77`); default LLM local
+  self-hosted mistral.rs/Qwen3-4B (`dev-guide/index.mdx:314-322`) —
+  sovereignty evidence, not legal compliance; optional PII redaction for
+  cloud LLMs (`redaction.ts:1-18`,`:31-33`,`:47-87`) BUT live census found
+  `redact_pii=false` — available control, NOT enforced default; per-request
+  telemetry model/tokens/steps/RAG/latency/errors + feedback rows
+  (`dev-guide/index.mdx:219-247`) BUT ai_telemetry has no retention
+  enforcement; per-user rate limiting (`dev-guide/index.mdx:143-156`).
+- this plan I6 gaps: NO AI Act applicability analysis, no provider/deployer
+  role analysis, no risk classification, no Article 50 transparency audit,
+  no FRIA/impact assessment, no model inventory/change governance, no
+  dataset/provenance governance, no AI incident process, no bias/robustness
+  evaluation program, no formal human-oversight policy. Confirmation
+  architecture is strong technical evidence for human control but NOT
+  "human oversight compliance" alone.
+- this plan line 467: EU AI Act **Partial/Strong technical seeds**; lines
+  469-472: ISO 42001 absent as mapping (seeds exist), ISO 23894 absent,
+  ISO 42005 absent, NIST AI RMF absent — none is a product certification
+  automatically conferred by code.
+- this plan I6: Regulation (EU) 2024/1689 in force; consolidated version
+  dated 2026-07-27 (post Regulation (EU) 2026/1744) — article-level copy
+  must use the current consolidated text.
+
+Design consequences (binding): the frame is PARTIAL-STRONG — real seeds
+exist and are named with receipts, but no framework is presented as
+supported. 14 demand→mechanism entries, answers only on present-tense
+architecture:
+- ai-act (4 entries): human oversight Art.14 → the confirmation gate
+  (action never executes itself, decline first-class, 8-step bound, E2E
+  contract); record-keeping → per-request telemetry + write-once audit
+  (honest: no retention enforcement yet); sovereignty of inference → local
+  model default, prompts never cross into a vendor cloud unless chosen;
+  accountability → write actions audited exactly like user actions.
+  scopeNote: no applicability/risk-classification/Art-50 audit/FRIA exists;
+  roles belong to provider/deployer; refuses «AI Act compliant».
+- iso-42001 (3 entries): ownership isolation + physical cascade delete;
+  bounded operation; feedback loop. Note: certifies organizations, never
+  products — no management-system artifact can ship in a box.
+- iso-23894 (2 entries): inference-only architecture (model proposes,
+  system disposes); per-user rate limiting. Note: no risk artifacts exist.
+- iso-42005 (2 entries): telemetry as the raw material assessments are
+  written FROM; RAG grounding — knowledge with a stated source. Note: 2025
+  standard, zero assessment machinery.
+- nist-ai-rmf (3 entries): privacy-enhanced → PII redaction (HONEST:
+  opt-in, live census redact_pii=false — available not enforced); secure →
+  ownership+audit+local inference; transparent → the published user-facing
+  contract. Note: voluntary vocabulary, no formal profile.
+Visuals (one per section): human-confirmation gate (ai-act flagship),
+conversation ownership isolation, bounded 8-step loop, telemetry stream,
+local inference boundary. Sky sector accent. Closing: the laws are young,
+the control is built — support carries the honesty about what belongs to
+organizations. Hero intro rewritten PrimeBrick-centric ×6 within the
+partial-strong frame. «AI Act compliant» refused ×6 + spec-pinned.
+
+
+---
+
+### P25 ledger — AI-governance page COMPLETE (2026-12-20)
+
+Status: ✅ COMPLETE — full stamp on the partial-strong truth frame.
+
+- Copy ×6: `copy-ai-governance-sections.ts` (84 voices = 14 entries × 6
+  langs: ai-act 4, iso-42001 3, iso-23894 2, iso-42005 2, nist-ai-rmf 3),
+  `copy-ai-governance-visuals.ts` (5 visuals ×6), `copy-ai-governance-
+  closing.ts` (closing: "Le leggi sono giovani. Il controllo è già
+  costruito." — support carries the organizational honesty).
+- Visuals: `confirmation-gate-proof.astro` (ai-act flagship — the action
+  never executes itself, decline first-class, pending state pulsing),
+  `conversation-ownership-proof.astro` (alice rows visible / bob rows dimmed
+  struck), `bounded-loop-proof.astro` (steps 1-7 → the wall at step 8),
+  `telemetry-stream-proof.astro` (model/tokens/steps/latency rows),
+  `local-inference-proof.astro` (boundary box, mistral.rs local + data
+  inside, cloud LLM api outside struck-through absent-by-default).
+- Page: `src/pages/[lang]/compliance/ai-governance/index.astro` rewritten
+  full-stamp (sky accent, 5 members, honest scopeNotes — «AI Act compliant»
+  refused ×6 spec-pinned; redaction entry carries live-census honesty:
+  available control, census off, NOT enforced default).
+- Hero intros rewritten PrimeBrick-centric ×6 within the partial-strong
+  frame (facts with receipts, never compliance claims).
+- Verification: 12 RED pins confirmed pre-code → **397/397 GREEN** first
+  try on the harness ephemeral server (user dev server was down — harness
+  booted its own isolated instance per doctrine, never touched port 4321).
+  `astro check`: **0 errors, 0 warnings** (210 files). Prova del 9 visual:
+  confirmation gate + bounded loop + closing all verified rendered on the
+  harness ephemeral server (port 4331, torn down after). Test count
+  progression: 385→397.
+- Commits: website `6fd4b99` (11 files, +1801), workspace `f30046b`.
+
+NEXT in ratified order: **accessibility** — the last sector page (4
+acronyms: wcag, vpat, section-508, en-301-549; accent cyan; the VPAT
+pipeline genuinely exists and is public — strongest coverage, but the plan
+I7 truth constraints bind: artifact stale 2026-09-27 with 73 violations,
+scan manual not build-enforced, home "every route, every build" claim
+UNTRUE today — the page must say "evidence pipeline exists; current report
+is dated and contains violations", never "WCAG compliant").
+
+
+---
+
+### LANE TOPOLOGY CHANGE (2026-12-20 ~00:40 CET — user decision, BINDING)
+
+Facts verified in the reflog this session:
+- The GitFlow release cycle **3.18.0 completed**: feature/soc-deep-treatment
+  merged into develop, release/3.18.0 → main + tag, main merged back into
+  develop — all pushed. `feature/soc-deep-treatment` no longer exists.
+  ALL compliance page work through education is now on main → Cloudflare
+  auto-deploy to production.
+- A new branch `feature/visionary-deep-treatment` was created from develop
+  post-release in the main checkout.
+- A dedicated compliance worktree exists at
+  `D:\git\primebrick\primebrick-v3-website-compliance` on branch
+  `feature/compliance-pages` — stale (single dead preview-pilot commit,
+  never merged, superseded by canonization).
+
+USER DECISION (2026-12-20, verbatim choice): the compliance lane lives
+**on feature/visionary-deep-treatment in the main checkout** — shared
+working branch exactly as soc-deep-treatment was before it. The ai-
+governance commit `6fd4b99` stayed there; the branch was pushed with
+upstream this session. Lane discipline UNCHANGED: the parallel lane owns
+its files (soc-team*, translations.ts socLink additions, index.astro,
+use-cases pages, sitemap, soc specs) — never stage them.
+
+
+---
+
+### P26 — AI-governance hero tagline correction (2026-12-20, user verbatim — BINDING)
+
+User verbatim: «"Le leggi più giovani della Terra. La richiesta più vecchia:
+evidenza." , questa no !» — then, after being offered three register-
+correct alternatives: «non mi piace proprio, vorrei piuttosto, Anche l'AI,
+il nuovo mondo, ha già le proprie leggi. più una cosa così». And on the
+closing: «se parli della chiusura, quella può restare, ma se parli del sub
+title hero, non mi piaceeee !!!!».
+
+Binding decisions:
+1. The ai-governance hero tagline is REJECTED — factually indefensible
+   (the AI Act is not the youngest law on Earth; three of the five sections
+   are not laws at all) and purple-prose register unlike the other six
+   sector taglines.
+2. Replacement concept is the user's own words, used verbatim:
+   «Anche l'AI, il nuovo mondo, ha già le proprie leggi.» ×6 translations
+   in register.
+3. The closing block («Le leggi sono giovani. Il controllo è già
+   costruito.») REMAINS — the user explicitly confirmed it; the rejection
+   targeted only the hero subtitle. Closing spec pins unchanged.
+4. The new tagline is spec-pinned ×6 (presence of new + absence of old),
+   RED-before-implementation per protocol.
+
+
+---
+
+### P26 ledger — AI-governance tagline correction COMPLETE (2026-12-20)
+
+Status: ✅ COMPLETE — user-verbatim tagline live.
+
+- Tagline replaced ×6 in `copy-sector-heroes.ts` — user concept verbatim:
+  «Anche l'AI, il nuovo mondo, ha già le proprie leggi.» (EN: «Even AI,
+  the new world, already has its own laws.»). Closing block UNTOUCHED per
+  user decision (spec pins unchanged).
+- Verification: 6 RED pins confirmed pre-implementation (presence of new
+  + absence of rejected purple prose ×6) → **403/403 GREEN** against the
+  live dev server. Prova del 9 visual: hero rendered with the new tagline
+  verified on the real dev server (localhost:4321, user server restarted
+  this session after being found down — vite cache healthy, no corruption).
+  Test count progression: 397→403.
+- Operational note: the user dev server was found down at session start
+  (nothing on :4321); restarted by the agent per user report «è down» —
+  left running for the user. Production primebrick.dev verified healthy
+  (200) — release 3.18.0 deploy fine.
+- Commits: website __PENDING__, workspace __PENDING__.
+
+
+---
+
+### Operational note — vite zombie corruption, second incident same day (2026-12-20 ~01:00 CET)
+
+The dev server restarted this session corrupted into the documented zombie
+state within the hour (vite overlay deps_ssr 500 on every route — exact
+signature of the dev-server rule). Documented cure applied: kill process,
+delete node_modules/.vite, restart — server healthy, 200 verified on
+multiple routes. Data point for the record: corruption struck a FRESH
+server quickly; a parallel astro check ran re-optimization in the same
+window (doc doctrine: check/build/harness are verified innocent — the root
+cause is the upstream vite race vitejs/vite#22432, still open). Operational
+truth confirmed again: a healthy running server never rots by itself —
+corruption only enters at boot/restart/re-optimization events. Fewer
+restarts = fewer dice rolls.
+
+
+---
+
+### P27 — Accessibility sector page full-stamp directive (2026-12-20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "perfetta avanti il prossimo" — ai-governance ratified
+(incl. tagline correction P26); next in the ratified order is
+accessibility — the LAST sector page (4 acronyms: wcag, vpat, section-508,
+en-301-549; accent cyan; slug /compliance/accessibility/).
+
+CRITICAL TRUTH FRAME — receipts read this session (never memory):
+- this plan I7 (lines 403-431): WCAG 2.2 is a W3C standard with TESTABLE
+  criteria, not a law; Section 508 incorporates WCAG 2.0 A/AA (not 2.2);
+  EN 301 549 v3.2.1 references WCAG 2.1 A/AA for web; VPAT is a reporting
+  template, not a certification, not a standard; the EAA is a real law but
+  narrow — never a headline.
+- this plan I7 evidence reality: real axe-core audit script scans 18
+  curated routes with cumulative WCAG 2.0/2.1/2.2 A/AA/AAA + 508 + EN tags
+  (`primebrick-fe-v3/scripts/axe-audit.mjs:43-64`,`:66-83`,`:202-207`);
+  audit MANUAL not build-enforced, exits 0 even with violations; committed
+  artifact STALE — audit date 2026-09-27, axe 4.12.1 (package now 4.14.0),
+  73 violations / 676 passes / 29 incomplete; docs VPAT page honest —
+  automated origin stated, "Not Evaluated" marking, ~50/86 automated
+  coverage documented (`vpat-2.5-int.mdx:8-19`; `VpatReport.tsx:386-423`);
+  docs build copies JSON + generates PDF but does not rerun the audit
+  (`sync-vpat-data.mjs:20-36`; `generate-vpat-pdf.mjs:28-40`).
+- this plan I7 UNTRUTHS: website home claims "automated axe-core scans on
+  every route, every build" ×6 — NOT TRUE (curated 18 routes, not chained
+  in build); CTO use-case claims accessibility scanning — NOT TRUE. These
+  are flagged for a separate user decision, NOT silently fixed in this
+  round.
+- this plan I7 binding verdict: "the page must say 'evidence pipeline
+  exists; current report is dated and contains violations', never
+  'WCAG compliant'". Tightly aggregated family: ONE evidence chain —
+  testable standard → automated scan → conformance report → procurement.
+
+Design consequences (binding): PARTIAL/STRONG-PIPELINE frame — the
+instrument is real, ours and public, and precisely because real it shows
+the warts. 10 demand→mechanism entries (wcag 3, vpat 3, 508 2, en-301 2):
+the measuring instrument, the coverage honesty (50/86 automatable, Not
+Evaluated marking), the public dated report WITH the 73 violations visible,
+the generated-never-hand-written artifact, the public-not-behind-sales
+VPAT 2.5 INT, the per-framework snapshots (2.0 for 508, 2.1 for EN), the
+manual clauses honestly out of automation's reach. scopeNotes refuse
+«WCAG compliant» ×6 spec-pinned, teach the reader to check the date on
+every vendor's VPAT, keep the EAA honestly out of the headline. Visuals:
+axe-scan report with violations visible; the pipeline chain routes→scan→
+JSON→HTML+PDF; the per-framework snapshot tags; the automated/Not-
+Evaluated coverage split. Cyan sector accent. Closing: "L'accessibilità
+non si dichiara. Si misura." Hero intro rewritten PrimeBrick-centric ×6 —
+killing the current "gira a ogni scansione" flirt with untruth (scans are
+MANUAL) in favor of exact honesty: the pipeline exists, the report is
+public, dated, with violations in the open.
+
+
+### P27 — LEDGER closure (2026-12-20): accessibility page COMPLETE — ALL 7 SECTOR PAGES DONE
+
+Round executed governed: 12 RED pins confirmed (415 total suite) before
+code, then implementation — copy-accessibility-sections.ts (60 voices =
+10 entries ×6), copy-accessibility-visuals.ts + copy-accessibility-
+closing.ts ×6, 4 proof visuals (axe-scan with the real committed numbers
+676 passes / 73 violations / audit 2026-09-27 visible; vpat-pipeline
+chain; snapshot-tags 2.0→508 / 2.1→EN / 2.2→current; coverage-split
+automated vs Not Evaluated), hero intros rewritten ×6 killing the
+"runs on every scan" flirt with untruth, page rewrite (171 lines, cyan
+accent). Result: **415/415 GREEN first try** against the live healthy
+dev server (harness reuse path). Prova del 9 visual on 3 surfaces:
+hero (honest 73-violations truth in the intro), axe-scan (amber
+violations next to green passes, verdict line), coverage-split + EAA
+honest scopeNote + cyan-gradient closing "L'accessibilità non si
+dichiara. Si misura." Typecheck run before commit (result below in
+git notes). THE 7 SECTOR PAGES ARE NOW ALL COMPLETE: privacy, security,
+health, fintech, education, ai-governance, accessibility.
+
+OPEN follow-ups flagged for user decision (NOT in this round's scope):
+- the home page claim "automated axe-core scans on every route, every
+  build" ×6 is NOT TRUE today (I7) — correct the copy or build the
+  enforcement; user decision required.
+- the CTO use-case accessibility-scanner claim is NOT TRUE today (I7).
+- the stale audit artifact (2026-09-27, axe 4.12.1 vs current 4.14.0)
+  could be refreshed by rerunning the scan — but refreshing it would
+  publish CURRENT violations; that is a product decision, not a website
+  one.
+
+
+---
+
+### P28 — Home/CTO scan-truth correction directive (2026-12-20, user verbatim — BINDING) + interpretation + design
+
+User verbatim (answer to the release/untruth question):
+"diciamo la vera verità che sarà, noi oggi scansioniamo veramente il
+codice e generiamo veramente un VPAT, lo dobbiamo forse migliorare ma
+c'è per davvero, ma è auto scansione come promesso. ma facciamo scansione
+di codice terzo (finchè non diventano brick) e non facciamo supporto a
+scansioni speciali, forniamo solo una VERA e SOLIDA auto certificazione !
+ti torna ? se lo facciamo male lo risolveremo ma diciamo che lo facciamo
+perchè è quello l'intento !"
+
+INTERPRETATION (transcribed explicitly — if wrong the user corrects):
+1. The scanning substance is REAL and stays claimable in present tense:
+   the platform really scans its own code/routes with axe-core and really
+   generates the VPAT — it exists, perhaps to be improved, but real.
+2. It is SELF-scanning (auto-scansione) — the platform scans ITSELF.
+   This IS the promise, and it is kept in substance.
+3. Scope doctrine: no scanning of arbitrary third-party code — third-party
+   code enters the scan discipline when it becomes a brick (part of the
+   platform). No special/custom scan services. What we provide is one
+   true and solid SELF-certification.
+4. "se lo facciamo male lo risolveremo ma diciamo che lo facciamo perché
+   è quello l'intento" — the copy may assert the pipeline as what the
+   platform does because that is the intent; imperfections are improvement
+   work. RESOLUTION with the binding truth doctrine: the copy asserts the
+   real mechanism (self-scan over the product's own rendered routes, VPAT
+   generated from real scan data, public report) WITHOUT the false
+   literals that are not even true today: «every route», «every build»,
+   «continuously» ×6. Asserting those literals would not be "the intent"
+   — it would be a false fact. The strong true substance carries the
+   claim.
+
+Receipts re-read this session (never memory):
+- `primebrick-v3-website/src/i18n/translations.ts` accessibility block ×6
+  (en line ~232): text claims «runs on every route via axe-core»; WCAG
+  card claims «on every route, every build … tested continuously» — both
+  FALSE per I7 (manual, 18 curated routes, dated artifact).
+- `primebrick-v3-website/src/i18n/use-cases/pages/cto.ts` FAQ answer ×6:
+  «The compliance scanner checks for common accessibility issues in the
+  generated components» — FALSE per I7 (no such scanner exists).
+- SAME FILE, THIRD UNTRUTH discovered this session: posture body ×6 —
+  «ISO 27001, NIS2, OWASP and VPAT accessibility reports all update on
+  every build» — cadence FALSE for VPAT; included in this round's scope.
+- plan I7 receipts unchanged: scan machinery real
+  (`primebrick-fe-v3/scripts/axe-audit.mjs`), VPAT generated from real
+  scan data, docs page public and honest — the TRUE substance the new
+  copy asserts.
+
+Design: 4 surfaces ×6 languages — home accessibility text, home WCAG
+card, CTO FAQ answer, CTO posture body. New copy leads with «Primebrick
+scans itself» (×6), states the self-scan over the product's own rendered
+routes, the VPAT generated from real scan data, the self-certification
+frame — public, dated, honest about what it does not cover. Release
+decision stays OPEN (user did not pick a release option — the custom
+answer replaced the question).
+
+
+### P28 — LEDGER closure (2026-12-20): scan-truth correction COMPLETE + discoveries
+
+Round executed governed: 12 RED pins confirmed (427 total suite) before
+implementation; 24 exact replacements (12 translations.ts + 12 cto.ts);
+427/427 GREEN in-session against the live server; prova del 9 visual on
+the CTO FAQ accordion — the truthful answer renders, the phantom scanner
+claim is gone. Typecheck result in git notes.
+
+DISCOVERIES recorded honestly (they shaped the round):
+1. DEAD COPY: the translations.ts `accessibility` block is NOT rendered
+   anywhere — verified zero consumers in src/pages and src/components;
+   the home renders t.security/t.securityPosture/t.securityCompliance
+   but never t.accessibility. The I7 receipt «the home claims …» was
+   true of the copy file, not of the rendered home. The corrections to
+   that block are hygiene (truthful if ever resurrected) but end-user
+   vacuous today. Ratified doctrine «home non toccata» (round 1) bars
+   adding an accessibility section to the home silently — flagged as a
+   possible user decision (the user directive «diciamo che lo facciamo»
+   might want a home surface; currently the truth lives on the CTO page
+   and the accessibility sector page).
+2. SPEC-PIN CORRECTION mid-round, documented transparently: initial home
+   presence-pins were defective (asserted self-scan copy on a surface
+   that renders no accessibility copy at all). Corrected: home keeps
+   absence-only guards (they scream if the false literals ever render);
+   CTO page carries the presence pins (SELF_SCAN opens the FAQ answer
+   ×6 + SELF_CERT frame + absence of phantom scanner + absence of false
+   cadence). RED-ness evidence: the RED run proved none of the new
+   strings existed anywhere (12 failures pre-implementation).
+3. securityCompliance home block VERIFIED TRUE, no action: «an automated
+   compliance scanner reads the Primebrick source code on every build»
+   — the docs build chain (`primebrick-v3-docs/package.json` build:full)
+   really runs `compliance-scan.mjs` + `generate-compliance-pdf.mjs` on
+   every build. The scan-cadence claim for the security scan is fact.
+   (Nuance unchanged: the VPAT PDF regenerates every build but from the
+   committed — dated — scan artifact; the accessibility page already
+   says exactly this.)
+4. CTO posture body correction: dropped «all update on every build» ×6,
+   replaced with «generated from scan data — never written by hand» ×6.
+
+RELEASE DECISION still OPEN (user's custom answer replaced the release
+question — never guess). State: ai-governance full stamp + tagline fix +
+accessibility full stamp + this truth correction live only on
+feature/visionary-deep-treatment, shared with the visionary lane in
+progress.
+
+---
+
+## P29 — Overview deep treatment: the family stamp (2026-12-20)
+
+### User directive (verbatim, 2026-12-20)
+
+> "no quello che fai adesso e non presentarmi una pagina così vuota dopo che
+> hai visto come abbiamo fatto le altre !"
+
+The compliance overview `/[lang]/compliance/` is the entrance of the whole
+family and today renders a flat catalog — bare hero, grid of small tiles, zero
+proof visuals, zero evidence — while the seven sector pages carry the deep
+stamp (super-hero, demand→mechanism entries, proof visuals, honest notes,
+closing gradient). The user orders the overview elevated to the same standard
+NOW. The directive supersedes the earlier frozen state (plan line 87-89: the
+restructuring-era overview was ratified when sector pages did not exist yet —
+the bar has moved).
+
+### Doc receipts (read before design, never memory)
+
+- current implementation: `src/pages/[lang]/compliance/index.astro` (172 lines —
+  mirror of use-cases index: bare hero + sector tile grids + footer)
+- spec pins on the overview: `specs/compliance-ia.spec.ts:88-126` — renders 200
+  with all 29 family members ×6, NEVER fabrication guards ×6, every tile a live
+  anchor ×6 — ALL KEEP, the round must not break them
+- ratified tile love: plan P3 — "quelle che tu hai fatto come L3 dividendole in
+  ACRONIMI mi piace un sacco e mantienila come la vedo in all compliances" —
+  the tile grid SHAPE is untouchable; tiles link to section anchors
+- sector stamp anatomy: `src/pages/[lang]/compliance/accessibility/index.astro:90-171`
+  — super-hero (eyebrow/h1/accent tagline/intro/home-canon CTAs) → sections
+  (hero + MechanismEntries + proof visual) → closing gradient + CTAs
+- generic entries renderer: `src/components/compliance/mechanism-entries.astro`
+  — entries + whatLabel/howLabel + optional scopeNote, refClass accent param
+- the reuse doctrine: `mechanism-entries.astro:1-8` — "the mechanisms repeat
+  across sections because the thesis is structural: one construction serves
+  them all" — reuse IS the thesis
+- sector hero taglines already written ×6: `copy-sector-heroes.ts` — reused
+  verbatim for the elevated sector headers, zero new copy for them
+- pillar visuals verified real and self-explaining:
+  `infrastructure-boundary-proof.astro` (custody never crosses),
+  `audit-stream-proof.astro` (write-once stream), `art32-fle-proof.astro`
+  (backup-by-construction flagship), `grant-gate-proof.astro` (per-action
+  verdicts) — all sector-copy-coupled, hence NOT reused raw in the family
+  context: the family gets its own signature visual instead
+
+### Design — the family stamp (ratified-by-construction constraints inside)
+
+1. **SUPER-HERO elevated to stamp anatomy**: eyebrow mono + h1 + tagline in
+   accent + rich intro + home-canon CTAs (contact gradient + docs neutral).
+   Family accent: blue (the institutional overview color already in use).
+2. **FAMILY PROOF SECTION "one construction"** — the page's own evidence:
+   4 pillar mechanism entries (demand→mechanism) + the signature visual
+   `four-pillars-proof.astro` — one frame, four self-explaining mini-panels
+   (the boundary / the stream / the envelope / the gate). The pillars, all
+   verified TRUE platform machinery in previous rounds:
+   P1 custody — everything self-hosted, nothing crosses to a vendor cloud;
+   P2 memory — the write-once audit stream, every action recorded;
+   P3 ciphertext — field-level encryption, the backup is unreadable;
+   P4 the gate — every action checked against the grant for THAT actor.
+   The section scopeNote IS the family honest note: no page in this catalog
+   is a certificate — certifications belong to organizations and auditors;
+   what lives here is the machinery and its evidence.
+3. **THE CATALOG, elevated, shape untouched**: the 7 sector blocks keep the
+   exact tile grid; headers elevated — sector tagline (copy-sector-heroes ×6,
+   already written) visible in the sector accent color under the sector name.
+4. **CLOSING — the family thesis lands**: gradient line1/line2 + support +
+   home-canon CTAs, data-closing attribute like the sector pages.
+
+Ordering: super-hero → family proof → catalog → closing.
+
+### Truth frame (binding)
+
+- every pillar claim was verified end-to-end in its sector round — nothing new
+  is asserted here that was not proven there; the entries cite the mechanism,
+  never a certification
+- the honest note is affirmative honesty: the catalog is machinery+evidence,
+  certificates belong to organizations — the fabrication guards spec already
+  pins the negative side
+- scanner/VPAT are sector-scoped evidence (security/accessibility) — they are
+  NOT family pillars and stay inside their sector pages
+
+### Round steps (governed)
+
+spec RED pins ×6 (super-hero, pillar entries, pillars visual, honest note,
+sector taglines, closing + ordering) → implement copy-overview-deep ×6
+(chunked pattern) + four-pillars-proof.astro + index.astro restructure →
+GREEN in-session → prova del 9 visual → ledger + path-scoped commit.
+
+### P29 ledger — round complete (2026-12-20)
+
+- spec RED confirmed BEFORE implementation: exactly 12 failures (2 new tests × 6
+  languages), all 427 pre-existing pins green — the ratified tile shape, live
+  anchors and fabrication guards never moved
+- implementation: `copy-overview-deep.ts` ×6 (tagline/family section/4 pillar
+  entries/honest scopeNote/visual labels/closing — chunked write pattern),
+  `four-pillars-proof.astro` (new signature visual — one frame, four panels:
+  boundary/stream/envelope/gate), `index.astro` restructured to the family
+  stamp (super-hero → family proof → elevated catalog → closing)
+- GREEN executed in-session against the live healthy dev server: **439/439**
+- prova del 9 visual on three surfaces: super-hero (tagline zero aggettivi in
+  blue under the title), pillars visual self-explaining with honest note above
+  and verdict below, closing gradient "Le certificazioni non si vendono. I
+  meccanismi si costruiscono."
+- typecheck: see commit message — foreign lane state at time of commit
+- files: specs/compliance-ia.spec.ts, src/pages/[lang]/compliance/index.astro,
+  src/components/compliance/four-pillars-proof.astro (new),
+  src/i18n/compliance/copy-overview-deep.ts (new)
+- lane note: the catalog tile shape is untouched per the ratified verbatim
+  love; sector headers now carry the sector taglines already written ×6 in
+  copy-sector-heroes — zero copy duplicated, the same object reused
+
+**Status: ✅ COMPLETE — the compliance family is now coherent end to end:
+the entrance matches the seven rooms.**
+
+### Cross-ref (2026-12-20): home accessibility surface — user derogates «home non toccata»
+
+User verbatim directive: accessibility gets «un blocco tutto suo» on the home,
+under the ISO 27001/NIS2 section — the explicit derogation to the round-1
+doctrine, for this one section. Execution ledgered in
+`feature-website-home-backlog.md` item 4 (same round also carries the pin
+collision repairs + ISO enrichment). The P28 truth frame binds the copy.

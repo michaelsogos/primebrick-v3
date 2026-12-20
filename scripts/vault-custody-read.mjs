@@ -38,7 +38,7 @@ export async function readVaultSecretsThroughCustody(keys) {
   const probe = spawnSync('bun', ['-e', probeBody], {
     encoding: 'utf8',
     timeout: 45000,
-    cwd: new URL('../../primebrick-us-v3/storage', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+    cwd: new URL('../../primebrick-us-v3/avalon', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
   });
   if (probe.status !== 0) return new Map();
   try {

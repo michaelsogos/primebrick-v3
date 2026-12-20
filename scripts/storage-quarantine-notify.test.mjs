@@ -42,6 +42,12 @@ import {
   destroyEphemeralActor,
   loginActor,
 } from './test-auth-actor.mjs';
+import { snapshotBrevoProvider, restoreBrevoProvider } from './fake-brevo-provider-guard.mjs';
+
+// anti-clobbering contract (2026-12-20 — the shared-fleet brevo key was
+// destroyed twice by harness repoints that never restored): the snapshot is
+// module-level so it ALWAYS precedes the first repoint, whatever the hooks.
+const brevoProviderSnap = snapshotBrevoProvider();
 
 const BE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 const RUN_ID = Date.now().toString(36);
@@ -191,6 +197,7 @@ before(async () => {
 });
 
 after(async () => {
+  restoreBrevoProvider(brevoProviderSnap); // the fleet singleton must outlive the run — never leave the fake behind
   try { if (priorL3) psql(`UPDATE storage.config_entries SET value='${priorL3}' WHERE key='scan_l3_clamav_enabled'`);
         else psql(`DELETE FROM storage.config_entries WHERE key='scan_l3_clamav_enabled'`); } catch { /* best-effort */ }
   try { if (namespaceUuid) await api('DELETE', `/svc/storage/api/v1/entities/namespace/${namespaceUuid}`); } catch { /* best-effort */ }

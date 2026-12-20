@@ -69,9 +69,43 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | seed da radice post-ratifiche | ⚪ seed | decisioni utente trascritte sopra | TIC-1 all'attivazione |
 | 2026-12-18 | verifica explorer esistente/pianificato | ✅ zero ovunque | grep ui-repo/fe-v3/piani: nessun file explorer; machinery kind page + remote-chunk esistente | — |
 | 2026-12-18 | verifica stato avscan (correzione utente) | ✅ INTEGRATO | `avscan/src` completo (clamd/scanner/seaweed/store), commit us-v3 `b518d0d` pipeline live-verified; bytepath pubblica scan.requested+wake; lifecycle effimero waker; MAX_ATTEMPTS 2 ratificato | il drive eredita scan gratis |
+| 2026-12-20 | BACKEND slice implementata + probe live GREEN | ✅ verificato su stack reale | IMPLEMENTATO: (1) kind explorer in core page-route.ts+sdk PAGE_ROUTE_KINDS+docs-gen union — PageRouteProps.explorer={scope} contract axis, vocabolario ops CONVENZIONALE files_*; (2) bytepath owner threading: access_tickets.owner_user_uuid col (patch), mint→consume→ingest scrive owner_user_uuid su objects — la byte-leg anonima impara mai chi e' il proprietario; (3) namespaces.owner_user_uuid col — JIT personal provisioning queryable; (4) files-browser service: tree S3-delimiter JS-side (ledgered: SQL distinct-prefix at scale), list exact-level filter-controller, createFolder marker `.folder` (DB constraint objects_key_check1 vieta key terminali '/' — scoperta probe live), uploadInit owner-pinning, downloadInit/delete owner-check 404-never-403 (existence never leaks); (5) 6 route auth:user+AUTHENTICATED_USER pattern vault-family, zero nuovi permessi; (6) nav leaf /avalon/files/personal kind explorer + seed traduzioni en/it. PROBE GREEN 13/13 live: JIT disk, folder in tree, upload byte leg 200, download byte-exact utf8, isolation B 404+listing vuota, delete. MANIFEST coupling disclosure: 2 patch foreign object-storage incluse per coerenza firma. RESTA: ui tree-view vendored+explorer composites, fe-v3 resolver+mount, poi spec GREEN | FE half prossimo turno |
+| 2026-12-20 | TIC-1 chiusa + architettura ratificata utente + spec RED drive-s1 ESEGUITA | 🔴 RED onesta 0/9 in sessione | ARCHITETTURA verbatim utente: hosted page kind:explorer in FE, components in UI, avalon le meta (sogno zero FE parts). SPEC `scripts/drive-s1-files-personal.test.mjs` gruppi A presenza+JIT disk / B upload-download byte-exact+DB truth / C cartelle virtuali filter-controller (core proof P2.2) / D isolamento query-level / E delete. Census TIC-2 chiuso: object_entity key/owner_user_uuid/org_uuid/visibility censiti; harness riusa test-auth-actor pattern vault; access.avalon.* grant-driven | RED capture: A1 timeout 25s su explorer-tree (pagina assente), tutti i gruppi falliscono sui testid inesistenti — harness sano (login form reale, fix pattern loginActor=api-token-only vs form browser). IMPLEMENTAZIONE ordinata: (1) ui tree primitive+explorer components, (2) sdk kind vocabulary explorer+contract shape, (3) fe-v3 resolver+mount, (4) avalon browse actions+grants enforcement+nav leaf+permessi seeds | implementazione |
 | 2026-12-18 | cross-ledger da TIC vault round 1: enforcement object_grants query-level MAI implementato (`bytepath.ts:451` "Grant evaluation lands with the explorer slice" — deferimento esplicito a QUESTA lane) | 🔴 gap owned da questo piano | il filtro grants è scope del drive explorer slice per il byte-path stesso — la domanda TIC-1 ownership grants ora include: il drive implementa l'enforcement per primo e diventa il precedente | TIC-1 all'attivazione |
 
-## Status: ⚪ SEED — da attivare per direttiva utente — Plan date: 2026-12-18
+
+## INTERLOCK — vedi arch-object-storage.md sezione omonima (2026-12-19 sera)
+
+Coordinamento EVOLUTO 2026-12-20: archetype explorer owned da QUESTA lane (utente: "sei stato tu il candidato"; conferma nel ledger perimetro object-storage stesso). Lei consuma per public storage quando pronto. Vedere ATTIVAZIONE LANE sopra — supersede il puntatore interlock originale.
+
+## ATTIVAZIONE LANE (2026-12-20 — utente: "procediamo, qualcuno la deve fare la page explorer, sei stato tu il candidato")
+
+### Ownership archetype — correzione binding rispetto all'INTERLOCK originale
+L'INTERLOCK 2026-12-19 sera assegnava l'archetype explorer alla lane object-storage.
+EVOLUZIONE verificata: il ledger della lane object-storage stessa (`arch-object-storage.md` VERIFICATION LEDGER 2026-12-19 sera, perimetro finalizzato) posiziona "S-PUBLIC explorer public storage (consumatore archetype lane sorella, quando pronto)" — LEI consuma, QUESTA lane costruisce. Utente conferma 2026-12-20: "sei stato tu il candidato". Conseguenza zone: sdk nav-declaration kind vocabulary, fe-v3 page-resolver, ui tree primitive tornano in scope per QUESTA lane nel perimetro explorer (la lane object-storage non ci sta lavorando — e' su S-VAULT/S-ASSETS).
+
+### TIC-1 census — verdicti evidence-based (2026-12-20)
+| domanda | verdetto | evidenza |
+|---|---|---|
+| design explorer ratificato | tree+ELT, tree = filter-controller INTERNO alla pagina (non shell sidebar), ELT fully-wired = vista della cartella corrente, "alla Windows Explorer" | `arch-object-storage.md` P2.1/P2.2/P2.3 + "P2 explorer design binding consolidato" 8 punti — namespace=DISCO, toolbar comboselect+NEW NAMESPACE sheet, browse semantica = S3 ListObjectsV2 prefix+delimiter (lazy branches = stessa API a prefix piu' profondi), charset = standard S3 (no URI-encode chiavi) |
+| archetype machinery | i kind host-rendered oggi: entity_form/entity_dict/entity_list — risoluzione in `fe-v3/src/lib/navigation/page-resolver.ts:46-56` (union chiusa); mount in `components/entity-table-page/BuiltinEntityListPage.svelte`; il kind explorer = NUOVO membro della union + vocabulary sdk PAGE_ROUTE_KINDS (`sdk/src/service/nav-declaration.ts:41`) | verificato su codice |
+| consumo byte-path | actions avalon esistenti: upload_object/create_presigned_upload_url/download_object/create_presigned_download_url (`avalon/src/controllers/http/actions-route.ts`) — ticket machinery chiusa provata S4.3 | verificato su codice |
+| grants enforcement | GAP confermato owned da questa lane: `bytepath.ts:455` — ACL v1 solo org-scoped, "Grant evaluation lands with the explorer slice" — il download NON filtra per grants riga-level | verificato su codice |
+| tree component | 🔴 SUPERSEDED — censimento SBAGLIATO (query/posto errato): ENTRAMBI i candidati utente ESISTONO — tree-view shadcn-svelte-extras (Root/Folder/File composizione, open bindable, copy-in via jsrepo) e file-tree ai-elements (pattern statico per chat AI, no lazy) — correzione utente 2026-12-20 "le ui sono state definite" | SCELTA: tree-view shadcn-svelte-extras vendorizzato in primebrick-v3-ui — unico nato come primitive explorer generico, open bindable = punto esatto di innesto lazy-branches; mai inventare un tree nostro |
+| ELT anatomy | `components/entity-list-table/EntityListTable.svelte` + entity-table-page — la vista cartella la consuma; contract input da censire in TIC-2 implementativa | censita l'esistenza, non il contratto |
+
+### Architettura RATIFICATA utente 2026-12-20 (verbatim: hosted page kind explorer, sta in FE ma le components in UI; in avalon le meta, sogno zero FE parts)
+- kind:"explorer" = NUOVO archetype HOST-RENDERED — entra in PAGE_ROUTE_KINDS (`sdk/src/service/nav-declaration.ts:41`) come sesto kind; la leaf dichiara il contratto dati (azioni RPC per tree/listing/ops), validato a enrollment come tutto il resto
+- componenti in `primebrick-v3-ui` (tree ricorsivo lazy + binding tree<->ELT — primitive nostra, zero hit in shadcn registry verificato MCP 2026-12-20)
+- resolution in `fe-v3/src/lib/navigation/page-resolver.ts` (union oggi entity_form/entity_dict/entity_list — quarto membro explorer) + mount in components/
+- avalon = SOLO backend: azioni browse (tree = prefix listing semantica S3 ListObjectsV2 ratificata P2, listing = objects filtrati prefix+owner, grants enforcement query-level OWNED da questa lane — bytepath.ts:455 gap confermato), upload/download consumati da ticket machinery esistente. ZERO fe parts per files — il sogno avalon-no-FE si realizza per i files products
+- TENSIONE ledgered: vault personal page e' remote chunk in avalon/fe (unico FE part avalon oggi) — eccezione tollerata "ma vedremo", mai toccarla in questa lane; il sogno puro resta decisione futura
+- SUPERSEDED: la fork topology brick-vs-avalon si chiude nella direzione avalon-backend — le meta vivono in avalon per ratifica; le entita' prodotto (quota/share/trash) seguono la stessa casa (lettura esposta in chat, mai silenziosa)
+
+### Fork topology aperta — domanda utente (MAI indovinare dopo la lezione F7)
+Il piano mission recita ancora "brick proprio drive, mai dentro storage" — glossa F7 mia, stessa radice dell'errore vault. La struttura ratificata `/avalon/files/{personal,orgs,public}` vive nel modulo avalon. Lettura del pattern vault-zk (correzione utente 2026-12-19): i prodotti files stanno dentro avalon come il vault — catalogo object gia' li', bytepath gia' li', zero nuovo deployable. Alternativa: brick drive separato che serve pagine dentro il modulo avalon via component_url cross-service — stessa topologia che ha generato il debito vault. L'utente decide con le conseguenze esposte in chat.
+
+## Status: 🟡 TIC-1 APERTA — attivata 2026-12-20 — architettura ratificata — prossimo: TIC-2 contratto dati + spec RED files-personal
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -88,3 +122,385 @@ Every turn, in this order, NO EXCEPTIONS:
 4. **Share-by-link**: il perimetro anonimo oggi è SOLO published-assets — il link share è un secondo perimetro anonimo: token shape (random 256-bit hash-only come access_ticket?), burn-at-first semantics esatta (invalidazione dopo primo download completato? prima visualizzazione?), chi può creare link (grant share?), audit.
 5. **Trash UX**: dipende da `arch-object-lifecycle.md` (lane seeded separata) — il drive mostra il cestino quando quella lane ha definito undelete/purge; confine da coordinare, mai duplicare.
 6. **Namespace-per-user/org provisioning**: nasce un namespace drive per ogni user + ogni org? Quando (JIT al primo accesso? provisioning a creation)? Chi possiede la nomenclatura?
+
+## LEDGER 2026-12-20 (tardo) — SPEC GREEN 9/9 — la verticale completa è viva
+
+La metà FE è atterrata e la spec end-user drive-s1-files-personal è **9/9 verde**
+sullo stack reale (browser, gateway, avalon in container, postgres).
+
+Costruito in questa sessione:
+1. **ui `fec1a57`** — tree-view vendored da shadcn-svelte-extras (copy-in, provenance
+   negli header): Root/Folder/File, open bindable. Adattamento primebrick: onclick
+   passthrough sul trigger — il gesto select-on-click del filter-controller.
+2. **fe-v3 `1d82d18e`** — l'archetype explorer è il quarto della piattaforma:
+   page-resolver resolution + ExplorerPage mount (tree lazy a sinistra, listing
+   a destra, upload/download/delete/new-folder). Typecheck 0 errori 0 warning.
+3. **us-v3 `596d039`** — fix invariante org (il marker `.folder` eredita l'org
+   del namespace — vincolo DB enforced — mai il default di sessione) + seed
+   traduzioni avalon.files.* (en-GB/it-IT), patch 47 firmata dev-micha-3.
+
+Debito ledgered onestamente (nessuno nascosto):
+- La listing slice-1 è una tabella semplice su files_list — l'integrazione ELT
+  completa (bulk ops, column config, card grid) è l'evoluzione documentata,
+  bloccata sulla semantica permessi degli endpoint entità generici (gli utenti
+  personal non hanno mai permessi admin entità).
+- Instabilità ambientale osservata durante la verifica: rate-limit check in
+  fail-open (infrastruttura traffico piattaforma, NON lane) causava timeout
+  intermittenti — la run verde finale è pulita e veloce (gruppi browser < 1s).
+- I licensing artifacts di ui (NOTICE/SBOM) hanno drift esterno accumulato —
+  esclusi dal commit di lane per disciplina path-scoped; la lane ui deciderà
+  quando rigenerare.
+- Flakiness residua spec: boot-race se avalon riavvia durante la run — atteso
+  in dev-watch, non un difetto del prodotto.
+
+Prossimi passi possibili (decisione utente): files orgs, vault orgs, files public,
+oppure l'evoluzione ELT della listing, oppure la questione grant/default-access
+della slice 2.
+
+## LEDGER 2026-12-20 (notte) — ANOMALIA utente riparata: popover + nav rotta
+
+Segnalazione utente: "avalon non visibile da popover e nav totalmente rotta".
+Indagine evidence-first sullo stack reale, due cause radice distinte trovate e riparate:
+
+1. **Avalon invisibile nel popover (regressione del re-root, lane MIA)**:
+   il mapping administrators garantiva solo access.system.*/access.crm.* — prima del
+   re-root avalon viveva sotto /system/* coperto da access.system.*; il re-root ha
+   cambiato il namespace in access.avalon.* e il seed non e' mai stato aggiornato.
+   Riparazione: riga role_mappings administrators aggiornata con access.avalon.*
+   (dev DB — la riga e' dato fossile initial-setup senza sorgente patch, ledgered).
+   Prova end-user: attore efimero con SOLO ruolo administrators (nessun grant
+   esplicito) vede avalon nel popover. RESTA APERTA la questione slice-2: accesso
+   default per gli utenti NON admin — decisione di design dell'utente.
+
+2. **Nav rotta = chiavi grezza al posto delle etichette**: le chiavi avalon.nav.*
+   della lane object-storage erano seedate solo en-GB — i browser italiani
+   renderizzavano la chiave grezza (design brittle-on-purpose, nessun fallback
+   per chiavi BE). Riparazione additiva DISCLOSED: seed it-IT per le 6 chiavi nav
+   object-storage (patch 20270109090000) — la lane puo' raffinare la copy, la
+   riparazione era urgente per l'utente. Piu' avalon.settings.nav.label mai seedata
+   in NESSUNA lingua (chiave derivata per convenzione dalla shell) — patch
+   20270109100000 en+it. Manifest ri-firmato (49 patch).
+   RESTA DEBITO object-storage: avalon.entities.* ha 162 seed totali ma solo 19
+   it-IT — bottoni/colonne delle tabelle entita' mostrano chiavi grezze. NON
+   assorbito: e' copy di prodotto loro, riportato.
+
+Verifica: screenshot popover prima/dopo — tutte le etichette nav in italiano,
+titolo pagina "File" tradotto. Prova del 9 end-user completata.
+
+
+## LEDGER 2026-12-20 (notte, tarda) — DOTTRINA NAV GROUPS: enforcement per costruzione — SPEC VERDE 6/6
+
+Mandato utente (verbatim): "la NAV NON PUO ESSERE MAI A 2 COLONNE, la 2° colonna
+serve a definire cartelle di navigazione, mai leaf, come e' stato possibile!" —
+opzione A ratificata (hard enforcement). CORREZIONE utente decisiva (verbatim):
+"non e' vero quello che dici, esiste un preciso default a colonna 2 che se non
+viene dichiarato finisce tutto li! calderone unico, ed e' questo che mi
+aspettavo! sibling di settings propri" — il meccanismo corretto e' ASSORBIMENTO,
+non rifiuto: il calderone operational_area esisteva gia' per le leaf
+entity-derived (precedenza A6: default_operational_group → operational_area per
+self-rooted); le leaf AUTHORED sciolte lo scavalcano — quella e' la corruzione.
+
+**Causa radice**: la pipeline nav in createMicroservice (deriveEntityNav →
+mergeBuiltinNav) non toccava mai le leaf authored a livello radice — avalon ne
+dichiarava 7-9 piatte, renderizzate sciolte in colonna 2 del launcher.
+
+**Implementazione** (sdk, 3 file):
+- `potUnassignedNavLeaves` in http/derive-entity-nav.ts — pure, stessa algebra
+  upsertNavLeaf/cosmeticNavMerge/derivedNavGroupFactory: leaf radice →
+  default_operational_group se dichiarato, altrimenti operational_area;
+  merge mai duplica; ordine/default/cosmetici preservati; gruppi authored e
+  figli nested mai toccati; moduli system-participating esenti (la owner folder
+  E' il loro container — stessa algebra della derivazione entita').
+- wiring in create-microservice.ts come PASSO FINALE della pipeline (dopo
+  mergeBuiltinNav) — impossibile-per-costruzione: nessuna authoring, derivazione
+  o contributo builtin puo' lasciare una leaf sciolta alla radice.
+- export da index.ts.
+
+**Prova protocollo** — controllo negativo onesto: stash dei 3 file + rebuild +
+reload avalon → spec RED 5/5 subtest rossi (A1/A2/A3 corruzione live misurata,
+B1 funzione assente, B2 payload corrotto); ripristino + rebuild → GREEN 6/6:
+- A1 zero leaf sciolte in colonna figli di avalon; A2 le righe sono cartelle che
+  non navigano mai; A3 "I miei file" dentro il calderone Operazioni;
+- B1 macchina: potting, precedenza default_operational_group (crm), esenzione
+  system-modules, merge senza duplicati;
+- B2 payload live registrato: zero leaf radice, files/personal dentro
+  operational_area.
+Nota onesta': il RED di B1 era parzialmente inquinato da bug harness (import
+Windows senza file://) — la famiglia A e B2 misuravano comunque la corruzione
+vera; il verde di B1 post-fix e' genuino.
+Prova visiva end-user: screenshot launcher — colonna 1 di avalon mostra SOLO
+"Operazioni" e "Impostazioni storage" (il calderone sibling di settings, esatto
+come atteso dall'utente), le foglie dentro Operazioni.
+
+**Reti di regressione**: drive-s1 explorer 9/9 verde dopo tutti i reload;
+sdk vitest 119/119 test nav verdi (7 failure ambientali preesistenti in
+git-tooling/nats/redis, non nav); crm/herald/nimue/chancellor re-registrati
+col nuovo sdk con ZERO errori boot — blast radius assorbito per costruzione
+(le loro leaf sciolte finiscono nei rispettivi calderoni senza sparire).
+
+**DEBITO EMERSO, NON MIO — amplificato dalla riparazione** (riportato alla lane
+object-storage): dentro il calderone ora si vedono molte leaf entity-derived con
+chiavi grezze (avalon.access_tickets.nav, avalon.multipart_uploads.nav,
+avalon.*.nav.create...) — la famiglia traduzioni avalon.entities.* gia'
+ledgered, ora piu' visibile. Inoltre le create-leaf derivate affiancano le
+list-leaf nel launcher (design della derivazione, non questa lane).
+OSSERVAZIONE aperta per l'utente: la sidebar di sinistra renderizza le leaf del
+modulo in forma piatta (superficie diversa dal launcher, suo design proprio) —
+se la dottrina cartelle vale anche li, serve una decisione esplicita.
+
+## TIC 2026-12-20 (notte, tarda-2) — TASSONOMIA GRUPPI AVALON ratificata + traduzioni assorbite
+
+Decisioni utente (ask_user_question, verbatim):
+1. Traduzioni avalon: "Le assorbo io ora" — seed completo voci nav + etichette entita'.
+2. Tassonomia: ratificata la struttura a gruppi CON CORREZIONE verbatim:
+   "Configurazioni -> impostazioni già è previsto per tutti i brick!!!" —
+   s3_credentials/notification_rules vanno nel gruppo STRUTTURALE settings,
+   non in un gruppo authored Configurazione. Tassonomia finale:
+   - personal_area "Area personale": files_personal, vault_personal
+   - storage "Archiviazione": objects, namespaces, quarantine_cases, public_assets
+   - diagnostics "Diagnostica": access_tickets, multipart_uploads, object_versions,
+     object_grants, scan_events
+   - settings STRUTTURALE: s3_credentials, notification_rules (+vault_entries — vedi
+     disclosure sotto)
+3. Entita' macchina hide/show: "dopo" — restano visibili, raggruppate in Diagnostica.
+4. Altri moduli: "Solo avalon per ora".
+Sidebar question CHIUSA senza domanda: la risposta era nei doc (app-sidebar.mdx)
+ — la sidebar renderizza i figli del gruppo attivo, comportamento corretto by design.
+
+DISCLOSURE preventiva: la mia descrizione di vault_entries nella proposta era
+imprecisa — NON sono segreti personali ma i segreti-macchina della piattaforma
+(nav-declaration.ts commento INTERLOCK: "NEVER confuse with the operative
+vault_entries — platform machine secrets"). Placement implementato: settings
+(superficie operativa piattaforma), NON Area personale. Segnalato in chat,
+l'utente puo' correggere.
+
+### DOC RECEIPTS (doc:line, letti in sessione prima di agire)
+
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| primebrick-v3-sdk/src/http/derive-entity-nav.ts:33-42 | precedenza placement: (1) leaf authored stesso href ovunque vince placement, (2) EntityMeta.navigation.group_path, (3) derivazione strutturale | i carrier authored dentro gruppi guidano le leaf derivate; le entity senza carrier si piazzano via meta group_path |
+| derive-entity-nav.ts:243-246 | chiave canonica derivata `<module>.<table>.nav` — "the label belongs to the ENTITY, never to its placement" | le entity machine senza carrier usano chiavi avalon.<table>.nav — i seed vanno scritti su QUELLE chiavi |
+| derive-entity-nav.ts:257-271 | la create-leaf gemella segue la stessa placement della list (stesso upsert path); sidebar:false derivato strutturale | group_path copre list+create insieme — zero carrier necessari per entity pure-derived |
+| derive-entity-nav.ts:86-97 cosmeticNavMerge | il carrier authored contribuisce SOLO label_key/icon/order/default — la struttura e' della derivazione | i carrier delle entita' governate preservano le chiavi avalon.nav.* gia' seedate |
+| primebrick-v3-core/src/entity-meta.ts:1262-1271 | EntityMeta.navigation.group_path: "snake_case group ids, relative to the module's own nav tree" — assente → regole standard | settings e' un id valido come target di group_path (il divieto reserved riguarda l'AUTHORING del gruppo, non il placement dentro) |
+| primebrick-us-v3/crm/src/nav-declaration.ts:46-57 | il pattern ratificato: gruppi authored kind:"group" con carrier per href, create-twin inclusi, gruppi vuoti riempiti dalla derivazione | la forma esatta da replicare in avalon |
+| primebrick-v3-sdk/src/service/nav-declaration.ts:557-569 | reserved ids (settings/enumerators/operational_area) vietati come gruppi AUTHORED e come default_operational_group | settings non si puo' authored-dichiarare: s3_credentials/notification_rules/vault_entries entrano SOLO via meta group_path |
+| primebrick-fe-v3/docs/dev-guide/components/app-sidebar.mdx:17-25 | sidebar = figli del gruppo attivo; gruppi con zero foglie visibili nascosti | il calderone operational_area vuoto sparisce da solo — la spec lo asserisce |
+| avalon/src/nav-declaration.ts (file intero) | 9 leaf authored piatte + routes authored completi; vault_entries e' machine-secrets piattaforma (INTERLOCK) | la ristrutturazione conserva routes invariati — solo placement nav |
+
+### Esecuzione (2026-12-20 notte, tarda-2 completamento)
+
+**Spec estesa** `scripts/nav-groups-enforcement.test.mjs` (8 subtest):
+A4 colonna figli = gruppi sensati + calderone vuoto nascosto; A5 ogni leaf nel
+suo gruppo ratificato (discende e verifica); A6 zero chiavi grezze in tutte le
+colonne avalon. A3 rimosso — contraddetto dalla nuova tassonomia (calderone
+pieno vs nascosto-vuoto), superato da A5.
+
+**RED onesta**: 4/8 rossi misurano il lavoro (A4/A5/A6/B2).
+
+**Implementazione**:
+- `avalon/src/modules/catalog/metas.ts` — group_path sulle 12 entity meta:
+  objects/namespaces/quarantine_cases/public_assets -> storage;
+  access_tickets/multipart_uploads/object_versions/object_grants/scan_events
+  -> diagnostics; s3_credentials/notification_rules/vault_entries -> settings.
+- `avalon/src/nav-declaration.ts` — ristrutturata in gruppi authored
+  personal_area/storage/diagnostics con carrier cosmetici per files_personal,
+  vault_personal, objects, namespaces (chiavi avalon.nav.* preservate).
+- Patch `20270110090000_seed_nav_groups_and_entities_it_completion.sql` —
+  149 righe en-GB+it-IT: gruppi (storage/diagnostics/personal_area), chiavi
+  nav canoniche avalon.<table>.nav(.create), completamento italiano famiglia
+  entities (~95 chiavi it-IT).
+- Patch `20270110100000_seed_settings_sequences_label.sql` — il builtin
+  sequences (mergeBuiltinNav) non era mai stato seedato per avalon; precedente
+  crm: Sequences/Sequenze. Trovato da A6.
+- MANIFEST ri-firmato con `primebrick-db sign` (dal dist CLI, key dev-micha-3)
+  — 52 patch. MAI usare temp/sign-manifest.mjs per avalon: e' hardcoded crm.
+
+**ROOT CAUSE PLATFORM-LEVEL trovata** (msg chiave della sessione): la cache
+Redis `translations:i18n:avalon:it-IT` conteneva `"{}"` — dizionario VUOTO
+con TTL 6h. Cache negativa congelata che mascherava TUTTE le traduzioni
+avalon in italiano da quando era stata avvelenata. Il design gap e' confermato
+nel codice: translations.service.ts cachea dizionari in Redis 6h; i seed via
+patch scavalcano l'invalidazione; nessun flush post-seed. Workaround applicato:
+DEL delle chiavi cache dopo ogni patch di traduzioni — la cache si ricostruisce
+dal DB alla prima lettura. DA DECIDERE (piattaforma, non lane): meccanismo di
+invalidazione post-migration per i seed traduzioni.
+
+**GREEN FINALE: 8/8** — A1/A2/A4/A5/A6/B1/B2 + parent. La colonna figli di
+avalon mostra Area personale/Archiviazione/Diagnostica/Impostazioni storage;
+ogni leaf dentro il suo gruppo; zero chiavi grezze ovunque; calderone
+operational_area vuoto e nascosto; payload registrato con zero leaf a root.
+
+## PINNED — questioni aperte da non perdere (utente 2026-12-20, "pinna questa lista per dopo")
+
+1. **Gap cache traduzioni Redis** — decisione piattaforma: invalidazione automatica
+   post-migrazione per i seed traduzioni; senza, ogni seed via patch puo' avvelenare
+   la cache dizionario (TTL 6h) come gia' successo (negative cache "{}" su avalon it-IT).
+2. **Entita' macchina hide/show** — access_tickets / multipart_uploads oggi visibili in
+   Diagnostica; utente disse "dopo": valutare nav:false (restano consultabili via API).
+3. **Strade di prodotto** — files orgs / evoluzione tabella-entita' / accesso default
+   per utenti normali (slice 2). Priorita' da decidere.
+
+IN CORSO ORA: l'utente vuole prima sistemare avalon — la comprensibilita' delle pagine
+Archiviazione (spazi di archiviazione / risorse pubblicate / file): cosa sono, come si
+usano, perche', chi le usa, corrispondenza col mondo Windows.
+
+## TIC-1 TRANCHE 1 — censimento empirico avviato 2026-12-20 notte (utente: "andiamo avanti con il tuo lavoro")
+
+### DOC RECEIPTS tranche 1 (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `avalon/src/services/bytepath.ts:~455` | "ACL v1: organization-visible rows are tenant-scoped — Grant evaluation lands with the explorer slice" | il punto di enforcement grants nel download e' esattamente li', deferimento esplicito a questa lane |
+| `avalon/src/services/bytepath.ts:312-321` | "Duplicate key guard — versioning arrives with the explorer slice" — re-upload stessa key = 409 OBJECT_KEY_CONFLICT | **GAP NUOVO owned da questa lane: anche il versioning e' deferito all'explorer slice** — re-upload dello stesso file oggi ERRORE, inaccettabile per un drive |
+| `avalon/src/services/seaweed-client.ts:45,64,78` | il client byte-plane ha ESATTAMENTE 3 operazioni: s3PutObject, s3GetObject, s3DeleteObject | vedi Q3 sotto — la sostituzione S3 esterna e' quasi risposta per costruzione |
+| `avalon.access_tickets` schema live | token_hash sha256 at rest, max_uses/use_count CAS single-use, expires_at TTL, operation-scoped, owner_user_uuid threading | il precedente esatto per share-by-link — la machinery capability-token esiste gia' |
+| `arch-object-lifecycle.md` testa | lane seeded con le domande giuste (undelete surface? purge-after-delete governance? GDPR erasure vs cestino?) MAI avviata | il trash UX del drive dipende da lei — confine coordinamento confermato, mai duplicare |
+| `us-v3/docs/ai/env-policy.md:15` + `avalon/src/db/dal.ts` | OWNED_SCHEMAS = ["avalon","vault"] — schema identity in code | vedi Q1 — la topologia schemi e' cambiata sotto i piedi della domanda |
+
+### VERDETTI EVIDENCE-BASED sulle 6 domande TIC-1
+
+**Q1 ownership grants — LA DOMANDA E' COLLASSATA.** La premessa della domanda ("object_grants vive nello schema storage") non esiste piu': censimento live `information_schema` — gli schemi storage/… sono spariti, esistono solo `avalon` (141 tabelle) e `vault` (41). L'assorbimento object-storage in avalon ha reso MOOT la preoccupazione cross-schema: grants, objects, namespaces, tickets sono tutti nello stesso schema owned. `avalon.object_grants` esiste (object_uuid/grantee_type/grantee_id/rights text[]/grantee_org_uuid, unique live su object+grantee) con **0 righe** — mai usata. RESTA il lavoro vero: enforcement query-level in bytepath initDownload (oggi solo org-check) e simmetrico in upload — design implementativo, non piu' topology fork.
+
+**Q2 quota accounting — evidenza forte per live-query.** `EXPLAIN ANALYZE` live: SUM(size_bytes) object_versions⋈objects⋈namespaces group by owner = **0.436ms** execution (dev scale: 185 versions, 180 namespaces). Il chokepoint naturale e' il mint del ticket upload (l'unico punto dove i bytes entrano). Lettura: contatore mantenuto e' ottimizzazione prematura — la live-query al mint costa sub-millisecondo; caveat onesto ledgered: dev scale minuscola, la misura va rifatta a volumi produzione prima di escludere il contatore. Domande secondarie ancora aperte: versioni vecchie contano? staged bytes pre-commit? (decisione prodotto, evidenzia quando si disegna il data model).
+
+**Q3 sostituzione S3 esterna — QUASI RISPOSTA PER COSTRUZIONE.** Il byte-plane consuma ESATTAMENTE tre operazioni: PUT/GET/DELETE (seaweed-client.ts — census completo, nessuna altra). Il multipart e' concatenazione server-side nella ingest pipeline (contratto ratificato :1723 arch-object-storage) — mai multipart nativo backend. Le versioni sono righe metadata PG, non versioning nativo seaweed. Object lock: zero hit nel bytepath. Quindi il contratto minimo per un backend S3 sostituto = PUT/GET/DELETE + niente altro di strutturale — F2 "da capire" si chiude quasi gratis; resta da verificare: scan pipeline accesso bytes (avscan legge via ?) e bucket-provisioning (cosa fa al boot — verifica tranche 2).
+
+**Q4 share-by-link — il precedente e' esatto e presente.** access_tickets: capability token sha256-hashed at rest, single-use CAS optimistic-lock, TTL, operation-scoped. Share-link = variante con TTL lungo, operation download, max_uses configurabile (burn-at-first-read = max_uses 1), delivery via herald email engine (F3 ratificato root). NOTA DOTTRINALE risolta: il perimetro anonimo unico published-assets NON viene violato — F3 ha ratificato share-by-link alla radice del programma, quindi il secondo perimetro anonimo e' autorizzato dalla dottrina stessa; il lavoro e' la shape (token a caso 256-bit hash-only come ticket? audit surface? chi puo' creare = grant share?). Da chiudere in TIC-2 design.
+
+**Q5 trash UX — BLOCCATA su lane esterna, confine confermato.** arch-object-lifecycle e' seeded mai avviata: le sue domande aperte (undelete come superficie? purge-after-delete governance? GDPR erasure vs cestino = violazione?) sono ESATTAMENTE la semantica che il cestino drive deve rispettare. Il drive NON disegna il trash finche' quella lane non definisce — mai duplicare la semantica. Da segnalare all'utente come dipendenza di programma.
+
+**Q6 provisioning — meta' risposta in produzione.** Personal: JIT al primo accesso implementato e verde in slice 1 (owner_user_uuid threading bytepath, spec D). Resta aperto il disegno org/shared: namespace per org quando? chi lo possiede? nomenclatura? — legato alla slice files-orgs, da TIC-2.
+
+### Gap owned scoperti in tranche (da aggiungere al perimetro lane)
+1. **Versioning re-upload**: bytepath.ts:312 — stessa key = 409 conflict. Un drive che non puo' re-uploadare lo stesso file e' rotto per costruzione: versioning (o overwrite semantics) e' deferito esplicitamente a questa lane.
+2. Grants enforcement query-level (gia' ledgered 2026-12-18, ora il punto esatto e' censito: initDownload org-check + upload mint simmetrico).
+
+## TIC-1 TRANCHE 2 + CHIUSURA — 2026-12-20 notte (tarda-3)
+
+### DOC RECEIPTS tranche 2 (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `avscan/src/scanner.ts:24` + `avscan/src/seaweed.ts` | lo scanner antivirus legge i bytes con la SUA copia di s3GetObject diretta da seaweed — plain GET, zero altre operazioni | la risposta Q3 si chiude: anche la scan pipeline ha bisogno solo di GET dal backend — sostituzione S3 esterna contratto minimo confermato |
+| `avalon/src/services/bucket-provisioning.ts` (file intero) | al boot avalon esegue CreateBucket idempotente (409 = successo) sui 4 bucket fisici fissi primebrick-ingest/private/quarantine/assets, SigV4 interno | il contratto sostitutivo aggiunge CreateBucket OPPURE bucket pre-provisionati dal deployer — decisione deploy-time, minuscola |
+| `avalon.object_versions` schema live | version_seq bigint, physical_bucket+physical_key per versione, scan_state PER VERSIONE, sha256/mime/size per versione | **la tabella e' GIA' costruita per il versioning multiplo** — manca solo la write-path logic che oggi lancia 409 |
+| `bytepath.ts:471,498` | serving gate fail-closed DUE volte: al mint del ticket E al serve (TOCTOU re-check) — solo scan_state='clean' viene mai servito | lo share-link che cavalca la ticket machinery eredita il gate antivirus gratis — mai bytes non scansionati al perimetro anonimo |
+| `bytepath.ts:291-321` ingest core | scan resolution sync (L1 hash reputation + L2 structural) pre-commit; L3 async pending con dispatch; duplicate guard PRIMA del tenant pinning | il re-upload versioning deve passare per la STESSA pipeline scan-gated — mai bypass |
+
+### VERDETTI FINALI TIC-1 — le 6 domande sono chiuse o ridotte a decisioni prodotto
+
+1. **Grants**: implementazione query-level in bytepath (initDownload/upload/delete) — stessa schema avalon, tabella esistente vuota, grantee_type/rights vocabulary da disegnare (decisione prodotto)
+2. **Quote**: live-query al mint ticket (0.436ms dev scale); decisioni prodotto residue: dimensioni (user/org/namespace?), versioni vecchie contano?, staged bytes?
+3. **S3 esterno**: contratto = PUT/GET/DELETE + CreateBucket-o-preprovisioned; scan pipeline plain GET — CHIUSA
+4. **Share-link**: variante ticket machinery, scan gate ereditato, perimetro autorizzato da F3 — shape da disegnare in TIC-2
+5. **Trash**: bloccata su arch-object-lifecycle mai avviata — dipendenza di programma da schedulare utente
+6. **Provisioning**: personal JIT fatto; org/shared da disegnare con files-orgs
+
+**Scoperta strutturale chiave**: object_versions e' gia' costruita per il versioning (seq, physical key per versione, scan per versione, current_version_uuid pointer su objects) — il "versioning lands with explorer slice" e' write-path logic soltanto, NON data model. Re-upload = nuova version_seq + pointer flip atomico attraverso la stessa scan pipeline.
+
+### TIC-1 = CHIUSA. Prossimo passo: design data model drive (versioning/grants/quote/share) presentato in chat per ratifica — poi TIC-2 UX + spec RED.
+
+## RATIFICHE UTENTE 2026-12-20 (tarda-3) — DATA MODEL DRIVE, verbatim-driven (BINDING)
+
+1. **Versioning re-upload**: "Sostituisci + conserva storia" — nuovo upload stessa key = nuova version_seq attraverso la stessa scan pipeline, pointer flip atomico, versioni precedenti recuperabili (modello Google Drive).
+2. **Quota accounting**: "Tutte le versioni" — CON PRECISAZIONE VERBATIM BINDING: "(A) quando faremo la stacked bar che fa vedere lo spazio occupato rispetto alla quota, voglio che un colore sia dato dal file vivo e un colore simile ma diverso dello storico — voglio far vedere quanto pesa su tutto; (B) serve un meccanismo di retention con default e modificabile a mano che by default conserva max 3 versioni del file, ma l'admin puo' diminuirle, aumentarle o spegnerlo; (C) se spento la retention puo' essere SPENTA (con warning da qualche parte — idea utente per explorer) o by-version come spiegato o BY-DATE (after 1mo/1d/1y since creation date); (D) alcune cose sono conservate per X anni e altre per poco/poche versioni per autoproteggersi dagli errori involontari; (E) la retention riguarda SOLO i file versionati storici e NON i file LIVE current version — chiaro?"
+   → retention shapes: OFF(con warning)/BY-COUNT(default 3, admin +/-)/BY-DATE(1d|1mo|1y… since creation). Mai applicata alla current version. Admin-configurable.
+3. **Share link**: "Serve il permesso share" — il diritto share nel vocabolario grants e' il gate: owner sempre, altri solo se esplicitamente autorizzati.
+4. **Burn-after-first**: "Opzione alla creazione" — default link normale con scadenza, monouso opt-in per i casi sensibili.
+
+CONFINI lane ledgered: la retention-versioni e' semantica prodotto del drive (versioni storiche) — NON la purge-after-delete di arch-object-lifecycle (righe soft-deleted). Potenziale collisione di perimetro da presidiare: il lifecycle lane governa il destino dei bytes post-delete, il drive governa quante versioni vive restano visibili. Se la lifecycle lane mai parte, coordinare.
+
+PROPOSTA ORDINE SLICES (esposta in chat, utente puo' correggere):
+S-VERSIONING prima (rotto oggi per costruzione — re-upload 409; prerequisito naturale di retention+quota counting) → S-GRANTS enforcement (gap sicurezza owned) → S-QUOTA+retention → S-SHARE.
+
+## CENSUS RETENTION E2E — chancellor job machinery (utente 2026-12-20: "non dimentichiamoci di capire come si fa una retention di quel tipo, mi viene in mente la maintenance plan tramite chancellor, ma e' da approfondire il meccanismo E2E")
+
+L'intuizione dell'utente e' CONFERMATA: la piattaforma ha gia' la machinery maintenance-plan completa e production-shaped. Census evidence:
+
+### DOC RECEIPTS census chancellor
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `chancellor/src/domain/entities/job_trigger_entity.ts:6,15` | il trigger lega uno schedule a un callable target: "target_subject is a service-owned callable subject" | i job non eseguono in chancellor — dispatch NATS al servizio owner |
+| `chancellor/src/controllers/nats-sub/system-trigger-request.ts:125-128` | a write-time il target DEVE essere nel namespace del caller o un callable dichiarato nel catalogo — altrimenti la scrittura e' rifiutata | dead letter impossibile per costruzione: non puoi schedulare verso un soggetto che nessuno serve |
+| `chancellor/src/controllers/http/actions-route.ts:116,148` | "NATS is the sole cron" — la valutazione del cron e' della machinery NATS/JetStream, mai timer in-process | niente loop custom da scrivere: il tempo e' infrastruttura |
+| `job_schedule_entity.ts:40,87` | schedule_spec: "@every 5m" (floor 1m)/"@at …"/cron; next_fire_mirror_at riporta la prossima esecuzione nel DB per la UI | il piano di manutenzione e' visibile prima ancora di eseguire |
+| `job_run_entity.ts:82-103` | ogni esecuzione e' una riga job_run con outcome (EXECUTION_ERROR mapping etc.) | osservabilita' maintenance gratis nella UI chancellor |
+| `sdk/src/service/callables-declaration.ts` + `nats/callable-registry.ts` | i servizi dichiarano callables (subject, payload_schema, permissions) — il registry li propaga al censimento | il punto di aggancio di avalon: dichiarare il callable retention |
+
+### Il meccanismo E2E verificato — come funzionera' la retention del drive
+
+1. avalon dichiara callable `avalon.jobs.retention_sweep` (payload schema tipizzato)
+2. la subscription NATS di avalon esegue il sweep: object_versions NON current e scadute per policy — BY-COUNT: rank oltre la N-esima versione per object (default 3 ratificato); BY-DATE: created_at oltre la finestra — soft-delete riga + delete bytes fisici via s3DeleteObject (avalon possiede gia' il client); la current version MAI toccata (ratifica binding)
+3. un job_schedule system-seeded `@every 1d` (admin-editable) lega il cron al callable
+4. ogni esecuzione e' tracciata in job_runs — l'admin vede la storia della manutenzione nella UI chancellor (la "maintenance plan" intuito dall'utente)
+
+**CONVERGENZA ratifiche scoperta**: la quota e' live-query (ratifica Q2) — il purge delle versioni storiche LIBERA quota automaticamente senza nessuna sincronizzazione contatori. Le due ratifiche si rinforzano a vicenda per costruzione.
+
+**Resta da disegnare a tempo di spec**: la shape della retention policy entity (default globale + override per-namespace? per-file? — decisione prodotto da portare in chat), il warning UX retention-off, la classificazione esatta del warning explorer.
+
+## S-VERSIONING — apertura slice 2026-12-20 (tarda-4) — utente: "procedi"
+
+Branch lane: `feature/drive-file-explorer` in workspace+us-v3 (forked da fabric-instance-pin HEAD — working tree invariato, zero disruption dev docker; foreign dirty files herald/vault-kms lane NON toccati).
+
+### DOC RECEIPTS slice (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `bytepath.ts:312-321` | dup guard (namespace_uuid,key) lancia 409 OBJECT_KEY_CONFLICT "versioning lands with the explorer slice" | il punto chirurgico esatto: il branch versioning sostituisce il throw |
+| `bytepath.ts:349-405` | commit tx atomica: object row + version row + pointer flip + 2 scan events; physical key = `ns/<ns>/obj/<obj>/v/<seq>/<digest>` | la chiave fisica e' per-versione per costruzione — zero collisioni possibili; la stessa tx flippa il pointer: versioning = skip object creation + seq=max+1 |
+| `bytepath.ts:407-413` | bytes: staged ingest → promoted private → ingest copy deleted (sync pipeline dev) | identico per versioni successive — nessuna variazione byte-path |
+| `bytepath.ts:471,498` | serving gate fail-closed scan_state=clean al mint E al serve (TOCTOU) | ogni versione passa il proprio gate — il re-upload infetto non avvelena mai il serving |
+| `bytepath.ts:291-307` | ingestBytes condiviso tra ticket frame e S3 machine path | il versioning vale anche per PutObject S3 — coerente con semantica overwrite S3, superset con storia |
+| `avalon.object_versions` schema | version_seq bigint per object, scan_state per versione | la tabella era gia' pronta — zero migrazioni schema per la slice core |
+| ratifica utente 2026-12-20 | "Sostituisci + conserva storia" | re-upload = nuova versione sempre, pointer sulla nuova, vecchia recuperabile |
+
+### Scope slice (onesto — cosa entra e cosa no)
+ENTRA: re-upload senza 409 (browser explorer), nuovo contenuto servito byte-exact, verita' DB (1 object row, N version rows seq ordinati, pointer sull'ultima), azioni RPC files_versions+files_download_version (recupero byte-exact vecchia versione — la capability di recupero DEVE esistere o "conserva storia" e' una bugia), versioning dentro sottocartelle, isolamento per-user, semantica delete-then-reupload (oggetto nuovo, seq riparte).
+NON ENTRA (ledgered, slice successive): UI versioning nell'explorer (version list visiva), retention sweep, quota — la capability RPC di recupero e' il minimo onesto, la superficie visiva arriva con il design UX TIC-2.
+
+### CHIUSURA slice — 2026-12-20 GREEN 9/9 prima run post-implementazione
+- RED onesta eseguita: 6/8 fallimenti misurati sui punti giusti; V2 inizialmente vacua (selettore notifica non matchava il markup reale) individuata e rafforzata con size mismatch come osservabile end-user — mai una prova che non puo' fallire.
+- Implementazione: `bytepath.ts` fork versioning nella tx di commit — dup-key live => stesso object row, next seq monotonico con `deletedRecords INCLUDED` (un seq epurato non risorge mai), flip puntatore atomico; unique DB `(object_uuid,version_seq)` e' la rete costruttiva anti-race. `initDownload` accetta `version_uuid` opzionale — il ticket era gia' version-pinned per costruzione, il che significa che un re-upload successivo non puo' mai scambiare cosa serve un ticket gia' mintato. `files-browser.ts`: `listVersions` (newest-first, owner-scoped) + `downloadVersionInit` (version risolta al suo object PRIMA dell'ownership check — 404-never-403). Routes: `files_versions` + `files_download_version` user-authenticated. Typecheck avalon 0 errori.
+- GREEN: `drive-s2-versioning.test.mjs` **9/9** — V1..V8 + parent. Regressione `drive-s1-files-personal` **9/9** in solitario. ATTENZIONE OPERATIVA ledgered: le spec browser heavyweight NON vanno mai lanciate in parallelo fra loro sullo stesso dev stack — una run concorrente s1+s4-4 e' fallita per saturazione (timeout browser ovunque), riprovata sola e' verde: interferenza di esecuzione, mai logica.
+## S-GRANTS — TIC apertura 2026-12-20 (tarda-5) — utente: "procedi"
+
+### DOC RECEIPTS slice (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `object-storage-contract/storage-contract.json` acl_model | visibility private/organization/shared; grantee_types user/org/role/module; rights read/write/delete/share; cross_org_grants forbidden_in_v1; module_owned_objects "system credentials only; end users receive access only through explicit grants"; RBAC decide capability, ACL decide quali righe | il vocabolario e' ratificato — la MATRICE semantica di default (chi puo' cosa per visibility) non e' scritta in nessun artefatto: decisione prodotto mai presa |
+| `arch-object-storage.md:406` T3 bis ratifica (1) | "no bypass admin implicito — break-glass solo via object_grant auditato" | l'enforcement grants e' dottrina ratificata, non opzione |
+| `arch-object-storage.md:1206` D4 | "org ACL v1: org_uuid cross-org negato; grant evaluation arriva con explorer slice" | deferimento esplicito a QUESTA lane confermato |
+| `object_grant_entity.ts` | object_uuid/grantee_type/grantee_id/grantee_org_uuid/rights text[] — commento entity: "the ONLY break-glass path (no implicit admin content bypass)" | tabella pronta, 0 righe — la write/read path dei grant va costruita |
+| `actions-route.ts:28-99` | superficie generica bytepath = ESATTAMENTE 4 route: create_presigned_upload_url (AVALON_UPLOAD), upload_object (ticket), create_presigned_download_url (AVALON_DOWNLOAD), download_object (public+ticket) | superficie d'attacco bounded — enforcement va in bytepath.initUpload/initDownload, i consumatori ereditano |
+| `bytepath.ts:initDownload` | check solo org_uuid con gap null-passing (obj org-null o actor org-null => nessun check) | HOLE CONFERMATO: chi ha il permesso RBAC scarica qualsiasi oggetto private altrui, specie org-less |
+| `bytepath.ts:initUpload` | namespace active + org pinning, NESSUN controllo ownership/write sul namespace | HOLE CONFERMATO upload-side: chi ha AVALON_UPLOAD scrive in namespace altrui indovinando uuid |
+
+### ⚠️ CORREZIONE REGISTRO 2026-12-20 — teams/roles ERA ratificato, ricerca superficiale mia
+
+ERRORE MIO riportato in chat: avevo detto "team non esiste da nessuna parte nella piattaforma". FALSO — la ratifica esiste ed e' dell'utente:
+- `feature-user-vault-zeroknowledge.md` sezione 3.14 (analisi industry Microsoft/AWS vs GitHub/Bitwarden) + sezione 3.15 header: **"da ratifica utente 'team acl only, procedi'" (2026-12-18)** — la ratifica e' avvenuta, verbatim.
+- Modello ratificato: **RBAC = capability/modulo/entita'** (user→ruoli→permissions, UN solo audit-path); **file/righe = ACL + TEAMS** (grants su user/team/role/org, l'altro audit-path) — mai intrecciati. Ruolo=raggruppamento per FUNZIONE lavorativa (capability), team=raggruppamento per STRUTTURA organizzativa — team MAI portatore di permessi RBAC.
+- Sintesi 3.14 punto 4: team = entita' platform-level org-scoped flat (no nesting v1), **grantee_type 'team' AGGIUNTO al vocabolario object_grants UNA volta sola coordinato drive+vault** — il contratto storage (user/org/role/module) e' pre-ratifica teams e va esteso.
+- Conseguenza scope slice S-GRANTS: enforcement risolvibile OGGI per owner/user/org/role; grantee 'team' entra nel vocabolario ma la risoluzione membership resta in attesa dell'entita' team (lane orgs) — non esiste ancora tabella team.
+
+### STATO 2026-12-20 sera — pulizia branching ordinata dall'utente, lane in attesa
+
+Utente verbatim: "perfetto aggiorna il piano io ho capito e la strada e' quella giusta [...] preparati a partire dopo la pulizia. Ora il tuo compito e' pushare e committare e chiudere tutte le feature che ti riguardano, dobbiamo fare pulizia del branching compulsivo che hai generato! e poi aspetti me!"
+- Cross-link scritti: `arch-object-storage.md` INBOX (acl_model superato — grantee/visibility/inheritance) + `feature-user-vault-zeroknowledge.md` 3.14bis (coordinamento teams, MAI role in ACL).
+- Chiusura branch `feature/drive-file-explorer` in workspace+us-v3 dentro `feature/fabric-instance-pin` (base reale di fork — divergenza 0 misurata). NOTA TOOL: `gitflow.ts finish` hard-coda feature→develop (`tools/gitflow.ts:68`) — inutilizzabile per questa topologia, trascinerebbe TUTTO fabric in develop contaminando la baseline con lavoro mid-flight di altre lane. Chiusura manuale replicando la semantica governed esatta (merge --no-ff, push base, delete local+remote, audit). Debito ledgerato: il tool deve crescere un override base per la realta' multi-lane integration-branch.
+- Spec RED S-GRANTS PRONTA A PARTIRE al via dell'utente — design completo ratificato, zero domande aperte.
+
+### RATIFICHE UTENTE 2026-12-20 (verbatim binding) — modello ACL puro + inheritance
+
+Verbatim chiave utente: "4, il mio era un esempio" / "ACL per user, org e team (NON ruolo)" / "users sono contenuti in teams e in orgs e i teams sono contenuti in orgs e contengono users" / "di base il file parte che e' mio e basta — acl USER ALL, ORGS NULL (non deny), TEAMS NULL" / "senza diritti non vede, con diritto minimo read vede" / "le cartelle fanno inheritance — se la cartella e' condivisa per orgs RW allora anche il file lo e'" / "l'ortogonalita' della visibility serve davvero?"
+
+Binding:
+1. **rights = 4**: read/write/delete/share (delete separato da write — contratto storage confermato).
+2. **grantee ACL = user/org/team — MAI role**. RICONCILIAZIONE onee con `feature-user-vault-zeroknowledge.md` U5/3.14 (che raccomandava role come ponte): la ratifica verbatim "team acl only" + la conferma esplicita di oggi prevalgono — il vocabolario object_grants si restringe a user/org/team (+ module per gli oggetti system-owned, ratifica T3 machine-plumbing ortogonale). NESSUN ponte ruolo in ACL: RBAC e ACL sono ortogonali PURI.
+3. **Modello ACL puro, additivo, senza deny**: stato base file = owner ALL, tutto il resto NULL (assenza, mai deny); senza diritti non vedi nemmeno il file, con read minimo lo vedi; condivisione = grant esplicito a user/org/team con permessi definiti.
+4. **Visibility MORTA come meccanismo di accesso** — verdetto chiesto dall'utente e confermato dall'analisi: private/organization/shared come semantica di accesso collassa interamente dentro l'ACL (org-visible = grant read a org). La colonna resta inerte/ux-label, nessun effetto accesso. Unica cautela ledgerata: l'asimmetria public/private del contratto object-storage riguardava i default di NOTIFICA del perimetro assets pubblicati — concern diversa, non confondere.
+5. **Inheritance dalle cartelle**: i file ereditano i grants delle cartelle che li contengono — implementazione obbligata PER-PREFIX (le cartelle sono virtuali, key-prefix simulate ratificate P2: non esiste entita' cartella a cui attaccare ACL). Grant percio' agganciabili a object_uuid oppure a (namespace_uuid, prefix) — risoluzione enforcement: unione additiva grants oggetto + grants dei prefix antenati (enumerazione antenati = string-split della key, banale). NULL e' assenza, mai deny → semantica puramente additiva, niente override/deny machinery.
+6. **Schema patch necessaria**: object_grants oggi ha object_uuid NOT NULL — serve XOR (object_uuid) / (namespace_uuid+prefix) con CHECK exactly-one + grantee_type vocabulary esteso 'team' (risoluzione team-membership attivabile quando la tabella teams esistera' — lane orgs — oggi enforcement risolve user/org).
+
+### Verita' emersa: la matrice di accesso per visibility non e' MAI stata ratificata
+Il contratto da' il vocabolario (private/organization/shared) ma non la semantica default. Decisione prodotto portata in chat 2026-12-20 — in attesa di ratifica prima della spec RED.
+
+- Evidenza per lane object-storage (inbox loro piano): `object-storage-s4-4.test.mjs` e' ROTTA PER DERIVA PREESISTENTE — muore alla prima riga con `No microservice registered with code 'storage'` e interroga lo schema `storage.` che non esiste piu' (post-assorbimento avalon). Zero relazione col versioning: la deriva e' dell'assorbimento, la riparazione e' lane object-storage (repoint a avalon).

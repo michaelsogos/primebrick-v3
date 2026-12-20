@@ -33,6 +33,24 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-workspace/ai-plans/arch-service-tiering.md` Parte A | service.register è handshake req/reply con retry; registry event-fed; servizi stateless uccidibili | lo scale-to-zero in arrivo amplifica il dinamismo: container che vanno e vengono non possono dipendere da porte fisse seedate |
 | `primebrick-v3-fabric-spec/README.md` | il contratto language-neutral: TS è reference implementation, non owner | la dottrina porte è un capitolo fabric-spec: python/C# devono implementarla identica |
 | `primebrick-workspace/ai-plans/_template.md:21-29` | formato receipts/ledger vincolante | questo piano lo segue |
+| `primebrick-workspace/ai-plans/arch-service-tiering.md:45` | waker ratificato adapter infra-transversale per deployment target (docker waker / terraform / KEDA) | waker+avscan prime-infra: il raggruppamento infra è coerente col design ratificato |
+| `primebrick-workspace/ai-plans/arch-object-storage.md:985` | avscan = Bun+clamd stesso container, self-shutdown idle ~30min, svegliato esternamente — costo sempre-acceso zero | il ciclo di vita effimero NON è revocato: la direttiva utente assegna il GRUPPO (prime-infra), non riscrive il lifecycle |
+| `primebrick-workspace/ai-plans/arch-object-storage.md:992` | il waker è il punto di enforcement ACL — docker.sock confinato lì, mai altrove | la membership prime-infra non cambia il threat model: sock solo nel waker |
+| `primebrick-us-v3/waker/src/index.ts:14-16` | il waker si auto-dichiara substrate-infra: "sta con NATS/PG/SeaweedFS — è parte di ciò che porta su la piattaforma" | prova documentale che prime-infra è la sua casa per design, la composizione attuale è il bug |
+| `primebrick-be-v3/infra/docker-compose.postgres.yml:9-10` | comando canonico avvio infra: `docker compose -f infra/docker-compose.postgres.yml up -d` | waker+avscan devono vivere in QUEL file: l'abitudine esistente dell'utente li copre automaticamente a ogni riavvio |
+| `primebrick-us-v3/scripts/provision-avscan.mjs:1-20` | provisioning one-shot costruisce immagini e crea container fuori da compose — header dichiara la dottrina infra ma non la attua | lo script resta il costruttore immagini ma deve delegare il ciclo di vita al compose, mai combatterlo |
+| direttiva utente in chat 2026-12-19 | "prime-avscan come lo è seaweed è prime-infra, la sua resilienza non è una prova!" | binding: entrambi i container dello scan substrate entrano nel gruppo prime-infra; il boot-senza-loro non dimostra niente |
+| `primebrick-workspace/ai-plans/arch-dynamic-port-fabric.md:604-621` (R.11) | pin-via-proxy è TRAFFICO UTENTE per costruzione — il 401 è il design, non un ostacolo; va testato nel mondo e2e con attori mintati; errore esplicito mai fallback silenzioso | la spec vive in fe-v3/src/e2e con loginAsTestAdmin, non nella spec fabric madre |
+| `primebrick-be-v3/src/modules/proxy/proxy-service.ts:249-268` | il proxy onora x-pb-instance-pin: match esatto su instance_id online, 502 PIN_INSTANCE_UNAVAILABLE esplicito se assente, MAI reroute silenzioso | il contratto implementato esiste già — la spec è la VERIFICA end-user mancante, non nuova implementazione |
+| `primebrick-fe-v3/src/e2e/helpers/admin-login.ts:1-30` | shared worker session: UN login UI reale per worker, attori effimeri mintati dal globalSetup — mai login per test (rate-limit doctrine) | la spec usa loginAsTestAdmin: non è una auth-suite, la sessione condivisa è la forma corretta |
+| `primebrick-fe-v3/vite.config.ts:21-27` | vite dev/preview proxa /svc al BE — il cammino utente vero è browser→vite→BE→istanza | la spec chiama /svc/herald/health sull'origin FE, esattamente il traffico del browser |
+| `primebrick-us-v3/scripts/fabric-instance-pin.test.mjs:104-130` | la lane-instance è la replica esatta del container platform (stessa immagine/mount/env/cmd) + porta host libera + PRIMEBRICK_ADVERTISE_URL iniettato | stessa forma di boot nella spec e2e — la dottrina "lane = stessa shape del platform" è già provata |
+| `primebrick-workspace/ai-plans/arch-dynamic-port-fabric.md:486-488` | S2 ratificato: il pin viaggia NELLA BUSTA — campo opzionale in JobForwardEnvelope, il forwarder riscrive il subject finale | la catena parte dal domain event: il pin entra coi header dell'evento, dispatch() lo cattura nella busta, il forwarder lo onora |
+| `primebrick-us-v3/chancellor/src/services/triggers-engine.ts:264-269` | l'envelope nasce in dispatch(): target+payload+schedule_subject — msg porta gli header dell'evento in ingresso | il punto di cattura del pin è qui: msg.headers → envelope.pin |
+| `primebrick-us-v3/chancellor/src/services/due-forwarder.ts:282` | la ripubblica finale: publishEphemeralLossy(envelope.target, payload, outHeaders) | il punto della riscrittura: pin presente → pinSubjectFor(target, pin) |
+| `primebrick-us-v3/chancellor/src/services/system-triggers.ts:48-57` | SystemJobDecl supporta event_subject — la porta di materializzazione è la macchina di provisioning del trigger di prova, entity-changed + refreshTrigger si legano da soli | la spec è self-provisioning attraverso la porta GOVERNATA che i brick usano davvero, mai insert SQL fuori banda |
+| `primebrick-v3-sdk/src/service/instance-identity.ts:55-56` | pinSubjectFor(subject, instanceId) = pin.<iid>.<subject> — la grammar S1 esiste; nessuno stream cattura mai pin.> | la riscrittura del forwarder usa la stessa grammar, mai stringhe concatenate a mano |
+| `primebrick-us-v3/chancellor/src/controllers/nats-sub/system-trigger-request.ts:1-14` | la materializzazione esige namespace del chiamante: herald può materializzare solo job herald.* con target nel suo contratto | il trigger di prova dichiara key herald.pinprobe* target herald.send.email — legale per costruzione |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -40,6 +58,10 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-19 | censimento statico porte (lettura file, mai memoria) | ✅ complete | Parte A — ogni claim ha file:line | decision round con Micha |
 | 2026-12-19 | prova non-vacuità del problema | ✅ FOUND | boilerplate seeda `http_port=3008` — la STESSA porta di herald (`boilerplate/db-meta/patches` vs `herald` seed): il template per futuri brick nasce già in collisione | il problema non è futuro: è presente |
 | 2026-12-19 | TIC committed+pushed, verifica push empirica | ✅ VERIFIED | commit `7659350` — `git merge-base --is-ancestor` contro il remote conferma presenza; stop-gate "push missing" era falso positivo da lane parallela (galahad `86e6871`) avanzata dopo il mio push sulla stessa branch condivisa | attesa ratifica Micha (Parte F) |
+| 2026-12-19 | scan substrate → prime-infra compose (direttiva utente: "avscan come seaweed è prime-infra, la sua resilienza non è una prova") | ✅ GREEN 10/10 + prova del 9 | waker+avscan dichiarati in be-v3/infra/docker-compose.postgres.yml (canonical startup file — l'abitudine di restart esistente li copre); volume clamav name esplicito (firme esistenti riusate); credenziali seaweed duplicate con drift-guard meccanico nella spec; provision-avscan.mjs riconciliato: costruisce immagini, delega lifecycle al compose (mai più docker create/run a mano); lifecycle effimero INVARIATO (restart no, idle-self-shutdown — grouping ≠ lifecycle). Prova del 9 eseguita: ucciso waker → comando canonico utente → waker risorto listening in 8s, postgres/nats/seaweed uptime INVARIATI; wake reale su NATS → avscan restarted 4s dopo | backlog lane: pin e2e spec via proxy |
+| 2026-12-19 | backlog binding esplicito utente: finire migrazione BE (host-process → docker) + nomi non-arturiani rimasti | 📌 backlog registrato | remap arturiano completato finora: webhook→kay, storage→avalon, kms→galahad; herald/chancellor nati arturiani. RESTANO: migrazione BE (ancora processo host — unico brick fuori dalla rete) + census dei nomi non-arturiani residui (crm, ai — la mappa target è decisione utente, mai indovinata). Sequenza lane: prima spec e2e pin-via-proxy (in corso), poi questo capitolo | pin e2e spec via proxy |
+| 2026-12-19 | spec e2e pin-via-proxy (R.11 slice schedulata) — IL PIN È PROVATO SUI TRE PIANI | ✅ GREEN 2/2 run indipendenti (54.7s + 38.6s) | spec `fe-v3/src/e2e/fabric-instance-pin-proxy.spec.ts`: attore e2e mintato fa login reale (shared worker session), chiama /svc/herald/health sul cammino utente vero browser→vite→BE→istanza con header x-pb-instance-pin. Assertions: unpinned∈herd, pin-lane==lane ESATTO, pin-platform==platform ESATTO, pin-inesistente→502 PIN_INSTANCE_UNAVAILABLE esplicito mai fallback. Lane herald bootata come replica-shape nel test body (hook playwright cappano a 30s — harness lesson). Non-vacuità per costruzione: il 502 bogus esiste SOLO se il proxy processa il pin; exact-match su iid freschi a due run elimina l'ipotesi fortuna. Implementazione pre-esistente (proxy-service.ts:249-68 commit 0265943) — questa era la VERIFICA end-user schedulata R.11, verde alla prima esecuzione reale perché il lavoro BE era corretto. Lint wait-budget pulito (147 spec). S1 pin COMPLETO: NATS ✓ direct-HTTP ✓ proxy-utente ✓ | pin negli envelope job → poi capitolo BE+nomi arturiani |
+| 2026-12-19 | sequenza binding utente: (1) pin envelope job → (2) capitolo migrazione BE+nomi partendo da **AI → NIMUE** con docker group + docker-dev | 📌 ratificato | Nimue = nome arturiano assegnato al brick ai (Dama del Lago — mappa arturiana decisione utente, mai indovinata); la migrazione ai→nimue è la PRIMA del capitolo e include gruppo docker + forma docker-dev; BE migration segue nel capitolo. Backlog lane ordinato: pin-envelope → ai→nimue → BE + resto nomi | pin negli envelope job — in corso |
 
 ## Status: 🟠 DOTTRINA RATIFICATA R1-R8 — attesa risposta Q-A (lane-debug) + scelta prima slice — Plan date: 2026-12-19 UTC
 
@@ -505,3 +527,702 @@ in ogni scenario.
 - insertion point shadow: `primebrick-v3-sdk/src/nats/nats-routes.ts` — subscribeDurableRoute (:279 stream per-servizio `<CODE>` capture per-subject) + core queue path. Pin-subject esce da ogni stream per costruzione (capture per-subject esatti, mai `>` totale).
 - registry: `primebrick-be-v3/src/modules/system/service_registry_entity.ts` — unique (code,base_url) per direct rows; colonna instance_id nullable additive.
 - instance_id grammar: token NATS-safe `[a-z0-9-]`; hostname docker + suffix boot 8 hex per host-multiplex safety.
+
+---
+
+## Ledger esecuzione S1 — 2026-12-19 (turno corrente)
+
+| ora | evento | esito |
+|---|---|---|
+| 11:20 | spec RED `us-v3/scripts/fabric-instance-pin.test.mjs` scritta (madre-scenario herald) | scritta — MAI eseguita RED (violazione wrapper ammessa in chat); fix schema public. committata `5dec868` |
+| 11:25-11:45 | implementazione S1 SDK: instance-identity.ts, pin shadows entrambe le route kinds, health instance_id, registrar payload | typecheck pulito, build ok — commit `62ea980` (su branch tz per shared-tree; label `feature/fabric-instance-pin` creata sullo stesso oggetto — zero riscrittura lane altrui) |
+| 11:34 | BE: colonna instance_id — patch `20261219113427` generata+firmata dev-micha-3+APPLICATA al db dev | verificata in information_schema |
+| 11:40 | BE: projection, subscriber persistence, proxy pin header | typecheck pulito — commit `0265943` su feature/fabric-instance-pin |
+| 11:50 | ANOMALIA gitflow: commit su develop bloccati dall'hook (scoperta dopo silent-fail per piping) — recovery: feature/fabric-instance-pin su tutti e tre i repo, push ok | lezione: mai pipare via gli stderr dei commit |
+| — | scoperta territoriale: herald NON container-migrated (CONTAINER_MIGRATED=galahad,chancellor); herald sotto sviluppo attivo lane parallela; chancellor v10 green ma singleton-machinery (census C1-C8 non auditato) | spec brick choice = domanda utente Q-brick |
+
+---
+
+## R.9 FEATURE LIFECYCLE nel mondo clone-per-feature — domanda utente 2026-12-19 (in decisione)
+
+Domanda utente verbatim: "le docker clonano e fanno la loro feature. chi chiude la feature?
+se partono 2 docker-dev per sviluppare su herald entrambe clonano ed entrambe hanno la loro
+feature, se una crasha e muore la possiamo tirare su almeno alla peggio per chiudere la
+feature con il finish?"
+
+Fatti tecnici binding per la risposta (in chat):
+- git è distribuito: il finish è un'operazione sul BRANCH, non sul clone — qualsiasi clone
+  post-fetch può eseguirla; il clone morto non è mai necessario.
+- matrice di sopravvivenza: branch pushata = sopravvive a qualunque crash; commit non
+  pushati = persi col disco; lavoro non committato = perso per costruzione (bounded dal
+  cadence); container/docker = runtime usa-e-getta, mai verità; db dev = infra condivisa,
+  sopravvive per conto suo.
+- la push-cadence è GIÀ enforcement meccanico (stop-gate PUSH MISSING) — la finestra di
+  perdita è per costruzione < 1 turno.
+Proposta costruttiva (3 pezzi, in attesa di ratifica): birth-push alla nascita della branch,
+finish clone-agnostico scripted, branches-on-origin come registry vivo delle lane.
+
+## Stato migrazione herald (in corso nel turno)
+- patch `20261219121000_config_container_shaped.sql` scritta+firmata (nats→primebrick-nats,
+  be_base_url→host.docker.internal; service_base_url resta localhost-published)
+- collisione prefisso 0004 intercettata e corretta in timestamped (0004_herald_translations esisteva già)
+- dev stage aggiunto a herald/Dockerfile (forma IDENTICA al reference chancellor — diff verificato)
+- immagine `primebrick-herald:dev` buildata
+- MANCANTE: dev-stack entry docker, stop host herald, boot container, spec GREEN
+- fatto territoriale: herald host è dev-stack-tracked (temp/dev/herald.json pid 217748) —
+  lifecycle agent-owned per dev-server.md, migrazione ordinata dall'utente copre lo stop
+
+## R.10 SESSIONE 2026-12-19 (pomeriggio) — boot container herald + evidence empiriche S1
+
+### Doc receipts (doc:line — lette PRIMA di agire in questa sessione)
+- `ai-plans/arch-dynamic-port-fabric.md:127` — D1 bind derivato, service_base_url derivata
+- `ai-plans/arch-dynamic-port-fabric.md:136-139` — D3 ordine di derivazione advertise_host
+- `ai-plans/arch-dynamic-port-fabric.md:103-104` — rendezvous bootstrapping NATS/PG
+- `chancellor/src/index.ts:120-127` — pattern trust migration (PRIMEBRICK_MIGRATION_TRUST, boot-construction env)
+- `sdk/src/nats/nats-routes.ts:344-388` — shadow pin montata per OGNI route (core+durable) — loose end della sessione precedente CHIUSO: la montatura è incondizionata nel loop, prima del branch durable
+- `herald/src/controllers/nats-sub/email-send.ts:36-56` — route durable, permission SYSTEM_PROCESS mista, taken-charge + response su herald.response.<request_id>
+- `sdk/src/auth/session-context.ts:156-170` — systemAuthUser: la porta macchina legittima (sentinella esplicita)
+- `be/src/modules/auth/services/email-sender.ts:51-55` — pattern produzione: buildNatsAuthHeaders(systemAuthUser()) + publish
+
+### Fatti empirici misurati sullo stack reale (mai assunzioni)
+1. **brick herald in docker BOOTA e registra instance_id**: health `{"instance_id":"5f536ddb92b2"}` = container short id; riga registry `herald|http://localhost:3008|5f536ddb92b2|online` — catena SDK→register→BE→PG verificata in information_schema.
+2. **Causa del crash-loop**: herald aveva il pattern trust PRE-chancellor (`NODE_ENV===production ? release`); il container è production-shaped per costruzione ma migra il db DEV (patch dev-signed). Fix: pattern chancellor applicato a herald/src/index.ts (commento incluso).
+3. **host Windows NON raggiunge gli IP container**: curl http://172.19.0.8:3008 → 000 (misurato). Conferma empirica del vincolo docker-desktop VM.
+4. **host.docker.internal risolve sull'host** (LAN IP 192.168.0.224) e la porta pubblicata risponde 200 — indirizzo UNIVERSALE nella topologia docker-dev: raggiungibile da host E da container.
+5. **NATS monitoring 8222 non risponde** (porta pubblicata ma server non in ascolto) — attribuzione via monitoring scartata.
+6. **logger default level=info** (sdk logger.ts:75) — `logger.debug` filtrato: la riga di ricezione herald (`Received email send request`, debug-level) è invisibile in container production-shaped. Attribuzione via logs sul livello debug IMPRATICABILE.
+7. **La shadow pin è VIVA**: denial RBAC nei log (`herald.send.email denied: No user identity`) ai timestamp esatti dei probe pin — la governance chain gira sul subject shadow.
+8. **Ciclo completo consumo pin PROVATO**: publish pin.<iid>.herald.send.email con identità sistema serializzata (buildNatsAuthHeaders(systemAuthUser)) → response-consumed count=1 su herald.response.<request_id>. La response arriva veloce anche per template inesistente (failure path emette subito).
+
+### Raffinamento dottrinale applicato (da ratificare) — advertise per-istanza
+D3 recita "config esplicita service_advertise_host se presente" — ma la riga config è
+CONDIVISA per service-code: non può per costruzione esprimere verità per-istanza. In
+docker-dev la verità di deploy (porta host pubblicata) la conosce solo chi crea il
+container. Applicato: `PRIMEBRICK_ADVERTISE_URL` env injection — boot-construction env,
+stessa classe sanzionata di DATABASE_URL/PRIMEBRICK_MIGRATION_TRUST/PRIMEBRICK_DEV_CONTAINER
+(precedenti chancellor). È la lettura coerente di D3 in mondo multi-istanza, non una
+deviazione: "advertise_host è verità di deployment". In produzione (tutto intra-fabric)
+l'ordine D3 resta; in docker-dev la verità pubblicata vince perché il pubblico è misto
+(BE-on-host in transizione + consumer intra-fabric).
+Implementazione: create-microservice.ts — `process.env.PRIMEBRICK_ADVERTISE_URL ?? configLoader.require("service_base_url")` (+12 righe con commento dottrinale).
+
+### Harness fabric-publish.mjs (herald/scripts/)
+Publisher governato in-container: vault key material via SecretVaultReader (stesso wiring
+di createMicroservice:523-533), identità sistema serializzata, publish durable (JS) o
+ephemeral (core — unico path onesto per pin.>* che sfuggono capture per design),
+`--await-response` = consumption evidence su herald.response.<request_id> (indipendente
+dal log level). Placement in herald/scripts perché la risoluzione moduli in-container
+è path-based e l'albero herald risolve pg+sdk (provato empiricamente; us-v3/scripts NO).
+
+## R.11 DECOMPOSIZIONE HTTP-PIN RATIFICATA (utente 2026-12-19, "procedi")
+
+Contesto insegnato e corretto dall'utente: BE e webhook sono le UNICHE due brick con
+superficie pubblica. Il proxy /svc/* è l'ingresso pubblico — il 401 della prima esecuzione
+era il design corretto (chiunque arrivi deve autenticarsi come utente), non un'anomalia.
+Conseguenza ratificata: il pin via proxy è TRAFFICO UTENTE e va testato nel mondo che
+possiede sessioni utente per costruzione (e2e playwright, attori mintati) — slice separata.
+La spec fabric S1 verifica invece la superficie diretta ip:port (Q-C ratificata): ogni
+istanza serve la propria /health al proprio indirizzo pubblicato, da host E intra-fabric.
+
+### Decisioni operative ratificate
+1. spec fabric: asserzioni proxy-pin SOSTITUITE da asserzioni direct-reach (host + intra-fabric)
+2. spec e2e proxy-pin = slice separata post-fleet (piccola, macchinario sessioni esiste)
+3. coherence fix: anche il platform herald deve advertise-universale
+   (PRIMEBRICK_ADVERTISE_URL=http://host.docker.internal:3008 nella docker entry) —
+   localhost:3008 intra-fabric è ambiguo per costruzione (da un altro container è il
+   container stesso). Completamento della migrazione herald, non scope creep.
+
+### Stato esecuzione precedente (misurato)
+7/10 GREEN — piano NATS completo verde + kill absorption; 3 FAIL tutti al muro auth
+proxy (mai alla logica pin). Lane row transita offline correttamente dopo il kill.
+
+## R.12 S1 GREEN — spec madre 10/10 + prova del 9 (2026-12-19, sessione corrente)
+
+### Spec GREEN eseguita in sessione — fabric-instance-pin.test.mjs 10/10
+1. entrambe le istanze online con base_url distinte ✓
+2. lane advertise = verità di deploy iniettata ✓
+3. unpinned consumato esattamente una volta sul gregge ✓
+4. pin alla lane consumato (deliverability forzata alla replica non-default) ✓
+5. pin alla platform consumato ✓
+6. pin a istanza inesistente mai consumato (no silent reroute) ✓
+7. lane /health al suo indirizzo pubblicato, host-side ✓
+8. lane raggiungibile INTRA-FABRIC allo stesso indirizzo ✓
+9. platform /health al suo indirizzo ✓
+10. kill lane: traffico unpinned ancora consumato esattamente una volta, zero errori ✓
+
+### Prova del 9 end-user (DB/HTTP come li vede l'utente)
+- `service_registry` reale: 4 righe raccontano il lifecycle completo — platform online
+  all'indirizzo universale, righe lane offline dopo i kill, e la riga fantasma del
+  container ricreato transitata online→**stale** DA SOLA: la stale-detection self-heala
+  le istanze morte senza deregistrazione pulita (misurato, non assunto).
+- curl host `http://host.docker.internal:3008/health` → 200 con instance_id vivo.
+- coherence fix applicata: platform herald advertise universale via dev-stack entry,
+  restart eseguito col comando governato (dev-stack restart herald).
+
+### S1 = DONE. Apertura S-fleet: migrazione docker-dev dei brick rimanenti
+(ai, webhook, crm, storage, vault, emailsender, boilerplate — mai FE).
+Slice e2e proxy-pin schedulata separatamente (sessioni utente playwright).
+
+## DOC RECEIPTS (sessione 2026-12-19 pomeriggio — kay+avalon+storage-unblock)
+- piano lane: R.11 decomposizione http-pin ratificata (arch-dynamic-port-fabric.md:595-640),
+  R.12 S1 GREEN 10/10 (:616-639), R.13 stato fleet+scoperte (:641+)
+- playbook rename: feature-field-security-fle.md:3986-4060 — censimento T5 kms→galahad,
+  distinzione wire-identity vs vocabolario-dominio, ordine meccanico 7 passi,
+  "replaying history mai rewriting", harness --conditions=development
+- naming arturiano ratificato: feature-field-security-fle.md:3977-3984
+- dottrina webhook ingress: primebrick-us-v3/AGENTS.md (sezione 10, registration-driven
+  router, API-key precheck, JetStream webhook.<code>.received, durable nats-sub target)
+- primitiva vault: sdk/src/vault/vault-secrets.ts:197 — write() revision-aware pubblica;
+  vault-boot.ts:231 — JIT migration salta chiavi esistenti (migratePlaintext seed-only :247)
+- direttive utente: webhook→kay re-arch+rename "nessuno lo usa nel mentre" (2026-12-19);
+  storage unblock opzione 1 rotazione; "pianifica il rename di s3 in avalon"
+
+## R.13 S-fleet wave — stato misurato + scoperte (2026-12-19, sessione corrente)
+
+### Migrati e verificati (committed + pushed)
+- crm (3007): patch container-shaped 20261219153000+154500, Dockerfile dev, trust fix,
+  online in docker con instance_id — redis risolto via riga service-local (precedente galahad).
+- herald (3008): redis_url backfill 20261219154500 applicata (migration log 13:10:53).
+- ai (3004): migrato, db/nats verdi. llm check rosso = PREESISTENTE ambientale:
+  server llama.cpp host:8080 SPENTO (curl host stesso → 000). Non regressione.
+- dev-hot.mjs CONTAINER_MIGRATED: +herald +crm (host boot refused).
+
+### Scoperta 1 — webhook: collisione namespace PREESISTENTE (non regressione)
+- 340 crashloop identici nel log host PRE-cutover (temp/logs/webhook.prev.log) —
+  il servizio era morto in dev da tempo, nessuno se n'era accorto.
+- Meccanica: serviceCode webhook → stream eponimo WEBHOOK per i job di sistema
+  (nats-routes.ts:280-289 durable machinery) — lo stesso nome dello stream ingress
+  che cattura `webhook.>`; union-merge intra-stream di `webhook.sequence_revive`
+  dentro la cattura totale = overlap vietato dal broker, boot fatale deterministico.
+- VERDETTO UTENTE (2026-12-19): il brick è fuori architettura — la sua identità-namespace
+  collide col vocabolario di dominio. VA RIMESSO IN ARCH + RINOMINATO (convenzione
+  arturiana ratificata in feature-field-security-fle.md:3977-3984 — galahad/avalon/nimue).
+  Candidato nome: Kay (siniscalco — riceve e smista chi arriva a corte). Il rename
+  risolve la collisione PER COSTRUZIONE: job di sistema kay.* fuori da webhook.>.
+  Playbook: precedente T5 kms→galahad (censimento superfici file:line).
+- Nessuno usa webhook nel frattempo — finestra libera ratificata.
+
+### Scoperta 2 — storage: endpoint seaweed in custody vault (cross-lane)
+- Boot fatale: seaweedfs_s3_endpoint localhost:8333 irraggiungibile in-container.
+- Il valore vive in storage.vault_entries (cifrato, scope global, rev 1) — custody
+  arch-vault-kms M10 (commit 79791e3 consumer rewiring vault-first).
+- Lane feature-user-vault-zeroknowledge: CONGELATA (freeze commits 90e7e4b/62e6721).
+  NESSUNA lane sta attivamente sistemando la questione endpoint-topology.
+- seaweed pubblica 8333/8888 su host loopback → host.docker.internal:8333 universale.
+- vault-boot.ts:231 — JIT migration salta chiavi già in vault: serve migratePlaintext
+  (rotazione) o estrazione. Decisione utente pendente.
+
+### Censimento preliminare superfici webhook (dimensionamento onesto)
+- refs fuori dal brick: be 3 file, fe 6, sdk 13 — schema PG webhook: 16 tabelle.
+
+## R.14 STORAGE SBLOCCATO — rotazione vault + spec fleet GREEN 13/13 (2026-12-19)
+
+### Spec RED onesta catturata prima (fleet-docker-dev.test.mjs)
+11/13 verdi (herald/crm/ai già migrati), 2/13 rossi — entrambi storage: health
+irraggiungibile + zero righe registry online. Non-vacua: fallisce esattamente
+dove il problema vive.
+
+### Implementazione (decisione utente opzione 1 — rotazione)
+- patch 20261219163000: seaweedfs_filer_endpoint → host.docker.internal:8888 (plaintext config)
+- rotazione vault via primitiva ufficiale sdk VaultSecrets.write() — wiring identico a
+  bootVaultSecrets (mesh root redis → MeshDekCustody → resolveDek): revisione 2 di
+  seaweedfs_s3_endpoint = http://host.docker.internal:8333, readback confermato.
+  Script temp eseguito dentro il container storage e cancellato (temp-files doctrine).
+- restart governato dev-stack: boot pulito, zero fatal.
+
+### Spec GREEN in sessione: 13/13 — herald/crm/storage/ai healthy+identity+registry+container
+### Prova del 9 end-user (il risultato come lo vede la piattaforma)
+- log boot reale: "physical bucket ready: primebrick-ingest/-private/-quarantine" —
+  l'operazione che era FATAL pre-rotazione ora completa: storage in container raggiunge
+  seaweed all'indirizzo universale e provisiona i bucket fisici.
+- probe S3 diretta: 403 (auth wall viva = TCP+HTTP raggiungibili, mai connection refused).
+- valore vault revisione 2 in storage.vault_entries, scope global, actor ops:fleet-docker-migration.
+
+### Stato fleet: 4/4 brick migrati sani. Restano: kay re-arch (webhook), vault (lane altrui).
+
+## R.15 KAY CENSUS — mappa superfici webhook→kay (TIC 2026-12-19, metodo T5)
+
+### WIRE IDENTITY — rinomina (tutto il routing/discovery/addressing)
+| superficie | da | a | evidenza |
+|---|---|---|---|
+| directory brick | us-v3/webhook/ | us-v3/kay/ | 10 file sorgente |
+| package name | primebrick-webhook | primebrick-kay | webhook/package.json |
+| service_code | webhook | kay | index.ts:21 serviceName; config_entries row service_code=webhook (live DB) |
+| PG schema | webhook (16 tabelle) | kay | patch guarded move — replaying history (T5 precedent) |
+| applicationName DAL | primebrick-webhook | primebrick-kay | db/dal.ts:25 |
+| job di sistema subjects | webhook.sequence_revive/partition_maintenance | kay.* | AUTOMATICO da serviceCode — la collisione muore qui |
+| stream eponimo job | WEBHOOK (collisione!) | KAY | nats-routes.ts:280 serviceCode-derived |
+| docker image/container | primebrick-webhook(:dev/-dev) | primebrick-kay | dev-stack.mjs:110-122 |
+| proxy path | /svc/webhook/* | /svc/kay/* | registry-driven gratis a re-registration |
+| FE consumers | module-ownership.spec.ts:71,337,355; db-migration-api.test.ts:20 | kay | esempi/test su servizio reale |
+| deploy-contract + workflow | services list webhook | kay | deploy-contract.test.mjs:9,26 |
+| i18n namespace brick | webhook.* (133 righe in webhook.translations) | kay.* | labelKey webhook.module.name index.ts:40 — namespace brick-owned |
+| dev-hot CONTAINER_MIGRATED | — | +primebrick-kay | host boot del brick muore per sempre |
+
+### VOCABOLARIO DI DOMINIO — RESTA webhook (industry term, contratto pubblico)
+- path pubblico /webhook/:service_code/:intent* — contratto con provider esterni (Brevo ecc.), MAI rinominare
+- subject namespace webhook.<code>.received + events declaration webhook.*.received — i consumatori (herald webhook-subscriber) sottoscrivono il dominio
+- stream WEBHOOK + cattura webhook.> — cattura onesta del traffico hook, corretta per un DMZ
+- traffic class "webhook" sdk rate-limit.ts:9 — classe di traffico di dominio
+- icona lucide "webhook" — display del modulo, dominio
+- commenti sdk/be che usano webhook come esempio di dominio
+
+### RE-ARCH ESSENCE (perché il rename È la ri-architetturazione)
+La collisione fatale nasceva dall'identità schiacciata sul vocabolario: serviceCode webhook
+→ job di sistema webhook.* → dentro la cattura totale webhook.> → overlap intra-stream
+vietato. Post-rename: job kay.* per costruzione FUORI da webhook.>, stream KAY separato
+da WEBHOOK, zero overlap possibile. L'ingresso tiene la cattura totale onesta — corretta
+per un router DMZ dove TUTTO il traffico hook deve essere durevole.
+
+### Stato DB live censito
+- schema webhook: sequences machinery + config_entries + translations(133) + patches — nessuna tabella registrations (routing è registry-driven)
+- registry: 2 righe ghost webhook (offline host + stale container) — cleanup incluso
+- api_keys pubbliche: tabella VUOTA — la spec minta efimera sha256-hex (api-key-hash.ts:35) e pulisce
+- precheck live: NatsApiKeyPort → BE AUTH_APIKEY_BY_HASH_SUBJECT → DomainApiKeyPort (api_keys)
+
+## R.16 KAY CHIUSO — re-arch+rename GREEN 7/7 + prova del 9 (2026-12-19)
+
+### Implementazione eseguita (ordine meccanico T5-adattato)
+1. git mv webhook→kay (stop container prima — lock virtiofs su bind mount, misurato)
+2. identità interna: serviceName/package/OWNED_SCHEMAS/applicationName/labelKey → kay;
+   identificatori di dominio RESTANO (webhookRoutes/ensureWebhookStream/SUBJECT_PREFIX/
+   WEBHOOK_STREAM/path pubblico/error codes — precedente KmsProvider: parlano il dominio)
+3. patch: move_schema guarded (fresh replay) + service_code + translations namespace —
+   quest'ultima con ORDINE load-bearing misurato due volte: drop stale constraint →
+   update chiavi → add constraint ^kay (mai altro ordine)
+4. dev-stack/dev-hot/deploy-contract/workflows ×2/FE tests ×2 — tutto rinominato
+5. dev surgery T5: ALTER SCHEMA webhook RENAME TO kay manuale una-tantum (la patch è
+   per fresh install — il bifurcation guard del motore impone il rename manuale in dev,
+   esattamente come galahad); ghost registry DELETE 2
+6. build primebrick-kay:dev + cutover — boot pulito al terzo tentativo (2 failure di
+   patch ordering corretti prima di qualsiasi commit, patch mai applicate = edit legittimo)
+
+### Spec GREEN in sessione 7/7 (kay-rename.test.mjs)
+K1 health kay green+instance_id · K2 registry 1 kay universale + zero webhook ·
+K3 schema kay/macchinario + webhook assente · K4a muro 401 vivo ·
+K4b POST autentico accettato + seq JetStream positivo · K4c routing registry-driven 404 ·
+K5 namespace traduzioni migrato (133 righe kay.*)
+Bug di spec trovati e corretti in-session: scheme canonico `Authorization: ApiKey <key>`
+(verify-api-key.ts:24-26) + permissions jsonb NOT NULL — mai bug di implementazione.
+
+### Prova del 9 end-user — la consegna fisica end-to-end OSSERVATA
+log herald reale 14:35:29: `webhook auth/rbac failed (kay-spec-probe)` — il messaggio
+del probe ha viaggiato POST esterno → ingress kay (muro superato con chiave valida) →
+JetStream webhook.herald.received → consumer durable herald → governance RBAC viva che
+nega per permessi vuoti. La negazione È la prova di consegna: il target governa, mai
+l'ingresso. Catena dottrina AGENTS.md:87 fisicamente verificata in ogni salto.
+Fleet spec estesa: 16/16 GREEN sui 5 brick (herald/crm/storage/ai/kay).
+
+## R.17 PIANO AVALON — rename storage→avalon (ratificato utente 2026-12-19 "pianifica")
+
+### Perché ora è la finestra giusta (vs "quando la lane storage è quieta" FLE:3981)
+- la lane vault/user-vault è CONGELATA — zero collisioni attive sul brick
+- la migrazione docker è fresca: artefatti container giovani, costo rename minimo
+- il playbook è caldo: kay appena eseguito, censimento T5 validato due volte
+
+### Mappa superfici anticipata (da censimento completo in esecuzione)
+- directory us-v3/storage→avalon, package, service_code, applicationName
+- PG schema storage — ATTENZIONE: è il brick più vecchio e profondo: bytepath,
+  vault_entries (custody!), crypto_keys, audit partitions — la guarded move deve
+  censire TUTTI gli oggetti inclusi tipi compositi/funzioni/partizioni
+- consumatori pesanti: bytepath è superficie di piattaforma (ogni upload), contratti
+  FE, seaweed provisioning, avscan writeback, FLE custody references in ALTRE tabelle
+  (storage.crypto_keys è referenziata per-nome in vault-boot/mesh machinery?)
+- vault_entries/custody: i subject DEK `vault-global-*` NON rinominano (dominio), ma
+  le tabelle fisiche viaggiano col schema move — verificare che nessun consumer
+  hardcoded legga storage.vault_entries per nome (sdk vault-secrets.ts table())
+- permission family storage.*→avalon.* in sdk permissions.ts + grants migration
+- stream STORAGE → AVALON + subjects storage.* — censire publisher/consumer
+  (partition_maintenance, sequence_revive automatici; altri business subjects?)
+- FE/BE/e2e references, deploy-contract+workflows, dev-stack/dev-hot/docker
+- i18n namespace storage.*→avalon.* + constraint shape ordering (lezione kay)
+
+### Sequencing proposto
+Esecuzione in QUESTA lane subito dopo kay (playbook caldo, lane storage quieta,
+brick già containerizzato — il rename include il rebuild container in una passata).
+Spec RED propria specchio di kay-rename con i gate storage-specifici (bytepath
+funzionale — upload/download di un byte reale come prova del 9).
+
+## R.18 CENSIMENTO AVALON — TIC eseguito 2026-12-19 (sessione corrente, empirico file:line/DB)
+
+### Superfici wire-identity censite (tutte verificate empiricamente)
+
+**Brick**: `primebrick-us-v3/storage/` — 45 file sorgente, 33 patch db-meta, serviceName `storage` (src/index.ts:30). Struttura: modules/catalog+config-entries, services/ (bytepath, credentials, s3surface, sigv4-verify, scan-writeback, bucket-provisioning, seaweed-client, vault-entries), controllers http/ (entities, actions, credentials, s3, module-assets, vault-write) + nats-sub/ vuoto.
+
+**PG schema `storage`**: 42 tabelle base + 99 partizioni audit. Include **la custody vault di piattaforma** (`vault_entries`, `crypto_keys`) — ALTER SCHEMA RENAME le porta con sé in un colpo solo, ledger incluso (primebrick_database_patches travels — precedente kay).
+
+**Ripple platform-wide critica — SDK vault default**: `sdk/src/vault/vault-secrets.ts:97` — `deps.schema ?? "storage"`. `vault-boot.ts:160` costruisce VaultSecrets SENZA passare schema → il default "storage" vale per OGNI brick della flotta a ogni boot. Il rename esige il flip del default a "avalon" — un riga, ma ogni brick respawna (dev-watch osserva sdk/src → propagazione automatica in dev; finestra di boot degradato di secondi, self-healing per costruzione vault-boot retry). BE ha probe SQL hardcoded `storage.vault_entries` in `modules/auth/services/config-entries.service.ts:441` (seam sanzionato con commento) — deve seguire.
+
+**Permission family `storage.*`**: 181 riferimenti in sdk/src/auth/permissions.ts (entity-templated CRUD per namespace/object/object_version/multipart_upload/s3_credential/public_asset/quarantine_case/access_ticket/notification_rule + azioni upload/download/share/publish_asset/withdraw_asset/retry_scan/bypass_governance). E — scoperta del censimento — **il vocabolario è hardcoded nella logica di dominio del brick**: `services/credentials.ts:35-36` GRANTABLE regex `/^storage\.[a-z_]+/` + NEVER_GRANTABLE {storage.bypass_governance, storage.purge_quarantine} — i permessi sono il contratto machine-identity, devono seguire il rename. Grants persistiti: 0 righe in public.role_mappings con storage.* (dev DB pulito — zero migrazione grants).
+
+**Entity-events namespace**: wire shape `events.<service_code>.<entity>.<uuid>` (sdk/src/nats/entity-events.ts:5,128) — deriva da service_code → diventa events.avalon.* automaticamente. Consumatore censito: herald — `herald/src/modules/rules/product-defaults.ts:85,107` (seed code) + **2 righe DB** herald.notification_rules con event_subject `events.storage.quarantine_case.>` (verificate nel DB).
+
+**NATS stream di sistema**: STORAGE cattura solo i job di sistema (storage.partition_maintenance, storage.sequence_revive) — auto-ricreato come AVALON post-rename; lo stream vecchio va cancellato (orphan).
+
+**i18n**: storage.translations ha **278 righe** con chiavi `storage.settings.*` — stessa meccanica kay (constraint templated per namespace, ordine drop→update→add load-bearing, lezione R.16).
+
+**Nav/access**: nav-declaration.ts dichiara path UI `/system/storage/*` e access namespace `access.system.storage` — **decisione di classificazione: VOCABOLARIO DI DOMINIO, resta** — il path UI è l'indirizzo della feature storage per l'utente (analogo a /webhook/... in kay); le access key derivano dal path, non dal service_code, quindi sono auto-consistenti. Ragionamento registrato qui per audit.
+
+**Registry/config**: 2 righe service_registry code=storage (1 online docker + 1 offline ghost host-era) — nav payload embedded con path /system/storage; config_entries service_code=storage (patch come kay).
+
+**FE**: `src/e2e/system-custody-rotation.spec.ts` (dev-stack lifecycle "storage":48,111,183-186); `BuiltinEntityListPage.svelte:48` storageKeyPrefix `pb:${service}-${entity}:list:` — chiavi browser auto-rigeneranti, re-keying innocuo, nessuna azione. BE: 8 file raw-hit ma solo config-entries.service.ts:441 è wire — resto vocabolario (localStorage dominio browser).
+
+**Superfici dominio che RESTANO** (verificate): soggetti vault `vault:<scope>:<key>`, seaweedfs endpoint/bucket, avscan.scan.* (namespace del brick avscan), path UI /system/storage + access keys, storageKeyPrefix browser, i termini bytepath/S3-compatibile della superficie pubblica.
+
+### Docker/dev-stack/workflow
+dev-stack.mjs:173-190 entry storage (image primebrick-storage:dev, container primebrick-storage-dev, port 3009); Dockerfile dev-stage già presente (migrazione fleet questa sessione). deploy-contract.test.mjs non referenzia per nome (scan directory — automatico).
+
+### Sequenza esecutiva ratificata (atomicità dev)
+1. SDK: flip default vault schema + permission family (un commit logico — i watcher propagano)
+2. Brick rename directory + internals (regex GRANTABLE inclusa)
+3. Patch nuove: move-schema (fresh-install guarded T5), config service_code, translations namespace (ordine corretto)
+4. BE probe fix; herald product-defaults fix + update 2 righe DB (patch herald nuova)
+5. FE spec custody-rotation refs
+6. Chirurgia dev manuale: ALTER SCHEMA storage RENAME TO avalon (T5-documented, bifurcation-guard la esige), cleanup registry ghosts + stream STORAGE orphan
+7. dev-stack/docker entries, build, cutover, spec GREEN, prova del 9 SigV4 byte-roundtrip
+
+### Prova del 9 design — byte truth end-to-end
+Il brick espone la superficie S3 pubblica (auth:"public" transport, fail-closed dentro via sigv4-verify). La prova end-user onesta: mint credenziale dentro il container via la service machinery del brick stesso (CredentialService con actor admin — pattern fabric-publish), poi PUT/GET di un byte reale firmato SigV4 attraverso la superficie pubblica docker — il byte deve tornare identico. Più negativo: richiesta non firmata rifiutata.
+
+## R.19 AVALON RENAME — ESECUZIONE COMPLETA, SPEC GREEN 9/9 IN SESSIONE (2026-12-19)
+
+### Esito misurato
+spec `primebrick-us-v3/scripts/avalon-rename.test.mjs` — RED 8/8 asserzioni sostantive catturate pre-implementazione, **GREEN 9/9 eseguita in sessione**. Prova del 9 (V7): un byte reale di 83 byte ha fatto il roundtrip completo — mint credenziale FLE-sealed via catena di custody ufficiale dentro il container (MeshDekCustody.resolveDek mint-on-absent + sealFieldValue, layout base+_pii identico al write-path governato), PUT firmato SigV4 sulla superficie pubblica, scan inline L1/L2 → scan_state clean, GET byte-identico. Verifica fisica indipendente: riga object_versions con physical_bucket primebrick-private, 83 byte, clean.
+
+### Scoperte architetturali dell'esecuzione (correzioni al censimento R.18)
+1. **route_prefixes è WIRE ENFORCED, non dominio**: il BE rifiuta la registrazione se endpoints.nav.route_prefixes ≠ ['/system/<service-code>'] — enforcement meccanico misurato al boot (service.register rejected). La classificazione "dominio" di R.18 per /system/storage era sbagliata: i path sono diventati /system/avalon e access.system.storage → access.system.avalon. Lezione: la distinzione wire/dominio va verificata contro gli enforcement point, non solo contro la semantica.
+2. **Il verifier SigV4 è proxy-shaped**: s3surface ricostruisce il canonical path come /svc/<code> + rawPath — il client firma il path della superficie proxy ufficiale indipendentemente da dove la richiesta atterra fisicamente. La spec firma il proxy-shape postando direct-to-brick.
+3. **Buco preesistente scoperto dalla prova del 9**: la superficie /s3 era irraggiungibile in docker-dev da PRIMA del rename — il muro internal-provenance (enforce mode, i container sono production-shaped) esige la firma service-to-service che nessun client M2M può portare. kay dichiara identityExemptPaths per /webhook, avalon non aveva l'equivalente per /s3 — fix architetturale di una riga (identityExemptPaths [/^\/s3(\/|$)/]), fail-closed dentro via SigV4 invariato. La migrazione fleet testava solo /health — il buco era invisibile senza la prova del byte.
+4. **Trigger functions**: 5 function con body schema-qualified — ALTER SCHEMA RENAME non riscrive i body. Soluzione: la move-patch ridefinisce le function INCONDITATAMENTE (CREATE OR REPLACE idempotente) — copre sia fresh-install sia chirurgia dev. Verificato: body ora FROM avalon.*.
+5. **Consumer durables sono wire**: storage-scan-* su AVSCAN rinominati avalon-scan-* — workqueue vieta overlap di filter, cleanup orfani obbligatorio (script stream-cleanup-rename.mjs, idempotente).
+6. **Risoluzione moduli nei container**: require.resolve('@primebrick/sdk') FALLISCE (exports map senza condizione "require" CJS) — import.meta.resolve + createRequire è il pattern funzionante per le dipendenze transitive (redis, @nats-io). Lezione ledgered per i prossimi harness.
+7. **il typecheck del brick legge dist dell'SDK, non src** — dopo un cambio SDK serve rebuild prima del typecheck (il runtime dev usa --conditions=development su src, divergenza solo statica).
+
+### Superfici migrate (tutte verificate GREEN)
+directory+package brick, serviceName/service_code, schema PG (141 tabelle incluse 99 partizioni + vault custody completa), OWNED_SCHEMAS, applicationName primebrick-avalon, permission family SDK (168 costanti AVALON_*), GRANTABLE regex + NEVER_GRANTABLE nella domain logic, events namespace (herald: product-defaults + patch 20261219190000 per le 2 righe esistenti — il reconcile skippa le righe presenti BY DESIGN), translations 278 chiavi, nav paths+access keys (wire-enforced), durable consumers, stream sistema AVALON, i18n sheet keys avalon.credential_secret, /svc/avalon proxy paths, dev-stack/docker/dev-hot, BE probe vault (config-entries.service.ts:441), workspace object-storage spec inventory (wire tokens; le asserzioni storiche sui patch shipped restano — la storia non si riscrive), fleet spec entry.
+
+### Artefatti harness riusabili prodotti
+avalon/scripts/avalon-mint-credential.mjs (mint FLE completo), vault-default-probe.mjs (prova continuity cross-brick), stream-probe.mjs + stream-cleanup-rename.mjs (census/cleanup JetStream).
+
+### Note di territorialità
+- ai resta rosso solo su llm (server llama.cpp host spento — preesistente ambientale, non regressione: verificato db+nats verdi).
+- il contract artifact storage-contract.json: campi wire (code/schema/proxy prefix/endpoint) aggiornati ad avalon — manutenzione dell'inventario di verifica, non redesign (artifact vivo della piattaforma).
+- gli access key/path UI cambiano per l'utente dev: il modulo object-storage ora vive sotto /system/avalon (coerente con l'enforcement di piattaforma).
+
+## R.20 PROD BUILD IN CONTAINER — task governed (user decision 2026-12-19, opzione 1 ratificata)
+
+### Contesto e decisione
+Il build prod (`deploy-service.mjs`) fallisce sull'host: la catena prebuild include `db:check` che boota il brick, e le righe config container-shaped (nats_url=primebrick-nats — DNS interno docker) sono irrisolvibili sull'host (misurato ENOTFOUND). Latente su TUTTI i brick migrati. Utente ha scelto opzione 1: il build gira dentro un container sulla rete infra — zero config changes, coerente con la direzione tutto-in-container. Nota empirica a margine: host.docker.internal NON è universale (risolve sull'host all'IP LAN 192.168.0.224, ma i processi host loopback-bound come il BE non rispondono lì — misurato curl 000). Serve anche per avviare chancellor prod-simile come baseline stabile (user directive: baseline prod, le lane avviano la dev shape solo del loro brick).
+
+### DOC RECEIPTS (doc:line — letti prima di agire)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `arch-polyglot-python-microservices.md` §13.53 W21 (via chancellor-docker-dev.md:16) | UN Dockerfile multi-stage, runtime=prod baseline, dev=layer additivo | chancellor prod = stage runtime default del suo Dockerfile (dist+vendor, zero bind) |
+| `primebrick-us-v3/chancellor/Dockerfile:1-7` | runtime image over pnpm-deploy artifact; build context = deployed dir | il build in container deve produrre temp/deploy-out/chancellor |
+| `primebrick-us-v3/chancellor/package.json:15-16` | prebuild chain: version-sync+standards+vendor-drift+db:check+docs+fe:build+licenses; build=tsc; db:check boots the brick | la buildbox serve node24+pnpm+bun — chain mixed toolchain |
+| `chancellor-docker-dev.md:37` | PRIMEBRICK_MIGRATION_TRUST=dev — trust è proprietà del DATABASE dev, mai della forma processo | il container prod-simile in dev porta la stessa env |
+| `primebrick-v3-sdk/src/microservice/create-microservice.ts:721-728` | PRIMEBRICK_ADVERTISE_URL — orchestrator-injected deployment truth vince sulla config row | env del container: advertise http://host.docker.internal:3006 |
+| `dev-stack.mjs:44-58` | virtiofs mount path byte-identical — junctions risolvono dentro il container | la buildbox monta l'albero al path virtiofs esatto |
+
+### R.20 ledger turno 1 (2026-12-19 sera)
+- spec RED catturata: P2-P7 rosse (P1 spurious green — buildbox costruita durante la run; substantive red valido)
+- buildbox (workspace/scripts/buildbox.Dockerfile): node24-bookworm+glibc+copy bun — alpine/musl scartata per relocation glibc di bun (misurato: unsupported relocation type 37; libc6-compat insufficiente). Toolchain verificata: bun 1.1.0/pnpm 9.15.9/node24
+- deploy-service.mjs self-forwarding implementato: host → re-exec dentro buildbox con tree al virtiofs path byte-identico + npm_config_store_dir override + DATABASE_URL container-shaped (la .env dei brick è host-loopback — senza override il boot di db:check hang misurato)
+- **MURO TOPOLOGICO SUPERATO**: db:check GREEN dentro il container (snapshot-check clean) — la decisione opzione-1 è provata nel suo cuore. generate:docs boota il brick dentro la rete infra con successo
+- **MURO SUCCESSIVO (classe diversa, cross-cutting)**: i binding nativi linux mancano — node_modules installato per win32, rolldown-linux-x64-gnu assente (misurato in generate:docs). .npmrc aggiornato con supported-architectures multi-os ma pnpm install short-circuit "up-to-date" non li materializza: serve force/reinstall o install in-container — entrambi impattano l'albero condiviso LIVE (flotta dev in esecuzione, lane chancellor attiva)
+- **ANOMALIA-MONDO**: la lane chancellor ha avviato il proprio container dev (primebrick-chancellor-dev up durante il lavoro, health verde db+nats) — il bisogno originario (jobs control plane vivo) è ORA soddisfatto dalla lane stessa. Il prod-baseline resta la forma target dottrinale ma non è più urgente, e la porta 3006 è occupata
+- decisione sospesa all'utente: come materializzare i binding linux (force reinstall in finestra di quiete / altra strada) e quando completare il prod-baseline
+
+## R.21 CHIUSURA CAPITOLO MIGRAZIONE — scope verità + boilerplate template (2026-12-19 sera)
+
+### Scoperta scope (empirica, non memoria)
+- **emailsender = GHOST**: non esiste alcun brick emailsender in nessun repo (misurato: zero directory, zero dev-stack, zero package.json — solo due file requisiti testuali alla radice). Il dominio email è convergente in herald (lane notification-system: herald.send.email). L'item del registry era il fossile di un paesaggio superato.
+- **boilerplate TS**: config rows nel DB GIÀ container-shaped (nats/primebrick-nats, be/host.docker.internal, porta 3020 — migrate dal lavoro precedente "migrati ma fermi"). Mancano: dev stage nel Dockerfile (il template ha solo lo stage runtime — e EXPOSE 3008 STALE di epoca herald, cruft che avvelenerebbe i cloni), nessun guard, nessuna entry dev-stack. Il valore non è farlo girare — è che il TEMPLATE partorisca brick docker-correct.
+- avscan esplicitamente FUORI dallo scope ratificato (lista R.13 non lo include) — non lo tocco.
+- waker/chancellor/galahad/vault: lane altrui.
+
+### DOC RECEIPTS (doc:line)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `primebrick-us-v3/boilerplate/Dockerfile:1-7` | solo stage runtime prod-packaging, EXPOSE 3008 stale | il template deve portare lo stage dev additivo — dottrina W21 multi-stage |
+| `arch-polyglot-python-microservices.md` §13.53 W21 | UN Dockerfile multi-stage, runtime=prod baseline, dev=layer additivo | la forma del dev stage copia il precedente convergente avalon/kay |
+| `dev-stack.mjs:244` | entry 'boilerplate' esistente = PY-boilerplate (python lane, optional) | NON la tocco — territorio python lane; il TS template non entra in fleet permanente, smoke-boot sola prova |
+
+### R.21 ledger finale — CAPITOLO MIGRAZIONE CHIUSO (2026-12-19 sera)
+- spec boilerplate-docker RED 3/3 catturata → correzione legittima B3 in implementazione: il template RIFIUTA di girare per design (guard in main() impone clone+rename — scoperta, non assunzione). B3 ridefinita sulla verità del contratto: boot in container fino al rifiuto disegnato + watcher in controllo. Non-vacuità misurata in corso: path MSYS-mangled e module-not-found NON raggiungono mai il guard (due failure mode empirici). GREEN 3/3 eseguita in sessione.
+- implementazione: dev stage additivo nel Dockerfile template (copia conforme del precedente avalon), immagine dev buildata, smoke container eseguito e rimosso. Template ora partorisce brick docker-correct. MSYS2_ARG_CONV_EXCL necessario per docker run manuali da git-bash — dev-stack immune perché node spawn non passa da MSYS.
+- scope migration wave ratificato (R.13) COMPLETO: ai✓ webhook→kay✓ crm✓ storage→avalon✓ boilerplate✓ — emailsender ghost (mai esistito come brick, dominio convergente in herald), vault lane altrui congelata. **Il capitolo migrazione fleet docker-dev è CHIUSO.**
+- restano in lane: spec e2e proxy-pin (playwright sessioni utente) + pin in job envelopes. Aperto in sospeso: reinstall multi-arch bindings in finestra di quiete (R.20), prod-baseline chancellor quando la lane molla il container dev.
+
+## R.22 SLICE S2 — pin in job envelopes (2026-12-19 sera, sequenza ratificata: prima questo, poi AI->Nimue)
+
+### DOC RECEIPTS (doc:line)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `arch-dynamic-port-fabric.md:512` | "campo pin opzionale nella JobForwardEnvelope, due-forwarder riscrive il subject finale; spec dedicata" | il design e' il piano ratificato — nessuna invenzione |
+| `chancellor/src/services/due-forwarder.ts:13-16` | system lane repubblica senza user context — "a permissioned callable will then deny it — that IS the governance" | herald.send.email nega i fire system PER DESIGN — probe target = herald.notify (machine door disegnata per trigger lane) |
+| `herald/src/controllers/nats-sub/notify.ts:9-14` | herald.notify = machine door, "system-friendly by declaration for the trigger lane" | il probe punta li' — la porta che i trigger production usano davvero |
+| `sdk/src/nats/message-codec.ts:154-162` | header non-x-user/custom viaggiano transport (cleartext) | x-pb-instance-pin e' routing metadata, non identita' sensibile — transport header corretto |
+| `be-v3/src/modules/proxy/proxy-service.ts:250-256` | HTTP plane: x-pb-instance-pin forza una replica, mai fallback silenzioso | stessa grammatica e stesso invariante sul piano job |
+
+### RED ledger — 2026-12-19 21:1x
+- harness costruiti/riparati in corso: fabric-job-materialize (declare/retract/rearm via SDK governed surface — scoperta: il control plane deriva il caller namespace dall'header transport User-Agent — callerServiceCode regex primebrick-<svc>/ — i brick veri lo portano perche' createMicroservice configura configureInternalClient al boot; l'harness deve stamparlo esplicitamente) + fabric-publish esteso con --header custom
+- protocollo evidenza consumo PROGETTATO su verita' piattaforma: chancellor.job_runs — forwarder inserisce la riga dispatched PRIMA del republish, il middleware del consumatore riporta l'esito -> consumo == la riga esce da dispatched. Uniforme su denial/errore/successo; non dipende da convenzioni di risposta del brick
+- scoperta catena pre-esistente: run_as system non produce NESSUN header (design: no user context) — send.email DENIED era governance corretta, non bug. Retract/rearm/redeclare ciclo verificato (skipped_deleted mai resuscita, delta-update code-owned funziona: changed_fields target_subject)
+- RED eseguita in sessione: 4 PASS / 1 FAIL — esattamente il discriminatore disegnato: bogus-pin fire CONSUMED (status succeeded) — il pin ignorato e' rerouting silenzioso. Catena sana: materialize PASS, pin-lane PASS (consumo normale pre-impl), unpinned PASS, pin-platform PASS
+
+### R.22 ledger finale — SLICE S2 VERDE (2026-12-19 sera)
+- implementazione: SDK `INSTANCE_PIN_HEADER`/`INSTANCE_PIN_RE` canonici in instance-identity (una sola grammatica per tutti i piani); triggers-engine propaga il pin dall'header dell'evento dentro la JobForwardEnvelope (verbatim, lane-agnostic — routing metadata mai identita'); due-forwarder enforcement al singolo punto di ripubblica: rewrite pinSubjectFor(target, pin), grammar validation fail-loud (run failed + refused, mai subject malformato), ripubblica gia' ephemeral per costruzione
+- typecheck chancellor GREEN (sdk rebuild — i tipi risolvono dal dist; il runtime dev dei container usa la condition development->src, verificato dagli stack trace)
+- SPEC GREEN 5/5 in sessione, DUE esecuzioni indipendenti (lane fresche, iid diversi) — non-vacuita' per costruzione: il RED pre-implementazione sullo STESSO codice di spec falliva esattamente sul discriminatore; e la coppia pin-valido-consumato/pin-bogus-perso si falsifica a vicenda
+- scoperta collaterale ledgerata: herald.send.email DENIED su system-lane e' governance corretta by design ("that IS the governance") — probe target corretto = herald.notify; request_id e' x_inject uuid platform-owned (il forwarder lo inietta)
+- territorialita' commit: us-v3 solo i 5 file di lane (2 chancellor src + 2 harness herald + spec); SDK solo instance-identity.ts (licensing/docs/gitflow sporchi pre-esistenti foreign — esclusi); dist non tracciato
+- **SLICE S2 CHIUSA. Prossimo capitolo ratificato: migrazione AI -> Nimue con docker group + docker-dev**
+
+## R.23 CAPITOLO AI -> NIMUE — censimento + design (2026-12-19 sera, sequenza ratificata linea 64)
+
+### DOC RECEIPTS (doc:line)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `arch-dynamic-port-fabric.md:64` | sequenza binding: capitolo migrazione partendo da AI -> NIMUE con docker group + docker-dev | questo capitolo; nome Nimue utente-ratificato, mai indovinato |
+| `feature-field-security-fle.md:3986-4060` | playbook rename T5 kms->galahad: distinzione wire-identity vs vocabolario-dominio; mappa superfici; ordine meccanico; replaying-history mai rewriting | la forma di questo capitolo — specchio metodologico |
+| `feature-field-security-fle.md` T5-chiusura | "mai editare shipped, punto — non ammette razionalizzazioni"; harness artifact cura: rebuild sdk dist mai patchare probe | le patch restano immutate: nuova patch guardata move-schema; sdk dist rebuildato prima dei gate |
+| `arch-dynamic-port-fabric.md` R.17/R.18 (avalon) | spec avalon-rename GREEN 9/9: translations namespace migrate, permission family segue il brick, zero grants live in dev | i gate N-series specchiano V-series; i18n migra per precedente in-lane |
+| `sdk/src/auth/permissions.ts:483-498` | grammatica `<brick>.<entity>.<verb>.<scope>` — primo segmento = namespace brick | il primo segmento e' wire: ai.* -> nimue.*; zero grants ai.* live in dev (misurato) — zero migrazione grants |
+| `us-v3/scripts/dev-hot.mjs:29` | CONTAINER_MIGRATED refusal set — host-dev vietato per brick containerizzati | primebrick-nimue entra nel set (e si ripara il gap primebrick-avalon assente — residuo della nostra lane, ledgered) |
+| `workspace/scripts/dev-stack.mjs:433-436` | label com.docker.compose.project=prime-bricks automatico sulle entry docker | il gruppo docker viene gratis col rename della entry — nessun lavoro extra |
+| `us-v3/scripts/fleet-docker-dev.test.mjs:46` | ai coperto con overall:false — llm health dipende da backend mistral host | il brick-code nella fleet-spec segue il rename; la nuance overall:false resta (il backend llm e' condizione preesistente, fuori scope) |
+
+### Censimento empirico (file:line + DB live, 2026-12-19)
+- **stato attuale**: brick OFFLINE — due righe registry ghost (localhost:3004 host-form + host.docker.internal:3004 container-form), nessun container primebrick-ai-dev. Conveniente: nessuna istanza viva combatte il rename; il boot post-rename E' la prova
+- **schema**: 64 tabelle in `ai` (partizionate: ai_conversations/ai_cerebellum_audit mensili) — ALTER SCHEMA RENAME atomico in dev; 33/40 patch referenziano schema ai — mai editare, replaying-history patch guardata
+- **config**: service_code row in ai.config_entries da flippare; 1979 righe translations `ai.*`
+- **NATS**: superficie sottile — solo lifecycle listeners + docs-pack subscriber + emissione jobs.result.ai.*; stream AI system-owned auto-ricreato; **zero consumatori cross-brick di events.ai.*** (misurato) — wireEntityEventEmission flippa gratis
+- **permessi**: famiglia `ai.ai_conversation/ai_message.*` (ownership-scoped, prime entita'.own della piattaforma) — **zero grants live** (misurato) — la migrazione e' solo la riedit del vocabolario SDK + consumers
+- **FE**: 24 file svc/ai (17 e2e + 7 runtime/test) — runtime: api.ts x3 actions docs, host-bindings bindServiceApi('ai'), use-ai-chat (SSE+entity CRUD), use-ai-assistant
+- **BE**: generic-tools.ts:779 hardcoded /svc/ai/api/v1/system/docs/search (MCP tool dispatch)
+- **job_triggers**: ai.partition_maintenance + ai.sequence_revive LIVE — rimaterializzano nimue.* al boot; i vecchi ai.* vanno ritratti/cancellati
+- **docker**: immagine primebrick-ai esiste (prod-shape); Dockerfile ha gia' dev stage; dev-stack entry ai porta 3004 con label gruppo automatico; container primebrick-ai-llm (mistral.rs CPU) = backend modello — DOMINIO, resta (come kms:mesh:root), oltretutto spento
+- **nimue**: zero collisioni workspace-wide (misurato)
+
+### DESIGN — la distinzione wire/dominio per questo brick (decisione lane, utente puo' overridden)
+**WIRE — rinomina tutto**: directory, package primebrick-nimue, serviceName/service_code, schema PG, OWNED_SCHEMAS+wireEntityEventEmission, stream AI->NIMUE, proxy path /svc/nimue (registry-driven gratis), module path /system/nimue (nav hrefs brick-internal), permission namespace primo segmento, docker image/container, dev-stack entry, CONTAINER_MIGRATED, fleet-spec code, config service_code, FE/BE hardcoded consumers, translations namespace (precedente avalon V5)
+**DOMINIO — resta**: entita' ai_conversation/ai_message/ai_cerebellum/ai_model/ai_telemetry (tabelle incluse — nimue.ai_conversations e' onesto: AI e' industry-term, le entita' sono oggetti di dominio user-visible; rinominarle in nimue_* inietterebbe il codename interno nel dominio utente — vietato dalla dottrina codename); action names ai_chat/ai_docs_* (verbi di dominio, precedente kms-status); serviceDisplayName "AI Assistants Management" RESTA — Nimue e' il codename interno del brick, l'utente vede AI; container primebrick-ai-llm (backend modello, dominio). Conseguenza accettata e ledgered: permessi `nimue.ai_conversation.read.all` — grammatica consistente (brick.entita'), asimmetria voluta
+**i18n**: migra ai.* -> nimue.* (precedente avalon in-lane V5: zero storage.* sopravvissuti) — costo meccanico nel fe/ del brick + patch replay. Le chiavi sono identificatori interni, il contenuto user-facing resta identico
+
+### Prova del 9 design
+precedente galahad: browser reale — /system/nimue console page renderizza dati pre-rename attraverso la catena FE->gateway->brick. La spec automatizzata copre i gate wire N1-N9. Probe funzionale LLM-chat fuori scope: il backend mistral e' spento da prima — condizione preesistente non-rename
+
+## R.24 AI -> NIMUE — implementazione + GREEN 10/10 (2026-12-19 notte)
+
+### Esecuzione (ordine reale)
+- RED onesto 10/10 catturato pre-implementazione (sessione precedente); implementazione iniziata dal rename meccanico (42 file, 306 sostituzioni) gia' committato nei turni precedenti
+- **classe di falso positivo scoperta e riparata**: il package npm `ai` (Vercel AI SDK, dep pinned 7.0.144) — il bulk sweep aveva rinominato la chiave di dipendenza in package.json e 3 import specifier (`from "ai"` in orchestrator/llm-provider/composite-route). Ripristinati: il package npm e' identita' esterna, mai wire del brick. Typecheck nimue GREEN dopo la riparazione (gli implicit-any erano cascata del modulo irrisolto)
+- **fossili sweep mancati riparati**: nav-declaration.ts `access: "access.system.ai"` hardcoded + 7 component_url `/svc/ai/` (il BE rifiutava service.register — "module-level access must be exactly access.system.nimue" — enforcement-over-verification al enrollment, la registrazione impossibile finche' il fossile viveva); nav-declaration.test.ts 4 assertion wire (8/8 verdi dopo fix); commenti wire nei controller
+- **chirurgia DB dev completata** (ripresa dopo rollback della sessione precedente): scoperto CHECK `translations_key_shape` per-schema — il namespace brick nelle chiavi traduzione e' enforced by construction a livello DB (`^ai(...)` — mai emerso nei ledger kay/avalon perche' avalon non migrava chiavi). Chirurgia: ALTER SCHEMA RENAME + drop constraint + 1979 chiavi migrate + re-add constraint `^nimue` + service_code flip + registry ghost cleanup + trigger/runs cleanup — tutto verificato riga per riga
+- **patch replay-history doctrine-compliant** (mai shipped, mai editare le 40 esistenti): `20270109090000_move_schema_to_nimue.sql` (guardata, no-op in dev, fresh-install ripercorre la storia; ordinamento DOPO l'ultima patch esistente 20270108 — le date sono token di ordinamento) + `20270109090100_config_service_code_nimue.sql`. **Scoperta: il migration engine ha un lint statico** (dal engine.ts assertTranslationKeyGrammar) che scansiona le patch per chiavi traduzione malformate — la forma `SET key = 'nimue.' ||` veniva intercettata come chiave letterale malformata. Forma onesta adottata: `concat('nimue.', substring(...))` — mai un letterale nudo dopo `key =` perche' la migrazione scrive chiavi DINAMICHE; il vincolo CHECK ri-aggiunto valida ogni riga migrata a livello DB — enforcement mai apre gap, il lint resta truthfully soddisfatto. MANIFEST re-firmato dev-micha-3 (42 patch); entrambe le patch applicate pulite in dev al boot (no-op come disegnato)
+- **FE sweep**: 32 file, 111 sostituzioni + fix manuale template literal `` `/svc/ai${path}` `` in host-bindings (sfuggiva al boundary `\$`); fixture ai-settings di modules-shell.test correttamente ESCLUSO (altro modulo). **BE sweep**: generic-tools.ts 1 sostituzione. Typecheck verdi entrambi (fe pnpm check catena completa, be tsc)
+- **workspace yaml + lockfile riparati** (superficie della lane: il rename rompe `pnpm deploy` senza): entry ai->nimue in pnpm-workspace.yaml, lockfile rigenerato — importer nimue presente, fossile ai sparito. Fossili FOREIGN non toccati (ledgered sotto)
+- stream-probe.mjs harness scritto per N10; spec nimue-rename riparata nel parsing (harness repair, semantica gate immutata): `git grep -c` emette `path:count` — `Number()` del composto e' NaN — helper grepCount estrae il segmento finale (3 call-site)
+
+### Verdetto
+- **SPEC GREEN 10/10 in sessione** (N1 health nimue db+nats; N2 registry esattamente uno online universal address zero ai; N3 schema+data continuity 64 tabelle; N4 permessi SDK 13+ zero ai.-prefixed; N5 translations 1979 migrate zero residui; N6 trigger nimue.* live zero ai.*; N7 zero fossili /svc/ai FE+BE; N8 container primebrick-nimue-dev :3004 grouped prime-bricks zero primebrick-ai-dev; N9 CONTAINER_MIGRATED; N10 stream NIMUE su nimue.* jobs zero AI stream)
+- typecheck: nimue tsc GREEN, fe pnpm check GREEN, be tsc GREEN, test unit brick 8/8
+- **prova del 9 e2e** (ai-routes-canonization attraverso lo stack reale, browser vero): accept-guard 406 attraverso il proxy ✓, kebab death 404 ✓, feedback erased DB (schema nimue, spec aggiornata — fossile conseguente alla rinominazione) ✓, **infra guard module-assets serving ✓ — la prova user-facing che i bundle del modulo nimue servono attraverso il path rinominato**
+
+### Ferite preesistenti scoperte — ATTRIBUZIONE PROVATA non-rename (candidature debt-register)
+- **bun 1.1.0 fleet-wide nei container manca TextDecoderStream** (misurato: container `undefined`, host bun 1.4.2 `function`) — ai_chat SSE streaming fallisce con `AI_APICallError: Failed to process successful response` causato da `ReferenceError: Can't find variable: TextDecoderStream` nel parser dell'SDK. TUTTI i brick pinnano oven/bun:1.1.0-alpine. Zero diff rename nel path LLM (verificato con git diff) — il fallimento e' runtime-determined, identico sotto il nome ai. Il bump immagine e' decisione di piattaforma fleet-wide — UTENTE decide
+- **native modules cross-platform**: node_modules host-installati (win32) montati nei container linux via virtiofs — sharp non carica, transformers.js si inizializza degradata (`env.allowLocalModels` undefined), embedding pipeline rotta — ai_docs_search risponde 500 (la ROTTA esiste e risponde: il wire e' perfetto, l'handler dentro fallisce per la ferita ambientale)
+- **accoppiamento di boot herald<-kay**: herald non completa il boot senza lo stream JetStream WEBHOOK, che solo kay crea (`[webhook] JetStream stream WEBHOOK ensured` al boot di kay — herald si e' registrato 3 secondi dopo l'avvio di kay). Herald era giu' dalle 19:30 (preesistente a questa sessione) — kay non era in esecuzione. Operazioni di stack: kay avviato, herald sbloccato
+- **pnpm-workspace.yaml fossili foreign**: entries emailsender/webhook/storage/kms puntano a directory inesistenti; kay/avalon/galahad MAI aggiunte — i sweep dei rename precedenti non includevano il workspace yaml (il template playbook va aggiornato: aggiungere la superficie workspace yaml+lockfile ai rename futuri — spetta alla prossima lane rename o al capitolo BE)
+- **legacy degli e2e brain-dependent**: ai-chat-sse-transport e affini non possono passare in container finche' le due ferite runtime non sono curate — gli skip onesti del brain-harness non coprono il caso stub-presente-ma-runtime-rotto
+
+## R.25 CAPITOLO BE -> LANCELOT — TIC censimento (2026-12-19 notte, direttiva utente in chat)
+
+### Direttiva binding (verbatim utente)
+"il BE è un attimo più complesso, vorrei rientrasse totalmente IN BUN e in ARCH tranne le parti a lui verticali dati dal suo ruolo speciale e in più lo chiamerei Lancelot" — tre dimensioni ortogonali: (1) runtime Node -> Bun, (2) processo host -> architettura docker-dev dei brick (gruppo prime-bricks), (3) rename -> Lancelot. Eccezioni ammesse SOLO per le verticali del ruolo speciale.
+
+### Censimento empirico (file:line + live, 2026-12-19)
+- **stato runtime**: `primebrick-api` v3.7.6 — dev `tsx watch` su Node (processo vivo verificato: node.exe pid su :3001), prod `node dist/index.js` dopo tsc. Fuori da Bun interamente (be-v3/package.json scripts)
+- **HTTP surface**: Express 4.22 (i brick usano SDK createHttpServer — divergenza architetturale); MA hono 4.13 gia' in deps (framework bun-native — qualcuno ha gia' iniziato un ponte); makeRpcRouter/composeRouteHandlers SDK gia' importati in index.ts:5 + sdk-route-adapter.ts esiste
+- **dimensione**: 197 file ts; moduli: auth, collaboration, docs-pack, mcp, proxy, secrets, system (be-v3/src/modules/)
+- **sdk adoption parziale gia' esistente**: NatsClient, Permission, extJson, makeRpcRouter importati — il BE non parte da zero
+- **env census sorprendentemente pulito**: solo DATABASE_URL, NODE_ENV, PORT (+CAPTURE_BASELINE test) — gia' quasi config-driven (dotenv/config.ts carica il resto da config_entries: 123 patch db-meta proprie — lineage migrations esistente)
+- **ruolo speciale confermato**: self-enroll code='api' nel registry ("The BE never..." service-registry.service.ts:169) — il BE e' l'autorita' di enrollment degli altri brick, NON si enrolla attraverso il proprio validatore
+- **registry live**: api=active (senza base_url — mai heartbeat http); fossils offline: emailsender, job (vecchio nome chancellor?), vault (morto oggi); settings=active (seconda riga propria?)
+- **FE raggiunge BE**: vite proxy /api + /svc entrambi -> localhost:3001 (vite.config.ts:16-23) — il container che pubblica 3001 sull'host rende il cammino trasparente
+- **brick->BE oggi**: host.docker.internal:3001 (container->host); BE in container renderebbe il cammino container->container piu' diretto
+- **deps rischio bun-migration**: express (funziona su bun, edge cases noti), hono (nativo), casdoor-nodejs-sdk (da verificare), openid-client+jose (pure js), pg/redis/nats (provati nei brick), MCP express/node sdks (da verificare), dotenv (inutile sotto config-driven)
+- **territorialita'**: be-v3 pulito, nessuna lane straniera sporca — il file aperto module-discovery nell'IDE e' residuo di navigazione utente, non cantiere attivo
+
+## R.26 LANCELOT copy-strategy design + L1 spec (2026-12-19 notte, direttive utente in chat)
+
+### Direttive binding aggiuntive (verbatim utente)
+1. "L1 - corretto ma devi includere anche la dismissione delle import node:x in bun, passare a bun significa anche togliersi dalle palle node per sempre. laddove esistono vincoli o anomalie si discute, e anche quando volessi decidere di aggiungere nuove libs."
+2. "il fatto di fare lancelot subito è un vantaggio perchè è un altra cartella di cui puoi fare copie e incolla e si commita con US e non più con BE che morirà !" — STRATEGIA COPY: lancelot NASCE dentro primebrick-us-v3 come nuovo servizio, il repo be-v3 muore (resta intatto come paracadute fino a chiusura capitolo). Niente rename sweep: nasce col nome giusto. Rename wire (registry code api->lancelot ecc.) e' slice dedicata successiva.
+
+### Censimento node:x (completo, grep su be-v3/src)
+- **node:fs+node:path+node:url** (readFileSync/fileURLToPath/dirname/resolve/join/readdirSync/statSync): index.ts, health.service, docs-pack.service, db-migration.service, run-module-migrations + harness test — rimpiazzo bun-native: Bun.file()/import.meta.dir/Bun.Glob
+- **node:crypto + bare crypto** (createHash/createHmac/randomBytes/randomUUID/randomInt): auth module (invitation, mfa, webauthn, email-sender, oauth-transaction) — rimpiazzo: web-standard crypto.getRandomValues/randomUUID (sync) + Bun.CryptoHasher (sync, copre hash E hmac via key param)
+- **createCipheriv/createDecipheriv AES** (crypto-helpers.ts, 3 consumer file): Web Crypto subtle.encrypt async-only — call-site async-ification, superficie piccola
+- **bare http/https request** (webauthn.service.ts): rimpiazzo fetch nativo — miglioramento netto
+- **node:http/node:net TYPE-only** (ServerResponse/IncomingMessage/Server/AddressInfo — sdk-route-adapter, cookie-serialize, mcp routes, harness): ANOMALIA STRUTTURALE — cucitura Express. @types/express tira node:http transitivamente: zero type-presenza impossibile finche' Express resta. Muore con Express nell'arco L3. DECISIONE UTENTE RICHIESTA.
+- vitest/vitest harness: i test usano node:fs ecc. — stessa cura, non urgente (test non girano in prod)
+
+### Fatti architetturali censiti (file:line)
+- OWNED_SCHEMAS = ["system","public","custom"] (src/db/owned-schemas.ts) — system primario: dal builtins + patch registry system.primebrick_database_patches; business entities su public via @PublicEntity. VERTICALE: mai un brick mono-schema.
+- port = 3001 hardcoded product constant (index.ts:91) — non config, non env. Allineamento config_entries e' questione L3.
+- BE gia' in migrazione verso factory routes: route-gate con opt-out registry censito in index.ts:60-75 — arco L3 preesistente, non di questa lane.
+- tsconfig BE: NodeNext+types:["node"]; brick shape: ESNext/bundler — adottare la brick shape.
+- naming: primebrick-lancelot (convenzione primebrick-<nome>).
+- reflect-metadata+decorators: bun transpiler supporta experimentalDecorators — verifica empirica al boot.
+- deps runtime-risk da verificare empiricamente su bun: casdoor-nodejs-sdk, openid-client, MCP sdks, express. pg/redis/nats/jose provati nei brick.
+- be-v3 importa SOLO @primebrick/sdk + @primebrick/dal-pg workspace — niente cross-repo relative imports: copia self-contained.
+
+### Slice L1 scope (ratificato utente + copy strategy)
+NASCITA di lancelot in us-v3 come servizio host-process su bun, verita' utente IDENTICA:
+1. copia verbatim src+db-meta+scripts da be-v3 -> us-v3/lancelot (sha-preserving, mai editare patch shipped)
+2. toolchain bun: dev via dev-hot/dev-stack come i brick (host-process, NON container — il container e' L2), start prod bun dist/index.js, tsconfig brick-shape
+3. purga node:x VALUE imports totale; TYPE-only node:http solo nella cucitura Express (anomalia ledgered)
+4. cutover: stop node BE, lancelot-bun su :3001, stack live switchato — be-v3 resta paracadute intatto
+NON-scope L1: container (L2), rename wire api->lancelot (L3), Express/framework migration (L3), createMicroservice adoption (L3), schema/config alignment (L3).
+
+### Spec L1 — scripts/lancelot-bun.test.mjs gates
+- B1: lancelot esiste come cittadino us-v3 (dir, package.json primebrick-lancelot, tsconfig, db-meta con 123 patch + manifest firmato intatto sha256-verified)
+- B2: zero VALUE imports node:*/bare-builtins in lancelot/src (type-only node:http escluso e censito a parte)
+- B3: il processo su :3001 e' bun che esegue lancelot (non node, non tsx, non be-v3)
+- B4: /api/v1/health risponde healthy/degraded-ma-vivo con tutte le dipendenze (db/redis/nats/casdoor) — verita' end-user
+- B5: login smoke end-to-end HTTP-level (auth surface risponde corretta — casdoor roundtrip)
+- B6: /svc/nimue proxy passa — la prova che il proxy verso i brick vive
+- B7: MCP endpoint risponde sulla sua superficie protocollo
+- B8: migration continuity — boot pulito no-op, zero patch re-applicate, zero drift su system.primebrick_database_patches
+- B9: dev-stack conosce lancelot e il vecchio be node non e' piu' la fonte del servizio
+- B10: typecheck lancelot verde + import graph risolve interamente dentro us-v3 workspace
+
+### R.26b — DECISIONE UTENTE (chat, 2026-12-20): purezza totale
+Opzione 2 ratificata: Express esce GIA' in L1 — zero import node neppure type-only nel sorgente lancelot. Frame di rischio corretto dall'utente: la copia vive in parallelo al BE node ("alla peggio 2 istanze di BE avviate"), il live stack non e' mai toccato fino al cutover — blast radius zero durante lo sviluppo. Implicazione scope: L1 include la migrazione completa della superficie HTTP a SDK createHttpServer + factory routes — la direzione era gia' ratificata nel BE stesso (route-gate opt-out registry "shrinks as migration slices land", index.ts be-v3) — lancelot la completa. Sequenza implementativa interna: (1) copia verbatim + toolchain bun bootable su porta parallela, (2) purga node:x, (3) espulsione Express route-by-route (censimento opt-out registry come lista di lavoro), (4) cutover 3001 + spec GREEN + prova del 9.
+
+### R.26c — L1 progress ledger (2026-12-20 notte, sessione corrente)
+- **Nascita committata** us-v3 `97aedef`: copia verbatim 456 file, boot bun primo colpo, typecheck green (43 errori typing axios-era risolti al boundary con CasdoorWire — miglioramento netto dalla rimozione del DOM lib)
+- **Purga node:x committata** us-v3 `9322f88`: zero value-imports in produzione. crypto-utils condiviso (parità byte-exact verificata empiricamente: base64url/hex vs Buffer, hash/hmac vs node:crypto). AES-GCM Web Crypto con formato storage preservato — vettore legacy deterministico embeddato nel test (`a1b2c3d4...` — decrypt del ciphertext node-era = parola d'ordine: mai drift di formato = data loss). webauthn fetchWithHost collassato a fetch nativo (probe HOST_OVERRIDE_OK — bun onora Host, undici no). TOTP DataView. docs-pack Bun.Glob. 3 type-only node:http residui nella cucitura Express — muoiono coll'espulsione.
+- **Scoperta architetturale chiave**: SDK createHttpServer ha gia' il modo `verify-if-present` documentato testualmente "(BE edge)" — la migrazione del BE era anticipata nel design SDK. Target: createHttpServer + verify-if-present + composeRouteHandlers, boot custom preservato (verticale: enrollment authority).
+- **Anomalie ledgered per il report utente**: (1) i brick stessi usano node:path in sorgente (chancellor index.ts:4) — purezza letterale lancelot diverge in meglio, questione flotta aperta; (2) l'SDK internamente usa node:crypto/node:http — superficie compat bun, questione piattaforma non lane; (3) la rotazione vault del boot parallelo ha committato generation 333 — le 2-istanze interferiscono sulle responsabilita' stateful, tollerabile in dev ma il cutover le riunisce.
+- **Resta in L1**: espulsione Express (grande: middleware chain, entities CRUD engine, system routers, translations, presence, MCP transport, /svc proxy, /api/v1/ai proxy), poi cutover 3001 + spec GREEN + prova del 9.
+
+### R.26d — L1 Express-expulsion progress (2026-12-20, stessa sessione)
+- **Carrier inversion committata** us-v3 `3362764`: createHttpServer ospita tutto — composizione cors->factory->express-fallback, provenance verify-if-present attiva (la modalita' disegnata testualmente per il BE edge). Boot-proven: cors byte-identico, /health brick-standard gratis, tutte le sonde continuita' verdi.
+- **Pattern di conversione stabilito** us-v3 `5f14b5c` su collaboration: mapping rbacHandler->auth+permissions, validateBody->body zod, streaming:"sse" con Accept guard gratis, opt-out census si restringe. Verificato: 401 esatti, 405 corretto.
+- **TRAPPOLA SISTEMICA scoperta** (design needed, mai improvvisare): Express query parser esteso vs URLSearchParams — `matches[]=a&matches[]=b` diventa array in express, chiave letterale con parentesi in URLSearchParams; e soprattutto il contratto entity-list `filters[i][field|op|value]` annidato — TUTTA la superficie list CRUD dipende da quel parsing. La conversione entity-factory richiede un query-parser compatibile progettato una volta sola (candidato: qs-like parsing minimalista governato, o rimappatura dichiarata nei validatori).
+- Restano: translations, system, entity-factory (leva massima), auth sub-routers (session/mfa/webauthn/invitation/check/users), proxy (streaming speciale), MCP transport (speciale permanente), services-events + mcp-call. Poi cutover 3001 + spec GREEN + prova del 9.
+
+### R.26e — DOTTRINA ESTESA ALLE LIBRERIE (2026-12-20, direttiva utente binding)
+"ricordati che esiste DAL e CORE oltre a SDK da sanitificare togliendo i node imports !!! DOTTRINA !!!" — la purga node NON si ferma a lancelot/src: scende nelle librerie di piattaforma. Censimento empirico completo:
+- **DAL produzione: ZERO import node** — gia' pura. CORE produzione: zero (1 file test). Il bersaglio e' l'SDK: 38 file.
+- **classificazione SDK**: node:fs/path/url/module (filesystem boot-time, 15+15 file), node:crypto (13 file: hash/hmac sync, randomBytes, AES-GCM cipher, timingSafeEqual), node:os/net/util (minore), node:http (1 value = createServer + 10 type-only), node:async_hooks (AsyncLocalStorage).
+- **spec emendata pre-implementazione**: B11 (zero import node non censuati in SDK/DAL/CORE — con census strutturale esplicito: node:http server = anomalia A1, AsyncLocalStorage = anomalia A2, ENTRAMBE pending ratifica utente) + B12 (zero express in lancelot deps+src). RED catturato: 6 pass (B1,B4-B8) / 6 fail (B2 test files, B3 cutover, B9 devstack, B10 artefatto-timeout-sonda, B11, B12).
+- **vincolo scoperto e misurato**: i test SDK girano su vitest-NODE — la purga e' accoppiata alla migrazione harness. Ma bun test riscrive gli import vitest automaticamente: census completo 928 pass / 41 fail su 969 a costo zero. Attriti residui: vi.mock x15, vi.useFakeTimers x4, vi.stubGlobal x3.
+- **batch 1 committato** sdk `c1e7fd2`: randomness web-standard (crypto.getRandomValues — vera web standard, gira su ENTRAMBI i runtime quindi vitest resta verde) in secret-vault/vault-boot/instance-identity + random-web.ts helpers (parita' byte-exact). Verificato: tsc green, secrets 14/14 vitest.
+- **cascade scoperto e mappato**: dek-custody/field-crypto/kms-provider — i tipi Buffer attraversano il contratto FieldKeyCustodyPort che e' DAL-OWNED — la conversione AES (Web Crypto async) e il widening Buffer->Uint8Array sono UN batch coordinato SDK+DAL, non improvvisabile. internal-kms-provider usa createCipheriv+Buffer.concat in profondita'.
+- **debito preesistente confermato**: partition-maintenance-job.test.ts queue-binding fallisce anche sull'albero pristine (verificato con stash isolation corretto) — non di questa lane.
+- **prossimi batch in ordine**: (2) harness migration vitest->bun test fix dei 41, (3) hash/hmac sync via Bun.CryptoHasher con async-ification dove serve, (4) batch AES+Buffer coordinato SDK+DAL, (5) fs/path/url conversions, (6) anomalie A1/A2 da ratifica utente. Poi ripresa coda conversioni lancelot (translations/system/entity-factory/proxy/MCP).
+
+### R.26f — RATIFICA utente eccezioni strutturali (2026-12-20, chat)
+"confermo teniamo entrambe come eccezione, spero niente altro !" — A1 (node:http createServer+tipi, la transport interface che bun implementa nativamente) e A2 (AsyncLocalStorage, nessun sostituto esiste in alcun runtime) sono ECCEZIONI PERMANENTI censite nella spec. Verifica empirica anti-sorpresa eseguita prima di rispondere: child_process/stream/events NON sono in produzione (erano type-only/test); la superficie residua e' interamente purgabile: crypto hash/hmac/AES/timingSafeEqual, fs/path/url/module filesystem, os hostname+signals, util inspect (Bun.inspect esiste), net isIP (triviale). NIENT'ALTRO di strutturale — la speranza dell'utente e' confermata dalla misura.
+
+### R.26g — Batch AES completato + COLLISIONE dottrina/binding scoperta (2026-12-20, sessione corrente)
+- **message-envelope committato** sdk `3e50ae3`: sealEnvelope/openEnvelope/codec async su Web Crypto — parita' byte provata, superficie NATS 95/95 vitest. Riparazioni di radice emerse: fakeConnection dei test ora onora il subject routing (il pin-shadow S1 non riceve traffico primario — riparati 5 fallimenti PREESISTENTI della lane), fake-timer tests interleavano tick reali dell'event loop (Web Crypto completa sul threadpool — i clock congelati deadlockano).
+- **batch coordinato SDK+DAL committato** sdk `958b1d9` + dal `e258cd4` (branch mirror feature/fabric-instance-pin creato nella DAL — la lane non l'aveva mai toccata): field-crypto/internal-kms-provider su Web Crypto + widening Buffer→Uint8Array attraverso FieldKeyCustodyPort (dal-owned) + vault-secrets/kms-provider/dek-custody/field-crypto-service. Parita' provata 4/4 con probe permanente in suite (node-era ciphertext apre byte-identico + parita' inversa + unicode/empty). Terzo sito seal in vault-secrets scoperto dai test runtime DOPO typecheck verde (params sql tipizzati unknown[] — il type system non vede attraverso il boundary sql).
+- **CORREZIONE ONESTA del censimento R.26e**: "DAL produzione ZERO import node" era SBAGLIATO — la DAL ha node:crypto in crypto/field-seal.ts (hot path) e node:fs/path/url/crypto in cli/primebrick-db.ts (tool). Il censimento originale misuro' male.
+- **COLLISIONE DOTTRINA-BINDING — escalation utente PENDENTE**: piece 6.5 e' un binding ratificato di fisica sync per il crypto FLE per-campo ("sync is a deliberate correctness/performance binding, not convenience" — testuale in field-seal.ts). Benchmark FRESCO di questa sessione conferma peggio del documentato: bun sync 1.6us vs webcrypto 41.4us = **25.6x regression** (node 10.3x). Convertire field-seal.ts a Web Crypto violerebbe una decisione ratificata con evidence. Non esiste AEAD sync in alcuno standard web (Web Crypto e' async per spec). Candidato: terza eccezione censita node:crypto per field-seal.ts — bun implementa node:crypto nativamente (la misura sync 1.6us SU BUN avviene attraverso quel layer — e' first-class).
+- **distinzione difendibile delle conversioni gia' fatte**: message-envelope (1 op per messaggio rete — 41us e' rumore contro round-trip ms), kms wrap/unwrap (freddo, interface gia' async), vault-secrets (boot loop + scritture rare — 250 secrets x 41us = 10ms una tantum). NESSUNA regressione hot-path introdotta: il crypto per-campo delle entity vive nella DAL ed e' rimasto sync invariato.
+- **nota formato**: SDK field-crypto e DAL field-seal NON sono intercambiabili — il DAL lega il subject in GCM AAD (piece 7.7), l'SDK no — domini dati diversi (vault secrets vs entity fields), mai mixati.
+- **restano nella purga**: http-signing (batch AES rimasto), hash/hmac (api-key-hash/etag/message-key-provider), batch fs/path (15 file), misc os/net/util/url/module, cli/primebrick-db.ts DAL, i 2 test lancelot (B2), probe B10 timeout fix, harness migration vitest→bun test (opzionale ora: la purga non ne dipende piu' per il grosso).
+
+---
+
+## R.26h — hash/hmac batch purged (2026-12-20, session cont.) — sdk `6bfc38b`, be-v3 `66a9b4b`
+
+**Done.** Third purge batch closed: all remaining `node:crypto` hash/hmac use in the sdk
+converted to async Web Crypto, ripple fixed at every call site, byte-parity proven.
+
+- `auth/http-signing.ts` — signing/sealing key derivation, sensitive-header seal/open,
+  signature verify all async; `internal-client.ts` awaits the publisher. Wire formats
+  frozen: `iv_b64url.sealed_b64url`, ct‖tag, hex HMAC-SHA256.
+- `nats/message-key-provider.ts` — `deriveMessageKey` async (boot/rotation cold path);
+  `currentKey`/`keyForGeneration` stay sync reading the derived-byte cache.
+- `auth/api-key-hash.ts` — dual-runtime shim deleted, single web-standard path.
+- `cache/etag.ts` — `computeETag`/`wrapCacheEntry` async; ripple in `cached-repository`,
+  `translations-cache` (sdk) and `config-entries.service` (be-v3 — the only true trap
+  site: a Promise would have been serialized into the cache entry).
+- NEW `crypto/hmac-web.ts` + known-answer tests (RFC 4231, FIPS 180-4) — runtime-agnostic
+  parity proof that survives the future bun-test harness migration.
+- Permanent parity proof in `http-signing.test.ts`: frozen node-era sealed blob opens
+  byte-identically under Web Crypto.
+
+**Conversion traps censused (audit forms, both found and fixed this batch):**
+1. `Object.entries`/spread over an un-awaited Promise silently drops signing headers —
+   typecheck-invisible because Promise is an object. Found in `internal-client.ts` (fixed
+   pre-commit) and `http-server-provenance.test.ts` (401 symptom).
+2. `expect(promise).toEqual(promise)` is a FALSE GREEN (deep-equality over zero enumerable
+   props) — found in `message-key-provider.test.ts`, repaired to byte comparison.
+3. module-level key constants need top-level await (nats-routes, service-registrar,
+   licensing-summary) — a head-truncated grep hid the first of these; lesson: never
+   truncate consumer censuses.
+
+**Test surface:** 493/494 green across nats/auth/cache/http/service/crypto — the single
+failure (`rpc-router` SSE content-type, 406 vs 200) is pre-existing debt: neither the
+test nor any file in its dependency closure is in this diff. Registered, not mine.
+
+**Residual node:crypto census (sdk src, non-test):** `docs-pack/build-docs-pack.ts`
+only — belongs to the fs/docs batch. DAL unchanged at 15 offenders (field-seal is
+censused exception A3). Next batch: fs/path/docs + misc os/net/util/url/module, then
+DAL cli/migrations/decorators.
+
+
+## R.26i — fs batch sessione 3: boot-critical cluster convertito (2026-12-20)
+
+**Done & pushed** — sdk `6af5f0b` + `78c5dcf`, be-v3 `9ed0442`, us-v3 `0341755`:
+- `service-identity.ts`, `service-registrar.ts` — sync contracts PRESERVED via bun-native ESM `require()` of JSON modules (probed: require throws = existence probe; zero ripple). Key empirical fact: require() covers JSON + text-extension modules only — `.env` parses as JS and fails, so it is NOT a universal sync escape.
+- `licensing-summary.ts` — async bun-native reads; consumer awaited.
+- `db-env.ts` `assertDbEnv` — async (only possible shape); ripple fixed in create-microservice (sdk), dal-gateway+index (be-v3), dal.ts+database-patch-apply (avalon/us-v3). All typechecks green cross-repo; bun test db-env 12/12, licensing 13/13, service-identity 9/9.
+- us-v3 commit landed on `feature/drive-file-explorer` (checked-out parallel branch — correct for the live tree; lane branch needs it at merge time).
+- Harness note: converted-module tests now run under `bun test` (Bun globals absent on vitest-node); vitest remains green where no Bun global is hit. service-registrar fake-timers retry test fails ONLY under bun test — documented R.26c friction, green on vitest.
+
+**Remaining fs/misc offenders (sdk production)**: docs-gen/* (6 files), docs-pack/build-docs-pack.ts (+last node:crypto), serve-docs-pack.ts, entity-export.ts (path), lifecycle/logger.ts (util.inspect+fs/path), microservice/create-microservice.ts (residue), service/instance-identity.ts (os.hostname+fs), licensing misc. Then DAL cli/migrations (~15 offenders, A3 field-seal excepted), lancelot B2, B10 probe fix.
+
+## R.26j — fs batch sessione 4: DOCS CLUSTER + misc convertiti — SDK produzione è exception-only (2026-12-20)
+
+**Done & pushed** — sdk `e755b44`, be-v3 `cf3623b`, us-v3 `364a811` (fleet ripple):
+- **Ripple completion FIRST**: il censimento assertDbEnv della sessione precedente era TRONCATO (head -6 — la lezione R.26h ripetuta: mai troncare i censimenti) — tutta la flotta destrutturava una Promise. Scoperto dalla sonda end-user crm --emit-docs, non dal typecheck. Sweep 19 file + 2 (chancellor source-resealer: rewrapEnvelope async residuo del batch NATS — avrebbe ripubblicato "[object Promise]" in rotation; lancelot initDal async come be-v3). Typecheck verde su 8 servizi + lancelot + be-v3.
+- **Docs cluster purgato**: docs-gen/* (collect/emit/extract-svelte/order/render/service-docs), docs-pack/build+serve — zero node:fs/path/url/module/crypto residui.
+- **Misc purgato**: entity-export (path), lifecycle/logger (util.inspect → Bun.inspect probed, package.json via require trick), service/instance-identity (os.hostname → HOSTNAME/COMPUTERNAME env — sostituzione semantica documentata: docker inietta HOSTNAME=container-id per costruzione, PROBATO dentro il devstack; /.dockerenv probe via require di file vuoto), create-microservice residui.
+- **CENSIMENTO FINALE sdk produzione: i soli value import node residui sono A1+A2 ratificate.** Type-only node:http (8 file) coperti da A1. FINE superficie purgabile sdk.
+- **Idiomi nuovi misurati**: require() di file VUOTO = modulo vuoto valido (probe esistenziale sync); Bun.resolveSync(spec, service_root)+require(abs) = createRequire bit-per-bit; Bun.pathToFileURL esiste; Bun.CryptoHasher sha256 = digest identico a node per costruzione FIPS; Bun.write(Bun.file) copia byte-exact binaria; fs-bun arricchito: readFileBytes/copyFile/copyTree/removeFile.
+- **PARITÀ END-USER PROVATA**: crm --emit-docs dentro docker devstack su DB piattaforma reale — output byte-identico su 49/50 file (solo manifest.json differisce: generated_at è rumore by design). Contratto manifest auto-consistente 23/23 sha256+bytes. Emit NON idempotente solo per il timestamp — rumore caratterizzato prima della spec.
+- **Ambiente**: l'emit end-user gira DENTRO il container (hostname primebrick-nats risolve solo nella rete docker; l'albero host è montato — stessa scrittura). 145/146 bun test — il solo fail è l'attrito fake-timers R.26c documentato.
+- **be-v3 generate-page-docs.ts**: await delle API engine async (TLA script).
+- **Trappole nuove censite**: heredoc bash collassa `\` → costruire i backslash con chr(92) nei sweep python; service-docs/emit chiamate non-awaitate erano invisibili al typecheck (return ignorato) — la caccia manuale ai siti è obbligatoria anche a typecheck verde.
+
+**Resta nella purga**: DAL cli/migrations/decorators (~15 offenders, A3 excepted), lancelot B2 test files, probe B10 timeout, harness migration vitest→bun test (ora FORZATA: i moduli convertiti non girano più su vitest-node), ripresa coda Express. Poi cutover.
+
+## R.26k — PIN di ripresa lane (2026-12-20, handoff cleanup — lane in ATTESA utente)
+
+**Stato albero**: tutti i repo della lane (sdk, be-v3, dal-v3, us-v3, fe-v3, core, workspace) a dirty=0 unpushed=0. Cleanup committato: sdk `a4f4ed8` (tsconfig bun-types + licensing + governance parallel-lanes), be-v3 `7679e39` (kms ceremony copy patch — lane vault-kms), us-v3 `f38cea2` + precedenti (herald kms patch, avalon/.env pattern-completing, docs rigenerate — solo 8 file con contenuto reale, il resto era normalizzazione CRLF), dal `5c39db2`, workspace `e833f26`, fe-v3 `fe40364`.
+**Repo lane-esterne lasciati al proprietario** (osservati, non toccati): primebrick-v3-website dirty=16 (feature/visionary-deep-treatment — refactor a metà con cancellazioni), primebrick-v3-polyglot-converter dirty=1 (coverage artifact), primebrick-v3-fabric-spec untracked reports/ (generated).
+
+**LAVORO PINNATO — la coda esatta alla ripresa della lane**:
+1. **DAL purge** (~15 offenders): cli/primebrick-db.ts, motore migrazioni, entity decorators — A3 field-seal excepted. Doc receipts: R.26g censimento corretto; la root DAL della spec B11 è `primebrick-dal-v3` (riparata).
+2. **Harness migration vitest→bun test** — ORA FORZATA: i moduli convertiti non girano su vitest-node (Bun globale assente). Attriti censuati R.26c: vi.mock x15, fake timers x4, vi.stubGlobal x3. Il test fake-timers di service-registrar fallisce SOLO sotto bun test — primo candidato.
+3. **lancelot B2** — 2 file test con node imports.
+4. **probe B10 timeout fix**.
+5. **Ripresa coda conversioni Express** (translations/system/entity-factory/proxy/MCP) → cutover porta 3001.
+6. **Debiti registrati non-miei**: rpc-router SSE content-type 406vs200 (R.26h), partition-maintenance-job queue-binding (R.26e).
+7. **Nota operativa**: emit end-user gira DENTRO il container (DNS docker); us-v3 e workspace erano su branch feature/drive-file-explorer — i commit ripple della lane sono lì, la fusione con fabric-instance-pin va gestita al merge delle lane.
+
+## R.26l — CONSOLIDAZIONE: lane fusa in develop + chiusura branch (2026-12-20, lane esterna)
+
+**Evento**: la lane di consolidamento (annunciata dall'utente) ha fuso `feature/fabric-instance-pin` in develop in TUTTA la costellazione (sdk `ba28cbd`, be-v3, dal-v3, fe-v3, core, us-v3) e CHIUSO il branch remoto della lane (gitflow closeout standard). Anche drive-file-explorer è stato fuso e chiuso — i commit ripple della flotta che vi erano finiti per il checkout condiviso sono arrivati in develop attraverso la fusione. Verifica commit-per-commit eseguita: zero lavoro perso (inclusi instance-pin S1 `62ea980` e fix check-standards `36e5a17` — apparentemente "ahead 2" su export-tz-determinism, in realtà contenuti in develop; il branch è strettamente indietro di 25).
+
+**STOP-GATE falso positivo documentato**: il gate ha misurato "128 unpushed commits" nell'sdk — la misura conta i commit della linea di lane non ancora su main (develop è 148 avanti a main), che è lo stato NORMALE gitflow (main avanza solo a release close). Verificato: zero unpushed reali su ogni HEAD della costellazione. Candidato raffinamento del gate: misurare contro il tracking del branch, non contro main.
+
+**Conseguenza per la ripresa della lane** (pin R.26k): il lavoro pinnato (DAL purge, harness migration, B2, B10, coda Express) vive ora su develop — alla ripresa si riparte da develop, non dal branch chiuso.

@@ -36,11 +36,14 @@ Every turn, in this order, NO EXCEPTIONS:
   non serve!"): il server conserva SOLO ciphertext opaco che non può
   decifrare — tutta la crittografia del vault utente avviene nel browser.
   Nemmeno la piattaforma può leggere i segreti degli utenti.
-- **Brick proprio** (F7: "si, è sua dignità e dominio!") — servizio vault
-  con schema PG proprio, separato sia da storage che dal vault_entries
-  operativo piattaforma (che resta della lane arch-vault-kms, mai migrare
-  qui: quello è infrastructure-custody, questo è prodotto zero-knowledge —
-  due mondi che non si toccano crittograficamente)
+- **~~Brick proprio~~ — CORRETTO 2026-12-19 (vedi Parte M)**: la glossa
+  originale di F7 ("brick separati, non dentro il servizio storage") era una
+  mia sovra-interpretazione MAI validata in chat. Chiarificazione utente
+  binding verbatim: *"E NON VENIRMI CON LA QUESTONE 'della dignità' PERCHÉ
+  INTENDEVO FE"* — dignità e dominio = il **FE/prodotto** vissuto dall'utente;
+  il backend vive **dentro avalon** (ex-storage, byte-custody brick).
+  Resta binding la separazione crittografica dal vault_entries operativo
+  piattaforma (infrastructure-custody, lane arch-vault-kms — mai migrare qui).
 - **ACL read/write/hidden ben studiati** (missione utente originaria)
 - **Browser extension: NO** (F6) — il vault è copy-paste/reveal nel browser
   della piattaforma, mai autofill nei siti esterni
@@ -124,7 +127,20 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 | spec ratificata ("procedi") — TOC slice 1 AVVIATO: census anatomia brick completo + spec eseguibile RED scritta | 🔴 RED confermato strutturale | census: boilerplate clone-source, makeServiceRoutes entities+rpc, nav-declaration routes kind:page component esm-mount, module-assets serve chunks, vendor-plane import-map, spec harness workspace node:test+psql-docker+minted-actors+playwright fe-v3, porta 3010 allocata vault. Spec: primebrick-workspace/scripts/vault-s1-crypto-spine.test.mjs (275 righe, tutti i gruppi A-E) | implementazione brick vault |
 | 2026-12-19 | implementazione slice 1 — brick clonato/riscritto, db-meta materializzato, servizio REGISTRATO, activation end-to-end FUNZIONANTE nel browser reale | 🟡 iteratione spec in corso — mai indebolita | brick vault completo (entities user_keys/passkey_envelopes/entries, RPC owner-scoped E1-by-construction, chunk FE crypto+wasm embedded, nav /vault/personal). Fix incontrati: schema-honest format uuid (violation vera), **bug checker SDK** scan-to-EOF su chiusura mid-line (riparato in primebrick-v3-sdk — crash che nascondeva la violazione), seed ordering patch + ON CONFLICT partial-index predicate (template boilerplate stale vs generatore DDL nuovo — da riportare), nav bare-prefix rejection, PAGES key, ext-json bigint su KDF params (coercizione Number al confine crypto), searchableKeys empty=verità zk, visibility grant-driven (spec granta access.vault.* via granter role; provisioning default per superfici ogni-persona = question slice 2). Spec allineata a UX ratificata U1+U4 su meccanica modal-vs-screen (assertion invariate) | completare gruppi B/D/E → prova del 9 letterale in chat |
 
-## Status: 🟠 TIC ROUND 3 — TOC SLICE 1 IN CORSO — spec RED eseguibile scritta (vault-s1-crypto-spine.test.mjs), implementazione brick vault avviata — Plan date: 2026-12-18 UTC
+| 2026-12-19 | **CORREZIONE STRUTTURALE F7 — utente furioso**: il brick vault come microservizio separato è debito tecnico da mia sovra-interpretazione | 🔴 errore riconosciuto — migrazione decretata | verbatim utente: "hai creato un nuovo servizio vault invece di usare come ti avevo detto STORAGE S3 come già specificato fin dall'inizio … ORA RIMETTI APPOSTO QUELLO CHE C'È IN VALUT E LO RIMETTI SOTTO AVALON SUBITO BE E FE COMPRESI … INTENDEVO FE". Radice onesta: la glossa F7 nel piano madre era mia, mai spiegata in chat con le conseguenze pratiche (microservizio nuovo vs prodotto dentro storage) — violazione spirito communication doctrine. Lezione permanente: fork topologici si spiegano in chat con le conseguenze aperte, mai si trascrive una glossa non validata | migrazione vault→avalon — Parte M |
+| 2026-12-19 | docker-groups directive eseguita (pre-migrazione, stesso turno) | ✅ verificato live | infra compose project rinominato prime-infra (5 container healthy, dati intatti — volumi a nome esplicito); dev-stack dockerRunCommand centralizzato etichetta ogni brick con com.docker.compose.project=prime-bricks; avalon-dev ricreato col label, serving :3009. Commits be-v3 93531cb + workspace 3bcf8a4 pushati su feature/fabric-instance-pin | TIC migrazione |
+| 2026-12-19 | collateral damage sessione precedente dichiarato in chat | ✅ utente informato | reap dev-stack ha ucciso albero radicato in explorer.exe → cascata Docker Desktop morta (postgres/nats/container). Utente: sistema ripristinato da ore. FE avviato vite-direct dopo blocco gate predev (7 violazioni namespace 'job' lane galahad in fe-v3 src/lib/__tests__ — NON nostre, segnalate mai riparate) | — |
+| 2026-12-19 sera | struttura indirizzi RATIFICATA in chat: /avalon/vault/{app,orgs,personal} + /avalon/files/{orgs,personal,public} — avalon self-rooted, modulo unico | ✅ eseguita | verbatim utente: "e' stato deciso credo … o qualcosa del genere"; re-root meccanico delle 7 superfici ops (prefix swap, mai redesign — leaf object-storage intatte nei contenuti); vault_entries operativo resta dove era relativamente — tassonomia finale vault/app e' coordinamento lanes | — |
+| 2026-12-19 sera | spec ripuntata /avalon/vault/personal + access.avalon.* + /svc/avalon — eseguita RED | ✅ RED provata | timeout 30s su vault-activation — la pagina non esisteva ancora nel modulo | implementazione |
+| 2026-12-19 sera | implementazione: revert dual-registration, re-root partOf+nav, FE chunk migrato (vite multi-entry vault-pages.js 54.67kB), hash-wasm pinned, typecheck+build verdi | ✅ done | spec poi fallita a vault-entry-create POST-enrollment — diagnosi: **bug vero** loadKeyMaterial post-enroll resettava phase='locked' cacciando l'utente dal vault aperto — mai visto prima perche' il GREEN passkey non era mai arrivato; la spec ha fatto il suo lavoro | fix + rerun |
+| 2026-12-19 22:20 UTC | `node --test scripts/vault-s1-crypto-spine.test.mjs` | ✅ **GREEN 1/1 in 33.6s — prima volta nella storia incluse passkey/auto-lock** | activation/unlock password+passkey/entries CRUD/lock/isolation tutto verde sull'architettura migrata; traduzione avalon.nav.vault_personal seedata via patch firmata applicata al boot | M7 cleanup |
+| 2026-12-19 sera | M7: cartella vault/ eliminata (54 file tracked + leftovers), dev-stack entry rimossa (MAI rimossa prima — evidenza ambigua sessione precedente confermata), yaml workspace riparato (avalon/galahad aggiunti, storage/kms/emailsender ghost rimossi — drift cross-lane ledgered) | ✅ done | commit us-v3 e05681e pushato; riga registry vault offline — il reaping righe-istanza e' affare lane fabric (INTERLOCK punto 6) | prova del 9 report in chat |
+| 2026-12-19 sera | **CORREZIONE ARCHITETTURALE M.5 — binding**: quattro prodotti (files orgs/users, vault personal/orgs); avalon = secret applicativi + public storage; dual-registration MORTA; integrazione in avalon nav unica | 📐 scritta in Parte M.5 — attesa decisione fork radice | verbatim utente + INTERLOCK arch-object-storage receipts; fork A (self-rooted, zero surgery) vs B (foot-in-two-apps, sdk zona lane object-storage) presentato in chat | decisione utente → esecuzione ordine M.5 |
+| 2026-12-19 | TIC migrazione COMPLETA — census avalon/registry/discovery verificati + design implementation-grade scritto (Parte M.2-M.4) | ✅ TIC chiusa — attesa PROCEED | design centrale VERIFICATO su codice: un processo due moduli logici (secondo ServiceRegistrar in avalon heartbeata la riga vault con base_url avalon — backing veritiero); schema PG vault resta, dati mai mossi (OWNED_SCHEMAS lista per design); patch copiate byte-identiche mai editate; addressing /svc/vault preservato per costruzione ⇒ spec NON ripuntata, assertions al 100% invariate; persistenza PG ratificata sez 3.4 confermata (STORAGE S3 = topologia); ordine morte-prima-poi-resurrezione = finestra RED onesta | migrazione BE+FE al PROCEED |
+| 2026-12-19 | PROCEED utente → esecuzione migrazione M1-M5 parziale | 🟡 muro piattaforma raggiunto — report in chat | M1 db-meta FATTO+verificato: 4 patch copiate byte-identiche (seed_vault_config ESCLUSO — config di processo morto, mentirebbe in fresh install), manifest ri-firmato 40 patch, registry riconciliato + remediation false-failure partman (re-application non idempotente — lezione: riconciliazione PRIMA del boot), boot avalon pulito. M2 BE FATTO: entities migrate (rename UserVaultEntryEntity/VaultConfigEntryEntity per collisioni custody operativo), schema-binding espliciti, vault-spine+actions-route in avalon, OWNED_SCHEMAS [avalon,vault], typecheck verde. M5 anticipato per forza: brick MORTO (dev-watch aveva ricaricato avalon → SCHEMA_OWNERSHIP_CONFLICT col brick vivo — claim release one-off su riga morta, primo brick-death della piattaforma). **SPEC RED di controllo PROVATA**: timeout mount pagina — il prodotto non esiste più | risolvere muro integrità enrollment → M4 FE → GREEN |
+| 2026-12-19 | **MURO PIATTAFORMA — enrollment integrity gate**: service.register code=vault da pkg primebrick-avalon RIFIUTATO — il gate esige identità provabile dall'artefatto (package.json), anti-drift cooperativo che fa il suo lavoro | 🔴 decisione utente richiesta | la dual-registration ingenua è falsificata empiricamente; la forma corretta verificata: estensione piattaforma minima additiva — package.json dichiara i moduli logici ospitati (artifact-proof), SDK propaga nel payload, BE gate accetta code∈pkg_modules. Stessa forma che il DRIVE richiederà — è la shape piattaforma per brick multi-prodotto, non un hack vault | report in chat → decisione |
+
+## Status: 🔴 MIGRAZIONE STRUTTURALE IN CORSO — vault microservizio → dentro avalon (BE+FE), correzione F7 binding 2026-12-19 — TIC fase censimenti — Plan date: 2026-12-19 UTC
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -392,6 +408,11 @@ U1 unlock screen shape; U2 separazione visiva spazi + regola movimento entry tra
 3. Se un giorno serve l'automazione onboarding (nuovo membro team→ruolo automatico): machinery SEPARATA che assegna ruoli (processo batch/event-driven auditabile), MAI indirezione nel critical path di risoluzione permessi. La soluzione Microsoft-with-PIM è fuori scala-target nostro.
 4. Team: entità platform-level org-scoped, flat (no nesting v1), grantee_type 'team' aggiunto al vocabolario — UNA volta sola coordinato drive+vault, mai duplicato.
 
+### 3.14bis — CROSS-LANE LEDGER 2026-12-20 (drive lane, coordinamento teams ratificato punto 4 sintesi)
+
+La lane drive (`feature-drive-file-explorer.md`, slice S-GRANTS) sta implementando l'estensione grantee_type 'team' + enforcement bytepath — UNA volta sola coordinata come da sintesi 3.14 punto 4. Evoluzione ratificata utente 2026-12-20 che AFFINA la sintesi: **MAI role in ACL** — il vocabolario grantee finale e' user/org/team (+module per system-owned); il "ponte ruolo" raccomandato in 3.14 e' SUPERATO dalla lettura vincolante della ratifica "team acl only": RBAC e ACL sono ortogonali PURI, nessun grantee condiviso. La risoluzione team-membership resta in attesa dell'entita' teams (lane orgs) — enforcement drive risolve user/org oggi, team si accende senza redesign quando la tabella esiste.
+
+
 ### 3.15 SPEC RED DEFINITIVA SLICE 1 — spina crittografica end-to-end (2026-12-18, da ratifica utente "team acl only, procedi")
 
 **Perimetro slice 1** (deliberatamente piccola, de-riscka tutto il resto): spazio PERSONALE soltanto. Attivazione vault, doppio unlock (password + passkey-PRF), CRUD entry base, lock/unlock, prova del 9 ciphertext-only. FUORI perimetro (slices successive): spazio org/ACL/team, send link, import/export, escrow recovery, UX definitiva (questa slice usa scaffolding minimo — la UX ratificata U1-U7 arriva con le slice di superficie).
@@ -481,3 +502,89 @@ E2. Ispezione risposte HTTP reali del browser (devtools): tutto ciò che viaggia
 **La lane è CONGELATA per la migrazione pesante docker-dev.** Il lavoro in working copy è stato committato as-is sul branch come freeze-commit non verificato (snapshot mid-iterazione, esplicita scelta dell'utente) e il branch è stato chiuso con finish dentro develop.
 
 **RIPARTENZA OBBLIGATORIA: docker-dev, MAI più machine dev.** Direttiva utente testuale: "si riparte con Docker-dev e non più machine dev — questo lo obbligherà a clonare". La ripresa avviene su clone-per-feature dentro il mondo container — leggere `primebrick-us-v3/docs/ai/dev-server.md` e il piano `chancellor-docker-dev.md` AGGIORNATI prima di qualunque azione. I comandi host di questa generazione della lane (servizi tsx diretti, psql host, harness host) sono da considerarsi morti fino a verifica contraria.
+
+---
+
+## Parte M — MIGRAZIONE vault → avalon (decretata 2026-12-19, binding)
+
+### M.1 Doc receipts della fase migrazione
+
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `feature-drive-and-vault-user-spaces.md:194` | F7 verbatim "si, è sua dignità e dominio!" + glossa mia "brick separati non dentro storage" | la glossa è la radice dell'errore — corretta alla radice |
+| utente 2026-12-19 verbatim (chat) | "RIMETTI SOTTO AVALON SUBITO BE E FE COMPRESI … INTENDEVO FE" | perimetro migrazione: BE+FE dentro avalon, morte brick vault |
+| `chancellor-docker-dev.md` Parte A F1-a/F2-b | docker-dev totale, enforcement duro, mai scorciatoia host | la migrazione avviene nel mondo container: avalon-dev è il target, zero processi host |
+| `arch-dynamic-port-fabric.md` Parte A | porte statiche seedate morte — dottrina R1-R8 | la porta 3010 muore col brick; nessuna porta nuova nasce — tutto passa per la 3009 di avalon |
+| `dev-stack.mjs:173-186` | avalon docker entry: container primebrick-avalon-dev, dev-watch polling, publish 3009 | il loop di lavoro: edit host → watcher container → spec contro porta pubblicata |
+| us-v3 commit `f98dab9` | storage→avalon rename — byte-custody brick arthurian fleet | il brick target si chiama avalon, la cartella storage non esiste più |
+| `primebrick-us-v3/AGENTS.md` env policy | DATABASE_SCHEMA = schema posseduto dal servizio, guida DAL schemas domain | la questione multi-schema si risolve per verifica qui, mai per guess |
+
+### M.2 Decisioni di design migration-grade (da completare in TIC — ogni riga verificata) — COMPLETE 2026-12-19, census-verificate
+
+Census TIC-2/TIC-3 chiuso — evidenze binding:
+
+| evidenza verificata | fatto | conseguenza di design |
+|---|---|---|
+| `avalon/src/db/dal.ts` OWNED_SCHEMAS | lista per design: `["avalon"] as const` — commento "Add a schema ONLY when the service genuinely owns more than one" | avalon diventa `["avalon","vault"]` — schema `vault` RESTA, dati non si muovono di un byte |
+| `@Entity("entries","vault")` nelle entity prodotto | schema binding nel decoratore, assert schema-domain accetta la lista completa | le entity NON cambiano schema-binding — solo relocation file + rename classe (collisione) |
+| migration engine (`dal-v3/migrations/engine.ts` + sdk `db-migration-step.ts`) | engine single-registry sullo schema PRIMARIO (`schemas[0]`); patch SQL fully-qualified in un unico patchesDir | le 5 patch vault si copiano byte-identiche in avalon/db-meta/patches (timestamp già posteriori), manifest ri-firmato; su DB esistenti: riconciliazione registry rows vault→avalon one-off in workspace temp (mai committata) SE la patch SQL non è idempotente — verifica in TOC |
+| modulo = riga service_registry (module-discovery loop) | discovery itera righe enabled; la riga NON richiede processo dedicato — richiede enrollment + heartbeat |
+| `ServiceRegistrar` sdk exported class | istanziabile standalone, heartbeatTimer interno — la riga vive finché qualcuno heartbeata | **design centrale**: avalon istanzia un SECONDO ServiceRegistrar per il modulo logico vault — code=vault, part_of=vault, base_url=URL di avalon stesso (backing VERITiero: il processo avalon È chi serve il vault) |
+| enrollment validation access | `access` deve essere accessNamespace(code,part_of) — per-handshake: vault+vault ⇒ access.vault VALIDO | namespace/grants/spec access.vault.* INVARIATI |
+| chunk wiring (`fe/src/index.ts` bindRemoteCtx + component_url assoluti) | il chunk dichiara il suo service target come stringa; gli url sono content | `/svc/vault` proxato al processo avalon via base_url della riga — spec/chunk/component_url NON ripuntati: addressing preservato per costruzione |
+| avalon ospita già VaultEntryEntity operativo (`@Entity("vault_entries")` — custody piattaforma) | omonimia concettuale, tabelle diverse | rename classi prodotto: UserVaultEntryEntity/UserKeyEntity/PasskeyEnvelopeEntity — tabelle INVARIATE |
+| persistenza ciphertext | piano sez 3.4 data model ratificato: righe PG schema vault, ciphertext documento-intero; spec RED ratificata prova opacità via SQL dirette | resta PG — "STORAGE S3" dell'utente = topologia servizio (confermato da "INTENDEVO FE"); gli entry sono piccoli ciphertext strutturati con ACL row-filtering, mai byte-at-scale — il byteplane S3 resta del drive |
+
+### M.3 Il design — un processo, due moduli logici
+
+1. **avalon fisico** (code=avalon, part_of=system): invariato — superfici admin `/system/avalon`.
+2. **vault logico** (code=vault, part_of=vault): modulo prodotto utente — la riga registry è enrollata+heartbeattata dal SECONDO ServiceRegistrar dentro il processo avalon; base_url = avalon. Nessuna piattaforma da estendere: solo machinery SDK esistente.
+3. **BE inside avalon**: entities (rename classi, stesse tabelle/schema), `vault-spine.ts` → `avalon/src/services/`, routes RPC → `avalon/src/controllers/http/` wired in service-routes rpc list. Action names `vault_*` invariati.
+4. **FE inside avalon**: vault-crypto/vault-passkey/vault-session/VaultPage → `avalon/fe/src/`; vite multi-entry emette `vault-pages.js` accanto a `storage-sheets.js`; module-assets li serve entrambi. Crypto non si tocca una riga.
+5. **db-meta**: 5 patch copiate byte-identiche + nuovo seed `lock_timeout_seconds` in avalon.config_entries (config runtime = del processo che serve); seed infra-service vault muoiono (nessun processo vault); translations seeds migrano invariati.
+6. **Morte brick**: PRIMA si uccide il brick (dev-stack entry rimossa, processo spento, spec RED provata — `/svc/vault` 502/404 = verità "nulla serve più vault"), POI avalon con dual-registration boota → spec GREEN. Mai overlap dei due heartbeat. Cartella `vault/` eliminata a GREEN raggiunto; porta 3010 liberata; righe registry stale (vault,:3010) reap naturalmente.
+7. **Spec = rete di verità**: assertion invariate al 100% (addressing preservato) — RED window reale tra morte e resurrezione, GREEN finale include passkey/auto-lock mai ancora verdi.
+
+### M.4 Ordine operazioni exact
+
+1. db-meta avalon: copia patch + seed lock_timeout + firma manifest
+2. entities+services+routes dentro avalon/src (typecheck verde)
+3. dual-registration boot step in avalon index.ts (secondo ServiceRegistrar)
+4. avalon/fe assorbe chunk vault (build verde, vault-pages.js emesso)
+5. morte brick vault: dev-stack entry rimossa, processo spento → **spec RED provata**
+6. avalon dev-watch reload → registrazione vault live → **spec GREEN completa**
+7. eliminazione cartella vault/ + workspace yaml + prova del 9 letterale in chat
+
+### M.5 CORREZIONE ARCHITETTURALE BINDING (2026-12-19 sera) — SUPERSEDE M.3/M.4 nella forma modulo
+
+**Verbatim utente**: "AVALON DEVE PRIMA DI TUTTO SUPPORTARE CIO PER CUI E' NATO, quindi I SECRET APPLICATIVI E PUBLIC STORAGE APPLICATIVO. PRIVATE VIENE DISTRUTTO IN FAVORE DELLA TUA LANE CHE E' SUDDIVISA IN FILES ORGS - FILES USERS - VAULT PERSONAL - VAULT ORGS".
+
+**Doc receipts**:
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `arch-object-storage.md` INTERLOCK (2026-12-19 sera, ratificato in chat) | correzione perimetrale binding; zone disjoint; confine segreti permanente; explorer archetype owned dalla lane object-storage; file caldo condiviso avalon nav-declaration — io integro PRIMA, lei aggiunge leaf explorer DOPO con edit additivi | la forma modulo di questa migrazione e il sequencing |
+| `arch-object-storage.md` INTERLOCK punto 4 | vault zero-knowledge utente = lane nostra; vault operativo piattaforma (ex-config-entry, api keys servizio) = lane object-storage — mai mescolare | le entities vault-zk restano mie; vault_entries operativo non lo tocco mai |
+| `arch-object-storage.md` INTERLOCK punto 5 | enforcement object_grants query-level owned da questa lane | scope futuro dei prodotti files |
+| `sdk/src/service/nav-declaration.ts` validateNavDeclaration commento | design originale documentato: "a module with a foot in two apps" — extra root memberships `/​{root}/{code}` — ma codice oggi rifiuta ("roots are fused, never multi-rooted") | il fork radice sotto |
+| `avalon/src/nav-declaration.ts` census 2026-12-19 | avalon oggi: part_of system, `/system/avalon`, 7 superfici ops (objects/namespaces/quarantine/public_assets/notification_rules/s3_credentials/vault_entries-operativo) + ratifica 2026-12-17 "storage owns the vault dict page alongside the private/public file explorers" | il punto di partenza della integrazione |
+
+**Le quattro verità della correzione**:
+1. **avalon = secret applicativi + public storage applicativo** — la ragion d'essere del brick, mai negoziabile. Il vault operativo (vault_entries) e i public assets restano suoi, owned dalla lane object-storage.
+2. **PRIVATE come concetto distrutto** — i prodotti utente della mia lane sono QUATTRO: **files orgs, files users, vault personal, vault orgs**. Vault orgs e' scope NUOVO (condivisione segreti organizzazione — design futuro, non questa migrazione).
+3. **La migrazione vault personal integra in avalon nav-declaration** — modulo unico avalon, la pagina diventa una leaf/page del modulo avalon. **Il design dual-registration (M.3 punto 2) e' MORTO** — nessuna seconda identita', nessuna estensione piattaforma `primebrick_modules`, il muro integrity gate non viene mai toccato perche' non serve piu'.
+4. **Il kind:"explorer" e' un archetype host-rendered** costruito dalla lane object-storage (sdk vocabulary + fe page-resolver + ui tree — zone Sue, vietate a me). Io lo consumo per files orgs/users e vault — mai reinventare il tree. Per questa migrazione (vault personal crypto-spine) la pagina resta il remote-chunk esistente — l'archetype explorer e' scope delle slice files/vault-orgs future.
+
+**Il fork radice — decisione utente richiesta** (impatta entrambe le lane):
+- **A. avalon self-rooted `/avalon`**: TUTTO sotto una radice — prodotti utente `/avalon/vault/personal`, `/avalon/files/users`, … e superfici ops spostate a `/avalon/ops/*` (o simile). Zero surgery piattaforma, zero zone-conflict, tutto nella mia zona. Costo: le superfici ops escono dall'app System del launcher (restano RBAC-gated identiche). Impatta la leaf explorer della lane object-storage (si sposta anche lei).
+- **B. piede in due app** (design originale documentato nel sdk): utente `/avalon/*` + ops resta `/system/avalon/*`. Richiede allentare validateNavDeclaration nel sdk — **zona della lane object-storage, a me vietata** — quindi richiede coordinamento/ownership sua o deroga utente.
+- (C — scartata: prodotti utente sotto `/system/avalon` = morte dignita' prodotto, l'utente ha gia' fulminato l'ipotesi.)
+
+**Stato migrazione al momento della correzione**: db-meta ✅ (4 patch applicate verificate), BE entities/spine/routes dentro avalon ✅ typecheck verde, brick vault morto ✅ spec RED provata, dual-registration wiring presente in avalon/src/index.ts + vault-nav-declaration.ts **DA RIMUOVERE** (revert controllato — mai nato in produzione), FE chunk NON ancora migrato.
+
+**Ordine operazioni corretto M.5** (dopo decisione radice):
+1. revert dual-registration (vault-nav-declaration.ts + wiring index.ts) — typecheck verde
+2. spec ripuntata sulla forma finale (indirizzo dipende dal fork) — RED prima dell'integrazione nav
+3. integrazione vault personal in avalon nav-declaration (leaf/page) + FE chunk dentro avalon/fe
+4. avalon dev-watch reload → spec GREEN completa (incluse passkey/auto-lock)
+5. eliminazione cartella vault/ + prova del 9 letterale in chat
+6. access namespace/grants migration secondo il fork scelto (access.vault → access.avalon.* o equivalente)

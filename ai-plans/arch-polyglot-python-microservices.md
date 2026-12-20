@@ -15,7 +15,7 @@ Every turn, in this order, NO EXCEPTIONS:
 # 🔄 RESTART BRIEF — SESSIONE VERGINE: LEGGI PRIMA §13.36 (aggiornato 2026-12-15)
 
 ## Stato del programma in una riga
-**W1.3 composition layer CHIUSA: entity-list-composition 39/39 + entity-meta-merge 5/5 verdi in docker entrambe le lingue, TEST_ITEM_META derivato byte-exact (letterale morto), prova del 9 DB-level eseguita — matrix a 32 superfici `+`/`+`. Prossima seam: pilota WP3 — brick Python full-citizenship sul dev-stack reale (W2 boilerplate thin rewrite).**
+**Wave W3 CHIUSA INTERAMENTE — il brick python boilerplate è cittadino completo provato end-to-end: nav tradotta, lista/form generici, CRUD browser, custom page RPC, cross-proof TypeScript (W3.4 spec E2E 7/7 GREEN singola run headed chromium). W4 transport-edge chiusa: firma+sealing HTTP provenance, varco forgiatura morto. Prossime seam: wave pin instance_id (decisione utente pendente), wave allargamento.**
 
 ## Stato operativo esatto post-W16c
 1. **Merge ids verificati su origin/develop**: fabric-spec `c6661e6`, sdk-py `1eff731`; entrambi i branch `feature/entity-export-engine` chiusi via gitflow e cancellati local+remote; working tree puliti.
@@ -4707,3 +4707,662 @@ BLIND-C chiuso: i semi delle traduzioni del brick esistono e il launcher li riso
 ### Prova del 9 end-user definitiva di W3.2
 
 Meccanica completa misurata: l'endpoint che il launcher consuma serve le label risolte in tutte le 7 lingue. La prova browser finale — un utente che VEDE le voci tradotte nel launcher — resta W3.4 (spec E2E), perché è lì che il launcher intero viene esercitato come lo vede un umano.
+
+## 13.79 W3.3-prelude — blind spot wildcard `:param*` scoperto e contratto esteso: tribunale RED python incorporato (2026-12-19)
+
+### La scoperta (dottrina: il contratto copre ciò che la reference fa, non ciò che ci aspettiamo)
+
+Preparando W3.3 (module-assets serving) il reference crm monta la rotta `GET /api/v1/module-assets/:file*` — il parametro **wildcard trailing** che cattura zero o più segmenti residui del path. Censimento del contratto: il reference TS `compilePath` supporta il wildcard solo come ultimo segmento (throw loud altrimenti), cattura multi-segmento, zero-segmenti → assente, trailing-slash → stringa vuota — e **nessun golden vector lo copriva** (13 casi, zero wildcard). Il python `compile_path` non lo implementa affatto. Doppio blind spot: copertura contrattuale + implementazione.
+
+### Catena di prova — ogni anello misurato in questa sessione
+
+1. **Contratto esteso dalla reference, mai a memoria**: fixture `rpc-route-dispatch-fixture.ts` arricchita della rotta `GET /api/v1/assets/:file*` (handler restituisce il param catturato o null) + 5 casi nell'estrattore: `wildcard-multi-segment` (`css/themes/dark.css`), `wildcard-single-segment` (`photo.png`), `wildcard-zero-segments` (→ null), `wildcard-trailing-slash` (→ `""`), `construction/wildcard-not-last-throws`.
+2. **Correzione onesta del probe negativo**: il primo construction-probe `/api/v1/x/:rest*/tail` NON throwava — la reference valida il misuse del wildcard solo quando l'ultimo segmento è esso stesso un wildcard. Probe corretto in `/api/v1/x/:rest*/:tail*`; il golden ora misura il throw reale byte-esatto: `compilePath: wildcard ":param*" is only allowed as the last segment (/api/v1/x/:rest*/:tail*)`.
+3. **Oracolo TS verde**: 18/18 — l'estrazione è misura fedele della reference (incluso il throw).
+4. **Rigenerazione byte-identica** verificata (hash pre/post identico) — proprietà oracle dell'estrattore intatta.
+5. **Tribunale python RED genuino misurato nel dev container**: 13/18 — esattamente i 5 casi wildcard rossi (4 match → 404 perché il pattern non compila il wildcard; construction → nessun throw dove la reference throwa), i 13 pregressi verdi. La condanna è localizzata chirurgicamente sulla semantica mancante, zero drift altrove.
+6. **Governance aggiornata**: `registry/test-cases.json` rigenerato (13→18 entries — output generato, mai hand-edited); `python-expectations.json` flippato a `designed-red` con nota wave-reference — per la semantica del file, una superficie green che va rossa FAILS immediately, quindi la dichiarazione di verità precede il commit.
+
+### Stato della tranche — APERTA, implementazione pendente
+
+Questo commit chiude la tranche **estrazione + condanna misurata** (pattern identico a W3.1: il RED incorporato nella storia ufficiale prima dell'implementazione). Resta aperto: port python di `compile_path` wildcard in sdk-py → GREEN 18/18 → flip expectation a `green` → poi la rotta module-assets del brick (W3.3 vera).
+
+### Evoluzione di contesto assorbita mid-flight (2026-12-19)
+
+Durante il lavoro è atterrata la dottrina **arch-dynamic-port-fabric** ratificata (instance-pin, fleet docker-dev, waker): il piano di ripresa della lane ora prevede — dopo la chiusura wildcard — il port del machinery instance-pin in sdk-py (instance identity, `instance_id` nel registration payload + health endpoint, shadow pin-subscriptions) perché nel mondo nuovo i test delle lane pinnano la deliverability alla propria replica e mai più si rubano messaggi. Blind spot contrattuale correlato censito: i golden boot-orchestration non coprono `instance_id` nel payload di registrazione (la lane pin non ha esteso il contratto di fabbrica) — la chiusura spetta alla wave pin python, con estensione golden come da dottrina coverage-first.
+
+### Evidenza di sessione 2026-12-19 sera — chiusura tranche RED (stop-gate)
+
+1. **Oracle property verificata**: rigenerazione byte-identica dell'estrattore rpc-route-dispatch (hash pre/post identico), oracolo TS 18/18 verde, tribunale python 13/18 nel dev container.
+2. **Incident ambientale risolto**: il broker fixture dedicato `nats-lifecycle-spec` (porta 4229, mai il broker dev-stack) era exited da 10 ore — causa di TUTTI i `connection refused` su service-lifecycle/boot-orchestration/config-resolution in entrambe le lingue. `docker start` lo ha risanato; al ripulisti dell'ambiente i failure ambientali sono spariti.
+3. **ANOMALIA CROSS-LANE misurata e confermata — il contratto fabric è stale rispetto alla reference**: la lane pin ha fatto evolvere l'SDK TS (instance_id nel payload `service.register` e nelle health response) SENZA ri-estrarre i golden. Misura pulita: TS service-lifecycle 1/7, boot-orchestration 1/9, http-server-boot 8/11 — drift chirurgico sul solo campo `instance_id` inserito dopo `base_url`. Il python sulle stesse superfici è VERDE perché implementa il comportamento pre-pin che il contratto stale descrive ancora (l'ironia documentata: la reference è rossa sul proprio contratto, il port è verde). **Nodo di design per la risoluzione**: `instance_id` è non-deterministico (hostname + suffix random su host) — serve masking volatile runner-side (precedente consolidato: maskMigVolatileDeep &co, commento `positional volatile masking stays runner-side` in service-lifecycle-fixture.ts:102) oppure un hook deterministico SDK. **Decisione utente richiesta — tocca i golden condivisi con la lane C#.**
+4. **Flake intercettato e corretto**: write-path [py] ha fallito una volta `restore/happy-path` su maschera timestamp posizionale (`<ts-2>` vs `<ts-3>` — collasso di tick sotto carico parallelo della rigenerazione); ri-misura isolata 10/10 verde. La matrice è stata ri-emessa dal report isolato (fase --emit-only, proprietà oracle deterministica) — nessuna regressione write-path.
+5. **Matrice committata onesta, mai ripristinata**: la dottrina DR-6 vieta hand-editing; ripristinare gli artifact stale avrebbe nascosto sia il designed-red sia il drift. La matrice ora registra la verità: ts `-` sulle tre superfici pin-drifted, py `-` su rpc-route-dispatch (designed-red), tutto il resto verde.
+6. **Censimento finale bun test 417/426**: 9 failure = 2 allarmi designed-red corretti della tranche wildcard (python oracle rosso, cella py `-` — si ribaltano a verde quando il port atterra) + 7 allarmi pre-esistenti del drift pin (tutti su celle/aggregati TS — zero relazione con la tranche). Riparazioni di tranche eseguite nel percorso: spec/manifest.json counts 13→18, report canonici ri-misurati freschi (TS 18/18, py 13/18).
+
+### Chiusura GREEN della tranche — port wildcard python atterrato (2026-12-19 sera, stessa sessione)
+
+1. **Port implementato in sdk-py `compile_path`** (`rpc_router.py`) — mirror byte-exact della reference TS `compilePath`: wildcard trailing `:name*` legale solo come ultimo segmento (validazione PRIMA del pop, su tutti i segmenti non-finali che terminano con `*` — quirk reference fedelmente riprodotto: il messaggio d'errore porta la stringa letterale `":param*"`, non il nome reale del parametro); meccanica identica — nome estratto con slice `[1:-1]`, segmento rimosso, suffisso `(?:/(.*))?` opzionale, nome wildcard pushato DOPO i parametri posizionali così gli indici dei gruppi regex si allineano; zero-segmenti → gruppo opzionale non partecipa → parametro `None` (l'undefined della reference); trailing-slash → gruppo partecipa con cattura vuota → `""`. Classe `Error` del router (il mirror python del plain Error JS — il nome È superficie contrattuale perché il golden misura error_name).
+2. **GREEN 18/18 al primo colpo** — tribunale python nel dev container `primebrick-py-boilerplate:dev` (docker-enforced, mai host python): tutti i 18 casi byte-esatti, inclusi i 5 wildcard prima rossi. Non-vacuo per costruzione: il RED genuino 13/18 è committato nella storia ufficiale della stessa giornata, stessa macchina, stesso harness.
+3. **Verifiche sdk-py intatte**: unittest 129/129 + governance GREEN.
+4. **Flip expectation a `green`** in `python-expectations.json` (nota wave rimossa — la superficie è sanata), matrice rigenerata: rpc-route-dispatch ora `+ | +`, totals_py 18/0.
+5. **Gate finale bun test 419/426**: i 2 allarmi designed-red della tranche si sono ribaltati verdi. Restano esattamente i 7 failure pre-esistenti del drift instance_id cross-lane (boot-orchestration, http-server-boot, service-lifecycle — tutti su celle/aggregati TS o composizioni che includono la cella TS rossa; zero relazione con il lavoro python). La decisione sulla rappresentazione contrattuale di `instance_id` (masking volatile / hook deterministico SDK / esclusione) resta PENDENTE lato utente — bloccante per la wave pin python, non per W3.3.
+## 13.80 — W3.3 implementata: C8 citizenship GREEN 7/7 + scoperta transport-edge (prova del 9) — root cause catturata sul filo (2026-12-19)
+
+### Tranche implementativa — tutto misurato in sessione
+
+RED genuino pre-implementazione: `FAIL C8 — chunk status 404 No route matched GET /api/v1/module-assets/boilerplate-pages.js`. Implementazione nel brick py-boilerplate: `module_assets.py` (mirror delle semantiche crm byte-exact: normalize+resolve+prefix containment, vite-hashed immutable / predictable no-cache, 404 RFC7807 `MODULE_ASSET_NOT_FOUND`), build di boot che materializza `fe/dist` con chunk + sibling `.sha256` + `.deps.json`, pagina custom vanilla `mountPage(el, ctx)` (zero vendor deps — insegna il pattern), tre RPC oneste (server-info, test-items-stats aggregate DB reale, guarded-error RFC7807-shaped), nav declaration con leaf `rpc-demo` + route `kind:"page"` `component_format:"esm-mount"` accettata dall'enrollment, patch seed labels ×7 lingue + MANIFEST ri-firmato (5 patch). **GREEN misurato due volte sul codice finale: `brick-citizenship — PASS 7 FAIL 0` — chunk 6082B integrity-verified, RPC 3/3, leaf enrolled.**
+
+### Porting-lesson duratura — doppio Content-Length
+
+Il server HTTP python (trasporto buffered) emette SEMPRE il proprio `content-length` computato dal body nel flush — diversamente da Node streaming dove l'handler deve dichiararlo. L'handler portato che dichiarava il proprio produceva header duplicato: **curl tollera, Node fetch/undici rigetta con `fetch failed`**. Regola per ogni port futuro di serving asset/file: in python MAI dichiarare Content-Length negli handler — il trasporto lo possiede.
+
+### 🚨 Scoperta maggiore — il gap transport-edge (prova del 9 attraverso il gateway reale)
+
+La prova del 9 end-user (attore Casdoor effimero reale, token vero, percorso launcher attraverso `/svc/boilerplate/...` sul gateway BE:3001) ha rivelato: **tutte le rotte autenticate del brick python rispondono 401 `AUTH_USER_CONTEXT_MISSING` attraverso il gateway**, mentre le rotte pubbliche (openapi, health) passano 200 e gli hit diretti col pattern forged-headers della citizenship passano.
+
+**Isolamento chirurgico** (stesso token, stesso gateway, stessa finestra): crm TS `GET entities/sequence/list` → **200**; boilerplate python `GET entities/test_item/list` → **401**. Il difetto è python-side, non piattaforma.
+
+**Root cause catturata sul filo** (probe temporaneo nell'sdk, poi rimosso e verificato pulito): gli header in arrivo al brick attraverso il gateway sono `x-pb-keygen/nonce/sealed/service/signature/timestamp` + forwarding standard — **nessun `x-user-id` in chiaro esiste sul filo reale**. L'identità dell'utente viaggia cifrata nel blob AES-GCM `x-pb-sealed` e la richiesta è firmata proof-of-possession (esattamente quanto il commento della reference TS dichiara: "nothing sensitive travels cleartext"). Il TS SDK brick-side verifica la firma all'edge, apre il blob, ricostruisce gli header plaintext e POI deserializza l'utente. **L'SDK python non possiede nessuno di questi strati**: legge header plaintext che sul filo reale non esistono.
+
+**Dimensione dello scoperto** (reference TS): `auth/http-signing.ts` (308 righe — canonical construction, HMAC, AES-GCM seal, derivazione chiavi per generazione, skew 30s), `auth/edge-verification.ts` (lato ricevente), più la catena KMS custody (`kms/dek-custody.ts`, `internal-kms-provider.ts`, `redis-mesh-root-store.ts`) che alimenta le chiavi. Consumatori: `http/http-server.ts` (l'edge verification vive nel server). Copertura contrattuale fabric-spec: esistono superfici `crypto`, `message-key-provider`, `auth-gateway-identity` — ma la composizione signing/sealing/edge-verification **non appare coperta da golden dedicati** (da verificare in extraction TIC): la wave richiederà probabilmente estrazione contrattuale nuova PRIMA del port, secondo procedura poliglotta standard.
+
+**Conseguenze oneste**:
+1. La citizenship GREEN misura un percorso dev-trust (header plaintext forgiati diretti al brick) che la produzione non usa mai — resta valida come harness di conformità funzionale, ma NON è la prova end-user
+2. Il brick python oggi accetta identità forgiate in plaintext da chiunque raggiunga la sua porta — tollerabile nel dev dietro rete docker, architetturalmente aperto
+3. **W3.4 (spec E2E browser) è impossibile finché questo strato manca** — il browser passa sempre dal gateway; niente transport-edge, niente prova del 9 finale della wave
+
+**Decisione pendente utente**: wave transport-edge (estrazione contratto + port signing/sealing/edge-verification + lato server python) come wave dedicata prima di W3.4 — oppure altra sequenza. Il lavoro W3.3 è committato a sé: implementazione completa e verde sulla sua spec, il gap è ortogonale.
+## 13.81 — W4 TIC: transport-edge HTTP provenance — disegno wave con receipts complete (2026-12-19)
+
+Wave ratificata dall'utente (opzione A del report W3.3). Obiettivo end-user: l'attore autenticato attraverso il gateway reale riceve 200 dalle rotte python; l'iniezione plaintext forgiata riceve 401.
+
+### Doc receipts (doc:line) — lettura byte-exact del reference prima di qualsiasi implementazione
+
+- `primebrick-v3-sdk/src/auth/http-signing.ts:1-308` — il contratto completo: derivazione `signing_key(svc,gen)=HMAC(mk(gen),"http-sign:"+svc+":"+gen)`, `sealing_key(gen)=HMAC(mk(gen),"http-seal:"+gen)`; canonico `METHOD
+path
+timestamp
+nonce
+sha256hex(body)
+sha256hex(sealed)`; blob `base64url(iv12).base64url(ct+tag16)` con plaintext ext-json; wire `x-pb-service/keygen/timestamp/nonce/signature/sealed`; ordinamento verifica con codici distinti AUTH_SIGNATURE_MISSING/STALE/REPLAY_DETECTED/KEY_GENERATION_UNKNOWN/SIGNATURE_INVALID/SEALED_MALFORMED/SEALED_INTEGRITY; skew ±30s; publisher fail-closed AUTH_SIGNING_KEY_UNAVAILABLE
+- `primebrick-v3-sdk/src/auth/edge-verification.ts:1-50` — il glue ricevente: buffer body una volta → verifica → strip cleartext sensitivi (anti-iniezione) → merge unsealed; il downstream vede identità come se fosse in chiaro
+- `primebrick-v3-sdk/src/auth/nonce-cache.ts:1-69` — anti-replay: Redis `SET NX PX` o sliding window in-memory; TTL=skew+15s; fail-closed su errori cache; solo metodi write
+- `primebrick-v3-sdk/src/http/http-server.ts:154-182` — il gate: modi enforce/verify-if-present/off; non-firmato+cleartext-identity → rifiuto sempre; `/health` sempre pubblico; body re-armed dopo verifica
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:1056` — **default `enforce` per ogni US TS**; nessun brick dichiara esenzioni proprie (crm/boilerplate censiti)
+
+### Censimento fondazione python — molto più solida del previsto
+
+- `message_key_provider.py` ESISTE — port completo con derivazione per generazione, wiring boot in `create_microservice.py:132` (`read_generations("global","service_message_key_material")`) + refresh su rotation hints. Il materiale chiave FLUISCE già nel brick
+- `nats_events.py` — AES-256-GCM sealing già implementato per le envelope NATS (`seal_envelope` da `primebrick_core.fabric_crypto`): la primitiva crittografica è contrattata e verde
+- MANCA: `http_signing.py` (canonico+derivazioni+seal/open+sign/verify), `nonce_cache.py`, `edge_verification.py`, il gate nel server `http_server.py`
+
+### Copertura contrattuale — il gap da estrarre
+
+`registry/test-cases.json`: zero casi http-signing/edge — la superficie NON è contrattata. Le primitive AES-GCM envelope (`golden/crypto`) e il message-key-provider sono coperti, ma la COMPOSIZIONE http-specifica (canonico, label di derivazione, formato blob, ordinamento errori, comportamento gate) va estratta ex novo: wave extraction-first per procedura poliglotta.
+
+### Conseguenza dottrinale maggiore sulla citizenship
+
+Con il gate enforce, gli hit diretti unsigned della citizenship muoiono per costruzione (C2 openapi direct, C5 CRUD direct, C8 con x-user-* plaintext = **iniezione rifiutata** — esattamente come nel mondo TS). La spec va ri-ancorata al percorso reale: attraverso il gateway, o con firma onesta nel harness se il contratto la copre. Non è una regressione: è la morte progettata di un percorso che la produzione non usa mai.
+
+### Slice design
+
+- **W4.1** — extraction superficie `http-provenance` in fabric-spec (casella canonico/derivazioni/seal-open/verify-ordering/gate-behavior) + RED python incorporato
+- **W4.2** — port python `http_signing.py`+`nonce_cache.py`+`edge_verification.py` → tribunale GREEN nel dev container
+- **W4.3** — wiring gate enforce in `http_server.py` + ri-ancoraggio citizenship al percorso gateway + spec end-user GREEN
+- Boundary: NON in W4 — publisher client internalFetch python (nessuna chiamata outbound nel boilerplate; il sign esiste comunque nel port perché il contratto lo misura), multi-replica Redis nonce (in-memory corretto single-instance dev), rotazione reattiva oltre il boot refresh già esistente
+
+
+---
+
+## 13.81 — W4.1 LEDGER: estrazione superficie http-provenance — oracle verde, python designed-red, committata
+
+**Data**: 2026-12-19 (sera). **Esito**: CHIUSA — extraction tranche committata e pushata in fabric-spec `999dd24` su `feature/vault-rotation-hint`.
+
+### Cosa è stato costruito
+
+- **`tools/http-provenance-fixture.ts`** — fixture condiviso extractor/testee: materiale chiave fixture-fake (`FIXTURE_PART_B`), derivazione INDIPENDENTE delle chiavi (three-way pin: fixture deriva con la stessa costruzione HMAC delle reference, così un drift nella reference rompe il pin), envelope ext-json del plaintext identità
+- **`tools/extract-http-provenance.ts`** — extractor con catalogo 25 casi in 4 famiglie: `canonical/*` (costruzione canonica byte-exact: method-uppercasing, query preservation, body absent vs present, sealed absent vs present), `sign-verify/*` (roundtrip positivo + taxonomy negativa completa: missing headers, skew oltre ±30s, replay su metodo write, generazione sconosciuta, firma mismatch, sealed malformato, integrità GCM violata), `seal-open/*` (vettori cross-lingua con IV fisso per riproducibilità), `behavioral/nonce-cache` (memoria anti-replay: seconda presentazione dello stesso nonce rifiutata)
+- **`golden/http-provenance/vectors.json`** — 25 casi estratti, oracolo byte-identico verificato (riestrazione rigenera lo stesso file)
+- **Testee**: `ts/http-provenance-testee.ts` (verde 25/25) e `py/http-provenance-testee.py` (fatale-by-design: machinery assente → **0/25 misurato nel dev container**, mai host python)
+- **Wiring**: dispatch in `harness/run.ts`, enrollment manuale in `tools/build-compliance.ts` PY_TESTEES, manifest + census `registry/test-cases.json` (machine-generated), expectations python designed-red, spec di governance aggiornate col precedente W20a ("thirty-four harness-executed surfaces (W4: http-provenance joined)")
+
+### Incidente ambientale risolto in sessione (falsi rossi, mai tollerati)
+
+Il container `nats-lifecycle-spec` era morto (vittima reshuffle flotta) causando falsi rossi su boot-orchestration/config-resolution/service-lifecycle. Riavviato e ri-misurato: config-resolution ts 9/9 risanato, boot-orchestration py 9/9 risanato. I rossi residui ts (boot-orch 1/8, service-lifecycle 1/6, http-server-boot 8/3) sono il **drift pin genuino pre-esistente** — `instance_id` compare nelle risposte health ma non nei golden — identico alla baseline committata, decisione utente pendente.
+
+### Censimento finale suite: 419 pass / 7 fail — attribuzione completa
+
+Tutti e 7 i failure sono la famiglia pin-drift pre-esistente (acceptance §7.3, boot-orch matrix wires ×1, http-server-boot wires ×2, ts census count, service-lifecycle twelfth, OTel ts column). **Zero failure riconducibili alla tranche W4.1** — il designed-red della superficie nuova è wired correttamente e le spec expectations-driven passano.
+
+### Prossimo passo
+
+W4.2 — port python del lato ricevente: `http_signing.py` (canonical build, key derivation, seal/open, sign/verify con ordinamento errori esatto), `nonce_cache.py` (sliding window in-memory, fail-closed), singleton accessor in `message_key_provider.py` (manca: il provider esiste ma non ha accessor di processo). Verde atteso: tribunale 25/25 nel dev container → flip expectations → riemissione matrice.
+
+
+---
+
+## 13.82 — W4.2+W4.3 LEDGER: transport-edge python COMPLETO — la wave W4 è chiusa, il brick è cittadino del perimetro interno
+
+**Data**: 2026-12-20 (notte). **Esito**: CHIUSA — la wave intera. Commit: sdk-py `ee7f2c4` (port) + `c5fee4b` (wiring), fabric-spec `30d70f1` (flip green) + `46ef936` (matrice riemessa), us-v3 `5abee49` (brick enforce), workspace questa entry + citizenship ri-ancorata.
+
+### W4.2 — il port python (tribunale 25/25 al primo colpo)
+
+- **`http_signing.py`** — costruzione canonica byte-exact, derivazione chiavi label-separated sul materiale message-key (`http-sign:<svc>:<gen>` / `http-seal:<gen>`), seal/open AES-256-GCM col layout blob contrattuale (`base64url(iv12).base64url(ct+tag)` unpadded), publisher fail-closed, verifier con la tassonomia ordinata esatta (MISSING→STALE→REPLAY→KEYGEN malformed/unknown→SIGNATURE_INVALID→SEALED_MALFORMED/INTEGRITY). Error string byte-exact inclusi gli em-dash U+2014
+- **`nonce_cache.py`** — sliding window in-memory, TTL skew+15s, fail-closed by construction. Boundary onesto: niente backend Redis nel python SDK (single-instance dev corretto; multi-replica è wave futura, ledgered)
+- **singleton accessor** in `message_key_provider.py` — `set/get_message_key_provider`, mirror esatto del TS
+- Tribunale python **25/25 nel dev container alla prima misura** — zero iterazioni. Suite repo 129/129 in-container (host python ha drift nats-py preesistente, irrilevante), governance verde
+
+### W4.3 — wiring live e chiusura del varco
+
+- **`http_server.py`**: il gate enforce ora verifica davvero (prima c'era la metà negativa fake del W9). Strip cleartext sensibili come anti-iniezione + merge unsealed lowercase. Il trasporto python bufferizza il body per costruzione — il re-arm TS è gratis. Nota conforme: `invalid-signature-401` nel golden http-server-boot passa ora per la ragione giusta (timestamp stale → STALE reale dalla catena di verifica)
+- **`create_microservice.py`**: singleton settato INCONDIZIONATAMENTE come la reference (prima il provider andava perso se il primo refresh falliva — self-heal reattivo impossibile)
+- **brick `__main__.py`**: `internal_provenance="enforce"` — mirror del default effettivo TS
+- Superfici conformance ri-misurate dopo il wiring: http-server-boot py 11/11, boot-orchestration 9/9, service-lifecycle 7/7, config-resolution 9/9 — tutte verdi
+
+### Le misure end-user — la prova del 9 della wave
+
+- **brick-gateway-provenance spec: 6/6 GREEN** — P1 lista entità attraverso il gateway reale con attore Casdoor vero 200; P2 RPC 200; P3 asset 200 javascript; P4 forgiato cleartext diretto **401 (il varco è MORTO)**; P5 unsigned diretto 401 AUTH_SIGNATURE_MISSING; P6 health pubblica
+- **citizenship ri-ancorata: 7/7 GREEN** — tutte le probe HTTP tranne /health viaggiano ora il percorso di produzione (`/svc/<code>` proxy BE, attore effimero reale mintato in Casdoor). La forgiatura cleartext che la spec un tempo recitava è morta per costruzione — ciò che la produzione non fa mai, la spec non misura più
+
+### Finding cross-lane parcheggiato — cache-control nel proxy BE (evidenza per la lane BE)
+
+Il proxy BE (`proxy-service.ts` FORWARDED_RESPONSE_HEADERS) inoltra una allowlist chiusa di header risposta che scarta `cache-control` per ogni risposta non-SSE — **uniformemente, per i brick TS come per il python**. Il contratto di caching immutabile degli asset vite-hashed non raggiunge mai il browser attraverso il gateway. Trovato durante il ri-ancoraggio C8: la probe cache-control è stata rimossa dalla citizenship perché condannerebbe il brick per ciò che nessun brick controlla. La decisione se inoltrarlo (e con quali criteri per le risposte API) appartiene alla lane BE — stessa dottrina del difetto TranslationsService.
+
+### Stato finale della wave
+
+Censimento fabric-spec invariato: 419 pass / 7 fail — i 7 sono tutta la famiglia pin-drift `instance_id` preesistente (decisione utente ancora pendente), zero riconducibili a W4. **W3.4 (spec E2E browser) è ora SBLOCCATA** — l'utente vero nel browser può essere riconosciuto dal brick python attraverso il gateway.
+
+## 13.83 — W3.4 LEDGER: spec E2E browser 7/7 GREEN — la wave W3 è chiusa, il brick python è indistinguibile per l'utente reale
+
+**Data**: 2026-12-20 (notte). **Esito**: CHIUSA — W3.4, ultimo mattone della wave W3. Commit: fe-v3 (spec + testid row-actions), workspace questa entry.
+
+### La spec — design §13.65 ratificato, mai deviato
+
+`primebrick-fe-v3/src/e2e/python-brick-citizenship.spec.ts` — 7 test seriali (seriali per costruzione: ognuno vive dello stato del precedente), browser headed chromium, attore effimero per-worker (`e2e_admin_w{n}`), locale pinnato it-IT perché la risoluzione traduzioni è assertion surface byte-exact, wait budget 5s ovunque:
+
+1. **T1 nav visibility** — leaf `/system/boilerplate/test_items` nella sidebar con label "Elementi di test" (traduzione seedata), mai la chiave grezza; leaf rpc_demo "Demo RPC" nello stesso albero
+2. **T2 ELT list** — il renderer generico meta-driven mostra righe reali dal database
+3. **T3 create via form** — form auto-derivato (`entity-form-surface`, campi name/note), submit, la riga appare in lista
+4. **T4 update** — row-actions → edit → form caricato → nota modificata visibile in lista
+5. **T5 delete** — row-actions → delete → confirm gate obbligatorio → la riga sparisce (cleanup incorporato nella prova)
+6. **T6 custom page RPC** — il chunk remoto si monta (integrity sha256 verificata dall'host prima dell'import: il mount È la prova), le tre RPC demo invocate — server-info dati onesti, stats count reale dal DB, guarded-error RFC-7807 renderizzato come contenuto; titolo risolto in italiano
+7. **T7 cross-proof** — shape API identica al reference crm TypeScript: ogni template rotta python esiste identico nel reference (niente di alieno), nucleo CRUD completo, envelope list byte-identico. Oracolo onesto per inclusione + nucleo: le rotte entità sono condizionali dalle ops abilitate — customer ha duplicate/export/purge che test_item disabilita per design; uguaglianza esatta sarebbe un oracolo falso
+
+### Correzioni di integrazione trovate dalla misura RED (il lavoro onesto della spec)
+
+- **testid mancanti sulle row-actions built-in** — Edit/Delete/Restore dei menu riga non avevano `data-testid` (violazione della convenzione E2E del repo): aggiunti in `TableRow.svelte` shared (`row-action-edit/delete/restore`). Beneficia ogni entità della piattaforma, non solo il brick python
+- **locale pin** — la risoluzione traduzioni della pagina custom segue la locale di sessione: il pin it-IT va applicato in ogni test che asserisce testo tradotto, non solo T1
+- **normalizzazione entità in T7** — il filtro loose `includes("customer")` catturava le entità sorelle customer_account/consent/contact; corretto a match esatto di segmento. Sintassi parametri openapi `{uuid}` (non `:uuid` della registrazione interna) — contratto byte-exact uniforme su entrambi i lati del confine linguistico
+
+### La misura finale
+
+**7/7 GREEN in singola run headed chromium, 42.5s** (finestra di stabilità 02:31). Ogni test verde nella stessa esecuzione seriale: nav tradotta, lista reale, CRUD completo via browser, custom page + RPC + error surface, cross-proof TypeScript. Typecheck fe-v3 pulito (svelte-check 0 errori, check-stringify clean, wait-budget clean su 148 spec — la spec rispetta la dottrina dei 5s per costruzione).
+
+### Tempesta dev-watch durante la sessione (nota ambientale)
+
+Una lane parallela attiva su primebrick-v3-sdk/dal-v3 TS ha tenuto la piattaforma dev in restart-storm continuo per tutta la sessione (ogni save SDK riavvia gateway + tutti i servizi). Le misure sono state raccolte in finestre di stabilità con retry-loop: i fallimenti intermedi erano posizionalmente casuali e sempre correlati ai riavvii, mai riproducibili a piattaforma stabile.
+
+### Finding robustezza parcheggiato — gateway_online frame perso su keygen sconosciuta
+
+Log brick python ore 01:02: `service.gateway_online frame rejected: MESSAGE_KEY_GENERATION_UNKNOWN: no key for generation 334` — l'annuncio di restart del gateway era sigillato con una generazione chiave che il brick non aveva ancora; il frame è stato scartato e **la ri-registrazione per quel restart è andata persa** (il brick si è ri-registrato solo all'annuncio successivo). Se il gateway riavvia una volta sola subito dopo una rotazione chiavi, il brick python resta non registrato fino all'evento successivo. Da verificare: come gestisce il TS lo stesso caso (refresh-on-unknown-generation reattivo?). Candidato finding per una wave robustezza futura — stessa dottrina dei finding BE parcheggiati.
+
+### Stato wave W3 — CHIUSA INTERAMENTE
+
+W3.1 nav-derivation ✓ — W3.2 translations+schemas ✓ — W3.3 assets+custom-page ✓ — W3.4 browser E2E ✓ — W4 transport-edge ✓ (interludente ma necessario). Il brick python boilerplate è un cittadino completo della piattaforma, provato end-to-end dalle API al browser reale. Restano nel programma: wave pin (instance_id — decisione utente pendente), wave di allargamento, i finding parcheggiati.
+
+
+## 13.84 — W5 TIC: wave pin python — instance-pin machinery port + contract healing (2026-12-20)
+
+**Trigger**: "procedi" post-W3. La wave pin era la prossima seam ledgerata; la
+decisione `instance_id` pendente si è RISOLTA nel censimento documentale —
+la risposta era già nella dottrina, mai una domanda da porre.
+
+### DOC RECEIPTS (letti questa sessione, mai memoria)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| arch-polyglot-python-microservices.md:4732 | scope wave pin: "instance identity, instance_id nel registration payload + health endpoint, shadow pin-subscriptions"; chiusura contrattuale con estensione golden coverage-first | il perimetro ratificato della wave — mai rinegoziato a memoria |
+| arch-polyglot-python-microservices.md:4738 | nodo design: masking volatile runner-side (precedente consolidato) vs hook deterministico vs esclusione; TS rossa sul proprio contratto stale, python verde sul pre-pin | la trilemma testuale — risolto sotto |
+| arch-dynamic-port-fabric.md:529 | instance_id grammar: token NATS-safe `[a-z0-9-]`; hostname docker + suffix boot 8 hex per host-multiplex safety | la grammatica contrattuale del valore |
+| sdk/src/service/instance-identity.ts:17-21 (docblock) | "never from configuration — nothing to seed, nothing to collide" — identità self-evident dal sistema operativo | **la risoluzione del trilemma** (sotto) |
+| sdk/src/service/instance-identity.ts:36-44 | getInstanceId: hostname sanitizzato; containerizzato → host puro (container id unico per costruzione docker); host bare → host+`-`+8hex random per-boot; cached per processo | la logica esatta da portare — byte-semantica |
+| sdk/src/service/instance-identity.ts:48-53 | pinSubjectFor: `pin.<iid>.<subject>`; ephemeral core by construction: nessuno stream di piattaforma cattura mai `pin.>` | la grammatica shadow |
+| sdk/src/service/service-registrar.ts:156,255 | instance_id in payload register E heartbeat | entrambi i payload contrattuali |
+| sdk/src/http/http-server.ts:137,145 | health endpoint risponde instance_id (200 e 503) | la superficie health |
+| sdk/src/nats/nats-routes.ts:344-351 | ogni route core/durable monta shadow pin SENZA queue group, core NATS, governance chain IDENTICA | la semantica shadow — pertinente solo dove esistono route |
+| fabric-spec/tools/service-lifecycle-fixture.ts:102 | "positional volatile masking stays runner-side" — outcome raw, masking nel runner | il precedente consolidato per valori volatili nei golden |
+| fabric-spec/harness/run.ts:577-580 | masking posizionale runner-side: `<uuid-N>/<ts-N>` per prima apparizione; goldens memorizzano placeholder masked | la macchina esistente da estendere a instance_id |
+
+### Risoluzione del trilemma instance_id — la risposta era nella dottrina
+
+1. **Hook deterministico (env/config override)**: CONTRADDICE la dottrina
+   ratificata della lane pin stessa — il docblock reference dichiara
+   testualmente "never from configuration — nothing to seed, nothing to
+   collide". Un override configurabile riaprirebbe esattamente la collisione
+   che il design ha chiuso per costruzione. Opzione morta per dottrina.
+2. **Esclusione**: instance_id è superficie contrattuale viva (registration,
+   heartbeat, health — il proxy ci instrada il pinning). La dottrina
+   coverage-first vieta di lasciare contratto scoperto. Opzione morta.
+3. **Masking volatile runner-side**: il precedente consolidato
+   (maskWriteVolatileDeep/maskMigVolatileDeep — `<uuid-N>`, `<ts-N>` per
+   prima apparizione) copre esattamente questa classe: valori non
+   deterministici per design la cui POSIZIONE è deterministica. Unica
+   opzione coerente — **ratificata per precedenza documentale, non per
+   scelta**. Estensione: `<instance-id>` singolo (entro uno scenario boot
+   l'identità è costante per costruzione — la cache per-processo del
+   reference lo garantisce), non numerato.
+
+### Censimento dello stato reale (evidenza, mai asserzione)
+
+- Golden boot-orchestration/http-server-boot/service-lifecycle: `instance_id`
+  ASSENTE ovunque — estratti pre-pin, il contratto è stale rispetto alla
+  reference (l'anomalia cross-lane già ledgerata: la lane pin ha evoluto
+  l'SDK senza ri-estrarre)
+- Python SDK: NESSUN modulo instance-identity; registration/heartbeat senza
+  instance_id; health senza instance_id — il python implementa il mondo
+  pre-pin che il contratto stale ancora descrive (per questo è verde)
+- Sottoscrizioni python: SOLO machinery fabric interna (vault rotation,
+  registrar inbox, gateway watch, config-changed) — **non esiste serving di
+  route NATS utente in python**. Le shadow pin non hanno nulla a cui
+  attaccarsi: boundary onesto della wave — le shadow saranno obbligatorie
+  per costruzione quando il serving route python atterrerà (wave
+  allargamento), e il contratto estratto dal TS già le misurerà
+- Reference drift misurato: TS rossa su service-lifecycle 1/7,
+  boot-orchestration 1/9, http-server-boot 8/11 — chirurgico su instance_id
+
+### Design wave — due slice
+
+**P1 — contract healing + estensione masking** (fabric-spec):
+estendere la famiglia volatile masking con `<instance-id>` (regex grammatica
+NATS-token sulle chiavi `instance_id`); applicarla negli estrattori delle tre
+superfici + nei driver runner corrispondenti; ri-estrarre i golden (la
+reference post-pin diventa contratto — healing dell'anomalia cross-lane);
+oracolo TS verde di nuovo; python flippa designed-red onesto (non ha ancora
+la machinery). I 7 fail preesistenti muoiono qui.
+
+**P2 — port python** (sdk-py):
+`instance_identity.py` (sanitize hostname, container detection via
+`/.dockerenv`+`KUBERNETES_SERVICE_HOST`, suffix random 8hex solo su host,
+cache per-processo — mirror semantico byte-esatto); instance_id in
+register+heartbeat payload; instance_id in health 200/503. Tribunale verde
+nel dev container, matrice ri-emessa, suite stabile.
+
+**Spec end-user** (step 2 protocollo, RED prima): il brick boilerplate reale
+registra instance_id vivo nel service registry; health attraverso il gateway
+espone lo STESSO instance_id; il proxy pinning x-pb-instance-pin instrada al
+brick python come a qualsiasi brick TS (pin corretto → 200, pin errato →
+502 PIN_INSTANCE_UNAVAILABLE mai reroute silenzioso).
+
+
+## 13.85 — W5 execution ledger: P1 contract healing + sanatura async cross-lane + FINDING race refresh chiavi (2026-12-20)
+
+### P1 eseguito — masking instance_id nel contratto
+
+La famiglia volatile-masking è stata estesa con `<instance-id>` key-driven
+(`tools/write-fixture.ts` — single-token, mai posizionale: due valori distinti
+in un caso sarebbero un difetto di fabbrica che il golden DEVE condannare, mai
+mascherare). I tre estrattori pin (service-lifecycle, boot-orchestration,
+http-server-boot) applicano il masking prima della scrittura golden — idempotente
+per costruzione. Ri-estrazione eseguita: oracle property verificata byte-identica
+su re-run per tutte e tre le superfici. Tribunale TS tornato verde: 7/7, 9/9,
+11/11. Python designed-red onesto misurato: 1/7, 1/9, 8/11 — immagine speculare
+del vecchio drift TS, la machinery manca ancora (è il lavoro di P2).
+
+### Sanatura cross-lane — la migrazione async R.26 (Web Crypto)
+
+La lane parallela ha committato la migrazione R.26 node-purge: `deriveMessageKey`,
+`sealEnvelope`, `openEnvelope`, `decode/encodeMessage` e tutte le funzioni
+http-signing sono diventate `async` (sdk commits 6bfc38b, 958b1d9, 3e50ae3,
+c1e7fd2 — terreno ratificato e stabile). Sanati tutti i call site del harness
+fabric-spec: extract-crypto (14 siti), crypto-testee, events-fixture,
+boot-orchestration-fixture, service-lifecycle-fixture, http-provenance-fixture.
+Verifica empirica decisiva: golden crypto **byte-identico** dopo la migrazione —
+HMAC-SHA256 non ha gradi di libertà implementativi, il contratto byte-exact
+sopravvive al cambio di motore crittografico. Crypto tribunal TS 16/16 verde.
+Python http-provenance 25/25 intatto (l'sdk-py non è toccato dalla migrazione).
+
+### FINDING — race condition nel refresh reattivo delle chiavi (difetto produzione)
+
+Scoperto durante la diagnosi degli ultimi 6 fail http-provenance TS. Meccanismo
+provato empiricamente con tre sonde consecutive (stesso codice, stesse chiavi):
+
+1. verifica richiesta valida da sola → **passa**
+2. stessa verifica subito dopo un lookup su generazione 99 (sconosciuta) →
+   **fallisce** con AUTH_KEY_GENERATION_UNKNOWN sulla generazione 2, valida
+3. stessa verifica dopo 500ms di settle → **passa di nuovo**
+
+Causa radice in `sdk/src/nats/message-key-provider.ts` `refresh()`: la procedura
+esegue `keys.clear()` e POI ri-deriva le chiavi asincronamente. Pre-migrazione
+la derivazione era sincrona — la finestra non esisteva. Post-migrazione Web
+Crypto la derivazione è async reale: esiste una finestra in cui la mappa è
+vuota/parziale. Il grilletto: un singolo messaggio con generazione sconosciuta
+attiva `refreshReactive()` fire-and-forget. **In produzione**: un messaggio
+malformato o traffico di rotazione legittimo può svuotare la mappa chiavi di un
+servizio per una finestra temporale, facendo fallire TUTTE le verifiche di
+traffico legittimo concorrente — micro-blackout di autenticazione auto-inflitto
+nel cuore della sicurezza interna. Stessa famiglia del finding gateway_online
+parcheggiato in §13.83 (generazione 334): non un caso isolato ma la stessa
+debolezza, ora resa concretamente dannosa dalla migrazione.
+
+Correzione candidata (chirurgica, ~10 righe, un file): derivare in una mappa
+temporanea e scambiare atomicamente a fine refresh — le chiavi vecchie restano
+valide per tutta la ricarica. Il SDK è terreno della lane parallela: la
+decisione A (applico io ora) / B (parcheggio per la lane) è **pendente presso
+l'utente** — riprendere da qui.
+
+### Stato misure al checkpoint
+
+- crypto TS 16/16, http-provenance TS 19/25 (i 6 fail sono TUTTI la race —
+  verificato caso per caso: falliscono solo i verify che raggiungono la
+  derivazione chiave dopo il caso trigger open/unknown-generation)
+- pin surfaces TS verdi, python designed-red come da design
+- famiglia matrix-stale attesa (ri-emissione a fine slice per protocollo)
+- spec end-user pin RED onesto misurato: PASS 1 FAIL 3 — condanna progettata
+  (scripts/brick-instance-pin.test.mjs in workspace)
+
+
+## 13.86 — W5-race TIC: correzione race refresh chiavi SDK — decisione utente A ratificata (2026-12-20)
+
+### DOC RECEIPTS (letti questa sessione, mai memoria)
+
+| doc:line | fatto acquisito | conseguenza operativa |
+|---|---|---|
+| sdk/src/nats/message-key-provider.ts:95-110 | `refresh()` esegue `keys.clear()` + `currentGeneration = null` e POI ri-deriva asincronamente (`await Promise.all` su `deriveMessageKey` webcrypto) | la finestra di black-out chiavi è strutturale post-migrazione: clear sincrono, riempimento async |
+| sdk/src/nats/message-key-provider.ts:80-93 | `refreshReactive` fire-and-forget, debounced; il commento design dice testualmente "throttle on ATTEMPTS, not just successes — a failing reader (vault table not provisioned yet) must not be hammered" | il design ANTICIPA reader transienti in fallimento — eppure `refresh()` su `material` null svuota le chiavi e non le ripristina mai: secondo difetto deterministico nella stessa procedura |
+| sdk/src/nats/message-key-provider.ts:119-123 | `keyForGeneration` miss → `refreshReactive()` — il grilletto della race è qualsiasi messaggio con generazione sconosciuta | traffico malformato o rotazione legittima aprono la finestra |
+| sdk/src/nats/__tests__/message-key-provider.test.ts:1-120 | convenzioni vitest: reader controllati, gate differiti, `vi.waitFor`, debounce parametrico | la spec RED si scrive con le stesse armi — gate sul reader per controllo deterministico della finestra |
+| arch-dynamic-port-fabric.md:1151 | ledger migrazione: `nats/message-key-provider.ts — deriveMessageKey async (boot/rotation cold path)` | la lane ha migrato la derivazione ad async dichiarandola cold path — ma il refresh reattivo è hot path di consumo: la messa in sicurezza mancante è esattamente questa |
+| arch-polyglot-python-microservices.md §13.85 | il finding con le tre sonde (passa / fallisce dopo gen-99 / ripassa dopo 500ms) | la spec RED deve riprodurre la stessa razza in forma deterministica |
+
+### Delibera utente
+
+Opzione A ratificata verbalmente ("2+3"): applico io la correzione ora — swap
+atomico della mappa chiavi a fine refresh + mai svuotare su lettura vault
+transientemente fallita. Il file `message-key-provider.ts` è fuori dal dirty
+set della lane parallela (nessuna collisione). Segue in parallelo la fetta P2
+del port pin python.
+
+
+## 13.87 — W5-race execution ledger: race CHIUSA — swap atomico nel refresh chiavi (2026-12-20)
+
+### Spec RED misurata (prima dell'implementazione, vitest nel sdk)
+
+Due condanne indipendenti, entrambe rosse pre-fix (2 failed / 6 passed):
+
+1. **race window** — sonda a microtask-hop multipli dentro la finestra del
+   refresh reattivo: pre-fix `keyForGeneration(2)` restituiva null a hop
+   intermedi (servizio interrotto), condanna captcha deterministica via gate
+   sul reader. Primo tentativo con sonda a singolo hop risultato VACUO
+   (aterrova prima del clear — gli hop async-function tra release del gate e
+   clear sono dettaglio di engine): corretta la sonda sull'invariante, mai
+   sul punto — documentato per posterità
+2. **null-material wipeout** — lettore vault che risponde null (transitorio):
+   pre-fix le chiavi valide sparivano definitivamente. Pienamente
+   deterministico, zero timing coinvolto
+
+### Implementazione (sdk/src/nats/message-key-provider.ts refresh())
+
+Derivazione in mappa temporanea + swap atomico in un singolo assignment
+sincrono a fine refresh: la finestra vecchia continua a servire per tutta la
+ricarica. Lettura null/fallita: early return PRIMA di qualsiasi mutazione —
+un'outage transitoria del vault non cancella mai chiavi la cui retention
+window è ampia giorni per design. Semantica di rotazione invariata: il
+current generation si ricalcola sul nuovo materiale esattamente come prima.
+
+### Spec GREEN eseguita in sessione
+
+vitest message-key-provider: **8/8 passed** (le 6 preesistenti + le 2 nuove).
+
+### Prova del 9 end-user — misura di conformità fabric-spec (la superficie reale)
+
+- la sequenza killer originale (open/unknown-generation poi verify valido
+  nello stesso processo): pre-fix AUTH_KEY_GENERATION_UNKNOWN sulla chiave
+  valida — post-fix **passa**
+- tribunale http-provenance TS: **25/25 in tre esecuzioni consecutive** —
+  stabile, mai fortunato (la razza è non-deterministica per costruzione, la
+  ripetizione è la prova)
+- dist rebuild via npx tsc: errore type-level bun-types preesistente
+  (environment, non regression — emit avvenuto correttamente, verificato
+  bytecode-per-bytecode nel punto della correzione)
+
+### Nota di confine
+
+Il fix tocca UN file + il suo test nel repo sdk — dirty set della lane
+parallela intonso (rate-limit/graceful-shutdown/net/ mai sfiorati). Il
+finding gemello parcheggiato in §13.83 (gateway_online scartato su keygen
+sconosciuta) è la STESSA famiglia ma nel piano di consumo messaggi: il
+reactive refresh ora non interrompe più il servizio, quindi anche quel
+sintomo è mitigato alla radice — la verifica TS del comportamento resta in
+coda come da parcheggio.
+
+
+## 13.88 — W5 execution ledger: P2 port pin python CHIUSO — wave pin completa (2026-12-20)
+
+### Implementazione (sdk-py)
+
+- **instance_identity.py** (nuovo modulo): mirror semantico byte-esatto del
+  reference `sdk/src/service/instance-identity.ts` — stessa grammatica
+  sanitize (lowercase alnum+dash, collasso non-token, strip dash ai bordi),
+  stessa detection container (`/.dockerenv` + `KUBERNETES_SERVICE_HOST`),
+  stesso suffix random 8hex solo su host (4 bytes os.urandom), cache
+  per-processo, `pin_subject_for`, `INSTANCE_PIN_HEADER`, `INSTANCE_PIN_RE`
+- **service_registrar.py**: `instance_id` in `_register_payload` e
+  `_base_payload` (heartbeat) — posizionato dopo `base_url` esattamente come
+  il golden impone (insertion-order python = wire order ext-json)
+- **http_server.py**: health nei DUE rami fedeli al reference — ramo
+  healthcheck: spread `{**payload, "instance_id"}` in coda dopo checks;
+  ramo senza healthcheck: letterale con instance_id prima di checks. La
+  divergenza posizionale tra i golden health non era incoerenza del
+  contratto ma i due siti di costruzione reali del reference — scoperto
+  misurando, corretto misurando
+- **tests/test_service_registrar_dx.py**: le due asserzioni di shape payload
+  aggiornate alla forma contrattuale pin (evoluzione contrattuale legittima,
+  il golden language-neutral è la fonte)
+
+### Misure — tutte in sessione
+
+- tribunali pin python nel dev container: service-lifecycle **7/7** (era
+  1/7), http-server-boot **11/11** (era 8/11), boot-orchestration **9/9**
+  (era 1/9) — designed-red chiuso interamente
+- suite sdk-py **129/129 OK** nel dev container + governance spec GREEN
+- spec end-user `brick-instance-pin.test.mjs` **4/4 ALL GREEN** (era RED
+  PASS 1 FAIL 3): registry porta instance_id vivo in grammatica NATS-token,
+  /health espone lo STESSO valore, pin corretto attraversa il gateway fino
+  al brick, pin a istanza morta muore 502 PIN_INSTANCE_UNAVAILABLE senza
+  reroute silenzioso — prova eseguita sul brick boilerplate reale riavviato
+  col codice nuovo (mount live, re-registration naturale)
+
+
+## 13.89 — W5 execution ledger: sanatura harness async seconda ondata — TS reference verde al 100% (2026-12-20)
+
+### Il fatto
+
+La ri-emissione della matrice di compliance a fine slice P2 ha misurato 4
+superfici TS degradate mentre python passava al 100% sulle stesse: 
+message-key-provider 3/6, secret-vault-reader 5/6, config-resolution 7/9,
+route-apikey-auth 4/10. Investigazione root-cause con esclusione empirica
+delle ipotesi (dist rebuildata dal tree committato corrente — fallimenti
+identici, quindi non staleness di build):
+
+1. **b64 custody type** (message-key-provider, secret-vault-reader): la
+   migrazione R.26 ha allargato la catena di custodia delle chiavi a
+   Uint8Array (commit lane 958b1d9, ratificato). Le fixture chiamavano
+   `key.toString("base64url")` — metodo che su Uint8Array plain ignora
+   l'encoding e produce decimali separati da virgola. Verifica byte-level:
+   il contenuto delle chiavi è IDENTICO al golden (226,37,85... = base64url
+   `4iVV...`) — deriva di solo encoding nel driving, non di comportamento.
+2. **hashApiKey async** (route-apikey-auth): la funzione è diventata async
+   nella migrazione (commento della lane stessa: digest byte-identici per
+   definizione algoritmica). La produzione la awaita correttamente
+   (verify-api-key.ts:53); la fixture costruiva la mappa di lookup senza
+   await — chiavi `"[object Promise]"`, ogni verifica missava. Per questo
+   anche i casi deny INACTIVE/EXPIRED derivavano a INVALID: la lookup non
+   raggiungeva mai il record.
+3. **decodeInboundMessage async** (config-resolution): due capture site non
+   awaitati — `.data` su Promise è undefined, serializzato null nel wire
+   report invece del payload `{}` contrattuale.
+
+### Classificazione
+
+Tutte e tre: **staleness del harness rispetto alla migrazione async
+ratificata e committata della lane** — identica classe della sanatura già
+eseguita in 8606d79, emersa ora perché queste superfici non erano state
+ri-misurate da allora. Zero difetti di produzione: python verde al 100% sulle
+stesse superfici conferma che il contratto language-neutral è intatto e la
+migrazione è contrattualmente neutra come da suo design.
+
+### Sanature (fabric-spec, harness custody)
+
+- `message-key-provider-fixture.ts` / `secret-vault-reader-fixture.ts`: b64
+  accetta `Buffer | Uint8Array` via `Buffer.from(key)` — onora entrambe le
+  custody, pre e post migrazione
+- `route-apikey-auth-fixture.ts`: `fixtureApiKeyPort`/`buildRouter` async,
+  await della hash nella costruzione della mappa
+- `config-resolution-fixture.ts`: await decodeInboundMessage nei due capture
+
+### Misure post-sanatura (in sessione)
+
+- le 4 superfici TS: **6/6, 6/6, 9/9, 10/10 — verde pieno**
+- ri-emissione matrice completa: in verifica a questo ledger-entry
+
+
+## 13.90 — Handoff finding cross-lane: piano di repair consolidato + finding 4 scoperto (2026-12-20)
+
+Decisione utente: i finding cross-lane scoperti dalle misure della lane
+poliglotta vanno consolidati in un piano di repair dedicato e DIMENTICATI
+dalla lane — le lane proprietarie li raccolgono quando schedulato.
+
+- **repair-be-crosslane-findings.md** creato: evidenze con citazioni
+  file:line riverificate oggi nel tree be-v3, passi di replica sullo stack
+  reale, root cause, direzioni di riparazione candidate, severity. Tre
+  finding cross-lane (TranslationsService discovery mai ri-popolata —
+  cache-control scartato dal proxy BE — gateway_online perso su keygen
+  sconosciuta, quest'ultimo parzialmente chiuso alla radice da a4548e2)
+- **Finding 4 scoperto durante il consolidamento**: il port python
+  `message_key_provider.py` porta il wipeout null-material pre-fix — la
+  correzione TS a4548e2 non è stata ancora conformata in python. NON è
+  cross-lane: è debito di conformità della lane poliglotta stessa. La
+  finestra di interleaving non esiste in asyncio (refill sincrono), ma il
+  wipeout deterministico sì. Candidato micro-wave python dedicata
+- cf87b46 ispezionato: difetto INDIPENDENTE (cache Redis avvelenata), il
+  finding discovery resta aperto — nessuna sovrapposizione
+
+
+## 13.91 — W5w TIC: micro-wave wipeout null-material python — conformità al reference corretto a4548e2 (2026-12-20)
+
+**Decisione utente**: opzione A ratificata — chiudere ora la micro-wave di
+conformità python al reference TS corretto. Finding 4 di
+repair-be-crosslane-findings.md, territorio lane poliglotta.
+
+### DOC RECEIPTS
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| sdk/src/nats/message-key-provider.ts:88-101 (post-fix a4548e2) | refresh(): early return su material null PRIMA di ogni mutazione; derivazione in mappa `next` temporanea; `this.keys = next` swap atomico singolo assignment; currentGeneration ricalcolato sulla nuova mappa | il reference corretto che python deve conformare — mirror semantico esatto |
+| sdk/src/nats/__tests__/message-key-provider.test.ts:144-159 | oracolo vitest deterministico: reader valido al primo read poi null; refresh; chiave presente; refresh (outage); chiave ANCORA presente + currentKey presente. Zero timing coinvolto | l'oracolo da portare — RED spec della wave |
+| sdk-py/src/primebrick_sdk/message_key_provider.py:44-58 | stato attuale python: clear() prima del refill, early return DOPO il clear — wipeout deterministico su material null | il difetto da correggere |
+| fabric-spec harness/testees/py/message-key-provider-testee.py:9-13 | vocabolario fixture: MATERIAL_12/23 shape `{generation, generations{gen: part_b}}`, PART_A stringa, debounce 60s | shape materiale per la spec — stessa del testee conformance |
+| sdk-py tests/test_config_resolution_dx.py:1-20 | convenzione test dx: unittest.TestCase + asyncio.run dentro metodi sync, sys.path insert src + core-py | convenzione della nuova spec |
+| repair-be-crosslane-findings.md Finding 4 | in asyncio NON esiste finestra di interleaving (refill sincrono post-clear); solo il wipeout deterministico si applica | la spec copre il wipeout, non la race (inesistente in python) |
+
+### Decisioni documentate
+
+- **nessuna estensione della superficie conformance**: il fix TS a4548e2
+  stesso è pinnato a livello vitest nel repo sdk, non nel contratto
+  language-neutral — precedente ratificato dalla lane stessa. Il pinning
+  unit-level in sdk-py è la conformità esatta di quel precedente. Se in
+  futuro si deciderà che la robustezza key-provider è contrattuale, la
+  superficie si estenderà per entrambe le lingue insieme
+- **controllo non-vacuità**: la spec include anche il caso rotazione vera
+  (nuovo materiale → swap avviene) — un fix degenere che non aggiorna mai le
+  chiavi passerebbe l'oracolo wipeout ma fallisce il controllo
+
+### TOC
+
+1. spec RED `tests/test_message_key_provider_dx.py` — wipeout + controllo rotazione
+2. misura RED nel dev container (wipeout FAIL pre-fix, controllo PASS)
+3. implementazione mirror TS in message_key_provider.py
+4. spec GREEN in sessione, stesso container
+5. prova del 9 end-user: brick vivo restart + spec pin 4/4 + conformance py 6/6
+6. suite sdk-py completa container + governance + ledger + commit + push
+
+
+## 13.92 — W5w execution ledger: micro-wave wipeout python CHIUSA — conformità ad a4548e2 + ANOMALIA BE lane parallela (2026-12-20)
+
+### Misure in sessione
+
+- **spec RED genuina** nel dev container: `test_transient_null_material_never_wipes_valid_keys`
+  FAIL pre-fix (`key_for_generation(2)` → None dopo la lettura nulla — wipeout
+  confermato vivo), controllo rotazione PASS — `tests/test_message_key_provider_dx.py`
+- **implementazione** mirror esatto del reference corretto: early return su
+  material null prima di ogni mutazione, derivazione in dict temporaneo,
+  `self._keys = next_keys` swap atomico in singolo assignment, current_generation
+  ricalcolato sulla nuova mappa — `message_key_provider.py:44-58`
+- **spec GREEN in sessione**: 2/2 OK nel dev container
+- **regressione conformance**: message-key-provider py **6/6** sul golden —
+  contratto intatto (missing-material-not-ready e tutti gli scenari immutati)
+- **suite sdk-py completa**: **131/131 OK** nel dev container (129 + 2 nuovi)
+  col comando governato `PYTHONPATH=src` + governance spec GREEN
+- **prova del 9 end-user parziale**: brick vivo riavviato col codice nuovo —
+  registry `instance_id=95d4ead15a5a` = health instance_id, MATCH. La
+  registrazione stessa è prova del percorso chiavi end-to-end (heartbeat
+  sigillati). P3a/P3b del percorso gateway NON misurabili — vedi anomalia
+
+### ANOMALIA cross-lane documentata (STOP → report, zero interferenza)
+
+Il BE dev (porta 3001) era MORTO prima di qualunque mio atto (ECONNREFUSED,
+pid tracked = wrapper powershell orfano). Il restart governed
+`dev-stack.mjs restart be` ha rivelato la causa: **il BE non può più avviarsi
+su node** — `ReferenceError: Bun is not defined` in
+`primebrick-v3-sdk/src/fs-bun/fs-bun.ts:26` chiamato da
+`env/db-env.ts:71 assertEnvFileClosedSet` durante il boot. Il modulo fs-bun è
+committato e bun-native per decisione dottrinale ratificata della lane R.26
+("option A: bun-native, no shims" — header del file stesso). La migrazione
+della lane parallela rende il BE imbootabile finché il runtime resta node/tsx.
+Territorio lane parallela — segnalato all'utente, mai toccato.
+
+
+## 13.93 — PIN DI RIPARTENZA — pausa per LANCELOT, stato consolidato (2026-12-20)
+
+**Contesto**: l'utente ha ordinato stop e pulizia per la nascita di LANCELOT.
+Questo pin è il punto esatto di ripartenza del programma poliglotta.
+
+### Dove siamo — il programma è a un plateau verde completo
+
+- **il brick python boilerplate è un cittadino completo della piattaforma**:
+  cittadinanza end-to-end dal browser reale (W3 chiusa), transport-edge
+  sealed (W4), instance-pinning completo (W5 P1+P2) — si registra con
+  instance_id, espone lo stesso valore in health, il gateway lo instrada
+  pinnato come i brick TS (spec end-user 4/4)
+- **contratto di fabbrica verde al 100% in entrambe le lingue**: matrice di
+  compliance 68 celle `+` (34 superfici × ts+py), zero fallimenti misurati,
+  suite fabric-spec 426/0, oracle di estrazione byte-identico
+- **robustezza chiavi conforme**: race TS chiusa (a4548e2 swap atomico) e
+  portata in python (d4675ea, micro-wave W5w) — wipeout null-material chiuso
+  in entrambe le lingue
+- **finding cross-lane consegnati** in repair-be-crosslane-findings.md —
+  la lane poliglotta li ha dimenticati per decisione utente
+
+### Stato dei repo al pin
+
+- fabric-spec `feature/vault-rotation-hint`: in finish governed (questa pulizia)
+- sdk-py `feature/vault-rotation-hint`: in finish governed (questa pulizia)
+- core-py `feature/nav-derivation`: in finish governed (questa pulizia)
+- sdk/fe/be/dal/core `feature/fabric-instance-pin`: branch CONDIVISI con le
+  lane parallele (R.26, vault-kms) — NON chiusi in questa pulizia: la
+  migrazione è a metà (BE imbootabile su node per fs-bun, noto) e gli alberi
+  portano lavoro dirty delle lane. La loro chiusura è della coreografia lane
+- us-v3/workspace: lane drive attiva — mai toccati
+
+### Da dove ripartire
+
+1. **prova pin P3a/P3b in sospeso**: quando il BE torna avviabile, rieseguire
+   `node scripts/brick-instance-pin.test.mjs` — atteso 4/4 (era verde, il
+   wipeout-fix non tocca quel percorso, ma si misura mai si assume)
+2. **prossima wave**: da decidere leggendo il piano — le seam candidate
+   restano quelle di WP3 in avanti (allargamento superfici di conformance
+   verso i seam di servizio restanti, poi la pilota integrata)
+3. **lane C#**: esiste il branch cs-w01-extjson in fabric-spec — altra lane,
+   non nostra
+4. i finding cross-lane vivono in repair-be-crosslane-findings.md — quando le
+   lane BE/fabric li schedulano, le evidenze sono lì, complete di repliche

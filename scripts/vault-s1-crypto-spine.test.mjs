@@ -50,7 +50,7 @@
  *         never plaintext vault content, on no endpoint, at no time
  *
  * Harness: playwright (fe-v3's own install) driving the real dev stack
- * (fe 5173 → be 3001 → /svc/vault/*); DB truth via psql on the real container;
+ * (fe 5173 → be 3001 → /svc/avalon/*); DB truth via psql on the real container;
  * actors minted ephemeral per run, never the dev admin (test-auth-actor).
  *
  * Run: node --test scripts/vault-s1-crypto-spine.test.mjs
@@ -94,15 +94,15 @@ async function loginAndGotoVault(page, actor, base = FE_BASE) {
   await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 }).catch(() => {});
   const dismiss = page.locator('[data-testid="auth-method-enforcer-dismiss-button"]');
   if (await dismiss.count()) await dismiss.click().catch(() => {});
-  await page.goto(`${base}/vault/personal`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/avalon/vault/personal`, { waitUntil: 'domcontentloaded' });
 }
 
 test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the real stack', async (t) => {
   const actor = await mintEphemeralAdminActor('vault_s1');
-  // module visibility is grant-driven: access.vault.* via the throwaway granter
+  // module visibility is grant-driven: access.avalon.* via the throwaway granter
   // role (production truth: an admin assignment — default-grant provisioning for
   // every-person surfaces is a slice-2 design question, ledgered in the plan)
-  await grantFieldsecurity(actor.username, ['access.vault.*']);
+  await grantFieldsecurity(actor.username, ['access.avalon.*']);
   // harness hygiene: prior crashed/interrupted runs leave orphaned vault rows
   // behind (the ephemeral user is destroyed but owner-keyed rows persist) —
   // same username across runs, fresh user_uuid each time. Clean slate per run.
@@ -144,7 +144,7 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   // network capture for the zero-plaintext (E2) and no-oracle (B3) proofs
   const responses = [];
   page.on('response', async (res) => {
-    if (!res.url().includes('/svc/vault/')) return;
+    if (!res.url().includes('/svc/avalon/')) return;
     try { responses.push({ url: res.url(), body: await res.text() }); } catch { /* binary/stream */ }
   });
 
@@ -307,13 +307,13 @@ test('vault-s1 crypto spine — activation/unlock/entries/lock/isolation on the 
   const entryUuid = psql(`SELECT e.uuid FROM vault.entries e JOIN vault.user_keys k ON k.user_uuid = e.owner_user_uuid WHERE k.owner_username = '${actor.username}' LIMIT 1`).stdout;
   assert.ok(entryUuid.length > 30, 'test fixture — entry uuid readable for the isolation probe');
   const tokenB = await loginActor(actorB);
-  const listB = await fetch(`${BE_BASE}/svc/vault/api/v1/actions/vault_entries_list`, {
+  const listB = await fetch(`${BE_BASE}/svc/avalon/api/v1/actions/vault_entries_list`, {
     headers: { authorization: `Bearer ${tokenB}` }, signal: AbortSignal.timeout(10000),
   });
   const listBBody = await listB.json().catch(() => ({}));
   const rowsB = listBBody?.entries ?? listBBody?.rows ?? [];
   assert.equal(rowsB.length, 0, 'E1 — user B listing contains zero of user A entries');
-  const getB = await fetch(`${BE_BASE}/svc/vault/api/v1/actions/vault_entries_get`, {
+  const getB = await fetch(`${BE_BASE}/svc/avalon/api/v1/actions/vault_entries_get`, {
     method: 'POST',
     headers: { authorization: `Bearer ${tokenB}`, 'content-type': 'application/json' },
     body: JSON.stringify({ uuid: entryUuid }),

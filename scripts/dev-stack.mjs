@@ -60,9 +60,69 @@ const VIRTIOFS_ROOT = virtiofsRoot(ROOT);
 const SERVICES = [
   { name: 'be',          dir: resolve(ROOT, 'primebrick-be-v3'),             port: 3001 },
   { name: 'fe',          dir: resolve(ROOT, 'primebrick-fe-v3'),             port: 5173 },
-  { name: 'herald',      dir: resolve(ROOT, 'primebrick-us-v3/herald'),      port: 3008 },
-  { name: 'ai',          dir: resolve(ROOT, 'primebrick-us-v3/ai'),          port: 3004 },
-  { name: 'webhook',     dir: resolve(ROOT, 'primebrick-us-v3/webhook'),     port: 3005 },
+  // herald — transactional communications, docker-dev ONLY (user directive
+  // 2026-12-19: the WHOLE fleet migrates into containers, herald first —
+  // lane arch-dynamic-port-fabric). Same converged shape as chancellor/kms:
+  // one bind mount of the whole tree at the virtiofs path — node_modules
+  // junctions resolve byte-identically (probe-ledgered). The host-process
+  // path is dead: the brick's config rows are container-shaped, a host boot
+  // finds loopback infra coordinates that do not exist.
+  { name: 'herald',      dir: resolve(ROOT, 'primebrick-us-v3/herald'),      port: 3008,
+    docker: {
+      image: 'primebrick-herald:dev',
+      container: 'primebrick-herald-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        // Migration-key trust is a property of the TARGET DATABASE, not of
+        // the process shape (reference pattern: chancellor entry).
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        // Advertise truth (arch-dynamic-port-fabric R.11): the brick registers
+        // the UNIVERSAL docker-dev address — reachable from the host AND from
+        // fellow containers. localhost:<port> would be host-only truth and
+        // actively wrong intra-fabric (from another container it is that
+        // container's own loopback). Boot-construction env: the host-published
+        // port mapping is unknowable from inside the container by construction.
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3008',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/herald`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/herald --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3008, 3008],
+    } },
+  { name: 'nimue',  dir: resolve(ROOT, 'primebrick-us-v3/nimue'),     port: 3004,
+    docker: {
+      image: 'primebrick-nimue:dev',
+      container: 'primebrick-nimue-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3004',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/nimue`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/nimue --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3004, 3004],
+    } },
+  { name: 'kay'    ,  dir: resolve(ROOT, 'primebrick-us-v3/kay'),     port: 3005,
+    docker: {
+      image: 'primebrick-kay:dev',
+      container: 'primebrick-kay-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3005',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/kay`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/kay --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3005, 3005],
+    } },
   // chancellor — jobs engine, docker-dev ONLY (chancellor-docker-dev lane,
   // user directive 2026-12-18: the container is the ONLY way of working —
   // the host-process path is dead, enforced in the brick's own scripts).
@@ -91,12 +151,41 @@ const SERVICES = [
       cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/chancellor --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
       publish: [3006, 3006],
     } },
-  { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007 },
-  { name: 'storage',     dir: resolve(ROOT, 'primebrick-us-v3/storage'),     port: 3009 },
-  // vault — zero-knowledge user vault (feature-user-vault-zeroknowledge slice 1).
-  // Host-process shape like storage/crm: the docker-dev conversion is an
-  // orthogonal lane concern — when the fleet converges, vault follows.
-  { name: 'vault',       dir: resolve(ROOT, 'primebrick-us-v3/vault'),       port: 3010 },
+  // crm — docker-dev ONLY (fleet wave, arch-dynamic-port-fabric). Same
+  // converged shape as herald/chancellor. Host boot is dead: the config
+  // rows are container-shaped since 20261219153000.
+  { name: 'crm',         dir: resolve(ROOT, 'primebrick-us-v3/crm'),         port: 3007,
+    docker: {
+      image: 'primebrick-crm:dev',
+      container: 'primebrick-crm-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3007',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/crm`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/crm --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3007, 3007],
+    } },
+  { name: 'avalon',  dir: resolve(ROOT, 'primebrick-us-v3/avalon'),     port: 3009,
+    docker: {
+      image: 'primebrick-avalon:dev',
+      container: 'primebrick-avalon-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+        PRIMEBRICK_ADVERTISE_URL: 'http://host.docker.internal:3009',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/avalon`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/avalon --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3009, 3009],
+    } },
   // kms — memory-mesh key custody, FIRST TypeScript brick on the docker-dev
   // standard (feature-field-security-fle T1, user directive 2026-12-18: the
   // container is the ONLY way of working — host-process dev does not exist).
@@ -336,6 +425,11 @@ function dockerRunCommand(svc) {
   const parts = d.persist
     ? ['docker', 'run', '--name', d.container]
     : ['docker', 'run', '--rm', '--name', d.container];
+  // Docker Desktop grouping (user directive 2026-12-19): brick containers carry
+  // the compose-project label 'prime-bricks' so the dashboard groups the fleet —
+  // infra services live in the sibling group 'prime-infra' (be-v3 infra compose).
+  // The label is grouping metadata only — no compose manages these containers.
+  parts.push('--label', 'com.docker.compose.project=prime-bricks');
   if (d.network) parts.push('--network', d.network);
   if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
   for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);

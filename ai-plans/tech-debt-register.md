@@ -21,6 +21,8 @@
 | 9 | `api` module has no translations schema — BE-owned pages resolve dict-module `api` → `GET /translations/api/:lang` → 503 `TRANSLATIONS_SCHEMA_MISSING` (console spam). `api` should declare `translations_module: 'system'` in the census (or resolver special-cases it) | i18n config-keys restore investigation | ✅ done (date unknown — fixed silently in another session; verified 2026-12-09: `primebrick-be-v3/src/modules/system/module-discovery.service.ts:326` emits exactly `translations_module: "system"` for code `api`) |
 | 10 | i18n citation census blind spots — any future "orphan cleanup" patch must count (a) FE `$t(...)` literals and (b) `\w*_key` fields inside `config_entries.type_config` JSON, not only `label_key`/`description_key` columns | `20261222100000` restore patch | ⏳ not done — guard for next cleanup |
 
+| 11 | galahad wake-chain rotta in due punti: publisher emette ancora token `kms` (pre-rename) e la WAKE_ALLOWLIST del waker non contiene alcuna entry per esso — neppure col nome nuovo | lane arch-dynamic-port-fabric, scan-substrate prime-infra 2026-12-19 | ⏳ not done — lane owner: feature-field-security-fle (loro :213 ledgera l'adozione mai implementata col nome vecchio) |
+
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped. -->
 
 ---
@@ -59,3 +61,130 @@
 **Evidence.** `bun --hot` reloads stack duplicate handlers when a factory calls `nc.subscribe` directly — root cause of the materialize-route flapping (two subs answering the same queue group, old closure winning). Fixed for `makeNatsRequestRoute` via `dedupedSubscribe` (`sdk/src/nats/nats-routes.ts:43`). `NatsClient.subscribe` itself is registry-owned; `nc.subscribe(inbox, {max:1})` for req/reply is ephemeral by design.
 
 **Direction.** Sweep for raw `nc.subscribe`/connection-level subscribes outside `NatsClient.subscribe`/`dedupedSubscribe` across services (SSE bridge already goes through `nats.subscribe` — verify it's the wrapped client); move per-instance stragglers to the registry path, per the AGENTS.md invariant.
+
+## 11 — galahad wake-chain: token stale `kms` + allowlist senza entry (cross-lane signal)
+
+**Evidence.** 2026-12-19, waker logs during scan-substrate prime-infra work:
+`wake requested for unknown token — dropped, token: "kms"` — repeated
+2026-12-18 14:36/14:38/16:14/16:16/16:18. Two independent breaks:
+(a) something in the platform already publishes `system.wake.kms` — the
+PRE-RENAME token (brick is `galahad` since 2026-12-18, rename commit
+`f1c1638`); (b) `primebrick-us-v3/waker/src/index.ts` WAKE_ALLOWLIST carries
+exactly one entry (`avscan`) — no kms/galahad entry at all, so EVEN a
+correctly-named publish would be dropped today. Consequence measured:
+galahad container Exited 8h+ with no resurrection path — the scale-to-zero
+adoption the FLE lane ledgered as "manca solo l'adozione" (`feature-field-security-fle.md:213`)
+is currently impossible end-to-end, and their ledger still cites the OLD
+name `kms` for the allowlist entry.
+
+**Why not fixed.** waker allowlist + galahad wake-publish are the FLE lane's
+security boundary and service internals — foreign territory. The scan-
+substrate work only surfaced the evidence.
+
+**Direction for the owner lane.** Compose the rename into the adoption task:
+allowlist entry must be `galahad` (never `kms`); audit WHO publishes
+`system.wake.kms` today (evidence says the publish path already exists and
+fires the stale token — likely ceremony-initiate or warmup mesh) and rename
+the token at the source. Then the ledgered adoption (idle self-shutdown +
+wake trigger) closes the chain. Verify end-to-end: galahad exits idle →
+wake publish → waker starts it (same prova del 9 shape as avscan,
+prime-infra-scan R.22).
+
+## 12 — bun 1.1.0 fleet-wide nei container: TextDecoderStream mancante, LLM SSE streaming rotto in ogni brick containerizzato
+
+**Evidence.** 2026-12-19, ai->nimue rename e2e (arch-dynamic-port-fabric R.24):
+ai_chat attraverso il proxy risponde 200 text/event-stream (il wire e'
+perfetto) ma lo stream porta solo `event: error — No output generated`.
+Log del brick: `AI_APICallError: Failed to process successful response` ←
+`ReferenceError: Can't find variable: TextDecoderStream` in
+@ai-sdk/provider-utils parseJsonEventStream. Misurato: container
+`bun 1.1.0 — TextDecoderStream: undefined`; host `bun 1.4.2 — function`.
+TUTTI i Dockerfile dei brick pinnano `oven/bun:1.1.0-alpine` (prod E dev
+stage). Attribution check eseguito: zero diff rename-correlato in
+orchestrator/llm-provider — il fallimento e' runtime-determined, identico
+sotto il nome ai. Conseguenza: ogni superficie LLM-streaming della
+piattaforma e' rotta in qualunque brick containerizzato; gli e2e
+brain-harness skippano onestamente solo se lo stub non parte — non coprono
+il caso stub-presente-ma-runtime-rotto, quindi le spec cerebellum/D3
+falliscono bloccando in serial anche i test sani.
+
+**Why not fixed.** Il bump dell'immagine base e' una decisione di piattaforma
+fleet-wide (prod shape + dev shape di OGNI brick, blast radius massimo,
+serve re-verifica della flotta intera) — mai da infilare in un capitolo
+rename. L'utente decide versione e timing.
+
+**Direction for the owner lane.** Bump coordinato oven/bun (host dev gia'
+usa 1.4.2 — la parita' dev/container migliora, non peggiora), rebuild di
+tutte le immagini dev, fleet spec verde, poi rieseguire
+ai-chat-sse-transport e ai-routes-canonization brain-tests come prova.
+Nota: verificare anche sharp/transformers (voce #13) nella STESSA passata —
+le due ferite condividono la superficie di verifica.
+
+## 13 — native modules cross-platform: node_modules win32 host-installati montati nei container linux
+
+**Evidence.** 2026-12-19, stessa sessione: embedding pipeline di nimue
+fallisce in container — `Could not load the "sharp" module using the
+linux-x64 runtime`; a cascata transformers.js si inizializza degradata
+(`undefined is not an object (evaluating 'env.allowLocalModels = !0')` in
+embedding-provider.ts) e ai_docs_search risponde 500 (la rotta esiste — il
+fallimento e' dentro l'handler). Meccanismo: il dev-container doctrine
+monta il workspace tree via virtiofs — node_modules compresi — ma le
+installazioni avvengono sull'host Windows: i binari nativi sono win32,
+inutilizzabili nel container linux. I brick senza dipendenze native non se
+ne accorgono mai; nimue (sharp via transformers) si'.
+
+**Why not fixed.** La cura e' architetturale — installazione in-container
+delle dipendenze native, o filtering dei binding opzionali, o build
+multi-stage per le immagini dev — decisione di dev-container doctrine,
+non di un rename.
+
+**Direction for the owner lane.** Definire come i brick con native deps
+installano in dev-container (candidate: pnpm install in-container al primo
+boot con store condiviso, oppure `npm install --include=optional sharp`
+come passo del dev-watch quando rileva piattaforma diversa). Verifica:
+embedding pipeline + ai_docs_search verdi in container.
+
+## 14 — pnpm-workspace.yaml fossili di rename: entries morte + brick mancanti (playbook gap)
+
+**Evidence.** 2026-12-19: `primebrick-workspace/pnpm-workspace.yaml` lista
+`emailsender`/`webhook`/`storage`/`kms` — directory che NON esistono in
+us-v3 — e manca kay/avalon/galahad (nimue aggiunta in questa lane, con
+lockfile rigenerato). Conseguenza latente: `pnpm install` workspace-wide
+salta quei brick e `pnpm deploy` (la strada delle immagini di produzione)
+fallirebbe per loro — invisibile in dev perche' i container montano i
+node_modules che hanno viaggiato coi rename. Nessuna delle lane rename
+precedenti includeva il workspace yaml nel proprio sweep.
+
+**Why not fixed.** Le entries delle altre lane sono territorio dei rispettivi
+rename — questa lane ha riparato solo nimue (la propria rottura imminente).
+
+**Direction for the owner lane.** Nel capitolo BE+nomi (prossimo di questa
+lane) oppure una micro-lane dedicata: allineare la yaml alla realta' delle
+directory (rimuovere emailsender/webhook/storage/kms — valutare webhook:
+il router vive in kay ora, la directory standalone e' morta?), aggiungere
+kay/avalon/galahad, rigenerare il lockfile, e AGGIORNARE IL PLAYBOOK rename
+(feature-field-security-fle T5) con la superficie workspace-yaml+lockfile
+cosi' i rename futuri la coprono per costruzione.
+
+## 15 — boot coupling herald<-kay: herald non completa il boot senza lo stream WEBHOOK che solo kay crea
+
+**Evidence.** 2026-12-19: herald offline dalle 19:30 — retry infinito
+`JetStream stream "WEBHOOK" not found` (attempt 27+). La catena misurata:
+herald consuma `webhook.herald.received` dal stream WEBHOOK aspettando che
+esista; il stream viene creato da kay al boot (`[webhook] JetStream stream
+WEBHOOK ensured` — kay e' il webhook ingress della piattaforma); kay non
+era in esecuzione in dev. Avviato kay, herald si e' registrato 3 secondi
+dopo. Conseguenza operativa: in dev herald non boota da solo — l'ordine di
+avvio della flotta ha una dipendenza nascosta, e una sessione che avvia
+herald senza kay lo trova morto senza errore visibile nella propria lane.
+
+**Why not fixed.** La domanda di design — chi possiede la creazione dello
+stream dell'ingresso webhook, e se un consumatore debba attendere o
+fallire loud — e' del proprietario dell'architettura webhook (kay + le
+lane notification-system), non di una lane rename.
+
+**Direction for the owner lane.** Decidere: (a) il consumatore ensure-il
+stream in sola-lettura-shape (attende ma con degraded-boot loud nel
+registry), (b) dev-stack dichiara la dipendenza ordinando kay prima di
+herald, (c) entrambe. Nel frattempo: chiunque lavori su herald in dev
+avvii ANCHE kay.

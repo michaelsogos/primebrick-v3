@@ -7,7 +7,7 @@
 //   4. seaweedfs shape-A container defined in the dev infra compose with binding growth env
 //   5. LIVE: migrations applied — schema `storage` with all tables/triggers in real PG
 //   6. LIVE: seaweedfs container healthy with the 4 fixed physical buckets provisioned
-//   7. LIVE: service booted, registered — /svc/storage/api/v1/openapi.json reaches 200 via BE proxy
+//   7. LIVE: service booted, registered — /svc/avalon/api/v1/openapi.json reaches 200 via BE proxy
 //        for an AUTHENTICATED ephemeral admin actor (minted per run, never the dev admin),
 //        while the same call WITHOUT auth must be rejected 401 (proxy boundary enforcement).
 // Run: node --test scripts/object-storage-s4-1.test.mjs
@@ -41,7 +41,7 @@ test('S4.1 walking skeleton: static gates + live boot proof on real stack', asyn
   const pkgPath = `${US}/storage/package.json`;
   assert.ok(existsSync(pkgPath), 'missing service package: primebrick-us-v3/storage (clone boilerplate first)');
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
-  assert.equal(pkg.name, 'primebrick-storage', 'package name must be primebrick-storage');
+  assert.equal(pkg.name, 'primebrick-avalon', 'package name must be primebrick-avalon');
 
   const seedFiles = readdirSync(`${US}/storage/db-meta/patches`).filter((f) => f.includes('seed'));
   const seeds = seedFiles.map((f) => readFileSync(`${US}/storage/db-meta/patches/${f}`, 'utf8')).join('\n');
@@ -61,7 +61,7 @@ test('S4.1 walking skeleton: static gates + live boot proof on real stack', asyn
   assert.match(allSql, /org_uuid uuid/i, 'tenant key must be org_uuid uuid (T3 bis)');
   assert.doesNotMatch(allSql, /org_idp/i, 'no org_idp residue allowed');
   assert.match(allSql, /publish_gate|public_assets_clean_guard|clean/i, 'publish-clean trigger logic must be transcribed');
-  assert.match(allSql, /CREATE SCHEMA IF NOT EXISTS "?storage"?/i, 'schema storage creation required');
+  assert.match(allSql, /CREATE SCHEMA IF NOT EXISTS "?storage"?/i, 'schema storage creation required (historical patches — the move-patch renames to avalon)');
   assert.match(allSql, /storage\.translations/i, 'translations table required (BE dict endpoint contract)');
 
   // seeds: seaweedfs config + scan config + abuse.ch feed default ON disattivabile
@@ -86,7 +86,7 @@ test('S4.1 walking skeleton: static gates + live boot proof on real stack', asyn
   assert.match(compose, /WEED_MASTER_VOLUME_GROWTH_COPY_OTHER/, 'binding growth env COPY_OTHER missing');
 
   // ── live: migrations applied on real PG ──────────────────────────────────
-  const tablesRes = psql(`SELECT string_agg(table_name, ',') FROM information_schema.tables WHERE table_schema = 'storage'`);
+  const tablesRes = psql(`SELECT string_agg(table_name, ',') FROM information_schema.tables WHERE table_schema = 'avalon'`);
   assert.equal(tablesRes.code, 0, `psql tables query failed: ${tablesRes.stderr}`);
   const present = (tablesRes.stdout || '').split(',').filter(Boolean);
   for (const table of EXPECTED_TABLES) {
@@ -106,19 +106,19 @@ test('S4.1 walking skeleton: static gates + live boot proof on real stack', asyn
 
   // ── live: end-user proof through BE proxy ────────────────────────────────
   // Boundary enforcement first: WITHOUT auth the proxy must reject (401).
-  const anonRes = await fetch('http://localhost:3001/svc/storage/api/v1/openapi.json', { signal: AbortSignal.timeout(8000) });
-  assert.equal(anonRes.status, 401, `unauthenticated GET /svc/storage/api/v1/openapi.json must be 401 (proxy auth boundary), got ${anonRes.status}`);
+  const anonRes = await fetch('http://localhost:3001/svc/avalon/api/v1/openapi.json', { signal: AbortSignal.timeout(8000) });
+  assert.equal(anonRes.status, 401, `unauthenticated GET /svc/avalon/api/v1/openapi.json must be 401 (proxy auth boundary), got ${anonRes.status}`);
 
   // End-user result: an authenticated ephemeral admin actor reaches 200.
   // The actor is minted per run (never the dev admin) and destroyed even on failure.
   const actor = await mintEphemeralAdminActor();
   try {
     const token = await loginActor(actor);
-    const proxyRes = await fetch('http://localhost:3001/svc/storage/api/v1/openapi.json', {
+    const proxyRes = await fetch('http://localhost:3001/svc/avalon/api/v1/openapi.json', {
       headers: { authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(8000),
     });
-    assert.equal(proxyRes.status, 200, `GET /svc/storage/api/v1/openapi.json via BE as authenticated admin must be 200, got ${proxyRes.status} — service not registered or not booted`);
+    assert.equal(proxyRes.status, 200, `GET /svc/avalon/api/v1/openapi.json via BE as authenticated admin must be 200, got ${proxyRes.status} — service not registered or not booted`);
     const spec = await proxyRes.json();
     assert.ok(spec.openapi, 'openapi.json must be a real spec document');
     assert.ok(Object.keys(spec.paths ?? {}).length > 0, 'openapi must expose at least one path');

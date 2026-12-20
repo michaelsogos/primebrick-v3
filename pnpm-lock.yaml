@@ -396,41 +396,23 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
-  ../primebrick-us-v3/ai:
+  ../primebrick-us-v3/avalon:
     dependencies:
-      '@ai-sdk/openai-compatible':
-        specifier: 3.0.72
-        version: 3.0.72(zod@4.6.7)
-      '@huggingface/transformers':
-        specifier: 4.3.1
-        version: 4.3.1(@types/node@24.13.3)
-      '@nats-io/jetstream':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@nats-io/transport-node':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@primebrick/core':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-core
       '@primebrick/dal-pg':
         specifier: workspace:*
         version: link:../../primebrick-dal-v3
       '@primebrick/sdk':
         specifier: workspace:*
         version: link:../../primebrick-v3-sdk
-      ai:
-        specifier: 7.0.144
-        version: 7.0.144(zod@4.6.7)
       dotenv:
         specifier: 18.0.8
         version: 18.0.8
+      hash-wasm:
+        specifier: 4.13.0
+        version: 4.13.0
       pg:
         specifier: 8.23.1
         version: 8.23.1
-      redis:
-        specifier: 6.3.0
-        version: 6.3.0(@opentelemetry/api@1.9.1)
       reflect-metadata:
         specifier: 0.2.2
         version: 0.2.2
@@ -617,6 +599,40 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
+  ../primebrick-us-v3/galahad:
+    dependencies:
+      '@primebrick/dal-pg':
+        specifier: workspace:*
+        version: link:../../primebrick-dal-v3
+      '@primebrick/sdk':
+        specifier: workspace:*
+        version: link:../../primebrick-v3-sdk
+      dotenv:
+        specifier: 18.0.8
+        version: 18.0.8
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      reflect-metadata:
+        specifier: 0.2.2
+        version: 0.2.2
+    devDependencies:
+      '@types/node':
+        specifier: 24.13.3
+        version: 24.13.3
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.3.4
+        version: 8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
+      vitest:
+        specifier: 4.1.10
+        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
+
   ../primebrick-us-v3/herald:
     dependencies:
       '@nats-io/jetstream':
@@ -687,20 +703,129 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
-  ../primebrick-us-v3/storage:
+  ../primebrick-us-v3/lancelot:
     dependencies:
+      '@modelcontextprotocol/express':
+        specifier: 2.0.2
+        version: 2.0.2(@modelcontextprotocol/server@2.3.1)(express@4.22.3)
+      '@modelcontextprotocol/node':
+        specifier: 2.1.1
+        version: 2.1.1(@modelcontextprotocol/server@2.3.1)
+      '@modelcontextprotocol/server':
+        specifier: 2.3.1
+        version: 2.3.1
+      '@nats-io/jetstream':
+        specifier: 3.4.0
+        version: 3.4.0
+      '@nats-io/transport-node':
+        specifier: 3.4.0
+        version: 3.4.0
       '@primebrick/dal-pg':
         specifier: workspace:*
         version: link:../../primebrick-dal-v3
       '@primebrick/sdk':
         specifier: workspace:*
         version: link:../../primebrick-v3-sdk
+      casdoor-nodejs-sdk:
+        specifier: 1.36.2
+        version: 1.36.2
+      cookie-parser:
+        specifier: 1.4.7
+        version: 1.4.7
+      cors:
+        specifier: 2.8.6
+        version: 2.8.6
+      dotenv:
+        specifier: 18.0.8
+        version: 18.0.8
+      express:
+        specifier: 4.22.3
+        version: 4.22.3
+      hono:
+        specifier: 4.13.13
+        version: 4.13.13
+      jose:
+        specifier: 6.2.12
+        version: 6.2.12
+      openid-client:
+        specifier: 6.8.8
+        version: 6.8.8
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      redis:
+        specifier: 6.3.0
+        version: 6.3.0(@opentelemetry/api@1.9.1)
+      reflect-metadata:
+        specifier: 0.2.2
+        version: 0.2.2
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/cookie-parser':
+        specifier: 1.4.10
+        version: 1.4.10(@types/express@5.0.6)
+      '@types/cors':
+        specifier: 2.8.19
+        version: 2.8.19
+      '@types/express':
+        specifier: 5.0.6
+        version: 5.0.6
+      '@types/node':
+        specifier: 24.13.3
+        version: 24.13.3
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.1.5
+        version: 8.1.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
+      vitest:
+        specifier: 4.1.10
+        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.1.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
+
+  ../primebrick-us-v3/nimue:
+    dependencies:
+      '@ai-sdk/openai-compatible':
+        specifier: 3.0.72
+        version: 3.0.72(zod@4.6.7)
+      '@huggingface/transformers':
+        specifier: 4.3.1
+        version: 4.3.1(@types/node@24.13.3)
+      '@nats-io/jetstream':
+        specifier: 3.4.0
+        version: 3.4.0
+      '@nats-io/transport-node':
+        specifier: 3.4.0
+        version: 3.4.0
+      '@primebrick/core':
+        specifier: workspace:*
+        version: link:../../primebrick-v3-core
+      '@primebrick/dal-pg':
+        specifier: workspace:*
+        version: link:../../primebrick-dal-v3
+      '@primebrick/sdk':
+        specifier: workspace:*
+        version: link:../../primebrick-v3-sdk
+      ai:
+        specifier: 7.0.144
+        version: 7.0.144(zod@4.6.7)
       dotenv:
         specifier: 18.0.8
         version: 18.0.8
       pg:
         specifier: 8.23.1
         version: 8.23.1
+      redis:
+        specifier: 6.3.0
+        version: 6.3.0(@opentelemetry/api@1.9.1)
       reflect-metadata:
         specifier: 0.2.2
         version: 0.2.2
@@ -736,55 +861,6 @@ importers:
         specifier: 4.1.10
         version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
-  ../primebrick-us-v3/vault:
-    dependencies:
-      '@primebrick/dal-pg':
-        specifier: workspace:*
-        version: link:../../primebrick-dal-v3
-      '@primebrick/sdk':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-sdk
-      dotenv:
-        specifier: 18.0.8
-        version: 18.0.8
-      pg:
-        specifier: 8.23.1
-        version: 8.23.1
-      reflect-metadata:
-        specifier: 0.2.2
-        version: 0.2.2
-    devDependencies:
-      '@primebrick/ui':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-ui
-      '@sveltejs/vite-plugin-svelte':
-        specifier: 7.3.1
-        version: 7.3.1(svelte@5.57.2(@typescript-eslint/types@8.72.0))(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
-      '@types/pg':
-        specifier: 8.23.1
-        version: 8.23.1
-      hash-wasm:
-        specifier: 4.13.0
-        version: 4.13.0
-      svelte:
-        specifier: 5.57.2
-        version: 5.57.2(@typescript-eslint/types@8.72.0)
-      svelte-check:
-        specifier: 4.3.4
-        version: 4.3.4(picomatch@4.0.7)(svelte@5.57.2(@typescript-eslint/types@8.72.0))(typescript@6.0.3)
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
-      vite:
-        specifier: 8.3.4
-        version: 8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
-      vitest:
-        specifier: 4.1.10
-        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
-
   ../primebrick-us-v3/waker:
     dependencies:
       '@nats-io/transport-node':
@@ -797,46 +873,6 @@ importers:
       typescript:
         specifier: 6.0.3
         version: 6.0.3
-
-  ../primebrick-us-v3/webhook:
-    dependencies:
-      '@nats-io/jetstream':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@nats-io/transport-node':
-        specifier: 3.4.0
-        version: 3.4.0
-      '@primebrick/dal-pg':
-        specifier: workspace:*
-        version: link:../../primebrick-dal-v3
-      '@primebrick/sdk':
-        specifier: workspace:*
-        version: link:../../primebrick-v3-sdk
-      dotenv:
-        specifier: 18.0.8
-        version: 18.0.8
-      pg:
-        specifier: 8.23.1
-        version: 8.23.1
-      reflect-metadata:
-        specifier: 0.2.2
-        version: 0.2.2
-    devDependencies:
-      '@types/node':
-        specifier: 24.13.3
-        version: 24.13.3
-      '@types/pg':
-        specifier: 8.23.1
-        version: 8.23.1
-      typescript:
-        specifier: 6.0.3
-        version: 6.0.3
-      vite:
-        specifier: 8.3.4
-        version: 8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0)
-      vitest:
-        specifier: 4.1.10
-        version: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
   ../primebrick-v3-core:
     dependencies:
@@ -1023,6 +1059,9 @@ importers:
       '@types/pluralize':
         specifier: 0.0.33
         version: 0.0.33
+      bun-types:
+        specifier: 1.4.5
+        version: 1.4.5
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -6255,9 +6294,6 @@ packages:
     resolution: {integrity: sha512-9WTZxEjsZ7b13TH8JPmbV2z8CHbl80/2hm3XPEG4JgNdQLK81IBRXmSxHfMAOkSqQeRxT/0dwNDz2GOm3zzpcQ==}
     engines: {node: '>=4'}
 
-  axios@1.18.1:
-    resolution: {integrity: sha512-3nTvFlvpn9Zu/RkHUqtc7/+al4UpRW5az71ap5zccp6e8RAYEzhMTecX8Dz1wWDYrPpUoB1HAQEGEAEvUr7S9g==}
-
   axios@1.20.0:
     resolution: {integrity: sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==}
 
@@ -6426,6 +6462,9 @@ packages:
   buffers@0.1.1:
     resolution: {integrity: sha512-9q/rDEGSb/Qsvv2qvzIzdluL5k7AaJOTrw23z9reQthrbF7is4CtlT0DXyO1oei2DCp4uojjzQ7igaSHp1kAEQ==}
     engines: {node: '>=0.2.0'}
+
+  bun-types@1.4.5:
+    resolution: {integrity: sha512-ECHn+9dhL3wv0G6u0+7dQvrnaimXiRDxxerYBmhTaLyJEEuvTPWk2Fye3XIf5Y++JIIiHKfQw4Z7V5D8KuiXbg==}
 
   bytes@3.1.2:
     resolution: {integrity: sha512-/Nf7TyzTx6S3yRJObOAV7956r8cr2+Oj8AC5dt8wSP3BQAoeX58NoHyCU8P8zGkNXStjTSi6fzO6F0pBdcYbEg==}
@@ -7568,15 +7607,6 @@ packages:
 
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
-
-  follow-redirects@1.16.0:
-    resolution: {integrity: sha512-y5rN/uOsadFT/JfYwhxRS5R7Qce+g3zG97+JrtFZlC9klX/W5hD7iiLzScI4nZqUS7DNUdhPgw4xI8W2LuXlUw==}
-    engines: {node: '>=4.0'}
-    peerDependencies:
-      debug: '*'
-    peerDependenciesMeta:
-      debug:
-        optional: true
 
   follow-redirects@1.16.1:
     resolution: {integrity: sha512-FNvFGzoMLWmE6Yj9spb/zjd7yiNCHiAW9/Tg9CXrQ8wuu32HtlJOwWO11OJafl5FfY3DxTdQ0vj42zU1kvv5jg==}
@@ -16872,7 +16902,7 @@ snapshots:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.1.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
+      vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
   '@vitest/expect@4.1.10':
     dependencies:
@@ -16926,7 +16956,7 @@ snapshots:
       sirv: 3.0.2
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.0
-      vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.1.5(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
+      vitest: 4.1.10(@opentelemetry/api@1.9.1)(@types/node@24.13.3)(@vitest/coverage-v8@4.1.10)(@vitest/ui@4.1.10)(jsdom@25.0.1)(vite@8.3.4(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.0))
 
   '@vitest/utils@4.1.10':
     dependencies:
@@ -17159,16 +17189,6 @@ snapshots:
 
   axe-core@4.14.0: {}
 
-  axios@1.18.1:
-    dependencies:
-      follow-redirects: 1.16.0
-      form-data: 4.0.6
-      https-proxy-agent: 5.0.1
-      proxy-from-env: 2.1.0
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-
   axios@1.20.0:
     dependencies:
       follow-redirects: 1.16.1
@@ -17334,6 +17354,11 @@ snapshots:
       ieee754: 1.2.1
 
   buffers@0.1.1: {}
+
+  bun-types@1.4.5:
+    dependencies:
+      '@types/node': 24.19.4
+      undici-types: 7.24.6
 
   bytes@3.1.2: {}
 
@@ -18731,8 +18756,6 @@ snapshots:
   flatted@3.4.2: {}
 
   flatted@3.4.4: {}
-
-  follow-redirects@1.16.0: {}
 
   follow-redirects@1.16.1: {}
 
@@ -22291,7 +22314,7 @@ snapshots:
 
   remote-content@4.0.1:
     dependencies:
-      axios: 1.18.1
+      axios: 1.20.0
       proxy-from-env: 1.1.0
     transitivePeerDependencies:
       - debug

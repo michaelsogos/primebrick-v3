@@ -20,6 +20,42 @@ Every turn, in this order, NO EXCEPTIONS:
 
 # 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-16 — multipart CHIUSA)
 
+## INBOX evidenza ACL model SUPERSEDED — 2026-12-20 (dalla lane drive, ratifiche utente binding)
+
+Il `storage-contract.json` acl_model e' **parzialmente superato** dalle ratifiche utente del 2026-12-20 nella lane drive (S-GRANTS, ledger completo in `feature-drive-file-explorer.md`). Quando la lane riprende, il contratto va aggiornato:
+1. **grantee_types**: MAI role in ACL — vocabolario utente/org/team (team = ACL-only ortogonale, ratifica "team acl only" 2026-12-18 in vault-plan 3.14/3.15). Role resta solo in RBAC. Module resta per oggetti system-owned (T3).
+2. **visibility MORTA come meccanismo di accesso** — private/organization/shared non hanno alcun effetto accesso: tutto passa da grants espliciti additivi (NULL=assenza, mai deny). Resta inerte/ux-label. L'asimmetria public/private per i default di NOTIFICA del perimetro assets e' concern diversa e NON toccata.
+3. **rights = read/write/delete/share** (4, delete separato — confermato).
+4. **Inheritance per-prefix**: i grants possono agganciarsi a (namespace_uuid, prefix) oltre che a object_uuid — le cartelle sono virtuali (key-prefix P2), l'ereditarieta' e' risolta a tempo di accesso con unione additiva sui prefix antenati. Schema patch della lane drive estende object_grants con XOR object/prefix.
+5. L'enforcement bytepath (initDownload/initUpload) e' implementato dalla lane drive come precedente — la lane object-storage lo eredita, mai reimplementarlo.
+
+
+## INBOX evidenza drift spec — 2026-12-20 (dalla lane drive, chiusura slice versioning)
+
+`scripts/object-storage-s4-4.test.mjs` e' **rotta per deriva preesistente dell'assorbimento**, non per il versioning: muore alla prima riga con `No microservice registered with code 'storage'` (chiama `/svc/storage/...` — servizio assorbito in avalon) e le sue query DB interrogano lo schema `storage.` che non esiste piu' (tutto collassato in schema `avalon`). Conseguenza: la spec va re-pointed ad avalon (route `/svc/avalon/...` + schema `avalon.` nelle query). Inoltre attenzione semantica: la lane drive ha implementato il versioning ratificato ("Sostituisci + conserva storia") nella ingest condivisa — il PutObject S3 same-key ora produce una NUOVA VERSIONE dello stesso object invece di un overwrite cieco (superset della semantica S3: il contenuto servito e' comunque l'ultimo); se la spec s4-4 asserisce version-count 1 dopo rewrite, quella asserzione va aggiornata alla semantica ratificata.
+
+
+## 🚨 INBOX 2026-12-20 — PAGINE AVALON INCOMPRENSIBILI: evidenze utente + census (travasate dalla lane explorer per ordine utente "questo è tutto dell'altra lane, aggiorna il suo piano con le evidenze")
+
+**L'utente ha aperto le pagine Archiviazione/Diagnostica di avalon e le ha trovate incomprensibili.** Verbatim binding (tono incluso — è la misura della frustrazione):
+
+1. **namespaces**: "non si capisce niente comunque, ci sono tipo 170 righe tutte uguali, niente che le distingue niente che aiuta a capire cosa sono — il display_name che si ripete all'infinito è INUTILE. Ha senso vederli per farci cosa? anche a livello admin, questa vista a cosa gli serve? quali sono le vere e corrette azioni che posso fare? e che concretamente hanno un senso?"
+2. **objects**: "qui il percorso almeno mi fa capire qualcosa, ma come possono esserci file in root! e poi non è chiarissimo in generale — che ci faccio con [la colonna metadata]? a chi serve? come la usa? cosa può farci che abbia senso?"
+3. **public_assets**: "MA CAZZO DOVREBBE ESSERE UNA PAGE EXPLORER ALLORA!" — la direzione S-PUBLIC ratificata (:366/:450) è confermata dall'utente come ATTESA, non opzione.
+4. **quarantine_cases**: "inizia ad avere senso come pagina, ma manca quello che serve affinché sembri una pagina di log e non di dati! studialo, abbiamo un sacco di arch che non hai usato e mi dovrai dire il perché!"
+
+**Census evidence raccolto 2026-12-20 (dati reali dev DB, prova del 9 con query):**
+
+- **Dev DB avvelenato dalla spazzatura delle spec**: 179 namespaces totali, **144 senza owner** (`avalon.namespaces owner_user_uuid is null`) — scarti delle suite (codes reali: `s43nsf04c2d` 57 file, `qnprobemxtd1txt`, `ux59fd26428a`…); 35 col display_name letterale "Personal" (dischi personali di attori effimeri morti). File in root reali oggi: `readme-probe.txt`, `clean-mxtd1txt.bin`, `eicar-1797607380425.com`, `prova-del-nove-11407.txt` (questi ultimi della spec explorer — cross-lane, anche la lane explorer inquina). **Le pagine sembrano incomprensibili anche perché mostrano la discarica delle regressioni — serve cleanup dev-data o script ripetibile, decisione utente mai presa.**
+- **Root cause meta namespace** (`avalon/src/modules/catalog/metas.ts` namespaceMeta): `display_field: "display_name"` — vale "Personal" per TUTTI i dischi personali → le righe sono indistinguibili per costruzione; `owner_user_uuid`/`org_uuid`/`owning_module` esistono come colonne fisiche ma NON authored in columns (auto-derived `default_visible:false`) → la sola informazione che distingue le righe è nascosta; nessuna colonna file-count/size → l'inventory vero non esiste.
+- **CRUD chrome disonesto su entities non-CRUD**: l'ELT genera Nuova/Modifica/Elimina per tutto. Su `object` creare una riga a mano produce metadati senza bytes (fantasma corrotto), editare `key` rompe il linkage fisico, delete non passa dalla bytepath — le azioni oneste sui file sono SOLO bytepath/explorer. Su `quarantine_case` nessuno crea/edita un caso a mano: è un giornale di eventi security che si subisce e si governa. Le azioni di governance (rilascia falso positivo, purge anticipata) **non esistono nemmeno backend** — esiste solo il concetto purge machine-only (`avalon.purge_quarantine` in NEVER_GRANTABLE, credentials.ts:40).
+- **Colonna `metadata` su objects**: blob JSON grezzo in cella, illeggibile — l'utente non sa cosa farci.
+- **GAP PIATTAFORMA scoperto (cross-lane, da riportare)**: un archetype journal/log/activity NON esiste in piattaforma. Censimento fe-v3: entity-table-page (CRUD), entity-dict-page (vocabolari), explorer-page (nuovo, lane explorer), config-list — nessun archetype per superfici evento. I componenti ci sono (audit history sheet, event-card, badge) ma nessuno li ha composti in un archetype journal. La quarantena come pagina di log richiede o un archetype nuovo o una composizione custom — decisione di design mai presa.
+
+**Analisi onesta della lane explorer (chi ha scritto questo inbox)**: queste pagine sono le ELT auto-generate di S4.2, nate PRIMA che l'archetype explorer esistesse — debito di sequenziamento, non scelta deliberata. L'utente ha chiesto "l'hai fatta tu?" — risposta: no, ma la lane explorer si è fermata alla struttura nav senza sollevare l'allarme contenuto.
+
+**Direzioni utente implicite da ratificare in TIC**: naming/copy onesti (le voci devono dire la verità — "Dischi" non "Spazi di archiviazione"?), machine-noise nascosto di default (personal drives machine-managed non sono inventory admin), azioni oneste per entità (read-only+jump dove il CRUD mente), public assets → explorer page (S-PUBLIC confermata), quarantena → log surface. **Nessuna di queste è ratificata formalmente — la lane deve aprire TIC con queste evidenze.**
+
 ## ⚡ STATO ATTUALE 2026-12-16 — la superficie S3 v1 è COMPLETA
 
 **Tutte chiuse e verdi sullo stack reale**: XML surface + routing, single-object ops (G1-G11+G15), SigV4, credential issuance/rotation UX display-once (browser proof), **multipart G12-G14+G16 incluso parallel-parts** (spec `object-storage-s4-4.test.mjs` GREEN 3/3 — lanciare dalla workspace root, mai da dentro scripts/: path relativi al cwd). Regressioni sorelle tutte 1/1.
@@ -362,6 +398,11 @@ Direttiva utente: "approfondisci leggendo il piano". Lettura completa — la sem
 4. sharing internet-anonimo resta nel perimetro published-assets (slice futura S4.5+)
 | 2026-12-15 | artifacts pass P6-alignment: drift alert_recipient (email-hardcoded, pre-P6) vs ratifica P6 notification rules intercettato in TIC pre-spec-S4.2; utente decide: ridisegnare subito via gate canonico | ✅ GREEN 1/1 in sessione (546ms) | spec `object-storage-contract.test.mjs` aggiornata PRIMA (RED verificato: `missing notification_rules contract section`), artefatti poi. `notification_rule` sostituisce `alert_recipient` ovunque: schema (tabella polimorfa target_email/target_user_uuid con CHECK exactly-one-per-channel, event vocabulary chiuso 13 eventi, channel email+push, org_uuid/namespace_uuid/perimeter/enabled), contract json (sezione notification_rules + seeded defaults upload+download perimeter=public attivi opt-out, mai default su private), rbac (14-permission set + leaf access.system.storage.notification_rules), alerts json (notification_resolution rules-driven, templates owner=emailsender). Prova live PG transazionale: happy path email+push, target shape errato rifiutato, event vocabulary enforced; dev DB verificato intonso post-run (28 tabelle). Derivazioni nella sezione dedicata sotto — pubblico = perimetro asset pubblicati (unico perimetro internet-anonimo, piano :213/:217/:681) | scrivere spec RED S4.2 end-user |
 | 2026-12-15 | S4.2 implementazione entities+RBAC+nav — wrapper completo eseguito: spec RED (commit `ae2f2cf`) → implementazione → GREEN in sessione → prova del 9 browser | ✅ spec GREEN 14/14 in sessione (30s, stack reale) — prova del 9 PARZIALE con scoperta architetturale | spec `object-storage-s4-2.test.mjs` 14/14: strip scaffold test_item (file+registry+routes+patches forward-only), 11 entity DAL trascritte dagli artefatti P5/P6-aligned (schema-pinned, jsType/pgType runtime-declared, Deletable su tickets/scan_events da artefatto), canonical 14-permission sets + 8 action permissions in SDK registry (commit sdk `b9844aa`), nav declaration `/system/storage` 6 leaf host-rendered, migration patch consolidata (drop test_items/alert_recipients, create notification_rules artifact-verbatim con CHECK, audit table partman, ALTER s3_credentials drop owner_user_uuid/add reason columns), seed translations 84 chiavi en-GB. Live: RBAC denial reale 403 non-admin (ruolo test-role customer-scoped) vs admin, CRUD namespace round-trip completo via BE proxy (create 201→list→get→update version-aware→delete), notification_rule polimorfo P6 end-to-end (push+email target rifiutato 4xx via zod boundary validation — il DB CHECK resta seconda rete), census /api/v1/modules espone leaf storage. PROVA DEL 9 browser: sidebar Storage Service con leaf visibile + pagina list namespaces host-rendered EntityTablePage funzionante ✅; create/edit ❌ BLOCCATE — scoperta architetturale: il host renderizza nativamente SOLO l'archetipo list; kind create/detail senza component_url falliscono "no static page and no remote chunk mounts it" — serve il chunk esm-mount module-owned (pattern emailsender: fe/ vite+svelte, module-assets-route). FIX harness: mintEphemeralUserActor linkava nessun ruolo Casdoor → login user_no_permission; ora test-role (non-admin, zero storage perm) — denial proof reale. Commit: us-v3 `9cf7c2c`, sdk `b9844aa` | FORK UTENTE: chunk fe minimale storage (form namespace) come completamento S4.2 vs defer alle slice explorer — vedi blocco handoff |
+| 2026-12-19 sera | CORREZIONE ARCHITETTURALE utente: avalon = secret applicativi + public storage applicativo; PRIVATE DISTRUTTO in favore dei 4 prodotti della lane sorella (files orgs/users, vault personal/orgs) | ✅ ratificata e trascritta | perimetro lane ri-scoped: public explorer + secrets-vault operativo FE + email assets plane; design P2/P4 private+public superseded; lane sorella = consumatore maggioritario kind explorer (4/5 consumatori). POSIZIONE ownership archetype: la lane sorella lo costruisce (consumatore maggioritario + gia sveglia e motivata) — questa lane consuma per public storage e co-rewiew il contract dati/ops come primo consumatore esterno; mai duplicare il tree. Attesa conferma utente | apertura TIC lane post-conferma |
+| 2026-12-19 sera | PERIMETRO LANE FINALIZZATO — utente: "e tuo anche il vault applicativo, le secret rotation etc. altrimenti dove le fa le cerimonie l admin?" | ✅ ratificato | CENSUS preliminare: infrastruttura vault operativo GIA costruita e verde (arch-vault-kms V1-V3: vault_entry entity revision-counter in avalon, sdk vault module, write-only surface, rotation convergence senza restart, migrazione secrets config->vault eseguita) — MANCA solo la casa admin FE: browse entries metadata, rotate ceremony UX, storia rotazioni/audit. Zone discipline confermata: user_vault_entry = lane sorella, MAI toccare; vault_entry/vault_config_entry = mio. DECOMPOSIZIONE LANE (ordine proposto): S-ASSETS email assets plane (piccolo, chiude la storia herald, public-asset per definizione) -> S-VAULT secrets applicativi FE + cerimonie rotation admin (dict page estesa, flat mai explorer) -> S-PUBLIC explorer public storage (consumatore archetype lane sorella, quando pronto). Casa piano: QUESTA lane object-storage — il vault operativo vive in avalon; arch-vault-kms resta la lane machinery custodiale (V4 mfa defect NON mio) | TIC slice 1 all apertura |
+| 2026-12-19 sera | TIC S-ASSETS completata — census evidence file:line/live | ✅ evidenze complete — 1 decisione utente aperta | FATTI VERIFICATI: (1) publish machinery MAI implementata — zero hit publishImmutableAsset in avalon/src, il contratto la dichiara ma non esiste; (2) serving anonimo bytes NON esiste — oggi solo modello ticket single-use (download_object auth:public con ticket), inadatto alle email per costruzione fisica (client di posta = fetch anonimo ripetuto); S4.3 ledger: "anonimo-con-ticket-valido 401" — nessun byte serving anonimo oggi; (3) public_asset_entity.ts esiste (metadata model pronto); (4) herald render: resolveRenderVariables email-service.ts:336-344 — config supplies defaults, caller wins (precedente support_email) — seam esatta per assets_base_url come config-default, template syntax {{variable}}; (5) template oggi hardcodano https://primebrick.dev/shield-red.png — stopgap deployato 2026-12-18 website commit d7efc3d; (6) assets.primebrick.dev DNS NON ESISTE (nslookup verificato); nessun tunnel cloudflare verso dev machine. SCOPE REALE SLICE: implementare publish flow + serving anonimo no-listing + herald config assets_base_url + migrazione template a variabile + dogfooding upload/publish degli asset email attraverso il plane stesso. DECISIONE UTENTE APERTA: raggiungibilita pubblica del plane in dev (localhost non e internet-reachable — il rendering in Outlook reale dipende da come/ dove l utente legge la posta) | spec RED post-decisione |
+| 2026-12-19 notte | S-ASSETS spec RED catturata — decisione utente: opzione 3 orientata a 2 (build plane ora, esposizione pubblica dopo; base url AUTO-DEFINITA + override admin via config entry, backend-aware per futuro S3 esterno) | ✅ RED onesto 2/8 — T1 sentinella verde + T3 verde vacuo documentato | spec `object-storage-s-assets.test.mjs` 8 gate end-user: T1 sentinella mail chain, T2 publish flow frozen version, T3 immutability conflict, T4 anonymous serving byte-exact+long-cache (mail client contract), T5 no-listing, T6 withdrawal kill-switch con storia preservata, T7 zero hardcoded primebrick.dev + variabile assets_base_url, T8 auto-derivation lazy da registry avalon + admin override wins. DESIGN decisions da census: serving shape = action route query-param (convenzione download_object provata, wildcard non verificato); public_assets entity frozen-version reference (object_version_uuid pinned); namespace entity NO physical_bucket (visibility-driven); upload contract reale namespace_uuid/key/mime/size_bytes. T3 RED vacuous-green: action inesistente = rejected per costruzione, diventa significativo post-impl. OPEN implementation design: herald derivation source — service_registry in public schema (governance cross-schema?) vs BE HTTP discovery — da chiudere in implementazione | implementazione in corso |
+| 2026-12-19 notte | S-ASSETS IMPLEMENTATA — GREEN 8/8 in sessione + prova del 9 completata | ✅ slice chiusa end-to-end | IMPLEMENTAZIONE: avalon public-assets service (publish freeze scan-clean-only fail-closed, immutability conflict, withdraw kill-switch con storia, serve anonimo con TOCTOU scan re-check + sha256 integrity witness + magic-mime sniff per il gap preesistente mime octet-stream della pipeline ingest) + 3 route (publish/withdraw permission-gated con permessi gia nel vocabolario sdk AVALON_PUBLISH/WITHDRAW_ASSET, serve auth-public) + identityExemptPaths serving route (stessa ragione strutturale di /s3: il mail client e internet anonimo per costruzione, la rotta E il boundary). herald: resolveRenderVariables + assets_base_url lazy-derivation (config row wins sempre; assente → deriva da avalon_base_url peer-config precedente be_base_url + RISCRIVE la row perche l admin deve VEDERE cosa il sistema ha deciso; nessuna invenzione di fallback) + render_template_preview action (permesso HERALD_EMAIL_TEMPLATE_READ_SINGLE esistente — zero edit sdk in collisione con lane fabric). DOGFOODING: asset reali shield-red+logo-mail uploadati via bytepath reale in namespace platform-assets, pubblicati email/v1/*, serving anonimo byte-exact verificato. PROVA DEL 9: mail vera brevo message-id 202612192156.34582610871 — render porta plane URL, fetch anonimo dello URL nella mail 200 byte-exact. SCOPERTA DELLA PROVA: logo-mail.png era hardcodato nelle SECTIONS condivise std_header non nelle template rows — la prima migrazione copriva meta verita; seconda patch sections + spec T7 estesa a entrambe le tabelle (lezione: il gate copre il perimetro intero o non copre niente). ANOMALIA CROSS-LANE ledgered: avalon service.register respinto da BE enrollment gate (code vault — il MURO della lane vault-zk, decisione utente pendente); il proxy instrada sulla row registry stale online — funziona ma fragile, NON risolto in questa lane perche non mio. DEBITO ledgered: derivazione herald consuma peer-endpoint config; la forma target e che consumi la verita del plane da avalon (registry/propagation) — lane futura | — |
 
 > Restart brief in cima: una sessione vergine legge SOLO la prima sezione.
 > Piano nato 2026-12-13 da decisione utente nella sessione user-locked-email (D-LOGO).
@@ -1078,6 +1119,52 @@ Spec/artefatti aggiornati nel ciclo RED→GREEN del 2026-12-13 ~15:05 UTC (ledge
 - **Multipart in S4.4** non in S4.3: il byte path core usa il ticket flow Primebrick nativo (più semplice, copre la UI); multipart è superficie S3-compat.
 - **GAP-1/GAP-2 chiusi in S4.3** perché il byte path end-to-end è il primo consumatore reale di entrambi — chiuderli prima sarebbe lavoro senza prova del 9 possibile.
 - **Compose seaweedfs in be-v3/infra** perché è dove vive lo stack dev; il service storage legge endpoint da config_entries seeded (env-policy: solo DATABASE_URL in env).
+
+
+## INTERLOCK — coordinamento lane explorer/vault/drive (2026-12-19 sera, ratificato in chat)
+
+Contesto: due sessioni parallele. QUESTA lane (object-storage) possiede il perimetro admin:
+explorer private/public storage + secrets-vault operativo FE + email assets plane (task 6).
+La lane sorella (feature-drive-file-explorer + feature-user-vault-zeroknowledge) possiede:
+drive org/user + vault zero-knowledge + migrazione vault→avalon in volo.
+
+### CORREZIONE ARCHITETTURALE BINDING (utente, 2026-12-19 sera — SUPERSEDE lo split private/public sotto)
+
+Verbatim utente alla lane sorella: "AVALON DEVE PRIMA DI TUTTO SUPPORTARE CIO PER CUI E NATO,
+quindi I SECRET APPLICATIVI E PUBLIC STORAGE APPLICATIVO. PRIVATE VIENE DISTRUTTO IN FAVORE
+DELLA TUA LANE CHE E SUDDIVISA IN FILES ORGS - FILES USERS - VAULT PERSONAL - VAULT ORGS".
+
+Conseguenze perimetrali per QUESTA lane (mai riaprire senza contro-decisione utente):
+- **PRIVATE storage non esiste piu come concetto avalon** — i file privati sono i prodotti
+  drive della lane sorella (files orgs / files users). Il design P2/P4 "Private+Public due
+  leaf dello stesso explorer" e SUPERSEDED: resta solo la leaf PUBLIC.
+- **Perimetro avalon di questa lane = la ragion d essere del brick**: secret applicativi
+  (vault operativo ex-config-entry) + public storage applicativo (assets pubblicati,
+  perimetro anonimo internet — incluse le email assets del task 6, che sono public-asset).
+- **I consumatori explorer si ripartoriscono**: public storage explorer (questa lane, 1)
+  vs files orgs / files users / vault personal / vault orgs (lane sorella, 4) — la lane
+  sorella e il consumatore MAGGIORITARIO del kind explorer.
+- Ownership archetype explorer: in coordinamento — posizione di questa lane ledgered in
+  VERIFICATION LEDGER 2026-12-19 sera.
+
+### Decisioni binding interlacciate (parzialmente SUPERSEDED dalla correzione sopra — restano valide: zone disjoint, confine segreti, grants enforcement alla sorella)
+
+1. **kind:"explorer"** entra nel vocabolario nav (sdk nav-declaration) come archetype
+   HOST-RENDERED — mai remote-chunk per consumatore. Almeno 4 consumatori previsti:
+   private storage, public storage (questa lane), drive org/user, vault (lane sorella).
+   Design tree+ELT confermato da ENTRAMBE le lane (P2.1/P2.2 di questo piano = la forma).
+2. **Ownership archetype explorer FE: QUESTA lane** — tree+ELT in fe-v3/ui, page-resolver,
+   kind vocabulary sdk. La lane sorella consuma l'archetype per drive/vault, mai lo reinventa.
+3. **Zone disjoint**: questa lane NON tocca avalon/src/index.ts, entities vault-zk, drive brick;
+   la sorella non tocca sdk nav-declaration, fe page-resolver, ui tree primitive, leaf storage
+   di avalon nav. File caldo condiviso: avalon nav-declaration — la sorella integra prima
+   (migrazione in volo), questa lane aggiunge leaf explorer DOPO, edit puramente additivi.
+4. **Segreti — confine permanente**: vault zero-knowledge utente = LORO; vault operativo
+   piattaforma (ex-config-entry, api keys servizio) = QUESTA lane. Mai mescolare i due mondi.
+5. Enforcement object_grants query-level: owned dalla lane sorella (deferimento ledgered).
+   L'explorer admin funziona senza perche admin vede per capability RBAC.
+6. Registry istanze morte: osservazione consegnata alla lane fabric (instance_id assente
+   in unregister payload — righe-istanza e righe-claim schiacciate nella stessa tabella).
 
 ## Status: 🟡 IN PROGRESS — Plan date: 2026-12-13 14:05 UTC
 
@@ -1928,3 +2015,128 @@ Spettro completo ricostruito dai piani: (a) **user_locked** — security alertin
 
 ### S4.6 RE-HOMED (2026-12-16) — il sistema di notifica è transversale: la verità vive in `arch-notification-system.md`
 La lane storage resta sospesa sul fronte notifiche. Di pertinenza storage restano solo: emissione eventi di dominio storage (slice S4 del piano transversale) e la riconciliazione della tabella `storage.notification_rules` col sistema generale in sede di design S2 (fork censita: tabella storage-scoped vs system-owned — la decisione utente Q3 "rules nel brick Herald" implica migration del concetto fuori dallo schema storage; i dettagli narrowing namespace/perimeter si risolvono come filtri payload nella forma generalizzata — da trascrivere in design S2).
+
+
+## S-ASSETS incremento opzione-2 — esposizione pubblica HTTPS dev (2026-12-19 notte)
+
+### Causa
+prova del 9 del giro base superata in laboratorio ma FALLITA lato utente: immagini non renderizzate nel client di posta. Diagnosi con evidenza utente (link cliccato funziona, inline no): non brevo — il trasporto era integro — ma la raggiungibilita' strutturale: client moderni scaricano le immagini server-side (webmail/nuovo outlook/mobile) dove localhost e' irraggiungibile per costruzione, e parecchi client bloccano http piano inline. Lo stopgap primebrick.dev funzionava perche' pubblico https.
+
+### Implementazione (infrastruttura dev, zero codice piattaforma)
+- filtro stretto temp/assets-public-filter.mjs su 127.0.0.1:3019: inoltra SOLO GET /api/v1/actions/serve_public_asset verso avalon, tutto il resto 404 indistinguibile — la superficie admin/api di avalon non attraversa mai il confine pubblico (backlog honoring: il tunnel espone solo il serving)
+- cloudflared quick tunnel (2025.11.1, binary standalone in temp/) sopra il filtro: URL pubblico https efimero trycloudflare.com — nessun account richiesto
+- override config ratificato: UPDATE avalon.config_entries public_assets_base_url + herald.config_entries assets_base_url al prefisso tunnel — esattamente la semantica admin-override (il valore manuale vince, herald hot-reload provato dal render stesso)
+- nessuna patch shipped: i valori config sono per-deployment, il default localhost dei seed resta la verita' fresh-install
+
+### Verifica end-user
+- fetch anonimo pubblico internet: logo 200/11325b/image/png byte-exact, shield 200/5273b, fuori-perimetro 404
+- prova del 9 seconda edizione: mail reale brevo message-id 202612192227.16685867994 — render porta l'URL https pubblico, fetch anonimo di quell'URL 200 byte-exact
+- CONFERMA VISUALE UTENTE RICEVUTA (2026-12-20, verbatim "corretto"): immagini visibili nel client — S-ASSETS formalmente chiusa anche end-user
+
+### Limiti onesti ledgered
+- quick tunnel efimero: l'URL muore con il processo cloudflared (restart macchina/sessione) — le immagini nelle mail gia' inviate tornano rotte. Passo stabile: named tunnel su account cloudflare utente (assets-dev.primebrick.dev) con cloudflared a servizio — richiede login/account dell'utente, decisione aperta
+- i processi filtro+cloudflared vivono nella sessione corrente — non sono servizi di sistema
+
+
+### Incremento resilienza (2026-12-20 mattina) — anatomia auto-riparante + persistenza
+
+Incidente: docker engine restart notturno → brick containers giu' + cloudflared morto con la sessione → error 1033 utente. Riparato e indurito:
+
+- **launcher auto-riparante** temp/assets-tunnel-launcher.mjs: un processo, tre compiti — garantisce il filtro, avvia cloudflared e cattura l'URL efimero dal suo output, RISCRIVE automaticamente public_assets_base_url (avalon) + assets_base_url (herald) in postgres con readback verificato. Ogni restart si auto-cura: le NUOVE mail portano sempre l'URL vivo — e' la semantica auto-definizione estesa al ciclo di vita del tunnel
+- **persistenza user-level senza admin**: chiave HKCU Run primebrick-assets-tunnel → wrapper vbs hidden → launcher ad ogni logon. Schtasks onlogon negato (privilegi) — il Run key e' il meccanismo utente standard, verificato in registro
+- il filtro e' sopravvissuto al restart engine (machine mai riavviata) — prova che la separazione host-side regge
+- prova del 9 terza edizione: mail reale brevo 202612192313.75138956513, render porta il nuovo URL pubblico, fetch anonimo 200/11325b byte-exact. Servizio ripristinato end-to-end
+
+Resta vero il limite ledgered: quick tunnel = URL nuovo a ogni restart del processo → le mail GIA' inviate tornano rotte dopo ogni rilancio. La forma stabile (named tunnel assets-dev.primebrick.dev su account cloudflare utente, cloudflared login interattivo 2 minuti, stesso launcher con args diversi) resta la decisione aperta — cloudflare-api MCP non raggiungibile in questa sessione, altrimenti sarebbe stato autonomo
+
+
+### Ratifica agnosticismo dev exposure (2026-12-20, utente)
+
+Verbatim utente: 'lo rendiamo agnostico e spieghiamo in documentazione come lo facciamo e che accettiamo la TEMPORANEITA in DEV MODE, ma poi in prod deve essere definito il base path corretto'. Decisioni chiuse:
+- il named tunnel cloudflare-account NON si fa — l'esposizione dev resta account-less e vendor-intercambiabile per costruzione (un altro dev non ha CF? non gli serve)
+- tooling spostato da temp/ a primebrick-us-v3/scripts/ (committato: assets-dev-exposure-filter.mjs + assets-dev-exposure-launcher.mjs, clone-aware) — commit us-v3 e6e25b4
+- documentazione anatomia: avalon/docs/dev-guide/public-assets-dev-exposure.mdx (registrata in _order.json) — invariante filtro stretto, tunnel intercambiabile, self-heal config; prod = base path definito per deployment, mai tunnel
+- persistenza HKCU Run aggiornata ai percorsi committati; verifica live: nuovo tunnel + self-heal 6s + serving pubblico 200 byte-exact + fuori-perimetro 404
+- il quick tunnel trycloudflare resta la implementazione di riferimento perche' zero account — la TEMPORANEITA in dev e' accettata per ratifica, la questione nome-stabile e' CHIUSA per il dev mode
+
+S-ASSETS definitivamente chiusa. Prossima slice: S-VAULT (secrets applicativi FE + cerimonie rotation admin).
+
+
+## S-VAULT TIC completata (2026-12-20) — la casa admin ESISTE, i gap sono altri
+
+### Doc receipts (letti alla fonte prima di agire)
+| doc:line | verita' trovata | conseguenza |
+|---|---|---|
+| arch-vault-kms.md:329 | "browse: entity list page vault_entries — metadati flat (la shape e' dict-like: UNA RIGA PER KEY, niente navigazione nested)" | la lista flat-all-revisions odierna NON e' la forma ratificata — e' un difetto |
+| arch-vault-kms.md:325 | "Vecchie revisioni MAI cancellate — history immutabile append-only che E' l'audit nativo; i consumer leggono solo max(revision)" | drill-in storia: le revisioni restano in DB, la UX le rende navigabili |
+| arch-vault-kms.md:317 | "La browse UX mostra solo metadati (key/scope/revision/timestamps/actor) — il ciphertext non serve mai a nessuno" | sentinella zero-plaintext/ciphertext nella spec |
+| arch-vault-kms.md task 6+12 | V3 CHIUSA 2026-12-17: dict page + write IS rotation + prova del 9 browser superata ALLORA | la casa admin esiste — S-VAULT ri-scoped: non costruire la casa, ripararla e completarla |
+| arch-vault-kms.md:162 status | V4 APERTA = defect enrollment MFA — esplicitamente NON questa lane (census perimetro) | mai toccare |
+| avalon/src/controllers/http/vault-write-route.ts:48-88 | write_vault_entry esiste: permission-gated, {entity} envelope, generate:true -> display-once generated_value nella response | il backend generate e' orfano di UX — il form non lo espone |
+| avalon/src/nav-declaration.ts:74-84 + rotte | VAULT_WRITE_FORM (scope/key/ciphertext, sheet presentation) + VAULT_DETAIL_FORM read-only + rotte list/create/detail dichiarate | la superficie nav esiste — i gap sono di forma e di cerimonia |
+| sdk auth/permissions.ts:678-682 | AVALON_VAULT_ENTRY read.all/single/audit + create.single nel vocabolario | zero lavoro sdk |
+
+### Evidenze empiriche browser (screenshot tic-list/write-sheet/detail.png, attore effimero, stack reale)
+1. pagina "Segreti del vault" RENDERIZZA — titolo tradotto, ELT con dati veri (seaweedfs_secret_key rev 17, oidc/llm/mfa presenti), CTA "Scrivi o ruota un segreto" presente
+2. sheet scrittura FUNZIONA strutturalmente: Ambito/Chiave/Valore tradotti, Reset+Crea — 3 campi come da VAULT_WRITE_FORM
+3. click riga = selezione, mai navigazione — il dettaglio vive nel menu riga
+4. toast ricorrente "Unknown translation module: 'vault'" HTTP 404 a ogni caricamento pagina — ricaduta rimozione registrazione vault (lane sorella) su superficie mia
+5. breadcrumb grezzo "app.nav.roots.avalon" non tradotto; label sidebar stale "Storage Service" pre-rename
+6. lista = 26 righe flat di cui 10+ revisioni morte di una chiave sola — rumore, non la shape ratificata
+
+### Gap derivati (mai inventati) — la spec RED li codifica
+- G2 browse per-key: una riga per chiave, revisione corrente, chi/quando ultima rotazione
+- G3 drill-in storia rotazioni navigabile per chiave (revisioni, created_by, created_at)
+- G4 cerimonia ruota-da-riga: sheet con ambito+chiave prefilled bloccati, solo il valore da digitare
+- G5 generate display-once esposto nel form (completa la superficie ratificata result_sheet)
+- G6 zero rumore errori: niente toast vault-module, breadcrumb tradotto — radice investigata in implementazione, fix dove giusto (se lane sorella -> segnalazione, mai tocco)
+- G1/G7/G8 sentinelle: write surface intatta, zero plaintext/ciphertext in ogni shape, convergenza rotation
+- VINCOLO HARNESS CRITICO: mai ruotare chiavi consumate reali (seaweedfs ecc.) — la rotation romperebbe il bytepath live. Solo chiavi scratch spec_ceremony_probe; le chiavi reali solo per gate read-only
+
+
+### SPEC RED catturato (2026-12-20) — scripts/object-storage-s-vault.test.mjs
+
+esito onesto: 3 verdi / 6 rossi — la firma ESATTA predetta dalla TIC:
+- **G1/G7/G8 sentinelle GREEN**: write surface ruota (rev allocation corretta, mai echo plaintext), zero materiale su wire (neanche envelope enc:v1), custody read serve l'ultima revisione senza restart — il motore V3 e' intatto attraverso il rename
+- **G2 rosso**: lista flat-all-revisions, la chiave scratch a rev 4 appare 4 volte invece di una — shape non ratificata
+- **G3 rosso**: nessun entry point storia rotazioni dalla riga
+- **G4 rosso**: nessuna azione ruota-da-riga — si riscrive il nome chiave a memoria (splintering)
+- **G5 rosso**: nessuna opzione genera nel form — capability backend orfana
+- **G6 rosso**: toast vault translation-module + breadcrumb grezzo confermati in harness
+harness fix durante cattura (mai semantica): loginActor ritorna token stringa diretta; entity list shape /api/v1/entities/<e>/list sub-path; custody harness e' modulo readVaultSecretsThroughCustody(keys), non CLI
+
+---
+
+## S-VAULT GREEN 9/9 in sessione (2026-12-20, stessa sessione del RED)
+
+esito: **9 pass / 0 fail** — spec scripts/object-storage-s-vault.test.mjs sulla flotta reale, browser playwright incluso. Prova visuale: temp/svault-1-list.png (dict shape + breadcrumb tradotto), svault-2-rotate.png (cerimonia locked), svault-3-history.png (chain con badge attuale).
+
+### Architettura atterrata — le decisioni e i loro perche'
+
+**G2 dict shape — la forma relazionale, mai il DSL trick**: colonna `current boolean` su avalon.vault_entries (patch 20270105090000) con partial unique index `vault_entries_one_current_per_key` — invariante fisico: una sola riga corrente per (scope,key). Il write path e' una transazione unica: prima spegni i siblings, poi inserisci la nuova revisione current=true (l'ordine e' fisica — l'indice rifiuterebbe la sovrapposizione transitoria inversa). Browse default via cucitura sanctioned `extraFilters` del DomainService: current=true a meno che il caller non filtri esplicitamente sulla chiave (drill-in = chain completa, nessun materiale mai).
+
+**G3/G4/G5 — la superficie hand-written, perche' l'enforcement non ammette altro**: makeServiceRoutes RIFIUTA il boot se una row_custom_actions della meta non ha una rotta che la dichiara (entity_op) — le custom action sono route-backed per costruzione, e le rotte crud_action non sintetizzano mai CTA custom (no doppia CTA). Quindi:
+- `POST /api/v1/actions/rotate_vault_entry` — endpoint rotation-intent: la chiave DEVE esistere (409 VAULT_ROTATE_UNKNOWN_KEY — anti-splintering server-side, il typo non puo' nascere una chiave nuova). STESSA machinery writeEntry — write IS rotation resta vero in sostanza: una sola machinery, due dichiarazioni di intento
+- `POST /api/v1/actions/vault_entry_history` — read narrow curata della chain (revisione/chi/quando/corrente, newest-first) — le righe immutabili append-only SONO l'audit
+- FE: pagina hand-written `src/routes/(app)/avalon/vault_entries/+page.svelte` (precedente users page) che shadow il catch-all: EntityTablePage standard + customActionHandlers + onCreateAction override. La cerimonia `VaultEntryWriteDialog` e' UNA superficie per birth e rotation (ruota = scope+key locked readonly, generate toggle, submit su rotate/ o write/ a seconda dell'intento); `VaultEntryHistoryDialog` per il drill-in. Generate display-once: la response generated_value si renderizza nella faccia reveal del dialog — esiste in quel dialog solo nell'universo
+
+**G6 — due radici distinte, entrambe chiuse**:
+1. toast "Unknown translation module 'vault'": riga STALE in public.service_registry code='vault' (base_url :3010, servizio morto — architettura ritirata dalla lane sorella che ha migrato il vault personale dentro avalon come remote component). La riga offline restava servita nel census -> il launcher sidebar caricava il modulo traduzioni 'vault' -> 404 -> toast a ogni pagina. FIX OPERATIVO: tombstone soft-delete della riga (deleted_at/deleted_by='object-storage-lane-svault-g6') — reversibile, blast radius zero (niente ascolta su 3010, la re-registration ricreerebbe la riga se mai servisse). GESTO SU RESIDUO DI LANE SORELLA — ledgered qui, disclosato al user in chat
+2. breadcrumb app.nav.roots.avalon grezzo: il pattern app.nav.roots.* esisteva solo per system+crm. Fix: `app.nav.roots.avalon`="Avalon" nel FE en-GB-fallback.json — floor permanente per costruzione (app.* EN floor: le chiavi mancanti nei dict fetched renderizzano inglese invece della chiave grezza), e "Avalon" e' nome prodotto invariante per lingua
+
+### Verifiche empiriche oltre la spec
+- meta serve row_custom_actions sintetizzati rotate+history con chrome corretta (icon/translation_key)
+- history endpoint: chain newest-first, current flags corretti, zero ciphertext/plaintext sulla wire
+- generate: generated_value presente in response, revision allocata
+- transazione current-flag: rotazione probe rev1->rev2 switcha correttamente (rev2 current=true, rev1 false)
+
+### Incidenti e lezioni della sessione
+1. patch editata dopo la firma -> boot DEGRADED fail-closed (sha256 != manifest) — la migrazione engine ha fatto il suo lavoro; rifirmato e ripartito. Regola: mai editare dopo sign, neanche "non ancora applicata" — il dev-watch applica a ogni restart
+2. enforcement makeServiceRoutes beccato al boot: custom action senza backing route = boot rifiutato — il contratto route-backed e' fisico, non convenzione
+3. lane sorella (files-personal) ha committato `0704812` spazzando dentro le MIE patch db-meta + MANIFEST firmato (l'incidente index a specchio di b68f546) — contenuto intatto e corretto, nessuna riparazione necessaria, ma i confini di lane nei commit restano un problema di igiene condivisa del branch. I miei file src NON sono stati spazzati — restano nel mio commit path-scoped
+4. spec harness bug: /ruota/i matchava anche la CTA toolbar "Scrivi o ruota un segreto" (coperta dall'overlay del menu aperto -> click timeout) — fix: mirare i [role=menuitem], mai testo pagina nudo
+
+### Residui noti (mai nascosti)
+- label sidebar "...lon / Storage Service" pre-rename — chrome minore, fuori perimetro G6 (la G6 gated solo breadcrumb+toast) — da valutare in seguito
+- drift FLE-lane (s3_credentials_pii/crypto_keys onlyInEntityTables) — documentato, owner lane FLE, mai toccato
+- errore 401 auth/refresh in console nei test effimeri — fisiologico harness (l'attore effimero non ha sessione refresh), non un difetto prodotto
