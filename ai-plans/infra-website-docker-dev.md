@@ -173,3 +173,16 @@ Windows because the container writes it inside a Linux-native volume.
 - Container memory/restart policy hardening IF the death anomaly recurs.
 - Docs/agents surfaces in OTHER repos still teaching host dev for the
   website — out of this lane's scope, flag for consolidation lanes.
+
+## LANE CLOSURE — 2026-12-21 night (user: "chiudi tutto e pusha tutto")
+
+| action | verdict | evidence |
+|---|---|---|
+| finish feature/website-docker-dev → develop (--no-ff 16778ab), pushed | ✅ | develop carries the whole lane; branch deleted local+remote (merged, safe) |
+| close feature/vite-dev-hardening UNMERGED (website repo) — user-authorized; value evaporated in the docker world, knowledge preserved in this ledger | ✅ | deleted local+remote (was 029f80b) |
+| prova del 9 post-closure: container unaffected by the branch switches (develop now == lane content), /en/ /it/ /fr/ 200, zero residual reloads, Up 24+min continuous | ✅ | curl probes in-session |
+| workspace repo NOT restructured — it is a shared lifeline: polyglot lanes are committing ledgers to its current branch RIGHT NOW. dev-stack entry + this plan are pushed and safe there. Hygiene of that repo's branching is a meta-topic for the consolidation lanes, not this lane. | noted | branch survey 2026-12-21 |
+
+**LANE STATE: COMPLETE.** The zombie is dead by construction, the container is
+the dev server, the work is durable on develop. Watch item stays: the single
+container death anomaly (memory-pressure suspect).
