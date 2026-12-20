@@ -68,6 +68,20 @@ gitflow-parallel-lanes+worktree) NON in scope gruppo B — gruppo D.
 Nota: merge tutti lossless — 0 behind develop, zero dirty, branch gia pushati.
 Docker-impatto: nullo per costruzione (tree content preserved by merge).
 
+### GROUP B — 2026-12-21 — CLOSED ✅
+
+| repo | esito verificato |
+|---|---|
+| primebrick-dal-v3 | finish governed clean — audit verde, develop+main only |
+| primebrick-fe-v3 | finish governed clean — audit verde |
+| primebrick-be-v3 | finish governed clean — audit verde |
+| primebrick-v3-sdk | finish governed con recovery: merge prodotto dal tool, push rifiutata perche origin/develop era avanzato (lane merges del 17/12: gitflow-polyglot-versionfiles + workflow-resume-vocabulary — il develop locale era stale). Recovery merge-only per dottrina: merge origin/develop (ort, ZERO conflitti), push aa262aa, branch deleted L+R. Audit dogfood: il tool mergiato (parallel-lanes + versionfiles + polyglot) gira e riporta correttamente. |
+
+Scoperte gruppo D esposte dall audit sdk:
+- feature/export-tz-determinism: ORFANO fully-merged (zero contenuto unico), 2 commit unpushed ma gia in develop pushato — cancellazione lossless
+- feature/gitflow-parallel-lanes: attivo nel worktree sdk-gitflow-lanes, 128 behind — decisione lane
+- remote orphans: gitflow-polyglot-versionfiles (merged), nav-virtual-groups-red-specs (da valutare)
+
 ## Groups roadmap
 
 - A: leaf libs (decimal, docs, core, ui) — TIC done
