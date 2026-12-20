@@ -5473,3 +5473,45 @@ Ordine utente: "procedi" su raccomandazione W6.2. Doc receipts:
 
 **Frontiera residua documentata dopo W6.2:** calculated/also-physical + unique-index/index class-level + decoration-time validation (W6.3 candidato — richiede estensione vocabolario fixture); foreign-key negativi (materializzazione multi-entità); reason-of e partition-child-of family (prima il positivo); poi il piano runtime MP-01/03/05-08/11-13.
 
+### 13.102 — W6.3 TIC + design: completamento piano validazione (2026-12-20 sera)
+
+Ordine utente: "procedi". Doc receipts:
+- dal entity-decorators.ts:936-956 — sequence decoration-time validation (pattern/step/start/tz)
+- entity-decorators.ts:982-985 — iana self-binding decoration-time
+- entity-decorators.ts:701-714 — Calculated CANCELLA la registrazione fisica preesistente (m.columns.delete) → il conflitto scatta SOLO se la registrazione fisica avviene DOPO Calculated (probe: Column-then-Calculated NO-THROW, Calculated-then-Column THROW)
+- entity-decorators.ts:2281-2320 — unique-index family validation; 2144-2164 index family; 2235-2250 foreign-key family
+- probe empiriche /tmp/probe_w63.ts + probe_calc.ts + probe_fk.ts: 13 candidati TUTTI confermati THROW con messaggi esatti
+
+**Scope W6.3 — 13 scenari negativi** (censimento 33→46):
+- decoration-time (3): sequence/zero-step, sequence/invalid-tz, iana-of/self-binding
+- calculated (1): calculated/also-physical (ordine innescante: Calculated PRIMA, fisico DOPO)
+- unique-index family (5): no-members, named-without-class-spec, alive-only-non-deletable, where-unknown-column, where-references-deleted-at
+- index family (2): spec-unknown-column, where-unknown-column
+- foreign-key family (2): target-partitioned, no-target-key
+
+**Estensioni fixture necessarie (vocabolario wire):**
+1. sequence.tz pass-through (banale)
+2. col.also_physical — applica Calculated PRIMA della registrazione fisica (inverte il control-flow attuale che short-circuita)
+3. col.unique upgrade: boolean | {name, order} — named group membership
+4. entity-level unique_indexes: [{name, where?, alive_only?, nulls_not_distinct?}] — class spec materialization
+5. entity-level index_specs: [{name, columns:[{name}], where?}]
+6. col.foreign_key upgrade: string | {table, target_partitioned?, target_no_key?} — controllo shape del target materializzato
+
+**Scarti documentati:** WriteOnce signpost (machinery di migrazione TS-specifica, zero rilevanza polyglot); empty @Column opts (inexpressible — sql_name sempre presente nel wire); default/defaultSql mutual exclusion (nessun campo default nel vocabolario — famiglia default non censita nemmeno in positivo, deferita); index spec-collides-with-property-group e declared-twice (marginali, la family è coperta dai due unknown-column); FK target-not-entity (inexpressible in wire vocab).
+
+### 13.103 — W6.3 CHIUSO: piano validazione completo — 46 casi pubblici, pattern presence-invariant ratificato (2026-12-20 sera)
+
+**Implementazione:** 6 estensioni vocabolario fixture (sequence.tz, also_physical con control-flow invertito, unique_group named membership, entity-level unique_indexes/index_specs class specs, foreign_key object-shape con controllo target partitioned/no-key) + 13 scenari negativi: decoration-time (3), calculated-conflict (1 — scoperta sonda: Calculated cancella la registrazione fisica preesistente, il conflitto scatta SOLO nell'ordine inverso), unique-index family (5), index family (2), foreign-key family (2). Censimento 33→46.
+
+**Misure formali (tutte in sessione):** TS 46/46 verde. python 0/46 — accettazione silenziosa totale anche sulle nuove famiglie. 33 pre-esistenti byte-identici pre/post (zero regressione). Spec w63 RED genuino (1+4) poi 5/5 GREEN.
+
+**PATTERN ORACOLO RATIFICATO — presence-invariant wavespec:** ogni espansione del censimento rompeva TUTTE le wave-spec precedenti (asserzioni exact-count): toil garantito e accoppiamento cross-wave. Ratificato in wave: la spec di una wave asserisce PRESENZA e verità misurata dei PROPRI scenari (per-case verdict), mai totali globali esatti — quelli appartengono solo alla spec della wave corrente. Evolute W6.1+W6.2 al nuovo pattern: 14/14 verdi, zero cascamento futuro.
+
+**Due vacuità latenti riparate in wave (dottrina oracolo):** (1) la spec W6.1 leggeva il report ts dal fossile `.ts.json` — già fixato in W6.2, ma (2) scoperta NUOVA in questa wave: le asserzioni python della spec W6.1 leggevano chiavi pass/ok/result che i report harness NON hanno mai (la chiave è `verdict`) — condanna vacua: sarebbe passata anche con python verde. Riparata con la chiave corretta.
+
+**Rumore ambientale multi-lane misurato:** l'oracolo byte-identico dell'emit flappa quando la lane migration ri-misura report python in concorrenza nello stesso checkout (timestamp measured_at). Verificato deterministico in finestra quieta — NON un difetto dell'emit. Candidato hardening futuro: la proprietà byte-identica è sull'emit dati gli input, non sulla congelatura degli input sotto concorrenza.
+
+**Stato finale suite oracolo: 442 pass / 13 fail** — 11 migration-lane R.28 in volo (enforcement corretto), 1 byte-identical (rumore concorrenza, verificato verde in quiete), 1 gitflow-audit (artefatto zero-ahead pre-commit, risolto al commit). Zero miei strutturali.
+
+**Frontiera residua dopo W6.3:** reason-of e partition-child-of family (mai censiti nemmeno in positivo — prima il positivo); famiglia default/defaultSql (idem); poi il piano runtime MP-01/03/05-08/11-13 — il salto grande: superfici comportamentali nuove.
+
