@@ -5849,3 +5849,14 @@ Ordine utente: "procedi". Doc receipts:
 2. expr+at rifiutato: parseSequenceDirective dichiara «at allowed on every object form» ma validateSequencePartitions riceve il ctx intero e `at` non è uno slot sez → throw → null. Percorso mai testato nei core test (solo uuid+at). Il censimento usa il percorso funzionante uuid+at
 
 **Lezioni in-wave:** (a) arrange con uuid fisso + update che omette la colonna seq = test discriminante anti-riallocazione; (b) masking regex deve escludere le costanti uuid arrange (pattern casa W8.2); (c) outcome multi-op: error vive in ops[i].error non top-level.
+
+### 13.120 — wave fix anomalie sequence (B1+B2): doc receipts (2026-12-21)
+
+**Decisione utente:** procedi = fix mirato di entrambe le anomalie riportate in W8.4.
+
+**Doc receipts:**
+- `primebrick-v3-core/src/field-validation.ts:284-296` — ctx keys sez/sez2/sez3/at estratte «allowed on every object form»; at validato come data
+- `primebrick-v3-core/src/field-validation.ts:320` — BUG B2: validateSequencePartitions(parsed, ctx) riceve il ctx INTERO incluso `at`; validateSequencePartitions (sequence.ts) rifiuta chiavi non-sez come «unknown slot» → expr+at sempre null. Fix: passare solo le chiavi sez
+- `primebrick-dal-v3/src/repository/repository.ts:1789` — `const tz = decl.tz ?? "UTC"` calcolato per revive; `repository.ts:1803` — BUG B1: params insert portano `decl.tz ?? null` invece della variabile tz → violazione NOT NULL catalogo al primo contatore con tz omessa
+- test infra: core vitest (`field-validation.test.ts` — parseSequenceDirective cases); dal vitest sequence-write-path.test.ts su PG vivo
+- governance: core su develop pulito; dal su branch straniero feature/dal-bun-purge COMPLETO-pushato-non-finito (purge tocca repository.ts solo linee 4776+ — zero overlap col fix a 1779-1815): branch da develop, finish, restore checkout
