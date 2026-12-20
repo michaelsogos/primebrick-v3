@@ -374,3 +374,27 @@ usano, perche', chi le usa, corrispondenza col mondo Windows.
 ### Gap owned scoperti in tranche (da aggiungere al perimetro lane)
 1. **Versioning re-upload**: bytepath.ts:312 — stessa key = 409 conflict. Un drive che non puo' re-uploadare lo stesso file e' rotto per costruzione: versioning (o overwrite semantics) e' deferito esplicitamente a questa lane.
 2. Grants enforcement query-level (gia' ledgered 2026-12-18, ora il punto esatto e' censito: initDownload org-check + upload mint simmetrico).
+
+## TIC-1 TRANCHE 2 + CHIUSURA — 2026-12-20 notte (tarda-3)
+
+### DOC RECEIPTS tranche 2 (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `avscan/src/scanner.ts:24` + `avscan/src/seaweed.ts` | lo scanner antivirus legge i bytes con la SUA copia di s3GetObject diretta da seaweed — plain GET, zero altre operazioni | la risposta Q3 si chiude: anche la scan pipeline ha bisogno solo di GET dal backend — sostituzione S3 esterna contratto minimo confermato |
+| `avalon/src/services/bucket-provisioning.ts` (file intero) | al boot avalon esegue CreateBucket idempotente (409 = successo) sui 4 bucket fisici fissi primebrick-ingest/private/quarantine/assets, SigV4 interno | il contratto sostitutivo aggiunge CreateBucket OPPURE bucket pre-provisionati dal deployer — decisione deploy-time, minuscola |
+| `avalon.object_versions` schema live | version_seq bigint, physical_bucket+physical_key per versione, scan_state PER VERSIONE, sha256/mime/size per versione | **la tabella e' GIA' costruita per il versioning multiplo** — manca solo la write-path logic che oggi lancia 409 |
+| `bytepath.ts:471,498` | serving gate fail-closed DUE volte: al mint del ticket E al serve (TOCTOU re-check) — solo scan_state='clean' viene mai servito | lo share-link che cavalca la ticket machinery eredita il gate antivirus gratis — mai bytes non scansionati al perimetro anonimo |
+| `bytepath.ts:291-321` ingest core | scan resolution sync (L1 hash reputation + L2 structural) pre-commit; L3 async pending con dispatch; duplicate guard PRIMA del tenant pinning | il re-upload versioning deve passare per la STESSA pipeline scan-gated — mai bypass |
+
+### VERDETTI FINALI TIC-1 — le 6 domande sono chiuse o ridotte a decisioni prodotto
+
+1. **Grants**: implementazione query-level in bytepath (initDownload/upload/delete) — stessa schema avalon, tabella esistente vuota, grantee_type/rights vocabulary da disegnare (decisione prodotto)
+2. **Quote**: live-query al mint ticket (0.436ms dev scale); decisioni prodotto residue: dimensioni (user/org/namespace?), versioni vecchie contano?, staged bytes?
+3. **S3 esterno**: contratto = PUT/GET/DELETE + CreateBucket-o-preprovisioned; scan pipeline plain GET — CHIUSA
+4. **Share-link**: variante ticket machinery, scan gate ereditato, perimetro autorizzato da F3 — shape da disegnare in TIC-2
+5. **Trash**: bloccata su arch-object-lifecycle mai avviata — dipendenza di programma da schedulare utente
+6. **Provisioning**: personal JIT fatto; org/shared da disegnare con files-orgs
+
+**Scoperta strutturale chiave**: object_versions e' gia' costruita per il versioning (seq, physical key per versione, scan per versione, current_version_uuid pointer su objects) — il "versioning lands with explorer slice" e' write-path logic soltanto, NON data model. Re-upload = nuova version_seq + pointer flip atomico attraverso la stessa scan pipeline.
+
+### TIC-1 = CHIUSA. Prossimo passo: design data model drive (versioning/grants/quote/share) presentato in chat per ratifica — poi TIC-2 UX + spec RED.
