@@ -5778,3 +5778,20 @@ Ordine utente: "procedi". Doc receipts:
 **Prova del 9 end-user:** brick Cliente/Ordine fuori da ogni machinery — la tabella ordini mostra «Bianchi Costruzioni (CL-207)» nella cella cliente, cella vuota per l'ordine non assegnato, dettaglio coerente; l'uuid resta identità interna mai mostrata.
 
 **Scarti documentati per wave future:** sort/search su alias display generici (machinery list-composition — la sonda ha mostrato validazione sortableUniverse, va censito nella surface list-composition dedicata); FLE secured-template app-side composition (macro-wave FLE); cross-schema refs.
+
+### 13.116 — W8.3 TIC + design: superficie iana-pair-validation — pair atomica datetime/zone a runtime (2026-12-21)
+
+**Doc receipts:**
+- `primebrick-v3-core/src/field-validation.ts:836-858` — pair atomicity in checkEntityFields: presence-based (`in` operator), stateless, gira in create E update alike; issue lands on MISSING partner, code `incomplete_pair`, message `app.common.validation.incomplete_pair`; both-null coerente, both-absent coerente
+- `primebrick-v3-sdk/src/http/entity-field-validator.ts:33-73` — entityFieldValidator: enforcement wired by default negli entity router come createBody/updateBody quando il caller dichiara meta; throw ValidationError `Entity validation failed: {path}: {message} (+N more)` con extra.issues array
+- `primebrick-dal-v3/src/meta/column-constraints.ts:124-130,195-200` — served `datetime_iana_toggle.record_iana_field` deriva sulla colonna instant dai binding di classe, hand-authoring vietato
+- evidence pack MP-06 (`ai-plans/evidence-polyglot-python-website-gaps.md:298-316`): python zero hit iana/check_entity_fields/incomplete_pair — verificato empiricamente in sessione: zero validation machinery in dal-py E sdk-py
+- dichiarazione `@IanaOf` + derivazione served meta GIÀ censita nel piano dichiarativo (`iana-pair/instant-zone-binding` in entity-meta-derivation, W6.x) — W8.3 censura SOLO l'enforcement runtime
+
+**Design superficie `iana-pair-validation` — 8 casi, superficie PURA (nessun PG — enforcement è funzione pura, come crypto):**
+- fixture: entity class reale Appointment-like (starts_at timestamptz + starts_at_tz text @IanaOf nullable entrambe) → served meta derivato via withColumnConstraints REALE, mai hand-authored
+- ogni scenario misura ENTRAMBI i livelli in un colpo solo: core (checkEntityFields issues array) + http (entityFieldValidator envelope/throw shape) — outcome {core, http}
+- casi: complete-pair accepted, instant-alone refused-on-zone, zone-alone refused-on-instant, neither-present coherent, both-null coherent, instant+null-zone coherent (presence-rule!), update partial instant-alone STILL refused (harsh truth stateless), update complete accepted
+- python: unsupported-op structural designed-red (precedente schema-ddl-generation) — la nota documenta la conseguenza comportamentale: python accetta ogni scrittura, la coppia atomica non esiste
+
+**Scoperta chiave di sonda-lessione:** presence-rule è `key in entity` — instant valorizzato + zona null è coerente (la chiave presente conta, il valore no); update partial NON esime la coppia: anche in update la coppia viaggia insieme o è rifiutata, indipendentemente dallo stato della riga — semantica dura, censita onestamente.
