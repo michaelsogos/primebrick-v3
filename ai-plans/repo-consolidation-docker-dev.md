@@ -91,6 +91,17 @@ RESTANO (decisioni utente pendenti): D11 stash degenere, D14 fabric-spec cs-w01
 (5 unici), D15 compliance-pages (1 unico), D6 investor-pack, D7 lucide-fork,
 D13 gitflow-parallel-lanes (1 unico oro), D16 reports gitignore.
 
+### GROUP D wave-2 (D13+D16 — user approved 2026-12-20) — EXECUTED ✅
+
+| item | esito |
+|---|---|
+| D13 gitflow-parallel-lanes | ORO RECUPERATO: la dottrina parallel-lanes canonica in docs/gitflow.md NON era in develop (il codice c era arrivato via fabric-instance-pin, la prosa no). Merge develop→feature nel worktree pulito, worktree rimosso (0 dirty lossless), finish governed — sdk develop ora porta la dottrina corretta |
+| D16 fabric-spec reports/ | micro-feature reports-artifacts-ignore → finish governed. FALSO ALLARME flipper risolto: era il tool stesso che checkouta develop per primo — su develop la gitignore non aveva reports/, i file ridiventavano visibili, cleanOrDie falliva. Risolto spostando reports/ di lato durante il finish (rigenerabili per dottrina) e ripristinando dopo |
+
+Lezione di strumento ledgered: gitflow finish verifica la pulizia DOPO il checkout
+della base — untracked visibili solo sulla base bloccano sempre. Workaround
+sanctioned: aside+restore.
+
 us-v3 residui: stash@{0} su main (gruppo D), .gitignore staged-opaque (verifica).
 
 
