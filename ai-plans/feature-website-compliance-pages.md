@@ -1899,3 +1899,87 @@ cause is the upstream vite race vitejs/vite#22432, still open). Operational
 truth confirmed again: a healthy running server never rots by itself —
 corruption only enters at boot/restart/re-optimization events. Fewer
 restarts = fewer dice rolls.
+
+
+---
+
+### P27 — Accessibility sector page full-stamp directive (2026-12-20, user verbatim) + TRUTH FRAME + design + receipts
+
+User verbatim: "perfetta avanti il prossimo" — ai-governance ratified
+(incl. tagline correction P26); next in the ratified order is
+accessibility — the LAST sector page (4 acronyms: wcag, vpat, section-508,
+en-301-549; accent cyan; slug /compliance/accessibility/).
+
+CRITICAL TRUTH FRAME — receipts read this session (never memory):
+- this plan I7 (lines 403-431): WCAG 2.2 is a W3C standard with TESTABLE
+  criteria, not a law; Section 508 incorporates WCAG 2.0 A/AA (not 2.2);
+  EN 301 549 v3.2.1 references WCAG 2.1 A/AA for web; VPAT is a reporting
+  template, not a certification, not a standard; the EAA is a real law but
+  narrow — never a headline.
+- this plan I7 evidence reality: real axe-core audit script scans 18
+  curated routes with cumulative WCAG 2.0/2.1/2.2 A/AA/AAA + 508 + EN tags
+  (`primebrick-fe-v3/scripts/axe-audit.mjs:43-64`,`:66-83`,`:202-207`);
+  audit MANUAL not build-enforced, exits 0 even with violations; committed
+  artifact STALE — audit date 2026-09-27, axe 4.12.1 (package now 4.14.0),
+  73 violations / 676 passes / 29 incomplete; docs VPAT page honest —
+  automated origin stated, "Not Evaluated" marking, ~50/86 automated
+  coverage documented (`vpat-2.5-int.mdx:8-19`; `VpatReport.tsx:386-423`);
+  docs build copies JSON + generates PDF but does not rerun the audit
+  (`sync-vpat-data.mjs:20-36`; `generate-vpat-pdf.mjs:28-40`).
+- this plan I7 UNTRUTHS: website home claims "automated axe-core scans on
+  every route, every build" ×6 — NOT TRUE (curated 18 routes, not chained
+  in build); CTO use-case claims accessibility scanning — NOT TRUE. These
+  are flagged for a separate user decision, NOT silently fixed in this
+  round.
+- this plan I7 binding verdict: "the page must say 'evidence pipeline
+  exists; current report is dated and contains violations', never
+  'WCAG compliant'". Tightly aggregated family: ONE evidence chain —
+  testable standard → automated scan → conformance report → procurement.
+
+Design consequences (binding): PARTIAL/STRONG-PIPELINE frame — the
+instrument is real, ours and public, and precisely because real it shows
+the warts. 10 demand→mechanism entries (wcag 3, vpat 3, 508 2, en-301 2):
+the measuring instrument, the coverage honesty (50/86 automatable, Not
+Evaluated marking), the public dated report WITH the 73 violations visible,
+the generated-never-hand-written artifact, the public-not-behind-sales
+VPAT 2.5 INT, the per-framework snapshots (2.0 for 508, 2.1 for EN), the
+manual clauses honestly out of automation's reach. scopeNotes refuse
+«WCAG compliant» ×6 spec-pinned, teach the reader to check the date on
+every vendor's VPAT, keep the EAA honestly out of the headline. Visuals:
+axe-scan report with violations visible; the pipeline chain routes→scan→
+JSON→HTML+PDF; the per-framework snapshot tags; the automated/Not-
+Evaluated coverage split. Cyan sector accent. Closing: "L'accessibilità
+non si dichiara. Si misura." Hero intro rewritten PrimeBrick-centric ×6 —
+killing the current "gira a ogni scansione" flirt with untruth (scans are
+MANUAL) in favor of exact honesty: the pipeline exists, the report is
+public, dated, with violations in the open.
+
+
+### P27 — LEDGER closure (2026-12-20): accessibility page COMPLETE — ALL 7 SECTOR PAGES DONE
+
+Round executed governed: 12 RED pins confirmed (415 total suite) before
+code, then implementation — copy-accessibility-sections.ts (60 voices =
+10 entries ×6), copy-accessibility-visuals.ts + copy-accessibility-
+closing.ts ×6, 4 proof visuals (axe-scan with the real committed numbers
+676 passes / 73 violations / audit 2026-09-27 visible; vpat-pipeline
+chain; snapshot-tags 2.0→508 / 2.1→EN / 2.2→current; coverage-split
+automated vs Not Evaluated), hero intros rewritten ×6 killing the
+"runs on every scan" flirt with untruth, page rewrite (171 lines, cyan
+accent). Result: **415/415 GREEN first try** against the live healthy
+dev server (harness reuse path). Prova del 9 visual on 3 surfaces:
+hero (honest 73-violations truth in the intro), axe-scan (amber
+violations next to green passes, verdict line), coverage-split + EAA
+honest scopeNote + cyan-gradient closing "L'accessibilità non si
+dichiara. Si misura." Typecheck run before commit (result below in
+git notes). THE 7 SECTOR PAGES ARE NOW ALL COMPLETE: privacy, security,
+health, fintech, education, ai-governance, accessibility.
+
+OPEN follow-ups flagged for user decision (NOT in this round's scope):
+- the home page claim "automated axe-core scans on every route, every
+  build" ×6 is NOT TRUE today (I7) — correct the copy or build the
+  enforcement; user decision required.
+- the CTO use-case accessibility-scanner claim is NOT TRUE today (I7).
+- the stale audit artifact (2026-09-27, axe 4.12.1 vs current 4.14.0)
+  could be refreshed by rerunning the scan — but refreshing it would
+  publish CURRENT violations; that is a product decision, not a website
+  one.
