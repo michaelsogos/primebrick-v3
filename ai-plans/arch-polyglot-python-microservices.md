@@ -5515,3 +5515,33 @@ Ordine utente: "procedi". Doc receipts:
 
 **Frontiera residua dopo W6.3:** reason-of e partition-child-of family (mai censiti nemmeno in positivo — prima il positivo); famiglia default/defaultSql (idem); poi il piano runtime MP-01/03/05-08/11-13 — il salto grande: superfici comportamentali nuove.
 
+
+### 13.104 — W6.4 TIC completato + design: censimento reason-of e partition-child-of — il piano dichiarativo al 100% (2026-12-20 sera)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1007-1035` — contratto @ReasonOf: colonna testo/varchar nullable plain-business che persiste il label_key del vocabolario; binding class-interno al parent field
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1887-1949` — validazione derivazione ReasonOf: 6 regole resolution-time (no-sequence, no-facet, text/varchar, nullable, parent-exists, one-per-parent)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1024-1034` — 2 regole decoration-time (parent non-vuoto, no self-binding)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:402-410` — PartitionChildOfOptions: parent entity class, ref (colonna del child), parentRef default "uuid"
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:2036-2067` — resolution PartitionChildOf: 3 regole fail-closed (ref-is-column, parent-is-entity, parentRef-is-parent-column); outcome meta {parentTable, parentSchema, refColumn, parentRefColumn}
+
+**Sonde empiriche pre-design (13/13 eseguite, temp/probe_w64.mjs):** tutti i comportamenti confermati con messaggi esatti. Positivi: la colonna reason serializza `reasonOf: <sqlName del parent>` dentro la column entry; il child serializza meta.partitionChildOf completo (parentTable/parentSchema/refColumn/parentRefColumn), custom parentRef incluso.
+
+**Scope W6.4 — 14 scenari (46→60):**
+
+*Positivi (3):*
+1. reason-of/reason-binding — nullable text col bound al parent (pattern deleted_at realistico)
+2. partition-child-of/child-binding — default parentRef uuid, parent partizionato
+3. partition-child-of/custom-parent-ref — parentRef custom su colonna business del parent
+
+*Negativi reason-of (8):* combined-with-sequence, on-facet-column (auditable), non-text-storage, non-nullable, parent-missing, double-binding, self-binding (decoration), empty-parent (decoration)
+
+*Negativi partition-child-of (3):* ref-not-column, parentref-not-column, parent-not-entity
+
+**Estensioni fixture necessarie (vocabolario wire):**
+1. col.reason_of?: string — banale (binding class-interno, nessuna materializzazione)
+2. entity.partition_child_of?: {parent_table, ref, parent_ref?, parent_not_entity?} — materializzazione parent analoga a materializeFkTarget: uuid Key + colonna `code` text sempre presenti (copre custom parentRef); flag parent_not_entity salta la decorazione Entity
+
+**Scarti documentati:** reason-of su facet ref/foreignKey/key/partition/retention/deletable/synchronizable/clone (la regola facet è UNA sola condanna parametrica — auditable la copre; gli altri facet aggiungono solo permutazioni); companion vocab/graph factory-synthesized (superficie factory, non derivazione dichiarativa — piano runtime); ereditarietà partitionChildOf via `inherited()` (subclassing non esprimibile nel wire vocab — la fixture materializza classi piatte).
+
+**Frontiera residua dopo W6.4:** famiglia default/defaultSql (mai censita nemmeno in positivo — unica famiglia dichiarativa residua); poi il piano runtime MP-01/03/05-08/11-13.
