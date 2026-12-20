@@ -344,3 +344,33 @@ operational_area vuoto e nascosto; payload registrato con zero leaf a root.
 IN CORSO ORA: l'utente vuole prima sistemare avalon — la comprensibilita' delle pagine
 Archiviazione (spazi di archiviazione / risorse pubblicate / file): cosa sono, come si
 usano, perche', chi le usa, corrispondenza col mondo Windows.
+
+## TIC-1 TRANCHE 1 — censimento empirico avviato 2026-12-20 notte (utente: "andiamo avanti con il tuo lavoro")
+
+### DOC RECEIPTS tranche 1 (doc:line letti in sessione)
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `avalon/src/services/bytepath.ts:~455` | "ACL v1: organization-visible rows are tenant-scoped — Grant evaluation lands with the explorer slice" | il punto di enforcement grants nel download e' esattamente li', deferimento esplicito a questa lane |
+| `avalon/src/services/bytepath.ts:312-321` | "Duplicate key guard — versioning arrives with the explorer slice" — re-upload stessa key = 409 OBJECT_KEY_CONFLICT | **GAP NUOVO owned da questa lane: anche il versioning e' deferito all'explorer slice** — re-upload dello stesso file oggi ERRORE, inaccettabile per un drive |
+| `avalon/src/services/seaweed-client.ts:45,64,78` | il client byte-plane ha ESATTAMENTE 3 operazioni: s3PutObject, s3GetObject, s3DeleteObject | vedi Q3 sotto — la sostituzione S3 esterna e' quasi risposta per costruzione |
+| `avalon.access_tickets` schema live | token_hash sha256 at rest, max_uses/use_count CAS single-use, expires_at TTL, operation-scoped, owner_user_uuid threading | il precedente esatto per share-by-link — la machinery capability-token esiste gia' |
+| `arch-object-lifecycle.md` testa | lane seeded con le domande giuste (undelete surface? purge-after-delete governance? GDPR erasure vs cestino?) MAI avviata | il trash UX del drive dipende da lei — confine coordinamento confermato, mai duplicare |
+| `us-v3/docs/ai/env-policy.md:15` + `avalon/src/db/dal.ts` | OWNED_SCHEMAS = ["avalon","vault"] — schema identity in code | vedi Q1 — la topologia schemi e' cambiata sotto i piedi della domanda |
+
+### VERDETTI EVIDENCE-BASED sulle 6 domande TIC-1
+
+**Q1 ownership grants — LA DOMANDA E' COLLASSATA.** La premessa della domanda ("object_grants vive nello schema storage") non esiste piu': censimento live `information_schema` — gli schemi storage/… sono spariti, esistono solo `avalon` (141 tabelle) e `vault` (41). L'assorbimento object-storage in avalon ha reso MOOT la preoccupazione cross-schema: grants, objects, namespaces, tickets sono tutti nello stesso schema owned. `avalon.object_grants` esiste (object_uuid/grantee_type/grantee_id/rights text[]/grantee_org_uuid, unique live su object+grantee) con **0 righe** — mai usata. RESTA il lavoro vero: enforcement query-level in bytepath initDownload (oggi solo org-check) e simmetrico in upload — design implementativo, non piu' topology fork.
+
+**Q2 quota accounting — evidenza forte per live-query.** `EXPLAIN ANALYZE` live: SUM(size_bytes) object_versions⋈objects⋈namespaces group by owner = **0.436ms** execution (dev scale: 185 versions, 180 namespaces). Il chokepoint naturale e' il mint del ticket upload (l'unico punto dove i bytes entrano). Lettura: contatore mantenuto e' ottimizzazione prematura — la live-query al mint costa sub-millisecondo; caveat onesto ledgered: dev scale minuscola, la misura va rifatta a volumi produzione prima di escludere il contatore. Domande secondarie ancora aperte: versioni vecchie contano? staged bytes pre-commit? (decisione prodotto, evidenzia quando si disegna il data model).
+
+**Q3 sostituzione S3 esterna — QUASI RISPOSTA PER COSTRUZIONE.** Il byte-plane consuma ESATTAMENTE tre operazioni: PUT/GET/DELETE (seaweed-client.ts — census completo, nessuna altra). Il multipart e' concatenazione server-side nella ingest pipeline (contratto ratificato :1723 arch-object-storage) — mai multipart nativo backend. Le versioni sono righe metadata PG, non versioning nativo seaweed. Object lock: zero hit nel bytepath. Quindi il contratto minimo per un backend S3 sostituto = PUT/GET/DELETE + niente altro di strutturale — F2 "da capire" si chiude quasi gratis; resta da verificare: scan pipeline accesso bytes (avscan legge via ?) e bucket-provisioning (cosa fa al boot — verifica tranche 2).
+
+**Q4 share-by-link — il precedente e' esatto e presente.** access_tickets: capability token sha256-hashed at rest, single-use CAS optimistic-lock, TTL, operation-scoped. Share-link = variante con TTL lungo, operation download, max_uses configurabile (burn-at-first-read = max_uses 1), delivery via herald email engine (F3 ratificato root). NOTA DOTTRINALE risolta: il perimetro anonimo unico published-assets NON viene violato — F3 ha ratificato share-by-link alla radice del programma, quindi il secondo perimetro anonimo e' autorizzato dalla dottrina stessa; il lavoro e' la shape (token a caso 256-bit hash-only come ticket? audit surface? chi puo' creare = grant share?). Da chiudere in TIC-2 design.
+
+**Q5 trash UX — BLOCCATA su lane esterna, confine confermato.** arch-object-lifecycle e' seeded mai avviata: le sue domande aperte (undelete come superficie? purge-after-delete governance? GDPR erasure vs cestino = violazione?) sono ESATTAMENTE la semantica che il cestino drive deve rispettare. Il drive NON disegna il trash finche' quella lane non definisce — mai duplicare la semantica. Da segnalare all'utente come dipendenza di programma.
+
+**Q6 provisioning — meta' risposta in produzione.** Personal: JIT al primo accesso implementato e verde in slice 1 (owner_user_uuid threading bytepath, spec D). Resta aperto il disegno org/shared: namespace per org quando? chi lo possiede? nomenclatura? — legato alla slice files-orgs, da TIC-2.
+
+### Gap owned scoperti in tranche (da aggiungere al perimetro lane)
+1. **Versioning re-upload**: bytepath.ts:312 — stessa key = 409 conflict. Un drive che non puo' re-uploadare lo stesso file e' rotto per costruzione: versioning (o overwrite semantics) e' deferito esplicitamente a questa lane.
+2. Grants enforcement query-level (gia' ledgered 2026-12-18, ora il punto esatto e' censito: initDownload org-check + upload mint simmetrico).
