@@ -147,8 +147,18 @@ test('V5 custody ceremony UX — nav/chrome/persistence/toast/stepup/reorder end
   if (obs.json?.ceremony) {
     await api(token, 'POST', `${KMS}/kms-ceremony-abort`);
   }
-  const baseline = await api(token, 'GET', `${KMS}/kms-status`);
+  // storm-resilient baseline: dev-watch restarts (parallel-lane SDK edits)
+  // make any single status fetch dice-sided — a baseline of 0 is never a
+  // valid reading on a sealed platform, it is the fallback of a failed
+  // fetch. Retry until the service genuinely answers; the end-user truth
+  // (the page self-heals through restart windows) applies to the harness too.
+  let baseline = await api(token, 'GET', `${KMS}/kms-status`);
+  for (let attempt = 0; attempt < 12 && baseline.json?.generation == null; attempt++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    baseline = await api(token, 'GET', `${KMS}/kms-status`);
+  }
   const baselineGeneration = Number(baseline.json?.generation ?? 0);
+  assert.ok(baselineGeneration > 0, 'setup — the baseline generation must be a real reading, never the fallback of a restarted service');
 
   const browser = await chromium.launch({ headless: true });
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 }, permissions: ['clipboard-read', 'clipboard-write'] });
@@ -188,7 +198,7 @@ test('V5 custody ceremony UX — nav/chrome/persistence/toast/stepup/reorder end
     await page.goto(`${FE}/system/settings/custody`, { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(3000);
     const cta = page.locator('[data-testid="custody-rotation-start"]');
-    await cta.waitFor({ state: 'visible', timeout: 15000 });
+    await cta.waitFor({ state: 'visible', timeout: 35000 });
     const ctaHtml = await cta.evaluate((el) => el.outerHTML);
     assert.ok(/rotate-ccw-key/.test(ctaHtml), `G2 — the rotation CTA must carry the rotate-ccw-key icon: ${ctaHtml.slice(0, 200)}`);
     const ctaClass = (await cta.getAttribute('class')) ?? '';
@@ -338,11 +348,20 @@ test('V5 custody ceremony UX — nav/chrome/persistence/toast/stepup/reorder end
   await t.test('G6c the passphrase reveal is the LAST step with its disclaimer — copy completes', async () => {
     const vl1 = page.locator('[data-testid="ceremony-vl1-passphrase"]');
     await vl1.waitFor({ state: 'visible', timeout: 15000 });
-    const stepText = await page.evaluate(() => {
-      const root = document.querySelector('[data-testid="kms-ceremony-dialog"]');
-      return root ? (root.textContent ?? '') : '';
-    });
-    assert.ok(/sicuro|disclaimer|conserv|recupero/i.test(stepText), 'G6c — the passphrase step must carry its safekeeping disclaimer');
+    // The disclaimer assertion is copy-truth, never language-lottery: the
+    // seeded translations are the platform's own contract — the rendered
+    // paragraph must match one of them verbatim (any language: the harness
+    // browser resolves en-US, but the assertion must survive a locale
+    // change). A regex over romance-language keywords was the vacuous
+    // defect this replaces: en-US copy says "store it safely" and matched
+    // nothing, so earlier greens were luck, never proof.
+    const disclaimer = page.locator('[data-testid="ceremony-vl1-disclaimer"]');
+    await disclaimer.waitFor({ state: 'visible', timeout: 8000 });
+    const disclaimerText = ((await disclaimer.textContent()) ?? '').trim();
+    const seededRows = psql("SELECT language || '|' || LEFT(value, 60) FROM system.translations WHERE key='system.settings.custody.dialog.rotation.vl1_explanation' AND deleted_at IS NULL");
+    const seededCopies = (seededRows.stdout ?? '').split(/\r?\n/).filter(Boolean).map((row) => row.split('|').slice(1).join('|').trim());
+    const matched = seededCopies.some((copy) => copy.length > 10 && disclaimerText.startsWith(copy.slice(0, 40)));
+    assert.ok(matched, `G6c — the disclaimer must render a REAL seeded translation verbatim, never the raw key nor empty: rendered "${disclaimerText.slice(0, 80)}"`);
     revealedPassphrase = ((await vl1.textContent()) ?? '').trim();
     assert.ok(revealedPassphrase.length >= 20, 'G6c — the passphrase renders in its reveal step');
     await page.locator('[data-testid="ceremony-vl1-copy"]').click();
@@ -426,5 +445,39 @@ test('V5 custody ceremony UX — nav/chrome/persistence/toast/stepup/reorder end
     assert.ok(advanced > 0, 'G5 — the second consecutive step-up must complete and advance the ceremony — never a lock');
     // cleanup — abort the probe ceremony, leave the platform idle
     await api(token, 'POST', `${KMS}/kms-ceremony-abort`);
+  });
+
+  // ── G8 unreachable banner self-clears — never a manual refresh ─────────
+  // The user's prova-del-9 evidence (2026-12-20): hit the page during a
+  // dev-watch restart window and the "service starting" banner sat there
+  // forever — the poll existed only for rotation sweeps, never for the
+  // unreachable state. End-user truth: a transient service window must
+  // heal itself without any user gesture.
+  await t.test('G8 the unreachable banner self-clears when the service recovers — never manual refresh', async () => {
+    const ctx3 = await browser.newContext({ viewport: { width: 1500, height: 950 } });
+    const page3 = await ctx3.newPage();
+    await browserLogin(page3, actor, totpSecret);
+    // simulate the restart window: the gateway 502s kms-status
+    let intercepting = true;
+    await page3.route('**/svc/galahad/api/v1/actions/kms-status', async (route) => {
+      if (intercepting) {
+        await route.fulfill({
+          status: 502,
+          contentType: 'application/json',
+          body: JSON.stringify({ type: 'https://primebrick.io/errors/bad-gateway', title: 'Bad Gateway', status: 502, detail: 'simulated restart window', internal_code: 'BAD_GATEWAY' }),
+        });
+      } else {
+        await route.continue();
+      }
+    });
+    await page3.goto(`${FE}/system/settings/custody`, { waitUntil: 'domcontentloaded' });
+    const banner = page3.locator('[data-testid="custody-service-unreachable"]');
+    await banner.waitFor({ state: 'visible', timeout: 15000 });
+    // the service "recovers" — interception off, zero reload, zero user gesture
+    intercepting = false;
+    await banner.waitFor({ state: 'detached', timeout: 20000 });
+    const content = await page3.locator('[data-testid="custody-state-sealed"], [data-testid="custody-state-pending"], [data-testid="custody-rotation-start"], [data-testid="custody-rotation-in-progress"], [data-testid="custody-genesis-start"]').count();
+    assert.ok(content > 0, 'G8 — when the service answers again the page must recover on its own — never a manual refresh');
+    await ctx3.close();
   });
 });
