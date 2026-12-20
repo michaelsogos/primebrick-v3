@@ -1,0 +1,147 @@
+# Feature: tech-leader deep treatment — lane U4 del programma use-cases
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. TIC verifies everything verifiable BEFORE execution.
+6. Before closing: write verdict + ledger + next step into the plan.
+7. Prova del 9: every state claim carries `file:line`.
+8. Non-vacuity: every prova del 9 carries evidence the problem existed BEFORE.
+9. Stop-gate mechanical: implementation edit without pre-existing RED spec /
+   spec never executed GREEN in-session / missing commit / plan not updated
+   — each BLOCKS the turn's closure.
+
+## Lane parente e binding
+
+Lane figlia U4 di `feature-website-usecases-deep-program.md` (ordinamento ratificato:
+visionary → cto → solution-architect → **tech-leader**). Le tre lane precedenti sono
+complete e canoniche — questa eredita il metodo rodato: T0.5 census → T1 anatomy →
+decisione utente → preview iterata ratificata → merge canonico ×6 type-enforced.
+
+**Nota placement narrativa aloneware**: il placement ratificato utente 2026-12-20 era
+"home + entrepreneur + cto + sol arch" — tech-leader NON è nella lista. Il capitolo
+aloneware non è quindi obbligatorio in questa lane; se i candidati T1 lo suggeriscono
+naturalmente (il tech leader è quello che eredita il codice AI-written nel team),
+va proposto all'utente come candidato opzionale, mai inserito di default.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `feature-website-usecases-deep-program.md` Part B riga tech-leader | 11.650b astro, 63.536b copy, blocchi columns/dashboard/onboarding/standards/migration/bottomCta, numeri "100%, 2 hours", massa fabbricazione MEDIA-BASSA | il census T0.5 sotto verifica claim-per-claim — i due numeri sono la pistola fumante attesa |
+| `feature-website-usecases-deep-program.md` segnali CTA | tech-leader "we'll show you how to onboard a developer in hours" = promessa di accompagnamento personalizzato che non esiste | bottomCta verdict KO automatico — stessa categoria della fabbricazione soc uccisa in 3.18.0 |
+| `feature-website-usecases-deep-program.md` Part D metodo | T0.5 census → T1 anatomy candidati → vincolo persona → preview iterata → merge canonico ×6 CopyShape | la pipeline di questa lane, mai reinventare |
+| `feature-website-solution-architect-deep-treatment.md` census SA | zero ADR in tutte le repo (verificato), cadence "on every build" = fabbricazione smentita da scanDate, agentic GUI = megamenu "coming soon", passkey = demo "prossimamente" | stesse fabbricazioni cercate qui — verdetto quasi automatico ma controprovato di nuovo (mai a memoria) |
+| `feature-website-cto-deep-treatment.md` verità ratificata multi-tenancy | multi-tenant = produzione (organizzazioni auditate, tenant risolto al login); enforcement fisico = ROADMAP | filtro per il chip multi-tenancy della pagina |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-20 | T0.5 census claim-per-claim con controprobe live su sdk/be/dal/fe/docs | ✅ done | Part A — ogni verdict con prova file:line o assenza-verificata | T1 anatomy candidati → utente decide |
+
+## Status: 🟠 T0.5 COMPLETO — awaiting decisioni utente su T1 anatomy — Plan date: 2026-12-20
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| TL0 | T0.5 census evidence | ✅ | 2026-12-20 | Part A |
+| TL1 | T1 anatomy candidati + decisione utente | ⏳ | post-TL0 | incl. eventuale candidato aloneware opzionale |
+| TL2 | Preview iterata /[lang]/preview/tl-deep/ ratificata | ⏳ | post-TL1 | metodo rodato ×3 |
+| TL3 | Merge canonico ×6 type-enforced, morte preview | ⏳ | post-TL2 | mappa RESTA/MUORE |
+
+---
+
+## Part A — CENSUS T0.5 verificato 2026-12-20 (claim-per-claim, controprobe su repo reali)
+
+Legenda verdicti: 🟢 vero (prova file:line) · 🟡 overclaim/impreciso (cura) · 🔴 fabbricato (muore)
+
+### A.1 — Le fabbricazioni secche (KO, muoiono)
+
+| claim pagina | probe | verdict |
+|---|---|---|
+| **`generate-crud` CLI** — onboarding step "run generate-crud", chip 'generate-crud CLI' | zero occorrenze in sdk/src, zero `bin` in package.json sdk/dal. La generazione CRUD reale è intrinseca (entity-router/docs-gen generano dalle entity, NON un comando CLI) | 🔴 FABBRICATO — il comando non esiste. La verità è più forte: non serve un CLI perché la generazione è automatica. Chip e step muoiono nella forma attuale |
+| **"public ADRs"** — card 4 "MIT-licensed, public code, public ADRs", chip 'Public ADRs', FAQ upgrades "ADRs document every architectural decision" | `find -iname "*adr*"` su sdk/be/dal = zero file (ri-controprovato oggi, non a memoria) | 🔴 FABBRICATO — terza volta che questa fabbricazione muore nel programma |
+| **"codemods"** — FAQ upgrades "Breaking changes come with migration guides and codemods" | zero file codemod in sdk | 🔴 FABBRICATO. Nota: `docs/dev-guide/migrations.mdx` esiste ma riguarda migrazioni DB dal-pg, non upgrade del framework |
+| **dashboard "Onboarding time: 2 hours to first PR"** | nessuna misura esiste — è un numero inventato presentato come metrica misurata in una dashboard | 🔴 FABBRICATO — stessa malattia dei numeri visionary/cto: precisione falsa presentata come fatto. Il blocco dashboard così com'è è il problema |
+| **dashboard "Standards enforced: 100% by framework"** | misura inventata | 🔴 FABBRICATO (la sostanza — enforcement strutturale — è vera e forte, ma il "100%" è una metrica falsa) |
+| **dashboard "Modules / bricks: 12+ self-registering"** | be modules reali: auth, collaboration, docs-pack, mcp, proxy, secrets, system = **7** (ls be-v3/src/modules) | 🔴 FABBRICATO il numero. Il meccanismo self-registering esiste (entity-registry nel modulo mcp) ma il count è inventato |
+| **bottomCta "we'll show you how to onboard a developer in hours"** | programma segnali CTA — servizio di accompagnamento personalizzato inesistente | 🔴 FABBRICATO — KO automatico |
+
+### A.2 — Gli overclaim e le imprecisioni (CURA, non morte)
+
+| claim pagina | probe | verdict |
+|---|---|---|
+| **"@RBAC decorator"** — hero "decorators for auth, RBAC", standards matrix "@RBAC decorator, enforced everywhere", card 1 "did you add @RBAC?" | sdk/src/auth: NON esiste un decorator `@RBAC`. Esiste di meglio: `enforceHttpRbac`/`enforceNatsRbac` (rbac-enforce.ts:29,44) + `checkRbac` (rbac.ts:37) — enforcement **strutturale dentro i router**, non opt-in del developer | 🟡 IMPRECISO nella forma, SOTTODICHIARATO nella sostanza: la verità è più forte del claim — non devi ricordarti il decorator, è il router che applica l'enforcement a entrambi i transport. CURA nella forma reale |
+| **"@Auditable, tamper-evident, automatic"** — standards matrix | zero export `Auditable` in sdk/dal. Audit trail reale esiste (be audit-query-helper.ts, entity-router wiring, config_entry_entity) ma NON come decorator e "tamper-evident" senza prova hashchain | 🟡 IMPRECISO — audit è reale ma la forma decorator è inventata; "tamper-evident" non verificato → cura o morte dell'aggettivo |
+| **agentic GUI present-tense** — card 5 "The agentic GUI reads your existing code and generates", migration phase 2 "can scaffold from existing database schemas", FAQ 3 "the agent reads your existing codebase", chip 'Agentic GUI' | megamenu del sito: Sviluppo Agentic = "Prossimamente". In sdk/src "agentic" appare solo in un test di docs-gen | 🟡 OVERCLAIM — il sito stesso si contraddice. Cura a roadmap/coming-soon o morte dei riferimenti |
+| **chip "Passkeys / MFA"** | MFA è reale e seria (mfa-step-up.ts: token single-use offline-verificabili, be mfa.service.ts + user_mfa_factor_entity). Passkey: solo config flags (enable_webauthn/passkey_required in types.ts) — **zero logica di verifica** (no simplewebauthn, no verifyRegistration) | 🟡 MISTO: MFA vero e forte; passkey = scaffolding di configurazione senza implementazione. Cura: il chip deve riflettere la verità |
+| **"the conventions page"** — onboarding step 1, card 2 | esistono docs di convenzioni reali (.devin/rules/api-path-conventions.md, data-model-conventions.md, sdk docs/ai/) ma una "conventions page" di prodotto come entity doc non è verificata | 🟡 IMPRECISO — cura a riferimento preciso verificabile |
+| **migration phase 2 "scaffold from existing database schemas"** | zero meccanismo di scaffold/introspection da schema DB trovato | 🔴 FABBRICATO (dentro blocco migration altrimenti onesto — cura chirurgica della fase) |
+
+### A.3 — Cosa è VERO e resta (il patrimonio della pagina)
+
+| claim | prova |
+|---|---|
+| RBAC enforced everywhere — sostanza | `enforceHttpRbac`/`enforceNatsRbac` in sdk/src/auth/rbac-enforce.ts — enforcement dentro i router HTTP **e** NATS, non opt-in |
+| `@Cached` decorator con invalidation gestita | `export function Cached(ttl?)` sdk/src/cache/cache-decorators.ts:53 + isEntityCached |
+| MFA serio | mfa-step-up.ts: action-authorization token, firma verificabile offline, single-use enforcement via BE; be modules/auth/services/mfa.service.ts reale |
+| Audit trail automatico | be/src/db/audit-query-helper.ts + wiring entity-router — le modifiche sono tracciate |
+| OpenAPI auto-generato | verificato nel census SA — docs-gen reale |
+| MIT license, zero per-seat | vero |
+| Multi-tenancy | produzione per la verità ratificata cto |
+| OpenTelemetry | verificato nel census SA — stack completo |
+| entity self-registration | be/src/modules/mcp/tools/entity-registry.ts — meccanismo reale |
+| migrazione per coesistenza (phases 1/3/4) | architettura modulare reale — la strategia strangler è plausibile e onesta |
+
+### A.4 — Scoperte bonus per T1 (realtà piattaforma rilevanti per il tech leader, censite durante le probe)
+
+- **enforceHttpRbac + enforceNatsRbac**: enforcement uniforme su ENTRAMBI i transport — "non puoi dimenticarti il controllo permessi" è vero per costruzione, ed è la storia più forte della pagina per questa persona
+- **MFA step-up ceremony**: token di autorizzazione azione single-use, firma offline, consume governed — il "gold standard" di come la piattaforma tratta le azioni sensibili. Materiale da proof
+- **http-signing HMAC** (sdk/auth/http-signing.ts): le chiamate inter-servizio sono firmate — sicurezza strutturale invisibile al team
+- **api-key machinery**: api-key-cache/api-key-hash — machine-to-machine reale
+- **be modules reali**: auth, collaboration, docs-pack, mcp, proxy, secrets, system — sette moduli, non dodici, ma veri
+- **field-crypto-service + aes-gcm** (dal census SA): encryption a livello di campo disponibile come decorato standard
+- **collaboration module**: presence/collaboration real-time reale
+
+## Part B — T1 ANATOMY: candidati proof per la persona tech leader (decisione utente)
+
+Il vincolo persona: il tech leader possiede standard, onboarding, qualità del codice del team.
+Non gli interessa l'infrastruttura in sé — gli interessa che il team produca codice coerente
+senza riunioni di coordinamento, e che le convenzioni siano meccaniche, non documenti che
+nessuno legge. La sua domanda quotidiana: "come faccio a scalare il team senza scalare il caos?"
+
+Candidati dalla realtà censita:
+
+1. **"Non puoi dimenticartelo" — l'enforcement strutturale** — la proof centrale per questa
+   persona: RBAC dentro i router HTTP+NATS, audit wiring automatico, Cached come decorator.
+   La tesi: lo standard non è una regola da ricordare, è una proprietà del framework che il
+   developer non può violare neanche volendo. RESTA la spina della pagina (è il claim hero,
+   finalmente raccontato con la verità tecnica reale).
+2. **MFA step-up: come la piattaforma tratta le azioni sensibili** — la cerimonia reale:
+   token di autorizzazione azione, single-use, firma offline, consume governed. Per un tech
+   leader è la dimostrazione che "sicurezza by default" non è retorica — c'è una macchina.
+3. **L'entity è la documentazione** — il claim hero vero e verificabile: una entity file
+   mostra schema, permessi, audit, cache, contratto in un posto solo. La proof può MOSTRARE
+   una entity reale annotata — il materiale più onesto possibile perché è il codice stesso.
+4. **Onboarding onesto** — il blocco onboarding muore nella forma a numeri inventati e
+   rinasce come percorso reale: cosa legge/cosa fa un developer nuovo, senza il timer falso.
+   Il "2 hours" muore; la sostanza (pattern unico da imparare, non cinquanta) resta.
+5. **AI-native per il team, detto onestamente** — il tech leader è la persona che oggi ha
+   il team che usa AI coding tools: il capitolo aloneware in questa voce sarebbe "il tuo
+   team sta già scrivendo codice con l'AI — la domanda è dentro quale struttura lo scrive".
+   CANDIDATO OPZIONALE: il placement ratificato non include questa pagina — la decisione
+   spetta all'utente.
+6. **Sette moduli veri, self-registering** — la storia onesta dell'estensibilità: i moduli
+   reali (auth, collaboration, secrets…) si registrano da soli; aggiungere un modulo tuo
+   segue lo stesso meccanismo. Il "12+" muore, la verità resta.
+7. **Compliance senza il progetto** — scanner reale, metodo già ratificato ×3 lane:
+   artefatto machine-written che ammette la propria età. Per il tech leader la traduzione è:
+   audit prep non è più un progetto del team.
+
+**Decisioni aperte per l'utente**: quali candidati entrano (tutti? subset?) e se il
+candidato 5 (aloneware voce tech-leader) entra nonostante il placement ratificato non
+lo prevedesse — oppure resta fuori per ratifica precedente.
+
+*Piano creato in T0.5 2026-12-20 — lane U4 programma use-cases.*
