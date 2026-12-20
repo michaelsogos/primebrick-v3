@@ -5589,3 +5589,17 @@ Ordine utente: "procedi". Doc receipts:
 **Debito registrato:** la generazione DDL composta NON è coperta da nessuna superficie permanente del tribunale — schema-domain misura solo la risoluzione schema, migration-outcomes il motore applicativo. La prova end-to-end di questa wave è verifica di sessione; la copertura continuativa è decisione utente separata.
 
 **Frontiera residua dopo W6.5:** piano dichiarativo COMPLETO al 100%. Poi il piano runtime MP-01/03/05-08/11-13.
+
+### 13.107 — W6.5 CHIUSO: piano dichiarativo COMPLETO 100% — fedeltà fixture corretta, default censiti, prova SQL end-to-end (2026-12-21)
+
+**Implementazione:** (A) correzione fedeltà fixture — chiavi materializzate Key()+Column({pgType}) due decoratori come da contratto reale, target FK/parent corretti, valori audit enum canonici (6 occorrenze); (B) vocabolario wire default_sql/default_enum + 6 scenari default family (5 positivi + 1 negativo); (C) refactor materializeEntityClass export standalone — la prova end-to-end consuma il medesimo percorso del censimento. Censimento 60→66 (25 positivi + 41 negativi).
+
+**Movimento di contratto misurato (la correzione, verificata per-caso):** 20 positivi pre-esistenti mossi — esattamente la correzione (chiavi uuid reali + uuidv7, audit enum + default automatici), 40 negativi byte-identici, ZERO movimenti inattesi su 60. Estrazione byte-identica su doppia esecuzione.
+
+**Misure formali (tutte in sessione):** TS 66/66 verde. python 0/66. Spec w65 RED genuino (0/7) poi 7/7 GREEN. w64 evoluta a presence-invariant — cinque wave-spec convivono 26/26.
+
+**PROVA DEL 9 END-TO-END (richiesta utente — la prima della storia del censimento):** patch SQL generata dalla catena reale (materializeEntityClass → buildEntitySnapshot → compareSnapshots → buildSqlPatchFromMetaDiff), applicata su Postgres 18 live docker, ispezione information_schema + INSERT funzionale. Evidenza: uuidv7() nativo PG18 genera uuid time-ordered reali, clock_timestamp()/'system'/1/now()/'draft' popolano una riga INSERT DEFAULT VALUES completa senza un solo valore fornito. Il database conferma byte-per-byte ciò che il censimento dichiara. Cleanup schema eseguito.
+
+**Debito aperto registrato (decisione utente pendente):** la generazione DDL composta NON è coperta da nessuna superficie permanente — la prova è verifica di sessione. Candidata superficie schema-ddl-generation nel piano runtime.
+
+**PIANO DICHIARATIVO COMPLETO AL 100%.** Frontiera residua: il piano runtime MP-01/03/05-08/11-13 — superfici comportamentali nuove da costruire.
