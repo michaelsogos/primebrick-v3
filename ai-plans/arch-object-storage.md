@@ -20,6 +20,27 @@ Every turn, in this order, NO EXCEPTIONS:
 
 # 📍 RESUME SNAPSHOT — leggi questo blocco per primo ad ogni ripresa (aggiornato 2026-12-16 — multipart CHIUSA)
 
+## 🚨 INBOX 2026-12-20 — PAGINE AVALON INCOMPRENSIBILI: evidenze utente + census (travasate dalla lane explorer per ordine utente "questo è tutto dell'altra lane, aggiorna il suo piano con le evidenze")
+
+**L'utente ha aperto le pagine Archiviazione/Diagnostica di avalon e le ha trovate incomprensibili.** Verbatim binding (tono incluso — è la misura della frustrazione):
+
+1. **namespaces**: "non si capisce niente comunque, ci sono tipo 170 righe tutte uguali, niente che le distingue niente che aiuta a capire cosa sono — il display_name che si ripete all'infinito è INUTILE. Ha senso vederli per farci cosa? anche a livello admin, questa vista a cosa gli serve? quali sono le vere e corrette azioni che posso fare? e che concretamente hanno un senso?"
+2. **objects**: "qui il percorso almeno mi fa capire qualcosa, ma come possono esserci file in root! e poi non è chiarissimo in generale — che ci faccio con [la colonna metadata]? a chi serve? come la usa? cosa può farci che abbia senso?"
+3. **public_assets**: "MA CAZZO DOVREBBE ESSERE UNA PAGE EXPLORER ALLORA!" — la direzione S-PUBLIC ratificata (:366/:450) è confermata dall'utente come ATTESA, non opzione.
+4. **quarantine_cases**: "inizia ad avere senso come pagina, ma manca quello che serve affinché sembri una pagina di log e non di dati! studialo, abbiamo un sacco di arch che non hai usato e mi dovrai dire il perché!"
+
+**Census evidence raccolto 2026-12-20 (dati reali dev DB, prova del 9 con query):**
+
+- **Dev DB avvelenato dalla spazzatura delle spec**: 179 namespaces totali, **144 senza owner** (`avalon.namespaces owner_user_uuid is null`) — scarti delle suite (codes reali: `s43nsf04c2d` 57 file, `qnprobemxtd1txt`, `ux59fd26428a`…); 35 col display_name letterale "Personal" (dischi personali di attori effimeri morti). File in root reali oggi: `readme-probe.txt`, `clean-mxtd1txt.bin`, `eicar-1797607380425.com`, `prova-del-nove-11407.txt` (questi ultimi della spec explorer — cross-lane, anche la lane explorer inquina). **Le pagine sembrano incomprensibili anche perché mostrano la discarica delle regressioni — serve cleanup dev-data o script ripetibile, decisione utente mai presa.**
+- **Root cause meta namespace** (`avalon/src/modules/catalog/metas.ts` namespaceMeta): `display_field: "display_name"` — vale "Personal" per TUTTI i dischi personali → le righe sono indistinguibili per costruzione; `owner_user_uuid`/`org_uuid`/`owning_module` esistono come colonne fisiche ma NON authored in columns (auto-derived `default_visible:false`) → la sola informazione che distingue le righe è nascosta; nessuna colonna file-count/size → l'inventory vero non esiste.
+- **CRUD chrome disonesto su entities non-CRUD**: l'ELT genera Nuova/Modifica/Elimina per tutto. Su `object` creare una riga a mano produce metadati senza bytes (fantasma corrotto), editare `key` rompe il linkage fisico, delete non passa dalla bytepath — le azioni oneste sui file sono SOLO bytepath/explorer. Su `quarantine_case` nessuno crea/edita un caso a mano: è un giornale di eventi security che si subisce e si governa. Le azioni di governance (rilascia falso positivo, purge anticipata) **non esistono nemmeno backend** — esiste solo il concetto purge machine-only (`avalon.purge_quarantine` in NEVER_GRANTABLE, credentials.ts:40).
+- **Colonna `metadata` su objects**: blob JSON grezzo in cella, illeggibile — l'utente non sa cosa farci.
+- **GAP PIATTAFORMA scoperto (cross-lane, da riportare)**: un archetype journal/log/activity NON esiste in piattaforma. Censimento fe-v3: entity-table-page (CRUD), entity-dict-page (vocabolari), explorer-page (nuovo, lane explorer), config-list — nessun archetype per superfici evento. I componenti ci sono (audit history sheet, event-card, badge) ma nessuno li ha composti in un archetype journal. La quarantena come pagina di log richiede o un archetype nuovo o una composizione custom — decisione di design mai presa.
+
+**Analisi onesta della lane explorer (chi ha scritto questo inbox)**: queste pagine sono le ELT auto-generate di S4.2, nate PRIMA che l'archetype explorer esistesse — debito di sequenziamento, non scelta deliberata. L'utente ha chiesto "l'hai fatta tu?" — risposta: no, ma la lane explorer si è fermata alla struttura nav senza sollevare l'allarme contenuto.
+
+**Direzioni utente implicite da ratificare in TIC**: naming/copy onesti (le voci devono dire la verità — "Dischi" non "Spazi di archiviazione"?), machine-noise nascosto di default (personal drives machine-managed non sono inventory admin), azioni oneste per entità (read-only+jump dove il CRUD mente), public assets → explorer page (S-PUBLIC confermata), quarantena → log surface. **Nessuna di queste è ratificata formalmente — la lane deve aprire TIC con queste evidenze.**
+
 ## ⚡ STATO ATTUALE 2026-12-16 — la superficie S3 v1 è COMPLETA
 
 **Tutte chiuse e verdi sullo stack reale**: XML surface + routing, single-object ops (G1-G11+G15), SigV4, credential issuance/rotation UX display-once (browser proof), **multipart G12-G14+G16 incluso parallel-parts** (spec `object-storage-s4-4.test.mjs` GREEN 3/3 — lanciare dalla workspace root, mai da dentro scripts/: path relativi al cwd). Regressioni sorelle tutte 1/1.
