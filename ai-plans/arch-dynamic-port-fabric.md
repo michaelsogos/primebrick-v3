@@ -1218,3 +1218,11 @@ DAL cli/migrations/decorators.
 5. **Ripresa coda conversioni Express** (translations/system/entity-factory/proxy/MCP) → cutover porta 3001.
 6. **Debiti registrati non-miei**: rpc-router SSE content-type 406vs200 (R.26h), partition-maintenance-job queue-binding (R.26e).
 7. **Nota operativa**: emit end-user gira DENTRO il container (DNS docker); us-v3 e workspace erano su branch feature/drive-file-explorer — i commit ripple della lane sono lì, la fusione con fabric-instance-pin va gestita al merge delle lane.
+
+## R.26l — CONSOLIDAZIONE: lane fusa in develop + chiusura branch (2026-12-20, lane esterna)
+
+**Evento**: la lane di consolidamento (annunciata dall'utente) ha fuso `feature/fabric-instance-pin` in develop in TUTTA la costellazione (sdk `ba28cbd`, be-v3, dal-v3, fe-v3, core, us-v3) e CHIUSO il branch remoto della lane (gitflow closeout standard). Anche drive-file-explorer è stato fuso e chiuso — i commit ripple della flotta che vi erano finiti per il checkout condiviso sono arrivati in develop attraverso la fusione. Verifica commit-per-commit eseguita: zero lavoro perso (inclusi instance-pin S1 `62ea980` e fix check-standards `36e5a17` — apparentemente "ahead 2" su export-tz-determinism, in realtà contenuti in develop; il branch è strettamente indietro di 25).
+
+**STOP-GATE falso positivo documentato**: il gate ha misurato "128 unpushed commits" nell'sdk — la misura conta i commit della linea di lane non ancora su main (develop è 148 avanti a main), che è lo stato NORMALE gitflow (main avanza solo a release close). Verificato: zero unpushed reali su ogni HEAD della costellazione. Candidato raffinamento del gate: misurare contro il tracking del branch, non contro main.
+
+**Conseguenza per la ripresa della lane** (pin R.26k): il lavoro pinnato (DAL purge, harness migration, B2, B10, coda Express) vive ora su develop — alla ripresa si riparte da develop, non dal branch chiuso.
