@@ -4909,3 +4909,153 @@ Log brick python ore 01:02: `service.gateway_online frame rejected: MESSAGE_KEY_
 ### Stato wave W3 — CHIUSA INTERAMENTE
 
 W3.1 nav-derivation ✓ — W3.2 translations+schemas ✓ — W3.3 assets+custom-page ✓ — W3.4 browser E2E ✓ — W4 transport-edge ✓ (interludente ma necessario). Il brick python boilerplate è un cittadino completo della piattaforma, provato end-to-end dalle API al browser reale. Restano nel programma: wave pin (instance_id — decisione utente pendente), wave di allargamento, i finding parcheggiati.
+
+
+## 13.84 — W5 TIC: wave pin python — instance-pin machinery port + contract healing (2026-12-20)
+
+**Trigger**: "procedi" post-W3. La wave pin era la prossima seam ledgerata; la
+decisione `instance_id` pendente si è RISOLTA nel censimento documentale —
+la risposta era già nella dottrina, mai una domanda da porre.
+
+### DOC RECEIPTS (letti questa sessione, mai memoria)
+
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| arch-polyglot-python-microservices.md:4732 | scope wave pin: "instance identity, instance_id nel registration payload + health endpoint, shadow pin-subscriptions"; chiusura contrattuale con estensione golden coverage-first | il perimetro ratificato della wave — mai rinegoziato a memoria |
+| arch-polyglot-python-microservices.md:4738 | nodo design: masking volatile runner-side (precedente consolidato) vs hook deterministico vs esclusione; TS rossa sul proprio contratto stale, python verde sul pre-pin | la trilemma testuale — risolto sotto |
+| arch-dynamic-port-fabric.md:529 | instance_id grammar: token NATS-safe `[a-z0-9-]`; hostname docker + suffix boot 8 hex per host-multiplex safety | la grammatica contrattuale del valore |
+| sdk/src/service/instance-identity.ts:17-21 (docblock) | "never from configuration — nothing to seed, nothing to collide" — identità self-evident dal sistema operativo | **la risoluzione del trilemma** (sotto) |
+| sdk/src/service/instance-identity.ts:36-44 | getInstanceId: hostname sanitizzato; containerizzato → host puro (container id unico per costruzione docker); host bare → host+`-`+8hex random per-boot; cached per processo | la logica esatta da portare — byte-semantica |
+| sdk/src/service/instance-identity.ts:48-53 | pinSubjectFor: `pin.<iid>.<subject>`; ephemeral core by construction: nessuno stream di piattaforma cattura mai `pin.>` | la grammatica shadow |
+| sdk/src/service/service-registrar.ts:156,255 | instance_id in payload register E heartbeat | entrambi i payload contrattuali |
+| sdk/src/http/http-server.ts:137,145 | health endpoint risponde instance_id (200 e 503) | la superficie health |
+| sdk/src/nats/nats-routes.ts:344-351 | ogni route core/durable monta shadow pin SENZA queue group, core NATS, governance chain IDENTICA | la semantica shadow — pertinente solo dove esistono route |
+| fabric-spec/tools/service-lifecycle-fixture.ts:102 | "positional volatile masking stays runner-side" — outcome raw, masking nel runner | il precedente consolidato per valori volatili nei golden |
+| fabric-spec/harness/run.ts:577-580 | masking posizionale runner-side: `<uuid-N>/<ts-N>` per prima apparizione; goldens memorizzano placeholder masked | la macchina esistente da estendere a instance_id |
+
+### Risoluzione del trilemma instance_id — la risposta era nella dottrina
+
+1. **Hook deterministico (env/config override)**: CONTRADDICE la dottrina
+   ratificata della lane pin stessa — il docblock reference dichiara
+   testualmente "never from configuration — nothing to seed, nothing to
+   collide". Un override configurabile riaprirebbe esattamente la collisione
+   che il design ha chiuso per costruzione. Opzione morta per dottrina.
+2. **Esclusione**: instance_id è superficie contrattuale viva (registration,
+   heartbeat, health — il proxy ci instrada il pinning). La dottrina
+   coverage-first vieta di lasciare contratto scoperto. Opzione morta.
+3. **Masking volatile runner-side**: il precedente consolidato
+   (maskWriteVolatileDeep/maskMigVolatileDeep — `<uuid-N>`, `<ts-N>` per
+   prima apparizione) copre esattamente questa classe: valori non
+   deterministici per design la cui POSIZIONE è deterministica. Unica
+   opzione coerente — **ratificata per precedenza documentale, non per
+   scelta**. Estensione: `<instance-id>` singolo (entro uno scenario boot
+   l'identità è costante per costruzione — la cache per-processo del
+   reference lo garantisce), non numerato.
+
+### Censimento dello stato reale (evidenza, mai asserzione)
+
+- Golden boot-orchestration/http-server-boot/service-lifecycle: `instance_id`
+  ASSENTE ovunque — estratti pre-pin, il contratto è stale rispetto alla
+  reference (l'anomalia cross-lane già ledgerata: la lane pin ha evoluto
+  l'SDK senza ri-estrarre)
+- Python SDK: NESSUN modulo instance-identity; registration/heartbeat senza
+  instance_id; health senza instance_id — il python implementa il mondo
+  pre-pin che il contratto stale ancora descrive (per questo è verde)
+- Sottoscrizioni python: SOLO machinery fabric interna (vault rotation,
+  registrar inbox, gateway watch, config-changed) — **non esiste serving di
+  route NATS utente in python**. Le shadow pin non hanno nulla a cui
+  attaccarsi: boundary onesto della wave — le shadow saranno obbligatorie
+  per costruzione quando il serving route python atterrerà (wave
+  allargamento), e il contratto estratto dal TS già le misurerà
+- Reference drift misurato: TS rossa su service-lifecycle 1/7,
+  boot-orchestration 1/9, http-server-boot 8/11 — chirurgico su instance_id
+
+### Design wave — due slice
+
+**P1 — contract healing + estensione masking** (fabric-spec):
+estendere la famiglia volatile masking con `<instance-id>` (regex grammatica
+NATS-token sulle chiavi `instance_id`); applicarla negli estrattori delle tre
+superfici + nei driver runner corrispondenti; ri-estrarre i golden (la
+reference post-pin diventa contratto — healing dell'anomalia cross-lane);
+oracolo TS verde di nuovo; python flippa designed-red onesto (non ha ancora
+la machinery). I 7 fail preesistenti muoiono qui.
+
+**P2 — port python** (sdk-py):
+`instance_identity.py` (sanitize hostname, container detection via
+`/.dockerenv`+`KUBERNETES_SERVICE_HOST`, suffix random 8hex solo su host,
+cache per-processo — mirror semantico byte-esatto); instance_id in
+register+heartbeat payload; instance_id in health 200/503. Tribunale verde
+nel dev container, matrice ri-emessa, suite stabile.
+
+**Spec end-user** (step 2 protocollo, RED prima): il brick boilerplate reale
+registra instance_id vivo nel service registry; health attraverso il gateway
+espone lo STESSO instance_id; il proxy pinning x-pb-instance-pin instrada al
+brick python come a qualsiasi brick TS (pin corretto → 200, pin errato →
+502 PIN_INSTANCE_UNAVAILABLE mai reroute silenzioso).
+
+
+## 13.85 — W5 execution ledger: P1 contract healing + sanatura async cross-lane + FINDING race refresh chiavi (2026-12-20)
+
+### P1 eseguito — masking instance_id nel contratto
+
+La famiglia volatile-masking è stata estesa con `<instance-id>` key-driven
+(`tools/write-fixture.ts` — single-token, mai posizionale: due valori distinti
+in un caso sarebbero un difetto di fabbrica che il golden DEVE condannare, mai
+mascherare). I tre estrattori pin (service-lifecycle, boot-orchestration,
+http-server-boot) applicano il masking prima della scrittura golden — idempotente
+per costruzione. Ri-estrazione eseguita: oracle property verificata byte-identica
+su re-run per tutte e tre le superfici. Tribunale TS tornato verde: 7/7, 9/9,
+11/11. Python designed-red onesto misurato: 1/7, 1/9, 8/11 — immagine speculare
+del vecchio drift TS, la machinery manca ancora (è il lavoro di P2).
+
+### Sanatura cross-lane — la migrazione async R.26 (Web Crypto)
+
+La lane parallela ha committato la migrazione R.26 node-purge: `deriveMessageKey`,
+`sealEnvelope`, `openEnvelope`, `decode/encodeMessage` e tutte le funzioni
+http-signing sono diventate `async` (sdk commits 6bfc38b, 958b1d9, 3e50ae3,
+c1e7fd2 — terreno ratificato e stabile). Sanati tutti i call site del harness
+fabric-spec: extract-crypto (14 siti), crypto-testee, events-fixture,
+boot-orchestration-fixture, service-lifecycle-fixture, http-provenance-fixture.
+Verifica empirica decisiva: golden crypto **byte-identico** dopo la migrazione —
+HMAC-SHA256 non ha gradi di libertà implementativi, il contratto byte-exact
+sopravvive al cambio di motore crittografico. Crypto tribunal TS 16/16 verde.
+Python http-provenance 25/25 intatto (l'sdk-py non è toccato dalla migrazione).
+
+### FINDING — race condition nel refresh reattivo delle chiavi (difetto produzione)
+
+Scoperto durante la diagnosi degli ultimi 6 fail http-provenance TS. Meccanismo
+provato empiricamente con tre sonde consecutive (stesso codice, stesse chiavi):
+
+1. verifica richiesta valida da sola → **passa**
+2. stessa verifica subito dopo un lookup su generazione 99 (sconosciuta) →
+   **fallisce** con AUTH_KEY_GENERATION_UNKNOWN sulla generazione 2, valida
+3. stessa verifica dopo 500ms di settle → **passa di nuovo**
+
+Causa radice in `sdk/src/nats/message-key-provider.ts` `refresh()`: la procedura
+esegue `keys.clear()` e POI ri-deriva le chiavi asincronamente. Pre-migrazione
+la derivazione era sincrona — la finestra non esisteva. Post-migrazione Web
+Crypto la derivazione è async reale: esiste una finestra in cui la mappa è
+vuota/parziale. Il grilletto: un singolo messaggio con generazione sconosciuta
+attiva `refreshReactive()` fire-and-forget. **In produzione**: un messaggio
+malformato o traffico di rotazione legittimo può svuotare la mappa chiavi di un
+servizio per una finestra temporale, facendo fallire TUTTE le verifiche di
+traffico legittimo concorrente — micro-blackout di autenticazione auto-inflitto
+nel cuore della sicurezza interna. Stessa famiglia del finding gateway_online
+parcheggiato in §13.83 (generazione 334): non un caso isolato ma la stessa
+debolezza, ora resa concretamente dannosa dalla migrazione.
+
+Correzione candidata (chirurgica, ~10 righe, un file): derivare in una mappa
+temporanea e scambiare atomicamente a fine refresh — le chiavi vecchie restano
+valide per tutta la ricarica. Il SDK è terreno della lane parallela: la
+decisione A (applico io ora) / B (parcheggio per la lane) è **pendente presso
+l'utente** — riprendere da qui.
+
+### Stato misure al checkpoint
+
+- crypto TS 16/16, http-provenance TS 19/25 (i 6 fail sono TUTTI la race —
+  verificato caso per caso: falliscono solo i verify che raggiungono la
+  derivazione chiave dopo il caso trigger open/unknown-generation)
+- pin surfaces TS verdi, python designed-red come da design
+- famiglia matrix-stale attesa (ri-emissione a fine slice per protocollo)
+- spec end-user pin RED onesto misurato: PASS 1 FAIL 3 — condanna progettata
+  (scripts/brick-instance-pin.test.mjs in workspace)
