@@ -93,16 +93,63 @@ test('nav groups doctrine — end-user + enforcement', async (t) => {
     }
   });
 
-  await t.test('A3: the leaves live INSIDE the operational catch-all — one cascade step down', async () => {
-    // the calderone: undeclared leaves land in the operational-area group,
-    // the sibling of settings the user expects. Open it and descend.
-    const potFolder = page.locator('[data-launcher-col="1"] [data-launcher-row]', { hasText: /operazioni|operations/i }).first();
-    const potExists = await potFolder.count();
-    assert.ok(potExists > 0, 'the operational catch-all folder must exist in avalon children column — the calderone the user expects');
-    await potFolder.click();
-    await page.waitForTimeout(600);
-    const deeperFiles = await page.locator('[data-launcher-col="2"] [data-launcher-row]', { hasText: 'I miei file' }).count();
-    assert.ok(deeperFiles > 0, `'I miei file' must be reachable INSIDE the operational catch-all — grouping reorganizes, never hides`);
+  // NOTE: the original A3 (leaves inside the operational catch-all) was REMOVED
+  // when the user ratified the sensible-groups taxonomy 2026-12-20 — with every
+  // leaf assigned, the catch-all must be EMPTY and hidden, not populated.
+  // Its meaning (leaves reachable inside folders, grouping never hides) lives
+  // on in A5.
+
+  await t.test('A4: the children column shows the ratified sensible groups — and the empty catch-all hides', async () => {
+    // user-ratified taxonomy 2026-12-20: personal_area / storage / diagnostics
+    // authored groups + the structural settings group. The calderone stays as
+    // the construction-time safety net but EMPTY groups are hidden — with every
+    // leaf assigned, "Operazioni" must not appear at all.
+    const col1Text = await page.locator('[data-launcher-col="1"]').innerText();
+    for (const expected of ['Area personale', 'Archiviazione', 'Diagnostica']) {
+      assert.ok(col1Text.includes(expected), `ratified group '${expected}' must sit in avalon's children column; got: ${col1Text.slice(0, 200)}`);
+    }
+    assert.ok(/impostazioni/i.test(col1Text), `the structural settings group must be present; got: ${col1Text.slice(0, 200)}`);
+    assert.ok(!/operazioni|operations/i.test(col1Text), 'the empty catch-all must HIDE — every avalon leaf is assigned to a sensible group now');
+  });
+
+  await t.test('A5: each leaf lives inside its ratified group', async () => {
+    // spot checks per group — clicking a group in col 1 opens its content in col 2
+    const spotChecks = [
+      { group: /area personale/i, leaf: 'I miei file' },
+      { group: /archiviazione/i, leaf: 'File' },
+      { group: /diagnostica/i, leaf: null }, // content assertion below — machine entities
+    ];
+    for (const { group, leaf } of spotChecks) {
+      const row = page.locator('[data-launcher-col="1"] [data-launcher-row]', { hasText: group }).first();
+      assert.ok(await row.count() > 0, `group ${group} must exist in col 1`);
+      await row.click();
+      await page.waitForTimeout(500);
+      if (leaf) {
+        const found = await page.locator('[data-launcher-col="2"] [data-launcher-row]', { hasText: leaf }).count();
+        assert.ok(found > 0, `'${leaf}' must live inside ${group}`);
+      }
+    }
+    // the config leaves live in the STRUCTURAL settings group (user correction:
+    // "impostazioni già è previsto per tutti i brick") — never in an authored one
+    const settingsRow = page.locator('[data-launcher-col="1"] [data-launcher-row]', { hasText: /impostazioni/i }).first();
+    await settingsRow.click();
+    await page.waitForTimeout(500);
+    const creds = await page.locator('[data-launcher-row]', { hasText: 'Credenziali S3' }).count();
+    assert.ok(creds > 0, 'Credenziali S3 must live inside the structural settings group');
+  });
+
+  await t.test('A6: no raw translation keys anywhere in the avalon columns — the translations debt is absorbed', async () => {
+    // brittle-on-purpose means a missing translation SCREAMS the key — after the
+    // absorption, no row may carry the wire key shape (avalon.<table>.nav[.create],
+    // avalon.nav.*, avalon.entities.*) in any visible avalon column.
+    for (const col of ['1', '2']) {
+      const rows = page.locator(`[data-launcher-col="${col}"] [data-launcher-row]`);
+      const count = await rows.count();
+      for (let i = 0; i < count; i++) {
+        const text = (await rows.nth(i).innerText().catch(() => '')).trim();
+        assert.ok(!/avalon\.[a-z_]+\.nav|avalon\.nav\.|avalon\.entities\./.test(text), `raw translation key visible in col ${col}: '${text.slice(0, 80)}' — the absorption is incomplete`);
+      }
+    }
   });
 
   await t.test('B1: the sdk derivation pots root-level leaves into the catch-all — enforcement by construction', async () => {
@@ -170,9 +217,19 @@ test('nav groups doctrine — end-user + enforcement', async (t) => {
     assert.ok(Array.isArray(tree) && tree.length > 0, 'avalon nav tree must exist');
     const rootLeaves = tree.filter((n) => n.kind !== 'group' && n.href);
     assert.equal(rootLeaves.length, 0, `the registered truth: zero loose leaves at avalon root; got: ${JSON.stringify(rootLeaves.map((n) => n.id))}`);
-    const potGroup = tree.find((n) => n.kind === 'group' && n.id === 'operational_area');
-    assert.ok(potGroup, 'the operational_area catch-all must be present in the registered nav');
-    const potHrefs = (potGroup.children ?? []).map((n) => n.href);
-    assert.ok(potHrefs.includes('/avalon/files/personal'), `the explorer leaf lives inside the catch-all; got: ${JSON.stringify(potHrefs)}`);
+    // the ratified taxonomy in the registered truth: authored groups carry
+    // their leaves, the structural settings group absorbs the config surfaces
+    const groupOf = (id) => tree.find((n) => n.kind === 'group' && n.id === id);
+    const leafHrefs = (g) => (g?.children ?? []).filter((n) => n.href).map((n) => n.href);
+    assert.ok(groupOf('personal_area'), 'personal_area group must be registered');
+    assert.ok(leafHrefs(groupOf('personal_area')).includes('/avalon/files/personal'), 'files/personal inside personal_area');
+    assert.ok(groupOf('storage'), 'storage group must be registered');
+    assert.ok(leafHrefs(groupOf('storage')).some((h) => h === '/avalon/objects'), 'objects inside storage');
+    assert.ok(groupOf('diagnostics'), 'diagnostics group must be registered');
+    assert.ok(leafHrefs(groupOf('diagnostics')).some((h) => h === '/avalon/access_tickets'), 'machine entities inside diagnostics');
+    const settingsGroup = groupOf('settings');
+    assert.ok(settingsGroup, 'the structural settings group must materialize');
+    assert.ok(leafHrefs(settingsGroup).some((h) => h === '/avalon/s3_credentials'), `s3_credentials inside settings; got: ${JSON.stringify(leafHrefs(settingsGroup))}`);
+    assert.ok(leafHrefs(settingsGroup).some((h) => h === '/avalon/notification_rules'), 'notification_rules inside settings');
   });
 });

@@ -247,3 +247,86 @@ list-leaf nel launcher (design della derivazione, non questa lane).
 OSSERVAZIONE aperta per l'utente: la sidebar di sinistra renderizza le leaf del
 modulo in forma piatta (superficie diversa dal launcher, suo design proprio) —
 se la dottrina cartelle vale anche li, serve una decisione esplicita.
+
+## TIC 2026-12-20 (notte, tarda-2) — TASSONOMIA GRUPPI AVALON ratificata + traduzioni assorbite
+
+Decisioni utente (ask_user_question, verbatim):
+1. Traduzioni avalon: "Le assorbo io ora" — seed completo voci nav + etichette entita'.
+2. Tassonomia: ratificata la struttura a gruppi CON CORREZIONE verbatim:
+   "Configurazioni -> impostazioni già è previsto per tutti i brick!!!" —
+   s3_credentials/notification_rules vanno nel gruppo STRUTTURALE settings,
+   non in un gruppo authored Configurazione. Tassonomia finale:
+   - personal_area "Area personale": files_personal, vault_personal
+   - storage "Archiviazione": objects, namespaces, quarantine_cases, public_assets
+   - diagnostics "Diagnostica": access_tickets, multipart_uploads, object_versions,
+     object_grants, scan_events
+   - settings STRUTTURALE: s3_credentials, notification_rules (+vault_entries — vedi
+     disclosure sotto)
+3. Entita' macchina hide/show: "dopo" — restano visibili, raggruppate in Diagnostica.
+4. Altri moduli: "Solo avalon per ora".
+Sidebar question CHIUSA senza domanda: la risposta era nei doc (app-sidebar.mdx)
+ — la sidebar renderizza i figli del gruppo attivo, comportamento corretto by design.
+
+DISCLOSURE preventiva: la mia descrizione di vault_entries nella proposta era
+imprecisa — NON sono segreti personali ma i segreti-macchina della piattaforma
+(nav-declaration.ts commento INTERLOCK: "NEVER confuse with the operative
+vault_entries — platform machine secrets"). Placement implementato: settings
+(superficie operativa piattaforma), NON Area personale. Segnalato in chat,
+l'utente puo' correggere.
+
+### DOC RECEIPTS (doc:line, letti in sessione prima di agire)
+
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| primebrick-v3-sdk/src/http/derive-entity-nav.ts:33-42 | precedenza placement: (1) leaf authored stesso href ovunque vince placement, (2) EntityMeta.navigation.group_path, (3) derivazione strutturale | i carrier authored dentro gruppi guidano le leaf derivate; le entity senza carrier si piazzano via meta group_path |
+| derive-entity-nav.ts:243-246 | chiave canonica derivata `<module>.<table>.nav` — "the label belongs to the ENTITY, never to its placement" | le entity machine senza carrier usano chiavi avalon.<table>.nav — i seed vanno scritti su QUELLE chiavi |
+| derive-entity-nav.ts:257-271 | la create-leaf gemella segue la stessa placement della list (stesso upsert path); sidebar:false derivato strutturale | group_path copre list+create insieme — zero carrier necessari per entity pure-derived |
+| derive-entity-nav.ts:86-97 cosmeticNavMerge | il carrier authored contribuisce SOLO label_key/icon/order/default — la struttura e' della derivazione | i carrier delle entita' governate preservano le chiavi avalon.nav.* gia' seedate |
+| primebrick-v3-core/src/entity-meta.ts:1262-1271 | EntityMeta.navigation.group_path: "snake_case group ids, relative to the module's own nav tree" — assente → regole standard | settings e' un id valido come target di group_path (il divieto reserved riguarda l'AUTHORING del gruppo, non il placement dentro) |
+| primebrick-us-v3/crm/src/nav-declaration.ts:46-57 | il pattern ratificato: gruppi authored kind:"group" con carrier per href, create-twin inclusi, gruppi vuoti riempiti dalla derivazione | la forma esatta da replicare in avalon |
+| primebrick-v3-sdk/src/service/nav-declaration.ts:557-569 | reserved ids (settings/enumerators/operational_area) vietati come gruppi AUTHORED e come default_operational_group | settings non si puo' authored-dichiarare: s3_credentials/notification_rules/vault_entries entrano SOLO via meta group_path |
+| primebrick-fe-v3/docs/dev-guide/components/app-sidebar.mdx:17-25 | sidebar = figli del gruppo attivo; gruppi con zero foglie visibili nascosti | il calderone operational_area vuoto sparisce da solo — la spec lo asserisce |
+| avalon/src/nav-declaration.ts (file intero) | 9 leaf authored piatte + routes authored completi; vault_entries e' machine-secrets piattaforma (INTERLOCK) | la ristrutturazione conserva routes invariati — solo placement nav |
+
+### Esecuzione (2026-12-20 notte, tarda-2 completamento)
+
+**Spec estesa** `scripts/nav-groups-enforcement.test.mjs` (8 subtest):
+A4 colonna figli = gruppi sensati + calderone vuoto nascosto; A5 ogni leaf nel
+suo gruppo ratificato (discende e verifica); A6 zero chiavi grezze in tutte le
+colonne avalon. A3 rimosso — contraddetto dalla nuova tassonomia (calderone
+pieno vs nascosto-vuoto), superato da A5.
+
+**RED onesta**: 4/8 rossi misurano il lavoro (A4/A5/A6/B2).
+
+**Implementazione**:
+- `avalon/src/modules/catalog/metas.ts` — group_path sulle 12 entity meta:
+  objects/namespaces/quarantine_cases/public_assets -> storage;
+  access_tickets/multipart_uploads/object_versions/object_grants/scan_events
+  -> diagnostics; s3_credentials/notification_rules/vault_entries -> settings.
+- `avalon/src/nav-declaration.ts` — ristrutturata in gruppi authored
+  personal_area/storage/diagnostics con carrier cosmetici per files_personal,
+  vault_personal, objects, namespaces (chiavi avalon.nav.* preservate).
+- Patch `20270110090000_seed_nav_groups_and_entities_it_completion.sql` —
+  149 righe en-GB+it-IT: gruppi (storage/diagnostics/personal_area), chiavi
+  nav canoniche avalon.<table>.nav(.create), completamento italiano famiglia
+  entities (~95 chiavi it-IT).
+- Patch `20270110100000_seed_settings_sequences_label.sql` — il builtin
+  sequences (mergeBuiltinNav) non era mai stato seedato per avalon; precedente
+  crm: Sequences/Sequenze. Trovato da A6.
+- MANIFEST ri-firmato con `primebrick-db sign` (dal dist CLI, key dev-micha-3)
+  — 52 patch. MAI usare temp/sign-manifest.mjs per avalon: e' hardcoded crm.
+
+**ROOT CAUSE PLATFORM-LEVEL trovata** (msg chiave della sessione): la cache
+Redis `translations:i18n:avalon:it-IT` conteneva `"{}"` — dizionario VUOTO
+con TTL 6h. Cache negativa congelata che mascherava TUTTE le traduzioni
+avalon in italiano da quando era stata avvelenata. Il design gap e' confermato
+nel codice: translations.service.ts cachea dizionari in Redis 6h; i seed via
+patch scavalcano l'invalidazione; nessun flush post-seed. Workaround applicato:
+DEL delle chiavi cache dopo ogni patch di traduzioni — la cache si ricostruisce
+dal DB alla prima lettura. DA DECIDERE (piattaforma, non lane): meccanismo di
+invalidazione post-migration per i seed traduzioni.
+
+**GREEN FINALE: 8/8** — A1/A2/A4/A5/A6/B1/B2 + parent. La colonna figli di
+avalon mostra Area personale/Archiviazione/Diagnostica/Impostazioni storage;
+ogni leaf dentro il suo gruppo; zero chiavi grezze ovunque; calderone
+operational_area vuoto e nascosto; payload registrato con zero leaf a root.
