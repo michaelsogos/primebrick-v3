@@ -57,7 +57,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | T0.5 | Census evidence completamento: ogni claim della pagina verificato file:line — tenant isolation, ConfigTable, LLM container maturity, scaffold timing, pivot-config claims, compliance reports, Terraform multi-region | ⏳ | TIC | tabella verdicti in Part A — mai ricreare da memoria |
 | T1 | Anatomy candidati proof sections per la persona visionary — presentazione all'utente | ✅ | 2026-12-20 | decisioni utente: tutte e 6, tenant dentro come roadmap |
 | T2 | Preview iterata `/[lang]/preview/visionary-deep/` — ratifica sezione-per-sezione | ✅ | 2026-12-20 | iterazione 1 + 2 ratificate — "perfetto" |
-| T3 | Merge canonico senza perdere l'esistente — mappa fusione decisa con utente | ⏳ | post T2 | copy ×6 type-enforced, morte preview, spec byte-exact |
+| T3 | Merge canonico senza perdere l'esistente — mappa fusione decisa con utente | ✅ | 2026-12-20 | commit d998add — fusione completa: 6 proofs dopo hero, tutti i blocchi preesistenti preservati, copy ×6 type-enforced, verità curata in loco ×6 (scaffold→sequenza onesta, tenant roadmap-honest, flip-a-config morto, stima time-to-market simmetrica, trained→grounded), ConfigTable verificata reale (sdk config-tables.mdx) e preservata; spec canonica 20/20, suite 1022/1022, prova del 9 ×6 HTTP+browser; ritiro invarianza governed precedente dev/soc, fixture cto ri-catturato con contabilità frammenti, inventory rigenerato; preview morta |
 | T4 | Release train — entra nella prossima release governed | ⏳ | post T3 | come da programma |
 
 ---
