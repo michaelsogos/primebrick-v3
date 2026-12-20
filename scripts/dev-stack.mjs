@@ -58,7 +58,28 @@ function virtiofsRoot(hostPath) {
 const VIRTIOFS_ROOT = virtiofsRoot(ROOT);
 
 const SERVICES = [
-  { name: 'be',          dir: resolve(ROOT, 'primebrick-be-v3'),             port: 3001 },
+  // lancelot — the platform gateway (be-v3 copy strategy, arch-dynamic-port-fabric
+  // R.25/R.26), docker-dev ONLY. User directives 2026-12-20: "BE MORTO;
+  // IMPERITURAM MORTEM" — the be-v3 host entry died here, never to be
+  // resurrected — and "LO LANCI DA DOCKER, SEMPRE": the gateway runs as a
+  // prime-bricks container like the rest of the fleet. Same converged shape
+  // as the bricks; the published 3001 keeps every consumer transparent
+  // (vite proxy -> localhost:3001; bricks -> host.docker.internal:3001).
+  { name: 'lancelot',    dir: resolve(ROOT, 'primebrick-us-v3/lancelot'),    port: 3001,
+    docker: {
+      image: 'primebrick-lancelot:dev',
+      container: 'primebrick-lancelot-dev',
+      network: 'primebrick-infra-net',
+      mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']],
+      env: {
+        DATABASE_URL: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick',
+        PRIMEBRICK_MIGRATION_TRUST: 'dev',
+        PRIMEBRICK_DEV_CONTAINER: '1',
+      },
+      workdir: `${VIRTIOFS_ROOT}/primebrick-us-v3/lancelot`,
+      cmd: `bun ${VIRTIOFS_ROOT}/primebrick-us-v3/scripts/dev-watch.mjs --cwd ${VIRTIOFS_ROOT}/primebrick-us-v3/lancelot --watch src,db-meta,${VIRTIOFS_ROOT}/primebrick-v3-sdk/src,${VIRTIOFS_ROOT}/primebrick-dal-v3/src,${VIRTIOFS_ROOT}/primebrick-v3-core/src,${VIRTIOFS_ROOT}/primebrick-decimal/src -- bun --conditions=development src/index.ts`,
+      publish: [3001, 3001],
+    } },
   { name: 'fe',          dir: resolve(ROOT, 'primebrick-fe-v3'),             port: 5173 },
   // herald — transactional communications, docker-dev ONLY (user directive
   // 2026-12-19: the WHOLE fleet migrates into containers, herald first —
