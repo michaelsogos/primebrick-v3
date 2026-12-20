@@ -1,0 +1,48 @@
+# Repo Consolidation — Docker-Dev End-State (LANCELOT era)
+
+## Mission (user directive 2026-12-21, verbatim)
+
+Ogni repo in `D:\git\primebrick` deve: committare tutto, pushare, chiudere le
+feature via governed finish, trovarsi su `develop` e rimanerci — perché OGNI
+cosa deve essere docker dev. Verificare che non si chiuda qualcosa montato da
+docker che dipende dal branch; valutare merda/oro per orfani e untracked.
+Rotture accettate (non siamo in prod). Ritmo ratificato: **TIC approfondito →
+piano aggiornato → TOC, gruppo per gruppo**.
+
+## Docker-mount facts (docker inspect, 2026-12-21)
+
+- Tutti i microservizi TS dev (galahad/avalon/crm/chancellor/kay/nimue/herald) montano
+  l'INTERO `D:/git/primebrick` → `/mnt/host/d/git/primebrick`: il checkout working-tree
+  È ciò che il container esegue — il branch non conta per il mount, conta il contenuto.
+- py-boilerplate monta: us-v3/py-boilerplate→/app, core-py/src, dal-py/src, sdk-py/src.
+- seaweedfs/casdoor montano be-v3/infra config.
+- Conclusione dottrinale: chiudere branch non rompe mount SE tutto è committato
+  prima (il merge preserva il contenuto nel tree). Zero perdita = zero rottura docker.
+
+## TIC — GROUP A (leaf repos) — receipts 2026-12-21
+
+Receipts: feature-drive-file-explorer.md:60,70,72 (explorer archetype + tree-view
+vendored consumato dalla drive lane); core/AGENTS.md hard-invariant
+`@primebrick/decimal` dipendenza runtime (decimal è ORO, mai orfano);
+gitflow doctrine: finish solo via `primebrick-v3-sdk/tools/gitflow.ts`, basi
+merge-only, audit finale. Stato misurato: tutti e 4 i branch pushati su origin,
+tutti i tree puliti (dirty:0), tutti 0-behind develop.
+
+| repo | branch | ahead | contenuto | verdetto |
+|---|---|---|---|---|
+| primebrick-decimal | feature/licensing-notices | 2 | licensing artifacts npm + TIC doctrine | ORO completo |
+| primebrick-v3-docs | feature/privacy-retention-matrix-docs | 2 | GDPR retention truth + gitflow cadence | ORO completo |
+| primebrick-v3-core | feature/fabric-instance-pin | 1 | kind explorer — sesto archetipo page-route | ORO completo (unit chiusa, backend slice ledgered GREEN 13/13 nel drive plan) |
+| primebrick-v3-ui | feature/tables-dictionary-icon | 39 | NON un'icona: intero programma AI-module vendoring (brain worker/client, ai-chat chrome, stepper wizard, tree-view file-tree, entity-op moves) — 165 file +40809/-7572 | ORO mid-programma — merge lossless accettato per direttiva utente |
+
+## TOC execution ledger
+
+(pending — compiled per group)
+
+## Groups roadmap
+
+- A: leaf libs (decimal, docs, core, ui) — TIC done
+- B: multi-lane integration fabric-instance-pin (sdk, fe, be, dal)
+- C: live lanes (us-v3, workspace, website, cs-lanes, polyglot-converter)
+- D: merda/orfani (decimal-cs;C empty dir, _lanes/ worktrees, us-v3 stash,
+  sdk export-tz-determinism local branch, website-compliance/fabric-spec-cs-w01/sdk-gitflow-lanes worktrees)
