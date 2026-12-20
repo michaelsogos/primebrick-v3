@@ -181,7 +181,7 @@ test('S-VAULT admin home — browse/ceremony/history end-user truth on the real 
     const menuBtn = row.locator('button, [class*="action"]').last();
     if (await menuBtn.count()) await menuBtn.click().catch(() => {});
     await page.waitForTimeout(1200);
-    const historyEntry = page.locator('text=/storia|history|revisioni/i').first();
+    const historyEntry = page.locator('[role="menuitem"], [role="menu"] button').filter({ hasText: /storia|history|revisioni/i }).first();
     assert.ok(await historyEntry.count() >= 1, 'G3 — the key row must offer a rotation-history entry point (menu item or detail section)');
     if (await historyEntry.count()) {
       await historyEntry.click().catch(() => {});
@@ -200,7 +200,10 @@ test('S-VAULT admin home — browse/ceremony/history end-user truth on the real 
     const menuBtn = row.locator('button').last();
     if (await menuBtn.count()) await menuBtn.click().catch(() => {});
     await page.waitForTimeout(1000);
-    const rotateItem = page.locator('text=/ruota|rotate/i').first();
+    // disambiguation harness fix: /ruota/i also matches the toolbar CTA 'Scrivi o ruota
+    // un segreto' — unreachable under the open dropdown overlay. The row ACTION
+    // lives in the dropdown menuitems — target those, never bare page text.
+    const rotateItem = page.locator('[role="menuitem"], [role="menu"] button').filter({ hasText: /ruota|rotate/i }).first();
     assert.ok(await rotateItem.count() >= 1, 'G4 — the row must offer a rotate action — retyping the key name by memory is the splintering defect');
     await rotateItem.click().catch(() => {});
     await page.waitForTimeout(2000);

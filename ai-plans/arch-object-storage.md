@@ -2068,3 +2068,39 @@ esito onesto: 3 verdi / 6 rossi — la firma ESATTA predetta dalla TIC:
 - **G5 rosso**: nessuna opzione genera nel form — capability backend orfana
 - **G6 rosso**: toast vault translation-module + breadcrumb grezzo confermati in harness
 harness fix durante cattura (mai semantica): loginActor ritorna token stringa diretta; entity list shape /api/v1/entities/<e>/list sub-path; custody harness e' modulo readVaultSecretsThroughCustody(keys), non CLI
+
+---
+
+## S-VAULT GREEN 9/9 in sessione (2026-12-20, stessa sessione del RED)
+
+esito: **9 pass / 0 fail** — spec scripts/object-storage-s-vault.test.mjs sulla flotta reale, browser playwright incluso. Prova visuale: temp/svault-1-list.png (dict shape + breadcrumb tradotto), svault-2-rotate.png (cerimonia locked), svault-3-history.png (chain con badge attuale).
+
+### Architettura atterrata — le decisioni e i loro perche'
+
+**G2 dict shape — la forma relazionale, mai il DSL trick**: colonna `current boolean` su avalon.vault_entries (patch 20270105090000) con partial unique index `vault_entries_one_current_per_key` — invariante fisico: una sola riga corrente per (scope,key). Il write path e' una transazione unica: prima spegni i siblings, poi inserisci la nuova revisione current=true (l'ordine e' fisica — l'indice rifiuterebbe la sovrapposizione transitoria inversa). Browse default via cucitura sanctioned `extraFilters` del DomainService: current=true a meno che il caller non filtri esplicitamente sulla chiave (drill-in = chain completa, nessun materiale mai).
+
+**G3/G4/G5 — la superficie hand-written, perche' l'enforcement non ammette altro**: makeServiceRoutes RIFIUTA il boot se una row_custom_actions della meta non ha una rotta che la dichiara (entity_op) — le custom action sono route-backed per costruzione, e le rotte crud_action non sintetizzano mai CTA custom (no doppia CTA). Quindi:
+- `POST /api/v1/actions/rotate_vault_entry` — endpoint rotation-intent: la chiave DEVE esistere (409 VAULT_ROTATE_UNKNOWN_KEY — anti-splintering server-side, il typo non puo' nascere una chiave nuova). STESSA machinery writeEntry — write IS rotation resta vero in sostanza: una sola machinery, due dichiarazioni di intento
+- `POST /api/v1/actions/vault_entry_history` — read narrow curata della chain (revisione/chi/quando/corrente, newest-first) — le righe immutabili append-only SONO l'audit
+- FE: pagina hand-written `src/routes/(app)/avalon/vault_entries/+page.svelte` (precedente users page) che shadow il catch-all: EntityTablePage standard + customActionHandlers + onCreateAction override. La cerimonia `VaultEntryWriteDialog` e' UNA superficie per birth e rotation (ruota = scope+key locked readonly, generate toggle, submit su rotate/ o write/ a seconda dell'intento); `VaultEntryHistoryDialog` per il drill-in. Generate display-once: la response generated_value si renderizza nella faccia reveal del dialog — esiste in quel dialog solo nell'universo
+
+**G6 — due radici distinte, entrambe chiuse**:
+1. toast "Unknown translation module 'vault'": riga STALE in public.service_registry code='vault' (base_url :3010, servizio morto — architettura ritirata dalla lane sorella che ha migrato il vault personale dentro avalon come remote component). La riga offline restava servita nel census -> il launcher sidebar caricava il modulo traduzioni 'vault' -> 404 -> toast a ogni pagina. FIX OPERATIVO: tombstone soft-delete della riga (deleted_at/deleted_by='object-storage-lane-svault-g6') — reversibile, blast radius zero (niente ascolta su 3010, la re-registration ricreerebbe la riga se mai servisse). GESTO SU RESIDUO DI LANE SORELLA — ledgered qui, disclosato al user in chat
+2. breadcrumb app.nav.roots.avalon grezzo: il pattern app.nav.roots.* esisteva solo per system+crm. Fix: `app.nav.roots.avalon`="Avalon" nel FE en-GB-fallback.json — floor permanente per costruzione (app.* EN floor: le chiavi mancanti nei dict fetched renderizzano inglese invece della chiave grezza), e "Avalon" e' nome prodotto invariante per lingua
+
+### Verifiche empiriche oltre la spec
+- meta serve row_custom_actions sintetizzati rotate+history con chrome corretta (icon/translation_key)
+- history endpoint: chain newest-first, current flags corretti, zero ciphertext/plaintext sulla wire
+- generate: generated_value presente in response, revision allocata
+- transazione current-flag: rotazione probe rev1->rev2 switcha correttamente (rev2 current=true, rev1 false)
+
+### Incidenti e lezioni della sessione
+1. patch editata dopo la firma -> boot DEGRADED fail-closed (sha256 != manifest) — la migrazione engine ha fatto il suo lavoro; rifirmato e ripartito. Regola: mai editare dopo sign, neanche "non ancora applicata" — il dev-watch applica a ogni restart
+2. enforcement makeServiceRoutes beccato al boot: custom action senza backing route = boot rifiutato — il contratto route-backed e' fisico, non convenzione
+3. lane sorella (files-personal) ha committato `0704812` spazzando dentro le MIE patch db-meta + MANIFEST firmato (l'incidente index a specchio di b68f546) — contenuto intatto e corretto, nessuna riparazione necessaria, ma i confini di lane nei commit restano un problema di igiene condivisa del branch. I miei file src NON sono stati spazzati — restano nel mio commit path-scoped
+4. spec harness bug: /ruota/i matchava anche la CTA toolbar "Scrivi o ruota un segreto" (coperta dall'overlay del menu aperto -> click timeout) — fix: mirare i [role=menuitem], mai testo pagina nudo
+
+### Residui noti (mai nascosti)
+- label sidebar "...lon / Storage Service" pre-rename — chrome minore, fuori perimetro G6 (la G6 gated solo breadcrumb+toast) — da valutare in seguito
+- drift FLE-lane (s3_credentials_pii/crypto_keys onlyInEntityTables) — documentato, owner lane FLE, mai toccato
+- errore 401 auth/refresh in console nei test effimeri — fisiologico harness (l'attore effimero non ha sessione refresh), non un difetto prodotto
