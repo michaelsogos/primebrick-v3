@@ -5728,3 +5728,22 @@ Ordine utente: "procedi". Doc receipts:
 - python: testee reale mirroring write-testee.py — measured-red genuino (freeze mai enforced, echo inclusa, audit con valori — la frontiera è il port writeMode che python non ha)
 
 **Scarti documentati:** bulk write-once freeze (repository.ts:5949 — bulk ops non nel vocabolario write-path esistente, la superficie entity-extended-ops copre bulk a HTTP-level: valutare lì in wave successiva); iana-pair/sequence/FLE runtime — wave successive del piano runtime; write-only nelle selectazioni esplicite code-authored (escape documentato, non contratto generico).
+
+**Correzione design in corso d'opera (pre-implementazione):** caso `write-once/frozen-after-late-set` rimosso — lo stato congelato dopo un set tardivo è byte-identico a quello dopo set-in-creazione (l'enforcement legge lo stato corrente, la provenienza è invisibile; la dottrina un-op-per-scenario rende i due casi indistinguibili). Censimento 13 casi. Spec aggiornata prima di qualsiasi implementazione.
+
+### 13.113 — W8.1 CHIUSURA (in corso): write-modes-runtime censita — il primo comportamento runtime è contratto pubblico (2026-12-21)
+
+**Implementazione realizzata:**
+- `tools/write-modes-fixture.ts` — entità reale TS `write_mode_items` con writeMode:once (`codice`) e writeMode:only (`secret_note`), @AuditTrail; scenario executor su Dal gateway + entityService composition reali; riuso maskWriteVolatileDeep/describeValue da write-fixture (zero duplicazione)
+- estrattore 13 casi (7 write-only + 6 write-once), testee TS thin-adapter, testee python mirror completo (WriteEntityMeta + EntityDecl + make_entity_service — la divergenza writeMode è la misura, mai simulata)
+- registrazioni governate: run.ts dispatch, build-compliance SURFACES+PY_TESTEES, python-expectations designed-red con nota onesta, manifest 37 superfici
+
+**Numeri misurati:**
+- TS **13/13 verde al primo run** — calibrazione fixture/testee perfetta
+- python **1/13 measured-red** — frontiera nettissima: freeze mai enforced (4 rifiuti attesi tutti `returned`, codice riscritto/nullato a piacere, freeze-atomic case con scrittura completa pericolosa), echo write-only presente in ogni percorso, service projection che porta il segreto, audit con valori. **L'unico pass: `write-only/leaf-read-returns-by-design`** — l'unico caso dove restituire il segreto È il contratto (l'escape leaf progettato): python lo "rispetta" perché non ha nessuna protezione da nessuna parte. Ironia istruttiva, documentata.
+- estrazione byte-identica su doppia esecuzione
+- spec wave: RED genuino 0/6 → GREEN 6/6 (correzione in corso d'opera: la costante uuid di arrange è input fisso fixture, esclusa dall'asserzione anti-volatile — vacuità di asserzione intercettata)
+
+**Prova del 9 end-user (temp/prova9_w81.mjs, cleanup dopo):** entità `Ordine` dichiarata come un brick la dichiarerebbe — numero_ordine write-once, note_interne write-only. Esperienza consumatore reale fuori da ogni harness: creazione con echo senza note; correzione del numero rifiutata con il messaggio testuale esatto «update: write-once column Ordine.numero_ordine already holds a value — the write-once lifecycle is absolute (no correction path)»; rotazione note legittima accettata mai echo-ata; database che persiste le note «margine riservato 18%» mentre l'audit porta `{}` — il fatto del cambiamento senza mai il valore. Cleanup completo.
+
+**Decisioni di design in corso d'opera documentate:** caso frozen-after-late-set rimosso pre-implementazione (ridondante byte-identico); spec corretta sull'asserzione volatile (la costante di arrange non è volatile).
