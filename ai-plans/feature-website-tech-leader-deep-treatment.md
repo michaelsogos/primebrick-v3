@@ -40,7 +40,7 @@ va proposto all'utente come candidato opzionale, mai inserito di default.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
-| 2026-12-20 | T0.5 census claim-per-claim con controprobe live su sdk/be/dal/fe/docs | ✅ done | Part A — ogni verdict con prova file:line o assenza-verificata | T1 anatomy candidati → utente decide |
+| 2026-12-20 | T0.5 census claim-per-claim con controprobe live su sdk/be/dal/fe/docs — incl. autocorrezione grep su path errato (audit REALE, verdict emendato) | ✅ done | Part A — ogni verdict con prova file:line o assenza-verificata | T1 anatomy candidati → utente decide |
 
 ## Status: 🟠 T0.5 COMPLETO — awaiting decisioni utente su T1 anatomy — Plan date: 2026-12-20
 
@@ -61,7 +61,7 @@ Legenda verdicti: 🟢 vero (prova file:line) · 🟡 overclaim/impreciso (cura)
 
 | claim pagina | probe | verdict |
 |---|---|---|
-| **`generate-crud` CLI** — onboarding step "run generate-crud", chip 'generate-crud CLI' | zero occorrenze in sdk/src, zero `bin` in package.json sdk/dal. La generazione CRUD reale è intrinseca (entity-router/docs-gen generano dalle entity, NON un comando CLI) | 🔴 FABBRICATO — il comando non esiste. La verità è più forte: non serve un CLI perché la generazione è automatica. Chip e step muoiono nella forma attuale |
+| **`generate-crud` CLI** — onboarding step "run generate-crud", chip 'generate-crud CLI' | zero occorrenze in sdk/src e dal-v3/src. Il bin REALE di dal è `primebrick-db` (migrazioni DB) — un CLI diverso che fa altra cosa. La generazione CRUD reale è intrinseca (entity-router/docs-gen generano dalle entity, NON un comando CLI) | 🔴 FABBRICATO — il comando non esiste. La verità è più forte: non serve un CLI perché la generazione è automatica. Chip e step muoiono nella forma attuale |
 | **"public ADRs"** — card 4 "MIT-licensed, public code, public ADRs", chip 'Public ADRs', FAQ upgrades "ADRs document every architectural decision" | `find -iname "*adr*"` su sdk/be/dal = zero file (ri-controprovato oggi, non a memoria) | 🔴 FABBRICATO — terza volta che questa fabbricazione muore nel programma |
 | **"codemods"** — FAQ upgrades "Breaking changes come with migration guides and codemods" | zero file codemod in sdk | 🔴 FABBRICATO. Nota: `docs/dev-guide/migrations.mdx` esiste ma riguarda migrazioni DB dal-pg, non upgrade del framework |
 | **dashboard "Onboarding time: 2 hours to first PR"** | nessuna misura esiste — è un numero inventato presentato come metrica misurata in una dashboard | 🔴 FABBRICATO — stessa malattia dei numeri visionary/cto: precisione falsa presentata come fatto. Il blocco dashboard così com'è è il problema |
@@ -74,7 +74,7 @@ Legenda verdicti: 🟢 vero (prova file:line) · 🟡 overclaim/impreciso (cura)
 | claim pagina | probe | verdict |
 |---|---|---|
 | **"@RBAC decorator"** — hero "decorators for auth, RBAC", standards matrix "@RBAC decorator, enforced everywhere", card 1 "did you add @RBAC?" | sdk/src/auth: NON esiste un decorator `@RBAC`. Esiste di meglio: `enforceHttpRbac`/`enforceNatsRbac` (rbac-enforce.ts:29,44) + `checkRbac` (rbac.ts:37) — enforcement **strutturale dentro i router**, non opt-in del developer | 🟡 IMPRECISO nella forma, SOTTODICHIARATO nella sostanza: la verità è più forte del claim — non devi ricordarti il decorator, è il router che applica l'enforcement a entrambi i transport. CURA nella forma reale |
-| **"@Auditable, tamper-evident, automatic"** — standards matrix | zero export `Auditable` in sdk/dal. Audit trail reale esiste (be audit-query-helper.ts, entity-router wiring, config_entry_entity) ma NON come decorator e "tamper-evident" senza prova hashchain | 🟡 IMPRECISO — audit è reale ma la forma decorator è inventata; "tamper-evident" non verificato → cura o morte dell'aggettivo |
+| **"@Auditable, tamper-evident, automatic"** — standards matrix | CORREZIONE T0.5 (primo grep su path errato `primebrick-dal-pg` — la repo è `primebrick-dal-v3`): audit è REALE e nella forma decorator — `@AuditTrail()` in uso su entity reali (be user_mfa_factor_entity.ts), `Auditable` mixin (dal entity-base.ts:43), machinery completa in `dal-v3/src/audit/` (audit-log-entity, delta-calculator, auditable-joins). E soprattutto: **delta-calculator dentro i write op del Repository** (add/update/delete/restore/hardDelete) — l'audit non è opt-in, è il write path stesso. "tamper-evident": zero hash-chain trovata → l'aggettivo resta non verificato | 🟢 SOSTANZIALMENTE VERO (nome matrix impreciso: `@Auditable` vs `@AuditTrail` reali) — cura lieve di forma + morte del solo aggettivo "tamper-evident" |
 | **agentic GUI present-tense** — card 5 "The agentic GUI reads your existing code and generates", migration phase 2 "can scaffold from existing database schemas", FAQ 3 "the agent reads your existing codebase", chip 'Agentic GUI' | megamenu del sito: Sviluppo Agentic = "Prossimamente". In sdk/src "agentic" appare solo in un test di docs-gen | 🟡 OVERCLAIM — il sito stesso si contraddice. Cura a roadmap/coming-soon o morte dei riferimenti |
 | **chip "Passkeys / MFA"** | MFA è reale e seria (mfa-step-up.ts: token single-use offline-verificabili, be mfa.service.ts + user_mfa_factor_entity). Passkey: solo config flags (enable_webauthn/passkey_required in types.ts) — **zero logica di verifica** (no simplewebauthn, no verifyRegistration) | 🟡 MISTO: MFA vero e forte; passkey = scaffolding di configurazione senza implementazione. Cura: il chip deve riflettere la verità |
 | **"the conventions page"** — onboarding step 1, card 2 | esistono docs di convenzioni reali (.devin/rules/api-path-conventions.md, data-model-conventions.md, sdk docs/ai/) ma una "conventions page" di prodotto come entity doc non è verificata | 🟡 IMPRECISO — cura a riferimento preciso verificabile |
@@ -87,7 +87,7 @@ Legenda verdicti: 🟢 vero (prova file:line) · 🟡 overclaim/impreciso (cura)
 | RBAC enforced everywhere — sostanza | `enforceHttpRbac`/`enforceNatsRbac` in sdk/src/auth/rbac-enforce.ts — enforcement dentro i router HTTP **e** NATS, non opt-in |
 | `@Cached` decorator con invalidation gestita | `export function Cached(ttl?)` sdk/src/cache/cache-decorators.ts:53 + isEntityCached |
 | MFA serio | mfa-step-up.ts: action-authorization token, firma verificabile offline, single-use enforcement via BE; be modules/auth/services/mfa.service.ts reale |
-| Audit trail automatico | be/src/db/audit-query-helper.ts + wiring entity-router — le modifiche sono tracciate |
+| Audit trail automatico | `@AuditTrail()` decorator + `Auditable` mixin reali (dal entity-base.ts:43); delta-calculator field-level vecchio/nuovo dentro i write op del Repository — l'audit è il write path, non un opt-in |
 | OpenAPI auto-generato | verificato nel census SA — docs-gen reale |
 | MIT license, zero per-seat | vero |
 | Multi-tenancy | produzione per la verità ratificata cto |
