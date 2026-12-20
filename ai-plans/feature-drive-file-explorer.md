@@ -72,6 +72,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-20 | BACKEND slice implementata + probe live GREEN | ✅ verificato su stack reale | IMPLEMENTATO: (1) kind explorer in core page-route.ts+sdk PAGE_ROUTE_KINDS+docs-gen union — PageRouteProps.explorer={scope} contract axis, vocabolario ops CONVENZIONALE files_*; (2) bytepath owner threading: access_tickets.owner_user_uuid col (patch), mint→consume→ingest scrive owner_user_uuid su objects — la byte-leg anonima impara mai chi e' il proprietario; (3) namespaces.owner_user_uuid col — JIT personal provisioning queryable; (4) files-browser service: tree S3-delimiter JS-side (ledgered: SQL distinct-prefix at scale), list exact-level filter-controller, createFolder marker `.folder` (DB constraint objects_key_check1 vieta key terminali '/' — scoperta probe live), uploadInit owner-pinning, downloadInit/delete owner-check 404-never-403 (existence never leaks); (5) 6 route auth:user+AUTHENTICATED_USER pattern vault-family, zero nuovi permessi; (6) nav leaf /avalon/files/personal kind explorer + seed traduzioni en/it. PROBE GREEN 13/13 live: JIT disk, folder in tree, upload byte leg 200, download byte-exact utf8, isolation B 404+listing vuota, delete. MANIFEST coupling disclosure: 2 patch foreign object-storage incluse per coerenza firma. RESTA: ui tree-view vendored+explorer composites, fe-v3 resolver+mount, poi spec GREEN | FE half prossimo turno |
 | 2026-12-20 | TIC-1 chiusa + architettura ratificata utente + spec RED drive-s1 ESEGUITA | 🔴 RED onesta 0/9 in sessione | ARCHITETTURA verbatim utente: hosted page kind:explorer in FE, components in UI, avalon le meta (sogno zero FE parts). SPEC `scripts/drive-s1-files-personal.test.mjs` gruppi A presenza+JIT disk / B upload-download byte-exact+DB truth / C cartelle virtuali filter-controller (core proof P2.2) / D isolamento query-level / E delete. Census TIC-2 chiuso: object_entity key/owner_user_uuid/org_uuid/visibility censiti; harness riusa test-auth-actor pattern vault; access.avalon.* grant-driven | RED capture: A1 timeout 25s su explorer-tree (pagina assente), tutti i gruppi falliscono sui testid inesistenti — harness sano (login form reale, fix pattern loginActor=api-token-only vs form browser). IMPLEMENTAZIONE ordinata: (1) ui tree primitive+explorer components, (2) sdk kind vocabulary explorer+contract shape, (3) fe-v3 resolver+mount, (4) avalon browse actions+grants enforcement+nav leaf+permessi seeds | implementazione |
 | 2026-12-18 | cross-ledger da TIC vault round 1: enforcement object_grants query-level MAI implementato (`bytepath.ts:451` "Grant evaluation lands with the explorer slice" — deferimento esplicito a QUESTA lane) | 🔴 gap owned da questo piano | il filtro grants è scope del drive explorer slice per il byte-path stesso — la domanda TIC-1 ownership grants ora include: il drive implementa l'enforcement per primo e diventa il precedente | TIC-1 all'attivazione |
+| 2026-12-20 | S-SHARE spec forma finale committata RIESEGUITA post-stop-gate + governed finish 4 repo | ✅ 16/16 GREEN in 47s — lane chiusa e mergiata | spec committata rieseguita byte-identica: SH1-6 grants user/org/team/revoke/re-grant, SL1-7 link hash-only/herald/anonimo/scaduto/burn/gestione/no-mint-readonly, UX1-2 browser reali — pass 16 fail 0; regressioni finali S1 9/9, S2 9/9, S3 13/13, S4 8/8. MERGES in develop pushati e branch cancellati: sdk `21a2499`+`155262e` (team_uuids+TEAM_*), us-v3 `e7da708`+`89c6843` (teams/share_links/proxy teardown/herald seed), fe-v3 (ShareDialog+explorer), workspace `b578a65`+`9f2ede7` (spec+ledger). Foreign state di altre lane preservato via stash+pop ovunque | lane drive COMPLETA — prossimi passi candidati: (1) chiusura orfani foreign su autorizzazione utente, (2) lane fabric degradazione Bun long-running (upload >1-4MB), (3) edge cookie→sealed-headers per route factory auth:"user" |
 
 
 ## INTERLOCK — vedi arch-object-storage.md sezione omonima (2026-12-19 sera)
@@ -711,3 +712,38 @@ riconoscere i relay orfani da solo (il pid non ha un container vivo dietro).
 
 **Stato finale slice: spec 16/16 GREEN** (SH1-6 grants user/org/team, SL1-7
 link+herald+burn+gestione, UX1-2 browser) — 43 secondi su stack fresco.
+
+## LEDGER 2026-12-20 (finale) — GOVERNED FINISH 4 repo — lane S-SHARE CHIUSA
+
+**Verdict: lane completa, nessun debito slice-side aperto.** La spec committata
+e' stata rieseguita byte-identica dopo il finish come richiesto dallo stop-gate:
+16/16 GREEN in 47s su stack corrente — la forma finale del harness non differiva
+da quella misurata (strumentazione UX2 rimossa prima del commit, nessuna
+semantica toccata) e la riesecuzione lo conferma empiricamente.
+
+**Finish governed eseguito con il tool canonico in tutti e 4 i repo** — branch
+`feature/drive-s5-share` creato da develop allineato, commit path-scoped con
+trailer di modello, push immediato, `gitflow.ts finish` (merge --no-ff, push
+base, cancellazione locale+origin). Note operative per lane future:
+
+- SDK occupato da lane foreign: risolto con worktree temporaneo isolato
+  (`temp/sdk-wt-s5`, rimosso dopo il finish) — i 3 file lane sono stati copiati
+  li', mai toccata la copia di lavoro principale. Pre-verifica obbligatoria
+  documentata: `git diff develop <foreign-branch> -- <file>` deve essere vuoto
+  prima di copiare file wholesale (nessuna sovrascrittura di lavoro foreign).
+- us-v3/workspace: finish rifiuta con working copy sporco — stash selettivo
+  del foreign/noise + finish + `stash pop --index` ripristina tutto byte-exact
+  (verificato: chancellor docs e staging foreign intatti).
+- I rumori EOL-only (git status "modified" con diff vuoto) spariscono da soli
+  alla prima riscrittura del checkout — non sono contenuto, mai committarli.
+
+**Orfani foreign segnalati all'utente (STOP-and-report, mai risolti in
+silenzio)**: `feature/bun-142-fleet` (us-v3), `feature/harness-bun-test` +
+`feature/logger-deterministic-format` (sdk), `feature/bun-142-buildbox`
+(workspace) — tutti fully-merged in develop e mai chiusi dalle loro lane.
+La copia principale sdk resta sul branch orfano harness-bun-test con i 3 file
+lane come modifiche working-copy benigne (contenuto identico a develop —
+converge da solo al prossimo checkout di develop).
+
+**Prossimo step della lane drive: nessuno — la lane e' chiusa.** I candidati
+per lane nuove sono ledgered sopra nella tabella e restano a decisione utente.
