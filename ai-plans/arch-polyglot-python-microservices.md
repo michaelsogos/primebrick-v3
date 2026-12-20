@@ -5426,3 +5426,45 @@ multi-sessione.
   harness registri il red per-op senza abortire il batch (protocollo:
   testee deve exit 0 comunque — da verificare nel testee python attuale)
 
+## 13.95 — W6.0 TOC COMPLETATO — entity-meta-derivation misura la frontiera (2026-12-20 sera)
+
+### VERIFICATION LEDGER
+| ts | command | verdict | evidence |
+|---|---|---|---|
+| 20-sera | bun test specs/w6-meta-derivation-visibility.spec.ts | ✅ GREEN 6/6 in sessione | RED iniziale 0/6 (non-vacuo) -> GREEN dopo implementazione |
+| 20-sera | harness TS entity-meta-derivation | ✅ 8/8 PASS | reports/w6-ts.json verdicts tutti pass |
+| 20-sera | harness PY entity-meta-derivation | ✅ 0/8 — RED MISURATO per design | ogni caso: drift detail esatto dei fatti mancanti |
+| 20-sera | extraction oracle byte-identical | ✅ md5 identico su doppia estrazione | 5d10e0c1... x2 |
+| 20-sera | matrix.md riga entity-meta-derivation | ✅ ts + / py - visibile | compliance/matrix.md:44 |
+
+### Cosa e stato costruito (commit fabric-spec su feature/w6-meta-derivation-visibility)
+- fixture condivisa extractor+testee TS: materializza classi decoratorate da
+  documenti wire-shaped snake_case, esegue la vera getEntityPersistenceMeta
+- 8 casi golden ESTRATTI (mai scritti a mano): field-secured+personal_data
+  (con anonymized_at auto-derivata!), iana-pair, sequence-field, write-once,
+  calculated, foreign-key, audit-autoderive, unique-index
+- testee TS: deriva, 8/8 verde. Testee python: adattatore sottile su cio che
+  dal-py sa rappresentare oggi — il mismatch E la misura della frontiera
+- echo-proof per costruzione: i testee ricevono la DICHIARAZIONE in input,
+  nessuna costante servibile — circularita strutturalmente impossibile
+
+### ANOMALIA cross-lane trovata (NON della wave — preesistente, ledgered per il programma)
+La suite oracolo compliance-matrix.spec.ts e rossa su develop per derive
+PREESISTENTI alla wave: (1) microservice-boot-env 3/9 e logger-format 12/15
+falliscono in TS — probabile causa ambientale post-mortem-BE (nats unhealthy,
+paesaggio porte cambiato); (2) le celle cs di type-mapping/schema-domain sono
+verdi nella matrice fresca ma l oracolo hardcoded attende cs solo su ext-json —
+deriva del merge cs-w01 della consolidazione, come previsto nel ledger D14.
+Nessuna delle due e causata dalla wave (la superficie nuova e 8/8 verde TS).
+Serve una wave di repair dell oracolo+ambiente — NON iniziata, decisione utente.
+
+### MP coverage di questa wave vs programma
+Censiti a livello dichiarazione: MP-05 writeMode, MP-06 IanaOf, MP-07
+SequenceField, MP-12 FieldSecured, MP-14 (parziale — validation constraints
+non ancora nel vocabolario casi), piu calculated/foreign-key/audit/unique.
+NON ancora coperti (runtime-plane e schema-plane, wave successive):
+MP-01 display-join, MP-02 FK fisico, MP-03 relation, MP-04 audit-read,
+MP-08 cache, MP-09 clone, MP-10 events wiring, MP-11 mfa hooks, MP-13 schema-diff.
+Prossima wave candidata: W6.1 — runtime-plane FLE deep (seal/open behavior)
+oppure espansione casi validation+hidden/managed nella stessa superficie.
+
