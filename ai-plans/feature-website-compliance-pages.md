@@ -1882,3 +1882,20 @@ Status: ✅ COMPLETE — user-verbatim tagline live.
   left running for the user. Production primebrick.dev verified healthy
   (200) — release 3.18.0 deploy fine.
 - Commits: website __PENDING__, workspace __PENDING__.
+
+
+---
+
+### Operational note — vite zombie corruption, second incident same day (2026-12-20 ~01:00 CET)
+
+The dev server restarted this session corrupted into the documented zombie
+state within the hour (vite overlay deps_ssr 500 on every route — exact
+signature of the dev-server rule). Documented cure applied: kill process,
+delete node_modules/.vite, restart — server healthy, 200 verified on
+multiple routes. Data point for the record: corruption struck a FRESH
+server quickly; a parallel astro check ran re-optimization in the same
+window (doc doctrine: check/build/harness are verified innocent — the root
+cause is the upstream vite race vitejs/vite#22432, still open). Operational
+truth confirmed again: a healthy running server never rots by itself —
+corruption only enters at boot/restart/re-optimization events. Fewer
+restarts = fewer dice rolls.
