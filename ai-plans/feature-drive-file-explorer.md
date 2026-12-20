@@ -411,3 +411,28 @@ CONFINI lane ledgered: la retention-versioni e' semantica prodotto del drive (ve
 
 PROPOSTA ORDINE SLICES (esposta in chat, utente puo' correggere):
 S-VERSIONING prima (rotto oggi per costruzione — re-upload 409; prerequisito naturale di retention+quota counting) → S-GRANTS enforcement (gap sicurezza owned) → S-QUOTA+retention → S-SHARE.
+
+## CENSUS RETENTION E2E — chancellor job machinery (utente 2026-12-20: "non dimentichiamoci di capire come si fa una retention di quel tipo, mi viene in mente la maintenance plan tramite chancellor, ma e' da approfondire il meccanismo E2E")
+
+L'intuizione dell'utente e' CONFERMATA: la piattaforma ha gia' la machinery maintenance-plan completa e production-shaped. Census evidence:
+
+### DOC RECEIPTS census chancellor
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `chancellor/src/domain/entities/job_trigger_entity.ts:6,15` | il trigger lega uno schedule a un callable target: "target_subject is a service-owned callable subject" | i job non eseguono in chancellor — dispatch NATS al servizio owner |
+| `chancellor/src/controllers/nats-sub/system-trigger-request.ts:125-128` | a write-time il target DEVE essere nel namespace del caller o un callable dichiarato nel catalogo — altrimenti la scrittura e' rifiutata | dead letter impossibile per costruzione: non puoi schedulare verso un soggetto che nessuno serve |
+| `chancellor/src/controllers/http/actions-route.ts:116,148` | "NATS is the sole cron" — la valutazione del cron e' della machinery NATS/JetStream, mai timer in-process | niente loop custom da scrivere: il tempo e' infrastruttura |
+| `job_schedule_entity.ts:40,87` | schedule_spec: "@every 5m" (floor 1m)/"@at …"/cron; next_fire_mirror_at riporta la prossima esecuzione nel DB per la UI | il piano di manutenzione e' visibile prima ancora di eseguire |
+| `job_run_entity.ts:82-103` | ogni esecuzione e' una riga job_run con outcome (EXECUTION_ERROR mapping etc.) | osservabilita' maintenance gratis nella UI chancellor |
+| `sdk/src/service/callables-declaration.ts` + `nats/callable-registry.ts` | i servizi dichiarano callables (subject, payload_schema, permissions) — il registry li propaga al censimento | il punto di aggancio di avalon: dichiarare il callable retention |
+
+### Il meccanismo E2E verificato — come funzionera' la retention del drive
+
+1. avalon dichiara callable `avalon.jobs.retention_sweep` (payload schema tipizzato)
+2. la subscription NATS di avalon esegue il sweep: object_versions NON current e scadute per policy — BY-COUNT: rank oltre la N-esima versione per object (default 3 ratificato); BY-DATE: created_at oltre la finestra — soft-delete riga + delete bytes fisici via s3DeleteObject (avalon possiede gia' il client); la current version MAI toccata (ratifica binding)
+3. un job_schedule system-seeded `@every 1d` (admin-editable) lega il cron al callable
+4. ogni esecuzione e' tracciata in job_runs — l'admin vede la storia della manutenzione nella UI chancellor (la "maintenance plan" intuito dall'utente)
+
+**CONVERGENZA ratifiche scoperta**: la quota e' live-query (ratifica Q2) — il purge delle versioni storiche LIBERA quota automaticamente senza nessuna sincronizzazione contatori. Le due ratifiche si rinforzano a vicenda per costruzione.
+
+**Resta da disegnare a tempo di spec**: la shape della retention policy entity (default globale + override per-namespace? per-file? — decisione prodotto da portare in chat), il warning UX retention-off, la classificazione esatta del warning explorer.
