@@ -1189,3 +1189,18 @@ DAL cli/migrations/decorators.
 - Harness note: converted-module tests now run under `bun test` (Bun globals absent on vitest-node); vitest remains green where no Bun global is hit. service-registrar fake-timers retry test fails ONLY under bun test — documented R.26c friction, green on vitest.
 
 **Remaining fs/misc offenders (sdk production)**: docs-gen/* (6 files), docs-pack/build-docs-pack.ts (+last node:crypto), serve-docs-pack.ts, entity-export.ts (path), lifecycle/logger.ts (util.inspect+fs/path), microservice/create-microservice.ts (residue), service/instance-identity.ts (os.hostname+fs), licensing misc. Then DAL cli/migrations (~15 offenders, A3 field-seal excepted), lancelot B2, B10 probe fix.
+
+## R.26j — fs batch sessione 4: DOCS CLUSTER + misc convertiti — SDK produzione è exception-only (2026-12-20)
+
+**Done & pushed** — sdk `e755b44`, be-v3 `cf3623b`, us-v3 `364a811` (fleet ripple):
+- **Ripple completion FIRST**: il censimento assertDbEnv della sessione precedente era TRONCATO (head -6 — la lezione R.26h ripetuta: mai troncare i censimenti) — tutta la flotta destrutturava una Promise. Scoperto dalla sonda end-user crm --emit-docs, non dal typecheck. Sweep 19 file + 2 (chancellor source-resealer: rewrapEnvelope async residuo del batch NATS — avrebbe ripubblicato "[object Promise]" in rotation; lancelot initDal async come be-v3). Typecheck verde su 8 servizi + lancelot + be-v3.
+- **Docs cluster purgato**: docs-gen/* (collect/emit/extract-svelte/order/render/service-docs), docs-pack/build+serve — zero node:fs/path/url/module/crypto residui.
+- **Misc purgato**: entity-export (path), lifecycle/logger (util.inspect → Bun.inspect probed, package.json via require trick), service/instance-identity (os.hostname → HOSTNAME/COMPUTERNAME env — sostituzione semantica documentata: docker inietta HOSTNAME=container-id per costruzione, PROBATO dentro il devstack; /.dockerenv probe via require di file vuoto), create-microservice residui.
+- **CENSIMENTO FINALE sdk produzione: i soli value import node residui sono A1+A2 ratificate.** Type-only node:http (8 file) coperti da A1. FINE superficie purgabile sdk.
+- **Idiomi nuovi misurati**: require() di file VUOTO = modulo vuoto valido (probe esistenziale sync); Bun.resolveSync(spec, service_root)+require(abs) = createRequire bit-per-bit; Bun.pathToFileURL esiste; Bun.CryptoHasher sha256 = digest identico a node per costruzione FIPS; Bun.write(Bun.file) copia byte-exact binaria; fs-bun arricchito: readFileBytes/copyFile/copyTree/removeFile.
+- **PARITÀ END-USER PROVATA**: crm --emit-docs dentro docker devstack su DB piattaforma reale — output byte-identico su 49/50 file (solo manifest.json differisce: generated_at è rumore by design). Contratto manifest auto-consistente 23/23 sha256+bytes. Emit NON idempotente solo per il timestamp — rumore caratterizzato prima della spec.
+- **Ambiente**: l'emit end-user gira DENTRO il container (hostname primebrick-nats risolve solo nella rete docker; l'albero host è montato — stessa scrittura). 145/146 bun test — il solo fail è l'attrito fake-timers R.26c documentato.
+- **be-v3 generate-page-docs.ts**: await delle API engine async (TLA script).
+- **Trappole nuove censite**: heredoc bash collassa `\` → costruire i backslash con chr(92) nei sweep python; service-docs/emit chiamate non-awaitate erano invisibili al typecheck (return ignorato) — la caccia manuale ai siti è obbligatoria anche a typecheck verde.
+
+**Resta nella purga**: DAL cli/migrations/decorators (~15 offenders, A3 excepted), lancelot B2 test files, probe B10 timeout, harness migration vitest→bun test (ora FORZATA: i moduli convertiti non girano più su vitest-node), ripresa coda Express. Poi cutover.
