@@ -1204,3 +1204,17 @@ DAL cli/migrations/decorators.
 - **Trappole nuove censite**: heredoc bash collassa `\` → costruire i backslash con chr(92) nei sweep python; service-docs/emit chiamate non-awaitate erano invisibili al typecheck (return ignorato) — la caccia manuale ai siti è obbligatoria anche a typecheck verde.
 
 **Resta nella purga**: DAL cli/migrations/decorators (~15 offenders, A3 excepted), lancelot B2 test files, probe B10 timeout, harness migration vitest→bun test (ora FORZATA: i moduli convertiti non girano più su vitest-node), ripresa coda Express. Poi cutover.
+
+## R.26k — PIN di ripresa lane (2026-12-20, handoff cleanup — lane in ATTESA utente)
+
+**Stato albero**: tutti i repo della lane (sdk, be-v3, dal-v3, us-v3, fe-v3, core, workspace) a dirty=0 unpushed=0. Cleanup committato: sdk `a4f4ed8` (tsconfig bun-types + licensing + governance parallel-lanes), be-v3 `7679e39` (kms ceremony copy patch — lane vault-kms), us-v3 `f38cea2` + precedenti (herald kms patch, avalon/.env pattern-completing, docs rigenerate — solo 8 file con contenuto reale, il resto era normalizzazione CRLF), dal `5c39db2`, workspace `e833f26`, fe-v3 `fe40364`.
+**Repo lane-esterne lasciati al proprietario** (osservati, non toccati): primebrick-v3-website dirty=16 (feature/visionary-deep-treatment — refactor a metà con cancellazioni), primebrick-v3-polyglot-converter dirty=1 (coverage artifact), primebrick-v3-fabric-spec untracked reports/ (generated).
+
+**LAVORO PINNATO — la coda esatta alla ripresa della lane**:
+1. **DAL purge** (~15 offenders): cli/primebrick-db.ts, motore migrazioni, entity decorators — A3 field-seal excepted. Doc receipts: R.26g censimento corretto; la root DAL della spec B11 è `primebrick-dal-v3` (riparata).
+2. **Harness migration vitest→bun test** — ORA FORZATA: i moduli convertiti non girano su vitest-node (Bun globale assente). Attriti censuati R.26c: vi.mock x15, fake timers x4, vi.stubGlobal x3. Il test fake-timers di service-registrar fallisce SOLO sotto bun test — primo candidato.
+3. **lancelot B2** — 2 file test con node imports.
+4. **probe B10 timeout fix**.
+5. **Ripresa coda conversioni Express** (translations/system/entity-factory/proxy/MCP) → cutover porta 3001.
+6. **Debiti registrati non-miei**: rpc-router SSE content-type 406vs200 (R.26h), partition-maintenance-job queue-binding (R.26e).
+7. **Nota operativa**: emit end-user gira DENTRO il container (DNS docker); us-v3 e workspace erano su branch feature/drive-file-explorer — i commit ripple della lane sono lì, la fusione con fabric-instance-pin va gestita al merge delle lane.
