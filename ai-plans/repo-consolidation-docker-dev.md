@@ -54,6 +54,30 @@ synced al byte con origin. Close lossless per costruzione.
 Ordine TOC: dal → fe → be → sdk. Branch extra sdk (export-tz-determinism,
 gitflow-parallel-lanes+worktree) NON in scope gruppo B — gruppo D.
 
+
+## TIC — GROUP C (live lanes) — receipts 2026-12-21
+
+SVOLTA: le lane stanno auto-convergendo in parallelo (stessa direttiva utente).
+Evidence: us-v3 drive-file-explorer GIA chiuso dalla lane stessa dentro
+fabric-instance-pin (merge 0dc7366 — avalon explorer backend + S-VERSIONING),
+workspace drive branch gia sparito (0 commit unici), zero dirty ovunque.
+
+| repo | branch da chiudere | ahead | stato |
+|---|---|---|---|
+| primebrick-us-v3 | feature/fabric-instance-pin | 3 | drive close merge + docs regen + env — lane autoconverged |
+| primebrick-workspace | feature/fabric-instance-pin | 134 | ledger condiviso + drive + polyglot + consolidation |
+| primebrick-v3-website | feature/visionary-deep-treatment | 16 | cto deep treatment — idle, clean |
+| primebrick-v3-core-cs | feature/cs-w01-extjson | 6 | cs-w01 slice — checkpointed 18/12, pushed |
+| primebrick-v3-sdk-cs | feature/cs-w01-extjson | 7 | idem |
+| primebrick-v3-dal-cs | feature/cs-w02-mg1 | 10 | cs-w02 slice — checkpointed 19/12, pushed |
+| primebrick-v3-polyglot-converter | feature/cs-w01-extjson-pipeline | 18 | conversion pipeline — v0+ skeleton fail-closed by contract |
+
+WORKTREE-problem rimandato a gruppo D: website-compliance (compliance-pages,
+idle dal 18/12) e fabric-spec-cs-w01 hanno branch checkout in worktree linkati —
+il finish non puo cancellare branch checked-out altrove. Decisione gruppo D.
+
+us-v3 residui: stash@{0} su main (gruppo D), .gitignore staged-opaque (verifica).
+
 ## TOC execution ledger
 
 ### GROUP A — 2026-12-21 — CLOSED ✅
