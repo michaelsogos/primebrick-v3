@@ -106,6 +106,21 @@ Scoperte gruppo D esposte dall audit sdk:
 - feature/gitflow-parallel-lanes: attivo nel worktree sdk-gitflow-lanes, 128 behind — decisione lane
 - remote orphans: gitflow-polyglot-versionfiles (merged), nav-virtual-groups-red-specs (da valutare)
 
+### GROUP C — 2026-12-21 — CLOSED ✅
+
+| repo | esito |
+|---|---|
+| primebrick-us-v3 | chiuso con recovery untracked: lancelot/.env+nimue/.env (NASCITA LIVE osservata — dir create alle 15:20 durante il TIC) spostati di lato per il finish e ripristinati — mai committati perche i .gitignore interni dei neonati li ignorano per policy di scaffold (evidenza: check-ignore lancelot/.gitignore:3). Oro preservato fisicamente, la lane lo committera da nascita completa |
+| primebrick-v3-core-cs | finish clean |
+| primebrick-v3-sdk-cs | finish clean |
+| primebrick-v3-dal-cs | finish clean |
+| primebrick-v3-polyglot-converter | chiuso dopo flush coverage-report.json (artefatto rigenerato residuo lane) |
+| primebrick-v3-website | finish clean — compliance-pages resta in worktree (gruppo D) |
+| primebrick-workspace | finish clean — 134 commit integrazione in develop |
+
+Nota operativa: pre-commit hook merge-only verificato attivo (blocco diretto su develop) —
+i ledger post-consolidation passano da micro-feature governed, questa e la prima.
+
 ## Groups roadmap
 
 - A: leaf libs (decimal, docs, core, ui) — TIC done
