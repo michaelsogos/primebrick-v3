@@ -5224,3 +5224,25 @@ migrazione è contrattualmente neutra come da suo design.
 
 - le 4 superfici TS: **6/6, 6/6, 9/9, 10/10 — verde pieno**
 - ri-emissione matrice completa: in verifica a questo ledger-entry
+
+
+## 13.90 — Handoff finding cross-lane: piano di repair consolidato + finding 4 scoperto (2026-12-20)
+
+Decisione utente: i finding cross-lane scoperti dalle misure della lane
+poliglotta vanno consolidati in un piano di repair dedicato e DIMENTICATI
+dalla lane — le lane proprietarie li raccolgono quando schedulato.
+
+- **repair-be-crosslane-findings.md** creato: evidenze con citazioni
+  file:line riverificate oggi nel tree be-v3, passi di replica sullo stack
+  reale, root cause, direzioni di riparazione candidate, severity. Tre
+  finding cross-lane (TranslationsService discovery mai ri-popolata —
+  cache-control scartato dal proxy BE — gateway_online perso su keygen
+  sconosciuta, quest'ultimo parzialmente chiuso alla radice da a4548e2)
+- **Finding 4 scoperto durante il consolidamento**: il port python
+  `message_key_provider.py` porta il wipeout null-material pre-fix — la
+  correzione TS a4548e2 non è stata ancora conformata in python. NON è
+  cross-lane: è debito di conformità della lane poliglotta stessa. La
+  finestra di interleaving non esiste in asyncio (refill sincrono), ma il
+  wipeout deterministico sì. Candidato micro-wave python dedicata
+- cf87b46 ispezionato: difetto INDIPENDENTE (cache Redis avvelenata), il
+  finding discovery resta aperto — nessuna sovrapposizione
