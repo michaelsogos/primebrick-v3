@@ -1369,3 +1369,18 @@ verde è parzialmente vacuo. Candidato: il runner dovrebbe segnalare file
 Commit: 7c2f738 (feature/harness-bun-test) → merge 4ee1246 in develop, pushato.
 Lane harness-bun-test: **CHIUSA** — migrazione vitest→bun completata con
 debito zero, runtime flotta 1.4.2, enforcement a cricchetto operativo.
+
+
+## R.35 — 2026-12-20 — vacuous-green gate: il cricchetto ora enforced la misura stessa
+
+Spec RED-first (`tools/__tests__/ratchet-vacuous.test.ts`, 4/4 GREEN): un file
+0 pass / 0 fail / no-crash è una VIOLAZIONE, mai un verde — le spec live con
+skip-guard saltano quando la rete infra è staccata, e un file può anche morire
+di caricamento in silenzio; in entrambi i casi la verifica NON è avvenuta e
+contarlo verde è una bugia invisibile all'operatore. Il messaggio nomina il
+canone: attacca la rete infra. Misura parziale (pass > 0) È misura.
+Prova del 9 sulla catena canonica reale: zero falsi positivi sui 93 file.
+
+Commit 6a93ead → merge 5a9b56b in develop, pushato. La lane harness è chiusa
+in governance completa: migrazione finita, debito zero, enforcement sia del
+rosso non ratificato sia del verde vacuo.
