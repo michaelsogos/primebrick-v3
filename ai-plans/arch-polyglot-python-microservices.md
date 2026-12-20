@@ -5698,3 +5698,33 @@ Ordine utente: "procedi". Doc receipts:
 - **W7.2 schema-diff evolution plane** — deferito da W7.1: add-column/drift/rename-heuristics contro db-snapshot sintetico (non runtime-entity ma completion del piano DDL)
 
 **Fatto architetturale chiave:** python è verde su tutte le 29+ superfici esistenti — il port python segue il censimento, non lo precede. Ogni comportamento non censito è un comportamento che python non potrà mai portare correttamente: il censimento È il prerequisito del port.
+
+### 13.112 — W8.1 TIC completato + design: superficie write-modes-runtime — primo comportamento runtime censito (2026-12-21, sequenza delegata all'agente)
+
+**Doc receipts (letti prima del design):**
+- `primebrick-workspace/ai-plans/evidence-polyglot-python-website-gaps.md` MP-05 — verità TS file:line del writeMode
+- `primebrick-dal-v3/src/entity/entity-service.ts:709-720` — `projectAllExceptSurrogateId`: write-only escluso da OGNI proiezione del builder condiviso (read path E write echo compositi); escape esplicito solo per proiezioni code-authored
+- `primebrick-v3-fabric-spec/tools/write-fixture.ts` intero — machinery arrange/op/outcome, settleAudit polling, describeValue/maskWriteVolatileDeep positional, projection tabelle come stato post-op completo
+- `primebrick-v3-fabric-spec/tools/list-composition-fixture.ts:155-162` — composizione service reale `dal.entityService({entity, actor, list:{meta}})` con meta minimale hand-written
+- `primebrick-v3-fabric-spec/tools/build-compliance.ts:35,96` — registrazione superfici/testee esplicita; naming `write-testee.{ts,py}`
+- `primebrick-v3-fabric-spec/harness/out/compliance/write-path.py.json` — python write-path misurato 10/10 VERDE: infrastruttura python write-path esiste → il testee python write-modes sarà measurement-red REALE, non stub
+
+**Sonde empiriche eseguite su PG18 live (temp/probe_w81*.mjs, cleanup dopo) — ogni fatto verificato, mai assunto:**
+1. write-only: echo add/update ESCLUDE la colonna (repository-level); DB truth la persiste
+2. write-only: leaf read raw `dal.findByUUID` la RESTITUISCE — escape progettato e documentato nel reference (il repository è la foglia che può accedere)
+3. write-only: service composto `svc.list`/`svc.get` la ESCLUDE — enforcement a livello composizione, mai repository
+4. write-once freeze: `ValidationError: update: write-once column ProbeWmEntity.codice already holds a value — the write-once lifecycle is absolute (no correction path)` code VALIDATION — vocabolario esatto
+5. write-once è ASSOLUTO: re-invio dello STESSO valore throw-ato identico; null-out throw-ato identico
+6. write-once NULL→valore: primo set dopo creazione CONSENTITO (frozen once SET, mai frozen se mai valorizzato); poi congelato
+7. audit funnel: delta entries `secret_note: {}` — oggetto vuoto, fact-of-change senza valori, sia INSERT sia UPDATE
+8. update normale senza la chiave once: successo pulito (control)
+
+**Design superficie `write-modes-runtime` — 14 casi, scenario driver arrange/op/outcome condiviso:**
+- fixture `write_mode_items` in schema dedicato `fabric_spec_wm`, entità reale TS con @AuditTrail + `codice` writeMode:once + `secret_note` writeMode:only
+- op vocabulary: add/update (dal), find-by-uuid (leaf raw — il caso leaf-escape), svc-list/svc-get (composizione service)
+- outcome: {kind returned/thrown, result, error+code, tables proiezione completa items+audit} — il contratto è lo stato post-op, non solo il ritorno
+- famiglie: write-only (7: echo×2, leaf-escape, service×2, audit-funnel×2, più…), write-once (7: frozen-after-create, same-value-absolute, null-out, first-set-allowed, frozen-after-late, atomicità freeze, control)
+- extraction masking: riuso maskWriteVolatileDeep/describeValue esportati da write-fixture — zero duplicazione
+- python: testee reale mirroring write-testee.py — measured-red genuino (freeze mai enforced, echo inclusa, audit con valori — la frontiera è il port writeMode che python non ha)
+
+**Scarti documentati:** bulk write-once freeze (repository.ts:5949 — bulk ops non nel vocabolario write-path esistente, la superficie entity-extended-ops copre bulk a HTTP-level: valutare lì in wave successiva); iana-pair/sequence/FLE runtime — wave successive del piano runtime; write-only nelle selectazioni esplicite code-authored (escape documentato, non contratto generico).
