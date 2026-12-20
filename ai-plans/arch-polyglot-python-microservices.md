@@ -5860,3 +5860,13 @@ Ordine utente: "procedi". Doc receipts:
 - `primebrick-dal-v3/src/repository/repository.ts:1789` — `const tz = decl.tz ?? "UTC"` calcolato per revive; `repository.ts:1803` — BUG B1: params insert portano `decl.tz ?? null` invece della variabile tz → violazione NOT NULL catalogo al primo contatore con tz omessa
 - test infra: core vitest (`field-validation.test.ts` — parseSequenceDirective cases); dal vitest sequence-write-path.test.ts su PG vivo
 - governance: core su develop pulito; dal su branch straniero feature/dal-bun-purge COMPLETO-pushato-non-finito (purge tocca repository.ts solo linee 4776+ — zero overlap col fix a 1779-1815): branch da develop, finish, restore checkout
+
+### 13.121 — wave fix anomalie sequence COMPLETATA: entrambi i bug chiusi, provati end-to-end (2026-12-21)
+
+**Bug 2 (expr+at) — core:** commit `e2747f8`, merge develop `ad60784`, pushato. Fix: validateSequencePartitions riceve solo sez/sez2/sez3 — `at` è contesto di allocazione, mai slot. RED genuino 1fail/68pass → 69/69; suite completa core 16/16 file. Verifica strutturale chiave: il runtime consuma ctx.at su ogni forma object (repository.ts:1924) — il gate era l'UNICO blocco, fix reale non cosmetico.
+
+**Bug 1 (tz-latente) — dal:** commit `8dada82`, merge develop `d2719cf`, pushato, checkout straniero feature/dal-bun-purge ripristinato. Fix una riga: insert materialize usa la variabile tz computata invece di `decl.tz ?? null`. **Scoperta strutturale maggiore: la fixture di test mentiva** — schema test con tz nullable vs produzione NOT NULL DEFAULT 'UTC', ecco perché 1072 test non vedevano il bug. Reconciliation idempotente nella sezione legacy-shape del setup; con schema fedele 5 test materialize crashano RED sistemici, il fix li rende tutti verdi. Nuovo test contratto esplicito. Suite completa dal 62 file/1072 test verdi, check:standards clean.
+
+**Prova del 9 congiunta** su tabelle production-shape: dichiarazione senza tz → ORD-00001 creato senza crash, catalogo persiste «UTC»; retrodatazione al volo expr+at → «FAT-2024-0001» renderizzato correttamente.
+
+**Note lane:** (a) core dirty artifacts NOTICE/licensing/api.json pre-esistenti stranieri — non toccati; (b) docs dal artifacts rigenerati erano solo rumore CRLF — esclusi dal commit; (c) estensione censimento W8.4 con caso tz-omessa/expr+at possibile ma non necessaria: i fix sono inchiodati dai test dei repo proprietari.
