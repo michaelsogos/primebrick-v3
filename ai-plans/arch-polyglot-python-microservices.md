@@ -5404,3 +5404,23 @@ specs/logger-fix-wave.spec.ts scritta ed eseguita in sessione: 2 pass (python 15
 **DEBITO APERTO cross-lane (registrato, non mio):** py migration-outcomes 3/11 — la lane migration (R.28 bun-native) ha riscritto golden/migrations/vectors.json in volo (188 delezioni, outcome ridotti) e python non conforma più. Oracle-matrix spec rossa su esattamente quelle 3 asserzioni. La lane migration deve chiudere il loop.
 
 **PROSSIMO: W6.1 — espansione censimento (ordine utente "subito dopo").**
+
+### 13.99 — W6.1 TIC completato + design: espansione piano dichiarativo del censimento (2026-12-20 sera)
+
+**Doc receipts:** evidence-polyglot-python-website-gaps.md MP-01..MP-14 (inventario); dal entity-decorators.ts vocabolario completo sondato live. Igiene gitflow: sdk-py e fabric-spec finiti in develop; sdk finish pendente su file stranieri auth (lane attiva).
+
+**Scoperta TIC decisiva:** la derivazione TS produce MOLTO più di quanto W6.0 misuri — fatti entità: partition(column/interval/keepTable), retention(column/duration), indexes(naming derivato), foreignKeys, events config, isAuditable/audit-trail facts; fatti colonna: isClone/cloneType, isDeletable/deletableType, ownershipEdge, isPartition/isRetention, writeMode. E la derivazione è FAIL-CLOSED sulle combinazioni invalide (writeMode su retention column → throw; partition su non-time → throw; retention fuori dalla partition column → throw) — comportamento contrattuale misurabile di per sé (candidato W6.2 negative scenarios). Hard-cut scoperti: WriteOnce decorator è morto, writeMode enum unificato.
+
+**Design W6.1 — raddoppio censimento dichiarativo 8→16 scenari** sulla stessa superficie entity-meta-derivation (machinery esistente, costo basso):
+1. clone-field/clone-type-binding (MP-09 decl)
+2. deletable-field/deletion-tracking (behaviors)
+3. ownership-edge/user-binding
+4. partition-retention/time-axis-lifecycle
+5. index/naming-derivation
+6. foreign-key/physical-constraint (MP-02 decl — target class materializzata statica nella fixture)
+7. audit-trail/class-level-facts (MP-04 decl)
+8. events-config/opt-out-and-except (MP-10 decl — Entity options)
+
+**Escluso consapevolmente:** validation MP-14 (seam withColumnConstraints separata — wave a sé), negative-scenarios fail-closed (W6.2), runtime plane (W6.2+), cache MP-08 (service-level withCache, non decorator-plane). Escaping golden vector: candidato minore incluso se budget lo consente.
+
+**Spec RED end-user:** TS 16/16 verde, python designed-red misurato sui nuovi scenari, matrice riemessa — il censimento dichiarativo completo visibile pubblicamente.
