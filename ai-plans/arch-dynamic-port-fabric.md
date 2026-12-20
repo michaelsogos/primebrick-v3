@@ -1178,3 +1178,14 @@ only — belongs to the fs/docs batch. DAL unchanged at 15 offenders (field-seal
 censused exception A3). Next batch: fs/path/docs + misc os/net/util/url/module, then
 DAL cli/migrations/decorators.
 
+
+## R.26i — fs batch sessione 3: boot-critical cluster convertito (2026-12-20)
+
+**Done & pushed** — sdk `6af5f0b` + `78c5dcf`, be-v3 `9ed0442`, us-v3 `0341755`:
+- `service-identity.ts`, `service-registrar.ts` — sync contracts PRESERVED via bun-native ESM `require()` of JSON modules (probed: require throws = existence probe; zero ripple). Key empirical fact: require() covers JSON + text-extension modules only — `.env` parses as JS and fails, so it is NOT a universal sync escape.
+- `licensing-summary.ts` — async bun-native reads; consumer awaited.
+- `db-env.ts` `assertDbEnv` — async (only possible shape); ripple fixed in create-microservice (sdk), dal-gateway+index (be-v3), dal.ts+database-patch-apply (avalon/us-v3). All typechecks green cross-repo; bun test db-env 12/12, licensing 13/13, service-identity 9/9.
+- us-v3 commit landed on `feature/drive-file-explorer` (checked-out parallel branch — correct for the live tree; lane branch needs it at merge time).
+- Harness note: converted-module tests now run under `bun test` (Bun globals absent on vitest-node); vitest remains green where no Bun global is hit. service-registrar fake-timers retry test fails ONLY under bun test — documented R.26c friction, green on vitest.
+
+**Remaining fs/misc offenders (sdk production)**: docs-gen/* (6 files), docs-pack/build-docs-pack.ts (+last node:crypto), serve-docs-pack.ts, entity-export.ts (path), lifecycle/logger.ts (util.inspect+fs/path), microservice/create-microservice.ts (residue), service/instance-identity.ts (os.hostname+fs), licensing misc. Then DAL cli/migrations (~15 offenders, A3 field-seal excepted), lancelot B2, B10 probe fix.
