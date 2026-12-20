@@ -146,3 +146,92 @@ candidato 5 (aloneware voce tech-leader) entra nonostante il placement ratificat
 lo prevedesse — oppure resta fuori per ratifica precedente.
 
 *Piano creato in T0.5 2026-12-20 — lane U4 programma use-cases.*
+
+---
+
+## TL3 — MERGE CANONICO ×6 + MORTE PREVIEW — VERDICT (2026-12-20 sera)
+
+Ratifica utente: "perfetto, consolida e rilascia tutto tutto" — merge canonico + rilascio.
+
+### Cosa è stato fatto
+
+**TL3a — spec canonica RED genuino**: `specs/tl-canonical.spec.ts` (243 righe, struttura
+sa-canonical) — 20/21 fallimenti genuini prima dell'implementazione. Pin: merge
+completeness pre-esistente TRUE (A), sette proof in ordine canonico dopo hero (B),
+truth-corrections fabricazioni morte ×6 scoped `<main>` (C), ×6 lingue native (D),
+morte preview 404 (E).
+
+**TL3b — 7 componenti canonici ×6 CopyShape** in `src/components/use-cases/tech-leader/`:
+enforcement-proof (371 righe), mfa-stepup-proof (345), entity-doc-proof (356),
+onboarding-proof (329), aloneware-team-proof (272), modules-proof (389),
+compliance-proof (374). Copy inline ×6 type-enforced `type CopyShape = typeof enCopy`.
+Tedesco: KI mai bare AI (verificato 7 hit KI, 0 bare AI nel rendering de).
+
+**TL3c — cure copy file ×6** via script governed (temp/cure-tl-copy.py, 120+ regole
+exact-string, zero miss ammessi — il file si scrive solo se TUTTE le regole atterrano):
+- dashboard block MORTO ×6 + rimosso dall'interfaccia TS + rimosso dal rendering pagina
+  (territorio coperto onestamente dalle proof 1/4/6 — dottrina SA deployment-matrix)
+- generate-crud morto ×3 (onboarding step2 ×6, chips ×6 — lo step curato: "explore what
+  the machinery generates")
+- public ADRs morti ×6 (chip + card4 fragment → "public history")
+- codemod morti ×6 (faq5 sentence dropped)
+- passkey chip morto ×6 → "MFA step-up" (vero)
+- '@RBAC'/'@Auditable' corretti ovunque: hero → enforcement strutturale, card1 → router,
+  standards matrix → 'Enforced inside the routers, on both transports' / '@AuditTrail —
+  automatic, inside the write path'
+- agentic GUI present-tense → roadmap-honest ×5 siti ×6 lingue (card5 title+body, faq1
+  sentence dropped, faq3 q+a riformulate al futuro/onesto, migration phase2)
+- 'Day 1 · Hour N' → Step/Passo/Schritt/Paso/Étape onesti ×4×6
+- 'onboarding in hours' precision morta ×6 (metaDescription, card2 title → "Onboarding
+  without archaeology" ×6, faq4 → "one pattern, not fifty", bottomCta → "judge the
+  pattern by reading one real entity")
+- 'on every build' cadence morta ×6
+- 'CRUD UI' → 'CRUD API' + before-column corretta ×6
+- chips array ×6 riscritte: 12 chip con 4 fabbricazioni → 9 chip tutte vere
+
+Incidente escaping: fr step2 apostrofo raw in single-quoted (`d'elle`) — parse error,
+curato a byte-level. PARSE OK typescript. Lezione già nota dalla lane SA — resta
+documentata: apostrofi nelle cure devono rispettare il quoting della stringa ospite.
+
+**TL3d — rewiring + morte preview**: 7 import + 7 proof insert dopo hero prima dei
+blocchi esistenti in `src/pages/[lang]/use-cases/tech-leader.astro`; dashboard section
+rimossa dal rendering. Preview morta: pagina, 7 componenti, spec — tutto cancellato,
+404 verificato live.
+
+Bug della spec corretti in scrittura (stessa classe incidente SA — pin scritti a
+memoria invece che dal copy reale): 4 pin italiani sezione A errati ('Il framework
+applica gli standard', 'Nessuna licenza per utente da mettere a budget', 'Onboarding
+di un nuovo developer', 'Migrazione dal sistema legacy'). Documentato, corretto.
+
+### Verifiche — tutte green in sessione
+
+- **spec canonica: 21/21 verdi al primo lancio** dopo il merge
+- typecheck `astro check`: 0 errori
+- prova del 9 end-user (playwright MCP, viewport 1440×900):
+  - it: 7/7 proof in ordine canonico, altezze 805–900px, grid 1024px, scrollH 11206,
+    zero errori console; screenshot aloneware verificato a occhio — stats card +
+    attribuzione onesta solide
+  - de: 7/7 titoli nativi tedeschi, KI ×7 bare-AI ×0, altezze 853–973px, zero errori console
+  - en/it/de/fr tutte 200, preview 404
+- suite completa: primo run 1205 passed / 2 failed — i due baseline governed
+  (personas-extraction + content-inventory), drift ESATTAMENTE e SOLO le cure
+  ratificate + le proof aggiunte
+- **fragment accounting pre-capture**: +190 aggiunti (7 proof + copy curato),
+  -44 rimossi OGNI singolo frammento verificato cura ratificata (12 frammenti dashboard,
+  3 generate-crud, 4 @RBAC/@Auditable, 2 ADR, 1 codemod, 1 passkey, 5 agentic-present,
+  4 timebox, 2 in-hours, 1 bottomCta, 1 on-every-build, 2 CRUD-UI, resto copy curato).
+  Zero unexplained drift — accounting scritto nel commento della spec extraction
+- baseline persona-tech-leader re-captured + inventory rigenerato → entrambe le spec
+  governed verdi (18/18)
+
+### Commit
+
+- website: vedi hash nel git log — lane feature/ai-debt-narrative
+- ledger: questo file
+
+### RESTA per il rilascio (ordinato dall'utente)
+
+gitflow governed: audit → finish feature → develop, release/<version> → main + tag +
+push (Cloudflare auto-deploy su main) → back-merge develop. La feature branch
+`feature/ai-debt-narrative` porta ANCHE il merge SA oltre al TL — la finish chiude
+entrambi i lavori in una sola release, coerente con la storia del branch.
