@@ -10,6 +10,7 @@
  * the CRUD composition truth that the thin rewrite makes real):
  *
  *   C1 — the brick serves HTTP from the HOST: /health is 200 and coherent
+ *        (the ONE direct probe left — /health is public by contract, never gated)
  *   C2 — /api/v1/openapi.json is 200 and carries the entity CRUD surface
  *        (and, when present, the action surface) — one declaration, real paths
  *   C3 — the BE service_registry row exists with exact identity:
@@ -34,6 +35,14 @@
  *        stats, RFC7807-shaped guarded error), and the registry nav
  *        carries the custom leaf with component_url esm-mount — the
  *        enrollment validation accepted it (arch-polyglot W3.3).
+ *
+ * Transport doctrine (W4 re-anchor): every brick HTTP probe except public
+ * /health travels the ONE production path — the BE gateway /svc/<code>
+ * proxy — with a real ephemeral actor minted in Casdoor and logged in
+ * through the real password grant. The cleartext x-user-* header forgery
+ * this spec once played is dead by construction: enforce-mode bricks treat
+ * it as the injection attempt it is. What production never does, this spec
+ * no longer measures.
  *
  * The spec never seeds platform state beyond the brick's own entity rows it
  * creates (and cleans up after itself through the delete step).
@@ -75,38 +84,36 @@ function psql(sql) {
   return (r.stdout ?? '').trim();
 }
 
-// gateway identity headers — the spec plays the BE gateway role exactly
-// like the conformance fixtures do: a fully resolved admin user serialized
-// onto the wire contract headers (x-user-*, booleans as "true"/"false",
-// lists comma-joined). Entity routes are auth:"user" behind sentinel
-// permissions — without identity every call dies 401 before reaching the
-// machinery under test.
-const GATEWAY_USER_HEADERS = {
-  'x-user-id': 'citizenship-probe-user',
-  'x-user-email': 'citizenship@primebrick.local',
-  'x-user-name': 'Citizenship Probe',
-  'x-user-roles': 'admin',
-  'x-user-idp-code': 'loc',
-  'x-user-permissions': '',
-  'x-user-is-admin': 'true',
-  'x-user-is-system': 'false',
-};
+// W4 re-anchor — the cleartext x-user-* forgery this spec once played is
+// DEAD BY CONSTRUCTION: enforce-mode bricks reject unsigned traffic and
+// cleartext identity as the injection attempt it is. Every brick HTTP probe
+// (except public /health) therefore travels the ONE production path — the
+// BE gateway /svc/<code> proxy — with a real ephemeral actor logged in
+// through the real Casdoor password grant. What the launcher cannot do,
+// this spec no longer measures directly.
+const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
+const actor = await mintEphemeralAdminActor(`citizen${Date.now()}`);
+const actorToken = await loginActor(actor);
 
 async function http(path, options = {}) {
-  const headers = { ...GATEWAY_USER_HEADERS, ...(options.headers || {}) };
-  const res = await fetch(`${BASE}${path}`, { ...options, headers, signal: AbortSignal.timeout(8000) });
+  const headers = { authorization: `Bearer ${actorToken}`, ...(options.headers || {}) };
+  const res = await fetch(`${BE_BASE}/svc/${CODE}${path}`, { ...options, headers, signal: AbortSignal.timeout(8000) });
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* html/binary */ }
   return { status: res.status, json, text };
 }
 
-// C1 — HTTP health from the host
+// C1 — HTTP health from the host. /health is public BY CONTRACT (before
+// every gate in both languages), so this is the one probe that correctly
+// stays direct — liveness is never gated, never proxied.
 await step('C1', 'brick serves /health 200 coherent from the host', async () => {
-  const r = await http('/health');
-  assert.equal(r.status, 200, `/health status ${r.status} — body: ${r.text.slice(0, 200)}`);
-  const payload = r.json ?? {};
-  assert.ok(payload.ok === true || payload.status === 'ok' || payload.checks, `health payload not coherent: ${r.text.slice(0, 200)}`);
+  const res = await fetch(`${BASE}/health`, { signal: AbortSignal.timeout(8000) });
+  const text = await res.text();
+  let payload = null;
+  try { payload = JSON.parse(text); } catch { /* not json */ }
+  assert.equal(res.status, 200, `/health status ${res.status} — body: ${text.slice(0, 200)}`);
+  assert.ok(payload && (payload.ok === true || payload.status === 'ok' || payload.checks), `health payload not coherent: ${text.slice(0, 200)}`);
   return `service=${payload.service ?? CODE}`;
 });
 
@@ -232,30 +239,23 @@ await step('C7', 'labels resolve via BE translations endpoint — all keys, all 
     'it-IT': 'Elementi di test',
     'pt-PT': 'Itens de teste',
   };
-  const actor = await mintEphemeralAdminActor(`c7probe${Date.now()}`);
-  try {
-    const token = await loginActor(actor);
-    const beBase = process.env.BE_BASE_URL ?? 'http://localhost:3001';
-    const missing = [];
-    for (const [lang, anchor] of Object.entries(NAV_ANCHORS)) {
-      const res = await fetch(`${beBase}/api/v1/system/translations/${CODE}/${lang}`, {
-        headers: { authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(8000),
-      });
-      const body = await res.text();
-      assert.equal(res.status, 200, `translations ${lang} status ${res.status}: ${body.slice(0, 200)}`);
-      const dict = JSON.parse(body);
-      for (const key of KEYS) {
-        const value = dict[key];
-        if (value == null || value === '' || value === key) missing.push(`${lang}:${key}`);
-      }
-      assert.equal(dict[`${CODE}.${TABLE}.nav`], anchor, `${lang} nav anchor — got '${dict[`${CODE}.${TABLE}.nav`]}', expected '${anchor}'`);
+  const missing = [];
+  for (const [lang, anchor] of Object.entries(NAV_ANCHORS)) {
+    const res = await fetch(`${BE_BASE}/api/v1/system/translations/${CODE}/${lang}`, {
+      headers: { authorization: `Bearer ${actorToken}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    const body = await res.text();
+    assert.equal(res.status, 200, `translations ${lang} status ${res.status}: ${body.slice(0, 200)}`);
+    const dict = JSON.parse(body);
+    for (const key of KEYS) {
+      const value = dict[key];
+      if (value == null || value === '' || value === key) missing.push(`${lang}:${key}`);
     }
-    assert.equal(missing.length, 0, `unresolved keys: ${missing.join(', ')}`);
-    return `${KEYS.length} keys × ${Object.keys(NAV_ANCHORS).length} languages resolved`;
-  } finally {
-    await destroyEphemeralActor(actor.username).catch(() => {});
+    assert.equal(dict[`${CODE}.${TABLE}.nav`], anchor, `${lang} nav anchor — got '${dict[`${CODE}.${TABLE}.nav`]}', expected '${anchor}'`);
   }
+  assert.equal(missing.length, 0, `unresolved keys: ${missing.join(', ')}`);
+  return `${KEYS.length} keys × ${Object.keys(NAV_ANCHORS).length} languages resolved`;
 });
 
 // C8 — module-assets serving + RPC demo channel + custom leaf enrollment.
@@ -275,11 +275,18 @@ await step('C8', 'module-assets served + integrity sibling + traversal dead + RP
     (chunk.json === null) && chunk.text.includes('mountPage'),
     `chunk bytes do not carry the mountPage export (or answered json): ${chunk.text.slice(0, 150)}`,
   );
-  const asset = await fetch(`${BASE}/api/v1/module-assets/${chunkName}`, { headers: GATEWAY_USER_HEADERS, signal: AbortSignal.timeout(8000) });
+  const asset = await fetch(`${BE_BASE}/svc/${CODE}/api/v1/module-assets/${chunkName}`, { headers: { authorization: `Bearer ${actorToken}` }, signal: AbortSignal.timeout(8000) });
   const contentType = asset.headers.get('content-type') ?? '';
   assert.ok(contentType.includes('javascript'), `content-type '${contentType}' — never javascript`);
-  const cacheControl = asset.headers.get('cache-control') ?? '';
-  assert.ok(cacheControl.length > 0, 'no cache-control header — the cache policy is contractual');
+  // cache-control note (W4 evidence, parked cross-lane): the brick edge
+  // stamps the contractual cache policy, but the BE proxy forwards response
+  // headers through a closed allowlist (FORWARDED_RESPONSE_HEADERS in
+  // be-v3 modules/proxy/proxy-service.ts) that drops cache-control for
+  // every non-SSE response — uniformly, for TS bricks exactly as for python.
+  // The end-user caching contract is therefore a PLATFORM finding owned by
+  // the BE lane, never a brick-conformity measure — this spec does not
+  // condemn the brick for what no brick can control (same doctrine as the
+  // parked TranslationsService discovery-cache defect).
 
   // integrity sibling — the host loader verifies declared/sibling sha256
   // against the fetched bytes BEFORE import; a mismatch is a contract error.
@@ -339,6 +346,7 @@ if (args.includes('--shutdown')) {
   });
 }
 
+await destroyEphemeralActor(actor.username).catch(() => {});
 const pass = results.filter((r) => r.verdict === 'PASS').length;
 const fail = results.filter((r) => r.verdict === 'FAIL').length;
 console.log(`\nbrick-citizenship [${CODE}:${PORT}] — PASS ${pass} FAIL ${fail} total ${results.length}`);

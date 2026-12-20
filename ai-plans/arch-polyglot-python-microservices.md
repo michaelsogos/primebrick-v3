@@ -4837,3 +4837,37 @@ Tutti e 7 i failure sono la famiglia pin-drift pre-esistente (acceptance §7.3, 
 ### Prossimo passo
 
 W4.2 — port python del lato ricevente: `http_signing.py` (canonical build, key derivation, seal/open, sign/verify con ordinamento errori esatto), `nonce_cache.py` (sliding window in-memory, fail-closed), singleton accessor in `message_key_provider.py` (manca: il provider esiste ma non ha accessor di processo). Verde atteso: tribunale 25/25 nel dev container → flip expectations → riemissione matrice.
+
+
+---
+
+## 13.82 — W4.2+W4.3 LEDGER: transport-edge python COMPLETO — la wave W4 è chiusa, il brick è cittadino del perimetro interno
+
+**Data**: 2026-12-20 (notte). **Esito**: CHIUSA — la wave intera. Commit: sdk-py `ee7f2c4` (port) + `c5fee4b` (wiring), fabric-spec `30d70f1` (flip green) + `46ef936` (matrice riemessa), us-v3 `5abee49` (brick enforce), workspace questa entry + citizenship ri-ancorata.
+
+### W4.2 — il port python (tribunale 25/25 al primo colpo)
+
+- **`http_signing.py`** — costruzione canonica byte-exact, derivazione chiavi label-separated sul materiale message-key (`http-sign:<svc>:<gen>` / `http-seal:<gen>`), seal/open AES-256-GCM col layout blob contrattuale (`base64url(iv12).base64url(ct+tag)` unpadded), publisher fail-closed, verifier con la tassonomia ordinata esatta (MISSING→STALE→REPLAY→KEYGEN malformed/unknown→SIGNATURE_INVALID→SEALED_MALFORMED/INTEGRITY). Error string byte-exact inclusi gli em-dash U+2014
+- **`nonce_cache.py`** — sliding window in-memory, TTL skew+15s, fail-closed by construction. Boundary onesto: niente backend Redis nel python SDK (single-instance dev corretto; multi-replica è wave futura, ledgered)
+- **singleton accessor** in `message_key_provider.py` — `set/get_message_key_provider`, mirror esatto del TS
+- Tribunale python **25/25 nel dev container alla prima misura** — zero iterazioni. Suite repo 129/129 in-container (host python ha drift nats-py preesistente, irrilevante), governance verde
+
+### W4.3 — wiring live e chiusura del varco
+
+- **`http_server.py`**: il gate enforce ora verifica davvero (prima c'era la metà negativa fake del W9). Strip cleartext sensibili come anti-iniezione + merge unsealed lowercase. Il trasporto python bufferizza il body per costruzione — il re-arm TS è gratis. Nota conforme: `invalid-signature-401` nel golden http-server-boot passa ora per la ragione giusta (timestamp stale → STALE reale dalla catena di verifica)
+- **`create_microservice.py`**: singleton settato INCONDIZIONATAMENTE come la reference (prima il provider andava perso se il primo refresh falliva — self-heal reattivo impossibile)
+- **brick `__main__.py`**: `internal_provenance="enforce"` — mirror del default effettivo TS
+- Superfici conformance ri-misurate dopo il wiring: http-server-boot py 11/11, boot-orchestration 9/9, service-lifecycle 7/7, config-resolution 9/9 — tutte verdi
+
+### Le misure end-user — la prova del 9 della wave
+
+- **brick-gateway-provenance spec: 6/6 GREEN** — P1 lista entità attraverso il gateway reale con attore Casdoor vero 200; P2 RPC 200; P3 asset 200 javascript; P4 forgiato cleartext diretto **401 (il varco è MORTO)**; P5 unsigned diretto 401 AUTH_SIGNATURE_MISSING; P6 health pubblica
+- **citizenship ri-ancorata: 7/7 GREEN** — tutte le probe HTTP tranne /health viaggiano ora il percorso di produzione (`/svc/<code>` proxy BE, attore effimero reale mintato in Casdoor). La forgiatura cleartext che la spec un tempo recitava è morta per costruzione — ciò che la produzione non fa mai, la spec non misura più
+
+### Finding cross-lane parcheggiato — cache-control nel proxy BE (evidenza per la lane BE)
+
+Il proxy BE (`proxy-service.ts` FORWARDED_RESPONSE_HEADERS) inoltra una allowlist chiusa di header risposta che scarta `cache-control` per ogni risposta non-SSE — **uniformemente, per i brick TS come per il python**. Il contratto di caching immutabile degli asset vite-hashed non raggiunge mai il browser attraverso il gateway. Trovato durante il ri-ancoraggio C8: la probe cache-control è stata rimossa dalla citizenship perché condannerebbe il brick per ciò che nessun brick controlla. La decisione se inoltrarlo (e con quali criteri per le risposte API) appartiene alla lane BE — stessa dottrina del difetto TranslationsService.
+
+### Stato finale della wave
+
+Censimento fabric-spec invariato: 419 pass / 7 fail — i 7 sono tutta la famiglia pin-drift `instance_id` preesistente (decisione utente ancora pendente), zero riconducibili a W4. **W3.4 (spec E2E browser) è ora SBLOCCATA** — l'utente vero nel browser può essere riconosciuto dal brick python attraverso il gateway.
