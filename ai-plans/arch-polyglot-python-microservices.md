@@ -5059,3 +5059,78 @@ l'utente** — riprendere da qui.
 - famiglia matrix-stale attesa (ri-emissione a fine slice per protocollo)
 - spec end-user pin RED onesto misurato: PASS 1 FAIL 3 — condanna progettata
   (scripts/brick-instance-pin.test.mjs in workspace)
+
+
+## 13.86 — W5-race TIC: correzione race refresh chiavi SDK — decisione utente A ratificata (2026-12-20)
+
+### DOC RECEIPTS (letti questa sessione, mai memoria)
+
+| doc:line | fatto acquisito | conseguenza operativa |
+|---|---|---|
+| sdk/src/nats/message-key-provider.ts:95-110 | `refresh()` esegue `keys.clear()` + `currentGeneration = null` e POI ri-deriva asincronamente (`await Promise.all` su `deriveMessageKey` webcrypto) | la finestra di black-out chiavi è strutturale post-migrazione: clear sincrono, riempimento async |
+| sdk/src/nats/message-key-provider.ts:80-93 | `refreshReactive` fire-and-forget, debounced; il commento design dice testualmente "throttle on ATTEMPTS, not just successes — a failing reader (vault table not provisioned yet) must not be hammered" | il design ANTICIPA reader transienti in fallimento — eppure `refresh()` su `material` null svuota le chiavi e non le ripristina mai: secondo difetto deterministico nella stessa procedura |
+| sdk/src/nats/message-key-provider.ts:119-123 | `keyForGeneration` miss → `refreshReactive()` — il grilletto della race è qualsiasi messaggio con generazione sconosciuta | traffico malformato o rotazione legittima aprono la finestra |
+| sdk/src/nats/__tests__/message-key-provider.test.ts:1-120 | convenzioni vitest: reader controllati, gate differiti, `vi.waitFor`, debounce parametrico | la spec RED si scrive con le stesse armi — gate sul reader per controllo deterministico della finestra |
+| arch-dynamic-port-fabric.md:1151 | ledger migrazione: `nats/message-key-provider.ts — deriveMessageKey async (boot/rotation cold path)` | la lane ha migrato la derivazione ad async dichiarandola cold path — ma il refresh reattivo è hot path di consumo: la messa in sicurezza mancante è esattamente questa |
+| arch-polyglot-python-microservices.md §13.85 | il finding con le tre sonde (passa / fallisce dopo gen-99 / ripassa dopo 500ms) | la spec RED deve riprodurre la stessa razza in forma deterministica |
+
+### Delibera utente
+
+Opzione A ratificata verbalmente ("2+3"): applico io la correzione ora — swap
+atomico della mappa chiavi a fine refresh + mai svuotare su lettura vault
+transientemente fallita. Il file `message-key-provider.ts` è fuori dal dirty
+set della lane parallela (nessuna collisione). Segue in parallelo la fetta P2
+del port pin python.
+
+
+## 13.87 — W5-race execution ledger: race CHIUSA — swap atomico nel refresh chiavi (2026-12-20)
+
+### Spec RED misurata (prima dell'implementazione, vitest nel sdk)
+
+Due condanne indipendenti, entrambe rosse pre-fix (2 failed / 6 passed):
+
+1. **race window** — sonda a microtask-hop multipli dentro la finestra del
+   refresh reattivo: pre-fix `keyForGeneration(2)` restituiva null a hop
+   intermedi (servizio interrotto), condanna captcha deterministica via gate
+   sul reader. Primo tentativo con sonda a singolo hop risultato VACUO
+   (aterrova prima del clear — gli hop async-function tra release del gate e
+   clear sono dettaglio di engine): corretta la sonda sull'invariante, mai
+   sul punto — documentato per posterità
+2. **null-material wipeout** — lettore vault che risponde null (transitorio):
+   pre-fix le chiavi valide sparivano definitivamente. Pienamente
+   deterministico, zero timing coinvolto
+
+### Implementazione (sdk/src/nats/message-key-provider.ts refresh())
+
+Derivazione in mappa temporanea + swap atomico in un singolo assignment
+sincrono a fine refresh: la finestra vecchia continua a servire per tutta la
+ricarica. Lettura null/fallita: early return PRIMA di qualsiasi mutazione —
+un'outage transitoria del vault non cancella mai chiavi la cui retention
+window è ampia giorni per design. Semantica di rotazione invariata: il
+current generation si ricalcola sul nuovo materiale esattamente come prima.
+
+### Spec GREEN eseguita in sessione
+
+vitest message-key-provider: **8/8 passed** (le 6 preesistenti + le 2 nuove).
+
+### Prova del 9 end-user — misura di conformità fabric-spec (la superficie reale)
+
+- la sequenza killer originale (open/unknown-generation poi verify valido
+  nello stesso processo): pre-fix AUTH_KEY_GENERATION_UNKNOWN sulla chiave
+  valida — post-fix **passa**
+- tribunale http-provenance TS: **25/25 in tre esecuzioni consecutive** —
+  stabile, mai fortunato (la razza è non-deterministica per costruzione, la
+  ripetizione è la prova)
+- dist rebuild via npx tsc: errore type-level bun-types preesistente
+  (environment, non regression — emit avvenuto correttamente, verificato
+  bytecode-per-bytecode nel punto della correzione)
+
+### Nota di confine
+
+Il fix tocca UN file + il suo test nel repo sdk — dirty set della lane
+parallela intonso (rate-limit/graceful-shutdown/net/ mai sfiorati). Il
+finding gemello parcheggiato in §13.83 (gateway_online scartato su keygen
+sconosciuta) è la STESSA famiglia ma nel piano di consumo messaggi: il
+reactive refresh ora non interrompe più il servizio, quindi anche quel
+sintomo è mitigato alla radice — la verifica TS del comportamento resta in
+coda come da parcheggio.
