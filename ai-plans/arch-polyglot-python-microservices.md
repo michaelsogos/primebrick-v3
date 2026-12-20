@@ -5830,3 +5830,22 @@ Ordine utente: "procedi". Doc receipts:
 - VOLATILITÀ STUDIO: rendering date-token dipende da wall-clock — censito deterministicamente via directive {seq:{uuid, at:fixed}}; omissione censita su pattern date-free
 - casi: first-allocation, increment, catalog-materialized, update-never-reallocates, raw-literal-refused, directive-uuid-shared-series, directive-at-fixed-date-tokens, step-start-honored (directive expr), atomicity-rollback (violazione colonna → counter non mosso)
 - python: measured-red REALE (execute_add esiste — scrive null senza allocare, mai rifiuta literal) — non unsupported: la misura dell'assenza è comportamento reale
+
+### 13.119 — W8.4 implementazione: superficie sequence-runtime censita, TS 9/9, python 1/8 (2026-12-21)
+
+**Risultato:** 9 casi congelati byte-per-byte da esecuzioni reali su PG vivo con tabelle builtin production-shape (patch 20261124144443). TS 9/9 verde al primo run. Python 1/8 — frontiera cristallina: l'unico verde è `update-never-reallocates`, l'unico caso in cui il contratto è "non succede niente" (python non fa mai niente — verde giusto per ragione sbagliata, pattern già visto in write-modes). Spec RED 0/6 → GREEN 6/6. Prova del 9 live: ORD-2026-00001/00002 auto-generati, literal rifiutato verbatim, contatore fermo a 3 dopo scrittura fallita (rollback atomico dimostrato), catalogo visibile con tz Europe/Rome.
+
+**Fatti congelati salienti:**
+- omissione alloca ORD-00001, incrementa sulla stessa serie; counter dopo prima allocazione = start+step
+- catalogo auto-materializzato: name/binding `<table>.<field>`, uuid deterministico (sequenceBoundUuid)
+- update mai rialloca: riga importata senza numero resta senza per sempre, zero counter rows
+- literal raw → ValidationError verbatim, zero righe/zero catalogo/zero counter (rifiuto pre-scrittura)
+- directive {seq:uuid} condivide la serie; {seq:{uuid,at}} renderizza FAT-2024-0001 con period_key "2024" — determinismo via business-date pinning
+- expr form step 10/start 100 → STP-0100/STP-0110
+- atomicità: violazione NOT NULL post-claim → counter non mosso, write valido precedente persistito (transazioni separate per write)
+
+**ANOMALIE DAL RIPORTATE (non fixate — attesa decisione utente):**
+1. tz-latente: @SequenceField senza tz (contrattualmente legale) crasha al primo contatore — materializeSequenceRow inserisce `decl.tz ?? null` in colonna NOT NULL pur avendo calcolato il default UTC una riga sopra (repository.ts:1789-1810). Idem per expr-form senza tz. Bug latente mai esploso: nessun brick produzione usa la feature
+2. expr+at rifiutato: parseSequenceDirective dichiara «at allowed on every object form» ma validateSequencePartitions riceve il ctx intero e `at` non è uno slot sez → throw → null. Percorso mai testato nei core test (solo uuid+at). Il censimento usa il percorso funzionante uuid+at
+
+**Lezioni in-wave:** (a) arrange con uuid fisso + update che omette la colonna seq = test discriminante anti-riallocazione; (b) masking regex deve escludere le costanti uuid arrange (pattern casa W8.2); (c) outcome multi-op: error vive in ops[i].error non top-level.
