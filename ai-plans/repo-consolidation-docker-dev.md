@@ -78,6 +78,38 @@ il finish non puo cancellare branch checked-out altrove. Decisione gruppo D.
 
 us-v3 residui: stash@{0} su main (gruppo D), .gitignore staged-opaque (verifica).
 
+
+## TIC — GROUP D (orfani/merda/untracked) — receipts 2026-12-21
+
+Receipts: tech-debt-register.md:22 (orphan cleanup guard), sdk/docs/gitflow.md:41,53
+(parallel feature branches on origin legit — never violation), docker inspect facts.
+EVIDENZA CHIAVE: _lanes/ sono le POSTAZIONI ATTIVE delle lane parallele (commit
+misurati 15:22 e 14:39 di oggi) — i lane lavorano li, mai nel tree principale.
+Il tree principale D:/git/primebrick/primebrick-* e cio che docker monta ed esegue.
+
+| # | item | evidenza | valutazione tecnica |
+|---|---|---|---|
+| D1 | primebrick-decimal-cs;C/ | directory 0 byte, non-repo, nome da typo shell | MERDA pura — cancellazione a zero rischio |
+| D2 | _lanes/ (8 clone) | attivi OGGI — postazioni lane | ORO intoccabile — mai parte della cleanup |
+| D3 | temp/pw-edge-profile 6.1GB | browser cache playwright | MERDA rigenerabile — 87% del volume temp |
+| D4 | temp/deploy-out 582M + ci-repro 105M | output build/ci | MERDA rigenerabile |
+| D5 | temp/cloudflared.exe 66M | binary tool riscaricabile | merda-recuperabile |
+| D6 | temp/investor-pack 34M | materiale investor?? | INcerto — contenuto business utente, NON toccare senza parere |
+| D7 | temp/lucide-fork 28M | fork lucide (skill icons-watch lo usa?) | forse ORO — verificare skill |
+| D8 | temp/*.mts/*.py (~470 file) | script scratch sessioni | merda-debris in sede sanctioned |
+| D9 | test-results/marketing-capture 1K | artifact test | MERDA rigenerabile |
+| D10 | node_modules root 51M SENZA package.json | install scappato in dir sbagliata | MERDA pura rigenerabile |
+| D11 | us-v3 stash@{0} (3/12, main) | diff VUOTO — stash degenere | MERDA — ma drop e distruzione: utente decide |
+| D12 | sdk export-tz-determinism | 0 commit unici — fully merged | MERDA lossless provata (branch, non contenuto) |
+| D13 | sdk gitflow-parallel-lanes + worktree | 1 commit UNICO: retire single-branch era (17/12) | ORO piccolo — chiudere governed o mergiare |
+| D14 | fabric-spec cs-w01-extjson + worktree | 5 commit unici cs lane mid-programma | ORO mid-flight — chiudere = interrompere lane cs? |
+| D15 | website compliance-pages + worktree | 1 commit unico pilot idle dal 18/12 | oro embrionale — utente decide |
+| D16 | fabric-spec reports/ untracked | output tribunali rigenerabile | ignorare via .gitignore — mai committare artefatti |
+| D17 | sdk remote orphans | export-tz/nav-virtual-groups/gitflow-polyglot-versionfiles merged | MERDA lossless remote |
+
+WORKTREE-doctrine: branch checkout in worktree linkati non cancellabili dal repo
+principale — o si smantella il worktree (git worktree remove) o si finisce da dentro.
+
 ## TOC execution ledger
 
 ### GROUP A — 2026-12-21 — CLOSED ✅
