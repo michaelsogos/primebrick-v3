@@ -63,6 +63,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-dal-cs/src/PrimeBrick.Dal.Pg/Generated/Repository.cs:1-4` | repository conversion mid-flight pipeline-owned | anche il DAL C# è in conversione, non una superficie authoring utilizzabile |
 | `ai-plans/PLAN-CONVENTIONS.md:102-112` | task table aggiornata ogni sessione; commit plan changes | questo file è ledger operativo e va committato path-scoped |
 | `ai-plans/evidence-polyglot-python-website-gaps.md` | evidence pack empirico 2026-12-18 dedicato alla sessione Python; corregge falsi missing point e misura i gap file:line | per la verità Python aggiornata questo documento è il riferimento operativo; la matrice qui sotto rimane la vista lane-madre |
+| `primebrick-v3-website/.devin/rules/dev-server.md` sezione “docker container — host path dead” | il dev server website è solo `primebrick-website-dev` su 4321 via dev-stack; vietato host dev e vietati `docker run` improvvisati | ogni verifica browser/HTTP di questo incremento userà il container già attivo o l'harness che lo riusa, mai un server ad hoc |
+| `ai-plans/infra-website-docker-dev.md` chiusura 2026-12-21 | la lane docker-dev è COMPLETE; le shadow volumes rendono lo zombie strutturalmente impossibile; develop porta la sostituzione secca | la dottrina dev è riallineata: il piano non usa più il vecchio modello host/ephemeral come ambiente primario |
+| `ai-plans/arch-polyglot-python-microservices.md:5734-5745`, `5767-5778` | W8.1 write-modes: TS 13/13, Python 1/13; W8.2 ref-display-joins: TS 7/7, Python 0/7 | conferma aggiornata che writeMode e display-joins restano non implementati Python: quei blocchi website restano fuori dall'incremento |
+| direttiva utente 2026-12-20/21 in chat | “procedi con le parti di codice che puoi integralmente riprodurre … se non sono concreti ti fermi … docker dev è dottrina” | autorizza un incremento parziale onesto, non la chiusura della feature completa: nessun placeholder, nessuna API inventata, stop sui blocchi non concreti |
+| probe boto3 1.44.20 in temp 2026-12-20 | client costruito con `endpoint_url`, `region_name`, `Config(s3={"addressing_style":"path"})`; `put_object` espone Body/Bucket/Key | il pannello Python S3 non è derivato da memoria: sintassi verificata contro il package reale |
+| probe compile AWSSDK.S3 4.1.4.2 in container .NET 10 2026-12-20 | `AmazonS3Client`, `ServiceURL`, `ForcePathStyle`, `AuthenticationRegion`, `PutObjectAsync`, `InputStream` compilano con 0 warning/0 error | il pannello C# S3 è concreto contro il package reale; resta un caso speciale perché non usa API Primebrick |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -72,21 +78,26 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-18 18:41 UTC | revisione self-critica dopo report utente | ✅ correzione applicata | la pseudo-decisione A/B/C/D è stata rimossa: la direttiva originale già fissa strict full parity; il blocco è tecnico (API PY/C# mancanti), non una scelta utente | coordinare/monitorare le lane polyglot; TOC website solo dopo gate authoring |
 | 2026-12-18 | evidence pack Python dedicato creato, self-review file:line e reference checker in-memory | ✅ done | `ai-plans/evidence-polyglot-python-website-gaps.md`; correzioni chiave: `depends_on` è presente come pass-through+filter path ma non misurato; audit-trail write esiste mentre audit read manca; events esistono come primitive ma non wiring/config; hero/zero-gen hanno anomalia sorgente TS su `@AuditTrail`; 101 riferimenti `repo/path:line` controllati senza range fuori file | usare il pack come input della sessione Python; la lane website resta bloccata e deve anche correggere l'anomalia sorgente prima della traduzione hero/zero-gen |
 | 2026-12-18 | commit+push path-scoped dei due piani | ✅ done | commit `d0c355a` su `origin/feature/nav-virtual-groups-red-specs`; lane sporche non toccate | prossimo passo fuori da questa lane: sessione Python valida/adotta il pack |
+| 2026-12-20 21:20 UTC | riallineamento docker-dev + stato repo | ✅ done | `primebrick-website-dev` Up, `0.0.0.0:4321->4321`; `/en/use-cases/developer/` risponde 200; website repo pulito su develop prima del branch; dev-stack monta il tree più volumi `node_modules/.wrangler/.astro` | TOC incrementale solo dentro docker-dev doctrine |
+| 2026-12-20 21:25 UTC | verifica aggiornata parity runtime | ✅ done | W8.1/W8.2 confermano che il programma Python sta censendo ma non ha ancora portato writeMode/display-joins; C# sdk è ancora primitive low-level | nessun blocco avanzato entra nell'incremento |
+| 2026-12-20 21:30 UTC | probe API esterne S3 | ✅ done | boto3 1.44.20 installato in temp: `addressing_style path`, endpoint/region e membri PutObject verificati; AWSSDK.S3 4.1.4.2 build in `primebrick-v3-sdk-cs:dev`: 0 warning/0 error | S3 è l'unico blocco code full-three implementabile ora |
+| 2026-12-20 21:33 UTC | decisione di scope incrementale | ✅ done | scope vincolato in Parte D1: openapi-source/SSE/typed-errors TS+PY, s3-client TS+PY+C#; tutti gli altri blocchi restano immutati; artifact YAML/markdown restano scope finale ma non codice di questo incremento | scrivere spec RED prima degli edit; nessuna chiusura feature completa |
 
 > Continuation of `feature-polyglot-tabbed-examples.md` — il vecchio piano era un evidence pack parcheggiato. Questo piano lo assorbe, aggiorna la fattibilità al 2026-12-18 e diventa la lane operativa/madre del requisito website. Il vecchio file resta evidenza storica, non fonte di lavoro futura.
 
-## Status: 🔴 BLOCKED — TIC completata; il requisito strict parity è già ratificato dalla direttiva originale, ma oggi è impossibile senza inventare API PY/C#. Blocco tecnico: authoring parity cross-language — Plan date: 2026-12-18 16:37 UTC
+## Status: 🟠 WIP — incremento parziale autorizzato dalla direttiva 2026-12-20/21; la feature completa strict parity resta aperta e NON chiusa — Plan date: 2026-12-18 16:37 UTC / riallineato 2026-12-20 21:33 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Recupero TIC: leggere evidence pack precedente, censire preview realmente renderizzate, riverificare superfici PY/C# file:line | ✅ done | 2026-12-18 | risultato: full parity impossibile oggi; vedi Parti A-C |
-| 2 | Fissare il requisito vincolante senza trasformarlo in domanda aperta: strict full parity TS/PY/C#, esempi reali, mai inventati | ✅ done | 2026-12-18 | la risposta è già nella direttiva originale; alternative B/C/D sono possibili solo come futuro descope esplicito dell'utente, non come interpretazione |
-| 3 | Registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ partial | 2026-12-18 | evidence pack Python creato (`evidence-polyglot-python-website-gaps.md`); restano handoff/validazione Python e matrix C#; la lane website non può assorbire arch-polyglot-python/csharp senza collisione |
-| 4 | Pre-implementation gate: per ogni blocco tabbato, tutti i simboli PY/C# devono esistere in repo implementati e conformance/cittadinanza sufficiente; altrimenti STOP | ⏳ not done | — | gate binario, mai placeholder |
-| 5 | Scrivere la spec definitiva RED end-user + provenance spec prima di qualsiasi edit implementativo website | ⏳ not done | — | il risultato end-user è già fissato; la spec si scrive quando si apre il TOC website, prima degli edit |
-| 6 | Creare/aggiornare branch website isolato e implementare componente tab + esempi TS/PY/C# nei blocchi approvati | ⏳ not done | — | branch `feature/polyglot-code-tabs`; worktree separato se il checkout resta occupato da soc-deep-treatment |
-| 7 | Eseguire spec GREEN in sessione, `pnpm run check`, `pnpm run test:static`, browser E2E e prova del 9 visiva/HTTP sul server harness | ⏳ not done | — | lifecycle docs website; mai solo typecheck |
-| 8 | Aggiornare baseline canonization deliberatamente, ledger piano, commit path-scoped e push | ⏳ not done | — | baseline update è una decisione di contenuto, non rigenerazione cieca |
+| 2 | Fissare il requisito vincolante senza trasformarlo in domanda aperta: strict full parity TS/PY/C#, esempi reali, mai inventati | ✅ done | 2026-12-18 | resta il contratto finale; la direttiva 2026-12-20/21 autorizza solo un incremento parziale veritiero, non una versione annacquata del requisito |
+| 3 | Registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ partial | 2026-12-18 | evidence pack Python creato; la sessione Python parallela sta lavorando le wave runtime; la lane website resta consumatrice, mai owner dei port |
+| 4 | Pre-implementation gate incremento I1: openapi-source/SSE/typed-errors TS+PY e s3-client TS+PY+C# verificati; tutti gli altri blocchi restano esclusi | ✅ done | 2026-12-20 | probe boto3/AWSSDK e evidence file:line in ledger; hero/zero-gen restano esclusi anche per anomalia `@AuditTrail` |
+| 5 | Scrivere la spec definitiva RED end-user + provenance spec prima di qualsiasi edit implementativo website | ⏳ in progress | — | spec scoped all'incremento I1; la spec finale full-parity resta in Parte G come stato target, non come risultato raggiunto ora |
+| 6 | Implementare componente tab + esempi concreti nei soli blocchi I1 sul branch `feature/polyglot-code-tabs` | ⏳ not done | — | branch creato da `origin/develop`; nessun placeholder, nessun C# authoring inventato, nessuna modifica ai blocchi esclusi |
+| 7 | Eseguire spec GREEN in sessione, `pnpm run check`, `pnpm run test:static`, browser E2E e prova del 9 visiva/HTTP sul container docker-dev | ⏳ not done | — | il container `primebrick-website-dev` su 4321 è lo stack reale; mai host dev, mai docker run improvvisato |
+| 8 | Aggiornare baseline canonization deliberatamente, ledger piano, commit path-scoped e push | ⏳ not done | — | baseline update è una decisione di contenuto, non rigenerazione cieca; commit website separato dal commit workspace-plan |
+| 9 | Incrementi successivi full parity: estendere tab ai blocchi avanzati solo quando le wave Python/C# li rendono reali; artifact YAML/markdown compresi nel completamento finale | ⏳ not done | — | questa lane NON si chiude con I1; il requisito originale resta il target |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -236,6 +247,47 @@ Non ci sono quindi alternative accettabili dentro il requisito corrente. Le devi
 Nessuna di queste forme soddisfa il requisito originale. Se l'utente le vorrà, dovrà ratificare una modifica di scope che verrà scritta qui. In assenza di quel descope, la lane resta bloccata sulle dependency della Parte E.
 
 Il blocco S3 è l'unico caso full-three immediatamente possibile perché usa SDK AWS reali in tutte e tre le lingue. Anche implementarlo da solo non chiude la feature: la richiesta è su **tutte** le preview. Per questo il piano non lo trasforma in una vittoria parziale spacciata per completamento.
+
+## Parte D1 — Incremento I1 autorizzato 2026-12-20/21: solo codice integralmente riproducibile ora
+
+La direttiva utente più recente (“procedi con le parti di codice che puoi integralmente riprodurre partendo dagli esempi TS concreti e se non sono concreti ti fermi e ne parliamo … docker dev è dottrina”) cambia il modo di avanzare, non la verità del requisito finale. Il target resta strict full parity su tutte le preview. Questo incremento però può costruire il meccanismo e i primi esempi dove ogni simbolo mostrato esiste davvero.
+
+### D1.1 Scope vincolato dell'incremento
+
+| blocco | tab nell'incremento | perché è ammesso |
+|---|---|---|
+| OpenAPI source (`openapi-proof`) | TS, PY | TS usa la composition reale `makeServiceRoutes`; Python ha la stessa capacità reale in `make_service_routes` + `EntityDecl`/`Column`; C# authoring Primebrick non esiste |
+| SSE route (`sse-proof`) | TS, PY | TS dichiara `streaming:"sse"` e riceve `ctx.sse`; Python dichiara `streaming="sse"` su `RpcRoute` e riceve `ctx["sse"]`; C# HTTP/authoring non esiste |
+| typed errors (`errors-proof`) | TS, PY | entrambe le superfici hanno `ValidationError(message, internal_code, extra)` reale; C# error taxonomy/HTTP route non esiste |
+| S3 client (`s3-proof`) | TS, PY, C# | non è authoring Primebrick: usa SDK AWS standard. TS è già verbatim dal test reale; boto3 e AWSSDK.S3 sono stati verificati contro package reali nel turno |
+
+### D1.2 Esclusioni vincolate dell'incremento
+
+Non vengono toccati: hero, zero-gen, entity→FE, relatability, ref/display, cascade, data-protection, IANA/write-once, behaviors, caching, events, MFA entity hook, writeMode. Motivi rispettivi già censiti: API Python/C# mancanti, conformance non ancora portata, oppure anomalia concreta della sorgente TS. In particolare hero/zero-gen restano fermi perché il copy vende audit trail mentre gli snippet non dichiarano `@AuditTrail()`: non si traduce una contraddizione.
+
+Gli artifact YAML/markdown restano nel requisito finale ma non in I1: non sono “parti di codice” nel senso della direttiva incrementale e la loro UX è annidata dentro il tabstrip OpenAPI/Docs esistente. Saranno trattati quando il meccanismo è stabilizzato e quando si apre l'incremento artifact/output.
+
+### D1.3 Regola di presentazione onesta
+
+Le tab mostrano solo i linguaggi per cui esiste un esempio reale e semanticamente equivalente. Quindi in I1 OpenAPI/SSE/errors presentano TS+PY, mentre S3 presenta TS+PY+C#. L'assenza della tab C# nei blocchi authoring non è un placeholder e non promette supporto futuro: è la fotografia onesta dello stato. Nessun pannello contiene “coming soon”, “not implemented”, pseudo-codice o roadmap.
+
+### D1.4 Implementazione attesa
+
+- componente Svelte 5 `PolyglotCodeTabs.svelte` con snippet props `ts`, `py`, `cs` opzionali;
+- SSR iniziale: solo TS renderizzato come testo visibile; i pannelli inattivi entrano nel browser solo quando attivati;
+- pattern ARIA tabs completo: `tablist`, `tab`, `tabpanel`, `aria-selected`, `aria-controls`, navigazione ArrowLeft/ArrowRight/Home/End;
+- nessun testo visibile nuovo oltre le label tecniche `TS`, `PY`, `C#`; la aria-label è localizzata dentro il componente;
+- contenuto Python data-not-ceremony reale, mai decorato in stile TypeScript;
+- C# solo per AWS SDK S3, con `AuthenticationRegion = "us-east-1"` perché `RegionEndpoint` non va usato con `ServiceURL` custom;
+- registry `specs/fixtures/polyglot-example-provenance.json` con riferimenti locali file:line e riferimenti esterni espliciti per boto3/AWSSDK.
+
+### D1.5 Spec RED obbligatoria prima degli edit
+
+La spec di I1 deve fallire prima dell'implementazione e poi passare in sessione:
+
+1. statica Vitest: SSR iniziale, ordine tab, assenza del contenuto inattivo come testo visibile, marker semantici per blocco/lingua, assenza di placeholder e pseudo-sintassi, provenance registry coerente;
+2. browser Playwright: click PY/C#, scambio di visibilità, marker reali, keyboard navigation, assenza di overflow orizzontale introdotto;
+3. baseline canonization aggiornata solo dopo aver letto il diff: le uniche aggiunte SSR ammesse sono le label tab e il markup TS incapsulato.
 
 ## Parte E — Dependency matrix authoring da chiudere prima della parity-first
 
