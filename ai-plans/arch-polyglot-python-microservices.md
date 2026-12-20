@@ -5366,3 +5366,63 @@ Questo pin è il punto esatto di ripartenza del programma poliglotta.
    non nostra
 4. i finding cross-lane vivono in repair-be-crosslane-findings.md — quando le
    lane BE/fabric li schedulano, le evidenze sono lì, complete di repliche
+
+## 13.94 — TIC W6 VISIBILITY WAVE — non-conformita censite come designed-red (2026-12-20 sera)
+
+### Direttiva utente verbatim
+"prima facciamo in modo di trovare le non conformita in modo che venga
+segnalato, serve a tutti, queste dovrebbero coincidere con il census e o
+peggiorarlo, no?" — SI. Il meccanismo esiste perche lo ha costruito questa
+lane: il censimento designed-red. Questa wave lo applica ai 14 MP.
+
+### DOC RECEIPTS del turno
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| evidence-polyglot-python-website-gaps.md:200-456 | 14 MP censiti file:line dalla lane website (MP-01..MP-14), input pack per questa lane | la sorgente verita delle non-conformita da censire |
+| fabric-spec/spec/golden-format.md:20-40 | golden = JSON per superficie, estratto dalla reference TS, oracle byte-identico, zero timestamp | i nuovi casi MP entrano solo per estrazione, mai a mano |
+| fabric-spec/harness/testee-protocol.md:1-30 | il testee esegue e riporta, mai giudica; un crash e esso stesso segnale di conformance | python red per incapacita e un esito misurato legittimo, non un errore della macchina |
+| fabric-spec/specs/compliance-matrix.spec.ts:26-31 | designed-red surface: going all-green FAILS l oracle finche l aspettativa non flippa | auto-annuncio del progresso: quando python implementa, la matrice costringe l aggiornamento |
+| registry/python-expectations.json | aspettative PER-SUPERFICIE (verdict green/designed-red), non per-caso | mai mischiare casi rossi in superfici verdi — distruggerebbe la protezione regressione sul verde esistente |
+| registry/test-cases.json | machine-generated da build-test-registry.ts sui corpus dichiarati in spec/manifest.json, 489 casi | il census cresce solo via corpus+rebuild |
+| tools/entity-crud-fixture.ts:1-20 | fixture CONDIVISA extractor+reference-testee — divergence condemned by construction | il costo per MP e dominato dalla machinery di fixture, non dai casi |
+| arch-polyglot-python-microservices.md:3888-3920 | BLIND-E: derivazione wire-meta da declaration non misurata in nessuna lingua; entity-meta circolare | la wave visibility DEVE includere la chiusura di BLIND-E o il censimento FLE-meta eredita il vizio |
+
+### Il design — perche superfici NUOVE e non casi aggiunti
+Le aspettative sono per-superficie. Aggiungere casi rossi a write-path
+(verde) la renderebbe interamente designed-red: la protezione regressione
+su cio che python GIA implementa morirebbe dentro la stessa superficie.
+Dottrina della wave: ogni frontiera MP e una superficie nuova che nasce
+TS-green / python-designed-red. La matrice diventa la dashboard della
+frontiera: ogni tile rossa e una non-conformita segnalata, visibile a
+tutte le lane, auto-flippante quando implementata.
+
+### Struttura di costo misurata in TIC
+Il costo per MP NON e il caso golden ma la machinery di fixture (esecuzione
+reale su PG vivo / HTTP reale della reference TS). I 14 MP si raggruppano
+in famiglie che condividono la stessa fixture-world:
+- FAMIGLIA entity-write/read behavior: MP-05 writeMode, MP-06 IanaOf,
+  MP-07 SequenceField, MP-12 FLE seal/open, MP-14 validation — fixture
+  Repository-like condivisa (sorella di golden/write-path)
+- FAMIGLIA schema/migration: MP-02 ForeignKey, MP-13 schema-diff
+- FAMIGLIA meta-derivation (BLIND-E): il buco strutturale — superficie
+  nuova in ENTRAMBE le lingue (anche TS non la misura!)
+- FAMIGLIA cache/events/mfa/clone/audit-read: MP-01/03/04/08/09/10/11 —
+  machinery diverse, costo sparso
+
+### Proposta di sequencing (decisione utente)
+- W6a (proposta): la famiglia FSE-and-friends — MP-12 FLE + MP-05 + MP-06
+  + MP-07 + MP-14, UNA fixture condivisa, 4-5 superfici nuove censite
+  designed-red. E la famiglia che le lane hanno segnalato e il costo e
+  batchato. Include la chiusura BLIND-E come precondizione di misura.
+- W6b+: le altre famiglie a seguire, stesso pattern.
+Costo onesto: wave grossa — la fixture entity-behavior e il pezzo di
+machinery piu pesante del tribunale (Repository reale su PG). Prima wave
+multi-sessione.
+
+### Domande tecniche aperte con percorso di verifica (non bloccano)
+- FLE extraction richiede key material: sealSecuredValues accetta materiale
+  iniettato — fixture keys deterministiche, stesso pattern di fabric-crypto
+- i testee python falliranno per assenza di capability: verificare che l
+  harness registri il red per-op senza abortire il batch (protocollo:
+  testee deve exit 0 comunque — da verificare nel testee python attuale)
+
