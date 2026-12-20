@@ -5134,3 +5134,93 @@ sconosciuta) è la STESSA famiglia ma nel piano di consumo messaggi: il
 reactive refresh ora non interrompe più il servizio, quindi anche quel
 sintomo è mitigato alla radice — la verifica TS del comportamento resta in
 coda come da parcheggio.
+
+
+## 13.88 — W5 execution ledger: P2 port pin python CHIUSO — wave pin completa (2026-12-20)
+
+### Implementazione (sdk-py)
+
+- **instance_identity.py** (nuovo modulo): mirror semantico byte-esatto del
+  reference `sdk/src/service/instance-identity.ts` — stessa grammatica
+  sanitize (lowercase alnum+dash, collasso non-token, strip dash ai bordi),
+  stessa detection container (`/.dockerenv` + `KUBERNETES_SERVICE_HOST`),
+  stesso suffix random 8hex solo su host (4 bytes os.urandom), cache
+  per-processo, `pin_subject_for`, `INSTANCE_PIN_HEADER`, `INSTANCE_PIN_RE`
+- **service_registrar.py**: `instance_id` in `_register_payload` e
+  `_base_payload` (heartbeat) — posizionato dopo `base_url` esattamente come
+  il golden impone (insertion-order python = wire order ext-json)
+- **http_server.py**: health nei DUE rami fedeli al reference — ramo
+  healthcheck: spread `{**payload, "instance_id"}` in coda dopo checks;
+  ramo senza healthcheck: letterale con instance_id prima di checks. La
+  divergenza posizionale tra i golden health non era incoerenza del
+  contratto ma i due siti di costruzione reali del reference — scoperto
+  misurando, corretto misurando
+- **tests/test_service_registrar_dx.py**: le due asserzioni di shape payload
+  aggiornate alla forma contrattuale pin (evoluzione contrattuale legittima,
+  il golden language-neutral è la fonte)
+
+### Misure — tutte in sessione
+
+- tribunali pin python nel dev container: service-lifecycle **7/7** (era
+  1/7), http-server-boot **11/11** (era 8/11), boot-orchestration **9/9**
+  (era 1/9) — designed-red chiuso interamente
+- suite sdk-py **129/129 OK** nel dev container + governance spec GREEN
+- spec end-user `brick-instance-pin.test.mjs` **4/4 ALL GREEN** (era RED
+  PASS 1 FAIL 3): registry porta instance_id vivo in grammatica NATS-token,
+  /health espone lo STESSO valore, pin corretto attraversa il gateway fino
+  al brick, pin a istanza morta muore 502 PIN_INSTANCE_UNAVAILABLE senza
+  reroute silenzioso — prova eseguita sul brick boilerplate reale riavviato
+  col codice nuovo (mount live, re-registration naturale)
+
+
+## 13.89 — W5 execution ledger: sanatura harness async seconda ondata — TS reference verde al 100% (2026-12-20)
+
+### Il fatto
+
+La ri-emissione della matrice di compliance a fine slice P2 ha misurato 4
+superfici TS degradate mentre python passava al 100% sulle stesse: 
+message-key-provider 3/6, secret-vault-reader 5/6, config-resolution 7/9,
+route-apikey-auth 4/10. Investigazione root-cause con esclusione empirica
+delle ipotesi (dist rebuildata dal tree committato corrente — fallimenti
+identici, quindi non staleness di build):
+
+1. **b64 custody type** (message-key-provider, secret-vault-reader): la
+   migrazione R.26 ha allargato la catena di custodia delle chiavi a
+   Uint8Array (commit lane 958b1d9, ratificato). Le fixture chiamavano
+   `key.toString("base64url")` — metodo che su Uint8Array plain ignora
+   l'encoding e produce decimali separati da virgola. Verifica byte-level:
+   il contenuto delle chiavi è IDENTICO al golden (226,37,85... = base64url
+   `4iVV...`) — deriva di solo encoding nel driving, non di comportamento.
+2. **hashApiKey async** (route-apikey-auth): la funzione è diventata async
+   nella migrazione (commento della lane stessa: digest byte-identici per
+   definizione algoritmica). La produzione la awaita correttamente
+   (verify-api-key.ts:53); la fixture costruiva la mappa di lookup senza
+   await — chiavi `"[object Promise]"`, ogni verifica missava. Per questo
+   anche i casi deny INACTIVE/EXPIRED derivavano a INVALID: la lookup non
+   raggiungeva mai il record.
+3. **decodeInboundMessage async** (config-resolution): due capture site non
+   awaitati — `.data` su Promise è undefined, serializzato null nel wire
+   report invece del payload `{}` contrattuale.
+
+### Classificazione
+
+Tutte e tre: **staleness del harness rispetto alla migrazione async
+ratificata e committata della lane** — identica classe della sanatura già
+eseguita in 8606d79, emersa ora perché queste superfici non erano state
+ri-misurate da allora. Zero difetti di produzione: python verde al 100% sulle
+stesse superfici conferma che il contratto language-neutral è intatto e la
+migrazione è contrattualmente neutra come da suo design.
+
+### Sanature (fabric-spec, harness custody)
+
+- `message-key-provider-fixture.ts` / `secret-vault-reader-fixture.ts`: b64
+  accetta `Buffer | Uint8Array` via `Buffer.from(key)` — onora entrambe le
+  custody, pre e post migrazione
+- `route-apikey-auth-fixture.ts`: `fixtureApiKeyPort`/`buildRouter` async,
+  await della hash nella costruzione della mappa
+- `config-resolution-fixture.ts`: await decodeInboundMessage nei due capture
+
+### Misure post-sanatura (in sessione)
+
+- le 4 superfici TS: **6/6, 6/6, 9/9, 10/10 — verde pieno**
+- ri-emissione matrice completa: in verifica a questo ledger-entry
