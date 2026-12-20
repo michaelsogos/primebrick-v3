@@ -35,6 +35,25 @@ tutti i tree puliti (dirty:0), tutti 0-behind develop.
 | primebrick-v3-core | feature/fabric-instance-pin | 1 | kind explorer — sesto archetipo page-route | ORO completo (unit chiusa, backend slice ledgered GREEN 13/13 nel drive plan) |
 | primebrick-v3-ui | feature/tables-dictionary-icon | 39 | NON un'icona: intero programma AI-module vendoring (brain worker/client, ai-chat chrome, stepper wizard, tree-view file-tree, entity-op moves) — 165 file +40809/-7572 | ORO mid-programma — merge lossless accettato per direttiva utente |
 
+
+## TIC — GROUP B (multi-lane integration fabric-instance-pin) — receipts 2026-12-21
+
+Receipts: arch-vault-kms.md (ceremony dialog wip lane), arch-dynamic-port-fabric.md
+(R.26 bun-native migration doctrine), git log evidence. Stato misurato al momento
+del TIC: TUTTI i tree puliti (le lane hanno committato il dirty autonomamente
+nell ultima ora — sdk 123→126 ahead, be 9→11), TUTTI 0-behind develop, TUTTI
+synced al byte con origin. Close lossless per costruzione.
+
+| repo | ahead | composizione | note |
+|---|---|---|---|
+| primebrick-dal-v3 | 1+merge | crypto custody Uint8Array widening + licensing | completo |
+| primebrick-fe-v3 | 10 | kms ceremony dialog WIP esplicito + custody stepper | wip accettato per direttiva |
+| primebrick-be-v3 | 11 | R.26 async ripple fixes + kms ceremony i18n patch | develop eredita boot rotto (Bun undefined) — accettato |
+| primebrick-v3-sdk | 126 | R.26 migration + parallel-lanes governance + pin/race polyglot | chiuso PER ULTIMO: ospita gitflow.ts |
+
+Ordine TOC: dal → fe → be → sdk. Branch extra sdk (export-tz-determinism,
+gitflow-parallel-lanes+worktree) NON in scope gruppo B — gruppo D.
+
 ## TOC execution ledger
 
 ### GROUP A — 2026-12-21 — CLOSED ✅
