@@ -5635,3 +5635,29 @@ Ordine utente: "procedi". Doc receipts:
 **Scarti documentati:** piano evoluzione (add-column/drift/rename-heuristics — richiede vocabolario db-snapshot sintetico, wave a sé); sort/nulls/opclass/hnsw negli indici (non esprimibili nel wire vocab attuale — estensione deferita); partition-child-of non produce DDL (runtime cascade membership — piano runtime); sequence columns non producono DDL (machinery runtime); calculated mai fisiche by construction.
 
 **Prova del 9 design:** applicazione patch rappresentative su Postgres 18 live — verifica partman presence nel container (se assente: scenario partizione verificato a testo, gli altri applicati live) + information_schema.
+
+### 13.109 — W7.1 CHIUSURA (in corso): schema-ddl-generation censita — il tribunale copre ora la giunzione dichiarazione-database (2026-12-21)
+
+**Implementazione realizzata:**
+- fixture `tools/schema-ddl-generation-fixture.ts` — riusa il vocabolario wire di entity-meta-derivation, materializzazione produzione con `materializeEntityClass` + annotations reali (tipi `varchar(100)`/`numeric(10,2)` corretti, mai degradati), orologio fissato
+- estrattore + testee TS (op-based stdin/stdout adapter, stesso pattern delle altre superfici) + testee python designed-red onesto
+- registrazioni governate additive verificate: `build-compliance.ts` HARNESS_SURFACES+PY_TESTEES, `registry/python-expectations.json`, `spec/manifest.json`, dispatch runner in `harness/run.ts` — **scoperta: la tabella dispatch è esplicita per superficie, la mancata registrazione era la causa del crash "nessun report"** (runner iterava `golden.ser` del formato crypto — TypeError, testee innocente)
+
+**Numeri misurati:**
+- TS **8/8 verde**, python **0/8 measured-red** (pipeline DDL python assente — frontiera pubblica)
+- estrazione byte-identica su doppia esecuzione
+- spec wave RED genuino 0/6 → **6/6 verde**
+
+**Prova del 9 — la più forte mai eseguita nel programma: le patch congelate byte-per-byte nel golden applicate sul Postgres 18 live:**
+- **8/8 patch applicate SENZA ERRORI** — inclusa partman 5.4.3 reale
+- verità del database: `ddl_part` e `ddl_audit_audit` relkind=p PARTIZIONATE; `partman.part_config` con control column e retention corrette (90 days / 12 months)
+- FK reale: `FOREIGN KEY (target_uuid) REFERENCES fixture.ddl_target(uuid) ON DELETE RESTRICT`
+- artifact PII: base senza colonne secured, `_pii` con entity_uuid+secret_note, `crypto_keys` completa
+- **prova funzionale**: INSERT senza fornire valori instradato automaticamente nella partizione figlia `ddl_part_p20261201` (mai nella parent) — 10 partizioni figlie pre-create da partman
+- cleanup completo, database come prima
+
+**Correzione intercettata dalla prova live (non dal tribunale statico):** lo scenario FK senza entità target nella stessa patch era irrealistico — PostgreSQL valida i riferimenti FK al momento della creazione e in produzione tutte le entità viaggiano nella stessa patch. Scenario corretto con target multi-entità, golden ri-congelato, TS ri-verde.
+
+**Ambientale:** partman va installato con schema dedicato esplicito (`CREATE SCHEMA partman; CREATE EXTENSION ... SCHEMA partman`) — fatto documentato per la prova.
+
+**Debiti registrati:** piano evoluzione (db-snapshot sintetico, wave a sé); indice vocab estensione sort/nulls/opclass/hnsw deferita; w65 spec totals evolution valutata in anti-fallout.
