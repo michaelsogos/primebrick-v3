@@ -1419,3 +1419,27 @@ mai in quello che serve traffico (effetto osservatore sulla CPU).
 **Rossi onesti restanti (non di questa sessione)**: B9 (dev-stack wiring
 lancelot — verificare se gap reale o sonda stantia), B11 (purga sdk/dal —
 arco grande), B12 (espulsione express — arco grande). La lane continua.
+
+
+## R.37 — 2026-12-20 — B2 parziale: crypto purgata web-standard, fork fs all'utente
+
+Commit us-v3 f58ba00 in develop (branch feature/lancelot-b2-node-purge).
+3 spec convertite (auth-uniform-responses, oauth-success-path,
+oauth-authorization-security) + web-crypto-testkit.ts condiviso: api
+web-standard dual-runtime (crypto.getRandomValues/subtle — MAI Bun.*:
+la suite gira ancora su vitest-node e deve restare verde). sha256 async
+onesto — call-site ripple-await. Typecheck verde nel buildbox.
+
+**Censimento fs corretto: 5 file** (non 2 come R.36): credentialed/oauth/
+public/welcome-migration.spec + audit-trail-user-doc.test — pattern uniforme
+golden-fixture + lettura sorgenti repo.
+
+**FORK DOTTRINA — DECISIONE UTENTE RICHIESTA**: non esiste api filesystem
+web-standard in alcun runtime. Opzioni:
+(a) eccezione ratificata per i test eseguiti sotto vitest-node: node:fs li'
+e' il runtime NATIVO del test, non una superficie compat — la purezza
+dottrinale riguarda cio' che gira sotto bun; censiti in B2 esplicitamente;
+(b) conversione a Bun.file/Bun.write e migrazione di queste spec fuori da
+vitest su bun test (lavoro di lane, coerente colla direzione ma costoso);
+(c) ibrido: fixture JSON come static import dove possibile + resto (b).
+Il gate B2 resta rosso finche' la forca non e' decisa.
