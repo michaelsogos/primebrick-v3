@@ -102,6 +102,19 @@ Lezione di strumento ledgered: gitflow finish verifica la pulizia DOPO il checko
 della base — untracked visibili solo sulla base bloccano sempre. Workaround
 sanctioned: aside+restore.
 
+### GROUP D wave-3 (D11+D14+D8 — user decisions 2026-12-20) — EXECUTED ✅
+
+| item | esito |
+|---|---|
+| D11 stash us-v3 | DROPPED — era degenere (diff vuoto verificato). Zero stash residui |
+| D14 fabric-spec cs-w01-extjson | MERGE CHIRURGICO con union resolution: conflitto architetturale governance (registry-backed di develop vs hardcoded cs) risolto preservando ENTRAMBI — architettura develop + costanti/asserzioni cs; run.ts union di dockerPreflight (py) + csDockerTesteeCommand (cs). Estrazione da marker con repair di 2 opening-line mangiate. matrix.json/md da develop (rigenerabili). Merge committed+pushed dal worktree, worktree smantellato, finish governed completato. Audit finale clean. NOTA per il ritorno cs: la suite compliance-matrix rieseguita dira se la wiring union regge — utente ha ratificato "al ritorno sistemiamo" |
+| D8 temp purge | 481 entry debris eliminate — temp 7.0GB -> 126MB. Residui giustificati: investor-pack (D6 user: reference per agente), lucide-fork (D7 — PR #5215 verificata APERTA upstream, lavoro salvo su GitHub), cloudflared.exe+mailpreview+qn-renders (IN USO da processi attivi verificati — deletion impossibile e sbagliata) |
+| D15 compliance-pages | NON TOCCATO — lane attiva (user decision) |
+| D6 investor-pack | preservato — reference per il progetto (user) |
+
+Lezione debris: /dev/null su Windows scrive un file chiamato nul — mai usarlo
+come outfile nei check.
+
 us-v3 residui: stash@{0} su main (gruppo D), .gitignore staged-opaque (verifica).
 
 
