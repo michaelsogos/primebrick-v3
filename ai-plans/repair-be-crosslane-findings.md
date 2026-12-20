@@ -225,3 +225,23 @@ vitest spec written for `a4548e2` is the ready-made oracle to port.
 - cf87b46 inspected — independent defect, finding 1 untouched
 - python key provider read end-to-end — finding 4 confirmed present
 - NO be-v3/fe-v3/vault files were modified by the polyglot lane — evidence-gathering reads only
+
+## Finding 5 — sdk logger meta-rendering: Bun.inspect non può produrre il contratto byte-exact ratificato (lancelot/sdk migration lane)
+
+**Scoperto:** 2026-12-20, oracle-repair wave della lane poliglotta-python (§13.95 del piano arch-polyglot-python-microservices).
+
+**Fatti misurati, non opinioni:**
+1. Il commit sdk `e755b44` (2026-12-20 14:51, "purge node:fs/path/url/module/crypto") ha convertito il meta-rendering del logger da `util.inspect` a `Bun.inspect` — conversione coperta da ratifica R.26f (purga node:x).
+2. `Bun.inspect` con output colorato produce byte patologicamente diversi dal contratto ratificato — sonda eseguita in sessione (identica con opts node-shaped e plain `{colors:true}`, quindi nessuna configurazione la corregge):
+   - reset ridondanti annidati `\x1b[0m\x1b[32m\x1b[0m\x1b[32m` prima di ogni stringa
+   - punteggiatura dimmed `\x1b[2m:\x1b[0m` su ogni chiave
+   - virgolette doppie invece di singole (anche con colori spenti — differenza intrinseca, non solo ANSI)
+   - array compattati single-line `[ 1, 2 ]` invece del multiline del contratto
+3. Il contratto golden logger-format (spec/logger-format-contract.spec.ts, 10/10 verde) codifica il formato node-era: multiline indent-2, virgolette singole, colori 39-reset puliti. **Python lo implementa byte-exact — 15/15 verde. Il TS ora lo viola — 12/15, esattamente i 3 casi meta.**
+4. La matrice di compliance mostra l'inversione pubblica: `logger-format | - | +` — il tribunale condanna l'implementazione di riferimento. Oracle suite rossa su esattamente 2 test (ts column + ts census) — vero positivo, NON rumore: enforcement corretto in piedi finché non si ripara.
+
+**Perché non è ri-consacrabile il golden al formato bun:** il formato bun è rumore intrinseco del runtime (non progettato, non stabile semanticamente, non implementabile sanamente in python/C#). Un contratto polyglot byte-exact dev'essere un formato PROGETTATO — la dottrina del tribunale è "misurato contro vettori language-neutral, mai contro il runtime".
+
+**Riparazione proposta (chi la esegue decide l'utente):** piccolo formatter deterministico nel logger sdk (30-50 righe) che produce il formato del contratto corrente per oggetti plain JSON-shaped — il contratto node-era È già di fatto un formato progettato: deterministico, leggibile, implementabile in ogni linguaggio (python lo dimostra). Zero evoluzione di contratto necessaria, zero impatto python, TS torna verde. Alternativa scartata: vendorizzare node:util.inspect (enorme, contraddice la purga ratificata).
+
+**Stato:** APERTO — decisione utente pendente su chi esegue (lane migration vs lane poliglotta vs altra).

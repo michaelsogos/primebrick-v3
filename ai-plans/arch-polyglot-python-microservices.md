@@ -5468,3 +5468,43 @@ MP-08 cache, MP-09 clone, MP-10 events wiring, MP-11 mfa hooks, MP-13 schema-dif
 Prossima wave candidata: W6.1 — runtime-plane FLE deep (seal/open behavior)
 oppure espansione casi validation+hidden/managed nella stessa superficie.
 
+
+## 13.95 — TIC ORACLE REPAIR WAVE — riparazione oracolo matrice (2026-12-20 sera, direttiva utente "2 + continua lane")
+
+### DOC RECEIPTS
+| doc:line | what it says | how it applies |
+|---|---|---|
+| arch-dynamic-port-fabric.md R.26f (linea ~1130) | "util inspect (Bun.inspect esiste)" nella superficie purgabile — ECCEZIONI permanenti solo A1/A2 | la conversione util.inspect→Bun.inspect nel sdk è RATIFICATA dall'utente: la deriva logger-format è evoluzione di contratto, non regressione |
+| arch-dynamic-port-fabric.md (linea ~1187) | assertDbEnv async "(only possible shape); ripple fixed in create-microservice/dal-gateway/dal.ts" | la lane ha riparato tutti i ripple che vedeva — la fixture fabric-spec importa dist e le era invisibile: cross-repo ripple non malizioso |
+| sdk commit 78c5dcf (2026-12-20 14:27) | assertDbEnv sync→async per fs-bun | boot-env-fixture.ts chiama `assertDbEnv(cwd)` senza await → db.url undefined su Promise, throw virano in rejection non catturate — FIXTURE rotta, golden corretti, semantica invariata |
+| sdk commit e755b44 (2026-12-20 14:51) + logger.ts:26-31 | `const inspect = Bun.inspect` | Bun.inspect NON è byte-identico a node util.inspect: virgolette doppie, ANSI diverso — golden logger-format node-era obsoleti per contratto evoluto ratificato |
+| build-compliance.ts:72-82 CS_TESTEES | ext-json + fabric-crypto 16/16 + type-mapping 37/37 + schema-domain 13/13 — "real containerized execution already green" CS-W02 | l'espansione cs è reale e ratificata: l'oracolo hardcoded `CS_MEASURED_SURFACES=["ext-json"]` è semplicemente rimasto indietro |
+
+### Misura pre-repair (non-vacuità)
+- compliance-matrix.spec.ts: 5 fail — ts census, cs-blank, per-case ts, per-case cs, cs-evidence
+- microservice-boot-env TS 3/9: tutti i neg/* che attendevano threw ora resolved, happy senza database_url — firma esatta della missing-await
+- logger-format TS 12/15: drift quotes/ANSI in meta cases — firma esatta Bun.inspect
+- python GREEN su entrambe (9/9, 15/15) — inversione: python implementa il contratto CORRETTO boot-env e il VECCHIO contratto logger
+
+### Decisioni di repair (TIC chiuso, zero domande aperte)
+1. **boot-env**: fixture `await assertDbEnv(cwd)` — semantica invariata, golden intoccati, TS torna verde. Verificare che nessun'altra fixture usi assertDbEnv
+2. **logger-format**: ri-estrazione golden dalla realtà bun ratificata — il contratto segue la migrazione runtime ratificata (Bun.inspect non è configurabile: alternativa impossibile). CONSEGUENZA onesta: python logger-format diventa ROSSO misurato (implementa il vecchio contratto) — nuovo MP comportamentale per la lane, coerente con la direttiva utente "rendere visibili le non-conformità"
+3. **cs constants**: CS_MEASURED_SURFACES + counts → le 4 superfici reali (ext-json 45, fabric-crypto 16, type-mapping 37, schema-domain 13)
+4. re-run harness ts+py delle due superfici + emissione matrice + oracolo verde
+
+### Sequenza governed
+finish W6.0 → develop (precondizione: un solo work branch) → branch feature/oracle-repair → spec RED → fix → GREEN → prova del 9 → ledger/push. Poi W6.1.
+
+### 13.95b — TOC ORACLE REPAIR WAVE — esito completo (2026-12-20 sera)
+
+**Rumore riparato (oracolo da 5 fail a 2, entrambi vero positivo):**
+1. boot-env TS 9/9 verde — root cause: fixture chiamava `assertDbEnv` senza await dopo la conversione sync→async ratificata (sdk 78c5dcf); golden intoccati, semantica invariata. Cross-repo ripple non malizioso: la lane migration aveva riparato tutti i consumer che vedeva, la fixture importa dist da altro repo
+2. cs constants oracle → le 4 superfici reali ratificate CS-W02 (ext-json 45, fabric-crypto 16, type-mapping 37, schema-domain 13): l'oracolo era rimasto a CS-W01
+3. manifest oracle list → 35 superfici (rumore della mia stessa wave W6.0: entity-meta-derivation mancava dalla lista hardcoded)
+
+**VERO POSITIVO scoperto — la ri-consacrazione tentata e REVERTED:**
+logger-format TS drift non era rumore: Bun.inspect produce output patologico intrinseco (sonda: identico con qualsiasi opts — reset annidati, virgolette doppie, array compattati). Ho tentato la ri-consacrazione golden e l'ho REVERTED in sessione: codificare rumore runtime come contratto polyglot è sbagliato per costruzione. Contratto node-era ripristinato — python verde 15/15, TS rosso 12/15 sui 3 casi meta. Matrice mostra l'inversione `logger-format | - | +`. Finding 5 in repair-be-crosslane-findings.md con proposta di riparazione (formatter deterministico piccolo — il contratto node-era è già un formato progettato). DECISIONE UTENTE PENDENTE su chi esegue.
+
+**Verifiche:** spec wave oracle-repair.spec.ts 4/4 GREEN in sessione; logger-format-contract 10/10; golden-format 11/11; oracle matrix spec 10/12 — i 2 fail residui sono esattamente il vero positivo (ts column/census su logger), enforcement corretto che resta in piedi per design finché la riparazione sdk non atterra. matrice riemessa byte-stable, 35 superfici.
+
+**Stato oracle suite onesto:** rossa su 2-3 test (matrix spec 2 + m3-exit-gate 1) — tutti e soli il vero positivo logger-format TS. NON è debito della wave: è il tribunale che condanna correttamente una migrazione incompleta. Il verde torna quando il finding 5 si chiude.
