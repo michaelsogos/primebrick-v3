@@ -46,8 +46,9 @@ senza perdere l'esistente → spec byte-exact. Visionary-entrepreneur canonizzat
 |---|---|---|---|---|
 | 2026-12-20 | T0.5 census evidence completo | ✅ done | tabella verdicti Part A sotto — ogni claim con file:line | T1 anatomy → utente |
 | 2026-12-20 | iter4 geometria — spec RED 15 fallimenti genuini → implementazione → GREEN 31/31 → prova del 9 browser | ✅ done | commit 8ff328f pushato; misure end-user 1600x900: pagina 8587→7342px, sezioni 1075-1912→850-1189px, factsInGrid false ×7 | ratifica utente finale → T3 |
+| 2026-12-20 | iter5 RESTAURO CANONICO — spec RED 15 genuini → restauro + conversione cqi ×7 → GREEN 31/31 → prova del 9: geometria cto IDENTICA a soc misurata | ✅ done | direttiva utente binding "rimetti come 2 versioni fa — guarda dev e soc — sx e dx si sviluppano in verticale fino a contenuto non a fit". Scoperta root-cause: le recreation dev/soc sono fluide in unità cqi (67 occorrenze in soc audit-trail vs 0 in cto) e le card sono alte-quanto-il-contenuto, mai stirate. Misura comparativa finale: card cto 238-564px vs soc 228-565px — range identici; copy cto 851-1233 vs soc 719-881 | ratifica utente → T3 |
 
-## Status: 🟡 T2 ITERAZIONE 4 IMPLEMENTATA — in attesa ratifica utente finale — Plan date: 2026-12-20
+## Status: 🟡 T2 ITERAZIONE 5 RESTAURO CANONICO IMPLEMENTATO — in attesa ratifica utente — Plan date: 2026-12-20
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -191,3 +192,15 @@ Decisione utente attesa anche qui come per visionary.
 - vite-stale dopo riscritture python: la cura doppio-risalvataggio funziona — ma il
   check di freschezza (curl del modulo css + ordine markup) è obbligatorio prima di
   qualsiasi misura o screenshot end-user
+- IL CANONE dev/soc geometrico (misurato end-user 2026-12-20, mai riscoprire): grid
+  items-stretch + facts single-column dentro copy + card recreation alte-quanto-contenuto
+  MAI stirate + contenuto recreation fluido in cqi (font-size 2.95cqi base ≈ 13px a 440px,
+  fattore conversione px→cqi ×100/440) + max-w-5xl + py-24 + ratio 11fr/9fr. Le colonne
+  NON si pareggiano visivamente: la copy è più alta, la card finisce dove finisce —
+  l'aria morta esisteva solo quando la CARD veniva stirata (catena height:100%), non
+  quando la colonna si allunga (invisibile). L'altezza delle sezioni è altezza-del-copy:
+  soc 979-1213px per sezione, accettata e ratificata dall'utente come canone
+- spec accumulano pin contraddittori tra iterazioni: quando una geometria viene
+  soppressa, i pin vecchi vanno RITIRATI nella stessa spec con nota di provenienza —
+  una spec internamente contraddittoria (py-14 vs py-24) è un difetto di governo, il
+  fallimento "rosso" che produce non è un segnale genuino
