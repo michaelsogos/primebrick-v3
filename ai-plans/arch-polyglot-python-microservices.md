@@ -5366,3 +5366,21 @@ Questo pin è il punto esatto di ripartenza del programma poliglotta.
    non nostra
 4. i finding cross-lane vivono in repair-be-crosslane-findings.md — quando le
    lane BE/fabric li schedulano, le evidenze sono lì, complete di repliche
+
+### 13.96 — WAVE LOGGER-FIX: formatter deterministico nel sdk TS (decisione utente 2026-12-20 sera: "1. tu" — esegue la lane poliglotta)
+
+**Doc receipts:** finding 5 in repair-be-crosslane-findings.md (evidenza byte-exact + proposta ratificata dall'utente); golden contract golden/logger-format/vectors.json (3 casi meta byte-exact acquisiti); formatter python src/primebrick_sdk/logger.py:133-194 = spec eseguibile del formato (byte-verificata 15/15); costanti colore logger.py:29-45 (str \e[32m/num \e[33m close \e[39m).
+
+**Spec RED (già misurata, on record):** tribunale TS logger-format 12/15 — fail esatti color-off/meta-nested, meta/error-nested, meta/info-simple. GREEN target: TS 15/15 senza toccare i golden, python resta 15/15, oracle suite torna completamente verde (vero positivo chiuso).
+
+**Design:** port del formatter python in src/lifecycle/logger.ts — multiline sempre, indent+2, oggetti/array vuoti inline, chiavi bare se identifier, stringhe single-quote green, numeri/bool/null yellow. Scostamento deliberato da python: escaping stringhe CORRETTO node-style (python ha no-op latenti replace("\n","\n") e replace("'",'\'') — bug mai coperto da golden; TS implementa l'escaping vero perché il contratto deriva dal comportamento node-era che escapava). Python viene riparato in parallelo (2 righe, mio territorio). Gap di copertura escaping → candidato vettore golden in W6.1.
+
+**Sequenza:** feature branch sdk → implementazione → typecheck+vitest → build dist → misura tribunale TS → fix python → riemissione matrice → oracle suite verde → prova del 9 byte reale → ledger+commit+push. Poi W6.1 ("subito dopo" — utente).
+
+### 13.97 — LOGGER-FIX esecuzione — esito parziale con anomalia cross-lane (2026-12-20 sera)
+
+**FATTO E VERIFICATO:**
+- sdk TS: formatter deterministico implementato in src/lifecycle/logger.ts (port del reference python + escaping corretto node-style) — branch feature/logger-deterministic-meta-format pushato. Verifica byte-exact: 13/13 casi host golden su copia verbatim con soli import esterni stubbati (mai esercitati in condizioni fixture spanless) — escaping parity python verificata (\n \' \t \u00XX)
+- sdk-py: bug escaping no-op riparato (replace identity su quote/newline) — branch feature/logger-escape-deterministic pushato. 131/131 unittest verdi, 13/13 host cases byte-exact misurati sul testee reale, nessuna regressione
+
+**ANOMALIA CROSS-LANE BLOCCANTE (non mia, documentata):** la topologia dipendenze workspace-wide è rotta — tutti i symlink node_modules puntano a D:\git\primebrick\ws-develop-wt\node_modules\.pnpm, directory esistente ma VUOTA (creata/svuotata alle 18:40 del 20/12). Evidenza forensic: symlink cross-repo 18:17 PRECEDONO il mio unico install sdk (18:23) — non è danno mio; la topologia ws-develop-wt non è inventabile da pnpm autonomamente e NON È DOCUMENTATA IN NESSUN PIANO. Effetto: harness tribunale bloccato in module-load (migrations-fixture→pg, core→json-bigint) anche per misure che non usano quelle fixture. Verifica formale tribunale + typecheck/vitest sdk PENDENTI finché la lane consolidamento non ripristina. Timeline: ws-develop-wt ancora vuota alle 18:51, nessun processo install attivo.
