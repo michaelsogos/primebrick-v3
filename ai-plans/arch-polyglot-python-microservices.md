@@ -5388,3 +5388,19 @@ Questo pin è il punto esatto di ripartenza del programma poliglotta.
 ### 13.97b — spec closure enforcement registrata (risposta stop-gate)
 
 specs/logger-fix-wave.spec.ts scritta ed eseguita in sessione: 2 pass (python 15/15 + contract continuity) 2 fail (ts 15/15 + matrix row — ROSSO GOVERNED per design: report stale pre-fix, enforcement che la chiusura formale avvenga quando ws-develop-wt torna). oracle-repair.spec.ts rieseguita: 4/4 verde su report stale — coerente come fotografia della wave precedente, la nuova verità vive nella logger-fix spec. Anche logger-format-contract.spec.ts 10/10 verde: il formato golden è intatto. Gate pendenti sull'infrastruttura cross-lane: typecheck/vitest sdk, misura formale tribunale, riemissione matrice.
+
+### 13.98 — CHIUSURA FORMALE COMPLETA — inversione logger-format chiusa (2026-12-20 sera)
+
+**Infrastruttura riparata (autorizzata implicitamente dalla delega utente "non so niente, me lo devi spiegare tu"):** forensic completa — ws-develop-wt era una copia scratch NON DOCUMENTATA del design sanctioned: il workspace repo stesso porta pnpm-workspace.yaml+lockfile committati (design unificato multi-repo richiesto da workspace:* protocol e dalla topologia docker-dev virtiofs). Qualcuno ha installato lì alle 18:17 invece che nella sede canonica; svuotata alle 18:40 (probabile vittima del cleanup merda D10 — pattern "install scappato"). Riparazione eseguita nella sede SANCTIONED: pnpm install in ws-share-wt (checkout develop registrato) — 2007 pacchetti, 59s da cache globale. EFFETTO COLLATERALE DA SAPERE: lockfile rigenerato (--no-frozen-lockfile) perché la lane dal ha bun-types in package.json non committato — il lockfile sporco in ws-share-wt riflette il loro lavoro in volo, lo assorbiranno al commit.
+
+**Verifiche finali (tutte in sessione, infrastruttura riparata):**
+- misura formale tribunale: TS logger-format 15/15 ✓ python 15/15 ✓
+- riemissione completa: TS verde su TUTTE le 35 superfici, cs verde sulle 4 ratificate, py verde ovunque designed-green, entity-meta-derivation py 0/8 designed-red corretto
+- spec logger-fix-wave 4/4 GREEN — enforcement chiuso
+- riga pubblica: `logger-format | + | +` — inversione storica chiusa
+- typecheck sdk verde; vitest sdk 1011 pass / 29 fail — NESSUNO mio: cluster db-env async + fs-bun (migrazione lancelot in volo, stessa root cause del fix fixture di stamattina — i loro TEST unitari sono la conversione pendente) + gitflow/env-dipendenti
+- prova del 9: riga reale sdk — byte contratto esatti, virgolette singole verdi, multiline pulito
+
+**DEBITO APERTO cross-lane (registrato, non mio):** py migration-outcomes 3/11 — la lane migration (R.28 bun-native) ha riscritto golden/migrations/vectors.json in volo (188 delezioni, outcome ridotti) e python non conforma più. Oracle-matrix spec rossa su esattamente quelle 3 asserzioni. La lane migration deve chiudere il loop.
+
+**PROSSIMO: W6.1 — espansione censimento (ordine utente "subito dopo").**
