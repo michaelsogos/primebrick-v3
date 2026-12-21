@@ -5905,3 +5905,37 @@ W8.5 CHIUSA (2026-12-21): cache-runtime censita — finita in develop, pushata, 
 - outcome projection: {kind, result|error, warns, redis:{keys, entries}} — etag volatile sostituito da costante `<etag>` in projection (derivato da contenuto volatile); masking condiviso per uuid/ts
 - casi: miss-populates, hit-serves-cached-truth (+type degradation), non-cached-passthrough, update-invalidates, add-never-invalidates, cache-down-read-fallthrough, cache-down-write-succeeds, conflict-evicts-key
 - python: measured-real — executor scrive/legge plain, redis sempre vuoto, mai degrada; casi failure passano trivialmente (nessuna cache da cui fallire) — frontiera onesta
+
+### W-DX.1 — python entity authoring layer — IN CORSO (2026-12-21)
+
+**Ratifica utente:** opzione 2 — riparazione DX + condanna permanente nel tribunale. La developer experience python DEVE essere la forma a classi decorate dell'esempio utente: `@entity`/`column()`/`key()`/mixin `Auditable`/`Deletable`. L'inventario dati a mano resta solo il formato macchina interno.
+
+**Doc receipts:**
+- `primebrick-dal-v3/src/entities/entity-base.ts:44-77` — mixin TS canonici: Auditable aggiunge created_at/created_by/updated_at/updated_by/version con `@Ref("user_profile")` sulle colonne attore; Deletable aggiunge deleted_at/deleted_by; merge parent-first, subclass vince
+- `primebrick-dal-v3/src/meta/entity-ts-to-pg.ts:58-69` — pin semantici storage: VERSION→int4, created/updated_at→timestamptz, created/updated_by→text, deleted_at→timestamptz, deleted_by→text
+- `entity-ts-to-pg.ts:133-148` — alias folding canonico: integer→int4, bigint→int8, decimal→numeric, character varying→varchar
+- `entity-ts-to-pg.ts:158-205` — inferenza annotazione→pg_type: UUID→uuid, Decimal→numeric, string→text, number→float8, bigint→int8, boolean→boolean, Date→timestamptz, Uint8Array/Buffer→bytea, object-like→jsonb, array→base[]; unmappable→throw, MAI silent text
+- `primebrick-us-v3/py-boilerplate/db-meta/patches/20261215000001_create_boilerplate_config_entries_boilerplate_test_items.sql` — ordine fisico produzione: audit group → deletable group → key → domain in declaration order
+- `primebrick-v3-dal-py/src/primebrick_dal/entity.py:103-138` — EntityDecl: columns=inventario canonico ordinato, domain_columns=writable in declaration order (uuid server-generata esclusa), audit_trail opt-in
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:108-138` — write_meta_from_decl: ruoli derivati dai discriminanti audit/deletable; uuid-keyed entities matchano su uuid
+- Nullable: TS usa `?` — python mirror: `X | None`/`Optional[X]` → nullable, bare annotation → NOT NULL; esplicito vince sempre (esempio utente coerente su entrambi i casi)
+
+**Design:**
+1. nuovo modulo `primebrick_dal/authoring.py` — `entity()`, `column()`, `key()`, mixin `Auditable`/`Deletable`/`EntityBase`; derivazione a definizione di classe → `cls.__entity_decl__` (EntityDecl canonico, stesso oggetto che il motore consuma oggi)
+2. inferenza annotazioni python→pg_type mirror esatto della catena TS (tabella sopra); unmappable → TypeError a definizione, mai silent text
+3. assembly canonico: audit group → deletable group → key → domain in declaration order — byte-compatibile con la produzione
+4. il motore (executor/sqlgen/migrations) NON si tocca — consuma EntityDecl come oggi
+5. condanna permanente W-DX.2 in fabric-spec: superficie di parità authoring TS/python (dopo la riparazione)
+
+**W-DX.1 CHIUSA (2026-12-21):** authoring layer in dal-py — `@entity`/`column()`/`key()`/mixin `Auditable`/`Deletable`/`EntityBase` in `primebrick_dal/authoring.py`. La classe decorata deriva il canonico EntityDecl a definizione — motore intoccato. DX spec 12/12 verde al primo run; full suite dal-py 94/94; prova del 9 su PG vivo in 4 atti (classe ratificata verbatim, insert con audit stampato, update con version ottimistica, verifica db). Merge finito in develop, pushato. Prossimo: W-DX.2 — superficie di parità authoring nel fabric-spec (condanna permanente).
+
+### W-DX.2 — superficie entity-authoring-parity — IN CORSO (2026-12-21)
+
+**Scopo:** condanna permanente nel tribunale — la stessa entità logica dichiarata in TS (decoratori+mixin) e in python (authoring layer W-DX.1) produce meta-equivalente misurato a ogni run.
+
+**Doc receipts (probe empirica 2026-12-21 su dist dal):**
+- `getEntityPersistenceMeta` runtime: columns record con `inferredPgType`, `isKey/isUnique`, `nullable`, `auditableType/deletableType` UPPER, `defaultSql`, `length` — assembly order canonico IDENTICO alla derivazione python (audit→deletable→key→domain): `created_at,created_by,updated_at,updated_by,version,deleted_at,deleted_by,uuid,…domain`
+- pin runtime confermati: version int4, created/updated_at timestamptz default clock_timestamp(), created/updated_by text default 'system', uuid key senza pgType esplicito infers int8 (surrogate) — la censura dichiara forme logiche equivalenti in entrambe le lingue, non sintassi letterale identica
+- proiezione canonica per colonna: {name, pg_type, nullable, key, unique, audit, deletable, ref, default_sql, length} — audit type normalizzato lower-case per parità di vocabolario
+
+**W-DX.2 CHIUSA (2026-12-21):** superficie entity-authoring-parity censita — la condanna permanente ratificata. 3 entità censimento (full auditable+deletable, audit-only, plain) dichiarate in entrambe le forme native; TS misura la catena statica di produzione (extractEntityAnnotations + resolvePgTypeForSchema — la stessa delle migrations, la runtime degrada su annotazioni cancellate: scoperta documentata in wave), python misura l'authoring layer W-DX.1. Esito: TS 3/3 verde, python 3/3 verde — meta byte-identico sul vocabolario canonico (assembly order, pin semantici, inferenza, nullable, ref). Estrazione byte-identica su doppio run. Spec RED 0/5 → 5/5 GREEN. Matrice 42 superfici, entrambe le colonne pubbliche verdi. Qualunque drift futuro in una delle due catene di authoring fallisce questa superficie — la divergenza DX non può più passare inosservata.
