@@ -165,6 +165,33 @@ Scoperte e ledger della slice:
 - **evidenza migration-outcomes degradata**: il report copiato dal checkout principale portava una misura sweep senza PG live (3/8); rimisurata fresca col PG live nella stessa sessione: 11/11 — la matrice non si è mossa di una virgola fuori dalla riga type-mapping;
 - **harness rs docker target esteso**: il mount list ora include primebrick-v3-dal-rs e primebrick-decimal-rs — ogni repo path-referenziato dalla composite deve essere montato o cargo fallisce la risoluzione del manifest nel container.
 
+### RS-W05 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **T1** — eseguire la harness entity-authoring-parity sul testee rs nel dev container e ottenere **3/3 PASS**: le tre entità del censimento (customer-full audit+deletable, apikey-audit-only, telemetry-plain) dichiarate in Rust col macro attributo proiettano metadati byte-identici al golden — colonne iniettate dalla capability PRIMA delle proprie (ordine parent-first del mixin chain), pin semantici (version int4 anche se bigint-ish, created_at timestamptz), default semantici (clock_timestamp()/'system'/1/uuidv7()), ref user_profile sulle colonne by, varchar(100) da length, jsonb/text/int8/boolean da inferenza di tipo;
+2. **T2** — dichiarare entità in Rust idiomatico: `#[entity(table=..., schema=..., auditable, deletable)]` sulla struct inietta i campi audit/deletable NELLA struct stessa (attribute macro, non derive — probe RS-W00); `#[key]`/`#[unique]`/`#[column(...)]`/`#[ref_entity(...)]` ecc. sui campi sono consumati dal macro (mai attributi inerti); il vocabolario COMPLETO dei facet è parsato e carriato in metadata fin da questa slice (invariante anti-Python: una entity declaration scritta ora non viene mai riscritta);
+3. **T3** — la validazione del vocabolario è compile-time: argomento sconosciuto al macro o tipo non mappabile senza pg_type esplicito = errore di compilazione con messaggio chiaro (superiore al runtime throw TS, stessa semantica);
+4. **T4** — compliance matrix: riga entity-authoring-parity rs cella `+` da esecuzione reale nel dev container — registrazione dopo la misura, mai prima;
+5. **T5** — chain verde in dal-rs (fmt/clippy/test/deny/audit/arch-lint); ammissioni effettive: syn/quote/proc-macro2 esatte da registro §8.3 (probe-driven); nessuna altra;
+6. **T6** — regression zero: le celle rs ext-json/fabric-crypto/type-mapping e le regression cs restano invariate sullo stesso binary composite.
+
+Doc receipts (doc:line — letti questa sessione):
+
+| doc | linee | cosa vincola |
+|---|---|---|
+| fabric-spec/golden/entity-authoring-parity/vectors.json | intero (3 casi) | outcome byte-exact: ordine colonne (capability-iniettate prima), pin, default, ref, length |
+| fabric-spec/tools/authoring-parity-fixture.ts | 33-58 (entità censimento), 87-130 (proiezione) | forma authoring TS di riferimento + vocabolario di proiezione parity |
+| fabric-spec/harness/testees/ts/authoring-parity-testee.ts | intero | protocollo authoring-project → authoring-projection |
+| fabric-spec/harness/run.ts | 956 (dispatch driveScenarioSurface), deepEqual key-ORDER-sensitive (`ka.some((k,i)=>k!==kb[i])`) | confronto strutturale ordinato — insertion order del testee è contrattuale |
+| primebrick-dal-v3/src/meta/entity-ts-to-pg.ts | 56-66 pin audit/deletable; 94-130 applyTypeModifiers; 159-207 pgTypeFromAnnotation; 244-261 resolvePgTypeForSchema; 300-319 PG_TYPE_ALLOWED | la tabella di risoluzione tipo — trascritta nel macro come inference sintattica compile-time |
+| primebrick-dal-v3/src/meta/entity-decorators.ts | 1638-1658 default semantici audit; 1675-1683 regola uuidv7 su key/unique uuid | default_sql contrattuali |
+| primebrick-dal-v3/src/entities/entity-base.ts | 39-76 | shape colonne Auditable (5) e Deletable (2) — ref user_profile sulle by |
+| questo piano | D-RS4 (:349-380) macro attributo full-vocabulary + invariante anti-Python; :199 probe GREEN; slice table :628 | architettura ratificata della slice |
+| fabric-spec/compliance/matrix.md | riga entity-authoring-parity `+ | + |  |  |` | cs blank, rs blank — cella aperta per entrambe le lane |
+
+RED evidence pre-implementazione (2026-12-23): primebrick-dal-macros è scaffold vuoto (solo lib.rs di workspace); nessun runtime metadata type in primebrick-dal-pg; fabric-spec non ha adapter entity-authoring-parity rs; la cella rs della matrix è blank. Il RED meccanico si dimostra eseguendo la harness entity-authoring-parity sull'adapter rs inesistente.
+
 ### RS-W03 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
 
 Un runner di conformance / uno sviluppatore Rust deve poter:
