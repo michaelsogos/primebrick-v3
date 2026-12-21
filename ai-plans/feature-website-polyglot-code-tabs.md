@@ -131,6 +131,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 22 | Prova del 9 visuale browser wide + 390px sul docker-dev | ✅ done | 2026-12-21 | screenshot reali ispezionati: hero full-width affiancato TS/Python; s3 half-column stacked (container stretto — comportamento adattivo corretto); dropdown 6 opzioni con icone brand; Coming soon Rust con glow; mobile 390px stacked senza overflow, codice leggibile con word-wrap |
 | 23 | Gate completo build + baseline regeneration con diff-read + ledger + commit/push | ✅ done | 2026-12-21 | fix typing: `children?: Snippet` ripristinato nella Props interface (Astro lo richiede con più children slotted) → astro check 0 errori; diff baseline deliberato: rimosse solo le 3 label tab non più in SSR, aggiunti frammenti Python ora SSR-visible per contratto; inventory cambia solo sulla route developer; `pnpm run build` completo verde: 0 errori, static suite 1217 passed/8 skipped, orphan/sitemap OK |
 | 24 | Trial layout zero-gen ratificato in Parte N: spec RED (full-width macro-layout, SX/DX sempre desktop, no underline), implementazione, GREEN, prova del 9 | ✅ done | 2026-12-21 | RED 3/3 falliti prima degli edit; copy full-width compresso in altezza, «Da così» full-width con panes 50/50 sempre affiancati su desktop, «a così» full-width sotto; underline brand rimosso da badge/trigger/opzioni in tutte le 17 preview (component-level); crash workerd su full-reload vite osservato e risolto con restart container — instabilità dev-server nota, non difetto di sintassi; e2e 12/12, statica 10/10, build completo verde 1217 passed/8 skipped con baseline canonization invariate (solo layout, zero deriva testuale); prova visuale it: sezione esattamente il contratto |
+| 25 | Icone linguaggi più grandi/leggibili (Parte O): spec RED misurata in px, implementazione, GREEN, prova visuale | ✅ done | 2026-12-21 | RED: 14px misurati contro contratto ≥17px; icone portate a 18px in badge/trigger/opzioni; closeup 2x giudicato: Python two-tone, esagono C#, gear Rust, wordmark Go, coffee-cup OpenJDK, geometrica Kotlin tutte leggibili; e2e 13/13, build completo verde 1217 passed/8 skipped, baseline invariate |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -632,3 +633,7 @@ Direttiva utente verbatim: «io ho detto SX e DX e tu hai fatto sopra e sotto !?
 - nessuna ristrutturazione delle altre sezioni proof;
 - nessun cambio di copy, facts o flow diagram — solo macro-layout;
 - nessun cambio al comportamento mobile (stack verticale resta la risposta fisica corretta sotto la soglia).
+
+## Parte O — Direttiva utente 2026-12-21 (notte): icone linguaggi più grandi/leggibili
+
+Verbatim: «i loghi non si vedono bene o più grandi o fatti meglio!». Le icone nei badge/trigger/opzioni sono 14px (`h-3.5`): a quella taglia Rust/Go/TypeScript diventano macchie. Contratto: icone visibilmente più grandi (≥17px misurati nel box renderizzato) in badge TypeScript, trigger dropdown e opzioni — label e layout invariati, nessun underline reintrodotto.
