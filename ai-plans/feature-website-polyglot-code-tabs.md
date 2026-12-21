@@ -124,6 +124,12 @@ Every turn, in this order, NO EXCEPTIONS:
 | 15 | Prova del 9 end-user sul container docker-dev :4321 | ✅ done | 2026-12-21 | browser reale su en/it: tab default TS, attivazione PY/C#/Rust/Go, copy localizzato, nessuna scrollbar verticale, nessuna scrollbar nativa orizzontale nella strip, geometria mobile 390px dentro viewport con scroll interno della strip |
 | 16 | Aggiornare baselines/inventory deliberatamente dopo diff e chiudere ledger + commit/push path-scoped | ✅ done | 2026-12-21 | baseline/inventory rigenerati dopo diff letto; website commit `4c0af2dca88985208daa2a2b64ab55c2f8456356` pushato su `origin/feature/polyglot-code-tabs`; questo ledger viene committato path-scoped nel workspace; foreign lane dirty files mai inclusi |
 | 17 | Correzione framing S3: il blocco passa attraverso il perimetro Primebrick (core service + scan gate + adapter), non "senza superficie Primebrick"; verifica empirica e fix del record | ✅ done | 2026-12-21 | direttiva utente in chat; evidenza in Parte L: esempi e copy già corretti, nessuna modifica website necessaria; corretto solo il framing in piano/report |
+| 18 | TIC re-scope 2026-12-21 sera: verificare AWS SDK Java/Kotlin su docs vendor, icone/brand Java/Kotlin, registrare direttiva sette linguaggi + comparison layout in Parte M | ✅ done | 2026-12-21 | Java v2 endpointOverride/forcePathStyle/StaticCredentialsProvider verificati; Kotlin GA JVM+Android API24+, forcePathStyle/Url.parse/ByteStream.fromBytes verificati; siKotlin esiste, siJava no (trademark Oracle) → siOpenjdk + brand arancio #ED8B00 curato; ricevute in M.2 |
+| 19 | Riscrivere spec statica + e2e per comparison layout (TS fisso + dropdown default Python, adattivo, word-wrap, java/kt) e dimostrare RED | ✅ done | 2026-12-21 | statica 7/10 fallita prima degli edit (più bug spec corretto: ts non in mappa real); e2e RED confermato; entrambe le spec riscritte per il nuovo contratto |
+| 20 | Implementare comparison in PolyglotCodeTabs.svelte + slot java/kt in s3-proof + provenance 17 blocchi | ✅ done | 2026-12-21 | componente riscritto: data-pane ts/other, dropdown listbox ARIA, grid auto-fit minmax 15rem, word-wrap pre-wrap !important; esempi Java/Kotlin vendor-verbatim contro `/svc/storage/s3`; provenance java/kt con external_refs AWS |
+| 21 | Eseguire spec GREEN in sessione e browser E2E sul docker-dev | ✅ done | 2026-12-21 | statica 10/10; e2e 9/9 dopo due fix reali: navigazione frecce ricalcolava da active invece che dal focus; focus spostato con rAF troppo lento per digitazione veloce → tick() svelte; bug spec: URL relativa senza baseURL |
+| 22 | Prova del 9 visuale browser wide + 390px sul docker-dev | ✅ done | 2026-12-21 | screenshot reali ispezionati: hero full-width affiancato TS/Python; s3 half-column stacked (container stretto — comportamento adattivo corretto); dropdown 6 opzioni con icone brand; Coming soon Rust con glow; mobile 390px stacked senza overflow, codice leggibile con word-wrap |
+| 23 | Gate completo build + baseline regeneration con diff-read + ledger + commit/push | ✅ done | 2026-12-21 | fix typing: `children?: Snippet` ripristinato nella Props interface (Astro lo richiede con più children slotted) → astro check 0 errori; diff baseline deliberato: rimosse solo le 3 label tab non più in SSR, aggiunti frammenti Python ora SSR-visible per contratto; inventory cambia solo sulla route developer; `pnpm run build` completo verde: 0 errori, static suite 1217 passed/8 skipped, orphan/sitemap OK |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -559,6 +565,36 @@ Il client è il vendor SDK **non modificato per design** — il copy ratificato 
 I cinque pannelli S3 del sito sono reali e corretti **proprio perché** tutti puntano a `/svc/storage/s3` con la stessa semantica: il linguaggio del client è irrilevante, il contratto è la superficie S3-compatible della piattaforma. Non esiste e non deve esistere un SDK object storage proprietario Primebrick: inventarlo negli esempi sarebbe una fabbricazione contro il design ratificato.
 
 Conseguenza operativa: nessuna modifica agli esempi/copy (già corretti); il framing errato in chat/piano è corretto qui e nel report all'utente. La regola Coming soon resta invariata per tutte le superfici che non esistono.
+
+## Parte M — Re-scope ratificato utente 2026-12-21 (sera): sette linguaggi, comparison layout con dropdown
+
+Direttiva utente verbatim: «aggiungiamo Java e Kotlin, hanno tanto mercato per via del mondo android e quindi ha senso che quella competenza possa essere riutilizzabile poichè ancora viva, gli altri li escludiamo. però non va più bene a tab, serve a dropdown […] lasciamo sempre visibile a sx dello spazio attuale TS e a destra il linguaggio scelto non TS default py […] ma solo se ci sta nella attuale width e facendo un corretto word-wrap a capo, cosi si stringe da solo». E: «se non è arch non c'è» — la realtà dei pannelli è guidata solo dall'arch effettivo.
+
+### M.1 Contratto operativo
+
+1. i linguaggi sono **sette**: TypeScript, Python, C#, Rust, Go, Java, Kotlin — ogni altro linguaggio escluso;
+2. la tab strip muore: nuovo layout **comparison** — TypeScript sempre visibile a sinistra come riferimento canonico, a destra il linguaggio scelto via dropdown, default Python;
+3. vincolo fisico dell'utente: affiancato solo se ci sta nella width attuale, con word-wrap vero; dove non ci sta si impacca (TS sopra, linguaggio sotto) — esecuzione adattiva `auto-fit minmax`, mai scroll orizzontale nel codice;
+4. realtà pannelli: Java/Kotlin reali solo per S3 (vendor SDK contro il perimetro `/svc/storage/s3`, stessa regola degli altri linguaggi); tutto il resto Coming soon, perché non esiste arch Primebrick Java/Kotlin;
+5. Java/Kotlin entrano per logica di mercato Android/JVM ratificata dall'utente — non per analisi di settore (correzione dell'errore di framing precedente).
+
+### M.2 Ricevute di verifica vendor (TIC 2026-12-21)
+
+| evidenza | cosa prova |
+|---|---|
+| AWS SDK for Java 2.x docs ufficiali `examples-s3.html` | `S3Client.builder().region(...).endpointOverride(URI.create(...)).forcePathStyle(true).build()` — forma verbatim vendor per endpoint custom + path style |
+| repo ufficiale `aws/aws-sdk-java-v2` `EndpointOverrideTest.java` | `StaticCredentialsProvider.create(AwsBasicCredentials.create(...))` + `.serviceConfiguration(c -> c.pathStyleAccessEnabled(true))` — credenziali statiche reali |
+| AWS blog ufficiale 2023-11-27 «AWS SDK for Kotlin GA» | SDK Kotlin GA production-supported, target JVM **e Android API 24+** — la logica di mercato utente è confermata dal vendor |
+| AWS SDK for Kotlin API docs `force-path-style.html` | `var forcePathStyle: Boolean?` su `S3Client.Config.Builder` — esiste davvero |
+| AWS SDK for Kotlin API docs modulo s3 | `ByteStream.fromBytes(byteArray)` / `fromString` — forme body ufficiali putObject |
+| `adobe/S3Mock` integration test `S3TestBase.kt` (GitHub) | client Kotlin reale contro storage S3-compatible: `S3Client { region=…; credentialsProvider=StaticCredentialsProvider{…}; forcePathStyle=true; endpointUrl=Url.parse(endpoint) }` — stessa casistica del perimetro Primebrick |
+| `simple-icons` 16.26.0 package probe | `siKotlin` esiste (`#7F52FF`, path reale); `siJava` non esiste (trademark Oracle) — `siOpenjdk` disponibile come mark, colore brand Java va curato custom come già fatto per C# |
+
+### M.3 Non-goals di questo incremento
+
+- nessun esempio Java/Kotlin inventato oltre S3: tutto il resto è Coming soon;
+- nessuna rimozione di Rust/Go/C#: restano nel dropdown con la loro onesta realtà;
+- nessuna modifica al framing perimetro S3 di Parte L.
 
 ---
 
