@@ -370,6 +370,26 @@ Scoperte e ledger della slice:
 - **runtime shape**: un current-thread runtime lazy nel testee, block_on per scenario — la composite sync batch protocol ospita l engine async senza cambiare il protocollo; la stessa shape servirà ai servizi brick (runtime per-processo, mai per-request).
 
 
+### RS-W08 write-path — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/write-path/vectors.json` — 10 casi: add/happy-path, add/empty-payload-validation, add/unique-conflict-live, update/happy-path, update/stale-version, update/missing-version, update/no-fields, delete/happy-soft, delete/record-vanished, restore/happy-path. Input `{arrange:{sql[]}, op:{kind:add|update|delete|restore, payload, actor}}`; outcome `{kind,result,tables}` o `{kind:thrown,error,error_code,tables}` — il risultato proiettato esclude la surrogate id, ordine colonne contrattuale; le tabelle sono la verità fisica letta dal PG reale.
+- `primebrick-v3-fabric-spec/harness/run.ts:879-960` — driveScenarioSurface condiviso write/read: sequenziale, masking posizionale volatile (`<uuid-N>`/`<ts-N>` first-appearance-order) runner-side, deepEqual byte-level sul masked.
+- `primebrick-v3-fabric-spec/harness/testees/py/write-testee.py` (280 righe, letto integralmente) — il contratto testee: DDL fixture write_items+write_items_audit (audit con entity_id/entity_uuid/action/changed_at/changed_by/version/delta jsonb/changed_by_name), arrange statements, op dispatch, outcome raw mai mascherato; proiezione result tagged per ENTITY META (version bigint-flavor anche se la colonna fisica è int4 — divergenza due-piani del riferimento mirrorata), proiezione tables tagged per DRIVER OID (int8 → bigint descriptor, int4 plain number — esatta split del riferimento); formato errori: PG-originated `error: <bare primary>` lowercase-prefix + sqlstate come code; typed client errors `<JsClassName>: <msg>` + codice contrattuale (ValidationError/VALIDATION, MissingVersionError/ERR02, RecordVanishedError/ERR03, NotFoundError, MultipleRowsErrorDal).
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py` (876 righe, letto integralmente la parte write) — il motore: execute_add con CTE conflict-detection (IS NOT DISTINCT FROM + jsonb keys + pg_raise ERR04/ERR05 con ::text casts espliciti — divergence seam psycopg unknown-type mirrorato), execute_update con guard ERR10 identity-multipla + version-guard + conflict CTE + NOT EXISTS, soft-write unificato delete/restore (azioni SOFT_DELETE/RESTORE), disambiguazione zero-righe (row esiste → RAISE ERR01 verbatim `Optimistic Concurrency Violation` con DETAIL; parziale → ValidationErrorDal identity-mismatch; assente → RecordVanishedErrorDal), delta per-chiave {old,new} con bigint→number-se-sicuro/stringa-altro, datetime→ISO, uuid→stringa, forced updated_at/updated_by, audit-row INSERT con changed_at clock_timestamp inline, `changed_by_name` NULL per attori uuid-shaped/testuale altrimenti, gate audit_trail, shape_result ordine-dichiarazione meno id, placeholder $n nativi (mai traduzione — tokio-postgres li parla nativi, il seam psycopg %s non esiste in Rust).
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:write_meta_from_decl` — la derivazione write-plane dal decl: own columns declaration-order + audit ranked (created_at/created_by/updated_at/updated_by/version) + deletable ranked; ruoli per nome/discriminante; domain_order esclude gli handle id/uuid; version pg_type int8-flavor nel runtime plane mai int4.
+
+**Spec RED** — end-user, prima dell implementazione:
+
+T1. harness write-path sul testee rs nel dev container con PG live: **10/10 PASS** byte-exact dopo masking posizionale — happy paths, tutti e sei gli errori contrattuali, delta jsonb audit esatti;
+T2. il motore è il port reale `executor.rs` in primebrick-dal-pg: SQL verso PG vero, audit rows vere, delta vero — il testee proietta e basta; entity dichiarata col macro RS-W05 (authoring form, mai inventory a mano) e write-meta derivata — la convergenza single-declaration;
+T3. ammissioni nuove ledgered: uuid =1.29.3 + tokio-postgres features with-uuid-1/with-time-0_3 (candidate pre-approvate RS-W04, consumo ora reale); jsonb SENZA serde_json — codec binario manuale version-byte+utf8 (documentato, zero ammissioni);
+T4. regressioni: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11;
+T5. compliance matrix: write-path guadagna il `+` rs, diff esattamente una riga.
+
+RED meccanico atteso pre-implementazione: 0/10 — adapter rs inesistente.
+
 prossima slice RS-W08 (write-path, 10 casi — actor propagation, audit/delta/version, live PG)
 
 | # | Task | Status | When | Notes |
