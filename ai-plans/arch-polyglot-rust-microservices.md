@@ -192,6 +192,26 @@ Doc receipts (doc:line — letti questa sessione):
 
 RED evidence pre-implementazione (2026-12-23): primebrick-dal-macros è scaffold vuoto (solo lib.rs di workspace); nessun runtime metadata type in primebrick-dal-pg; fabric-spec non ha adapter entity-authoring-parity rs; la cella rs della matrix è blank. Il RED meccanico si dimostra eseguendo la harness entity-authoring-parity sull'adapter rs inesistente.
 
+GREEN evidence post-implementazione (2026-12-23 — T1-T6 TUTTI chiusi in-sessione, stessa giornata del RED):
+
+1. **T1** ✅ — harness entity-authoring-parity sul testee rs nel dev container: **3/3 PASS** (customer-full: capability injection parent-first — audit 5 colonne poi deletable 2 poi le dichiarate — pin semantici version int4/timestamptz, default clock_timestamp()/'system'/1/uuidv7(), ref user_profile sulle by, varchar(100) da length=100, inferenza text/int8/boolean/timestamptz dai tipi Rust; apikey-audit-only hard-delete; telemetry-plain zero-capability) — misurato wip, posizione contrattuale compliance, e prova del 9 su develop mergiato;
+2. **T2** ✅ — il macro attributo inietta i campi capability NELLA struct (attribute macro, non derive — probe RS-W00 ratificato): created_at/created_by/updated_at/updated_by/version (auditable) + deleted_at/deleted_by (deletable) tipizzati time::OffsetDateTime/String/i32; vocabolario COMPLETO parsato+carriato: entity-level (table/schema/auditable/deletable/audit_trail/audit_retention/public_entity) + field-level (key/unique/column/ref_entity/calculated/not_column/clone_field/sequence_field/iana_of/field_secured/partition/retention/index) — anti-Python invariant chiuso;
+3. **T3** ✅ — validazione compile-time dimostrata: argomento entity sconosciuto → compile_error con la lista del vocabolario; tipo non mappabile senza pg_type esplicito → compile_error che cita l'escape hatch (mirror del throw TS); nullable esplicito che contraddice la Option-ness del tipo → compile_error (in Rust il type system PORTA la nullabilità — superiore al default-false TS);
+4. **T4** ✅ — compliance matrix: `| entity-authoring-parity | + | + |  | + |` — diff della matrice ESATTAMENTE una riga (+footnote); registrazione dopo la misura; migration-outcomes py rimisurata fresca col PG live (11/11) dopo aver trovato la sweep degradata nella copia — stessa classe di staleness di RS-W04, stessa cura;
+5. **T5** ✅ — chain GREEN dal-rs su develop mergiato; ammissioni effettive: syn =3.0.10 / quote =1.0.47 / proc-macro2 =1.0.107 (probe-verified, compile-time only — MAI nel grafo runtime); unit test non-vacuità dentro il crate (extern crate self alias): ordine colonne + pin/default/inferenza asseriti;
+6. **T6** ✅ — regressioni rs sullo stesso composite binary: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37 — tutte verdi in sessione.
+
+Scoperte e ledger della slice:
+
+- **@WriteOnce è hard-cut nel riferimento TS** (entity-decorators.ts:1053 — throw migration signpost): il vocabolario Rust trasporta `write_mode` come column option (full|once|only), mai un attributo write_once — la trascrizione segue la verità TS corrente, non la lista del piano (discrepanza ledgered, piano aggiornato qui);
+- **nessuna superficie converter in questa slice** — macchineria compile-time per costruzione: il corrispettivo TS è valutazione runtime di decoratori, la catena expansion-time non ha superficie convertibile (bootstrapping: il proc-macro crate non può essere output del converter — stessa ragione per cui serde_derive non è generato). Le regole di risoluzione tipo sono trascritte con riferimenti di riga (entity-ts-to-pg.ts:56-66/94-130/214, entity-decorators.ts:1638-1683);
+- **inference numerica Rust nativa, ledgered**: gli interi Rust sono esatti — i16→int2, i32→int4, i64→int8 (MAI la demotion float8 del number JS); f32→float4, f64→float8 è dove vive l'equivalenza `number`; u32/u64 non mappabili (PG non ha unsigned) — compile_error onesto;
+- **nullable ⟺ Option-ness** — regola dura compile-time: Option<T> È nullable, T non lo è; esplicito concorde è ridondante ma legale, discorde è compile_error;
+- **key-identity pin** (entity-ts-to-pg.ts:214): #[key] senza generated esplicito pinna int8 — surrogato identity per costruzione, explicit pg_type vince sempre (uuid key → uuid + uuidv7());
+- **deepEqual del runner è key-order sensitive** (run.ts — ka.some positional): l'insertion order della proiezione è contrattuale, il composite la controlla via Value::object insertion-ordered;
+- **transitive cipher 0.5.2→0.5.3** nel lock del testee (cargo update obbligato per i nuovi macro deps): patch MSRV-compatible, crypto regression byte-exact verde — zero drift comportamentale, visibile nel diff del commit;
+- **evidenza compliance ancora degradata nella copia** (ext-json 0/45, crypto/type-mapping assenti): stessa trappola RS-W04 — gli artefatti sweep del checkout principale portano misure rotte. Cura: le regressioni fresche della sessione stessa (stesso composite, stesso runner) copiate in posizione contrattuale. Il fail-closed su report mancanti resta candidato di hardening condiviso.
+
 ### RS-W03 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
 
 Un runner di conformance / uno sviluppatore Rust deve poter:
@@ -265,7 +285,7 @@ RED evidence pre-implementazione (2026-12-22): core-rs contiene solo lo scaffold
 | 2026-12-22 | compliance registration rs fabric-crypto | ✅ cella `+` da esecuzione reale | RS_TESTEES dopo il fatto; rimisurazioni fresche in container: fabric-crypto 16/16 + ext-json 45/45; scoperta corruzione evidenza parallela: la cella rs ext-json era regredita a `-` in develop (sweep altrui sopra report mancante) — la rimisurazione fresca la ripara a `+`; matrix.md: fabric-crypto `+ | + | + | +` completa; matrix mai editata a mano — emit-only deterministico dopo aver interrotto la sweep fase-1 che sovrascriveva evidenza cs buona con misurazioni rotte nel worktree (artefatti cs assenti lì) | finish |
 | 2026-12-22 | RS-W03 finish governati + prova del 9 | ✅ chiuso ×4 | finish feature/rs-w03-fabric-crypto (core-rs), feature/rs-w03-crypto-emission (converter), feature/rs-w03-crypto-testee (fabric-spec — push iniziale respinto per avanzamento parallelo develop, integro+push ok, deletion completata a mano dopo abort mid-finish), feature/rs-w03-compliance — tutti merged develop pushati deleted; prova del 9 su develop: chain core-rs GREEN, verify --lang rs byte-identical GREEN, harness 16/16 PASS | RS-W03 COMPLETO — prossima RS-W04 type-mapping |
 
-## Status: 🟢 RS-W04 COMPLETE — Plan date: 2026-12-19 — type-mapping 37/37 in develop, matrix `+|+|+|+` sulla terza superficie, Value model a 11 variant converter-generated, dal-rs attivo (shell typemap + TZif), prossima slice RS-W05 (entity-authoring-parity, 3 casi — il macro attributo full-vocabulary, syn/quote/proc-macro2)
+## Status: 🟢 RS-W05 COMPLETE — Plan date: 2026-12-19 — entity-authoring-parity 3/3 in develop, quarta superficie rs `+` in matrice, il macro attributo full-vocabulary ESISTE (compile-time enforcement superiore al runtime TS), dal-macros attivo, prossima slice RS-W06 (sql-generation, 8 casi — query builder + recording seam)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -277,7 +297,7 @@ RED evidence pre-implementazione (2026-12-22): core-rs contiene solo lo scaffold
 | 6 | RS-W02 ext-json 45/45 | ✅ done | 2026-12-22 | 45/45 harness container, emissione converter byte-identical, matrix rs `+`, 3 finish governati, prova del 9 green su develop |
 | 7 | RS-W03 fabric-crypto 16/16 | ✅ done | 2026-12-22 | 16/16 harness container, artifact genuinamente converter-generated byte-identical, matrix `+|+|+|+` (+riparazione cella ext-json corrotta da lane parallela), 4 finish governati, prova del 9 green su develop |
 | 8 | RS-W04 type-mapping 37/37 | ⏳ not done | — | tokio-postgres admission |
-| 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ⏳ not done | — | anticipata per evidenza (§10.2) |
+| 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ✅ done | 2026-12-23 | 3/3 in develop, matrix `+`, chain green, regressioni 45+16+37 verdi |
 | 10 | RS-W06…RS-W42 surfaces in manifest order | ⏳ not done | — | §10.2 |
 | 11 | RS-W43 boilerplate rs in us-v3 + pilota P1-P4 sullo stack Docker reale | ⏳ not done | — | §11 |
 | 12 | RS-HARDENING post-pilota | ⏳ not done | — | solo dopo evidenza pilota |
