@@ -122,7 +122,7 @@ let adminToken;
 let jsm;
 let natsConn;
 const createdTriggerUuids = [];
-const victim = { uuid: undefined, originalSpec: undefined, baseline: undefined, scheduleSubject: undefined };
+const victim = { uuid: undefined, originalSpec: undefined, baseline: undefined, scheduleSubject: undefined, fireAtMs: 0 };
 const oneshot = { uuid: undefined, baseline: undefined };
 const RECURRING_FIRE_LAG_MS = 8 * 60_000; // victim fire: reconcile rescue (5min worst) + 3min margin
 const ONESHOT_FIRE_LAG_MS = 2 * 60_000;
@@ -157,7 +157,8 @@ before(async () => {
   const row = read.json?.row ?? read.json;
   victim.originalSpec = row.schedule_spec;
   victim.baseline = psql(`SELECT clock_timestamp()`);
-  const fireAt = new Date(Date.now() + RECURRING_FIRE_LAG_MS).toISOString();
+  victim.fireAtMs = Date.now() + RECURRING_FIRE_LAG_MS;
+  const fireAt = new Date(victim.fireAtMs).toISOString();
   const edit = await apiJson(adminToken, 'PUT', `/svc/chancellor/api/v1/entities/job_trigger/${victim.uuid}`, {
     entity: { uuid: row.uuid, version: row.version, schedule_spec: `@at ${fireAt}` },
   });
@@ -305,10 +306,13 @@ test('W3: the recurring victim is rescued and fires to success after its declara
   }, 6 * 60_000);
   assert.ok(resurrected, 'the reconcile must re-arm the destroyed declaration within its cycle');
   console.log('W3: declaration resurrected — waiting for the fire');
+  // the wait budget is anchored to the fire instant, not to the rescue
+  // confirmation: fire time + execution time (WP-B measured ~13s) + margin.
+  const fireWaitMs = Math.max(60_000, victim.fireAtMs - Date.now() + 3 * 60_000);
   const runRow = await waitFor('victim terminal run', () => {
     const out = psqlMaybe(`SELECT status FROM chancellor.job_runs WHERE trigger_uuid='${victim.uuid}' AND created_at >= '${victim.baseline}' AND status IN ('succeeded','failed') ORDER BY created_at DESC LIMIT 1`);
     return out.ok && out.out ? out.out : undefined;
-  }, 5 * 60_000);
+  }, fireWaitMs);
   assert.equal(
     runRow,
     'succeeded',

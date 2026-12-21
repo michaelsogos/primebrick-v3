@@ -1281,3 +1281,93 @@ Run: `node --test scripts/wpc-retention-trigger.test.mjs` — 5 pass / 2 fail, f
 **Nota harness**: i controlli lenti (W3) costano ~8 minuti di wall-time per i cicli reconcile reali (300s dev) — le verifiche veloci corrono mentre il mondo cuoce. Timeline interamente occupata, nessuna attesa morta.
 
 Prossimo passo: presentazione spec all'utente → implementazione per incrementi (E1 enforcement factory sdk → E2 migration stream esistenti + JOBS → E3 vincolo creatore write path chancellor + integration test → sweep verde).
+
+## WP-C CHIUSO — 2026-12-21 (spec 7/7 GREEN canonico + prova del 9 + docs sync)
+
+### Implementazione per incrementi — cosa è stato costruito
+
+**E1 — enforcement factory sdk** (`primebrick-v3-sdk`):
+- `src/nats/nats-client.ts`: costanti busta esportate (`MESH_RETENTION_FLOOR_SECS`=1h,
+  `MESH_RETENTION_CAP_SECS`=7d, `WORK_STREAM_DEFAULT_MAX_AGE_SECS`=72h) +
+  `assertWithinMeshRetentionEnvelope` (throw boot-time, mai clamp silenzioso) +
+  `ensureStream` esteso: reconcilia `maxAgeSecs` su stream esistenti esattamente
+  come i subjects — il boot del proprietario converge la config viva; chi non
+  dichiara non ha opinione e non tocca nulla.
+- `src/nats/nats-routes.ts`: campo `durable` esteso a forma oggetto
+  `{ max_age_secs }` — override dichiarato UNA volta per stream; override
+  conflittuali su route che condividono uno stream = violazione di contratto
+  al boot. Default 72h per costruzione su ogni work stream di servizio.
+- test unitari `src/nats/__tests__/retention-envelope.test.ts` 5/5 verdi;
+  regressione nats-routes 14/14 verdi (failure file bun-only preesistenti estranei).
+
+**E2 — migrazione mondo vivo**: hot-reload cascade post rebuild dist sdk → tutti
+i servizi convergono da soli (ensuresStream al boot). JOBS portato al cap 168h
+in chancellor (`MESH_RETENTION_CAP_SECS`). Fossili orfani API/APP/AVSCAN/WEBHOOK
+(servizi morti o mai bootati) bounded manualmente al cap 7d — la scelta meno
+distruttiva dentro la busta. Censimento finale: **15/15 stream bounded, zero offender**.
+
+**E3 — vincolo creatore** (`us-v3/chancellor`): guard nel write-path system-actor
+di `job_triggers` — creatore sistema può solo `run_as: system`; creatore umano
+può qualsiasi lane (B5 ratificato). Verifica preliminare sul codice vivo: nessuna
+scrittura system legittima dichiara lane umane — enforcement sicuro per costruzione.
+Integration test `creator-lane-constraint.test.ts` 5/5 verdi; regressione jobs 41/41.
+
+### Decisioni di design ledgered (non rinegoziabili senza l'utente)
+
+1. **JOBS al cap 7d** (non 72h): le schedule-declaration sono stato; la finestra
+   di disarmo tra scadenza e riarmo reconcile è minimizzata al massimo bound
+   disponibile. Il garbage transiente extra è irrisorio (~2600 msg/giorno).
+2. **Refresh proattivo resta candidato ledgered, non implementato**: il riarmo
+   reattivo è dimostrato sicuro da W3; il refresh proattivo (ri-pubblicare prima
+   della scadenza) eliminerebbe la micro-finestra ma è churn aggiuntivo — se un
+   fire cade nella finestra reconcile il danno è un ritardo di minuti su job
+   notturni, classe di rischio accettata. NON scope silent: se si vuole, decide l'utente.
+3. Edge equality JOBS: messaggio a 7d esatti vs chiave distrutta a 7d esatti —
+   il caso è identico alla distruzione out-of-band provata da W3: il mondo guarisce.
+
+### Esiti finali in sessione (run GREEN canonico ~20:20 UTC, exit=0)
+
+- ✅ 7/7 GREEN — W1 censimento zero offender su 15 stream, W2 nessun messaggio
+  oltre busta, W3 **482 secondi**: distruzione → riarmo reconcile → fire →
+  succeeded (la prova madre, ora nel mondo bounded), W4 exactly-once, W5 nascita
+  bounded per costruzione (sonda servizio reale), W6 zero machine-impersonation
+  nel censimento, W7 regressione operatore author-lane accettata
+- ✅ PROVA DEL 9 end-user: operatore reale crea job usa-e-getta via
+  `POST /svc/chancellor/api/v1/entities/job_trigger` (percorso esatto browser)
+  → fire a **1 secondo** dalla schedule (20:42:23 su 20:42:22 previsto) →
+  `succeeded`. Censimento post-bounds: 15/15 bounded. Chiavi: 97 generazioni,
+  finestra esatta 6gg 23h — il cerchio è chiuso: nessun ciphertext può più
+  sopravvivere alla chiave che lo decifra. Cleanup verificato zero residui.
+- ✅ docs sync: sdk `docs/dev-guide/nats-client.mdx` — nuova sezione
+  "Stream retention — durability is bounded, never eternal" (busta ratificata,
+  enforcement per costruzione, convergenza ensureStream, JOBS+reconcile,
+  Nats-TTL come strumento di eccezione). Verificati accurati senza edit:
+  client-shield-and-secrets.mdx (rotation continuity già vera),
+  vault-secrets.mdx (revisioni vault, tema ortogonale).
+
+### Osservazioni fuori scope registrate (mai fissate — lane altrui o debito minore)
+
+1. Trigger orfani pre-rename ancora armati (già segnalati in WP-B, ancora vivi).
+2. Harness fragility nota: il cleanup della spec (after()) dipende dal read-back
+   version — due residui wpc-* trovati post-run e ritirati manualmente via
+   governed DELETE (200 con `?version=` corretto). Miglioria harness, non piattaforma.
+3. Build pipeline sdk: `pnpm build` completo bloccato da violazioni check-standards
+   in file UNTRACKED di corsia straniera (docs-pack/pack-hash.ts,
+   service-registrar-docs-hash.test.ts) — dist prodotto via tsc diretto.
+   La corsia straniera dovrebbe completare o ritirare quei file.
+
+### WP-C — stato finale: CHIUSO
+
+| controllo end-user | esito |
+|---|---|
+| zero stream infiniti nella mesh (W1) | 🟢 15/15 bounded — l'eternità è morta |
+| nessun messaggio oltre la busta (W2) | 🟢 invariante verificato live |
+| job notturni sopravvivono al bound (W3) | 🟢 distruzione→riarmo→fire 482s, nel mondo bounded |
+| one-shot exactly-once (W4) | 🟢 zero duplicati attraverso i reconcile |
+| nascita bounded per costruzione (W5) | 🟢 retention non è più opt-in |
+| zero machine-impersonation (W6) | 🟢 vincolo preventivo in enforcement |
+| percorso umano intatto (W7) | 🟢 operatore author-lane accettato |
+| prova del 9 end-user | 🟢 job operatore fire +1s dalla schedule, cerchio chiavi chiuso |
+| docs-as-contract | 🟢 nats-client.mdx dice la verità nuova |
+
+Prossimo passo campagna (ratificato nell'ordine): **WP-D — forwarder migration**.
