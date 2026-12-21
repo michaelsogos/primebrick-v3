@@ -37,6 +37,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | direttiva utente 2026-12-19 | "non farmi lo stesso scherzo con RUST" (decoratori) | la macro attributo è la slice RS-W05 anticipata, full-vocabulary dal primo giorno |
 | direttiva utente 2026-12-19 | lavorare fin da subito nel boilerplate dentro repo US, mai cartelle copia | rs-boilerplate nasce in primebrick-us-v3; probes solo in temp/ fuori dai repos |
 | direttiva utente 2026-12-19 | repos git li crea l'utente | §5.1 è la lista da chiedere, STOP finché non esistono |
+| arch-internal-trust-and-transports.md (census+WP-5 ledger) | wire NATS envelope-only AES-256-GCM end-to-end; shield demolito 2026-11-26; difesa = cifratura applicativa, non TLS trasporto | D-RS15: nessun backend TLS in async-nats; fabric-crypto (RS-W03) è la superficie di sicurezza centrale — busta A7 + HMAC provenance devono essere byte-exact |
 
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
@@ -54,6 +55,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-19 | verifica assenza supporto num-bigint in postgres-types 0.2.15 | ✅ verificato | nessuna feature with-num-bigint nel Cargo.toml — int8 si legge come i64 e si converte nel Value model; numeric = codec custom Decimal | nessun blocker: conversione nel seam driver |
 | 2026-12-19 | matrix.json census | ✅ verificato | 42 surfaces, 611 casi; TS 611/611; PY 499/112fail su 7 surfaces; CS 111 su 4 surfaces; rs tutto blank | baseline di misura della lane |
 | 2026-12-19 | spiegazione TIC completa in chat + domande decisionali | ✅ consegnata | utente ha ratificato: DAL crate = `primebrick-dal-pg`, edizione Rust = 2024; richieste spiegazioni estese su macro crate e TLS (date in chat) | attese risposte su naming macros + TLS backend, poi richiesta creazione 4 repos §5.1 |
+| 2026-12-19 | contestazione utente su macros+TLS → verifica empirica approfondita | ✅ due correzioni vere | (1) macros: crate generico = violazione layering → `primebrick-dal-macros` scoped + re-export; (2) TLS: lettura arch-internal-trust-and-transports.md — wire NATS è envelope-only AES-256-GCM end-to-end (busta A7 = prova provenienza), shield DEMOLITO 2026-11-26 e sostituito da HMAC provenance+A7, trasporto TCP plaintext per design deliberato; probe async-nats senza NESSUN backend TLS: connect+pubsub+rpc GREEN live | domande macros/TLS dissolte — nessun TLS backend, macro per-layer; piano aggiornato D-RS15/§5.3/§13 |
 
 ## Status: 🟠 WIP — Plan date: 2026-12-19 — TIC completa, awaiting PROCEED
 
@@ -261,9 +263,19 @@ Bricks solo in container, mai processi host. Dockerfile multi-stage (runtime=pro
 
 Come C#/TS/Python: audit columns (created_at/updated_at/version/deleted_at) sono una cosa, audit trail opt-in è un'altra. Il macro le gestisce come facet separati esattamente come i mixin TS.
 
-### D-RS15 — TLS backend NATS: ring raccomandato
+### D-RS15 — TLS backend NATS: NESSUNO — la dottrina è cifratura applicativa, non trasporto
 
-Entrambi probe-GREEN su slim-trixie: `ring` compila in 14s senza toolchain C extra; `aws-lc-rs` in 21s con cmake+cc. Nessun requisito FIPS nel perimetro. Raccomandazione: `ring`. Decisione finale utente (§13).
+Correzione evidence-driven 2026-12-19 dopo contestazione utente. Fatti verificati:
+
+1. **il threat model ratificato** (arch-internal-trust-and-transports.md) è l'attaccante processo vivo dentro la VLAN; la difesa ratificata è cifratura applicativa su entrambi i trasporti, MAI tls trasporto: "cifrare un trasporto e lasciare l'altro cleartext è teatrale";
+2. **ogni messaggio NATS è envelope-only AES-256-GCM end-to-end** (busta A7, sealEnvelope/openEnvelope in sdk/src/nats/message-envelope.ts) — il wire interno è ciphertext anche se il TCP è plaintext, e la busta sigillata È la prova di provenienza: un attaccante nella VLAN non può né leggere né forgiare senza le chiavi vault-derived. Con TLS trasporto il broker NATS stesso vedrebbe plaintext — la cifratura applicativa è più forte del TLS per questo threat model, non più debole;
+3. **lo "shield" (rotating-secret client registry) è stato DEMOLITO il 2026-11-26** (WP-5 complete) proprio perché trasmetteva segreti intercettabili — sostituito da firme HMAC internal-provenance (HTTP) + buste A7 (NATS), chiavi derivate da vault e MAI trasmesse. Residuo noto: shim no-op service-shield.ts in ai+job-handler, "nome bugiardo" documentato;
+4. trasporto TCP verificato plaintext: nats server gira con solo `-js`, zero config TLS, zero certificati montati, servizi su `nats://` — decisione architetturale deliberata, non un buco;
+5. probe 2026-12-19: **async-nats 0.53.0 compila e funziona live (connect/pubsub byte-exact/rpc roundtrip) senza NESSUN backend TLS** — né ring né aws-lc-rs (temp/rs-nats-probe senza feature TLS: NATS_PROBE_GREEN).
+
+Conseguenza: la domanda ring-vs-aws-lc-rs **si dissolve** — nessun backend TLS compilato, supply chain minimo. Se un giorno serve `tls://` verso NATS esterni/cloud (fase edge-gateway trust D8), `ring` entra allora come admission per-slice.
+
+Ciò che invece è critico e resta: **fabric-crypto (RS-W03) è la superficie di sicurezza centrale** — busta A7 byte-exact, HMAC provenance, key derivation da vault, ed25519. Già probed byte-exact col riferimento TS.
 
 ---
 
@@ -275,7 +287,7 @@ Entrambi probe-GREEN su slim-trixie: `ring` compila in 14s senza toolchain C ext
 |---|---|---|---|
 | `primebrick-decimal-rs` | `primebrick-decimal` | port dedicato di @primebrick/decimal — leaf standalone (unica dep: num-bigint, perché Rust non ha bigint built-in); mirror del template decimal-cs con PG parity live | utente |
 | `primebrick-v3-core-rs` | `primebrick-core` | value model, ext-json, errori, crypto pure — zero I/O, zero framework | utente |
-| `primebrick-v3-dal-rs` | `primebrick-dal-pg` + `primebrick-macros` | cargo workspace: la libreria DAL e il proc-macro crate (vincolo Rust: i proc-macro non possono vivere in una lib normale — stesso repo, pattern tokio/tokio-macros) | utente |
+| `primebrick-v3-dal-rs` | `primebrick-dal-pg` + `primebrick-dal-macros` | cargo workspace: la libreria DAL e il proc-macro crate (vincolo Rust: i proc-macro non possono vivere in una lib normale — stesso repo, pattern tokio/tokio-macros) | utente |
 | `primebrick-v3-sdk-rs` | `primebrick-sdk` | boot, HTTP chiuso (axum shell), auth, NATS, config, lifecycle | utente |
 
 Il converter esiste già (`primebrick-v3-polyglot-converter`) e si estende — nessun nuovo repo tooling.
@@ -295,7 +307,7 @@ Probe 2026-12-19: TUTTI i candidati rispondono 404 (liberi): `primebrick`, `prim
 
 Naming DAL: ✅ ratificato **`primebrick-dal-pg`** (decisione utente 2026-12-19) — onestà PG-specific, coerenza col naming C# PrimeBrick.Dal.Pg.
 
-Questione aperta macros: `primebrick-macros` (generico, pronto per eventuali macro SDK futuri) vs `primebrick-dal-macros` (preciso allo scope attuale). Raccomandazione: `primebrick-macros` — il crate è scoped nei docs; se mai servissero macro SDK vivono lì senza rinominare. Spiegazione estesa del vincolo proc-macro data in chat 2026-12-19, attesa risposta.
+Naming macros: ✅ corretto dopo contestazione utente 2026-12-19 — **`primebrick-dal-macros` scoped per-layer, re-exported**. La proposta iniziale di un crate generico `primebrick-macros` dentro il repo dal era una violazione di layering (il repo dal avrebbe ospitato plugin del compilatore per futuri concern sdk/core — incoerente: ogni layer possiede la propria compile-time machinery). Design corretto: il crate si chiama `primebrick-dal-macros` perché serve solo alla DAL; se un giorno sdk/core avranno bisogno di macro avranno i loro crate scoped nei loro repos. E il nome diventa quasi invisibile al dev perché **`primebrick-dal-pg` re-esporta le macro** (`pub use primebrick_dal_macros::entity;` — pattern tokio/tokio-macros): il brick dev scrive solo `use primebrick_dal_pg::entity;` e non vede mai il nome del crate macro.
 
 ### 5.4 Dependency graph
 
@@ -305,7 +317,7 @@ primebrick-decimal    leaf — solo num-bigint (Rust non ha bigint built-in)
 primebrick-core       zero I/O — value model, ext-json, crypto pure, errori
   ↑                    (aes-gcm/hmac/sha2/ed25519-dalek/base64/hex/ryu-js/time/uuid per admission)
 primebrick-dal-pg     + tokio-postgres/postgres-types shell
-  ↑                    (+ primebrick-macros proc-macro crate — compile-time only, syn/quote/proc-macro2)
+  ↑                    (+ primebrick-dal-macros proc-macro crate — compile-time only, syn/quote/proc-macro2)
 primebrick-sdk        + tokio/axum/async-nats shell
 ```
 
@@ -388,7 +400,7 @@ La chain gira nel dev container, mai host. Ordine vincolato, first failure stops
 | bytes | =1.12.2 | binary plumbing | RS-W04 | depset compile | candidata |
 | tokio | =1.54.2 | async runtime | RS-W06+ | depset compile + NATS live | candidata |
 | axum | =0.8.9 | HTTP shell chiusa | http surfaces | depset compile | candidata |
-| async-nats | =0.53.0 (ring) | NATS shell | events/lifecycle | live probe GREEN | candidata |
+| async-nats | =0.53.0 (NESSUN backend TLS — D-RS15) | NATS shell | events/lifecycle | live probe GREEN anche senza TLS features | candidata |
 | futures-util | =0.3.34 | stream utilities | events/sse | depset compile | candidata |
 | syn/quote/proc-macro2 | pinned in RS-W05 | macro crate compile-time | RS-W05 | attr probe GREEN | candidata |
 | serde/serde_json | — | VIETATI nel wire path (D-RS10) | mai | enforcement cargo-deny bans | esclusi |
@@ -491,7 +503,7 @@ Come CS-W01: se la pipeline `--lang rs` non regge ext-json, il programma Rust si
 
 ### 10.6 RS-W05 — entity authoring, la prova DX centrale
 
-1. macro crate `primebrick-macros` nel workspace dal-rs: `#[entity(...)]` + field attributes full-vocabulary;
+1. macro crate `primebrick-dal-macros` nel workspace dal-rs: `#[entity(...)]` + field attributes full-vocabulary;
 2. metadata model in dal-rs con shape byte-conforme al contratto;
 3. census entities (customer-full, apikey-audit-only, telemetry-plain) dichiarate in Rust producono meta byte-identico — entity-authoring-parity 3/3;
 4. compile-error tests: vocabolario sbagliato → `compile_error!` con messaggio curato (enforcement superiore a TS/Python);
@@ -538,8 +550,8 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 
 1. **repos**: creare i 4 repos §5.1 (primebrick-decimal-rs, primebrick-v3-core-rs, primebrick-v3-dal-rs, primebrick-v3-sdk-rs) — ⏳ azione utente pendente;
 2. **naming DAL crate**: ✅ **RATIFICATO `primebrick-dal-pg`** (decisione utente 2026-12-19) — onestà PG-specific, coerenza col naming C# PrimeBrick.Dal.Pg;
-3. **naming macro crate**: ⏳ pendente — l'utente ha chiesto spiegazione estesa del concetto di proc-macro crate; spiegazione data in chat (vincolo Rust: i plugin del compilatore devono stare in un crate separato; la scelta è solo il nome pubblico), attesa risposta tra `primebrick-macros` (raccomandato) e `primebrick-dal-macros`;
-4. **TLS backend NATS**: ⏳ pendente — l'utente ha chiesto spiegazione estesa; spiegato in chat che il nostro NATS interno è plaintext e il TLS è codice dormiente per scenari futuri esterni; attesa risposta tra `ring` (raccomandato) e `aws-lc-rs` (FIPS-capable);
+3. **naming macro crate**: ✅ **`primebrick-dal-macros` scoped + re-export tramite primebrick-dal-pg** (correzione evidence-driven dopo contestazione utente — vedi §5.3; il crate generico era violazione di layering) — ratifica implicita salvo veto;
+4. **TLS backend NATS**: ✅ **NESSUNO** (correzione evidence-driven dopo contestazione utente — vedi D-RS15: la dottrina è cifratura applicativa A7+HMAC, il trasporto TLS non esiste nel perimetro; probe live senza TLS backend GREEN) — ratifica implicita salvo veto;
 5. **edizione Rust**: ✅ **RATIFICATA 2024** (decisione utente 2026-12-19) — fallback 2021 solo se RS-W00 misura attrito concreto, con motivazione ledgered;
 6. **converter**: conferma che l'estensione `--lang rs` vive nel repo converter esistente (raccomandato) vs tooling separato — ⏳ nessun veto espresso, si assume raccomandazione salvo veto.
 
