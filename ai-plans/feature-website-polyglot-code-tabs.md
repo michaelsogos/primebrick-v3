@@ -680,3 +680,32 @@ caricata anche dalle lane parallele — timeout casuali su file diversi a ogni r
 isolamento (footer-sitemap 12/12, content-inventory + funding + nav + exports
 65/65 in 2s). La modalità ephemeral isola la variabile e dà il verdetto vero.
 
+## Ledger — 2026-12-22 artwork ufficiale icone (edit utente, verifica e chiusura lane)
+
+Evento: l'utente ha riscritto direttamente le icone linguaggio in
+PolyglotCodeTabs.svelte sostituendo i glifi monocromi simple-icons con l'artwork
+SVG ufficiale multicolor inline dei sette brand (TS logo ufficiale, Python
+two-snake con gradienti veri namespaced per istanza, esagono C# a due porpora,
+gear Rust completo, wordmark Go, coffee cup Java nei colori brand reali
+#0074BD/#EA2D2E, K geometrica Kotlin con gradiente red→purple) e rafforzato la
+spec e2e: contratto 20px minimi + nuovo test «well-made — real multicolor brand
+artwork with internal contrast, never the background-color trick». Un errore di
+sintassi iniziale (`{\`…\`}` shorthand attributo invalido → 500 pagina intera)
+è stato corretto in `id={\`…\`}` prima della chiusura di lane.
+
+Verifica di chiusura (tutta in sessione):
+1. pagina 200, SSR integra;
+2. spec statica 10/10, spec browser 12/12 — inclusi entrambi i contratti icone
+   rafforzati (20px + artwork multicolor). Un flake ambientale isolato
+   (boundingBox timeout su nth(5) durante un reload HMR) non riproducibile:
+   re-run immediato 12/12 in 18.8s e probe DOM con tutte le icone a 20x20;
+3. prova del 9 visuale a doppia densità: dropdown con tutte e sette le icone
+   ufficiali leggibili, Coming soon Rust con gear 32px nel badge e 20px nel
+   trigger — qualità percepita nettamente superiore ai glifi monocromi;
+4. gate completo `pnpm run build` in modalità ermetica: astro check 0 errori,
+   statica 1217 passed / 8 skipped, build + orphan check OK. Baseline testuali
+   invariate dalla canonization (le icone sono SVG senza testo — nessun diff
+   atteso, nessun diff avvenuto);
+5. simple-icons resta dipendenza viva: ancora usata da CloudLogos.astro e
+   credits.ts — nessuna rimozione.
+
