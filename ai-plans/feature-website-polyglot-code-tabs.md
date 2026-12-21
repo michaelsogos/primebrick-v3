@@ -1170,3 +1170,13 @@ Receipts:
   back-merged into develop, release branch deleted local+remote. Audit clean.
 - compliance-pages explicitly NOT in the release — pilot scaffolding,
   other lane, reported to user in chat.
+
+### X.2 — production verification 3.20.0 (2026-12-24)
+
+- Tag 3.20.0 == main tip on origin (1df7703). Cloudflare auto-deploy completed
+  in ~6 minutes from the main push.
+- Production proof (https://primebrick.dev/it/use-cases/developer/):
+  plline counter present in deployed CSS asset (line-number gutter live);
+  ZERO vendor references (aws-sdk/boto3/Amazon.S3 all gone — were 1+ before);
+  new de-vendorized IT copy live («governi dall'explorer»). OLD version had
+  vendor panels — confirms the deploy flipped.
