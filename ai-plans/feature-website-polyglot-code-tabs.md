@@ -637,3 +637,46 @@ Direttiva utente verbatim: «io ho detto SX e DX e tu hai fatto sopra e sotto !?
 ## Parte O — Direttiva utente 2026-12-21 (notte): icone linguaggi più grandi/leggibili
 
 Verbatim: «i loghi non si vedono bene o più grandi o fatti meglio!». Le icone nei badge/trigger/opzioni sono 14px (`h-3.5`): a quella taglia Rust/Go/TypeScript diventano macchie. Contratto: icone visibilmente più grandi (≥17px misurati nel box renderizzato) in badge TypeScript, trigger dropdown e opzioni — label e layout invariati, nessun underline reintrodotto.
+
+## Parte P — Re-scope ratificato utente 2026-12-21 (notte): single preview, default TypeScript
+
+Verbatim: «no riporta la sezione come era e a questo punto niente doppia preview facciamo tutto una preview con default TS».
+
+### P.1 Contratto operativo
+
+1. il trial comparison è chiuso e **superato**: la doppia preview muore ovunque, in tutte le 17 preview;
+2. una **sola** code preview per blocco, con il linguaggio scelto via dropdown — default **TypeScript**; il dropdown include tutti e sette i linguaggi (TypeScript per primo) così si può sempre tornare indietro;
+3. la sezione zero-gen («Una classe entità») **torna com'era** prima del trial: layout a due colonne copy/codice — revert esatto della versione committata `544807b`;
+4. restano acquisiti: icone 18px leggibili, nessun underline brand, dropdown (mai più tab), word-wrap, Coming soon onesto, provenance invariata;
+5. conseguenza SSR: default TypeScript → in SSR compare solo il pannello TS + label trigger — i frammenti Python escono di nuovo dal visible text; baseline rigenerate con diff-read deliberato.
+
+## Ledger — 2026-12-22 single-preview re-scope (direttiva MSG-273, chiusa)
+
+Direttiva utente verbatim: «no riporta la sezione come era e a questo punto
+niente doppia preview facciamo tutto una preview con default TS».
+
+Esecuzione chiusa in sessione:
+1. zero-gen-proof.astro revertito esatto al layout pre-trial (proof-grid + max-w-xl);
+2. PolyglotCodeTabs riscritto single-preview: una sola anteprima codice, default
+   TypeScript, dropdown a 7 linguaggi con TS prima opzione nell'ordine ratificato
+   (TS, Python, C#, Rust, Go, Java, Kotlin), icone 18px, nessun underline brand,
+   word-wrap, navigazione tastiera ARIA completa;
+3. spec statica + e2e riscritte sul contratto single-preview, RED dimostrato prima
+   dell'implementazione;
+4. GREEN: statica 10/10, e2e 11/11 sul docker-dev;
+5. prova del 9 visuale: sezione ripristinata identica al pre-trial, dropdown
+   corretto con icone grandi;
+6. baseline devc en/it rigenerate dopo diff-read deliberato: ZERO aggiunte, sole
+   rimozioni — i frammenti Python escono dalla SSR perché il default torna TS
+   (subset relation esatta, nessuna deriva); inventory en rigenerato (stesso diff);
+7. gate completo `pnpm run build` verde in modalità ermetica ephemeral
+   (SPECS_FORCE_EPHEMERAL=1 — percorso CI sanctionato dal harness): astro check
+   0 errori, statica 1217 passed / 8 skipped, astro build + check-orphans OK.
+
+Nota infrastrutturale misurata (non codice): il dev server docker condiviso va in
+degrado sotto il carico parallelo della suite completa quando la macchina è
+caricata anche dalle lane parallele — timeout casuali su file diversi a ogni run
+(2, poi 1, poi 5 fallimenti, skip 8->56), con TUTTI i file «falliti» verdi in
+isolamento (footer-sitemap 12/12, content-inventory + funding + nav + exports
+65/65 in 2s). La modalità ephemeral isola la variabile e dà il verdetto vero.
+
