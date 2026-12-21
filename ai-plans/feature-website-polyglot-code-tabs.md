@@ -985,3 +985,50 @@ Gate ermetico: 0 errori, 1224 passed/8 skipped, orphan OK.
 **Nota onesta per l'utente**: i numeri di riga non erano mai esistiti nei pannelli proof
 (archeologia git: merge-base 16778ab e develop puliti) — la richiesta è stata implementata
 come aggiunta uniforme, non ripristino.
+
+## Parte U — NIENTE COMMENTI NEL CODICE, senza eccezioni (segnalazione utente 2026-12-23, verbatim dura)
+
+Verbatim utente: «MA DIO CANE HO DETTO NIENTE COMMENTI NEL CODICE» — citando i commenti iana
+che avevo CONSapevolmente tenuto (# onboarding instant…) più altri mai rimossi
+(# l'unico gesto che resta, # ← internal_code: machine key, # handling trasporto e dialogo).
+Doppio errore mio: (1) ho applicato giudizio proprio ("commenti sostanziali") sopra una
+direttiva assoluta — violazione di protocollo; (2) la ripulitura winNote era incompleta:
+inventario esteso rivela la stessa specie sotto chiavi diverse.
+
+### U.1 Inventario empirico completo (scan su tutti i pre, tutti i file dev)
+- iana-proof py: 4 righe commento hardcoded (# onboarding instant / # pair with / # in the
+  creator / # IANA zone id) — tenute per mio errore di giudizio.
+- errors-proof: noteEmit/noteCode/noteRest nello slot ts + pyNoteEmit/pyNoteCode/pyNoteRest
+  nello slot py — chiavi copy LOCALIZZATE di meta-commento, specie winNote con altro nome.
+- cascade-proof: noteDecl dentro pre. relatability-proof: noteLazy/notePhys/noteSql dentro pre.
+- openapi effect-window: ## markdown headers + yaml ellipsis — rendering dell'ARTEFATTO
+  documentale generato, non codice authored: fuori scope della direttiva (non sono commenti
+  in codice, sono il documento stesso).
+
+### U.2 Contratto: zero commenti dentro gli slot linguaggio — specie full-line e trailing,
+sia # (py) sia // (c-style), sia chiavi copy *note*/pyNote* iniettate. Statico, meccanico,
+tutti i file dev, tutti gli slot. Le chiavi copy morte vengono rimosse col loro uso.
+
+### U.3 CHIUSURA 2026-12-23 — zero commenti assoluto, verde end-to-end
+
+**RED dimostrato**: 6 file rossi sul contratto rafforzato — relatability (noteLazy/notePhys/
+noteSql), cascade (noteDecl), iana (4 hardcoded), sse (pyWinNoteB bare), errors (note/pyNote×3),
+s3 (pyWinNoteA/B). La specie era sfuggita al primo strip perché le chiavi si chiamavano noteX/
+pyNoteX/pyWinNoteX/declNoteX invece di winNoteX — la lezione: mai pattern-match sul nome,
+inventario meccanico completo prima.
+
+**Implementazione**: strip di tutti gli usi (standalone+trailing), rimozione delle 4 righe iana,
+cleanup usage-aware delle chiavi morte (verifica riferimenti in TUTTO il file), rimozione della
+macchina di derivazione frontmatter (pyComment/pyNote*/pyWinNote*/pyDeclNote*).
+**Errore intermedio commesso e corretto in sessione**: il primo cleanup contava solo i riferimenti
+markup `{copy.x}` e non quelli frontmatter `copy.x` nudi — risultato: span orfano in sse (pagina 500)
+e undefined.replace in workerd. Corretto con verifica inversa (ogni chiave referenziata deve essere
+definita: 0 rotti) + bilanciamento span meccanico. Le chiavi dei diagrammi di flusso (srcNote/
+midNote — etichette legittime dei nodi, NON commenti in codice) sono state preservate.
+
+**Verifiche**: statica 33/33 (+16 contratti zero-comment meccanici su tutti i file×slot: full-line
+e trailing, # e //, hardcoded e iniettati); e2e 17/17; astro check 0 errori. Prova del 9 visuale:
+errors TS e iana python completamente puliti, numeri di riga intatti. Baseline+inventory diff-read:
++0/−7 per lingua — esattamente i commenti rimossi, zero altra deriva. Gate ermetico: 0 errori,
+1240 passed/8 skipped, orphan OK. Flake investors-download 500 nel primo gate: 6/6 in isolamento,
+degrado noto sotto carico parallelo.
