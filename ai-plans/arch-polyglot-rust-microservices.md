@@ -1,0 +1,561 @@
+# Polyglot microservices — Rust conformance-first come terzo consumer della fabric Primebrick
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| arch-polyglot-root.md:34 | D2: dopo Python vengono .NET e Rust — design language-agnostic è business requirement | questa lane è l'esecuzione di quel requisito per Rust |
+| arch-polyglot-root.md:386 | WS4 RUST — evaluation quando WS2+WS3 hanno misurato il costo reale | entrambe le lane hanno misurato: la evaluation Rust è dovuta ora |
+| arch-polyglot-root.md:847-941 | pipeline unificata AST-skeleton + fragment synthesis, DR-9/10/11 | il converter si estende a `--lang rs`; LLM mai struttura, solo fragments frozen |
+| arch-polyglot-csharp-microservices.md:261 | percorso corretto = conformance-first, non layer-first | slicing per surface, mai layer monolitici |
+| arch-polyglot-csharp-microservices.md:265 | Python scritto a mano; C# usa pipeline ratificata | Rust segue la pipeline come C#, con onestà sui limiti di conversione automatica |
+| fabric-spec/spec/ext-json.md:40-56 | bigint bare number tokens, key order preservato, strict validation | RS-W02 ext-json è la vertical slice fondativa |
+| fabric-spec/harness/testee-protocol.md | testee = thin adapter JSONL stdin/stdout, judgment solo nel runner | testee rs sono thin adapter, mai reimplementazione |
+| primebrick-us-v3/docs/ai/workflow.md | TIC/TOC, piani in workspace ai-plans | questo piano è l'artefatto TIC; implementazione solo dopo PROCEED |
+| direttiva utente 2026-12-19 | "non farmi lo stesso scherzo con RUST" (decoratori) | la macro attributo è la slice RS-W05 anticipata, full-vocabulary dal primo giorno |
+| direttiva utente 2026-12-19 | lavorare fin da subito nel boilerplate dentro repo US, mai cartelle copia | rs-boilerplate nasce in primebrick-us-v3; probes solo in temp/ fuori dai repos |
+| direttiva utente 2026-12-19 | repos git li crea l'utente | §5.1 è la lista da chiedere, STOP finché non esistono |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-19 | cargo check depset pinned su rust:1.100.1-slim-trixie, async-nats feature `ring` | ✅ GREEN | RING_TRIXIE_CHECK_STATUS=0 in 14s (temp/rs-ring-check) | ring è il backend TLS raccomandato |
+| 2026-12-19 | cargo check stesso depset con feature `aws-lc-rs` | ✅ GREEN | AWS_LC_CHECK_STATUS=0 in 21s, ma richiede cmake+cc chain | aws-lc solo se serve FIPS |
+| 2026-12-19 | probe attributo-macro `#[entity]` (temp/rs-entity-macro-probe) | ✅ GREEN | macro genera META associata con 8 colonne corrette incl. audit+delete iniettati nella struct; type-inference via trait | i decoratori TS hanno equivalente Rust superiore: compile-time |
+| 2026-12-19 | lettura boilerplate TS registry | ✅ verificato | primebrick-us-v3/boilerplate/src/domain/entities/registry.ts — ENTITY_REGISTRY esplicito, i decoratori TS non auto-registrano | niente inventory/linkme: registry esplicito come TS |
+| 2026-12-19 | probe PG numerico (temp/rs-pg-probe) | ✅ GREEN | NUMERIC binary encode/decode byte-exact su 10 vettori, timestamptz decode, error mapping code/severity/constraint | codec custom Decimal confermato fattibile |
+| 2026-12-19 | probe PG array/binario (temp/rs-pg-array-probe) live su primebrick-postgres-18 | ✅ GREEN | int8[]/text[] unicode+escape+NULL/empty byte-exact; array a elementi custom componibili; timestamptz param roundtrip µs-exact; bytea 256/256; uuid v7; date | postgres-types array-impls copre gli array contractuali |
+| 2026-12-19 | probe NATS live (temp/rs-nats-probe) su primebrick-infra-net | ✅ GREEN | connect ok; pub/sub byte-exact su payload binario+non-ASCII; request/reply roundtrip (pattern callNats) | async-nats 0.53.0 de-risked sullo stack reale |
+| 2026-12-19 | probe crypto (temp/rs-crypto-probe) | ✅ GREEN | AES-256-GCM byte-match col wire format TS; HMAC-SHA256 key derivation match fixture; ed25519 manifest verify su canonical JSON SPKI | RS-W03 fabric-crypto senza rischi aperti |
+| 2026-12-19 | license scan depset | ✅ pulito | tutto MIT/Apache/BSD; MSRV floor 1.89 (async-nats/uuid) | pin toolchain ≥1.89, scelto 1.100.1 |
+| 2026-12-19 | probe crates.io naming | ✅ liberi ma non riservabili | HTTP 404 su primebrick{,-sdk,-core,-dal,-dal-pg,-decimal,-macros,-dal-macros}; policy vieta squatting: nomi si claimano solo pubblicando crate reali | decisione naming §5.3, pubblicazione solo dopo matrix+pilota |
+| 2026-12-19 | verifica assenza supporto num-bigint in postgres-types 0.2.15 | ✅ verificato | nessuna feature with-num-bigint nel Cargo.toml — int8 si legge come i64 e si converte nel Value model; numeric = codec custom Decimal | nessun blocker: conversione nel seam driver |
+| 2026-12-19 | matrix.json census | ✅ verificato | 42 surfaces, 611 casi; TS 611/611; PY 499/112fail su 7 surfaces; CS 111 su 4 surfaces; rs tutto blank | baseline di misura della lane |
+| 2026-12-19 | spiegazione TIC completa in chat + domande decisionali | ✅ consegnata | utente ha ratificato: DAL crate = `primebrick-dal-pg`, edizione Rust = 2024; richieste spiegazioni estese su macro crate e TLS (date in chat) | attese risposte su naming macros + TLS backend, poi richiesta creazione 4 repos §5.1 |
+
+## Status: 🟠 WIP — Plan date: 2026-12-19 — TIC completa, awaiting PROCEED
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | TIC: lettura piani/documenti normativi + misure empiriche (deps, macro, PG, NATS, crypto, registry) | ✅ done | 2026-12-19 | ledger sopra |
+| 2 | Piano Rust scritto in workspace ai-plans | ✅ done | 2026-12-19 | questo file |
+| 3 | Spiegazione completa in chat + decisioni utente (repos, naming, TLS, macros crate) | ⏳ not done | — | blocca RS-W00 |
+| 4 | RS-W00 activation gate (repos utente, scaffold, toolchain, enforcement, converter `--lang rs` fail-closed) | ⏳ not done | — | dopo PROCEED |
+| 5 | RS-W01 decimal-rs standalone + PG parity live | ⏳ not done | — | mirror decimal-cs |
+| 6 | RS-W02 ext-json 45/45 | ⏳ not done | — | vertical slice pipeline |
+| 7 | RS-W03 fabric-crypto 16/16 | ⏳ not done | — | |
+| 8 | RS-W04 type-mapping 37/37 | ⏳ not done | — | tokio-postgres admission |
+| 9 | RS-W05 entity authoring macro vertical proof + entity-authoring-parity 3/3 | ⏳ not done | — | anticipata per evidenza (§10.2) |
+| 10 | RS-W06…RS-W42 surfaces in manifest order | ⏳ not done | — | §10.2 |
+| 11 | RS-W43 boilerplate rs in us-v3 + pilota P1-P4 sullo stack Docker reale | ⏳ not done | — | §11 |
+| 12 | RS-HARDENING post-pilota | ⏳ not done | — | solo dopo evidenza pilota |
+
+---
+
+## 1. End-user outcome — definitive spec
+
+Spec osservabile, oggi RED perché non esiste alcuna implementazione Rust. Non aspirazionale: è ciò che il sistema reale deve rendere vero.
+
+Un team esterno Rust deve poter:
+
+1. creare un brick indipendente da un template cargo usando solo toolchain Rust + crates.io + Docker;
+2. referenziare i crate `primebrick-core`, `primebrick-dal-pg`, `primebrick-sdk` a versioni exact-pinned, senza Node/Bun/TypeScript nel suo ciclo di vita;
+3. dichiarare entità in Rust idiomatico con macro-attributi PrimeBrick — `#[entity(table=..., schema=..., auditable, deletable)]` sulla struct, `#[key]`/`#[column(...)]`/`#[unique]` sui campi — niente DSL neutra, niente ORM, niente handler axum hand-written, niente DTO di rinomina;
+4. avviare il brick in un container runtime pinned; in dev lo stesso brick gira containerizzato su `primebrick-infra-net` con rebuild/restart da bind mount Windows;
+5. vedere registrazione, heartbeat, OpenAPI/meta, CRUD pages auto-derivate, migrazioni firmate, audit columns/version/entity events, RBAC e RFC7807 indistinguibili da un brick TypeScript;
+6. non richiedere alcun branch o feature flag in FE/BE per linguaggio. Se FE o BE devono sapere che il brick è Rust, il port ha fallito.
+
+Prima prova end-user del pilota di sistema:
+
+- directory `primebrick-us-v3/rs-brick-test`, service code `rs_brick_test`, porta proposta `3021` (da verificare contro il port registry us-v3 in TOC);
+- `GET /svc/rs_brick_test/api/v1/entities/test_item/meta` via BE proxy conforme al golden/meta contract;
+- create/update/delete/restore rispettano shape, status, errori, version guard, audit columns e migrazioni esattamente come la fixture TS;
+- update stale → RFC7807 `internal_code=ERR01`, status 409; missing version → ERR02; chiavi extra top-level → stesso 400 TS;
+- NATS mostra register ack, heartbeat, unregister graceful, re-register su `service.gateway_online`;
+- FE esistente mostra list/create/detail senza modifiche;
+- audit trail appare solo dove la capability è dichiarata.
+
+---
+
+## 2. Stato del mondo verificato
+
+### 2.1 La harness misura già tre linguaggi
+
+Verifica empirica 2026-12-19 su `compliance/matrix.json`:
+
+- **42 superfici, 611 casi totali**;
+- TypeScript: **611/611 pass**;
+- Python: **499 pass / 112 fail** — 7 surfaces rosse (entity-meta-derivation, schema-ddl-generation, write-modes-runtime, ref-display-joins, iana-pair-validation, sequence-runtime, cache-runtime);
+- C#: **111 pass sulle 4 surfaces misurate** (ext-json, fabric-crypto, type-mapping, schema-domain);
+- Rust: colonna blank ovunque.
+
+### 2.2 Il costo delle lane è misurato — la evaluation WS4 è dovuta
+
+Il root plan subordinava Rust alla misura del costo reale di WS2 (Python) e WS3 (C#). Entrambe hanno misurato. Lezioni operative:
+
+- **Python**: porting a mano surface-per-surface. Funziona la disciplina di misura, ma la DX ha pagato: giorni persi perché i decoratori non erano stati usati come forma d'autoring. Lezione primaria per Rust: la forma d'autoring è il prodotto, non un dettaglio estetico da aggiungere dopo.
+- **C#**: pipeline AST-skeleton + fragment synthesis reale (155/205 simboli converted, 1 fragment T3, 45 excluded motivati, 4 unresolved sui target correnti — coverage-report.json del converter). La pipeline regge per un linguaggio quasi-isomorfo a TS.
+
+### 2.3 Rust non è C# — onestà sul gap di conversione
+
+Rust è molto più lontano da TypeScript di quanto non lo sia C#: ownership/borrowing, niente null, niente eccezioni, niente classi/ereditarietà, union types → enum+match, async model diverso, niente reflection runtime. Conseguenza onesta: il tasso di conversione automatica T1/T2 sarà PIÙ BASSO del C# e il residuo T3 (fragments) più alto. Questo non invalida la pipeline — i fragments sono frozen, reviewed, shrinking — ma la pianificazione deve aspettarselo e il design del value model (§4 D-RS8) deve essere chiuso PRIMA, perché è la decisione da cui dipende ogni emissione.
+
+### 2.4 Le domande di rischio sono già chiuse da probe, non da opinioni
+
+Tutto il ledger sopra è probe-driven: driver PG (inclusi array custom, numeric binario, timestamptz bidirezionale), NATS live, crypto byte-compat, macro-attributo con field injection, toolchain docker, licenze, MSRV. Non restano domande tecniche aperte pre-piano; restano solo decisioni di governance (§5, §13) che spettano all'utente.
+
+---
+
+## 3. Eredità — cosa resta, cosa è superseded
+
+Resta valido e viene conservato:
+
+- census contratto L0-L4 del piano C# §9 — il contratto è lo stesso per tutti i consumer;
+- correzione Ext-JSON: bigint bare number, mai marker stringa; strict validation con duplicate-key rejection; key order preservato;
+- problema Decimal: nessun tipo built-in sufficiente — serve il crate dedicato, mirror del contratto @primebrick/decimal;
+- distinzione `version` logical bigint vs storage; audit columns vs audit trail opt-in;
+- no ORM, no framework libero esposto, no DTO di rinomina, no config-via-env oltre DATABASE_URL;
+- boilerplate come forma pilota; system bricks nel monorepo us-v3;
+- pipeline converter con DR-9/10/11: mai editare generated, shell nativa thin, LLM mai struttura.
+
+Superseded/adattato per Rust:
+
+- reflection-time metadata loading (C#) → **compile-time macro expansion** (Rust): meglio, perché gli errori di vocabolario escono in compilazione, non a runtime;
+- `object?` value flow (C#/TS dynamic) → **enum chiuso `Value`** (D-RS8): Rust non ha dynamic typing e questo è un vantaggio di enforcement, non un limite;
+- ENTITY_REGISTRY esplicito in entrambi i mondi: in Rust niente inventory/linkme — verificato che TS stesso usa registry esplicito;
+- il converter è C#-only oggi (nessun `--lang` implementato): l'estensione multi-linguaggio è lavoro della RS-W00, non un dato esistente.
+
+---
+
+## 4. Decisioni di design derivate (D-RS)
+
+### D-RS1 — Toolchain: Rust 1.100.1 pinned exact, edition 2024
+
+`rust-toolchain.toml` con `channel = "1.100.1"` exact in ogni repo; immagine docker `rust:1.100.1-slim-trixie` (pullata e verificata: cargo/rustc 1.100.1). MSRV floor reale 1.89 (async-nats 0.53, uuid 1.29); il pin 1.100.1 è la toolchain di lavoro. Edition 2024 (stabile da 1.85): se RS-W00 trova attrito concreto con l'ecosistema pinned, fallback documentato a 2021 con motivazione ledgered. MSYS_NO_PATHCONV=1 su tutti i docker run da Git Bash Windows — gotcha verificato in probe.
+
+### D-RS2 — Repos creati dall'utente, mai scaffold fuori posto
+
+Mirror della regola C#/Python. §5.1 è la lista; il lavoro si ferma finché non esistono. Probes solo in `temp/` fuori dai repos; implementazione sempre dentro i repos finali dal primo byte.
+
+### D-RS3 — Dependency admission per-slice, mai blanket
+
+Ogni dipendenza entra nella slice in cui serve con motivazione in italiano semplice registrata in §8.3. Le admission candidate sono già probe-verificate (ledger), ma l'approvazione resta per-slice. Versioni exact (`=x.y.z`) ovunque — ecosistema doctrine.
+
+### D-RS4 — Entity declaration via proc-macro attributi — la risposta ai decoratori
+
+Questa è la decisione centrale della lane, presa su evidenza di probe, non estetica:
+
+```rust
+#[entity(table = "test_items", schema = "boilerplate", auditable, deletable)]
+pub struct TestItemEntity {
+    #[key]
+    #[column(pg_type = "uuid")]
+    pub uuid: Uuid,
+    #[unique]
+    #[column(length = 120, nullable = false)]
+    pub name: String,
+    #[column(nullable = true)]
+    pub note: Option<String>,
+    pub enabled: bool,
+}
+```
+
+Fatti verificati dal probe GREEN (temp/rs-entity-macro-probe):
+
+1. le **derive macro NON possono aggiungere campi** alla struct; le **attribute macro SÌ** — quindi `created_at`/`updated_at`/`version`/`deleted_at` vengono iniettati dal macro `#[entity(..., auditable, deletable)]`, esattamente come i mixin TS/Python;
+2. il macro genera metadati associati al tipo (`const META`) con shape byte-faithful al contratto: colonne, key/unique/nullable, audit/delete flags, type inference dal tipo Rust quando `pg_type` non è esplicito;
+3. la validazione del vocabolario può avvenire **in compilazione** (`compile_error!` su argomenti sconosciuti) — enforcement superiore a TS/Python dove è runtime;
+4. i proc-macro devono vivere in un crate separato per vincolo del linguaggio (§5.1) — non è una scelta, è il formato Rust.
+
+Invariante anti-Python (la lezione dei giorni persi): **il vocabolario completo dei decoratori è implementato nel macro fin dalla slice RS-W05** — parsing + carry in metadata di TUTTI i facet del censimento (Entity/Column/Key/Unique/audit/deletable/Ref/SequenceField/IanaOf/WriteOnce/Calculated/IsNotColumn/FieldSecured/CloneField/PublicEntity/AuditTrail + niche Partition/Retention/Index ecc.). I comportamenti runtime dei facet arrivano con le loro surfaces, ma una entity declaration scritta in RS-W05 non viene MAI riscritta dopo. La DX è il prodotto.
+
+### D-RS5 — ENTITY_REGISTRY esplicito, niente inventory/linkme
+
+Verificato nel boilerplate TS (`registry.ts`): i decoratori TS non auto-registrano — il servizio dichiara `ENTITY_REGISTRY = [ConfigEntryEntity, TestItemEntity]` esplicitamente. Rust fa lo stesso con una lista esplicita di metadati. Conseguenze: niente life-before-main, niente linker sections, niente unsafe-adjacent, due dipendenze in meno, controllo esplicito del perimetro schema del servizio — identico al riferimento. I probe inventory/linkme restano in temp/ come evidenza scartata.
+
+### D-RS6 — Tre classi di codice, mai confuse
+
+- **A — portable logic**: rigenerata dal converter (`--lang rs`) in `src/generated/`, mai hand-edited, verify gate byte-identical;
+- **B — thin native shell**: driver PG/NATS/HTTP/fs plumbing hand-written, niente business logic dentro;
+- **C — declarations**: entity structs + macro-attributi, codice d'autoring dei brick.
+
+### D-RS7 — DR-9/10/11 operative
+
+Generated mai editato a mano (fix nel template/sorgente); shell thin per costruzione; LLM mai struttura — solo body fragments dentro skeleton deterministico, frozen nel fragment ledger con hash strutturale.
+
+### D-RS8 — Value model: enum chiuso, la decisione strutturale Rust
+
+TypeScript/C# hanno un value space dinamico (`unknown`/`object?`). Rust no. La risposta NON è `serde_json::Value` (non rappresenta bigint arbitrari, decimal, bytea, ordine chiavi, rejection duplicati) né `Box<dyn Any>` (non serializzabile, non confrontabile). È un enum chiuso in `primebrick-core`:
+
+```rust
+pub enum Value {
+    Null,
+    Bool(bool),
+    Number(f64),        // IEEE754 double — ryu-js per la stampa byte-exact stile JS
+    BigInt(BigInt),     // num-bigint, arbitraria precisione wire
+    String(String),
+    Array(Vec<Value>),
+    Object(ObjectMap),  // insertion-ordered, duplicate-rejecting — implementation propria
+    Decimal(Decimal),   // semantico: wire "12.34d" self-describing
+    Instant(OffsetDateTime),
+    Bytes(Vec<u8>),     // bytea — wire degraded-object come da contratto TS
+    Vector(Vec<f32>),   // pgvector — wire erased-array
+}
+```
+
+Proprietà contrattuali:
+
+1. deserializzazione da wire produce SOLO i 7 kind base (null/bool/number/bigint/string/array/object) — decimal/instant/bytes/vector entrano solo via hydration PG o costruzione esplicita, esattamente come in TS dove entrano come class instances;
+2. la serializzazione ext-json definisce la degradazione per variant (Decimal→stringa "d"-suffixed, Vector→array, Bytes→oggetto degradato indicizzato, Instant→ISO string) replicando il comportamento catturato nei golden type-mapping (`wire/decimal-self-describing`, `wire/vector-erased-array`, `wire/bytea-degraded-object`);
+3. `Number` usa **ryu-js** per la stampa: JS `JSON.stringify` number formatting è contrattuale (byte-exactness) e il formatter default Rust differisce in edge cases;
+4. jsonb params coercion: bigint→f64 lossy documentato è contrattuale (golden `param/jsonb-bigint-coercion`), implementato nel seam DAL, mai nascosto;
+5. nota driver verificata: postgres-types 0.2.15 NON supporta num-bigint — non serve: int8 PG è sempre dentro i64 per definizione, il seam converte i64↔BigInt al boundary; numeric arbitrario passa dal codec custom Decimal (probe GREEN).
+
+### D-RS9 — Async runtime e shell: tokio + axum chiuso + async-nats + tokio-postgres, mai ORM
+
+- **tokio 1.54.2**: runtime standard industria, richiesto da tutto il resto del depset;
+- **axum 0.8.9**: HTTP shell CHIUSA — i brick authors non vedono mai axum; le route nascono dall'equivalente Rust di `makeServiceRoutes(...)`: una declaration produce router+OpenAPI+meta (lo spec non può driftare);
+- **async-nats 0.53.0**: probe live GREEN; features server_2_10/11/12/14+jetstream;
+- **tokio-postgres 0.7.19 + postgres-types 0.2.15**: driver thin, features `with-time-0_3`/`with-uuid-1`/`array-impls` — probe GREEN su tutto il dominio contrattuale;
+- **MAI sqlx/diesel/sea-orm**: sqlx compile-time checked queries e i derive ORM-style sono un secondo sistema di tipi che combatterebbe la generazione SQL dinamica metadata-driven della fabric — stesso motivo per cui il C# vieta EF Core. tokio-postgres è l'equivalente esatto di Npgsql: il driver, niente di più.
+
+### D-RS10 — serde escluso dal wire path per costruzione
+
+`serde`/`serde_json` NON entrano nel dependency graph di core/dal — enforced by cargo-deny `bans`, non da review. Motivo: ext-json è l'unico codec wire sanzionato (spec §1); se le entity struct non implementano `Serialize`, nessuno può accidentalmente serializzare col codec sbagliato. Il macro genera invece conversioni ext-json-native (`to_value`/`from_value`). Questo è enforcement-by-construction superiore a TS/Python/C#, dove la stessa regola è solo disciplinare. Eventuale uso interno non-wire di serde_json è admission per-slice esplicita — e probabilmente non serve: canonical json è ext-json stesso.
+
+### D-RS11 — Errori: forme manuali in core, thiserror admission per slice
+
+I messaggi d'errore sono contrattuali byte-level (ext-json errors, RFC7807 bodies, PG error mapping). Le error type sono enum/struct manuali con `Display` curato in core — zero dipendenza. Se emerge boilerplate massivo, `thiserror` è admission candidata per-slice con motivazione, mai blanket.
+
+### D-RS12 — System bricks nel monorepo us-v3
+
+`rs-boilerplate` e `rs-brick-test` vivono in `primebrick-us-v3` come py-boilerplate e i servizi TS. Dev-stack entry additiva in dev-stack.mjs, immagine docker propria, watcher polling obbligatorio (fs events non attraversano virtiofs — dottrina docker-dev).
+
+### D-RS13 — Dev container doctrine
+
+Bricks solo in container, mai processi host. Dockerfile multi-stage (runtime=prod baseline, dev additive). Reachability container-shaped: `primebrick-nats:4222`, `primebrick-postgres-18:5432`. La chain (fmt/clippy/test/deny) gira nel dev container pinned — il comportamento host non conta.
+
+### D-RS14 — `version` e audit restano distinti
+
+Come C#/TS/Python: audit columns (created_at/updated_at/version/deleted_at) sono una cosa, audit trail opt-in è un'altra. Il macro le gestisce come facet separati esattamente come i mixin TS.
+
+### D-RS15 — TLS backend NATS: ring raccomandato
+
+Entrambi probe-GREEN su slim-trixie: `ring` compila in 14s senza toolchain C extra; `aws-lc-rs` in 21s con cmake+cc. Nessun requisito FIPS nel perimetro. Raccomandazione: `ring`. Decisione finale utente (§13).
+
+---
+
+## 5. Repository/crate topology — proposte esecutive, creazione utente
+
+### 5.1 Repos da creare in RS-W00
+
+| repo proposto | crate/output | perché esiste | creato da |
+|---|---|---|---|
+| `primebrick-decimal-rs` | `primebrick-decimal` | port dedicato di @primebrick/decimal — leaf standalone (unica dep: num-bigint, perché Rust non ha bigint built-in); mirror del template decimal-cs con PG parity live | utente |
+| `primebrick-v3-core-rs` | `primebrick-core` | value model, ext-json, errori, crypto pure — zero I/O, zero framework | utente |
+| `primebrick-v3-dal-rs` | `primebrick-dal-pg` + `primebrick-macros` | cargo workspace: la libreria DAL e il proc-macro crate (vincolo Rust: i proc-macro non possono vivere in una lib normale — stesso repo, pattern tokio/tokio-macros) | utente |
+| `primebrick-v3-sdk-rs` | `primebrick-sdk` | boot, HTTP chiuso (axum shell), auth, NATS, config, lifecycle | utente |
+
+Il converter esiste già (`primebrick-v3-polyglot-converter`) e si estende — nessun nuovo repo tooling.
+
+### 5.2 Locations che non richiedono nuovi repos
+
+| path | ruolo |
+|---|---|
+| `primebrick-v3-fabric-spec/harness/testees/rs/` | thin adapters harness, mai implementation |
+| `primebrick-us-v3/rs-boilerplate` | boilerplate Rust di sistema/clone source |
+| `primebrick-us-v3/rs-brick-test` | pilota Rust di sistema |
+| `primebrick-workspace/scripts/dev-stack.mjs` | entries lifecycle additive |
+
+### 5.3 crates.io naming
+
+Probe 2026-12-19: TUTTI i candidati rispondono 404 (liberi): `primebrick`, `primebrick-sdk`, `primebrick-core`, `primebrick-dal`, `primebrick-dal-pg`, `primebrick-decimal`, `primebrick-macros`, `primebrick-dal-macros`. MA la policy crates.io vieta il name-squatting: pubblicare crate vuoti per riservare nomi è violazione. I nomi si claimano solo pubblicando crate reali e funzionanti — quindi la pubblicazione resta subordinata a matrix+pilota, esattamente come NuGet per C#. Fotografia, non reservation.
+
+Naming DAL: ✅ ratificato **`primebrick-dal-pg`** (decisione utente 2026-12-19) — onestà PG-specific, coerenza col naming C# PrimeBrick.Dal.Pg.
+
+Questione aperta macros: `primebrick-macros` (generico, pronto per eventuali macro SDK futuri) vs `primebrick-dal-macros` (preciso allo scope attuale). Raccomandazione: `primebrick-macros` — il crate è scoped nei docs; se mai servissero macro SDK vivono lì senza rinominare. Spiegazione estesa del vincolo proc-macro data in chat 2026-12-19, attesa risposta.
+
+### 5.4 Dependency graph
+
+```
+primebrick-decimal    leaf — solo num-bigint (Rust non ha bigint built-in)
+  ↑
+primebrick-core       zero I/O — value model, ext-json, crypto pure, errori
+  ↑                    (aes-gcm/hmac/sha2/ed25519-dalek/base64/hex/ryu-js/time/uuid per admission)
+primebrick-dal-pg     + tokio-postgres/postgres-types shell
+  ↑                    (+ primebrick-macros proc-macro crate — compile-time only, syn/quote/proc-macro2)
+primebrick-sdk        + tokio/axum/async-nats shell
+```
+
+Mai dipendenze inverse. `primebrick-core` non conosce axum/tokio-postgres/async-nats. `primebrick-dal-pg` non conosce HTTP/NATS. `primebrick-sdk` non reimplementa codec/crypto/SQL. Enforced da cargo-deny bans + arch lint nella chain.
+
+---
+
+## 6. Conversion pipeline TS→Rust — design esecutivo
+
+### 6.1 Onestà sullo stato del converter
+
+Il converter oggi è C#-only: nessun `--lang` implementato, `convert-expr.ts`/`convert-stmt.ts`/`csharp-emit.ts` emettono C# e non sono riusabili per Rust. Ciò che SI riusa: ts-morph parse infrastructure, manifest schema (esteso con targetLang additive), coverage report, verify gate byte-identical, fragment ledger con hash strutturale, doctrine DR-9/10/11, la disciplina dei tiers. Il backend Rust è nuovo: `rust-emit.ts`, `convert-expr-rs.ts`, `convert-stmt-rs.ts` — narrow, cresce per-slice.
+
+### 6.2 Aspettative di conversione oneste
+
+C# converte ~76% dei simboli automaticamente sui target correnti. Rust converte meno: ownership, lifetimes, mancanza di null/eccezioni/classi, union types→enum, async. Le aree dove la conversione deterministica regge: data constants, pure data carriers (interfaces→struct/enum), SQL string building, validation logic, canonicalization, error shapes. Le aree dove T3 fragments domineranno: closure state machines (ext-json parser), iterator chains complessi, tutto ciò che tocca il value model dinamico. I fragments sono piccoli, frozen, reviewed, shrinking — il meccanismo ratificato §12 root plan copre esattamente questo caso.
+
+### 6.3 Invarianti di processo identici al C#
+
+- generate/verify fail-closed: manifest invalido/targetless → stop, mai output silenzioso;
+- verify gate: rigenerazione byte-identical o fallimento — sia per `--lang cs` (regression guard: i target C# esistenti devono restare byte-identici dopo ogni modifica al converter) sia per `--lang rs`;
+- coverage report: ogni simbolo converted/fragment/excluded/unresolved con motivazione — niente drop silenziosi;
+- fragment ledger keyed su hash strutturale TS + pipeline version: source drift invalida, mai improvvisa;
+- il converter resta internal tooling, mai dipendenza runtime di nessun brick.
+
+---
+
+## 7. Harness integration Rust — design esecutivo
+
+### 7.1 Testee composite, mirror del pattern C#
+
+`harness/testees/rs/` contiene un cargo workspace testee con path-dependencies ai sibling repos `-rs` — "implementation is the input, never a copy". JSONL stdin/stdout batch mode, tagged descriptor codec incl. decimal/instant/vector/bytea, runner-only judgment. Un solo binario testee con dispatch per surface, non 30 progetti.
+
+### 7.2 Dispatch additivo in harness/run.ts
+
+Tabella dispatch esplicita per surface+language, registration additiva governed: `RS_TESTEES` in build-compliance.ts HARNESS_SURFACES, expectations in registry. Mai modificare il judgment condiviso — se serve adattare il runner per Rust, è un defect del contratto da riportare, non da aggirare.
+
+### 7.3 Live PG surfaces
+
+migration-outcomes e le altre surfaces live-PG richiedono il container postgres reale — il testee rs legge DATABASE_URL come gli altri linguaggi, stessa procedura harness.
+
+---
+
+## 8. Dev container, enforcement chain, supply chain
+
+### 8.1 Immagini e versioni
+
+| componente | pin | verifica |
+|---|---|---|
+| toolchain | rust 1.100.1 exact (rust-toolchain.toml) | probe compilazione depset GREEN |
+| dev/build image | `rust:1.100.1-slim-trixie` | pullata, cargo 1.100.1 verificato |
+| cargo-deny | 0.22.3 (MSRV 1.95 < 1.100.1 ok) | versioni probe |
+| cargo-audit | 0.23.0 (MSRV 1.88 ok) | versioni probe |
+
+### 8.2 Enforcement chain Rust
+
+La chain gira nel dev container, mai host. Ordine vincolato, first failure stops:
+
+1. `cargo fmt --check` — formattazione non negoziabile;
+2. `cargo clippy -- -D warnings` — lint level deny su warnings;
+3. `cargo test` — unit/integration golden-driven;
+4. `cargo deny check` — licenze (MIT/Apache/BSD only), advisories, bans;
+5. `cargo audit` — vulnerability feed;
+6. arch-lint: dependency direction core→dal→sdk + bans serde/sqlx/diesel dal wire path (enforcement-by-construction di D-RS10);
+7. converter `verify --lang rs` byte-identical per i target toccati.
+
+### 8.3 Dependency admission register (candidate probe-verificate, approval per-slice)
+
+| crate | version exact | scope | slice | evidenza probe | status |
+|---|---|---|---|---|---|
+| num-bigint | =0.5.1 | bigint wire/decimal | RS-W01/02 | depset compile GREEN | candidata |
+| ryu-js | =1.0.4 | f64 print byte-exact JS-style | RS-W02 | depset compile GREEN | candidata |
+| aes-gcm | =0.11.1 | AES-256-GCM wire crypto | RS-W03 | byte-match wire TS | candidata |
+| hmac/sha2 | =0.13.0/=0.11.3 | key derivation | RS-W03 | fixture match | candidata |
+| ed25519-dalek | =3.0.0 (+pkcs8) | migration manifest verify | RS-W03/W07 | canonical JSON verify GREEN | candidata |
+| base64/hex | =0.23.1/=0.4.3 | wire encodings | RS-W03 | probe crypto | candidata |
+| time | =0.3.55 | timestamptz/date/timestamp | RS-W04 | roundtrip µs-exact both directions | candidata |
+| uuid | =1.29.3 (v7) | uuid columns/ids | RS-W04 | v7 roundtrip GREEN | candidata |
+| tokio-postgres+postgres-types | =0.7.19/=0.2.15 | driver shell | RS-W04 | full probe suite GREEN | candidata |
+| bytes | =1.12.2 | binary plumbing | RS-W04 | depset compile | candidata |
+| tokio | =1.54.2 | async runtime | RS-W06+ | depset compile + NATS live | candidata |
+| axum | =0.8.9 | HTTP shell chiusa | http surfaces | depset compile | candidata |
+| async-nats | =0.53.0 (ring) | NATS shell | events/lifecycle | live probe GREEN | candidata |
+| futures-util | =0.3.34 | stream utilities | events/sse | depset compile | candidata |
+| syn/quote/proc-macro2 | pinned in RS-W05 | macro crate compile-time | RS-W05 | attr probe GREEN | candidata |
+| serde/serde_json | — | VIETATI nel wire path (D-RS10) | mai | enforcement cargo-deny bans | esclusi |
+| inventory/linkme | — | registry magic | mai | TS stesso usa registry esplicito | esclusi |
+| sqlx/diesel/sea-orm | — | ORM | mai | secondo type system anti-fabric | esclusi |
+
+---
+
+## 9. Census del contratto
+
+Identico al piano C# §9 — il contratto L0-L4 è language-neutral e non si duplica qui. Le 42 surfaces e i 611 casi della matrix corrente sono il perimetro di misura; la tabella slicing §10.2 le mappa tutte.
+
+---
+
+## 10. Execution plan — W-slices conformance-first
+
+### 10.1 Gate invariante di ogni slice
+
+Una slice Rust è chiusa solo quando tutti questi punti sono verdi nella stessa sessione o ledgered esplicitamente:
+
+1. converter `verify --lang rs` byte-identical per i target toccati — e `verify --lang cs` ancora byte-identical (regression guard cross-language);
+2. enforcement chain verde nei repos toccati (fmt/clippy/test/deny/audit/arch-lint);
+3. harness surface eseguita contro la real implementation Rust, mai mock;
+4. report harness scritto e matrix rigenerata solo da build-compliance.ts;
+5. failure list rs non cresce;
+6. full fabric-spec suite/extraction gate senza regressioni;
+7. commit pushati e merge verificati per ogni repo toccato, path-scoped;
+8. ledger+task table aggiornati prima della fine turno.
+
+### 10.2 Ordine e mapping delle 42 surfaces
+
+Deviazione motivata dal manifest order: **entity-authoring-parity è anticipata a RS-W05** invece che in fondo. Evidenza: la lezione Python (giorni persi sulla forma d'autoring) + il fatto che la surface non richiede DB né servizi (solo dichiarazioni + metadata projection) — anticiparla costa poco e de-riska la scommessa centrale della lane. Tutto il resto segue manifest order.
+
+| ordine | slice | surface | casi | repo dominante | dependency gate / note |
+|---|---|---|---:|---|---|
+| — | RS-W00 | activation gate | — | tutti | repos utente, scaffold, chain, converter `--lang rs` fail-closed |
+| — | RS-W01 | decimal-rs standalone | — | decimal-rs | num-bigint admission; PG parity live come decimal-cs; NON è una surface matrix ma il fondamento |
+| 1 | RS-W02 | ext-json | 45 | core-rs | ryu-js admission; prima vertical pipeline `--lang rs` |
+| 2 | RS-W03 | fabric-crypto | 16 | core-rs | aes-gcm/hmac/sha2/base64/hex admissions |
+| 3 | RS-W04 | type-mapping | 37 | dal-rs | tokio-postgres/time/uuid/bytes admissions; codec Decimal custom già probed |
+| 4 | RS-W05 | entity-authoring-parity | 3 | dal-rs/macros | syn/quote/proc-macro2 admissions; macro full-vocabulary; census entities byte-identical meta |
+| 5 | RS-W06 | sql-generation | 8 | dal-rs | query builder A + recording seam B |
+| 6 | RS-W07 | migration-outcomes | 11 | dal-rs | ed25519-dalek admission; live PG |
+| 7 | RS-W08 | write-path | 10 | dal-rs | actor propagation, audit/delta/version |
+| 8 | RS-W09 | read-path | 17 | dal-rs | hydration/deletedRecords/filter/paging |
+| 9 | RS-W10 | events | 6 | sdk/dal | async-nats admission |
+| 10 | RS-W11 | schema-domain | 13 | dal-rs | schema ownership |
+| 11 | RS-W12 | service-lifecycle | 7 | sdk-rs | register/heartbeat/re-register |
+| 12 | RS-W13 | entity-meta | 1 | dal/core | meta byte-conforme |
+| 13 | RS-W14 | config-resolution | 9 | sdk-rs | config_entries/hot reload |
+| 14 | RS-W15 | auth-gateway-identity | 9 | sdk-rs | provenance/RBAC input |
+| 15 | RS-W16 | http-server-boot | 11 | sdk-rs | axum admission; single closed pipeline |
+| 16 | RS-W17 | rpc-route-dispatch | 13 | sdk-rs | closed route table |
+| 17 | RS-W18 | route-auth-rbac | 9 | sdk-rs | fail-closed |
+| 18 | RS-W19 | route-apikey-auth | 10 | sdk-rs | — |
+| 19 | RS-W20 | route-mfa-stepup | 8 | sdk-rs | — |
+| 20 | RS-W21 | route-sse-stream | 7 | sdk-rs | cancellation/backpressure exact |
+| 21 | RS-W22 | route-traffic-enforcement | 17 | sdk-rs | enforcement before handler |
+| 22 | RS-W23 | entity-crud-core | 14 | sdk/dal | core entity operations |
+| 23 | RS-W24 | entity-extended-ops | 21 | sdk/dal | bulk/audit/restore/purge |
+| 24 | RS-W25 | entity-list-composition | 42 | sdk/dal | list assembly |
+| 25 | RS-W26 | entity-meta-merge | 5 | dal/core | — |
+| 26 | RS-W27 | nav-derivation | 20 | sdk-rs | — |
+| 27 | RS-W28 | entity-export-engine | 37 | sdk-rs | export formats admission da valutare |
+| 28 | RS-W29 | service-routes-composition | 6 | sdk-rs | una declaration → router+OpenAPI+meta |
+| 29 | RS-W30 | microservice-boot-env | 9 | sdk-rs | closed env |
+| 30 | RS-W31 | message-key-provider | 6 | sdk/dal | — |
+| 31 | RS-W32 | secret-vault-reader | 6 | sdk/dal | no secret leakage |
+| 32 | RS-W33 | boot-orchestration | 5 | sdk-rs | same causal order |
+| 33 | RS-W34 | logger-format | 15 | core/sdk | exact bytes/colors/tags |
+| 34 | RS-W35 | http-provenance | 25 | sdk-rs | — |
+| 35 | RS-W36 | entity-meta-derivation | 66 | dal/macros | la validazione profonda del vocabolario — macro già full-vocabulary da RS-W05 |
+| 36 | RS-W37 | schema-ddl-generation | 8 | dal-rs | — |
+| 37 | RS-W38 | write-modes-runtime | 13 | dal-rs | — |
+| 38 | RS-W39 | ref-display-joins | 8 | dal-rs | — |
+| 39 | RS-W40 | iana-pair-validation | 8 | dal-rs | tz data decision nella slice |
+| 40 | RS-W41 | sequence-runtime | 9 | dal-rs | — |
+| 41 | RS-W42 | cache-runtime | 7 | sdk/dal | — |
+
+### 10.3 RS-W00 — activation gate (nessuna conformance claim)
+
+Sequenza vincolata:
+
+1. chiedere all'utente i quattro repos §5.1 — STOP finché non esistono;
+2. scaffold baseline in ogni repo: gitflow docs minime, AGENTS/README, rust-toolchain.toml pinned, Cargo.toml workspace, `.gitattributes`, crate vuoti compilabili, dev Dockerfile, chain script;
+3. converter: estensione `--lang rs` con skeleton fail-closed — stesso contratto fail-closed del C#, regression guard che `--lang cs` resta byte-identical;
+4. enforcement chain operativa su codice baseline (fmt/clippy/deny/audit/arch-lint minimo);
+5. pull/verifica `rust:1.100.1-slim-trixie` nel dev Dockerfile; `cargo --version` dentro container è la prova;
+6. nessun testee conformance ancora: la prima misura è RS-W02.
+
+Exit RED/VERDE end-user: un maintainer esegue la chain in ogni repo e vede fmt→clippy→test→deny→audit verdi su baseline; il converter risponde fail-closed "no conversion targets" per `--lang rs` finché il manifest non viene popolato in RS-W02.
+
+### 10.4 RS-W01 — decimal-rs, il fondamento numerico
+
+Mirror del template decimal-cs (repo separato per decisione già ratificata nel programma): crate standalone `primebrick-decimal`, rappresentazione `v × 10^-scale` su num-bigint, API funzionale (`add(a,b)`), value objects immutabili, PG parity `select_div_scale` ≥16 sig digits, HALF_UP default, wire `"12.34d"`, PG param plain string, NaN/Infinity throw, flag `periodic`. Test: battle-test matrix + live PG parity harness nel dev container contro postgres:18.x come decimal-cs. Nessuna conformance matrix surface — è il leaf del dependency graph e RS-W02/RS-W04 dipendono da esso.
+
+### 10.5 RS-W02 — ext-json, vertical slice fondativa
+
+Come CS-W01: se la pipeline `--lang rs` non regge ext-json, il programma Rust si ferma qui invece di accumulare debito. Sequenza: conversion manifest per ext-json.ts → skeleton deterministico → T1/T2 bodies, T3 fragments ledgered → core compila → testee thin → dispatch rs → harness RED→loop→45/45 GREEN → matrix cella rs `+` → verify byte-identical entrambe le lingue → chain green → merges.
+
+### 10.6 RS-W05 — entity authoring, la prova DX centrale
+
+1. macro crate `primebrick-macros` nel workspace dal-rs: `#[entity(...)]` + field attributes full-vocabulary;
+2. metadata model in dal-rs con shape byte-conforme al contratto;
+3. census entities (customer-full, apikey-audit-only, telemetry-plain) dichiarate in Rust producono meta byte-identico — entity-authoring-parity 3/3;
+4. compile-error tests: vocabolario sbagliato → `compile_error!` con messaggio curato (enforcement superiore a TS/Python);
+5. generated conversion methods `to_value`/`from_value` ext-json-native — niente serde.
+
+### 10.7 Regola di avanzamento
+
+Ogni riga §10.2 è una slice separata. Non si apre la successiva se la precedente non è chiusa secondo §10.1. Dependency admission contestuale all'apertura della slice; stop se non approvata. Ambiguità contrattuali → fix prima in fabric-spec/reference secondo root governance; il Rust non inventa la risposta.
+
+---
+
+## 11. Post-conformance — boilerplate, pilota, hardening
+
+### 11.1 RS-W43 — boilerplate e toolchain brick
+
+`primebrick-us-v3/rs-boilerplate` con ENTITY_REGISTRY esplicito, config_entries, migrations firmate, dev-stack entry, immagine docker multi-stage. Il boilerplate è il clone source per bricks di sistema.
+
+### 11.2 Pilota P1-P4
+
+Come piano C# §11.2-11.5 ma in Rust: skeleton citizenship → entity CRUD/migrations/meta → actions/RBAC/errori/config → events/audit/shutdown. Mai dichiarare vittoria a matrix verde senza pilota reale sullo stack Docker.
+
+### 11.3 RS-HARDENING
+
+Solo dopo evidenza pilota: performance, release packaging crates.io reale (che clama i nomi §5.3), docs end-user, template cargo.
+
+---
+
+## 12. Rischi e mitigazioni
+
+| rischio | probabilità | mitigazione |
+|---|---|---|
+| conversione automatica T1/T2 più bassa del C# | alta | atteso per design: T3 fragments frozen/shrinking; RS-W02 è la kill-switch early |
+| borrow checker complica il value model dinamico | media | enum chiuso + ownership chiara per costruzione; probe già validati sui pattern chiave |
+| macro full-vocabulary sottostimato | media | RS-W05 anticipata proprio per misurarlo presto; worst case si espande la slice prima di costruire sopra |
+| crates.io naming occupato al momento della pubblicazione | bassa | fotografia 404 oggi; pubblicazione lontana; se occupato torna all'utente |
+| edition 2024 friction | bassa | fallback 2021 documentato, ledgered |
+| runtime perf non misurata | — | non è un gate delle slice; hardening post-pilota |
+
+---
+
+## 13. Decisioni aperte per l'utente (bloccano RS-W00)
+
+Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
+
+1. **repos**: creare i 4 repos §5.1 (primebrick-decimal-rs, primebrick-v3-core-rs, primebrick-v3-dal-rs, primebrick-v3-sdk-rs) — ⏳ azione utente pendente;
+2. **naming DAL crate**: ✅ **RATIFICATO `primebrick-dal-pg`** (decisione utente 2026-12-19) — onestà PG-specific, coerenza col naming C# PrimeBrick.Dal.Pg;
+3. **naming macro crate**: ⏳ pendente — l'utente ha chiesto spiegazione estesa del concetto di proc-macro crate; spiegazione data in chat (vincolo Rust: i plugin del compilatore devono stare in un crate separato; la scelta è solo il nome pubblico), attesa risposta tra `primebrick-macros` (raccomandato) e `primebrick-dal-macros`;
+4. **TLS backend NATS**: ⏳ pendente — l'utente ha chiesto spiegazione estesa; spiegato in chat che il nostro NATS interno è plaintext e il TLS è codice dormiente per scenari futuri esterni; attesa risposta tra `ring` (raccomandato) e `aws-lc-rs` (FIPS-capable);
+5. **edizione Rust**: ✅ **RATIFICATA 2024** (decisione utente 2026-12-19) — fallback 2021 solo se RS-W00 misura attrito concreto, con motivazione ledgered;
+6. **converter**: conferma che l'estensione `--lang rs` vive nel repo converter esistente (raccomandato) vs tooling separato — ⏳ nessun veto espresso, si assume raccomandazione salvo veto.
+
+## 14. NON-goals espliciti
+
+- niente pubblicazione crates.io prima di matrix+pilota;
+- niente supporto database diversi da PostgreSQL;
+- niente ORM-style derive entities (sqlx/diesel patterns) — la metadata è la fonte;
+- niente async runtimes alternativi (async-std, smol);
+- niente WASM/embedded targets;
+- niente ottimizzazioni performance pre-pilota;
+- niente FE/BE branches per linguaggio — mai.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
