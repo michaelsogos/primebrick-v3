@@ -63,6 +63,31 @@ Un maintainer esterno, senza alcuna conoscenza interna, deve poter:
 
 RED evidence pre-implementazione (2026-12-19): i 4 repo contengono solo LICENSE + initial commit su main — nessun Cargo.toml, nessuna chain, nessun Dockerfile; il converter non conosce alcun flag `--lang` (verify.ts/generate.ts letti in sessione: nessun parsing argomenti). Ogni punto della spec è quindi RED per costruzione.
 
+## DOC RECEIPTS — turno RS-W01 execution (2026-12-21/22) — PROCEED utente: "DOTTRINA PROCEDI" + ordine workspace hygiene
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano §10.4 | RS-W01 decimal-rs: mirror decimal-cs, v×10^-scale su num-bigint, API funzionale, PG parity select_div_scale ≥16 sig, HALF_UP, wire "12.34d", PG plain string, NaN/Infinity throw, flag periodic; battle matrix + live PG parity harness vs postgres:18.x | è l'intero scope implementativo |
+| questo piano §8.3 riga num-bigint | =0.5.1 exact, scope bigint wire/decimal, probe depset compile GREEN | admission RS-W01 contestuale all'apertura slice |
+| primebrick-decimal/src/decimal.ts:1-160 | tipo valore immutabile, frozen; parse regex con esponenti; scale preserved; toString canonico padStart; wire "…d"; dec() coercion bigint/number/string | mirror semantico byte-faithful — ogni riga della matrix TS ha controparte Rust |
+| primebrick-decimal/src/ops.ts:1-290 | divRound per rounding mode con segno; select_div_scale via quotientWeight base-10000; div k-scaling; mod truncated; cmp scale-blind; periodic merge | la logica è un port quasi-meccanico su num-bigint (stessa divisione truncata) |
+| primebrick-decimal/test/decimal.test.ts:1-260 | battle matrix: 18 parse cases, 12 reject, coercion, wire, 14 arith, division modes, mod, comparison, scale ops, 6 PG goldens | la suite Rust porta le STESSE righe — mirror coverage |
+| primebrick-decimal-cs/.../PgLiveParityTests.cs:1-80 | PG è l'oracolo: SELECT (a::numeric OP b::numeric)::text byte-compared; 13×10 operandi × 5 op = 650 casi live; env var fail-closed mai skip | harness Rust identico: tokio-postgres dev-dep, stessa cross-product matrix, stessa fail-closure |
+| primebrick-decimal-cs/AGENTS.md sezione D-W05 | oracle throwaway postgres:18.4 su docker network dedicata; CI service container; documentato per il maintainer | stessa forma documentata nell'AGENTS rs + CI service |
+| bigdecimal/rust_decimal ecosystem precedent | parsing Result, arithmetic panic on division-by-zero | Rust non ha eccezioni: il mirror del TS throw è panic documentato (precedente ecosystem) + parse fallibile con DecimalError tipato |
+
+### RS-W01 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Uno sviluppatore Rust che consuma `primebrick-decimal` deve poter:
+
+1. **D1** — scrivere `use primebrick_decimal::{dec, add, div};` e calcolare matematica decimale esatta: la battle-test matrix completa (tutte le righe TS: 18 parse + 12 reject + coercion + wire + 14 arithmetica + division modes + mod + comparison + scale ops + 6 golden PG) passa in `cargo test` nel dev container;
+2. **D2** — parità PostgreSQL live: con un oracle postgres:18.4 raggiungibile e `PBD_PG_CONNECTION` impostata, la suite confronta byte-exact output libreria vs `SELECT (a::numeric OP b::numeric)::text` per l'intera cross-product matrix (13×10 operandi × 5 operatori = 650 casi) + rounding-mode matrix live; env var assente → i test FALLISCONO con istruzioni, mai skip silenzioso;
+3. **D3** — dependency hygiene: unica runtime dep `num-bigint =0.5.1` exact; tokio-postgres/tokio solo dev-dependencies per l'harness; chain completa (fmt/clippy/test/deny/audit/arch-lint) verde con esse — il crate resta foglia del grafo;
+4. **D4** — fedeltà di formato: `to_wire()` emette `"12.34d"`, `to_pg()` plain string senza suffisso, scala preservata (`12.3400` strict-diverso da `12.34`), `periodic` propaga attraverso le operazioni, NaN/Infinity rifiutati in parsing/coercion;
+5. **D5** — divisione PG-faithful: `div(1,3)` → `0.33333333333333333333` periodic=true; `div(10,4)` → `2.5000000000000000` scale 16; division-by-zero → panic documentato (mirror del throw TS, precedente ecosystem bigdecimal); rounding modes tutti provati;
+6. **D6** — compile-enforced quality: doc-test eseguibile nel crate che specchia l'uso TS (`mul(add(price, fee), qty)`); zero warning clippy con `-D warnings`.
+
+RED evidence pre-implementazione (2026-12-21): il crate contiene solo il baseline scaffold RS-W00 (lib.rs vuoto + 1 test fumogeno) — ogni punto è RED per costruzione. Il RED meccanico della spec è dimostrato eseguendo la suite matrix scritta PRIMA dell'implementazione e osservandola fallire sul baseline vuoto.
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
@@ -87,8 +112,12 @@ RED evidence pre-implementazione (2026-12-19): i 4 repo contengono solo LICENSE 
 | 2026-12-21 | non-vacuità enforcement (spec S3) | ✅ provata due volte | serde `=1.0.228` iniettato in decimal-rs: (1) senza lockfile refresh la chain muore al gate `--locked`; (2) con lock refresh arch-lint step 6 RED con messaggio esatto `./Cargo.toml:12` + D-RS10; rimozione → ritorno pulito | — |
 | 2026-12-21 | converter `--lang` lane gate (spec S4) — worktree separato feature/rs-w00-lang-rs | ✅ GREEN chiuso in develop | parseLangArg condiviso generate/verify/coverage; target.lang opzionale (assente=cs, back-compat); `verify --lang rs` exit 1 "no conversion targets"; flag sconosciuti rifiutati; lane non-cs con target → fail-closed pre-emitter (rs emission = RS-W02); regression: verify cs byte-identical a develop pristino (stessi 5 drift pre-esistenti della lane batch-12 in volo, provato via stash — NON regressione); 12 test nuovi + suite 39/39 green; merged develop, branch deleted, worktree removed | — |
 | 2026-12-21 | gitflow finish 4 repo (spec S5) | ✅ chiuso governato | bootstrap-discovery: primo finish bloccato perché su develop manca ancora .gitignore → target/ untracked blocca cleanOrDie; risolto eliminando build output e ri-eseguendo (tool idempotente by design); develop ora porta .gitignore — problema strutturalmente irripetibile; audit ✓ clean ×4, main intoccato all'initial commit | RS-W00 completo |
+| 2026-12-22 | RS-W01 RED meccanico pre-implementazione | ✅ RED dimostrato | suite matrix.rs+pg_parity.rs scritte PRIMA del crate: cargo test sul baseline vuoto fallisce con unresolved import degli esatti simboli contrattuali (E0432) | implementazione |
+| 2026-12-22 | RS-W01 divergenza divisione riscoperta empiricamente | 🔴 RED poi design | la harness live su PG 18.3 ha beccato 3 casi (10/0.001, 1.00/1, 1.00/0.0001) in cui il climb esatto TS diverge di 4 zeri dal PG reale: il TS non copre i quozienti esatti potenza di 10000; il mirror C# aveva già ratificato il mondo a due semantiche (2026-12-16) — specchiato: div() default Exact (cross-language TS), div_semantics PostgreSql = select_div_scale verbatim (base-10000 head weight/firstdigit) byte-exact | harness due modalità |
+| 2026-12-22 | RS-W01 chain GREEN in dev container, oracle postgres:18.4 esatto (spec D1-D6) | ✅ GREEN | matrix 31/31 (righe TS mirrorate); pg_parity 3/3: 650 casi cross-product byte-exact vs SELECT (a::numeric OP b::numeric)::text (divisione: PG-mode byte-exact + exact-mode stesso numero scala-blind e scala mai > PG), 40 round() live, 9 TIC golden; fail-closure senza PBD_PG_CONNECTION provata (panic con istruzioni, mai skip); doc-test eseguibile green; clippy -D warnings pulito; deny/audit/arch-lint green | finish governato |
+| 2026-12-22 | RS-W01 gitflow finish + prova del 9 su develop | ✅ chiuso governato | merge 06fab8b in develop pushato, branch deleted, audit ✓ clean; chain rieseguita post-merge su develop: GREEN identica (31+3+1 test) | RS-W01 COMPLETO — prossima RS-W02 ext-json |
 
-## Status: 🟢 RS-W00 COMPLETE — Plan date: 2026-12-19 — activation gate superato, prossima slice RS-W01 (primebrick-decimal)
+## Status: 🟢 RS-W01 COMPLETE — Plan date: 2026-12-19 — primebrick-decimal in develop con parità PG live provata, prossima slice RS-W02 (ext-json)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -96,7 +125,7 @@ RED evidence pre-implementazione (2026-12-19): i 4 repo contengono solo LICENSE 
 | 2 | Piano Rust scritto in workspace ai-plans | ✅ done | 2026-12-19 | questo file |
 | 3 | Spiegazione completa in chat + decisioni utente (repos, naming, TLS, macros crate) | ⏳ not done | — | blocca RS-W00 |
 | 4 | RS-W00 activation gate (repos utente, scaffold, toolchain, enforcement, converter `--lang rs` fail-closed) | ✅ done 2026-12-21 | chain GREEN ×4 in dev container, non-vacuità provata, converter lane-gate in develop, gitflow audit ✓ clean ×4 | prossima: RS-W01 decimal |
-| 5 | RS-W01 decimal-rs standalone + PG parity live | ⏳ not done | — | mirror decimal-cs |
+| 5 | RS-W01 decimal-rs standalone + PG parity live | ✅ done | 2026-12-22 | 650 casi byte-exact vs PG 18.4 live, due semantiche divisione specchiate, chain green, merged develop |
 | 6 | RS-W02 ext-json 45/45 | ⏳ not done | — | vertical slice pipeline |
 | 7 | RS-W03 fabric-crypto 16/16 | ⏳ not done | — | |
 | 8 | RS-W04 type-mapping 37/37 | ⏳ not done | — | tokio-postgres admission |
