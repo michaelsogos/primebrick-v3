@@ -390,7 +390,24 @@ T5. compliance matrix: write-path guadagna il `+` rs, diff esattamente una riga.
 
 RED meccanico atteso pre-implementazione: 0/10 — adapter rs inesistente.
 
-prossima slice RS-W08 (write-path, 10 casi — actor propagation, audit/delta/version, live PG)
+### RS-W08 write-path — GREEN (2026-12-23)
+
+Harness write-path sul testee rs: **10/10 PASS** su PG live, byte-exact dopo masking posizionale — misurato tre volte, l ultima su develop mergiato (prova del 9). Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11 — sette superfici rs verdi contemporaneamente. Compliance matrix: `| write-path | + | + |  | + |` — rs avanti al cs per la terza volta consecutiva; diff esattamente una riga.
+
+Costruzione: `executor.rs` in primebrick-dal-pg — trascrizione integrale del write-side di executor.py: add/update/delete/restore single-row con CTE conflict-detection (IS NOT DISTINCT FROM + pg_raise ERR04/ERR05/ERR10 con ::text casts), version-guard ottimistico con disambiguazione zero-righe server-side (ERR01 verbatim `Optimistic Concurrency Violation`), audit stamping clock_timestamp inline, delta {old,new} con bigint→number-se-sicuro/ISO-instant/uuid-stringa, forced updated_at/updated_by, audit INSERT gated su audit_trail, shape_result ordine-dichiarazione meno id. Decode OID-driven nel value model chiuso (int8→BigInt, int4→Number, timestamptz→Instant, uuid→Str — divergenza driver mirrorata). jsonb codec hand-rolled version-byte+utf8 — zero serde. Entità fixture dichiarata in authoring form col macro RS-W05 — write-meta derivata, convergenza single-declaration chiusa: authoring→meta→SQL→esecuzione→audit, il cerchio intero.
+
+Lezioni ledgered:
+1. **prepare_typed per il restore shape** — in restore `$1` (deleted_by actor) non è referenziato dallo SQL; psycopg lo scartava silenziosamente col rebinding posizionale %s, tokio-postgres dichiara ogni parametro e PG non può inferire il tipo di un parametro non referenziato (42P18). Fix: prepare_typed con tipi espliciti — lo SQL di riferimento mai alterato.
+2. **il rebinding psycopg %s non ha esistenza in Rust** — tokio-postgres parla $n nativi: il seam di traduzione del port python collassa interamente.
+3. **error_code è sempre presente** nell outcome thrown (anche null) — il golden lo porta come chiave contrattuale, mai omessa.
+4. race discipline violata e rimisurato: mai editare sorgenti mentre il regression batch builda (seconda occorrenza — la disciplina ora include: batch solo post-commit).
+5. gitignore gap: harness/testees/rs/target/ non è ignorato repo-wide — i finish esigono tree pulito; workaround zero-costo: mv target fuori repo durante i finish. Candidato hardening: entry .gitignore repo-level (proposta all utente, non applicata unilateralmente).
+
+Ammissioni: uuid =1.29.3, bytes =1.12.2, tokio-postgres features with-uuid-1/with-time-0_3 — candidate pre-approvate RS-W04, consumo reale ora. Nessuna altra.
+
+Finish governati: feature/rs-w08-write-path (dal-rs), feature/rs-w08-writepath-testee + feature/rs-w08-compliance (fabric-spec) — tutti in develop, pushati, cancellati. Develop fabric-spec: fe80ac5.
+
+prossima slice RS-W09 (read-path, 17 casi — hydration/deletedRecords/filter/paging)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
