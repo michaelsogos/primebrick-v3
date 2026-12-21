@@ -165,6 +165,32 @@ Scoperte e ledger della slice:
 - **evidenza migration-outcomes degradata**: il report copiato dal checkout principale portava una misura sweep senza PG live (3/8); rimisurata fresca col PG live nella stessa sessione: 11/11 — la matrice non si è mossa di una virgola fuori dalla riga type-mapping;
 - **harness rs docker target esteso**: il mount list ora include primebrick-v3-dal-rs e primebrick-decimal-rs — ogni repo path-referenziato dalla composite deve essere montato o cargo fallisce la risoluzione del manifest nel container.
 
+### RS-W06 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **T1** — eseguire la harness sql-generation sul testee rs nel dev container e ottenere **8/8 PASS**: le 6 famiglie di operazioni (add/update/delete/findByUUID/findAll + addMany/updateMany/deleteMany temp-table bulk) generano SQL byte-exact contro i golden — CTE con conflict detection IS NOT DISTINCT FROM, guard probes pg_raise ERR01/03/04/05/10, version guard ottimistico, audit stamp clock_timestamp() inline mai parametri, allocation params logica per-write-position mai testuale, RETURNING canonico completo;
+2. **T2** — la generazione è metadata-driven REALE: il builder consuma `EntityMeta` prodotto dal macro RS-W05 — TestItemEntity nel testee è dichiarata in forma authoring (`#[entity(table = "test_items", schema = "boilerplate", auditable, deletable)]`), mai ricopiata a mano — la prima slice dove il macro incontra il suo consumatore naturale;
+3. **T3** — i builder sono puri (steps `[(sql, params)]` ordinati, zero I/O): il recording seam non serve perché la generazione non brancha mai sulle risposte — prova: il port py byte-exact passa con builder puri; i descrittori dei params riflettono la coercizione number-semantics degli slot integer in bulk (bigint → number lossy onesto);
+4. **T4** — compliance matrix: riga sql-generation rs cella `+` da esecuzione reale — registrazione dopo la misura;
+5. **T5** — chain verde in dal-rs; nessuna nuova ammissione (il tmp-name hex16 masked: unicità da timestamp+contatore atomico, zero dipendenze — il masking del runner copre la forma);
+6. **T6** — regression zero sulle altre superfici rs dello stesso composite.
+
+Doc receipts (doc:line — letti questa sessione):
+
+| doc | linee | cosa vincola |
+|---|---|---|
+| fabric-spec/golden/sql/vectors.json | intero (8 casi) | SQL byte-exact per statement, params descrittore-esatti, step count per op |
+| fabric-spec/harness/run.ts | driver sql-generation (mask `tmp_(add|update|delete|old)_…_[0-9a-f]{16}` runner-side), deepEqual params | la testee mai normalizza — il masking è runner-side; params confrontati come alberi descrittore |
+| fabric-spec/harness/testees/ts/sql-testee.ts | intero | protocollo sql-generate → sql-transcript `{sql, params}` |
+| fabric-spec/tools/sql-fixture.ts | describe/materialize + recording contract | descrittori tagged (decimal "…d", instant ISO, bytea base64, vector array) |
+| primebrick-v3-dal-py/src/primebrick_dal/sqlgen.py | 1-571 intero | il nucleo semantico byte-proven: allocation logica params, coercion note, CTE shapes verbatim — sorgente di trascrizione primaria |
+| primebrick-v3-dal-py/src/primebrick_dal/entity.py | 161-183 TEST_ITEM | column inventory canonico (audit → deletable → key → domain) + domain_columns esclude key+audit+deletable |
+| primebrick-us-v3/boilerplate/.../test_item_entity.ts | intero | la dichiarazione di riferimento che il testee rs mirrora col macro |
+| questo piano | slice table RS-W06 (query builder A + recording seam B) | scope ratificato |
+
+RED evidence pre-implementazione (2026-12-23): dal-rs non ha nessun modulo sqlgen; il testee rs non ha adapter sql; la cella rs sql-generation della matrix è blank (anche cs è blank — superficie aperta per entrambe le lane, ts+py soli conformi). Il RED meccanico si dimostra eseguendo la harness sql-generation sull'adapter rs inesistente.
+
 ### RS-W05 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
 
 Un runner di conformance / uno sviluppatore Rust deve poter:
