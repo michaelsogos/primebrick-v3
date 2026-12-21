@@ -28,5 +28,8 @@ packages:
   - "../primebrick-v3-core-cs"
   - "../primebrick-v3-sdk-cs"
   - "../primebrick-decimal-cs"
-
+  - "../primebrick-v3-dal-rs"
+  - "../primebrick-v3-core-rs"
+  - "../primebrick-v3-sdk-rs"
+  - "../primebrick-decimal-rs"
   
