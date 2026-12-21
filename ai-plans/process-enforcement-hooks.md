@@ -260,3 +260,10 @@ Un commit non pushato nel repo R è affare della sessione SOLO SE tocca almeno u
 4. caso misto propri+foreign nello stesso commit → BLOCK (conservativo)
 5. turno senza edit → PASS (regressione anti-falsi-positivi)
 Eseguibile in buildbox (docker-infra) per dottrina esecuzione-in-container.
+
+### H1 ledger esecuzione (2026-12-21)
+- spec RED scritta `scripts/stopgate-push-precision.test.mjs` — 5 gate end-user su fixture git reali. RED onesto catturato: **P1+P4 fallivano** — e la radice misurata è doppia: non solo la granularità repo-wide, ma il path di scan hardcoded `D:/git/primebrick/` mentre ogni altro check onora `WS_ROOT` — il gate era intestabile per design e cieco a clone/lane radicati altrove. P2 passava vacuamente PER IL BUG STESSO (scansione di path inesistente → skip) — la riprova dopo il fix è il green vero.
+- implementazione nella canonica `hooks-userlevel/primebrick-stop-gate.mjs`: correlazione per-file via `git log @{u}..HEAD --name-only` ∩ file editati dalla sessione; caso misto conservativo=blocco; hardcode rimosso.
+- **spec GREEN 5/5 su host** e **5/5 nel buildbox docker** (dottrina esecuzione-in-container onorata: `docker run primebrick-buildbox:dev node --test`).
+- canonica della hook-suite user-level stabilita in `primebrick-workspace/hooks-userlevel/` (era non versionata in AppData — l'anomalia strutturale chiusa); deploy canonica→AppData verificato byte-identical.
+- prova del 9 end-user: eseguita col commit di questo ledger stesso come fixture reale (vedi chat di sessione — scenario foreign/own/discharged contro il gate deployato reale).
