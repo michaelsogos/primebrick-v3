@@ -88,6 +88,33 @@ Uno sviluppatore Rust che consuma `primebrick-decimal` deve poter:
 
 RED evidence pre-implementazione (2026-12-21): il crate contiene solo il baseline scaffold RS-W00 (lib.rs vuoto + 1 test fumogeno) — ogni punto è RED per costruzione. Il RED meccanico della spec è dimostrato eseguendo la suite matrix scritta PRIMA dell'implementazione e osservandola fallire sul baseline vuoto.
 
+## DOC RECEIPTS — turno RS-W02 execution (2026-12-22) — PROCEED utente dopo chiusura RS-W01
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano §10.5 | RS-W02: manifest ext-json.ts → skeleton → T1/T2/T3 ledgered → core compila → testee thin → dispatch rs → harness 45/45 → matrix rs `+` → verify byte-identical entrambe le lingue → chain green | è l'intero scope della slice |
+| questo piano §10.2 riga 1 | ext-json 45 casi, core-rs, ryu-js admission, prima vertical pipeline `--lang rs` | admission ryu-js =1.0.4 contestuale: registrata approvata in §8.3 (era candidata probe-verified GREEN nel depset) |
+| fabric-spec/spec/ext-json.md:1-250 | contratto v0.2.0: bigint bare number tokens esatti a lunghezza arbitraria; key order preservato; strict validation dup-key/trailing-comma/malformed con errore contrattuale `ext-json: … @N`; RFC7807 status exception shape-scoped; 45 vettori (20 ser + 15 des + 10 neg); ser byte-exact, des descriptor-strutturale, neg dal marker | è la spec end-user della slice — la harness è l'unico giudice |
+| fabric-spec/harness/testee-protocol.md:1-100 | testee thin stdio JSON-lines batch; mai decide cosa è atteso; tagged descriptor codec; crash = segnale di conformance | il testee rs è un thin adapter binario, zero logica reimplementata |
+| fabric-spec/harness/run.ts:80-150 | dispatch per estensione file: .py docker, .cs csDockerTesteeCommand (build+exec nel dev container pinned, artifacts overlay in harness/out, stdout canale protocollo pulito) | il dispatch rs è additivo e specchia cs: cargo build in container poi exec |
+| fabric-spec/tools/build-compliance.ts:55-75 | matrix cella linguaggio si riempie SOLO da esecuzioni reali — registrazione dopo il fatto, mai prima; blank = onestamente non misurato | RS_TESTEES["ext-json"] si registra solo a esecuzione verde avvenuta |
+| primebrick-v3-core/src/ext-json.ts:1-273 | reference: validateStrict tokenizer (dup-key con posizione @i, flags int-token, unsafe digits), JSON.parse nativo stage-2, bigintWalk DFS con RFC7807 exception; ser via rawJSON/json-bigint | in Rust NON esiste JSON.parse nativo né stage-2: il parser materializza direttamente Value in single-pass — architettura più semplice e più onesta, contratto comportamentale identico; validateStrict/bigintWalk sono exclusion ledgered (engine-shaped staging) |
+| primebrick-v3-core-cs Generated/ExtJson.cs + fragment-ledger.json | mirror cs: support types woven (ExtJsonObject ordered), validateStrict convertito T2-closures, extJsonStringify frammento (engine binding) | conferma la previsione del piano: il serializer è frammento in ogni lane; per rs lo è anche il parser (nessun engine stage-2 esistente nel mondo no-serde) |
+| converter generate-core.ts:1-260 + fragments.ts + ir.ts | pipeline cs: ts-morph IR language-neutral, fragment ledger keyed per structural hash, exclusions oneste contate, coverage per-simbolo, verify = regenerate+compare | il pipeline rs v0 riusa IR/fragments/manifest/coverage language-neutral; emissione rs MVP: skeleton deterministico + weave frammenti, bodies non-convertibili misurati unresolved mai silenziosi |
+| piano §8.2 linea serde-ban + arch-lint step 6 | serde/serde_json MAI direct deps — ext-json è l'unico codec sanzionato | parser e serializer sono hand-written nel frammento — è il punto della dottrina, non un costo accidentale |
+
+### RS-W02 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **E1** — eseguire la harness centrale sul testee rs dentro il dev container pinned e leggere **45/45 verdi**: ser byte-exact (20), des descriptor-strutturali key-order-sensitive (15), neg error-text contrattuale dal marker `ext-json:` (10) — bigint arbitrari esatti, key order preservato, RFC7807 status number nella shape e bigint fuori;
+2. **E2** — rigenerare `primebrick-v3-core-rs/src/generated/ext_json.rs` col converter (`--lang rs`) e ottenere **byte-identical verify**; coverage report misura onestamente per simbolo converted/fragment/excluded/unresolved; mai output compilabile finto;
+3. **E3** — compliance matrix: cella rs di ext-json `+` prodotta da build-compliance da esecuzione reale, mai prima;
+4. **E4** — lane cs intatta: `verify --lang cs` byte-identical come prima della modifica, suite converter verde, zero drift sui target cs;
+5. **E5** — chain core-rs verde completa; dependency register: ryu-js =1.0.4 (f64 print byte-exact JS-style) ammessa per questa slice, num-bigint riusato; serde assente dal grafo — enforced;
+6. **E6** — errori strict contrattuali: duplicate key `"a" @11` byte-exact sui vettori ASCII, trailing comma, leading zero, input vuoto, stringhe non terminate — posizioni @N identiche al reference.
+
+RED evidence pre-implementazione (2026-12-22): core-rs contiene solo lo scaffold RS-W00 (nessun Value model, nessun codec); il converter non ha alcun emissione rs (fail-closed per target rs dichiarati — provato in RS-W00); fabric-spec non ha testee rs né dispatch `.rs` (matrix rs tutta null); `bun harness/run.ts` su un testee rs inesistente fallirebbe per file-not-found. Ogni punto è RED per costruzione; il RED meccanico si dimostra eseguendo harness+verify prima dell'implementazione.
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
