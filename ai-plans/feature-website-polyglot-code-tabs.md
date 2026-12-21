@@ -1180,3 +1180,21 @@ Receipts:
   ZERO vendor references (aws-sdk/boto3/Amazon.S3 all gone — were 1+ before);
   new de-vendorized IT copy live («governi dall'explorer»). OLD version had
   vendor panels — confirms the deploy flipped.
+
+### X.3 — anomaly resolved: compliance lane WAS complete and shipped in 3.20.0 (2026-12-24)
+
+User correction: «indaga meglio sulla compliance, per me è chiusa !?!?» —
+my release-time judgment («pilot scaffolding, not release-ready») was WRONG.
+Evidence:
+- The compliance family landed in develop via direct commits (225f24c IA,
+  79d9257 7 sector pages, 973d232 family stamp P29) — NOT via the feature
+  branch. Branch `feature/compliance-pages` tip is only 3b9be25 = the
+  disposable preview scaffolding (/preview/, never linked, noindex by design).
+- develop carries the full final state: src/pages/[lang]/compliance/ with
+  7 sector pages + elevated overview, src/i18n/compliance/* copy,
+  specs/compliance-ia.spec.ts, four-pillars-proof.astro (P29).
+- Production proof post-3.20.0: /it/compliance/, /it/compliance/privacy/,
+  /it/compliance/accessibility/ all 200; P29 closing copy «Le certificazioni
+  non si vendono» live; disposable preview correctly 404.
+- Verdict: compliance work WAS in the 3.20.0 release all along — the release
+  contents report to the user understated it. Orphan branch cleanup proposed.
