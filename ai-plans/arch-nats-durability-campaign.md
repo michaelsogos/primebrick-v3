@@ -1164,3 +1164,60 @@ Ipotesi riparazione non testata: restart del container primebrick-nats (schedule
 - Il processo chancellor HOST avviato in sessione è morto per SIGTERM — il mondo vuole chancellor in container (user directive 2026-12-18: "the container is the ONLY way of working", dev-stack.mjs:66-68). Nessuna azione: il container ora vive e registra correttamente.
 - Trigger api.sequence_revive riparato via entity API governata: schedule_spec era corrotto in `@at` passato da un primo run spec fallito — ripristinato `15 4 * * *` (version 23→25, write path 200).
 - Il test brick-citizenship/D11 della corsia docker-dev impone il rifiuto del dev host-direct: coerente, nessun conflitto con WP-B.
+
+---
+
+## WP-B CHIUSO — 2026-12-21 (spec 7/7 GREEN + prova del 9 + docs sync)
+
+### Chiusura nel mondo nuovo (post-rename arturiano, full-docker)
+
+Outage JetStream risolto nel weekend da intervento infrastrutturale esterno alla lane
+(restart nats venerdì sera — 20 fire sabato, 24 domenica, job notturni 03:00 regolari).
+La spec è stata adattata al mondo rinominato con UNA riga (harness, mai produzione):
+W4 target `api.sequence_revive` → `chancellor.sequence_revive` — il brick api è
+diventato lancelot nel rename, il vecchio subject è orfano senza consumer. Prova
+non-vacua raccolta durante la diagnosi: il fire della spec veniva dispatched
+puntuale al secondo e poi marcato `lost` — la catena era viva, il callable morto.
+
+### Esiti finali in sessione (run ~18:55 UTC, exit=0)
+
+- ✅ 7/7 GREEN — W1 denial sistema su route utenti, W2 postura boot-lane, W3 scrittura
+  operatore, W4 fire system-job completa succeeded in 11.4s, W7 boot lane viva,
+  W8 herald.send.email preso in carico, W9 catalogo sentinel corretto
+- ✅ PROVA DEL 9 end-user: creazione utente REALE via `POST /api/v1/auth/users`
+  con `send_invitation: true` (il percorso esatto del browser operatore) → riga
+  `herald.sender_log` con `status=sent` dopo **626ms** — la mail di benvenuto
+  parte davvero nel mondo post-sentinel, attraverso il percorso reale
+  `systemAuthUser → mesh → herald (sentinel) → spedizione`. Evidenza DB:
+  `tests+wpb-prova9-*@primebrick.dev`, sent_at 2026-12-21 18:58:08.626 UTC.
+  Utente di prova eliminato via DELETE governato (cleanup verificato)
+- ✅ docs sync: sdk `docs/dev-guide/authentication.mdx` — 3 edit (tabella isSystem,
+  quattro sentinelle documentate, morte della frase "system bypasses all")
+- ✅ trigger orfano api.sequence_revive riparato al cron originale (restore spec
+  fallito durante restart lancelot — riparato via entity API, 200)
+
+### Osservazioni fuori scope registrate (mai fissate — lane altrui)
+
+1. **Trigger orfani pre-rename ancora armati**: `api.sequence_revive`,
+   `storage.sequence_revive`, `kms.sequence_revive` (brick ora lancelot/avalon/galahad)
+   — cron notturno attivo, fire nel vuoto, righe `lost` eterne nella contabilità job.
+   La lane rename dovrebbe ritirarli (soft-delete). Segnalato in chat 2026-12-21.
+2. **Fragilità latente harness**: la sonda mesh copia il helper in `primebrick-be-v3`
+   per la risoluzione moduli — se il repo be-v3 legacy viene ritirato (il brick vivo
+   è `us-v3/lancelot`), la harness va ripuntata. Non urgente.
+3. sender_log dev: indirizzi `@primebrick.dev` raggiungono `sent` (relay dev funzionante),
+   TLD `.invalid` vengono `blocked` per policy herald — la W8 osserva taken-in-charge
+   per costruzione, la prova del 9 dimostra la spedizione vera.
+
+### WP-B — stato finale: CHIUSO
+
+| controllo end-user | esito |
+|---|---|
+| sistema negato dove non dichiarato (W1) | 🟢 drift rumoroso attivo — la promessa del blocco |
+| flussi legittimi intatti (W3/W4/W7/W8) | 🟢 job notturni, operatore, boot, email auth |
+| postura boot-lane guardata (W2) | 🟢 cane da guardia permanente sulla config non-segreta |
+| catalogo dice la verità (W9) | 🟢 sentinel dichiarato solo dove legittimo |
+| prova del 9 end-user | 🟢 mail di benvenuto reale spedita in 626ms |
+| docs-as-contract | 🟢 authentication.mdx riscrive la verità nuova |
+
+Prossimo passo campagna (ratificato nell'ordine): **WP-C — retention bounds + vincolo trigger**.

@@ -20,7 +20,7 @@
 //   W3 — regression: the operator trigger write through the governed
 //        chancellor entity API keeps validating — user-lane traffic is
 //        untouched by the block.
-//   W4 — regression: a system-fired job (api.sequence_revive) still reaches
+//   W4 — regression: a system-fired job (chancellor.sequence_revive) still reaches
 //        terminal succeeded — the nightly chain must survive the sentinel
 //        migration (forwarder stamps + sdk mounts declarations).
 //   W7 — regression: a SYSTEM identity calling `config.get` is ACCEPTED —
@@ -225,9 +225,9 @@ test('W3: regression — operator write targeting a live microservice callable s
 });
 
 // ── W4 — regression: a system-fired job still reaches terminal succeeded ─
-test('W4: regression — a fired api.sequence_revive system job completes succeeded', async () => {
-  const trigUuid = psql(`SELECT uuid FROM chancellor.job_triggers WHERE target_subject='api.sequence_revive' AND deleted_at IS NULL ORDER BY created_at LIMIT 1`);
-  assert.ok(trigUuid, 'the materialized system trigger for api.sequence_revive must exist');
+test('W4: regression — a fired chancellor.sequence_revive system job completes succeeded', async () => {
+  const trigUuid = psql(`SELECT uuid FROM chancellor.job_triggers WHERE target_subject='chancellor.sequence_revive' AND deleted_at IS NULL ORDER BY created_at LIMIT 1`);
+  assert.ok(trigUuid, 'the materialized system trigger for chancellor.sequence_revive must exist');
   const read = await apiJson(adminToken, 'GET', `/svc/chancellor/api/v1/entities/job_trigger/${trigUuid}`);
   assert.equal(read.status, 200);
   const row = read.json?.row ?? read.json;
@@ -239,7 +239,7 @@ test('W4: regression — a fired api.sequence_revive system job completes succee
       entity: { uuid: row.uuid, version: row.version, schedule_spec: `@at ${fireAt}` },
     });
     assert.ok(edit.status === 200, `cadence edit must succeed — got ${edit.status}: ${edit.text.slice(0, 250)}`);
-    const runRow = await waitFor('terminal run api.sequence_revive', () => {
+    const runRow = await waitFor('terminal run chancellor.sequence_revive', () => {
       const out = psqlMaybe(`SELECT status || '|' || COALESCE(report::text, '') FROM chancellor.job_runs WHERE trigger_uuid='${trigUuid}' AND created_at >= '${baseline}' AND status IN ('succeeded','failed') ORDER BY created_at DESC LIMIT 1`);
       return out.ok && out.out ? out.out : undefined;
     }, 120000);
