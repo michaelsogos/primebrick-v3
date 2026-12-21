@@ -230,3 +230,33 @@ Questa è TIC/design, non implementazione. Nessun file workflow/template/hook è
 - `_template.md` workspace: mandate nel TURN PROTOCOL block;
 - spec persistente `primebrick-workspace/scripts/check-tic-toc-mandate.test.mjs` come regression guard;
 - NON scope: riallineare la copia decimal stale o le varianti FE (drift reconciliation = decisione aperta separata); unificare altre sezioni.
+
+## TURN H1 — stop-gate push precision: fine del rumore cross-lane (2026-12-21, user directive "procedi con anche hook fastidioso")
+
+### DOC RECEIPTS (doc:line — letti prima di agire)
+| doc:line | what it says | how it applies |
+|---|---|---|
+| `ai-plans/process-enforcement-hooks.md:78-90` | il design originario del gate: invarianti meccanici, anti-loop, mai bloccare turni di sola lettura | il fix preserva il contratto: enforcement su ciò che la sessione possiede, mai sul mondo |
+| `ai-plans/arch-dynamic-port-fabric.md` R.9 (matrice sopravvivenza) | branch pushata = sopravvive a qualunque crash; push-cadence è enforcement meccanico | il push-check resta — il rumore muore, la dottrina no |
+| `%APPDATA%/devin/hooks/primebrick-stop-gate.mjs:1-13` | header del gate vivo: "scoped to what THIS session actually touched — foreign lanes' in-flight state never triggers the gate" | il bug è lo scarto tra il contratto dichiarato e il check 3 — il fix chiude lo scarto |
+| `%APPDATA%/devin/hooks/primebrick-journal.mjs:1-30` | journal per-sessione: file_path per edit, command per exec | i dati per la correlazione esistono già — niente machinery nuova |
+
+### Evidenza del difetto (misurata 2026-12-20/21, tre episodi live)
+Il gate user-level (sistema nuovo, NON quello committato in `hooks/` del workspace repo — due sistemi coesistono) implementa il check push così: per OGNI repo in `reposWorked` (qualunque repo dove la sessione ha toccato anche un solo file, piani inclusi) esegue `git rev-list --count @{u}..HEAD` sul branch corrente del checkout principale e blocca se > 0. Misurato in diretta: la sessione drive (lane chiusa, lavoro finito in worktree altrove) è stata bloccata TRE volte per commit manuali dell'utente su `feature/vite-dev-hardening` e `feature/rs-lane` nel checkout principale del workspace repo — file che la sessione non aveva mai toccato, lane che non le appartengono. La granularità repo è troppo grossolana per il repo workspace condiviso da tutte le lane: il contratto dichiarato ("foreign never triggers") è violato dal check 3.
+
+### Design ratificabile — correlazione per-file (stessa filosofia del discharge già presente)
+Un commit non pushato nel repo R è affare della sessione SOLO SE tocca almeno un file che la sessione ha editato. Misura: `git log @{u}..HEAD --name-only --format=` nel repo, intersezione con i path del journal (normalizzati lowercase forward-slash come il resto del gate). Commit foreign che toccano file mai editati dalla sessione → invisibili per costruzione: il rumore muore alla radice, l'enforcement sui propri commit resta intatto.
+- Caso misto (commit che spazza file propri e altrui): conservativo = blocca — spiegabile all'utente, e la dottrina vieta comunque commit non path-scoped.
+- Worktree/multi-checkout: il controllo resta sul checkout principale per costruzione git (`git -C` risolve lì); la correlazione per-file è indipendente dal branch — i file della sessione sono gli stessi ovunque.
+- Niente fetch nel gate: network in un hook di lifecycle = rischio di wedge; `@{u}` stale è il compromesso accettato (il push aggiorna il ref localmente nello stesso repo — copre il flusso normale).
+- ANOMALIA strutturale emersa: l'intera hook-suite user-level (4 script + installer) vive solo in `%APPDATA%/devin/hooks/` — non versionata in nessun repo. Un wipe di AppData cancella l'enforcement della dottrina senza traccia. Cura in questo turno: copia canonica in `primebrick-workspace/hooks-userlevel/` con README di deployment — la copia resta specchio fedele, il fix nasce nella canonica e si deploya.
+- Rapporto col sistema vecchio (committato in `hooks/`, wired project-level): convivenza ereditata, la fusione/assorbimento è decisione di design oltre questo task — segnalata, non decisa qui.
+
+### Spec end-user (RED prima dell'implementazione)
+`primebrick-workspace/scripts/stopgate-push-precision.test.mjs` — fixture git reali in temp: repo finto con remote, journal finto, hook come subprocess con env puntato ai fixture (PRIMEBRICK_HOOKS_HOME/PRIMEBRICK_WS_ROOT già parametrizzati — la testabilità è proprietà del design esistente). Gate behavior atteso:
+1. commit non pushato che tocca file editati dalla sessione → BLOCK con PUSH MISSING (enforcement intatto)
+2. commit non pushato che tocca SOLO file mai editati dalla sessione → PASS (il rumore muore)
+3. tutto pushato → PASS
+4. caso misto propri+foreign nello stesso commit → BLOCK (conservativo)
+5. turno senza edit → PASS (regressione anti-falsi-positivi)
+Eseguibile in buildbox (docker-infra) per dottrina esecuzione-in-container.
