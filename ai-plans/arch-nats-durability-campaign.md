@@ -1371,3 +1371,27 @@ Integration test `creator-lane-constraint.test.ts` 5/5 verdi; regressione jobs 4
 | docs-as-contract | 🟢 nats-client.mdx dice la verità nuova |
 
 Prossimo passo campagna (ratificato nell'ordine): **WP-D — forwarder migration**.
+
+## WP-D — TIC COMPLETO (2026-12-22) — forwarder migration sopra le fondamenta corrette
+
+### Doc receipts (letti in questa sessione, verbatim)
+
+- `primebrick-us-v3/chancellor/src/services/due-forwarder.ts:310` — il buco verbatim: `await NatsClient.publishEphemeralLossy(finalTarget, payload, outHeaders)` — la consegna al callable è ancora core F&F.
+- `primebrick-us-v3/chancellor/src/services/due-forwarder.ts:338-371` — i consumer lane user/system durable su `jobs.due.*.chancellor.forward.>` esistono già (maxDeliver 5, verify per lane).
+- `primebrick-us-v3/chancellor/src/services/triggers-engine.ts:~195` — laneAuth: `case "system": return { lane: "system" }` — nessun header utente sul fire system-lane (la dottrina "mai il vuoto" è coperta dalla provenance sealed di trasporto WP-A; la questione systemAuthUser verso callable user-gated resta una domanda di design).
+- `primebrick-us-v3/chancellor/src/services/callable-catalog.ts:1-40` — il catalogo callable è in-memory da registration payload (subject + payload_schema + permissions per servizio) — sa QUALI subject sono callable, non come sono consumati.
+- piano linee 42/58/133/153/181/197-198/233 — il design WP2 originario (buco ultimo miglio, ACK=preso-in-carico, dedupe domain-native vs systemic, capture-per-subject D2.1).
+
+### Censimento live (2026-12-22, empirico — mai a memoria)
+
+**Target nei trigger vivi** (20 trigger): famiglia chiusa — `*.sequence_revive` ×9, `*.partition_maintenance` ×9, `herald.notify` ×3, `avalon.jobs.retention_sweep` ×4. Nessun trigger armato su `emailsender.send`/`herald.send.email` oggi.
+
+**Cattura stream LIVE — scoperta madre**: ogni target del censimento è GIÀ catturato da uno stream workqueue per-servizio con consumer durable attivo (verificato via jetstreamManager: CHANCELLOR/AVALON/HERALD/LANCELOT/CRM stream subjects + consumers enumerati). La factory dell'era WP-B/WP-C ha converguto il mondo: la cattura-per-subject (D2.1) significa che anche il publish core del forwarder FINISCE nello stream — il buco "target down = fire perso" è già chiuso per questi subject come effetto collaterale della convergenza factory. Da provare empiricamente in spec RED (mai per ragionamento).
+
+**Callable dichiarati vs cattura**: `crm.emit_fake_event` è l'unico callable dichiarato NON catturato dallo stream del suo servizio (CRM stream copre solo partition_maintenance+sequence_revive) — il caso vivo della classe "target non durable".
+
+**Residui aperti**:
+1. publish F&F senza ack — il forwarder non sa se la consegna è atterrata (socket-level); run semantics `dispatched→lost` pre-data la cattura.
+2. pin-subject `pin.<pin>.<target>` NON catturato da nessuno stream — ma lossy-onestà è il design S2 dei test (da ratificare se resta escluso).
+3. enforcement write-time: trigger verso callable non-durable oggi accettati senza segnale (crm.emit_fake_event è il caso vivo).
+4. orphan pre-rename (`kms.*`, `job.*`) — senza consumer per definizione, follow-up già registrato, non WP-D.
