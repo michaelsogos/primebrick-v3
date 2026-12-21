@@ -762,3 +762,89 @@ Chiusura wrapper in sessione:
 5. gate completo `pnpm run build` ermetico: astro check 0 errori, statica 1217 passed / 8
    skipped, orphan check OK; baseline testuali invariate (fix CSS-only, nessun testo toccato).
 
+## Parte R — Rianalisi capabilities diretta utente 2026-12-22: verifica empirica snippet vs progetti
+
+Verbatim: «rianalizza le capabilities e vedi se c'è qualcosa da aggiungere o aggiustare nelle varie
+snippets nei vari linguaggi empiricamente prendendoli dai progetti code, analisi approfondita».
+
+### R.1 Metodo e ricevute (repo:riga verificati in sessione)
+
+Verifica empirica token-per-token sui repo vivi, mai sulle memorie:
+
+**TS — dal-pg** (primebrick-dal-v3/src/meta/entity-decorators.ts): Entity+options.events:578-611,
+Column:640-642, Unique:759-761, Key:798-800, SequenceField+decl{pattern,step,start,tz}:931-939,
+IanaOf:977-983, FieldSecured{hot,personal_data}:1069-1077, Relation:1299-1305, Ref/ForeignKey/CacheKey
+presenti; writeMode "full|once|only" e jsType in ColumnOptions:273-390; depends_on reale in
+column-constraints.ts:519-549; EntityEventsConfig false|{except}: entity/events.ts:123.
+**TS — sdk** (primebrick-v3-sdk): makeServiceRoutes service-routes.ts:132, EntityRouteDecl tipo reale,
+makeEntityRouter entity-router.ts:739, streaming:"sse" rpc-router.ts:146, ValidationError
+(message, internal_code, extra) rpc-router.ts:407-420, @Cached/@CacheKey in cache/cache-decorators.ts:53
+(SDK-side, NON dal — gli snippet non mostrano import: coerente).
+**MFA — VERITÀ VERBATIM CONFERMATA, nessun drift**: requireMfaStepUp esiste in
+primebrick-be-v3/src/modules/auth/mfa-step-up.middleware.js, usato esattamente a
+organizations.router.ts:99 come delete:[requireMfaStepUp("delete","organization")] dentro
+hooks.actionMiddlewares — il blocco cita il backend monolite onestamente (caption inclusa).
+Allarme iniziale errato per ricerca nei repo sbagliati — corretto prima di qualsiasi edit.
+**Python — dal-py** (primebrick-v3-dal-py/src/primebrick_dal/authoring.py): ColumnSpec kwargs COMPLETI:
+pg_type/length/nullable/unique/key/ref_entity/sequence/iana_of/write_once/js_type/field_secured/clone
+:139-186; entity(schema,audit_trail):461-477 — NESSUN kwarg events; Clonable mixin:292-298;
+sequence dict{pattern,step,start,tz} validata eagerly:272-290; ASSENTI: depends_on, write_only,
+personal_data/hot (field_secured è bool nudo), FK fisico in sqlgen, relation facet.
+**Python — sdk-py** (primebrick-v3-sdk-py/src/primebrick_sdk): LA SCOPERTA — service_routes.py
+dichiara il canone TYPED (W-TYPES.1): «brick authors construct EntityRouteDecl/ServiceRoutesInput
+objects, NEVER raw dicts» e i costruttori sollevano TypeError «Raw dicts are dead authoring»;
+frammento golden canonico primebrick-v3-fabric-spec/golden/types-composition/fragments/
+pos_canonical_authoring.py (EntityPermissions/EntityRouteDecl/ServiceInfo/ServiceRoutesInput tipati);
+ValidationError(message, internal_code, extra) rpc_router.py:49-57 — conforme; RpcRoute(method,path,
+handler,*,streaming,...) kwargs — snippet sse conforme; mfa_step_up.py esiste e rpc_router consuma
+route.mfa:433 — ma il blocco MFA narra il wiring BE (requireMfaStepUp nel copy): nessun upgrade python
+mfa per coerenza narrativa. Cache: nessuna API authoring (nonce_cache è interna) — coming soon onesto.
+FLE: field_secured authoring esiste MA la write-path funnel wave W-FLE.3 non è chiusa — metadata senza
+comportamento ≠ reale: data-protection python RESTA coming soon per dottrina.
+
+### R.2 Verdetto della rianalisi
+
+**Conformi, zero azione**: tutti i 17 TS; python hero/zero-gen-entity/behaviors/errors/iana/s3/sse.
+**DRIFT da correggere**: zero-gen py e openapi py usano la forma raw-dict di composizione —
+vietata verbatim dal SDK reale. Devono diventare typed (EntityRouteDecl+EntityPermissions+
+ServiceRoutesInput), specchio del frammento golden canonico.
+**UPGRADE coming soon → real**: entity-fe py — sequence/js_type/write_once/iana_of/Clonable tutti
+runtime-reali (superfici harness write-modes/sequence-runtime e entity-authoring-parity verdi);
+la riga @Cached non si mirror (python non ha cache authoring) — la storia regge senza.
+**Coming soon confermati onesti**: caching/cascade/events/data-protection/writemode/ref/relatability/
+mfa python — assenze verificate empiricamente, mai supposte.
+
+### R.3 Chiusura incremento 2026-12-22 — drift corretto + upgrade entity-fe python
+
+Implementato dopo RED dimostrato (3 fallimenti sui nuovi contratti):
+
+1. **zero-gen py / openapi py — forma typed**: la composizione raw-dict (vietata verbatim dal
+   SDK reale) sostituita con la costruzione tipizzata specchio del frammento golden canonico:
+   EntityRouteDecl(entity_name=…, service=CustomersService(), meta=…, permissions=EntityPermissions(…))
+   + make_service_routes(ServiceRoutesInput(entities=…, rpc=…)). Fabricated make_customers_service()
+   eliminato — ora CustomersService() come nel golden.
+2. **entity-fe py — upgrade coming soon → real**: nuovo slot python con la superficie reale
+   harness-verificata — @entity("customers", audit_trail=True), class CustomerEntity(Clonable,
+   Deletable, Auditable), unique=True, sequence={"pattern": "CUST-{seq:5}"} (step/start omessi:
+   i default python 1/1 equivalgono esattamente agli 1n/1n TS), js_type="instant", write_once=True,
+   iana_of="onboarding_at". @Cached omesso onestamente (nessun cache authoring python).
+   La riga non mostrata non esiste — mai inventata.
+3. **Nessuna azione MFA**: requireMfaStepUp è VERITÀ VERBATIM in primebrick-be-v3
+   (organizations.router.ts:99) — l'allarme iniziale era un errore di perimetro di ricerca,
+   corretto prima di qualsiasi edit. Coming soon python mfa confermato onesto (il blocco narra
+   il wiring BE; la forma python microservizi sarebbe una storia diversa).
+4. **Coming soon confermati onesti** (assenze verificate empiricamente): caching/cascade/events/
+   data-protection/writemode/ref/relatability python — depends_on, write_only, events kwarg,
+   FK fisico, relation facet, hot/personal_data, cache authoring NON esistono in dal-py/sdk-py.
+   data-protection: field_secured authoring esiste MA la write-path funnel wave W-FLE.3 non è
+   chiusa — metadata senza comportamento ≠ reale.
+
+Provenance aggiornata (local_refs alle linee esatte sdk-py service_routes.py:57/126/186/311,
+dal-py authoring.py:157/272/292/461, golden fragment types-composition). Census: py real 8→9.
+
+Verifiche: RED 3 fallimenti → statica 11/11, browser 14/14 (nuovo test end-user typed composition
++ entity-fe py reale), prova del 9 visuale sui tre pannelli (forma tipizzata leggibile, word-wrap
+intatto), baseline diff SOLO timestamp (frammenti identici — python non è in SSR, ripristinate),
+gate completo SPECS_FORCE_EPHEMERAL=1 verde: astro check 0 errori, 1218 passed/8 skipped
+(+1 test statico vs 1217 precedente — coerente), build e orphan check OK.
+
