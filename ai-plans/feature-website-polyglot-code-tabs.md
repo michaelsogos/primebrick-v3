@@ -1087,3 +1087,56 @@ in `<span class="text-amber-300">Name</span>(` in every code slot.
   dead-key removals (winNote/wireNote/jhNote definitions) from the zero-comments
   session — verified dead at HEAD (zero markup references), included in this commit
   as completion of the U closure, zero behavioral effect.
+
+## W — s3 block: vendor SDK death, coming-soon-everywhere (2026-12-24)
+
+Receipts (doc:line evidence gathered before acting):
+- User directive verbatim 2026-12-24: «S3 è tutto sbagliato, deve essere SDK via
+  o niente!» — consumption must be via the Primebrick SDK or not shown at all.
+- User decision (ask_user_question, same day): "Coming soon ovunque" — the block
+  stays, all 7 languages become coming soon, copy rewritten honest (capability
+  exists in platform; consumer SDK surface not yet available; vendor framing dead).
+- NO consumer storage surface exists in any Primebrick SDK — recursive grep over
+  `primebrick-v3-sdk/src/` (storageClient|uploadTicket|downloadTicket|presigned|
+  putObject|getObject = zero hits) and `primebrick-v3-sdk-py/src/` (only export
+  helpers, unrelated). TS included — the current ts slot is vendor `@aws-sdk/client-s3`.
+- `arch-object-storage.md:207` — consumer lane (B = USER_LOCKED/E2E consumer)
+  explicitly deferred future work: the consumer surface is genuinely not built.
+- `arch-object-storage.md:168` — ticket byte-path is session-bound for the
+  platform frontend, never a consumer SDK surface.
+- The vendor path itself is real architecture (SigV4 verifier, scan gate —
+  arch-object-storage.md:75-78) but the product doctrine rejects presenting it
+  as the developer story. Honest copy therefore sells only consumption-agnostic
+  platform capabilities: scan gate, bytes-never-in-PG, namespace governance,
+  private-by-design, included explorer (avalon files entity — browse/upload/
+  download/delete owner-scoped, service-routes.ts:33-39).
+- s3-proof.astro anatomy: 7 vendor slots lines 194-355 (all die); explorer mock
+  lines 357-416 (honest platform capability — stays and becomes the protagonist);
+  copy vendor-framed in all 6 languages (titlePost "l'API che conosci già",
+  mono "AWS™ SDK", bullet 1 "standard AWS SDK" — all die).
+
+### W — closure ledger (2026-12-24)
+- Spec RED demonstrated before implementation: vendor-free contract failed exactly
+  on the 7 still-present slots; then implementation.
+- Spec surgery beyond the new contract: SSR loop carve-out (s3 renders coming-soon,
+  zero panels), census rewritten to the honest post-vendor truth (ts 16/1, py 8/9,
+  cs/rs/go/java/kt 0/17 — java/kotlin lose their only real panel), provenance
+  fixture flipped to all-coming_soon, java/kt perimeter test deleted, winNote and
+  zero-comments slots>0 carve-outs for the zero-slot block, e2e language-swap moved
+  to sse-route ts↔py, e2e blank-line measurement repointed to iana-write-once,
+  line-number loop carves out s3-client.
+- Implementation: all 7 vendor slots deleted; copy rewritten in 6 languages —
+  title de-vendorized («dentro la piattaforma»), paragraph honest about the
+  boundary (explorer today, SDK consumption not yet available), bullets reduced
+  to consumption-agnostic platform truths (explorer included / scan gate /
+  bytes-never-in-PG / namespace boundary folding the write-only credential truth /
+  private by design); vendor bullet and multipart bullet dead; chips reframed
+  («il consumo via SDK — in arrivo» / «l'explorer è già incluso»); explorer mock
+  stays as the honest capability protagonist. Dead `it` variable cleaned.
+- GREEN: static 49/49, e2e 17/17 (3 first-run failures all diagnosed as
+  stale contract assumptions, fixed at the contract level, never at the impl).
+- Prova del 9: it screenshot — coming-soon window per TypeScript («Primebrick per
+  TypeScript è in arrivo»), honest title/paragraph/bullets, explorer mock below.
+- Baseline diff-read: −46/+12 fragments per language; every removed fragment
+  accounted (vendor code tokens, old chip labels), only addition outside the s3
+  markers is «Coming soon» — the new state itself. Zero out-of-block drift.
