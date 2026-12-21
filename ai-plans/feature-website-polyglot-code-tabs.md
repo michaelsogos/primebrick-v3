@@ -1032,3 +1032,58 @@ errors TS e iana python completamente puliti, numeri di riga intatti. Baseline+i
 +0/−7 per lingua — esattamente i commenti rimossi, zero altra deriva. Gate ermetico: 0 errori,
 1240 passed/8 skipped, orphan OK. Flake investors-download 500 nel primo gate: 6/6 in isolamento,
 degrado noto sotto carico parallelo.
+
+## V — syntax-coloring consistency of constructor calls (2026-12-24)
+
+Receipts (doc:line evidence gathered before acting):
+- User screenshot shows a STALE render: visible `ai_chat(cls)`, `/actions/ai_chat` and
+  comment remnants — the current file has `ai_chat(ctx)`, `/api/v1/actions/ai-chat`,
+  zero comments (sse-proof.astro py slot post-U). Staleness is a browser-cache fact,
+  communicated to user; not a code defect.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py:188` — `streaming` kwarg real;
+  `:199-200` validation against `RPC_STREAMING_KINDS = ("sse",)` (`:77`); `:504` `ctx["sse"]`
+  real via `_LazySse`; `sse_writer.py:24` `SseWriter` real. Python SSE panel is truthful.
+- Canonical constructor-call treatment: zero-gen-proof.astro TS `extends` line —
+  `Deletable(`/`Auditable(` wrapped in `text-amber-300`, innermost `EntityBase` plain;
+  py typed composition `EntityRouteDecl(`/`EntityPermissions(`/`ServiceRoutesInput(`/
+  `make_service_routes` amber-300. Census across all proof files: `Auditable`/`Deletable`/
+  `Clonable` amber-300 in 10 spanned occurrences (behaviors/caching/openapi/zero-gen).
+- DEFECT INVENTORY (scan: capitalized-identifier followed by `(` outside any span):
+  1. entity-fe-proof.astro TS — `extends Clonable(Deletable(Auditable(EntityBase)))` uncolored
+  2. ref-proof.astro TS — `extends Deletable(Auditable(EntityBase))` uncolored
+  3. sse-proof.astro py — `route = RpcRoute(` uncolored
+  4. zero-gen-proof.astro py — `service=CustomersService()` uncolored
+  5. s3-proof.astro py — `config=Config(s3=…)` uncolored
+- Python class-base lists (`class CustomerEntity(Auditable, Deletable):`) uniformly plain
+  across ALL panels — consistent species (type references, not calls) — untouched.
+- EntityBase innermost argument plain in canonical too — stays plain.
+
+Contract: constructor/mixin CALL tokens (`RpcRoute`, `CustomersService`, `Config`,
+`Clonable`, `Deletable`, `Auditable` when immediately followed by `(`) MUST be wrapped
+in `<span class="text-amber-300">Name</span>(` in every code slot.
+
+### V — closure ledger (2026-12-24)
+- RED demonstrated before implementation: exactly the 5 inventoried files failing
+  (zero-gen/entity-fe/ref/sse/s3), 11 sibling files green — no collateral species.
+- Implementation: 5 surgical span wraps, zero text change (pure color markup):
+  sse py `RpcRoute(`, zero-gen py `CustomersService(`, s3 py `Config(`,
+  entity-fe/ref TS extends-line mixin chains `Clonable/Deletable/Auditable` —
+  innermost `EntityBase` stays plain per canonical zero-gen treatment.
+- GREEN: static spec constructor contract 16/16; full static file 49/49;
+  browser e2e 17/17.
+- Prova del 9: sse python panel — `RpcRoute` measured `oklch(0.879 0.169 91.605)`
+  (amber-300), violet keywords, emerald strings, zero comments, gutter intact —
+  visual screenshot matches the canonical scheme.
+- Cross-language truthfulness re-verified in passing: python `streaming="sse"`
+  is real sdk-py surface (rpc_router.py:188/:77/:504, sse_writer.py:24).
+- User staleness note: their screenshot showed pre-strip render (`cls`, old path,
+  comment remnants) — browser cache fact, hard-reload advice given in chat.
+- Gate (pnpm run build: check+static+build): 0 errors, 1256 passed / 8 skipped
+  (+16 = the new constructor-coloring contract tests), build complete.
+- Baselines + inventory regenerated; proof of purity: concatenated visible text
+  byte-identical in en/it (1541→1549 fragments — fragmentation at span boundaries
+  only, zero text change). Same proof for inventory en.json developer route.
+- Working-tree archaeology: behaviors/caching/events/writemode carried uncommitted
+  dead-key removals (winNote/wireNote/jhNote definitions) from the zero-comments
+  session — verified dead at HEAD (zero markup references), included in this commit
+  as completion of the U closure, zero behavioral effect.
