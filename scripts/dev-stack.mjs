@@ -491,6 +491,11 @@ function dockerRunCommand(svc) {
   if (d.network) parts.push('--network', d.network);
   if (d.publish) parts.push('-p', `${d.publish[0]}:${d.publish[1]}`);
   for (const [host, cont, mode] of d.mounts ?? []) parts.push('-v', `${toPosix(host)}:${cont}:${mode ?? 'ro'}`);
+  // FORCE_COLOR always inside the container (user directive 2026-12-21): stdout
+  // is a pipe through docker attach — without the explicit hint bun/chalk
+  // disables colors. NOT ssh: the output path never crosses ssh; the measured
+  // truth was the missing -e forwarding (host env never enters containers).
+  parts.push('-e', 'FORCE_COLOR=1');
   for (const [k, v] of Object.entries(d.env ?? {})) parts.push('-e', `${k}=${v}`);
   if (d.workdir) parts.push('-w', d.workdir);
   parts.push(d.image);
@@ -594,8 +599,10 @@ async function startOne(svc, procs) {
     // KMS_FIXTURE belong to the dev harness, never to the service .env.
     Object.entries(svc.env ?? {}).map(([k, v]) => `$env:${k}='${String(v).replace(/'/g, "''")}'\r\n`).join('') +
     `[Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n` +
-    `cmd /c "chcp 65001 >nul & ${runCmd} 2>&1 | tee.exe ${log}"\r\n` +
-    `Write-Host ''; Read-Host 'service exited — premi invio per chiudere'\r\n`);
+    `cmd /c "chcp 65001 >nul & ${runCmd} 2>&1 | tee.exe ${log}"\r\n`);
+  // auto-close per user directive 2026-12-21: no Read-Host — the window dies
+  // with the process; error evidence lives in the log file (temp/logs),
+  // never on the user's desktop.
   let child;
   if (isWin) {
     // `start` returns immediately — the real service root is the powershell
