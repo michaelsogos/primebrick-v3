@@ -1221,3 +1221,63 @@ puntuale al secondo e poi marcato `lost` — la catena era viva, il callable mor
 | docs-as-contract | 🟢 authentication.mdx riscrive la verità nuova |
 
 Prossimo passo campagna (ratificato nell'ordine): **WP-C — retention bounds + vincolo trigger**.
+
+## WP-C — TIC COMPLETO (2026-12-22) — retention bounds + vincolo trigger
+
+### Doc receipts (doc:line — la lettera ratificata che governa il blocco)
+
+- `ai-plans/arch-nats-durability-campaign.md:390` — ordine ratificato: WP-C = retention bounds + vincolo trigger
+- `ai-plans/arch-nats-durability-campaign.md:586-590` — DECISIONE RATIFICATA 1: default 72h work stream, override dichiarato per-stream nel factory UNA volta, floor 1h cap 7gg enforced by construction, key-history autowired al cap, Nats-TTL = strumento di eccezione
+- `ai-plans/arch-nats-durability-campaign.md:366` — pilastro 3: retention bound ESPLICITO per stream; durable = contingenza entro il bound, NON eternità
+- `ai-plans/arch-nats-durability-campaign.md:359-360` — pilastro 2: vincolo costruttivo trigger (system creator → solo run_as system; author/originator → creatore umano risolvibile)
+- `ai-plans/arch-nats-durability-campaign.md:1036-1044` — B5 RAFFINATO: creator umano → qualunque lane ammessa (run_as system manuale legittimo); enforcement nel write path CRUD; lane-coherence gate resta e si rafforza col sentinel
+- `ai-plans/arch-nats-durability-campaign.md:349-351` — KEY RETENTION = MESSAGE RETENTION + margine rotation (containment bidirezionale — la ragione di sicurezza del blocco)
+
+### Censimento empirico TIC (tutto misurato sullo stack vivo, mai a memoria)
+
+1. **Stream census live** (jetstream manager, 2026-12-22): 12 stream di lavoro servizi (API, APP, AVALON, AVSCAN, CHANCELLOR, CRM, GALAHAD, HERALD, KAY, LANCELOT, NIMUE) workqueue con `max_age = ∞`; JOBS limits `∞` con 5247 messaggi accumulati (rate ~2600/giorno in dev — lane cancel/due/result); ENTITY_EVENTS limits 72h (`ENTITY_EVENTS_MAX_AGE_SECS = 72*3600` costante dichiarata sdk entity-events.ts:251 — NON drift, decisione evoluta post-D4); VAULT limits 1h; WEBHOOK limits ∞ (fossile pre-rename).
+2. **CORREZIONE ONESTA al report chat del mattino**: il trimming chiavi ESISTE GIÀ — secret-vault.ts lancelot:14 "rotation hourly, key window physically trimmed to 7 days"; verificato in PG: 97 generazioni, span esatto 6d 23h. La contraddizione è quindi VIVA OGGI: chiavi distrutte a 7gg, messaggi eterni → tutto ciò che supera 7 giorni è spazzatura indecifrabile permanente.
+3. **La macchina di assorbimento esiste già completa** (chancellor): reconcile periodico `reconcile_interval_ms` default 300s in index.ts:196-204 (boot+steady stessa code-path); rescue armed-missing via refreshTrigger re-derivazione (schedule-service.ts:595-603); `fired`/`expired` stati terminali first-class con `expectedDeclarationGone` (schedule-drift.ts) — one-shot già sparati NON vengono ri-armati per costruzione; reseal payload sources 12h periodico (index.ts:209-224, esplicitamente motivato dalla key-window di 7gg).
+4. **Punto unico di costruzione stream servizi**: nats-routes.ts:289 — `ensureStream(streamName, subjects, { retention: "workqueue", syncSubjects: true })` SENZA max_age. Il tubo `maxAgeSecs` esiste già in ensureStream (nats-client.ts:426) — manca solo il contratto enforced.
+5. **Vincolo creatore oggi**: materialize lane accetta tutti e tre i run_as (system-trigger-request.ts validateMaterialize — RUN_AS set completo, nessun vincolo creatore); entità job_trigger: nessuna colonna creator esplicita (l'attore vive nel contesto di scrittura). Nessun enforcement esistente in nessuna delle due direzioni — verificato per grep esplicito.
+6. **Risoluzione nodo JOBS presentata e ratificata dall'utente** ("procedi" 2026-12-22): stream unico, bound applicato, reconcile esistente assorbe il ciclo scadenza→riarmo. NO split stream (complessità senza beneficio — la re-cifratura al riarmo è igiene voluta).
+
+### Spec design — scripts/wpc-retention-trigger.test.mjs
+
+Split ratificato (da chiusura WP-B): la verifica del rifiuto creatore-machine vive negli integration test chancellor; la spec end-user censisce l'invariante sul mondo vivo (stesso pattern di W9-WP-B: la spec è il cane da guardia, gli integration test la prova del gate).
+
+| check | verità end-user codificata | atteso oggi |
+|---|---|---|
+| W1 | OGNI stream della mesh dichiara un orizzonte di vita bounded dentro la busta ratificata (floor 1h, cap 7gg) — zero stream infiniti | RED — tutti ∞ |
+| W2 | invariante vivo: nessuno stream trattiene messaggi più vecchi del min(bound dichiarato, cap 7gg) — il garbage non accumula mai | verde oggi per giovinezza accidentale (JOBS ricreato nel churn — più vecchio 19/12) — rete permanente |
+| W3 | continuità job ricorrente: cancellazione out-of-band della dichiarazione viva → entro un ciclo reconcile il job è di nuovo armato E spara a successo — "i job notturni continuano a partire anche quando il mondo si rompe" | verde (macchina esiste) — rete regressione |
+| W4 | one-shot exactly-once: @at spara una volta sola, mai ri-armato, nessun duplicato anche con reconcile che passa | verde — rete regressione |
+| W5 | nascita bounded per costruzione: un servizio che registra una durable route nuova nasce con lo stream già dentro la busta | RED — nasce ∞ |
+| W6 | invariante creatore: censimento live — OGNI trigger machine-materialized (system_key) è run_as system; nessun machine-job impersona lane umane | da misurare al RED — guard-dog permanente |
+| W7 | regression human path: operatore crea trigger author-lane via entity API governata → accettato, immutato | verde — rete regressione |
+
+Attesa RED canonica: W1/W5 red certi; W6 da misurare; W2/W3/W4/W7 verdi come reti. Non-vacuity: W1 deve fallire elencando gli stream infiniti per nome.
+
+### Decisioni micro registrate in TIC (da ratificare col primo PROCEED implementativo)
+
+- enforcement out-of-envelope: REJECT rumoroso al boot del servizio (dottrina enforcement-over-verification — il dev dichiara fuori busta = errore di contratto, non clamp silenzioso)
+- finestra disarm scadenza→rescue (≤5min ogni 72h per trigger): candidata cura = refresh proattivo in reconcile (ri-pubblica le dichiarazioni armate più vecchie di metà bound) — valutare in implementazione se va nella stessa slice
+
+## WP-C — SPEC RED CANONICA catturata (2026-12-22 — scripts/wpc-retention-trigger.test.mjs)
+
+Run: `node --test scripts/wpc-retention-trigger.test.mjs` — 5 pass / 2 fail, forma esattamente quella predetta dal design (exit=1).
+
+**Red attesi — non-vacuity provata con evidenza viva**:
+- W1 RED: 13 stream su 15 fuori busta (max_age infinito) — solo ENTITY_EVENTS (72h) e VAULT (1h) bounded; offender enumerati per nome nel verdict. L'eternità dei messaggi è la normalità misurata, non l'eccezione.
+- W5 RED: la sonda ha registrato una durable route come servizio `wpcprobe` attraverso la mesh sigillata vera — lo stream WPCPROBE nasce con `max_age` infinito. La prova che retention oggi non è costruzione: qualsiasi servizio nuovo nasce con code eterne.
+
+**Reti di regressione verdi (devono restare verdi durante l'implementazione)**:
+- W2 verde: invariante messaggi — nessun messaggio più vecchio della busta (per giovinezza accidentale del mondo: JOBS ricreato nel churn del 19/12)
+- W3 verde (**la prova madre del blocco, 479 secondi**): dichiarazione della vittima distrutta out-of-band via purge diretto → il reconcile l'ha ri-armata entro il suo ciclo ("declaration resurrected") → il job ha sparato e completato `succeeded`. La macchina di assorbimento esiste e funziona end-to-end — il bound su JOBS è sicuro PER COSTRUZIONE DIMOSTRATA, non per argomento.
+- W4 verde: one-shot exactly-once — un solo run, nessun duplicato attraverso i cicli reconcile
+- W6 verde: censimento live — zero trigger machine-materialized con run_as umano (nessun drift esistente; il vincolo è puramente preventivo)
+- W7 verde: creazione operatore author-lane accettata
+
+**Nota harness**: i controlli lenti (W3) costano ~8 minuti di wall-time per i cicli reconcile reali (300s dev) — le verifiche veloci corrono mentre il mondo cuoce. Timeline interamente occupata, nessuna attesa morta.
+
+Prossimo passo: presentazione spec all'utente → implementazione per incrementi (E1 enforcement factory sdk → E2 migration stream esistenti + JOBS → E3 vincolo creatore write path chancellor + integration test → sweep verde).
