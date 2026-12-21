@@ -120,6 +120,33 @@ RED evidence pre-implementazione (2026-12-21): il crate contiene solo il baselin
 | converter conversion-manifest.json | cs tratta message-envelope.ts e message-key-provider.ts come superfici CONVERTIBILI (target sdk-cs) | precedente: la lane rs converte le stesse sorgenti, target core-rs (layering rs: pure crypto in core per AGENTS core-rs) |
 | core-rs/AGENTS.md | core-rs porta "pure crypto primitives" — zero I/O, zero framework | collocazione architetturale della slice |
 
+## DOC RECEIPTS — turno RS-W04 execution (2026-12-22) — PROCEED utente dopo chiusura RS-W03
+
+| doc:line | cosa dice | perché è normativo qui |
+|---|---|---|
+| questo piano :581 | slice table: RS-W04 type-mapping, 37 casi, dal-rs dominante, gate tokio-postgres/time/uuid/bytes; codec Decimal custom già probed | è lo scope ratificato della slice |
+| questo piano :346-374 (D-RS8) | Value enum chiuso a 11 variant: le 7 base + Decimal/Instant/Bytes/Vector; wire deserialization produce SOLO le 7 base — le estese entrano via hydration PG o costruzione esplicita; la serializzazione ext-json definisce la degradazione (Decimal→"d"-string, Vector→array, Bytes→indexed-object, Instant→ISO); jsonb bigint→f64 lossy contrattuale nel seam DAL | l'architettura portante della slice — le variant estese arrivano QUI |
+| questo piano :533-536 | register candidate: time =0.3.55, uuid =1.29.3, tokio-postgres/postgres-types =0.7.19/=0.2.15, bytes =1.12.2 per RS-W04 | ammissioni candidate pre-approvate — si ammette solo ciò che la slice consuma davvero |
+| primebrick-dal-v3/src/dal/type-parsers.ts:1-75 | driver-plane contract: INT8→bigint, NUMERIC→string verbatim SEMPRE, DATE→stringa verbatim, int8[]/numeric[] element-wise lossless; tutto il resto default node-pg | il piano driver è transcription di questo — oid+wire→value |
+| primebrick-dal-v3/src/meta/column-pg-io.ts:155-240 | jsValueToPgParam/pgValueToJsValue: hydration diretta da pg_type (numeric→Decimal, vector→Vector, array element-wise, instant), param degradation (Decimal→plain string, Vector→literal, jsonb bigint→Number lossy) | i piani hydrate/param sono transcription di queste due funzioni |
+| primebrick-v3-fabric-spec/golden/type-mapping/vectors.json | 37 casi: 21 driver + 5 hydrate + 5 param + 4 wire + 2 neg; jsonb precision loss contrattuale (9007199254740993→…992); timestamp-senza-tz interpretato Europe/Rome; vector unknown-oid raw passthrough | l'oracolo byte-esatto della superficie |
+| primebrick-v3-fabric-spec/harness/run.ts:665-756 | driver harness type-mapping: op type-map, input {section,...}, output {k:type-value,v:tagged} / {k:type-error,v:msg}; confronto deepEqual sul tagged tree | il contratto di trasporto del testee |
+| primebrick-v3-dal-cs/.../TypeMap/TypeMap.cs:1-30 | "type-mapping SHELL-NATIVE ratificata" — decisione utente 2026-12-18: shell nativa hand-written, mai conversione — il piano driver vive dentro node-pg (nessun sorgente TS da convertire), hydrate/param sono thin dispatch su comportamenti del runtime JS (lenient Date parsing, JSON.stringify coercions) senza forma convertibile | la dottrina della slice: SHELL-NATIVE, oracle-measured — il converter si tocca solo per l'evoluzione del support template del Value model |
+| primebrick-decimal-rs (RS-W01 merged) | crate decimal foglia: parse scale-preserving, wire "…d", toPG plain string, NaN/Infinity rejection | il tipo semantico della variant Decimal — riuso, mai reimplementazione |
+
+### RS-W04 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **T1** — eseguire la harness centrale type-mapping sul testee rs nel dev container e leggere **37/37 verdi**: driver (21: int8→bigint arbitrario, numeric VERBATIM string mai parsato, timestamptz→instant UTC, timestamp-senza-tz nella session zone, jsonb con precision loss f64 contrattuale, bytea, array element-wise lossless, vector unknown-oid passthrough), hydrate (5: decimal scale-preserving, array, instant, vector), param (5: decimal→plain, vector literal, jsonb coercion), wire (4: degradazione ext-json esatta), neg (2: NaN/Infinity → DecimalError byte-exact prefix);
+2. **T2** — il Value model di core-rs è l'enum a 11 variant di D-RS8: le 4 estese esistono, la degradazione vive nella serializzazione ext-json, la deserializzazione produce solo le 7 base — e la superficie ext-json resta **45/45** invariata (regressione zero sulle lane precedenti);
+3. **T3** — rigenerazione converter byte-identical dopo l'evoluzione del support template: `verify --lang rs` verde sul file rigenerato; coverage/ext-json invariati per ogni simbolo;
+4. **T4** — compliance matrix: cella rs di type-mapping `+` da esecuzione reale, registrata dopo il fatto;
+5. **T5** — chain verde completa in core-rs e dal-rs; ammissioni ESATTE della slice ledgered: `time` in core-rs (OffsetDateTime della variant Instant), edge core-rs→decimal-rs per il tipo semantico; ciò che non serve (tokio-postgres/uuid/bytes/tokio) NON entra — l'ammissione è per-consumo-reale, mai per anticipazione;
+6. **T6** — lane cs intatta: verify cs con zero drift NUOVI oltre la baseline batch-12 in volo, suite converter verde, regression harness ext-json rs 45/45 e crypto rs 16/16 immutate.
+
+RED evidence pre-implementazione (2026-12-22): dal-rs è solo scaffold workspace (lib+proc-macro vuoti) — nessun modulo typemap; il Value enum in core-rs ha solo le 7 variant base — Decimal/Instant/Bytes/Vector non esistono; fabric-spec non ha testee rs per type-mapping; la cella rs type-mapping della matrix è blank. Il RED meccanico si dimostra eseguendo la harness type-mapping sull'adapter rs inesistente.
+
 ### RS-W03 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
 
 Un runner di conformance / uno sviluppatore Rust deve poter:
