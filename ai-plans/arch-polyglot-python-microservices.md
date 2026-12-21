@@ -6059,3 +6059,77 @@ pushato (23ba568); il clone-source canonico ora E la dottrina.
 
 **Prossimo macro-passo**: FLE — la cifratura runtime dei dati sensibili,
 macro-wave finale del programma (prerequisito field_secured gia disponibile).
+## W-FLE — macro-wave field-level encryption: TIC + decomposizione (2026-12-21)
+
+**Doc receipts (doc:line, letti prima del design)**:
+- dal-v3/docs/dev-guide/field-security.mdx:15-47 — dichiarazione @FieldSecured{hot,personal_data}; anonymized_at derivato
+- field-security.mdx:54-68 — shape fisica: <table>_pii wide 1-1 (entity_uuid PK + text per campo) + crypto_keys per schema; base table MAI colonne secured
+- field-security.mdx:70-97 — envelope enc:v1:<subject>:<b64url(iv|ct|tag)> AES-256-GCM, subject in AAD, null mai sigillato, sync crypto
+- field-security.mdx:99-114 — chiavi per-record, nascita lazy, custody port iniettata, tx-atomiche, fail-closed senza custody
+- field-security.mdx:127-144 — read path: ciphertext rows sempre, decrypt solo al bordo entity-service dopo cache boundary
+- field-security.mdx:146-176 — RAM query index hot columns, complete-per-column, lazy warm, SQL-faithful operators
+- field-security.mdx:178-196 — uniqueness applicativa: advisory lock + index fast-path + delta-scan, ordine alfabetico anti-deadlock
+- field-security.mdx:198-218 — erasure crypto-shredding: obliviateRows, destroyed_at, eventi
+- field-security.mdx:220-228 — error contract: 5 classi codificate
+- core/src/field-ciphertext.ts:1-63 — grammar FROZEN pure data: FORMAT_RE enc:v1, subject mai con ':', base64url payload
+- dal-v3/src/crypto/field-seal.ts:48-76 — seal/open sync, iv random 12B, tag 16B, AAD subject, integrity violation mai wrong plaintext
+- dal-v3/src/crypto/field-key-custody.ts:22-79 — FieldKeyCustodyPort resolveDek{schema,subject,execute} tx-scoped; errori codificati
+- sdk/src/kms/dek-custody.ts:52-96 — MeshDekCustody: get-or-create race-safe su PK, wrapped:v1:<gen>, shredded=terminale mai re-mint
+- sdk/src/kms/internal-kms-provider.ts:36-95 — mesh root RAM+Redis rendezvous, windowed generations, anchor-sealed fail-closed su wrap
+- core-py fabric_crypto.py:103-115 — PRECEDENTE placement: crypto ops AES-GCM gia in core-py con cryptography lib
+- fabric-spec harness-crypto.spec.ts + golden/crypto/vectors.json — precedente censimento crypto: testee stdin/stdout thin adapter sul REAL impl, harness giudica
+
+**Stato misurato**: python ZERO FLE (solo field_secured in authoring da W-DX.3); fabric-spec ZERO censimento FLE; core-py nessun modulo field-ciphertext; sdk-py nessun mesh/kms; python ha gia connettivita Redis (nonce_cache) e AES-GCM (fabric_crypto).
+
+**Decomposizione macro-wave (census-first per dottrina §13.x, una wave per sottosistema)**:
+- W-FLE.1 — envelope crypto: grammar + seal/open parity TS-python (core-py field_crypto.py; censimento interop: TS-sealed frozen vectors aperti byte-exact da python + roundtrip incrociato live). NESSUNA dipendenza infrastrutturale — il fondamento.
+- W-FLE.2 — mesh root custody python: redis-mesh-root-store mirror, wrap/unwrap wrapped:v1:<gen>, anchor-seal fail-closed, rotation survival
+- W-FLE.3 — write path: partitioning payload, custody port, _pii ext rows tx-atomiche, generazione DDL crypto_keys+_pii in migrations python
+- W-FLE.4 — read path: decrypt al bordo entity-service, wire semantics absent/null/plaintext
+- W-FLE.5 — RAM query index hot columns + list planner extraction
+- W-FLE.6 — secured uniqueness advisory-lock
+- W-FLE.7 — erasure crypto-shredding obliviateRows
+Ogni wave: censimento TS nel tribunale PRIMA, misura python dopo — mai implementazione non misurata.
+
+**Design W-FLE.1 (ratifica interna wave)**:
+- core-py/src/primebrick_core/field_crypto.py — UN modulo: grammar pure-data mirrorata da field-ciphertext.ts (parse/build/is/validate + FieldCiphertextFormatError) + seal/open mirrorati da field-seal.ts (AESGCM cryptography lib, iv random 12B os.urandom, tag 16B, AAD subject utf8, ct|tag concatenation come fabric_crypto.py:108 precedent). FieldIntegrityViolationError con stessa semantica.
+- Censimento: golden/fle-crypto/vectors.json — vettori estratti dal REAL TS sealFieldValue (chiave/soggetto/plaintext fissi, output congelati): python DEVE aprirli byte-exact; piu vettori di errore (tampered tag, transplanted subject, malformed envelope, short payload) con esiti attesi congelati; piu roundtrip incrociato live python->TS.
+- Testee: harness/testees/ts/fle-crypto-testee.ts + python equivalente, protocollo stdin/stdout come crypto-testee precedente.
+- Spec: harness-fle-crypto misura conformance entrambe le implementazioni contro i vettori.
+### W-FLE.1 — CHIUSA: envelope crypto parity TS-python, interop bidirezionale provata (2026-12-21)
+
+**Cosa esiste ora**:
+- core-py src/primebrick_core/field_crypto.py — grammar frozen enc:v1 +
+  seal/open AES-256-GCM (AAD subject, iv random 12B, ct|tag concatenated,
+  base64url senza padding in produzione/tollerante in lettura). Classi errore
+  omonime al reference: FieldCiphertextFormatError, FieldIntegrityViolationError.
+- fabric-spec golden/fle-crypto/vectors.json — 21 casi estratti dal REAL
+  sealFieldValue TS (6 open_frozen byte-exact + 6 seal_interop + 9 neg),
+  extraction self-check: i manomessi sono genuinamente rifiutati dal reference.
+- harness run.ts driver fle-crypto — l innovazione di misura: l oracolo
+  cross-language e il reference TS stesso DENTRO l harness (openFieldValue
+  reale apre l output del testee; un ciphertext che solo il testee sa leggere
+  e un dialetto, non conformance).
+- spec harness-fle-crypto.spec.ts 8/8 verde (114 expects).
+- corrupted testee AAD-less: condannato 19/21 — la prova negativa che il
+  tribunale inchioda la classica omissione del binding (self-roundtrip
+  perfetto in isolamento, interop morto, errori non codificati).
+
+**Misure**: TS calibrazione 21/21; python 21/21 AL PRIMO RUN dopo RED genuino
+0/21; anti-fallout fabric-crypto spec verde + core-py suite 34/34.
+
+**Prova del 9 (5 atti live, fuori dall harness)**: TS sigilla → python apre
+byte-exact; python sigilla → TS apre byte-exact; trapianto subject rifiutato
+da python con FieldIntegrityViolationError omonima. Plaintext con unicode e
+dato sensibile realistico (codice fiscale) — la verita end-user del brick
+developer.
+
+**Nota di design registrata**: i vettori seal NON possono essere byte-exact
+a input fissi (iv random per contratto — la sicurezza vieta la
+determinismo). Il censimento misura quindi: open byte-exact su artefatti
+reference congelati + interop live con oracolo reference + struttura grammar.
+Questo e il massimo onesto misurabile per crypto random-nonce.
+
+**Repo**: core-py (field_crypto.py nuovo), fabric-spec (golden+testees+run.ts+spec).
+Prossima wave: W-FLE.2 mesh root custody python (redis-mesh-root-store mirror,
+wrap/unwrap wrapped:v1:<gen>, anchor-seal fail-closed, rotation survival).
