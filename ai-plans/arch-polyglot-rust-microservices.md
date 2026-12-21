@@ -423,9 +423,23 @@ T3. numeric binary codec (base-10000) implementato in decode+encode — zero nuo
 T4. regressioni: 45/16/37/3/8/11/10 sullo stesso composite;
 T5. compliance matrix: read-path guadagna il `+` rs, diff una riga.
 
-RED meccanico atteso: 0/17 — adapter rs inesistente.
+RED meccanico atteso: 0/17 — adapter rs inesistente. Dimostrato: 0/17 (`unknown adapter`).
 
-prossima slice RS-W09 (read-path, 17 casi — hydration/deletedRecords/filter/paging)
+### RS-W09 read-path — GREEN (2026-12-23)
+
+Harness read-path sul testee rs: **17/17 PASS** su PG live, byte-exact dopo masking posizionale — al primo colpo dopo il compile, misurato tre volte, l ultima su develop mergiato (prova del 9). Il read-side vive in `executor.rs` (stesso file del write-side, come il riferimento): build_read_select unico builder, deleted-scope tri-state, operand-prefixing filtri, COUNT(*) OVER() window, find-by-uuid con validazione v7 client-side, hydration completa — numeric binary codec base-10000 (decode+encode, zero ammissioni), date ISO-string mai datetime, jsonb pass-through server-ordered, Decimal revive con suffisso wire `d`. Entità fixture dichiarata col macro RS-W05 in forma authoring, meta derivata — mai ricopiata. Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10 — **otto superfici rs verdi contemporaneamente**. Compliance matrix: `| read-path | + | + |  | + |` — rs avanti al cs per la quarta volta consecutiva; diff matrix.md esattamente una riga; matrix.json solo timestamp di evidenza fresca + la riga read-path (audit cella-per-cella contro la matrice committata: zero flip di lane altrui).
+
+Trappola evidenza degradata — sesta occorrenza: la sweep copiata portava ext-json rs 0/45 e migration-outcomes py 3/8; audit sistematico cella-per-cella prima dell emissione (nuova procedura: parse della matrice committata vs evidence), py rimisurata onesta 11/11 col PG live. Il fail-closed su report stale resta debito ricorrente non implementato.
+
+Nuova violazione di disciplina ledgered: checkout di branch nel worktree MENTRE il regression batch girava — stato sorgenti indeterminabile durante il build della prima superficie; batch ucciso e rilanciato da zero a tree stabile. Regola assoluta: zero operazioni git nel worktree durante un batch, non solo zero edit.
+
+Incidente operativo risolto in sessione: heredoc bash inaffidabili su questo setup (MSYS) — due troncamenti di executor.rs; procedura congelata: write tool o python file-writes per contenuti grandi, mai heredoc.
+
+Ammissioni: nessuna nuova — numeric codec hand-written, date decode via with-time-0_3 gia ammesso in RS-W04.
+
+Finish governati: feature/rs-w09-read-path (dal-rs, merge 04c404e), feature/rs-w09-readpath-testee (merge fccfea6) + feature/rs-w09-compliance (merge 1581ac8) in fabric-spec — tutti in develop, pushati, cancellati.
+
+prossima slice RS-W10 (events, 6 casi — ammissione async-nats, prima superficie sdk-lane)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
