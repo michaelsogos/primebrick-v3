@@ -1198,3 +1198,36 @@ Evidence:
   non si vendono» live; disposable preview correctly 404.
 - Verdict: compliance work WAS in the 3.20.0 release all along — the release
   contents report to the user understated it. Orphan branch cleanup proposed.
+
+### X.4 — orphan branch cleanup, user ratified «elimina» (2026-12-24)
+
+Receipts:
+- user verbatim: «elimina» — explicit confirmation for THIS specific destructive
+  operation (proposed in chat X.3 report: delete feature/compliance-pages
+  local+remote, nothing lost).
+- safety verification BEFORE any destructive step: worktree
+  primebrick-v3-website-compliance git status CLEAN (zero uncommitted work);
+  zero unpushed commits (origin/feature/compliance-pages..feature/compliance-pages
+  empty); local tip == remote tip == 3b9be25 — the commit is ONLY the disposable
+  preview scaffolding (never linked, noindex, designed throwaway); the real lane
+  work is all in develop/main via direct commits — verified in X.3.
+- no docker container mounts the worktree path (docker inspect scan: no match).
+- spec RED/GREEN not applicable: no implementation code — git cleanup whose
+  end-user observable is «branch and worktree gone, audit clean, nothing else
+  moved»; verified post-operation mechanically.
+
+### X.5 — cleanup executed (2026-12-24)
+
+- worktree removed; one Windows anomaly: `git worktree remove` unregistered the
+  worktree but failed deleting the tree («Filename too long» — node_modules
+  deep paths); residue removed with `rm -rf` — safe because the worktree was
+  verified CLEAN before (zero uncommitted work) and the content was only the
+  disposable preview checkout.
+- branch feature/compliance-pages deleted LOCAL + REMOTE.
+- post-operation verification: `git branch -a` shows only develop+main (local
+  and remote); `git worktree list` shows only the main repo; ls-remote zero
+  compliance refs; directory absent from disk; gitflow audit ✓ clean —
+  «develop + main (+ at most one open work branch)».
+- the deleted tip commit 3b9be25 remains in git object store until GC —
+  disposable by design, zero value lost; the real lane work lives in
+  develop/main via direct commits (X.3).
