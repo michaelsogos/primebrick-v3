@@ -39,6 +39,30 @@ Every turn, in this order, NO EXCEPTIONS:
 | direttiva utente 2026-12-19 | repos git li crea l'utente | §5.1 è la lista da chiedere, STOP finché non esistono |
 | arch-internal-trust-and-transports.md (census+WP-5 ledger) | wire NATS envelope-only AES-256-GCM end-to-end; shield demolito 2026-11-26; difesa = cifratura applicativa, non TLS trasporto | D-RS15: nessun backend TLS in async-nats; fabric-crypto (RS-W03) è la superficie di sicurezza centrale — busta A7 + HMAC provenance devono essere byte-exact |
 
+## DOC RECEIPTS — turno RS-W00 execution (2026-12-19/20) — PROCEED utente: "i repo sono pronti, GIT FLOW, DOTTRINA, TUTTE LE CONFIG E LE CHECK E LE BUILD SCRIPTS E LE DOCS"
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| questo piano §10.3 | RS-W00 sequenza vincolata: scaffold baseline, chain operativa, converter fail-closed, nessun testee | è l'intero scope del turno |
+| questo piano §13 | decisioni ratificate: dal-pg naming, edition 2024, macros per-layer+re-export, nessun TLS backend | lo scaffold le materializza nei Cargo.toml/configs |
+| primebrick-v3-core-cs/scripts/chain.sh | chain maintainer-facing: standards→build→test nel dev container | mirror Rust: fmt→clippy→test→deny→audit |
+| primebrick-v3-core-cs/Dockerfile | multi-stage: runtime baseline pinned + dev additive layer | stessa struttura per i repo rs con rust:1.100.1-slim-trixie |
+| primebrick-v3-core-cs/.github/workflows/ci.yml | CI su push develop/main + PR | mirror rust con toolchain pinned |
+| primebrick-v3-polyglot-converter/AGENTS.md | converter: typecheck+test prima di ogni commit, fail-closed è la spec | l'estensione `--lang rs` non rompe mai `--lang cs` |
+| gitflow doctrine (sdk/docs/gitflow.md) | bases merge-only, lavoro su feature/* | scaffold su feature/rs-w00-baseline → merge develop; main intoccato |
+
+### RS-W00 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un maintainer esterno, senza alcuna conoscenza interna, deve poter:
+
+1. **S1** — in ognuno dei 4 repo clonati: costruire l'immagine dev documentata e lanciare il comando chain documentato dentro il container; la chain esegue IN ORDINE `cargo fmt --check` → `cargo clippy -- -D warnings` → `cargo test` → `cargo deny check` → `cargo audit` e stampa GREEN finale; exit code 0;
+2. **S2** — dentro il dev container `cargo --version` stampa esattamente `1.100.1`; `rustc --version` conferma la stessa versione; `cargo fmt --version` e `cargo clippy --version` presenti (componenti nella toolchain pinned);
+3. **S3** — enforcement non-vacuo (prova che la chain PUÒ fallire): introducendo una violazione controllata in un repo di prova (dipendenza vietata `sqlx` nel Cargo.toml, oppure codice non formattato) la chain fallisce con exit≠0 e messaggio chiaro; rimossa la violazione torna GREEN — dimostrato una volta sul repo core-rs e replicato per costruzione identica altrove;
+4. **S4** — nel repo converter: `bun src/verify.ts --lang rs` esce 1 col messaggio fail-closed "no conversion targets" (oggi non esiste alcun target rs — è il contratto); `bun src/verify.ts` e `bun src/verify.ts --lang cs` restano byte-identical GREEN come prima della modifica; `bun run typecheck` e `bun test` verdi;
+5. **S5** — gitflow presente in ogni repo: branch `develop` pushato, lavoro dello scaffold atterrato via feature branch mergeato, `main` intoccato all'initial commit; AGENTS.md/README/docs gitflow presenti e coerenti col template delle lane cs/py;
+6. **S6** — nessuna conformance claim: nessun testee, nessuna implementazione di dominio — il crate compila vuoto e basta.
+
+RED evidence pre-implementazione (2026-12-19): i 4 repo contengono solo LICENSE + initial commit su main — nessun Cargo.toml, nessuna chain, nessun Dockerfile; il converter non conosce alcun flag `--lang` (verify.ts/generate.ts letti in sessione: nessun parsing argomenti). Ogni punto della spec è quindi RED per costruzione.
+
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
@@ -56,15 +80,22 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-19 | matrix.json census | ✅ verificato | 42 surfaces, 611 casi; TS 611/611; PY 499/112fail su 7 surfaces; CS 111 su 4 surfaces; rs tutto blank | baseline di misura della lane |
 | 2026-12-19 | spiegazione TIC completa in chat + domande decisionali | ✅ consegnata | utente ha ratificato: DAL crate = `primebrick-dal-pg`, edizione Rust = 2024; richieste spiegazioni estese su macro crate e TLS (date in chat) | attese risposte su naming macros + TLS backend, poi richiesta creazione 4 repos §5.1 |
 | 2026-12-19 | contestazione utente su macros+TLS → verifica empirica approfondita | ✅ due correzioni vere | (1) macros: crate generico = violazione layering → `primebrick-dal-macros` scoped + re-export; (2) TLS: lettura arch-internal-trust-and-transports.md — wire NATS è envelope-only AES-256-GCM end-to-end (busta A7 = prova provenienza), shield DEMOLITO 2026-11-26 e sostituito da HMAC provenance+A7, trasporto TCP plaintext per design deliberato; probe async-nats senza NESSUN backend TLS: connect+pubsub+rpc GREEN live | domande macros/TLS dissolte — nessun TLS backend, macro per-layer; piano aggiornato D-RS15/§5.3/§13 |
+| 2026-12-21 | RS-W00 RED pre-implementazione (spec S1/S4) | ✅ RED dimostrato | repos senza Cargo.toml/chain; `verify --lang rs` IGNORAVA il flag e verificava i target cs invece di fallire chiuso — la mascheratura esatta che la spec chiude | implementazione |
+| 2026-12-21 | scaffold 4 repo su feature/rs-w00-baseline | ✅ GREEN | toolchain pin 1.100.1+edition 2024, chain 6-step, deny.toml (bans ORM/inventory/linkme), Dockerfile multi-stage, CI github, AGENTS/README, gitflow hooks+develop | chain verification |
+| 2026-12-21 | chain decimal-rs prima esecuzione | 🔴 RED poi fix | cargo-deny step 4 RED: slim base non ha il binario `git` (advisory db clone) → apt git nel Dockerfile (tutti e 4), ledgered | rebuild+green |
+| 2026-12-21 | chain GREEN nei 4 repo in dev container (spec S1/S2) | ✅ GREEN | fmt→clippy→test→deny→audit→arch-lint in ordine, exit 0; cargo/rustc 1.100.1 esatti; audit 1667 advisory zero vuln; deny advisories/bans/licenses/sources ok; dal-rs workspace 2 crate (lib+proc-macro) compila; immagini repo 2-4 full docker-cache (istruzioni RUN identiche — design confermato) | non-vacuità |
+| 2026-12-21 | non-vacuità enforcement (spec S3) | ✅ provata due volte | serde `=1.0.228` iniettato in decimal-rs: (1) senza lockfile refresh la chain muore al gate `--locked`; (2) con lock refresh arch-lint step 6 RED con messaggio esatto `./Cargo.toml:12` + D-RS10; rimozione → ritorno pulito | — |
+| 2026-12-21 | converter `--lang` lane gate (spec S4) — worktree separato feature/rs-w00-lang-rs | ✅ GREEN chiuso in develop | parseLangArg condiviso generate/verify/coverage; target.lang opzionale (assente=cs, back-compat); `verify --lang rs` exit 1 "no conversion targets"; flag sconosciuti rifiutati; lane non-cs con target → fail-closed pre-emitter (rs emission = RS-W02); regression: verify cs byte-identical a develop pristino (stessi 5 drift pre-esistenti della lane batch-12 in volo, provato via stash — NON regressione); 12 test nuovi + suite 39/39 green; merged develop, branch deleted, worktree removed | — |
+| 2026-12-21 | gitflow finish 4 repo (spec S5) | ✅ chiuso governato | bootstrap-discovery: primo finish bloccato perché su develop manca ancora .gitignore → target/ untracked blocca cleanOrDie; risolto eliminando build output e ri-eseguendo (tool idempotente by design); develop ora porta .gitignore — problema strutturalmente irripetibile; audit ✓ clean ×4, main intoccato all'initial commit | RS-W00 completo |
 
-## Status: 🟠 WIP — Plan date: 2026-12-19 — TIC completa, awaiting PROCEED
+## Status: 🟢 RS-W00 COMPLETE — Plan date: 2026-12-19 — activation gate superato, prossima slice RS-W01 (primebrick-decimal)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | TIC: lettura piani/documenti normativi + misure empiriche (deps, macro, PG, NATS, crypto, registry) | ✅ done | 2026-12-19 | ledger sopra |
 | 2 | Piano Rust scritto in workspace ai-plans | ✅ done | 2026-12-19 | questo file |
 | 3 | Spiegazione completa in chat + decisioni utente (repos, naming, TLS, macros crate) | ⏳ not done | — | blocca RS-W00 |
-| 4 | RS-W00 activation gate (repos utente, scaffold, toolchain, enforcement, converter `--lang rs` fail-closed) | ⏳ not done | — | dopo PROCEED |
+| 4 | RS-W00 activation gate (repos utente, scaffold, toolchain, enforcement, converter `--lang rs` fail-closed) | ✅ done 2026-12-21 | chain GREEN ×4 in dev container, non-vacuità provata, converter lane-gate in develop, gitflow audit ✓ clean ×4 | prossima: RS-W01 decimal |
 | 5 | RS-W01 decimal-rs standalone + PG parity live | ⏳ not done | — | mirror decimal-cs |
 | 6 | RS-W02 ext-json 45/45 | ⏳ not done | — | vertical slice pipeline |
 | 7 | RS-W03 fabric-crypto 16/16 | ⏳ not done | — | |
@@ -412,6 +443,8 @@ La chain gira nel dev container, mai host. Ordine vincolato, first failure stops
 ## 9. Census del contratto
 
 Identico al piano C# §9 — il contratto L0-L4 è language-neutral e non si duplica qui. Le 42 surfaces e i 611 casi della matrix corrente sono il perimetro di misura; la tabella slicing §10.2 le mappa tutte.
+
+> **Aggiornamento contratto 2026-12-22 — W-PLATFIX.1**: il census C# §9 L3 ora include il contratto di risoluzione attori `system:<code>` — subquery scalare correlata, MAI join verso `service_registry` (fanout per costruzione impossibile; vincitore online-first/più-recente; verdict EXISTS NULL-onesto). Vincolante per questa lane allo stesso titolo di ogni altra voce L0-L4; la misura è il golden `entity-list-composition` casi `service-actor/*`. La lezione strutturale per Rust: il fixture di misura deve mirrorare la cardinalità REALE della piattaforma `(code, base_url)` — un fixture con unicità su `code` renderebbe il tribunale cieco al fanout (è esattamente come la mina è rimasta invisibile fino alla prova del 9 python).
 
 ---
 
