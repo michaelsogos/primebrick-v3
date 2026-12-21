@@ -1438,3 +1438,27 @@ Run: `node --test scripts/wpd-forwarder-durability.test.mjs` — 3 pass / 1 fail
 - vocabolario eventi fake con prefisso `events.` — payload_map verificato in preflight prima del run lungo.
 
 Prossimo passo: presentazione all'utente → implementazione E1 (forwarder publish migration, singolo punto) → GREEN + prova del 9.
+
+## WP-D — IMPLEMENTAZIONE + anomalia prova del 9 + riparazione (2026-12-22)
+
+### Implementazione (punto singolo, come da perimetro ridotto ratificato)
+- `due-forwarder.ts`: il publish di consegna migra a `NatsClient.publish` (durable, ack server-side). Classificazione errori: permanente-uncaptured → fail immediato del run con la causa vera tradotta in linguaggio operatore; transitorio → rethrow → nak/redelivery (duplicati assorbiti dalla dottrina at-least-once + consumatori idempotenti). Eccezione governed: dispatch pinned di test restano lossy per design (pin.* mai catturati, la perdita onesta è la loro semantica) — documentata nel codice.
+- Test unitari: 23/23 verdi (4 nuovi casi WP-D: durable-vs-lossy path, uncaptured-fail-fast, transient-rethrow, pin-lossy).
+
+### ANOMALIA MADRE scoperta dalla prova del 9 — e perché esistere non bastava
+La prova end-user (fire verso target reqrep con servizio ACCESO) ha rivelato la catena che la spec non copriva (spec: target spento):
+1. **La consegna core avviene comunque** — cattura o no, un subscriber core sul subject riceve il messaggio: il lavoro verso reqrep-up ESEGUE. La cattura JetStream non è un gate di consegna, è solo persistenza.
+2. **L'ack malformata** — publish durable su subject uncaptured CON interesse core vivo: il server risponde ack senza `seq` (chiavi payload estranee — probabile cross-correlazione reply) invece di throware JetStreamNotEnabled. I due comportamenti divergenti misurati: throw pulito (target down, spec) vs ack-malformata (target up, prova).
+3. **Il crash a valle** — `BigInt(ack.seq)` su seq undefined → TypeError dentro sdk publish → classificato transitorio → nak/redelivery → **5 esecuzioni duplicate misurate** (stesso fire_seq 14037, righe a 5s di distanza, tutte succeeded).
+Riparazione alla radice nel sdk (`nats-client.ts`): ack senza sequence = mai persistito = `UncapturedSubjectError` (nuovo errore sdk-owned) — stessa classe del throw client, deterministico in ogni stato del mondo. Consumatori mai dipendenti da internals del client.
+
+### Fork semantico ledgered (decisione utente in sospeso — baseline (a) applicata)
+Job verso reqrep CON target up: il lavoro esegue incidentalmente MA il run fallisce con "questo target non può portare fuochi schedulati" — verità di contratto. (a) accettare [baseline applicata]; (b) validazione write-time su route-kind dal catalogo [candidato — il fatto nuovo: il trasporto NON può enforcement completo perché la consegna core è inevitabile].
+
+### Interferenza corsia — lezione permanente
+La corsia drive-explorer ha stashato via i file non committati per il loro finish (stash "foreign-chancellor-wip-drivex-finish"), poi lo stash è stato DROPpato. Lavoro recuperato byte-per-byte dal commit dangling (git fsck --unreachable) prima del gc. REGOLA: mai lasciare lavoro governed non committato a lungo nell'albero condiviso multi-corsia — il commit plumbing senza checkout (temp-index + commit-tree + push refs) è la tecnica sicura ratificata: zero disturbo tree/index/corsie.
+
+### WP-D — SPEC GREEN canonico 4/4 exit=0 (rerun post-fix) + prova del 9 superata
+- Spec: D1/D2/D3/D4 tutti verdi sul mondo con sdk riparato + forwarder ripristinato.
+- Prova del 9 (percorso operatore reale): negativo visibilmente FAILED a 3.4s dal fire con causa in linguaggio operatore; positivo succeeded a 3.4s; **esattamente 1 riga run** — la duplicazione da redelivery è morta alla radice.
+- Verità finale misurata sul caso incidentale (target up): la riga transita failed (pessimismo del forwarder, secondi) poi la correlazione del risultato la porta a succeeded — perché il lavoro È realmente avvenuto via consegna core. Stato finale coerente: up+eseguito→succeeded (vero), down+perso→failed veloce con causa (vero). Il wrinkle residuo (transiente failed→succeeded visibile per secondi, interazione failure-budget) è ledgered; la risposta definitiva resta la fork utente (b) validazione write-time che renderebbe l'angolo irraggiungibile.
