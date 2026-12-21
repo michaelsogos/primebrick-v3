@@ -1489,3 +1489,23 @@ Il gate B2 resta rosso finche' la forca non e' decisa.
 **FINDING custody-hygiene (aperto — decisione utente richiesta)**: i corpi delle email di cerimonia (quote Shamir in chiaro) persistono in `herald.sender_log.interpolated_sent_message` — una copia di custodia non prevista dal design (la volatile fixture outbox era intenzionale, questa no). Opzioni: escludere i template di cerimonia dal body-logging, o redazione delle quote nel log. Da decidere e ledgerare.
 
 **Debito aperto**: chi/cosa cancellò `kms:mesh:root` da Redis in primo luogo (mattina del 21, pre-upgrade) — investigazione sospesa, la piattaforma era walking-dead finché i RAM-resident non sono morti.
+
+### R.40 — 2026-12-21 — herald outbound guard + test-email doctrine (user directive, 4 punti ratificati)
+
+**Doc receipts**: `herald/src/domain/entities/sender_log_entity.ts:34-40` (corpo plaintext per design + retention 3 mesi — la domanda sicurezza dell'utente risolta: NON cifratura è il design, retention è il confine, DR-substrate richiede leggibilità con solo PG), `herald/src/adapters/config-repository-adapter.ts:4-13` (pattern config_entries ARCH), `herald/src/services/email-service.ts:432` (sendEmail — punto del guard), env container misurato: `PRIMEBRICK_DEV_CONTAINER=1`/`BRICK_DEV=1` presenti SOLO in dev — il discriminatore costruzione; `NODE_ENV=production` anche in dev → inutilizzabile come guard.
+
+**Direttive ratificate utente (verbatim → contratto)**:
+1. test mailbox reale: `tests@primebrick.dev` — destinatari generati `tests+<tag>@primebrick.dev` (plus-addressing, casella unica reale e visibile)
+2. corpi email NON cifrati — design esistente confermato; copia persistente = sender_log stesso (auditing/timeline/webhook Kay), mai copie temp fuori archivio; quote Shamir nei corpi = finding separato già ledgerato (R.39)
+3. config entries herald ARCH: `outbound restrict bool` default TRUE + `domain whitelist` default [primebrick.dev] — guard nel send path, violazione = errore rumoroso mai invio; utile anche in prod; futura blacklist possibile
+4. test distruttivi guardati per costruzione: si eseguono solo se `PRIMEBRICK_DEV_CONTAINER=1` (o equivalente dev), MAI in prod
+
+**Spec**: `primebrick-us-v3/scripts/herald-outbound-guard.test.mjs` — RED atteso: oggi il guard non esiste.
+
+**R.40 COMPLETAMENTO (esecuzione in sessione)**:
+- **Guard implementato e misurato**: `email-service.ts` — `enforceOutboundDomainPolicy` invocato per PRIMO in acceptSend (il punto unico di ingresso di ogni invio, durable o sync). Spec GREEN 2/2: fake `ux-cust-1@example.com` muore con errore del guard (mai raggiunge il provider — provato per discriminazione di classe d'errore), `tests+guardprobe@primebrick.dev` passa il guard. Config entries seedate nel db dev (switch+string, editabili da FE).
+- **fake-brevo ESISTEVA GIÀ** (helpers fe-v3, global.setup ripunta herald.providers) — il buco non era l'assenza di cattura ma l'assenza del guard: il provider reale configurato + test fuori harness = incidente. Guard e fake-brevo sono complementari: cattura per i test, ultima linea sempre attiva.
+- **Dottrina destinatari**: entrambe le spec custody convertite a `testMailbox()` — `tests+<tag>@primebrick.dev`, zero residui example.com. I pattern ux-cust/fd-cust NON sono in fe-v3 (provenienza ignota — irrilevante per costruzione: il guard li blocca comunque).
+- **dev-stack-guard.ts** creato: 2 layer (NODE_ENV=production senza PRIMEBRICK_DEV_CONTAINER → refuse; target non-loopback → refuse; override PRIMEBRICK_DESTRUCTIVE_E2E_ALLOW deliberatamente brutto). Verificato live 4/4 scenari con bun.
+- Commit: us-v3 `d2e6d5f`, fe-v3 `4e863077` — entrambi pushati in develop.
+- **APERTO**: il guard lancia prima della accept — nessuna riga audit per i bloccati (il throw È la superficie d'audit oggi); raffinamento futuro ledgerato: riga status "blocked". Chiavi traduzione label/description delle entries create ma non ancora popolate nel BE i18n — la row appare ma con chiavi grezze finché qualcuno non traduce.
