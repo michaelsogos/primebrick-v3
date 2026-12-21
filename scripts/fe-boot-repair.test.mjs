@@ -50,7 +50,8 @@ test("F1 — the standards gate that kills boot today passes with zero violation
     r.status, 0,
     `check-standards must exit 0 — violations kill the predev chain and the dev server never starts.\n${out.slice(-2000)}`,
   );
-  assert.ok(!/violation/i.test(out) || /0 violation/i.test(out), `expected zero violations, got:\n${out.slice(-1500)}`);
+  assert.ok(/check-standards: clean/.test(out), `expected a clean verdict, got:
+${out.slice(-1500)}`);
 });
 
 test("F2 — the canonical boot completes and port 5173 serves the app", { timeout: 300_000 }, async () => {
