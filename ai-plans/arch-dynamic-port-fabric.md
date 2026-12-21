@@ -1470,3 +1470,22 @@ Il gate B2 resta rosso finche' la forca non e' decisa.
 - Verità operativa nuova: virtiofs riscrive i symlink pnpm con prefisso `/mnt/host` — il mount workspace nei container richiede DOPPIO mount (`/d/git/primebrick` + `/mnt/host/d/git/primebrick`) o i symlink restano orfani. Vale identico per 1.4.2 e 1.5 — proprietà del mount Windows, non del runtime.
 
 **Coda aggiornata**: (1) ~~riparazione 8 assertions non-awaitate sdk~~ — VERIFICATO FALSO POSITIVO in questa sessione: il censimento grep matchava righe di continuazione multilinea, ma tutti e 8 i siti hanno `await expect(` sulla riga di apertura — nessuna vacuità, coerente col 1066/1066 verde sotto 1.5.0. Lezione: i censimenti grep su catene multilinea mentono, verificare sempre il contesto di apertura; (2) lancelot B2 residuo (5 file fs — decisione A/B/C ora ribaltata da vitest-compat 1.5: la migrazione bun-test costa poco, conviene farla su 1.5); (3) B9/B11/B12; (4) segnalazione nimue→galahad localhost + avalon 3009; (5) upgrade 1.5.x quando stabilizzata + verifica `bun check` vs tsc 115s.
+
+### R.39 — 2026-12-21 — KMS total-loss recovery: il rito di apertura della cassaforte (user directive, eseguito)
+
+**Doc receipts**: `docs/dev-guide/kms.mdx:146-152` (roadmap honesty), `galahad/src/services/ceremony-machine.ts:224-236` (passphrase mint + share wire format), `galahad/src/services/genesis-engine.ts` (rendezvous write path), `primebrick-workspace/scripts/test-auth-actor.mjs` (auth harness pattern — non needed in final design: custody material IS the auth, AEAD-intrinsic).
+
+**La crisi**: `kms:mesh:root` assente in Redis → tutti i brick morti al boot (`FleCustodyUnsealedError`). Breakage PRE-ESISTENTE all'upgrade bun (prova: herald.prev.log 10:03). Trappola circolare misurata: galahad stesso non può bootare (i suoi vault secrets sono ciphertext) quindi lo sblocco non può vivere in un servizio bootato.
+
+**L'archeologia della custodia** (decisiva): la cerimonia committata è `cfe7baae` (2026-12-20 12:13:45, ha scritto l'ancora gen 10); `10dcb135` (12:14:09) avviata e MAI completata — le quote che l'utente custodiva erano dell'abbandonata. Le quote della committata erano nei corpi PLAINTEXT di `herald.sender_log` (recipients finti → status failed, ma corpo loggato). Estratte, ogni coppia apre l'ancora (AEAD-verified).
+
+**Costruito**:
+- `galahad/src/services/unseal.ts` — aritmetica di apertura (pura): resolvePassphrase (diretta o da K quote wire), apertura per-generazione all-or-nothing, ripubblicazione finestra sul rendezvous
+- `galahad/src/scripts/unseal-cli.ts` — entrypoint operatore, gira DENTRO il container galahad (vivo anche a servizio morto); custody material solo via env
+- `scripts/kms-unseal.e2e.test.mjs` — la spec E2E che È lo strumento di sblocco: documenta il lock, esegue l'apertura, riavvia i brick, misura health 200 flotta-wide
+
+**Verifiche in sessione**: spec GREEN 1/1 (49s) — l'apertura REALE eseguita dalla spec stessa: generazione 10 ripubblicata, health 200 su lancelot/crm/herald/avalon/galahad. Typecheck galahad verde. Probe diagnostico pair-tester rimosso dopo l'uso.
+
+**FINDING custody-hygiene (aperto — decisione utente richiesta)**: i corpi delle email di cerimonia (quote Shamir in chiaro) persistono in `herald.sender_log.interpolated_sent_message` — una copia di custodia non prevista dal design (la volatile fixture outbox era intenzionale, questa no). Opzioni: escludere i template di cerimonia dal body-logging, o redazione delle quote nel log. Da decidere e ledgerare.
+
+**Debito aperto**: chi/cosa cancellò `kms:mesh:root` da Redis in primo luogo (mattina del 21, pre-upgrade) — investigazione sospesa, la piattaforma era walking-dead finché i RAM-resident non sono morti.
