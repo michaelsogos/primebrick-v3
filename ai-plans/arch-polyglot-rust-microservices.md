@@ -102,6 +102,37 @@ RED evidence pre-implementazione (2026-12-21): il crate contiene solo il baselin
 | converter generate-core.ts:1-260 + fragments.ts + ir.ts | pipeline cs: ts-morph IR language-neutral, fragment ledger keyed per structural hash, exclusions oneste contate, coverage per-simbolo, verify = regenerate+compare | il pipeline rs v0 riusa IR/fragments/manifest/coverage language-neutral; emissione rs MVP: skeleton deterministico + weave frammenti, bodies non-convertibili misurati unresolved mai silenziosi |
 | piano §8.2 linea serde-ban + arch-lint step 6 | serde/serde_json MAI direct deps — ext-json è l'unico codec sanzionato | parser e serializer sono hand-written nel frammento — è il punto della dottrina, non un costo accidentale |
 
+## DOC RECEIPTS — turno RS-W03 execution (2026-12-22) — PROCEED utente dopo chiusura RS-W02
+
+| doc:line | cosa dice | perché governa |
+|---|---|---|
+| questo piano :540 | slice table: RS-W03 fabric-crypto, 16 casi, core-rs, ammissioni aes-gcm/hmac/sha2/base64/hex | è lo scope ratificato della slice |
+| questo piano :489-492 | dependency register: aes-gcm =0.11.1, hmac/sha2 =0.13.0/=0.11.3, base64/hex =0.23.1/=0.4.3 — candidate per RS-W03 | pin esatti ammissibili, validati dal probe |
+| questo piano :128 | probe crypto GREEN 2026-12-19: AES-256-GCM byte-match wire TS, HMAC-SHA256 derivation match, ed25519 verify | de-risking già fatto — zero rischi aperti |
+| questo piano :40 | D-RS15: wire NATS è envelope-only AES-256-GCM end-to-end; fabric-crypto è la superficie di sicurezza centrale — busta byte-exact | la posta in gioco: difesa applicativa, mai TLS trasporto |
+| fabric-spec/golden/crypto/vectors.json | contratto golden: algorithm "AES-256-GCM iv 12B tag 16B appended; key = HMAC-SHA256(partA, `${partB}:${generation}`)"; wire "ext-json {enc:1,gen:N,iv:b64url(12B),data:b64url(ct‖tag)}; plaintext = extJsonStringify({p,h})" | la verità byte-level della superficie |
+| fabric-spec/harness/run.ts:312-385 | driver crypto: ops derive/seal/open; seal confronta wire byte-exact; open confronta plaintext byte-exact; neg richiede il codice errore contrattuale nella stringa | il contratto esatto del testee |
+| primebrick-v3-sdk/src/nats/message-envelope.ts:53-120 | riferimento seal/open: plaintext = extJsonStringify({p,h}); gen arriva bigint sul wire (ext-json contract) e si confronta via Number(); errori MESSAGE_KEY_GENERATION_UNKNOWN / MESSAGE_INTEGRITY_VIOLATION | la semantica da specchiare |
+| primebrick-v3-sdk/src/nats/message-key-provider.ts:41-44 | deriveMessageKey = HMAC-SHA256(key=utf8(partA), message=`${partB}:${generation}`) → 32 byte | la derivazione esatta |
+| primebrick-v3-sdk/src/crypto/aes-gcm.ts | formato ct‖tag in un buffer unico — byte-exact con l'era node per costruzione; drift qui = data loss | il formato del ciphertext |
+| primebrick-v3-sdk/src/crypto/random-web.ts:51,65 | b64url UNPADDED byte-exact con Buffer.toString("base64url"); hex lowercase | gli encoding del wire |
+| fabric-spec/harness/testees/cs/fabric-crypto.cs | adapter cs mirror: derive/seal/open thin, ExtJsonObject assembly con enc/gen/iv/data | la forma dell'adattatore da specchiare |
+| converter conversion-manifest.json | cs tratta message-envelope.ts e message-key-provider.ts come superfici CONVERTIBILI (target sdk-cs) | precedente: la lane rs converte le stesse sorgenti, target core-rs (layering rs: pure crypto in core per AGENTS core-rs) |
+| core-rs/AGENTS.md | core-rs porta "pure crypto primitives" — zero I/O, zero framework | collocazione architetturale della slice |
+
+### RS-W03 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
+
+Un runner di conformance / uno sviluppatore Rust deve poter:
+
+1. **C1** — eseguire la harness centrale crypto sul testee rs nel dev container e leggere **16/16 verdi**: derive byte-exact (3: hex del key HMAC-SHA256), seal byte-exact (5: il wire string IDENTICO al golden — iv fissato dai vettori), open roundtrip (5: plaintext byte-identico), neg (3: tampered/wrong-key → MESSAGE_INTEGRITY_VIOLATION, unknown-generation → MESSAGE_KEY_GENERATION_UNKNOWN — rifiuto, mai consegna);
+2. **C2** — rigenerare gli artifact crypto rs col converter (`generate --lang rs`) e ottenere **byte-identical verify**; coverage misura converted/fragment/excluded onestamente;
+3. **C3** — compliance matrix: cella rs di fabric-crypto `+` prodotta da build-compliance da esecuzione reale, registrata dopo il fatto;
+4. **C4** — lane cs intatta: verify cs con zero drift NUOVI (i 5 batch-12 pre-esistenti restano la baseline onesta), suite converter verde;
+5. **C5** — chain core-rs verde completa; ammissioni esatte della slice: aes-gcm =0.11.1, hmac =0.13.0, sha2 =0.11.3, base64 =0.23.1, hex =0.4.3 — zero altre nuove; serde assente enforced;
+6. **C6** — composizione cross-slice provata: l'assembly wire `{enc,gen,iv,data}` passa per `ext_json_stringify` (il codec di RS-W02) — key order enc,gen,iv,data byte-exact; il parse usa `ext_json_parse` con gen che arriva bigint come da contratto ext-json — le superfici si compongono, mai si reimplementano.
+
+RED evidence pre-implementazione (2026-12-22): core-rs non contiene alcuna primitiva crypto né artifact message_envelope — solo scaffold+ext-json; fabric-spec non ha testee rs per crypto (il composite host non registra l'adapter); il converter non dichiara target rs per message-envelope né key-provider — `generate --lang rs` li ignorerebbe; la cella rs fabric-crypto della matrix è blank. Ogni punto è RED per costruzione; il RED meccanico si dimostra eseguendo la harness crypto su un adapter rs inesistente.
+
 ### RS-W02 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
 
 Un runner di conformance / uno sviluppatore Rust deve poter:
