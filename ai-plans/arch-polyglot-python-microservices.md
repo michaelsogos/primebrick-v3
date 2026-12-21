@@ -5995,4 +5995,67 @@ superficie entity-authoring-parity.
 
 **Prossimo macro-passo**: FLE — la cifratura runtime dei dati sensibili. Il
 prerequisito authoring (field_secured) è ora disponibile. Macro-wave dedicata.
+## W-DX.5 — migrazione py-boilerplate brick + fix topologia docker (2026-12-21)
 
+**Contesto — l'errore riportato onestamente**: nella chiusura W-DX.3/4 era
+stato affermato "il boilerplate non ha entita python, niente da migrare" —
+FALSO, basato su una grep in D:/git/primebrick/primebrick-py-boilerplate/ che
+e un path inesistente. Il brick vive in primebrick-us-v3/py-boilerplate/
+(fusione dal brick di test morto, §13.74), e il clone-source canonico — entita
+vivaci, eseguibile, citizenship-verde — e dichiarava TEST_ITEM_DECL /
+CONFIG_ENTRY_DECL come inventari EntityDecl/Column scritti a mano, con
+docstring che predicava la forma proibita ("data, not ceremony"). Il
+consumatore che insegna agli autori esterni era la violazione stessa della
+dottrina. Lezione ratificata: mai affermare l'assenza di qualcosa senza aver
+verificato il path empiricamente.
+
+**Migrazione (us-v3, merge 23ba568 su develop)**:
+- entities.py riscritto: le due entita ora derivano da classi @entity-decorate
+  (Auditable/Deletable mixin, uuid key) — stesso decl fisico byte-per-byte,
+  consumato identicamente dai services. Spec tests/test_entities_authoring.py
+  12/12 verde nel dev container + construction spec verde.
+- prova del 9: brick-citizenship 7/7 sul dev-stack vivo — C5 CRUD roundtrip
+  con audit stampato attraverso il gateway BE. Refactoring provato puro
+  end-to-end.
+
+**Bug pre-esistente scoperto e riparato — topologia docker**:
+il brick registrava service_base_url=http://localhost:3020 (da config_entries,
+dottrina python: mai env) — irraggiungibile dal gateway BE containerizzato
+(localhost dentro il container gateway e il gateway stesso). crm registra
+host.docker.internal:3007 e funzionava; il seed aveva be_base_url GIA
+host.docker.internal — il fix e coerente con l'intento del seed. Riparazione:
+patch 20261221000000_fix_service_base_url_docker_topology.sql (UPDATE
+config_entries — mai editare patch shipped) + MANIFEST ri-firmato.
+
+**Due bug di catena trovati durante la firma**:
+1. il resign ad-hoc hashava i byte raw; l'engine verifica sha256 del contenuto
+   EOL-normalizzato (normalize_patch_eol) — il file nuovo era CRLF (Windows)
+   e il boot falliva chiuso con sha mismatch. IL FAIL-CLOSED HA FUNZIONATO —
+   ha bloccato un manifest incoerente al boot, come da design.
+2. README step 4 documentava db-meta/resign.py che NON ESISTEVA. Creato:
+   importa normalize_patch_eol+sha256_hex dall'engine stesso — il firmatario
+   non puo mai divergere dal verificatore. Verificato: hash identici al
+   manifest boot-verified.
+
+**Fix misura citizenship (questo repo, scripts/brick-citizenship.test.mjs)**:
+il BE deduppa le righe registry non-scaler per (code, base_url) BY DESIGN —
+il cambio base_url lascia la riga localhost offline come storia legittima.
+La spec leggeva WHERE code senza filtro e misurava la riga morta (C4 heartbeat
+frozen artefatto). Corretta: tutte le letture registry scopate a
+status=online + assert esattamente-una-riga-online (split-brain = fallimento
+di cittadinanza). Misura piu forte di prima, non piu debole.
+
+**Landmine riportata (non riparata — decisione utente)**: .git/info/exclude
+di us-v3 contiene py-boilerplate/ — i file NUOVI del brick sono invisibili a
+git (i 36 tracked restano tali). Aggirata con git add -f path-scoped, ma la
+trappola resta per ogni file futuro. Inoltre py-boilerplate/.env e tracked —
+da valutare. Gitflow audit segnala orphan pre-esistenti di lane straniere
+(feature/bun-142-fleet, feature/lancelot-b2-node-purge,
+feature/lancelot-docker-era-spec) — fuori lane, riportati non toccati.
+
+**Stato finale misurato**: unittest 12/12 + construction spec verdi in
+container; citizenship [boilerplate:3020] PASS 7 FAIL 0; us-v3 develop
+pushato (23ba568); il clone-source canonico ora E la dottrina.
+
+**Prossimo macro-passo**: FLE — la cifratura runtime dei dati sensibili,
+macro-wave finale del programma (prerequisito field_secured gia disponibile).
