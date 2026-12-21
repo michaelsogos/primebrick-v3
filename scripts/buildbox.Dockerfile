@@ -10,8 +10,10 @@
 # Build:  docker build -f primebrick-workspace/scripts/buildbox.Dockerfile -t primebrick-buildbox:dev primebrick-workspace/scripts
 FROM node:24-bookworm-slim
 
-# bun — copied from the same alpine base it ships on (musl-compatible).
-COPY --from=oven/bun:1.1.0-alpine /usr/local/bin/bun /usr/local/bin/bun
+# bun — same VERSION as the fleet runtime, but the DEBIAN build: the alpine
+# (musl) binary does not execute on this glibc base — measured 2026-12-21
+# ("exec: no such file or directory" at runtime). Never copy from alpine here.
+COPY --from=oven/bun:1.4.2@sha256:9114c058aeae42162ee16dd5084b95fe9473970bb6bcb5b232ab1630f0546895 /usr/local/bin/bun /usr/local/bin/bun
 
 # pnpm at the workspace-pinned version — corepack is the node-native path.
 RUN corepack enable && corepack prepare pnpm@9.15.9 --activate

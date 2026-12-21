@@ -1443,3 +1443,30 @@ dottrinale riguarda cio' che gira sotto bun; censiti in B2 esplicitamente;
 vitest su bun test (lavoro di lane, coerente colla direzione ma costoso);
 (c) ibrido: fixture JSON come static import dove possibile + resto (b).
 Il gate B2 resta rosso finche' la forca non e' decisa.
+
+## R.38 — 2026-12-21 — DOTTRINA IMMAGINI DOCKER ufficializzata + assessment bun 1.5 (direttiva utente: "le docker image devono essere ufficializzate in DOTTRINA e documentate per non sbagliare — quale OS e VER, quale RUNTIME e VER, QUALI DEPS e TOOLS OS e VER, tutto nel boilerplate alla fine")
+
+**Doc receipts**: R.27 cutover (fleet mirror boilerplate), R.29.C verità operative, us-v3 `docs/ai/docs-sync-on-close.md` (rif. docker-templates), boilerplate/Dockerfile (canone strutturale).
+
+**Il marciume misurato (spec RED 5/6 fallimenti onesti)**:
+1. `docker-templates/Dockerfile.microservice` pinnava ancora **1.1.0** — template astratto mai verificabile, marcito a parte dal boilerplate vivo (1.4.2). Due verità in competizione, una marcia per costruzione.
+2. `buildbox.Dockerfile` committato pinnava **1.1.0** mentre l'immagine in esecuzione portava 1.4.2 — costruita da edit **mai committati**. Artefatto irriproducibile dalla sorgente: il peccato originale della lane upgrade.
+3. La verità nascosta dell'edit fantasma, scoperta dalla prova del 9: il binario **alpine/musl non esegue su debian/glibc** ("exec: no such file or directory") — il buildbox DEVE copiare bun dalla build debian `oven/bun:1.4.2`, mai da alpine. La dottrina ora lo registra.
+4. Il censimento manuale dei servizi è inaffidabile: il **waker** è sfuggito alla prima lista della spec stessa. La spec ora censice meccanicamente le directory — un servizio nuovo entra nel gate esistendo.
+
+**Fatto** (spec GREEN 6/6 `scripts/docker-image-doctrine.test.mjs`, commit us-v3 `5cee182`+merge `ef6a9bd` pushati):
+- `docs/dev-guide/docker-images.mdx` — IL contratto: runtime `oven/bun:1.4.2-alpine` **con digest** (sha256:d888c0ae…), OS Alpine 3.22.5 (congelato transitivamente dal digest), deps git 2.49.1/openssh 10.0p2/ca-certificates misurati, procedura di upgrade in 6 passi, tabella buildbox (node 24-bookworm-slim, pnpm 9.15.9, bun stessa VERSIONE ma build debian sha256:9114c058…) e infra custom (pgvector 0.8.5-pg18-bookworm, ubuntu:24.04).
+- Pin digest su tutti gli 11 Dockerfile di servizio (entrambi gli stage), template duplicato cancellato (il boilerplate È il template — verificato vivo ogni giorno), buildbox committato col pin debian.
+- Dottrina apk documentata onesta: versioni OS non pin-esatte (alpine stable ritira le versioni — build rotta sarebbe peggio), digest congela il resto, baseline misurata registrata.
+- **Prova del 9**: buildbox costruito dalle sole fonti committate → `bun --version` = **1.4.2** eseguibile. L'artefatto è riproducibile — mai più pin sulla carta e verità nel registry divergenti.
+
+**Assessment bun 1.5 (richiesta utente, stessa sessione — fatti per la decisione futura)**:
+- 1.5.0 rilasciato 2026-12-18 (3 giorni prima). Tracking breaking changes ufficiale: oven-sh/bun#49571.
+- **Misura empirica**: suite sdk completa sotto 1.5.0 in docker sulla rete infra — **94/94 file verdi, 1066 test, zero fallimenti** — identico a 1.4.2. Zero regressioni misurate sul nostro codice.
+- **Vitest-compat nativa verificata**: file che importa `vitest` gira sotto bun test SENZA vitest installato (vi.fn/vi.mock hoist/async assertions verdi in probe isolato). Il costo della migrazione test flotta crolla su 1.5.
+- Rotture che ci toccano: Intl/ICU 79 (output locale-sensitive cambia — utente ha ratificato indifferenza: "qualsiasi cosa decida INTL è giusta, è formattazione dottrinale standard" — e la verifica costruttiva conferma: DAL persiste tipi nativi, Intl vive solo in render/export on-the-fly, mai DATO persistito); Bun.serve prod-default (dev usa --watch, al sicuro); 8 `.resolves/.rejects` non-awaitati nei test sdk (vacuità latente, da riparare a prescindere); binario 79→159MB (AOT imbarcato); `bun check` typechecker nativo (potenziale killer del typecheck 115s).
+- Raccomandazione ledgered: NON ora — release .0 di 3 giorni; upgrade a 1.5.x stabilizzata con la macchina di misura esistente; la migrazione test flotta si fa UNA volta su 1.5, non due. Copertura runtime+test accoppiata (i test misurano il runtime di produzione — la domanda dell'utente che ha generato tutto questo).
+- Artefatto conservato: immagine `bun15-probe:dev` (buildbox-fs + bun 1.5.0 debian) per verifiche mirate.
+- Verità operativa nuova: virtiofs riscrive i symlink pnpm con prefisso `/mnt/host` — il mount workspace nei container richiede DOPPIO mount (`/d/git/primebrick` + `/mnt/host/d/git/primebrick`) o i symlink restano orfani. Vale identico per 1.4.2 e 1.5 — proprietà del mount Windows, non del runtime.
+
+**Coda aggiornata**: (1) riparazione 8 assertions non-awaitate sdk — vacuità latente; (2) lancelot B2 residuo (5 file fs — decisione A/B/C ora ribaltata da vitest-compat 1.5: la migrazione bun-test costa poco, conviene farla su 1.5); (3) B9/B11/B12; (4) segnalazione nimue→galahad localhost + avalon 3009; (5) upgrade 1.5.x quando stabilizzata + verifica `bun check` vs tsc 115s.
