@@ -147,6 +147,24 @@ Un runner di conformance / uno sviluppatore Rust deve poter:
 
 RED evidence pre-implementazione (2026-12-22): dal-rs è solo scaffold workspace (lib+proc-macro vuoti) — nessun modulo typemap; il Value enum in core-rs ha solo le 7 variant base — Decimal/Instant/Bytes/Vector non esistono; fabric-spec non ha testee rs per type-mapping; la cella rs type-mapping della matrix è blank. Il RED meccanico si dimostra eseguendo la harness type-mapping sull'adapter rs inesistente.
 
+GREEN evidence post-implementazione (2026-12-22 — T1-T6 TUTTI chiusi):
+
+1. **T1** ✅ — harness type-mapping sul testee rs nel dev container: **37/37 PASS** (driver 21: int8 arbitrario bigint, numeric verbatim string, timestamptz→instant UTC, timestamp naive in Europe/Rome via tzdb reale, jsonb precision loss f64 contrattuale, bytea, array element-wise, vector unknown-oid passthrough; hydrate 5; param 5; wire 4; neg 2 con prefisso `DecimalError: Decimal cannot represent non-finite value: …` byte-esatto) — misurato tre volte: wip, posizione contrattuale compliance, prova del 9 su develop mergiato;
+2. **T2** ✅ — Value model a 11 variant in core-rs: Decimal/Instant/Bytes/Vector aggiunti, degradazione in `Value::to_wire` consumata anche dalla serializzazione; deserializzazione ancora solo base-7; regression ext-json **45/45 invariata** e crypto **16/16 invariata** sullo stesso binary composite;
+3. **T3** ✅ — support template converter evoluto (enum esteso + to_wire + iso renderer), frammento stringify con braccio di degradazione, preamble manifest con use primebrick_decimal/time: `verify --lang rs` **byte-identical GREEN** su tutti e tre gli artifact, prima al colpo; pipelineVersion NON bumpata — precedente cs (w01 stabile su 12 batch): la versione è l'identificativo della generazione di pipeline, non un contatore per-slice;
+4. **T4** ✅ — compliance matrix: `| type-mapping | + | + | + | + |` — diff della matrice ESATTAMENTE una riga; registrazione dopo la misura, mai prima;
+5. **T5** ✅ — chain GREEN core-rs e dal-rs su develop mergiato; ammissioni effettive: `time =0.3.55` (core-rs + dal-rs), edge path core-rs→decimal-rs e dal-rs→core-rs/decimal-rs; tokio-postgres/postgres-types/uuid/bytes NON ammessi — nulla in questa slice li consuma (dottrina per-consumo-reale: l'ammissione scatta quando il seam live arriva, mai per anticipazione);
+6. **T6** ✅ — lane cs intatta: il diff converter è 4 file tutti rs-lane (prova causale diretta), drift cs invariato baseline batch-12 in-volo; suite converter 47/47.
+
+Scoperte e ledger della slice:
+
+- **TZif reader** (dal-rs src/tzif.rs): il naive timestamp si interpreta nella session zone leggendo il database IANA reale (/usr/share/zoneinfo) — la stessa fonte di verità dei lane cs (TimeZoneInfo) e py (zoneinfo), zero nuove ammissioni. Alternativa scartata: regole EU hardcoded — disoneste per costruzione;
+- **Vector elementi f64, non f32** — deviazione ledgered dallo sketch D-RS8: il value space JS è f64 (parseFloat su testo pgvector), il precedente cs ratificato è System.Double; f32 quantizzerebbe due volte;
+- **bytea wire degradato**: i valori byte restano Number plain (semantica plain-JSON di JSON.parse(JSON.stringify)) — NON bigint: la degradazione NON è il roundtrip ext-json parse∘stringify, è la transform value-tree; pinned dal golden `wire/bytea-degraded-object`;
+- **finish tool footgun** (primebrick-v3-sdk/tools/gitflow.ts:235-236): step 1 fa `checkout base` PRIMA di `cleanOrDie` — un finish che aborte per dirt lascia il checkout su develop in silenzio. Occorso in sessione, zero danni (tutto committato+pushato), recuperato. Candidato hardening: invertire l'ordine dei controlli — da proporre all'utente, non fixato unilateralmente perché è tooling condiviso di tutte le lane;
+- **evidenza migration-outcomes degradata**: il report copiato dal checkout principale portava una misura sweep senza PG live (3/8); rimisurata fresca col PG live nella stessa sessione: 11/11 — la matrice non si è mossa di una virgola fuori dalla riga type-mapping;
+- **harness rs docker target esteso**: il mount list ora include primebrick-v3-dal-rs e primebrick-decimal-rs — ogni repo path-referenziato dalla composite deve essere montato o cargo fallisce la risoluzione del manifest nel container.
+
 ### RS-W03 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
 
 Un runner di conformance / uno sviluppatore Rust deve poter:
@@ -220,7 +238,7 @@ RED evidence pre-implementazione (2026-12-22): core-rs contiene solo lo scaffold
 | 2026-12-22 | compliance registration rs fabric-crypto | ✅ cella `+` da esecuzione reale | RS_TESTEES dopo il fatto; rimisurazioni fresche in container: fabric-crypto 16/16 + ext-json 45/45; scoperta corruzione evidenza parallela: la cella rs ext-json era regredita a `-` in develop (sweep altrui sopra report mancante) — la rimisurazione fresca la ripara a `+`; matrix.md: fabric-crypto `+ | + | + | +` completa; matrix mai editata a mano — emit-only deterministico dopo aver interrotto la sweep fase-1 che sovrascriveva evidenza cs buona con misurazioni rotte nel worktree (artefatti cs assenti lì) | finish |
 | 2026-12-22 | RS-W03 finish governati + prova del 9 | ✅ chiuso ×4 | finish feature/rs-w03-fabric-crypto (core-rs), feature/rs-w03-crypto-emission (converter), feature/rs-w03-crypto-testee (fabric-spec — push iniziale respinto per avanzamento parallelo develop, integro+push ok, deletion completata a mano dopo abort mid-finish), feature/rs-w03-compliance — tutti merged develop pushati deleted; prova del 9 su develop: chain core-rs GREEN, verify --lang rs byte-identical GREEN, harness 16/16 PASS | RS-W03 COMPLETO — prossima RS-W04 type-mapping |
 
-## Status: 🟢 RS-W03 COMPLETE — Plan date: 2026-12-19 — fabric-crypto 16/16 in develop, matrix fabric-crypto `+|+|+|+` ed ext-json riparata, unified weave del converter operativo, prossima slice RS-W04 (type-mapping, 37 casi)
+## Status: 🟢 RS-W04 COMPLETE — Plan date: 2026-12-19 — type-mapping 37/37 in develop, matrix `+|+|+|+` sulla terza superficie, Value model a 11 variant converter-generated, dal-rs attivo (shell typemap + TZif), prossima slice RS-W05 (entity-authoring-parity, 3 casi — il macro attributo full-vocabulary, syn/quote/proc-macro2)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
