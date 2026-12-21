@@ -130,6 +130,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 21 | Eseguire spec GREEN in sessione e browser E2E sul docker-dev | ✅ done | 2026-12-21 | statica 10/10; e2e 9/9 dopo due fix reali: navigazione frecce ricalcolava da active invece che dal focus; focus spostato con rAF troppo lento per digitazione veloce → tick() svelte; bug spec: URL relativa senza baseURL |
 | 22 | Prova del 9 visuale browser wide + 390px sul docker-dev | ✅ done | 2026-12-21 | screenshot reali ispezionati: hero full-width affiancato TS/Python; s3 half-column stacked (container stretto — comportamento adattivo corretto); dropdown 6 opzioni con icone brand; Coming soon Rust con glow; mobile 390px stacked senza overflow, codice leggibile con word-wrap |
 | 23 | Gate completo build + baseline regeneration con diff-read + ledger + commit/push | ✅ done | 2026-12-21 | fix typing: `children?: Snippet` ripristinato nella Props interface (Astro lo richiede con più children slotted) → astro check 0 errori; diff baseline deliberato: rimosse solo le 3 label tab non più in SSR, aggiunti frammenti Python ora SSR-visible per contratto; inventory cambia solo sulla route developer; `pnpm run build` completo verde: 0 errori, static suite 1217 passed/8 skipped, orphan/sitemap OK |
+| 24 | Trial layout zero-gen ratificato in Parte N: spec RED (full-width macro-layout, SX/DX sempre desktop, no underline), implementazione, GREEN, prova del 9 | ✅ done | 2026-12-21 | RED 3/3 falliti prima degli edit; copy full-width compresso in altezza, «Da così» full-width con panes 50/50 sempre affiancati su desktop, «a così» full-width sotto; underline brand rimosso da badge/trigger/opzioni in tutte le 17 preview (component-level); crash workerd su full-reload vite osservato e risolto con restart container — instabilità dev-server nota, non difetto di sintassi; e2e 12/12, statica 10/10, build completo verde 1217 passed/8 skipped con baseline canonization invariate (solo layout, zero deriva testuale); prova visuale it: sezione esattamente il contratto |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -614,3 +615,20 @@ Direttiva utente verbatim: «aggiungiamo Java e Kotlin, hanno tanto mercato per 
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+## Parte N — Layout trial ratificato utente 2026-12-21 (notte): sezione zero-gen full-width, SX/DX sempre, niente underline
+
+Direttiva utente verbatim: «io ho detto SX e DX e tu hai fatto sopra e sotto !?!? non cogli i requisiti minimi — facciamo cosi, solo per la dev page, le sezioni mettiamo sottotitolo, claim, bullet su tutta la larghezza, cosi si ritirano in altezza e tu metti il da cosi a cosi sotto in orizzontale, solo che il da cosi è largo tutta la width per farci stare 50/50 le 2 code preview e quindi sotto "a cosi" con la preview che può decidere se tenere o aggiungere perchè sarà larga la width intera disponibile, capito ? fai una prova con la sezione "Una classe entità" solamente — underline su TS non serve, toglilo ! e nemmeno per gli altri linguaggi, solo label e icon ! anche in drop».
+
+### N.1 Contratto operativo del trial
+
+1. **scope**: solo la sezione zero-gen («Una classe entità per domarli tutti») — le altre 15 sezioni proof restano invariate finché l'utente non valuta il trial;
+2. **macro-layout nuovo**: copy (sottotitolo/claim/bullet) a tutta larghezza → si comprime in altezza; sotto la zona «Da così» a tutta larghezza con le due code preview 50/50 affiancate; sotto la zona «a così» a tutta larghezza;
+3. **SX/DX sempre sul desktop**: il riempimento full-width rende il side-by-side sempre possibile — lo stack verticale resta solo dove la fisica lo impone (mobile 390px), mai sul desktop;
+4. **underline removal globale** (component-level, tutte le sezioni): niente barra brand sotto il badge TypeScript, niente barra nel trigger dropdown, niente barra laterale nelle opzioni — solo icona + label.
+
+### N.2 Non-goals del trial
+
+- nessuna ristrutturazione delle altre sezioni proof;
+- nessun cambio di copy, facts o flow diagram — solo macro-layout;
+- nessun cambio al comportamento mobile (stack verticale resta la risposta fisica corretta sotto la soglia).
