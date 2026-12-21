@@ -328,7 +328,7 @@ RED evidence pre-implementazione (2026-12-22): core-rs contiene solo lo scaffold
 | 2026-12-22 | compliance registration rs fabric-crypto | ✅ cella `+` da esecuzione reale | RS_TESTEES dopo il fatto; rimisurazioni fresche in container: fabric-crypto 16/16 + ext-json 45/45; scoperta corruzione evidenza parallela: la cella rs ext-json era regredita a `-` in develop (sweep altrui sopra report mancante) — la rimisurazione fresca la ripara a `+`; matrix.md: fabric-crypto `+ | + | + | +` completa; matrix mai editata a mano — emit-only deterministico dopo aver interrotto la sweep fase-1 che sovrascriveva evidenza cs buona con misurazioni rotte nel worktree (artefatti cs assenti lì) | finish |
 | 2026-12-22 | RS-W03 finish governati + prova del 9 | ✅ chiuso ×4 | finish feature/rs-w03-fabric-crypto (core-rs), feature/rs-w03-crypto-emission (converter), feature/rs-w03-crypto-testee (fabric-spec — push iniziale respinto per avanzamento parallelo develop, integro+push ok, deletion completata a mano dopo abort mid-finish), feature/rs-w03-compliance — tutti merged develop pushati deleted; prova del 9 su develop: chain core-rs GREEN, verify --lang rs byte-identical GREEN, harness 16/16 PASS | RS-W03 COMPLETO — prossima RS-W04 type-mapping |
 
-## Status: 🟢 RS-W06 COMPLETE — Plan date: 2026-12-19 — sql-generation 8/8 in develop (rs avanti a cs sulla superficie), sqlgen metadata-driven puro consuma il macro META, quinta superficie rs `+` in matrice, ### RS-W07 migration-outcomes — doc receipts e spec RED (2026-12-23)
+## Status: 🟢 RS-W07 COMPLETE — Plan date: 2026-12-19 — migration-outcomes 11/11 su PG live in develop (rs avanti a cs per la seconda volta), engine+migrations crate reali nel dal, sesta superficie rs `+` in matrice, ### RS-W07 migration-outcomes — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (tutti letti in questa sessione, verbatim):
 
@@ -351,7 +351,26 @@ T6. compliance matrix: la riga migration-outcomes guadagna il `+` rs da esecuzio
 
 RED meccanico atteso pre-implementazione: 0/11 — adapter rs inesistente.
 
-prossima slice RS-W07 (migration-outcomes, 11 casi — ed25519-dalek admission, live PG)
+GREEN evidence post-implementazione (2026-12-23 — T1-T6 TUTTI chiusi in-sessione):
+
+1. **T1** ✅ — harness migration-outcomes sul testee rs nel dev container con PG live: **11/11 PASS** byte-exact (apply/fresh-boot, idempotent-rerun, tamper immutable+sha-mismatch+missing, gate review pending+approved, failure/atomic-rollback, guard first-boot+empty-registry, check/pending-not-applied) — misurato wip, posizione contrattuale compliance, prova del 9 su develop mergiato;
+2. **T2** ✅ — il motore è il port reale in primebrick-dal-pg (`src/migrations/` engine+manifest+sql_splitter+patch_registry, ~1450 righe): registry proiettato dal driver via SELECT sul PG reale, transazioni vere BEGIN/COMMIT/ROLLBACK, advisory lock vero — zero stato simulato;
+3. **T3** ✅ — crittografia provenance nativa: ed25519 verify/sign via ed25519-dalek =3.0.0, sha256 via sha2 =0.11.3, canonical JSON byte-identico (sorted ricorsivo, compatto, unicode raw — con il ramo BigInt esplicito: vedi find);
+4. **T4** ✅ — ammissioni ledgered: tokio =1.54.2 (rt/time), tokio-postgres =0.7.19, ed25519-dalek =3.0.0 (pkcs8), sha2/base64 ai pin core-rs — il seam live atteso da RS-W04 arriva qui, esattamente come la dottrina per-consumo-reale prescriveva;
+5. **T5** ✅ — regressioni sullo stesso composite: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8 (due misure invalide per race col mio editing parallelo — rimisurate a sorgenti stabili, disciplina: mai editare durante una regression batch);
+6. **T6** ✅ — compliance matrix: `| migration-outcomes | + | + |  | + |` — diff esattamente una riga; **rs passa la superficie AVANTI a cs per la seconda volta consecutiva**; migration-outcomes py rimisurata fresca live PG 11/11 (quarta occorrenza della trappola sweep-degradata — stavolta intercettata PRIMA dell emissione grazie all audit ordinato).
+
+Scoperte e ledger della slice:
+
+- **find critico canonical_json/BigInt**: il parser ext-json tipa gli interi come BigInt (arbitrary precision); `version: 1` del manifest parseava come BigInt, il canonical writer non aveva il ramo e ricadeva su to_wire che per un tipo wire ritorna self — ricorsione infinita, stack overflow al primo scenario. Fix: ramo BigInt esplicito + commento nel fallthrough. Lezione generalizzabile: ogni match sul value model esteso deve essere ESAUSTIVO sulle 11 varianti, il fallback-to_wire è sicuro solo per le 4 semantiche;
+- **DER encode a prefisso fisso RFC 8410**: il probe crypto copriva solo DecodePublicKey — l encode PKCS8/SPKI per il keypair throwaway non era mai stato esercitato e i trait Encode sono feature-gated (alloc) nella cascata ed25519→pkcs8 0.11. I prefissi DER ed25519 sono costanti byte-exact dell algoritmo (12B SPKI, 16B PKCS8) — encode manuale documentato, zero surface di feature-unification. Decode resta sui trait probe-validated;
+- **regex crate NON ammesso**: gli enforcement translation-key/seed-audit usano scanner hand-written equivalenti — dormienti nei vettori (mai esercitati dalla superficie: i patch sono CREATE TABLE/pragma/broken-sql); se una superficie futura li esercita davvero, valutare l ammissione regex contro la precisione degli scanner;
+- **tokio-postgres bare error**: `DbError::message()` È l equivalente esatto del psycopg `diag.message_primary` — verificato byte-exact sul caso failure/atomic-rollback (server message "syntax error at or near \"THIS\"" identico);
+- **array binding evitato onestamente**: la query audit-check di riferimento usa unnest(array) — postgres-types array-impls non ammesso perché il path è dormiente; loop per-name to_regclass semanticamente identico, ledgered;
+- **runtime shape**: un current-thread runtime lazy nel testee, block_on per scenario — la composite sync batch protocol ospita l engine async senza cambiare il protocollo; la stessa shape servirà ai servizi brick (runtime per-processo, mai per-request).
+
+
+prossima slice RS-W08 (write-path, 10 casi — actor propagation, audit/delta/version, live PG)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
