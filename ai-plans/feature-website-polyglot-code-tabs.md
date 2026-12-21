@@ -40,6 +40,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | `primebrick-v3-website/specs/e2e/use-cases-developer-canonical.e2e.ts:30-43` | pattern proibiti di fabbricazione (`generate-crud`, `@RBAC`, `@Field(`, multi-tenancy, ecc.) | la spec polyglot deve estendere questa difesa anche ai pannelli PY/C# attivati |
 | `primebrick-v3-website/specs/support/html-text.mjs:17-23` | `extractVisibleText` strip di script/style/tag ma non valuta CSS/visibilità | se i pannelli inattivi fossero SSR-nascosti nel markup, entrerebbero comunque in baseline; l'architettura tab deve deciderlo consapevolmente |
 | `primebrick-v3-website/specs/support/server-setup.mjs:4-16` | harness: BASE_URL esplicita, reuse :4321 sana, altrimenti ephemeral; mai disturbare il dev server | verifica in sessione già incanalata |
+| `primebrick-v3-dal-py/src/primebrick_dal/authoring.py:461-466` | `@entity` deriva il canonical `EntityDecl` alla definizione della classe e `audit_trail=True` è il mirror di `@AuditTrail()` | il requisito utente "PY entity = classi decorate" è ora una superficie reale, non una forma inventata |
+| `primebrick-v3-dal-py/src/primebrick_dal/authoring.py:188-198` | `column()`/`key()` sono il vocabulary authoring pubblico mirror di `@Column`/`@Key` | i pannelli Python entity devono usare questa forma e mai più `EntityDecl` manuale come DX |
+| `primebrick-v3-dal-py/src/primebrick_dal/authoring.py:239-253` | `Auditable`/`Deletable` sono mixin Python reali mirror dei mixin TS | hero/zero-gen/behaviors possono essere rappresentati come classi decorate |
+| `primebrick-v3-dal-py/src/primebrick_dal/authoring.py:292-298` | `Clonable` esiste come mixin Python reale | la parte dichiarativa behaviors è convertibile; la maturity runtime resta tracciata separatamente |
+| `primebrick-v3-dal-py/tests/test_entity_authoring_dx.py:179-188` | il test DX misura `sequence`, `iana_of`, `field_secured`, `write_once`, `js_type`, `calculated`, `is_not_column` nel layer authoring | la convertibilità sintattica Python è empirica, ma vocabolari assenti (`@Cached`, events config, writeMode only, FK/Relation, FLE options) non vanno simulati |
+| `primebrick-v3-dal-cs/src/PrimeBrick.Dal.Pg/PrimeBrick.Dal.Pg.csproj:46-55` | `Generated\EntityDecorators.cs` è esplicitamente fuori compilazione perché la dependency web non è convertita | nessun authoring C# Primebrick è mostrabile; il placeholder diventa la forma onesta ratificata |
+| `primebrick-v3-sdk-cs/src/PrimeBrick.Sdk/Marker.cs:3-7` | la real surface C# arriva surface-per-surface; oggi il package è baseline scaffold | C# reale solo per il consumer AWS S3 esterno |
+| `primebrick-v3-website/package.json` dependencies | `simple-icons` è già dependency del sito | le icone TypeScript/Python/Rust/Go possono derivare da una fonte già installata; C# richiede un mark curato perché simple-icons non lo espone |
 | `primebrick-v3-website/src/pages/[lang]/use-cases/developer.astro:59-76` | composizione canonica: 16 proof component dentro `DevVariantShell` | census dei blocchi realmente renderizzati |
 | `primebrick-v3-website/src/components/use-cases/dev/dev-variant-shell.astro:124-147` | hero `customer.entity.ts` è il primo blocco codice visibile della pagina | è dentro scope come code preview prominente |
 | `primebrick-v3-website/src/components/use-cases/dev/dev-variant-shell.astro:153-198` | `artifacts` e `proofWall` sono blocchi opzionali | il copy canonico non li popola (`developer.ts` non contiene `artifacts`/`proofWall` effettivi): non sono preview presenti all'utente, quindi fuori dal censimento end-user finché restano dormienti |
@@ -95,12 +103,12 @@ Every turn, in this order, NO EXCEPTIONS:
 
 > Continuation of `feature-polyglot-tabbed-examples.md` — il vecchio piano era un evidence pack parcheggiato. Questo piano lo assorbe, aggiorna la fattibilità al 2026-12-18 e diventa la lane operativa/madre del requisito website. Il vecchio file resta evidenza storica, non fonte di lavoro futura.
 
-## Status: 🟠 WIP — incremento parziale autorizzato dalla direttiva 2026-12-20/21; la feature completa strict parity resta aperta e NON chiusa — Plan date: 2026-12-18 16:37 UTC / riallineato 2026-12-20 21:33 UTC
+## Status: 🟠 WIP — incremento website a cinque linguaggi shipped 2026-12-21 con placeholder "Coming soon" onesti dove il codice non esiste; la sostituzione dei placeholder con parity reale resta tracciata — Plan date: 2026-12-18 16:37 UTC / riallineato 2026-12-21 12:06 UTC
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Recupero TIC: leggere evidence pack precedente, censire preview realmente renderizzate, riverificare superfici PY/C# file:line | ✅ done | 2026-12-18 | risultato: full parity impossibile oggi; vedi Parti A-C |
-| 2 | Fissare il requisito vincolante senza trasformarlo in domanda aperta: strict full parity TS/PY/C#, esempi reali, mai inventati | ✅ done | 2026-12-18 | resta il contratto finale; la direttiva 2026-12-20/21 autorizza solo un incremento parziale veritiero, non una versione annacquata del requisito |
+| 2 | Fissare il requisito vincolante senza trasformarlo in domanda aperta: strict full parity TS/PY/C#, esempi reali, mai inventati | ✅ done | 2026-12-18 | contratto storico del recupero; la forma operativa corrente è superata e re-ratificata in Parte K: cinque linguaggi subito, codice reale dove esiste, Coming soon onesto dove non esiste |
 | 3 | Registrare la dependency matrix authoring in questa lane e coordinare il completamento nelle lane polyglot proprietarie, senza editare territorio loro | ⏳ partial | 2026-12-18 | evidence pack Python creato; la sessione Python parallela sta lavorando le wave runtime; la lane website resta consumatrice, mai owner dei port |
 | 4 | Pre-implementation gate incremento I1: openapi-source/SSE/typed-errors TS+PY e s3-client TS+PY+C# verificati; tutti gli altri blocchi restano esclusi | ✅ done | 2026-12-20 | probe boto3/AWSSDK e evidence file:line in ledger; hero/zero-gen restano esclusi anche per anomalia `@AuditTrail` |
 | 5 | Scrivere la spec definitiva RED end-user + provenance spec prima di qualsiasi edit implementativo website | ✅ done | 2026-12-20 | RED osservato prima degli edit; spec statica/provenance in `specs/polyglot-code-tabs.spec.ts` e browser contract in `specs/e2e/polyglot-code-tabs.e2e.ts`; la spec finale full-parity resta in Parte G come target non raggiunto |
@@ -108,6 +116,13 @@ Every turn, in this order, NO EXCEPTIONS:
 | 7 | Eseguire spec GREEN in sessione, `pnpm run check`, `pnpm run test:static`, browser E2E e prova del 9 visiva/HTTP sul container docker-dev | ✅ done | 2026-12-20 | targeted static 4/4; Playwright 3/3; build lifecycle verde con static suite 1211 passed/8 skipped; prova browser live en/it sul container `:4321` |
 | 8 | Aggiornare baseline canonization deliberatamente, ledger piano, commit path-scoped e push | ✅ done | 2026-12-20 | baseline/inventory aggiornati dopo diff letto; website commit `01ba822` pushato su `origin/feature/polyglot-code-tabs`; questo ledger viene committato path-scoped nel workspace |
 | 9 | Incrementi successivi full parity: estendere tab ai blocchi avanzati solo quando le wave Python/C# li rendono reali; artifact YAML/markdown compresi nel completamento finale | ⏳ not done | — | questa lane NON si chiude con I1; il requisito originale resta il target |
+| 10 | TIC re-scope 2026-12-21: verificare authoring Python decorato, stato C#/Rust/Go e convertibilità per tutti i 17 blocchi TS visibili | ✅ done | 2026-12-21 | authoring Python probe eseguito in sessione; C# authoring ancora non compilabile; Rust/Go non hanno repo Primebrick; AWS S3 verificato anche per Rust/Go su docs vendor |
+| 11 | Aggiornare piano con la nuova ratifica: cinque linguaggi, vere tab brandizzate, label complete, placeholder "Coming soon" dove manca codice | ✅ done | 2026-12-21 | questa sezione ledger precede la spec RED e ogni edit implementativo |
+| 12 | Scrivere spec RED end-user definitiva per 17 blocchi × 5 tab, UI vera, provenance e placeholders | ✅ done | 2026-12-21 | RED osservato prima degli edit; spec statica in `specs/polyglot-code-tabs.spec.ts` e contratto browser in `specs/e2e/polyglot-code-tabs.e2e.ts` coprono ordine/brand/ARIA/provenance/placeholder/mobile |
+| 13 | Implementare redesign tabs e wrapping di tutte le preview TypeScript visibili; aggiornare esempi reali PY/C#/Rust/Go dove esistono | ✅ done | 2026-12-21 | 17 preview TypeScript wrappate; Python reale in 8 blocchi con entity a classi decorate; S3 reale in TS/PY/C#/Rust/Go; tutti gli altri pannelli usano Coming soon localizzato; `@AuditTrail()` aggiunto dove il copy già vendeva audit trail |
+| 14 | Eseguire spec GREEN, lifecycle build/check/static suite e browser E2E in sessione | ✅ done | 2026-12-21 | Playwright polyglot 7/7; `astro check` 0 errori; static suite 1213 passed/8 skipped; `pnpm run build` completo verde inclusi prerender e orphan/sitemap check |
+| 15 | Prova del 9 end-user sul container docker-dev :4321 | ✅ done | 2026-12-21 | browser reale su en/it: tab default TS, attivazione PY/C#/Rust/Go, copy localizzato, nessuna scrollbar verticale, nessuna scrollbar nativa orizzontale nella strip, geometria mobile 390px dentro viewport con scroll interno della strip |
+| 16 | Aggiornare baselines/inventory deliberatamente dopo diff e chiudere ledger + commit/push path-scoped | ✅ done | 2026-12-21 | baseline/inventory rigenerati dopo diff letto; website commit `4c0af2dca88985208daa2a2b64ab55c2f8456356` pushato su `origin/feature/polyglot-code-tabs`; questo ledger viene committato path-scoped nel workspace; foreign lane dirty files mai inclusi |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -460,6 +475,70 @@ Quando il TOC parte:
 7. La prova del 9 è visuale/end-user sul server harness: il reviewer vede TS default, clicca PY/C#, osserva gli esempi corretti senza overflow/layout regression.
 8. Baselines canonization aggiornate deliberatamente; nessun fallback inglese in de/es/pt/fr.
 9. Ledger piano aggiornato, commit path-scoped pushati, nessun file di lane soc/compliance incluso.
+
+## Parte K — Re-scope ratificato utente 2026-12-21: cinque linguaggi, vere tab, placeholder onesti
+
+La direttiva utente più recente sostituisce esplicitamente il vincolo precedente "nessun placeholder". Nuovo contratto operativo:
+
+1. i linguaggi delle tab sono **TypeScript, Python, C#, Rust, Go** — in questo ordine;
+2. ogni code preview TypeScript visibile nella pagina developer riceve tutte e cinque le tab;
+3. TypeScript resta il pannello default;
+4. le tab devono essere vere tab attaccate alla finestra codice, non pill button;
+5. ogni tab porta icona del linguaggio, colore brand e label completa;
+6. dove esiste codice reale equivalente si mostra il codice;
+7. dove il codice non esiste ancora si mostra un pannello "Coming soon" curato **al posto del codice** — questa è ora la forma onesta richiesta dall'utente, non una violazione;
+8. gli esempi Python entity devono essere classi decorate reali (`@entity`, `column()`, `key()`, mixin), mai `EntityDecl` scritto a mano come developer experience;
+9. gli esempi C# devono avvicinarsi il più possibile alla forma TypeScript quando la superficie esisterà; oggi questo vale solo per il consumer AWS S3, non per authoring Primebrick.
+
+Nota di spelling: la richiesta contiene "COOMING SOON"; il copy implementato userà la forma corretta inglese **"Coming soon"**.
+
+### K.1 Regola di verità applicata alla matrice
+
+Per "convertibile" questa lane intende: **il vocabolario pubblico del linguaggio esiste ed è verificato empiricamente o da provenance vendor**. Non si copia mai una forma TS se il linguaggio non la possiede. Quando anche un solo concetto necessario al blocco manca, il pannello intero è Coming soon: niente versioni annacquate che sembrano equivalenti ma non lo sono.
+
+Questa è una lane website/marketing: la maturity runtime delle wave Python/C# resta tracciata nelle lane proprietarie. La presenza di un pannello reale significa che l'API mostrata esiste; non dichiara che ogni wave runtime avanzata sia già conformance-completa.
+
+### K.2 Matrice empirica corrente dei 17 blocchi TypeScript visibili
+
+| # | blocco | Python | C# | Rust | Go | motivo sintetico |
+|---|---|---|---|---|---|---|
+| 1 | hero entity | ✅ reale | soon | soon | soon | authoring decorato Python esiste; C#/Rust/Go non hanno authoring Primebrick |
+| 2 | zero-gen | ✅ reale | soon | soon | soon | Python ha classi decorate + `make_service_routes` |
+| 3 | entity→FE umbrella | soon | soon | soon | soon | il blocco richiede anche cache; `@Cached`/`@CacheKey` non esistono nel vocabulary authoring Python |
+| 4 | relatability | soon | soon | soon | soon | `@ForeignKey` fisico + schema-diff/migration emission non esistono in Python |
+| 5 | ref/display | soon | soon | soon | soon | `@Relation` + cache/display-join generici non formano ancora il blocco completo |
+| 6 | cascade depends_on | soon | soon | soon | soon | pass-through generico non basta come contratto pubblico misurato; serve superficie esplicita |
+| 7 | data protection | soon | soon | soon | soon | Python ha solo `field_secured=True`; mancano opzioni `hot/personal_data` e runtime FLE |
+| 8 | IANA/write-once | ✅ reale | soon | soon | soon | `js_type="instant"`, `write_once=True`, `iana_of` esistono e sono misurati nel DX test |
+| 9 | behaviors | ✅ reale | soon | soon | soon | `Auditable`, `Deletable`, `Clonable` esistono come classi/mixin authoring |
+| 10 | caching | soon | soon | soon | soon | `@Cached`/`@CacheKey` assenti |
+| 11 | OpenAPI source | ✅ reale | soon | soon | soon | il pannello Python viene riscritto a classe decorata; C# authoring non compilabile |
+| 12 | events config | soon | soon | soon | soon | `@entity(..., events=...)` non esiste |
+| 13 | SSE route | ✅ reale | soon | soon | soon | `RpcRoute` Python reale |
+| 14 | typed errors | ✅ reale | soon | soon | soon | `ValidationError` Python reale |
+| 15 | MFA entity delete hook | soon | soon | soon | soon | hook entity-generated e consume operativa non esistono |
+| 16 | writeMode | soon | soon | soon | soon | Python copre `write_once` ma non `writeMode:"only"` |
+| 17 | S3 client | ✅ reale | ✅ reale | ✅ reale | ✅ reale | consumer standard AWS; vendor docs verificano SDK per tutte le lingue |
+
+### K.3 Correzione della contraddizione audit hero/zero-gen
+
+Il copy hero/zero-gen vende audit trail ma gli snippet TS non dichiaravano `@AuditTrail()`. In questo incremento la contraddizione viene corretta dalla parte del codice, perché il copy già promette esplicitamente audit trail e la piattaforma TS possiede il decorator reale:
+
+- gli snippet TypeScript hero/zero-gen aggiungono `@AuditTrail()`;
+- i pannelli Python equivalenti usano `@entity(..., audit_trail=True)`, che `authoring.py:461-466` dichiara come mirror reale;
+- questa è una correzione di coerenza dell'esempio, non una nuova promessa marketing.
+
+Se questa scelta non è quella prodotto desiderata, la lane va fermata e il copy va riscritto invece del codice; non si può lasciare la contraddizione com'era.
+
+### K.4 Artifact non-TypeScript
+
+Le finestre YAML/markdown output dentro OpenAPI non sono esempi TypeScript e non entrano nel wrapping di questo incremento. La direttiva parla di conversione di ogni TS; trattare output language-neutral come se avessero cinque linguaggi sarebbe duplicazione artificiale. La loro UX resta invariata.
+
+### K.5 Java e linguaggi futuri — registrazione decisione lane
+
+Java non entra in questo incremento: l'utente è incline a escluderlo e non esiste alcun programma Primebrick Java. La raccomandazione tecnica della lane viene riportata in chat; il piano non aggiunge una sesta tab finché l'utente non ratifica.
+
+---
 
 ## Parte J — Non-goals espliciti
 
