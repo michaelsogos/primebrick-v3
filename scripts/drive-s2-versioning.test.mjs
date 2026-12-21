@@ -193,7 +193,7 @@ test('drive-s2: versioning — re-upload keeps history, recovery exists', { time
     const seqs = psql(`SELECT string_agg(version_seq::text, ',' ORDER BY version_seq) FROM avalon.object_versions ov JOIN avalon.objects o ON o.uuid = ov.object_uuid WHERE o.key LIKE '%${FILE_IN_FOLDER}' AND ov.deleted_at IS NULL`);
     assert.equal(seqs, '1,2', `folder-resident file must version identically — got "${seqs}"`);
     // back to root for the isolation and delete phases
-    await page.locator('[data-testid="explorer-tree"] [data-testid^="tree-disk-"]').first().click();
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
   });
 
   // ── V7: isolation — B's chain is independent, A never leaks ───────────

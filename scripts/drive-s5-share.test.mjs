@@ -506,6 +506,12 @@ test('drive-s5: share — grants user/org/team, shared-with-me, share links end-
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     page.setDefaultTimeout(20_000);
+    const netLog = [];
+    page.on('response', (r) => { if (r.url().includes('/svc/avalon/')) netLog.push(`${r.status()} ${r.url().replace(/^.*\/svc/, '/svc')}`); });
+    page.on('requestfailed', (r) => { if (r.url().includes('/svc/avalon/')) netLog.push(`FAILED ${r.url().replace(/^.*\/svc/, '/svc')} ${r.failure()?.errorText ?? ''}`); });
+    const consoleLog = [];
+    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleLog.push(`${m.type()}: ${m.text().slice(0, 200)}`); });
+    page.on('pageerror', (e) => consoleLog.push(`pageerror: ${String(e).slice(0, 300)}`));
     try {
       await page.goto(`${FE_BASE}/login`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('input[type="password"]', { timeout: 30_000 });
@@ -519,7 +525,23 @@ test('drive-s5: share — grants user/org/team, shared-with-me, share links end-
       await page.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
       // open the share dialog for the team file row
       const row = page.locator(`[data-testid="explorer-listing"] [data-testid="row-${F_TEAM}"]`).or(page.locator(`[data-testid="explorer-listing"] >> text=${F_TEAM}`)).first();
-      await row.waitFor({ timeout: 15_000 });
+      try {
+        await row.waitFor({ timeout: 15_000 });
+      } catch (err) {
+        // diagnostics — same context-dependent class as UX2: capture what the
+        // listing really renders and what the network carried before failing.
+        const listingText = await page.locator('[data-testid="explorer-listing"]').innerText().catch(() => 'NO-LISTING');
+        console.log('UX1-DIAG listing:', JSON.stringify(listingText.slice(0, 500)));
+        console.log('UX1-DIAG url:', page.url());
+        const bodyText = await page.locator('body').innerText().catch(() => 'NO-BODY');
+        console.log('UX1-DIAG body:', JSON.stringify(bodyText.slice(0, 400)));
+        console.log('UX1-DIAG net:', JSON.stringify(netLog.slice(0, 30)));
+        console.log('UX1-DIAG console:', JSON.stringify(consoleLog.slice(0, 12)));
+        const perfEntries = await page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/svc/avalon/')).map((e) => `${Math.round(e.duration)}ms ${e.name.replace(/^.*\/svc/, '/svc')}`)).catch(() => []);
+        console.log('UX1-DIAG perf:', JSON.stringify(perfEntries.slice(0, 20)));
+        await page.screenshot({ path: 'temp/ux1-spec-fail.png', fullPage: true }).catch(() => {});
+        throw err;
+      }
       const shareBtn = page.locator(`[data-testid="share-open-${F_TEAM}"]`).first();
       if (await shareBtn.count()) await shareBtn.click();
       else { await row.click({ button: 'right' }); await page.locator('[data-testid="explorer-ctx-share"]').or(page.locator('text=Condividi')).first().click(); }
@@ -556,7 +578,7 @@ test('drive-s5: share — grants user/org/team, shared-with-me, share links end-
       if (await dismiss.count()) await dismiss.click().catch(() => {});
       await page.goto(`${FE_BASE}/avalon/files/personal`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
-      const nav = page.locator('[data-testid="explorer-nav-shared"]').or(page.locator('text=Condivisi con me')).first();
+      const nav = page.locator('[data-testid="tree-root-shared"] button').first();
       await nav.waitFor({ timeout: 15_000 });
       await nav.click();
       try {

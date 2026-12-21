@@ -117,7 +117,7 @@ test('drive-s1: files personal explorer — end-to-end', { timeout: 300_000 }, a
     await page.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
     await page.waitForSelector('[data-testid="explorer-listing"]', { timeout: 10_000 });
     // A2: the personal disk exists at root without any provisioning ceremony
-    await page.waitForSelector('[data-testid="explorer-tree"] [data-testid^="tree-disk-"]', { timeout: 10_000 });
+    await page.waitForSelector('[data-testid="tree-root-personal"]', { timeout: 10_000 });
   });
 
   // ── GROUP B — upload / download ───────────────────────────────────────
@@ -163,7 +163,7 @@ test('drive-s1: files personal explorer — end-to-end', { timeout: 300_000 }, a
     await input.setInputFiles({ name: FILE_IN_FOLDER, mimeType: 'text/plain', buffer: Buffer.from('contenuto-cartella', 'utf8') });
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_IN_FOLDER}`, { timeout: 30_000 });
     // navigate back to root — the in-folder file must NOT pollute the root view
-    await page.locator('[data-testid="explorer-tree"] [data-testid^="tree-disk-"]').first().click();
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`, { timeout: 10_000 });
     const inFolderAtRoot = await page.locator(`[data-testid="explorer-listing"] >> text=${FILE_IN_FOLDER}`).count();
     assert.equal(inFolderAtRoot, 0, 'a file inside a folder must never appear at the root listing');

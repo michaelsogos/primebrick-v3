@@ -106,13 +106,17 @@ EVOLUZIONE verificata: il ledger della lane object-storage stessa (`arch-object-
 ### Fork topology aperta — domanda utente (MAI indovinare dopo la lezione F7)
 Il piano mission recita ancora "brick proprio drive, mai dentro storage" — glossa F7 mia, stessa radice dell'errore vault. La struttura ratificata `/avalon/files/{personal,orgs,public}` vive nel modulo avalon. Lettura del pattern vault-zk (correzione utente 2026-12-19): i prodotti files stanno dentro avalon come il vault — catalogo object gia' li', bytepath gia' li', zero nuovo deployable. Alternativa: brick drive separato che serve pagine dentro il modulo avalon via component_url cross-service — stessa topologia che ha generato il debito vault. L'utente decide con le conseguenze esposte in chat.
 
-## Status: 🟡 TIC-1 APERTA — attivata 2026-12-20 — architettura ratificata — prossimo: TIC-2 contratto dati + spec RED files-personal
+## Status: 🔴 LANE RIAPERTA 2026-12-22 — verdict "completa" rettificato FALSO: TIC-2 mai eseguita, ELT mai integrata (requisito binding P2.3), toolbar/albero non conformi al design ratificato, dischi org mai iniziati — decomposizione correzione in coda al piano, in attesa di procedi utente
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | Seed + ratifiche trascritte | ✅ done | 2026-12-18 | questo file |
 | 2 | TIC-1 all'attivazione: data model brick drive (quota accounting/enforcement al ticket chokepoint, soglie 10/5/1 config, cartelle simulate query shape, share-link entity burn/expire), ownership grants (storage vs drive schema), TIC sostituzione S3 esterna (cosa si rompe: object-lock/versioning/scan access/quota accounting) | ⏳ not done | — | domande mai indovinate in anticipo |
-| 3 | TIC-2: explorer UX design (unico kind page, component tree, upload drag-drop su ticket machinery, preview, trash view, share dialog, quota meter UX) + spec RED | ⏳ not done | — | — |
+| 3 | TIC-2: explorer UX design (unico kind page, component tree, upload drag-drop su ticket machinery, preview, trash view, share dialog, quota meter UX) + spec RED | 🔴 not done — MAI ESEGUITA, causa radice della non-conformita' misurata dall'utente 2026-12-22 | — | vedi RETTIFICA DI VERDICT in coda |
+| 5 | UX-TREE: albero conforme — radici dischi iconate (folder-user/folder-users), morte etichetta Personal e bottoni inventati |  ✅ done 2026-12-22 | — | requisiti verbatim 2026-12-22 |
+| 6 | UX-TOOLBAR: comboselect root-filter + NEW NAMESPACE ratificati P2.2 | ⏳ not done | — | — |
+| 7 | UX-ELT: EntityListTable fully-wired come vista cartella corrente via adapter RPC-contract | ⏳ not done | — | il requisito binding P2.3 |
+| 8 | ORGS: dischi organizzazione backend+UX (owner org, provisioning, radice briefcase-business) | ⏳ not done | — | struttura /avalon/files/{personal,orgs,public} ratificata |
 | 4 | TOC slices + prova del 9 browser reale | ⏳ not done | — | — |
 
 ## Domande che la TIC-1 deve chiudere (mai indovinare ora)
@@ -747,3 +751,202 @@ converge da solo al prossimo checkout di develop).
 
 **Prossimo step della lane drive: nessuno — la lane e' chiusa.** I candidati
 per lane nuove sono ledgered sopra nella tabella e restano a decisione utente.
+
+
+## ⚠️ RETTIFICA DI VERDICT 2026-12-22 — la lane NON era completa — misura utente sul browser reale
+
+**Il verdict "lane drive COMPLETA / lane chiusa" (ledger finale 2026-12-20) e'
+FALSO e viene rettificato.** L'utente ha aperto l'explorer nel browser il
+2026-12-21/22 e ha misurato lo scarto rispetto ai requisiti ratificati.
+Evidenza documentale della non-completezza — era gia' scritta in questo piano:
+
+1. **Task table riga 3: "TIC-2: explorer UX design ... + spec RED — ⏳ not done"**
+   — l'iterazione di design UX NON E' MAI STATA ESEGUITA. Le slice S1→S5 sono
+   state sequenziate backend-first e ognuna ha aggiunto il minimo UX per
+   risultare testabile; la TIC-2 che doveva produrre l'anatomia esatta
+   dell'explorer (tree roots, toolbar, upload drag-drop, preview, trash view,
+   quota meter) e' rimasta aperta mentre la lane si dichiarava chiusa.
+2. **ELT mai integrata** — il ledger stesso lo ammetteva come debito
+   ("la listing slice-1 e' una tabella semplice ... evoluzione documentata")
+   ma il requisito NON era evolutivo: P2.3/P2.2 (arch-object-storage.md:520+,
+   binding mai riapribile) ratifica **"la ELT resta quasi com'e', fully wired,
+   ed e' la VISTA della cartella corrente — riuso totale arch ELT
+   (pagination/bulk/filters/sheets)"**. La tabella semplice consegnata e' una
+   violazione del design binding, non una fetta incompleta accettabile.
+3. **Toolbar inventata** — P2.2 ratifica: comboselect root-filter (con opzione
+   ALL ROOTS per ricerche trasversali) + CTA NEW NAMESPACE → sheet, "fine. Il
+   protagonista e' il file explorer". Consegnato invece: fila di bottoni
+   inventati (nuova cartella / upload / download / delete) senza ratifica.
+4. **Albero non conforme** — la radice inventata mostra il nome tecnico del
+   disco dal database ("Personal") come bottone sopra l'albero, e "Condivisi
+   con me" come bottone scollegato in fondo. La ratifica S-SHARE diceva
+   "sezione Condivisi con me SECONDA RADICE explorer" — una radice dell'albero,
+   non un bottone.
+5. **Dischi organizzazione mai iniziati** — la struttura
+   `/avalon/files/{personal,orgs,public}` e' ratificata nella fork topology;
+   Q6 provisioning org rimandata a files-orgs/TIC-2 — mai eseguita. Quota D1
+   gia' prevede "i dischi org futuri ereditano lo stesso meccanismo"; il motore
+   ACL supporta org come grantee dal slice S-GRANTS. Manca: colonna owner org
+   sui namespace, provisioning, la radice in albero.
+
+### REQUISITI UTENTE VERBATIM 2026-12-22 (binding — mai riaprire)
+
+Dalla misura dell'utente sul browser reale, verbatim:
+
+- **TREEVIEW+ELT**: "avevo chiesto TREEVIEW+ELT, non c'e' nessuna ELT, non ti
+  puoi inventare nuovi componenti, NON HAI SEGUITO I REQUIREMENT e inoltre ti
+  sei inventato CTA senza nemmeno chiedermele"
+- **Icone radici** (verificate empiricamente in lucide @iconify-json 1.2.146 —
+  esistono tutte e tre):
+  - **I MIEI FILE** → `folder-user`
+  - **CONDIVISI CON ME** → `folder-users`
+  - **I FILE DELLE ORGS** (radice disco organizzazione) → `briefcase-business`
+- **Niente etichetta "Personal"** sopra l'albero — il nome tecnico del disco
+  non e' superficie utente
+- Orgs: l'utente si aspetta il drive USER e ORGS con ACL come target — tutto il
+  resto e' transitorio
+
+Punto di applicazione icone: le radici dell'albero in-page sono il riferimento
+letterale del verbatim; la leaf nav `files_personal` (oggi folder-open) segue
+la stessa icona per coerenza — da confermare in TIC-2, mai indovinare.
+
+### CAUSA RADICE PROCESSUALE (onesta, per non ripetere)
+
+Le slice backend sono state chiuse una dopo l'altra con verdi genuini — ma il
+verde di slice misurava il backend, e l'UX minimo acceso per testare e' rimasto
+come superficie finale. Il ledger di chiusura S-SHARE diceva correttamente
+"lane S-SHARE chiusa" ma la riga finale l'ha esteso a "lane drive completa"
+con la task table ancora aperta. REGOLA: un verdict di lane non si dichiara
+MAI finche' la task table ha righe not-done nel perimetro — e una tabella
+semplice al posto della ELT ratificata non e' "evoluzione futura" ma
+non-conformita' presente.
+
+### LA CORREZIONE — decomposizione in slice (ordine proposto, utente decide)
+
+| slice | contenuto | dipendenze |
+|---|---|---|
+| **UX-TREE** | albero conforme: radici = dischi iconati (I miei file/folder-user, Condivisi con me/folder-users) espandibili nelle cartelle; morte etichetta Personal e bottoni scollegati; browse lazy per radice | nessuna — FE puro su RPC esistenti |
+| **UX-TOOLBAR** | toolbar ratificata P2.2: comboselect root-filter (+ALL ROOTS) e CTA NEW NAMESPACE→sheet; morte dei bottoni inventati — le operazioni file vivono nella macchina ELT (row actions/bulk/detail sheet) | UX-TREE |
+| **UX-ELT** | la ELT vera come vista della cartella corrente: census contratto input EntityListTable (MAI fatto — task table riga TIC-1 diceva "contract input da censire in TIC-2 implementativa"); adapter che alimenta la ELT dal contratto RPC del drive (files_tree/files_list/files_versions...) perche' gli endpoint entita' generici richiedono permessi admin che l'utente normale non ha — il blocco era noto, la via adapter e' la risposta; riuso pagination/bulk/filters/sheets; card-grid/list mode gratis con icone per tipo (thumbnails = S4.3+ futuro) | UX-TREE |
+| **ORGS** | dischi organizzazione: owner_org_uuid su namespaces + provisioning (design TIC-2 Q6), ACL ereditata dal motore grants, radice "I file delle orgs"/briefcase-business nell'albero dei membri, quota D1 gia' predisposta | dopo UX-ELT (la superficie deve esistere per ospitarli) |
+
+Ogni slice: doc receipts → spec RED end-user (browser reale: cio' che l'utente
+vede) → implementazione → spec GREEN in sessione → prova del 9 → ledger.
+
+### TIC-2 — I PUNTI MAI DISEGNATI (da chiudere CON L'UTENTE prima del codice, mai indovinare)
+
+1. upload drag-drop su ticket machinery (ratificato nella missione, shape mai disegnata)
+2. preview file (future-explorer-readonly-preview.md seed esiste — PDF/DOC/PPT/XLSX)
+3. trash view — bloccata su arch-object-lifecycle mai avviata (dipendenza di programma)
+4. quota meter UX — stacked bar vivi/storico ratificata tarda-3 punto 2(A), visual mai disegnato
+5. retention-off warning surface (ratifica 2(C) "warning da qualche parte — idea utente per explorer")
+6. fork P2.8 aperti: destroy-namespace semantica, cartella vuota/rename atomico nel modello virtual-folder
+7. provisioning org disks (Q6): quando nasce il namespace org, chi lo possiede, nomenclatura
+8. applicazione icone: nav leaf vs radici in-page
+
+### STATO: lane RIAPERTA — in attesa di "procedi" utente sulla decomposizione
+
+
+## UX-TREE — TIC slice 2026-12-22 — doc receipts + design binding
+
+### DOC RECEIPTS (doc:line letti in questa sessione, mai operare su memoria)
+
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `arch-object-storage.md:520` P2.1 | "Namespace = DISCO al root level — solo file explorer" | le radici dell'albero sono i dischi/sezioni, mai il nome tecnico del namespace |
+| `arch-object-storage.md:520` P2.3 | tree = filter-controller interno; cambiare folder = cambiare filtri vista; "alla Windows Explorer" | il click sul nodo seleziona il filtro E espande — gesto gia' implementato nei folder, da estendere alle radici |
+| piano lane S-SHARE scope | "sezione Condivisi con me SECONDA RADICE explorer (file+cartelle con ereditarieta')" | la seconda radice contiene file E cartelle — i figli sono gli item condivisi, ratificato |
+| requisiti verbatim utente 2026-12-22 | icone folder-user/folder-users/briefcase-business; morte etichetta Personal; mai inventare CTA | binding di questa slice |
+| `primebrick-v3-ui/src/lib/components/tree-view/tree-view-folder.svelte` | TreeView.Folder supporta snippet `icon` custom ({name, open}); default Folder/FolderOpen; onclick forwardato al trigger (adattamento primebrick select-on-click) | le radici sono TreeView.Folder con icona custom — la primitiva lo prevede per costruzione, zero invenzione |
+| `primebrick-v3-ui/src/lib/components/tree-view/types.ts` | TreeViewFileProps = HTMLButtonAttributes + {name, icon?} | i file condivisi foglia usano TreeView.File con onclick |
+| `primebrick-v3-ui/.../dynamic-icon/DynamicIcon.svelte` | risolve QUALSIASI icona lucide per nome kebab via import.meta.glob su @lucide/svelte/dist/icons — lo stesso meccanismo della nav | `<DynamicIcon name="folder-user" />` dentro lo snippet icon — meccanismo canonico, mai import statico inventato |
+| verifica empirica filesystem | `folder-user.svelte`, `folder-users.svelte`, `briefcase-business.svelte` esistono in `@lucide/svelte/dist/icons/` (ui repo E fe node_modules) | le tre icone ratificate sono risolvibili — prova empirica, mai assunzione |
+| `avalon/src/services/files-browser.ts:128` | files_tree ritorna `{disk:{uuid,name}, folders:[{name,prefix}]}` — disk.name = ns.display_name (il "Personal" tecnico) | la radice non usa MAI disk.name — label i18n fissa; loadDisk muore con il bottone |
+| `avalon/src/services/files-sharing.ts:223+` sharedWithMe | items flat: kind:"file" (object_uuid, name, key, rights) + kind:"folder" (namespace_uuid, prefix, rights); i file dentro cartelle condivise sono GIA' appiattiti nella lista con key completa | la radice shared espone i figli dal payload esistente — zero backend nuovo in questa slice |
+| patch seeds avalon | chiavi esistenti: `avalon.nav.files_personal`="I miei file"/"My files"; `avalon.files.shared_with_me` gia' seedata en+it | ZERO nuove chiavi per UX-TREE — la radice personale riusa la chiave nav dello stesso oggetto prodotto; org root arriva con la slice ORGS |
+| `scripts/drive-s1-files-personal.test.mjs:117-168` | la spec S1 usa testid inventati: tree-disk-*, explorer-nav-shared | la spec S1 va migrata ai testid conformi nella stessa implementazione — le asserzioni di comportamento (filter-controller, isolamento) restano identiche |
+| `ExplorerPage.svelte:183-209` | struttura corrente inventata: bottone disk.name + TreeView.Root + bottone shared scollegato | la conformita' sostituisce l'aside intero |
+
+### DESIGN UX-TREE (derivato dai receipts, zero invenzione)
+
+Struttura conforme dell'aside — esattamente due radici:
+
+```
+explorer-tree (aside)
+└── TreeView.Root
+    ├── TreeView.Folder "I miei file"         [icon: folder-user]   data-testid="tree-root-personal"
+    │     click → select prefix '' + nav_mode disk (listing = radice del disco)
+    │     espanso → ExplorerTreeBranch prefix="" (le cartelle lazy esistenti, INVARIATE)
+    └── TreeView.Folder "Condivisi con me"     [icon: folder-users]  data-testid="tree-root-shared"
+          click → nav_mode shared (listing = items condivisi — comportamento attuale preservato)
+          espanso → figli: folder-kind come nodi cartella, file-kind come foglie file
+                    (payload files_shared_with_me esistente — zero contratti nuovi)
+```
+
+- **Muoiono**: il bottone `tree-disk-{uuid}` col nome tecnico, il bottone scollegato `explorer-nav-shared` in fondo, la funzione loadDisk.
+- **Etichetta radice personale**: `$t('avalon.nav.files_personal')` — stessa chiave dello stesso oggetto prodotto, zero duplicazione di copy.
+- **Selezione condivisa**: il nodo shared selezionato mostra la discovery list esattamente come oggi — la slice non cambia semantica di listing, solo la struttura di navigazione.
+- **testid**: `tree-root-personal`, `tree-root-shared` sulle radici; i figli shared `tree-shared-folder-*`/`tree-shared-file-*`; i folder personali restano `tree-folder-*` invariati.
+- **Icone**: snippet `icon` delle radici renderizza DynamicIcon — folder-user/folder-users fisse (mai open/closed swap sulle radici: sono identita' di sezione, non cartelle — il swap resta per i folder veri).
+
+### COSA NON ENTRA (ledgered, mai scope creep)
+
+- Deep-browse dentro cartelle condivise con espansione ricorsiva (il payload e' flat per costruzione — design point TIC-2, mai inventare contratti backend)
+- Toolbar/CTA (slice UX-TOOLBAR), ELT (slice UX-ELT), dischi org (slice ORGS)
+- Nuove chiavi i18n, nuovi endpoint, modifiche backend di qualsiasi tipo — slice FE-only
+
+### SPEC RED — end-user, prima dell'implementazione
+
+`scripts/drive-ux-tree.test.mjs` — attore effimero, file reali, browser reale:
+- T1: nell'aside esiste `tree-root-personal` con svg icona dentro; esiste `tree-root-shared` con svg icona dentro
+- T2: NON esiste alcun elemento `tree-disk-*`; nell'aside non compare il testo "Personal"
+- T3: click su tree-root-personal → listing mostra i file della radice del disco (preservato)
+- T4: espansione tree-root-personal → le cartelle personali appaiono DENTRO la radice (tree-folder-* discendenti del nodo radice)
+- T5: click su tree-root-shared → vista condivisi (empty state o items) — e il nodo e' dentro la struttura tree, non un bottone scollegato
+- T6: condivisione reale: un file condiviso all'attore appare come foglia dentro tree-root-shared espanso
+- T7: regressione filter-controller — click su una cartella dentro la radice filtra la listing (comportamento S1 preservato)
+
+## LEDGER — slice UX-TREE CHIUSA 2026-12-22 (in-session, tutto misurato)
+
+**Esito: conforme. Spec 8/8 GREEN in sessione, prova del 9 nel browser reale, regressioni verdi.**
+
+### Catena esecutiva eseguita (wrapper governed completo)
+
+1. **Spec RED onesto 0/8** — eseguito prima dell'implementazione: tutti i timeout sui testid inesistenti, T2 confermava gli artefatti inventati presenti. Harness mai toccato per far passare.
+2. **Implementazione conforme** in fe-v3 (`ExplorerPage.svelte` riscritta la sezione aside + proiezione shared) + adattamento primitiva vendored in ui (`tree-view-folder.svelte` — semantica expand-only).
+3. **Bug vero trovato e riparato durante il ciclo**: il toggle interno della primitiva bits-ui si attacca DOPO l'handler consumatore — force-open + toggle = righe perennemente chiuse (misurato dal vivo con probe interattivo, mai teorizzato). Riparazione alla radice: la selezione non tocca mai l'espansione; la semantica expand-only vive nella primitiva (copy-in di proprieta' per design).
+4. **Spec GREEN 8/8** (T1-T8) in sessione, dev server reale, attori effimeri distrutti.
+5. **Prova del 9** nel browser reale con attore p9viewer e contenuto vero: screenshot `p9-uxtree-personal.png` + `p9-uxtree-shared.png` — radici iconate, nesting cartelle dentro la radice personale, zero "Personal".
+
+### Bug preesistenti trovati dalla prova del 9 e riparati nella lane
+
+**A. Leak marker `.folder` nella proiezione condivisa (avalon, preesistente).** Clickando la radice condivisa nel browser reale apparivano decine di file fantasma `.folder` — il dettaglio implementativo delle cartelle virtuali esposto all'utente. Causa: la guardia in `files-sharing.ts` filtrava chiavi terminanti `/`, ma i marker reali terminano `.folder` e portano `metadata.folder_marker=true` (shape canonica scritta sempre alla creazione — verificato 50/50 righe in dev). Fix di 2 righe + spec T8 aggiunta alla spec (marker dentro cartella condivisa in prefix-grant non appare mai). Probe HTTP: 19 items, 0 leak.
+
+**B. Crash BigInt nel rendering del listing (introdotto dalla lane fe-boot-repair).** S5-UX1 falliva con listing bloccato su "Caricamento…". Diagnosi strumentata nella spec (network+console capture): rete 200 OK, ma `pageerror: TypeError: Cannot mix BigInt and other types` dentro ExplorerPage — `formatSize` faceva `bytes / 1024` su `size_bytes`, che per dottrina codec ext-json e' SEMPRE bigint. Context-dipendente perche' sotto 1 KiB il confronto `<` e l'interpolazione sono cross-type sicuri — solo file >= 1 KiB esplodono (il fixture burn di SL5 e' 8 MiB). Ecco perche' ux-tree (file minuscoli) era verde e S5 no. Fix: conversione onesta alla frontiera di formattazione + tipo corretto. UX1 ora verde 7.9s.
+
+### Rete di regressione finale (in-sessione)
+
+| spec | esito |
+|---|---|
+| drive-ux-tree | **8/8 GREEN** |
+| drive-s1-files-personal | **9/9 GREEN** |
+| drive-s2-versioning | **9/9 GREEN** |
+| drive-s5-share | **14/16** — UX1+UX2 verdi; unico rosso SL2 |
+
+### SL2 rosso — regressione AMBIENTALE foreign, fuori perimetro lane (documentato)
+
+SL2 (herald delivery) fallisce per timeout da quando la lane herald foreign ha shipped il gate `outbound_restrict_to_whitelist` (default TRUE anche senza config — patch `20270121140000_outbound_guard_config_translations.sql`). Evidenza DB: righe `sent` fino alle 18:58 di ieri, poi solo `blocked` con errore esplicito "recipient(s) outside the whitelist (primebrick.dev)" — i destinatari di test `@primebrick.local` sono fuori whitelist. Il gate e' una security feature che funziona come progettato; la decisione su come trattarlo in dev (aprire `outbound_restrict_to_whitelist=false` o estendere la whitelist a primebrick.local) e' CONFIG ambiente — riservata all'utente, mai unilaterale. NON e' una regressione drive: la pipeline link/anonymous-download/burn/revoke e' tutta verde (SL1,SL3-SL7).
+
+### Commit della slice (tutti branch feature/drive-explorer-elt)
+
+| repo | commit | contenuto |
+|---|---|---|
+| primebrick-v3-ui | `1c6675a` | primitiva tree-view expand-only + estratto docs |
+| primebrick-fe-v3 | `743d43a0` | ExplorerPage conforme + fix bigint |
+| primebrick-us-v3 | `66e2d0e` | fix leak marker .folder (path-scoped, foreign chancellor mai toccati) |
+| primebrick-workspace | (questo) | spec RED+T8+diagnostica UX1, migrazione testid s1/s2/s5, ledger |
+
+### Stato task table
+
+- UX-TREE: **DONE** — misurato, mai dichiarato.
+- Prossima slice: UX-TOOLBAR (comboselect root-filter + CTA NEW NAMESPACE; le operazioni file dentro la macchina ELT).
