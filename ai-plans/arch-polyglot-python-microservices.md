@@ -6133,3 +6133,47 @@ Questo e il massimo onesto misurabile per crypto random-nonce.
 **Repo**: core-py (field_crypto.py nuovo), fabric-spec (golden+testees+run.ts+spec).
 Prossima wave: W-FLE.2 mesh root custody python (redis-mesh-root-store mirror,
 wrap/unwrap wrapped:v1:<gen>, anchor-seal fail-closed, rotation survival).
+### W-FLE.2 — TIC + design: mesh root custody python (2026-12-21)
+
+**Doc receipts (doc:line)**:
+- sdk/src/kms/redis-mesh-root-store.ts:20-84 — RAM view: adoptRoot monotonic, replaceWindow authoritative (D9.13 retirement), markAnchorSealed mai reversibile; rendezvous key FROZEN kms:mesh:root
+- sdk/src/kms/mesh-payload.ts:1-91 — codec ext-json canonico {current_generation, roots{gen:b64-STANDARD}} + tolleranza legacy {generation, root_material_b64}; root 32 bytes enforced
+- sdk/src/kms/mesh-client-sync.ts:52-81 — syncMeshFromInfra: redisGet+anchorExists, replaceWindow; anchor probe = SELECT 1 FROM galahad.root_anchor LIMIT 1 — metadata mai materiale
+- sdk/src/kms/mesh-blob-format.ts:31-60 — grammar frozen wrapped:v1:<gen>:<base64url(iv|ct|tag)>, gen positive int
+- sdk/src/kms/internal-kms-provider.ts:84-145 — wrap gated su anchor-sealed (F11.3 fail-closed write), unwrap gated SOLO su root presence (asimmetria ratificata: la cerimonia stessa sarebbe impossibile altrimenti); gen assente dalla window = KmsOperationError; rotateKey MAI diretto — cerimonia umana
+- sdk/src/crypto/aes-gcm.ts:30-45 — wrap/unwrap SENZA AAD: plain AES-GCM iv+ct|tag; formato byte-exact era node
+- sdk/src/kms/dek-custody.ts:52-96 — MeshDekCustody.resolveDek: get-or-create race-safe su PK (INSERT ON CONFLICT DO NOTHING + re-read winner), shredded=terminale mai re-mint, IDENTIFIER_RE schema validation
+- sdk/src/kms/rotation-sweep-wiring.ts:92-98 — hint subjects galahad.rotation_committed/retired — pull trigger mai materiale sul bus
+- sdk/src/microservice/vault-boot.ts:154-160 — wiring canonico: RedisMeshRootStore+syncMeshFromInfra+MeshDekCustody al boot
+- dev stack EMPIRICO (2026-12-21): kms:mesh:root presente generazione 10, galahad.root_anchor 1 riga — mesh vivo; crypto_keys esistente in crm/herald/avalon, NON in boilerplate (atteso: DDL e W-FLE.3)
+
+**Design wave**:
+- python placement: primebrick_sdk/kms_mesh.py — UN modulo coesivo (idioma flat python): WrappedBlobFormatError + parse/build grammar, wrap/unwrap crypto (AESGCM no-AAD come reference), RedisMeshRootStore mirror, encode/decode mesh window (ext_json core-py), sync_mesh_from_infra, MeshDekCustody.resolveDek, KmsOperationError/FleCustodyUnsealedError omonime.
+- Censimento harness superficie fle-mesh-crypto (infra-free): vettori blob format + codec window + interop wrap/unwrap con oracolo TS in harness (stesso pattern W-FLE.1: wrapped dal TS reale congelati, python apre; python wrap, oracolo TS apre).
+- Prova del 9 LIVE sul dev stack: python dockerizzato su infra-net esegue la catena completa contro il mesh reale — sync da Redis+PG veri, resolveDek get-or-create in schema di test usa-e-getta, verifica shape persistenza crypto_keys, roundtrip unwrap, dimostrazioni fail-closed.
+
+**Boundary**: il wiring nel boot del brick (create_microservice) e la sottoscrizione hint NATS restano W-FLE.3 (arrivano col write-path che li consuma); qui il machinery custodia misurato.
+
+### W-FLE.2 — CHIUSA (2026-12-21): mesh root custody python, spec verde + prova del 9 sul mesh reale
+
+**Catena di censimento costruita** (harness superficie `fle-mesh-crypto`, infra-free):
+- extractor `tools/extract-fle-mesh-crypto.ts` -> `golden/fle-mesh-crypto/vectors.json`: 17 casi = 5 unwrap_frozen (blob wrapped dal TS reale congelati) + 4 wrap_interop + 2 window_codec + 6 negative (grammar malformed, gen assente window, ciphertext manomesso, chiave non-32-byte, envelope legacy, anchor non sigillata)
+- testee TS `harness/testees/ts/fle-mesh-crypto-testee.ts` — reference reale su store in-memory (uso legittimo: lo store e per design un pure state holder)
+- driver harness in run.ts: l'oracolo cross-language e il reference TS dentro l'harness (pattern W-FLE.1 ratificato: niente byte-freeze per crypto random-nonce — interop reale e la misura piu forte)
+
+**Risultati misura**: calibrazione TS 17/17 — RED python genuino 0/17 — implementazione `src/primebrick_sdk/kms_mesh.py` in sdk-py (351 righe: grammar wrapped:v1:<gen>, crypto no-AAD AES-GCM, RedisMeshRootStore mirror monotonic, codec window ext-json+tolleranza legacy, sync_mesh_from_infra, MeshDekCustody.resolveDek get-or-create race-safe) -> python 17/17 primo run. Spec persistente `specs/harness-fle-mesh-crypto.spec.ts` 8/8 verde, 74 expect: conformance + prova negativa (testee corrotto senza enforcement anchor-seal condannato: wrap senza anchor = violazione della legge di durabilita F11.3).
+
+**Prova del 9 LIVE sul dev stack reale — 6/6 atti verdi** (container python effimero su primebrick-infra-net):
+1. sync_mesh_from_infra contro Redis reale (alias `redis`) + probe anchor PG reale: outcome adopted, generazione 10, anchor sigillata — il mesh vivo della flotta
+2. schema di prova `fle_py_spec` con shape canonica crypto_keys (subject_id text PK, wrapped_dek text, created_at/destroyed_at timestamptz — DDL copiato da crm.crypto_keys)
+3. resolveDek primo: DEK nata lazy 32 byte, persistita wrapped:v1:10:<b64url> (94 chars) — mai plaintext nel DB
+4. secondo resolve: STESSA DEK byte-exact — persistenza e fonte, mai ri-generazione (la vita della chiave e la vita della riga)
+5. roundtrip provider: wrap -> blob wrapped:v1:10 -> unwrap byte-exact
+6. crypto-shredding dimostrato: destroyed_at+wrapped_dek NULL -> FleKeyDestroyedError terminale, mai re-mint — il dato e irrecuperabile per costruzione
+
+**Anti-fallout**: suite sdk-py 131/131 verdi; superficie sorella harness-fle-crypto.spec.ts intatta 8/8 (114 expect) dopo la modifica run.ts.
+
+**Nota di lane scoperta nella prova**: python non ha ancora NESSUN client Redis — il brick legge redis_url da global config ma non si connette mai. Per la prova la dipendenza redis-py e stata installata nel container effimero; l'ammissione della dipendenza in sdk-py e decisione di wave W-FLE.3 (arriva col wiring boot).
+
+**Repo**: sdk-py (kms_mesh.py nuovo), fabric-spec (extractor+golden+3 testee+spec+run.ts), workspace (ledger).
+Prossima wave: W-FLE.3 write-path — funnel di scrittura che partiziona le colonne field_secured fuori dalla riga base nelle tabelle _pii, risoluzione DEK per-record via MeshDekCustody, lifecycle crypto_keys, wiring boot brick (mesh sync + hint NATS rotation).
