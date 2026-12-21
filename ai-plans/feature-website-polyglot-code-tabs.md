@@ -919,3 +919,69 @@ Gate ermetico SPECS_FORCE_EPHEMERAL=1 pnpm run build: 0 errori, 1220 passed / 8 
 (writeMode, FieldSecured/data-protection, entity events, S3 storage) aspettano che la
 documentazione venga generata/estesa su docs.primebrick.dev; a quel punto il chrome va
 riaggiunto con path verificato.
+
+## Parte T — Numeri di riga + formattazione python (segnalazione utente 2026-12-23)
+
+Verbatim utente: «puoi rimettere i numeri di riga ??» + «guarda la formattazione di questo
+snippet, righe vuote, mal formattate !» — screenshot pannello python entity-fe.
+
+### T.1 Doc receipts / evidenze empiriche raccolte in sessione
+
+**Numeri di riga — archeologia git onesta**: NON sono mai esistiti nei pannelli proof — né al
+merge-base pre-polyglot (16778ab, zero marker), né in develop oggi. Esistono SOLO in
+mfa-stepup-proof.astro dove sono citazione verbatim del file reale (organizations.router.ts:99,
+struttura flex data-ln 67..101). La richiesta utente è quindi un'AGGIUNTA uniforme, non un
+ripristino — ma il desiderio è chiaro: gutter numerato in tutti i pannelli codice.
+
+**Formattazione python — misure reali** (browser docker-dev, viewport 1440):
+pre inner width 416.8px, char width 6.048px (11px monospace) → 68 chars/line senza gutter,
+~62 con gutter 34px. Inventario righe oltre 60 chars: 31 totali di cui le peggiori nei pannelli
+python che ho scritto io: iana py 114 e 94, entity-fe py 94/85/72, zero-gen py 81. Con
+overflow-wrap:anywhere + nessun hanging indent, il wrap cade a colonna 0 → il disastro ragged
+dello screenshot. Blank lines dentro il corpo classe python (entity-fe divs 4/7/9, iana analogo):
+non idiomatiche — nel pannello TS i campi sono contigui, in python idem — errore mio nella
+scrittura del mirror.
+
+**Architettura CSS attuale** (PolyglotCodeTabs.svelte:394-414): pre/div pre-wrap !important +
+overflow-wrap anywhere; pre:has(>div) white-space normal (condensazione). Fix design: gutter via
+CSS counters — pre:has(>div) counter-reset; ogni div:not([data-ln]) padding-left 34px + position
+relative + ::before absolute col counter — niente flex, niente trasformazione markup: il padding
+stesso è l'hanging indent (i wrap continuano allineati al codice, mai a colonna 0). mfa escluso
+via :not([data-ln]) — i suoi numeri verbatim restano. Hero plain-text non ha div → non numerato.
+
+### T.2 Wave plan
+1. Spec RED: e2e gutter sequenziale visibile/non-selezionabile/no-doppio-mfa + python classi
+   contigue + zero wrap nei pannelli py; statica budget ≤64 chars py + no-blank-in-class.
+2. Implementazione: CSS counters nel componente; riformattazione python entity-fe/iana/zero-gen/
+   openapi (blank removal + continuazioni pitoniche ≤60); eventuali ritocchi peggiori altri.
+3. GREEN + prova del 9 visuale. 4. Baseline diff-read + regen. 5. Gate, ledger, commit.
+
+### T.3 RED dimostrato (2026-12-23, entrambe le spec in sessione)
+Statica: 4/4 fallimenti esatti — entity-fe/iana blank-in-class, zero-gen 81chars, openapi 69chars.
+E2e: gutter content "none" (nessun numero esistente), entity-fe 3 blank in class body.
+Nota tooling: getComputedStyle(::before).content NON valuta i counter CSS — la valutazione è
+paint-time per spec; il contratto automatizzato asserisce meccanismo+geometria+non-selezione,
+la resa dei digit è coperta dalla prova del 9 visuale.
+
+### T.4 CHIUSURA 2026-12-23 — numeri di riga + formattazione python verdi end-to-end
+
+**Implementazione**:
+1. Gutter numerato via CSS counters in PolyglotCodeTabs.svelte — counter-reset sul pre,
+   counter-increment per div, ::before absolute nel padding riservato 34px. Zero trasformazione
+   di markup: il padding stesso è l'hanging indent — ogni wrap continua al margine del codice,
+   mai a colonna 0. Esclusione per-pre dei pannelli verbatim (data-ln, mfa): i numeri veri di
+   file restano la loro prova. Hero plain-text senza div mai numerato. user-select:none.
+2. Riformattazione black-style dei 4 pannelli python (entity-fe, iana, zero-gen, openapi):
+   blank non idiomatici rimossi dal corpo classe, continuazioni pitoniche ≤58 chars decodificati,
+   token contigui della spec preservati (EntityRouteDecl(/EntityPermissions(/ServiceRoutesInput().
+   Commenti iana mantenuti verbatim — documentano semantica reale, non sono meta-rumore.
+
+**Verifiche**: statica 17/17 (+4 contratti budget/blank), e2e 17/17 (1 flake navigazione noto
+rieseguito verde in isolamento 2.3s), prova del 9 visuale doppia densità: gutter 1-14 python,
+zero-gen TS numerato, mfa verbatim intatto senza doppia numerazione. Baseline devc en+it
+INVARIATE (+0/-0 — i numeri sono CSS-generated, i pannelli py fuori dalla SSR default).
+Gate ermetico: 0 errori, 1224 passed/8 skipped, orphan OK.
+
+**Nota onesta per l'utente**: i numeri di riga non erano mai esistiti nei pannelli proof
+(archeologia git: merge-base 16778ab e develop puliti) — la richiesta è stata implementata
+come aggiunta uniforme, non ripristino.
