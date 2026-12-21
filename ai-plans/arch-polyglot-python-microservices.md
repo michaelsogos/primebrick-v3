@@ -6289,3 +6289,135 @@ prova parziale documentata qui.
 - Il dev-watch del brick osserva `src`+`db-meta` ma NON `/libs`: modifiche sdk richiedono restart
   manuale del container per essere raccolte.
 
+
+---
+
+## W-PLATFIX.1 — audit-actors service-resolution: da join fanout-capace a subquery scalari (2026-12-22, wave governed)
+
+Decisione utente: opzione B — fix di piattaforma TS+python insieme, spiegato e ratificato in chat.
+Disegno ratificato dopo scrutinio costo/perimetro con EXPLAIN ANALYZE sul PG reale (misura: join 0.404ms
+vs subquery 0.319ms nel caso peggiore all-system-actors; subquery valutate solo post-limit, loops=5=page
+rows nel piano reale — costo confinato al page size per costruzione; COALESCE/CASE lazy — attori umani
+non pagano mai la risoluzione servizio).
+
+### Doc receipts (repo:riga — verificati in sessione prima del design)
+- `primebrick-dal-v3/src/audit/auditable-joins.ts:97-151` — `actorJoin`: tripletta per colonna attore
+  (user join + svc join + proiezioni); `:135-150` il svc join fanout-capace (`code = split_part`,
+  chiave non unica); `:113/:121/:127` display+verdict che consumano l'alias join.
+- `primebrick-dal-v3/src/audit/auditable-joins.ts:181-215` — `buildAuditTrailJoins`: STESSO pattern
+  sulla colonna `changed_by` (variante audit-trail, consumatore audit-query.ts:72) — fix gemello.
+  NOTA: nessun mirror python esiste ancora per audit-query — contratto registrato per le lane future.
+- `primebrick-dal-v3/src/query/dsl.ts:186-230` — `Join.on` joina solo ENTITÀ, mai tabelle derivate:
+  la dedup dentro il join target non è esprimibile senza estendere DSL+renderer+mirror (scartato).
+- `primebrick-dal-v3/src/query/query-builder.ts:204-206` — la display sql è emessa SENZA sostituzione
+  `{self}` (solo le projections verbatim la ricevono, `:213`); `:73-79` qTable con tableNameOverride.
+- `primebrick-dal-v3/src/entity/entity-service.ts:1089-1098` — unico consumatore, passa sempre
+  ServiceRegistryRefEntity; `:1437-1448` — il search consuma display.sql RAW senza sostituire `{self}`;
+  `:1679-1685` — il sort usa `Sort.byAlias` sulla colonna proiettata, mai la display sql (invariato).
+- `primebrick-dal-v3/src/entities/service-registry-ref-entity.ts:23-38` — proiezione uuid/code/name;
+  la tabella reale `public.service_registry` ha `status`/`updated_at` (verificato live con \d) —
+  la subquery li usa per il vincitore deterministico senza cambiare la proiezione entity.
+- `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:386-440` — `_list_shape` (mirror della
+  tripletta); `:364-377` — `_build_search_filter` consuma la stessa display sql; `:411-414` —
+  raddoppio psycopg `%` → `%%` nel testo statement.
+- `primebrick-v3-fabric-spec/tools/list-composition-fixture.ts:144-171` — executeListScenario:
+  arrange sql verbatim + drop schema teardown; `tools/extract-entity-list-composition.ts` — catalogo
+  casi; `harness/testees/py/entity-list-composition-testee.py:208-233` — mirror esecuzione.
+- GAP DI MISURA STORICO (causa radice dell'invisibilità del bug): TUTTI i fixture esistenti stampano
+  attori `fixture-seed`/`fixture-actor` — mai `system:<code>` — il path di risoluzione servizio non
+  era mai stato esercitato dal tribunale. La wave lo misura per la prima volta.
+
+### Disegno ratificato (enforcement per costruzione)
+Il svc join SPARISCE; la risoluzione diventa subquery scalare dentro le proiezioni:
+`COALESCE(user_name, (SELECT sr."name" FROM "public"."service_registry" sr
+  WHERE {self}."<col>" LIKE 'system:%' AND sr."code" = split_part({self}."<col>", ':', 2)
+  ORDER BY (sr."status" = 'online') DESC, sr."updated_at" DESC LIMIT 1))`.
+Verdicts: `WHEN <col> LIKE 'system:%' AND EXISTS(SELECT 1 ... ) THEN ...` — stessa guardia, stesso
+NULL quando niente risolve. Vincitore deterministico: online-first, poi più recente.
+Moltiplicazione impossibile PER COSTRUZIONE (scalare = al più un valore); nessuna migrazione DB;
+contratto wire identico; nessun indice necessario (registry ~decine di righe, seq scan già ottima).
+Audit-trail gemello: `baseTableRef` già disponibile come parametro — subquery equivalente.
+
+### Estensione minima del builder (retrocompatibile)
+`{self}` viene sostituito ANCHE nella display sql (query-builder.ts) e nel consumo search
+(entity-service.ts) — no-op per tutte le display sql esistenti (nessuna contiene `{self}`).
+
+### Wave plan
+1. Spec RED: nuovo caso `service-actor/duplicated-registry-no-multiplication` nel catalogo estrattore —
+   fixture: righe `system:fabricsvc` + DUE righe registry `fabricsvc` con NOMI DIVERSI (offline vecchia
+   + online nuova — il vettore prova ANCHE quale riga vince); scenario shape esteso con
+   `arrange.teardown_sql` opzionale (pulizia registry, eseguito in finally da entrambe le esecuzioni).
+   RED dimostrato eseguendo lo scenario sulla catena TS NON fixata: righe moltiplicate = evidenza.
+2. Implementazione TS (auditable-joins.ts entrambe le funzioni + builder + search consumption).
+3. Implementazione python mirror (entity_service.py list_shape + search).
+4. Ri-estrazione golden: entity-list-composition (nuovo caso) + re-estrazione delle superfici
+   audit-adjacenti — attesa: byte-identiche ovunque eccetto il nuovo caso (join-no-match ≡
+   subquery-no-match per attori non-servizio). Compliance re-measured python vs TS.
+5. Prova del 9: citizenship T2-T6 sul brick reale SENZA chirurgia db — il registry dev porta ancora
+   la riga duplicata boilerplate: il bug deve morire per costruzione.
+6. Aggiornamento piani C# e Rust: il contratto subquery entra nel disegno cross-linguaggio.
+
+### Chiusura W-PLATFIX.1 (2026-12-22) — misure finali, prova del 9, anomalie estranee
+
+**RED dimostrato** (catena TS non fixata, fixture a cardinalità reale): 2 items arrangiati → **8 righe**
+in lista (×4 — fanout composto created_by×updated_by), total avvelenato a 8, solo 2 uuid unici, copie che
+risolvono NOMI DIVERSI (`fabric-svc-OLD-offline` E `fabric-svc-NEW-online`) — prova che anche il collapse
+DISTINCT sarebbe fallito. Causa radice della cecità storica del tribunale: il fixture DDL
+(`dal-v3/test/helpers/setup.ts:189-194`) creava `service_registry` con UNIQUE su `(code)` — duplicazione
+impossibile nel mondo della misura, contraddicendo la cardinalità reale `(code, base_url)`. Fixture DDL
+riallineato alla piattaforma (status/updated_at/base_url, unicità parziale reale).
+
+**GREEN misurato** — implementazione come da disegno: TS `auditable-joins.ts` (entrambe le funzioni:
+list-selective e audit-trail `changed_by`), `query-builder.ts` (`{self}` esteso alla display sql,
+retrocompatibile no-op), `entity-service.ts` (consumo search); python `entity_service.py`
+(`_svc_resolution_sql` — unico punto di costruzione condiviso da proiezioni e search, mirroring della
+dottrina a costrutto singolo). Esito probe in sessione: 2 items → 2 righe, vincitore deterministico
+`fabric-svc-NEW-online`, verdicts corretti.
+
+**Misure di tribunale finali**:
+- entity-list-composition **42/42 PASS entrambi i linguaggi** (39 preesistenti byte-identici — zero drift —
+  più 3 nuovi casi service-actor: duplicazione, vincitore a nomi distinti, entrambi-offline).
+- Compliance completa 42 superfici × 4 linguaggi: TS tutto verde; python zero regressioni vs HEAD
+  (le rosse python su entity-meta-derivation/schema-ddl/write-modes/ref-display-joins ecc. preesistevano
+  identiche a HEAD — rumore storico non attinente).
+- Superfici audit-adjacenti ri-estratte (entity-crud-core, entity-audit-trail, ref-display-joins, http):
+  byte-identiche ovunque — join-no-match ≡ subquery-no-match per attori non-servizio, come da disegno.
+- Suite interne: dal-v3 **1072/1072** test reali verdi (runtime bun; i 3 file bun-native-purity non
+  caricabili sotto vitest sono preesistenti dual-runtime, testano import-purity di migrations/cli — mai
+  toccati dalla diff); dal-py **107/107**; sdk-py **149/149**.
+
+**Prova del 9 (citizenship sul brick reale, registry ancora duplicato — nessuna chirurgia db)**:
+- T1 sidebar tradotta ✅ — T2 lista renderizza righe reali ✅ (**il bug è morto per costruzione** — la riga
+  registry duplicata boilerplate è ancora nel dev db e la lista non moltiplica più) — T3 create via form ✅
+  — T5 delete ✅ — T6 custom page RPC ✅ — T7 cross-proof forma API ✅. **6/7 atti verdi.**
+- T3 flaky alla prima run seriale, verde in isolamento e in due seriali successive — rumore di timing del
+  harness, non deterministico.
+- T4 update — **BLOCCATO da regressione estranea piattaforma-wide, classificata con evidenza definitiva**:
+  il form di edit apre correttamente e il GET record del brick ritorna **200** (trace di rete), ma il
+  canale presence (collaborazione real-time, endpoint del monolite BE `/api/v1/entities/:e/:uuid/presence`)
+  riceve **401 `AUTH_USER_CONTEXT_MISSING`** → l'intercettore apiFetch lo interpreta come morte di sessione
+  → redirect al login → il test muore collaterale. Sonda diretta (attore effimero, curl-level): il 401
+  colpisce IDENTICO `test_item` (python), `job_trigger` (chancellor TS) e `customer` (crm TS) —
+  **entity-agnostico, piattaforma-wide, estraneo sia al brick python sia a questa wave** (be-v3 mai toccato).
+  `/api/v1/auth/me` ritorna 200 nella stessa sessione — la sessione è valida, il presence chain no.
+
+**Anomalia estranea 2 — migration-outcomes TS (8 fail)**: `MANIFEST signed by 'undefined' — not in trusted
+keyring`. Causa radice classificata: il merge `bf636fc` "keygen custody enforcement (R.46)" ha reso
+`signManifest` **async** (ed25519 web-crypto) e cambiato il formato chiave (PEM→base64 pkcs8); il fixture
+`fabric-spec/tools/migrations-fixture.ts` lo invoca ancora sincrono con chiave PEM — il manifest scritto
+è vuoto (Promise serializzata `{}`) e la verifica trova key_id undefined. Rottura del fixture di misura da
+parte della lane bun-native-purge — NON riparato in questa wave (lane straniera attiva, key custody in
+ristrutturazione: la riparazione compete al proprietario della lane). Python migration-outcomes 11/11 verde
+(percorso di verifica diverso, non toccato dal purge).
+
+**Contratto cross-linguaggio registrato**: census C# §9 L3 (canonico) + riferimento datato nel piano Rust —
+subquery scalare correlata MAI join; vincitore online-first/più-recente; verdict EXISTS NULL-onesto;
+fixture di misura a cardinalità reale della piattaforma. Misura vincolante: golden entity-list-composition
+casi `service-actor/*` — C# e Rust dovranno riprodurre gli stessi outcome byte-per-byte.
+
+**Decisioni aperte per l'utente** (entrambe estranee alla wave, riportate non riparate):
+1. presence 401 piattaforma-wide (be-v3) — la catena collaboration è rotta per TUTTE le entità, TS incluse;
+   T4 resterà rosso finché non viene riparata. Possibile aggravante FE: un 401 del canale presence non
+   dovrebbe mai degradare a redirect-login globale ("presence is a feature, not a requirement" — il codice
+   client lo dichiara ma l'intercettore lo contraddice).
+2. migration-outcomes fixture rotto da bf636fc — riparazione alla lane bun-native-purge.
