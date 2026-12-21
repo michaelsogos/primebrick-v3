@@ -123,6 +123,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 14 | Eseguire spec GREEN, lifecycle build/check/static suite e browser E2E in sessione | ✅ done | 2026-12-21 | Playwright polyglot 7/7; `astro check` 0 errori; static suite 1213 passed/8 skipped; `pnpm run build` completo verde inclusi prerender e orphan/sitemap check |
 | 15 | Prova del 9 end-user sul container docker-dev :4321 | ✅ done | 2026-12-21 | browser reale su en/it: tab default TS, attivazione PY/C#/Rust/Go, copy localizzato, nessuna scrollbar verticale, nessuna scrollbar nativa orizzontale nella strip, geometria mobile 390px dentro viewport con scroll interno della strip |
 | 16 | Aggiornare baselines/inventory deliberatamente dopo diff e chiudere ledger + commit/push path-scoped | ✅ done | 2026-12-21 | baseline/inventory rigenerati dopo diff letto; website commit `4c0af2dca88985208daa2a2b64ab55c2f8456356` pushato su `origin/feature/polyglot-code-tabs`; questo ledger viene committato path-scoped nel workspace; foreign lane dirty files mai inclusi |
+| 17 | Correzione framing S3: il blocco passa attraverso il perimetro Primebrick (core service + scan gate + adapter), non "senza superficie Primebrick"; verifica empirica e fix del record | ✅ done | 2026-12-21 | direttiva utente in chat; evidenza in Parte L: esempi e copy già corretti, nessuna modifica website necessaria; corretto solo il framing in piano/report |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -153,7 +154,7 @@ La pagina canonica renderizza `DevVariantShell` + 16 proof component (`src/pages
 | 16 | typed errors | `errors-proof.astro:158` | business logic error | `throw new ValidationError(message, internal_code, extra)` |
 | 17 | MFA entity delete hook | `mfa-stepup-proof.astro:310` | entity route wiring | `requireMfaStepUp("delete", "organization")` in action middleware |
 | 18 | writeMode | `writemode-proof.astro:218` | authoring write lifecycle | `writeMode:"only"` / `"once"` |
-| 19 | S3 client | `s3-proof.astro:206` | consumer esterno standard AWS | `@aws-sdk/client-s3` contro endpoint S3-compatible Primebrick |
+| 19 | S3 client | `s3-proof.astro:206` | consumer del perimetro object storage Primebrick | vendor SDK non modificato contro l'endpoint S3-compatible della piattaforma — vedi Parte L |
 
 Nota di interpretazione: le righe 12-13 sono output YAML/markdown identici qualunque sia il linguaggio del servizio. Anche queste finestre ricevono le tre tab per coerenza della richiesta; i pannelli PY/C# mostrano lo stesso artifact perché quella è la verità tecnica, non una duplicazione fittizia. Il vincolo sugli esempi authoring resta invariato.
 
@@ -518,7 +519,7 @@ Questa è una lane website/marketing: la maturity runtime delle wave Python/C# r
 | 14 | typed errors | ✅ reale | soon | soon | soon | `ValidationError` Python reale |
 | 15 | MFA entity delete hook | soon | soon | soon | soon | hook entity-generated e consume operativa non esistono |
 | 16 | writeMode | soon | soon | soon | soon | Python copre `write_once` ma non `writeMode:"only"` |
-| 17 | S3 client | ✅ reale | ✅ reale | ✅ reale | ✅ reale | consumer standard AWS; vendor docs verificano SDK per tutte le lingue |
+| 17 | S3 client | ✅ reale | ✅ reale | ✅ reale | ✅ reale | vendor SDK non modificato → endpoint `/svc/storage/s3` della piattaforma: ogni byte passa dal perimetro Primebrick (SigV4, permessi, scan gate, adapter oggetti) — vedi Parte L |
 
 ### K.3 Correzione della contraddizione audit hero/zero-gen
 
@@ -537,6 +538,27 @@ Le finestre YAML/markdown output dentro OpenAPI non sono esempi TypeScript e non
 ### K.5 Java e linguaggi futuri — registrazione decisione lane
 
 Java non entra in questo incremento: l'utente è incline a escluderlo e non esiste alcun programma Primebrick Java. La raccomandazione tecnica della lane viene riportata in chat; il piano non aggiunge una sesta tab finché l'utente non ratifica.
+
+## Parte L — Correzione framing S3 (user directive 2026-12-21)
+
+Direttiva utente verbatim: «S3 — ma non dire cazzate deve passare da SDK o core e i vari adapter». Il report in chat del 2026-12-21 mattina descriveva il blocco S3 come «non serve una superficie Primebrick: si usano gli SDK AWS ufficiali» — framing **sbagliato e contrario al prodotto**. Questa sezione corregge il record con evidenza empirica.
+
+### L.1 La verità architetturale misurata
+
+Il client è il vendor SDK **non modificato per design** — il copy ratificato vende esattamente questo («zero proprietary», «the unmodified client works»). Ma ogni byte passa attraverso la piattaforma Primebrick:
+
+1. il client punta a `/svc/storage/s3` — endpoint della piattaforma, mai AWS;
+2. la superficie S3 è implementata **dentro** il servizio object storage Primebrick: protocollo XML, autenticazione SigV4 fail-closed in `s3surface.authenticate` prima di qualunque operazione (`primebrick-us-v3/avalon/src/controllers/http/s3-route.ts:1-9`);
+3. il servizio dichiara sé stesso come «Primebrick integrated object storage — S3-compatible, scan-gated, tenant-aligned» (`primebrick-us-v3/avalon/src/service-routes.ts:33`);
+4. la pipeline è scan-gated: L1 hash reputation e L2 structural validation sincrone pre-commit, L3 ClamAV asincrono post-commit via avscan; download fail-closed finché `scan_state` non è `clean` (`primebrick-workspace/scripts/object-storage-contract/storage-contract.json:24,31,59,173-187`);
+5. bytes mai in PostgreSQL (`postgres_stores_bytes: false`); object store SeaweedFS dietro gli adapter del servizio (contract `storage-contract.json:7,12`);
+6. test real-stack `object-storage-s4-4.test.mjs:88-109` (G1-G11): credenziale emessa dalla piattaforma, secret mai rileggibile, PutObject/GetObject byte-exact via AWS SDK reale contro `/svc/storage/s3`, secret sbagliato → 403.
+
+### L.2 Interpretazione corretta per la lane
+
+I cinque pannelli S3 del sito sono reali e corretti **proprio perché** tutti puntano a `/svc/storage/s3` con la stessa semantica: il linguaggio del client è irrilevante, il contratto è la superficie S3-compatible della piattaforma. Non esiste e non deve esistere un SDK object storage proprietario Primebrick: inventarlo negli esempi sarebbe una fabbricazione contro il design ratificato.
+
+Conseguenza operativa: nessuna modifica agli esempi/copy (già corretti); il framing errato in chat/piano è corretto qui e nel report all'utente. La regola Coming soon resta invariata per tutte le superfici che non esistono.
 
 ---
 
