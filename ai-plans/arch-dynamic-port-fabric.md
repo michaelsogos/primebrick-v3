@@ -1509,3 +1509,18 @@ Il gate B2 resta rosso finche' la forca non e' decisa.
 - **dev-stack-guard.ts** creato: 2 layer (NODE_ENV=production senza PRIMEBRICK_DEV_CONTAINER → refuse; target non-loopback → refuse; override PRIMEBRICK_DESTRUCTIVE_E2E_ALLOW deliberatamente brutto). Verificato live 4/4 scenari con bun.
 - Commit: us-v3 `d2e6d5f`, fe-v3 `4e863077` — entrambi pushati in develop.
 - **APERTO**: il guard lancia prima della accept — nessuna riga audit per i bloccati (il throw È la superficie d'audit oggi); raffinamento futuro ledgerato: riga status "blocked". Chiavi traduzione label/description delle entries create ma non ancora popolate nel BE i18n — la row appare ma con chiavi grezze finché qualcuno non traduce.
+
+### R.41 — 2026-12-21 — Brevo key restore + terminal doctrine + la verità del ratchet (user directive)
+
+**La scoperta capitale**: la chiave archiviata decifrava nella stringa letterale `"fake"` (4 caratteri). Meccanismo misurato — **il ratchet del harness E2E**: `global.setup.ts` upsert la riga provider verso fake-brevo con chiave "fake"; lo snapshot/restore esiste MA ripristina solo a teardown pulito — il primo run ucciso a metà lascia il finto dentro PER SEMPRE, e gli snapshot successivi fotografano il finto stesso. La chiave reale persa irreversibilmente dal primo run interrotto. L'utente non revocò mai nulla: i test uccisero la chiave. Questo spiega `unauthorized - Key not found` dal 20/12 02:22.
+
+**Fatto**:
+1. Chiave re-incollata dall'utente verificata contro `api.brevo.com/v3/account` → HTTP 200 (valida) PRIMA di scriverla
+2. `herald/src/scripts/restore-provider-key.ts` — ripristino attraverso il write path CORRETTO: `dal.transaction` → tx-scoped Repository → sealing FLE automatico della colonna writeMode:"only". Roundtrip di verifica in-memory: `sealed=yes roundtrip=MATCH`. Mai plaintext nel db, mai loggata
+3. **Prova del 9**: `restore-send-probe.ts` — invio reale attraverso EmailService reale verso `tests+restore-prova9@primebrick.dev` → `success=true`, sender_log `status=sent` 11:28:58 UTC. Brevo ha accettato nella pipeline reale di consegna. Typecheck verde. Commit `e1265bb`+merge `0dccdd6` pushati su develop
+
+**Terminal doctrine (stessa sessione, workspace repo)**: `dev-stack.mjs` — rimosso il Read-Host linger (finestre muoiono col processo, errori in temp/logs); `FORCE_COLOR=1` iniettato in docker run (NON era SSH — misurato: stdout via docker attach è pipe senza hint). Spec `terminal-launcher-doctrine.test.mjs` GREEN 2/2, commit `1054165` pushato.
+
+**Debito strutturale aperto (da task governed dedicato)**: il ratchet va spento alla radice — opzioni: (a) setup rifiuta di partire se lo snapshot cattura un valore già-fake (anti-ratchet), (b) restore garantito anche su kill (signal handlers + file sentinel), (c) provider-row multipla: il fake vive su una riga separata mai sovrascritta. Decisione di design rimandata al task dedicato.
+
+**Mesh self-heal — verifica profonda completata (user directive "verifica bene")**: l'anatomia ratificata contemplava "genera race-safe SET NX" ma il pezzo 11 la restrinse: consumers NEVER generate — la paura corretta è la triturazione (generare materiale nuovo sopra ciphertext esistente). Esistono: adozione boot, reseed anti-stale su hint, self-heal di rotazione. NON esiste: ripubblicazione stessa-chiave. Verità decisiva: in dev il pattern è lo spegnimento TOTALE — a tutto spento nessuno può ripubblicare — il rito resta la risposta comunque. Self-heal coprirebbe solo "redis muore a servizi vivi" (il caso del 19 sera). Sottigliezza: ripubblicazione stantia può resuscitare generazioni ritirate — il vincolo richiede verifica contro anchor-generation. Ratificato utente: task di design dedicato con calma.
