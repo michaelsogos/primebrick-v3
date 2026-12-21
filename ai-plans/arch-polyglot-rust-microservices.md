@@ -407,6 +407,24 @@ Ammissioni: uuid =1.29.3, bytes =1.12.2, tokio-postgres features with-uuid-1/wit
 
 Finish governati: feature/rs-w08-write-path (dal-rs), feature/rs-w08-writepath-testee + feature/rs-w08-compliance (fabric-spec) — tutti in develop, pushati, cancellati. Develop fabric-spec: fe80ac5.
 
+### RS-W09 read-path — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/read-path/vectors.json` — 17 casi: find-by-uuid hit/missing-throw/missing-null/invalid-uuid, find-by-id hit-bigint-key, find filter-hit/no-match-throw/no-match-null, find-all default-excludes-deleted/included-sees-all/only-deleted/sorting-multi-key/filter-operators-combo, find-by-page happy-window-total/invalid-page-validation, exists true/false. Outcome `{kind,result}` o `{kind,error,error_code}` — MAI proiezione tabelle (diversamente dal write); masking `<uuid-N>`/`<ts-N>` runner-side; attrs jsonb arriva in ordine jsonb-server (length-then-alpha: `size` prima di `color`).
+- `primebrick-v3-fabric-spec/harness/testees/py/read-testee.py` (255 righe, letto integralmente) — il contratto: schema fabric_spec_read; entità read_items con colonne tipate (price numeric(12,2), active boolean, attrs jsonb, day date) oltre lo skeleton audit/deletable; op read-run → read-outcome; error shape SEMPRE `{js_name}: {msg}` + error_code (anche null); proiezione per meta: datetime→instant ISO, int8/bigint+int→bigint descriptor, Decimal→decimal descriptor con suffisso `d`; find-by-page total_records SEMPRE bigint descriptor; id INCLUSO nelle letture (differenza chiave dal write); hydrate pin: date→ISO-string mai datetime; materialize inverso per operandi filtro (bigint descriptor→int, decimal descriptor→stringa rstrip-d).
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:795-1003` (letto integralmente) — il read-side: `_select_list` qualified-alias per colonna in ordine meta; `_deleted_scope` EXCLUDED default IS NULL / ONLY IS NOT NULL / INCLUDED nessun vincolo; `_render_filters` operand-prefixing (il primo frammento non porta operando), ValidationError su colonna ignota, operatori scalari v1; `_render_sorting` uguale; `build_read_select` unico builder con COUNT(*) OVER() AS _total_records per la window, LIMIT/OFFSET interi inline, EXISTS come SELECT EXISTS(inner); find_by_uuid validazione uuid-v7 regex client-side (`findByUUID on X: expected a uuid v7 value, got ...`), NotFoundError `No {table} found with uuid {v}` / `with id` / `matching filters`; find_by_page `Cannot query with page number lower than 1` / `records per page`; hydrate_row ordine select-list, chiavi ignote pass-through.
+
+**Spec RED** — end-user, prima dell implementazione:
+
+T1. harness read-path sul testee rs nel dev container con PG live: **17/17 PASS** byte-exact dopo masking — hydration completa (decimal/date/jsonb/bool), deletedRecords tri-state, filtri combo, paging con window total, exists;
+T2. il motore è il read-side del vero `executor.rs` in dal-rs — stesso file del write-side come nel riferimento; entità fixture col macro RS-W05, meta derivata;
+T3. numeric binary codec (base-10000) implementato in decode+encode — zero nuove ammissioni; date decode via with-time già ammesso;
+T4. regressioni: 45/16/37/3/8/11/10 sullo stesso composite;
+T5. compliance matrix: read-path guadagna il `+` rs, diff una riga.
+
+RED meccanico atteso: 0/17 — adapter rs inesistente.
+
 prossima slice RS-W09 (read-path, 17 casi — hydration/deletedRecords/filter/paging)
 
 | # | Task | Status | When | Notes |
