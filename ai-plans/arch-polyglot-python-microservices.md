@@ -6177,3 +6177,115 @@ wrap/unwrap wrapped:v1:<gen>, anchor-seal fail-closed, rotation survival).
 
 **Repo**: sdk-py (kms_mesh.py nuovo), fabric-spec (extractor+golden+3 testee+spec+run.ts), workspace (ledger).
 Prossima wave: W-FLE.3 write-path — funnel di scrittura che partiziona le colonne field_secured fuori dalla riga base nelle tabelle _pii, risoluzione DEK per-record via MeshDekCustody, lifecycle crypto_keys, wiring boot brick (mesh sync + hint NATS rotation).
+
+## W-TYPES — macro-wave: il layer contratti (2026-12-21 sera)
+
+**Origine**: denuncia utente — l'authoring di composizione python e dict non tipato
+(`make_service_routes(input_decl: dict[str, Any])`), il contratto TS non e stato portato.
+Verifica empirica: 315 contratti esportati nel sdk TS, la superficie composizione python e
+stringly-typed (48 occorrenze dict/Any/get in service_routes.py, 79 in entity_router.py);
+perfino kms_mesh.py (W-FLE.2) segue il pattern degradato. Causa strutturale: il tribunale
+misura parita runtime byte-per-byte e i tipi sono cancellati a runtime IN ENTRAMBI i linguaggi
+— il layer contratti era invisibile a ogni censimento. Conseguenza polyglot: C# non puo
+nemmeno esprimere il degrado — l'inventario contratti e l'artefatto cross-language per
+converter C#, Rust e i linguaggi futuri.
+
+**Doc receipts (doc:line)**:
+- sdk/src/http/entity-router.ts:71-121 — EntityServiceLike<TEntity>: contratto servizio strutturale (list/get/create/update/delete/restore/purge/duplicate/bulk*/audit/stream + facet opzionali dict/relation/auditable/clonable/tableName — derived mai declared)
+- sdk/src/http/entity-router.ts:125-139 — EntityAction vocabolario chiuso 14 azioni (meta/list/export/create/duplicate/bulkDelete/bulkRestore/bulkUpdate/get/update/delete/purge/restore/audit) — camelCase e wire-vocabulary congelato, NON idioma: python lo mirrora identico
+- sdk/src/http/entity-router.ts:194-218 — EntityCustomOp: op/method/path/permissions + crud_action override + chrome (label_key/icon/color/variant/confirm_key/busy_key/irreversible/result_sheet)
+- sdk/src/http/entity-router.ts:219-262 — EntityRouterConfig<TEntity>: entityName/service/permissions(Partial<Record<EntityAction, readonly string[] | false>>)/meta?/duplicate?/schemas validators/export/custom_ops
+- sdk/src/http/service-routes.ts:52-64 — EntityRouteDecl = EntityRouterConfig + spec{tag?,label?,listResponse?} — spec solo per OpenAPI, il router lo ignora
+- sdk/src/http/service-routes.ts:82-112 — ServiceRoutesInput: info{title,version,description?}/schemas readonly/serverUrl?/tags?/entities?/rpc?
+- sdk/src/http/service-routes.ts:69-80 — ServiceRoutesHandler return: spec+entityDecls+fieldsecurity — brand factory, alimenta endpoints.entities e fieldsecurity in service.register
+- sdk/src/http/rpc-router.ts:150-248 — RpcRoute<TBody,TParams>: method/path/permissions?/rbacMode?/auth?/traffic?/body?/rawBody?/body_format?/error_format?/streaming?/mfa?/openapi?/entity_op?/handler — permissions obbligatorie tranne auth public
+- sdk/src/http/rpc-router.ts:250-293 — EntityOpCta: chrome authoring route-side (placement/row_key/translation_key/required_permission inferiti)
+- sdk/src/http/rpc-router.ts:315-340 — RouteHandler brand factory: createMicroservice rifiuta handler non-brandati — enforcement at construction gia in TS
+- sdk-py/tools/check_types.py:1-60 — gate mypy W19 con baseline shrinking-only (type-baseline.json 25 entries); mypy default leniency, nessuna strictness config
+- PROBE EMPIRICO 2026-12-21 (container dev): dataclass+Protocol bastano — mypy condanna missing kwarg [call-arg], unknown kwarg (suggerisce snake_case su leak camelCase), service non-Protocol [arg-type], permission value type errato [dict-item]; frammento corretto pulito. Lo strumento tribunale esiste.
+
+**Design macro-wave — decomposizione**:
+- W-TYPES.1 — superficie composizione authoring: EntityServiceLike Protocol, EntityAction vocabolario, EntityRouteDecl dataclass, ServiceRoutesInput dataclass, RpcRoute dataclass, EntityOpCta — + strumento mypy-tribunale nel censimento + migrazione boilerplate + regressione byte-parity. LA WAVE CORRENTE.
+- W-TYPES.2 — boot surface: create_microservice options/context tipati, registrar payload
+- W-TYPES.3 — EntityMeta deep shape (superficie enorme propria)
+- W-TYPES.4 — internals: router config internals + bonifica kms_mesh/field_crypto dict-passing (debito auto-inflitto W-FLE)
+
+**Design W-TYPES.1 — misura (l'innovazione del tribunale)**:
+1. TRIBUNALE STATICO: frammenti authoring in fabric-spec golden/types-composition/fragments/ — positivi (authoring canonico corretto = anche documentazione DX) e negativi (errori seminati: chiave mancante, chiave ignota, camelCase leak, service non conforme, permission shape errata, azione fuori vocabolario). Harness esegue mypy nel container batch su tutti i frammenti; positivi devono essere puliti, negativi devono produrre gli error-code attesi per frammento (call-arg/dict-item/arg-type — gli error-code sono il contratto misurato, mai il wording mypy che e version-coupled).
+2. TRIBUNALE RUNTIME: enforcement at construction — garbage passato a runtime (bypassando i tipi, come un consumer JS bypassa tsc) deve sollevare al costruttore/factory, mai al primo request. I dataclass python danno enforcement gratuita che TS non ha (kwarg sconosciuto = TypeError): la parita e statica, il runtime python e strettamente piu forte nella direzione della dottrina.
+3. REGRESSIONE BYTE-PARITY: superfici harness esistenti (write/read/events/fle) verdi + citizenship 7/7 dev stack dopo migrazione boilerplate — la forma tipata produce runtime identico.
+
+**Boundary W-TYPES.1**: EntityMeta resta shape opaco (dict) dentro EntityRouteDecl.meta — la sua tipizzazione profonda e W-TYPES.3, dichiarato onesto nel contratto. schemas validators/export/custom_ops internals: firme tipate, contenuti opachi dove il reference stesso e opaque (Record<string,unknown>).
+
+## W-TYPES.1 — CLOSURE (2026-12-21) — superficie composizione authoring tipata, misurata, provata
+
+**Outcome**: la superficie di composizione authoring (l'esempio esatto della lamentela utente —
+`make_service_routes({"entities": [{...dicts...}]})`) è ora interamente tipata: il brick dichiara
+contratti costruiti, mypy condanna l'authoring corrotto, il runtime enforcement rifiuta le shape
+sbagliate a costruzione. Il converter C#/Rust consuma lo stesso censimento dei contratti.
+
+### Implementazione (sdk-py)
+- `service_routes.py` — contratti authoring typed: `EntityPermissions` (14 action, vocabolario chiuso,
+  `PermissionSpec = list[str] | tuple[str, ...] | bool | None` — **mai `Sequence[str]`: str è un
+  Sequence[str] nel type system python, il tipo largo sarebbe staticamente cieco al peccato classico
+  della stringa nuda al posto della lista — misurato dal tribunale, non teoria**), `EntitySchemas`,
+  `EntitySpec`, `EntityRouteDecl` (+ campo `nav` tipizzato — il reference lo legge via cast informale,
+  il mirror tipato lo dichiara), `ServiceInfo`/`ServiceTag`/`RpcRoutesEntry`/`ServiceRoutesInput` —
+  frozen dataclasses, enforcement a costruzione con messaggi espliciti ("Raw dicts are dead authoring").
+  `_router_config_of` = la SOLA frontiera typed→internals, totale e lossless; `composed.entity_decls`
+  porta gli oggetti tipati (mirror reference: "the same object that serves the routes").
+- `rpc_router.py` — RpcRoute indurito: Literal vocabolari (method/auth/rbacMode/streaming) + enforcement
+  runtime chiuso.
+- `entity_router.py` — `EntityServiceLike` Protocol (runtime_checkable); 22 siti di invocazione migrati
+  ad attribute access (service dict-shaped morto).
+- `nav_derivation.py` — consumo migrato ad attribute access su decl tipati; semantica permessi =
+  presence-check esatta (`None`/`False` assenti — **empty list PRESENTE perché `[]` è truthy in JS**:
+  trappola di parità documentata).
+- `create_microservice.py` — census `endpoints.entities` ad attribute access.
+
+### Misura (fabric-spec)
+- `specs/types-composition-authoring.spec.ts` — tribunale statico, **11/11 verdi**: batch mypy nel
+  container dev (MYPYPATH — mypy NON usa PYTHONPATH, il buco di vacuità è chiuso da guardia dedicata),
+  positivo pulito, 8/8 negativi condannati coi codici errore attesi (call-arg/arg-type), byte-parity.
+- Golden: `golden/types-composition/boilerplate-openapi.pre-types.json` (8672 byte, catturato pre-migrazione
+  dal brick reale a dict) — post-migrazione **BYTE-IDENTICAL**, ri-verificato anche dopo la fix di frontiera.
+- Frammenti: `golden/types-composition/fragments/` — pos_canonical + 8 negativi seminati.
+- `tools/dump-composition-spec.py` — estrattore della composizione (misura permanente).
+- Migrazione strumentazione: 3 testee entity (echo services SimpleNamespace — mirror fedele degli object
+  literal TS), service-routes-composition-testee (input tipato), nav-derivation-testee (converter
+  to_py_decl/to_py_service/to_py_permissions — mirror dei toTsDecl/toTsService del fixture reference;
+  lo shorthand single-string dei documenti di misura normalizza in lista QUI, mai nel contratto),
+  boot-orchestration fixture (`entity_decls` tipati).
+- **Compliance re-measured: 42 superfici, ZERO regressioni pass→fail** — nav-derivation 19/19,
+  service-routes-composition 6/6, boot-orchestration 9/9.
+- Suite sdk-py 149/149 (incluse 18 prove di enforcement a costruzione).
+
+### Prova del 9 — stato esatto
+Brick riavviato con stack interamente tipato: healthy, registered, heartbeat vivo (verificato nel
+registry reale). Citizenship browser: T1 (sidebar label tradotte) ✓, T7 (forma API identica al
+reference TS) ✓. **T2 rosso per mina di piattaforma scoperta — vedi sotto**. Blocco iniziale della
+prova (risolto): `idp_endpoint` container-shaped irrisolvibile dall'host — traduzione host-side
+ratificata docker-era (test-auth-actor.mjs) applicata al harness e2e `test-users.ts` (fe-v3) —
+era il meccanismo in opera indicato dall'utente, mai propagato al harness.
+
+### ⚠ MINA DI PIATTAFORMA scoperta dalla prova del 9 (riproduzione esatta, decisione utente pending)
+**Audit-actors join multiplication**: la query di lista joina `service_registry` su
+`code = split_part(actor, ':', 2)` per risolvere gli attori `system:<code>`. La chiave NON è unica:
+il registry tiene una riga per (code, base_url) — by design, la re-registrazione a indirizzo nuovo
+lascia la riga vecchia offline come storia. Con 2 righe registry per lo stesso code, ogni riga di
+lista stampata `system:boilerplate` si moltiplica: misurato ×4 (created×2 × updated×2, righe
+byte-identiche) su `boilerplate.test_items` — il browser crasha su `each_key_duplicate` (uuid
+duplicati). **Verificato: il reference TS ha lo stesso join e nessuna dedup — python è byte-fedele,
+il bug è nel disegno piattaforma, ereditato dalla conformità**. Trigger in produzione: ricreazione
+container con cambio indirizzo + righe scritte da attori di servizio. Opzioni presentate all'utente:
+A) cleanup riga artefatto + mina ledgerata (raccomandato), B) fix piattaforma TS+python ora,
+C) chiusura con mina documentata. Risposta pending — la wave committata per lo STOP-GATE con la
+prova parziale documentata qui.
+
+### Note operative
+- mypy NON è nell'immagine dev — il batch lo pip-installa (gap immagine ledgered da prima).
+- `.git/info/exclude` di us-v3 contiene `py-boilerplate/` — i file nuovi del brick restano invisibili
+  a git (workaround `git add -f` mirato) — mina aperta dalla sessione migrazione.
+- Il dev-watch del brick osserva `src`+`db-meta` ma NON `/libs`: modifiche sdk richiedono restart
+  manuale del container per essere raccolte.
+
