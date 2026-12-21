@@ -848,3 +848,74 @@ intatto), baseline diff SOLO timestamp (frammenti identici — python non è in 
 gate completo SPECS_FORCE_EPHEMERAL=1 verde: astro check 0 errori, 1218 passed/8 skipped
 (+1 test statico vs 1217 precedente — coerente), build e orphan check OK.
 
+## Parte S — Tre difetti end-user segnalati 2026-12-22 (dropdown clippato, doc-link inventati, commenti rumore)
+
+Verbatim utente: «le dropdown hanno z-index interno al frame code e quindi non si vedono»,
+«i link ai doc sono letteralmente inventati», «niente commenti stupidi "// rotte, nav e pagine
+derivano da questa classe"».
+
+### S.1 Doc receipts / evidenze empiriche raccolte in sessione
+
+**Dropdown clipping — RIPRODOTTO** (hittest probe sul docker-dev, viewport 1440x900):
+iana-write-once perde kt; typed-errors perde kt; mfa-delete-hook perde kt; events-config perde
+cs/rs/go/java/kt (5 opzioni su 7 invisibili). Meccanismo misurato: il listbox è absolute/z-50 ma
+ha DUE antenati overflow:hidden — .polyglot-single (componente) e il frame overflow-hidden
+rounded-2xl nei file astro. z-index è irrilevante contro il clipping: è geometricamente impossibile.
+Fix: portale a document.body con position:fixed ricalcolata su scroll/resize.
+
+**Doc-link inventati — VERIFICATI live con curl su docs.primebrick.dev**: 12 path su 15 sono 404.
+Esistono davvero solo /backend/dev/entities-crud, /dal/dev/entities, /sdk/dev/sse-standard.
+Sitemap reale scaricata (211 route) + probe contenuto sulle pagine candidate. Mappatura corretta
+verificata-per-contenuto: caching→/sdk/dev/cache-layer (contiene @Cached), cascade→/dal/dev/api-reference
+(depends/cascade), entity-fe→/frontend/dev/entity-metadata (entity-driven FE), errors→/sdk/dev/api-reference
+(ValidationError), iana→/frontend/dev/entity-metadata (record_iana_field), mfa→/backend/guide/security-and-mfa
+(step-up esatto), openapi→/sdk/dev/openapi-generation, ref+relatability→/dal/dev/entities
+(ForeignKey/relation), zero-gen→/sdk/dev/api-reference (makeServiceRoutes).
+ZERO COPERTURA DOCUMENTALE ovunque per: writeMode, FieldSecured, entity events, S3 storage —
+i 4 blocchi writemode/data-protection/events/s3 non hanno NESSUNA pagina reale che copra il tema:
+chrome senza href (mai un link finto o fuorviante) — decisione utente pending su generazione docs.
+
+**Commenti rumore**: la specie winNote/declNote — meta-commenti iniettati che ripetono l'ovvio —
+eliminati da tutti i pannelli codice; il codice parla da sé, l'effetto è nel diagramma sotto.
+
+### S.2 Wave plan
+1. Spec RED: e2e hit-test visibilità opzioni su TUTTI i 17 blocchi; statica con fixture dei path
+   docs verificati (provenance: sitemap+probe 2026-12-22); statica no-commenti-meta nei pre.
+2. Implementazione: portale dropdown; remap chrome + DocChrome href opzionale; strip commenti.
+3. GREEN entrambe le spec + prova del 9 visuale.
+4. Baseline diff-read + regen deliberata (testo chrome e commenti cambiano in SSR).
+5. Gate completo, ledger, commit.
+
+
+### S.3 CHIUSURA 2026-12-22 — i tre contratti verdi end-to-end
+
+**RED dimostrati in sessione prima di implementare**: e2e hit-test falliva su iana (kt clippata);
+statica falliva sul contratto path-verificati (12 chrome inventati in uso) e sul contratto
+no-meta-commentary. Nota tooling: la regex `\b` scritta via heredoc si corrompe in backspace
+`\x08` — due punti della spec riparati (linee 337 e ~315), verifica byte-level aggiunta.
+
+**Implementazione**:
+1. Portale dropdown in PolyglotCodeTabs.svelte: listbox teleportato a document.body con
+   position:fixed ricalcolata su scroll/resize; style consolidato in un unico attributo derivato.
+   Locator e2e aggiornati al nuovo DOM (listbox fuori dal root del blocco).
+2. Chrome remap ai 10 path verificati-per-contenuto; chrome ELIMINATO del tutto dai 4 blocchi
+   senza copertura documentale reale (writemode/data-protection/events/s3) + dalla effect-window
+   openapi: dove non esiste riferimento reale non esiste la barra finta (decisione più forte del
+   "chrome senza href" del piano — la barra browser senza destinazione reale è decorazione
+   ingannevole, non neutra).
+3. Strip commenti rumore winNote/declNote dai pre di TUTTI i blocchi (zero-gen, entity-fe,
+   openapi, behaviors, caching, ref, s3, sse, writemode) — incluse le varianti inline trailing
+   e le copy-key residue.
+
+**Verifiche**: statica 13/13 (era 11 — +2 contratti nuovi); e2e 15/15 (hit-test portal verde su
+tutti i 17 blocchi); astro check 0 errori. Prova del 9 visuale: events-config (caso peggiore,
+5 opzioni prima invisibili) mostra tutte e 7 le lingue fluttuanti sopra il diagramma; writemode
+senza chrome; mfa con /backend/guide/security-and-mfa. Baseline+inventory rigenerate dopo
+diff-read multiset: +9 path reali / -35 inventati+commenti (en), zero deriva fuori dalla pagina.
+Gate ermetico SPECS_FORCE_EPHEMERAL=1 pnpm run build: 0 errori, 1220 passed / 8 skipped
+(1218+2 coerente), orphan check OK.
+
+**APERTO — decisione utente pending**: i 4 blocchi senza copertura documentale reale
+(writeMode, FieldSecured/data-protection, entity events, S3 storage) aspettano che la
+documentazione venga generata/estesa su docs.primebrick.dev; a quel punto il chrome va
+riaggiunto con path verificato.
