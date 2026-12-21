@@ -1140,3 +1140,33 @@ Receipts (doc:line evidence gathered before acting):
 - Baseline diff-read: −46/+12 fragments per language; every removed fragment
   accounted (vendor code tokens, old chip labels), only addition outside the s3
   markers is «Coming soon» — the new state itself. Zero out-of-block drift.
+
+## X — release 3.20.0 — "release di tutto e abbiamo finito" (2026-12-24)
+
+Receipts:
+- User directive verbatim: «release di tutto e abbiamo finito» — full GitFlow
+  release of the finished work. AGENTS.md deployment flow: feature → develop
+  (--no-ff) → release/X.Y.Z → main+tag → Cloudflare auto-deploys production.
+- Release contents: feature/polyglot-code-tabs (14 commits — the whole lane)
+  + develop already carrying the docker-dev lane merge (4 commits over main).
+  EXCLUDED: feature/compliance-pages — self-described «pilot page scaffolding
+  iteration 1», evidently not release-ready; reported to user in chat.
+- gitflow.ts finish mechanics read at tools/gitflow.ts:104-180 — idempotent
+  sequence: merge --no-ff into base, release tags+push main --tags (→ deploy),
+  back-merge into develop, branch deletion local+remote. Version enforcement:
+  release/X.Y.Z requires package.json at X.Y.Z at branch tip.
+- Version decision: latest tag 3.19.0 = current package.json — feature content
+  (polyglot lane + infra lane) is minor-level → release/3.20.0.
+
+### X.1 — release 3.20.0 executed (2026-12-24)
+
+- `gitflow finish feature/polyglot-code-tabs` → merged --no-ff into develop,
+  pushed, branch deleted local+remote. Merge commit a7ba78d.
+- Full gate on develop BEFORE the release: astro check 0 errors,
+  static 43/44 files 1256 passed / 8 skipped, build Complete.
+- `release/3.20.0` created from develop, package.json bumped 3.19.0→3.20.0,
+  pushed; `gitflow finish release/3.20.0` → merged into main, tag 3.20.0,
+  pushed main --tags (Cloudflare production auto-deploy triggered),
+  back-merged into develop, release branch deleted local+remote. Audit clean.
+- compliance-pages explicitly NOT in the release — pilot scaffolding,
+  other lane, reported to user in chat.
