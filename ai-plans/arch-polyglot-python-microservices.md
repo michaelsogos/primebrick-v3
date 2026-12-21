@@ -6421,3 +6421,78 @@ casi `service-actor/*` — C# e Rust dovranno riprodurre gli stessi outcome byte
    dovrebbe mai degradare a redirect-login globale ("presence is a feature, not a requirement" — il codice
    client lo dichiara ma l'intercettore lo contraddice).
 2. migration-outcomes fixture rotto da bf636fc — riparazione alla lane bun-native-purge.
+
+---
+
+## W-FLE.3 — write path FLE python: TIC + design (2026-12-22, wave governed)
+
+### Doc receipts (repo:riga — verificati in sessione prima del design)
+- dal-v3/docs/dev-guide/field-security.mdx:54-68 — shape fisica: `<table>_pii` wide 1-1 (entity_uuid PK + text per campo) + `crypto_keys` per schema; base table MAI colonne secured
+- field-security.mdx:99-114 — chiavi per-record, nascita lazy, custody port iniettata (il DAL è foglia, mai importa l'implementazione), tx-atomiche key+base+ext, fail-closed senza custody
+- field-security.mdx:116-125 — write path: partizione pre-INSERT, seal app-side prima di qualunque parametro SQL (plaintext mai in staging PG), ext upsert nella tx del caller, null semantics undefined=untouched/null=clear-value
+- dal-v3/src/crypto/field-write-path.ts:48-76 — partitionSecuredKeys: secured MAI nella column list base (enforcement-by-construction)
+- field-write-path.ts:96-133 — sealSecuredValues: resolveDek incondizionata se QUALUNQUE secured scritto (anche all-null — binding uniforme, zero branching); strings raw, number/boolean extJsonStringify, oggetti/array → ValidationError mai coercizione silenziosa
+- field-write-path.ts:144-168 — writeExtRow: upsert uniforme `ON CONFLICT (entity_uuid) DO UPDATE` — create/update una shape sola
+- field-write-path.ts:22-27 — value typing M5.0: envelope mai versiona encodings; read deserializza guidata da column type meta, mai envelope sniffing
+- dal-v3/src/crypto/field-key-custody.ts:22-38 — FieldKeyCustodyPort.resolveDek{schema,subject,execute} tx-scoped; errori codificati FleCustodyNotConfiguredError/FleSubjectRequiredError/FleKeyDestroyedError
+- dal-v3/src/repository/repository.ts:2223-2240 — hook add: partition, e se secured presenti uuid v7 generato app-side PRIMA del seal (il subject deve esistere); :2405-2428 hook post-insert: seal+ext stesso query channel + RAM index write-through (W-FLE.5, fuori scope)
+- dal-v3/test/repository-fle-write-path.test.ts:1-100 — pattern di misura riferimento: integrazione PG reale, custody fake deterministica (sha256 del subject), asserzioni fisiche (base pulita, ext ciphertext apribile, key row atomica, audit ciphertext, clone reseal)
+- dal-py executor.py:308-400 — funnel add python attuale: keys→cols SQL diretto, zero partizione, zero tx esplicita
+- py-boilerplate/src/boilerplate/dal.py:31 — connessione brick `psycopg.connect(url, autocommit=True)` — ogni statement è tx a sé: la atomicità multi-write FLE richiede BEGIN/COMMIT esplicito nel funnel
+- sdk-py/src/primebrick_sdk/kms_mesh.py:282-318 — MeshDekCustody.resolve_dek ESISTE GIÀ (W-FLE.2): get-or-create per-record su `<schema>.crypto_keys`, wrapped:v1:<gen>, mai plaintext persistito
+- core-py field_crypto.py — seal/open envelope esiste (W-FLE.1), interop provata
+- fabric-spec compliance/matrix.json schema-ddl-generation — python 0/8 ROSSO: nessuna generazione diff DDL in python; le patch DDL dei brick python sono mirror scritti a mano (py-boilerplate db-meta/patches/20261215000001)
+
+### Fatto strutturale emerso dal TIC — scope DDL ridefinito onestamente
+La voce di decomposizione «generazione DDL crypto_keys+_pii in migrations python» presuppone la macchina schema-diff — che in python NON ESISTE (superficie rossa 0/8, macro-wave a sé). Scope onesto di questa wave: gli artefatti `_pii`/`crypto_keys` per le entità di misura nascono come patch mirror scritta a mano — la pratica python corrente byte-fedele — e il debito diff-generation resta ledgered alla macro-superficie schema-ddl-generation.
+
+### Disegno wave (ratifica interna, decomposizione macro già ratificata)
+1. **dal-py `field_write_path.py`** — mirror puro meccanico: `partition_secured_keys`, `seal_secured_values` (async per la custody await — in python sync perché psycopg è sync: la custody python è sync), `write_ext_row`, `read_ext_row`+`open_sealed_values` (serve al clone, stessa wave se entra nello scope misura o ledgered W-FLE.4). Vocabolario errori codificato identico: `FleCustodyNotConfiguredError` code FLE_CUSTODY_NOT_CONFIGURED, `FleSubjectRequiredError` FLE_SUBJECT_REQUIRED.
+2. **Custody port python** — protocollo strutturale in dal-py (mai import dell'implementazione): oggetto con `resolve_dek(schema, subject, execute) -> bytes`. MeshDekCustody di sdk-py ha già esattamente questa shape (verificato kms_mesh.py:292 — keyword shape allineata in wave se necessario).
+3. **Hook executor** — `execute_add`/`execute_update`: (a) partizione prima della column list; (b) se secured presenti: uuid v7 app-side se assente (python uuid7 — verificare lib in dal-py, fallback `uuidv7` gen); (c) tx esplicita `conn.transaction()` attorno a base+key+ext (psycopg3: in autocommit apre BEGIN reale; annidata diventa savepoint — semantica join corretta per costruzione); (d) seal app-side pre-parametro; (e) ext upsert stesso canale; (f) null semantics: null→NULL est senza sigillo, undefined mai presente a questo punto; (g) la RETURNING projection esclude le secured per costruzione (non sono colonne base — mirror entity-service.ts:720).
+4. **Meta plumbing** — WriteEntityMeta/colonne già portano `field_secured` (entity.py:58, authoring.py:161 — W-DX.3): zero lavoro meta, solo consumo.
+5. **Censimento tribunale** — superficie nuova `fle-write-path` in fabric-spec: testee eseguono write reali su schema scratch PG con custody fake deterministica e riportano outcome strutturati (colonne base row, formato envelope ext parsato strutturalmente — IV random mai byte-comparata — presenza key row, esiti errori codificati, sonda atomicità). Harness giudica uguaglianza delle PROPRIETÀ cross-language. Casi: create singolo/multi-campo, update re-seal stessa chiave mai rotazione, null-clear, all-null-write, no-custody fail-closed, oggetto→ValidationError, uuid pre-generato v7.
+6. **Misura dal-py** — spec integrazione mirror di repository-fle-write-path.test.ts sul dev PG reale (container primebrick-postgres-18): stesse asserzioni fisiche, custody fake deterministica identica semantica.
+7. **Prova del 9** — end-state DB reale: riga scritta via funnel python governed → base row senza colonne secured, ext row ciphertext che si apre col DEK, key row presente, plaintext mai apparso in `pg_stat_statements`/staging (sonda a campione sui log) — il risultato come lo vede l'utente sul DB, mai il meccanismo.
+8. **Wiring brick/create_microservice — DIFFERITO e ledgered**: la creazione dell'iniezione MeshDekCustody nel bootstrap python appartiene alla wave read-path (W-FLE.4) quando il round-trip diventa visibile end-user sul brick; qui si misura il meccanismo a parità. Nota: clone reseal e audit-ciphertext sono dentro la misura solo se il funnel python li possiede già — audit write python è inline nell'executor (verificato) quindi il ciphertext-on-audit entra in scope.
+
+### W-FLE.3 checkpoint intermedio (2026-12-23) — core write path CHIUSO e committato
+
+**Spec RED misurato**: `primebrick-v3-dal-py/tests/test_fle_write_path.py` — integrazione PG reale, mirror
+di repository-fle-write-path.test.ts. RED genuino iniziale: modulo `primebrick_dal.field_write_path` inesistente.
+
+**Implementato e misurato GREEN (6/6 spec, 113/113 suite, governance green)** — commit su
+`feature/w-fle3-write-path` in dal-py (branch aperto, la wave continua):
+- `field_write_path.py` — mirror di field-write-path.ts + field-key-custody.ts: partition_secured_keys,
+  seal_secured_values (stringhe raw, scalari ext-json, oggetti ValidationError costruttivo), write_ext_row
+  upsert, vocabolario errori custody codificato (FLE_KEY_DESTROYED/FLE_CUSTODY_NOT_CONFIGURED/FLE_SUBJECT_REQUIRED).
+  Il canale execute parla vocabolario driver-native psycopg `%s` — il mirror onesto del canale `$n` pg del TS;
+  coerente col MeshDekCustody già shipped in sdk-py.
+- `types_uuid.py` — new_uuid_v7 bit-faithful (python 3.13 floor non ha uuid7 stdlib; verificato empiricamente:
+  host 3.14 ce l'ha, brick runtime 3.13 no — il mirror esplicito è obbligatorio).
+- executor: execute_add/execute_update con kwarg fle_custody; scritture secured wrappate in UNA transazione
+  esplicita (conn brick è autocommit) — base+chiave+ext+audit atomici; non-secured zero regression surface;
+  RETURNING esclude colonne secured in tutti e tre i siti (add/update/soft-write); audit delta porta ciphertext.
+- entity_service/factory: custody iniettata al costruttore, zero-cost absence.
+
+**Lezioni di misura incamerate**:
+1. `localhost` su Windows risolve prima a IPv6 ::1 dove postgres non ascolta — blackhole 4s+ contro 20ms su
+   127.0.0.1. I test python devono pinnare 127.0.0.1, mai localhost.
+2. La spec NON deve mai puntare il db live della piattaforma: TRUNCATE crypto_keys distruggerebbe chiavi reali
+   e i lock della piattaforma bloccano la fixture (misurato: hang). Database scratch `dal_test` auto-bootstrap.
+3. RETURNING con colonne secured è il primo bug reale trovato dalla spec — enforcement-by-construction confermato:
+   la base table fisicamente non le ha, qualunque proiezione base le deve escludere.
+
+**Scope residuo W-FLE.3** (in ordine):
+1. ammissione redis-py (pin, regola 7gg) + client wiring boot — pre-allocata alla wave dalle note di lane
+2. mesh sync boot wiring in sdk-py create_microservice + sottoscrizione hint NATS rotation
+3. custody threading nei services del boilerplate
+4. DDL migrazione crypto_keys (mirror del patch crm TS, shape congelata)
+5. DECISIONE UTENTE: superficie secured di dimostrazione per la prova del 9 — il boilerplate TS NON ha campi
+   secured su test_item (mirror puro suggerirebbe nessuna aggiunta; la lane python però non ha altro testbed)
+6. prova del 9 end-user sullo stack reale
+
+### Spec RED end-user (prima dell'implementazione)
+- **R1** — dal-py `tests/test_fle_write_path.py` su dev PG reale: create con 2 secured → base row pulita (zero colonne secured, errore di schema se si tenta leggerle dal base), ext row con 2 ciphertext formato `enc:v1:<uuid>:<b64url>` che si aprono col DEK fake nei plaintext esatti, key row presente in crypto_keys nella STESSA tx (sonda: rollback forzato → niente key row orfana), audit rows portano ciphertext mai plaintext. RED genuino: il funnel attuale scrive plaintext nelle colonne base — che peraltro non esistono nel DDL `_pii`-shaped: la spec fallisce alla base-row assertion.
+- **R2** — tribunale `fle-write-path` TS-first: gli outcome strutturali del riferimento censiti; python 0/N pre-implementazione.
+- **R3** — update semantics: re-seal con STESSA chiave (una sola key row per subject per sempre), null clear-value → NULL est senza nuova chiave consumata per quel valore, errore codificato senza custody, ValidationError su oggetto.
