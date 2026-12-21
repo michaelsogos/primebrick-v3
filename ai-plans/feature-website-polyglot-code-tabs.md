@@ -709,3 +709,56 @@ Verifica di chiusura (tutta in sessione):
 5. simple-icons resta dipendenza viva: ancora usata da CloudLogos.astro e
    credits.ts — nessuna rimozione.
 
+## Parte Q — Direttiva utente 2026-12-22: condensare il codice in preview (niente righe vuote spurie)
+
+Verbatim: «il codice in preview ha sempre righe vuote tra una e l'altra, condensa!».
+
+### Q.1 Receipts misurati prima del fix
+
+1. i blocchi proof sono authored come `<div style="white-space: pre">` per riga dentro `<pre>` —
+   nel sorgente i div sono separati da newline letterali (struttura uniforme in tutti i file proof);
+2. la regola word-wrap del componente (`PolyglotCodeTabs.svelte`, blocco style) impone
+   `white-space: pre-wrap !important` su `[data-polyglot-example] pre` e `pre div`;
+3. in modalità pre-wrap i newline text-node tra i div sono significativi → ogni fine-div crea un
+   break e il newline letterale un secondo break = **riga vuota piena tra ogni riga di codice**;
+   misura browser reale: riga div 17.875px + gap 17.875px pieno prima della riga successiva;
+4. il blocco hero (dev-variant-shell) è plain-text dentro pre, senza div: la sua struttura è
+   fedele al sorgente — NON va toccato; le sue righe vuote authored (dopo import, tra gruppi di
+   campi) sono tipografia idiomatica del codice e restano;
+5. le righe vuote intenzionali nei blocchi div-wrapped sono authored come `<div> </div>` (spazio)
+   o come `margin-top: 8px` sul div della riga — il fix deve preservarle entrambe.
+
+### Q.2 Contratto end-user
+
+1. in un blocco div-wrapped (es. zero-gen) il gap verticale tra due righe consecutive senza
+   margin-top authored deve essere ~0 — mai una line-height piena;
+2. il word-wrap continua a funzionare (contratto mobile esistente non regredisce);
+3. il plain-text hero continua a rendere i newline: righe authored adiacenti restano adiacenti,
+   la riga vuota dopo gli import resta visibile;
+4. le righe vuote intenzionali (`<div> </div>`, margin-top) sopravvivono al fix.
+
+## Ledger — 2026-12-22 condensazione righe codice (direttiva MSG «condensa!», chiusa)
+
+Causa radice misurata: i blocchi proof sono authored `<div style="white-space: pre">` per riga;
+nel sorgente i div sono separati da newline letterali, e la regola word-wrap del componente impone
+`pre-wrap` sul `<pre>` — in modalità pre-wrap quei newline text-node sono significativi e rendono
+come **riga vuota piena (17.875px) dopo ogni singola riga di codice**. Misura browser reale prima
+del fix: riga 17.875px + gap 17.875px prima della riga successiva.
+
+Fix chirurgico in un punto solo (blocco style di PolyglotCodeTabs): `pre:has(> div)` va in
+`white-space: normal` — i text-node inter-div collassano a zero perché i div sono block-level,
+mentre ogni div mantiene `pre-wrap !important` sul proprio contenuto. Plain-text pres (hero) non
+hanno figli div, `:has` non matcha, struttura authored intatta.
+
+Chiusura wrapper in sessione:
+1. receipts in Parte Q prima dell'implementazione;
+2. spec RED dimostrato: gap 17.875px contro contratto < 4px, più pin di non-regressione su
+   margin-top authored, blank div authored in s3 e struttura plain-text hero;
+3. GREEN: e2e 13/13 (inclusi word-wrap mobile e tutti i contratti pregressi), statica 10/10;
+4. prova del 9 visuale doppia densità: zero-gen condensato con sole separazioni authored
+   (margin-top prima di export const visibilmente più ampie delle righe adiacenti), hero
+   intatto con blank idiomatici dopo import e tra gruppi di campi, wrap del commento lungo
+   funzionante;
+5. gate completo `pnpm run build` ermetico: astro check 0 errori, statica 1217 passed / 8
+   skipped, orphan check OK; baseline testuali invariate (fix CSS-only, nessun testo toccato).
+
