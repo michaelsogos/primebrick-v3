@@ -113,7 +113,7 @@ Il piano mission recita ancora "brick proprio drive, mai dentro storage" — glo
 | 1 | Seed + ratifiche trascritte | ✅ done | 2026-12-18 | questo file |
 | 2 | TIC-1 all'attivazione: data model brick drive (quota accounting/enforcement al ticket chokepoint, soglie 10/5/1 config, cartelle simulate query shape, share-link entity burn/expire), ownership grants (storage vs drive schema), TIC sostituzione S3 esterna (cosa si rompe: object-lock/versioning/scan access/quota accounting) | ⏳ not done | — | domande mai indovinate in anticipo |
 | 3 | TIC-2: explorer UX design (unico kind page, component tree, upload drag-drop su ticket machinery, preview, trash view, share dialog, quota meter UX) + spec RED | 🔴 not done — MAI ESEGUITA, causa radice della non-conformita' misurata dall'utente 2026-12-22 | — | vedi RETTIFICA DI VERDICT in coda |
-| 5 | UX-TREE: albero conforme — radici dischi iconate (folder-user/folder-users), morte etichetta Personal e bottoni inventati | ⏳ not done | — | requisiti verbatim 2026-12-22 |
+| 5 | UX-TREE: albero conforme — radici dischi iconate (folder-user/folder-users), morte etichetta Personal e bottoni inventati |  ✅ done 2026-12-22 | — | requisiti verbatim 2026-12-22 |
 | 6 | UX-TOOLBAR: comboselect root-filter + NEW NAMESPACE ratificati P2.2 | ⏳ not done | — | — |
 | 7 | UX-ELT: EntityListTable fully-wired come vista cartella corrente via adapter RPC-contract | ⏳ not done | — | il requisito binding P2.3 |
 | 8 | ORGS: dischi organizzazione backend+UX (owner org, provisioning, radice briefcase-business) | ⏳ not done | — | struttura /avalon/files/{personal,orgs,public} ratificata |
@@ -905,3 +905,48 @@ explorer-tree (aside)
 - T5: click su tree-root-shared → vista condivisi (empty state o items) — e il nodo e' dentro la struttura tree, non un bottone scollegato
 - T6: condivisione reale: un file condiviso all'attore appare come foglia dentro tree-root-shared espanso
 - T7: regressione filter-controller — click su una cartella dentro la radice filtra la listing (comportamento S1 preservato)
+
+## LEDGER — slice UX-TREE CHIUSA 2026-12-22 (in-session, tutto misurato)
+
+**Esito: conforme. Spec 8/8 GREEN in sessione, prova del 9 nel browser reale, regressioni verdi.**
+
+### Catena esecutiva eseguita (wrapper governed completo)
+
+1. **Spec RED onesto 0/8** — eseguito prima dell'implementazione: tutti i timeout sui testid inesistenti, T2 confermava gli artefatti inventati presenti. Harness mai toccato per far passare.
+2. **Implementazione conforme** in fe-v3 (`ExplorerPage.svelte` riscritta la sezione aside + proiezione shared) + adattamento primitiva vendored in ui (`tree-view-folder.svelte` — semantica expand-only).
+3. **Bug vero trovato e riparato durante il ciclo**: il toggle interno della primitiva bits-ui si attacca DOPO l'handler consumatore — force-open + toggle = righe perennemente chiuse (misurato dal vivo con probe interattivo, mai teorizzato). Riparazione alla radice: la selezione non tocca mai l'espansione; la semantica expand-only vive nella primitiva (copy-in di proprieta' per design).
+4. **Spec GREEN 8/8** (T1-T8) in sessione, dev server reale, attori effimeri distrutti.
+5. **Prova del 9** nel browser reale con attore p9viewer e contenuto vero: screenshot `p9-uxtree-personal.png` + `p9-uxtree-shared.png` — radici iconate, nesting cartelle dentro la radice personale, zero "Personal".
+
+### Bug preesistenti trovati dalla prova del 9 e riparati nella lane
+
+**A. Leak marker `.folder` nella proiezione condivisa (avalon, preesistente).** Clickando la radice condivisa nel browser reale apparivano decine di file fantasma `.folder` — il dettaglio implementativo delle cartelle virtuali esposto all'utente. Causa: la guardia in `files-sharing.ts` filtrava chiavi terminanti `/`, ma i marker reali terminano `.folder` e portano `metadata.folder_marker=true` (shape canonica scritta sempre alla creazione — verificato 50/50 righe in dev). Fix di 2 righe + spec T8 aggiunta alla spec (marker dentro cartella condivisa in prefix-grant non appare mai). Probe HTTP: 19 items, 0 leak.
+
+**B. Crash BigInt nel rendering del listing (introdotto dalla lane fe-boot-repair).** S5-UX1 falliva con listing bloccato su "Caricamento…". Diagnosi strumentata nella spec (network+console capture): rete 200 OK, ma `pageerror: TypeError: Cannot mix BigInt and other types` dentro ExplorerPage — `formatSize` faceva `bytes / 1024` su `size_bytes`, che per dottrina codec ext-json e' SEMPRE bigint. Context-dipendente perche' sotto 1 KiB il confronto `<` e l'interpolazione sono cross-type sicuri — solo file >= 1 KiB esplodono (il fixture burn di SL5 e' 8 MiB). Ecco perche' ux-tree (file minuscoli) era verde e S5 no. Fix: conversione onesta alla frontiera di formattazione + tipo corretto. UX1 ora verde 7.9s.
+
+### Rete di regressione finale (in-sessione)
+
+| spec | esito |
+|---|---|
+| drive-ux-tree | **8/8 GREEN** |
+| drive-s1-files-personal | **9/9 GREEN** |
+| drive-s2-versioning | **9/9 GREEN** |
+| drive-s5-share | **14/16** — UX1+UX2 verdi; unico rosso SL2 |
+
+### SL2 rosso — regressione AMBIENTALE foreign, fuori perimetro lane (documentato)
+
+SL2 (herald delivery) fallisce per timeout da quando la lane herald foreign ha shipped il gate `outbound_restrict_to_whitelist` (default TRUE anche senza config — patch `20270121140000_outbound_guard_config_translations.sql`). Evidenza DB: righe `sent` fino alle 18:58 di ieri, poi solo `blocked` con errore esplicito "recipient(s) outside the whitelist (primebrick.dev)" — i destinatari di test `@primebrick.local` sono fuori whitelist. Il gate e' una security feature che funziona come progettato; la decisione su come trattarlo in dev (aprire `outbound_restrict_to_whitelist=false` o estendere la whitelist a primebrick.local) e' CONFIG ambiente — riservata all'utente, mai unilaterale. NON e' una regressione drive: la pipeline link/anonymous-download/burn/revoke e' tutta verde (SL1,SL3-SL7).
+
+### Commit della slice (tutti branch feature/drive-explorer-elt)
+
+| repo | commit | contenuto |
+|---|---|---|
+| primebrick-v3-ui | `1c6675a` | primitiva tree-view expand-only + estratto docs |
+| primebrick-fe-v3 | `743d43a0` | ExplorerPage conforme + fix bigint |
+| primebrick-us-v3 | `66e2d0e` | fix leak marker .folder (path-scoped, foreign chancellor mai toccati) |
+| primebrick-workspace | (questo) | spec RED+T8+diagnostica UX1, migrazione testid s1/s2/s5, ledger |
+
+### Stato task table
+
+- UX-TREE: **DONE** — misurato, mai dichiarato.
+- Prossima slice: UX-TOOLBAR (comboselect root-filter + CTA NEW NAMESPACE; le operazioni file dentro la macchina ELT).

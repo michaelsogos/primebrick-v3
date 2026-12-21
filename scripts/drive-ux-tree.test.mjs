@@ -119,6 +119,15 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   assert.ok(viewerUuid, 'viewer user uuid must exist');
   const g = await rpc(ownerToken, 'files_grant', { object_uuid: sharedUuid, grantee_type: 'user', grantee_id: viewerUuid, rights: ['read'] });
   assert.ok(g.status < 300, `grant must succeed — got ${g.status}: ${g.text.slice(0, 200)}`);
+  // T8 fixture: a folder shared by prefix carrying BOTH a real file and the
+  // empty-folder marker machinery — the marker must never surface as a file
+  const FOLDER_SHARED = `condivisa-${RUN}`;
+  await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_SHARED });
+  await uploadFixture(ownerToken, `inside-${RUN}`, `interno-${RUN}.txt`, `${FOLDER_SHARED}/`);
+  const nsUuid = psql(`SELECT namespace_uuid FROM avalon.objects WHERE key = '${FOLDER_SHARED}/interno-${RUN}.txt' LIMIT 1`);
+  assert.ok(nsUuid, 'shared folder namespace must resolve');
+  const gp = await rpc(ownerToken, 'files_grant', { namespace_uuid: nsUuid, prefix: `${FOLDER_SHARED}/`, grantee_type: 'user', grantee_id: viewerUuid, rights: ['read'] });
+  assert.ok(gp.status < 300, `prefix grant must succeed — got ${gp.status}: ${gp.text.slice(0, 200)}`);
 
   const browser = await chromium.launch({ headless: true });
   const ctx = await browser.newContext();
@@ -148,18 +157,28 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T3: clicking the personal root shows the disk-root listing', async () => {
-    await page.locator('[data-testid="tree-root-personal"]').first().click();
+    // a genuine round trip, never vacuous: switch away to the shared view
+    // first, then the personal root click must bring the disk files back
+    await page.locator('[data-testid="tree-root-shared"] button').first().click();
+    await page.waitForSelector('[data-testid="explorer-listing"]', { timeout: 10_000 });
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_ROOT}`, { timeout: 15_000 });
   });
 
   await test('T4: expanding the personal root reveals folders INSIDE the root node', async () => {
-    // the root click both selects and expands (the ratified gesture)
-    await page.locator('[data-testid="tree-root-personal"]').first().click();
-    await page.waitForSelector(`[data-testid="tree-root-personal"] [data-testid="tree-folder-${FOLDER}"]`, { timeout: 15_000 });
+    // the Windows-Explorer gesture ratified: rows are select+expand, never
+    // collapse-on-click — the folders live inside the root from first paint
+    // (zero-click discovery) and re-clicking the root must never hide them
+    const folderSel = `[data-testid="tree-root-personal"] [data-testid="tree-folder-${FOLDER}"]`;
+    const rootRow = page.locator('[data-testid="tree-root-personal"] button').first();
+    await rootRow.click();
+    await page.waitForSelector(folderSel, { timeout: 15_000 });
+    await rootRow.click();
+    await page.waitForSelector(folderSel, { timeout: 15_000 });
   });
 
   await test('T5: clicking the shared root shows the shared view (empty state here)', async () => {
-    await page.locator('[data-testid="tree-root-shared"]').first().click();
+    await page.locator('[data-testid="tree-root-shared"] button').first().click();
     // owner shared TO the viewer — owner's own shared-with-me is empty
     await page.waitForSelector('[data-testid="explorer-listing"]', { timeout: 10_000 });
     const listingText = await page.locator('[data-testid="explorer-listing"]').innerText();
@@ -167,9 +186,9 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T7 regression: clicking a folder inside the personal root filters the listing', async () => {
-    await page.locator('[data-testid="tree-root-personal"]').first().click();
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
     await page.waitForSelector(`[data-testid="tree-root-personal"] [data-testid="tree-folder-${FOLDER}"]`, { timeout: 15_000 });
-    await page.locator(`[data-testid="tree-folder-${FOLDER}"]`).first().click();
+    await page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first().click();
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_IN_FOLDER}`, { timeout: 15_000 });
     const listingText = await page.locator('[data-testid="explorer-listing"]').innerText();
     assert.ok(!listingText.includes(FILE_ROOT), 'root file must not show inside the folder filter');
@@ -182,8 +201,17 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await loginViaForm(page2, viewer);
     await page2.goto(`${FE_BASE}${FILES_URL}`, { waitUntil: 'domcontentloaded' });
     await page2.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
-    await page2.locator('[data-testid="tree-root-shared"]').first().click();
+    await page2.locator('[data-testid="tree-root-shared"] button').first().click();
     await page2.waitForSelector(`[data-testid="tree-root-shared"] >> text=${FILE_SHARED}`, { timeout: 15_000 });
+    // T8: the folder-marker machinery never leaks as a file — the shared
+    // folder node carries the real file and never a `.folder` leaf
+    const folderNode = page2.locator(`[data-testid="tree-root-shared"] [data-testid="tree-shared-folder-condivisa-${RUN}"]`);
+    await folderNode.waitFor({ timeout: 15_000 });
+    await page2.waitForSelector(`[data-testid="tree-shared-folder-condivisa-${RUN}"] >> text=interno-${RUN}.txt`, { timeout: 10_000 });
+    const sharedTreeText = await page2.locator('[data-testid="tree-root-shared"]').innerText();
+    assert.ok(!sharedTreeText.includes('.folder'), `the folder marker must never surface in the tree — got: ${sharedTreeText.slice(0, 300)}`);
+    const listingText2 = await page2.locator('[data-testid="explorer-listing"]').innerText();
+    assert.ok(!listingText2.includes('.folder'), `the folder marker must never surface in the listing either — got: ${listingText2.slice(0, 300)}`);
     await ctx2.close();
   });
 
