@@ -191,6 +191,23 @@ Doc receipts (doc:line — letti questa sessione):
 
 RED evidence pre-implementazione (2026-12-23): dal-rs non ha nessun modulo sqlgen; il testee rs non ha adapter sql; la cella rs sql-generation della matrix è blank (anche cs è blank — superficie aperta per entrambe le lane, ts+py soli conformi). Il RED meccanico si dimostra eseguendo la harness sql-generation sull'adapter rs inesistente.
 
+GREEN evidence post-implementazione (2026-12-23 — T1-T6 TUTTI chiusi in-sessione):
+
+1. **T1** ✅ — harness sql-generation sul testee rs nel dev container: **8/8 PASS** byte-exact (add CTE conflict detection, update version-guard ERR10/ERR04-05, delete soft-delete, findByUUID/findAll reads, bulk trio temp-table BEGIN/SET LOCAL/CREATE TEMP/dup+stale ERR01-03-10/target write/COMMIT) — misurato wip, posizione contrattuale compliance, prova del 9 su develop mergiato;
+2. **T2** ✅ — generazione metadata-driven REALE: sqlgen consuma `EntityMeta` dal macro RS-W05; TestItemEntity nel testee dichiarata in forma authoring (mirroring boilerplate reference); domain columns derivati (non-audit non-deletable non-key), mai ricopiati;
+3. **T3** ✅ — builder puri `(sql, params)` ordinati zero I/O: il recording seam collassa nel transcript — prova empirica che la generazione non brancha mai sulle risposte; coercion number-semantics dei bulk integer slots onesta (`Value::Number` lossy su bigint, contrattuale); unico scarto in-sessione: args è oggetto di descrittori per-chiave, mai un descrittore esso stesso (fix immediato, poi 8/8 al primo colpo di generazione pura);
+4. **T4** ✅ — compliance matrix: `| sql-generation | + | + |  | + |` — diff esattamente una riga; **rs passa la superficie AVANTI a cs (cella blank)** — era aperta per entrambe le lane; migration-outcomes py rimisurata fresca live PG 11/11 (terza occorrenza della trappola sweep-degradata);
+5. **T5** ✅ — chain GREEN dal-rs su develop mergiato; zero nuove ammissioni — tmp hex16 da nanosecondi XOR contatore atomico (masking runner-side copre la forma);
+6. **T6** ✅ — regressioni rs sullo stesso composite: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3.
+
+Scoperte e ledger della slice:
+
+- **trascrizione da py-sqlgen come sorgente primaria** — il port python (571 righe byte-proven) è il nucleo semantico minimo dimostrato, più pulito del TS Repository runtime-sized; riferimento normativo resta il TS, la trascrizione segue la forma congelata nei golden;
+- **due rendering del table ref nei payload d'errore** — `dotted` plain (`schema.table`) nei jsonb unique-conflict, quoted (`"schema"."table"`) nel guard ERR10: trascritto per-site verbatim, mai uniformato;
+- **nuova ammissione evitata onestamente**: nessun crate rand — l'unicità del tmp-name è funzione di sessione, il valore è masked: clock+counter bastano;
+- **la superficie misura anche la semantic debt del write-path TS**: params allocation logica per-write-position mai testuale — regola documentata nel docstring, trascritta verbatim.
+
+
 ### RS-W05 END-USER SPEC (RED prima dell'implementazione — eseguita RED in sessione, poi GREEN)
 
 Un runner di conformance / uno sviluppatore Rust deve poter:
@@ -311,7 +328,7 @@ RED evidence pre-implementazione (2026-12-22): core-rs contiene solo lo scaffold
 | 2026-12-22 | compliance registration rs fabric-crypto | ✅ cella `+` da esecuzione reale | RS_TESTEES dopo il fatto; rimisurazioni fresche in container: fabric-crypto 16/16 + ext-json 45/45; scoperta corruzione evidenza parallela: la cella rs ext-json era regredita a `-` in develop (sweep altrui sopra report mancante) — la rimisurazione fresca la ripara a `+`; matrix.md: fabric-crypto `+ | + | + | +` completa; matrix mai editata a mano — emit-only deterministico dopo aver interrotto la sweep fase-1 che sovrascriveva evidenza cs buona con misurazioni rotte nel worktree (artefatti cs assenti lì) | finish |
 | 2026-12-22 | RS-W03 finish governati + prova del 9 | ✅ chiuso ×4 | finish feature/rs-w03-fabric-crypto (core-rs), feature/rs-w03-crypto-emission (converter), feature/rs-w03-crypto-testee (fabric-spec — push iniziale respinto per avanzamento parallelo develop, integro+push ok, deletion completata a mano dopo abort mid-finish), feature/rs-w03-compliance — tutti merged develop pushati deleted; prova del 9 su develop: chain core-rs GREEN, verify --lang rs byte-identical GREEN, harness 16/16 PASS | RS-W03 COMPLETO — prossima RS-W04 type-mapping |
 
-## Status: 🟢 RS-W05 COMPLETE — Plan date: 2026-12-19 — entity-authoring-parity 3/3 in develop, quarta superficie rs `+` in matrice, il macro attributo full-vocabulary ESISTE (compile-time enforcement superiore al runtime TS), dal-macros attivo, prossima slice RS-W06 (sql-generation, 8 casi — query builder + recording seam)
+## Status: 🟢 RS-W06 COMPLETE — Plan date: 2026-12-19 — sql-generation 8/8 in develop (rs avanti a cs sulla superficie), sqlgen metadata-driven puro consuma il macro META, quinta superficie rs `+` in matrice, prossima slice RS-W07 (migration-outcomes, 11 casi — ed25519-dalek admission, live PG)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
