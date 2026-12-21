@@ -5939,3 +5939,60 @@ W8.5 CHIUSA (2026-12-21): cache-runtime censita — finita in develop, pushata, 
 - proiezione canonica per colonna: {name, pg_type, nullable, key, unique, audit, deletable, ref, default_sql, length} — audit type normalizzato lower-case per parità di vocabolario
 
 **W-DX.2 CHIUSA (2026-12-21):** superficie entity-authoring-parity censita — la condanna permanente ratificata. 3 entità censimento (full auditable+deletable, audit-only, plain) dichiarate in entrambe le forme native; TS misura la catena statica di produzione (extractEntityAnnotations + resolvePgTypeForSchema — la stessa delle migrations, la runtime degrada su annotazioni cancellate: scoperta documentata in wave), python misura l'authoring layer W-DX.1. Esito: TS 3/3 verde, python 3/3 verde — meta byte-identico sul vocabolario canonico (assembly order, pin semantici, inferenza, nullable, ref). Estrazione byte-identica su doppio run. Spec RED 0/5 → 5/5 GREEN. Matrice 42 superfici, entrambe le colonne pubbliche verdi. Qualunque drift futuro in una delle due catene di authoring fallisce questa superficie — la divergenza DX non può più passare inosservata.
+
+### W-DX.3 — authoring coverage decoratori — IN CORSO (2026-12-21)
+
+**Ratifica utente:** il layer authoring DEVE coprire tutto il vocabolario decoratori TS censito a runtime — sequenza: copertura → migrazione consumatori → FLE.
+
+**Censimento empirico (entity-decorators.ts):** 24 decoratori. Coperti: Entity/Column(parziale)/Key/Unique/Auditable/Deletable/Ref(param). Mancanti prioritari: SequenceField, IanaOf, writeMode, jsType codecs, AuditTrail flag, Calculated, IsNotColumn, WriteOnce, PublicEntity, Clonable, FieldSecured (prerequisito FLE).
+
+**Doc receipts:**
+- `entity-decorators.ts:931-975` — @SequenceField(decl{pattern,step bigint,start bigint,tz?}): validazione eager — pattern valido, step non-zero bigint, tz IANA valida o null
+- `entity-decorators.ts:977` — @IanaOf(target) — pairing colonna tz con la colonna datetime che completa
+- `entity-decorators.ts:1053` — @WriteOnce — scrivibile solo in insert
+- `entity-decorators.ts:700` — @Calculated — espressione SQL proiettata, mai colonna fisica
+- `entity-decorators.ts:718` — @IsNotColumn — esclusione esplicita
+- `entity-decorators.ts:1069` — @FieldSecured — dato sensibile FLE, vive nella tabella _pii non nella base
+- `entity-decorators.ts:1092` — @AuditTrail opt-in trail table <table>_audit
+- `entity-ts-to-pg.ts:79-84` — JS_TYPE_PINS: instant→timestamptz, decimal→numeric, vector→vector, bigint→int8
+
+**Design:** estensione additiva di entity.py (Column dataclass nuovi campi opzionali con default — mai breaking) + authoring.py vocabulary: sequence decl nel ColumnSpec, iana_of, write_mode, js_type, calculated, is_not_column, write_once, field_secured, audit_trail entity-level, PublicEntity alias, mixin Clonable. La derivazione produce i fatti nel decl; l'esecuzione resta la frontiera misurata del port.
+
+## W-DX.3+W-DX.4+migrazione consumatori — chiusura sessione (2026-12-21)
+
+**W-DX.3 copertura decoratori authoring** (dal-py merge 9400ac4): il vocabolario
+completo — column(sequence/iana_of/write_once/js_type/calculated/field_secured/
+exclude), is_not_column(), mixin Clonable, public_entity(), entity(audit_trail).
+Validazioni eager a definizione di classe (sequence pattern/step/start/tz-IANA,
+iana_of non-self) — mirror esatto della catena TS. DX spec 22/22, suite 104/104.
+
+**W-DX.4 derivazione piano runtime** (dal-py merge post-W-DX.4 + fix int8):
+write_meta_from_decl ordina keys→domain→audit→deletable (verità runtime frozen
+dal golden — NON l'ordine fisico DDL), version porta flavor bigint in canonica
+int8 (la divergenza due-piani del reference, mirrorata), id/uuid esclusi da
+domain_order. Bug di canonicalizzazione trovato e fixato dalla misura stessa.
+
+**Migrazione consumatori** (fabric-spec merge — 6 testee): tutti i testee python
+dichiarano ora nella forma authoring a classi decorate — mai più inventari a mano.
+Verifica byte-level caso per caso contro le misure compliance archiviate:
+write 10/10, read 17/17, events 6/6, sequence 1/9, write-modes 1/13, cache 0/8
+— verdicti IDENTICI pre/post su tutte le superfici. sequence-testee dichiara ora
+il fatto sequence (parità authoring); il motore che non lo consuma resta la
+frontiera misurata onesta. write-modes fixture_entity resta manuale PER DESIGN:
+è strumentazione di censimento che mirroring la degradazione static-chain del
+reference, non authoring di brick.
+
+**Censimento decoratori TS→python — stato finale**:
+coperti: @Entity, @Column (pgType/length/nullable/unique/default-sql/ref/
+jsType/sequence/iana_of/write_once/calculated/exclude/field_secured), @Key,
+@Unique, audit/deletable via mixin, @Ref, @SequenceField, @IanaOf, @WriteOnce,
+@Calculated, @IsNotColumn, @FieldSecured, @CloneField (Clonable), @PublicEntity,
+@AuditTrail. Restano scoperti (nicchia specialistica, nessun consumatore nel
+programma): @UniqueIndex/@Index, @Partition/@Retention, @SynchronizableField,
+@ReasonOf, @OwnershipEdge, @AuditTrailEntity, castInJoin, writeMode (service-plane
+per design), default-value (js-side). La parità è condannata a ogni run dalla
+superficie entity-authoring-parity.
+
+**Prossimo macro-passo**: FLE — la cifratura runtime dei dati sensibili. Il
+prerequisito authoring (field_secured) è ora disponibile. Macro-wave dedicata.
+
