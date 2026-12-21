@@ -845,3 +845,63 @@ vede) → implementazione → spec GREEN in sessione → prova del 9 → ledger.
 8. applicazione icone: nav leaf vs radici in-page
 
 ### STATO: lane RIAPERTA — in attesa di "procedi" utente sulla decomposizione
+
+
+## UX-TREE — TIC slice 2026-12-22 — doc receipts + design binding
+
+### DOC RECEIPTS (doc:line letti in questa sessione, mai operare su memoria)
+
+| doc:line | cosa dice | conseguenza |
+|---|---|---|
+| `arch-object-storage.md:520` P2.1 | "Namespace = DISCO al root level — solo file explorer" | le radici dell'albero sono i dischi/sezioni, mai il nome tecnico del namespace |
+| `arch-object-storage.md:520` P2.3 | tree = filter-controller interno; cambiare folder = cambiare filtri vista; "alla Windows Explorer" | il click sul nodo seleziona il filtro E espande — gesto gia' implementato nei folder, da estendere alle radici |
+| piano lane S-SHARE scope | "sezione Condivisi con me SECONDA RADICE explorer (file+cartelle con ereditarieta')" | la seconda radice contiene file E cartelle — i figli sono gli item condivisi, ratificato |
+| requisiti verbatim utente 2026-12-22 | icone folder-user/folder-users/briefcase-business; morte etichetta Personal; mai inventare CTA | binding di questa slice |
+| `primebrick-v3-ui/src/lib/components/tree-view/tree-view-folder.svelte` | TreeView.Folder supporta snippet `icon` custom ({name, open}); default Folder/FolderOpen; onclick forwardato al trigger (adattamento primebrick select-on-click) | le radici sono TreeView.Folder con icona custom — la primitiva lo prevede per costruzione, zero invenzione |
+| `primebrick-v3-ui/src/lib/components/tree-view/types.ts` | TreeViewFileProps = HTMLButtonAttributes + {name, icon?} | i file condivisi foglia usano TreeView.File con onclick |
+| `primebrick-v3-ui/.../dynamic-icon/DynamicIcon.svelte` | risolve QUALSIASI icona lucide per nome kebab via import.meta.glob su @lucide/svelte/dist/icons — lo stesso meccanismo della nav | `<DynamicIcon name="folder-user" />` dentro lo snippet icon — meccanismo canonico, mai import statico inventato |
+| verifica empirica filesystem | `folder-user.svelte`, `folder-users.svelte`, `briefcase-business.svelte` esistono in `@lucide/svelte/dist/icons/` (ui repo E fe node_modules) | le tre icone ratificate sono risolvibili — prova empirica, mai assunzione |
+| `avalon/src/services/files-browser.ts:128` | files_tree ritorna `{disk:{uuid,name}, folders:[{name,prefix}]}` — disk.name = ns.display_name (il "Personal" tecnico) | la radice non usa MAI disk.name — label i18n fissa; loadDisk muore con il bottone |
+| `avalon/src/services/files-sharing.ts:223+` sharedWithMe | items flat: kind:"file" (object_uuid, name, key, rights) + kind:"folder" (namespace_uuid, prefix, rights); i file dentro cartelle condivise sono GIA' appiattiti nella lista con key completa | la radice shared espone i figli dal payload esistente — zero backend nuovo in questa slice |
+| patch seeds avalon | chiavi esistenti: `avalon.nav.files_personal`="I miei file"/"My files"; `avalon.files.shared_with_me` gia' seedata en+it | ZERO nuove chiavi per UX-TREE — la radice personale riusa la chiave nav dello stesso oggetto prodotto; org root arriva con la slice ORGS |
+| `scripts/drive-s1-files-personal.test.mjs:117-168` | la spec S1 usa testid inventati: tree-disk-*, explorer-nav-shared | la spec S1 va migrata ai testid conformi nella stessa implementazione — le asserzioni di comportamento (filter-controller, isolamento) restano identiche |
+| `ExplorerPage.svelte:183-209` | struttura corrente inventata: bottone disk.name + TreeView.Root + bottone shared scollegato | la conformita' sostituisce l'aside intero |
+
+### DESIGN UX-TREE (derivato dai receipts, zero invenzione)
+
+Struttura conforme dell'aside — esattamente due radici:
+
+```
+explorer-tree (aside)
+└── TreeView.Root
+    ├── TreeView.Folder "I miei file"         [icon: folder-user]   data-testid="tree-root-personal"
+    │     click → select prefix '' + nav_mode disk (listing = radice del disco)
+    │     espanso → ExplorerTreeBranch prefix="" (le cartelle lazy esistenti, INVARIATE)
+    └── TreeView.Folder "Condivisi con me"     [icon: folder-users]  data-testid="tree-root-shared"
+          click → nav_mode shared (listing = items condivisi — comportamento attuale preservato)
+          espanso → figli: folder-kind come nodi cartella, file-kind come foglie file
+                    (payload files_shared_with_me esistente — zero contratti nuovi)
+```
+
+- **Muoiono**: il bottone `tree-disk-{uuid}` col nome tecnico, il bottone scollegato `explorer-nav-shared` in fondo, la funzione loadDisk.
+- **Etichetta radice personale**: `$t('avalon.nav.files_personal')` — stessa chiave dello stesso oggetto prodotto, zero duplicazione di copy.
+- **Selezione condivisa**: il nodo shared selezionato mostra la discovery list esattamente come oggi — la slice non cambia semantica di listing, solo la struttura di navigazione.
+- **testid**: `tree-root-personal`, `tree-root-shared` sulle radici; i figli shared `tree-shared-folder-*`/`tree-shared-file-*`; i folder personali restano `tree-folder-*` invariati.
+- **Icone**: snippet `icon` delle radici renderizza DynamicIcon — folder-user/folder-users fisse (mai open/closed swap sulle radici: sono identita' di sezione, non cartelle — il swap resta per i folder veri).
+
+### COSA NON ENTRA (ledgered, mai scope creep)
+
+- Deep-browse dentro cartelle condivise con espansione ricorsiva (il payload e' flat per costruzione — design point TIC-2, mai inventare contratti backend)
+- Toolbar/CTA (slice UX-TOOLBAR), ELT (slice UX-ELT), dischi org (slice ORGS)
+- Nuove chiavi i18n, nuovi endpoint, modifiche backend di qualsiasi tipo — slice FE-only
+
+### SPEC RED — end-user, prima dell'implementazione
+
+`scripts/drive-ux-tree.test.mjs` — attore effimero, file reali, browser reale:
+- T1: nell'aside esiste `tree-root-personal` con svg icona dentro; esiste `tree-root-shared` con svg icona dentro
+- T2: NON esiste alcun elemento `tree-disk-*`; nell'aside non compare il testo "Personal"
+- T3: click su tree-root-personal → listing mostra i file della radice del disco (preservato)
+- T4: espansione tree-root-personal → le cartelle personali appaiono DENTRO la radice (tree-folder-* discendenti del nodo radice)
+- T5: click su tree-root-shared → vista condivisi (empty state o items) — e il nodo e' dentro la struttura tree, non un bottone scollegato
+- T6: condivisione reale: un file condiviso all'attore appare come foglia dentro tree-root-shared espanso
+- T7: regressione filter-controller — click su una cartella dentro la radice filtra la listing (comportamento S1 preservato)
