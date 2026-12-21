@@ -1395,3 +1395,46 @@ Prossimo passo campagna (ratificato nell'ordine): **WP-D — forwarder migration
 2. pin-subject `pin.<pin>.<target>` NON catturato da nessuno stream — ma lossy-onestà è il design S2 dei test (da ratificare se resta escluso).
 3. enforcement write-time: trigger verso callable non-durable oggi accettati senza segnale (crm.emit_fake_event è il caso vivo).
 4. orphan pre-rename (`kms.*`, `job.*`) — senza consumer per definizione, follow-up già registrato, non WP-D.
+
+## WP-D — RETTIFICA TIC + DESIGN RATIFICATO IN FORMA FINALE (2026-12-22, post-correzione utente)
+
+**Correzione utente (verbatim, dottrina)**: non esistono code diverse da JetStream; nessun pub/sub puro creabile fuori dai meccanismi interni; ogni listener passa da sdk ed è sempre durable. La proposta iniziale di enforcement write-time (guardia catalogo/flag durabilità) era **debito tecnico inventato sopra un problema che il trasporto già risolve** — ritirata.
+
+**Verifica empirica della sonda (live, 2026-12-22)**:
+- `js.publish` su subject CATTURATO → ack seq normale
+- `js.publish` su subject NON CATTURATO → **THROW immediato** (JetStreamNotEnabled — nome brutto ma rumoroso)
+- conseguenza: con la primitiva durable la perdita silenziosa è impossibile per costruzione — il trasporto stesso è l'enforcement, nessuna macchina di governance serve
+
+**Censimento subscribe core residui**: solo lifecycle broadcast (register/heartbeat/stale) e invalidation hints — classi lossy-legit di dottrina, corrette. `crm.emit_fake_event` è reqrep (makeNatsRequestRoute) — la sua non-cattura è corretta per design (i reqrep non si catturano MAI), non un difetto.
+
+**Perimetro WP-D in forma finale** (piccolo, dentro l'architettura):
+1. `due-forwarder.ts:310` — migrazione publish consegna: `publishEphemeralLossy` → `NatsClient.publish` (durable con ack). Throw su uncaptured → failRun immediato con causa vera (mai più `lost` muto ore dopo). Eccezione documentata: dispatch pinned di test restano lossy (perdita onesta è la semantica S2 voluta).
+2. Spec end-user con due prove madri: (a) archetipo kill-target→fire→restart→consegna; (b) negativo — fire verso subject catalog-known-ma-non-catturato → run VISIBILMENTE failed in fretta, mai silenzio.
+3. Nessuna guardia write-time, nessuna estensione catalogo — il trasporto è l'enforcement.
+
+**Design spec (scripts/wpd-forwarder-durability.test.mjs)**:
+- vittima: crm (brick PoC sacrificabile, zero dipendenze critiche) — docker stop/start nel run
+- D1: crm down → one-shot su `crm.sequence_revive` (captured) spara → restart crm → esecuzione succeeded, exactly-one run — regression net (già verde oggi: la cattura esiste — valida la harness)
+- D2: one-shot su `crm.emit_fake_event` (catalog-known reqrep, mai catturato) spara mentre crm è down (zero side-effect in RED) → il run deve diventare `failed` con causa entro 90s — RED oggi: publish lossy evapora, run appeso dispatched
+- D3: regression — one-shot su `chancellor.sequence_revive` completa normale durante il ballo della vittima
+- D4: regression — creazione trigger verso subject mai dichiarato resta rifiutata (catalogo invariato)
+- payload_map forma: `{field: {kind:"const", value:...}}` (verificata da trigger reali)
+
+## WP-D — SPEC RED CANONICA catturata (2026-12-22 — scripts/wpd-forwarder-durability.test.mjs)
+
+Run: `node --test scripts/wpd-forwarder-durability.test.mjs` — 3 pass / 1 fail, exit=1, forma esattamente quella progettata.
+
+**Red atteso — non-vacuity provata con evidenza viva**:
+- D2 RED (278 secondi di finestra osservata): il fire verso `crm.emit_fake_event` (catalog-known, reqrep, mai catturabile per design) resta `dispatched` per sempre — mai `failed`. La perdita silenziosa è la verità misurata del mondo pre-fix: l'operatore vede un job che non ha né successo né fallimento. (Nel run rotto precedente la stessa riga è invecchiata a `lost (DISPATCH_TIMEOUT)` — la conferma indiretta: il massimo che il mondo attuale sa dire è "passato troppo tempo", mai la causa.)
+
+**Reti di regressione verdi (devono restare verdi durante l'implementazione)**:
+- D1 verde (**38 secondi dopo il restart**): crm ucciso (container distruito — crash onesto) → il fire one-shot spara a vittima morta → dev-stack ricrea il servizio → il consumatore durable riprende → `crm.sequence_revive` eseguito `succeeded`, exactly-one run. La consegna che sopravvive al downtime è già vera per cattura — la spec la sigilla come contratto che non deve mai regredire.
+- D3 verde: fire normale chancellor.sequence_revive succeeded durante il ballo della vittima.
+- D4 verde: creazione trigger verso subject mai dichiarato rifiutata — validazione catalogo intatta.
+
+**Lezioni harness incorporate**:
+- i container dev sono AutoRemove — `docker stop` DISTRUGGE (e questo È il crash onesto), la rinascita passa solo da `dev-stack.mjs start` (image/mounts/cmdline li conosce solo il fabric). Mai `docker start` su container dev.
+- lane-coherence gate: `crm.emit_fake_event` dichiara permissions → solo run_as author.
+- vocabolario eventi fake con prefisso `events.` — payload_map verificato in preflight prima del run lungo.
+
+Prossimo passo: presentazione all'utente → implementazione E1 (forwarder publish migration, singolo punto) → GREEN + prova del 9.
