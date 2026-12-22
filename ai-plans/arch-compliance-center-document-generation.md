@@ -113,6 +113,42 @@ il trigger instrada, Blaise renderizza.
   lo scriba/maestro di Merlino nel ciclo arturiano, il redattore delle
   cronache: coerente col naming. Da confermare in TIC.
 
+### R.10 VISIONE PIATTAFORMA DORMIENTE — verbatim utente 2026-12-23 (BINDING, la più grande)
+
+> "il punto non devo avere bisogno di un sistema o admin per avviare il brick!
+> questo ci abilita a diversi livelli di sopportazione dei moduli che possono
+> rimanere spenti senza inficiare il sistema. Chancellor è perfettamente
+> elegibile a essere down tutto il tempo finché non riceviamo un evento che
+> deve essere gestito, rimanere vivo per 30min per non avere troppi cold time,
+> e poi tornare a dormire. il patto è: se il warmup medio di un brick già
+> dockerizzato, solo spento, è di 2-3 secondi, allora qualsiasi cosa (tranne
+> lancelot) potrebbe realmente avere i warmup automatici, perché se il delay
+> è accettabile intra-sistema, e lo è anche come UX in FE, allora i nostri
+> clienti RISPARMIERANNO UN SACCO DI SOLDI avendo le macchine/docker/pod
+> accesi solo quando serve!"
+
+Conseguenze di design binding:
+
+1. **Mai intervento admin/sistema per avviare un brick** — il consumo stesso
+   è la sveglia: la richiesta della pagina o l'arrivo dell'evento.
+2. **Wake-on-page-request**: oggi una pagina di modulo down va in timeout ed
+   errore "modulo non disponibile". Il wiring futuro: la richiesta sveglia il
+   brick, si attende X di timeout (**target utente: 5 secondi**, oltre si
+   capisce) per il warmup; se appare nei tempi bene, altrimenti pagina errore
+   con refresh button (come adesso — magari nel frattempo si è caricato) O
+   stato ACKNOWLEDGE di reale STARTING con pagina "brick is still loading..."
+   e auto-refresh quando pronta. **Decisione rimandata**: "lo capiamo quando
+   ci arriviamo" — NON decidere ora.
+3. **TTFT si misura solo con pagina vera e funzionante, mai prima** — la
+   misura finale dell'utente avviene a valle del wiring, sulla pagina reale
+   dei log. Ora si misura solo il **warmup time** dei brick da dentro docker.
+4. **Idle keepalive pattern**: vivo 30min post-lavoro per evitare cold time,
+   poi a dormire (già il pattern avscan: IDLE_TIMEOUT 1800s).
+5. **Lancelot è l'eccezione ratificata** — sempre acceso (è il gateway).
+6. Questa visione SUPERa il perimetro Blaise: è architettura di dormienza
+   piattaforma-wide. La campagna la costruisce piece by piece; il piano
+   arch-service-tiering resta il riferimento madre del lifecycle.
+
 ### R.9 Ordine documenti + pubblico — ratifica 2026-12-23 (verbatim)
 
 > "tutto il machinery verrà testato con il registro GDPR per l'authority,
@@ -172,6 +208,8 @@ la nuova architettura, non un macchinario a sé.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-23 | R.10 warmup measurement ESEGUITA + scomposizione | ✅ done | **recreate-to-serving dev: chancellor 36,7s / herald 47,3s / kay 34,1s** — lontano dal target 2-3s. SCOMPOSIZIONE chancellor: provisioning docker Windows/virtiofs 10,8s + boot in-container dev-watch/bun-dev ~23s. CONTRASTO DECISIVO già misurato: avscan start-stopped 0,46s + boot app 0,94s. Lezione: i dev container sono `--rm` effimeri (stop=destroy — incidente chancellor riparato in sessione via dev-stack, ripristinato e verificato online). Il costo è nel MODELLO recreate+dev-watch+virtiofs, non nella dormienza: stop/start persistente provato ~1,5s totale | design dormienza: stop/start persistente vs recreate — produzione vs dev |
+| 2026-12-23 | R.10 visione piattaforma dormiente ratificata | ✅ done | verbatim in piano — wake-on-consumption mai admin, target timeout 5s, TTFT solo a pagina reale, lancelot eccezione, idle 30min pattern | misura warmup per-brick |
 | 2026-12-23 | P1 wake probe ESEGUITO (numeri tecnici agente — misura finale utente in attesa) | ✅ done | avscan Exited-da-3-giorni → publish `system.wake.avscan` reale: **T0→container Running 0,46s**; app boot (crypto+nats) completato a **+0,94s**; ready-to-work "draining scan queue" a **+31,07s** — scomposizione decisiva: **~29s sono caricamento firme ClamAV, costo specifico antivirus che Blaise NON ha**. Proiezione empirica Blaise: wake-to-ready ~1-2s. Probe: `workspace/temp/wake-probe.mjs` | utente ripete la misura coi suoi occhi → verdict |
 | 2026-12-23 | R.9 ordine documenti ratificato | ✅ done | GDPR registry PoC primo, VPAT posizionato alla fine, export cittadino = B5 altrove | P1 wake measurement |
 | 2026-12-23 | R.8 ratifiche + organizzazione a pezzi + precedente herald template censito | ✅ done | D1 misura finale utente, D2 Blaise confermato, pezzi P1-P9 in piano, template=entity precedente `herald/src/domain/entities/email_template_entity.ts` | P1 wake measurement |
@@ -245,6 +283,20 @@ ENTITY di dominio (`email_template_entity.ts`,
 `email_template_section_entity.ts`, `notification_rule_entity.ts`) — quindi
 gestibili in backoffice per costruzione via entity pipeline. Blaise fa lo
 stesso: document_template entity di dominio.
+
+## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+
+Due modelli di dormienza a confronto, entrambi misurati sullo stack reale:
+
+| modello | costo misurato | dove |
+|---|---|---|
+| **stop/start persistente** (avscan — container esiste, solo spento) | wake 0,46s + boot app ~1s = **~1,5s totale** | dentro il target utente 5s con margine |
+| **destroy/recreate + dev-watch + virtiofs** (dev container standard) | **34-47s** (provisioning docker Windows 10,8s + boot dev ~23s) | fuori target di un ordine di grandezza |
+
+Conseguenze empiriche per il design (mai decisioni — input all'utente):
+- la dormienza stop/start persistente PROVATA soddisfa il target — avscan è la prova vivente
+- il costo dev è un artefatto del dev-watch + virtiofs Windows + bun dev mode, NON della dormienza in sé — la forma produzione (dist precompilato, Linux nativo, immagini immutabili) va misurata a sé prima di concludere sui numeri di produzione
+- TTFT misurabile solo a pagina reale implica: il wiring wake-on-request va costruito PRIMA della misura finale utente — il design del wiring si guida sui warmup misurati ora, il TTFT si tara alla fine (risposta alla domanda utente "questo a cosa ti porta?")
 
 ## Parte C — Le decisioni aperte che la TIC deve chiudere (mai indovinare)
 
