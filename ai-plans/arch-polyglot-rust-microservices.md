@@ -439,6 +439,32 @@ Ammissioni: nessuna nuova — numeric codec hand-written, date decode via with-t
 
 Finish governati: feature/rs-w09-read-path (dal-rs, merge 04c404e), feature/rs-w09-readpath-testee (merge fccfea6) + feature/rs-w09-compliance (merge 1581ac8) in fabric-spec — tutti in develop, pushati, cancellati.
 
+### RS-W10 events — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (tutti letti in questa sessione, verbatim):
+
+- `primebrick-v3-fabric-spec/golden/events/vectors.json` — 6 casi: add/emits-create-event, update/emits-update-event, delete/emits-delete-event, restore/emits-restore-event, add/unique-conflict-zero-events, add/no-port-zero-events. Outcome `{kind,result,events[]}` — gli eventi catturati STREAM-SIDE (mai intercettazione port-side); subject `events.spec.write_item.<uuid-N>`; payload `{event:{schema:bigint 3, entity, action, uuid, version, emitted_by, emitted_at:<emitted-at>, service, subject}, entity_diff:{before, after, delta}}`; create: before null, after full-row con surrogate id INCLUSO in ordine dichiarazione-id-ultimo, delta ogni colonna `{new:v}` senza mai `old`; update/delete/restore: before/after in ordine fisico SELECT *, delta solo i campi diversi `{old,new}`; casi zero-events contrattuali (scrittura fallita o porta assente → events array vuoto).
+- `primebrick-v3-fabric-spec/harness/testees/py/events-testee.py` (378 righe, letto integralmente) — il contratto testee: fixture write_items STESSO schema del write-path (fabric_spec_write, audit con colonna extra changed_by_name nullable); NATS default nats://127.0.0.1:4222 con override NATS_URL; FIXTURE_PART_B costante fake condivisa cross-language; cattura via pull consumer efimero ack_policy none sulla filter `events.spec.>`, unseal con open_envelope + key_for_generation; emitted_at normalizzato a `<emitted-at>` TESTEE-SIDE (clock client volatile indipendente dai server stamps — dottrina fixture, non masking runner); settle polling su stream_info messages count fino a stabile 4 cicli (mai sleep fisso); purge `events.spec.>` post-cattura in OGNI ramo (zero-residue sul broker condiviso); proiezione wire: ogni intero nel payload catturato porta il descrittore bigint (la verità wire ext-json, indipendente dalla colonna di origine), Decimal→decimal d-suffix, datetime→ISO; eventi ordinati per subject.
+- `primebrick-v3-dal-py/src/primebrick_dal/entity_events.py` (240 righe, letto integralmente) — EntityService: layering del riferimento — l executor raw non emette NULLA, gli eventi esistono solo attraverso il servizio con porta costruzione-iniettata; create/update/delete/restore chiamano execute_* poi _fetch_full_row (SELECT * ordine fisico) per before/after; create riordina in ordine-dichiarazione con id ultimo; diff_delta: esattamente i campi diversi con audit-stamp inclusi (cambiano sempre); build_draft: schema 3, chiavi in ordine wire-contrattuale schema/entity/action/uuid/version?/emitted_by/emitted_at — service+subject li stampa la PORTA non il repo; emitted_at client-clock ISO ms; _wire_normalize: uuid→stringa, datetime→ISO prima del seal; fire-and-forget: fallimento emissione MAI fallisce la scrittura (stderr isolato); version dal after row.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/nats_events.py` (159 righe, letto integralmente) — la porta: ENTITY_EVENTS stream filter events.> max_age 72h max_msgs_per_subject 100 discard old, ensure idempotente (stream_info NotFound → add_stream); MESSAGE_KEY_PART_A costante fleet compile-time `pb-mkroot-v1:8f3c...` mai credenziale; MessageKeyProvider reader-iniettato (fixture-fake nel testee) con cache derivazioni HMAC per generazione; seal_message: frame ext-json `{p,h}` poi seal_envelope AES-256-GCM con iv 12 byte OS-random, output ext-json stringa; emit: subject events.<service>.<entity>.<uuid>, event arricchito service+subject DOPO il draft, provider unavailable → errore onesto, publish JetStream ritorna ack.seq.
+- `primebrick-v3-core-rs/src/generated/message_envelope.rs` + `message_key_provider.rs` (letti) — seal_envelope/open_envelope/derive_message_key GIA presenti e byte-exact da RS-W03: zero reimplementazione crypto in questa slice.
+- `primebrick-v3-fabric-spec/harness/run.ts:106-140` — il target docker rs monta testeeRepo/core-rs/dal-rs/decimal-rs ma NON sdk-rs: la slice estende la lista mount (edit runner lane-owned); env forwarding per suffisso _URL/_HOST/_PORT già copre NATS_URL se presente.
+- probe register piano (2026-12-19): async-nats 0.53.0 live probe GREEN su primebrick-nats — connect/pubsub/rpc byte-exact senza backend TLS (D-RS15: trasporto plaintext per design, difesa = cifratura applicativa envelope).
+- docker: primebrick-nats pubblica 4222 su 127.0.0.1 — il testee rs defaulta nats://127.0.0.1:4222 come il py (--network host).
+
+**Architettura della slice** — primo codice reale sdk-rs: `entity_events.rs` in dal-pg (EntityService, stesso layering del riferimento), `nats_events.rs` in sdk-rs (stream ensure, MessageKeyProvider, NatsEntityEventPort) — direzione dipendenze sdk→core mai invertita; il testee compone: composite dispatch `events`, cattura pull-consumer stream-side, purge zero-residue.
+
+**Spec RED** — end-user, prima dell implementazione:
+
+T1. harness events sul testee rs con PG+NATS live: **6/6 PASS** byte-exact dopo masking posizionale — quattro azioni con evento sigillato catturato dallo stream, due casi zero-events;
+T2. il write path è EntityService in dal-rs sopra gli execute_* di RS-W08 — mai reimplementazione; eventi solo con porta iniettata;
+T3. la porta NATS è in sdk-rs (primo codice reale): stream ensure idempotente, seal envelope via primitive core-rs, publish JetStream;
+T4. ammissioni: async-nats =0.53.0 (probe GREEN pre-approvato) e basta — IV randomness prima probed dal grafo esistente (aes-gcm aead re-export); se serve altra ammissione STOP e si riporta;
+T5. regressioni 45/16/37/3/8/11/10/17 sullo stesso composite;
+T6. compliance matrix: events guadagna il `+` rs, diff una riga.
+
+RED meccanico atteso: 0/6 — adapter rs inesistente.
+
 prossima slice RS-W10 (events, 6 casi — ammissione async-nats, prima superficie sdk-lane)
 
 | # | Task | Status | When | Notes |
