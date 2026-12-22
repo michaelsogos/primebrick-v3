@@ -7001,3 +7001,209 @@ per famiglia. Mai fabbricare verde: ogni caso passa solo quando il byte-match è
 - fabric-spec: testee rewrite + matrice rigenerata
 - us-v3: spec end-user + byte-parity disclosure
 - workspace: questo ledger
+
+## W-FLE.5 — RAM query index hot columns + list planner extraction: TIC + design (2026-12-23, wave governed)
+
+**Scopo end-user ratificato (priorità 1 della coda, approvata con "procedi")**: oggi qualunque filtro,
+ricerca o ordinamento su una colonna cifrata fallisce col rifiuto tipato — corretto ma incompleto:
+la piattaforma non ha alcun modo di interrogare dati cifrati. La wave porta il piano query RAM:
+le colonne dichiarate `hot` diventano filtrabili/cercabili/ordinabili con semantica SQL-fedele
+(il plaintext vive solo in RAM volatile del processo owner — stesso trust domain delle chiavi);
+le colonne cold continuano a rifiutare. Il risultato utente: cercare un dato cifrato funziona
+esattamente come cercare un dato in chiaro — la cifratura diventa invisibile all'uso.
+
+### Doc receipts (doc:line — verificati in sessione)
+- `primebrick-dal-v3/docs/dev-guide/field-security.mdx:146-176` — contratto Piece 6: plaintext solo RAM volatile;
+  completezza obbligatoria per colonna (eviction parziale impossibile); warm lazy chunked; operatori SQL-fedeli
+  (= byte-exact, LIKE/ILIKE pattern %/_, NULL tri-state mai match, ordering per tipo); il planner estrae
+  condizioni secured dal filter tree incluse in gruppi AND/OR, valuta in RAM, re-inietta come UN uuid IN
+  sintetico; sort: restrizione SQL prima, ordering in-memory, poi slicing pagina — totali esatti; write-through
+  dal write path con version stamps anti out-of-order; eventi entity tengono coerenti i peer; il display
+  non passa MAI dall'indice
+- `primebrick-dal-v3/src/query/ram-index.ts:72-395` — RamQueryIndex: states per colonna (ready/warming/
+  pendingWrites/entries/exact Map/byUuid/versionByUuid), warmColumn lazy con scan ext + decrypt allo stesso
+  edge del read path + chunked 2000, upsertEntry con discard stale per version, evaluate con fast-path exact
+  per = non-oggetto, IN/NOT IN/IS/IS NOT tri-state, likePatternToRegex (% → [\s\S]*, _ → [\s\S], backslash
+  escape, tutto il resto letterale), confronti numeric-aware su NUMERIC_TYPES, sortUuids PG null semantics
+  (NULLS LAST asc / FIRST desc), scanFragment ILIKE-contains lowercase
+- `ram-index.ts:407-505` — registry process-locale keyed schema+table; ramIndexEnsure shared idempotente;
+  ramIndexWriteThrough eager (phantom entries mai wrong answers perche SQL compone sempre le righe finali);
+  ramIndexHandleEntityEvent drop su delete/purge altrimenti refreshRow; righe shredded (chiave distrutta)
+  mai indicizzate — il decrypt seam le assorbe in assenza
+- `primebrick-dal-v3/src/entity/entity-service.ts:962-991` — hotSecuredCols = fieldSecured && securedHot;
+  ensureRamIndex lazy, custody dai fleDecryptPorts del repository, errore costruttivo senza custody;
+  ramIndexRegister con entityApiName alias
+- `entity-service.ts:1427-1486` — SEARCH PLANE: chiavi hot secured escono dall'OR-group SQL, evaluate
+  ILIKE needle per chiave, UNION; re-entry come UN uuid-IN branch OR dentro lo stesso gruppo; scope
+  interamente secured + zero match → gruppo raw 1=0 (risposta vuota onesta, mai match-all)
+- `entity-service.ts:1486-1520` — FILTER PLANE: partizione securedConds/plainConds su q.filters FLAT;
+  evaluate per condizione con wrapSubstringLike parity (%value% se LIKE/ILIKE senza %); combineUuidSets
+  per connector (AND intersezione / OR unione); combined non-vuoto → condizione sintetica uuid IN mergeata
+  dentro translateFilterConditions con allowedFields+uuid; vuoto+AND → impossibleSecured → 1=0; vuoto+OR →
+  nessuna condizione sintetica (i plaintext decidono)
+- `entity-service.ts:1636-1675` — SORT PLANE: sort_key hot secured → fetch TUTTE le righe con restrizione
+  SQL completa SENZA paginazione (uuid-IN injections + plaintext predicates + deleted composition), survivors
+  set, index.sortUuids ordina i sopravvissuti, rows riordinate per posizione, total=rows.length esatto,
+  slice pagina in memoria, PageOutOfRange con probe, decrypt SOLO la pagina
+- `entity-service.ts:1608-1620` — boot-warm in background alla costruzione (mai boot-blocking, self-healing
+  al primo tocco se fallisce)
+- `primebrick-dal-v3/src/repository/repository.ts:2423-2431` — write-through create: plaintext appena sealed,
+  version 1n, stesso operation del writeExtRow; `:3838-3849` — write-through update: version stampata dalla
+  riga aggiornata (optimistic concurrency)
+- `primebrick-dal-v3/src/query/list-filters.ts:127-201` — translateFilterConditions: fail-closed field/op
+  allowlist, LIKE/ILIKE wrap substring, IS NULL/IS NOT NULL normalizzati su IS/IS NOT+null, type coercion
+  per pg type — il chokepoint UNICO dentro cui la condizione sintetica uuid-IN si mergea
+- `primebrick-v3-dal-py/src/primebrick_dal/query_plane.py:65-92` — python ha GIA' l'oracle FleSecuredQueryError
+  (filter/sort su secured → throw tipato) — la wave NON introduce il rifiuto, lo raffina: hot esce dall'oracle
+- `primebrick-v3-dal-py/src/primebrick_dal/entity_service.py:510-600` — list() python: mirror strutturale
+  presente (search filter, translate filters, sort oracle, decrypt edge) — i tre piani extraction/search/sort
+  si innestano nei punti esatti già esistenti; `_build_search_filter:376-445` OR-group construction mirror
+- `primebrick-v3-dal-py/src/primebrick_dal/entity.py:59` — secured_hot vocabulary GIA' nel decl (W-META.1);
+  authoring.py:163 column() kwargs già ported — zero lavoro vocabolario
+- `primebrick-v3-fabric-spec/tools/list-composition-fixture.ts:1-80` — pattern censimento stateful: fixture
+  entity + arrangement SQL verbatim + op descriptor, real makeEntityService su live PG, outcomes mascherati;
+  python testee in docker brick image con DATABASE_URL plumbed (run.ts:68-96)
+- `py-boilerplate/src/boilerplate/services/test_items.py:20-60` — brick asyncio.to_thread dispatch: il servizio
+  sync psycopg non stalla mai l'event loop — il chunking anti-stall TS è assorbito dalla costruzione
+- `py-boilerplate/db-meta/patches/20261223000000_fle_secured_test_items.sql` — shape ext: una colonna text
+  per campo secured, entity_uuid PK; patch additiva per la nuova colonna hot
+
+### Stato misurato (TIC)
+- python: ZERO RAM index (nessun modulo), oracle presente e attivo — filtri/sort/search su secured oggi
+  sempre rifiutati (hot non esiste ancora come concetto operativo)
+- fabric-spec: ZERO censimento del piano query FLE (write-path/read-path golden non portano alcun caso
+  secured — misurato: 0 occorrenze enc:v1 in entrambi)
+- brick: secret_note cold secured (unico campo cifrato) — nessuna colonna hot esiste in nessun brick python
+- TS reference: macchina completa 505 righe ram-index + ~200 righe integrazione service
+- divergenza semantica CONGELATA nel riferimento (da censire com'è): `!=` in SQL-plane python/TS è
+  null-inclusive `(x IS NULL OR x != …)` ma in RAM-plane è strict tri-state (NULL mai match) — i due piani
+  rispondono diverso su `!=` per celle NULL; il golden congela il comportamento reale del piano RAM
+
+### Disegno wave (ordine governed, census-first)
+
+**Fase 1 — censimento tribunale `fle-query-plane` (fabric-spec)**:
+- fixture entity: 2 hot secured (text `secret_text` + numeric int4 `secret_number`) + 1 cold secured
+  `cold_note` + plaintext (name/active/audit/deletable) — shape canonica
+- arrangement: ciphertext CONGELATO nei SQL del golden — sealed all'estrazione col DEK fisso di fixture
+  via vero sealFieldValue TS, subject = uuid fixture-fissi; custody FAKE deterministico (risolve sempre
+  lo stesso DEK raw) iniettato nella composizione — i ciphertext sono dati congelati, il decrypt al
+  replay riemerge il plaintext originale per costruzione; crypto_keys assente dal fixture (il custody
+  fake non la consulta mai — il piano custody è già censito in fle-mesh-crypto)
+- executor: real makeEntityService.list su live PG — la catena completa extraction→RAM→re-entry→decrypt
+- casi (~16): fast-path =, ILIKE substring wrap parity, LIKE wildcard `_%`, IN, IS NULL/tri-state null-row,
+  `!=` (divergenza congelata), confronti numerici su colonna int4, mixed secured+plaintext AND exactness,
+  OR connector, AND impossibile → vuoto onesto, search cross-plane union, search solo-secured zero-match →
+  vuoto onesto, sort hot ASC/DESC con null ordering, sort+filter totali esatti, paginazione in-memory slice,
+  sort/filtro su cold → FleSecuredQueryError tipato
+- testee TS mirror (sanity auto-consistenza) + testee python (RED misurato pre-implementazione)
+- registrazione matrice col rituale chirurgico consolidato
+
+**Fase 2 — port dal-py**:
+- `ram_index.py` NUOVO: mirror strutturale — RamQueryIndex (warm sync chunked-assorbito, evaluate,
+  sortUuids, scanFragment, updateRow/dropRow, version stamps), registry process-locale keyed schema+table,
+  write_through/drop_row module-level. Adattamenti onesti ledgered: sync-by-construction (il chunking
+  anti-event-loop TS è assorbito dal to_thread dispatch del brick — nessun event loop da proteggere
+  nel thread worker); lock per colonna contro warm doppi concorrenti
+- entity_service.py: hot_secured_keys, ensure_ram_index lazy (custody dal fle_custody iniettato, execute
+  channel psycopg), filter extraction mirror byte-semantico, search plane mirror, sort plane mirror
+  (fetch-all senza paginazione → RAM order → slice), oracle raffinato (hot esce, cold resta),
+  boot-warm in background thread al PRIMO USO (mai alla costruzione — dottrina I/O-free python,
+  adattamento ledgered: il TS lo fa alla costruzione, il risultato osservabile è identico)
+- executor.py: write-through post write_ext_row in execute_add (version 1) / execute_update (version
+  stampata) — plaintext già in mano al seal, zero decrypt extra
+- BOUNDARY ledgered esplicito: events cross-instance NON portati — il brick python non consuma affatto
+  entity events (piano assente); in single-instance il write-through copre create/update e la composizione
+  SQL finale rende le entry stale di righe cancellate innocue (deleted_at IS NULL le esclude sempre);
+  la coerenza multi-istanza attende il piano events-consumption python. Refresh/shredded-row handling
+  portato nella macchina per completezza strutturale, non wired.
+
+**Fase 3 — spec end-user brick (RED prima dell'implementazione)** + wiring dimostrativo:
+- colonna dimostrativa `secret_code` hot secured su test_item — contrasto end-user completo: secret_note
+  cold continua a rifiutare, secret_code hot risponde. Precedente ratificato W-FLE.3 opzione A: la lane
+  python non ha altro testbed, la superficie dimostrativa vive sul brick python (divergenza documentata
+  dal mirror TS, convergenza quando il template TS guadagna la sua)
+- patch additiva: ALTER TABLE test_items_pii ADD COLUMN IF NOT EXISTS secret_code text — zero rischio
+- spec wire in-process (provenance off + identity headers, pattern consolidato): filter =/ILIKE/IS NULL,
+  search cross-plane, sort ASC/DESC, mixed plaintext+secured, cold refusal invariato, regression list
+
+**Fase 4 — prova del 9 live**: brick reale — create righe con secret_code via HTTP firmato, filter/search/
+sort end-user, write-through coherence immediata (create→filter senza re-warm), update reseal coherence,
+cold refusal intatto, zero regressioni list esistenti.
+
+### Spec RED end-user (prima dell'implementazione)
+- **R1** — tribunale fle-query-plane python: 0/N (modulo ram_index inesistente — import failure = RED genuino)
+- **R2** — brick `tests/test_fle_query_plane_dx.py`: filtri/search/sort su secret_code via wire — RED genuino
+  (colonna inesistente + piano query assente); cold refusal su secret_note deve restare verde anche a RED
+  (è il comportamento corrente corretto per cold)
+- **R3** — dal-py `tests/test_fle_ram_index.py` integrazione PG scratch: semantica macchina + write-through
+  coherence + warm lazy — mirror delle misure chiave del golden sul db reale
+
+### Misure empiriche eseguite (2026-12-23, census+RED completati)
+- **Census COMPLETATO**: fixture TS tools/fle-query-plane-fixture.ts (entity mirror + composed meta
+  production-faithful — scoperta TIC: config-entries passa il meta COMPOSTO, mai il frammento authored
+  nudo; il fixture compone via withColumnConstraints esattamente come la produzione) + estrattore —
+  **24 casi congelati** in golden/fle-query-plane/vectors.json con ciphertext sealed dal vero
+  sealFieldValue TS su DEK fixture fisso. Autoconsistenza testee TS: **24/24 PASS**.
+- **RED tribunale python misurato: 2/24** — i 22 secured filter/search/sort falliscono tutti con oracle
+  FleSecuredQueryError tipato (expected: outcome returned); i 2 verdi sono i cold-refusal — corretti
+  perché oggi TUTTO è cold. RED genuino comportamentale, mai import-failure.
+- **Quirk congelate scoperte al census** (lane TS, ledgered — mai sanate nel port):
+  1. numeric-equality fast-path: la exact-map indicizza solo typeof string/number/boolean — i bigint
+     della deserializzazione ext-json non entrano MAI nell'indice esatto → uguaglianza numerica su hot
+     int4 torna SEMPRE vuoto nel reference (scan mai raggiunto perché il fast-path intercetta). Il port
+     python riproduce byte-exact: int python ≡ bigint JS escluso, float ≡ number incluso.
+  2. IS NULL/IS NOT NULL wire-op su hot secured: la RAM evaluate non conosce quegli op (normalizzazione
+     vive solo nel path SQL translateFilterConditions, a valle della diversione) → vuoto sempre.
+     Congelato: filter/is-null e filter/is-not-null golden entrambi rows:[] total:0.
+- **RED end-user brick misurato: 7/8 fail** — tests/test_fle_query_plane_dx.py boot in-process reale
+  (init_dal + mesh store provisioned direttamente in RAM — seam documentato: il trasporto rendezvous
+  redis←NATS non è la superficie misurata, la custody path è pienamente reale). seed → 400
+  `add: unknown column/property secret_code` (colonna inesistente = RED genuino end-user). Unico verde:
+  cold-refusal secret_note (corretto per la ragione sbagliata — oggi tutto rifiuta).
+
+### Ledger chiusura W-FLE.5 — 2026-12-22 (fine sessione)
+
+**GREEN chain completa:**
+
+- tribunale fle-query-plane: TS autoconsistenza 24/24; python RED genuino 2/24 (oracle
+  FleSecuredQueryError); implementazione: deadlock lock-non-rientrante risolto → 21/24 →
+  fix ownership connessione testee (production-faithful: processo non chiude mai la conn) →
+  **GREEN 24/24 byte-exact**
+- spec end-user brick: RED genuino 7/8 → GREEN **8/8 stabile su 3 run consecutivi**
+  (needle run-unique per isolamento cross-run; mesh REALE sincronizzato via redis — massima
+  fedeltà produzione, zero ciphertext foreign)
+- regressioni: dal-py 120/120 intatte; brick **35/35** (byte-parity inventory aggiornata con
+  disclosure: secret_code + anonymized_at evoluzione intenzionale)
+- governance dal-py verde (compileall + unittest)
+
+**Prova del 9 sul brick vivo (container dev riavviato, mesh generation 10, porta 3020) — 10/10:**
+
+1. query su colonna secured senza firma → 401 (enforcement intatto)
+2. seed via create firmato → 201 ×3 (custodia reale, write-through reale)
+3. equality filter su ciphertext → hit esatto, solo la riga giusta
+4. ILIKE substring wrap implicito su ciphertext → hit esatto
+5. sort asc su ciphertext → ordine plaintext corretto (aaa < bbb < ccc)
+6. search cross-plane: needle che esiste SOLO dentro ciphertext → hit via RAM union
+7. rifiuto cold secret_note → 400 tipato che nomina la colonna (macchina cold intatta)
+8. write-through: create su indice già caldo → hit immediato senza re-warm
+9. update reseal: vecchio valore smette di matchare, nuovo matcha (version-stamp coherence)
+10. regressione lista plaintext: decrypt ok, zero ciphertext nel wire
+
+Nota di misura: il vocabolario op del wire è case-sensitive (`ILIKE` maiuscolo) — il RAM
+evaluate upper-casea internamente, la validazione plaintext no: divergenza ereditata dal
+riferimento, byte-parity confermata, non territorio di questa wave.
+
+**Quirk congelate ledgered (da non sanare — verità del riferimento):**
+
+- numeric equality cross-plane → sempre vuoto (bigint escluso dalla exact map per impedance
+  JS number/bigint; python int ≡ bigint, float ≡ number)
+- IS NULL wire-op su colonna hot → sempre vuoto (null escluso dal fast-path per
+  `typeof null === "object"` in JS)
+- IS NULL/IS NOT NULL wire-op su colonna cold → rifiuto tipato (cold non esce mai dall'oracle)
+
+**Frontier ledgered per wave future:**
+
+- events plane cross-instance NON portato (python non ha il piano eventi — invalidazione
+  RAM cross-brick resta per-processo; il write-through copre la coerenza in-process)
+- boot-warm: differito al primo uso per dottrina I/O-free construction python
+
