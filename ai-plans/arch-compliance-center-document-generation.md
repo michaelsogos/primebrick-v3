@@ -1,0 +1,234 @@
+# Arch — Compliance Center + generazione documentale asincrona (brick Blaise) + postura di consegna sicura dei file
+
+# ⚠️ TURN PROTOCOL — READ THIS BLOCK EVERY TURN. IT IS THE WORKFLOW.
+
+Every turn, in this order, NO EXCEPTIONS:
+1. Read this whole plan — this block IS the operative workflow.
+2. Fill in DOC RECEIPTS below before any action (cite doc:line).
+3. State of the world = VERIFICATION LEDGER, never your memory.
+4. Execute only the declared scope. Anomaly → STOP → report, max 2 retries.
+5. Output waits ≤30s. Beyond that = anomaly, not "still running".
+6. TIC verifies everything verifiable BEFORE execution — probes, tests,
+   web research, simulations, live-stack queries are MANDATORY in TIC
+   whenever a question is open. Writing "verify in TOC" is a protocol
+   violation. TOC transcribes the plan: zero analysis — an open question
+   in TOC means the plan is defective, stop and return to TIC. Every TOC
+   ends with the definitive E2E test on the real stack.
+7. Before closing: write verdict + ledger + next step into the plan.
+8. Prova del 9: every state claim carries `file:line` — if you cannot
+   cite it, you did not verify it, it is an assumption.
+9. Non-vacuity: every prova del 9 carries evidence the problem existed
+   BEFORE the fix — a proof that could never fail proves nothing.
+10. Stop-gate mechanical: implementation edit without pre-existing RED
+    spec / spec never executed GREEN in-session / missing commit / plan
+    not updated — each BLOCKS the turn's closure.
+
+## ⚠️ DOTTRINA GIRO COMPLETO — verbatim utente 2026-12-23 (BINDING, mai violare)
+
+> "IO TI ORDINO DI LEGGERE LA DOC SEMPRE E POI IL CODICE SEMPRE E POI IL
+> PIANO SEMPRE, non quando vuoi tu, o quando 'pensi' di avere memoria, devi
+> rifare lo stesso giro SEMPRE"
+
+Ordine mandatorio per OGNI affermazione sullo stato del mondo:
+**DOC → CODICE → PIANO**, in quest'ordine, ogni volta, mai dalla memoria.
+
+## ⚠️ RATIFICHE UTENTE BINDING — verbatim 2026-12-23 (mai riaprire)
+
+### R.1 Postura di consegna file — la forma esatta ratificata
+
+> "per default tutti i download, passando per arch e quindi non più eludibili,
+> saranno INVIATI VIA MAIL SEMPRE (MAI DOWNLOAD VERO) E LA MAIL CONTIENE LINK
+> PER ACCEDERE ALLA PAGINA DOVE VEDRÀ IL FILE! IL LINK NON FA DOWNLOAD!!!!
+> Ma un admin attraverso le config può: decidere che il file sia già presente
+> nella mail insieme al link, oppure consentire il download immediato dal
+> front-end, che è quello che fa ora ELT se ricordo bene. Quindi andiamo dal
+> più sicuro al meno sicuro!"
+
+Semantica esatta (disambiguata a correzione di una inversione dell'agente):
+- il download dal client **ESISTE e resta** — avviene dalla pagina autenticata
+  dove il file è visibile. Ciò che è vietato per costruzione è il **link
+  bearer anonimo che scarica**: il link nella mail apre una pagina dietro
+  login (explorer al path corretto, o file-preview), mai i bytes diretti.
+- la mail ha doppia funzione: consegna la notizia al vero owner E lo allerta
+  se qualcun altro ha richiesto un export dalla sua sessione.
+- scala di postura configurabile dall'admin (dalla più sicura alla meno):
+  1. default: mail con link alla pagina autenticata (mai download diretto dal link)
+  2. config: file allegato alla mail insieme al link
+  3. config: download immediato dal frontend (postura ELT attuale)
+
+### R.2 Perimetro di sicurezza — conclusione ratificata
+
+> "l'accesso alla macchina è violato fisicamente e non è solo accesso perché
+> avrebbe cmq accesso alle mail, ma il nostro compito è dare una soluzione
+> perfetta e non fare endpoint security"
+
+La compromissione fisica dell'endpoint è FUORI PERIMETRO per definizione —
+la postura R.1 è perfetta entro il perimetro della piattaforma.
+
+### R.3 Ownership di dominio — correzione binding
+
+> "LE ENTITÀ SONO DI DOMINIO — NON PASSERÒ DAL TRIGGER PER FAR FARE A
+> QUALCUNO IL SAVE DEL LOG DI UN LOG NON SUO"
+
+L'entity log delle generazioni appartiene al dominio che genera (Blaise).
+Mai scritture cross-servizio di log altrui. Ogni brick possiede le sue entità.
+
+### R.4 Verità sempre runtime — federazione
+
+> "In generale penso debba essere ON-THE-FLY, sempre vera a runtime, e quindi
+> sfruttare la federazione, il punto è che qualcuno o qualcosa deve fare il
+> mesh e mandare il tutto a Blaise per la generazione del file nello stesso
+> modo in cui lo facciamo per herald con il send mail passando per trigger."
+
+Il contenuto fattuale dei documenti di conformità si assembla federato a
+runtime (mai snapshot materializzati che divergono): chi richiede fa il mesh,
+il trigger instrada, Blaise renderizza.
+
+### R.5 Il flusso ratificato
+
+1. Utente richiede export (primo caso: GDPR; poi VPAT; poi ELT exports in arch)
+2. RPC emette evento catturato dal trigger listener (subject NATS — preferire
+   uno per tutti, da decidere in TIC)
+3. Il trigger costruisce e popola il mapping payload + template subordinato
+   (stesso pattern herald send-mail) e invia a Blaise
+4. Blaise processa, genera il file, lo persiste nel disco personale dell'utente
+5. A fine generazione Blaise emette evento verso un altro trigger → mail con
+   link di accesso (o allegato, per config)
+
+### R.6 Il log di generazione — semantica ratificata
+
+> "una entità di LOG di generazione dei file e degli export con relativo
+> status — non la progressione in bytes ma lo stato a stadi (esempio:
+> TODO, QUEUED, WIP, FAILED con errori, DONE). Qualsiasi utente deve poter
+> vedere i log delle generazioni da lui richiesti per due motivi:
+> 1. riscaricare i file generati; 2. vedere lo stato di elaborazione."
+
+### R.7 Blaise — forma del brick
+
+- zero-instance-by-default, svegliato dal docker waker alla bisogna
+- gestisce i TEMPLATE DOCUMENTALI come herald fa per i transazionali email
+- motore templating: handlebar-based come base esistente; utente aperto a
+  valutazione tecnologie recenti (BUN - TEMPLATING - HTML - PDF) — punto TIC
+- nome: Blaise proposto dall'utente ("o hai un nome migliore?") — Blaise è
+  lo scriba/maestro di Merlino nel ciclo arturiano, il redattore delle
+  cronache: coerente col naming. Da confermare in TIC.
+
+## 🧭 COLD START — sessione vergine: leggi QUESTO per primo
+
+Questo piano nasce il 2026-12-23 dalla sessione compliance (lane
+hyper-compliance) come campagna architetturale madre. Assorbe e supera il
+perimetro di B3 (data inventory) di `feature-privacy-hyper-compliance.md`:
+l'inventario dati diventa il PRIMO contenuto documentale generato attraverso
+la nuova architettura, non un macchinario a sé.
+
+### Reading order obbligatorio
+
+1. Questo file, tutto.
+2. `primebrick-dal-v3/docs/dev-guide/field-security.mdx` — il doppio asse
+   cifratura/cancellazione (personal_data = gancio erasure, ortogonale alla
+   cifratura; prova: consent ip/ua cifrati SENZA marker perché prova legale).
+3. `primebrick-v3-sdk/docs/dev-guide/entity-router.mdx` — export first-class
+   `csv|xlsx|pdf|html` ESISTENTE (doc:75) — il PDF esiste già, contrariamente
+   a un censimento errato dell'agente corretto dall'utente.
+4. `ai-plans/arch-service-tiering.md` Parte G — waker infra-transversale
+   ratificato, avscan primo consumatore del pattern zero-instance.
+5. `ai-plans/feature-privacy-hyper-compliance.md` — il programma privacy madre
+   (B4/B5 consumatori dei documenti; questo piano è il veicolo documentale).
+6. `ai-plans/feature-accessibility-conformance.md` — il seme VPAT.
+
+## DOC RECEIPTS (fill before acting)
+| doc:line | what it says | how it applies this turn |
+|---|---|---|
+| `primebrick-v3-sdk/docs/dev-guide/entity-router.mdx:75` | `GET /export?file_type=csv|xlsx|pdf|html` — export first-class, templates `templates/<entity>_export_template.{xlsx,html}`, streamEntityExport meta-derived | il PDF esiste: la campagna porta in arch asincrono un macchinario che oggi è sincrono diretto |
+| `primebrick-dal-v3/docs/dev-guide/field-security.mdx:24-25` | personal_data drags the row into the erasure chain — ortogonale alla cifratura | il contenuto documentale GDPR legge questi fatti federati |
+| `arch-service-tiering.md:45` | waker ratificato, avscan primo consumatore | Blaise riusa il pattern zero-instance + wake-on-publish |
+| utente verbatim 2026-12-23 (R.1–R.7) | postura consegna, ownership dominio, federazione, flusso, log, forma brick | le decisioni binding di questa campagna |
+
+## VERIFICATION LEDGER (source of truth for state)
+| ts | command | verdict | evidence | next step |
+|---|---|---|---|---|
+| 2026-12-23 | censimento macchinari esistenti (doc-first dopo correzione utente) | ✅ done | PDF export ESISTE `entity-router.mdx:75` + `sdk/src/http/entity-export.ts` (sincrono diretto — la postura R.1 lo converte); handlebars in herald (email, `render-pipeline.ts`); waker+avscan reali (avscan `Exited 2 days`, pattern in vita); entity log generazione inesistente (da costruire — mai rivendicata esistente dall'utente); wake-time mai misurato (task TIC ratificato in tiering, scoperto) | TIC-1: misura wake empirica davanti all'utente |
+
+## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
+
+| # | Task | Status | When | Notes |
+|---|------|--------|------|-------|
+| 1 | TIC-1 misura wake latency empirica su avscan (spento ora) — decide zero-instance vs alternative per l'accesso al log | ⏳ not done | — | davanti all'utente, sua richiesta esplicita — task già ratificato in tiering mai eseguito |
+| 2 | TIC-2 censimento completo export engine esistente (entity-export.ts internals: come renderizza PDF oggi, quale lib, template resolution) | ⏳ not done | — | doc letta, internals da censire |
+| 3 | TIC-3 valutazione stack templating/PDF moderno per Bun (handlebars esistente vs alternative 2025-2026) | ⏳ not done | — | utente aperto a tech recenti |
+| 4 | TIC-4 design: subject NATS eventi generazione (uno per tutti preferito), mapping trigger→Blaise, ownership log entity, pagina log (dove vive: Blaise-domain con wake-on-access misurato, o superficie composita) | ⏳ not done | — | dopo misura T1 |
+| 5 | TIC-5 design contenuto documento GDPR (registro/export): cosa si assembla federato, da quali fonti, formato VPAT-quality | ⏳ not done | — | assorbe B3 inventory come primo contenuto |
+| 6 | spec RED end-user prima fetta | ⏳ not done | — | risultato utente, mai meccanismo |
+| 7 | implementazione a fette + GREEN + prova del 9 + ledger per ogni fetta | ⏳ not done | — | wrapper per fetta |
+| 8 | documentazione dev + user (qualità VPAT — entrambe le famiglie) | ⏳ not done | — | binding utente |
+| 9 | astro website: download artefatti + riferimenti nelle pagine compliance dove serve | ⏳ not done | — | dopo i primi artefatti reali |
+| 10 | conversione export ELT nella postura arch (async, logged, consegna R.1) | ⏳ not done | — | dopo la prima fetta verticale |
+| 11 | VPAT auto-generato (secondo artefatto documentale) | ⏳ not done | — | consuma feature-accessibility-conformance |
+| 12 | file-preview page (non esiste — superficie di atterraggio del link mail) | ⏳ not done | — | candidato agente; explorer-deep-link alternativa esistente |
+
+---
+
+## Parte A — La visione (cosa stiamo costruendo e perché)
+
+La pagina delle conformità del prodotto: KPI, grafici, checklist, ratings —
+e soprattutto **il download delle auto-certificazioni generate dal sistema
+stesso**: il registro/export GDPR (substrato fattuale Art. 30 — il documento
+scritto che l'autorità chiede, fonte: EUR-Lex Art. 30.3-30.4 "in writing,
+including electronic form" / "make the record available to the supervisory
+authority on request"), il VPAT di accessibilità, e in futuro gli altri
+artefatti. Veri a runtime per federazione (R.4), mai snapshot che divergono.
+
+Ogni file generato entra nella postura di consegna R.1: asincrono, loggato,
+consegnato via mail con link autenticato — mai bytes su link bearer.
+
+## Parte B — Cosa esiste già (misurato 2026-12-23, mai re-inventare)
+
+| macchinario | stato | evidenza |
+|---|---|---|
+| export PDF entity | ESISTE sincrono diretto | `entity-router.mdx:75`, `sdk/src/http/entity-export.ts` |
+| templating handlebars | ESISTE in herald (email: handlebars→mjml) | `herald/src/modules/templates/render-pipeline.ts` |
+| waker + zero-instance | ESISTE ratificato, avscan primo consumatore | `arch-service-tiering.md` Parte G, `us-v3/waker/src/index.ts` |
+| log generazione | NON ESISTE — da costruire (dominio Blaise, R.3) | — |
+| wake-time | MAI MISURATO — TIC-1 | tiering task 2 scoperto |
+| file preview | NON ESISTE | task 12 |
+| compliance center page | NON ESISTE (website la narra come roadmap per dottrina) | `feature-website-compliance-pages.md` |
+
+## Parte C — Le decisioni aperte che la TIC deve chiudere (mai indovinare)
+
+1. Wake latency misurata → decide la superficie del log (task 1+4)
+2. Stack PDF/templating definitivo (task 3) — handlebars esistente come baseline
+3. Subject NATS eventi di generazione — uno per tutti vs per tipo (R.5.2)
+4. Contenuto e formato dei documenti — VPAT-quality, dev+user doc binding
+5. Nome brick definitivo (Blaise proposto — conferma utente)
+6. Pagina log: dove vive la superficie di lettura (dominio Blaise per R.3 —
+   la forma della superficie dopo la misura wake)
+
+## Parte D — Vincoli di coordinamento (binding)
+
+1. Lane FLE/vault/herald/drive: territori altrui — consumare, mai modificare
+   senza richiesta esplicita all'utente.
+2. `feature-privacy-hyper-compliance.md` resta il programma privacy madre:
+   B4/B5 (erasure/DSR) sono consumatori logici degli artefatti di questo
+   piano; B3 inventory è ASSORBITO qui come primo contenuto documentale.
+3. Il website racconta per dottrina verità: tutto ciò che questo piano chiude
+   diventa VERO; ciò che è pianificato è roadmap assunta per vera.
+4. Una fetta alla volta, wrapper completo per fetta, ledger+commit ogni turno.
+
+## Parte E — Acceptance criteria del cerchio chiuso (target, da raffinare in TIC)
+
+1. Un operatore nella pagina conformità vede KPI/checklist/ratings reali e
+   scarica il documento GDPR e il VPAT — sempre veri a runtime.
+2. Ogni export/generazione (GDPR, VPAT, ELT convertito) è asincrono: richiesta
+   → evento → Blaise → file nel disco personale → mail con link autenticato.
+   Mai bytes su link anonimo, in nessuna configurazione default.
+3. L'utente vede le proprie generazioni con stato a stadi e riscarica i file.
+4. Blaise dorme quando non serve; la sveglia è misurata e il costo noto.
+5. Dev-doc + user-doc complete per entrambe le famiglie documentali.
+6. Il website astro scarica/referenzia gli artefatti dove serve.
+
+---
+
+> **Lifecycle rules**: plans live here; only fully-done plans move to
+> `COMPLETED/` (one-way archive — nothing inside is ever revisited).
+> Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
+> archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
