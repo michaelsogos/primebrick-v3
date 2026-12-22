@@ -2250,7 +2250,7 @@ collision repairs + ISO enrichment). The P28 truth frame binds the copy.
 | object-body encryption (B7) — HIPAA-adjacent | same plan, seed | 🟡 ROADMAP (seed) |
 | session/security primitives incl. automatic idle logoff (B8) — HIPAA names it | same plan, seed | 🟡 ROADMAP (seed) |
 | tenant isolation (B9) — the transversal giant: HIPAA, GLBA, FERPA all name it top blocker | hyper-compliance B9 seed + `arch-multi-tenancy.md` TIC open (census done, design unverified) | 🟡 ROADMAP (two seeds, zero implementation) |
-| retention matrix enforcement — incl. ai_telemetry lifecycle | `feature-privacy-retention-matrix.md` — TIC COMPLETE, spec G1-G12 designed, awaiting PROCEED | 🟡 ROADMAP — **the closest to executable of all** |
+| retention matrix enforcement — incl. ai_telemetry lifecycle | **✅ CLOSED 2026-12-18** — GREEN 8/8 + prova del 9 browser (feature-privacy-retention-matrix.md final ledger): auth_events 12mo, ai_telemetry 12mo, sender_log 3mo enforced + deployer override machinery + durable fire + herald self-arming | ✅ REAL — correction of the 2026-12-23 audit error (the audit read the stale status line, not the closure ledger) |
 | GPC middleware (CPRA D4) | hyper-compliance D-blocks, seed | 🟡 ROADMAP (seed) |
 | SPI classification + limit-use hook (CPRA D5) | same, seed | 🟡 ROADMAP (seed) |
 | consent writing/revocation flows (D1) — entity exists, zero flows | same, seed | 🟡 ROADMAP (seed) |
@@ -2282,5 +2282,14 @@ collision repairs + ISO enrichment). The P28 truth frame binds the copy.
 1. **Every transversal architectural claim on the pages is REAL today** — verified or confirmed coherent 2026-12-23. The load-bearing machinery (FLE, grants, audit, passkeys, sealed service identity, ownership scoping, AI gates) exists and carries file:line evidence. One flagged defect: vault MFA-enrollment ceremony edge open in arch-vault-kms V4.
 2. **Every sector page already publishes its own gaps in the open** — the site is truthful per the doctrine. Nothing published as "built" is absent.
 3. **The delta-to-total-compliance is entirely in Z2/Z3**: all privacy/sector machinery is ROADMAP-covered by seeds but nothing is in execution; three items are KO (disclosure process, block ordering, perimeter verdicts).
-4. **Closest-to-executable**: retention-matrix (TIC complete, spec designed, awaiting one word) — then hyper-compliance block ordering (one word reorders), then the never-ignited seeds (ai-governance, accessibility-conformance, perimeter-expansion).
+4. **Closest-to-executable** (corrected 2026-12-23 evening): retention-matrix is CLOSED since 2026-12-18 — the audit's stale read is fixed above. The true frontier: hyper-compliance block ordering (one word reorders), then the never-ignited seeds (ai-governance, accessibility-conformance, perimeter-expansion).
 5. Doctrine-compliant framing: nothing on the site is false today — but "total compliance" requires igniting execution, and the ignition order is a user decision, never the agent's.
+
+### Z5 — ERRATA + fresh empirical pass (2026-12-23 evening — user-mandated retrace, evidence over memory)
+
+Verified live against develop + the running mesh, correcting the audit of this same morning:
+
+1. **B2 retention-matrix was already CLOSED** (2026-12-18, spec GREEN 8/8 + prova del 9 browser): the morning audit mis-read the stale status line at the plan head. Retention is REAL, not ROADMAP: three tables enforced, override machinery live, fire durable by construction.
+2. **be-v3 census gap CLOSED** — be-v3 commit `11447bd` "api census gap: post-mounts re-enrollment + is_reserved census widening": the api row now carries `lancelot.partition_maintenance`/`lancelot.sequence_revive` callables (verified live in service_registry), the census read-path exempts `is_reserved` platform rows from the online filter (internal-request-routes.ts develop). i18n seeds shipped too (`1d4882b`). The ratified "next block" of the program queue is therefore already consumed — the queue advances.
+3. **sequence_revive SQL-typing bug fixed** — live runs 2026-12-21: `lancelot.sequence_revive` + kay/avalon/crm all `succeeded` (was 7/7 failed in November). Debris note: `api.sequence_revive` rows marked `lost` ×3 — pre-rename fossil targets, cleanup territory not product defect.
+4. **What remains genuinely open is unchanged in substance**: hyper-compliance B3–B9/D1–D9 seeds (nothing in execution), the three KO items (vulnerability disclosure process absent — verified: no SECURITY.md anywhere; block ignition ordering; perimeter-expansion verdicts), durability-campaign debris hygiene (TIC5PROBE 62k messages, orphan consumers), arch-object-lifecycle/arch-conformity-center seeds.
