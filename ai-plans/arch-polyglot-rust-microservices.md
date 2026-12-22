@@ -506,6 +506,28 @@ Finish governati: feature/rs-w11-schema-domain (dal-rs, merge 2088d99), feature/
 
 prossima slice RS-W12 (service-lifecycle, 7 casi — register/heartbeat/re-register, sdk-rs)
 
+### RS-W12 service-lifecycle — GREEN (2026-12-23)
+
+Harness service-lifecycle sul testee rs: **8/8 PASS** sul broker fixture live :4229 — alla prima esecuzione dopo il compile, di nuovo nel batch sul composite committato (misura-of-record), e infine su develop mergiato (prova del 9). Tre repo di implementazione toccati:
+
+- **core-rs** `os_random.rs` — il seam di randomness OS per il suffix per-boot dell'instance-identity: `random_bytes`/`random_hex` sopra la randomness OS già ammessa nel grafo aes-gcm, **zero nuove ammissioni**. Suffix byte-exact col riferimento: 4 bytes → 8 hex lowercase (`bytes.toString("hex")` / `os.urandom(4).hex()`).
+- **sdk-rs** `instance_identity.rs` + `service_registrar.rs` — il ciclo di vita completo: register request/reply sigillato con correlation-reply pattern (inbox privata sottoscritta PRIMA del publish, timeout 3000ms, backoff 5s, retry infinito al boot — un servizio mai registrato non esiste per la piattaforma), `attempt_register` single-shot mai retried che ritorna outcome invece di sollevare; heartbeat fire-and-forget **immediate-first** (la prima emissione è sincrona al boot, poi ogni intervallo — il frame entro 5s su intervallo 60s lo prova strutturalmente); la health check function possiede l'intero verdict `{http_healthy, checks}`; unregister fire-and-forget; **beacon gateway ESTINTO per contratto (R.50) — il registrar non lo sottoscrive affatto** (l'ignorare è strutturale: non esiste codice che possa reagire); convergenza solo rendezvous-by-repetition (R.48) — ogni tick heartbeat ri-fuoco una registrazione single-shot con guardia in-progress, la prima UN INTERVALLO PIENO dopo il boot.
+- **instance-identity**: token sanitizzato lowercase `[a-z0-9-]`, host nudo in container (`/.dockerenv`/`KUBERNETES_SERVICE_HOST` — detection piattaforma, non configurazione), altrimenti `host-<8 hex>` random per-boot, cached per processo in `OnceLock` std.
+
+**Ammissioni (§8.3 register, entrambe a crescita zero misurata)**: `futures-util =0.3.34` con `default-features = false, features = ["std"]` — la seam StreamExt per consumare la subscription core-NATS nella correlation-reply; lo stesso pin era già transitivo via async-nats e già ammesso nel testee in RS-W10, e con le feature minimali **futures-macro non entra mai nel grafo** (verificato: assente dal lock). `tokio =1.54.2` rt+time — stesso pin, stesse feature già ratificate in dal-rs da RS-W07: spawn/time per la task machinery heartbeat.
+
+Fix di compile registrati: `publish`/`publish_with_reply` di async-nats 0.53 richiedono subject owned (`String`) — il riferimento `&str` non soddisfa il bound `'static` del future (E0521, due siti, cura meccanica `subject.to_string()`); un `collapsible_if` curato con let-chain come da lezione RS-W08/RS-W11.
+
+Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10, read-path 17/17, events 6/6, schema-domain 13/13, service-lifecycle 8/8 — **undici superfici rs verdi contemporaneamente**. Nota di procedura onesta: il primo lancio del batch aveva quattro nomi adapter/golden errati nello script manuale (crypto.rs vs fabric-crypto.rs ecc. — il mapping golden↔adapter non è omonimo su quattro superfici); i fail erano `unknown adapter` meccanici, mai misure; rieseguiti coi nomi corretti, tutti verdi. Lezione: il batch script va copiato da quello della slice precedente, mai riscritto a memoria.
+
+Compliance matrix: `| service-lifecycle | + | + |  | + |` — rs avanti al cs per la sesta slice consecutiva; audit cella-per-cella pulito al primo colpo per la seconda sessione consecutiva (zero evidenza degradata — la sweep ereditata da RS-W11 era onesta); diff matrix.md una riga + nota di enumerazione automatica; diff matrix.json solo timestamp freschi + celle rs service-lifecycle (per-caso rs null→true, nomi identici).
+
+Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lifecycle (sdk-rs), feature/rs-w12-lifecycle-testee + feature/rs-w12-compliance (fabric-spec, merge finale 55e8b85) — tutti in develop, pushati, cancellati. Prova del 9 su develop: harness 8/8, chain core-rs+sdk-rs verdi. NOTA lane parallela utente: l'audit gitflow segnala due ORPHAN non miei in fabric-spec (feature/cs-w03-entity-meta-testee, feature/platfix-service-actor-spec — fully merged, mai chiusi via finish) — riportato all'utente nel report finale, non toccati.
+
+prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
+
+
+
 ### RS-W12 service-lifecycle — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (tutti letti in questa sessione, verbatim — golden/testee letti dal WORKTREE develop dopo aver intercettato che il checkout principale è su un branch cs-lane diverso: la lane rs legge solo develop):
