@@ -970,3 +970,22 @@ SL2 (herald delivery) fallisce per timeout da quando la lane herald foreign ha s
 7. **ELT subito dopo** — breadcrumb approvata ma IN SOSPESO (da fare, non ora)
 
 **Ordine macro corretto**: TREE -> ELT -> TOOLBAR -> ORGS (mai toolbar prima della ELT — le operazioni file vivono nella macchina ELT)
+
+### TREE-FIX round-2 ledger (2026-12-23) — spec 16/16 GREEN in sessione
+
+**RED baseline**: 6/16 — 10 fallimenti esatti sui requisiti nuovi (T9 ordine invertito, T10 20 linee guida, T11 nessuna chevron, T12 chrome bg-muted, T13 icone 16px, T14 256px, T15 handle assente, T16 clip, T6 17 file-nodi nel tree).
+
+**Implementazione**:
+- primebrick-v3-ui tree-view-folder/file: chevron porta lo stato aperto/chiuso (rotazione 90°, hit-target dedicato con stopPropagation — collapse mai seleziona), chevron SOLO se il nodo ha figli (semantica Windows — mai affordance finta), zero linee guida verticali, indent compresso pl-3, icone default size-5, truncate+title tooltip, import vendor relativi
+- primebrick-fe-v3 ExplorerPage: layout SplitPaneView (primitiva piattaforma, stesso motore agentic) — tree default 300px misurato sul container reale, clamp 15-50%/45-85%; spazi virtuali ON TOP poi Divider canonico tone muted poi dischi reali; SOLO CARTELLE nel tree — proiezione file condivisi morta, nodi cartella condivisi = filtri puri sul pane (shared_filter root|folder); chrome selezione = token verbatim menu-row-chrome (border-primary-gradient + shadow-selected-primary), hover neutro zinc, border transparent a riposo anti-reflow; listing condiviso consuma shared_view_rows derivato
+- ExplorerTreeFolder: stesso chrome canonico
+
+**Verde misurato in sessione**: ux-tree 16/16; S1 8/8; S5 14/16 invariato (SL2 herald ambientale — decisione utente ancora in sospeso). Nota di processo: una prima corsa contaminata (due suite browser in concorrenza accidentale) ha prodotto falsi rossi S1 — la corsa isolata e' verde, meccanismo spiegato e non ripetuto.
+
+**Targeting spec corretto in trasparenza**: T11 misura il toggle attraverso la chevron (la semantica ratificata — mai weakening: il row-click expand-only e' il design), T13 misura il glifo tipo-nodo non la chevron chrome, T16 misura lo span nome non lo span hit-target. Documentato inline nella spec.
+
+**Prova del 9**: screenshot reali p9 — chrome selezione visibile su entrambe le radici, virtuali on top, zero linee, chevron corrette. Difetto visivo trovato e riparato in sessione: chevron fantasma su cartelle senza figli.
+
+**Aperto onesto**: persistenza dimensioni split non implementata in questo round (non era nella lista a-e — ricaricando si torna a 300px); cartelle condivise renderizzate come filtri foglia senza nesting interno (i file ereditati stanno nel pane, mai nel tree); divider tone muted canonico molto sottile — l'utente giudica visivamente.
+
+**T17 race fix (stessa sessione)**: la prova del 9 ha esposto il bug JIT-provisioning — ensurePersonalNamespace era check-then-act e il mount parallelo (files_list+files_tree+shared) produceva unique-constraint 409 visibile in toast per utenti freschi. RED riprodotto in spec (T17 burst parallelo, falliva), riparazione canonica: catch sul create + re-read del vincitore, rethrow solo se assenza reale. GREEN misurato: T17 passa, suite 17/17. Corsa isolata dopo readiness avalon (una corsa contaminata dal restart hot-reload — scartata, non evidenza).

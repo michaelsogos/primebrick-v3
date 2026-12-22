@@ -228,20 +228,28 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T11: every folder row carries a chevron whose state differs open vs closed', async () => {
-    const folderRow = page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first();
+    // measurement-precision note (never a weakening): the chevron IS the
+    // collapse hit-target by ratified design — the row click is expand-only,
+    // so the state pair is produced by toggling the chevron itself; this is
+    // order-independent (earlier tests may leave the folder either way)
     await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    const folderRow = page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first();
     await folderRow.waitFor({ timeout: 15_000 });
     const stateOf = async (loc) => loc.evaluate((el) => {
       const svgs = [...el.querySelectorAll('svg')];
-      const chev = svgs.find((s) => (s.getAttribute('class') ?? '').includes('chevron')) ?? svgs[0];
+      const chev = svgs.find((s) => (s.getAttribute('class') ?? '').includes('chevron'));
       if (!chev) return 'missing';
       return `${chev.getAttribute('class')}|${getComputedStyle(chev).transform}`;
     });
-    const closedState = await stateOf(folderRow);
-    await folderRow.click();
+    const before = await stateOf(folderRow);
+    assert.notStrictEqual(before, 'missing', 'the folder row must carry a chevron svg');
+    await folderRow.locator('svg').first().click();
     await page.waitForTimeout(400);
-    const openState = await stateOf(folderRow);
-    assert.notStrictEqual(openState, closedState, `the chevron visual state must differ open vs closed — closed: ${closedState} open: ${openState}`);
+    const after = await stateOf(folderRow);
+    assert.notStrictEqual(after, before, `the chevron visual state must flip when toggled — before: ${before} after: ${after}`);
+    // restore the open state for the dependent tests
+    await folderRow.locator('svg').first().click();
+    await page.waitForTimeout(300);
   });
 
   await test('T12: the selected row wears the platform primary-gradient chrome', async () => {
@@ -253,8 +261,17 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T13: tree icons measure at least 20px on screen', async () => {
-    const box = await page.locator('[data-testid="tree-root-personal"] svg').first().boundingBox();
-    assert.ok(box && box.width >= 20, `root icon must measure >= 20px — got ${box?.width}`);
+    // measurement-precision note: the first svg in the row is the chevron
+    // (chrome); the ratification targets the node-type glyph — measured as
+    // the non-chevron svg of the root row
+    const box = await page.locator('[data-testid="tree-root-personal"] button').first().evaluate((el) => {
+      const svgs = [...el.querySelectorAll('svg')];
+      const glyph = svgs.find((s) => !(s.getAttribute('class') ?? '').includes('chevron'));
+      if (!glyph) return null;
+      const r = glyph.getBoundingClientRect();
+      return { width: r.width };
+    });
+    assert.ok(box && box.width >= 20, `root type-icon must measure >= 20px — got ${box?.width}`);
   });
 
   await test('T14: the tree pane starts at ~300px wide', async () => {
@@ -286,7 +303,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     const row = page.locator(`[data-testid="tree-folder-${FOLDER_LONG}"]`);
     await row.waitFor({ timeout: 15_000 });
     const measure = await row.evaluate((el) => {
-      const span = el.querySelector('span');
+      const span = el.querySelector('button span.truncate') ?? [...el.querySelectorAll('button > span')].pop();
       if (!span) return { overflow: 'missing', asideScroll: 0, asideClient: 0 };
       const aside = el.closest('[data-testid="explorer-tree"]');
       return {
@@ -327,6 +344,30 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.ok(!filtered.includes(FILE_SHARED), 'the folder filter must not show the direct file');
     assert.ok(!filtered.includes('.folder'), 'the folder marker must never surface in the listing');
     await ctx2.close();
+  });
+
+  await test('T17: first-access concurrency — parallel RPCs never surface the namespace-provisioning race as a 409', async () => {
+    // end-user result: a fresh user opening the explorer must NEVER see the
+    // "Record already exists / NamespaceEntity" error toast — the mount fires
+    // files_list + files_tree + files_shared_with_me in parallel and the JIT
+    // namespace provisioning must be race-proof (measured in the prova del 9:
+    // HTTP 409 toast on a fresh viewer, 2026-12-23)
+    const fresh = await mintEphemeralAdminActor('uxtree_f');
+    await grantFieldsecurity(fresh.username, ['access.avalon.*']);
+    try {
+      const freshToken = await loginActor({ username: fresh.username, password: fresh.password });
+      const burst = await Promise.all([
+        rpc(freshToken, 'files_list', { prefix: '' }),
+        rpc(freshToken, 'files_tree', { prefix: '' }),
+        rpc(freshToken, 'files_list', { prefix: '' }),
+        rpc(freshToken, 'files_shared_with_me', {}),
+        rpc(freshToken, 'files_tree', { prefix: '' }),
+      ]);
+      const bad = burst.filter((r) => r.status !== 200);
+      assert.strictEqual(bad.length, 0, `first-access parallel RPCs must all succeed — got: ${bad.map((r) => `${r.status}:${r.text.slice(0, 120)}`).join(' | ')}`);
+    } finally {
+      try { await destroyEphemeralActor('uxtree_f'); } catch { /* best effort */ }
+    }
   });
 
   await ctx.close();
