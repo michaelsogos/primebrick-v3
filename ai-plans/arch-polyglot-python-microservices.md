@@ -6424,6 +6424,32 @@ casi `service-actor/*` — C# e Rust dovranno riprodurre gli stessi outcome byte
 
 ---
 
+## W-FLE.4 — read path FLE python: TIC + design (2026-12-22, wave governed)
+
+### Doc receipts (doc:riga — verificati in sessione)
+- field-security.mdx:127-135 — repository ritorna righe ciphertext-shaped SEMPRE; transizione a plaintext UNA VOLTA al bordo entity-service, strutturalmente dopo il confine cache; decrypt page-bounded (single-record o paginato)
+- field-security.mdx:137-141 — wire semantics: assente = masked/erased; null = valore legittimo vuoto; valore = plaintext per attore granted
+- field-security.mdx:143-144 — ciphertext MAI sul wire: ciphertext presente senza custody port e un errore lanciato, mai passthrough
+- entity-service.ts:1182-1215 — decryptSecuredRows: edge unico, trasparente, role-independent; scansione enc:v1: sui propKeys secured; no-cipher zero-cost exit; no-custody THROWN; openRowsSecuredInPlace + deserializeSecuredScalarsInPlace
+- field-read-path.ts:42-79 — openRowsSecuredInPlace: subject = row["uuid"]; resolveDek per riga; isFleKeyDestroyed → delete row[key] (ASSENTE per fisica, la riga sopravvive come shell business); null resta null; non-ciphertext passa intoccato
+- field-read-path.ts:88-117 — deserializeSecuredScalarsInPlace: pgType-driven (int2/int4/float4/float8/numeric/bool extJsonParse), text MAI parse-a; valori ancora ciphertext mai parsati; legacy plaintext sopravvive come stringa su parse failure
+- query-builder.ts:164-168 — proiezione: colonne secured base instradate all alias ext join; :184-189 default finder auto-include TUTTE le secured dall ext join ciphertext-shaped; :555-561 LEFT JOIN <schema>.<table>_pii __fle ON entity_uuid = base.uuid census-driven solo quando la proiezione tocca secured; writeMode:"only" mai letta (python non ha writeMode — gap documentato)
+- query-builder.ts:45-68 — fleAssertNoSecuredQueryRefs: filter/sort su secured → FleSecuredQueryError tipato ("references secured column ... secured columns are never SQL-queryable (the RAM query index is the only query plane); refusing the query instead of silently lying") — MAI errore SQL raw, MAI silent ignore
+- entity-service.ts:1169 — writeMode:"only" vince sulla re-add secured (python: writeMode non esiste in authoring — debito documentato, comporra quando atterra)
+- dal-py entity_service.py:393-411 — _list_shape proietta TUTTE le colonne entity dalla base: secured inclusa → SQL error live MISURATO (500 UndefinedColumn sul brick vivo — regressione live documentata introdotta al landing del campo secured, riparo di questa wave)
+- dal-py executor.py:_select_list — include tutte meta.columns dalla base: anche il finder/get e rotto live (stessa classe)
+- fabric-spec golden read-path/entity-list-composition: NESSUN caso secured — la read path FLE e non-misurata anche in TS a livello tribunale; la misura python segue il pattern W-FLE.3 (spec integrazione PG reale)
+- TS non ha piano masking per read-grant: il decrypt edge e role-independent — parity significa nessun piano masking in python
+
+### Disegno wave (ratifica interna, decomposizione macro gia ratificata)
+1. **dal-py `field_read_path.py`** — mirror meccanico di field-read-path.ts: row_carries_ciphertext, open_rows_secured_in_place (sync-shaped, custody sync come W-FLE.3; subject row uuid; key-destroyed → proprieta assenti; no-custody → throw FleCustodyNotConfiguredError), deserialize_secured_scalars_in_place (stesso set pgType; ext-json parse).
+2. **Query plane executor** — build_read_select/_select_list: proiezione secured instradata a `__fle` ext alias + LEFT JOIN census-driven (solo se l'entita dichiara secured — in python la join e per-entita non per-proiezione perche la proiezione e sempre full-inventory: mirror onesto del default finder TS); oracle enforcement in _render_filters/_render_sorting: secured refs → FleSecuredQueryError messaggio byte-faithful.
+3. **List plane entity_service** — _list_shape: stessa instradazione ext join; universi searchable/filterable/sortable: le secured RESTANO ammesse e l'oracle produce l'errore tipato (mirror del punto di enforcement TS — il controllo vive al piano query, mai una silent exclusion che mentirebbe sul perche).
+4. **Decrypt edge EntityService** — list() e get(): dopo fetch, prima del DTO shaping, in-place come il riferimento; righe senza ciphertext zero-cost; internal write-plane reads NON decrypt-ano (audit delta porta ciphertext per disegno).
+5. **Misura** — spec integrazione PG reale mirror del pattern W-FLE.3 (scratch db, custody fake deterministica): roundtrip list/get plaintext; null resta null; key-destroyed → assente; ciphertext+no-custody → thrown; typed scalar numeric roundtrip numero, text-looking-numeric resta stringa; filter/sort secured → FleSecuredQueryError; zero-cost no-secured.
+6. **Prova del 9** — il brick vivo: la list endpoint torna 200 (riparo della regressione live) e la riga probe W-FLE.3 mostra secret_note in chiaro al lettore autorizzato; la get singola idem; ciphertext mai nel payload wire.
+7. **Boundary espliciti**: RAM query index (W-FLE.5), uniqueness (W-FLE.6), display-template secured composition (python non ha il piano display-joins), audit-delta decrypt reads (python non ha il piano audit-trail read), writeMode:"only" (authoring python non lo ha — debito), cache boundary (python non ha cache plane — edge trivially post-cache).
+
 ## W-FLE.3 — write path FLE python: TIC + design (2026-12-22, wave governed)
 
 ### Doc receipts (repo:riga — verificati in sessione prima del design)
@@ -6522,6 +6548,74 @@ Brick sano: container healthy, zero errori nei log post-prova.
 **Residui aperti verso W-FLE.4 (read path)**: TEST_ITEM_META FE-served non porta il campo secured
 (deliberato — il read decrypt join e' la macro-wave successiva); rebuild immagine dev per rendere
 redis-py permanente; sweep re-wrap rotation piece-10 wave futura.
+
+### W-FLE.4 CHIUSA (2026-12-22) — read path live verde, spec 7/7, regressioni 120/120
+
+**Prova del 9 misurata sul dev-stack reale** (probe interno al container, cittadino interno firmato —
+stessa metodologia W-FLE.3; riga probe uuid `01a29d34-0927-7961-ad10-40f70395be7a` scritta da W-FLE.3):
+
+| misura | esito |
+|---|---|
+| GET list non firmata | **401** — enforcement reale |
+| GET list firmata | **200** — `secret_note` nel wire **decifrato plaintext** ("segreto-prova9-...-updated") — regressione live 500 UndefinedColumn **riparata** |
+| GET singola firmata | **200** — plaintext identico, `wire_carries_ciphertext: false` in entrambe |
+| ciphertext nel wire | **mai** — scansione `enc:v1:` sul payload intero: assente |
+| sort su colonna secured | **FleSecuredQueryError** tipato, messaggio byte-faithful ("sort references secured column 'secret_note' — secured columns are never SQL-queryable...") |
+| filter su colonna secured | rifiutato fail-closed: ValidationError "Invalid filter field" (il meta servito del brick non dichiara la colonna — esclusione di universo) |
+| controllo filtro su colonna plain (`name` ILIKE) | **200** con la riga — il piano filtri è sano, il rifiuto è specifico secured |
+| rotazione mesh | vault generation **361** (era 360 in W-FLE.3) — la custody ha attraversato una rotazione reale e il decrypt continua a funzionare |
+
+**Implementazione** (dal-py, branch `feature/w-fle4-read-path`):
+- `field_read_path.py` — mirror di field-read-path.ts: open_rows_secured_in_place (subject row uuid;
+  key-destroyed → proprietà ASSENTE mai null; null resta null zero-cost; non-ciphertext passa intoccato;
+  ciphertext senza custody → throw, mai passthrough) + deserialize_secured_scalars_in_place pgType-driven.
+  Impedance point TS→python misurato e risolto: psycopg numerics arrivano `Decimal` — seal/deserialize
+  estesi a Decimal (ext-json serialization fix).
+- query_plane.py — `FleSecuredQueryError` oracle wired in filter/sort rendering.
+- executor.py — read plane: LEFT JOIN `<table>_pii` alias `__fle` ON entity_uuid = uuid census-driven;
+  proiezioni secured instradate all'alias ext ciphertext-shaped; il finder ritorna SEMPRE ciphertext.
+- entity_service.py — decrypt edge UNICO in list()/get() post-fetch pre-shaping; sort oracle attivo.
+
+**Misura spec**: `tests/test_fle_read_path.py` — 7/7 GREEN su PG reale (scratch db, custody fake
+deterministica): roundtrip plaintext, null-cost-zero, key-destroyed assente, no-custody throw,
+scalar numeric roundtrip, filter/sort oracle tipato, zero-cost no-secured. Regressioni 120/120, governance green.
+
+**Scoperte di parità TS misurate in questa wave (receipts nel codice riferimento)**:
+1. **FLE_SECURED_QUERY rende 500 anche in TS** — il code non è censito in `mapDalError`
+   (sdk/src/errors/dal-error-mapper.ts verificato: default → null → crash mapping 500, title = nome classe).
+   Il 500 python del sort oracle è quindi **byte-parità col riferimento**, non divergenza. Candidato gap
+   del riferimento stesso (lane TS decide — riportato, non toccato).
+2. **Asimmetria filter/sort nel TS**: le cold-secured hanno query flag forzati OFF da withColumnConstraints
+   (construction-time, authoring contradittorio = boot error) → filter/search esclusi dagli universi
+   flag-driven → ValidationError generico; sortable universe è FISICO → sort raggiunge il piano query →
+   oracle tipato. La nota di design ratificata ("secured restano ammesse, oracle ovunque — mirror del punto
+   di enforcement TS") era basata su lettura incompleta: il TS è misto. Python oggi: filter escluso per
+   assenza della colonna nel meta servito (stesso esito utente del TS), sort oracle tipato (parità esatta).
+3. **Decimal**: scalari numerici psycopg — impedance point genuino TS→python, risolto nel seal layer.
+
+**Divergenze pre-esistenti misurate e ledgered (NON scope wave — candidate wave dedicate)**:
+1. **W-ERR.1 candidato — mapDalError mai portato in sdk-py**: TS mappa strutturalmente err.code → status
+   (VALIDATION→400, NOT_FOUND→404, ERR01→409, ERR02→400, ERR13→422...). Python non ha il mapper → OGNI
+   errore dal-py rende 500 (misurato live: ValidationError filter 500 invece di 400). Platform-wide,
+   preesistente a FLE, user-visible su ogni brick python. La macchina riferimento è una pure function —
+   port meccanico, ma merita spec+misura dedicata (tutti i codici ERRxx, non solo VALIDATION).
+2. **Meta-composition gap — il serving python non esegue mai with_column_constraints**: il brick serve il
+   frammento authored nudo (3 colonne) — colonne audit derivate assenti dal meta servito, secret_note
+   invisibile al FE. La convergenza promessa dal docstring entities.py ("the served meta merge") non è
+   implementata nel path serving. Conseguenza: la visibilità FE del campo secured richiede questa wave
+   dedicata (port enforcement FLE in meta_merge + wiring composition brick) — la promessa "campo visibile
+   nel frontend" di W-FLE.3 era prematura: si realizza con quella wave, non con W-FLE.4.
+3. **entity-meta-derivation conformance 0/66 rossa preesistente** — shape drift top-level dei testee python
+   (`{"tableName":...` vs `{"calculated":{},"columns":...` atteso) — debito lane misurato, non regressione
+   di questa wave (entity-meta-merge resta 5/5 verde).
+4. **entity-meta-merge vectors non censiscono casi FLE** — l'enforcement cold-secured di withColumnConstraints
+   non è misurato a livello tribunale in nessuna lingua: estrazione da rinfrescare quando la wave
+   meta-composition porterà l'enforcement in python.
+
+**Boundary rispettati**: RAM query index (W-FLE.5), uniqueness advisory-lock (W-FLE.6), erasure
+crypto-shredding (W-FLE.7), display-template composition, masking per ruolo (inesistente anche in TS —
+decrypt edge role-independent per parità).
+
 
 ### W-FLE.3 checkpoint intermedio (2026-12-23) — core write path CHIUSO e committato
 
