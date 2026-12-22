@@ -494,7 +494,17 @@ prossima slice RS-W11 (schema-domain, 13 casi — schema ownership, dal-rs)
 
 **Spec RED end-user**: eseguire la harness fabric-spec golden/schema-domain/vectors.json contro il testee rs composite — atteso 0/13 con `unknown adapter 'schema-domain'` su ogni caso (adapter inesistente). GREEN atteso post-implementazione: 13/13 byte-exact — resolve/configure sulle shape verbatim dei messaggi di violazione inclusi em-dash U+2014 e regex-literal embedded; connection con search_path `spec, public` / `spec, shared, public`, statement_timeout canonicalizzato PG `30s`/`45s`, application_name riletto verbatim — tutto misurato live sul PG reale via SHOW sulla stessa connessione.
 
-RED meccanico atteso: 0/13 — adapter rs inesistente.
+RED meccanico atteso: 0/13 — adapter rs inesistente. Dimostrato: 0/13 (`unknown adapter`).
+
+### RS-W11 schema-domain — GREEN (2026-12-23)
+
+Harness schema-domain sul testee rs: **13/13 PASS** su PG live — alla prima esecuzione dopo il compile e di nuovo sul composite committato (post-fix clippy, misura-of-record nel batch), misurato tre volte, l ultima su develop mergiato (prova del 9). Modulo `schema_domain.rs` in primebrick-dal-pg: dominio come globale deliberato del modulo (`static RwLock` std — zero nuove dipendenze), validazione ident `^[a-z_][a-z0-9_]*$` come scanner hand-written (regex crate ancora deliberatamente non ammesso), vocabolario SchemaDomainViolationError verbatim incluso em-dash U+2014 e regex-literal JS embedded, esenzione shared-table solo quando effective fuori allowed, table_name assente mai esime. Connection session: catena SET concatenata `"; "` via batch_execute (simple query protocol — l equivalente tokio-postgres dell execute multi-statement psycopg), search_path dedup-prima-occorrenza con public sempre ultimo, statement_timeout solo definito-non-zero, application_name single-quote-escaped; connessione fresca per scenario come il riferimento. Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10, read-path 17/17, events 6/6, schema-domain 13/13 — **dieci superfici rs verdi contemporaneamente**. Compliance matrix: `| schema-domain | + | + | + | + |` — prima superficie a quattro colonne piene nella storia del programma; diff matrix.md una riga + nota di enumerazione automatica; audit cella-per-cella pulito al primo colpo (zero evidenza degradata — la sweep nel worktree era quella onesta rimisurata in RS-W10).
+
+Lezione di test ledgered: il dominio è un globale deliberato di processo — i test cargo che lo toccano devono vivere in UN solo test sequenziale (cargo test è multi-threaded: tre test indipendenti configure/reset si sono corsi la corsa a vicenda, intercettato al primo test run, curato per fusione sequenziale, mai per serializzatore esterno).
+
+Finish governati: feature/rs-w11-schema-domain (dal-rs, merge 2088d99), feature/rs-w11-schemadomain-testee (merge 6ea63bf) + feature/rs-w11-compliance (merge 4e283bd) in fabric-spec — tutti in develop, pushati, cancellati.
+
+prossima slice RS-W12 (service-lifecycle, 7 casi — register/heartbeat/re-register, sdk-rs)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
