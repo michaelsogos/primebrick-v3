@@ -6787,3 +6787,106 @@ di repository-fle-write-path.test.ts. RED genuino iniziale: modulo `primebrick_d
 - **R1** — dal-py `tests/test_fle_write_path.py` su dev PG reale: create con 2 secured → base row pulita (zero colonne secured, errore di schema se si tenta leggerle dal base), ext row con 2 ciphertext formato `enc:v1:<uuid>:<b64url>` che si aprono col DEK fake nei plaintext esatti, key row presente in crypto_keys nella STESSA tx (sonda: rollback forzato → niente key row orfana), audit rows portano ciphertext mai plaintext. RED genuino: il funnel attuale scrive plaintext nelle colonne base — che peraltro non esistono nel DDL `_pii`-shaped: la spec fallisce alla base-row assertion.
 - **R2** — tribunale `fle-write-path` TS-first: gli outcome strutturali del riferimento censiti; python 0/N pre-implementazione.
 - **R3** — update semantics: re-seal con STESSA chiave (una sola key row per subject per sempre), null clear-value → NULL est senza nuova chiave consumata per quel valore, errore codificato senza custody, ValidationError su oggetto.
+
+## W-META.1 — meta-composition serving python: TIC + design (2026-12-23, wave governed)
+
+**Scopo end-user ratificato (priorità 1 della coda, approvata con "procedi")**: il brick python oggi serve
+a `GET /api/v1/entities/test_item/meta` il frammento authored NUDO — zero colonne audit, zero secret_note,
+zero fatti derivati. Il frontend non può mostrare ciò che il meta non dichiara. La wave porta la macchina
+di composizione nel serving path python con parità byte-exact misurata, chiudendo il cerchio FLE verso
+l'utente finale: il campo cifrato e le colonne audit diventano visibili nel frontend.
+
+### Doc receipts (doc:line)
+- `primebrick-dal-v3/src/meta/column-constraints.ts:109` — withColumnConstraints(meta, entityClass): il merge
+  è composizione AUTHORING-TIME invocata dal brick nel modulo .meta.ts, mai nel router (assembleMeta TS
+  entity-router.ts:719 spreada il meta già composto — identico shape al python).
+- `primebrick-us-v3/crm/src/modules/account_kinds/account_kind.meta.ts:12` — il pattern: authored fragment
+  wrappato staticamente; UN meta risolto alimenta DUE consumatori (service narrowing + serving).
+- `primebrick-us-v3/crm/src/modules/customer_consents/list-config.ts:11-19` — il pattern authoring colonne
+  secured: DICHIARATE nel frammento con label/type/order/default_visible, mai fatti secured né flag query.
+- `column-constraints.ts:201-216` — injectDerived: fatti secured serviti (secured:true, hot SEMPRE esplicito,
+  personal_data marker quando true) — class facts, authoring = drift error (column-constraints.ts:823-830).
+- `column-constraints.ts:833-849` — enforcement cold-secured: authored path forza i 3 query flag false
+  espliciti (insertion order prima di nullable); authoring flag:true su cold = boot error costruttivo.
+- **MISURA EMPIRICA TIC (sonda throwaway, golden-verify preliminare)**: il path AUTO-DERIVED TS NON enforcea
+  — colonna cold-secured assente dal frammento esce SENZA chiavi flag (searchable resta implicitamente ON
+  per colonne text). Gap upstream congelato = contratto di parità (ledgered come osservazione per lane TS).
+  Declared: `sortable:false,filterable:false,searchable:false` espliciti in ordine pre-nullable.
+  Contraddizione authored: throw byte-exact verificato. Fatti authored: throw byte-exact verificato.
+
+### Stato misurato (TIC)
+- `primebrick-v3-dal-py/src/primebrick_dal/meta_merge.py` ESISTE (436 righe vs 1419 TS) — superficie
+  entity-meta-merge verde 5/5 sulla famiglia canonica. ZERO copertura secured: niente fatti, niente
+  enforcement (grep secured/hot/cold = zero match). Vocabolario decl python: `field_secured` presente,
+  `secured_hot`/`personal_data` ASSENTI (entity.py:58, authoring.py:161-183).
+- Serving brick: `test_item_meta.py` frammento nudo → service_routes.py:56 + services/test_items.py —
+  entrambi i consumatori prendono lo stesso oggetto: la composizione in authoring-time copre entrambi
+  per costruzione (mirror esatto del TS). entity_service.py:155-192 deriva searchable/filterable dal meta:
+  col merge gli universi query si allineano al contratto servito (audit colonne entrano — comportamento
+  CORRETTO del riferimento, non regressione).
+- Brick decl: TEST_ITEM_DECL già porta field_secured=True su secret_note (entities.py) — il merge python
+  oggi lo ignorerebbe silenziosamente.
+
+### Disegno (3 repo, ordine governed)
+1. **fabric-spec — estensione superficie entity-meta-merge** (misura prima, mai fabbricare):
+   fixture `merge_secured` = famiglia canonica + cold-secured text + hot-secured-personal text;
+   casi: auto-derived (gap congelato), declared (enforcement completo), hot-declared (nessun enforcement),
+   contradiction-throws, facts-authored-throws. Testee python mirror esteso (EntityDecl mirror del fixture).
+   RED misurato atteso: python diverge sui fatti/enforcement.
+2. **dal-py — port**: vocabolario decl Column.secured_hot/personal_data + authoring column() kwargs
+   (mirror @FieldSecured opts); meta_merge injectDerived fatti secured (ordine spread byte-exact);
+   authored-path enforcement cold (force 3 flag false pre-nullable + contradiction/fatti throw byte-exact);
+   auto-derived INVARIATO (parità col gap upstream). Tribunale verde esteso + regressioni 120/120.
+3. **us-v3 — wiring brick**: test_item_meta.py dichiara secret_note nel frammento (pattern customer_consents:
+   label/type/order/default_visible:false) e wrap with_column_constraints(fragment, TEST_ITEM_DECL).
+   Prova del 9: /meta live composto + regressione list/decrypt invariata.
+
+### Spec RED end-user (prima dell'implementazione)
+- **R1** — sdk-py `tests/test_meta_serving_dx.py`: server reale in-process, GET /meta → le colonne audit
+  canonicali presenti con band order corrette, uuid pinned order:-1 sticky, secret_note presente con
+  secured:true/hot:false e i 3 query flag false espliciti, display_field contract (name nullable:false,
+  min_length derivato). RED genuino atteso: oggi il meta è il frammento nudo — tutto assente.
+- **R2** — tribunale entity-meta-merge esteso: python RED sui casi secured pre-port.
+- **R3** — prova del 9 live: matrice /meta del brick vero + regressione list 200 con decrypt intatto.
+
+### W-META.1 CHIUSA (2026-12-23) — meta-composition serving python, tribunale 10/10, prova del 9 live 10/10
+
+**End-user outcome**: `GET /api/v1/entities/test_item/meta` sul brick python ora serve il meta COMPOSTO
+— frammento authored + fatti della classe entity — byte-parity col riferimento TS. Il campo cifrato
+secret_note e le colonne di audit sono ora visibili nel frontend: il cerchio FLE si chiude per l'utente finale.
+
+**Catena delle evidenze**:
+1. RED tribunale misurato: superficie entity-meta-merge estesa 5→10 casi (fixture merge_secured = famiglia
+   canonica + cold-secured + hot-secured-personal); python 5/10 — il vocabolario decl non poteva nemmeno
+   esprimere la fixture (secured_hot/personal_data assenti).
+2. RED spec end-user misurato: `py-boilerplate/tests/test_meta_composition_dx.py` — server reale in-process
+   sulla production wiring ESATTA del brick (`build_route_handler()` + provenance off documentato), 6/7 fail
+   genuini: meta 200 ma frammento nudo (zero audit, zero uuid, zero secret_note, zero write contract).
+3. Port dal-py: vocabolario Column.secured_hot/personal_data + authoring kwargs; meta_merge — fatti secured
+   in inject_derived (secured/hot sempre esplicito/personal_data marker, ordine spread byte-exact),
+   enforcement cold-secured authored-path (3 flag forced false pre-nullable; contradiction+fatti-authored
+   throw byte-exact), write_once serving. Auto-derived INVARIATO per parità col gap upstream misurato.
+4. GREEN: tribunale 10/10 python E TS autoconsistente; spec 7/7; regressioni dal-py 120/120; governance green.
+5. Prova del 9 live 10/10: unsigned 401 enforcement; meta composto (authored lead name/note/enabled/secret_note,
+   audit bands 2100-2900 esatte, uuid pin order:-1/sticky/hidden, secret_note secured:true hot:false con i 3
+   flag false espliciti, created_by lazy-ref shape, name write contract nullable:false/min5/max120);
+   regressione list 200 — 13 righe, decrypt plaintext intatto, zero ciphertext nel wire.
+
+**Scoperte ledgered**:
+- **anonymized_at auto-injection** (entity-decorators.ts:1799-1820, piece 7.5): il TS inietta la colonna
+  write-once di erasure nel meta collection di OGNI classe con colonne secured. Il python NON la porta —
+  né nel decl authoring né nella tabella fisica test_items. È scope del piano dichiarativo
+  (superficie entity-meta-derivation, debito rosso pre-esistente 0/66) con implicazioni di migrazione
+  schema — NON wave corrente. Il testee mirror la dichiara esplicitamente per la parità del merge.
+- **Gap upstream congelato**: il path auto-derived TS non enforcea i query flag per cold-secured (la colonna
+  esce senza chiavi flag — searchable implicitamente ON per text). Parità preservata byte-exact; osservazione
+  per la lane TS — stessa famiglia del gap FLE_SECURED_QUERY di W-ERR.1.
+- **Debito lane riparato in wave**: test_entities_authoring non aggiornato quando secret_note landed in
+  W-FLE.3 (2 fail) + test_boilerplate non aggiornato al typing EntityRouteDecl di W-TYPES.1 (1 errore) —
+  brick suite ora 19/19 (baseline pre-wave misurata: stessi 3 rossi, mai causati da questa wave).
+- Debiti stranieri invariati (4 rossi spec matrice, mai miei): rs registration lag type-mapping,
+  migration-outcomes py drift 3/8, service-lifecycle census gap.
+
+**Lezione di misura incamerate**: il registry canonico committed era stale (counts.total 615 vs 641 entries
+reali) — la rigenerazione machine-derived lo ripara silenziosamente; il diff caso-per-caso va sempre verificato
+(multiset, non count field) prima di committare.
