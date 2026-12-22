@@ -6456,6 +6456,73 @@ La voce di decomposizione «generazione DDL crypto_keys+_pii in migrations pytho
 7. **Prova del 9** — end-state DB reale: riga scritta via funnel python governed → base row senza colonne secured, ext row ciphertext che si apre col DEK, key row presente, plaintext mai apparso in `pg_stat_statements`/staging (sonda a campione sui log) — il risultato come lo vede l'utente sul DB, mai il meccanismo.
 8. **Wiring brick/create_microservice — DIFFERITO e ledgered**: la creazione dell'iniezione MeshDekCustody nel bootstrap python appartiene alla wave read-path (W-FLE.4) quando il round-trip diventa visibile end-user sul brick; qui si misura il meccanismo a parità. Nota: clone reseal e audit-ciphertext sono dentro la misura solo se il funnel python li possiede già — audit write python è inline nell'executor (verificato) quindi il ciphertext-on-audit entra in scope.
 
+### W-FLE.3 fase 2 — doc receipts boot wiring + disegno (2026-12-23)
+
+**Decisione utente**: opzione A — test_item guadagna un campo secured dimostrativo (`secret_note`); divergenza
+documentata e reversibile dal mirror TS (il boilerplate TS non ha campi secured — quando il TS la aggiungerà
+convergono). Il boilerplate python diventa l'esempio vivente FLE per i brick author futuri.
+
+**DOC RECEIPTS (doc:line letti questa sessione)**:
+
+| doc:line | fatto | conseguenza |
+|---|---|---|
+| crm/src/db/dal.ts:30-52 | initDal costruisce RedisMeshRootStore() IO-free + MeshDekCustody(store) iniettato nel config dal; syncCrmMesh() best-effort post-boot | il wiring custody è costruzione senza I/O; il sync arriva dopo |
+| crm/src/index.ts:118-122 | onReady: syncCrmMesh() dopo il factory boot — la finestra pre-sync è coperta dal fail-closed | ordinamento boot: sync nel punto on-ready equivalente python |
+| kms/rotation-sweep-wiring.ts:92-98 | hint subjects galahad.rotation_committed / galahad.rotation_retired | la sottoscrizione hint python ri-synca il mesh su quei subject; lo sweep re-wrap è piece-10, wave futura |
+| crm patch 20261214235209 (DDL) | crypto_keys shape congelata: subject_id text PK, wrapped_dek text nullable, created_at clock_timestamp, destroyed_at nullable + tabella _pii entity_uuid PK | mirror DDL byte-oriented nel patch boilerplate python |
+| piano:6176 nota lane | ammissione redis-py allocata a W-FLE.3 | redis==8.2.1 (upload 2026-12-14, 9 giorni — regola 7gg soddisfatta) |
+| sdk-py kms_mesh.py:165-450 | MeshRootStore/InternalKmsProvider/MeshDekCustody/sync_mesh_from_infra GIÀ shipped (W-FLE.2) — mancano anchor probe pg helpers e il wiring boot | la wave cabla, non reimplementa |
+
+**DESIGN fase 2**:
+1. sdk-py: pin redis==8.2.1 + helpers anchor_exists_pg/max_anchor_generation_pg (mirror mesh-client-sync.ts ports);
+   create_microservice non cambia — il mirror TS mette il wiring nel brick (dal.ts + onReady), non nella factory.
+2. py-boilerplate dal.py: mesh store module-singleton IO-free + MeshDekCustody + sync_boilerplate_mesh() async
+   best-effort con redis client (redis.asyncio) + probe pg tramite conn psycopg.
+3. py-boilerplate __main__: on_ready chiama sync + sottoscrive hint rotation su NATS → re-sync (mai materiale sul bus).
+4. services/test_items.py: make_entity_service(..., fle_custody=custody()).
+5. entities.py: secret_note secured su TestItemEntity + patch migrazione crypto_keys + test_items_pii mirror DDL.
+6. prova del 9: POST/PUT HTTP reali sul brick vivo, verifica DB diretta.
+
+### W-FLE.3 CHIUSA (2026-12-22) — prova del 9 live verde, tutto committato+pushato
+
+**Prova del 9 misurata sul dev-stack reale** (probe interno al container, firma proof-of-possession
+reale via materiale vault letto da PG — la stessa via che il boot del brick percorre):
+
+| misura | esito |
+|---|---|
+| POST non firmata | **401 AUTH_SIGNATURE_MISSING** — enforcement reale, non decorativo |
+| POST firmata create con secret_note | **201** — vault gen 360, risposta senza il campo secured nel payload |
+| base row `test_items` | plaintext assente, colonna secret_note fisicamente inesistente |
+| ext row `test_items_pii` | envelope `enc:v1:<uuid>:...` subject-bound, zero plaintext |
+| key row `crypto_keys` | 1 riga, wrapped_dek presente, destroyed_at null — nata atomica |
+| scansione plaintext su ogni colonna text di entrambe le tabelle | zero leak |
+| PUT update (con version — la 500 iniziale era il contratto optimistic-concurrency che lavora) | **200** |
+| reseal update | ciphertext cambiato, key count stabile a 1, wrapped_dek identico, created_at identico — **mai ruotata** |
+| roundtrip live | sync mesh adopted gen 10 anchor_sealed → resolve_dek via MeshDekCustody reale (redis+PG live) → open_field_value → **plaintext esatto riemerso** |
+
+**Bug reale trovato e riparato nella prova**: ordinamento boot — mesh store costruito lazy alla prima
+richiesta (composizione servizi lazy) ma il sync on_ready lo precede → skip permanente, custody
+fail-closed per sempre. Riparato mirrorando il riferimento crm/dal.ts: costruzione I/O-free dentro
+init_dal() al boot.
+
+**Trappola git trovata e riparata**: `.git/info/exclude` di us-v3 portava una riga locale `py-boilerplate/`
+(epromessa del 2026-12-19, stato superato) — rendeva invisibili TUTTI i nuovi file del brick; la patch
+DDL 007 stava per non essere committata. Rimossa la riga stantia; unico file emerso: la patch stessa.
+
+**Note oneste**: audit trail table non censita nel brick (Auditable = stamping created_by/version;
+il trail audit-ciphertext e verita' della spec dal-py 6/6, non del pilota). Container dev: redis-py
+installato effimero per la prova — la permanenza e' nel pin Dockerfile committato (prossimo rebuild immagine).
+
+**Commit (merge develop, pushati)**: dal-py `92b6a5f` (core write path + custody threading),
+sdk-py merge post-`ea2ffca` (redis client + anchor probes + factory wiring),
+us-v3 `53859b0` (brick wiring + campo secured + patch DDL + Dockerfile pin).
+Spec: dal-py 6/6 FLE + regressioni 113/113; sdk-py 154/154; governance verde entrambi.
+Brick sano: container healthy, zero errori nei log post-prova.
+
+**Residui aperti verso W-FLE.4 (read path)**: TEST_ITEM_META FE-served non porta il campo secured
+(deliberato — il read decrypt join e' la macro-wave successiva); rebuild immagine dev per rendere
+redis-py permanente; sweep re-wrap rotation piece-10 wave futura.
+
 ### W-FLE.3 checkpoint intermedio (2026-12-23) — core write path CHIUSO e committato
 
 **Spec RED misurato**: `primebrick-v3-dal-py/tests/test_fle_write_path.py` — integrazione PG reale, mirror
