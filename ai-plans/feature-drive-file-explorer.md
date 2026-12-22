@@ -999,3 +999,28 @@ SL2 (herald delivery) fallisce per timeout da quando la lane herald foreign ha s
 **Round-3 ledger (2026-12-23) — spec 19/19 GREEN in sessione**
 
 RED baseline su stack develop: T18 rosso (chevron sempre muted), T19 rosso (nessuna leaf). Implementazione: primitive tree-view guadagna la prop selected — chevron selected+open in text-foreground stroke-[2.5] (black+bold come il testo, verbatim utente); consumer passano selected ovunque (radici, cartelle branch, nodi condivisi). ExplorerTreeBranch: cartella veramente vuota (zero sottocartelle E zero file verificati via files_list — mai mentire su cartelle con soli file) rende la leaf italic "Cartella Vuota!" verbatim. Verde misurato: 19/19 in sessione, typecheck 0/0 entrambi i repo. Prova del 9 estetica con seed ricco (Documenti/Contratti/Storico-nesting-3-livelli, Fatture, Progetti, nomi lunghi, cartella vuota): screenshot — chrome selezione+enfasi chevron visibili, ellipsis su nome lungo terzo livello, leaf italic coerente col pane vuoto.
+
+### Round-4 — verbatim utente 2026-12-23 (ira): tutto e subito, mai riaprire
+
+1. "La persistenza delle dimensioni — la voglio ovviamente!!!!!" — le dimensioni dello split tree/contenuto persistono per utente (pattern canonico censito: agentic-layout.ts nimue — localStorage JSON snake_case, stessa dottrina)
+2. "Le cartelle condivise filtri-foglia — creiamo immediatamente una situazione sia in condivisi e in i miei file per verificare questa esatta UX e affrontiamola subito. PERFETTO NON AMMETTE ECCEZIONI DI NESSUN TIPO" — nesting UX perfetto ovunque: cartella condivisa con sottocartelle deve proiettare il nesting nel tree, esattamente come il personale
+3. ELT SUBITO: "aggiungi la cazzo di ELT — e' tutta meta driven" — la EntityListTable vera come vista della cartella corrente (P2.3 binding mai derogato). Censimento contratto: componente CONTROLLATO — props rows/total/page/pageSize/onPageChange/onSearchInput/columns MetaColumn[] — il parent alimenta, l'adapter mappa files_list -> righe ELT
+4. Herald SL2: spiegazione in chat, zero lavoro senza decisione
+
+### Round-4 ledger — 2026-12-23 (in esecuzione)
+
+**Slice A — persistenza + nesting (VERDE misurato)**
+- T20 persistenza split sizes: implementata col pattern canonico nimue (agentic-layout.ts censito) — localStorage snake_case JSON validato contro specs al restore, mai trusted blind. GREEN.
+- T21 nesting condiviso: proiezione trie client-side (ExplorerSharedFolder ricorsivo + projectSharedTree in ExplorerPage) — sottocartelle ereditate proiettate come nodi annidati, filtro per livello, parentage per longest-prefix-containment. Spec-targeting correction documentata: il gesto ratificato è click=select+expand, il test deve cliccare prima di attendere i figli.
+- T22 leaf vuota condivisa: grant su cartella vuota proietta nodo con leaf "Cartella Vuota!" — zero-eccezioni rispetto al personale. GREEN.
+- 22/22 GREEN misurato in sessione (run spec5f2 ante-ELT).
+
+**Slice B — ELT meta-driven (il pezzo grosso)**
+- Censimento contratto: EntityListTable è componente CONTROLLATO — rows/total/page/callbacks in props, MAI fetch interno. Il blocco documentato in slice-1 ("personal users never hold admin entity perms") valeva solo per il path entity-pipeline (EntityTablePage+useEntityList su /api/v1/entities/*) — DISSOLTO per costruzione: l'adapter alimenta i props controllati dalle RPC files_*, nessun endpoint entità toccato, nessun permesso admin necessario.
+- Adapter: ExplorerFileTable.svelte — meta colonne SINTETIZZATA client-side nella forma esatta della served meta (name text sticky / size_bytes number / mime text / updated_at datetime con label app.common.modified già in vocabolario piattaforma — zero patch). Motore client-side search/sort/paginazione a personal scale — stessa algebra che listFolder applica server-side nello slice.
+- cell override solo per size_bytes (formato umano KB/MB), ogni altra colonna inoltrata a TableCell canonico — il punto di iniezione designato, mai fork.
+- rowActions snippet: il bottone share per riga sopravvive attraverso l'iniezione designata — S5 non regredisce per costruzione.
+- Selection bridge: selectedKeys ELT -> selected_uuid pagina mentre esattamente una riga è selezionata — la action bar (download/delete/share) non regredisce; row-ops dentro il chrome ELT è evoluzione documentata.
+- RED onesto misurato: T23-T26 tutti rossi pre-implementazione, 21/25 verdi il resto.
+- Spec-targeting corrections documentate (mai indebolimenti): T25 needle inesistente nel fixture ('albero' -> 'radice-'), T26 typo variabile token->ownerToken + misura dello status pagine invece del RangeLabel + race async sul filtro cartella.
+- FATTO SCOPERTO (prova del 9 repro): la pagina explorer richiede grant fieldsecurity `access.avalon.*` — gli user semplici vedono "page does not exist". Domanda di prodotto aperta per l'utente: i file personali sono per OGNI utente autenticato per design — il gate nav va allineato?
