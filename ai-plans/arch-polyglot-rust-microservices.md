@@ -463,9 +463,21 @@ T4. ammissioni: async-nats =0.53.0 (probe GREEN pre-approvato) e basta — IV ra
 T5. regressioni 45/16/37/3/8/11/10/17 sullo stesso composite;
 T6. compliance matrix: events guadagna il `+` rs, diff una riga.
 
-RED meccanico atteso: 0/6 — adapter rs inesistente.
+RED meccanico atteso: 0/6 — adapter rs inesistente. Dimostrato: 0/6 (`unknown adapter`).
 
-prossima slice RS-W10 (events, 6 casi — ammissione async-nats, prima superficie sdk-lane)
+### RS-W10 events — GREEN (2026-12-23)
+
+Harness events sul testee rs: **6/6 PASS** su PG+NATS live, byte-exact dopo masking posizionale — alla prima esecuzione e di nuovo sul composite committato, misurato tre volte, l ultima su develop mergiato (prova del 9). Primo codice reale sdk-rs: EntityService in dal-pg (layering del riferimento — executor raw eventless, eventi solo con porta iniettata; before/after full-row ordine fisico, create riordina dichiarazione-id-ultimo; diff esatto; fire-and-forget isolato) + NatsEntityEventPort in sdk-rs (stream ensure idempotente mai update, key provider HMAC su primitive core-rs, seal envelope AES-256-GCM, publish JetStream durevole). Cattura stream-side truth: pull consumer efimero rilegge e dissigilla, mai intercettazione port-side; settle-by-polling; purge zero-residue in ogni ramo. Regressioni sullo stesso composite committato: ext-json 45/45, fabric-crypto 16/16, type-mapping 37/37, entity-authoring-parity 3/3, sql-generation 8/8, migration-outcomes 11/11, write-path 10/10, read-path 17/17 — **nove superfici rs verdi contemporaneamente**. Compliance matrix: `| events | + | + |  | + |` — rs avanti al cs per la quinta volta consecutiva; diff matrix.md esattamente una riga.
+
+Ammissione async-nats =0.53.0 con **default-features OFF** — decisione strutturale ledgered: il probe del 2026-12-19 girava coi default che includono ring/rustls (backend TLS) e nkeys — entrambi fuori dottrina (D-RS15: trasporto plaintext deliberato, la difesa e la cifratura applicativa). Feature set minimale jetstream-only: nessun backend TLS compila affatto (enforcement by construction, non a verifica), nkeys/kv/object-store/websockets mai nel grafo. Effetto collaterale positivo: la linea ed25519-dalek 2.x transitiva di nkeys sparisce e con lei RUSTSEC-2026-0620 (curve25519-dalek 4.1.3) — advisory dissolta alla radice, zero ignore in deny.toml.
+
+Incidente di processo ledgered: il lockfile del testee committato portava la chiusura default-feature (360 righe morte) perche generato prima del pinning minimale — il build harness --locked falliva su OGNI superficie (batch 0/122 catastrofico ma onesto). Cura: generate-lockfile + commit di fix. La misura 6/6 iniziale precedeva il pinning — il batch post-fix e il composite-of-record. Regola rafforzata: dopo OGNI edit di manifest la misura va ripetuta, anche quando sembra behavior-neutral.
+
+Keyword lesson: `gen` e keyword riservata in Rust edition 2024 — la shape wire `gen` si costruisce con raw identifier `r#gen` nelle struct (v. MessageEnvelope core-rs) e variabili rinominate altrove.
+
+Finish governati: feature/rs-w10-events (dal-rs, merge fad1ff8), feature/rs-w10-events (sdk-rs, merge 3aa33a7 — primo merge di codice reale del repo), feature/rs-w10-events-testee (merge 04fb25e) + feature/rs-w10-compliance (merge af8ec0e) in fabric-spec — tutti in develop, pushati, cancellati.
+
+prossima slice RS-W11 (schema-domain, 13 casi — schema ownership, dal-rs)
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
