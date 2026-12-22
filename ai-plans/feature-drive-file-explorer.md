@@ -989,3 +989,13 @@ SL2 (herald delivery) fallisce per timeout da quando la lane herald foreign ha s
 **Aperto onesto**: persistenza dimensioni split non implementata in questo round (non era nella lista a-e — ricaricando si torna a 300px); cartelle condivise renderizzate come filtri foglia senza nesting interno (i file ereditati stanno nel pane, mai nel tree); divider tone muted canonico molto sottile — l'utente giudica visivamente.
 
 **T17 race fix (stessa sessione)**: la prova del 9 ha esposto il bug JIT-provisioning — ensurePersonalNamespace era check-then-act e il mount parallelo (files_list+files_tree+shared) produceva unique-constraint 409 visibile in toast per utenti freschi. RED riprodotto in spec (T17 burst parallelo, falliva), riparazione canonica: catch sul create + re-read del vincitore, rethrow solo se assenza reale. GREEN misurato: T17 passa, suite 17/17. Corsa isolata dopo readiness avalon (una corsa contaminata dal restart hot-reload — scartata, non evidenza).
+
+### Round-3 raffinamenti tree — verbatim utente 2026-12-23, mai riaprire senza contro-decisione
+
+1. "quando un elemento e' selezionato e' anche automaticamente aperto, si chiude solo con la chevron, semplifichiamo la discesa" — semantica select-implica-aperto CONFERMATA (gia' implementata round-1/2); NUOVO: "quanto e' aperto e la chevron gira, se e' anche l'elemento selezionato allora la chevron deve essere black o bold come il testo" — chevron della riga selezionata+aperta prende colore/peso del testo
+2. "se quando apro una folder, questa e' vuota, voglio una leaf che dice in italico 'Cartella Vuota!'" — leaf informativa in italico dentro la cartella espansa veramente vuota (zero sottocartelle E zero file — mai mentire su cartelle con soli file)
+3. seed estetico: cartelle e file nella root e dentro le cartelle di "I miei file" per il test estetico visivo
+
+**Round-3 ledger (2026-12-23) — spec 19/19 GREEN in sessione**
+
+RED baseline su stack develop: T18 rosso (chevron sempre muted), T19 rosso (nessuna leaf). Implementazione: primitive tree-view guadagna la prop selected — chevron selected+open in text-foreground stroke-[2.5] (black+bold come il testo, verbatim utente); consumer passano selected ovunque (radici, cartelle branch, nodi condivisi). ExplorerTreeBranch: cartella veramente vuota (zero sottocartelle E zero file verificati via files_list — mai mentire su cartelle con soli file) rende la leaf italic "Cartella Vuota!" verbatim. Verde misurato: 19/19 in sessione, typecheck 0/0 entrambi i repo. Prova del 9 estetica con seed ricco (Documenti/Contratti/Storico-nesting-3-livelli, Fatture, Progetti, nomi lunghi, cartella vuota): screenshot — chrome selezione+enfasi chevron visibili, ellipsis su nome lungo terzo livello, leaf italic coerente col pane vuoto.
