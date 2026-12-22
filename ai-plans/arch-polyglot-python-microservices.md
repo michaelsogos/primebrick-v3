@@ -6890,3 +6890,114 @@ secret_note e le colonne di audit sono ora visibili nel frontend: il cerchio FLE
 **Lezione di misura incamerate**: il registry canonico committed era stale (counts.total 615 vs 641 entries
 reali) — la rigenerazione machine-derived lo ripara silenziosamente; il diff caso-per-caso va sempre verificato
 (multiset, non count field) prima di committare.
+
+## W-DERIV.1 — piano dichiarativo python (entity-meta-derivation): TIC + design (2026-12-23, wave governed)
+
+**Scopo end-user (priorità 1 della coda, approvata con "procedi")**: il piano dichiarativo python — come
+una classe entity decorata diventa fatti fisici — oggi è una trascrizione minimale senza macchina di
+derivazione né validazione. La superficie entity-meta-derivation misura rosso 0/66 da sempre (debito
+pre-esistente della lane). La wave porta la macchina di derivazione byte-conforme e la integra
+nell'authoring: le classi decorated python guadagnano la validazione costruttiva al boot (dichiarazioni
+illegali rifiutate con gli stessi errori del TS) e l'iniezione automatica di anonymized_at per entità
+con colonne secured (piece 7.5 — il marcatore write-once delle cancellazioni privacy).
+
+### Doc receipts (doc:line)
+- `primebrick-dal-v3/src/meta/entity-decorators.ts:1609` — getEntityPersistenceMeta: la macchina di
+  riferimento (2352 righe il modulo: derivazione + spine di validazione decorator-time e derivation-time).
+- `entity-decorators.ts:1799-1820` — anonymized_at auto-injection (piece 7.5, Q-mixin-B ratificata):
+  qualsiasi entità con colonne secured guadagna la colonna write-once timestamptz nullable jsType:instant.
+- `primebrick-v3-fabric-spec/tools/entity-meta-derivation-fixture.ts:96` — serializeMeta: l'output golden
+  è KEY-SORTED ricorsivamente (undefined-dropping) — NESSUN vincolo insertion-order sul piano derivazione;
+  bigint → tag {k:"bigint",v:digits}. La parità byte più dura (ordine chiavi) non esiste su questa superficie.
+- `entity-meta-derivation-fixture.ts:121-200` — materializeEntityClass: il contratto input — wire doc
+  snake_case → decorator class → derivazione reale. I throw decorator-time E derivation-time sono entrambi
+  outcome congelati (la fase che produce l'errore è irrilevante per la parità).
+
+### Stato misurato (TIC)
+- Superficie: 66 casi — 25 derivazioni positive (30 chiavi fatto colonna: auditableType, cloneType,
+  defaultSql, deletableType, fieldSecured, ianaOf, inferredPgType, isAuditable, isClone, isDeletable,
+  isKey, isPartition, isRetention, isUnique, jsType, nullable, nullableAuthored, ownershipEdge,
+  partitionOpts, personalData, pgType, propertyKey, reasonOf, refEntity, retentionOpts, seqBound,
+  sqlName, usePostgresIdentity, writeMode) + 41 rifiuti di validazione byte-exact.
+- Famiglie: reason-of 9, iana-of 7, default 6, unique-index 5, partition-child-of 5, foreign-key 4,
+  sequence 4, index 3, partition 3, retention 3, calculated 2, events-config 2, write-mode 2, + singoli.
+- Python oggi: testee transcription minimale — nessuna macchina di derivazione, vocabolario decl senza
+  partition/retention/events/reason-of/unique-index. RED genuino misurato 0/66.
+- dal-py authoring.py esiste e deriva EntityDecl per i mattoni vivi (audit/deletable/key/ref/field_secured/
+  sequence/iana_of/write_once già in vocabolario snake) — la macchina nuova deve INTEGRARSI, non sostituire.
+
+### Disegno (ordine governed, oracle-driven)
+1. **dal-py `meta_derivation.py`** — la macchina: input modello registrazione colonne (mirror dei fatti
+   che i decoratori TS scrivono), output persistence meta nella shape del contratto. Implementazione
+   oracle-driven per famiglie: il golden è la verità byte-level, il tribunale dà feedback immediato.
+   Il testee materializza il wire doc nel modello python esteso e proietta l'output (key-sorted, bigint
+   tagged, None-dropping).
+2. **Vocabolario decl esteso** — Column/EntityDecl guadagnano i fatti mancanti (partition, retention,
+   events, reason_of, unique_indexes, clone, ownership_edge già parziale...) — la stessa estensione che
+   l'authoring userà. Decisione architetturale: la macchina opera sul modello registrazione (mirror TS),
+   EntityDecl resta la vista consumata dai consumatori esistenti — zero riscrittura dei consumer.
+3. **Integrazione authoring** — derive_decl passa per la macchina: validazioni al class-definition time,
+   anonymized_at iniettato. Impatto brick: TEST_ITEM_DECL guadagna la colonna fisica → patch additiva
+   nullable timestamptz + write/read path la proiettano null (mai scritta da CRUD: system-owned).
+4. **Prova del 9**: brick vivo — meta serve anonymized_at, la colonna fisica esiste in test_items,
+   write/read invariati, validazione costruttiva dimostrata (dichiarazione illegale rifiutata al boot).
+
+### Scope onesto
+Wave grande — la macchina più grossa mai portata dalla lane (~740 righe di funzione TS + spine di
+validazione). Checkpoint intermedi legittimi per dottrina di lane: il tribunale misura il progresso
+per famiglia. Mai fabbricare verde: ogni caso passa solo quando il byte-match è reale.
+
+## W-DERIV.1 — CHIUSA: piano dichiarativo python byte-conforme + anonymized_at vivo (2026-12-23)
+
+**Esito: GREEN completo su tutti i piani misurati.**
+
+### Misure finali
+- **Tribunale**: entity-meta-derivation python **66/66 byte-exact** (era 0/66 — debito pre-esistente
+  della lane ora chiuso). 25 derivazioni positive (30 chiavi fatto colonna) + 41 rifiuti di validazione,
+  inclusi i casi patologici (asimmetrie decorator-time/derivation-time, override chains nullable).
+  Convergenza in due giri oracle-driven: 63/66 al primo, tre divergenze genuine corrette (calculated
+  sqlName defaults al property key — il fixture ignora il wire sql_name; indexOpts empty-dict truthiness
+  TS-object vs python-falsy; validazione decorator-time empty-string iana/reason).
+- **Spec end-user brick**: 8/8 — iniezione anonymized_at (fatti: timestamptz nullable write-once
+  jsType instant), mai user-writable, controllo negativo su entità non-secured, validazione boot-time
+  (iana partner missing, sequence non-text, iana+sequence combined) al class-definition time.
+- **Regressioni**: dal-py 120/120, brick 27/27 (19 precedenti + 8 nuovi), governance verde.
+- **Prova del 9 sul brick vivo — 8/8**: colonna fisica presente (timestamptz nullable — la patch
+  W-FLE.3 la portava GIÀ, schema preparato in anticipo: zero migrazioni necessarie); meta unsigned 401;
+  meta serve anonymized_at (type datetime, nullable, write_once:true); create 201 senza il marcatore
+  nell'input (system-owned); read-back lo espone null (mai erased); lista 200 zero ciphertext;
+  rifiuti boot-time coi messaggi byte-contract del riferimento.
+
+### Architettura landed
+- `primebrick_dal/meta_derivation.py` (1240 righe) — il port della macchina: sequence grammar gate,
+  sequence_bound_uuid (sha256 deterministic mirror), infer_pg_type runtime cascade (explicit → semantic
+  pin → jsType pin → text fallback; MAI annotazioni — nel riferimento sono cancellate a transpile),
+  materialize_decl (decorator semantics in fixture-order, FK-target/parent synthesis), derive_persistence_meta
+  (la macchina completa: per-column enforcement seq/writeMode/fieldSecured, anonymized_at injection,
+  iana/reason resolution, calculated/partition/retention/child-of/index/fk/unique-index spine),
+  serialize_meta. Error typing: TypeError vs JsError mirror della distinzione TS TypeError/Error
+  (contratto byte nei messaggi congelati).
+- **Integrazione authoring** (authoring.py derive_entity_decl): la classe decorata traduce i fatti in
+  registrazioni macchina e ci gira derive_persistence_meta come VALIDATION PASS al class-definition time —
+  UNA macchina, mai una spine duplicata. L'iniezione anonymized_at rifluisce nel decl fisico in coda
+  all'inventario (mirror insertion-order riferimento; esclusa dal writable domain: system-owned, la
+  erasure operation la scrive via privileged path — evidenza repository.ts:692).
+- Byte-parity brick aggiornata CON DISCLOSURE: inventario +anonymized_at (evoluzione intenzionale).
+
+### Scoperte e debiti ledgered
+1. **migration-outcomes python rosso 3/8 affiorato in matrice** — divergenza trust-keyring pre-esistente
+   (misura fresca 2026-12-22, NON di questa wave): la matrice non mente, il debito è della lane migrazioni.
+2. **Spec matrice census rs stantio** — 4 fallimenti matrix-spec pre-esistenti confermati identici
+   (rs type-mapping cell, service-lifecycle per-case, migration python totals, rs census): debito
+   straniero mai toccato. Oracle byte-identical VERDE.
+3. **Preservazione evidenza rs entity-meta** — artefatto ricostruito dalla misura committata dalla lane
+   rs stamattina (8b426d0, 1/1) perché il dockerized rs non ri-misura da questo worktree (decimal-rs
+   mount assente, pratica W-ERR.1 ratificata): la matrice non cancella verità misurata.
+4. Write-mode runtime plane (write-once/only enforcement write-path) resta frontier — il decl porta
+   il FATTO, l'enforcement write-path è la wave write-modes (superficie già censita rossa).
+
+### Commit
+- dal-py: feature lane governed (meta_derivation + authoring integration)
+- fabric-spec: testee rewrite + matrice rigenerata
+- us-v3: spec end-user + byte-parity disclosure
+- workspace: questo ledger
