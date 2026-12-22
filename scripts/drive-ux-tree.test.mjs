@@ -587,6 +587,47 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(rowsPage1 + rowsPage2, 30, `the two pages must cover exactly the 30 files — got ${rowsPage1}+${rowsPage2}`);
   });
 
+  await test('T27: EVERY folder carries a chevron — personal AND shared, files-only included (user verbatim round-5)', async () => {
+    // user verbatim 2026-12-23: "chevron su ogni cartella" — the leaf-guard
+    // that stripped chevrons from files-only folders was an unratified
+    // initiative and it DIES. A files-only folder carries the chevron exactly
+    // like any other: personal tree AND shared projection, zero exceptions
+    const chevronOf = async (locator) => {
+      const btn = locator.locator('button').first();
+      return await btn.locator('svg').first().count();
+    };
+    // personal: the seeded FOLDER carries a file and no subfolders — the
+    // chevron must exist on its row (carried conformance, already true)
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    const personalFolder = page.locator(`[data-testid="tree-folder-${FOLDER}"]`);
+    await personalFolder.waitFor({ timeout: 15_000 });
+    const personalSvg = await personalFolder.locator('button').first().locator('svg').count();
+    assert.ok(personalSvg >= 2, `the personal files-only folder must carry the chevron svg beside the folder icon — got ${personalSvg} svgs`);
+    // shared: the shared folder projection carries files and the nested
+    // fixture — every node must carry the chevron, files-only nodes included
+    const ctx4 = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page4 = await ctx4.newPage();
+    page4.setDefaultTimeout(20_000);
+    await loginViaForm(page4, viewer);
+    await page4.goto(`${FE_BASE}${FILES_URL}`, { waitUntil: 'domcontentloaded' });
+    await page4.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
+    await page4.locator('[data-testid="tree-root-shared"] button').first().click();
+    const sharedFolder = page4.locator(`[data-testid="tree-shared-folder-condivisa-${RUN}"]`);
+    await sharedFolder.waitFor({ timeout: 15_000 });
+    const sharedSvgs = await sharedFolder.locator('button').first().locator('svg').count();
+    assert.ok(sharedSvgs >= 2, `the shared folder row must carry the chevron svg beside the folder icon — got ${sharedSvgs} svgs`);
+    // the deepest files-only node: expand the chain and measure the leaf-level folder
+    await sharedFolder.locator('button').first().click();
+    const sub = sharedFolder.locator(`[data-testid="tree-shared-folder-sotto-${RUN}"]`);
+    await sub.waitFor({ timeout: 15_000 });
+    await sub.locator('button').first().click();
+    const deep = sub.locator(`[data-testid="tree-shared-folder-fondo-${RUN}"]`);
+    await deep.waitFor({ timeout: 15_000 });
+    const deepSvgs = await deep.locator('button').first().locator('svg').count();
+    assert.ok(deepSvgs >= 2, `the deepest files-only shared folder must carry the chevron too — got ${deepSvgs} svgs (zero exceptions, user verbatim)`);
+    await ctx4.close();
+  });
+
   await ctx.close();
   await browser.close();
 });

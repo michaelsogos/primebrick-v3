@@ -1024,3 +1024,29 @@ RED baseline su stack develop: T18 rosso (chevron sempre muted), T19 rosso (ness
 - RED onesto misurato: T23-T26 tutti rossi pre-implementazione, 21/25 verdi il resto.
 - Spec-targeting corrections documentate (mai indebolimenti): T25 needle inesistente nel fixture ('albero' -> 'radice-'), T26 typo variabile token->ownerToken + misura dello status pagine invece del RangeLabel + race async sul filtro cartella.
 - FATTO SCOPERTO (prova del 9 repro): la pagina explorer richiede grant fieldsecurity `access.avalon.*` — gli user semplici vedono "page does not exist". Domanda di prodotto aperta per l'utente: i file personali sono per OGNI utente autenticato per design — il gate nav va allineato?
+
+### Round-5 — verbatim utente 2026-12-23 (ira): chevron + toolbar + tree-meta
+
+**Pezzo 1 — CHEVRON (ratificato verbatim, esecuzione immediata):**
+"COME PRIMA, con le chevron su ogni cartella, che se era vuota avrebbe avuto una fake leaf 'Cartella vuota', e se era sottolineata [selezionata] la chevron diventava nera per dare effetto bold come accade al testo quando è selezionato"
+- chevron su OGNI cartella, SEMPRE — anche files-only (il leaf-guard che la rimuoveva è morto: era una mia iniziativa mai ratificata)
+- espansione cartella veramente vuota -> fake leaf "Cartella Vuota!" (semantica T19/T22 invariata — il files-only-no-leaf era stato comunicato in round-3 e non contestato)
+- selezionata+aperta -> chevron nera/bold (T18 già verde, resta)
+
+**Pezzo 2 — TOOLBAR (condannata, implementazione dopo censimento meta):**
+"TOGLI LA TOOLBAR SOPRA A ELT — le azioni sono nei meta entity o pagina COME SEMPRE e si disegnano in automatico dentro la ELT senza che tu debba fare niente"
+- la barra Nuova cartella/Carica/Scarica/Elimina muore
+- le azioni si dichiarano in meta (entityActions shape censita: op/endpoint{method,path}/label_key/icon/confirm_key — invoker runEntityOp+fillActionPath già in piattaforma) e la ELT le renderizza da sé
+- doc receipts: core entity-meta.ts EntityAction (r.55+), useRowActions.svelte.ts (actions prop -> endpoint dispatch)
+
+**Pezzo 3 — TREE META (solo censimento + report, decide lui dopo):**
+"devi prima dirmi cosa è in grado di dare la meta oggi di utile al tree" — zero implementazione, solo mappa delle capacità esistenti
+
+### Round-5 ledger — chevron piece CHIUSO (27/27 verde in sessione)
+
+- T27 RED onesto misurato: il nodo files-only condiviso profondo aveva 1 svg (solo icona) — la chevron mancava esattamente dove il leaf-guard l'aveva rimossa
+- Implementazione: morte del gate `expandable` in ExplorerSharedFolder — ogni nodo passa children incondizionatamente, la chevron c'è sempre. Il tree personale era già conforme (children sempre passati) — T27 personale è carried-proof
+- GREEN: 27/27 in sessione, typecheck 0/0
+- Prova del 9 visiva: SoloFile (files-only) espansa con chevron nera/bold da selezionata, Vuota con leaf italica, ConSotto chiusa — screenshot temp/chevron-proof.png
+- COMPORTAMENTO ESPLICITO da riferire: espandere una cartella files-only non mostra nulla nel tree (niente sottocartelle, la leaf è solo per veramente-vuote — semantica leaf non contestata in round-3, verbatim round-5 rispettato alla lettera)
+- Censimento meta (per report): EntityAction shape in core entity-meta.ts (op/endpoint/label_key/icon/confirm_key), invoker runEntityOp+fillActionPath in ui entity-op, nav tree dell'app GIÀ meta-derivato (entity-meta navigation.group_path — recursive derived tree). Non esiste oggi alcun tipo meta per radici/sezioni di un tree data-driven — sarebbe artefatto nuovo, pattern esistente riusabile
