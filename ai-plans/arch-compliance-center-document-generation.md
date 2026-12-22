@@ -284,6 +284,23 @@ ENTITY di dominio (`email_template_entity.ts`,
 gestibili in backoffice per costruzione via entity pipeline. Blaise fa lo
 stesso: document_template entity di dominio.
 
+### P1 MISURA DEFINITIVA — brick production-shaped, DOWN→UP, istanze proprie (2026-12-22 sera)
+
+Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!! NON DA NOT EXISTS A UP!" — container già installato, solo spento; istanze proprie, mai lo stack condiviso; mattoni veri, non avscan).
+
+**Setup**: immagine production-shape di chancellor (dist precompilato via tsc, node_modules vendored da pnpm deploy, base oven/bun:1.5.0-alpine — il Dockerfile canonico di produzione) costruita su istanza propria `probe-wake-chancellor` — container persistente creato una volta, fermato, poi misurato `docker start` → `/health` 200 su HTTP reale, dipendenze reali (PG/NATS condivise). Tre cicli stop/start.
+
+**Risultato — chancellor, DOWN→UP**:
+| ciclo | docker start ritorna | /health 200 (serving) |
+|---|---|---|
+| 1 | 481ms | **1332ms** |
+| 2 | 368ms | **1201ms** |
+| 3 | 438ms | **1303ms** |
+
+**~1,2-1,3 secondi da spento a serving** — il target utente di 5 secondi è coperto con margine 4×. La visione zero-instance (R.10) regge empiricamente sulla forma di produzione. Nota metodologica: misura su Docker Desktop Windows ma in forma production (il boot cost è dominato da crypto/config-load/NATS/migrations — piattaforma-indipendente; node_modules su volume nativo linux, non virtiofs). La misura finale TTFT resta all'utente (R.8) su pagina reale una volta che il wiring esiste.
+
+**Issue strutturale trovata (da riportare)**: `scripts/deploy-service.mjs` canonico è ROTTO per tutti in presenza di lane worktree — il discovery dello workspace root fallisce con "ambiguous workspace roots" perché ws-share-wt/ws-drivex-wt portano il loro pnpm-workspace.yaml. La copia di lane usata per la misura (temp/deploy-service-lane.mjs) pinnando il workspace canonico funziona — il fix andrebbe portato a monte (decisione utente).
+
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
 
 Due modelli di dormienza a confronto, entrambi misurati sullo stack reale:
