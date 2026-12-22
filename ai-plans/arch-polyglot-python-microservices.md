@@ -6549,6 +6549,136 @@ Brick sano: container healthy, zero errori nei log post-prova.
 (deliberato — il read decrypt join e' la macro-wave successiva); rebuild immagine dev per rendere
 redis-py permanente; sweep re-wrap rotation piece-10 wave futura.
 
+## W-ERR.1 — dal-error mapping python: TIC + design (2026-12-22, wave governed)
+
+**Origine wave**: divergenza misurata live in W-FLE.4 — ogni errore dal-py rende 500 sui brick python
+(filter ValidationError 500 invece di 400); il riferimento TS mappa strutturalmente err.code → status
+via mapDalError. Port meccanico della macchina riferimento, mai design nuovo.
+
+### Doc receipts (doc:line — verificati in sessione)
+- sdk/docs/dev-guide/error-mapping.mdx:1-30 — UNA facade condivisa mapDalError, pure runtime-agnostic,
+  consumata da BE e US; contratto uniforme BY CONSTRUCTION; RFC 7807 ext-json; internal_code stabile
+  (FE keys on it, mai sul titolo)
+- error-mapping.mdx census table — ERR01 409 PG / ERR02 400 TS / ERR03 404 PG / ERR04+ERR05 409 PG /
+  ERR06 408 PG / ERR07 500 PG(57014) / ERR08 409 PG(23505) / ERR09 422 TS / ERR10 412 PG / ERR11 409 PG /
+  ERR12 400 PG / ERR13 422 TS / PAGE_OUT_OF_RANGE 400 TS / NOT_FOUND 404 TS / VALIDATION+UNKNOWN_COLUMN+MULTIPLE_ROWS 400 TS
+- error-mapping.mdx:nota — "A code reaching default is a census violation — every raised code must be
+  mapped here" — eppure FLE_SECURED_QUERY non è censito: **conferma documentale del gap upstream** misurato
+  in W-FLE.4 (il 500 del sort oracle è parità col riferimento, ma il riferimento stesso viola il suo census —
+  riportato alla lane TS nel ledger W-FLE.4, non scope python)
+- sdk/src/errors/dal-error-mapper.ts (intero) — la pure function: keyed su err.code strutturale;
+  parseDetail legge err.detail oggetto (TS) o jsonb-stringa (PG wire); body() shape RFC 7807 esatta
+  (type urn:primebrick:<code-lowercase> o override /errors/*; severity HIGH/MEDIUM per famiglia);
+  bulkExtra {conflicts|stale|missing|frozen} + issues da rows[≤10] + entity/table; default → null
+- sdk/src/http/http-server.ts:215-260 — wiring boundary: catch → res.headersSent destroy; mapDalError
+  FIRST → se mapped risponde e return; poi extraction internal_code (auth) → err.status||401; fallback 500
+  con logger.error "Unhandled error" + sendRfcError severity HIGH
+- sdk/src/http/rpc-router.ts:913 — il router rilancia i non-sdk errori: "DAL errors etc. → http-server's
+  mapDalError/RFC7807" — il punto di mapping è UNO solo, al boundary server
+- sdk-py http_server.py:296-310 — stato python: dispatch catch SENZA mapper: status = err.status ||
+  (401 se internal_code presente || 500) — TUTTO il resto 500. Ecco la divergenza misurata.
+- dal-py errors.py + executor.py:45-70 — il vocabolario python porta GIÀ i code stabili (VALIDATION,
+  ERR02, ERR03, ERR13, PAGE_OUT_OF_RANGE, NOT_FOUND, MULTIPLE_ROWS, UNKNOWN_COLUMN implicito) — mirror
+  fedele del riferimento; FleSecuredQueryError porta code FLE_SECURED_QUERY (non mappato per parità)
+- psycopg census empirico (misurato su dev PG): pg_raise 'ERR01' arriva come DatabaseError con
+  .sqlstate='ERR01' e .diag.message_detail=jsonb — NESSUN .code NESSUN .detail (impedance point
+  driver: node-pg espone .code/.detail, psycopg no)
+- fabric-spec service.py (sdk-py) — il testee http-crud python è una SIMULAZIONE virtuale trascritta
+  ("strings are contract, transcribed from golden"), non la catena reale: la conformità http-crud 11/11
+  verde NON misura il boundary reale — ecco perché il tribunale era verde mentre il brick divergeva
+- fabric-spec golden/http/vectors.json — get/not-found 404 NOT_FOUND + delete/not-found 404 ERR03:
+  il contratto end-user è già estratto e misurato a livello wire nei casi CRUD-core
+- tools/build-compliance.ts:25-60,90-115 — registrazione superfici: riga HARNESS_SURFACES + PY_TESTEES
+
+### Disegno wave (ratifica interna)
+1. **Tribunale — nuova superficie `dal-error-mapping`**: extraction tools/extract-dal-error-mapping.ts
+   guida il REAL mapDalError dalla dist sdk con la matrice casi (input {code, message, detail?} come
+   dati; family completa ERR01-ERR14 + 57014 + 23505 + PAGE_OUT_OF_RANGE + NOT_FOUND + VALIDATION +
+   UNKNOWN_COLUMN + MULTIPLE_ROWS + detail sia oggetto sia jsonb-stringa + negative family: code ignoto
+   → null, FLE_SECURED_QUERY → null PARITÀ DOCUMENTATA, non-oggetto → null). Golden freeze degli
+   outcome {status, body} completi. Testee python thin adapter: costruisce errori structuralmente
+   equivalenti (SimpleNamespace .code/.detail/.message) e riporta l'output del port python.
+2. **Port sdk-py `errors/dal_error_mapper.py`** — mirror meccanico della pure function. Impedance seam
+   documentata: code = err.code || err.sqlstate (psycopg); detail = err.detail || err.diag.message_detail.
+   La LOGICA di mapping è byte-parità; solo la lettura degli attributi si adatta al driver python.
+3. **Wiring http_server dispatch** — mirror del boundary TS: map_dal_error FIRST nel catch, poi la
+   extraction auth esistente invariata, fallback 500 invariato. Zero cambiamenti al router (già rilancia).
+4. **Spec end-user RED** — tests/test_dal_error_mapping_dx.py in sdk-py: boot http_server reale
+   in-process con route che lanciano ogni famiglia (dal errors costruiti + pg_raise REALE via dev PG
+   per la famiglia sqlstate); asserzioni wire byte-level: status + type + title + internal_code +
+   severity + extra shape. RED genuino pre-port: tutto rende 500 INTERNAL_ERROR.
+5. **Prova del 9** — brick vivo: filter invalido → 400 VALIDATION (era 500); get uuid inesistente → 404
+   NOT_FOUND; update senza version → 400 ERR02; sort su secret_note RESTA 500 FleSecuredQueryError
+   (parità documentata col gap upstream — la prova misura che non abbiamo "riparato" oltre il riferimento);
+   unique conflict reale → 409 ERR04/ERR05 se staging possibile.
+6. **Boundary espliciti**: niente census dei codici mancanti nel riferimento (FLE_SECURED_QUERY ecc —
+   lane TS); niente traduzione errori psycopg in typed-dal al boundary dal (il riferimento propaga raw,
+   python propaga raw); service.py virtuale resta com'è (superficie contratto storica, non la catena reale —
+   la convergenza virtual/real è debito lane separato ledgered); niente mapping nelle library core-py.
+
+
+### W-ERR.1 CHIUSA (2026-12-22) — mapper portato, tribunale 26/26, prova del 9 live 7/7
+
+**Tribunale**: superficie `dal-error-mapping` estratta dal REAL mapDalError TS — 26 casi congelati
+(census completo ERR01-ERR14 + 57014 + 23505 + PAGE_OUT_OF_RANGE + NOT_FOUND + VALIDATION +
+UNKNOWN_COLUMN + MULTIPLE_ROWS + dualità detail oggetto/jsonb-stringa + 5 negative null-outcome).
+Driver runner additivo in run.ts, testee TS + py, RED genuino misurato (26/26 fail per modulo
+inesistente), poi GREEN **26/26 entrambe le lingue** — python byte-parità col riferimento su tutto
+il census inclusa l'asimmetria bigint congelata.
+
+**Scoperta congelata nel golden (fatto del riferimento, non difetto del port)**: la dualità detail NON
+è simmetrica in TS — extJsonParse materializza gli interi come bigint e `typeof bigint` non è mai
+`"number"`, quindi la count key (stale/conflicts/missing/frozen) entra in `extra` solo sul path
+detail-oggetto, MAI sul path jsonb-stringa. Il commento header dell'estrazione ("must produce
+identical outcomes") è aspirazionale e sbagliato — il golden congela la realtà. Python risolve
+l'impedance con la provenance esplicita `from_string` (documentata nel modulo): gli int da stringa
+parsata falliscono il number-check, quelli da oggetto nativo lo passano — byte-parità dimostrata.
+
+**Implementazione sdk-py**:
+- `errors/dal_error_mapper.py` — mirror meccanico della pure function TS. Seam psycopg documentata:
+  code = .code || .sqlstate; detail = .detail || .diag.message_detail. Census completo 18 codici.
+- `http_server.py` dispatch — wiring mirror del boundary TS: map_dal_error FIRST nel catch, null →
+  extraction auth invariata → fallback 500 invariato. Zero cambiamenti altrove.
+
+**Spec end-user wire**: tests/test_dal_error_mapping_dx.py — boot http_server REALE in-process su
+porta effimera, route handler che lancia ogni famiglia (carrier strutturali + shape psycopg
+sqlstate/diag), misura wire byte-level: status/type/title/internal_code/severity/extra. RED genuino
+misurato pre-port (tutto 500 INTERNAL_ERROR sul server reale), GREEN 3/3 post-port. Regressioni
+sdk-py **157/157** (154 baseline + 3 nuovi), governance green.
+
+**Prova del 9 sul brick vivo** (sonda cittadino interno firmato, vault generation **362** — terza
+rotazione attraversata dall'inizio del programma FLE, tutto continua a funzionare):
+
+| misura | prima | dopo |
+|---|---|---|
+| list non firmata | 401 | **401** — enforcement invariato |
+| list firmata plain | 200 | **200** — decrypt W-FLE.4 intatto (regressione zero) |
+| filter su secret_note | 500 | **400 VALIDATION** — la misura headline |
+| sort su secret_note | 500 | **500 INTERNAL_ERROR** — FLE_SECURED_QUERY non censito: PARITÀ col gap upstream, non "riparato" oltre il riferimento |
+| filter su colonna plain | 200 | **200** — rifiuto specifico, piano filtri sano |
+| get uuid inesistente | 500 | **404 NOT_FOUND** |
+| page_size 251 | 500 | **422 ERR13** |
+
+Payload wire verificati: type `/errors/validation-error` + urn:primebrick:err13 — shape RFC 7807
+byte-parità col riferimento (type/title/status/detail/instance/internal_code/severity/extra).
+
+**Compliance registration**: superficie registrata in build-compliance (dottrina after-the-fact —
+26/26 containerizzato verde prima della registrazione), manifest 43 superfici, registry 641 casi,
+python-expectations verdict green. Matrix rigenerata machine-made: riga dal-error-mapping +|+.
+Ride-along straniero disclosure: migration-outcomes ri-misurato fresco flippa ts `-`→`+` (11/11) e
+py `+`→`-` (3/8 — drift comportamentale REALE pre-esistente non mio: il golden si aspetta errori
+trust-keyring "signed by 'undefined'", il testee python produce errori sha256-mismatch diversi;
+lane migration proprietaria della diagnosi); rs ext-json preservato dall'evidenza committata
+(45/45 reale) — la ri-misura docker locale è ambientalmente impossibile su questa macchina
+(repo sibling primebrick-decimal-rs assente dal workspace): il rumore 0/45 non ha sovrascritto
+l'evidenza reale.
+
+**Debiti pre-esistenti confermati nella matrix spec (NON miei, ledgered, non toccati)**:
+rs-blank expectations stale (rs lane ha landed ext-json verde senza flippare lo spec); census ts
+gap di UN caso — `service-lifecycle/gateway-online/re-register-on-beacon` ha verdict ts null nel
+report locale (case aggiunto al registry senza misura TS fresca); matrix spec era già rossa su
+develop prima di questa wave — zero nuovi rossi introdotti, due test count riparati (34→35).
+
 ### W-FLE.4 CHIUSA (2026-12-22) — read path live verde, spec 7/7, regressioni 120/120
 
 **Prova del 9 misurata sul dev-stack reale** (probe interno al container, cittadino interno firmato —
