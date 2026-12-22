@@ -526,7 +526,33 @@ Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lif
 
 prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
 
-### RS-W15 GREEN — auth-gateway-identity chiusa (2026-12-23)
+### RS-W16 http-server-boot — doc receipts e spec RED (2026-12-23)
+
+**Wave decision (user-directed acceleration 2026-12-23)**: wave più grandi, esecuzione seriale, piano committato ad ogni evidenza. La wave HTTP (RS-W16…W22) condivide una sola shell chiusa — RS-W16 la fonda.
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `golden/http-server-boot/vectors.json` (integrale) — 11 casi: health none/ok/failing (200/503, body ext-json ordine chiavi esatto e **diverso** tra i due rami: no-checks ok/service/version/url/instance_id/checks; with-checks ok/service/version/url/checks/instance_id — l'ordine è il riferimento letterale); provenance enforce-no-signature 401 AUTH_SIGNATURE_MISSING; cleartext-xuser-injection 401 anche in verify-if-present (iniezione identità cleartext = attacco); verify-if-present-plain-passes 200 su path pubblico; invalid-signature 401 AUTH_SIGNATURE_STALE (timestamp fixture fuori finestra — la tassonomia d'ordine colpisce PRIMA delle chiavi); exempt-path bypass regex `^/webhook`; routing 404 shape esatta `No route matched GET /nowhere/at/all` severity LOW; handler-crash 500 INTERNAL_ERROR severity HIGH titolo `Error` (nome tipo generico); auth-error passthrough 403 RBAC_PERMISSION_DENIED severity MEDIUM titolo `AuthError`. Masking `<instance-id>` volatile runner-side.
+- `harness/testees/py/http-server-boot-testee.py` (144 righe, integrale) — boot REALE su porta OS-assigned, richiesta HTTP reale, capture status/content-type/parsed-body. Ogni scenario boot+close nel processo.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/http_server.py` (374 righe, integrale) — health pubblico BY CONSTRUCTION prima di ogni gate; provenance gate enforce/verify-if-present/off; strip cleartext sensitive headers + merge unsealed lowercase su traffico firmato valido; boundary error mapping: dal-error-mapper PRIMA del crash-fallback, il suo outcome None è ciò che fa cadere nel fallback; crash mapping internal_code/status/titolo-nome-tipo/severity HIGH>=500 MEDIUM<500; RFC7807 ordine chiavi type/title/status/detail/instance/internal_code/severity.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/http_signing.py` (330 righe, integrale) — canonical string method
+path
+timestamp
+nonce
+sha256hex(body)
+sha256hex(sealed); HMAC signing key `http-sign:service:gen`, sealing key `http-seal:gen` da message-key material; sealed blob iv.ciphertext b64url unpadded AES-GCM; **tassonomia d'ordine verifica**: missing-headers → skew check → replay (solo write methods) → keygen malformed → key derivabile → signature mismatch → unseal; AUTH_SIGNING_KEY_UNAVAILABLE fail-closed publisher-side.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/nonce_cache.py` (67 righe, integrale) — sliding window in-memory TTL = skew 30s + 15s margine, sweep lazy; GET mai consulta.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/errors/dal_error_mapper.py` (prime 50 righe) — mapper strutturale su attributi code/detail; boundary per RS-W16: il mapper è chiamato ma nessun errore nella pipeline rs corrente porta attributi dal — outcome None strutturalmente vero, mai stub; il census completo è la wave dal-error-mapping (ledgered boundary onesta).
+
+**Dipendenza strutturale scoperta e ledgered**: http-server-boot dipende dalla macchina http-provenance (RS-W35, 25 casi) — le unità signing/verify/seal/nonce vengono implementate COMPLETE e oneste ORA in sdk-rs perché il gate del server le richiede; RS-W35 le misurerà sulla propria superficie golden senza rework (stesse unità, due misure — esattamente come la lane py).
+
+**Axum admission**: registro §8.3 — axum =0.8.9 candidata probe-verified, scope HTTP shell chiusa; approvazione contestuale RS-W16 (dottrina registro). Design: axum come PURO transport shell — una sola fallback route che esegue la pipeline chiusa nostra (health gate → provenance gate → route dispatch → error boundary); tutta la logica comportamentale vive nella pipeline portabile, axum non traspare mai nel comportamento; body serializzati ext-json core-rs, MAI serde.
+
+**Spec RED end-user**: eseguire la harness golden/http-server-boot/vectors.json contro il testee rs composite — atteso 0/11 `unknown adapter 'http-server-boot'`. GREEN atteso: 11/11 byte-exact — status/content-type/body con ordine chiavi esatto, masking instance-id runner-side.
+
+RED meccanico atteso: 0/11 — adapter rs inesistente.
+
+### ### RS-W15 GREEN — auth-gateway-identity chiusa (2026-12-23)
 
 **9/9 PASS first-run** — zero iterazioni di debug, sesta superficie consecutiva al primo colpo. Evidenza: harness/out/rs-w15/prova9.json (prova del 9 su develop mergiato fddc107).
 
