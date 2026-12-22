@@ -113,6 +113,22 @@ il trigger instrada, Blaise renderizza.
   lo scriba/maestro di Merlino nel ciclo arturiano, il redattore delle
   cronache: coerente col naming. Da confermare in TIC.
 
+### R.9 Ordine documenti + pubblico — ratifica 2026-12-23 (verbatim)
+
+> "tutto il machinery verrà testato con il registro GDPR per l'authority,
+> l'altro documento, il VPAT già esiste, dobbiamo solo 'posizionarlo' ma va
+> alla fine di tutto, dopo il machinery con il GDPR registry come PoC"
+
+- Il PRIMO documento è il **registro GDPR per l'autorità** (pubblico:
+  operatore/admin) — è la PoC di tutto il machinery.
+- Il VPAT **già esiste** (artefatto statico) — va solo "posizionato", alla
+  FINE, dopo il machinery provato.
+- L'export self-service del cittadino (Art. 15 — diritto dell'interessato)
+  NON è in scope qui: è territorio B5 DSR di feature-privacy-hyper-compliance,
+  consumerà il machinery a suo tempo. Chiarimento ledgered in chat: non è
+  invenzione dell'agente — è il diritto di accesso dell'interessato previsto
+  dal GDPR (30gg di risposta obbligatoria), ma appartiene a un altro blocco.
+
 ### R.8 Ratifiche 2026-12-23 turno organizzativo (verbatim)
 
 - D1: "la misurazione finale spetta me" — la wake latency la misura l'UTENTE
@@ -156,6 +172,7 @@ la nuova architettura, non un macchinario a sé.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-23 | R.9 ordine documenti ratificato | ✅ done | GDPR registry PoC primo, VPAT posizionato alla fine, export cittadino = B5 altrove | P1 wake measurement |
 | 2026-12-23 | R.8 ratifiche + organizzazione a pezzi + precedente herald template censito | ✅ done | D1 misura finale utente, D2 Blaise confermato, pezzi P1-P9 in piano, template=entity precedente `herald/src/domain/entities/email_template_entity.ts` | P1 wake measurement |
 | 2026-12-23 | censimento macchinari esistenti (doc-first dopo correzione utente) | ✅ done | PDF export ESISTE `entity-router.mdx:75` + `sdk/src/http/entity-export.ts` (sincrono diretto — la postura R.1 lo converte); handlebars in herald (email, `render-pipeline.ts`); waker+avscan reali (avscan `Exited 2 days`, pattern in vita); entity log generazione inesistente (da costruire — mai rivendicata esistente dall'utente); wake-time mai misurato (task TIC ratificato in tiering, scoperto) | TIC-1: misura wake empirica davanti all'utente |
 
@@ -216,9 +233,9 @@ ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
 | P2 | **Engine census** — internals entity-export.ts (come renderizza PDF oggi, lib usata, template resolution, streaming) + valutazione stack moderno Bun (templating/PDF 2025-2026) con fonti | niente | ⏳ |
 | P3 | **Blaise brick shape** — schema ownership, entità dominio (document_template + generation_log), NATS subject eventi (uno-per-tutti vs tipizzati), wiring trigger→Blaise, mirror del precedente herald (template = entity CRUD gestibili backoffice per costruzione — censito: `herald/.../email_template_entity.ts`) | P1, P2 | ⏳ |
 | P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
-| P5 | **Primo documento: export/record GDPR** — contenuto assemblato federato (fatti da entity meta cross-servizio), formato VPAT-quality, superficie di richiesta | P3, P4 | ⏳ |
+| P5 | **Primo documento: registro GDPR per l'autorità (PoC del machinery, R.9)** — contenuto assemblato federato (fatti da entity meta cross-servizio), pubblico operatore/admin | P3, P4 | ⏳ |
 | P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ⏳ |
-| P7 | **VPAT auto-generato** — consuma feature-accessibility-conformance | P5 | ⏳ |
+| P7 | **VPAT posizionato** (R.9: artefatto già esistente, NON auto-generato — solo download/placement, alla fine di tutto) | P5,P6 | ⏳ |
 | P8 | **Conversione ELT export in arch** — il percorso sincrono diretto muore, tutto passa per Blaise+postura R.1 | P4 | ⏳ |
 | P9 | **Docs dev+user entrambe le famiglie + astro website** — artefatti scaricabili referenziati dove serve | P5+ | ⏳ |
 
