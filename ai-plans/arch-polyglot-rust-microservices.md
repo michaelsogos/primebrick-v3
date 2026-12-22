@@ -526,7 +526,30 @@ Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lif
 
 prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
 
-### RS-W14 config-resolution — doc receipts e spec RED (2026-12-23)
+### HOTFIX-MIG migration-fixture corruption — doc receipts e spec RED (2026-12-23, user-adjudicated opzione A)
+
+Anomalia aperta durante il batch RS-W14: migration-outcomes 3/8 sia rs sia py contro il golden rigenerato in 2b7bba4. Diagnosi completata in sessione, verdicto utente: riparare la fixture e rigenerare il golden — la fixture corretta serve a verificare l'architettura, non a inseguire il verde.
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-v3-fabric-spec-rs/tools/migrations-fixture.ts` (integrale) — L1-8 dottrina del path condiviso: STESSO modulo per extractor e testee ts, "if the two paths diverge, calibration fails — drift is condemned by construction" (il duale non scritto: la corruzione condivisa è invisibile per costruzione — ts verde contro golden corrotto è conferma circolare); L106-126 `materializeRun` SYNC che chiama `signManifest` (async) SENZA await a L111 e serializza la Promise — `JSON.stringify(promise)` → `"{}"`, dimostrato empiricamente in sessione eseguendo il dist reale; L168-175 executeScenario chiama materializeRun per ogni run.
+- `primebrick-dal-v3/src/migrations/manifest.ts` L104-117 — signManifest è async (crypto.subtle.sign intrinsecamente async); L71-101 verifyManifest — il lookup keyring usa `manifest.key_id` e l'errore interpolato stampa `'undefined'` solo se la proprietà è assente nel file; dist/migrations/manifest.js verificato identico a src.
+- `primebrick-dal-v3` commit `01e7c8a` (2026-12-20 18:23) — "bun-native purge slice 2 — migration engine + manifest ed25519 web-crypto": il momento esatto in cui signManifest è diventata async; prima era sincrona e la fixture funzionava. dist/ è build output non tracciato — la ricompilazione ha spostato il comportamento sotto la fixture con zero segnale nel tree di fabric-spec.
+- `primebrick-v3-fabric-spec-rs` commit `2b7bba4` (2026-12-22 12:52) — il gate di freschezza ha rigenerato il golden dentro la corruzione documentandola come "the TS reference evolved trust-keyring error outcomes" e py 3/8 come "genuine pre-existing behavioral drift" — misdiagnosis onesta ma errata: non è evoluzione né deriva, è la fixture condivisa rotta.
+- `primebrick-v3-fabric-spec-rs/tools/check-extraction-diff.ts` L1-16 — la semantica del gate: self-healing BY DESIGN, il diff rigenerato è l'artefatto di review per la decisione umana "spec-evolution vs regression". Il gate ha funzionato — è la classificazione di review ad aver fallito.
+- `primebrick-v3-fabric-spec-rs/package.json` L7-21 — nessun typecheck in nessuno script: bun strip-types esegue tools/ senza mai verificare i tipi; e anche con tsc, `JSON.stringify(any)` accetta la Promise senza errore — la fuga type-level è reale, non coperta da typecheck vanilla.
+- `primebrick-v3-fabric-spec-rs/harness/testee-protocol.md` L207-212 — il contratto scenario per i port nativi: reset schema per caso, seed config_entries, materializzazione — py/rs reimplementano il contratto INDIPENDENTEMENTE (firma vera), per questo sono gli unici testimoni non circolari della corruzione.
+- Verdetto empirico di sessione: vecchio golden (pre-2b7bba4) fresh-boot outcome `returned` con applied alpha/beta/gamma — il contratto vero; nuovo golden fresh-boot `thrown` keyring — la corruzione congelata. Le evidenze py/rs verdi di stamattina erano misurate contro il contratto VERO, mai stale.
+
+**Spec RED end-user** (il risultato come verità architetturale, non come inseguimento del verde):
+
+1. RED-1 fixture-truth probe: eseguire la materializzazione reale della fixture TS e leggere i byte di MANIFEST.json scritto su disco — atteso dal contratto: oggetto con key_id `fixture-release-key`, version 1, patches popolato, signature presente. RED atteso pre-fix: il file contiene `{}` (la Promise serializzata).
+2. RED-2 contract-truth probe: nel golden committato, il caso apply/fresh-boot deve avere outcome kind `returned` con le tre patch applicate — un contratto in cui il boot felice fallisce sempre la verifica keyring descrive una piattaforma che non può mai migrare, ed è assurdo per costruzione. RED atteso pre-fix: kind `thrown` con `signed by 'undefined'`.
+3. RED-3 negative-invariant: i vettori tamper/absent devono RESTARE thrown dopo la riparazione — la fixture corretta non deve appiattire la verifica negativa, è il suo scopo architetturale.
+
+GREEN atteso post-fix: probe 1-3 verdi, golden rigenerato via gate di estrazione, harness ts/py/rs migration-outcomes tutti verdi contro il golden rigenerato, eseguito in questa sessione.
+
+### ### RS-W14 config-resolution — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (tutti letti integralmente in questa sessione — golden/testee dal CLONE INDIPENDENTE primebrick-v3-fabric-spec-rs su develop, la nuova postazione lane post-migrazione RS-W13):
 
