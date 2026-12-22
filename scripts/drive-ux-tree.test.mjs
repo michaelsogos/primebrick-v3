@@ -161,6 +161,10 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_EMPTY });
   await rpc(ownerToken, 'files_create_folder', { prefix: '', name: `genitore-${RUN}` });
   await rpc(ownerToken, 'files_create_folder', { prefix: `genitore-${RUN}/`, name: `figlio-${RUN}` });
+  // nipote gives figlio its own subfolder — the precise-chevron-click proof
+  // (T28 second phase) needs a chevron ON figlio itself; no existing test
+  // constrains figlio's chevron state (the files-only negative lives on FOLDER)
+  await rpc(ownerToken, 'files_create_folder', { prefix: `genitore-${RUN}/figlio-${RUN}/`, name: `nipote-${RUN}` });
   const sharedUuid = await uploadFixture(ownerToken, `shared-${RUN}`, FILE_SHARED);
   const viewerUuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username = 'uxtree_v'`);
   assert.ok(viewerUuid, 'viewer user uuid must exist');
@@ -692,6 +696,34 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(childCount, 0, 'the second click must collapse — the toggle lives on the whole row');
     const ariaSelected = await parent.getAttribute('aria-selected');
     assert.strictEqual(ariaSelected, 'true', 'the collapsing click still selects — the filter applies at EVERY click');
+    // the verbatim says "sull'intero item (chevron, folder icon, folder
+    // name)" — the PRECISE chevron click must behave exactly like the row
+    // click: toggle AND filter. A stopPropagation carve-out on the chevron
+    // glyph violates both halves. The chevron is the first svg inside the
+    // row button (markup order: chevron span, then the folder glyph).
+    const figlioRow = parent.locator(`[data-testid="tree-folder-figlio-${RUN}"]`);
+    // re-expand the parent first so the child row exists in the DOM
+    await parent.locator('button').first().click();
+    await figlioRow.waitFor({ timeout: 10_000 });
+    // figlio carries its own subfolder (nipote, fixture) — its chevron
+    // exists. Click precisely the chevron glyph (the lucide class marks it):
+    // selection must move to figlio — the consumer filter fired even though
+    // the pointer hit the toggle glyph itself.
+    // selector truth (measured 2026-12-23 repro): bits-ui Collapsible.Root
+    // renders a wrapper div inside the testid div — the row button is a
+    // GRANDchild, `:scope > button` matches nothing. The airtight path:
+    // the row's own first button, then the chevron svg inside it (the
+    // button contains only the folder glyph and the chevron).
+    const chevron = figlioRow.locator('button').first().locator('svg[class*="chevron"]').first();
+    await chevron.click();
+    await page.waitForTimeout(500);
+    const figlioSelected = await figlioRow.getAttribute('aria-selected');
+    assert.strictEqual(figlioSelected, 'true', 'the precise chevron click must fire the consumer filter too — EVERY click, no carve-outs');
+    // the expansion half of the same click: the chevron is exactly ONE
+    // toggle — the child content must appear (a double-toggle would net zero)
+    await figlioRow.locator(`[data-testid="tree-folder-nipote-${RUN}"]`).waitFor({ timeout: 8_000 });
+    const figlioAria = await figlioRow.locator('button').first().getAttribute('aria-expanded');
+    assert.strictEqual(figlioAria, 'true', 'the chevron click must expand exactly once — no double-toggle washout');
   });
 
   await test('T29: the fake leaf is dead everywhere — no "Cartella Vuota" text exists in either tree, at any depth', async () => {
