@@ -815,6 +815,53 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     void before;
   });
 
+  // ─── ROUND-7 — layout + alignment conformance (user orders 2026-12-23)
+  await test('T35: the ELT fills the available height — the pagination footer sits at the BOTTOM of the content pane, not floating under the rows', async () => {
+    // user verbatim round-7: "la ELT non prende lo spazio in altezza
+    // disponibile — nelle pagine ELT è alta quanto serve". The canonical
+    // machine root is flex-1 inside a flex column; the explorer listing
+    // container must compose it the same way. End-user truth, geometric:
+    // with only a handful of rows the footer (range label + pager) belongs
+    // to the bottom edge of the pane — never glued right under the rows.
+    await page.locator('[data-testid="tree-root-personal"]').locator('button').first().click();
+    await page.waitForTimeout(800);
+    const rangeLabel = page.locator('[data-testid="elt-range-label"]');
+    await rangeLabel.waitFor({ timeout: 15_000 });
+    const geo = await page.evaluate(() => {
+      const footer = document.querySelector('[data-testid="elt-range-label"]');
+      const pane = document.querySelector('[data-testid="explorer-listing"]');
+      if (!footer || !pane) return null;
+      const fb = footer.getBoundingClientRect();
+      const pb = pane.getBoundingClientRect();
+      return { footerBottom: fb.bottom, paneBottom: pb.bottom, gap: pb.bottom - fb.bottom, rows: document.querySelectorAll('tbody tr').length };
+    });
+    assert.ok(geo, 'footer and pane must both exist');
+    assert.ok(geo.rows < 10, `the proof needs few rows — got ${geo.rows} (fixture drift)`);
+    assert.ok(geo.gap < 60, `the footer must sit at the pane bottom — got a ${Math.round(geo.gap)}px gap (the ELT is only as tall as its content — the flex chain is broken)`);
+  });
+
+  await test('T36: folder names align at equal depth regardless of the chevron — a leaf folder reserves the chevron space', async () => {
+    // user verbatim round-7: "le folder che non hanno chevron devono
+    // comunque riservare lo spazio come fosse occupato dalla chevron".
+    // End-user truth, geometric: at the same tree depth the folder NAME
+    // starts at the same x — with or without the chevron glyph.
+    await ensureExpanded(page, 'tree-root-personal');
+    // genitore (has subfolders → chevron) and FOLDER (files-only → no
+    // chevron) both live at depth 1 under the personal root
+    const withChevron = page.locator(`[data-testid="tree-folder-genitore-${RUN}"]`);
+    const withoutChevron = page.locator(`[data-testid="tree-folder-${FOLDER}"]`);
+    await withChevron.waitFor({ timeout: 15_000 });
+    await withoutChevron.waitFor({ timeout: 15_000 });
+    const measure = async (loc) => loc.evaluate((el) => {
+      const nameSpan = el.querySelector('button span.truncate, button span:last-of-type');
+      return nameSpan ? nameSpan.getBoundingClientRect().x : -1;
+    });
+    const xWith = await measure(withChevron);
+    const xWithout = await measure(withoutChevron);
+    assert.ok(xWith > 0 && xWithout > 0, `both name spans must measure — got ${xWith}/${xWithout}`);
+    assert.strictEqual(xWith, xWithout, `the name x must align — chevron ${xWith} vs leaf ${xWithout} — the leaf must reserve the chevron slot`);
+  });
+
   await ctx.close();
   await browser.close();
 });

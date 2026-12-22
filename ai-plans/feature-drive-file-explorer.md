@@ -1112,3 +1112,50 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 - HERALD POLICY scoperta (user: "stai usando indirizzi sbagliati — esiste una precisa politica per i test con email"): la dottrina ratificata vive in herald-inbox-proof.test.mjs — le prove di recapito reale usano l'OPERATOR INBOX `about@primebrick.dev` (il dominio whitelisted unico nel cancello outbound), perché il destinatario E' il risultato end-user. Gli indirizzi inventati @primebrick.local/@e2e.local sono volutamente non recapitabili. S5 SL2 ritargettato: recipient=about@primebrick.dev + pulizia litter pre-run + lettura stretta su share_download (no cross-contaminazione con altre suite). Risultato: S5 16/16 exit 0 — mail vera recapitata nella casella operatore — prima volta full-green della lane intera.
 - SEED ADMIN (punti 8/9): headed-browser script — il fattore TOTP mai toccato/letto, l'umano completa la SUA challenge una volta nella finestra visibile, tutto il resto via superficie RPC produzione. Struttura creata: Documenti→Contratti→Storico clienti importantissimi con nome lungo (3 livelli), Fatture 2026, Progetti→Primebrick, Foto vacanze, Archivio vuoto + 10 file. Verifica tree reale: Documenti+ Contratti+ (chevron), Fatture2026-/Archivio vuoto- senza — semantica round-6 dimostrata sull'area admin vera.
 - regressioni finali: S1 9/9, S2 9/9, S5 16/16 — SL2 herald VERDE per la prima volta nella storia della lane
+
+## ROUND-7 — layout-height + tree-alignment + meta-arch correction analysis (2026-12-23 late)
+
+### Doc receipts (letti integralmente questa sessione)
+
+- `primebrick-fe-v3/src/lib/components/entity-list-table/EntityListTable.svelte` radice markup: `<div class="flex min-h-0 flex-1 flex-col overflow-hidden">` — la ELT è progettata come figlia flex di una colonna flex; `flex-1` aggancia solo se il parent è flex
+- `primebrick-fe-v3/src/lib/components/entity-table-page/EntityTablePage.svelte` markup post-`</script>`: la ELT è renderizzata DIRETTA, zero wrapper — la catena canonica è layout-rotta(colonna flex) → ELT radice stretchata
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerPage.svelte:488`: `<div class="flex-1 min-h-0 overflow-y-auto" data-testid="explorer-listing">` — MANCA `flex flex-col` → il flex-1 della ELT non aggancia niente: la tabella è alta quanto il contenuto e il footer paginazione galleggia (la causa esatta del disallineamento altezza segnalato dall'utente)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:250` EntityOpCta — placement row|bulk soltanto; inferenza `*_all`→bulk; chrome dichiarato sulla rotta
+- `primebrick-v3-sdk/src/http/service-routes.ts:220-240` — sintesi row/bulk custom actions da entity_op (la rotta è la fonte di verità); crud_action mai sintetizza doppia CTA
+- `primebrick-v3-sdk/src/http/entity-router.ts:616-718` deriveActions — standard vocabulary + custom ops + crud_action merge (endpoint+chrome ereditati dallo slot standard — il pattern "NEW disabilitato in favore della custom action": issue_s3_credential insegna)
+- `primebrick-fe-v3/docs/dev-guide/entity-metadata.mdx:256-269` — row/bulk custom actions sintetizzate da entity_op; actions capability contract full vocabulary
+- `primebrick-us-v3/avalon/src/controllers/http/credentials-route.ts:50-62` — il vivo esempio canonico: entity_op con crud_action create.single, entità naked-create fisicamente non registrata
+- `primebrick-v3-core/src/entity-meta.ts:1197-1201` — meta.table supporta row/bulk custom actions server-side
+- VERIFICA EMPIRICA negativa eseguita: nessun canale di rendering first-toolbar per custom entity actions plurale esiste oggi in EntityListToolbar/EntityListTableHeader (censimento integrale dei due componenti) — il canale entity-level nella macchina FE è il crud_action claim sullo slot create.single + bulk requires_selection:false nel pannello bulk-default
+
+### Spec RED round-7 (T35/T36) — end-user truths
+
+- T35: la ELT riempie l'altezza disponibile — il footer paginazione sta in FONDO al pannello contenuto anche con 3 righe (misura geometrica: footer bottom ≈ pane bottom, non footer sotto le righe)
+- T36: i nomi cartella sono allineati a parità di profondità indipendentemente dalla presenza della chevron — la leaf riserva lo spazio della chevron (misura geometrica: x del testo uguale per cartella con e senza chevron allo stesso livello)
+
+### Esecuzione round-7 (2026-12-23 tardi)
+
+**RED empirico misurato** (sonda geometrica `temp/probe-red-r7.mjs`, browser reale):
+- T35: gap footer-pannello **553px** con 1 riga — la ELT era alta quanto il contenuto, footer a mezza pagina. Causa radice: il contenitore `explorer-listing` non era colonna flex → il `flex-1` della radice ELT non agganciava niente
+- T36: x nome con-chevron **338** vs leaf **318** — disallineamento esatto di 20px (chevron 16 + gap 4)
+
+**Cure applicate**:
+1. `ExplorerPage.svelte` listing container: aggiunte `flex flex-col` — la radice ELT riempie il pannello, footer agganciato in fondo
+2. `tree-view-folder.svelte` primitiva ui: ramo `{:else}` con spacer invisibile `size-4 shrink-0 aria-hidden` — la leaf riserva lo slot chevron, nomi allineati a parità di profondità
+
+**GREEN geometrico**: T35 gap 553→**14px** (padding contenitore), T36 **338=338**. Typecheck ui/fe exit 0, ui build exit 0.
+
+**Orfani chiusi** (ordine utente msg 256, riverifica fresca pre-cancellazione: zero commit unici vs develop per tutti e tre):
+- ui `feature/drive-explorer-elt4` (locale, remoto mai esistito)
+- us `feature/lancelot-docker-era-spec` (locale+remoto)
+- us `feature/email-severity-design-d2` (locale+remoto — il commit "non pushato" era già dentro la storia di develop, verificato in round-6)
+
+### Ledger debiti (ordine utente: segnare TUTTI per pulizia successiva)
+
+| # | Debito | Stato |
+|---|--------|-------|
+| D1 | **META-elusion explorer**: meta costruita a mano nel FE (`ExplorerFileTable.svelte`) invece di entità server-side avalon con entity_op sulle rotte RPC — l'entità è invisibile al piano meta (censimenti/docs/permessi) | APERTO — slice di correzione disegnata in round-7 report |
+| D2 | **Canale CTA entity-level nella macchina ELT**: il vocabolario arch esiste (bulk + requires_selection:false, schema lo documenta con l'esempio disarm_all) ma il rendering nella prima toolbar accanto a NEW non esiste — le CTA selection-independent renderizzano nella seconda barra | APERTO — estensione macchina da costruire nella slice D1 |
+| D3 | Orfani di lane accumulati per mancato finish immediato (processo) | CHIUSO round-7 — i tre branch cancellati dopo doppia verifica |
+| D4 | Flake T28 order-dependent (selettore `:scope > button` strutturalmente errato per il wrapper bits-ui collapsible-root) | CHIUSO round-6 — selettore corretto, 34/34 stabile |
+| D5 | Fermenti/stranieri segnalati in us-v3 e worktree-share durante gli audit (lane dell'utente, non toccati) | monitorare — non debite alla lane drive |
