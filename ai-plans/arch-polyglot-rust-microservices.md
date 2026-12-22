@@ -526,7 +526,19 @@ Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lif
 
 prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
 
-### RS-W15 auth-gateway-identity — doc receipts e spec RED (2026-12-23)
+### RS-W15 GREEN — auth-gateway-identity chiusa (2026-12-23)
+
+**9/9 PASS first-run** — zero iterazioni di debug, sesta superficie consecutiva al primo colpo. Evidenza: harness/out/rs-w15/prova9.json (prova del 9 su develop mergiato fddc107).
+
+**Implementazione onesta** — sdk-rs src/auth_gateway.rs: (1) cache auth-config modulo-livello con RwLock port+cache (OnceLock impossibile: re-init contrattuale del case 3), errori verbatim byte-exact inclusi i messaggi camelCase del contratto TS; (2) serialize/deserialize pure functions — presenza/assenza header esatta, booleani "true"/"false", permissions dedup insertion-ordered vs roles filtro-only, locale chiave assente se header assente, override resolution da config.gateway.headers implementata onestamente anche se esercitata solo con override vuoti; (3) verify gateway-resolved con AuthError strutturato internal_code+message, em-dash U+2014 verbatim. Adapter thin: proiezione snake→camel isAdmin/isSystem al boundary, ordine chiavi golden esatto, masking posizionale lasciato al runner (adapter riporta raw).
+
+**Regressioni**: batch 14 superfici misurate in precedenza tutte verdi sullo stesso composite (crypto 16/16, ext-json 45/45, type-mapping 37/37, entity-authoring-parity 3/3, sql 8/8, migrations 11/11, write-path 10/10, read-path 17/17, events 6/6, schema-domain 13/13, service-lifecycle 8/8, meta 1/1, config-resolution 9/9). Nota di processo: il primo batch includeva per errore entity-meta-derivation/merge — superfici MAI misurate dalla lane rs (fail atteso `unknown op`, non regressione); corretto il batch con la coppia vera golden/meta/test_item.json.
+
+**Compliance**: cella registrata `| auth-gateway-identity | + | + |  | + |` — rs avanti al cs per la settima slice. Incidente evidenza stale: entity-meta-derivation.py.json del 22/12 (lane parallela mid-work) avrebbe flippato la cella py +→-; ri-misurata fresca 66/66 verde, matrice corretta. Audit cella-per-cella: 166 celle verificate contro evidenza, zero violazioni.
+
+**Finish**: sdk-rs feature/rs-w15-auth-gateway, fabric-spec-rs feature/rs-w15-auth-gateway-testee + feature/rs-w15-compliance — tutti mergiati/pushati/cancellati. Debris lane parallela osservato: feature/wmeta1-secured-merge orfano merged-not-closed + origin/HEAD puntato lì — territorio della lane parallela, riportato non toccato.
+
+### ### RS-W15 auth-gateway-identity — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (tutti letti integralmente in questa sessione — dal clone primebrick-v3-fabric-spec-rs su develop):
 
@@ -1072,7 +1084,7 @@ Deviazione motivata dal manifest order: **entity-authoring-parity è anticipata 
 | 11 | RS-W12 | service-lifecycle | 7 | sdk-rs | register/heartbeat/re-register |
 | 12 | RS-W13 | entity-meta | 1 | dal/core | meta byte-conforme |
 | 13 | RS-W14 | config-resolution | 9 | sdk-rs | config_entries/hot reload |
-| 14 | RS-W15 | auth-gateway-identity | 9 | sdk-rs | provenance/RBAC input |
+| 14 | RS-W15 | auth-gateway-identity | 9 | sdk-rs | ✅ GREEN 9/9 prova9 — matrix + |
 | 15 | RS-W16 | http-server-boot | 11 | sdk-rs | axum admission; single closed pipeline |
 | 16 | RS-W17 | rpc-route-dispatch | 13 | sdk-rs | closed route table |
 | 17 | RS-W18 | route-auth-rbac | 9 | sdk-rs | fail-closed |
