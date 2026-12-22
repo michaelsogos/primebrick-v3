@@ -172,6 +172,7 @@ la nuova architettura, non un macchinario a sé.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-23 | P1 wake probe ESEGUITO (numeri tecnici agente — misura finale utente in attesa) | ✅ done | avscan Exited-da-3-giorni → publish `system.wake.avscan` reale: **T0→container Running 0,46s**; app boot (crypto+nats) completato a **+0,94s**; ready-to-work "draining scan queue" a **+31,07s** — scomposizione decisiva: **~29s sono caricamento firme ClamAV, costo specifico antivirus che Blaise NON ha**. Proiezione empirica Blaise: wake-to-ready ~1-2s. Probe: `workspace/temp/wake-probe.mjs` | utente ripete la misura coi suoi occhi → verdict |
 | 2026-12-23 | R.9 ordine documenti ratificato | ✅ done | GDPR registry PoC primo, VPAT posizionato alla fine, export cittadino = B5 altrove | P1 wake measurement |
 | 2026-12-23 | R.8 ratifiche + organizzazione a pezzi + precedente herald template censito | ✅ done | D1 misura finale utente, D2 Blaise confermato, pezzi P1-P9 in piano, template=entity precedente `herald/src/domain/entities/email_template_entity.ts` | P1 wake measurement |
 | 2026-12-23 | censimento macchinari esistenti (doc-first dopo correzione utente) | ✅ done | PDF export ESISTE `entity-router.mdx:75` + `sdk/src/http/entity-export.ts` (sincrono diretto — la postura R.1 lo converte); handlebars in herald (email, `render-pipeline.ts`); waker+avscan reali (avscan `Exited 2 days`, pattern in vita); entity log generazione inesistente (da costruire — mai rivendicata esistente dall'utente); wake-time mai misurato (task TIC ratificato in tiering, scoperto) | TIC-1: misura wake empirica davanti all'utente |
@@ -229,7 +230,7 @@ ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
 
 | Pezzo | Contenuto | Dipende da | Stato |
 |---|---|---|---|
-| P1 | **Wake latency measurement** — banco empirico su avscan (spento), numeri tecnici agente + misura finale UTENTE. Decide la superficie del log e la forma zero-instance | niente | ⏳ prossimo |
+| P1 | **Wake latency measurement** — banco empirico su avscan (spento), numeri tecnici agente + misura finale UTENTE. Decide la superficie del log e la forma zero-instance | niente | ⏳ numeri tecnici presi (0,46s start / +0,94s app boot / +31s con clamd — 29s è ClamAV, non il pattern) — manca la misura finale utente |
 | P2 | **Engine census** — internals entity-export.ts (come renderizza PDF oggi, lib usata, template resolution, streaming) + valutazione stack moderno Bun (templating/PDF 2025-2026) con fonti | niente | ⏳ |
 | P3 | **Blaise brick shape** — schema ownership, entità dominio (document_template + generation_log), NATS subject eventi (uno-per-tutti vs tipizzati), wiring trigger→Blaise, mirror del precedente herald (template = entity CRUD gestibili backoffice per costruzione — censito: `herald/.../email_template_entity.ts`) | P1, P2 | ⏳ |
 | P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
