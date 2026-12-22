@@ -526,7 +526,11 @@ Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lif
 
 prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
 
-### RS-W17 rpc-route-dispatch — doc receipts e spec RED (2026-12-23)
+### RS-W17 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
+
+### ### RS-W17 rpc-route-dispatch — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (tutti letti integralmente in questa sessione):
 
