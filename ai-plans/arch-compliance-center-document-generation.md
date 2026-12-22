@@ -113,6 +113,15 @@ il trigger instrada, Blaise renderizza.
   lo scriba/maestro di Merlino nel ciclo arturiano, il redattore delle
   cronache: coerente col naming. Da confermare in TIC.
 
+### R.8 Ratifiche 2026-12-23 turno organizzativo (verbatim)
+
+- D1: "la misurazione finale spetta me" — la wake latency la misura l'UTENTE
+  di persona (l'agente prepara il banco e numeri tecnici, la misura di
+  verdict è sua con i suoi occhi).
+- D2: nome brick **Blaise — CONFERMATO**, mai riaprire.
+- Lavoro organizzato a PEZZI sequenziali, risposta certosina per pezzo;
+  piano aggiornato + commit AD OGNI TURNO (binding).
+
 ## 🧭 COLD START — sessione vergine: leggi QUESTO per primo
 
 Questo piano nasce il 2026-12-23 dalla sessione compliance (lane
@@ -147,6 +156,7 @@ la nuova architettura, non un macchinario a sé.
 ## VERIFICATION LEDGER (source of truth for state)
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
+| 2026-12-23 | R.8 ratifiche + organizzazione a pezzi + precedente herald template censito | ✅ done | D1 misura finale utente, D2 Blaise confermato, pezzi P1-P9 in piano, template=entity precedente `herald/src/domain/entities/email_template_entity.ts` | P1 wake measurement |
 | 2026-12-23 | censimento macchinari esistenti (doc-first dopo correzione utente) | ✅ done | PDF export ESISTE `entity-router.mdx:75` + `sdk/src/http/entity-export.ts` (sincrono diretto — la postura R.1 lo converte); handlebars in herald (email, `render-pipeline.ts`); waker+avscan reali (avscan `Exited 2 days`, pattern in vita); entity log generazione inesistente (da costruire — mai rivendicata esistente dall'utente); wake-time mai misurato (task TIC ratificato in tiering, scoperto) | TIC-1: misura wake empirica davanti all'utente |
 
 ## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
@@ -192,6 +202,31 @@ consegnato via mail con link autenticato — mai bytes su link bearer.
 | wake-time | MAI MISURATO — TIC-1 | tiering task 2 scoperto |
 | file preview | NON ESISTE | task 12 |
 | compliance center page | NON ESISTE (website la narra come roadmap per dottrina) | `feature-website-compliance-pages.md` |
+
+
+## Parte B2 — I PEZZI della campagna (organizzazione ratificata 2026-12-23)
+
+Ogni pezzo: TIC empirico completo (doc→code→piano ogni volta) → domande
+utente se aperte → spec RED → implementazione → GREEN → prova del 9 →
+ledger+commit. Mai due pezzi insieme, mai anticipare analisi di pezzi futuri.
+
+| Pezzo | Contenuto | Dipende da | Stato |
+|---|---|---|---|
+| P1 | **Wake latency measurement** — banco empirico su avscan (spento), numeri tecnici agente + misura finale UTENTE. Decide la superficie del log e la forma zero-instance | niente | ⏳ prossimo |
+| P2 | **Engine census** — internals entity-export.ts (come renderizza PDF oggi, lib usata, template resolution, streaming) + valutazione stack moderno Bun (templating/PDF 2025-2026) con fonti | niente | ⏳ |
+| P3 | **Blaise brick shape** — schema ownership, entità dominio (document_template + generation_log), NATS subject eventi (uno-per-tutti vs tipizzati), wiring trigger→Blaise, mirror del precedente herald (template = entity CRUD gestibili backoffice per costruzione — censito: `herald/.../email_template_entity.ts`) | P1, P2 | ⏳ |
+| P4 | **Consegna sicura** — scrittura file nel disco personale utente (cross-service Blaise→avalon: pattern esistente da censire), link autenticato (explorer deep-path vs file-preview), mail via herald, config di postura (3 livelli R.1) | P3 | ⏳ |
+| P5 | **Primo documento: export/record GDPR** — contenuto assemblato federato (fatti da entity meta cross-servizio), formato VPAT-quality, superficie di richiesta | P3, P4 | ⏳ |
+| P6 | **Compliance center page** — KPI/grafici/checklist/ratings + download artefatti; distinzione pubblico admin-vs-self-service da disegnare | P5 | ⏳ |
+| P7 | **VPAT auto-generato** — consuma feature-accessibility-conformance | P5 | ⏳ |
+| P8 | **Conversione ELT export in arch** — il percorso sincrono diretto muore, tutto passa per Blaise+postura R.1 | P4 | ⏳ |
+| P9 | **Docs dev+user entrambe le famiglie + astro website** — artefatti scaricabili referenziati dove serve | P5+ | ⏳ |
+
+Nota precedente censita (mai domanda all'utente): i template herald sono
+ENTITY di dominio (`email_template_entity.ts`,
+`email_template_section_entity.ts`, `notification_rule_entity.ts`) — quindi
+gestibili in backoffice per costruzione via entity pipeline. Blaise fa lo
+stesso: document_template entity di dominio.
 
 ## Parte C — Le decisioni aperte che la TIC deve chiudere (mai indovinare)
 
