@@ -950,3 +950,23 @@ SL2 (herald delivery) fallisce per timeout da quando la lane herald foreign ha s
 
 - UX-TREE: **DONE** — misurato, mai dichiarato.
 - Prossima slice: UX-TOOLBAR (comboselect root-filter + CTA NEW NAMESPACE; le operazioni file dentro la macchina ELT).
+
+## SESSIONE CREATIVA 2026-12-23 — ratifiche verbatim utente, mai riaprire senza contro-decisione
+
+**Modalita' ratificata**: brainstorming creativo — l'utente porta l'idea, l'agente la rende architettonicamente inattaccabile; la sostanza e' dell'utente. Ogni pezzo passa dall'approvazione utente (process rule "mai batch" di arch-object-storage:479 gia' binding).
+
+**Verifiche empiriche prodotte in sessione creativa**:
+- "explorer" come nome: LIBERO — trademark cancellato dal BPatG tedesco 2004 come termine descrittivo/generico; copyright mai applicabile a nomi; uso interno = rischio zero
+- `SplitPaneView` in `primebrick-v3-ui/src/lib/components/split-pane/` — primitiva piattaforma GIA esistente e provata in produzione da nimue/fe AgenticPage: N panes N-1 handles, clamp per-pane min/max, collapse/restore, persistenza commit-at-drag-end, keyboard resize. shadcn Resizable/paneforge = downgrade, mai vendorizzarlo
+- competitive map: Win Explorer (tree SOLO cartelle, radici eterogenee dischi+sezioni smart, splitter trascinabile); macOS Finder (sidebar piatta, zero gerarchia); OneDrive/GDrive/Dropbox web (nessun tree — nav piatta+breadcrumb). Nessuno mette file nel tree, mai
+
+**Ratifiche verbatim utente 2026-12-23 (esecuzione approvata con "procedi")**:
+1. **SOLO CARTELLE NEL TREE, SEMPRE** — "nel tree appaiono SOLO LE CARTELLE POICHE NON SONO ALTRO CHE DEI MERI FILTRI DA TREE -> A ELT". Il file non e' un filtro: nel tree non ci sta per costruzione. La ELT e' dove i file vivono. CONSEGUENZA: la proiezione shared con foglie file della slice UX-TREE era NON CONFORME — correzione owned da questa lane
+2. **GLI SPAZI VIRTUALI SEMPRE ON TOP, poi DIVISORE, poi "I miei file"** — le sezioni smart/virtuali (Condivisi con me e future) stanno sopra, separatore visivo, poi i dischi reali
+3. **No linee verticali nel tree** — il senso aperto/chiuso viene dalla chevron sola (riferimento: screenshot Windows Explorer fornito dall'utente)
+4. **Selezione = stile PRIMARY BORDER INSET GRADIENT** — lo stesso usato nei menu e dropdown della piattaforma (censire la forma canonica)
+5. **Icone tree piu' grandi** — oggi esageratamente piccole
+6. **Width tree di partenza 300px** — dentro SplitPaneView 2 colonne (tree|contenuto) con drag handle (confermato tutto il brainstorming)
+7. **ELT subito dopo** — breadcrumb approvata ma IN SOSPESO (da fare, non ora)
+
+**Ordine macro corretto**: TREE -> ELT -> TOOLBAR -> ORGS (mai toolbar prima della ELT — le operazioni file vivono nella macchina ELT)

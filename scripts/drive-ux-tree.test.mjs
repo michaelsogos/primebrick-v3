@@ -1,32 +1,50 @@
 /**
- * SPEC — drive UX-TREE conformance (feature-drive-file-explorer, lane
- * feature/drive-explorer-elt) — the tree structure ratified binding:
- * roots are the product SECTIONS, never the technical disk name.
+ * SPEC — drive UX-TREE conformance (feature-drive-file-explorer) — ROUND 2:
+ * the creative-session ratifications verbatim (2026-12-23, transcribed in
+ * feature-drive-file-explorer.md — "SESSIONE CREATIVA"):
  *
- * Born RED before any implementation (workflow: spec first, never weakened).
+ *   1. SOLO CARTELLE NEL TREE, SEMPRE — a file is not a filter, it can never
+ *      be a tree node; files live in the listing pane (T6 INVERTED vs round
+ *      1 by explicit user ratification — never a weakening: the round-1
+ *      projection was measured non-conformant against the P2.3 binding
+ *      "la treeview definisce solo COSA la ELT carica = di fatto un filtro")
+ *   2. virtual spaces ALWAYS ON TOP, then a visible divider, then the real
+ *      disks ("I miei file" — and org disks when they land)
+ *   3. no vertical guide lines — open/closed sense carried by the chevron
+ *      alone (Windows reference, user-supplied screenshot)
+ *   4. selection = the platform PRIMARY BORDER INSET GRADIENT chrome — the
+ *      same surface used by dropdown/command/sidebar rows (census:
+ *      primebrick-v3-ui menu-row-chrome.ts — border-primary-gradient +
+ *      shadow-selected-primary)
+ *   5. tree icons bigger than the initial 16px rendering
+ *   6. tree pane starts at 300px and is drag-resizable (SplitPaneView — the
+ *      platform primitive already proven by the agentic page)
  *
  * End-user results encoded here — every assertion observable on the real
  * stack (browser/HTTP/DB), never mechanism, never assumptions:
  *
- *   T1  the aside tree shows TWO root nodes inside the tree structure:
- *       the personal root (i18n label, folder-user icon rendered as svg)
- *       and the shared root (folder-users icon rendered as svg)
- *   T2  the invented artifacts are gone: no tree-disk-* element exists
- *       anywhere; the technical disk name ("Personal") never appears in
- *       the aside; no disconnected explorer-nav-shared button exists
- *   T3  clicking the personal root shows the disk-root listing (the file
- *       uploaded at root is visible) — the filter-controller gesture at
- *       the root level
- *   T4  expanding the personal root reveals the user's folders INSIDE the
- *       root node — the root is the disk, the folders are its content
- *   T5  clicking the shared root shows the shared-with-me view (empty
- *       state for a user with no shares) — and the node is structurally
- *       inside the tree (role="tree" descendant), never a loose button
- *   T6  a file genuinely shared to the viewer appears as a leaf INSIDE
- *       the expanded shared root — the second root carries file children
- *       (ratifica S-SHARE: "file+cartelle")
- *   T7  regression — clicking a folder inside the personal root filters
- *       the listing exactly as before (the Windows-Explorer gesture)
+ *   T1  two roots inside the tree structure with icon svgs (carried round-1)
+ *   T2  invented artifacts dead (carried round-1)
+ *   T3  clicking the personal root shows the disk-root listing (carried)
+ *   T4  expanding the personal root reveals folders inside it (carried)
+ *   T5  shared root click shows the shared view, never own disk files (carried)
+ *   T6  ONLY-FOLDERS conformance: the direct shared file NEVER appears as a
+ *       tree node anywhere; clicking the shared root lists it in the pane;
+ *       the shared folder is a folder NODE in the tree; clicking it filters
+ *       the pane to the inherited content; `.folder` markers never surface
+ *       anywhere (merges round-1 T8)
+ *   T7  regression — folder click inside personal root filters (carried)
+ *   T9  ORDER: the shared root (virtual) renders ABOVE the personal root
+ *       (real disk) and a visible divider sits between the sections
+ *   T10 no vertical guide lines anywhere in the tree
+ *   T11 every folder row carries a chevron svg whose visual state differs
+ *       between collapsed and expanded
+ *   T12 the selected row wears the platform chrome: border-primary-gradient
+ *       + shadow-selected-primary classes
+ *   T13 tree icons measure at least 20px on screen
+ *   T14 the tree pane starts at ~300px wide
+ *   T15 a drag handle between tree and content resizes the pane live
+ *   T16 long folder names truncate with ellipsis, never horizontal scroll
  *
  * Harness: playwright (fe-v3's own install) driving the real dev stack
  * (fe 5173 → be 3001 → /svc/avalon/*); actors minted ephemeral per run;
@@ -96,6 +114,7 @@ const RUN = Date.now() % 100000;
 const FILE_ROOT = `radice-${RUN}.txt`;
 const FILE_SHARED = `condiviso-${RUN}.txt`;
 const FOLDER = `cartella-${RUN}`;
+const FOLDER_LONG = `cartella-dal-nome-veramente-lunghissimo-che-non-entra-${RUN}`;
 const FILE_IN_FOLDER = `dentro-${RUN}.txt`;
 
 test('drive-ux-tree: explorer tree conformance — end-user structure', { timeout: 300_000 }, async (t) => {
@@ -114,23 +133,24 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   const ownerToken = await loginActor({ username: owner.username, password: owner.password });
   await uploadFixture(ownerToken, `root-${RUN}`, FILE_ROOT);
   await uploadFixture(ownerToken, `nested-${RUN}`, FILE_IN_FOLDER, `${FOLDER}/`);
+  await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_LONG });
   const sharedUuid = await uploadFixture(ownerToken, `shared-${RUN}`, FILE_SHARED);
   const viewerUuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username = 'uxtree_v'`);
   assert.ok(viewerUuid, 'viewer user uuid must exist');
   const g = await rpc(ownerToken, 'files_grant', { object_uuid: sharedUuid, grantee_type: 'user', grantee_id: viewerUuid, rights: ['read'] });
-  assert.ok(g.status < 300, `grant must succeed — got ${g.status}: ${g.text.slice(0, 200)}`);
-  // T8 fixture: a folder shared by prefix carrying BOTH a real file and the
-  // empty-folder marker machinery — the marker must never surface as a file
+  assert.ok(g.status === 200 || g.status === 201, `grant must succeed — got ${g.status}: ${g.text.slice(0, 200)}`);
+  // folder shared by prefix carrying BOTH a real file and the empty-folder
+  // marker machinery — the marker must never surface anywhere
   const FOLDER_SHARED = `condivisa-${RUN}`;
   await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_SHARED });
   await uploadFixture(ownerToken, `inside-${RUN}`, `interno-${RUN}.txt`, `${FOLDER_SHARED}/`);
   const nsUuid = psql(`SELECT namespace_uuid FROM avalon.objects WHERE key = '${FOLDER_SHARED}/interno-${RUN}.txt' LIMIT 1`);
   assert.ok(nsUuid, 'shared folder namespace must resolve');
   const gp = await rpc(ownerToken, 'files_grant', { namespace_uuid: nsUuid, prefix: `${FOLDER_SHARED}/`, grantee_type: 'user', grantee_id: viewerUuid, rights: ['read'] });
-  assert.ok(gp.status < 300, `prefix grant must succeed — got ${gp.status}: ${gp.text.slice(0, 200)}`);
+  assert.ok(gp.status === 200 || gp.status === 201, `prefix grant must succeed — got ${gp.status}: ${gp.text.slice(0, 200)}`);
 
   const browser = await chromium.launch({ headless: true });
-  const ctx = await browser.newContext();
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
   const page = await ctx.newPage();
   page.setDefaultTimeout(20_000);
   await loginViaForm(page, owner);
@@ -144,7 +164,6 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await shared.waitFor({ timeout: 10_000 });
     assert.ok(await personal.locator('svg').first().count() >= 1, 'personal root must render an icon svg');
     assert.ok(await shared.locator('svg').first().count() >= 1, 'shared root must render an icon svg');
-    // structural membership — the roots live INSIDE the tree role, never loose buttons
     assert.strictEqual(await page.locator('[data-testid="explorer-tree"] [role="tree"] [data-testid="tree-root-personal"]').count(), 1, 'personal root must be inside the tree structure');
     assert.strictEqual(await page.locator('[data-testid="explorer-tree"] [role="tree"] [data-testid="tree-root-shared"]').count(), 1, 'shared root must be inside the tree structure');
   });
@@ -157,8 +176,6 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T3: clicking the personal root shows the disk-root listing', async () => {
-    // a genuine round trip, never vacuous: switch away to the shared view
-    // first, then the personal root click must bring the disk files back
     await page.locator('[data-testid="tree-root-shared"] button').first().click();
     await page.waitForSelector('[data-testid="explorer-listing"]', { timeout: 10_000 });
     await page.locator('[data-testid="tree-root-personal"] button').first().click();
@@ -166,9 +183,6 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T4: expanding the personal root reveals folders INSIDE the root node', async () => {
-    // the Windows-Explorer gesture ratified: rows are select+expand, never
-    // collapse-on-click — the folders live inside the root from first paint
-    // (zero-click discovery) and re-clicking the root must never hide them
     const folderSel = `[data-testid="tree-root-personal"] [data-testid="tree-folder-${FOLDER}"]`;
     const rootRow = page.locator('[data-testid="tree-root-personal"] button').first();
     await rootRow.click();
@@ -179,7 +193,6 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
 
   await test('T5: clicking the shared root shows the shared view (empty state here)', async () => {
     await page.locator('[data-testid="tree-root-shared"] button').first().click();
-    // owner shared TO the viewer — owner's own shared-with-me is empty
     await page.waitForSelector('[data-testid="explorer-listing"]', { timeout: 10_000 });
     const listingText = await page.locator('[data-testid="explorer-listing"]').innerText();
     assert.ok(!listingText.includes(FILE_ROOT), 'the shared view must not show own disk files');
@@ -194,24 +207,125 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.ok(!listingText.includes(FILE_ROOT), 'root file must not show inside the folder filter');
   });
 
-  await test('T6: a file shared to the viewer appears as a leaf inside the expanded shared root', async () => {
-    const ctx2 = await browser.newContext();
+  await test('T9 ORDER: virtual spaces on top — shared root above personal, divider between', async () => {
+    const sharedBox = await page.locator('[data-testid="tree-root-shared"] button').first().boundingBox();
+    const personalBox = await page.locator('[data-testid="tree-root-personal"] button').first().boundingBox();
+    assert.ok(sharedBox && personalBox, 'both roots must render');
+    assert.ok(sharedBox.y < personalBox.y, `the virtual section must be ON TOP — shared y=${sharedBox.y} personal y=${personalBox.y}`);
+    const divider = page.locator('[data-testid="tree-section-divider"]');
+    assert.strictEqual(await divider.count(), 1, 'exactly one section divider must exist between virtual spaces and real disks');
+    const divBox = await divider.boundingBox();
+    assert.ok(divBox && divBox.y >= sharedBox.y && divBox.y <= personalBox.y + personalBox.height, `the divider must sit between the sections — got y=${divBox?.y}`);
+  });
+
+  await test('T10: no vertical guide lines anywhere in the tree', async () => {
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await page.waitForSelector(`[data-testid="tree-folder-${FOLDER}"]`, { timeout: 15_000 });
+    const lineCount = await page.locator('[data-testid="explorer-tree"] .w-px').count();
+    assert.strictEqual(lineCount, 0, `no w-px guide line divs may exist — got ${lineCount}`);
+    const borderCount = await page.locator('[data-testid="explorer-tree"] [class*="border-l"]').count();
+    assert.strictEqual(borderCount, 0, `no border-l guide containers may exist — got ${borderCount}`);
+  });
+
+  await test('T11: every folder row carries a chevron whose state differs open vs closed', async () => {
+    const folderRow = page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first();
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await folderRow.waitFor({ timeout: 15_000 });
+    const stateOf = async (loc) => loc.evaluate((el) => {
+      const svgs = [...el.querySelectorAll('svg')];
+      const chev = svgs.find((s) => (s.getAttribute('class') ?? '').includes('chevron')) ?? svgs[0];
+      if (!chev) return 'missing';
+      return `${chev.getAttribute('class')}|${getComputedStyle(chev).transform}`;
+    });
+    const closedState = await stateOf(folderRow);
+    await folderRow.click();
+    await page.waitForTimeout(400);
+    const openState = await stateOf(folderRow);
+    assert.notStrictEqual(openState, closedState, `the chevron visual state must differ open vs closed — closed: ${closedState} open: ${openState}`);
+  });
+
+  await test('T12: the selected row wears the platform primary-gradient chrome', async () => {
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await page.waitForSelector('[data-testid="explorer-listing"]', { timeout: 10_000 });
+    const cls = await page.locator('[data-testid="tree-root-personal"] button').first().getAttribute('class');
+    assert.ok(cls?.includes('border-primary-gradient'), `selected row must wear border-primary-gradient — got: ${cls}`);
+    assert.ok(cls?.includes('shadow-selected-primary'), `selected row must wear shadow-selected-primary — got: ${cls}`);
+  });
+
+  await test('T13: tree icons measure at least 20px on screen', async () => {
+    const box = await page.locator('[data-testid="tree-root-personal"] svg').first().boundingBox();
+    assert.ok(box && box.width >= 20, `root icon must measure >= 20px — got ${box?.width}`);
+  });
+
+  await test('T14: the tree pane starts at ~300px wide', async () => {
+    const box = await page.locator('[data-testid="explorer-tree"]').boundingBox();
+    assert.ok(box, 'tree pane must render');
+    assert.ok(Math.abs(box.width - 300) <= 8, `initial tree width must be ~300px — got ${box.width}`);
+  });
+
+  await test('T15: the drag handle between tree and content resizes the pane live', async () => {
+    const handle = page.locator('[data-testid="split-pane-handle-0"]');
+    await handle.waitFor({ timeout: 10_000 });
+    const before = await page.locator('[data-testid="explorer-tree"]').boundingBox();
+    const hbox = await handle.boundingBox();
+    assert.ok(before && hbox, 'pane and handle must measure');
+    const cx = hbox.x + hbox.width / 2;
+    const cy = hbox.y + hbox.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 100, cy, { steps: 12 });
+    await page.mouse.up();
+    const after = await page.locator('[data-testid="explorer-tree"]').boundingBox();
+    assert.ok(after, 'pane must still render after the drag');
+    const delta = after.width - before.width;
+    assert.ok(delta > 60, `dragging +100px right must grow the tree pane substantially — got delta ${delta}px (before ${before.width}, after ${after.width})`);
+  });
+
+  await test('T16: long folder names truncate with ellipsis, never horizontal scroll', async () => {
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    const row = page.locator(`[data-testid="tree-folder-${FOLDER_LONG}"]`);
+    await row.waitFor({ timeout: 15_000 });
+    const measure = await row.evaluate((el) => {
+      const span = el.querySelector('span');
+      if (!span) return { overflow: 'missing', asideScroll: 0, asideClient: 0 };
+      const aside = el.closest('[data-testid="explorer-tree"]');
+      return {
+        overflow: getComputedStyle(span).textOverflow,
+        asideScroll: aside ? aside.scrollWidth : 0,
+        asideClient: aside ? aside.clientWidth : 0,
+      };
+    });
+    assert.strictEqual(measure.overflow, 'ellipsis', `the name span must truncate with ellipsis — got ${measure.overflow}`);
+    assert.ok(measure.asideScroll <= measure.asideClient + 2, `the tree must never scroll horizontally — scrollW ${measure.asideScroll} clientW ${measure.asideClient}`);
+  });
+
+  await test('T6 ONLY-FOLDERS: no file nodes in the tree; shared root click lists the file; shared folder node filters', async () => {
+    const ctx2 = await browser.newContext({ viewport: { width: 1400, height: 900 } });
     const page2 = await ctx2.newPage();
     page2.setDefaultTimeout(20_000);
     await loginViaForm(page2, viewer);
     await page2.goto(`${FE_BASE}${FILES_URL}`, { waitUntil: 'domcontentloaded' });
     await page2.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
+
+    // expand the shared root — the file must be NOWHERE in the tree, and no
+    // tree-shared-file-* node may exist at all
     await page2.locator('[data-testid="tree-root-shared"] button').first().click();
-    await page2.waitForSelector(`[data-testid="tree-root-shared"] >> text=${FILE_SHARED}`, { timeout: 15_000 });
-    // T8: the folder-marker machinery never leaks as a file — the shared
-    // folder node carries the real file and never a `.folder` leaf
-    const folderNode = page2.locator(`[data-testid="tree-root-shared"] [data-testid="tree-shared-folder-condivisa-${RUN}"]`);
-    await folderNode.waitFor({ timeout: 15_000 });
-    await page2.waitForSelector(`[data-testid="tree-shared-folder-condivisa-${RUN}"] >> text=interno-${RUN}.txt`, { timeout: 10_000 });
-    const sharedTreeText = await page2.locator('[data-testid="tree-root-shared"]').innerText();
-    assert.ok(!sharedTreeText.includes('.folder'), `the folder marker must never surface in the tree — got: ${sharedTreeText.slice(0, 300)}`);
-    const listingText2 = await page2.locator('[data-testid="explorer-listing"]').innerText();
-    assert.ok(!listingText2.includes('.folder'), `the folder marker must never surface in the listing either — got: ${listingText2.slice(0, 300)}`);
+    await page2.waitForSelector(`[data-testid="tree-shared-folder-condivisa-${RUN}"]`, { timeout: 15_000 });
+    assert.strictEqual(await page2.locator('[data-testid^="tree-shared-file-"]').count(), 0, 'no file node may exist in the tree — files are not filters');
+    const treeText = await page2.locator('[data-testid="explorer-tree"]').innerText();
+    assert.ok(!treeText.includes(FILE_SHARED), `the direct shared file must never render in the tree — got: ${treeText.slice(0, 300)}`);
+    assert.ok(!treeText.includes('interno-'), `inherited files must never render in the tree either — got: ${treeText.slice(0, 300)}`);
+    assert.ok(!treeText.includes('.folder'), 'the folder marker must never surface in the tree');
+
+    // clicking the shared ROOT lists everything shared — the direct file included
+    await page2.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_SHARED}`, { timeout: 15_000 });
+
+    // clicking the shared FOLDER node filters the pane to the inherited content
+    await page2.locator(`[data-testid="tree-shared-folder-condivisa-${RUN}"] button`).first().click();
+    await page2.waitForSelector(`[data-testid="explorer-listing"] >> text=interno-${RUN}.txt`, { timeout: 15_000 });
+    const filtered = await page2.locator('[data-testid="explorer-listing"]').innerText();
+    assert.ok(!filtered.includes(FILE_SHARED), 'the folder filter must not show the direct file');
+    assert.ok(!filtered.includes('.folder'), 'the folder marker must never surface in the listing');
     await ctx2.close();
   });
 
