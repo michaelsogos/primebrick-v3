@@ -116,6 +116,7 @@ const FILE_SHARED = `condiviso-${RUN}.txt`;
 const FOLDER = `cartella-${RUN}`;
 const FOLDER_LONG = `cartella-dal-nome-veramente-lunghissimo-che-non-entra-${RUN}`;
 const FILE_IN_FOLDER = `dentro-${RUN}.txt`;
+const FOLDER_EMPTY = `vuota-${RUN}`;
 
 test('drive-ux-tree: explorer tree conformance — end-user structure', { timeout: 300_000 }, async (t) => {
   const owner = await mintEphemeralAdminActor('uxtree_o');
@@ -134,6 +135,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   await uploadFixture(ownerToken, `root-${RUN}`, FILE_ROOT);
   await uploadFixture(ownerToken, `nested-${RUN}`, FILE_IN_FOLDER, `${FOLDER}/`);
   await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_LONG });
+  await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_EMPTY });
   const sharedUuid = await uploadFixture(ownerToken, `shared-${RUN}`, FILE_SHARED);
   const viewerUuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username = 'uxtree_v'`);
   assert.ok(viewerUuid, 'viewer user uuid must exist');
@@ -368,6 +370,49 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     } finally {
       try { await destroyEphemeralActor('uxtree_f'); } catch { /* best effort */ }
     }
+  });
+
+  await test('T18: the chevron of the selected+open row wears the foreground emphasis like the text', async () => {
+    // user verbatim: "se e' anche l'elemento selezionato allora la chevron
+    // deve essere black o bold come il testo" — measure the computed color
+    // swing on the same row: unselected chevron is muted, selected+open
+    // chevron must measure as the foreground text color
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    const folderRow = page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first();
+    await folderRow.waitFor({ timeout: 15_000 });
+    const measure = async () => folderRow.evaluate((el) => {
+      const svgs = [...el.querySelectorAll('svg')];
+      const chev = svgs.find((s) => (s.getAttribute('class') ?? '').includes('chevron'));
+      if (!chev) return null;
+      const cs = getComputedStyle(chev);
+      return { color: cs.color, strokeWidth: cs.strokeWidth };
+    });
+    const before = await measure();
+    assert.ok(before, 'the folder row must carry a chevron');
+    await folderRow.click(); // select+expand — the ratified gesture
+    await page.waitForTimeout(400);
+    const after = await measure();
+    assert.ok(after, 'chevron still present');
+    assert.notStrictEqual(after.color, before.color, `the selected+open chevron must leave the muted color — before ${before.color} after ${after.color}`);
+    // the emphasis must land on the foreground text color — near-black in
+    // the light theme, never the muted grey
+    const rgb = after.color.match(/\d+/g)?.map(Number) ?? [255, 255, 255];
+    assert.ok(rgb[0] + rgb[1] + rgb[2] < 240, `the selected chevron color must be foreground-dark — got ${after.color}`);
+  });
+
+  await test('T19: expanding a truly empty folder shows the italic "Cartella Vuota!" leaf', async () => {
+    // user verbatim: leaf in italico — and only for TRULY empty folders
+    // (zero subfolders AND zero files — never lie about file-only folders)
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    const emptyRow = page.locator(`[data-testid="tree-folder-${FOLDER_EMPTY}"] button`).first();
+    await emptyRow.waitFor({ timeout: 15_000 });
+    await emptyRow.click();
+    const leaf = page.locator('[data-testid="tree-empty-leaf"]');
+    await leaf.waitFor({ timeout: 15_000 });
+    const text = await leaf.innerText();
+    assert.strictEqual(text.trim(), 'Cartella Vuota!', `the leaf must carry the verbatim text — got: ${text}`);
+    const style = await leaf.evaluate((el) => getComputedStyle(el).fontStyle);
+    assert.strictEqual(style, 'italic', `the leaf must render in italic — got ${style}`);
   });
 
   await ctx.close();
