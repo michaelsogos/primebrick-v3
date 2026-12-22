@@ -526,7 +526,14 @@ Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lif
 
 prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
 
-### RS-W16 http-server-boot — doc receipts e spec RED (2026-12-23)
+### RS-W16 evidenze di percorso (2026-12-23, ledger incrementale accelerazione)
+
+1. **GREEN harness 11/11** misurato (harness/out/rs-w16/second.json) — server axum reale su porta OS-assigned, richiesta HTTP/1.1 raw su TCP reale, provenance gate + health + RFC7807 tutti byte-exact. Non first-run pulito per l'avventura fingerprint sotto, ma i fallimenti intermedi erano TUTTI compile-time (errori Rust nei type-level plumbing dell'adapter), mai behavioral: la pipeline era corretta da quando compila.
+2. **LEZIONE OPERATIVA CRITICA — cargo fingerprint sul mount Windows**: `cargo build` dentro il container può considerare fresh un binario stale (fingerprint/mtime incoerenti attraverso il mount drvfs) — sintomo ingannevole: `unknown adapter` da binario vecchio mentre il source è cablato, o "compile clean" che non ha ricompilato nulla. Procedura hardening adottata: in caso di sospetto stale, `rm target/debug/rs-testee` prima della build — costo zero, la mancanza del binario forza il relink. Candidato hardening harness: la harness stessa dovrebbe rm il binario prima di cargo build (proposta all'utente, non applicata unilateralmente).
+3. **Ammissioni RS-W16 registrate in §8.3-contestuale**: axum =0.8.9 (registro pre-approvato), aes-gcm/hmac/sha2/base64 stessi pin esatti RS-W03 (zero peso nuovo), regex =1.13.2 già nel lock transitivamente (exempt-path è regex-search per contratto — mai un matcher inventato), tokio features net+sync aggiunte.
+4. **Design chiuso verificato**: axum pure transport (una fallback route), pipeline comportamentale portabile `handle_request` — health/provenance/dispatch/error boundary; crypto HMAC/AES-GCM riuso dei pin core-rs; verifier con tassonomia d'ordine completa implementata onestamente (non troncata allo stale-case del golden).
+
+### ### RS-W16 http-server-boot — doc receipts e spec RED (2026-12-23)
 
 **Wave decision (user-directed acceleration 2026-12-23)**: wave più grandi, esecuzione seriale, piano committato ad ogni evidenza. La wave HTTP (RS-W16…W22) condivide una sola shell chiusa — RS-W16 la fonda.
 
