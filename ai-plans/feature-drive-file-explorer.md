@@ -1050,3 +1050,35 @@ RED baseline su stack develop: T18 rosso (chevron sempre muted), T19 rosso (ness
 - Prova del 9 visiva: SoloFile (files-only) espansa con chevron nera/bold da selezionata, Vuota con leaf italica, ConSotto chiusa — screenshot temp/chevron-proof.png
 - COMPORTAMENTO ESPLICITO da riferire: espandere una cartella files-only non mostra nulla nel tree (niente sottocartelle, la leaf è solo per veramente-vuote — semantica leaf non contestata in round-3, verbatim round-5 rispettato alla lettera)
 - Censimento meta (per report): EntityAction shape in core entity-meta.ts (op/endpoint/label_key/icon/confirm_key), invoker runEntityOp+fillActionPath in ui entity-op, nav tree dell'app GIÀ meta-derivato (entity-meta navigation.group_path — recursive derived tree). Non esiste oggi alcun tipo meta per radici/sezioni di un tree data-driven — sarebbe artefatto nuovo, pattern esistente riusabile
+
+### Round-6 — verbatim utente 2026-12-23: nuova regola tree + morte toolbar + seed admin
+
+**Pezzo A — NUOVA REGOLA TREE (verbatim, esecutiva):**
+"se la cartella aperta, a qualunque livello, è vuota o NON CONTIENE SOTTOCARTELLE, togliamo la fake leaf 'cartella vuota!' e al suo posto semplicemente non mettiamo la chevron, perchè la chevron indica che c'è del contenuto NAVIGABILE quindi almeno una sotto cartella, altrimenti è il contenitore leaf a cui non serve la chevron. il toggle si sposta sull'intero item (chevron, folder icon, folder name). questo non impatta ELT: se clicchi su una folder del tree, quale che sia il suo stato di aperto o chiuso, il filtro si applica e la ELT refresha, sempre, a qualsiasi click"
+Derivazioni logiche ratificate in lettura:
+- la fake leaf "Cartella Vuota!" MUORE ovunque — personale e condivisi (T19/T22 si invertono)
+- chevron presente SE E SOLO SE la cartella ha almeno una sottocartella (contenuto navigabile) — supera e sostituisce il verbatim round-5 "chevron su ogni cartella" (T27 si inverte nella parte files-only)
+- click riga intera = toggle aperto/chiuso + SEMPRE filtro+refresh ELT a ogni click — supera la semantica round-2 "mai collasso da riga"
+- chevron nera/bold su selezionata+aperta non revocata — resta (T18)
+Blocker tecnico censito: la chevron dipende dai NIPOTI — files_tree deve dire per ogni cartella se ha sottocartelle -> flag has_subfolders nel backend (derivazione keys già tutte caricate a personal scale, costo zero). Shared: la trie client-side lo sa già.
+
+**Pezzo B — MORTE TOOLBAR (verbatim round-5 ribadito in ira round-6):**
+"PERCHE LA TOOLBAR È ANCORA LÌ" — la barra Nuova cartella/Carica/Scarica/Elimina muore ORA. Design ratificato in round-5 report e non contestato: azioni dichiarate nella meta sintetizzata (row_custom_actions download/share/delete + bulk + create CTAs nel chrome interno ELT) — la ELT le disegna da sé.
+
+**Pezzo C — SEED ADMIN REALE (ira):**
+"i file demo per admin nella sua area personale" + "la struttura cartelle come diceva il tuo use case approvato" — struttura realistica Documenti/Contratti/Fatture/Progetti/Foto + file dentro e nella root, per l'utente admin REALE del dev stack, non attori effimeri.
+
+**Pezzi D/E/F — report soltanto (nessuna implementazione senza decisione):**
+D. fill colore/gradiente icone cartella — domanda tecnica, risposta in chat
+E. sezione "Recenti" dopo Condivisi — meccanismo proposto in chat
+F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E folder — meccanismo proposto in chat
+
+### Round-6 pezzo A ledger — CHIUSO (29/29 verde in sessione, due corse complete)
+
+- RED onesto misurato all'apertura: esattamente T19/T22/T27/T28 rossi sullo stack non implementato, 24/28 verdi — inversioni oneste
+- Backend avalon: `files_tree` emette `has_subfolders` per cartella (derivazione gratuita a personal scale — rows già in memoria); watch restart verificato via touch (l'edit iniziale non aveva propagato l'evento nel bind mount — lezione operativa)
+- Primitiva tree-view-folder: round-6 wiring completo — il toggle nativo esiste SOLO se il nodo ha children (leaf row: mai aria-expanded finto, mai glifo folder aperto a vuoto — stesso contratto no-fake-affordance della chevron); consumer onclick SEMPRE a ogni click anche quello che collassa
+- fe-v3: leaf "Cartella Vuota!" morta in ExplorerTreeBranch (con la seconda RPC di honesty-probe) e ExplorerSharedFolder; chevron iff has_subfolders nel personale, iff children nella trie condivisa; righe leaf bind:open controllato (partono chiuse, mai togglano)
+- **Cascata retargeting documentata**: la semantica toggle + root iniziale aperto rendevano i blind-click delle spec force-open-era dei collassi accidentali — T4/T7/T10/T16/T26/T27/T28 retargettati con helper ensureExpanded/ensureCollapsed (misura aria-expanded, click solo se necessario); T11 riscritto nella sola metà positiva su genitore (la negazione su files-only è coperta da T27 — mai indebolimento, la ratifica round-6 INVERTE il verbatim round-5); T18 spostato su genitore con misura bifase deterministica
+- GREEN: 29/29 due corse consecutive in sessione (la seconda dopo la leaf-correctness della primitiva), typecheck 0/0 ui+fe
+- Prova del 9 visiva: misure empiriche esatte — Documenti (con sottocartella): 2 svg chevron sì expanded; SoloFile (solo file): 1 svg NO chevron aria-expanded false; Vuota: idem; zero testo "Cartella Vuota" ovunque — screenshot temp/prova-r6-tree.png; attore effimero distrutto
