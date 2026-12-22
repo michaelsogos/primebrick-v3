@@ -1050,3 +1050,65 @@ RED baseline su stack develop: T18 rosso (chevron sempre muted), T19 rosso (ness
 - Prova del 9 visiva: SoloFile (files-only) espansa con chevron nera/bold da selezionata, Vuota con leaf italica, ConSotto chiusa — screenshot temp/chevron-proof.png
 - COMPORTAMENTO ESPLICITO da riferire: espandere una cartella files-only non mostra nulla nel tree (niente sottocartelle, la leaf è solo per veramente-vuote — semantica leaf non contestata in round-3, verbatim round-5 rispettato alla lettera)
 - Censimento meta (per report): EntityAction shape in core entity-meta.ts (op/endpoint/label_key/icon/confirm_key), invoker runEntityOp+fillActionPath in ui entity-op, nav tree dell'app GIÀ meta-derivato (entity-meta navigation.group_path — recursive derived tree). Non esiste oggi alcun tipo meta per radici/sezioni di un tree data-driven — sarebbe artefatto nuovo, pattern esistente riusabile
+
+### Round-6 — verbatim utente 2026-12-23: nuova regola tree + morte toolbar + seed admin
+
+**Pezzo A — NUOVA REGOLA TREE (verbatim, esecutiva):**
+"se la cartella aperta, a qualunque livello, è vuota o NON CONTIENE SOTTOCARTELLE, togliamo la fake leaf 'cartella vuota!' e al suo posto semplicemente non mettiamo la chevron, perchè la chevron indica che c'è del contenuto NAVIGABILE quindi almeno una sotto cartella, altrimenti è il contenitore leaf a cui non serve la chevron. il toggle si sposta sull'intero item (chevron, folder icon, folder name). questo non impatta ELT: se clicchi su una folder del tree, quale che sia il suo stato di aperto o chiuso, il filtro si applica e la ELT refresha, sempre, a qualsiasi click"
+Derivazioni logiche ratificate in lettura:
+- la fake leaf "Cartella Vuota!" MUORE ovunque — personale e condivisi (T19/T22 si invertono)
+- chevron presente SE E SOLO SE la cartella ha almeno una sottocartella (contenuto navigabile) — supera e sostituisce il verbatim round-5 "chevron su ogni cartella" (T27 si inverte nella parte files-only)
+- click riga intera = toggle aperto/chiuso + SEMPRE filtro+refresh ELT a ogni click — supera la semantica round-2 "mai collasso da riga"
+- chevron nera/bold su selezionata+aperta non revocata — resta (T18)
+Blocker tecnico censito: la chevron dipende dai NIPOTI — files_tree deve dire per ogni cartella se ha sottocartelle -> flag has_subfolders nel backend (derivazione keys già tutte caricate a personal scale, costo zero). Shared: la trie client-side lo sa già.
+
+**Pezzo B — MORTE TOOLBAR (verbatim round-5 ribadito in ira round-6):**
+"PERCHE LA TOOLBAR È ANCORA LÌ" — la barra Nuova cartella/Carica/Scarica/Elimina muore ORA. Design ratificato in round-5 report e non contestato: azioni dichiarate nella meta sintetizzata (row_custom_actions download/share/delete + bulk + create CTAs nel chrome interno ELT) — la ELT le disegna da sé.
+
+**Pezzo C — SEED ADMIN REALE (ira):**
+"i file demo per admin nella sua area personale" + "la struttura cartelle come diceva il tuo use case approvato" — struttura realistica Documenti/Contratti/Fatture/Progetti/Foto + file dentro e nella root, per l'utente admin REALE del dev stack, non attori effimeri.
+
+**Pezzi D/E/F — report soltanto (nessuna implementazione senza decisione):**
+D. fill colore/gradiente icone cartella — domanda tecnica, risposta in chat
+E. sezione "Recenti" dopo Condivisi — meccanismo proposto in chat
+F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E folder — meccanismo proposto in chat
+
+### Round-6 pezzo A ledger — CHIUSO (29/29 verde in sessione, due corse complete)
+
+- RED onesto misurato all'apertura: esattamente T19/T22/T27/T28 rossi sullo stack non implementato, 24/28 verdi — inversioni oneste
+- Backend avalon: `files_tree` emette `has_subfolders` per cartella (derivazione gratuita a personal scale — rows già in memoria); watch restart verificato via touch (l'edit iniziale non aveva propagato l'evento nel bind mount — lezione operativa)
+- Primitiva tree-view-folder: round-6 wiring completo — il toggle nativo esiste SOLO se il nodo ha children (leaf row: mai aria-expanded finto, mai glifo folder aperto a vuoto — stesso contratto no-fake-affordance della chevron); consumer onclick SEMPRE a ogni click anche quello che collassa
+- fe-v3: leaf "Cartella Vuota!" morta in ExplorerTreeBranch (con la seconda RPC di honesty-probe) e ExplorerSharedFolder; chevron iff has_subfolders nel personale, iff children nella trie condivisa; righe leaf bind:open controllato (partono chiuse, mai togglano)
+- **Cascata retargeting documentata**: la semantica toggle + root iniziale aperto rendevano i blind-click delle spec force-open-era dei collassi accidentali — T4/T7/T10/T16/T26/T27/T28 retargettati con helper ensureExpanded/ensureCollapsed (misura aria-expanded, click solo se necessario); T11 riscritto nella sola metà positiva su genitore (la negazione su files-only è coperta da T27 — mai indebolimento, la ratifica round-6 INVERTE il verbatim round-5); T18 spostato su genitore con misura bifase deterministica
+- GREEN: 29/29 due corse consecutive in sessione (la seconda dopo la leaf-correctness della primitiva), typecheck 0/0 ui+fe
+- Prova del 9 visiva: misure empiriche esatte — Documenti (con sottocartella): 2 svg chevron sì expanded; SoloFile (solo file): 1 svg NO chevron aria-expanded false; Vuota: idem; zero testo "Cartella Vuota" ovunque — screenshot temp/prova-r6-tree.png; attore effimero distrutto
+
+### Round-6 pezzo B — receipts censimento (prima di ogni implementazione)
+
+- EntityListTable.svelte:555-560 warn su entityActions assenti — la meta sintetica DEVE dichiarare un array actions minimale
+- EntityListTable.svelte:606-611 `effectiveOnCreateAction` richiede `opAllowed('create.single')` — la meta sintetica dichiara create.single enabled per la CTA Carica (upload = creazione di righe dell'entità listata — mapping principato, non arbitrario)
+- TableRow.svelte:289 custom row actions renderizzano `data-testid="row-action-${action.action_name}"` nel menu ⋮ per riga — testid machine-native già conforme
+- BulkActionsToolbar.svelte:298-307 bulk custom actions — NESSUN testid emesso (gap piattaforma: le CTA standard entity-bulk-* ce l'hanno tutte) — fix conforme una riga `bulk-custom-action-${action.action_name}`
+- useToolbarMode.svelte.ts:37-49 la modalità bulk è DEFAULT quando nessun filtro applicato — le bulk custom actions requires_selection=false sono SEMPRE visibili nel pannello bulk, senza selezione
+- i18n: TUTTE le chiavi azione esistono già in avalon.translations (avalon.files.upload/download/delete/new_folder/share.open/delete_confirm seeded in slice-1) — zero patch db
+- dipendenze regressioni: S1/S2 guidano explorer-upload-input/new-folder/download/delete, S5 guida share-open-{name} — retargeting documentato necessario, l'e2e pesante delle operazioni resta provato dalle regressioni retargettate
+
+### Round-6 pezzo B ledger — implementazione + verifica (in corso la chiusura)
+
+- RED onesto misurato: esattamente T30/T31/T32/T33/T34 rossi, zero regressioni sui 29 verdi
+- Estensione macchina (conforme, mirror della dottrina righe): `bulkCustomActionHandlers` consumer-first in useBulkActions+EntityListTable+types — prima era solo endpoint-dispatch (501 senza entity_op); testid `bulk-custom-action-{name}` in BulkActionsToolbar (gap dottrina E2E — le CTA standard ce l'hanno tutte); test_id="elt-range-label" su RangeLabel footer
+- Meta sintetica explorer: entityActions=[create.single enabled] (upload = creazione righe dell'entità listata — mapping principato), row custom download/share/delete, bulk custom new_folder(requires_selection=false)/delete_bulk(true) — tutte le chiavi i18n GIA' esistenti in avalon.translations, zero patch
+- Morte barra: il blocco toolbar slice-1 + strip inline cancellati; input file nascosto sopravvive come pura machina invisibile (la create CTA lo clicca); dialoghi new-folder + delete-confirm come overlay (pattern ShareDialog), testid preservati
+- Modalità shared: download-only in menu riga, zero create/zero delete — il design per-row-rights è scope aperto documentato
+- Selezione context-scoped (Windows doctrine): cambio cartella/modalità la azzera, refresh mai — context_key prop
+- Fix authoring spec documentati: T34 misura il TOTALE nel range label (pagina 1 è sempre piena a 25 — il count righe non provava nulla); checkbox piattaforma non è input nativo (aria-label select row); T33 naviga alla root prima di creare (la creazione atterra nel current_prefix)
+- GREEN: 34/34 in sessione exit 0; regressioni S1 9/9, S2 9/9 (primo run fallito per compile a freddo vite dopo gli edit — V1 timeout 30s sul PRIMO hit post-edit, retry a caldo tutto verde — lezione operativa ribadita: mai editare frontend durante le corse)
+- prova del 9 visiva: 3 screenshot — toolbar morta (misura DOM: zero bottoni slice-1), create CTA Carica + Nuova cartella/Elimina custom actions nel chrome, menu riga Scarica/Condividi/Elimina aperto, selezione multipla con counter "2 selezionati"
+- micro-glitch piattaforma scoperto (non explorer scope): SelectionCounter stampa "2selezionati" senza spazio — da riferire
+
+### Round-6 chiusura ledger — chevron carve-out, herald policy, seed admin
+
+- CHEVRON CARVE-OUT (gap latente round-6): la primitiva conservava uno span stopPropagation sulla chevron — intento round-2 contraddetto dal verbatim round-6 ("sull'intero item (chevron, folder icon, folder name)"). Misura empirica: la delegazione eventi svelte-5 VANIFICAVA lo stopPropagation (il filtro scattava già — T28 esteso verde pre-fix sulla metà filtro), ma il doppio-toggle span+nativo rendeva l'espansione indeterminata. Cura: span morto, chevron pura decorazione nel flusso del row-button, commenti header round-2 aggiornati alla verità round-6. T28 esteso: asserzione filtro + asserzione espansione-esattamente-una-volta sul click preciso del glyph; fixture arricchito di nipote dentro figlio (nessun test vincolava la chevron di figlio — negativo files-only vive su FOLDER). ui typecheck 0/0, T28 verde post-cura.
+- HERALD POLICY scoperta (user: "stai usando indirizzi sbagliati — esiste una precisa politica per i test con email"): la dottrina ratificata vive in herald-inbox-proof.test.mjs — le prove di recapito reale usano l'OPERATOR INBOX `about@primebrick.dev` (il dominio whitelisted unico nel cancello outbound), perché il destinatario E' il risultato end-user. Gli indirizzi inventati @primebrick.local/@e2e.local sono volutamente non recapitabili. S5 SL2 ritargettato: recipient=about@primebrick.dev + pulizia litter pre-run + lettura stretta su share_download (no cross-contaminazione con altre suite). Risultato: S5 16/16 exit 0 — mail vera recapitata nella casella operatore — prima volta full-green della lane intera.
+- SEED ADMIN (punti 8/9): headed-browser script — il fattore TOTP mai toccato/letto, l'umano completa la SUA challenge una volta nella finestra visibile, tutto il resto via superficie RPC produzione. Struttura creata: Documenti→Contratti→Storico clienti importantissimi con nome lungo (3 livelli), Fatture 2026, Progetti→Primebrick, Foto vacanze, Archivio vuoto + 10 file. Verifica tree reale: Documenti+ Contratti+ (chevron), Fatture2026-/Archivio vuoto- senza — semantica round-6 dimostrata sull'area admin vera.
+- regressioni finali: S1 9/9, S2 9/9, S5 16/16 — SL2 herald VERDE per la prima volta nella storia della lane

@@ -98,6 +98,29 @@ async function uploadFixture(token, bytes, filename, prefix = '') {
   return psql(`SELECT uuid FROM avalon.objects WHERE key = '${prefix}${filename}' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 1`);
 }
 
+// round-6 toggle semantics helper: a row click TOGGLES expansion, so any
+// test needing a known state must measure aria-expanded first and click only
+// when the state is wrong — blind clicking is a force-open-era artifact
+async function ensureExpanded(page, testid) {
+  const btn = page.locator(`[data-testid="${testid}"] button[aria-expanded]`).first();
+  await btn.waitFor({ timeout: 15_000 });
+  for (let i = 0; i < 3; i++) {
+    if ((await btn.getAttribute('aria-expanded')) === 'true') return;
+    await btn.click();
+    await page.waitForTimeout(400);
+  }
+  if ((await btn.getAttribute('aria-expanded')) !== 'true') throw new Error(`${testid} could not be expanded`);
+}
+async function ensureCollapsed(page, testid) {
+  const btn = page.locator(`[data-testid="${testid}"] button[aria-expanded]`).first();
+  await btn.waitFor({ timeout: 15_000 });
+  for (let i = 0; i < 3; i++) {
+    if ((await btn.getAttribute('aria-expanded')) !== 'true') return;
+    await btn.click();
+    await page.waitForTimeout(400);
+  }
+}
+
 async function loginViaForm(page, actor) {
   await page.goto(`${FE_BASE}/login`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('input[type="password"]', { timeout: 30_000 });
@@ -136,6 +159,12 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   await uploadFixture(ownerToken, `nested-${RUN}`, FILE_IN_FOLDER, `${FOLDER}/`);
   await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_LONG });
   await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_EMPTY });
+  await rpc(ownerToken, 'files_create_folder', { prefix: '', name: `genitore-${RUN}` });
+  await rpc(ownerToken, 'files_create_folder', { prefix: `genitore-${RUN}/`, name: `figlio-${RUN}` });
+  // nipote gives figlio its own subfolder — the precise-chevron-click proof
+  // (T28 second phase) needs a chevron ON figlio itself; no existing test
+  // constrains figlio's chevron state (the files-only negative lives on FOLDER)
+  await rpc(ownerToken, 'files_create_folder', { prefix: `genitore-${RUN}/figlio-${RUN}/`, name: `nipote-${RUN}` });
   const sharedUuid = await uploadFixture(ownerToken, `shared-${RUN}`, FILE_SHARED);
   const viewerUuid = psql(`SELECT uuid FROM public.user_profiles WHERE idp_username = 'uxtree_v'`);
   assert.ok(viewerUuid, 'viewer user uuid must exist');
@@ -186,12 +215,19 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_ROOT}`, { timeout: 15_000 });
   });
 
-  await test('T4: expanding the personal root reveals folders INSIDE the root node', async () => {
+  await test('T4: TOGGLE SEMANTICS round-6 — the open root reveals folders, the collapsing click hides them, re-expanding restores them', async () => {
+    // retargeted for the round-6 ratification (toggle on the whole item):
+    // the force-open-era version blind-clicked the root assuming expand-only
+    // semantics; under the toggle the same click collapses. This encodes the
+    // ratified end-user truth — strictly stronger than the original
     const folderSel = `[data-testid="tree-root-personal"] [data-testid="tree-folder-${FOLDER}"]`;
     const rootRow = page.locator('[data-testid="tree-root-personal"] button').first();
-    await rootRow.click();
+    await ensureExpanded(page, 'tree-root-personal');
     await page.waitForSelector(folderSel, { timeout: 15_000 });
-    await rootRow.click();
+    await rootRow.click(); // collapse
+    await page.waitForTimeout(600);
+    assert.strictEqual(await page.locator(folderSel).count(), 0, 'the collapsing click must hide the children');
+    await rootRow.click(); // re-expand
     await page.waitForSelector(folderSel, { timeout: 15_000 });
   });
 
@@ -203,7 +239,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T7 regression: clicking a folder inside the personal root filters the listing', async () => {
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await ensureExpanded(page, 'tree-root-personal');
     await page.waitForSelector(`[data-testid="tree-root-personal"] [data-testid="tree-folder-${FOLDER}"]`, { timeout: 15_000 });
     await page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first().click();
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_IN_FOLDER}`, { timeout: 15_000 });
@@ -223,7 +259,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T10: no vertical guide lines anywhere in the tree', async () => {
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await ensureExpanded(page, 'tree-root-personal');
     await page.waitForSelector(`[data-testid="tree-folder-${FOLDER}"]`, { timeout: 15_000 });
     const lineCount = await page.locator('[data-testid="explorer-tree"] .w-px').count();
     assert.strictEqual(lineCount, 0, `no w-px guide line divs may exist — got ${lineCount}`);
@@ -231,13 +267,14 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(borderCount, 0, `no border-l guide containers may exist — got ${borderCount}`);
   });
 
-  await test('T11: every folder row carries a chevron whose state differs open vs closed', async () => {
-    // measurement-precision note (never a weakening): the chevron IS the
-    // collapse hit-target by ratified design — the row click is expand-only,
-    // so the state pair is produced by toggling the chevron itself; this is
-    // order-independent (earlier tests may leave the folder either way)
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
-    const folderRow = page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first();
+  await test('T11: ROUND-6 RETARGET — a folder with navigable content carries a chevron whose state differs open vs closed', async () => {
+    // retargeted for the round-6 inversion, never a weakening: the original
+    // asserted a chevron on EVERY folder — the user ratified the opposite
+    // (chevron IFF at least one subfolder, T27 covers the negative). This
+    // test keeps the positive half honest on a folder that DOES carry
+    // navigable content; the toggle gesture is the whole row (round-6)
+    await ensureExpanded(page, 'tree-root-personal');
+    const folderRow = page.locator(`[data-testid="tree-folder-genitore-${RUN}"] button`).first();
     await folderRow.waitFor({ timeout: 15_000 });
     const stateOf = async (loc) => loc.evaluate((el) => {
       const svgs = [...el.querySelectorAll('svg')];
@@ -246,13 +283,13 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
       return `${chev.getAttribute('class')}|${getComputedStyle(chev).transform}`;
     });
     const before = await stateOf(folderRow);
-    assert.notStrictEqual(before, 'missing', 'the folder row must carry a chevron svg');
-    await folderRow.locator('svg').first().click();
+    assert.notStrictEqual(before, 'missing', 'a folder with subfolders must carry a chevron svg');
+    await folderRow.click(); // whole-row toggle
     await page.waitForTimeout(400);
     const after = await stateOf(folderRow);
     assert.notStrictEqual(after, before, `the chevron visual state must flip when toggled — before: ${before} after: ${after}`);
-    // restore the open state for the dependent tests
-    await folderRow.locator('svg').first().click();
+    // restore the prior state for order-dependent followers
+    await folderRow.click();
     await page.waitForTimeout(300);
   });
 
@@ -303,7 +340,7 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   });
 
   await test('T16: long folder names truncate with ellipsis, never horizontal scroll', async () => {
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await ensureExpanded(page, 'tree-root-personal');
     const row = page.locator(`[data-testid="tree-folder-${FOLDER_LONG}"]`);
     await row.waitFor({ timeout: 15_000 });
     const measure = await row.evaluate((el) => {
@@ -379,8 +416,10 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     // deve essere black o bold come il testo" — measure the computed color
     // swing on the same row: unselected chevron is muted, selected+open
     // chevron must measure as the foreground text color
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
-    const folderRow = page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first();
+    // retargeted round-6: the chevron exists only on folders with subfolders
+    // — the measurement moves to genitore
+    await ensureExpanded(page, 'tree-root-personal');
+    const folderRow = page.locator(`[data-testid="tree-folder-genitore-${RUN}"] button`).first();
     await folderRow.waitFor({ timeout: 15_000 });
     const measure = async () => folderRow.evaluate((el) => {
       const svgs = [...el.querySelectorAll('svg')];
@@ -391,8 +430,14 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     });
     const before = await measure();
     assert.ok(before, 'the folder row must carry a chevron');
-    await folderRow.click(); // select+expand — the ratified gesture
-    await page.waitForTimeout(400);
+    await folderRow.click(); // select — the filter applies at every click
+    await page.waitForTimeout(300);
+    // the emphasis needs selected AND open — under the toggle the click may
+    // have collapsed; a second click re-expands and selection persists
+    if ((await folderRow.getAttribute('aria-expanded')) !== 'true') {
+      await folderRow.click();
+      await page.waitForTimeout(300);
+    }
     const after = await measure();
     assert.ok(after, 'chevron still present');
     assert.notStrictEqual(after.color, before.color, `the selected+open chevron must leave the muted color — before ${before.color} after ${after.color}`);
@@ -402,19 +447,22 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.ok(rgb[0] + rgb[1] + rgb[2] < 240, `the selected chevron color must be foreground-dark — got ${after.color}`);
   });
 
-  await test('T19: expanding a truly empty folder shows the italic "Cartella Vuota!" leaf', async () => {
-    // user verbatim: leaf in italico — and only for TRULY empty folders
-    // (zero subfolders AND zero files — never lie about file-only folders)
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
-    const emptyRow = page.locator(`[data-testid="tree-folder-${FOLDER_EMPTY}"] button`).first();
+  await test('T19: SEMANTICS INVERTED round-6 — a truly empty personal folder carries NO chevron and NO leaf, ever', async () => {
+    // user verbatim 2026-12-23: "togliamo la fake leaf 'cartella vuota!' e al
+    // suo posto semplicemente non mettiamo la chevron, perche la chevron
+    // indica contenuto NAVIGABILE quindi almeno una sottocartella" — the leaf
+    // is dead everywhere; a folder without subfolders is a leaf container
+    await ensureExpanded(page, 'tree-root-personal');
+    const emptyRow = page.locator(`[data-testid="tree-folder-${FOLDER_EMPTY}"]`);
     await emptyRow.waitFor({ timeout: 15_000 });
-    await emptyRow.click();
-    const leaf = page.locator('[data-testid="tree-empty-leaf"]');
-    await leaf.waitFor({ timeout: 15_000 });
-    const text = await leaf.innerText();
-    assert.strictEqual(text.trim(), 'Cartella Vuota!', `the leaf must carry the verbatim text — got: ${text}`);
-    const style = await leaf.evaluate((el) => getComputedStyle(el).fontStyle);
-    assert.strictEqual(style, 'italic', `the leaf must render in italic — got ${style}`);
+    const svgCount = await emptyRow.locator('button').first().locator('svg').count();
+    assert.strictEqual(svgCount, 1, `the truly empty folder must carry ONLY the folder icon, never the chevron — got ${svgCount} svgs`);
+    await emptyRow.locator('button').first().click();
+    await page.waitForTimeout(600);
+    const leafCount = await emptyRow.locator('[data-testid="tree-empty-leaf"]').count();
+    assert.strictEqual(leafCount, 0, 'the fake leaf is dead — zero leaf nodes anywhere');
+    const treeText = await page.locator('[data-testid="explorer-tree"]').innerText();
+    assert.ok(!treeText.includes('Cartella Vuota'), 'the verbatim leaf text must not exist anywhere in the tree');
   });
 
   await test('T20: the split sizes persist across reload — the user drag survives navigation', async () => {
@@ -482,9 +530,9 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await ctx2.close();
   });
 
-  await test('T22: an empty shared folder grant shows the italic empty leaf — same UX as personal', async () => {
-    // PERFECT admits no exceptions: the empty state is the same everywhere.
-    // Fixture: owner creates an empty folder and shares it by prefix
+  await test('T22: SEMANTICS INVERTED round-6 — an empty shared folder grant carries NO chevron and NO leaf, same as personal', async () => {
+    // zero exceptions across the two trees: the empty shared grant is a leaf
+    // container — no chevron, no fake leaf text
     const EMPTY_SHARED = `condivisa-vuota-${RUN}`;
     await rpc(ownerToken, 'files_create_folder', { prefix: '', name: EMPTY_SHARED });
     const ns2 = psql(`SELECT namespace_uuid FROM avalon.objects WHERE key = '${EMPTY_SHARED}/.folder' LIMIT 1`);
@@ -500,10 +548,12 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await page3.locator('[data-testid="tree-root-shared"] button').first().click();
     const emptyShared = page3.locator(`[data-testid="tree-shared-folder-condivisa-vuota-${RUN}"]`);
     await emptyShared.waitFor({ timeout: 15_000 });
+    const svgCount = await emptyShared.locator('button').first().locator('svg').count();
+    assert.strictEqual(svgCount, 1, `the empty shared folder must carry ONLY the folder icon — got ${svgCount} svgs`);
     await emptyShared.locator('button').first().click();
-    const leaf = emptyShared.locator('[data-testid="tree-empty-leaf"]');
-    await leaf.waitFor({ timeout: 15_000 });
-    assert.strictEqual((await leaf.innerText()).trim(), 'Cartella Vuota!', 'the shared empty leaf must carry the verbatim text');
+    await page3.waitForTimeout(600);
+    const leafCount = await emptyShared.locator('[data-testid="tree-empty-leaf"]').count();
+    assert.strictEqual(leafCount, 0, 'no leaf in the shared tree either — zero exceptions');
     await ctx3.close();
   });
 
@@ -567,7 +617,9 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
     // navigate into the folder through the tree (the filter-controller gesture)
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    // retargeted round-6: after the reload the root starts open — the
+    // force-open-era blind click would collapse it (measured cascade)
+    await ensureExpanded(page, 'tree-root-personal');
     const folderNode = page.locator(`[data-testid="tree-folder-${MANY}"]`);
     await folderNode.waitFor({ timeout: 15_000 });
     await folderNode.locator('button').first().click();
@@ -587,24 +639,19 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(rowsPage1 + rowsPage2, 30, `the two pages must cover exactly the 30 files — got ${rowsPage1}+${rowsPage2}`);
   });
 
-  await test('T27: EVERY folder carries a chevron — personal AND shared, files-only included (user verbatim round-5)', async () => {
-    // user verbatim 2026-12-23: "chevron su ogni cartella" — the leaf-guard
-    // that stripped chevrons from files-only folders was an unratified
-    // initiative and it DIES. A files-only folder carries the chevron exactly
-    // like any other: personal tree AND shared projection, zero exceptions
-    const chevronOf = async (locator) => {
-      const btn = locator.locator('button').first();
-      return await btn.locator('svg').first().count();
-    };
-    // personal: the seeded FOLDER carries a file and no subfolders — the
-    // chevron must exist on its row (carried conformance, already true)
-    await page.locator('[data-testid="tree-root-personal"] button').first().click();
-    const personalFolder = page.locator(`[data-testid="tree-folder-${FOLDER}"]`);
-    await personalFolder.waitFor({ timeout: 15_000 });
-    const personalSvg = await personalFolder.locator('button').first().locator('svg').count();
-    assert.ok(personalSvg >= 2, `the personal files-only folder must carry the chevron svg beside the folder icon — got ${personalSvg} svgs`);
-    // shared: the shared folder projection carries files and the nested
-    // fixture — every node must carry the chevron, files-only nodes included
+  await test('T27: SEMANTICS INVERTED round-6 — the chevron exists IFF the folder carries navigable content (at least one subfolder)', async () => {
+    // user verbatim round-6: the chevron means "there is something navigable
+    // inside" — at least one subfolder. Files are never navigable tree
+    // content. Personal AND shared, zero exceptions.
+    await ensureExpanded(page, 'tree-root-personal');
+    const filesOnly = page.locator(`[data-testid="tree-folder-${FOLDER}"]`);
+    await filesOnly.waitFor({ timeout: 15_000 });
+    const filesOnlySvgs = await filesOnly.locator('button').first().locator('svg').count();
+    assert.strictEqual(filesOnlySvgs, 1, `the files-only personal folder must NOT carry the chevron — got ${filesOnlySvgs} svgs`);
+    const parent = page.locator(`[data-testid="tree-folder-genitore-${RUN}"]`);
+    await parent.waitFor({ timeout: 15_000 });
+    const parentSvgs = await parent.locator('button').first().locator('svg').count();
+    assert.ok(parentSvgs >= 2, `the parent with a subfolder MUST carry the chevron — got ${parentSvgs} svgs`);
     const ctx4 = await browser.newContext({ viewport: { width: 1400, height: 900 } });
     const page4 = await ctx4.newPage();
     page4.setDefaultTimeout(20_000);
@@ -615,17 +662,157 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     const sharedFolder = page4.locator(`[data-testid="tree-shared-folder-condivisa-${RUN}"]`);
     await sharedFolder.waitFor({ timeout: 15_000 });
     const sharedSvgs = await sharedFolder.locator('button').first().locator('svg').count();
-    assert.ok(sharedSvgs >= 2, `the shared folder row must carry the chevron svg beside the folder icon — got ${sharedSvgs} svgs`);
-    // the deepest files-only node: expand the chain and measure the leaf-level folder
+    assert.ok(sharedSvgs >= 2, `the shared folder with nested content must carry the chevron — got ${sharedSvgs} svgs`);
     await sharedFolder.locator('button').first().click();
     const sub = sharedFolder.locator(`[data-testid="tree-shared-folder-sotto-${RUN}"]`);
     await sub.waitFor({ timeout: 15_000 });
+    const subSvgs = await sub.locator('button').first().locator('svg').count();
+    assert.ok(subSvgs >= 2, `sotto carries fondo inside — chevron required — got ${subSvgs} svgs`);
     await sub.locator('button').first().click();
     const deep = sub.locator(`[data-testid="tree-shared-folder-fondo-${RUN}"]`);
     await deep.waitFor({ timeout: 15_000 });
     const deepSvgs = await deep.locator('button').first().locator('svg').count();
-    assert.ok(deepSvgs >= 2, `the deepest files-only shared folder must carry the chevron too — got ${deepSvgs} svgs (zero exceptions, user verbatim)`);
+    assert.strictEqual(deepSvgs, 1, `fondo is files-only — NO chevron — got ${deepSvgs} svgs`);
     await ctx4.close();
+  });
+
+  await test('T28: the row click TOGGLES expansion on the whole item AND the filter applies at EVERY click — even the collapsing one', async () => {
+    // user verbatim round-6: "il toggle si sposta sull'intero item (chevron,
+    // folder icon, folder name)" AND "se clicchi su una folder del tree,
+    // quale che sia il suo stato di aperto o chiuso, il filtro si applica e
+    // la ELT refresha, sempre, a qualsiasi click"
+    await ensureExpanded(page, 'tree-root-personal');
+    const parent = page.locator(`[data-testid="tree-folder-genitore-${RUN}"]`);
+    await parent.waitFor({ timeout: 15_000 });
+    // deterministic start: the toggle makes state order-dependent — collapse
+    // the parent first so the two measured clicks are exactly expand-then-collapse
+    await ensureCollapsed(page, `tree-folder-genitore-${RUN}`);
+    await parent.locator('button').first().click();
+    const child = parent.locator(`[data-testid="tree-folder-figlio-${RUN}"]`);
+    await child.waitFor({ timeout: 15_000 });
+    await parent.locator('button').first().click();
+    await page.waitForTimeout(700);
+    const childCount = await parent.locator(`[data-testid="tree-folder-figlio-${RUN}"]`).count();
+    assert.strictEqual(childCount, 0, 'the second click must collapse — the toggle lives on the whole row');
+    const ariaSelected = await parent.getAttribute('aria-selected');
+    assert.strictEqual(ariaSelected, 'true', 'the collapsing click still selects — the filter applies at EVERY click');
+    // the verbatim says "sull'intero item (chevron, folder icon, folder
+    // name)" — the PRECISE chevron click must behave exactly like the row
+    // click: toggle AND filter. A stopPropagation carve-out on the chevron
+    // glyph violates both halves. The chevron is the first svg inside the
+    // row button (markup order: chevron span, then the folder glyph).
+    const figlioRow = parent.locator(`[data-testid="tree-folder-figlio-${RUN}"]`);
+    // re-expand the parent first so the child row exists in the DOM
+    await parent.locator('button').first().click();
+    await figlioRow.waitFor({ timeout: 10_000 });
+    // figlio carries its own subfolder (nipote, fixture) — its chevron
+    // exists. Click precisely the chevron glyph (the lucide class marks it):
+    // selection must move to figlio — the consumer filter fired even though
+    // the pointer hit the toggle glyph itself.
+    // selector truth (measured 2026-12-23 repro): bits-ui Collapsible.Root
+    // renders a wrapper div inside the testid div — the row button is a
+    // GRANDchild, `:scope > button` matches nothing. The airtight path:
+    // the row's own first button, then the chevron svg inside it (the
+    // button contains only the folder glyph and the chevron).
+    const chevron = figlioRow.locator('button').first().locator('svg[class*="chevron"]').first();
+    await chevron.click();
+    await page.waitForTimeout(500);
+    const figlioSelected = await figlioRow.getAttribute('aria-selected');
+    assert.strictEqual(figlioSelected, 'true', 'the precise chevron click must fire the consumer filter too — EVERY click, no carve-outs');
+    // the expansion half of the same click: the chevron is exactly ONE
+    // toggle — the child content must appear (a double-toggle would net zero)
+    await figlioRow.locator(`[data-testid="tree-folder-nipote-${RUN}"]`).waitFor({ timeout: 8_000 });
+    const figlioAria = await figlioRow.locator('button').first().getAttribute('aria-expanded');
+    assert.strictEqual(figlioAria, 'true', 'the chevron click must expand exactly once — no double-toggle washout');
+  });
+
+  await test('T29: the fake leaf is dead everywhere — no "Cartella Vuota" text exists in either tree, at any depth', async () => {
+    const treeText = await page.locator('[data-testid="explorer-tree"]').innerText();
+    assert.ok(!treeText.includes('Cartella Vuota'), 'the leaf text must be extinct in the personal tree');
+    const leafNodes = await page.locator('[data-testid="tree-empty-leaf"]').count();
+    assert.strictEqual(leafNodes, 0, 'zero leaf nodes in the DOM — the artifact is dead');
+  });
+
+  // ─── ROUND-6 PIECE B — the slice-1 action bar dies; every operation lives
+  // inside the meta-driven ELT machine (user verbatim round-5/6: the toolbar
+  // was never ratified; "e' tutta meta driven"). RED-first per wrapper.
+
+  await test('T30: the slice-1 action bar is DEAD — no standalone Nuova cartella/Carica/Scarica/Elimina buttons exist outside the ELT chrome', async () => {
+    assert.strictEqual(await page.locator('[data-testid="explorer-new-folder"]').count(), 0, 'the new-folder toolbar button must not exist');
+    assert.strictEqual(await page.locator('[data-testid="explorer-upload"]').count(), 0, 'the upload toolbar label must not exist');
+    assert.strictEqual(await page.locator('[data-testid="explorer-download"]').count(), 0, 'the download toolbar button must not exist');
+    assert.strictEqual(await page.locator('[data-testid="explorer-delete"]').count(), 0, 'the delete toolbar button must not exist');
+  });
+
+  await test('T31: row operations live INSIDE the ELT row menu — download/share/delete as meta-declared custom actions', async () => {
+    await ensureExpanded(page, 'tree-root-personal');
+    await page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first().click();
+    await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_IN_FOLDER}`, { timeout: 15_000 });
+    await page.waitForTimeout(800);
+    await page.locator('[data-testid="row-actions-trigger"]').first().click();
+    await page.waitForTimeout(400);
+    assert.strictEqual(await page.locator('[data-testid="row-action-download"]').count(), 1, 'download must be a row menu action');
+    assert.strictEqual(await page.locator('[data-testid="row-action-share"]').count(), 1, 'share must be a row menu action');
+    assert.strictEqual(await page.locator('[data-testid="row-action-delete"]').count(), 1, 'delete must be a row menu action');
+    await page.keyboard.press('Escape');
+  });
+
+  await test('T32: creation gestures live in the ELT chrome — the upload create-CTA and the new-folder custom action', async () => {
+    const createCta = page.locator('[data-testid="entity-create-cta"]');
+    assert.strictEqual(await createCta.count(), 1, 'the ELT create CTA must exist');
+    const ctaText = await createCta.innerText();
+    assert.ok(/carica/i.test(ctaText), `the create CTA is the upload gesture — got "${ctaText}"`);
+    // the new-folder action is a meta-declared bulk custom action with
+    // requires_selection=false — visible in the default (bulk) toolbar mode
+    assert.strictEqual(await page.locator('[data-testid="bulk-custom-action-new_folder"]').count(), 1, 'the new-folder custom action must live in the ELT chrome');
+  });
+
+  await test('T33: end-to-end — creating a folder through the ELT chrome makes it appear in the tree', async () => {
+    const NAME = `macchina-${RUN}`;
+    // measurement precision (never a weakening): creation lands in the current
+    // prefix — the test selects the disk root first so the new folder is a
+    // root-level node; the click toggles expansion too, hence ensureExpanded
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await ensureExpanded(page, 'tree-root-personal');
+    await page.waitForTimeout(500);
+    await page.locator('[data-testid="bulk-custom-action-new_folder"]').click();
+    await page.waitForSelector('[data-testid="explorer-new-folder-name"]', { timeout: 10_000 });
+    await page.locator('[data-testid="explorer-new-folder-name"]').fill(NAME);
+    await page.locator('[data-testid="explorer-new-folder-confirm"]').click();
+    await page.waitForSelector(`[data-testid="tree-folder-${NAME}"]`, { timeout: 15_000 });
+  });
+
+  await test('T34: end-to-end — bulk delete through the machine removes the selected rows', async () => {
+    const MANY = `molti-${RUN}`;
+    await ensureExpanded(page, 'tree-root-personal');
+    await page.locator(`[data-testid="tree-folder-${MANY}"] button`).first().click();
+    const pane = page.locator('[data-testid="explorer-listing"]');
+    await pane.locator('text=file-01.txt').first().waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(800);
+    const before = await pane.locator('tbody tr').count();
+    // select the first two rows through the selection machine
+    // measurement precision: the platform Checkbox is not a native input —
+    // the end-user affordance is the aria-labeled select-row control
+    const boxes = pane.locator('tbody tr [aria-label="select row"]');
+    assert.ok((await boxes.count()) >= 2, 'the selection machine must render row checkboxes');
+    await boxes.nth(0).click();
+    await boxes.nth(1).click();
+    await page.waitForTimeout(400);
+    const bulkDelete = page.locator('[data-testid="bulk-custom-action-delete_bulk"]');
+    assert.strictEqual(await bulkDelete.count(), 1, 'the bulk delete custom action must exist');
+    assert.ok(await bulkDelete.isEnabled(), 'the bulk delete must be enabled with rows selected');
+    await bulkDelete.click();
+    await page.waitForSelector('[data-testid="explorer-delete-confirm"]', { timeout: 10_000 });
+    await page.locator('[data-testid="explorer-delete-confirm"]').click();
+    // the honest proof is the range readout total: page 1 always carries 25
+    // rows while the total is >= 25 — the TOTAL must drop 30 -> 28
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-testid="elt-range-label"]');
+      return el && el.textContent && el.textContent.includes('/ 28');
+    }, { timeout: 15_000 });
+    const rangeText = await page.locator('[data-testid="elt-range-label"]').innerText();
+    assert.ok(rangeText.includes('/ 28'), `the total must drop to 28 after deleting 2 of 30 — got "${rangeText}"`);
+    void before;
   });
 
   await ctx.close();

@@ -136,10 +136,12 @@ test('drive-s1: files personal explorer — end-to-end', { timeout: 300_000 }, a
   });
 
   await test('B3: download → byte-exact content back', async () => {
-    const row = page.locator(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`).first();
-    await row.click();
+    // retargeted round-6: operations live inside the meta-driven ELT row
+    // menu (the slice-1 action bar is dead) — the row-scoped gesture needs
+    // no prior selection
     const dl = page.waitForEvent('download', { timeout: 20_000 });
-    await page.locator('[data-testid="explorer-download"]').first().click();
+    await page.locator('tbody tr').filter({ hasText: FILE_NAME }).locator('[data-testid="row-actions-trigger"]').click();
+    await page.locator('[data-testid="row-action-download"]').click();
     const download = await dl;
     const stream = await download.createReadStream();
     const chunks = [];
@@ -150,7 +152,9 @@ test('drive-s1: files personal explorer — end-to-end', { timeout: 300_000 }, a
 
   // ── GROUP C — folders as virtual prefixes ─────────────────────────────
   await test('C1: create empty folder → visible in tree immediately', async () => {
-    await page.locator('[data-testid="explorer-new-folder"]').click();
+    // retargeted round-6: the creation gesture is the meta-declared custom
+    // action inside the ELT chrome
+    await page.locator('[data-testid="bulk-custom-action-new_folder"]').click();
     await page.locator('[data-testid="explorer-new-folder-name"]').fill(FOLDER);
     await page.locator('[data-testid="explorer-new-folder-confirm"]').click();
     await page.waitForSelector(`[data-testid="explorer-tree"] >> text=${FOLDER}`, { timeout: 10_000 });
@@ -186,9 +190,9 @@ test('drive-s1: files personal explorer — end-to-end', { timeout: 300_000 }, a
 
   // ── GROUP E — delete ──────────────────────────────────────────────────
   await test('E1: delete → gone from listing, no longer served', async () => {
-    const row = page.locator(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`).first();
-    await row.click();
-    await page.locator('[data-testid="explorer-delete"]').first().click();
+    // retargeted round-6: row menu delete — same confirm dialog testid
+    await page.locator('tbody tr').filter({ hasText: FILE_NAME }).locator('[data-testid="row-actions-trigger"]').click();
+    await page.locator('[data-testid="row-action-delete"]').click();
     const confirm = page.locator('[data-testid="explorer-delete-confirm"]');
     if (await confirm.count()) await confirm.click();
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`, { state: 'detached', timeout: 10_000 });

@@ -402,7 +402,17 @@ test('drive-s5: share — grants user/org/team, shared-with-me, share links end-
 
   // ═══ SL2 — herald delivery: recipient + link inside the body ══════════
   await test('SL2: herald delivery — sender_log terminal row carries the recipient and the link', async () => {
-    const recipient = `destinatario-${RUN}@primebrick.local`;
+    // EMAIL POLICY (user ratification round-6): delivery proofs must reach a
+    // REAL inbox on the whitelisted operator domain — the same doctrine as
+    // herald-inbox-proof (OPERATOR_INBOX). Invented @primebrick.local
+    // recipients are refused by the herald outbound gate BY DESIGN — the gate
+    // exists exactly to stop the platform mailing arbitrary domains. The
+    // recipient IS the end-user result here: the operator mailbox physically
+    // receives the share mail, the strongest proof achievable.
+    const recipient = 'about@primebrick.dev';
+    // test litter the proof owns — stale operator-inbox rows from killed
+    // runs would poison the latest-row read (inbox-proof doctrine)
+    psql(`DELETE FROM herald.sender_log WHERE recipients::text LIKE '%${recipient}%' AND interpolated_sent_message LIKE '%share_download%'`);
     const expires = new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
     const res = await rpc(tokens[A], 'files_share_link_create', { object_uuid: objLink, expires_at: expires, burn_after_read: false, recipients: [recipient] });
     assert.ok(res.status < 300, `link creation with recipients must succeed — got ${res.status}`);
@@ -416,7 +426,7 @@ test('drive-s5: share — grants user/org/team, shared-with-me, share links end-
     // provider state depends on the external Brevo account — operations, not
     // product. Dev-terminal is therefore sent|failed, both acceptable.
     const row = await waitFor(() => {
-      const r = psql(`SELECT status || '|' || coalesce(interpolated_sent_message,'') FROM herald.sender_log WHERE recipients::text LIKE '%${recipient}%' AND status IN ('sent','failed') ORDER BY status_changed_at DESC NULLS LAST LIMIT 1`);
+      const r = psql(`SELECT status || '|' || coalesce(interpolated_sent_message,'') FROM herald.sender_log WHERE recipients::text LIKE '%${recipient}%' AND interpolated_sent_message LIKE '%share_download%' AND status IN ('sent','failed') ORDER BY status_changed_at DESC NULLS LAST LIMIT 1`);
       return r && r.length > 3 ? r : null;
     }, { label: 'herald sender_log terminal row' });
     assert.match(row, /^(sent|failed)\|/, `the mail must reach a terminal state — got: ${row.slice(0, 120)}`);
@@ -542,9 +552,10 @@ test('drive-s5: share — grants user/org/team, shared-with-me, share links end-
         await page.screenshot({ path: 'temp/ux1-spec-fail.png', fullPage: true }).catch(() => {});
         throw err;
       }
-      const shareBtn = page.locator(`[data-testid="share-open-${F_TEAM}"]`).first();
-      if (await shareBtn.count()) await shareBtn.click();
-      else { await row.click({ button: 'right' }); await page.locator('[data-testid="explorer-ctx-share"]').or(page.locator('text=Condividi')).first().click(); }
+      // retargeted round-6: share is a meta-declared row-menu action — the
+      // visible per-row button and the ancient context-menu fallback are dead
+      await page.locator('tbody tr').filter({ hasText: F_TEAM }).locator('[data-testid="row-actions-trigger"]').click();
+      await page.locator('[data-testid="row-action-share"]').click();
       await page.waitForSelector('[data-testid="share-dialog"]', { timeout: 10_000 });
       // grant to user B through the dialog machinery
       await page.locator('[data-testid="share-grantee-input"]').fill(B);
