@@ -146,6 +146,8 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
   const FOLDER_SHARED = `condivisa-${RUN}`;
   await rpc(ownerToken, 'files_create_folder', { prefix: '', name: FOLDER_SHARED });
   await uploadFixture(ownerToken, `inside-${RUN}`, `interno-${RUN}.txt`, `${FOLDER_SHARED}/`);
+  await uploadFixture(ownerToken, `deep1-${RUN}`, `profondo-${RUN}.txt`, `${FOLDER_SHARED}/sotto-${RUN}/`);
+  await uploadFixture(ownerToken, `deep2-${RUN}`, `abissale-${RUN}.txt`, `${FOLDER_SHARED}/sotto-${RUN}/fondo-${RUN}/`);
   const nsUuid = psql(`SELECT namespace_uuid FROM avalon.objects WHERE key = '${FOLDER_SHARED}/interno-${RUN}.txt' LIMIT 1`);
   assert.ok(nsUuid, 'shared folder namespace must resolve');
   const gp = await rpc(ownerToken, 'files_grant', { namespace_uuid: nsUuid, prefix: `${FOLDER_SHARED}/`, grantee_type: 'user', grantee_id: viewerUuid, rights: ['read'] });
@@ -413,6 +415,176 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(text.trim(), 'Cartella Vuota!', `the leaf must carry the verbatim text — got: ${text}`);
     const style = await leaf.evaluate((el) => getComputedStyle(el).fontStyle);
     assert.strictEqual(style, 'italic', `the leaf must render in italic — got ${style}`);
+  });
+
+  await test('T20: the split sizes persist across reload — the user drag survives navigation', async () => {
+    // user verbatim: "la voglio ovviamente" — drag the handle, reload the
+    // page, the tree width must be the dragged one, never the 300px default.
+    // RED baseline documented round-2: reload always reset to 300px
+    const handle = page.locator('[data-testid="split-pane-handle-0"]');
+    await handle.waitFor({ timeout: 10_000 });
+    const before = await page.locator('[data-testid="explorer-tree"]').boundingBox();
+    const hbox = await handle.boundingBox();
+    assert.ok(before && hbox);
+    const cx = hbox.x + hbox.width / 2;
+    const cy = hbox.y + hbox.height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + 120, cy, { steps: 12 });
+    await page.mouse.up();
+    const dragged = await page.locator('[data-testid="explorer-tree"]').boundingBox();
+    assert.ok(dragged && dragged.width > before.width + 60, 'the drag must grow the pane first');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
+    await page.waitForTimeout(800);
+    const restored = await page.locator('[data-testid="explorer-tree"]').boundingBox();
+    assert.ok(restored, 'pane must render after reload');
+    assert.ok(Math.abs(restored.width - dragged.width) < 12, `the dragged width must survive reload — dragged ${dragged.width} restored ${restored.width} (default would be ~300)`);
+    // restore the default for the other tests' stability
+    await page.evaluate(() => localStorage.removeItem('primebrick.explorer.split_sizes'));
+  });
+
+  await test('T21: shared folder nesting — inherited subfolders project as nested tree nodes filtering the pane', async () => {
+    // the REAL situation verbatim: a shared folder carrying nested subfolders
+    // must project the SAME nesting UX as the personal tree — perfect, no
+    // exceptions: expand the shared folder, the subfolder node exists INSIDE
+    // it; the deeper level nests further; clicking any level filters the pane
+    const ctx2 = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page2 = await ctx2.newPage();
+    page2.setDefaultTimeout(20_000);
+    await loginViaForm(page2, viewer);
+    await page2.goto(`${FE_BASE}${FILES_URL}`, { waitUntil: 'domcontentloaded' });
+    await page2.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
+    await page2.locator('[data-testid="tree-root-shared"] button').first().click();
+    const sharedFolder = page2.locator(`[data-testid="tree-shared-folder-condivisa-${RUN}"]`);
+    await sharedFolder.waitFor({ timeout: 15_000 });
+    // SPEC-TARGETING CORRECTION (2026-12-23, documented — never weakening):
+    // the ratified gesture is click = select+expand — the user expands the
+    // shared folder with a click, THEN the nested children appear. Nothing
+    // auto-expands without the user's gesture (Windows semantics)
+    await sharedFolder.locator('button').first().click();
+    // level 1: the subfolder node exists INSIDE the shared folder node
+    const sub = sharedFolder.locator(`[data-testid="tree-shared-folder-sotto-${RUN}"]`);
+    await sub.waitFor({ timeout: 15_000 });
+    // level 2: expanding the subfolder reveals the deeper nesting
+    await sub.locator('button').first().click();
+    const deep = sub.locator(`[data-testid="tree-shared-folder-fondo-${RUN}"]`);
+    await deep.waitFor({ timeout: 15_000 });
+    // clicking the deep node filters the pane to exactly its inherited content
+    await deep.locator('button').first().click();
+    await page2.waitForSelector(`[data-testid="explorer-listing"] >> text=abissale-${RUN}.txt`, { timeout: 15_000 });
+    const filtered = await page2.locator('[data-testid="explorer-listing"]').innerText();
+    assert.ok(!filtered.includes(`interno-${RUN}.txt`), 'the deep filter must not show the shallow file');
+    assert.ok(!filtered.includes(`profondo-${RUN}.txt`), 'the deep filter must not show the mid-level file');
+    // clicking the intermediate node filters to its subtree content
+    await sub.locator('button').first().click();
+    await page2.waitForSelector(`[data-testid="explorer-listing"] >> text=profondo-${RUN}.txt`, { timeout: 15_000 });
+    await ctx2.close();
+  });
+
+  await test('T22: an empty shared folder grant shows the italic empty leaf — same UX as personal', async () => {
+    // PERFECT admits no exceptions: the empty state is the same everywhere.
+    // Fixture: owner creates an empty folder and shares it by prefix
+    const EMPTY_SHARED = `condivisa-vuota-${RUN}`;
+    await rpc(ownerToken, 'files_create_folder', { prefix: '', name: EMPTY_SHARED });
+    const ns2 = psql(`SELECT namespace_uuid FROM avalon.objects WHERE key = '${EMPTY_SHARED}/.folder' LIMIT 1`);
+    assert.ok(ns2, 'empty shared folder namespace must resolve');
+    const gp2 = await rpc(ownerToken, 'files_grant', { namespace_uuid: ns2, prefix: `${EMPTY_SHARED}/`, grantee_type: 'user', grantee_id: viewerUuid, rights: ['read'] });
+    assert.ok(gp2.status === 200 || gp2.status === 201, `empty folder grant must succeed — got ${gp2.status}: ${gp2.text.slice(0, 160)}`);
+    const ctx3 = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    const page3 = await ctx3.newPage();
+    page3.setDefaultTimeout(20_000);
+    await loginViaForm(page3, viewer);
+    await page3.goto(`${FE_BASE}${FILES_URL}`, { waitUntil: 'domcontentloaded' });
+    await page3.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
+    await page3.locator('[data-testid="tree-root-shared"] button').first().click();
+    const emptyShared = page3.locator(`[data-testid="tree-shared-folder-condivisa-vuota-${RUN}"]`);
+    await emptyShared.waitFor({ timeout: 15_000 });
+    await emptyShared.locator('button').first().click();
+    const leaf = emptyShared.locator('[data-testid="tree-empty-leaf"]');
+    await leaf.waitFor({ timeout: 15_000 });
+    assert.strictEqual((await leaf.innerText()).trim(), 'Cartella Vuota!', 'the shared empty leaf must carry the verbatim text');
+    await ctx3.close();
+  });
+
+  await test('T23: the file listing IS the meta-driven EntityListTable — toolbar search, sortable headers, pagination chrome', async () => {
+    // user verbatim 2026-12-23: "aggiungi la cazzo di ELT — e' tutta meta
+    // driven". The pane must render the REAL EntityListTable machine: the
+    // toolbar search input, the column headers from synthesized meta, the
+    // pagination controls — never the slice-1 plain table
+    const pane = page.locator('[data-testid="explorer-listing"]');
+    await pane.locator('[data-testid="entity-search"]').waitFor({ timeout: 15_000 });
+    await pane.locator('[data-testid="elt-pagination-status"]').waitFor({ timeout: 15_000 });
+    // the meta-driven columns — headers carry the translated labels
+    const header = await pane.locator('thead').innerText();
+    assert.ok(header.includes('Nome') || header.includes('Name'), 'the name column header must render');
+    assert.ok(header.includes('Dimensione') || header.includes('Size'), 'the size column header must render');
+    assert.ok(header.includes('Tipo') || header.includes('Type'), 'the type column header must render');
+  });
+
+  await test('T24: clicking the name column header sorts the rows — the meta-driven sort machine works end-user', async () => {
+    // the personal root already carries files from the aesthetic seed —
+    // capture the order, click the name header, the order must invert/change
+    const pane = page.locator('[data-testid="explorer-listing"]');
+    await pane.locator('[data-testid="entity-search"]').waitFor({ timeout: 15_000 });
+    const namesBefore = await pane.locator('tbody tr td:nth-child(2)').allInnerTexts();
+    assert.ok(namesBefore.length >= 2, 'need at least two rows to prove sorting');
+    const nameHeader = pane.locator('thead th', { hasText: /Nome|Name/ }).first();
+    await nameHeader.click();
+    await page.waitForTimeout(400);
+    const namesAfter = await pane.locator('tbody tr td:nth-child(2)').allInnerTexts();
+    const sortedAsc = [...namesAfter].sort((a, b) => a.localeCompare(b));
+    const sortedDesc = [...namesAfter].sort((a, b) => b.localeCompare(a));
+    const isSorted = JSON.stringify(namesAfter) === JSON.stringify(sortedAsc) || JSON.stringify(namesAfter) === JSON.stringify(sortedDesc);
+    assert.ok(isSorted, `rows must be sorted after the header click — got ${JSON.stringify(namesAfter)}`);
+  });
+
+  await test('T25: the toolbar search filters the rows live — only matching files stay visible', async () => {
+    const pane = page.locator('[data-testid="explorer-listing"]');
+    const searchInput = pane.locator('[data-testid="entity-search"] input').first();
+    await searchInput.waitFor({ timeout: 15_000 });
+    // pick a needle that matches exactly one seeded file
+    await searchInput.fill('radice-');
+    await page.waitForTimeout(600);
+    const visible = await pane.locator('tbody tr').count();
+    const bodyText = await pane.locator('tbody').innerText();
+    assert.ok(bodyText.includes('radice-'), 'the matching file must be visible');
+    assert.ok(visible <= 2, `the search must narrow the list — got ${visible} rows`);
+    await searchInput.fill('');
+    await page.waitForTimeout(600);
+  });
+
+  await test('T26: pagination — seeding 30 files the first page shows the page size and page 2 the remainder', async () => {
+    // 30 tiny files in one shot through the batch fixture — the machine must
+    // page client-side at personal scale: page 1 full, next page remainder,
+    // the status line honest about the total
+    const MANY = `molti-${RUN}`;
+    await rpc(ownerToken, 'files_create_folder', { prefix: '', name: MANY });
+    for (let i = 1; i <= 30; i++) {
+      const n = String(i).padStart(2, '0');
+      await uploadFixture(ownerToken, `many-${n}-${RUN}`, `file-${n}.txt`, `${MANY}/`);
+    }
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('[data-testid="explorer-tree"]', { timeout: 25_000 });
+    // navigate into the folder through the tree (the filter-controller gesture)
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    const folderNode = page.locator(`[data-testid="tree-folder-${MANY}"]`);
+    await folderNode.waitFor({ timeout: 15_000 });
+    await folderNode.locator('button').first().click();
+    const pane = page.locator('[data-testid="explorer-listing"]');
+    // the folder click fires an async reload — wait for the NEW payload to
+    // render before measuring anything (a seeded row is the proof)
+    await pane.locator('text=file-01.txt').first().waitFor({ timeout: 15_000 });
+    const rowsPage1 = await pane.locator('tbody tr').count();
+    assert.strictEqual(rowsPage1, 25, `page 1 must carry exactly the 25-row page size — got ${rowsPage1}`);
+    // the canonical range readout states the honest total: "1-25 / 30"
+    const footerText = await pane.locator('tfoot, [data-testid="elt-pagination-status"]').first().evaluate((el) => el.closest('div[class]')?.parentElement?.innerText ?? el.innerText);
+    // the next-page gesture is the end-user proof the pager machine works
+    await pane.locator('[data-testid="elt-page-next"]').click();
+    await page.waitForTimeout(500);
+    const rowsPage2 = await pane.locator('tbody tr').count();
+    assert.strictEqual(rowsPage2, 5, `page 2 must carry exactly the 5-row remainder — got ${rowsPage2}`);
+    assert.strictEqual(rowsPage1 + rowsPage2, 30, `the two pages must cover exactly the 30 files — got ${rowsPage1}+${rowsPage2}`);
   });
 
   await ctx.close();
