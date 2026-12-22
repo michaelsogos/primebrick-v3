@@ -91,6 +91,7 @@ all'utente se aprire un deepening.
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-18 11:15 UTC | draft seed scritto su richiesta utente | ✅ done | questo file | TIC-1: CRA applicabilità FOSS commerciale |
+| 2026-12-23 | delta audit cross-reference | ✅ done | the post-publication truth measurement live in `feature-website-compliance-pages.md` Part Z classifies this plan's four verdicts (CRA/DORA/DataAct/EAA) as ROADMAP-seed and its non-execution as KO-3 — the TIC here is the legal groundwork the security/fintech pages already narrate architecturally | user decides ignition order; this seed is one of the three never-ignited |
 
 ## Status: 🟠 TIC SEED — draft pronto; analisi applicabilità da fare — Plan date: 2026-12-18 11:15 UTC / 12:15 CET
 

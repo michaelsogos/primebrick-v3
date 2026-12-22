@@ -2210,3 +2210,77 @@ under the ISO 27001/NIS2 section — the explicit derogation to the round-1
 doctrine, for this one section. Execution ledgered in
 `feature-website-home-backlog.md` item 4 (same round also carries the pin
 collision repairs + ISO enrichment). The P28 truth frame binds the copy.
+
+---
+
+## Part Z — DELTA AUDIT 2026-12-23 — post-publication truth measurement (BINDING snapshot)
+
+**Why this part exists**: the user ordered a full retrace — "ripercorri i piani fin dall'inizio, capire il delta per essere realmente totalmente compliant". The live pages were fetched fresh (`https://primebrick.dev/en/compliance/{privacy,security,health,fintech,education,ai-governance,accessibility}/`, all HTTP 200, 2026-12-23) and every published truth was classified against code and plans as of today. Classification per the ratified truth doctrine (K3): **REAL** = verified in code today; **ROADMAP** = no code yet but an open governed plan exists — assumed true per doctrine; **KO** = neither code nor plan — the true delta. The pages themselves are written honest: every sector page names its own missing machinery in the open — this audit verifies those statements and measures what stands behind them.
+
+### Z1. Transversal claims — repeated on every page — verification
+
+| published truth | verdict | evidence / state |
+|---|---|---|
+| FLE field-by-field encryption inside the database | ✅ REAL | `feature-field-security-fle.md` M1–M10 executed; I3 file:line evidence (field-seal, dek-custody, wire guard) |
+| grant gate per-action per-entity, bare admin never bypasses field security | ✅ REAL | sdk rbac.ts:31-82, entity-router.ts:523-554 (I3) |
+| write-once audit stream, frozen attribution | ✅ REAL with honest bound | dal audit-trail writes field-level deltas; retention is 12 months physically dropped (audit-trail.mdx:70-78) — the pages never claim infinite retention: coherent |
+| passkeys/WebAuthn phishing-resistant | ✅ REAL | webauthn.service.ts + persistent tests (I3) |
+| MFA step-up on sensitive operations | ✅ REAL + ⚠️ open defect | mfa-step-up.middleware.ts real; `arch-vault-kms.md` V4 carries a critical MFA-enrollment ceremony defect OPEN (task 15, urgent) — the mechanism is real, its vault-ceremony enrollment edge is not closed |
+| self-hosted, no vendor cloud, no phone-home | ✅ TRUE by construction | sdk telemetry exports OTLP only to the deployer-configured collector (telemetry/*.ts:45) — no vendor endpoint exists in code |
+| crypto-erasure reaches backups | ✅ TRUE by construction | ciphertext-only backups for declared secured fields; single-field mechanism real (FLE M7) — cross-store orchestration is ROADMAP (Z2) |
+| service-to-service cryptographic identity — "even on the same host the call carries cryptographic identity or it does not execute" | ✅ REAL | arch-nats-durability-campaign WP-A (sealed envelopes) + WP-B (_system_process, bypass removal) closed, spec GREEN in session |
+| DAL parameterizes by construction — injection class dead | ✅ REAL | dal-pg query plane parameterized, no concatenation path |
+| brute-force progressive lockout | ✅ REAL | be auth user-locked-events.ts:31-35,93,113 — lockout facts schema + observation flow |
+| rate limiting per user, optionally Redis-distributed | ✅ REAL | ai service dev-guide:143-156 |
+| entity declared in schema = asset inventory as fact | ✅ TRUE by construction | metadata-first architecture |
+| AI: inference-only service, human confirmation gate, 8-step hard bound | ✅ REAL | use-agentic-wire.svelte.ts + persistent browser e2e contract agentic-assistant-tools.spec.ts (I6) |
+| AI: ownership-scoped conversations, physical cascade delete | ✅ REAL | conversations.service.ts:77-96,191-210 |
+| AI: per-request telemetry written | ✅ REAL | ai_telemetry rows exist — but retention unenforced: ROADMAP (Z2) |
+| axe-core scan pipeline + VPAT generation from measurement | ✅ REAL as machinery | axe-audit.mjs, sync-vpat-data.mjs, generate-vpat-pdf.mjs — but artifact stale (2026-09-27, 73 violations, axe 4.12 vs 4.14 current) and scan manual, not build-enforced: pages say so honestly |
+| export in open machine-readable formats | ✅ REAL | ELT export machinery exists (xlsx/csv/pdf) — the Data-Act-shaped cross-store bundle is a different, deeper claim: ROADMAP |
+
+### Z2. Missing machinery the pages themselves publish as "being built" — plan coverage today
+
+| published missing truth | plan coverage | verdict |
+|---|---|---|
+| DSR workflow: intake, identity verification, cross-store orchestration, deadline tracking, evidence registry (GDPR/CCPA core) | `feature-privacy-hyper-compliance.md` B5 — TIC SEED only, never started | 🟡 ROADMAP (seed) |
+| data inventory — where personal data physically lives (B3) | same plan, seed | 🟡 ROADMAP (seed) |
+| erasure orchestration beyond single-field — cascade across owned records (B4) | same plan, seed — FLE M7 mechanism consumable | 🟡 ROADMAP (seed) |
+| audit integrity / tamper-evidence hardening (B6) | same plan, seed | 🟡 ROADMAP (seed) |
+| object-body encryption (B7) — HIPAA-adjacent | same plan, seed | 🟡 ROADMAP (seed) |
+| session/security primitives incl. automatic idle logoff (B8) — HIPAA names it | same plan, seed | 🟡 ROADMAP (seed) |
+| tenant isolation (B9) — the transversal giant: HIPAA, GLBA, FERPA all name it top blocker | hyper-compliance B9 seed + `arch-multi-tenancy.md` TIC open (census done, design unverified) | 🟡 ROADMAP (two seeds, zero implementation) |
+| retention matrix enforcement — incl. ai_telemetry lifecycle | `feature-privacy-retention-matrix.md` — TIC COMPLETE, spec G1-G12 designed, awaiting PROCEED | 🟡 ROADMAP — **the closest to executable of all** |
+| GPC middleware (CPRA D4) | hyper-compliance D-blocks, seed | 🟡 ROADMAP (seed) |
+| SPI classification + limit-use hook (CPRA D5) | same, seed | 🟡 ROADMAP (seed) |
+| consent writing/revocation flows (D1) — entity exists, zero flows | same, seed | 🟡 ROADMAP (seed) |
+| restriction/objection flags (GDPR Art. 18/21 — D2) | same, seed | 🟡 ROADMAP (seed) |
+| break-glass emergency access (HIPAA) | `analysis-hipaa-readiness.md` TIC complete; no execution vehicle beyond hyper-compliance seeds | 🟡 ROADMAP (analysis only) |
+| purpose-tagged disclosure logging (HIPAA/FERPA — disclosure recordkeeping for the life of the record) | analyses exist; no execution plan | 🟡 ROADMAP (analysis only) |
+| declarative MFA-assurance floor (GLBA — today per-route opt-in) | `analysis-glba-readiness.md` TIC complete; no execution plan | 🟡 ROADMAP (analysis only) |
+| disposal enforcement ≤2y (GLBA) | analysis + retention-matrix adjacency | 🟡 ROADMAP (analysis) |
+| anomaly monitoring over the audit stream | analyses only, no plan | 🟡 ROADMAP (analysis) |
+| anti-redisclosure export metadata + certified return/destruction (FERPA) | `analysis-ferpa-readiness.md` TIC complete; no execution plan | 🟡 ROADMAP (analysis only) |
+| AI Act applicability/risk-classification/role analysis + Art. 50 transparency audit | `feature-ai-governance-compliance.md` — TIC SEED, never started | 🟡 ROADMAP (seed) |
+| impact-assessment machinery (ISO/IEC 42005) | same seed | 🟡 ROADMAP (seed) |
+| accessibility: build-enforced scan, fresh artifact, 73 violations burn-down | `feature-accessibility-conformance.md` — TIC SEED, never started | 🟡 ROADMAP (seed) |
+| CRA applicability analysis (FOSS commercial nuance) + manufacturer-obligation mapping | `analysis-compliance-perimeter-expansion.md` TIC SEED, never executed — all 5 tasks open | 🟡 ROADMAP (seed) |
+| DORA readiness/evidence-pack mapping | same seed (TIC-2) | 🟡 ROADMAP (seed) |
+| Data Act switching/export-completeness verification | same seed (TIC-3) | 🟡 ROADMAP (seed) |
+| EAA applicability verdict | same seed (TIC-4) | 🟡 ROADMAP (seed) |
+
+### Z3. The KO list — no code, no executable plan, no remediation in motion — THE true delta (doctrine: only this is "not true")
+
+| gap | why it is KO | what it blocks |
+|---|---|---|
+| **vulnerability disclosure process** — no SECURITY.md in any repo, no security.txt, no intake channel | verified 2026-12-23: zero artifacts; mentioned only inside the never-executed perimeter seed — a mention in a seed is not a plan in motion | CRA manufacturer obligations (the security page speaks of vulnerability handling); any responsible-disclosure intake at all — a security researcher TODAY has no channel |
+| **execution ordering of the hyper-compliance blocks** — B3→B9/D1–D9 all seeds awaiting a user ordering decision (hyper-compliance task 2: "una parola dell'utente riordina") | the vehicle exists but was never ignited; no block has a RED spec | everything in Z2 marked (seed) — the seed-to-execution transition is itself an open decision |
+| **perimeter-expansion TIC never executed** — CRA/DORA/DataAct/EAA verdict matrix absent | 5/5 tasks open since 2026-12-18 | the four verdicts the security/fintech pages already narrate architecturally — the legal-applicability groundwork is missing |
+
+### Z4. Audit verdict — honest synthesis
+
+1. **Every transversal architectural claim on the pages is REAL today** — verified or confirmed coherent 2026-12-23. The load-bearing machinery (FLE, grants, audit, passkeys, sealed service identity, ownership scoping, AI gates) exists and carries file:line evidence. One flagged defect: vault MFA-enrollment ceremony edge open in arch-vault-kms V4.
+2. **Every sector page already publishes its own gaps in the open** — the site is truthful per the doctrine. Nothing published as "built" is absent.
+3. **The delta-to-total-compliance is entirely in Z2/Z3**: all privacy/sector machinery is ROADMAP-covered by seeds but nothing is in execution; three items are KO (disclosure process, block ordering, perimeter verdicts).
+4. **Closest-to-executable**: retention-matrix (TIC complete, spec designed, awaiting one word) — then hyper-compliance block ordering (one word reorders), then the never-ignited seeds (ai-governance, accessibility-conformance, perimeter-expansion).
+5. Doctrine-compliant framing: nothing on the site is false today — but "total compliance" requires igniting execution, and the ignition order is a user decision, never the agent's.
