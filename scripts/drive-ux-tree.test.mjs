@@ -701,6 +701,88 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(leafNodes, 0, 'zero leaf nodes in the DOM — the artifact is dead');
   });
 
+  // ─── ROUND-6 PIECE B — the slice-1 action bar dies; every operation lives
+  // inside the meta-driven ELT machine (user verbatim round-5/6: the toolbar
+  // was never ratified; "e' tutta meta driven"). RED-first per wrapper.
+
+  await test('T30: the slice-1 action bar is DEAD — no standalone Nuova cartella/Carica/Scarica/Elimina buttons exist outside the ELT chrome', async () => {
+    assert.strictEqual(await page.locator('[data-testid="explorer-new-folder"]').count(), 0, 'the new-folder toolbar button must not exist');
+    assert.strictEqual(await page.locator('[data-testid="explorer-upload"]').count(), 0, 'the upload toolbar label must not exist');
+    assert.strictEqual(await page.locator('[data-testid="explorer-download"]').count(), 0, 'the download toolbar button must not exist');
+    assert.strictEqual(await page.locator('[data-testid="explorer-delete"]').count(), 0, 'the delete toolbar button must not exist');
+  });
+
+  await test('T31: row operations live INSIDE the ELT row menu — download/share/delete as meta-declared custom actions', async () => {
+    await ensureExpanded(page, 'tree-root-personal');
+    await page.locator(`[data-testid="tree-folder-${FOLDER}"] button`).first().click();
+    await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_IN_FOLDER}`, { timeout: 15_000 });
+    await page.waitForTimeout(800);
+    await page.locator('[data-testid="row-actions-trigger"]').first().click();
+    await page.waitForTimeout(400);
+    assert.strictEqual(await page.locator('[data-testid="row-action-download"]').count(), 1, 'download must be a row menu action');
+    assert.strictEqual(await page.locator('[data-testid="row-action-share"]').count(), 1, 'share must be a row menu action');
+    assert.strictEqual(await page.locator('[data-testid="row-action-delete"]').count(), 1, 'delete must be a row menu action');
+    await page.keyboard.press('Escape');
+  });
+
+  await test('T32: creation gestures live in the ELT chrome — the upload create-CTA and the new-folder custom action', async () => {
+    const createCta = page.locator('[data-testid="entity-create-cta"]');
+    assert.strictEqual(await createCta.count(), 1, 'the ELT create CTA must exist');
+    const ctaText = await createCta.innerText();
+    assert.ok(/carica/i.test(ctaText), `the create CTA is the upload gesture — got "${ctaText}"`);
+    // the new-folder action is a meta-declared bulk custom action with
+    // requires_selection=false — visible in the default (bulk) toolbar mode
+    assert.strictEqual(await page.locator('[data-testid="bulk-custom-action-new_folder"]').count(), 1, 'the new-folder custom action must live in the ELT chrome');
+  });
+
+  await test('T33: end-to-end — creating a folder through the ELT chrome makes it appear in the tree', async () => {
+    const NAME = `macchina-${RUN}`;
+    // measurement precision (never a weakening): creation lands in the current
+    // prefix — the test selects the disk root first so the new folder is a
+    // root-level node; the click toggles expansion too, hence ensureExpanded
+    await page.locator('[data-testid="tree-root-personal"] button').first().click();
+    await ensureExpanded(page, 'tree-root-personal');
+    await page.waitForTimeout(500);
+    await page.locator('[data-testid="bulk-custom-action-new_folder"]').click();
+    await page.waitForSelector('[data-testid="explorer-new-folder-name"]', { timeout: 10_000 });
+    await page.locator('[data-testid="explorer-new-folder-name"]').fill(NAME);
+    await page.locator('[data-testid="explorer-new-folder-confirm"]').click();
+    await page.waitForSelector(`[data-testid="tree-folder-${NAME}"]`, { timeout: 15_000 });
+  });
+
+  await test('T34: end-to-end — bulk delete through the machine removes the selected rows', async () => {
+    const MANY = `molti-${RUN}`;
+    await ensureExpanded(page, 'tree-root-personal');
+    await page.locator(`[data-testid="tree-folder-${MANY}"] button`).first().click();
+    const pane = page.locator('[data-testid="explorer-listing"]');
+    await pane.locator('text=file-01.txt').first().waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(800);
+    const before = await pane.locator('tbody tr').count();
+    // select the first two rows through the selection machine
+    // measurement precision: the platform Checkbox is not a native input —
+    // the end-user affordance is the aria-labeled select-row control
+    const boxes = pane.locator('tbody tr [aria-label="select row"]');
+    assert.ok((await boxes.count()) >= 2, 'the selection machine must render row checkboxes');
+    await boxes.nth(0).click();
+    await boxes.nth(1).click();
+    await page.waitForTimeout(400);
+    const bulkDelete = page.locator('[data-testid="bulk-custom-action-delete_bulk"]');
+    assert.strictEqual(await bulkDelete.count(), 1, 'the bulk delete custom action must exist');
+    assert.ok(await bulkDelete.isEnabled(), 'the bulk delete must be enabled with rows selected');
+    await bulkDelete.click();
+    await page.waitForSelector('[data-testid="explorer-delete-confirm"]', { timeout: 10_000 });
+    await page.locator('[data-testid="explorer-delete-confirm"]').click();
+    // the honest proof is the range readout total: page 1 always carries 25
+    // rows while the total is >= 25 — the TOTAL must drop 30 -> 28
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[data-testid="elt-range-label"]');
+      return el && el.textContent && el.textContent.includes('/ 28');
+    }, { timeout: 15_000 });
+    const rangeText = await page.locator('[data-testid="elt-range-label"]').innerText();
+    assert.ok(rangeText.includes('/ 28'), `the total must drop to 28 after deleting 2 of 30 — got "${rangeText}"`);
+    void before;
+  });
+
   await ctx.close();
   await browser.close();
 });

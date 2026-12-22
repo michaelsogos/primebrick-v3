@@ -1082,3 +1082,26 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 - **Cascata retargeting documentata**: la semantica toggle + root iniziale aperto rendevano i blind-click delle spec force-open-era dei collassi accidentali — T4/T7/T10/T16/T26/T27/T28 retargettati con helper ensureExpanded/ensureCollapsed (misura aria-expanded, click solo se necessario); T11 riscritto nella sola metà positiva su genitore (la negazione su files-only è coperta da T27 — mai indebolimento, la ratifica round-6 INVERTE il verbatim round-5); T18 spostato su genitore con misura bifase deterministica
 - GREEN: 29/29 due corse consecutive in sessione (la seconda dopo la leaf-correctness della primitiva), typecheck 0/0 ui+fe
 - Prova del 9 visiva: misure empiriche esatte — Documenti (con sottocartella): 2 svg chevron sì expanded; SoloFile (solo file): 1 svg NO chevron aria-expanded false; Vuota: idem; zero testo "Cartella Vuota" ovunque — screenshot temp/prova-r6-tree.png; attore effimero distrutto
+
+### Round-6 pezzo B — receipts censimento (prima di ogni implementazione)
+
+- EntityListTable.svelte:555-560 warn su entityActions assenti — la meta sintetica DEVE dichiarare un array actions minimale
+- EntityListTable.svelte:606-611 `effectiveOnCreateAction` richiede `opAllowed('create.single')` — la meta sintetica dichiara create.single enabled per la CTA Carica (upload = creazione di righe dell'entità listata — mapping principato, non arbitrario)
+- TableRow.svelte:289 custom row actions renderizzano `data-testid="row-action-${action.action_name}"` nel menu ⋮ per riga — testid machine-native già conforme
+- BulkActionsToolbar.svelte:298-307 bulk custom actions — NESSUN testid emesso (gap piattaforma: le CTA standard entity-bulk-* ce l'hanno tutte) — fix conforme una riga `bulk-custom-action-${action.action_name}`
+- useToolbarMode.svelte.ts:37-49 la modalità bulk è DEFAULT quando nessun filtro applicato — le bulk custom actions requires_selection=false sono SEMPRE visibili nel pannello bulk, senza selezione
+- i18n: TUTTE le chiavi azione esistono già in avalon.translations (avalon.files.upload/download/delete/new_folder/share.open/delete_confirm seeded in slice-1) — zero patch db
+- dipendenze regressioni: S1/S2 guidano explorer-upload-input/new-folder/download/delete, S5 guida share-open-{name} — retargeting documentato necessario, l'e2e pesante delle operazioni resta provato dalle regressioni retargettate
+
+### Round-6 pezzo B ledger — implementazione + verifica (in corso la chiusura)
+
+- RED onesto misurato: esattamente T30/T31/T32/T33/T34 rossi, zero regressioni sui 29 verdi
+- Estensione macchina (conforme, mirror della dottrina righe): `bulkCustomActionHandlers` consumer-first in useBulkActions+EntityListTable+types — prima era solo endpoint-dispatch (501 senza entity_op); testid `bulk-custom-action-{name}` in BulkActionsToolbar (gap dottrina E2E — le CTA standard ce l'hanno tutte); test_id="elt-range-label" su RangeLabel footer
+- Meta sintetica explorer: entityActions=[create.single enabled] (upload = creazione righe dell'entità listata — mapping principato), row custom download/share/delete, bulk custom new_folder(requires_selection=false)/delete_bulk(true) — tutte le chiavi i18n GIA' esistenti in avalon.translations, zero patch
+- Morte barra: il blocco toolbar slice-1 + strip inline cancellati; input file nascosto sopravvive come pura machina invisibile (la create CTA lo clicca); dialoghi new-folder + delete-confirm come overlay (pattern ShareDialog), testid preservati
+- Modalità shared: download-only in menu riga, zero create/zero delete — il design per-row-rights è scope aperto documentato
+- Selezione context-scoped (Windows doctrine): cambio cartella/modalità la azzera, refresh mai — context_key prop
+- Fix authoring spec documentati: T34 misura il TOTALE nel range label (pagina 1 è sempre piena a 25 — il count righe non provava nulla); checkbox piattaforma non è input nativo (aria-label select row); T33 naviga alla root prima di creare (la creazione atterra nel current_prefix)
+- GREEN: 34/34 in sessione exit 0; regressioni S1 9/9, S2 9/9 (primo run fallito per compile a freddo vite dopo gli edit — V1 timeout 30s sul PRIMO hit post-edit, retry a caldo tutto verde — lezione operativa ribadita: mai editare frontend durante le corse)
+- prova del 9 visiva: 3 screenshot — toolbar morta (misura DOM: zero bottoni slice-1), create CTA Carica + Nuova cartella/Elimina custom actions nel chrome, menu riga Scarica/Condividi/Elimina aperto, selezione multipla con counter "2 selezionati"
+- micro-glitch piattaforma scoperto (non explorer scope): SelectionCounter stampa "2selezionati" senza spazio — da riferire

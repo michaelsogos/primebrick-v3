@@ -542,9 +542,10 @@ test('drive-s5: share — grants user/org/team, shared-with-me, share links end-
         await page.screenshot({ path: 'temp/ux1-spec-fail.png', fullPage: true }).catch(() => {});
         throw err;
       }
-      const shareBtn = page.locator(`[data-testid="share-open-${F_TEAM}"]`).first();
-      if (await shareBtn.count()) await shareBtn.click();
-      else { await row.click({ button: 'right' }); await page.locator('[data-testid="explorer-ctx-share"]').or(page.locator('text=Condividi')).first().click(); }
+      // retargeted round-6: share is a meta-declared row-menu action — the
+      // visible per-row button and the ancient context-menu fallback are dead
+      await page.locator('tbody tr').filter({ hasText: F_TEAM }).locator('[data-testid="row-actions-trigger"]').click();
+      await page.locator('[data-testid="row-action-share"]').click();
       await page.waitForSelector('[data-testid="share-dialog"]', { timeout: 10_000 });
       // grant to user B through the dialog machinery
       await page.locator('[data-testid="share-grantee-input"]').fill(B);

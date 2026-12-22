@@ -128,10 +128,10 @@ test('drive-s2: versioning — re-upload keeps history, recovery exists', { time
 
   // ── V3: the download serves the NEW content ───────────────────────────
   await test('V3: download — byte-exact NEW content back', async () => {
-    const row = page.locator(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`).first();
-    await row.click();
+    // retargeted round-6: the row menu download — no prior selection needed
     const dl = page.waitForEvent('download', { timeout: 20_000 });
-    await page.locator('[data-testid="explorer-download"]').first().click();
+    await page.locator('tbody tr').filter({ hasText: FILE_NAME }).locator('[data-testid="row-actions-trigger"]').click();
+    await page.locator('[data-testid="row-action-download"]').click();
     const download = await dl;
     const stream = await download.createReadStream();
     const chunks = [];
@@ -178,7 +178,8 @@ test('drive-s2: versioning — re-upload keeps history, recovery exists', { time
 
   // ── V6: folder variant — versioning inside a subfolder key path ───────
   await test('V6: same versioning behavior inside a subfolder — path keys version identically', async () => {
-    await page.locator('[data-testid="explorer-new-folder"]').click();
+    // retargeted round-6: creation through the ELT chrome machine
+    await page.locator('[data-testid="bulk-custom-action-new_folder"]').click();
     await page.locator('[data-testid="explorer-new-folder-name"]').fill(FOLDER);
     await page.locator('[data-testid="explorer-new-folder-confirm"]').click();
     await page.waitForSelector(`[data-testid="explorer-tree"] >> text=${FOLDER}`, { timeout: 10_000 });
@@ -232,9 +233,9 @@ test('drive-s2: versioning — re-upload keeps history, recovery exists', { time
     // first, or the fresh-birth comparison measures B's never-deleted row.
     const oldUuid = psql(`SELECT o.uuid FROM avalon.objects o JOIN public.user_profiles u ON u.uuid = o.owner_user_uuid WHERE u.idp_username = '${actor.username}' AND o.key LIKE '%${FILE_NAME}' AND o.deleted_at IS NULL ORDER BY o.created_at DESC LIMIT 1`);
     // delete through the browser surface — the user act
-    const row = page.locator(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`).first();
-    await row.click();
-    await page.locator('[data-testid="explorer-delete"]').first().click();
+    // retargeted round-6: the row menu delete — same confirm dialog
+    await page.locator('tbody tr').filter({ hasText: FILE_NAME }).locator('[data-testid="row-actions-trigger"]').click();
+    await page.locator('[data-testid="row-action-delete"]').click();
     const confirm = page.locator('[data-testid="explorer-delete-confirm"]');
     if (await confirm.count()) await confirm.click();
     await page.waitForSelector(`[data-testid="explorer-listing"] >> text=${FILE_NAME}`, { state: 'detached', timeout: 10_000 });
