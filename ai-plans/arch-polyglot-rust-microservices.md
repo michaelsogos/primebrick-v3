@@ -526,7 +526,19 @@ Finish governati: feature/rs-w12-os-random (core-rs), feature/rs-w12-service-lif
 
 prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-rs)
 
-### HARDENING-EXTRACTION invarianti semantici — doc receipts e spec RED (2026-12-23, user-ratified "solo misura 1")
+### HARDENING-EXTRACTION GREEN — la prevenzione ha un owner (2026-12-23)
+
+Risposta alla domanda utente "e chi si occupa della prevenzione???": nessuno finché non ha un owner — eseguita come slice governata nella lane rs, scope ratificato "solo misura 1".
+
+- **Implementazione**: `tools/check-semantic-invariants.ts` + dichiarazione authored `spec/extraction-invariants.json` (28 superfici kind-tagged dichiarate con positive_kind per-superficie — returned/resolved secondo vocabolario — e non_positive_ids bootstrap-reviewed dai golden sani post-hotfix; 17 superfici esentate CON RAGIONE documentata — snapshot/pure-mapping, corruption mode wrong-values mai refusals, nessun invariante possibile senza duplicare l'oracolo) + innesto in check-extraction-diff dopo il drift-check.
+- **Closed-world in entrambe le direzioni**: superficie golden non dichiarata → fallimento rumoroso; caso negativo nuovo non classificato → positivo per default → il suo outcome thrown viola rumorosamente → forza la classificazione (mai verde silenzioso); entry stale in non_positive_ids (caso scomparso) → violazione; non-positive che diventa positivo → violazione bidirezionale (il canale di rifiuto si è rotto).
+- **SPEC GREEN eseguita in sessione**: la corruzione REALE storica (byte del commit 2b7bba4 estratti dall'object store — mai una simulazione) rifiutata exit 1 con violazione che nomina apply/fresh-boot verbatim; tree sano accettato exit 0.
+- **Prova del 9**: gate check:extraction completo end-to-end exit 0 — 7 estrattori clean, byte-identical fixed point, riga invarianti visibile nell'output (28 superfici, 381 casi verificati); rimisurato su develop mergiato finale.
+- **Bug di sessione intercettato**: la mia iniezione python nel gate ha rotto l'escaping dei newline nel template literal TS — il gate moriva con Unterminated string literal; corretto leggendo il file invece di fidarmi dell'heredoc (ennesima conferma della lezione write-tool).
+- **Finish governato**: feature/hardening-extraction-invariants mergiata/pushata/cancellata (base-sync per lane parallela py che nel frattempo ha rimisurato migration-outcomes py 11/11 "after the parallel-lane fix" — la coerenza cross-lane si ripristina da sé una volta che il contratto è vero).
+- **Debito aperto rimandato** (mai cancellato): misura 2 source-pinning fixture (dist/ volatile), misura 3 typecheck tools/.
+
+### ### HARDENING-EXTRACTION invarianti semantici — doc receipts e spec RED (2026-12-23, user-ratified "solo misura 1")
 
 Domanda utente verbatim: "e chi si occupa della prevenzione???" — la prevenzione è una slice governata con owner, non una nota nel ledger. Scope ratificato: solo invarianti semantici nel gate di estrazione (misure 2 source-pinning e 3 typecheck rimandate, mai cancellate — debito ledgered).
 
