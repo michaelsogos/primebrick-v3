@@ -8,6 +8,7 @@ packages:
   - "../primebrick-us-v3/chancellor"
   - "../primebrick-us-v3/crm"
   - "../primebrick-us-v3/boilerplate"
+  - "../primebrick-us-v3/blaise"
   - "../primebrick-us-v3/avalon"
   - "../primebrick-us-v3/waker"
   - "../primebrick-us-v3/avscan"

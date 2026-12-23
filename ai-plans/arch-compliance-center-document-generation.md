@@ -312,6 +312,57 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### TASK T1-scaffold-blaise — COMPLETATO GREEN 7/7 + prova del 9 (2026-12-23)
+
+**RED misurato**: 0/7 — "No microservice registered with code 'blaise'" su tutte le asserzioni HTTP, transport gateway corretto (RFC7807 service-not-found).
+
+**Implementazione** (clone boilerplate→blaise, clean-birth db-meta):
+- clone selettivo (no node_modules/dist/temp), rename integrale 38 file + Dockerfile (sfuggito al primo sweep perche' senza estensione — residuo catturato alla build)
+- 3 entity domain con @AuditTrail+Deletable secondo design ratificato righe 431-433; test_item eliminato; metas+services+routes+vitest wiring riscritti
+- db-meta clean-birth (storia evolutiva boilerplate NON ereditata): infra+create(da db:meta:compare)+seed config container-shaped+seed translations 40 chiavi; porta 3010 (unica libera della flotta)
+- nav-seed minimo + leaf cosmetico default — derivazione entity-nav automatica
+
+**Errori intercettati e corretti in sessione (ledgered onesti R8)**:
+1. first-boot rifiutato dal migration engine (schema bifurcation protection by-design): rito canonico `database-patch-apply.ts --first-boot` una tantum, poi boot normale per sempre
+2. ON CONFLICT sul seed config fallito — partial unique index, stessa lezione scan_l3: riscritto constraint-agnostic pre-ship
+3. allowedTrust boilerplate STALE: ignora PRIMEBRICK_MIGRATION_TRUST — brick production-shaped bootava degraded; copiato pattern chancellor (env boot-construction)
+4. deriveEntityNav richiede il nav-SEED (`if (!nav) return nav`) — brick senza nav option = invisibile; e il BE enrollment richiede exactly-one default leaf: authored cosmetico per href
+5. **GAP DAL-PG GENERATOR (importante, cross-lane)**: lo schema-diff NON emette `changed_by_name` nelle audit tables pur essendo nella AuditLogEntity canonica e scritta incondizionata della write-path (entity-service.ts:647) — ogni brick futuro nato da compare avrebbe audit insert rotti. Fix blaise: patch forward-only 20261223150000_audit_snapshot.sql. **Il fix del generatore spetta a una lane dal-pg — da non perdere**
+6. Mia spec C2 interrogava colonna `uuid` invece di `entity_uuid` — l'audit funzionava gia', errore di misura non di macchinario
+
+**GREEN 7/7 in sessione** (`node scripts/blaise-t1-scaffold.test.mjs`): container running, dev-stack entry, openapi 44 path via gateway, registry online part_of system nav presente, CRUD roundtrip document_template con attore reale Casdoor via gateway (create→list→get→update versioned→delete, audit columns stamped), 3 righe audit INSERT+UPDATE+SOFT_DELETE, meta generation_request/generation_log 200.
+
+**Prova del 9 end-user**: endpoints.nav nel registry porta l'albero launcher reale — leaf list per le tre entita' + create sidebar:false + default su document_templates: il modulo Documenti appare nel launcher con pagine lista host-rendered funzionanti. vitest wiring 4/4, tsc pulito.
+
+**Nota operativa**: il brick boota degraded finche' il rito first-boot non e' corso — documentato nel log come by-design; heartbeat auto-recovery porta online dopo remediation.
+
+### TASK T1-scaffold-blaise — census-closure (2026-12-23, R1)
+
+**Censimento completo: si.** Fonti lette con ricevute:
+
+- `primebrick-us-v3/boilerplate/README.md` — clone source, guard block da cancellare, rename ovunque
+- `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx` (integrale) — checklist canonica: package/boot/db-meta/makeServiceRoutes/docs-pack/registration automatica; nav derivata, kind:list host-rendered gratis; partOf vincola route namespace; labelKey i18n nel proprio schema translations
+- `boilerplate/src/index.ts:25-115` — guard block righe 26-48 da cancellare; createMicroservice anatomy completa (schemas, partOf, events, dbPatches con ENTITY_REGISTRY, partitionMaintenance automatico su superfici @AuditTrail)
+- `boilerplate/src/db/dal.ts:18` — OWNED_SCHEMAS single-source, wireEntityEventEmission
+- `boilerplate/src/domain/entities/test_item_entity.ts` — shape canonica: EntityBase(uuid v7+id) + Auditable + Deletable; @AuditTrail opt-in esplicito doctrine-mandatory per Blaise
+- `boilerplate/src/controllers/http/entities-route.ts` — EntityRouteDecl: permissions AUTHENTICATED_USER read / AUTHENTICATED_ADMIN write, entityBody strict envelope (no translations sibling)
+- `boilerplate/src/modules/test/test-item.meta.ts` — EntityMeta: entities_ns proprio, label keys nel namespace modulo, withColumnConstraints(entity)
+- `boilerplate/db-meta/patches/20261116000000_boilerplate_infra.sql` — CREATE SCHEMA + translations table hand-written infra (mai entity-managed)
+- `boilerplate/db-meta/patches/20261116900000_seed_boilerplate_config.sql` — seed config: nats_url/service_code/http_port/service_base_url/be_base_url + chiavi shield
+- `primebrick-workspace/pnpm-workspace.yaml` — servizi elencati ESPLICITAMENTE: va aggiunto ../primebrick-us-v3/blaise
+- `primebrick-workspace/scripts/dev-stack.mjs:60-110` — SERVICES array, shape docker converged (chancellor reference): image/container primebrick-blaise-dev, network primebrick-infra-net, mounts ROOT rw, env DATABASE_URL+PRIMEBRICK_MIGRATION_TRUST dev+PRIMEBRICK_DEV_CONTAINER+PRIMEBRICK_ADVERTISE_URL host.docker.internal:PORTA, dev-watch cmd
+- service_registry live (public.service_registry): porte allocate 3001 lancelot, 3004 ai, 3005 webhook, 3006 chancellor, 3007 crm, 3008 herald, 3009 avalon, 3020 boilerplate-dev — **3010 libera: assegnata a blaise**
+- `primebrick-workspace/scripts/brick-citizenship.test.mjs` — harness citizenship parametrico esistente (C1-C8) ma payload C5 hardcoded test_item-shaped: la spec T1 sara' blaise-specifica (campi document_template) ispirata a quel harness, attori reali via test-auth-actor.mjs (mintEphemeralAdminActor+loginActor — mai header forgiati, enforce-mode li tratta da injection)
+- `herald/src/index.ts:25-39` — riferimento compliant: partOf system, labelKey `herald.module.name`, nav HERALD_NAV (Blaise T1: nav auto-derivata dalle entity, niente nav-declaration — boilerplate non ce l'ha)
+- piano righe 431-433 — design entita' ratificato: document_template/generation_request/generation_log con campi completi
+
+**Design T1 vincolato dal censimento** (niente liberta' residue):
+- clone boilerplate→blaise senza node_modules/dist/temp/licenses; rename integrale boilerplate→blaise (case-sensitive variants); guard cancellato
+- 3 entity domain: document_templates/generation_requests/generation_logs, tutte @AuditTrail+Deletable, shape ratificata righe 431-433; test_item eliminato
+- db-meta fresco: infra patch (schema+translations) + entity patch via db:meta:compare + seed config (porta 3010) + seed translations (module label + entity labels en/it); MANIFEST firmato dev-micha-3
+- dev-stack entry docker porta 3010; pnpm-workspace.yaml +1 riga; pnpm install workspace
+- partOf: "system" (come herald) → namespace route /system/blaise
+
 **INCIDENTE git multi-lane (2026-12-23, ledgered onesto R8)**: il primo tentativo di commit della patch e' SPARITO — reflog senza traccia, branch mai creato davvero, nonostante output push apparentemente positivo troncato da `| tail` (violazione R8 proprio sull'evidenza del commit — la pipe ha nascosto l'errore del checkout -b, probabilmente lock contention con la lane W-EV che operava git surgery concorrente sullo stesso repo: checkout/reset/branch-hopping alle 12:47-12:48). Il nome branch feature/scan-l3-always-on e' inoltre POLLUITO da commit estranei W-EV (3919267 remoto) — non riusabile. Recovery: branch fresco feature/scan-l3-always-on-dev, commit path-scoped verificato con git log post-push (2a3a584 — VERIFIED EXISTS). Regola operativa conseguente: MAI troncare l'output delle operazioni git, SEMPRE verificare l'esistenza del commit con git log dopo il push in repo condivise multi-lane.
 
 ### TASK scan-l3-always-on-dev — COMPLETATO GREEN 7/7 + prova del 9 (2026-12-23)
