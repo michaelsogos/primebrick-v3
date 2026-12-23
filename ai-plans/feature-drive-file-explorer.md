@@ -1277,3 +1277,25 @@ Verdetto TIC ratificato: la regola check-standards interdice l'authoring di voca
 - R4 delete row-level con confirm funziona (file sparisce dalla lista)
 - R5 upload CTA presente e picker-flow funzionante; new folder presente; share dialog apre; bulk delete presente con selezione multipla — zero regressione gesture
 - R6 regressione drive-ux-tree 36/36 invariata nel mondo lane
+
+### R7.1e′ implementazione rewire — 5/5 GREEN (2026-12-23 turno corrente)
+
+**Meccanica del rewire** — la frode è morta per sostituzione, non per cancellazione:
+- ExplorerPage fetcha `GET /svc/avalon/api/v1/entities/file/meta` una volta per lifecycle e passa la meta servita alla tabella; l'errore di load si affaccia nel canale error della tabella (mai silently empty).
+- ExplorerFileTable deriva TUTTO dalla meta servita: columns, entityActions (array entries), row/bulk custom actions, create CTA chrome (dall'entry create.single). Zero vocabolario authored — lo scan enforcement conferma 0 hit.
+- I consumer handler intercettano solo i gesti bytepath (download → anchor click, share → dialog, new_folder → dialog) — wiring di consumo sancito, non authoring.
+- La delete consumer orchestration è MORTA: la macchina possiede confirm + dispatch + refresh (runEntityOp governato). Rimossi dialogo explorer-delete-dialog, askDeleteRows, deleteConfirmed. IMPATTO: drive-ux-tree spec usa quei testid — va aggiornata ai testid governati della macchina.
+- readonly (shared inbox) filtra il view-model lato consumo: delete/create/update strip, row customs solo download, bulk customs vuote.
+
+**Contratti delete allineati alla macchina** (scoperta critica: il dispatch governato NON manda body per delete.single — l'uuid viaggia solo via templated path fillActionPath):
+- `files_delete` → path fisico `/api/v1/actions/files_delete/:uuid` con entity_op crud_action delete.single; alias senza entity_op su `/api/v1/actions/files_delete` per chiamanti diretti (spec, script).
+- `files_delete_bulk` → body shape piattaforma `{items:[{uuid, version?}]}` (era object_uuids inventato — il dispatch macchina manda items).
+
+**Gate chain completamente verde per la prima volta nella lane**: svelte-check 0 errori/9051 file, check-standards clean (0 hit handcrafted — i 6 della frode morti), check-stringify clean, lint clean (7 errori emersi dal masking del gate rosso e curati nella superficie). **vite boota di nuovo.**
+
+**Spec**: drive-explorer-rewire.test.mjs 5/5 GREEN (era 0/5 RED) — R1 zero hit handcrafted, R2 colonna scan_state servita renderizza (prova server-meta), R3/R4 download+delete CTA nel dropdown governato (row-action-<name> testids), R5 upload+folder toolbar + share.
+
+**Correzioni spec nel percorso**: rotta canonica `/avalon/files/personal` (la spec era authored su `/drive` — mai verificata); selettore tree-root-personal; interazione dropdown (le row action non sono inline — vivono nel menu governato).
+
+**Aperto onestamente**: (1) folder-row semantics — la proiezione bytepath mischia cartelle e file; delete su riga cartella disparcherebbe un uuid sintetico — la frode aveva lo stesso difetto, mai gestito; va decisa la semantica (visibilità per-riga o delete ricorsiva bytepath — fuori da questa slice); (2) uid mismatch — la tabella indicizza su row_key, la meta dichiara uid uuid — funziona perché row_key PER I FILE è l'uuid, ma la divergenza va registrata; (3) drive-ux-tree 36/36 da riverificare — il dialogo delete consumer è morto, la spec va aggiornata ai testid della macchina; (4) hardcoded machine-path playwright in drive-ux-tree da rendere lane-aware.
+
