@@ -1413,6 +1413,8 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - compliance: cella chirurgica + evidenza fresca 21/0; audit 180 celle / 112 verdi concordi / zero violazioni. Cross-lane documentato nel commit: lane cs in rigenerazione attiva (albero incompilabile al momento della misura — cantiere, non regressione; evidenze registrazione preservate); write-path flap ricorrente stessa firma nota.
 - proof-of-9 su develop mergiato: 21/21.
 
+**PRIMO VERDE REALE: 42/42** — port integrale del composition layer byte-esatto al primo colpo, zero iterazioni comportamentali. Componenti: query_plane.rs (~370 righe: vocabolari, render_filter/group/raw/expr, chaining, build_select con window count) + entity_service.rs (~1000 righe: coercion js-semantics, needle builder, search scoping, filter translation, shape con actor joins/subquery, probe out-of-range) + macro chirurgica (audit_field/deletable_field per-campo — mirror dei decoratori TS @AuditableField, necessari perché il fixture dichiara l'ordine colonne esplicito) + adapter live-PG. Tre fix di fedeltà pre-misura: escaping `%%` psycopg→`%` tokio-postgres, fall-through js-or su sort_key/sort_dir vuoti, BETWEEN key-presence. (misura fresca, pre-chain)
+
 ### RS-W25 entity-list-composition — receipts + spec
 
 **Superficie**: golden/entity-list-composition/vectors.json — 42 casi. NATURA DIVERSA dalle precedenti: superficie live-database, niente HTTP — misura il composition layer del DAL (make_entity_service.list) su PG reale.
