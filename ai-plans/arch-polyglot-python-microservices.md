@@ -7207,3 +7207,284 @@ riferimento, byte-parity confermata, non territorio di questa wave.
   RAM cross-brick resta per-processo; il write-through copre la coerenza in-process)
 - boot-warm: differito al primo uso per dottrina I/O-free construction python
 
+
+### W-FLE.6 — TIC erasure crypto-shredding (obliviateRows) — doc receipts + disegno (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-dal-v3/docs/dev-guide/field-security.mdx:198-215` — contratto canonico erasure:
+  la distruzione del DEK per-record rende ogni ciphertext del soggetto illeggibile PER FISICA
+  (righe live, backup, repliche, WAL) senza toccarli — unica risposta ingegneristica nota al
+  paradosso backup-vs-cancellazione. obliviateRows: 1. stampa destroyed_at + nulla wrapped_dek
+  in crypto_keys; 2. stampa anonymized_at con version bump concurrency-coherent su ogni riga
+  della catena — il cestino non e' oblio: le righe soft-deleted sono target come le altre;
+  3. emette l'evento entity ordinario cosi' i peer assorbono lo shredding. Read path: chiave
+  distrutta = proprieta' ASSENTE per chiunque — mai errore, mai sentinella
+- `primebrick-dal-v3/docs/dev-guide/field-security.mdx:228-245` — error contract tabella:
+  FleKeyDestroyedError FLE_KEY_DESTROYED assorbito in assenza sui read path; honest limits:
+  la distruzione non e' retroattiva sulla RAM viva — il plaintext materializzato in un RAM index
+  richiede l'operazione di erasure (che lo evicta) o uno shutdown
+- `primebrick-dal-v3/src/repository/repository.ts:663-709` — obliviateRows reference verbatim:
+  target-set-agnostic batch primitive; per ogni target: UPDATE crypto_keys SET wrapped_dek=NULL,
+  destroyed_at=now() WHERE subject_id=$1 AND destroyed_at IS NULL (idempotente, no-op legittimo
+  se la chiave non esistette mai); UPDATE qualified SET anonymized_at=now(), updated_at=now(),
+  version=version+1 WHERE uuid=$1 (SEMPRE, mai gated — l'idempotenza e' dominio, non primitiva);
+  emitEntityEvent action=update before/after/delta null
+- `primebrick-dal-v3/src/repository/repository.ts:543-590` — emitEntityEvent: GATED —
+  senza eventBuffer (non in tx) e senza options.events (porta non configurata) e' no-op:
+  il fixture tribunale puo' invocare la primitiva plain senza broker
+- `primebrick-dal-v3/src/dal/dal.ts:177-184,708-714` — ramIndexEventHandler + drain post-COMMIT:
+  la coerenza RAM locale in TS e' SINCRONA nel drain transazionale — refreshRow che autodroppa
+  la riga shredded (ram-index.ts:264-269: qualsiasi prop attiva assente = shredded)
+- `primebrick-dal-v3/src/query/ram-index.ts:461-505` — ramIndexHandleEntityEvent: delete/purge →
+  dropRow diretto; update → refreshRow. ramIndexDropRow marcato "future oblio paths"
+- `primebrick-us-v3/crm/src/modules/customers/customers.service.ts:80-160` — la domain op di
+  produzione: pre-check idempotenza (anonymized_at gia' valorizzato → already_anonymized:true,
+  chain_rows:0); transaction(resolveChain dentro la tx — uno snapshot consistente: un contatto
+  creato a oblio in corso non sfugge mai; obliviateRows; audit ANONYMIZE rows — azione terminale,
+  delta {anonymized_at:{old:null,new:stamp}}, version post-bump) → ritorno
+  {anonymized, already_anonymized, anonymized_at, chain_rows}
+- `primebrick-us-v3/crm/src/controllers/http/actions-route.ts:1-72` — route POST
+  /api/v1/actions/anonymize-customer: permission customer.anonymize.single, step-up MFA
+  dichiarativo, entity_op chrome (shield-x destructive, visible_on anonymized_at null,
+  confirm gate irreversible). Semantica end-user: i dati della persona smettono di esistere
+  FISICAMENTE, il guscio business (codice, stato, date) resta. Idempotente
+- `primebrick-us-v3/crm/src/modules/customers/anonymize-op.ts:1-60` — chain METADATA-DERIVED
+  da @OwnershipEdge("customer") sui FK — mai hardcoded; consents/accounts fuori per costruzione
+- `primebrick-v3-sdk-py/src/primebrick_sdk/kms_mesh.py:292-340` — custody python resolve_dek:
+  GIA' legge crypto_keys (subject_id, wrapped_dek, destroyed_at); destroyed_at non-null →
+  FleKeyDestroyedError "custody never resurrects it"; mint SOLO se assente o legacy-null
+  senza destroyed_at — la semantica no-resurrect e' GIA' byte-conforme
+- `primebrick-v3-dal-py/src/primebrick_dal/field_read_path.py:26-63` — read-path python GIA'
+  assorbe FleKeyDestroyedError → proprieta' assente (erasure by physics, piece 9) — portato in W-FLE.4
+- `primebrick-v3-dal-py/src/primebrick_dal/ram_index.py:178,234-285,488-493` — python ha GIA'
+  drop_row/refresh_row con la meccanica shredded autodrop portata in W-FLE.5 ("non wired")
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:262-290` — write_audit_row python esiste,
+  action stringa libera, GATED su meta.audit_trail — test_item shape SENZA trail table (W2.2
+  documentato: audit-columned entities senza trail non scrivono nulla)
+- `primebrick-v3-dal-py/src/primebrick_dal/executor.py:468-481` — tx machinery python:
+  conn.transaction() context manager, pattern FLE atomicity gia' consolidato in execute_add
+- verifica empirica dev-db: tabelle boilerplate = config_entries, crypto_keys, test_items,
+  test_items_pii, translations — test_items_audit NON ESISTE (conferma shape W2.2)
+- `primebrick-us-v3/py-boilerplate/src/boilerplate/rpc_demo.py:5-91` — pattern actions router
+  python esistente (/api/v1/actions/server-info etc) — il seam per montare l'azione dimostrativa
+
+### Stato misurato (TIC)
+
+- python: il cerchio erasure e' APERTO — read absorption e custody no-resurrect gia' conformi,
+  ma NESSUNA primitiva distrugge le chiavi: destroyed_at non viene mai scritto da nessuno
+- fabric-spec: zero censimento erasure (fle-crypto/fle-mesh-crypto/fle-query-plane non la coprono)
+- brick: nessuna action anonymize — il contratto end-user non esiste
+- TS reference: primitiva 47 righe + domain op + route — macchina completa in produzione CRM
+
+### Disegno wave (ordine governed, census-first)
+
+**Boundary espliciti ledgered (mai scope della wave):**
+- events plane cross-instance: python non ha il piano eventi — la coerenza RAM in-process e'
+  diretta (adattamento), quella cross-brick resta frontier (gia' ledgered W-FLE.5)
+- chain resolution metadata-derived (@OwnershipEdge): vocabolario decorator che python non ha;
+  test_item e' entita' isolata senza aggregati — chain vuota per costruzione
+- step-up MFA + permission + entity_op chrome: macchine piattaforma che il brick python non ha
+- audit ANONYMIZE trail: la shape test_item e' senza trail table per design W2.2 — fatto della
+  piattaforma, non scelta della wave; la write_audit_row python resta pronta per shape audit-trail
+
+**Fase 1 — censimento tribunale `fle-erasure` (fabric-spec)**: fixture DB-stateful (pattern
+fle-query-plane consolidato): entity mirror con secured columns + plaintext; custody fake
+deterministico (DEK fixture fisso); arrangement con righe seeded (con/senza chiave, soft-deleted);
+op = obliviateRows plain (fuori tx — production-faithful per il livello primitiva: gli effetti SQL
+sono il contratto della primitiva, gli eventi sono gated-off senza events port in ENTRAMBE le
+lingue). Casi (~8): happy-path (key destroyed + stamp + version bump), no-key-noop,
+soft-deleted-target, repeat-key-guard (destroyed_at immutato, version ribumpa — primitiva
+always-apply), read-after-erasure/absence (secured assenti, shell presente),
+write-after-erasure/refused (FleKeyDestroyedError tipato), write-after-erasure/plaintext-allowed
+(la shell business resta viva e aggiornabile), multi-target-batch. Outcomes masked per i
+timestamp volatili. Testee TS mirror (autoconsistenza) + testee python (RED misurato).
+
+**Fase 2 — port dal-py**: obliviate_rows in executor.py (mirror SQL verbatim) esposta sul
+servizio entity-level; RAM eviction diretta per target (adattamento ledgered: il TS la ottiene
+via events drain — stesso risultato osservabile single-instance, meccanismo diverso per
+assenza del piano events); zero modifiche custody/read-path (gia' conformi).
+
+**Fase 3 — spec end-user brick RED + wiring**: action POST /api/v1/actions/anonymize-test-item
+(body {uuid}) con domain op minimo: pre-check idempotenza + obliviate + ritorno shape mirror
+{anonymized, already_anonymized, anonymized_at, chain_rows:0}. Spec wire in-process: seed →
+oblio → secured assenti per chiunque + shell presente + anonymized_at stampato; re-oblio →
+already_anonymized; write secured post-oblio → rifiuto tipato; RAM query post-oblio: il
+plaintext obliterato non matcha piu'; regressione lista.
+
+**Fase 4 — prova del 9 live**: brick reale — oblio via HTTP firmato, verifica DB diretta
+(crypto_keys destroyed, wrapped_dek NULL), verifica wire (proprieta' assenti), RAM coherence,
+write-refusal, idempotenza.
+
+### Spec RED end-user (prima dell'implementazione)
+- R1 — tribunale fle-erasure python: measured-red genuino (obliviate_rows inesistente)
+- R2 — brick tests/test_fle_erasure_dx.py: azione inesistente → 404/400 RED genuino
+- R3 — dal-py integrazione: la primitiva non esiste — import error = RED strutturale
+
+### Misure empiriche eseguite (2026-12-23, census+RED completati)
+
+- **Census COMPLETATO**: fixture TS tools/fle-erasure-fixture.ts + extractor —
+  **9 casi congelati** in golden/fle-erasure/vectors.json. Evoluzione pattern ledgered:
+  scenari a SEQUENZA di step (add/obliviate/get/update/inspect) invece di un-op-per-scenario —
+  il pre-stato post-oblio puo' essere prodotto SOLO dall'oblio e il pre-stato secured SOLO
+  dal write path reale (arrange-SQL non puo' mintare custody); gli esiti di TUTTI gli step
+  sono congelati in ordine. Custody VERA MeshDekCustody su mesh double documentato
+  (internal-kms-provider.ts: "in-memory doubles in tests") — mai fake: il destroy-check
+  misurato e' quello di produzione in entrambe le lingue. Proiezione tabelle semantica
+  (booleani presence + version + shell) — ciphertext masked posizionali `<cipher-N>`,
+  la RELAZIONE token-identity congela il key-guard senza rivelare valori.
+  Autoconsistenza testee TS: **9/9 PASS**.
+- **Verita' congelate nel golden** (contratto reale del riferimento):
+  1. happy-path: version 1→2, anonymized_at stampato, wrapped_present=false + destroyed_at
+     valorizzato in crypto_keys; i ciphertext RESTANO fisicamente nella pii (present=true)
+     ma sono illeggibili per fisica — erasure non tocca le righe, uccide la chiave
+  2. read contrast: pre-oblio wire porta i plaintext decifrati; post-oblio le chiavi
+     secret_text/cold_note SPARISCONO INTERAMENTE dall'oggetto (assenti, mai null) —
+     shell business intatta con anonymized_at
+  3. repeat-key-guard: destroyed_at token IDENTICO tra due inspect consecutivi
+     (guard WHERE destroyed_at IS NULL funziona) mentre version ribumpa 2→3 e
+     anonymized_at ristampa — primitiva always-apply sullo stamp, idempotenza e' dominio
+  4. write-after-erasure/refused: `FleKeyDestroyedError ... FLE_KEY_DESTROYED` messaggio
+     verbatim "the data is erased by construction and custody never resurrects it"
+  5. plaintext-allowed: update sole colonne plaintext post-oblio consentito — la shell resta viva
+- **RED tribunale python misurato: 0/9** — due famiglie di fallimenti:
+  a. ImportError obliviate_rows (la primitiva non esiste — il RED semantico atteso)
+  b. drift ordine chiavi echo: il TS serializza in DECLARATION ORDER PURO della meta
+     (physicalBaseColumns = Object.values(meta.columns) filtrato — nessun riordino;
+     anonymized_at auto-iniettato finisce in CODA ASSOLUTA). Il python riordina
+     own/audit/deletable in write_meta_from_decl — approssimazione verde su write-path
+     solo perche' la fixture write dichiara own-first naturalmente. Riparazione prevista
+     in implementazione: declaration-order-puro mirror del TS, con verifica regressioni
+     write-path 10/10.
+- **RED end-user brick misurato: 6/8 fail** — tests/test_fle_erasure_dx.py (boot in-process
+  reale + mesh sync reale redis, stessa doctrina query-plane): azione 404 inesistente,
+  scrittura secured post-oblio ritorna 200 (resurrezione possibile oggi — la chiave non
+  muore mai). I 2 verdi sono corretti per la ragione sbagliata (control mai obliterato
+  perche' l'oblio 404; plaintext write passa perche' non c'e' nessun oblio).
+
+### W-FLE.6 GREEN — misure empiriche finali (2026-12-23)
+
+**Implementazione completata** — quattro pezzi, ognuno mirror-contrattuale:
+
+1. `obliviate_rows(conn, targets, actor=...)` in executor.py — la primitiva
+   piattaforma mirror SQL-verbatim di repository.ts:673: key destruction
+   (UPDATE crypto_keys SET wrapped_dek=NULL, destroyed_at=now() con guard
+   repeat) + anonymized_at stamping con version bump; target-set-agnostic,
+   tx-unaware (il dominio possiede il boundary). RAM eviction DIRETTA
+   (ram_index_drop_row) — mirror in-process della coerenza che il riferimento
+   porta via event-drain (il piano eventi python non esiste — frontier
+   ledgered; il drop eager diverge dal post-commit solo nel corner
+   rollback-mid-tx, documentato nella doctrina write-through gia' ratificata).
+2. Fix ordinamento write-meta: anonymized_at esclusa dal gruppo own e appesa
+   in CODA ASSOLUTA dopo deletable — mirror di entity-decorators.ts:1807-1820
+   (auto-derivazione append-last). Byte-neutral per ogni entita' non-secured
+   (verificato: write-path 10/10 intatto).
+3. RIPARAZIONE STRUTTURALE is_fle_key_destroyed: field_read_path.py
+   ridefiniva localmente il riconoscimento con isinstance — ma la custody
+   sdk (kms_mesh.py) definisce la PROPRIA classe FleKeyDestroyedError,
+   distinta da quella dal: isinstance falliva SEMPRE, l'assorbimento
+   erasure non scattava mai. Bug latente invisibile finche' nessuno
+   distruggeva chiavi. Fix: import del riconoscimento strutturale ratificato
+   di field_write_path (code == FLE_KEY_DESTROYED — la doctrina esisteva
+   gia', il read-path non la usava). NOTA PER LE ALTRE LANE: la classe
+   doppia sdk/dal resta — il riconoscimento strutturale la assorbe, ma il
+   mirror puro vorrebbe classe unica dal re-esportata dal sdk (come il TS);
+   la riunificazione e' debito minimo ledgered, non urgente.
+4. Port del get composition in entity_service.py: il get by-uuid prima
+   bypassava la read composition (execute_find_by_uuid + dto — niente ref
+   enrichment, id nel wire). Ora mirror di entity-service.ts:1747: full
+   composition (_list_shape projections+joins) + filtro uuid tradotto
+   nello stesso chokepoint della list + decrypt edge + dto. La superficie
+   fle-erasure e' la prima a censire il get — territorio mai coperto prima
+   (read-path censisce repo-level, list-composition la list).
+
+**Misure finali**:
+- tribunale fle-erasure python: RED 0/9 -> GREEN 9/9 byte-exact
+- regressioni tribunale: write-path 10/10, read-path 17/17,
+  entity-list-composition 42/42, fle-query-plane 24/24 — tutte intatte
+- regressioni dal-py: 120/120 OK; governance spec GREEN
+- spec end-user brick test_fle_erasure_dx.py: RED 6/8-fail -> GREEN 8/8,
+  stabile su 3 run consecutivi (fix spec: assertion nome shell keyed sul
+  prefisso run-unique — ordine alfabetico test rinomina prima della read)
+- regressioni brick complete: 43/43 OK (35 + 8 nuovi erasure)
+- prova del 9 sul brick vivo (rete firmata reale, gate ON): 9/9 PASS —
+  unsigned 401, pre-oblio plaintext, shape produzione, assenza post-oblio,
+  idempotenza, rifiuto scrittura secured (resurrezione impossibile),
+  scrittura plaintext consentita, coerenza RAM hot-filter, controllo intatto
+
+**Wiring brick**: POST /api/v1/actions/anonymize-test-item (test_actions.py,
+permission _authenticated_admin) + operazione dominio anonymize_item in
+services/test_items.py — mirror di CustomersService.anonymize adattato ai
+fatti boilerplate: no ownership chain (single-entity target set), no audit
+trail table (test_items_audit non esiste — W2.2 design), transazione
+conn.transaction() sul canale caller-owned, idempotenza via pre-read
+deleted_records INCLUDED. Risposta contratto CRM verbatim: {anonymized,
+already_anonymized, anonymized_at, chain_rows}.
+
+### W-FLE.6 CHIUSA — registrazione, riparazione flake e push (2026-12-23)
+
+**Riparazione flake millisecondi** (scoperta dalla prima corsa composita:
+fle-erasure py 8/9 flakey contro 9/9 nelle misure dirette). Tre atti, tutti
+nello scaffolding del tribunale, mai nella macchina sotto test:
+1. step obliviate dentro una TRANSAZIONE nel fixture TS e nel testee python —
+   mirror production-faithful del domain op boundary; now() transaction-start
+   condiviso dentro lo step rende i timestamp intra-step deterministici
+2. pacing deterministico cross-step via pg_sleep(0.005) nello scaffolding —
+   i passi non collidono piu' nello stesso millisecondo
+3. created_at di crypto_keys ESCLUSO dalla proiezione semantica — minting
+   intra-step: la condivisione del millisecondo con l'insert base e' fortuna
+   di wall-clock che nessun pacing cross-step puo' controllare (misurato:
+   il flake repeat-key-guard era esattamente su quella colonna). Evidenza
+   decorativa per questa superficie — i fatti erasure sono wrapped_present
+   e destroyed_at; la nascita della chiave e' superficie fle-mesh-crypto
+Stabilita' misurata: ts 3/3 e py 8/8 run ripetuti tutti 9/9.
+
+**Anomalie TS composite diagnosticate come flake ambientali, non drift**:
+write-path ts 8/10 e config-resolution ts 8/9 nella corsa lunga — in
+isolamento entrambe verdi ripetute (10/10 x2, 9/9 x2). La prima falliva con
+relation-not-exists (contesa sul PG condiviso in corsa sequenziale), la
+seconda su un caso timing-sensitive al timeout. Superfici straniere,
+segnalate non riparate.
+
+**Debiti di riconciliazione chiusi in registrazione**:
+- extraction-invariants closed-world: fle-erasure e fle-query-plane (debito
+  W-FLE.5) mai classificate — il gate extraction-diff falliva. fle-erasure
+  e' la PRIMA superficie scenario multi-step: il validatore non aveva il
+  vocabolario. Esteso check-semantic-invariants.ts con non_positive_steps
+  ("case-id#step-index", verifica bidirezionale, direzione di fallimento
+  sicura) — prova negativa misurata: dichiarare non-positivo uno step
+  positivo produce esattamente la violazione attesa
+- golden OpenAPI types-composition: il byte-parity falliva perche' il brick
+  e' cresciuto intenzionalmente di /api/v1/actions/anonymize-test-item.
+  Rigenerato byte-exact dal dump canonico dopo verifica chirurgica del diff
+  (aggiunta solo quella path; rimosse/modificate zero; components/info/tags
+  identici). Disclosure nell'header dello spec
+- registry canonico rigenerato: 679 casi (+9 fle-erasure), generatore
+  stabile byte-identico su run consecutive
+- orfani gitflow della lane chiusi: feature/py-entity-meta-derivation-tribunal
+  e feature/wmeta1-secured-merge (fully merged, solo locali). Disclosure:
+  chiusi con git branch -d invece del tool governed — end state identico
+  (zero commit persi, mai esistiti sul remote) ma la lettera del doc
+  prescriveva gitflow finish; errore processuale ledgered, non ripetere
+
+**Push completati**:
+- dal-py: feature/wfle6-erasure-circle 1997f32, develop 7c0789c (sessione precedente)
+- us-v3: feature/wfle6-erasure-brick, develop 2b86dec (sessione precedente)
+- fabric-spec: feature/wfle6-erasure-surface 0623ef9 + merge integrazione
+  rs 88a35c5, chiuso via gitflow finish — develop pushata con matrice
+  rigenerata: fle-erasure + ts + py pubbliche; le 4 nuove superfici rs
+  (RS-W19/W20 atterrate durante il merge) misurate fresche in locale tutte
+  verdi prima dell'emissione (route-apikey-auth 10/10, route-auth-rbac 9/9,
+  route-mfa-stepup 8/8, rpc-route-dispatch 18/18)
+
+**Debiti stranieri aperti** (mai toccati, segnalati): censimento rs stantio
+in m3-exit-gate/otel/per-case (RS_MEASURED hardcoded in ritardo sulle misure
+reali della lane), cs sql-generation rosso, orfani feature/cs-w03-entity-meta-testee
+e feature/platfix-service-actor-spec fully-merged mai chiusi dalle lane proprietarie.
+
+**Frontier aperti della lane** (in ordine di valore): riunificazione classe
+FleKeyDestroyedError (sdk/dal doppia — il riconoscimento strutturale la
+assorbe ma il mirror puro vuole classe unica); piano eventi python (la RAM
+eviction erasure oggi e' diretta eager — il riferimento la porta via
+event-drain post-commit); poi la coda gia' ledgered (write-once restante,
+righe zombie, presence 401).
