@@ -8698,3 +8698,107 @@ la propagazione ai checkout altrui avviene coi loro pull normali.
 - il brick in dev serve i byte del worktree lane: le wave future non
   richiedono più alcuna danza di ripristino — il checkout principale
   us-v3 non è più nella fisica della py-lane.
+
+### W-PURGE.1 — purge plane: hard delete fisico singolo + bulk, interno (2026-12-23) — TIC
+
+**DOC RECEIPTS (doc:line letti questa sessione, mai memoria)**:
+- `primebrick-dal-v3/src/entity/entity-service.ts:342` — purge(uuid, version)
+  nel service contract; :347-352 — bulkUpdate/bulkPurge sono "Internal bulk
+  ops — NOT wire actions (no route registers on them): atomic
+  updateMany/hardDeleteMany for service-internal batch work (config batch
+  writes, retention purges)".
+- `entity-service.ts:1884-1895` — purge singolo: assertOwnershipWrite →
+  **evaluateReasonAntiOrphan PRIMA di hardDelete** (la frontiera W-RSN.2) →
+  repo.hardDelete con actor/audit/eventOpts → fireAfterWrite("purge").
+  :1974-1987 — bulkPurge: anti-orphan su tutti gli uuid → hardDeleteMany →
+  fireAfterWrite("purge") per item.
+- `repository/repository.ts:4242-4330` — hardDelete singolo: guard CTE +
+  version ottimistica + disambiguateZeroRows + audit delta (old=full,
+  new=empty) + **fle_shred CTE**: purgare un record secured distrugge la
+  chiave nella STESSA statement atomica (data-modifying CTE, piece 9
+  ratificato — "a purge can never leave a decryptable orphan behind").
+- `repository/repository.ts:5305-5460` — hardDeleteMany: stessa strategia
+  TEMP TABLE di deleteMany ma `DELETE FROM … USING tmp`; audit snapshot
+  pre-delete in tx; delta ogni colonna old→null action HARD_DELETE;
+  version guard OptimisticLockError tutto-o-niente; emette eventi
+  `bulk_purge` via emitBulkEntityEvents.
+- **REFERENCE GAP misurato e verificato**: fle_shred esiste SOLO nella
+  singola (repository.ts:4303-4315) — hardDeleteMany NON shredde le
+  chiavi (grep `shred|crypto_keys` nel corpo bulk = 0 occorrenze). Un bulk
+  purge di righe secured lascia orfani decriptabili — violazione
+  dell'invariante ratificata piece 9. Python implementa lo shred ANCHE
+  nella bulk: divergenza-fix ledgerata, segnalazione cross-lane scritta
+  in DECISIONS.md (il riferimento TS è della lane utente).
+- `boilerplate/src/controllers/http/entities-route.ts:52-57` — il
+  riferimento dichiara bulk×3 ma NON purge per test_item: **purge resta
+  interno nel pilot python** — zero rotte wire, conformità esatta.
+- `primebrick-v3-dal-py executor.py:1086+` — execute_delete_many python
+  è già il mirror byte-conforme della macchina temp-table: la port purge
+  è un delta (DELETE…USING al posto dell'UPDATE soft, shred CTE, audit
+  HARD_DELETE) sulla stessa ossatura. entity_service.py:1185-1248 — bulk
+  delete/restore/update esistono; purge singolo e bulk_purge mancano.
+- executor.py:1713-1741 — lo shred crypto_keys esiste già in python nel
+  piano erasure GDPR: semantica identica, integrazione diversa.
+
+**Scope della wave** (dimensionamento onesto — addMany resta frontier
+W-MSV.2: il machinario conflitti unique-group merita il suo TIC):
+1. executor: `execute_hard_delete` singolo + `execute_hard_delete_many`
+   bulk — guard CTE/ambiguity/version races identici ai gemelli soft,
+   shred FLE in ENTRAMBI (fix della reference gap), audit HARD_DELETE.
+2. service: `purge()` + `bulk_purge()` — anti-orphan hook PRIMA (chiude
+   la frontiera ledgered W-RSN.2), eventi purge/bulk_purge thin sul bus.
+3. wire: NESSUNA rotta — il piano è interno per conformità al riferimento.
+4. audit: azione HARD_DELETE, delta colonne old→null (la famiglia canonica
+   del brick non ha trail table — la scrittura audit resta condizionale
+   come nei gemelli soft, nessuna divergenza).
+
+### W-PURGE.1 — purge plane chiuso: hard delete fisico singolo + bulk (2026-12-23) — CHIUSA
+
+**Misure finali**: spec end-user RED genuino 7/8 fallimenti (AttributeError:
+no purge/bulk_purge — la scoperta onesta che il piano non esisteva) → GREEN
+**8/8**; regressioni brick **104/104** (96+8), dal-py **120/120**, governance
+GREEN, tribunale byte-exact write-path **10/10 intatto**. Prova del 9 sul
+brick deployato: **6/6 PASS** — riga fisicamente assente (verità psql), chiave
+secured shreddata atomicamente (wrapped_dek NULL + destroyed_at), bulk batch
+atomico con 3 eventi thin bulk_purge UNA sola correlazione batch sul bus reale,
+ERR14 anti-orphan tipizzato sul vivo, brick sano dopo il traffico. Zero
+residui misurato — la sonda ha purgato fisicamente perfino i propri seed.
+
+**Anatomia del port** (mirror del riferimento):
+- `dal-py executor.py` — execute_hard_delete singolo: guard CTE multi-match,
+  version guard con disambiguazione tipizzata, audit HARD_DELETE delta
+  old→null su ogni colonna, **fle_shred CTE nella STESSA statement atomica**
+  (data-modifying CTEs condividono lo snapshot). execute_hard_delete_many:
+  la macchina temp-table dei gemelli soft con DELETE…USING al posto
+  dell'UPDATE — ambiguity ERR10/stale ERR01/vanished ERR03 identici, race
+  guard OptimisticLock tutto-o-niente, audit HARD_DELETE da snapshot
+  pre-delete in tx.
+- `dal-py entity_service.py` — purge + bulk_purge: **anti-orphan hook PRIMA
+  della scrittura** (la frontiera ledgered W-RSN.2 chiude qui — purge era
+  il piano di guardia mancante), eventi thin purge/bulk_purge con la
+  correlazione entities.batch condivisa esattamente come i gemelli soft.
+- wire: NESSUNA rotta — conformità esatta col riferimento (test_item non
+  dichiara purge). Il piano serve chiamanti interni di piattaforma.
+
+**REFERENCE GAP confermata e fixata (segnalazione cross-lane in DECISIONS)**:
+il riferimento TS porta fle_shred SOLO nella hardDelete singola
+(repository.ts:4303-4315) — hardDeleteMany NON shredde (0 occorrenze
+crypto_keys nel corpo bulk): un bulk purge di righe secured lascerebbe
+orfani decriptabili violando l'invariante ratificata piece 9. Python
+shredda in ENTRAMBI i piani — divergenza-fix ledgered, il riferimento TS
+resta da allineare (terra della lane utente, mai toccata).
+
+**Incidenti di spec registrati (R8) — tutti nella misura, mai nel
+machinario**: (1) ERR01 viaggia su due canali diversi a seconda del punto
+di raise — pg_raise lo porta nel testo, il DO-RAISE singolo nello SQLSTATE
+psycopg; l'asserzione onesta legge entrambi; (2) l'azione evento vive nel
+payload sigillato payload.event.action, MAI nel subject (il subject è
+per-uuid e porta tutti gli eventi della riga — il create può arrivare in
+ritardo e vincere la corsa sull'ordinamento); (3) la porta di emissione
+eventi lega per-processo — una sonda che invoca il service nel proprio
+processo deve cablare wire_entity_events esattamente come fa il boot del
+brick, e riacquisire la composizione memoizzata dopo il wiring.
+
+**Frontier restanti della serie massive interne**: addMany/inserimento
+massivo (W-MSV.2 — machinario conflitti unique-group, merita il suo TIC),
+matchBy compositi, write-once plane.
