@@ -338,6 +338,47 @@ la nuova architettura, non un macchinario a sé.
 
 **Prova empirica intermedia gia' acquisita**: 3 righe stale processate a done dal worker corretto (26-27KB PDF in 123-1234ms caduna, logs staged con object identity); boot caldo `0 artifact(s) uploaded` — idempotenza fisica confermata.
 
+### T4 — CENSUS-CLOSURE user-context write surface (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Dottrina operativa verificata con ricevute (stop-user "NON LAVORARE SUI REPO MACCHINA")**:
+- `primebrick-workspace/scripts/dev-stack.mjs:221` — i brick montano l'intero tree host `mounts: [[ROOT, VIRTIOFS_ROOT, 'rw']]`: node_modules consumato dai brick E' il tree host per costruzione del dev-stack — la soluzione T3 (binding musl esplicito) era l'ingegneria corretta per questa realta'
+- `dev-stack.mjs:324` — il shadow-volume linux-native esiste SOLO per website (`primebrick-website-nm`, probe vite-corruption) — la ratifica DECISIONS "install solo in-container" nasce website-scoped MA l'utente la legge generale: **regola operativa adottata — install ed esecuzioni piattaforma solo in-container, mai pnpm/bun su host per i repo di piattaforma**
+- violazione T3 registrata onestamente: `pnpm install` eseguito due volte su host Windows
+
+**Personal drive e ownership — macchinario ESISTENTE completo**:
+- `avalon/src/services/files-browser.ts:77-113` — `ensurePersonalNamespace(userUuid, actor)`: JIT race-safe, code `personal-<userUuid>`, colonna owner_user_uuid reale, display "Personal"
+- `avalon/src/services/bytepath.ts:350` — `ingestBytes(..., ownerUserUuid)` — il parametro proprietario esiste nella pipeline core; `bytepath.ts:328` — il mint del ticket passa owner_user_uuid; `bytepath.ts:342` — performUpload lo inoltra dal ticket: la catena ticket→bytes→object stamp esiste integrale
+- `avalon/src/domain/entities/object_entity.ts:21-28` — owner_user_uuid + owning_module colonne reali sugli oggetti
+- `bytepath.ts:268-289` — ACL write-gate scatta SOLO per attori user (`if (userUuid)`): la machine path e' ortogonale per costruzione — nessun muro ACL attraversato per scritture machine in personal altrui, il gate vero resta la firma di servizio
+- `bytepath.ts:294-307` — quota hard gate al mint: personal disks cadono al default globale — il danno abuse e' capped per costruzione
+- `machine-actions-route.ts:90` — T2 passa ownerUserUuid=null: la write-surface brick-drive non usa la catena, come da design
+- tenant pinning bytepath.ts:313-322: machine con actorOrgUuid=null non pinna — personal resta org-less finche' l'utente stesso non uploda, pinning successivo innocuo
+
+**"Downloads" folder**: NON ESISTE in avalon/src ne' fe-v3/src (perimetro dichiarato: grep -r sui due src — cartella da nascere come key prefix `Downloads/`, versioning ratificato fa il resto: rigenerazione stesso giorno = nuova versione stesso oggetto)
+
+**Design T4 vincolato dal censimento**:
+1. Nuova azione avalon `machine_user_upload_init` — zod strict (key, mime, size_bytes, user_uuid): MAI un namespace input — avalon risolve personal-<user> JIT race-safe, mint ticket con owner_user_uuid=target. Enforcement fisico identico a T2: la destinazione e' derivata, la firma e' il gate, l'attribuzione service:<brick> persiste in access_tickets.created_by
+2. Universale per ratifica ("la logica e' universale non specifica") — herald la usera' per gli allegati; nessuna restrizione per-brick oltre la firma
+3. Blaise generation-worker: requester presente → deposito in `Downloads/<template_code>-<date>.pdf` del drive personale, delivery_channel 'user-drive', owner stampato — l'utente lo vede in "I Miei File" e passa ACL per definizione; requester assente → brick-drive staging (canale dichiarato, mai fallback nascosto)
+4. Scan pipeline identica — il documento appare scan-clean prima di essere scaricabile, gate serving invariato
+
+### T4 — LEDGER user-context write surface (2026-12-23)
+
+**Verdict: GREEN 6/6 in-session (159.7s)** — spec `primebrick-workspace/scripts/blaise-t4-user-delivery.test.mjs` sullo stack reale.
+
+**RED misurato**: A1 fallito su `delivery_channel: brick-drive-staging ≠ user-drive` (il cuore semantico mancante), B1 a cascata. C1/D1 verdi su comportamento preesistente (registrato: C1 semi-vacuo in RED perche' l'oggetto viveva nel disco brick — in GREEN l'asserzione e' piena: oggetto nel personal del destinatario, sconosciuto 404). **Nota onesta**: E1 corrotto in RED — ho implementato l'azione avalon mentre il RED girava e l'hot-reload l'ha deployata a meta' corsa; stessa lezione T3 (implementare solo a RED completato), registrata la seconda violazione.
+
+**Costruito**:
+- avalon `machine_user_upload_init` (machine-actions-route.ts): zod strict (namespace_uuid injection respinta per costruzione), derivazione personal-<user> JIT race-safe via filesBrowserService.ensurePersonalNamespace, mint ticket con owner_user_uuid=target — enforcement fisico identico a T2, attribuzione service:<brick> nella catena ticket
+- blaise `AvalonFileClient.uploadBytesForUser` + generation-worker delivery branch: requester presente → `Downloads/<template_code>-<yyyy-mm-dd>.pdf` nel drive personale (channel user-drive/delivered); assente → staging brick (channel brick-drive-staging/staged) — canale dichiarato, mai fallback nascosto. Key date-stamped: rigenerazione stesso giorno = nuova versione stesso oggetto (versioning ratificato = semantica compliance del registro rigenerato)
+- probe harness op `init-upload-user` aggiunto
+
+**Prove raccolte**: A1 PDF in personal-<user> Downloads/ owner-stampato catena request→log→object; B1 destinatario scarica via superficie utente reale (lancelot→avalon bytepath) bytes %PDF validi integri; C1 sconosciuto admin 404 existence-hiding; D1 staging dichiarato senza requester; E1 injection/malformed/unsigned respinti. Prova del 9 live: `personal-01a2a392…|Downloads/gdpr-registry-2026-12-23.pdf|clean|27264 bytes|owner=recipient`, ticket attribution service:blaise ×4.
+
+**Errori corretti in sessione**: type sweep cast e processOne signature mancavano requester_user_uuid nel tipo (pescati da tsc); colonna size_bytes non bytes_length nella prova del 9 (query corretta).
+
+**Aperto ledgered**: avalon NON valida l'esistenza cross-schema dell'user_uuid target (nessun precedente cross-schema in fleet — trust model servizio firmato accettato; junk-namespace per uuid fantasma e' bounded da quota, rumore operativo mai rischio sicurezza — da ratificare se serve hardening). R.1 download semantics (mail+link): la consegna in drive e' il trasporto documento; la NOTIFICA all'utente (mail con link alla pagina autenticata) e' il task successivo della campagna — herald.
+
 ## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
 
 | # | Task | Status | When | Notes |
