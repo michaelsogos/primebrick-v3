@@ -1159,3 +1159,30 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 | D3 | Orfani di lane accumulati per mancato finish immediato (processo) | CHIUSO round-7 — i tre branch cancellati dopo doppia verifica |
 | D4 | Flake T28 order-dependent (selettore `:scope > button` strutturalmente errato per il wrapper bits-ui collapsible-root) | CHIUSO round-6 — selettore corretto, 34/34 stabile |
 | D5 | Fermenti/stranieri segnalati in us-v3 e worktree-share durante gli audit (lane dell'utente, non toccati) | monitorare — non debite alla lane drive |
+
+## R7.1 — conformità META integrale (PROCEED 2026-12-23)
+
+### Doc receipts round-7.1 (letti integralmente questa sessione)
+
+- `primebrick-v3-sdk/tools/check-standards.ts` — Rule interface (~riga 12328), LINE_RULES family, filtro profili `--profile=consumer|lib|fe` con set FE_RULES, meccanismo allowPaths via `.devin/check-standards.json` (le uniche porte legali: fix o seam governato; `--write-baseline` rimosso — debt mai mintabile)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:185-192` — vocabolari chiusi rotta: `body_format: "form"|"binary"`, `streaming: "sse"` (il precedente opzione-dichiarata ratificato dall'utente come modello)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:250` EntityOpCta — placement row|bulk, inferenza `*_all`→bulk
+- `primebrick-v3-sdk/src/http/entity-router.ts:636-643` — merge crud_action su op standard (endpoint+chrome ereditati)
+- `primebrick-us-v3/avalon/src/services/bytepath.ts` integrale — ingestBytes: cap size, sha256, L1 hash reputation, L2 structural, versioning semantics, tenant pinning, quota autorevole su byte reali
+- `primebrick-us-v3/avalon/src/services/policies.ts:43-63` — NamespaceUsage {used,live,history}_bytes + risoluzione cap quota per namespace
+- `primebrick-v3-ui/src/lib/components/ai/StorageBreakdownBar.svelte` — anatomia barra segmentata (da generalizzare a segments prop)
+- `primebrick-be-v3/src/modules/proxy/proxy-service.ts` — binary buffered whole per firma HMAC (vincolo v1 documentato), SSE streaming branch per content-type response
+- `primebrick-fe-v3/src/lib/components/page-header/PageHeader.svelte` — anatomia fissa: breadcrumb nav, star, h1, description, presence-area (collaborativity); no open extras slot
+- `primebrick-fe-v3/src/lib/components/entity-list-table/composables/use-url-filters-sync.svelte.ts` — dottrina persistenza: sessionStorage è la via, URL è canale deep-link AI (precedence override)
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerFileTable.svelte` — la frode: meta authored in FE (columns/entityActions/rowCustomActions/bulk const literals)
+
+### Enforcement-first: la regola no-handcrafted-entity-meta nasce PRIMA della cura
+
+Verdetto TIC ratificato: la regola check-standards interdice l'authoring di vocabolario meta (row_custom_actions/bulk_custom_actions/entity_custom_actions/filter_presets/default_page_size/page_size_options come chiavi object-literal + entries op-standard) nel codice FE consumatore. RED atteso: la regola becca la frode esistente in ExplorerFileTable — la prova che avrebbe impedito l'elusione.
+
+### Ledger — R7.1a CHIUSO (2026-12-23)
+
+- REGOLA `no-handcrafted-entity-meta` implementata in sdk tools/check-standards.ts: fingerprint authoring-shape (channel-keys object-literal + capability entries op+enabled/permissions + action_name keys), FE-profile, non-esentabile inline, in NO_EXEMPT_RULES. Sharpening empirico: v1 regex beccava anche runEntityOp invoker calls (falsi positivi macchina) — raffinata richiedendo enabled/permissions sulla stessa riga. Verifica runtime: 6/6 hit sulla frode ExplorerFileTable, zero falsi positivi su macchina/dict-page. RED enforcement PROVATO.
+- sdk: branch `feature/drive-explorer-r7` creato ex-novo (non esisteva — prima volta che la lane tocca sdk), commit 8c3fea3 solo del file proprio, push -u fatto.
+- ANOMALIA riportata all'utente (decisione pendente): modifiche straniere non-commesse in sdk develop (team/team_member permissions, 21-dic) e us develop (chancellor docs) — NON toccate, restano nel working tree. Debito pre-esistente scoperto: check:standards ROSSA su develop per 5 violazioni display-coerce in ExplorerPage.svelte (debito dai round 1-4 mergiati) — cura pianificata dentro il rewire R7.1e.
+- APERTI per R7.1b: core repo entity-meta schema (entity_custom_actions), sdk synthesis placement entity + anti-squatting boot, poi machine FE, avalon, rewire.
