@@ -530,6 +530,15 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
 
+### RS-W17 CLOSEOUT COMPLETO (2026-12-23)
+
+- Regression batch 16/16 superfici rs verdi sullo stesso composite: crypto 16, ext-json 45, type-mapping 37, entity-authoring-parity 3, sql 8, migrations 11, write-path 10, read-path 17, events 6, schema-domain 13, service-lifecycle 8, config-resolution 9, auth-gateway-identity 9, http-server-boot 11, meta 1, rpc-route-dispatch 18 — zero regressioni.
+- Finish governati: feature/rs-w17-rpc-router (sdk-rs, commit 9f6751f, finish pulito) + feature/rs-w17-rpc-testee (spec-rs, commit 47e8215, merge 0c7d959, push dopo merge con origin/develop parallelo — d47c042) + feature/rs-w17-compliance (merge d9a96fc, pushato).
+- Compliance: diff chirurgico una cella (rpc-route-dispatch rs `+`) + nota enumerazione. Audit cella-per-cella: **176 celle, 103 celle + verificate contro evidenza fresca, zero violazioni**.
+- Incidente gestito: la lane parallela aveva registrato fle-query-plane in HARNESS_SURFACES+PY_TESTEES senza che l'evidenza esistesse nella sweep locale — la macchina refuse-to-emit ha fatto il suo lavoro. Prodotta evidenza onesta di riferimento: fle-query-plane ts 24/24 e py 24/24 (misura reale, non claim mio — rendering onesto delle registrazioni altrui).
+- Proof-of-9 su develop mergiato: **18/18 PASS** (harness/out/rs-w17/proof-of-9.json).
+- Nota tabella §10.2: count corretto 13→18 (censimento reale del golden).
+
 ### RS-W17 evidenza FINALE + RS-W16 closeout (2026-12-23, ledger incrementale)
 
 - Clippy chain iniziale rossa su rpc_router.rs (7 lint: collapsible if ×5, manual strip-prefix ×2, too-many-args ×1) — fix meccanici semanticamente identici (let-chains edition 2024, strip_prefix/strip_suffix, allow motivato sulla funzione che rispecchia il vocabolario wire del riferimento). Chain sdk-rs verde completa (fmt/clippy/test/deny/audit/arch-lint).
