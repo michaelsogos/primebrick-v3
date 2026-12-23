@@ -1556,3 +1556,38 @@ Le cinque superfici della wave (51 casi totali) misurano lo stesso oggetto — l
 - Metriche per run (processo isolato fresco): wall ms scrittura, peak RSS MB (VmHVM), byte output; per i reader: wall ms rilettura + peak RSS.
 - Capability probe separata: read template reale (loop tags, table config, stile bold header), write typed cells bool/number/string/date + numFmt custom, create table theme/stripes/filterButton, re-read proiezione shape xlsxSemantics.
 - Luogo: temp/xlsx-export-probe (convenzione temp/<probe>, mai nei repo); esecuzione nel dev container pinned; risultati riportati in chat con numeri e ledgerati qui.
+
+
+### RS-W28 xlsx probe — RISULTATI della misura (spec GREEN, evidenza integrale)
+
+Esecuzione nel dev container pinned (sdk-rs:dev), processo isolato per run, output su tmpfs container-local, 5 ripetizioni per cella lib×scala, workload deterministico identico cross-lib (xorshift seed 0x5eed, 13 colonne tipate mirror del fixture, numFmt per-cella, tabella a fine scrittura). Evidenza grezza: temp/xlsx-export-probe/results/.
+
+**Scrittura — medie/mediane (5 reps), wall e peak RSS:**
+
+| lib | mode | righe | wall mediana | rss mediana | righe/s |
+|---|---|---|---|---|---|
+| exceljs (baseline produzione) | memory | 1k | 0.17s | 94M | 5.7k |
+| exceljs | memory | 10k | 1.07s | 259M | 9.4k |
+| exceljs | memory | 100k | 10.89s | 1702M | 9.2k |
+| exceljs | memory | 250k | 27.87s | 3836M | 9.0k |
+| umya | memory | 1k | 0.07s | 10M | 14.7k |
+| umya | memory | 10k | 0.37s | 56M | 26.7k |
+| umya | memory | 100k | 4.12s | 512M | 24.3k |
+| umya | memory | 250k | 11.06s | 1225M | 22.6k |
+| xlsxwriter | memory | 1k | 0.04s | 7M | 25.6k |
+| xlsxwriter | memory | 10k | 0.26s | 41M | 38.3k |
+| xlsxwriter | memory | 100k | 2.18s | 359M | 45.9k |
+| xlsxwriter | memory | 250k | 6.47s | 858M | 38.7k |
+| xlsxwriter | constant_memory | 1k | 0.04s | 4M | 22.2k |
+| xlsxwriter | constant_memory | 10k | 0.24s | 9M | 42.2k |
+| xlsxwriter | constant_memory | 100k | 1.59s | 54M | 63.1k |
+| xlsxwriter | constant_memory | 250k | 4.39s | 105M | 57.0k |
+
+**Lettura file 100k:** calamine 0.65s/110M — umya 3.36s/731M (5x/6.6x gap; calamine però values-only, non legge stili né tabelle — mai sufficiente per template scan né proiezione).
+
+**Capability probe (template fixture reale, verdetto binario):**
+- umya 11/11 YES: loop tags 13/13, translation tags 13/13, table config (ExportTable/13 colonne/TableStyleMedium9), bold header; round-trip typed cells/numFmt/tabella verificato.
+- xlsxwriter: tabelle con tema Medium9 scritte e rilette corrette in entrambe le mode; in constant_memory le celle header della tabella non vengono riscritte (warning benigno: il motore scrive già le header da sé) — tabella XML valida, ref corretta A1:M1001 verificata in rilettura. Nota minore: stripes non esplicite di default — va settato show_row_stripes al port.
+- umya streaming_writer esiste ma è a granularità FOGLIO — inutile per export single-sheet grandi.
+
+**Fatto architetturale decisivo:** la produzione TS oggi è in-memory (ExcelJS): a 100k righe consuma 1.7GB e 11 secondi. xlsxwriter constant_memory a parità di output: 54MB e 1.6s — 31x memoria, 6.7x velocità contro la produzione attuale; contro umya in-memory: 9.5x memoria, 2.6x velocità. La memoria constant resta piatta al crescere delle righe (4→9→54→105MB per scala 1k→250k) — la proprietà streaming attesa dall utente, confermata empiricamente.
