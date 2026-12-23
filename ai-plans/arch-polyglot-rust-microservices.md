@@ -1368,3 +1368,12 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 **Design decisioni**: (1) l'estrattore user_key in py è un callable nel dict traffic — in RS Value non può portare closure, quindi slot nativo `traffic_user_key_extractor` su RpcRoute; la validazione lo conta come dichiarazione. (2) RouterDeps guadagna traffic_port {consume, reward} con Default derive — fix di coerenza su adapter W19/W20. (3) HttpRequest guadagna remote_addr catturato via axum ConnectInfo (into_make_service_with_connect_info). (4) shared config: set_shared_config esiste già in sdk-rs. (5) traffic.rs nuovo modulo — port integrale di traffic.py senza dipendenze nuove.
 
 **Spec RED**: golden 17/17 deve fallire 0/17 contro adapter inesistente (op sconosciuta) — poi misura reale.
+
+
+### RS-W21 route-sse-stream — CLOSEOUT completo
+
+- harness 7/7 primo run comportamentale; ri-misura disciplinare post-clippy 7/7; batch regressioni **20/20 superfici verdi** (~256 casi); proof-of-9 su develop mergiato 7/7.
+- La deriva iniziale 0/7 era artefatto del probe (connection: close in richiesta → hyper disattiva keep-alive e appende close alla risposta), non del server — diagnostica documentata nella spec.
+- Finish governati pushati: sdk-rs a8e837b, testee 9227416 (con merge di origin/develop per avanzamento lane parallela).
+- Compliance: cella rs registrata con diff chirurgico di una cella; audit 180 celle / 109 verdi con evidenza concorde / zero violazioni. Due artifact ambientali gestiti con la dottrina: (1) cs flaky nel batch della macchina per rebuild composite — provato verde in isolamento prima di ri-misurare; (2) write-path rs flap nondeterministico da compressione millisecondi (rust veloce, due op nello stesso ms → stesso placeholder ts) — **problema di contratto cross-lane scoperto: il golden dipende dalla distinctness wall-clock, fragile per implementazioni veloci; da riferire all'utente**.
+- Matrice: route-sse-stream | + | + | (vuoto) | + — ottava superficie rs senza controparte cs.
