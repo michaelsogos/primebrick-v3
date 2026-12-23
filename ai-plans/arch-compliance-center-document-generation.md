@@ -312,6 +312,21 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P2 — scoperta macchinario PDF esistente + verdetto tecnico (2026-12-23)
+
+L'utente ha corretto il censimento: **una preview PDF da template HTML esiste ed e' stata testata insieme**. Censimento completo (evidenza file:linea):
+- `primebrick-fe-v3/src/lib/components/entity-list-table/composables/useExport.svelte.ts:318-340` — `generatePdfPreview()`: import dinamico `html2pdf.js`, div con html preview, opt `{margin:10, image:{type:jpeg,quality:0.98}, html2canvas:{scale:2}, jsPDF:{unit:mm,format:a4,portrait}}` → blob → iframe preview in `ExportPreviewDialog.svelte:98-99`
+- dep pinnata: `html2pdf.js 0.14.0` in fe-v3 package.json
+- `primebrick-us-v3/crm/templates/customer_export_template.html` — template con `<style media="print">@page{size:A4;margin:20mm}</style>` (il css stampa A4 ricordato dall'utente — ESISTE) + `<style media="screen">` per preview iframe con page-break rules + loop Handlebars `{{#each data}}` e placeholder custom `{#field}`/`{?col_x}`
+
+**VERDETTO TECNICO verificato empiricamente**:
+1. html2pdf.js = dompurify + **html2canvas** + jspdf (deps del package stesso). html2canvas richiede DOM+cssom+canvas di un browser reale (verificato nel dist) — **server-side/Bun non puo' girare, per costruzione**. Il flusso async di Blaise (trigger → generazione → mail, nessun browser coinvolto) non puo' riusare questa libreria.
+2. Il PDF prodotto e' **raster**: html2canvas fotografa il DOM in canvas, jpeg embedded nel pdf (gli opt `image:jpeg/scale:2` configurano esattamente questo). Conseguenze: testo non selezionabile/non cercabile, niente accessibilita' (PDF/UA impossibile), dimensioni maggiori. Per anteprima utente va bene; per documento authority e' sotto standard.
+3. Il `@page` nel template oggi e' ignorato dal motore (html2canvas renderizza solo screen-media; l'A4 viene dagli opt jsPDF, non dal css) — il meccanismo di impaginazione print-css non e' realmente in uso nella pipeline raster.
+4. Cio' che la preview HA validato e si porta dietro qualunque strada: template HTML+Handlebars come superficie di authoring, print-css embedded nel template, UX preview.
+
+**Domanda aperta riportata all'utente con questi fatti nuovi** — la scelta del renderer server-side resta da decidere su evidenza aggiornata.
+
 ### P2 TIC COMPLETATO — censimento engine export + valutazione PDF (2026-12-23)
 
 **Censimento engine esistente** (evidenza file:linea):
