@@ -1354,3 +1354,17 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 
 `, ext-json bigint-safe single-line, header SSE esatti incluso x-accel-buffering: no.
 - Prossimo: chain -> ri-misura disciplinare -> commit -> batch 20 superfici -> finish -> compliance -> proof-of-9.
+
+
+### RS-W22 route-traffic-enforcement — receipts + spec (design completed during W21 closeout)
+
+**Doc receipts** (read integrally before any design):
+
+- golden/route-traffic-enforcement/vectors.json — 17 casi in 6 famiglie: happy/failopen (2), extraction (4), ipkey (3), reward (2), class (1), construction (5 — attenzione: la tabella programma non le enumerava).
+- harness/testees/py/route-traffic-enforcement-testee.py — contratto driver integrale: fixture port stateful (consumed/rewarded automaton), VALID_CONFIG_DEFAULTS esatti, probe standard-client con body+header custom, proiezione risposta {status, headers{retry-after,content-type}, body json-o-testo}, outcome shape {kind, responses[]}.
+- sdk-py rpc_router.py catena traffic (linee 310-410, 510-530) — ordine obbligatorio: traffic PRIMA di auth, solo classe auth-public; extraction con input {body,headers,cookies,query,params}; body parse json con fallback form solo se body_format=form e content-type non-json; extractor failure inner-caught con fallback ip-only (mai fail-open della richiesta); missing port = dentro il try = fail-open; deny verdict → Retry-After + 429 rfc shape esatta; fail-open su QUALSIASI errore della catena; success reward post-write solo se 2xx + user_key + non soppresso + ended.
+- sdk-py traffic.py — read_security_rate_limit_config strict (positive int/number, escalation non-empty, bool/string obbligatori), derive_traffic_ip_key: canonical socket-first, ipv4 strict digits, ipv6 con zone-strip e ipv4-mapped unwrap, CIDR bit-match, trusted-proxy rules con degrade invalid config, XFF rightmost compone socketIp:canonicalXff.
+
+**Design decisioni**: (1) l'estrattore user_key in py è un callable nel dict traffic — in RS Value non può portare closure, quindi slot nativo `traffic_user_key_extractor` su RpcRoute; la validazione lo conta come dichiarazione. (2) RouterDeps guadagna traffic_port {consume, reward} con Default derive — fix di coerenza su adapter W19/W20. (3) HttpRequest guadagna remote_addr catturato via axum ConnectInfo (into_make_service_with_connect_info). (4) shared config: set_shared_config esiste già in sdk-rs. (5) traffic.rs nuovo modulo — port integrale di traffic.py senza dipendenze nuove.
+
+**Spec RED**: golden 17/17 deve fallire 0/17 contro adapter inesistente (op sconosciuta) — poi misura reale.
