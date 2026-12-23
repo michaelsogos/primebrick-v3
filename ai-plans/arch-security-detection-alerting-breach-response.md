@@ -66,8 +66,10 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 2026-12-23 12:00 UTC | censimento piani collegati (conformity/notification/compliance) + entity-export + telemetry + job machinery | ✅ censimento chiuso — vedi census-closure | ricevute in DOC RECEIPTS | scrittura piano + domanda perimetro SIEM |
 | 2026-12-23 12:10 UTC | scrittura piano + DECISIONS.md + report chat | ✅ done | questo file | PROCEED utente su perimetro |
 | 2026-12-23 13:05 UTC | batch ratifiche utente 7 punti + verifica piano canali (assente, perimetro ai-plans) + censimento chancellor job-brick + lettura R.4 federazione | ✅ perimetro ratificato con ampliamento OTel; taxonomy tipizzata binding; docs mandatarie | sezioni R-D1..R-D7 + COLD START scritte | commit + report compresso, poi lane utente riprende |
+| 2026-12-23 15:20 UTC | push branch feature/rs-lane (commit lane rs incluso) su richiesta utente "salva tutto" | ✅ pushed, branch in sync zero ahead | git push output 0821c44..89f450b | ripresa lavoro detection — mai parcheggiato: è il lavoro assegnato (correzione utente verbatim "stai ancora lavorando su quello che ti ho chiesto") |
+| 2026-12-23 15:25-16:10 UTC | TIC-5 census — herald taxonomy/intake, census machinery, entity events, security_event shapes, kay/galahad identity, OTel log pipeline + logger bridge, ricerca fonti primarie formato (OCSF/ECS/semconv) | ✅ census-closure TIC-5 completo: sì — sezione dedicata | ricevute in § TIC-5 census-closure | design proposal + domanda domicilio in chat, attesa ratifica |
 
-## Status: ⚪ SEED+TIC — evidenze censite, perimetro SIEM RATIFICATO con ampliamento OTel (2026-12-23 sera), piano cold-start-ready per la ripresa — Plan date: 2026-12-23 13:05 UTC / 14:05 CET
+## Status: 🔵 TIC-5 IN CORSO — census taxonomy chiuso (2026-12-23 pomeriggio), formato OTel ricercato con fonti primarie (verdetto OCSF/OTLP proposto), design raffinato con precedenti — ATTESA RATIFICA UTENTE su domicilio anomaly store + design — Plan date: 2026-12-23 16:10 UTC / 17:10 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -75,7 +77,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 2 | DECISIONE UTENTE — perimetro SIEM | ✅ done | 2026-12-23 | ratificato Opzione A con ampliamento: anomaly taxonomy tipizzata + exportabilità OTel standard first-class (§ RATIFICHE 2026-12-23 sera) |
 | 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ⏳ not done | — | ripresa: § COLD START |
 | 4 | TIC export alerting — emissione anomaly `DATA_BREACH`-class candidate nel chokepoint `streamEntityExport` quando rows > 250 — MAI tetto righe (ratificato) | ⏳ not done | — | soglia 250 = prima regola della taxonomy, non hardcoded: valutare config-governance in TIC |
-| 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta (DATA_BREACH, CREDENTIAL_SPRAYING, BRUTEFORCE_DISTRIBUTED, SCRAPING_CADENCE, MASS_EXPORT, …) + shape del record anomalia (type/severity/evidence refs) | ⏳ not done | — | prerequisito di 3/4 — il primo pezzo da aprire alla ripresa |
+| 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | 🔄 in progress — census chiuso, design proposto in chat, attesa ratifica | 2026-12-23 | § TIC-5 census-closure + § Anomaly taxonomy design (raffinato); domicilio = unica domanda aperta |
 | 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
 | 7 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | coordinato con conformity-center |
 | 8 | Coordinamento conformity-center — placement question utente 2026-12-23 ("dove la stiamo mettendo?"): analisi in § Placement conformity | ⏳ not done | — | la decisione di placement è del piano conformity-center (sua Q1) — qui solo evidenze collegate |
@@ -236,7 +238,63 @@ Prossime azioni alla ripresa (ordine):
 
 ---
 
-## Anomaly taxonomy — design seed (da chiudere in TIC, mai implementare prima)
+## TIC-5 census-closure (2026-12-23 pomeriggio) — censimento completo: SÌ
+
+Fonti lette integralmente con ricevute — la sintesi del design sta SOLO su queste:
+
+### 4a. Precedente chiusura-estendibilità vocabolari — verdict R3 per ciascuno
+
+| precedente | cosa è | compliant come modello? |
+|---|---|---|
+| `census.callables` / `census.emits` | i servizi dichiarano subject al boot (`createMicroservice` opzioni), validazione fail-fast malformati (`primebrick-v3-sdk/src/service/events-declaration.ts:56-89`), i consumer validano membership: `jobs.service.ts:50` "target_subject X is not a declared callable — pick a subject from census.callables"; authoring surface legge live (`job.meta.ts:96,117` options_source census.emits/census.callables) | SÌ per il MECCANISMO di chiusura: chiuso per validazione membership, estendibile per aggiunta di dichiarazioni, mai redesign |
+| entity events automatici | ogni entità emette `events.<serviceCode>.<entityName>.>` per costruzione — `create-microservice.ts:888-894` + `wireEntityEventEmission` dal-pg (`primebrick-dal-v3/src/entity/events.ts`); payload con `entity_diff` (prima/dopo) — i filtri herald lo consumano (`product-defaults.ts` quarantine rules: `entity_diff.after.case_type`) | SÌ — è il trasporto gratuito degli allarmi: se l'anomalia è un'entità, l'evento create arriva a herald senza una riga di codice nuova |
+| `quarantine_case` (avalon) | entità security-event nel brick proprietario del dominio: snapshot denormalizzato mail-ready, evento automatico al create, product-default rules herald materializzate al boot con filtro su entity_diff, recipients da config (`sec_it_email` config_ref) | SÌ — il precedente compliant COMPLETO della forma "record security + allarme": è la copia conforme del nostro caso, stessa genesi |
+| herald `channel` string column | varchar(30) con chiusura DOTTRINALE in commento ("v1 'email' — the taxonomy stays OPEN") — nessun enforcement in codice | NO come modello per la taxonomy anomalie: la chiusura deve essere in codice (R3 — il commento non enforcea, la dottrina utente dice "chiuso in codice") |
+| trigger filter grammar | grammar chiusa in codice (`matchFilter` chancellor), op chiuso | SÌ come stile di chiusura-in-codice |
+
+### 4b. Shape security_event attuali (embrione esistente)
+
+`logger.warn("<msg umano>", { security_event: "<tipo>", traffic_class, route_pattern, ...dims })` — tipi oggi: `rate_limit_class_enforcement_deferred` / `rate_limit_config_unavailable` / `rate_limit_store_unavailable` / `rate_limit_user_key_extractor_error` (`rpc-router.ts:541,628,683,711`). Tipo = stringa libera nel meta, nessun vocabolario chiuso. Questi eventi **fluiscono già in OTel logs quando la pipeline è configurata** (vedi 4e) — la semantica però è la nostra interna, non standard SIEM.
+
+### 4c. Intake cross-service machine-door — il precedente herald.notify
+
+`herald/src/controllers/nats-sub/notify.ts:25-70` — subject NATS `herald.notify`, `makeNatsRoutes` con `payload_schema` zod (proiezione JSON schema per census/docs gratis), `permissions: []` + `serviceLaneVerify` = lane machine-only dichiarata, `durable: true` + queue. Il detector-in-altro-servizio NON scrive cross-schema (dottrina platform): pubblica sul subject della casa delle anomalie. Verdict R3: compliant, è la forma.
+
+### 4d. Domicilio — evidenze identità brick
+
+kay = Webhook Ingress (`kay/src/index.ts` serviceDisplayName "Webhook Ingress"); galahad = KMS (`galahad/src/service-routes.ts` kmsRouteHandler, bootKmsRuntime). Nessun brick security-detection esiste oggi — perimetro: listing primebrick-us-v3 + index.ts di ogni servizio. Il detection è trasversale: nessun owner naturale esistente. Intreccio con conformity-center Q1 documentato in § Placement — la decisione domicilio anomaly store e quella placement conformity sono la STESSA famiglia: se la conformity center finisce in brick dedicato, l'anomaly store ci vive dentro naturalmente.
+
+### 4e. Pipeline OTel — il trasporto ESISTE e trasporta log
+
+`primebrick-v3-sdk/src/telemetry/otel.ts:34-36` — OTLPTraceExporter + **OTLPLogExporter + LoggerProvider + BatchLogRecordProcessor** su `/v1/logs`; pipeline config-driven da `config_entries` (telemetry.ts:32-40), hot-swap senza restart (restartTelemetry serialized queue), BE-owned broadcast `config.changed` a tutti i microservizi. **Il ponte logger→OTel esiste**: `lifecycle/logger.ts:301-314` — `setOtelLogSink`/`otelSink?.(level, msg, meta)` inoltra OGNI log con il suo meta strutturato al Logs SDK, commento esplicito "to forward logs to the OTel Logs SDK (SIEM pipeline)"; wiring in `initTelemetry` (`otel.ts:~173`). Conseguenza: il trasporto ratificato "tramite OTel" è machinery a costo zero — ciò che manca è solo la SEMANTICA standard del payload.
+
+---
+
+## Anomaly taxonomy — design PROPOSTO (post-census, attesa ratifica utente — mai implementare prima)
+
+Il design seed originale è RAFFINATO dal censimento; le parti cambiate sono marcate ←.
+
+### Forma architetturale (tutta machinery esistente — zero nuovi meccanismi)
+
+1. **L'anomalia È un'entità** `security_anomaly` — precedente quarantine_case: snapshot denormalizzato delle evidenze nel record (MAI copia dati PII — solo riferimenti + dimensioni), audit trail di default, evento automatico `events.<home>.security_anomaly.create` gratuito per costruzione → herald ci lega le regole → allarmi email oggi, push/in-app quando il driver nasce, tutto senza una riga di machinery nuova. ← raffinamento portante: il seed non diceva ancora CHE l'anomalia è un'entità del piano dati governato
+2. **Detector-in-altro-servizio → intake machine-door** — subject NATS tipo `<home>.anomaly.report` con la forma herald.notify (zod payload_schema, serviceLaneVerify, durable). Il chokepoint export vive nell'SDK = dentro OGNI servizio: nessun servizio scrive cross-schema, pubblica e basta. ← nuovo: il seed non affrontava il trasporto cross-service
+3. **Detection batch** — rivelatori spraying/bruteforce distribuito/scraping-cadence = callable registrati nel catalogo job chancellor con schedule governata (R-D1), leggono auth_events; anche loro pubblicano sull'intake, non scrivono direttamente. ← conferma seed
+4. **Export OTel/SIEM** — all'emissione nel record, anche log strutturato OCSF-shaped (vedi § OTel formato — VERDETTO): il ponte logger→OTLP esiste, il deployer che configura l'endpoint riceve gli artefatti standard senza re-instrumentazione. ← raffinamento: formato candidato ora ha verdetto con fonti
+
+### Shape del record (raffinata)
+
+- `anomaly_type` — **closed union TypeScript in codice** (stile trigger filter grammar, NON la stringa dottrinale herald): seed types `MASS_EXPORT` (export oltre soglia — l'esempio verbatim utente "DATA_BREACH quando escono più di 250 records" è la REGOLA di detection, il TIPO è l'anomalia mass-export; `DATA_BREACH` resta tipo candidato per la valutazione breach nel workflow, da decidere se tipo detection o esito workflow), `CREDENTIAL_SPRAYING`, `BRUTEFORCE_DISTRIBUTED`, `SCRAPING_CADENCE`, `RATE_LIMIT_DEGRADED`. Estensione = aggiunta di un membro alla union + redeploy, mai redesign ← la distinzione tipo-anomalia vs esito-breach è emersa dal censimento OCSF (Detection Finding ha lifecycle proprio, il breach è workflow downstream)
+- `severity` — LOW/MEDIUM/HIGH/CRITICAL allineata error-plane (rpc-router.ts:473)
+- `evidence` — riferimenti queryable (auth_events uuids, export ref) + snapshot dimensionale non-PII (conteggi, finestre temporali, route patterns) — drill-down federata runtime, mai snapshot di dati utente
+- `actor`/`ip`/`subject`/`service_code` — dimensioni note
+- `detected_at` + retention da decidere in TOC
+- stato workflow: NON nella shape — resta della superficie conformity
+
+### Soglia 250 — sciolta con evidenza
+
+config-governed (`config_entries`, pattern esistente usato anche da telemetry): il numero è tuning per-installazione come i rate-limit budgets, NON costante di legge — l'esempio utente fissa il default. Verdetto TIC: config-governed con default 250. ← domanda sciolta dal censimento: config_entries è il meccanismo piattaforma per ogni tuning operativo
+
+
 
 Shape candidata del record anomalia (candidato = NON ratificato, punto di partenza TIC):
 - `anomaly_type` — vocabolario chiuso tipizzato estendibile per aggiunta: seed types `DATA_BREACH` (mass-export oltre soglia, esempio verbatim utente), `CREDENTIAL_SPRAYING` (1 IP → N utenti), `BRUTEFORCE_DISTRIBUTED` (1 utente → N IP), `SCRAPING_CADENCE` (pattern enumerazione liste), `RATE_LIMIT_DEGRADED` (fail-open entrato in funzione — i security_event rpc-router:541,628,683,711 sono già emissioni embrionali di questo tipo)
@@ -248,14 +306,20 @@ Shape candidata del record anomalia (candidato = NON ratificato, punto di parten
 
 Soglia 250 export: è la prima regola della taxonomy ma il NUMERO non va hardcoded — valutare in TIC se config-governed (config_entries pattern esistente) o taxonomy-embedded. Domanda da sciogliere con evidenza.
 
-## OTel formato — la ricerca obbligatoria (MAI inventare dalla memoria)
+## OTel formato — ricerca ESEGUITA 2026-12-23, VERDETTO PROPOSTO (attesa ratifica)
 
-La ratifica dice "il formato più standard che c'è per fare proprio questo tipo di analisi". Candidati da verificare con FONTI PRIMARIE in TIC (nessuno è stato verificato oggi — R2: non so ancora quale vince):
-1. **OTel Logs data model + semantic conventions** — esiste una semconv security? Da verificare stato stabilità su opentelemetry.io (c'è un gruppo di lavoro su security events — stato da fonte primaria, mai memoria)
-2. **OTel Events (evoluzione recente del data model)** — da verificare se stabili e se coprono security semantics
-3. **CEF (Common Event Format)** — lo standard SIEM-side storico (ArcSight), supportato ovunque — ma è un formato log, non OTel-native: eventuale mapping OTel attributes ↔ CEF
-4. **ECS (Elastic Common Schema)** — schema diffuso per eventi security in pipeline log
-Vincoli di valutazione: OTel è il trasporto ratificato ("tramite OTel"); il formato è il payload semantico. La scelta deve essere: supportata dai SIEM/APM mainstream, stabile (non draft che muore), mappabile 1:1 dalla taxonomy anomalie senza perdita. Verdetto con fonti primarie linkate nel piano.
+### Fonti primarie raccolte
+
+| candidato | fonte primaria | verdetto evidenza |
+|---|---|---|
+| OTel semconv security | opentelemetry.io/docs/specs/semconv/registry/attributes/security-rule/ — namespace `security_rule.*` ESISTE (merged 2024-12-08, PR semantic-conventions#903) ma copre solo gli attributi della REGOLA di detection, non il finding; analisi MTTL (meantimetolearn.com, 2025): copertura security semconv "growing yet still young", `user.*` e `security_rule.*` a stability development | insufficiente da solo: non esiste un data model security-finding completo in semconv oggi |
+| ECS (Elastic Common Schema) | donato a OpenTelemetry aprile 2023 con intento di convergenza — ancora separati; il modo `ecs` del collector elasticsearch exporter è documentato come "still changing" | in convergenza incompleta — non il formato stabile cercato |
+| CEF | standard SIEM storico ArcSight — formato log flat, non semantico, mai OTel-native | scartato: era pre-OTel |
+| **OCSF (Open Cybersecurity Schema Framework)** | schema.ocsf.io/classes/detection_finding — classe **Detection Finding [2004]**: "detections or alerts generated by security products using correlation engines, detection engines or other methodologies" — testuale il nostro caso; lifecycle `activity_id` 1=Create/2=Update/3=Close (matches il workflow conformity PRESO IN CARICO/RISOLTO); semantica `is_alert` distingue segnale da allarme (tenzir.com/docs/guides/detect/model-detections-in-ocsf); v1.0.0 settembre 2023, progetto Linux Foundation dal 2024-11-19 (ocsf.io); adozione produzione: AWS Security Lake (OCSF-native), Splunk, CrowdStrike, SentinelOne, IBM, Dynatrace, Tenzir, Cribl, Trellix (aws.amazon.com/blogs/opensource OCSF blog) | **VINCITORE proposto** — purpose-built security, stabile, adoption mainstream, mappabile 1:1 dalla taxonomy senza perdita |
+
+### Verdetto proposto
+
+**Trasporto OTLP logs (ratificato, machinery esistente) + payload OCSF Detection Finding.** La taxonomy anomalie mappa: `anomaly_type` → `finding_info.types`/`attacks` dove applicabile, `severity` → `severity_id` (scala OCSF numerica chiusa), `evidence` → `evidence` artifacts, actor/ip → `actor`/`src_endpoint` objects OCSF, workflow conformity → activity Update/Close sul finding stesso (il SIEM esterno vede il lifecycle, non solo la scoperta). Estendibilità: OCSF è estendibile per profili/classi custom — stessa dottrina chiuso-per-aggiunta. R2 onesto: la mappatura campo-per-campo NON è ancora fatta — è lavoro del TIC-6 emissione, questo verdetto fissa solo la destinazione.
 
 ## Placement conformity center — evidenze per la domanda utente (la decisione è del piano conformity-center)
 
