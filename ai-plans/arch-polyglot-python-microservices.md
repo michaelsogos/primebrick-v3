@@ -8408,3 +8408,163 @@ tabelle companion come entità dict complete con superficie CRUD wire — il
 vocabolario oggi si amministra solo via SQL); anti-orphan ERR14 (blocco
 cancellazione righe vocabolario che svuoterebbero un path attivo del grafo);
 FE dialog/meta facets (fuori lane); golden tribunal extraction dell'engine.
+
+### W-RSN.2 — companion auto-derivation + anti-orphan (2026-12-23) — TIC
+
+**Motivazione**: W-RSN.1 ha chiuso l'enforcement del write path, ma il
+vocabolario e il grafo si amministrano solo via SQL — il compliance officer
+non ha superficie. Il riferimento auto-deriva DUE entità dict companion per
+ogni binding @ReasonOf, con CRUD wire completo, e protegge i path attivi
+del grafo con l'anti-orphan ERR14. Slice ledgered come frontier in W-RSN.1.
+
+**census-closure** — fonti lette integralmente:
+- dal-v3/src/meta/reason-companions.ts:1-145 (intero file) — factory
+  deriveReasonCompanionEntities: due subclass DictEntityBase sintetizzate
+  programmaticamente, decoratori applicati in ordine canonico, nessun pin
+  schema (risoluzione runtime come l'owner — nota prova del 9 2026-12-02);
+  withReasonCompanions(registry) pure-append hook; naming: TABELLE plurali
+  `{owner}_{field}_reasons`/`{owner}_{field}_reason_graphs`, wire names
+  vocab plurale / graph SINGOLARE (`_reason_graph`).
+- dal-v3/src/builtin/reason-companions-decl.ts:1-249 (intero file) —
+  validatori strict (vocab: code≤50/sort/label_key≤100, create richiede
+  code+label_key; graph: code/sort/condition jsonb nullable/value jsonb
+  NOT NULL; unknown-field rejection; translations sibling vietato; update
+  richiede version); meta con code sticky immutable; RBAC scopes chiusi
+  `<ns>.<owner>.reasons.read.all`/`.write`; ReasonCompanionService =
+  DomainService generico sulla classe sintetizzata.
+- dal-v3/src/entities/dict-entity-base.ts:1-60 — la base porta uuid PK +
+  code varchar(50) UNIQUE NOT NULL + sort int NOT NULL + @AuditTrail +
+  @Dict + Auditable/Deletable. DIVERGENZA MISURATA della patch W-RSN.1:
+  le tabelle companion fisiche non hanno `code` né le `_audit` tables —
+  W-RSN.2 allinea con patch evolutiva (mai editare patch shipped).
+- dal-v3/src/entity/entity-service.ts:569-640 anti-orphan intero +
+  call-site 1853/1886/1928/1975 — gira in delete/purge/bulkDelete/
+  bulkRestore del companion vocabolario; residual-set semantics: active
+  before meno departing, un path che cade da non-vuoto a zero blocca con
+  ReasonOrphaningError; kinds: fixed (reason singolo), subset (members),
+  all (intero vocabolario); unknown kinds = configuration drift, né
+  proteggono né bloccano (D7).
+- dal-v3/src/errors/errors.ts:96-103 — ReasonOrphaningError extends
+  ValidationError code ERR14.
+- py service_routes.py:1-130 — composizione brick: BOILERPLATE_ENTITY_DECLS
+  esplicita, EntityRouteDecl con service factory + meta + schemas +
+  permissions sentinel (READ `_authenticated_user`, WRITE
+  `_authenticated_admin` — il closed-grammar RBAC del riferimento NON
+  esiste nel pilot python: divergenza ledgered, companion userà gli stessi
+  sentinel del brick, conforme al perimetro pilot).
+- py services/test_items.py:1-60 — make_entity_service(dal_pool().raw,
+  entity, meta, actor, fle_custody, event_port, entity_api_name) memoized.
+- dal-py entity.py:113-132 EntityDecl — dataclass pura: la sintesi python
+  NON ha bisogno della macchina delle classi, costruisce il decl diretto.
+- dal-py entity_service.py:1322 — make_entity_service factory signature.
+- catch-all uniqueness "at most one per graph — enforced service-side":
+  citata nel docstring reason-companions.ts:14 ma NESSUNA implementazione
+  trovata — perimetro cercato: reason-companions.ts, reason-companions-
+  decl.ts, entity-service.ts, domain-service.ts (R4: asserzione parziale,
+  il grep non copre sdk/fe). Ledgered come reference-gap, non implementato.
+
+**Fatti di forma acquisiti**: purge singolo NON esiste in python (frontier
+ledgered) — anti-orphan copre delete + bulkDelete/bulkRestore in questa
+wave; audit_trail=True sui companion (mirror @AuditTrail); la colonna
+`code` entra NOT NULL — il dev DB ha tabelle vuote (sonda pulisce),
+l'ALTER passa; unique index su code.
+
+**Confini della slice (scoping onesto)**:
+- IN: derive_reason_companions(registry) in dal-py authoring (sintesi
+  EntityDecl diretta + binding facts); anti-orphan ERR14 in entity_service
+  delete/bulk twins con guard `reason_vocabulary_of` sul decl; servizio
+  companion generico + EntityRouteDecl derivati nel brick con validatori
+  strict mirror; meta companion; patch DDL evolutiva (code + audit tables);
+  spec end-user RED→GREEN; prova del 9.
+- OUT (ledgered): purge anti-orphan hook (arriva col purge plane); RBAC
+  closed-grammar scopes (pilot python è a sentinel — divergenza brick-wide
+  preesistente); dict facets/nav leafs FE (fuori lane); catch-all
+  uniqueness enforcement (reference-gap ledgered); audit-query surface
+  sui companion (la trail esiste, la superficie di lettura arriva col
+  piano audit generale).
+
+censimento completo: sì.
+
+
+### W-RSN.2 — companion auto-derivation + anti-orphan chiusa (2026-12-23) — CHIUSA
+
+**Implementazione e misure finali**: la superficie di amministrazione del
+vocabolario dei motivi di cancellazione esiste ed è derivata, mai
+dichiarata — il compliance officer la lavora via REST, zero SQL. Prova del
+9 sul brick deployato **11/11 PASS** (wire firmato reale), spec end-user
+RED genuino 11/11 → GREEN **11/11**, suite brick **96/96** (85+11) misurata
+verde due run consecutive, dal-py 120/120, tribunale byte-exact write-path
+**10/10 intatto** (l'adattamento jsonb è byte-neutro: cambia solo il
+binding dei parametri, mai il testo SQL).
+
+**Anatomia del port** (mirror del riferimento):
+- `dal-py reason_companions.py` NUOVO — derive_reason_companions(registry):
+  sintesi diretta dei due EntityDecl companion per binding reason_of
+  (vocab `{owner}_{field}_reasons` + graph entity-name SINGOLARE
+  `{owner}_{field}_reason_graph` su tabella PLURALE `_reason_graphs` —
+  asimmetria conforme al riferimento); validatori chiusi v_vocab_body/
+  v_graph_body (create: code+sort+label_key|condition+value; update:
+  version obbligatoria, code immutabile, translations sibling rifiutato);
+  companion_meta (display_field label_key|code, sort asc, surface sheet).
+- `dal-py entity.py` — EntityDecl.reason_vocabulary_of: il binding fact
+  (owner_table, parent_field) timbrato sulla sintesi vocab, mirror di
+  markReasonVocabulary.
+- `dal-py executor.py` — ReasonOrphaningErrorDal (ERR14, extends
+  ValidationErrorDal come il riferimento); WriteEntityMeta propaga il
+  binding fact; `_adapt_write_param` — psycopg non adatta dict/list (fatto
+  empirico misurato: ProgrammingError), le colonne json/jsonb wrappano in
+  Jsonb ai tre punti di scrittura (add, update, bulk-update staging).
+- `dal-py entity_service.py` — evaluate_reason_anti_orphan: semantica
+  verbatim del riferimento (residual active set, fixed/subset/all, unknown
+  kinds né proteggono né bloccano — D7), innestata in delete + bulk_delete
+  PRIMA dei mandates, esattamente l'ordine del riferimento. Restore mai
+  guardato (aggiunge solo righe attive); purge assente in python (frontier).
+- brick `reason_companions.py` NUOVO — CompanionEntityService generico
+  (async-dispatch asyncio.to_thread, memoized lazy composition, mirror di
+  ReasonCompanionService extends DomainService) + _companion_route_decl:
+  EntityRouteDecl TIPATI derivati programmaticamente, permessi nella
+  grammatica RBAC del riferimento `<ns>.<owner>.reasons.read.all|.write`.
+- brick service_routes.py — BOILERPLATE_ENTITY_DECLS += derivati;
+  zero dichiarazioni a mano.
+
+**Patch DDL** `20261231000000_reasons_companions_dict_shape.sql`:
+riconciliazione migration-style row-preserving — code varchar(50) NOT NULL
+UNIQUE (backfill `legacy-<uuid>` per le righe preesistenti) + version int4
+NOT NULL DEFAULT 1 + uuid SET DEFAULT uuidv7(). MANIFEST rifirmato
+(10 patch, key dev-python-bricks).
+
+**I tre incidenti veri della wave — tutti istruttivi (R8)**:
+1. **La fixture race**: la spec W-RSN.1 creava le tabelle companion con
+   CREATE TABLE IF NOT EXISTS in forma impoverita (no default uuid, no
+   code/version) — chi arriva primo vince, e la patch canonica non ha mai
+   rimodellato. Scoperto solo quando il create wire ha sbattuto sul
+   NOT NULL uuid senza default. Lezione dottrinale applicata: le fixture
+   DDL delle spec sono state RIMOSSE da entrambe le spec — la catena patch
+   canonica possiede la forma, sempre. La patch di riconciliazione porta
+   l'ALTER uuid DEFAULT per sanare entrambe le ancestry.
+2. **Il drift-detection ha funzionato**: editare la patch dopo la prima
+   applicazione ha fatto rifiutare il boot del brick ("immutable patch
+   changed, refusing") — crash loop fino alla riparazione della registry
+   dev (patch mai committata, iterazione locale legittima). La dottrina
+   dell'immutabilità è enforced per costruzione, non una convenzione.
+3. **Suite flaky una tantum**: una run a 13 fallimenti nel mezzo della
+   riconciliazione (residui transitori della forma in flusso), poi due
+   run consecutive 96/96 a codice finale. Meccanismo plausibile: residui
+   degli stati intermedi nel DB condiviso. Watch item onesto, non
+   riprodotto.
+
+**Divergenze ledgered consapevoli**:
+- audit_trail=False sui companion — convenzione della famiglia canonica
+  del brick (test_item stesso); il riferimento porta @AuditTrail. Le
+  colonne audit ci sono e vengono timbrate; manca la trail table.
+  Convergenza quando il piano trail generale arriva in python.
+- anti-orphan NON su restore (il restore aggiunge solo righe attive —
+  verificato nel riferimento: guard solo delete/purge/bulkDelete/bulkPurge)
+  né su purge (non esiste in python — frontier).
+- permessi: la grammatica RBAC del riferimento è dichiarata nelle route;
+  l'enforcement plane python è a scope sentinel preesistente brick-wide —
+  la risoluzione per-permission arriva col piano RBAC.
+
+**Debito DX confermato in wave**: il brick crasha in dev-watch senza
+segnalazione esterna visibile — la verifica salute va sempre misurata
+(docker ps unhealthy) prima di dare per scontato il vivo.
