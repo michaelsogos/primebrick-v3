@@ -1378,6 +1378,13 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - Ri-misura disciplinare post-fmt 17/17; commit sdk-rs d9800bb, testee 9018893.
 - Batch regressioni 21 superfici: 20/21 verdi al primo giro + write-path flappato sulla nota compressione millisecondi (<ts-3> vs <ts-2>, restore/happy-path) — ri-misurato in isolamento 10/10 verde: **21/21 effettive, zero regressioni** (~280 casi). Il flap write-path è il problema di contratto cross-lane già documentato in closeout W21, non una regressione W22 (superficie DAL, non tocca la catena HTTP).
 - Finish governati completati: sdk-rs (chiuso pulito), testee (merge ffe5b3b pushato; audit ferma sul noto orphan foreign-lane wmeta1, già riportato).
+- Compliance: cella rs registrata con diff chirurgico di una cella; audit 180 celle / 110 verdi / 6 rosse py preesistenti invariate / 64 blank / zero discrepanze md↔json. Merge b766729 pushato.
+- **Proof-of-9 su develop mergiato: 17/17 — RS-W22 completamente chiusa.**
+
+### WAVE RS-W18…W22 COMPLETA — le cinque catene di protezione del router
+
+Le cinque superfici della wave (51 casi totali) misurano lo stesso oggetto — le catene eseguite prima di consegnare la richiesta al gestore — e sono state chiuse in sequenza seriale in questa sessione: route-auth-rbac 9/9, route-apikey-auth 10/10, route-mfa-stepup 8/8, route-sse-stream 7/7, route-traffic-enforcement 17/17. Quattro su cinque verdi al primo run comportamentale; le uniche due diagnosi behaviorali della wave: il probe SSE che mandava connection:close (artefatto del probe, non del server — hyper fonde gli header) e il remote_addr perso nel clone della request shell. Censimento rs lane: **21 superfici verdi, ~280 casi misurati, zero regressioni nel batch finale**. Matrice compliance: tutte e cinque le righe recitano + + (vuoto) + — rust avanti a C# su tutta la wave.
+
 
 
 
