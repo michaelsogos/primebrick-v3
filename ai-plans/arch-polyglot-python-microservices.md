@@ -7838,3 +7838,255 @@ Debiti residui ledgered: il consumo cross-istanza e' best-effort come nel
 riferimento (riavvio richiesto se la subscribe fallisce a boot); gli eventi
 bulk (W-EV.3) restano frontier; il write-through diretto non-tx resta
 eager in-process come nel riferimento (dottrina ratificata W-FLE.5).
+
+### W-EV.3 — TIC bulk thin events (2026-12-23) — VERDETTO: premessa errata, decisione aperta all'utente
+
+**Doc receipts** (letti integralmente in sessione):
+- dal-v3/src/repository/repository.ts:598-626 — emitBulkEntityEvents: thin
+  per-row (before/after/delta null), un evento per uuid, correlazione di
+  gruppo via entities {batch: uuid-v7, uuids:[...]}; guard clauses:
+  affected=0 -> nulla, events disabilitati -> nulla, no buffer/porta -> nulla
+- dal-v3/src/repository/repository.ts:4901/5294 — i punti di emissione:
+  bulk_create in addMany, bulk_delete in deleteMany (piu' bulk_update/
+  bulk_purge nei fratelli)
+- dal-v3/src/entity/entity-service.ts:1927-1992 — l'orchestrazione servizio:
+  bulkDelete/bulkRestore/bulkUpdate/bulkPurge delegano a repo.*Many con
+  eventOpts(actor) + reasons machinery (evaluateReasonAntiOrphan/
+  evaluateReasonMandates — NON portata in python) + fireAfterWrite per item
+- dal-v3/src/repository/repository.ts:635-665 — bulkBegin: tx dedicata
+  (owned solo se pool-bound), SET LOCAL statement_timeout, deadline
+  wall-clock con assertBulkAlive tra statement — il budget e' enforced
+  due volte, PG-side e client-side
+
+**Verdetto TIC — la premessa ledgered e' ERRATA**: W-EV.3 era ledgered come
+"gap emission-side indipendente". Il censimento misura che NON esiste alcun
+gap indipendente: in produzione python non esiste alcuna operazione bulk da
+cui emettere. Lo stato esatto:
+- PRESENTE: sqlgen.py build_add_many/build_update_many/build_delete_many —
+  generazione script temp-table byte-conforme in tribunale (sql-generation
+  golden, mai esecuzione)
+- ASSENTE: qualsiasi macchina di esecuzione bulk (tx dedicata + budget +
+  conflict/stale/ambiguous detection + error translation), i metodi servizio
+  create/update/delete_many, la reasons machinery, gli afterWrite hooks
+- PRONTO: il lato consumo — il dispatch W-EV.2 tratta gia' bulk_delete/
+  bulk_purge come drop e bulk_create/bulk_update come refresh (mirror
+  riferimento): quando l'emissione esistera' il consumo funziona senza
+  una riga in piu'
+
+**Dimensione stimata del port**: il riferimento spende ~280 righe per
+operazione (addMany) con macchinari di contorno non ancora portati — wave
+di porting sostanziale a slice, NON un atto della serie eventi. Inoltre:
+nessun brick python usa operazioni bulk in produzione oggi — il valore
+end-user immediato e' zero, il valore e' parita' di riferimento.
+
+**Decisione aperta all'utente** (2026-12-23, in attesa):
+A. posticipare — W-EV.3 diventa serie dedicata W-BULK quando serve davvero;
+   si passa alla priorita' successiva della coda
+B. aprire la serie bulk ora — slice: esecuzione -> servizio -> eventi thin
+C. slice intermedia (es. una sola operazione)
+
+### W-EV.3 — TIC empirico scalabilita' per-row emission (2026-12-23, richiesta utente)
+
+Domande dell'utente: esiste un limite per batch? cosa succede a 1000 record?
+chancellor si intasa / backpressure? scalabile? bulk concorrenti?
+
+**Doc receipts** (letti integralmente in sessione):
+- be-v3/src/http/entity-router.ts:93-98 — BulkItemsSchema zod: items min(1)
+  MAX(100) — limite wire piattaforma BE
+- sdk/src/http/entity-router.ts:431-458 — parseBulkItems: ValidationError
+  "1..100 items" — lo STESSO cap nei microservizi. Cap uniforme: 100
+- dal-v3/src/repository/repository.ts:498-501 — autoBatchSize: chunking SQL
+  interno max(1000, 65535/colonne) per il limite parametri PG — ma riguarda
+  solo l'INSERT nella temp table, NON l'emissione eventi
+- dal-v3/src/dal/dal.ts:704-718 — drain: publish fire-and-forget per draft,
+  RAM handler SINCRONO awaited per draft (100 draft = 100 refresh seriali
+  nel return path della transaction — costo publisher bounded dal cap)
+- sdk/src/nats/entity-events.ts:247-253 — ENTITY_EVENTS stream: max_age 72h,
+  max_msgs_per_subject=100 PER SUBJECT PER-RIGA (un bulk di 100 righe si
+  sparge su 100 subject diversi, 1 msg ciascuno — il cap non e' MAI un
+  problema per un singolo batch), discard old FIFO
+- sdk/src/nats/nats-client.ts publish — ogni publish: seal AES-GCM + ack
+  JetStream round-trip; fire-and-forget al drain = burst concorrente
+- sdk/src/nats/nats-client.ts:~1063-1080 — consumo: pull consumer durevole,
+  fetch max_messages=10 expires=5000, processing SERIALE per consumer
+  (await process(m) nel for), ack esplicito, nak(5000) su errore,
+  dedupe lease redis per messaggio (SET NX + SET DONE = 2 round-trip)
+- us-v3/chancellor/src/services/triggers-engine.ts:391-401 — un durable per
+  subject bound; repliche chancellor condividono il durable name = split
+  del carico tipo queue group; fan-out per trigger isolato
+- publishJobResultMessage — no-op senza header job-run: gli entity event
+  NON generano result message (verificato: gate su JOB_RUN_ID_HEADER)
+- dal-v3/src/entity/events.ts:185-192 — entityEventsEnabled: default
+  EMITTING; false/except silenziano. MA emitEntityEvent richiede
+  eventBuffer o options.events — chiamanti diretti senza porta = zero
+  emissione
+- nimue docs-kb.service.ts:57-60 — insertDocChunks: addMany(rows, {}) —
+  nessuna porta eventi: l'unico uso interno illimitato oggi NON emette
+
+**Verdetto empirico**:
+1. LIMITE: ESISTE — 100 items per batch al wire, entrambi i router. Oltre:
+   400 ValidationError prima di toccare il db.
+2. Batch illimitati: possibili SOLO a chiamanti interni (addMany/updateMany/
+   hardDeleteMany diretti). Oggi l'unico uso massivo (docs_kb ingestion)
+   passa options {} = nessuna porta = ZERO eventi. Il rischio illimitato
+   e' contrattuale-futuro, non attuale.
+3. Chancellor NON si intasa: pull consumption = e' il consumatore a chiedere
+   10 messaggi alla volta, seriali. Il burst resta durevole nel stream e
+   drena al ritmo del consumatore — backpressure assorbita da JetStream,
+   e' esattamente la sua ragione d'esistere. Costo per evento ~ms
+   (decrypt + 2 redis + handler + ack) = centinaia di eventi/sec per
+   consumer; repliche dividono. 1000 eventi = pochi secondi di drain,
+   zero perdita.
+4. Bulk concorrenti: cap 100 ciascuno, eventi interleaved nel stream,
+   stesso modello — nessuna perdita, drain a ritmo consumatore.
+5. Punti deboli VERI misurati: (a) drain RAM sincrono publisher-side =
+   N refresh seriali nel return path della tx — latenza risposta lineare
+   col batch, bounded dal cap solo al wire; (b) nessun consumatore oggi e'
+   batch-aware: il campo entities{batch,uuids} e' forward-looking
+   INUTILIZZATO — chancellor processa per-evento, il RAM handler refresha
+   per-riga: il collasso batch che il contratto gia' permette non esiste;
+   (c) fan-out trigger per-riga e' semantico (100 righe con trigger match
+   = 100 job) — il costo vero non e' il bus ma i job, ed e' il disegno
+   voluto.
+
+Decisione implementativa ancora APERTA — l'utente ha ordinato analisi, non
+implementazione.
+
+### W-EV.3a — TIC bulk deleteMany end-to-end (2026-12-23) — doc receipts + disegno
+
+Decisione utente post-analisi scalabilita': procedere con la serie bulk.
+Slice scelta: **deleteMany/bulkDelete** — prima operazione wire-esposta
+(valore end-user reale: il bulk-delete da UI), macchina condivisa inclusa
+(fondazione per update/restore/purge/create).
+
+**Doc receipts** (letti integralmente in sessione):
+- dal-v3/src/repository/repository.ts:5095-5300 — deleteMany integrale:
+  resolveBulkMatchColumns (matchBy composite + uniformita' identita' batch),
+  extractExpectedVersions (strict: MissingVersionError ERR02 con rows detail),
+  bulkBegin tx discipline, temp table row_ix+keys+expected_version, batched
+  inserts autoBatchSize, SET clause (deleted_at=now/deleted_by/updated_at/
+  updated_by=actor/version+1/reasons), tmp_old audit snapshot, ambiguity
+  guard ERR10, stale diagnose ERR01/ERR03/ERR10 pg_raise, UPDATE...FROM con
+  join versione, race guard OptimisticLockError, audit INSERT SOFT_DELETE
+  con delta jsonb per-row, COMMIT + emitBulkEntityEvents
+- repository.ts bulkAmbiguousSql/bulkStaleDiagnoseSql — SQL esatto delle
+  diagnosi: dup per row_ix HAVING count>1 (ERR10); st LEFT JOIN con
+  per-row code ERR10-identita'-incoerente/ERR03-vanished/ERR01-stale,
+  batch code bool_or/bool_and; det LIMIT 10
+- repository.ts:598-626 — emitBulkEntityEvents: thin per uuid, entities
+  {batch uuid-v7, uuids} su OGNI membro
+- sdk/src/http/entity-router.ts:918-924 + 431-458 — route POST
+  base/bulk-delete, parseBulkItems 1..100 ValidationError testuale,
+  handler -> service.bulkDelete(items, parseReasons(query))
+- dal-v3/src/dal/dal.ts:704-718 — drain bulk events identico ai single-row
+- be-v3 entity-router.ts:93-98 — stesso cap 100 nel BE
+- py-boilerplate service_routes.py:62-66 — bulk ops UNDECLARED by design:
+  "they grow with the library planes" — la wave dichiara delete.bulk
+
+**Censimento python** (verificato): executor.py usa GIA' pg_raise con
+ERR01/ERR04/ERR05/ERR10 nel write path single-row — la macchina errori e'
+la stessa famiglia, riuso diretto. Role-based column model (roles
+created_at/version/deleted_at ecc.) presente in WriteEntityMeta. FLE non
+coinvolto (delete non scrive valori). entity_service.delete/restore sono
+il modello di emissione da seguire. RAM dispatch bulk_delete -> drop_row
+GIA' implementato (W-EV.2). Router python: vocabolario ops bulkDelete gia'
+presente, registration capability-derived.
+
+**Frontier lane-wide che il bulk mirrora identico** (documentati, non
+muovere): reasons machinery non portata (single-row la accetta nel payload
+ma la risoluzione e' frontier); seq columns non portate (nessuna entita'
+python le dichiara); anti-orphan/afterWrite hooks service-level non portati.
+
+**Disegno W-EV.3a**:
+1. dal-py executor.py execute_delete_many(conn, meta, matches, actor) —
+   macchina byte-faithful: tx discipline (BEGIN proprio se autocommit, join
+   se in tx caller), SET LOCAL statement_timeout + deadline assertBulkAlive,
+   temp table + batch insert + ambiguity + stale diagnose + UPDATE...FROM +
+   race guard + audit snapshot/insert SOFT_DELETE + COMMIT. Ritorna
+   {received, affected}. Port di resolveBulkMatchColumns/extractExpectedVersions.
+2. dal-py entity_service.delete_many(items, reasons, actor) — write lock,
+   actor resolution, macchina, emissione thin bulk_delete per-row con
+   entities{batch, uuids} — buffer in tx come i fratelli.
+3. sdk-py entity_router: parse_bulk_items 1..100 + registrazione route
+   POST base/bulk-delete quando il servizio espone delete_many.
+4. brick service_routes.py — dichiara delete.bulk permission.
+5. Spec end-user test_bulk_delete_dx.py + prova del 9.
+
+### W-EV.3a — esecuzione (2026-12-23)
+
+**Implementazione** (scostamenti dal disegno misurati in corsa):
+1. dal-py executor.py — execute_delete_many + _BulkTx (tx discipline:
+   owned BEGIN/COMMIT su canale autocommit, join se INTRANS caller),
+   SET LOCAL statement_timeout + deadline client (doppia enforcement come
+   il riferimento), temp table ON COMMIT DROP, batch insert (autoBatchSize
+   65535-params aware), ambiguity guard ERR10, stale/vanished diagnose
+   ERR01/ERR03 (byte-mirror bulkStaleDiagnoseSql, probeCols vuoto per
+   identità single-column come degenera il riferimento), UPDATE...FROM con
+   race guard su rowcount, audit snapshot + INSERT...SELECT SOFT_DELETE
+   atomico GATED su meta.audit_trail (test_items non porta trail —
+   scoperto in corsa: il brick non ha tabelle audit, il gate ricalca
+   write_audit_row). Classi errore nuove: BulkTimeoutErrorDal,
+   OptimisticLockErrorDal, MatchSelectorErrorDal.
+2. dal-py entity_events.build_draft + entity_service._emit_write_event —
+   parametro opzionale entities (top-level sibling di event/entity_diff,
+   key order spread esatto del riferimento).
+3. dal-py entity_service.bulk_delete(items, reasons) — write lock, actor
+   resolution, macchina, emissione thin bulk_delete per-row con
+   entities{batch: uuid7 condiviso, uuids: outcome completo}.
+4. sdk-py NESSUNA modifica necessaria — parse_bulk_items, parse_bulk_update,
+   BULK_PARENT inheritance, route registration erano GIÀ completi nel
+   router (pre-costruiti: le route si registrano per ereditarietà permessi
+   delete→bulkDelete — anzi la route esisteva già e crashava 500 a runtime
+   per mancanza del metodo servizio: la wave ripara un wire rotto vivo,
+   non solo greenfield).
+5. brick test_items.py — bulk_delete esposto (module async delegator +
+   service method); commento capability honesty corretto.
+6. Spec test_bulk_delete_dx.py — 7 test end-user via wire reale.
+
+**Scostamenti misurati in corsa**: (a) firma servizio: il router passa la
+LISTA items parsed, non l'envelope — allineato; (b) audit gate audit_trail
+aggiunto (scoperta: brick senza tabelle audit); (c) spec test_01 assertion
+audit sostituita con verifica soft-delete fisica (deleted_at stamped +
+version+1) coerente con la dichiarazione trail-less del brick.
+
+**Misure**: RED genuino 5/7 FAIL (test_04/06 passano onestamente: la
+validazione body preesistente risponde prima del crash — regression guard,
+non evidenza). GREEN 7/7 in 2.5s. Controllo scientifico valido: stessa
+spec, stesso stack, unica variabile il nuovo codice.
+
+**Verifiche W-EV.3a (2026-12-23) — CHIUSA**:
+- regressioni: dal-py 120/120 OK, sdk-py 163/163 OK (invariate — nessuna
+  modifica sdk-py necessaria)
+- tribunale byte-exact intatto: write-path 10/10, events 6/6, fle-erasure
+  9/9 (executor.py ed entity_events.py toccati — additive-only confermato)
+- brick suite 61/61 OK (54+7 nuovi)
+- prova del 9 sul brick deployato (riavviato col nuovo codice): bulk-delete
+  11/11 PASS — happy path atomico, 3 thin events batch-correlati, byte sul
+  bus genuinamente sigillati, atomicità ERR01, cap wire 100, brick sano;
+  events probe pre-esistente ancora 7/7 PASS
+
+**Interferenza di suite trovata e risolta (harness, mai libreria)**: la spec
+bulk in discovery-order alfabetico precede la spec eventi; il servizio
+memoizzato test_items._svc cattura l'event_port AL PRIMO USO (composition-
+time read seam — architettura corretta per la produzione: boot wire once,
+compose once). In multi-boot-one-process il port catturato muore col loop
+della spec che termina → emissioni fire-and-forget silenti → la spec eventi
+misurava zero eventi. Fix harness: reset della memoizzazione al punto di
+wiring in tutte e tre le spec che cablano eventi (+ teardown hygiene nella
+bulk) — il wiring è l'unico momento in cui l'identità del port cambia.
+Misura prima/dopo: 5 FAIL sistematici events → 61/61 OK.
+
+**Boundary ledgered (debiti/followup espliciti)**:
+- tribunale byte-exact per l'ESECUZIONE bulk non esiste — la wave è
+  end-user measured (spec + prova9); l'estensione golden write-path con
+  vettori bulk-execution richiede l'estrazione degli outcome di riferimento
+  (governance extraction) — debito di misura ledgered
+- matchBy composite unique selectors: non portati (macchinario interno del
+  riferimento, mai wire) — la risoluzione identità è uuid-only come il
+  contratto wire
+- detail enrichment ERR01/ERR02/ERR03 (rows[≤10]) nel wire mapper per gli
+  errori python client-side: il pg_raise path li trasporta, gli errori
+  pre-write (missing version) no — raffinement ledgered
+- addMany/updateMany/hardDeleteMany/resti bulk: W-EV.3b/c in coda — la
+  macchina condivisa (_BulkTx, batch insert, ambiguity/stale diagnose) è
+  pronta per il riuso
