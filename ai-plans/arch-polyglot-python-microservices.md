@@ -8123,3 +8123,84 @@ rispondere (FLE extension row mai mossa, solo il timbro). Tribunale
 write-path 10/10 intatto. dal-py regression OK. Brick suite 68/68 OK.
 Prova del 9 sul brick deployato: bulk-restore 11/11 PASS — resurrezione,
 eventi thin batch-correlati sigillati, atomicità ERR01, cap wire.
+
+### W-EV.3c — bulk update TIC (2026-12-23)
+
+**Doc receipts**:
+- repository.ts updateMany — FLE interception (partition base/secured per
+  row, recursion base-only, seal+ext upsert nella stessa tx, rows secured-
+  only skippano la macchina base ma resealano), seq-bound claims, temp table
+  con valori update staged per row + audit cols inline (updated_at
+  DAL_NOW_SQL, updated_by actor), SET col=tmp.col + auditSetCols,
+  ambiguity/stale/race guards identici ai gemelli, writeOnceDiagnose per
+  writeMode=once, audit UPDATE con delta snapshot (esclude created_* E
+  deleted_* a differenza del delete), events bulk_update thin
+- entity-service.ts bulkUpdate — audit port sempre passato, eventOpts,
+  matchBy uuid, NO reasons (update non le porta)
+- executor.py execute_update — python single-row: partition_secured_keys,
+  seal_secured_values + write_ext_row + ram write-through esistenti;
+  unique-conflict guard ERR04/ERR05 inline
+- entities.py:28-45 — test_item colonne: name unique, note nullable,
+  enabled bool, secret_note secured cold, secret_code secured hot
+- entity_router.py bulk_update_handler — merged = [{**item, **set}] uniform
+  shape by construction; allowlist filtra audited/managed/immutable/
+  calculated/uid/version
+
+**Boundary ledgered (struttura vacua in python oggi)**: write-once plane
+assente dal meta model python (diagnose writeOnce non implementabile —
+debito write-once già ledgered, la diagnose arriverà col piano); seq-bound
+plane assente (nessuna colonna seq in python). Unique conflicts in bulk:
+nessuna diagnosi dedicata NEL RIFERIMENTO — PG 23505 naturale → rollback
+atomic + mapper wire esistente (ERR04/ERR05 409) — comportamento onesto
+per costruzione.
+
+**RAM coherence**: gli eventi thin bulk_update → refresh_row via dispatch
+W-EV.2 — l'indice si auto-cura post-commit, niente write-through eager nel
+bulk (il reference design: thin events, consumers re-read).
+
+**Disegno**: execute_update_many(conn, meta, rows, actor, fle_custody) —
+intercettazione FLE interna (partition per row, base machine per righe con
+base work, seal+ext per righe secured nella stessa tx); macchina temp-table
+con update cols dinamiche dalla prima riga; guards condivisi. Service
+bulk_update + brick exposure + spec 8 test.
+
+### W-EV.3c — bulk update (2026-12-23) — CHIUSA; la serie bulk wire è completa
+
+**Implementazione**: execute_update_many — la macchina più grande della
+serie: FLE interception interna (partition base/secured per key, reseal
+per-row + ext upsert DENTRO la stessa transazione), temp table con update
+cols dinamiche derivate dalla prima riga (identità/versione mai SET cols),
+valori staged per row con audit cols inline (updated_at clock_timestamp(),
+updated_by actor), SET col=tmp.col, guards condivisi, audit UPDATE con
+delta filter update-specifico (esclude created_* E deleted_*). Service
+bulk_update (thin bulk_update events), brick exposed.
+
+**Bug reale trovato e corretto sulla macchina condivisa (_BulkTx)**: la
+rilevazione dello stato transazionale via conn.info.transaction_status era
+una corsa — una lettura concorrente sulla connessione condivisa rende lo
+status ACTIVE(1) al momento del check → owned=False erroneo → nessuna
+transazione aperta → CREATE TEMP TABLE ON COMMIT DROP committa istantaneamente
+in modalità autocommit e la staging table muore colla sua stessa istruzione
+(flaky intermittente misurato in suite: insert UndefinedTable). Fix: aprire
+SEMPRE il contesto transazionale — psycopg annida transaction() come
+SAVEPOINT quando il chiamante possiede già una tx, che è ESATTAMENTE la
+semantica del riferimento (nested BEGIN no-op, COMMIT mai precoce: il
+RELEASE del savepoint non committa nulla di esterno, il rollback annulla
+solo il lavoro dell'op). La direzione sicura è possedere: il caso peggiore
+è comportamento corretto. Fix condiviso dai tre gemelli — le sonde delete/
+restore sul vivo restano 11/11.
+
+**Misure**: RED genuino 6/8 FAIL (test_06/07 ok onesti — validazione wire
+preesistente). GREEN 8/8 — incluso test_03 FLE: il nuovo plaintext risponde
+alla hot query, il vecchio mai più, ciphertext-only at rest verificato nel
+test_items_pii; test_08 atomicità mista: batch base+secured avvelenato non
+lascia NESSUNA delle due scritture (una tx, una verità). Tribunale
+write-path 10/10 intatto. dal-py regression OK. Brick suite 76/76 OK.
+Prova del 9 sul brick deployato: bulk-update 11/11 PASS + delete 11/11 +
+restore 11/11 col _BulkTx corretto.
+
+**La serie bulk wire è COMPLETA**: tutte e tre le operazioni wire-esposte
+(delete/restore/update) esistono, atomiche, evented, misurate sul vivo.
+Frontier restanti ledgered: hardDeleteMany + addMany (internal bulk plane),
+matchBy compositi, write-once plane, reasons plane, tribunale byte-exact
+bulk execution (estrazione governance).
