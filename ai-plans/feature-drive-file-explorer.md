@@ -1186,3 +1186,21 @@ Verdetto TIC ratificato: la regola check-standards interdice l'authoring di voca
 - sdk: branch `feature/drive-explorer-r7` creato ex-novo (non esisteva — prima volta che la lane tocca sdk), commit 8c3fea3 solo del file proprio, push -u fatto.
 - ANOMALIA riportata all'utente (decisione pendente): modifiche straniere non-commesse in sdk develop (team/team_member permissions, 21-dic) e us develop (chancellor docs) — NON toccate, restano nel working tree. Debito pre-esistente scoperto: check:standards ROSSA su develop per 5 violazioni display-coerce in ExplorerPage.svelte (debito dai round 1-4 mergiati) — cura pianificata dentro il rewire R7.1e.
 - APERTI per R7.1b: core repo entity-meta schema (entity_custom_actions), sdk synthesis placement entity + anti-squatting boot, poi machine FE, avalon, rewire.
+
+### Ledger — MIGRAZIONE LANE clone-per-feature (2026-12-23) — la violazione e la cura
+
+**LA VIOLAZIONE (ammissione)**: round 1-6 + questa sessione hanno lavorato negli alberi macchina (D:\git\primebrick\primebrick-*) — branching e modifiche dove la dottrina (gitflow.md parallel-lanes era 2026-12-17 + F1-a 2026-12-18 "repo clonati ogni volta per avere feature separati... QUESTO È L'OBIETTIVO" + F2-b enforcement duro) impone lane isolate. I container docker dev montano l'intero albero macchina e lo ESEGUONO (verificato: avalon-dev cwd=/mnt/host/d/git/primebrick/primebrick-us-v3/avalon con watch su sdk/dal/core/decimal macchina) — ogni edit macchina entra nello stack condiviso di tutte le lane.
+
+**LA CURA — lane root `_lanes/drivex/` costruita e operativa**:
+- 19 worktree creati: primebrick-workspace (mosso da ws-drivex-wt via `git worktree move`) + 18 repo del workspace yaml. fe/ui/sdk su `feature/drive-explorer-r7` (detached→branch dopo liberazione macchina), us/core/altri detached a develop — i branch r7 NASCERANNO nei worktree lane quando il lavoro li tocca
+- pnpm install lane: 83s, 2010 pacchetti riusati dallo store condiviso (D:/git/primebrick/.pnpm-store), prepare tutti verdi
+- PROVA installazione: typecheck lane fe exit 0; check-standards lane: 6 hit handcrafted identici (frode ancora viva, corretto)
+- Alberi macchina ripristinati: fe/ui/sdk su `develop`; file sporchi estranei (team/team_member sdk, licenses ui) preservati intatti — zero perdita, zero entanglement
+- vite: il servizio dev-stack macchina fermato via ws-share-wt (era tracked, non user-started); la lane ha il suo dev-stack con ROOT=lane root per costruzione clone-aware
+
+**SCOPERTA ENFORCEMENT END-TO-END**: il boot vite lane fallisce al predev — check:standards rossa con 11 violazioni (6 frode + 5 display-coerce). Il gate impedisce il boot finché l'albero non è sano: l'enforcement funziona esattamente come disegnato.
+- display-coerce (debito round 1-4, 5 siti): PAGATO — toDisplayString boundary conversions, fe commit 561d3fc0, gate display-coerce zero hit
+- frode (6 hit): morte pianificata nel rewire — SEQUENZA RIVISTA per sbloccare la verifica browser il prima possibile: (1) R7.1d' entità file server-side in avalon — lo schema meta row/bulk custom actions ESISTE GIÀ (dict page), zero attese su core/sdk; (2) R7.1e' rewire explorer su meta servita → frode muore → gate verde → vite boota → spec verificabile; (3) il canale entity-actions toolbar (core+sdk+machine) resta estensione additiva successiva
+- vite lane NON avviato (impossibile finché la frode vive) — verifica browser sospesa fino al rewire, typecheck/lint verificano le slice intermedie
+
+**APERTO**: wiring container avalon lane (necessario per R7.1d') — dev-stack lane risolve i path lane per costruzione; collisione nome/porta col primebrick-avalon-dev condiviso da risolvere (lane prende le porte standard mentre la lane è attiva — gli altri brick del fleet restano condivisi).
