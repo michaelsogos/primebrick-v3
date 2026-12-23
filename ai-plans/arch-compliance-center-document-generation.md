@@ -312,6 +312,14 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### REMEDIATION PLAN strutturale — SELF-RULES iniettate ogni turno (2026-12-23)
+
+Ordine utente: "ZERO SCUSE ma un iper critico alla dobbie remediation plan per fare in modo che non succede piu'". Prodotto `ai-plans/SELF-RULES.md` — 9 regole, ognuna cita il fallimento che l'ha generata: R1 census-closure obbligatorio prima di qualsiasi sintesi; R2 fatti citati o "non so"; R3 precedente mostra cosa ESISTE mai cosa e' GIUSTO; R4 le negazioni dichiarano il perimetro; R5 mai riaprire DECISIONS; R6 domande solo a censimento chiuso; R7 misure solo da protocollo ratificato; R8 ledger registra fallimenti come successi + no pipe-truncation evidence; R9 anomalia = stop, il frame muore il fatto resta.
+
+**Meccanismo fisico**: `protocol-inject.mjs` esteso — SELF-RULES iniettato ad ogni prompt utente e dopo ogni compaction insieme a DECISIONS.md. Verificato empiricamente: subprocesso reale, output contiene le regole (misura: 9887 chars iniettati, R1/R3 presenti). La memoria decade, il file no — stessa proprieta' dell'indice decisioni.
+
+**Nota sul passo 6 del workflow**: la lettura onesta del rimprovero — i turni finivano in loop di analisi/domande premature senza mai completare un ciclo governed intero; la disciplina census-closure (R1) e' la cura strutturale: o il censimento chiude e il ciclo avanza, o si legge — non esiste il terzo stato in cui sono vissuto.
+
 ### CORREZIONE 2 — herald e' SBAGLIATO + workflow violato (2026-12-23)
 
 **Fatto ratificato**: herald e' legacy NON compliant alla dottrina file — `mjml_source`/`body_html`/`body_text` sono contenuti pesanti in colonne PG (`0001_herald_schema.sql:44-46`). Non e' un precedente saggio da copiare: e' una violazione da convergere. Il precedente mostra COSA ESISTE, mai COSA E' GIUSTO — la giustezza viene dalla dottrina, non dalla copia. La convergenza herald (corpi mail in avalon) e' lavoro ledgered, fuori dalla campagna Blaise.

@@ -65,6 +65,21 @@ function decisionsBlock() {
   }
 }
 
+// SELF-RULES — the Dobb remediation plan (ratified 2026-12-23 after the
+// file-doctrine explosion): the failure-citing discipline rules, injected
+// every turn exactly like the decisions index — memory decays, this file
+// does not. Same silent degradation contract.
+function selfRulesBlock() {
+  try {
+    const root = fwd(process.env.DEVIN_PROJECT_DIR ?? "D:/git/primebrick");
+    const text = readFileSync(join(root, "primebrick-workspace", "ai-plans", "SELF-RULES.md"), "utf8").trim();
+    if (!text) return "";
+    return `\n\nSELF-RULES — disciplina dell'agente, ogni regola cita il suo fallimento. Violazione = cestino a vista:\n${text}`;
+  } catch {
+    return "";
+  }
+}
+
 const evt = await readStdin();
 if (!evt) process.exit(0);
 
@@ -73,6 +88,6 @@ if (name !== "UserPromptSubmit" && name !== "PostCompaction") process.exit(0);
 
 const suffix = name === "PostCompaction" ? "\n[re-iniettato dopo compaction — la memoria decade, il protocollo no]" : "";
 process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + suffix },
+  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + selfRulesBlock() + suffix },
 }));
 process.exit(0);
