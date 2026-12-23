@@ -312,6 +312,27 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P3 — CENSUS ROUND 2 drive/registration/multipart — chiuso, completo: SI' (2026-12-23)
+
+**Fonti**:
+- `avalon/src/domain/entities/namespace_entity.ts:29` — colonna `owning_module` GIA' PROGETTATA: il drive del modulo era atteso dallo schema. Visibility default private, org_uuid/owner_user_uuid nullable — il modulo e' il terzo tipo di ownership.
+- `avalon/src/services/files-browser.ts:75-113` — convenzione namespace personal: code `personal-<uuid>`, JIT-provisioned first access, race-safe (create + winner fallback), ownership colonna reale queryable. Il drive-modulo segue lo stesso stampo.
+- `avalon/src/controllers/http/files-actions-route.ts:61-63` — `callerUuid` RIFIUTA attori system: "the personal files space belongs to people" — la barriera esiste in codice.
+- `avalon/src/adapters/auth-ports-adapter.ts:43` — header `x-user-is-system` — il fabric auth ha GIA' il concetto di attore system propagato dal gateway.
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:273-300` — service.register payload: endpoints (entities/callables/fieldsecurity derivati dalla dichiarazione routes), nav self-declaration, events census (subjects NATS emessi), partOf/labelKey. E' il canale self-declaration del boot — la registration dei template si aggancia qui come flusso, coi bytes che viaggiano nel bytepath separatamente.
+- `arch-object-storage.md` (storage-contract.json multipart_semantics ratificato): multipart = Create sessione → UploadPart streama nello STESSO ingest staging con sha256 per-parte → Complete concatena server-side + gate L1/L2 sui bytes assemblati + UNA object_version. Scan gate strutturalmente non bypassabile: nessuna riga metadata prima del Complete gated.
+- `primebrick-us-v3/lancelot/src/controllers/http/proxy.router.ts` — lancelot e' il proxy unico: FE e brick entrano per la stessa porta.
+- Consumers bytepath oggi: solo FE explorer (`ExplorerPage.svelte`) — nessun brick scrive cross-service ancora: il write-path brick e' costruzione nuova confermata.
+
+**Ratifiche utente 2026-12-23 (esplosione dottrinale — confini fissati)**:
+1. Template = DEL MODULO/BRICK — ne' pubblico ne' privato. Page del brick per editing, entity del brick + avalon per bytes. Drive autogestito dal brick solo.
+2. PDF interpolati → drive personale utente, cartella Downloads in "I Miei File". RBAC modulo endpoint (barriera 1) + ACL (barriera 2) — logica universale.
+3. Brick self-registration: RBAC isSystem + ACL limitato al proprio spazio autogestito.
+4. Downloads default oggi; download-dialog nice-to-have ledgered in fondo.
+5. Stessa meccanica multipart per FE e brick — entry point diversi.
+
+**Domanda utente da rispondere con analisi**: REBATE SYNC vs ASYNC per (a) template registration boot, (b) edit-save template, (c) deposito PDF generati.
+
 ### P3 — CENSUS-CLOSURE (regime R1) + design entita' + domande sopravvissute (2026-12-23)
 
 **Census-closure — fonti lette integralmente, censimento completo: SI'**:
