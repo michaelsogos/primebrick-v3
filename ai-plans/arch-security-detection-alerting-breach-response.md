@@ -559,6 +559,29 @@ Script: `scripts/security-anomaly-entity-proof.test.mjs` — la verità come la 
 - E7 boot pulito del brick con migration applicata (log witness, no fatal)
 al chokepoint streamEntityExport — ordine esatto in COLD START section.
 
+### TASK 13 CHIUSO — spec GREEN 8/8 + prova del 9 integrale (2026-12-23)
+
+**Spec GREEN 8/8** misurata sullo stack live: N0 witness, E1 colonne ratificate, E2 openapi artifact `dist/docs-pack/openapi.json` 15 hit security_anomaly (correzione di misura ledgered: l'emissione docs scrive nel pack dist, la spec misurava il path sbagliato — corretta la MISURA mai l'implementazione), E3 audit+partman, E4 translations 9 righe, E5 permessi SDK, E6 bun test 9/9 in-container, E7 log puliti.
+
+**Prova del 9 profonda — la claim portante del design verificata per davvero.** Una scrittura attraverso il machinery reale (DomainService inside actorSession) ha prodotto IN UNA SOLA OPERAZIONE:
+1. la riga in `bedivere.security_anomalies` con tutte le colonne popolate;
+2. la riga audit in `bedivere.security_anomalies_audit` con `changed_by_name` popolato — **validando l'emenda manuale della patch** (il generatore l'aveva omessa, vedi debito sotto) e l'attribution snapshot frozen;
+3. **l'evento NATS automatico** catturato su subject `events.bedivere.security_anomaly.<uuid>` — envelope CIFRATO wire-shape `{"enc":1,"gen":384,"iv":...,"data":...}`, 2083 bytes, zero righe di emissione scritte. La claim "l'allarme arriva gratis per costruzione" è PROVATA, non assunta. herald può legare le regole da oggi.
+
+**Verità investigata durante la prova (3 fallimenti di sonda prima del verdetto — onestà integrale)**:
+- La sonda nuda (initDal+connect soli) catturava zero eventi: causa ambientale della sonda, MAI del machinery — il wire NATS è **envelope-only cifrato per costruzione** (`MESSAGE_KEY_PROVIDER_UNAVAILABLE: refusing to publish plaintext`): ogni publish esige il fabric message-key provider, che il boot reale arma da vault material via `SecretVaultReader`+`MessageKeyProvider` (create-microservice step 2.6). La sonda fedele replica quella catena in 15 righe — allora il publish ACKa JetStream (seq reale misurato) e l'evento di scrittura arriva.
+- Ordine di boot vincolante: initDal PRIMA del connect — `wireEntityEventEmission` arma gli effetti NATS sull'hook onConnect; connettere prima del wiring non fa mai scattare l'hook (bug di sonda misurato una volta, corretto).
+- Scoperta di design platform: l'emissione evento è fire-and-forget nel write path per costruzione (`void port.emit().catch()` — la scrittura è la verità, l'evento è side-effect; un emit fallito non fallisce mai la scrittura). Conseguenza operativa da non dimenticare: un brick che perde connettività/materiali crypto scrive comunque — gli eventi si perdono silenziosi (logged `[DAL Entity Event Error]` se il logger è in cfg, noop altrimenti). Per herald questo significa: le regole di notifica sono best-effort per costruzione — accettabile per allarmi (l'anomalia RESTA nel database consultabile), da dichiarare nella user-guide.
+- Stream `ENTITY_EVENTS` verificato esistente sul server con subjects `[events.>]` — coverage completa per ogni brick presente e futuro, nessuna provisioning per-brick necessaria.
+- Cleanup integrale: 3 righe fixture + 3 audit rimosse, file sonda eliminati, spec riconfermata GREEN 8/8 post-cleanup.
+
+**DEBITO PLATFORM ledgered — dal patch generator drift**: `db:meta:compare` genera la audit table SENZA la colonna `changed_by_name`, ma il runtime dal la scrive SEMPRE (`makeTableAuditPort`, audit-log-entity, entity-service) — una patch non emendata renderebbe l'audit insert runtime-breaking (column missing). Emendata a mano la patch bedivere (legittimo: mai applicata prima). Il fix del GENERATORE appartiene alla lane dal-pg — ricevuta: patch generata `20261223155324` (pre-emenda) vs runtime `primebrick-dal-v3/src/entity/entity-service.ts` + `audit/audit-log-entity.ts:69`.
+
+**Tecnica probe-sonda documentata per le prossime sessioni**: verifica evento emissione = bun script in-container con boot-chain fedele (initDal → SecretVaultReader(getDal().getPool(), schema system) → MessageKeyProvider.refresh → setMessageKeyProvider → connect → subscribe raw wildcard → scrittura svc in actorSession → cattura). File sonda temporanei, eliminati dopo uso.
+
+Commit: brick in `feature/bedivere-scaffold`, workspace in `feature/security-lane` — vedi git log.
+
+
 ---
 
 ## Mandato documentale (R-D7) — struttura vincolante

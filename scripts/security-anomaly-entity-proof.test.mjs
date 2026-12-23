@@ -39,11 +39,10 @@ try {
 // anche grep dei file emessi nel brick (docs output) — il conteggio log basta se la emissione stampa i path
 let fileHit = 0;
 try {
-  const g = execSync('docker exec primebrick-bedivere-dev sh -c "grep -rl security_anomaly docs/ 2>/dev/null | head -3"', { stdio: ["ignore", "pipe", "ignore"], timeout: 30000 }).toString().trim();
-  fileHit = g ? g.split("
-").length : 0;
+  const g = execSync('docker exec primebrick-bedivere-dev sh -c "grep -c security_anomaly dist/docs-pack/openapi.json 2>/dev/null"', { stdio: ["ignore", "pipe", "ignore"], timeout: 30000 }).toString().trim();
+  fileHit = parseInt(g || "0") || 0;
 } catch {}
-check("E2", "openapi emesso dichiara rotte security_anomaly (artifact, mai vacuo)", pathsHit >= 3 || fileHit >= 1, `${emitDetail} | files=${fileHit}`);
+check("E2", "openapi emesso dichiara rotte security_anomaly (artifact dist/docs-pack/openapi.json, mai vacuo)", fileHit >= 5, `${emitDetail} | artifact_hits=${fileHit}`);
 
 // E3 — audit trail materializzato e partizionato
 const auditCount = psql("select count(*) from information_schema.tables where table_schema='bedivere' and table_name='security_anomalies_audit'");
