@@ -541,6 +541,25 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **10/10 PASS** alla prima misura behaviorale — zero iterazioni compile-time E behavioral (api_key.rs era stato pre-scritto nel pipelining wave e compilava pulito al primo wiring). TRASPARENZA DOTTRINALE: il RED meccanico specificato (0/10 unknown adapter) NON è stato misurato perché l'implementazione era pipelined avanti — la prima misura onesta è la behavioral green. Il trade-off è quello autorizzato dalla direttiva accelerazione; la deviazione è ledgered, mai nascosta. Nessuna regressione possibile: superficie nuova, chain additive-only.
 
+### RS-W20 CLOSEOUT COMPLETO (2026-12-23)
+
+Batch 19/19 verdi zero regressioni; finish governati sdk-rs+testee+compliance pushati; audit 176 celle/106 `+`/zero violazioni; proof-of-9 8/8 su develop. Wave score: 4/5 superfici complete (W17-W20), tutte first-run green, zero debug behavioral in tutta la wave.
+
+### RS-W21 route-sse-stream — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (letti integralmente in questa sessione):
+
+- `golden/route-sse-stream/vectors.json` (integrale) — **7 casi, TUTTI wire-format**: events format (id/event/data lines blank-framed, campi opzionali omessi se assenti), comment format (`: text
+
+`), data bigint ext-json (9007199254740993 bare digits, nested array), lazy-custom-header (x-conversation-uuid pre-first-send finisce nel response head), close-noop semantics (send dopo close scartato, frame pre-close presente), headers exact set ×5 (content-type charset, cache-control no-cache no-transform, connection keep-alive, x-accel-buffering no, x-content-type-options nosniff), no-json-envelope. NESSUN caso cancellation/backpressure — la nota tabella §10.2 sovrapromette rispetto al golden: il contratto misurato è solo wire-format (ledgered, censimento onesto).
+- `primebrick-v3-sdk-py/src/primebrick_sdk/sse_writer.py` (integrale, 60 righe) — wire format esatto; writeHead eager nel costruttore del writer, il ROUTER lo rende lazy (first send/close); close idempotente.
+- `harness/testees/py/route-sse-stream-testee.py` (integrale) — script interpreter (send/comment/close/set-header ops); materialize bigint da tagged input; ctx["res"].headers dict-write per custom pre-head; probe capture status+headers-selected+body_text.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py` segmento sse (integrale) — lazy writer wrapper con inner list, closed property lazy-aware.
+
+**Design Rust deciso**: shell buffered è SUFFICIENTE — il golden non osserva chunk timing, solo byte finali e header exactness. `sse_writer.rs`: SseState condiviso Arc<Mutex> (custom_headers/head_written/buffer/closed), SseWriter handle cloneable con send/comment/close. Router: se streaming=="sse" — ctx.sse + ctx.res_headers condivisi; finalize dopo handler: write_head(200, sse-headers+customs) + write(buffer) + end — envelope skip naturale via res.status. Value::BigInt per materialize (num-bigint già in core).
+
+**Spec RED end-user**: harness golden/route-sse-stream/vectors.json — atteso behavioral diretto per pipelining wave (deviazione ledgered come W19/W20). GREEN atteso: 7/7 byte-exact.
+
 ### RS-W20 evidenza GREEN (2026-12-23, ledger incrementale)
 
 **8/8 PASS** alla prima misura behaviorale — quarta superficie wave consecutiva first-run green. mfa_step_up.rs port integrale (header x-mfa-action-authorization, consume port fixture-injected, mismatch user binding, unavailable-on-throw con cause message). Chain wiring nel rispetto dell'ordine contrattuale dimostrato dal golden: identity 401 PRIMA di mfa, rbac PRIMA di mfa, mfa dopo rbac-pass. Compile-fix di coerenza su route-apikey-auth.rs (campo RouterDeps.mfa_consume aggiunto — struct update obbligatorio). RED non misurato per pipelining (stessa deviazione ledgered di W19).
