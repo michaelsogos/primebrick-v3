@@ -34,6 +34,8 @@
 - [2026-12-23] **nice-to-have download dialog** — in fondo a tutto: dialog per scegliere il percorso destinazione download invece di Downloads default. Feature futura dopo tutto il resto, NON PERDERLA → piano backlog
 - [2026-12-23] **rebate sync/async caso-per-caso** — ratificato "MI SEMBRA CORRETTO": SYNC dove un umano o un boot attende (template registration boot, edit-save dalla page), ASYNC dove la pipeline e' gia' asincrona (deposito PDF generati dentro il flusso Blaise). Meccanica multipart identica ovunque → piano Parte C0
 
+- [2026-12-23] **cross-lane → dal-pg: UserProfileRefEntity dichiara colonna fantasma id** — la rs-lane ha misurato in T5 che `public.user_profiles` NON ha colonna `id` (pkey su uuid — verificato live: `select indexdef from pg_indexes` e information_schema); il ref entity dal-pg `src/entities/user-profile-ref-entity.ts:25-27` la dichiara `@Key() @Column bigint` e sopravvive solo perche' il join audit non la proietta mai — il primo consumer che la proietta crasha `column user_profiles.id does not exist` (misurato in blaise). Chi possiede il dal valuti la rimozione; la proiezione blaise corretta (uuid Key) e' il riferimento → `arch-compliance-center-document-generation.md` T5 ledger incidente 2
+
 ## Campagna security / detection / breach-response
 
 - [2026-12-23] **export alerting >250 SÌ, tetto righe MAI** — alerting per esportazioni superiori a 250 record nel sistema alerting/monitoring insieme a compliance e conformity; IL TETTO DI RIGHE ASSOLUTAMENTE NO — export stream resta unbounded, la risposta è osservabilità → `arch-security-detection-alerting-breach-response.md`

@@ -379,6 +379,48 @@ la nuova architettura, non un macchinario a sé.
 
 **Aperto ledgered**: avalon NON valida l'esistenza cross-schema dell'user_uuid target (nessun precedente cross-schema in fleet — trust model servizio firmato accettato; junk-namespace per uuid fantasma e' bounded da quota, rumore operativo mai rischio sicurezza — da ratificare se serve hardening). R.1 download semantics (mail+link): la consegna in drive e' il trasporto documento; la NOTIFICA all'utente (mail con link alla pagina autenticata) e' il task successivo della campagna — herald.
 
+### T5 — CENSUS-CLOSURE notifica mail con link autenticato (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Ratifica vincolante (DECISIONS R.1, ribadita verbatim utente a inizio T5)**: default = file inviati VIA MAIL sempre, mail con LINK alla pagina autenticata — MAI bearer anonimo; allegato in mail e download immediato FE sono opt-in admin, NON default.
+
+**Herald — la machina mail esiste completa e VIVA**:
+- `herald/src/controllers/nats-sub/email-send.ts:8` — soggetto `herald.send.email`, durable JetStream, queue herald, machine door dichiarata: `permissions: [HERALD_SEND_EMAIL, SYSTEM_PROCESS]` — il sentinella SYSTEM_PROCESS e' la porta machine legittima (welcome/kms precedent)
+- `herald/src/controllers/nats-sub/types.ts` — SendEmailSchema strict: template_code + variables + to (INDIRIZZI email, mai uuid) + language_iso opzionale + entity_table/uuid traceability — NESSUN campo attachments (perimetro: types.ts + email-service.ts grep zero hit) — opt-in allegato R.1 richiede costruzione herald futura, ledgered fuori T5
+- `herald/src/services/email-service.ts:266-279` — pipeline mjml R3-cutover: content_mjml + sezioni std_header/std_footer, Brevo provider reale; legacy inline solo per righe non migrate
+- LIVE TRUTH: 251 righe sender_log (120 sent/117 failed/14 blocked), provider brevo configurato — la spec witnessa sender_log (interpolated_sent_message, recipients, status), mai la consegna brevo a domini finti
+- template seed pattern `herald/db-meta/patches/20270120100000_seed_drive_share_link_template.sql` — INSERT-per-lingua content_mjml+variables jsonb, idempotent WHERE NOT EXISTS; 7 lingue canoniche: de-DE en-GB en-US es-ES fr-FR it-IT pt-PT
+
+**Il precedente canonico brick→herald (avalon files-sharing.ts:471-496)**: `NatsClient.publish("herald.send.email", request, buildNatsAuthHeaders(systemAuthUser(actor), await getAuthConfig()))` — fire-and-forget con warn soft, template_code + variables. R3-verdetto: compliant PER LA MECCANICA di invio; NON modello per la semantica del link (share_download e' bearer anonimo per design dello sharing esterno — feature diversa, T5 usa link autenticato per ratifica R.1)
+
+**Risoluzione user uuid → email**: `public.user_profiles` porta colonna `email` (verita' DB live); `primebrick-dal-v3/src/meta/schema-domain.ts:64` — PLATFORM_SHARED_TABLES = user_profiles/translations/service_registry esenti dal domain check per costruzione: un brick PUO' proiettare user_profiles read-only legalmente. Nessun precedente consumer in us-v3 (perimetro grep src/*) — blaise dichiara la propria proiezione thin (uuid+email+display_name), mai scrittura, mai entita' completa (resta del BE)
+
+**Deep-link autenticato**: `avalon/src/nav-declaration.ts:171` — route `/avalon/files/personal` kind explorer host-rendered — la pagina autenticata "I Miei File" esiste; ExplorerPage non lega prefix a query-param (perimetro: ExplorerPage.svelte grep) — il link punta alla pagina, l'utente vede Downloads in root; deep-link-to-folder e' enhancement FE ledgered. `frontend_url` config key esiste in lancelot ("public base URL of the frontend, used in emails and links" — seed translations lancelot:1598) — blaise seeda la propria copia (precedente avalon_base_url per-brick)
+
+**Design T5 vincolato**: worker blaise post-delivery user-drive → risolve email via proiezione user_profiles → publish herald.send.email SYSTEM_PROCESS template `document_ready` con variables {file_name, files_link, document_name, generated_at} → herald renderizza+dispaccia, sender_log witnessa. Staging channel (no requester) → nessuna notifica (nessuno da avvisare). Config `document_delivery_mode` seed default `email-link`: valori futuri email-attachment/fe-download non implementati — worker warn loud + skip (mai fallback nascosto, mai fake behavior). Template seed 7 lingue, audience UTENTE PIATTAFORMA (link richiede account, copy coerente — diverso dal chrome external dello share)
+
+### T5 — LEDGER notifica mail con link autenticato (2026-12-23)
+
+**Verdict: GREEN 5/5 in-session (69.5s, run finale)** — spec `primebrick-workspace/scripts/blaise-t5-delivery-notification.test.mjs`. Prova ultima: mail reale `sent` a `e2e-t5-recipient@e2e.local` — destinatario per-utente corretto, HTML renderizzato con `<a href="http://localhost:5173/avalon/files/personal">` e nome file `gdpr-registry-2026-12-23.pdf`.
+
+**RED misurato INTEGRALE prima di implementare** (disciplina corretta questa volta): A1 rosso su timeout sender_log (216s — nessuna notifica esisteva), C1 rosso su config assente, B1 verde preesistente onesto. A2 rosso su comportamento preesistente → investigato PRIMA di implementare: la SPA serve lo shell pubblico per costruzione e la guardia e' client-side — spec mal disegnata, ridisegnata sul boundary vero (files_list API 401 senza sessione — la prova onesta che il link non porta capability).
+
+**Costruito**:
+- herald seed `20261223160000_seed_document_ready_template.sql` — template document_ready ×7 lingue canoniche, audience utente piattaforma (copy: serve il tuo account — opposto dello share chrome)
+- blaise seed `20261223160000_seed_delivery_notification_config.sql` — document_delivery_mode=email-link (default ratificato R.1, forma dichiarata) + frontend_url browser-plane + 28 righe traduzioni ×7 lingue brick-scoped (lezione i18n T1/T3 non ripetuta)
+- blaise `user_directory_ref_entity.ts` — proiezione read-only public.user_profiles (uuid+email+display_name) fuori registry, legale per PLATFORM_SHARED_TABLES
+- blaise `delivery-notifier.ts` — risoluzione email, config-mode gate (modi futuri warn loud + skip, mai fake), publish herald.send.email SYSTEM_PROCESS con entity trace generation_requests
+- worker wiring — notifica post-delivery user-drive, fire-and-forget mai fatale per la generazione
+
+**Incidenti e correzioni — tutti onestamente registrati**:
+1. **Firma key-id mismatch**: firmato con `--key-id dev-micha` mentre il file chiave e' dev-micha-3 (keyring ne porta tre) — manifest_bad_signature fail-closed corretto, un boot hot-reload crasho' nella finestra. Ri-firmato dev-micha-3, applicato verificato. Lezione: leggere keys.json prima di firmare
+2. **Phantom id copiato**: user_profiles NON ha colonna id (pkey su uuid) — la mia proiezione copiava UserProfileRefEntity dal-pg che la dichiara. Il worker falliva `column user_profiles.id does not exist` — pescato osservando i log durante il GREEN. ANOMALIA CROSS-LANE: il ref dal-pg dichiara colonna fantasma, sopravvive perche' il join audit non la proietta mai — nota in DECISIONS per la lane proprietaria
+3. **taskkill //IM node.exe incauto**: kill blanket di tutti i processi node host per fermare una spec — colpiti solo processi stale Dec 9/12 per fortuna. Lezione: kill_shell sul shell_id o PID mirato, MAI blanket
+4. **Harness ACTOR_EMAIL bug**: test-auth-actor.mjs inseriva la costante e2e_spec_admin@e2e.local per OGNI attore — la mail T5 iniziale ando' al destinatario "sbagliato" che era poi quello fedele ai dati user_profiles. R9-stop eseguito, catena tracciata, causa radice nello harness non nella piattaforma: la mia risoluzione era corretta. Fix per-actor email, spec rilanciata — verdetto finale per-utente onesto
+5. **Outbound guard discovery**: herald blocca destinatari fuori whitelist (meccanismo ratificato anti-test-traffic) — e2e.local escluso per costruzione. Pattern arrange/restore nella spec: whitelist temporanea e2e.local, ripristino in finally ambo i percorsi — zero residui piattaforma
+6. Migration timing: "0 applied N skipped" alle corse manuali perche' i boot hot-reload avevano gia' applicato — ricostruzione coerente col fail-closed, DB verificato come unica fonte
+
+**Aperto ledgered**: opt-in R.1 email-attachment richiede herald attachments (assenti — zero campo in SendEmailSchema) e fe-download richiede UI generazione — task futuri T6/T7; deep-link-to-folder nella explorer (query-param prefix) enhancement FE; lingue notifica — user_profiles non porta preferenza lingua, herald usa il default transazionale.
+
 ## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
 
 | # | Task | Status | When | Notes |

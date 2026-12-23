@@ -261,7 +261,7 @@ export async function mintEphemeralAdminActor(actorName = ACTOR_NAME) {
      idp_is_admin, idp_is_verified, idp_email_verified, idp_issuer, roles, last_synced_at,
      created_at, created_by, updated_at, updated_by, version,
      auth_method_enforcer_dismissed)
-    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(ACTOR_EMAIL)}, ${sqlString(ACTOR_DISPLAY)},
+    VALUES (${sqlString(uuidV7())}, ${sqlString(casdoorUser.id)}, ${sqlString(`${actorName}@e2e.local`)}, ${sqlString(ACTOR_DISPLAY)},
      ${sqlString(cfg.org)}, ${sqlString(actorName)}, '#4f46e5', 'TA',
      true, true, true, ${sqlString(cfg.endpoint)}, '["administrators"]', NOW(),
      NOW(), 'e2e-setup', NOW(), 'e2e-setup', 1,
