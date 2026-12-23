@@ -1422,6 +1422,13 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - compliance: cella chirurgica + evidenza fresca 42/0; audit 180 celle / 113 verdi concordi / zero violazioni. Lane cs ancora in cantiere — stessa dottrina W24 applicata e documentata nel commit.
 - proof-of-9 su develop mergiato: 42/42.
 
+**Closeout W26 completo**:
+- chain dal-rs + sdk-rs verdi; ri-misura disciplinare post-chain tripla: meta-merge 10/10, entity-meta 1/1, crud-core 14/14.
+- batch regressioni 25 superfici: 25/25 verdi (~350 casi; write-path 10/10 anche dentro il batch stavolta).
+- finish governati dal-rs + sdk-rs + testee pushati.
+- compliance: cella chirurgica + evidenza fresca 10/0; audit 180 celle / zero discrepanze md-json / diff esattamente una superficie. Lane cs ancora in cantiere (commit utente fino alle 11:28) — dottrina chirurgica documentata nel commit.
+- proof-of-9 su develop mergiato: 10/10.
+
 ### RS-W26 entity-meta-merge — receipts + spec
 
 **Misura**: golden/entity-meta-merge/vectors.json — 10 casi (canonical-audit-family, authored-default-override, hidden-opt-out, unknown-column-key, order-rearranged, secured-auto-derived, secured-cold-declared, secured-hot-declared, secured-cold-contradiction-throws, secured-facts-authored-throws). Superficie pure-function (nessun PG live): merge del frammento authored con i fatti di classe dell'entità fixture.
