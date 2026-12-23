@@ -1369,6 +1369,14 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 
 **Spec RED**: golden 17/17 deve fallire 0/17 contro adapter inesistente (op sconosciuta) — poi misura reale.
 
+**Esecuzione**:
+- RED meccanico confermato 0/17 (unknown adapter).
+- Prima misura 10/17 — due famiglie di fallimenti diagnosticate alla radice:
+  1. ipkey/* (3 casi): oracolo binario via fixture match-mode ha rivelato ip_key letteralmente "unknown" — causa radice in http_server.rs handle_request: la request viene CLONATA verso il route handler con HttpRequest::new che azzera remote_addr; fix: propagare remote_addr nel clone.
+  2. construction/* (4 casi): il construct path dell'adapter non wrappava l'envelope {k, v} che il driver esige — solo lo scenario path lo faceva.
+- **GREEN 17/17** dopo i due fix, primo run comportamentale della catena traffic completa (extraction, ipkey canonical/CIDR/XFF, reward automaton, failopen, construction byte-exact).
+
+
 
 ### RS-W21 route-sse-stream — CLOSEOUT completo
 
