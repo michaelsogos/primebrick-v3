@@ -1428,6 +1428,11 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 
 **Spec RED**: golden 21/21 deve fallire contro adapter inesistente (unknown op) — poi misura reale.
 
+**Esecuzione**:
+- RED meccanico confermato 0/21 (unknown adapter).
+- **GREEN 21/21 al primo run behaviorale** — zero iterazioni di debug. Le patch erano state interamente preparate in /tmp durante il closeout W23 (race-free) e verificate contro il riferimento riga per riga prima dell'applicazione: validatori normalizzanti (il body validato sostituisce il raw), check-exists port integrale con messaggi byte-exact, audit-actors capability-derived, ordine literal-prima-di-/:uuid, inversione available, drop-none del fixture echo, edge clamp audit negativo.
+
+
 
 
 ### WAVE RS-W18…W22 COMPLETA — le cinque catene di protezione del router
