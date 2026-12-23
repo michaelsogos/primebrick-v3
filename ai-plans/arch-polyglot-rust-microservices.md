@@ -1407,6 +1407,23 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - compliance: una cella chirurgica + nota enumerazione; audit 180 celle / 111 verdi concordi / zero violazioni; entity-crud-core [rs] misurato fresco 14/14 dalla macchina stessa.
 - proof-of-9 su develop mergiato: 14/14.
 
+### RS-W25 entity-list-composition — receipts + spec
+
+**Superficie**: golden/entity-list-composition/vectors.json — 42 casi. NATURA DIVERSA dalle precedenti: superficie live-database, niente HTTP — misura il composition layer del DAL (make_entity_service.list) su PG reale.
+**Op harness**: list-composition-run; envelope list-composition-outcome; outcome {kind:returned,result} descritto (tag bigint/instant) oppure {kind:thrown,error,error_code}.
+
+**Doc receipts**:
+- primebrick-v3-dal-py entity_service.py (1152 righe) letto integralmente nella parte misurata: coercizioni paginazione, sort resolution fail-closed, search scoping + build_ilike_needle (backslash-star=wildcard SQL, star nudo=litterale — invertito rispetto all'intuizione), filter translation con operator vocabulary chiuso, deleted_records coercion, out-of-range probe, DTO shaping.
+- query_plane.py (238 righe) letto integralmente: fv/group/raw/expr DSL, render_filter (ILIKE ESCAPE '#', text-cast per non-text, != null-inclusive, IN positional, IS null/bool-only), render_where (deleted composition prima), build_select (COUNT(*) OVER() window, LIMIT/OFFSET).
+- entity.py dichiarazione (192 righe) — Column/EntityDecl vocabulary, audit discrimination, canonical order.
+- testee py entity-list-composition-testee.py (271 righe) — fixture entity ListItemEntity, meta authored (active searchable:false), describer con bigint tagging per colonna version + total, reset_schema DDL, service_registry teardown.
+- golden byte-exact dei casi chiave: sortable universe (solo colonne fisiche — created_at/version sortabili ma NON filterable perché assenti dal meta), filterable universe (meta filterable ∩ physical + uuid + audit actors), search allowed (scope textlike + uuid + actor columns), actor join triple per created/updated/deleted, service_registry resolution (online-first poi updated_at DESC, fallback raw token, verdict projections).
+- FLE/secured plane: assente nel fixture (zero-cost absence) — non portato.
+
+**Errori tipati**: ValidationError VALIDATION, PageSizeExceededError ERR13, PageOutOfRangeError PAGE_OUT_OF_RANGE — formato `<js_name>: <message>`.
+
+**Spec RED**: golden 42/42 deve fallire contro adapter inesistente — poi misura reale.
+
 ### RS-W24 entity-extended-ops — receipts + spec
 
 **Superficie**: golden/entity-extended-ops/vectors.json — 21 casi (tabella programma confermata).
