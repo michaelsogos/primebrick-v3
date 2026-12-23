@@ -1330,4 +1330,54 @@ Verdetto TIC ratificato: la regola check-standards interdice l'authoring di voca
 - L4 teardown: `lane stop drivex` spegne l'istanza lane e il condiviso resta su.
 
 RED atteso iniziale: 0/4 — nessun comando lane esiste.
+### R7.1f-bis — lane-identity BE validation (doc receipts, 2026-12-23)
+
+**Dottrina ricevuta (doc-first, prima dell'implementazione)**:
+- `primebrick-v3-sdk/docs/dev-guide/api-reference.mdx:10220` — resolveServiceCode:
+  il service code e' la RADICE da cui tutto discende — service_registry.code,
+  /svc/<code> proxy routes, i18n namespace `<code>.*`, NATS/schema ownership.
+  Dottrina utente verbatim 2026-12-23: "puoi usare solo il tuo service code
+  come root di qualsiasi cosa e devi rispettare la naming convention".
+  Conseguenza dottrinale: un'istanza lane `<code>_<lane>` e' LEGITTIMA perche'
+  rooted nel proprio artifact code E conforme a ^[a-z][a-z0-9_]*$ — non e'
+  identita' mutata, e' identita' di istanza rooted.
+- `primebrick-us-v3/lancelot/src/controllers/nats-sub/service-lifecycle-subscriber.ts:249-265`
+  — checkServiceCodeIntegrity implementa oggi solo exact-match: rifiuta le
+  estensioni rooted che la dottrina permette. La cura e' implementare la
+  dottrina nel gate: accettare `<derived>` o `<derived>_<suffix>` — MAI codici
+  non rooted (il gate resta un rilevatore di identita' mutate).
+- Spec end-user gia' esistente RED: scripts/drive-lane-instancing.test.mjs L1
+  (registrazione lane riesce → meta servita) — la misura end-user di questo
+  fix e' la stessa spec, non una nuova.
+
+### R7.1f GREEN — misurato end-to-end 2026-12-23 (spec 4/4)
+
+Catena dei gate superati in sessione, in ordine di comparsa empirica:
+1. integrity gate — exact-match esteso a `<derived>_<suffix>` (us-v3 9cf1dfa, 22/22 test)
+2. schema ownership — overlap ammesso quando il codice esistente e' owner-root del claimer
+3. nav part_of/prefix/access/sheet-keys — effectiveModuleCode nel sdk (bcd568d, 47/47 test):
+   il suffisso lane qualifica l'ISTANZA (registrazione, heartbeat, event subjects),
+   mai la SUPERFICIE modulo (FE prefix, access namespace, i18n/sheet keys)
+4. nav-seed gate — scope traduzioni risolto al codice modulo effettivo (us-v3 75b70b8)
+
+Misura finale (BE_BASE=lane:3091, FE_BASE=vite-lane:5173):
+- L1 PASS /svc/avalon_drivex/entities/file/meta → 200 (lane code proof)
+- L1b PASS avalon condiviso vivo contemporaneamente (404 di develop, mai clobberato)
+- L2 PASS browser: la fetch meta cavalca /svc/avalon_drivex/ (2/2)
+- L3 PASS colonna scan_state renderizzata nel browser attraverso il path lane
+
+Job-off dottrina implementata nel sdk (bcd568d): partition_maintenance/sequence_revive
+non si montano in lane — il mondo condiviso esegue la macchina operativa una sola volta.
+
+ANOMALIA STRUTTURALE REGISTRATA (decisione utente futura): service.register e'
+queue-group `primebrick-api` — ogni tentativo atterra su UN lancelot a rotazione.
+Oggi il lancelot macchina (codice pre-fix) rifiuta sempre: la registrazione lane
+converge per retry (~5 tentativi, misurato). MA quando la grammatica lane arrivera'
+in develop, il lancelot macchina ACCETTEREBBE le istanze lane nel registry macchina
+— collisione di superficie nav /avalon. La cura strutturale e' una slice di
+isolamento soggetti NATS lane-scoped — da ratificare, non iniziata.
+
+Env-channel vite lane (host-run): PUBLIC_LANE_SERVICES=avalon:avalon_drivex +
+API_ORIGIN=http://localhost:<porta-lancelot-lane>. Underscore nella mappa —
+i dash sono illegali nei codici servizio (vincolo piattaforma scoperto in sessione).
 

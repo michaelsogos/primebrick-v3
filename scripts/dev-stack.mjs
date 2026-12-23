@@ -932,7 +932,48 @@ const flags = new Set(rawArgs.filter((a) => a.startsWith('--')));
 const args = rawArgs.filter((a) => !a.startsWith('--'));
 // bare commands skip `optional` entries (opt-in services like python dev
 // fixtures/bricks) — they run only when named explicitly.
-const names = (args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional)).map(laneify);
+// fe lane wiring — vite is a host process, laneify cannot reach it: inject
+// the lane facts as env instead. Two channels, both empirical:
+//   API_ORIGIN — when a lane lancelot container runs, its published host
+//     port becomes the vite proxy target: browser traffic (/api + /svc)
+//     lands on the LANE gateway, which carries the rooted-identity gate
+//     and routes lane codes. Absent the lane gateway: machine 3001, the
+//     pre-lane behavior, byte-identical.
+//   VITE_PRIMEBRICK_LANE_SERVICES — the service-code rewrite map the FE
+//     api client consumes, discovered from the lane containers actually
+//     running (`primebrick-<svc>-<lane>` up ⇒ `<svc>:<svc>_<lane>`). Never
+//     hand-maintained: start a lane instance, the map grows; stop it, the
+//     map shrinks — the FE always speaks the truth of the runtime.
+function laneFeEnv() {
+  if (!LANE) return {};
+  const env = {};
+  try {
+    const rows = execSync('docker ps --format "{{.Names}}|{{.Ports}}"', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString().split('\n').filter((r) => r.includes(`-${LANE}|`));
+    const map = [];
+    for (const row of rows) {
+      const cname = row.split('|')[0];
+      const m = cname.match(new RegExp('^primebrick-(.+)-' + LANE + '$'));
+      if (!m) continue;
+      if (m[1] === 'lancelot') {
+        const pm = row.match(/:(\d+)->3001/);
+        if (pm) env.API_ORIGIN = `http://localhost:${pm[1]}`;
+      } else {
+        map.push(`${m[1]}:${m[1]}_${LANE}`);
+      }
+    }
+    if (map.length) env.VITE_PRIMEBRICK_LANE_SERVICES = map.join(',');
+  } catch { /* docker unreachable — lane env absent, pre-lane behavior */ }
+  return env;
+}
+function laneFeify(svc) {
+  if (!LANE || svc.name !== 'fe') return svc;
+  const laneEnv = laneFeEnv();
+  if (!Object.keys(laneEnv).length) return svc;
+  return { ...svc, env: { ...(svc.env ?? {}), ...laneEnv } };
+}
+
+const names = (args.length ? SERVICES.filter((s) => args.includes(s.name)) : SERVICES.filter((s) => !s.optional)).map(laneify).map(laneFeify);
 if (args.length && names.length !== args.length) {
   console.error(`unknown service(s): ${args.filter((a) => !SERVICES.some((s) => s.name === a)).join(', ')}`);
   console.error(`known: ${SERVICES.map((s) => s.name).join(', ')}`);

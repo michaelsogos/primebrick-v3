@@ -51,6 +51,23 @@ try {
   const sharedAlive = sharedStatus !== 502 && sharedStatus !== 503;
   check('L1b', sharedAlive, `shared avalon answers ${sharedStatus} (expect anything but 502/503 — never clobbered)`);
 
+  // ── seed one real file THROUGH THE LANE PATH — the table renders rows only
+  // when the listing is non-empty, and the write riding /svc/avalon_drivex/
+  // is itself lane proof (write ops reach the lane instance too) ──
+  const up = await fetch(`${BE_BASE}/svc/${LANE_SVC}/api/v1/actions/files_upload_init`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', cookie: `access_token=${token}` },
+    body: JSON.stringify({ prefix: '', name: 'lane-probe.txt', mime: 'text/plain', size_bytes: 10 }),
+  });
+  const init = await up.json();
+  if (init?.upload_url) {
+    await fetch(`${BE_BASE}${init.upload_url.replace(/http:\/\/localhost:\d+/, '')}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/octet-stream', cookie: `access_token=${token}` },
+      body: 'hello lane',
+    }).catch(() => {});
+  }
+
   // ── L2/L3 — browser-real through the lane vite ──
   const browser = await chromium.launch();
   try {

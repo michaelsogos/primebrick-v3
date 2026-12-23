@@ -61,7 +61,7 @@ import { mintEphemeralAdminActor, destroyEphemeralActor, loginActor, grantFields
 
 const FE_BASE = process.env.FE_BASE_URL ?? 'http://localhost:5173';
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
-const FE_ROOT = 'D:/git/primebrick/primebrick-fe-v3';
+const FE_ROOT = 'D:/git/primebrick/_lanes/drivex/primebrick-fe-v3';
 const feRequire = createRequire(FE_ROOT + '/package.json');
 const { chromium } = feRequire('@playwright/test');
 
@@ -802,8 +802,8 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(await bulkDelete.count(), 1, 'the bulk delete custom action must exist');
     assert.ok(await bulkDelete.isEnabled(), 'the bulk delete must be enabled with rows selected');
     await bulkDelete.click();
-    await page.waitForSelector('[data-testid="explorer-delete-confirm"]', { timeout: 10_000 });
-    await page.locator('[data-testid="explorer-delete-confirm"]').click();
+    await page.waitForSelector('[data-testid="entity-op-confirm"]', { timeout: 10_000 });
+    await page.locator('[data-testid="entity-op-confirm"]').click();
     // the honest proof is the range readout total: page 1 always carries 25
     // rows while the total is >= 25 — the TOTAL must drop 30 -> 28
     await page.waitForFunction(() => {
