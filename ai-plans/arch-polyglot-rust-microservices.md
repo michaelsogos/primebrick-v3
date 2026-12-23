@@ -530,6 +530,13 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
 
+### RS-W18 CLOSEOUT COMPLETO (2026-12-23)
+
+- Regression batch 17/17 verdi: crypto 16, ext-json 45, type-mapping 37, entity-authoring-parity 3, sql 8, migrations 11, write-path 10, read-path 17, events 6, schema-domain 13, service-lifecycle 8, config-resolution 9, auth-gateway-identity 9, http-server-boot 11, meta 1, rpc-route-dispatch 18, route-auth-rbac 9 — zero regressioni.
+- INCIDENTE wave-pipelining (ledgered): editando sdk-rs per W19 a batch in corso ho causato una race di rebuild — type-mapping e entity-authoring-parity fallirono con `no response from testee` (binario in ricompilazione, NON regressione). Diagnosi corretta, ri-misura a tree stabile: 37/37 e 3/3 verdi. REGOLA APPRESA: durante il regression batch nessun edit nel dependency tree del composite — il pipelining wave si ferma ai file fuori dal tree o attende il batch.
+- Finish governati: feature/rs-w18-route-auth-rbac (sdk-rs dbba5dc) + feature/rs-w18-rbac-testee (merge e11b40b) + feature/rs-w18-compliance (merge f7346f7) — tutti pushati. Audit compliance: 176 celle, 104 `+` verificate, zero violazioni.
+- Proof-of-9 su develop mergiato: **9/9 PASS**.
+
 ### RS-W19 route-apikey-auth — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (letti integralmente in questa sessione):
