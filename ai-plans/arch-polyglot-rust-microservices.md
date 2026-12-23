@@ -530,6 +530,10 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
 
+### RS-W18 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**9/9 PASS** alla prima misura behaviorale (harness/out/rs-w18/first.json) — zero iterazioni debug behaviorali, 3 fix compile-time type plumbing nell'adapter (arg order create_http_server, &str clone, slice to_vec), mai semantici. La wave paga come previsto: la catena auth→rbac era implementata strutturalmente in W17 — W18 l'ha solo accesa. rbac.rs port integrale con l'ordinamento contrattuale esatto (sentinels → bypass admin/system → wildcard user-side → mode any/all). RED misurato prima: 0/9 unknown adapter.
+
 ### RS-W18 route-auth-rbac — doc receipts e spec RED (2026-12-23) — WAVE RS-W18..W22 aperta
 
 **Wave autorizzata dall'utente** (2026-12-23): wave più grandi, esecuzione seriale, piano committato ad ogni evidenza. Wave route-enforcement = 5 superfici × 51 casi totali (9+10+8+7+17), tutte misurano la stessa catena mandatoria del router W17 che è implementata strutturalmente ma mai esercitata: traffic→auth→rbac→mfa→body→handler.
