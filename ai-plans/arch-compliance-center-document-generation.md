@@ -215,6 +215,43 @@ la nuova architettura, non un macchinario a sé.
 | 2026-12-23 | R.8 ratifiche + organizzazione a pezzi + precedente herald template censito | ✅ done | D1 misura finale utente, D2 Blaise confermato, pezzi P1-P9 in piano, template=entity precedente `herald/src/domain/entities/email_template_entity.ts` | P1 wake measurement |
 | 2026-12-23 | censimento macchinari esistenti (doc-first dopo correzione utente) | ✅ done | PDF export ESISTE `entity-router.mdx:75` + `sdk/src/http/entity-export.ts` (sincrono diretto — la postura R.1 lo converte); handlebars in herald (email, `render-pipeline.ts`); waker+avscan reali (avscan `Exited 2 days`, pattern in vita); entity log generazione inesistente (da costruire — mai rivendicata esistente dall'utente); wake-time mai misurato (task TIC ratificato in tiering, scoperto) | TIC-1: misura wake empirica davanti all'utente |
 
+### T2 — CENSUS-CLOSURE write-surface avalon per brick (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Macchinario provenance — ESISTE COMPLETO, mai inventare niente**:
+- `sdk/src/auth/http-signing.ts` — `signInternalRequest` + `verifyInternalRequest`: HMAC proof-of-possession, chiavi per-servizio derivate da message-key vault-backed (`HMAC(message_key(gen), "http-sign:"+service+":"+gen)`), header wire `x-pb-service/keygen/timestamp/nonce/signature/sealed`, skew ±30s, sensitive headers (x-user-*) AES-GCM-sealed mai cleartext. `x-pb-service` dichiara CHI firma — granularita' provenance by construction.
+- `sdk/src/http/internal-client.ts:52` — `internalFetch`: client outbound UNICO, firma AUTOMATICA con `currentServiceCode()`, fail-closed (no key material → throw prima del wire). `createMicroservice` auto-configura il client al boot (`create-microservice.ts:754`) — OGNI brick puo' gia' chiamare un altro brick con identita' macchina piena, zero costruzione client-side.
+- `sdk/src/http/http-server.ts:152-174` — gate provenance al TRANSPORT EDGE: modo `enforce` (default brick) rifiuta tutto il traffico non firmato prima del routing; cleartext x-user-* strippato come injection; identita' sealed riaperta e rimergiata. Quindi una route `auth:"public"` su un brick interno NON e' aperta al mondo — richiede comunque firma interna valida.
+- Precedente addressing mesh: `avalon_base_url` peer-endpoint config in herald (`email-service.ts:498-517`, ratificato 2026-12-19 pattern `be_base_url`) — i brick si indirizzano via config_entries peer-endpoint, non via gateway.
+
+**Bytepath — ESISTE quasi completo**:
+- `avalon/src/controllers/http/actions-route.ts` — `create_presigned_upload_url` (permesso AVALON_UPLOAD) + `upload_object` (`auth:"public"`, il ticket E' la capability, L1/L2 sync) + coppia download identica. Handler upload-init GIA' distingue attore macchina: "Machine/system callers pin NULL — a machine upload has no human owner".
+- `bytepath.ts:245` — `initUpload(input, actor, actorOrgUuid, ownerUserUuid=null, actorTeamUuids=[])`: owner distinto da attore gia' in firma; ACL write-gate solo `if (userUuid)` — attori macchina skippano ACL utente by design ("orthogonal machine path ratifica T3").
+- Serving gate fail-closed (`bytepath.ts:619`): scan_state=clean o niente serving.
+- `files-browser.ts:75-113` — pattern JIT namespace: find-by-owner → create race-safe → winner-fallback. Lo stampo per `protected-<brick>` e' identico con `owning_module` al posto di owner_user_uuid.
+
+**I muri — cosa blocca la scrittura macchina OGGI**:
+- `sdk/src/auth/verify.ts:67-69` — `verifyAuthGatewayResolved` 401 HARD su identita' assente: "the empty user must never flow downstream as a confused deputy" — route `auth:"user"` irraggiungibili per chiamante macchina puro. Fail-closed deliberato, non incidente.
+- `enforceHttpRbac(user!, ...)` — permessi risolvono solo su utente; macchina non ne ha.
+- `protected-<brick>` namespace inesistenti (colonna `owning_module` progettata, mai usata).
+- Contratto upload esige `namespace_uuid` in input — il brick non puo' conoscerlo in anticipo → serve resolve-or-create lato avalon derivato dal FIRMATARIO, mai dall'input.
+- `upload_url` tornata gateway-relative (`/svc/avalon/...`) — sbagliata per chiamanti mesh-direct.
+
+**CORREZIONE CENSUS P3-round-2 (linea "lancelot proxy unico: FE e brick entrano per la stessa porta") — SUPERFICIALE, corretta dal censimento profondo**:
+- `lancelot/src/modules/proxy/proxy-service.ts:45-70` — proxy FE→US ad ALLOWLIST CHIUSA: gli header `x-pb-*` NON sono nella forward-list → il traffico macchina attraverso lancelot PERDEREBBE la firma originale; il gateway re-emite provenance propria ("gateway auth headers spread on top") → avalon vedrebbe il chiamante come "lancelot", mai "blaise". L'identita' macchina granulara (chi ha depositato cosa) sparisce.
+- La ratifica #5 utente ("stessa meccanica multipart, ENTRY POINT DIVERSI") e' coerente col mesh-direct: browser → lancelot (edge utenti), brick → mesh diretto firmato (edge macchina). Entry point diversi appunto.
+- Through-lancelot per macchine non e' una scelta di gusto: fisicamente distrugge la provenance. Mesh-direct e' l'unico path che la preserva, ed e' fabric-native (registry base_urls + peer-endpoint config).
+
+**Design cristallizzato dal censimento (tutto dentro dottrina ratificata)**:
+1. Entry point brick = MESH-DIRECT: blaise chiama `http://primebrick-avalon-dev:PORT/api/v1/actions/machine_upload_init` via `internalFetch` (firma automatica come "blaise"); avalon verifica al transport edge (gia' enforce oggi).
+2. Nuova surface `machine_*` (ratifica #5 "entry point diversi"): `machine_upload_init` + `machine_download_init` — `auth:"public"` (il gate vero e' la firma al transport edge), handler RIFIUTA chiamate con x-user-* presente (un utente usa la surface utente) e deriva TUTTO dal firmatario verificato `x-pb-service`.
+3. Enforcement by construction: il namespace e' SEMPRE `protected-<x-pb-service>` derivato dal firmatario — il chiamante non puo' nemmeno NOMINARE un namespace altrui. Ratifica #3 "ACL limitato al proprio spazio autogestito" resa fisica.
+4. Namespace JIT race-safe mirror di files-browser: find-by-owning_module → create(owning_module=service, owner null, visibility private) → winner-fallback.
+5. Byte-transport CONDIVISO: il ticket mintato da machine_upload_init funziona sullo STESSO `upload_object`/`download_object` esistente — stessa meccanica multipart/ticket/scan appunto. Zero duplicazione pipeline.
+6. Upload/download bytepath invariati: initUpload/performUpload/initDownload/performDownload esistenti — owner null, actor `service:<code>`.
+7. User-context write (PDF nel drive personale utente, T4) NON in scope T2 — ledgered: initUpload gia' accetta ownerUserUuid, servira' il canale identita' utente nel flusso generazione.
+
+**Scope T2**: brick-owned deposit+read nel proprio `protected-<brick>`; utente mai tocca. Spec end-user: deposito reale via identita' blaise vera + rilettura byte-exact attraverso scan pipeline accesa; sonda utente su namespace brick → existence-hiding denial.
+
 ## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
 
 | # | Task | Status | When | Notes |
