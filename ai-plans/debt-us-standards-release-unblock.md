@@ -42,6 +42,9 @@ Every turn, in this order, NO EXCEPTIONS:
 | 2026-12-23 TIC | check-standards blaise/chancellor | clean confermato | "check-standards: clean [profile=consumer]" entrambi | target shape provata in-repo |
 | 2026-12-23 TIC | ls lancelot/.devin | NO .devin AT ALL | "cannot access ... No such file or directory" | task B1 |
 | 2026-12-23 TIC | ls herald/src/scripts | 6 probe scripts DENTRO src | blocked-probe, outbound-guard-probe, redaction-probe, restore-provider-key, restore-send-probe, send-all-templates-e2e | task D |
+| 2026-12-23 S1 | finish feature/standards-debt-patch-grandfathering | ✅ merged a43f3dd | avalon/bedivere/kay/nimue CLEAN, herald 24→22, lancelot 215→114 — campagna 260→136 | S2 config lancelot + dalInfra |
+| 2026-12-23 S1 | ANOMALIA keyring | STOP→risolta | il keyfile ~/.primebrick/keys/dev-micha.ed25519.pkcs8.b64 deriva il pubkey di dev-micha NON dev-micha-3 (test crittografico); herald/blaise portano firme dev-micha-3 VALIDE — la chiave privata dev-micha-3 esiste ma non su questa macchina; firma avalon corretta con dev-micha (trusted, precedente bedivere) | ledger DECISIONS + utente informato |
+
 
 > Continuation of `ops-release-2026-12-23.md` — la release transversale e ferma a us-v3 per questo debito; quel piano resta il ledger della release, questo governa il pagamento del debito. Completato questo: rerun `bun primebrick-v3-sdk/tools/release-chain.ts` (i 6 repo rilasciati skipano automaticamente, esegue solo us 3.6.6→3.6.7).
 
@@ -49,10 +52,10 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | # | Task (detail level) | Status | When | Notes |
 |---|---------------------|--------|------|-------|
-| A1 | Patch-grandfathering avalon (6): config exemptions + patch correttiva backfill audit rows per seed-audit-trail | ⏳ not done | — | meccanismo designed, zero rischio |
-| A2 | Patch-grandfathering bedivere (10) + kay (2 patch) + nimue (2) + herald (2): config exemptions | ⏳ not done | — | stessa classe |
-| A3 | kay config bug: i18n_namespaces dichiara {app, webhook} ma il servizio e kay — fix config + index.ts resta legit | ⏳ not done | — | bug di scaffolding copiato |
-| A4 | Patch-grandfathering lancelot: 00000000000008_seed_config.sql (66 hit i18n-sql-key-ref) + 2 patch i18n-language-literal (35 hit) — exemption + verifica backfill lingue | ⏳ not done | — | 101 dei 215 lancelot sono QUI |
+| A1 | Patch-grandfathering avalon (6): config exemptions + patch correttiva backfill audit rows per seed-audit-trail | ✅ done | 2026-12-23 | 9cb0264 — checker clean, audit rows verified live in DB | meccanismo designed, zero rischio |
+| A2 | Patch-grandfathering bedivere (10) + kay (2 patch) + nimue (2) + herald (2): config exemptions | ✅ done | 2026-12-23 | ff9bc62 — bedivere/kay/nimue clean; herald 24→22 (src resta per S3/S4) | stessa classe |
+| A3 | kay config bug: i18n_namespaces dichiara {app, webhook} ma il servizio e kay — fix config + index.ts resta legit | ✅ done | 2026-12-23 | f12c4b9 — declared was exactly [app,webhook], fixed to [app,kay]; audit altri servizi: solo kay affetto | bug di scaffolding copiato |
+| A4 | Patch-grandfathering lancelot: seed_config + language-literal patches | ✅ done | 2026-12-23 | 0803e5f — 215→114; backfill lingue NON necessario (prova empirica: zero righe short-code nel DB vivo — migrazione vocabolario gia avvenuta) | 101 dei 215 lancelot sono QUI |
 | B1 | lancelot: creare .devin/check-standards.json — seam dichiarati (db/dal-gateway.ts, index.ts), i18n_namespaces, allowlist minime necessarie | ⏳ not done | — | la dir .devin NON ESISTE — il codice in dal-gateway.ts:11 cita una config mai creata |
 | B2 | lancelot: introdurre dalInfra() in db/dal-gateway.ts (pattern chancellor/src/db/dal.ts:39) | ⏳ not done | — | porta canonica |
 | B3 | lancelot binding seams: entity-service.ts/entity-write.ts/domain-service.ts/entity-audit-port — conversione getDal→dalInfra (repo-level seams, dottrina dal-usage.md:30-37) | ⏳ not done | — | ~6 hit |
