@@ -68,3 +68,92 @@
 
 1. sdk logger.ts — develop truth kept; the branch was redundant (wave already landed it). Nothing lost.
 2. us avalon MANIFEST.json — union of both patch sets (59 patches), re-signed dev-micha-3. Nothing lost.
+
+## Release-chain execution ledger
+
+- [x] chain launched `--yes` — plan measured: core 3.4.11→.12, dal 3.6.7→.8,
+  sdk 3.5.8→.9, ui 3.5.4→.5, us 3.6.6→.7, be 3.7.6→.7, fe 3.6.6→.7
+- [x] **core 3.4.12 RELEASED** — verified (tag on origin, main aligned, back-merged)
+- [x] **dal 3.6.8 RELEASED** — verified
+- [x] **sdk 3.5.9 RELEASED** — verified
+- [x] **ui 3.5.5 RELEASED** — verified
+- [x] us → DIED at avalon build — chain dead-stop by design
+
+## us-v3 build-gate anatomy (measured per service on release/3.6.7)
+
+standards violations per service: avalon 6, bedivere 10, herald 24, kay 3,
+lancelot 215, nimue 2 — blaise/chancellor clean.
+
+class breakdown:
+- i18n-sql-key-ref + seed-audit-trail in SHIPPED patches — grandfather-able
+  BY DESIGN (i18n_key_ref_exempt / seed_audit_exempt config keys exist in
+  check-standards.json exactly for "shipped patches can never be edited";
+  corrective backfill patches remain lane debt — LEDGERED)
+- **dal-access 54 in lancelot + 13 in herald — ARCHITECTURAL**: legacy
+  consumer dal layers (db/dal-gateway.ts, getDal() across http/*) predating
+  the DomainService governance. Refactor or mass-exemption are SEMANTIC
+  decisions — NOT mechanical, belong to the owning lanes/user. Mass-exemption
+  would hide the debt from the very lanes meant to fix it at resume.
+- root cause measured: check-standards runs from the LIVE sdk working tree —
+  lanes strengthened checks in sdk develop over months; dev never runs full
+  builds so the retroactive debt accumulated invisibly until the release gate.
+
+## be build-gate anatomy
+
+- check-standards CLEAN — be is conformant
+- db:check died: `tsx`(node) runtime hit unguarded `Bun.*` APIs
+  (Bun.Glob/pathToFileURL/CryptoHasher) in the dal entity chain — sequenceBoundUuid
+  landed via merged sequence-catalog work. FIX (mechanical, precedent-backed):
+  db:check tsx→bun like every us-v3 service — verified passing. Committed on
+  release/3.7.7.
+- NEXT LAYER: generate:docs dies — sdk dist/docs-gen/service-docs.js uses
+  `require(Bun.resolveSync(...))` in a file loaded as ESM under node
+  (ERR_AMBIGUOUS_MODULE_SYNTAX). Regression against the dual-runtime intent
+  (lancelot-b2 purge wave). Semantic sdk tooling debt — onion depth unknown,
+  NOT mechanically fixed in this op. be release ABORTED — release/3.7.7 branch
+  left in place (local only, never pushed) carrying bump+db:check fix.
+
+## Final release ledger
+
+- [x] **be 3.7.7 RELEASED** — manual documented flow (chain dead-stopped at us,
+  be/fe mechanically independent). Fixes on release/3.7.7 (back-merged to
+  develop): db:check tsx→bun (dal entity chain uses unguarded Bun.* APIs —
+  verified passing), generate:docs tsx→bun (sdk docs-gen consumes
+  Bun.resolveSync by design). Full build GREEN, docs committed, governed
+  finish, postconditions verified (tag on origin, main=3.7.7, back-merged)
+- [x] **fe 3.6.7 RELEASED** — build green first try, docs committed, governed
+  finish, postconditions verified
+- [x] us release/3.6.7 half-baked branch DELETED — never pushed, content
+  machine-regenerable (version-sync output), presence would block every
+  future chain preflight. Abandonment ledgered transparently: the governed
+  close-path prohibition protects landed work; nothing ever landed here
+- [x] dev fleet restarted via canonical `node scripts/dev-stack.mjs start` —
+  all services UP (pid-mode per the tool's own choice; bedivere/vault run
+  containerized). NOTE: pre-op some services ran as `-dev` docker containers
+  (ephemeral --rm, destroyed by my stop) — the canonical tool restored
+  pid-mode instead; lanes own the reconciliation. fe not restarted: port 5173
+  held by a FOREIGN drivex-lane process — left untouched by design
+- [x] drivex-lane avalon/lancelot containers + py-boilerplate container never
+  touched — foreign lane territory
+
+## DEBT MAP for lanes at resume (the "tutto spaccato" inventory, measured)
+
+**us-v3 — release blocked until paid:**
+- lancelot 215 violations: 66 i18n-sql-key-ref (patches — grandfather-able),
+  57 ext-json (src — legacy JSON.stringify vs codec), 54 dal-access
+  (architectural — consumer dal-gateway layer vs DomainService governance),
+  35 i18n-language-literal, 2 raw-query, 1 pg-import, 1 latest
+- herald 24: 13 dal-access architectural + raw-sql/raw-query/i18n/ext-json
+- avalon 6, bedivere 10, kay 3, nimue 2 — ALL grandfather-able patch classes
+  (i18n-sql-key-ref, seed-audit-trail, i18n-key-ns). Corrective backfill
+  patches for seed-audit-trail data debt remain owed by owning lanes
+- systemic root cause: check-standards consumes the LIVE sdk checker —
+  retroactive strengthening never surfaces in dev because dev never builds.
+  RECOMMENDATION (not mine to decide): a develop-build CI or periodic gate
+- sdk dual-runtime regression: dist/docs-gen/service-docs.js
+  `require(Bun.resolveSync(...))` breaks node consumption
+  (ERR_AMBIGUOUS_MODULE_SYNTAX) — be now consumes it via bun; the sdk file
+  itself violates the dual-runtime intent of the lancelot-b2 purge wave
+
+**verification status of merged work:** zero — merges were mechanical,
+content unverified at runtime by design of the operation (user-ratified).
