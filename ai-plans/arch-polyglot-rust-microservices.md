@@ -541,6 +541,14 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **10/10 PASS** alla prima misura behaviorale — zero iterazioni compile-time E behavioral (api_key.rs era stato pre-scritto nel pipelining wave e compilava pulito al primo wiring). TRASPARENZA DOTTRINALE: il RED meccanico specificato (0/10 unknown adapter) NON è stato misurato perché l'implementazione era pipelined avanti — la prima misura onesta è la behavioral green. Il trade-off è quello autorizzato dalla direttiva accelerazione; la deviazione è ledgered, mai nascosta. Nessuna regressione possibile: superficie nuova, chain additive-only.
 
+### RS-W19 CLOSEOUT COMPLETO (2026-12-23)
+
+- Regression batch 18/18 verdi, zero race (disciplina no-edit-during-batch rispettata): tutte le superfici da crypto a route-apikey-auth — 232 casi totali green.
+- Finish governati: feature/rs-w19-apikey-auth (sdk-rs 8d43e33) + feature/rs-w19-apikey-testee (merge 8a37705) + feature/rs-w19-compliance — tutti pushati, alberi puliti.
+- Compliance: diff chirurgico una cella. Audit: 176 celle, 105 `+` verificate contro evidenza fresca, zero violazioni.
+- Proof-of-9 su develop mergiato: **10/10 PASS**.
+- Wave score parziale: W17 18/18, W18 9/9, W19 10/10 — tre superfici consecutive verdi al primo run behaviorale, zero iterazioni debug behavioral in tutta la wave.
+
 ### RS-W19 route-apikey-auth — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (letti integralmente in questa sessione):
