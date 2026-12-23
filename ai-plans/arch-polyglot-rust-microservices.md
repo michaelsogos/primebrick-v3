@@ -1422,6 +1422,21 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - compliance: cella chirurgica + evidenza fresca 42/0; audit 180 celle / 113 verdi concordi / zero violazioni. Lane cs ancora in cantiere — stessa dottrina W24 applicata e documentata nel commit.
 - proof-of-9 su develop mergiato: 42/42.
 
+### RS-W26 entity-meta-merge — receipts + spec
+
+**Misura**: golden/entity-meta-merge/vectors.json — 10 casi (canonical-audit-family, authored-default-override, hidden-opt-out, unknown-column-key, order-rearranged, secured-auto-derived, secured-cold-declared, secured-hot-declared, secured-cold-contradiction-throws, secured-facts-authored-throws). Superficie pure-function (nessun PG live): merge del frammento authored con i fatti di classe dell'entità fixture.
+
+**RED meccanico**: 0/10.
+
+**Implementazione** (tre repos):
+- dal-rs meta_merge.rs — piano FLE completo: (a) inject_derived emette secured/hot/personal_data dai fatti di classe + derivazione write_once/write_only da write_mode (semantica TS column-constraints.ts L235-236); (b) validation spine: errore secured-facts-authored, contraddizione cold-secured (flag truthy su colonna ciphertext = boot error), flag_default_for forzato false per cold-secured; (c) effective_default_sql — il blocco semantic-default dei decoratori TS (created/updated_at -> clock_timestamp(), created/updated_by -> 'system', version -> 1, uuid key/unique -> uuidv7()); (d) FIX fedeltà: il letterale auto-derivato porta le sei chiavi present-with-null (sticky/audited/searchable/sortable/options_source) — i byte golden lo provano, l'assunzione wire-stripped del port W13 era errata.
+- sdk-rs entity_router.rs — assemble_meta: wire-projection strip delle cinque posizioni present-empty (la semantica undefined-strip di JSON.stringify nel mondo di riferimento; i servizi rs reali servono la stessa forma). La dicotomia è architetturale: l'oggetto TS fisicamente HA le chiavi (undefined); describeValue le materializza null nella superficie merge, la serializzazione wire le scarta nella superficie meta.
+- testee: adapter entity-meta-merge.rs — fixture mirror dei due entity TS (merge_item canonical family, merge_secured + FLE vocabulary + write-once erasure marker dichiarato esplicitamente in coda come il mirror python).
+
+**Iterazioni comportamentali**: 3. (1) continuazione stringa mangiata in transmissione heredoc -> single-line; (2) present-with-null mancanti; (3) effective_default_sql mancante + regression entity-meta diagnosticata come dicotomia di serializzazione e risolta nella serving chain.
+
+**Verde**: 10/10, con entity-meta 1/1 e crud-core 14/14 in tripla verifica congiunta (il merge engine è condiviso).
+
 ### RS-W25 entity-list-composition — receipts + spec
 
 **Superficie**: golden/entity-list-composition/vectors.json — 42 casi. NATURA DIVERSA dalle precedenti: superficie live-database, niente HTTP — misura il composition layer del DAL (make_entity_service.list) su PG reale.
