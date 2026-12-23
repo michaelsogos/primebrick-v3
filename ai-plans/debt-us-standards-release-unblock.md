@@ -578,3 +578,47 @@ una per schema `<code>.translations`). Serve CRUD completo su entità dinamiche.
 senza perdita comportamentale. È un design-gap di piattaforma (come i servizi
 multi-entità accedono al CRUD governed), non debito meccanico. STOP onesto —
 decisione utente richiesta. Opzioni in chat.
+
+### S5b — CORREZIONE analisi (2026-12-23, tarda sera) — l'utente ha sfidato "analisi pigra": aveva ragione
+
+Re-verifica integrale con lettura completa del write-path e misure empiriche.
+Le affermazioni del primo STOP erano costruite su frammenti grep — correzione
+onesta punto per punto con ricevute:
+
+1. **auditPort/markers: IRRILEVANTE per translations** — gli entity traduzione
+   NON portano @AuditTrail (translation_entities.ts:18-30, verificato) e le
+   tabelle `*_audit` delle traduzioni NON ESISTONO in nessuno schema (verificato
+   live information_schema). resolveAuditPort (entity-service.ts:797-804)
+   restituisce undefined per design. Zero audit rows oggi, zero dopo —
+   NESSUN delta. La mia "perdita di marker" era inapplicabile al caso reale.
+2. **Actor gap: REALE ma piccolo** — write-path confermato:
+   entity-service.ts:806 `cfg.actor?.() ?? "system"`; create/update
+   (:1812/:1834) risolvono actor() per write. svcFor passa cfg.actor del ctor
+   (domain-service.ts:~95), che il binding lancelot non popola (strip tipo
+   Omit — db/domain-service.ts:41-47). MA il fix è una riga nel binding:
+   passare il supplier nel ctor super — EntityServiceConfig.actor è optional
+   (entity-service.ts:210), typecheck valido. NON serve library release.
+3. **"Bug live MFA" OVERSTATED — ritrattato** — i path NATS internal-request
+   NON hanno runWithSession (verificato grep) e requireActor throwa fuori
+   sessione (session-context.ts:120-125). Le righe "system" (90/90 misurato
+   live) sono COERENTI con scritture session-less — l'evidenza era ambigua
+   e io l'ho forzata nella narrativa. Violazione R9 registrata.
+4. **Fix strict vs graceful — vincolo misurato**: iniettare requireActor
+   raw romperebbe le scritture svcFor session-less esistenti (consume/
+   cleanup MFA da path NATS) — requireActor throwa, il fallback `?? system`
+   non cattura eccezioni. Il supplier graceful `try requireActor catch
+   "system"` preserva esattamente il comportamento odierno session-less
+   (= lavoro di sistema, attribuzione truthy) e ripara l'attribuzione
+   in-session. La convergenza strict (runAs ovunque) resta debito separato.
+5. **List config: esprimibile consumer-side** — defaultSort fallback base
+   `updated_at desc` (entity-service.ts:1627); translations list() può
+   iniettare sort key-asc default e foldare language nei filters prima di
+   delegare — zero library change. Residuo: searchableKeys widening
+   (svcFor tutte le colonne vs key+value) — delta wire minore, da ledgerare
+   o valutare. update() conversione aggiunge version read-then-write
+   (arricchimento dottrinale optimistic locking).
+6. **Verdetto corretto**: conversione ESPRESSIBILE con fix binding di una
+   riga + adattamenti consumer-side. Nessuna decisione di piattaforma
+   richiesta. Il mio STOP era sproporzionato — lezione: mai concludere
+   da frammenti grep, leggere il write-path integrale prima di dichiarare
+   gap architetturali. (R8: fallimento registrato con stessa prominenza.)
