@@ -7576,3 +7576,162 @@ setup. Entrambe le riconciliazioni sono wave a se' stanti.
 
 **Push**: sdk-py feature/wfle7-key-destroyed-reunification chiuso via gitflow
 finish — develop pushata, audit pulito.
+
+### W-EV.1 — TIC piano eventi python — doc receipts + censimento + disegno a slice (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-dal-v3/src/entity/events.ts:1-192` — contratto canonico eventi entita':
+  un evento per riga su events.<service>.<entity>.<uuid>, azione nel payload mai
+  nel subject; envelope schema 3; single-row dense (before/after/delta), bulk THIN
+  (delta null, entities.batch+uuids autocontenuto); fire-and-forget — un fallimento
+  di emissione non fallisce MAI la scrittura; EntityEventsConfig false/{except}
+  come opt-out; emissione by-construction via porta iniettata
+- `primebrick-dal-v3/src/dal/dal.ts:683-728` — il drain transazionale riferimento:
+  txRepo.eventBuffer=[] in BEGIN; le bozze si accumulano durante la tx; post-COMMIT
+  per ogni bozza: (1) emit via eventPort fire-and-forget, (2) ramIndexEventHandler
+  SINCRONO locale — la coerenza RAM in-process non aspetta MAI l'eco NATS ("the
+  plaintext of a just-shredded row must not survive one instant longer than the
+  keys in this process"); ROLLBACK → le bozze muoiono in silenzio
+- `primebrick-v3-sdk/src/nats/entity-events.ts:487-543` — wireEntityEventEmission:
+  bind dal.eventPort al boot (I/O-free), onConnect: ensure stream + subscribe
+  events.<service>.> SENZA queue group (ogni replica riceve ogni evento — lifecycle
+  invalidation e' la classe sanzionata); gli eventi viaggiano ciphertext-clean
+  (mai plaintext sul bus — piece 4.8), l'handler rifetcha+riapre nel suo trust
+  domain, version-stamped cosi' replay fuori ordine si autoscartano; consumo
+  best-effort — un fallimento non rompe mai il loop
+- `primebrick-dal-v3/src/dal/dal.ts:177` — ramIndexEventHandler esiste come hook
+  strutturale sul Dal (entity/uuid/action/version) → refreshRow autodrop shredded
+
+**Censimento python esistente** (verificato in questa sessione):
+- GIA' PRESENTE e misurato verde: emissione single-row byte-conforme
+  (entity_events.py, events 6/6), trasporto NATS completo (nats_events.py:
+  NatsEntityEventPort con stampa service/subject, seal AES-256-GCM, publish
+  JetStream, ensure stream, MessageKeyProvider con derivazione split-key)
+- GIA' PRESENTE infrastruttura: open_envelope in core-py fabric_crypto,
+  pattern subscribe nats-py consolidati (create_microservice vault/mesh hints),
+  connessione NATS nel boot create_microservice
+- MANCANTE (i 4 pezzi della wave): (1) tx event buffer + drain post-commit
+  in dal-py — python non ha nessun buffer: le emissioni partono eager anche
+  dentro tx, e su rollback un evento fantasma potrebbe uscire; (2)
+  ramIndexEventHandler python — il RAM index non ha entry point event-driven;
+  (3) boot wiring mirror wireEntityEventEmission in sdk-py; (4) consumo
+  cross-instance — nessuna sottoscrizione events.> in python
+
+**Disegno a slice** (ogni slice governed completa: spec RED → impl → GREEN → prova 9):
+- W-EV.1 (questa): tx event buffer + drain post-commit in dal-py. Boundary:
+  la semantica e' in-process e misurabile in tribunale con scenario goldens
+  (write-in-tx → zero emissioni pre-commit, ordine drain post-commit,
+  rollback → zero emissioni). La RAM eviction erasure resta diretta in
+  questa slice — il rerouting attraverso il drain arriva quando il buffer
+  esiste (W-EV.2 consumo+handler), perche' l'eviction da sola senza handler
+  event-driven non ha un meccanismo migliore da specchiare
+- W-EV.2: ramIndexEventHandler python + rerouting eviction erasure attraverso
+  il drain + boot wiring + consumo cross-instance (subscribe/unseal/dispatch)
+- W-EV.3 (valutare): bulk thin events emission — gap emission-side indipendente
+
+**Spec end-user W-EV.1** (sviluppatore brick): scrivere dentro una transazione
+non pubblica nulla prima del commit; il commit scarica gli eventi nell'ordine
+delle scritture; il rollback non pubblica nulla — verificato sul wire reale
+del brick con subscriber di prova. Spec RED prima dell'implementazione in
+sdk-py tests (end-user = consumer del framework).
+
+### W-EV.1 — censimento produzione + decisioni architetturali (2026-12-23)
+
+**Scoperta di censimento che ridimensiona la wave** (verificata in sessione):
+l'emissione python e' SOLO tribunale — entity_events.py e' usata unicamente
+dal testee events, la scrittura di produzione (entity_service.py, quella del
+brick) NON emette nulla: il commento a entity_service.py:802 lista "events
+fanout" tra i piani non portati. Nessun wiring boot esiste (zero hits
+NatsEntityEventPort in produzione). Il piano eventi python e' quindi
+greenfield in produzione pur avendo emissione+trasporto gia' byte-misurati
+come composizione isolata — la wave e' una SERIE, non una wave singola.
+
+**Anatomia emissione riferimento** (repository.ts:534,561,580-581,608):
+- dentro tx: eventBuffer push — mai emissione diretta
+- fuori tx: options.events port → emit diretto fire-and-forget
+- senza buffer ne' porta: nessuna emissione (by-construction silence)
+
+**Decisione architetturale chiave — l'impedenza sync/async**: la scrittura
+produzione python e' sync psycopg dispacciata via asyncio.to_thread dai
+handler async; l'emissione e' async NATS. Mirror fedele del fire-and-forget
+riferimento (`void port.emit().catch()`): il wiring boot cattura il loop
+vivo del servizio; il write path schedula l'emissione con
+run_coroutine_threadsafe(loop) quando gira in worker thread, create_task
+quando gia' nel loop — mai attesa, mai failure propagation. Bozze costruite
+riusando i builder byte-misurati di entity_events.py (create_delta/diff_delta/
+build_draft/_wire_normalize) — la composizione NON si riscrive, si importa.
+
+**Disegno serie**:
+- W-EV.1 (questa sessione): produzione emette + tx buffer/drain in-process.
+  (a) entity_service.py: emissione by-construction nei write path quando la
+  porta e' configurata (mirror del branching riferimento: buffer se in tx,
+  diretto se fuori); (b) helper transazionale dal-level con buffer+drain
+  post-commit/morte-su-rollback; (c) wire_entity_event_emission in sdk-py;
+  (d) wiring brick; (e) tribunale tx-semantics scenario surface; (f) spec
+  end-user: subscriber NATS reale vede gli eventi delle scritture wire,
+  rollback in silenzio. BOUNDARY: il rerouting eviction erasure attraverso
+  il drain NON e' in questa slice (richiede ramIndexEventHandler — W-EV.2);
+  il consumo cross-instance NON e' in questa slice (W-EV.2); bulk thin
+  events no (W-EV.3).
+- W-EV.2: ramIndexEventHandler python + eviction erasure via drain +
+  consumo cross-instance (subscribe/unseal/dispatch, version-stamped replay
+  discard) + coerenza RAM cross-brick dimostrata
+- W-EV.3: bulk thin events emission (addMany/updateMany/deleteMany)
+
+### W-EV.1 — CHIUSA (2026-12-23) — il piano eventi python esiste in produzione
+
+**Consegna**: la scrittura di produzione python emette eventi entita' — prima
+il bus restava muto su ogni write (l'emissione era solo tribunale). Wave
+completata in sessione singola: spec RED 6/6-fail -> GREEN 6/6 stabile x2,
+prova del 9 7/7 sul brick vivo, regressioni intatte al 100%.
+
+**Misure finali**:
+- spec end-user brick (test_entity_events_dx.py, 6 test): create/update/
+  delete emettono eventi sigillati AES-256-GCM sul subject
+  events.boilerplate.test_item.<uuid> unseal-abili via vault vivo; tx commit
+  drena post-commit; tx rollback tace; oblio emette update thin (diff nullo)
+- prova del 9 sul brick vivo (prova9_events.py, 7/7): wire firmato reale,
+  byte sul bus genuinamente cifrati (mai plaintext), actor system:boilerplate,
+  ordinamento per-write verificato
+- prova erasure pre-esistente ancora 9/9 sul vivo dopo il reincanalamento
+- tribunale byte-exact intatto: events 6/6, fle-erasure 9/9, write-path
+  10/10, read-path 17/17, entity-list-composition 42/42, fle-query-plane 24/24
+- regressioni: dal-py 120/120, sdk-py 163/163, brick 49/49 (43+6 nuovi)
+
+**Atti implementativi**:
+1. dal-py entity_service.py: piano emissione nei write path (create/update/
+   delete/restore) riusando i builder byte-misurati di entity_events
+   (build_draft/create_delta/diff_delta) — composizione fetch before/after,
+   ordine create decl-order+id-last, fisico per gli altri; obliviate_rows a
+   livello servizio con evento thin per riga; transaction(fn) con clone
+   tx-scoped+buffer, drain post-commit in ordine, morte silenziosa su
+   rollback; write-lock RLock condiviso parent/clone — la serializzazione
+   fisica delle write sulla connessione condivisa rende VERA la dottrina
+   dichiarata in dal.py e impedisce che una write non-tx finisca fisicamente
+   dentro una tx altrui emettendo un evento che il rollback smentirebbe
+2. sdk-py nats_events.py: SyncFireAndForgetEventPort (l'impedenza sync/async
+   assorbita al wiring — run_coroutine_threadsafe sul loop catturato,
+   errori al done-callback, mai nel write path), singleton set/get,
+   wire_entity_events (stream ensure idempotente + provider self-heal +
+   installazione)
+3. sdk-py create_microservice.py: boot step 7d — wiring tollerante, mai
+   mura il boot
+4. brick test_items.py: composizione con event_port+entity_api_name; oblio
+   reincanalato attraverso svc.transaction + obliviate_rows di servizio
+
+**Decisioni architetturali ratificate in corso d'opera**:
+- il contratto porta a livello dal e' SYNC fire-and-forget (emit ritorna
+  prima dell'I/O, mai solleva nel write) — l'impedenza async e' affare del
+  wiring, mai del dal. Il servizio tribunale entity_events.py resta async
+  invariato — consolidamento delle due classi servizio ledgered come debito
+  di forma (non comportamentale: stessi builder, stessa semantica)
+- obliviate_rows NON diffa mai: before/after/delta tutti nulli — il
+  riferimento dichiara "shredded rows are never diffed, subscribers re-read"
+
+**Frontier aperti (serie W-EV)**: W-EV.2 = ramIndexEventHandler python +
+rerouting eviction erasure via drain (oggi eager diretta, divergenza
+ledgered nel corner rollback) + consumo cross-instance (subscribe/unseal/
+dispatch, replay discard per version); W-EV.3 = bulk thin events.
+Debiti di forma ledgered: consolidamento entity_events vs entity_service;
+valutare dichiarazione events in events_declaration.py del brick.
