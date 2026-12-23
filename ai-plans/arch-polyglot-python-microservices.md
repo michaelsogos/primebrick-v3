@@ -8825,3 +8825,102 @@ byte-exact misura quindi sempre la verità di integrazione — corretto per
 costruzione. Dichiarazione in DECISIONS.md — divergenza di prassi con la
 rs-lane (scrittura diretta nei main) registrata onestamente per convergenza
 futura.
+
+### W-MSV.2 — addMany / inserimento massivo interno — TIC (2026-12-23)
+
+**Doc receipts (letti in sessione, mai memoria)**:
+- `primebrick-dal-v3/src/repository/repository.ts:4623-4905` — addMany intero:
+  empty→{received:0,affected:0}; FLE split PRIMA con recursion wrapper (uuid v7
+  app-side nelle righe secured); chiavi dalla prima riga (undefined filtrati);
+  audit stamping colonne (created/updated_at→clock_timestamp, by→actor,
+  version→1); TEMP TABLE ON COMMIT DROP AS SELECT…WHERE false (tipi dalla
+  tabella reale); INSERT batch nel temp; conflict detection join su gruppi
+  unique con pg_raise ERR04 (live)/ERR05 (tutti soft-deleted)/ERR11 (relation
+  reversed) — fino a 10 righe offender in DETAIL; INSERT…SELECT finale;
+  thin events bulk_create entities={batch,uuids} before/after/delta null;
+  bulkBegin tx-owned + SET LOCAL statement_timeout + deadline inter-statement
+- `repository.ts:598-626` — emitBulkEntityEvents: uuids dagli INPUT rows,
+  early-return se vuoto — **righe senza uuid input non producono eventi**
+- `repository.ts:2971-3060` — bulkConflictPredicates: gruppi unique compositi
+  con NULLS DISTINCT/NOT DISTINCT, partial-index where, conflictKeys narrowing
+- `repository.ts:2485-2504` — uniqueConflictGroups: compositi @Unique named +
+  singoli; **python oggi dichiara SOLO unique singoli** (authoring.py:7,148)
+- `repository.ts:2449` — il singolo add SCRIVE audit rows; addMany NO —
+  asimmetria misurata del riferimento, conformità esatta
+- `entity-service.ts:341-346` — il service interface TS espone
+  bulkUpdate/bulkPurge interni ma **NON bulkCreate**: addMany è piano
+  repository-level (consumatore reale nimue/docs-kb.service.ts —
+  `dalInfra().addMany(DocsKbEntity, rows, {})` SENZA uuid injected)
+- upsertMany COMMENTED OUT nel riferimento stesso — parcheggiato, fuori scope
+- python assets esistenti: temp-table twin machinery con deadline budget
+  (executor.py:900+), partition_secured_keys/seal/write_ext_row, new_uuid_v7,
+  bulk event helper della wave purge, BulkTimeoutErrorDal
+- python assenze (frontier oneste): gruppi unique compositi + conflictKeys +
+  relation-pair ERR11 (dipende dalla frontier matchBy compositi), seq-bound
+  allocation (seq machinery assente ovunque), DAL_NOW sentinel (assente ovunque)
+
+**DESIGN ratificato**:
+1. `execute_add_many` in executor.py — temp-table staging/ batching/ conflict
+   detection ERR04-ERR05/ INSERT…SELECT/ tx-owned + deadline, mirror del
+   riferimento per il dominio esprimibile oggi (unique singoli)
+2. FLE bulk interception: split base/secured per riga, uuid v7 app-side quando
+   omesso, seal+ext-write nella STESSA tx — mai orfani
+3. **`svc.bulk_create(rows)`** nel service — il piano interno python-shaped
+   (il riferimento lo tiene a livello repository; python non ha facade repo
+   separata dal service — deviazione nominale ledgered, contratto identico)
+4. **DIVERGENCE-FIX eventi**: il riferimento tace per righe senza uuid input
+   (emitBulkEntityEvents early-return). Python genera uuid v7 app-side per
+   TUTTE le righe che lo omettono — mai-silenzio ratificato vale anche per il
+   bulk create; eventi completi per costruzione. Nota cross-lane in DECISIONS
+   (seconda della serie dopo fle_shred bulk) — la deviazione byte si
+   materializza SOLO nel path di defaulting, mai quando il chiamante inietta
+5. NO audit rows — conformità esatta col riferimento (asimmetria misurata)
+6. Eventi thin bulk_create con entities.batch condivisa — gemello dei bulk
+   delete/purge esistenti
+
+**SPEC RED end-user** (il chiamante interno di piattaforma è l'utente):
+fisico-presente + audit stamped; ERR04 live conflict atomico; ERR05 solo
+soft-deleted; empty no-op; FLE split atomico; uuid v7 rifiuto tipizzato;
+eventi thin batch-correlati COMPLETI; unknown-column tipizzato pre-write.
+
+### W-MSV.2 — addMany/inserimento massivo interno chiuso (2026-12-23) — CHIUSA
+
+**Misure finali**: spec end-user RED genuino 8/9 fallimenti (AttributeError:
+no bulk_create — scoperta onesta) → GREEN **9/9**; regressioni brick
+**113/113** (104+9), dal-py **120/120** nel venv lane, governance GREEN,
+tribunale byte-exact write-path **10/10 intatto**. Prova del 9 sul brick
+deployato: **5/5 PASS al primo colpo** — 5 righe fisicamente presenti con
+actor/version stampati, ERR04 tipizzato con il sibling innocente fisicamente
+assente, ciphertext nella ext pii (mai plaintext) con chiave viva, 5 eventi
+thin bulk_create UNA sola correlazione batch con copertura uuid COMPLETA,
+brick sano dopo il traffico. Zero residui misurato.
+
+**Anatomia del port** (mirror repository.ts:4623-4905):
+- `dal-py executor.py` — execute_add_many: temp-table ON COMMIT DROP coi
+  tipi derivati dalla tabella reale, staging batchato con audit inline
+  (clock_timestamp/actor/version 1), conflict detection set-based sul
+  dominio unique con pg_raise ERR04/ERR05 + fino a 10 offender in DETAIL,
+  INSERT…SELECT unico, FLE split per-riga con seal+ext-write nella STESSA
+  transazione, tx-owned con deadline budget. Nessuna audit row — conformità
+  esatta coll'asimmetria misurata del riferimento.
+- `dal-py entity_service.py` — bulk_create: piano interno python-shaped (il
+  riferimento lo tiene a livello repository; python non ha facade repo
+  separata — deviazione nominale ledgered, contratto identico), eventi thin
+  con entities.batch condivisa.
+- wire: NESSUNA rotta — il service interface TS non porta bulkCreate
+  affatto; conformità esatta.
+
+**SECONDO REFERENCE GAP della serie — eventi silenti su righe uuid-less**:
+emitBulkEntityEvents (repository.ts:598-626) estrae gli uuid dagli INPUT
+rows con early-return se vuoto — il consumatore reale (nimue docs-kb)
+inserisce SENZA uuid, quindi il bulk create canonico va SILENZIOSO sul bus
+violando il mai-silenzio ratificato. Divergence-fix python: uuid v7 generati
+app-side per tutte le righe che lo omettono — eventi completi per
+costruzione; la deviazione byte si materializza solo nel path di defaulting.
+Nota cross-lane in DECISIONS (seconda dopo fle_shred bulk, W-PURGE.1).
+
+**Frontier residue serie write-path interno**: gruppi unique compositi +
+conflictKeys + relation-pair ERR11 (dipendono dalla frontier matchBy),
+seq-bound allocation e DAL_NOW sentinel (machinery assenti in python —
+la loro wave li porta ovunque in una volta), upsertMany (parcheggiato nel
+riferimento stesso), write-once plane.

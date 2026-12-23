@@ -60,6 +60,8 @@
 
 - [2026-12-23] **territorio librerie py-lane: isolamento completo stile cs-lane** — la py-lane scrive le librerie python (core/dal/sdk-py) SOLO in worktree lane `_lanes/py/primebrick-v3-{core,dal,sdk}-py`; il brick monta i byte lane; dev-stack ripuntato. I checkout principali restano su develop come specchi di integrazione passivi: vi accadono SOLO i merge --no-ff di chiusura wave (operazioni singole, mai editing/misure). Prassi armonizzata al pattern cs-lane (converter/core-cs in worktree lane su branch wave); la rs-lane pratica invece la scrittura diretta nei checkout principali delle lib rust — divergenza di prassi registrata onestamente, le lane convergano quando ratificato → `arch-polyglot-python-microservices.md` § W-INFRA.2
 
+- [2026-12-23] **cross-lane → TS reference: bulk_create silenzioso per righe uuid-less** — la py-lane ha misurato che emitBulkEntityEvents (repository.ts:598-626) estrae gli uuid dagli input rows con early-return se vuoto: il consumatore reale nimue/docs-kb inserisce senza uuid, quindi il bulk create canonico NON emette eventi — violazione del mai-silenzio ratificato. Python genera uuid v7 app-side per le righe che lo omettono (W-MSV.2) — eventi completi per costruzione. Chi possiede il riferimento TS valuti l allineamento (harvest via RETURNING o injection app-side) → `arch-polyglot-python-microservices.md` § W-MSV.2
+
 ## Metodo / workflow
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
