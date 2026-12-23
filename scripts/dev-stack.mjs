@@ -280,14 +280,18 @@ const SERVICES = [
   // (option B, user decision 2026-12-18, arch-polyglot-python-microservices
   // §13.67): what you clone IS what runs. The canonical python-citizen
   // container shape: the brick mounts over /app rw, libraries read-only at /libs.
-  { name: 'boilerplate', dir: resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
+  // LANE ISOLATION (2026-12-23, DECISIONS.md § Coordinamento lane): /app and
+  // /scripts mount from the py-lane worktree `_lanes/py/primebrick-us-v3`,
+  // never the shared main checkout — the python brick is exclusively
+  // py-lane-consumed, the repoint is neutral for every other lane.
+  { name: 'boilerplate', dir: resolve(ROOT, '_lanes/py/primebrick-us-v3/py-boilerplate'), port: 3020, optional: true,
     docker: {
       image: 'primebrick-py-boilerplate:dev',
       container: 'primebrick-py-boilerplate',
       network: 'primebrick-infra-net',
       mounts: [
-        [resolve(ROOT, 'primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
-        [resolve(ROOT, 'primebrick-us-v3/scripts'), '/scripts', 'ro'],
+        [resolve(ROOT, '_lanes/py/primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
+        [resolve(ROOT, '_lanes/py/primebrick-us-v3/scripts'), '/scripts', 'ro'],
         [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
         [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
         [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
