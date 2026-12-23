@@ -8204,3 +8204,91 @@ restore 11/11 col _BulkTx corretto.
 Frontier restanti ledgered: hardDeleteMany + addMany (internal bulk plane),
 matchBy compositi, write-once plane, reasons plane, tribunale byte-exact
 bulk execution (estrazione governance).
+
+### W-DEBT.1 — riconciliazione type gate sdk-py (2026-12-23) — TIC
+
+**Anomalia misurata (R9 — stop e report prima di toccare)**: il gate
+check_types con mypy REALE 1.18.1 (venv pinnato — l'interprete host non
+porta nemmeno mypy, quindi ogni misura precedente senza venv confrontava
+contro il nulla: output "tutto stantio" artefatto) è RED genuino:
+14 NEW error mai ledgerati + entries baseline stantie. La catena di
+enforcement non girava — drift accumulato.
+
+**Doc receipts**:
+- tools/check_types.py:1-15 — dottrina: baseline shrinking-only, gate FAILS
+  su NEW error e su entry che non riproduce più; identità = file+message+
+  code SENZA linea (line-independent by design); --update-baseline riscrive
+  la lista coi soli errori correnti
+- type-baseline.json — formato {"violations": [identità]}
+- kms_mesh.py:131-138 — _normalize_generation(value: object): int(value)
+  con ignore comment SBAGLIATO ([arg-type] mentre l'errore reale è
+  [call-overload]) — la firma object è la bugia originaria: la funzione È
+  il boundary di difesa del wire, il tipo onesto è Any
+- http_signing.py:298-323 — generation: int|float per costruzione (float
+  frazionario resta float SOLO per morire downstream — nessuna chiave
+  esiste per generazioni frazionarie, il lookup fallisce garantito);
+  _derive_signing_key:94 e open_sensitive_headers:188 attendono int
+- entity_router.py:363-406 — trappola inferenza dict: entry letterale con
+  valori str+list → mypy joina a Sequence[str] (str È Sequence[str] in
+  typeshed) e ogni assegnazione successiva esplode; fix onesto: annotazione
+  esplicita dict[str, Any]
+- entity_router.py:479 — push/push_with_body(method: str) ma RpcRoute:177
+  attende RpcMethod (Literal chiuso) — fix: annotare i parametri RpcMethod
+- export_engine.py:130-144 — value=record.get(mapped) è Any|None; la guard
+  `value not in (None, "")` NON narrowa per mypy → il None member della
+  union non è assegnabile a datetime|str. Fix: guard ristrutturata
+  `is not None and != ""` — narrowa correttamente, comportamento identico
+- entity_export.py:131/139 — derived.get("type") è Any|None passato a
+  export_type: str. Semantica: il validatore ESISTE per testare incertezza
+  (membership test raise loud). Fix onesto: widening firma del validatore
+  (mai assert — cambierebbe il tipo di errore runtime = behavior change;
+  mai `or ""` — vietato da data-model-conventions)
+
+**Spec/frame**: il gate stesso è la macchina di enforcement — RED misurato
+(20 violazioni con mypy reale). GREEN = gate exit 0. Zero regressione
+comportamentale: le fix sono type-level, MAI behavioral — suites esistenti
+(sdk-py unittest, tribunali golden) restano la rete. Prova del 9: gate
+fresco + suite completa brick (il brick consuma queste lib mounted-live).
+
+### W-DEBT.1 — type gate sdk-py riconciliato (2026-12-23) — CHIUSA
+
+**Implementazione e misure finali**: gate mypy 1.18.1 reale — 0 errori,
+baseline SVUOTATO a zero entries (shrinking-only completato: la
+riconciliazione è totale, nessuna violazione accettata resta). 14 NEW
+error risolti alla radice + 13 storici bonificati + 7 entries stantie
+rimosse. Misure: sdk-py 163/163 OK (venv canonico .venv del repo — gli
+errori d'import iniziali erano ambientali: interprete host senza nats-py),
+tribunali http-provenance 25/25 ed events 6/6 PASS, brick suite 76/76,
+prova del 9 sul vivo 11/11 col brick riavviato.
+
+**Fix per sito** (tutte type-level, comportamento preservato o migliorato
+con evidenza): kms_mesh firma object→Any (la funzione È il boundary wire);
+entity_router entry: dict[str, Any] (trappola inferenza Sequence[str]) +
+push helpers RpcMethod; export_engine guard ristrutturata is-not-None
+(narrowing corretto, comportamento identico); validatori export_numeric/
+ldml widening export_type: Any (sono il boundary di validazione — mai
+assert, mai `or ""` vietato); openapi annotazioni + getattr diretti onesti
+(RpcRoute construction-validated, il None-default era difensivismo morto);
+graceful_shutdown lambda→helper tipata; http_server sockets via getattr;
+rpc_router str() coercion + assert invariante user-permissions.
+
+**Scoperta strutturale maggiore — duplicazione reale risolta**: due classi
+MessageKeyProvider vivevano nel sistema — la canonica evoluta
+(message_key_provider.py, con refresh reattivo self-healing debounced) e
+il fossile legacy (nats_events.py). La produzione costruiva la canonica
+ma le firme dei consumatori attendevano la legacy — funzionava solo per
+duck-typing. Unificate: nats_events importa la canonica, il fossile
+eliminato; la re-export compatibility preserva i consumatori (test inclusi,
+costruttore retrocompatibile). Tribunale events 6/6 conforme.
+
+**Decisione progettuale documentata — boundary rejection signing**: il TS
+porta generazioni frazionarie nel lookup dove muoiono garantito; il mirror
+python rifiuta al boundary con comportamento wire byte-identico (stesso
+errore tipizzato, stesso messaggio, stesso 401 — zero copertura golden del
+path frazionario misurata) e generation resta onestamente int ovunque — il
+widening int|float fu tentato e REVERTED perché si propagava nei dict-key
+senza beneficio. Tribunale http-provenance 25/25 conforme.
+
+**Debito residuo ledgered**: mypy non è nell'interprete host — il gate
+richiede il venv (.venv del repo o equivalente); la catena non girava
+probabilmente per questo. Valutare hook/CI dedicato in wave futura.
