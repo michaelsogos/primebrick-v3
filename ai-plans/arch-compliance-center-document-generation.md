@@ -312,6 +312,17 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P3-TIC pezzo 2 — censimento versioning: i machineries sono DUE (2026-12-23)
+
+Utente: "io di machinery ne vedo solo 2" — CONFERMATO dal censimento. Evidenza:
+- **audit trail piattaforma** (`primebrick-dal-v3/src/audit/audit-log-entity.ts`): `@AuditTrail()` su entity → tabella `<table>_audit` partizionata partman per `changed_at` con retention (sequences_audit: 12 mesi) — registra action INSERT/UPDATE/SOFT_DELETE/HARD_DELETE/RESTORE + entity_uuid + changed_by (+ nome display frozen privacy-compliant) + version + **delta jsonb diff campo-per-campo old/new**. Storia ricostruibile per replay di diff — "scomoda ma ricostruibile" come disse l'utente — E retention-bounded: trail operativo, non archivio legale.
+- **avalon object versioning** (`avalon/docs/dev-guide/index.mdx:23`, `object_entity.ts`, `retention-sweep-job.ts:129`): objects=identita' logica, object_versions=catena immutabile sha256 per versione, current_version_uuid pointer; retention policy keep_versions (default 3) — ANCHE QUESTO retention-bounded: purge per policy, non archivio infinito.
+- **herald email_template** (`email_template_entity.ts:12`): solo `@Entity` — NESSUN @AuditTrail, nessuna history: solo version int4 optimistic-concurrency + colonne ultimo scrittore. **La storia dei template herald NON ESISTE** — solo stato corrente.
+
+**Perche' herald fa cosi'** (ricostruzione da evidenza): (1) template e' entity-shaped data (code/language/subject/variables jsonb, backoffice meta-driven CRUD, referenziato per code) — object storage file-shaped non si adatta all'editing relazionale; (2) herald non riproduce mai: l'artefatto mail si auto-congela al momento dell'invio — il template e' strumento vivo, non artefatto legale; (3) avalon versioning sarebbe comunque retention-purged — non darebbe storia legale infinita.
+
+**Analisi per Blaise**: l'artefatto PDF si auto-congela in avalon con sha256 (immutabile per costruzione) — esattamente come la mail di herald. La domanda versioning template riguarda solo la RIPRODUCIBILITA' di processo. Raccomandazione agente: via herald + @AuditTrail su document_template (costo zero, macchinario esistente) + generation_log che porta uuid+version+sha256+snapshot sorgente del template usato (typst source = pochi KB: evidence chain completa immune sia da delete che da retention purge, zero macchinario nuovo).
+
 ### P3-TIC pezzo 1 — boilerplate + precedente herald censiti (2026-12-23)
 
 **Boilerplate** (`primebrick-us-v3/boilerplate/`): clone source canonico completo — createMicroservice boot, adapters (auth/config/health), controllers http+nats-sub, DomainService entity writes, makeServiceRoutes single-declaration, db-meta signed patches, entity registry pattern (`domain/entities/registry.ts`). Procedura: cp -r + rename + delete guard block (`README.md`, `docs/dev-guide/adding-a-service.mdx` checklist a 6 fasi).
