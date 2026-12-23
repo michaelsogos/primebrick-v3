@@ -312,6 +312,20 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P3 CHIUSO — ratifiche finali + census bytepath internals (2026-12-23)
+
+**Correzione dottrinale (errore mio di granularita')**: UN SOLO DISCO per brick — `protected-herald`/`protected-blaise` ratificato verbatim. `templates` e' una FOLDER dentro il disco, mai un namespace per scopo. Corretto in DECISIONS.
+
+**Rebate sync/async ratificato** ("MI SEMBRA CORRETTO"): sync boot-registration/edit-save, async deposito PDF. In DECISIONS.
+
+**Census bytepath internals** (preparazione costruzione write-surface brick):
+- `avalon/src/services/bytepath.ts:14-18` — L1 hash-reputation + L2 structural sono gate SINCRONI pre-commit; solo L3 ClamAV e' async post-commit e in dev e' disabilitato → il file diventa servibile essenzialmente SUBITO in dev; in prod la finestra async e' solo L3. Rafforza il caso sync.
+- `bytepath.ts:245` — `initUpload(input, actor, actorOrgUuid, ownerUserUuid, actorTeamUuids)`: il service layer accetta GIA' owner come parametro distinto dall'attore — la macchina interna e' quasi pronta per scritture mediate da servizio; l'enforcement user-only vive solo al layer HTTP (files-actions), non nel service.
+- `bytepath.ts:297` — quota enforcement via policiesService nel mint path.
+- Costruzione necessaria quindi PICCOLA: una surface HTTP (o nats) service-authenticated che risolve il namespace `protected-<brick>` JIT e chiama initUpload con owner null/module — NON nuova meccanica bytepath.
+
+**P3 formalmente chiuso. Prossimo task governed**: T1-scaffold Blaise dalla boilerplate + T2 write-surface avalon per brick — spec RED end-user prima di ogni edit.
+
 ### P3 — CENSUS ROUND 2 drive/registration/multipart — chiuso, completo: SI' (2026-12-23)
 
 **Fonti**:
