@@ -292,9 +292,9 @@ const SERVICES = [
       mounts: [
         [resolve(ROOT, '_lanes/py/primebrick-us-v3/py-boilerplate'), '/app', 'rw'],
         [resolve(ROOT, '_lanes/py/primebrick-us-v3/scripts'), '/scripts', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
-        [resolve(ROOT, 'primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
+        [resolve(ROOT, '_lanes/py/primebrick-v3-sdk-py', 'src'), '/libs/sdk/src', 'ro'],
+        [resolve(ROOT, '_lanes/py/primebrick-v3-dal-py', 'src'), '/libs/dal/src', 'ro'],
+        [resolve(ROOT, '_lanes/py/primebrick-v3-core-py', 'src'), '/libs/core/src', 'ro'],
       ],
       env: {
         DATABASE_URL: 'postgres://primebrick:primebrick_dev@postgres:5432/primebrick',

@@ -8802,3 +8802,26 @@ brick, e riacquisire la composizione memoizzata dopo il wiring.
 **Frontier restanti della serie massive interne**: addMany/inserimento
 massivo (W-MSV.2 — machinario conflitti unique-group, merita il suo TIC),
 matchBy compositi, write-once plane.
+
+### W-INFRA.2 — isolamento librerie completato: la py-lane non scrive più in checkout macchina (2026-12-23) — CHIUSA
+
+**Motivazione**: il verbatim utente "NON SI LAVORA SU REPO MACCHINA" e il
+pattern cs-lane (librerie in worktree lane su branch wave) impongono la
+migrazione anche per le librerie python — fino a W-PURGE.1 gli edit
+core/dal/sdk-py avvenivano nei checkout principali.
+
+**Fatto**: (1) worktree `_lanes/py/primebrick-v3-{core,dal,sdk}-py` creati —
+dal-py sul branch wave `feature/wmsv2-addmany`, core/sdk detached al tip
+develop (read-only finché una wave non li scrive); (2) brick ricreato coi
+mount libreria ripuntati ai byte lane — boot verde, Redis connected, health
+200; (3) dev-stack.mjs ripuntato (3 mount); (4) venv lane dal-py ricreato —
+suite **120/120 OK** nel venv lane; (5) suite brick **104/104 OK** nel
+container ri-mountato — migrazione trasparente misurata.
+
+**Custodia integrazione**: i checkout principali delle librerie restano su
+develop come specchi passivi — vi accadono SOLO i merge --no-ff di chiusura
+wave (singola operazione git, mai editing/misure lunghe). Il tribunale
+byte-exact misura quindi sempre la verità di integrazione — corretto per
+costruzione. Dichiarazione in DECISIONS.md — divergenza di prassi con la
+rs-lane (scrittura diretta nei main) registrata onestamente per convergenza
+futura.
