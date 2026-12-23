@@ -1447,6 +1447,13 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - 19/19 casi byte-esatti sul golden, inclusi: 2 throw byte-exact (missing-table-name, group-path-leaf-collision), 3 passthrough shape, placement precedence (meta group_path > default_operational_group > operational_area/[]), multi-entity tree condiviso, createFormFields filtering, cosmetic merge mai soppressivo.
 - Zero regressioni sulle 25 superfici misurate (batch completo).
 
+**Verde al primo run comportamentale**: 19/19 — le uniche iterazioni sono state fix di tipo compile-level (Option<&[Value]>.cloned() -> map(to_vec), 5 siti), zero diagnosi behaviorali. L'analisi di fedeltà byte-order/spread-semantics/truthiness fatta in spec ha pagato.
+
+**Implementazione** (tre repos):
+- core-rs nav_tree.rs (169 righe) — upsert_nav_leaf pura su Value: merge-in-place per href ovunque nell'albero, inserimento al group_path con materializzazione gruppi, collisione leaf throw byte-esatto. Scope limitato a ciò che la derivazione consuma (mai ahead of contract).
+- sdk-rs nav_derivation.rs (351 righe) — make_derived_group/cosmetic_nav_merge/create_form_fields/derive_entity_nav: passthrough discipline, self-rooted detection, dict vertical reason-companion paths, placement precedence, sidebar:false strutturale, routes dedup-by-route, spread-semantics output.
+- testee nav-derivation.rs (46 righe) — op nav-derivation-run, snake_case nativo (seconda lettura onesta come py).
+
 ### RS-W26 entity-meta-merge — receipts + spec
 
 **Misura**: golden/entity-meta-merge/vectors.json — 10 casi (canonical-audit-family, authored-default-override, hidden-opt-out, unknown-column-key, order-rearranged, secured-auto-derived, secured-cold-declared, secured-hot-declared, secured-cold-contradiction-throws, secured-facts-authored-throws). Superficie pure-function (nessun PG live): merge del frammento authored con i fatti di classe dell'entità fixture.
