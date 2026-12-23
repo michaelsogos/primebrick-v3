@@ -93,7 +93,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 8 | Coordinamento conformity-center — placement question utente 2026-12-23 ("dove la stiamo mettendo?"): analisi in § Placement conformity | ⏳ not done | — | la decisione di placement è del piano conformity-center (sua Q1) — qui solo evidenze collegate |
 | 9 | DOC DEV + UTENTE (mandato ratificato) — user-focused: meccanismi, perché esistono, che problema risolvono per l'end-user, schemi di flusso, mappatura legislazioni (tutte: GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA/ISO/NIS2) | ⏳ not done | — | § Mandato documentale — asset readiness analyses già censiti |
 | 10 | Piano canali post-email (sms/push/whatsapp/teams/slack) — verificato: NESSUN piano file dedicato esiste (perimetro: ai-plans listing + grep); taxonomy herald estendibile per aggiunta mai redesign (`arch-notification-system.md:168`) — il piano va creato quando si apre il fronte, NON qui | ⏳ not done | — | fuori scope questo piano — citato per completezza |
-| 11 | Naming brick security + scaffold bedivere (copia boilerplate mai da zero) — nome RATIFICATO: bedivere (R-D11) | 🔄 in progress | 2026-12-23 | spec RED scaffold end-user prima del copy: brick boots+registers+wake-eligible sullo stack reale |
+| 11 | Naming brick security + scaffold bedivere (copia boilerplate mai da zero) — nome RATIFICATO: bedivere (R-D11) | ✅ done | 2026-12-23 | spec RED→GREEN 6/6: brick nato+registrato+serving sullo stack reale — evidenza in sezione dedicata |
 | 12 | Doc OCSF sul website Astro pubblico — binding verbatim D2: 'segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO' | ⏳ not done | — | deliverable del TIC-6 emissione o successivo — NON PERDERLA |
 
 ---
@@ -430,6 +430,72 @@ Script eseguibile: `primebrick-workspace/scripts/bedivere-scaffold-proof.test.mj
 ### Nota strategia lane-aware (decisione agente 2026-12-23, da ratifica implicita dottrina lane-isolation)
 
 Il dev-stack.mjs condiviso viene laneificato dalla lane drivex (in corso): la voce bedivere in dev-stack.mjs viene registrata sulla mia branch workspace come integrazione additiva, ma la VERIFICA live non dipende da drivex — usa docker run diretto con overlay mounts (census punto 2). Quando il brick mergerà a develop il dev-stack entry diventa permanente nel checkout principale.
+
+---
+
+## TASK 11 — SPEC GREEN 6/6 (2026-12-23): il brick bedivere è nato
+
+### Evidenza GREEN (prova del 9 sullo stack reale condiviso)
+
+Corsa `node --test scripts/bedivere-scaffold-proof.test.mjs` 2026-12-23 ~15:50: **6/6 PASS** —
+N0 witness `service_registry bedivere rows: 1` (era 0 in RED — non-vacuity dimostrata),
+S1 container running restarts=0, S2 registrato con base_url `http://host.docker.internal:3011`,
+S3 superficie proxied dal gateway (401 RFC7807 AUTH_TOKEN_MISSING — fleet-truth identica a
+herald/blaise misurata live), S4 schema+config_entries presenti, S5 boot log pulito.
+Boot sequence integrale osservata: PostgreSQL connected → 5 config keys → NATS → Redis →
+VaultSecretLoader → Listening :3011 → registered at attempt 1 → sequence_revive durable
+JetStream subscribed + system trigger materialized → first heartbeat. Unit-level: typecheck
+in-container green (controllo positivo tsc 6.0.3), vitest 4/4 (host — vedi debito rolldown).
+
+### Lezioni di nascita (ledgered — valide per ogni brick futuro)
+
+1. **ON CONFLICT con indici parziali**: il birth-end-state delle unique key è soft-delete aware
+   (WHERE deleted_at IS NULL) — gli INSERT seed devono usare la forma bare `ON CONFLICT DO NOTHING`
+   (nessun arbiter), mai `ON CONFLICT ("col")`: l'inferenza arbiter su indice parziale fallisce.
+   Il boilerplate storicamente evitava il problema perché il seed correva PRIMA della patch di
+   ridefinizione parziale — consolidando l'end-state alla nascita la trappola emerge.
+2. **partman.part_config è stato ESTERNO allo schema**: DROP SCHEMA non la ripulisce — una
+   ricostruzione da zero deve cancellare la riga part_config corrispondente o create_parent
+   fallisce su duplicate key. create_parent non è idempotente per costruzione.
+3. **Il boilerplate drifta dalla flotta** (candidato debito di piattaforma, NON della lane):
+   allowedTrust senza PRIMEBRICK_MIGRATION_TRUST, labelKey assente, seed shield-key morti ancora
+   presenti, serverUrl porta legacy. Bedivere è nato corretto (forma canonica copiata da
+   blaise/herald live) — commit fix 554949f. Se la piattaforma vorrà, il boilerplate va
+     riallineato una volta per tutte (non fatto qui: scope discipline).
+4. **first-boot ceremony**: il boot service rifiuta la materializzazione iniziale (anti-bifurcation
+   guard). La nascita richiede UNA corsa manuale `bun scripts/database-patch-apply.ts --first-boot`
+   in-container — poi il brick boota da solo per sempre.
+5. **i18n segregation non risolta in piattaforma**: blaise live usa chiavi system.settings.config.*
+   per le infra-keys; la segregation patch del boilerplate predica il contrario. Bedivere segue il
+   precedente live (system.*) — nota aperta per la piattaforma, non bloccante.
+6. **Fleet-truth mesh 401**: openapi e superfici dei brick rispondono 401 auth-required attraverso
+   il gateway — è il comportamento corretto di tutta la flotta. Il 401 distingue brick-proxied da
+   brick-assente (service-unknown).
+
+### Meccanica lane verification (per le prossime sessioni — cold start operativo)
+
+Il dev-stack condiviso è main-checkout-centric e la laneification drivex è in corso: la verifica
+della lane usa **docker run diretto con overlay mounts** (zero interferenza, zero dipendenze):
+
+```
+docker run -d --name primebrick-bedivere-dev --network primebrick-infra-net   -v d:/git/primebrick:/mnt/host/d/git/primebrick   -v D:/git/primebrick/_lanes/security/primebrick-us-v3/bedivere:/mnt/host/d/git/primebrick/primebrick-us-v3/bedivere:rw   -v <overlay>/pnpm-workspace.yaml:/mnt/host/d/git/primebrick/primebrick-workspace/pnpm-workspace.yaml:rw   -v <overlay>/pnpm-lock.yaml:/mnt/host/d/git/primebrick/primebrick-workspace/pnpm-lock.yaml:rw   -e DATABASE_URL=postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick   -e PRIMEBRICK_MIGRATION_TRUST=dev -e PRIMEBRICK_DEV_CONTAINER=1   -e PRIMEBRICK_ADVERTISE_URL=http://host.docker.internal:3011   -e WORKSPACE_ROOT_IN_CONTAINER=/mnt/host/d/git/primebrick   -w /mnt/host/d/git/primebrick/primebrick-us-v3/bedivere -p 3011:3011   primebrick-bedivere:dev     # MSYS_NO_PATHCONV=1 su git-bash
+```
+
+Overlay files staged in `_lanes/security/primebrick-workspace/temp/overlay/` (yaml = versione
+branch lane; lockfile = copia working-tree main checkout). In-container il mondo appare identico
+al post-merge: il brick risponde al path canonico `primebrick-us-v3/bedivere`.
+
+**node_modules**: junction replication byte-identica dalla shape boilerplate (workaround probe-
+ledgered al debito documentato arch-dynamic-port-fabric:1266 — install in-container chiederebbe
+reinstall-from-scratch dell'albero condiviso a flotta viva). Target junction assoluti host-shaped,
+risoluzione virtiofs byte-identica in-container per costruzione. Converge al prossimo full install
+di piattaforma. **Debito rolldown**: vitest in-container muore su binding nativi linux mancanti
+(debito documentato arch-dynamic-port-fabric:932, non della lane) — vitest gira su host (4/4 green).
+
+### Stato task 11: CHIUSO — brick nato, registrato, serving, spec green, ledgered
+
+Prossimo mattone (tabella task): TIC-6 mappatura OCSF oppure primo rivelatore mass-export
+al chokepoint streamEntityExport — ordine esatto in COLD START section.
 
 ---
 

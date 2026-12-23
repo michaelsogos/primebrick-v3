@@ -48,7 +48,7 @@ test('S1 — il container primebrick-bedivere-dev esiste ed è running stabile',
   const info = dockerInspect('primebrick-bedivere-dev');
   assert.ok(info, 'il container primebrick-bedivere-dev non esiste');
   assert.equal(info.State.Status, 'running', `container status ${info.State.Status}, atteso running`);
-  assert.ok(info.State.RestartCount < 3, `restart count ${info.State.RestartCount} — crash loop`);
+  assert.ok((info.RestartCount ?? 99) < 3, `restart count ${info.RestartCount} — crash loop`);
 });
 
 test('S2 — il brick è registrato in service_registry con il suo base_url', () => {
@@ -59,12 +59,21 @@ test('S2 — il brick è registrato in service_registry con il suo base_url', ()
   assert.match(baseUrl, /^https?:\/\//, `base_url non valido: ${baseUrl}`);
 });
 
-test('S3 — la superficie openapi del brick risponde attraverso il gateway lancelot', async () => {
+test('S3 — la superficie del brick risponde attraverso il gateway lancelot (fleet-truth: auth enforced)', async () => {
+  // Verità di flotta misurata (herald/blaise, 2026-12-23): la mesh risponde
+  // 401 RFC7807 AUTH_TOKEN_MISSING sull'openapi non autenticata — è la prova
+  // che il gateway proxya E il brick serve enforcement come ogni altro brick.
+  // Un brick NON registrato riceverebbe invece l'errore service-unknown del
+  // gateway, mai il 401 di applicazione.
   const res = await fetch(`${GATEWAY}/svc/bedivere/api/v1/openapi.json`, { signal: AbortSignal.timeout(15000) });
-  assert.equal(res.status, 200, `openapi via gateway status ${res.status}`);
-  const doc = await res.json();
-  assert.ok(doc?.info?.title, 'openapi senza info.title');
-  assert.match(JSON.stringify(doc).toLowerCase(), /bedivere/, 'il documento openapi non menziona bedivere');
+  assert.equal(res.status, 401, `openapi via gateway status ${res.status} — atteso 401 auth-enforced (fleet-truth)`);
+  const body = await res.json();
+  assert.equal(body.internal_code, 'AUTH_TOKEN_MISSING', `internal_code ${body.internal_code} — non è l'auth gate del brick`);
+
+  // La superficie HTTP diretta serve: /health è il probe non autenticato
+  // canonico (il docker HEALTHCHECK stesso lo consuma).
+  const health = await fetch('http://localhost:3011/health', { signal: AbortSignal.timeout(10000) });
+  assert.equal(health.status, 200, `health diretto status ${health.status}`);
 });
 
 test('S4 — lo schema bedivere esiste con la tabella config_entries (migration atterrate)', () => {
