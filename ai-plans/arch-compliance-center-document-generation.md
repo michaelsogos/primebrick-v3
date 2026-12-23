@@ -312,6 +312,20 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### FALLIMENTO + VERIFICA scan pipeline (2026-12-23) — R8 ledger onesto
+
+**Il mio fallimento**: ho scritto in chat "il file caricato e' servibile essenzialmente subito" citando il commento `bytepath.ts:17-18` ("dev runs with L3 disabled") come verita' — senza verificare se era ancora corrente e senza pesare la implicazione di sicurezza. L'utente e' esploso: warmup automatico SEMPRE, mai disattivare AV in dev.
+
+**La verita' verificata (perimetro: avalon patches + bytepath + scan-writeback + provision-avscan)**:
+1. Serving gate fail-closed VERO: `bytepath.ts:619-620,646` — scan_state != clean => 403 SCAN_GATE_DENIED. Nulla serve prima del completamento scan. MAI.
+2. Seed config originale: `scan_l3_clamav_enabled = 'true'` (`20261116900000_seed_storage_config.sql:36`) — il design vuole L3 SEMPRE attivo.
+3. Patch `20261216200000` (era S4.3, 2026-12-16) forza `'false'` con motivazione ESPLICITAMENTE TEMPORANEA: "no clamd engine exists in the dev stack **until S4.5 ships avscan**" — misura provvisoria in attesa di avscan.
+4. S4.5 E' ARRIVATO: `scripts/provision-avscan.mjs` esiste — waker + avscan container stopped + start-on-work + idle self-shutdown: esattamente la dottrina zero-instance/warmup-automatico.
+5. MAI nessuna patch successiva ha ri-abilitato L3 (perimetro grep: solo 2 occorrenze della chiave in tutte le patches). E la patch S4.3 e' UPDATE incondizionato: ogni fresh install forza false.
+6. dev-stack.mjs NON provisiona avscan nel flusso normale (zero hit) — provision-avscan e' invocato solo dalla spec s4-5.
+
+**Conclusione**: dev oggi gira con AV disabilitato per un residuo provvisorio mai ritirato, mentre il macchinario per averlo sempre-caldo-a-costo-zero esiste gia'. ANOMALIA di piattaforma riportata all'utente con proposta fix (patch forward-only re-enable + provisioning avscan nel dev flow normale).
+
 ### P3 CHIUSO — ratifiche finali + census bytepath internals (2026-12-23)
 
 **Correzione dottrinale (errore mio di granularita')**: UN SOLO DISCO per brick — `protected-herald`/`protected-blaise` ratificato verbatim. `templates` e' una FOLDER dentro il disco, mai un namespace per scopo. Corretto in DECISIONS.
