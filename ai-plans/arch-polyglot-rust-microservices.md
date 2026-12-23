@@ -1407,6 +1407,12 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - compliance: una cella chirurgica + nota enumerazione; audit 180 celle / 111 verdi concordi / zero violazioni; entity-crud-core [rs] misurato fresco 14/14 dalla macchina stessa.
 - proof-of-9 su develop mergiato: 14/14.
 
+**Closeout W24 completo**:
+- batch regressioni 23 superfici: 23/23 verdi, zero regressioni.
+- finish governati sdk-rs + testee pushati.
+- compliance: cella chirurgica + evidenza fresca 21/0; audit 180 celle / 112 verdi concordi / zero violazioni. Cross-lane documentato nel commit: lane cs in rigenerazione attiva (albero incompilabile al momento della misura — cantiere, non regressione; evidenze registrazione preservate); write-path flap ricorrente stessa firma nota.
+- proof-of-9 su develop mergiato: 21/21.
+
 ### RS-W25 entity-list-composition — receipts + spec
 
 **Superficie**: golden/entity-list-composition/vectors.json — 42 casi. NATURA DIVERSA dalle precedenti: superficie live-database, niente HTTP — misura il composition layer del DAL (make_entity_service.list) su PG reale.
