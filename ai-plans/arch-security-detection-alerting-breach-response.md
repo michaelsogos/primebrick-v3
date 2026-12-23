@@ -517,6 +517,46 @@ RIMEDIATO il giorno stesso: la risposta corretta non era vitest su host ma **bun
 ### Stato task 11: CHIUSO — brick nato, registrato, serving, spec green, ledgered
 
 Prossimo mattone (tabella task): TIC-6 mappatura OCSF oppure primo rivelatore mass-export
+
+
+---
+
+## TASK 13 — entità security_anomaly: census closure + doc receipts (2026-12-23)
+
+Prerequisito portante di ogni rivelatore/intake/emissione. Ciclo governed completo.
+
+### census-closure — censimento completo: SÌ (perimetro dichiarato)
+
+Fonti lette con ricevute:
+- design ratificato: questo piano § Anomaly taxonomy design (`arch-security-detection-alerting-breach-response.md:310-345`) — R-D8/R-D10: entità, shape record, closed union TS, severity error-plane, evidence non-PII, audit trail default, retention in TOC
+- precedente entity compliant: `primebrick-us-v3/avalon/src/domain/entities/quarantine_case_entity.ts:8-10` — `@Entity("quarantine_cases","avalon")` + `@AuditTrail()` + `Deletable(Auditable(EntityBase))`; snapshot denormalizzato non-PII `:39-58` (object_key/namespace/sha256/size — mai payload utente)
+- wiring canonico entity CRUD: `_lanes/security/primebrick-us-v3-tpl/boilerplate/src/controllers/http/entities-route.ts` — EntityRouteDecl con permissions per-op exact, entityOnlyWriteBody envelope, mai translation writes; `entities` array in makeServiceRoutes (regola api-path-conventions.md: mai comporre a mano)
+- service shape: `primebrick-us-v3/avalon/src/modules/catalog/services.ts:114-125` — DomainService<Entity> con entityActor + meta + defaultSort
+- meta shape: `primebrick-us-v3/avalon/src/modules/catalog/metas.ts:142-158` — withColumnConstraints, entities_ns, label_key F() helper, navigation group_path
+- RBAC registry chiuso: `primebrick-v3-sdk/src/auth/permissions.ts` — grammatica `{module}.{entity}.{action}.{cardinality}`, canonical 14-permission set per entità (ROPs read.single/all/audit/export, WOPs create/update/delete/restore/duplicate .single/bulk); AGGIUNGERE permessi bedivere.security_anomaly.* = edit nel repo SDK → lane worktree sdk proprio richiesto (lane isolation)
+- emissione evento automatica: `events.<servizio>.<entità>.<azione>` per costruzione (già censito task TIC-5 — herald ci lega le regole gratis)
+- patch flow: entity → `pnpm db:meta:compare` genera patch → review → sign → first-boot apply (procedura adding-a-service + vissuta task 11)
+
+### Scope decision task 13
+
+IN: entity class security_anomaly + registry + meta + DomainService + entities-route decl + RBAC permissions SDK (14 canonical) + patch migration bedivere + translations seed + spec RED→GREEN + prova del 9 live.
+OUT: intake machine-door NATS (task successivo), rivelatori, emissione OCSF, retention decision (TOC — la colonna retention_until NON è nella shape ratificata: la retention è del ciclo vita non del record v1).
+
+### Shape v1 (dal design ratificato, nessuna invenzione)
+
+`security_anomalies` table: uuid key, anomaly_type varchar(40) (closed union TS in codice, stile zod enum route-level — mai CHECK constraint db che renderebbe l'aggiunta un redesign), severity varchar(10) LOW/MEDIUM/HIGH/CRITICAL, evidence jsonb nullable (riferimenti queryable + dimensioni non-PII), actor varchar nullable, ip varchar(45) nullable, subject varchar nullable, service_code varchar(40) nullable, detected_at instant non-null. Audit trail via @AuditTrail. Soft-delete via Deletable (governed plane).
+
+### SPEC RED — end-user truth (scritta prima dell'implementazione)
+
+Script: `scripts/security-anomaly-entity-proof.test.mjs` — la verità come la vede l'operatore:
+- N0 non-vacuity witness: tabella bedivere.security_anomalies NON esiste pre-implementazione
+- E1 la tabella esiste con le colonne ratificate (information_schema)
+- E2 l'entità è servita: GET /svc/bedivere/api/v1/entities/security_anomaly/meta via lancelot → 401 auth-enforced (proxy vero, mai assenza-brick)
+- E3 audit trail materializzato: tabella bedivere.security_anomalies_audit partizionata
+- E4 translations seedate per i label dell'entità
+- E5 RBAC: permessi bedivere.security_anomaly.* presenti nel registry SDK (file sorgente — il registry è compile-time)
+- E6 bun test verde in-container sul brick (wiring construction contracts)
+- E7 boot pulito del brick con migration applicata (log witness, no fatal)
 al chokepoint streamEntityExport — ordine esatto in COLD START section.
 
 ---
