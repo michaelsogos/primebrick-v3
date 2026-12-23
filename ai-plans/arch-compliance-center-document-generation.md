@@ -281,6 +281,63 @@ la nuova architettura, non un macchinario a sé.
 
 **Incidente git ledgered (R8)**: il primo tentativo di commit ha raccolto due file py-boilerplate (lane polyglot-python, gia' staged dall'utente) perche' `git commit` nudo committa TUTTO lo staged, non solo il mio add. Scoperto a output, mai pushato. Recovery onesto: reset --soft (commit locale di 30s, nessuna storia riscritta), poi `git commit -m ... -- <paths>` con pathspec esplicito — commit `9b580ba` pulito dei soli 4 file miei, staging altrui intatto. Regola operativa conseguente: in repo condivise, commit SEMPRE con pathspec esplicito, mai nudo — anche quando si e' appena fatto add selettivo.
 
+### T3 — CENSUS-CLOSURE typst inside Blaise + boot deposit (regime R1) — censimento completo: SI' (2026-12-23)
+
+**Compiler typst — probe ratificato esistente**:
+- `temp/pdf-stack-probe/probe-typst-simple.mjs` — `$typst.pdf({mainContent})` produce PDF bytes veri (out-typst.pdf esiste, magic %PDF verificato nel probe)
+- `temp/pdf-stack-probe/probe-typst-diag.mjs` — NodeCompiler API completa: `create()` / `addSource` / `compile({mainFilePath})` / `pdf(result)` / `fetchDiagnostics` per errori ricchi
+- `node_modules/@myriaddreamin/typst-ts-node-compiler/index-napi.d.ts:316-341` — `inputs: Record<string,string>` visible via `sys.inputs` nel template — il canale interpolazione dati; `fontArgs` per font blob/paths
+- `index.d.ts` PdfStandard enum — A_2b/A_3b/A_4 + UA_1 nativi: la ratifica "PDF/A+UA tagged di default" e' supportata dal compiler senza costruzione extra
+- DA VERIFICARE empiricamente in implementation: binary napi linux-x64 dentro il container alpine (os-dependent doctrine — il probe giro' su Windows/node, la verita' e' il container)
+
+**Boot hooks e ordinamento**:
+- `create-microservice.ts:17-20` — sequenza boot: step 7 ServiceRegistrar (register+heartbeat) PRIMA, step 10 `onReady` DOPO — il flusso ratificato REGISTER→deposit e' l'ordinamento naturale del factory
+- `herald/src/index.ts:106-115` — precedente onReady compliant: sync mesh, sweep pendenti, subscriptions — il boot deposit dei template vive nello stesso hook
+
+**Write path brick→avalon (T2 costruito, GREEN 11/11)**:
+- machine surface `machine_upload_init`/`machine_download_init` — ticket condiviso upload_object/download_object, drive `protected-blaise` autogestito
+- `avalon.object_versions.sha256` colonna esiste (verificato information_schema) — chain hash disponibile lato avalon
+- herald live config `avalon_base_url=http://localhost:3009` e' PLANE-shaped browser-facing (asset nelle mail) — NON il mesh; per il traffico machine il pattern compliant e' `be_base_url=http://host.docker.internal:3001` stesso stampo → blaise seed `avalon_base_url=http://host.docker.internal:3009`
+
+**Entity e queue (T1 costruiti)**:
+- `document_template_entity.ts` — code unique, language_iso, variables jsonb, source_object_uuid (traccia file doctrine). MANCA colonna hash deposito: serve patch forward-only `source_sha256` per idempotenza skip (altrimenti endless versions ad ogni boot)
+- `generation_request_entity.ts` — queue persistente: template_uuid, requester_user_uuid, payload jsonb, status queued→taken→rendering→delivering→done|failed, attempts, error — zero-instance ready per costruzione
+- Sweeper precedent `herald/email-service.ts:342` sweepPending — query rows pending + stale reclaim: compliant (stessa entita' dominio proprio brick, mai cross-domain)
+
+**Design T3 vincolato dal censimento**:
+1. `blaise/templates/*.typ` build artifacts nel repo — il primo template reale: skeleton registro GDPR (P5 arricchira' contenuto, la machinery e' di T3)
+2. Boot deposit in onReady: sha256 locale vs document_templates.source_sha256 → skip se invariato, altrimenti machine upload + update row (source_object_uuid+source_sha256) — SYNC al boot per ratifica, failure = boot failure visibile
+3. Patch forward-only: `source_sha256` su document_templates + seed config `avalon_base_url`
+4. Render worker: NATS subject generation (convenzione fleet da events declaration), row generation_request → sweeper taken → fetch sorgente da avalon (machine_download byte-exact) → compile typst con inputs → PDF bytes → deposito in protected-blaise/generated/ (staging — la consegna user-drive e' T4 perche' serve user-context write ledgered) → generation_logs + status done
+5. Template fetch a render-time da avalon MAI dal build artifact — edit-save flow diventa vero per costruzione (la versione scan-clean precedente resta servibile durante la finestra scan, proprieta' elegante gia' nota)
+
+### T3 — EXECUTION LEDGER typst inside Blaise + boot deposit (2026-12-23)
+
+**Verdict**: GREEN 6/6 sullo stack reale (259s totali): A1 boot deposit con traccia entity; A2 sorgenti scan-clean in protected-blaise/templates; A3 idempotenza fisica (44s — restart+witness boot, zero versioni nuove); B1 evento NATS → done in 30s; B2 PDF valido scan-clean byte-verificato (magic %PDF, %%EOF, 26KB+, hash diversi per payload diversi, chiave esatta generated/<request_uuid>.pdf); C1 edit-save truth con prova forte sha-chain (generation_log.template_sha256 == sha dei byte editati, non del build artifact). Prova del 9: generated/*.pdf scan-clean nel drive del brick, logs staged 26-27KB in 123-1234ms, boot caldo `0 artifact(s) uploaded`.
+
+**Costruzione**:
+- `blaise/package.json` — `@myriaddreamin/typst-ts-node-compiler` 0.7.0 pinned esatto + `typst-ts-node-compiler-linux-x64-musl` 0.7.0 pinned: il binding nativo musl come dipendenza ESPLICITA perche' node_modules e' installato su Windows host ma eseguito nel container alpine-linux (dev-stack bind-mount). Verificato empiricamente: compile PDF/A-2b 14KB dentro il container, plain 10KB. zod 4.6.7 aggiunto (fleet-aligned).
+- `blaise/templates/gdpr-registry.typ` — il primo template reale: registro dei trattamenti GDPR art.30 skeleton, contratto dati payload-json in sys.inputs, footer con data, tabelle trattamenti — contenuto editoriale da arricchire in P5, struttura definitiva.
+- `blaise/db-meta/patches/20261223151000_addcols` — `source_sha256` varchar(64) su document_templates (entity-first via compare, canonico); `20261223152000_seed_avalon_base_url` — `http://host.docker.internal:3009` mesh-shaped come be_base_url (MAI il localhost plane-shaped di herald, che serve ai link browser). MANIFEST ri-firmato dev-micha (7 patch).
+- `blaise/src/services/avalon-file-client.ts` — il PRIMO consumatore produttivo di internalFetch machine-to-machine della piattaforma: upload/download bytepath con ticket condiviso, mai scelta del drive (derivato avalon-side dal firmatario).
+- `blaise/src/services/template-sync.ts` — boot deposit: sha256 locale vs source_sha256 della riga → skip fisico (0 artifact al boot caldo, provato), stesso key = nuova versione stesso oggetto. FAILURE = boot failure (renderer senza template non deve bootare degradato).
+- `blaise/src/services/generation-worker.ts` — sweeper queue persistente: claim taken → rilettura sorgente da avalon a render-time → compile typst PDF/A-2b + tagged baseline → deposito generated/<uuid>.pdf nel drive del brick (staging — consegna user-drive e' T4 perche' richiede user-context write) → generation_logs con sha dei byte REALMENTE renderizzati + duration + object identity.
+- `blaise/src/controllers/nats-sub/generate-document.ts` — subject `blaise.generate.document` durable+queue, permissions [SYSTEM_PROCESS] pura machine door, zod schema governed. Taken-charge: ack = durably queued.
+- `blaise/src/services/blaise-config.ts` — configValue lettura interna code-authored door.
+- `scripts/deploy-service.mjs` + `blaise/Dockerfile` — `templates` nel deploy artifact e COPY nella image (skip silenzioso per i brick senza template).
+
+**Errori intercettati e corretti in sessione (tutti con ricevuta)**:
+1. **RED non misurabile in forma pura** — la prima corsa RED e' morta su errore di sintassi della spec stessa (apostrofo italiano in titolo test), e nel frattempo il dev-watch hot-reload deployava il codice in costruzione. La sostanza RED restava evidente (route/servizi inesistenti prima dell'implementazione) ma la forma pura e' compromessa — registrato onestamente, la spec e' non-vacuosa per costruzione (richiede PDF reali scan-clean e catena sha).
+2. **Bug optimistic-lock worker** (intercettato DALLA spec): update su entity Auditable senza version — `version: BigInt(row.version)` chainato dal claim al terminale, pattern dal bytepath avalon. Le righe queued si accumulavano con retry infiniti ogni 30s.
+3. **Attore sbagliato nel controller** — requester_user_uuid passato come actorId: il destinatario del documento non e' l'attore della scrittura macchina; corretto a fallback system:blaise.
+4. **ext-json violations** (intercettate da check-standards): `.json()` e JSON.stringify vietati — il crash bigint era un bug reale in attesa. extJsonParse/extJsonStringify ovunque; verificato che ext-json e' JSON standard con numeri — json.decode di typst lo legge correttamente.
+5. **i18n_key_ref_exempt boilerplate junk** — la boilerplate cloned esentava `20261116900000_seed_blaise_config.sql` inesistente; i seed veri di T1 violavano silenti da T1. Corretto con i nomi file reali.
+6. **Spec witness fragile A3** — registry online non prova boot completato (heartbeat sopravvive al restart); witness spostato sulla riga di log `template boot deposit complete` post-restart.
+7. **template_sha256 logico** — il log registrava lo sha del boot, non dei byte renderizzati: dopo un edit i due divergono e la catena di audit mentiva. Ora sempre hash dei byte scaricati.
+8. **B2 precisione** — "ultimo oggetto generated" sostituito con la chiave esatta `generated/<request_uuid>.pdf` derivata dal marker — mai assertions su oggetti sbagliati per corsa parallela.
+
+**Prova empirica intermedia gia' acquisita**: 3 righe stale processate a done dal worker corretto (26-27KB PDF in 123-1234ms caduna, logs staged con object identity); boot caldo `0 artifact(s) uploaded` — idempotenza fisica confermata.
+
 ## Status: 🟠 TIC — piano campagna scritto, zero implementazione — Plan date: 2026-12-23
 
 | # | Task | Status | When | Notes |
