@@ -1401,6 +1401,12 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - Prima misura 13/14 — un solo fallimento, la divergenza latente identificata già in lettura: assemble_meta inseriva display_name solo quando il template esiste, mentre il riferimento lo serve SEMPRE (null in assenza). Il golden entity-meta non lo esercitava (template sempre presente), il golden crud-core sì. Fix chirurgica allineata al riferimento, zero rischio regressione verificato a priori sul golden meta.
 - **GREEN 14/14** — bracket parser positional, envelope validation, version/reasons guards, permission-derived registration (bulk inheritance inclusa), 405-per-path-esistente, construction byte-exact, tutto al primo run behaviorale.
 
+**Closeout W23 completo**:
+- batch regressioni 22 superfici: 22/22 verdi (write-path verde anche sotto carico in questo giro).
+- finish governati sdk-rs + testee pushati.
+- compliance: una cella chirurgica + nota enumerazione; audit 180 celle / 111 verdi concordi / zero violazioni; entity-crud-core [rs] misurato fresco 14/14 dalla macchina stessa.
+- proof-of-9 su develop mergiato: 14/14.
+
 ### RS-W24 entity-extended-ops — receipts + spec
 
 **Superficie**: golden/entity-extended-ops/vectors.json — 21 casi (tabella programma confermata).
