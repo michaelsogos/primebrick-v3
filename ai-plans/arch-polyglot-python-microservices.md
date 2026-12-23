@@ -8292,3 +8292,119 @@ senza beneficio. Tribunale http-provenance 25/25 conforme.
 **Debito residuo ledgered**: mypy non è nell'interprete host — il gate
 richiede il venv (.venv del repo o equivalente); la catena non girava
 probabilmente per questo. Valutare hook/CI dedicato in wave futura.
+
+### W-RSN.1 — reasons plane: engine + write-path enforcement (2026-12-23) — TIC
+
+**Motivazione**: il piano reasons è debito pre-esistente dell'intero write
+plane python (ledgered W-EV.3b) — parse_reasons al wire viene accettato e
+IGNORATO. È feature di produzione reale nel TS (avalon s3_credential_entity,
+crm customer_entity usano @ReasonOf — cancellazioni motivate, compliance GDPR).
+
+**Doc receipts (riferimento integrale)**:
+- core/src/reason-graph.ts:1-155 — il motore condiviso PURO (no I/O):
+  evaluateCondition (SQL-honest null semantics — nullish matcha solo i null
+  test), matchReasonGraphRow (rows sort-ordered, sort IS precedence, short-
+  circuit first match, null condition = catch-all utente, no match = default
+  null implicito), resolveReasonVerdict (none/fixed→ask con options attive).
+  ReasonValue polimorfo: none|fixed(uuid)|subset(uuid[])|all (all = vocabolario
+  attivo dinamico, mai materializzato). Verdict: none|fixed|ask.
+- entity-service.ts:490-566 — evaluateReasonMandates: legge companion tables
+  (graph+vocab) via shape classes + tableName override (audit-table precedent),
+  record = {parentField: Date|null} per destinazione, engine valuta, verdict:
+  none→reason fornita RIFIUTATA ValidationError; fixed→label_key arricchita
+  silent nella write; ask→missing/foreign rifiutati tipizzati. Gira su
+  delete E restore (stessa macchina, destinazione è fatto del campo mai dell'op).
+- entity-service.ts:569-620 — evaluateReasonAntiOrphan (W-RSN.2 ledgered):
+  prima di delete/purge di righe vocabolario, nessun path attivo del grafo
+  può cadere da non-vuoto a zero residuo — ERR14 coded.
+- repository/repository.ts:112-145 — resolveReasonSets: chiavi reasons sono
+  SOURCE field sqlNames (deleted_at), risolvono alla colonna {field}_reason
+  via binding reasonOf; fail-closed su chiave non legata (ValidationError);
+  auto-null della colonna quando la transizione avviene senza reason
+  (restore — mai una ragione stantia su riga viva).
+- repository.ts:3976 — stamping: reason SET clauses nella STESSA write
+  statement, il RETURNING delta le cattura per l'audit gratis.
+- errors/errors.ts:98 — ReasonOrphaningError code ERR14 extends ValidationError.
+- entity-service.ts:1851-1975 — wiring: antiOrphan+mandates prima di delete/
+  purge/bulkDelete; mandates prima di restore/bulkRestore; reasons finali
+  cavalcavano dentro options.reasons fino al repository.
+- entities.py brick — authoring layer maturo esiste (classi decorate
+  @entity/column/key, mixin Auditable/Deletable) — reason_of è un parametro
+  naturale di column(), NON un'infrastruttura nuova.
+
+**Confini della slice (scoping onesto)**:
+- IN: core-py engine port; authoring reason_of; stamping resolve_reason_sets
+  in delete/restore/update single-row; evaluate_reason_mandates in service
+  delete/restore/bulkDelete/bulkRestore; brick deleted_at_reason column +
+  companion tables hand-built in DDL patch (ciò che la derivazione produrrebbe
+  — la scrittura legge tabelle a prescindere da chi le crea); ERR14 mapping.
+- OUT (ledgered): companion entity auto-derivation (Tier 3 — piano authoring,
+  presuppone derivazione classi a boot in python); anti-orphan (W-RSN.2);
+  FE dialog/meta facets (fuori lane python); golden tribunal engine
+  (estrazione governance futura — il riferimento ha solo unittest TS, mirror
+  manuale in spec).
+
+**Nessuna entità python dichiara reason columns oggi** — la spec estende
+test_item come living example esattamente come FLE fece con secret_note.
+
+### W-RSN.1 — reasons plane chiuso: engine + write-path enforcement (2026-12-23) — CHIUSA
+
+**Implementazione e misure finali**: il contratto delle motivazioni di
+cancellazione è ENFORCED dal write path python, misurato end-to-end sul
+brick deployato — prova del 9 **9/9 PASS**, spec end-user RED genuino 8/9 →
+GREEN 9/9, suite brick **85/85** (76+9), dal-py 120/120, core-py 34/34 +
+governance green entrambi, tribunale byte-exact write-path **10/10 intatto**
+(le entità senza binding producono SQL byte-identico — reason_set_sql vuoto).
+
+**Anatomia del port** (mirror del riferimento, file per file):
+- `core-py reason_graph.py` — engine puro portato verbatim da
+  reason-companions.ts/reason-graph.ts: match first-row in sort order,
+  null condition = catch-all, implicit null default (empty graph breaks
+  nothing), anti-deadlock ask-vuote→none, SQL-honest null semantics.
+- `dal-py authoring/entity` — `column(reason_of="deleted_at")` dichiara il
+  binding; write-once auto-derivato (entity-decorators.ts:1509 — settable
+  while empty, frozen once set; l'auto-null del restore lo re-empties, il
+  lifecycle resta coerente). BUG DI DERIVAZIONE trovato al primo GREEN:
+  make_column non propagava reason_of nel Column del decl — l'enforcement
+  era silenziosamente inerte (lezione: la catena authoring→decl→write_meta
+  va misurata intera, mai per segmenti).
+- `dal-py executor` — `resolve_reason_sets` verbatim (fail-closed su chiave
+  non bound, auto-null quando la scrittura transiziona deleted_at senza
+  reason al seguito); stamping nel SET clause di _execute_soft_write e dei
+  gemelli bulk (one scalar reason per batch — reference Q3 ratified).
+- `dal-py entity_service` — `evaluate_reason_mandates` prima della
+  scrittura in delete/restore/bulk twins: valuta lo STATO DESTINAZIONE del
+  campo sorvegliato (mai il tipo di operazione), legge le companion tables
+  attive con raw reads schema-qualified. Verdicts: none (reason fornita
+  rifiutata), fixed (arricchimento silente), ask (missing/foreign →
+  ValidationError VALIDATION → 400 wire via map_dal_error).
+- brick — `deleted_at_reason` dichiara il binding su test_item + patch DDL
+  canonica 20261230000000 (colonna + 2 companion tables, struttura sola —
+  il vocabolario è USER DATA, mai infrastruttura) + manifest rifirmato.
+
+**Due bug di spec corretti in volo (entrambi onesti)**:
+1. test_04 ridisegnato: il grafo catch-all ask vincola ANCHE il restore
+   (la condizione null matcha ogni stato destinazione — è il contratto del
+   riferimento, non un bug); la misura onesta dell'auto-null richiede un
+   grafo CONDIZIONALE (`deleted_at IS NOT NULL` → ask solo in cancellazione,
+   restore cade nel default implicito none). Il test ora esercita anche il
+   motore delle condizioni.
+2. Inquinamento del DB condiviso: i seed del grafo sono configurazione
+   ENTITY-WIDE permanente — residui di run precedenti imponevano il mandato
+   a TUTTI i delete suite-wide (14 fallimenti misurati: ogni spec di delete
+   rotta). Disciplina aggiunta: teardown cleanup — la spec lascia la
+   superficie condivisa come trovata (verificato: 0 righe residue post-run).
+
+**Scoperta operativa — l'ambiente delle spec brick**: le spec girano DENTRO
+il container deployato (`docker exec primebrick-py-boilerplate`), non in
+docker-run fresco: l'immagine `primebrick-py-boilerplate:dev` (2026-12-15)
+preda la dipendenza redis aggiunta in W-FLE.3 — il container deployato la
+ha perché il layer rw persistito la conserva. Il pattern docker-run documentato
+nel README è stale per le spec che importano redis_client — ledgered come
+debito DX: rebuild immagine o allineamento del doc.
+
+**Frontier ledgered (W-RSN.2+)**: companion entity auto-derivation (le
+tabelle companion come entità dict complete con superficie CRUD wire — il
+vocabolario oggi si amministra solo via SQL); anti-orphan ERR14 (blocco
+cancellazione righe vocabolario che svuoterebbero un path attivo del grafo);
+FE dialog/meta facets (fuori lane); golden tribunal extraction dell'engine.
