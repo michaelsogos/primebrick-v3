@@ -1299,3 +1299,35 @@ Verdetto TIC ratificato: la regola check-standards interdice l'authoring di voca
 
 **Aperto onestamente**: (1) folder-row semantics — la proiezione bytepath mischia cartelle e file; delete su riga cartella disparcherebbe un uuid sintetico — la frode aveva lo stesso difetto, mai gestito; va decisa la semantica (visibilità per-riga o delete ricorsiva bytepath — fuori da questa slice); (2) uid mismatch — la tabella indicizza su row_key, la meta dichiara uid uuid — funziona perché row_key PER I FILE è l'uuid, ma la divergenza va registrata; (3) drive-ux-tree 36/36 da riverificare — il dialogo delete consumer è morto, la spec va aggiornata ai testid della macchina; (4) hardcoded machine-path playwright in drive-ux-tree da rendere lane-aware.
 
+---
+
+## R7.1f — lane-instancing dei servizi (ratifica utente D1 2026-12-23)
+
+**Contesto** (perché esiste questa slice): il runtime docker condivide un solo container per nome servizio — lane parallele si clobberano a rotazione (incidente misurato: container lane rimpiazzato dal lavoro scan, meta 404, regressione bloccata). L'utente ha ratificato via 2: dottrina runtime-lane prima della chiusura della regressione. D2: niente deviazioni/debito — la modifica va dentro dev-stack.mjs (il file è libero, la sessione scan ha finito la sua migrazione e il loro lavoro NON si sovrappone — verificato commit 1d9115a: scan-substrate ensure, altra cosa).
+
+### Receipts (doc:line) — i fatti di costruzione verificati
+
+- `primebrick-us-v3/lancelot/src/modules/proxy/proxy-service.ts:198` — il proxy risolve `findAllByCode(serviceCode)` per codice ESATTO dal path `/svc/:serviceCode/*`: un'istanza registrata come `avalon-drivex` è instradabile a `/svc/avalon-drivex/...` senza nessuna modifica al gateway. 404 se il codice non esiste — la lane senza istanza fallisce loud, mai silently sul condiviso.
+- `primebrick-us-v3/lancelot/src/controllers/http/proxy.router.ts:69` — il mount generico copre qualsiasi codice: niente allowlist da estendere.
+- `primebrick-us-v3/avalon/src/index.ts:31` — `serviceName: "avalon"` è un parametro del brick passato a createMicroservice: il canale env è una derivazione, non una riscrittura.
+- `primebrick-v3-sdk/src/microservice/create-microservice.ts:143` — serviceName è opzione dichiarata; :439 il boot la consuma per logging/registrazione. Punto sdk-level dove il suffisso lane si applica una sola volta per tutti i brick.
+- `primebrick-workspace/scripts/dev-stack.mjs:200-215` — la forma dell'entry avalon (image/container/network/mounts/env/workdir/cmd/publish); `:494` dockerRunCommand compone il run genericamente su svc.docker — la lane-istanza è una entry derivata, non un nuovo meccanismo.
+- `primebrick-us-v3/avalon/src/services/retention-sweep-job.ts:19` — i soggetti NATS (`avalon.jobs.retention_sweep`) sono stringhe con nome hardcoded: un'istanza lane che montasse i job ruberebbe lavoro queue-grouped all'istanza condivisa — da qui la concessione ratificata: nell'istanza lane i job non si montano (D1).
+- DECISIONS.md (2026-12-21) — la migrazione shadow-volumes/install-in-container è dottrina ratificata: la lane-istanza segue la stessa forma converged (mount intero albero al path virtiofs — `_lanes/` è DENTRO il mount, zero mount extra).
+
+### Design ratificato (D1) — quattro punti
+
+1. Istanza suffissa: `PRIMEBRICK_LANE=drivex` nel container lane → serviceName composto `avalon-drivex` a livello sdk (una volta per tutti i brick); container `primebrick-avalon-drivex` con cwd/watch sui path della lane dentro lo stesso mount; porta host dinamica (scan libera da base 3090).
+2. FE lane-aware: env `VITE_LANE_SERVICES` (mappa `avalon:avalon-drivex`) letta dal vite della lane; intercettazione UNICA nel client api che riscrive il prefisso `/svc/<svc>/`; assente → comportamento identico a oggi.
+3. Concessione: i job di background NON si montano nell'istanza lane (subjects NATS hardcoded — work stealing non deterministico); regressioni HTTP/browser non ne hanno bisogno; la crescita futura (subjects suffissi) è decisione rimandata.
+4. Implementazione dentro dev-stack.mjs — comando `lane start|stop|status <lane> [service]` come famiglia di entry derivate, stesso dockerRunCommand.
+
+### Spec RED — end-user truth codificato (drive-lane-instancing.test.mjs)
+
+- L1 coexistence: con l'istanza lane su, `/svc/avalon-drivex/api/v1/entities/file/meta` risponde 200 con l'attore effimero (prova lane-code: develop non serve la meta → 404) E `/svc/avalon/...` continua a rispondere (il condiviso mai clobberato).
+- L2 il browser nella vite della lane vede la fetch della meta andare a `/svc/avalon-drivex/` (network log — la prova del rewrite FE).
+- L3 end-user: la colonna scan_state renderizza nel browser attraverso il percorso lane (la R2 ri-codificata a livello lane).
+- L4 teardown: `lane stop drivex` spegne l'istanza lane e il condiviso resta su.
+
+RED atteso iniziale: 0/4 — nessun comando lane esiste.
+
