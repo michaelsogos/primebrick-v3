@@ -530,6 +530,19 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
 
+### RS-W19 route-apikey-auth — doc receipts e spec RED (2026-12-23)
+
+**Doc receipts** (letti integralmente in questa sessione):
+
+- `golden/route-apikey-auth/vectors.json` (integrale) — **10 casi**: ApiKey format happy, Bearer-pbk equivalente byte-identico, Bearer-non-pbk 401 MISSING variante-detail `Missing API key in Authorization header`, header assente MISSING detail `Missing Authorization header`, unknown INVALID, inactive INACTIVE, expired EXPIRED, system-key rbac bypass (id `system`, permissions [`*`], isSystem true), valid-no-permissions 403 RBAC exact, port-null 500 AUTH_NOT_INITIALIZED detail `Auth dependencies not initialized` severity HIGH. Resolved user shape: id/idp_code `apikey:<uuid>`, email/org/username null, roles vuoti.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/api_key.py` (integrale, ~130 righe) — lookup SOLO per sha256-hex della chiave plaintext (mai plaintext in storage); header parsing case-insensitive sullo scheme ma slice sul valore originale; Bearer accettato SOLO se la chiave inizia pbk_; tassonomia ordinata missing→invalid→inactive→expired; expires_at confronto timestamp (fixture usa datetime 2020 — in rs arriva come unix seconds number).
+- `harness/testees/py/route-apikey-auth-testee.py` (integrale) — key table fixture 5 chiavi (valid/inactive/expired/system/noperm), uuid derivato `uuid-<name>`; port_mode null → deps con callable che produce None: la construction NON fallisce (la chiave deps esiste) — il 500 è RUNTIME non construction; route singola GET /api/v1/s2s/data auth api_key permissions customer.read.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py` segmento api_key (integrale) — deps resolution callable/non-callable; port None → 500 AUTH_NOT_INITIALIZED response diretta (NON error-mapping — title diverso `Auth Not Initialized`); poi enforce_rbac uguale alla user chain.
+
+**Design Rust deciso**: `api_key.rs` nuovo modulo — hash sha256 via sha2 (già ammesso W16), ApiKeyPort type alias Arc<Fn(String)->BoxFuture<Value>>, verify_api_key port integrale. RouterDeps nuovo tipo: `api_key_port: Option<Option<ApiKeyPort>>` — outer=presenza chiave deps (construction check), inner=risoluzione runtime (None → 500). `make_rpc_router_with_deps` variante; il make_rpc_router semplice resta per i testee esistenti. sha256 hex lowercase. Nessuna nuova dipendenza.
+
+**Spec RED end-user**: harness golden/route-apikey-auth/vectors.json contro composite rs — atteso 0/10 `unknown adapter 'route-apikey-auth'`. GREEN atteso: 10/10 byte-exact inclusi i due detail MISSING distinti, user shape system/regular, 403 riuso catena W18, 500 runtime port-null.
+
 ### RS-W18 evidenza GREEN (2026-12-23, ledger incrementale)
 
 **9/9 PASS** alla prima misura behaviorale (harness/out/rs-w18/first.json) — zero iterazioni debug behaviorali, 3 fix compile-time type plumbing nell'adapter (arg order create_http_server, &str clone, slice to_vec), mai semantici. La wave paga come previsto: la catena auth→rbac era implementata strutturalmente in W17 — W18 l'ha solo accesa. rbac.rs port integrale con l'ordinamento contrattuale esatto (sentinels → bypass admin/system → wildcard user-side → mode any/all). RED misurato prima: 0/9 unknown adapter.
