@@ -530,6 +530,23 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
 
+### RS-W18 route-auth-rbac — doc receipts e spec RED (2026-12-23) — WAVE RS-W18..W22 aperta
+
+**Wave autorizzata dall'utente** (2026-12-23): wave più grandi, esecuzione seriale, piano committato ad ogni evidenza. Wave route-enforcement = 5 superfici × 51 casi totali (9+10+8+7+17), tutte misurano la stessa catena mandatoria del router W17 che è implementata strutturalmente ma mai esercitata: traffic→auth→rbac→mfa→body→handler.
+
+**Doc receipts RS-W18** (letti integralmente in questa sessione):
+
+- `golden/route-auth-rbac/vectors.json` (integrale) — **9 casi**: granted-permission echo user projettato (campi camelCase isAdmin/isSystem NEL WIRE di risposta — proiezione del testee, non del framework), missing-permission 403 exact (detail FISSO `Insufficient permissions`, severity MEDIUM, instance=path), missing-identity 401 exact (detail con em-dash `No user identity in the verified request — user context is required on this route`, severity MEDIUM), mode/all richiede OGNI permesso, mode/any default basta uno, **isAdmin bypass totale senza permessi**, **wildcard user-side `customer.*` copre `customer.read` richiesto** (il contrario mai), sentinel `_authenticated_user` passa con identità presente e zero permessi reali.
+- `harness/testees/py/route-auth-rbac-testee.py` (153 righe, integrale) — provenance OFF (internal_provenance="off"): identità serializzata in cleartext headers dalla W15 serializer; fixture 4 route (profile customer.read / multi-all rbac_mode all 2 perms / any-of default / authed sentinel); auth config GATEWAY headers vuoti come W15.
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rbac.py` (integrale, ~100 righe) — **l'ordinamento IS il contratto**: 1. `_public` → allowed; 2. `_authenticated_user` in required → allowed; 3. is_admin bypass; 4. is_system bypass; 5. `_authenticated_admin` in required → denied per non-admin; 6. sentinels filtrati, resto vuoto → allowed; 7. mode all: missing=perms non granted, mode any: missing=TUTTI i real perms se nessuno passa. wildcard user-side via regex escaped con `*`→`.*` anchored. RbacDeniedError message `RBAC_PERMISSION_DENIED: missing <list>` — il wire non lo porta mai (detail fisso).
+- `primebrick-v3-sdk-py/src/primebrick_sdk/rpc_router.py` catena handler (integrale del segmento) — ordine mandatorio: traffic (fail-OPEN contractuale, solo classe auth-public — il resto deferred nel riferimento stesso) → auth resolution (user: verify_auth_gateway_resolved; api_key: port deps) → enforce_rbac SE permissions → mfa → body parse/validation → handler. Error mapping: AuthError 401 passthrough / RbacDenied 403 exact / MFA step-up 403 extra mfa_step_up_required / consume-unavailable 503.
+- `primebrick-v3-sdk-rs/src/auth_gateway.rs` verify_auth_gateway_resolved — GIÀ PORTATO in W15 con messaggio byte-identico (em-dash incluso).
+- `primebrick-v3-sdk-rs/src/rpc_router.rs` stato corrente — chain stub `user=None`; RouterError::Auth/RbacDenied taxonomy già esatta; permissions/rbac_mode campi già validati a costruzione.
+
+**Design Rust deciso**: `rbac.rs` nuovo modulo in sdk-rs — port integrale check_rbac/enforce_rbac con l'ordinamento esatto. Wiring in dispatch: auth=="user" → verify gateway resolved (unità W15) → enforce_rbac se permissions. user passato al ctx come Value (era sempre None). Nessuna nuova dipendenza — regex già ammesso. api_key/mfa/traffic restano scope delle loro superfici (W19/W20/W22) — la chain li predispone ma non li esercita qui.
+
+**Spec RED end-user**: harness golden/route-auth-rbac/vectors.json contro composite rs — atteso 0/9 `unknown adapter 'route-auth-rbac'`. GREEN atteso: 9/9 byte-exact inclusi echo projettato camelCase, 401 em-dash detail, 403 detail fisso, wildcard coverage, admin bypass.
+
 ### RS-W17 CLOSEOUT COMPLETO (2026-12-23)
 
 - Regression batch 16/16 superfici rs verdi sullo stesso composite: crypto 16, ext-json 45, type-mapping 37, entity-authoring-parity 3, sql 8, migrations 11, write-path 10, read-path 17, events 6, schema-domain 13, service-lifecycle 8, config-resolution 9, auth-gateway-identity 9, http-server-boot 11, meta 1, rpc-route-dispatch 18 — zero regressioni.
