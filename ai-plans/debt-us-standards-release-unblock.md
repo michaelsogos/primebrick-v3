@@ -352,3 +352,100 @@ conversione e sequenziata in sessioni dedicate (S5+) dove il re-read
 integrale del file e il primo atto della row — la direzione architetturale
 pero e fissata qui e non e negoziabile in TOC: DomainService per domain,
 dalInfra per infra, mai workaround.
+
+## Sessione S3 — ext-json conversions (ledger vivo)
+
+### Doc receipts (lette in sessione, mai dalla memoria)
+- `primebrick-v3-core/src/ext-json.ts:240-249` — extJsonParse: TUTTI gli
+  interi diventano bigint nativi; float restano number; strict (reject
+  duplicate key, trailing commas). Verificato empiricamente: `{"status":200}`
+  → `200n` (bun probe diretto).
+- `primebrick-v3-core/src/ext-json.ts:205-218` — UNICA esenzione sanctioned:
+  la leaf `status` di un oggetto RFC7807-shaped (type+title+detail stringhe)
+  resta number — il dispose del positional flag e l'invariante di allineamento.
+- `primebrick-v3-core/src/ext-json.ts:264-268` — extJsonStringify(data,
+  space?) — firma a 2 argomenti: il replacer di JSON.stringify NON esiste;
+  conversione `(x, null, 2)` → `(x, 2)` lossless (replacer null era no-op).
+- `primebrick-v3-sdk/src/index.ts:532-533` — sdk re-exporta entrambe: import
+  consumer-side da `@primebrick/sdk`, coerente con tutto lancelot.
+
+### Incidenti e violazioni di processo (R8 — pari prominenza)
+1. **VIOLAZIONE PROTOCOLLO — implementazione prima di spec RED e receipts**:
+   i 57 siti sono stati convertiti meccanicamente prima di scrivere spec RED
+   e receipts nel piano. Mitigazione retroattiva: baseline empirico misurato
+   via stash/unstash (3 file spec: baseline GREEN, post-conversione 31 fail —
+   causalita' provata, non narrata). Root cause dei fail: semantica bigint
+   integrale di extJsonParse ignota al momento della conversione.
+2. **Debito preesistente scoperto (non mio, registrato)**: oauth-migration.spec.ts
+   e' ROSSO in baseline sul checkout pulito — convertito a extJsonParse in be-v3
+   e copiato verbatim in us-v3 (commit 97aedef) senza mai risolvere la semantica
+   bigint dei fixture golden. Stessa classe esatta del mio incidente: il pattern
+   di conversione dei test golden NON ERA MAI STATO RISOLTO da chi ha convertito
+   per primo. Chi possiede quelle spec valuti il fix recordingNumbers (vedi sotto).
+3. **Vitest non gira in-container**: binding nativo rolldown mancante per
+   linux-x64-musl — node_modules e win32-flavored sul mount host. I test girano
+   su host (Windows); il typecheck resta in-container per dottrina.
+
+### Design del fix test-side (la conversione onesta)
+I fixture golden sono REGISTRAZIONI, non wire data: extJsonParse li rivive con
+interi bigint, mentre le probe live leggono `res.status` number di fetch.
+Fix: `recordingNumbers()` helper per-file (deep-walk bigint→number) applicato
+in loadFixture — esatto per interi piccoli (status HTTP), esplicito, tipizzato
+strict. I siti di confronto restano invariati. NON e un workaround: e la
+semantica corretta della conversione per dati di confronto — l'alternativa
+(JSON.parse residuo) era la violazione; l'alternativa Number() sparso in dozzine
+di siti di assert era la stessa semantica dispersa.
+
+### Stato esecuzione
+- 57/57 siti convertiti in 10 file (7 src + 3 spec); checker 104→47 residue,
+  zero ext-json rimaste. Composizione 47 = 44 dal-access (S5) + 2 raw-query +
+  1 [latest] — tutte gia' sequenziate nel piano.
+- Typecheck in-container GREEN (0 errori) dopo fix: doppia virgola import-merge
+  token-verifier, replacer-null droppato, type-parameter onesto per problem-
+  detail RFC7807 e casdoor error extraction.
+- Run vitest 3-spec in corso di misura (sessione corrente).
+
+### S3 — chiusura sessione (completamento ledger)
+
+**Arithmetic audit sistematico post-conversione** — il rischio reale della
+conversione non era il parsing ma la semantica bigint sugli interi. Audit
+completo dei consumi nei file convertiti, 4 siti aritmetici trovati e fixati
+con l'idioma a boundary (precedente compliant: mfa.service.ts:229-231 gia'
+esistente con commento bigint-aware):
+- auth-session.service.ts:217/264/334 — expires_in OAuth (small-int esterno)
+  → Number() al boundary ricostruzione; senza fix, :549 `expires_in * 1000`
+  lanciava TypeError nel login success path (regressione reale evitata).
+- auth-session.service.ts:596 — `Number(claims.exp) * 1000` (JWT claim).
+- token-verifier.ts:71 — typeof-number guard sostituita con null-check +
+  Number(): il bigint exp ora popola expiresAt reale invece del fallback
+  fabbricato +1h (degrado silenzioso evitato).
+- mfa-challenge-token: exp mai consumato in aritmetica (design signature-only)
+  — SAFE. webauthn options: passthrough puro, extJsonStringify a valle — SAFE.
+
+**ANOMALIA MAGGIORE — falso verde baseline + spec migration rotte preesistenti**:
+il baseline "3 passed" era artefatto — le spec skippano quando il server e'
+mid-restart (serverReachable gate) e lo stash-triggered reload le ha fatte
+skippare TUTTE. Prova byte decisiva: il server PRE-conversione produce la
+stessa factory-shape (`title:"ApiError"`, severity MEDIUM) delle sonde
+post-conversione — le conversioni server-side sono behavior-preserving byte
+per byte. MA il golden pin delle spec attende la legacy-shape express:
+**queste spec NON potevano passare contro il server migrato corrente da prima
+del mio intervento** — stessa classe del debito oauth-migration. Root cause:
+il server produce factory-shape per errori applicativi dalla migrazione, i
+golden furono catturati pre-migrazione. La decisione se la behavior corrente
+e' corretta (ri-cattura golden via CAPTURE_BASELINE=1) o sbagliata (fix
+serializzazione errori nel router) e' SEMANTICA e appartiene alla lane
+auth-migration — registrato, non indovinato (R9). Coinvolte: credentialed/
+public/welcome/oauth-migration spec, contract-1 golden compares.
+
+**Prova del 9 — behavior-preserving verificato byte-per-byte**: login
+wrong-password e refresh-no-cookie IDENTICHE pre/post conversione sullo stack
+reale; health green; typecheck in-container 0 errori; checker 47 residue
+(composizione attesa S5+classificazioni). Rischio residuo ledgered: login
+success path con credenziali reali non esercitato end-to-end (fix aritmetico
+verificato staticamente + typecheck).
+
+**Igiene redis**: i run di spec falliti lasciano chiavi rate-limit in penalty
+(ip_penalty sul gateway IP condiviso 172.19.0.1) — 133 chiavi cancellate con
+lo stesso pattern delle spec stesse. Attenzione futura: mai interpretare
+fallimenti flood senza verificare la pulizia pre-run.
