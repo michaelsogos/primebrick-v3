@@ -312,6 +312,30 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P2 TIC COMPLETATO — censimento engine export + valutazione PDF (2026-12-23)
+
+**Censimento engine esistente** (evidenza file:linea):
+- `primebrick-v3-sdk/src/export/index.ts` (45KB) — engine streaming: ExcelJS 4.4.0 xlsx, Node streams csv, **Handlebars 4.7.10** html (deps pinnate, `package.json`)
+- `types.ts:5` — `ExportFileType = 'xlsx'|'csv'|'html'` — **pdf ASSENTE dal type vocabulary**
+- `types.ts:19` — type system meta-derived: string/number/date/datetime/currency/percentage/boolean/dateonly + LDML pattern override + timezone IANA + appendix_columns (meccanismo colonne dinamiche FLE)
+- `http/entity-export.ts:237-238` — convenzione template `templates/<entity>_export_template.xlsx|.html` overridable per entity; streaming diretto in HTTP response
+- html export: `template(context)` Handlebars generico — document-grade raggiungibile authoring il template, non solo loop tabellari; appendix inietta tabella supplementare pre-`</body>` (`index.ts:167-169`)
+
+**DISCREPANZA doc/codice — REPORT, non fix silenzioso**: `entity-router.mdx:75` dichiara `GET /export?file_type=csv|xlsx|pdf|html` ma **pdf non esiste in nessun sorgente** (zero occorrenze in sdk src, be src, brick src; zero dipendenze pdf in tutti i package.json). La doc sovrapromette: pdf mai implementato.
+
+**Valutazione stack PDF con fonti**:
+- puppeteer/chromium in-brick: standard industria ma ~400MB immagine, processo chromium per render, friction --no-sandbox in docker — viola dottrina fleet slim uniforme (fonte: slate.co.il/en/tech/pdf-in-node)
+- pdfkit/pdf-lib puro JS: layout manuale coordinate — rifiutato per documenti complessi (stessa fonte)
+- Typst (rust→wasm/napi @myriaddreamin/typst-ts-node-compiler): millisecondi, alta qualita, MA introduce SECONDO linguaggio template (typst markup vs HTML che la piattaforma gia' usa) — friction authoring admin (fonte: github.com/Myriad-Dreamin/typst.ts)
+- hosted API (relaypdf ecc.): i documenti contengono dati personali GDPR — esce dal perimetro, morta in partenza per piattaforma compliance
+- **Gotenberg** (MIT, docker-native): HTTP API — POST html+assets → PDF via chromium; header/footer/page-numbers nativi; ANCHE libreoffice (xlsx→pdf!); ANCHE litho engine: merge/split/stamp/**sign/encrypt/PDF-A/PDF-UA** — PDF/A e' lo standard archiviazione documenti authority, PDF/UA e' accessibility (=VPAT territory!); varianti immagine -chromium slim multi-arch (fonte: gotenberg.dev/docs/about, /docs/getting-started/routes)
+
+**Raccomandazione agente**: Gotenberg come render-service di fleet — Blaise resta slim (no chromium vendored), template restano HTML/Handlebars (engine SDK esistente riusato), il renderer dorme/sveglia come tutto il resto (stateless — zero-instance compatibile), PDF/A+UA+signing sono compliance-native.
+
+### Hook versioning chiuso (2026-12-23)
+
+`.devin` live ora e' junction Windows → `primebrick-workspace/devin-workspace/` — sorgente di verita' versionata nel workspace repo (commit ecff02a), config.local.json gitignored machine-local, backup pre-swap in `.devin.bak` (eliminabile a verifica utente). Spec 8/8 verdi attraverso la junction. Finestra di swap sub-secondo, nessuna sessione impattata.
+
 ### Stop-gate discharge + lezione evidence-truncation (2026-12-23)
 
 Lo stop-gate ha bloccato il turno per commit mancante — firing corretto sul piano meccanico, falso positivo sul piano fattuale: gli impl edit registrati (convert-expr.ts/transpile.ts, lane rust RS-W19) ERANO stati committati e pushati, ma l'evidenza del commit non e' entrata nel ledger perche' l'output era troncato da `| tail -1` — il regex di evidenza (`[branch hash]` / `N files changed`) cerca nell'output del comando e la pipe distrugge le righe che lo proverebbero. REGOLE OPERATIVE EMERSE:
