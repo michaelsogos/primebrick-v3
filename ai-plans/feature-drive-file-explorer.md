@@ -1381,3 +1381,38 @@ Env-channel vite lane (host-run): PUBLIC_LANE_SERVICES=avalon:avalon_drivex +
 API_ORIGIN=http://localhost:<porta-lancelot-lane>. Underscore nella mappa —
 i dash sono illegali nei codici servizio (vincolo piattaforma scoperto in sessione).
 
+## R7.1e' CLOSED — regressione drive-ux-tree 36/36 GREEN nel mondo lane (2026-12-23)
+
+Misura finale: BE_BASE=lane:3091, FE_BASE=vite-lane:5173, AVALON_SVC=avalon_drivex —
+exit 0, 80s, T1-T36 tutti verdi. La slice e' formalmente chiusa.
+
+Catena dei fix di sessione (ciascuno verificato empiricamente prima del commit):
+
+1. **Vocabolario entita' file mai esistito** (T23/T24) — la frode aveva etichette
+   hardcoded, la macchina onesta risolve da avalon.entities.file.fields.* che
+   nessuno aveva seedato. Patch 20270123090000_seed_file_entity_translations.sql
+   (36 chiavi en-GB+it-IT, MANIFEST 58 patch firmato dev-micha). TRAPPOLA cache:
+   i dizionari traduzioni stanno in Redis 6h e i seed patch bypassano
+   l'invalidazione — DEL translations:i18n:avalon:{lang} obbligatorio post-seed.
+2. **translations 503 per scope lane** — la discovery lancelot sintetizzava
+   l'entita' traduzioni con schema = codice istanza (avalon_drivex.translations
+   non esiste); schema collassato alla radice modulo effettiva (us-v3 3bf50ff).
+3. **ticket url /svc/avalon literal** — upload/download composevano il literal
+   invece di currentServiceCode(): il byte-leg in lane misurava l'istanza
+   MACCHINA (silenziosamente develop). 5 siti corretti (us-v3 3bf50ff).
+4. **bulk 400 items.0.version** — extJsonParse forza gli interi a bigint sul
+   wire (entity-router canon); lo schema zod respingeva bigint. Allargato
+   (us-v3 3bf50ff) — probe: deleted:1 confermato in DB.
+5. **T34 root cause doppia** — ExplorerFileTable restringeva meta.actions a
+   {op,permissions,enabled} spogliando endpoint (findActionEndpoint sempre
+   miss -> fallback convenzione), e entity defaultava a 'customer':
+   /entities/customer/bulk-delete 404. Fix fe 94525d64: actions intere +
+   entity="file" — probe: POST /actions/files_delete_bulk 200, righe
+   cancellate, pane refresh. Regressione 36/36.
+6. **trash-2 alias deprecato lucide** — DynamicIcon risolve la variante
+   .svelte; trash-2 esiste solo come re-export .js. Canonico trash
+   (us-v3 033b4e7), verificato nel meta servito.
+
+**Prossimo** (sequenza ratificata riga 1217): canale entity-actions in toolbar
+(core+sdk+machine — upload/nuova-cartella accanto a NEW) -> R7.2 multipart-only
++ breadcrumb/quota-bar + sessionStorage + colonne complete -> R7.3 preview.

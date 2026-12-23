@@ -71,7 +71,11 @@ function psql(sql) {
   return r.stdout.trim();
 }
 
-async function rpc(token, action, body, service = 'avalon') {
+// Lane-instancing: in the lane world the files vocabulary exists only on the
+// lane instance — fixtures must ride the lane service code. AVALON_SVC carries
+// the override (avalon_drivex); unset means the shared world.
+const AVALON_SVC = process.env.AVALON_SVC ?? 'avalon';
+async function rpc(token, action, body, service = AVALON_SVC) {
   const res = await fetch(`${BE_BASE}/svc/${service}/api/v1/actions/${action}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', cookie: `access_token=${token}` },
@@ -798,8 +802,10 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     await boxes.nth(0).click();
     await boxes.nth(1).click();
     await page.waitForTimeout(400);
-    const bulkDelete = page.locator('[data-testid="bulk-custom-action-delete_bulk"]');
-    assert.strictEqual(await bulkDelete.count(), 1, 'the bulk delete custom action must exist');
+    // post-rewire truth: delete is a governed machine entity-op, never a
+    // consumer custom action — the trigger is the machine-owned bulk button
+    const bulkDelete = page.locator('[data-testid="entity-bulk-delete"]');
+    assert.strictEqual(await bulkDelete.count(), 1, 'the governed bulk delete machine action must exist');
     assert.ok(await bulkDelete.isEnabled(), 'the bulk delete must be enabled with rows selected');
     await bulkDelete.click();
     await page.waitForSelector('[data-testid="entity-op-confirm"]', { timeout: 10_000 });
