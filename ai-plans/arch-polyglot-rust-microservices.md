@@ -1415,6 +1415,13 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 
 **PRIMO VERDE REALE: 42/42** — port integrale del composition layer byte-esatto al primo colpo, zero iterazioni comportamentali. Componenti: query_plane.rs (~370 righe: vocabolari, render_filter/group/raw/expr, chaining, build_select con window count) + entity_service.rs (~1000 righe: coercion js-semantics, needle builder, search scoping, filter translation, shape con actor joins/subquery, probe out-of-range) + macro chirurgica (audit_field/deletable_field per-campo — mirror dei decoratori TS @AuditableField, necessari perché il fixture dichiara l'ordine colonne esplicito) + adapter live-PG. Tre fix di fedeltà pre-misura: escaping `%%` psycopg→`%` tokio-postgres, fall-through js-or su sort_key/sort_dir vuoti, BETWEEN key-presence. (misura fresca, pre-chain)
 
+**Closeout W25 completo**:
+- chain dal-rs verde (fmt/clippy/test/deny/audit/arch-lint); ri-misura disciplinare post-chain 42/42 confermata.
+- batch regressioni 24 superfici: 24/24 verdi (write-path flap noto documentato — 10/10 in isolamento e 10/10 dentro la macchina compliance; entity-meta/read-path/events/schema-domain righe ambigue del log ri-misurate verdi singolarmente).
+- finish governati dal-rs + testee pushati.
+- compliance: cella chirurgica + evidenza fresca 42/0; audit 180 celle / 113 verdi concordi / zero violazioni. Lane cs ancora in cantiere — stessa dottrina W24 applicata e documentata nel commit.
+- proof-of-9 su develop mergiato: 42/42.
+
 ### RS-W25 entity-list-composition — receipts + spec
 
 **Superficie**: golden/entity-list-composition/vectors.json — 42 casi. NATURA DIVERSA dalle precedenti: superficie live-database, niente HTTP — misura il composition layer del DAL (make_entity_service.list) su PG reale.
