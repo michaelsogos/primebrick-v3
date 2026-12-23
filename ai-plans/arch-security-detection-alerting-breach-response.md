@@ -395,6 +395,44 @@ Raccomandazione agente: **warden**. In attesa di scelta — lo scaffold (task 11
 
 ---
 
+## TASK 11 — esecuzione scaffold bedivere: census closure + spec RED
+
+### Census closure scaffold (2026-12-23, lane security — fonti integrali)
+
+Perimetro dichiarato: `primebrick-us-v3/boilerplate` integrale, `primebrick-us-v3/blaise` (ultimo brick nato, commit 282e5b3), `primebrick-workspace/scripts/dev-stack.mjs`, `primebrick-us-v3/docs/dev-guide/adding-a-service.mdx`, `docs/dev-guide/docker-images.mdx`, `primebrick-workspace/pnpm-workspace.yaml`, DB live (service_registry witness).
+
+Evidenze portanti:
+
+1. **Il boilerplate è il template canonico e unico** — docker-images.mdx testuale: "New services clone the boilerplate: they inherit its Dockerfile verbatim and edit only the brick name and the port". Boot guard in `boilerplate/src/index.ts` da CANCELLARE dopo il clone (passa solo per `--emit-docs`). Rename integrale del token `<boilerplate>`/boilerplate: package.json name, serviceName/displayName, OWNED_SCHEMAS in `src/db/dal.ts`, schema token in entities/patches, porte, i18n_namespaces, seed.
+2. **pnpm workspace a path espliciti** — `pnpm-workspace.yaml` elenca ogni servizio per path relativo (`../primebrick-us-v3/blaise`, ...), NESSUN glob: bedivere va aggiunto come riga. Implicazione lane: il container monta l'intero albero `D:\git\primebrick` a VIRTIOFS_ROOT — il worktree lane `_lanes/security/primebrick-us-v3` è DENTRO il mount. Strategia verifica: overlay mount del dir lane al path canonico in-container `${VIRTIOFS_ROOT}/primebrick-us-v3/bedivere` + overlay file-mount del pnpm-workspace.yaml della mia branch — il mondo in-container appare identico al post-merge, zero scritture nel checkout principale altrui.
+3. **node_modules linux-native** — install SOLO in-container (dottrina docker-dev): i binari linux atterrano nel tree bind-mounted, l'host non li consuma mai. Website usa named-volume shadow per vite cache; i servizi bun usano il tree direttamente.
+4. **Dev shape brick bun** (precedente herald/blaise in dev-stack.mjs): image `primebrick-<name>:dev`, container `primebrick-<name>-dev`, network `primebrick-infra-net`, mounts `[[ROOT, VIRTIOFS_ROOT, 'rw']]`, workdir `${VIRTIOFS_ROOT}/primebrick-us-v3/<name>`, env DATABASE_URL → `primebrick-postgres-18:5432/primebrick` (+ PRIMEBRICK_MIGRATION_TRUST dev, PRIMEBRICK_DEV_CONTAINER 1, PRIMEBRICK_ADVERTISE_URL `http://host.docker.internal:<port>`), cmd dev-watch bun chain, publish [port, port].
+5. **Mappa porte live** (censita): lancelot 3001, nimue 3004, kay 3005, chancellor 3006, crm 3007, herald 3008, avalon 3009, blaise 3010, py-dev-demo 3019, py-boilerplate 3020, galahad 3100, website 4321 → **bedivere = 3011** (verificato libero: nessun servizio censito la usa).
+6. **service_registry live witness**: tabella `public.service_registry` con colonne uuid, code, base_url, endpoints, schemas, is_behind_scaler, ... — righe live per avalon/blaise/boilerplate/chancellor/crm/galahad/herald, base_url shape `http://host.docker.internal:<port>`.
+7. **db-meta patches** (precedente blaise): ordine infra (schema) → create tables → seed config_entries → seed translations → audit snapshot; MANIFEST.json Ed25519-signed, re-sign obbligatorio dopo ogni patch (`primebrick-db sign`); mai editare patch shipped.
+8. **adding-a-service.mdx**: checklist integrale letta — package.json con capabilities[], createMicroservice required options, makeServiceRoutes single declaration (mai comporre a mano), docs-pack via --emit-docs, partOf "system" → route namespace derivato.
+
+### SPEC RED — end-user truth (scritta PRIMA dello scaffold, eseguita RED 2026-12-23)
+
+Script eseguibile: `primebrick-workspace/scripts/bedivere-scaffold-proof.test.mjs` (branch feature/security-lane) — `node --test scripts/bedivere-scaffold-proof.test.mjs`.
+
+| # | verità end-user | come si misura |
+|---|---|---|
+| N0 | non-vacuity witness: righe bedivere in service_registry | psql count — RED: 0, GREEN: ≥1 |
+| S1 | il container primebrick-bedivere-dev esiste, running, no crash-loop | docker inspect Status=running, RestartCount<3 |
+| S2 | il brick è registrato nella registry con base_url valido | psql row code=bedivere, base_url http(s):// |
+| S3 | openapi del servizio risponde attraverso il gateway lancelot | GET localhost:3001/svc/bedivere/api/v1/openapi.json → 200, body menziona bedivere |
+| S4 | migration atterrate: schema bedivere.config_entries esiste | information_schema witness |
+| S5 | boot pulito, nessun errore fatale nei log | docker logs, filtro fatal/panic/EADDRINUSE |
+
+**Corsa RED registrata (2026-12-23)**: N0 witness = 0 righe; S1 ✖ (container inesistente), S2 ✖ (nessuna riga), S3 ✖, S4 ✖ (config_entries count 0), S5 ✖ — 5/5 falliscono, la spec misura la verità. Non-vacuity soddisfatta: la spec non può passare per caso.
+
+### Nota strategia lane-aware (decisione agente 2026-12-23, da ratifica implicita dottrina lane-isolation)
+
+Il dev-stack.mjs condiviso viene laneificato dalla lane drivex (in corso): la voce bedivere in dev-stack.mjs viene registrata sulla mia branch workspace come integrazione additiva, ma la VERIFICA live non dipende da drivex — usa docker run diretto con overlay mounts (census punto 2). Quando il brick mergerà a develop il dev-stack entry diventa permanente nel checkout principale.
+
+---
+
 ## Mandato documentale (R-D7) — struttura vincolante
 
 Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
