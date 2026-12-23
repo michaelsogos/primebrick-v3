@@ -1204,3 +1204,14 @@ Verdetto TIC ratificato: la regola check-standards interdice l'authoring di voca
 - vite lane NON avviato (impossibile finché la frode vive) — verifica browser sospesa fino al rewire, typecheck/lint verificano le slice intermedie
 
 **APERTO**: wiring container avalon lane (necessario per R7.1d') — dev-stack lane risolve i path lane per costruzione; collisione nome/porta col primebrick-avalon-dev condiviso da risolvere (lane prende le porte standard mentre la lane è attiva — gli altri brick del fleet restano condivisi).
+
+### Ledger — wiring avalon lane + avvio R7.1d' (2026-12-23, turno corrente)
+
+**WIRING AVALON LANE — FATTO E PROVATO**: shared primebrick-avalon-dev fermato (via ws-share-wt dev-stack, tracked non user-started); lane avalon avviato via lane dev-stack — il container `primebrick-avalon-dev` esegue ora `/mnt/host/d/git/primebrick/_lanes/drivex/primebrick-us-v3/avalon` (verificato docker inspect — PRIMO servizio TS lane-isolato end-to-end in docker, la clone-aware construction di dev-stack funziona zero-modifiche). Probe HTTP: il servizio risponde sulla 3009. Strategia porte ratificata nel silenzio: lane prende le porte standard mentre è attiva; gli altri brick restano condivisi (execute machine develop — invariati finché la lane non li tocca).
+
+**R7.1d' — censimento composizione entity avalon (in corso)**:
+- avalon registra GIÀ 12 entità via makeServiceRoutes/entities-route.ts — incluso `object` con objectMeta (dominio storage-admin)
+- EntityServiceLike surface censita (sdk entity-router.ts:71-91): list(query) è il primo membro del contratto — la customizzazione della derivazione list è il punto di design decisivo per l'entità file (proiezione prefix-scoped owner-scoped, NON plain table list)
+- DOMANDA DI DESIGN APERTA (da risolvere nel TIC di implementazione, non dall'utente — tecnica): l'entità `file` dell'explorer è una proiezione diversa dall'entità `object` admin — come si dichiara la derivazione custom del list nel framework (service override vs entity separato su stessa tabella). Prossimo passo: censire come altri servizi customizzano la list derivation, poi receipts nel piano → spec RED (meta endpoint HTTP truth) → implementazione.
+
+**SEQUENZA CONFERMATA** (inversione ratificata silenzio-assenso, motivata dallo sblocco verifica browser): R7.1d' avalon entity → R7.1e' rewire (frode muore, gate verde, vite riparte, spec 36/36 riverifica) → canale entity-actions toolbar (core+sdk+machine) → R7.2 multipart-only + breadcrumb/quota-bar + sessionStorage + colonne complete → R7.3 preview.
