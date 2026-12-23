@@ -74,3 +74,26 @@ gitignored — building references never violates their read-only doctrine.
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
 - [2026-12-21] **commit ogni turno** — "voglio vedere aggiornamenti al piano e commit ad ogni turno" → ratifica verbatim
+
+### 2026-12-23 — rs-lane: TRANSVERSAL RELEASE executed on user directive — 6/7 repos released, all feature work merged
+
+User-directed transversal operation (verbatim in `ops-release-2026-12-23.md`):
+ALL feature branches in ALL 7 repos finished into develop (in-flight lane work
+included — lanes were stopped), then released. **Read `ai-plans/ops-release-2026-12-23.md`
+before resuming ANY work** — it carries the full ledger and the debt map.
+
+- RELEASED: core 3.4.12, dal 3.6.8, sdk 3.5.9, ui 3.5.5, be 3.7.7, fe 3.6.7
+  (tags on origin, npm CI publishes for libraries)
+- **us-v3 NOT released** — build-gate standards debt: lancelot 215 + herald 24
+  violations incl. ARCHITECTURAL dal-access (54+13); avalon/bedivere/kay/nimue
+  grandfather-able patch classes. Owning lanes pay at resume, then re-run
+  `bun primebrick-v3-sdk/tools/release-chain.ts` — completed repos skip.
+- every lane branch is CLOSED (deleted local+origin): resume by branching
+  fresh off develop — your work is IN develop, nothing lost
+- conflict resolutions to review: sdk logger.ts (branch redundant, develop
+  truth kept), avalon MANIFEST.json (union 59 patches, re-signed dev-micha-3)
+- be build now requires bun for db:check/generate:docs (tsx→bun fixes, in main)
+- sdk dual-runtime regression ledgered: docs-gen/service-docs.js breaks node
+  consumers — owning lane evaluate against the lancelot-b2 purge intent
+- dev fleet restored pid-mode via dev-stack.mjs; pre-op container layout
+  partially lost (ephemeral --rm) — lanes reconcile their own docker mode
