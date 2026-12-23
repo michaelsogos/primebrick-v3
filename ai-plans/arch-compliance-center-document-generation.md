@@ -312,6 +312,12 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### CORREZIONE 2 — herald e' SBAGLIATO + workflow violato (2026-12-23)
+
+**Fatto ratificato**: herald e' legacy NON compliant alla dottrina file — `mjml_source`/`body_html`/`body_text` sono contenuti pesanti in colonne PG (`0001_herald_schema.sql:44-46`). Non e' un precedente saggio da copiare: e' una violazione da convergere. Il precedente mostra COSA ESISTE, mai COSA E' GIUSTO — la giustezza viene dalla dottrina, non dalla copia. La convergenza herald (corpi mail in avalon) e' lavoro ledgered, fuori dalla campagna Blaise.
+
+**Workflow violato — autopsia**: step 1 (doc receipts completi PRIMA di agire) non era chiuso quando gia' sintetizzavo conclusioni e raccomandazioni — frame formati a censimento parziale. La sequenza corretta per P3: completare TUTTE le ricevute del censimento → design con ricevute inline → domande residue. Le domande poste a meta' censimento erano premature per costruzione.
+
 ### CORREZIONE DOTTRINALE — la dottrina dei file + autopsia dell'errore (2026-12-23)
 
 **Ratifiche utente verbatim** (correzione completa della mia analisi precedente, ritirata):
