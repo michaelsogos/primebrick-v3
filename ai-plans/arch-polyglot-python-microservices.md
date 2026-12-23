@@ -7735,3 +7735,106 @@ ledgered nel corner rollback) + consumo cross-instance (subscribe/unseal/
 dispatch, replay discard per version); W-EV.3 = bulk thin events.
 Debiti di forma ledgered: consolidamento entity_events vs entity_service;
 valutare dichiarazione events in events_declaration.py del brick.
+
+### W-EV.2 — TIC coerenza RAM via eventi + consumo cross-istanza (2026-12-23)
+
+**Doc receipts** (letti integralmente in sessione):
+- dal-v3/src/dal/dal.ts:177-185 — ramIndexEventHandler e' un lazy-import di
+  ramIndexHandleEntityEventByName(entity, event); contratto strutturale,
+  mai import statico (direction dal→sdk)
+- dal-v3/src/dal/dal.ts:700-718 — il drain transazionale: post-COMMIT per
+  ogni draft, emissione fire-and-forget + handler RAM SINCRONO awaited —
+  "the plaintext of a just-shredded row must not survive one instant longer
+  than the keys in this process — waiting for the NATS echo would leave a
+  window. The echo still arrives and re-applies idempotently"
+- dal-v3/src/query/ram-index.ts:473-490 — dispatch per-azione: delete/purge/
+  bulk_delete/bulk_purge → dropRow; tutto il resto → refreshRow(uuid, version);
+  indici cold/assenti skip — "cold indexes self-heal at warm by construction"
+- dal-v3/src/query/ram-index.ts:492-505 — by-name: risolve entityApiName
+  via entityAliasRegistry a coordinate schema/table; unknown no-op
+- sdk/src/nats/entity-events.ts:508-540 — consumo cross-istanza: subscribe
+  events.<service>.> broadcast SENZA queue group (ogni replica deve ricevere
+  ogni evento), estrae envelope {entity,uuid,action,version}, dispatch al
+  ramIndexEventHandler, failure isolati try/catch — "the next event
+  re-aligns, and cold indexes self-heal at warm"
+- repository.ts:688-707 — obliviateRows NON tocca il RAM index: l'eviction
+  passa SOLO attraverso l'evento thin update + handler (refresh→assenza→drop)
+
+**Censimento python** (verificato in sessione): il substrato e' COMPLETO —
+ram_index.py ha refresh_row (ram_index.py:253-289, gia' shredded-aware:
+"any absent active prop means shredded — the correct index state is
+REMOVAL"), il version-discard out-of-order (_upsert_entry:193-196), la
+alias registry entity_api_name (ram_index.py:447-473) popolata da
+ram_index_ensure con la chiave meta "entity" (brick: test_item). Write-through
+e drop_row gia' wired nei write path da W-FLE.5. MANCANTI esatti:
+(a) le due funzioni dispatch ram_index_handle_entity_event/_by_name;
+(b) l'integrazione drain — handler sincrono per-draft in transaction();
+(c) il rerouting oblio — oggi executor.py:875 fa ram_index_drop_row EAGER
+mid-tx (la divergenza rollback-corner ledgered in W-FLE.6);
+(d) il consumo cross-istanza in wire_entity_events.
+
+**Verifica impatto tribunale sul rerouting**: il testee fle-erasure usa
+conn.transaction()+obliviate_rows diretto e NON proietta stato RAM — la
+rimozione dell'eviction eager dall'executor non muove un byte del golden.
+La coerenza end-user e' misurata dalla spec brick test 7 attraverso il wire
+— il nuovo cammino (drain→handler→refresh→drop) la copre perche' il drain
+e' sincrono prima del return della transaction.
+
+**Disegno**:
+1. dal-py ram_index.py: ram_index_handle_entity_event(input) +
+   ram_index_handle_entity_event_by_name(name, event) — mirror esatto del
+   dispatch riferimento incluse le action family delete
+2. dal-py entity_service.py transaction(): nel drain loop, dopo l'emit di
+   ogni draft, chiamata sincrona by_name(draft.event.entity, draft.event) —
+   failure isolati per-draft (mirror dal.ts:711-717). Il path diretto non-tx
+   NON cambia (il write-through copre, come nel riferimento)
+3. executor.py obliviate_rows: rimozione della ram_index_drop_row eager —
+   l'eviction passa solo attraverso il drain come nel riferimento; il
+   commento della divergenza viene riscritto (corner chiuso)
+4. sdk-py nats_events.py wire_entity_events: dopo l'installazione della
+   porta, subscribe events.<service_code>.> broadcast — callback decode
+   via decode_inbound_message(provider, data), estrazione envelope,
+   dispatch via asyncio.to_thread al ram handler (sync SQL mai sul loop),
+   lazy-import del dispatch dentro la callback (mirror del lazy-import
+   riferimento), failure isolati nel consumer loop
+
+**Ricevuta di chiusura W-EV.2 (2026-12-23)** — implementato esattamente il
+disegno in 4 atti, nessuna deviazione:
+
+- dal-py ram_index.py: ram_index_handle_entity_event +
+  ram_index_handle_entity_event_by_name — dispatch per-azione mirror
+  (delete/purge/bulk_* -> drop, resto -> refresh; cold/unknown skip)
+- dal-py entity_service.py: drain sincrono per-draft post-COMMIT con
+  failure isolati; import lazy del dispatch dentro il loop (mai edge
+  statico dal->ram al module level)
+- dal-py executor.py obliviate_rows: eviction eager RIMOSSA — la primitiva
+  ora e' mirror byte-semantico del riferimento (mai tocca l'indice); il
+  rollback corner ledgered in W-FLE.6 e' CHIUSO: un oblio rolled-back non
+  emette nulla e l'indice non mente mai
+- sdk-py nats_events.py wire_entity_events: consumo cross-istanza —
+  subscribe events.<service>.> broadcast senza queue, decode via
+  decode_inbound_message(provider), dispatch via asyncio.to_thread
+  (sync SQL mai sul loop), failure isolati consumer-safe
+
+Misure (tutte in sessione):
+- Spec end-user py-boilerplate/tests/test_ram_coherence_dx.py (5 casi,
+  DUE istanze brick in processi separati sullo stesso bus/database —
+  istanza A subprocess reale): RED genuino 4/5-fail (rollback-eviction +
+  3 cross-istanza; test_02 passava onestamente come regression guard)
+  -> GREEN 5/5 in 5.3s (il RED impiegava 38s di timeout — la coerenza
+  ora arriva in millisecondi)
+- Tribunale byte-exact intatto su TUTTE le superfici: erasure 9/9
+  (misura critica — il testee usa la primitiva diretta e non proietta
+  RAM, esattamente come il riferimento), events 6/6, write-path 10/10,
+  read-path 17/17, fle-query-plane 24/24, entity-list-composition 42/42
+- Regressioni: dal-py 120/120, sdk-py 163/163, brick 54/54 (43+6+5)
+- Prova del 9 brick vivo (container riavviato col nuovo wiring): eventi
+  7/7 PASS + erasure 9/9 PASS — il test 8 (hot filter mai plaintext
+  shredded) ora passa attraverso il cammino drain->handler->refresh->drop
+  invece dell'eviction eager: la fisica della coerenza e' quella del
+  riferimento, misurata sullo stack reale
+
+Debiti residui ledgered: il consumo cross-istanza e' best-effort come nel
+riferimento (riavvio richiesto se la subscribe fallisce a boot); gli eventi
+bulk (W-EV.3) restano frontier; il write-through diretto non-tx resta
+eager in-process come nel riferimento (dottrina ratificata W-FLE.5).
