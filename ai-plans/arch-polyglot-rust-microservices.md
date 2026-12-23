@@ -1175,6 +1175,8 @@ La chain gira nel dev container, mai host. Ordine vincolato, first failure stops
 | async-nats | =0.53.0 (NESSUN backend TLS — D-RS15) | NATS shell | events/lifecycle | live probe GREEN anche senza TLS features | candidata |
 | futures-util | =0.3.34 | stream utilities | events/sse | depset compile | candidata |
 | syn/quote/proc-macro2 | pinned in RS-W05 | macro crate compile-time | RS-W05 | attr probe GREEN | candidata |
+| rust_xlsxwriter | =0.105.0 (feature constant_memory) | scrittura xlsx streaming export engine | RS-W28 | probe matrix completa: 57k righe/s, memoria piatta 105MB@250k, tabelle Medium9 valide in constant mode — 31x memoria/6.7x velocita vs produzione ExcelJS | **ratificata utente 2026-12-23** (scelta A: coppia xlsxwriter-write + umya-read) |
+| umya-spreadsheet | =3.1.1 | lettura template xlsx + rilettura proiezione conformita | RS-W28 | capability probe 11/11: loop/translation tags, table config ExportTable, bold header, roundtrip typed+numFmt verificato | **ratificata utente 2026-12-23** (scelta A — solo read-side; la scrittura resta a xlsxwriter per la proprieta streaming) |
 | serde/serde_json | — | VIETATI nel wire path (D-RS10) | mai | enforcement cargo-deny bans | esclusi |
 | inventory/linkme | — | registry magic | mai | TS stesso usa registry esplicito | esclusi |
 | sqlx/diesel/sea-orm | — | ORM | mai | secondo type system anti-fabric | esclusi |
@@ -1591,3 +1593,16 @@ Esecuzione nel dev container pinned (sdk-rs:dev), processo isolato per run, outp
 - umya streaming_writer esiste ma è a granularità FOGLIO — inutile per export single-sheet grandi.
 
 **Fatto architetturale decisivo:** la produzione TS oggi è in-memory (ExcelJS): a 100k righe consuma 1.7GB e 11 secondi. xlsxwriter constant_memory a parità di output: 54MB e 1.6s — 31x memoria, 6.7x velocità contro la produzione attuale; contro umya in-memory: 9.5x memoria, 2.6x velocità. La memoria constant resta piatta al crescere delle righe (4→9→54→105MB per scala 1k→250k) — la proprietà streaming attesa dall utente, confermata empiricamente.
+
+
+### RS-W28 ammissione dipendenze xlsx RATIFICATA + censimento architetturale export/DAL (2026-12-23)
+
+**Ratifica utente verbatim: «A - usiamo A»** — la coppia rust_xlsxwriter =0.105.0 (scrittura, constant_memory) + umya-spreadsheet =3.1.1 (lettura template/proiezione) e ammessa per RS-W28, registrata in §8.3. Resta da ratificare la terza dipendenza della superficie: jiff per la conversione fusi orari IANA (presentata pre-probe, mai sottoposta a decisione esplicita — non indovino: la ripropongo in chat con ricevute).
+
+**Censimento architetturale su domanda utente** — export responsabilita DAL? dove va il file temporaneo? — fonti lette con ricevute (censimento completo: si):
+- grep primebrick-dal-v3/src integrale: ZERO riferimenti a xlsx/export engine — la DAL non sa che l export esiste; il suo ruolo si esaurisce nel servire righe: dal.ts:35 documenta streaming via cursor FETCH server-side, domain-service.ts:245 stream(query).
+- sdk/src/http/entity-export.ts:131-240 — composizione: streamEntityExport deriva la config dal meta, rows = service.stream(query) stesso filter-builder di list (righe 16-17,136,231), template dal filesystem del servizio (righe 237-238 templates/<entity>_export_template.xlsx), byte scritti DIRETTAMENTE nella ServerResponse HTTP (riga 240) con Content-Disposition attachment (righe 177-178).
+- lancelot/src/http/entity-router.ts:14 — GET /export -> service.export(req.query, res) streaming.
+- arch-compliance-center-document-generation.md:203/619 — conferma incrociata: il macchinario oggi e sincrono diretto, la campagna document-generation lo porta in architettura asincrona.
+- avalon/src/services/bytepath.ts:1-20 — il bytepath ticketed (machine_upload/download_init, ingest->scan->private bucket SeaweedFS) esiste per i byte degli object del drive; NON e oggi nel percorso export.
+- harness/testees/ts/entity-export-engine-testee.ts — la superficie di conformita misura solo righe-in/byte-out in-process: zero trasporto, zero persistenza. Verdetto per l utente: qualsiasi decisione stream-vs-deposito e a monte della DAL e non tocca il perimetro RS-W28.
