@@ -1401,6 +1401,28 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - Prima misura 13/14 — un solo fallimento, la divergenza latente identificata già in lettura: assemble_meta inseriva display_name solo quando il template esiste, mentre il riferimento lo serve SEMPRE (null in assenza). Il golden entity-meta non lo esercitava (template sempre presente), il golden crud-core sì. Fix chirurgica allineata al riferimento, zero rischio regressione verificato a priori sul golden meta.
 - **GREEN 14/14** — bracket parser positional, envelope validation, version/reasons guards, permission-derived registration (bulk inheritance inclusa), 405-per-path-esistente, construction byte-exact, tutto al primo run behaviorale.
 
+### RS-W24 entity-extended-ops — receipts + spec
+
+**Superficie**: golden/entity-extended-ops/vectors.json — 21 casi (tabella programma confermata).
+**Op harness**: entity-extended-ops-run; envelope outcome entity-extended-ops-outcome.
+
+**Doc receipts** (contratto letto prima della scrittura):
+- riferimento py entity_router.py: parse_bulk_items/parse_bulk_update/default_duplicate_body/validate_check_exists_filters/derive_check_exists_groups, op_permissions con BULK_PARENT e duplicate-derivation, assemble_meta, factory registration order.
+- testee riferimento py entity-extended-ops-testee.py: echo service speculare, capability flags clonable/auditable/audit_actors/check_exists dal service input.
+- golden byte-exact dei 21 casi letti integralmente.
+
+**Contratto chiave**:
+1. Il body validato SOSTITUISCE il raw (rpc_router: body = route.body(raw)) — i validatori bulk/duplicate ritornano la forma normalizzata (items [{uuid,version}] in quell'ordine di chiavi; version normalizzata a int >= 0), mai il raw. Il merge bulk-update appende le chiavi di set DOPO uuid/version.
+2. audit: page/limit numerici dal bracket query — page default 1 max(1,·), limit default 50 clamp min(50, max(1,·)); edge limit negativo → 1.
+3. audit-actors: registrata IFF permissions.list AND service implementa audit_actors; query {page default 1, page_size se presente, search se stringa}; response passthrough o default {items:[],page:1,page_size:100,total:0}. Registrazione PRIMA di /:uuid (literal precede param capture).
+4. check-exists: registrata IFF permissions.list AND meta presente AND service implementa check_exists AND meta ha almeno un gruppo uniques. Validazione byte-exact: uid filter richiede op !=, member filters op =, no duplicati, field set deve pareggiare esattamente un gruppo uniques. Response {available: not exists} — INVERTITA.
+5. Rotte assenti (capability mancante) cadono su /:uuid e producono 400 Request validation failed, non 404 — la cattura parametrica è il contratto.
+6. duplicate: registrata IFF service.clonable AND permission derivation (default {entity}.duplicate.bulk); construction error se duplicate configurato ma service non clonable.
+7. allowlist bulk-update: colonne meta meno audited/managed/immutable/kind/uid/version; messaggio byte-exact set.X is not a bulk-editable column.
+
+**Spec RED**: golden 21/21 deve fallire contro adapter inesistente (unknown op) — poi misura reale.
+
+
 
 ### WAVE RS-W18…W22 COMPLETA — le cinque catene di protezione del router
 
