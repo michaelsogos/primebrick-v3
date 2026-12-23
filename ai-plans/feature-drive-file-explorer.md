@@ -1253,3 +1253,27 @@ Verdetto TIC ratificato: la regola check-standards interdice l'authoring di voca
 **RISPOSTA DOTTRINA — come il rumore rosso i18n è sopravvissuto (la domanda dell'utente)**: il gate NON è stato eluso — girava ed era rosso — ed era rosso da prima che la lane esistesse (le entity meta con entities_ns:"avalon" sono in develop da prima del drive, l'allowlist {app,storage} non le copriva). Il fallimento sistemico: **un gate sempre rosso non blocca nulla** — nulla può mai passare, quindi il lavoro procede comunque e il rosso diventa sfondo invisibile. I round 3-4 della lane aggiunsero violazioni VERE (seed-audit-trail sulla patch quota) dentro quel rumore — invisibili proprio perché il gate era già rosso. La disciplina corretta: baseline rossa = stop condition, mai sfondo — al primo rosso si diagnostica e si cura la radice prima di lavorare. Lezione cristallizzata per la lane: ogni gate pre-esistente rosso va misurato a inizio slice e la sua cura (o il suo debito esplicito) va nel piano.
 
 **Prossimo**: R7.1e' — rewire explorer su meta servita (morte frode → gate verde → vite riparte).
+
+### R7.1e' — rewire explorer: design + receipts
+
+**Doc receipts** (letti integralmente):
+- `fe/src/lib/components/explorer-page/ExplorerFileTable.svelte:1-130` — la frode confessata nel commento stesso ("the meta is SYNTHESIZED client-side exactly as the served meta would shape it"): columns hand-authored + entityActions create.single + rowCustomActions download/share/delete + bulkCustomActions new_folder/delete_bulk.
+- `fe/src/lib/components/entity-list-table/EntityListTable.svelte:55-125` — il controlled EntityListTable è meta-shaped per costruzione: props `columns`, `entityActions`, `entityCustomActions`, `entityBulkCustomActions`, `customActionHandlers`, `bulkCustomActionHandlers` — il consumer-injected handler map è first-class: il server dichiara il vocabolario, il consumer possiede i gesture. La tabella non fetcha mai — il parent alimenta.
+- `sdk/src/http/entity-router.ts:636-660` — crud_action merge meccanica provata in R7.1d': enabled=true anche con entity route disabilitata, endpoint+chrome merged.
+
+**DESIGN — morte della frode in tre mosse**:
+1. **Avalon completa il vocabolario servito** (slice extension minima, stessa lane):
+   - `files_grant` → entity_op row custom "share" (endpoint reale, consumer intercetta per il dialogo grantee)
+   - `files_create_folder` → entity_op bulk custom "new_folder" con requires_selection false (toolbar-level, consumer intercetta per il prompt nome)
+   - `files_upload_init` → entity_op **crud_action create.single** — upload È la creazione di riga dell'entità file (la frode lo affermava semanticamente corretto ma authored nel posto sbagliato): il create CTA standard appare con endpoint dichiarato, consumer intercetta per il picker flow
+   - NUOVO `files_delete_bulk` → batch endpoint (loop server-side dello stesso soft-delete owner-scoped) → crud_action delete.bulk — altrimenti bulk delete regredisce (delete.bulk enabled:false oggi)
+2. **ExplorerFileTable consuma la meta servita**: fetch di `/svc/avalon/api/v1/entities/file/meta` nel parent, feeding dei props controlled — ZERO vocabolario meta authored nel componente. Gli handler consumer restano (orchestrazione UX: download navigation, confirm delete, dialog share, picker upload, prompt folder).
+3. **Colonne dal server**: la tabella eredita le colonne servite — scan_state+created_at appaiono (erano ratificate, la frode non le aveva).
+
+**Spec RED — end-user truth** (`scripts/drive-explorer-rewire.test.mjs`):
+- R1 vite predev gate: zero handcrafted hits su check-standards fe (l'enforcement truth — la frode è morta solo quando la regola non spara più)
+- R2 browser: la tabella explorer renderizza le colonne servite dal server — incluso scan_state (prova che non è la frode vecchia, che non la aveva)
+- R3 download row-level funziona end-to-end (click → file scaricato)
+- R4 delete row-level con confirm funziona (file sparisce dalla lista)
+- R5 upload CTA presente e picker-flow funzionante; new folder presente; share dialog apre; bulk delete presente con selezione multipla — zero regressione gesture
+- R6 regressione drive-ux-tree 36/36 invariata nel mondo lane
