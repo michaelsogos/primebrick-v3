@@ -490,3 +490,91 @@ verificare sempre git status post-commit senza pipe-filter.
 Merge develop: 9859feb. **Stato campagna: lancelot 47 + herald 0 = 47 residue
 totali** (da 260 iniziali). Restano S5 (44 dal-access domain services + 2
 raw-query classificationi + 1 [latest] lancelot).
+
+## Sessione S5a — service-registry DomainService migration (ledger vivo)
+
+### Doc receipts (lette in sessione, mai dalla memoria)
+- `primebrick-us-v3/docs/ai/dal-usage.md` (integrale) — svc doors contract:
+  get/exists/find/query/list, transaction, runWithSession per actor espliciti;
+  banned: this.dal, getDal fuori seam, raw SQL, matchBy.
+- `primebrick-dal-v3/src/entity/domain-service.ts:55-248` (integrale) — API
+  esatta: svc.find(fields, FindOptions)/query/create(body,tx?)/update(uuid,
+  body&{version},tx?)/delete(uuid,version,reasons?)/restore/purge — nessun
+  parametro actor: attribution via ALS session.
+- `primebrick-dal-v3/src/entity/entity-service.ts:184-240` — EntityServiceConfig:
+  actor e' supplier `() => string` (lancelot inietta requireActor); ownership
+  bypassa per design l'attore "system" e i path session-less interni.
+- `lancelot/src/db/domain-service.ts:94-104` — `runAs(actor, fn)`: la porta
+  governed per attribuzione system:* (sessione sintetica in ALS).
+- `lancelot/src/modules/auth/services/auth-events.service.ts:125` — idioma
+  precedente compliant: `runAs("system", () => this.svc.create(record))`.
+  R3 verdict: compliant — stesso modulo, stessa base, governo pieno.
+- `lancelot/src/modules/system/service-registry.service.ts` (integrale 458 righe)
+  — 23 getDal() proxies: find/findAll/add/update/delete/restore/hardDelete.
+- `service_registry_entity.ts:29-30` — entity Deletable(Auditable) — il write
+  pipeline governed e' applicable e corretto.
+
+### RED spec definitiva (misurata prima dell'implementazione)
+End-user truth: il service registry e' il cuore battito della piattaforma —
+i brick fanno heartbeat ogni 30s e le righe si aggiornano. Baseline pre-conversione:
+1. checker lancelot: 47 violazioni, di cui 23 in service-registry.service.ts
+2. heartbeat vivo misurabile: righe system.service_registry con
+   last_health_check_at recente (misura da eseguire pre-conversione)
+3. entity endpoint /api/v1/entities/service_registry serve le righe
+Spec GREEN post-conversione: checker 47→24 (zero in service-registry),
+typecheck 0 errori, heartbeat continuano ad atterrare (timestamps avanzano),
+endpoint serve le stesse righe. Behavior delta cosciente ledgered: le write
+governed emettono entity.changed events (arricchimento platform-designed,
+non regressione).
+
+### S5a — chiusura (completamento ledger)
+
+**GREEN pieno**: service-registry 23→0, typecheck 0 errori, prova del 9 tripla:
+heartbeat fleet avanzano attraverso la pipeline governed (22:46:08→22:52:38,
+versioni chancellor 10152→10178), boot self-enrollment "updated" attraverso il
+codice convertito, unit test subscriber verdi. Merge b1d54fb. Delta cosciente:
+le write ora emettono entity.changed events + audit rows — arricchimento
+platform-designed. Lezione tecnica: TEntity constraint Record<string,unknown>
+si risolve con intersezione (precedente herald email-service:84), la classe
+entity pura non la soddisfa strutturalmente.
+
+### S5b — ANALISI translations.service.ts — STOP per design-gap di piattaforma (2026-12-23, sera)
+
+Censimento integrale del file (584 righe) completato. Il servizio è
+architetturalmente DIVERSO da service-registry: è multi-entità (app/system/
+custom + entità sintetizzate dinamicamente per ogni microservizio registrato,
+una per schema `<code>.translations`). Serve CRUD completo su entità dinamiche.
+
+**Scoperte misurate (tutte verificate nel codice):**
+
+1. `svcFor` (dal-pg domain-service.ts) passa `actor: this.cfg.actor` — ma il
+   binding lancelot rimuove `actor` dal cfg del ctor (lo inietta solo in
+   `buildConfig` per `svc` primario). Risultato: scritture via svcFor cadono
+   sul fallback libreria `cfg.actor?.() ?? "system"` (entity-service.ts:806)
+   — attribuzione degradata a "system" anche dentro sessioni utente reali.
+2. `svcFor` non inietta `auditPort` — le scritture scrivono righe audit via
+   default `makeTableAuditPort` ma PERDONO i marker entity-changed (Redis
+   presence + publish NATS) che EntityAuditPort aggiunge.
+3. `svcFor` costruisce list config fissa (tutte le colonne filterable/
+   searchable, nessun defaultSort, nessun extraFilters) — il list wire delle
+   traduzioni richiede config dedicata (searchable ristretto key/value,
+   defaultSort key asc, extraFilters language). Conversione diretta =
+   delta comportamentale sul contratto wire.
+4. **Bug live scoperto**: mfa.service.ts:407/442 scrive GIÀ via svcFor in
+   produzione — quindi le righe MFA oggi portano attribuzione "system"
+   invece dell'utente reale + zero marker entity-changed. Da ledgerare
+   cross-lane.
+5. `onConflict`/`tx` nella firma di create() sono superficie API morta —
+   nessun caller li usa (verificato grep integrale). svc.create non supporta
+   onConflict per design (upsert bannato). Non un blocco.
+6. Le scritture traduzioni avvengono SOLO da router HTTP (sessioni esistenti)
+   — nessun path NATS senza sessione scrive traduzioni. requireActor resta
+   valido post-conversione.
+7. update() attuale NON usa optimistic locking (nessuna version nel body) —
+   la conversione governed aggiungerebbe read-then-write con version, un
+   arricchimento allineato a dottrina ma un delta comportamentale.
+
+**Verdetto**: la conversione NON è esprimibile con le porte governed attuali
+senza perdita comportamentale. È un design-gap di piattaforma (come i servizi
+multi-entità accedono al CRUD governed), non debito meccanico. STOP onesto —
+decisione utente richiesta. Opzioni in chat.
