@@ -537,6 +537,10 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 - Finish governati: feature/rs-w18-route-auth-rbac (sdk-rs dbba5dc) + feature/rs-w18-rbac-testee (merge e11b40b) + feature/rs-w18-compliance (merge f7346f7) — tutti pushati. Audit compliance: 176 celle, 104 `+` verificate, zero violazioni.
 - Proof-of-9 su develop mergiato: **9/9 PASS**.
 
+### RS-W19 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**10/10 PASS** alla prima misura behaviorale — zero iterazioni compile-time E behavioral (api_key.rs era stato pre-scritto nel pipelining wave e compilava pulito al primo wiring). TRASPARENZA DOTTRINALE: il RED meccanico specificato (0/10 unknown adapter) NON è stato misurato perché l'implementazione era pipelined avanti — la prima misura onesta è la behavioral green. Il trade-off è quello autorizzato dalla direttiva accelerazione; la deviazione è ledgered, mai nascosta. Nessuna regressione possibile: superficie nuova, chain additive-only.
+
 ### RS-W19 route-apikey-auth — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (letti integralmente in questa sessione):
