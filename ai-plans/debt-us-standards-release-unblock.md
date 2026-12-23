@@ -449,3 +449,44 @@ verificato staticamente + typecheck).
 (ip_penalty sul gateway IP condiviso 172.19.0.1) — 133 chiavi cancellate con
 lo stesso pattern delle spec stesse. Attenzione futura: mai interpretare
 fallimenti flood senza verificare la pulizia pre-run.
+
+## Sessione S4 — herald probe-scripts relocation (ledger vivo)
+
+### Doc receipts (lette in sessione, mai dalla memoria)
+- `blaise/scripts/database-patch-apply.ts:10` — precedente compliant: script
+  operativo a service-root importa `../src/db/dal.js`; R3 verdict: compliant — vive
+  fuori dall'albero src, non e' scansionato, non finisce in dist.
+- `avalon/tsconfig.json` include solo `src/**/*`; `herald/tsconfig.json:8`
+  `rootDir: ./src` — script dentro src finirebbero in dist (doppio motivo
+  strutturale per il move: probe operativi non devono shippare nella build).
+- checker scan scope: invocazione `check-standards.ts src` — solo l'albero
+  runtime e' scansionato; gli ops-tool vivono per design a service-root
+  (stessa forma di database-patch-apply in ogni servizio).
+- `herald/src/services/email-service.ts:72` — clone idiom in runtime code.
+
+### RED misurato prima dell'implementazione
+herald 22 violazioni: 20 in 6 probe-script (dal-access/raw-sql/withClient —
+legittime per ops-tool, illegittime solo per domicilio) + 1 ext-json probe +
+1 ext-json email-service:72 clone idiom. Spec di sessione: herald 22→0,
+typecheck verde, probe ancora eseguibili (bun parse-check), email-service
+clone convertito con semantica corretta.
+
+### S4 — chiusura sessione (completamento ledger)
+
+**GREEN pieno**: herald 22→0 clean, typecheck in-container 0 errori, tutti i 6
+probe compile-ok coi nuovi path `../src/` (verificati via bun build, MAI
+eseguiti — restore-provider-key ha side-effect DB; primo tentativo di verifica
+per import quasi li eseguiva: killato prima, incidente processuale minore
+ledgered). Prova del 9: herald healthy post hot-reload sullo stack reale
+(3008, boot 22:12:41 col codice nuovo, rules rearm sweep green).
+
+**Incidente git (R8)**: il primo commit ha catturato solo le rename senza le
+fix import — git-add atomico fallito per pathspec sui path pre-move ha
+annullato TUTTO l'add, e l'evidenza era nascosta dal pipe-truncation del
+mio stesso comando. Riparato con commit integrativo onesto 5a964c7 prima del
+finish. Lezione: mai combinare pathspec pre-move e post-move nello stesso add;
+verificare sempre git status post-commit senza pipe-filter.
+
+Merge develop: 9859feb. **Stato campagna: lancelot 47 + herald 0 = 47 residue
+totali** (da 260 iniziali). Restano S5 (44 dal-access domain services + 2
+raw-query classificationi + 1 [latest] lancelot).
