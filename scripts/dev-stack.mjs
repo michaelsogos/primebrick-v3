@@ -803,6 +803,32 @@ async function cmdReap(dry) {
 // PATH but Git's well-known install exists, prepend it to our own PATH —
 // every spawned window inherits it. If neither resolves, fail fast before
 // opening doomed windows (docs/ai/dev-server.md — "Launch context").
+/** Scan substrate ensure (user directive 2026-12-23: "WARMUP AUTOMATICO
+ *  SEMPRE, MAI DISATTIVARLO IN DEV"): the L3 ClamAV pipeline must exist in
+ *  dev without provisioning ceremonies — waker running, avscan container
+ *  present (running or stopped, both legal), both images built. When every
+ *  piece is in place the cost is four fast docker probes and we skip;
+ *  anything missing invokes provision-avscan.mjs (idempotent,
+ *  compose-reconciling — it owns image builds and the prime-infra group).
+ *  Failure is loud, never silent: with L3 enabled an unprovisioned
+ *  substrate strands every upload in scan-pending forever. */
+function ensureScanSubstrate() {
+  const probe = (a) => {
+    try { return execFileSync('docker', a, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], timeout: 15000, windowsHide: true }).trim(); }
+    catch { return null; }
+  };
+  const wakerRunning = probe(['inspect', '-f', '{{.State.Running}}', 'primebrick-waker']) === 'true';
+  const avscanExists = probe(['inspect', '-f', '{{.State.Status}}', 'primebrick-avscan']) !== null;
+  const imagesPresent = probe(['image', 'inspect', 'primebrick-waker:dev']) !== null && probe(['image', 'inspect', 'primebrick-avscan:dev']) !== null;
+  if (wakerRunning && avscanExists && imagesPresent) return;
+  console.log('  scan-substrate: pieces missing — invoking provision-avscan.mjs (idempotent self-heal)');
+  try {
+    execFileSync('node', [resolve(ROOT, 'primebrick-us-v3/scripts/provision-avscan.mjs')], { stdio: 'inherit', windowsHide: true });
+  } catch (err) {
+    console.error(`  scan-substrate provisioning FAILED — uploads will strand in scan-pending: ${err.message}`);
+  }
+}
+
 function ensureTee() {
   if (!isWin) return;
   try {
@@ -835,7 +861,7 @@ if (cmd === 'status') { await cmdStatus(); process.exit(0); }
 if (cmd === 'logs') { await cmdLogs(names, flags.has('--follow')); process.exit(0); }
 if (cmd === 'reap') { await cmdReap(flags.has('--dry')); process.exit(0); }
 if (cmd === 'stop' || cmd === 'start' || cmd === 'restart') {
-  if (cmd !== 'stop') ensureTee();
+  if (cmd !== 'stop') { ensureTee(); ensureScanSubstrate(); }
   await withLock(async () => {
     const procs = processTable();
     if (cmd !== 'start') for (const s of names) console.log(await stopOne(s));

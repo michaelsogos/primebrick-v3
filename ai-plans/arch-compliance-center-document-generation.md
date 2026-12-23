@@ -312,6 +312,51 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### TASK scan-l3-always-on-dev — COMPLETATO GREEN 7/7 + prova del 9 (2026-12-23)
+
+**RED misurato** (pre-implementazione): A1 chiave assente, D1 hook assente, B1 upload non restava pending. Spec bug mio intercettato durante RED: metodo upload e' PUT non POST (contratto actions-route.ts:54) — corretto prima del RED definitivo.
+
+**Implementazione**:
+1. Patch forward-only `avalon/db-meta/patches/20261223120000_scan_l3_always_on.sql` — upsert guarded (INSERT WHERE NOT EXISTS + UPDATE value<>true). Primo tentativo fallito live: ON CONFLICT non inferisce la partial unique index (`WHERE deleted_at IS NULL`) — riscritto constraint-agnostic, errore misurato e corretto pre-ship. MANIFEST ri-firmato dev-micha-3 (58 patch).
+2. Hook dev-stack.mjs `ensureScanSubstrate()` — skip veloce 4 probe docker quando tutto presente, altrimenti invoca provision-avscan.mjs idempotente; failure loud mai silenziosa. Wired nel path start/restart.
+
+**GREEN 7/7 in sessione** (`node --test scripts/scan-l3-always-on-dev.test.mjs`):
+- A1 config true nel DB vivo; D1 hook presente; B1 upload resta PENDING subito (L3 ingaggiato — la prova di sicurezza centrale); B2 waker accende avscan in 214ms (warmup automatico); B3 scan completa clean + download byte-exact; C1 EICAR infected + download negato per sempre.
+
+**Prova del 9 end-user** (DB reale): la catena eventi del file EICAR mostra `l1 clean → l2 clean → l3_clamav INFECTED` — il virus ha superato i primi due gate e e' stato catturato ESATTAMENTE dal layer che era spento. scan_engine=`ClamAV 1.4.3/28219` (engine reale, firme del 22/12). avscan running post-scan, idle self-shutdown a 30min come da design effimero.
+
+**Nota onesta**: la sparizione originale della chiave dal dev vivo resta non censita (storia di chirurgia dev) — irrilevante perche' la patch converge entrambi i mondi (missing/false) a true. Spec s4-5 stale pre-rename ledgered come repair separata, fuori scope.
+
+### TASK GOVERNED scan-l3-always-on-dev — receipts + spec (2026-12-23)
+
+**Doc receipts (censimento chiuso, completo: si')**:
+- `avalon/src/services/bytepath.ts:367-368` — l3Enabled = configValue(scan_l3_clamav_enabled)==='true'; pending vs clean al commit
+- `avalon/src/services/bytepath.ts:619-620,646-647` — serving gate fail-closed: scan_state!=clean => 403 SCAN_GATE_DENIED su entrambe le porte download
+- `avalon/db-meta/patches/20261116900000_seed_storage_config.sql:36` — seed originale L3 true
+- `avalon/db-meta/patches/20261216200000_s43_threat_intel_and_scan_dev_config.sql:25` — UPDATE incondizionato a false, motivazione temporanea pre-S4.5
+- `avalon/db-meta/patches/20261219180000_move_schema_to_avalon.sql` — rename storage→avalon con move objects
+- `primebrick-us-v3/scripts/provision-avscan.mjs` — provisioning idempotente: bundle host-built, immagini, compose reconcile waker+avscan (prime-infra)
+- `primebrick-be-v3/infra/docker-compose.postgres.yml:199-233` — waker (restart unless-stopped, docker.sock) + avscan (restart no, effimero) prime-infra
+- `avscan/Dockerfile` — clamd dentro il container, firme su volume primebrick-clamav-db, StreamMaxLength 10M dev knob
+- `avscan/src/index.ts` — worker: drain AVSCAN stream, verdict facts on wire, idle self-shutdown (default 1800s), PG-free eccetto vault crypto seam
+- `primebrick-us-v3/scripts/prime-infra-scan.test.mjs` — spec substrate grouping esistente (compose static truth + live labels)
+- `primebrick-workspace/scripts/object-storage-s4-5.test.mjs` — imbragatura end-to-end scan ESISTENTE ma STALE pre-rename (usa /svc/storage e schema storage.) — repair ledgered come lavoro separato, NON scope di questo task
+- `avalon/src/controllers/http/actions-route.ts:55-105` — upload_object: public+ticket query, binary raw body, ritorna scan_state; create_presigned_download_url: Permission.AVALON_DOWNLOAD, minta ticket solo se clean
+- `primebrick-workspace/scripts/dev-stack.mjs` — canonical dev entry, NON gestisce prime-infra oggi (perimetro: nessuna occorrenza compose/avscan/waker)
+- Stato empirico macchina 2026-12-23: immagini waker+avscan presenti, waker running 3gg, avscan stopped-and-existing; chiave scan_l3 ASSENTE in avalon.config_entries (18 chiavi, ci sono l1/l2 non l3); patches seed+s43 entrambe applicate (avalon.primebrick_database_patches, 57 totali); meccanismo esatto della sparizione: non censito, irrilevante al fix
+- service_code vivo: avalon (config_entries); routing /svc/avalon risponde 401-auth-required
+
+**SPEC RED** — `primebrick-workspace/scripts/scan-l3-always-on-dev.test.mjs` — risultato END-USER:
+- A1 config truth: scan_l3_clamav_enabled esiste=true in avalon.config_entries vivo
+- B1 upload file pulito via bytepath reale => scan_state pending IMMEDIATO (prova che L3 e' ingaggiato, mai auto-clean)
+- B2 waker accende avscan da solo entro budget (warmup automatico)
+- B3 scan completa => scan_state clean + download byte-exact riuscito
+- C1 upload EICAR => scan_state infected + download negato per sempre (403 SCAN_GATE_DENIED)
+- D1 dev-stack.mjs porta la ensure scan-substrate nel flusso start (static truth)
+RED atteso: A1 fallisce (chiave assente), B1 fallisce (scan_state sarebbe clean subito), D1 fallisce (hook assente).
+
+**Implementazione** (dopo RED): patch forward-only upsert scan_l3=true + re-sign MANIFEST + hook dev-stack -> provision-avscan idempotente.
+
 ### FALLIMENTO + VERIFICA scan pipeline (2026-12-23) — R8 ledger onesto
 
 **Il mio fallimento**: ho scritto in chat "il file caricato e' servibile essenzialmente subito" citando il commento `bytepath.ts:17-18` ("dev runs with L3 disabled") come verita' — senza verificare se era ancora corrente e senza pesare la implicazione di sicurezza. L'utente e' esploso: warmup automatico SEMPRE, mai disattivare AV in dev.
