@@ -312,6 +312,34 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P3 — CENSUS-CLOSURE (regime R1) + design entita' + domande sopravvissute (2026-12-23)
+
+**Census-closure — fonti lette integralmente, censimento completo: SI'**:
+- `avalon/docs/dev-guide/index.mdx` (integrale — testo con residui rename storage→avalon, commit rinomina `f98dab9`; byte-custody brick unico: objects+vault)
+- `avalon/src/controllers/http/actions-route.ts` (ticket pipeline: create_presigned_upload_url/upload_object/create_presigned_download_url/download_object/share_download)
+- `avalon/src/controllers/http/files-actions-route.ts` (personal disk: files_upload_init auth:"user" AUTHENTICATED_USER pins owner sul ticket; files_download_init owner-verified 404-anti-leak; tree/usage/list/folder/versions)
+- `avalon/src/controllers/nats-sub/index.ts` — "The avalon ships none": NESSUN subscriber NATS in avalon
+- `avalon/src/domain/entities/object_entity.ts` (objects row: key/owner_user_uuid/org/entity_table+entity_uuid backreference/current_version_uuid/retention_until+mode/legal_hold/@AuditTrail — bytes mai qui)
+- `avalon/src/controllers/http/vault-write-route.ts` (precedente write-governed: azione unica, entity create nuda fisicamente unregistered)
+- `avalon/src/services/` inventory (bytepath, seaweed-client — backend fisico SeaweedFS — s3surface, sigv4-verify, files-browser, retention-sweep-job)
+- `boilerplate/src/service-routes.ts` (makeServiceRoutes single-declaration: entities+rpc derivano router+openapi)
+- `boilerplate/src/controllers/http/entities-route.ts` (EntityRouteDecl: permissions per-op readPerms/writePerms, entityBody envelope strict no-translations, meta-driven)
+- `boilerplate/src/domain/entities/test_item_entity.ts` + `registry.ts` (EntityBase/Auditable/Deletable; nota canonica @AuditTrail opt-in con partitionMaintenance automatico)
+- `boilerplate/src/index.ts` (onReady: NATS subscribers/config/cron wiring point)
+- `herald/src/controllers/nats-sub/email-send.ts` (durable+queue+payload_schema+double-layer — R3 test: compliant per meccanica NATS, NON modello per storage file — legacy violazione dottrina file)
+- `temp/pdf-stack-probe` (typst in Bun misurato 81ms PDF valido)
+
+**FATTO CRITICO emerso dal censimento**: NESSUN write-path service-per-conto-di esiste in avalon oggi (perimetro: avalon controllers+services+nats-sub). La mia frase precedente nel piano "pattern esistente da censire" era SBAGLIATA — il pattern non esiste, va costruito. Personal-disk write oggi e' user-bound only (`files_upload_init` pins caller ownership).
+
+**Design entita' Blaise** (da ricevute, non invenzione):
+- `document_template` — entity PG schema blaise, @AuditTrail: code (unique), language_iso, name, description, variables jsonb (vocabolario placeholder), source_object_uuid (riferimento oggetto avalon col sorgente typst — DOTTRINA FILE), enabled. Backoffice CRUD via makeServiceRoutes permissions admin.
+- `generation_request` — entity PG, @AuditTrail: template_uuid ref, requester user_uuid, payload jsonb (dati trigger), status (queued/taken/rendering/delivering/done/failed), attempts, error, taken_at/finished_at. E' la coda persistente che lo sweeper di Blaise drena — split taken-charge/execution come da meccanica herald.
+- `generation_log` — entity PG, @AuditTrail (R.3 dominio Blaise): request_uuid ref, template_uuid+version+sha256 del sorgente usato, output_object_uuid (PDF in avalon — disco personale utente), delivery channel/state, page_count/bytes, duration_ms, error se failed. E' la superficie della pagina log utente.
+- NATS subject `blaise.generate.document`: durable JetStream + queue `blaise` + payload_schema obbligatorio + double-layer provenance — copia meccanica herald (R3-compliant).
+- Rendering: typst 0.7.0 pinnata nel processo Bun di Blaise.
+
+**Domande sopravvissute al censimento** (poste in chat con ricevute): Q1 machine write path personal disk.
+
 ### REMEDIATION PLAN strutturale — SELF-RULES iniettate ogni turno (2026-12-23)
 
 Ordine utente: "ZERO SCUSE ma un iper critico alla dobbie remediation plan per fare in modo che non succede piu'". Prodotto `ai-plans/SELF-RULES.md` — 9 regole, ognuna cita il fallimento che l'ha generata: R1 census-closure obbligatorio prima di qualsiasi sintesi; R2 fatti citati o "non so"; R3 precedente mostra cosa ESISTE mai cosa e' GIUSTO; R4 le negazioni dichiarano il perimetro; R5 mai riaprire DECISIONS; R6 domande solo a censimento chiuso; R7 misure solo da protocollo ratificato; R8 ledger registra fallimenti come successi + no pipe-truncation evidence; R9 anomalia = stop, il frame muore il fatto resta.
