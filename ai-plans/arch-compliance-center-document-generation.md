@@ -301,6 +301,14 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 
 **Issue strutturale trovata (da riportare)**: `scripts/deploy-service.mjs` canonico è ROTTO per tutti in presenza di lane worktree — il discovery dello workspace root fallisce con "ambiguous workspace roots" perché ws-share-wt/ws-drivex-wt portano il loro pnpm-workspace.yaml. La copia di lane usata per la misura (temp/deploy-service-lane.mjs) pinnando il workspace canonico funziona — il fix andrebbe portato a monte (decisione utente).
 
+### P1-seguito — deploy-service.mjs fixato a monte + issue lane-topology trovato (2026-12-23)
+
+**FIX MERGED**: `dcadff3` su primebrick-us-v3 develop (feature/deploy-workspace-discovery, ff-merge). Il discovery dello workspace ora discrimina deterministicamente: main git checkout (`.git` directory) vs lane worktree (`.git` pointer file). Verificato empiricamente: il script canonico supera la discovery e percorre la catena (version-sync, standards, vendor-drift, db:check con boot reale del brick, generate:docs — tutti clean).
+
+**Issue strutturale trovato e NON fixato (decisione utente)**: `fe:build` (vite/rolldown) muore dentro il container per due cause intrecciate di lane-topology: (1) i symlink di `chancellor/node_modules` puntano dentro lo store di **ws-share-wt** — chiunque lanci `pnpm install` da una lane riconfigura i link dei servizi fisicamente condivisi verso il PROPIO store (evidenza: readlink vite → `/mnt/host/d/git/primebrick/ws-share-wt/node_modules/.pnpm/...`); (2) gli install lanciati su host Windows non portano i binding nativi linux (rolldown optional deps) — dentro il container linux mancano i binari piattaforma. Nota: l'artifact deploy NON include fe — la misura P1 ha prodotto un'immagine avviabile senza quel step; il blocco è sulla validazione canonica completa.
+
+**Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
+
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
 
 Due modelli di dormienza a confronto, entrambi misurati sullo stack reale:
