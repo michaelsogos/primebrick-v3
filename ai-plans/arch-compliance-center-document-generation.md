@@ -312,6 +312,17 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### META — enforcement doc-first: censimento macchinario + proposta (2026-12-23)
+
+Domanda utente verbatim: "dobbiamo fare in modo che non ci ricaschi e vieni bloccato dal fare stronzate, come?" — censimento del macchinario hook esistente (evidenza, non invenzione):
+
+- `D:\git\primebrick\.devin\hooks.v1.json` — 4 hook attivi: protocol-inject (UserPromptSubmit+PostCompaction), session-ledger (PostToolUse su edit/write/exec), stop-gate (Stop)
+- `stop-gate.mjs` — blocca chiusura turno su: impl-senza-spec, spec-mai-eseguita, impl-dopo-ultimo-commit, impl-senza-plan-ledger. Anti-loop 2 blocchi/classe. NON copre doc-first (protocollo step 1 non verificato meccanicamente — gap confermato)
+- Devin hooks doc (`extensibility/hooks/lifecycle-hooks.mdx`): **PreToolUse esiste e puo' BLOCCARE tool call prima dell'esecuzione** (exit 2 / decision json) — punto di enforcement meccanico reale, oggi inutilizzato
+- Limite onesto ledgered: nessun hook puo' bloccare la PROSA (proposte/opzioni sbagliate in chat) — il fallimento "riapertura di gia'-deciso" avviene in prosa prima di qualunque edit
+
+Proposta in 3 pezzi presentata all'utente (decisione pending): (1) PreToolUse doc-first gate hard-block, (2) indice decisioni ratificate iniettato ogni turno via protocol-inject, (3) domande receipt-bearing con enforcement utente-a-vista. Governance: `.devin/` workspace e' off-limits senza approvazione esplicita — solo proposta testuale, scrittura dopo ratifica.
+
 
 Due modelli di dormienza a confronto, entrambi misurati sullo stack reale:
 
