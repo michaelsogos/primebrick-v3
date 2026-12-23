@@ -23,6 +23,13 @@ Every turn, in this order, NO EXCEPTIONS:
     spec / spec never executed GREEN in-session / missing commit / plan
     not updated — each BLOCKS the turn's closure.
 
+## ⚠️ LANE ISOLATION — security-lane (applicata 2026-12-23, dottrina in DECISIONS.md § Coordinamento lane / isolamento)
+
+- questa lane scrive ledger/piani SOLO da `_lanes/security/primebrick-workspace` su branch `feature/security-lane` — creato 2026-12-23 forked dal tip di feature/rs-lane (`dedc739`, tutta la storia security leggibile lì)
+- MAI operazioni git/scritture nel checkout principale (terra rust-lane) o nei worktree delle altre lane; lettura cross-lane via `git fetch` + `git show origin/<branch>:<path>`
+- contaminazione pregressa registrata onestamente: i commit security fino a `dedc739` incluso vivono su feature/rs-lane (condiviso) — niente chirurgia, la storia resta; da feature/security-lane in poi la lane è pulita
+- temp file di servizio (splice script ecc.) dentro il worktree proprio, cancellati subito dopo l'uso — mai nei repo delle altre lane
+
 ## ⚠️ GENESI E LEGAMI (binding — mai duplicare, mai incidere i piani esistenti)
 
 Piano nato 2026-12-23 dallo studio `analysis-unieuro-breach-case-study.md`
@@ -68,8 +75,10 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 2026-12-23 13:05 UTC | batch ratifiche utente 7 punti + verifica piano canali (assente, perimetro ai-plans) + censimento chancellor job-brick + lettura R.4 federazione | ✅ perimetro ratificato con ampliamento OTel; taxonomy tipizzata binding; docs mandatarie | sezioni R-D1..R-D7 + COLD START scritte | commit + report compresso, poi lane utente riprende |
 | 2026-12-23 15:20 UTC | push branch feature/rs-lane (commit lane rs incluso) su richiesta utente "salva tutto" | ✅ pushed, branch in sync zero ahead | git push output 0821c44..89f450b | ripresa lavoro detection — mai parcheggiato: è il lavoro assegnato (correzione utente verbatim "stai ancora lavorando su quello che ti ho chiesto") |
 | 2026-12-23 15:25-16:10 UTC | TIC-5 census — herald taxonomy/intake, census machinery, entity events, security_event shapes, kay/galahad identity, OTel log pipeline + logger bridge, ricerca fonti primarie formato (OCSF/ECS/semconv) | ✅ census-closure TIC-5 completo: sì — sezione dedicata | ricevute in § TIC-5 census-closure | design proposal + domanda domicilio in chat, attesa ratifica |
+| 2026-12-23 16:40 UTC | batch ratifiche utente D1/D2/D3 — domicilio brick dedicato dormiente, OCSF ratificato + doc Astro mandataria, design integrale ratificato ("tutto corretto, bravo") | ✅ TIC-5 CHIUSO con ratifica | verbatim in § RATIFICHE R-D8/R-D9/R-D10 | nome brick in proposta all'utente; apertura TIC-3/4 spec RED detectors |
+| 2026-12-23 16:50 UTC | LANE ISOLATION applicata — worktree `_lanes/security/primebrick-workspace` su branch NUOVO `feature/security-lane` forked da tip rs-lane dedc739 | ✅ creato, scrittura ledger solo qui da ora | dottrina DECISIONS.md § Coordinamento lane + cs-plan § LANE ISOLATION (letta integralmente) | pregresso su rs-lane resta — mai chirurgia (stessa regola cs-lane) |
 
-## Status: 🔵 TIC-5 IN CORSO — census taxonomy chiuso (2026-12-23 pomeriggio), formato OTel ricercato con fonti primarie (verdetto OCSF/OTLP proposto), design raffinato con precedenti — ATTESA RATIFICA UTENTE su domicilio anomaly store + design — Plan date: 2026-12-23 16:10 UTC / 17:10 CET
+## Status: 🔵 TIC-5 ✅ CHIUSO E RATIFICATO (2026-12-23) — domicilio brick dedicato dormiente + OCSF/OTLP + design integrale; UNICO aperto: nome brick (proposte in § Brick security); PROSSIMO: TIC-3/4 spec RED primo rivelatore mass-export — Plan date: 2026-12-23 16:50 UTC / 17:50 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
@@ -77,12 +86,14 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 2 | DECISIONE UTENTE — perimetro SIEM | ✅ done | 2026-12-23 | ratificato Opzione A con ampliamento: anomaly taxonomy tipizzata + exportabilità OTel standard first-class (§ RATIFICHE 2026-12-23 sera) |
 | 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ⏳ not done | — | ripresa: § COLD START |
 | 4 | TIC export alerting — emissione anomaly `DATA_BREACH`-class candidate nel chokepoint `streamEntityExport` quando rows > 250 — MAI tetto righe (ratificato) | ⏳ not done | — | soglia 250 = prima regola della taxonomy, non hardcoded: valutare config-governance in TIC |
-| 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | 🔄 in progress — census chiuso, design proposto in chat, attesa ratifica | 2026-12-23 | § TIC-5 census-closure + § Anomaly taxonomy design (raffinato); domicilio = unica domanda aperta |
+| 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | ✅ done — RATIFICATO integralmente 2026-12-23 (R-D8/R-D9/R-D10) | 2026-12-23 | design in § Anomaly taxonomy design (ratificato); domicilio = brick dedicato dormiente |
 | 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
 | 7 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | coordinato con conformity-center |
 | 8 | Coordinamento conformity-center — placement question utente 2026-12-23 ("dove la stiamo mettendo?"): analisi in § Placement conformity | ⏳ not done | — | la decisione di placement è del piano conformity-center (sua Q1) — qui solo evidenze collegate |
 | 9 | DOC DEV + UTENTE (mandato ratificato) — user-focused: meccanismi, perché esistono, che problema risolvono per l'end-user, schemi di flusso, mappatura legislazioni (tutte: GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA/ISO/NIS2) | ⏳ not done | — | § Mandato documentale — asset readiness analyses già censiti |
 | 10 | Piano canali post-email (sms/push/whatsapp/teams/slack) — verificato: NESSUN piano file dedicato esiste (perimetro: ai-plans listing + grep); taxonomy herald estendibile per aggiunta mai redesign (`arch-notification-system.md:168`) — il piano va creato quando si apre il fronte, NON qui | ⏳ not done | — | fuori scope questo piano — citato per completezza |
+| 11 | Naming brick security + scaffold (copia boilerplate mai da zero — DECISIONS Blaise boilerplate) — BLOCCATO su scelta nome utente (proposte in § Brick security) | ⏳ not done | — | il nome è decisione utente; scaffold segue la ratifica |
+| 12 | Doc OCSF sul website Astro pubblico — binding verbatim D2: 'segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO' | ⏳ not done | — | deliverable del TIC-6 emissione o successivo — NON PERDERLA |
 
 ---
 
@@ -219,6 +230,19 @@ Dettaglio in § Mandato documentale.
 
 ---
 
+### R-D8 domicilio anomaly store — brick NUOVO dedicato dormiente
+Verbatim: "nuovo brick dormiente, nel senso che va a zero quando non serve, il nome da dargli?"
+Binding: brick dedicato alla security detection, zero-instance compliant (R.10 — elegibile a dormire e svegliarsi on-demand); copiato dal boilerplate mai da zero. Il nome è in assegnazione — proposte con evidenze in § Brick security, decisione utente. Effetto collaterale registrato: la conformity-center Q1 placement ha ora la sua casa candidata naturale (stesso domino security) — la decisione formale resta del piano conformity-center.
+
+### R-D9 formato SIEM — OCSF ratificato + doc Astro mandataria
+Verbatim: "OCSF ok, e segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO"
+Binding: (1) payload OCSF Detection Finding su trasporto OTLP logs — verdetto § OTel formato ratificato; (2) documentazione OCSF pubblica sul website Astro (docs.primebrick.dev) è deliverable mandatario — cos'è OCSF, perché lo usiamo, come un deployer collega il suo SIEM. Task 12 — NON PERDERLA.
+
+### R-D10 design integrale ratificato — "tutto corretto, bravo!"
+Ratificato tutto il disegno § Anomaly taxonomy design: security_anomaly entità (precedente quarantine_case), evento automatico gratuito verso herald, intake machine-door NATS stile herald.notify, rivelatori real-time nei chokepoint + batch su chancellor, soglia config-governed default 250, e la distinzione MASS_EXPORT (tipo detection, macchina) vs DATA_BREACH (esito workflow breach, umano — Art. 33 scatta su violazione accertata).
+
+---
+
 ## COLD START — ripresa a sessione vergine: leggi QUESTO per primo
 
 Reading order obbligatorio (mai dalla memoria):
@@ -334,6 +358,35 @@ Candidati con conseguenze pratiche (per la TIC-1 conformity, NON decisione qui):
 - **B — modulo lancelot (gateway)**: il punto di raccolta naturale secondo la Q1 stessa del piano conformity; però lancelot è l'unico brick SEMPRE sveglio e già carico (proxy/auth/registry) — e la R.10 zero-instance vision spinge nella direzione opposta: tutto tranne lancelot può dormire, una pagina conformity consultata saltuariamente NON merita di vivere nel brick sempre-on.
 - **C — modulo be-v3**: il be-v3 è in transizione verso us-v3 (stato esatto della transizione non censito in questo passaggio — R2 onesto: da verificare nella TIC conformity prima di considerarlo).
 Tendenza dell'evidenza: A — ma è la TIC-1 conformity a dirlo con il suo censimento; questo piano non ratifica placement.
+
+## Brick security — domicilio ratificato + naming (decisione nome APERTA, unica rimasta)
+
+### Evidenze naming fleet (censimento per la proposta — mai inventare)
+
+Convenzione osservata nel fleet (perimetro: listing `primebrick-us-v3` + serviceName negli index.ts): due famiglie —
+- **mito arturiano** per l'infrastruttura storica: lancelot (gateway), galahad (KMS), kay (webhook ingress), nimue (AI), avalon (storage), blaise (documenti — lo scriba di Merlino)
+- **nome-di-ruolo inglese** per i brick di dominio recenti: herald (notifiche — l'araldo che annuncia), chancellor (job — il cancelliere che amministra), waker (sveglia container)
+Tendenza: i brick di dominio nuovi prendono nome-di-ruolo. Nessuna doc di naming vincolante trovata (perimetro: grep arthur/naming in us-v3/docs/dev-guide — zero hit normativi).
+
+### Proposte con conseguenze pratiche (l'utente decide)
+
+| candidato | semantica | pro/contro |
+|---|---|---|
+| **warden** (raccomandato) | il guardiano che sorveglia e lancia l'allarme — esatto: detection + allarme + custody del workflow | pro: semantica precisa, inglese fleet-style, zero collisioni con prodotti security noti; contro: in inglese carcerario = secondino (connotazione minore, non bloccante) |
+| lookout | la vedetta che avvista da lontano | pro: chiaro; contro: informale, e la detection non "avvista a distanza" — analizza dati interni |
+| paladin | il cavaliere protettore (vibe arturiana senza nome di un cavaliere specifico) | pro: ponte tra le due famiglie di naming; contro: più fantasy che ruolo operativo |
+| ~~sentinel~~ | — | **SCARTATO con evidenza**: Microsoft Sentinel È il SIEM di Microsoft — noi esportiamo verso SIEM incluso potenzialmente quello: collisione semantica totale nella documentazione OCSF/SIEM (la doc Astro di R-D9 diventerebbe ambigua) |
+
+Raccomandazione agente: **warden**. In attesa di scelta — lo scaffold (task 11) è bloccato solo sul nome, tutto il resto del disegno è ratificato.
+
+### Note di scaffold per dopo (non perderle — da DECISIONS + dottrina)
+
+- copia da `primebrick-us-v3/boilerplate/` mai da zero; guida `docs/dev-guide/adding-a-service.mdx` (OWNED_SCHEMAS in src/db/dal.ts, serviceName, registration al boot via lancelot)
+- zero-instance: dormancy wiring — il brick deve poter stare spento; il waker lo sveglia on-demand (R.10). Implicazione detection: i rivelatori batch girano su schedule chancellor — il job che lo sveglia è il trigger stesso; i rivelatori real-time NON vivono nel brick (vivono nei chokepoint degli altri servizi e pubblicano sull'intake — il brick dormiente non perde eventi perché NATS durable queue trattiene, precedente herald.notify `durable: true`)
+- `@AuditTrail()` ovunque per dottrina; retention security_anomaly da decidere in TOC
+- RBAC: lettura anomalie dietro permesso governed; intake machine-door serviceLaneVerify mai traffico utente
+
+---
 
 ## Mandato documentale (R-D7) — struttura vincolante
 
