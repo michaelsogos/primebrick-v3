@@ -312,6 +312,8 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+**INCIDENTE git multi-lane (2026-12-23, ledgered onesto R8)**: il primo tentativo di commit della patch e' SPARITO — reflog senza traccia, branch mai creato davvero, nonostante output push apparentemente positivo troncato da `| tail` (violazione R8 proprio sull'evidenza del commit — la pipe ha nascosto l'errore del checkout -b, probabilmente lock contention con la lane W-EV che operava git surgery concorrente sullo stesso repo: checkout/reset/branch-hopping alle 12:47-12:48). Il nome branch feature/scan-l3-always-on e' inoltre POLLUITO da commit estranei W-EV (3919267 remoto) — non riusabile. Recovery: branch fresco feature/scan-l3-always-on-dev, commit path-scoped verificato con git log post-push (2a3a584 — VERIFIED EXISTS). Regola operativa conseguente: MAI troncare l'output delle operazioni git, SEMPRE verificare l'esistenza del commit con git log dopo il push in repo condivise multi-lane.
+
 ### TASK scan-l3-always-on-dev — COMPLETATO GREEN 7/7 + prova del 9 (2026-12-23)
 
 **RED misurato** (pre-implementazione): A1 chiave assente, D1 hook assente, B1 upload non restava pending. Spec bug mio intercettato durante RED: metodo upload e' PUT non POST (contratto actions-route.ts:54) — corretto prima del RED definitivo.
