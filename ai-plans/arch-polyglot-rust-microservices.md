@@ -530,6 +530,12 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **18/18 PASS** alla prima misura behaviorale (harness/out/rs-w17/first.json) — unico fix intermedio type plumbing compile-time (Option wrapper sul route_handler), mai behaviorale. La wave paga: server W16 riusato come transport, router montato come route_handler — 18 casi inclusi wildcard positional (zero/single/multi/trailing-slash), 405/404 boundary, validation issues normalization, construction threw verbatim ×3, control redirect/response. RED misurato prima del cablaggio: 0/18 `unknown adapter`.
 
+### RS-W17 evidenza FINALE + RS-W16 closeout (2026-12-23, ledger incrementale)
+
+- Clippy chain iniziale rossa su rpc_router.rs (7 lint: collapsible if ×5, manual strip-prefix ×2, too-many-args ×1) — fix meccanici semanticamente identici (let-chains edition 2024, strip_prefix/strip_suffix, allow motivato sulla funzione che rispecchia il vocabolario wire del riferimento). Chain sdk-rs verde completa (fmt/clippy/test/deny/audit/arch-lint).
+- **Ri-misura disciplinare post-fix: 18/18 PASS** (harness/out/rs-w17/final.json) sul binario ricompilato dal codice finale — la misura green NON era stata commutata prima del fix, la disciplina ha eseguito la doppia misura.
+- **RS-W16 closeout completato**: compliance merge 64bdc1f verificato su origin/develop; proof-of-9 post-merge mai eseguita nella sessione precedente — eseguita ora: **http-server-boot 11/11 PASS** (harness/out/rs-w16/proof.json) sullo stato develop corrente. RS-W16 completamente chiusa.
+
 ### ### RS-W17 rpc-route-dispatch — doc receipts e spec RED (2026-12-23)
 
 **Doc receipts** (tutti letti integralmente in questa sessione):
@@ -1136,7 +1142,7 @@ Deviazione motivata dal manifest order: **entity-authoring-parity è anticipata 
 | 13 | RS-W14 | config-resolution | 9 | sdk-rs | config_entries/hot reload |
 | 14 | RS-W15 | auth-gateway-identity | 9 | sdk-rs | ✅ GREEN 9/9 prova9 — matrix + |
 | 15 | RS-W16 | http-server-boot | 11 | sdk-rs | axum admission; single closed pipeline |
-| 16 | RS-W17 | rpc-route-dispatch | 13 | sdk-rs | closed route table |
+| 16 | RS-W17 | rpc-route-dispatch | 18 | sdk-rs | closed route table |
 | 17 | RS-W18 | route-auth-rbac | 9 | sdk-rs | fail-closed |
 | 18 | RS-W19 | route-apikey-auth | 10 | sdk-rs | — |
 | 19 | RS-W20 | route-mfa-stepup | 8 | sdk-rs | — |
