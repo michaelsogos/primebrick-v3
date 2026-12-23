@@ -472,6 +472,26 @@ in-container green (controllo positivo tsc 6.0.3), vitest 4/4 (host — vedi deb
    il gateway — è il comportamento corretto di tutta la flotta. Il 401 distingue brick-proxied da
    brick-assente (service-unknown).
 
+### FALLIMENTO R3 ledgered (2026-12-23, segnalazione utente) — vitest copiato dal template stale
+
+Il fatto: ho clonato il boilerplate ereditando vitest+vite come harness di test SENZA
+interrogarlo contro la direzione di piattaforma — la migrazione harness vitest→bun test
+è documentata come FORZATA nella lane arch-dynamic-port-fabric (i moduli convertiti non
+girano più su vitest-node; bun 1.5.0 upgrade collegato) e l'utente la ribadisce come
+dottrina: **i test si scrivono ed eseguono con bun puro**. Ho perfino eseguito vitest
+su host per aggirare il debito rolldown invece di fermarmi a chiedere perché il brick
+nuovo dipendesse da vitest. Violazione R3 integrale: il precedente (boilerplate) mostra
+cosa ESISTE, non cosa è GIUSTO — e io l'ho copiato acriticamente sul fronte test.
+
+Rimedio eseguito nella stessa sessione: bedivere convertito alla nascita corretta —
+import `bun:test`, devDeps vitest/vite rimosse, script `bun test`, junction vitest/vite
+eliminate. Evidenza: `bun test` 4/4 verdi **in-container** (primebrick-bedivere:dev) —
+la dottrina docker-dev finalmente soddisfatta senza eccezioni, e il debito rolldown non
+ci riguarda più perché bun test non ha binding nativi da materializzare.
+
+Nota di piattaforma (non della lane): il boilerplate porta ancora vitest — terzo drift
+del template ledgered in questa nascita (dopo trust-form e labelKey/shield-seeds).
+
 ### Meccanica lane verification (per le prossime sessioni — cold start operativo)
 
 Il dev-stack condiviso è main-checkout-centric e la laneification drivex è in corso: la verifica
@@ -490,7 +510,9 @@ ledgered al debito documentato arch-dynamic-port-fabric:1266 — install in-cont
 reinstall-from-scratch dell'albero condiviso a flotta viva). Target junction assoluti host-shaped,
 risoluzione virtiofs byte-identica in-container per costruzione. Converge al prossimo full install
 di piattaforma. **Debito rolldown**: vitest in-container muore su binding nativi linux mancanti
-(debito documentato arch-dynamic-port-fabric:932, non della lane) — vitest gira su host (4/4 green).
+(debito documentato arch-dynamic-port-fabric:932, non della lane). ~~vitest gira su host~~ —
+RIMEDIATO il giorno stesso: la risposta corretta non era vitest su host ma **bun test in-container**
+(vedi fallimento R3 ledgered sotto).
 
 ### Stato task 11: CHIUSO — brick nato, registrato, serving, spec green, ledgered
 
