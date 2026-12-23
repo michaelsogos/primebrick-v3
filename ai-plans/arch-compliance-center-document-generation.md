@@ -312,6 +312,14 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### Stop-gate discharge + lezione evidence-truncation (2026-12-23)
+
+Lo stop-gate ha bloccato il turno per commit mancante — firing corretto sul piano meccanico, falso positivo sul piano fattuale: gli impl edit registrati (convert-expr.ts/transpile.ts, lane rust RS-W19) ERANO stati committati e pushati, ma l'evidenza del commit non e' entrata nel ledger perche' l'output era troncato da `| tail -1` — il regex di evidenza (`[branch hash]` / `N files changed`) cerca nell'output del comando e la pipe distrugge le righe che lo proverebbero. REGOLE OPERATIVE EMERSE:
+1. mai pipe-tail sull'output di git commit — l'evidenza deve sopravvivere integra;
+2. il ledger non distingue per repo/lane: edit impl di qualunque lane in questa sessione richiedono un commit registrato dopo — di fatto la cadenza era rispettata, la registrazione no;
+3. i file sporchi attuali di sdk-rs/fabric-spec sono lavoro della lane rust dell'utente (RS-W21 in corso) — mai committati da me, lane discipline intatta.
+Scarico: questo ledger entry + commit esplicito senza truncation.
+
 ### ENFORCEMENT doc-first — doc receipts e spec RED (2026-12-23, ratifica utente "proviamo" — tutti e tre i pezzi)
 
 **Doc receipts** (letti integralmente in questa sessione):
