@@ -75,7 +75,7 @@ Every turn, in this order, NO EXCEPTIONS:
 | 4 | Verifica nel codice dei punti architetturali citati | ✅ done | 2026-12-23 | ledger sopra — incluse 2 correzioni su righe stale (R18, row19) |
 | 5 | Report in chat con impatto pratico e next step | ✅ done | 2026-12-23 | consegnato in italiano, next-step first |
 | 6 | Ledger, commit path-scoped e push primebrick-workspace | ⏳ not done | — | ultimo passo del turno |
-| 7 | DECISIONE UTENTE — priorità dei 3 fronti aperti (Surface-2, detection+notifica breach, hardening export) | ⏳ not done | — | fuori scope analisi: attende risposta in chat |
+| 7 | DECISIONE UTENTE — priorità dei 3 fronti aperti | ⏳ partial | 2026-12-23 | risposte arrivate: export alerting SÌ/no-ceiling, breach workflow SÌ, perimetro SIEM attesa ratifica — esecuzione in `arch-security-detection-alerting-breach-response.md` |
 
 <!-- Status values: ✅ done · ⏳ not done · ⏳ partial · 🚫 dropped.
      Update this table every session that touches the plan. -->
@@ -185,6 +185,8 @@ Tre fronti aperti in ordine di rilevanza-per-il-caso-Unieuro, ciascuno con costo
 3. **Hardening/canale export** — valutare ceiling/alerting specifico sullo stream export (unico canale unbounded plaintext).
 
 Nessuna riapertura di decisioni ratificate: il perimetro endpoint-security ratificato (R.2) resta chiuso; lo studio non lo mette in tensione — lo conferma (la superficie pubblica non è il problema; il debito è dentro il perimetro autenticato).
+
+**Seguito 2026-12-23 sera**: le direttive utente sui tre fronti sono arrivate — export alerting >250 SÌ + tetto righe MAI (ratificato), breach-response workflow GDPR SÌ (ratificato), perimetro SIEM interno/esterno in attesa di ratifica. L'esecuzione vive nel piano dedicato `arch-security-detection-alerting-breach-response.md` (separato e collegato, per direttiva utente). Nota F1: l'utente credeva il rate limiter già enforcement-attivo ovunque — evidenza empirica integrale (rpc-router.ts:637-716 unico consume, nimue bespoke, bruteforce-plan:228 ratifica Fase-1) presentata in chat con ricevute: la classificazione è universale e opt-out-only (vero), l'enforcement su authed non è attivo (vero) — attivazione = wiring+calibrazione+decisione numerica, non machinery nuovo.
 
 ---
 

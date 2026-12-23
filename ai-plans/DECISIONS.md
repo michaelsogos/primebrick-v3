@@ -34,6 +34,12 @@
 - [2026-12-23] **nice-to-have download dialog** — in fondo a tutto: dialog per scegliere il percorso destinazione download invece di Downloads default. Feature futura dopo tutto il resto, NON PERDERLA → piano backlog
 - [2026-12-23] **rebate sync/async caso-per-caso** — ratificato "MI SEMBRA CORRETTO": SYNC dove un umano o un boot attende (template registration boot, edit-save dalla page), ASYNC dove la pipeline e' gia' asincrona (deposito PDF generati dentro il flusso Blaise). Meccanica multipart identica ovunque → piano Parte C0
 
+## Campagna security / detection / breach-response
+
+- [2026-12-23] **export alerting >250 SÌ, tetto righe MAI** — alerting per esportazioni superiori a 250 record nel sistema alerting/monitoring insieme a compliance e conformity; IL TETTO DI RIGHE ASSOLUTAMENTE NO — export stream resta unbounded, la risposta è osservabilità → `arch-security-detection-alerting-breach-response.md`
+- [2026-12-23] **breach-response workflow GDPR SÌ** — "dobbiamo farlo e capire come, sono d'accordo": workflow incident→notifica autorità 72h Art. 33→comunicazione interessati Art. 34 va costruito → `arch-security-detection-alerting-breach-response.md`
+- [2026-12-23] **piani detection separati e collegati** — "metti tutto questo in un nuovo piano, non incidere su quello esistente, teniamoli separati e collegati tra loro": rows 6/7/8/13/17 restano in bruteforce-plan, conformity-center tiene la superficie allarmi, il nuovo piano porta evidenze e scope esecutivo → `arch-security-detection-alerting-breach-response.md` § GENESI
+
 ## Metodo / workflow
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
