@@ -20,6 +20,8 @@
 - [2026-12-22] **misura wake protocollo** — DA DOWN A UP (container installato, solo spento), istanze proprie mai lo stack condiviso, mattoni veri mai avscan; misura finale TTFT spetta all'utente su pagina reale → piano Parte C0
 - [2026-12-22] **Blaise boilerplate** — nuovo brick copiato da `primebrick-us-v3/boilerplate/`, mai da zero → `boilerplate/README.md`, `docs/dev-guide/adding-a-service.mdx`
 - [2026-12-22] **ordine documenti** — prima registro GDPR per l'authority (PoC del machinery), VPAT già esiste e va solo posizionato alla fine → piano
+- [2026-12-23] **browser-pdf da buttare** — la preview html2pdf browser-era nacque senza disco persistenza: è da buttare; documento deve essere AVUTO non solo visto; generazione server-side + deposito S3 → piano Parte C0
+- [2026-12-23] **Blaise unico brick rendering** — "non mi puoi proporre un altro brick, è lui il brick": niente sidecar renderer; long-running, spegne dopo 5 minuti, warmup automatico → piano Parte C0
 - [2026-12-23] **enforcement doc-first** — gate PreToolUse + indice decisioni + domande receipt-bearing: ratificati tutti e tre ("proviamo") → `.devin/hooks/`
 
 ## Metodo / workflow

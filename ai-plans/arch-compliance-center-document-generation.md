@@ -312,6 +312,17 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P2 — misura empirica renderer server-side in Bun (2026-12-23)
+
+**Ratifiche utente verbatim**: versione browser DA BUTTARE ("è stata fatta perché non avevamo disco di persistenza... noi il documento lo vogliamo avere e vedere, non solo vedere"); generazione server-side + deposito S3 come da piano; "**è lui il brick**" — Blaise unico brick del templating, long-running, spegnimento dopo 5 MINUTI (non 30), warmup automatico (questo wiring viene dopo nel piano).
+
+**Banco empirico** (`temp/pdf-stack-probe`, hello-document tabellare 40 righe tipo registro GDPR, runtime Bun 1.5.0 = stesso runtime dei brick):
+- **html-to-pdfmake+pdfmake**: FUNZIONA server-side in Bun — 1381ms, 27KB, magic %PDF valido. Vincoli misurati/da fonti: solo inline-style (no cascade, no flex/grid), tabelle piene (colspan/rowspan/striping), @page ignorato (page config propria di pdfmake), jsdom necessario come DOM finto. Pipeline: Handlebars→HTML→converter→pdfmake — authoring surface INVARIATA.
+- **typst (@myriaddreamin/typst-ts-node-compiler 0.7.0 stable, napi prebuilt anche linux-x64-musl=alpine fleet)**: FUNZIONA server-side in Bun E node — **81-86ms** (16x piu' veloce), 77KB, magic %PDF valido. Scoperta decisiva nel d.ts del package: `RenderPdfOpts.pdfStandard` (famiglia PDF/A) + `pdfTags` — **tagged PDF accessibile di default, PDF/UA-1 esplicitamente supportato** — compliance-grade senza chromium. Template in markup typst (no Handlebars: scripting nativo con loop, piu' potente). Nota supply-chain: 0.8.x e' rc con API in flusso (misurato: compile() rc muto), stabile corrente 0.7.0 (2025-04-30) — usare stabile pinnata.
+- Igiene versioni: pdfmake latest 0.3.16 (attivamente mantenuto, modified 2026-12), html-to-pdfmake latest 3.0.0 (2026-12-13 — freschissima, attenzione supply-chain, probe su 2.5.32).
+
+**Domanda finale P2 all'utente**: path H (continuita' authoring HTML, fidelity medio) vs path T (typst: qualita' massima, PDF/A+UA, markup nuovo da imparare).
+
 ### P2 — scoperta macchinario PDF esistente + verdetto tecnico (2026-12-23)
 
 L'utente ha corretto il censimento: **una preview PDF da template HTML esiste ed e' stata testata insieme**. Censimento completo (evidenza file:linea):
