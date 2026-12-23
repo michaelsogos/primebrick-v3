@@ -541,6 +541,10 @@ prossima slice RS-W13 (entity-meta, 1 caso — meta-derivation golden, dal/core-
 
 **10/10 PASS** alla prima misura behaviorale — zero iterazioni compile-time E behavioral (api_key.rs era stato pre-scritto nel pipelining wave e compilava pulito al primo wiring). TRASPARENZA DOTTRINALE: il RED meccanico specificato (0/10 unknown adapter) NON è stato misurato perché l'implementazione era pipelined avanti — la prima misura onesta è la behavioral green. Il trade-off è quello autorizzato dalla direttiva accelerazione; la deviazione è ledgered, mai nascosta. Nessuna regressione possibile: superficie nuova, chain additive-only.
 
+### RS-W20 evidenza GREEN (2026-12-23, ledger incrementale)
+
+**8/8 PASS** alla prima misura behaviorale — quarta superficie wave consecutiva first-run green. mfa_step_up.rs port integrale (header x-mfa-action-authorization, consume port fixture-injected, mismatch user binding, unavailable-on-throw con cause message). Chain wiring nel rispetto dell'ordine contrattuale dimostrato dal golden: identity 401 PRIMA di mfa, rbac PRIMA di mfa, mfa dopo rbac-pass. Compile-fix di coerenza su route-apikey-auth.rs (campo RouterDeps.mfa_consume aggiunto — struct update obbligatorio). RED non misurato per pipelining (stessa deviazione ledgered di W19).
+
 ### RS-W19 CLOSEOUT COMPLETO (2026-12-23)
 
 - Regression batch 18/18 verdi, zero race (disciplina no-edit-during-batch rispettata): tutte le superfici da crypto a route-apikey-auth — 232 casi totali green.
