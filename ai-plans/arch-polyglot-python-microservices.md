@@ -7488,3 +7488,91 @@ assorbe ma il mirror puro vuole classe unica); piano eventi python (la RAM
 eviction erasure oggi e' diretta eager — il riferimento la porta via
 event-drain post-commit); poi la coda gia' ledgered (write-once restante,
 righe zombie, presence 401).
+
+### W-FLE.7 — TIC riunificazione FleKeyDestroyedError — doc receipts + disegno (2026-12-23)
+
+**Doc receipts** (tutti letti integralmente in questa sessione):
+
+- `primebrick-dal-v3/src/crypto/field-key-custody.ts:40-58` — la ownership canonica TS:
+  la classe vive nel DAL (crypto/field-key-custody.ts), e ACCANTO il riconoscimento
+  strutturale isFleKeyDestroyed — il riferimento stesso porta ENTRAMBI: classe unica
+  e cintura strutturale ("isinstance is unreliable across duplicated module
+  instances — workspace links, bundled remotes"). Il mirror python non deve
+  rimuovere is_fle_key_destroyed dopo la riunificazione: e' doctrina del
+  riferimento, non workaround temporaneo
+- `primebrick-v3-sdk/src/kms/dek-custody.ts:28,35` — il pattern di re-export TS:
+  il sdk IMPORTA la classe da @primebrick/dal-pg e la RE-ESPORTA dal modulo
+  custody — unica identita' in tutto l'ecosistema. sdk/src/index.ts:641 la
+  re-esporta pubblicamente
+- `primebrick-v3-sdk-py/src/primebrick_sdk/kms_mesh.py:63-68` — la classe duplicata
+  python: docstring diversa dalla dal ma stesso code FLE_KEY_DESTROYED; raise a
+  kms_mesh.py:309-312 con messaggio byte-identico al riferimento TS
+- `primebrick-v3-dal-py/src/primebrick_dal/field_write_path.py:60-73` — la classe
+  canonica python GIA' nel dal con docstring dottrinale completa + is_fle_key_destroyed
+  strutturale (mirror esatto della coppia classe+helper del riferimento)
+- `primebrick-v3-sdk-py/src/primebrick_sdk/entity_meta.py:33-40` — il precedente di
+  dipendenza runtime sdk→dal: import diretto con seam di sibling-resolution
+  (try/except ImportError + sys.path) — pattern consolidato, nessuna architettura
+  nuova necessaria. Circolarita' impossibile: il dal non importa mai il sdk
+  (verificato grep — zero hits)
+- `primebrick-v3-sdk-py/src/primebrick_sdk/__init__.py` — la superficie pubblica
+  python e' minimale per design (serve/FIXTURE_ROW/TEST_ITEM_META); i consumer
+  importano dai moduli (primebrick_sdk.kms_mesh — verificato in brick dal.py:39,60
+  e testee fle-erasure). Il punto di re-export mirror e' il MODULO kms_mesh —
+  nessun cambio __init__ necessario, scope disciplinato
+
+**Disegno** — wave piccola di debito architetturale, un solo atto:
+1. kms_mesh.py: cancellare la classe duplicata, importare
+   FleKeyDestroyedError da primebrick_dal.field_write_path con la seam
+   consolidata — il nome resta pubblico nel modulo (re-export mirror di
+   dek-custody.ts:35). Nessun cambio di messaggio/codice/comportamento:
+   la raise site e' gia' byte-conforme
+2. is_fle_key_destroyed RESTA — e' dottrina del riferimento, non debito
+
+**Spec end-user** (l'end-user e' lo sviluppatore consumer del sdk):
+tests/test_fle_key_destroyed_identity_dx.py in sdk-py —
+1. identita' singola: kms_mesh.FleKeyDestroyedError IS field_write_path.FleKeyDestroyedError
+2. il raise REALE della custody su chiave distrutta e' catturabile con
+   isinstance dalla classe importata via sdk (il bug storico: mai vero prima)
+3. byte contract invariato: code FLE_KEY_DESTROYED + messaggio verbatim riferimento
+4. riconoscimento strutturale intatto sull'errore realmente sollevato
+5. nessuna seconda classe: __module__ della classe re-esportata e' il modulo dal
+
+**Prova del 9**: il risultato end-user visibile e' la semantica erasure
+immutata sullo stack reale — ri-misuro tribunale fle-erasure 9/9, spec brick
+8/8, regressioni dal-py 120 e sdk-py complete, e la sonda prova del 9 sul
+brick vivo (erasure absorption attraverso il wire reale).
+
+### W-FLE.7 CHIUSA — riunificazione FleKeyDestroyedError (2026-12-23)
+
+Un solo atto, mirror esatto della ownership TS: kms_mesh.py non definisce
+piu' la classe gemella — importa la canonica da primebrick_dal.field_write_path
+con la seam consolidata (precedente entity_meta.py) e la re-esporta dal modulo,
+mirror di dek-custody.ts:35. is_fle_key_destroyed RESTA per dottrina del
+riferimento (il TS porta classe unica E oracolo strutturale insieme, mai
+l'uno alternato all'altro — field-key-custody.ts:40-58).
+
+**Misure**:
+- spec dx tests/test_fle_key_destroyed_identity_dx.py: RED 3/6 (assertIs
+  identity, __module__, catch via dal-import — l'errore reale sfuggiva alla
+  rete isinstance) -> GREEN 6/6. I 3 passanti onesti gia' prima: byte contract
+  e cintura strutturale erano corretti — il RED colpiva solo l'identita'
+- regressioni: sdk-py suite completa OK (comando governato PYTHONPATH=src),
+  dal-py 120/120, tribunale fle-erasure 9/9 + fle-query-plane 24/24 +
+  write-path 10/10 + read-path 17/17 byte-exact invariati
+- prova del 9 sul brick vivo: identita' verificata nel container in esecuzione
+  (SdkErr IS DalErr, __module__ primebrick_dal.field_write_path), spec
+  end-user erasure 8/8, sonda wire firmato 9/9 PASS — semantica erasure
+  immutata sullo stack reale
+
+**Debiti ambientali trovati, verificati pre-esistenti, NON riparati** (scope
+disciplinato, ledgered per la lane): check_types.py RED sull'albero pulito —
+mypy version drift (call-overload non coperto dal suppression arg-type su
+int(object) in kms_mesh/_normalize_generation e altre 13 violazioni in file
+stranieri) + baseline mai potata (5 entries non riproducono piu'). Anche i
+test discovery senza PYTHONPATH falliscono l'import su due moduli — il
+comando governato e' PYTHONPATH=src, i moduli difettosi mancano del sys.path
+setup. Entrambe le riconciliazioni sono wave a se' stanti.
+
+**Push**: sdk-py feature/wfle7-key-destroyed-reunification chiuso via gitflow
+finish — develop pushata, audit pulito.
