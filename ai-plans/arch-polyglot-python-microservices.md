@@ -8090,3 +8090,36 @@ Misura prima/dopo: 5 FAIL sistematici events → 61/61 OK.
 - addMany/updateMany/hardDeleteMany/resti bulk: W-EV.3b/c in coda — la
   macchina condivisa (_BulkTx, batch insert, ambiguity/stale diagnose) è
   pronta per il riuso
+
+### W-EV.3b — bulk restore (2026-12-23) — CHIUSA
+
+**TIC scoping**: la wave originaria copriva update+restore; il TIC ha misurato
+che updateMany porta FLE interception (seal per-row + ext upsert + recursion),
+seq-bound claims e SET dinamico — macchina grande che merita slice propria.
+Slice ratificata: 3b = restoreMany (specchio del delete), updateMany → 3c.
+
+**Gap di conformità trovati nel riferimento durante il TIC (ledgered)**:
+1. auditEnabled nel riferimento richiede options.audit (opt-in caller); il
+   servizio lo passa SEMPRE (resolveAuditPort), quindi il comportamento wire
+   converge col gate meta.audit_trail del port python — divergenza strutturale
+   minore, mai comportamentale sul brick (raffinement ledgered, non critico).
+2. reasons: il piano di scrittura python NON ha il machinario reasons da
+   nessuna parte (single-row incluso — parse_reasons al wire viene accettato
+   e ignorato; evaluateReasonMandates/anti-orphan/reason-column stamping TS
+   non portati). Pre-esistente a questa wave, immateriale oggi perché
+   test_item non dichiara reason columns — debito esplicito per una wave
+   reasons dedicata.
+
+**Implementazione**: execute_restore_many (specchio strutturale deleteMany —
+SET inversion: deleted_at/deleted_by a NULL, re-stamp audit cols, version+1;
+UPDATE senza condizione deleted-only: restore di riga viva ri-timbra — il
+contratto del riferimento verbatim), EntityService.bulk_restore (thin
+bulk_restore events, entities{batch,uuids}), brick bulk_restore esposto.
+
+**Misure**: RED genuino 6/7 FAIL (test_05 ok onesto — validazione wire
+preesistente). GREEN 7/7 al primo colpo — incluso test_07 roundtrip:
+plaintext cancellato non risponde alla hot query, dopo restore torna a
+rispondere (FLE extension row mai mossa, solo il timbro). Tribunale
+write-path 10/10 intatto. dal-py regression OK. Brick suite 68/68 OK.
+Prova del 9 sul brick deployato: bulk-restore 11/11 PASS — resurrezione,
+eventi thin batch-correlati sigillati, atomicità ERR01, cap wire.
