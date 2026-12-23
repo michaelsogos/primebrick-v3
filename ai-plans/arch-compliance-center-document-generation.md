@@ -312,6 +312,16 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P2 CHIUSO — motore documentale ratificato: TYPST (2026-12-23)
+
+Utente: "T". Decisione definitiva:
+- template documenti in markup typst — scripting nativo con loop, Handlebars superato nel dominio documentale
+- binding `@myriaddreamin/typst-ts-node-compiler` versione stabile pinnata 0.7.0 (mai la 0.8 rc — API in flusso misurato)
+- rendering dentro il processo Bun di Blaise — nessun browser, nessun sidecar, nessun brick aggiuntivo
+- output compliance-grade: tagged PDF accessibile di default, PDF/UA-1 e famiglia PDF/A esposti via RenderPdfOpts
+- eredita' dal passato: xlsx/csv restano sull'engine SDK esistente (exceljs streaming); la preview browser html2pdf muore; i template HTML esistenti verranno riscritti in typst (piccoli e pochi)
+**P2 completato. Si apre P3: forma del brick Blaise.**
+
 ### P2 — misura empirica renderer server-side in Bun (2026-12-23)
 
 **Ratifiche utente verbatim**: versione browser DA BUTTARE ("è stata fatta perché non avevamo disco di persistenza... noi il documento lo vogliamo avere e vedere, non solo vedere"); generazione server-side + deposito S3 come da piano; "**è lui il brick**" — Blaise unico brick del templating, long-running, spegnimento dopo 5 MINUTI (non 30), warmup automatico (questo wiring viene dopo nel piano).

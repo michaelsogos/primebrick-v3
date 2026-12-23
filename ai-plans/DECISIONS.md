@@ -22,6 +22,7 @@
 - [2026-12-22] **ordine documenti** — prima registro GDPR per l'authority (PoC del machinery), VPAT già esiste e va solo posizionato alla fine → piano
 - [2026-12-23] **browser-pdf da buttare** — la preview html2pdf browser-era nacque senza disco persistenza: è da buttare; documento deve essere AVUTO non solo visto; generazione server-side + deposito S3 → piano Parte C0
 - [2026-12-23] **Blaise unico brick rendering** — "non mi puoi proporre un altro brick, è lui il brick": niente sidecar renderer; long-running, spegne dopo 5 minuti, warmup automatico → piano Parte C0
+- [2026-12-23] **motore PDF = Typst** — path T ratificato: template in markup typst (loop nativi, no Handlebars), `@myriaddreamin/typst-ts-node-compiler` stabile pinnata 0.7.0, PDF/A+UA tagged di default, dentro Blaise in Bun, mai chromium → piano Parte C0, probe `temp/pdf-stack-probe`
 - [2026-12-23] **enforcement doc-first** — gate PreToolUse + indice decisioni + domande receipt-bearing: ratificati tutti e tre ("proviamo") → `.devin/hooks/`
 
 ## Metodo / workflow
