@@ -65,17 +65,22 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 2026-12-23 11:50 UTC | nimue rate-limiter bespoke trovato | ✅ prova positiva dell'assenza enforcement generale authed | `nimue/src/services/rate-limiter.ts:1-15` | citare nel report F1 |
 | 2026-12-23 12:00 UTC | censimento piani collegati (conformity/notification/compliance) + entity-export + telemetry + job machinery | ✅ censimento chiuso — vedi census-closure | ricevute in DOC RECEIPTS | scrittura piano + domanda perimetro SIEM |
 | 2026-12-23 12:10 UTC | scrittura piano + DECISIONS.md + report chat | ✅ done | questo file | PROCEED utente su perimetro |
+| 2026-12-23 13:05 UTC | batch ratifiche utente 7 punti + verifica piano canali (assente, perimetro ai-plans) + censimento chancellor job-brick + lettura R.4 federazione | ✅ perimetro ratificato con ampliamento OTel; taxonomy tipizzata binding; docs mandatarie | sezioni R-D1..R-D7 + COLD START scritte | commit + report compresso, poi lane utente riprende |
 
-## Status: ⚪ SEED+TIC — evidenze censite e direttive utente ledgered; in attesa della ratifica sul perimetro SIEM — Plan date: 2026-12-23 12:10 UTC / 13:10 CET
+## Status: ⚪ SEED+TIC — evidenze censite, perimetro SIEM RATIFICATO con ampliamento OTel (2026-12-23 sera), piano cold-start-ready per la ripresa — Plan date: 2026-12-23 13:05 UTC / 14:05 CET
 
 | # | Task | Status | When | Notes |
 |---|------|--------|------|-------|
 | 1 | Censimento evidenze (export chokepoint, auth_events, herald rules, conformity vision, OTel, job machinery, verità F1) | ✅ done | 2026-12-23 | census-closure sotto — completo: sì |
-| 2 | DECISIONE UTENTE — perimetro SIEM interno vs responsabilità esterna (domanda posta in chat con ricevute) | ⏳ not done | — | proposta in § Perimetro proposto |
-| 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce) | ⏳ not done | — | dopo ratifica perimetro |
-| 4 | TIC export alerting — emissione evento export-performed con row count nel chokepoint `streamEntityExport` + soglia 250 come regola di allarme — MAI tetto righe (ratificato) | ⏳ not done | — | dopo ratifica perimetro |
-| 5 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | after TIC conformance-center coordination |
-| 6 | Coordinamento conformity-center — gli allarmi vivono nella superficie ratificata là (workflow stati); questo piano produce eventi/regole | ⏳ not done | — | mai duplicare la superficie |
+| 2 | DECISIONE UTENTE — perimetro SIEM | ✅ done | 2026-12-23 | ratificato Opzione A con ampliamento: anomaly taxonomy tipizzata + exportabilità OTel standard first-class (§ RATIFICHE 2026-12-23 sera) |
+| 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ⏳ not done | — | ripresa: § COLD START |
+| 4 | TIC export alerting — emissione anomaly `DATA_BREACH`-class candidate nel chokepoint `streamEntityExport` quando rows > 250 — MAI tetto righe (ratificato) | ⏳ not done | — | soglia 250 = prima regola della taxonomy, non hardcoded: valutare config-governance in TIC |
+| 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta (DATA_BREACH, CREDENTIAL_SPRAYING, BRUTEFORCE_DISTRIBUTED, SCRAPING_CADENCE, MASS_EXPORT, …) + shape del record anomalia (type/severity/evidence refs) | ⏳ not done | — | prerequisito di 3/4 — il primo pezzo da aprire alla ripresa |
+| 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
+| 7 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | coordinato con conformity-center |
+| 8 | Coordinamento conformity-center — placement question utente 2026-12-23 ("dove la stiamo mettendo?"): analisi in § Placement conformity | ⏳ not done | — | la decisione di placement è del piano conformity-center (sua Q1) — qui solo evidenze collegate |
+| 9 | DOC DEV + UTENTE (mandato ratificato) — user-focused: meccanismi, perché esistono, che problema risolvono per l'end-user, schemi di flusso, mappatura legislazioni (tutte: GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA/ISO/NIS2) | ⏳ not done | — | § Mandato documentale — asset readiness analyses già censiti |
+| 10 | Piano canali post-email (sms/push/whatsapp/teams/slack) — verificato: NESSUN piano file dedicato esiste (perimetro: ai-plans listing + grep); taxonomy herald estendibile per aggiunta mai redesign (`arch-notification-system.md:168`) — il piano va creato quando si apre il fronte, NON qui | ⏳ not done | — | fuori scope questo piano — citato per completezza |
 
 ---
 
@@ -132,7 +137,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 
 ---
 
-## Perimetro proposto — risposta alla domanda SIEM (da ratificare, mai implementare prima)
+## Perimetro — RATIFICATO 2026-12-23 sera (Opzione A + ampliamento OTel/anomaly-taxonomy R-D6; il testo sotto resta come genesi)
 
 **Dottrina proposta: "la piattaforma rileva ciò che solo la piattaforma può sapere — tutto il resto lo emette per strumenti esterni".**
 
@@ -156,7 +161,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 
 ### Opzioni per la ratifica utente
 
-- **Opzione A (consigliata)**: perimetro come sopra — detection chiusa + alerting + breach workflow dentro; SIEM/SOC fuori. Costo contenuto, copre il caso Unieuro (detection + risposta), nessuna duplicazione.
+- **Opzione A (consigliata) — RATIFICATA 2026-12-23 sera con ampliamento R-D6**: perimetro come sopra — detection chiusa + alerting + breach workflow dentro; SIEM/SOC fuori. Ampliamento ratificato: anomaly taxonomy tipizzata + exportabilità OTel standard first-class, sistema terzo può prendere tutta l'analisi downstream consumando i nostri artefatti. Costo contenuto, copre il caso Unieuro (detection + risposta), nessuna duplicazione.
 - **Opzione B**: solo emissione eventi + niente detection interna — tutto alla SIEM del deployer. Costo minimo ma il deployer medio non ha SIEM: gli allarmi non suonerebbero mai per la maggior parte delle installazioni. Il caso Unieuro resta scoperto.
 - **Opzione C**: SIEM interno completo — sconsigliata: costo enorme, duplica OTel-backend, scope infinito, distrae dal prodotto.
 
@@ -168,6 +173,115 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 - La superficie allarmi NON si disegna qui: è conformity-center ratificata. Qui si produce ciò che quella superficie mostra.
 - Push notification: se il perimetro ratificato include alerting in-app/push, serve il driver — aprire la conversazione nel piano notification-system o in uno nuovo, mai implementare qui.
 - R.2 endpoint security compliance-campaign ("il nostro compito è dare una soluzione perfetta e non fare endpoint security") NON è in tensione: questo piano è detection/response applicativo, non endpoint security di rete.
+
+---
+
+## RATIFICHE 2026-12-23 sera (verbatim-driven, binding — mai riaprire)
+
+Batch di direttive utente sui 7 punti proposti in chat. Verbatim tra virgolette, interpretazione binding sotto.
+
+### R-D1 detection job su machinery esistente — "perfetto, ARCH BASED, c'è già tutto!"
+Il detection job NON è un componente nuovo: si registra sul machinery job esistente. Censimento fresco 2026-12-23: il brick **chancellor** ospita il dominio job — `primebrick-us-v3/chancellor/src/modules/jobs/jobs.service.ts` con entità `JobTriggerEntity`/`JobScheduleEntity`/`JobRunEntity` (`chancellor/src/domain/entities/`); herald già consuma il job-handler (`herald/src/index.ts:80` commento "row = the schedule of record (user-governed)"). Il rivelatore è un callable registrato nel catalogo job con schedule governed — stessa forma di ogni altro job piattaforma, zero machinery nuovo.
+
+### R-D2 export alerting nel chokepoint — "perfetto, tutto arch anche questo, abbiamo tutto!"
+Confermato: il punto di emissione è `streamEntityExport` (`primebrick-v3-sdk/src/http/entity-export.ts:131-240`), unico per ogni entità. La strumentazione è UN punto: conteggio righe in-stream (gratis — il generator già itera ogni riga) + emissione record a fine stream con entity/rows/user/duration/filter-summary. Anche qui zero machinery nuovo: si aggiunge emissione, non si tocca il flusso.
+
+### R-D3 canali allarme — il motore è lo stesso, mai redesign
+Verbatim: "c'è un piano per fare dopo EMAIL, SMS/PUSH/WHATSUP/TEAMS/SLACK/etc. ma il motore è lo stesso ha te non cambia di una virgola!"
+Verifica empirica (R2/R4): la taxonomy canali herald è chiusa in codice ed estendibile PER AGGIUNTA MAI REDESIGN — `arch-notification-system.md:168` verbatim "canali futuri: sms/whatsapp/slack/teams — la taxonomy è chiusa in codice e si estende per aggiunta, mai redesign". Il claim utente sul motore è quindi VERO e documentato: le regole di allarme non cambiano di una virgola quando arrivano i nuovi canali.
+Nota onesta di perimetro: NESSUN file piano dedicato ai canali post-email esiste in ai-plans (perimetro: listing + grep sms/whatsapp/channel — solo menzioni dentro altri piani). Il piano esiste come direzione nel notification-plan, non come file: quando si apre il fronte canali va creato il suo piano dedicato. Fuori scope qui.
+
+### R-D4 placement conformity center — domanda utente aperta
+Verbatim: "stupendo, ma tutta la conformity center dove la stiamo mettendo?"
+È una domanda architetturale vera — analisi e candidati in § Placement conformity sotto. La decisione appartiene alla TIC-1 del piano `arch-conformity-center.md` (sua Q1 esplicita: "be-v3 module? brick dedicato? il punto di raccolta naturale è il gateway"). Questo piano NON la decide: porta evidenze.
+
+### R-D5 breach-response unito — "fantastico, uniamo le cose"
+Il workflow breach-response si integra con conformity/compliance, non è un'isola.
+
+### R-D6 anomaly taxonomy + exportabilità OTel standard — LA RATIFICA CENTRALE
+Verbatim: "tutti gli allarmi e i log e le anomaly detection per tipo (DATA_BREACH quando escono più di 250 records, quindi vanno catalogati in diverse anomalies), devono essere esportabili a APM e SIEM tramite OTel nel formato più standard che c'è per fare proprio questo tipo di analisi, perchè si siamo noi ad avere il dato e quindi a trovare le anomalie, almeno per ora, ma non vuol dire che sia un sistema terzo a occuparsi di tutta l'analisi e alerting a posteri, se noi gli diamo in nostri artefatti, che dici?"
+Scomposizione binding:
+1. **Taxonomy anomalie tipizzata** — le anomalie sono catalogate PER TIPO (esempio verbatim: `DATA_BREACH` quando escono più di 250 record). Vocabolario chiuso, estendibile per aggiunta mai redesign — stessa dottrina dei canali herald.
+2. **Exportabilità first-class** — allarmi, log e anomaly detection DEVONO essere esportabili verso APM e SIEM tramite OTel nel formato più standard esistente per questo tipo di analisi. Non optional, non seconda fase: requisito di nascita.
+3. **Detection interna ora, analisi esterna possibile dopo** — noi abbiamo il dato e troviamo le anomalie (almeno per ora), MA l'architettura non deve chiudere la porta a un sistema terzo che si occupa di TUTTA l'analisi e alerting downstream: basta che gli diamo i nostri artefatti. Ovvero: emissione standard-first, così il SIEM esterno può crescere fino a sostituire l'analisi interna senza re-instrumentazione.
+Risposta dell'agente al "che dici" (consegnata in chat, registrata qui): d'accordo pieno — è l'unica architettura non locking: detection semantica interna perché il significato esiste solo qui, emissione in formato standard così chiunque (incluso un SIEM futuro del deployer) consuma gli stessi artefatti senza che noi si debba re-instrumentare. Il confine interno/esterno diventa una proprietà del CONSUMATORE, non dell'emissione.
+
+### R-D7 mandato documentale — "è mandatario"
+Verbatim: "e poi è mandatario scrivere tutta la doc DEV e UTENTE, più utente questa volta che spiega i vari meccanismi, come funzionano, perché esistono, che problema assolvono per l'utente end-user, completa e dettagliata e come schemi di flusso e con le legislazioni (tutte) che ne abbisognano, etc."
+Binding:
+- doc DEV + doc UTENTE, con enfasi UTENTE questa volta
+- contenuto: meccanismi, come funzionano, PERCHÉ esistono, che problema assolvono per l'end-user
+- forma: completa, dettagliata, con schemi di flusso
+- mappatura legislazioni TUTTE — l'inventario esistente è la serie `analysis-*-readiness.md` (gdpr/ccpa/cpra/hipaa/glba/ferpa + privacy-compliance-us-regulations + compliance-perimeter-expansion): il mapping legislativo NON si riscrive da zero, si compone da quelle analisi
+Dettaglio in § Mandato documentale.
+
+---
+
+## COLD START — ripresa a sessione vergine: leggi QUESTO per primo
+
+Reading order obbligatorio (mai dalla memoria):
+1. QUESTO piano integralmente — le ratifiche R-D1..R-D7 sono il contratto
+2. `analysis-unieuro-breach-case-study.md` — lo studio madre: fatti Unieuro + censimento difese/gap con ricevute
+3. `security-auth-bruteforce-hardening.md` rows 6/7/8/13/17 — scope detection bruteforce collegato (intoccato, separato-e-collegato)
+4. `arch-conformity-center.md` — la superficie allarmi ratificata + la sua Q1 placement
+5. `arch-notification-system.md` §A/Part C + :263-268 — herald rules engine, taxonomy canali, stato push
+6. DECISIONS.md sezione "Campagna security / detection / breach-response"
+
+Prossime azioni alla ripresa (ordine):
+1. **Task 5 — TIC taxonomy anomalie**: il primo pezzo. Vocabolario chiuso tipizzato + shape record anomalia. Censire prima: come la notification-taxonomy implementa la chiusura-estendibilità (precedente compliant da verificare contro R3), come i security_event attuali sono strutturati nei log, dove vivrebbe l'entità/il piano anomalie (candidato: nuova entità nel dominio di chi? — domanda da sciogliere nel TIC con evidenza, mai indovinare).
+2. **Task 3+4 — detection + export alerting**: con la taxonomy chiusa, i primi due rivelatori (mass-export nel chokepoint + spraying su auth_events) e l'indice ip (row 8 bruteforce collegata).
+3. **Task 6 — emissione OTel**: ricerca formato standard (§ OTel formato) POI mapping.
+4. **Task 7 — breach workflow** + coordinamento conformity (task 8).
+5. **Task 9 — docs** come deliverable continuo, non finale: ogni pezzo chiuso porta la sua doc dev+user.
+
+---
+
+## Anomaly taxonomy — design seed (da chiudere in TIC, mai implementare prima)
+
+Shape candidata del record anomalia (candidato = NON ratificato, punto di partenza TIC):
+- `anomaly_type` — vocabolario chiuso tipizzato estendibile per aggiunta: seed types `DATA_BREACH` (mass-export oltre soglia, esempio verbatim utente), `CREDENTIAL_SPRAYING` (1 IP → N utenti), `BRUTEFORCE_DISTRIBUTED` (1 utente → N IP), `SCRAPING_CADENCE` (pattern enumerazione liste), `RATE_LIMIT_DEGRADED` (fail-open entrato in funzione — i security_event rpc-router:541,628,683,711 sono già emissioni embrionali di questo tipo)
+- `severity` — scala da definire allineata a quella error-plane esistente (LOW/MEDIUM/HIGH/CRITICAL già in sendRfcError rpc-router.ts:473)
+- `evidence` — riferimenti queryable ai fatti sottostanti (auth_events uuids, export event ref) — MAI copia dei dati, la drill-down è federata (R.4 compliance: verità runtime, mai snapshot)
+- `actor`/`ip`/`subject` — dimensioni note
+- `detected_at` + retention da decidere
+- stato workflow: NON nella shape — gli stati PRESO IN CARICO/NON APPLICABILE/RISOLTO sono della superficie conformity, non del record anomalia (separazione: questo piano produce, conformity governa)
+
+Soglia 250 export: è la prima regola della taxonomy ma il NUMERO non va hardcoded — valutare in TIC se config-governed (config_entries pattern esistente) o taxonomy-embedded. Domanda da sciogliere con evidenza.
+
+## OTel formato — la ricerca obbligatoria (MAI inventare dalla memoria)
+
+La ratifica dice "il formato più standard che c'è per fare proprio questo tipo di analisi". Candidati da verificare con FONTI PRIMARIE in TIC (nessuno è stato verificato oggi — R2: non so ancora quale vince):
+1. **OTel Logs data model + semantic conventions** — esiste una semconv security? Da verificare stato stabilità su opentelemetry.io (c'è un gruppo di lavoro su security events — stato da fonte primaria, mai memoria)
+2. **OTel Events (evoluzione recente del data model)** — da verificare se stabili e se coprono security semantics
+3. **CEF (Common Event Format)** — lo standard SIEM-side storico (ArcSight), supportato ovunque — ma è un formato log, non OTel-native: eventuale mapping OTel attributes ↔ CEF
+4. **ECS (Elastic Common Schema)** — schema diffuso per eventi security in pipeline log
+Vincoli di valutazione: OTel è il trasporto ratificato ("tramite OTel"); il formato è il payload semantico. La scelta deve essere: supportata dai SIEM/APM mainstream, stabile (non draft che muore), mappabile 1:1 dalla taxonomy anomalie senza perdita. Verdetto con fonti primarie linkate nel piano.
+
+## Placement conformity center — evidenze per la domanda utente (la decisione è del piano conformity-center)
+
+Fatti censiti (ricevute):
+- la conformity aggrega cross-service: auth_events (public schema, BE/lancelot), audit tables (per-service), vault/kms state, retention state, quarantine (avalon) — `arch-conformity-center.md:42-52` asset table
+- dottrina federazione R.4 compliance-campaign verbatim: verità ON-THE-FLY sempre runtime, "chi richiede fa il mesh", MAI snapshot materializzati — `arch-compliance-center-document-generation.md:76-87`
+- i microservizi non leggono cross-schema (dottrina platform); la federazione passa per il punto di mesh
+- chancellor = brick del dominio job (censimento fresco 2026-12-23: job_trigger/schedule/run entities in `chancellor/src/domain/entities/`, service in `chancellor/src/modules/jobs/jobs.service.ts`) — il detection job si registra lì a prescindere da dove vive la conformity surface
+- herald = precedente di brick di dominio trasversale nato per uno scopo (notifiche) con entità proprie
+Candidati con conseguenze pratiche (per la TIC-1 conformity, NON decisione qui):
+- **A — brick dedicato** (stessa genesi di herald/blaise: copia boilerplate, schema proprio per le entità workflow tipo conformity_events): la superficie aggrega chiamando gli altri servizi via federation/mesh; conforme alla zero-instance vision (R.10: può dormire quando nessuno la guarda); costo: un brick in più da mantenere. Precedente herald da verificare in TIC contro R3 prima di copiarne la FORMA interna (la CORREZIONE 2 del compliance-plan recita "herald è SBAGLIATO" su una violazione della dottrina file — la forma brick in sé è ratificata dalla nascita Blaise, i contenuti interni mai copiati acriticamente).
+- **B — modulo lancelot (gateway)**: il punto di raccolta naturale secondo la Q1 stessa del piano conformity; però lancelot è l'unico brick SEMPRE sveglio e già carico (proxy/auth/registry) — e la R.10 zero-instance vision spinge nella direzione opposta: tutto tranne lancelot può dormire, una pagina conformity consultata saltuariamente NON merita di vivere nel brick sempre-on.
+- **C — modulo be-v3**: il be-v3 è in transizione verso us-v3 (stato esatto della transizione non censito in questo passaggio — R2 onesto: da verificare nella TIC conformity prima di considerarlo).
+Tendenza dell'evidenza: A — ma è la TIC-1 conformity a dirlo con il suo censimento; questo piano non ratifica placement.
+
+## Mandato documentale (R-D7) — struttura vincolante
+
+Deliverable per OGNI pezzo chiuso (non un blocco finale unico):
+1. **dev-guide** (`docs/dev-guide/*.mdx` del repo owner, sync a docs.primebrick.dev): meccanica tecnica, config, estensione taxonomy, formato emissione OTel, contratti.
+2. **user-guide** — ENFASI questa volta (verbatim "più utente questa volta"): scritta per l'operatore/end-user non interno:
+   - cos'è il meccanismo in pratica (es. "la piattaforma controlla continuamente se qualcuno sta scaricando troppi dati troppo in fretta")
+   - PERCHÉ esiste — quale problema risolve per loro (il caso Unieuro come narrativa reale: cosa è successo lì, cosa succede qui invece)
+   - cosa vedono: dove arrivano gli allarmi, cosa devono fare quando ne suona uno (workflow stati), cosa succede in caso di breach (timeline 72h spiegata in pratica)
+   - schemi di flusso (Mermaid — dottrina docs: `<Mermaid chart={...}/>`)
+   - mappatura legislazioni: per ogni meccanismo quali framework lo richiedono o lo premiano — composizione dalle analysis-*-readiness esistenti (GDPR art. 32/33/34; NIS2 art. 21/23; HIPAA security rule; ISO 27001; GLBA safeguards rule; CCPA/CPRA reasonable security; FERPA dove applicabile — OGNI claim con fonte dalla readiness analysis corrispondente, mai memoria)
+3. Ogni doc dice la verità sullo stato: mai presentare come attivo ciò che è seed (dottrina conformity: la superficie deve dire la verità, non fingere).
 
 ---
 
