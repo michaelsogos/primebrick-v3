@@ -1429,6 +1429,24 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - compliance: cella chirurgica + evidenza fresca 10/0; audit 180 celle / zero discrepanze md-json / diff esattamente una superficie. Lane cs ancora in cantiere (commit utente fino alle 11:28) — dottrina chirurgica documentata nel commit.
 - proof-of-9 su develop mergiato: 10/10.
 
+### RS-W27 nav-derivation — receipts + spec
+
+**Doc receipts** (lette integralmente in questa sessione, file:linea):
+- `primebrick-v3-core/src/nav-tree.ts:262-330` — upsertNavLeaf: algebra insert-or-merge pura; href esistente ovunque -> merge in place; altrimenti inserimento al group_path con materializzazione gruppi via makeGroup; collisione segmento-foglia throw byte-esatto.
+- `primebrick-v3-core/src/nav-tree.ts:35-41` — isNavGroup/isNavLeaf: discriminazione sul campo kind, mai sniffing children.
+- `primebrick-v3-core/src/page-route.ts:233-294` — tipi ModuleNavLink/Group/Node: leaf senza kind (assente=leaf), gruppo con kind:"group" primo nel byte order; sidebar:false = popover-only; order pin 1-based.
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:71-83` — derivedNavGroupFactory: label conventions (settings -> `<ns>.settings.nav.label` + icon settings; enumerators -> app.nav.enumerators + icon tables-dictionary; operational_area -> app.nav.groups.operational_area; altri -> `<ns>.nav.groups.<id>`).
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:85-96` — cosmeticNavMerge: {...incoming, override in-place di label_key/icon/order/default dall'authored esistente}.
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:154-175` — createFormFields: filtra audited/managed/kind/hidden/uid/version, ordina per meta order, emette [{key}].
+- `primebrick-v3-sdk/src/http/derive-entity-nav.ts:177-299` — deriveEntityNav integrale: passthrough se nav assente/decls vuote/primary assente; selfRooted = primary === `/<module_code>`; dict -> settings/enumerators placement + href vertical per reason-companion (owner/field/kind->reasons|reason_graphs); relation facet mai leaf; nav:false opt-out; suppressed; no tableName -> throw; no list permission -> skip; create leaf sidebar:false mai authored-overridable; routes list/create/dict dedup-by-route.
+- `primebrick-v3-fabric-spec/tools/nav-derivation-fixture.ts:63-77` — executeNavScenario: input snake_case wire-shaped; il port rs legge snake_case nativamente (seconda lettura onesta, come py); result undefined -> null encoding.
+- `primebrick-v3-fabric-spec/golden/nav-derivation/vectors.json` — 19 casi, byte verificati: leaf key order id/label_key/href(+sidebar); cosmetic merge byte order id/label_key/href/icon/order/default; settings+enumerators icons; vertical dict href; errori `Error:` senza code, em-dash U+2014.
+
+**Spec RED definitiva** (risultato end-user codificato prima dell'implementazione):
+- op `nav-derivation-run`, input `{decls, nav, opts}` verbatim snake_case; outcome envelope `{"k":"nav-derivation-outcome","v":{"kind":"returned"|"thrown",...}}`.
+- 19/19 casi byte-esatti sul golden, inclusi: 2 throw byte-exact (missing-table-name, group-path-leaf-collision), 3 passthrough shape, placement precedence (meta group_path > default_operational_group > operational_area/[]), multi-entity tree condiviso, createFormFields filtering, cosmetic merge mai soppressivo.
+- Zero regressioni sulle 25 superfici misurate (batch completo).
+
 ### RS-W26 entity-meta-merge — receipts + spec
 
 **Misura**: golden/entity-meta-merge/vectors.json — 10 casi (canonical-audit-family, authored-default-override, hidden-opt-out, unknown-column-key, order-rearranged, secured-auto-derived, secured-cold-declared, secured-hot-declared, secured-cold-contradiction-throws, secured-facts-authored-throws). Superficie pure-function (nessun PG live): merge del frammento authored con i fatti di classe dell'entità fixture.
