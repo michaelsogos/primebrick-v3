@@ -1381,6 +1381,21 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 - Compliance: cella rs registrata con diff chirurgico di una cella; audit 180 celle / 110 verdi / 6 rosse py preesistenti invariate / 64 blank / zero discrepanze md↔json. Merge b766729 pushato.
 - **Proof-of-9 su develop mergiato: 17/17 — RS-W22 completamente chiusa.**
 
+### RS-W23 entity-crud-core — receipts + spec
+
+**Doc receipts** (letti integralmente prima di qualsiasi design):
+
+- golden/entity-crud-core/vectors.json — 14 casi in 4 famiglie: happy (6: bracket echo, get, create 201, update, delete versioned+reasons, meta-assembly), denial (4: version-required, reason-malformed, envelope-required, uuid-param-invalid), shape (2: nested-arrays bracket, permission-absent → 405 non 404 perché altri metodi esistono sullo stesso path), construction (2: export-without-meta, duplicate-nonclonable).
+- harness/testees/py/entity-crud-core-testee.py:1-191 — driver integrale: echo service duck-typed (list/get/create/update/delete/restore/purge echoing args), CRUD_PERMISSIONS senza bulk né audit né export, fixture admin identity via serialize_auth_user_to_headers, proiezione risposta solo {status, body} (headers mai proiettati), envelope {"k":"entity-crud-core-outcome","v":...}.
+- sdk-py entity_router.py:1-656 — port integrale letto: parse_bracket_query con assegnazione positional a segmenti (entity_router.py:105-171), require_version int>=0 (177-187), parse_reasons da coppie ordinate con REASON_KEY_RE (190-204), require_uuid_param UUID_PARAM_RE (326-329), op_permissions con eredità bulk dal parent (335-349), derive_actions con ordine inserimento byte-contract e default semantic-served (352-412), assemble_meta con display_name sempre presente anche null (415-425), factory con registrazione permission-derived e guardie costruzione export-meta/duplicate-clonable (437-656).
+- Byte-contract chiave: bulk routes SI registrano per eredità parent-permission (delete.bulk enabled:true nel golden meta-assembly) anche se il servizio echo non implementa i metodi — mai chiamati; ValidationError → RFC shape con internal_code specifico VERSION_REQUIRED/REASON_MALFORMED severity HIGH; create risponde 201 con body creato raw json; chiavi azioni in ordine op,permissions,[sentinel],enabled,chrome.
+- sdk-rs rpc_router.rs:645-674 — parse_query/percent_decode esistente (plus→space coerente con parse_qsl); RpcContext.query è HashMap flat (ultimo-vince) ma il bracket parser e parse_reasons esigono le COPPIE ORDINATE con ripetizione → surgery: query_pairs su RpcContext.
+- sdk-rs rpc_router.rs:1113-1135 — control shape {_control:"response",status,body} esiste già: byte-exact per la create 201 senza esporre res ai handler.
+
+**Design decisioni**: (1) entity_router.rs nuovo modulo sdk-rs — port integrale; servizio come struct nativo di closure tipizzate per-op + flag clonable/auditable + faccette opzionali (Value non porta callable). (2) RpcContext guadagna query_pairs: Vec<(String,String)> popolato in dispatch con lo stesso percent_decode — nessun impatto sulle superfici già misurate. (3) create handler usa la control-shape response 201 — mai inventare accesso a res. (4) export/audit/bulk bodies: registrati come nel riferimento ma mai esercitati dai vettori crud-core — gli handler echo non servono implementazione service.bulk_*.
+
+**Spec RED**: golden 14/14 deve fallire contro adapter inesistente (unknown op) — poi misura reale.
+
 ### WAVE RS-W18…W22 COMPLETA — le cinque catene di protezione del router
 
 Le cinque superfici della wave (51 casi totali) misurano lo stesso oggetto — le catene eseguite prima di consegnare la richiesta al gestore — e sono state chiuse in sequenza seriale in questa sessione: route-auth-rbac 9/9, route-apikey-auth 10/10, route-mfa-stepup 8/8, route-sse-stream 7/7, route-traffic-enforcement 17/17. Quattro su cinque verdi al primo run comportamentale; le uniche due diagnosi behaviorali della wave: il probe SSE che mandava connection:close (artefatto del probe, non del server — hyper fonde gli header) e il remote_addr perso nel clone della request shell. Censimento rs lane: **21 superfici verdi, ~280 casi misurati, zero regressioni nel batch finale**. Matrice compliance: tutte e cinque le righe recitano + + (vuoto) + — rust avanti a C# su tutta la wave.
