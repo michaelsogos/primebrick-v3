@@ -93,7 +93,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 8 | Coordinamento conformity-center — placement question utente 2026-12-23 ("dove la stiamo mettendo?"): analisi in § Placement conformity | ⏳ not done | — | la decisione di placement è del piano conformity-center (sua Q1) — qui solo evidenze collegate |
 | 9 | DOC DEV + UTENTE (mandato ratificato) — user-focused: meccanismi, perché esistono, che problema risolvono per l'end-user, schemi di flusso, mappatura legislazioni (tutte: GDPR/CCPA/CPRA/HIPAA/GLBA/FERPA/ISO/NIS2) | ⏳ not done | — | § Mandato documentale — asset readiness analyses già censiti |
 | 10 | Piano canali post-email (sms/push/whatsapp/teams/slack) — verificato: NESSUN piano file dedicato esiste (perimetro: ai-plans listing + grep); taxonomy herald estendibile per aggiunta mai redesign (`arch-notification-system.md:168`) — il piano va creato quando si apre il fronte, NON qui | ⏳ not done | — | fuori scope questo piano — citato per completezza |
-| 11 | Naming brick security + scaffold (copia boilerplate mai da zero — DECISIONS Blaise boilerplate) — BLOCCATO su scelta nome utente (proposte in § Brick security) | ⏳ not done | — | il nome è decisione utente; scaffold segue la ratifica |
+| 11 | Naming brick security + scaffold bedivere (copia boilerplate mai da zero) — nome RATIFICATO: bedivere (R-D11) | 🔄 in progress | 2026-12-23 | spec RED scaffold end-user prima del copy: brick boots+registers+wake-eligible sullo stack reale |
 | 12 | Doc OCSF sul website Astro pubblico — binding verbatim D2: 'segnati che poi voglio documentarlo e renderlo chiaro anche sul website ASTRO' | ⏳ not done | — | deliverable del TIC-6 emissione o successivo — NON PERDERLA |
 
 ---
@@ -241,6 +241,12 @@ Binding: (1) payload OCSF Detection Finding su trasporto OTLP logs — verdetto 
 
 ### R-D10 design integrale ratificato — "tutto corretto, bravo!"
 Ratificato tutto il disegno § Anomaly taxonomy design: security_anomaly entità (precedente quarantine_case), evento automatico gratuito verso herald, intake machine-door NATS stile herald.notify, rivelatori real-time nei chokepoint + batch su chancellor, soglia config-governed default 250, e la distinzione MASS_EXPORT (tipo detection, macchina) vs DATA_BREACH (esito workflow breach, umano — Art. 33 scatta su violazione accertata).
+
+---
+
+### R-D11 nome brick — BEDIVERE
+Verbatim utente 2026-12-23: "il nome sara Bedivere !!!"
+Binding: il brick security-detection si chiama **bedivere** — famiglia mito arturiano (scelta utente oltre le proposte role-name warden/lookout/paladin). Sir Bedivere: il cavaliere che resta di guardia fedele fino alla fine — semantica coerente con la vigilanza security. Il nome codice servizio e' `bedivere` ovunque: directory primebrick-us-v3/bedivere, serviceName, schema DB, intake subject, drive protetto quando servira'.
 
 ---
 
