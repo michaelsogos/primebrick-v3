@@ -1345,3 +1345,12 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### RS-W21 route-sse-stream — prima misura comportamentale VERDE 7/7 (dopo diagnosi deriva)
+
+- 2026-12-23: harness golden/route-sse-stream/vectors.json contro harness/testees/rs/route-sse-stream.rs: **PASS 7/7 al primo run comportamentale** (harness/out/rs-route-sse-stream/vectors.json).
+- La deriva 0/7 iniziale era un artefatto del probe, non del server: il probe inviava `connection: close` nella richiesta; hyper la onora disattivando il keep-alive della connessione e appendendo `close` all'header connection della risposta (conn.rs enforce_version, KA::Disabled) — byte osservati `keep-alive, close`. Il probe di riferimento py (http.client) non invia alcun header connection e legge esattamente content-length byte. Riscritto il probe rs con la stessa semantica: nessun connection header in richiesta, lettura esatta content-length.
+- Meccanica SSE verificata byte-exact sul transport reale: writer pigro (writeHead al primo send/close), framing id/event/data + blank line, commenti `: text
+
+`, ext-json bigint-safe single-line, header SSE esatti incluso x-accel-buffering: no.
+- Prossimo: chain -> ri-misura disciplinare -> commit -> batch 20 superfici -> finish -> compliance -> proof-of-9.
