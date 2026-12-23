@@ -1375,6 +1375,10 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
   1. ipkey/* (3 casi): oracolo binario via fixture match-mode ha rivelato ip_key letteralmente "unknown" — causa radice in http_server.rs handle_request: la request viene CLONATA verso il route handler con HttpRequest::new che azzera remote_addr; fix: propagare remote_addr nel clone.
   2. construction/* (4 casi): il construct path dell'adapter non wrappava l'envelope {k, v} che il driver esige — solo lo scenario path lo faceva.
 - **GREEN 17/17** dopo i due fix, primo run comportamentale della catena traffic completa (extraction, ipkey canonical/CIDR/XFF, reward automaton, failopen, construction byte-exact).
+- Ri-misura disciplinare post-fmt 17/17; commit sdk-rs d9800bb, testee 9018893.
+- Batch regressioni 21 superfici: 20/21 verdi al primo giro + write-path flappato sulla nota compressione millisecondi (<ts-3> vs <ts-2>, restore/happy-path) — ri-misurato in isolamento 10/10 verde: **21/21 effettive, zero regressioni** (~280 casi). Il flap write-path è il problema di contratto cross-lane già documentato in closeout W21, non una regressione W22 (superficie DAL, non tocca la catena HTTP).
+- Finish governati completati: sdk-rs (chiuso pulito), testee (merge ffe5b3b pushato; audit ferma sul noto orphan foreign-lane wmeta1, già riportato).
+
 
 
 
