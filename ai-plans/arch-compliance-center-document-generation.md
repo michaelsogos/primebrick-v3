@@ -312,6 +312,18 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### P3-TIC pezzo 1 — boilerplate + precedente herald censiti (2026-12-23)
+
+**Boilerplate** (`primebrick-us-v3/boilerplate/`): clone source canonico completo — createMicroservice boot, adapters (auth/config/health), controllers http+nats-sub, DomainService entity writes, makeServiceRoutes single-declaration, db-meta signed patches, entity registry pattern (`domain/entities/registry.ts`). Procedura: cp -r + rename + delete guard block (`README.md`, `docs/dev-guide/adding-a-service.mdx` checklist a 6 fasi).
+
+**Precedente herald — lo specchio esatto di Blaise** (`herald/src/controllers/nats-sub/email-send.ts`):
+- subject `herald.send.email`: **durable JetStream** (at-least-once + dedupe sistemica, stream/consumer wiring owned by the factory) + queue group `herald` (una replica processa)
+- double-layer auth: sealed-envelope provenance (solo servizi con chiavi vault) + user RBAC/sentinel SYSTEM_PROCESS dichiarato
+- payload_schema obbligatorio con validazione runtime — callable non validato e' indeclarable
+- **split taken-charge/execution**: l'ack significa durabilmente persistito NON eseguito; l'esecuzione e' responsabilita' async del servizio (sweeper-backed); outcome pubblicato su `herald.response.<request_id>`
+
+**Conseguenza di design**: la forma del trigger Blaise NON e' una domanda aperta — copia il precedente herald 1:1: subject `blaise.generate.document` durable+queue, payload validato, entity di tracking nel proprio schema, outcome su subject di risposta. Domande P3 residue: versioning template (riproducibilita' documenti consegnati).
+
 ### P2 CHIUSO — motore documentale ratificato: TYPST (2026-12-23)
 
 Utente: "T". Decisione definitiva:
