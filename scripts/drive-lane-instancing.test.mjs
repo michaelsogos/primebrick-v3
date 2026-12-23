@@ -24,7 +24,7 @@ import { mintEphemeralAdminActor, destroyEphemeralActor, loginActor } from './te
 
 const FE_BASE = process.env.FE_BASE ?? 'http://localhost:5173';
 const BE_BASE = process.env.BE_BASE ?? 'http://localhost:3001';
-const LANE_SVC = 'avalon-drivex';
+const LANE_SVC = 'avalon_drivex';
 
 const results = [];
 function check(id, ok, detail) {
