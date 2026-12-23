@@ -23,6 +23,9 @@
 - [2026-12-23] **browser-pdf da buttare** — la preview html2pdf browser-era nacque senza disco persistenza: è da buttare; documento deve essere AVUTO non solo visto; generazione server-side + deposito S3 → piano Parte C0
 - [2026-12-23] **Blaise unico brick rendering** — "non mi puoi proporre un altro brick, è lui il brick": niente sidecar renderer; long-running, spegne dopo 5 minuti, warmup automatico → piano Parte C0
 - [2026-12-23] **motore PDF = Typst** — path T ratificato: template in markup typst (loop nativi, no Handlebars), `@myriaddreamin/typst-ts-node-compiler` stabile pinnata 0.7.0, PDF/A+UA tagged di default, dentro Blaise in Bun, mai chromium → piano Parte C0, probe `temp/pdf-stack-probe`
+- [2026-12-23] **DOTTRINA FILE — contenuti pesanti in S3** — verbatim: "se è un file trattalo come fai e segnati il percorso! tutto qui!" — contenuto pesante (sorgenti template, corpi mail, PDF generati) vive in object storage S3/avalon; la riga PG dell'entità resta e porta il file id/path come traccia. Vale per TUTTO, non caso per caso — herald incluso → `avalon/src/domain/entities/object_entity.ts` (entity_table/entity_uuid backreference già progettato)
+- [2026-12-23] **audit trail ovunque** — non optional: c'è comunque per le entity di entrambi i servizi (herald E blaise) — verbatim: "audit trail dovrebbe esserci cmq per entrambi i services!!!" → `@AuditTrail()` dal-pg
+- [2026-12-23] **retention infinita ammessa** — retention può essere portata a zero consapevolmente (mai purge); file senza retention DEVONO essere segnalati in UI — machinery legal_hold esiste già → nota in `feature-drive-file-explorer.md`
 - [2026-12-23] **enforcement doc-first** — gate PreToolUse + indice decisioni + domande receipt-bearing: ratificati tutti e tre ("proviamo") → `.devin/hooks/`
 
 ## Metodo / workflow

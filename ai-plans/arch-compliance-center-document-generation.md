@@ -312,6 +312,19 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### CORREZIONE DOTTRINALE — la dottrina dei file + autopsia dell'errore (2026-12-23)
+
+**Ratifiche utente verbatim** (correzione completa della mia analisi precedente, ritirata):
+1. la tabella template NON sparisce — al posto del blob pesante inutile in PG c'e' il campo che collega al file S3 / al suo FILE ID in PG come traccia. La domanda era solo: DOVE persistono i contenuti. Risposta: in S3, la riga traccia.
+2. template DEVE renderizzare in preview a video prima del send (lane file preview) — "auto-congelamento" era 50% della feature, non una giustificazione architetturale.
+3. storia infinita dei template non serve a nessuno; retention può essere zero (infinita) consapevolmente; file senza retention vanno segnalati in UI (nota nel piano drive explorer); machinery legal_hold esiste.
+4. audit trail NON e' un extra: c'e' comunque per entrambi i servizi.
+5. il PDF generato va in S3/avalon come ogni file — generation_log traccia il riferimento.
+
+**Autopsia dell'errore agente**: il pattern era censito e non visto — `object_entity.ts` letto durante il censimento versioning recita "Bytes never live here" + entity_table/entity_uuid backreference + @AuditTrail: la composizione PG-traccia/S3-bytes era gia' nelle mie note e ho comunque inventato la falsa dicotomia "entity-shaped vs file-shaped", poi ho prodotto causalita' narrativa ("ricostruzione da evidenza") al posto di fatto. Causa radice: frame formato PRIMA del completamento del censimento, evidenza contraria registrata ma mai applicata al frame. La ricevuta sulle domande (pezzo 3 enforcement) copre i fatti ma non il tessuto connettivo — la regola estesa: vietata causalita' inventata, solo fatti citati o "non so".
+
+**Design corretto P3**: document_template = entity PG (@AuditTrail) con file_ref al sorgente typst in avalon; generation_log = entity PG (@AuditTrail) con file_ref al PDF prodotto in avalon; preview del template via rendering live (lane file preview).
+
 ### P3-TIC pezzo 2 — censimento versioning: i machineries sono DUE (2026-12-23)
 
 Utente: "io di machinery ne vedo solo 2" — CONFERMATO dal censimento. Evidenza:
