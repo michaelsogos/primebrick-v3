@@ -58,7 +58,25 @@ riallineamento dei brick già nati (sono shipped, convergono per conto loro).
 |---|---|---|---|
 | 1 | census closure + receipts | ✅ done 2026-12-23 | sezione sopra |
 | 2 | spec RED end-user scritta + corsa RED | ✅ done 2026-12-23 | RED 10/14 failing — witness N0 presente: T1a/T1b/T2 vitest, T3 trust stale, T4 labelKey assente, T5 shield seeds, T6a/T6b loopback infra, T7c index dance, T9 docs vitest. Passanti pre-fix: N0, T7a, T7b, T8 |
-| 3 | implementazione fix template | ☐ | |
-| 4 | spec GREEN in sessione | ☐ | |
-| 5 | prova del 9: clone smoke — rename, typecheck e migration first-boot di un clone fresco su schema scratch, tutto in-container | ☐ | |
-| 6 | ledger + commit + push | ☐ | |
+| 3 | implementazione fix template | ✅ done 2026-12-23 | serie 11→5 patch end-state, MANIFEST re-signed dev-micha, trust+labelKey+bun-types in index/pkg/tsconfig, docs+README |
+| 4 | spec GREEN in sessione | ✅ done 2026-12-23 | **14/14 passing** — witness N0 presente, zero failure residue |
+| 5 | prova del 9: clone smoke — rename, typecheck e migration first-boot di un clone fresco su schema scratch, tutto in-container | ✅ done 2026-12-23 | clone tplprobe: 34 file rinominati zero residui; first-boot **5/5 applied** su PG reale (169ms la sequences-family, partman incluso); materializzato verificato: 5 config rows **zero shield**, 7 translations, partman parent 1, nats container-shaped; **bun test 5/5 in-container**; tsc green dopo fix bun-types; cleanup integrale (schema 0, partman 0, probe eliminato) |
+| 6 | ledger + commit + push | ✅ done 2026-12-23 | brick tpl: feature/boilerplate-realignment (nuovo branch); bedivere 804679b; lane security questo ledger |
+
+
+## Task chiuso 2026-12-23 — nota di processo (R8 ledger)
+
+1. **Difetto latente trovato dalla prova del 9 e rimediato in sessione**: la conversione
+   bun test di bedivere (thread precedente) non portava `bun-types` — typecheck rotto con
+   TS2307. La forma canonica era già in piattaforma (sdk/dal: bun-types 1.4.5 + types
+   ["node","bun-types"]) ma non era stata censita come parte della conversione. Rimediato
+   su template E su bedivere (commit 804679b) — la prova del 9 sul clone ha intercettato
+   ciò che la verifica sul brick non aveva. Lezione ledgered: la conversione di un harness
+   non è chiusa finché typecheck+test+spec non passano tutti e tre in-container.
+2. **Heredoc bash multipli concatenati su git-bash si rompono sui backslash** — due script
+   python falliti per escaping; rimedio: file temporaneo scritto col write tool. Zero danni.
+3. **Junction replication: os.path.islink non riconosce le junction Windows** — la scansione
+   ricorsiva del donor è scesa dentro i target leggendo l'intero grafo pnpm (2015 link);
+   la replica corretta è solo il top-level (8 junction). Verificato empiricamente zero
+   inquinamento nei repo dal/sdk (nomi sentinel assenti) — ma la scansione naive era un
+   rischio: la prossima replica deve enumerare solo il primo livello del donor.
