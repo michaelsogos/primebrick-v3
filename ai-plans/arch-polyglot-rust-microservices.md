@@ -1396,6 +1396,12 @@ Stato delle decisioni (aggiornato 2026-12-19, risposte utente in chat):
 
 **Spec RED**: golden 14/14 deve fallire contro adapter inesistente (unknown op) — poi misura reale.
 
+**Esecuzione**:
+- RED meccanico confermato 0/14 (unknown adapter).
+- Prima misura 13/14 — un solo fallimento, la divergenza latente identificata già in lettura: assemble_meta inseriva display_name solo quando il template esiste, mentre il riferimento lo serve SEMPRE (null in assenza). Il golden entity-meta non lo esercitava (template sempre presente), il golden crud-core sì. Fix chirurgica allineata al riferimento, zero rischio regressione verificato a priori sul golden meta.
+- **GREEN 14/14** — bracket parser positional, envelope validation, version/reasons guards, permission-derived registration (bulk inheritance inclusa), 405-per-path-esistente, construction byte-exact, tutto al primo run behaviorale.
+
+
 ### WAVE RS-W18…W22 COMPLETA — le cinque catene di protezione del router
 
 Le cinque superfici della wave (51 casi totali) misurano lo stesso oggetto — le catene eseguite prima di consegnare la richiesta al gestore — e sono state chiuse in sequenza seriale in questa sessione: route-auth-rbac 9/9, route-apikey-auth 10/10, route-mfa-stepup 8/8, route-sse-stream 7/7, route-traffic-enforcement 17/17. Quattro su cinque verdi al primo run comportamentale; le uniche due diagnosi behaviorali della wave: il probe SSE che mandava connection:close (artefatto del probe, non del server — hyper fonde gli header) e il remote_addr perso nel clone della request shell. Censimento rs lane: **21 superfici verdi, ~280 casi misurati, zero regressioni nel batch finale**. Matrice compliance: tutte e cinque le righe recitano + + (vuoto) + — rust avanti a C# su tutta la wave.
