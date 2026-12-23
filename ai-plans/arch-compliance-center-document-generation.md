@@ -312,6 +312,23 @@ Verdetto empirico sul protocollo corretto (user-ratified: "DA DOWN A UP! PUNTO!!
 **Risposta Q3 (boilerplate)**: `primebrick-us-v3/boilerplate/` è la clone-source ufficiale (README verbatim: "Clone source for new primebrick-us-v3 microservices") — procedura documentata `cp -r` + rename + guard-block removal, checklist `docs/dev-guide/adding-a-service.mdx`. Blaise nascerà copiandola — mai da zero.
 
 ## Parte C0 — Evidenza madre della dormienza (misurata 2026-12-23, binding per il design)
+### ENFORCEMENT doc-first — doc receipts e spec RED (2026-12-23, ratifica utente "proviamo" — tutti e tre i pezzi)
+
+**Doc receipts** (letti integralmente in questa sessione):
+- `.devin/hooks.v1.json` (integrale) — wiring attuale: protocol-inject su UserPromptSubmit+PostCompaction, session-ledger su PostToolUse(edit|write|notebook_edit|exec), stop-gate su Stop. NESSUN PreToolUse configurato oggi.
+- `.devin/hooks/stop-gate.mjs` (integrale) — verifica spec-first/spec-run/commit/plan-ledger con anti-loop 2 blocchi/classe; legge temp/hookstate/<session_id>.json; pass() = exit 0, block = json {"decision":"block","reason"}.
+- `.devin/hooks/session-ledger.mjs:60-66` — classifyPath: plan = path contiene /ai-plans/; spec = .spec/.test.(ts|js|mts|mjs) o /e2e/ o /__tests__/; impl = primebrick-*/Xsrc/**.ts|svelte|js|mts|mjs; resto = other. Limite strutturale ledgered: gli edit via exec (python/heredoc) NON sono visibili al ledger — il gate copre edit/write/notebook_edit, la copertura exec e' la stessa lacuna preesistente dello stop-gate, non aggravata.
+- `.devin/hooks/protocol-inject.mjs` (integrale) — output {"hookSpecificOutput":{"hookEventName":nome,"additionalContext":testo}} su stdout; inietta ad ogni prompt + dopo compaction.
+- devin docs `extensibility/hooks/lifecycle-hooks.mdx:16-25` — PreToolUse fires BEFORE execution, "use this to block, modify, or add context to tool calls"; stdin {tool_name, tool_input, session_id, prompt_id}.
+- devin docs `extensibility/hooks/overview.mdx:53` — block = exit code 2 oppure json {"decision":"block"}; altri non-zero = errore loggato, NON blocca (fail-open by design della piattaforma).
+
+**Design deciso**:
+- Pezzo 1 `doc-first-gate.mjs` (PreToolUse su edit|write|notebook_edit): class impl + zero plan-edit-con-receipts in sessione → BLOCK con ragione istruttiva. Receipt pattern = riferimento file:linea (regex su estensioni doc+code). Anti-loop 2 blocchi/sessione come stop-gate. Fail-open SOLO su infrastruttura rotta (stdin corrotto), fail-closed su ledger assente (= nessun plan edit ancora: violazione corretta da bloccare).
+- Pezzo 2 `ai-plans/DECISIONS.md` seedato con le ratifiche maggiori (docker-dev doctrine, R.1-R.10 campagna, misura down-to-up, comunicazione) — iniettato ogni turno estendendo protocol-inject.
+- Pezzo 3 emendamento protocollo testuale: domande receipt-bearing, cestino a vista.
+
+**Spec RED end-user** (`.devin/hooks/doc-first-gate.spec.mjs`, node:test, eseguita contro gli hook come subprocessi con payload stdin reali): (1) impl edit senza ledger → blocked; (2) impl edit con plan edit senza receipts → blocked; (3) impl edit con plan edit + receipts → pass; (4) plan/spec/other edits → sempre pass; (5) anti-loop: terzo blocco consecutivo apre con visibilita'; (6) stdin corrotto → pass fail-open; (7) protocol-inject include DECISIONS.md + regola receipt-bearing. RED atteso: subprocesso mancante/exit non conforme.
+
 ### META — enforcement doc-first: censimento macchinario + proposta (2026-12-23)
 
 Domanda utente verbatim: "dobbiamo fare in modo che non ci ricaschi e vieni bloccato dal fare stronzate, come?" — censimento del macchinario hook esistente (evidenza, non invenzione):
