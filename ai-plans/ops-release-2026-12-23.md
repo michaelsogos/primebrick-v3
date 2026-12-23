@@ -44,3 +44,27 @@
 - [x] py-lane divergence resolved: merge origin/develop into local develop
   (clean, 1 file), pushed develop 0c3ae79..a0bc9e2 — wmsv2 work preserved
   in develop on origin. py worktree detached, develop freed.
+
+## Merge phase ledger (all governed finishes, chronological)
+
+- [x] be/bun-142-fleet... correction: be/feature/bun-142-be — orphan finish, clean
+- [x] dal/feature/dal-bun-purge + feature/platfix-audit-actor-subquery — orphan finishes, clean
+- [x] ui+fe/feature/drive-explorer-r7 — already contained develop (1/0, 5/0), detach drivex worktrees, clean finishes
+- [x] sdk/feature/drive-explorer-r7 — INCIDENT: finish died at push (local develop STALE — finish does not pull, lesson ledgered: always ff-pull develop before finishes). Resolved via append-only merge of origin/develop, pushed, re-ran finish (idempotent resume confirmed by design), clean
+- [x] sdk/feature/security-lane — clean finish
+- [x] sdk/feature/logger-deterministic-meta-format — CONFLICT in src/lifecycle/logger.ts. Measured: branch semantically REDUNDANT — its deterministic meta formatter already landed in develop via the logger-fix wave (inspect-format.ts exists in develop; zero net content after resolution). Resolved by develop truth, verified zero net diff, finished
+- [x] sdk+core/feature/docs-artifact-sync — working-tree regenerated docs committed per user directive (api-reference.mdx real diffs: Uint8Array crypto purge, explorer archetype)
+- [x] us: orphans bun-142-fleet, lancelot-b2-node-purge, wfle6-erasure-brick — clean
+- [x] us: scan-l3-always-on + scan-l3-always-on-dev — clean finishes
+- [x] us: bedivere-scaffold, boilerplate-realignment (security lane, hostages detached) — clean finishes
+- [x] us: drive-explorer-r7 — CONFLICT avalon/db-meta/MANIFEST.json: envelope-only (key_id/issued_at/signature), patches union auto-merged clean (59 patches, zero missing files — verified). Re-signed with dev-micha-3, finished
+- [x] us: blaise chain — tip-first strategy (stacked topology: one conflict-resolution surface instead of five). merge origin/develop into t5 tip: CLEAN, zero conflicts. t5 finished, then t1/avalon-write/t3/t4 trivially orphan-finished
+- [x] us/feature/docs-artifact-sync — chancellor generated docs committed per directive
+- [x] origin-only orphans wpd-forwarder-durability deleted in us+sdk (content already merged)
+- [x] ops necessity: primebrick *-dev fleet STOPPED (running services regenerate untracked artifacts into the host tree mid-checkouts + hot-reload chaos). Will restart after release. drivex-lane avalon instance left running (foreign tree, untouched)
+- [x] FINAL PREFLIGHT STATE measured: zero open work branches in all 7 repos, zero non-artifact dirty in all 7 repos
+
+## Conflict resolutions for lane review at resume
+
+1. sdk logger.ts — develop truth kept; the branch was redundant (wave already landed it). Nothing lost.
+2. us avalon MANIFEST.json — union of both patch sets (59 patches), re-signed dev-micha-3. Nothing lost.
