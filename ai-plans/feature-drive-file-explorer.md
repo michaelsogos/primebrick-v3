@@ -1600,3 +1600,39 @@ Fatti di coordinamento registrati:
    contratto di stato di navigazione
 3. la lane drivex non tocca il checkout macchina per dottrina — il commit di quel lavoro spetta
    al suo proprietario; segnalato all'utente in chat
+
+### R9-A1 — slice zero-state (utente: "le ELT hanno già gli stati di vuoto", 2026-12-24)
+
+**Rettifica di rotta binding**: nessuna decisione di design esisteva — la macchina
+ELT possiede GIA' lo stato vuoto canonico disegnato. La mia domanda forma-1/forma-2
+era una non-domanda: si usa la macchina, punto.
+
+**DOC RECEIPTS (doc:line letti questa sessione)**:
+- `fe/src/lib/components/entity-list-table/components/TableBody.svelte:151-164` — lo stato
+  vuoto canonico della macchina ESISTE: riga colspan piena, superficie centrata min-h-56,
+  icona watermark size-20 (TriangleAlert/text-warning su pb-watermark-empty), testo sotto;
+  emptyView snippet come punto di iniezione per override, emptyText come testo
+- `fe/src/lib/components/entity-list-table/EntityListTable.svelte:730` — emptyText deriva da
+  `noRecordsMessage ?? $t('system.entities.list.no_records')` — il consumer passa la copia,
+  la macchina disegna
+- `fe/src/lib/components/explorer-page/ExplorerPage.svelte:489-505` — LA RADICE DEL DIFETTO:
+  `{#if rows.length === 0}` short-circuit residuo dell'era pre-macchina — renderizza un div
+  testuale nudo AL POSTO della tabella; la ELT intera (toolbar, create CTA, empty surface
+  canonica) non viene mai montata
+- `fe/src/lib/components/explorer-page/ExplorerFileTable.svelte:205-254` — l'adapter non passa
+  noRecordsMessage: la macchina cadrebbe sul default generico anche se montata
+- DB avalon.translations: `avalon.files.empty` + `avalon.files.shared_empty` — la copia
+  server-seeded esiste gia', zero patch necessarie
+
+**DESIGN (zero invenzione — composizione dei punti designati)**:
+1. ExplorerPage: morte dei due short-circuit `{#if}` — la tabella si renderizza SEMPRE;
+   la copia vuota corretta (empty vs shared_empty) fluisce come prop
+2. ExplorerFileTable: prop empty_text → noRecordsMessage della ELT
+3. Nessuna estensione macchina necessaria — la superficie e' gia' disegnata
+
+**SPEC RED — end-user truths (estensione drive-ux-tree, T37/T38)**:
+- T37: dentro la cartella personale vuota — il chrome ELT e' VIVO (entity-create-cta
+  Carica visibile, bulk-custom-action-new_folder visibile) E la superficie vuota canonica
+  della macchina renderizza (icona watermark centrata nel tbody) E la copia e' quella del
+  drive, non il default generico
+- T38: la inbox condivisi vuota — stessa superficie macchina, copia shared_empty
