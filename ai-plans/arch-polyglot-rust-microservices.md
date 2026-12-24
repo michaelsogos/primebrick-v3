@@ -1767,3 +1767,10 @@ Esecuzione nel dev container pinned (sdk-rs:dev), processo isolato per run, outp
 **Regressioni zero-drift**: le modifiche a derive_actions (sentinel hoist/filter, sezione custom fedelta' riferimento, replacer crud_action: result_sheet/permessi filtrati/enabled=true) e CustomOp toccano le superfici entity — batch completo verde: crud-core 14/14, meta-merge 10/10, nav-derivation 19/19, list-composition 42/42, extended-ops 21/21, export-engine 35/35, rpc-route-dispatch 18/18, route-auth-rbac 9/9 = **168/168**. Chain sdk-rs green completa (fmt/clippy/test/deny/audit/arch-lint). Matrice: riga `service-routes-composition | + | + |  | +`; spec compliance-matrix 13/13 in box. Commit: sdk-rs + fabric-spec-rs sui branch feature/rs-w29-service-routes, pushati.
 
 **Lezione strutturale ledgered**: la sezione custom-op di deriveActions era stata pre-portata nelle wave precedenti alla cieca ("carried for the surfaces that own them") — questa wave e' la prima a misurarla davvero: la fedelta' va verificata SEMPRE contro il riferimento alla prima misura reale, mai fidandosi del pre-port.
+
+### 2026-12-24 (turno 4, epilogo) — RS-W29 CHIUSO IN DEVELOP entrambi i repo
+
+- sdk-rs: merge `4b2771a` su develop, branch cancellato local+remote — semantica finish esatta, invariante base-contenuta verificata;
+- fabric-spec: merge `8565302` su develop dal clone lane (include conformance-box con git — tooling di lane governato in-container), branch cancellato — matrix.md su develop porta `service-routes-composition | + | + |  | +` (28 superfici rs misurate);
+- prova del 9 end-user: la misura conformance E' la prova per costruzione — i probe HTTP reali rispondono byte-exact (meta con CTA sintetizzata, custom op eseguita, ping pubblico, openapi.json derivato) e i 4 construction error scattano a boot con messaggi esatti;
+- wave veloce perche' il piano era completo: censimento integrale -> spec RED misurato -> implementazione -> primo bug strutturale (merge path-method) trovato dalla misura, non dalla narrativa.
