@@ -86,7 +86,7 @@ esistente, teniamoli separati e collegati tra loro!"** — quindi:
 | 1 | Censimento evidenze (export chokepoint, auth_events, herald rules, conformity vision, OTel, job machinery, verità F1) | ✅ done | 2026-12-23 | census-closure sotto — completo: sì |
 | 2 | DECISIONE UTENTE — perimetro SIEM | ✅ done | 2026-12-23 | ratificato Opzione A con ampliamento: anomaly taxonomy tipizzata + exportabilità OTel standard first-class (§ RATIFICHE 2026-12-23 sera) |
 | 3 | TIC detection job — pattern chiusi (spraying, scraping cadence, mass-export) su auth_events/audit + indice ip (link rows 6/8 bruteforce); scheduling su machinery chancellor (job_trigger/schedule/run) | ⏳ not done | — | ripresa: § COLD START |
-| 4 | TIC export alerting — emissione anomaly `DATA_BREACH`-class candidate nel chokepoint `streamEntityExport` quando rows > 250 — MAI tetto righe (ratificato) | ⏳ not done | — | soglia 250 = prima regola della taxonomy, non hardcoded: valutare config-governance in TIC |
+| 4 | TIC export alerting — emissione anomaly nel chokepoint `streamEntityExport` quando rows > soglia — MAI tetto righe (ratificato) | 🔵 TIC census chiuso | 2026-12-24 | census closure in § TASK 14 — cammino arch pulito su 3 repo (be-v3 seed config + sdk chokepoint + bedivere intake), zero workaround, zero decisioni pendenti |
 | 5 | TIC taxonomy anomalie — vocabolario chiuso tipizzato estendibile per aggiunta + shape record | ✅ done — RATIFICATO integralmente 2026-12-23 (R-D8/R-D9/R-D10) | 2026-12-23 | design in § Anomaly taxonomy design (ratificato); domicilio = brick dedicato dormiente |
 | 6 | TIC emissione OTel — formato standard per security analysis verso APM/SIEM esterni: ricerca fonti primarie su cosa è "il formato più standard" (candidati in § OTel formato) + mapping taxonomy → formato | ⏳ not done | — | MAI inventare il formato dalla memoria — ricerca fonti in TIC |
 | 7 | TIC breach-response workflow GDPR — incident entity, timeline 72h Art. 33, stima records affetti, comunicazione interessati Art. 34, integrazione herald+Blaise | ⏳ not done | — | coordinato con conformity-center |
@@ -600,6 +600,46 @@ al chokepoint streamEntityExport — ordine esatto in COLD START section.
 
 Commit: brick in `feature/bedivere-scaffold`, workspace in `feature/security-lane` — vedi git log.
 
+
+---
+
+## TASK 14 — rivelatore mass-export: census closure + doc receipts (2026-12-24, post-release fresche)
+
+Ordine utente verbatim: "procedi e segui arch, se non arch è un workaround e ti fermi". Censimento RIFATTO DA ZERO post-release (mai dalla memoria — la piattaforma è cambiata: ext-json campaign, standards, sdk 3.5.10). Verdetto: **il cammino architetturale esiste pulito, zero workaround necessari** — ogni pezzo ha un precedente ratificato nella flotta.
+
+### Design ratificato riletto (mai riaprire — § Anomaly taxonomy design, R-D10)
+
+- intake machine-door `<home>.anomaly.report` forma herald.notify (zod payload_schema, serviceLaneVerify, durable);
+- il chokepoint export vive nell'SDK = dentro OGNI servizio: servizi pubblicano, mai scritture cross-schema;
+- soglia config-governed (config_entries) "tuning per-installazione come i rate-limit budgets" — default 250 dal seed;
+- MAI blocco export — osservabilità pura, l'export completa sempre;
+- semantica ratificata dall'esempio perimetro: "export customer completato: 2.431 righe, utente X, 42 secondi" — emissione A COMPLETAMENTO con conteggio finale + durata.
+
+### Censimento fresco — ricevute file:linea
+
+**C1. Chokepoint UNICO fleet-wide — verificato.** `streamEntityExport` in sdk `src/http/entity-export.ts:131`, chiamato SOLO da `src/http/entity-router.ts` blocco push("export") (grep perimetro sdk+be+us). Il BE monolite NON ha alcuna implementazione export: `EntityAction` in `primebrick-be-v3/src/http/entity-router.ts:67-81` non include nemmeno il membro export, zero hit `file_type` in tutto be-v3/src — gli export esistono solo nei microservices via sdk. Copertura del hook = 100% della superficie export.
+
+**C2. Contesto disponibile al chokepoint — verificato.** L'handler export riceve `ctx: RpcRouteContext` che porta `req: IncomingMessage` (rpc-router.ts:144 — costruzione ctx a rpc-router.ts:847-855) e `user?: AuthUser` (id=uuid interno, idp_code, email, name, roles, permissions — auth/types.ts:40-49). Il request path gira dentro `runWithSession` (rpc-router.ts:765) → ALS session disponibile. IP: precedente lancelot `x-forwarded-for` ?? socket remoteAddress.
+
+**C3. Punto di aggancio — verificato.** entity-router blocco export: `stream: (qq) => service.stream(qq)` — una factory di AsyncIterable avvolgibile in trasparenza. Il wrapping avviene dentro l'SDK stesso: nessuna firma pubblica cambia, nessun servizio consumatore impattato (chi non aggiorna l'SDK non ha il detector, chi aggiorna lo ha gratis — stessa dinamica di ogni capability sdk).
+
+**C4. Piano config condivisa — verificato (il precedente verbatim della ratifica).** I rate-limit budgets sono row `system.config_entries` BE-owned (seed `primebrick-be-v3/db-meta/patches/20270103090000_security_rate_limit_config.sql`, group_key `security_parameters`), lette da `primebrick-be-v3/src/modules/auth/security-rate-limit-config.ts` che le aggrega nella reply `config.get` (`primebrick-be-v3/src/index.ts` subscribeSharedConfig: `{ redis_url, telemetry, ...getSecurityRateLimitShared() }`). Lato sdk: interfaccia `SharedConfig` (src/config/shared-config.ts), holder in-process con `getSharedConfig()` sincrono zero-cost sul hot path. Hot-reload AUTOMATICO in ogni servizio: create-microservice.ts:850-876 sottoscrive `config.changed`, re-fetcha e `setSharedConfig(fresh)` — zero wiring per-servizio. La soglia mass-export segue questa forma ESATTA: seed row BE + inclusione reply + campo SharedConfig + lettura getSharedConfig() nel chokepoint. Nota deprecazione letta in shared-config.ts header: NATS req/res deprecato in favore pub/sub correlation — ma estendere la shape SharedConfig NON aggiunge subject nuovi, resta nella forma sancita.
+
+**C5. Machine-door — precedente intatto post-release.** herald `src/controllers/nats-sub/notify.ts:39-47`: `makeNatsRoutes` + `durable: true` + `queue: "herald"` + `permissions: []` + `verify: serviceLaneVerify` + zod payload_schema. Modello di trust ratificato (nats-routes.ts:103-111): la sealed A7 envelope validata al trasporto È la prova di provenienza — solo chi detiene le chiavi fabric può pubblicare envelope validi. Montaggio boot: herald index.ts:124-134 (`subscribeToNotifyRequests` dopo connect NATS).
+
+**C6. Publish cross-service — verificato.** `NatsClient.publish(subject, data)` — JetStream durable, headers opzionali (nats-client.ts:528+), envelope cifrata per costruzione. Nessun servizio scrive cross-schema: pubblica e basta.
+
+**C7. Identità servizio — verificato.** `currentServiceCode()` in sdk service-identity.ts:131 — il detector nel chokepoint conosce il servizio ospite gratis.
+
+**C8. Coordinamento lane be-v3 — verificato.** Il lavoro drivex (beacon extinction R.50, commit 84b3e8c) è IN develop — nessun conflitto attivo su be-v3. Precedente multi-lane sullo stesso repo consolidato (core/dal/sdk hanno worktree cs/py/rs paralleli in `_lanes/`). La lane security crea il proprio worktree `_lanes/security/primebrick-be-v3` per il seed+reply — meccanica interna di lane, non si toccano checkout altrui.
+
+**C9. Superficie di impatto sui servizi che non usano il detector — verificata nulla.** Il wrap è interno al chokepoint export; servizi senza export route o con sdk pin più vecchio non cambiano comportamento. Il publish è fire-and-forget best-effort (stessa dottrina emissione eventi entità): se bedivere è giù l'export completa identico — MAI un failure utente per colpa della detection.
+
+### Verdetto TIC-census
+
+Cammino architetturale pulito su 3 repo: (1) **be-v3** — seed config row `security_mass_export_threshold` default 250 + inclusione nella reply config.get (modulo parallelo a security-rate-limit-config.ts); (2) **sdk** — campo SharedConfig + wrap detector nel chokepoint (conteggio trasparente, valutazione a completamento, publish su `bedivere.anomaly.report` solo se sopra soglia); (3) **bedivere** — intake machine-door subscriber `bedivere.anomaly.report` + persistenza via SecurityAnomaliesService (evento automatico gratuito già PROVATO nel task 13 → herald rules legano allarmi senza una riga nuova). NESSUN workaround. NESSUNA decisione utente pendente — la ratifica R-D10 copre ogni punto.
+
+census-closure: completo SÌ — spec RED è il prossimo passo.
 
 ---
 
