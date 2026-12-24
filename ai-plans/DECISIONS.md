@@ -72,6 +72,32 @@ verified empirically: a 570-line loss in EntityDecorators.cs with a green
 verify (verify measures determinism, never correctness). node_modules/dist are
 gitignored — building references never violates their read-only doctrine.
 
+## Cross-lane — containerized lane execution (cs-lane 2026-12-24, user decision D1=b)
+
+Any lane migrating TS/bun test+conversion execution INTO containers hits the
+same three measured walls — the cs-lane testbox pattern solves all three
+(`primebrick-v3-polyglot-converter/scripts/testbox/`, spec
+`spec-post-release-realignment.sh`):
+
+1. **virtiofs re-read wall** — bind-mounted workspaces re-fetch every small
+   file from the Windows host at ~460KB/s effective (cache=none): one
+   type-graph-loading test measured 178s in-container vs seconds of real CPU.
+   Fix: copy the hot READ-ONLY input trees onto exec-enabled tmpfs fresh at
+   every container start (80s parallel copy, coherent by construction — no
+   cache invalidation exists because no cache persists). Writes to target
+   repos stay on the bind (host-coherent).
+2. **sibling-container spawning** — tests spawning docker-in-docker need: the
+   docker CLI (digest-pinned `COPY --from=docker:27-cli`), the host socket
+   bind-mounted, and a path shim rewriting `/ws/...` mount sources to the
+   host view (`D:/git/primebrick/...`) — the daemon interprets sources in ITS
+   filesystem and accepts Windows-style paths from linux clients (measured).
+3. **the traps**: docker `--mount type=tmpfs` defaults to NOEXEC (kills
+   `.bin` shims — use legacy `--tmpfs /path:rw,exec,size=`); git-bash MSYS
+   converts `/ws/...` and `/tmp/...` arguments into Windows paths on EVERY
+   docker invocation (MSYS_NO_PATHCONV=1 prefix or nothing works); a spec
+   check asserting absence-of-error-text passes vacuously on infrastructure
+   failure (use exit codes / positive evidence).
+
 ## Metodo / workflow
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
