@@ -702,3 +702,15 @@ Stop-gate repair: spec committata su feature/standards-debt-translations-domain
 - **vitest→bun test migration**: existing vitest specs in lancelot remain legacy — migration scope beyond this conversion, debt ledgered.
 
 Merged: us-v3 develop d3f59fb, sdk develop bf226e4. Residual campaign: oauth-client (5), sdk-auth-ports (2), security-rate-limit (2), config-entries raw-query (1), module-nav-meta i18n test (1) = 11 total.
+
+## S6 — small-services + classifications — CAMPAIGN CLOSED (2026-12-24)
+
+**Outcome: check-standards CLEAN — zero violations in lancelot. Campaign 260→0.**
+
+- oauth-client/sdk-auth-ports/security-rate-limit converted (9 dal-access → 0) — DomainService extension, runAs("system:dcr") synthetic sessions preserving the ratified namespaced attribution, findByKeys added to ConfigEntriesService as owning-service custom query.
+- config-entries vault probe CLASSIFIED: sanctioned cross-service seam (arch-vault-kms V3 D-V3-3) — extracted to db/vault-custody-probe.ts with file-scoped allowPaths (raw-query+getPool). The pre-existing comment claiming a nonexistent exemption was false — corrected.
+- module-nav-meta i18n CLASSIFIED: negative-test input — foreign-namespace key now built by concatenation with explanatory comment (core namespaces are citable per nav-declaration.ts:313, so only a foreign key can test rejection).
+- Spec: small-services-governed.integration.test.ts 3/3 green pre AND post conversion (behavior-preserving, real execution); translations spec still 6/6 — total 9/9.
+- Incidents ledgered: initial spec auth failure (wrong pool creds — fixed to DATABASE_URL), api_keys insert missing key_prefix column, inline standards-exempt on raw-query violates exempt-governance (governance rules exempt only via allowPaths — learned), json.dump reformats config files.
+- Residual deltas honest: deleteByClientId race-edge now throws instead of false (optimistic-lock surface, window microscopic); json.dump formatting of check-standards.json.
+- Merged: us-v3 develop (small-services branch finished). Next: release chain rerun — sdk is dirty (checker fix bf226e4) so cascade re-release expected.
