@@ -14,12 +14,149 @@
  * opens but the violation stays visible. Never blocks when the runtime
  * says a stop hook is already active in this stop chain.
  */
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync, existsSync, statSync, appendFileSync, mkdirSync, realpathSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+
+const execFileP = promisify(execFile);
 
 const BACKSLASH = String.fromCharCode(92);
 const fwd = (p) => p.split(BACKSLASH).join("/");
 const root = fwd(process.env.DEVIN_PROJECT_DIR ?? "D:/git/primebrick");
+
+// same classification contract as session-ledger.mjs — duplicated by design
+// (hooks are self-contained, shared imports would rot them apart)
+function classifyPath(p) {
+  const n = fwd(p);
+  if (n.includes("/ai-plans/")) return "plan";
+  if (/\.(spec|test)\.(ts|js|mts|mjs)$/.test(n) || n.includes("/e2e/") || n.includes("/__tests__/")) return "spec";
+  if (/\/tests?\//.test(n) || /(?:^|\/)test_[^/]*\.py$/.test(n) || /[^/]*_test\.py$/.test(n) || /Tests\.cs$/.test(n)) return "spec";
+  if (/primebrick-[^/]+\/(?:.*\/)?src\//.test(n) && /\.(ts|svelte|js|mts|mjs|py|rs|cs)$/.test(n)) return "impl";
+  return "other";
+}
+
+function repoRootOf(filePath) {
+  const segments = fwd(filePath).split("/");
+  for (let depth = segments.length - 1; depth >= 3; depth--) {
+    const candidate = segments.slice(0, depth).join("/");
+    try {
+      if (existsSync(candidate) && existsSync(join(candidate, ".git"))) return candidate;
+    } catch { /* keep walking */ }
+  }
+  return null;
+}
+
+/** B3 — the filesystem backstop (2026-12-24 hardening). The ledger sees only
+ *  tool-mediated edits; shell-driven writes (heredoc/python/sed, and every
+ *  write inside docker — the doctrine-mandated lane shape) never emit those
+ *  events. At stop time the truth is measured WHERE IT LIVES: git porcelain
+ *  of the repos this session touched (repo_mentions + edit-path roots),
+ *  filtered to files modified inside the session window. Additive-only by
+ *  contract: the backstop can ADD evidence, never remove it; scan failure
+ *  degrades to zero augmentation, never to a spurious block or absolution. */
+async function backstop(ledger, ledgerFile) {
+  const out = { edits: [], commits: [], scannedRepos: 0 };
+  try {
+    const t0raw = ledger.created ?? ledger.edits?.[0]?.ts
+      ?? (existsSync(ledgerFile) ? statSync(ledgerFile).birthtime.toISOString() : null);
+    if (!t0raw) return out;
+    const t0 = new Date(t0raw).getTime();
+
+    const repos = new Set(ledger.repo_mentions ?? []);
+    for (const e of ledger.edits ?? []) {
+      const r = repoRootOf(e.path);
+      if (r) repos.add(fwd(r));
+    }
+    const targets = [...repos].filter((r) => existsSync(join(r, ".git"))).slice(0, 10);
+    if (targets.length === 0) return out;
+
+    const results = await Promise.all(targets.map(async (repo) => {
+      try {
+        const { stdout } = await execFileP("git", ["-C", repo, "status", "--porcelain", "-z"], { timeout: 2000, encoding: "utf8" });
+        return { repo, stdout };
+      } catch { return { repo, stdout: "" }; }
+    }));
+
+    const known = new Set((ledger.edits ?? []).map((e) => fwd(e.path)));
+    const implRepos = new Set();
+    for (const { repo, stdout } of results) {
+      if (!stdout) continue;
+      out.scannedRepos++;
+      for (const entry of stdout.split("\0").filter(Boolean)) {
+        const rel = entry.slice(3);
+        if (!rel || entry.includes(" -> ")) continue;
+        const abs = fwd(join(repo, rel));
+        if (classifyPath(abs) === "other") continue;
+        if (known.has(abs)) continue;
+        try {
+          if (statSync(abs).mtimeMs < t0) continue; // pre-existing dirt — never session evidence
+        } catch { continue; } // deleted-after-scan races degrade silently
+        const cls = classifyPath(abs);
+        out.edits.push({ path: abs, class: cls, ts: new Date().toISOString(), backstop: true });
+        if (cls === "impl") implRepos.add(repo);
+      }
+    }
+
+    // commit augmentation: a commit inside the window in a repo carrying
+    // backstop-detected impl writes discharges the commit obligation —
+    // commits inside docker or odd shapes never reach the ledger otherwise
+    await Promise.all([...implRepos].map(async (repo) => {
+      try {
+        const { stdout } = await execFileP("git", ["-C", repo, "log", `--since=${new Date(t0).toISOString()}`, "--oneline", "-1"], { timeout: 2000, encoding: "utf8" });
+        if (stdout.trim()) out.commits.push({ command: `git log evidence in ${repo}`, ts: new Date().toISOString(), backstop: true });
+      } catch { /* additive-only */ }
+    }));
+  } catch { /* additive-only degradation — never a spurious outcome */ }
+  return out;
+}
+
+/** C — hook integrity, git-as-truth (2026-12-24): the enforcement files are
+ *  versioned in the workspace repo (devin-workspace/, the root .devin being a
+ *  junction into it). Drift = ANY working-tree change in the hooks subtree —
+ *  modification, deletion, untracked addition. Committed changes are publicly
+ *  traced by git authorship; the gate's job is making silent drift impossible. */
+async function hookIntegrity() {
+  try {
+    let repo = null;
+    try {
+      const real = fwd(realpathSync(join(root, ".devin")));
+      if (real.endsWith("devin-workspace")) repo = dirname(real);
+    } catch { /* no junction — fall through to the plain layout */ }
+    if (!repo) {
+      const candidate = join(root, "primebrick-workspace");
+      if (existsSync(join(candidate, "devin-workspace", "hooks"))) repo = candidate;
+    }
+    if (!repo || !existsSync(join(repo, ".git"))) return { drift: null }; // no evidence either way — additive-only
+    const { stdout } = await execFileP(
+      "git", ["-C", repo, "status", "--porcelain", "--", "devin-workspace/hooks", "devin-workspace/hooks.v1.json"],
+      { timeout: 2000, encoding: "utf8" },
+    );
+    const lines = stdout.split("\n").filter(Boolean);
+    if (lines.length === 0) return { drift: null };
+    return { drift: lines.slice(0, 4).map((l) => l.slice(3)).join(", "), repo };
+  } catch { return { drift: null }; }
+}
+
+/** D — escalation recorder: when an anti-loop budget lets a violation pass,
+ *  the opening must NOT die on stderr. Append-only jsonl, once per class per
+ *  session — protocol-inject carries it in-context every following turn. */
+function recordEscalations(ledger, file, violations) {
+  ledger.escalated ??= {};
+  const fresh = violations.filter(([cls]) => (ledger.stop_blocks[cls] ?? 0) >= 2 && !ledger.escalated[cls]);
+  if (fresh.length === 0) return;
+  try {
+    mkdirSync(join(root, "temp", "hookstate"), { recursive: true });
+    for (const [cls] of fresh) {
+      appendFileSync(
+        join(root, "temp", "hookstate", "escalations.jsonl"),
+        JSON.stringify({ class: cls, ts: new Date().toISOString(), session_id: ledger.session_id ?? evt.session_id }) + "\n",
+      );
+      ledger.escalated[cls] = true;
+    }
+    writeFileSync(file, JSON.stringify(ledger, null, 1));
+  } catch { /* visibility degradation — never hangs the gate */ }
+}
 
 function readStdin() {
   // Async with a hard cap — NEVER sync-read fd 0: on Windows it blocks until
@@ -57,30 +194,51 @@ if (!existsSync(file)) pass();
 const ledger = JSON.parse(readFileSync(file, "utf8"));
 ledger.stop_blocks ??= {};
 
-const implEdits = ledger.edits.filter((e) => e.class === "impl");
-if (implEdits.length === 0) pass();
+// B3 augmentation: merge ledger events with filesystem evidence — the
+// backstop entries carry backstop:true and feed the SAME violation logic;
+// ledger purity is preserved (the augmentation is evaluation-time only)
+const aug = await backstop(ledger, file);
+const allEdits = [...ledger.edits, ...aug.edits];
+const allCommits = [...(ledger.commits ?? []), ...aug.commits];
 
-const specEdits = ledger.edits.filter((e) => e.class === "spec");
-const planEdits = ledger.edits.filter((e) => e.class === "plan");
-const lastImplTs = implEdits.at(-1).ts;
-const commitsAfter = ledger.commits.filter((c) => c.ts >= lastImplTs);
-const specRunsAfter = specEdits.length === 0 ? [] : ledger.test_runs.filter((r) => r.ts >= specEdits.at(-1).ts);
+const implEdits = allEdits.filter((e) => e.class === "impl");
+const integrity = await hookIntegrity();
+
+if (implEdits.length === 0 && !integrity.drift) pass();
+
+const specEdits = allEdits.filter((e) => e.class === "spec");
+const planEdits = allEdits.filter((e) => e.class === "plan");
 
 const violations = [];
-if (specEdits.length === 0) {
-  violations.push(["spec-first", "SPEC-FIRST VIOLATO — implementazione modificata senza una spec definitiva scritta prima. La spec che codifica il risultato END-USER precede l'implementazione, sempre. Scrivila ora nel suo file canonico, oppure — se la modifica non è comportamentale — spiega all'utente perché e fermati davanti a lui."]);
+if (implEdits.length > 0) {
+  const lastImplTs = implEdits.at(-1).ts;
+  const commitsAfter = allCommits.filter((c) => c.ts >= lastImplTs);
+  const specRunsAfter = specEdits.length === 0 ? [] : (ledger.test_runs ?? []).filter((r) => r.ts >= specEdits.at(-1).ts);
+  const shellNote = implEdits.some((e) => e.backstop)
+    ? " (scrittura via shell/docker rilevata dal backstop filesystem — il canale exec non elude più il gate)"
+    : "";
+  if (specEdits.length === 0) {
+    violations.push(["spec-first", `SPEC-FIRST VIOLATO — implementazione modificata senza una spec definitiva scritta prima${shellNote}. La spec che codifica il risultato END-USER precede l'implementazione, sempre. Scrivila ora nel suo file canonico, oppure — se la modifica non è comportamentale — spiega all'utente perché e fermati davanti a lui.`]);
+  }
+  if (specEdits.length > 0 && specRunsAfter.length === 0) {
+    violations.push(["spec-run", "SPEC MAI ESEGUITA — spec scritta/modificata in questa sessione e mai eseguita dopo l'ultima modifica. Eseguila ora con il harness canonico (bun test / bun-test-runner in docker, vitest solo dove ancora vivo) e guarda l'esito prima di fermarti."]);
+  }
+  if (commitsAfter.length === 0) {
+    violations.push(["commit", "COMMIT MANCANTE — implementazione modificata dopo l'ultimo commit di sessione (o nessun commit registrato). Il turno che tocca sorgenti finisce con commit+push. Committa ora."]);
+  }
+  if (planEdits.length === 0) {
+    violations.push(["plan-ledger", "LEDGER DEL PIANO MANCANTE — implementazione modificata e nessun piano ai-plans/ aggiornato in questa sessione. Scrivi verdict + ledger + prossimo step nel piano governante, oppure dichiara all'utente perché questo micro-edit ne è esente."]);
+  }
 }
-if (specEdits.length > 0 && specRunsAfter.length === 0) {
-  violations.push(["spec-run", "SPEC MAI ESEGUITA — spec scritta/modificata in questa sessione e mai eseguita dopo l'ultima modifica. Eseguila ora con il harness canonico (bun test / bun-test-runner in docker, vitest solo dove ancora vivo) e guarda l'esito prima di fermarti."]);
-}
-if (commitsAfter.length === 0) {
-  violations.push(["commit", "COMMIT MANCANTE — implementazione modificata dopo l'ultimo commit di sessione (o nessun commit registrato). Il turno che tocca sorgenti finisce con commit+push. Committa ora."]);
-}
-if (planEdits.length === 0) {
-  violations.push(["plan-ledger", "LEDGER DEL PIANO MANCANTE — implementazione modificata e nessun piano ai-plans/ aggiornato in questa sessione. Scrivi verdict + ledger + prossimo step nel piano governante, oppure dichiara all'utente perché questo micro-edit ne è esente."]);
+if (integrity.drift) {
+  violations.push(["hook-integrity", `HOOK INTEGRITY DRIFT — i file dell'enforcement in devin-workspace risultano modificati/non committati rispetto allo stato versionato (${integrity.drift}). L'enforcement è governance pubblica: o committi la modifica in modo tracciato, o la ripristini. Tampering silenzioso impossibile per costruzione — questa violazione va riportata all'utente.`]);
 }
 
 if (violations.length === 0) pass();
+
+// D — budget-exhausted violations open the gate but never die silent:
+// the escalation lands in the append-only log before the opening happens
+recordEscalations(ledger, file, violations);
 
 const open = violations.filter(([cls]) => (ledger.stop_blocks[cls] ?? 0) < 2);
 if (open.length === 0) pass();

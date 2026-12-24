@@ -80,6 +80,62 @@ function selfRulesBlock() {
   }
 }
 
+// ESCALATIONS (D-stratum, 2026-12-24) — when an anti-loop budget opens a gate
+// despite a standing violation, the opening is recorded append-only and THIS
+// block carries it in-context every following turn. The agent must report
+// the escalation to the user in the final report — visibility is the whole
+// point. Window: 48h — older entries are audit-log, not nagging.
+function escalationsBlock() {
+  try {
+    const root = fwd(process.env.DEVIN_PROJECT_DIR ?? "D:/git/primebrick");
+    const logPath = join(root, "temp", "hookstate", "escalations.jsonl");
+    const lines = readFileSync(logPath, "utf8").split("\n").filter(Boolean);
+    const cutoff = Date.now() - 48 * 3600 * 1000;
+    const recent = lines
+      .map((l) => { try { return JSON.parse(l); } catch { return null; } })
+      .filter((e) => e && new Date(e.ts).getTime() >= cutoff);
+    if (recent.length === 0) return "";
+    const list = recent.map((e) => `- [${e.ts}] classe ${e.class} (sessione ${e.session_id ?? "?"})`).join("\n");
+    return `\n\n⚠️ ESCALATION APERTE — un gate anti-loop si e' aperto nonostante una violazione ancora in piedi.\nIl report finale DEVE riportarle all'utente esplicitamente — la visibilita' e' il punto, mai il silenzio:\n${list}`;
+  } catch {
+    return "";
+  }
+}
+
+// HOOK INTEGRITY (C-stratum, 2026-12-24) — git-as-truth: the enforcement
+// files are versioned in the workspace repo; drift in the hooks subtree is
+// surfaced every turn until committed or reverted. Silent tampering dies of
+// visibility — who touches enforcement leaves a public commit.
+async function integrityBlock() {
+  try {
+    const { realpathSync, existsSync } = await import("node:fs");
+    const { execFile } = await import("node:child_process");
+    const { promisify } = await import("node:util");
+    const { dirname } = await import("node:path");
+    const execFileP = promisify(execFile);
+    const root = fwd(process.env.DEVIN_PROJECT_DIR ?? "D:/git/primebrick");
+    let repo = null;
+    try {
+      const real = fwd(realpathSync(join(root, ".devin")));
+      if (real.endsWith("devin-workspace")) repo = dirname(real);
+    } catch { /* plain layout fallback */ }
+    if (!repo) {
+      const candidate = join(root, "primebrick-workspace");
+      if (existsSync(join(candidate, "devin-workspace", "hooks"))) repo = candidate;
+    }
+    if (!repo || !existsSync(join(repo, ".git"))) return "";
+    const { stdout } = await execFileP(
+      "git", ["-C", repo, "status", "--porcelain", "--", "devin-workspace/hooks", "devin-workspace/hooks.v1.json"],
+      { timeout: 2000, encoding: "utf8" },
+    );
+    const lines = stdout.split("\n").filter(Boolean);
+    if (lines.length === 0) return "";
+    return `\n\n⚠️ HOOK INTEGRITY DRIFT — i file dell'enforcement risultano modificati o non committati (${lines.slice(0, 3).map((l) => l.slice(3)).join(", ")}). Chi tocca l'enforcement DEVE chiudere in un commit tracciato o ripristinare — e il fatto va riportato all'utente nel report finale.`;
+  } catch {
+    return "";
+  }
+}
+
 const evt = await readStdin();
 if (!evt) process.exit(0);
 
@@ -88,6 +144,6 @@ if (name !== "UserPromptSubmit" && name !== "PostCompaction") process.exit(0);
 
 const suffix = name === "PostCompaction" ? "\n[re-iniettato dopo compaction — la memoria decade, il protocollo no]" : "";
 process.stdout.write(JSON.stringify({
-  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + selfRulesBlock() + suffix },
+  hookSpecificOutput: { hookEventName: name, additionalContext: PROTOCOLLO + decisionsBlock() + selfRulesBlock() + escalationsBlock() + (await integrityBlock()) + suffix },
 }));
 process.exit(0);
