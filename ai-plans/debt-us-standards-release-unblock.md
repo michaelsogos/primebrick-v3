@@ -686,3 +686,19 @@ iniziata. Decisione utente richiesta sul come verificare.
 
 Stop-gate repair: spec committata su feature/standards-debt-translations-domain
 (pushata, work-in-progress esplicito nel messaggio — mai eseguita verde).
+
+## S5b — translations.service conversion — CLOSED (session 2026-12-24)
+
+**Outcome: GREEN — 12 dal-access violations eliminated, lancelot 104→11 residual.**
+
+- **bun test breakthrough**: `bun test` (host bun 1.5.0) executes the service-level spec REALLY — non-vacuous (vacuity trap proven earlier: false-expectation injection passed under skip-paths). vitest abandoned per user ratification: bun test is the US standard, in all services, immediately.
+- **RED baseline measured pre-conversion**: 3 pass / 3 fail. The update failure exposed a REAL LIVE BUG: `getDal().update` without version → MissingVersionError — translation updates were broken in production. dict/find failures were cascades.
+- **Conversion**: reads → svcFor(entity).query (sanctioned code-authored door, entity-service.ts:302 receipt); writes → svcFor create/update/delete/restore with optimistic concurrency; tx callers keep the tx-escape (tx.add with explicit actor+onConflict); list contract adaptations (key-asc default, language filter) inside listTranslations before delegating. Member collisions with the EntityService base resolved by rename (list/create/update/restore → *Translation suffix) — 7 call sites updated.
+- **Binding one-liner** (db/domain-service.ts): ctor cfg carries graceful actor resolver — svcFor inherits session attribution; system fallback when sessionless = identical to prior library fallback, zero regression.
+- **Checker fix in sdk** (bf226e4 on develop): raw-query blanket pattern false-flagged the sanctioned svc.query door + the platform entity-service passthrough — added unless discriminator. This RESOLVED the pending entity-service.ts:112 classification: it was a false positive, not debt. config-entries.service.ts:440 remains real raw-query debt.
+- **Verification**: spec 6/6 green real execution; typecheck 0 errors; checker translations 0 violations; live stack reload clean, auth wall correct, zero errors in converted paths.
+- **bun-types incident**: global tsconfig types inclusion caused 385 ripple errors (Response conflicts) — resolved via targeted paths mapping to bun-types/test.d.ts only; bun-types 1.4.5 dep added (copied byte-identical from sdk node_modules, types-only package).
+- **Environment debt OPEN**: dev containers still poisoned by win32 node_modules (2026-12-23 host installs) — NOT repaired; bun-test-on-host made it non-blocking for spec execution. Junction restoration remains owed.
+- **vitest→bun test migration**: existing vitest specs in lancelot remain legacy — migration scope beyond this conversion, debt ledgered.
+
+Merged: us-v3 develop d3f59fb, sdk develop bf226e4. Residual campaign: oauth-client (5), sdk-auth-ports (2), security-rate-limit (2), config-entries raw-query (1), module-nav-meta i18n test (1) = 11 total.
