@@ -683,3 +683,6 @@ STATO: spec esiste (modules/system/__tests__/translations-governed-crud.
 integration.test.ts), mai eseguita verde — stop-gate NON superabile in questo
 ambiente senza decidere la matrice. Conversione translations.service.ts NON
 iniziata. Decisione utente richiesta sul come verificare.
+
+Stop-gate repair: spec committata su feature/standards-debt-translations-domain
+(pushata, work-in-progress esplicito nel messaggio — mai eseguita verde).
