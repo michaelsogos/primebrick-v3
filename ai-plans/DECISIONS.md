@@ -66,3 +66,37 @@
 
 - [2026-12-16] **doc prima codice poi piano sempre** — "devi rifare lo stesso giro SEMPRE" — mai dalla memoria → ratifica verbatim utente
 - [2026-12-21] **commit ogni turno** — "voglio vedere aggiornamenti al piano e commit ad ogni turno" → ratifica verbatim
+
+### 2026-12-24 — py-lane (direttiva utente): enforcement hardening strati B/C/D — il macchinario hook ora vede tutte le lane e il filesystem
+
+Su direttiva utente esplicita ("procedi tranne A"), wave trasversale eseguita
+dalla py-lane sul macchinario hook condiviso (`devin-workspace/hooks/`). Cosa
+cambia per OGNI lane, in pratica:
+
+1. **Il perimetro ora è polyglot**: edit `.py`/`.rs`/`.cs` sotto `src/` sono
+   classificati implementazione come i `.ts` — doc-first e stop-gate si
+   applicano a tutte le lane. Le spec (`/tests/`, `test_*.py`, `*Tests.cs`…)
+   restano classificate spec, mai impl.
+2. **Le scritture via shell/docker non eludono più**: allo Stop il gate scansiona
+   il filesystem dei repo toccati dalla sessione (git porcelain, solo file
+   modificati nella finestra di sessione) — heredoc, script python, scritture
+   in-container vengono rilevate anche con zero eventi ledger. Residuo poroso
+   onesto: exec che scrive in un repo mai citato in nessun comando/edit della
+   sessione — chiuso solo dallo strato CI (escluso per ora, decisione utente).
+3. **pytest/cargo/dotnet test contano come esecuzione spec** — prima solo
+   bun/vitest: le lane polyglot possono scaricare l'obbligo spec-run.
+4. **Integrità hook**: qualunque modifica non committata ai file in
+   `devin-workspace/hooks/` è drift visibile — iniettata ogni turno e bloccante
+   allo Stop. Chi tocca l'enforcement chiude in un commit tracciato, sempre.
+5. **Le aperture anti-loop non muoiono più su stderr**: escalations.jsonl
+   append-only + nagging iniettato ogni turno con obbligo di report all'utente.
+
+**Anomalia territoriale da risolvere per iscritto**: i byte live degli hook
+esistono solo nel checkout macchina del workspace repo (junction `.devin`),
+oggi su `feature/rs-lane` con lavoro rs-lane in corso nel tree. Il commit di
+questa wave è avvenuto lì per necessità fisica, staging a path espliciti dei
+soli file hook — il lavoro rs-lane non è stato toccato. Proposta: i byte
+transversali dell'enforcement meritano casa su develop (o branch transversale
+dedicato) e il checkout macchina andrebbe riposizionato di conseguenza —
+decisione che spetta alle lane per iscritto o all'utente, non alla py-lane
+singola. Ledger completo: `hook-enforcement-hardening.md` (branch py-lane).
