@@ -1024,3 +1024,79 @@ spetta all'utente (domanda posta in chat 2026-12-24 sera).
 
 **Harness riparato e committato**: vault-custody-read timeout 45s→150s
 (misurato 26s idle, oltre 45s sotto carico) + stderr rumoroso su fallimento.
+
+### T7 — RATIFICA escalation admin (2026-12-24 sera, verbatim utente)
+
+**"admin vede tutto il disco"** — il superuser piattaforma (isAdmin) bypassa il
+filtro ownership, specchio esatto della semantica RBAC. Design vincolato:
+
+**Doc receipts census-closure (censimento completo: si')**:
+- `primebrick-v3-sdk/src/auth/session-context.ts:32-86` — tipo Session: actor,
+  roles, permissions — isAdmin ASSENTE (il gap)
+- `primebrick-v3-sdk/src/http/rpc-router.ts:753-764` — costruzione sessione
+  ALS per request HTTP: permissions popolato da user.permissions, isAdmin NON
+  inoltrato
+- `primebrick-v3-sdk/src/auth/auth-user-serializer.ts:123` — deserialize: il
+  booleano isAdmin SOPRAVVIVE alla serializzazione gateway (headers), quindi
+  l'AuthUser dentro blaise lo porta gia'
+- `primebrick-v3-sdk/src/auth/token-normalizer.ts:117-132` — buildAuthUser:
+  permissions set + isAdmin booleano separati per contratto
+- `primebrick-dal-v3/src/entity/entity-service.ts:825-841` — ownershipActor:
+  escalation solo via flattened grants; bypass documentati system/session-less
+- `primebrick-be-v3/src/modules/auth/rbac.middleware.ts:145-146` — il
+  precedente semantico: isAdmin===true bypassa OGNI controllo RBAC
+- `primebrick-us-v3/blaise/src/db/entity-repo.ts:21-24` — wiring supplier
+  permissions (nimue identico: nimue/src/db/entity-repo.ts:23)
+- unico consumatore di getSession().permissions in flotta: dal ownership
+  (entity-service.ts:838) — blast radius misurato, nessun altro consumer
+
+**Implementazione a tre strati (additiva, backward-compatible)**:
+1. sdk Session + `isAdmin?: boolean`; rpc-router popola da user.isAdmin
+2. dal EntityServiceConfig + supplier `isAdmin?: () => boolean|undefined`;
+   ownershipActor: bypass quando === true (undefined non escala mai —
+   fail-closed identico alla dottrina permissions)
+3. wiring servizi: entityIsAdmin in entity-repo blaise+nimue, passato ai
+   DomainService ownership-scoped
+
+### T7 — CORREZIONE FRAME escalation (2026-12-24 sera, verbatim utente BINDING)
+
+**FAILURE LEDGER (R8/R9)**: la mia lettura di "admin vede tutto il disco" come
+bypass blanket isAdmin era sbagliata — implementata (sdk+dal+blaise+nimue, mai
+committata) e REVERTITA integrale nella stessa sessione a correzione ricevuta.
+Il frame vero, verbatim utente:
+
+"ADMIN ha accesso a tutti i dischi (private brick, public, private orgs,
+private users, etc.) ma le cartelle e i file sono navigabili solo tramite ACL.
+1. admin può vedere tutto quello che c'è in un disco brick ma in base alle ACL
+2. in orgs e user private disk può entrare ma non può vedere niente fintanto
+   che non ha specifica ACL
+3. public la vedono tutti per definizione"
+
+**Censimento ACL avalon (ricevute, misura live)**:
+- `avalon/src/services/object-acl.ts:1-24` — il modello: rights
+  read/write/delete/share; grantee user/org/team MAI role; puramente additivo;
+  owner-ALL su oggetto e namespace; ereditarietà per prefix risolta a access
+  time; enforcement = 404 existence-hiding
+- nessun concetto admin nel resolver ACL — perimetro grep isAdmin in avalon/src:
+  solo credentials service (dominio vault, estraneo)
+- live DB: 277 object_grants TUTTI su dischi personal utenti (sharing dev);
+  ZERO grant su protected-blaise/protected-herald — oggi NESSUN umano vede
+  alcunché nei dischi brick, solo la machine identity (owner-ALL)
+- 547 namespace tutti visibility=private; nessun disco public seedato in dev
+
+**Conseguenza di design per T7**: la philosophy ratificata e' uniforme —
+visibilità SEMPRE mediata da grant espliciti, mai bypass automatici. La
+machinery ownership del dal (`{scope}.read.all` escalation) implementa GIA'
+esattamente questa semantica in forma RBAC: e' il disegno corretto e resta.
+La spec A3 riscritta sulla verita' onesta: plain admin senza grant vede solo
+le proprie righe (negativo); attore col grant esplicito
+blaise.generation_log.read.all vede tutto (positivo, isolato dallo status
+admin per costruzione — il grant va a un non-admin).
+
+**Questioni aperte residue (utente, non bloccanti per T7)**:
+- seeding: il ruolo administrators deve portare blaise.generation_log.read.all
+  di default? (filosofia punto 2 suggerirebbe NO — accesso supporto si
+  arrangia per caso con grant espliciti)
+- dischi brick: oggi zero ACL — l'intento "admin vede il contenuto brick in
+  base alle ACL" richiede che grant esistano; la forma del grantee e' design
+  aperto (vocabolario user/org/team MAI role — object-acl.ts:8)

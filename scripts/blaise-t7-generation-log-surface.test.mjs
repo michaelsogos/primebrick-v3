@@ -36,7 +36,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execSync, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mintEphemeralAdminActor, mintEphemeralUserActor, loginActor, destroyEphemeralActor } from './test-auth-actor.mjs';
+import { mintEphemeralAdminActor, mintEphemeralUserActor, loginActor, destroyEphemeralActor, grantFieldsecurity, revokeFieldsecurityGrants } from './test-auth-actor.mjs';
 
 const BE_BASE = process.env.BE_BASE_URL ?? 'http://localhost:3001';
 const BLAISE_CONTAINER = 'primebrick-blaise-dev';
@@ -58,11 +58,25 @@ async function waitFor(label, predicate, budgetMs, pollMs = 3000) {
 }
 
 async function apiJson(token, method, path, body) {
-  const res = await fetch(`${BE_BASE}${path}`, {
-    method,
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  // Stale-keepalive artifact (measured 2026-12-24, three independent runs):
+  // the first call after a long non-HTTP stretch (casdoor minting, DB polling)
+  // rides a pooled connection the gateway already closed — undici surfaces it
+  // as `fetch failed / other side closed`. Browsers reopen transparently;
+  // the harness mirrors exactly that — ONE retry on the transport error,
+  // never on an HTTP answer. The assertions measure the product, not TCP.
+  const attempt = () =>
+    fetch(`${BE_BASE}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  let res;
+  try {
+    res = await attempt();
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    res = await attempt();
+  }
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* non-json — status is the truth */ }
@@ -145,13 +159,33 @@ test('A2 — la riga posseduta da un ALTRO utente è invisibile in lista e 404 a
   assert.equal(ownGet.status, 200, 'il proprietario vede la propria riga — controllo anti falso-negativo');
 });
 
-test('A3 — admin vede le righe di entrambi gli utenti (escalation scope)', async () => {
+test('A3 — nessun bypass automatico: il plain admin vede solo le proprie; chi porta il grant di escalation vede tutto', async () => {
+  // Ratifica utente 2026-12-24 (frame corretto ACL-mediato): "in orgs e user
+  // private disk può entrare ma non può vedere niente fintanto che non ha
+  // specifica ACL" — la visibilità delle righe altrui è SEMPRE mediata da un
+  // grant esplicito, mai dal solo status di admin. L'escalation ownership del
+  // dal (`blaise.generation_log.read.all`) è quel grant, in forma RBAC.
   const { admin, userA, userB } = globalThis.__t7;
-  const res = await apiJson(admin.token, 'GET', '/svc/blaise/api/v1/entities/generation_log/list?page_size=100');
-  assert.equal(res.status, 200);
-  const rows = res.json?.rows ?? [];
-  const owners = new Set(rows.map((r) => r.owner_user_uuid));
-  assert.ok(owners.has(userA.uuid) && owners.has(userB.uuid), 'admin deve vedere sia le righe di A che di B');
+
+  // negativo: il plain admin — nessun grant — vede solo le proprie righe
+  // (l'admin dell'arrangiamento non ha generato nulla: lista onesta vuota,
+  // e in particolare MAI le righe di A o B)
+  const plain = await apiJson(admin.token, 'GET', '/svc/blaise/api/v1/entities/generation_log/list?page_size=100');
+  assert.equal(plain.status, 200);
+  const plainOwners = new Set((plain.json?.rows ?? []).map((r) => r.owner_user_uuid));
+  assert.ok(!plainOwners.has(userA.uuid) && !plainOwners.has(userB.uuid), 'il plain admin NON deve vedere le righe altrui — nessun bypass automatico, mai');
+
+  // positivo: un attore col grant esplicito di escalation vede TUTTE le righe.
+  // Il grant va a un NON-admin (userB) di proposito: la prova isola la machinery
+  // dal flag admin — è il grant che escala, non lo status.
+  await grantFieldsecurity(userB.username ?? 'e2e-t7-user-b', ['blaise.generation_log.read.all']);
+  const loginB2 = await loginActor({ username: 'e2e-t7-user-b', password: userB.password });
+  const tokenB2 = loginB2.token ?? loginB2;
+  const escalated = await apiJson(tokenB2, 'GET', '/svc/blaise/api/v1/entities/generation_log/list?page_size=100');
+  assert.equal(escalated.status, 200);
+  const owners = new Set((escalated.json?.rows ?? []).map((r) => r.owner_user_uuid));
+  assert.ok(owners.has(userA.uuid) && owners.has(userB.uuid), 'chi porta il grant blaise.generation_log.read.all deve vedere sia le righe di A che di B');
+  await revokeFieldsecurityGrants().catch(() => {});
 });
 
 // ── B — stato a stadi: la riga nasce con la richiesta ───────────────────────
