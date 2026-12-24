@@ -11,6 +11,8 @@
 - [2026-12-21] **docker images pins** — fleet oven/bun:1.5.0-alpine digest-pin, buildbox node:24-bookworm-slim (Debian 12); upgrade in una sola mozione nei tre homes → `docker-images.mdx` contratto integrale
 - [2026-12-16] **comunicazione** — spiegazioni in chat mai nei piani, next-step prima, tecnico preciso zero metafore → `global_rules.md`
 
+- [2026-12-24] **int di dominio esterni = number mai bigint** — verbatim: "la parte standard delle decl come version sappiamo come deve essere, ma le sue INT di dominio non SONO BIGINT per via di casdoor e amici" — gli interi definiti da sistemi esterni (Casdoor expires_in, contratti IdP/OAuth/provider) sono NUMBER per verita' di dominio: coercizione Number() al confine, mai bigint; i campi piattaforma (version) seguono la dottrina standard → `ai-plans/audit-extjson-external-boundaries.md`
+
 ## Campagna compliance / document-generation
 
 - [2026-12-22] **R.1 download semantics** — default: file inviati VIA MAIL sempre, la mail contiene LINK alla pagina autenticata (MAI download bearer anonimo); admin config può: allegato in mail, oppure download immediato frontend. Dal più sicuro al meno sicuro → `arch-compliance-center-document-generation.md` Parte A
