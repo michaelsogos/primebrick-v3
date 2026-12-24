@@ -3,6 +3,8 @@ packages:
   - "../primebrick-be-v3"
   - "../primebrick-us-v3"
   - "../primebrick-us-v3/herald"
+  - "../primebrick-us-v3/bedivere"
+  - "../primebrick-us-v3/kay"
   - "../primebrick-us-v3/webhook"
   - "../primebrick-us-v3/nimue"
   - "../primebrick-us-v3/chancellor"

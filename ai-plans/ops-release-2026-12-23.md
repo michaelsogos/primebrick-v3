@@ -157,3 +157,55 @@ class breakdown:
 
 **verification status of merged work:** zero — merges were mechanical,
 content unverified at runtime by design of the operation (user-ratified).
+
+---
+
+## 2026-12-24 — rs-lane sessione 2: us-v3 release ripresa — la correzione architetturale buildbox
+
+### La sequenza degli eventi (ledger onesto, fallimenti inclusi)
+
+1. **Campagna standards-debt CHIUSA: 260 → 0 violazioni** (sessione precedente):
+   lancelot pulito (service-registry + translations + small-services convertiti
+   alla forma governed DomainService/svcFor), herald pulito, checker sdk
+   riparato dal falso-positivo svc.query (discriminatore governed-door).
+   **sdk 3.5.10 RILASCIATO** col checker corretto. Bug vivo trovato e riparato:
+   ogni update di traduzione falliva in produzione (version mancante nel body).
+2. **La catena muore al build di us**: `ENOTFOUND primebrick-nats` — il boot
+   emit-docs legge config container-shaped by design (docker-images.mdx:66-72,
+   buildbox.Dockerfile:1-4: "the only correct place for a prod build is INSIDE
+   the infra network"). Errore mio: ho proposto hosts-file Windows — l'utente
+   ha (correttamente) imposto la dottrina: MAI lavorare sull'host.
+3. **Falsa pista auth-git** (ledgered come R2-violation evitata per un pelo):
+   ho chiesto un PAT all'utente pensando al push dalla buildbox. L'utente ha
+   contestato — e aveva ragione: i commit sono SEMPRE avvenuti dall'host (git è
+   os-indipendente, mai stato un problema). La forma corretta è SPLIT:
+   build/test in buildbox, git su host. La catena è monolitica (build+git
+   nello stesso processo) — debito di design ledgered sotto.
+4. **Esecuzione split della catena per us-v3** (la sequenza ESATTA di
+   release-chain.ts:270-353 replicata con il solo build nella sede corretta):
+   - release/3.6.7 + bump commit esistevano già dal tentativo precedente
+   - purge node_modules win32-contaminate (l'avvelenamento del 23/12 causato
+     dagli install host della prima catena — ora ripagato: tutto linux-native)
+   - `pnpm install` dalla radice primebrick-workspace in buildbox — 18m50s
+     (virtiofs è lento, EACCES race su rename misurata e superata con retry —
+     probe empirica: rename virtiofs funziona, è una race antivirus/indexer)
+   - **DEBT trovato e riparato**: bedivere/kay ASSENTI da pnpm-workspace.yaml
+     pur usando deps `workspace:*` — mai registrati, mai rilasciabili.
+     Registrati in questa sessione (workspace repo, branch rs-lane)
+   - avalon build GREEN in buildbox — NATS connette `primebrick-nats:4222`
+     dentro infra-net, docs-pack emesso, fe:build, licenses, tsc puliti
+
+### Debito di design ledgered (non mio da decidere)
+
+- **release-chain.ts è monolitico**: build (infra-dipendente) e git (host-
+  credentialed) nello stesso processo — impossibile eseguirlo interamente in
+  buildbox senza credenziali containerizzate, impossibile su host per la rete.
+  La forma corretta permanente andrebbe decisa: o la catena impara lo split
+  (build step delegato a buildbox via docker run), o il push git in buildbox
+  viene dotato di meccanismo credenziale ratificato. Owning lane: sdk.
+- **EACCES race virtiofs** su rename durante install di massa — retry risolve,
+  ma la prima esecuzione di massa è fragile. Candidato: Windows Defender
+  realtime su node_modules (non verificato — non censito oltre).
+- node_modules ora linux-native ovunque: host Windows non può più eseguire
+  bun/vitest su quei moduli — COERENTE con dottrina (host mai consumato);
+  le spec bun-test girano in buildbox d'ora in poi.
