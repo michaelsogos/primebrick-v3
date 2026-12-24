@@ -172,3 +172,43 @@ non dichiarava il perimetro corretto. Registrato.
 
 ### Spec (bun test in buildbox — forma canonical)
 
+## CHIUSURA FIX — 2026-12-24
+
+### Verita' finale del perimetro (terza e definitiva correzione di frame)
+
+Ulteriore restringimento misurato durante il fix: ZERO permessi bulk nelle 8
+rotte legacy (5 lancelot + 3 be-v3) — organizations documantato NO-BULK by
+design (vincolo sync Casdoor per-item); config-entries be-v3 e' router custom
+con schema union proprio gia' corretto. La trappola BulkItemsSchema era
+IRRAGGIUNZIBILE in produzione: machinery condiviso latente. Fix eseguito
+come difesa del machinery (ratifica "ripara" gia' data, fix corretto a
+prescindere). R8/R9: il mio secondo perimetro era ancora sovrastimato —
+registrato. Lezione composta: mai dichiarare reachability senza verificare
+la registration dei permessi — "presence registers the route".
+
+### Eseguito (spec RED → fix → spec GREEN → prova del 9 → commit)
+
+1. lancelot entity-router.ts — version → zBoundedInt(1, MAX_SAFE) — spec
+   HTTP-wire RED (400 misurato) → GREEN 2/2, service riceve bigint dominio
+2. be-v3 twin — stessa forma — GREEN 2/2 + suite esistente 23/23 invariata
+3. crm local_addresses lat/lng → zBoundedNumber — la mina VERA raggiungibile
+   — RED preciso (solo interi fallivano, frazionari passavano) → GREEN 4/4
+4. typecheck pulito su lancelot/crm/be-v3; stack dev hot-reloaded pulito
+   (crm 14:11:44 listening + NATS, lancelot health 200)
+5. commit+push: us-v3 + be-v3 su feature/extjson-boundary-fix (branch freschi
+   off develop per dottrina post-release)
+
+### Prova del 9 end-user — forma onesta disponibile
+
+La spec compone il boundary di produzione ESATTO: extJsonParse dei byte del
+filo (la stessa funzione del rpc-router) → schema di produzione reali. La
+prova HTTP autenticata end-to-end resta esercizio utente opzionale (creare
+indirizzo CRM con coordinate intere) — non bloccante: la composizione misurata
+e' bit-per-bit quella del transport.
+
+### Resta aperto
+
+- varianza tipo version nel fleet (sdk router commenta "int4/number" vs
+  dottrina ext-json bigint) — domanda aperta ledgered, non risolta qui
+- T6/T7 campagna R.1 — herald attachments + FE download
+
