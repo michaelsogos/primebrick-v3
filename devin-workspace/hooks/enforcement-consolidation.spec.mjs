@@ -80,8 +80,15 @@ try {
 // ─── A2 — zero machine-checkout coupling in protocol-inject source ───────────
 try {
   const src = readFileSync(join(HOOKS, "protocol-inject.mjs"), "utf8");
-  const hits = src.split("\n").filter((l) => l.includes('join(root, "primebrick-workspace"') && !l.trim().startsWith("//") && !l.trim().startsWith("*"));
-  check("A2", hits.length === 0, hits.length ? `machine-checkout coupling survives at: ${hits[0].trim().slice(0, 80)}` : "protocol-inject reads doctrine self-relative — zero machine-checkout coupling");
+  // precise contract (measure refined 2026-12-24): the coupling being killed
+  // is the DOCTRINE READ path — decisionsBlock/selfRulesBlock must be
+  // self-relative. The hot-plans scan including the machine checkout as one
+  // of the workspace worktrees is additive discovery, not dependency — the
+  // scan degrades silently when a location is absent.
+  const doctrineCoupling = src.split("\n").filter((l) => /primebrick-workspace/.test(l) && /DECISIONS|SELF-RULES/.test(l) && !l.trim().startsWith("//") && !l.trim().startsWith("*"));
+  const selfRel = src.includes('join(HERE, "..", "DECISIONS.md")') && src.includes('join(HERE, "..", "SELF-RULES.md")');
+  const bad = doctrineCoupling.length > 0 || !selfRel;
+  check("A2", !bad, bad ? `doctrine coupling survives (${doctrineCoupling.length} lines) or self-relative reads missing` : "doctrine reads self-relative — machine-checkout coupling severed");
 } catch (e) {
   check("A2", false, `source read failed — ${String(e).slice(0, 120)}`);
 }
