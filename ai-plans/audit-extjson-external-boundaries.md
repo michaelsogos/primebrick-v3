@@ -114,3 +114,36 @@ extJsonParse in 36 file; 87 siti JSON plain; 77 z.number() in 21 file;
 0 aritmetica raw post-parse. **censimento completo: sì** (perimetro: production
 TS in us-v3 + be-v3; fe non coperto — classe separata)
 
+## CORREZIONE DEL 2026-12-24 (R8/R9 — la deviazione registrata con prominenza)
+
+**La MINA #1 come riportata era SOVRASTIMATA nel perimetro.** L'utente ha
+contestato con evidenza vissuta ("ho usato il sistema oggi senza problemi") —
+la verifica approfondita richiesta ha rotto il mio frame:
+
+- Il router SDK governato (`sdk/src/http/entity-router.ts:432-440`) normalizza
+  bigint esplicitamente in parseBulkItems — il commento cita la trappola
+  esatta. Le entità business di tutti i giorni passano di lì: bulk FUNZIONA.
+- Il perimetro reale della mina zod è SOLO il router legacy express di
+  lancelot/be: 5 entità auth-admin (organizations, role-mappings,
+  team-members, teams, user-profiles). Bulk delete/restore di QUESTE fallisce
+  400 sempre — misura empirica del meccanismo ancora valida, blast radius
+  corretto da "fleet-wide" a "auth-admin legacy".
+- teams.router.ts:41 porta già z.union parziale — il perimetro è
+  inconsistentemente protetto anche dentro il legacy.
+
+**Errore metodologico mio**: ho letto entity-router.ts di lancelot assumendo
+fosse il machinery dominante; non ho verificato quale router serve il traffico
+reale prima di dichiarare l'impatto. R4 violato — la negazione/generalizzazione
+non dichiarava il perimetro corretto. Registrato.
+
+**Versione corretta dei fatti**:
+- MINA 1 (riscalata): bulk delete/restore 400 sulle 5 entità auth-admin
+  legacy — lancelot + be-v3. Mai segnalata perché operazioni admin rare.
+- MINA 2 (confermata edge): lat/lng intere rifiutate in local_addresses create
+  — wiring verificato entities-route.ts:175-176, entityOnlyWriteBody senza
+  normalizzazione (validation.ts:111-113).
+- Version bigint: la dottrina ext-json.mdx:120-121 la prescrive bigint;
+  nota di dissonanza scoperta: sdk entity-router commenta "version cols are
+  int4" con contratto number — varianza di tipo version nel fleet NON
+  censita oltre (fuori scope audit, registrata come domanda aperta).
+
