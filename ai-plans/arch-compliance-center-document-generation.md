@@ -1100,3 +1100,42 @@ admin per costruzione — il grant va a un non-admin).
 - dischi brick: oggi zero ACL — l'intento "admin vede il contenuto brick in
   base alle ACL" richiede che grant esistano; la forma del grantee e' design
   aperto (vocabolario user/org/team MAI role — object-acl.ts:8)
+
+### T7 — CHIUSURA ONESTA (2026-12-24 sera) — spec green, click-through in eredità drivex
+
+Stato finale misurato:
+- spec `blaise-t7-generation-log-surface.test.mjs` GREEN **8/8** sullo stack reale
+  (run completo 277s): A1 isolamento owner, A2 404 existence-hiding, A3 semantica
+  escalation ratificata (nessun bypass automatico; grant esplicito
+  `blaise.generation_log.read.all` vede tutto — verificato su non-admin),
+  B1 riga nata alla accept (delta 5ms) + stati a catena + file_path popolato,
+  C1 meta ref file, D1 generation_request admin-only. Committato+pushato
+  (workspace feature/rs-lane 17e9336).
+- prova browser parziale: login reale, pagina /system/blaise/generation_logs
+  renderizza con le colonne corrette, la riga dell'utente appare
+  done/delivered/user-drive, la cella file è un bottone cliccabile.
+- NON provato: il click-through cella→explorer. Causa infrastrutturale
+  misurata: il dev server :5173 serve la worktree della lane drivex
+  (`_lanes/drivex/primebrick-fe-v3`, branch feature/drive-explorer-r9, attiva —
+  commit 17:14 stesso giorno), non il checkout principale — il codice T7 FE
+  non era nel prodotto servito. Verifica empirica: il modulo servito non
+  contiene `fileExplorerHref`.
+- STEERING UTENTE 2026-12-24 ~19:00: la explorer è territorio drivex —
+  saltare il fronte explorer, il lavoro T7 eredita la loro architettura a
+  merge avvenuto. I branch feature/t7-generation-log-surface (us-v3 + fe-v3)
+  restano aperti e pushati, NON fusi: la riconciliazione avviene quando
+  drivex integra — il parametro deep-link `?path=` e il drill file in
+  TableCell sono il contratto da riallineare.
+- branch: us-v3 feature/t7-generation-log-surface (blaise backend — spec-proven),
+  fe-v3 feature/t7-generation-log-surface (TableCell drill + ExplorerPage
+  deep-link — render-proven, click-through deferred).
+
+Magagne minori ledgered (non bloccanti):
+- i18n: nav/field labels generation_log seedate solo en-GB — echo raw in it-IT
+  (designed visibility channel). Patch it-IT da fare.
+- accesso pagina: /system/blaise/generation_logs richiede access.system.blaise.*
+  — un utente base oggi non la vede. QUESTION APERTA all'utente (seed ruolo
+  base vs pagina aperta ad autenticati — i dati sono già ownership-scoped).
+- ACL dischi brick: zero grant su protected-blaise/protected-herald (misurato).
+  La domanda utente "come sono quelle dei brick?" ha risposta empirica:
+  nessuna ACL esiste — il design di chi entra in quei dischi resta aperto.
