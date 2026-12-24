@@ -521,6 +521,25 @@ Prossimo mattone (tabella task): TIC-6 mappatura OCSF oppure primo rivelatore ma
 
 ---
 
+## SESSIONE 2026-12-24 — ripresa post-release transversale: verifiche eseguite (ZERO implementazione)
+
+Contesto: la rs-lane ha eseguito la release trasversale user-directed (ops-release-2026-12-23.md letto integralmente — census obbligatorio). Tutto il lavoro della lane security è IN develop e RILASCIATO: bedivere+entità security_anomaly (us 3.6.7), boilerplate realignment, permessi SDK (sdk 3.5.10). Branch di lavoro cancellate dalla release per dottrina — ripresa su branch fresche da develop.
+
+Verifiche eseguite in questa sessione (misure, mai assunzioni):
+1. worktree `_lanes/security/primebrick-us-v3` e `primebrick-v3-sdk` ri-basati: branch `feature/security-lane` fresche da origin/develop, zero dirty preesistente. Worktree tpl lasciato detached (lavoro merged, nessun bisogno attivo).
+2. bedivere nel fleet condiviso: registry `online`, is_enabled=t, health check fresco (<5min), service_version 3.6.6 — misurato live in public.service_registry.
+3. main checkout us-v3 ora su `develop` — la flotta condivisa esegue il contenuto develop che INCLUDE il lavoro security mergiato.
+4. auto-census emissioni PROVATO in produzione-dev: endpoints.events.emits del registry dichiara `events.bedivere.security_anomaly.>` con payload schema completo — l'entità si auto-dichiara per costruzione, zero wiring manuale (ricevuta: riga service_registry code=bedivere, colonna endpoints).
+5. superficie HTTP: GET /svc/bedivere/api/v1/entities/security_anomaly/meta via lancelot (porta reale 3001, non 3000) → 401 auth-enforced — proxy vivo end-to-end.
+6. tabelle security_anomalies+audit materializzate (2/2 information_schema), zero errori nei log brick ultimi 30min.
+7. diff bedivere mio-tip→develop: SOLO artefatti release (check-standards config grandfathering 3 righe, licensing/docs openapi rigenerati, version bump) — zero cambi comportamentali al codice lane.
+8. COORDINAZIONE cross-lane ledgered: registrazione bedivere/kay in pnpm-workspace.yaml esiste SOLO su branch rs-lane (non ancora in develop) — lavoro complementare in volo, mai un conflitto; per install lane-locali la tecnica junction/overlay resta necessaria finché non mergia.
+9. dottrina nuova recepita: int dominio esterno=number mai bigint (2026-12-24); temp file SOLO dentro container — le sonde del task 13 nacquero in src/ su host: violazione ledgered della regola allora non ancora ratificata, forma corretta d'ora in poi.
+
+Prossimo mattone (maledetto STOP prima del coding — autorizzazione utente richiesta): rivelatore mass-export nel chokepoint streamEntityExport. Il censimento TIC va RIFATTO da zero: la piattaforma è cambiata durante la release (campagna extjson, standards, sdk 3.5.10) — mai dalla memoria.
+
+---
+
 ## TASK 13 — entità security_anomaly: census closure + doc receipts (2026-12-23)
 
 Prerequisito portante di ogni rivelatore/intake/emissione. Ciclo governed completo.
