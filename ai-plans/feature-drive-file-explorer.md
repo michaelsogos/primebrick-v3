@@ -1416,3 +1416,53 @@ Catena dei fix di sessione (ciascuno verificato empiricamente prima del commit):
 **Prossimo** (sequenza ratificata riga 1217): canale entity-actions in toolbar
 (core+sdk+machine — upload/nuova-cartella accanto a NEW) -> R7.2 multipart-only
 + breadcrumb/quota-bar + sessionStorage + colonne complete -> R7.3 preview.
+
+## R8 — ripresa post-release trasversale: rimisura del mondo mergiato (2026-12-24)
+
+### Contesto ratificato
+
+Release trasversale 2026-12-23/24 (ledger ops-release-2026-12-23.md): tutto il
+lavoro lane mergiato in develop, TUTTI i repo rilasciati (fe 3.6.7, us 3.6.7,
+sdk 3.5.9+3.5.10, ui 3.5.5, core 3.4.12, dal 3.6.8, be 3.7.7), branch lane
+chiusi e cancellati su origin. La ripresa avviene su branch freschi off develop.
+Verifica runtime del merge: ZERO per design dell'operazione — questa slice la esegue.
+
+Ratifiche utente 2026-12-24:
+- D1=(a): la rimisura della regressione gira contro lo STACK MACCHINA (develop
+  condiviso) — se il merge e' rotto, e' rotto per tutti e si ripara prima di tutto
+- D2: il piano resta documento unico della feature, ledger riportato e continuato qui
+
+### DOC RECEIPTS (doc:line — letti questa sessione)
+
+| doc:line | cosa dice | come si applica |
+|---|---|---|
+| primebrick-us-v3/docs/ai/workflow.md:23-30 | RIPRENDERE non e' PROCEED: riorientamento + verifica empirica, mai esecuzione | il turno di riallineamento non ha toccato nulla |
+| workflow.md:34-46 | doc-first prima di TIC e TOC, mai dalla memoria | dev-server.md/DECISIONS/ops-release/audit-extjson letti integralmente prima di agire |
+| primebrick-fe-v3/docs/ai/dev-server.md:1-6 | l'agente possiede il lifecycle dev-server; mai uccidere processi user-started — prova empirica della catena padre | il vite lane su 5173 va classificato (orphan vs user) prima di qualsiasi restart |
+| dev-server.md:120-135 | ui/core consumate da SORGENTE in dev via alias vite ../primebrick-v3-ui/src + ../primebrick-v3-core/src | la misura e' onesta solo se i worktree lane ui/core sono allineati a develop — refresh obbligatorio dei tre repo fe/ui/core |
+| dev-server.md:113-117 | dopo cambi dependency-graph: delete node_modules/.vite + restart — la cache optimizer non self-heal | il checkout develop cambia il grafo: cache da invalidare |
+| DECISIONS.md 2026-12-23 (lane isolation) | lane fisiche: worktree propri, mai scrittura in checkout altrui; workspace: un worktree + branch feature/<lane>-lane per lane; lettura cross-lane via git show | branch feature/drivex-lane aperto nel workspace lane; misura eseguita SOLO dai worktree lane |
+| DECISIONS.md 2026-12-23 | temp file solo dentro docker, host mai | nessun temp file host in questa slice |
+| ops-release-2026-12-23.md debt map | verification status of merged work: zero — merges mechanical | questa slice E' la verifica |
+| audit-extjson-external-boundaries.md | zBoundedInt/zBoundedNumber sono la forma sanctionata per gli interi al confine; union manuali z.bigint ok ma la forma canonica vive in validation.ts | rileva solo se la rimisura apre riparazioni su schema version |
+| machine sdk tools/check-standards.ts (no-handcrafted-entity-meta) | la frode meta-vocabulary e' ora vietata a lint-time fleet-wide | nessuna nuova meta puo' essere handcrafted — la UX futura consuma solo meta servita |
+
+### Verifica pre-stato misurata questa sessione (empirica)
+
+- machine fe develop contiene 94525d64 (fix entity+actions) e c1395012 (rewire) — il lavoro lane e' INTEGRALMENTE in develop
+- machine us develop: 60 patch avalon (incluse seed file entity), z.union bigint in files-actions-route (la mia forma — zBoundedInt e' la canonica se si ritocca)
+- probe HTTP: POST /svc/avalon/api/v1/entities/file/meta su :3001 → 401 (rotta ESISTE sullo stack macchina — pre-merge era 404); files_upload_init → 401 idem
+- vite lane su 5173 risponde 200 ma serve l'albero lane STALE (pre-release) con env lane — da riavviare pulito
+- container: fleet macchina -dev up (avalon-dev esegue /mnt/host/d/git/primebrick/primebrick-us-v3 — develop); lane avalon-drivex/lancelot-drivex ancora vivi su codice lane stale
+
+### Spec di rimisura (la spec definitiva ESISTE — drive-ux-tree.test.mjs, 36 test end-user)
+
+Non serve una nuova RED: la spec di conformita' end-user e' gia' il contratto
+definitivo (T1-T36, browser/HTTP/DB reali). La rimisura la esegue contro il
+mondo mergiato: BE 3001 (lancelot macchina), FE 5173 (vite lane refresh ==
+develop content, SENZA env lane — laneService() diventa identita'), AVALON_SVC
+unset (plain avalon). Fixture attraverso la superficie RPC di produzione.
+
+- GREEN 36/36 → develop e' sano per il drive: ledger, chiusura slice, ripresa UX
+- RED → il fallimento apre TIC di riparazione con ricevute dedicate (la
+  riparazione avviene nella lane su branch fresco, mai nel checkout macchina)
