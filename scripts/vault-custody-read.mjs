@@ -18,12 +18,17 @@ import { spawnSync } from 'node:child_process';
  * @returns {Promise<Map<string, string>>} key → plaintext, missing keys absent
  */
 export async function readVaultSecretsThroughCustody(keys) {
+  // Post-cutover (2026-12-24): node_modules are linux-native shadow volumes —
+  // host bun can no longer resolve @primebrick/sdk (measured EACCES on the
+  // pnpm store). The probe migrates INSIDE the dev container, where the deps
+  // resolve and the infra is reachable by container-network names — host
+  // execution of sdk consumers is dead by doctrine, never by accident.
   const probeBody = [
     "import { VaultSecrets, RedisMeshRootStore, MeshDekCustody, syncMeshFromInfra, anchorExistsPg, createRedisClient } from '@primebrick/sdk';",
     "import pg from 'pg';",
-    "const pool = new pg.Pool({ connectionString: 'postgres://primebrick:primebrick_dev@localhost:5432/primebrick' });",
+    "const pool = new pg.Pool({ connectionString: 'postgres://primebrick:primebrick_dev@primebrick-postgres-18:5432/primebrick' });",
     "const execute = async (sql, params) => { const r = await pool.query(sql, params); return { rows: r.rows }; };",
-    "const redis = await createRedisClient('redis://localhost:6379');",
+    "const redis = await createRedisClient('redis://primebrick-redis:6379');",
     "const mesh = new RedisMeshRootStore();",
     "await syncMeshFromInfra(mesh, { redisGet: async (k) => redis.get(k), anchorExists: () => anchorExistsPg(execute) });",
     "const custody = new MeshDekCustody(mesh);",
@@ -35,12 +40,17 @@ export async function readVaultSecretsThroughCustody(keys) {
     "console.log(JSON.stringify(out));",
     "process.exit(0);",
   ].join('\n');
-  const probe = spawnSync('bun', ['-e', probeBody], {
+  // Timeout margin: the mesh rendezvous + DEK unwrap chain measured 26s on
+  // an idle stack and exceeded 45s under load (T7 spec setup failure,
+  // 2026-12-24) — 45s was marginal by construction, not by accident.
+  const probe = spawnSync('docker', ['exec', '-i', '-w', '/mnt/host/d/git/primebrick/primebrick-us-v3/avalon', 'primebrick-avalon-dev', 'bun', '-e', probeBody], {
     encoding: 'utf8',
-    timeout: 45000,
-    cwd: new URL('../../primebrick-us-v3/avalon', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'),
+    timeout: 150000,
   });
-  if (probe.status !== 0) return new Map();
+  if (probe.status !== 0) {
+    console.error(`[vault-custody-read] probe failed status=${probe.status} signal=${probe.signal ?? '-'} stderr=${(probe.stderr ?? '').slice(-300)}`);
+    return new Map();
+  }
   try {
     const line = probe.stdout.trim().split('\n').pop() ?? '{}';
     return new Map(Object.entries(JSON.parse(line)));
