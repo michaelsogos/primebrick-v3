@@ -34,13 +34,14 @@ Every turn, in this order, NO EXCEPTIONS:
 | ts | command | verdict | evidence | next step |
 |---|---|---|---|---|
 | 2026-12-24 16:41 CET | ssh root@GSW-PB-SRV via Tailscale | ✅ reachable | Debian 13, 15Gi RAM, 636G free, 8 cores, wifi tx 108-150 Mbit/s, DMA errors 0 after ath9k btcoex_enable=0 | install k3s (task 2) |
+| 2026-12-24 17:23 CET | k3s v1.37.4+k3s1 installato, nodo Ready, pod sistema Running/Completed, Traefik in creazione; wifi ath9k instabile: DMAR fault IOMMU su 04:00.0, applicati btcoex/nohwcrypt/disable_ani, pcie_aspm=off, intel_iommu=off iommu=off, keepalive+watchdog, htop; cadute persistono | ⏳ partial | cluster ok, rete no: serve cavo ethernet o chiavetta USB wifi | task 2 da chiudere a rete stabile |
 
 ## Status: ⚪ TODO — Plan date: 2026-12-24 15:45 UTC / 16:45 CET
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
 | 1 | Macchina lab GSW-PB-SRV raggiungibile (Debian 13, Tailscale, SSH chiave Muse, wifi stabile) | ✅ done | 2026-12-24 | ath9k fix: btcoex_enable=0 nohwcrypt=1 in /etc/modprobe.d/ath9k.conf |
-| 2 | Installare k3s su GSW-PB-SRV e verificare cluster (nodo Ready, ingress, storage locale) | ⏳ not done | — | k3s = Kubernetes vero, non simulatore |
+| 2 | Installare k3s su GSW-PB-SRV e verificare cluster (nodo Ready, ingress, storage locale) | ⏳ partial | — | k3s = Kubernetes vero, non simulatore |
 | 3 | Censire immagini brick: un Dockerfile per brick in primebrick-v3-microservices, build e tag versionati | ⏳ not done | — | avalon, chancellor, crm, galahad, herald, kay, lancelot, nimue (+ bedivere/blaise quando esistono); avscan/waker = infra |
 | 4 | Registry immagini: decidere e predisporre (GHCR vs registry locale lab vs per-cloud ECR/ACR/Artifact Registry) | ⏳ not done | — | stessa immagine per k8s e container gestiti |
 | 5 | Helm chart PrimeBrick unico: brick come Deployment/Service, config via values, secret esterni, probe health | ⏳ not done | — | un chart, values per ambiente |
