@@ -1466,3 +1466,46 @@ unset (plain avalon). Fixture attraverso la superficie RPC di produzione.
 - GREEN 36/36 → develop e' sano per il drive: ledger, chiusura slice, ripresa UX
 - RED → il fallimento apre TIC di riparazione con ricevute dedicate (la
   riparazione avviene nella lane su branch fresco, mai nel checkout macchina)
+
+### LEDGER R8.1 — rimisura stack macchina: VERDE, develop e' sano (2026-12-24)
+
+Sequenza eseguita (governed):
+1. receipts nel piano (commit a4a6f0d) prima di qualsiasi atto
+2. refresh worktree lane: fe/ui/core checkout --detach origin/develop
+   (zero commit non mergiati — verificato rev-list: il lavoro r7 e'
+   integralmente in develop; ui/core diff = solo merge/release/docs)
+3. vite orfano classificato empiricamente (catena padre SPEZZATA —
+   sh.exe 15844 parent 122480 morto) e killato per dottrina dev-server.md;
+   container lane fossil (avalon-drivex/lancelot-drivex) fermati: eseguivano
+   codice pre-release e la loro presenza avrebbe fatto auto-iniettare l'env
+   lane nel vite (laneFeEnv scopre i container lane in esecuzione) —
+   falsando la misura macchina per costruzione
+4. vite riavviato detached via dev-stack lane (node_modules/.vite invalidata —
+   dependency-graph cambiato; vendor rebuild automatico 47s); log ispezionato:
+   boot pulito, zero fatal signatures
+5. probe topologia: vite root 200; /svc/avalon/entities/file/meta via proxy
+   vite → 401 (rotta ESISTE sul mondo mergiato — pre-merge era 404)
+6. spec eseguita: node --test scripts/drive-ux-tree.test.mjs, default env
+   (FE 5173, BE 3001, AVALON_SVC=avalon plain) — laneService() identita'
+
+MISURA (evidenza, non exit code):
+  tests 36, pass 36, fail 0, cancelled 0 — duration 104s
+  tutti i T1-T36 verdi inclusi: T17 (concorrenza namespace), T23/T24/T25
+  (tabella meta-driven + traduzioni file-entity), T26 (paginazione 30 file),
+  T31/T32 (row ops + create-CTA meta-dichiarate), T33 (crea cartella end-to-end),
+  T34 (bulk delete end-user: selezione → dialogo conferma → DELETE endpoint
+  dichiarato → righe spariscono), T35/T36 (layout)
+
+CONCLUSIONE: il merge trasversale e' SANO per il drive. La verification-zero
+dichiarata dal ledger ops-release e' colmata per il perimetro drive-explorer:
+l'intero contratto end-user regge sullo stack condiviso post-release.
+La base onesta per la ripresa UX esiste.
+
+Stato runtime a fine turno: vite lane (develop content) up su 5173 detached;
+fleet macchina -dev up; container lane fermi (fossil, da riallineare quando
+serve il runtime lane per il lavoro nuovo). Nessun temp file su host.
+
+PROSSIMO PASSO ratificato: sequenza UX — (1) canale entity-actions in toolbar
+ELT, (2) R7.2 upload multipart/breadcrumb/quota/sessionStorage/colonne,
+(3) R7.3 preview. Il runtime lane va riallineato a develop come primo atto
+della prossima slice di implementazione.
