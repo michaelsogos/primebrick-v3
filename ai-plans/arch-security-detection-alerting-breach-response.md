@@ -641,6 +641,15 @@ Cammino architetturale pulito su 3 repo: (1) **be-v3** — seed config row `secu
 
 census-closure: completo SÌ — spec RED è il prossimo passo.
 
+### SPEC RED eseguita (2026-12-24) — `scripts/mass-export-detector-proof.test.mjs`
+
+Verità end-user misurata sullo stack reale attraverso il gateway con attore admin effimero (harness test-auth-actor):
+- ✅ N0/AUTH/M1 verdi — in particolare **M1 verde da subito**: l'export di 398 clienti completa oggi (200, csv pieno) e deve restare verde per sempre: è la guardia vivente della ratifica mai-blocco;
+- ❌ **M2/M3/M5 rosse** — zero anomalie dopo export massivo: nessun detector esiste, la spec misura l'assenza reale;
+- M4 verde vacua in RED (nessuna anomalia esiste ancora) — diventa significativa in GREEN.
+
+Note di misura ledgered: (1) il target corretto è crm `customer` — UNICA entità fleet con permesso export dichiarato (`entities-route.ts:201` crm: `export: [Permission.CUSTOMER_EXPORT]`); avalon object NON dichiara export → rotta mai registrata, il 400 misurato era `:uuid` che rifiuta "export" — verità empirica, mai narrativa; (2) controllo negativo = export filtrato `status=INACTIVE` (18 righe) — stessa entità stesso path, variabile isolata il conteggio; (3) export pieno = 398 righe = totale list indipendente — pareggio esatto; (4) RIPARATO harness vault-custody-read: eseguiva bun su host violando la dottrina docker-dev post-release — ora il probe custody gira dentro il container avalon con connessioni container-shaped; l'intero parco spec workspace che usa auth era rotto per tutti, non solo per me.
+
 ---
 
 ## Mandato documentale (R-D7) — struttura vincolante
