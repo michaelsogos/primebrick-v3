@@ -1556,3 +1556,28 @@ misurate (screenshot + geometria DOM + rete):
 OUTPUT: elenco imperfezioni numerato con evidenza + cura arch proposta per
 ciascuna, presentato in chat per ratifica PRIMA di qualsiasi implementazione.
 Nessuna riga di codice prodotto in questo atto.
+
+### ATTO 1 LEDGER — censimento prima vista eseguito (2026-12-24), evidenza in temp/census (10 screenshot + evidence.json)
+
+Fixture realistico via RPC produzione, browser reale, stack macchina. Misure chiave:
+
+**Difetti seri misurati:**
+- ZERO-STATE DEAD END: cartella vuota/disco vuoto nasconde TUTTO il chrome ELT — niente Carica, niente Nuova cartella, solo testo grigio "Questa cartella e' vuota. Carica un file per iniziare" senza alcun affordance cliccabile (s3/s9 screenshot)
+- MIME PERSO SERVER-SIDE: object_versions.mime = application/octet-stream SEMPRE, anche con mime dichiarato application/pdf/image/png in files_upload_init — la pipeline upload non persiste il mime dichiarato (verificato in DB). La colonna Tipo mostra octet-stream ovunque
+- NOMI CON PATH COMPLETO: dentro le cartelle e nei condivisi le righe mostrano "Documenti/report-annuale.docx" invece del basename
+- SHARED INBOX ROTTA: righe con '-' in ogni colonna (size/tipo/date mancanti nella proiezione) + righe completamente vuote alternate (marker cartella/sintetiche) — la semantica righe-cartella mai disegnata ora visibilmente rotta
+- BREADCRUMB APP: chiave raw "app.nav.roots.avalon" non tradotta visibile nel breadcrumb piattaforma
+- 401 POST /api/v1/auth/refresh in console al primo impatto
+- RELOAD perde la posizione (misurato position_kept false — dentro Documenti → reload → root)
+
+**Rumore macchina misurato nella prima vista:**
+- colonne Stato della scansione ("clean" inglese) e Visibilita' ("private" inglese) — valori costanti machine-jargon, mangiano larghezza
+- Creato il + Aggiornato il entrambe — la seconda troncata fuori schermo (overflow orizzontale tabella)
+- "Elimina" rosso distruttivo sempre visibile nella seconda barra anche a selezione zero; "Nuova cartella" (gesto di creazione) sepolto nella barra bulk invece della prima barra accanto a Carica (debito D2 confermato visualmente)
+- view-mode switcher, deletion-filter triplo, doppio selettore colonne, search scope, "Nessun filtro applicato", "Visualizza Filtri" — chrome macchina affollato
+- righe senza icone tipo file — testo nudo + checkbox sempre visibile
+- divider tra spazi virtuali e dischi reali INVISIBILE (T9 verde ma nessuna linea visibile — drift spec/realta')
+
+**Decisioni mai prese round-6 (D/E/F)**: fill icone cartella, sezione Recenti, sezione Preferiti.
+
+OUTPUT → report chat con cure arch propose, in attesa di ratifica utente.
