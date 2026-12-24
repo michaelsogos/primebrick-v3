@@ -8,14 +8,17 @@
 //      (plan ledger missing — the coordination artifact)
 //   3. repos this session worked in carry unpushed commits (push missing)
 //
-//   Anti-loop: after 3 blocks for the same prompt_id the gate fails open —
-//   a genuine deadlock (e.g. foreign files entangled) must surface to the
-//   user in chat, never spin forever. Reading-only turns pass silently.
+//   Anti-loop: after 3 blocks for the same violation fingerprint (content-keyed,
+//   never prompt-keyed — a per-prompt budget resets on every user message and
+//   loops forever) the gate fails open — a genuine deadlock (e.g. foreign files
+//   entangled) must surface to the user in chat, never spin forever.
+//   Reading-only turns pass silently.
 
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const HOOKS_HOME = (process.env.PRIMEBRICK_HOOKS_HOME ?? path.join(os.homedir(), "AppData", "Roaming", "devin", "hooks")).replace(/\\/g, "/");
 const JOURNAL_DIR = path.join(HOOKS_HOME, "journal");
@@ -37,7 +40,7 @@ process.stdin.on("end", () => {
 function main() {
   const data = JSON.parse(input || "{}");
   const session = (data.session_id || "unknown").replace(/[^a-zA-Z0-9_-]/g, "");
-  const promptId = data.prompt_id ?? "noprompt";
+// prompt_id intentionally unused — the anti-loop budget keys on the violation fingerprint, never on the prompt
   const journalPath = path.join(JOURNAL_DIR, `${session}.jsonl`);
   if (!fs.existsSync(journalPath)) return;
 
@@ -79,7 +82,11 @@ function main() {
     if (idx !== 0) return null;
     const rest = norm.slice(WS_ROOT.length);
     const segs = rest.split("/");
-    if (segs[0] === "_lanes" && segs.length > 1) return segs.slice(0, 2).join("/");
+    // lane layout by doctrine: _lanes/<lane>/<repo-worktree>/... — the repo is
+    // the THIRD segment, never the lane dir (which carries no .git: resolving
+    // to it made every lane edit invisible to enforcement — measured 2026-12-24)
+    if (segs[0] === "_lanes" && segs.length > 3) return segs.slice(0, 3).join("/");
+    if (segs[0] === "_lanes") return null; // loose files at lane root are no repo
     return segs[0];
   };
 
@@ -110,7 +117,7 @@ function main() {
   const discharged = (absRepo, rel, editTs) => {
     if (!(editTs > 0)) return false;
     try {
-      const ct = execFileSync("git", ["-C", absRepo, "log", "-1", "--format=%ct", "--", rel], { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+      const ct = execFileSync("git", ["-C", absRepo, "log", "-1", "--format=%ct", "--", `:(icase)${rel}`], { encoding: "utf8", timeout: 10000, stdio: ["ignore", "pipe", "ignore"] }).trim();
       return ct !== "" && Number(ct) >= editTs;
     } catch { return false; }
   };
@@ -192,10 +199,13 @@ function main() {
 
   if (violations.length === 0) return;
 
-  // anti-loop: cap blocks per prompt, then fail open
+  // anti-loop: cap blocks per violation fingerprint, then fail open — keyed
+  // by the violation content, never by prompt: a budget that resets on every
+  // user message loops forever on indisposable violations (measured 2026-12-24)
   let state = {};
   try { state = JSON.parse(fs.readFileSync(STATE, "utf8")); } catch { /* fresh */ }
-  const key = `${session}:${promptId}`;
+  const fp = createHash("sha1").update(violations.join("\n")).digest("hex").slice(0, 12);
+  const key = `${session}:${fp}`;
   const count = (state[key] ?? 0) + 1;
   state[key] = count;
   // gc stale keys cheaply

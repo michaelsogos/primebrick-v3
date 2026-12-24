@@ -1150,7 +1150,32 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 - us `feature/lancelot-docker-era-spec` (locale+remoto)
 - us `feature/email-severity-design-d2` (locale+remoto — il commit "non pushato" era già dentro la storia di develop, verificato in round-6)
 
-### Ledger debiti (ordine utente: segnare TUTTI per pulizia successiva)
+### Ledger
+
+### R9.1 — enforcement repair: stop-gate user-level (2026-12-24) — CLOSED 5/5 GREEN
+
+Utente: "le hook non vanno bene ti interrompono e ti tengono in loop — sistemare subito".
+Triplo difetto misurato in produzione sul gate user-level (AppData, versioned in hooks-userlevel/):
+
+1. **CASE-DISCHARGE** — il gate lowercase-a i path per il confronto Windows ma passava il pathspec
+   minuscolo a `git log` (case-sensitive): il discharge "edit già coperto da commit" non scattava MAI
+   per file con maiuscole → qualsiasi sporco straniero su file mai toccati dalla sessione diventava
+   falso positivo permanente (il loop ExplorerPage.svelte della compliance lane, 3 blocchi su questa
+   sessione). Fix: pathspec `:(icase)`.
+2. **LOOP-BUDGET** — anti-loop keyed session:prompt_id: ogni nuovo prompt utente azzerava il budget →
+   loop infinito su violazioni indisposable. Fix: keyed per fingerprint della violazione (sha1 del
+   contenuto) — la stessa violazione esaurisce il budget attraverso i prompt, violazioni nuove ri-armano.
+3. **LANE-VISIBILITY** (scoperta durante la prova del 9) — repoOf risolveva i path di lane a
+   `_lanes/<lane>` (mai un git repo) → TUTTO il lavoro di lane era invisibile all'enforcement: il gate
+   enforced il mondo machine-tree abbandonato ed era cieco nel mondo in cui il lavoro avviene.
+   Fix: `_lanes/<lane>/<repo>` (3 segmenti, ≥4 per disambiguare file loose in lane root).
+
+Spec nuova `hooks-userlevel/primebrick-stop-gate.spec.mjs` (hook reale come subprocess, fixture
+journal+git repo in sandbox, commit dates deterministiche — epoch-second resolution è trappola):
+RED misurato sui 3 difetti prima del fix → GREEN 5/5 dopo. Prova del 9 end-user sul journal REALE
+di questa sessione (horse-gravity): il falso positivo explorerpage machine-tree sparito, il debito
+vero (i file di questa fix pre-commit) correttamente bloccato. Deploy: copia AppData in sync.
+ debiti (ordine utente: segnare TUTTI per pulizia successiva)
 
 | # | Debito | Stato |
 |---|--------|-------|
