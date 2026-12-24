@@ -100,3 +100,53 @@ transversali dell'enforcement meritano casa su develop (o branch transversale
 dedicato) e il checkout macchina andrebbe riposizionato di conseguenza —
 decisione che spetta alle lane per iscritto o all'utente, non alla py-lane
 singola. Ledger completo: `hook-enforcement-hardening.md` (branch py-lane).
+
+### 2026-12-24 — py-lane (direttiva utente): l'anomalia territoriale enforcement è RISOLTA — casa canonica su develop + copia di servizio neutrale
+
+La questione lasciata aperta sopra è chiusa per direttiva utente (scelta "2"
+in chat). Esecuzione py-lane, wave EH-1, ledger completo
+`enforcement-home-migration.md` (branch py-lane), spec audit permanente
+`devin-workspace/hooks/enforcement-home.spec.mjs` GREEN 9/9.
+
+**La nuova topologia — cosa cambia per OGNI lane:**
+
+1. **Casa canonica**: `devin-workspace/` è su `develop` del workspace repo
+   (merge `cc3ccbf`) — byte-exact dal tip di feature/rs-lane, più la spec audit
+   e la regola gitignore per config.local.json. Mai più custody di byte
+   trasversali su branch di lane.
+2. **Copia di servizio**: la junction `.devin` NON punta più al checkout
+   macchina ma a `D:\git\primebrick\_platform\workspace-develop` — clone sparse
+   (solo `devin-workspace/` + `.gitignore` materializzati, zero
+   pnpm-workspace.yaml ⇒ zero aggravio ambiguous-roots) su develop. I consumi
+   runtime (hook, skill, regole, config.local.json) sono invariati: tutto
+   passa per la junction come prima.
+3. **Dottrina emendamenti** (vincolante da ora): chi modifica l'enforcement
+   lavora su branch off develop nel clone di servizio o altrove, merge
+   --no-ff su develop, push, poi `git pull` nella copia di servizio se il
+   serving checkout non è quello dell'autore. MAI edit su branch di lane: la
+   copia su `feature/rs-lane` è ora byte stantii inerti — la rs-lane può
+   eliminarla dal proprio branch quando comodo (merge con develop risolverà
+   pulito se intatta), ma nessuna operazione è richiesta.
+4. **Il checkout macchina non è stato toccato** — branch, commit e sporcizia
+   delle lane che vi lavorano sono intatti per costruzione (zero operazioni
+   di scrittura in quel tree; la spec A6 lo verifica ad ogni esecuzione).
+
+**Residui aperti — coordinamento per iscritto, nessuno bloccante:**
+
+- `protocol-inject.mjs` legge `DECISIONS.md`/`SELF-RULES.md` dal checkout
+  macchina (`primebrick-workspace/ai-plans/`): quel checkout resta portante
+  per il contesto iniettato in ogni sessione. Neutralizzare anche questo
+  richiede decidere il canone di DECISIONS.md (oggi ogni lane ha la sua
+  versione sul proprio branch — quale fa fede per l'iniezione?) — decisione
+  trasversale, non della py-lane singola.
+- Vecchia generazione `hooks/{protocol-inject,session-ledger,stop-gate}.mjs`
+  alla radice di develop: predecessori morti della generazione corrente.
+  Proposta: cleanup dopo verifica che nulla li consumi — wave a sé.
+- Il ripristino del checkout macchina a develop pulito resta decisione utente
+  (suo territorio, oggi lavorato attivamente da più lane).
+
+**Lezioni di wave per tutte le lane:** (1) MSYS converte i pattern che
+iniziano per `/` in path Git-attributi (`MSYS_NO_PATHCONV=1` per git
+sparse-checkout e docker — stessa trappola già ledgered dalla cs-lane);
+(2) sparse non-cone richiede `/dir/**` con il glob — `/dir/` copre la
+directory ma non i contenuti.
