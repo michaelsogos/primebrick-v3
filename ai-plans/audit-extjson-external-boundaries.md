@@ -212,3 +212,14 @@ e' bit-per-bit quella del transport.
   dottrina ext-json bigint) — domanda aperta ledgered, non risolta qui
 - T6/T7 campagna R.1 — herald attachments + FE download
 
+### BRANCH CHIUSI — 2026-12-24 (direttiva utente "chiudi i branch")
+
+- us-v3: feature/extjson-boundary-fix merged --no-ff in develop (7e750de),
+  pushato, branch cancellato local+remote — audit gitflow pulito
+- be-v3: idem (ca99ef4) — zero branch residui su origin in entrambi i repo
+- pre-finish: 98 file docs/ artifact rigenerabili allineati al commit
+  (drift dei docs regeneration dei build di release — self-healing: la
+  catena di release rigenera+committa i docs, evidenza ce6143b)
+- i fix sono ora in develop di entrambi i repo; entrano in produzione alla
+  prossima release di us-v3/be-v3
+
