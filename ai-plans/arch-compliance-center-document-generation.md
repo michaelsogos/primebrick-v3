@@ -1139,3 +1139,54 @@ Magagne minori ledgered (non bloccanti):
 - ACL dischi brick: zero grant su protected-blaise/protected-herald (misurato).
   La domanda utente "come sono quelle dei brick?" ha risposta empirica:
   nessuna ACL esiste — il design di chi entra in quei dischi resta aperto.
+
+### P5-TIC — CENSUS-CLOSURE contenuto registro GDPR (2026-12-24 sera) — censimento completo: SÌ
+
+**Ricevute:**
+- `blaise/templates/gdpr-registry.typ:1-14` — contratto dati attuale: payload JSON in sys.inputs, chiavi tenant_name/generated_by/rows[treatment/purpose]; "il brick passa SEMPRE l'intero payload serializzato: il template decide cosa rendere, mai il brick"
+- piano R.4 (:75-84) — "chi richiede fa il mesh, il trigger instrada, Blaise renderizza"; contenuto federato runtime mai snapshot
+- `primebrick-dal-v3/docs/dev-guide/field-security.mdx:24-40` — @FieldSecured({personal_data:true}) = la dichiarazione fisica dei dati della persona; personal_data trascina la riga nella erasure chain
+- `dal-v3/src/meta/column-constraints.ts:201-211` — il meta SERVITO porta secured/hot/personal_data derivati dalla dichiarazione fisica, mai authoring
+- flotta live: personal_data solo in crm (customer 4 colonne, local_address 9, customer_contact 3, customer_consent 1) — be-v3 zero FieldSecured
+- `sdk/src/http/service-routes.ts:74-76` + `service/fieldsecurity-declaration.ts` — ESISTE endpoints.fieldsecurity nel service.register: censimento secured_columns per entità auto-derivato dalle decl, validatore chiuso (unknown keys rejected); NON distingue personal_data (estensione = territorio sdk, lane security attiva — CONFLITTO evitato)
+- live DB crm fieldsecurity: customer email/tax_code, local_address street+city+…, customer_contact value/label, customer_consent ip/user_agent
+- `sdk/src/http/entity-router.ts:798` — meta route auth:"user" + permissions — macchina pura 401 hard (`verify.ts:67-69` confused deputy); NESSUN path machine-readable per meta cross-servizio esiste nella flotta (perimetro grep fleet-wide)
+- pattern MCP (`be-v3/src/modules/mcp/tools/dispatch.ts:301`) — consumo meta via proxy user-context, mai machine
+- `avalon-file-client.ts` + session-context.ts:137-162 — machine door = endpoint purpose-built con SYSTEM_PROCESS dichiarato; systemAuthUser zero permessi
+- precedente proiezione cross-schema in blaise: `user_directory_ref_entity.ts` legge public.user_profiles (T5) — service_registry è public schema, stessa forma
+- art.30(1) GDPR contenuto minimo: identità titolare, finalità, categorie interessati, categorie dati, destinatari, trasferimenti extra-UE, tempi conservazione, misure sicurezza generali
+- B3 originale (`feature-privacy-hyper-compliance.md:106`) — solo seed, mai designato il contenuto: il design è di questo piano
+
+### P5 — DESIGN VINCOLATO (2026-12-24 sera)
+
+**Chiave architetturale — la lettura corretta di R.4 per documenti di auto-introspezione**: il registro è la piattaforma che descrive se stessa — NESSUN chiamante esterno può conoscere i fatti (l'operatore clicca e basta). Il mesh è quindi proprietà intrinseca del TIPO documento, non del chiamante: il template dichiara il suo assemblatore, la pipeline assembla pre-render, il renderer resta puro (riceve payload completo — mai fetch nel rendering). Per i documenti di contenuto business (export P8 futuri) resta la lettura letterale: il chiamante business fa il mesh dei propri dati. Le due letture coesistono per classe di contenuto. DEVIAZIONE DALLA LETTERA R.4 SURFACED ALL'UTENTE NEL REPORT — reversibile.
+
+**La forma:**
+1. `document_templates` + colonna `assembly` (text nullable): null = payload statico del chiamante; `gdpr-registry-federation` = assemblatore registrato. Vocabolario chiuso estendibile, mai redesign.
+2. Worker pre-render: template.assembly settato → assemblatore invocato → output fuso in payload.federation → il template riceve payload completo (purezza renderer preservata: nessun fetch nel motore typst).
+3. Assemblatore `gdpr-registry-federation` (blaise domain service): legge proiezione public.service_registry (precedente T5 user_directory_ref) — endpoints.fieldsecurity di tutti i servizi enabled: per ogni service+entity+colonne → righe inventario; fatti organizzazione da config_entries (compliance.controller_* — chiavi seedate, resa onesta del vuoto se assenti: il documento mostra i gap da completare, MAI invenzioni).
+4. Substrato = secured_columns (non serve la distinzione personal_data: ogni colonna secured è trattamento di dati personali per design FLE — ip/user_agent consensi sono dati personali GDPR anche se fuori erasure-chain per prova legale). La distinzione erasure-chain sarà rilevante per i documenti erasure futuri, non per l'inventario.
+5. Template arricchito a struttura art.30 completa: titolare (config), tabella inventario trattamenti federata (servizio/entità/categorie dati), finalità dichiarate, misure sicurezza generali (fatti piattaforma veri: FLE AES-256-GCM, audit trail, RBAC — da config/dichiarazioni, mai marketing inventato).
+6. Entry: la superficie esistente — generation_request create (entity CRUD, admin) o publish NATS — invariata; il payload porta solo contesto richiedente. Il contenuto federato NON dipende più dalla sofisticazione del chiamante.
+
+### P5 — IMPLEMENTAZIONE + SPEC GREEN (2026-12-24 sera, commit edfbc7e su feature/t7-generation-log-surface)
+
+**SPEC GREEN 4/4** (`scripts/blaise-p5-gdpr-registry-content.test.mjs`, misurata sullo stack reale):
+- RED onesto misurato prima: 1 pass / 3 fail (fallimento nel PRODOTTO — lo scheletro rendeva lo stato vuoto; harness riparato col bytepath machine-download.mjs governato dopo la trappola inline-eval).
+- P5-A1 ✔ lo stato vuoto non appare — la federazione produce l'inventario
+- P5-A2 ✔ trattamenti reali crm (customer, local_address, customer_contact) nel documento
+- P5-A3 ✔ nomi colonna reali (email, tax_code, ip, user_agent, …) nel testo estratto
+- P5-A4 ✔ struttura art.30 + tenant interpolato
+
+**Scostamenti implementativi dal design (onesti, migliorativi):**
+1. federation NON fusa in payload.federation ma input sys.inputs PROPRIO (`federation`) — le due verità (richiedente/piattaforma) restano distinte nel contratto template; purezza renderer identica.
+2. chiave vocabolario `registry-federation` (non gdpr-registry-federation) — il vocabolario è per-classe-di-mesh, non per-documento.
+3. unknown assembly key → generazione FALLISCE rumorosa (mai skip silenzioso).
+
+**Fatti misurati in implementazione:**
+- Duplicazioni reali service_registry dev fabric: crm ×2 (online+offline), herald ×12 — merge per UNIONE colonne per service+entity (over-approssimazione conservativa onesta per art.30, mai fabbricazione: ogni colonna elencata È dichiarata dalla flotta).
+- MissingVersionError latente nel template-sync preesistente (update senza version chain) — riparato: la boot-deposit update ora catena la version osservata (drift-path e upload-path).
+- firma manifest: la chiave host è dev-micha (file ~/.primebrick/keys/dev-micha.ed25519.pkcs8.b64), key-id corretto `dev-micha` — i tentativi con dev-micha-3 producono firme che non verificano.
+- PDF fumo verificato a occhio: struttura completa, inventario deduped, contatto titolare da config, DPO vuoto → stato onesto "non nominato".
+
+**Resta per la chiusura P5:** prova del 9 browser (documento nel drive utente via superficie reale) — eredita la questione frontend lane drivex già ledgered in T7.
