@@ -1152,6 +1152,33 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 
 ### Ledger
 
+### R10 — slice CANALE TOOLBAR entity-actions: apertura governed (2026-12-24)
+
+Utente (ira): "il create folder NON E AL SUO POSTO" + rilettura integrale del piano imposta.
+Le decisioni erano già tutte ledgerate — il report di allineamento cita: D2 debito (rendering
+prima toolbar accanto a NEW non esiste — estensione macchina da costruire), sequenza master
+ratificata (canale entity-actions toolbar core+sdk+machine = prossima slice), breadcrumb in
+R7.2, cartelle colorate ratificate oggi (direzione sessione creativa: riempimento
+colore/gradiente piattaforma — verdetto visivo in prova del 9).
+
+**Ratifiche operative della sessione**:
+- forma azioni: ogni azione entity-level dichiarata in meta si disegna nella prima toolbar
+  in alto a destra (MAI dropdown inventati — la meta comanda, la macchina disegna)
+- mime: verifica byte-sniffing per i tipi comuni + fallback dichiarazione (salvo veto) —
+  la colonna diventa fatto misurato; etichette umane in FE con chiavi seed server-side
+- cartelle: riempimento colore piattaforma (verdetto visivo alla prova del 9)
+
+**Doc receipts slice canale (letti questa sessione)**:
+- `primebrick-v3-sdk/src/http/rpc-router.ts:239-270` — EntityOpCta: placement chiuso row|bulk,
+  inferenze documentate (row_key/translation_key/permissions/step_up/selection)
+- `primebrick-fe-v3/src/lib/components/entity-list-table/EntityListTable.svelte:100-101,613,807-808,927` —
+  il canale create oggi: onCreateAction+create_cta op-gated opAllowed('create.single')
+- `primebrick-fe-v3/src/lib/components/explorer-page/ExplorerFileTable.svelte:86-128,248-251` —
+  adapter: createCta letto da create.single servito, bulkCustomActions filtrate, handlers consumer
+- `primebrick-us-v3/avalon/src/controllers/http/files-actions-route.ts:149-172` — files_upload_init
+  dichiara entity_op con cta {translation_key, icon} — il precedente vivo del vocabolario
+
+
 ### R9-A2 homework — la catena causale del mime perso (2026-12-24, investigation read-only)
 
 Verificato riga per riga in avalon (lane us-v3):
