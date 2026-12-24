@@ -1152,6 +1152,25 @@ F. sezione "Preferiti" stellina gialla + futura action FAVORITE STAR su file E f
 
 ### Ledger
 
+### R9-A2 homework — la catena causale del mime perso (2026-12-24, investigation read-only)
+
+Verificato riga per riga in avalon (lane us-v3):
+1. `files_upload_init` — il client dichiara mime, schema-validato (files-actions-route.ts:24-34,166-170)
+2. `filesBrowserService.uploadInit` lo inoltra a `bytepathService.initUpload` (files-browser.ts:283)
+3. **PERDITA 1**: `initUpload` riceve `input.mime` e NON lo mette nel ticket — il frame DB
+   (avalon.access_tickets) non ha colonna mime/payload (access_ticket_entity.ts — colonne fisse)
+4. **PERDITA 2**: `ingestBytes` non ha parametro mime affatto — hardcode `application/octet-stream`
+   (bytepath.ts:369) scritto in `object_versions.mime`; il path S3 machine (SigV4) condivide la stessa
+   ingest e getta via il Content-Type della richiesta
+5. La lettura è GIÀ corretta: `listFolder` joina versions.mime via current_version_uuid
+   (files-browser.ts:194-215) — appena valori veri atterrano, la colonna si popola da sé
+6. Anche i download servono sempre octet-stream (bytepath.ts:656) — la riparazione sblocca R7.3 preview
+
+Forma del fix: patch DB nullable `declared_mime` su access_tickets + threading mime attraverso
+mintTicket/consumeTicket/performUpload/ingestBytes + estrazione Content-Type nel path S3.
+Decisioni aperte presentate all'utente: trust-vs-sniff, label umani, backfill righe esistenti.
+
+
 ### R9.1 — enforcement repair: stop-gate user-level (2026-12-24) — CLOSED 5/5 GREEN
 
 Utente: "le hook non vanno bene ti interrompono e ti tengono in loop — sistemare subito".
