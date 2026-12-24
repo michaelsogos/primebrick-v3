@@ -236,3 +236,34 @@ content unverified at runtime by design of the operation (user-ratified).
   il criterio corretto è "ogni producer di expires_in/numerici esterni", non
   "ogni file toccato". Registrato per le prossime campagne.
 
+## RELEASE COMPLETE — us-v3 3.6.7 rilasciato (2026-12-24)
+
+**La catena è chiusa.** Tutti i postcondition verificati:
+- tag `3.6.7` su origin ✓
+- `origin/main:crm/package.json` = 3.6.7 ✓
+- back-merge main→develop (merge-base ancestor) ✓
+
+### Sequenza finale eseguita (split doctrine: build in buildbox, git da host)
+
+1. Build di tutti i 12 servizi con build script in buildbox — GREEN:
+   avalon, bedivere, blaise, boilerplate, chancellor, crm, galahad, herald,
+   kay, lancelot, nimue (+ avscan/waker skip by construction — no build script)
+2. Commit onesti separati sul release branch: fix compliance build-surface,
+   db-meta snapshot regeneration, docs regenerate (chain-conventional)
+3. `gitflow finish` da host — due trappole misurate e ledgered:
+   - **checkout-side-effect**: il finish fa checkout di main PRIMA del
+     cleanOrDie — una morte per dirty tree lascia l'operatore su main
+     (il mio commit .gitignore è finito staged su main, rifiutato dal
+     merge-only hook — nessun danno, ma attenzione per il tool)
+   - **gitignore chicken-and-egg**: i file locali (.env, pycache, signing
+     keys) sono ignorati solo nel branch in rilascio — su main il vecchio
+     gitignore li mostra untracked e il finish muore. Ponte corretto:
+     `.git/info/exclude` (meccanismo locale per-design, mai pushato)
+4. Postcondition verification — le tre verifiche della catena replicata a mano
+
+### Release campaign finale — TUTTI i repo rilasciati
+
+core 3.4.12, dal 3.6.8, sdk 3.5.9+3.5.10, ui 3.5.5, be 3.7.7, fe 3.6.7,
+**us 3.6.7** — la campagna standards-debt (260→0) è interamente contenuta
+in release pubblicate.
+
