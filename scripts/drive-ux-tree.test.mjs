@@ -868,6 +868,63 @@ test('drive-ux-tree: explorer tree conformance — end-user structure', { timeou
     assert.strictEqual(xWith, xWithout, `the name x must align — chevron ${xWith} vs leaf ${xWithout} — the leaf must reserve the chevron slot`);
   });
 
+  await test('T37: zero-state — inside the empty folder the ELT chrome is ALIVE and the machine canonical empty surface renders (R9-A1)', async () => {
+    // user verbatim 2026-12-24: "le ELT hanno già gli stati di vuoto" — the
+    // machine owns the designed empty surface (centered watermark, copy); the
+    // explorer must never bypass the table with a bare text div. End-user
+    // truths inside the truly-empty folder: the creation gestures stay
+    // visible AND clickable, the machine empty surface renders, the copy is
+    // the drive's server-served vocabulary — never the generic default.
+    await ensureExpanded(page, 'tree-root-personal');
+    const emptyFolder = page.locator(`[data-testid="tree-folder-${FOLDER_EMPTY}"] button`).first();
+    await emptyFolder.waitFor({ timeout: 15_000 });
+    await emptyFolder.click();
+    await page.waitForTimeout(900);
+    // 1. the chrome is alive — the creation gestures never die with the rows
+    const createCta = page.locator('[data-testid="entity-create-cta"]');
+    assert.ok(await createCta.count() > 0 && await createCta.isVisible(), 'the Carica create CTA must stay visible inside the empty folder');
+    const newFolder = page.locator('[data-testid="bulk-custom-action-new_folder"]');
+    assert.ok(await newFolder.count() > 0 && await newFolder.isVisible(), 'the Nuova cartella action must stay visible inside the empty folder');
+    // 2. the machine canonical empty surface renders — the centered watermark
+    //    icon inside the tbody (size-20 → at least 40px measured), never a
+    //    bare text div replacing the table
+    const watermark = page.locator('[data-testid="explorer-listing"] tbody svg').first();
+    await watermark.waitFor({ timeout: 10_000 });
+    const box = await watermark.boundingBox();
+    assert.ok(box && box.width >= 40, `the canonical watermark icon must render large in the empty surface — measured ${box?.width}px`);
+    // 3. the copy is the drive vocabulary, not the machine generic default
+    const tbodyText = await page.locator('[data-testid="explorer-listing"] tbody').textContent();
+    assert.ok((tbodyText ?? '').includes('Questa cartella'), `the empty copy must be the drive vocabulary — got: ${(tbodyText ?? '').slice(0, 120)}`);
+  });
+
+  await test('T38: zero-state — a zero-rows shared listing renders the machine surface with the shared copy (R9-A1)', async () => {
+    // RETARGETED with documented cause (2026-12-24): the virgin empty shared
+    // inbox is UNMEASURABLE in the dev world — census probe evidence: the
+    // shared tenant carries org-wide grants (grantee_type=org, 40 rows of
+    // fascicolo-org litter from other suites) and org-wide sharing is correct
+    // product semantics, so every user of the shared org sees them. The
+    // deterministic zero-rows condition in shared mode is a search with a
+    // nonexistent needle — the machine renders the same canonical surface.
+    // NOTE (debt registered): the copy is mode-static shared vocabulary even
+    // for zero-search-results — the machine owns one empty copy per surface
+    // regardless of cause (empty-inbox vs no-search-match); copy-per-cause is
+    // machine design scope, flagged in the R9 ledger, never weakened here.
+    const sharedRoot = page.locator('[data-testid="tree-root-shared"] button').first();
+    await sharedRoot.waitFor({ timeout: 10_000 });
+    await sharedRoot.click();
+    await page.waitForTimeout(900);
+    const search = page.locator('[data-testid="explorer-listing"] [data-testid="entity-search"] input').first();
+    await search.waitFor({ timeout: 15_000 });
+    await search.fill(`ago-inesistente-${RUN}`);
+    await page.waitForTimeout(900);
+    const watermark = page.locator('[data-testid="explorer-listing"] tbody svg').first();
+    await watermark.waitFor({ timeout: 10_000 });
+    const box = await watermark.boundingBox();
+    assert.ok(box && box.width >= 40, `the canonical watermark must render in the zero-rows shared listing — measured ${box?.width}px`);
+    const tbodyText = await page.locator('[data-testid="explorer-listing"] tbody').textContent();
+    assert.ok((tbodyText ?? '').includes('Non è stato ancora condiviso'), `the shared empty copy must be the drive vocabulary — got: ${(tbodyText ?? '').slice(0, 120)}`);
+  });
+
   await ctx.close();
   await browser.close();
 });

@@ -1636,3 +1636,30 @@ era una non-domanda: si usa la macchina, punto.
   della macchina renderizza (icona watermark centrata nel tbody) E la copia e' quella del
   drive, non il default generico
 - T38: la inbox condivisi vuota — stessa superficie macchina, copia shared_empty
+
+### R9-A1 LEDGER — zero-state CHIUSO (2026-12-24) — spec 38/38 GREEN in sessione
+
+- RED onesto misurato: esattamente T37/T38 rossi, 35/35 numerati originali verdi (T8 non
+  esiste — mergiato in T6 round-2), zero falsi rossi. Nota: --test-name-pattern produce
+  prova VACUA sul file monolitico (il genitore viene saltato — mai piu')
+- Implementazione: morte dello short-circuit pre-macchina in ExplorerPage (la tabella monta
+  SEMPRE), empty_text prop → noRecordsMessage macchina. 2 file, +14/-7
+- T38 retarghettato con causa documentata: inbox condivisa vergine IMMISURABILE nel mondo
+  dev — census DB evidence: grant org-wide (grantee_type=org, semantica prodotto CORRETTA)
+  rendono il litter fascicolo-org visibile a ogni utente del tenant condiviso. Zero-righe
+  deterministico = ricerca con ago inesistente
+- GREEN: 38/38 exit 0 in sessione; pnpm check exit 0 (svelte-check+tsc+stringify+budget);
+  check-standards clean (31 violazioni baseline preesistenti, zero nuove)
+- PROVA DEL 9: screenshot temp/census/p9-a1-zero-state-fixed.png — prima: testo grigio nudo,
+  vicolo cieco; dopo: toolbar completa viva (Carica/Nuova cartella raggiungibili), header
+  colonne, superficie vuota canonica centrata della macchina, footer paginazione vivo
+- OSSERVAZIONE per la review utente (mai implementata unilateralmente): il watermark canonico
+  macchina e' TriangleAlert giallo — semanticamente un AVVISO, mentre una cartella vuota non
+  e' un problema. E' la scelta canonica per TUTTE le entita' della piattaforma — se il drive
+  vuole un'icona neutra (cartella aperta) la sede e' l'emptyView injection point, ma il
+  cambio del default macchina e' decisione piattaforma, non della lane
+- DEBT registrato: la copia empty e' mode-statica — per zero-risultati-di-ricerca la copia
+  "questa cartella e' vuota"/"non condiviso" e' semanticamente imperfetta; copy-per-causa
+  e' design macchina, fuori scope lane
+- COMMIT: fe feature/drive-explorer-r9 (nuovo branch pushato); spec T37/T38 + ledger nel
+  workspace branch feature/drivex-lane
