@@ -891,3 +891,38 @@ Conseguenze empiriche per il design (mai decisioni — input all'utente):
 > `COMPLETED/` (one-way archive — nothing inside is ever revisited).
 > Drift (unresolved tasks/notes) MUST be re-homed to an open plan before
 > archiving. See `PLAN-CONVENTIONS.md` — it is the normative doc.
+
+### T7 — CENSUS-CLOSURE superficie generazioni utente (regime R1) — censimento completo: SI' (2026-12-24)
+
+**Fonti lette con ricevute (tutte questa sessione, mai memoria)**:
+
+- `blaise/src/domain/entities/generation_request_entity.ts:1-44` — coda persistente, status machine queued→taken→rendering→delivering→done|failed, requester_user_uuid presente
+- `blaise/src/domain/entities/generation_log_entity.ts:1-55` — log completion-only: output_object_uuid, delivery_channel/state, page_count, bytes, duration — NESSUNA colonna owner, NESSUNO status a stadi
+- `blaise/src/controllers/http/entities-route.ts:46-91` — tre entità esposte via SDK router: read=AUTHENTICATED_USER (chiunque legge TUTTO — nessuno scoping), write=ADMIN
+- `blaise/src/services/generation-worker.ts:131-155` — worker consegna in Downloads/ del drive utente se requester, log scritto SOLO a completamento
+- `sdk/src/http/derive-entity-nav.ts:1-40` — derivazione nav TOTALE automatica: le pagine lista di generation_request/log esistono gia' in /system/blaise per costruzione
+- `fe-v3/src/routes/(app)/[...path]/+page.svelte:1-60` — composizione catch-all: remote chunks + archetipi host (BuiltinEntityListPage ecc.)
+- `dal-v3/src/entity/entity-service.ts:218-237` — machinery ownership dichiarativo ONLY_MINE: field+scope, predicato forzato mai allargabile, foreign rows = NotFound (esistenza mai leakata), escalation `{scope}.read.all`, bypass system actor
+- `nimue/src/services/conversations.service.ts:87` — precedente compliant ownership in produzione: { field:"created_by", scope:"nimue.ai_conversation" } — R3-verdetto: COMPLIANT, e' il machinery governato per il caso esatto
+- `avalon/src/controllers/http/files-actions-route.ts:174-194` — files_download_init: auth user + AUTHENTICATED_USER, owner-verification e' l'enforcement (foreign = 404), entity_op file/download — il PDF generato e' nel drive dell'utente: l'utente passa ACL per definizione
+- `fe-v3/.../ExplorerPage.svelte:391-400` — download flow: RPC → {download_url,name} → anchor click
+- `fe-v3/.../useRowActions.svelte.ts:243-290` — runEndpointAction: dispatch generico row_custom_actions, response mai ispezionata per download_url; getCustomActionHandlers page-side esiste ma le pagine auto-derivate non hanno authored handlers
+- `sdk/src/http/rpc-router.ts:234-249` — entity_op contract: op custom bound a RPC route, row/bulk placement auto-inferito, CTA derivata
+- `sdk/src/auth/session-context.ts:167` — systemAuthUser: identita' macchina-con-iniziatore per il traffico interno
+- `blaise/src/services/avalon-file-client.ts:1-20` — internalFetch HMAC firmato automatico; machine_user_upload_init esiste (upload user-context), machine_user_download_init NON esiste (perimetro: actions-route.ts di avalon — mai dichiarato altrove)
+- Piano madre R.6 (linee 98-105) — ratifica verbatim: UNA entita' di log con stato a stadi (TODO/QUEUED/WIP/FAILED/DONE), qualsiasi utente vede i log delle generazioni DA LUI RICHIESTI per 1) riscaricare 2) stato elaborazione
+- Piano madre Parte D — vincolo territori: avalon=drive lane, mai modificare senza richiesta esplicita utente
+
+**Divergenza misurata dalla ratifica R.6**: oggi lo stato a stadi vive solo in generation_requests (coda machine interna); generation_logs nasce a completamento — in-flight invisibile all'utente. R.6 prescrive UNA superficie log con stadi. E zero ownership: chiunque autenticato legge i log di tutti.
+
+**Design vincolato T7 (quattro pezzi)**:
+
+1. **Log come superficie a stadi ratificata**: generation_logs + colonna `owner_user_uuid` (denormalizzata dal requester) + colonna `status` (macchina a stadi). Il worker scrive la riga log all'accept (status=queued) e la aggiorna alle transizioni — la request resta la coda machine interna (admin). Richiede patch db-meta blaise (entity change → db:meta:compare → sign).
+2. **Ownership scoping governato**: generation-logs.service dichiara `ownership: { field: "owner_user_uuid", scope: "blaise.generation_log" }` — forma identica al precedente nimue. Escalation admin via permesso `blaise.generation_log.read.all`. created_by NON usabile: il writer e' la macchina, mai il richiedente (verita' semantica).
+3. **Download row-op**: opzione A — RPC blaise entity_op `generation_log_download` che carica la riga (ownership-enforced), risolve output_object_uuid e inoltra la richiesta ad avalon files_download_init PORTANDO il contesto utente ricevuto (edge-provenanced headers in ctx.req — delegazione della stessa identita' dentro il trust boundary, zero cambi avalon); ritorna {download_url,name}. Opzione B — machine_user_download_init nuovo endpoint in avalon (territorio drive-lane: richiede approvazione esplicita utente per Parte D).
+4. **FE auto-download universale**: runEndpointAction impara — risposta op con campo download_url → anchor-download (meccanismo universale, arricchimento host piccolo, serve ogni op futura). La pagina generation_log auto-derivata eredita la CTA per costruzione.
+
+**Questioni per l'utente (censimento chiuso, ricevute inline)**:
+- Q1: confermi la forma A del download (proxy blaise con delegazione contesto, zero modifiche avalon) o vuoi la B (nuovo endpoint avalon — tocca territorio drive-lane)?
+- Q2: generation_request (la coda) resta superficie admin-only o anche l'utente vede le proprie richieste in-flight? R.6 assegna lo stato a stadi al LOG — la risposta ratificata implica admin-only, ma e' esplicitata qui perche' cambia il nav.
+
