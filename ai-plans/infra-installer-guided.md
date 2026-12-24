@@ -28,7 +28,7 @@ Every turn, in this order, NO EXCEPTIONS:
 |---|---|---|
 | ai-plans/PLAN-CONVENTIONS.md:1 | plans live in workspace ai-plans, template exact | this file |
 | ai-plans/_template.md:6 | TIC verifies everything before execution; TOC zero analysis | phase = TIC until Michael says TOC |
-| primebrick-v3-microservices/scripts/prime-infra-scan.test.mjs:8 | canonical infra compose: primebrick-be-v3/infra/docker-compose.postgres.yml | installer must reuse/emit equivalent, not invent |
+| primebrick-v3-microservices/scripts/prime-infra-scan.test.mjs:8 | STALE reference: be-v3 dead, Lancelot is king (Michael 2026-12-24) | installer defines new canonical infra, no be-v3 reuse |
 | primebrick-v3-microservices/scripts/prime-infra-scan.test.mjs:16 | seaweed creds truth = seaweedfs-conf/s3-config.json | credential generation must keep single source |
 | deploy-cloud-k8s-and-managed-containers.md (installer section) | decisions 2026-12-24: Bun binary, k3s/k8s + Docker hosted, default all-on, workspace repo | scope fixed by Michael |
 
@@ -46,8 +46,8 @@ Every turn, in this order, NO EXCEPTIONS:
 
 | # | Task (detail level — one row per task, not per topic) | Status | When | Notes |
 |---|--------------------------------------------------------|--------|------|-------|
-| 1 | TIC: read canonical infra compose + s3-config in primebrick-be-v3 (access needed) | ⏳ not done | — | empirical source, no guessing versions/ports |
-| 2 | TIC: census exact env contract per brick (all bricks, not only .env) | ⏳ partial | — | first census done 2026-12-24; complete with file:line |
+| 1 | TIC: define canonical infra from Lancelot/microservices truth (be-v3 dead) | ⏳ not done | — | versions/ports verified empirically |
+| 2 | TIC: env doctrine: DATABASE_URL only (docs/ai/env-policy.md); rest = config table seed | ⏳ partial | — | first census done 2026-12-24; complete with file:line |
 | 3 | TIC: probe Bun --compile binary on Debian lab + Windows/macOS targets | ⏳ not done | — | verify size, startup, no runtime deps |
 | 4 | TIC: probe infra engine detection (docker/compose/k3s/k8s) failure modes | ⏳ not done | — | prerequisite failure = guided stop |
 | 5 | TIC: decide question flow exact (on/off default ON, BYO credentials + conn verify) | ⏳ not done | — | Michael approves wording/order |
@@ -66,7 +66,7 @@ Every turn, in this order, NO EXCEPTIONS:
 - Home: primebrick-v3 workspace for now.
 
 ## Open TIC questions (verify empirically, never in TOC)
-- Canonical compose contents/versions/ports/volumes (be-v3 infra).
+- Canonical infra definition post-be-v3: images/versions/ports/volumes from microservices+Lancelot.
 - Casdoor/Redis/Seaweed exact prod images + persistence + healthchecks.
 - Credential generation + storage (file perms, secret manager, rotation).
 - BYO verification probes per piece (PG, NATS, S3, Redis, Casdoor, ClamAV).
