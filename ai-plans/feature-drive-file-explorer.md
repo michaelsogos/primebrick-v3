@@ -1509,3 +1509,50 @@ PROSSIMO PASSO ratificato: sequenza UX — (1) canale entity-actions in toolbar
 ELT, (2) R7.2 upload multipart/breadcrumb/quota/sessionStorage/colonne,
 (3) R7.3 preview. Il runtime lane va riallineato a develop come primo atto
 della prossima slice di implementazione.
+
+## R9 — PERFETTA A PRIMA VISTA via arch (PROCEED utente 2026-12-24)
+
+### Direttiva utente (verbatim, binding)
+
+"ricordati che la ux è in review con me, siamo arrivati ad un punto ma la strada
+è ancora lontana dalla perfezione, ci salviamo i grandi drift per dopo ma
+tendenzialmente ora rendiamo perfetta VIA ARCH ESCLUSIVAMENTE la explorer page
+a prima vista"
+
+Interpretazione binding: perfezione del primo impatto visivo/interattivo della
+pagina explorer; ogni cura passa per canali architetturali conformi (meta servita,
+macchina ELT, primitive piattaforma) — MAI rattoppi locali al componente;
+i grandi drift strutturali (orgs, preview, Recenti/Preferiti se tali) restano
+parcheggiati. Le tre mai-decise del round-6 (icone piene, Recenti, Preferiti)
+sono OUTPUT del censimento come decisioni da prendere, non implementazioni.
+
+### DOC RECEIPTS (doc:line — letti questa sessione)
+
+| doc:line | cosa dice | applicazione |
+|---|---|---|
+| piano stesso §SESSIONE CREATIVA r.954-972 | le ratifiche verbatim round 1-7 — mai riaprire senza contro-decisione | il censimento misura la conformita', mai riapre il ratificato |
+| piano §Round-6 r.1054-1075 | pezzi D/E/F report-only mai decisi; nuova regola tree verbatim | le mai-decise entrano nel censimento come decisioni aperte |
+| piano §R7.1e' r.1281-1303 | aperti onesti: folder-row semantics mai disegnata, uid/row_key divergence | candidati imperfezioni prima vista |
+| piano §Ledger debiti D2 r.1155 | il canale CTA entity-level nella prima toolbar non esiste nella macchina | la cura passa per estensione macchina, mai workaround |
+| workflow.md:34-46 | TIC empirica: censimenti in analisi, mai "lo verificheremo in esecuzione" | questo Atto 1 E' la TIC — zero implementazione |
+| dev-server.md (fe docs/ai) | agente possiede lifecycle, log inspection mandatoria | vite gia' up e verificato in R8.1 |
+
+### ATTO 1 — design del censimento prima-vista (questa slice)
+
+Censimento empirico del rendering REALE post-merge, attore effimero admin con
+fixture ricco realistico (tipi di file vari, dimensioni varie, nomi lunghi,
+nesting 3 livelli, cartelle vuote, contenuto condiviso, zero-state). Superfici
+misurate (screenshot + geometria DOM + rete):
+
+1. primo impatto alla root personale — composizione tree/toolbar/colonne/righe/footer
+2. anatomia toolbar: cosa sta nella prima barra vs seconda barra (testid per testid)
+3. anatomia colonne: quali renderizzano, label risolte, larghezze, allineamenti
+4. anatomia righe: icone tipo file? cartelle come renderizzano nella lista?
+5. anatomia tree: icone/chevron/divider/sezioni
+6. stati: cartella vuota, disco vuoto, condivisi vuoto/pieno
+7. interazioni primo impatto: reload (posizione persa?), flussi upload/nuova cartella
+8. zero-state pagina per utente fresco
+
+OUTPUT: elenco imperfezioni numerato con evidenza + cura arch proposta per
+ciascuna, presentato in chat per ratifica PRIMA di qualsiasi implementazione.
+Nessuna riga di codice prodotto in questo atto.
